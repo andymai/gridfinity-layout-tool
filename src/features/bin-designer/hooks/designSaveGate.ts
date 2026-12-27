@@ -10,6 +10,7 @@
  * write.
  */
 
+import { saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
 import type { BinParams, ExportFileNameConfig } from '../types';
 
 const MAX_SETTLE_ROUNDS = 5;
@@ -29,6 +30,7 @@ let heldEdit: HeldEdit | null = null;
 /** Starts a write of the open design's unsaved edit, through {@link trackDesignWrite}. */
 export function registerOpenDesignFlush(flush: () => void): () => void {
   openDesignFlushes.add(flush);
+  saveBeforeReload(settleDesignSaves);
   return () => {
     openDesignFlushes.delete(flush);
   };
@@ -40,6 +42,7 @@ function flushOpenDesign(): void {
 
 export function trackDesignWrite(write: Promise<boolean>): void {
   pendingWrites.add(write);
+  saveBeforeReload(settleDesignSaves);
   const settled = () => pendingWrites.delete(write);
   void write.then(settled, settled);
 }

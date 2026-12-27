@@ -22,6 +22,7 @@ import { gridUnits, heightUnits, layoutId } from '@/core/types';
 import type { Layout, LayoutLibrary, LayoutPreview } from '@/core/types';
 import { captureException, trackLayoutSaveFailure } from '@/shared/analytics/posthog';
 import { layoutCommands } from '@/test/layoutCommands';
+import { saveEdits } from '@/shared/pwa/saveBeforeReload';
 
 vi.mock('@/shared/analytics/posthog', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
@@ -1048,6 +1049,100 @@ describe('useAutoSave', () => {
 
       unmount();
       expect(unloadIsBlocked()).toBe(false);
+    });
+  });
+
+  describe('before the app reloads itself', () => {
+    const save = vi.mocked(storage.saveLayoutWithMetadata);
+
+    function widen(width: number): void {
+      act(() => {
+        layoutCommands.updateDrawer({ width: gridUnits(width), depth: gridUnits(10) });
+      });
+    }
+
+    function unloadIsBlocked(): boolean {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    }
+
+    beforeEach(() => {
+      save.mockImplementation((id, _layout, library) =>
+        Promise.resolve(saveResultFor(id, library))
+      );
+    });
+
+    it('saves an edit that still waits, and then lets the page go without a question', async () => {
+      renderHook(() => useAutoSave());
+      widen(12);
+      expect(unloadIsBlocked()).toBe(true);
+
+      // No act(): the reload does not wait for React to draw the saved state.
+      await saveEdits();
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(save.mock.calls[0][1].drawer.width).toBe(12);
+      expect(unloadIsBlocked()).toBe(false);
+      await act(async () => {});
+    });
+
+    it('waits for the save under way and for the newer edit behind it', async () => {
+      const finish: (() => void)[] = [];
+      save.mockImplementation(
+        (id, _layout, library) =>
+          new Promise((resolve) => finish.push(() => resolve(saveResultFor(id, library))))
+      );
+      renderHook(() => useAutoSave());
+      widen(12);
+      await act(async () => {
+        timerUtils.advanceTime(SAVE_DEBOUNCE_MS);
+        await Promise.resolve();
+      });
+      expect(save).toHaveBeenCalledTimes(1);
+
+      widen(14);
+      let ready = false;
+      await act(async () => {
+        void saveEdits().then(() => (ready = true));
+        finish[0]();
+        for (let i = 0; i < 20; i++) await Promise.resolve();
+      });
+      expect(save).toHaveBeenCalledTimes(2);
+      expect(save.mock.calls[1][1].drawer.width).toBe(14);
+      expect(ready).toBe(false);
+
+      await act(async () => {
+        finish[1]();
+        for (let i = 0; i < 20; i++) await Promise.resolve();
+      });
+      expect(ready).toBe(true);
+    });
+
+    it('still asks when the save fails, or when the layout changed again', async () => {
+      renderHook(() => useAutoSave());
+      save.mockResolvedValueOnce(err(storageQuotaExceeded()));
+      widen(12);
+      await act(() => saveEdits());
+      expect(unloadIsBlocked()).toBe(true);
+
+      await act(() => saveEdits());
+      expect(unloadIsBlocked()).toBe(false);
+      widen(14);
+      expect(unloadIsBlocked()).toBe(true);
+    });
+
+    it('writes nothing when no edit waits, and nothing after unmount', async () => {
+      const { unmount } = renderHook(() => useAutoSave());
+      await act(async () => {
+        timerUtils.advanceTime(SAVE_DEBOUNCE_MS);
+        await Promise.resolve();
+      });
+      save.mockClear();
+      await act(() => saveEdits());
+      widen(12);
+      unmount();
+      await saveEdits();
+      expect(save).not.toHaveBeenCalled();
     });
   });
 });

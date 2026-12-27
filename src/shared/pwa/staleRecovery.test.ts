@@ -8,6 +8,7 @@ import {
   RELOAD_GRACE_MS,
   STALE_RECOVERY_FLAG,
 } from './staleRecovery';
+import { _resetSaversForTests, saveBeforeReload } from './saveBeforeReload';
 
 const capture = vi.fn();
 vi.mock('@/shared/analytics/posthog/init', () => ({
@@ -23,6 +24,7 @@ const realLocation = window.location;
 beforeEach(() => {
   sessionStorage.clear();
   __resetForTests();
+  _resetSaversForTests();
   capture.mockClear();
   reload.mockClear();
   cacheDelete.mockClear();
@@ -117,6 +119,22 @@ describe('recoverStaleBundle', () => {
       'pwa_stale_recovery',
       expect.objectContaining({ reason: 'boot_version_mismatch' })
     );
+  });
+
+  it('stores waiting edits before it drops the files and reloads', async () => {
+    const order: string[] = [];
+    cacheDelete.mockImplementationOnce(() => {
+      order.push('files');
+      return Promise.resolve(true);
+    });
+    reload.mockImplementationOnce(() => order.push('reload'));
+    saveBeforeReload(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      order.push('saved');
+    });
+
+    await recoverStaleBundle('chunk_load_failure');
+    expect(order).toEqual(['saved', 'files', 'reload']);
   });
 
   it('reports a recovery already running in this page as started, without a second reload', async () => {
@@ -253,9 +271,22 @@ describe('reloadApp', () => {
       serviceWorker: { getRegistrations: vi.fn().mockResolvedValue([{ unregister }]) },
     });
     reloadApp('dialog_chunk_load:HelpModal');
-    expect(reload).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(unregister).not.toHaveBeenCalled();
     expect(cacheDelete).not.toHaveBeenCalled();
+  });
+
+  it('stores waiting edits first, also offline', async () => {
+    vi.stubGlobal('navigator', { onLine: false, serviceWorker: undefined });
+    let finish = (): void => {};
+    saveBeforeReload(() => new Promise<void>((resolve) => (finish = resolve)));
+
+    reloadApp('dialog_chunk_load:HelpModal');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(reload).not.toHaveBeenCalled();
+
+    finish();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
   });
 });

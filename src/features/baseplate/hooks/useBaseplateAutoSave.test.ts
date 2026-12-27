@@ -15,6 +15,7 @@ import {
 import type * as BaseplateStorageModule from '@/features/baseplate/storage/BaseplateStorage';
 import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
 import { clearPreviewCanvas, setPreviewCanvas } from '@/features/baseplate/utils/thumbnail';
+import { saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { useBaseplateAutoSave } from './useBaseplateAutoSave';
 
 vi.mock('@/features/baseplate/storage/BaseplateStorage', async (importOriginal) => {
@@ -91,6 +92,20 @@ describe('useBaseplateAutoSave', () => {
     } finally {
       delete (document as { visibilityState?: unknown }).visibilityState;
       if (visibility) Object.defineProperty(Document.prototype, 'visibilityState', visibility);
+      unmount();
+    }
+  });
+
+  it('has written a pending edit when the app reloads itself', async () => {
+    const id = await linkedLayout();
+    const { unmount } = renderHook(() => useBaseplateAutoSave());
+    try {
+      act(() => {
+        useLayoutStore.getState().setBaseplateParams(edited);
+      });
+      await act(() => saveEdits());
+      expect(await storedParams(id)).toEqual(edited);
+    } finally {
       unmount();
     }
   });

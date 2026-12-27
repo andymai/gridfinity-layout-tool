@@ -25,6 +25,7 @@ import {
   setActiveDesignId,
 } from '@/features/baseplate/storage/BaseplateStorage';
 import { upsertRegistryEntry } from '@/features/baseplate/store/baseplateRegistry';
+import { saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
 import { waitForPlateCapture } from './plateSettled';
 import { storedGenerationInput } from './storedGenerationInput';
 import {
@@ -97,18 +98,17 @@ export function useBaseplateAutoSave(): SaveStatus {
   // The edit stays pending until a write lands, so a failed flush is retried by
   // the next one. A late completion only clears what it wrote, and only touches
   // save tracking while its design is still the active one.
-  const flushPending = useCallback((): void => {
+  const flushPending = useCallback(async (): Promise<void> => {
     const pending = pendingRef.current;
     if (!pending || pending.params === lastSavedParams.current) return;
-    void updateDesignParams(pending.designId, pending.params).then((result) => {
-      const stillActive = useLayoutStore.getState().layout.activeBaseplateId === pending.designId;
-      if (!isOk(result)) {
-        if (stillActive) setStatus('error');
-        return;
-      }
-      if (pendingRef.current === pending) pendingRef.current = null;
-      if (stillActive) lastSavedParams.current = pending.params;
-    });
+    const result = await updateDesignParams(pending.designId, pending.params);
+    const stillActive = useLayoutStore.getState().layout.activeBaseplateId === pending.designId;
+    if (!isOk(result)) {
+      if (stillActive) setStatus('error');
+      return;
+    }
+    if (pendingRef.current === pending) pendingRef.current = null;
+    if (stillActive) lastSavedParams.current = pending.params;
   }, []);
 
   const performSave = useCallback(
@@ -219,7 +219,7 @@ export function useBaseplateAutoSave(): SaveStatus {
     // The previous design's debounce was just cancelled; its edit still has to
     // land. The new design's params came out of the library.
     if (activeBaseplateId !== lastActiveId.current) {
-      flushPending();
+      void flushPending();
       lastActiveId.current = activeBaseplateId;
       lastSavedParams.current = params;
       return;
@@ -266,12 +266,14 @@ export function useBaseplateAutoSave(): SaveStatus {
   // the design.
   useEffect(() => {
     const onVisibilityChange = (): void => {
-      if (document.visibilityState === 'hidden') flushPending();
+      if (document.visibilityState === 'hidden') void flushPending();
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
+    const stopSaving = saveBeforeReload(flushPending);
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      flushPending();
+      stopSaving();
+      void flushPending();
     };
   }, [flushPending]);
 

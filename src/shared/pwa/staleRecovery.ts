@@ -33,6 +33,7 @@
 
 import { getPosthogInstance } from '@/shared/analytics/posthog/init';
 import { PRECACHE_PREFIX, WASM_CACHE } from './cacheNames';
+import { saveEdits } from './saveBeforeReload';
 
 /** sessionStorage key — set when an automatic recovery starts. */
 export const STALE_RECOVERY_FLAG = 'pwa-stale-recovery-done';
@@ -165,6 +166,7 @@ export async function recoverStaleBundle(
     // never let telemetry block recovery
   }
 
+  await saveEdits();
   await clearStaleCaches(dropWasmCache);
   await unregisterServiceWorkers();
 
@@ -181,7 +183,7 @@ export async function recoverStaleBundle(
  */
 export function reloadApp(reason: string): void {
   if (navigator.onLine) void recoverStaleBundle(reason, { force: true });
-  else window.location.reload();
+  else void saveEdits().then(() => window.location.reload());
 }
 
 export function __resetForTests(): void {

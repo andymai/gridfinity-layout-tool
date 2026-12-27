@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import { saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { _resetDesignSaveGate, settleDesignSaves } from './designSaveGate';
 import { useDebouncedDesignWrite } from './useDebouncedDesignWrite';
 
@@ -40,6 +41,14 @@ describe('useDebouncedDesignWrite', () => {
     expect(meshWrite).toHaveBeenCalledOnce();
     await vi.advanceTimersByTimeAsync(1000);
     expect(binWrite).toHaveBeenCalledOnce();
+  });
+
+  it('has written a waiting edit when the app reloads itself', async () => {
+    const { result } = renderHook(() => useDebouncedDesignWrite(1000));
+    const waiting = write();
+    result.current.schedule(waiting);
+    await saveEdits();
+    expect(waiting).toHaveBeenCalledOnce();
   });
 
   it('counts a write that throws as one that failed', async () => {
