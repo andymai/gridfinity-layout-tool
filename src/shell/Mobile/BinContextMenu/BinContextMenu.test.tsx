@@ -1,10 +1,12 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { BinContextMenu } from './BinContextMenu';
 import { resetAllStores, createTestBin } from '@/test/testUtils';
 import { STAGING_ID } from '@/core/constants';
 import { gridUnits, heightUnits, layerId } from '@/core/types';
 import { useLayoutStore } from '@/core/store/layout';
+
+const designSection = vi.hoisted(() => ({ loads: true }));
 
 // Mock dependencies
 vi.mock('@/shared/contexts', () => ({
@@ -50,6 +52,13 @@ vi.mock('@/shared/analytics/useMLTracking', () => ({
   },
 }));
 
+vi.mock('../BinContextMenuDesignSection', () => ({
+  BinContextMenuDesignSection: () => {
+    if (!designSection.loads) throw new Error('Failed to fetch dynamically imported module');
+    return <div data-testid="design-section" />;
+  },
+}));
+
 describe('BinContextMenu', () => {
   beforeEach(() => {
     resetAllStores();
@@ -72,6 +81,20 @@ describe('BinContextMenu', () => {
 
     fireEvent.click(screen.getByText('mobile.binMenu.moveToGrid'));
     expect(screen.getByText('min 11.43u')).toBeInTheDocument();
+  });
+
+  it('keeps its other items when the design section does not load', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    designSection.loads = false;
+    onTestFinished(() => {
+      designSection.loads = true;
+      logged.mockRestore();
+    });
+    render(<BinContextMenu bin={createTestBin()} position={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+
+    await waitFor(() => expect(logged).toHaveBeenCalled());
+    expect(screen.getAllByTestId('menu-item').length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('design-section')).not.toBeInTheDocument();
   });
 
   it('renders without crashing', () => {

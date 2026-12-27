@@ -5,7 +5,6 @@ import {
   checkBatchSyncEligibility,
   dimensionsFitAllowingRotation,
   footprintFitsAllowingRotation,
-  syncDeclineKey,
   planSiblingCascade,
 } from './linkingRules';
 import type { Bin, Layout } from '@/core/types';
@@ -327,73 +326,53 @@ describe('footprintFitsAllowingRotation', () => {
   });
 });
 
-describe('syncDeclineKey', () => {
-  it('is stable for the same dimensions', () => {
-    expect(syncDeclineKey({ width: 1.5, depth: 11.5, height: 7 })).toBe(
-      syncDeclineKey({ width: 1.5, depth: 11.5, height: 7 })
+describe('planSiblingCascade', () => {
+  const size = { width: 3, depth: 2, height: 3 };
+  const sibling = (overrides: Partial<Bin>): Bin =>
+    makeBin({ linkedDesignId: designId('design-1'), ...overrides });
+
+  it('leaves out siblings that already fit, turned or not, and sets locked ones apart', () => {
+    const plan = planSiblingCascade(
+      [
+        sibling({ id: binId('fits'), width: gridUnits(3) }),
+        sibling({ id: binId('turned'), width: gridUnits(2), depth: gridUnits(3) }),
+        sibling({ id: binId('grows'), x: gridUnits(5) }),
+        sibling({ id: binId('locked'), y: gridUnits(5), locked: true }),
+      ],
+      size,
+      makeLayout()
     );
+    expect(plan.syncable.map((b) => b.id)).toEqual(['grows']);
+    expect(plan.locked.map((b) => b.id)).toEqual(['locked']);
+    expect(plan.allEligible).toBe(true);
   });
 
-  it('changes when any dimension changes, so a re-edit asks again', () => {
-    expect(syncDeclineKey({ width: 1.5, depth: 11.5, height: 7 })).not.toBe(
-      syncDeclineKey({ width: 1.5, depth: 11.5, height: 8 })
+  it('is not all eligible when one sibling cannot take the size', () => {
+    const plan = planSiblingCascade(
+      [sibling({ id: binId('grows') }), sibling({ id: binId('edge'), x: gridUnits(8) })],
+      size,
+      makeLayout()
     );
+    expect(plan.allEligible).toBe(false);
+    expect(plan.eligibility.find((e) => !e.canSync)?.binId).toBe('edge');
   });
 
-  it('distinguishes a footprint from its transpose', () => {
-    expect(syncDeclineKey({ width: 2, depth: 5, height: 6 })).not.toBe(
-      syncDeclineKey({ width: 5, depth: 2, height: 6 })
+  it("leaves out a knife block's handle rest, whose size is not the design's", () => {
+    const plan = planSiblingCascade(
+      [
+        sibling({ id: binId('block'), pairId: 'pair', pairRole: 'block' }),
+        sibling({
+          id: binId('rest'),
+          x: gridUnits(5),
+          width: gridUnits(1),
+          depth: gridUnits(1),
+          pairId: 'pair',
+          pairRole: 'rest',
+        }),
+      ],
+      size,
+      makeLayout()
     );
-  });
-
-  describe('planSiblingCascade', () => {
-    const size = { width: 3, depth: 2, height: 3 };
-    const sibling = (overrides: Partial<Bin>): Bin =>
-      makeBin({ linkedDesignId: designId('design-1'), ...overrides });
-
-    it('leaves out siblings that already fit, turned or not, and sets locked ones apart', () => {
-      const plan = planSiblingCascade(
-        [
-          sibling({ id: binId('fits'), width: gridUnits(3) }),
-          sibling({ id: binId('turned'), width: gridUnits(2), depth: gridUnits(3) }),
-          sibling({ id: binId('grows'), x: gridUnits(5) }),
-          sibling({ id: binId('locked'), y: gridUnits(5), locked: true }),
-        ],
-        size,
-        makeLayout()
-      );
-      expect(plan.syncable.map((b) => b.id)).toEqual(['grows']);
-      expect(plan.locked.map((b) => b.id)).toEqual(['locked']);
-      expect(plan.allEligible).toBe(true);
-    });
-
-    it('is not all eligible when one sibling cannot take the size', () => {
-      const plan = planSiblingCascade(
-        [sibling({ id: binId('grows') }), sibling({ id: binId('edge'), x: gridUnits(8) })],
-        size,
-        makeLayout()
-      );
-      expect(plan.allEligible).toBe(false);
-      expect(plan.eligibility.find((e) => !e.canSync)?.binId).toBe('edge');
-    });
-
-    it("leaves out a knife block's handle rest, whose size is not the design's", () => {
-      const plan = planSiblingCascade(
-        [
-          sibling({ id: binId('block'), pairId: 'pair', pairRole: 'block' }),
-          sibling({
-            id: binId('rest'),
-            x: gridUnits(5),
-            width: gridUnits(1),
-            depth: gridUnits(1),
-            pairId: 'pair',
-            pairRole: 'rest',
-          }),
-        ],
-        size,
-        makeLayout()
-      );
-      expect(plan.syncable.map((b) => b.id)).toEqual(['block']);
-    });
+    expect(plan.syncable.map((b) => b.id)).toEqual(['block']);
   });
 });

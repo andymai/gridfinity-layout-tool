@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, Suspense } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
 import { useMobileStore } from '@/core/store';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -7,6 +7,7 @@ import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { CONSTRAINTS, DEFAULT_LAYOUT_NAME } from '@/core/constants';
 import { DOCS_URL, GITHUB_REPO_URL, KOFI_URL } from '@/shared/constants/links';
+import { BackgroundMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import type { SaveStatus } from '@/shared/hooks';
@@ -191,9 +192,9 @@ export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHea
         <div className={cn('flex items-center gap-1 flex-shrink-0', PHONE_ACTIONS)}>
           {/* Presence indicator (only when actually in collaborative mode, inside RoomProvider) */}
           {isCollaborative && (
-            <Suspense fallback={null}>
+            <BackgroundMountBoundary mountName="PresenceAvatars">
               <PresenceAvatars />
-            </Suspense>
+            </BackgroundMountBoundary>
           )}
 
           {/* Save status indicator (icon only on mobile) */}

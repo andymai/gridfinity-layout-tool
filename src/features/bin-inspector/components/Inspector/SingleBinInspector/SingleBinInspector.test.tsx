@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SingleBinInspector } from '@/features/bin-inspector';
 import type { UseBinInspectorReturn } from '@/features/bin-inspector';
+import type * as SizeHint from '@/features/bin-recommender/components/BinSizeSuggestion';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useHalfGridModeStore, useLabsStore } from '@/core/store';
 import { STAGING_ID } from '@/core/constants';
@@ -27,6 +28,17 @@ vi.mock('@/shared/components/DeferredNumberInput', () => ({
     />
   ),
 }));
+
+const sizeHint = vi.hoisted(() => ({ missing: false }));
+vi.mock('@/features/bin-recommender/components/BinSizeSuggestion', async (importOriginal) => {
+  const original = await importOriginal<typeof SizeHint>();
+  return {
+    BinSizeSuggestion: (props: Parameters<typeof original.BinSizeSuggestion>[0]) => {
+      if (sizeHint.missing) throw new Error('Failed to fetch dynamically imported module');
+      return original.BinSizeSuggestion(props);
+    },
+  };
+});
 
 describe('SingleBinInspector', () => {
   const mockBin = createTestBin({
@@ -100,6 +112,7 @@ describe('SingleBinInspector', () => {
   });
 
   beforeEach(() => {
+    sizeHint.missing = false;
     resetAllStores();
     vi.clearAllMocks();
   });
@@ -225,6 +238,16 @@ describe('SingleBinInspector', () => {
         unmount();
       }
     });
+  });
+
+  it('keeps the panel when the size hint does not load', async () => {
+    sizeHint.missing = true;
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<SingleBinInspector inspector={createMockInspector()} variant="desktop" />);
+
+    await waitFor(() => expect(errors).toHaveBeenCalled());
+    expect(screen.getByLabelText('Width')).toBeInTheDocument();
+    errors.mockRestore();
   });
 
   describe('rendering', () => {
