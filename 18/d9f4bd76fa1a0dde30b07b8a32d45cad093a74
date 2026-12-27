@@ -1,0 +1,36 @@
+.github/workflows/ci.yml
+  s_69d682de269038::t_d5159cc56afd98 21-22,30-31
+  s_69d682de269038::t_5ccd5127953460 23-26,28
+scripts/factory/github.test.ts
+  s_69d682de269038::t_d5159cc56afd98 2,5,10,33-53
+  s_69d682de269038::t_befcafecb5275b 54
+scripts/factory/github.ts
+  s_69d682de269038::t_d5159cc56afd98 103-106,110
+.github/workflows/codeql.yml
+  s_69d682de269038::t_d5159cc56afd98 18-20
+.claude/skills/release-and-ci/SKILL.md
+  s_69d682de269038::t_33073e6dcedf61 21
+.github/workflows/osv-scan.yml
+  s_69d682de269038::t_d5159cc56afd98 20
+.github/workflows/release.yml
+  s_69d682de269038::t_d5159cc56afd98 34-36
+  s_69d682de269038::t_5ccd5127953460 48
+scripts/ci-unit-test-gate.test.ts
+  s_69d682de269038::t_d5159cc56afd98 72-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "18d9f4bd76fa1a0dde30b07b8a32d45cad093a74",
+  "prompts": {},
+  "sessions": {
+    "s_69d682de269038": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d0df9e3e-45ec-4329-b78c-bcf2a6138f00",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
