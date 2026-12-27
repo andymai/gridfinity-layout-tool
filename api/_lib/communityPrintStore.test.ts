@@ -121,8 +121,11 @@ describe('communityPrintPhotoBlobPath', () => {
 /** What the save script gets, with its field list as an object. */
 async function saved(record: CommunityPrintRecord): Promise<[string, Record<string, string>]> {
   const communityPrintSave = vi.fn(async (..._args: unknown[]) => 'live');
-  await saveCommunityPrint({ communityPrintSave } as unknown as Redis, record, 'user-1');
-  const [key, , , , , , , ...flat] = communityPrintSave.mock.calls[0] as string[];
+  await saveCommunityPrint({ communityPrintSave } as unknown as Redis, record, {
+    userId: 'user-1',
+    sessionToken: 'tok',
+  });
+  const [key, , , , , , , , ...flat] = communityPrintSave.mock.calls[0] as string[];
   const fields = flat.flatMap((name, i) => (i % 2 === 0 ? [[name, flat[i + 1]]] : []));
   return [key, Object.fromEntries(fields) as Record<string, string>];
 }

@@ -18,6 +18,7 @@ import {
   communityPrintedKey,
   communityPrintsIndexKey,
   communityPrintsKey,
+  sessionKey,
 } from './redisKeys.js';
 import { acquireLock } from './redisLock.js';
 import type {
@@ -237,8 +238,13 @@ function printFields(record: Omit<CommunityPrintRecord, 'status'>): Record<strin
 
 // One script, because reports can hide the print at any moment: an edit must
 // leave the status alone, and must not list the print again. HSETNX gives a new
-// print its status.
+// print its status. The session check shares the step because account deletion
+// removes the sessions before the reports: a report saved after that would stay
+// public with no account behind it.
 const SAVE_PRINT = `
+if redis.call('EXISTS', KEYS[4]) == 0 then
+  return 'signed-out'
+end
 redis.call('HSETNX', KEYS[1], 'status', ARGV[1])
 redis.call('HSET', KEYS[1], unpack(ARGV, 5))
 local status = redis.call('HGET', KEYS[1], 'status')
@@ -253,6 +259,7 @@ interface PrintSaveRedis extends Redis {
     printKey: string,
     printsKey: string,
     printedKey: string,
+    accountSessionKey: string,
     firstStatus: string,
     createdAt: number,
     authorPublicId: string,
@@ -263,28 +270,31 @@ interface PrintSaveRedis extends Redis {
 
 /**
  * Stores a print with its place in the lists, and gives the status that it has
- * after that. `record.status` counts only for a new print.
+ * after that. `record.status` counts only for a new print. Stores nothing once
+ * the session is gone.
  */
 export async function saveCommunityPrint(
   redis: Redis,
   record: CommunityPrintRecord,
-  userId: string
-): Promise<CommunityPrintStatus> {
+  account: { readonly userId: string; readonly sessionToken: string }
+): Promise<CommunityPrintStatus | 'signed-out'> {
   const { designId, authorPublicId } = record;
   const client = redis as PrintSaveRedis;
   if (typeof client.communityPrintSave !== 'function') {
-    client.defineCommand('communityPrintSave', { numberOfKeys: 3, lua: SAVE_PRINT });
+    client.defineCommand('communityPrintSave', { numberOfKeys: 4, lua: SAVE_PRINT });
   }
   const status = await client.communityPrintSave(
     communityPrintKey(designId, authorPublicId),
     communityPrintsKey(designId),
-    communityPrintedKey(userId),
+    communityPrintedKey(account.userId),
+    sessionKey(account.sessionToken),
     record.status,
     record.createdAt,
     authorPublicId,
     designId,
     ...Object.entries(printFields(record)).flat()
   );
+  if (status === 'signed-out') return status;
   return parseStatus(status) ?? record.status;
 }
 

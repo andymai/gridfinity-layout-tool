@@ -20,6 +20,7 @@ import { logger } from '../_lib/logger.js';
 import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
 import { readOptionalSession, requireSession } from '../_lib/session.js';
 import type { SessionRecord } from '../_lib/session.js';
+import { readSessionCookie } from '../_lib/cookies.js';
 import { REPORT_THRESHOLD } from '../_lib/contentFilter.js';
 import {
   ErrorCode,
@@ -276,6 +277,11 @@ async function handleUpsert(
   const printer = await requirePrinter(req, res, redis);
   if (printer === null) return;
   const { session, authorPublicId } = printer;
+  const sessionToken = readSessionCookie(req);
+  if (sessionToken === null) {
+    sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Not signed in');
+    return;
+  }
 
   const rate = await checkRateLimit(session.userId, 'community.print');
   if (!rate.allowed) {
@@ -295,7 +301,7 @@ async function handleUpsert(
   }
 
   await withPrintLock(res, redis, designId, authorPublicId, () =>
-    storeUpsert(res, redis, designId, printer, validated.payload)
+    storeUpsert(res, redis, designId, { ...printer, sessionToken }, validated.payload)
   );
 }
 
@@ -303,7 +309,7 @@ async function storeUpsert(
   res: VercelResponse,
   redis: Redis,
   designId: string,
-  { session, authorPublicId }: Printer,
+  { session, authorPublicId, sessionToken }: Printer & { readonly sessionToken: string },
   payload: CommunityPrintPayload
 ): Promise<void> {
   const existing = await readCommunityPrint(redis, designId, authorPublicId);
@@ -424,23 +430,33 @@ async function storeUpsert(
     status: firstStatus,
   };
 
+  const dropUploads = async (): Promise<void> => {
+    if (uploadedUrls.length === 0) return;
+    await del(uploadedUrls).catch((delErr: unknown) => {
+      logger.error('Rollback failed: orphan print photos left after write failure', {
+        designId,
+        error: delErr instanceof Error ? delErr.message : String(delErr),
+      });
+    });
+  };
+
+  let saved: Awaited<ReturnType<typeof saveCommunityPrint>>;
   try {
-    record.status = await saveCommunityPrint(redis, record, session.userId);
+    saved = await saveCommunityPrint(redis, record, { userId: session.userId, sessionToken });
   } catch (writeErr) {
     // The photos are already at public paths; without this the failed edit
     // strands CDN assets no record references. A lost answer also ends here, with
     // the report saved, so when that cannot be ruled out the photos stay.
     const stored = await readCommunityPrint(redis, designId, authorPublicId).catch(() => record);
-    if (uploadedUrls.length > 0 && !uploadedUrls.some((url) => stored?.photos.includes(url))) {
-      await del(uploadedUrls).catch((delErr: unknown) => {
-        logger.error('Rollback failed: orphan print photos left after write failure', {
-          designId,
-          error: delErr instanceof Error ? delErr.message : String(delErr),
-        });
-      });
-    }
+    if (!uploadedUrls.some((url) => stored?.photos.includes(url))) await dropUploads();
     throw writeErr;
   }
+  if (saved === 'signed-out') {
+    await dropUploads();
+    sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Session expired');
+    return;
+  }
+  record.status = saved;
 
   const count = await syncCommunityPrintCount(redis, designId);
 

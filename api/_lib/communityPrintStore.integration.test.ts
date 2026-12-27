@@ -19,6 +19,7 @@ import {
   communityPrintedKey,
   communityPrintsIndexKey,
   communityPrintsKey,
+  sessionKey,
 } from './redisKeys.js';
 
 const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
@@ -112,6 +113,7 @@ describe.skipIf(!REDIS_TEST_URL)('saveCommunityPrint (real Redis)', () => {
     updatedAt: 1000,
     status: 'live',
   };
+  const account = { userId: 'user-1', sessionToken: 'tok' };
   const listed = (): Promise<string | null> => redis.zscore(communityPrintsKey(DESIGN), AUTHOR);
 
   beforeAll(() => {
@@ -124,10 +126,11 @@ describe.skipIf(!REDIS_TEST_URL)('saveCommunityPrint (real Redis)', () => {
 
   beforeEach(async () => {
     await redis.flushdb();
+    await redis.set(sessionKey('tok'), '{}');
   });
 
   it('stores a new print with its place in the list and in the index of the account', async () => {
-    expect(await saveCommunityPrint(redis, record, 'user-1')).toBe('live');
+    expect(await saveCommunityPrint(redis, record, account)).toBe('live');
     expect(await readCommunityPrint(redis, DESIGN, AUTHOR)).toEqual(record);
     expect(await listed()).toBe('1000');
     expect(await redis.smembers(communityPrintedKey('user-1'))).toEqual([DESIGN]);
@@ -135,7 +138,7 @@ describe.skipIf(!REDIS_TEST_URL)('saveCommunityPrint (real Redis)', () => {
 
   it('stores an edit of a hidden print, and neither shows nor lists it again', async () => {
     await redis.hset(communityPrintKey(DESIGN, AUTHOR), { status: 'hidden' });
-    expect(await saveCommunityPrint(redis, { ...record, note: 'new' }, 'user-1')).toBe('hidden');
+    expect(await saveCommunityPrint(redis, { ...record, note: 'new' }, account)).toBe('hidden');
     expect(await readCommunityPrint(redis, DESIGN, AUTHOR)).toMatchObject({
       note: 'new',
       status: 'hidden',
@@ -145,7 +148,13 @@ describe.skipIf(!REDIS_TEST_URL)('saveCommunityPrint (real Redis)', () => {
 
   it('starts a print hidden when its account was reported before', async () => {
     const hidden = { ...record, status: 'hidden' } as const;
-    expect(await saveCommunityPrint(redis, hidden, 'user-1')).toBe('hidden');
+    expect(await saveCommunityPrint(redis, hidden, account)).toBe('hidden');
     expect(await listed()).toBeNull();
+  });
+
+  it('writes nothing once the session is gone', async () => {
+    await redis.del(sessionKey('tok'));
+    expect(await saveCommunityPrint(redis, record, account)).toBe('signed-out');
+    expect(await redis.keys('*')).toEqual([]);
   });
 });

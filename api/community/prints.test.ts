@@ -51,6 +51,7 @@ import {
   communityPrintedKey,
   communityPrintsIndexKey,
   communityPrintsKey,
+  sessionKey,
 } from '../_lib/redisKeys.js';
 import { deriveAuthorPublicId } from '../_lib/communityIds.js';
 import { REPORT_THRESHOLD } from '../_lib/contentFilter.js';
@@ -176,12 +177,14 @@ class FakeRedis {
     printKey: string,
     printsKey: string,
     printedKey: string,
+    accountSessionKey: string,
     firstStatus: string,
     createdAt: number,
     author: string,
     designId: string,
     ...flat: string[]
   ): Promise<string> {
+    if (!this.strings.has(accountSessionKey)) return 'signed-out';
     const status = (await this.hget(printKey, 'status')) ?? firstStatus;
     const fields = flat.flatMap((name, i) => (i % 2 === 0 ? [[name, flat[i + 1]]] : []));
     await this.hset(printKey, { status, ...(Object.fromEntries(fields) as object) });
@@ -341,6 +344,7 @@ function signedInAs(userId: string): void {
   mocks.requireSession.mockResolvedValue({ userId, token: 'tok' });
   mocks.readSessionCookie.mockReturnValue('tok');
   mocks.readSession.mockResolvedValue({ userId, token: 'tok' });
+  redis.strings.set(sessionKey('tok'), '{}');
 }
 
 /**
@@ -834,6 +838,38 @@ describe('PUT (edit)', () => {
       const photos = redis.hashes.get(communityPrintKey(DESIGN_ID, author))?.get('photos');
       const [photo] = JSON.parse(photos ?? '[]') as string[];
       expect([...stored]).toContain(photo);
+    }
+  );
+
+  it.each([true, false])(
+    'saves nothing for an account that is deleted during the upload (edit: %s)',
+    async (edit) => {
+      const stored = useBlobStore();
+      const author = edit
+        ? await seedOwnPrint([webpBase64()])
+        : (deriveAuthorPublicId(USER_ID) ?? '');
+      const key = communityPrintKey(DESIGN_ID, author);
+      const before = [...stored];
+      const upload = mocks.put.getMockImplementation();
+      mocks.put.mockImplementationOnce(async (...args: unknown[]) => {
+        // What the deletion does, in its order: the sessions, then the reports.
+        redis.strings.delete(sessionKey('tok'));
+        redis.hashes.delete(key);
+        redis.zsets.get(communityPrintsKey(DESIGN_ID))?.delete(author);
+        redis.sets.delete(communityPrintedKey(USER_ID));
+        return (await upload?.(...args)) as unknown;
+      });
+
+      const res = await handle({
+        method: 'PUT',
+        body: validPrintBody({ photos: [webpBase64(900, 700)] }),
+      });
+
+      expect(res._status).toBe(401);
+      expect(redis.hashes.has(key)).toBe(false);
+      expect(redis.zsets.get(communityPrintsKey(DESIGN_ID))?.has(author) ?? false).toBe(false);
+      expect(redis.sets.has(communityPrintedKey(USER_ID))).toBe(false);
+      expect([...stored]).toEqual(before);
     }
   );
 
