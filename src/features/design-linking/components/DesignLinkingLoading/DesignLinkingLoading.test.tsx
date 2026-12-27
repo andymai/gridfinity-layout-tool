@@ -74,6 +74,7 @@ describe('a resize of a linked bin while the listeners load', () => {
       createCqrsMutations(commandBus).updateBin(bin.id, {
         width: gridUnits(width),
         depth: gridUnits(depth),
+        height: heightUnits(height),
       })
     );
     emitLinkedBinResize(bin, { width, depth, height });
@@ -199,12 +200,80 @@ describe('a resize of a linked bin while the listeners load', () => {
     });
 
     expect(await stored()).toEqual([3, 2]);
+    expect(sizes()[1]).toEqual([3, 2]);
+  });
+
+  it('leaves the design alone when the layout refused all of a drag', async () => {
+    await load(async () => {
+      const [first] = useLayoutStore.getState().layout.bins;
+      expectOk(createCqrsMutations(commandBus).updateBin(first.id, { label: 'Screws' }));
+      await Promise.resolve();
+      emitLinkedBinResize(first, { ...SIZE, width: 3 });
+    });
+
+    expect(await stored()).toEqual([2, 2]);
+  });
+
+  it('keeps a resize that was undone and redone', async () => {
+    await load(() => {
+      resize('a', { width: 3 });
+      useHistoryStore.getState().undo();
+      useHistoryStore.getState().redo();
+    });
+
+    expect(await stored()).toEqual([3, 2]);
+  });
+
+  it('leaves out an undone resize when the next edit is not a redo', async () => {
+    await load(() => {
+      resize('a', { width: 3 });
+      useHistoryStore.getState().undo();
+      expectOk(createCqrsMutations(commandBus).updateBin(binId('a'), { label: 'Screws' }));
+    });
+
+    expect(await stored()).toEqual([2, 2]);
+  });
+
+  it('keeps the width of one bin and the depth of another', async () => {
+    await load(() => {
+      resize('a', { width: 3 });
+      resize('b', { width: 4 });
+      resize('a', { depth: 3 });
+    });
+
+    expect(await stored()).toEqual([4, 3]);
+  });
+
+  it('keeps a resize back to the first size', async () => {
+    await load(() => {
+      resize('a', { width: 3 });
+      resize('b', { width: 4 });
+      resize('a', { width: 2 });
+    });
+
+    expect(await stored()).toEqual([2, 2]);
     await waitFor(() =>
       expect(sizes()).toEqual([
-        [3, 2],
-        [3, 2],
+        [2, 2],
+        [2, 2],
       ])
     );
+  });
+
+  it('keeps the design in its own axes when a turned bin gets a new height', async () => {
+    await load(() => {
+      resize('a', { width: 4 });
+      expectOk(
+        createCqrsMutations(commandBus).updateBin(binId('a'), {
+          width: gridUnits(2),
+          depth: gridUnits(4),
+        })
+      );
+      resize('a', { height: 5 });
+    });
+
+    expect(await stored()).toEqual([4, 2]);
+    expect(expectOk(await loadDesign(id)).params?.height).toBe(5);
   });
 
   it('keeps a resize in a layout that is no longer open', async () => {
@@ -226,19 +295,20 @@ describe('a resize of a linked bin while the listeners load', () => {
     expect(await stored()).toEqual([2, 2]);
   });
 
-  it('keeps the resizes of a layout apart from those of its copy', async () => {
+  it('gives the size to every bin of a copy of the layout that opened since', async () => {
     await load(() => {
-      const [a, b] = useLayoutStore.getState().layout.bins;
+      const { bins } = useLayoutStore.getState().layout;
       resize('a', { width: 3 });
-      openOther([
-        { ...a, width: gridUnits(4) },
-        { ...b, width: gridUnits(5) },
-      ]);
-      resize('a', { width: 5 });
-      useHistoryStore.getState().undo();
+      openOther(bins);
     });
 
     expect(await stored()).toEqual([3, 2]);
+    await waitFor(() =>
+      expect(sizes()).toEqual([
+        [3, 2],
+        [3, 2],
+      ])
+    );
   });
 
   it('prefers a size that the design got after the resize', async () => {
