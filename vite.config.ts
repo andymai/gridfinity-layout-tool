@@ -146,6 +146,9 @@ const preloadEnglishText = (): PluginOption => ({
 
 const APP_ENTRY = fileURLToPath(new URL('./index.html', import.meta.url));
 const PHONE_SHELL = fileURLToPath(new URL('./src/shell/layouts/MobileLayout.tsx', import.meta.url));
+// Two class names that the phone shell and the designer share. In a file with
+// designer code, the phone's first text would wait for that code.
+const PHONE_HEADER = fileURLToPath(new URL('./src/shared/utils/phoneHeader.ts', import.meta.url));
 const THREE_STACK =
   /[\\/]node_modules[\\/](?:three[\\/]|@react-three[\\/]|three-stdlib[\\/]|troika-[^\\/]+[\\/]|bidi-js[\\/]|webgl-sdf-generator[\\/]|maath[\\/]|meshline[\\/]|camera-controls[\\/]|stats\.js[\\/]|stats-gl[\\/]|suspend-react[\\/]|its-fine[\\/]|react-use-measure[\\/]|tunnel-rat[\\/]|@use-gesture[\\/]|potpack[\\/])/;
 const DESIGNER_CHUNK_RULE: DesignerChunkRule = {
@@ -153,6 +156,13 @@ const DESIGNER_CHUNK_RULE: DesignerChunkRule = {
   designerRoots: [
     'src/shell/DesignerRoute/DesignerRoute.tsx',
     'src/features/bin-designer/components/DesignerPage/index.ts',
+    // The designer does not import its own barrel. Left out, the barrel and the
+    // few small modules that only it reaches would be a file of their own.
+    'src/features/bin-designer/index.ts',
+  ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url))),
+  startRoots: [
+    'src/features/design-linking/components/DesignLinkingDialogs/index.ts',
+    'src/features/baseplate/components/BaseplateLibraryInitMount/index.ts',
   ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url))),
   shellRoots: [...PRECACHED_LAZY_MODULES, PHONE_SHELL],
   threeStack: THREE_STACK,
@@ -651,11 +661,11 @@ export default defineConfig({
             },
             {
               name: (id: string, ctx: Rolldown.ChunkingContext) =>
-                startupModules(ctx, APP_ENTRY).has(id) ? 'startup' : null,
+                startupModules(ctx, APP_ENTRY).has(id) || id === PHONE_HEADER ? 'startup' : null,
               priority: 80,
             },
             // The designer's shared modules (see designerChunks). The priorities
-            // keep a module in the first of the three files that takes it.
+            // keep a module in the first of the files that takes it.
             ...DESIGNER_CHUNKS.map((chunk, index) => ({
               name: (id: string, ctx: Rolldown.ChunkingContext) =>
                 designerChunks(ctx, DESIGNER_CHUNK_RULE).get(id) === chunk ? chunk : null,
@@ -669,11 +679,12 @@ export default defineConfig({
               test: /[\\/]src[\\/]shared[\\/]utils[\\/](?:splitOverrideShape|centerGrid|stashedBins)\.ts$/,
             },
             // Helpers of a few lines that several precached surfaces share. Each would
-            // be a file of its own.
+            // be a file of its own. Their priority is above the designer's files, because
+            // the first text on a phone waits for the help entries.
             {
               name: 'small-shared',
-              priority: 60,
-              test: /[\\/]src[\\/](?:shared[\\/](?:utils[\\/]shortcutKeys|printSettings[\\/]priceChange)|features[\\/]baseplate[\\/](?:helpEntries|utils[\\/]showBaseplateSettings))\.ts$/,
+              priority: 78,
+              test: /[\\/]src[\\/](?:shared[\\/](?:utils[\\/]shortcutKeys|printSettings[\\/]priceChange)|features[\\/](?:bin-designer[\\/]helpEntries|baseplate[\\/](?:helpEntries|utils[\\/]showBaseplateSettings)))\.ts$/,
             },
             // Telemetry loads at every start and needs the label vocabulary. The
             // label suggester shares that file, so a label field makes no request.
