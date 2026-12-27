@@ -48,6 +48,31 @@ describe('WorkerPool', () => {
     init.mockRestore();
   });
 
+  it('gives a failure of one worker only when the others are done too', async () => {
+    const init = vi.spyOn(GenerationBridge.prototype, 'init').mockResolvedValue(undefined);
+    const pool = new WorkerPool(2);
+    const failure = new Error('no wire');
+    let finish: () => void = () => {};
+    const slow = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    let calls = 0;
+    const settled = vi.fn();
+
+    const all = pool
+      .onEachWorker(() => (++calls === 1 ? Promise.reject(failure) : slow))
+      .catch(settled);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(calls).toBe(2);
+    expect(settled).not.toHaveBeenCalled();
+
+    finish();
+    await all;
+    expect(settled).toHaveBeenCalledExactlyOnceWith(failure);
+    pool.destroy();
+    init.mockRestore();
+  });
+
   it('exports a baseplate piece once more when its worker crashed', async () => {
     const init = vi.spyOn(GenerationBridge.prototype, 'init').mockResolvedValue(undefined);
     const crash = new WorkerRequestError('Geometry kernel crashed', 'KERNEL_CRASHED');

@@ -311,6 +311,16 @@ describe('handleExportCombined through the real runExport', () => {
     expect(lid).not.toHaveBeenCalled();
   });
 
+  it('builds no bin after a trap that the label text report hid', async () => {
+    vi.mocked(exportLabelTextOverflow).mockImplementation(() => {
+      fallBack();
+      return [];
+    });
+
+    expect(await reply()).toMatchObject({ type: 'ERROR', errorCode: 'OUT_OF_MEMORY' });
+    expect(bin).not.toHaveBeenCalled();
+  });
+
   it('sends no file when a part traps with memory to spare', async () => {
     heap.bytes = 128 * 1024 * 1024;
     vi.mocked(lid).mockImplementation(async () => {

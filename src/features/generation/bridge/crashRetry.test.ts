@@ -40,38 +40,37 @@ describe('runAgainIfCrashed', () => {
 });
 
 describe('withCrashRetry', () => {
-  const outOfMemory = new WorkerRequestError('Out of memory', 'OUT_OF_MEMORY');
-
-  class Bridge {
-    calls = 0;
-    private readonly failure: Error;
-    constructor(failure: Error) {
-      this.failure = failure;
-    }
-    async exportBin(size: number): Promise<number> {
-      if (++this.calls === 1) throw this.failure;
-      return size;
-    }
-    exportCombined(size: number): Promise<number> {
-      return this.exportBin(size);
-    }
-  }
-
   it.each([
-    ['exportBin', crash()],
-    ['exportBin', outOfMemory],
-    ['exportCombined', crash()],
-  ] as const)('runs %s once more, with the same input', async (name, failure) => {
-    const bridge = new Bridge(failure);
+    ['a crash', crash()],
+    ['no more memory', new WorkerRequestError('Out of memory', 'OUT_OF_MEMORY')],
+  ])('runs an export of the bridge once more after %s, with the same input', async (_, failure) => {
+    class Bridge {
+      calls = 0;
+      async exportBin(size: number): Promise<number> {
+        if (++this.calls === 1) throw failure;
+        return size;
+      }
+    }
+    const bridge = new Bridge();
 
-    await expect(withCrashRetry(bridge)[name](3)).resolves.toBe(3);
+    await expect(withCrashRetry(bridge).exportBin(3)).resolves.toBe(3);
     expect(bridge.calls).toBe(2);
   });
 
-  it('leaves a combined export that ran out of memory to the bridge', async () => {
-    const bridge = new Bridge(outOfMemory);
+  it('leaves the second try of a combined export to the bridge, which has its own', async () => {
+    const failure = crash();
+    const exportCombined = vi.fn(
+      async (_params: string, _format: string, _options?: object): Promise<void> => {
+        throw failure;
+      }
+    );
+    const retried = withCrashRetry({ exportCombined });
 
-    await expect(withCrashRetry(bridge).exportCombined(3)).rejects.toBe(outOfMemory);
-    expect(bridge.calls).toBe(1);
+    await expect(retried.exportCombined('bin', 'stl', { only: 'lid' })).rejects.toBe(failure);
+
+    expect(exportCombined).toHaveBeenCalledExactlyOnceWith('bin', 'stl', {
+      only: 'lid',
+      rerunAfterCrash: true,
+    });
   });
 });
