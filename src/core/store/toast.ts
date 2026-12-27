@@ -51,7 +51,6 @@ export const INITIAL_TOAST_STATE = {
   toasts: [] as Toast[],
 } as const;
 
-/** Toast store — manages the notification queue displayed at the bottom of the screen. */
 /**
  * How long a toast keeps its place when there are too many. One with no timeout
  * waits on the user, and its action can hold work that nothing else keeps.
@@ -61,6 +60,7 @@ function staying({ duration, action }: Toast): number {
   return action ? 2 : 1;
 }
 
+/** Toast store — manages the notification queue displayed at the bottom of the screen. */
 export const useToastStore = create<ToastState>((set) => ({
   ...INITIAL_TOAST_STATE,
 
