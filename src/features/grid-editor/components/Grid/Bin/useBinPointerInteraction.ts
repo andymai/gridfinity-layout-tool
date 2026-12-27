@@ -1,10 +1,11 @@
 import type { PointerEvent } from 'react';
 import { useRef, useCallback } from 'react';
 import type { BinId, ResizeHandle } from '@/core/types';
-import { useViewStore, useInteractionStore, useMobileStore } from '@/core/store';
+import { useViewStore, useInteractionStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
 import { useSettingsStore } from '@/core/store/settings';
 import { useResponsive } from '@/shared/hooks';
+import { useOpenInspector } from '@/shared/hooks/useOpenInspector';
 import { useTranslation } from '@/i18n';
 
 const LONG_PRESS_DURATION = 500; // ms
@@ -57,12 +58,12 @@ export function useBinPointerInteraction(
   } = input;
 
   const t = useTranslation();
-  const { isTouchDevice } = useResponsive();
+  const { isTouchDevice, isMobile } = useResponsive();
+  const openInspector = useOpenInspector(isMobile);
 
   const showContextMenu = useViewStore((state) => state.showContextMenu);
   const paintSize = useInteractionStore((state) => state.paintSize);
   const setPaintSize = useInteractionStore((state) => state.setPaintSize);
-  const setActiveMobilePanel = useMobileStore((state) => state.setActiveMobilePanel);
   const addToast = useToastStore((state) => state.addToast);
 
   // Long-press detection for mobile context menu
@@ -180,7 +181,13 @@ export function useBinPointerInteraction(
         const now = Date.now();
         if (now - lastTapTimeRef.current < DOUBLE_TAP_THRESHOLD) {
           // Double-tap detected - open inspector
-          setActiveMobilePanel('inspector');
+          if (openInspector() && e.pointerType !== 'mouse') {
+            // Chrome sends the tap's click after this, to whatever is under the finger
+            // by then: the tablet backdrop, which closes the panel again, or a button.
+            e.currentTarget.addEventListener('touchend', (end) => end.preventDefault(), {
+              once: true,
+            });
+          }
           lastTapTimeRef.current = 0; // Reset to prevent triple-tap
         } else {
           lastTapTimeRef.current = now;
