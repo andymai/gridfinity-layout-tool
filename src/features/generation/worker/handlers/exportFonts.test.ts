@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { TEXT_FONT_URLS } from '@/shared/fonts/fontAssets';
+import { paramsFingerprint } from '@/shared/generation/paramsFingerprint';
 import type { BinParams, TextFontFamily } from '@/shared/types/bin';
 import type {
   ExportCombinedMessage,
@@ -49,7 +50,12 @@ import {
 import { handleWarm } from './generateHandler';
 import { handleSplitExport } from './splitHandler';
 import { runExport, runWarm } from './workerContext';
-import { clearAllCaches, getAllShapeCacheStats, getLastSolid } from '../generators/shapeCache';
+import {
+  clearAllCaches,
+  getAllShapeCacheStats,
+  getLastSolid,
+  isLastSolidReusableFor,
+} from '../generators/shapeCache';
 
 const params = { ...DEFAULT_BIN_PARAMS, surfaceText: { floorText: 'HELLO' } };
 
@@ -142,7 +148,7 @@ describe('handlers register the design fonts before building', () => {
   });
 });
 
-describe('a face that arrives after a build went on without it, on the real worker', () => {
+describe('builds that wait for a face, on the real worker', { timeout: 120_000 }, () => {
   /** The families whose file the network refuses. */
   const offline = new Set<TextFontFamily>();
   const waiting = new Map<string, (reply: WorkerResponse) => void>();
@@ -290,40 +296,86 @@ describe('a face that arrives after a build went on without it, on the real work
     expect(shapesHeld()).toBe(held);
   });
 
-  it('keeps the solid that a running export still reads', async () => {
-    const withLid = labelled('atkinson', { lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } });
-    /** The faces in the STEP assembly of the bin and its lid. */
-    async function assemblyFaces(): Promise<number> {
-      const reply = await ask((requestId) => ({
-        type: 'EXPORT_COMBINED',
-        payload: { params: withLid, requestId, format: 'step' },
-      }));
-      if (reply.type !== 'COMBINED_EXPORT_RESULT') {
-        throw new Error(`no assembly: ${JSON.stringify(reply)}`);
-      }
-      return Buffer.from(reply.pieces[0].data).toString().split('ADVANCED_FACE').length - 1;
-    }
-    const undisturbed = await assemblyFaces();
-    offline.add('osifont');
-    await ensureFontsLoaded(['osifont']);
-    offline.clear();
+  const withLid = labelled('atkinson', { lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } });
+  const otherBin: BinParams = { ...DEFAULT_BIN_PARAMS, width: 1, depth: 1, height: 2 };
 
-    // The export awaits the bytes of the bin, and then reads the bin's solid for the assembly.
+  /**
+   * The geometry in the STEP assembly of `bin`. `interruption` runs while the
+   * export awaits the bytes of the bin, before it reads the bin's solid for the
+   * assembly.
+   */
+  async function assembly(bin: BinParams, interruption?: () => Promise<void>): Promise<string> {
     const readBlob = Blob.prototype.arrayBuffer;
-    let heldAfterFont = shapesHeld();
-    expect(heldAfterFont).toBeGreaterThan(0);
-    const firstRead = vi
-      .spyOn(Blob.prototype, 'arrayBuffer')
-      .mockImplementationOnce(async function (this: Blob) {
-        await ensureFontsLoaded(['osifont']);
-        heldAfterFont = shapesHeld();
+    const firstRead = vi.spyOn(Blob.prototype, 'arrayBuffer');
+    if (interruption) {
+      firstRead.mockImplementationOnce(async function (this: Blob) {
+        await interruption();
         return readBlob.call(this);
       });
-    const disturbed = await assemblyFaces();
+    }
+    const reply = await ask((requestId) => ({
+      type: 'EXPORT_COMBINED',
+      payload: { params: bin, requestId, format: 'step' },
+    }));
     firstRead.mockRestore();
+    if (reply.type !== 'COMBINED_EXPORT_RESULT') {
+      throw new Error(`no assembly: ${JSON.stringify(reply)}`);
+    }
+    expect(reply.pieces.map((piece) => piece.label)).toEqual(['assembly']);
+    const file = Buffer.from(reply.pieces[0].data).toString();
+    // The writer numbers its products and occurrences across files.
+    return file
+      .slice(file.indexOf('DATA;'))
+      .replace(/STEP translator [\d. ]+|USAGE_OCCURRENCE\('\d+'/g, '');
+  }
 
-    expect(heldAfterFont).toBe(0);
-    expect(undisturbed).toBeGreaterThan(0);
-    expect(disturbed).toBe(undisturbed);
+  it.each([
+    [
+      'a late face empties the caches',
+      async (): Promise<void> => {
+        offline.add('osifont');
+        await ensureFontsLoaded(['osifont']);
+        offline.clear();
+        expect(shapesHeld()).toBeGreaterThan(0);
+        await ensureFontsLoaded(['osifont']);
+        expect(shapesHeld()).toBe(0);
+      },
+    ],
+    [
+      'another bin is previewed',
+      async (): Promise<void> => {
+        await preview(otherBin);
+      },
+    ],
+    ['another bin is warmed', (): Promise<void> => warm(otherBin)],
+  ])('puts its own bin into a STEP assembly when %s during it', async (_name, interruption) => {
+    const undisturbed = await assembly(withLid);
+    clearAllCaches();
+    const interrupted = vi.fn(interruption);
+
+    const disturbed = await assembly(withLid, interrupted);
+
+    expect(interrupted).toHaveBeenCalledTimes(1);
+    expect(undisturbed).toContain('MANIFOLD_SOLID_BREP');
+    expect(disturbed === undisturbed).toBe(true);
+  });
+
+  it('gives up a warm that still waits for its fonts when another request comes', async () => {
+    let arrive = (): void => undefined;
+    vi.mocked(ensureDesignFonts).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          arrive = resolve;
+        })
+    );
+    const answered = vi.fn();
+    void warm(otherBin).then(answered);
+
+    await exportStl(withLid);
+    expect(answered).toHaveBeenCalledTimes(1);
+
+    arrive();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(isLastSolidReusableFor(paramsFingerprint(withLid))).toBe(true);
   });
 });

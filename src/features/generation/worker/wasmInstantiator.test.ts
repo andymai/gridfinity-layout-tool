@@ -326,6 +326,21 @@ describe('wasmInstantiator', () => {
       await ensureFontsLoaded(['poppins', 'atkinson-bold']);
       expect(onLateFont).toHaveBeenCalledTimes(1);
     });
+
+    it('keeps a family that arrived when the handler fails', async () => {
+      const { ensureFontsLoaded, onLateFont } = await fonts();
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
+      await ensureFontsLoaded(['poppins']);
+      onLateFont.mockImplementation(() => {
+        throw new Error('a shape that cannot be freed');
+      });
+
+      await ensureFontsLoaded(['poppins']);
+      await ensureFontsLoaded(['poppins']);
+
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(onLateFont).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('loadManifold', () => {
