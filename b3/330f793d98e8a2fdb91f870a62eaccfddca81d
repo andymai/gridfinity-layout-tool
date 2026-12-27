@@ -1,0 +1,73 @@
+apps/docs/concepts/saved-designs.md
+  s_16e4c3aefa66e5::t_9849b50be2321d 61
+src/features/bin-designer/index.ts
+  s_bcf8548eff3923::t_94db746070e2d9 54-62
+src/features/bin-designer/storage/DesignerStorage.ts
+  s_16e4c3aefa66e5::t_2dd2acc1a408c3 41-42,57,521-537,551-552
+src/features/bin-designer/storage/activeDesign.ts
+  s_dceabde8cd345f::t_919f5fdfb21a27 1-36
+src/features/bin-designer/storage/announceDesign.test.ts
+  s_dceabde8cd345f::t_d6df7446a753de 1-44
+src/features/bin-designer/storage/announceDesign.ts
+  s_16e4c3aefa66e5::t_0ba98f4c46a583 1-15
+src/features/bin-designer/storage/designVariants.test.ts
+  s_16e4c3aefa66e5::t_b5c60776f0db77 23-25,145-161
+src/features/bin-designer/storage/index.ts
+  s_16e4c3aefa66e5::t_12aa733c50a535 9,11
+src/features/bin-designer/utils/settingsSyncWrite.test.ts
+  s_dceabde8cd345f::t_db9cc0eee26294 209-228
+src/features/bin-designer/utils/settingsSyncWrite.ts
+  s_aa4b7d0016c241::t_cb57cb27d3df1a 14,65
+src/features/design-linking/components/Dialogs/SyncDimensionsDialog/SyncDimensionsDialog.queue.test.tsx
+  s_16e4c3aefa66e5::t_fbb48b60736ff1 1-58
+src/features/design-linking/components/Dialogs/SyncDimensionsDialog/SyncDimensionsDialog.tsx
+  s_16e4c3aefa66e5::t_0a9c08d4e5e00e 7,25,31-33,36-44,127,130
+src/features/design-linking/hooks/useBinResizedListener.test.ts
+  s_16e4c3aefa66e5::t_f10d81d44b3350 19,36,126,168,269-276,278-279,290-293,325,333,353,356-358,360-363,366-367,376-377,414,416,532
+src/features/design-linking/hooks/useBinResizedListener.ts
+  s_bcf8548eff3923::t_665ee0336028cb 21,27,261,276,281-282,291-292
+src/features/design-linking/store/linkingStore.test.ts
+  s_dceabde8cd345f::t_12c81aa08ae3c1 11,298-356
+src/features/design-linking/store/linkingStore.ts
+  s_16e4c3aefa66e5::t_01cc6d110b9966 26-31,56-63,93-102,106,121-122,129-133,135-139,141,147-148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b3330f793d98e8a2fdb91f870a62eaccfddca81d",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
