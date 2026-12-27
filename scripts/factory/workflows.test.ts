@@ -168,7 +168,7 @@ describe('the fallback account', () => {
       writeFileSync(file, JSON.stringify(messages));
       if (result) writeFileSync(join(dir, 'result.json'), result);
       const script = (run ?? 'exit 1')
-        .replace('/usr/lib/factory/node', process.execPath)
+        .replace('/usr/lib/factory/node', '"$NODE"')
         .replace('/usr/lib/factory/scripts/', 'scripts/factory/');
       const { status } = spawnSync('/bin/bash', ['-e', '-c', script], {
         cwd: ROOT,
@@ -178,6 +178,7 @@ describe('the fallback account', () => {
           GITHUB_OUTPUT: output,
           EXECUTION_FILE: file,
           FACTORY_DIR: dir,
+          NODE: process.execPath,
         },
         encoding: 'utf8',
       });

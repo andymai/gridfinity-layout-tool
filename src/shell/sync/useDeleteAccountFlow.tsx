@@ -29,6 +29,7 @@ export function useDeleteAccountFlow(): DeleteAccountFlow {
   } | null>(null);
 
   const deleteAccount = useCallback(async (): Promise<DeleteAccountResult> => {
+    const { user: owner } = useSessionStore.getState();
     let releaseUnload = (): void => {};
     const result = await runDeleteAccount({
       adapters: syncAdapters,
@@ -56,7 +57,7 @@ export function useDeleteAccountFlow(): DeleteAccountFlow {
         refresh(),
         new Promise<void>((resolve) => setTimeout(resolve, SESSION_CHECK_MS)),
       ]);
-      noteFailedDeletion(userBefore, result.mayRunUntil);
+      noteFailedDeletion(userBefore, result.mayRunUntil, owner);
     }
     releaseUnload();
     setPrompt(null);
