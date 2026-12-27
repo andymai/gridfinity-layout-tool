@@ -1,8 +1,10 @@
 import {
   followsRoom,
+  isStoredCopy,
   noteReloadedCopy,
   noteStoredCopy,
   queueLibraryWrite,
+  readOpenLayout,
   storedCopyOf,
   useLayoutConflictStore,
   useLayoutStore,
@@ -11,6 +13,7 @@ import {
   useSnapshotStore,
   useToastStore,
 } from '@/core/store';
+import { setStoredLibrary } from '@/core/store/library';
 import { asImported } from '@/core/store/layout/coreActions';
 import { pruneSelection } from '@/core/store/selectionPrune';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -55,17 +58,24 @@ function sameLayout(a: Layout, b: Layout): boolean {
 /**
  * Puts the stored library in the store. The open layout stays this tab's
  * choice, and `keep` replaces the stored entry of its layout, or goes back in
- * when another tab deleted it.
+ * when another tab deleted it. Sync reports none of it but `mine`, a layout that
+ * this tab can have saved itself.
  */
-function takeLibrary(stored: LayoutLibrary, keep?: LayoutEntry): void {
-  const { library, setLibrary } = useLibraryStore.getState();
+function takeLibrary(
+  stored: LayoutLibrary,
+  { keep, mine }: { keep?: LayoutEntry; mine?: LayoutId } = {}
+): void {
+  const { library } = useLibraryStore.getState();
   let entries = stored.entries;
   if (keep) {
     entries = stored.entries.some((entry) => entry.id === keep.id)
       ? stored.entries.map((entry) => (entry.id === keep.id ? keep : entry))
       : [...stored.entries, keep];
   }
-  setLibrary({ ...stored, entries, activeLayoutId: library.activeLayoutId });
+  setStoredLibrary(
+    { ...stored, entries, activeLayoutId: library.activeLayoutId },
+    (id) => id === mine
+  );
 }
 
 /**
@@ -98,7 +108,7 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
   // Another tab deleted the layout while edits here waited on the dialog. The
   // entry stays, so the next save writes the layout and the edits back.
   if (own && !theirs && conflict.layoutId === own.id) {
-    takeLibrary(stored, own);
+    takeLibrary(stored, { keep: own });
     conflict.clear();
     return 'adopted';
   }
@@ -116,9 +126,12 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
   }
 
   const base = storedCopyOf(id);
+  // A write of this tab that ended in an error can still have reached storage.
+  // Once the stored copy counts as the open one, no later save would send it.
+  const mine = isStoredCopy(readOpenLayout()) ? undefined : id;
   if (saved && sameLayout(open, saved)) {
     noteStoredCopy(id, open);
-    takeLibrary(stored);
+    takeLibrary(stored, { mine });
     if (conflict.layoutId === id) conflict.clear();
     return 'adopted';
   }
@@ -130,10 +143,10 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
   }
   if (open === base) {
     reloadOpenLayout(id, saved);
-    takeLibrary(stored);
+    takeLibrary(stored, { mine });
     return 'reloaded';
   }
-  takeLibrary(stored, own);
+  takeLibrary(stored, { keep: own });
   conflict.raise(id);
   return 'conflict';
 }
@@ -199,7 +212,7 @@ export function resolveLayoutConflict(
     if (!theirs || !saved) {
       // Another tab deleted the layout: only this tab's copy is left to keep.
       const own = entryOf(useLibraryStore.getState().library, id);
-      takeLibrary(stored, own);
+      takeLibrary(stored, { keep: own });
       conflict.clear();
       return OK;
     }

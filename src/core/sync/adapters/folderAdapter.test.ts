@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { queueLibraryWrite, useLibraryStore } from '@/core/store';
+import { setStoredLibrary } from '@/core/store/library';
 import type { LayoutFolder, LayoutId, LayoutLibrary } from '@/core/types';
 import type * as Storage from '@/core/storage';
 
@@ -286,5 +287,20 @@ describe('folderAdapter.subscribe', () => {
     unsubscribe();
     setFolders([]);
     expect(seen).toHaveLength(3);
+  });
+
+  it('leaves out what comes from storage, and goes on from it', () => {
+    const seen: AdapterChange[] = [];
+    const unsubscribe = folderAdapter.subscribe((c) => seen.push(c));
+    const { library } = useLibraryStore.getState();
+    const stored = [folder('folder_2_b', 1500), folder('folder_3_c', 1500)];
+
+    setStoredLibrary({ ...library, folders: stored });
+    setFolders(stored);
+    expect(seen).toEqual([]);
+
+    setFolders([folder('folder_2_b', 1500), folder('folder_3_c', 1700)]);
+    expect(seen).toEqual([{ kind: 'put', id: 'folder_3_c', modifiedAt: 1700 }]);
+    unsubscribe();
   });
 });

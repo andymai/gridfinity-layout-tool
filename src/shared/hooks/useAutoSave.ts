@@ -15,6 +15,7 @@ import {
   withOpenEntry,
 } from '@/core/store';
 import type { OpenLayoutRead } from '@/core/store';
+import { setStoredLibrary } from '@/core/store/library';
 import { saveLayoutWithMetadata } from '@/core/storage';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { isRealLayoutId } from '@/core/constants';
@@ -97,9 +98,10 @@ async function writeNewest(
     return saved;
   }
   noteOpenLayoutSaved(newest);
-  useLibraryStore
-    .getState()
-    .setLibrary(closed ? withOpenEntry(saved.value.library) : saved.value.library);
+  setStoredLibrary(
+    closed ? withOpenEntry(saved.value.library) : saved.value.library,
+    (id) => id === savingLayoutId
+  );
   return ok(newest.layout);
 }
 

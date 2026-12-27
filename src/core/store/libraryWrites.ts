@@ -1,8 +1,9 @@
 import { isOk } from '@/core/result';
 import type { Result } from '@/core/result';
+import { loadLibraryAsync } from '@/core/storage';
 import type { LayoutLibrary } from '@/core/types';
 import { useLayoutStore } from './layout';
-import { useLibraryStore } from './library';
+import { setStoredLibrary, useLibraryStore } from './library';
 
 let tail: Promise<void> | null = null;
 
@@ -54,6 +55,26 @@ export function withOpenEntry(library: LayoutLibrary): LayoutLibrary {
   };
 }
 
+function timesIn(library: LayoutLibrary): ReadonlyMap<string, number> {
+  const items = [...library.entries, ...(library.folders ?? [])];
+  return new Map(items.map(({ id, modifiedAt }) => [id, modifiedAt]));
+}
+
+/**
+ * Tells what a write over the stored library `before` changed. A save of another
+ * tab after the read of `before` counts too, and everything counts when that
+ * read failed: a change that is sent twice does no harm, one that is not sent is
+ * lost to the account.
+ */
+function changedSince(
+  before: LayoutLibrary | null,
+  written: LayoutLibrary
+): (id: string) => boolean {
+  if (!before) return () => true;
+  const [earlier, now] = [timesIn(before), timesIn(written)];
+  return (id) => earlier.get(id) !== now.get(id);
+}
+
 /**
  * {@link queueLibraryWrite} for the atomic storage operations, which return the
  * library they saved: a success puts that library in the store, {@link withOpenEntry}.
@@ -61,9 +82,13 @@ export function withOpenEntry(library: LayoutLibrary): LayoutLibrary {
 export function writeLibrary<T extends { library: LayoutLibrary }, E>(
   write: (library: LayoutLibrary) => Promise<Result<T, E>>
 ): Promise<Result<T, E>> {
-  return queueLibraryWrite(async (library) => {
-    const result = await write(library);
-    if (isOk(result)) useLibraryStore.getState().setLibrary(withOpenEntry(result.value.library));
+  return queueLibraryWrite(async () => {
+    const before = await loadLibraryAsync();
+    const result = await write(useLibraryStore.getState().library);
+    if (isOk(result)) {
+      const written = result.value.library;
+      setStoredLibrary(withOpenEntry(written), changedSince(before, written));
+    }
     return result;
   });
 }
