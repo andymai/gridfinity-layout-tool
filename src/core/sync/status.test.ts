@@ -51,6 +51,10 @@ describe('useSyncStatusStore', () => {
     store().reportOffline('Failed to fetch');
     store().settle();
     expect(store().state).toBe('offline');
+
+    store().beginSync();
+    store().settle();
+    expect(store()).toMatchObject({ state: 'idle', lastError: undefined });
   });
 
   it('stamps lastPulledAt only for a pull, and reset clears it', () => {
@@ -75,6 +79,13 @@ describe('useSyncStatusStore', () => {
       store().beginSync();
       store().settle();
       expect(store().state).toBe('error');
+    });
+
+    it('is named again when a retry ends that lost the network before', () => {
+      store().reportOffline('Failed to fetch');
+      store().beginSync();
+      store().settle();
+      expect(store()).toMatchObject({ state: 'error', lastError: failure });
     });
 
     it('stays after an upload, which still counts as a sync', () => {

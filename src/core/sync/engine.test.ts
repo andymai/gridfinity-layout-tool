@@ -965,6 +965,10 @@ describe('push: uncaught rejections in fire-and-forget paths', () => {
     await vi.waitFor(() => expect(useSyncStatusStore.getState().lastError).toContain('idb closed'));
     expect(await outboxGetAll()).toHaveLength(1);
 
+    useSyncStatusStore.setState({ lastError: undefined });
+    await expect(engine.flushNow()).resolves.toBeUndefined();
+    expect(useSyncStatusStore.getState().lastError).toMatch(/^drain: .*idb closed/);
+
     put.mockRestore();
     fetchMock.mockImplementation(async () => new Response(null, { status: 200 }));
     const nextLook = timers.mock.calls.find(([, wait]) => Number(wait) >= 1_000)?.[0];
@@ -973,13 +977,57 @@ describe('push: uncaught rejections in fire-and-forget paths', () => {
     await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]));
   });
 
+  it.each([
+    ['at the start of the engine', true],
+    ['after an edit', false],
+  ])('looks at the queue again when it could not be counted %s', async (_, isQueuedBefore) => {
+    fetchMock.mockImplementation(async () => new Response(null, { status: 200 }));
+    const edit = { kind: 'layouts', id: 'lay-1', modifiedAt: 1000, op: 'delete' } as const;
+    if (isQueuedBefore) await outboxEnqueue(edit);
+    else {
+      engine.start(adapters);
+      await flush();
+    }
+    const timers = vi.spyOn(globalThis, 'setTimeout');
+    const read = vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementation(() => {
+      throw new Error('idb closed');
+    });
+    if (isQueuedBefore) engine.start(adapters);
+    else layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
+    const nextLook = await vi.waitFor(() => {
+      const late = timers.mock.calls.find(([, wait]) => Number(wait) >= 1_000)?.[0];
+      expect(late).toBeDefined();
+      return late;
+    });
+
+    read.mockRestore();
+    timers.mockRestore();
+    expect(await outboxGetAll()).toHaveLength(1);
+    nextLook?.();
+    await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]));
+  });
+
+  it('ends in an error when the server refuses the edit for good', async () => {
+    fetchMock.mockImplementation(async () => Response.json({ error: 'bad id' }, { status: 400 }));
+    engine.start(adapters);
+    await layoutsAdapter.applyRemote({ id: 'lay-1', payload: { v: 1 }, modifiedAt: 1000 });
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+
+    await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]));
+    await flush();
+    expect(useSyncStatusStore.getState()).toMatchObject({
+      state: 'error',
+      lastError: 'Push failed: bad id',
+    });
+  });
+
   it('leaves the status to a pull that is still under way', async () => {
     useSessionStore.setState({ status: 'authenticated' });
     let answer: (res: Response) => void = () => undefined;
     fetchMock.mockImplementation((url: string) =>
       url === '/api/sync/manifest'
         ? new Promise((resolve) => (answer = resolve))
-        : Promise.resolve(new Response('{}', { status: 400 }))
+        : Promise.resolve(new Response(null, { status: 410 }))
     );
     engine.start(adapters);
     const pull = pullNow(adapters);
@@ -1007,12 +1055,12 @@ describe('push: uncaught rejections in fire-and-forget paths', () => {
     await flush();
 
     expect(await outboxGetAll()).toEqual(queued);
-    expect(useSyncStatusStore.getState().state).toBe('idle');
+    expect(useSyncStatusStore.getState()).toMatchObject({ state: 'idle', pendingCount: 0 });
     expect(useSyncStatusStore.getState().lastError).toBeUndefined();
   });
 
-  it.each([400, 410])('settles to idle after a push that ends with %i', async (status) => {
-    fetchMock.mockImplementation(async () => new Response('{}', { status }));
+  it('settles to idle after a push of an item that another device deleted', async () => {
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 410 }));
     engine.start(adapters);
     layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());

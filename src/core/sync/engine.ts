@@ -52,10 +52,11 @@ interface EngineState {
   stopping: boolean;
   /**
    * Per-(kind, id) count of consecutive tries that spent no attempt: a 429
-   * without a Retry-After, and a push that never reached the server. Drives
+   * without a Retry-After, a push that never reached the server, and an item or
+   * an answer that this device could not read or store. Drives
    * `rateLimitedBackoffMs`'s exponent. Distinct from `OutboxEntry.attempts`,
    * which would give up on an edit made in a long outage. Cleared by any other
-   * answer of the server for the same item.
+   * answer of the server that this device could use.
    */
   unspentRetries: Map<string, number>;
   /**
@@ -179,8 +180,8 @@ async function onLocalChanges(
       op: change.kind,
     }))
   );
-  await syncStatusFromOutbox();
   scheduleDrain(s, 0);
+  await syncStatusFromOutbox();
 }
 
 // One timer serves every entry, so it keeps the earliest deadline asked of it:
@@ -202,8 +203,8 @@ function scheduleDrain(s: EngineState, delayMs: number): void {
 }
 
 async function rehydrate(s: EngineState): Promise<void> {
-  await syncStatusFromOutbox();
   scheduleDrain(s, 0);
+  await syncStatusFromOutbox();
 }
 
 async function drain(s: EngineState): Promise<void> {
@@ -233,6 +234,8 @@ async function sendDue(s: EngineState): Promise<void> {
   if (served.length > 0) {
     useSyncStatusStore.getState().beginSync();
     await Promise.all(served.map((entry) => pushOne(s, entry)));
+    // The status and the queue can belong to the next session by now.
+    if (stopped(s)) return;
   }
   await syncStatusFromOutbox();
   // A pull under way sets the status itself when it ends.
@@ -504,14 +507,10 @@ async function handleFailure(
     res.status !== 401 &&
     res.status !== MISSING_DEPENDENCY_STATUS;
   if (isClientError) {
-    emitEngineEvent(s, {
-      type: 'sync-error',
-      reason: 'gave-up',
-      kind,
-      id: entry.id,
-      message: await safeReadError(res),
-    });
+    const message = await safeReadError(res);
+    emitEngineEvent(s, { type: 'sync-error', reason: 'gave-up', kind, id: entry.id, message });
     await outboxMarkSuccess(entry, entry.modifiedAt);
+    useSyncStatusStore.getState().reportError(`Push failed: ${message ?? `HTTP ${res.status}`}`);
     return;
   }
   await backOff(kind, entry, s, `HTTP ${res.status}`);

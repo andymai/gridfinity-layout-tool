@@ -91,6 +91,7 @@ export const useSyncStatusStore = create<SyncStatus & SyncStatusActions>()(
       set((draft) => {
         if (draft.state !== 'syncing' || draft.pendingCount > 0) return;
         draft.state = draft.deviceFailure ? 'error' : 'idle';
+        draft.lastError = draft.deviceFailure;
       }),
     reportOffline: (message) =>
       set((draft) => {
