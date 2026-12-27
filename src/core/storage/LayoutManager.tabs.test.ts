@@ -12,7 +12,14 @@ import {
   loadLibraryAsync,
   saveLibrary,
 } from './LayoutService';
-import { createFolder, deleteFolder, renameFolder } from './libraryFolders';
+import {
+  createFolder,
+  deleteFolder,
+  folderById,
+  liftContents,
+  moveFolder,
+  renameFolder,
+} from './libraryFolders';
 import { resetStorageBackendCache } from './backend';
 import { clearAllData, closeDatabase, loadLayout } from './backends/indexedDB';
 import { createDefaultLayout } from '@/core/constants';
@@ -210,6 +217,46 @@ describe('folders, when a tab with an older library saves', () => {
     expect(stored?.folders).toEqual([]);
     expect(stored?.entries.find((entry) => entry.id === y)?.folderId).toBeNull();
     expect(saved.library.folders).toEqual([]);
+  });
+
+  /** Tab B pulled the delete of Study, which sat in House. The lift gives layout Y no new time. */
+  async function studyDeletedElsewhere() {
+    const tabs = await twoTabsWithFolder();
+    const { library: made, folder: house } = expectOk(createFolder(tabs.library, 'House'));
+    const library = expectOk(moveFolder(made, tabs.study, house.id));
+    expectOk(await saveLibrary(library));
+    const study = folderById(library, tabs.study);
+    if (!study) throw new Error('Study is not in the library');
+    const lifted = liftContents(library, study, null).library;
+    expectOk(await saveLibrary({ ...lifted, folders: [house] }));
+    return { ...tabs, library, house: house.id };
+  }
+
+  const placeOf = (library: LayoutLibrary | null, id: string) =>
+    library?.entries.find((entry) => entry.id === id)?.folderId;
+
+  it('leaves a layout in the parent of a folder that sync removed in another tab', async () => {
+    const { x, y, house, layout, library } = await studyDeletedElsewhere();
+
+    const saved = expectOk(await saveLayoutWithMetadata(x, layout, library));
+
+    expect(placeOf(await loadLibraryAsync(), y)).toBe(house);
+    expect(placeOf(saved.library, y)).toBe(house);
+  });
+
+  // A tab that made or switched a layout holds the stored folders beside its older open entry.
+  it.each([
+    ['still has', (library: LayoutLibrary) => library],
+    ['no longer has', (library: LayoutLibrary) => ({ ...library, folders: [] })],
+  ])('saves a layout into the parent of a removed folder that this tab %s', async (_, held) => {
+    const { y, house, library } = await studyDeletedElsewhere();
+
+    const saved = expectOk(await saveLayoutWithMetadata(y, named('Y, edited'), held(library)));
+
+    const stored = await loadLibraryAsync();
+    expect(stored?.entries.find((entry) => entry.id === y)).toEqual(saved.entry);
+    expect(saved.entry).toMatchObject({ name: 'Y, edited', folderId: house });
+    expect(placeOf(saved.library, y)).toBe(house);
   });
 
   it('writes the folders it was given when storage holds no library yet', async () => {
