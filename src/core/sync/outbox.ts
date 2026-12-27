@@ -283,6 +283,26 @@ export async function clearAll(): Promise<void> {
   await db.clear(STORE_NAME);
 }
 
+/** Drop everything, and give it for `putBack`. */
+export async function takeAll(): Promise<OutboxEntry[]> {
+  const db = await outboxDb.get();
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  const entries = (await tx.store.getAll()) as OutboxEntry[];
+  await Promise.all([tx.store.clear(), tx.done]);
+  return entries;
+}
+
+/** Undo `takeAll`. A change of the same item that is queued by now stays. */
+export async function putBack(entries: readonly OutboxEntry[]): Promise<void> {
+  if (entries.length === 0) return;
+  const db = await outboxDb.get();
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  for (const entry of entries) {
+    if ((await tx.store.getKey(entry.key)) === undefined) await tx.store.put(entry);
+  }
+  await tx.done;
+}
+
 /**
  * Test-only: forget the cached DB connection so the next call opens
  * fresh. Vitest's IndexedDB cleanup between tests is per-DB-name; we

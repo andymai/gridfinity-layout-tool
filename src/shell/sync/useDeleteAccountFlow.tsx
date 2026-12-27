@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
 import { createLogger } from '@/core/logger';
+import { start } from '@/core/sync/engine';
+import { putBack, type OutboxEntry } from '@/core/sync/outbox';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import {
   runDeleteAccount,
@@ -14,6 +16,14 @@ import { forgetUnfinishedDeletion, noteFailedDeletion } from './unfinishedDeleti
 const log = createLogger('DeleteAccount');
 
 const SESSION_CHECK_MS = 10_000;
+
+/** `runDeleteAccount` stops the engine, and only a change of the session starts it. */
+async function resumeSync(waiting: readonly OutboxEntry[] = []): Promise<void> {
+  await putBack(waiting).catch((error: unknown) => {
+    log.warn('What waited to sync could not be queued again', { error: String(error) });
+  });
+  start(syncAdapters);
+}
 
 interface DeleteAccountFlow {
   deleteAccount: () => Promise<DeleteAccountResult>;
@@ -57,6 +67,8 @@ export function useDeleteAccountFlow(): DeleteAccountFlow {
         new Promise<void>((resolve) => setTimeout(resolve, SESSION_CHECK_MS)),
       ]);
       noteFailedDeletion(userBefore, result.mayRunUntil);
+      const { user } = useSessionStore.getState();
+      if (user && user.userId === userBefore?.userId) await resumeSync(result.waiting);
     }
     releaseUnload();
     setPrompt(null);

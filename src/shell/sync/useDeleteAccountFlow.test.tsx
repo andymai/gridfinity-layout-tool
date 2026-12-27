@@ -1,17 +1,30 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import type * as Engine from '@/core/sync/engine';
+import type * as Outbox from '@/core/sync/outbox';
 import type * as SessionApi from '@/core/sync/session/sessionApi';
 import { Button } from '@/design-system';
 
 vi.mock('@/core/sync/deleteAccount', () => ({ runDeleteAccount: vi.fn() }));
+vi.mock('@/core/sync/engine', async (importOriginal) => ({
+  ...(await importOriginal<typeof Engine>()),
+  start: vi.fn(),
+}));
+vi.mock('@/core/sync/outbox', async (importOriginal) => ({
+  ...(await importOriginal<typeof Outbox>()),
+  putBack: vi.fn(),
+}));
 vi.mock('@/core/sync/session/sessionApi', async (importOriginal) => ({
   ...(await importOriginal<typeof SessionApi>()),
   getMe: vi.fn(),
 }));
 
 import { runDeleteAccount, type DeleteAccountResult } from '@/core/sync/deleteAccount';
+import { start } from '@/core/sync/engine';
+import { putBack, type OutboxEntry } from '@/core/sync/outbox';
 import { getMe, type SessionUser } from '@/core/sync/session/sessionApi';
 import { useSessionStore } from '@/core/sync/session/useSession';
+import { syncAdapters } from '@/shared/sync/syncAdapters';
 import { forgetUnfinishedDeletion, useUnfinishedDeletion } from './unfinishedDeletion';
 import { useDeleteAccountFlow } from './useDeleteAccountFlow';
 
@@ -19,6 +32,7 @@ const USER: SessionUser = { userId: 'u1', provider: 'google', email: 'a@x' };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(putBack).mockResolvedValue(undefined);
   useSessionStore.setState({ status: 'authenticated', user: USER });
   forgetUnfinishedDeletion();
 });
@@ -85,6 +99,69 @@ describe('useDeleteAccountFlow', () => {
 
     expect(await act(() => result.current.deleteAccount())).toEqual({ status });
     expect(getMe).not.toHaveBeenCalled();
+  });
+
+  describe('sync, which stops for a deletion', () => {
+    const WAITING: OutboxEntry[] = [
+      {
+        key: 'layouts:a',
+        kind: 'layouts',
+        id: 'a',
+        op: 'delete',
+        modifiedAt: 1,
+        enqueuedAt: 2,
+        attempts: 0,
+        nextAttemptAt: 3,
+      },
+    ];
+
+    async function failWith(answer: () => Promise<SessionUser | null>): Promise<void> {
+      vi.mocked(runDeleteAccount).mockResolvedValue({
+        status: 'error',
+        message: 'failed (429)',
+        waiting: WAITING,
+      });
+      vi.mocked(getMe).mockImplementation(answer);
+      const { result } = renderHook(() => useDeleteAccountFlow());
+      await act(() => result.current.deleteAccount());
+    }
+
+    it('goes on with what waited when the account is still there', async () => {
+      const order: string[] = [];
+      vi.mocked(putBack).mockImplementationOnce(async () => {
+        await new Promise((resolve) => setTimeout(resolve));
+        order.push('queued again');
+      });
+      vi.mocked(start).mockImplementationOnce(() => void order.push('started'));
+      await failWith(async () => {
+        order.push('session checked');
+        return { ...USER };
+      });
+      expect(order).toEqual(['session checked', 'queued again', 'started']);
+      expect(putBack).toHaveBeenCalledExactlyOnceWith(WAITING);
+      expect(start).toHaveBeenCalledExactlyOnceWith(syncAdapters);
+    });
+
+    it('goes on without an answer about the session, and with a queue that refuses', async () => {
+      vi.mocked(putBack).mockRejectedValueOnce(new Error('QuotaExceededError'));
+      await failWith(() => Promise.reject(new TypeError('Failed to fetch')));
+      expect(start).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      ['the session has ended', null],
+      ['somebody else is signed in', { ...USER, userId: 'u2' }],
+    ])('stays off when %s', async (_, user) => {
+      await failWith(async () => user);
+      expect(putBack).not.toHaveBeenCalled();
+      expect(start).not.toHaveBeenCalled();
+    });
+
+    it('stays off when the person had signed out before the deletion failed', async () => {
+      useSessionStore.setState({ status: 'anonymous', user: null });
+      await failWith(async () => null);
+      expect(start).not.toHaveBeenCalled();
+    });
   });
 
   describe('the dialog', () => {

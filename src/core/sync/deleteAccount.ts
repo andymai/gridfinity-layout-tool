@@ -1,6 +1,8 @@
 import { deleteAccount as apiDeleteAccount, UnansweredDeletionError } from './session/sessionApi';
+import { isSameSession } from './session/pendingSignOut';
+import { useSessionStore } from './session/useSession';
 import { stop as stopEngine } from './engine';
-import { clearAll as clearOutbox } from './outbox';
+import { takeAll as takeOutbox, type OutboxEntry } from './outbox';
 import { clearLastSignedInUserId } from './lastSignedInUser';
 import { countLocalItems } from './localItems';
 import type { SyncAdapters } from './adapters/types';
@@ -27,6 +29,8 @@ export type DeleteAccountResult =
       message: string;
       /** Set without an answer of the server: until then, it can still be at work. */
       mayRunUntil?: number;
+      /** What the outbox held. It has to go back there if the account still exists. */
+      waiting?: readonly OutboxEntry[];
     };
 
 /**
@@ -39,28 +43,36 @@ export type DeleteAccountResult =
  *
  * Order matters: stop engine + clear outbox BEFORE the server call,
  * so an in-flight push can't race the cascade and re-create state
- * after deletion. clearLastSignedInUserId() runs after, since the
- * userId is permanently gone — silent re-claim has nothing to match.
+ * after deletion. The caller starts sync again when the server refused.
+ * clearLastSignedInUserId() runs after, since the userId is permanently
+ * gone — silent re-claim has nothing to match.
  */
 export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<DeleteAccountResult> {
+  const { user } = useSessionStore.getState();
+  // Another tab can sign in as somebody else at any wait below.
+  const isStillTheirs = (): boolean => isSameSession(useSessionStore.getState().user, user);
+
   const localCount = await countLocalItems(ctx.adapters);
   const choice = await ctx.promptConfirm({ localCount });
-  if (choice !== 'confirm') return { status: 'cancelled' };
+  if (choice !== 'confirm' || !isStillTheirs()) return { status: 'cancelled' };
 
   await stopEngine();
-  await clearOutbox();
+  const waiting = await takeOutbox();
 
   try {
-    await apiDeleteAccount();
+    await apiDeleteAccount(user ?? undefined);
   } catch (error) {
     return {
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
       ...(error instanceof UnansweredDeletionError && { mayRunUntil: error.mayRunUntil }),
+      ...(waiting.length > 0 && { waiting }),
     };
   }
 
-  clearLastSignedInUserId();
-  ctx.onAnonymous();
+  if (isStillTheirs()) {
+    clearLastSignedInUserId();
+    ctx.onAnonymous();
+  }
   return { status: 'deleted' };
 }

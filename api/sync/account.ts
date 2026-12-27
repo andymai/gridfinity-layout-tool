@@ -51,6 +51,7 @@ import { deriveAuthorPublicId } from '../_lib/communityIds.js';
 import { dropAccountVersions } from '../_lib/mcp/versionStore.js';
 import { revokeAllGrants } from '../_lib/oauth/store.js';
 import { unlinkSupporterAccount } from '../_lib/supporterLink.js';
+import { isSameSession, namedSession } from '../_lib/session.js';
 import { requireSyncContext } from './_lib/requireSyncContext.js';
 
 const FILES_DEADLINE_MS = 40_000;
@@ -78,6 +79,10 @@ const FILES_DEADLINE_MS = 40_000;
  *                   and drop the copies kept before the writes of assistants
  *   5. Cookie     : clear the session cookie on the responding device
  *
+ * A body `{ userId, signedInAt }` names the session that the person was asked
+ * about. The cookie can belong to another account by now, after a sign-in in
+ * another tab, and that one must stay.
+ *
  * Deny-list membership survives deletion on purpose: the userId is a
  * deterministic hash of the OAuth identity, so deleting the account and
  * signing back in would otherwise reset a publishing ban. The set stores
@@ -100,6 +105,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const { session, redis } = context;
 
   const { userId } = session;
+  const named = namedSession(req.body);
+  if (named && !isSameSession(session, named)) {
+    sendError(res, 409, ErrorCode.VALIDATION_ERROR, 'Somebody else is signed in now.');
+    return;
+  }
+
   const deadline = AbortSignal.timeout(FILES_DEADLINE_MS);
   try {
     // 1. Cascade-delete every active session for this user.

@@ -147,7 +147,7 @@ The existing share endpoints (`/api/share`) run `filterLayoutContent` because sh
 
 ## Account deletion cascade
 
-`DELETE /api/sync/account` runs in this order:
+`DELETE /api/sync/account` answers `409` when its body names another session than the cookie. It runs in this order:
 
 1. `SMEMBERS users:{uid}:sessions` → `DEL session:{token}` for each. Then end each assistant grant (`revokeAllGrants`), so an error in a later step leaves no assistant with access. Then end the public view of its designs and print reports, because the file store can stall
 2. `HKEYS users:{uid}:index:{layouts|designs|baseplates|designVersions|folders|cutoutItems|cutoutFolders|settings}` → `del()` the files in batches, then whatever is left under `users/{uid}/`
@@ -166,7 +166,7 @@ A file that cannot be deleted doesn't stop the cascade, but the answer is `500`.
 
 ## Testing
 
-Each endpoint has a sibling test that mocks Redis + Blob and exercises the full state-write path. The tests don't mock `userIndex` or `quota` — they run against the in-memory Redis stub, so they cover those modules too.
+Each endpoint has a sibling test that runs the full state-write path, `userIndex` and `quota` included, on in-memory stubs of Redis and Blob.
 
 ```bash
 pnpm exec vitest run api/sync api/_lib/userIndex api/_lib/quota

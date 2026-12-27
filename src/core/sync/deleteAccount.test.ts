@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { runDeleteAccount, type DeleteAccountConfirmPrompt } from './deleteAccount';
-import { UnansweredDeletionError } from './session/sessionApi';
+import { UnansweredDeletionError, type SessionUser } from './session/sessionApi';
+import { useSessionStore } from './session/useSession';
 import type * as SessionApi from './session/sessionApi';
 import type {
   SyncAdapter,
@@ -24,11 +25,11 @@ vi.mock('./engine', () => ({
 
 vi.mock('./session/sessionApi', async (importOriginal) => ({
   ...(await importOriginal<typeof SessionApi>()),
-  deleteAccount: () => apiDeleteAccountMock(),
+  deleteAccount: (user: unknown) => apiDeleteAccountMock(user),
 }));
 
 vi.mock('./outbox', () => ({
-  clearAll: () => clearOutboxMock(),
+  takeAll: () => clearOutboxMock(),
 }));
 
 interface MockAdapter extends SyncAdapter {
@@ -77,7 +78,16 @@ beforeEach(() => {
     settings: baseplates as unknown as SyncAdapters['settings'],
   };
   apiDeleteAccountMock.mockResolvedValue(undefined);
+  clearOutboxMock.mockResolvedValue([]);
+  signIn(null);
 });
+
+const ANN: SessionUser = { userId: 'ann', provider: 'google', email: 'ann@x', signedInAt: 1 };
+const BEN: SessionUser = { userId: 'ben', provider: 'github', email: 'ben@x', signedInAt: 2 };
+
+function signIn(user: SessionUser | null): void {
+  useSessionStore.setState({ status: user ? 'authenticated' : 'anonymous', user });
+}
 
 describe('runDeleteAccount', () => {
   it('returns "cancelled" and skips the server call when the user cancels', async () => {
@@ -141,6 +151,17 @@ describe('runDeleteAccount', () => {
     expect(onAnonymous).not.toHaveBeenCalled();
   });
 
+  it('gives back what waited to be sent when the server does not delete the account', async () => {
+    const waiting = [{ key: 'layouts:a' }];
+    clearOutboxMock.mockResolvedValueOnce(waiting);
+    apiDeleteAccountMock.mockRejectedValueOnce(new Error('failed (429)'));
+    expect(await runDeleteAccount({ adapters, promptConfirm, onAnonymous })).toEqual({
+      status: 'error',
+      message: 'failed (429)',
+      waiting,
+    });
+  });
+
   it('says how long a deletion can still run that got no answer', async () => {
     apiDeleteAccountMock.mockRejectedValueOnce(
       new UnansweredDeletionError(new TypeError('Failed to fetch'), 90_000)
@@ -191,5 +212,43 @@ describe('runDeleteAccount', () => {
     landWrite();
     await run;
     expect(order).toEqual(['write landed', 'outbox', 'api']);
+  });
+});
+
+describe('with another account signed in from another tab', () => {
+  beforeEach(() => signIn(ANN));
+
+  it('deletes nothing when that happens while the question is open', async () => {
+    const promptWhileSwitching: DeleteAccountConfirmPrompt = async () => {
+      signIn(BEN);
+      return 'confirm';
+    };
+    const result = await runDeleteAccount({
+      adapters,
+      promptConfirm: promptWhileSwitching,
+      onAnonymous,
+    });
+    expect(result.status).toBe('cancelled');
+    expect(stopEngineMock).not.toHaveBeenCalled();
+    expect(clearOutboxMock).not.toHaveBeenCalled();
+    expect(apiDeleteAccountMock).not.toHaveBeenCalled();
+  });
+
+  it('names the account of the question to the server', async () => {
+    const promptWhileRefreshing: DeleteAccountConfirmPrompt = async () => {
+      signIn({ ...ANN });
+      return 'confirm';
+    };
+    await runDeleteAccount({ adapters, promptConfirm: promptWhileRefreshing, onAnonymous });
+    expect(apiDeleteAccountMock).toHaveBeenCalledWith(ANN);
+  });
+
+  it('leaves that session alone when the deletion ends', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'ben');
+    apiDeleteAccountMock.mockImplementationOnce(async () => signIn(BEN));
+    const result = await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
+    expect(result.status).toBe('deleted');
+    expect(onAnonymous).not.toHaveBeenCalled();
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('ben');
   });
 });
