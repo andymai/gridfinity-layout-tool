@@ -1,0 +1,125 @@
+apps/docs/concepts/preview-and-export.md
+  s_19c1e8547e0d4e::t_661b62c875127c 20,107-117
+package.json
+  s_bcf8548eff3923::t_2da8bd10d0d181 105
+src/features/bin-designer/components/PreviewCanvas/DesignerViewBar.tsx
+  s_19c1e8547e0d4e::t_2cece6ae3a16de 9,47,65,156
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.test.tsx
+  s_16e4c3aefa66e5::t_29a6847e6d8e3f 10,89-97,1214-1289
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_16e4c3aefa66e5::t_c86c21e6498b69 169,540-541,686-696,932-935,1056,1203
+src/features/whats-new/entries.ts
+  s_19c1e8547e0d4e::t_062e2cc838edbc 16-26
+src/features/whats-new/latest.ts
+  s_19c1e8547e0d4e::t_96146da6d58a12 17
+src/i18n/locales/cs.json
+  s_bcf8548eff3923::t_926561ba09240c 3153-3155
+src/i18n/locales/de.json
+  s_bcf8548eff3923::t_1742dda842ca3c 3091-3093
+src/i18n/locales/en.ts
+  s_bcf8548eff3923::t_c8ea8d97671cef 7597-7599
+src/i18n/locales/es.json
+  s_bcf8548eff3923::t_bb9966d1dadb7f 3091-3093
+src/i18n/locales/fr.json
+  s_bcf8548eff3923::t_3987e94219c229 3091-3093
+src/i18n/locales/it.json
+  s_bcf8548eff3923::t_cecf7d716c2954 3091-3093
+src/i18n/locales/ja.json
+  s_bcf8548eff3923::t_c82cd1560774e5 3029-3031
+src/i18n/locales/ka.json
+  s_bcf8548eff3923::t_56192233fa1888 5967-5969
+src/i18n/locales/ko.json
+  s_bcf8548eff3923::t_c1dd5e6c87bb0a 3029-3031
+src/i18n/locales/nb.json
+  s_bcf8548eff3923::t_1e366a801dd9a4 3091-3093
+src/i18n/locales/nl.json
+  s_bcf8548eff3923::t_a44f13bf8a8c22 3091-3093
+src/i18n/locales/pl.json
+  s_bcf8548eff3923::t_50d21cf8fa58b4 3215-3217
+src/i18n/locales/pt-BR.json
+  s_bcf8548eff3923::t_e1ab464fefb8c1 3091-3093
+src/i18n/locales/sv.json
+  s_bcf8548eff3923::t_599f143aa6fd1f 3091-3093
+src/i18n/locales/uk.json
+  s_bcf8548eff3923::t_0fbadd7d5216cb 3215-3217
+src/i18n/locales/zh-CN.json
+  s_bcf8548eff3923::t_2a3ca8ae84f6ec 3029-3031
+src/shared/components/preview/Snow/Snow.test.tsx
+  s_19c1e8547e0d4e::t_626fad4b492af9 1-147
+src/shared/components/preview/Snow/Snow.tsx
+  s_19c1e8547e0d4e::t_4ce071b10a2101 1-138
+src/shared/components/preview/Snow/heightGrid.ts
+  s_5dc26f4f007d08::t_2bc89f7c40f609 1-130
+src/shared/components/preview/Snow/index.ts
+  s_5dc26f4f007d08::t_7878cb5d854bf0 1-3
+src/shared/components/preview/Snow/season.test.ts
+  s_5dc26f4f007d08::t_81d2c71a34f590 1-30
+src/shared/components/preview/Snow/season.ts
+  s_5dc26f4f007d08::t_9a0e5fc1cc66cd 1-36
+src/shared/components/preview/Snow/settleSnow.test.ts
+  s_5dc26f4f007d08::t_0a8a404f074586 1-51
+src/shared/components/preview/Snow/settleSnow.ts
+  s_5dc26f4f007d08::t_7e2e5829444c34 1-30
+src/shared/components/preview/Snow/snowField.test.ts
+  s_5dc26f4f007d08::t_96ddffcec63b96 1-111
+src/shared/components/preview/Snow/snowField.ts
+  s_5dc26f4f007d08::t_b7a86aba6aa3b7 1-363
+src/shared/components/preview/Snow/snowField.worker.ts
+  s_5dc26f4f007d08::t_c038e026fa3109 1-10
+src/shared/components/preview/Snow/snowLight.ts
+  s_5dc26f4f007d08::t_859996e6445a6a 1-2
+src/shared/components/preview/Snow/snowScene.test.ts
+  s_5dc26f4f007d08::t_febac6ff603ef4 1-64
+src/shared/components/preview/Snow/snowScene.ts
+  s_5dc26f4f007d08::t_49157ad53fe4f6 1-173
+src/shared/components/preview/Snow/snowSetting.test.tsx
+  s_5dc26f4f007d08::t_b14d8c4924a99b 1-73
+src/shared/components/preview/Snow/snowSetting.ts
+  s_5dc26f4f007d08::t_26ccdb4be3654e 1-76
+src/shared/components/preview/Snow/snowShaders.ts
+  s_5dc26f4f007d08::t_70d3fc194c3e6f 1-172
+src/shared/components/preview/bars/ViewBar.tsx
+  s_5dc26f4f007d08::t_79c9d867967b97 11,14,43-44,59,75-78,153-163
+src/shared/components/preview/previewIcons.tsx
+  s_bcf8548eff3923::t_1e6ca42b6fe9ee 268-281
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eca2196c33e026284dd1d51ee080030a7b804496",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
