@@ -6,7 +6,7 @@
  * parameters, thumbnails, and timestamps. Mirrors DesignerStorage.
  */
 
-import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import { createDbAccessor } from '@/core/storage';
 import { clearHereEnded, isAppDataCleared } from '@/core/storage/dataCleared';
 import type { BaseplateDesignId, StoredBaseplateParams } from '@/core/types';
 import { baseplateDesignId } from '@/core/types';

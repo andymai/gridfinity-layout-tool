@@ -23,7 +23,7 @@
 
 import type { IDBPDatabase } from 'idb';
 import type { ResolvedBaseplateParams, ExportFileFormat } from '@/shared/types/bin';
-import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import { createDbAccessor } from '@/core/storage';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { BASEPLATE_EXPORT_DB_NAME } from '@/core/storage/storageKeys';
 

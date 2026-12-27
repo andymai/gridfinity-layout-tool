@@ -17,7 +17,7 @@
  * the background regeneration immediately replaces.
  */
 
-import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import { createDbAccessor } from '@/core/storage';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { MESH_CACHE_DB_NAME } from '@/core/storage/storageKeys';
 import type { BinParams } from '@/shared/types/bin';

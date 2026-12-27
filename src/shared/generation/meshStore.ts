@@ -19,7 +19,7 @@
 
 import type { IDBPDatabase } from 'idb';
 import { createDbAccessor } from '@/core/storage';
-import type { DbAccessor } from '@/core/storage/backends/openSingleton';
+import type { DbAccessor } from '@/core/storage';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { createLogger } from '@/core/logger';
 import { sha256Hex } from './sha256';
