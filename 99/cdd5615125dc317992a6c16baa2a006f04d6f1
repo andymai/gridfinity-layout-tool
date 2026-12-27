@@ -3,6 +3,7 @@ apps/docs/cutouts/basics.md
   s_0cdb0d9d5c1db8::t_260583a0a0beec 67
   s_be889b4b0a110f::t_5806eb25160e1c 67
   s_0cdb0d9d5c1db8::t_f17536136b15f5 68
+  s_0cdb0d9d5c1db8::t_01ccde074a4570 68
 src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
   s_be889b4b0a110f::t_dd9de62ac2d8dc 58-71,80-81,105,110,128-130,132-133,138-139,149-160
   s_be889b4b0a110f::t_3f0f80bca50774 58-71,59,64,71,80-81,105,110,110,128,128-130,132-133,138,138-139,149-156,149-160,149,150-159
