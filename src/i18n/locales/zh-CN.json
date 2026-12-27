@@ -5109,6 +5109,7 @@
   "layouts.copyName": "{name}（副本）",
   "layouts.importedName": "{name}（已导入）",
   "share.banner.discardMessage": "你所做的任何更改都会丢失。你将回到之前的布局。",
+  "share.banner.leaveMessage": "你对“{name}”的更改尚未保存。打开其他布局后，这些更改会丢失。",
   "share.banner.discardTitle": "丢弃分享的布局？",
   "share.banner.discarded": "已丢弃分享的布局",
   "share.banner.noLipDesignName": "{width} × {depth} × {height} 收纳盒,无堆叠边缘",

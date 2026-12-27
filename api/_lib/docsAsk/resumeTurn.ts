@@ -1,0 +1,119 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { getRedis } from '../rateLimit.js';
+import { ErrorCode, sendError, serviceUnavailable } from '../shared.js';
+import { resting } from './budget.js';
+import { clientToolsFor } from './clientTools.js';
+import { rests } from './dayLimits.js';
+import {
+  MAX_CHAT_TURNS,
+  awaitedCalls,
+  chainHead,
+  checkChain,
+  pendingMessages,
+  resumeRequestSchema,
+} from './history.js';
+import { pendingKey, turnKey } from './keys.js';
+import { claimNonce, pendingCheck } from './pending.js';
+import { resumedPhoto } from './photo.js';
+import { picturesById } from './picture.js';
+import { panelSent, prepareFor } from './prepare.js';
+import { repeated, tooLong } from './replies.js';
+import { messageTokens } from './size.js';
+import { streamTurn } from './streamTurn.js';
+import type { Asker } from './streamTurn.js';
+
+/**
+ * Goes on with a turn that waited for the reader's browser. Not counted
+ * against the question limit: it continues a question that was counted, and
+ * the turn's rounds and the daily spend still cap it.
+ */
+export async function handleResume(
+  req: VercelRequest,
+  res: VercelResponse,
+  who: Asker
+): Promise<VercelResponse | undefined> {
+  const body = resumeRequestSchema.safeParse(req.body);
+  if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid resume');
+  const { door, sessionId, pending, results, summary, turns, analytics } = body.data;
+  if (turns.length >= MAX_CHAT_TURNS) return tooLong(res);
+  const key = pendingKey(door);
+  const chainKey = turnKey(door);
+  if (key === null || chainKey === null) return serviceUnavailable(res, 'Ask AI is not available.');
+  const chain = checkChain(chainKey, sessionId, summary, turns);
+  if (chain.repeated) return repeated(res);
+  // The envelope signed the chain that it was asked from; a changed chain cannot go on.
+  const head = chainHead(sessionId, summary, turns, chain.dropped);
+  const check = pendingCheck(key, pending, Date.now(), head);
+  if (check === 'forged')
+    return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid pending turn');
+  if (check === 'expired')
+    return res.status(410).json({ error: 'This request expired. Ask again.', code: 'EXPIRED' });
+  const clientTools = clientToolsFor(door);
+  const awaited = awaitedCalls(pending, clientTools);
+  const answered = new Set(results.map((result) => result.callId));
+  if (
+    awaited === null ||
+    awaited.length === 0 ||
+    answered.size !== results.length ||
+    awaited.length !== results.length ||
+    awaited.some((call) => !answered.has(call.id))
+  ) {
+    return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Give one result for each request');
+  }
+  const photo = resumedPhoto(body.data.photo, pending.photo);
+  const pictures = picturesById(body.data.pictures);
+  if (photo === null || pictures === null)
+    return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo or picture');
+  if (await resting(door, who.paced)) return rests(res);
+  const chat = await prepareFor(door, sessionId, summary, turns, pending.locale);
+  if (!chat.ok) return repeated(res);
+  const { source, run } = chat;
+  const current = pendingMessages(
+    source.corpus,
+    pending,
+    results,
+    run,
+    clientTools,
+    door,
+    photo,
+    pictures
+  );
+  if (current === null) {
+    return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A result does not fit its request');
+  }
+  const claim = await claimNonce(
+    getRedis(),
+    pending.nonce,
+    process.env.VERCEL_ENV === 'production',
+    Date.now()
+  );
+  if (claim === 'unavailable') return serviceUnavailable(res, 'Ask AI cannot go on right now.');
+  if (claim === 'used')
+    return res.status(409).json({ error: 'This request already ran.', code: 'USED' });
+  return streamTurn(res, {
+    door,
+    sessionId,
+    analytics,
+    ...who,
+    question: pending.question,
+    page: pending.page,
+    locale: pending.locale,
+    ...(pending.command === undefined ? {} : { command: pending.command }),
+    ...(photo === undefined ? {} : { photo }),
+    ...(pending.onScreen === undefined ? {} : { onScreen: pending.onScreen }),
+    chat,
+    panel: panelSent(body.data),
+    messages: [...chat.history, ...current],
+    // The envelope signed what the turn's last round read and wrote; the new results follow it.
+    floor: Math.max(
+      chat.tokens + messageTokens(current),
+      pending.tokens + messageTokens(current.slice(-1))
+    ),
+    earlier: {
+      messages: pending.messages,
+      results: [...pending.results, ...results],
+      rounds: pending.rounds,
+      ...(pending.trace === undefined ? {} : { trace: pending.trace }),
+    },
+  });
+}

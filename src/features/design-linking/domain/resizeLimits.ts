@@ -4,7 +4,7 @@ import {
   fitsFootprint,
   fitsPatternSize,
   hasPatternSizeLimit,
-} from '@/features/bin-designer';
+} from '@/shared/constants/bin';
 
 export type ResizeLimit = 'size' | 'pattern';
 

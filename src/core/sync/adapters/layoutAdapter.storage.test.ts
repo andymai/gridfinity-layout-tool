@@ -6,10 +6,11 @@ import { isOk } from '@/core/result';
 import {
   createLayoutEntry,
   getLayoutStorageKey,
+  liftContents,
   loadLayoutAsync,
   loadLibraryAsync,
   saveLayoutWithMetadata,
-  saveLibraryOverStored,
+  saveLibrary,
 } from '@/core/storage';
 import { clearAllData, deleteLayout } from '@/core/storage/backends/indexedDB';
 import { noteReloadedCopy, useLayoutStore, useLibraryStore } from '@/core/store';
@@ -136,14 +137,16 @@ describe('layoutAdapter beside a save in another tab', () => {
     expect(entryIn(useLibraryStore.getState().library, id)).toBeDefined();
   });
 
-  it('lifts a layout that the other tab saved out of a folder deleted elsewhere', async () => {
-    const folder = (folderId: string, parentId: string | null): LayoutFolder => ({
-      id: folderId,
-      name: folderId,
-      parentId,
-      createdAt: 1,
-      modifiedAt: 1,
-    });
+  const folder = (folderId: string, parentId: string | null): LayoutFolder => ({
+    id: folderId,
+    name: folderId,
+    parentId,
+    createdAt: 1,
+    modifiedAt: 1,
+  });
+
+  /** Both tabs hold `other` in folder_2_b, which sits in folder_1_a. */
+  const fileInNestedFolder = async (): Promise<void> => {
     library = {
       ...library,
       folders: [folder('folder_1_a', null), folder('folder_2_b', 'folder_1_a')],
@@ -151,8 +154,12 @@ describe('layoutAdapter beside a save in another tab', () => {
         entry.id === other ? { ...entry, folderId: 'folder_2_b' } : entry
       ),
     };
-    expectOk(await saveLibraryOverStored(library));
+    expectOk(await saveLibrary(library));
     useLibraryStore.getState().setLibrary(library);
+  };
+
+  it('lifts a layout that the other tab saved out of a folder deleted elsewhere', async () => {
+    await fileInNestedFolder();
     const { entry: later } = expectOk(await saveElsewhere(other, 'Shelf, edited'));
 
     await folderAdapter.applyRemoteDelete('folder_2_b');
@@ -160,6 +167,57 @@ describe('layoutAdapter beside a save in another tab', () => {
     const lifted = { ...later, folderId: 'folder_1_a' };
     expect(entryIn(await loadLibraryAsync(), other)).toEqual(lifted);
     expect(entryIn(useLibraryStore.getState().library, other)).toEqual(lifted);
+  });
+
+  it('lifts a layout once when both tabs pull the delete of its folder', async () => {
+    await fileInNestedFolder();
+    const lifted = liftContents(library, folder('folder_2_b', 'folder_1_a'), null).library;
+    const inOtherTab = { ...lifted, folders: [folder('folder_1_a', null)] };
+    expectOk(await saveLibrary(inOtherTab));
+
+    await folderAdapter.applyRemoteDelete('folder_2_b');
+
+    for (const held of [await loadLibraryAsync(), useLibraryStore.getState().library]) {
+      expect(held?.folders).toEqual(inOtherTab.folders);
+      expect(held?.entries).toEqual(inOtherTab.entries);
+    }
+  });
+
+  it('leaves a layout in the parent folder when the other tab pulled the same save first', async () => {
+    await fileInNestedFolder();
+    const pulled = createdAt() + 1000;
+    const inOtherTab: LayoutLibrary = {
+      ...library,
+      folders: [folder('folder_1_a', null)],
+      entries: library.entries.map((entry) =>
+        entry.id === other ? { ...entry, modifiedAt: pulled, folderId: 'folder_1_a' } : entry
+      ),
+    };
+    expectOk(await saveLibrary(inOtherTab));
+
+    await layoutAdapter.applyRemote({
+      id: other,
+      payload: { ...named('Shelf'), folderId: 'folder_2_b' },
+      modifiedAt: pulled,
+      schemaVersion: LAYOUT_SCHEMA_VERSION,
+    });
+
+    expect(entryIn(await loadLibraryAsync(), other)?.folderId).toBe('folder_1_a');
+    expect(entryIn(useLibraryStore.getState().library, other)?.folderId).toBe('folder_1_a');
+  });
+
+  it('keeps the folder that a pulled layout names before that folder arrives', async () => {
+    await fileInNestedFolder();
+
+    await layoutAdapter.applyRemote({
+      id: other,
+      payload: { ...named('Shelf'), folderId: 'folder_3_c' },
+      modifiedAt: createdAt() + 1000,
+      schemaVersion: LAYOUT_SCHEMA_VERSION,
+    });
+
+    expect(entryIn(await loadLibraryAsync(), other)?.folderId).toBe('folder_3_c');
+    expect(entryIn(useLibraryStore.getState().library, other)?.folderId).toBe('folder_3_c');
   });
 
   it('keeps the later save of a layout when a folder is pulled', async () => {

@@ -5254,6 +5254,7 @@
   "layouts.copyName": "{name} (copie)",
   "layouts.importedName": "{name} (importé)",
   "share.banner.discardMessage": "Toutes les modifications seront perdues. Vous reviendrez à votre layout précédent.",
+  "share.banner.leaveMessage": "Vos modifications de \"{name}\" ne sont pas enregistrées. Elles seront perdues si vous ouvrez un autre layout.",
   "share.banner.discardTitle": "Supprimer le layout partagé ?",
   "share.banner.discarded": "Layout partagé supprimé",
   "share.banner.noLipDesignName": "Bac {width} × {depth} × {height}, sans rebord",

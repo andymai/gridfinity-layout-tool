@@ -43,15 +43,15 @@ import { getPlacementErrorMessage } from '@/shared/utils/validation';
 import { forgetUnsaved } from '@/shared/pwa/saveBeforeReload';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { isSameValue } from '@/shared/utils/isSameValue';
-import { emitSyncEvent, onSyncEvent } from '../events';
-import type { BinResizedEvent } from '../events';
+import { emitSyncEvent } from '../events';
 import { useLinkingStore } from '../store';
 import { importedResizer } from './importedFootprint';
 import { cascadeNotice, limitNotice, resizeWarnings } from '../domain/resizeWarnings';
 import type { ResizeNotice } from '../domain/resizeWarnings';
 import { putBackRefused, takeBackStored } from './refusedResize';
 import { withOwnSizes } from './variantSizes';
-import { completeStep, leftLayout, resizeOf } from './resizeStep';
+import { onResize } from './onResize';
+import { completeStep, leftLayout } from './resizeStep';
 import type { Resize } from './resizeStep';
 import { useBinLinking } from './useBinLinking';
 import type { SyncableDimensions } from '../types';
@@ -75,6 +75,7 @@ import {
   resizesIn,
   acrossTurn,
   onTopOf,
+  turnedSince,
   turnedSize,
   standsTurned,
 } from '../domain';
@@ -129,13 +130,15 @@ export function useBinResizedListener(): void {
     const lastSizes = new Map<string, SyncableDimensions>();
     // Until a resize is saved, the registry has the size from before it, so the next
     // resize of the same bin takes its turn from here.
-    const turns = new Map<BinResizedEvent, boolean | undefined>();
-    const off = onSyncEvent<BinResizedEvent>('bin-resized', (event) => {
-      useLinkingStore.getState().dropSyncDialogs(event.linkedDesignId);
-      const resize = resizeOf(event);
-      const settled = resize.step === undefined ? undefined : holdStep(resize.step);
-      void handleBinResized(resize).finally(settled);
-    });
+    const turns = new Map<Resize, boolean | undefined>();
+    const off = onResize(
+      (resize) => {
+        useLinkingStore.getState().dropSyncDialogs(resize.linkedDesignId);
+        const settled = resize.step === undefined ? undefined : holdStep(resize.step);
+        void handleBinResized(resize).finally(settled);
+      },
+      (id) => registryRef.current.find((ref) => ref.id === id)
+    );
     return () => {
       left = true;
       off();
@@ -153,13 +156,24 @@ export function useBinResizedListener(): void {
       // Read now, since an edit can come while the write waits for its turn.
       const { params: shownBefore } = useDesignerStore.getState();
       const last = lastSizes.get(linkedDesignId);
-      const unsaved = [...turns].find(
-        ([other]) => other.binId === event.binId && other.linkedDesignId === linkedDesignId
-      );
+      const { previousDimensions: from } = event;
+      const unsaved = [...turns]
+        .filter(
+          ([other]) =>
+            other.binId === event.binId &&
+            other.linkedDesignId === linkedDesignId &&
+            other.layoutId === event.layoutId
+        )
+        .at(-1);
+      // The bin can have been turned since then, and none stands turned on a square.
+      const standsSince = (was: boolean, then: SyncableDimensions): boolean =>
+        from.width !== from.depth && turnedSince(was, then, from);
       const turned = again
         ? again.turned
         : unsaved
-          ? unsaved[1]
+          ? unsaved[1] === undefined
+            ? undefined
+            : standsSince(unsaved[1], unsaved[0].newDimensions)
           : ref &&
             standsTurned(event.previousDimensions, [ref, ...earlierFootprints(linkedDesignId)]);
       turns.set(event, turned);
@@ -456,12 +470,13 @@ export function useBinResizedListener(): void {
 
       // After a wait the bin has only its own change: the resize before left it
       // alone. With no room for both, it goes with the other bins below.
+      const placed = layoutRef.current.bins.find((b) => b.id === binId);
+      const isTurned = placed ? turnedSince(swaps, event.newDimensions, placed) : swaps;
+      const size = isTurned ? turnedSize(newDimensions) : newDimensions;
       const hasSize =
         !leftLayout(event) &&
         (!now ||
-          joinUndoStep(step, () =>
-            isOk(updateBinRef.current(binId, createBinSyncUpdate(inAxes(newDimensions))))
-          ));
+          joinUndoStep(step, () => isOk(updateBinRef.current(binId, createBinSyncUpdate(size)))));
       // It then stands on a footprint that the design never had, and its turn shows only there.
       if (!hasSize) noteFootprint(linkedDesignId, asked, newDimensions);
       const stoodOn = hasSize ? footprints : [asked, ...footprints];

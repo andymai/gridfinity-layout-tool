@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { GlobalSettingsModal } from '@/shell/Modals/SettingsModal/GlobalSettingsModal';
 import { useProposalReviewRoute } from '@/shell/AskAi/useProposalReviewRoute';
-import { HalfGridModeBlockedHost, LayoutConflictHost } from '@/shell/Modals';
+import { HalfGridModeBlockedHost, LayoutConflictHost, PreviewLeaveDialog } from '@/shell/Modals';
 import {
   queueLibraryWrite,
   withOpenEntry,
@@ -93,7 +93,8 @@ import {
   remixCommunityDesign,
 } from '@/shell/Modals/DesignGalleryModal/communityDesignerBridge';
 import { usePlaceBinFromURL } from '@/features/bin-designer/hooks/usePlaceBinInLayout';
-import { useBackgroundThumbnailRegen, useMeshFileMaintenance } from '@/features/bin-designer';
+import { useBackgroundThumbnailRegen } from '@/features/bin-designer/hooks/useBackgroundThumbnailRegen';
+import { useMeshFileMaintenance } from '@/features/bin-designer/hooks/useMeshFileMaintenance';
 import { useSpaceMouseDevice } from '@/shared/spacemouse/useSpaceMouseDevice';
 import { useCommunityPublishReturn } from '@/shared/hooks/useCommunityPublishReturn';
 import { useCommunityLikeReturn } from '@/shell/hooks/useCommunityLikeReturn';
@@ -103,6 +104,7 @@ import { usePlacesFindResults } from '@/shell/hooks/usePlacesFindResults';
 import { useBinDeepLink } from '@/features/places/hooks/useBinDeepLink';
 import { useDesignMargins } from '@/features/design-linking/hooks/useDesignMargins';
 import { DesignLinkingFallback } from '@/features/design-linking/components/DesignLinkingFallback';
+import { DesignLinkingLoading } from '@/features/design-linking/components/DesignLinkingLoading';
 import { SharedLayoutBannerFallback } from '@/features/cloud-share/components/SharedLayoutBannerFallback';
 
 let hasRenderedInitialLayout = false;
@@ -287,6 +289,7 @@ export default function App() {
         <HalfGridModeBlockedHost />
         <BackgroundMountBoundary
           mountName="DesignLinkingDialogs"
+          loading={<DesignLinkingLoading />}
           fallback={<DesignLinkingFallback />}
         >
           <DesignLinkingDialogs />
@@ -509,6 +512,8 @@ export default function App() {
       {askAi.mount}
       {/* Outside routeContent: a conflict can start on any route, and the autosave waits for this dialog. */}
       <LayoutConflictHost />
+      {/* A switch can start on any route, also from the designer. */}
+      <PreviewLeaveDialog />
       {/* The only reader of liveMessage. It stays outside routeContent so that
           every shell tree and route has exactly one. */}
       <LiveRegion />

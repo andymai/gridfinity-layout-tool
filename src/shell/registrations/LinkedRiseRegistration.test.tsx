@@ -18,13 +18,17 @@ const { registry, subscribers } = vi.hoisted(() => ({
   subscribers: [] as Array<() => void>,
 }));
 
-vi.mock('@/features/bin-designer', () => ({
+vi.mock('@/features/bin-designer/store/customBinRegistry', () => ({
   loadRegistry: () => registry,
   subscribeToRegistry: (cb: () => void) => {
     subscribers.push(cb);
     return () => undefined;
   },
 }));
+// Startup code: the barrel would bring the whole designer with it.
+vi.mock('@/features/bin-designer', () => {
+  throw new Error('the registration imports the bin-designer barrel');
+});
 
 afterAll(() => {
   registerLinkedExcessResolver(null);
