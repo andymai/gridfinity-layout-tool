@@ -1,0 +1,43 @@
+src/agent/contract/cutoutChanges.ts
+  s_bc85724adbd064::t_02742ce1158bf6 83,470
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_a674275008f9fd 1219-1248
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_0d29335155030f 1531,2019-2024
+src/agent/reader/cutouts.ts
+  s_bc85724adbd064::t_02742ce1158bf6 5-10,155-157
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_a674275008f9fd 41-62
+src/agent/reader/cutoutChanges.test.ts
+  s_bc85724adbd064::t_cfa60c3a659f5a 332-336
+  s_bc85724adbd064::t_be71528ea7874c 378-379
+  s_bc85724adbd064::t_02742ce1158bf6 1,321-323,327-331,337-348,377
+  s_bc85724adbd064::t_5f50b582e24e56 324-326,349-376
+src/agent/reader/cutoutSides.ts
+  s_bc85724adbd064::t_8e2cd8e7991440 1-2,36,41-43,45
+  s_bc85724adbd064::t_2386cb0a8ba372 3-35,37-40,44,46
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_a674275008f9fd 53
+src/agent/reader/cutoutChanges.ts
+  s_bc85724adbd064::t_c4c499fdc9ff84 376-378
+  s_bc85724adbd064::t_02742ce1158bf6 147,168-172,364-366,374,379
+  s_bc85724adbd064::t_2386cb0a8ba372 25,375
+src/agent/contract/cutoutReader.ts
+  s_bc85724adbd064::t_02742ce1158bf6 105-111,271
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "374d6c39a252e2c26806719f67f4473918152669",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
