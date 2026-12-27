@@ -20,7 +20,7 @@ export {
   loadRegistry,
   subscribeToRegistry,
 } from './store';
-export { earlierFootprints } from './store/earlierFootprints';
+export { earlierFootprints, noteFootprint } from './store/earlierFootprints';
 // Ghost pockets on the cutout board: a proposed change shown without touching
 // the design, for Ask AI's cutout preview to drive from the shell.
 export { showGhostPockets, clearGhostPockets, useGhostPockets } from './store';

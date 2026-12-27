@@ -25,6 +25,7 @@ import {
   countNewlyClipped,
   earlierFootprints,
   holdUnsavedEdit,
+  noteFootprint,
   paramsAtSize,
   queueDesignWrite,
   showInDesigner,
@@ -489,6 +490,9 @@ export function useBinResizedListener(): void {
           hasSize = isOk(updateBinRef.current(binId, size));
         });
       }
+      // It then stands on a footprint that the design never had, and its turn shows only there.
+      if (!hasSize) noteFootprint(linkedDesignId, asked, newDimensions);
+      const stoodOn = hasSize ? footprints : [asked, ...footprints];
 
       // Cascade to sibling bins (other bins linked to the same design)
       const layout = layoutRef.current;
@@ -503,7 +507,7 @@ export function useBinResizedListener(): void {
         ),
         newDimensions,
         layout,
-        footprints
+        stoodOn
       );
 
       if (siblingBins.length === 0) {
@@ -529,8 +533,8 @@ export function useBinResizedListener(): void {
       if (allEligible) {
         let refused = 0;
         joinUndoStep(step, () => {
-          for (const bin of resizeOrder(siblingBins, newDimensions, layout, footprints)) {
-            const size = acrossTurn(newDimensions, bin, footprints);
+          for (const bin of resizeOrder(siblingBins, newDimensions, layout, stoodOn)) {
+            const size = acrossTurn(newDimensions, bin, stoodOn);
             if (!isOk(updateBinRef.current(bin.id, createBinSyncUpdate(size)))) refused += 1;
           }
         });
