@@ -1,0 +1,23 @@
+src/shared/analytics/posthog/errorFilters.ts
+  s_2a5bc8ffe28ab3::t_4a81124c912814 247-248
+src/shared/spacemouse/cameraCommands.test.ts
+  s_2a5bc8ffe28ab3::t_e8783f257a9e90 241-242,259,302-303,325-326
+src/shared/spacemouse/constants.ts
+  s_2a5bc8ffe28ab3::t_5e932890e1a241 43-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "df261871d52324d4466c31c60ffc002a902b6994",
+  "prompts": {},
+  "sessions": {
+    "s_2a5bc8ffe28ab3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fd2cb7f-4daf-4b12-a29a-581c6914bf32",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
