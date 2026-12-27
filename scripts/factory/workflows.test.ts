@@ -160,7 +160,7 @@ describe('the fallback account', () => {
       writeFileSync(file, JSON.stringify(messages));
       if (result) writeFileSync(join(dir, 'result.json'), result);
       const script = (run ?? 'exit 1')
-        .replace('/usr/lib/factory/node', 'node')
+        .replace('/usr/lib/factory/node', process.execPath)
         .replace('/usr/lib/factory/scripts/', 'scripts/factory/');
       const { status } = spawnSync('/bin/bash', ['-e', '-c', script], {
         cwd: ROOT,
@@ -228,7 +228,27 @@ describe('the fallback account', () => {
       expect(names.indexOf(KEEP)).toBeLessThan(names.indexOf('Start the work branch'));
       for (const name of ['Report the session', 'Check for a usage limit']) {
         expect(step(steps, name)?.shell).toMatch(/^\/usr\/bin\/bash /);
-        expect(step(steps, name)?.run).toMatch(/^\/usr\/lib\/factory\/node \/usr\/lib\/factory\//);
+        expect(step(steps, name)?.run).toMatch(
+          /\s\/usr\/lib\/factory\/node \/usr\/lib\/factory\/scripts\/factory\.ts (session|limit) /
+        );
+      }
+    }
+  });
+
+  it('gives the steps after the agent none of its environment', () => {
+    for (const steps of [work?.steps ?? [], workFallback?.steps ?? []]) {
+      const after = steps.slice(steps.findIndex((s) => s.name === 'Run the agent') + 1);
+      expect(after.length).toBeGreaterThan(3);
+      for (const s of after) {
+        expect(s.env, s.name ?? s.uses).toMatchObject({
+          BASH_ENV: '',
+          LD_AUDIT: '',
+          LD_LIBRARY_PATH: '',
+          LD_PRELOAD: '',
+        });
+      }
+      for (const name of ['Report the session', 'Check for a usage limit']) {
+        expect(step(steps, name)?.run).toMatch(/^\/usr\/bin\/env -i /);
       }
     }
   });

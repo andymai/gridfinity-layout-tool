@@ -918,9 +918,7 @@ function limit(file: string | undefined): void {
   const dir = process.env.FACTORY_DIR;
   if (dir && parseResult(readIfExists(join(dir, 'result.json'))) !== null) return;
   appendFileSync(env('GITHUB_OUTPUT'), 'limited=true\n');
-  note(
-    'The Claude account is at its usage limit, so the run starts over with `CLAUDE_CODE_OAUTH_TOKEN_FALLBACK`.'
-  );
+  note('The run starts over with `CLAUDE_CODE_OAUTH_TOKEN_FALLBACK`.');
 }
 
 function issueArg(raw: string | undefined): number {
