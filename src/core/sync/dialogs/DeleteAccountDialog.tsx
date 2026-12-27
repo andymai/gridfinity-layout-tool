@@ -3,8 +3,11 @@ import { useTranslation } from '@/i18n';
 
 export interface DeleteAccountDialogProps {
   isOpen: boolean;
-  /** Local item count, surfaced in the body so the user knows what's NOT being deleted. */
-  localCount: number;
+  /**
+   * Local item count, surfaced in the body so the user knows what's NOT being
+   * deleted. Null when some of it could not be read.
+   */
+  localCount: number | null;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -30,7 +33,9 @@ export function DeleteAccountDialog({
       <Dialog.Body>
         <p className="text-sm text-content-secondary">{t('syncDialog.deleteAccount.message')}</p>
         <p className="text-sm text-content-secondary mt-3">
-          {t('syncDialog.deleteAccount.localNote', { count: localCount })}
+          {localCount === null
+            ? t('syncDialog.deleteAccount.localNoteUncounted')
+            : t('syncDialog.deleteAccount.localNote', { count: localCount })}
         </p>
       </Dialog.Body>
       <Dialog.Footer>

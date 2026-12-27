@@ -297,12 +297,11 @@ export function computeWallClips(
     );
 
     if (handleEffHeight >= 1) {
-      const handleCutoutCfg = params.walls.enabled ? params.walls[wall.side] : undefined;
       const baseSegments = computeWallHandleSegments(
         wallSpan,
         sideWidth,
         params.wallThickness,
-        handleCutoutCfg
+        cutoutCfg
       );
       if (baseSegments && baseSegments.length > 0) {
         // Expand segments with multi-handle offsets

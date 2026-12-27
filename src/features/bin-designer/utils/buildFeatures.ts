@@ -1,11 +1,12 @@
 import { FEATURE_MANIFESTS } from '@/shared/constraints';
+import { withStoreSyncs } from '@/shared/utils/derivedParams';
 import { resolveOverhang, hasOverhang } from '@/shared/utils/overhang';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { isDefaultWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import type { BinParams } from '../types';
 import { hasDetachableFeet } from '../types/base';
-import { paramsAfterSet, withStoreSyncs } from './paramWrite';
+import { paramsAfterSet } from './paramWrite';
 import { withTextFootprint } from '@/shared/utils/cutoutLabel';
 import { mergeCutoutUpdate } from '../store/slices/cutoutSliceHelpers';
 

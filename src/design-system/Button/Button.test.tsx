@@ -39,6 +39,20 @@ describe('Button', () => {
       expect(onClick).not.toHaveBeenCalled();
     });
 
+    it('submits a form only with type="submit"', () => {
+      const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+      render(
+        <form onSubmit={onSubmit}>
+          <Button>Cancel</Button>
+          <Button type="submit">Save</Button>
+        </form>
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(onSubmit).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+
     it('does not call onClick when loading', () => {
       const onClick = vi.fn();
       render(

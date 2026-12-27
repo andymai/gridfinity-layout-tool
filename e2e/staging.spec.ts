@@ -15,7 +15,7 @@ import {
   getInspector,
   getStash,
   getActiveDialog,
-  waitForAutoSave,
+  waitForNothingUnsaved,
 } from './fixtures';
 
 function getStashTab(page: Page) {
@@ -337,9 +337,7 @@ test.describe('Staging Area (Stash)', () => {
       await waitForStashVisible(page);
       await waitForStagingBinCount(page, 1);
 
-      // Wait for auto-save to complete
-      await waitForAutoSave(page, 3000);
-      await page.waitForTimeout(1000);
+      await waitForNothingUnsaved(page);
 
       const stashContainer = getStash(page);
       const toggleButton = stashContainer.locator('button[aria-expanded]');

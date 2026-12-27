@@ -21,6 +21,7 @@ import {
   isRecord,
   readSchema,
   walkSubschemas,
+  type SchemaDocument,
 } from './loadSchemas';
 
 export const DOCS_DIR = join(process.cwd(), 'docs/schemas');
@@ -31,12 +32,21 @@ const MARKER = /<!-- schema:([\w.:-]+?)(?: (indexed))? -->/;
 const ANCHOR_LINE = /^<a id="[\w.:-]+"><\/a>$/;
 
 /** `$def` name to subschema, across both files, plus the two document roots. */
-export function schemaIndex(): Map<string, Record<string, unknown>> {
+export function schemaIndex(
+  binDesign: SchemaDocument = readSchema(BIN_DESIGN_SCHEMA_FILE),
+  layout: SchemaDocument = readSchema(LAYOUT_SCHEMA_FILE)
+): Map<string, Record<string, unknown>> {
   const index = new Map<string, Record<string, unknown>>();
-  const layout = readSchema(LAYOUT_SCHEMA_FILE);
-  const binDesign = readSchema(BIN_DESIGN_SCHEMA_FILE);
   for (const doc of [binDesign, layout]) {
-    for (const [name, def] of Object.entries(defsOf(doc))) index.set(name, def);
+    for (const [name, def] of Object.entries(defsOf(doc))) {
+      const sameName = index.get(name);
+      if (sameName !== undefined && renderTable(sameName) !== renderTable(def)) {
+        throw new Error(
+          `Both schemas define "${name}" with different fields. A marker names a definition without its schema, so rename one.`
+        );
+      }
+      index.set(name, def);
+    }
   }
   index.set('root:layout.schema.json', layout);
   index.set('root:bin-design.schema.json', binDesign);

@@ -16,7 +16,6 @@ import {
   DEFAULT_BIN_PARAMS,
   DEFAULT_HANDLE_SIDE,
   DISABLED_WALL_CUTOUT,
-  GRIDFINITY,
 } from '@/shared/constants/bin';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { BinParams } from '@/shared/types/bin';
@@ -139,8 +138,9 @@ const TALL_HALF_L_MASK: CellMask = {
 
 /** Probe coordinates of grid cell (col, row) counted from the bin's bottom-left. */
 function cellCentre(params: BinParams, col: number, row: number): [number, number] {
-  const pitch = GRIDFINITY.GRID_SIZE;
-  return [(col + 0.5 - params.width / 2) * pitch, (row + 0.5 - params.depth / 2) * pitch];
+  const pitchX = params.gridUnitMm;
+  const pitchY = params.gridUnitMmY ?? params.gridUnitMm;
+  return [(col + 0.5 - params.width / 2) * pitchX, (row + 0.5 - params.depth / 2) * pitchY];
 }
 
 function expectStandardFloor(mesh: MeshData, params: BinParams, col: number, row: number): void {
@@ -164,6 +164,22 @@ export const customShapes: ScenarioCase[] = [
     customAssert: (mesh, params) => {
       expectStandardFloor(mesh, params, 0, 0);
       expectStandardFloor(mesh, params, 1, 1);
+      expect(columnCrossings(mesh, ...cellCentre(params, 2, 0))).toEqual([]);
+    },
+  }),
+  defineScenario('custom-shape', '3×3 L keeps its floor and its notch on a 27×25mm grid', {
+    assert: 'structural',
+    params: {
+      width: 3,
+      depth: 3,
+      gridUnitMm: 27,
+      gridUnitMmY: 25,
+      cellMask: L_SHAPE_MASK,
+      base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
+    },
+    customAssert: (mesh, params) => {
+      expectStandardFloor(mesh, params, 0, 0);
+      expectStandardFloor(mesh, params, 2, 2);
       expect(columnCrossings(mesh, ...cellCentre(params, 2, 0))).toEqual([]);
     },
   }),

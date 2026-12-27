@@ -12,7 +12,7 @@ import type { BinResizedEvent } from '@/shared/events/syncEventBus';
 import { useLatestRef } from '@/shared/hooks';
 import { reloadApp } from '@/shared/pwa/staleRecovery';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
-import { takeHeldResizes } from '../../events/heldResizes';
+import { isHeldUndone, takeHeldResizes } from '../../events/heldResizes';
 import { useLinkingStore } from '../../store';
 
 const RELOAD_REASON = 'design_linking_chunk_load';
@@ -71,7 +71,7 @@ export function DesignLinkingFallback() {
       });
     };
     // Other edits can have followed these, so there may be no undo step to take back.
-    if (takeHeldResizes().length > 0) sayNotUpdated();
+    if (!takeHeldResizes().every(isHeldUndone)) sayNotUpdated();
 
     const designs = new Set<string>();
     let step: HistoryEntry | undefined;

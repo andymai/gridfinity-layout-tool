@@ -9,7 +9,6 @@
 
 import { useEffect, useMemo, useCallback } from 'react';
 import * as THREE from 'three';
-import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { PathPoint } from '@/features/bin-designer/types';
 import { flattenPath, MIN_PATH_POINTS } from '../pathGeometry';
@@ -23,6 +22,7 @@ interface PathDrawingPreview3DProps {
   readonly canClose: boolean;
   /** Called when the user presses on an existing vertex dot to reposition it. */
   readonly onVertexDown?: (index: number, mmX: number, mmY: number) => void;
+  readonly zoom: number;
 }
 
 const HANDLE_FILL = new THREE.Color('#ffffff');
@@ -40,11 +40,10 @@ export function PathDrawingPreview3D({
   cursorY,
   canClose,
   onVertexDown,
+  zoom,
 }: PathDrawingPreview3DProps) {
-  const { camera } = useThree();
   const { accent } = useHighlight();
   const pathColor = usePathColor();
-  const zoom = camera.zoom;
 
   const vOuter = VERTEX_OUTER_RADIUS_PX / zoom;
   const vInner = VERTEX_INNER_RADIUS_PX / zoom;

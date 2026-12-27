@@ -27,6 +27,11 @@ describe('ContextMenuContainer', () => {
     expect(screen.getByText('Menu Content')).toBeInTheDocument();
   });
 
+  it('keeps its text out of a selection that a long press would start', () => {
+    render(<ContextMenuContainer {...defaultProps} />);
+    expect(screen.getByRole('menu')).toHaveClass('select-none');
+  });
+
   it('positions menu at specified coordinates when within viewport', () => {
     // Position well within viewport bounds — should not be clamped
     render(<ContextMenuContainer {...defaultProps} />);

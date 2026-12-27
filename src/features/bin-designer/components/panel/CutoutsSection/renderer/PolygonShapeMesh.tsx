@@ -8,6 +8,7 @@
 
 import { memo, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
+import { useThree } from '@react-three/fiber';
 import type { Cutout } from '@/features/bin-designer/types';
 import { DEFAULT_POLYGON_SIDES } from '@/features/bin-designer/types';
 import { regularPolygonPoints, clampPolygonSides } from '@/shared/utils/cutoutPolygon';
@@ -67,6 +68,8 @@ export const PolygonShapeMesh = memo(function PolygonShapeMesh({
     onDragStart,
     onDoubleClick,
   });
+
+  const invalidate = useThree((state) => state.invalidate);
 
   const effective = useMemo(
     () => (previewOverrides ? { ...cutout, ...previewOverrides } : cutout),
@@ -155,7 +158,8 @@ export const PolygonShapeMesh = memo(function PolygonShapeMesh({
     (u.u_fillColor.value as THREE.Vector3).set(cutFillColor.r, cutFillColor.g, cutFillColor.b);
     setUniformValue(u.u_opacity, isDragging ? 0.85 : 0.95);
     (u.u_shade.value as THREE.Vector2).copy(shade);
-  }, [fillMaterial, cutFillColor, shade, isDragging]);
+    invalidate();
+  }, [fillMaterial, cutFillColor, shade, isDragging, invalidate]);
 
   useEffect(() => () => fillMaterial?.dispose(), [fillMaterial]);
 

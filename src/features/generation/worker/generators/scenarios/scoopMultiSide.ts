@@ -3,7 +3,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { meshTopologyStats } from '../__kernel-tests__/meshAssertions';
 import { defineScenario } from '../__kernel-tests__/scenarioTypes';
 import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
-import type { ScoopSide } from '@/shared/types/bin';
+import type { CompartmentConfig, ScoopSide } from '@/shared/types/bin';
 
 /**
  * Ramps on more than one wall (#4123).
@@ -23,13 +23,27 @@ import type { ScoopSide } from '@/shared/types/bin';
  * reads χ = 10 and the count says nothing about the fuse. The export path is
  * the single exact solid that gets printed, which is what the claim is about.
  */
-const CASES: ReadonlyArray<{ readonly label: string; readonly sides: ScoopSide[] }> = [
+const CASES: ReadonlyArray<{
+  readonly label: string;
+  readonly sides: ScoopSide[];
+  readonly compartments?: CompartmentConfig;
+}> = [
   { label: 'adjacent walls (front + left) share a corner', sides: ['front', 'left'] },
   { label: 'opposite walls (front + back) share nothing', sides: ['front', 'back'] },
   { label: 'all four walls, three corners deep', sides: ['front', 'back', 'left', 'right'] },
+  {
+    label: 'adjacent walls in each compartment of a 2×2 grid',
+    sides: ['front', 'left'],
+    compartments: { cols: 2, rows: 2, cells: [0, 1, 2, 3], thickness: 1.2 },
+  },
+  {
+    label: 'all four walls beside a merged compartment',
+    sides: ['front', 'back', 'left', 'right'],
+    compartments: { cols: 2, rows: 2, cells: [0, 0, 1, 2], thickness: 1.2 },
+  },
 ];
 
-export const scoopMultiSide: ScenarioCase[] = CASES.map(({ label, sides }) =>
+export const scoopMultiSide: ScenarioCase[] = CASES.map(({ label, sides, compartments }) =>
   defineScenario('scoop multi-side #4123', label, {
     assert: 'structural',
     forExport: true,
@@ -38,6 +52,7 @@ export const scoopMultiSide: ScenarioCase[] = CASES.map(({ label, sides }) =>
       depth: 2,
       height: 4,
       scoop: { ...DEFAULT_BIN_PARAMS.scoop, enabled: true, radius: 'auto' as const, sides },
+      ...(compartments && { compartments }),
     },
     customAssert: (result) => {
       const { boundaryEdges, nonManifoldEdges, eulerCharacteristic } = meshTopologyStats(result);

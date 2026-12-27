@@ -25,6 +25,7 @@ import {
   setActiveDesignId,
 } from '@/features/baseplate/storage/BaseplateStorage';
 import { upsertRegistryEntry } from '@/features/baseplate/store/baseplateRegistry';
+import { reloadAfter, saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
 import { waitForPlateCapture } from './plateSettled';
 import { storedGenerationInput } from './storedGenerationInput';
 import {
@@ -97,18 +98,23 @@ export function useBaseplateAutoSave(): SaveStatus {
   // The edit stays pending until a write lands, so a failed flush is retried by
   // the next one. A late completion only clears what it wrote, and only touches
   // save tracking while its design is still the active one.
-  const flushPending = useCallback((): void => {
+  const flushPending = useCallback((): Promise<boolean> | null => {
     const pending = pendingRef.current;
-    if (!pending || pending.params === lastSavedParams.current) return;
-    void updateDesignParams(pending.designId, pending.params).then((result) => {
+    if (!pending || pending.params === lastSavedParams.current) return null;
+    const write = (async (): Promise<boolean> => {
+      const result = await updateDesignParams(pending.designId, pending.params);
       const stillActive = useLayoutStore.getState().layout.activeBaseplateId === pending.designId;
-      if (!isOk(result)) {
+      const isGone = !isOk(result) && result.error.code === 'STORAGE_NOT_FOUND';
+      if (!isOk(result) && !isGone) {
         if (stillActive) setStatus('error');
-        return;
+        return false;
       }
       if (pendingRef.current === pending) pendingRef.current = null;
       if (stillActive) lastSavedParams.current = pending.params;
-    });
+      return true;
+    })();
+    reloadAfter(`baseplate:${pending.designId}`, write);
+    return write;
   }, []);
 
   const performSave = useCallback(
@@ -128,7 +134,12 @@ export function useBaseplateAutoSave(): SaveStatus {
       // Not held for the thumbnail: the layout saves its own copy on this same
       // debounce, and a library copy left behind it is what
       // `useBaseplateLibraryInit` restores over the edit on the next load.
-      const result = await updateDesignParams(designId, paramsToSave);
+      const write = updateDesignParams(designId, paramsToSave);
+      reloadAfter(
+        `baseplate:${designId}`,
+        write.then((stored) => isOk(stored) || stored.error.code === 'STORAGE_NOT_FOUND')
+      );
+      const result = await write;
       if (superseded()) return;
       if (!isOk(result)) {
         // Surfaced in the header rather than swallowed — the edit is still in
@@ -219,7 +230,7 @@ export function useBaseplateAutoSave(): SaveStatus {
     // The previous design's debounce was just cancelled; its edit still has to
     // land. The new design's params came out of the library.
     if (activeBaseplateId !== lastActiveId.current) {
-      flushPending();
+      void flushPending();
       lastActiveId.current = activeBaseplateId;
       lastSavedParams.current = params;
       return;
@@ -266,12 +277,14 @@ export function useBaseplateAutoSave(): SaveStatus {
   // the design.
   useEffect(() => {
     const onVisibilityChange = (): void => {
-      if (document.visibilityState === 'hidden') flushPending();
+      if (document.visibilityState === 'hidden') void flushPending();
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
+    const stopSaving = saveBeforeReload(flushPending);
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      flushPending();
+      stopSaving();
+      void flushPending();
     };
   }, [flushPending]);
 

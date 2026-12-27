@@ -1,6 +1,19 @@
 import type { SyncKind } from './adapters/types';
 
 /**
+ * What an item names lands before it. A layout names a baseplate design, and
+ * the init hook drops that pointer if the design is not local yet. It names its
+ * folder too. A version is only reachable through its design.
+ */
+export const UNGATED_PULL_ORDER = [
+  'baseplates',
+  'folders',
+  'layouts',
+  'designs',
+  'designVersions',
+] as const satisfies readonly SyncKind[];
+
+/**
  * Kinds the server serves only behind a kill switch. Its manifest lists such a
  * kind while the switch is on and leaves it out while off, and the engine
  * reads that as the switch: nothing of a kind the last manifest left out is

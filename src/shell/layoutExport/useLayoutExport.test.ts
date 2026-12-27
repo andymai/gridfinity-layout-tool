@@ -8,7 +8,12 @@ import { createTestLayout, createTestBin, resetAllStores } from '@/test/testUtil
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 
 const h = vi.hoisted(() => ({
-  bridge: { exportBin: vi.fn(), exportCombined: vi.fn(), exportSplitBin: vi.fn() },
+  bridge: {
+    exportBin: vi.fn(),
+    exportCombined: vi.fn(),
+    exportSplitBin: vi.fn(),
+    exportItem: vi.fn(),
+  },
   triggerDownload: vi.fn(),
   trackEvent: vi.fn(),
   buildBaseplateExportPieces: vi.fn(),
@@ -51,6 +56,7 @@ vi.mock('@/shared/generation/buildProjectFile', async (orig) => ({
 
 import { useLayoutExport } from './useLayoutExport';
 import { BaseplateBedOverageError } from '@/features/baseplate/utils/buildBaseplateExportPieces';
+import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
 import { useToastStore } from '@/core/store/toast';
 import type { ThreeMFObject } from '@/shared/generation/export';
 
@@ -115,9 +121,9 @@ describe('useLayoutExport', () => {
   it('exports unique linked designs + baseplate as one ZIP and tracks it', async () => {
     const { result } = renderHook(() => useLayoutExport());
 
-    const success = await result.current.exportLayout('stl', 'my-zip', CONFIG);
+    const outcome = await result.current.exportLayout('stl', 'my-zip', CONFIG);
 
-    expect(success).toBe(true);
+    expect(outcome).toBe('delivered');
     // Two unique designs (d1 deduped, d2) → two bin exports.
     expect(h.bridge.exportBin).toHaveBeenCalledTimes(2);
     expect(h.buildBaseplateExportPieces).toHaveBeenCalledTimes(1);
@@ -150,9 +156,9 @@ describe('useLayoutExport', () => {
     });
     const { result } = renderHook(() => useLayoutExport());
 
-    const success = await result.current.exportLayout('stl', 'z', CONFIG);
+    const outcome = await result.current.exportLayout('stl', 'z', CONFIG);
 
-    expect(success).toBe(true);
+    expect(outcome).toBe('delivered');
     // Companion designs go through exportCombined, not the single-bin path.
     expect(h.bridge.exportCombined).toHaveBeenCalledTimes(1);
     expect(h.bridge.exportBin).not.toHaveBeenCalled();
@@ -163,9 +169,9 @@ describe('useLayoutExport', () => {
     useLayoutStore.setState({ layout: createTestLayout({ name: 'Empty', bins: [] }) });
     const { result } = renderHook(() => useLayoutExport());
 
-    const success = await result.current.exportLayout('stl', 'empty', CONFIG);
+    const outcome = await result.current.exportLayout('stl', 'empty', CONFIG);
 
-    expect(success).toBe(false);
+    expect(outcome).toBe('failed');
     expect(h.triggerDownload).not.toHaveBeenCalled();
     expect(h.buildBaseplateExportPieces).not.toHaveBeenCalled();
     // Bridge was never acquired, so it must not be released.
@@ -176,9 +182,9 @@ describe('useLayoutExport', () => {
     h.loadDesign.mockResolvedValue({ ok: false, error: { kind: 'storage' } });
     const { result } = renderHook(() => useLayoutExport());
 
-    const success = await result.current.exportLayout('stl', 'z', CONFIG);
+    const outcome = await result.current.exportLayout('stl', 'z', CONFIG);
 
-    expect(success).toBe(true);
+    expect(outcome).toBe('delivered');
     expect(h.bridge.exportBin).not.toHaveBeenCalled();
     expect(h.triggerDownload).toHaveBeenCalledWith(expect.any(Blob), 'z.zip');
   });
@@ -187,9 +193,9 @@ describe('useLayoutExport', () => {
     h.buildBaseplateExportPieces.mockRejectedValue(new Error('degenerate drawer'));
     const { result } = renderHook(() => useLayoutExport());
 
-    const success = await result.current.exportLayout('stl', 'z', CONFIG);
+    const outcome = await result.current.exportLayout('stl', 'z', CONFIG);
 
-    expect(success).toBe(true);
+    expect(outcome).toBe('delivered');
     expect(h.bridge.exportBin).toHaveBeenCalledTimes(2);
     expect(h.triggerDownload).toHaveBeenCalledWith(expect.any(Blob), 'z.zip');
     expect(h.bridgeRelease).toHaveBeenCalledTimes(1);
@@ -211,13 +217,193 @@ describe('useLayoutExport', () => {
     h.buildBaseplateExportPieces.mockRejectedValue(new BaseplateBedOverageError(['A1', 'B2']));
     const { result } = renderHook(() => useLayoutExport());
 
-    const success = await result.current.exportLayout('stl', 'z', CONFIG);
+    const outcome = await result.current.exportLayout('stl', 'z', CONFIG);
 
-    expect(success).toBe(true);
+    expect(outcome).toBe('delivered');
     expect(h.triggerDownload).toHaveBeenCalledWith(expect.any(Blob), 'z.zip');
     // Asserting the interpolated text, not the key: this suite resolves real
     // en.ts strings, so it also pins that the labels reach the user.
     expect(toasts).toEqual([expect.stringContaining("A1, B2 won't fit the print bed")]);
+  });
+
+  const HOLDER = {
+    ...design('d1', 'Holder').value,
+    params: undefined,
+    kind: 'assembly',
+    envelope: {
+      width: 2,
+      depth: 2,
+      gridUnitMm: 42,
+      heightUnitMm: 7,
+      attachment: { magnetHoles: false, screwHoles: false },
+      featureColors: DEFAULT_BIN_PARAMS.featureColors,
+    },
+    structure: {
+      kind: 'assembly',
+      schemaVersion: 1,
+      base: { floorThickness: 2 },
+      mirrorAxis: 'x',
+      parts: [],
+    },
+  };
+
+  describe('when the engine crashes twice on a bin', () => {
+    const crash = new WorkerRequestError('Geometry kernel crashed', 'KERNEL_CRASHED');
+    const LEFT_OUT = 'Left out of the ZIP because the 3D engine crashed:';
+    const shown = () =>
+      useToastStore.getState().toasts.map(({ type, message, duration }) => ({
+        type,
+        message,
+        stays: duration === 0,
+      }));
+
+    it('names its design until the user closes the message, and delivers the rest', async () => {
+      h.bridge.exportBin.mockRejectedValueOnce(crash).mockRejectedValueOnce(crash);
+      const { result } = renderHook(() => useLayoutExport());
+
+      expect(await result.current.exportLayout('stl', 'z', CONFIG)).toBe('binsLeftOut');
+
+      expect(h.triggerDownload).toHaveBeenCalledWith(expect.any(Blob), 'z.zip');
+      expect(shown()).toEqual([
+        { type: 'error', message: `${LEFT_OUT} Box.`, stays: true },
+        { type: 'success', message: 'Layout exported.', stays: false },
+      ]);
+    });
+
+    it('does not say that the designs did not load when only the baseplate ships', async () => {
+      h.bridge.exportBin.mockRejectedValue(crash);
+      const { result } = renderHook(() => useLayoutExport());
+
+      expect(await result.current.exportLayout('stl', 'z', CONFIG)).toBe('binsLeftOut');
+
+      expect(shown().map(({ message }) => message)).toEqual([
+        `${LEFT_OUT} Box, Tray.`,
+        'Exported the baseplate only.',
+      ]);
+    });
+
+    it('gives the size of designs that share a name', async () => {
+      h.bridge.exportBin.mockRejectedValue(crash);
+      const bins = ['d1', 'd2', 'd3'].map((id, i) =>
+        createTestBin({ x: gridUnits(3 * i), linkedDesignId: designId(id) })
+      );
+      useLayoutStore.setState({ layout: createTestLayout({ name: 'L', bins }) });
+      h.loadDesign.mockImplementation((id: string) =>
+        Promise.resolve(
+          id === 'd3' ? design(id, 'Box') : design(id, 'Tray', { width: id === 'd1' ? 2 : 3 })
+        )
+      );
+      const { result } = renderHook(() => useLayoutExport());
+
+      await result.current.exportLayout('stl', 'z', CONFIG);
+
+      expect(shown()[0].message).toBe(`${LEFT_OUT} Tray (2×1×6), Tray (3×1×6), Box.`);
+    });
+
+    it('gives the size also when the other design of that name is in the ZIP', async () => {
+      h.bridge.exportBin.mockRejectedValueOnce(crash).mockRejectedValueOnce(crash);
+      h.loadDesign.mockImplementation((id: string) =>
+        Promise.resolve(design(id, 'Tray', { width: id === 'd1' ? 2 : 3 }))
+      );
+      const { result } = renderHook(() => useLayoutExport());
+
+      await result.current.exportLayout('stl', 'z', CONFIG);
+
+      expect(shown()[0].message).toBe(`${LEFT_OUT} Tray (2×1×6).`);
+    });
+
+    it('names five designs at most', async () => {
+      h.bridge.exportBin.mockRejectedValue(crash);
+      const ids = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6'];
+      const bins = ids.map((id, i) =>
+        createTestBin({ x: gridUnits(i), linkedDesignId: designId(id) })
+      );
+      useLayoutStore.setState({ layout: createTestLayout({ name: 'L', bins }) });
+      h.loadDesign.mockImplementation((id: string) => Promise.resolve(design(id, `Box ${id}`)));
+      const { result } = renderHook(() => useLayoutExport());
+
+      await result.current.exportLayout('stl', 'z', CONFIG);
+
+      expect(shown()[0].message).toBe(
+        `${LEFT_OUT} Box d1, Box d2, Box d3, Box d4, Box d5, +1 more.`
+      );
+    });
+
+    it('does not talk about a ZIP when there is none', async () => {
+      h.bridge.exportBin.mockRejectedValue(crash);
+      h.buildBaseplateExportPieces.mockRejectedValue(crash);
+      const { result } = renderHook(() => useLayoutExport());
+
+      expect(await result.current.exportLayout('stl', 'z', CONFIG)).toBe('failed');
+
+      expect(h.triggerDownload).not.toHaveBeenCalled();
+      expect(shown().map(({ message }) => message)).toEqual([
+        'Nothing could be exported because the 3D engine crashed.',
+      ]);
+    });
+
+    it('says so also when it crashed on a holder and the baseplate', async () => {
+      h.loadDesign.mockResolvedValue(ok(HOLDER));
+      h.bridge.exportItem.mockRejectedValue(crash);
+      h.buildBaseplateExportPieces.mockRejectedValue(crash);
+      const { result } = renderHook(() => useLayoutExport());
+
+      expect(await result.current.exportLayout('stl', 'z', CONFIG)).toBe('failed');
+
+      expect(shown().map(({ message }) => message)).toEqual([
+        'Nothing could be exported because the 3D engine crashed.',
+      ]);
+    });
+
+    it('takes the message away when the next export starts', async () => {
+      h.bridge.exportBin.mockRejectedValueOnce(crash).mockRejectedValueOnce(crash);
+      const { result } = renderHook(() => useLayoutExport());
+      await result.current.exportLayout('stl', 'z', CONFIG);
+
+      expect(await result.current.exportLayout('stl', 'z', CONFIG)).toBe('delivered');
+
+      expect(shown().map(({ message }) => message)).toEqual([
+        'Layout exported.',
+        'Layout exported.',
+      ]);
+    });
+  });
+
+  it('does not say that the designs did not load when a holder failed to export', async () => {
+    h.loadDesign.mockResolvedValue(ok(HOLDER));
+    h.bridge.exportItem.mockRejectedValue(new Error('no solid'));
+    const { result } = renderHook(() => useLayoutExport());
+
+    expect(await result.current.exportLayout('stl', 'z', CONFIG)).toBe('delivered');
+
+    expect(useToastStore.getState().toasts.map(({ message }) => message)).toEqual([
+      '2 holder designs failed to export and were left out of the archive.',
+      'Exported the baseplate only.',
+    ]);
+  });
+
+  it('says in one message what is not in the ZIP, beside two others that stay', async () => {
+    h.loadDesign.mockImplementation((id: string) =>
+      Promise.resolve(id === 'd2' ? ok({ ...HOLDER, id: designId('d2') }) : design(id, 'Box'))
+    );
+    h.bridge.exportItem.mockRejectedValue(new Error('no solid'));
+    h.bridge.exportBin.mockRejectedValue(new WorkerRequestError('crashed', 'KERNEL_CRASHED'));
+    const action = { label: 'Reload', onClick: vi.fn() };
+    for (const message of ['Update ready', 'Layout not saved']) {
+      useToastStore.getState().addToast({ message, type: 'info', duration: 0, action });
+    }
+    const { result } = renderHook(() => useLayoutExport());
+
+    await result.current.exportLayout('stl', 'z', CONFIG);
+
+    const messages = useToastStore.getState().toasts.map(({ message }) => message);
+    expect(messages).toEqual([
+      'Update ready',
+      'Layout not saved',
+      '1 holder design failed to export and was left out of the archive. ' +
+        'Left out of the ZIP because the 3D engine crashed: Box.',
+      'Exported the baseplate only.',
+    ]);
   });
 
   it('splits an oversized bin under STEP and asks the worker for STEP pieces (#3501)', async () => {
@@ -235,12 +421,12 @@ describe('useLayoutExport', () => {
     });
     const { result } = renderHook(() => useLayoutExport());
 
-    const success = await result.current.exportLayout('step', 'z', {
+    const outcome = await result.current.exportLayout('step', 'z', {
       ...CONFIG,
       format: 'step',
     });
 
-    expect(success).toBe(true);
+    expect(outcome).toBe('delivered');
     expect(h.bridge.exportSplitBin).toHaveBeenCalledWith(
       expect.any(Object),
       expect.any(Array),
@@ -263,9 +449,9 @@ describe('useLayoutExport', () => {
     });
     const { result } = renderHook(() => useLayoutExport());
 
-    const success = await result.current.exportLayout('stl', 'z', CONFIG);
+    const outcome = await result.current.exportLayout('stl', 'z', CONFIG);
 
-    expect(success).toBe(true);
+    expect(outcome).toBe('delivered');
     expect(h.bridge.exportSplitBin).not.toHaveBeenCalled();
     expect(h.bridge.exportBin).toHaveBeenCalledTimes(1);
     expect(h.bridge.exportBin).toHaveBeenCalledWith(
@@ -302,9 +488,9 @@ describe('useLayoutExport', () => {
     });
     const { result } = renderHook(() => useLayoutExport());
 
-    const success = await result.current.exportLayout('3mf', 'z', { ...CONFIG, format: '3mf' });
+    const outcome = await result.current.exportLayout('3mf', 'z', { ...CONFIG, format: '3mf' });
 
-    expect(success).toBe(true);
+    expect(outcome).toBe('delivered');
     expect(h.bridge.exportBin).toHaveBeenCalledTimes(1);
     expect(h.bridge.exportCombined).not.toHaveBeenCalled();
     const parts = h.buildLayoutProjectFile.mock.calls[0][0] as ThreeMFObject[];
@@ -342,9 +528,9 @@ describe('useLayoutExport', () => {
     });
     const { result } = renderHook(() => useLayoutExport());
 
-    const success = await result.current.exportLayout('3mf', 'z', { ...CONFIG, format: '3mf' });
+    const outcome = await result.current.exportLayout('3mf', 'z', { ...CONFIG, format: '3mf' });
 
-    expect(success).toBe(true);
+    expect(outcome).toBe('delivered');
     const parts = h.buildLayoutProjectFile.mock.calls[0][0] as ThreeMFObject[];
     const pieces = parts.filter((p) => / - (A1|B1)$/.test(p.name ?? ''));
     expect(pieces).toHaveLength(2);
@@ -355,9 +541,9 @@ describe('useLayoutExport', () => {
     h.bridgeAcquire.mockRejectedValue(new Error('wasm load failed'));
     const { result } = renderHook(() => useLayoutExport());
 
-    const success = await result.current.exportLayout('stl', 'z', CONFIG);
+    const outcome = await result.current.exportLayout('stl', 'z', CONFIG);
 
-    expect(success).toBe(false);
+    expect(outcome).toBe('failed');
     expect(h.bridgeRelease).not.toHaveBeenCalled();
     expect(h.poolRelease).not.toHaveBeenCalled();
     expect(h.triggerDownload).not.toHaveBeenCalled();

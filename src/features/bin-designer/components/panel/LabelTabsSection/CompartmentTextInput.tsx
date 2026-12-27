@@ -209,8 +209,7 @@ export function CompartmentTextInput({
     return (
       <Textarea
         ref={areaRef}
-        // Grows with the caption so a list of one-line labels keeps the height
-        // it had as a single-line field.
+        // Grows with the caption, so a list of one-line labels stays compact.
         rows={Math.min(
           TEXT_MAX_LINES,
           Math.max(draft === '' ? placeholderRows : minRows, draft.split('\n').length)

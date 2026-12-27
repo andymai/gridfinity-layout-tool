@@ -1,14 +1,12 @@
 import type { PointerEvent } from 'react';
 import { useRef, useCallback } from 'react';
 import type { BinId, ResizeHandle } from '@/core/types';
-import { useViewStore, useInteractionStore, useMobileStore } from '@/core/store';
+import { useViewStore, useInteractionStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
 import { useSettingsStore } from '@/core/store/settings';
 import { useResponsive } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
-
-const LONG_PRESS_DURATION = 500; // ms
-const DOUBLE_TAP_THRESHOLD = 300; // ms
+import { LONG_PRESS_MS, TAP_SLOP_PX } from './binConstants';
 
 export interface BinPointerInteractionInput {
   binId: BinId;
@@ -31,7 +29,7 @@ export interface BinPointerInteractionInput {
 export interface BinPointerInteractionResult {
   handlePointerDown: (e: PointerEvent<HTMLDivElement>) => void;
   handlePointerMove: (e: PointerEvent<HTMLDivElement>) => void;
-  handlePointerUp: (e: PointerEvent<HTMLDivElement>) => void;
+  handlePointerUp: () => void;
   handlePointerCancel: () => void;
   handleContextMenu: (e: React.MouseEvent<HTMLDivElement>) => void;
   handleResizePointerDown: (e: PointerEvent<HTMLDivElement>, handle: ResizeHandle) => void;
@@ -40,7 +38,7 @@ export interface BinPointerInteractionResult {
 
 /**
  * Hook that encapsulates all pointer event handling for a bin:
- * long-press, double-tap, drag initiation, resize, context menu.
+ * long-press, drag initiation, resize, context menu.
  */
 export function useBinPointerInteraction(
   input: BinPointerInteractionInput
@@ -62,15 +60,12 @@ export function useBinPointerInteraction(
   const showContextMenu = useViewStore((state) => state.showContextMenu);
   const paintSize = useInteractionStore((state) => state.paintSize);
   const setPaintSize = useInteractionStore((state) => state.setPaintSize);
-  const setActiveMobilePanel = useMobileStore((state) => state.setActiveMobilePanel);
   const addToast = useToastStore((state) => state.addToast);
 
   // Long-press detection for mobile context menu
   const longPressTimerRef = useRef<number | null>(null);
   const longPressTriggeredRef = useRef(false);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
-  // Double-tap detection for mobile
-  const lastTapTimeRef = useRef(0);
   // Track pointer ID for passing to useInteraction
   const activePointerIdRef = useRef<number | null>(null);
 
@@ -109,7 +104,7 @@ export function useBinPointerInteraction(
           navigator.vibrate(50);
         }
         showContextMenu([binId], { x: e.clientX, y: e.clientY }, 'grid');
-      }, LONG_PRESS_DURATION);
+      }, LONG_PRESS_MS);
     }
 
     if (e.button === 0) {
@@ -150,12 +145,12 @@ export function useBinPointerInteraction(
   };
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    // Cancel long-press if pointer moved too far (10px threshold)
+    // Cancel long-press if pointer moved too far
     if (pointerStartRef.current) {
       const dx = e.clientX - pointerStartRef.current.x;
       const dy = e.clientY - pointerStartRef.current.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
-      if (distance > 10) {
+      if (distance > TAP_SLOP_PX) {
         clearLongPress();
         // Start drag on move for touch devices (pass pointer ID for capture management)
         if (isTouchDevice && !longPressTriggeredRef.current) {
@@ -165,29 +160,9 @@ export function useBinPointerInteraction(
     }
   };
 
-  const handlePointerUp = (e: PointerEvent<HTMLDivElement>) => {
+  const handlePointerUp = () => {
     clearLongPress();
     activePointerIdRef.current = null;
-
-    // Double-tap detection for mobile - open inspector
-    if (isTouchDevice && !longPressTriggeredRef.current && pointerStartRef.current) {
-      // Check if pointer didn't move much (wasn't a drag)
-      const dx = e.clientX - pointerStartRef.current.x;
-      const dy = e.clientY - pointerStartRef.current.y;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-
-      if (distance <= 10) {
-        const now = Date.now();
-        if (now - lastTapTimeRef.current < DOUBLE_TAP_THRESHOLD) {
-          // Double-tap detected - open inspector
-          setActiveMobilePanel('inspector');
-          lastTapTimeRef.current = 0; // Reset to prevent triple-tap
-        } else {
-          lastTapTimeRef.current = now;
-        }
-      }
-    }
-
     pointerStartRef.current = null;
   };
 

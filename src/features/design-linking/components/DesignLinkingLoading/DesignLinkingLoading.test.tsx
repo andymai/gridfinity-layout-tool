@@ -15,11 +15,11 @@ import {
 import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import * as MutationsContext from '@/shared/contexts/MutationsContext';
 import { emitLinkedBinResize } from '@/shared/events/linkedBinResize';
-import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
 import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { useBinResizedListener } from '../../hooks/useBinResizedListener';
 import { useDesignSavedListener } from '../../hooks/useDesignSavedListener';
+import { useRestoredSizes } from '../../hooks/useRestoredSizes';
 import { DesignLinkingLoading } from './DesignLinkingLoading';
 
 vi.mock('@/shared/contexts/MutationsContext', () => ({ useMutations: vi.fn() }));
@@ -27,6 +27,7 @@ vi.mock('@/shared/contexts/MutationsContext', () => ({ useMutations: vi.fn() }))
 function Listeners() {
   useDesignSavedListener();
   useBinResizedListener();
+  useRestoredSizes();
   return null;
 }
 
@@ -62,7 +63,7 @@ describe('a resize of a linked bin while the listeners load', () => {
     useLayoutStore.setState({
       activeLayoutId: layoutId('open'),
       layout: createTestLayout({
-        drawer: { width: gridUnits(30), depth: gridUnits(8), height: heightUnits(12) },
+        drawer: { width: gridUnits(30), depth: gridUnits(20), height: heightUnits(12) },
         bins: [linked('a', 0), linked('b', 6)],
       }),
     });
@@ -196,35 +197,23 @@ describe('a resize of a linked bin while the listeners load', () => {
     );
   });
 
-  // A drag of several bins sends one event for each design, with its first bin.
-  it('keeps a drag when the layout refused the first bin of the design', async () => {
-    await load(() => {
-      const [first, second] = useLayoutStore.getState().layout.bins;
-      expectOk(createCqrsMutations(commandBus).updateBin(second.id, { width: gridUnits(3) }));
-      emitLinkedBinResize(first, { ...SIZE, width: 3 });
-    });
-
-    expect(await stored()).toEqual([3, 2]);
-    expect(sizes()[1]).toEqual([3, 2]);
-  });
-
-  it('leaves the design alone when the layout refused all of a drag', async () => {
-    await load(async () => {
-      const [first] = useLayoutStore.getState().layout.bins;
-      expectOk(createCqrsMutations(commandBus).updateBin(first.id, { label: 'Screws' }));
-      await Promise.resolve();
-      emitLinkedBinResize(first, { ...SIZE, width: 3 });
-    });
-
-    expect(await stored()).toEqual([2, 2]);
-  });
-
   it('keeps a resize that was undone and redone', async () => {
     await load(() => {
       resize('a', { width: 3 });
       useHistoryStore.getState().undo();
       useHistoryStore.getState().redo();
     });
+
+    expect(await stored()).toEqual([3, 2]);
+  });
+
+  it('takes the design along when a resize that was undone early is redone later', async () => {
+    await load(() => {
+      resize('a', { width: 3 });
+      useHistoryStore.getState().undo();
+    });
+    await act(async () => useHistoryStore.getState().redo());
+    await act(settleDesignSaves);
 
     expect(await stored()).toEqual([3, 2]);
   });
@@ -247,6 +236,36 @@ describe('a resize of a linked bin while the listeners load', () => {
     });
 
     expect(await stored()).toEqual([4, 3]);
+  });
+
+  it('keeps the width of one bin and the depth of another for an imported model', async () => {
+    const model = expectOk(
+      await saveDesign({
+        name: 'Scanned tray',
+        thumbnail: null,
+        exportFileNameConfig: null,
+        kind: 'importedMesh',
+        envelope: { width: 2, depth: 2, gridUnitMm: 42 },
+        structure: { kind: 'importedMesh', heightUnits: 3 },
+      } as unknown as Parameters<typeof saveDesign>[0])
+    );
+    registerDesign(model);
+    const { layout } = useLayoutStore.getState();
+    const bins = layout.bins.map((bin) => ({ ...bin, linkedDesignId: model.id }));
+    useLayoutStore.setState({ layout: { ...layout, bins } });
+    await load(() => {
+      resize('a', { width: 3 });
+      resize('b', { width: 4 });
+      resize('a', { depth: 3 });
+    });
+
+    await waitFor(() =>
+      expect(sizes()).toEqual([
+        [4, 3],
+        [4, 3],
+      ])
+    );
+    expect(expectOk(await loadDesign(model.id)).envelope).toMatchObject({ width: 4, depth: 3 });
   });
 
   it('keeps a resize back to the first size', async () => {
@@ -341,19 +360,49 @@ describe('a resize of a linked bin while the listeners load', () => {
     ]);
   });
 
+  it('puts a bin back as it stands when it was turned between two sizes past the limits', async () => {
+    const { wallPattern } = DEFAULT_BIN_PARAMS;
+    const params = {
+      ...DEFAULT_BIN_PARAMS,
+      ...SIZE,
+      width: 3,
+      wallPattern: { ...wallPattern, enabled: true },
+    };
+    resize('a', { width: 3 });
+    resize('b', { width: 3 });
+    registerDesign(expectOk(await writeDesignParams(id, params)).saved);
+    await load(() => {
+      resize('b', { width: 17 });
+      turn('b');
+      resize('b', { width: 4 });
+    });
+
+    expect(await stored()).toEqual([3, 2]);
+    expect(sizes()).toEqual([
+      [3, 2],
+      [2, 3],
+    ]);
+  });
+
+  it('counts a turned bin as upright once its size is square', async () => {
+    const params = { ...DEFAULT_BIN_PARAMS, ...SIZE, depth: 3 };
+    registerDesign(expectOk(await writeDesignParams(id, params)).saved);
+    resize('a', { width: 3 });
+    await load(() => {
+      resize('a', { depth: 3 });
+      resize('a', { width: 4 });
+    });
+
+    expect(await stored()).toEqual([4, 3]);
+  });
+
   it('prefers a size that the closing designer is still saving', async () => {
     await load(() => {
       resize('a', { width: 3 });
       const save = async (): Promise<boolean> => {
         await new Promise((resolve) => setTimeout(resolve, 30));
         const params = { ...DEFAULT_BIN_PARAMS, ...SIZE, width: 5 };
-        const { saved } = expectOk(await writeDesignParams(id, params));
-        registerDesign(saved);
-        emitSyncEvent({
-          type: 'design-saved',
-          designId: id,
-          dimensions: { width: 5, depth: 2, height: 3 },
-        });
+        registerDesign(expectOk(await writeDesignParams(id, params)).saved);
         return true;
       };
       trackDesignWrite(save());

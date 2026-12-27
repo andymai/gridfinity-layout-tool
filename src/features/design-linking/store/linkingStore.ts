@@ -57,6 +57,8 @@ interface LinkingStoreState {
    * close the next one unseen.
    */
   hideSyncDialog: (prompt?: PendingSyncState) => void;
+  /** Drop the prompts of a design that takes another size, open or not. */
+  dropSyncDialogs: (designId: DesignId) => void;
   /** Record the open prompt as declined, then close it, as {@link hideSyncDialog} does. */
   declineSyncDialog: (prompt?: PendingSyncState) => void;
 
@@ -126,6 +128,12 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
         : { queuedSyncs: [...others, prompt] };
     }),
   hideSyncDialog: (prompt) => set((state) => (closes(state, prompt) ? nextSync(state) : state)),
+  dropSyncDialogs: (designId) =>
+    set((state) => {
+      const queuedSyncs = state.queuedSyncs.filter((queued) => queued.designId !== designId);
+      if (state.pendingSync?.designId === designId) return nextSync({ ...state, queuedSyncs });
+      return queuedSyncs.length === state.queuedSyncs.length ? state : { queuedSyncs };
+    }),
   declineSyncDialog: (prompt) =>
     set((state) => {
       if (!closes(state, prompt)) return state;

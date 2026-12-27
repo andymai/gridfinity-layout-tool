@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Conversation } from '@/agent/client/history';
+import { useToastStore } from '@/core/store/toast';
+import { useTranslation } from '@/i18n';
 import { chatSession } from '../utils/askAiChat';
 import {
   clearChats,
@@ -48,6 +50,8 @@ async function read(
 }
 
 export function useChatHistory({ show, working, afterClose }: ChatHistoryOptions): ChatHistory {
+  const t = useTranslation();
+  const addToast = useToastStore((s) => s.addToast);
   const [chats, setChats] = useState<readonly SavedChat[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const reads = useRef(0);
@@ -101,6 +105,7 @@ export function useChatHistory({ show, working, afterClose }: ChatHistoryOptions
       // While this one loaded, the reader picked again, started a new chat, asked, or closed the panel.
       if (mine !== opens.current || session.chatId() !== before || session.busy()) return;
       if (saved === null) {
+        addToast(t('askAi.history.openFailed'), 'error');
         void reload();
         return;
       }

@@ -7,7 +7,6 @@
 
 import { useMemo } from 'react';
 import * as THREE from 'three';
-import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Cutout } from '@/features/bin-designer/types';
 import { RENDER_ORDER, ROTATION_HANDLE_OFFSET_PX, ROTATION_HANDLE_RADIUS_PX } from './constants';
@@ -16,14 +15,13 @@ import { useHighlight } from './highlight';
 interface RotationHandle3DProps {
   readonly cutout: Cutout;
   readonly onRotateStart: (id: string, startAngle: number) => void;
+  readonly zoom: number;
 }
 
 const CIRCLE_SEGMENTS = 16;
 
-export function RotationHandle3D({ cutout, onRotateStart }: RotationHandle3DProps) {
-  const { camera } = useThree();
+export function RotationHandle3D({ cutout, onRotateStart, zoom }: RotationHandle3DProps) {
   const { handle } = useHighlight();
-  const zoom = camera.zoom;
 
   // Cutout center in world coords
   const cx = cutout.x + cutout.width / 2;

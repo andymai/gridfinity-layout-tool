@@ -41,7 +41,6 @@ describe('matchRecords', () => {
   it('tolerates a gapped subsequence but ranks it last', () => {
     const records = [rec('sub', 'Lightweight floor'), rec('exact', 'LWT')];
     const results = matchRecords('lwt', records);
-    // "LWT" is an exact hit; "Lightweight floor" only a subsequence.
     expect(results[0].id).toBe('exact');
     expect(results.map((r) => r.id)).toContain('sub');
   });

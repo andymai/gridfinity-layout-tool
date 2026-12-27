@@ -56,6 +56,7 @@ import type { MagnetHole } from '@/shared/utils/magnetFit';
 import { MAX_LID_CUTOUTS } from '@/features/bin-designer/types';
 import { checkLidCompatibility, computeDisabledRails } from '@/shared/utils/lidCompatibility';
 import type { LidCompatibilityId } from '@/shared/utils/lidCompatibility';
+import { isFixableLidIssue } from '@/shared/utils/lidIssueFacts';
 import type { SnappingSliderOption } from '../../controls/SnappingSlider';
 import {
   fixableIdsFor,
@@ -580,6 +581,7 @@ export function useLidSection() {
   // in `FIXABLE_IDS`.
   const fixIssue = useCallback(
     (id: LidCompatibilityId) => {
+      if (!isFixableLidIssue(id)) return;
       switch (id) {
         case 'wallCutouts':
         case 'wallCutoutsAllSides':
@@ -613,8 +615,10 @@ export function useLidSection() {
         case 'hingeStackableTop':
           setTopSurface('flat');
           return;
-        default:
-          return;
+        default: {
+          const _exhaustive: never = id;
+          return _exhaustive;
+        }
       }
     },
     [

@@ -413,6 +413,9 @@ const en: Record<string, string> = {
   'account.sync.pendingChanges_one': '{count} pending change',
   'account.sync.pendingChanges_other': '{count} pending changes',
   'account.sync.errorPrefix': 'Last error: {message}',
+  'account.sync.incomplete': 'This device could not sync everything ({kind}). It will try again.',
+  'account.sync.deviceFull':
+    'This device is out of storage space, so it could not sync everything ({kind}). Free up space.',
   'account.sync.relativeJustNow': 'just now',
   'account.sync.relativeSeconds': '{count}s ago',
   'account.sync.relativeMinutes': '{count}m ago',
@@ -445,6 +448,8 @@ const en: Record<string, string> = {
   'syncDialog.signOut.title': 'Sign out',
   'syncDialog.signOut.message':
     'Keep your {count} local layouts, designs, baseplates and folders on this device? You can also wipe them.',
+  'syncDialog.signOut.messageUncounted':
+    'Keep your local layouts, designs, baseplates and folders on this device? You can also wipe them.',
   'syncDialog.signOut.keep': 'Keep & sign out',
   'syncDialog.signOut.wipe': 'Wipe & sign out',
   'syncDialog.signOut.failed':
@@ -454,10 +459,14 @@ const en: Record<string, string> = {
     'This permanently deletes your account, every synced layout, and every synced bin design from our servers. This cannot be undone.',
   'syncDialog.deleteAccount.localNote':
     'Your {count} local layouts and designs on this device will be kept. Clear your browser data if you want to remove them too.',
+  'syncDialog.deleteAccount.localNoteUncounted':
+    'Your local layouts and designs on this device will be kept. Clear your browser data if you want to remove them too.',
   'syncDialog.deleteAccount.confirm': 'Delete account',
   'syncDialog.accountMismatch.title': 'Different account',
   'syncDialog.accountMismatch.message':
     'The {count} layouts and designs on this device were last linked to a different account. Add them to {account}, or discard?',
+  'syncDialog.accountMismatch.messageUncounted':
+    'The layouts and designs on this device were last linked to a different account. Add them to {account}, or discard?',
   'syncDialog.accountMismatch.merge': 'Add to {account}',
   'syncDialog.accountMismatch.discard': 'Discard',
 
@@ -614,7 +623,11 @@ const en: Record<string, string> = {
     '{count} holder design failed to export and was left out of the archive.',
   'layoutExport.itemsFailed_other':
     '{count} holder designs failed to export and were left out of the archive.',
+  'layoutExport.binsCrashed': 'Left out of the ZIP because the 3D engine crashed: {names}.',
+  'layoutExport.moreDesigns': '+{count} more',
+  'layoutExport.nothingCrashed': 'Nothing could be exported because the 3D engine crashed.',
   'layoutExport.baseplateOnly': 'Exported the baseplate only — no bin designs could be loaded.',
+  'layoutExport.baseplateOnlyFailed': 'Exported the baseplate only.',
   'layoutExport.binsOnly': 'Exported bins — the baseplate could not be generated.',
   'layoutExport.baseplateOverBed':
     "Exported bins only — baseplate {pieces} won't fit the print bed. Adjust the split on the Baseplate tab.",
@@ -7820,6 +7833,7 @@ const en: Record<string, string> = {
   'askAi.history.confirmClear': 'Delete all saved chats?',
   'askAi.history.confirmNote': 'You cannot undo this.',
   'askAi.history.failed': 'The chat history did not change. Try again.',
+  'askAi.history.openFailed': 'This chat could not open.',
   'askAi.command.plan': 'Plan a drawer and open it as a preview',
   'askAi.command.planArgs': '<W>x<D> [what it holds]',
   'askAi.command.planNeedsSize':

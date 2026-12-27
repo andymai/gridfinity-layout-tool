@@ -17,6 +17,7 @@ import { useCommunityPublishStore } from '@/core/store/communityPublish';
 import { initLayoutAnalytics } from '@/core/store/layoutAnalytics';
 import {
   useAutoSave,
+  usePreviewEditsGuard,
   useResponsive,
   useCrossTabSync,
   usePWAUpdate,
@@ -231,6 +232,7 @@ export default function App() {
   useKeyboard({ disabled: isNonLayoutRoute });
   useSpaceMouseDevice();
   const saveStatus = useAutoSave();
+  usePreviewEditsGuard();
   useCrossTabSync();
   useLayoutRouting({ skip: isNonLayoutRoute });
   usePWAUpdate();

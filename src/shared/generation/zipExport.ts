@@ -30,10 +30,8 @@ function appendTextFiles(
 }
 
 function buildZipBlob(files: Record<string, Uint8Array>): Blob {
-  // `level: 6` matches JSZip's default DEFLATE level, keeping archive sizes
-  // and compatibility identical across the migration.
   const compressed = zipSync(files, { level: 6 });
-  return new Blob([new Uint8Array(compressed)], { type: 'application/zip' });
+  return new Blob([compressed], { type: 'application/zip' });
 }
 
 /**

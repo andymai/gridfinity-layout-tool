@@ -6,6 +6,7 @@ import { useTranslation } from '@/i18n';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { reloadApp } from '@/shared/pwa/staleRecovery';
+import { dropPreviewEdits } from '@/shared/utils/previewEdits';
 
 /**
  * Stands in for `SharedLayoutBanner` when its file does not load. Nothing saves
@@ -23,6 +24,7 @@ export function SharedLayoutBannerFallback() {
   const discard = (): void => {
     // The link stays in the address bar while the preview is open.
     clearCloudShareFromURL();
+    dropPreviewEdits();
     reloadApp('dialog_chunk_load:SharedLayoutBanner');
   };
 

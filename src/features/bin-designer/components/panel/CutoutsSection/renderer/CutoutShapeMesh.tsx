@@ -46,6 +46,7 @@ interface CutoutShapeMeshProps {
   readonly isDragging: boolean;
   readonly previewOverrides?: Partial<Cutout>;
   readonly binColor: string;
+  readonly zoom: number;
   readonly renderMode?: ShapeRenderMode;
   readonly onSelect: (id: string, additive: boolean) => void;
   readonly onDoubleClick?: (id: string) => void;
@@ -139,6 +140,7 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
   isDragging,
   previewOverrides,
   binColor,
+  zoom,
   renderMode = 'normal',
   onSelect,
   onDoubleClick,
@@ -161,8 +163,7 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
     onDragStart,
     onDoubleClick,
   });
-  const { camera } = useThree();
-  const zoom = camera.zoom;
+  const invalidate = useThree((state) => state.invalidate);
 
   // Merge preview overrides for live feedback during drag/resize
   const effective = useMemo(
@@ -246,6 +247,9 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
   // change OR when the material itself is replaced — without `material` in
   // the deps, a renderMode change would yield a fresh material with the
   // zero-value placeholder uniforms, leaving the cutout invisible.
+  //
+  // The board draws on demand, and the frame that the commit asked for can be
+  // drawn before this runs, so ask for one more.
   useEffect(() => {
     const u = material.uniforms;
     (u.u_size.value as THREE.Vector2).set(effective.width, effective.depth);
@@ -260,6 +264,7 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
     setUniformValue(u.u_strokeWidth, strokeWidth);
     setUniformValue(u.u_shapeType, shapeType);
     (u.u_shade.value as THREE.Vector2).copy(shade);
+    invalidate();
   }, [
     material,
     effective,
@@ -270,6 +275,7 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
     strokeWidth,
     shapeType,
     effectiveCornerRadius,
+    invalidate,
   ]);
 
   // Geometry sized to the shape

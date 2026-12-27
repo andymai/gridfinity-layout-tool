@@ -920,6 +920,8 @@ describe('the linked bins at Apply', () => {
     const card = await prepared(call([{ path: 'width', value: 2 }]));
     await applyDesignCall(card, createCqrsMutations(commandBus));
     expect(designOwner.canUndo(card.id)).toBe(true);
+    useHistoryStore.getState().amendPast((layout) => ({ ...layout, name: 'Late' }));
+    expect(designOwner.canUndo(card.id)).toBe(true);
     createCqrsMutations(commandBus).updateBin(binId('a'), { label: 'Moved by hand' });
     expect(designOwner.canUndo(card.id)).toBe(false);
   });

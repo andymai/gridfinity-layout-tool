@@ -59,6 +59,7 @@ export {
   listDesigns,
   updateDesignParams,
   writeDesignParams,
+  replaceDesignParams,
   saveDesign,
 } from './storage';
 export { isEditedInDesigner, writeOverDesign } from './designWriteApi';
@@ -81,7 +82,14 @@ export { useBackgroundThumbnailRegen } from './hooks/useBackgroundThumbnailRegen
 export { useMeshFileMaintenance } from './hooks/useMeshFileMaintenance';
 export { useCustomBins } from './hooks/useCustomBins';
 export { showInDesigner } from './hooks/showInDesigner';
-export { holdUnsavedEdit, queueDesignWrite, takeUnsavedEditOf } from './hooks/designSaveGate';
+export {
+  designItem,
+  holdUnsavedEdit,
+  inDesignOrder,
+  isStoredOrGone,
+  queueDesignWrite,
+  takeUnsavedEditOf,
+} from './hooks/designSaveGate';
 export { startTrayPlacement } from './hooks/usePlaceBinInLayout';
 export {
   useDesignThumbnail,

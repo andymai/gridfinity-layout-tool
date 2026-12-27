@@ -12,7 +12,9 @@ import type { DesignSavedEvent } from '@/shared/events/syncEventBus';
 import * as MutationsContext from '@/shared/contexts/MutationsContext';
 import * as UseCustomBins from '@/features/bin-designer/hooks/useCustomBins';
 import { binId, designId, gridUnits, heightUnits } from '@/core/types';
-import { ok } from '@/core/result';
+import { ok, storageNotFound, storageUnavailable } from '@/core/result';
+import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
+import { designItem, inDesignOrder } from '@/features/bin-designer/hooks/designSaveGate';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
@@ -280,7 +282,11 @@ describe('useBinResizedListener', () => {
       params: DEFAULT_BIN_PARAMS,
     };
     vi.mocked(writeDesignParams).mockResolvedValue(
-      ok({ saved: { id: DESIGN, name: 'Long', updatedAt: '' }, variants: [variant] }) as never
+      ok({
+        saved: { id: DESIGN, name: 'Long', updatedAt: '' },
+        variantsBefore: new Map(),
+        variants: [variant],
+      }) as never
     );
     const seen: DesignSavedEvent[] = [];
     const off = onSyncEvent<DesignSavedEvent>('design-saved', (event) => seen.push(event));
@@ -363,9 +369,13 @@ describe('useBinResizedListener', () => {
       const seen: DesignSavedEvent[] = [];
       const off = onSyncEvent<DesignSavedEvent>('design-saved', (event) => seen.push(event));
       const tall = { ...params, height: 12 };
+      vi.mocked(loadDesign).mockResolvedValue(
+        ok({ id: DESIGN, name: 'Pens', updatedAt: 'now', params: tall }) as never
+      );
       finishSave(
         ok({
           saved: { id: DESIGN, name: 'Pens', updatedAt: 'now', params: tall },
+          variantsBefore: new Map(),
           variants: [{ id: 'variant', name: 'Pens short', updatedAt: 'now', params: tall }],
         })
       );
@@ -537,6 +547,62 @@ describe('useBinResizedListener', () => {
       vi.mocked(saveDesign).mockImplementation(
         async (design) => ok({ ...design, updatedAt: 'now' }) as never
       );
+    });
+
+    const widen = (): void =>
+      emitSyncEvent({
+        type: 'bin-resized',
+        binId: binId('bin-1'),
+        linkedDesignId: IMPORTED,
+        newDimensions: { width: 3, depth: 2, height: 4 },
+        previousDimensions: { width: 2, depth: 2, height: 4 },
+      });
+
+    it.each([
+      ['is stored', true],
+      ['is refused', false],
+    ])('makes a reload wait until the new footprint %s', async (_how, isStored) => {
+      _resetSaversForTests();
+      let answer: () => void = () => {};
+      vi.mocked(saveDesign).mockImplementationOnce(
+        (design) =>
+          new Promise((resolve) => {
+            answer = () =>
+              resolve(isStored ? (ok(design) as never) : err(storageUnavailable('indexedDB')));
+          })
+      );
+      const { unmount } = renderHook(() => useBinResizedListener());
+      widen();
+      const reloads = vi.fn();
+      const saved = saveEdits().then(reloads);
+      await vi.waitFor(() => expect(saveDesign).toHaveBeenCalledOnce());
+      expect(reloads).not.toHaveBeenCalled();
+      answer();
+      await saved;
+      expect(reloads).toHaveBeenCalledWith(isStored);
+      unmount();
+      _resetSaversForTests();
+    });
+
+    it('lets a reload pass after a resize of a model that is gone', async () => {
+      _resetSaversForTests();
+      vi.mocked(loadDesign).mockResolvedValue(err(storageNotFound(IMPORTED)));
+      const { unmount } = renderHook(() => useBinResizedListener());
+      widen();
+      expect(await saveEdits()).toBe(true);
+      unmount();
+    });
+
+    it("stores the new footprint after the designer's save of the same model", async () => {
+      let endSave: () => void = () => {};
+      void inDesignOrder(designItem(IMPORTED), () => new Promise<void>((end) => (endSave = end)));
+      const { unmount } = renderHook(() => useBinResizedListener());
+      widen();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(loadDesign).not.toHaveBeenCalled();
+      endSave();
+      await vi.waitFor(() => expect(saveDesign).toHaveBeenCalledOnce());
+      unmount();
     });
 
     it('keeps the new size as the design footprint, so the layout does not size it back', async () => {
@@ -808,7 +874,8 @@ describe('useBinResizedListener', () => {
       await vi.waitFor(() => expect(events).toHaveLength(1));
       expect(envelopes).toEqual([
         { width: 4, depth: 3 },
-        { width: 2, depth: 3 },
+        // The width of the first bin stays: this one changed its height only.
+        { width: 4, depth: 3 },
       ]);
       off();
       unmount();

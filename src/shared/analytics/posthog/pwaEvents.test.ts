@@ -5,6 +5,7 @@ import type { DisplayMode } from '@/shared/pwa/displayMode';
 import { pruneAnalyticsData } from './identity';
 import {
   listenForDisplayModeChanges,
+  listenForPwaInstall,
   listenForPwaInstallAvailability,
   noteCurrentDisplayMode,
 } from './pwaEvents';
@@ -50,6 +51,21 @@ beforeEach(() => {
   state.analyticsActive = true;
   state.displayMode = 'browser';
   state.onChange = null;
+});
+
+describe('listenForPwaInstall', () => {
+  it('records the install once', () => {
+    listenForPwaInstall();
+
+    window.dispatchEvent(new Event('appinstalled'));
+    window.dispatchEvent(new Event('appinstalled'));
+
+    expect(trackEvent).toHaveBeenCalledTimes(1);
+    expect(trackEvent).toHaveBeenCalledWith('pwa_installed', {
+      is_first_session: expect.any(Boolean),
+    });
+    expect(markFeatureUsed).toHaveBeenCalledExactlyOnceWith('pwa_installed');
+  });
 });
 
 describe('listenForPwaInstallAvailability', () => {

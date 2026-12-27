@@ -6,8 +6,7 @@ import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { SubHeader } from '@/shared/components/PanelText';
 import { SQUARE_SIZES, RECTANGLE_SIZES } from '@/features/layers/paintSizes';
-import { useLayerFillActions } from '@/features/layers/hooks/useLayerFillActions';
-import { SlantedRowControls } from '@/features/layers';
+import { SlantedRowControls, useLayerFillActions } from '@/features/layers';
 
 /**
  * Tools tab content - bin palette for paint mode and layer fill actions.
