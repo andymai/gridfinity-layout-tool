@@ -1,0 +1,123 @@
+api/_lib/baseplateValidation.test.ts
+  s_19c1e8547e0d4e::t_2b4e29ce47a5c8 367-375
+api/_lib/baseplateValidation.ts
+  s_19c1e8547e0d4e::t_12412286e05026 69,76-78,108,219,303-305
+apps/docs/baseplates/magnets-and-screws.md
+  s_19c1e8547e0d4e::t_b16c3521b3f873 20,42-44,48,50,94-95,99,153,155,157
+apps/docs/getting-started/first-baseplate.md
+  s_19c1e8547e0d4e::t_7725e0e2e0b8af 52-55
+apps/docs/printing/fit-and-tolerances.md
+  s_19c1e8547e0d4e::t_c4c7670e38908e 65-77
+docs/schemas/constraints.md
+  s_19c1e8547e0d4e::t_b046b3e6fe48e1 219
+docs/schemas/layout.md
+  s_aa4b7d0016c241::t_ec2ff84975d43f 340-341,462-470
+public/schema/layout.schema.json
+  s_aa4b7d0016c241::t_8cfaaeab9af986 742-749,1120-1127
+scripts/doc-budget.json
+  s_bcf8548eff3923::t_582dc8a610c2e6 40
+scripts/schema/bounds.test.ts
+  s_19c1e8547e0d4e::t_4eaf397d8bb7aa 44
+src/agent/changes/baseplateChanges.test.ts
+  s_16e4c3aefa66e5::t_0a118ce0e96a72 14-22
+src/agent/changes/baseplateChanges.ts
+  s_16e4c3aefa66e5::t_a8d804a8df0962 12,210-211
+src/agent/changes/designChanges.ts
+  s_16e4c3aefa66e5::t_4d5d157da23862 7,462-463
+src/agent/changes/magnetClearance.test.ts
+  s_19c1e8547e0d4e::t_f07c1aa3513a5c 1-31
+src/agent/changes/magnetClearance.ts
+  s_19c1e8547e0d4e::t_5017224076eaa5 1-43
+src/core/baseplateDefaults.ts
+  s_19c1e8547e0d4e::t_21994540af0d15 150-152,200-202,404-406
+src/core/constants.test.ts
+  s_19c1e8547e0d4e::t_4d57e00c8c0006 496,544
+src/core/cqrs/validation/schemas.ts
+  s_16e4c3aefa66e5::t_0e0acaeb79dd4b 70,375,379,465
+src/core/types/baseplate.ts
+  s_19c1e8547e0d4e::t_e919941a6dbd35 162,164-165,182,184-185
+src/features/ask-ai/utils/settingRows.test.ts
+  s_16e4c3aefa66e5::t_12c3aac6b15f9a 32-43
+src/features/ask-ai/utils/settingRows.ts
+  s_16e4c3aefa66e5::t_575f7b0c042a6c 13,121-127,135,276
+src/features/baseplate/components/BaseplatePage/BaseplatePage.tsx
+  s_16e4c3aefa66e5::t_54886d292e09e5 66,134
+src/features/baseplate/components/BaseplatePanel/BaseSection.test.tsx
+  s_19c1e8547e0d4e::t_1ee34e2a501b52 11-12,414,527,533-541,614,617,620,622-625,628-635
+src/features/baseplate/components/BaseplatePanel/BaseSection.tsx
+  s_16e4c3aefa66e5::t_f81a4129df1c97 49,68-73,90,171-175,177,224,378,380,382-386,620,622-626
+src/features/baseplate/components/BaseplatePanel/BaseplatePanel.tsx
+  s_19c1e8547e0d4e::t_4d885d9595ce1d 45,74
+src/features/baseplate/components/BaseplatePanel/DimensionsSection.tsx
+  s_16e4c3aefa66e5::t_7d460f93cb34e6 48,92,265,323
+src/features/baseplate/components/BaseplatePanel/panelState.ts
+  s_16e4c3aefa66e5::t_a4f9c4b7c3128c 12,26,33,164,176,181-182
+src/features/baseplate/hooks/useBaseplateLibraryInit.autoCreate.test.ts
+  s_16e4c3aefa66e5::t_f0459b887bddd5 18-19,57-65
+src/features/baseplate/hooks/useBaseplateLibraryInit.ts
+  s_19c1e8547e0d4e::t_eb1419183a1bd3 47,115
+src/features/baseplate/hooks/useNewBaseplate.ts
+  s_19c1e8547e0d4e::t_15e0b0807ecfe1 9,54
+src/features/baseplate/utils/newPlateParams.test.ts
+  s_19c1e8547e0d4e::t_931d9952a0171e 1-25
+src/features/baseplate/utils/newPlateParams.ts
+  s_19c1e8547e0d4e::t_d2facec54c9a1d 1-62
+src/features/baseplate/utils/plateSwitches.ts
+  s_19c1e8547e0d4e::t_5864fb46e7744d 1,5,26
+src/features/bin-designer/constants/paramMigration.ts
+  s_bcf8548eff3923::t_f3261f88e2732d 66
+src/features/bin-designer/constants/paramMigrationLid.ts
+  s_19c1e8547e0d4e::t_db87a1c5de15cc 3
+src/shared/components/MagnetFitFields/MagnetFitFields.tsx
+  s_19c1e8547e0d4e::t_2bdea6af942a4a 2,60
+src/shared/schema/baseplateKeys.ts
+  s_19c1e8547e0d4e::t_3f568cf80f2148 5
+src/shared/schema/layoutKeys.ts
+  s_aa4b7d0016c241::t_0e7c0c5fb3b335 172
+src/shared/utils/magnetClearanceMemory.ts
+  s_19c1e8547e0d4e::t_8885feab60f971 1,6
+src/shared/utils/magnetFit.test.ts
+  s_19c1e8547e0d4e::t_590be74b1f99e2 74-82
+src/shared/utils/magnetFit.ts
+  s_19c1e8547e0d4e::t_849ce61ba1eb14 6,8,52-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4958f8c10a2c8809d6ac2327e373bbb1da9d2579",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
