@@ -2,6 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { KERNEL_CRASHED_REFUSAL } from '../../bridge/types';
+import type { FaceGroupData, MeshData, WorkerResponse } from '../../bridge/types';
+import { GenerationBridge } from '../../bridge/GenerationBridge';
+import { installMessageHandler } from '../../bridge/bridgeMessageHandler';
+import type { MessageHandlerContext } from '../../bridge/bridgeMessageHandler';
 import type * as WorkerContext from './workerContext';
 
 const heapBytesMock = vi.fn<() => number | null>(() => 128 * 1024 * 1024);
@@ -79,30 +83,148 @@ describe('runGeneration companion meshes', () => {
     vi.unstubAllGlobals();
   });
 
-  it('posts a slanted bin end support with its buffers transferred', () => {
-    const posted: { response: Record<string, unknown>; transfer: Transferable[] }[] = [];
+  /** Arrays that differ for each `n`, so a part that arrives under another name shows. */
+  const solid = (n: number) => ({
+    vertices: new Float32Array([n, 0, 0, n + 1, 0, 0, n, 1, 0]),
+    normals: new Float32Array([0, 0, n, 0, 0, n, 0, 0, n]),
+    indices: new Uint32Array([n, n + 1, n + 2]),
+    edgeVertices: new Float32Array([n, 0, 0, n + 1, 0, 0]),
+    triangleCount: n,
+  });
+  const keySolid = (n: number) => {
+    const { vertices, normals, indices, triangleCount } = solid(n);
+    return { vertices, normals, indices, triangleCount };
+  };
+  const faceGroups: readonly FaceGroupData[] = [{ start: 0, count: 3, tag: 5 }];
+
+  const body = () => ({
+    ...solid(1),
+    faceGroups,
+    coarseLOD: {
+      vertices: new Float32Array([1, 2, 3]),
+      indices: new Uint32Array([0]),
+      triangleCount: 1,
+    },
+    labelPlates: {
+      plates: [{ ...keySolid(2), seatX: 1, seatY: 2, seatZ: 3, slideY: 1 as const, widthMm: 40 }],
+      omittedCount: 0,
+    },
+  });
+
+  /** Each part as the preview must get it. */
+  const received = () => ({
+    lidMesh: { ...solid(3), faceGroups },
+    stackPlateMesh: solid(4),
+    slideTrayMesh: { ...solid(5), restX: 0, restY: -2, restZ: 7 },
+    connectorKeyMesh: keySolid(6),
+    detachableFeetMesh: solid(7),
+    knifeRestMesh: solid(8),
+    slantSupportMesh: solid(9),
+  });
+  type PartName = keyof ReturnType<typeof received>;
+  const partNames = Object.keys(received()) as PartName[];
+
+  /** The parts as the generators build them. These three carry face groups that stay in the worker. */
+  const built = () => {
+    const parts = received();
+    return {
+      ...parts,
+      detachableFeetMesh: { ...parts.detachableFeetMesh, faceGroups },
+      knifeRestMesh: { ...parts.knifeRestMesh, faceGroups },
+      slantSupportMesh: { ...parts.slantSupportMesh, faceGroups },
+    };
+  };
+
+  function buffersIn(value: unknown): ArrayBufferLike[] {
+    if (ArrayBuffer.isView(value)) return [value.buffer];
+    if (typeof value !== 'object' || value === null) return [];
+    return Object.values(value).flatMap(buffersIn);
+  }
+
+  /** Sends a mesh the way a browser does: a buffer in the transfer list leaves the worker. */
+  function sendToMainThread(
+    mesh: MeshData,
+    copyBuffers: boolean
+  ): { arrived: MeshData; transfer: Transferable[] } {
+    const worker = new EventTarget();
+    const ctx: MessageHandlerContext = new GenerationBridge();
+    const arrived: MeshData[] = [];
+    ctx.worker = worker as Worker;
+    ctx.currentRequestId = 'round-trip';
+    ctx.pendingResolve = (result) => void arrived.push(result.mesh);
+    installMessageHandler(ctx);
+
+    let transfer: Transferable[] = [];
     vi.stubGlobal('self', {
-      postMessage: (response: Record<string, unknown>, options?: { transfer?: Transferable[] }) => {
-        posted.push({ response, transfer: options?.transfer ?? [] });
+      postMessage: (response: WorkerResponse, options: { transfer: Transferable[] }) => {
+        transfer = options.transfer;
+        const data = structuredClone(response, options);
+        worker.dispatchEvent(new MessageEvent('message', { data }));
       },
     });
     setKernelInitialized('occt-wasm', false, 1);
-    const part = () => ({
-      vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
-      normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
-      indices: new Uint32Array([0, 1, 2]),
-      edgeVertices: new Float32Array([0, 0, 0, 1, 0, 0]),
-      triangleCount: 1,
-    });
-    runGeneration(() => ({ ...part(), slantSupportMesh: part() }), 'slant-support', 'test', false);
+    runGeneration(() => mesh, 'round-trip', 'test', copyBuffers);
 
-    const result = posted.find((p) => p.response.type === 'MESH_RESULT');
-    expect(result).toBeDefined();
-    if (!result) return;
-    expect(result.response.slantSupportTriangleCount).toBe(1);
-    const vertices = result.response.slantSupportVertices as Float32Array;
-    expect(Array.from(vertices)).toEqual([0, 0, 0, 1, 0, 0, 0, 1, 0]);
-    expect(result.transfer).toContain(vertices.buffer);
+    expect(arrived).toHaveLength(1);
+    return { arrived: arrived[0], transfer };
+  }
+
+  it.each([
+    ['moves the arrays', false],
+    ['copies the arrays', true],
+  ])('delivers all seven parts when it %s', (_, copyBuffers) => {
+    const { arrived } = sendToMainThread({ ...body(), ...built() }, copyBuffers);
+
+    expect(arrived).toEqual({ ...body(), ...received() });
+  });
+
+  it('keeps the face groups of the feet, the knife rest and the slant support in the worker', () => {
+    const { arrived } = sendToMainThread({ ...body(), ...built() }, false);
+
+    expect(arrived.detachableFeetMesh).not.toHaveProperty('faceGroups');
+    expect(arrived.knifeRestMesh).not.toHaveProperty('faceGroups');
+    expect(arrived.slantSupportMesh).not.toHaveProperty('faceGroups');
+  });
+
+  it('transfers each buffer once', () => {
+    const mesh = { ...body(), ...built() };
+    const buffers = buffersIn(mesh);
+    const { transfer } = sendToMainThread(mesh, false);
+
+    expect(transfer).toHaveLength(buffers.length);
+    expect(buffers.filter((buffer) => !transfer.includes(buffer as ArrayBuffer))).toEqual([]);
+  });
+
+  it('transfers each copy once and leaves the arrays of a cached mesh alone', () => {
+    const mesh = { ...body(), ...built() };
+    const buffers = buffersIn(mesh);
+    const { transfer } = sendToMainThread(mesh, true);
+
+    expect(new Set(transfer).size).toBe(buffers.length);
+    expect(transfer).toHaveLength(buffers.length);
+    expect(buffers.filter((buffer) => transfer.includes(buffer as ArrayBuffer))).toEqual([]);
+    expect(mesh).toEqual({ ...body(), ...built() });
+  });
+
+  it.each(partNames)('delivers %s without the other parts', (name) => {
+    const { arrived } = sendToMainThread({ ...body(), [name]: built()[name] }, false);
+
+    expect(arrived[name]).toEqual(received()[name]);
+    expect(partNames.filter((other) => arrived[other] !== undefined)).toEqual([name]);
+  });
+
+  it('delivers a bin that has no extra parts', () => {
+    const { arrived } = sendToMainThread(body(), false);
+
+    expect(partNames.filter((name) => arrived[name] !== undefined)).toEqual([]);
+  });
+
+  it('delivers feet that have no edge lines', () => {
+    const feet = { ...solid(7), edgeVertices: new Float32Array(0) };
+    const { arrived, transfer } = sendToMainThread({ ...solid(1), detachableFeetMesh: feet }, true);
+
+    expect(arrived.detachableFeetMesh?.edgeVertices).toEqual(new Float32Array(0));
+    expect(transfer).toHaveLength(7);
   });
 
   it('posts the finest type stem with the mesh, for the Type panel', () => {

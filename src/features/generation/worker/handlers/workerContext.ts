@@ -6,7 +6,15 @@
  * progress reporting, and error handling.
  */
 
-import type { WorkerResponse, MeshData, KernelName, ExportErrorCode } from '../../bridge/types';
+import type {
+  CompanionMeshes,
+  ConnectorKeyMeshData,
+  ExportErrorCode,
+  KernelName,
+  MeshData,
+  StackPlateMeshData,
+  WorkerResponse,
+} from '../../bridge/types';
 import { KERNEL_CRASHED_REFUSAL } from '../../bridge/types';
 import { clearAllCaches } from '../generators/shapeCache';
 import { clearBaseplateCaches } from '../generators/baseplateGenerator';
@@ -257,6 +265,42 @@ export async function runPreview(
   }
 }
 
+type SendArray = <T extends Float32Array | Uint32Array>(array: T) => T;
+
+/**
+ * The extra parts of a mesh, with the fields that each one sends. Do not spread
+ * a part: the feet, the knife rest and the slant support carry face groups in
+ * the worker, and the preview and the saved meshes must not get them.
+ */
+function sendCompanions(mesh: MeshData, sendArray: SendArray): CompanionMeshes {
+  const faces = (part: ConnectorKeyMeshData): ConnectorKeyMeshData => ({
+    vertices: sendArray(part.vertices),
+    normals: sendArray(part.normals),
+    indices: sendArray(part.indices),
+    triangleCount: part.triangleCount,
+  });
+  const solid = (part: StackPlateMeshData): StackPlateMeshData => ({
+    ...faces(part),
+    edgeVertices: sendArray(part.edgeVertices),
+  });
+  const { lidMesh, stackPlateMesh, slideTrayMesh, connectorKeyMesh } = mesh;
+  const { detachableFeetMesh, knifeRestMesh, slantSupportMesh } = mesh;
+  return {
+    lidMesh: lidMesh && { ...solid(lidMesh), faceGroups: lidMesh.faceGroups },
+    stackPlateMesh: stackPlateMesh && solid(stackPlateMesh),
+    slideTrayMesh: slideTrayMesh && {
+      ...solid(slideTrayMesh),
+      restX: slideTrayMesh.restX,
+      restY: slideTrayMesh.restY,
+      restZ: slideTrayMesh.restZ,
+    },
+    connectorKeyMesh: connectorKeyMesh && faces(connectorKeyMesh),
+    detachableFeetMesh: detachableFeetMesh && solid(detachableFeetMesh),
+    knifeRestMesh: knifeRestMesh && solid(knifeRestMesh),
+    slantSupportMesh: slantSupportMesh && solid(slantSupportMesh),
+  };
+}
+
 /**
  * Unified generation pipeline for both bin and baseplate mesh generation.
  */
@@ -284,108 +328,33 @@ export function runGeneration(
     const perfSnapshot = perfCollector.snapshot(timingMs);
     recordCompletedGeneration(perfSnapshot);
 
-    const maybeCopy = <T extends Float32Array | Uint32Array>(buf: T): T =>
-      (copyBuffers ? buf.slice() : buf) as T;
+    const transfer: ArrayBuffer[] = [];
+    const sendArray: SendArray = <T extends Float32Array | Uint32Array>(array: T): T => {
+      const sent = (copyBuffers ? array.slice() : array) as T;
+      if (sent.buffer.byteLength > 0) transfer.push(sent.buffer as ArrayBuffer);
+      return sent;
+    };
 
-    const verts = maybeCopy(meshData.vertices);
-    const norms = maybeCopy(meshData.normals);
-    const idxs = maybeCopy(meshData.indices);
-    const edges = maybeCopy(meshData.edgeVertices);
+    const verts = sendArray(meshData.vertices);
+    const norms = sendArray(meshData.normals);
+    const idxs = sendArray(meshData.indices);
+    const edges = sendArray(meshData.edgeVertices);
 
     // Prepare coarse LOD buffers when available (preview mode)
     const coarseLOD = meshData.coarseLOD
       ? {
-          vertices: maybeCopy(meshData.coarseLOD.vertices),
-          indices: maybeCopy(meshData.coarseLOD.indices),
+          vertices: sendArray(meshData.coarseLOD.vertices),
+          indices: sendArray(meshData.coarseLOD.indices),
           triangleCount: meshData.coarseLOD.triangleCount,
         }
       : undefined;
 
-    // Prepare lid buffers when present (lid runs alongside bin generation)
-    const lid = meshData.lidMesh
-      ? {
-          vertices: maybeCopy(meshData.lidMesh.vertices),
-          normals: maybeCopy(meshData.lidMesh.normals),
-          indices: maybeCopy(meshData.lidMesh.indices),
-          edgeVertices: maybeCopy(meshData.lidMesh.edgeVertices),
-          triangleCount: meshData.lidMesh.triangleCount,
-          faceGroups: meshData.lidMesh.faceGroups,
-        }
-      : undefined;
-
-    // Prepare sliding-tray buffers when present (rides the bin's rail)
-    const slideTray = meshData.slideTrayMesh
-      ? {
-          vertices: maybeCopy(meshData.slideTrayMesh.vertices),
-          normals: maybeCopy(meshData.slideTrayMesh.normals),
-          indices: maybeCopy(meshData.slideTrayMesh.indices),
-          edgeVertices: maybeCopy(meshData.slideTrayMesh.edgeVertices),
-          triangleCount: meshData.slideTrayMesh.triangleCount,
-          restX: meshData.slideTrayMesh.restX,
-          restY: meshData.slideTrayMesh.restY,
-          restZ: meshData.slideTrayMesh.restZ,
-        }
-      : undefined;
-
-    // Prepare separate stack-grid baseplate buffers when present (glue-on companion)
-    const stackPlate = meshData.stackPlateMesh
-      ? {
-          vertices: maybeCopy(meshData.stackPlateMesh.vertices),
-          normals: maybeCopy(meshData.stackPlateMesh.normals),
-          indices: maybeCopy(meshData.stackPlateMesh.indices),
-          edgeVertices: maybeCopy(meshData.stackPlateMesh.edgeVertices),
-          triangleCount: meshData.stackPlateMesh.triangleCount,
-        }
-      : undefined;
-
-    // Prepare snap-clip connector buffers when present (split snap-clip plates)
-    const connectorKey = meshData.connectorKeyMesh
-      ? {
-          vertices: maybeCopy(meshData.connectorKeyMesh.vertices),
-          normals: maybeCopy(meshData.connectorKeyMesh.normals),
-          indices: maybeCopy(meshData.connectorKeyMesh.indices),
-          triangleCount: meshData.connectorKeyMesh.triangleCount,
-        }
-      : undefined;
-
-    const feet = meshData.detachableFeetMesh
-      ? {
-          vertices: maybeCopy(meshData.detachableFeetMesh.vertices),
-          normals: maybeCopy(meshData.detachableFeetMesh.normals),
-          indices: maybeCopy(meshData.detachableFeetMesh.indices),
-          edgeVertices: maybeCopy(meshData.detachableFeetMesh.edgeVertices),
-          triangleCount: meshData.detachableFeetMesh.triangleCount,
-        }
-      : undefined;
-
-    const knifeRest = meshData.knifeRestMesh
-      ? {
-          vertices: maybeCopy(meshData.knifeRestMesh.vertices),
-          normals: maybeCopy(meshData.knifeRestMesh.normals),
-          indices: maybeCopy(meshData.knifeRestMesh.indices),
-          edgeVertices: maybeCopy(meshData.knifeRestMesh.edgeVertices),
-          triangleCount: meshData.knifeRestMesh.triangleCount,
-        }
-      : undefined;
-
-    const slantSupport = meshData.slantSupportMesh
-      ? {
-          vertices: maybeCopy(meshData.slantSupportMesh.vertices),
-          normals: maybeCopy(meshData.slantSupportMesh.normals),
-          indices: maybeCopy(meshData.slantSupportMesh.indices),
-          edgeVertices: maybeCopy(meshData.slantSupportMesh.edgeVertices),
-          triangleCount: meshData.slantSupportMesh.triangleCount,
-        }
-      : undefined;
-
-    // Plates are a variable-length set, unlike the fixed lid/stack/connector
-    // companions — each carries its own buffers plus its seated pose.
     const labelPlates = meshData.labelPlates
       ? {
           plates: meshData.labelPlates.plates.map((plate) => ({
-            vertices: maybeCopy(plate.vertices),
-            normals: maybeCopy(plate.normals),
-            indices: maybeCopy(plate.indices),
+            vertices: sendArray(plate.vertices),
+            normals: sendArray(plate.normals),
+            indices: sendArray(plate.indices),
             triangleCount: plate.triangleCount,
             ...(plate.faceGroups ? { faceGroups: plate.faceGroups } : {}),
             seatX: plate.seatX,
@@ -414,143 +383,13 @@ export function runGeneration(
       coarseLOD,
       perfSnapshot,
       ...heapReading(),
-      ...(lid
-        ? {
-            lidVertices: lid.vertices,
-            lidNormals: lid.normals,
-            lidIndices: lid.indices,
-            lidEdgeVertices: lid.edgeVertices,
-            lidTriangleCount: lid.triangleCount,
-            lidFaceGroups: lid.faceGroups,
-          }
-        : {}),
-      ...(stackPlate
-        ? {
-            stackPlateVertices: stackPlate.vertices,
-            stackPlateNormals: stackPlate.normals,
-            stackPlateIndices: stackPlate.indices,
-            stackPlateEdgeVertices: stackPlate.edgeVertices,
-            stackPlateTriangleCount: stackPlate.triangleCount,
-          }
-        : {}),
-      ...(slideTray
-        ? {
-            slideTrayVertices: slideTray.vertices,
-            slideTrayNormals: slideTray.normals,
-            slideTrayIndices: slideTray.indices,
-            slideTrayEdgeVertices: slideTray.edgeVertices,
-            slideTrayTriangleCount: slideTray.triangleCount,
-            slideTrayRestX: slideTray.restX,
-            slideTrayRestY: slideTray.restY,
-            slideTrayRestZ: slideTray.restZ,
-          }
-        : {}),
-      ...(connectorKey
-        ? {
-            connectorKeyVertices: connectorKey.vertices,
-            connectorKeyNormals: connectorKey.normals,
-            connectorKeyIndices: connectorKey.indices,
-            connectorKeyTriangleCount: connectorKey.triangleCount,
-          }
-        : {}),
-      ...(feet
-        ? {
-            detachableFeetVertices: feet.vertices,
-            detachableFeetNormals: feet.normals,
-            detachableFeetIndices: feet.indices,
-            detachableFeetEdgeVertices: feet.edgeVertices,
-            detachableFeetTriangleCount: feet.triangleCount,
-          }
-        : {}),
-      ...(knifeRest
-        ? {
-            knifeRestVertices: knifeRest.vertices,
-            knifeRestNormals: knifeRest.normals,
-            knifeRestIndices: knifeRest.indices,
-            knifeRestEdgeVertices: knifeRest.edgeVertices,
-            knifeRestTriangleCount: knifeRest.triangleCount,
-          }
-        : {}),
-      ...(slantSupport
-        ? {
-            slantSupportVertices: slantSupport.vertices,
-            slantSupportNormals: slantSupport.normals,
-            slantSupportIndices: slantSupport.indices,
-            slantSupportEdgeVertices: slantSupport.edgeVertices,
-            slantSupportTriangleCount: slantSupport.triangleCount,
-          }
-        : {}),
+      companions: sendCompanions(meshData, sendArray),
       ...(labelPlates ? { labelPlates } : {}),
       ...(meshData.labelTextOverflow ? { labelTextOverflow: meshData.labelTextOverflow } : {}),
       ...(meshData.typeStem ? { typeStem: meshData.typeStem } : {}),
     };
 
-    const transfer = [verts.buffer, norms.buffer, idxs.buffer, edges.buffer];
-    if (coarseLOD) {
-      transfer.push(coarseLOD.vertices.buffer, coarseLOD.indices.buffer);
-    }
-    if (lid) {
-      transfer.push(
-        lid.vertices.buffer,
-        lid.normals.buffer,
-        lid.indices.buffer,
-        lid.edgeVertices.buffer
-      );
-    }
-    if (stackPlate) {
-      transfer.push(
-        stackPlate.vertices.buffer,
-        stackPlate.normals.buffer,
-        stackPlate.indices.buffer,
-        stackPlate.edgeVertices.buffer
-      );
-    }
-    if (slideTray) {
-      transfer.push(
-        slideTray.vertices.buffer,
-        slideTray.normals.buffer,
-        slideTray.indices.buffer,
-        slideTray.edgeVertices.buffer
-      );
-    }
-    if (feet) {
-      transfer.push(
-        feet.vertices.buffer,
-        feet.normals.buffer,
-        feet.indices.buffer,
-        feet.edgeVertices.buffer
-      );
-    }
-    if (knifeRest) {
-      transfer.push(
-        knifeRest.vertices.buffer,
-        knifeRest.normals.buffer,
-        knifeRest.indices.buffer,
-        knifeRest.edgeVertices.buffer
-      );
-    }
-    if (slantSupport) {
-      transfer.push(
-        slantSupport.vertices.buffer,
-        slantSupport.normals.buffer,
-        slantSupport.indices.buffer,
-        slantSupport.edgeVertices.buffer
-      );
-    }
-    if (connectorKey) {
-      transfer.push(
-        connectorKey.vertices.buffer,
-        connectorKey.normals.buffer,
-        connectorKey.indices.buffer
-      );
-    }
-    if (labelPlates) {
-      for (const plate of labelPlates.plates) {
-        transfer.push(plate.vertices.buffer, plate.normals.buffer, plate.indices.buffer);
-      }
-    }
-    const nonEmptyTransfer = transfer.filter((b) => b.byteLength > 0);
-    self.postMessage(response, { transfer: nonEmptyTransfer });
+    self.postMessage(response, { transfer });
   } catch (raised) {
     const e = trapBehind(raised);
     if (isAbortError(e)) return;
