@@ -436,6 +436,15 @@ describe('blobStore', () => {
       ]);
     });
 
+    it('lets a repeated upload replace its own file only where the caller allows it', async () => {
+      mockPut.mockResolvedValue({ url: 'u' });
+      await putAllOrNone([{ ...upload('a.webp'), allowOverwrite: true }, upload('b.webp')]);
+      expect(mockPut.mock.calls.map((call) => call[2] as object)).toEqual([
+        expect.objectContaining({ allowOverwrite: true }),
+        expect.objectContaining({ allowOverwrite: false }),
+      ]);
+    });
+
     it('deletes the files that landed, also after the failure, and throws that failure', async () => {
       const failure = new Error('outage');
       mockPut

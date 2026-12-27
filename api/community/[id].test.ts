@@ -53,6 +53,7 @@ const mocks = vi.hoisted(() => ({
   del: vi.fn(),
   head: vi.fn(),
   putJsonIfMatch: vi.fn(),
+  getTaggedJson: vi.fn(),
   validateCommunityPublish: vi.fn(),
   checkCommunityPublishQuota: vi.fn(),
   readCommunityDesignBlob: vi.fn(),
@@ -111,6 +112,7 @@ vi.mock('@vercel/blob', async (importOriginal) => ({
 vi.mock('../_lib/blobStore.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   putJsonIfMatch: mocks.putJsonIfMatch,
+  getTaggedJson: mocks.getTaggedJson,
 }));
 
 vi.mock('../_lib/communityValidation.js', async (importOriginal) => {
@@ -344,6 +346,7 @@ describe('community/[id]', () => {
     mocks.readCommunityDesignBlob.mockResolvedValue(designRecord());
     mocks.putJsonIfMatch.mockResolvedValue(true);
     mocks.head.mockResolvedValue({ etag: RECORD_TAG });
+    mocks.getTaggedJson.mockResolvedValue({ value: designRecord(), tagMatches: false });
     mocks.writeCommunityCard.mockResolvedValue(undefined);
     mocks.removeCommunityDesignState.mockResolvedValue(undefined);
     mocks.deleteCommunityDesignBlob.mockResolvedValue(undefined);
@@ -1117,14 +1120,13 @@ describe('community/[id]', () => {
     });
 
     it('writes assets under a new rev and deletes the replaced ones', async () => {
-      const rev = 1_800_000_000_000;
-      vi.spyOn(Date, 'now').mockReturnValue(rev);
       const existing = designRecord();
       mocks.readCommunityDesignBlob.mockResolvedValue(existing);
       const res = await handle('PUT', { body: publishPayload() });
       expect(res._status).toBe(200);
 
       const putPaths = mocks.put.mock.calls.map((call) => call[0] as string);
+      const rev = Number(/-(\d+)\.glb$/.exec(putPaths[2])?.[1]);
       expect(putPaths).toEqual([
         communityThumbBlobPath(VALID_ID, rev, 0),
         communityThumbBlobPath(VALID_ID, rev, 1),
@@ -1227,9 +1229,8 @@ describe('community/[id]', () => {
         );
       }
 
-      it('gives each update its own files', async () => {
-        let now = PREVIOUS_REV;
-        vi.spyOn(Date, 'now').mockImplementation(() => ++now);
+      it('gives each update its own files, also in the same millisecond', async () => {
+        vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
 
         await handle('PUT', { body: publishPayload() });
         await handle('PUT', { body: publishPayload() });
@@ -1301,8 +1302,7 @@ describe('community/[id]', () => {
       });
 
       it('lets one of two updates at the same time win, with its files in place', async () => {
-        let now = 1_800_000_000_000;
-        vi.spyOn(Date, 'now').mockImplementation(() => ++now);
+        vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
         const files = new Set<string>();
         mocks.put.mockImplementation(async (path: string) => {
           files.add(`https://blob.example/${path}`);
@@ -1330,19 +1330,91 @@ describe('community/[id]', () => {
         expect([...files].sort()).toEqual([...design.thumbnails, design.meshUrl].sort());
       });
 
-      it('keeps the files when the stored record is its own, sent twice after a lost answer', async () => {
-        mocks.putJsonIfMatch.mockImplementation(async (_path, record: unknown) => {
-          const md5 = createHash('md5').update(JSON.stringify(record)).digest('hex');
-          mocks.head.mockResolvedValue({ etag: `"${md5}"` });
-          return false;
+      describe('because its own record is there, sent twice after a lost answer', () => {
+        const md5Tag = (record: unknown) =>
+          `"${createHash('md5').update(JSON.stringify(record)).digest('hex')}"`;
+
+        /** `meanwhile` runs between the write that landed and the refusal of the repeat. */
+        function loseTheAnswer(meanwhile: (record: CommunityDesignRecord) => void) {
+          mocks.putJsonIfMatch.mockImplementation(async (_path, record: CommunityDesignRecord) => {
+            meanwhile(record);
+            return false;
+          });
+        }
+
+        const deletedFiles = () => mocks.del.mock.calls.flatMap(([urls]) => urls as string[]);
+        const previousFiles = () => [...designRecord().thumbnails, designRecord().meshUrl];
+
+        it('keeps its files', async () => {
+          loseTheAnswer((record) => {
+            mocks.head.mockResolvedValue({ etag: md5Tag(record) });
+          });
+
+          const res = await handle('PUT', { body: publishPayload() });
+
+          expect(res._status).toBe(200);
+          expect(mocks.writeCommunityCard).toHaveBeenCalledTimes(1);
+          expect(deletedFiles()).toEqual(previousFiles());
         });
 
-        const res = await handle('PUT', { body: publishPayload() });
+        it('keeps its files and the flag that a curator has put on it since', async () => {
+          loseTheAnswer((record) => {
+            const flagged = { ...record, featured: true, featureReason: 'clever' };
+            mocks.head.mockResolvedValue({ etag: md5Tag(flagged) });
+            card.set('featured', '1');
+            card.set('featureReason', 'clever');
+          });
 
-        expect(res._status).toBe(200);
-        expect(mocks.writeCommunityCard).toHaveBeenCalledTimes(1);
-        const { thumbnails, meshUrl } = designRecord();
-        expect(mocks.del.mock.calls).toEqual([[[...thumbnails, meshUrl]]]);
+          const res = await handle('PUT', { body: publishPayload() });
+
+          expect(res._status).toBe(200);
+          expect((res._body as { design: CommunityDesignRecord }).design).toMatchObject({
+            name: 'Updated bin',
+            featured: true,
+            featureReason: 'clever',
+          });
+          expect(mocks.writeCommunityCard).toHaveBeenCalledWith(
+            redis,
+            expect.objectContaining({ featured: true })
+          );
+          expect(deletedFiles()).toEqual(previousFiles());
+        });
+
+        it('keeps its files when only the current body tells, not the tag', async () => {
+          loseTheAnswer((record) => {
+            mocks.head.mockResolvedValue({ etag: '"not-an-md5"' });
+            mocks.getTaggedJson.mockResolvedValue({ value: record, tagMatches: true });
+          });
+
+          const res = await handle('PUT', { body: publishPayload() });
+
+          expect(res._status).toBe(200);
+          expect(deletedFiles()).toEqual(previousFiles());
+        });
+
+        it('removes its files when another update has replaced its record since', async () => {
+          loseTheAnswer((record) => {
+            mocks.head.mockResolvedValue({ etag: '"newer-tag"' });
+            mocks.getTaggedJson.mockResolvedValue({ value: record, tagMatches: false });
+          });
+
+          const res = await handle('PUT', { body: publishPayload() });
+
+          expect(res._status).toBe(409);
+          expect(deletedFiles()).toEqual(uploadedUrls());
+          expect(mocks.writeCommunityCard).not.toHaveBeenCalled();
+        });
+
+        it('keeps its files when the store cannot tell', async () => {
+          loseTheAnswer(() => {
+            mocks.head.mockRejectedValue(new Error('store unavailable'));
+          });
+
+          const res = await handle('PUT', { body: publishPayload() });
+
+          expect(res._status).toBe(500);
+          expect(mocks.del).not.toHaveBeenCalled();
+        });
       });
     });
 
@@ -1364,6 +1436,25 @@ describe('community/[id]', () => {
       expect(res._status).toBe(500);
       expect(mocks.del.mock.calls).toEqual([[uploadedUrls()]]);
       expect(mocks.putJsonIfMatch).not.toHaveBeenCalled();
+    });
+
+    it('stores its files when the answer to an upload is lost and the client sends it again', async () => {
+      const files = new Set<string>();
+      mocks.put.mockImplementation(
+        async (path: string, _body: Buffer, options: { allowOverwrite: boolean }) => {
+          files.add(path);
+          if (!options.allowOverwrite) throw new Error('This blob already exists');
+          return { url: `https://blob.example/${path}` };
+        }
+      );
+
+      const res = await handle('PUT', { body: publishPayload() });
+
+      expect(res._status).toBe(200);
+      const { design } = res._body as { design: CommunityDesignRecord };
+      expect([...design.thumbnails, design.meshUrl]).toEqual(
+        [...files].map((path) => `https://blob.example/${path}`)
+      );
     });
 
     it('removes the files that landed when another one does not', async () => {

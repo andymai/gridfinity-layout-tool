@@ -227,6 +227,12 @@ export interface BlobUpload {
   readonly contentType: string;
   /** Default: false. A path that a retry can compute again needs it. */
   readonly addRandomSuffix?: boolean;
+  /**
+   * Default: false. The blob client repeats an upload whose answer got lost, and
+   * without this the store refuses the repeat. Only for a path that no other
+   * request can compute, because the caller may delete the file there.
+   */
+  readonly allowOverwrite?: boolean;
 }
 
 /**
@@ -237,8 +243,8 @@ export interface BlobUpload {
  */
 export async function putAllOrNone(uploads: readonly BlobUpload[]): Promise<string[]> {
   const results = await Promise.allSettled(
-    uploads.map(({ path, body, contentType, addRandomSuffix = false }) =>
-      put(path, body, { access: 'public', contentType, addRandomSuffix, allowOverwrite: false })
+    uploads.map(({ path, body, contentType, addRandomSuffix = false, allowOverwrite = false }) =>
+      put(path, body, { access: 'public', contentType, addRandomSuffix, allowOverwrite })
     )
   );
   const urls = results.flatMap((result) =>

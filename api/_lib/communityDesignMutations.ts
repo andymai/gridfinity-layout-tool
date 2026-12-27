@@ -1,8 +1,16 @@
 /** PUT and DELETE on a community design: revise the published record and its assets, or remove them. */
+import { randomInt } from 'node:crypto';
 import { del } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
-import { dropUploads, headBlob, holdsJson, putAllOrNone, putJsonIfMatch } from './blobStore.js';
+import {
+  dropUploads,
+  getTaggedJson,
+  headBlob,
+  holdsJson,
+  putAllOrNone,
+  putJsonIfMatch,
+} from './blobStore.js';
 import {
   cardFromRecord,
   DUPLICATE_DESIGN_RESPONSE,
@@ -87,18 +95,43 @@ function replacedAssets(existing: CommunityDesignRecord, cardThumbnailUrl: strin
 }
 
 /**
- * Stores the record only over the one that `etag` names. When it is not stored,
- * its uploaded files are deleted.
+ * The stored record when it is `record`, or null when it is another one. A write
+ * that failed can have landed: the blob client repeats a write whose answer got
+ * lost, and the store then refuses the second one because the first one is there.
+ * `feature` can have written its flag in between, and the card has that flag.
  */
-async function replaceRecord(record: CommunityDesignRecord, etag: string): Promise<boolean> {
+async function readOwnRecord(
+  redis: Redis,
+  record: CommunityDesignRecord
+): Promise<CommunityDesignRecord | null> {
   const path = communityDesignBlobPath(record.id);
-  const write = putJsonIfMatch(path, record, etag);
-  // The blob client repeats a write whose answer got lost, and the store then
-  // refuses the second one because the first one is there.
-  const stored = (await write.catch(() => false)) || (await holdsJson(path, record));
-  if (stored) return true;
+  const { feature } = await readCurrentCard(redis, record);
+  const own = { ...record, ...feature };
+  if (await holdsJson(path, own)) return own;
+  // An older body that names the mesh proves nothing: another update can have
+  // replaced that record since.
+  const current = await getTaggedJson<CommunityDesignRecord>(path);
+  return current?.tagMatches && current.value.meshUrl === record.meshUrl ? current.value : null;
+}
+
+/**
+ * Stores the record only over the one that `etag` names, and returns what is
+ * stored then. Null when that is another record. The uploaded files are deleted
+ * when the record is not stored, but not when the check for it throws, because
+ * the stored record can name them.
+ */
+async function replaceRecord(
+  redis: Redis,
+  record: CommunityDesignRecord,
+  etag: string
+): Promise<CommunityDesignRecord | null> {
+  const write = putJsonIfMatch(communityDesignBlobPath(record.id), record, etag);
+  if (await write.catch(() => false)) return record;
+  const own = await readOwnRecord(redis, record);
+  if (own) return own;
   await dropUploads([...record.thumbnails, record.meshUrl]);
-  return write;
+  await write;
+  return null;
 }
 
 /**
@@ -255,19 +288,22 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
     // Held before the record names them; holds only grow.
     await holdCommunityMeshes(redis, id, Object.keys(meshFiles));
 
-    // From the clock, because the record can be an older one: a revision counted
-    // up from it can name files that the last update wrote and caches still hold.
-    const rev = Date.now();
+    // Random, because the record can be an older one: a revision counted up from
+    // it can name files that the last update wrote and caches still hold. No other
+    // request has it, also not in the same millisecond, so a repeat may overwrite.
+    const rev = randomInt(2 ** 48 - 1);
     const uploadedUrls = await putAllOrNone([
       ...payload.thumbnails.map((thumbnail, angle) => ({
         path: communityThumbBlobPath(id, rev, angle),
         body: Buffer.from(thumbnail, 'base64'),
         contentType: 'image/webp',
+        allowOverwrite: true,
       })),
       {
         path: communityMeshBlobPath(id, rev),
         body: Buffer.from(payload.glb, 'base64'),
         contentType: 'model/gltf-binary',
+        allowOverwrite: true,
       },
     ]);
     const thumbnailCount = payload.thumbnails.length;
@@ -306,7 +342,8 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
       updatedAt: Date.now(),
     };
 
-    if (!(await replaceRecord(updated, current.etag))) {
+    const stored = await replaceRecord(redis, updated, current.etag);
+    if (!stored) {
       return res.status(409).json({
         error: 'Another update of this design is already in progress. Try again in a moment.',
         code: 'PUBLISH_IN_PROGRESS',
@@ -318,7 +355,7 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
     // be flipped back to live by this in-flight edit; the card carries the
     // current status, never the publish-time one.
     const statusAtWrite = await readModerationStatus(id, existing.status);
-    await writeCommunityCard(redis, cardFromRecord({ ...updated, status: statusAtWrite }));
+    await writeCommunityCard(redis, cardFromRecord({ ...stored, status: statusAtWrite }));
 
     // Publish idempotency keys on this hash; without the refresh a retried
     // POST of the pre-edit content would 200 against this id and a POST of
@@ -346,7 +383,7 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
       });
     }
 
-    return res.status(200).json({ design: updated });
+    return res.status(200).json({ design: stored });
   } catch (error) {
     logger.error('Community design update error', {
       error: error instanceof Error ? error.message : String(error),
