@@ -8,7 +8,8 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
 import { usePWAUpdateStore } from '@/core/store/pwaUpdate';
 import { resetAllStores, setupFakeTimers } from '@/test/testUtils';
-import { STAGING_ID } from '@/core/constants';
+import { SHARED_PREVIEW_ID, STAGING_ID } from '@/core/constants';
+import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { saveEphemeralState, type EphemeralState } from '@/shared/utils/ephemeralState';
 import { resetActivityClock } from '@/shared/pwa/reloadSafety';
 import { binId, gridUnits, heightUnits } from '@/core/types';
@@ -729,6 +730,39 @@ describe('usePWAUpdate', () => {
         usePWAUpdateStore.getState().applyUpdate?.();
       });
 
+      expect(mockUpdateServiceWorker).toHaveBeenCalledWith(true);
+    });
+
+    it('keeps an edited shared layout: no reload by itself, and a click asks first', async () => {
+      mockNeedRefresh = true;
+      const opened = useLayoutStore.getState().layout;
+      useSharedPreviewStore.getState().setSharedLayoutPreview(opened, 'Workbench');
+      useLayoutStore.setState({
+        activeLayoutId: SHARED_PREVIEW_ID,
+        layout: { ...opened, name: 'Mine' },
+      });
+      renderHook(() => usePWAUpdate());
+      act(() => {
+        mockOnRegisteredSW?.('/sw.js', mockRegistration);
+      });
+
+      await advancePastSilentWindow();
+      await act(async () => {
+        timerUtils.advanceTime(LONG_IDLE_MS + IDLE_CHECK_INTERVAL_MS);
+        await Promise.resolve();
+      });
+      expect(mockUpdateServiceWorker).not.toHaveBeenCalled();
+
+      act(() => {
+        usePWAUpdateStore.getState().applyUpdate?.();
+      });
+      expect(mockUpdateServiceWorker).not.toHaveBeenCalled();
+      const question = useToastStore.getState().toasts[0];
+      expect(question?.message).toMatch(/changes that are not saved/);
+
+      act(() => {
+        void question?.action?.onClick();
+      });
       expect(mockUpdateServiceWorker).toHaveBeenCalledWith(true);
     });
 

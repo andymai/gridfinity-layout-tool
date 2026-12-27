@@ -72,6 +72,8 @@ The link opens the layout editor with your layout in it. What they can do next d
 - <Ui k="share.banner.saveToMyLayouts" /> keeps a copy in their own layouts, with "(imported)" after the name. The copy includes their changes.
 - <Ui k="share.banner.discardConfirm" /> closes the shared layout and opens their last layout again. They lose their changes.
 
+If they changed something and leave the page before they save a copy, the browser asks first.
+
 **Can edit.** They join a live session and edit the same layout as you, with no banner. See [Work together live](./live-collaboration).
 
 Either way, they must be online to open the link.

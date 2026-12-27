@@ -1,0 +1,80 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { useLayoutStore } from '@/core/store/layout';
+import { useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { useToastStore } from '@/core/store/toast';
+import type { Layout } from '@/core/types';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { dropPreviewEdits, previewEdited, reloadPastPreview } from './previewEdits';
+
+const t = (key: string): string => key;
+
+function open(share?: 'view' | 'edit'): Layout {
+  const layout = createTestLayout({ name: 'Workbench' });
+  useSharedPreviewStore
+    .getState()
+    .setSharedLayoutPreview(layout, 'Workbench', undefined, share && 'abc', share);
+  useLayoutStore.setState({ activeLayoutId: SHARED_PREVIEW_ID, layout });
+  return layout;
+}
+
+const edit = (layout: Layout): void =>
+  useLayoutStore.setState({ layout: { ...layout, bins: [...layout.bins, createTestBin()] } });
+
+beforeEach(resetAllStores);
+
+describe('previewEdited', () => {
+  it('counts an edit until it is undone', () => {
+    const layout = open();
+    expect(previewEdited()).toBe(false);
+    edit(layout);
+    expect(previewEdited()).toBe(true);
+    useLayoutStore.setState({ layout: { ...layout } });
+    expect(previewEdited()).toBe(false);
+  });
+
+  it('counts the edits of a view-only share, but not of one that stores them', () => {
+    edit(open('view'));
+    expect(previewEdited()).toBe(true);
+    edit(open('edit'));
+    expect(previewEdited()).toBe(false);
+  });
+
+  it('ignores the layouts of the library', () => {
+    edit(open());
+    useLayoutStore.setState({ activeLayoutId: useLayoutStore.getInitialState().activeLayoutId });
+    expect(previewEdited()).toBe(false);
+  });
+});
+
+describe('dropPreviewEdits', () => {
+  it('holds for the open preview only', () => {
+    edit(open());
+    dropPreviewEdits();
+    expect(previewEdited()).toBe(false);
+    edit(open());
+    expect(previewEdited()).toBe(true);
+  });
+});
+
+describe('reloadPastPreview', () => {
+  it('reloads at once with nothing to lose', () => {
+    open();
+    const reload = vi.fn();
+    reloadPastPreview(t, reload);
+    expect(reload).toHaveBeenCalledOnce();
+    expect(useToastStore.getState().toasts).toEqual([]);
+  });
+
+  it('asks first, and then gives the edits up', () => {
+    edit(open());
+    const reload = vi.fn(() => expect(previewEdited()).toBe(false));
+    reloadPastPreview(t, reload);
+    reloadPastPreview(t, reload);
+    expect(reload).not.toHaveBeenCalled();
+    const { toasts } = useToastStore.getState();
+    expect(toasts).toMatchObject([{ message: 'askAi.update.unsaved', duration: 0 }]);
+    void toasts[0]?.action?.onClick();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+});

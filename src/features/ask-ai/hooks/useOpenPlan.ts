@@ -10,9 +10,9 @@ import { useToastStore } from '@/core/store/toast';
 import { ConfirmDialog } from '@/design-system';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { useTranslation } from '@/i18n';
+import { previewEdited } from '@/shared/utils/previewEdits';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { offerUpdate } from '../utils/offerUpdate';
-import { previewEdited } from '../utils/previewEdits';
 
 const PLAN_HASH = '#plan=';
 

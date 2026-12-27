@@ -29,6 +29,7 @@ import {
 import { useSyncStatusStore } from '@/core/sync/status';
 import { usePWAUpdateStore } from '@/core/store/pwaUpdate';
 import { getPosthogInstance } from '@/shared/analytics/posthog/init';
+import { previewEdited, reloadPastPreview } from '@/shared/utils/previewEdits';
 
 /**
  * Module-level flag so the periodic checkForUpdate() doesn't fire a second
@@ -101,6 +102,10 @@ function isSafeToReload(): boolean {
   // Don't reload with bins in staging (user might lose track of them)
   const stagedBins = getStagingBins(layout.layout.bins);
   if (stagedBins.length > 0) {
+    return false;
+  }
+
+  if (previewEdited()) {
     return false;
   }
 
@@ -657,7 +662,7 @@ export function usePWAUpdate(): void {
       // state lasts until the user acts, which a toast cannot represent without
       // sitting on screen indefinitely. The net still applies the update on long
       // idle or when the tab is backgrounded.
-      usePWAUpdateStore.getState().announceUpdate(performReload);
+      usePWAUpdateStore.getState().announceUpdate(() => reloadPastPreview(t, performReload));
 
       // waitForAutoApply resolves 'aborted' on unmount; performReload also
       // guards on signal.aborted, so no second check is needed here.
