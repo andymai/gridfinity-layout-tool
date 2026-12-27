@@ -249,6 +249,8 @@ export function useBinResizedListener(): void {
         if (restored && leftLayout(event)) announceSize(params);
         else putBackRefused(event, isNewest(), updateBinRef.current);
         if (!isNewest()) return true;
+        // Its bin can still be behind the design, which nothing else tells it now.
+        if (event.heldFrom) announceSize(params);
         addToastRef.current(limitNotice(limit, name, tRef.current));
         return true;
       };
@@ -293,11 +295,18 @@ export function useBinResizedListener(): void {
       const takenBack =
         undone &&
         ((params: BinParams) => acrossStored(params, undone, restored.direction, design.overrides));
+      const { heldFrom } = event;
       const newDimensions = takenBack
         ? extractDesignDimensions(takenBack(base))
         : now
           ? onTopOf(now, inAxes(event.previousDimensions), asked)
-          : asked;
+          : heldFrom
+            ? onTopOf(
+                extractDesignDimensions(base),
+                acrossTurn(heldFrom, heldFrom, footprints),
+                asked
+              )
+            : asked;
       // An undo or redo has every bin back in place already, and moves none of them after it.
       if (
         refusedByLimits(base, designName, newDimensions) ||
@@ -468,14 +477,14 @@ export function useBinResizedListener(): void {
         );
       };
 
-      // After a wait the bin has only its own change: the resize before left it
-      // alone. With no room for both, it goes with the other bins below.
+      // After a wait the bin has only its own change: the resize before left it alone,
+      // or it was behind its design. With no room for both, it goes with the other bins below.
       const placed = layoutRef.current.bins.find((b) => b.id === binId);
       const isTurned = placed ? turnedSince(swaps, event.newDimensions, placed) : swaps;
       const size = isTurned ? turnedSize(newDimensions) : newDimensions;
       const hasSize =
         !leftLayout(event) &&
-        (!now ||
+        ((!now && isSameValue(newDimensions, asked)) ||
           joinUndoStep(step, () => isOk(updateBinRef.current(binId, createBinSyncUpdate(size)))));
       // It then stands on a footprint that the design never had, and its turn shows only there.
       if (!hasSize) noteFootprint(linkedDesignId, asked, newDimensions);

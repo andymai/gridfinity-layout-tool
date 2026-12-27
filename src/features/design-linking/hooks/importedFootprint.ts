@@ -215,8 +215,10 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
       const asked = footprintOf(newDimensions, turned);
       const was = footprintOf(previousDimensions, turned);
       standsOn.set(binId, asked);
-      // Another bin can have changed the other side in this run.
-      if (resized !== event) return footprintOf(onTopOf(now, was, asked), false);
+      // Another bin can have changed the other side in this run, or the design has it from
+      // before a resize that waited for the listener.
+      if (resized !== event || resized.heldFrom)
+        return footprintOf(onTopOf(now, was, asked), false);
       // A side that the design got since stays. Without one, the bin can have a size of its own.
       const side = (of: keyof Footprint): number =>
         asked[of] === was[of] && now[of] !== shown[of] ? now[of] : asked[of];
