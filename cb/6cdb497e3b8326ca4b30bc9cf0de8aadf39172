@@ -1,0 +1,49 @@
+src/i18n/locales/cs.json
+  s_16e4c3aefa66e5::t_e623323193b0d5 6164
+src/i18n/locales/de.json
+  s_16e4c3aefa66e5::t_72c34996b86455 5980
+src/i18n/locales/en.ts
+  s_16e4c3aefa66e5::t_3d94f5ac5e56be 7299
+src/i18n/locales/es.json
+  s_16e4c3aefa66e5::t_8497a75988c0b6 5980
+src/i18n/locales/fr.json
+  s_16e4c3aefa66e5::t_7a033bc9956340 5980
+src/i18n/locales/it.json
+  s_16e4c3aefa66e5::t_88ab56f37018f9 5980
+src/i18n/locales/ja.json
+  s_16e4c3aefa66e5::t_3c1fa75f4e2f22 5798
+src/i18n/locales/ka.json
+  s_16e4c3aefa66e5::t_706b7e87ee1ec1 5747
+src/i18n/locales/ko.json
+  s_16e4c3aefa66e5::t_713b6ffc5cd081 5798
+src/i18n/locales/nb.json
+  s_16e4c3aefa66e5::t_13e295f974558e 5980
+src/i18n/locales/nl.json
+  s_16e4c3aefa66e5::t_d29bbbbce2b68a 5980
+src/i18n/locales/pl.json
+  s_16e4c3aefa66e5::t_26be8f5cf129ed 6344
+src/i18n/locales/pt-BR.json
+  s_16e4c3aefa66e5::t_6248a0771e2f4c 5980
+src/i18n/locales/sv.json
+  s_16e4c3aefa66e5::t_6215fdbb386caa 5980
+src/i18n/locales/uk.json
+  s_16e4c3aefa66e5::t_95cdd554506831 6344
+src/i18n/locales/zh-CN.json
+  s_16e4c3aefa66e5::t_9a69e25d273cb2 5798
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cb6cdb497e3b8326ca4b30bc9cf0de8aadf39172",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
