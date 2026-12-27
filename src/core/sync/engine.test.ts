@@ -412,7 +412,10 @@ describe('push: 409 conflict', () => {
 
     const serve = ({ baseplates = {}, layouts = {}, layoutTime = 9000 }: Account = {}): void => {
       const layout = { activeBaseplateId: 'bp-1' };
-      fetchMock.mockImplementation(async (url: string) => {
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+        if (url.startsWith('/api/sync/layouts/') && init?.method !== 'PUT') {
+          return Response.json({ envelope: { layout, modifiedAt: layoutTime, schemaVersion: 1 } });
+        }
         if (url === '/api/sync/manifest') {
           return baseplates === null
             ? new Response(null, { status: 503 })
@@ -453,6 +456,15 @@ describe('push: 409 conflict', () => {
 
       expect(await conflict({ baseplates })).toMatchObject(taken);
       expect(layoutsAdapter.applyRemote).toHaveBeenCalledOnce();
+    });
+
+    it('writes a layout that the pull has brought already only once', async () => {
+      const layouts = { 'lay-1': { modifiedAt: 9000 } };
+
+      // An edit made between the two writes is not saved yet, so a second one would replace it.
+      expect(await conflict({ layouts })).toMatchObject(taken);
+      expect(layoutsAdapter.applyRemote).toHaveBeenCalledOnce();
+      expect(await outboxGetAll()).toEqual([]);
     });
 
     it('does not bring back a layout that was deleted after the copy of the answer', async () => {

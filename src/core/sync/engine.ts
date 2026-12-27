@@ -409,22 +409,26 @@ async function handleConflict(
       // It was here when the push read it, so it was deleted since: on this
       // device, or by the pull that looked for the baseplate. Only a layout has
       // that pull, and a design is also null when its mesh files are missing.
-      const isDeleted = kind === 'layouts' && (await adapter.get(entry.id)) === null;
+      const here = kind === 'layouts' ? await adapter.get(entry.id) : undefined;
       if (stopped(s)) return;
-      if (isDeleted) {
+      if (here === null) {
         await markPushSucceeded(entry, entry.modifiedAt);
         return;
       }
+      const replacedAt = Math.max(pushedModifiedAt, entry.modifiedAt);
       // A later pull brings this copy together with its baseplate, but it skips
       // a copy with the time of the one here. Only this entry can bring that one,
       // so it must not run out of attempts.
-      if (waits && Math.max(pushedModifiedAt, entry.modifiedAt) === stored.modifiedAt) {
+      if (waits && replacedAt === stored.modifiedAt) {
         await outboxRescheduleWithoutAttempt(entry.kind, entry.id, BASEPLATE_HOLD_MS);
         scheduleDrain(s, BASEPLATE_HOLD_MS);
         return;
       }
-      const kept = { local: waits };
-      if (!waits) {
+      // That pull can have written this copy too. An edit made since is not saved
+      // yet, so a second write would replace it.
+      const isPulled = here?.modifiedAt === stored.modifiedAt && replacedAt < stored.modifiedAt;
+      const kept = { local: waits && !isPulled };
+      if (!waits && !isPulled) {
         const copy = {
           id: entry.id,
           payload,
