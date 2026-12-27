@@ -111,7 +111,7 @@ export function useBinResizedListener(): void {
     const off = onSyncEvent<BinResizedEvent>('bin-resized', (event) => {
       void handleBinResized(event);
     });
-    for (const event of takeHeldResizes(layoutRef.current.bins)) void handleBinResized(event);
+    for (const event of takeHeldResizes()) void handleBinResized(event);
     return () => {
       left = true;
       off();

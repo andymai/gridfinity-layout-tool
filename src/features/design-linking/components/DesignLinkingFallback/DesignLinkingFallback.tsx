@@ -71,7 +71,7 @@ export function DesignLinkingFallback() {
       });
     };
     // Other edits can have followed these, so there may be no undo step to take back.
-    if (takeHeldResizes(useLayoutStore.getState().layout.bins).length > 0) sayNotUpdated();
+    if (takeHeldResizes().length > 0) sayNotUpdated();
 
     const designs = new Set<string>();
     let step: HistoryEntry | undefined;

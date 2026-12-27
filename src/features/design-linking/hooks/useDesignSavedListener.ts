@@ -230,7 +230,7 @@ export function useDesignSavedListener(): void {
     const designIds = getLinkedDesignIds(layout.bins);
     // The effect of useBinResizedListener, which runs after this one, gives these designs the size
     // of their bin.
-    const resized = new Set(heldResizes(layout.bins).map((event) => event.linkedDesignId));
+    const resized = new Set(heldResizes().map((event) => event.linkedDesignId));
     for (const designId of designIds) {
       if (resized.has(designId)) continue;
       const ref = registryRef.current.find((r) => r.id === designId);
