@@ -282,6 +282,30 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
       leave();
     });
 
+    it('asks about it, still turned, when its own new side leaves no room for the other', async () => {
+      lay({ width: 8, depth: 3 }, [placed('a', 0, 0, 3, 1), placed('b', 4, 0, 1, 3)]);
+      const leave = openLayoutPage();
+
+      change('a', wide, { width: 4 });
+      change('b', { width: 1, depth: 3, height: 3 }, { width: 2 });
+      await settleDesignSaves();
+      await waitFor(() => expect(prompt()).not.toBeNull());
+
+      expect(expectOk(await loadDesign(id)).params).toMatchObject({ width: 4, depth: 2 });
+      expect(footprints()).toEqual(['4x1', '2x3']);
+      expect(prompt()?.eligibility).toEqual([
+        { binId: 'a', canSync: true },
+        { binId: 'b', canSync: false, blockReason: 'out_of_bounds' },
+      ]);
+
+      lay({ width: 8, depth: 4 }, useLayoutStore.getState().layout.bins);
+      const linking = renderHook(() => useBinLinking());
+      await act(() => linking.result.current.executeSyncFromDesign([binId('a'), binId('b')], id));
+      expect(footprints()).toEqual(['4x2', '2x4']);
+      linking.unmount();
+      leave();
+    });
+
     it('keeps its turn when a second resize comes before the prompt has an answer', async () => {
       lay({ width: 8, depth: 6 }, [
         placed('a', 0, 0, 3, 1),
