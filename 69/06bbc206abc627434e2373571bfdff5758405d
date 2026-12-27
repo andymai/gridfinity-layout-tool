@@ -1,46 +1,77 @@
-src/agent/reader/designs.ts
-  s_37d1e98be2413d::t_3307d7323ba543 12,42-43,101
-src/agent/contract/designScreen.ts
-  s_37d1e98be2413d::t_0946ea0077be88 1-2,6-55,57-87,92-97,100-132,134,136-138
-  s_37d1e98be2413d::t_293e92b5841c28 88-91,99
-  s_37d1e98be2413d::t_b05dfb1c29d0f1 98,135
-  s_37d1e98be2413d::t_6fbcbd0d919145 3-5
-  s_37d1e98be2413d::t_39a543d1256cc0 56,133
-src/shell/AskAi/adapters/designerAdapter.ts
-  s_37d1e98be2413d::t_690b081a1dfca9 12-13,158-161
-apps/docs/introduction/your-data.md
-  s_37d1e98be2413d::t_95b7d2cce69515 178-180
-src/agent/reader/designs.test.ts
-  s_37d1e98be2413d::t_d59d4615d60a26 21,125-163,165-187
-  s_37d1e98be2413d::t_39a543d1256cc0 164
-  s_37d1e98be2413d::t_f2dc400731f8c8 188
-src/shell/AskAi/adapters/designScreen.test.ts
-  s_37d1e98be2413d::t_678ae09ff15f88 1-117
-  s_37d1e98be2413d::t_b206482086cbd3 118-120
-  s_37d1e98be2413d::t_2fb25821f5239d 121-126
-src/agent/contract/designReader.ts
-  s_37d1e98be2413d::t_6b0b9adddd3eab 12,144-145,318
 api/_lib/docsAsk/tools.ts
-  s_37d1e98be2413d::t_b2281ccec962d1 157
-src/shell/AskAi/adapters/designScreen.ts
-  s_37d1e98be2413d::t_9734a686ba8407 2-19,22-37,47-65,67-83,85-101
-  s_37d1e98be2413d::t_6fbcbd0d919145 1
-  s_37d1e98be2413d::t_39a543d1256cc0 66
-  s_37d1e98be2413d::t_690b081a1dfca9 20-21,38-46,84
+  s_16e4c3aefa66e5::t_899d5903b7ae72 157
+apps/docs/introduction/your-data.md
+  s_16e4c3aefa66e5::t_6654010056f5be 178-180
+scripts/doc-budget.json
+  s_bcf8548eff3923::t_2270b1b05daab2 62
+src/agent/contract/designReader.ts
+  s_19c1e8547e0d4e::t_1f3487b178943c 12,144-145,318
+src/agent/contract/designScreen.ts
+  s_5dc26f4f007d08::t_a3e3cdaadfcc0c 1-138
 src/agent/contract/designScreenLimits.ts
-  s_37d1e98be2413d::t_6fbcbd0d919145 1-9
+  s_5dc26f4f007d08::t_4e0bacc315d663 1-9
+src/agent/reader/designs.test.ts
+  s_0cdb0d9d5c1db8::t_5932c7bc6914ee 21,125-188
+src/agent/reader/designs.ts
+  s_5dc26f4f007d08::t_1ae3eb437a4d1d 12,42-43,101
+src/shell/AskAi/adapters/designScreen.test.ts
+  s_5dc26f4f007d08::t_f80d55368768ce 1-126
+src/shell/AskAi/adapters/designScreen.ts
+  s_5dc26f4f007d08::t_f1a5ada1e452ac 1-101
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_aa4b7d0016c241::t_9c413bc7e3739f 12-13,158-161
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.7",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "6906bbc206abc627434e2373571bfdff5758405d",
   "prompts": {},
   "sessions": {
-    "s_37d1e98be2413d": {
+    "s_0cdb0d9d5c1db8": {
       "agent_id": {
         "tool": "claude",
-        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
-        "model": "claude-opus-5-5"
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
