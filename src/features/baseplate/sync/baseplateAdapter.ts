@@ -97,7 +97,7 @@ function unwrap(payload: unknown): { name?: string; params: StoredBaseplateParam
 export const baseplateAdapter: BaseplateAdapter = {
   async list(): Promise<SyncableItem<BaseplatePayload>[]> {
     const result = await listDesigns();
-    if (!isOk(result)) return [];
+    if (!isOk(result)) throw syncPersistError('listDesigns', 'every baseplate', result.error);
     return result.value.map((d) => ({
       id: d.id,
       payload: { name: d.name, params: d.params },

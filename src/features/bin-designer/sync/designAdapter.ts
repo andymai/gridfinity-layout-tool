@@ -290,7 +290,7 @@ async function inlineDesign(
 export const designAdapter: DesignAdapter = {
   async list(): Promise<SyncableItem<DesignSyncPayload>[]> {
     const result = await listDesigns();
-    if (!isOk(result)) return [];
+    if (!isOk(result)) throw syncPersistError('listDesigns', 'every design', result.error);
     // Meshes stay refs: every caller reads ids and mtimes only, and this runs
     // on every poll.
     return result.value.filter(isSyncableDesign).map(toItem);

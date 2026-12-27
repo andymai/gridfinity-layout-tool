@@ -101,6 +101,17 @@ describe('layoutAdapter.applyRemoteDelete of the open layout', () => {
     expect(atSave).toEqual([OTHER]);
   });
 
+  // A pull compares the times in memory, so without this it would not try again.
+  it('puts the entry back when the library cannot be saved, with the next layout open', async () => {
+    saveLibraryMock.mockResolvedValue({ ok: false, error: { code: 'STORAGE_UNAVAILABLE' } });
+    await expect(layoutAdapter.applyRemoteDelete(OPEN)).rejects.toThrow('saveLibrary');
+
+    const { library } = useLibraryStore.getState();
+    expect(library.entries.map((e) => e.id)).toEqual([OPEN, OTHER]);
+    expect(library.activeLayoutId).toBe(OTHER);
+    expect(useLayoutStore.getState().activeLayoutId).toBe(OTHER);
+  });
+
   it('keeps a layout with an edit that is not saved, and its entry', async () => {
     noteStoredCopy(OPEN, createTestLayout({ name: 'Open drawer' }));
     await layoutAdapter.applyRemoteDelete(OPEN);
