@@ -244,8 +244,8 @@ export async function refreshMeshFileUse(now: number = Date.now()): Promise<void
   }
 }
 
-/** The file's bytes, or null when this device does not have it. */
-export async function getMeshFile(hash: string): Promise<Uint8Array<ArrayBuffer> | null> {
+/** The file's bytes, or null when this device does not have it. Rejects when it cannot tell. */
+export async function readMeshFile(hash: string): Promise<Uint8Array<ArrayBuffer> | null> {
   const cached = memory.get(hash);
   if (cached) {
     remember(hash, cached);
@@ -253,14 +253,19 @@ export async function getMeshFile(hash: string): Promise<Uint8Array<ArrayBuffer>
     return cached;
   }
   if (!hasIndexedDb()) return null;
+  const database = await db().get();
+  if (!database) throw new Error('The mesh file store did not open');
+  const stored = (await database.get(FILES_STORE, hash)) as StoredMeshFile | undefined;
+  if (!stored) return null;
+  remember(hash, stored.bytes);
+  await noteUse(hash);
+  return stored.bytes;
+}
+
+/** {@link readMeshFile} for a caller that can only go on without the file. */
+export async function getMeshFile(hash: string): Promise<Uint8Array<ArrayBuffer> | null> {
   try {
-    const database = await db().get();
-    if (!database) return null;
-    const stored = (await database.get(FILES_STORE, hash)) as StoredMeshFile | undefined;
-    if (!stored) return null;
-    remember(hash, stored.bytes);
-    await noteUse(hash);
-    return stored.bytes;
+    return await readMeshFile(hash);
   } catch (e) {
     logger.warn('Failed to read mesh file', { error: String(e) });
     return null;

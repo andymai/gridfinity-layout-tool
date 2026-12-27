@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import {
   MESH_SWEEP_GRACE_MS,
@@ -7,6 +7,7 @@ import {
   getMeshFile,
   hasMeshFile,
   putMeshFile,
+  readMeshFile,
   refreshMeshFileUse,
   removeUnreferencedMeshFiles,
   subscribeMeshFileArrivals,
@@ -93,8 +94,27 @@ describe('getMeshFile', () => {
   it('answers null and false for a file this device does not have', async () => {
     const hash = sha(bytesOf(4));
     expect(await getMeshFile(hash)).toBeNull();
+    expect(await readMeshFile(hash)).toBeNull();
     expect(await hasMeshFile(hash)).toBe(false);
   });
+
+  it.each([
+    ['read', () => vi.spyOn(IDBObjectStore.prototype, 'get')],
+    ['opened', () => vi.spyOn(indexedDB, 'open')],
+  ])(
+    'tells a file that cannot be %s from a missing one, for a caller that asks',
+    async (_, spy) => {
+      const hash = (await putMeshFile(bytesOf(4))) ?? '';
+      __resetMeshStoreForTests();
+      onTestFinished(() => void vi.restoreAllMocks());
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      spy().mockImplementation(() => {
+        throw new Error('no database');
+      });
+      await expect(readMeshFile(hash)).rejects.toThrow();
+      expect(await getMeshFile(hash)).toBeNull();
+    }
+  );
 });
 
 describe('sweepMeshFiles', () => {

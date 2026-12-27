@@ -5,7 +5,7 @@
 
 import { apiFetch } from '@/core/sync/apiFetch';
 import { parseRetryAfter } from '@/core/sync/retryAfter';
-import { getMeshFile, hasMeshFile, putMeshFile } from './meshStore';
+import { hasMeshFile, putMeshFile, readMeshFile } from './meshStore';
 import { sha256Hex } from './sha256';
 
 /** MIRROR: `MESH_URL_HEADER` in `api/meshes/[hash].ts`. */
@@ -134,7 +134,7 @@ async function upload(hash: string, epoch: number): Promise<FileUpload> {
     );
     current();
     if (head.status !== 404) return outcome(head, hash);
-    const bytes = await getMeshFile(hash);
+    const bytes = await readMeshFile(hash);
     current();
     if (!bytes) return { status: 'missing', hash };
     const put = await withTimeout((signal) =>
