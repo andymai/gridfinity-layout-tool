@@ -354,6 +354,16 @@ export function buildBinBox(
       return setBoxCache(boxKey, fused);
     };
 
+    // The cache keeps `box` itself here, so the scope must not hold it.
+    const asBlock = (error: unknown): Shape3D => {
+      logger.warn('[buildBinBox] custom shape could not be hollowed; falling back to a solid box', {
+        err: error instanceof Error ? error.message : String(error),
+        width: gridW,
+        depth: gridD,
+      });
+      return finish(box);
+    };
+
     // Solid mode: return the raw extrusion, optionally with lowered interior fill
     if (solid) {
       // A tapered solid bin is the outer loft with nothing removed —
@@ -425,7 +435,6 @@ export function buildBinBox(
       if (cutoutTopOffset > 0) {
         let hollowWalls: Shape3D;
         if (polygon) {
-          scope.register(box); // not consumed below; dispose via scope
           try {
             hollowWalls = buildHollowPolygon(
               scope,
@@ -436,12 +445,13 @@ export function buildBinBox(
               outerHoleDrawings,
               innerHoleDrawings
             );
-          } catch {
+          } catch (e: unknown) {
             // Narrow-feature polygon or degenerate inner offset — fall back
             // to the raw solid box so generation never crashes in
             // cutoutTopOffset mode. Mirrors the non-solid polygon branch.
-            return finish(box);
+            return asBlock(e);
           }
+          scope.register(box);
         } else {
           // Rectangular path — brepjs shell is reliable on convex perimeters.
           const topFaces = faceFinder()
@@ -596,7 +606,6 @@ export function buildBinBox(
       // Polygon path: compose shell explicitly — brepjs shell() fails on
       // concave perimeters. Caught error still falls back to solid so a
       // pathological narrow-feature mask never crashes generation.
-      scope.register(box); // not consumed; dispose via scope
       let hollow: Shape3D;
       try {
         hollow = buildHollowPolygon(
@@ -608,9 +617,10 @@ export function buildBinBox(
           outerHoleDrawings,
           innerHoleDrawings
         );
-      } catch {
-        return finish(box);
+      } catch (e: unknown) {
+        return asBlock(e);
       }
+      scope.register(box);
       return finish(hollow);
     }
 
