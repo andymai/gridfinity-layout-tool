@@ -80,7 +80,7 @@ export const DESIGNER_CONSTRAINTS = {
   // MAX_TEXT_FIELDS budget.
   MAX_STASH_ENTRIES: 36,
   MIN_COMPARTMENT_THICKNESS: 0.4, // mm divider wall thickness
-  MAX_COMPARTMENT_THICKNESS: 2.4, // mm divider wall thickness
+  MAX_COMPARTMENT_THICKNESS: 2.6, // mm divider wall thickness
   COMPARTMENT_THICKNESS_STEP: 0.1, // mm (legacy — use WALL_THICKNESS_OPTIONS)
   MIN_COMPARTMENT_SIZE: 5, // mm (minimum viable compartment dimension)
   // Label tabs
@@ -118,7 +118,7 @@ export const DESIGNER_CONSTRAINTS = {
   LABEL_TAB_LIP_HEIGHT_STEP: 0.2, // mm
   MAX_HISTORY: 100, // undo/redo states
   MIN_WALL_THICKNESS: 0.4, // mm (1-wall for 0.4mm nozzle)
-  MAX_WALL_THICKNESS: 2.4, // mm (3-wall for 0.8mm nozzle)
+  MAX_WALL_THICKNESS: 2.6, // mm
   WALL_THICKNESS_STEP: 0.1, // mm (legacy — use WALL_THICKNESS_OPTIONS)
   // Magnet holes (diameter in UI and store). The diameter step is the shared
   // MAGNET_DIAMETER_STEP_MM, which the baseplate and the lid also use.
