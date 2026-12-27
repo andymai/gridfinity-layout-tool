@@ -68,13 +68,13 @@ export function decodeLayoutFromURL(encoded: string): { layout: Layout | null; e
 
 /**
  * Generate a shareable URL for a layout.
- * The layout is encoded in the URL hash.
+ * The layout is encoded in the URL hash. The path stays out: it names the layout
+ * that the sender has open, which only their browser has.
  */
 export function generateShareableURL(layout: Layout): string {
   const encoded = encodeLayoutForURL(layout);
-  const baseURL =
-    typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : '';
-  return `${baseURL}#share=${encoded}`;
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  return `${origin}/#share=${encoded}`;
 }
 
 /**
@@ -105,14 +105,18 @@ export function getLayoutLinkFromURL(): string | null {
   return hash.startsWith(LAYOUT_HASH) ? hash.slice(LAYOUT_HASH.length) : null;
 }
 
-export function getSharedLayoutFromURL(): { layout: Layout | null; errors: string[] } | null {
+const SHARE_HASH = '#share=';
+
+/** The encoded layout in a `#share=` link. */
+export function getShareLinkFromURL(): string | null {
   if (typeof window === 'undefined') return null;
+  const { hash } = window.location;
+  return hash.startsWith(SHARE_HASH) ? hash.slice(SHARE_HASH.length) : null;
+}
 
-  const hash = window.location.hash;
-  if (!hash.startsWith('#share=')) return null;
-
-  const encoded = hash.slice(7); // Remove '#share='
-  return decodeLayoutFromURL(encoded);
+export function getSharedLayoutFromURL(): { layout: Layout | null; errors: string[] } | null {
+  const encoded = getShareLinkFromURL();
+  return encoded === null ? null : decodeLayoutFromURL(encoded);
 }
 
 /**
@@ -121,8 +125,8 @@ export function getSharedLayoutFromURL(): { layout: Layout | null; errors: strin
 export function clearSharedLayoutFromURL(): void {
   if (typeof window === 'undefined') return;
 
-  // Remove the hash without triggering a page reload
-  const url = window.location.href.split('#')[0];
+  // Older `#share=` links also name the layout that the sender had open.
+  const url = getCloudShareIdFromURL() === null ? window.location.href.split('#')[0] : '/';
   window.history.replaceState(null, '', url);
 }
 /**

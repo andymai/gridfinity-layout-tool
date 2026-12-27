@@ -25,8 +25,9 @@ import { isOwnedShare } from '@/features/cloud-share/utils';
 const initialShareResult = getSharedLayoutFromURL();
 const initialPlanLink = getPlanLinkFromURL();
 const initialLayoutLink = getLayoutLinkFromURL();
-// Check for cloud share ID at module load time
-const initialCloudShareId = getCloudShareIdFromURL();
+// Check for cloud share ID at module load time. A link that holds the layout can name the
+// layout that the sender had open in its path.
+const initialCloudShareId = initialShareResult ? null : getCloudShareIdFromURL();
 
 /**
  * Component that detects shared layouts in URL and loads them for preview.

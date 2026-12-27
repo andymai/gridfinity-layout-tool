@@ -98,6 +98,31 @@ describe('SharedLayoutImporter', () => {
   });
 });
 
+describe('SharedLayoutImporter opening a link that holds the layout', () => {
+  it('opens that layout, not the one of the sender that the path names', async () => {
+    // Both are read from the URL when the module loads.
+    vi.resetModules();
+    const storage = await import('@/core/storage');
+    vi.mocked(storage.getCloudShareIdFromURL).mockReturnValue('abc123xyz789');
+    vi.mocked(storage.getSharedLayoutFromURL).mockReturnValue({
+      layout: createTestLayout({ name: 'Workbench' }),
+      errors: [],
+    });
+    (await import('@/core/store/library')).useLibraryStore.setState({ isLoaded: true });
+    (await import('@/core/store/sharedWithMe')).useSharedWithMeStore.setState({ isLoaded: true });
+    const { fetchShare } = await import('@/core/api/share');
+    vi.mocked(fetchShare).mockClear();
+    const { useSharedPreviewStore } = await import('@/core/store/sharedPreview');
+    const { SharedLayoutImporter: Importer } = await import('./SharedLayoutImporter');
+
+    render(<Importer />);
+
+    expect(useSharedPreviewStore.getState().sharedPreview?.originalName).toBe('Workbench');
+    expect(fetchShare).not.toHaveBeenCalled();
+    vi.mocked(storage.getSharedLayoutFromURL).mockReturnValue(null);
+  });
+});
+
 describe('SharedLayoutImporter opening a cloud share', () => {
   it('fetches the mesh files the share names straight from the CDN', async () => {
     // The share id is read from the URL when the module loads.
