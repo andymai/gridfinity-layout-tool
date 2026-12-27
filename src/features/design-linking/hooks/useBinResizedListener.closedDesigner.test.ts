@@ -162,9 +162,10 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
   });
 
   it.each([
-    { name: 'a height', edit: { height: 6 }, size: [4, 1, 6] },
-    { name: 'the same side', edit: { depth: 5 }, size: [5, 1, 3] },
-    { name: 'the other side', edit: { width: 2 }, size: [4, 2, 3] },
+    { name: 'a height', first: 'a', edit: { height: 6 }, size: [4, 1, 6] },
+    { name: 'the same side', first: 'a', edit: { depth: 5 }, size: [5, 1, 3] },
+    { name: 'the other side', first: 'a', edit: { width: 2 }, size: [4, 2, 3] },
+    { name: 'the next step', first: 'b', edit: { depth: 5 }, size: [5, 1, 3] },
   ])('puts $name of a turned bin on top of a resize that is still saving', async (second) => {
     const size = { width: 3, depth: 1, height: 3 };
     expectOk(await DesignerStorage.updateDesignParams(id, { ...DEFAULT_BIN_PARAMS, ...size }));
@@ -201,8 +202,10 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
       });
     };
 
-    change('a', size, { width: 4 });
-    change('b', { width: 1, depth: 3, height: 3 }, second.edit);
+    const turned = { width: 1, depth: 3, height: 3 };
+    if (second.first === 'a') change('a', size, { width: 4 });
+    else change('b', turned, { depth: 4 });
+    change('b', second.first === 'a' ? turned : { ...turned, depth: 4 }, second.edit);
     await settleDesignSaves();
     leave();
 

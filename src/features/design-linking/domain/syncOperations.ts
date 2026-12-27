@@ -38,15 +38,17 @@ export function extractDesignDimensions(params: BinParams): SyncableDimensions {
 
 export type Footprint = { readonly width: number; readonly depth: number };
 
+export function turnedSize(size: SyncableDimensions): SyncableDimensions {
+  return { ...size, width: size.depth, depth: size.width };
+}
+
 /** `size` across the axes when `placed` stands a quarter turn from `design`. */
 export function acrossTurn(
   size: SyncableDimensions,
   placed: Footprint,
   design: Footprint
 ): SyncableDimensions {
-  return isTurnedPlacement(placed, design)
-    ? { ...size, width: size.depth, depth: size.width }
-    : size;
+  return isTurnedPlacement(placed, design) ? turnedSize(size) : size;
 }
 
 /**

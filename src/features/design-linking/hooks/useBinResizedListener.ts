@@ -39,6 +39,7 @@ import { gridUnits } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { getPlacementErrorMessage } from '@/shared/utils/validation';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
+import { isTurnedPlacement } from '@/shared/utils/placementTurn';
 import { emitSyncEvent, onSyncEvent } from '../events';
 import type { BinResizedEvent } from '../events';
 import { useLinkingStore } from '../store';
@@ -57,6 +58,7 @@ import {
   resizeOrder,
   acrossTurn,
   onTopOf,
+  turnedSize,
 } from '../domain';
 
 interface UpdateToast {
@@ -67,8 +69,8 @@ interface UpdateToast {
 
 /** What a resize has to know about the time that it waited for the write before it. */
 interface Waited {
-  /** The design's footprint when the resize came, which tells whether its bin stands turned. */
-  readonly seen: { readonly width: number; readonly depth: number } | undefined;
+  /** Whether its bin stands turned. Unknown for a design that is not in the registry. */
+  readonly turned: boolean | undefined;
   /** The size that another resize gave the design since. */
   readonly now: SyncableDimensions | undefined;
 }
@@ -99,6 +101,9 @@ export function useBinResizedListener(): void {
     let left = false;
     const lastSizes = new Map<string, SyncableDimensions>();
     const waiting = new Set<BinResizedEvent>();
+    // Until a resize is saved, the registry has the size from before it, so the next
+    // resize of the same bin takes its turn from here.
+    const turns = new Map<BinResizedEvent, boolean | undefined>();
     const off = onSyncEvent<BinResizedEvent>('bin-resized', (event) => {
       void handleBinResized(event);
     });
@@ -169,19 +174,27 @@ export function useBinResizedListener(): void {
       // Read now, since an edit can come while the write waits for its turn.
       const { params: shownBefore } = useDesignerStore.getState();
       const last = lastSizes.get(linkedDesignId);
+      const unsaved = [...turns].find(([other]) => other.binId === event.binId);
+      const turned = unsaved ? unsaved[1] : ref && isTurnedPlacement(event.previousDimensions, ref);
+      turns.set(event, turned);
       waiting.add(event);
-      await queueDesignWrite(() => {
+      try {
+        await queueDesignWrite(() => {
+          waiting.delete(event);
+          const now = lastSizes.get(linkedDesignId);
+          return resizeDesign(event, shownBefore, { turned, now: now === last ? undefined : now });
+        });
+      } finally {
         waiting.delete(event);
-        const now = lastSizes.get(linkedDesignId);
-        return resizeDesign(event, shownBefore, { seen: ref, now: now === last ? undefined : now });
-      });
+        turns.delete(event);
+      }
     }
 
     /** False when an edit of the design is still not in storage. */
     async function resizeDesign(
       event: BinResizedEvent,
       shownBefore: BinParams,
-      { seen, now }: Waited
+      { turned, now }: Waited
     ): Promise<boolean> {
       const { binId, linkedDesignId } = event;
 
@@ -281,9 +294,11 @@ export function useBinResizedListener(): void {
         registryRef.current.find((r) => r.id === linkedDesignId)?.name ?? design.name;
 
       // A turned bin's size goes back across the axes of its design, or the design would turn.
-      const from = event.previousDimensions;
-      const asked = acrossTurn(event.newDimensions, from, seen ?? base);
-      const newDimensions = now ? onTopOf(now, acrossTurn(from, from, seen ?? base), asked) : asked;
+      const swaps = turned ?? isTurnedPlacement(event.previousDimensions, base);
+      const inAxes = (size: SyncableDimensions): SyncableDimensions =>
+        swaps ? turnedSize(size) : size;
+      const asked = inAxes(event.newDimensions);
+      const newDimensions = now ? onTopOf(now, inAxes(event.previousDimensions), asked) : asked;
       if (
         refusedByLimits(base, designName, newDimensions) ||
         refusedBySupport(newDimensions, base)
@@ -367,8 +382,7 @@ export function useBinResizedListener(): void {
 
       if (now) {
         // The bin has only its own change so far: the resize before left it alone.
-        const size = acrossTurn(newDimensions, from, seen ?? base);
-        updateBinRef.current(binId, createBinSyncUpdate(size));
+        updateBinRef.current(binId, createBinSyncUpdate(inAxes(newDimensions)));
       }
 
       // Cascade to sibling bins (other bins linked to the same design)

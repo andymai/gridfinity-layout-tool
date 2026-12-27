@@ -19,6 +19,7 @@ export {
 export {
   acrossTurn,
   onTopOf,
+  turnedSize,
   extractBinDimensions,
   extractDesignDimensions,
   createBinSyncUpdate,
