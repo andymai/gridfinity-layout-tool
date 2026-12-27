@@ -109,8 +109,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     // An error in a later step must not leave an assistant with access.
     await revokeAllGrants(redis, userId);
 
-    const publishedIds = await redis.smembers(communityPublishedKey(userId));
-    for (const id of publishedIds) await withdrawCommunityDesign(redis, id);
+    const publishedIds = await withdrawPublished(redis, userId);
 
     // 2. Delete the file of every synced item.
     const syncedGone = await deleteSyncedFiles(redis, userId, deadline);
@@ -121,15 +120,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       publishedIds.map((id) => readCommunityDesignSafe(id, userId, deadline))
     );
 
-    let designsLeft = 0;
     await fewAtOnce([...publishedIds.entries()], async ([i, id]) => {
       const record = records[i];
       if (await deleteDesignFiles(id, record, deadline)) {
         await removeCommunityDesignState(redis, id, record, userId);
-      } else {
-        designsLeft += 1;
       }
     });
+    // Each finished design left the list. One can be new there: a publish that was
+    // under way when the sessions ended.
+    const designsLeft = (await withdrawPublished(redis, userId)).length;
 
     const likedIds = await redis.smembers(communityLikedKey(userId));
     for (const likedId of likedIds) {
@@ -257,6 +256,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     });
     serverError(res);
   }
+}
+
+/** Ends the public view of every design that the account published, and gives their ids. */
+async function withdrawPublished(redis: Redis, userId: string): Promise<string[]> {
+  const ids = await redis.smembers(communityPublishedKey(userId));
+  for (const id of ids) await withdrawCommunityDesign(redis, id);
+  return ids;
 }
 
 /** Whether every file of the synced items is gone. */

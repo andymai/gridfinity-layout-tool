@@ -669,6 +669,25 @@ describe('DELETE /api/sync/account', () => {
       expect(redisSets.get('community:published:user-1')).toEqual(new Set(['cd-1']));
     });
 
+    it('keeps the list of designs when one was published during the deletion', async () => {
+      seedCommunityDesign('cd-1', 'author-1');
+      setSet('community:published:user-1', ['cd-1']);
+      listMock.mockImplementationOnce(async (options) => {
+        seedCommunityDesign('cd-2', 'author-1');
+        await mockRedis.sadd('community:published:user-1', 'cd-2');
+        return listStored(options);
+      });
+
+      expect((await deleteAccount())._status).toBe(500);
+      expect(redisHashes.has('community:design:cd-1')).toBe(false);
+      expect(redisHashes.get('community:design:cd-2')?.get('status')).toBe('removed');
+      expect(redisSets.get('community:published:user-1')).toEqual(new Set(['cd-2']));
+
+      expect((await deleteAccount())._status).toBe(204);
+      expect(blobStore.size).toBe(0);
+      expect(redisHashes.has('community:design:cd-2')).toBe(false);
+    });
+
     it('names each file of a design once, and deletes the files of four designs at a time', async () => {
       const ids = Array.from({ length: 9 }, (_, i) => `cd-${i + 1}`);
       for (const id of ids) {
