@@ -58,6 +58,7 @@ import { CutoutQuickstartOverlay } from './CutoutQuickstartOverlay';
 import { RepeatSuggestion } from './RepeatSuggestion';
 import { useRepeatSuggestion } from '../../hooks/useRepeatSuggestion';
 import { useToastStore } from '@/core/store/toast';
+import { detectWebGL } from '@/shared/webgl';
 import { CutoutEmptyState } from '../panel/CutoutsSection/CutoutEmptyState';
 import { useCutoutQuickstart } from '../../hooks/useCutoutQuickstart';
 import { useGroupLevel } from '../../hooks/useGroupLevel';
@@ -789,6 +790,7 @@ export function CutoutWorkspace() {
                 </div>
               )}
               {showsEmptyBoardHint(cutouts.length, mode) &&
+                detectWebGL().available &&
                 !photoDrop.dragging &&
                 !library.placing && (
                   <CutoutEmptyState

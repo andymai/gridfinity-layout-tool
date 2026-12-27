@@ -168,6 +168,13 @@ describe('CutoutWorkspace', () => {
       expect(store().ui.cutoutEditorOpen).toBe(false);
       expect(ids()).toEqual(['a']);
     });
+
+    it('leaves the drawing hint off an empty board', async () => {
+      openWith([]);
+
+      expect(await screen.findByText("Your browser couldn't load 3D rendering")).toBeVisible();
+      expect(screen.queryByText('Drag to draw a cutout shape')).toBeNull();
+    });
   });
 
   it('shows the shapes of the bin on the board', () => {
