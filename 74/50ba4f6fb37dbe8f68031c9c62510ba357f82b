@@ -1,0 +1,21 @@
+src/shared/generation/meshStore.ts
+  s_bcf8548eff3923::t_b988f9633f91bc 57,61,154,187
+src/shared/generation/meshStore.test.ts
+  s_bcf8548eff3923::t_c894332615c26a 118-130,260
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7450ba4f6fb37dbe8f68031c9c62510ba357f82b",
+  "prompts": {},
+  "sessions": {
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
