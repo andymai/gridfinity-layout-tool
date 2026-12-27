@@ -8,8 +8,7 @@ import { useOverhangRenderFields } from './useOverhangRenderFields';
 
 const D1 = designId('d1');
 const refs = vi.hoisted((): { current: CustomBinRef[] } => ({ current: [] }));
-vi.mock('@/features/bin-designer', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
+vi.mock('@/features/bin-designer/hooks/useCustomBins', () => ({
   useCustomBins: () => refs.current,
 }));
 
