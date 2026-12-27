@@ -1,0 +1,23 @@
+.claude/skills/software-factory/SKILL.md
+  s_bcf8548eff3923::t_8e0a81a9563fe5 58
+scripts/factory/intake.core.test.ts
+  s_bcf8548eff3923::t_b172d31108fd6b 432-433
+scripts/factory/intake.core.ts
+  s_bcf8548eff3923::t_5dc1f57dae8248 284-285
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1d508e3f2078c307c5b6fde459f87a89d730da0c",
+  "prompts": {},
+  "sessions": {
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
