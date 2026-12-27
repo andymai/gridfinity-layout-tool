@@ -1,15 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { SharedLayoutImporter } from './SharedLayoutImporter';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useLibraryStore } from '@/core/store/library';
 import { useSharedWithMeStore } from '@/core/store/sharedWithMe';
 import { getCloudShareIdFromURL, getSharedLayoutFromURL } from '@/core/storage';
+import { layoutId } from '@/core/types';
+import type { LayoutEntry } from '@/core/types';
 import type * as Storage from '@/core/storage';
 
 // Mock storage functions
 vi.mock('@/core/storage', async (importOriginal) => ({
   computePreview: (await importOriginal<typeof Storage>()).computePreview,
+  PLAN_LINK_NEEDS_UPDATE: (await importOriginal<typeof Storage>()).PLAN_LINK_NEEDS_UPDATE,
   getSharedLayoutFromURL: vi.fn(() => null),
   getLayoutLinkFromURL: vi.fn(() => null),
   getPlanLinkFromURL: vi.fn(() => null),
@@ -99,6 +102,11 @@ describe('SharedLayoutImporter', () => {
 });
 
 describe('SharedLayoutImporter opening a link that holds the layout', () => {
+  afterEach(() => {
+    vi.mocked(getSharedLayoutFromURL).mockReturnValue(null);
+    window.history.replaceState(null, '', '/');
+  });
+
   it('opens that layout, not the one of the sender that the path names', async () => {
     // Both are read from the URL when the module loads.
     vi.resetModules();
@@ -119,7 +127,30 @@ describe('SharedLayoutImporter opening a link that holds the layout', () => {
 
     expect(useSharedPreviewStore.getState().sharedPreview?.originalName).toBe('Workbench');
     expect(fetchShare).not.toHaveBeenCalled();
-    vi.mocked(storage.getSharedLayoutFromURL).mockReturnValue(null);
+  });
+
+  it('names the layout of the visitor in the address again when the link is damaged', async () => {
+    vi.resetModules();
+    window.history.replaceState(null, '', '/#share=broken');
+    const storage = await import('@/core/storage');
+    vi.mocked(storage.getSharedLayoutFromURL).mockReturnValue({ layout: null, errors: ['Bad'] });
+    const layout = createTestLayout({ name: 'My drawer' });
+    const own: LayoutEntry = {
+      id: layoutId('abc123xyz789'),
+      name: layout.name,
+      createdAt: 1,
+      modifiedAt: 1,
+      preview: storage.computePreview(layout),
+    };
+    const { useLibraryStore: library } = await import('@/core/store/library');
+    library.setState((s) => ({ isLoaded: true, library: { ...s.library, entries: [own] } }));
+    const { useLayoutStore } = await import('@/core/store/layout');
+    useLayoutStore.setState({ activeLayoutId: own.id });
+    const { SharedLayoutImporter: Importer } = await import('./SharedLayoutImporter');
+
+    render(<Importer />);
+
+    expect(window.location.pathname).toBe('/l/abc123xyz789/my-drawer');
   });
 });
 
