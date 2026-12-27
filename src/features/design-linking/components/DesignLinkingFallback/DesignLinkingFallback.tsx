@@ -1,49 +1,39 @@
 import { useEffect } from 'react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import type { HistoryEntry } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
-import type { Bin, Layout } from '@/core/types';
+import type { Layout } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { onSyncEvent } from '@/shared/events/syncEventBus';
 import type { BinResizedEvent } from '@/shared/events/syncEventBus';
 import { useLatestRef } from '@/shared/hooks';
 import { reloadApp } from '@/shared/pwa/staleRecovery';
 
-type Size = BinResizedEvent['previousDimensions'];
-
-const hasSize = (bin: Bin, size: Size): boolean =>
-  bin.width === size.width && bin.depth === size.depth && bin.height === size.height;
-
 /**
  * The event names the first bin of its design in the drag, and the layout can
  * refuse that one and still resize another, so this asks every bin of the design.
  */
-function resizedInStep(
-  before: Layout,
-  now: Layout,
-  { linkedDesignId, previousDimensions }: BinResizedEvent
-): boolean {
+function resizedInStep(before: Layout, now: Layout, designs: ReadonlySet<string>): boolean {
   const standing = new Map(now.bins.map((bin) => [bin.id, bin]));
   return before.bins.some((bin) => {
     const after = standing.get(bin.id);
     return (
-      bin.linkedDesignId === linkedDesignId &&
+      bin.linkedDesignId !== undefined &&
+      designs.has(bin.linkedDesignId) &&
       after !== undefined &&
-      hasSize(bin, previousDimensions) &&
-      !hasSize(after, previousDimensions)
+      (bin.width !== after.width || bin.depth !== after.depth || bin.height !== after.height)
     );
   });
 }
 
-/** Takes back the undo step that resized these bins. False when the layout had refused the resize. */
-function takeBack(events: readonly BinResizedEvent[]): boolean {
+/** Takes back `step` when it resized a bin of these designs. False when the layout had refused that. */
+function takeBack(step: HistoryEntry | undefined, designs: ReadonlySet<string>): boolean {
   const { past, rollBack } = useHistoryStore.getState();
-  const step = past.at(-1);
-  const { layout } = useLayoutStore.getState();
-  const resized =
-    step !== undefined && events.some((event) => resizedInStep(step.layout, layout, event));
-  if (resized) rollBack({ past: past.slice(0, -1), future: [] });
-  return resized;
+  if (step === undefined || past.at(-1) !== step) return false;
+  if (!resizedInStep(step.layout, useLayoutStore.getState().layout, designs)) return false;
+  rollBack({ past: past.slice(0, -1), future: [] });
+  return true;
 }
 
 /**
@@ -57,15 +47,25 @@ export function DesignLinkingFallback(): null {
   const tRef = useLatestRef(useTranslation());
 
   useEffect(() => {
-    let events: BinResizedEvent[] = [];
-    return onSyncEvent<BinResizedEvent>('bin-resized', (event) => {
-      events.push(event);
-      if (events.length > 1) return;
-      // One resize sends an event for each design, and it can send them before
-      // its undo step exists.
+    const designs = new Set<string>();
+    let step: HistoryEntry | undefined;
+    // A resize sends its events and makes its undo step in one task, in either
+    // order. When the layout refuses all of it, the last step is an older action.
+    const offHistory = useHistoryStore.subscribe(({ past }, before) => {
+      const made = past.at(-1);
+      if (made === undefined || before.past.includes(made)) return;
+      step = made;
       queueMicrotask(() => {
-        const taken = takeBack(events);
-        events = [];
+        if (designs.size === 0) step = undefined;
+      });
+    });
+    const offResized = onSyncEvent<BinResizedEvent>('bin-resized', ({ linkedDesignId }) => {
+      designs.add(linkedDesignId);
+      if (designs.size > 1) return;
+      queueMicrotask(() => {
+        const taken = takeBack(step, designs);
+        designs.clear();
+        step = undefined;
         if (!taken) return;
         useToastStore.getState().addToast({
           key: 'design-linking-fallback',
@@ -79,6 +79,10 @@ export function DesignLinkingFallback(): null {
         });
       });
     });
+    return () => {
+      offHistory();
+      offResized();
+    };
   }, [tRef]);
 
   return null;

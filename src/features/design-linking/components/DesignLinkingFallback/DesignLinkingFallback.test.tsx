@@ -112,7 +112,7 @@ describe('DesignLinkingFallback', () => {
 
   it('leaves an earlier resize alone when the layout refuses the next one', async () => {
     const [first] = show(bin('a', 0, 1, 'tray'));
-    updateBin(first.id, { width: gridUnits(2), height: heightUnits(4) });
+    await settle(() => updateBin(first.id, { width: gridUnits(2), height: heightUnits(4) }));
     const before = bins();
     await settle(() => announce(before[0], 3));
     expect(bins()).toEqual(before);
@@ -148,6 +148,27 @@ describe('DesignLinkingFallback', () => {
     createCqrsMutations(commandBus).deleteBin(binId('b'));
     await settle(() => announce(first, 2));
     expect(bins().map(({ id }) => id)).toEqual(['a']);
+    expect(toasts()).toHaveLength(0);
+  });
+
+  // The event carries the size of the first bin of the design, and the other one stands turned.
+  it('takes back a turned bin of the design when the first one could not grow', async () => {
+    const turned = { ...bin('b', 3, 2, 'tray'), depth: gridUnits(1) };
+    const before = show(bin('a', 0, 1, 'tray'), turned);
+    await settle(() => {
+      updateBin(binId('b'), { width: gridUnits(3) });
+      announce(before[0], 2);
+    });
+    expect(bins()).toEqual(before);
+    expect(toasts()).toHaveLength(1);
+  });
+
+  it('leaves an earlier turn of a linked bin alone when the layout refuses a resize', async () => {
+    const [first] = show(bin('a', 0, 1, 'tray'), bin('b', 3, 1, 'tray'));
+    await settle(() => updateBin(binId('b'), { width: gridUnits(2), depth: gridUnits(1) }));
+    const before = bins();
+    await settle(() => announce(first, 2));
+    expect(bins()).toEqual(before);
     expect(toasts()).toHaveLength(0);
   });
 
