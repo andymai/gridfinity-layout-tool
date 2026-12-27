@@ -6,7 +6,6 @@
  */
 
 import { useMemo, useState } from 'react';
-import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Cutout } from '@/features/bin-designer/types';
 import type { ResizeHandle } from '../useCutoutInteraction';
@@ -23,11 +22,7 @@ import { useHighlight } from './highlight';
 interface CutoutHandles3DProps {
   readonly cutout: Cutout;
   readonly onResizeStart: (id: string, handle: ResizeHandle, mmX: number, mmY: number) => void;
-  /**
-   * The zoom the workspace is about to give the camera. It reaches the camera
-   * in an effect after this render, so `camera.zoom` is one step behind.
-   */
-  readonly zoom?: number;
+  readonly zoom: number;
 }
 
 interface HandleDef {
@@ -56,10 +51,8 @@ function getHandleDefs(width: number, depth: number): HandleDef[] {
   ];
 }
 
-export function CutoutHandles3D({ cutout, onResizeStart, zoom: nextZoom }: CutoutHandles3DProps) {
-  const { camera } = useThree();
+export function CutoutHandles3D({ cutout, onResizeStart, zoom }: CutoutHandles3DProps) {
   const { accent, handleBorder } = useHighlight();
-  const zoom = nextZoom ?? camera.zoom;
   const [hoveredHandle, setHoveredHandle] = useState<ResizeHandle | null>(null);
 
   const handleOffset = smallCutoutHandleOffsetPx(cutout.width, cutout.depth, zoom) / zoom;
