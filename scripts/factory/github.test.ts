@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPull, mainFailingChecks, swapLabel } from './github.ts';
+import { createPull, mainFailingChecks, searchAgentPulls, swapLabel } from './github.ts';
 
 const calls = vi.hoisted((): string[][] => []);
 const tokens = vi.hoisted((): (string | undefined)[] => []);
@@ -54,9 +54,9 @@ describe('createPull', () => {
   });
 
   it('opens the PR as the owner of FACTORY_PR_TOKEN', () => {
-    vi.stubEnv('FACTORY_PR_TOKEN', 'person-token');
+    vi.stubEnv('FACTORY_PR_TOKEN', 'github_pat_person');
     expect(createPull(pull)).toEqual({ number: 9, node_id: 'PR_9' });
-    expect(tokens).toEqual(['person-token']);
+    expect(tokens).toEqual(['github_pat_person']);
     expect(calls).toEqual([
       [
         ...['api', '-X', 'POST', 'repos/owner/repo/pulls'],
@@ -66,19 +66,42 @@ describe('createPull', () => {
     ]);
   });
 
-  it.each([undefined, ''])('opens it as the App when the token is %j', (token) => {
-    vi.stubEnv('FACTORY_PR_TOKEN', token);
-    createPull(pull);
-    expect(tokens).toEqual(['app-token']);
-  });
+  it.each([undefined, '', 'ghp_classic', 'gho_login'])(
+    'opens it as the App when the token is %j',
+    (token) => {
+      vi.stubEnv('FACTORY_PR_TOKEN', token);
+      createPull(pull);
+      expect(tokens).toEqual(['app-token']);
+    }
+  );
 
   it('opens it as the App when the token fails, so the work is not lost', () => {
-    vi.stubEnv('FACTORY_PR_TOKEN', 'expired-token');
+    vi.stubEnv('FACTORY_PR_TOKEN', 'github_pat_expired');
     reply.mockImplementationOnce(() => {
       throw new Error('HTTP 401');
     });
     expect(createPull(pull).number).toBe(9);
-    expect(tokens).toEqual(['expired-token', 'app-token']);
+    expect(tokens).toEqual(['github_pat_expired', 'app-token']);
+  });
+});
+
+describe('searchAgentPulls', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    reply.mockReset();
+  });
+
+  it('finds the PRs that the gate treats as agent PRs', () => {
+    vi.stubEnv('GITHUB_REPOSITORY', 'owner/repo');
+    const found = [
+      { number: 1, headRef: 'daiku/issue-5-99', fork: false },
+      { number: 2, headRef: 'daiku/issue-5-99', fork: true },
+      { number: 3, headRef: 'daiku/issue-notes', fork: false },
+    ];
+    reply.mockReturnValue(found.map((pr) => JSON.stringify(pr)).join('\n'));
+
+    expect(searchAgentPulls('is:merged')).toEqual([1]);
+    expect(calls.at(-1)).toContain('q=repo:owner/repo is:pr head:daiku/issue- is:merged');
   });
 });
 
