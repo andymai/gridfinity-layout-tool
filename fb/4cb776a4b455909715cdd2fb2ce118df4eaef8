@@ -8,13 +8,17 @@ src/features/bin-designer/components/panel/CutoutsSection/renderer/SceneContent.
 src/features/bin-designer/components/panel/CutoutsSection/geometry.ts
   s_be889b4b0a110f::t_3b2d7c1d05a538 54-55
 src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
-  s_be889b4b0a110f::t_3f0f80bca50774 59,64,71,110,120,130,141-148
+  s_be889b4b0a110f::t_3f0f80bca50774 58-71,59,64,71,80-81,105,110,110-114,120,120-122,124-125,130,130-131,141-148,141-152,141,142-151
   s_be889b4b0a110f::t_54d6af63a8ba9e 58,60-63,65-70,80-81,105,111-114,121-122,124-125,131,149-152
+  s_be889b4b0a110f::t_e30ed9dfc09a31 152
 src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.test.ts
   s_be889b4b0a110f::t_e174edf37d1db2 6-12,45,54,61-62,91-92,125-126,136-230
   s_be889b4b0a110f::t_7077aa4f8aba36 231
+  s_be889b4b0a110f::t_7ffa10d1fb4abe 231
+  s_be889b4b0a110f::t_b6dbfa3c9b9702 231
 apps/docs/cutouts/basics.md
   s_0cdb0d9d5c1db8::t_260583a0a0beec 67
+  s_be889b4b0a110f::t_5806eb25160e1c 67
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -27,6 +31,14 @@ apps/docs/cutouts/basics.md
         "tool": "claude",
         "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
         "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_3c59e95a981c35": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87706eda-7f4c-4ea0-a363-e2f39753aa3e",
+        "model": "claude-fable-5-2"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
