@@ -1,14 +1,16 @@
-import { Suspense, useCallback, useEffect, useRef, type FocusEvent } from 'react';
+import { useCallback, useEffect, useRef, type FocusEvent } from 'react';
 import { STAGING_ID } from '@/core/constants';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import type { LayoutStripTab } from '@/core/store/settings.types';
 import type { BinId } from '@/core/types';
-import { Badge, Tabs } from '@/design-system';
+import { Badge, Button, Tabs } from '@/design-system';
 import { Staging } from '@/features/staging/components/Staging';
 import { useTranslation } from '@/i18n';
+import { BackgroundMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { onRevealBin, revealBin } from '@/shared/events/revealBin';
+import { reloadApp } from '@/shared/pwa/staleRecovery';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 
 const DesignsTray = lazyWithRetry(() =>
@@ -109,9 +111,30 @@ export function LayoutStrip() {
 
   if (tab === 'designs' && !draggingBin) {
     return (
-      <Suspense fallback={<div className="flex-shrink-0 border-t border-stroke px-4">{tabs}</div>}>
+      <BackgroundMountBoundary
+        mountName="DesignsTray"
+        loading={<div className="flex-shrink-0 border-t border-stroke px-4">{tabs}</div>}
+        fallback={
+          <section className="flex-shrink-0 border-t border-stroke bg-surface-secondary">
+            <div className="px-4">{tabs}</div>
+            <div
+              className="flex items-center gap-3 px-4 pb-3 pt-2 text-xs text-content-tertiary"
+              role="alert"
+            >
+              <span>{t('designLinking.tray.loadFailed')}</span>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => reloadApp('designs_tray_chunk_load')}
+              >
+                {t('pwaUpdate.reload')}
+              </Button>
+            </div>
+          </section>
+        }
+      >
         <DesignsTray tabs={tabs} />
-      </Suspense>
+      </BackgroundMountBoundary>
     );
   }
   return <Staging tabs={tabs} />;

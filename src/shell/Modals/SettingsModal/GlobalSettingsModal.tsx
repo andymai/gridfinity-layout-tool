@@ -3,7 +3,7 @@ import { useTranslation } from '@/i18n';
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
-import { DialogMountBoundary } from '@/shell/BackgroundMountBoundary';
+import { DialogMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import type { SettingsTabId } from './types';
 
 const SettingsModal = lazyWithRetry(() =>

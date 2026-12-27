@@ -1,6 +1,6 @@
-import { Suspense } from 'react';
 import { DesignsTrayButton } from '@/features/design-linking/components/DesignsTrayButton';
 import { Grid } from '@/features/grid-editor';
+import { BackgroundMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { CollabGridOverlay } from '@/shell/Collab/CollabGridOverlay';
 
@@ -28,9 +28,9 @@ export function ShellGrid({ shouldShowDrawTutorial }: ShellGridProps) {
       renderMobileToolbar={(fitToScreen) => <MobileGridToolbar onFitToScreen={fitToScreen} />}
       collabOverlay={<CollabGridOverlay />}
       renderSelectedBinAction={(bin) => (
-        <Suspense fallback={null}>
+        <BackgroundMountBoundary mountName="BinDesignButton">
           <BinDesignButton bin={bin} />
-        </Suspense>
+        </BackgroundMountBoundary>
       )}
       renderToolbarAction={renderToolbarAction}
     />

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MultiBinContextMenu } from './MultiBinContextMenu';
 import { resetAllStores } from '@/test/testUtils';
@@ -26,10 +26,12 @@ vi.mock('@/shared/contexts', () => ({
   }),
 }));
 
+const mergeDialog = vi.hoisted(() => ({ loads: true }));
 vi.mock('@/features/design-linking/components/Dialogs/MakeBentoDialog', () => ({
-  MakeBentoDialog: ({ onClose }: { onClose: () => void }) => (
-    <button onClick={onClose}>close merge</button>
-  ),
+  MakeBentoDialog: ({ onClose }: { onClose: () => void }) => {
+    if (!mergeDialog.loads) throw new Error('Failed to fetch dynamically imported module');
+    return <button onClick={onClose}>close merge</button>;
+  },
 }));
 
 vi.mock('@/shared/hooks/useContextMenu', () => ({
@@ -127,6 +129,26 @@ describe('MultiBinContextMenu', () => {
     const close = await screen.findByText('close merge');
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(close);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('says so when the merge dialog does not load, and closes the menu with the message', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mergeDialog.loads = false;
+    onTestFinished(() => {
+      mergeDialog.loads = true;
+      logged.mockRestore();
+    });
+    const onClose = vi.fn();
+    addTestBin(activeLayerId());
+    addTestBin(activeLayerId(), 1);
+    const binIds = useLayoutStore.getState().layout.bins.map((bin) => bin.id);
+    render(<MultiBinContextMenu binIds={binIds} position={{ x: 0, y: 0 }} onClose={onClose} />);
+    fireEvent.click(screen.getByText('mobile.binMenu.mergeIntoOne'));
+
+    expect(await screen.findByRole('dialog', { name: 'errorBoundary.heading' })).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 
