@@ -356,6 +356,8 @@ describe('builds that wait for a face, on the real worker', { timeout: 120_000 }
     const disturbed = await assembly(withLid, interrupted);
 
     expect(interrupted).toHaveBeenCalledTimes(1);
+    // The export catches a failure in here and builds again, so ask for it apart.
+    await expect(interrupted.mock.results[0]?.value).resolves.toBeUndefined();
     expect(undisturbed).toContain('MANIFOLD_SOLID_BREP');
     expect(disturbed === undisturbed).toBe(true);
   });

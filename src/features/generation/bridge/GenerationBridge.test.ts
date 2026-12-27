@@ -2290,6 +2290,25 @@ describe('GenerationBridge', () => {
       }
     );
 
+    it('warms again after a worker gave up a warm before it was ready', async () => {
+      initDelayMs = 3_000;
+      const ready = bridge.init();
+      const worker = getWorker();
+      bridge.warmExport(DEFAULT_BIN_PARAMS);
+      await vi.advanceTimersByTimeAsync(0);
+      worker.simulateResponse({
+        type: 'WARM_DONE',
+        requestId: onlyRequest(worker, 'WARM').payload.requestId,
+      });
+      await vi.advanceTimersByTimeAsync(3_000);
+      await ready;
+      expect(workersCreated).toBe(1);
+
+      bridge.warmExport(DEFAULT_BIN_PARAMS);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(requests(worker, 'WARM')).toHaveLength(2);
+    });
+
     it('warms again on the worker that replaces one that died in a warm', async () => {
       const first = await start();
       bridge.warmExport(DEFAULT_BIN_PARAMS);

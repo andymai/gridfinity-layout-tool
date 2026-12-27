@@ -296,6 +296,9 @@ export class GenerationBridge {
           }
           teardown();
           reject(new Error(event.data.error));
+        } else if (event.data.type === 'WARM_DONE') {
+          // A warm that waits for its fonts gives up when another request comes.
+          if (event.data.requestId === this.warmRequestId) this.warmRequestId = null;
         }
       };
 
