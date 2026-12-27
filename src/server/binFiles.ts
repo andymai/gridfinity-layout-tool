@@ -37,6 +37,12 @@ import {
 } from '@/features/bin-designer/utils/fileNaming';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import { copyOnMove } from '@/features/generation/worker/copyOnMove';
+import {
+  latchOcct,
+  startNewLatch,
+  throwLatchedTrap,
+  trapBehind,
+} from '@/features/generation/worker/kernelTrapLatch';
 import { exportCombinedPieces } from '@/features/generation/worker/generators/combinedExport';
 import type { CombinedExportPieces } from '@/features/generation/worker/generators/combinedExport';
 import { clearBaseplateCaches } from '@/features/generation/worker/generators/baseplateCaches';
@@ -54,7 +60,7 @@ import { exportLayoutFiles } from '@/shell/layoutExport/exportLayoutFiles';
 import { layoutZipBaseName } from '@/shell/layoutExport/layoutExportFiles';
 import type { LoadedDesign } from '@/shell/layoutExport/planLayoutBinExport';
 import { countLayoutBinFiles, layoutFileTooLarge } from '@/shared/plan/layoutPrintFiles';
-import { inProcessBridge, watchTraps } from './inProcessBridge';
+import { inProcessBridge } from './inProcessBridge';
 
 export { designForFiles };
 export type { DesignForFilesRefusal };
@@ -68,6 +74,11 @@ export interface BinFile {
   readonly data: Uint8Array;
   readonly fileName: string;
   readonly contentType: string;
+  /**
+   * The trap of the first try, when this file took a second one, for the caller's log.
+   * As text: the stack of an error object holds the kernel that threw it.
+   */
+  readonly trap?: string;
 }
 
 export interface BinDesign {
@@ -94,7 +105,8 @@ function ensureKernel(): Promise<void> {
   kernelLoad ??= (async () => {
     const wasm = await readFile(kernelWasmPath());
     const kernel = await OcctKernel.init({ wasm });
-    registerKernel('occt-wasm', copyOnMove(OcctWasmAdapter.fromKernel(kernel)));
+    const adapter = copyOnMove(OcctWasmAdapter.fromKernel(kernel));
+    registerKernel('occt-wasm', latchOcct(kernel.getRawKernel(), kernel.getRawModule(), adapter));
   })().catch((e: unknown) => {
     kernelLoad = null;
     throw e;
@@ -151,7 +163,26 @@ function discardKernel(): void {
       // The cache is dropped either way; only the disposal failed.
     }
   }
+  startNewLatch();
 }
+
+/**
+ * Makes a file, and discards the kernel if it trapped. The builders and the layout
+ * export fall back on any error, so a trap can also be behind a file that looks good.
+ */
+async function onSoundKernel(make: () => Promise<BinFile>): Promise<BinFile> {
+  try {
+    const file = await make();
+    throwLatchedTrap();
+    return file;
+  } catch (e) {
+    const cause = trapBehind(e);
+    if (isWasmTrap(cause)) discardKernel();
+    throw cause;
+  }
+}
+
+const textOf = (e: unknown): string => (e instanceof Error ? (e.stack ?? e.message) : String(e));
 
 let exportQueue: Promise<unknown> = Promise.resolve();
 
@@ -159,14 +190,22 @@ let exportQueue: Promise<unknown> = Promise.resolve();
  * One file at a time per instance: the STEP compound reads the bin back from
  * the module-level `getLastSolid` after an await, so an overlapping export
  * would put another design's bin beside this one's companions.
+ *
+ * A trapped file is made once more: a warm instance has the heap of the files
+ * before it, and the new kernel starts with an empty one.
  */
 function queued(make: () => Promise<BinFile>): Promise<BinFile> {
   const run = exportQueue.then(async () => {
     try {
-      return await make();
+      return await onSoundKernel(make);
     } catch (e) {
-      if (isWasmTrap(e)) discardKernel();
-      throw e;
+      if (!isWasmTrap(e)) throw e;
+      const trap = textOf(e);
+      try {
+        return { ...(await onSoundKernel(make)), trap };
+      } catch (again) {
+        throw new Error(`${textOf(again)}\nBefore it, a first try: ${trap}`, { cause: again });
+      }
     }
   });
   exportQueue = run.catch(() => undefined);
@@ -245,7 +284,6 @@ export function makeLayoutFile(
 ): Promise<BinFile> {
   return queued(async () => {
     await ensureKernel();
-    const watched = watchTraps(inProcessBridge(ensureFonts));
     const result = await exportLayoutFiles({
       ...source,
       printSettings: DEFAULT_PRINT_SETTINGS,
@@ -253,11 +291,10 @@ export function makeLayoutFile(
       format,
       zipBaseName: layoutZipBaseName(source.layout.name),
       fileNameConfig: DEFAULT_EXPORT_FILE_NAME_CONFIG,
-      bridge: watched.bridge,
+      bridge: inProcessBridge(ensureFonts),
       pool: null,
       resolveMeshAsset: () => Promise.resolve(null),
     });
-    watched.rethrow();
     if (result.kind === 'nothing') throw new Error('The layout export made no file.');
     return {
       data: new Uint8Array(await result.zip.arrayBuffer()),
