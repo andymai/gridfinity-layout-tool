@@ -39,6 +39,7 @@ export {
   noteResize,
   noteShapedIn,
   noteStored,
+  noteVariantStored,
   resizesIn,
   forgetShapedIn,
   stepOfShape,

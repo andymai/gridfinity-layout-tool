@@ -303,6 +303,37 @@ describe('undo and redo of a linked bin resize', () => {
     }
   );
 
+  it.each(KINDS)(
+    'takes the other bins of a %s along when undo and redo come before it is stored',
+    async (kind) => {
+      await openKind(kind, [{}, {}]);
+      resize(FIRST, { width: 3 });
+      undo();
+      redo();
+      await waitFor(() => expect(sizes()).toEqual(['3x2', '3x2']));
+      expect(await storedWidth()).toBe(3);
+      expect(steps()).toBe(1);
+
+      undo();
+      expect(sizes()).toEqual(['2x2', '2x2']);
+      await waitFor(async () => expect(await storedWidth()).toBe(2));
+      leave();
+    }
+  );
+
+  it.each(KINDS)('has the other bins at each of three quick sizes of a %s', async (kind) => {
+    await openKind(kind, [{}, {}]);
+    for (const width of [3, 4, 5]) resize(FIRST, { width });
+    await waitFor(() => expect(sizes()).toEqual(['5x2', '5x2']));
+
+    for (const width of [4, 3, 2]) {
+      undo();
+      expect(sizes()).toEqual([`${width}x2`, `${width}x2`]);
+      await waitFor(async () => expect(await storedWidth()).toBe(width));
+    }
+    leave();
+  });
+
   describe('of a slanted design', () => {
     afterEach(() => registerLinkedSlantResolver(null));
 
@@ -801,6 +832,69 @@ describe('undo and redo of a linked bin resize', () => {
     expect(sizes()).toEqual(['2x2', '2x2']);
     expect(steps()).toBe(0);
     leave();
+  });
+
+  describe('with a bin of a variant', () => {
+    let variantId: DesignId;
+    const variantWidth = async (): Promise<number | undefined> => {
+      await settleDesignSaves();
+      return expectOk(await loadDesign(variantId)).params?.width;
+    };
+
+    beforeEach(async () => {
+      await open({}, [{}, {}]);
+      const variant = expectOk(await createVariant(id, 'Pens, tall', {}));
+      variantId = variant.id;
+      registerDesign(variant);
+      act(() => {
+        const { layout } = useLayoutStore.getState();
+        const [first, second] = layout.bins;
+        useLayoutStore.setState({
+          layout: { ...layout, bins: [first, { ...second, linkedDesignId: variant.id }] },
+        });
+      });
+    });
+
+    it('leaves that bin alone when the undo comes before the design is stored', async () => {
+      resize(FIRST, { width: 3 });
+      undo();
+      expect((await stored()).width).toBe(2);
+      await new Promise((done) => setTimeout(done, 20));
+      expect(sizes()).toEqual(['2x2', '2x2']);
+      expect(await variantWidth()).toBe(2);
+
+      redo();
+      expect((await stored()).width).toBe(3);
+      expect(sizes()).toEqual(['3x2', '3x2']);
+      expect(await variantWidth()).toBe(3);
+      leave();
+    });
+
+    it('gives the variant back the size that it had before its parent was resized', async () => {
+      const second = binId('bin-1');
+      expectOk(createCqrsMutations(commandBus).updateBin(second, { width: gridUnits(4) }));
+      emitSyncEvent({
+        type: 'bin-resized',
+        binId: second,
+        linkedDesignId: variantId,
+        newDimensions: { width: 4, depth: 2, height: 3 },
+        previousDimensions: { width: 2, depth: 2, height: 3 },
+      });
+      expect(await variantWidth()).toBe(4);
+      resize(FIRST, { width: 3 });
+      await stored();
+      await waitFor(() => expect(sizes()).toEqual(['3x2', '3x2']));
+
+      undo();
+      expect((await stored()).width).toBe(2);
+      expect(sizes()).toEqual(['2x2', '4x2']);
+      expect(await variantWidth()).toBe(4);
+      redo();
+      expect((await stored()).width).toBe(3);
+      expect(sizes()).toEqual(['3x2', '3x2']);
+      expect(await variantWidth()).toBe(3);
+      leave();
+    });
   });
 
   it('takes the new shape of a variant in the same step', async () => {

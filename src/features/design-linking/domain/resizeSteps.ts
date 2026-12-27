@@ -36,6 +36,21 @@ export function noteResize(
   resizes.set(step, inStep.set(id, earlier ? { ...earlier, next: resize.next } : resize));
 }
 
+/** A variant that its parent's resize changed, with a bin of it. It can have had a size that its parent does not know. */
+export function noteVariantStored(
+  step: number,
+  { id, binId }: { readonly id: DesignId; readonly binId: BinId | undefined },
+  from: BinParams,
+  to: BinParams
+): void {
+  const inStep = resizes.get(step);
+  if (inStep && binId && !inStep.has(id)) {
+    const [previous, next] = [extractDesignDimensions(from), extractDesignDimensions(to)];
+    inStep.set(id, { binId, previous, next });
+  }
+  noteStored(step, id, from, to);
+}
+
 export function noteStored(step: number, id: DesignId, from: BinParams, to: BinParams): void {
   const inStep = resizes.get(step);
   const resize = inStep?.get(id);
