@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   filterExceptionForPosthog,
   resetSessionCaptureCounts,
@@ -721,6 +721,64 @@ describe('abandoned aborts', () => {
 
   it('keeps an abort with no reason, which a timeout can also make', () => {
     const e = abortWith('AbortError: signal is aborted without reason');
+    expect(filterExceptionForPosthog(e)).toBe(e);
+  });
+});
+
+describe('scripts that Chrome on iOS injects', () => {
+  const PAGE = 'https://gridfinitylayouttool.com/';
+  const CHROME_IOS =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/151.0.7922.44 Mobile/15E148 Safari/604.1';
+  const SAFARI_IOS =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1';
+
+  const overflow = (...filenames: Array<string | undefined>) => ({
+    event: '$exception',
+    properties: {
+      $exception_list: [
+        {
+          type: 'RangeError',
+          value: 'Maximum call stack size exceeded.',
+          stacktrace: {
+            frames: filenames.map((filename) => ({ function: 'Ck', filename, in_app: true })),
+          },
+        },
+      ],
+    },
+  });
+
+  const browse = (userAgent: string): void => {
+    vi.stubGlobal('navigator', { userAgent });
+    vi.stubGlobal('location', new URL(`${PAGE}designer`));
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['the page', PAGE],
+    ['a page with a query and a hash', `${PAGE}l/abc?from=x.js#y`],
+  ])('drops a throw whose frames all name %s', (_name, filename) => {
+    browse(CHROME_IOS);
+    expect(filterExceptionForPosthog(overflow(filename, filename))).toBeNull();
+  });
+
+  it.each([
+    ['one frame of a script file', [PAGE, `${PAGE}assets/index-abc123.js`]],
+    ['one frame of a script file with a query', [PAGE, `${PAGE}sw.js?dpl=1`]],
+    ['one frame with no file', [PAGE, undefined]],
+    ['a frame of another site', ['https://example.com/']],
+    ['no frames', []],
+  ])('keeps a throw with %s', (_name, filenames) => {
+    browse(CHROME_IOS);
+    const e = overflow(...filenames);
+    expect(filterExceptionForPosthog(e)).toBe(e);
+  });
+
+  it('keeps the same throw in Safari, where a fault of an inline script still reports', () => {
+    browse(SAFARI_IOS);
+    const e = overflow(PAGE, PAGE);
     expect(filterExceptionForPosthog(e)).toBe(e);
   });
 });
