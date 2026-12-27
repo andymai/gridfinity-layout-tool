@@ -878,6 +878,37 @@ describe('runClaim — an item that this device cannot store', () => {
     expect((await runClaim(ctx())).status).toBe('error');
     expect([...layouts.items.keys()]).toEqual(['on-good']);
   });
+
+  it('brings a layout whose baseplate is current here', async () => {
+    serve({ baseplates: ['bp-1'], layouts: ['lay-1'] }, { 'lay-1': { activeBaseplateId: 'bp-1' } });
+    baseplates.items.set('bp-1', { id: 'bp-1', payload: {}, modifiedAt: 1000 });
+
+    expect((await runClaim(ctx())).status).toBe('merged');
+    expect([...layouts.items.keys()]).toEqual(['lay-1']);
+  });
+
+  it('leaves a layout to a later pull when only an older copy of its baseplate came', async () => {
+    serve({ baseplates: ['bp-1'], layouts: ['lay-1'] }, { 'lay-1': { activeBaseplateId: 'bp-1' } });
+    const answer = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('/bp-1') ? envelopeResponse({ baseplate: {}, modifiedAt: 500 }) : answer?.(url)
+    );
+
+    await runClaim(ctx());
+    expect(baseplates.items.get('bp-1')?.modifiedAt).toBe(500);
+    expect(layouts.items.size).toBe(0);
+  });
+
+  it('counts only the failures since the last item that was stored', async () => {
+    serve({ designVersions: ['bad-1', 'bad-2', 'good-1', 'bad-3', 'bad-4', 'good-2'] });
+    vi.mocked(versions.applyRemote).mockImplementation(async (item) => {
+      if (item.id.startsWith('bad')) await cannotStore();
+      versions.items.set(item.id, item);
+    });
+
+    expect((await runClaim(ctx())).status).toBe('error');
+    expect([...versions.items.keys()]).toEqual(['good-1', 'good-2']);
+  });
 });
 
 describe('runClaim — idempotent re-run', () => {

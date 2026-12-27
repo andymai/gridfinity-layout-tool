@@ -303,14 +303,22 @@ async function diffKind(
       }
 
       if (localMtime === undefined || localMtime < entry.modifiedAt) {
-        const outcome = await pullItem(adapter, kind, id, entry, generation, retry);
-        if (outcome === 'later') continue;
-        if (outcome === 'applied') {
+        const { isApplied, isCurrent } = await pullItem(
+          adapter,
+          kind,
+          id,
+          entry,
+          generation,
+          retry
+        );
+        if (isApplied) {
           applied++;
           failuresInARow = 0;
         }
+        if (!isCurrent) continue;
       }
       if (kind === 'baseplates') retry.missingBaseplates.delete(id);
+      if (kind === 'layouts') pullState.waitingLayouts.delete(id);
     } catch (error: unknown) {
       noteFailure(retry, { kind, id, error });
       failuresInARow = countFailure(failuresInARow, error);
@@ -320,7 +328,15 @@ async function diffKind(
   return applied;
 }
 
-/** `'later'` is an item that this pull could not bring and the next one can. */
+interface PullOutcome {
+  isApplied: boolean;
+  /** False while the account has a version that a later pull can still bring. */
+  isCurrent: boolean;
+}
+
+const LATER: PullOutcome = { isApplied: false, isCurrent: false };
+const NOTHING_TO_BRING: PullOutcome = { isApplied: false, isCurrent: true };
+
 async function pullItem(
   adapter: SyncAdapter,
   kind: SyncKind,
@@ -328,28 +344,31 @@ async function pullItem(
   entry: IndexEntry,
   generation: number,
   retry: RetryFlag
-): Promise<'applied' | 'unchanged' | 'later'> {
+): Promise<PullOutcome> {
   const waiting = kind === 'layouts' ? pullState.waitingLayouts.get(id) : undefined;
   if (waiting?.modifiedAt === entry.modifiedAt && retry.missingBaseplates.has(waiting.baseplate)) {
     retry.pending = true;
-    return 'later';
+    return LATER;
   }
   const fetched = await fetchEnvelope(kind, id);
   if (fetched === 'retry') {
     retry.pending = true;
-    return 'later';
+    return LATER;
   }
-  if (!fetched || generation !== pullState.generation) return 'unchanged';
+  if (!fetched || generation !== pullState.generation) return NOTHING_TO_BRING;
+  const isCurrent = !fetched.isStale || fetched.envelope.modifiedAt >= entry.modifiedAt;
   if (fetched.isStale) {
     retry.pending = true;
     // Listed again: an edit can land during the download, and not every
     // adapter compares the times as it writes.
     const held = (await adapter.list()).find((item) => item.id === id);
-    if (held && fetched.envelope.modifiedAt <= held.modifiedAt) return 'unchanged';
-    if (generation !== pullState.generation) return 'unchanged';
+    if (held && fetched.envelope.modifiedAt <= held.modifiedAt) {
+      return { isApplied: false, isCurrent: held.modifiedAt >= entry.modifiedAt };
+    }
+    if (generation !== pullState.generation) return LATER;
   }
   const payload = fetched.envelope[PAYLOAD_KEY[kind]];
-  if (payload === undefined) return 'unchanged';
+  if (payload === undefined) return NOTHING_TO_BRING;
   const baseplate = awaitedBaseplate(kind, payload, retry);
   if (baseplate !== undefined) {
     retry.pending = true;
@@ -357,7 +376,7 @@ async function pullItem(
     if (!fetched.isStale) {
       pullState.waitingLayouts.set(id, { modifiedAt: entry.modifiedAt, baseplate });
     }
-    return 'later';
+    return LATER;
   }
   await trackWrite(
     adapter.applyRemote({
@@ -367,7 +386,7 @@ async function pullItem(
       schemaVersion: fetched.envelope.schemaVersion,
     })
   );
-  return 'applied';
+  return { isApplied: true, isCurrent };
 }
 
 /**

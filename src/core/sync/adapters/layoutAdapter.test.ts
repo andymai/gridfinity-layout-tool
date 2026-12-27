@@ -113,6 +113,43 @@ describe('layoutAdapter placement', () => {
   });
 });
 
+describe('layoutAdapter.applyRemote — when the library cannot be saved', () => {
+  const remote = {
+    id: 'lay-1',
+    payload: { ...minimalLayout('Renamed'), bins: [] } as unknown as Layout,
+    modifiedAt: 2000,
+    schemaVersion: LAYOUT_SCHEMA_VERSION,
+  };
+
+  beforeEach(() => {
+    computePreviewMock.mockReturnValue({ binCount: 0 });
+    saveLayoutAsyncMock.mockResolvedValue({ ok: true });
+    saveLibraryMock.mockResolvedValue({ ok: false, error: { code: 'STORAGE_UNAVAILABLE' } });
+  });
+
+  // A pull compares the times in memory, so without this it would not try again.
+  it('takes the entry back, and sends nothing', async () => {
+    const changes: AdapterChange[] = [];
+    const stop = layoutAdapter.subscribe((change) => changes.push(change));
+    await expect(layoutAdapter.applyRemote(remote)).rejects.toThrow('saveLibrary');
+    await expect(layoutAdapter.applyRemote({ ...remote, id: 'new' })).rejects.toThrow();
+    stop();
+
+    expect(useLibraryStore.getState().library.entries).toEqual([entry('lay-1', 1000)]);
+    expect(changes).toEqual([]);
+  });
+
+  it('keeps a change that landed during the save', async () => {
+    const renamed = entry('lay-1', 3000, 'Edited here');
+    saveLibraryMock.mockImplementation(async () => {
+      setLibrary([renamed]);
+      return { ok: false, error: { code: 'STORAGE_UNAVAILABLE' } };
+    });
+    await expect(layoutAdapter.applyRemote(remote)).rejects.toThrow('saveLibrary');
+    expect(useLibraryStore.getState().library.entries).toEqual([renamed]);
+  });
+});
+
 describe('layoutAdapter.applyRemote — copies the server stored before schema 2', () => {
   const plate = { magnetHoles: false, magnetDiameter: 6, magnetDepth: 2, paddingBack: 21 };
   const local = {

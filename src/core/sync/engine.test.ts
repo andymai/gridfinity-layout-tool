@@ -46,6 +46,7 @@ vi.mock('./apiFetch', async () => {
 
 import * as engine from './engine';
 import { __resetForTests as resetPulls, pullNow } from './poller';
+import { pullState } from './pullState';
 import { useSessionStore } from './session/useSession';
 import { DESIGN_SCHEMA_VERSION, LAYOUT_SCHEMA_VERSION } from './payloadKey';
 import { layoutAdapter } from './adapters/layoutAdapter';
@@ -369,6 +370,23 @@ describe('push: 409 conflict', () => {
     expect(events).toContainEqual(
       expect.objectContaining({ type: 'remote-replaced-local', kind: 'layouts', id: 'lay-1' })
     );
+    expect(await outboxGetAll()).toEqual([]);
+  });
+
+  // Opened without its baseplate, a layout loses the link, and that goes to the account.
+  it('leaves a layout that waits for its baseplate to the pull', async () => {
+    pullState.waitingLayouts.set('lay-1', { modifiedAt: 9000, baseplate: 'bp-1' });
+    const stored = { layout: { activeBaseplateId: 'bp-1' }, modifiedAt: 9000, schemaVersion: 1 };
+    fetchMock.mockResolvedValueOnce(Response.json({ stored }, { status: 409 }));
+    engine.start(adapters);
+    const events: engine.EngineEvent[] = [];
+    engine.onEngineEvent((e) => events.push(e));
+
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    await flush();
+
+    expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
+    expect(events).toEqual([]);
     expect(await outboxGetAll()).toEqual([]);
   });
 

@@ -11,6 +11,7 @@ import {
 } from './outbox';
 import { pullFresh } from './poller';
 import { parseRetryAfter, rateLimitedBackoffMs } from './retryAfter';
+import { waitsForBaseplate } from './pullState';
 import { useSyncStatusStore } from './status';
 import { isKindServed } from './servedKinds';
 import { sharedRead } from './sharedRead';
@@ -396,22 +397,26 @@ async function handleConflict(
   if (stored && typeof stored.modifiedAt === 'number') {
     const payload = stored[PAYLOAD_KEY[kind]];
     if (payload !== undefined) {
-      const copy = {
-        id: entry.id,
-        payload,
-        modifiedAt: stored.modifiedAt,
-        ...(typeof stored.schemaVersion === 'number'
-          ? { schemaVersion: stored.schemaVersion }
-          : {}),
-      };
-      const kept = { local: false };
-      const write = adapter.applyRemote(copy, () => {
-        kept.local = true;
-      });
-      conflictWrites = Promise.all([conflictWrites, write.catch(() => undefined)]).then(
-        () => undefined
-      );
-      await write;
+      // A pull brings this copy together with its baseplate.
+      const waits = kind === 'layouts' && waitsForBaseplate(entry.id, payload);
+      const kept = { local: waits };
+      if (!waits) {
+        const copy = {
+          id: entry.id,
+          payload,
+          modifiedAt: stored.modifiedAt,
+          ...(typeof stored.schemaVersion === 'number'
+            ? { schemaVersion: stored.schemaVersion }
+            : {}),
+        };
+        const write = adapter.applyRemote(copy, () => {
+          kept.local = true;
+        });
+        conflictWrites = Promise.all([conflictWrites, write.catch(() => undefined)]).then(
+          () => undefined
+        );
+        await write;
+      }
       if (!kept.local) {
         emitEngineEvent(s, { type: 'remote-replaced-local', kind, id: entry.id });
       } else if (entry.modifiedAt > stored.modifiedAt) {

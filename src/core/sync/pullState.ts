@@ -1,3 +1,4 @@
+import type { Layout } from '@/core/types';
 import type { SyncKind } from './adapters/types';
 import type { PullResult } from './poller';
 import { resetServedKinds } from './servedKinds';
@@ -34,6 +35,14 @@ export const pullState: {
   unqueued: new Set(),
   waitingLayouts: new Map(),
 };
+
+/** Whether a pull holds this layout back for the baseplate that `payload` names. */
+export function waitsForBaseplate(id: string, payload: unknown): boolean {
+  const baseplate = pullState.waitingLayouts.get(id)?.baseplate;
+  return (
+    baseplate !== undefined && (payload as Partial<Layout> | null)?.activeBaseplateId === baseplate
+  );
+}
 
 // Reset on sign-out: without this the next user's first poll would send
 // the prior user's `lastIndexUpdatedAt` as `If-Modified-Since`. Bumping

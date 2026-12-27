@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { __resetForTests, endPulls, holdPulls, pullFresh, pullNow } from './poller';
-import { pullState } from './pullState';
+import { pullState, waitsForBaseplate } from './pullState';
 import { useSessionStore } from './session/useSession';
 import { useSyncStatusStore } from './status';
 import { __resetForTests as resetFirewallChallenge } from './firewallChallenge';
@@ -853,8 +853,48 @@ describe('envelope fetch failure', () => {
       expect(layouts.applyRemote).not.toHaveBeenCalled();
     });
 
-    // A layout drops its link to a baseplate that is not on the device.
-    it('is stored before the layout that names it when the device does not have it', async () => {
+    // A layout that opens with an older baseplate takes its older settings.
+    it.each([
+      ['has no copy of it', undefined],
+      ['has the same older copy', 1000],
+    ])(
+      'holds a layout until its baseplate is current, when the device %s',
+      async (_name, savedHere) => {
+        const manifest = () =>
+          manifestResponse({
+            baseplates: { 'bp-1': { modifiedAt: 2000, sizeBytes: 100 } },
+            layouts: { 'lay-1': { modifiedAt: 1000, sizeBytes: 100 } },
+            designs: {},
+            indexUpdatedAt: 2000,
+          });
+        const plateAt = (modifiedAt: number) =>
+          envelopeResponse({ baseplate: { v: modifiedAt }, modifiedAt, schemaVersion: 1 }, {});
+        const layout = () =>
+          envelopeResponse({ layout: { activeBaseplateId: 'bp-1' }, modifiedAt: 1000 }, {});
+        if (savedHere !== undefined) {
+          baseplates.items.set('bp-1', { id: 'bp-1', payload: {}, modifiedAt: savedHere });
+        }
+
+        fetchMock
+          .mockResolvedValueOnce(manifest())
+          .mockResolvedValueOnce(stale(plateAt(1000)))
+          .mockResolvedValueOnce(layout());
+        await pullNow(adapters);
+        expect(baseplates.items.get('bp-1')?.modifiedAt).toBe(1000);
+        expect(layouts.items.size).toBe(0);
+
+        fetchMock
+          .mockResolvedValueOnce(manifest())
+          .mockResolvedValueOnce(plateAt(2000))
+          .mockResolvedValueOnce(layout());
+        await pullNow(adapters);
+        expect(baseplates.items.get('bp-1')?.modifiedAt).toBe(2000);
+        expect([...layouts.items.keys()]).toEqual(['lay-1']);
+      }
+    );
+
+    // The server stops the mark after a few minutes, so no layout waits forever.
+    it('releases the layout for an older baseplate that the server no longer marks', async () => {
       fetchMock
         .mockResolvedValueOnce(
           manifestResponse({
@@ -864,21 +904,12 @@ describe('envelope fetch failure', () => {
             indexUpdatedAt: 2000,
           })
         )
+        .mockResolvedValueOnce(envelopeResponse({ baseplate: {}, modifiedAt: 1000 }, {}))
         .mockResolvedValueOnce(
-          stale(
-            envelopeResponse(
-              { baseplate: { v: 1 }, modifiedAt: 1000, schemaVersion: 1 },
-              { modifiedAt: 2000, sizeBytes: 100 }
-            )
-          )
-        )
-        .mockResolvedValueOnce(version(1, 1000));
-
-      expect((await pullNow(adapters)).applied).toBe(2);
-      expect(baseplates.items.get('bp-1')).toMatchObject({ payload: { v: 1 } });
-      expect(vi.mocked(baseplates.applyRemote).mock.invocationCallOrder[0]).toBeLessThan(
-        vi.mocked(layouts.applyRemote).mock.invocationCallOrder[0]
-      );
+          envelopeResponse({ layout: { activeBaseplateId: 'bp-1' }, modifiedAt: 1000 }, {})
+        );
+      await pullNow(adapters);
+      expect([...layouts.items.keys()]).toEqual(['lay-1']);
     });
   });
 
@@ -1148,6 +1179,19 @@ describe('a failure on this device', () => {
           expect(layouts.items.get('lay-1')).toMatchObject({ modifiedAt: 500 });
         }
       );
+    });
+
+    it('is off the waiting list once it is stored', async () => {
+      serve({ baseplates: ['bad'], layouts: ['lay-1'] }, { 'lay-1': plate('bad') });
+      failWrites(baseplates, badItem);
+      await pullNow(adapters);
+      expect(waitsForBaseplate('lay-1', plate('bad'))).toBe(true);
+      expect(waitsForBaseplate('lay-1', plate('other'))).toBe(false);
+      expect(waitsForBaseplate('lay-1', {})).toBe(false);
+
+      failWrites(baseplates, () => undefined);
+      await pullNow(adapters);
+      expect(waitsForBaseplate('lay-1', plate('bad'))).toBe(false);
     });
 
     it('is read again when it changes while it waits', async () => {

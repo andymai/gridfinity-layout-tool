@@ -1,4 +1,3 @@
-import { isErr } from '@/core/result';
 import {
   notePulledCopy,
   noteReloadedCopy,
@@ -18,9 +17,9 @@ import {
   loadLayoutAsync,
   loadLibraryAsync,
   saveLayoutAsync,
-  saveLibrary,
 } from '@/core/storage';
 import type { AdapterChange, AdapterChangeListener, LayoutAdapter, SyncableItem } from './types';
+import { keepLibrary } from './keepLibrary';
 import { syncPersistError } from './persistError';
 import { LAYOUT_SCHEMA_VERSION } from '../payloadKey';
 
@@ -238,10 +237,8 @@ export const layoutAdapter: LayoutAdapter = {
       const nextLibrary: LayoutLibrary = { ...library, entries: nextEntries };
       suppress(item.id);
       useLibraryStore.getState().setLibrary(nextLibrary);
-      const libraryResult = await saveLibrary(nextLibrary);
-      if (isErr(libraryResult)) {
-        throw syncPersistError('saveLibrary', item.id, libraryResult.error);
-      }
+      const takenBack = { to: library, suppress: () => suppress(item.id) };
+      await keepLibrary(nextLibrary, takenBack, 'saveLibrary', item.id);
 
       // If the user is viewing this layout right now, replace what the
       // store has so the UI re-renders. `source: 'remote'` flags the
@@ -280,10 +277,9 @@ export const layoutAdapter: LayoutAdapter = {
       suppress(id);
       useLibraryStore.getState().setLibrary(nextLibrary);
       if (next) openInPlaceOf(id, next);
-      const libraryResult = await saveLibrary(nextLibrary);
-      if (isErr(libraryResult)) {
-        throw syncPersistError('saveLibrary (remote-delete)', id, libraryResult.error);
-      }
+      const { activeLayoutId } = nextLibrary;
+      const takenBack = { to: { ...library, activeLayoutId }, suppress: () => suppress(id) };
+      await keepLibrary(nextLibrary, takenBack, 'saveLibrary (remote-delete)', id);
     });
   },
 

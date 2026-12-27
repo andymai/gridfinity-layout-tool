@@ -328,14 +328,13 @@ async function mergeKind(
       if (!(await write())) return;
       pulled++;
       failuresInARow = 0;
-      if (kind === 'baseplates') gaps.missingBaseplates.delete(id);
     } catch (error: unknown) {
       noteFailure(id, error);
       failuresInARow = countFailure(failuresInARow, error);
     }
   };
 
-  const download = async (id: string): Promise<boolean> => {
+  const download = async (id: string, listedAt: number): Promise<boolean> => {
     const fetched = await fetchEnvelope(kind, id);
     const payload = fetched && envelopePayload(kind, fetched);
     if (!fetched || payload === undefined) return false;
@@ -348,6 +347,10 @@ async function mergeKind(
         schemaVersion: fetched.envelope.schemaVersion,
       })
     );
+    // The server can still send the version from before an overwrite.
+    if (kind === 'baseplates' && fetched.envelope.modifiedAt >= listedAt) {
+      gaps.missingBaseplates.delete(id);
+    }
     return true;
   };
 
@@ -372,7 +375,7 @@ async function mergeKind(
     }
 
     if (!localItem || localItem.modifiedAt < entry.modifiedAt) {
-      await pull(id, () => download(id));
+      await pull(id, () => download(id, entry.modifiedAt));
       continue;
     }
 

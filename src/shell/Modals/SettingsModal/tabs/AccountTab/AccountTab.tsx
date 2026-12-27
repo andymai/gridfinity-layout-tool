@@ -155,9 +155,9 @@ export function AccountTab() {
       <section>
         <h3 className="text-base font-semibold text-content mb-3">{t('account.sync.heading')}</h3>
         <div className="rounded-md border border-stroke-subtle p-4 space-y-2 text-sm text-content-secondary">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <span>{t(`dock.syncStatus${capitalize(sync.state)}` as const)}</span>
-            <span className="text-xs text-content-tertiary">
+            <span className="text-right text-xs text-content-tertiary">
               {sync.lastSyncedAt
                 ? t('account.sync.lastSyncedAt', {
                     time: formatRelative(sync.lastSyncedAt, t),
