@@ -534,6 +534,27 @@ describe('useResponsive', () => {
       expect(seen[2]).toBe(seen[0]);
     });
 
+    it('restarts the resize delay on each resize event', () => {
+      vi.useFakeTimers();
+      installMatchMedia();
+      const { renders, seen } = renderConsumers(1);
+
+      for (const width of [1100, 1200]) {
+        setViewport(width);
+        act(() => {
+          window.dispatchEvent(new Event('resize'));
+          vi.advanceTimersByTime(60);
+        });
+      }
+      expect(renders).toEqual([1]);
+
+      act(() => {
+        vi.advanceTimersByTime(40);
+      });
+      expect(renders).toEqual([2]);
+      expect(seen[0].viewportWidth).toBe(1200);
+    });
+
     it('keeps the object and does not render when no field changed', () => {
       vi.useFakeTimers();
       const { listeners } = installMatchMedia();
