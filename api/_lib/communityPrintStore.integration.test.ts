@@ -13,6 +13,7 @@ import {
   readCommunityPrint,
   saveCommunityPrint,
   syncCommunityPrintCount,
+  withdrawCommunityPrint,
 } from './communityPrintStore.js';
 import type { CommunityPrintRecord } from './communityPrintStore.js';
 import { REPORT_THRESHOLD } from './contentFilter.js';
@@ -193,6 +194,16 @@ describe.skipIf(!REDIS_TEST_URL)('saveCommunityPrint (real Redis)', () => {
     expect(await redis.hget(communityPrintKey(DESIGN, AUTHOR), 'hiddenReasonCategory')).toBe(
       'spam'
     );
+  });
+
+  it('withdraws a print from the public list, and writes nothing for one that is gone', async () => {
+    await withdrawCommunityPrint(redis, DESIGN, AUTHOR);
+    expect(await redis.exists(communityPrintKey(DESIGN, AUTHOR))).toBe(0);
+
+    await saveCommunityPrint(redis, record, account);
+    await withdrawCommunityPrint(redis, DESIGN, AUTHOR);
+    expect((await readCommunityPrint(redis, DESIGN, AUTHOR))?.status).toBe('removed');
+    expect(await listed()).toBeNull();
   });
 
   it('deletes a live print with its places, and keeps a hidden one', async () => {

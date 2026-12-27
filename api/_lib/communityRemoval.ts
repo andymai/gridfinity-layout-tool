@@ -33,8 +33,24 @@ if existed == 1 then
 end
 return existed`;
 
+// One script: a card that a removal deleted must not come back with only a status.
+const WITHDRAW_DESIGN_LUA = `
+if redis.call('EXISTS', KEYS[1]) == 1 then redis.call('HSET', KEYS[1], 'status', 'removed') end
+for i = 2, #KEYS do redis.call('ZREM', KEYS[i], ARGV[1]) end`;
+
 interface RemovalRedis extends Redis {
   communityDesignRemove(numberOfKeys: number, ...keysAndArgs: string[]): Promise<number>;
+  communityDesignWithdraw(numberOfKeys: number, ...keysAndArgs: string[]): Promise<null>;
+}
+
+/** Ends the public view of a design, and keeps all that its removal still needs. */
+export async function withdrawCommunityDesign(redis: Redis, id: string): Promise<void> {
+  const client = redis as RemovalRedis;
+  if (typeof client.communityDesignWithdraw !== 'function') {
+    client.defineCommand('communityDesignWithdraw', { lua: WITHDRAW_DESIGN_LUA });
+  }
+  const keys = [communityDesignKey(id), ...COMMUNITY_INDEX_SORTS.map(communityIndexKey)];
+  await client.communityDesignWithdraw(keys.length, ...keys, id);
 }
 
 /**

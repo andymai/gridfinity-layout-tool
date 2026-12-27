@@ -3,7 +3,7 @@ import type { Redis } from 'ioredis';
 import { ErrorCode, sendError, serverError } from '../_lib/shared.js';
 import { logger } from '../_lib/logger.js';
 import { clearSessionCookie } from '../_lib/cookies.js';
-import { beforeDeadline, deleteBlobs, listBlobPaths } from '../_lib/blobStore.js';
+import { beforeDeadline, deleteBlobs, fewAtOnce, listBlobPaths } from '../_lib/blobStore.js';
 import {
   legacyTombstoneSweptAtKey,
   communityAuthorKey,
@@ -42,9 +42,10 @@ import {
   deleteCommunityPrint,
   readCommunityPrint,
   syncCommunityPrintCount,
+  withdrawCommunityPrint,
   type CommunityPrintRecord,
 } from '../_lib/communityPrintStore.js';
-import { removeCommunityDesignState } from '../_lib/communityRemoval.js';
+import { removeCommunityDesignState, withdrawCommunityDesign } from '../_lib/communityRemoval.js';
 import { deriveAuthorPublicId } from '../_lib/communityIds.js';
 import { dropAccountVersions } from '../_lib/mcp/versionStore.js';
 import { revokeAllGrants } from '../_lib/oauth/store.js';
@@ -84,8 +85,9 @@ const FILES_DEADLINE_MS = 40_000;
  * A file that cannot be deleted does not stop the rest, but the answer is then
  * an error, and a repeat after a new sign-in finishes the work. For that repeat,
  * whatever names a leftover file stays: a published design or a print report
- * keeps its state while one of its files is there. The synced items need no such
- * record, because the prefix finds them. Their indexes always go, or the next
+ * keeps its state while one of its files is there, but out of public view, which
+ * ends before the first file goes. The synced items need no such record, because
+ * the prefix finds them. Their indexes always go, or the next
  * sign-in would list deleted items.
  *
  * The files get FILES_DEADLINE_MS of the 60s that a function may run, so that
@@ -107,25 +109,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     // An error in a later step must not leave an assistant with access.
     await revokeAllGrants(redis, userId);
 
+    const publishedIds = await redis.smembers(communityPublishedKey(userId));
+    for (const id of publishedIds) await withdrawCommunityDesign(redis, id);
+
     // 2. Delete the file of every synced item.
     const syncedGone = await deleteSyncedFiles(redis, userId, deadline);
 
     // 3. Community cascade. The record blob is read first because it names the
     //    designs that a design remixes.
-    const publishedIds = await redis.smembers(communityPublishedKey(userId));
     const records = await Promise.all(
       publishedIds.map((id) => readCommunityDesignSafe(id, userId, deadline))
     );
 
     let designsLeft = 0;
-    for (const [i, id] of publishedIds.entries()) {
+    await fewAtOnce([...publishedIds.entries()], async ([i, id]) => {
       const record = records[i];
       if (await deleteDesignFiles(id, record, deadline)) {
         await removeCommunityDesignState(redis, id, record, userId);
       } else {
         designsLeft += 1;
       }
-    }
+    });
 
     const likedIds = await redis.smembers(communityLikedKey(userId));
     for (const likedId of likedIds) {
@@ -272,6 +276,11 @@ async function deleteSyncedFiles(
   return deleteFiles(refused, [`users/${userId}/`], deadline);
 }
 
+/** A published record names its files by URL, and the store lists them by path. */
+function blobPathOf(target: string): string {
+  return target.startsWith('https://') ? new URL(target).pathname.slice(1) : target;
+}
+
 /**
  * Whether the named files are gone, and all others under the prefixes too. An
  * edit that could not delete the files that it replaced leaves them with
@@ -292,7 +301,9 @@ async function deleteFiles(
       error: error instanceof Error ? error.message : String(error),
     });
   }
-  const left = await deleteBlobs([...new Set([...named, ...(listed ?? [])])], deadline);
+  const paths = new Set(listed);
+  const unlisted = named.filter((target) => !paths.has(blobPathOf(target)));
+  const left = await deleteBlobs([...unlisted, ...paths], deadline);
   return listed !== null && left.length === 0;
 }
 
@@ -350,6 +361,8 @@ async function purgeCommunityPrints(
   for (const designId of designIds) {
     let print: CommunityPrintRecord | null;
     try {
+      await withdrawCommunityPrint(redis, designId, authorPublicId);
+      await syncCommunityPrintCount(redis, designId).catch(() => undefined);
       print = await readCommunityPrint(redis, designId, authorPublicId);
     } catch (error) {
       logger.error('account-delete: community print read failed', {
@@ -378,8 +391,6 @@ async function purgeCommunityPrints(
     }
 
     await deleteCommunityPrint(redis, designId, authorPublicId, userId);
-
-    await syncCommunityPrintCount(redis, designId).catch(() => undefined);
   }
 
   // Every entry must have resolved. Partial success still leaves unreadable

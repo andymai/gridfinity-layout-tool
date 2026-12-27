@@ -114,6 +114,16 @@ const mockRedis = {
     }
     return existed ? 1 : 0;
   }),
+  // Emulate the scripts that end the public view; the two integration suites run the real ones.
+  communityDesignWithdraw: vi.fn(async (numberOfKeys: number, ...rest: string[]) => {
+    const [card, ...indexes] = rest.slice(0, numberOfKeys);
+    redisHashes.get(card)?.set('status', 'removed');
+    for (const index of indexes) await mockRedis.zrem(index, rest[numberOfKeys]);
+  }),
+  communityPrintWithdraw: vi.fn(async (print: string, prints: string, author: string) => {
+    redisHashes.get(print)?.set('status', 'removed');
+    await mockRedis.zrem(prints, author);
+  }),
   oauthConsume: vi.fn(),
   oauthRevokeAll: vi.fn(async (indexKey: string, prefix: string) => {
     for (const id of redisZsets.get(indexKey)?.keys() ?? []) redisStore.delete(`${prefix}${id}`);
@@ -640,6 +650,50 @@ describe('DELETE /api/sync/account', () => {
       expect(redisSets.has(`community:author:${author}`)).toBe(false);
     });
 
+    it('takes a design out of public view before it asks the store for anything', async () => {
+      seedCommunityDesign('cd-1', 'author-1');
+      setSet('community:published:user-1', ['cd-1']);
+      setZset('community:index:newest', { 'cd-1': 1, other: 2 });
+      blobStore.set('users/user-1/layouts/lay-1.json', {});
+      const seen: unknown[] = [];
+      listMock.mockImplementation(async () => {
+        seen.push(redisHashes.get('community:design:cd-1')?.get('status'));
+        throw new Error('refused');
+      });
+
+      expect((await deleteAccount())._status).toBe(500);
+
+      expect(seen[0]).toBe('removed');
+      expect(redisHashes.get('community:design:cd-1')?.get('status')).toBe('removed');
+      expect([...(redisZsets.get('community:index:newest') ?? [])]).toEqual([['other', 2]]);
+      expect(redisSets.get('community:published:user-1')).toEqual(new Set(['cd-1']));
+    });
+
+    it('names each file of a design once, and deletes the files of four designs at a time', async () => {
+      const ids = Array.from({ length: 9 }, (_, i) => `cd-${i + 1}`);
+      for (const id of ids) {
+        seedCommunityDesign(id, 'author-1');
+        blobStore.set(`community/thumbs/${id}-1-0.webp`, {});
+        blobStore.set(`community/meshes/${id}-1.glb`, {});
+      }
+      setSet('community:published:user-1', ids);
+      let running = 0;
+      let mostRunning = 0;
+      delMock.mockImplementation(async (targets) => {
+        running += 1;
+        mostRunning = Math.max(mostRunning, running);
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        for (const target of [targets].flat()) blobStore.delete(target);
+        running -= 1;
+      });
+
+      expect((await deleteAccount())._status).toBe(204);
+
+      expect(blobStore.size).toBe(0);
+      expect(delMock.mock.calls.flatMap(([targets]) => targets)).toHaveLength(3 * ids.length);
+      expect(mostRunning).toBe(4);
+    });
+
     describe('the files that the record of a published design does not name', () => {
       const FILES = ['community/thumbs/cd-1-secret-1-0.webp', 'community/meshes/cd-1-secret-1.glb'];
       const OTHER = 'community/thumbs/cd-10-secret-1-0.webp';
@@ -759,6 +813,15 @@ describe('DELETE /api/sync/account', () => {
 
         acceptAll();
         await expectRepeatToFinish();
+      });
+
+      it('leaves the public list at once, and the count of the design with it', async () => {
+        refuse(THUMB);
+
+        expect((await deleteAccount())._status).toBe(500);
+        expect(redisHashes.get(printKey)?.get('status')).toBe('removed');
+        expect(redisZsets.has('community:prints:design-a')).toBe(false);
+        expect(redisHashes.get(DESIGN_KEY)?.get('prints')).toBe('0');
       });
 
       it('answers an error when the report cannot be read, and a repeat deletes it', async () => {

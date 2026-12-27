@@ -461,7 +461,16 @@ redis.call('ZREM', KEYS[2], ARGV[1])
 redis.call('SREM', KEYS[3], ARGV[2])
 return 1`;
 
+const WITHDRAW_PRINT = `
+if redis.call('EXISTS', KEYS[1]) == 1 then redis.call('HSET', KEYS[1], 'status', 'removed') end
+redis.call('ZREM', KEYS[2], ARGV[1])`;
+
 interface PrintStatusRedis extends Redis {
+  communityPrintWithdraw(
+    printKey: string,
+    printsKey: string,
+    authorPublicId: string
+  ): Promise<null>;
   communityPrintHide(
     printKey: string,
     printsKey: string,
@@ -499,6 +508,23 @@ export async function hideCommunityPrint(
     reasonCategory
   );
   return hidden === 1;
+}
+
+/** Ends the public view of a print in any status. The hash still names its photos. */
+export async function withdrawCommunityPrint(
+  redis: Redis,
+  designId: string,
+  authorPublicId: string
+): Promise<void> {
+  const client = redis as PrintStatusRedis;
+  if (typeof client.communityPrintWithdraw !== 'function') {
+    client.defineCommand('communityPrintWithdraw', { numberOfKeys: 2, lua: WITHDRAW_PRINT });
+  }
+  await client.communityPrintWithdraw(
+    communityPrintKey(designId, authorPublicId),
+    communityPrintsKey(designId),
+    authorPublicId
+  );
 }
 
 /**

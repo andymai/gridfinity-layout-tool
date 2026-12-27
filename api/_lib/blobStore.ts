@@ -298,24 +298,32 @@ const DELETE_BATCH_SIZE = 100;
 const DELETE_CONCURRENCY = 4;
 const DELETE_RETRY_PAUSE_MS = 1000;
 
-async function failedBatches(batches: string[][], deadline: AbortSignal): Promise<string[][]> {
-  const failed: string[][] = [];
-  // The workers share one iterator, so each takes the next batch that is left.
-  const queue = batches.values();
+/** Runs `work` for each item, for as many at a time as the store takes deletes. */
+export async function fewAtOnce<T>(
+  items: readonly T[],
+  work: (item: T) => Promise<void>
+): Promise<void> {
+  // The workers share one iterator, so each takes the next item that is left.
+  const queue = items.values();
   const worker = async (): Promise<void> => {
-    for (const batch of queue) {
-      try {
-        await beforeDeadline(deadline, () => del(batch, { abortSignal: deadline }));
-      } catch (error) {
-        logger.warn('Blob delete failed', {
-          files: batch.length,
-          error: error instanceof Error ? error.message : String(error),
-        });
-        failed.push(batch);
-      }
-    }
+    for (const item of queue) await work(item);
   };
   await Promise.all(Array.from({ length: DELETE_CONCURRENCY }, worker));
+}
+
+async function failedBatches(batches: string[][], deadline: AbortSignal): Promise<string[][]> {
+  const failed: string[][] = [];
+  await fewAtOnce(batches, async (batch) => {
+    try {
+      await beforeDeadline(deadline, () => del(batch, { abortSignal: deadline }));
+    } catch (error) {
+      logger.warn('Blob delete failed', {
+        files: batch.length,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      failed.push(batch);
+    }
+  });
   return failed;
 }
 
