@@ -21,7 +21,7 @@ import { reloadAfter } from '@/shared/pwa/saveBeforeReload';
 import { isSameValue } from '@/shared/utils/isSameValue';
 import { isTurnedPlacement } from '@/shared/utils/placementTurn';
 import type { TFunction } from '@/i18n';
-import { forgetResize, noteImportedStored, resizesIn, sizeAcross } from '../domain';
+import { forgetResize, noteImportedStored, onTopOf, resizesIn, sizeAcross } from '../domain';
 import type { ResizeNotice } from '../domain/resizeWarnings';
 import { emitSyncEvent } from '../events';
 import { completeStep, leftLayout } from './resizeStep';
@@ -187,7 +187,10 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
       // saved as placed, the model would stop turning.
       const turned = turns.get(binId) ?? isTurnedPlacement(previousDimensions, design);
       turns.set(binId, turned);
-      return footprintOf(newDimensions, turned);
+      const asked = footprintOf(newDimensions, turned);
+      if (resized === event) return asked;
+      // Another bin can have changed the other side in this run.
+      return footprintOf(onTopOf(now, footprintOf(previousDimensions, turned), asked), false);
     };
     const reach = (resized: Resize, size: Footprint, from: Footprint, newest?: Resize): void => {
       reached = size;

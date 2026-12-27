@@ -1,6 +1,6 @@
 import { loadDesign, replaceDesignParams } from '@/features/bin-designer';
 import type { BinParams, SavedDesign } from '@/features/bin-designer';
-import { isErr, isOk } from '@/core/result';
+import { isErr } from '@/core/result';
 import type { DesignId } from '@/core/types';
 import { isSameValue } from '@/shared/utils/isSameValue';
 import { acrossStored, resizeLimitBreached, resizesIn } from '../domain';
@@ -9,11 +9,12 @@ import type { BinResizedEvent } from '../events';
 interface Propagated {
   readonly variants: readonly SavedDesign[];
   readonly variantsBefore: ReadonlyMap<DesignId, BinParams>;
+  readonly variantsFailed: readonly DesignId[];
 }
 
 interface OwnSizes {
   readonly variants: readonly SavedDesign[];
-  /** Those that storage left at the size of their parent. */
+  /** Those that storage left at another size. */
   readonly failed: readonly DesignId[];
 }
 
@@ -38,11 +39,11 @@ function ownParams(
  * resize that waits behind it starts from the right size.
  */
 export async function withOwnSizes(
-  { variants, variantsBefore }: Propagated,
+  { variants, variantsBefore, variantsFailed }: Propagated,
   restored: NonNullable<BinResizedEvent['restored']>
 ): Promise<OwnSizes> {
   const own: SavedDesign[] = [];
-  const failed: DesignId[] = [];
+  const failed = [...variantsFailed];
   for (const variant of variants) {
     const params = ownParams(variant, variantsBefore.get(variant.id), restored);
     if (!params || !variant.params || isSameValue(params, variant.params)) {
@@ -61,7 +62,8 @@ export async function withOwnSizes(
     }
     // An edit was stored since its parent wrote it, and stays as it is.
     const edited = await loadDesign(variant.id);
-    if (isOk(edited)) own.push(edited.value);
+    if (isErr(edited)) failed.push(variant.id);
+    own.push(isErr(edited) ? variant : edited.value);
   }
   return { variants: own, failed };
 }

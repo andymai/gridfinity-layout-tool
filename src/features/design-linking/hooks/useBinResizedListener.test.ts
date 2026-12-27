@@ -871,7 +871,8 @@ describe('useBinResizedListener', () => {
       await vi.waitFor(() => expect(events).toHaveLength(1));
       expect(envelopes).toEqual([
         { width: 4, depth: 3 },
-        { width: 2, depth: 3 },
+        // The width of the first bin stays: this one changed its height only.
+        { width: 4, depth: 3 },
       ]);
       off();
       unmount();

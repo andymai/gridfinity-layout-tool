@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { binId, designId } from '@/core/types';
 import type { DesignId } from '@/core/types';
 import {
@@ -27,6 +27,7 @@ describe('withOwnSizes', () => {
   const written = (variants: readonly SavedDesign[], width = 3) => ({
     variants,
     variantsBefore: new Map(variants.map((each) => [each.id, at(width)])),
+    variantsFailed: [],
   });
   const storedParams = async (id: DesignId) => expectOk(await loadDesign(id)).params;
 
@@ -65,9 +66,35 @@ describe('withOwnSizes', () => {
     const patterned = expectOk(await updateDesignParams(variant.id, at(2, { floorPattern })));
     const variantsBefore = new Map([[variant.id, at(3, { floorPattern })]]);
 
-    const { variants } = await withOwnSizes({ variants: [patterned], variantsBefore }, UNDO);
+    const { variants } = await withOwnSizes(
+      { variants: [patterned], variantsBefore, variantsFailed: [] },
+      UNDO
+    );
     expect(variants[0].params?.width).toBe(3);
     expect((await storedParams(variant.id))?.width).toBe(3);
+  });
+
+  it('names a variant that its parent could not write, or that cannot be read again', async () => {
+    noteVariantStored(STEP, { id: variant.id, binId: binId('bin') }, at(4), at(3));
+    expectOk(await updateDesignParams(variant.id, at(2, { height: 6 })));
+    const missed = designId('missed');
+    const { get } = IDBObjectStore.prototype;
+    let reads = 0;
+    const failing = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (
+      this: IDBObjectStore,
+      key: IDBValidKey | IDBKeyRange
+    ) {
+      if (key === variant.id && (reads += 1) > 1) throw new DOMException('gone', 'UnknownError');
+      return get.call(this, key);
+    });
+    onTestFinished(() => failing.mockRestore());
+
+    const { variants, failed } = await withOwnSizes(
+      { ...written([variant]), variantsFailed: [missed] },
+      UNDO
+    );
+    expect(failed).toEqual([missed, variant.id]);
+    expect(variants).toEqual([variant]);
   });
 
   it('keeps an edit of the variant that was stored since its parent wrote it', async () => {

@@ -663,38 +663,64 @@ export async function updateDesignParams(
 /**
  * {@link updateDesignParams} without the variants' announcements, for a caller that can still
  * take the write back: it announces the variants once it keeps the write.
+ *
+ * With `expected`, it writes only while the stored design still holds those params.
  */
 export async function writeDesignParams(
   id: DesignId,
   params: BinParams,
   thumbnail?: string | null,
-  exportFileNameConfig?: ExportFileNameConfig
+  exportFileNameConfig?: ExportFileNameConfig,
+  expected?: BinParams
 ): Promise<Result<WrittenParams, StorageError>> {
-  const before = { name: '' };
+  const before = { name: '', isOvertaken: false };
+  const overtake = (): void => {
+    before.isOvertaken = true;
+  };
   const variantsBefore = new Map<DesignId, BinParams>();
-  const saved = await updateInSaveOrder(id, (current) => {
-    before.name = current.name;
-    return {
-      ...withParams(current, params),
-      ...(thumbnail !== undefined
-        ? { thumbnail, thumbnailState: 'fresh' as const }
-        : { thumbnailState: 'outdated' as const }),
-      ...(exportFileNameConfig !== undefined ? { exportFileNameConfig } : {}),
-    };
-  });
+  const variantsFailed: DesignId[] = [];
+  const saved = await updateInSaveOrder(
+    id,
+    (current) => {
+      if (expected && !sameJson(current.params, expected)) {
+        overtake();
+        return null;
+      }
+      before.name = current.name;
+      return {
+        ...withParams(current, params),
+        ...(thumbnail !== undefined
+          ? { thumbnail, thumbnailState: 'fresh' as const }
+          : { thumbnailState: 'outdated' as const }),
+        ...(exportFileNameConfig !== undefined ? { exportFileNameConfig } : {}),
+      };
+    },
+    expected && !sameJson(params, expected) ? overtake : undefined
+  );
   if (isErr(saved)) return saved;
+  if (before.isOvertaken) {
+    return ok({
+      saved: saved.value,
+      variants: [],
+      variantsBefore,
+      variantsFailed,
+      isOvertaken: true,
+    });
+  }
 
   // Push the change into every variant of this design. Best-effort and never
   // fails the parent's own save: the parent's params are already correct, and a
   // variant that missed one propagation is rebuilt from scratch by the next.
-  const variants = await propagateToVariants(id, params, variantsBefore).catch(
-    (): SavedDesign[] => []
-  );
+  const variants = await propagateToVariants(id, params, {
+    before: variantsBefore,
+    failed: variantsFailed,
+  }).catch((): SavedDesign[] => []);
   const renamed = saved.value.name !== before.name;
   return ok({
     saved: saved.value,
     variants,
     variantsBefore,
+    variantsFailed,
     ...(renamed ? { renamedFrom: before.name } : {}),
   });
 }
@@ -711,6 +737,10 @@ export interface ReplacedParams {
 
 interface WrittenParams extends ReplacedParams, Renamed {
   readonly variantsBefore: ReadonlyMap<DesignId, BinParams>;
+  /** Variants that storage left as they were before this write. */
+  readonly variantsFailed: readonly DesignId[];
+  /** An edit was stored first, so nothing was written. */
+  readonly isOvertaken?: true;
 }
 
 /**
@@ -760,7 +790,7 @@ export async function replaceDesignParams(
 async function propagateToVariants(
   parentId: DesignId,
   nextParams: BinParams,
-  before?: Map<DesignId, BinParams>
+  told?: { readonly before: Map<DesignId, BinParams>; readonly failed: DesignId[] }
 ): Promise<SavedDesign[]> {
   const db = await getDb();
   const all = (await db.getAll(DESIGNS_STORE)) as SavedDesign[];
@@ -771,11 +801,13 @@ async function propagateToVariants(
     // first would otherwise be overwritten by the overrides read above.
     const result = await updateInSaveOrder(variant.id, (current) => {
       if (current.variantOf !== parentId) return null;
-      if (current.params) before?.set(variant.id, current.params);
+      if (current.params) told?.before.set(variant.id, current.params);
       const { params: resolved } = applyOverrides(nextParams, current.overrides);
       return { ...withParams(current, resolved), thumbnailState: 'outdated' };
     });
-    if (isOk(result) && result.value.variantOf === parentId) rewritten.push(result.value);
+    if (isErr(result)) {
+      if (result.error.code !== 'STORAGE_NOT_FOUND') told?.failed.push(variant.id);
+    } else if (result.value.variantOf === parentId) rewritten.push(result.value);
   }
   return rewritten;
 }

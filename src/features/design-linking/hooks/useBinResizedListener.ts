@@ -304,8 +304,14 @@ export function useBinResizedListener(): void {
         linkedDesignId,
         newParams,
         undefined,
-        unsaved?.config
+        unsaved?.config,
+        design.params
       );
+      if (isOk(updateResult) && updateResult.value.isOvertaken) {
+        // Another tab stored an edit since the load, and the size goes onto that one.
+        keepUnsaved();
+        return resizeDesign(event, shownBefore, { turned, now, again });
+      }
       if (isErr(updateResult)) {
         addToastRef.current({
           message: tRef.current('designLinking.toast.designUpdateFailed'),
@@ -332,15 +338,15 @@ export function useBinResizedListener(): void {
       const keepStored = (): void => {
         if (step === undefined || !saved.params) return;
         if (!restored) {
-          noteStored(step, linkedDesignId, base, saved.params);
+          noteStored(step, linkedDesignId, base, saved.params, design.overrides);
           // A variant in the same step has its parent's size before its own resize is stored.
-          for (const { id, params } of variants) {
+          for (const { id, params, overrides } of variants) {
             const before = variantsBefore.get(id);
             if (!params || !before) continue;
             const bin = layoutRef.current.bins.find(
               (b) => b.linkedDesignId === id && sizedByLinkedDesign(b)
             );
-            noteVariantStored(step, { id, binId: bin?.id ?? binId }, before, params);
+            noteVariantStored(step, { id, binId: bin?.id ?? binId }, before, params, overrides);
           }
         }
         for (const { id, params } of [saved, ...variants]) {

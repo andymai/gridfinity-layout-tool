@@ -8,12 +8,19 @@ import { isSameValue } from '@/shared/utils/isSameValue';
 import type { SyncableDimensions } from '../types';
 import { extractDesignDimensions } from './syncOperations';
 
+type Claims = DesignOverrides['dimensions'];
+
 export interface DesignResize {
   readonly binId: BinId;
   readonly previous: SyncableDimensions;
   readonly next: SyncableDimensions;
   /** The design on both sides, once it is stored. */
-  readonly stored?: { readonly from: BinParams; readonly to: BinParams };
+  readonly stored?: {
+    readonly from: BinParams;
+    readonly to: BinParams;
+    /** The sizes that a variant had claimed by then. */
+    readonly claims?: Claims;
+  };
   /** The same for an imported model, in its own axes: its bin can stand turned or have another size. */
   readonly importedStored?: {
     readonly from: SyncableDimensions;
@@ -72,23 +79,30 @@ export function noteVariantStored(
   step: number,
   { id, binId }: { readonly id: DesignId; readonly binId: BinId },
   from: BinParams,
-  to: BinParams
+  to: BinParams,
+  overrides?: DesignOverrides
 ): void {
   const inStep = resizes.get(step);
   if (inStep && !inStep.has(id)) {
     const [previous, next] = [extractDesignDimensions(from), extractDesignDimensions(to)];
     inStep.set(id, { binId, previous, next });
   }
-  noteStored(step, id, from, to);
+  noteStored(step, id, from, to, overrides);
 }
 
-export function noteStored(step: number, id: DesignId, from: BinParams, to: BinParams): void {
+export function noteStored(
+  step: number,
+  id: DesignId,
+  from: BinParams,
+  to: BinParams,
+  overrides?: DesignOverrides
+): void {
   const inStep = resizes.get(step);
   const resize = inStep?.get(id);
   if (!inStep || !resize) return;
-  const before = resize.stored?.from ?? from;
+  const { from: before, claims } = resize.stored ?? { from, claims: overrides?.dimensions };
   // A variant can get the size from its parent in the same step, and then the undo of the parent takes it back.
-  const stored = isSameValue(before, to) ? undefined : { from: before, to };
+  const stored = isSameValue(before, to) ? undefined : { from: before, to, claims };
   inStep.set(id, { ...resize, stored });
 }
 
@@ -158,19 +172,21 @@ export function acrossResize(params: BinParams, here: BinParams, there: BinParam
   return paramsAtSize({ ...resized, ...restored }, size);
 }
 
-/** `overrides` are those of a variant. A size that it claimed since the resize stays, as with any write of its parent. */
+/** `overrides` are those of a variant. A size that it claimed since the resize stays, also when the resize gave it that size. */
 export function acrossStored(
   params: BinParams,
-  { from, to }: NonNullable<DesignResize['stored']>,
+  { from, to, claims }: NonNullable<DesignResize['stored']>,
   direction: 'undo' | 'redo',
   overrides: DesignOverrides | undefined
 ): BinParams {
   const [here, there] = direction === 'undo' ? [to, from] : [from, to];
   const restored = acrossResize(params, here, there);
-  const claimed = extractDesignDimensions(applyOverrides(here, overrides).params);
-  return isSameValue(claimed, extractDesignDimensions(here))
+  const since = Object.entries(overrides?.dimensions ?? {}).filter(
+    ([side, size]) => size !== undefined && size !== claims?.[side as keyof NonNullable<Claims>]
+  );
+  return since.length === 0
     ? restored
-    : applyOverrides(restored, overrides).params;
+    : applyOverrides(restored, { dimensions: Object.fromEntries(since) }).params;
 }
 
 type Shape = Pick<BinParams, 'width' | 'depth' | 'cellMask'>;

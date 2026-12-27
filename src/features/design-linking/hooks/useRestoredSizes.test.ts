@@ -632,6 +632,66 @@ describe('undo and redo of a linked bin resize', () => {
     leave();
   });
 
+  it.each(KINDS)('has both sides when two bins of a %s get one each at once', async (kind) => {
+    await openKind(kind, [{}, {}]);
+    const footprint = async (): Promise<string> => {
+      await settleDesignSaves();
+      const { params, envelope } = expectOk(await loadDesign(id));
+      const { width, depth } = params ?? envelope ?? {};
+      return `${width}x${depth}`;
+    };
+    resize(FIRST, { width: 3 });
+    resize(binId('bin-1'), { depth: 4 });
+    resize(FIRST, { width: 5 });
+    await waitFor(() => expect(sizes()).toEqual(['5x4', '5x4']));
+    expect(await footprint()).toBe('5x4');
+
+    for (const size of ['3x4', '3x2', '2x2']) {
+      undo();
+      expect(await footprint()).toBe(size);
+      expect(sizes()).toEqual([size, size]);
+    }
+    leave();
+  });
+
+  it.each(['a resize', 'its undo'])(
+    'keeps an edit that another tab stores while the design waits for %s',
+    async (during) => {
+      await open({});
+      if (during === 'its undo') {
+        resize(FIRST, { width: 3 });
+        await stored();
+      }
+      const { get } = IDBObjectStore.prototype;
+      const edit = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(function (
+        this: IDBObjectStore,
+        key: IDBValidKey | IDBKeyRange
+      ) {
+        const request = get.call(this, key);
+        request.addEventListener('success', () => {
+          const row = structuredClone(request.result as SavedDesign);
+          const store = request.transaction?.db
+            .transaction(this.name, 'readwrite')
+            .objectStore(this.name);
+          store?.put({
+            ...row,
+            params: { ...row.params, wallThickness: 2.4 },
+            updatedAt: new Date(Date.now() + 1000).toISOString(),
+          });
+        });
+        return request;
+      });
+      if (during === 'its undo') undo();
+      else resize(FIRST, { width: 3 });
+
+      const width = during === 'its undo' ? 2 : 3;
+      expect(await stored()).toMatchObject({ width, wallThickness: 2.4 });
+      expect(sizes()).toEqual([`${width}x2`]);
+      edit.mockRestore();
+      leave();
+    }
+  );
+
   it('gives every bin the size that the design kept when a newer resize is refused', async () => {
     const floorPattern = { ...DEFAULT_FLOOR_PATTERN_CONFIG, enabled: true };
     await open({ floorPattern }, [{}, { x: gridUnits(20) }, {}]);
@@ -1669,6 +1729,48 @@ describe('undo and redo of a linked bin resize', () => {
       redo();
       expect((await stored()).width).toBe(3);
       expect(await variantWidth()).toBe(5);
+      leave();
+    });
+
+    it('keeps a width that the variant claimed since, also the one that the resize gave it', async () => {
+      resize(FIRST, { width: 3 });
+      expect(await variantWidth()).toBe(3);
+      expectOk(await updateVariantOverrides(variantId, { dimensions: { width: 3 } }));
+
+      undo();
+      expect((await stored()).width).toBe(2);
+      expect(await variantWidth()).toBe(3);
+      leave();
+    });
+
+    it('gives the variant a size back that its older claim does not name', async () => {
+      expectOk(await updateVariantOverrides(variantId, { dimensions: { width: 2 } }));
+      await giveVariantItsOwnWidth();
+      resize(FIRST, { width: 3 });
+      await stored();
+      expect(await variantWidth()).toBe(2);
+
+      undo();
+      expect((await stored()).width).toBe(2);
+      expect(await variantWidth()).toBe(4);
+      expect(sizes()).toEqual(['2x2', '4x2']);
+      leave();
+    });
+
+    it('says so when the variant cannot follow the undo of its parent', async () => {
+      const failing = onDesignWrite(variantId, {
+        2: () => {
+          throw new DOMException('full', 'QuotaExceededError');
+        },
+      });
+      resize(FIRST, { width: 3 });
+      undo();
+      expect((await stored()).width).toBe(2);
+      expect(await variantWidth()).toBe(3);
+      failing.mockRestore();
+
+      const errors = useToastStore.getState().toasts.filter((toast) => toast.type === 'error');
+      expect(errors.map((toast) => toast.message)).toEqual(['Failed to update linked design']);
       leave();
     });
 
