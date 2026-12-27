@@ -60,12 +60,12 @@ The Layout Tool sends a change about 3 seconds after you stop. While the tab is 
 
 The account button shows the state of the sync:
 
-| Status                            | What it tells you                                      |
-| --------------------------------- | ------------------------------------------------------ |
-| <Ui k="dock.syncStatusIdle" />    | Your account has all your changes.                     |
-| <Ui k="dock.syncStatusSyncing" /> | The Layout Tool sends or gets changes at this moment.  |
-| <Ui k="dock.syncStatusOffline" /> | No connection. Your changes wait in the browser.       |
-| <Ui k="dock.syncStatusError" />   | The last sync failed. The Account tab shows the error. |
+| Status                            | What it tells you                                                                                   |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| <Ui k="dock.syncStatusIdle" />    | Your account has all your changes.                                                                  |
+| <Ui k="dock.syncStatusSyncing" /> | The Layout Tool sends or gets changes at this moment.                                               |
+| <Ui k="dock.syncStatusOffline" /> | No connection, or the server can't take the change at the moment. Your changes wait in the browser. |
+| <Ui k="dock.syncStatusError" />   | The last sync failed. The Account tab shows the error.                                              |
 
 For more detail, open Settings > <Ui k="settings.tabs.account" />. Its <Ui k="account.sync.heading" /> section shows the time of the last sync and how many changes wait to upload.
 
@@ -139,7 +139,7 @@ Each account has a limit for each kind of item. See [What syncs](#what-syncs). T
 
 Edit the item again to send it again. Your change stays in this browser. For the details, open Settings > <Ui k="settings.tabs.account" />, where <Ui k="account.sync.heading" /> shows the last error.
 
-After a network or server problem, the Layout Tool tries again by itself. When the tries run out, or the server refuses the change, it stops and tells you.
+After a network problem, the Layout Tool tries again by itself until the connection is back. It stops and tells you in two cases: the server gives an error 8 times for the same change, or the server refuses the change.
 
 ### Your latest edits to a layout disappear
 
