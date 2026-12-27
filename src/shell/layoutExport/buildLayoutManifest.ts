@@ -60,6 +60,12 @@ export interface ManifestBinEntry {
   readonly placeFits?: readonly PlaceFit[];
 }
 
+/** The bins of one design that the export skipped. */
+export interface ManifestSkippedBins {
+  readonly designName: string;
+  readonly positions: readonly GridPosition[];
+}
+
 export interface ManifestSkipped {
   /** Grid bins with no linked design (no printable geometry). */
   readonly unlinkedBins: number;
@@ -68,11 +74,9 @@ export interface ManifestSkipped {
   /** Linked design ids that failed to load (deleted/stale). */
   readonly missingDesigns: number;
   /** Bins that cannot be built in this layout's units, by design. */
-  readonly unbuildable?: readonly {
-    readonly designName: string;
+  readonly unbuildable?: readonly (ManifestSkippedBins & {
     readonly problem: PlacedBuildProblem;
-    readonly positions: readonly GridPosition[];
-  }[];
+  })[];
   /** Imported-mesh designs skipped under STEP (a mesh has no BREP solid). */
   readonly meshDesignsStepSkipped?: number;
   /**
@@ -82,6 +86,8 @@ export interface ManifestSkipped {
    * throw on the first such bin and take the whole layout with it.
    */
   readonly imprintDesignsStepSkipped?: number;
+  /** Bins on which the 3D engine crashed, by design. */
+  readonly crashedDesigns?: readonly ManifestSkippedBins[];
 }
 
 /** One design's plates in a sheet family. */
@@ -166,6 +172,11 @@ function positionList(positions: readonly GridPosition[]): string {
   const hidden = positions.length - shown.length;
   if (hidden > 0) coords.push(`+${hidden} more`);
   return coords.join(', ');
+}
+
+function skippedBins({ designName, positions }: ManifestSkippedBins, why: string): string {
+  const count = `${positions.length} ${plural(positions.length, 'bin')}`;
+  return `  ${count} of ${designName} skipped (${why}): ${positionList(positions)}.`;
 }
 
 /** `bins/box_2x2x3.stl` → `bins/box_2x2x3/`, the folder a split bin's pieces
@@ -353,10 +364,8 @@ export function buildLayoutManifest(input: LayoutManifestInput): string {
       `  ${skipped.missingDesigns} linked ${plural(skipped.missingDesigns, 'design')} skipped (could not be loaded).`
     );
   }
-  for (const { designName, problem, positions } of skipped.unbuildable ?? []) {
-    skippedLines.push(
-      `  ${positions.length} ${plural(positions.length, 'bin')} of ${designName} skipped (${UNBUILDABLE_REASONS[problem]}): ${positionList(positions)}.`
-    );
+  for (const bins of skipped.unbuildable ?? []) {
+    skippedLines.push(skippedBins(bins, UNBUILDABLE_REASONS[bins.problem]));
   }
   if (skipped.meshDesignsStepSkipped !== undefined && skipped.meshDesignsStepSkipped > 0) {
     skippedLines.push(
@@ -367,6 +376,9 @@ export function buildLayoutManifest(input: LayoutManifestInput): string {
     skippedLines.push(
       `  ${skipped.imprintDesignsStepSkipped} ${plural(skipped.imprintDesignsStepSkipped, 'design')} skipped (STEP is not available for mesh imprint cutouts — export STL or 3MF).`
     );
+  }
+  for (const bins of skipped.crashedDesigns ?? []) {
+    skippedLines.push(skippedBins(bins, 'the 3D engine crashed'));
   }
   if (skippedLines.length > 0) {
     lines.push('─── Skipped ─────────────────────────────────────', '');

@@ -7,18 +7,23 @@ import { createTestLayout, createTestBin, resetAllStores } from '@/test/testUtil
 import { binId, designId, heightUnits } from '@/core/types';
 import { useLibraryStore, useToastStore } from '@/core/store';
 import type { BinDesignsOutcome } from './createBinDesigns';
+import type { LayoutExportOutcome } from './useLayoutExport';
 import { LayoutExportDialog } from './LayoutExportDialog';
 
 // Capture what the shared dialog is asked to render rather than asserting on
 // its internals — the branch under test is which empty-state copy is chosen.
 const exportDialogProps = vi.fn();
 const shouldPromptSupport = vi.fn<() => boolean>();
+const recordExport = vi.fn();
 vi.mock('@/shared/components/ExportDialog', () => ({
   ExportDialog: (props: Record<string, unknown>) => {
     exportDialogProps(props);
     return null;
   },
   ExportSupportPrompt: () => null,
+  recordExport: () => {
+    recordExport();
+  },
   recordExportAndShouldPromptSupport: () => shouldPromptSupport(),
 }));
 
@@ -33,7 +38,7 @@ vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
   trackExportOpened,
 }));
 
-const exportLayout = vi.fn<() => Promise<boolean>>();
+const exportLayout = vi.fn<() => Promise<LayoutExportOutcome>>();
 vi.mock('./useLayoutExport', () => ({
   useLayoutExport: () => ({
     isExporting: false,
@@ -54,6 +59,7 @@ describe('LayoutExportDialog', () => {
   beforeEach(() => {
     exportDialogProps.mockClear();
     shouldPromptSupport.mockReset();
+    recordExport.mockClear();
     exportLayout.mockReset();
     trackExportOpened.mockClear();
     createBinDesigns.mockReset();
@@ -263,7 +269,7 @@ describe('LayoutExportDialog', () => {
     }
 
     it('shows the support view when the gate allows it', async () => {
-      exportLayout.mockResolvedValue(true);
+      exportLayout.mockResolvedValue('delivered');
       shouldPromptSupport.mockReturnValue(true);
       const onClose = renderLinked();
 
@@ -275,9 +281,9 @@ describe('LayoutExportDialog', () => {
     });
 
     it('names the file that downloaded, even if the name changes during export', async () => {
-      let finish: (ok: boolean) => void = () => {};
+      let finish: (outcome: LayoutExportOutcome) => void = () => {};
       exportLayout.mockReturnValue(
-        new Promise<boolean>((resolve) => {
+        new Promise<LayoutExportOutcome>((resolve) => {
           finish = resolve;
         })
       );
@@ -297,7 +303,7 @@ describe('LayoutExportDialog', () => {
         });
       });
       await act(async () => {
-        finish(true);
+        finish('delivered');
         await pending;
       });
 
@@ -307,7 +313,7 @@ describe('LayoutExportDialog', () => {
     });
 
     it('closes as before when the gate declines', async () => {
-      exportLayout.mockResolvedValue(true);
+      exportLayout.mockResolvedValue('delivered');
       shouldPromptSupport.mockReturnValue(false);
       const onClose = renderLinked();
 
@@ -317,13 +323,27 @@ describe('LayoutExportDialog', () => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 
+    it('counts an export that left bins out, and closes with no support ask', async () => {
+      exportLayout.mockResolvedValue('binsLeftOut');
+      shouldPromptSupport.mockReturnValue(true);
+      const onClose = renderLinked();
+
+      await download();
+
+      expect(recordExport).toHaveBeenCalledTimes(1);
+      expect(shouldPromptSupport).not.toHaveBeenCalled();
+      expect(lastProps().exported).toBe(false);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
     it('neither counts nor closes a failed export', async () => {
-      exportLayout.mockResolvedValue(false);
+      exportLayout.mockResolvedValue('failed');
       const onClose = renderLinked();
 
       await download();
 
       expect(shouldPromptSupport).not.toHaveBeenCalled();
+      expect(recordExport).not.toHaveBeenCalled();
       expect(onClose).not.toHaveBeenCalled();
     });
   });

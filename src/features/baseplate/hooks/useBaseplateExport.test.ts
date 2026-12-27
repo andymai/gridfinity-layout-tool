@@ -1,13 +1,17 @@
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { resetAllStores } from '@/test/testUtils';
 import { useBaseplatePageStore } from '../store/baseplatePageStore';
 import { useBaseplateExport } from './useBaseplateExport';
 import type { BaseplateTiling } from '../types/tiling';
 
-vi.mock('@/shared/generation/bridge', () => ({
-  getActiveBridge: () => ({}),
+const h = vi.hoisted(() => ({ exportBaseplate: vi.fn(), deliverExport: vi.fn() }));
+
+vi.mock('@/shared/exportDestination/deliverExport', () => ({ deliverExport: h.deliverExport }));
+vi.mock('@/shared/generation/bridge', async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  getActiveBridge: () => ({ exportBaseplate: h.exportBaseplate }),
   workerPoolManager: { get: () => null },
   bridgeManager: {
     engineReady: true,
@@ -85,5 +89,18 @@ describe('useBaseplateExport', () => {
       .setTiling(tiling([{ label: 'A1', overWidthMm: 80, overDepthMm: 0 }]));
     const { result } = renderHook(() => useBaseplateExport());
     expect(result.current.canExport).toBe(false);
+  });
+
+  it('builds a plate once more when its worker crashed', async () => {
+    const crash = Object.assign(new Error('Geometry kernel crashed'), { code: 'KERNEL_CRASHED' });
+    h.exportBaseplate.mockResolvedValue({ data: new ArrayBuffer(84) }).mockRejectedValueOnce(crash);
+    const { result } = renderHook(() => useBaseplateExport());
+
+    await act(async () => {
+      expect(await result.current.downloadBaseplate('stl', false)).toBe(true);
+    });
+
+    expect(h.exportBaseplate).toHaveBeenCalledTimes(2);
+    expect(h.deliverExport).toHaveBeenCalledOnce();
   });
 });

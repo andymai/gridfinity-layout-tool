@@ -49,6 +49,10 @@ export interface LoadedDesign {
 }
 
 export interface LayoutExportable {
+  readonly designId: DesignId;
+  readonly designName: string;
+  /** The layout bins that this file is for, by column and then by row. */
+  readonly bins: readonly Bin[];
   readonly params: BinParams;
   /** ZIP path for the design's main body, e.g. `bins/box_1x1x6.stl`. */
   readonly path: string;
@@ -64,7 +68,6 @@ export interface LayoutExportable {
    * (the bin designer refuses split STEP for the same reason).
    */
   readonly split: BinSplit | null;
-  readonly quantity: number;
 }
 
 /** An imported-mesh design to export: the stored asset IS the geometry —
@@ -108,6 +111,10 @@ function wholeCompanions(companions: readonly string[]): string[] {
   return companions.filter((c) => c === 'feet');
 }
 
+export function positionsOf(bins: readonly Bin[]): { x: number; y: number }[] {
+  return bins.map(({ x, y }) => ({ x, y }));
+}
+
 function withCount(name: string, quantity: number): string {
   if (quantity <= 1) return name;
   const dot = name.lastIndexOf('.');
@@ -122,14 +129,13 @@ interface BinExportGroup {
   readonly placeFits: readonly PlaceFit[];
   /** The layout label printed in the design's blank caption; null when it prints its own. */
   readonly caption: string | null;
-  quantity: number;
   /**
-   * Every grid position this group's mesh is placed at. A group is keyed by
-   * (design, resolved overhang), so identical extended bins share one file and
-   * one file legitimately serves several positions. Sorted so the first entry is
-   * a deterministic naming anchor regardless of bin iteration order.
+   * Every bin that this group's mesh is for. A group is keyed by (design,
+   * resolved overhang), so identical extended bins share one file and one file
+   * legitimately serves several positions. Sorted so the first entry is a
+   * deterministic naming anchor regardless of bin iteration order.
    */
-  positions: { x: number; y: number }[];
+  readonly bins: Bin[];
 }
 
 export interface LayoutBinExportInput {
@@ -225,8 +231,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
     }
     const existing = groups.get(key);
     if (existing) {
-      existing.quantity++;
-      existing.positions.push({ x: b.x, y: b.y });
+      existing.bins.push(b);
       continue;
     }
     const group: BinExportGroup = {
@@ -234,8 +239,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       params,
       placeFits,
       caption,
-      quantity: 1,
-      positions: [{ x: b.x, y: b.y }],
+      bins: [b],
     };
     groups.set(key, group);
     usable.push(group);
@@ -244,7 +248,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
   // Sort so the naming anchor (and the manifest listing) don't depend on the
   // order bins happen to appear in the layout.
   for (const g of groups.values()) {
-    g.positions.sort((a, b) => a.x - b.x || a.y - b.y);
+    g.bins.sort((a, b) => a.x - b.x || a.y - b.y);
   }
 
   // Group linked bins on imported-mesh designs by design id (no overhang or
@@ -303,7 +307,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
         u.design.exportFileNameConfig ?? fileNameConfig,
         u.design.name
       );
-      return withCount(placedFileName(generated, u, u.positions[0]), u.quantity);
+      return withCount(placedFileName(generated, u, u.bins[0]), u.bins.length);
     }),
     ...meshUsable.map((m) =>
       withCount(
@@ -327,11 +331,13 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
   const companions = usable.map((u) => binCompanions(u.params));
   const bedFits = usable.map((u) => binBedFit(u.params, printBed.widthMm, printBed.depthMm));
   const exportable = usable.map((u, i) => ({
+    designId: u.design.id,
+    designName: u.design.name,
+    bins: u.bins,
     params: u.params,
     path: paths[i],
     companions: companions[i],
     split: planBinSplit(u.params, bedFits[i], printBed, input.appSplitMode ?? 'equal'),
-    quantity: u.quantity,
   }));
 
   let totalGrams = 0;
@@ -347,8 +353,8 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       u.params.gridUnitMmY,
       u.params.base.lowProfile === true
     );
-    totalGrams += est.gramsFilament * u.quantity;
-    totalMinutes += est.printTimeMinutes * u.quantity;
+    totalGrams += est.gramsFilament * u.bins.length;
+    totalMinutes += est.printTimeMinutes * u.bins.length;
     const split = exportable[i].split;
     return {
       path: paths[i],
@@ -356,7 +362,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       widthUnits: u.params.width,
       depthUnits: u.params.depth,
       heightUnits: u.params.height,
-      quantity: u.quantity,
+      quantity: u.bins.length,
       filamentGrams: est.gramsFilament,
       printTimeMinutes: est.printTimeMinutes,
       companions: companions[i],
@@ -370,7 +376,9 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
           }
         : {}),
       ...(bedFits[i].keptWhole ? { keptWhole: true } : {}),
-      ...(u.placeFits.length > 0 ? { atPositions: u.positions, placeFits: u.placeFits } : {}),
+      ...(u.placeFits.length > 0
+        ? { atPositions: positionsOf(u.bins), placeFits: u.placeFits }
+        : {}),
     };
   });
 
@@ -464,7 +472,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
       unbuildable: [...unbuildable.values()].map(({ id, problem, bins: skipped }) => ({
         designName: designById.get(id)?.name ?? '',
         problem,
-        positions: skipped.map(({ x, y }) => ({ x, y })),
+        positions: positionsOf(skipped),
       })),
       meshDesignsStepSkipped,
       imprintDesignsStepSkipped: imprintStepSkipped.size,
