@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Redis } from 'ioredis';
 import {
   clearCommunityCoverIfFromPhotos,
+  communityPrintBlobPrefix,
   communityPrintPhotoBlobPath,
+  communityPrintThumbBlobPath,
   countCommunityPrints,
   deleteCommunityPrint,
   listCommunityPrinterIds,
@@ -13,6 +15,7 @@ import {
   type CommunityPrintRecord,
 } from './communityPrintStore.js';
 import { communityDesignKey } from './redisKeys.js';
+import { coverScripts } from './testing/coverScripts.js';
 
 const blobMocks = vi.hoisted(() => ({ getJson: vi.fn(), putJson: vi.fn(), deleteBlob: vi.fn() }));
 vi.mock('./blobStore.js', () => blobMocks);
@@ -97,6 +100,16 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+});
+
+describe('communityPrintBlobPrefix', () => {
+  it('starts the path of each photo and thumbnail, at every revision', () => {
+    const prefix = communityPrintBlobPrefix(DESIGN_ID, AUTHOR);
+    for (const rev of [1, 2]) {
+      expect(communityPrintPhotoBlobPath(DESIGN_ID, AUTHOR, rev, 0).startsWith(prefix)).toBe(true);
+      expect(communityPrintThumbBlobPath(DESIGN_ID, AUTHOR, rev, 0).startsWith(prefix)).toBe(true);
+    }
+  });
 });
 
 describe('communityPrintPhotoBlobPath', () => {
@@ -540,7 +553,7 @@ describe('clearCommunityCoverIfFromPhotos', () => {
   function redisWithCover(cover: string | null) {
     const hget = vi.fn(async () => cover);
     const hset = vi.fn(async () => 1);
-    return { redis: { hget, hset } as unknown as Redis, hset };
+    return { redis: { hget, hset, ...coverScripts({ hget, hset }) } as unknown as Redis, hset };
   }
 
   beforeEach(() => {

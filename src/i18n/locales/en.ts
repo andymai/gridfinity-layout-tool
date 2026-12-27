@@ -432,7 +432,10 @@ const en: Record<string, string> = {
   'account.deleteAccount.button': 'Delete account',
   'account.deleteAccount.description':
     'Permanently delete your account, every synced layout, and every synced bin design. Local copies on this device are kept.',
-  'account.deleteAccount.errorToast': "Couldn't delete your account: {message}",
+  'account.deleteAccount.errorToast':
+    "Couldn't delete your account. Check your connection, then try again in a minute.",
+  'account.deleteAccount.unfinished':
+    "Your account isn't completely deleted. Some of your files may still be on our servers. Sign in again, then delete your account once more.",
 
   // Multi-device sync toasts (engine + poller surface results here)
   'sync.conflictPulled': 'Layout updated from another device.',
@@ -462,6 +465,8 @@ const en: Record<string, string> = {
   'syncDialog.deleteAccount.localNoteUncounted':
     'Your local layouts and designs on this device will be kept. Clear your browser data if you want to remove them too.',
   'syncDialog.deleteAccount.confirm': 'Delete account',
+  'syncDialog.deleteAccount.deleting':
+    'Deleting your account. This can take a minute. Keep this page open.',
   'syncDialog.accountMismatch.title': 'Different account',
   'syncDialog.accountMismatch.message':
     'The {count} layouts and designs on this device were last linked to a different account. Add them to {account}, or discard?',

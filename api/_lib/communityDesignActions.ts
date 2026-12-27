@@ -27,7 +27,11 @@ import {
   toggleCommunityLike,
 } from './communityStore.js';
 import { parseReportBody } from './communityValidation.js';
-import { readCommunityPrints } from './communityPrintStore.js';
+import {
+  setCommunityCover,
+  readCommunityPrints,
+  type CommunityPrintRecord,
+} from './communityPrintStore.js';
 import { communityPrintsEnabled } from './communityPrintValidation.js';
 import { isObject, isString } from './validationUtils.js';
 import {
@@ -108,38 +112,47 @@ async function handleSetCoverAction(
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'photoUrl must be a string or null');
   }
 
+  if (photoUrl === null) {
+    await redis.hset(communityDesignKey(id), { coverPhotoUrl: '', coverPhotoThumbUrl: '' });
+    return res.status(200).json({ coverPhotoUrl: '' });
+  }
+
   // Captured in the same pass as the ownership check: the print that proves
   // the photo is promotable is also the only thing that knows its
   // browsing-sized copy, and the gallery grid needs that rather than the
   // 1200px original.
-  let coverPhotoThumbUrl = '';
-  if (photoUrl !== null) {
-    const printerIds = await redis.zrange(communityPrintsKey(id), 0, '-1');
-    const prints = await readCommunityPrints(redis, id, printerIds);
-    const owner = prints.find(
-      (print) => print !== null && print.status === 'live' && print.photos.includes(photoUrl)
-    );
-    if (!owner) {
-      return sendError(
-        res,
-        400,
-        ErrorCode.VALIDATION_ERROR,
-        'photoUrl must be a photo from a live print of this design'
-      );
-    }
-    // Read as optional: a record that reached here without going through
-    // parsePrint has no normalised array, and a missing browsing copy must
-    // cost the optimisation, not 500 the promote.
-    const thumbs = (owner as { photoThumbs?: readonly string[] }).photoThumbs;
-    coverPhotoThumbUrl = thumbs?.[owner.photos.indexOf(photoUrl)] ?? '';
-  }
+  const owner = await livePrintWithPhoto(redis, id, photoUrl);
+  if (!owner) return photoNotPromotable(res);
+  // Read as optional: a record that reached here without going through
+  // parsePrint has no normalised array, and a missing browsing copy must
+  // cost the optimisation, not 500 the promote.
+  const thumbs = (owner as { photoThumbs?: readonly string[] }).photoThumbs;
+  const thumbUrl = thumbs?.[owner.photos.indexOf(photoUrl)] ?? '';
+  const print = { designId: id, authorPublicId: owner.authorPublicId };
+  if (!(await setCommunityCover(redis, print, photoUrl, thumbUrl))) return photoNotPromotable(res);
 
-  await redis.hset(communityDesignKey(id), {
-    coverPhotoUrl: photoUrl ?? '',
-    coverPhotoThumbUrl,
-  });
+  return res.status(200).json({ coverPhotoUrl: photoUrl });
+}
 
-  return res.status(200).json({ coverPhotoUrl: photoUrl ?? '' });
+async function livePrintWithPhoto(
+  redis: Redis,
+  id: string,
+  photoUrl: string
+): Promise<CommunityPrintRecord | null> {
+  const printerIds = await redis.zrange(communityPrintsKey(id), 0, '-1');
+  const prints = await readCommunityPrints(redis, id, printerIds);
+  return (
+    prints.find((print) => print?.status === 'live' && print.photos.includes(photoUrl)) ?? null
+  );
+}
+
+function photoNotPromotable(res: VercelResponse) {
+  return sendError(
+    res,
+    400,
+    ErrorCode.VALIDATION_ERROR,
+    'photoUrl must be a photo from a live print of this design'
+  );
 }
 
 async function handleLikeAction(

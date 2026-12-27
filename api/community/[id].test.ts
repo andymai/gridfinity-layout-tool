@@ -34,6 +34,7 @@ import {
   communityLikesKey,
   communityModeratedContentKey,
   communityOpenedKey,
+  communityPrintKey,
   communityPublishedKey,
   communityReportReasonKey,
   communityReportedKey,
@@ -116,7 +117,10 @@ vi.mock('../_lib/communityQuota.js', () => ({
 }));
 
 const printStoreMocks = vi.hoisted(() => ({ readCommunityPrints: vi.fn() }));
-vi.mock('../_lib/communityPrintStore.js', () => printStoreMocks);
+vi.mock('../_lib/communityPrintStore.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  ...printStoreMocks,
+}));
 
 vi.mock('../_lib/communityRemoval.js', () => ({
   removeCommunityDesignState: mocks.removeCommunityDesignState,
@@ -185,6 +189,7 @@ interface FakeRedis {
   hmget: ReturnType<typeof vi.fn>;
   hset: ReturnType<typeof vi.fn>;
   hincrby: ReturnType<typeof vi.fn>;
+  communityCoverSet: ReturnType<typeof vi.fn>;
   pipeline: ReturnType<typeof vi.fn>;
 }
 
@@ -232,6 +237,13 @@ function createRedis(): { redis: FakeRedis; pipeline: FakePipeline; card: Map<st
     ),
     hset: vi.fn(async () => 1),
     hincrby: vi.fn(async () => 1),
+    // The print is live, as in the setup of the tests; the real script checks it.
+    communityCoverSet: vi.fn(async (key: string, _print: string, photo: string, thumb: string) =>
+      (redis.hset as (key: string, fields: object) => Promise<number>)(key, {
+        coverPhotoUrl: photo,
+        coverPhotoThumbUrl: thumb,
+      })
+    ),
     pipeline: vi.fn(() => pipeline),
   };
   return { redis, pipeline, card };
@@ -953,6 +965,20 @@ describe('community/[id]', () => {
       expect((await setCover(PHOTO))._status).toBe(200);
 
       expect((await fetchedDesign()).coverPhotoUrl).toBe(PHOTO);
+    });
+
+    it('is refused when the print goes between its check and the write', async () => {
+      redis.communityCoverSet.mockResolvedValue(0);
+
+      expect((await setCover(PHOTO))._status).toBe(400);
+
+      expect(redis.communityCoverSet).toHaveBeenCalledExactlyOnceWith(
+        communityDesignKey(VALID_ID),
+        communityPrintKey(VALID_ID, PRINTER),
+        PHOTO,
+        ''
+      );
+      expect(card.has('coverPhotoUrl')).toBe(false);
     });
 
     it('is gone from the next fetch although the record still names it', async () => {

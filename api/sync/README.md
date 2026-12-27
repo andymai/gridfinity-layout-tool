@@ -143,32 +143,30 @@ Tombstones don't count. Quotas are independent per kind. Concurrent writes can b
 
 ## Why content filtering is skipped
 
-The existing share endpoints (`/api/share`) run `filterLayoutContent` because shares are publicly accessible by their URL. Sync data is **user-private**: a user's own layouts / designs, never exposed to other users. Adding a content filter here would block users from saving their own work due to false positives in their own bin labels — a worse UX with no security benefit. Documented intentional skip.
+The existing share endpoints (`/api/share`) run `filterLayoutContent` because shares are publicly accessible by their URL. Sync data is **user-private**: a user's own layouts / designs, never exposed to other users. Adding a content filter here would block users from saving their own work due to false positives in their own bin labels — a worse UX with no security benefit.
 
 ## Account deletion cascade
 
 `DELETE /api/sync/account` runs in this order:
 
-1. `SMEMBERS users:{uid}:sessions` → `DEL session:{token}` for each. Then end each assistant grant (`revokeAllGrants`), so an error in a later step leaves no assistant with access
-2. `HKEYS users:{uid}:index:{layouts|designs|baseplates|designVersions|folders|cutoutItems|cutoutFolders|settings}` → `del()` each blob
-3. Remove what the account put in the community: its published designs with their files, its likes, its reports and its print reports
+1. `SMEMBERS users:{uid}:sessions` → `DEL session:{token}` for each. Then end each assistant grant (`revokeAllGrants`), so an error in a later step leaves no assistant with access. Then end the public view of its designs and print reports, because the file store can stall
+2. `HKEYS users:{uid}:index:{layouts|designs|baseplates|designVersions|folders|cutoutItems|cutoutFolders|settings}` → `del()` the files in batches, then whatever is left under `users/{uid}/`
+3. Remove its published designs, likes, reports and print reports. Files go before the state that names them
 4. Release the Ko-fi supporter link and pull the public badge (`unlinkSupporterAccount`)
 5. Leave every held mesh file's holder set (`releaseAllAccountMeshes`); the files are shared by content hash, so they stay. A mesh upload records its hold only while its session exists, so this must follow step 1
-6. `DEL users:{uid}:*` (indexes, profile, sessions set, indexUpdatedAt, tombstoneSweep, meshes, meshUsage, proposals) and the account's community sets
+6. `DEL users:{uid}:*` (indexes, profile, sessions set, indexUpdatedAt, tombstoneSweep, meshes, meshUsage, proposals) and the account's community sets, except those that name a leftover file
 7. End the grants again, and drop the copies kept before the writes of assistants (`revokeAllGrants`, `dropAccountVersions`). A pending code makes a grant and `keep` adds a copy only while the profile key exists, so this must follow step 6
 8. Clear session cookie on responding device
 
-Step 4 deliberately leaves the **donor record** on the supporters wall: it
-carries no user identifier, so deleting it is not required for erasure, and
-doing so would quietly reduce the public supporter count. What must go is the
-binding — a deleted account would otherwise keep a badge, and its claim would
-hold the donor record forever against the same person signing in again.
+Step 4 leaves the **donor record** on the supporters wall, because it carries no
+user identifier. Only the binding must go: it would keep the badge, and stop the
+same person from linking again.
 
-Idempotent: each step uses unconditional `DEL`, so a partial-failure replay is safe. Per-blob errors are logged but don't block the cascade — leftover blobs are storage cost only. Worst-case time at 200 items × ~50 ms = ~10 s, well within Vercel's 60 s function limit.
+A file that cannot be deleted doesn't stop the cascade, but the answer is `500`. The person is signed out, so a repeat needs a new sign-in. It finds leftovers by the prefix, or by the state that step 3 kept. File deletes stop after 40 s, so the rest fits Vercel's 60 s limit.
 
 ## Testing
 
-Each endpoint has a sibling test that mocks Redis + Blob and exercises the full state-write path. The tests don't mock `userIndex` or `quota` — they run against the in-memory Redis stub, so the tests double as integration coverage for those modules.
+Each endpoint has a sibling test that mocks Redis + Blob and exercises the full state-write path. The tests don't mock `userIndex` or `quota` — they run against the in-memory Redis stub, so they cover those modules too.
 
 ```bash
 pnpm exec vitest run api/sync api/_lib/userIndex api/_lib/quota
