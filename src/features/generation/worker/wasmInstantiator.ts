@@ -142,6 +142,15 @@ export function setLateFontHandler(handler: () => void): void {
   onLateFont = handler;
 }
 
+/** The font has arrived even if the handler fails, so that must not end its load as a failure. */
+function noteLateFont(): void {
+  try {
+    onLateFont?.();
+  } catch (err) {
+    console.warn('Failed to clear what was built without a late font:', err);
+  }
+}
+
 /**
  * The load is dropped rather than left resolved, or one flaky fetch would mark
  * the family permanently in-flight and every later generation would silently
@@ -171,10 +180,7 @@ function loadFontFamily(family: TextFontFamily): Promise<void> {
         noteFontFailure(family);
         return;
       }
-      if (missedFonts.has(family)) {
-        onLateFont?.();
-        missedFonts.delete(family);
-      }
+      if (missedFonts.delete(family)) noteLateFont();
     } catch (err) {
       console.warn(`Failed to load ${family} font asset:`, err);
       noteFontFailure(family);

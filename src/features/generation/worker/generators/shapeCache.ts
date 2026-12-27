@@ -430,9 +430,9 @@ export function hasFeatureCache(feature: string, key: string): boolean {
   return getOrCreateFeatureCache(feature).get(key) !== undefined;
 }
 
-/** One step per keyed cache: every shape here but the last solid. */
-function keyedCacheClears(): (() => void)[] {
-  return [
+/** Clear all shape caches, disposing WASM handles. Required when switching geometry kernels in tests. */
+export function clearAllCaches(): void {
+  runEach([
     ...[...staticLruCaches, ...featureToolCaches.values(), ...shapeSetCaches.values()].map(
       (cache) => () => cache.dispose()
     ),
@@ -444,23 +444,6 @@ function keyedCacheClears(): (() => void)[] {
       patternTemplateCache = null;
       pattern?.shape.delete();
     },
-  ];
-}
-
-/**
- * Drop what was built while a font was missing. Such a shape lacks its text, and
- * no cache key says so. The last solid stays alive, because an async export may
- * still read it between two awaits; it only stops being reusable.
- */
-export function clearCachesForLateFont(): void {
-  setLastSolid(lastSolid, false);
-  runEach(keyedCacheClears());
-}
-
-/** Clear all shape caches, disposing WASM handles. Required when switching geometry kernels in tests. */
-export function clearAllCaches(): void {
-  runEach([
-    ...keyedCacheClears(),
     () => {
       // Same defensive rationale as setLastSolid: the handle may be corrupt
       // (e.g. mid-retry teardown after an export failure). Always null the

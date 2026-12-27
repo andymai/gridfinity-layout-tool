@@ -14,9 +14,11 @@ import type { BinParams } from '@/shared/types/bin';
 import type { FaceGroupData } from '@/shared/types/generation';
 import { dividerInterior, slottedHasDividers } from '@/shared/utils/slotMath';
 import { BIN_PIECE_LABEL } from '@/shared/generation/exportUtils';
+import { paramsFingerprint } from '@/shared/generation/paramsFingerprint';
 import { exportBin } from './binGenerator';
+import { generateBin } from './binOrchestrator';
 import { deriveDimensions } from './pipeline/context';
-import { getLastSolid } from './shapeCache';
+import { getLastSolid, isLastSolidReusableFor } from './shapeCache';
 import { exportDividerPiecesSeparately } from './dividerExport';
 import { buildUniqueDividerPieces } from './dividerBuilder';
 import { exportLidPieces } from './lidOrchestrator';
@@ -140,11 +142,16 @@ async function exportCompanion(
   }
 }
 
-/** The STEP compound of the bin (the last solid `exportBin` built) and its companions. */
+/**
+ * The STEP compound of the bin and its companions. The bin is the last solid
+ * `exportBin` built, unless another build or a late font replaced it while
+ * `exportBin` awaited the bin's bytes.
+ */
 async function stepAssembly(
   params: BinParams,
   companions: readonly CombinedCompanion[]
 ): Promise<ArrayBuffer> {
+  if (!isLastSolidReusableFor(paramsFingerprint(params))) generateBin(params, undefined, true);
   const binSolid = getLastSolid();
   if (!binSolid) throw new Error('Failed to get bin solid for compound assembly');
 

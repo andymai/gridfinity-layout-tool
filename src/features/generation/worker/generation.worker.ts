@@ -22,7 +22,7 @@ import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import type { WasmLoadResult } from './wasmInstantiator';
 import { loadBrepkit, loadManifold, loadOcctWasm, setLateFontHandler } from './wasmInstantiator';
 import { estimateBinGeneration } from './generators/estimateBin';
-import { clearCachesForLateFont } from './generators/shapeCache';
+import { clearAllCaches } from './generators/shapeCache';
 import {
   respond,
   formatError,
@@ -33,6 +33,7 @@ import {
 import {
   handleGenerate,
   handleWarm,
+  giveUpWaitingWarm,
   handleGenerateBaseplate,
   handleGenerateBaseplateMargin,
 } from './handlers/generateHandler';
@@ -63,7 +64,8 @@ import { beginMeshRequest, dropMeshFile, receiveMeshFile } from './meshFiles';
 
 /** Initialize the geometry kernel selected by the INIT message. */
 async function initKernel(kernel: KernelName = 'occt-wasm'): Promise<void> {
-  setLateFontHandler(clearCachesForLateFont);
+  // A shape built without its font lacks the text, and no cache key says so.
+  setLateFontHandler(clearAllCaches);
   let result: WasmLoadResult;
   switch (kernel) {
     case 'brepkit':
@@ -92,6 +94,7 @@ self.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
     return;
   }
 
+  giveUpWaitingWarm();
   const endMeshRequest = beginMeshRequest();
   void (async () => {
     switch (message.type) {
