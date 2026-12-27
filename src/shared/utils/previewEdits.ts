@@ -17,8 +17,9 @@ export function previewEdited(): boolean {
   const { activeLayoutId, layout } = useLayoutStore.getState();
   const preview = useSharedPreviewStore.getState().sharedPreview;
   if (activeLayoutId !== SHARED_PREVIEW_ID || !preview || layout === dropped) return false;
-  // The room of an editable share stores each edit.
-  if (preview.cloudShareId !== null && preview.permission === 'edit') return false;
+  // The room of an editable share stores each edit. An own server can run without rooms.
+  const hasRooms = Boolean(import.meta.env.VITE_LIVEBLOCKS_PUBLIC_KEY);
+  if (hasRooms && preview.cloudShareId !== null && preview.permission === 'edit') return false;
   if (layout === preview.layout) return false;
   // The import can fill in or drop settings of the shared layout.
   const opened = asImported(preview.layout);

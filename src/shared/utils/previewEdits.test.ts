@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { layoutRevision } from '@/core/cqrs/changeSet/revision';
@@ -35,12 +35,19 @@ describe('previewEdited', () => {
     expect(previewEdited()).toBe(false);
   });
 
-  it('counts the edits of a view-only share, but not of one that stores them', () => {
-    edit(open('view'));
-    expect(previewEdited()).toBe(true);
-    edit(open('edit'));
-    expect(previewEdited()).toBe(false);
-  });
+  it.each([
+    ['view-only', 'view', 'pk_test', true],
+    ['editable', 'edit', 'pk_test', false],
+    ['editable, but without live editing', 'edit', '', true],
+  ] as const)(
+    'looks whether a room stores the edits: a share that is %s',
+    (_, share, key, lost) => {
+      vi.stubEnv('VITE_LIVEBLOCKS_PUBLIC_KEY', key);
+      onTestFinished(() => void vi.unstubAllEnvs());
+      edit(open(share));
+      expect(previewEdited()).toBe(lost);
+    }
+  );
 
   it('does not count what the import changes in the settings of the baseplate', () => {
     const shared = createTestLayout({
