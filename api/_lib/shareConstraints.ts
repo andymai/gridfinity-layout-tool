@@ -19,7 +19,6 @@ export const SHARE_CONSTRAINTS = {
   // largest settable grid pitch, i.e. the largest legal grid shift within a
   // custom perimeter. NOT `GRID_UNIT_MM_MAX / 2`: the pitch ceiling is 200mm.
   GRID_SHIFT_MM_MAX: 100,
-  VALID_EXPIRATIONS: [30, 60, 90, 365] as const,
   // Custom properties constraints
   CUSTOM_PROPERTY_MAX_COUNT: 50,
   CUSTOM_PROPERTY_KEY_MAX_LENGTH: 32,
@@ -32,8 +31,6 @@ export const SHARE_CONSTRAINTS = {
   ITEM_NOTE_MAX_LENGTH: 120,
   ITEM_QTY_MAX: 99_999,
 };
-
-export type ValidExpiration = (typeof SHARE_CONSTRAINTS.VALID_EXPIRATIONS)[number];
 
 export interface ValidationError {
   code: 'VALIDATION_ERROR' | 'SIZE_LIMIT' | 'BIN_LIMIT' | 'INVALID_EXPIRATION';
