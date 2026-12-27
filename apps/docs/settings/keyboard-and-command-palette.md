@@ -89,9 +89,9 @@ In the bin designer, the search box at the top of the panel finds a setting by n
 
 ### The command palette doesn't open
 
-Click an empty part of the grid, then press the keys again. Not in the layout editor? Click <Ui k="toolSwitcher.layout" /> first.
+Click an empty part of the grid or the page, then press the keys again. In the baseplate generator? Click <Ui k="toolSwitcher.layout" /> first.
 
-The palette ignores <kbd>Ctrl</kbd>+<kbd>K</kbd> while a text field has the focus. It also doesn't open in the other tools.
+The palette ignores <kbd>Ctrl</kbd>+<kbd>K</kbd> while a text field has the focus. It also doesn't open in the baseplate generator.
 
 ### A command is gray, and you can't select it
 
