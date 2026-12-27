@@ -86,6 +86,14 @@ describe('binHasText', () => {
     ).toBe(true);
   });
 
+  it('sees a label on a swappable plate, which the typography settings also style', () => {
+    expect(
+      binHasText(
+        withParams({ cutouts: [cut({ engraveLabel: true, labelMode: 'socket', label: 'P' })] })
+      )
+    ).toBe(true);
+  });
+
   it('sees engraved labels on lid cutouts', () => {
     expect(
       binHasText(
@@ -124,6 +132,21 @@ describe('engravedCutoutLabelCount', () => {
       },
     });
     expect(engravedCutoutLabelCount(params)).toBe(1);
+  });
+
+  it('skips labels that sit on a swappable plate, on the bin and the lid', () => {
+    const params = withParams({
+      cutouts: [
+        cut({ id: 'a', shape: 'circle', engraveLabel: true, label: 'L' }),
+        cut({ id: 'b', shape: 'circle', engraveLabel: true, labelMode: 'socket', label: 'P' }),
+        cut({ id: 'c', shape: 'text', labelMode: 'socket', label: 'T' }),
+      ],
+      lid: {
+        ...DEFAULT_BIN_PARAMS.lid,
+        cutouts: [cut({ id: 'd', engraveLabel: true, labelMode: 'socket', label: 'X' })],
+      },
+    });
+    expect(engravedCutoutLabelCount(params)).toBe(2);
   });
 });
 

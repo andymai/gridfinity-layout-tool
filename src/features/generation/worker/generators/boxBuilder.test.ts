@@ -1,9 +1,12 @@
 // @vitest-environment node
-import { describe, it, expect, beforeAll } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as Brepjs from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import type { LipTipStyle } from '@/shared/types/bin';
+import type { CellMask } from '@/shared/utils/cellMask';
 import { initTestKernel } from '@/test/initTestKernel';
 import { LIP_TAPER_WIDTH, LIP_OVERLAP, lipSupportDepthMm } from './generatorConstants';
+import { clearAllCaches } from './shapeCache';
 import type * as BoxBuilder from './boxBuilder';
 
 type BuildBinBoxFn = (
@@ -17,6 +20,7 @@ type BuildBinBoxFn = (
 type BuildTopShapeFn = typeof BoxBuilder.buildTopShape;
 
 let buildBinBox: BuildBinBoxFn;
+let buildCustomShape: typeof BoxBuilder.buildBinBox;
 let buildTopShape: BuildTopShapeFn;
 
 let meshShape: (shape: unknown) => { vertices: ArrayLike<number>; triangles: ArrayLike<number> };
@@ -47,6 +51,7 @@ beforeAll(async () => {
 
   const mod = await import('./boxBuilder');
   buildBinBox = mod.buildBinBox;
+  buildCustomShape = mod.buildBinBox;
   buildTopShape = mod.buildTopShape;
 
   meshShape = (shape) => meshFn(shape as never, { tolerance: 1, angularTolerance: 30 });
@@ -98,6 +103,40 @@ describe('buildBinBox', () => {
     const shape = buildBinBox(0.5, 0.5, 9, 1.2, false);
     const result = meshShape(shape);
     expect(result.vertices.length).toBeGreaterThan(0);
+  });
+});
+
+describe('a custom shape that cannot be hollowed', () => {
+  let brepjs: typeof Brepjs;
+
+  beforeAll(async () => {
+    brepjs = await import('brepjs');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clearAllCaches();
+  });
+
+  const L_SHAPE: CellMask = { cols: 2, rows: 2, cells: [1, 1, 1, 0] };
+  const volumeOf = (shape: Shape3D): number => brepjs.unwrap(brepjs.measureVolume(shape));
+
+  it.each([
+    ['hollow', false, 0],
+    ['filled to below the rim', true, 5],
+  ] as const)('stays whole for the next bin with the same walls: %s', (_name, solid, topOffset) => {
+    clearAllCaches();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(brepjs.getKernel(), 'cutWithHistory').mockImplementationOnce(() => {
+      throw new Error('cut failed');
+    });
+    const build = (): Shape3D =>
+      buildCustomShape(1, 1, 21, 1.2, solid, topOffset, undefined, L_SHAPE);
+
+    const block = volumeOf(build());
+
+    expect(volumeOf(build())).toBeCloseTo(block, 6);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -167,14 +206,8 @@ describe('buildTopShape', () => {
     expect(lipBounds.yMax - lipBounds.yMin).toBeGreaterThan(outerD - TOL);
   });
 
-  // Regression: — the lip extension must include an angled support
-  // face below the overhang so it can be FDM-printed without strings. The
-  // sweep version produced this naturally; the original loft only
-  // built sections at Z_EXT (-1.2) and above, leaving the underside of the
-  // overhang as a flat horizontal shelf with nothing below it. Verify that
-  // when stacking is enabled the lip reaches down to Z = -LIP_TAPER_WIDTH
-  // (-2.6mm) — at least 1mm deeper than the previous loft, which stopped
-  // at -1.2 (LIP_EXTENSION) and would not pass the lower bound below.
+  // The lip has to reach LIP_TAPER_WIDTH below the base plane, or its underside
+  // is a flat shelf with no support to print on.
   it('lip extends below Z_EXT with angled support (no flat overhang)', () => {
     const lipNoStack = buildTopShape(2, 2, false);
     const lipWithStack = buildTopShape(2, 2, true);
@@ -232,4 +265,55 @@ describe('buildTopShape', () => {
     const notched = buildTopShape(3, 2, true, 42, undefined, undefined, 'sharp', notches, depth);
     expect(solidFraction(notched, onGridLine)).toBeGreaterThan(0.99);
   }, 60000);
+});
+
+describe('buildTopShape when the lip loft fails', () => {
+  let brepjs: typeof Brepjs;
+
+  beforeAll(async () => {
+    brepjs = await import('brepjs');
+  });
+
+  beforeEach(() => clearAllCaches());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clearAllCaches();
+  });
+
+  function failFirstLoft(): ReturnType<typeof vi.spyOn> {
+    const kernel = brepjs.getKernel();
+    let failed = false;
+    for (const method of ['loft', 'loftAdvanced'] as const) {
+      const real = kernel[method].bind(kernel) as (...args: unknown[]) => never;
+      vi.spyOn(kernel, method).mockImplementation((...args: unknown[]) => {
+        if (failed) return real(...args);
+        failed = true;
+        throw new Error('no loft');
+      });
+    }
+    return vi.spyOn(console, 'warn').mockImplementation(() => {});
+  }
+
+  it('logs one warning and sweeps a plain lip', () => {
+    const warn = failFirstLoft();
+    const lip = buildTopShape(2, 2, true);
+    expect(meshShape(lip).triangles.length).toBeGreaterThan(0);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('falling back to a sweep'),
+      expect.objectContaining({ err: expect.stringContaining('LOFT_FAILED'), width: 2, depth: 2 })
+    );
+  });
+
+  it('logs one warning and drops the notches', () => {
+    const warn = failFirstLoft();
+    const notches = { fractionalEdgeX: 'end', fractionalEdgeY: 'end' } as const;
+    const lip = buildTopShape(2, 1, true, 42, undefined, undefined, 'sharp', notches);
+    expect(meshShape(lip).triangles.length).toBeGreaterThan(0);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('falling back to a plain lip'),
+      expect.objectContaining({ err: expect.stringContaining('LOFT_FAILED'), width: 2, depth: 1 })
+    );
+  });
 });

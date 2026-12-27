@@ -19,11 +19,12 @@ import { MAX_CUTOUT_HOLES } from '@/features/bin-designer/types';
 import type { ParsedCutoutSpec } from './types';
 import { transformPoint, type Matrix } from '@/shared/utils/svg';
 import { drawCommands, type DrawCommand } from '@/shared/utils/svg/drawCommands';
-import { MAX_SVG_SHAPES, type ViewBox } from './types';
+import { MAX_NESTED_SUBPATHS, type ViewBox } from './types';
 import { makeCornerPoint, pathPointsToSpec } from './svgConvertShapes';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
-import { outlinesTouch } from '@/shared/utils/outlineSegments';
 import { arcToCubicBeziers } from './svgArcToBezier';
+import { contactGap, ringContacts, type RingContacts } from './touchingIslands';
+import { pointsBounds } from '@/shared/utils/pointsBounds';
 import { pointInPolygon, polygonArea, signedArea } from '@/shared/utils/polygon';
 
 export function convertPath(
@@ -74,12 +75,14 @@ function fillRuleOf(el: Element): 'nonzero' | 'evenodd' {
  * One element's sub-paths as the fill rule paints them.
  *
  * A sub-path counts as inside another only when its whole ring is; two that
- * cross are separate pockets, as they always were. The fill just inside a
- * ring is the winding of every ring around it plus its own, and just outside
- * the same without its own: a ring with fill inside and none outside is a
- * pocket's outline, the reverse an island. A ring with fill on both sides is
- * painted over and stays a pocket of its own (a separate cut inside the first,
- * as before). `evenodd` reads parity instead of winding.
+ * cross are separate pockets, as they always were. One that touches the ring
+ * around it is still inside, and as an island it notches that ring's edge
+ * instead of standing in it. The fill just inside a ring is the winding of
+ * every ring around it plus its own, and just outside the same without its
+ * own: a ring with fill inside and none outside is a pocket's outline, the
+ * reverse an island. A ring with fill on both sides is painted over and stays
+ * a pocket of its own (a separate cut inside the first, as before). `evenodd`
+ * reads parity instead of winding.
  *
  * An island belongs to every pocket around it that does not already leave it
  * inside one of its own islands, since each pocket cuts on its own and any one
@@ -90,32 +93,69 @@ function nestContours(
   specs: readonly ParsedCutoutSpec[],
   rule: 'nonzero' | 'evenodd'
 ): ParsedCutoutSpec[] {
-  // Past the import's own shape limit nesting is wasted work: the file is refused anyway.
-  if (specs.length > MAX_SVG_SHAPES) return [...specs];
-  const rings = specs.map((s) => flattenPath(s.path ?? []));
+  if (specs.length > MAX_NESTED_SUBPATHS) return [...specs];
+  const paths = specs.map((s) => s.path ?? []);
+  const gap = contactGap(Math.max(0, ...specs.map((s) => Math.max(s.width, s.depth))));
+  const rings = paths.map((path) => flattenPath(path, gap / 2));
   // An open or self-overlapping curve can enclose no net area; it still counts one way.
   const signs = rings.map((r) => (signedArea(r) < 0 ? -1 : 1));
   const area = rings.map(polygonArea);
-  const boxes = rings.map(boundsOf);
+  const boxes = rings.map(pointsBounds);
   const order = specs.map((_, i) => i).sort((a, b) => area[b] - area[a]);
-  // Inside when no edges meet and one point is in: right for a concave outline
+  // A ring's box can miss the top of a curve by what its flattening leaves out.
+  const slack = gap + gap / 2;
+  const contacts = ringContacts(paths, rings, gap);
+  // When no edges meet, inside when one point is: right for a concave outline
   // too, and near linear per pair, since the edge test runs on a grid.
-  const inside = (i: number, j: number): boolean =>
-    area[j] > area[i] &&
-    boxWithin(boxes[i], boxes[j]) &&
-    rings[i].length > 0 &&
-    !outlinesTouch(rings[i], rings[j]) &&
-    pointInPolygon(rings[i][0], rings[j]);
+  const nest = (within: RingContacts['liesWithin'], notch: RingContacts['notch']) =>
+    nestRings(
+      specs,
+      order,
+      signs,
+      (i, j) =>
+        area[j] > area[i] &&
+        boxWithin(boxes[i], boxes[j], slack) &&
+        rings[i].length > 0 &&
+        !contacts.startsOutside(i, j) &&
+        (contacts.touch(i, j) ? within(i, j) : pointInPolygon(rings[i][0], rings[j])),
+      notch,
+      rule
+    );
+  const nested = nest(contacts.liesWithin, contacts.notch);
+  // Without an answer for each contact, a ring that touches another is a pocket of its own.
+  return contacts.gaveUp()
+    ? nest(
+        () => false,
+        () => null
+      )
+    : nested;
+}
+
+function nestRings(
+  specs: readonly ParsedCutoutSpec[],
+  order: readonly number[],
+  signs: readonly number[],
+  inside: (i: number, j: number) => boolean,
+  notch: RingContacts['notch'],
+  rule: 'nonzero' | 'evenodd'
+): ParsedCutoutSpec[] {
   const ancestors = new Map<number, number[]>();
-  for (const i of order)
+  order.forEach((i, at) => {
+    const around = new Set<number>();
+    // From the closest in size: what is around a ring that holds this one holds this one too.
+    for (const j of order.slice(0, at).reverse()) {
+      if (around.has(j) || !inside(i, j)) continue;
+      for (const k of [j, ...(ancestors.get(j) ?? [])]) around.add(k);
+    }
     ancestors.set(
       i,
-      order.filter((j) => j !== i && inside(i, j))
+      order.filter((j) => around.has(j))
     );
+  });
   const filled = (w: number): boolean => (rule === 'evenodd' ? w % 2 !== 0 : w !== 0);
   const role = new Map<number, 'pocket' | 'island'>();
   for (const i of order) {
-    const anc = ancestors.get(i) ?? [];
+    const anc = [...(ancestors.get(i) ?? [])];
     const outside = rule === 'evenodd' ? anc.length : anc.reduce((w, j) => w + signs[j], 0);
     const within = rule === 'evenodd' ? anc.length + 1 : outside + signs[i];
     const fin = filled(within);
@@ -130,33 +170,39 @@ function nestContours(
       if (role.get(j) !== 'pocket') continue;
       const held = holesOf.get(j) ?? [];
       // Already inside one of this pocket's islands, so the pocket leaves it alone.
-      if (held.some((h) => inside(i, h))) continue;
+      if (held.some((h) => ancestors.get(i)?.includes(h))) continue;
       holesOf.set(j, [...held, i]);
     }
   }
   return specs.flatMap((spec, i) => {
     if (role.get(i) !== 'pocket') return [];
-    const holes = (holesOf.get(i) ?? [])
-      .slice(0, MAX_CUTOUT_HOLES)
-      .map((h) => specs[h].path)
-      .filter((path): path is PathPoint[] => path !== undefined);
-    return [holes.length > 0 ? { ...spec, holes } : spec];
+    const pathsOf = (islands: readonly number[]): PathPoint[][] =>
+      islands.map((h) => specs[h].path).filter((path): path is PathPoint[] => path !== undefined);
+    const islands = holesOf.get(i) ?? [];
+    const notched = notch(i, islands);
+    if (!notched) return [withIslands(spec, pathsOf(islands))];
+    return notched.flatMap(({ path, holes, clear }) => {
+      const piece = pathPointsToSpec(path);
+      return piece ? [withIslands(piece, [...pathsOf(clear), ...holes])] : [];
+    });
   });
 }
 
-function boundsOf(ring: readonly { x: number; y: number }[]) {
-  const xs = ring.map((p) => p.x);
-  const ys = ring.map((p) => p.y);
-  return {
-    minX: Math.min(...xs),
-    minY: Math.min(...ys),
-    maxX: Math.max(...xs),
-    maxY: Math.max(...ys),
-  };
+function withIslands(spec: ParsedCutoutSpec, islands: readonly PathPoint[][]): ParsedCutoutSpec {
+  return islands.length > 0 ? { ...spec, holes: islands.slice(0, MAX_CUTOUT_HOLES) } : spec;
 }
 
-function boxWithin(a: ReturnType<typeof boundsOf>, b: ReturnType<typeof boundsOf>): boolean {
-  return a.minX >= b.minX && a.minY >= b.minY && a.maxX <= b.maxX && a.maxY <= b.maxY;
+function boxWithin(
+  a: ReturnType<typeof pointsBounds>,
+  b: ReturnType<typeof pointsBounds>,
+  gap: number
+): boolean {
+  return (
+    a.minX >= b.minX - gap &&
+    a.minY >= b.minY - gap &&
+    a.maxX <= b.maxX + gap &&
+    a.maxY <= b.maxY + gap
+  );
 }
 
 /** Split path commands into separate contours (each starting with M). */

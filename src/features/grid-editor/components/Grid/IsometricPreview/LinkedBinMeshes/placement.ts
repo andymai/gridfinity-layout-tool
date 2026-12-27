@@ -1,6 +1,7 @@
 import type { BinId } from '@/core/types';
 import { gridUnits } from '@/core/types';
 import { footprintRects, isShapedFootprint } from '@/shared/utils/binShape';
+import { partOverhang } from '@/shared/utils/overhangRender';
 import { isTurnedPlacement } from '@/shared/utils/placementTurn';
 import type { BinRenderData } from '@/shared/hooks/useExplodedLayerView';
 import type { DesignGeometryEntry } from './useDesignGeometries';
@@ -89,6 +90,7 @@ export function shapeBoxes(binData: BinRenderData): BinRenderData[] {
     dividers: undefined,
     x: binData.x + rect.x - bin.x,
     y: binData.y + rect.y - bin.y,
+    overhang: binData.overhang && partOverhang(binData.overhang, bin, rect),
     bin: {
       ...bin,
       x: gridUnits(rect.x),

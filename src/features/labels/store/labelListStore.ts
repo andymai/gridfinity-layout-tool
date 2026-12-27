@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { generateId } from '@/core/constants';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
+import { hasLocalStorage } from '@/core/storage/hasLocalStorage';
 import { LABEL_LIST_STORAGE_KEY } from '@/core/storage/storageKeys';
 import { isLabelPrinterId, isTapeLength } from '../utils/labelMedia';
 import type { LabelPrinterId, TapeLength } from '../utils/labelMedia';
@@ -71,6 +72,12 @@ function sanitizeEntry(raw: unknown): LabelEntry | null {
   });
 }
 
+/**
+ * True while the last save failed, so the list is in this page only. Outside the
+ * list store, because each change of that store starts a save.
+ */
+export const useLabelListUnsaved = create<boolean>()(() => false);
+
 const noopStorage = {
   getItem: () => null,
   setItem: () => undefined,
@@ -81,7 +88,15 @@ const labelStorage = {
   getItem: (name: string) => localStorage.getItem(name),
   setItem: (name: string, value: string) => {
     // Every save writes the whole list, also the part that a wipe has removed.
-    if (!isAppDataCleared()) localStorage.setItem(name, value);
+    if (isAppDataCleared()) return;
+    let failed = false;
+    try {
+      localStorage.setItem(name, value);
+    } catch {
+      // Storage is full or off. The labels page reads this flag and tells the person.
+      failed = true;
+    }
+    useLabelListUnsaved.setState(failed, true);
   },
   removeItem: (name: string) => localStorage.removeItem(name),
 };
@@ -125,9 +140,7 @@ export const useLabelListStore = create<LabelListState>()(
     }),
     {
       name: LABEL_LIST_STORAGE_KEY,
-      storage: createJSONStorage(() =>
-        typeof localStorage !== 'undefined' ? labelStorage : noopStorage
-      ),
+      storage: createJSONStorage(() => (hasLocalStorage() ? labelStorage : noopStorage)),
       partialize: (state) => ({
         entries: state.entries,
         printerId: state.printerId,

@@ -184,6 +184,25 @@ describe('createSession', () => {
     expect(state.exchanges[0]).toMatchObject({ status: 'done', text: '', notice: 'unfinished' });
   });
 
+  // The server passes on the empty deltas that the API sends while the model thinks.
+  it('adds no blank lines to the reasoning for a round whose thinking has no text', async () => {
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000001' }],
+        ['thinking', { text: 'The page says.' }],
+        ['message', { content: [call] }],
+        ['thinking', { text: '' }],
+        ['message', { content: [call] }],
+        ['thinking', { text: '' }],
+        ['thinking', { text: 'So it stacks.' }],
+        ['message', { content: [{ type: 'text', text: 'Layers stack bins.' }] }],
+        ['done', {}],
+      ])
+    );
+    await session.ask('Q?', '/');
+    expect(state.exchanges[0]?.thinking).toBe('The page says.\n\nSo it stacks.');
+  });
+
   it('asks, sends what the reader allowed with the envelope, and keeps the whole turn', async () => {
     fetchMock.mockResolvedValueOnce(pending());
     await session.ask('Q?', '/');

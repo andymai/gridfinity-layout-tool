@@ -612,7 +612,6 @@ export const wallCutoutsFeature: FeatureBuilder = {
       : 'none';
     return compactKey(
       buildCacheKey(
-        // `v3`: an outer opening carries through the dividers in its path.
         'v3',
         dim.shellKey,
         stableSerialize(params.walls),

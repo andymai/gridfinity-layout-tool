@@ -103,7 +103,7 @@ Serve your copy over HTTPS, or open it on `localhost`. On a plain `http://` addr
 
 - no install, no offline use and no update prompt
 - no SpaceMouse
-- the button that copies the print list to the clipboard does nothing
+- the button that copies the print list to the clipboard shows an error
 
 Everything else works, the bin designer too.
 

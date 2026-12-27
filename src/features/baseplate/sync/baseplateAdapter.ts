@@ -21,7 +21,7 @@ import {
   upsertRegistryEntry,
   removeRegistryEntry,
 } from '@/features/baseplate/store/baseplateRegistry';
-import { syncPersistError } from '@/core/sync/adapters/persistError';
+import { readableOrNull, syncPersistError } from '@/core/sync/adapters/persistError';
 import { subscribe as subscribeBaseplateEvents } from './baseplateEvents';
 
 // Lives in features/ because StoredBaseplateParams is feature-adjacent and
@@ -97,7 +97,7 @@ function unwrap(payload: unknown): { name?: string; params: StoredBaseplateParam
 export const baseplateAdapter: BaseplateAdapter = {
   async list(): Promise<SyncableItem<BaseplatePayload>[]> {
     const result = await listDesigns();
-    if (!isOk(result)) return [];
+    if (!isOk(result)) throw syncPersistError('listDesigns', 'every baseplate', result.error);
     return result.value.map((d) => ({
       id: d.id,
       payload: { name: d.name, params: d.params },
@@ -106,9 +106,8 @@ export const baseplateAdapter: BaseplateAdapter = {
   },
 
   async get(id: string): Promise<SyncableItem<BaseplatePayload> | null> {
-    const result = await loadDesign(baseplateDesignId(id));
-    if (!isOk(result)) return null;
-    const d = result.value;
+    const d = readableOrNull('loadDesign', id, await loadDesign(baseplateDesignId(id)));
+    if (!d) return null;
     return {
       id: d.id,
       payload: { name: d.name, params: d.params },

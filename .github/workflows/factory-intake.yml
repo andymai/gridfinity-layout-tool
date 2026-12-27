@@ -60,9 +60,11 @@ jobs:
       # --strict-mcp-config keep the repository's hooks and MCP servers out.
       - name: Triage the report
         id: agent
+        # The last step fails the job, unless the fallback account answered.
+        continue-on-error: true
         uses: anthropics/claude-code-action@92108e372b32161ccd627db3f850fe4b36e58a10 # main of 2026-12-21, Claude Code 2.1.354
-        with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        with: &triage-settings
+          claude_code_oauth_token: ${{ env.CLAUDE_ACCOUNT != 'fallback' && secrets.CLAUDE_CODE_OAUTH_TOKEN || secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK }}
           github_token: ${{ github.token }}
           # The dispatcher starts this workflow with its GITHUB_TOKEN, and the action
           # refuses any bot that is not on this list.
@@ -71,6 +73,21 @@ jobs:
             --model claude-sonnet-5-6 --max-turns 3
             --tools TodoWrite --setting-sources user --strict-mcp-config
           prompt: ${{ steps.prompt.outputs.prompt }}
+
+      - name: Check for a usage limit
+        id: limit
+        if: steps.agent.outcome == 'failure'
+        run: node scripts/factory/factory.ts limit "$EXECUTION_FILE"
+        env:
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+
+      - name: Triage the report on the fallback account
+        id: fallback
+        if: steps.limit.outputs.limited == 'true'
+        uses: anthropics/claude-code-action@92108e372b32161ccd627db3f850fe4b36e58a10 # main of 2026-12-21, Claude Code 2.1.354
+        env:
+          CLAUDE_ACCOUNT: fallback
+        with: *triage-settings
 
       - name: Mint the App token
         id: app-token
@@ -87,4 +104,8 @@ jobs:
         run: node scripts/factory/intake.ts publish "$ISSUE"
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+          EXECUTION_FILE: ${{ steps.fallback.outputs.execution_file || steps.agent.outputs.execution_file }}
+
+      - name: Fail when the agent failed
+        if: steps.agent.outcome == 'failure' && steps.limit.outputs.limited != 'true'
+        run: exit 1

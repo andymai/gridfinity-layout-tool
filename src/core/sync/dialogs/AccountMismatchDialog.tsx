@@ -3,7 +3,8 @@ import { useTranslation } from '@/i18n';
 
 export interface AccountMismatchDialogProps {
   isOpen: boolean;
-  localCount: number;
+  /** Null when it is not known. */
+  localCount: number | null;
   newAccountLabel: string;
   onChoice: (choice: 'merge' | 'discard') => void;
 }
@@ -30,10 +31,12 @@ export function AccountMismatchDialog({
       />
       <Dialog.Body>
         <p className="text-sm text-content-secondary">
-          {t('syncDialog.accountMismatch.message', {
-            count: localCount,
-            account: newAccountLabel,
-          })}
+          {localCount === null
+            ? t('syncDialog.accountMismatch.messageUncounted', { account: newAccountLabel })
+            : t('syncDialog.accountMismatch.message', {
+                count: localCount,
+                account: newAccountLabel,
+              })}
         </p>
       </Dialog.Body>
       <Dialog.Footer>

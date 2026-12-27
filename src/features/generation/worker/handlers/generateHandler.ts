@@ -26,7 +26,14 @@ import { planLabelTextOverflow } from '../generators/labelTextFit';
 import type { BinParams } from '@/shared/types/bin';
 import { isAbortError } from '../generators/utils/abort';
 import { prepareMeshImprints } from '../generators/meshImprint';
-import { runGeneration, runWarm, reportProgress, getActiveRequestId } from './workerContext';
+import {
+  runGeneration,
+  runPreview,
+  runWarm,
+  reportProgress,
+  getActiveRequestId,
+  respond,
+} from './workerContext';
 
 /**
  * Decode any referenced mesh imprint assets before the synchronous pipeline
@@ -42,24 +49,54 @@ async function prepareImprintsSafe(params: GenerateMessage['payload']['params'])
   }
 }
 
+let endWarmWait: (() => void) | null = null;
+
+/**
+ * End a warm that still waits for its fonts. The worker calls this for every
+ * request: a warm that built later would replace the last solid of a newer
+ * design, and no timeout ends a warm whose font never comes.
+ */
+export function giveUpWaitingWarm(): void {
+  endWarmWait?.();
+}
+
 /**
  * Speculative idle warm: build the export-quality (fused) shell so the next
  * export skips the deferred socket↔body fuse. Best-effort, no mesh returned.
  */
-export function handleWarm(message: WarmMessage): void {
+export async function handleWarm(message: WarmMessage): Promise<void> {
   const { params, requestId } = message.payload;
+  const givenUp = new Promise<false>((resolve) => {
+    endWarmWait = () => resolve(false);
+  });
+  // The next export takes the solid of this build as it is.
+  const hasFonts = await Promise.race([ensureDesignFonts(params).then(() => true), givenUp]);
+  if (!hasFonts) {
+    respond({ type: 'WARM_DONE', requestId });
+    return;
+  }
   runWarm(requestId, (signal) => {
     generateBin(params, undefined, true, signal);
   });
 }
 
-export async function handleGenerate(message: GenerateMessage): Promise<void> {
+export function handleGenerate(message: GenerateMessage): Promise<void> {
+  const { params, requestId } = message.payload;
+  return runPreview(
+    requestId,
+    () => buildBinPreview(message),
+    async () => {
+      // Text geometry is built synchronously and drops silently when its face is
+      // missing, so every family the design references has to be registered before
+      // the pipeline runs, not merely requested.
+      await ensureDesignFonts(params);
+      await prepareImprintsSafe(params);
+    }
+  );
+}
+
+function buildBinPreview(message: GenerateMessage): void {
   const { params, requestId, withLabelPlates: wantPlates = false } = message.payload;
-  // Text geometry is built synchronously and drops silently when its face is
-  // missing, so every family the design references has to be registered before
-  // the pipeline runs, not merely requested.
-  await ensureDesignFonts(params);
-  await prepareImprintsSafe(params);
   runGeneration(
     (signal, perf): MeshData => {
       const onProgress = (stage: string, progress: number) => {
@@ -221,7 +258,11 @@ function withTypeStem(result: MeshData, params: BinParams): MeshData {
   }
 }
 
-export function handleGenerateBaseplate(message: GenerateBaseplateMessage): void {
+export function handleGenerateBaseplate(message: GenerateBaseplateMessage): Promise<void> {
+  return runPreview(message.payload.requestId, () => buildBaseplatePreview(message));
+}
+
+function buildBaseplatePreview(message: GenerateBaseplateMessage): void {
   const { params, requestId } = message.payload;
   runGeneration(
     // Baseplate generation does not use the pipeline / PerfCollector path
@@ -250,9 +291,18 @@ export function handleGenerateBaseplate(message: GenerateBaseplateMessage): void
   );
 }
 
-export function handleGenerateBaseplateMargin(message: GenerateBaseplateMarginMessage): void {
+export function handleGenerateBaseplateMargin(
+  message: GenerateBaseplateMarginMessage
+): Promise<void> {
   const { params, margin, requestId } = message.payload;
   // Rails are small and synchronous; `params` carries the full plate context so
   // the rail's over-tile pockets align with the body grid.
-  runGeneration(() => generateMargin(params, margin, false), requestId, 'BaseplateMarginGen', true);
+  return runPreview(requestId, () =>
+    runGeneration(
+      () => generateMargin(params, margin, false),
+      requestId,
+      'BaseplateMarginGen',
+      true
+    )
+  );
 }

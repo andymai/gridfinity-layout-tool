@@ -228,12 +228,9 @@ describe('split export: geometry completeness', () => {
 });
 
 describe('split export: wall cutouts legitimately shorten a piece', () => {
-  // A tall lipped bin with deep wall cutouts, split into a grid. Wall cutouts eat
-  // down from the wall top, so an edge-column piece whose only surviving perimeter
-  // wall carries a deep cutout comes out short — a valid solid, not an OCCT
-  // coplanar wall-drop. The body-loss guard used to hard-fail the whole export with
-  // "please report this bug" (auto-filed as issue #4243: "piece A2 lost geometry,
-  // expected 64.0mm got 41.7mm"). The piece must export instead.
+  // Wall cutouts eat down from the wall top, so an edge-column piece whose only
+  // perimeter wall carries a deep cutout comes out short. That is a valid solid,
+  // which the coplanar-loss guard must let through.
   const pos = { alignment: 'center' as const, offset: 0 };
   const deepCut = { enabled: true, width: 100, depth: 40, widthMm: null, ...pos };
   const off = { enabled: false, width: 0, depth: 0, widthMm: null, ...pos };
@@ -280,12 +277,10 @@ describe('split export: wall cutouts legitimately shorten a piece', () => {
     const z = bb.maxZ - bb.minZ;
     const body = params.height * GRIDFINITY.HEIGHT_UNIT;
 
-    // The cutout removes the wall top, so A2 lands well below the old
-    // `0.8 * body` guard that used to throw — but it keeps its lower wall,
-    // so it is far taller than a bare floor.
+    // Below the 0.8 share of the body that a piece with no cutout must keep.
     expect(
       z,
-      `A2 Z=${z.toFixed(1)}mm should be short (below the old ${(body * 0.8).toFixed(1)}mm guard)`
+      `A2 Z=${z.toFixed(1)}mm should be short (below ${(body * 0.8).toFixed(1)}mm)`
     ).toBeLessThan(body * 0.8);
     expect(
       z,

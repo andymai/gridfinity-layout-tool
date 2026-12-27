@@ -12,6 +12,7 @@ import { clearAllCaches } from '../generators/shapeCache';
 import { clearBaseplateCaches } from '../generators/baseplateGenerator';
 import { clearMeshImprintCache } from '../generators/meshImprint';
 import { recoverBrepkitKernel, getLastBrepkitPanic, getKernelHeapBytes } from '../wasmInstantiator';
+import { latchedTrap, throwLatchedTrap, trapBehind } from '../kernelTrapLatch';
 import { isAbortError } from '../generators/utils/abort';
 import { isWasmTrap } from '@/shared/generation/wasmTrap';
 import { PerfCollector } from '../generators/pipeline/perfCollector';
@@ -124,7 +125,7 @@ function noteKernelCrash(e: unknown): KernelCrashCode | null {
  * request itself, and tell whether the kernel ran out of memory.
  */
 export function latchOutOfMemory(e: unknown): boolean {
-  return noteKernelCrash(e) === 'OUT_OF_MEMORY';
+  return noteKernelCrash(trapBehind(e)) === 'OUT_OF_MEMORY';
 }
 
 function describeCrash(code: KernelCrashCode, e: unknown): string {
@@ -135,7 +136,7 @@ function describeCrash(code: KernelCrashCode, e: unknown): string {
 
 /** Check kernel init state, responding with error if not ready. */
 function requireKernel(requestId: string): boolean {
-  if (kernelCrashed) {
+  if (kernelCrashed || latchedTrap()) {
     respond({
       type: 'ERROR',
       requestId,
@@ -173,6 +174,89 @@ export function setKernelInitialized(kernel: KernelName, threaded: boolean, core
   kernelInitialized = true;
 }
 
+/** Previews between the arrival of their message and the end of their work. */
+const queuedPreviews = new Map<string, AbortController>();
+
+/** Test-only. */
+export function __queuedPreviewIdsForTests(): string[] {
+  return [...queuedPreviews.keys()];
+}
+
+interface Turn {
+  readonly kind: 'preview' | 'export';
+  readonly ended: Promise<void>;
+}
+
+/** Previews and exports that run or wait for their turn. */
+const turns = new Set<Turn>();
+
+/**
+ * Run `work` after the work that asked before it. A preview waits for exports
+ * too, because it replaces the last solid, and an export awaits between its
+ * steps. An export waits for previews, because they are short and on screen.
+ * The turn ends early when `leave` settles, so that nothing waits for it.
+ */
+async function inTurn(
+  kind: Turn['kind'],
+  work: () => Promise<void>,
+  leave?: Promise<void>
+): Promise<void> {
+  const ahead = [...turns].filter((turn) => kind === 'preview' || turn.kind === 'preview');
+  let end = (): void => undefined;
+  const ended = new Promise<void>((resolve) => {
+    end = resolve;
+  });
+  const turn: Turn = { kind, ended };
+  turns.add(turn);
+  try {
+    if (ahead.length > 0) {
+      const cleared = Promise.all(ahead.map((earlier) => earlier.ended));
+      await (leave ? Promise.race([cleared, leave]) : cleared);
+    }
+    await work();
+  } finally {
+    turns.delete(turn);
+    end();
+  }
+}
+
+/**
+ * Prepare and build a preview, unless a CANCEL names it before the build
+ * starts. Call it as soon as the message arrives: a CANCEL for an id that is
+ * not known yet is lost, and an export that comes during `prepare` would go first.
+ */
+export async function runPreview(
+  requestId: string,
+  build: () => void,
+  prepare?: () => Promise<void>
+): Promise<void> {
+  const queued = new AbortController();
+  queuedPreviews.set(requestId, queued);
+  const cancelled = new Promise<void>((resolve) => {
+    queued.signal.addEventListener('abort', () => resolve());
+  });
+  try {
+    const prepared = prepare?.() ?? Promise.resolve();
+    // It can fail before its turn comes, where nothing awaits it yet.
+    prepared.catch(() => undefined);
+    await inTurn(
+      'preview',
+      async () => {
+        await Promise.race([prepared, cancelled]);
+        // No message is read during a build, so a CANCEL can still wait behind
+        // the one ahead. A timer lets the messages that wait go first.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (!queued.signal.aborted) build();
+      },
+      cancelled
+    );
+    // The mesh caches drop files once a request has ended, and this one still fills them.
+    await prepared;
+  } finally {
+    queuedPreviews.delete(requestId);
+  }
+}
+
 /**
  * Unified generation pipeline for both bin and baseplate mesh generation.
  */
@@ -192,6 +276,7 @@ export function runGeneration(
 
   try {
     const meshData = generator(signal, perfCollector);
+    throwLatchedTrap();
 
     if (activeRequestId !== requestId) return;
 
@@ -466,7 +551,8 @@ export function runGeneration(
     }
     const nonEmptyTransfer = transfer.filter((b) => b.byteLength > 0);
     self.postMessage(response, { transfer: nonEmptyTransfer });
-  } catch (e) {
+  } catch (raised) {
+    const e = trapBehind(raised);
     if (isAbortError(e)) return;
     const errorMsg = formatError(e);
     // Recreate the kernel if this failure stranded brepkit's borrow flag, so the
@@ -509,7 +595,9 @@ export function runWarm(requestId: string, generator: (signal: AbortSignal) => v
   activeController = new AbortController();
   try {
     generator(activeController.signal);
-  } catch (e) {
+    throwLatchedTrap();
+  } catch (raised) {
+    const e = trapBehind(raised);
     const crash = noteKernelCrash(e);
     if (crash) {
       // The warm has no caller waiting, but the trap still poisoned the
@@ -568,6 +656,9 @@ export function classifyExportError(e: unknown): ExportErrorCode {
  * Optional `classifyError` lets the caller attach an {@link ExportErrorCode}
  * to the error response so the main thread can decide whether to retry. When
  * omitted, the error surfaces without a code (treated as retryable upstream).
+ *
+ * After a trap the payload does not go out, unless `isBuiltBeforeTrap` says that
+ * no part of it came from a later kernel call.
  */
 export async function runExport<TPayload extends Record<string, unknown>>(
   requestId: string,
@@ -575,34 +666,40 @@ export async function runExport<TPayload extends Record<string, unknown>>(
   exportFn: () => Promise<TPayload>,
   errorPrefix: string,
   transferFn: (payload: TPayload) => ArrayBuffer[],
-  classifyError?: (e: unknown) => ExportErrorCode | undefined
+  classifyError?: (e: unknown) => ExportErrorCode | undefined,
+  isBuiltBeforeTrap?: (payload: TPayload) => boolean
 ): Promise<void> {
-  if (!requireKernel(requestId)) return;
+  await inTurn('export', async () => {
+    if (!requireKernel(requestId)) return;
 
-  try {
-    const payload = await exportFn();
-    const response = { type: responseType, requestId, ...payload, ...heapReading() };
-    self.postMessage(response, { transfer: transferFn(payload) });
-  } catch (e) {
-    // Recreate the kernel if this export stranded brepkit's borrow flag, so the
-    // next request isn't cascaded into "recursive use".
-    maybeRecoverPoisonedKernel(formatError(e));
-    const crash = noteKernelCrash(e);
-    const errorCode = crash ?? classifyError?.(e);
-    const causes = describeErrorCauses(e);
-    respond({
-      type: 'ERROR',
-      requestId,
-      error: `${errorPrefix}: ${crash ? describeCrash(crash, e) : formatError(e)}`,
-      ...(errorCode ? { errorCode } : {}),
-      ...(causes.length > 0 ? { causes } : {}),
-      ...heapReading(),
-    });
-  }
+    try {
+      const payload = await exportFn();
+      if (isBuiltBeforeTrap?.(payload) !== true) throwLatchedTrap();
+      const response = { type: responseType, requestId, ...payload, ...heapReading() };
+      self.postMessage(response, { transfer: transferFn(payload) });
+    } catch (raised) {
+      const e = trapBehind(raised);
+      // Recreate the kernel if this export stranded brepkit's borrow flag, so the
+      // next request isn't cascaded into "recursive use".
+      maybeRecoverPoisonedKernel(formatError(e));
+      const crash = noteKernelCrash(e);
+      const errorCode = crash ?? classifyError?.(e);
+      const causes = describeErrorCauses(e);
+      respond({
+        type: 'ERROR',
+        requestId,
+        error: `${errorPrefix}: ${crash ? describeCrash(crash, e) : formatError(e)}`,
+        ...(errorCode ? { errorCode } : {}),
+        ...(causes.length > 0 ? { causes } : {}),
+        ...heapReading(),
+      });
+    }
+  });
 }
 
-/** Cancel the active request if it matches */
+/** Skip the preview if its build has not started, or abort the active request if it matches. */
 export function cancelRequest(requestId: string): void {
+  queuedPreviews.get(requestId)?.abort();
   if (activeRequestId === requestId) {
     activeController?.abort();
     activeController = null;

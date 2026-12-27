@@ -53,8 +53,7 @@ describe(`sagittaArcTo convention on ${getKernelName()}`, () => {
 
   it('closes an outline whose closing segment is an arc', async () => {
     // The pen returns to the start via sagittaArcTo before close(). All three
-    // kernels accept this (close() tolerates an already-closed pen) — pinned
-    // because a reviewer plausibly flagged it as a degenerate-edge risk.
+    // kernels accept this, because close() tolerates an already-closed pen.
     const { measureVolume, unwrap } = await import('brepjs');
     const outline: DrawerOutline = {
       vertices: [

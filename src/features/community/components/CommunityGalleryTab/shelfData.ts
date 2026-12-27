@@ -11,8 +11,7 @@ export const SHELF_CARD_LIMIT = 8;
  *
  * The same rule the curated collections already follow — a grouping that
  * cannot deliver on itself is dropped — and nothing is lost by it: every card
- * suppressed here is still in the grid below, and still reachable through the
- * shelf's own "See all".
+ * suppressed here is still in the grid below.
  *
  * Curated collections are exempt: a human chose those, and a collection of
  * one is a deliberate pick rather than a thin derivation.

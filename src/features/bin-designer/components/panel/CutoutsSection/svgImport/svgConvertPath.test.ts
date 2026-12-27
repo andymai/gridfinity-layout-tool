@@ -1,9 +1,13 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import polygonClipping from 'polygon-clipping';
 import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import { convertPath } from './svgConvertPath';
 import { IDENTITY, type Matrix } from '@/shared/utils/svg';
 import type { ViewBox } from './types';
-import { MAX_CUTOUT_HOLES } from '@/features/bin-designer/types';
+import { MAX_CUTOUT_HOLES, type PathPoint } from '@/features/bin-designer/types';
+import { EdgeGrid } from '@/shared/utils/outlineSegments';
+import { flattenPath } from '@/shared/utils/pathGeometryBezier';
+import { polygonArea } from '@/shared/utils/polygon';
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -225,6 +229,25 @@ describe('convertPath subpaths and fill rules', () => {
     expect(specs?.length).toBeGreaterThan(0);
   });
 
+  it('nests many rings that are all inside each other quickly', () => {
+    const d = Array.from({ length: 1000 }, (_, i) => {
+      const r = 49 - i * 0.045;
+      return `M ${50 - r} 50 A ${r} ${r} 0 1 0 ${50 + r} 50 A ${r} ${r} 0 1 0 ${50 - r} 50 Z`;
+    }).join(' ');
+    const start = cpuTimeMs();
+    const specs = convertPath(withRule(d, 'evenodd'), IDENTITY, VIEW_BOX);
+    expect(cpuTimeMs() - start).toBeLessThan(timeBudget(3000));
+    expect(specs).toHaveLength(500);
+    expect(specs?.every((s) => s.holes?.length === 1)).toBe(true);
+  });
+
+  it('counts every ring around a subpath when two of them cross', () => {
+    const d = 'M 0 0 H 60 V 60 H 0 Z M 30 10 H 80 V 50 H 30 Z M 40 20 H 50 V 40 H 40 Z';
+    const specs = convertPath(withRule(d, 'evenodd'), IDENTITY, VIEW_BOX);
+    expect(specs).toHaveLength(3);
+    expect(specs?.every((s) => s.holes === undefined)).toBe(true);
+  });
+
   // Windings +, +, -, -: filled 1, 2, 1, then 0 in the middle.
   it('keeps the centre of nested rings whose winding comes back to zero', () => {
     const cw = (a: number, b: number) => `M ${a} ${a} L ${b} ${a} L ${b} ${b} L ${a} ${b} Z`;
@@ -264,5 +287,259 @@ describe('convertPath subpaths and fill rules', () => {
     const specs = convertPath(withRule(d, 'evenodd'), IDENTITY, VIEW_BOX);
     expect(specs).toHaveLength(2);
     expect(specs?.filter((s) => s.holes)).toHaveLength(1);
+  });
+
+  describe('with an inner subpath that touches the outline', () => {
+    const areaOf = (path: readonly PathPoint[] = []) => polygonArea(flattenPath(path, 0.001));
+    const cutArea = (d: string, rule = 'evenodd'): number[] =>
+      (convertPath(withRule(d, rule), IDENTITY, VIEW_BOX) ?? [])
+        .map((s) => areaOf(s.path) - (s.holes ?? []).reduce((sum, h) => sum + areaOf(h), 0))
+        .sort((a, b) => b - a);
+
+    const OUTLINE = 'M 0 0 H 20 V 20 H 0 Z';
+    const ON_EDGE = 'M 0 5 H 10 V 15 H 0 Z';
+
+    it('takes a notch out of the outline', () => {
+      const specs = convertPath(withRule(`${OUTLINE} ${ON_EDGE}`, 'evenodd'), IDENTITY, VIEW_BOX);
+      expect(specs).toHaveLength(1);
+      expect(specs?.[0].holes).toBeUndefined();
+      expect(specs?.[0].path).toHaveLength(8);
+      expect(cutArea(`${OUTLINE} ${ON_EDGE}`)).toEqual([expect.closeTo(300, 6)]);
+    });
+
+    it('takes the notch by winding under nonzero', () => {
+      const against = 'M 0 5 V 15 H 10 V 5 Z';
+      expect(cutArea(`${OUTLINE} ${against}`, 'nonzero')).toEqual([expect.closeTo(300, 6)]);
+      expect(cutArea(`${OUTLINE} ${ON_EDGE}`, 'nonzero')).toHaveLength(2);
+    });
+
+    it.each([
+      ['past', 'M -0.001 5 H 10 V 15 H -0.001 Z'],
+      ['short of', 'M 0.001 5 H 10 V 15 H 0.001 Z'],
+      ['across', 'M -0.001 5 H 10 V 15 H 0.001 Z'],
+    ])('takes the notch when rounding leaves its edge %s the outline', (_, rounded) => {
+      const specs = convertPath(withRule(`${OUTLINE} ${rounded}`, 'evenodd'), IDENTITY, VIEW_BOX);
+      expect(specs).toHaveLength(1);
+      expect(specs?.[0].holes).toBeUndefined();
+      expect(specs?.[0].path).toHaveLength(8);
+    });
+
+    it('takes the notch where a corner meets the top of a curve', () => {
+      const curve = 'M 0 10 Q 10 20 20 15 L 20 0 H 0 Z';
+      const tooth = 'M 12 14 L 13.3333333333 16.6666666667 L 14 14 Z';
+      const [whole] = cutArea(curve);
+      expect(cutArea(`${curve} ${tooth}`)).toEqual([expect.closeTo(whole - 8 / 3, 1)]);
+    });
+
+    it('keeps the shape of an edge with too many curves to fit again', () => {
+      const teeth = Array.from({ length: 150 }, (_, i) => `q 0.15 ${i % 2 ? -4 : -2} 0.3 0 h 0.1`);
+      const comb = `M 0 10 ${teeth.join(' ')} V 40 H 0 Z`;
+      const [whole] = cutArea(comb);
+      const [notched, ...rest] = cutArea(`${comb} M 0 20 H 10 V 30 H 0 Z`);
+      expect(rest).toEqual([]);
+      expect(Math.abs(whole - 100 - notched)).toBeLessThan(0.5);
+    });
+
+    it('keeps an island that stands just clear of a curve, also beside a notch', () => {
+      const disc = 'M 100 50 A 50 50 0 0 1 0 50 A 50 50 0 0 1 100 50 Z';
+      const clear = 'M 99.739324 54.898754 L 85 60 V 50 Z';
+      const notch = 'M 50 50 L 14.644661 14.644661 A 50 50 0 0 0 14.644661 85.355339 Z';
+      const [spec, ...rest] =
+        convertPath(withRule(`${disc} ${clear} ${notch}`, 'evenodd'), IDENTITY, VIEW_BOX) ?? [];
+      expect(rest).toEqual([]);
+      expect(spec.holes?.some((hole) => Math.abs(areaOf(hole) - 73.697) < 0.01)).toBe(true);
+    });
+
+    it.each([
+      ['touches', '-0.075', 0.02],
+      ['stands clear of', '-0.07', 0.015],
+    ])('keeps a thin island under a slight curve when it %s the curve', (_, y, area) => {
+      const bowed = 'M 0 0 Q 10 -0.2 20 0 V 20 H 0 Z';
+      const thin = `M 5 ${y} L 4 -0.045 L 6 -0.065 Z`;
+      const specs = convertPath(withRule(`${bowed} ${thin}`, 'evenodd'), IDENTITY, VIEW_BOX);
+      expect(specs?.map((s) => s.holes?.map(areaOf))).toEqual([[expect.closeTo(area, 3)]]);
+    });
+
+    it('cuts two pockets when it runs from edge to edge', () => {
+      expect(cutArea(`${OUTLINE} M 0 5 H 20 V 15 H 0 Z`)).toEqual([
+        expect.closeTo(100, 6),
+        expect.closeTo(100, 6),
+      ]);
+    });
+
+    it('keeps the islands that stand clear, each in the pocket around it', () => {
+      const across = 'M 0 5 H 20 V 15 H 0 Z';
+      const specs = convertPath(
+        withRule(`${OUTLINE} ${across} M 8 1 H 12 V 4 H 8 Z M 2 16 H 4 V 18 H 2 Z`, 'evenodd'),
+        IDENTITY,
+        VIEW_BOX
+      );
+      expect(specs?.map((s) => s.holes?.length)).toEqual([1, 1]);
+      expect(cutArea(`${OUTLINE} ${ON_EDGE} M 14 8 H 17 V 12 H 14 Z`)).toEqual([
+        expect.closeTo(288, 6),
+      ]);
+    });
+
+    it('takes two islands that touch each other out as one', () => {
+      expect(cutArea(`${OUTLINE} ${ON_EDGE} M 10 8 H 15 V 12 H 10 Z`)).toEqual([
+        expect.closeTo(280, 6),
+      ]);
+    });
+
+    it('cuts a shape again inside the notch', () => {
+      expect(cutArea(`${OUTLINE} ${ON_EDGE} M 0 8 H 4 V 12 H 0 Z`)).toEqual([
+        expect.closeTo(300, 6),
+        expect.closeTo(16, 6),
+      ]);
+    });
+
+    it('follows a curve that both subpaths run along, and keeps it a curve', () => {
+      const disc = 'M 50 10 A 40 40 0 0 1 50 90 A 40 40 0 0 1 50 10 Z';
+      const slice = 'M 50 50 L 78.284271 21.715729 A 40 40 0 0 1 78.284271 78.284271 Z';
+      const [area, ...rest] = cutArea(`${disc} ${slice}`);
+      expect(area / (Math.PI * 1600 * 0.75)).toBeCloseTo(1, 3);
+      expect(rest).toEqual([]);
+      const [spec] = convertPath(withRule(`${disc} ${slice}`, 'evenodd'), IDENTITY, VIEW_BOX) ?? [];
+      expect(spec.path?.some((p) => p.handleOut !== null)).toBe(true);
+      expect(spec.path?.length).toBeLessThan(20);
+    });
+
+    describe('and the contacts are too many or too tangled to cut', () => {
+      afterEach(() => vi.restoreAllMocks());
+
+      const around = (n: number, at: (k: number) => string): string =>
+        `M${Array.from({ length: n }, (_, k) => at(k)).join('L')}Z`;
+      const polar = (cx: number, cy: number, r: number, a: number): string =>
+        `${(cx + r * Math.cos(a)).toFixed(3)} ${(cy + r * Math.sin(a)).toFixed(3)}`;
+
+      it('leaves rings that cross to the edge test, not to a boolean for each pair', () => {
+        const difference = vi.spyOn(polygonClipping, 'difference');
+        const rings = Array.from({ length: 65 }, (_, i) => {
+          const point = (k: number, r: number) =>
+            polar(50, 50, r, i * 0.37 + (k / 16) * 2 * Math.PI);
+          const lobes = Array.from(
+            { length: 8 },
+            (_lobe, k) => `Q${point(2 * k + 1, k % 2 ? 31 : 49)} ${point(2 * k + 2, 40 - i / 100)}`
+          );
+          return `M${point(0, 40 - i / 100)}${lobes.join('')}Z`;
+        });
+        const specs = convertPath(withRule(rings.join(''), 'evenodd'), IDENTITY, VIEW_BOX);
+        expect(specs).toHaveLength(65);
+        expect(difference.mock.calls.length).toBeLessThan(65);
+      });
+
+      it('keeps every ring a pocket of its own once the booleans take too many points', () => {
+        const difference = vi.spyOn(polygonClipping, 'difference');
+        const discs = Array.from({ length: 300 }, (_, i) => {
+          const r = 45 - i / 10;
+          return around(500, (k) => polar(5 + r, 50, r, Math.PI + (k / 500) * 2 * Math.PI));
+        });
+        const specs = convertPath(withRule(discs.join(''), 'evenodd'), IDENTITY, VIEW_BOX);
+        expect(specs).toHaveLength(300);
+        expect(difference.mock.calls.length).toBeLessThan(300);
+      });
+
+      // Islands on top of each other along the left edge, each with its own points there.
+      const stacked = (n: number, points: number, shiftOf: (i: number) => number): string => {
+        const island = (_: unknown, i: number) => {
+          const ys = Array.from(
+            { length: points },
+            (_point, k) => `V${(95 - ((k + shiftOf(i)) / points) * 90).toFixed(4)}`
+          );
+          return `M0 5H40V95H0${ys.join('')}Z`;
+        };
+        return `M0 0H100V100H0Z${Array.from({ length: n }, island).join('')}`;
+      };
+      const pointsTaken = (calls: readonly (readonly unknown[])[]): number =>
+        calls.reduce((sum, rings) => sum + rings.flat(2).length, 0);
+
+      it('gives a boolean a point that many islands share once for each ring', () => {
+        const difference = vi.spyOn(polygonClipping, 'difference');
+        const d = stacked(100, 100, (i) => (i % 2 ? 0.25 : 0.75));
+        expect(cutArea(d)).toEqual([expect.closeTo(6400, 6)]);
+        expect(pointsTaken(difference.mock.calls)).toBeLessThan(50_000);
+      });
+
+      it('counts the points that the islands put on the edges of each other', () => {
+        const difference = vi.spyOn(polygonClipping, 'difference');
+        const d = stacked(100, 40, (i) => (i + 0.5) / 100);
+        const specs = convertPath(withRule(d, 'evenodd'), IDENTITY, VIEW_BOX);
+        expect(specs).toHaveLength(101);
+        expect(specs?.every((s) => s.holes === undefined)).toBe(true);
+        expect(pointsTaken(difference.mock.calls)).toBeLessThan(200_000);
+      });
+
+      const gridLookups = (run: () => void): number => {
+        const { collect } = EdgeGrid.prototype;
+        let lookups = 0;
+        EdgeGrid.prototype.collect = function (...args) {
+          lookups++;
+          collect.apply(this, args);
+        };
+        try {
+          run();
+        } finally {
+          EdgeGrid.prototype.collect = collect;
+        }
+        return lookups;
+      };
+
+      it('stops before it compares each pair of a pile of detailed islands', () => {
+        const d = stacked(499, 95, () => 0.5);
+        const lookups = gridLookups(() => {
+          expect(convertPath(withRule(d, 'evenodd'), IDENTITY, VIEW_BOX)).toHaveLength(500);
+        });
+        expect(lookups).toBeLessThan(1_000_000);
+      });
+
+      it('does not compare the edges of a curved ring with one that it starts outside of', () => {
+        const arches = Array.from({ length: 100 }, (_, i) => {
+          const [r, inner] = [49 - i * 0.4, 48.8 - i * 0.4];
+          return `M${50 + r} 50A${r} ${r} 0 0 1 ${50 - r} 50H${50 - inner}A${inner} ${inner} 0 0 0 ${50 + inner} 50Z`;
+        });
+        const lookups = gridLookups(() => {
+          expect(cutArea(arches.join(''))).toHaveLength(100);
+        });
+        expect(lookups).toBeLessThan(10_000);
+      });
+
+      it('notches an edge with many detailed islands, each compared only with those near it', () => {
+        const bites = Array.from({ length: 400 }, (_, i) =>
+          around(60, (k) => polar(i / 4 + 0.125, 0, 0.1, (k / 59) * Math.PI))
+        );
+        const d = `M0 0H100V100H0Z${bites.join('')}`;
+        const lookups = gridLookups(() => {
+          expect(cutArea(d)).toEqual([expect.closeTo(10_000 - 400 * 0.0157, 0)]);
+        });
+        expect(lookups).toBeLessThan(1_000_000);
+      });
+
+      it('gives no boolean an island that crosses itself, also beside a notch', () => {
+        const difference = vi.spyOn(polygonClipping, 'difference');
+        const star = around(401, (k) =>
+          polar(20, 20, 10, Math.PI + ((k * 200) / 401) * 2 * Math.PI)
+        );
+        const d = `M 0 0 H 40 V 40 H 0 Z M 0 10 H 10 V 30 H 0 Z ${star}`;
+        const specs = convertPath(withRule(d, 'evenodd'), IDENTITY, VIEW_BOX);
+        expect(specs?.map((s) => [areaOf(s.path), s.holes?.map((h) => h.length)])).toEqual([
+          [1600, [401]],
+          [200, undefined],
+        ]);
+        for (const rings of difference.mock.calls) expect(rings.flat(2).length).toBeLessThan(50);
+      });
+
+      it('keeps the ring a pocket of its own when the boolean fails', () => {
+        const { difference } = polygonClipping;
+        vi.spyOn(polygonClipping, 'difference').mockImplementation((...rings) => {
+          const left = difference(...rings);
+          if (left.length > 0) throw new Error('Unable to complete output ring');
+          return left;
+        });
+        expect(cutArea(`${OUTLINE} ${ON_EDGE}`)).toEqual([
+          expect.closeTo(400, 6),
+          expect.closeTo(100, 6),
+        ]);
+      });
+    });
   });
 });

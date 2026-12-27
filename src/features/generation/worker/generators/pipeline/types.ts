@@ -244,7 +244,13 @@ export interface BinDimensions {
 
 /** Immutable context threaded through pipeline stages. */
 export interface PipelineContext {
+  /** What the stages build: {@link requestedParams} with everything resolved. */
   readonly params: BinParams;
+  /**
+   * The params the caller gave, which name the finished solid. An exporter
+   * looks its design up by these, and {@link params} can differ from them.
+   */
+  readonly requestedParams: BinParams;
   readonly dimensions: BinDimensions;
   readonly forExport: boolean;
   readonly signal?: AbortSignal;
@@ -303,13 +309,19 @@ export interface PipelineContext {
    */
   readonly deferredCutKey: string | null;
   /**
+   * Geometry-identity key for what the shell stage cut into the body after its
+   * `shellKey` cache (the holes for detachable feet), or `null` when `solid`
+   * is the cached shell itself.
+   */
+  readonly shellCutsKey: string | null;
+  /**
    * Composite geometry-identity key for the feature targets this run, set by
-   * the features stage. Combined with `dimensions.shellKey` it keys the
-   * post-boolean body cache, which preview and export share, so a
-   * metadata-only edit (no geometry change) skips the boolean stage. `null`
-   * disables that resume cache for
-   * paths whose targets aren't fully captured by feature builder keys (solid
-   * mode, wall patterns) — correctness over coverage.
+   * the features stage. Combined with `dimensions.shellKey` and
+   * {@link shellCutsKey} it keys the post-boolean body cache, which preview
+   * and export share, so a metadata-only edit (no geometry change) skips the
+   * boolean stage. `null` disables that resume cache for paths whose targets
+   * aren't fully captured by feature builder keys (solid mode, wall patterns)
+   * — correctness over coverage.
    */
   readonly featuresKey: string | null;
   /** Final mesh output (set by tessellate stage) */

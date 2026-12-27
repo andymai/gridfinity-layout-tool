@@ -413,6 +413,9 @@ const en: Record<string, string> = {
   'account.sync.pendingChanges_one': '{count} pending change',
   'account.sync.pendingChanges_other': '{count} pending changes',
   'account.sync.errorPrefix': 'Last error: {message}',
+  'account.sync.incomplete': 'This device could not sync everything ({kind}). It will try again.',
+  'account.sync.deviceFull':
+    'This device is out of storage space, so it could not sync everything ({kind}). Free up space.',
   'account.sync.relativeJustNow': 'just now',
   'account.sync.relativeSeconds': '{count}s ago',
   'account.sync.relativeMinutes': '{count}m ago',
@@ -429,7 +432,10 @@ const en: Record<string, string> = {
   'account.deleteAccount.button': 'Delete account',
   'account.deleteAccount.description':
     'Permanently delete your account, every synced layout, and every synced bin design. Local copies on this device are kept.',
-  'account.deleteAccount.errorToast': "Couldn't delete your account: {message}",
+  'account.deleteAccount.errorToast':
+    "Couldn't delete your account. Check your connection, then try again in a minute.",
+  'account.deleteAccount.unfinished':
+    "Your account isn't completely deleted. Some of your files may still be on our servers. Sign in again, then delete your account once more.",
 
   // Multi-device sync toasts (engine + poller surface results here)
   'sync.conflictPulled': 'Layout updated from another device.',
@@ -445,6 +451,8 @@ const en: Record<string, string> = {
   'syncDialog.signOut.title': 'Sign out',
   'syncDialog.signOut.message':
     'Keep your {count} local layouts, designs, baseplates and folders on this device? You can also wipe them.',
+  'syncDialog.signOut.messageUncounted':
+    'Keep your local layouts, designs, baseplates and folders on this device? You can also wipe them.',
   'syncDialog.signOut.keep': 'Keep & sign out',
   'syncDialog.signOut.wipe': 'Wipe & sign out',
   'syncDialog.signOut.failed':
@@ -454,10 +462,16 @@ const en: Record<string, string> = {
     'This permanently deletes your account, every synced layout, and every synced bin design from our servers. This cannot be undone.',
   'syncDialog.deleteAccount.localNote':
     'Your {count} local layouts and designs on this device will be kept. Clear your browser data if you want to remove them too.',
+  'syncDialog.deleteAccount.localNoteUncounted':
+    'Your local layouts and designs on this device will be kept. Clear your browser data if you want to remove them too.',
   'syncDialog.deleteAccount.confirm': 'Delete account',
+  'syncDialog.deleteAccount.deleting':
+    'Deleting your account. This can take a minute. Keep this page open.',
   'syncDialog.accountMismatch.title': 'Different account',
   'syncDialog.accountMismatch.message':
     'The {count} layouts and designs on this device were last linked to a different account. Add them to {account}, or discard?',
+  'syncDialog.accountMismatch.messageUncounted':
+    'The layouts and designs on this device were last linked to a different account. Add them to {account}, or discard?',
   'syncDialog.accountMismatch.merge': 'Add to {account}',
   'syncDialog.accountMismatch.discard': 'Discard',
 
@@ -614,7 +628,11 @@ const en: Record<string, string> = {
     '{count} holder design failed to export and was left out of the archive.',
   'layoutExport.itemsFailed_other':
     '{count} holder designs failed to export and were left out of the archive.',
+  'layoutExport.binsCrashed': 'Left out of the ZIP because the 3D engine crashed: {names}.',
+  'layoutExport.moreDesigns': '+{count} more',
+  'layoutExport.nothingCrashed': 'Nothing could be exported because the 3D engine crashed.',
   'layoutExport.baseplateOnly': 'Exported the baseplate only — no bin designs could be loaded.',
+  'layoutExport.baseplateOnlyFailed': 'Exported the baseplate only.',
   'layoutExport.binsOnly': 'Exported bins — the baseplate could not be generated.',
   'layoutExport.baseplateOverBed':
     "Exported bins only — baseplate {pieces} won't fit the print bed. Adjust the split on the Baseplate tab.",
@@ -1038,6 +1056,8 @@ const en: Record<string, string> = {
   'share.banner.discardTitle': 'Discard shared layout?',
   'share.banner.discardMessage':
     "Any changes you made will be lost. You'll return to your previous layout.",
+  'share.banner.leaveMessage':
+    'Your changes to "{name}" are not saved. They will be lost when you open another layout.',
   'share.banner.discardConfirm': 'Discard',
   'share.banner.keepViewing': 'Keep viewing',
   'share.banner.viewingLayout': 'Viewing "{name}"',
@@ -1046,6 +1066,11 @@ const en: Record<string, string> = {
   'share.failedToShare': 'Failed to share',
   'share.sharedSuccessfully': 'Shared successfully!',
   'share.loadingShared': 'Loading shared layout...',
+  'share.problem.malformed': 'The link is damaged.',
+  'share.problem.newer-version': 'The link needs a newer version of the app.',
+  'share.problem.unsupported':
+    'This browser cannot open the link. Update the browser and try again.',
+  'share.problem.not-loaded': 'The link could not load. Open the link again.',
   'share.anyoneWithLinkCan': 'Anyone with link can',
   'share.anyoneWithLinkCanEdit': 'Anyone with link can edit',
   'share.anyoneWithLinkCanView': 'Anyone with link can view',
@@ -1816,6 +1841,10 @@ const en: Record<string, string> = {
     "An imported STL used here is missing from this device, so it can't be shared or exported.",
   'toast.svgImport.success_one': 'Imported {count} shape from SVG',
   'toast.svgImport.success_other': 'Imported {count} shapes from SVG',
+  'toast.copyNoRoom': 'No room for a copy here. Move or resize a shape, then try again.',
+  'toast.copyOffShape': 'No room for a copy here. It would land outside the bin shape.',
+  'toast.copiesOffShape':
+    'Added {added} of {requested} copies. The rest would land outside the bin shape.',
   'toast.cutoutsClipped': 'Added {added} of {requested} shapes. A lid holds at most {max}.',
   'toast.flattenNoRoom': 'Not enough room to flatten this repeat. A lid holds at most {max}.',
   'toast.raisedClipped':
@@ -2023,6 +2052,7 @@ const en: Record<string, string> = {
   'toast.fillWithSize': 'Added {count} {width}×{depth} bins',
   'toast.binAddedToStash': 'Added {width}×{depth} to stash',
   'toast.linkCopied': 'Link copied to clipboard',
+  'toast.listCopyFailed': "Couldn't copy the list.",
   'toast.jsonCopied': 'JSON copied to clipboard',
   'toast.categoryAssigned_one': 'Category assigned to {count} bin',
   'toast.categoryAssigned_other': 'Category assigned to {count} bins',
@@ -2326,7 +2356,7 @@ const en: Record<string, string> = {
 
   // Bin Designer
   'help.target.binDesigner.pullTab.keywords':
-    'pull tab, grip, handle, finger recess, raised wall, shoulder, two tabs, four tabs, lift, center, divider, middle',
+    'pull tab|grip|handle|finger recess|raised wall|shoulder|two tabs|four tabs|lift|center|divider|middle',
   'help.target.binDesigner.pullTab.title': 'Pull tab',
   'binDesigner.pullTab.title': 'Pull tab',
   'help.target.binDesigner.pullTab.description':
@@ -5478,6 +5508,8 @@ const en: Record<string, string> = {
   'binDesigner.tags.editAction': 'Edit tags',
   'binDesigner.tags.editForDesign': 'Edit tags for {name}',
   'binDesigner.tags.save': 'Save',
+  'binDesigner.tags.saveFailed_one': 'Could not save the tags of {count} design',
+  'binDesigner.tags.saveFailed_other': 'Could not save the tags of {count} designs',
   'binDesigner.tags.filterLabel': 'Filter by tag',
   'binDesigner.tags.clearFilter': 'Clear filters',
 
@@ -5573,6 +5605,8 @@ const en: Record<string, string> = {
   'binDesigner.bulk.tagApply': 'Add tags',
   'binDesigner.bulk.toastDeleted_one': 'Deleted {count} design',
   'binDesigner.bulk.toastDeleted_other': 'Deleted {count} designs',
+  'binDesigner.bulk.toastDeleteFailed_one': 'Could not delete {count} design',
+  'binDesigner.bulk.toastDeleteFailed_other': 'Could not delete {count} designs',
   'binDesigner.bulk.toastTagged_one': 'Tagged {count} design',
   'binDesigner.bulk.toastTagged_other': 'Tagged {count} designs',
   'binDesigner.bulk.toastExported_one': 'Exported {count} design',
@@ -6981,14 +7015,6 @@ const en: Record<string, string> = {
   'designLinking.toast.refusedShape_other':
     '{count} bins kept their old shape because there was no room',
 
-  // Blocked resize dialog
-  'designLinking.blockedResize.title': 'Design not updated',
-  'designLinking.blockedResize.description':
-    'The bin was resized, but the linked design "{name}" has custom geometry that could be affected. Edit the design manually to update its dimensions.',
-  'designLinking.blockedResize.reasons.inserts': 'Has floor inserts',
-  'designLinking.blockedResize.reasons.cutouts': 'Has cutouts',
-  'designLinking.blockedResize.reasons.compartments': 'Has custom compartment layout',
-
   // Merge bins into one divided insert
   'designLinking.bento.title': 'Merge into a bento',
   'designLinking.bento.description':
@@ -7283,7 +7309,7 @@ const en: Record<string, string> = {
     'Run the Layout Tool in its own window, with an icon on your dock, taskbar or home screen.',
   'settings.general.installAppInstalled': 'You are using the installed app.',
   'settings.general.installAppInstalledInBrowser':
-    'The app is installed in this browser. Open it from its icon.',
+    'You installed the app from this browser. Open it from its icon. If you removed it, install it again from the menu of your browser.',
   'settings.general.installAppManual':
     'To install, use the install command in the menu of your browser. Not every browser has one.',
   'settings.general.startIn': 'Start in',
@@ -7406,6 +7432,8 @@ const en: Record<string, string> = {
   'binDesigner.preview.generationHelpText':
     'Mesh generation encountered an error. Try adjusting parameters or retry.',
   'binDesigner.preview.generationHelpTextWithError': '{error}. Try adjusting parameters or retry.',
+  'binDesigner.preview.generationTimeout':
+    'The preview timed out: this design may be too complex. Make the bin smaller or turn off the wall pattern, then try again.',
   'binDesigner.preview.lastGoodShown':
     'You see the last bin that worked. Your change is still in the settings.',
 
@@ -7781,6 +7809,8 @@ const en: Record<string, string> = {
   'labels.row.empty': 'Add text for this label.',
   'labels.row.unsupportedText':
     'The label font has no letters for some of this text. Use Latin letters and digits.',
+  'labels.unsaved':
+    "This browser can't save the list. Download your labels before you close this page.",
   'labels.empty': 'No labels yet. Type or paste a list above.',
   'labels.loadingFonts': 'Loading fonts…',
   'labels.fontsFailed': 'The label fonts could not load. Check your connection.',
@@ -7818,6 +7848,7 @@ const en: Record<string, string> = {
   'askAi.history.confirmClear': 'Delete all saved chats?',
   'askAi.history.confirmNote': 'You cannot undo this.',
   'askAi.history.failed': 'The chat history did not change. Try again.',
+  'askAi.history.openFailed': 'This chat could not open.',
   'askAi.command.plan': 'Plan a drawer and open it as a preview',
   'askAi.command.planArgs': '<W>x<D> [what it holds]',
   'askAi.command.planNeedsSize':

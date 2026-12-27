@@ -223,6 +223,7 @@ export {
   LID_CORNER_RADIUS,
   LID_TOP_THICKNESS_BASE,
   LID_MAGNET_CEILING,
+  LID_MAGNET_POST_FLOOR,
   LID_TRAY_FLOOR,
   LID_TOP_THICKNESS_MIN_MM,
   LID_TOP_THICKNESS_MAX_MM,
@@ -460,7 +461,7 @@ export function isSeatedConnectorStyle(style: BaseplateConnectorStyle | undefine
 
 /**
  * Whether {@link ResolvedBaseplateParams.connectorSlotsAllEdges} is actually in
- * effect. Shared so the geometry (`buildConnectors`), the mesh cache key, and
+ * effect. Shared so the geometry (`buildConnectors`), the direct-mesh draft, and
  * the dedup fingerprint can never disagree about which edges carry a slot.
  */
 export function hasAllEdgeSlots(params: ResolvedBaseplateParams): boolean {

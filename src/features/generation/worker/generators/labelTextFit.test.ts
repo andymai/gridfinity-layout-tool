@@ -13,7 +13,7 @@ import { loadFont } from 'brepjs';
 import { isErr } from '@/core/result';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { planLabelTextOverflow } from './labelTextFit';
+import { exportLabelTextOverflow, planLabelTextOverflow } from './labelTextFit';
 import { planTypeStem } from './typeStemGuard';
 import type { BinParams } from '@/shared/types/bin';
 
@@ -401,5 +401,17 @@ describe('planLabelTextOverflow', () => {
       })
     );
     expect(overflow).toEqual([{ scope: 'compartment', index: 0 }]);
+  });
+});
+
+describe('exportLabelTextOverflow', () => {
+  it('reports nothing, and lets the export finish, when the report fails', () => {
+    const broken = Object.defineProperty(params(), 'label', {
+      get: () => {
+        throw new Error('boom');
+      },
+    });
+    expect(() => planLabelTextOverflow(broken)).toThrow('boom');
+    expect(exportLabelTextOverflow(broken)).toEqual([]);
   });
 });

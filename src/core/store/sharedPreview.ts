@@ -36,6 +36,8 @@ export interface SharedPreviewData {
 interface SharedPreviewState {
   /** The shared preview data, or null if not in preview mode */
   sharedPreview: SharedPreviewData | null;
+  /** Takes the answer while the person decides whether to drop the edits of the preview */
+  leaveQuestion: ((leave: boolean) => void) | null;
 }
 
 interface SharedPreviewActions {
@@ -66,6 +68,7 @@ export type SharedPreviewStore = SharedPreviewState & SharedPreviewActions;
 
 export const INITIAL_SHARED_PREVIEW_STATE = {
   sharedPreview: null as SharedPreviewData | null,
+  leaveQuestion: null as SharedPreviewState['leaveQuestion'],
 } as const;
 
 export const useSharedPreviewStore = create<SharedPreviewStore>((set) => ({

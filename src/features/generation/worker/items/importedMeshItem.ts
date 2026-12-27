@@ -14,7 +14,7 @@ import type { GridfinityItem } from '@/shared/types/item';
 import type { MeshData } from '../../bridge/types';
 import type { ItemExportResult, ItemGeneratorModule } from './generatorRegistry';
 import { buildSTLBufferFromIndexed } from '../../export/stlExporter';
-import { decodeMeshEntry, meshEntryKey } from '../meshFiles';
+import { decodeMeshEntry, meshEntryKey, meshRequestsInProgress } from '../meshFiles';
 // Direct descriptor import, NOT the registry: the worker bundle never runs
 // registerDescriptors() (that's a main-thread module), so a registry lookup
 // here would throw at export time.
@@ -25,13 +25,26 @@ const MAX_DECODED_ASSETS = 4;
 
 const decodedAssets = new Map<string, DecodedMeshData>();
 
+/**
+ * Keep `decoded` as the newest asset and drop the oldest ones past the limit.
+ * Drops nothing while another request is in progress: it may have prepared its
+ * asset and not yet built with it, and it never prepares again.
+ */
+function keepDecoded(key: string, decoded: DecodedMeshData): void {
+  decodedAssets.delete(key);
+  decodedAssets.set(key, decoded);
+  if (meshRequestsInProgress() > 1) return;
+  for (const oldest of decodedAssets.keys()) {
+    if (decodedAssets.size <= MAX_DECODED_ASSETS) return;
+    decodedAssets.delete(oldest);
+  }
+}
+
 async function decodeCached(asset: MeshAssetEntry): Promise<DecodedMeshData> {
   const key = meshEntryKey(asset);
   const hit = decodedAssets.get(key);
   if (hit) {
-    // Refresh LRU position.
-    decodedAssets.delete(key);
-    decodedAssets.set(key, hit);
+    keepDecoded(key, hit);
     return hit;
   }
   const decoded = await decodeMeshEntry(asset);
@@ -41,16 +54,10 @@ async function decodeCached(asset: MeshAssetEntry): Promise<DecodedMeshData> {
   if (isErr(decoded)) {
     throw new Error(`Imported mesh asset failed to decode: ${decoded.error.message}`);
   }
-  while (decodedAssets.size >= MAX_DECODED_ASSETS) {
-    const oldest = decodedAssets.keys().next().value;
-    if (oldest === undefined) break;
-    decodedAssets.delete(oldest);
-  }
-  decodedAssets.set(key, decoded.value);
+  keepDecoded(key, decoded.value);
   return decoded.value;
 }
 
-/** Drop decoded assets (worker CLEANUP path). Plain arrays — no WASM handles. */
 export function clearImportedMeshCache(): void {
   decodedAssets.clear();
 }

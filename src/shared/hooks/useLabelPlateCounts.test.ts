@@ -6,31 +6,23 @@ import { binId, designId, gridUnits, mm } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { ok, err } from '@/core/result';
 import type { StorageError } from '@/core/result';
-import type * as PlacedLabelPlates from '@/features/bin-designer/utils/placedLabelPlates';
-import type * as Validation from '@/features/bin-designer/utils/validation';
 import { useLabelPlateCounts, clearLabelPlateCountCache } from '@/shared/hooks/useLabelPlateCounts';
-import {
-  loadDesign,
-  useCustomBins,
-  type SavedDesign,
-  type CustomBinRef,
-  type BinParams,
-} from '@/features/bin-designer';
+import { loadCaptionFit } from '@/shared/utils/placedCaptionFit';
+import type { CaptionFit } from '@/shared/utils/placedCaptionFit';
+import { useCustomBins } from '@/features/bin-designer/hooks/useCustomBins';
+import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
+import type { CustomBinRef } from '@/features/bin-designer/store/customBinRegistry';
+import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
 
-vi.mock('@/features/bin-designer', async () => ({
-  placedBuildProblem: (
-    await vi.importActual<typeof Validation>('@/features/bin-designer/utils/validation')
-  ).placedBuildProblem,
-  designLabelPlates: (
-    await vi.importActual<typeof PlacedLabelPlates>(
-      '@/features/bin-designer/utils/placedLabelPlates'
-    )
-  ).designLabelPlates,
-  loadDesign: vi.fn(),
-  useCustomBins: vi.fn(() => []),
+vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({ loadDesign: vi.fn() }));
+vi.mock('@/features/bin-designer/hooks/useCustomBins', () => ({ useCustomBins: vi.fn(() => []) }));
+
+vi.mock('@/shared/utils/placedCaptionFit', () => ({
+  loadCaptionFit: vi.fn(() => Promise.resolve(null)),
 }));
 
 const mockLoadDesign = vi.mocked(loadDesign);
+const mockLoadCaptionFit = vi.mocked(loadCaptionFit);
 const mockUseCustomBins = vi.mocked(useCustomBins);
 
 const D1 = designId('design-1');
@@ -439,6 +431,49 @@ describe('useLabelPlateCounts', () => {
 
       await waitFor(() => expect(result.current.get(BIN)?.plateSet?.perBin).toBe(2));
       expect(result.current.get(BIN)?.blankCaptionTakesBinLabel).toBe(false);
+    });
+  });
+
+  describe('the fit of a bin label', () => {
+    const labelled = [createTestBin({ linkedDesignId: D1, label: 'Screws' })];
+
+    beforeEach(() => {
+      mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+      mockLoadDesign.mockResolvedValue(ok(makeSocketDesign()));
+    });
+
+    it('comes after the plate counts, which do not wait for the font', async () => {
+      let finish: (fits: CaptionFit) => void = () => undefined;
+      mockLoadCaptionFit.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+      const { result } = renderHook(() => useLabelPlateCounts(labelled));
+
+      await waitFor(() => expect(result.current.get(BIN)?.plateSet?.perBin).toBe(1));
+      expect(result.current.get(BIN)?.binLabelFits).toBeUndefined();
+
+      await act(async () => finish(() => false));
+      expect(result.current.get(BIN)?.binLabelFits?.('Screws')).toBe(false);
+    });
+
+    it('is loaded again after a font failed to load', async () => {
+      mockLoadCaptionFit.mockRejectedValueOnce(new Error('offline'));
+      const first = renderHook(() => useLabelPlateCounts(labelled));
+      await waitFor(() => expect(first.result.current.get(BIN)?.plateSet?.perBin).toBe(1));
+      first.unmount();
+
+      mockLoadCaptionFit.mockResolvedValueOnce(() => false);
+      const second = renderHook(() => useLabelPlateCounts(labelled));
+      await waitFor(() =>
+        expect(second.result.current.get(BIN)?.binLabelFits?.('Screws')).toBe(false)
+      );
+    });
+
+    it('is not loaded for a bin without a label', async () => {
+      const { result } = renderHook(() =>
+        useLabelPlateCounts([createTestBin({ linkedDesignId: D1, label: '' })])
+      );
+
+      await waitFor(() => expect(result.current.get(BIN)?.plateSet?.perBin).toBe(1));
+      expect(mockLoadCaptionFit).not.toHaveBeenCalled();
     });
   });
 

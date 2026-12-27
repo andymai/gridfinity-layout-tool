@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { isOk, isErr } from '@/core/result';
 import { parseSvgString } from './svgParser';
+import { MAX_SVG_SHAPES } from './types';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 
 function svgWrap(content: string, width = 100, height = 100): string {
@@ -285,6 +286,45 @@ describe('parseSvgString', () => {
       expect(result.value).toHaveLength(2);
       expect(result.value[0].shape).toBe('rectangle');
       expect(result.value[1].shape).toBe('circle');
+    });
+  });
+
+  describe('shape limit', () => {
+    /** One path of `count` rings side by side, each an outline and a hole. */
+    const ringsPath = (count: number): string => {
+      const square = (x: number, y: number, side: number): string =>
+        `M ${x} ${y} h ${side} v ${side} h ${-side} Z`;
+      const d = Array.from({ length: count }, (_, i) => {
+        const x = (i % 25) * 10;
+        const y = Math.floor(i / 25) * 10;
+        return `${square(x, y, 8)} ${square(x + 2, y + 2, 4)}`;
+      }).join(' ');
+      return svgWrap(`<path fill-rule="evenodd" d="${d}"/>`, 250, 250);
+    };
+
+    it('counts a ring in one path as one shape, not as its outline and its hole', () => {
+      const result = parseSvgString(ringsPath(251));
+      expect(isOk(result)).toBe(true);
+      if (!isOk(result)) return;
+      expect(result.value).toHaveLength(251);
+      expect(result.value.every((spec) => spec.holes?.length === 1)).toBe(true);
+    });
+
+    it('imports a path of as many rings as the limit permits shapes', () => {
+      const result = parseSvgString(ringsPath(MAX_SVG_SHAPES));
+      expect(isOk(result) && result.value.length).toBe(MAX_SVG_SHAPES);
+    });
+
+    it('refuses a path that gives more shapes than the limit', () => {
+      const separate = Array.from({ length: MAX_SVG_SHAPES + 1 }, (_, i) => `M ${i} 0 h 0.5 v 1 Z`);
+      const result = parseSvgString(svgWrap(`<path d="${separate.join(' ')}"/>`));
+      expect(isErr(result)).toBe(true);
+      if (isErr(result)) {
+        expect(result.error).toEqual({
+          code: 'SVG_SHAPE_LIMIT',
+          detail: `Produced ${MAX_SVG_SHAPES + 1} cutouts, max is ${MAX_SVG_SHAPES}`,
+        });
+      }
     });
   });
 

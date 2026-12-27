@@ -36,7 +36,7 @@ export function printsLooseParts(params: BinParams, nozzleSizeMm: number): boole
 
 /**
  * Cuts a bin for the print bed. The split export writes the body only, so the
- * bin's other parts come from a second, combined export.
+ * bin's other parts come from a second, combined export without the bin.
  */
 export async function exportSplitParts(
   bridge: Pick<GenerationBridge, 'exportSplitBin' | 'exportCombined'>,
@@ -52,16 +52,19 @@ export async function exportSplitParts(
     },
     format,
   });
-  if (binCompanions(params).length === 0) return { binPieces: body.pieces, companionPieces: [] };
+  const { pieces: binPieces, labelTextOverflow } = body;
+  if (binCompanions(params).length === 0) {
+    return { binPieces, companionPieces: [], labelTextOverflow };
+  }
 
-  // Without `separatePieces`, a STEP export is one compound with the body in it.
   const combined = await bridge.exportCombined(params, format, {
-    separatePieces: true,
+    only: 'companions',
     bedFit: { printBed, nozzleSizeMm },
   });
   return {
-    binPieces: body.pieces,
-    companionPieces: combined.pieces.filter(({ label }) => label !== 'bin'),
+    binPieces,
+    companionPieces: combined.pieces,
     lidFaceGroups: combined.lidFaceGroups,
+    labelTextOverflow,
   };
 }

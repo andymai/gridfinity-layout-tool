@@ -13,7 +13,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { getActiveBridge, workerPoolManager } from '@/shared/generation/bridge';
+import { getActiveBridge, withCrashRetry, workerPoolManager } from '@/shared/generation/bridge';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { useToastStore } from '@/core/store/toast';
@@ -110,33 +110,37 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
 
       try {
         const printSettings = useSettingsStore.getState().settings.printSettings;
-        const exported = await buildBaseplateExportPieces(bridge, workerPoolManager.get(), {
-          baseplateParams,
-          drawerWidth,
-          drawerDepth,
-          drawerOutline,
-          gridUnitMm,
-          gridUnitMmY,
-          magnetAnchor,
-          lowProfileBase,
-          fractionalEdgeX,
-          fractionalEdgeY,
-          gridShiftX,
-          gridShiftY,
-          printBedWidthMm: printBedSize,
-          printBedDepthMm: printBedDepth ?? printBedSize,
-          format,
-          splitEnabled,
-          marginsOnly,
-          fileNameConfig: exportFileNameConfig,
-          printSettings: {
-            nozzleSizeMm: printSettings.nozzleSizeMm,
-            layerHeightMm: printSettings.layerHeightMm,
-            infillPercent: printSettings.infillPercent,
-            maxPrintHeightMm: printSettings.maxPrintHeightMm,
-          },
-          onProgress: setExportProgress,
-        });
+        const exported = await buildBaseplateExportPieces(
+          withCrashRetry(bridge),
+          workerPoolManager.get(),
+          {
+            baseplateParams,
+            drawerWidth,
+            drawerDepth,
+            drawerOutline,
+            gridUnitMm,
+            gridUnitMmY,
+            magnetAnchor,
+            lowProfileBase,
+            fractionalEdgeX,
+            fractionalEdgeY,
+            gridShiftX,
+            gridShiftY,
+            printBedWidthMm: printBedSize,
+            printBedDepthMm: printBedDepth ?? printBedSize,
+            format,
+            splitEnabled,
+            marginsOnly,
+            fileNameConfig: exportFileNameConfig,
+            printSettings: {
+              nozzleSizeMm: printSettings.nozzleSizeMm,
+              layerHeightMm: printSettings.layerHeightMm,
+              infillPercent: printSettings.infillPercent,
+              maxPrintHeightMm: printSettings.maxPrintHeightMm,
+            },
+            onProgress: setExportProgress,
+          }
+        );
 
         const { pieces, splitStats } = exported;
         const download = baseplateDownload(exported, format);

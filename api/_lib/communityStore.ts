@@ -10,7 +10,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import type { ChainableCommander, Redis } from 'ioredis';
+import type { Redis } from 'ioredis';
 import { deleteBlob, getJson, putJson } from './blobStore.js';
 import type { CommunityCategory, CommunityTechnique } from './communityValidation.js';
 import {
@@ -21,6 +21,7 @@ import {
   communityLikesKey,
   communityModeratedContentKey,
 } from './redisKeys.js';
+import { execPipeline } from './redisPipeline.js';
 
 export type CommunityDesignStatus = 'live' | 'hidden' | 'removed';
 
@@ -153,9 +154,8 @@ export interface CommunityDesignRecord {
   /** Reserved for post-graduation publisher photos; empty until then. */
   photos: string[];
   /**
-   * A print photo the owner promoted to the card, or '' for the render.
-   * Owner opt-in only, and validated against the design's own live prints:
-   * the gallery grid is the most public surface in the app.
+   * Only old records have it, and it can name a photo that moderation removed.
+   * Read the cover from the card hash instead.
    */
   coverPhotoUrl?: string;
   /**
@@ -208,20 +208,24 @@ export function communityMeshBlobPath(designId: string, rev: number): string {
   return `community/meshes/${designId}-${communityPathSecret(designId, 'community-assets')}-${rev}.glb`;
 }
 
-export interface WriteCommunityDesignOptions {
-  /**
-   * First publish keeps the CAS default (false) so a racing duplicate publish
-   * throws instead of silently overwriting; updates pass true.
-   */
-  allowOverwrite?: boolean;
+/**
+ * What the paths of the files of a design start with. The salted segment is not
+ * part of it, so this finds files from before a change of TOKEN_SALT too.
+ */
+export function communityDesignBlobPrefixes(designId: string): {
+  readonly record: string;
+  readonly assets: readonly string[];
+} {
+  return {
+    record: `community/designs/${designId}-`,
+    assets: [`community/thumbs/${designId}-`, `community/meshes/${designId}-`],
+  };
 }
 
-export async function writeCommunityDesignBlob(
-  design: CommunityDesignRecord,
-  options: WriteCommunityDesignOptions = {}
-): Promise<string> {
+/** Throws when the design has a record, so that a racing duplicate publish overwrites nothing. */
+export async function writeCommunityDesignBlob(design: CommunityDesignRecord): Promise<string> {
   const result = await putJson(communityDesignBlobPath(design.id), design, {
-    allowOverwrite: options.allowOverwrite ?? false,
+    allowOverwrite: false,
   });
   return result.url;
 }
@@ -401,25 +405,6 @@ export interface CommunityIndexScores {
   prints: number;
 }
 
-/**
- * ioredis returns null from exec() on connection-level failure and reports
- * per-command errors in the result tuples. Index membership decides whether
- * a design exists in the gallery at all, so both cases must throw instead
- * of leaving the indexes silently out of sync (same contract as the session
- * pipeline in session.ts).
- */
-async function execIndexPipeline(pipeline: ChainableCommander, context: string): Promise<void> {
-  const results = await pipeline.exec();
-  if (results === null) {
-    throw new Error(`${context}: redis connection lost`);
-  }
-  for (const [err] of results) {
-    if (err) {
-      throw new Error(`${context}: ${err.message}`);
-    }
-  }
-}
-
 /** Pipelined ZADD across every gallery sort index. Only call for live designs. */
 export async function upsertCommunityIndexes(
   redis: Redis,
@@ -431,7 +416,7 @@ export async function upsertCommunityIndexes(
   pipeline.zadd(communityIndexKey('remixes'), scores.remixes, designId);
   pipeline.zadd(communityIndexKey('likes'), scores.likes, designId);
   pipeline.zadd(communityIndexKey('prints'), scores.prints, designId);
-  await execIndexPipeline(pipeline, 'Community index upsert failed');
+  await execPipeline(pipeline, 'Community index upsert failed');
 }
 
 /** Pipelined ZREM from every index (hide, remove, unpublish). */
@@ -440,7 +425,7 @@ export async function removeFromCommunityIndexes(redis: Redis, designId: string)
   for (const sort of COMMUNITY_INDEX_SORTS) {
     pipeline.zrem(communityIndexKey(sort), designId);
   }
-  await execIndexPipeline(pipeline, 'Community index removal failed');
+  await execPipeline(pipeline, 'Community index removal failed');
 }
 
 /**

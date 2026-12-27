@@ -1,13 +1,15 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { Button, Switch } from '@/design-system';
+import { Alert, Button, Switch } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useSettingsStore } from '@/core/store';
 import { setEmailConsentUserId, useEmailConsentUserId } from '@/shared/analytics/posthog';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { signInUrl } from '@/core/sync/session/sessionApi';
-import { useSyncStatusStore } from '@/core/sync/status';
+import { useSyncStatusStore, type DeviceFailure } from '@/core/sync/status';
+import type { SyncKind } from '@/core/sync/adapters/types';
 import { useSignOutFlow } from '@/shared/sync/useSignOutFlow';
+import { showUnfinishedDeletionHere, useUnfinishedDeletion } from '@/shell/sync/unfinishedDeletion';
 import { useDeleteAccountFlow } from '@/shell/sync/useDeleteAccountFlow';
 import { useToastStore } from '@/core/store';
 import { useLibraryStore } from '@/core/store/library';
@@ -17,6 +19,17 @@ const PROVIDER_LABEL_KEY = {
   google: 'auth.providerGoogle',
   github: 'auth.providerGithub',
 } as const;
+
+const KIND_LABEL_KEY = {
+  layouts: 'layouts.layouts',
+  designs: 'layouts.binDesigns',
+  baseplates: 'baseplate.library.baseplates',
+  designVersions: 'binDesigner.versions.title',
+  folders: 'layouts.folders.tree',
+  cutoutItems: 'binDesigner.variants.cutouts',
+  cutoutFolders: 'binDesigner.variants.cutouts',
+  settings: 'settings.title',
+} as const satisfies Record<SyncKind, string>;
 
 export function AccountTab() {
   const t = useTranslation();
@@ -38,26 +51,47 @@ export function AccountTab() {
   const { deleteAccount, dialog: deleteAccountDialog } = useDeleteAccountFlow();
   const addToast = useToastStore((s) => s.addToast);
 
+  const [lastDeletion, setLastDeletion] = useState<'deleted' | 'error' | null>(null);
+  const isUnfinished = useUnfinishedDeletion((s) => s.isUnfinished) && status === 'anonymous';
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const unfinishedRef = useRef<HTMLDivElement>(null);
+
   const handleDeleteAccount = async () => {
     const deletedUserId = user?.userId;
     const result = await deleteAccount();
-    if (result.status === 'deleted' && deletedUserId === emailConsentUserId) {
-      setEmailConsentUserId('');
-    }
-    if (result.status === 'error') {
-      addToast({
-        message: t('account.deleteAccount.errorToast', { message: result.message }),
-        type: 'error',
-      });
+    if (result.status === 'cancelled') return;
+    setLastDeletion(result.status);
+    if (result.status === 'deleted') {
+      if (deletedUserId === emailConsentUserId) setEmailConsentUserId('');
+    } else if (useSessionStore.getState().status === 'authenticated') {
+      addToast({ message: t('account.deleteAccount.errorToast'), type: 'error' });
     }
   };
+
+  useEffect(showUnfinishedDeletionHere, []);
+
+  // The button that had the focus goes away with the session.
+  const signedOutByDeletion =
+    lastDeletion === 'error' ? isUnfinished : lastDeletion !== null && status === 'anonymous';
+  useEffect(() => {
+    if (signedOutByDeletion) (unfinishedRef.current ?? headingRef.current)?.focus();
+  }, [signedOutByDeletion]);
 
   return (
     <div id="account" className="space-y-8">
       <section>
-        <h3 className="text-base font-semibold text-content mb-3">
+        <h3
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-base font-semibold text-content mb-3 outline-none!"
+        >
           {t('account.identity.heading')}
         </h3>
+        {isUnfinished && (
+          <Alert ref={unfinishedRef} tabIndex={-1} intent="error" size="md" className="mb-3">
+            {t('account.deleteAccount.unfinished')}
+          </Alert>
+        )}
         {status === 'authenticated' && user ? (
           <div className="rounded-md border border-stroke-subtle p-4 space-y-1">
             <div className="text-sm text-content font-medium">{user.displayName ?? user.email}</div>
@@ -143,9 +177,9 @@ export function AccountTab() {
       <section>
         <h3 className="text-base font-semibold text-content mb-3">{t('account.sync.heading')}</h3>
         <div className="rounded-md border border-stroke-subtle p-4 space-y-2 text-sm text-content-secondary">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <span>{t(`dock.syncStatus${capitalize(sync.state)}` as const)}</span>
-            <span className="text-xs text-content-tertiary">
+            <span className="text-right text-xs text-content-tertiary">
               {sync.lastSyncedAt
                 ? t('account.sync.lastSyncedAt', {
                     time: formatRelative(sync.lastSyncedAt, t),
@@ -160,7 +194,7 @@ export function AccountTab() {
           )}
           {sync.lastError && (
             <div className="text-xs text-error">
-              {t('account.sync.errorPrefix', { message: sync.lastError })}
+              {t('account.sync.errorPrefix', { message: errorText(sync.lastError, t) })}
             </div>
           )}
         </div>
@@ -190,6 +224,14 @@ export function AccountTab() {
       {deleteAccountDialog}
     </div>
   );
+}
+
+function errorText(error: string | DeviceFailure, t: ReturnType<typeof useTranslation>): string {
+  if (typeof error === 'string') return error;
+  const kind = t(KIND_LABEL_KEY[error.kind]);
+  return error.isDeviceFull
+    ? t('account.sync.deviceFull', { kind })
+    : t('account.sync.incomplete', { kind });
 }
 
 function goTo(url: string): void {

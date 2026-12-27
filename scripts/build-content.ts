@@ -846,7 +846,7 @@ function renderLanguageSwitcher(
     .map((l) => {
       const name = escapeHtml(NATIVE_LANGUAGE[l]);
       const isCurrent = l === currentLocale;
-      const attrs = isCurrent ? ' aria-current="true"' : '';
+      const attrs = isCurrent ? ' aria-current="page"' : '';
       return `        <li><a href="${getUrl(slug, l)}" hreflang="${l}" lang="${LOCALE_LABELS[l].lang}"${attrs}>${name}</a></li>`;
     })
     .join('\n');

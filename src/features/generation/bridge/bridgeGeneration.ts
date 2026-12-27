@@ -20,7 +20,8 @@ import type { AdaptiveDebounce } from './adaptiveDebounce';
 import { computeBaseplateTimeoutMs, computeGenerationTimeoutMs } from './generationTimeout';
 import { paramsFingerprint } from './bridgeHelpers';
 import type { GenerationResultCache } from './resultCache';
-import type { ProgressCallback, GenerationResult } from './bridgeTypes';
+import { GenerationTimeoutError } from './bridgeTypes';
+import type { PendingExportMap, ProgressCallback, GenerationResult } from './bridgeTypes';
 import { MeshUnavailableError } from './meshDelivery';
 import type { PreparedMeshes } from './meshDelivery';
 import { isErr } from '@/core/result';
@@ -41,6 +42,8 @@ export interface BridgeGenerationContext {
   pendingSend: (() => void) | null;
   /** While an export recovers, a new request waits for `resumePreview`. */
   readonly previewsHeld: boolean;
+  /** The exports that the worker has not answered yet. */
+  readonly pendingExports: PendingExportMap;
   currentRequestId: string | null;
   onProgress: ProgressCallback | null;
   cancelCurrentRequest: () => void;
@@ -233,6 +236,9 @@ function dispatchGeneration(
     ctx.pendingReject = reject;
 
     const send = (): void => {
+      // An earlier send can have marked the result as short of a mesh file that
+      // is here now.
+      ctx.pendingResolve = resolve;
       const requestId = ctx.nextRequestId();
       ctx.currentRequestId = requestId;
       run?.sent();
@@ -265,11 +271,16 @@ function dispatchGeneration(
 /**
  * Start a timeout to recover from unresponsive workers (WASM OOM, infinite loops).
  * Cleared in clearPending() when the worker responds (success, error, or cancel).
+ *
+ * The worker builds a preview after the exports `ahead` of it, and a reset would
+ * stop those too. So a period that began with one ahead does not count, and an
+ * export that never ends has a timeout of its own.
  */
 function startGenerationTimeout(
   ctx: BridgeGenerationContext,
   requestId: string,
-  timeoutMs: number
+  timeoutMs: number,
+  ahead = [...ctx.pendingExports.values()]
 ): void {
   if (ctx.generationTimer !== null) {
     clearTimeout(ctx.generationTimer);
@@ -277,6 +288,12 @@ function startGenerationTimeout(
   }
   ctx.generationTimer = setTimeout(() => {
     if (ctx.currentRequestId === requestId && ctx.pendingReject) {
+      if (ahead.length > 0) {
+        const pending = new Set(ctx.pendingExports.values());
+        const still = ahead.filter((other) => pending.has(other));
+        startGenerationTimeout(ctx, requestId, timeoutMs, still);
+        return;
+      }
       const reject = ctx.pendingReject;
       ctx.clearPending();
       // A single-threaded WASM worker blocked inside an uninterruptible
@@ -285,11 +302,7 @@ function startGenerationTimeout(
       // keeps running the doomed generation and every subsequent request
       // queues behind it and times out in turn.
       ctx.hardResetWorker();
-      reject(
-        new Error(
-          'Generation timed out — this design may be too complex. Try reducing grid size or disabling features like magnets, compartments, or wall patterns.'
-        )
-      );
+      reject(new GenerationTimeoutError());
     }
   }, timeoutMs);
 }

@@ -57,7 +57,7 @@ export interface InteractionContext {
 
   // Mutations (from MutationsContext, wrapped for collaborative mode)
   addBin: (params: AddBinParams) => Result<BinId, ValidationError | LayoutError>;
-  updateBin: (id: BinId, updates: Partial<Bin>) => void;
+  updateBin: (id: BinId, updates: Partial<Bin>) => Result<void, ValidationError | LayoutError>;
   deleteBin: (id: BinId) => void;
 
   // Undo/redo wrapper

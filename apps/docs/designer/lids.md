@@ -7,6 +7,9 @@ questions:
   - 'Parts jump between cells under my click-rail lid. How do I stop it?'
 sources:
   - src/features/bin-designer/types/lid.ts
+  - src/features/bin-designer/types/lidBase.ts
+  - src/features/bin-designer/types/lidClickRail.ts
+  - src/features/bin-designer/types/lidHinge.ts
   - src/features/bin-designer/components/panel/LidSection/
   - src/features/bin-designer/components/panel/SlideControls/
   - src/shared/utils/slideLidPlan.ts
@@ -85,7 +88,7 @@ A **hinged lid** has knuckles on one wall. A short piece of 1.75 mm filament goe
 - <Ui k="binDesigner.lid.hinge.catch" />: <Ui k="binDesigner.lid.hinge.catch.none" />, <Ui k="binDesigner.lid.hinge.catch.detent" /> (the default) or <Ui k="binDesigner.lid.hinge.catch.magnets" />. Magnets give the strongest hold, and they still work with a cutout in the wall opposite the hinge.
 - <Ui k="binDesigner.lid.hinge.fitClearance" />, under <Ui k="binDesigner.lid.advanced" />: the gap around each knuckle, where it turns next to the other knuckles. If the hinge binds, raise it. If the lid rattles, lower it. The pin holes stay the same size: 2 mm, with a 1.85 mm hole at the entry knuckle that holds the pin tight so it can’t walk out.
 
-When you first pick <Ui k="binDesigner.lid.attachment.hinge" />, the lid also gets a scallop grip on the wall opposite the hinge, so your thumb can lift it. A hinged lid can't carry a stackable top.
+When you first pick <Ui k="binDesigner.lid.attachment.hinge" />, the lid also gets a scallop grip on the wall opposite the hinge, so your thumb can lift it. That grip moves with the hinge when you pick another wall. A hinged lid can't carry a stackable top.
 
 ## Pick the top surface
 
@@ -119,7 +122,7 @@ A snug lid can be hard to get a fingernail under. The <Ui k="binDesigner.lid.sec
 
 - <Ui k="binDesigner.lid.gripMode" />: <Ui k="binDesigner.lid.gripMode.chamfer" />, <Ui k="binDesigner.lid.gripMode.reveal" /> or <Ui k="binDesigner.lid.gripMode.scallop" />. A shadow line moves the outer face of the lid, so a stackable lid can't use it.
 - <Ui k="binDesigner.lid.gripSides" /> and <Ui k="binDesigner.lid.gripCoverage" /> set where the relief goes and how wide it is.
-- <Ui k="binDesigner.lid.gripBinDip" /> also lowers the stacking lip of the bin across the same span. A bin stacked on top then has nothing to locate against along that span.
+- <Ui k="binDesigner.lid.gripBinDip" /> also lowers the stacking lip of the bin across the same span. A bin stacked on top then has nothing to locate against along that span. The wall with a hinge always keeps its lip, because the hinge stands on it.
 
 <Screenshot id="designer-lids-grip" alt="The Lid grip group with Scallop picked under Relief, the front and back walls picked, Width at 50 %, Height at 4 mm and the switch to also dip the lip of the bin." spec="Bin designer, bin 2 x 2 x 3 with a lid and a scallop grip. Show the Lid grip group from its heading to the bin dip switch. Crop to the panel." />
 

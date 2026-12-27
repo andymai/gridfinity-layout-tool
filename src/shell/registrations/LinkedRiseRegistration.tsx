@@ -4,8 +4,8 @@ import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { registerKeptWholeDesigns } from '@/shared/hooks/useLinkedDesignsKeptWhole';
 import { registerLinkedSplitGrids } from '@/shared/hooks/useLinkedDesignSplitGrids';
 import type { LinkedSplitGrid } from '@/shared/utils/splitFootCells';
-import { loadRegistry, subscribeToRegistry } from '@/features/bin-designer';
-import type { CustomBinRef } from '@/features/bin-designer';
+import { loadRegistry, subscribeToRegistry } from '@/features/bin-designer/store/customBinRegistry';
+import type { CustomBinRef } from '@/features/bin-designer/store/customBinRegistry';
 import { isRebuiltInLayout, linkedRiseMm } from '@/shared/utils/linkedRise';
 import { useLayoutStore } from '@/core/store/layout';
 import type { Bin, DesignId } from '@/core/types';
@@ -83,6 +83,7 @@ registerLinkedSlantResolver((designId) => {
       kind: ref.kind,
       width: ref.width,
       depth: ref.depth,
+      itemHeight: ref.height,
       ...(ref.overhangMm ? { overhangMm: ref.overhangMm } : {}),
     };
   }

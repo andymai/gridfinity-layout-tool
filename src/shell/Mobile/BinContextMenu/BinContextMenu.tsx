@@ -1,15 +1,11 @@
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 import { batch } from '@/core/cqrs';
-import {
-  useLayoutStore,
-  useSelectionStore,
-  useMobileStore,
-  useViewStore,
-  useToastStore,
-} from '@/core/store';
+import { useLayoutStore, useSelectionStore, useViewStore, useToastStore } from '@/core/store';
+import { inspectorHidden } from '@/core/store/view';
 import { useMutations } from '@/shared/contexts';
 import { useResponsive, useExpandToFit } from '@/shared/hooks';
 import { useContextMenu } from '@/shared/hooks/useContextMenu';
+import { useOpenInspector } from '@/shared/hooks/useOpenInspector';
 import { copySources } from '@/shared/utils/binCopy';
 import { getBinLocationContext, isBinLocked } from '@/shared/utils/binLocation';
 import { expandPairIds } from '@/shared/utils/binPairs';
@@ -23,6 +19,7 @@ import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { findBinById } from '@/shared/utils/entity';
 import { isErr, isOk, getUserMessage } from '@/core/result';
 import { useTranslation } from '@/i18n';
+import { BackgroundMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { Button } from '@/design-system';
 import type { Bin, LayerId } from '@/core/types';
@@ -63,15 +60,12 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   const { deleteBins, moveBinsToStaging, moveBinFromStaging, duplicateBin, updateBin } =
     useMutations();
   const setSelectedBins = useSelectionStore((state) => state.setSelectedBins);
-  const toggleMobilePanel = useMobileStore((state) => state.toggleMobilePanel);
-  const toggleRightPanel = useViewStore((state) => state.toggleRightPanel);
-  const rightPanelHidden = useViewStore((state) =>
-    state.rightPanelYielded ? !state.rightPanelPeek : state.rightPanelCollapsed
-  );
+  const isInspectorHidden = useViewStore(inspectorHidden);
   const addToast = useToastStore((state) => state.addToast);
   const { expandBins } = useExpandToFit();
 
-  const { isDesktop } = useResponsive();
+  const { isDesktop, isMobile } = useResponsive();
+  const openInspector = useOpenInspector(isMobile);
 
   const handleDelete = () => {
     // Track deletion BEFORE executing (need bin data)
@@ -108,15 +102,7 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
 
   const handleEdit = () => {
     setSelectedBins([bin.id]);
-    if (isDesktop) {
-      // On desktop, show the right panel if it is hidden, also beside a dock
-      if (rightPanelHidden) {
-        toggleRightPanel();
-      }
-    } else {
-      // On mobile/tablet, open the inspector panel
-      toggleMobilePanel('inspector');
-    }
+    openInspector();
     onClose();
   };
 
@@ -152,8 +138,8 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
     onClose();
   };
 
-  // On desktop, only show Edit Properties when right panel is collapsed
-  const showEditOption = !isDesktop || rightPanelHidden;
+  // On desktop, only show Edit Properties when the inspector does not show already
+  const showEditOption = !isDesktop || isInspectorHidden;
 
   const locationContext = getBinLocationContext(bin);
   const locked = isBinLocked(bin);
@@ -355,9 +341,9 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
         <ContextMenuDivider />
 
         {/* Design Linking Actions */}
-        <Suspense fallback={null}>
+        <BackgroundMountBoundary mountName="BinContextMenuDesignSection">
           <BinContextMenuDesignSection bin={bin} onClose={onClose} />
-        </Suspense>
+        </BackgroundMountBoundary>
 
         <ContextMenuItem
           icon={

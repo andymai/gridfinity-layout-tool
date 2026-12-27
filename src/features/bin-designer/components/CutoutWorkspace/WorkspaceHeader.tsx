@@ -10,6 +10,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { groupDepth } from '@/features/bin-designer/utils/cutoutHierarchy';
 import type { Cutout, GroupOp, ReorderDirection } from '@/features/bin-designer/types';
 import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
+import { CursorReadout, type CursorReadoutProps } from './CursorReadout';
 import { GroupBreadcrumb } from './GroupBreadcrumb';
 import { groupDisplayNames } from '../panel/CutoutsSection/toolSets/toolSetName';
 import { Button, Checkbox, IconButton, Input } from '@/design-system';
@@ -258,15 +259,16 @@ interface WorkspaceHeaderProps {
   readonly onRedo?: () => void;
   readonly canUndo?: boolean;
   readonly canRedo?: boolean;
-  readonly cursorWorldPos?: { readonly x: number; readonly y: number } | null;
+  readonly cursor: CursorReadoutProps['cursor'];
   // Context action props
   readonly cutouts: readonly Cutout[];
   readonly selection: ReadonlySet<string>;
   readonly binWidth: number;
   readonly binDepth: number;
   readonly onUpdateBatch: (updates: ReadonlyMap<string, Partial<Cutout>>) => void;
-  readonly onRemove: (id: string) => void;
-  readonly onDuplicate: (ids: readonly string[]) => void;
+  /** Delete the current selection. Absent when every selected shape is locked. */
+  readonly onDelete?: () => void;
+  readonly onDuplicate: () => void;
   readonly onGroup: (ids: readonly string[], op?: GroupOp) => void;
   readonly onUngroup: (ids: readonly string[]) => void;
   readonly onSetGroupOp: (groupId: string, op: GroupOp) => void;
@@ -290,13 +292,13 @@ export function WorkspaceHeader({
   onRedo,
   canUndo = false,
   canRedo = false,
-  cursorWorldPos,
+  cursor,
   cutouts,
   selection,
   binWidth,
   binDepth,
   onUpdateBatch,
-  onRemove,
+  onDelete,
   onDuplicate,
   onGroup,
   onUngroup,
@@ -329,7 +331,6 @@ export function WorkspaceHeader({
     [typedNames, toolSets, t]
   );
   const canGroup = canGroupSelection(selectedIds, cutouts, groupContext);
-  const singleCutout = selection.size === 1 ? (selected[0] ?? null) : null;
 
   // Arrange operates on whole groups, so a partially-selected group still moves
   // as one body.
@@ -427,11 +428,11 @@ export function WorkspaceHeader({
         </div>
       );
     }
-    if (selection.size === 1 && singleCutout) {
+    if (selection.size === 1) {
       return (
         <div className="flex items-center gap-0.5">
-          {textBtn(() => onDuplicate(selectedIds), t('common.duplicate'))}
-          {textBtn(() => onRemove(singleCutout.id), t('common.delete'), true)}
+          {textBtn(onDuplicate, t('common.duplicate'))}
+          {textBtn(() => onDelete?.(), t('common.delete'), true, !onDelete)}
           {cutouts.length > 1 && <Separator />}
           {cutouts.length > 1 &&
             textBtn(handleClearAllClick, t('binDesigner.cutouts.clearAll'), true)}
@@ -542,7 +543,7 @@ export function WorkspaceHeader({
         {/* One unit, so a narrow editor wraps the text actions together. */}
         <div className="flex items-center gap-0.5">
           <AutoArrangePopover onArrange={handleAutoArrange} />
-          {textBtn(() => onDuplicate(selectedIds), t('common.duplicate'))}
+          {textBtn(onDuplicate, t('common.duplicate'))}
           {canGroup && textBtn(() => onGroup(selectedIds), t('binDesigner.cutouts.group'))}
           {hasGroup && textBtn(() => onUngroup(selectedIds), t('binDesigner.cutouts.ungroup'))}
         </div>
@@ -618,11 +619,7 @@ export function WorkspaceHeader({
             </IconButton>
           </div>
 
-          {cursorWorldPos && (
-            <span className="text-micro font-mono text-content-tertiary tabular-nums">
-              {`X: ${cursorWorldPos.x.toFixed(1)} \u00a0 Y: ${cursorWorldPos.y.toFixed(1)}`}
-            </span>
-          )}
+          <CursorReadout cursor={cursor} />
         </div>
 
         <div className="flex items-center justify-center flex-1 min-w-0 mx-3">

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: () => {} }));
 
@@ -44,7 +44,32 @@ describe('designVersionAdapter', () => {
     });
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   describe('list and get', () => {
+    it('rejects when storage cannot be read, so that it does not look empty', async () => {
+      vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+        throw new DOMException('denied', 'SecurityError');
+      });
+      await expect(designVersionAdapter.list()).rejects.toThrow('listAllDesignVersions failed');
+    });
+
+    it.each(['get', 'preparePush'] as const)(
+      '%s rejects when storage cannot be read, so that the version stays queued',
+      async (read) => {
+        const saved = await seedVersion();
+        closeDesignerDb();
+        vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+          throw new DOMException('denied', 'SecurityError');
+        });
+        await expect(designVersionAdapter[read]?.(saved.id)).rejects.toThrow(
+          `getDesignVersionRecord failed for ${saved.id}`
+        );
+      }
+    );
+
     it('exposes a stored version with its content decompressed', async () => {
       const saved = await seedVersion('0.2 mm');
 
@@ -196,6 +221,42 @@ describe('designVersionAdapter', () => {
       });
 
       expect(expectOk(await listDesignVersions(DESIGN))[0].origin).toBe('manual');
+    });
+
+    it('fails when the version cannot be stored', async () => {
+      const id = '11111111-2222-3333-4444-bbbbbbbbbbbb';
+      vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+        throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+      });
+
+      await expect(
+        designVersionAdapter.applyRemote({
+          id,
+          modifiedAt: Date.now(),
+          payload: {
+            designId: DESIGN,
+            name: 'pulled',
+            content: { name: 'x', params: DEFAULT_BIN_PARAMS },
+            createdAt: new Date().toISOString(),
+            origin: 'manual',
+          },
+        })
+      ).rejects.toMatchObject({
+        message: expect.stringContaining(id),
+        cause: { code: 'STORAGE_UNAVAILABLE' },
+      });
+    });
+
+    it('fails when the version cannot be removed', async () => {
+      const saved = await seedVersion();
+      vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(() => {
+        throw new DOMException('read only', 'ReadOnlyError');
+      });
+
+      await expect(designVersionAdapter.applyRemoteDelete(saved.id)).rejects.toMatchObject({
+        message: expect.stringContaining(saved.id),
+        cause: { code: 'STORAGE_UNAVAILABLE' },
+      });
     });
 
     it('removes a version the cloud says is gone', async () => {

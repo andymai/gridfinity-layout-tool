@@ -10,6 +10,7 @@
  * Typography section when there is nothing for it to style.
  */
 
+import { isCutoutSocketMode } from '@/shared/utils/cutoutLabelSocketPlan';
 import { blankCaptionSlot, placementCaption } from '@/shared/utils/placedCaption';
 import type { BinParams, Cutout } from '../types';
 
@@ -22,7 +23,9 @@ export function cutoutEngravesText(cutout: Cutout): boolean {
 
 export function engravedCutoutLabelCount(params: BinParams): number {
   const cutouts = [...params.cutouts, ...(params.lid.cutouts ?? [])];
-  return cutouts.filter((cutout) => cutout.hidden !== true && cutoutEngravesText(cutout)).length;
+  return cutouts.filter(
+    (cutout) => cutout.hidden !== true && !isCutoutSocketMode(cutout) && cutoutEngravesText(cutout)
+  ).length;
 }
 
 export function binHasText(params: BinParams): boolean {

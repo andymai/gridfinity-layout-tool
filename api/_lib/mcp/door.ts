@@ -8,10 +8,10 @@ import { logger } from '../logger.js';
 import { accountInstructions } from './accountInstructions.js';
 import { sessionTokenFor, trackServer, withMcpAnalytics } from './analytics.js';
 import { checkRateLimit, getClientIP } from '../rateLimit.js';
-import { mcpCallsKey, mcpOtherEventsKey, mcpToolEventsKey } from '../redisKeys.js';
+import { mcpCallsKey, mcpOtherEventsKey, mcpToolEventsKey, oauthGrantKey } from '../redisKeys.js';
 import { accountOf, syncSource } from './accountSource.js';
 import type { McpAccount } from './accountSource.js';
-import { syncStore } from './accountStore.js';
+import { accountStore } from './accountStore.js';
 import { ACCOUNT_READ_TOOL_NAMES, registerAccountTools } from './accountTools.js';
 import {
   ACCOUNT_WRITE_TOOL_NAMES,
@@ -26,6 +26,7 @@ import { PHOTO_SCAN_TOOL_NAMES } from './photoScans.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './server.js';
 import { attachSkills } from './skills.js';
 import { callWeight } from './telemetry.js';
+import { redisVersions } from './versionStore.js';
 import { bodyBytes } from '../bodyBytes.js';
 
 const MAX_BODY_BYTES = 256 * 1024;
@@ -43,7 +44,7 @@ const TOOL_NAMES: ReadonlySet<string> = new Set([
   ...CUTOUT_SAVE_TOOL_NAMES,
 ]);
 
-function serverFor(account: McpAccount | null): McpServer {
+function serverFor(account: McpAccount | null, grantId: unknown): McpServer {
   const server = createMcpServer(
     appOrigin(),
     process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev',
@@ -52,10 +53,14 @@ function serverFor(account: McpAccount | null): McpServer {
     account ? accountInstructions(account.scopes, cutoutSavesOn()) : ''
   );
   if (account) {
+    const store = accountStore(
+      redisVersions,
+      typeof grantId === 'string' ? oauthGrantKey(grantId) : null
+    );
     registerAccountTools(server, account, syncSource);
-    registerAccountWriteTools(server, account, syncStore, appOrigin());
+    registerAccountWriteTools(server, account, store, appOrigin());
     registerProposalTools(server, account, syncSource, redisProposals);
-    registerEditTools(server, account, syncStore, syncSource);
+    registerEditTools(server, account, store, syncSource);
   }
   return server;
 }
@@ -75,17 +80,16 @@ export function refuse(
 // cap. The SDK's work scales with the parsed message, so that is what counts:
 // padding that parses away costs nothing past this point.
 
-// One JSON body for each request: a function has no stream to hold open, and
-// the tools send no progress.
+// One JSON body for each request, unless a tool sends a message before its
+// result: then the answer is an event stream that holds both.
 const mcp = createMcpHandler(
   (ctx) => {
     const account = accountOf(ctx.authInfo);
-    return attachSkills(serverFor(account), (error) =>
+    return attachSkills(serverFor(account, ctx.authInfo?.extra?.grantId), (error) =>
       logger.error('MCP skills not served', { error: error.message })
     ).then((server) => trackServer(server, TOOL_NAMES, account ? 'account' : 'public'));
   },
   {
-    responseMode: 'json',
     onerror: (error) => logger.error('MCP request rejected', { error: error.message }),
   }
 );

@@ -326,13 +326,14 @@ export const shellStage: PipelineStage = {
             );
             const top = scope.register(translate(lipBase, [0, 0, boxWallHeight]));
             collectOrigins(top, FeatureTag.LIP, originToTag);
-            scope.register(binBody); // consumed by fuse
             return unwrap(
               fuse(binBody, top /* no commonFace: box (3.75mm corners) and lip profile differ */)
             );
-          } catch (e: unknown) {
-            if (isAbortError(e)) throw e;
-            return binBody; // fuse failed — withScope exempts returned value from disposal
+          } finally {
+            // Joined or not, the body is spent. Never return it when the lip
+            // fails: the scope disposes it, and the shell cache would keep the
+            // dead handle.
+            scope.register(binBody);
           }
         }
         return binBody; // no lip
@@ -474,6 +475,7 @@ export const shellStage: PipelineStage = {
     // Cutting here rather than before `setShellCache` is deliberate: the plain
     // body stays cached under `shellKey`, and the holed one has its own cache.
     if (dim.detachableFeet) {
+      let shellCutsKey: string | null = null;
       const resolved = resolveDetachableFeet(params);
       if (resolved.placements.length > 0) {
         // Only the holes touch the body; the parts generator builds the feet.
@@ -488,6 +490,7 @@ export const shellStage: PipelineStage = {
           screw: resolved.screw,
         };
         const holedKey = compactKey(JSON.stringify(['feet-holes-v1', dim.shellKey, holeOpts]));
+        shellCutsKey = holedKey;
         const cachedHoled = getFeetHoledBodyCache(holedKey);
         if (cachedHoled) {
           body.delete();
@@ -498,7 +501,7 @@ export const shellStage: PipelineStage = {
           body = translate(holed, [0, 0, 0]);
         }
       }
-      return { ...ctx, solid: body, deferredSolid: null };
+      return { ...ctx, solid: body, shellCutsKey, deferredSolid: null };
     }
 
     // No socket under a flat base or a tray bottom — the body IS the whole

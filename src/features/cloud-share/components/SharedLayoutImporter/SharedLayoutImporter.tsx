@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
+import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { useSharedWithMeStore } from '@/core/store/sharedWithMe';
 import {
@@ -9,24 +10,34 @@ import {
   computePreview,
   getCloudShareIdFromURL,
   clearCloudShareFromURL,
-  PLAN_LINK_NEEDS_UPDATE,
   getPlanLinkFromURL,
   getLayoutLinkFromURL,
 } from '@/core/storage';
+import type { LayoutImport, LinkProblem } from '@/core/storage';
 import { fetchShare } from '@/core/api/share';
 import { isOk, getUserMessage } from '@/core/result';
 import type { BinId, Layout, SharePermission, LayoutPreview } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useTranslation } from '@/i18n';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
+import { setLayoutURL } from '@/shared/utils/url';
 import { isOwnedShare } from '@/features/cloud-share/utils';
 
 // Check for shared layout once at module load time (URL-encoded shares)
 const initialShareResult = getSharedLayoutFromURL();
 const initialPlanLink = getPlanLinkFromURL();
 const initialLayoutLink = getLayoutLinkFromURL();
-// Check for cloud share ID at module load time
-const initialCloudShareId = getCloudShareIdFromURL();
+// Check for cloud share ID at module load time. A link that holds the layout can name the
+// layout that the sender had open in its path.
+const initialCloudShareId = initialShareResult ? null : getCloudShareIdFromURL();
+
+/** A link that did not open leaves the visitor on their own layout, which the routing does not name again. */
+function dropLinkFromURL(): void {
+  clearSharedLayoutFromURL();
+  const id = useLayoutStore.getState().activeLayoutId;
+  const own = id === null ? undefined : useLibraryStore.getState().getEntry(id);
+  if (own) setLayoutURL(own.id, own.name);
+}
 
 /**
  * Component that detects shared layouts in URL and loads them for preview.
@@ -152,33 +163,35 @@ export function SharedLayoutImporter() {
     if (hasProcessedUrlShare.current) return;
     hasProcessedUrlShare.current = true;
 
+    const fail = (problem: LinkProblem, detail?: string): void => {
+      dropLinkFromURL();
+      const error = detail ?? t(`share.problem.${problem}`);
+      addToast(t('toast.sharedLayoutFailed', { error }), 'error');
+    };
+
     const open = (
       {
         layout,
         errors,
+        problem,
         noLipBins,
-      }: { layout: Layout | null; errors: string[]; noLipBins?: readonly BinId[] },
+      }: LayoutImport & { readonly noLipBins?: readonly BinId[] },
       source?: 'plan'
     ): void => {
       if (errors.length > 0 || !layout) {
         // A plan link from a newer deploy: reload into the current bundle, which
         // reads the hash again. The recovery guard stops a reload loop.
-        if (errors[0] === PLAN_LINK_NEEDS_UPDATE) {
+        if (problem === 'newer-version') {
           void import('@/shared/pwa/staleRecovery')
             .then(({ recoverStaleBundle }) => recoverStaleBundle('plan_link_version'))
             .catch(() => false)
             .then((started) => {
-              if (started) return;
-              clearSharedLayoutFromURL();
-              addToast(t('toast.sharedLayoutFailed', { error: PLAN_LINK_NEEDS_UPDATE }), 'error');
+              if (!started) fail(problem);
             });
           return;
         }
-        // Clear the URL on error
-        clearSharedLayoutFromURL();
-        // Show error feedback to user
-        const errorMessage = errors.length > 0 ? errors[0] : 'Invalid share link';
-        addToast(t('toast.sharedLayoutFailed', { error: errorMessage }), 'error');
+        if (problem === undefined) fail('malformed', errors.at(0));
+        else fail(problem);
         return;
       }
       loadLayoutPreview(
@@ -202,16 +215,12 @@ export function SharedLayoutImporter() {
       if (layoutLink === null) return;
       void import('@/core/storage/layoutLinkImport')
         .then(async ({ importLayoutLink }) => open(await importLayoutLink(layoutLink)))
-        .catch(() =>
-          open({ layout: null, errors: ['The layout link could not load. Reload and try again.'] })
-        );
+        .catch(() => fail('not-loaded'));
       return;
     }
     void import('@/core/storage/planLinkImport')
       .then(async ({ importPlanLink }) => open(await importPlanLink(planLink), 'plan'))
-      .catch(() =>
-        open({ layout: null, errors: ['The plan link could not load. Reload and try again.'] })
-      );
+      .catch(() => fail('not-loaded'));
   }, [loadLayoutPreview, addToast, t]);
 
   // Track whether we've started processing a cloud share (persists through Strict Mode remounts)

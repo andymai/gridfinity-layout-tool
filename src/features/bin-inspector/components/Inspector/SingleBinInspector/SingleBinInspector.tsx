@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { CONSTRAINTS, DEFAULT_CATEGORY_COLOR, STAGING_ID } from '@/core/constants';
-import { mm, mmToHeightUnits, roundHeightUnits } from '@/core/types';
+import { effectiveGridUnitMmY, mm, mmToHeightUnits, roundHeightUnits } from '@/core/types';
 import { Button, IconButton, Select, Stepper, XIcon } from '@/design-system';
 import {
   ArrowLeftRightIcon,
@@ -33,6 +33,7 @@ import { BinSlantSection } from '../BinSlantSection';
 import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { BackgroundMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 
 const BinSizeSuggestion = lazyWithRetry(() =>
@@ -228,7 +229,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
             <RulerIcon size="sm" />
             <span className="tabular-nums">
               {formatMmValue(bin.width * layout.gridUnitMm)} ×{' '}
-              {formatMmValue(bin.depth * layout.gridUnitMm)} ×{' '}
+              {formatMmValue(bin.depth * effectiveGridUnitMmY(layout))} ×{' '}
               {formatMmValue(bin.height * layout.heightUnitMm)} mm
             </span>
           </div>
@@ -376,6 +377,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
           binDepth={bin.depth}
           maxGridUnits={constraints.maxGridUnits}
           gridUnitMm={layout.gridUnitMm}
+          gridUnitMmY={effectiveGridUnitMmY(layout)}
           printBedSize={layout.printBedSize}
           printBedDepth={layout.printBedDepth ?? layout.printBedSize}
           overhangMm={constraints.overhangMm}
@@ -428,7 +430,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
             onChange={(value) => updateField('label', value)}
             variant={variant}
           />
-          <Suspense fallback={null}>
+          <BackgroundMountBoundary mountName="BinSizeSuggestion">
             <BinSizeSuggestion
               label={bin.label}
               drawer={{
@@ -440,7 +442,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
               onApply={applySuggestedSize}
               canFit={canApplySuggestedSize}
             />
-          </Suspense>
+          </BackgroundMountBoundary>
         </div>
 
         {placesEnabled && (

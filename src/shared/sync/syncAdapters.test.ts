@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: vi.fn() }));
 
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { runClaim } from '@/core/sync/claim';
 import * as engine from '@/core/sync/engine';
 import { clearAll as clearOutbox, getAll as outboxGetAll } from '@/core/sync/outbox';
 import { PAYLOAD_KEY } from '@/core/sync/payloadKey';
@@ -15,7 +16,8 @@ import * as baseplates from '@/features/baseplate/storage/BaseplateStorage';
 import * as designs from '@/features/bin-designer/storage/DesignerStorage';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '@/features/bin-designer/utils/fileNaming';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import { expectOk } from '@/test/testUtils';
+import { useSyncStatusStore } from '@/core/sync/status';
+import { createTestLayout, expectOk } from '@/test/testUtils';
 import { syncAdapters } from './syncAdapters';
 
 const [FIRST, BETWEEN, LAST] = [1_000_000, 2_000_000, 3_000_000];
@@ -200,3 +202,99 @@ describe.each([
     });
   }
 );
+
+describe('an item that the browser refuses to store', () => {
+  const USER = { userId: 'u1', email: 'u1@example.com', provider: 'google' } as const;
+  const plate = { name: 'plate', params: DEFAULT_BASEPLATE_PARAMS };
+  const version = {
+    designId: 'des-1',
+    name: 'v1',
+    content: { name: 'v1', params: DEFAULT_BIN_PARAMS },
+    createdAt: new Date(FIRST).toISOString(),
+    origin: 'manual',
+  };
+  const account: Record<string, Record<string, unknown>> = {
+    baseplates: { 'plate-bad': plate, 'plate-good': plate },
+    layouts: {
+      'on-bad': createTestLayout({ activeBaseplateId: baseplateDesignId('plate-bad') }),
+      'on-good': createTestLayout({ activeBaseplateId: baseplateDesignId('plate-good') }),
+    },
+    designVersions: { 'ver-bad': version, 'ver-good': version },
+  };
+  const ids = async (kind: 'baseplates' | 'layouts' | 'designVersions'): Promise<string[]> =>
+    (await syncAdapters[kind].list()).map((item) => item.id).filter((id) => id in account[kind]);
+
+  let refused: string[];
+
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    localStorage.clear();
+    refused = ['plate-bad', 'ver-bad'];
+    const put = IDBObjectStore.prototype.put;
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+      this: IDBObjectStore,
+      value: unknown,
+      key?: IDBValidKey
+    ) {
+      if (refused.includes((value as { id: string }).id)) throw new TypeError('refused');
+      return key === undefined ? put.call(this, value) : put.call(this, value, key);
+    });
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url === '/api/sync/manifest') {
+        const kinds = Object.entries(account).map(([kind, items]) => [
+          kind,
+          Object.fromEntries(Object.keys(items).map((id) => [id, { modifiedAt: FIRST }])),
+        ]);
+        return Response.json({
+          ...(Object.fromEntries(kinds) as Record<string, unknown>),
+          indexUpdatedAt: FIRST,
+        });
+      }
+      const [, , , kind, id] = url.split('/');
+      return Response.json({
+        envelope: {
+          [PAYLOAD_KEY[kind as keyof typeof PAYLOAD_KEY]]: account[kind][id],
+          modifiedAt: FIRST,
+          schemaVersion: 99,
+        },
+      });
+    });
+    useSessionStore.setState({ status: 'authenticated', user: USER });
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    for (const kind of ['baseplates', 'layouts', 'designVersions'] as const) {
+      for (const id of await ids(kind)) await syncAdapters[kind].applyRemoteDelete(id);
+    }
+  });
+
+  it.each([
+    ['pull', () => pullNow(syncAdapters)],
+    [
+      'sign-in',
+      () =>
+        runClaim({
+          adapters: syncAdapters,
+          userId: USER.userId,
+          newAccountLabel: USER.email,
+          promptAccountMismatch: vi.fn(),
+        }),
+    ],
+  ])('a %s brings the rest, and the layout only after its baseplate', async (_name, bring) => {
+    expect((await bring()).status).toBe('error');
+    expect(await ids('baseplates')).toEqual(['plate-good']);
+    expect(await ids('layouts')).toEqual(['on-good']);
+    expect(await ids('designVersions')).toEqual(['ver-good']);
+    expect(useSyncStatusStore.getState().lastError).toEqual({
+      kind: 'baseplates',
+      isDeviceFull: false,
+    });
+
+    refused = [];
+    expect((await pullNow(syncAdapters)).status).toBe('applied');
+    expect((await ids('layouts')).sort()).toEqual(['on-bad', 'on-good']);
+    expect((await syncAdapters.layouts.get('on-bad'))?.payload.activeBaseplateId).toBe('plate-bad');
+    expect((await ids('designVersions')).sort()).toEqual(['ver-bad', 'ver-good']);
+  });
+});

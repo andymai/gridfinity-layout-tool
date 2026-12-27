@@ -17,8 +17,6 @@ import type {
   ExportCombinedMessage,
   CombinedExportPiece,
 } from '../../bridge/types';
-import type { LabelTextOverflow } from '@/features/generation/bridge/types';
-import type { BinParams } from '@/shared/types/bin';
 import { exportBin } from '../generators/binGenerator';
 import { exportCombinedPieces } from '../generators/combinedExport';
 import { exportBaseplate, exportConnectorKey } from '../generators/baseplateGenerator';
@@ -28,13 +26,14 @@ import {
   exportLabelPlates,
   plateTextFits,
 } from '@/features/generation/worker/generators/labelPlateBuilder';
-import { planLabelTextOverflow } from '@/features/generation/worker/generators/labelTextFit';
+import { exportLabelTextOverflow } from '@/features/generation/worker/generators/labelTextFit';
 import { exportLabelFitSample } from '../generators/labelFitSample';
 import { exportDividers } from '../generators/dividerExport';
 import { exportSlideFitSample } from '../generators/slideFitSample';
 import { exportDividerFitSample } from '../generators/dividerFitSample';
 import { exportFitTestSlice } from '../generators/fitTestSlice';
 import { exportFitTestOutline } from '../generators/fitTestOutline';
+import { throwLatchedTrap } from '../kernelTrapLatch';
 import { ensureDesignFonts, ensureFontsLoaded } from '../wasmInstantiator';
 import {
   runExport,
@@ -290,14 +289,6 @@ export async function handleExportDividers(message: ExportDividersMessage): Prom
  * Combined bin + companions export. Returns labeled pieces for the main thread
  * to package per format; see `exportCombinedPieces`.
  */
-function exportTextOverflow(params: BinParams): LabelTextOverflow[] {
-  try {
-    return planLabelTextOverflow(params);
-  } catch {
-    return [];
-  }
-}
-
 export async function handleExportCombined(message: ExportCombinedMessage): Promise<void> {
   const { payload } = message;
   const { requestId, ...input } = payload;
@@ -307,15 +298,19 @@ export async function handleExportCombined(message: ExportCombinedMessage): Prom
     requestId,
     'COMBINED_EXPORT_RESULT',
     async () => {
+      // First, because it calls the kernel: no call may follow the trap of a partial result.
+      const labelTextOverflow = input.only ? [] : exportLabelTextOverflow(input.params);
+      throwLatchedTrap();
       const result = await exportCombinedPieces(input, {
         onProgress: (p) => reportProgress(requestId, 'merge', p),
         canResumeAfter: latchOutOfMemory,
+        throwHiddenTrap: throwLatchedTrap,
       });
-      const labelTextOverflow = input.only ? [] : exportTextOverflow(input.params);
       return labelTextOverflow.length > 0 ? { ...result, labelTextOverflow } : result;
     },
     'Combined export failed',
     (p) => p.pieces.map((piece: CombinedExportPiece) => piece.data),
-    classifyExportError
+    classifyExportError,
+    (p) => p.unfinished !== undefined
   );
 }

@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SingleBinInspector } from '@/features/bin-inspector';
 import type { UseBinInspectorReturn } from '@/features/bin-inspector';
+import type * as SizeHint from '@/features/bin-recommender/components/BinSizeSuggestion';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useHalfGridModeStore, useLabsStore } from '@/core/store';
 import { STAGING_ID } from '@/core/constants';
-import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { binId, categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import type { Category, Layer } from '@/core/types';
 
 // Mock the DeferredNumberInput component to simplify testing
@@ -27,6 +28,17 @@ vi.mock('@/shared/components/DeferredNumberInput', () => ({
     />
   ),
 }));
+
+const sizeHint = vi.hoisted(() => ({ missing: false }));
+vi.mock('@/features/bin-recommender/components/BinSizeSuggestion', async (importOriginal) => {
+  const original = await importOriginal<typeof SizeHint>();
+  return {
+    BinSizeSuggestion: (props: Parameters<typeof original.BinSizeSuggestion>[0]) => {
+      if (sizeHint.missing) throw new Error('Failed to fetch dynamically imported module');
+      return original.BinSizeSuggestion(props);
+    },
+  };
+});
 
 describe('SingleBinInspector', () => {
   const mockBin = createTestBin({
@@ -100,6 +112,7 @@ describe('SingleBinInspector', () => {
   });
 
   beforeEach(() => {
+    sizeHint.missing = false;
     resetAllStores();
     vi.clearAllMocks();
   });
@@ -227,6 +240,16 @@ describe('SingleBinInspector', () => {
     });
   });
 
+  it('keeps the panel when the size hint does not load', async () => {
+    sizeHint.missing = true;
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<SingleBinInspector inspector={createMockInspector()} variant="desktop" />);
+
+    await waitFor(() => expect(errors).toHaveBeenCalled());
+    expect(screen.getByLabelText('Width')).toBeInTheDocument();
+    errors.mockRestore();
+  });
+
   describe('rendering', () => {
     it('names the bin by its label in the header', () => {
       const inspector = createMockInspector();
@@ -264,6 +287,30 @@ describe('SingleBinInspector', () => {
 
       // 2 * 42 = 84mm, 3 * 42 = 126mm, 4 * 7 = 28mm
       expect(screen.getByText(/84 × 126 × 28 mm/)).toBeInTheDocument();
+    });
+
+    describe('on a grid that is not square', () => {
+      const layout = { ...mockLayout, gridUnitMmY: mm(21) };
+
+      it('gives the depth its own pitch', () => {
+        render(
+          <SingleBinInspector inspector={createMockInspector({ layout })} variant="desktop" />
+        );
+
+        expect(screen.getByText(/84 × 63 × 28 mm/)).toBeInTheDocument();
+      });
+
+      it('passes that pitch to the split warning', () => {
+        const bin = { ...mockBin, width: gridUnits(8) };
+        render(
+          <SingleBinInspector
+            inspector={createMockInspector({ layout, bin, selectedBins: [bin] })}
+            variant="desktop"
+          />
+        );
+
+        expect(screen.getByText(/^336×63mm doesn't fit/)).toBeInTheDocument();
+      });
     });
 
     it('renders height control in mm with the unit equivalent', () => {

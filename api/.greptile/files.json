@@ -1,22 +1,24 @@
-[
-  {
-    "path": "api/_lib/shared.ts",
-    "description": "Error codes, token hashing, ID validation, constant-time comparison — the security foundation for all endpoints"
-  },
-  {
-    "path": "api/_lib/validation.ts",
-    "description": "Layout share validation with size/bin/property constraints and sanitization rules"
-  },
-  {
-    "path": "api/_lib/designerValidation.ts",
-    "description": "Bin designer parameter validation with dimension, divider, compartment, and insert constraints"
-  },
-  {
-    "path": "api/_lib/contentFilter.ts",
-    "description": "Content moderation: blocklist, XSS detection, URL filtering, spam detection, report thresholds"
-  },
-  {
-    "path": "api/_lib/rateLimit.ts",
-    "description": "Redis-backed sliding window rate limiter with per-action tiers and fail-closed production behavior"
-  }
-]
+{
+  "files": [
+    {
+      "path": "_lib/shared.ts",
+      "description": "Error codes, token hashing, ID validation, constant-time comparison — the security foundation for all endpoints"
+    },
+    {
+      "path": "_lib/validation.ts",
+      "description": "Layout share validation with size/bin/property constraints and sanitization rules"
+    },
+    {
+      "path": "_lib/designerValidation.ts",
+      "description": "Bin designer parameter validation with dimension, divider, compartment, and insert constraints"
+    },
+    {
+      "path": "_lib/contentFilter.ts",
+      "description": "Content moderation: blocklist, XSS detection, URL filtering, spam detection, report thresholds"
+    },
+    {
+      "path": "_lib/rateLimit.ts",
+      "description": "Redis-backed sliding window rate limiter with per-action tiers and fail-closed production behavior"
+    }
+  ]
+}

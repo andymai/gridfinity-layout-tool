@@ -154,11 +154,21 @@ export async function exportLayoutJSONWithDesigns(
   return ok(JSON.stringify(exportData, null, 2));
 }
 
+/** Why a link did not open, for the interface to say in the reader's language. */
+export type LinkProblem = 'malformed' | 'unsupported' | 'newer-version' | 'not-loaded';
+
+export interface LayoutImport {
+  readonly layout: Layout | null;
+  /** What the checks of the layout found, in English. */
+  readonly errors: string[];
+  readonly problem?: LinkProblem;
+}
+
 /**
  * Import layout from JSON string.
  * Regenerates all IDs to prevent collisions.
  */
-export function importLayoutJSON(json: string): { layout: Layout | null; errors: string[] } {
+export function importLayoutJSON(json: string): LayoutImport {
   try {
     const parsed = JSON.parse(json) as Record<string, unknown>;
 
@@ -203,7 +213,11 @@ export function importLayoutJSON(json: string): { layout: Layout | null; errors:
 
     return { layout, errors: [] };
   } catch (e) {
-    return { layout: null, errors: [`Parse error: ${(e as Error).message}`] };
+    return {
+      layout: null,
+      errors: [`Parse error: ${(e as Error).message}`],
+      problem: 'malformed',
+    };
   }
 }
 
@@ -421,15 +435,16 @@ function escapeTSVValue(value: string): string {
  */
 export interface PrintListTSVMeta {
   gridUnitMm: number;
+  gridUnitMmY: number;
   categories: Array<{ id: string; name: string }>;
 }
 
 /**
  * Calculate size in mm from grid units.
  */
-function calculateSizeMm(size: string, gridUnitMm: number): string {
+function calculateSizeMm(size: string, gridUnitMm: number, gridUnitMmY: number): string {
   const [w, d] = size.split('×').map(Number);
-  return `${Math.round(w * gridUnitMm)}×${Math.round(d * gridUnitMm)}`;
+  return `${Math.round(w * gridUnitMm)}×${Math.round(d * gridUnitMmY)}`;
 }
 
 /**
@@ -468,7 +483,7 @@ export function exportPrintListTSV(
   const categoryMap = new Map(meta?.categories.map((c) => [c.id, c.name]) ?? []);
 
   const lines = rows.map((r) => {
-    const sizeMm = meta ? calculateSizeMm(r.size, meta.gridUnitMm) : '';
+    const sizeMm = meta ? calculateSizeMm(r.size, meta.gridUnitMm, meta.gridUnitMmY) : '';
     const categoryName = r.categoryIds?.[0]
       ? escapeTSVValue(categoryMap.get(r.categoryIds[0]) || 'Uncategorized')
       : '';

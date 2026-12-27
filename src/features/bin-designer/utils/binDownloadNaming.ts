@@ -1,4 +1,5 @@
 import { GITHUB_ISSUES_URL } from '@/shared/constants/links';
+import { BIN_PIECE_LABEL } from '@/shared/generation/exportUtils';
 import type { BinParams, ExportFileFormat } from '@/features/bin-designer/types';
 
 /** Map piece labels from the worker to descriptive display names for 3MF/STEP. */
@@ -10,7 +11,7 @@ export function formatPieceDisplayName(
   if (part) return `${formatPieceDisplayName(part[1], params)} Part ${part[2]}`;
   const dims = `${params.width}x${params.depth}x${params.height}`;
   switch (label) {
-    case 'bin':
+    case BIN_PIECE_LABEL:
       return `Bin ${dims}`;
     case 'lid':
       return `Lid ${dims}`;

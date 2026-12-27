@@ -244,9 +244,8 @@ interface ExceptionEventLike {
 /**
  * True when the throw came out of an injected extension script.
  *
- * The source check used to run on `ErrorEvent.filename` in a `window.onerror`
- * handler. posthog-js captures these natively too, and that path only ever sees
- * stack frames, so the frames are where the origin has to be read from now.
+ * posthog-js captures these natively and passes stack frames only, with no
+ * `ErrorEvent.filename`, so the origin is read from the frames.
  */
 function isExtensionSourced(exception: ExceptionLike): boolean {
   return (exception.stacktrace?.frames ?? []).some(
@@ -323,6 +322,26 @@ function isInjectedScriptThrow(exception: ExceptionLike): boolean {
 }
 
 /**
+ * A throw from one of the scripts that Chrome on iOS runs in every page. WebKit
+ * names the page as their file, so a frame looks like an inline script of ours.
+ *
+ * Only in Chrome on iOS: Safari has the same engine and none of these scripts,
+ * so a fault in a real inline script still reports from there.
+ */
+function isChromeIosScriptThrow(exception: ExceptionLike): boolean {
+  if (!navigator.userAgent.includes('CriOS/')) return false;
+  const frames = exception.stacktrace?.frames ?? [];
+  return (
+    frames.length > 0 &&
+    frames.every(
+      (f) =>
+        f.filename?.startsWith(`${location.origin}/`) === true &&
+        !/\.js$/.test(f.filename.split(/[?#]/)[0])
+    )
+  );
+}
+
+/**
  * posthog-js's own transport: its fetch aborts after `request_timeout` with an
  * `AbortError` whose message it prefixes itself, and `capture_exceptions`
  * catches that rejection like any other. An analytics request that timed out is
@@ -338,8 +357,8 @@ const POSTHOG_TRANSPORT_TIMEOUT = /^PostHog request timed out/;
  * PostHog `before_send` hook. Drops `$exception` events whose **primary**
  * exception matches the extension/noise filters, a deliberate bridge
  * cancellation, the R3F canvas teardown race, a stackless navigation abort, an
- * abandoned abort, a fileless injected-script throw, or posthog-js's own
- * request timeout;
+ * abandoned abort, a fileless injected-script throw, a throw from a script of
+ * Chrome on iOS, or posthog-js's own request timeout;
  * collapses a below-floor runtime's errors into one capture per session;
  * dedupes the WebGL context-creation
  * burst, pins chunk-load failures to one fingerprint and captures them once
@@ -377,6 +396,7 @@ export function filterExceptionForPosthog(
   if (primaryException && isNavigationAbort(primaryException)) return null;
   if (primary === ABANDONED_ABORT) return null;
   if (primaryException && isInjectedScriptThrow(primaryException)) return null;
+  if (primaryException && isChromeIosScriptThrow(primaryException)) return null;
   if (primary !== undefined && POSTHOG_TRANSPORT_TIMEOUT.test(primary)) return null;
 
   if (isBelowRuntimeFloor()) {

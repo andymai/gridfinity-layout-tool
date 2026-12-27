@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi, onTestFinished } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
@@ -8,6 +8,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { BaseplatePiece, BaseplateTiling } from '../../types/tiling';
 import type { ShapeEditorSlot } from '../../types/shapeEditor';
+import { useViewStore } from '@/core/store/view';
 import { gridUnits, mm } from '@/core/types';
 import type { DrawerOutline } from '@/core/types';
 
@@ -190,6 +191,12 @@ vi.mock('../BaseplateSelector', () => ({
   BaseplateMenuItems: () => <div data-testid="baseplate-menu-items" />,
 }));
 
+vi.mock('../BaseplateLibraryModal', () => ({
+  BaseplateLibraryModal: () => {
+    throw new Error('Failed to fetch dynamically imported module');
+  },
+}));
+
 describe('BaseplatePage', () => {
   beforeEach(() => {
     mocks.responsive = { isDesktop: true, isLandscape: false, isMobile: false, isTablet: false };
@@ -198,6 +205,22 @@ describe('BaseplatePage', () => {
   it('always renders ToolSwitcher in header', () => {
     render(<BaseplatePage />);
     expect(screen.getByTestId('tool-switcher')).toBeInTheDocument();
+  });
+
+  it('stays up when the library does not load, and offers a reload', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => {
+      logged.mockRestore();
+      useViewStore.getState().setShowBaseplateLibrary(false);
+    });
+    useViewStore.getState().setShowBaseplateLibrary(true);
+    render(<BaseplatePage />);
+
+    const message = await screen.findByRole('dialog', { name: 'errorBoundary.heading' });
+    expect(within(message).getByRole('button', { name: 'pwaUpdate.reload' })).toBeInTheDocument();
+    fireEvent.click(within(message).getByRole('button', { name: 'common.cancel' }));
+    expect(useViewStore.getState().showBaseplateLibrary).toBe(false);
+    expect(screen.getByTestId('panel')).toBeInTheDocument();
   });
 
   it('renders export button', () => {

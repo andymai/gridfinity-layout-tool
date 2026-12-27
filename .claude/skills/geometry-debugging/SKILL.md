@@ -30,6 +30,16 @@ description: Validate and debug bin/baseplate geometry changes — failing binGe
 3. Add coverage in `src/features/generation/worker/generators/scenarios/<domain>.ts` via `defineScenario` (export from `scenarios/index.ts`). Spread nested defaults: `{ base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true } }` — `buildParams` merges shallowly. `binGenerator.scenarioCoverage.test.ts` fails if a scenarios module lacks a matching test file.
 4. Only after confirming the change is intended, update snapshots for the touched domain only: `pnpm run test:run src/features/generation/worker/generators/binGenerator.scenario.<domain> -u` (filter first, `-u` last — see the geometry-generation skill's argument-order warning). Inspect the `.snap` diff in `__snapshots__/` for orphaned keys if you renamed a category.
 
+### Prove that a refactor moves no geometry
+
+Scenario snapshots pin only the triangle count. Compare the branch with main instead: bins, their loose parts and baseplates.
+
+1. Use two clean worktrees, main at the merge base and the branch, on one machine with one lockfile. The hashes do not repeat between CPUs.
+2. Start with an empty `$DIR`. In each worktree, run shards `1/4` to `4/4`, at most two at a time: `GEOM_OUT=$DIR/branch-1.json GEOM_SHARD=1/4 pnpm exec vitest run --config vitest.profile.config.ts __kernel-tests__/geometrySnapshot`. Each run must exit 0. For a small area, set `GEOM_FILTER` to a regular expression on the row name `category/name/mode/part`, such as `/lid$` or `^baseplate/`, and leave the shards out.
+3. Compare: `pnpm exec tsx scripts/compare-kernel-parity.ts --strict $DIR/main-*.json --against $DIR/branch-*.json`. It exits 1 on a moved vertex or triangle, a changed error, or a row that only one side has. Check the two commits that it prints, and put the report in the PR.
+4. A row where only `tags` differ can be noise, because a face is known by its memory address. Build it alone on both sides with `GEOM_FILTER`.
+5. 0 differences prove nothing for a row that fails to build on both sides, or for code that no row depends on. The header of `geometrySnapshot.test.ts` lists known gaps and two checks that find others. Such code needs its own proof.
+
 ### Triage preview-vs-export divergence
 
 1. Identify which of the three meshes is wrong. Export wrong / preview fine → OCCT pipeline or export path; instant draft wrong → `binDirectMesh.ts` (check `canBinUseDirectMesh` — an allowlist gap makes drafts silently omit features); draft-that-appears-after-a-moment wrong → Manifold kernel path.

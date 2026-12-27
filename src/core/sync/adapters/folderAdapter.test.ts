@@ -1,12 +1,18 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { queueLibraryWrite, useLibraryStore } from '@/core/store';
+import { setStoredLibrary } from '@/core/store/library';
 import type { LayoutFolder, LayoutId, LayoutLibrary } from '@/core/types';
 import type * as Storage from '@/core/storage';
 
 const saveLibraryMock = vi.fn();
+const loadLibraryMock = vi.fn();
 vi.mock('@/core/storage', async (importOriginal) => ({
   ...(await importOriginal<typeof Storage>()),
-  saveLibrary: (lib: unknown) => saveLibraryMock(lib),
+  loadLibraryAsync: () => loadLibraryMock(),
+  saveLibraryOverStored: (
+    library: LayoutLibrary,
+    change: (current: LayoutLibrary) => LayoutLibrary
+  ) => saveLibraryMock(change(library)),
 }));
 
 import { folderAdapter } from './folderAdapter';
@@ -17,20 +23,26 @@ function folder(id: string, modifiedAt: number, over: Partial<LayoutFolder> = {}
   return { id, name: id, parentId: null, createdAt: 1, modifiedAt, ...over };
 }
 
-function setFolders(folders: LayoutFolder[] | undefined): void {
-  const library: LayoutLibrary = {
+function libraryWith(folders: LayoutFolder[] | undefined): LayoutLibrary {
+  return {
     version: '1.0',
     activeLayoutId: 'lay-1' as LayoutId,
     settings: {},
     entries: [],
     ...(folders ? { folders } : {}),
   };
-  useLibraryStore.setState({ library });
+}
+
+function setFolders(folders: LayoutFolder[] | undefined): void {
+  useLibraryStore.setState({ library: libraryWith(folders) });
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  saveLibraryMock.mockResolvedValue({ ok: true });
+  saveLibraryMock.mockImplementation((value: LayoutLibrary) =>
+    Promise.resolve({ ok: true, value })
+  );
+  loadLibraryMock.mockResolvedValue(null);
   setFolders([folder('folder_1_a', 1000, { name: 'Study' })]);
 });
 
@@ -46,6 +58,22 @@ describe('folderAdapter.list / get', () => {
     ]);
     expect(await folderAdapter.get('folder_1_a')).not.toBeNull();
     expect(await folderAdapter.get('nope')).toBeNull();
+  });
+
+  // A push can meet the outbox entry of another tab before this tab reads what
+  // that one stored.
+  it('gets the later of its own copy and the stored one', async () => {
+    const stored = [
+      folder('folder_1_a', 2000, { name: 'Renamed' }),
+      folder('folder_2_b', 2000, { name: 'New' }),
+    ];
+    loadLibraryMock.mockResolvedValue(libraryWith(stored));
+    const named = async (id: string) => (await folderAdapter.get(id))?.payload.name;
+    expect(await named('folder_1_a')).toBe('Renamed');
+    expect(await named('folder_2_b')).toBe('New');
+
+    setFolders([folder('folder_1_a', 3000, { name: 'Not stored yet' })]);
+    expect(await named('folder_1_a')).toBe('Not stored yet');
   });
 
   it('sends a folder’s kind when it has one', async () => {
@@ -76,6 +104,22 @@ describe('folderAdapter.applyRemote', () => {
       modifiedAt: 2000,
     });
     expect(saveLibraryMock).toHaveBeenCalledTimes(1);
+  });
+
+  // A pull compares the times in memory, so without this it would not try again.
+  it('takes the folder back when the library cannot be saved, and sends nothing', async () => {
+    saveLibraryMock.mockResolvedValue({ ok: false, error: { code: 'STORAGE_UNAVAILABLE' } });
+    const changes: AdapterChange[] = [];
+    const stop = folderAdapter.subscribe((change) => changes.push(change));
+    const item = { id: 'folder_1_a', payload: { name: 'Office', parentId: null, createdAt: 1 } };
+    await expect(folderAdapter.applyRemote({ ...item, modifiedAt: 3000 })).rejects.toThrow();
+    await expect(folderAdapter.applyRemoteDelete('folder_1_a')).rejects.toThrow();
+    stop();
+
+    expect(useLibraryStore.getState().library.folders).toEqual([
+      folder('folder_1_a', 1000, { name: 'Study' }),
+    ]);
+    expect(changes).toEqual([]);
   });
 
   it('updates an existing folder in place and keeps its local creation time', async () => {
@@ -265,5 +309,20 @@ describe('folderAdapter.subscribe', () => {
     unsubscribe();
     setFolders([]);
     expect(seen).toHaveLength(3);
+  });
+
+  it('leaves out the saves that come from storage, and goes on from them', () => {
+    const seen: AdapterChange[] = [];
+    const unsubscribe = folderAdapter.subscribe((c) => seen.push(c));
+    const { library } = useLibraryStore.getState();
+    const stored = [folder('folder_2_b', 1500), folder('folder_3_c', 1500)];
+
+    setStoredLibrary({ ...library, folders: stored });
+    setFolders(stored);
+    expect(seen.map(({ kind, id }) => `${kind}:${id}`)).toEqual(['delete:folder_1_a']);
+
+    setFolders([folder('folder_2_b', 1500), folder('folder_3_c', 1700)]);
+    expect(seen.slice(1)).toEqual([{ kind: 'put', id: 'folder_3_c', modifiedAt: 1700 }]);
+    unsubscribe();
   });
 });

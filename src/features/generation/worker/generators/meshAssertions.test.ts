@@ -15,6 +15,7 @@ import { describe, it, expect } from 'vitest';
 import {
   assertKernelReturnedGeometry,
   assertStructurallyValid,
+  columnCrossings,
 } from './__kernel-tests__/meshAssertions';
 import type { MeshData } from '@/features/generation/bridge/types';
 
@@ -80,6 +81,41 @@ describe('assertKernelReturnedGeometry (#3184)', () => {
     expect(() => assertKernelReturnedGeometry(mesh({ vertices: new Float32Array([]) }))).toThrow(
       /EMPTY mesh/
     );
+  });
+});
+
+describe('columnCrossings', () => {
+  // A 9 by 7 rectangle at z 5, cut along its diagonal into two triangles.
+  const rectangle = mesh({
+    vertices: new Float32Array([0, 0, 5, 9, 0, 5, 9, 7, 5, 0, 7, 5]),
+    normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]),
+    indices: new Uint32Array([0, 1, 2, 0, 2, 3]),
+    triangleCount: 2,
+  });
+
+  it('counts a column on the shared edge once', () => {
+    expect(columnCrossings(rectangle, 4.5, 3.5)).toEqual([5]);
+  });
+
+  it('keeps a column on the shared edge that rounding puts outside both triangles', () => {
+    const crossings = columnCrossings(rectangle, 0.3 * 9, 0.3 * 7);
+    expect(crossings).toHaveLength(1);
+    expect(crossings[0]).toBeCloseTo(5, 9);
+  });
+
+  it('misses a column just outside', () => {
+    expect(columnCrossings(rectangle, 9 + 1e-6, 3.5)).toEqual([]);
+    expect(columnCrossings(rectangle, 4.5, -1e-6)).toEqual([]);
+  });
+
+  it('keeps two surfaces of one column apart, lowest first', () => {
+    const twoLayers = mesh({
+      vertices: new Float32Array([0, 0, 5, 9, 0, 5, 9, 7, 5, 0, 0, 1, 9, 0, 1, 9, 7, 1]),
+      normals: new Float32Array(18),
+      indices: new Uint32Array([0, 1, 2, 3, 4, 5]),
+      triangleCount: 2,
+    });
+    expect(columnCrossings(twoLayers, 6, 1)).toEqual([1, 5]);
   });
 });
 

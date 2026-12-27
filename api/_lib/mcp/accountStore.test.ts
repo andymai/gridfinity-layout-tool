@@ -28,6 +28,11 @@ const mocks = vi.hoisted(() => ({
   /** The live items of the account, for the rule that keeps one. */
   live: 2,
   account: true,
+  /** Runs right after the put of a blob. */
+  afterPut: null as (() => void) | null,
+  /** The Redis records that a deletion of the account ends or leaves. */
+  keys: new Set<string>(),
+  unlisted: [] as string[],
   /** How long the blob is in the store, in ms. */
   blobAge: 0,
   /** The modifiedAt of a blob at the path of a deleted item. */
@@ -35,7 +40,23 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../rateLimit.js', () => ({
-  getRedis: () => (mocks.redis ? { exists: () => Promise.resolve(mocks.account ? 1 : 0) } : null),
+  getRedis: () =>
+    mocks.redis
+      ? {
+          exists: (key: string) =>
+            Promise.resolve(
+              (key.endsWith(':profile') ? mocks.account : mocks.keys.has(key)) ? 1 : 0
+            ),
+          hdel: (key: string, id: string) => {
+            mocks.unlisted.push(`${key} ${id}`);
+            return Promise.resolve(1);
+          },
+          del: (key: string) => {
+            mocks.unlisted.push(key);
+            return Promise.resolve(1);
+          },
+        }
+      : null,
   checkRateLimit: (scope: string, action: string) => {
     mocks.limited.push(`${scope} ${action}`);
     return Promise.resolve({ allowed: mocks.allowed, retryAfterSeconds: 30 });
@@ -95,7 +116,12 @@ vi.mock('../blobStore.js', () => ({
     if (mocks.down === 'blob') return Promise.reject(new Error('blob down'));
     mocks.blobs.push({ path, value, options });
     mocks.steps.push('blob');
+    mocks.afterPut?.();
     return Promise.resolve({});
+  },
+  deleteBlob: (path: string) => {
+    mocks.deleted.push(path);
+    return Promise.resolve();
   },
   deleteBlobIfMatch: (path: string, etag: string) => {
     if (mocks.down === 'blob') return Promise.reject(new Error('blob down'));
@@ -151,8 +177,22 @@ import {
   runDesignBin,
 } from '../agent/index.js';
 import type { StoredLayout } from '../agent/index.js';
-import { accountStore, syncStore } from './accountStore.js';
+import type { AccountStore } from './accountStore.js';
+import { accountStore as storeFor } from './accountStore.js';
+import { redisVersions } from './versionStore.js';
 import type { KeptCopy, KeptVersion, VersionDraft, VersionStore } from './versionStore.js';
+
+const GRANT = 'oauth:grant:g1';
+const accountStore = (versions: VersionStore): AccountStore => storeFor(versions, GRANT);
+const syncStore = accountStore(redisVersions);
+
+/** The account goes between the put of the blob and the write of its index entry. */
+function deleteAccountAfterPut(): void {
+  mocks.afterPut = () => {
+    mocks.keys = new Set(['users:u1:deleting']);
+    mocks.account = false;
+  };
+}
 
 const planned = planForSave(
   {
@@ -198,6 +238,9 @@ beforeEach(() => {
   mocks.putRaced = false;
   mocks.live = 2;
   mocks.account = true;
+  mocks.afterPut = null;
+  mocks.keys = new Set([GRANT]);
+  mocks.unlisted = [];
   mocks.blobAge = 0;
 });
 
@@ -253,6 +296,24 @@ describe('syncStore.addLayout', () => {
       bins: [{ label: 'M3', category: 'Screws' }, { label: 'M3' }],
       stashed: [{ label: 'Too wide' }],
     });
+  });
+
+  it('takes a new item back when the account is deleted during the save', async () => {
+    deleteAccountAfterPut();
+    expect(await syncStore.addLayout('u1', planned)).toEqual({
+      ok: false,
+      error: { reason: 'unavailable', message: 'The account is not there.' },
+    });
+    const [{ path }] = mocks.blobs;
+    const [{ id }] = mocks.entries;
+    expect(mocks.deleted).toEqual([path]);
+    expect(mocks.unlisted).toEqual([`users:u1:index:layouts ${id}`, 'users:u1:indexUpdatedAt']);
+  });
+
+  it('keeps a new item when the maker only disconnects the assistant during the save', async () => {
+    mocks.afterPut = () => mocks.keys.clear();
+    expect((await syncStore.addLayout('u1', planned)).ok).toBe(true);
+    expect(mocks.deleted).toEqual([]);
   });
 
   it('gives each save its own id', async () => {
@@ -1064,6 +1125,18 @@ describe('replaceLayout', () => {
           error: { reason: 'unavailable' },
         });
         expect(mocks.blobs).toEqual([]);
+      });
+
+      it('takes the item back when the account is deleted during the restore', async () => {
+        mocks.index = [null];
+        deleteAccountAfterPut();
+        expect(await restore(versions(false, copy()))).toEqual({
+          ok: false,
+          error: { reason: 'unavailable', message: 'The account is not there.' },
+        });
+        expect(mocks.blobs).toHaveLength(1);
+        expect(mocks.deleted).toEqual([`users/u1/layouts/${ID}.json`]);
+        expect(mocks.unlisted).toEqual([`users:u1:index:layouts ${ID}`, 'users:u1:indexUpdatedAt']);
       });
 
       it('leaves the index entry of a device that wrote during the call', async () => {

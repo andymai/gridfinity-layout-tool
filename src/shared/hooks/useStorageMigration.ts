@@ -19,7 +19,7 @@ import {
   isMigrationNeeded,
   runLocalStorageMigrations,
 } from '@/core/storage';
-import { initLabelSizesCache } from '@/shared/analytics/purposeInference';
+import { initLabelSizesCache } from '@/shared/analytics/labelSizesCache';
 
 // Track if migration has been attempted this session
 let migrationAttempted = false;

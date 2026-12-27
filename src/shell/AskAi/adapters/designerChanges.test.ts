@@ -850,6 +850,15 @@ describe('the design that Apply stores', () => {
     expect(useDesignerStore.getState().params).toBe(before);
   });
 
+  it('names the tools that set the low-profile base, which the panel has', async () => {
+    const card = await prepared(call([{ path: 'base.lowProfile', value: true }]));
+    expect(card.settled).toMatchObject({
+      outcome: 'refused',
+      path: 'base.lowProfile',
+      reason: expect.stringMatching(/propose_changes .*propose_baseplate_changes /),
+    });
+  });
+
   it('refuses, with no undo step, a change that the reader made by hand while the card waited', async () => {
     const card = await prepared(call([{ path: 'height', value: 9 }]));
     useDesignerStore.getState().setParams({ height: 9 });
@@ -873,6 +882,26 @@ describe('the design that Apply stores', () => {
 });
 
 describe('the linked bins at Apply', () => {
+  it.each([
+    { set: [{ path: 'height', value: 5 }], size: { width: 1, depth: 3, height: 5 } },
+    { set: [{ path: 'width', value: 4 }], size: { width: 1, depth: 4, height: 3 } },
+  ])('keeps a turned bin turned when the design gets $set.0.path', async ({ set, size }) => {
+    useDesignerStore.getState().setParams({ width: 3, depth: 1, height: 3 });
+    const turned = { width: gridUnits(1), depth: gridUnits(3) };
+    // The bin beside it leaves no room for the size the other way round.
+    const beside = createTestBin({ id: binId('b'), x: gridUnits(1), ...turned });
+    useLayoutStore.setState({
+      layout: createTestLayout({ bins: [{ ...linked('a', 0), ...turned }, beside] }),
+    });
+    const card = await prepared(call(set));
+    expect((card.data as DesignCallData).plan).toMatchObject({ resize: 1, unlink: 0 });
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      resized: 1,
+      unlinked: 0,
+    });
+    expect(useLayoutStore.getState().layout.bins[0]).toMatchObject(size);
+  });
+
   it('unlinks a bin that the layout refuses at its new size, as the plan says', async () => {
     // The drawer is 12 units tall, so a 15-unit bin does not fit in it.
     useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
@@ -890,6 +919,8 @@ describe('the linked bins at Apply', () => {
     useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
     const card = await prepared(call([{ path: 'width', value: 2 }]));
     await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(designOwner.canUndo(card.id)).toBe(true);
+    useHistoryStore.getState().amendPast((layout) => ({ ...layout, name: 'Late' }));
     expect(designOwner.canUndo(card.id)).toBe(true);
     createCqrsMutations(commandBus).updateBin(binId('a'), { label: 'Moved by hand' });
     expect(designOwner.canUndo(card.id)).toBe(false);

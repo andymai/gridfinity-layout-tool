@@ -123,6 +123,7 @@ export type {
   GridUnitMmSetEvent,
   HeightUnitMmSetEvent,
   BaseplateParamsSetEvent,
+  GridShiftChange,
   ActiveBaseplateSetEvent,
   DrawerEvent,
   // Library events
@@ -158,6 +159,8 @@ export {
   undoCaptureMiddleware,
   batch,
   batchFrom,
+  currentUndoStep,
+  joinUndoStep,
   captureUndoStart,
   _resetUndoCaptureState,
 } from './middleware/undoCapture';

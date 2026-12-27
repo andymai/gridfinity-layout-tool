@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
+import { createStore } from 'zustand/vanilla';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import type { CursorPosition } from './useCutoutWorkspacePointer';
 import { WorkspaceHeader } from './WorkspaceHeader';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -36,12 +38,13 @@ const defaultProps = {
   onZoomIn: vi.fn(),
   onZoomOut: vi.fn(),
   onFitToView: vi.fn(),
+  cursor: createStore<CursorPosition | null>(() => null),
   cutouts: [],
   selection: new Set<string>(),
   binWidth: 40,
   binDepth: 40,
   onUpdateBatch: vi.fn(),
-  onRemove: vi.fn(),
+  onDelete: vi.fn(),
   onDuplicate: vi.fn(),
   onGroup: vi.fn(),
   onUngroup: vi.fn(),
@@ -51,6 +54,22 @@ const defaultProps = {
 };
 
 describe('WorkspaceHeader', () => {
+  const member = (id: string, groupId: string | null) => ({
+    id,
+    shape: 'rectangle' as const,
+    x: 0,
+    y: 0,
+    width: 10,
+    depth: 10,
+    cutDepth: 5,
+    rotation: 0,
+    cornerRadius: 0,
+    label: '',
+    groupId,
+    locked: false,
+    hidden: false,
+  });
+
   beforeEach(() => {
     // The header's only other selector reads an action; `cutoutGroupNames` is
     // absent on a design that has never named a group.
@@ -64,6 +83,13 @@ describe('WorkspaceHeader', () => {
   it('renders the workspace title', () => {
     render(<WorkspaceHeader {...defaultProps} />);
     expect(screen.getByText('binDesigner.cutoutEditor.title')).toBeInTheDocument();
+  });
+
+  it('shows the position of the pointer on the board', () => {
+    const cursor = createStore<CursorPosition | null>(() => null);
+    render(<WorkspaceHeader {...defaultProps} cursor={cursor} />);
+    act(() => cursor.setState({ x: 4, y: 5.25 }));
+    expect(screen.getByText(/^X: /)).toHaveTextContent('X: 4.0 Y: 5.3');
   });
 
   it('offers a labeled Scan a tool button when scanning is available', () => {
@@ -154,6 +180,37 @@ describe('WorkspaceHeader', () => {
     expect(screen.getByText('common.delete')).toBeInTheDocument();
   });
 
+  it('deletes and duplicates through the actions it is given', () => {
+    const onDelete = vi.fn();
+    const onDuplicate = vi.fn();
+    render(
+      <WorkspaceHeader
+        {...defaultProps}
+        cutouts={[member('c1', null)]}
+        selection={new Set(['c1'])}
+        onDelete={onDelete}
+        onDuplicate={onDuplicate}
+      />
+    );
+    fireEvent.click(screen.getByText('common.duplicate'));
+    fireEvent.click(screen.getByText('common.delete'));
+    expect(onDuplicate).toHaveBeenCalledOnce();
+    expect(onDelete).toHaveBeenCalledOnce();
+  });
+
+  it('turns Delete off when there is nothing that it may delete', () => {
+    render(
+      <WorkspaceHeader
+        {...defaultProps}
+        cutouts={[member('c1', null)]}
+        selection={new Set(['c1'])}
+        onDelete={undefined}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'common.delete' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'common.duplicate' })).toBeEnabled();
+  });
+
   it('shows alignment buttons for multi-selection', () => {
     const cutouts = [
       {
@@ -197,22 +254,6 @@ describe('WorkspaceHeader', () => {
     expect(screen.getByTitle('binDesigner.cutouts.centerH')).toBeInTheDocument();
     expect(screen.getByTitle('binDesigner.cutouts.centerV')).toBeInTheDocument();
     expect(screen.getByTitle('binDesigner.cutouts.pathfinder.union')).toBeInTheDocument();
-  });
-
-  const member = (id: string, groupId: string | null) => ({
-    id,
-    shape: 'rectangle' as const,
-    x: 0,
-    y: 0,
-    width: 10,
-    depth: 10,
-    cutDepth: 5,
-    rotation: 0,
-    cornerRadius: 0,
-    label: '',
-    groupId,
-    locked: false,
-    hidden: false,
   });
 
   it('keeps Clear all beside the selected count, out of the selection toolbar', () => {

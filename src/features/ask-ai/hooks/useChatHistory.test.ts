@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { Conversation } from '@/agent/client/history';
 import { ASK_AI_HISTORY_DB_NAME } from '@/core/storage/storageKeys';
+import { useToastStore } from '@/core/store/toast';
 import { chatSession } from '../utils/askAiChat';
 import { listChats, loadChat, renameChat, saveChat } from '../utils/chatHistory';
 import { chatsKept, keepChat } from '../utils/chatPlace';
@@ -57,6 +58,12 @@ function fromAnotherTab(
 const titles = (result: { current: ReturnType<typeof useChatHistory> }): string[] =>
   result.current.chats.map((saved) => saved.title);
 
+const errorToasts = (): string[] =>
+  useToastStore
+    .getState()
+    .toasts.filter((toast) => toast.type === 'error')
+    .map((toast) => toast.message);
+
 const longer = (conversation: Conversation, question: string): Conversation => ({
   ...conversation,
   turns: [...conversation.turns, turn(question)],
@@ -87,6 +94,7 @@ beforeEach(async () => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   sessionStorage.clear();
+  useToastStore.setState({ toasts: [] });
   chatSession().newChat();
   // A save of the test before would land in the history of this one.
   await chatsKept();
@@ -278,7 +286,25 @@ describe('useChatHistory', () => {
 
     await act(() => stale.open('a'));
     expect(show).not.toHaveBeenCalled();
+    expect(errorToasts()).toEqual(['This chat could not open.']);
     await waitFor(() => expect(titles(result)).toEqual([]));
+  });
+
+  it('says so when a saved chat does not load, and keeps the one in the panel', async () => {
+    await saveChat(chat('a', 'First?'));
+    await saveChat(chat('b', 'Second?'));
+    const { result, show } = mount();
+    await waitFor(() => expect(titles(result)).toEqual(['Second?', 'First?']));
+    await act(() => result.current.open('b'));
+    expect(errorToasts()).toEqual([]);
+    show.mockClear();
+    await fromAnotherTab((_chats, bodies) => bodies.put('{', 'a'));
+
+    await act(() => result.current.open('a'));
+
+    expect(show).not.toHaveBeenCalled();
+    expect(chatSession().chatId()).toBe('b');
+    expect(errorToasts()).toEqual(['This chat could not open.']);
   });
 
   it('deletes another chat and keeps the one in the panel', async () => {

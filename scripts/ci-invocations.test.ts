@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -10,15 +10,9 @@ const ROOT = join(import.meta.dirname, '..');
  * path and exits 0, so the job stays green while asserting nothing.
  */
 describe('CI command invocations', () => {
-  const workflows = ['ci.yml', 'pr-title.yml']
-    .map((f) => join(ROOT, '.github/workflows', f))
-    .flatMap((p) => {
-      try {
-        return [readFileSync(p, 'utf8')];
-      } catch {
-        return [];
-      }
-    });
+  const workflows = globSync(['.github/workflows/*.yml', '.github/actions/*/action.yml'], {
+    cwd: ROOT,
+  }).map((file) => readFileSync(join(ROOT, file), 'utf8'));
 
   it('never separates pnpm script args with `--`', () => {
     const offenders = workflows.flatMap((text) =>

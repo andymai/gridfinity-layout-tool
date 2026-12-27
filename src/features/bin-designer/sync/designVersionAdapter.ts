@@ -7,6 +7,7 @@ import type {
   PushPlan,
   SyncableItem,
 } from '@/core/sync/adapters/types';
+import { readableOrNull, syncPersistError } from '@/core/sync/adapters/persistError';
 import { compressString, decompressString } from '@/shared/utils/compression';
 import type { DesignVersion, DesignVersionOrigin } from '@/features/bin-designer/types';
 import { designId } from '@/core/types';
@@ -119,8 +120,7 @@ async function fromItem(item: SyncableItem<DesignVersionPayload>): Promise<Desig
 async function readVersion(
   id: string
 ): Promise<{ version: DesignVersion; content: MeshHolder } | null> {
-  const result = await getDesignVersionRecord(id);
-  const version = isOk(result) ? result.value : null;
+  const version = readableOrNull('getDesignVersionRecord', id, await getDesignVersionRecord(id));
   const content = version && readContent(version);
   return version && content ? { version, content } : null;
 }
@@ -150,7 +150,8 @@ export const designVersionAdapter: DesignVersionAdapter = {
   // only, and sign-out wipes by this list.
   async list(): Promise<SyncableItem<DesignVersionPayload>[]> {
     const result = await listAllDesignVersions();
-    if (!isOk(result)) return [];
+    if (!isOk(result))
+      throw syncPersistError('listAllDesignVersions', 'every version', result.error);
     return result.value.flatMap((version) => {
       const content = readContent(version);
       return content ? [toItem(version, content)] : [];
@@ -178,7 +179,8 @@ export const designVersionAdapter: DesignVersionAdapter = {
 
   async applyRemote(item: SyncableItem<DesignVersionPayload>): Promise<void> {
     const session = meshCloudSession();
-    await putRemoteDesignVersion(await fromItem(item));
+    const stored = await putRemoteDesignVersion(await fromItem(item));
+    if (!isOk(stored)) throw syncPersistError('putRemoteDesignVersion', item.id, stored.error);
     const { content } = item.payload;
     if (typeof content === 'object' && content !== null) {
       void fetchMeshFiles(holderMeshHashes(content), session);
@@ -186,7 +188,8 @@ export const designVersionAdapter: DesignVersionAdapter = {
   },
 
   async applyRemoteDelete(id: string): Promise<void> {
-    await deleteRemoteDesignVersion(id);
+    const removed = await deleteRemoteDesignVersion(id);
+    if (!isOk(removed)) throw syncPersistError('deleteRemoteDesignVersion', id, removed.error);
   },
 
   subscribe(listener: AdapterChangeListener): () => void {

@@ -15,7 +15,13 @@ type ToolUnion = Anthropic.Beta.BetaToolUnion;
 type ContentBlock = Anthropic.Beta.BetaContentBlock;
 export type Effort = NonNullable<Anthropic.Beta.BetaOutputConfig['effort']>;
 
-export const MODEL = 'claude-sonnet-5-5';
+export const MODEL = 'claude-sonnet-5-6';
+/**
+ * Answers a question that MODEL's safety classifiers decline. The API's own
+ * choice can be Sonnet 5, which takes no system message inside the chat, and
+ * each question carries one.
+ */
+const FALLBACK_MODEL = 'claude-sonnet-5-5';
 export const EFFORT: Effort = 'medium';
 
 /**
@@ -177,7 +183,9 @@ export function requestParams(
     max_tokens: MAX_TOKENS,
     stream: true,
     betas: BETAS,
-    fallbacks: 'default',
+    // The API checks the list against the asked model before it runs, so the
+    // list holds only for MODEL, not for the models that the eval compares.
+    fallbacks: model === MODEL ? [{ model: FALLBACK_MODEL }] : 'default',
     thinking: {
       type: 'adaptive',
       display: 'summarized',
@@ -264,7 +272,11 @@ async function streamRound(
         send(placeholderStep(event.content_block, 'running', options.clientTools));
       } else if (event.type === 'content_block_delta') {
         if (event.delta.type === 'thinking_delta') {
-          send({ type: 'thinking', text: event.delta.thinking });
+          const { thinking } = event.delta;
+          // An empty delta keeps the connection open while the model thinks.
+          // The reader sees nothing of it, so the round can still be tried again.
+          if (thinking === '') options.send({ type: 'thinking', text: '' });
+          else send({ type: 'thinking', text: thinking });
         } else if (event.delta.type === 'text_delta') {
           firstToken ??= performance.now();
           if (hold.flowing) send({ type: 'text', text: event.delta.text });

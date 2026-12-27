@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterAll } from 'vitest';
 import { registerLinkedExcessResolver } from '@/shared/utils/collision';
 import { placedSlant, registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
+import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import { getRestingStack } from '@/shared/utils/restingStack';
 import { LIP_PROTRUSION_MM } from '@/shared/utils/heightUnits';
 import { act, renderHook } from '@testing-library/react';
@@ -18,13 +19,17 @@ const { registry, subscribers } = vi.hoisted(() => ({
   subscribers: [] as Array<() => void>,
 }));
 
-vi.mock('@/features/bin-designer', () => ({
+vi.mock('@/features/bin-designer/store/customBinRegistry', () => ({
   loadRegistry: () => registry,
   subscribeToRegistry: (cb: () => void) => {
     subscribers.push(cb);
     return () => undefined;
   },
 }));
+// Startup code: the barrel would bring the whole designer with it.
+vi.mock('@/features/bin-designer', () => {
+  throw new Error('the registration imports the bin-designer barrel');
+});
 
 afterAll(() => {
   registerLinkedExcessResolver(null);
@@ -153,6 +158,32 @@ describe('LinkedRiseRegistration', () => {
     const { result } = renderHook(() => useLinkedDesignsKeptWhole());
     expect([...result.current]).toEqual([designId('mesh')]);
   });
+
+  it.each([3, 6])(
+    'keeps a waiting resize of an imported model only while its height stays: %s',
+    async (height) => {
+      await import('./LinkedRiseRegistration');
+      const { holdResizes, takeHeldResizes } =
+        await import('@/features/design-linking/events/heldResizes');
+      const model = { ...designRef('model'), height: 3, kind: 'importedMesh' };
+      const show = (ref: typeof model): void => {
+        registry.splice(0, registry.length, ref);
+        subscribers.forEach((notify) => notify());
+      };
+      show(model);
+      holdResizes();
+      emitSyncEvent({
+        type: 'bin-resized',
+        binId: binId('1'),
+        linkedDesignId: model.id,
+        previousDimensions: { width: 1, depth: 1, height: 3 },
+        newDimensions: { width: 1, depth: 1, height: 4 },
+      });
+      show({ ...model, height });
+
+      expect(takeHeldResizes()).toHaveLength(height === 3 ? 1 : 0);
+    }
+  );
 
   it('renders nothing', async () => {
     const { LinkedRiseRegistration } = await import('@/shell/registrations/LinkedRiseRegistration');

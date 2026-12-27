@@ -7,7 +7,7 @@ import { parseSTL } from '@/shared/generation/stlParser';
 import type { GridfinityItem, ImportedMeshStructure, ItemEnvelope } from '@/shared/types/item';
 
 import { clearImportedMeshCache, importedMeshGeneratorModule } from './importedMeshItem';
-import { __clearMeshFilesForTests, receiveMeshFile } from '../meshFiles';
+import { __clearMeshFilesForTests, beginMeshRequest, receiveMeshFile } from '../meshFiles';
 
 /** 40×20×10mm tetrahedron-ish solid: 4 triangles, bbox min at origin. */
 function fixtureMesh(): { positions: Float32Array; indices: Uint32Array } {
@@ -16,8 +16,9 @@ function fixtureMesh(): { positions: Float32Array; indices: Uint32Array } {
   return { positions, indices };
 }
 
-async function fixtureItem(): Promise<GridfinityItem> {
+async function fixtureItem(lengthMm = 40): Promise<GridfinityItem> {
   const { positions, indices } = fixtureMesh();
+  positions[3] = lengthMm;
   const data = unwrap(await encodeMeshData(positions, indices));
   const structure: ImportedMeshStructure = {
     kind: 'importedMesh',
@@ -26,11 +27,11 @@ async function fixtureItem(): Promise<GridfinityItem> {
       name: 'fixture_bin',
       data,
       triangleCount: indices.length / 3,
-      sizeMm: { x: 40, y: 20, z: 10 },
+      sizeMm: { x: lengthMm, y: 20, z: 10 },
       outlines: [
         [
           { x: 0, y: 0 },
-          { x: 40, y: 0 },
+          { x: lengthMm, y: 0 },
           { x: 0, y: 20 },
         ],
       ],
@@ -91,6 +92,35 @@ describe('importedMeshGeneratorModule', () => {
     const second = importedMeshGeneratorModule.generate(item, () => {}, false);
     expect(second.vertices).toEqual(first.vertices);
     expect(second.vertices).not.toBe(first.vertices);
+  });
+
+  it('drops no prepared mesh while another request may still build with it', async () => {
+    const [waiting, ...others] = await Promise.all([40, 41, 42, 43, 44].map(fixtureItem));
+    /** Prepares inside its own request, as the worker's message handler does. */
+    const prepare = async (item: GridfinityItem): Promise<void> => {
+      const end = beginMeshRequest();
+      try {
+        await importedMeshGeneratorModule.prepare?.(item);
+      } finally {
+        end();
+      }
+    };
+    const build = (item: GridfinityItem): number =>
+      importedMeshGeneratorModule.generate(item, () => {}, false).triangleCount;
+
+    const endWaiting = beginMeshRequest();
+    try {
+      await importedMeshGeneratorModule.prepare?.(waiting);
+      for (const other of others) await prepare(other);
+      expect(build(waiting)).toBe(4);
+    } finally {
+      endWaiting();
+    }
+
+    // Alone again, a request takes the cache back to its usual size.
+    await prepare(others[3]);
+    expect(() => build(waiting)).toThrow(/not prepared/);
+    expect(others.map(build)).toEqual([4, 4, 4, 4]);
   });
 
   it('export() rejects STEP with an actionable message', async () => {

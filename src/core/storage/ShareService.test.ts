@@ -8,6 +8,7 @@ import {
   copyToClipboard,
   downloadLayoutAsFile,
   exportLayoutJSONWithDesigns,
+  exportPrintListTSV,
   restoreEmbeddedDesigns,
   restoreSharedDesigns,
 } from '@/core/storage';
@@ -111,6 +112,7 @@ describe('storage-share', () => {
       const result = decodeLayoutFromURL('invalid-base64-string!!!');
 
       expect(result.layout).toBeNull();
+      expect(result.problem).toBe('malformed');
       expect(result.errors.length).toBeGreaterThan(0);
     });
 
@@ -120,6 +122,7 @@ describe('storage-share', () => {
       const result = decodeLayoutFromURL(encoded);
 
       expect(result.layout).toBeNull();
+      expect(result.problem).toBe('malformed');
       expect(result.errors.length).toBeGreaterThan(0);
     });
 
@@ -159,7 +162,7 @@ describe('storage-share', () => {
       const layout = createTestLayout();
       const url = generateShareableURL(layout);
 
-      expect(url).toContain('https://example.com/app#share=');
+      expect(url).toContain('https://example.com/#share=');
       expect(url.split('#share=')[1]).toBeTruthy();
     });
 
@@ -261,6 +264,7 @@ describe('storage-share', () => {
         value: {
           location: {
             href: 'https://example.com/app#share=abc123',
+            pathname: '/app',
           },
           history: {
             replaceState: mockReplaceState,
@@ -457,6 +461,19 @@ describe('storage-share', () => {
   });
 
   // === Result-Based Functions ===
+
+  describe('exportPrintListTSV', () => {
+    it('gives the depth its own pitch on a grid that is not square', () => {
+      const tsv = exportPrintListTSV(
+        [{ size: '2×3', height: 3, binCount: 1, categoryIds: ['cat-1'] }],
+        { gridUnitMm: 42, gridUnitMmY: 21, categories: [{ id: 'cat-1', name: 'Red' }] }
+      );
+
+      expect(tsv).toBe(
+        'Qty\tSize\tSize(mm)\tHeight\tCategory\tLabel\tNotes\n1\t2×3\t84×63\t3u\tRed\t\t'
+      );
+    });
+  });
 
   // === Linked Design Export/Import ===
 

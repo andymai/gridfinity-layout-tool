@@ -8,8 +8,7 @@
  * - INIT -> (load WASM) -> INIT_READY
  * - GENERATE -> PROGRESS* -> MESH_RESULT | ERROR
  * - EXPORT -> EXPORT_RESULT | ERROR (uses cached solid or regenerates)
- * - CANCEL -> (silently aborts current generation)
- * - CLEANUP -> CLEANUP_DONE (dispose all caches)
+ * - CANCEL -> (silently skips a preview whose build has not started)
  * - PUT_MESH / DROP_MESH -> (keep or release a mesh file the next requests' refs name)
  */
 
@@ -21,10 +20,9 @@ import type { KernelName } from '../bridge/types';
 import { mapBinParams } from '../bridge/binParamsMessages';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import type { WasmLoadResult } from './wasmInstantiator';
-import { loadBrepkit, loadManifold, loadOcctWasm } from './wasmInstantiator';
-import { clearAllCaches } from './generators/shapeCache';
+import { loadBrepkit, loadManifold, loadOcctWasm, setLateFontHandler } from './wasmInstantiator';
 import { estimateBinGeneration } from './generators/estimateBin';
-import { clearBaseplateCaches } from './generators/baseplateGenerator';
+import { clearAllCaches } from './generators/shapeCache';
 import {
   respond,
   formatError,
@@ -35,6 +33,7 @@ import {
 import {
   handleGenerate,
   handleWarm,
+  giveUpWaitingWarm,
   handleGenerateBaseplate,
   handleGenerateBaseplateMargin,
 } from './handlers/generateHandler';
@@ -61,12 +60,12 @@ import {
   handleSplitExportRange,
 } from './handlers/splitHandler';
 import { handleImportMesh } from './handlers/importMeshHandler';
-import { clearMeshImprintCache } from './generators/meshImprint';
-import { clearImportedMeshCache } from './items/importedMeshItem';
 import { beginMeshRequest, dropMeshFile, receiveMeshFile } from './meshFiles';
 
 /** Initialize the geometry kernel selected by the INIT message. */
 async function initKernel(kernel: KernelName = 'occt-wasm'): Promise<void> {
+  // A shape built without its font lacks the text, and no cache key says so.
+  setLateFontHandler(clearAllCaches);
   let result: WasmLoadResult;
   switch (kernel) {
     case 'brepkit':
@@ -95,6 +94,7 @@ self.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
     return;
   }
 
+  giveUpWaitingWarm();
   const endMeshRequest = beginMeshRequest();
   void (async () => {
     switch (message.type) {
@@ -122,7 +122,7 @@ self.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
         break;
 
       case 'WARM':
-        handleWarm(message);
+        await handleWarm(message);
         break;
 
       case 'ESTIMATE':
@@ -134,11 +134,11 @@ self.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
         break;
 
       case 'GENERATE_BASEPLATE':
-        handleGenerateBaseplate(message);
+        await handleGenerateBaseplate(message);
         break;
 
       case 'GENERATE_BASEPLATE_MARGIN':
-        handleGenerateBaseplateMargin(message);
+        await handleGenerateBaseplateMargin(message);
         break;
 
       case 'GENERATE_ITEM':
@@ -219,14 +219,6 @@ self.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
 
       case 'CANCEL':
         cancelRequest(message.requestId);
-        break;
-
-      case 'CLEANUP':
-        clearAllCaches();
-        clearBaseplateCaches();
-        clearMeshImprintCache();
-        clearImportedMeshCache();
-        respond({ type: 'CLEANUP_DONE' });
         break;
     }
   })().finally(endMeshRequest);

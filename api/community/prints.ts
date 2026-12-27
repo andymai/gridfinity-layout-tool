@@ -11,13 +11,16 @@
  * and blob pipeline.
  */
 
-import { del, put } from '@vercel/blob';
+import { del } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
+import { dropUploads, putAllOrNone } from '../_lib/blobStore.js';
+import type { BlobUpload } from '../_lib/blobStore.js';
 import { logger } from '../_lib/logger.js';
 import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
 import { readOptionalSession, requireSession } from '../_lib/session.js';
 import type { SessionRecord } from '../_lib/session.js';
+import { readSessionCookie } from '../_lib/cookies.js';
 import { REPORT_THRESHOLD } from '../_lib/contentFilter.js';
 import {
   ErrorCode,
@@ -33,11 +36,8 @@ import { resolveSupporterAuthors } from '../_lib/supporterLink.js';
 import {
   communityDenylistKey,
   communityDesignKey,
-  communityPrintKey,
   communityPrintReportedKey,
   communityPrintReportsKey,
-  communityPrintedKey,
-  communityPrintsKey,
 } from '../_lib/redisKeys.js';
 import { parseReportBody } from '../_lib/communityValidation.js';
 import {
@@ -45,21 +45,24 @@ import {
   hasPrintSubstance,
   validateCommunityPrint,
 } from '../_lib/communityPrintValidation.js';
+import type { CommunityPrintPayload } from '../_lib/communityPrintValidation.js';
 import {
   clearCommunityCoverIfFromPhotos,
   communityPrintPhotoBlobPath,
   communityPrintThumbBlobPath,
   countCommunityPrints,
   communityPrintAssetUrls,
-  deleteCommunityPrint,
+  deleteLiveCommunityPrint,
+  hideCommunityPrint,
   listCommunityPrinterIds,
+  lockCommunityPrint,
   readCommunityPrint,
   readCommunityPrints,
+  saveCommunityPrint,
   summarizeCommunityPrints,
   syncCommunityPrintCount,
-  writeCommunityPrint,
 } from '../_lib/communityPrintStore.js';
-import type { CommunityPrintRecord, CommunityPrintStatus } from '../_lib/communityPrintStore.js';
+import type { CommunityPrintRecord } from '../_lib/communityPrintStore.js';
 import { toPrintResponse } from '../_lib/communityPrintResponse.js';
 import type { PrintResponse } from '../_lib/communityPrintResponse.js';
 
@@ -217,6 +220,8 @@ async function handleList(
   });
 }
 
+type Printer = { readonly session: SessionRecord; readonly authorPublicId: string };
+
 /**
  * Resolve the session plus its author id, rejecting deny-listed accounts. The
  * denial response is deliberately neutral: it must not reveal deny-listing.
@@ -225,7 +230,7 @@ async function requirePrinter(
   req: VercelRequest,
   res: VercelResponse,
   redis: Redis
-): Promise<{ session: SessionRecord; authorPublicId: string } | null> {
+): Promise<Printer | null> {
   const session = await requireSession(req, res);
   if (!session) return null;
 
@@ -243,6 +248,20 @@ async function requirePrinter(
   return { session, authorPublicId };
 }
 
+async function withPrintLock(
+  res: VercelResponse,
+  redis: Redis,
+  designId: string,
+  authorPublicId: string,
+  write: () => Promise<void>
+): Promise<void> {
+  if (await lockCommunityPrint(redis, designId, authorPublicId, write)) return;
+  res.status(409).json({
+    error: 'This print report is being saved already. Try again in a moment.',
+    code: 'PRINT_IN_PROGRESS',
+  });
+}
+
 async function handleUpsert(
   req: VercelRequest,
   res: VercelResponse,
@@ -257,6 +276,11 @@ async function handleUpsert(
   const printer = await requirePrinter(req, res, redis);
   if (printer === null) return;
   const { session, authorPublicId } = printer;
+  const sessionToken = readSessionCookie(req);
+  if (sessionToken === null) {
+    sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Not signed in');
+    return;
+  }
 
   const rate = await checkRateLimit(session.userId, 'community.print');
   if (!rate.allowed) {
@@ -274,8 +298,19 @@ async function handleUpsert(
     res.status(400).json({ error: validated.error.message, code: validated.error.code });
     return;
   }
-  const payload = validated.payload;
 
+  await withPrintLock(res, redis, designId, authorPublicId, () =>
+    storeUpsert(res, redis, designId, { ...printer, sessionToken }, validated.payload)
+  );
+}
+
+async function storeUpsert(
+  res: VercelResponse,
+  redis: Redis,
+  designId: string,
+  { session, authorPublicId, sessionToken }: Printer & { readonly sessionToken: string },
+  payload: CommunityPrintPayload
+): Promise<void> {
   const existing = await readCommunityPrint(redis, designId, authorPublicId);
   // A moderated print is not editable back into visibility: allowing an edit
   // would let a hidden report re-enter the list by rewriting itself.
@@ -313,34 +348,29 @@ async function handleUpsert(
 
   const now = Date.now();
   const newPhotos = payload.photos.filter((photo) => photo.kind === 'new');
-  // Only an upload advances the revision. Blob paths are (rev, index) and
-  // upload at `allowOverwrite: false`, so every batch needs a rev of its own or
-  // an edit that adds one photo while keeping another would target the kept
-  // photo's path and collide. A settings-only edit uploads nothing, so it holds
-  // the revision steady instead of churning it.
+  // Only an upload advances the revision, which numbers the photo batches in
+  // their blob paths. It does not keep two uploads apart: a retry after a
+  // failure and a new post after a delete compute the same revision again. The
+  // random suffix does that.
   const previousRev = existing?.rev ?? 0;
   const rev = newPhotos.length > 0 ? previousRev + 1 : Math.max(previousRev, 1);
 
-  const uploadWebp = (path: string, base64: string): Promise<{ url: string }> =>
-    put(path, Buffer.from(base64, 'base64'), {
-      access: 'public',
-      contentType: 'image/webp',
-      addRandomSuffix: false,
-      allowOverwrite: false,
-    });
+  const webpUpload = (path: string, base64: string): BlobUpload => ({
+    path,
+    body: Buffer.from(base64, 'base64'),
+    contentType: 'image/webp',
+    addRandomSuffix: true,
+  });
 
-  const uploaded = await Promise.all(
-    newPhotos.map(async (photo, index) => {
-      const full = await uploadWebp(
+  const uploadedUrls = await putAllOrNone(
+    newPhotos.flatMap(({ base64, thumbBase64 }, index) => {
+      const photo = webpUpload(
         communityPrintPhotoBlobPath(designId, authorPublicId, rev, index),
-        photo.base64
+        base64
       );
-      if (photo.thumbBase64 === null) return { url: full.url, thumbUrl: '' };
-      const thumb = await uploadWebp(
-        communityPrintThumbBlobPath(designId, authorPublicId, rev, index),
-        photo.thumbBase64
-      );
-      return { url: full.url, thumbUrl: thumb.url };
+      if (thumbBase64 === null) return [photo];
+      const thumbPath = communityPrintThumbBlobPath(designId, authorPublicId, rev, index);
+      return [photo, webpUpload(thumbPath, thumbBase64)];
     })
   );
 
@@ -353,25 +383,21 @@ async function handleUpsert(
   // record; '' where there is none, which is every photo uploaded before this
   // field existed.
   const existingThumbs = existing?.photoThumbs ?? [];
-  let uploadIndex = 0;
+  let urlIndex = 0;
   const rebuilt = payload.photos.map((photo) => {
-    if (photo.kind === 'new') return uploaded[uploadIndex++];
+    if (photo.kind === 'new') {
+      return {
+        url: uploadedUrls[urlIndex++],
+        thumbUrl: photo.thumbBase64 === null ? '' : uploadedUrls[urlIndex++],
+      };
+    }
     const previousIndex = existingPhotos.indexOf(photo.url);
     return { url: photo.url, thumbUrl: existingThumbs[previousIndex] ?? '' };
   });
   const photos = rebuilt.map((entry) => entry.url);
   const photoThumbs = rebuilt.map((entry) => entry.thumbUrl);
 
-  // Reporter sets outlive the record they moderated (deleteCommunityPrint
-  // deliberately keeps them, so the per-account dedupe still holds). On a
-  // CREATE, consult them: if this (design, author) pair already crossed the
-  // threshold, the print comes back moderated rather than live. Belt to the
-  // delete guard's braces — recreation must never launder the status.
-  const priorReports =
-    existing === null ? await redis.scard(communityPrintReportsKey(designId, authorPublicId)) : 0;
-  const status: CommunityPrintStatus = priorReports >= REPORT_THRESHOLD ? 'hidden' : 'live';
-
-  const record: CommunityPrintRecord = {
+  const record: Omit<CommunityPrintRecord, 'status'> = {
     designId,
     authorPublicId,
     authorName: payload.authorName,
@@ -391,36 +417,24 @@ async function handleUpsert(
     // does not reshuffle every time someone fixes a typo.
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
-    status,
   };
 
+  let saved: Awaited<ReturnType<typeof saveCommunityPrint>>;
   try {
-    await writeCommunityPrint(redis, record);
-    // Only a live print joins the public ZSET — that membership IS the list
-    // and the distinct-printer count.
-    if (status === 'live') {
-      await redis.zadd(communityPrintsKey(designId), record.createdAt, authorPublicId);
-    }
-    await redis.sadd(communityPrintedKey(session.userId), designId);
+    saved = await saveCommunityPrint(redis, record, { userId: session.userId, sessionToken });
   } catch (writeErr) {
-    // The photos are already at public, predictable paths; without this the
-    // failed edit strands CDN assets no record references.
-    if (uploaded.length > 0) {
-      // Both sizes: each upload wrote up to two blobs, and rolling back only
-      // the photo would strand its copy at a public path no record names.
-      const orphans = uploaded.flatMap((blob) =>
-        blob.thumbUrl === '' ? [blob.url] : [blob.url, blob.thumbUrl]
-      );
-      await del(orphans).catch((delErr: unknown) => {
-        logger.error('Rollback failed: orphan print photos left after write failure', {
-          designId,
-          error: delErr instanceof Error ? delErr.message : String(delErr),
-        });
-      });
-    }
+    // The photos are already at public paths; without this the failed edit
+    // strands CDN assets no record references. A lost answer also ends here, with
+    // the report saved, so when that cannot be ruled out the photos stay.
+    const stored = await readCommunityPrint(redis, designId, authorPublicId).catch(() => record);
+    if (!uploadedUrls.some((url) => stored?.photos.includes(url))) await dropUploads(uploadedUrls);
     throw writeErr;
   }
-
+  if (saved === 'signed-out') {
+    await dropUploads(uploadedUrls);
+    sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Session expired');
+    return;
+  }
   const count = await syncCommunityPrintCount(redis, designId);
 
   // Post-commit: photos the edit dropped are no longer referenced by anything.
@@ -443,7 +457,7 @@ async function handleUpsert(
   }
 
   res.status(existing === null ? 201 : 200).json({
-    print: toPrintResponse(record),
+    print: toPrintResponse({ ...record, status: saved }),
     count,
   });
 }
@@ -477,6 +491,17 @@ async function handleDelete(
     return;
   }
 
+  await withPrintLock(res, redis, designId, authorPublicId, () =>
+    removePrint(res, redis, designId, { session, authorPublicId })
+  );
+}
+
+async function removePrint(
+  res: VercelResponse,
+  redis: Redis,
+  designId: string,
+  { session, authorPublicId }: Printer
+): Promise<void> {
   const existing = await readCommunityPrint(redis, designId, authorPublicId);
   if (existing === null) {
     sendError(res, 404, ErrorCode.NOT_FOUND, 'Print report not found');
@@ -487,7 +512,7 @@ async function handleDelete(
   // upsert path already refuses to edit a hidden print back into visibility,
   // but delete-then-repost reached the same place — the record is gone, so the
   // re-visibility check finds nothing and writes a fresh 'live' record.
-  if (existing.status !== 'live') {
+  if (!(await deleteLiveCommunityPrint(redis, designId, authorPublicId, session.userId))) {
     res.status(409).json({
       error: 'This print report is under moderation review and cannot be deleted.',
       code: 'UNDER_REVIEW',
@@ -495,7 +520,6 @@ async function handleDelete(
     return;
   }
 
-  await deleteCommunityPrint(redis, designId, authorPublicId, session.userId);
   const count = await syncCommunityPrintCount(redis, designId);
   await clearCommunityCoverIfFromPhotos(redis, designId, existing.photos);
 
@@ -589,15 +613,7 @@ async function handleReport(
   const reports = await redis.scard(communityPrintReportsKey(designId, targetPublicId));
   let hidden = false;
   if (reports >= REPORT_THRESHOLD) {
-    // ZREM rather than delete: the hash survives so the reporter dedupe holds
-    // and the owner still sees their own record, while dropping out of the
-    // ZSET removes it from the list and from the distinct-printer count.
-    await redis.hset(communityPrintKey(designId, targetPublicId), {
-      status: 'hidden',
-      hiddenReason: 'reports',
-      hiddenReasonCategory: reason,
-    });
-    await redis.zrem(communityPrintsKey(designId), targetPublicId);
+    await hideCommunityPrint(redis, designId, targetPublicId, reason);
     await syncCommunityPrintCount(redis, designId);
     await clearCommunityCoverIfFromPhotos(redis, designId, existing.photos);
     hidden = true;

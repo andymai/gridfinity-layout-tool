@@ -33,9 +33,9 @@ import {
   extendLipAcrossCutFaces,
   lipColorDiffersFromBody,
 } from '@/features/bin-designer/utils/splitCutFaceLip';
-import type { FaceGroupData } from '@/shared/types/generation';
+import type { FaceGroupData, LabelTextOverflow } from '@/shared/types/generation';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
-import { FORMAT_MIME_TYPES } from '@/shared/generation/exportUtils';
+import { BIN_PIECE_LABEL, FORMAT_MIME_TYPES } from '@/shared/generation/exportUtils';
 import type { BinParams, ExportFileFormat } from '@/features/bin-designer/types';
 import type { CombinedExportResult } from '@/shared/generation/bridge';
 import { isLidPiece, selectBinParts } from '@/features/bin-designer/utils/binExportParts';
@@ -372,12 +372,12 @@ export function buildMultiObject3MFObjects(
         enumerateCutoutColorUnits(params.cutouts),
         // Compartment colours are classified by POSITION, so they are only
         // meaningful while the mesh is still in the bin's own frame. The
-        // combined export always hands the whole bin over as `'bin'`; a split
+        // combined export always hands the whole bin over as that piece; a split
         // piece is re-centred on itself (`splitBinBuilder` translates by
         // `-pieceCenter`), which would land every probe in the wrong cell. A
         // cutout tag rides the triangle and survives that, which is exactly why
         // it needs no such guard.
-        piece.label === 'bin' ? planCompartmentColors(params) : null
+        piece.label === BIN_PIECE_LABEL ? planCompartmentColors(params) : null
       );
       if (mapping) {
         colorConfig = mapping.config;
@@ -528,6 +528,7 @@ export interface SplitExportParts {
   /** Lid, dividers and other extras from a combined export, bin excluded. */
   readonly companionPieces: ReadonlyArray<{ readonly data: ArrayBuffer; readonly label: string }>;
   readonly lidFaceGroups?: readonly FaceGroupData[];
+  readonly labelTextOverflow?: readonly LabelTextOverflow[];
 }
 
 export interface SplitExportOptions {

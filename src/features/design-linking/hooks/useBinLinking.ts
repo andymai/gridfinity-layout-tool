@@ -20,6 +20,7 @@ import {
   deleteDesign,
   removeRegistryEntry,
   updateDesignParams,
+  earlierFootprints,
 } from '@/features/bin-designer';
 import { computeMatchedEdges, edgeForPosition } from '@/shared/utils/fractionalEdge';
 import { isFractional } from '@/core/constants';
@@ -30,6 +31,7 @@ import {
   extractDesignDimensions,
   checkBatchSyncEligibility,
   createBinSyncUpdate,
+  acrossTurn,
 } from '../domain';
 import type { BinId, DesignId, SyncResult } from '../types';
 import { isErr, isOk } from '@/core/result';
@@ -219,17 +221,18 @@ export function useBinLinking(): UseBinLinkingReturn {
         return { synced: [], unlinked: [], totalLinked };
       }
       const designDims = extractDesignDimensions(designResult.value.params);
-      const eligibility = checkBatchSyncEligibility(bins, designDims, layout);
+      const before = [designDims, ...earlierFootprints(designId)];
+      const eligibility = checkBatchSyncEligibility(bins, designDims, layout, before);
+      const placed = new Map(bins.map((bin) => [bin.id, bin]));
 
       const synced: BinId[] = [];
       const unlinked: BinId[] = [];
 
       batch(() => {
         for (const elig of eligibility) {
-          if (elig.canSync) {
-            // Sync dimensions
-            const syncUpdate = createBinSyncUpdate(designDims);
-            updateBin(elig.binId, syncUpdate);
+          const bin = placed.get(elig.binId);
+          if (elig.canSync && bin) {
+            updateBin(elig.binId, createBinSyncUpdate(acrossTurn(designDims, bin, before)));
             synced.push(elig.binId);
           } else {
             // Unlink bin that can't sync

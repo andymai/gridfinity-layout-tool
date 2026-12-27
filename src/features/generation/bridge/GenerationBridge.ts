@@ -87,7 +87,7 @@ import {
   exportFitTest as exportFitTestImpl,
 } from './bridgeExports';
 import type { KernelName } from './types';
-import type { CombinedCompanion } from '@/features/generation/bridge/messages';
+import type { ExportCombinedPayload } from '@/features/generation/bridge/messages';
 import { RequestMetrics } from './requestMetrics';
 import type { WorkerResetReason } from '@/shared/generation/generationMetrics';
 
@@ -113,8 +113,8 @@ export class GenerationBridge {
   worker: Worker | null = null;
   initPromise: Promise<void> | null = null;
   currentRequestId: string | null = null;
-  /** True while a speculative idle export-warm is in flight (clears on WARM_DONE). */
-  isWarming = false;
+  /** The speculative idle export-warm in flight, until the worker answers it. */
+  warmRequestId: string | null = null;
   private warmSeq = 0;
   debounceTimer: ReturnType<typeof setTimeout> | null = null;
   generationTimer: ReturnType<typeof setTimeout> | null = null;
@@ -122,15 +122,17 @@ export class GenerationBridge {
   pendingReject: ((error: Error) => void) | null = null;
   pendingSend: (() => void) | null = null;
   /**
-   * Set by an export while it recovers, and kept through generation cleanup:
-   * every generation waits for `resumePreview`, an edit's new one too.
+   * Who holds the previews: an export while it recovers. Kept through generation
+   * cleanup: every generation waits for the last `resumePreview`, an edit's new one too.
    */
-  previewsHeld = false;
+  private readonly previewHolders = new Set<object>();
   onProgress: ProgressCallback | null = null;
   private requestCounter = 0;
   private destroyed = false;
-  /** Settles the in-flight `tryInit` attempt, if any; `destroy()` calls it. */
+  /** Settles the in-flight `tryInit` attempt, if any. */
   private abortInit: ((error: Error) => void) | null = null;
+  /** Counts `init`'s starts, each with its retry, so an older one can tell it was replaced. */
+  private startCount = 0;
   readonly adaptiveDebounce = new AdaptiveDebounce();
   threadingInfo: ThreadingInfo | null = null;
 
@@ -181,6 +183,10 @@ export class GenerationBridge {
    * Retries once on failure to recover from transient network errors,
    * CDN edge cache misses, and service worker update races — but not when the
    * browser has already told us it cannot compile the binary.
+   *
+   * A start that a reset replaces settles with the newer start, and leaves
+   * that one's worker alone. After a start that failed, the next call starts
+   * again: the bridge can outlive the network error that stopped it.
    */
   init(): Promise<void> {
     if (this.destroyed) {
@@ -191,21 +197,36 @@ export class GenerationBridge {
       return this.initPromise;
     }
 
-    this.initPromise = this.tryInit().catch((firstError: unknown) => {
-      this.worker?.terminate();
-      this.worker = null;
+    const start = ++this.startCount;
+    this.initPromise = this.tryInit()
+      .catch((firstError: unknown) => {
+        if (this.destroyed || this.startCount !== start) throw firstError;
+        this.worker?.terminate();
+        this.worker = null;
 
-      if (this.destroyed) throw firstError;
-      // A browser that cannot compile the kernel's instruction set fails the
-      // retry identically, for a second multi-megabyte download.
-      if (isUnsupportedWasmError(firstError)) throw firstError;
+        // A browser that cannot compile the kernel's instruction set fails the
+        // retry identically, for a second multi-megabyte download.
+        if (isUnsupportedWasmError(firstError)) throw firstError;
 
-      return this.tryInit().catch((retryError: unknown) => {
-        const message = retryError instanceof Error ? retryError.message : String(retryError);
-        const firstMessage = firstError instanceof Error ? firstError.message : String(firstError);
-        throw new Error(`${message} (first attempt: ${firstMessage})`);
+        return this.tryInit().catch((retryError: unknown) => {
+          // Joined with the first error, it can read as one that a new start fixes.
+          if (isUnsupportedWasmError(retryError)) throw retryError;
+          const message = retryError instanceof Error ? retryError.message : String(retryError);
+          const firstMessage =
+            firstError instanceof Error ? firstError.message : String(firstError);
+          throw new Error(`${message} (first attempt: ${firstMessage})`);
+        });
+      })
+      .catch((error: unknown) => {
+        if (this.destroyed) throw error;
+        if (this.startCount !== start) return this.init();
+        this.worker?.terminate();
+        this.worker = null;
+        // Kept for a browser that cannot run the kernel, where a new start only
+        // downloads it again.
+        if (!isUnsupportedWasmError(error)) this.initPromise = null;
+        throw error;
       });
-    });
 
     return this.initPromise;
   }
@@ -214,6 +235,7 @@ export class GenerationBridge {
   private tryInit(): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout> | null = null;
+      let worker: Worker | null = null;
 
       const teardown = (): void => {
         if (timer !== null) {
@@ -221,8 +243,8 @@ export class GenerationBridge {
           timer = null;
         }
         this.abortInit = null;
-        this.worker?.removeEventListener('message', onInitMessage);
-        this.worker?.removeEventListener('error', onInitError);
+        worker?.removeEventListener('message', onInitMessage);
+        worker?.removeEventListener('error', onInitError);
       };
       this.abortInit = (error: Error): void => {
         teardown();
@@ -267,16 +289,26 @@ export class GenerationBridge {
           this.setupMessageHandler();
           resolve();
         } else if (event.data.type === 'ERROR') {
+          // A kernel that is still loading refuses a warm; that does not fail the start.
+          if (event.data.requestId === this.warmRequestId) {
+            this.warmRequestId = null;
+            return;
+          }
           teardown();
           reject(new Error(event.data.error));
+        } else if (event.data.type === 'WARM_DONE') {
+          // A warm that waits for its fonts gives up when another request comes.
+          if (event.data.requestId === this.warmRequestId) this.warmRequestId = null;
         }
       };
 
       try {
-        this.worker = new Worker(new URL('../worker/generation.worker.ts', import.meta.url), {
+        worker = new Worker(new URL('../worker/generation.worker.ts', import.meta.url), {
           type: 'module',
         });
+        this.worker = worker;
         this.meshDelivery.reset();
+        this.warmRequestId = null;
 
         // A worker that loads but then stalls inside WASM init emits neither a
         // message nor an error event, so without this the promise never settles:
@@ -284,8 +316,8 @@ export class GenerationBridge {
         // no error text and no retry affordance.
         armTimeout();
 
-        this.worker.addEventListener('message', onInitMessage);
-        this.worker.addEventListener('error', onInitError);
+        worker.addEventListener('message', onInitMessage);
+        worker.addEventListener('error', onInitError);
 
         this.postMessage({ type: 'INIT', kernel: this.kernel });
       } catch (e) {
@@ -358,14 +390,19 @@ export class GenerationBridge {
    * Import failures (broken mesh, bad format) resolve as `ok: false`; the
    * promise rejects only on worker-lifecycle failures.
    */
-  importMesh(
+  async importMesh(
     buffer: ArrayBuffer,
     fileName: string,
     rotation?: MeshImportRotation
   ): Promise<MeshImportOutcome> {
-    if (this.isDestroyed || !this.worker) {
-      return Promise.reject(new Error('Bridge not initialized'));
-    }
+    // The answers of a worker that is not ready yet are not read. A reset during the
+    // wait starts another worker.
+    let start: Promise<void>;
+    do {
+      if (this.isDestroyed) throw new Error('Bridge not initialized');
+      start = this.init();
+      await start;
+    } while (this.initPromise !== start);
     const requestId = `import-${++this.importSeq}`;
     return new Promise((resolve, reject) => {
       this.pendingImports.set(requestId, { resolve, reject });
@@ -380,26 +417,29 @@ export class GenerationBridge {
    * Speculatively build the export-quality (fused) shell during idle so a
    * subsequent export skips the deferred socket↔body fuse. Best-effort and
    * fire-and-forget: skipped when the worker is busy or already warming, and
-   * cleared on WARM_DONE. A new generation simply queues behind an in-flight
-   * warm (the separate Manifold draft worker keeps the preview responsive).
+   * cleared when the worker answers. A new generation simply queues behind an
+   * in-flight warm (the separate Manifold draft worker keeps the preview
+   * responsive).
    */
   warmExport(params: BinParams): void {
     if (this.isDestroyed || !this.worker) return;
-    if (this.isWarming || this.currentRequestId) return;
-    this.isWarming = true;
+    if (this.warmRequestId || this.currentRequestId) return;
     const requestId = `warm-${++this.warmSeq}`;
+    this.warmRequestId = requestId;
     const message: WorkerMessage = { type: 'WARM', payload: { params, requestId } };
     // A warm without a mesh's file would build a solid no export can use.
     void this.prepareMeshes(message).then(
       (prepared) => {
+        // The worker this warm was for is gone.
+        if (this.warmRequestId !== requestId) return;
         if (!isOk(prepared) || prepared.value.pending || this.currentRequestId) {
-          this.isWarming = false;
+          this.warmRequestId = null;
         } else {
           this.postPrepared(prepared.value, message);
         }
       },
       () => {
-        this.isWarming = false;
+        if (this.warmRequestId === requestId) this.warmRequestId = null;
       }
     );
   }
@@ -422,6 +462,10 @@ export class GenerationBridge {
    * without this, one over-budget generation wedges the worker and every later
    * generation queues behind it and times out in turn. A replacement worker is
    * started eagerly so the next generation doesn't pay the full init latency.
+   *
+   * A preview that went down with the old worker is sent to the new one. The
+   * request that caused the reset must be cleared or rejected first, or it
+   * would run again.
    */
   hardResetWorker(
     reason = 'Worker was reset after a generation timeout',
@@ -429,7 +473,7 @@ export class GenerationBridge {
   ): void {
     if (this.destroyed) return;
     this.requestMetrics.workerReset(resetReason);
-    this.isWarming = false;
+    this.abortInit?.(new WorkerResetError(reason));
     if (this.worker) {
       this.worker.terminate();
       this.worker = null;
@@ -449,6 +493,8 @@ export class GenerationBridge {
     // Errors here surface on the next generation's init() await; swallow the
     // unhandled rejection from this eager warm-up.
     void this.init().catch(() => {});
+    // A preview still in its debounce has no request id yet, and sends itself.
+    if (this.currentRequestId !== null && !this.previewsHeld) this.pendingSend?.();
   }
 
   /**
@@ -468,8 +514,8 @@ export class GenerationBridge {
    * would leave the preview loading until the next edit. Until
    * `resumePreview`, a newer generation replaces it as usual but waits too.
    */
-  holdPreview(): void {
-    this.previewsHeld = true;
+  holdPreview(holder: object = this): void {
+    this.previewHolders.add(holder);
     if (!this.pendingSend) return;
     if (this.debounceTimer !== null) {
       clearTimeout(this.debounceTimer);
@@ -481,10 +527,12 @@ export class GenerationBridge {
   }
 
   /** Send the generation that waits, if any, to the current worker. */
-  resumePreview(): void {
-    if (!this.previewsHeld) return;
-    this.previewsHeld = false;
-    this.pendingSend?.();
+  resumePreview(holder: object = this): void {
+    if (this.previewHolders.delete(holder) && !this.previewsHeld) this.pendingSend?.();
+  }
+
+  get previewsHeld(): boolean {
+    return this.previewHolders.size > 0;
   }
 
   /** Terminate the worker and clean up all resources */
@@ -551,7 +599,8 @@ export class GenerationBridge {
       bedFit?: { printBed: { widthMm: number; depthMm: number }; nozzleSizeMm: number };
       onProgress?: (progress: number) => void;
       untracked?: boolean;
-      only?: CombinedCompanion;
+      only?: ExportCombinedPayload['only'];
+      rerunAfterCrash?: boolean;
     }
   ): Promise<CombinedExportResult> {
     return exportCombinedImpl(this, params, format, options);

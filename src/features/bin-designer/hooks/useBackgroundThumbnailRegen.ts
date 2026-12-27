@@ -11,9 +11,12 @@
  * Coordination contract:
  *  - **Sync**: signed-in users wait for the sync store to leave `'syncing'`
  *    (and have a `lastSyncedAt`). Anonymous / signed-out users start immediately.
- *  - **Live work**: the shared bridge is single-flight. Whenever the designer's
- *    `generationStatus === 'generating'`, the next thumbnail tick yields and
- *    resumes when status clears.
+ *  - **Live work**: the shared bridge is single-flight. While the designer or a
+ *    design preview builds, the next thumbnail tick yields and resumes when it
+ *    ends. A build that takes the bridge from a render sends that design back to
+ *    the end of the queue.
+ *  - **Saves**: a design can change while it waits or renders, so each try reads
+ *    it from storage, which takes a picture only of the params it still holds.
  *  - **Tab hidden**: paused. `requestIdleCallback` already deprioritises hidden
  *    tabs, but the explicit gate avoids weird half-stalled batches.
  *  - **Bridge lifecycle**: acquired once for the whole batch, released at end,
@@ -27,15 +30,11 @@ import { abandon } from '@/shared/utils/abandon';
 import { useEffect } from 'react';
 import { isErr, isOk } from '@/core/result';
 import { createLogger } from '@/core/logger';
-import { bridgeManager } from '@/shared/generation/bridge';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useSyncStatusStore } from '@/core/sync/status';
-import { useDesignerStore } from '../store';
-import { listDesigns, updateDesignThumbnail } from '../storage/DesignerStorage';
+import { listDesigns } from '../storage/DesignerStorage';
 import { registerDesign, loadRegistry, refreshRegistryEntries } from '../store/customBinRegistry';
-import { updateThumbnailCache } from './useDesignThumbnail';
-import { readPreviewColor } from './usePreviewColor';
 import { THUMBNAIL_VERSION } from '../types';
 import type { SavedDesign } from '../types';
 
@@ -46,7 +45,7 @@ const logger = createLogger('ThumbnailRegen');
  * when available; falls back to `setTimeout(fn, 0)` for older browsers and
  * Node test environments. Returns a cancel function.
  */
-function scheduleIdle(callback: () => void): () => void {
+export function scheduleIdle(callback: () => void): () => void {
   if (typeof window === 'undefined') {
     const id = setTimeout(callback, 0);
     return () => clearTimeout(id);
@@ -64,7 +63,7 @@ function scheduleIdle(callback: () => void): () => void {
 }
 
 /** Wait until the next time `predicate()` returns true, polling on each rAF. */
-function waitUntil(predicate: () => boolean, signal: AbortSignal): Promise<void> {
+export function waitUntil(predicate: () => boolean, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
       reject(signal.reason instanceof Error ? signal.reason : new Error('aborted'));
@@ -113,23 +112,8 @@ function registerUnlistedItems(designs: readonly SavedDesign[]): void {
 }
 
 /** True iff this design needs its thumbnail regenerated. */
-function needsRegen(design: SavedDesign): boolean {
+export function needsRegen(design: SavedDesign): boolean {
   return !design.thumbnail || (design.thumbnailVersion ?? 0) < THUMBNAIL_VERSION;
-}
-
-/**
- * Snapshot of all the "may we proceed?" gates. Captured lazily on each tick
- * so the loop doesn't burn CPU between awaits when the user is mid-edit.
- */
-interface GateSnapshot {
-  readonly tabHidden: boolean;
-  readonly generating: boolean;
-}
-
-function readGates(): GateSnapshot {
-  const tabHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
-  const generating = useDesignerStore.getState().generation.status === 'generating';
-  return { tabHidden, generating };
 }
 
 /**
@@ -149,78 +133,6 @@ async function waitForSyncSettled(signal: AbortSignal): Promise<void> {
     // Offline / error: settle anyway so local-only designs still get thumbs.
     return state === 'offline' || state === 'error';
   }, signal);
-}
-
-interface BatchResult {
-  readonly total: number;
-  readonly regenerated: number;
-  readonly failed: number;
-}
-
-/**
- * Run one regeneration pass over `designs`, yielding back to the event loop
- * between each item and respecting `signal`.
- */
-async function runBatch(
-  designs: readonly SavedDesign[],
-  signal: AbortSignal
-): Promise<BatchResult> {
-  // This hook runs at startup, and most visits have no thumbnail to draw.
-  const { regenerateThumbnail } = await import('../utils/thumbnailRegenerator');
-  let regenerated = 0;
-  let failed = 0;
-
-  // Acquire the bridge once for the whole batch; release in finally.
-  await bridgeManager.acquire();
-  try {
-    for (const design of designs) {
-      if (signal.aborted) break;
-      // Non-bin kinds have no flat `params`; skip thumbnailing for now.
-      if (!design.params) continue;
-
-      // Pause when the user is actively generating in the designer OR when the
-      // tab is hidden. Resume when both clear.
-      try {
-        await waitUntil(() => {
-          const gates = readGates();
-          return !gates.generating && !gates.tabHidden;
-        }, signal);
-      } catch {
-        // Aborted while waiting — stop the batch.
-        break;
-      }
-
-      const color = readPreviewColor();
-      // `regenerateThumbnail` returns `null` when `signal` aborts mid-flight,
-      // so the `if (!thumbnail) continue` arm covers both render failure and
-      // mid-batch unmount — no extra abort check needed.
-      const thumbnail = await regenerateThumbnail(design.params, { signal, color });
-      if (!thumbnail) {
-        failed += 1;
-        continue;
-      }
-
-      // IndexedDB write is non-cancellable but fast (~ms); finishing it even
-      // after abort is harmless — the registered thumbnail just becomes
-      // available to the next session.
-      const writeResult = await updateDesignThumbnail(design.id, thumbnail);
-      if (!isOk(writeResult)) {
-        failed += 1;
-        continue;
-      }
-
-      regenerated += 1;
-      registerDesign(writeResult.value);
-      updateThumbnailCache(design.id, thumbnail);
-
-      // Yield to the event loop between designs so user input doesn't pile up.
-      await new Promise<void>((resolve) => scheduleIdle(resolve));
-    }
-  } finally {
-    bridgeManager.release();
-  }
-
-  return { total: designs.length, regenerated, failed };
 }
 
 /**
@@ -272,14 +184,19 @@ export function useBackgroundThumbnailRegen(
         if (stale.length === 0) return;
 
         const startedAt = performance.now();
-        const summary = await runBatch(stale, controller.signal);
+        // This hook runs at startup, and most visits have no thumbnail to draw.
+        const { runThumbnailBatch } = await import('./thumbnailBatch');
+        // The batch takes the bridge first, and another surface may want it by now.
+        const summary = controller.signal.aborted
+          ? null
+          : await runThumbnailBatch(stale, controller.signal);
         const elapsedMs = Math.round(performance.now() - startedAt);
 
         // Skip telemetry if we got cancelled mid-batch (no work attributable
         // to a real "scan completed" event); waitForSyncSettled throws on
-        // abort, so reaching here with an aborted signal means runBatch
+        // abort, so reaching here with an aborted signal means the batch
         // returned a partial summary the user shouldn't see logged.
-        if (controller.signal.aborted) return;
+        if (!summary || controller.signal.aborted) return;
 
         trackEvent('bin_designer_bg_thumbnail_regen', {
           designs_total: summary.total,

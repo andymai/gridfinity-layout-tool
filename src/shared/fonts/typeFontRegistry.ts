@@ -78,6 +78,13 @@ export function ensureTypeFonts(families: Iterable<TextFontFamily>): void {
   }
 }
 
+/** The measurer once `family` is registered, or `null` when its load failed. */
+export async function loadTypeMeasurer(family: TextFontFamily): Promise<TypeMeasurer | null> {
+  ensureTypeFonts([family]);
+  await loads.get(family);
+  return fonts.has(family) ? measurer : null;
+}
+
 export function subscribeTypeFonts(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

@@ -14,6 +14,7 @@ sources:
   - src/features/bin-designer/hooks/useDesignerKeyboard.ts
   - src/features/bin-designer/components/panel/CutoutsSection/handlers/keyboardHandler.ts
   - src/features/bin-designer/components/Workshop/useWorkshopInteraction.ts
+  - src/features/bin-designer/components/Workshop/useWorkshopKeyboard.ts
   - src/features/baseplate/hooks/useBaseplateKeyboard.ts
   - src/features/baseplate/hooks/useBaseplateUndo.ts
 ---

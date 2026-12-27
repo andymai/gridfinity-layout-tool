@@ -4,6 +4,7 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import type * as DesignerStorageModule from '@/features/bin-designer/storage/DesignerStorage';
 
 const saveDesignSpy = vi.fn();
+const renameFails = { next: false };
 
 vi.mock('@/features/bin-designer/storage/DesignerStorage', async (importOriginal) => {
   const actual = await importOriginal<typeof DesignerStorageModule>();
@@ -13,14 +14,24 @@ vi.mock('@/features/bin-designer/storage/DesignerStorage', async (importOriginal
       saveDesignSpy(...args);
       return actual.saveDesign(...args);
     },
+    updateDesignName: async (...args: Parameters<typeof actual.updateDesignName>) => {
+      if (!renameFails.next) return actual.updateDesignName(...args);
+      renameFails.next = false;
+      return err(storageUnavailable('indexedDB'));
+    },
   };
 });
 
+import { err, storageUnavailable } from '@/core/result';
+import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
+import { designItem, inDesignOrder } from '@/features/bin-designer/hooks/designSaveGate';
 import { useDesignNameEditor } from './useDesignNameEditor';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import { useToastStore } from '@/core/store/toast';
+import { designId } from '@/core/types';
 import {
+  deleteDesign,
   closeDesignerDb,
   loadDesign,
   saveDesign,
@@ -144,8 +155,55 @@ describe('useDesignNameEditor', () => {
     await resetDesignerDb();
     localStorage.clear();
     saveDesignSpy.mockClear();
+    _resetSaversForTests();
     resetAllStores();
     useDesignerStore.setState(useDesignerStore.getInitialState());
+  });
+
+  const kinds = [
+    ['bin', openPreviousBin],
+    [
+      'Workshop build',
+      async () => useDesignerStore.getState().loadDesign(await saveWorkshopDesign()),
+    ],
+  ] as const;
+
+  it.each(kinds)('lets a reload pass after a rename of a deleted %s', async (_kind, open) => {
+    await open();
+    const { currentDesignId } = useDesignerStore.getState();
+    if (currentDesignId === null) throw new Error('no open design');
+    expectOk(await deleteDesign(designId(currentDesignId)));
+    renameFromHeader('Pliers');
+    expect(await saveEdits()).toBe(true);
+    expect(await saveEdits()).toBe(true);
+  });
+
+  it.each(kinds)('tells a reload about a %s name until it is stored', async (_kind, open) => {
+    await open();
+    renameFails.next = true;
+    renameFromHeader('Pliers');
+    expect(await saveEdits()).toBe(false);
+    expect(await saveEdits()).toBe(false);
+
+    renameFromHeader('Pliers again');
+    expect(await saveEdits()).toBe(true);
+  });
+
+  it('keeps the new name when a save that read the old one was under way', async () => {
+    const workshop = await saveWorkshopDesign();
+    useDesignerStore.getState().loadDesign(workshop);
+    let goOn: () => void = () => {};
+    const paused = new Promise<void>((resolve) => (goOn = resolve));
+    const saved = inDesignOrder(designItem(workshop.id), async () => {
+      const { name } = expectOk(await loadDesign(workshop.id));
+      await paused;
+      return saveDesign({ ...workshop, name });
+    });
+    renameFromHeader('Pliers');
+    goOn();
+    expectOk(await saved);
+    expect(await saveEdits()).toBe(true);
+    expect(expectOk(await loadDesign(workshop.id)).name).toBe('Pliers');
   });
 
   describe('renaming a design that is not a bin', () => {

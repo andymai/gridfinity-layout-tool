@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import {
   MESH_SWEEP_GRACE_MS,
@@ -7,6 +7,7 @@ import {
   getMeshFile,
   hasMeshFile,
   putMeshFile,
+  readMeshFile,
   refreshMeshFileUse,
   removeUnreferencedMeshFiles,
   subscribeMeshFileArrivals,
@@ -93,7 +94,39 @@ describe('getMeshFile', () => {
   it('answers null and false for a file this device does not have', async () => {
     const hash = sha(bytesOf(4));
     expect(await getMeshFile(hash)).toBeNull();
+    expect(await readMeshFile(hash)).toBeNull();
     expect(await hasMeshFile(hash)).toBe(false);
+  });
+
+  it.each([
+    ['read', () => vi.spyOn(IDBObjectStore.prototype, 'get')],
+    ['opened', () => vi.spyOn(indexedDB, 'open')],
+  ])(
+    'tells a file that cannot be %s from a missing one, for a caller that asks',
+    async (_, spy) => {
+      const hash = (await putMeshFile(bytesOf(4))) ?? '';
+      __resetMeshStoreForTests();
+      onTestFinished(() => void vi.restoreAllMocks());
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      spy().mockImplementation(() => {
+        throw new Error('no database');
+      });
+      await expect(readMeshFile(hash)).rejects.toThrow();
+      expect(await getMeshFile(hash)).toBeNull();
+    }
+  );
+
+  it('opens the store again after an open that failed', async () => {
+    const bytes = bytesOf(5);
+    const hash = (await putMeshFile(bytes)) ?? '';
+    __resetMeshStoreForTests();
+    const open = vi.spyOn(indexedDB, 'open').mockImplementationOnce(() => {
+      throw new Error('no database');
+    });
+    await expect(readMeshFile(hash)).rejects.toThrow('no database');
+
+    expect(await readMeshFile(hash)).toEqual(bytes);
+    expect(open).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -224,7 +257,7 @@ describe('a long-open page keeps the files it uses', () => {
     });
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     expect(await sweepMeshFiles(new Set(), Infinity)).toEqual([]);
-    await expect(removeUnreferencedMeshFiles(new Set())).rejects.toThrow('did not open');
+    await expect(removeUnreferencedMeshFiles(new Set())).rejects.toThrow('no database');
   });
 
   it('renews every file it used when refreshed, read or not', async () => {

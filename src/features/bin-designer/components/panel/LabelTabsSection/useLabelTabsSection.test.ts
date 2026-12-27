@@ -555,10 +555,9 @@ describe('useLabelTabsSection', () => {
     });
 
     it('tabInsetMax uses cellD (not innerD) so multi-row bins get a conservative ceiling', () => {
-      // Greptile review on: with 4 rows on a 2u-deep bin (innerD ≈ 81mm),
-      // cellD ≈ 20mm. Back-only mode with depth=8 → cellD - depth = 12mm.
-      // The pre-fix formula `innerD - depth` would have offered up to 73mm —
-      // most of which the per-compartment collision check rejects.
+      // With 4 rows on a 2u-deep bin (innerD ≈ 81mm), cellD ≈ 20mm. Back-only
+      // mode with depth=8 → cellD - depth = 12mm. `innerD - depth` would offer
+      // up to 73mm, most of which the per-compartment collision check rejects.
       useDesignerStore.setState({
         params: {
           ...DEFAULT_BIN_PARAMS,
@@ -1040,9 +1039,8 @@ describe('useLabelTabsSection', () => {
       // 3u lipped bin in click-in socket mode: the relieved default shelf still
       // accepts the 14mm socket depth floor (14 < relieved shelf). A huge inset
       // trips the silent-drop warning; auto-fix must zero the inset and KEEP
-      // socket mode — a flat `floor(shelf − 1)` ceiling (13) wrongly made socket
-      // mode look infeasible and demoted it to text (greptile review on the
-      // stacking-relief PR).
+      // socket mode. A flat `floor(shelf − 1)` ceiling (13) would make socket
+      // mode look infeasible and demote it to text.
       useDesignerStore.setState({
         params: {
           ...DEFAULT_BIN_PARAMS,

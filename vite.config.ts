@@ -24,6 +24,7 @@ import {
   LLMS_NAVIGATION,
 } from './scripts/contentRoutes';
 import { manifestScreenshotEntries } from './scripts/manifestScreenshots';
+import { addLoadedFiles, precacheEntries } from './scripts/vite-precache';
 import { skewProtectionFetchOptions } from './scripts/skew-protection';
 
 // The prerendered content pages, mirroring the rewrites in vercel.json. They are
@@ -45,13 +46,12 @@ const CONTENT_ROUTE = new RegExp(`^${CONTENT_ROUTE_SOURCE}`);
 const CONTENT_ROUTE_HREF = new RegExp(CONTENT_ROUTE_SOURCE);
 
 // Chunks reachable from the entry by static import, i.e. the ones the app needs
-// to boot, plus the PRECACHED_LAZY_MODULES chunks. Collected from the bundle
-// graph so the precache can hold the boot graph and nothing else: precaching
-// every emitted chunk downloads all ~190 of them on install, including the
-// designer, community and baseplate code that a given visitor may never open,
-// which is the code splitting paid for twice.
-const precachedChunks = new Set<string>();
-const precachedAssets = new Set<string>();
+// to boot, plus the PRECACHED_LAZY_MODULES chunks, and the CSS, images and fonts
+// that they import. Collected from the bundle graph so the precache can hold the
+// boot graph and nothing else: precaching every emitted chunk downloads all ~190
+// of them on install, including the designer, community and baseplate code that a
+// given visitor may never open, which is the code splitting paid for twice.
+const precachedFiles = new Set<string>();
 
 // Surfaces that load on first use, off first paint, yet stay in the precache,
 // so an installed app still opens them offline. The build fails when
@@ -67,25 +67,20 @@ const PRECACHED_LAZY_MODULES = [
   'src/features/design-linking/components/LinkedDesignSection/LinkedDesignSection.tsx',
   'src/features/design-linking/components/Dialogs/MakeBentoDialog/MakeBentoDialog.tsx',
   'src/shell/AskAi/AskAiMount/AskAiMount.tsx',
+  'src/features/bin-inspector/labelSuggest/index.ts',
+  // Without it, an offline visit after an update shows raw keys.
+  'src/i18n/locales/en.json',
 ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url)));
 
 const collectPrecachedChunks = (): PluginOption => ({
   name: 'collect-precached-chunks',
   generateBundle(_options, bundle) {
-    precachedChunks.clear();
-    precachedAssets.clear();
-    const walk = (fileName: string): void => {
-      if (precachedChunks.has(fileName)) return;
-      if (!Object.hasOwn(bundle, fileName)) return;
-      const chunk = bundle[fileName];
-      if (chunk.type !== 'chunk') return;
-      precachedChunks.add(fileName);
-      for (const asset of chunk.viteMetadata?.importedAssets ?? []) precachedAssets.add(asset);
-      for (const imported of chunk.imports) walk(imported);
-    };
+    precachedFiles.clear();
     const chunks = Object.values(bundle).filter((output) => output.type === 'chunk');
-    for (const chunk of chunks) if (chunk.isEntry) walk(chunk.fileName);
-    const boot = new Set(precachedChunks);
+    for (const chunk of chunks) {
+      if (chunk.isEntry) addLoadedFiles(precachedFiles, bundle, chunk.fileName);
+    }
+    const boot = new Set(precachedFiles);
     for (const id of PRECACHED_LAZY_MODULES) {
       const owners = chunks.filter((chunk) => chunk.moduleIds.includes(id));
       if (owners.length === 0) this.error(`${id} is in no chunk. Update PRECACHED_LAZY_MODULES.`);
@@ -93,7 +88,7 @@ const collectPrecachedChunks = (): PluginOption => ({
         if (boot.has(owner.fileName)) {
           this.error(`${id} is in the startup chunk ${owner.fileName}. Find its static importer.`);
         }
-        walk(owner.fileName);
+        addLoadedFiles(precachedFiles, bundle, owner.fileName);
       }
     }
 
@@ -109,7 +104,7 @@ const collectPrecachedChunks = (): PluginOption => ({
       if (chunk.moduleIds.includes(PHONE_SHELL)) walkPhoneShell(chunk.fileName);
     }
     if (phoneShell.size === 0) this.error(`${PHONE_SHELL} is in no chunk. Update PHONE_SHELL.`);
-    const leaked = [...precachedChunks, ...phoneShell].find((file) =>
+    const leaked = [...precachedFiles, ...phoneShell].find((file) =>
       DESIGNER_ONLY_CHUNKS.test(file)
     );
     if (leaked) {
@@ -118,8 +113,42 @@ const collectPrecachedChunks = (): PluginOption => ({
   },
 });
 
+const ENGLISH_TEXT = fileURLToPath(new URL('./src/i18n/locales/en.json', import.meta.url));
+
+// The first paint waits for the English text (preloadLocale), and every locale
+// falls back to it. The browser would otherwise find the file only after it runs
+// the startup code. Low priority keeps it behind that code.
+const preloadEnglishText = (): PluginOption => ({
+  name: 'preload-english-text',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(_html, { bundle }) {
+      const chunk = Object.values(bundle ?? {}).find(
+        (output) => output.type === 'chunk' && output.moduleIds.includes(ENGLISH_TEXT)
+      );
+      if (!chunk) throw new Error(`${ENGLISH_TEXT} is in no chunk. Update ENGLISH_TEXT.`);
+      return [
+        {
+          tag: 'link',
+          attrs: {
+            rel: 'modulepreload',
+            fetchpriority: 'low',
+            crossorigin: true,
+            href: `/${chunk.fileName}`,
+          },
+          injectTo: 'head',
+        },
+      ];
+    },
+  },
+});
+
 const APP_ENTRY = fileURLToPath(new URL('./index.html', import.meta.url));
 const PHONE_SHELL = fileURLToPath(new URL('./src/shell/layouts/MobileLayout.tsx', import.meta.url));
+// Two class names that the phone shell and the designer share. In a file with
+// designer code, the phone's first text would wait for that code.
+const PHONE_HEADER = fileURLToPath(new URL('./src/shared/utils/phoneHeader.ts', import.meta.url));
 const THREE_STACK =
   /[\\/]node_modules[\\/](?:three[\\/]|@react-three[\\/]|three-stdlib[\\/]|troika-[^\\/]+[\\/]|bidi-js[\\/]|webgl-sdf-generator[\\/]|maath[\\/]|meshline[\\/]|camera-controls[\\/]|stats\.js[\\/]|stats-gl[\\/]|suspend-react[\\/]|its-fine[\\/]|react-use-measure[\\/]|tunnel-rat[\\/]|@use-gesture[\\/]|potpack[\\/])/;
 const DESIGNER_CHUNK_RULE: DesignerChunkRule = {
@@ -127,6 +156,15 @@ const DESIGNER_CHUNK_RULE: DesignerChunkRule = {
   designerRoots: [
     'src/shell/DesignerRoute/DesignerRoute.tsx',
     'src/features/bin-designer/components/DesignerPage/index.ts',
+    // The designer does not import its own barrel. Left out, the barrel and the
+    // few small modules that only it reaches would be a file of their own.
+    'src/features/bin-designer/index.ts',
+  ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url))),
+  startRoots: [
+    'src/features/design-linking/components/DesignLinkingDialogs/index.ts',
+    'src/features/baseplate/components/BaseplateLibraryInitMount/index.ts',
+    // It waits for the server to say that Ask AI is on, which it is for most visitors.
+    'src/shell/AskAi/AskAiMount/AskAiMount.tsx',
   ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url))),
   shellRoots: [...PRECACHED_LAZY_MODULES, PHONE_SHELL],
   threeStack: THREE_STACK,
@@ -180,6 +218,7 @@ export default defineConfig({
     contentRoutesPlugin(),
     mediapipeAssetsPlugin(),
     minifyJsonAssets(),
+    preloadEnglishText(),
     collectPrecachedChunks(),
     workerOnlyPackages(),
     posthogSourcemaps(),
@@ -285,19 +324,11 @@ export default defineConfig({
         // not known until the bundle exists, so the filtering happens here, against
         // the graph collected in generateBundle. A lazy chunk left out is fetched
         // and runtime-cached the first time its route is opened; the tradeoff is
-        // that a route never visited online is not available offline. Images
-        // that code imports (under assets/) follow the same rule, so a lazy
-        // view's pictures load when that view opens.
+        // that a route never visited online is not available offline. CSS, images
+        // and fonts that code imports (under assets/) follow the same rule, so a
+        // lazy view's files load when that view opens.
         manifestTransforms: [
-          (entries) => {
-            const manifest = entries.filter((entry) => {
-              if (/^assets\/.*\.js$/.test(entry.url)) return precachedChunks.has(entry.url);
-              if (/^assets\/.*\.(?:png|svg)$/.test(entry.url))
-                return precachedAssets.has(entry.url);
-              return true;
-            });
-            return { manifest, warnings: [] };
-          },
+          (entries) => ({ manifest: precacheEntries(entries, precachedFiles), warnings: [] }),
         ],
         // Prefix all cache names to prevent conflicts
         cacheId: 'gridfinity-v1',
@@ -632,11 +663,11 @@ export default defineConfig({
             },
             {
               name: (id: string, ctx: Rolldown.ChunkingContext) =>
-                startupModules(ctx, APP_ENTRY).has(id) ? 'startup' : null,
+                startupModules(ctx, APP_ENTRY).has(id) || id === PHONE_HEADER ? 'startup' : null,
               priority: 80,
             },
             // The designer's shared modules (see designerChunks). The priorities
-            // keep a module in the first of the three files that takes it.
+            // keep a module in the first of the files that takes it.
             ...DESIGNER_CHUNKS.map((chunk, index) => ({
               name: (id: string, ctx: Rolldown.ChunkingContext) =>
                 designerChunks(ctx, DESIGNER_CHUNK_RULE).get(id) === chunk ? chunk : null,
@@ -648,6 +679,21 @@ export default defineConfig({
               name: 'plate-shared',
               priority: 60,
               test: /[\\/]src[\\/]shared[\\/]utils[\\/](?:splitOverrideShape|centerGrid|stashedBins)\.ts$/,
+            },
+            // Helpers of a few lines that several precached surfaces share. Each would
+            // be a file of its own. Their priority is above the designer's files, because
+            // the first text on a phone waits for the help entries.
+            {
+              name: 'small-shared',
+              priority: 78,
+              test: /[\\/]src[\\/](?:shared[\\/](?:utils[\\/]shortcutKeys|printSettings[\\/]priceChange)|features[\\/](?:bin-designer[\\/]helpEntries|baseplate[\\/](?:helpEntries|utils[\\/]showBaseplateSettings)|design-linking[\\/]domain[\\/]resizeSupport))\.ts$/,
+            },
+            // Telemetry loads at every start and needs the label vocabulary. The
+            // label suggester shares that file, so a label field makes no request.
+            {
+              name: 'labels',
+              priority: 60,
+              test: /[\\/]src[\\/](?:shared[\\/]analytics[\\/](?:mlTelemetry|labelVocabulary)|features[\\/]bin-inspector[\\/]labelSuggest)[\\/]/,
             },
             // Liveblocks deliberately has NO group. Pinning it to a named chunk made
             // that chunk a static import of the entry, so index.html modulepreloaded

@@ -62,7 +62,6 @@ describe('useDimensionsSection', () => {
     const { result } = renderHook(() => useDimensionsSection());
 
     expect(result.current.state.dimensionStep).toBe(0.5);
-    // Both dimensions are 2 (≥1), so min can be 0.5 for either
     expect(result.current.state.minWidth).toBe(0.5);
     expect(result.current.state.minDepth).toBe(0.5);
   });
@@ -93,7 +92,6 @@ describe('useDimensionsSection', () => {
     });
 
     const { result } = renderHook(() => useDimensionsSection());
-    // The typed input keeps its whole-unit floor; the button reaches the half.
     expect(result.current.state.minWidth).toBe(1);
     expect(result.current.state.dimensionFloor).toBe(0.5);
 

@@ -25,6 +25,10 @@ export interface AnalyticsData {
   onceTraitsSent: boolean;
   /** UTC day (YYYY-MM-DD) of the last `pwa_install_available` event. */
   pwaInstallAvailableDay: string;
+  /** UTC day (YYYY-MM-DD) that `cspViolations` belongs to. */
+  cspViolationsDay: string;
+  /** Keys of the `csp_violation` events sent on `cspViolationsDay`. */
+  cspViolations: string[];
   /** Default-landing experiment arm, empty when not enrolled. Nothing writes
    *  it now; `applyDefaultLanding` keeps `test` browsers in the designer. */
   landingVariant: '' | 'control' | 'test';
@@ -55,6 +59,8 @@ export function createEmptyAnalyticsData(): AnalyticsData {
     lastSetPayload: '',
     onceTraitsSent: false,
     pwaInstallAvailableDay: '',
+    cspViolationsDay: '',
+    cspViolations: [],
     landingVariant: '',
   };
 }

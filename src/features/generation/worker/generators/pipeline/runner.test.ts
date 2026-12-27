@@ -5,6 +5,7 @@ import type { PipelineContext, PipelineStage } from './types';
 function createMockContext(overrides?: Partial<PipelineContext>): PipelineContext {
   return {
     params: {} as PipelineContext['params'],
+    requestedParams: {} as PipelineContext['requestedParams'],
     dimensions: {} as PipelineContext['dimensions'],
     forExport: false,
     solid: null,
@@ -17,6 +18,7 @@ function createMockContext(overrides?: Partial<PipelineContext>): PipelineContex
     patternCutTargets: [],
     deferredCutTargets: [],
     deferredCutKey: null,
+    shellCutsKey: null,
     featuresKey: null,
     mesh: null,
     deferredMesh: null,

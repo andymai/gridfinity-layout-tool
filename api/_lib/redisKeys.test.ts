@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  accountDeletionKey,
   shareHashKey,
   shareReportKey,
   shareLastAccessedKey,
@@ -98,6 +99,10 @@ describe('redisKeys', () => {
 
     it('userSessionsKey produces users:{uid}:sessions', () => {
       expect(userSessionsKey('user-1')).toBe('users:user-1:sessions');
+    });
+
+    it('accountDeletionKey produces users:{uid}:deleting', () => {
+      expect(accountDeletionKey('user-1')).toBe('users:user-1:deleting');
     });
 
     it('userProfileKey produces users:{uid}:profile', () => {

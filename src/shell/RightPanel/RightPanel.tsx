@@ -1,8 +1,10 @@
-import React, { Suspense, useState, useRef, useCallback, useMemo } from 'react';
+import React, { Suspense, useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useViewStore } from '@/core/store/view';
+import { rightPanelHidden, useViewStore } from '@/core/store/view';
 import { useSettingsStore } from '@/core/store/settings';
+import { useToastStore } from '@/core/store/toast';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
+import { effectiveGridUnitMmY } from '@/core/types';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
 import { copyToClipboard, exportPrintListTSV } from '@/core/storage';
 import { trackEvent } from '@/shared/analytics/posthog';
@@ -19,7 +21,7 @@ import { usePrintList } from '@/features/print-export/hooks/usePrintList';
 import { PrintListSummary, PrintListEmpty, PrintedMark } from '@/features/print-export/components';
 import { SplitPreview } from '../Print/SplitPreview';
 import { formatPieceSize } from '@/features/print-export/utils/split';
-import { getLinkedBins } from '@/features/design-linking/domain';
+import { getLinkedBins } from '@/features/design-linking/domain/linkageQueries';
 import { getGridBins } from '@/shared/utils';
 import {
   useBinInspector,
@@ -37,11 +39,8 @@ const SnapshotHistory = lazyWithRetry(() =>
   import('@/features/snapshots').then(namedExport('SnapshotHistory'))
 );
 
-type RightPanelTab = 'inspector' | 'history';
-
 export function RightPanel() {
   const t = useTranslation();
-  const [activeTab, setActiveTab] = useState<RightPanelTab>('inspector');
   const [printListExpanded, setPrintListExpanded] = useState(true);
   const [copyFeedback, setCopyFeedback] = useState(false);
   const [expandedSplitRow, setExpandedSplitRow] = useState<number | null>(null);
@@ -54,15 +53,18 @@ export function RightPanel() {
     }
   }, []);
 
-  const { collapsed, docked, toggle, setLayoutExportOpen } = useViewStore(
+  const { collapsed, docked, toggle, activeTab, setActiveTab, setLayoutExportOpen } = useViewStore(
     useShallow((state) => ({
-      // A dock in the panel's place hides it until the reader brings it back.
-      collapsed: state.rightPanelYielded ? !state.rightPanelPeek : state.rightPanelCollapsed,
+      collapsed: rightPanelHidden(state),
       docked: state.rightPanelYielded,
       toggle: state.toggleRightPanel,
+      activeTab: state.rightPanelTab,
+      setActiveTab: state.setRightPanelTab,
       setLayoutExportOpen: state.setLayoutExportOpen,
     }))
   );
+  // Each new panel starts on the inspector.
+  useEffect(() => () => setActiveTab('inspector'), [setActiveTab]);
 
   // Use shared inspector hook
   const inspector = useBinInspector();
@@ -250,12 +252,16 @@ export function RightPanel() {
                       <IconButton
                         size="sm"
                         touchTarget={false}
-                        onClick={() => {
+                        onClick={async () => {
                           const tsv = exportPrintListTSV(printList.rows, {
                             gridUnitMm: layout.gridUnitMm,
+                            gridUnitMmY: effectiveGridUnitMmY(layout),
                             categories: layout.categories,
                           });
-                          void copyToClipboard(tsv);
+                          if (!(await copyToClipboard(tsv))) {
+                            useToastStore.getState().addToast(t('toast.listCopyFailed'), 'error');
+                            return;
+                          }
                           setCopyFeedback(true);
                           trackEvent('ui.layoutExported', { format: 'tsv' });
                           setTimeout(() => setCopyFeedback(false), 2000);

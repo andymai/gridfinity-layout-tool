@@ -10,15 +10,14 @@ import type {
   PendingSyncState,
   PendingDeleteWarningState,
   PendingLinkDesignState,
-  PendingBlockedResizeState,
   PendingDesignerUpdatedState,
+  ResizeEffects,
   DimensionComparison,
   SyncEligibility,
   BinId,
   DesignId,
 } from '../types';
-import type { ComplexityReason } from '../domain/complexGeometry';
-import { syncDeclineKey } from '../domain/linkingRules';
+import { syncDeclineKey } from '../domain/syncDeclineKey';
 
 interface LinkingStoreState {
   // Dialog states
@@ -31,7 +30,6 @@ interface LinkingStoreState {
   queuedSyncs: PendingSyncState[];
   pendingDeleteWarning: PendingDeleteWarningState | null;
   pendingLinkDesign: PendingLinkDesignState | null;
-  pendingBlockedResize: PendingBlockedResizeState | null;
   pendingDesignerUpdated: PendingDesignerUpdatedState | null;
 
   /**
@@ -59,6 +57,8 @@ interface LinkingStoreState {
    * close the next one unseen.
    */
   hideSyncDialog: (prompt?: PendingSyncState) => void;
+  /** Drop the prompts of a design that takes another size, open or not. */
+  dropSyncDialogs: (designId: DesignId) => void;
   /** Record the open prompt as declined, then close it, as {@link hideSyncDialog} does. */
   declineSyncDialog: (prompt?: PendingSyncState) => void;
 
@@ -76,17 +76,13 @@ interface LinkingStoreState {
   showLinkDesignDialog: (binId: BinId, width: number, depth: number, height: number) => void;
   hideLinkDesignDialog: () => void;
 
-  // Blocked resize dialog actions
-  showBlockedResizeDialog: (
+  // Designer-updated dialog actions
+  showDesignerUpdatedDialog: (
     binId: BinId,
     designId: DesignId,
     designName: string,
-    reasons: ComplexityReason[]
+    effects: ResizeEffects
   ) => void;
-  hideBlockedResizeDialog: () => void;
-
-  // Designer-updated dialog actions
-  showDesignerUpdatedDialog: (binId: BinId, designId: DesignId, designName: string) => void;
   hideDesignerUpdatedDialog: () => void;
 }
 
@@ -106,7 +102,6 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
   queuedSyncs: [],
   pendingDeleteWarning: null,
   pendingLinkDesign: null,
-  pendingBlockedResize: null,
   pendingDesignerUpdated: null,
   declinedSyncs: {},
 
@@ -133,6 +128,12 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
         : { queuedSyncs: [...others, prompt] };
     }),
   hideSyncDialog: (prompt) => set((state) => (closes(state, prompt) ? nextSync(state) : state)),
+  dropSyncDialogs: (designId) =>
+    set((state) => {
+      const queuedSyncs = state.queuedSyncs.filter((queued) => queued.designId !== designId);
+      if (state.pendingSync?.designId === designId) return nextSync({ ...state, queuedSyncs });
+      return queuedSyncs.length === state.queuedSyncs.length ? state : { queuedSyncs };
+    }),
   declineSyncDialog: (prompt) =>
     set((state) => {
       if (!closes(state, prompt)) return state;
@@ -170,20 +171,9 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
     }),
   hideLinkDesignDialog: () => set({ pendingLinkDesign: null }),
 
-  showBlockedResizeDialog: (binId, designId, designName, reasons) =>
+  showDesignerUpdatedDialog: (binId, designId, designName, effects) =>
     set({
-      pendingBlockedResize: {
-        binId,
-        designId,
-        designName,
-        reasons,
-      },
-    }),
-  hideBlockedResizeDialog: () => set({ pendingBlockedResize: null }),
-
-  showDesignerUpdatedDialog: (binId, designId, designName) =>
-    set({
-      pendingDesignerUpdated: { binId, designId, designName },
+      pendingDesignerUpdated: { binId, designId, designName, ...effects },
     }),
   hideDesignerUpdatedDialog: () => set({ pendingDesignerUpdated: null }),
 }));

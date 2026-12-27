@@ -23,6 +23,7 @@ export {
   duplicateLayoutEntry,
   switchActiveLayout,
   saveLibraryOverStored,
+  savePulledLayout,
   renameLayoutEntry,
   computePreview,
 } from './LayoutManager';
@@ -67,6 +68,8 @@ export {
   restoreSharedDesigns,
   collectLinkedDesigns,
   type LinkedDesignExport,
+  type LayoutImport,
+  type LinkProblem,
   exportPrintListTSV,
   type PrintListTSVMeta,
 } from './ShareService';
@@ -90,8 +93,8 @@ export {
   decodeLayoutFromURL,
   generateShareableURL,
   getSharedLayoutFromURL,
-  PLAN_LINK_NEEDS_UPDATE,
   getPlanLinkFromURL,
+  getShareLinkFromURL,
   getLayoutLinkFromURL,
   clearSharedLayoutFromURL,
   getCloudShareIdFromURL,

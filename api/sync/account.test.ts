@@ -5,9 +5,23 @@
  * end-state without throwing.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
+import type * as VercelBlob from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type * as BlobStore from '../_lib/blobStore';
+import type * as Session from '../_lib/session';
 import { communityDesignBlobPath } from '../_lib/communityStore';
+import type { CommunityDesignRecord } from '../_lib/communityStore';
+import { getQuotaCaps } from '../_lib/quota';
+import { coverScripts } from '../_lib/testing/coverScripts';
+import { getSessionCookieName } from '../_lib/cookies';
+import {
+  accountDeletionKey,
+  sessionKey,
+  SYNC_ITEM_KINDS,
+  syncItemBlobPath,
+  userIndexKey,
+} from '../_lib/redisKeys';
 
 let redisStore: Map<string, string>;
 let redisHashes: Map<string, Map<string, string>>;
@@ -110,6 +124,18 @@ const mockRedis = {
     }
     return existed ? 1 : 0;
   }),
+  // Emulate the scripts that end the public view; the two integration suites run the real ones.
+  communityDesignWithdraw: vi.fn(async (numberOfKeys: number, ...rest: string[]) => {
+    const [card, ...indexes] = rest.slice(0, numberOfKeys);
+    redisHashes.get(card)?.set('status', 'removed');
+    for (const index of indexes) await mockRedis.zrem(index, rest[numberOfKeys]);
+  }),
+  communityPrintWithdraw: vi.fn(async (print: string, prints: string, author: string) => {
+    redisHashes.get(print)?.set('status', 'removed');
+    await mockRedis.zrem(prints, author);
+  }),
+  communityCoverClear: (card: string, path: string, ...photos: string[]) =>
+    coverScripts(mockRedis).communityCoverClear(card, path, ...photos),
   oauthConsume: vi.fn(),
   oauthRevokeAll: vi.fn(async (indexKey: string, prefix: string) => {
     for (const id of redisZsets.get(indexKey)?.keys() ?? []) redisStore.delete(`${prefix}${id}`);
@@ -204,11 +230,14 @@ vi.mock('../_lib/rateLimit', () => ({
   })),
 }));
 
-vi.mock('../_lib/session', () => ({
+const SIGNED_IN_AT = Date.now();
+
+vi.mock('../_lib/session', async (importOriginal) => ({
+  ...(await importOriginal<typeof Session>()),
   requireSession: vi.fn(async () => ({
     userId: 'user-1',
     provider: 'google',
-    createdAt: Date.now(),
+    createdAt: SIGNED_IN_AT,
     expiresAt: Date.now() + 60_000,
   })),
 }));
@@ -217,11 +246,40 @@ const deleteBlobMock = vi.fn(async (path: string) => {
   blobStore.delete(path);
 });
 
-vi.mock('../_lib/blobStore', () => ({
-  putJson: vi.fn(),
-  getJson: vi.fn(async (path: string) => blobStore.get(path) ?? null),
-  deleteBlob: (path: string) => deleteBlobMock(path),
-  headBlob: vi.fn(),
+// Like the store, which can delete the other files of a list when it refuses one.
+async function deleteAll(targets: string | string[]): Promise<void> {
+  const results = await Promise.allSettled([targets].flat().map((path) => deleteBlobMock(path)));
+  const refused = results.find((result) => result.status === 'rejected');
+  if (refused) throw refused.reason;
+}
+const delMock = vi.fn(deleteAll);
+
+const LIST_PAGE = 2;
+async function listStored({ prefix, cursor }: { prefix: string; cursor?: string }) {
+  const paths = [...blobStore.keys()].filter((path) => path.startsWith(prefix));
+  const end = Number(cursor ?? 0) + LIST_PAGE;
+  return {
+    blobs: paths.slice(end - LIST_PAGE, end).map((pathname) => ({ pathname })),
+    hasMore: end < paths.length,
+    cursor: String(end),
+  };
+}
+const listMock = vi.fn(listStored);
+
+vi.mock('@vercel/blob', async (importOriginal) => ({
+  ...(await importOriginal<typeof VercelBlob>()),
+  del: (targets: string | string[]) => delMock(targets),
+  list: (options: { prefix: string; cursor?: string }) => listMock(options),
+}));
+
+// The pause before a second try.
+vi.mock('node:timers/promises', () => ({ setTimeout: async () => undefined }));
+
+const getJsonMock = vi.fn(async (path: string) => blobStore.get(path) ?? null);
+
+vi.mock('../_lib/blobStore', async (importOriginal) => ({
+  ...(await importOriginal<typeof BlobStore>()),
+  getJson: (path: string) => getJsonMock(path),
 }));
 
 interface MockRes {
@@ -264,11 +322,16 @@ function makeRes(): MockRes {
   };
 }
 
-function makeReq(opts: { method?: string } = {}): VercelRequest {
+function makeReq(opts: { method?: string; body?: unknown; token?: string } = {}): VercelRequest {
   return {
     method: opts.method ?? 'DELETE',
     query: {},
-    headers: { 'sec-fetch-site': 'same-origin', 'x-requested-with': 'gflt' },
+    body: opts.body,
+    headers: {
+      'sec-fetch-site': 'same-origin',
+      'x-requested-with': 'gflt',
+      ...(opts.token === undefined ? {} : { cookie: `${getSessionCookieName()}=${opts.token}` }),
+    },
   } as unknown as VercelRequest;
 }
 
@@ -330,13 +393,49 @@ beforeEach(() => {
   deleteBlobMock.mockImplementation(async (path: string) => {
     blobStore.delete(path);
   });
+  delMock.mockReset().mockImplementation(deleteAll);
+  listMock.mockReset().mockImplementation(listStored);
 });
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+const printPhotoUrl = (designId: string, author: string, kind = ''): string =>
+  `https://blob.example/community/prints/${designId}-${author}-secret-2-0${kind}.webp`;
+
 describe('DELETE /api/sync/account', () => {
+  it.each([
+    ['another account', { userId: 'user-2', signedInAt: SIGNED_IN_AT }],
+    ['an earlier session of the account', { userId: 'user-1', signedInAt: SIGNED_IN_AT - 1 }],
+  ])('deletes nothing for a request that names %s', async (_, body) => {
+    redisStore.set('users:user-1:profile', 'profile');
+    setSet('users:user-1:sessions', ['tok-A']);
+    redisStore.set('session:tok-A', 'session');
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq({ body }), res as unknown as VercelResponse);
+    expect(res._status).toBe(409);
+    expect([...redisStore.keys()].sort()).toEqual(['session:tok-A', 'users:user-1:profile']);
+    expect(res._headers).toEqual({});
+  });
+
+  it.each([
+    ['names the session', { userId: 'user-1', signedInAt: SIGNED_IN_AT }],
+    ['names the account alone', { userId: 'user-1' }],
+    ['comes from an older version of the app, without a name', undefined],
+  ])('deletes the account for a request that %s', async (_, body) => {
+    redisStore.set('users:user-1:profile', 'profile');
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq({ body }), res as unknown as VercelResponse);
+    expect(res._status).toBe(204);
+    // The mark for the requests that still run ends by itself.
+    expect([...redisStore.keys()]).toEqual(['users:user-1:deleting']);
+    // A newer sign-in can have its cookie there by the time a named answer arrives.
+    expect('Set-Cookie' in res._headers).toBe(body === undefined);
+  });
+
   it('ends each connected assistant of the account', async () => {
     setZset('users:user-1:oauth-grants', { 'grant-a': 1, 'grant-b': 2 });
     redisStore.set('oauth:grant:grant-a', '{}');
@@ -394,6 +493,65 @@ describe('DELETE /api/sync/account', () => {
     const cookieHeader = res._headers['Set-Cookie'];
     const cookies = Array.isArray(cookieHeader) ? cookieHeader.map(String) : [String(cookieHeader)];
     expect(cookies.some((c) => c.includes('Max-Age=0'))).toBe(true);
+  });
+
+  it('ends the session that asks for it, also when the list of sessions does not hold it', async () => {
+    setSet('users:user-1:sessions', ['tok-a']);
+    redisStore.set(sessionKey('tok-a'), 'a');
+    redisStore.set(sessionKey('tok-own'), 'own');
+    redisStore.set(sessionKey('tok-of-another'), 'another');
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq({ token: 'tok-own' }), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(204);
+    expect([...redisStore.keys()].filter((key) => key.startsWith('session:'))).toEqual([
+      sessionKey('tok-of-another'),
+    ]);
+  });
+
+  it('ends a session that starts while the files go', async () => {
+    setSet('users:user-1:sessions', ['tok-a']);
+    redisStore.set(sessionKey('tok-a'), 'a');
+    listMock.mockImplementationOnce(async (options) => {
+      redisStore.set('users:user-1:profile', '{}');
+      redisStore.set(sessionKey('tok-new'), 'new');
+      await mockRedis.sadd('users:user-1:sessions', 'tok-new');
+      return listStored(options);
+    });
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(204);
+    expect(redisStore.has(sessionKey('tok-new'))).toBe(false);
+    expect(redisStore.has('users:user-1:profile')).toBe(false);
+    expect(redisSets.has('users:user-1:sessions')).toBe(false);
+  });
+
+  it('is marked before the first session ends, for a short time', async () => {
+    setSet('users:user-1:sessions', ['tok-a']);
+    redisStore.set(sessionKey('tok-a'), 'a');
+    const markedWhenGone: boolean[] = [];
+    mockRedis.del.mockImplementationOnce(async (...keys: string[]) => {
+      markedWhenGone.push(redisStore.has(accountDeletionKey('user-1')));
+      for (const key of keys) redisStore.delete(key);
+      return keys.length;
+    });
+
+    const { default: handler } = await import('./account');
+    await handler(makeReq(), makeRes() as unknown as VercelResponse);
+
+    expect(markedWhenGone).toEqual([true]);
+    expect(redisStore.has(sessionKey('tok-a'))).toBe(false);
+    expect(mockRedis.set).toHaveBeenCalledWith(
+      accountDeletionKey('user-1'),
+      '1',
+      'EX',
+      expect.any(Number)
+    );
   });
 
   it('removes the proposals that assistants sent', async () => {
@@ -482,22 +640,490 @@ describe('DELETE /api/sync/account', () => {
     expect(replayRes._status).toBe(204);
   });
 
-  it('continues the cascade when a single blob delete fails', async () => {
-    setHash('users:user-1:index:layouts', { 'lay-1': '{}', 'lay-2': '{}' });
-    blobStore.set('users/user-1/layouts/lay-1.json', {});
-    blobStore.set('users/user-1/layouts/lay-2.json', {});
+  describe('files that the store refuses to delete', () => {
+    async function deleteAccount(): Promise<MockRes> {
+      const { default: handler } = await import('./account');
+      const res = makeRes();
+      await handler(makeReq(), res as unknown as VercelResponse);
+      return res;
+    }
 
-    deleteBlobMock.mockImplementationOnce(async () => {
-      throw new Error('blob storage transient');
+    function refuse(...refused: string[]): void {
+      deleteBlobMock.mockImplementation(async (path: string) => {
+        if (refused.includes(path)) throw new Error('refused');
+        blobStore.delete(path);
+      });
+    }
+
+    function acceptAll(): void {
+      refuse();
+    }
+
+    it('answers an error for a file that stays, and a repeat finds it by its prefix', async () => {
+      redisStore.set('users:user-1:profile', '{}');
+      setSet('users:user-1:sessions', ['tok-a']);
+      redisStore.set('session:tok-a', 'a');
+      setHash('users:user-1:index:layouts', { 'lay-1': '{}', 'lay-2': '{}' });
+      blobStore.set('users/user-1/layouts/lay-1.json', {});
+      blobStore.set('users/user-1/layouts/lay-2.json', {});
+      blobStore.set('users/user-10/layouts/lay-9.json', {});
+      refuse('users/user-1/layouts/lay-2.json');
+
+      const res = await deleteAccount();
+
+      expect(res._status).toBe(500);
+      expect(blobStore.has('users/user-1/layouts/lay-2.json')).toBe(true);
+      // The rest is finished, and a new sign-in must not list a deleted layout.
+      expect(redisStore.has('session:tok-a')).toBe(false);
+      expect(redisStore.has('users:user-1:profile')).toBe(false);
+      expect(redisHashes.has('users:user-1:index:layouts')).toBe(false);
+      expect(String(res._headers['Set-Cookie'])).toContain('Max-Age=0');
+
+      acceptAll();
+      expect((await deleteAccount())._status).toBe(204);
+      expect([...blobStore.keys()]).toEqual(['users/user-10/layouts/lay-9.json']);
     });
 
-    const { default: handler } = await import('./account');
-    const res = makeRes();
-    await handler(makeReq(), res as unknown as VercelResponse);
+    it('reports success when a later try deletes the file', async () => {
+      setHash('users:user-1:index:layouts', { 'lay-1': '{}' });
+      blobStore.set('users/user-1/layouts/lay-1.json', {});
+      delMock.mockRejectedValueOnce(new Error('busy')).mockRejectedValueOnce(new Error('busy'));
 
-    expect(res._status).toBe(204);
-    // KV state still cleared even though a blob failed.
-    expect(redisHashes.has('users:user-1:index:layouts')).toBe(false);
+      expect((await deleteAccount())._status).toBe(204);
+      expect(blobStore.size).toBe(0);
+    });
+
+    it('deletes files that no index names, over all pages of the list', async () => {
+      for (const id of ['a', 'b', 'c', 'd', 'e']) {
+        blobStore.set(`users/user-1/designs/${id}.json`, {});
+      }
+      expect((await deleteAccount())._status).toBe(204);
+      expect(blobStore.size).toBe(0);
+    });
+
+    it('answers an error when it cannot list what is left', async () => {
+      setHash('users:user-1:index:layouts', { 'lay-1': '{}' });
+      listMock.mockRejectedValueOnce(new Error('refused'));
+
+      expect((await deleteAccount())._status).toBe(500);
+      expect(redisHashes.has('users:user-1:index:layouts')).toBe(false);
+    });
+
+    it('deletes a full account in batches of 100, a few at a time', async () => {
+      for (const kind of SYNC_ITEM_KINDS) {
+        const ids = Array.from({ length: getQuotaCaps(kind).maxCount }, (_, i) => `id-${i}`);
+        setHash(userIndexKey('user-1', kind), Object.fromEntries(ids.map((id) => [id, '{}'])));
+        for (const id of ids) blobStore.set(syncItemBlobPath('user-1', kind, id), {});
+      }
+      expect(blobStore.size).toBe(2210);
+      let running = 0;
+      let mostRunning = 0;
+      delMock.mockImplementation(async (targets) => {
+        running += 1;
+        mostRunning = Math.max(mostRunning, running);
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        for (const target of [targets].flat()) blobStore.delete(target);
+        running -= 1;
+      });
+
+      expect((await deleteAccount())._status).toBe(204);
+
+      expect(blobStore.size).toBe(0);
+      expect(delMock).toHaveBeenCalledTimes(23);
+      expect(Math.max(...delMock.mock.calls.map(([targets]) => targets.length))).toBe(100);
+      expect(mostRunning).toBe(4);
+    });
+
+    it('keeps a published design until its files are gone, and removes the others', async () => {
+      const { deriveAuthorPublicId } = await import('../_lib/communityIds');
+      const author = String(deriveAuthorPublicId('user-1'));
+      const thumb = 'https://blob.example/community/thumbs/cd-1-1-0.webp';
+      for (const id of ['cd-1', 'cd-2']) seedCommunityDesign(id, author);
+      setSet('community:published:user-1', ['cd-1', 'cd-2']);
+      setSet(`community:author:${author}`, ['cd-1', 'cd-2']);
+      setZset('community:index:newest', { 'cd-1': 1, 'cd-2': 2 });
+      refuse(thumb);
+
+      expect((await deleteAccount())._status).toBe(500);
+
+      // The record goes last: a repeat reads the credit for a remix there.
+      expect(blobStore.has(communityDesignBlobPath('cd-1'))).toBe(true);
+      expect(redisHashes.has('community:design:cd-1')).toBe(true);
+      expect(redisSets.get('community:published:user-1')).toEqual(new Set(['cd-1']));
+      expect(redisSets.get(`community:author:${author}`)).toEqual(new Set(['cd-1']));
+      expect(blobStore.has(communityDesignBlobPath('cd-2'))).toBe(false);
+      expect(redisHashes.has('community:design:cd-2')).toBe(false);
+
+      acceptAll();
+      expect((await deleteAccount())._status).toBe(204);
+      expect(deleteBlobMock).toHaveBeenLastCalledWith(communityDesignBlobPath('cd-1'));
+      expect(blobStore.size).toBe(0);
+      expect(redisHashes.has('community:design:cd-1')).toBe(false);
+      expect(redisSets.has('community:published:user-1')).toBe(false);
+      expect(redisSets.has(`community:author:${author}`)).toBe(false);
+    });
+
+    it('takes a design out of public view before it asks the store for anything', async () => {
+      seedCommunityDesign('cd-1', 'author-1');
+      setSet('community:published:user-1', ['cd-1']);
+      setZset('community:index:newest', { 'cd-1': 1, other: 2 });
+      blobStore.set('users/user-1/layouts/lay-1.json', {});
+      const seen: unknown[] = [];
+      listMock.mockImplementation(async () => {
+        seen.push(redisHashes.get('community:design:cd-1')?.get('status'));
+        throw new Error('refused');
+      });
+
+      expect((await deleteAccount())._status).toBe(500);
+
+      expect(seen[0]).toBe('removed');
+      expect(redisHashes.get('community:design:cd-1')?.get('status')).toBe('removed');
+      expect([...(redisZsets.get('community:index:newest') ?? [])]).toEqual([['other', 2]]);
+      expect(redisSets.get('community:published:user-1')).toEqual(new Set(['cd-1']));
+    });
+
+    it('keeps the list of designs when one was published during the deletion', async () => {
+      seedCommunityDesign('cd-1', 'author-1');
+      setSet('community:published:user-1', ['cd-1']);
+      listMock.mockImplementationOnce(async (options) => {
+        seedCommunityDesign('cd-2', 'author-1');
+        await mockRedis.sadd('community:published:user-1', 'cd-2');
+        return listStored(options);
+      });
+
+      expect((await deleteAccount())._status).toBe(500);
+      expect(redisHashes.has('community:design:cd-1')).toBe(false);
+      expect(redisHashes.get('community:design:cd-2')?.get('status')).toBe('removed');
+      expect(redisSets.get('community:published:user-1')).toEqual(new Set(['cd-2']));
+
+      expect((await deleteAccount())._status).toBe(204);
+      expect(blobStore.size).toBe(0);
+      expect(redisHashes.has('community:design:cd-2')).toBe(false);
+    });
+
+    it('names each file of a design once, and deletes the files of four designs at a time', async () => {
+      const ids = Array.from({ length: 9 }, (_, i) => `cd-${i + 1}`);
+      for (const id of ids) {
+        seedCommunityDesign(id, 'author-1');
+        blobStore.set(`community/thumbs/${id}-1-0.webp`, {});
+        blobStore.set(`community/meshes/${id}-1.glb`, {});
+      }
+      setSet('community:published:user-1', ids);
+      let running = 0;
+      let mostRunning = 0;
+      delMock.mockImplementation(async (targets) => {
+        running += 1;
+        mostRunning = Math.max(mostRunning, running);
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        for (const target of [targets].flat()) blobStore.delete(target);
+        running -= 1;
+      });
+
+      expect((await deleteAccount())._status).toBe(204);
+
+      expect(blobStore.size).toBe(0);
+      expect(delMock.mock.calls.flatMap(([targets]) => targets)).toHaveLength(3 * ids.length);
+      expect(mostRunning).toBe(4);
+    });
+
+    describe('the files that the record of a published design does not name', () => {
+      const FILES = ['community/thumbs/cd-1-secret-1-0.webp', 'community/meshes/cd-1-secret-1.glb'];
+      const OTHER = 'community/thumbs/cd-10-secret-1-0.webp';
+
+      beforeEach(() => {
+        seedCommunityDesign('cd-1', 'author-1');
+        setSet('community:published:user-1', ['cd-1']);
+        for (const path of [...FILES, OTHER]) blobStore.set(path, {});
+      });
+
+      it.each([
+        [
+          'left by an update that could not delete them',
+          () => Promise.resolve(blobStore.get(communityDesignBlobPath('cd-1')) ?? null),
+        ],
+        ['with a broken record', () => Promise.reject(new Error('not JSON'))],
+        ['with a record under the path of an older TOKEN_SALT', () => Promise.resolve(null)],
+      ])('go too: %s', async (_case, read) => {
+        getJsonMock.mockImplementationOnce(read);
+
+        expect((await deleteAccount())._status).toBe(204);
+        expect([...blobStore.keys()]).toEqual([OTHER]);
+        expect(redisHashes.has('community:design:cd-1')).toBe(false);
+        expect(redisSets.has('community:published:user-1')).toBe(false);
+      });
+
+      it('leave alone a file of another design that the record names', async () => {
+        const url = `https://blob.example/${OTHER}`;
+        blobStore.set(url, {});
+        getJsonMock.mockImplementationOnce(async () => ({
+          ...(blobStore.get(communityDesignBlobPath('cd-1')) as CommunityDesignRecord),
+          meshUrl: url,
+        }));
+
+        expect((await deleteAccount())._status).toBe(204);
+        expect([...blobStore.keys()]).toEqual([OTHER, url]);
+      });
+
+      it('keep the design when they cannot be listed', async () => {
+        listMock.mockImplementation(async (options) => {
+          if (options.prefix.startsWith('community/')) throw new Error('refused');
+          return listStored(options);
+        });
+
+        expect((await deleteAccount())._status).toBe(500);
+        expect(blobStore.has(communityDesignBlobPath('cd-1'))).toBe(true);
+        expect(redisSets.get('community:published:user-1')).toEqual(new Set(['cd-1']));
+      });
+    });
+
+    it.each([
+      ['an empty object', {}],
+      ['a picture that is no text', { thumbnails: [null], meshUrl: '' }],
+      ['no 3D file field', { thumbnails: [], authorPublicId: 'author-1' }],
+      ['no lineage', { thumbnails: [], meshUrl: '', authorPublicId: 'author-1' }],
+      [
+        'a picture and a 3D file with half an address',
+        {
+          thumbnails: ['https://'],
+          meshUrl: 'https://',
+          authorPublicId: 'author-1',
+          lineage: null,
+        },
+      ],
+    ])('deletes a design whose record is damaged: %s', async (_, record) => {
+      seedCommunityDesign('cd-1', 'author-1');
+      setSet('community:published:user-1', ['cd-1']);
+      setSet('community:author:author-1', ['cd-1']);
+      redisHashes.get('community:design:cd-1')?.set('authorPublicId', 'author-1');
+      blobStore.set(communityDesignBlobPath('cd-1'), record);
+      blobStore.set('community/thumbs/cd-1-1-0.webp', {});
+      setHash('users:user-1:index:layouts', { 'lay-1': '{}' });
+
+      expect((await deleteAccount())._status).toBe(204);
+      expect([...blobStore.keys()]).toEqual([]);
+      expect(redisHashes.has('community:design:cd-1')).toBe(false);
+      expect(redisSets.has('community:author:author-1')).toBe(false);
+      expect(redisHashes.has('users:user-1:index:layouts')).toBe(false);
+    });
+
+    it('trusts no record that names another design, or its author and parent', async () => {
+      seedCommunityDesign('cd-1', 'author-1');
+      setSet('community:published:user-1', ['cd-1']);
+      setSet('community:author:author-1', ['cd-1']);
+      setSet('community:author:author-2', ['cd-1']);
+      redisHashes.get('community:design:cd-1')?.set('authorPublicId', 'author-1');
+      seedCommunityDesign('cd-2', 'author-2');
+      setHash('community:design:parent', { id: 'parent', status: 'live', remixes: '3' });
+      setSet('community:children:parent', ['cd-1']);
+      Object.assign(blobStore.get(communityDesignBlobPath('cd-1')) as object, {
+        id: 'cd-2',
+        authorPublicId: 'author-2',
+        lineage: { parentId: 'parent', rootId: 'parent' },
+      });
+
+      expect((await deleteAccount())._status).toBe(204);
+      expect(blobStore.has(communityDesignBlobPath('cd-1'))).toBe(false);
+      expect(redisSets.has('community:author:author-1')).toBe(false);
+      expect(redisSets.get('community:author:author-2')).toEqual(new Set(['cd-1']));
+      expect(redisHashes.get('community:design:parent')?.get('remixes')).toBe('3');
+      expect(redisHashes.has('community:design:cd-2')).toBe(true);
+    });
+
+    it('deletes a design that has no 3D file', async () => {
+      seedCommunityDesign('cd-1', 'author-1');
+      Object.assign(blobStore.get(communityDesignBlobPath('cd-1')) as object, { meshUrl: '' });
+      setSet('community:published:user-1', ['cd-1']);
+
+      expect((await deleteAccount())._status).toBe(204);
+      expect(deleteBlobMock).not.toHaveBeenCalledWith('');
+    });
+
+    describe('a print report', () => {
+      const DESIGN_KEY = 'community:design:design-a';
+      let printKey: string;
+      let photo: string;
+      let thumb: string;
+
+      beforeEach(async () => {
+        const { deriveAuthorPublicId } = await import('../_lib/communityIds');
+        const author = String(deriveAuthorPublicId('user-1'));
+        printKey = `community:print:design-a:${author}`;
+        photo = printPhotoUrl('design-a', author);
+        thumb = printPhotoUrl('design-a', author, '-t');
+        setHash(printKey, {
+          designId: 'design-a',
+          authorPublicId: author,
+          photos: JSON.stringify([photo]),
+          photoThumbs: JSON.stringify([thumb]),
+          fitVerdict: 'as-designed',
+          status: 'live',
+        });
+        setZset('community:prints:design-a', { [author]: 1000 });
+        setSet('community:printed:user-1', ['design-a']);
+        setHash(DESIGN_KEY, {
+          id: 'design-a',
+          status: 'live',
+          coverPhotoUrl: photo,
+          coverPhotoThumbUrl: thumb,
+        });
+        blobStore.set(photo, {});
+        blobStore.set(thumb, {});
+      });
+
+      it('goes with photos that an edit left behind, and keeps those of other people', async () => {
+        const [, , , author] = printKey.split(':');
+        const stale = `community/prints/design-a-${author}-secret-1-0.webp`;
+        const other = 'community/prints/design-a-someone-secret-1-0.webp';
+        blobStore.set(stale, {});
+        blobStore.set(other, {});
+        listMock.mockImplementation(async (options) => {
+          if (options.prefix.startsWith('community/prints/')) throw new Error('refused');
+          return listStored(options);
+        });
+
+        expect((await deleteAccount())._status).toBe(500);
+        expect(redisHashes.has(printKey)).toBe(true);
+        expect([...blobStore.keys()]).toEqual([stale, other]);
+
+        listMock.mockImplementation(listStored);
+        expect((await deleteAccount())._status).toBe(204);
+        expect([...blobStore.keys()]).toEqual([other]);
+        expect(redisHashes.has(printKey)).toBe(false);
+      });
+
+      async function expectRepeatToFinish(): Promise<void> {
+        expect((await deleteAccount())._status).toBe(204);
+        expect(blobStore.size).toBe(0);
+        expect(redisHashes.has(printKey)).toBe(false);
+        expect(redisZsets.has('community:prints:design-a')).toBe(false);
+        expect(redisSets.has('community:printed:user-1')).toBe(false);
+      }
+
+      it('stays until its photos are gone, but gives up the cover of the design at once', async () => {
+        refuse(thumb);
+
+        expect((await deleteAccount())._status).toBe(500);
+        expect(redisHashes.has(printKey)).toBe(true);
+        expect(redisSets.get('community:printed:user-1')).toEqual(new Set(['design-a']));
+        // The store deleted the photo before it refused the other file of the batch.
+        expect(blobStore.has(photo)).toBe(false);
+        expect(redisHashes.get(DESIGN_KEY)?.get('coverPhotoUrl')).toBe('');
+        expect(redisHashes.get(DESIGN_KEY)?.get('coverPhotoThumbUrl')).toBe('');
+
+        acceptAll();
+        await expectRepeatToFinish();
+      });
+
+      it('gives up a cover that an edit of the report no longer names', async () => {
+        const [, , , author] = printKey.split(':');
+        const replaced = `community/prints/design-a-${author}-secret-1-0.webp`;
+        blobStore.set(replaced, {});
+        redisHashes.get(DESIGN_KEY)?.set('coverPhotoUrl', `https://blob.example/${replaced}`);
+
+        expect((await deleteAccount())._status).toBe(204);
+        expect(blobStore.has(replaced)).toBe(false);
+        expect(redisHashes.get(DESIGN_KEY)?.get('coverPhotoUrl')).toBe('');
+        expect(redisHashes.get(DESIGN_KEY)?.get('coverPhotoThumbUrl')).toBe('');
+      });
+
+      it('leaves the cover of the design when another person posted that photo', async () => {
+        const other = 'https://blob.example/community/prints/design-a-someone-secret-1-0.webp';
+        redisHashes.get(DESIGN_KEY)?.set('coverPhotoUrl', other);
+
+        expect((await deleteAccount())._status).toBe(204);
+        expect(redisHashes.get(DESIGN_KEY)?.get('coverPhotoUrl')).toBe(other);
+      });
+
+      it('is out of public view before the store is asked for anything', async () => {
+        setHash('users:user-1:index:layouts', { 'lay-1': '{}' });
+        const seen: unknown[] = [];
+        delMock.mockImplementationOnce(async (targets) => {
+          seen.push(targets, redisHashes.get(printKey)?.get('status'));
+          seen.push(redisHashes.get(DESIGN_KEY)?.get('coverPhotoUrl'));
+          await deleteAll(targets);
+        });
+
+        expect((await deleteAccount())._status).toBe(204);
+        expect(seen).toEqual([['users/user-1/layouts/lay-1.json'], 'removed', '']);
+      });
+
+      it('leaves the public list at once, and the count of the design with it', async () => {
+        refuse(thumb);
+
+        expect((await deleteAccount())._status).toBe(500);
+        expect(redisHashes.get(printKey)?.get('status')).toBe('removed');
+        expect(redisZsets.has('community:prints:design-a')).toBe(false);
+        expect(redisHashes.get(DESIGN_KEY)?.get('prints')).toBe('0');
+      });
+
+      it('goes with its files when its record is damaged', async () => {
+        const [, , , author] = printKey.split(':');
+        const file = `community/prints/design-a-${author}-secret-1-0.webp`;
+        blobStore = new Map([[file, {}]]);
+        redisHashes.get(printKey)?.set('material', 'no such material');
+        listMock.mockImplementation(async (options) => {
+          if (options.prefix.startsWith('community/prints/')) throw new Error('refused');
+          return listStored(options);
+        });
+
+        expect((await deleteAccount())._status).toBe(500);
+        expect(redisHashes.has(printKey)).toBe(true);
+        expect(redisSets.get('community:printed:user-1')).toEqual(new Set(['design-a']));
+
+        listMock.mockImplementation(listStored);
+        await expectRepeatToFinish();
+      });
+
+      it('deletes no file of another report that its record names', async () => {
+        const other = printPhotoUrl('design-a', 'someone');
+        blobStore.set(other, {});
+        redisHashes.get(printKey)?.set('photos', JSON.stringify([photo, other]));
+
+        expect((await deleteAccount())._status).toBe(204);
+        expect([...blobStore.keys()]).toEqual([other]);
+      });
+
+      it('answers an error while no TOKEN_SALT gives its address', async () => {
+        vi.stubEnv('TOKEN_SALT', '');
+
+        expect((await deleteAccount())._status).toBe(500);
+        expect(redisSets.get('community:printed:user-1')).toEqual(new Set(['design-a']));
+      });
+
+      it('answers an error when the report cannot be read, and a repeat deletes it', async () => {
+        redisStore.set('users:user-1:profile', '{}');
+        mockRedis.hgetall.mockRejectedValueOnce(new Error('Command timed out'));
+
+        expect((await deleteAccount())._status).toBe(500);
+        expect(blobStore.has(photo)).toBe(true);
+        expect(redisHashes.has(printKey)).toBe(true);
+        expect(redisSets.get('community:printed:user-1')).toEqual(new Set(['design-a']));
+        expect(redisStore.has('users:user-1:profile')).toBe(false);
+
+        await expectRepeatToFinish();
+      });
+    });
+
+    it('stops waiting for the store at the deadline, and finishes the rest', async () => {
+      const deadline = new AbortController();
+      const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal);
+      onTestFinished(() => timeout.mockRestore());
+      redisStore.set('users:user-1:profile', '{}');
+      setHash('users:user-1:index:layouts', { 'lay-1': '{}' });
+      blobStore.set('users/user-1/layouts/lay-1.json', {});
+      seedCommunityDesign('cd-1', 'author-1');
+      setSet('community:published:user-1', ['cd-1']);
+      delMock.mockImplementation(() => new Promise<void>(() => undefined));
+
+      const answer = deleteAccount();
+      await vi.waitFor(() => expect(delMock).toHaveBeenCalled());
+      deadline.abort();
+
+      expect((await answer)._status).toBe(500);
+      expect(delMock).toHaveBeenCalledTimes(1);
+      expect(redisStore.has('users:user-1:profile')).toBe(false);
+      expect(redisSets.get('community:published:user-1')).toEqual(new Set(['cd-1']));
+    });
   });
 
   it('removes every community key for a user with published designs and likes', async () => {
@@ -622,9 +1248,19 @@ describe('DELETE /api/sync/account', () => {
     expect(redisSets.has('community:reported:user-3')).toBe(false);
   });
 
-  it('gives a remix back to its parent when an earlier try already deleted the record', async () => {
+  it.each<[string, (path: string) => void]>([
+    ['is gone since an earlier try', (path) => blobStore.delete(path)],
+    [
+      'lost its lineage',
+      (path) => delete (blobStore.get(path) as Partial<CommunityDesignRecord>).lineage,
+    ],
+    [
+      'has half a lineage',
+      (path) => Object.assign(blobStore.get(path) as object, { lineage: { parentId: 'parent-1' } }),
+    ],
+  ])('gives a remix back to its parent when the record %s', async (_, damage) => {
     seedCommunityDesign('remix-1', 'author-1', { parentId: 'parent-1' });
-    blobStore.delete(communityDesignBlobPath('remix-1'));
+    damage(communityDesignBlobPath('remix-1'));
     redisHashes.get('community:design:remix-1')?.set('parentId', 'parent-1');
     setSet('community:published:user-1', ['remix-1']);
     seedCommunityDesign('parent-1', 'other-author', { children: ['remix-1'] });
@@ -752,16 +1388,13 @@ describe('DELETE /api/sync/account', () => {
   // and is served publicly for any still-live design, so the cascade skipping
   // it left the most personally-identifiable content of all in place forever.
   describe('community prints', () => {
-    const PHOTO = 'https://blob.example/community/prints/design-a-photo-0.webp';
-    const THUMB = 'https://blob.example/community/prints/design-a-photo-0-t.webp';
-
     function seedOwnPrint(designId: string, authorPublicId: string): void {
       setHash(`community:print:${designId}:${authorPublicId}`, {
         designId,
         authorPublicId,
         authorName: 'Printer Pat',
-        photos: JSON.stringify([PHOTO]),
-        photoThumbs: JSON.stringify([THUMB]),
+        photos: JSON.stringify([printPhotoUrl(designId, authorPublicId)]),
+        photoThumbs: JSON.stringify([printPhotoUrl(designId, authorPublicId, '-t')]),
         material: 'pla',
         nozzleMm: '0.4',
         layerHeightMm: '0.2',
@@ -793,16 +1426,18 @@ describe('DELETE /api/sync/account', () => {
       const author = deriveAuthorPublicId('user-1');
       expect(author).not.toBeNull();
       seedOwnPrint('design-a', String(author));
-      blobStore.set(PHOTO, {});
-      blobStore.set(THUMB, {});
+      const photo = printPhotoUrl('design-a', String(author));
+      const thumb = printPhotoUrl('design-a', String(author), '-t');
+      blobStore.set(photo, {});
+      blobStore.set(thumb, {});
 
       await runCascade();
 
       expect(redisHashes.has(`community:print:design-a:${String(author)}`)).toBe(false);
       expect(redisZsets.get('community:prints:design-a')?.size ?? 0).toBe(0);
       expect(redisSets.has('community:printed:user-1')).toBe(false);
-      expect(blobStore.has(PHOTO)).toBe(false);
-      expect(blobStore.has(THUMB)).toBe(false);
+      expect(blobStore.has(photo)).toBe(false);
+      expect(blobStore.has(thumb)).toBe(false);
     });
 
     it('resyncs the surviving design print count', async () => {
@@ -816,8 +1451,11 @@ describe('DELETE /api/sync/account', () => {
 
     it('clears a design cover promoted from a deleted print photo', async () => {
       const { deriveAuthorPublicId } = await import('../_lib/communityIds');
-      seedOwnPrint('design-a', String(deriveAuthorPublicId('user-1')));
-      redisHashes.get('community:design:design-a')?.set('coverPhotoUrl', PHOTO);
+      const author = String(deriveAuthorPublicId('user-1'));
+      seedOwnPrint('design-a', author);
+      redisHashes
+        .get('community:design:design-a')
+        ?.set('coverPhotoUrl', printPhotoUrl('design-a', author));
 
       await runCascade();
 

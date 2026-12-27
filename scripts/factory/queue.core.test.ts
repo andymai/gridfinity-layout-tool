@@ -7,6 +7,7 @@ import {
   choosePrTitle,
   composePrBody,
   formatSession,
+  hitUsageLimit,
   summarizeSession,
   isConventionalTitle,
   isEligibleForWork,
@@ -15,6 +16,7 @@ import {
   heldTargets,
   isHeld,
   isTrustedAuthor,
+  isWaitOver,
   normalizeLogin,
   parseConfig,
   openDependencies,
@@ -22,10 +24,14 @@ import {
   parseResult,
   pickNext,
   planFinish,
+  RUNNER_NOTICE,
+  resumeLabel,
+  runnerNoticeDue,
   settlePrOpen,
   shouldAutoQueue,
   startOfUtcDay,
   withJustQueued,
+  workedRounds,
   hasDeployMarker,
   protectedPaths,
   type FactoryConfig,
@@ -319,6 +325,53 @@ describe('worker slots', () => {
   });
 });
 
+describe('a task that waits', () => {
+  it('tries again after an hour', () => {
+    expect(isWaitOver(minutesAgo(59), NOW)).toBe(false);
+    expect(isWaitOver(minutesAgo(60), NOW)).toBe(true);
+  });
+
+  it.each([
+    ['a task', {}, LABEL.queued],
+    ['a task that intake wrote', { author: 'app/daiku-kun', intakeSource: 9 }, LABEL.queued],
+    ['a pull request', { isPullRequest: true }, LABEL.fix],
+    ['a report from a person outside', { author: 'reporter' }, null],
+    ['an error report', { author: 'posthog[bot]', errorFingerprint: 'abc' }, null],
+  ])('puts %s back where it was', (_name, overrides, label) => {
+    expect(resumeLabel(issue({ ...overrides, labels: [LABEL.waiting] }), config)).toBe(label);
+  });
+
+  it('is not queued as new work', () => {
+    expect(shouldAutoQueue(issue({ labels: [LABEL.waiting] }), config)).toBe(false);
+    const resumed = issue({ labels: [LABEL.waiting] });
+    expect(withJustQueued([], [resumed]).map((i) => i.labels)).toEqual([[LABEL.queued]]);
+  });
+});
+
+describe('workedRounds', () => {
+  it('leaves out each round that ended in a wait', () => {
+    const rounds = [minutesAgo(300), minutesAgo(200), minutesAgo(100)];
+    expect(workedRounds(rounds, [])).toEqual(rounds);
+    expect(workedRounds(rounds, [minutesAgo(290)])).toEqual([minutesAgo(200), minutesAgo(100)]);
+    expect(workedRounds(rounds, [minutesAgo(190), minutesAgo(90)])).toEqual([minutesAgo(300)]);
+  });
+});
+
+describe('runnerNoticeDue', () => {
+  const notice = (createdAt: string) => [
+    { author: 'daiku-kun[bot]', body: RUNNER_NOTICE, createdAt },
+  ];
+
+  it('names the push once a day, also after a wait for another reason', () => {
+    expect(runnerNoticeDue([], NOW)).toBe(true);
+    expect(runnerNoticeDue([{ ...notice(minutesAgo(5))[0], body: 'Another text.' }], NOW)).toBe(
+      true
+    );
+    expect(runnerNoticeDue(notice(minutesAgo(60)), NOW)).toBe(false);
+    expect(runnerNoticeDue(notice(minutesAgo(25 * 60)), NOW)).toBe(true);
+  });
+});
+
 describe('isEligibleForWork', () => {
   it('needs a trusted author and the running label', () => {
     expect(isEligibleForWork(issue({ labels: [LABEL.running] }), config)).toBe(true);
@@ -558,6 +611,42 @@ describe('settlePrOpen', () => {
     const failed = issue({ number: 5, labels: [LABEL.failed] });
     expect(settlePrOpen(failed, false, { number: 9, merged: false })).toBeNull();
     expect(settlePrOpen({ ...failed, state: 'closed' }, false, null)).toBeNull();
+  });
+});
+
+describe('hitUsageLimit', () => {
+  const init = { type: 'system', subtype: 'init' };
+  const said = (error?: string) => ({ type: 'assistant', ...(error && { error }) });
+  const ended = (is_error: boolean, result?: string) => ({
+    type: 'result',
+    subtype: 'success',
+    is_error,
+    ...(result !== undefined && { result }),
+  });
+  const WEEKLY = "You've hit your weekly limit · resets Dec 29, 9am (UTC)";
+
+  it.each<[string, unknown[]]>([
+    ['the error of the last message', [init, said(), said('rate_limit'), ended(true)]],
+    ['the text of the result', [init, said(), ended(true, WEEKLY)]],
+    ['a session that broke off with no result', [init, said(), said('rate_limit')]],
+    [
+      'the text of a session limit',
+      [init, said(), ended(true, "You've hit your session limit · resets 3pm (UTC)")],
+    ],
+  ])('reads a limit from %s', (_name, messages) => {
+    expect(hitUsageLimit(messages)).toBe(true);
+  });
+
+  it.each<[string, unknown]>([
+    ['a session that ended well after a limit', [said('rate_limit'), said(), ended(false)]],
+    ['a session that went on after a limit and failed', [said('rate_limit'), said(), ended(true)]],
+    ['another error', [said('server_error'), ended(true, 'API Error: 500')]],
+    ['an answer that quotes the text', [said(), ended(false, WEEKLY)]],
+    ['a session that broke off after another error', [init, said('server_error')]],
+    ['no transcript', null],
+    ['a file of other data', [null, 3, 'text']],
+  ])('reads none from %s', (_name, messages) => {
+    expect(hitUsageLimit(messages)).toBe(false);
   });
 });
 

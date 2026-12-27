@@ -916,8 +916,9 @@ inherits the body colour.
 
 Generated as a separate companion solid. The lid has the largest surface area of
 any config here, which is why it is summarised rather than tabled: its six
-shapes total 45 fields, and `src/features/bin-designer/types/lid.ts` documents
-each one against the geometry it drives.
+shapes total 45 fields, and `src/features/bin-designer/types/lid.ts` (for the
+hinge, `lidHinge.ts` beside it) documents each one against the geometry it
+drives.
 
 <!-- schema:LidConfig indexed -->
 
@@ -955,7 +956,7 @@ each one against the geometry it drives.
 
 <a id="lidhingeconfig"></a>
 
-3 fields, in `src/features/bin-designer/types/lid.ts`.
+3 fields, in `src/features/bin-designer/types/lidHinge.ts`.
 
 ### LidSlideConfig
 

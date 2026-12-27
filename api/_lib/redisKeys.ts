@@ -27,6 +27,7 @@
  *   docsAsk:title:{signature}       → a chat's first turn got its title call, 30-day TTL
  *   identity:{saltedHash}           → OAuth identity → user id (see userIdentityKey)
  *   users:{uid}:sessions            → SET of session tokens owned by a user
+ *   users:{uid}:deleting            → a deletion of the account began, 5-minute TTL (see accountDeletion.ts)
  *   users:{uid}:profile             → user profile (email, provider, etc.)
  *   users:{uid}:index:{kind}        → HASH of a user's synced layouts/designs
  *   users:{uid}:indexUpdatedAt      → ms timestamp for If-Modified-Since on /api/sync/manifest
@@ -317,6 +318,11 @@ export function userSessionsKey(userId: string): string {
   return `users:${userId}:sessions`;
 }
 
+/** Says that a deletion of the account began, for the requests that still run. */
+export function accountDeletionKey(userId: string): string {
+  return `users:${userId}:deleting`;
+}
+
 /** Sync user profile (email, provider, displayName, providerSubject). */
 export function userProfileKey(userId: string): string {
   return `users:${userId}:profile`;
@@ -566,6 +572,11 @@ export function communityParamsHashKey(paramsFingerprint: string): string {
  */
 export function communityPublishLockKey(userId: string): string {
   return `community:publock:${userId}`;
+}
+
+/** Short-lived lock (SET NX PX) on one person's report of one design. */
+export function communityPrintLockKey(designId: string, authorPublicId: string): string {
+  return `community:printlock:${designId}:${authorPublicId}`;
 }
 
 /**

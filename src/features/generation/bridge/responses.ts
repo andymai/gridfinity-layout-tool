@@ -40,7 +40,6 @@ export type WorkerResponse =
   | FitTestExportResultResponse
   | ImportMeshResultResponse
   | ImportMeshErrorResponse
-  | CleanupDoneResponse
   | WarmDoneResponse
   | ErrorResponse;
 
@@ -52,10 +51,6 @@ export interface WorkerCacheStats {
   readonly evictions: number;
   readonly size: number;
   readonly maxSize: number;
-}
-
-export interface CleanupDoneResponse {
-  readonly type: 'CLEANUP_DONE';
 }
 
 export interface WarmDoneResponse {
@@ -282,6 +277,7 @@ export interface SplitExportResultResponse extends HeapReading {
   readonly type: 'SPLIT_EXPORT_RESULT';
   readonly requestId: string;
   readonly pieces: readonly SplitExportPiece[];
+  readonly labelTextOverflow?: readonly LabelTextOverflow[];
 }
 
 /** A single piece of a fit-test card. A whole card is one piece, label ''. */

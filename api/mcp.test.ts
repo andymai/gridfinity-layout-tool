@@ -243,7 +243,11 @@ describe('the MCP server', () => {
     expect(body.result).toMatchObject({ ttlMs: 3_600_000, cacheScope: 'public' });
   });
 
-  const modern = (method: string, params: Record<string, unknown> = {}): Promise<Response> =>
+  const modern = (
+    method: string,
+    params: Record<string, unknown> = {},
+    headers: Record<string, string> = {}
+  ): Promise<Response> =>
     fetch(url, {
       method: 'POST',
       headers: {
@@ -251,6 +255,7 @@ describe('the MCP server', () => {
         Accept: 'application/json, text/event-stream',
         'Mcp-Protocol-Version': '2026-07-28',
         'Mcp-Method': method,
+        ...headers,
       },
       body: JSON.stringify({
         jsonrpc: '2.0',
@@ -304,6 +309,31 @@ describe('the MCP server', () => {
       params: { notifications: {} },
     });
     expect(frames[1]).toMatchObject({ id: 1, result: { resultType: 'complete' } });
+  });
+
+  it('answers a 2026-07-28 tool call with one JSON body', async () => {
+    const response = await modern(
+      'tools/call',
+      { name: 'drawer_fit', arguments: { widthMm: 300, depthMm: 200 } },
+      { 'Mcp-Name': 'drawer_fit' }
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('application/json');
+    const body = (await response.json()) as { id: number; result: { content: unknown } };
+    expect(body.id).toBe(1);
+    expect(JSON.stringify(body.result.content)).toContain('?drawer=300x200');
+  });
+
+  it('logs no responseMode warning when the handler loads', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      vi.resetModules();
+      await import('./_lib/mcp/door.js');
+      const messages = warn.mock.calls.map((args) => args.map(String).join(' '));
+      expect(messages.filter((message) => message.includes('responseMode'))).toEqual([]);
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('counts a design_bins call once for each design against the daily cap', async () => {

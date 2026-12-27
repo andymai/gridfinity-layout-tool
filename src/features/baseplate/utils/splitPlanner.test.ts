@@ -1117,8 +1117,7 @@ describe('pieceToBaseplateParams', () => {
   it('passes through connectorStyle from parent params', () => {
     // Regression: dovetail key style must reach per-piece BREP generation. Dropping
     // it here makes every split piece generate dovetail tongues regardless of
-    // the selected style (the cs: fingerprint token and mesh cache key both go
-    // stale to 'dovetail'), so the preview never shows dovetail key grooves.
+    // the selected style, so the preview never shows dovetail key grooves.
     const parent = makeParams({
       width: 10,
       depth: 8,
@@ -2468,6 +2467,76 @@ describe('print-bed budget reserves the outline overhang (#3169)', () => {
     const plain = makeParams({ width: 12, depth: 12 });
     const before = computeBaseplateTiling(plain, BED, BED);
     expect(before.pieces.map((p) => p.widthUnits)).toEqual([6, 6, 6, 6]);
+  });
+});
+
+describe('bed loads of a shaped plate', () => {
+  const U = 42;
+  const UNITS = 8;
+  const rows = [30, 42, 60].flatMap((pitchY) =>
+    [0, 10].flatMap((pad) =>
+      [180, 350].flatMap((bed) =>
+        [false, true].map((connectorNubs) => ({ pitchY, pad, bed, connectorNubs }))
+      )
+    )
+  );
+
+  // A 1mm chamfer leaves every piece its full size, so both plates need the same loads.
+  it.each(rows)(
+    'match the plain plate at depth pitch $pitchY, padding $pad, bed $bed, connectors $connectorNubs',
+    ({ pitchY, pad, bed, connectorNubs }) => {
+      const plainParams = makeParams({
+        width: UNITS,
+        depth: UNITS,
+        gridUnitMm: U,
+        gridUnitMmY: pitchY,
+        paddingLeft: pad,
+        paddingRight: pad,
+        paddingFront: pad,
+        paddingBack: pad,
+        connectorNubs,
+      });
+      const w = UNITS * U + 2 * pad;
+      const d = UNITS * pitchY + 2 * pad;
+      const outline = {
+        vertices: [
+          { x: 0, y: 0 },
+          { x: w, y: 0 },
+          { x: w, y: d - 1 },
+          { x: w - 1, y: d },
+          { x: 0, y: d },
+        ],
+      };
+      const plain = computeBaseplateTiling(plainParams, bed);
+      const chamfered = computeBaseplateTiling({ ...plainParams, outline }, bed);
+
+      expect(chamfered.pieces.some((p) => p.outlineWindowOriginMm !== undefined)).toBe(true);
+      expect(chamfered.pieces.map((p) => p.label)).toEqual(plain.pieces.map((p) => p.label));
+      expect(chamfered.bedLoads).toBe(plain.bedLoads);
+    }
+  );
+
+  it('count the outline overhang of the outermost pieces', () => {
+    const OH = 6;
+    const params = makeParams({
+      width: UNITS,
+      depth: UNITS,
+      outlineOverhang: { left: OH, right: OH, front: OH, back: OH },
+    });
+    const side = UNITS * U + OH;
+    const outline = {
+      vertices: [
+        { x: -OH, y: -OH },
+        { x: side, y: -OH },
+        { x: side, y: side - 1 },
+        { x: side - 1, y: side },
+        { x: -OH, y: side },
+      ],
+    };
+    // Four 168mm pieces fill a 340mm bed once. With the overhang each is 174mm.
+    const plain = computeBaseplateTiling(params, 340);
+    const chamfered = computeBaseplateTiling({ ...params, outline }, 340);
+    expect(chamfered.bedLoads).toBe(plain.bedLoads);
   });
 });
 

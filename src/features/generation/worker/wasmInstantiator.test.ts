@@ -27,7 +27,15 @@ vi.mock('brepjs', () => ({
 }));
 
 // Mock occt-wasm kernel factory
-const mockGetRawModule = vi.fn(() => ({}));
+class EmbindVector {
+  delete(): void {}
+}
+const rawModule = {
+  VectorDouble: EmbindVector,
+  VectorInt: EmbindVector,
+  VectorUint32: EmbindVector,
+};
+const mockGetRawModule = vi.fn((): object => rawModule);
 const mockGetRawKernel = vi.fn(() => ({}));
 const mockOcctInit = vi.fn();
 mockOcctInit.mockResolvedValue({
@@ -111,6 +119,47 @@ describe('wasmInstantiator', () => {
       expect(result.isThreaded).toBe(false);
       expect(result.hardwareConcurrency).toBeGreaterThan(0);
     });
+
+    it.each(['fuse', 'distance', 'surfaceCenterOfMass'] as const)(
+      'keeps a trap that ends the adapter call %s, or that the adapter catches',
+      async (call) => {
+        const { OcctWasmAdapter } = await import('brepjs');
+        const { loadOcctWasm } = await import('./wasmInstantiator');
+        const { latchedTrap } = await import('./kernelTrapLatch');
+        const fail = (failure: Error): void => {
+          throw failure;
+        };
+        const caught = (run: () => void): void => {
+          try {
+            run();
+          } catch {
+            // The real adapter goes on without the value.
+          }
+        };
+        const raw = { tessellate: fail };
+        mockGetRawKernel.mockReturnValueOnce(raw);
+        class VectorDouble extends EmbindVector {
+          get(failure: Error): void {
+            fail(failure);
+          }
+        }
+        mockGetRawModule.mockReturnValueOnce({ ...rawModule, VectorDouble });
+        const adapter = {
+          fuse: fail,
+          distance: (failure: Error) => caught(() => raw.tessellate(failure)),
+          surfaceCenterOfMass: (failure: Error) => caught(() => new VectorDouble().get(failure)),
+        };
+        vi.mocked(OcctWasmAdapter.fromKernel).mockReturnValueOnce(adapter as never);
+        await loadOcctWasm();
+
+        caught(() => adapter[call](new Error('no wire')));
+        expect(latchedTrap()).toBeNull();
+
+        const trap = new WebAssembly.RuntimeError('memory access out of bounds');
+        caught(() => adapter[call](trap));
+        expect(latchedTrap()).toEqual({ trap });
+      }
+    );
 
     it('hands the kernel the streamed body byte for byte and reports download progress', async () => {
       const chunks = [
@@ -216,6 +265,81 @@ describe('wasmInstantiator', () => {
       const { loadOcctWasm } = await import('./wasmInstantiator');
 
       await expect(loadOcctWasm()).rejects.toThrow(/fetch failed: 404/i);
+    });
+  });
+
+  describe('setLateFontHandler', () => {
+    const fontResponse = (): Response => new Response(new Uint8Array([1, 2, 3]));
+
+    async function fonts() {
+      const { loadFont } = await import('brepjs');
+      const { ensureFontsLoaded, setLateFontHandler } = await import('./wasmInstantiator');
+      vi.mocked(loadFont)
+        .mockReset()
+        .mockResolvedValue({ ok: true, value: undefined } as never);
+      vi.mocked(fetch).mockImplementation(async () => fontResponse());
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const onLateFont = vi.fn();
+      setLateFontHandler(onLateFont);
+      return { loadFont: vi.mocked(loadFont), ensureFontsLoaded, onLateFont };
+    }
+
+    it('does not run when a family loads the first time it is asked for', async () => {
+      const { ensureFontsLoaded, onLateFont } = await fonts();
+
+      await ensureFontsLoaded(['poppins', 'atkinson-bold']);
+      await ensureFontsLoaded(['poppins']);
+
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(onLateFont).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        'the network fails',
+        () => vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Failed to fetch')),
+      ],
+      [
+        'the server refuses the file',
+        () => vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 })),
+      ],
+      [
+        'brepjs refuses the file',
+        async () =>
+          vi
+            .mocked((await import('brepjs')).loadFont)
+            .mockResolvedValueOnce({ ok: false, error: new Error('not a font') } as never),
+      ],
+    ])('runs once, before the builds that waited, after %s', async (_name, failOnce) => {
+      const { ensureFontsLoaded, onLateFont } = await fonts();
+      await failOnce();
+      await ensureFontsLoaded(['poppins']);
+      expect(onLateFont).not.toHaveBeenCalled();
+
+      // A family that never failed says nothing about the shapes without 'poppins'.
+      await ensureFontsLoaded(['atkinson-bold']);
+      expect(onLateFont).not.toHaveBeenCalled();
+
+      await ensureFontsLoaded(['poppins']);
+      expect(onLateFont).toHaveBeenCalledTimes(1);
+
+      await ensureFontsLoaded(['poppins', 'atkinson-bold']);
+      expect(onLateFont).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps a family that arrived when the handler fails', async () => {
+      const { ensureFontsLoaded, onLateFont } = await fonts();
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
+      await ensureFontsLoaded(['poppins']);
+      onLateFont.mockImplementation(() => {
+        throw new Error('a shape that cannot be freed');
+      });
+
+      await ensureFontsLoaded(['poppins']);
+      await ensureFontsLoaded(['poppins']);
+
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(onLateFont).toHaveBeenCalledTimes(1);
     });
   });
 

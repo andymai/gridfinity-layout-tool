@@ -12,6 +12,7 @@ import { useTranslation } from '@/i18n';
 import {
   ExportDialog,
   ExportSupportPrompt,
+  recordExport,
   recordExportAndShouldPromptSupport,
 } from '@/shared/components/ExportDialog';
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
@@ -78,10 +79,13 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
 
   const handleDownload = useCallback(async () => {
     const fileName = `${zipBaseName}.zip`;
-    const ok = await exportLayout(format, zipBaseName, config);
-    if (!ok) return;
+    const outcome = await exportLayout(format, zipBaseName, config);
+    if (outcome === 'failed') return;
     // The hook has already toasted the result.
-    if (recordExportAndShouldPromptSupport()) {
+    if (outcome === 'binsLeftOut') {
+      // The success view would hide that bins are missing.
+      recordExport();
+    } else if (recordExportAndShouldPromptSupport()) {
       setExportedFileName(fileName);
       return;
     }

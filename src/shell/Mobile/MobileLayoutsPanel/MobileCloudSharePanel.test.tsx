@@ -1,10 +1,19 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { MobileCloudSharePanel } from './MobileCloudSharePanel';
 import { resetAllStores } from '@/test/testUtils';
+import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { createShare } from '@/core/api/share';
+import { ok } from '@/core/result';
 import * as cloudShareHook from '@/features/cloud-share/hooks/useCloudShare';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
+
+vi.mock('@/core/api/share', () => ({
+  createShare: vi.fn(),
+  updatePermission: vi.fn(),
+  deleteShare: vi.fn(),
+}));
 
 const baseHook = {
   status: 'idle' as const,
@@ -21,6 +30,7 @@ const baseHook = {
 
 describe('MobileCloudSharePanel', () => {
   beforeEach(() => {
+    vi.restoreAllMocks();
     vi.clearAllMocks();
     resetAllStores();
   });
@@ -59,5 +69,41 @@ describe('MobileCloudSharePanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      name: 'says that the link is copied when the clipboard took it',
+      writeText: () => Promise.resolve(),
+      copied: true,
+      button: 'mobile.layouts.copyLinkAgain',
+    },
+    {
+      name: 'offers the link without the copied text when the clipboard refused it',
+      writeText: () => Promise.reject(new DOMException('denied', 'NotAllowedError')),
+      copied: false,
+      button: 'share.copyLink',
+    },
+  ])('$name', async ({ writeText, copied, button }) => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    const { activeLayoutId } = useLibraryStore.getState().library;
+    useLayoutStore.setState({ activeLayoutId });
+    vi.mocked(createShare).mockResolvedValue(
+      ok({
+        id: 'share-1',
+        url: 'https://example.test/l/share-1',
+        deleteToken: 'token-1',
+        permission: 'view',
+      })
+    );
+    render(<MobileCloudSharePanel layoutId={activeLayoutId} onClose={vi.fn()} />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'share.shareToCloud' }));
+    });
+
+    expect(await screen.findByText('https://example.test/l/share-1')).toBeInTheDocument();
+    expect(screen.queryByText('toast.linkCopied') !== null).toBe(copied);
+    expect(screen.getByRole('button', { name: button })).toBeInTheDocument();
   });
 });

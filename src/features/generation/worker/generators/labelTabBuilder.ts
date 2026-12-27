@@ -676,27 +676,6 @@ export const labelTabsFeature: FeatureBuilder = {
         : 'text';
     return compactKey(
       buildCacheKey(
-        // `v14`: a caption centres on the shelf left in view past the lip or
-        // divider over its anchor edge, so the key carries what hides it.
-        // `v13`: the thin-wall footprint clip spans the tabs' full height, so
-        // embossed glyphs on a sub-1.1mm wall keep their height and TEXT tag.
-        // `v12`: the shelf datum follows the lid — `labelShelfKeepoutMm`
-        // sinks it under an interior-relieving or sliding lid — so the key
-        // carries that keepout. Without it, toggling the lid served a shelf
-        // on the old plane and the relief ring cut through its wall weld.
-        // `v11`: tab spans follow `dividerOverrides` instead of the nominal
-        // grid line, so any shifted-divider design cuts a different shelf.
-        // `v10`: tab text sizes against glyph ink and shares one size per
-        // row/anchor group, so the same params now cut larger, uniform glyphs.
-        // `v8`: click-in pockets deepened by LABEL_SOCKET_CLICK_POCKET_RELIEF_MM
-        // and the stacking relief grew — same params, lower geometry again.
-        // `v7`: click-in sockets on lipped bins sink the default shelf by
-        // LABEL_SOCKET_STACK_RELIEF_MM — same params now cut lower geometry,
-        // so older IndexedDB entries must be invalidated.
-        // `v6`: added swappable-label socket mode.
-        // `v5`: extrudes the shelf COPLANAR_OVERLAP proud (geometry +
-        // face tags changed), so older IndexedDB entries must be invalidated.
-        // `v4`: added `edges` + `inset` to LabelTabConfig.
         'v14',
         socketKeyPart,
         dim.shellKey,

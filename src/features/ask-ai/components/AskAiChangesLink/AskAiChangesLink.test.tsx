@@ -6,7 +6,8 @@ import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import type * as Hooks from '@/shared/hooks';
 import { encodeChangeLink } from '@/shared/changes/changeLink';
-import { settleChangeLink } from '@/shared/changes/changeLinkFragment';
+import { changeLinkFromURL, settleChangeLink } from '@/shared/changes/changeLinkFragment';
+import { PREVIEW_KEPT } from '@/shared/utils/previewEdits';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { resetAskAiAvailability } from '../../store/askAiStore';
 import * as changePreview from '../../utils/changePreview';
@@ -139,6 +140,20 @@ describe('AskAiChangesLink', () => {
     render(<AskAiChangesLink />);
     expect(await screen.findByText('Failed to switch layout')).toBeInTheDocument();
     expect(screen.queryByText(/is not in this browser/)).not.toBeInTheDocument();
+  });
+
+  it('shows nothing when the reader keeps the open preview, also after a remount', async () => {
+    useLayoutStore.setState({ activeLayoutId: layoutId('shop') });
+    switcher.switchLayout.mockResolvedValue(err(PREVIEW_KEPT));
+    openLink('desk');
+    const first = render(<AskAiChangesLink />);
+    await vi.waitFor(() => expect(switcher.switchLayout).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(changeLinkFromURL()).toBeNull());
+    first.unmount();
+    render(<AskAiChangesLink />);
+    await act(() => Promise.resolve());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(switcher.switchLayout).toHaveBeenCalledOnce();
   });
 
   it('stops running the set on each edit once the reader closes it', async () => {

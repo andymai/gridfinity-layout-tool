@@ -9,7 +9,6 @@
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import * as THREE from 'three';
-import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Cutout, PathPoint } from '@/features/bin-designer/types';
 import { ringsOf, type SegmentHoverInfo, type VertexDragTarget } from '../handlers/pathEditHandler';
@@ -38,6 +37,7 @@ interface PathEditOverlay3DProps {
   readonly segmentHover?: SegmentHoverInfo | null;
   /** The point or handle being dragged, magnified while it moves. */
   readonly dragTarget?: VertexDragTarget | null;
+  readonly zoom: number;
   readonly onPointDown: (
     index: number,
     mmX: number,
@@ -84,13 +84,11 @@ export function PathEditOverlay3D({
   previewOverrides,
   segmentHover,
   dragTarget,
+  zoom,
   onPointDown,
   onHandleDown,
   onTransformDown,
 }: PathEditOverlay3DProps) {
-  const { camera } = useThree();
-  const zoom = camera.zoom;
-
   // Merge preview overrides for live feedback
   const effective = useMemo(
     () => (previewOverrides ? { ...cutout, ...previewOverrides } : cutout),

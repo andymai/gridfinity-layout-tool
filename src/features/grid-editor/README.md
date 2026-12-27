@@ -21,6 +21,7 @@ graph TB
 ### Components
 
 - `components/Grid/ResizeHandles.tsx` + `ResizeHandle.tsx` — bin resize handles
+- `components/Grid/SelectionToolbar/` — actions over the selected bins, also while scrolling
 
 ### Utils
 

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { reloadAfter, saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 const trackDesignCreatedMock = vi.fn();
@@ -19,6 +20,7 @@ import {
   listDesigns,
   deleteDesign,
   duplicateDesign,
+  replaceDesignParams,
   updateDesignParams,
   closeDesignerDb,
   getActiveDesignId,
@@ -673,6 +675,22 @@ describe('DesignerStorage', () => {
   });
 
   describe('deleteDesign', () => {
+    it('lets the app reload past an edit of it that failed to save', async () => {
+      await saveDesign({
+        id: designId('delete-test'),
+        name: 'Delete Me',
+        params: DEFAULT_BIN_PARAMS,
+        thumbnail: null,
+        exportFileNameConfig: null,
+      });
+      for (const item of ['design:delete-test', 'design-name:delete-test'])
+        reloadAfter(item, Promise.resolve(false));
+      expect(await saveEdits()).toBe(false);
+
+      expectOk(await deleteDesign(designId('delete-test')));
+      expect(await saveEdits()).toBe(true);
+    });
+
     it('should delete an existing design', async () => {
       await saveDesign({
         id: designId('delete-test'),
@@ -827,6 +845,31 @@ describe('DesignerStorage', () => {
       expect(value.thumbnailVersion).toBe(THUMBNAIL_VERSION);
     });
 
+    it('takes a thumbnail drawn from the params it holds', async () => {
+      const { id } = expectOk(await createNewDesign('Thumb Test'));
+      const { params } = expectOk(await loadDesign(id));
+
+      expectOk(await updateDesignThumbnail(id, 'data:image/png;base64,new', params));
+
+      expect(expectOk(await loadDesign(id))).toMatchObject({
+        thumbnail: 'data:image/png;base64,new',
+        thumbnailVersion: THUMBNAIL_VERSION,
+      });
+    });
+
+    it('refuses a thumbnail drawn from params that a save queued before it replaced', async () => {
+      const { id, params } = expectOk(await createNewDesign('Thumb Test'));
+
+      const edit = updateDesignParams(id, { ...DEFAULT_BIN_PARAMS, width: 4 });
+      const drawing = updateDesignThumbnail(id, 'data:image/png;base64,old', params);
+      expectOk(await edit);
+
+      expect(expectOk(await drawing)).toMatchObject({ thumbnail: null, params: { width: 4 } });
+      const stored = expectOk(await loadDesign(id));
+      expect(stored.thumbnail).toBeNull();
+      expect(stored.thumbnailVersion).toBeUndefined();
+    });
+
     it.each([
       ['a new picture', (id: DesignId) => updateDesignThumbnail(id, 'data:image/png;base64,new')],
       [
@@ -884,6 +927,47 @@ describe('DesignerStorage', () => {
       }
     );
 
+    it('puts a new name on a save of another tab that lands while it is written', async () => {
+      const before = expectOk(await createNewDesign('Old'));
+      const params = { ...DEFAULT_BIN_PARAMS, width: 4 };
+      const db = await getDb();
+
+      const renaming = updateDesignName(before.id, 'New');
+      // Turns of the microtask queue: the design is being read, not yet written.
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+      await db.put('designs', { ...before, params, updatedAt: '2099-01-01T00:00:00.000Z' });
+      expectOk(await renaming);
+
+      expect(expectOk(await loadDesign(before.id))).toMatchObject({
+        name: 'New',
+        params: { width: 4 },
+      });
+    });
+
+    it('checks again when another tab saves during a write that changes nothing', async () => {
+      const before = expectOk(await createNewDesign('Old'));
+      const params = { ...DEFAULT_BIN_PARAMS, width: 4 };
+      const db = await getDb();
+
+      const writing = replaceDesignParams(before.id, DEFAULT_BIN_PARAMS, DEFAULT_BIN_PARAMS);
+      // Turns of the microtask queue: the design is being read, not yet written.
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+      await db.put('designs', { ...before, params, updatedAt: '2099-01-01T00:00:00.000Z' });
+
+      expect(expectOk(await writing)).toBeNull();
+      expect(expectOk(await loadDesign(before.id)).params?.width).toBe(4);
+    });
+
+    it('brings back no design that another tab deletes while a change is written', async () => {
+      const before = expectOk(await createNewDesign('Old'));
+      const db = await getDb();
+      const renaming = updateDesignName(before.id, 'New');
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+      await db.delete('designs', before.id);
+      expect(expectErr(await renaming).code).toBe('STORAGE_NOT_FOUND');
+      expect(expectErr(await loadDesign(before.id)).code).toBe('STORAGE_NOT_FOUND');
+    });
+
     it('leaves an export name that another tab saves while a thumbnail is written', async () => {
       const before = expectOk(await createNewDesign('Bin'));
       const exportFileNameConfig = { ...DEFAULT_EXPORT_FILE_NAME_CONFIG, format: '3mf' as const };
@@ -899,6 +983,34 @@ describe('DesignerStorage', () => {
         exportFileNameConfig,
         thumbnail: 'data:image/png;base64,new',
       });
+    });
+
+    it('writes no picture of params that another tab replaces while it is written', async () => {
+      const before = expectOk(await createNewDesign('Bin'));
+      const params = { ...DEFAULT_BIN_PARAMS, width: 4 };
+      const db = await getDb();
+
+      const drawing = updateDesignThumbnail(before.id, 'data:image/png;base64,old', before.params);
+      // Turns of the microtask queue: the design is being read, not yet written.
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+      await db.put('designs', { ...before, params, updatedAt: '2099-01-01' });
+
+      const drawn = expectOk(await drawing);
+      expect(drawn).toMatchObject({ params: { width: 4 }, thumbnail: null });
+      expect(drawn.thumbnailVersion).toBeUndefined();
+    });
+
+    it('takes a picture with no params of its own for the design as it was first read', async () => {
+      const before = expectOk(await createNewDesign('Bin'));
+      const db = await getDb();
+
+      const drawing = updateDesignThumbnail(before.id, 'data:image/png;base64,old');
+      // Turns of the microtask queue: the design is being read, not yet written.
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+      const params = { ...DEFAULT_BIN_PARAMS, width: 4 };
+      await db.put('designs', { ...before, params, updatedAt: '2099-01-01' });
+
+      expect(expectOk(await drawing)).toMatchObject({ params: { width: 4 }, thumbnail: null });
     });
 
     it('stamps a thumbnail passed with the params as current', async () => {

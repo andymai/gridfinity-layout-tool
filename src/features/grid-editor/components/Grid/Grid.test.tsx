@@ -1,8 +1,10 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import type * as SharedHooks from '@/shared/hooks';
 import type * as GridEditorHooks from '@/features/grid-editor/hooks';
 import type * as GridCanvasModule from './GridCanvas';
 import type * as BinBedFitModule from './Bin/useBinBedFit';
+import type * as PlacementLayerModule from './PlacementLayer';
+import type { ComponentProps } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Grid } from './Grid';
 import {
@@ -19,6 +21,8 @@ import type { BinId } from '@/core/types';
 
 const dragParts = vi.hoisted(() => ({ real: false }));
 const binRenders = vi.hoisted((): { ids: BinId[] } => ({ ids: [] }));
+const gridRenders = vi.hoisted(() => ({ count: 0 }));
+const placementParts = vi.hoisted(() => ({ load: true }));
 
 // Mock all lazy-loaded components
 vi.mock('./IsometricPreview', () => ({
@@ -66,6 +70,16 @@ vi.mock('./Bin/useBinBedFit', async (importOriginal) => {
     useBinBedFit: (bin: Parameters<typeof actual.useBinBedFit>[0]) => {
       binRenders.ids.push(bin.id);
       return actual.useBinBedFit(bin);
+    },
+  };
+});
+
+vi.mock('./PlacementLayer', async (importOriginal) => {
+  const { PlacementLayer } = await importOriginal<typeof PlacementLayerModule>();
+  return {
+    PlacementLayer: (props: ComponentProps<typeof PlacementLayer>) => {
+      if (!placementParts.load) throw new Error('Failed to fetch dynamically imported module');
+      return <PlacementLayer {...props} />;
     },
   };
 });
@@ -138,14 +152,18 @@ vi.mock('@/features/grid-editor/hooks', async (importOriginal) => {
       confirmResize: vi.fn(),
       cancelResize: vi.fn(),
     }),
-    useGridZoom: () => ({
-      zoom: 1,
-      canZoomIn: true,
-      canZoomOut: true,
-      zoomIn: vi.fn(),
-      zoomOut: vi.fn(),
-      fitToScreen: vi.fn(),
-    }),
+    // Every render of the Grid calls this hook once.
+    useGridZoom: () => {
+      gridRenders.count++;
+      return {
+        zoom: 1,
+        canZoomIn: true,
+        canZoomOut: true,
+        zoomIn: vi.fn(),
+        zoomOut: vi.fn(),
+        fitToScreen: vi.fn(),
+      };
+    },
     useGridAxisLabels: () => ({
       axisLabelsVisible: true,
       integerWidth: 10,
@@ -475,9 +493,39 @@ describe('Grid', () => {
       if (loading !== null) fireEvent.pointerDown(loading);
       expect(useInteractionStore.getState().interaction).toBeNull();
       expect(await screen.findByRole('toolbar', { name: 'Placing "Tray"' })).toBeInTheDocument();
-      // The layer is a chunk of its own, which can arrive after the toolbar's.
       await waitFor(() => expect(container.querySelector('[data-placement-layer]')).not.toBeNull());
       expect(container.querySelector('[data-placement-loading]')).toBeNull();
+    });
+
+    it('keeps the grid and offers a reload when placement does not load', async () => {
+      // A layer that an earlier test unmounted ends placement one task later.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      placementParts.load = false;
+      onTestFinished(() => {
+        placementParts.load = true;
+        logged.mockRestore();
+      });
+      useLayoutStore.setState({
+        layout: createTestLayout({ bins: [] }),
+        activeLayoutId: layoutId('here'),
+      });
+      render(<Grid />);
+      act(() =>
+        useInteractionStore
+          .getState()
+          .startPlacement(
+            { source: 'tray', name: 'Tray', height: heightUnits(3), layoutId: layoutId('here') },
+            { x: gridUnits(0), y: gridUnits(0), width: gridUnits(1), depth: gridUnits(1) }
+          )
+      );
+
+      expect(await screen.findByTestId('confirm-title')).toHaveTextContent('Something went wrong');
+      expect(screen.getByRole('application')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(useInteractionStore.getState().placement).toBeNull();
+      expect(screen.queryByTestId('confirm-dialog')).not.toBeInTheDocument();
     });
   });
 
@@ -495,6 +543,7 @@ describe('Grid', () => {
     });
 
     beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
       dragParts.real = true;
       useLayoutStore.setState({
         layout: createTestLayout({
@@ -515,10 +564,11 @@ describe('Grid', () => {
     });
 
     afterEach(() => {
+      vi.useRealTimers();
       dragParts.real = false;
     });
 
-    it('renders no other bin while the pointer moves, and drops the bin in place', () => {
+    it('renders neither the Grid nor another bin while the pointer moves, and drops the bin in place', () => {
       const { container } = render(<Grid />);
       const bin = container.querySelector(`[data-bin-id="${dragged}"]`);
       if (bin === null) throw new Error('the dragged bin did not render');
@@ -530,13 +580,16 @@ describe('Grid', () => {
       });
 
       binRenders.ids = [];
+      gridRenders.count = 0;
       const steps = [1, 2, 3, 4, 5, 6].map((x) => {
         fireEvent.pointerMove(document, pointerAt(x, 6));
+        act(() => vi.advanceTimersToNextFrame());
         const { interaction } = useInteractionStore.getState();
         return interaction?.type === 'drag' ? interaction.currentCoord : null;
       });
       expect(steps).toEqual([1, 2, 3, 4, 5, 6].map((x) => ({ x, y: 6 })));
       expect(binRenders.ids.filter((id) => id !== dragged).length).toBe(0);
+      expect(gridRenders.count).toBe(0);
 
       fireEvent.pointerUp(document, pointerAt(6, 6));
       expect(useInteractionStore.getState().interaction).toBeNull();

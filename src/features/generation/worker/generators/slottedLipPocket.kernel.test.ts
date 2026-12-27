@@ -2,11 +2,7 @@
 /**
  * A divider must be able to reach its slot past the stacking lip.
  *
- * The wall pocket stops at the interior ceiling and the lip-zone cutter only
- * took the lip's inward jut, so everything OUTBOARD of the inner wall face
- * stayed: the wall's own top stub and then the lip body above it, roofing the
- * pocket over for the whole lip band. The slot's width and depth are correct
- * everywhere they are measured, which is why nothing caught it (#4148).
+ * Neither the wall's top stub nor the lip body above it may roof the pocket over.
  *
  * Measured as a boolean volume, never by column crossings: a slotted bin is
  * built from box cutters, and the coincident faces those leave break the
@@ -40,14 +36,12 @@ beforeAll(async () => {
 }, 120000);
 
 /**
- * A boolean over coincident faces can legitimately produce nothing, which is
- * the answer this probe wants: no shared volume.
+ * Solids that share nothing intersect to an empty shape, so an error here is a
+ * kernel failure and must not read as clear air.
  */
 async function sharedVolume(a: Shape3D, b: Shape3D): Promise<number> {
-  const { intersect, mesh } = await import('brepjs');
-  const result = intersect(a as ValidSolid, b as ValidSolid);
-  if (!result.ok) return 0;
-  const overlap = result.value;
+  const { intersect, mesh, unwrap } = await import('brepjs');
+  const overlap = unwrap(intersect(a as ValidSolid, b as ValidSolid));
   try {
     const m = mesh(overlap, { tolerance: 0.05, angularTolerance: 10 });
     return Math.abs(
@@ -83,7 +77,10 @@ function slottedBin(stackingLip: boolean): BinParams {
  * which is deliberately tighter than the tab and paired with a relieved neck —
  * is not measured as obstruction.
  */
-async function tabObstructionMm3(params: BinParams): Promise<{ mm3: number; envelopeMm3: number }> {
+async function tabObstructionMm3(
+  params: BinParams,
+  y = 0
+): Promise<{ mm3: number; envelopeMm3: number }> {
   const { box } = await import('brepjs');
   const mesh = generateBin(params);
   const bin = getLastSolid();
@@ -105,7 +102,7 @@ async function tabObstructionMm3(params: BinParams): Promise<{ mm3: number; enve
   const zHi = bb.maxZ + 0.1;
 
   const tab = box(xHi - xLo, thickness, zHi - zLo, {
-    at: [(xLo + xHi) / 2, 0, (zLo + zHi) / 2],
+    at: [(xLo + xHi) / 2, y, (zLo + zHi) / 2],
   });
   try {
     return {
@@ -128,6 +125,11 @@ describe('slotted bin with a stacking lip', () => {
 
     expect(lipless.mm3).toBeCloseTo(0, 3);
     expect(lipped.mm3).toBeCloseTo(lipless.mm3, 3);
+  }, 300000);
+
+  it('reads the wall and the lip as an obstruction beside the slot', async () => {
+    const beside = await tabObstructionMm3(slottedBin(true), 10);
+    expect(beside.mm3).toBeGreaterThan(beside.envelopeMm3 / 2);
   }, 300000);
 });
 

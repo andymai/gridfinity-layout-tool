@@ -15,11 +15,7 @@ import {
   paramsNeedHalfGridMode,
   pushHistoryEntry,
 } from '@/features/bin-designer/store/helpers';
-import {
-  paramsAfterSet,
-  reshapeOrClearMask,
-  withStoreSyncs,
-} from '@/features/bin-designer/utils/paramWrite';
+import { paramsAfterSet, reshapeOrClearMask } from '@/features/bin-designer/utils/paramWrite';
 import {
   MASK_CELLS_PER_UNIT,
   type CellMask,
@@ -27,6 +23,7 @@ import {
   validateMask,
 } from '@/shared/utils/cellMask';
 import { withShapeOverhang } from '@/shared/utils/bodyShape';
+import { withStoreSyncs } from '@/shared/utils/derivedParams';
 import type { SetParamsOptions } from '@/features/bin-designer/types/designerState';
 import type { Set, Get } from './types';
 

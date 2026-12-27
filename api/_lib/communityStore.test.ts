@@ -17,6 +17,7 @@ import {
   communityDesignBlobPath,
   communityThumbBlobPath,
   communityMeshBlobPath,
+  communityDesignBlobPrefixes,
   deriveCommunityMetrics,
   writeCommunityDesignBlob,
   readCommunityDesignBlob,
@@ -159,6 +160,15 @@ describe('blob paths', () => {
     expect(() => communityThumbBlobPath('abc123def456', 1, 0)).toThrow(/TOKEN_SALT/);
     expect(() => communityMeshBlobPath('abc123def456', 1)).toThrow(/TOKEN_SALT/);
   });
+
+  it.each(['old-salt', 'new-salt'])('starts every path with a prefix, with "%s"', (salt) => {
+    vi.stubEnv('TOKEN_SALT', salt);
+    const { record, assets } = communityDesignBlobPrefixes('abc123def456');
+    const [thumbs, meshes] = assets;
+    expect(communityDesignBlobPath('abc123def456').startsWith(record)).toBe(true);
+    expect(communityThumbBlobPath('abc123def456', 3, 1).startsWith(thumbs)).toBe(true);
+    expect(communityMeshBlobPath('abc123def456', 3).startsWith(meshes)).toBe(true);
+  });
 });
 
 describe('deriveCommunityMetrics', () => {
@@ -185,18 +195,11 @@ describe('deriveCommunityMetrics', () => {
 });
 
 describe('design blob helpers', () => {
-  it('writes with CAS by default and returns the blob url', async () => {
+  it('writes with CAS and returns the blob url', async () => {
     const url = await writeCommunityDesignBlob(DESIGN);
     expect(url).toBe('https://blob.example/design.json');
     expect(mocks.putJson).toHaveBeenCalledWith(communityDesignBlobPath('abc123def456'), DESIGN, {
       allowOverwrite: false,
-    });
-  });
-
-  it('allows overwrite for updates when asked', async () => {
-    await writeCommunityDesignBlob(DESIGN, { allowOverwrite: true });
-    expect(mocks.putJson).toHaveBeenCalledWith(communityDesignBlobPath('abc123def456'), DESIGN, {
-      allowOverwrite: true,
     });
   });
 
@@ -294,6 +297,20 @@ describe('readCommunityCards', () => {
     });
     expect(cards[1]).toBeNull();
     expect(cards[2]).toBeNull();
+  });
+
+  it('keeps the cards after one whose read failed, each at its own index', async () => {
+    const card = (id: string) => ({ id, name: id, status: 'live' });
+    const pipeline = createPipeline([
+      [null, card('first0000000')],
+      [new Error('WRONGTYPE'), undefined],
+      [null, card('third0000000')],
+    ]);
+    const { redis } = createRedis(pipeline);
+
+    const cards = await readCommunityCards(redis, ['first0000000', 'errored00000', 'third0000000']);
+
+    expect(cards.map((entry) => entry?.id ?? null)).toEqual(['first0000000', null, 'third0000000']);
   });
 
   it('rejects a hash with an unknown status', async () => {

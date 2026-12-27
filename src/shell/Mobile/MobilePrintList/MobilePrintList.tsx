@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
+import { effectiveGridUnitMmY } from '@/core/types';
 import { copyToClipboard, exportPrintListTSV } from '@/core/storage';
 import { usePrintList } from '@/features/print-export/hooks/usePrintList';
-import { useLayoutStore } from '@/core/store';
+import { useLayoutStore, useToastStore } from '@/core/store';
 import { PrintListSummary, PrintListEmpty, PrintedMark } from '@/features/print-export/components';
 import { SplitPreview } from '@/shell/Print/SplitPreview';
 import { formatPieceSize } from '@/features/print-export/utils/split';
@@ -24,13 +25,18 @@ export function MobilePrintList() {
 
   const printList = usePrintList();
   const gridUnitMm = useLayoutStore((state) => state.layout.gridUnitMm);
+  const gridUnitMmY = useLayoutStore((state) => effectiveGridUnitMmY(state.layout));
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     const tsv = exportPrintListTSV(printList.rows, {
       gridUnitMm,
+      gridUnitMmY,
       categories: printList.categories,
     });
-    void copyToClipboard(tsv);
+    if (!(await copyToClipboard(tsv))) {
+      useToastStore.getState().addToast(t('toast.listCopyFailed'), 'error');
+      return;
+    }
     setCopyFeedback(true);
     setTimeout(() => setCopyFeedback(false), 2000);
   };

@@ -13,6 +13,7 @@ import {
 } from '@/core/store';
 import type { useCloudShare } from '@/features/cloud-share/hooks/useCloudShare';
 import { createShare } from '@/core/api/share';
+import { copyToClipboard } from '@/core/storage';
 import { apiContentBlocked, err, ok } from '@/core/result';
 
 vi.mock('@/shared/hooks/useCollabMode', () => ({
@@ -234,6 +235,24 @@ describe('SharePopover click outside', () => {
     expect(useSharePopoverStore.getState().isOpen).toBe(true);
     expect(screen.getByDisplayValue(/\/l\/share-789\//)).toBeInTheDocument();
     expect(screen.getByText('common.copied')).toBeInTheDocument();
+  });
+
+  it('shows the new link without the copied mark when the clipboard refuses it', async () => {
+    vi.mocked(copyToClipboard).mockResolvedValueOnce(false);
+    vi.mocked(createShare).mockResolvedValue(
+      ok({
+        id: 'share-789',
+        url: 'https://example.test/l/share-789',
+        deleteToken: 'token-789',
+        permission: 'view',
+      })
+    );
+    await openPopover();
+
+    await clickAndSettle(screen.getByText('share.createShareLink'));
+
+    expect(screen.getByDisplayValue(/\/l\/share-789\//)).toBeInTheDocument();
+    expect(screen.queryByText('common.copied')).not.toBeInTheDocument();
   });
 
   it('stays open through the delete confirm steps', async () => {

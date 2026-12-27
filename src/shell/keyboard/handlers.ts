@@ -120,10 +120,9 @@ export function handleUndo(e: KeyboardEvent, ctx: KeyboardContext): boolean {
 
 export function handleRedo(e: KeyboardEvent, ctx: KeyboardContext): boolean {
   const ctrlOrMeta = e.ctrlKey || e.metaKey;
-  if (
-    !ctrlOrMeta ||
-    !(e.key.toLowerCase() === SHORTCUTS.REDO || (e.key === SHORTCUTS.REDO_ALT && e.shiftKey))
-  )
+  // A Mac browser reports a lowercase letter while Cmd is held, also with Shift.
+  const key = e.key.toLowerCase();
+  if (!ctrlOrMeta || !(key === SHORTCUTS.REDO || (key === SHORTCUTS.UNDO && e.shiftKey)))
     return false;
   e.preventDefault();
   if (ctx.canRedo) ctx.redo();

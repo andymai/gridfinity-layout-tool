@@ -79,9 +79,9 @@ describe('baseplateAdapter.list', () => {
     expect(items[1].payload).toEqual({ name: 'Beta', params: sampleParams() });
   });
 
-  it('returns [] when listDesigns errors', async () => {
+  it('rejects when storage cannot be read, so that it does not look empty', async () => {
     listDesignsMock.mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
-    expect(await baseplateAdapter.list()).toEqual([]);
+    await expect(baseplateAdapter.list()).rejects.toThrow('listDesigns failed');
   });
 });
 
@@ -89,6 +89,11 @@ describe('baseplateAdapter.get', () => {
   it('returns null when the design is missing', async () => {
     loadDesignMock.mockResolvedValueOnce(err(storageNotFound('bp-missing')));
     expect(await baseplateAdapter.get('bp-missing')).toBe(null);
+  });
+
+  it('rejects when storage cannot be read, so that the edit stays queued', async () => {
+    loadDesignMock.mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
+    await expect(baseplateAdapter.get('bp1')).rejects.toThrow('loadDesign failed for bp1');
   });
 
   it('returns id + payload (incl. name) + ms-normalized modifiedAt on success', async () => {

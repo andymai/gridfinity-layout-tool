@@ -527,6 +527,39 @@ describe('hinged lid', () => {
     expect(await volume('detent')).toBeGreaterThan((await volume('none')) + CONTACT_FLOOR_MM3);
   }, 600_000);
 
+  it.each<[number, number]>([
+    [1, 1],
+    [2, 2],
+  ])(
+    'snaps as hard on a %ix%i bin when the lip above the catch is dipped',
+    async (width, depth) => {
+      // On both walls the dip is wider than the whole catch.
+      const catchMm3 = async (binDip: boolean): Promise<number> => {
+        const overlap = async (catchMode: 'none' | 'detent'): Promise<number> => {
+          const sides = { front: true, back: false, left: false, right: false };
+          const grip = { ...DEFAULT_BIN_PARAMS.lid.grip, mode: 'scallop' as const, binDip, sides };
+          const params = hingeParams(
+            { width, depth, lid: { ...DEFAULT_BIN_PARAMS.lid, grip } },
+            { side: 'back', catchMode }
+          );
+          const { bin, lid, dz } = await buildSolids(params);
+          const axis = swingAxis(params, 0, 0);
+          if (!axis) throw new Error('expected an axis');
+          try {
+            return (await sweepSwing(bin, lid, axis, dz, [1]))[0].mm3;
+          } finally {
+            lid.delete();
+          }
+        };
+        return (await overlap('detent')) - (await overlap('none'));
+      };
+      const whole = await catchMm3(false);
+      expect(whole).toBeGreaterThan(1);
+      expect(await catchMm3(true)).toBeGreaterThan(whole * 0.9);
+    },
+    600_000
+  );
+
   it('is captive — the lid cannot be lifted off', async () => {
     // The property that makes a hinge a hinge, and the one thing here that no
     // other lid in the app does. A friction or click lid comes straight off:
@@ -964,7 +997,7 @@ describe('hinged lid', () => {
           : box(3, hi - lo, zHi - zLo, { at: [across, along, (zLo + zHi) / 2] });
         try {
           const shared = intersect(bin as ValidSolid, probe);
-          if (!shared.ok) return 0;
+          if (!shared.ok) throw new Error('intersect failed');
           try {
             return (await solidVolumeMm3(shared.value)) / (await solidVolumeMm3(probe));
           } finally {
@@ -1019,7 +1052,7 @@ describe('hinged lid', () => {
       });
       try {
         const shared = intersect(bin as ValidSolid, probe);
-        if (!shared.ok) return 0;
+        if (!shared.ok) throw new Error('intersect failed');
         try {
           return (await solidVolumeMm3(shared.value)) / (await solidVolumeMm3(probe));
         } finally {

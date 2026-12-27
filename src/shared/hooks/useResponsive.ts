@@ -1,5 +1,7 @@
-import { useState, useEffect, useRef } from 'react';
+import { useSyncExternalStore } from 'react';
+import { shallow } from 'zustand/shallow';
 import { BREAKPOINTS } from '@/core/constants';
+import { onMediaQueryChange } from '@/shared/utils/mediaQueryListener';
 
 export type LayoutMode = 'mobile' | 'tablet' | 'desktop';
 
@@ -26,67 +28,78 @@ export interface ResponsiveState {
 // This improves INP by reducing state updates during continuous resize
 const RESIZE_DEBOUNCE_MS = 100;
 
+const subscribers = new Set<() => void>();
+let snapshot: ResponsiveState | null = null;
+let stopListening: (() => void) | null = null;
+
+function refreshSnapshot(): ResponsiveState {
+  const next = getResponsiveState();
+  if (snapshot === null || !shallow(snapshot, next)) snapshot = next;
+  return snapshot;
+}
+
+function publish(): void {
+  const previous = snapshot;
+  if (refreshSnapshot() === previous) return;
+  for (const notify of subscribers) notify();
+}
+
+function startListening(): () => void {
+  let resizeTimeout: number | undefined;
+
+  const stopQueries = [
+    `(max-width: ${BREAKPOINTS.MD - 1}px)`,
+    `(min-width: ${BREAKPOINTS.MD}px) and (max-width: ${BREAKPOINTS.LG - 1}px)`,
+    `(min-width: ${BREAKPOINTS.LG}px)`,
+    '(pointer: coarse)',
+    '(orientation: landscape)',
+  ].map((query) => onMediaQueryChange(window.matchMedia(query), publish));
+
+  const debouncedResizeHandler = () => {
+    window.clearTimeout(resizeTimeout);
+    resizeTimeout = window.setTimeout(publish, RESIZE_DEBOUNCE_MS);
+  };
+  window.addEventListener('resize', debouncedResizeHandler);
+
+  return () => {
+    for (const stop of stopQueries) stop();
+    window.removeEventListener('resize', debouncedResizeHandler);
+    window.clearTimeout(resizeTimeout);
+  };
+}
+
+function subscribe(notify: () => void): () => void {
+  subscribers.add(notify);
+  if (stopListening === null) {
+    stopListening = startListening();
+    // The window can change between the first render and this first listener.
+    refreshSnapshot();
+  }
+
+  return () => {
+    subscribers.delete(notify);
+    if (subscribers.size > 0) return;
+    stopListening?.();
+    stopListening = null;
+  };
+}
+
+function getSnapshot(): ResponsiveState {
+  // With no listener attached, nothing keeps the snapshot current.
+  if (snapshot === null || stopListening === null) return refreshSnapshot();
+  return snapshot;
+}
+
 /**
  * Hook for responsive breakpoint detection and touch capability.
- * Uses matchMedia for efficient breakpoint updates without resize event spam.
- * Resize events are debounced to improve INP during window resizing.
+ * Every consumer shares one state object and one set of window listeners, which
+ * the first one to mount adds and the last one to unmount removes.
+ * Breakpoint changes apply at once. During a resize, `viewportWidth` and
+ * `viewportHeight` can be `RESIZE_DEBOUNCE_MS` behind the window, also for a
+ * component that mounts then.
  */
 export function useResponsive(): ResponsiveState {
-  const [state, setState] = useState<ResponsiveState>(() => getResponsiveState());
-  const resizeTimeoutRef = useRef<number | undefined>(undefined);
-
-  useEffect(() => {
-    // Media queries for breakpoints - these fire only when crossing thresholds
-    const mobileQuery = window.matchMedia(`(max-width: ${BREAKPOINTS.MD - 1}px)`);
-    const tabletQuery = window.matchMedia(
-      `(min-width: ${BREAKPOINTS.MD}px) and (max-width: ${BREAKPOINTS.LG - 1}px)`
-    );
-    const desktopQuery = window.matchMedia(`(min-width: ${BREAKPOINTS.LG}px)`);
-    const touchQuery = window.matchMedia('(pointer: coarse)');
-    const landscapeQuery = window.matchMedia('(orientation: landscape)');
-
-    // Immediate update for breakpoint changes (these are already efficient)
-    const updateState = () => {
-      setState(getResponsiveState());
-    };
-
-    // Debounced update for resize events (only affects viewportWidth/Height)
-    // This prevents excessive re-renders during continuous resize dragging
-    const debouncedResizeHandler = () => {
-      if (resizeTimeoutRef.current) {
-        clearTimeout(resizeTimeoutRef.current);
-      }
-      resizeTimeoutRef.current = window.setTimeout(() => {
-        setState(getResponsiveState());
-      }, RESIZE_DEBOUNCE_MS);
-    };
-
-    // Listen for changes - matchMedia handlers fire immediately (efficient)
-    mobileQuery.addEventListener('change', updateState);
-    tabletQuery.addEventListener('change', updateState);
-    desktopQuery.addEventListener('change', updateState);
-    touchQuery.addEventListener('change', updateState);
-    landscapeQuery.addEventListener('change', updateState);
-
-    // Debounce resize events for viewport dimension updates
-    window.addEventListener('resize', debouncedResizeHandler);
-
-    updateState();
-
-    return () => {
-      mobileQuery.removeEventListener('change', updateState);
-      tabletQuery.removeEventListener('change', updateState);
-      desktopQuery.removeEventListener('change', updateState);
-      touchQuery.removeEventListener('change', updateState);
-      landscapeQuery.removeEventListener('change', updateState);
-      window.removeEventListener('resize', debouncedResizeHandler);
-      if (resizeTimeoutRef.current) {
-        clearTimeout(resizeTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  return state;
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
 /**

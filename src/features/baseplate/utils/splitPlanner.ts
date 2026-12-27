@@ -22,10 +22,6 @@ import type {
   ResolvedBaseplateParams,
 } from '@/shared/types/bin';
 import { isExteriorEdge, isSeatedConnectorStyle, splitSeamSites } from '@/shared/types/bin';
-// The fit checker subtracts the tongue protrusion from the bed budget on male
-// join edges — otherwise pieces that compute to exactly the bed width on paper
-// exceed it as STLs.
-import { TONGUE_PROTRUSION } from '@/shared/constants/connectors';
 import { GRIDFINITY } from '@/shared/constants/bin';
 import type { BaseplatePiece, BaseplateTiling, PieceEdges } from '../types/tiling';
 import { estimateBedLoads } from './bedPacking';
@@ -40,6 +36,7 @@ import {
   marginSeamSides,
   makeAxisConfig,
   axisCapacity,
+  axisChunkMm,
   tilingBedLoads,
   findOptimalTiling,
   computePaddingReductionHint,
@@ -304,7 +301,14 @@ export function computeBaseplateTiling(
   };
   const shaped =
     params.outline !== undefined
-      ? applyOutlineToTiling(tiling, params, printBedWidthMm, printBedDepthMm)
+      ? applyOutlineToTiling(
+          tiling,
+          params,
+          axisChunkMm(colSizes, xAxis),
+          axisChunkMm(rowSizes, yAxis),
+          printBedWidthMm,
+          printBedDepthMm
+        )
       : tiling;
   return {
     ...shaped,
@@ -348,6 +352,8 @@ export function computeBaseplateTiling(
 function applyOutlineToTiling(
   tiling: BaseplateTiling,
   params: ResolvedBaseplateParams,
+  colMm: readonly number[],
+  rowMm: readonly number[],
   printBedWidthMm: number,
   printBedDepthMm: number
 ): BaseplateTiling {
@@ -508,21 +514,10 @@ function applyOutlineToTiling(
     });
   }
 
-  // Bed-load footprints budget the male tongue protrusion on surviving join
-  // edges, mirroring the axis search's own bed math — otherwise a piece whose
-  // tongues push it past the bed would undercount loads.
-  const tongue = params.connectorNubs === true ? TONGUE_PROTRUSION : 0;
+  // `colMm` and `rowMm` are the unshaped plate's sizes, so an edge that lost its
+  // connectors above still counts a tongue. The estimate errs on the safe side.
   const bedLoads = estimateBedLoads(
-    survivors.map((piece) => ({
-      w:
-        piece.widthUnits * u +
-        (piece.edges.left === 'join' ? tongue : 0) +
-        (piece.edges.right === 'join' ? tongue : 0),
-      d:
-        piece.depthUnits * u +
-        (piece.edges.front === 'join' ? tongue : 0) +
-        (piece.edges.back === 'join' ? tongue : 0),
-    })),
+    survivors.map((piece) => ({ w: colMm[piece.col], d: rowMm[piece.row] })),
     printBedWidthMm,
     printBedDepthMm
   );

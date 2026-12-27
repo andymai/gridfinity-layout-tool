@@ -203,6 +203,24 @@ describe('EditableDimensions', () => {
 
       expect(onCommit).toHaveBeenCalledWith(500, 357, 84);
     });
+
+    it.each([
+      ['Depth mm', 'Width mm', '500', [500, 357, 84]],
+      ['Width mm', 'Depth mm', '400', [441, 400, 84]],
+    ])(
+      'keeps the current value when %s is emptied, and commits %s',
+      (emptied, typed, value, mm) => {
+        const onCommit = vi.fn();
+        render(<EditableDimensions {...heightProps} onCommit={onCommit} />);
+        fireEvent.click(screen.getByRole('button'));
+
+        fireEvent.change(screen.getByLabelText(typed), { target: { value } });
+        fireEvent.change(screen.getByLabelText(emptied), { target: { value: '' } });
+        fireEvent.keyDown(screen.getByLabelText(emptied), { key: 'Enter' });
+
+        expect(onCommit).toHaveBeenCalledExactlyOnceWith(...mm);
+      }
+    );
   });
   // The caller snaps a committed value to a grid, so a commit with no edit
   // would resize what the user measured.

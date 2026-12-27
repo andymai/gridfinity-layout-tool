@@ -2,7 +2,12 @@ import { memo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import type { Bin } from '@/core/types';
-import { useBinGeometry, type BinDividersSpec, type BinShear } from '@/shared/hooks/useBinGeometry';
+import {
+  useBinGeometry,
+  type BinDividersSpec,
+  type BinShear,
+  type BoxOverhang,
+} from '@/shared/hooks/useBinGeometry';
 
 interface BinMeshProps {
   bin: Bin;
@@ -15,6 +20,7 @@ interface BinMeshProps {
   isSelected?: boolean;
   dividers?: BinDividersSpec;
   shear?: BinShear;
+  overhang?: BoxOverhang;
 }
 
 /**
@@ -33,6 +39,7 @@ export const BinMesh = memo(function BinMesh({
   isSelected = false,
   dividers,
   shear,
+  overhang,
 }: BinMeshProps) {
   const materialRef = useRef<THREE.MeshStandardMaterial>(null);
 
@@ -43,6 +50,7 @@ export const BinMesh = memo(function BinMesh({
     baseColor: color,
     dividers,
     shear,
+    overhang,
   });
 
   // Animate emissive intensity for selected bins (slow pulse).

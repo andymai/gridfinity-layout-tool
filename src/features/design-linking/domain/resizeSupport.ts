@@ -11,25 +11,31 @@ import { insideDrawer } from '@/shared/utils/validationPlacement';
 import { changeOrder } from '@/shared/utils/changeOrder';
 import { getBinsLinkedToDesign } from './linkageQueries';
 import { planSiblingCascade } from './linkingRules';
-import { createBinSyncUpdate } from './syncOperations';
+import { acrossTurn, createBinSyncUpdate } from './syncOperations';
+import type { Footprints } from './syncOperations';
 
 type Refusal = Extract<ValidationResult, { valid: false }>;
 
 type Size = { readonly width: number; readonly depth: number; readonly height: number };
 
 /** A placement as the cascade leaves it: resizing drops its explicit overhang, as `bin.update` does. */
-function resized(bin: Bin, size: Size): Bin {
+function resized(bin: Bin, size: Size, before: Footprints): Bin {
   const { overhang: _dropped, ...rest } = bin;
-  return { ...rest, ...createBinSyncUpdate(size) };
+  return { ...rest, ...createBinSyncUpdate(acrossTurn(size, bin, before)) };
 }
 
 /**
  * The cascade's placements in an order where none is checked against a
  * sibling's cells before that sibling has left them.
  */
-export function resizeOrder(bins: readonly Bin[], size: Size, layout: Layout): Bin[] {
+export function resizeOrder(
+  bins: readonly Bin[],
+  size: Size,
+  layout: Layout,
+  before: Footprints = [size]
+): Bin[] {
   return changeOrder(
-    bins.map((bin) => ({ bin, to: resized(bin, size) })),
+    bins.map((bin) => ({ bin, to: resized(bin, size, before) })),
     layout
   );
 }
@@ -56,17 +62,23 @@ function standings(layout: Layout, linkedDesignId: DesignId): Map<BinId, Standin
 }
 
 /** The layout as the cascade in `useBinResizedListener` leaves it. */
-function cascaded(layout: Layout, linkedDesignId: DesignId, size: Size): Layout {
+export function cascaded(
+  layout: Layout,
+  linkedDesignId: DesignId,
+  size: Size,
+  before: Footprints
+): Layout {
   const { syncable, allEligible } = planSiblingCascade(
     getBinsLinkedToDesign(layout.bins, linkedDesignId),
     size,
-    layout
+    layout,
+    before
   );
   if (syncable.length === 0 || !allEligible) return layout;
   const reached = new Set(syncable.map((bin) => bin.id));
   return {
     ...layout,
-    bins: layout.bins.map((bin) => (reached.has(bin.id) ? resized(bin, size) : bin)),
+    bins: layout.bins.map((bin) => (reached.has(bin.id) ? resized(bin, size, before) : bin)),
   };
 }
 
@@ -111,13 +123,14 @@ export function supportBreaks(
 export function resizeBlockedBySupport(
   layout: Layout,
   linkedDesignId: DesignId,
-  size: Size
+  size: Size,
+  designBefore: Footprints = [size]
 ): { bin: Bin; result: Refusal } | null {
   const before = standings(layout, linkedDesignId);
   const after = withLinkedSlantFacts(
     linkedDesignId,
     (facts) => facts && { ...facts, ...size },
-    () => standings(cascaded(layout, linkedDesignId, size), linkedDesignId)
+    () => standings(cascaded(layout, linkedDesignId, size, designBefore), linkedDesignId)
   );
   for (const [id, now] of after) {
     const was = before.get(id);

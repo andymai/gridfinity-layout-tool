@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PutCommandOptions } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 const mocks = vi.hoisted(() => ({
@@ -44,14 +45,17 @@ import {
   communityDenylistKey,
   communityDesignKey,
   communityPrintKey,
+  communityPrintLockKey,
   communityPrintReportedKey,
   communityPrintReportsKey,
   communityPrintedKey,
   communityPrintsIndexKey,
   communityPrintsKey,
+  sessionKey,
 } from '../_lib/redisKeys.js';
 import { deriveAuthorPublicId } from '../_lib/communityIds.js';
 import { REPORT_THRESHOLD } from '../_lib/contentFilter.js';
+import { coverScripts } from '../_lib/testing/coverScripts.js';
 
 const DESIGN_ID = 'abc123def456';
 const USER_ID = 'user-1';
@@ -61,6 +65,18 @@ class FakeRedis {
   hashes = new Map<string, Map<string, string>>();
   sets = new Map<string, Set<string>>();
   zsets = new Map<string, Map<string, number>>();
+  strings = new Map<string, string>();
+
+  async set(key: string, value: string, ...mode: unknown[]): Promise<'OK' | null> {
+    if (mode.includes('NX') && this.strings.has(key)) return null;
+    this.strings.set(key, value);
+    return 'OK';
+  }
+
+  /** The compare-and-delete of `acquireLock` only. */
+  async eval(_script: string, _keys: number, key: string, token: string): Promise<number> {
+    return this.strings.get(key) === token && this.strings.delete(key) ? 1 : 0;
+  }
 
   async hset(key: string, fields: Record<string, string | number>): Promise<number> {
     const hash = this.hashes.get(key) ?? new Map<string, string>();
@@ -155,6 +171,60 @@ class FakeRedis {
       await this.zadd(indexKey, 'XX', count, designId);
     }
     return count;
+  }
+
+  // Emulates the save script, with the same integration test for the real one.
+  async communityPrintSave(
+    printKey: string,
+    printsKey: string,
+    printedKey: string,
+    accountSessionKey: string,
+    reportsKey: string,
+    reportThreshold: number,
+    createdAt: number,
+    author: string,
+    designId: string,
+    ...flat: string[]
+  ): Promise<string> {
+    if (!this.strings.has(accountSessionKey)) return 'signed-out';
+    const isReported = (await this.scard(reportsKey)) >= reportThreshold;
+    const status = (await this.hget(printKey, 'status')) ?? (isReported ? 'hidden' : 'live');
+    const fields = flat.flatMap((name, i) => (i % 2 === 0 ? [[name, flat[i + 1]]] : []));
+    await this.hset(printKey, { status, ...(Object.fromEntries(fields) as object) });
+    if (status === 'live') await this.zadd(printsKey, createdAt, author);
+    await this.sadd(printedKey, designId);
+    return status;
+  }
+
+  communityCoverClear = coverScripts(this).communityCoverClear;
+
+  // Emulate the hide and the owner's delete, in one step like the real scripts.
+  async communityPrintHide(
+    printKey: string,
+    printsKey: string,
+    author: string,
+    category: string
+  ): Promise<number> {
+    const print = this.hashes.get(printKey);
+    if (print?.get('status') !== 'live') return 0;
+    print.set('status', 'hidden').set('hiddenReason', 'reports');
+    print.set('hiddenReasonCategory', category);
+    this.zsets.get(printsKey)?.delete(author);
+    return 1;
+  }
+
+  async communityPrintDeleteLive(
+    printKey: string,
+    printsKey: string,
+    printedKey: string,
+    author: string,
+    designId: string
+  ): Promise<number> {
+    if (this.hashes.get(printKey)?.get('status') !== 'live') return 0;
+    this.hashes.delete(printKey);
+    this.zsets.get(printsKey)?.delete(author);
+    this.sets.get(printedKey)?.delete(designId);
+    return 1;
   }
 
   pipeline() {
@@ -253,6 +323,24 @@ function webpBase64(width = 800, height = 600): string {
   return Buffer.concat([header, Buffer.from('WEBP', 'latin1'), payload]).toString('base64');
 }
 
+/** Refuses a taken path and adds the suffix, as the real store does. Gives the stored URLs. */
+function useBlobStore(): Set<string> {
+  const stored = new Set<string>();
+  let puts = 0;
+  mocks.put.mockImplementation(async (path: string, _body: Buffer, options: PutCommandOptions) => {
+    puts += 1;
+    const name = options.addRandomSuffix ? path.replace('.webp', `-r${puts}.webp`) : path;
+    const url = `https://blob.example/${name}`;
+    if (stored.has(url)) throw new Error('This blob already exists');
+    stored.add(url);
+    return { url };
+  });
+  mocks.del.mockImplementation(async (urls: string[]) => {
+    for (const url of urls) stored.delete(url);
+  });
+  return stored;
+}
+
 function validPrintBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     authorName: 'Casey',
@@ -290,6 +378,7 @@ function signedInAs(userId: string): void {
   mocks.requireSession.mockResolvedValue({ userId, token: 'tok' });
   mocks.readSessionCookie.mockReturnValue('tok');
   mocks.readSession.mockResolvedValue({ userId, token: 'tok' });
+  redis.strings.set(sessionKey('tok'), '{}');
 }
 
 /**
@@ -433,6 +522,54 @@ describe('PUT (create)', () => {
     expect(mocks.del).toHaveBeenCalledWith([expect.stringContaining('community/prints/')]);
     spy.mockRestore();
   });
+
+  it('leaves no photo behind when one upload fails, and takes the same request again', async () => {
+    const stored = useBlobStore();
+    const upload = mocks.put.getMockImplementation();
+    const landed: string[] = [];
+    let calls = 0;
+    mocks.put.mockImplementation(async (...args: unknown[]) => {
+      calls += 1;
+      if (calls === 2) throw new Error('blob store down');
+      // The third one lands after the failure.
+      if (calls === 3) await new Promise((resolve) => setTimeout(resolve, 5));
+      const blob = (await upload?.(...args)) as { url: string };
+      landed.push(blob.url);
+      return blob;
+    });
+    const request = {
+      method: 'PUT',
+      body: validPrintBody({ photos: [webpBase64(), webpBase64(400, 400), webpBase64(500, 500)] }),
+    };
+
+    const failed = await handle(request);
+
+    expect(failed._status).toBe(500);
+    expect(landed).toHaveLength(2);
+    expect(mocks.del).toHaveBeenCalledWith(landed);
+    expect(stored.size).toBe(0);
+    expect(redis.hashes.has(communityPrintKey(DESIGN_ID, authorIdFor(USER_ID)))).toBe(false);
+
+    const retried = await handle(request);
+
+    expect(retried._status).toBe(201);
+    const { photos } = (retried._body as { print: { photos: string[] } }).print;
+    expect(photos).toHaveLength(3);
+    expect(photos).toEqual([...stored]);
+  });
+
+  it('takes the same request again when the photos of a failed one could not be deleted', async () => {
+    const stored = useBlobStore();
+    mocks.del.mockRejectedValue(new Error('blob store down'));
+    const spy = vi.spyOn(redis, 'hset').mockRejectedValueOnce(new Error('redis down'));
+    const request = { method: 'PUT', body: validPrintBody({ photos: [webpBase64()] }) };
+
+    expect((await handle(request))._status).toBe(500);
+    expect(stored.size).toBe(1);
+
+    expect((await handle(request))._status).toBe(201);
+    spy.mockRestore();
+  });
 });
 
 describe('PUT (edit)', () => {
@@ -574,6 +711,25 @@ describe('PUT (edit)', () => {
     expect(mocks.put).toHaveBeenCalledTimes(1);
   });
 
+  it('gives each photo its own copy when only some of a batch have one', async () => {
+    const res = await handle({
+      method: 'PUT',
+      body: validPrintBody({
+        photos: [
+          { photo: webpBase64(1200, 900), thumb: webpBase64(400, 300) },
+          webpBase64(1000, 800),
+          { photo: webpBase64(900, 700), thumb: webpBase64(300, 200) },
+        ],
+      }),
+    });
+
+    const { print } = res._body as { print: { photos: string[]; photoThumbs: string[] } };
+    const endings = (urls: string[]) =>
+      urls.map((url) => url.match(/-1-\d(-t)?\.webp$/)?.[0] ?? '');
+    expect(endings(print.photos)).toEqual(['-1-0.webp', '-1-1.webp', '-1-2.webp']);
+    expect(endings(print.photoThumbs)).toEqual(['-1-0-t.webp', '', '-1-2-t.webp']);
+  });
+
   it('keeps each copy with its own photo across a reorder-plus-add edit', async () => {
     // The two lists are rebuilt in one pass from the same entry precisely so
     // they cannot drift; this is the edit that would expose it if they did.
@@ -671,6 +827,109 @@ describe('PUT (edit)', () => {
     const rolledBack = (mocks.del.mock.calls[0] as [string[]])[0];
     expect(rolledBack).toHaveLength(2);
     expect(rolledBack.some((url) => url.includes('-t.webp'))).toBe(true);
+  });
+
+  it('refuses an edit while another one runs, so that neither deletes what the other keeps', async () => {
+    const stored = useBlobStore();
+    await seedOwnPrint([webpBase64()]);
+    const photosNow = () =>
+      JSON.parse(
+        redis.hashes.get(communityPrintKey(DESIGN_ID, authorIdFor(USER_ID)))?.get('photos') ?? '[]'
+      ) as string[];
+    const [kept] = photosNow();
+
+    const answers = await Promise.all([
+      handle({ method: 'PUT', body: validPrintBody({ photos: [webpBase64(900, 700)] }) }),
+      handle({ method: 'PUT', body: validPrintBody({ photos: [kept, webpBase64(700, 900)] }) }),
+    ]);
+
+    expect(answers.map((res) => res._status).sort()).toEqual([200, 409]);
+    expect([...stored].sort()).toEqual([...photosNow()].sort());
+
+    // The one that was refused goes through afterwards.
+    const again = await handle({ method: 'PUT', body: validPrintBody({ photos: photosNow() }) });
+    expect(again._status).toBe(200);
+  });
+
+  it.each([true, false])(
+    'keeps the new photos of an edit that was saved but not confirmed (record readable: %s)',
+    async (readable) => {
+      const stored = useBlobStore();
+      const author = await seedOwnPrint([webpBase64()]);
+      const save = redis.communityPrintSave.bind(redis);
+      redis.communityPrintSave = async (...args) => {
+        await save(...args);
+        if (!readable) redis.hgetall = vi.fn().mockRejectedValue(new Error('redis down'));
+        throw new Error('connection lost');
+      };
+
+      const res = await handle({
+        method: 'PUT',
+        body: validPrintBody({ photos: [webpBase64(900, 700)] }),
+      });
+
+      expect(res._status).toBe(500);
+      const photos = redis.hashes.get(communityPrintKey(DESIGN_ID, author))?.get('photos');
+      const [photo] = JSON.parse(photos ?? '[]') as string[];
+      expect([...stored]).toContain(photo);
+    }
+  );
+
+  it.each([true, false])(
+    'saves nothing for an account that is deleted during the upload (edit: %s)',
+    async (edit) => {
+      const stored = useBlobStore();
+      const author = edit
+        ? await seedOwnPrint([webpBase64()])
+        : (deriveAuthorPublicId(USER_ID) ?? '');
+      const key = communityPrintKey(DESIGN_ID, author);
+      const before = [...stored];
+      const upload = mocks.put.getMockImplementation();
+      mocks.put.mockImplementationOnce(async (...args: unknown[]) => {
+        // What the deletion does, in its order: the sessions, then the reports.
+        redis.strings.delete(sessionKey('tok'));
+        redis.hashes.delete(key);
+        redis.zsets.get(communityPrintsKey(DESIGN_ID))?.delete(author);
+        redis.sets.delete(communityPrintedKey(USER_ID));
+        return (await upload?.(...args)) as unknown;
+      });
+
+      const res = await handle({
+        method: 'PUT',
+        body: validPrintBody({ photos: [webpBase64(900, 700)] }),
+      });
+
+      expect(res._status).toBe(401);
+      expect(redis.hashes.has(key)).toBe(false);
+      expect(redis.zsets.get(communityPrintsKey(DESIGN_ID))?.has(author) ?? false).toBe(false);
+      expect(redis.sets.has(communityPrintedKey(USER_ID))).toBe(false);
+      expect([...stored]).toEqual(before);
+    }
+  );
+
+  it('leaves a print hidden when reports hide it during an edit', async () => {
+    const author = await seedOwnPrint([webpBase64()]);
+    const key = communityPrintKey(DESIGN_ID, author);
+    mocks.put.mockImplementationOnce(async (path: string) => {
+      await redis.hset(key, { status: 'hidden' });
+      await redis.zrem(communityPrintsKey(DESIGN_ID), author);
+      return { url: `https://blob.example/${path}` };
+    });
+
+    await handle({ method: 'PUT', body: validPrintBody({ photos: [webpBase64(900, 700)] }) });
+
+    expect(redis.hashes.get(key)?.get('status')).toBe('hidden');
+    expect(redis.zsets.get(communityPrintsKey(DESIGN_ID))?.has(author)).toBe(false);
+  });
+
+  it('keeps no photo when the reports on the print cannot be read', async () => {
+    const stored = useBlobStore();
+    redis.scard = vi.fn(async () => {
+      throw new Error('redis down');
+    });
+    const res = await handle({ method: 'PUT', body: validPrintBody({ photos: [webpBase64()] }) });
+    expect(res._status).toBe(500);
+    expect([...stored]).toEqual([]);
   });
 
   it('rejects a kept URL that does not belong to this print', async () => {
@@ -804,6 +1063,38 @@ describe('DELETE', () => {
     expect(mocks.del).toHaveBeenCalledWith([expect.stringContaining('community/prints/')]);
   });
 
+  it('gives a new post after a delete new photo addresses', async () => {
+    useBlobStore();
+    const request = {
+      method: 'PUT',
+      body: validPrintBody({
+        photos: [{ photo: webpBase64(1200, 900), thumb: webpBase64(400, 300) }],
+      }),
+    };
+    type Posted = { print: { photos: string[]; photoThumbs: string[] } };
+    const first = (await handle(request))._body as Posted;
+
+    expect((await handle({ method: 'DELETE' }))._status).toBe(200);
+    const second = (await handle(request))._body as Posted;
+
+    // The CDN can still hold the old picture under the old address.
+    expect(second.print.photos[0]).not.toBe(first.print.photos[0]);
+    expect(second.print.photoThumbs[0]).not.toBe(first.print.photoThumbs[0]);
+  });
+
+  it('refuses a delete while an edit of the same print runs', async () => {
+    await handle({ method: 'PUT', body: validPrintBody({ photos: [webpBase64()] }) });
+    const lock = communityPrintLockKey(DESIGN_ID, authorIdFor(USER_ID));
+    redis.strings.set(lock, 'the edit');
+    mocks.del.mockClear();
+
+    expect((await handle({ method: 'DELETE' }))._status).toBe(409);
+    expect(mocks.del).not.toHaveBeenCalled();
+
+    redis.strings.delete(lock);
+    expect((await handle({ method: 'DELETE' }))._status).toBe(200);
+  });
+
   it('drops the design cover when the promoted photo is deleted with the print', async () => {
     await handle({ method: 'PUT', body: validPrintBody({ photos: [webpBase64()] }) });
     const author = authorIdFor(USER_ID);
@@ -914,6 +1205,25 @@ describe('DELETE', () => {
       expect(redis.zsets.get(communityPrintsKey(DESIGN_ID))?.has(author)).toBeFalsy();
     });
 
+    // The report read the print before its owner deleted it, so there is nothing
+    // to hide while the photos of the new one upload.
+    it('re-creates as hidden when the last report arrives during the upload', async () => {
+      const author = authorIdFor(USER_ID);
+      const reports = new Set(Array.from({ length: REPORT_THRESHOLD - 1 }, (_, i) => `r-${i}`));
+      redis.sets.set(communityPrintReportsKey(DESIGN_ID, author), reports);
+      const upload = mocks.put.getMockImplementation();
+      mocks.put.mockImplementationOnce(async (...args: unknown[]) => {
+        reports.add('last');
+        return (await upload?.(...args)) as unknown;
+      });
+
+      const res = await handle({ method: 'PUT', body: validPrintBody({ photos: [webpBase64()] }) });
+
+      expect(res._body).toMatchObject({ print: { status: 'hidden' }, count: 0 });
+      expect(redis.hashes.get(communityPrintKey(DESIGN_ID, author))?.get('status')).toBe('hidden');
+      expect(redis.zsets.get(communityPrintsKey(DESIGN_ID))?.has(author)).toBeFalsy();
+    });
+
     it('re-creates as live when the reporter set is below threshold', async () => {
       const author = await seedHiddenOwnPrint();
       redis.sets.set(communityPrintReportsKey(DESIGN_ID, author), new Set(['reporter-0']));
@@ -999,6 +1309,52 @@ describe('POST report', () => {
     // The hash survives so the dedupe holds, but it leaves the zset and count.
     expect(redis.zsets.get(communityPrintsKey(DESIGN_ID))?.has(target)).toBe(false);
     expect(redis.hashes.get(communityDesignKey(DESIGN_ID))?.get('prints')).toBe('0');
+  });
+
+  it('leaves nothing of a print that its owner deletes while a report comes in', async () => {
+    const target = await seedOtherUsersPrint([webpBase64()]);
+    seedReporters(target, REPORT_THRESHOLD - 1);
+    const count = redis.scard.bind(redis);
+    redis.scard = async (key) => {
+      redis.scard = count;
+      signedInAs(OTHER_USER_ID);
+      expect((await handle({ method: 'DELETE' }))._status).toBe(200);
+      return count(key);
+    };
+
+    const res = await handle({
+      method: 'POST',
+      body: { action: 'report', printer: target, reason: 'spam' },
+    });
+
+    expect(res._status).toBe(200);
+    expect(redis.hashes.has(communityPrintKey(DESIGN_ID, target))).toBe(false);
+    expect(redis.zsets.get(communityPrintsKey(DESIGN_ID))?.has(target)).toBe(false);
+  });
+
+  it('keeps a print that reports hide while its owner deletes it', async () => {
+    const stored = useBlobStore();
+    const target = await seedOtherUsersPrint([webpBase64()]);
+    seedReporters(target, REPORT_THRESHOLD - 1);
+    const before = [...stored];
+    const key = communityPrintKey(DESIGN_ID, target);
+    const read = redis.hgetall.bind(redis);
+    redis.hgetall = async (asked) => {
+      const print = await read(asked);
+      if (asked !== key) return print;
+      redis.hgetall = read;
+      signedInAs(USER_ID);
+      await handle({ method: 'POST', body: { action: 'report', printer: target, reason: 'spam' } });
+      return print;
+    };
+
+    signedInAs(OTHER_USER_ID);
+    const res = await handle({ method: 'DELETE' });
+
+    expect(res._status).toBe(409);
+    expect((res._body as { code: string }).code).toBe('UNDER_REVIEW');
+    expect(redis.hashes.get(key)?.get('status')).toBe('hidden');
+    expect([...stored]).toEqual(before);
   });
 
   it("drops the design cover when the promoted photo's print is hidden", async () => {

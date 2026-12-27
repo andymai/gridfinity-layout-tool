@@ -72,9 +72,9 @@ describe('designAdapter.list', () => {
     expect(items[1].payload).toEqual({ name: 'Beta', params: {} });
   });
 
-  it('returns [] when listDesigns errors', async () => {
+  it('rejects when storage cannot be read, so that it does not look empty', async () => {
     listDesignsMock.mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
-    expect(await designAdapter.list()).toEqual([]);
+    await expect(designAdapter.list()).rejects.toThrow('listDesigns failed');
   });
 });
 
@@ -94,6 +94,14 @@ describe('designAdapter.get', () => {
     expect(item?.payload).toEqual({ name: 'My Bin', params: {} });
   });
 });
+
+it.each(['get', 'preparePush'] as const)(
+  '%s rejects when storage cannot be read, so that the edit stays queued',
+  async (read) => {
+    loadDesignMock.mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
+    await expect(designAdapter[read]?.('d1')).rejects.toThrow('loadDesign failed for d1');
+  }
+);
 
 describe('designAdapter kinds that stay local', () => {
   function toolRackDesign(id: string): SavedDesign {

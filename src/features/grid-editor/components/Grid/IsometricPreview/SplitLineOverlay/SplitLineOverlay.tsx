@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Line } from '@react-three/drei';
 import * as THREE from 'three';
 import type { BedCapacity } from '@/core/constants';
+import type { BoxReach } from '@/shared/hooks/useBinGeometry';
 import { getSplitPositions } from '@/shared/utils/splitPositions';
 
 // Hoisted constant to avoid allocation on every render
@@ -15,6 +16,8 @@ interface SplitLineOverlayProps {
   depth: number;
   height: number;
   maxGridUnits: Pick<BedCapacity, 'width' | 'depth' | 'pieces'>;
+  /** How far the rim stands past the footprint, which the lines cross to its edges. */
+  rim?: BoxReach;
   opacity: number;
 }
 
@@ -41,6 +44,7 @@ export const SplitLineOverlay = memo(function SplitLineOverlay({
   depth,
   height,
   maxGridUnits,
+  rim,
   opacity,
 }: SplitLineOverlayProps) {
   // Only render if bin is oversized
@@ -68,8 +72,8 @@ export const SplitLineOverlay = memo(function SplitLineOverlay({
         <Line
           key={`x-${i}`}
           points={[
-            [x + splitX, y, topZ],
-            [x + splitX, y + depth, topZ],
+            [x + splitX, y - (rim?.front ?? 0), topZ],
+            [x + splitX, y + depth + (rim?.back ?? 0), topZ],
           ]}
           color={AMBER_COLOR}
           lineWidth={1.5}
@@ -87,8 +91,8 @@ export const SplitLineOverlay = memo(function SplitLineOverlay({
         <Line
           key={`y-${i}`}
           points={[
-            [x, y + splitY, topZ],
-            [x + width, y + splitY, topZ],
+            [x - (rim?.left ?? 0), y + splitY, topZ],
+            [x + width + (rim?.right ?? 0), y + splitY, topZ],
           ]}
           color={AMBER_COLOR}
           lineWidth={1.5}

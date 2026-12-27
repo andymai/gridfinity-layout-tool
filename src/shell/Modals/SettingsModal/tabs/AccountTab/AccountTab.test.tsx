@@ -4,8 +4,9 @@ import { act, render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { AccountTab } from './AccountTab';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useSyncStatusStore } from '@/core/sync/status';
-import { useSettingsStore } from '@/core/store';
+import { useSettingsStore, useToastStore } from '@/core/store';
 import { resetAllStores } from '@/test/testUtils';
+import type * as SessionApi from '@/core/sync/session/sessionApi';
 import {
   getEmailConsentUserId,
   setEmailConsentUserId,
@@ -17,11 +18,17 @@ vi.mock('@/core/sync/signOut', () => ({
 vi.mock('@/core/sync/deleteAccount', () => ({
   runDeleteAccount: vi.fn().mockResolvedValue({ status: 'deleted' }),
 }));
+vi.mock('@/core/sync/session/sessionApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof SessionApi>()),
+  getMe: vi.fn(),
+}));
 vi.mock('@/core/sync/adapters/layoutAdapter', () => ({ layoutAdapter: {} }));
 vi.mock('@/features/bin-designer/sync/designAdapter', () => ({ designAdapter: {} }));
 
+import { useUnfinishedDeletion } from '@/shell/sync/unfinishedDeletion';
 import { runSignOut } from '@/core/sync/signOut';
 import { runDeleteAccount } from '@/core/sync/deleteAccount';
+import { getMe, type SessionUser } from '@/core/sync/session/sessionApi';
 
 describe('AccountTab', () => {
   beforeEach(() => {
@@ -202,6 +209,21 @@ describe('AccountTab', () => {
     expect(screen.getByText(/quota exceeded/)).toBeTruthy();
   });
 
+  it.each([
+    [false, 'Last error: This device could not sync everything (Baseplates). It will try again.'],
+    [
+      true,
+      'Last error: This device is out of storage space, so it could not sync everything (Baseplates). Free up space.',
+    ],
+  ])('says what this device could not store (disk full: %s)', (isDeviceFull, text) => {
+    useSyncStatusStore.setState({
+      state: 'error',
+      lastError: { kind: 'baseplates', isDeviceFull },
+    });
+    render(<AccountTab />);
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
   it('offers product emails off by default, and records the opt-in', () => {
     useSessionStore.setState({
       status: 'authenticated',
@@ -246,6 +268,132 @@ describe('AccountTab', () => {
     render(<AccountTab />);
     fireEvent.click(screen.getByRole('button', { name: /delete account/i }));
     await vi.waitFor(() => expect(getEmailConsentUserId()).toBe(''));
+  });
+
+  describe('after a deletion', () => {
+    const USER: SessionUser = { userId: 'u1', provider: 'google', email: 'a@x' };
+    const UNFINISHED = /isn't completely deleted.*Sign in again/;
+
+    const FAILED = { status: 'error', message: 'Failed to fetch' } as const;
+
+    async function deleteAccount(): Promise<void> {
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+      });
+    }
+
+    async function signOut(): Promise<void> {
+      vi.mocked(runSignOut).mockImplementationOnce(async ({ onAnonymous }) => {
+        onAnonymous();
+        return { status: 'kept' };
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+      });
+    }
+
+    beforeEach(() => {
+      useSessionStore.setState({ status: 'authenticated', user: USER });
+      useUnfinishedDeletion.setState({ isUnfinished: false });
+      vi.mocked(getMe).mockResolvedValue(null);
+    });
+
+    it('says next to the sign-in buttons that an unfinished one needs a repeat, and focuses that', async () => {
+      vi.mocked(runDeleteAccount).mockResolvedValueOnce({
+        status: 'error',
+        message: '/api/sync/account DELETE failed (500)',
+      });
+      render(<AccountTab />);
+      await deleteAccount();
+
+      const notice = screen.getByRole('alert');
+      expect(notice).toHaveTextContent(UNFINISHED);
+      expect(notice).not.toHaveTextContent(/api|500/);
+      expect(notice).toHaveFocus();
+      expect(screen.getByRole('button', { name: /sign in with google/i })).toBeTruthy();
+      expect(useToastStore.getState().toasts).toEqual([]);
+    });
+
+    it('shows an unfinished one again when the tab opens again, and leaves the focus', async () => {
+      vi.mocked(runDeleteAccount).mockResolvedValueOnce(FAILED);
+      render(<AccountTab />);
+      await deleteAccount();
+      cleanup();
+
+      render(<AccountTab />);
+      expect(screen.getByRole('alert')).toHaveTextContent(UNFINISHED);
+      expect(document.body).toHaveFocus();
+    });
+
+    it('shows no unfinished one after a new sign-in, also with the tab closed meanwhile', async () => {
+      vi.mocked(runDeleteAccount).mockResolvedValueOnce(FAILED);
+      render(<AccountTab />);
+      await deleteAccount();
+      cleanup();
+      act(() => useSessionStore.getState().setAuthenticated({ ...USER }));
+      act(() => useSessionStore.getState().setAnonymous());
+
+      render(<AccountTab />);
+      expect(screen.getByRole('button', { name: /sign in with google/i })).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('keeps the person signed in, with a plain message, when the server does not answer', async () => {
+      vi.mocked(runDeleteAccount).mockResolvedValueOnce(FAILED);
+      vi.mocked(getMe).mockRejectedValue(new TypeError('Failed to fetch'));
+      render(<AccountTab />);
+      await deleteAccount();
+
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(useToastStore.getState().toasts).toMatchObject([
+        { type: 'error', message: expect.stringMatching(/Check your connection/) },
+      ]);
+      expect(useToastStore.getState().toasts[0].message).not.toMatch(/fetch/);
+
+      // The answer got lost, and a later request finds the session ended.
+      act(() => useSessionStore.getState().setAnonymous());
+      expect(screen.getByRole('alert')).toHaveTextContent(UNFINISHED);
+    });
+
+    it('says nothing at a normal sign-out when the server did not start', async () => {
+      vi.mocked(runDeleteAccount).mockResolvedValueOnce(FAILED);
+      vi.mocked(getMe).mockImplementation(async () => ({ ...USER }));
+      render(<AccountTab />);
+      await deleteAccount();
+      expect(useToastStore.getState().toasts).toMatchObject([
+        { type: 'error', message: expect.stringMatching(/Check your connection/) },
+      ]);
+
+      await signOut();
+      expect(screen.getByRole('button', { name: /sign in with google/i })).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('heading', { name: 'Account' })).not.toHaveFocus();
+    });
+
+    it('says nothing at a normal sign-out when a later answer still names the person', async () => {
+      vi.mocked(runDeleteAccount).mockResolvedValueOnce(FAILED);
+      vi.mocked(getMe).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      vi.mocked(getMe).mockImplementation(async () => ({ ...USER }));
+      render(<AccountTab />);
+      await deleteAccount();
+      await act(() => useSessionStore.getState().refresh());
+
+      await signOut();
+      expect(screen.getByRole('button', { name: /sign in with google/i })).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('moves the focus to the heading when the account is gone', async () => {
+      vi.mocked(runDeleteAccount).mockImplementationOnce(async ({ onAnonymous }) => {
+        onAnonymous();
+        return { status: 'deleted' };
+      });
+      render(<AccountTab />);
+      await deleteAccount();
+
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('heading', { name: 'Account' })).toHaveFocus();
+    });
   });
 
   it('hides product emails when signed out', () => {

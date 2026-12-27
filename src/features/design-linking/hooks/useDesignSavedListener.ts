@@ -18,17 +18,18 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { pulseBins } from '@/core/store/binPulse';
 import { isOk } from '@/core/result';
-import { batch } from '@/core/cqrs';
+import { batch, joinUndoStep } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useLatestRef, useLayoutRef } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
-import { useCustomBins } from '@/features/bin-designer';
+import { earlierFootprints, useCustomBins } from '@/features/bin-designer';
 import type { BinCellMask, BinId, LayoutId } from '@/core/types';
 import { sameCellMask, wellFormedCellMask } from '@/shared/utils/binShape';
 import { hasDesignFootprint } from '@/shared/utils/placementTurn';
 import { asAutomatic } from '../domain/automaticEdit';
 import { onSyncEvent } from '../events';
 import type { DesignSavedEvent } from '../events';
+import { heldDesigns } from '../events/heldResizes';
 import { useLinkingStore } from '../store';
 import {
   getLinkedDesignIds,
@@ -38,12 +39,21 @@ import {
   createBinSyncUpdate,
   planSiblingCascade,
   resizeOrder,
+  acrossTurn,
+  forgetShapedIn,
+  resizesIn,
+  stepOfShape,
   syncDeclineKey,
 } from '../domain';
 
 interface ShapesSeen {
   readonly layoutId: LayoutId | null;
-  readonly masks: ReadonlyMap<string, string>;
+  readonly shapes: ReadonlyMap<string, ShapeSeen>;
+}
+
+interface ShapeSeen {
+  readonly mask: string;
+  readonly size: string;
 }
 
 const maskKey = (mask: BinCellMask | undefined): string =>
@@ -71,28 +81,45 @@ export function useDesignSavedListener(): void {
   // refresh fills in masks and sends no event. A bin that is not on the
   // design's footprint keeps its shape, since the new mask would not apply to it.
   useEffect(() => {
-    const masks = new Map(registry.map((ref) => [ref.id, maskKey(ref.cellMask)]));
+    const shapes = new Map(
+      registry.map((ref) => [
+        ref.id,
+        { mask: maskKey(ref.cellMask), size: `${ref.width}x${ref.depth}` },
+      ])
+    );
     const seen = shapesSeen.current;
-    shapesSeen.current = { layoutId: activeLayoutId, masks };
+    shapesSeen.current = { layoutId: activeLayoutId, shapes };
     if (activeLayoutId === SHARED_PREVIEW_ID) return;
     const opened = seen === null || seen.layoutId !== activeLayoutId;
     const refs = new Map(registry.map((ref) => [ref.id, ref]));
     const stale = layoutRef.current.bins.flatMap((bin) => {
       const ref = bin.linkedDesignId === undefined ? undefined : refs.get(bin.linkedDesignId);
       if (ref === undefined || !hasDesignFootprint(bin, ref)) return [];
-      if (!opened && seen.masks.get(ref.id) === masks.get(ref.id)) return [];
+      const old = opened ? undefined : seen.shapes.get(ref.id);
+      const now = shapes.get(ref.id);
+      if (!opened && old?.mask === now?.mask) return [];
       const shape = wellFormedCellMask(ref.cellMask) ?? null;
-      return sameCellMask(wellFormedCellMask(bin.cellMask), shape) ? [] : [{ id: bin.id, shape }];
+      if (sameCellMask(wellFormedCellMask(bin.cellMask), shape)) return [];
+      const step = old && stepOfShape(ref.id, ref);
+      return [{ id: bin.id, shape, step }];
     });
+    for (const [id, now] of shapes) {
+      const old = seen?.shapes.get(id);
+      if (old?.size !== now.size || old.mask !== now.mask) forgetShapedIn(id);
+    }
     if (stale.length === 0) return;
     const updated: BinId[] = [];
-    asAutomatic(() =>
-      batch(() => {
-        for (const { id, shape } of stale) {
-          if (isOk(updateBinRef.current(id, { cellMask: shape }))) updated.push(id);
-        }
-      })
-    );
+    const reshape = (bins: typeof stale): void => {
+      for (const { id, shape } of bins) {
+        if (isOk(updateBinRef.current(id, { cellMask: shape }))) updated.push(id);
+      }
+    };
+    asAutomatic(() => {
+      // A bin that just took the new size has a step that is not complete without the shape.
+      for (const step of new Set(stale.map((bin) => bin.step))) {
+        joinUndoStep(step, () => reshape(stale.filter((bin) => bin.step === step)));
+      }
+    });
     // No toast: this pass also runs when the startup refresh fills in masks.
     pulseBins(updated);
     const refused = stale.length - updated.length;
@@ -105,17 +132,22 @@ export function useDesignSavedListener(): void {
   }, [registry, activeLayoutId, layoutRef, updateBinRef, addToastRef, tRef]);
 
   useEffect(() => {
-    function handleDesignSaved(event: Pick<DesignSavedEvent, 'designId' | 'dimensions'>): void {
+    function handleDesignSaved(event: Omit<DesignSavedEvent, 'type'>): void {
+      // useBinResizedListener is about to give the design the size of its bin.
+      if (heldDesigns().has(event.designId)) return;
       const layout = layoutRef.current;
+      const { fromResize } = event;
+      if (fromResize?.restored) return;
       const linkedBins = getBinsLinkedToDesign(layout.bins, event.designId);
       if (linkedBins.length === 0) return;
+      const footprints = [event.dimensions, ...earlierFootprints(event.designId)];
 
       const {
         syncable: binsNeedingSync,
         locked: lockedBins,
         eligibility,
         allEligible,
-      } = planSiblingCascade(linkedBins, event.dimensions, layout);
+      } = planSiblingCascade(linkedBins, event.dimensions, layout, footprints);
       if (binsNeedingSync.length === 0) {
         if (lockedBins.length > 0) {
           addToastRef.current({
@@ -130,13 +162,20 @@ export function useDesignSavedListener(): void {
       }
 
       if (allEligible) {
-        const syncUpdate = createBinSyncUpdate(event.dimensions);
         const updated: BinId[] = [];
-        batch(() => {
-          for (const bin of resizeOrder(binsNeedingSync, event.dimensions, layout)) {
-            if (isOk(updateBinRef.current(bin.id, syncUpdate))) updated.push(bin.id);
+        const resizeAll = (): void => {
+          for (const bin of resizeOrder(binsNeedingSync, event.dimensions, layout, footprints)) {
+            const size = acrossTurn(event.dimensions, bin, footprints);
+            if (isOk(updateBinRef.current(bin.id, createBinSyncUpdate(size)))) updated.push(bin.id);
           }
-        });
+        };
+        // A step that stored a size of its own has given it to the bins already.
+        const hasOwnSize = (step: number): boolean => {
+          const resize = resizesIn(step).get(event.designId);
+          return (resize?.stored ?? resize?.importedStored) !== undefined;
+        };
+        if (fromResize) joinUndoStep(fromResize.step, resizeAll, hasOwnSize);
+        else batch(resizeAll);
         pulseBins(updated);
         const refused = binsNeedingSync.length - updated.length;
         const name =
@@ -191,8 +230,7 @@ export function useDesignSavedListener(): void {
         extractBinDimensions(binsNeedingSync[0])
       );
       // Scope the prompt to the bins that actually need it. A bin that already
-      // fits rotated must not be offered up: syncing rewrites it to the design's
-      // axis order, which is a real resize that can fail eligibility and unlink
+      // fits rotated must not be offered up: the check can then fail and unlink
       // a bin that was fine.
       const binIds = binsNeedingSync.map((b) => b.id);
 

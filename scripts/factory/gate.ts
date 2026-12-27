@@ -40,7 +40,7 @@ import {
   gh,
   ghJson,
   ghLines,
-  labeledTimes,
+  countRounds,
   listReviews,
   mainFailingChecks,
   note,
@@ -270,7 +270,7 @@ function evaluateCommit(
   mainFailing: readonly string[]
 ): Evaluation {
   const latest = gateRuns(sha).at(0);
-  const agents = pulls.filter((pr) => isAgentPr(pr, repo(), config));
+  const agents = pulls.filter((pr) => isAgentPr(pr, repo()));
   if (agents.length === 0) {
     publishGate(sha, latest, commitGate(sha, []));
     return { actions: [], wakeAt: null };
@@ -293,7 +293,7 @@ function evaluateCommit(
     // A merge to main triggers no event on this PR, so read the state again soon.
     if (state === null) wakes.push(Date.now() + MERGEABLE_RETRY_MIN * 60_000);
     const mergeRounds = comments.filter(isMergeRound).length;
-    const roundsUsed = labeledTimes(pr.number, LABEL.fixing).length - mergeRounds;
+    const roundsUsed = countRounds(pr.number, LABEL.fixing) - mergeRounds;
     const base = state === false ? mergeBase(sha) : null;
     const input = {
       agent: true,

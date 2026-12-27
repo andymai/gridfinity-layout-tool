@@ -22,7 +22,7 @@ import type {
   ThreadingInfo,
   MeshImportOutcome,
 } from './bridgeTypes';
-import { WorkerRequestError } from './bridgeTypes';
+import { WorkerCrashedError, WorkerRequestError } from './bridgeTypes';
 import type { RequestMetrics } from './requestMetrics';
 import type { WorkerResetReason } from '@/shared/generation/generationMetrics';
 
@@ -31,7 +31,7 @@ export interface MessageHandlerContext {
   initPromise: Promise<void> | null;
   threadingInfo: ThreadingInfo | null;
   currentRequestId: string | null;
-  isWarming: boolean;
+  warmRequestId: string | null;
   pendingResolve: ((result: GenerationResult) => void) | null;
   pendingReject: ((error: Error) => void) | null;
   onProgress: ProgressCallback | null;
@@ -88,7 +88,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
 
     for (const pending of ctx.pendingExports.values()) {
       ctx.clearExportTimer(pending);
-      pending.reject(new Error(message));
+      pending.reject(new WorkerCrashedError(message));
     }
     ctx.pendingExports.clear();
 
@@ -122,10 +122,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
         break;
 
       case 'WARM_DONE':
-        ctx.isWarming = false;
-        break;
-
-      case 'CLEANUP_DONE':
+        if (response.requestId === ctx.warmRequestId) ctx.warmRequestId = null;
         break;
 
       case 'ESTIMATE_RESULT':
@@ -312,6 +309,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
 
       case 'ERROR': {
         const error = new WorkerRequestError(response.error, response.errorCode, response.causes);
+        if (response.requestId === ctx.warmRequestId) ctx.warmRequestId = null;
         if (response.requestId === ctx.currentRequestId && ctx.pendingReject) {
           const reject = ctx.pendingReject;
           ctx.clearPending();
@@ -373,6 +371,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
       case 'SPLIT_EXPORT_RESULT':
         ctx.resolveExport('split', response.requestId, {
           pieces: response.pieces,
+          labelTextOverflow: response.labelTextOverflow,
         });
         break;
 

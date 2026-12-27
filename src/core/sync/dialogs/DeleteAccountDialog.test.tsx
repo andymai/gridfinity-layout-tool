@@ -41,4 +41,33 @@ describe('DeleteAccountDialog', () => {
     );
     expect(screen.getByText(/"count":5/)).toBeInTheDocument();
   });
+
+  it('names no number when some of what is here could not be read', () => {
+    render(
+      <DeleteAccountDialog isOpen={true} localCount={null} onConfirm={vi.fn()} onCancel={vi.fn()} />
+    );
+    expect(screen.getByText('syncDialog.deleteAccount.localNoteUncounted')).toBeInTheDocument();
+  });
+
+  it('cannot be closed or confirmed again while the deletion runs, and says so', () => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <DeleteAccountDialog
+        isOpen={true}
+        localCount={3}
+        isDeleting
+        onConfirm={onConfirm}
+        onCancel={onCancel}
+      />
+    );
+    expect(screen.getByText('syncDialog.deleteAccount.deleting')).toHaveFocus();
+    fireEvent.click(screen.getByText('syncDialog.deleteAccount.confirm'));
+    fireEvent.click(screen.getByText('common.cancel'));
+    fireEvent.click(screen.getByLabelText('common.closeDialog'));
+    fireEvent.click(screen.getByTestId('dialog-overlay'));
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
 });

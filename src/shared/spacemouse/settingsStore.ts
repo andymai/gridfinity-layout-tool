@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { useShallow } from 'zustand/react/shallow';
+import { hasLocalStorage } from '@/core/storage/hasLocalStorage';
 import { LABS_STORAGE_KEY } from '@/core/store/labs';
 import { DEFAULT_SETTINGS, SPACEMOUSE_SETTINGS_STORAGE_KEY } from './constants';
 import type {
@@ -49,6 +50,24 @@ const noopStorage = {
   removeItem: () => undefined,
 };
 
+let saveError: unknown = null;
+
+/** Why the last save failed, or null when it worked. The store holds the values in both cases. */
+export const spaceMouseSaveError = (): unknown => saveError;
+
+const settingsStorage = {
+  getItem: (name: string) => localStorage.getItem(name),
+  setItem: (name: string, value: string) => {
+    try {
+      localStorage.setItem(name, value);
+      saveError = null;
+    } catch (cause) {
+      saveError = cause;
+    }
+  },
+  removeItem: (name: string) => localStorage.removeItem(name),
+};
+
 export const useSpaceMouseStore = create<SpaceMouseState>()(
   persist(
     (set) => ({
@@ -77,9 +96,7 @@ export const useSpaceMouseStore = create<SpaceMouseState>()(
     }),
     {
       name: SPACEMOUSE_SETTINGS_STORAGE_KEY,
-      storage: createJSONStorage(() =>
-        typeof localStorage !== 'undefined' ? localStorage : noopStorage
-      ),
+      storage: createJSONStorage(() => (hasLocalStorage() ? settingsStorage : noopStorage)),
       // Connection state is per-session; only the opt-in and tuning are durable.
       partialize: (s) => ({ enabled: s.enabled, settings: s.settings }),
       merge: (persisted, current) => {

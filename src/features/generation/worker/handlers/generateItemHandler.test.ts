@@ -12,9 +12,11 @@ const runGeneration = vi.fn();
 const respond = vi.fn();
 const getItemGenerator = vi.fn();
 const runExport = vi.fn();
+const runPreview = vi.fn();
 
 vi.mock('./workerContext', () => ({
   runGeneration: (...args: unknown[]) => runGeneration(...args),
+  runPreview: (...args: unknown[]) => runPreview(...args),
   respond: (...args: unknown[]) => respond(...args),
   formatError: (e: unknown) => (e instanceof Error ? e.message : String(e)),
   reportProgress: vi.fn(),
@@ -42,6 +44,12 @@ function message(): GenerateItemMessage {
 describe('handleGenerateItem', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    runPreview.mockImplementation(
+      async (_requestId: string, build: () => void, prepare: () => Promise<void>) => {
+        await prepare();
+        build();
+      }
+    );
   });
 
   it('awaits prepare() before starting the synchronous generation', async () => {
@@ -67,6 +75,14 @@ describe('handleGenerateItem', () => {
     await handleGenerateItem(message());
 
     expect(runGeneration).toHaveBeenCalledTimes(1);
+  });
+
+  it('can be cancelled as soon as its message arrives', () => {
+    getItemGenerator.mockReturnValue({ prepare: vi.fn(async () => {}), generate: vi.fn() });
+
+    void handleGenerateItem(message());
+
+    expect(runPreview).toHaveBeenCalledWith('req-1', expect.any(Function), expect.any(Function));
   });
 
   it('responds ERROR (keyed to the request) when prepare throws, without generating', async () => {

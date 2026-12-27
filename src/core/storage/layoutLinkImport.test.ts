@@ -7,7 +7,6 @@ import { listNoDesignSummaries, prepareBinParamsAsIs } from '@/test/mocks/design
 import { registerDesignStorePort, resetDesignStorePort } from './designStorePort';
 import type { DesignStorePort } from './designStorePort';
 import { importLayoutLink } from './layoutLinkImport';
-import { PLAN_LINK_NEEDS_UPDATE } from './shareUrl';
 
 const layout = createTestLayout({ name: 'Bit drawer' });
 const link = expectOk(encodeLayoutLink(layout));
@@ -85,15 +84,15 @@ describe('importLayoutLink', () => {
   it('names a damaged link, a link from a newer app and a browser that cannot inflate', async () => {
     expect(await importLayoutLink('v1.!!')).toEqual({
       layout: null,
-      errors: ['The layout link is damaged.'],
+      errors: [],
+      problem: 'malformed',
     });
     expect(await importLayoutLink(link.replace(/^v1\./, 'v99.'))).toEqual({
       layout: null,
-      errors: [PLAN_LINK_NEEDS_UPDATE],
+      errors: [],
+      problem: 'newer-version',
     });
     vi.stubGlobal('DecompressionStream', undefined);
-    expect((await importLayoutLink(link)).errors).toEqual([
-      'This browser cannot open layout links. Update the browser and try again.',
-    ]);
+    expect((await importLayoutLink(link)).problem).toBe('unsupported');
   });
 });

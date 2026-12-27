@@ -1,9 +1,7 @@
 import type { BinParams, BinStyle } from '@/features/bin-designer/types';
 import { resolveConstraints } from '@/shared/constraints';
 import { heldCutoutFillMm, reanchorCutoutFill } from '@/shared/utils/cutoutFill';
-import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
-import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
-import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
+import { withStoreSyncs } from '@/shared/utils/derivedParams';
 import {
   MASK_CELLS_PER_UNIT,
   type CellMask,
@@ -13,7 +11,6 @@ import {
 } from '@/shared/utils/cellMask';
 import type { SetParamsOptions } from '@/features/bin-designer/types/designerState';
 import { withShapeOverhang } from '@/shared/utils/bodyShape';
-import { normalizeSlant } from '@/shared/utils/slantPlan';
 
 /**
  * Resize a cellMask to match new `width × depth` (in grid units). If the
@@ -34,11 +31,6 @@ export function reshapeOrClearMask(
   if (isAllFilled(resized)) return undefined;
   if (validateMask(resized) !== null) return undefined;
   return resized;
-}
-
-/** What every store write derives from the params, in the store's order. */
-export function withStoreSyncs(params: BinParams): BinParams {
-  return withResolvedCutoutDepths(withSyncedWallDraft(normalizeSlant(withSyncedLidHeight(params))));
 }
 
 /**
@@ -62,6 +54,12 @@ export function paramsAfterSet(
     topOffset === undefined ? next : { ...next, cutoutConfig: { ...next.cutoutConfig, topOffset } };
   return loaded ? written : withShapeOverhang(params, written);
 }
+
+/** The design as the designer stores it after a change of its size. */
+export const paramsAtSize = (
+  params: BinParams,
+  { width, depth, height }: Pick<BinParams, 'width' | 'depth' | 'height'>
+): BinParams => withStoreSyncs(paramsAfterSet(params, { width, depth, height }));
 
 // A Map, so a crafted style such as `constructor` finds no inherited feature.
 const STYLE_FEATURE: ReadonlyMap<string, 'style.slotted' | 'style.solid'> = new Map([

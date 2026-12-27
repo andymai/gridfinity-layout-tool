@@ -91,6 +91,7 @@ expect_status /Version.json 404
 echo "== 6. asset headers and types"
 expect_status "/$MAIN" 200 -H 'Accept-Encoding: gzip'; expect_ct application/javascript; expect_header Cache-Control "public, max-age=31536000, immutable"; expect_header Content-Encoding gzip
 expect_status "/$MAIN" 304 -H 'If-None-Match: *'; expect_header Cache-Control "public, max-age=31536000, immutable"
+expect_status /fonts/inter-var-latin.woff2 200; expect_ct font/woff2; expect_header Cache-Control "public, max-age=31536000"
 expect_status /sw.js 200; expect_ct application/javascript; expect_header Cache-Control "public, max-age=0, must-revalidate"
 expect_status /manifest.webmanifest 200; expect_ct application/manifest+json
 expect_status /llms.txt 200; expect_ct "text/plain; charset=utf-8"

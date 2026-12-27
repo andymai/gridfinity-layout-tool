@@ -126,6 +126,8 @@ export interface UseCutoutInteractionOptions {
   readonly onAdd: (cutout: Cutout) => boolean;
   /** The board refused a shape the user placed or drew, so it can say why. */
   readonly onAddRefused?: () => void;
+  /** Makes the copies of one duplicate or paste one undo step. */
+  readonly transaction?: { readonly start: () => void; readonly commit: () => void };
   readonly onGroup?: (cutoutIds: readonly string[]) => void;
   readonly onUngroup?: (cutoutIds: readonly string[]) => void;
   /** Ctrl+Shift+D: create a repeat from the selection, or merge a pattern. */

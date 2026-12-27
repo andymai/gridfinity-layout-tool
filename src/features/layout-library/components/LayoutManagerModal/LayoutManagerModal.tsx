@@ -194,7 +194,6 @@ function LayoutManagerModalContent({
       });
 
       if (isOk(result)) {
-        // Switch to the imported layout
         await switchLayout(layoutId(result.value));
         announceToScreenReader(t('layouts.announce.imported', { name: layout.name }));
         onClose();

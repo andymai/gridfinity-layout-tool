@@ -1,21 +1,35 @@
 import { PAYLOAD_KEY } from './payloadKey';
 import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
-import { enqueue as outboxEnqueue } from './outbox';
-import { isKindServed, noteServedKinds } from './servedKinds';
+import { cancelClaims, inFlightByUser } from './claimRuns';
+import { enqueueUnlessNewer } from './outbox';
+import { GATED_KINDS, UNGATED_PULL_ORDER, isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
+import {
+  MAX_FAILURES_IN_A_ROW,
+  awaitedBaseplate,
+  countFailure,
+  openGaps,
+  reportLocalFailure,
+} from './localFailure';
+import type { Gaps } from './localFailure';
+import { pullState } from './pullState';
 import { createLogger } from '@/core/logger';
+import { extractErrorMessage } from '@/core/storage/errorUtils';
 import { ClearRefusedError } from '@/core/storage/dataCleared';
 import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
 import { runWipe } from './wipeLocal';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
 
+export { __resetForTests, cancelClaims } from './claimRuns';
+
 const log = createLogger('SyncClaim');
 
 export type AccountMismatchChoice = 'merge' | 'discard';
 export type AccountMismatchPrompt = (input: {
-  localCount: number;
+  /** Null when a counted kind could not be read. */
+  localCount: number | null;
   newUserId: string;
   newAccountLabel: string;
 }) => Promise<AccountMismatchChoice>;
@@ -81,36 +95,6 @@ interface ClaimGuard {
   write<T>(op: () => Promise<T>): Promise<T>;
 }
 
-interface ClaimRun {
-  readonly promise: Promise<ClaimResult>;
-  /** Stop the claim; settles once a write it had in progress has landed. */
-  cancel(): Promise<void>;
-}
-
-const inFlightByUser = new Map<string, ClaimRun>();
-/**
- * Every cancelled claim's write in progress and the cleanup run after it, so
- * a later cancel or claim waits for them too. Never rejects.
- */
-let cancelling: Promise<void> = Promise.resolve();
-
-/**
- * Stop every claim in flight before its next local write or queued push, and
- * settle once any write they had in progress has landed and `cleanup` has run.
- * Awaited before local data is wiped or another account's claim starts: a
- * claim resuming from a fetch, or finishing a write, would otherwise put the
- * prior account's items back. The next claim waits for `cleanup` too, so a
- * clear passed here cannot delete what that claim queues. A claim waiting on
- * the network is not waited for.
- */
-export function cancelClaims(cleanup?: () => Promise<void>): Promise<void> {
-  const writes = [...inFlightByUser.values()].map((run) => run.cancel());
-  inFlightByUser.clear();
-  const settled = Promise.all([cancelling, ...writes]).then(() => cleanup?.());
-  cancelling = settled.catch(() => undefined);
-  return settled;
-}
-
 /**
  * Merge local + cloud state once at sign-in. Single-flight per userId:
  * concurrent callers for the same user (auth flip + visibility refresh
@@ -146,7 +130,9 @@ export async function runClaim(ctx: ClaimContext): Promise<ClaimResult> {
     .then(() => execute(ctx, guard))
     .finally(() => {
       if (inFlightByUser.get(ctx.userId)?.promise === promise) inFlightByUser.delete(ctx.userId);
+      if (pullState.claiming === promise) pullState.claiming = null;
     });
+  pullState.claiming = promise;
   inFlightByUser.set(ctx.userId, {
     promise,
     cancel: () => {
@@ -155,11 +141,6 @@ export async function runClaim(ctx: ClaimContext): Promise<ClaimResult> {
     },
   });
   return promise;
-}
-
-export function __resetForTests(): void {
-  inFlightByUser.clear();
-  cancelling = Promise.resolve();
 }
 
 async function execute(ctx: ClaimContext, guard: ClaimGuard): Promise<ClaimResult> {
@@ -180,16 +161,27 @@ async function execute(ctx: ClaimContext, guard: ClaimGuard): Promise<ClaimResul
 
 async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<ClaimResult> {
   // Keyed by kind rather than one binding per kind: every step below iterates
-  // this, so adding a SyncKind cannot silently skip the claim.
-  const kinds = Object.keys(ctx.adapters) as SyncKind[];
+  // this, and `payloadKey.test.ts` checks that it holds each SyncKind.
+  const kinds: readonly SyncKind[] = [...UNGATED_PULL_ORDER, ...GATED_KINDS];
   const local = {} as Record<SyncKind, SyncableItem[]>;
-  for (const kind of kinds) local[kind] = await ctx.adapters[kind].list();
+  const unread = new Map<SyncKind, unknown>();
+  const listedAt = Date.now();
+  for (const kind of kinds) {
+    try {
+      local[kind] = await ctx.adapters[kind].list();
+    } catch (error: unknown) {
+      local[kind] = [];
+      unread.set(kind, error);
+    }
+  }
 
-  const localCount = kinds
-    .filter(isCountedKind)
-    .reduce((total, kind) => total + local[kind].length, 0);
+  const counted = kinds.filter(isCountedKind);
+  const localCount = counted.some((kind) => unread.has(kind))
+    ? null
+    : counted.reduce((total, kind) => total + local[kind].length, 0);
   const lastUserId = readLastSignedInUserId();
-  const accountMismatch = lastUserId !== null && lastUserId !== ctx.userId && localCount > 0;
+  // A later pull sends what cannot be read now, so that needs the answer too.
+  const accountMismatch = lastUserId !== null && lastUserId !== ctx.userId && localCount !== 0;
   if (accountMismatch) {
     guard.check();
     const choice = await ctx.promptAccountMismatch({
@@ -220,6 +212,8 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
   if (manifest === null) {
     persistLastSignedInUserId(ctx.userId);
     useSyncStatusStore.getState().reportOffline('manifest fetch failed during claim');
+    // Nothing was queued, and only the next start claims again.
+    for (const kind of kinds) pullState.unqueued.add(kind);
     return { status: 'error', message: 'manifest fetch failed' };
   }
   if (manifest === 'unauthorized') {
@@ -232,18 +226,27 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
 
   let pulled = 0;
   let pushed = 0;
+  const gaps = openGaps(manifest.baseplates);
+  pullState.missingBaseplates = gaps.missingBaseplates;
   noteServedKinds(manifest);
   for (const kind of kinds) {
     // A gated kind the manifest leaves out is switched off on the server: the
     // poller claims it once the manifest lists it.
     if (!isKindServed(kind)) continue;
+    // Merged as if it were empty, its items would never reach the account.
+    if (unread.has(kind)) {
+      gaps.failure ??= { kind, error: unread.get(kind) };
+      pullState.unqueued.add(kind);
+      continue;
+    }
     // `?? {}` covers a manifest predating this kind's key (schema skew).
     const counts = await mergeKind(
       ctx.adapters[kind],
       kind,
-      local[kind],
+      { items: local[kind], listedAt },
       manifest[kind] ?? {},
-      guard
+      guard,
+      gaps
     );
     pulled += counts.pulled;
     pushed += counts.pushed;
@@ -251,6 +254,10 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
 
   guard.check();
   persistLastSignedInUserId(ctx.userId);
+  if (gaps.failure) {
+    reportLocalFailure(gaps.failure);
+    return { status: 'error', message: extractErrorMessage(gaps.failure.error) };
+  }
   // Not a complete pull: the merge can skip a download that failed. The
   // poller's next complete pull records it.
   useSyncStatusStore.getState().succeed();
@@ -271,96 +278,138 @@ interface MergeCounts {
   pushed: number;
 }
 
+/**
+ * An item that this device cannot store or queue is noted in `gaps`, and the
+ * rest goes on. A later pull brings what is not stored here.
+ */
 async function mergeKind(
   adapter: SyncAdapter,
   kind: SyncKind,
-  local: SyncableItem[],
+  local: { items: SyncableItem[]; listedAt: number },
   remote: Record<string, IndexEntry>,
-  guard: ClaimGuard
+  guard: ClaimGuard,
+  gaps: Gaps
 ): Promise<MergeCounts> {
   const localById = new Map<string, SyncableItem>();
-  for (const item of local) localById.set(item.id, item);
+  for (const item of local.items) localById.set(item.id, item);
 
   let pulled = 0;
   let pushed = 0;
+  let failuresInARow = 0;
 
+  const noteFailure = (id: string, error: unknown): void => {
+    // Also a write that was running at the cancel: the claim ends as cancelled.
+    if (guard.cancelled) throw error;
+    gaps.failure ??= { kind, id, error };
+  };
+
+  const push = async (item: SyncableItem): Promise<void> => {
+    try {
+      await guard.write(() =>
+        enqueueUnlessNewer(
+          { kind, id: item.id, modifiedAt: item.modifiedAt, op: 'put' },
+          local.listedAt
+        )
+      );
+      pushed++;
+    } catch (error: unknown) {
+      noteFailure(item.id, error);
+      pullState.unqueued.add(kind);
+    }
+  };
+
+  const pull = async (id: string, write: () => Promise<boolean>): Promise<void> => {
+    if (failuresInARow >= MAX_FAILURES_IN_A_ROW) return;
+    try {
+      if (!(await write())) return;
+      pulled++;
+      failuresInARow = 0;
+    } catch (error: unknown) {
+      noteFailure(id, error);
+      failuresInARow = countFailure(failuresInARow, error);
+    }
+  };
+
+  const download = async (id: string, listedAt: number): Promise<boolean> => {
+    const fetched = await fetchEnvelope(kind, id);
+    const payload = fetched && envelopePayload(kind, fetched);
+    if (!fetched || payload === undefined) return false;
+    const baseplate = awaitedBaseplate(kind, payload, gaps);
+    if (baseplate !== undefined) {
+      guard.check();
+      // An older copy can name another baseplate than the version that the index lists.
+      if (fetched.envelope.modifiedAt >= listedAt) {
+        pullState.waitingLayouts.set(id, { modifiedAt: listedAt, baseplate });
+      }
+      return false;
+    }
+    const kept = { local: false };
+    await guard.write(() =>
+      adapter.applyRemote(
+        {
+          id,
+          payload,
+          modifiedAt: fetched.envelope.modifiedAt,
+          schemaVersion: fetched.envelope.schemaVersion,
+        },
+        () => {
+          kept.local = true;
+        }
+      )
+    );
+    const save = kept.local ? await adapter.get(id) : null;
+    // The server can still send the version from before an overwrite.
+    const here = save?.modifiedAt ?? fetched.envelope.modifiedAt;
+    if (kind === 'baseplates' && here >= listedAt) gaps.missingBaseplates.delete(id);
+    if (save) {
+      await push(save);
+      return false;
+    }
+    return true;
+  };
+
+  // The engine listens only once the claim is over, so a save from another tab
+  // that an adapter keeps is sent from here.
   for (const [id, entry] of deletesLast(remote)) {
     const localItem = localById.get(id);
 
-    if (entry.deletedAt !== undefined) {
-      if (localItem && localItem.modifiedAt < entry.deletedAt) {
-        await guard.write(() => adapter.applyRemoteDelete(id));
-        pulled++;
+    const { deletedAt } = entry;
+    if (deletedAt !== undefined) {
+      if (localItem && localItem.modifiedAt < deletedAt) {
+        await pull(id, async () => {
+          await guard.write(() => adapter.applyRemoteDelete(id, deletedAt));
+          const save = await adapter.get(id);
+          if (!save || save.modifiedAt < deletedAt) return true;
+          await push(save);
+          return false;
+        });
       } else if (localItem) {
         // Local edit is newer than a remote tombstone — the user
         // deleted on another device and then re-edited here.
         // Resurrect it by pushing; without this, the only-local loop
         // below skips the push (because the id is in `remote`) and
         // the local edit never reaches cloud.
-        await guard.write(() =>
-          outboxEnqueue({ kind, id, modifiedAt: localItem.modifiedAt, op: 'put' })
-        );
-        pushed++;
+        await push(localItem);
       }
       continue;
     }
 
-    if (!localItem) {
-      const fetched = await fetchEnvelope(kind, id);
-      if (fetched) {
-        const payload = envelopePayload(kind, fetched);
-        if (payload !== undefined) {
-          await guard.write(() =>
-            adapter.applyRemote({
-              id,
-              payload,
-              modifiedAt: fetched.envelope.modifiedAt,
-              schemaVersion: fetched.envelope.schemaVersion,
-            })
-          );
-          pulled++;
-        }
-      }
+    if (!localItem || localItem.modifiedAt < entry.modifiedAt) {
+      await pull(id, () => download(id, entry.modifiedAt));
       continue;
     }
 
-    if (localItem.modifiedAt < entry.modifiedAt) {
-      const fetched = await fetchEnvelope(kind, id);
-      if (fetched) {
-        const payload = envelopePayload(kind, fetched);
-        if (payload !== undefined) {
-          await guard.write(() =>
-            adapter.applyRemote({
-              id,
-              payload,
-              modifiedAt: fetched.envelope.modifiedAt,
-              schemaVersion: fetched.envelope.schemaVersion,
-            })
-          );
-          pulled++;
-        }
-      }
-      continue;
-    }
-
-    if (localItem.modifiedAt > entry.modifiedAt) {
-      await guard.write(() =>
-        outboxEnqueue({ kind, id, modifiedAt: localItem.modifiedAt, op: 'put' })
-      );
-      pushed++;
-    }
+    if (kind === 'baseplates') gaps.missingBaseplates.delete(id);
+    if (localItem.modifiedAt > entry.modifiedAt) await push(localItem);
   }
 
   const accountHasOthers = Object.values(remote).some((entry) => entry.deletedAt === undefined);
-  for (const item of local) {
+  for (const item of local.items) {
     // hasOwn (not `in`) so an id like "constructor" or "toString" can't
     // be falsely treated as present via Object.prototype.
     if (Object.hasOwn(remote, item.id)) continue;
     if (accountHasOthers && adapter.isUntouched?.(item)) continue;
-    await guard.write(() =>
-      outboxEnqueue({ kind, id: item.id, modifiedAt: item.modifiedAt, op: 'put' })
-    );
-    pushed++;
+    await push(item);
   }
 
   return { pulled, pushed };

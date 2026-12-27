@@ -23,10 +23,9 @@ import { maxPlaceableHeight } from '@/shared/utils/validationPlacement';
 import { clamp } from '@/shared/utils/math';
 import { isBinLocked } from '@/shared/utils/binLocation';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
-import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
+import { emitLinkedBinHeights } from '@/shared/events/linkedBinResize';
 import { planLayerMove } from '@/shared/utils/layerMove';
 import type { TFunction } from '@/i18n/context';
-import { emitLinkedBinResize } from './binInspectorTypes';
 
 export interface MultiActionDeps {
   selectedBins: Bin[];
@@ -102,7 +101,6 @@ export function useBinInspectorMultiActions(deps: MultiActionDeps): MultiActions
     (targetFor: (bin: Bin) => number) => {
       if (selectedBins.length === 0) return;
 
-      // Pre-compute new heights before execute mutates state (needed for sync events).
       // Locked bins are dropped up front: the loop below stops at the first
       // rejected update, so leaving one in would strand the rest of the batch.
       const updates = selectedBins
@@ -127,26 +125,15 @@ export function useBinInspectorMultiActions(deps: MultiActionDeps): MultiActions
         return;
       }
 
-      const succeededBinIds = new Set<BinId>();
+      const resized: { bin: Bin; height: HeightUnits }[] = [];
       batch(() => {
         for (const { bin: b, newHeight } of updates) {
           if (newHeight === b.height) continue;
           if (isErr(updateBin(b.id, { height: newHeight }))) break;
-          succeededBinIds.add(b.id);
+          resized.push({ bin: b, height: newHeight });
         }
       });
-
-      // Emit sync events only for bins that were successfully updated.
-      // Deduplicate by linkedDesignId to avoid concurrent IDB writes.
-      // linkedDesignId isn't branded, so a plain string set is correct here.
-      const emittedDesigns = new Set<string>();
-      for (const { bin: b, newHeight } of updates) {
-        if (!succeededBinIds.has(b.id)) continue;
-        if (!sizedByLinkedDesign(b) || newHeight === b.height) continue;
-        if (emittedDesigns.has(b.linkedDesignId)) continue;
-        emittedDesigns.add(b.linkedDesignId);
-        emitLinkedBinResize(b, { width: b.width, depth: b.depth, height: newHeight });
-      }
+      emitLinkedBinHeights(resized);
     },
     [selectedBins, layout, updateBin, addToast, t]
   );

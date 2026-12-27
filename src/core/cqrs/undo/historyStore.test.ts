@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { connectHistory, useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { connectHistory, isInHistory, useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { createDefaultLayout, CONSTRAINTS } from '@/core/constants';
 import { isOk } from '@/core/result';
 import { binId, gridUnits, heightUnits } from '@/core/types';
-import type { Bin } from '@/core/types';
+import type { Bin, Layout } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useToastStore } from '@/core/store/toast';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
@@ -381,6 +381,41 @@ describe('history store', () => {
     });
   });
 
+  describe('isInHistory', () => {
+    const push = (): number => {
+      useHistoryStore.getState().push(createDefaultLayout());
+      const step = useHistoryStore.getState().past.at(-1)?.step;
+      if (step === undefined) throw new Error('no step');
+      return step;
+    };
+    const fill = (): void => {
+      for (let i = 0; i < CONSTRAINTS.UNDO_LIMIT; i++) push();
+    };
+
+    it('holds a step that the limit trimmed', () => {
+      const step = push();
+      fill();
+      expect(useHistoryStore.getState().past.some((entry) => entry.step === step)).toBe(false);
+      expect(isInHistory(step)).toBe(true);
+    });
+
+    it('does not hold a step of a layout that closed, also once this one is trimmed', () => {
+      const step = push();
+      useHistoryStore.getState().clear();
+      push();
+      fill();
+      expect(isInHistory(step)).toBe(false);
+    });
+
+    it('does not hold a step that an edit after its undo dropped, also once later ones are trimmed', () => {
+      const step = push();
+      useHistoryStore.getState().undo();
+      push();
+      fill();
+      expect(isInHistory(step)).toBe(false);
+    });
+  });
+
   describe('selection pruning on undo/redo', () => {
     it('clears selectedBinIds for bins removed by undo', () => {
       const { undo } = useHistoryStore.getState();
@@ -722,6 +757,164 @@ describe('history store', () => {
     });
   });
 
+  describe('rollBack', () => {
+    const { setName } = createCqrsMutations(commandBus);
+    const name = () => useLayoutStore.getState().layout.name;
+    const mark = () => useHistoryStore.getState();
+
+    it('takes back every step since the mark, with the selection and the Redo from before them', () => {
+      useLayoutStore.setState({ layout: createTestLayout({ name: 'First' }) });
+      setName('Second');
+      setName('Third');
+      useHistoryStore.getState().undo();
+      useSelectionStore.setState({ selectedBinIds: [] });
+      const { past, future } = mark();
+      const toasts = useToastStore.getState().toasts.length;
+      const before = mark();
+
+      setName('Failed');
+      setName('Failed again');
+      useHistoryStore.getState().rollBack(before);
+
+      expect(name()).toBe('Second');
+      expect(mark()).toMatchObject({ past, future, canUndo: true, canRedo: true });
+      expect(useToastStore.getState().toasts).toHaveLength(toasts);
+      useHistoryStore.getState().redo();
+      expect(name()).toBe('Third');
+    });
+
+    it('brings back the selection that the first step had', () => {
+      const bin = createTestBin();
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [bin] }) });
+      useSelectionStore.setState({ selectedBinIds: [bin.id] });
+      const before = mark();
+      setName('Failed');
+      useSelectionStore.setState({ selectedBinIds: [] });
+      setName('Failed again');
+      useHistoryStore.getState().rollBack(before);
+      expect(useSelectionStore.getState().selectedBinIds).toEqual([bin.id]);
+    });
+
+    it('brings back the half-grid mode that a later step changed', () => {
+      useHalfGridModeStore.getState().setHalfGridMode(false);
+      const before = mark();
+      setName('Failed');
+      useHistoryStore.getState().push(useLayoutStore.getState().layout, 'bin.add', undefined, {
+        halfGridMode: false,
+      });
+      useHalfGridModeStore.getState().setHalfGridMode(true);
+      useHistoryStore.getState().rollBack(before);
+      expect(useHalfGridModeStore.getState().halfGridMode).toBe(false);
+    });
+
+    it('changes nothing when no step followed the mark', () => {
+      setName('Kept');
+      useHistoryStore.getState().rollBack(mark());
+      expect(name()).toBe('Kept');
+      expect(mark().past).toHaveLength(1);
+    });
+
+    it('takes back a step that pushed the oldest one out of a full stack', () => {
+      useLayoutStore.setState({ layout: createTestLayout({ name: 'Start' }) });
+      for (let i = 1; i <= CONSTRAINTS.UNDO_LIMIT; i++) setName(`Name ${i}`);
+      const before = mark();
+      setName('Failed');
+      expect(mark().past[0]).not.toBe(before.past[0]);
+      useHistoryStore.getState().rollBack(before);
+      expect(name()).toBe(`Name ${CONSTRAINTS.UNDO_LIMIT}`);
+      expect(mark().past).toBe(before.past);
+    });
+  });
+
+  describe('step ids and late effects', () => {
+    const { setName } = createCqrsMutations(commandBus);
+    const history = () => useHistoryStore.getState();
+    const names = (entries: readonly { layout: Layout }[]) => entries.map((e) => e.layout.name);
+    const late = (layout: Layout): Layout => ({ ...layout, name: `${layout.name}, late` });
+
+    /** Steps from A to B, B to C and C to D, with D on screen. */
+    function threeSteps(): [number, number, number] {
+      useLayoutStore.setState({ layout: createTestLayout({ name: 'A' }) });
+      for (const name of ['B', 'C', 'D']) setName(name);
+      const [first, second, third] = history().past.map((entry) => entry.step ?? NaN);
+      return [first, second, third];
+    }
+
+    it('gives each step an id that stays with it through undo and redo', () => {
+      const steps = threeSteps();
+      expect(new Set(steps).size).toBe(3);
+
+      history().undo();
+      history().undo();
+      expect(history().past.map((e) => e.step)).toEqual(steps.slice(0, 1));
+      expect(history().future.map((e) => e.step)).toEqual(steps.slice(1));
+
+      history().redo();
+      history().redo();
+      expect(history().past.map((e) => e.step)).toEqual(steps);
+    });
+
+    it('changes the layouts from after a step, and leaves the one from before it', () => {
+      const [, second] = threeSteps();
+      history().amendAfter(second, late);
+      expect(names(history().past)).toEqual(['A', 'B', 'C, late']);
+    });
+
+    it('changes the layouts from after a step that was undone', () => {
+      const [first, second] = threeSteps();
+      history().undo();
+      history().undo();
+      history().amendAfter(second, late);
+      expect(names(history().past)).toEqual(['A']);
+      expect(names(history().future)).toEqual(['C, late', 'D, late']);
+
+      history().amendAfter(first, late);
+      expect(names(history().past)).toEqual(['A']);
+      expect(names(history().future)).toEqual(['C, late, late', 'D, late, late']);
+    });
+
+    it('counts a step that the limit trimmed as before all others, also undone ones', () => {
+      const [first] = threeSteps();
+      for (let i = 0; i < CONSTRAINTS.UNDO_LIMIT; i++) history().push(createTestLayout());
+      history().undo();
+      history().amendAfter(first, late);
+      const all = names([...history().past, ...history().future]);
+      expect(all).toHaveLength(CONSTRAINTS.UNDO_LIMIT);
+      expect(all.every((name) => name.endsWith(', late'))).toBe(true);
+    });
+
+    it('changes nothing for a step that an edit after its undo dropped', () => {
+      const [, , third] = threeSteps();
+      history().undo();
+      history().push(createTestLayout({ name: 'E' }));
+      history().amendAfter(third, late);
+      expect(names(history().past)).toEqual(['A', 'B', 'E']);
+    });
+
+    it('changes nothing in a layout that was opened after the step', () => {
+      const [first] = threeSteps();
+      history().clear();
+      history().push(createTestLayout({ name: 'Other' }));
+      history().amendAfter(first, late);
+      expect(names(history().past)).toEqual(['Other']);
+    });
+
+    it('changes the layouts that undo can go back to, and leaves those of redo', () => {
+      threeSteps();
+      history().undo();
+      history().amendPast(late);
+      expect(names(history().past)).toEqual(['A, late', 'B, late']);
+      expect(names(history().future)).toEqual(['D']);
+    });
+
+    it('keeps an entry as it is when its layout does not change', () => {
+      const [first] = threeSteps();
+      const { past } = history();
+      history().amendAfter(first, (layout) => layout);
+      history().past.forEach((entry, i) => expect(entry).toBe(past[i]));
+    });
+  });
+
   describe('the bus it restores through', () => {
     it('sends one restore for an undo and one for a redo, each with its layout and direction', () => {
       const dispatch = vi.fn(commandBus.dispatch);
@@ -754,6 +947,9 @@ describe('history store', () => {
 
       expect(() => unconnected.getState().undo()).toThrow('command bus');
       expect(() => unconnected.getState().redo()).toThrow('command bus');
+      expect(() => unconnected.getState().rollBack({ past: [], future: [] })).toThrow(
+        'command bus'
+      );
       expect(unconnected.getState()).toMatchObject(stacks);
     });
   });

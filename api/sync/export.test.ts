@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { communityDesignBlobPath } from '../_lib/communityStore';
+import { communityDesignKey } from '../_lib/redisKeys';
 import { createSyncRedis } from '../_lib/testing/syncRedis.js';
 
 let redisSets: Map<string, Set<string>>;
@@ -194,6 +195,36 @@ describe('GET /api/sync/export', () => {
     expect(manifest.community).toEqual(['cd-1', 'cd-2']);
     expect(JSON.parse(strFromU8(zip['community/cd-1.json']))).toEqual(recordOne);
     expect(JSON.parse(strFromU8(zip['community/cd-2.json']))).toEqual(recordTwo);
+  });
+
+  it('takes the cover photo of a design from its card, not from the stored record', async () => {
+    redisSets.set('community:published:user-1', new Set(['cd-new', 'cd-old']));
+    blobStore.set(communityDesignBlobPath('cd-new'), { id: 'cd-new' });
+    blobStore.set(communityDesignBlobPath('cd-old'), {
+      id: 'cd-old',
+      coverPhotoUrl: 'https://blob.example/removed.webp',
+    });
+    await mockRedis.hset(
+      communityDesignKey('cd-new'),
+      'coverPhotoUrl',
+      'https://blob.example/new.webp'
+    );
+    await mockRedis.hset(communityDesignKey('cd-old'), 'coverPhotoUrl', '');
+
+    const { default: handler } = await import('./export');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const zip = unzipSync(new Uint8Array(res._body as Buffer));
+    expect(JSON.parse(strFromU8(zip['community/cd-new.json']))).toEqual({
+      id: 'cd-new',
+      coverPhotoUrl: 'https://blob.example/new.webp',
+    });
+    expect(JSON.parse(strFromU8(zip['community/cd-old.json']))).toEqual({
+      id: 'cd-old',
+      coverPhotoUrl: '',
+    });
   });
 
   it('skips a published design whose record blob is missing', async () => {

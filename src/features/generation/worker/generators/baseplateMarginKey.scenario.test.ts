@@ -154,7 +154,7 @@ function seatedKeyAt(xMm: number): Shape3D {
 /** Fraction of `part` that lies inside `container`. */
 function containedFraction(part: Shape3D, container: Shape3D): number {
   const inter = intersect(part, container);
-  if (!isOk(inter)) return 0;
+  if (!isOk(inter)) throw new Error('intersect failed');
   const fraction = vol(inter.value) / vol(part);
   inter.value.delete();
   return fraction;

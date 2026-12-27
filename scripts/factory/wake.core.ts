@@ -5,7 +5,13 @@
  */
 
 import { awaitsApproval, shouldTriage } from './intake.core.ts';
-import { LABEL, startOfUtcDay, type FactoryConfig, type IssueSummary } from './queue.core.ts';
+import {
+  LABEL,
+  RETRY_AFTER_MS,
+  startOfUtcDay,
+  type FactoryConfig,
+  type IssueSummary,
+} from './queue.core.ts';
 
 export const TIMER_WORKFLOW = 'factory-timer.yml';
 export const DISPATCH_WORKFLOW = 'factory-dispatch.yml';
@@ -66,6 +72,8 @@ export interface DispatchWakeInput {
   readonly issues: readonly IssueSummary[];
   /** When each issue that holds a running, fixing, or triaging label got it. */
   readonly heldSince: ReadonlyMap<number, string>;
+  /** When each issue and PR that waits for a usage limit got its label. */
+  readonly waitingSince: readonly string[];
   readonly workerCapReached: boolean;
   readonly intakeCapReached: boolean;
 }
@@ -73,7 +81,7 @@ export interface DispatchWakeInput {
 /**
  * The next time that the dispatcher has work that no event starts. A label or
  * a comment starts the dispatcher by itself, so this covers only the clocks:
- * the intake grace, a stale label, a daily cap, and a 👍 on a new task.
+ * the intake grace, a stale label, a wait, a daily cap, and a 👍 on a new task.
  */
 export function dispatchWakeAt(input: DispatchWakeInput, config: FactoryConfig): number | null {
   const now = input.now.getTime();
@@ -97,5 +105,6 @@ export function dispatchWakeAt(input: DispatchWakeInput, config: FactoryConfig):
     const staleAt = Date.parse(since) + config.staleMinutes * 60_000;
     times.push(staleAt > now ? staleAt : now + HELD_POLL_MS);
   }
+  times.push(...input.waitingSince.map((since) => Date.parse(since) + RETRY_AFTER_MS));
   return times.length === 0 ? null : Math.min(...times);
 }

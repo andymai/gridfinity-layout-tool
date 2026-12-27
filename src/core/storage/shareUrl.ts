@@ -7,6 +7,7 @@
 import type { Layout } from '@/core/types';
 import { isLegacyUUID, isValidLayoutId } from '@/shared/utils/uuid';
 import { importLayoutJSON } from './ShareService';
+import type { LayoutImport } from './ShareService';
 
 /**
  * Compress a string using base64 encoding.
@@ -50,7 +51,7 @@ export function encodeLayoutForURL(layout: Layout): string {
  * Decode a layout from URL-encoded string.
  * Returns the layout or null if invalid.
  */
-export function decodeLayoutFromURL(encoded: string): { layout: Layout | null; errors: string[] } {
+export function decodeLayoutFromURL(encoded: string): LayoutImport {
   try {
     // Restore base64 from URL-safe version
     let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
@@ -62,26 +63,24 @@ export function decodeLayoutFromURL(encoded: string): { layout: Layout | null; e
     const json = decompressString(base64);
     return importLayoutJSON(json);
   } catch (e) {
-    return { layout: null, errors: [`Failed to decode URL: ${(e as Error).message}`] };
+    return {
+      layout: null,
+      errors: [`Failed to decode URL: ${(e as Error).message}`],
+      problem: 'malformed',
+    };
   }
 }
 
 /**
  * Generate a shareable URL for a layout.
- * The layout is encoded in the URL hash.
+ * The layout is encoded in the URL hash. The path stays out: it names the layout
+ * that the sender has open, which only their browser has.
  */
 export function generateShareableURL(layout: Layout): string {
   const encoded = encodeLayoutForURL(layout);
-  const baseURL =
-    typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : '';
-  return `${baseURL}#share=${encoded}`;
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  return `${origin}/#share=${encoded}`;
 }
-
-/**
- * Check if the current URL contains a shared layout.
- */
-/** The error a `#plan=` link from a newer app gives, so the importer can update the app. */
-export const PLAN_LINK_NEEDS_UPDATE = 'This plan link needs a newer version of the app.';
 
 // Kept as a literal so that startup code does not load the plan modules.
 const PLAN_HASH = '#plan=';
@@ -105,14 +104,18 @@ export function getLayoutLinkFromURL(): string | null {
   return hash.startsWith(LAYOUT_HASH) ? hash.slice(LAYOUT_HASH.length) : null;
 }
 
-export function getSharedLayoutFromURL(): { layout: Layout | null; errors: string[] } | null {
+const SHARE_HASH = '#share=';
+
+/** The encoded layout in a `#share=` link. */
+export function getShareLinkFromURL(): string | null {
   if (typeof window === 'undefined') return null;
+  const { hash } = window.location;
+  return hash.startsWith(SHARE_HASH) ? hash.slice(SHARE_HASH.length) : null;
+}
 
-  const hash = window.location.hash;
-  if (!hash.startsWith('#share=')) return null;
-
-  const encoded = hash.slice(7); // Remove '#share='
-  return decodeLayoutFromURL(encoded);
+export function getSharedLayoutFromURL(): LayoutImport | null {
+  const encoded = getShareLinkFromURL();
+  return encoded === null ? null : decodeLayoutFromURL(encoded);
 }
 
 /**
@@ -121,8 +124,8 @@ export function getSharedLayoutFromURL(): { layout: Layout | null; errors: strin
 export function clearSharedLayoutFromURL(): void {
   if (typeof window === 'undefined') return;
 
-  // Remove the hash without triggering a page reload
-  const url = window.location.href.split('#')[0];
+  // Older `#share=` links also name the layout that the sender had open.
+  const url = getCloudShareIdFromURL() === null ? window.location.href.split('#')[0] : '/';
   window.history.replaceState(null, '', url);
 }
 /**

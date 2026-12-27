@@ -748,10 +748,6 @@ describe('geometry', () => {
         }),
       ];
       const result = centerInBin(cutouts, 100, 100);
-
-      // The pattern spans 30x30 (master box plus one 20mm pitch step per
-      // axis), so centred it runs 35..65 — the master sits at 35, while
-      // centring the master alone would have put it at 45.
       expect(result.a.x).toBe(35);
       expect(result.a.y).toBe(35);
     });

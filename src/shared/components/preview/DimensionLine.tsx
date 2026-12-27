@@ -6,7 +6,6 @@ type Segment = [Vec3, Vec3];
 interface DimensionLineProps {
   start: Vec3;
   end: Vec3;
-  /** The two perpendicular caps, one at each end of the line. */
   endCaps: [Segment, Segment];
   labelPos: Vec3;
   label: string;
@@ -19,7 +18,6 @@ interface DimensionLineProps {
   textOpacity: number;
 }
 
-/** One architectural dimension: a line, an end cap at each end, and a measurement label. */
 export function DimensionLine({
   start,
   end,

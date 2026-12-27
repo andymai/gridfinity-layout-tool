@@ -21,6 +21,8 @@ export function useSyncToasts(): void {
   const t = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
   const offlineToastFiredAt = useRef<number>(0);
+  /** The last sync before the outage that the toast told of. Null before the first one. */
+  const toldAfterSync = useRef<number | undefined | null>(null);
   const challengeToastShown = useRef(false);
 
   useEffect(() => {
@@ -50,9 +52,12 @@ export function useSyncToasts(): void {
       if (state.state !== 'offline' || prev.state === 'offline') return;
       // The challenge toast below says what to do instead.
       if (firewallChallenged()) return;
+      // Each retry goes through 'syncing', so only a sync since then ends the outage.
+      if (toldAfterSync.current === state.lastSyncedAt) return;
       const now = Date.now();
       if (now - offlineToastFiredAt.current < OFFLINE_DEBOUNCE_MS) return;
       offlineToastFiredAt.current = now;
+      toldAfterSync.current = state.lastSyncedAt;
       addToast(t('sync.workingOffline'), 'info');
     });
   }, [addToast, t]);

@@ -1,9 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
-import { serverError } from '../_lib/shared.js';
+import { ErrorCode, sendError, serverError } from '../_lib/shared.js';
 import { logger } from '../_lib/logger.js';
-import { clearSessionCookie } from '../_lib/cookies.js';
-import { deleteBlob } from '../_lib/blobStore.js';
+import { endAccountSessions, markAccountDeletion } from '../_lib/accountDeletion.js';
+import { clearSessionCookie, readSessionCookie } from '../_lib/cookies.js';
+import { beforeDeadline, deleteBlobs, fewAtOnce, listBlobPaths } from '../_lib/blobStore.js';
 import {
   legacyTombstoneSweptAtKey,
   communityAuthorKey,
@@ -12,12 +13,12 @@ import {
   communityLikedKey,
   communityLikesKey,
   communityPrintedKey,
+  communityPrintKey,
   communityPrintReportedKey,
   communityPrintReportsKey,
   communityPublishedKey,
   communityReportedKey,
   communityReportsKey,
-  sessionKey,
   SYNC_ITEM_KINDS,
   syncItemBlobPath,
   userIndexKey,
@@ -26,65 +27,79 @@ import {
   userMeshUsageKey,
   userProfileKey,
   userProposalsKey,
-  userSessionsKey,
   userTombstoneSweepKey,
 } from '../_lib/redisKeys.js';
 import { releaseAllAccountMeshes } from '../_lib/meshIndex.js';
 import {
-  communityDesignBlobPath,
+  communityDesignBlobPrefixes,
   readCommunityDesignBlob,
   type CommunityDesignRecord,
 } from '../_lib/communityStore.js';
 import {
-  clearCommunityCoverIfFromPhotos,
+  clearCommunityCoverIfFromPrint,
   communityPrintAssetUrls,
+  communityPrintBlobPrefix,
   deleteCommunityPrint,
   readCommunityPrint,
   syncCommunityPrintCount,
+  withdrawCommunityPrint,
+  type CommunityPrintRecord,
 } from '../_lib/communityPrintStore.js';
-import { removeCommunityDesignState } from '../_lib/communityRemoval.js';
+import { removeCommunityDesignState, withdrawCommunityDesign } from '../_lib/communityRemoval.js';
 import { deriveAuthorPublicId } from '../_lib/communityIds.js';
 import { dropAccountVersions } from '../_lib/mcp/versionStore.js';
 import { revokeAllGrants } from '../_lib/oauth/store.js';
 import { unlinkSupporterAccount } from '../_lib/supporterLink.js';
+import { isSameSession, namedSession } from '../_lib/session.js';
 import { requireSyncContext } from './_lib/requireSyncContext.js';
+
+const FILES_DEADLINE_MS = 40_000;
 
 /**
  * DELETE /api/sync/account
  *
  * Hard-delete the signed-in user's account. The cascade order matters:
  *
- *   1. Sessions   : DEL session:{token} for every token in the user's set
- *                   (so other tabs/devices flip to anonymous on next sync)
- *   2. Blobs      : del() every synced item of each kind
- *   3. Community  : delete each published design (record/thumbnail/mesh blobs,
- *                   card hash, per-design sets, membership in the parent's
- *                   children set, the reverse set of each liker and reporter, sort-index
- *                   memberships), un-like everything
- *                   in the reverse liked set, un-report everything in the
- *                   reverse reported set
+ *   1. Sessions   : mark the account as deleted, then DEL session:{token} for every
+ *                   token in the user's set and for the one of this request (so other
+ *                   tabs/devices flip to anonymous on next sync). A request that is
+ *                   under way reads the mark after its writes and takes them back.
+ *   2. Blobs      : del() every synced item of each kind, then whatever is left
+ *                   under users/{userId}/
+ *   3. Community  : delete each published design (thumbnail/mesh blobs, then the
+ *                   record blob that names them, then the card hash, per-design
+ *                   sets, membership in the parent's children set, the reverse
+ *                   set of each liker and reporter, sort-index memberships),
+ *                   un-like everything in the reverse liked set, un-report
+ *                   everything in the reverse reported set
  *   3c. Meshes    : leave every stored mesh file's holder set
- *   4. KV keys    : drop indexes, profile, sessions set, indexUpdatedAt,
+ *   4. KV keys    : drop indexes, profile, indexUpdatedAt,
  *                   tombstone sweeps, held meshes, liked/published/reported
- *                   sets, author set
+ *                   sets, author set. Then end the sessions that began meanwhile
  *   4b. Assistants: end every OAuth grant, so each connected assistant loses access,
  *                   and drop the copies kept before the writes of assistants
- *   5. Cookie     : clear the session cookie on the responding device
+ *   5. Cookie     : clear the session cookie on the responding device, unless the body
+ *                   names the session
+ *
+ * A body `{ userId, signedInAt }` names the session that the person was asked
+ * about. The cookie can belong to another account by now, after a sign-in in
+ * another tab, and that one must stay.
  *
  * Deny-list membership survives deletion on purpose: the userId is a
  * deterministic hash of the OAuth identity, so deleting the account and
  * signing back in would otherwise reset a publishing ban. The set stores
  * only that pseudonymous hash.
  *
- * Idempotent on partial-failure replay: each step uses unconditional DEL,
- * so repeating after a timeout/cold-start just no-ops on already-cleared
- * keys. The blob loop catches per-blob errors and continues, so a stuck
- * blob won't block the rest of the cascade.
+ * A file that cannot be deleted does not stop the rest, but the answer is then
+ * an error, and a repeat after a new sign-in finishes the work. For that repeat,
+ * whatever names a leftover file stays: a published design or a print report
+ * keeps its state while one of its files is there, but out of public view, which
+ * ends before the first file goes. The synced items need no such record, because
+ * the prefix finds them. Their indexes always go, or the next
+ * sign-in would list deleted items.
  *
- * Vercel function timeout is 60s. Max 100 layouts + 100 designs +
- * 100 baseplates plus 25 published community designs at up to 5 blobs each
- * (record + 3 thumbnails + mesh) is 425 Blob deletes x ~50ms = ~21s worst
- * case, within budget.
+ * The files get FILES_DEADLINE_MS of the 60s that a function may run, so that
+ * the rest of the cascade still runs when the store does not answer.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   const context = await requireSyncContext(req, res, ['DELETE'], 'sync.write');
@@ -92,46 +107,44 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const { session, redis } = context;
 
   const { userId } = session;
+  const named = namedSession(req.body);
+  if (named && !isSameSession(session, named)) {
+    sendError(res, 409, ErrorCode.VALIDATION_ERROR, 'Somebody else is signed in now.');
+    return;
+  }
+
+  const deadline = AbortSignal.timeout(FILES_DEADLINE_MS);
   try {
     // 1. Cascade-delete every active session for this user.
-    const tokens = await redis.smembers(userSessionsKey(userId));
-    if (tokens.length > 0) {
-      await redis.del(...tokens.map((t) => sessionKey(t)));
-    }
+    await markAccountDeletion(redis, userId);
+    await endAccountSessions(redis, userId, readSessionCookie(req));
     // An error in a later step must not leave an assistant with access.
     await revokeAllGrants(redis, userId);
 
-    // 2. Delete every blob this user owns. Errors per-blob are logged but
-    //    don't block the cascade: leftover blobs are storage cost only,
-    //    not a correctness issue, and re-issuing the request will retry.
-    const blobPaths = await Promise.all(
-      SYNC_ITEM_KINDS.map(async (kind) =>
-        (await redis.hkeys(userIndexKey(userId, kind))).map((id) =>
-          syncItemBlobPath(userId, kind, id)
-        )
-      )
-    );
-    await Promise.all(blobPaths.flat().map((path) => deleteBlobSafe(path, userId)));
+    // The public view ends first, because the file store can stall.
+    const publishedIds = await withdrawPublished(redis, userId);
+    const authorPublicId = deriveAuthorPublicId(userId);
+    const withdrawnPrints =
+      authorPublicId === null ? null : await withdrawPrints(redis, userId, authorPublicId);
 
-    // 3. Community cascade. The record blob is read first because it is the
-    //    only place the revision-stamped thumbnail/mesh blob URLs live; a
-    //    failed read only costs that design's asset deletes, not the cascade.
-    const publishedIds = await redis.smembers(communityPublishedKey(userId));
+    // 2. Delete the file of every synced item.
+    const syncedGone = await deleteSyncedFiles(redis, userId, deadline);
+
+    // 3. Community cascade. The record blob is read first because it names the
+    //    designs that a design remixes.
     const records = await Promise.all(
-      publishedIds.map((id) => readCommunityDesignSafe(id, userId))
+      publishedIds.map((id) => readCommunityDesignSafe(id, userId, deadline))
     );
 
-    await Promise.all(
-      publishedIds.map(async (id, i) => {
-        const record = records[i];
-        const assetUrls = record ? [...record.thumbnails, record.meshUrl] : [];
-        await Promise.all([
-          deleteBlobSafe(communityDesignBlobPath(id), userId),
-          ...assetUrls.map((url) => deleteBlobSafe(url, userId)),
-        ]);
+    await fewAtOnce([...publishedIds.entries()], async ([i, id]) => {
+      const record = records[i];
+      if (await deleteDesignFiles(id, record, deadline)) {
         await removeCommunityDesignState(redis, id, record, userId);
-      })
-    );
+      }
+    });
+    // Each finished design left the list. One can be new there: a publish that was
+    // under way when the sessions ended.
+    const designsLeft = (await withdrawPublished(redis, userId)).length;
 
     const likedIds = await redis.smembers(communityLikedKey(userId));
     for (const likedId of likedIds) {
@@ -158,14 +171,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       await redis.srem(communityReportsKey(reportedId), userId);
     }
 
-    // The author set falls back to the publicId stored on a published record
-    // so the print keys and the author key still resolve if TOKEN_SALT was
-    // rotated out since publish.
-    const authorPublicId =
-      deriveAuthorPublicId(userId) ??
-      records.find((record) => record !== null)?.authorPublicId ??
-      null;
-
     // 3b. Community prints. A print report carries the user's display name and
     //     their uploaded photos and is served publicly for any still-live
     //     design, so a deletion request that skipped it would leave the most
@@ -175,8 +180,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     //     TOKEN_SALT means we cannot name this user's print keys at all. The
     //     reverse index is then the only handle left on those records, and
     //     dropping it below would orphan the photos permanently.
-    const printsPurged =
-      authorPublicId === null ? false : await purgeCommunityPrints(redis, userId, authorPublicId);
+    const prints =
+      authorPublicId === null || withdrawnPrints === null
+        ? {
+            purged: false,
+            photosLeft: (await redis.exists(communityPrintedKey(userId))) > 0,
+          }
+        : await purgeCommunityPrints(redis, userId, authorPublicId, withdrawnPrints, deadline);
 
     const printReportedIds = await redis.smembers(communityPrintReportedKey(userId));
     for (const printId of printReportedIds) {
@@ -212,27 +222,47 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       ...SYNC_ITEM_KINDS.map((kind) => userIndexKey(userId, kind)),
       userIndexUpdatedAtKey(userId),
       userProfileKey(userId),
-      userSessionsKey(userId),
       legacyTombstoneSweptAtKey(userId),
       ...SYNC_ITEM_KINDS.map((kind) => userTombstoneSweepKey(userId, kind)),
       userMeshesKey(userId),
       userMeshUsageKey(userId),
       userProposalsKey(userId),
       communityLikedKey(userId),
-      communityPublishedKey(userId),
+      ...(designsLeft > 0 ? [] : [communityPublishedKey(userId)]),
       communityReportedKey(userId),
       communityPrintReportedKey(userId),
-      ...(printsPurged ? [communityPrintedKey(userId)] : []),
-      ...(authorPublicId === null ? [] : [communityAuthorKey(authorPublicId)])
+      ...(prints.purged ? [communityPrintedKey(userId)] : []),
+      ...(designsLeft > 0 || authorPublicId === null ? [] : [communityAuthorKey(authorPublicId)])
     );
+
+    // The profile of a sign-in that came since step 1 is gone now.
+    await endAccountSessions(redis, userId, null);
 
     // 4b. This must stay after step 4: a pending authorization code makes a grant only
     //     while the profile exists, so no grant comes into being behind this.
     await revokeAllGrants(redis, userId);
     await dropAccountVersions(redis, userId);
 
-    // 5. Clear the session cookie on the device making this request.
-    clearSessionCookie(res);
+    // 5. Clear the session cookie on the device making this request. A newer sign-in can
+    //    replace it while a named answer is on its way, and the cookie of a session that
+    //    no longer exists signs nobody in.
+    if (!named) clearSessionCookie(res);
+
+    if (!syncedGone || designsLeft > 0 || prints.photosLeft) {
+      logger.error('account-delete: files left', {
+        userId,
+        synced: !syncedGone,
+        designs: designsLeft,
+        printPhotos: prints.photosLeft,
+      });
+      sendError(
+        res,
+        500,
+        ErrorCode.SERVER_ERROR,
+        'Some files could not be deleted. Sign in again and repeat the deletion.'
+      );
+      return;
+    }
     res.status(204).end();
   } catch (error) {
     logger.error('sync/account delete failed', {
@@ -243,59 +273,166 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   }
 }
 
+/** Ends the public view of every design that the account published, and gives their ids. */
+async function withdrawPublished(redis: Redis, userId: string): Promise<string[]> {
+  const ids = await redis.smembers(communityPublishedKey(userId));
+  for (const id of ids) await withdrawCommunityDesign(redis, id);
+  return ids;
+}
+
+/** Null when no report has this address. */
+type WithdrawnPrint = Pick<CommunityPrintRecord, 'photos' | 'photoThumbs'> | null | 'unread';
+
 /**
- * Delete every print report this user posted: the record hash, its membership
- * in each design's public ZSET, and the photo blobs.
+ * Ends the public view of every print report that the account posted, also on
+ * the card of a design that has one of its photos as the cover. Gives the
+ * reports by the id of their design.
+ */
+async function withdrawPrints(
+  redis: Redis,
+  userId: string,
+  authorPublicId: string
+): Promise<ReadonlyMap<string, WithdrawnPrint>> {
+  const prints = new Map<string, WithdrawnPrint>();
+  for (const designId of await redis.smembers(communityPrintedKey(userId))) {
+    prints.set(designId, 'unread');
+    try {
+      await withdrawCommunityPrint(redis, designId, authorPublicId);
+      await syncCommunityPrintCount(redis, designId).catch(() => undefined);
+      const print = await readCommunityPrint(redis, designId, authorPublicId);
+      const photos = print?.photos ?? [];
+      await clearCommunityCoverIfFromPrint(redis, { photos, designId, authorPublicId });
+      const isDamaged =
+        print === null && (await redis.exists(communityPrintKey(designId, authorPublicId))) > 0;
+      // The prefix of a damaged report still finds its files.
+      prints.set(designId, isDamaged ? { photos: [], photoThumbs: [] } : print);
+    } catch (error) {
+      logger.error('account-delete: community print withdrawal failed', {
+        userId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  return prints;
+}
+
+/** Whether every file of the synced items is gone. */
+async function deleteSyncedFiles(
+  redis: Redis,
+  userId: string,
+  deadline: AbortSignal
+): Promise<boolean> {
+  const indexed = await Promise.all(
+    SYNC_ITEM_KINDS.map(async (kind) =>
+      (await redis.hkeys(userIndexKey(userId, kind))).map((id) =>
+        syncItemBlobPath(userId, kind, id)
+      )
+    )
+  );
+  const refused = await deleteBlobs(indexed.flat(), deadline);
+  return deleteFiles(refused, [`users/${userId}/`], deadline);
+}
+
+/** A published record names its files by URL, and the store lists them by path. Null for a damaged URL. */
+function blobPathOf(target: string): string | null {
+  if (!target.startsWith('https://')) return target;
+  return URL.canParse(target) ? new URL(target).pathname.slice(1) : null;
+}
+
+/**
+ * Whether the named files are gone, and all others under the prefixes too. An
+ * edit that could not delete the files that it replaced leaves them with
+ * nothing that names them, and only a prefix finds those.
+ */
+async function deleteFiles(
+  named: readonly string[],
+  prefixes: readonly string[],
+  deadline: AbortSignal
+): Promise<boolean> {
+  let listed: string[] | null = null;
+  try {
+    const lists = prefixes.map((prefix) => listBlobPaths(prefix, deadline));
+    listed = (await Promise.all(lists)).flat();
+  } catch (error) {
+    logger.error('account-delete: listing files failed', {
+      prefixes,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+  const paths = new Set(listed);
+  const unlisted = named.filter((target) => {
+    const path = blobPathOf(target);
+    return path !== null && !paths.has(path) && prefixes.some((prefix) => path.startsWith(prefix));
+  });
+  const left = await deleteBlobs([...unlisted, ...paths], deadline);
+  return listed !== null && left.length === 0;
+}
+
+/**
+ * Whether every file of a published design is gone. The record goes last: a
+ * repeat reads there which designs lose the credit for this remix. `record` is
+ * null when an earlier try got that far, or when it cannot be read.
+ */
+async function deleteDesignFiles(
+  designId: string,
+  record: CommunityDesignRecord | null,
+  deadline: AbortSignal
+): Promise<boolean> {
+  const prefixes = communityDesignBlobPrefixes(designId);
+  const assets = record ? [...record.thumbnails, record.meshUrl].filter((url) => url !== '') : [];
+  return (
+    (await deleteFiles(assets, prefixes.assets, deadline)) &&
+    (await deleteFiles([], [prefixes.record], deadline))
+  );
+}
+
+interface PrintPurge {
+  /** Nothing is left that the reverse index still has to name. */
+  readonly purged: boolean;
+  /** Also true for a report that could not be read: it can have photos. */
+  readonly photosLeft: boolean;
+}
+
+/**
+ * Delete every print report this user posted: the photo blobs, then the record
+ * hash that names them and its membership in each design's public ZSET. A
+ * report stays, with its place in the reverse index, while its photos do.
  *
- * Photo deletes are best-effort for the same reason the layout-blob deletes are
- * — a stuck blob must not strand the rest of an account deletion.
- *
- * Returns whether the purge can be trusted to have found this user's prints.
+ * `purged` says whether the purge can be trusted to have found this user's prints.
  * A print is addressed by `(designId, authorPublicId)`, and `authorPublicId` is
- * salted with TOKEN_SALT: if the salt was ROTATED (not merely unset, which the
- * caller's fallback covers) the derived id addresses keys that never existed,
- * so every delete is a no-op. The caller must not drop the reverse index in
+ * salted with TOKEN_SALT: if the salt was ROTATED the derived id addresses keys
+ * that never existed, so every delete is a no-op. The caller must not drop the reverse index in
  * that case — it is the only remaining handle on the orphaned records.
  */
 async function purgeCommunityPrints(
   redis: Redis,
   userId: string,
-  authorPublicId: string
-): Promise<boolean> {
-  const designIds = await redis.smembers(communityPrintedKey(userId));
-  // Nothing indexed is a complete purge, not a failed one — this is also what
-  // a replay of an already-finished cascade sees, so it stays idempotent.
-  if (designIds.length === 0) return true;
-
+  authorPublicId: string,
+  prints: ReadonlyMap<string, WithdrawnPrint>,
+  deadline: AbortSignal
+): Promise<PrintPurge> {
   let resolved = 0;
+  let photosLeft = false;
 
-  for (const designId of designIds) {
-    const print = await readCommunityPrint(redis, designId, authorPublicId).catch(
-      (error: unknown) => {
-        logger.error('account-delete: community print read failed', {
-          userId,
-          error: error instanceof Error ? error.message : String(error),
-        });
-        return null;
-      }
-    );
-    // A record we cannot read is a record we cannot address. Deleting anyway
+  for (const [designId, print] of prints) {
+    if (print === 'unread') {
+      photosLeft = true;
+      continue;
+    }
+    // A record we cannot find is a record we cannot address. Deleting anyway
     // would be a no-op on the hash and the ZSET but would still SREM this
     // entry from the reverse index — destroying the only handle on a record
     // the rotated salt has already hidden from us.
     if (print === null) continue;
     resolved += 1;
 
-    await deleteCommunityPrint(redis, designId, authorPublicId, userId);
-
-    await syncCommunityPrintCount(redis, designId).catch(() => undefined);
-
-    if (print.photos.length > 0) {
-      // A design's cover can point at one of these photos; clearing it keeps
-      // the gallery card from rendering a now-deleted image.
-      await clearCommunityCoverIfFromPhotos(redis, designId, print.photos);
-      await Promise.all(communityPrintAssetUrls(print).map((url) => deleteBlobSafe(url, userId)));
+    const prefix = communityPrintBlobPrefix(designId, authorPublicId);
+    if (!(await deleteFiles(communityPrintAssetUrls(print), [prefix], deadline))) {
+      photosLeft = true;
+      continue;
     }
+
+    await deleteCommunityPrint(redis, designId, authorPublicId, userId);
   }
 
   // Every entry must have resolved. Partial success still leaves unreadable
@@ -303,40 +440,54 @@ async function purgeCommunityPrints(
   // `true` — the only handle left on them. Resolved entries have already been
   // SREM'd by deleteCommunityPrint, so a retry sees an index narrowed to
   // exactly the unresolved ones.
-  if (resolved < designIds.length) {
+  if (resolved < prints.size) {
     logger.error('account-delete: community prints unresolved; keeping the reverse index', {
       userId,
-      indexed: designIds.length,
+      indexed: prints.size,
       resolved,
     });
-    return false;
+    return { purged: false, photosLeft };
   }
-  return true;
+  return { purged: !photosLeft, photosLeft };
 }
 
+/** The fields that the deletion of a design reads. */
+function isUsableRecord(record: CommunityDesignRecord, designId: string): boolean {
+  const { id, thumbnails, meshUrl, authorPublicId, lineage }: Partial<Record<string, unknown>> = {
+    ...record,
+  };
+  return (
+    id === designId &&
+    Array.isArray(thumbnails) &&
+    thumbnails.every((url) => typeof url === 'string') &&
+    typeof meshUrl === 'string' &&
+    typeof authorPublicId === 'string' &&
+    isLineage(lineage)
+  );
+}
+
+/** Null for a design that is no remix. */
+function isLineage(value: unknown): boolean {
+  if (typeof value !== 'object') return false;
+  const { parentId, rootId }: Partial<Record<string, unknown>> = { ...value };
+  return value === null || (typeof parentId === 'string' && typeof rootId === 'string');
+}
+
+/** Null when an earlier try deleted the record, or when it cannot be read. */
 async function readCommunityDesignSafe(
   designId: string,
-  userId: string
+  userId: string,
+  deadline: AbortSignal
 ): Promise<CommunityDesignRecord | null> {
   try {
-    return await readCommunityDesignBlob(designId);
+    const record = await beforeDeadline(deadline, () => readCommunityDesignBlob(designId));
+    if (record !== null && !isUsableRecord(record, designId)) throw new Error('damaged record');
+    return record;
   } catch (error) {
     logger.error('account-delete: community record read failed', {
       userId,
       error: error instanceof Error ? error.message : String(error),
     });
     return null;
-  }
-}
-
-async function deleteBlobSafe(path: string, userId: string): Promise<void> {
-  try {
-    await deleteBlob(path);
-  } catch (error) {
-    logger.error('account-delete: blob delete failed', {
-      userId,
-      error: error instanceof Error ? error.message : String(error),
-    });
-    // Continue: leftover blobs are storage cost, not a correctness issue.
   }
 }

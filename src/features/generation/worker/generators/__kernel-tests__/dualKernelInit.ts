@@ -5,28 +5,12 @@
  * initialize BOTH OCCT and brepkit in the same process so tests can compare
  * outputs side-by-side.
  */
-import { describe as describeSolid, measureVolume, exportSTEP, unwrap, getKernel } from 'brepjs';
+import { getKernel } from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
 import type { MeshData } from '@/features/generation/bridge/types';
-import { isOk } from '@/core/result';
-
-function unwrapVolume(solid: Shape3D): number {
-  const result = measureVolume(solid);
-  if (!isOk(result)) throw new Error('measureVolume failed');
-  return result.value;
-}
 
 // ─── Types ──────────────────────────────────────────────────────────────────
-
-export interface TopologyStats {
-  readonly isValid: boolean;
-  readonly faceCount: number;
-  readonly edgeCount: number;
-  readonly vertexCount: number;
-  readonly volume: number;
-  readonly eulerCharacteristic: number;
-}
 
 export type GenerateBinFn = (
   params: BinParams,
@@ -89,83 +73,4 @@ export function computeSignedVolume(mesh: MeshData): number {
       6;
   }
   return Math.abs(vol);
-}
-
-// ─── Topology helpers ────────────────────────────────────────────────────────
-
-/**
- * Collect BREP topology stats from an in-memory solid.
- * Uses brepjs `describe()` for counts/validity and `measureVolume()` for exact volume.
- */
-export function collectTopologyStats(solid: Shape3D): TopologyStats {
-  const desc = describeSolid(solid);
-  return {
-    isValid: desc.valid,
-    faceCount: desc.faceCount,
-    edgeCount: desc.edgeCount,
-    vertexCount: desc.vertexCount,
-    volume: unwrapVolume(solid),
-    eulerCharacteristic: desc.vertexCount - desc.edgeCount + desc.faceCount,
-  };
-}
-
-/**
- * Collect BREP topology stats by querying the raw brepkit kernel directly.
- * Bypasses brepjs's internal topology cache (WeakMap on KernelShape), which
- * becomes stale after in-place mutations like `unifyFaces()`.
- * Must be called inside `withKernel('brepkit', ...)`.
- */
-export function collectTopologyStatsRaw(
-  solid: Shape3D,
-  rawKernel: Pick<RawBrepkitKernel, 'getEntityCounts' | 'validateSolidRelaxed'>
-): TopologyStats {
-  const solidId = getSolidId(solid);
-  const [faceCount, edgeCount, vertexCount] = rawKernel.getEntityCounts(solidId);
-  // Use relaxed validation: operations like boolean and shell produce
-  // geometrically correct shapes that may have minor topology imperfections
-  // (boundary edges from edge splitting, non-shared edges at face junctions).
-  // Strict validation would flag these as errors. Relaxed checks only for
-  // degenerate faces, matching OCCT's effective validation level.
-  // rawKernel is the WASM module export; its return types aren't fully
-  // declared in the kernel binding shim.
-
-  const validationIssues = rawKernel.validateSolidRelaxed(solidId);
-  return {
-    isValid: validationIssues === 0,
-    faceCount,
-    edgeCount,
-    vertexCount,
-    volume: unwrapVolume(solid),
-    eulerCharacteristic: vertexCount - edgeCount + faceCount,
-  };
-}
-
-/**
- * Export a STEP blob synchronously (kernel-sensitive).
- * Call inside `withKernel()`, then pass the blob to `validateStepBlob()` for async header check.
- */
-export function exportStepBlob(solid: Shape3D): Blob | null {
-  try {
-    return unwrap(exportSTEP(solid));
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Validate a STEP blob asynchronously (reads content to check header).
- * Not kernel-sensitive — safe to call outside `withKernel()`.
- */
-export async function validateStepBlob(
-  blob: Blob | null
-): Promise<{ byteSize: number; headerValid: boolean }> {
-  if (!blob) return { byteSize: 0, headerValid: false };
-  try {
-    const buffer = await blob.arrayBuffer();
-    const byteSize = buffer.byteLength;
-    const header = new TextDecoder().decode(new Uint8Array(buffer, 0, Math.min(50, byteSize)));
-    return { byteSize, headerValid: header.trimStart().startsWith('ISO-10303-21') };
-  } catch {
-    return { byteSize: 0, headerValid: false };
-  }
 }
