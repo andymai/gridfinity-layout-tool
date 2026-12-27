@@ -4735,6 +4735,7 @@
   "layoutExport.itemsFailed_one": "{count} propojený design se nepodařilo exportovat a byl z archivu vynechán.",
   "layoutExport.itemsFailed_few": "{count} propojené designy se nepodařilo exportovat a byly z archivu vynechány.",
   "layoutExport.itemsFailed_other": "{count} propojených designů se nepodařilo exportovat a byly z archivu vynechány.",
+  "layoutExport.binsCrashed": "V ZIPu chybí, protože 3D engine selhal: {names}.",
   "layoutExport.progress.baseplate": "Exportuji základní desku ({current}/{total})",
   "layoutExport.progress.bins": "Exportuji biny ({current}/{total})",
   "layoutExport.progress.labels": "Exportuji štítkové destičky ({current}/{total})",

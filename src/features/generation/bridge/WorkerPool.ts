@@ -16,10 +16,10 @@
  * 3. destroy() — terminate all workers
  */
 
+import { runAgainIfCrashed } from './crashRetry';
 import { GenerationBridge } from './GenerationBridge';
 import type { GenerationResult, SplitPreviewResult, SplitExportResult } from './GenerationBridge';
 import type { BinParams, ResolvedBaseplateParams, SplitConnectorConfig } from '@/shared/types/bin';
-import type { FaceGroupData } from '@/shared/types/generation';
 import type { ExportFormat, KernelName } from './types';
 
 /** Maximum number of pool workers (caps memory usage from parallel WASM instances) */
@@ -258,45 +258,12 @@ export class WorkerPool {
       const bridge = this.bridges[bridgeIdx];
       return indices.map((pieceIdx) => async (): Promise<{ data: ArrayBuffer; index: number }> => {
         if (signal?.aborted) throw new DOMException('Export cancelled', 'AbortError');
-        const result = await bridge.exportBaseplate(pieces[pieceIdx], format);
+        const result = await runAgainIfCrashed(() =>
+          bridge.exportBaseplate(pieces[pieceIdx], format)
+        );
         completed++;
         onProgress?.(completed, total);
         return { data: result.data, index: pieceIdx };
-      });
-    });
-
-    const allResults = await runGrouped(taskGroups, signal);
-
-    allResults.sort((a, b) => a.index - b.index);
-    return allResults;
-  }
-
-  /**
-   * Export multiple distinct bins in parallel across pool workers.
-   * Same round-robin dispatch as exportBaseplates; each bridge regenerates and
-   * exports its assigned bins independently.
-   */
-  async exportBins(
-    bins: readonly BinParams[],
-    format: ExportFormat,
-    onProgress?: (completed: number, total: number) => void,
-    signal?: AbortSignal
-  ): Promise<Array<{ data: ArrayBuffer; faceGroups?: readonly FaceGroupData[]; index: number }>> {
-    await this.ensureWorkers();
-
-    const total = bins.length;
-    let completed = 0;
-
-    const indexGroups = distributeRoundRobin(total, this.bridges.length);
-
-    const taskGroups = indexGroups.map((indices, bridgeIdx) => {
-      const bridge = this.bridges[bridgeIdx];
-      return indices.map((binIdx) => async () => {
-        if (signal?.aborted) throw new DOMException('Export cancelled', 'AbortError');
-        const result = await bridge.exportBin(bins[binIdx], format);
-        completed++;
-        onProgress?.(completed, total);
-        return { data: result.data, faceGroups: result.faceGroups, index: binIdx };
       });
     });
 

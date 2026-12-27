@@ -4619,6 +4619,7 @@
   "layoutExport.nothingToExport": "Ingenting kunne eksporteres.",
   "layoutExport.itemsFailed_one": "{count} koblet design kunne ikke eksporteres og ble utelatt fra arkivet.",
   "layoutExport.itemsFailed_other": "{count} koblede design kunne ikke eksporteres og ble utelatt fra arkivet.",
+  "layoutExport.binsCrashed": "Mangler i ZIP-filen fordi 3D-motoren krasjet: {names}.",
   "layoutExport.progress.baseplate": "Eksporterer bunnplate ({current}/{total})",
   "layoutExport.progress.bins": "Eksporterer binger ({current}/{total})",
   "layoutExport.progress.labels": "Eksporterer etikettplater ({current}/{total})",

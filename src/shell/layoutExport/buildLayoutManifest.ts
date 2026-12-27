@@ -82,6 +82,8 @@ export interface ManifestSkipped {
    * throw on the first such bin and take the whole layout with it.
    */
   readonly imprintDesignsStepSkipped?: number;
+  /** The names of the bin designs on which the 3D engine crashed. */
+  readonly crashedDesigns?: readonly string[];
 }
 
 /** One design's plates in a sheet family. */
@@ -367,6 +369,9 @@ export function buildLayoutManifest(input: LayoutManifestInput): string {
     skippedLines.push(
       `  ${skipped.imprintDesignsStepSkipped} ${plural(skipped.imprintDesignsStepSkipped, 'design')} skipped (STEP is not available for mesh imprint cutouts — export STL or 3MF).`
     );
+  }
+  for (const designName of skipped.crashedDesigns ?? []) {
+    skippedLines.push(`  ${designName} skipped (the 3D engine crashed on it).`);
   }
   if (skippedLines.length > 0) {
     lines.push('─── Skipped ─────────────────────────────────────', '');

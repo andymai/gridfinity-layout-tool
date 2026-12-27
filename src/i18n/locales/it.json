@@ -4619,6 +4619,7 @@
   "layoutExport.nothingToExport": "Non è stato possibile esportare nulla.",
   "layoutExport.itemsFailed_one": "{count} design collegato non è stato esportato ed è stato escluso dall'archivio.",
   "layoutExport.itemsFailed_other": "{count} design collegati non sono stati esportati e sono stati esclusi dall'archivio.",
+  "layoutExport.binsCrashed": "Escluso dallo ZIP perché il motore 3D è andato in crash: {names}.",
   "layoutExport.progress.baseplate": "Esportazione della baseplate ({current}/{total})",
   "layoutExport.progress.bins": "Esportazione dei bin ({current}/{total})",
   "layoutExport.progress.labels": "Esportazione targhette etichetta ({current}/{total})",

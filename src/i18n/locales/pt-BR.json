@@ -4619,6 +4619,7 @@
   "layoutExport.nothingToExport": "Não foi possível exportar nada.",
   "layoutExport.itemsFailed_one": "{count} design vinculado não pôde ser exportado e ficou de fora do arquivo.",
   "layoutExport.itemsFailed_other": "{count} designs vinculados não puderam ser exportados e ficaram de fora do arquivo.",
+  "layoutExport.binsCrashed": "Ficou fora do ZIP porque o motor 3D travou: {names}.",
   "layoutExport.progress.baseplate": "Exportando placa base ({current}/{total})",
   "layoutExport.progress.bins": "Exportando compartimentos ({current}/{total})",
   "layoutExport.progress.labels": "Exportando placas de rótulo ({current}/{total})",

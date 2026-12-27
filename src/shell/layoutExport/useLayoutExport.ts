@@ -126,6 +126,10 @@ export function useLayoutExport(): UseLayoutExportReturn {
         if (result.failedItems > 0) {
           addToast(t('layoutExport.itemsFailed', { count: result.failedItems }), 'error');
         }
+        if (result.crashedDesigns.length > 0) {
+          const names = result.crashedDesigns.join(', ');
+          addToast(t('layoutExport.binsCrashed', { names }), 'error');
+        }
         if (result.kind === 'nothing') {
           addToast(t('layoutExport.nothingToExport'), 'error');
           return false;

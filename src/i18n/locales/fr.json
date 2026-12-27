@@ -4619,6 +4619,7 @@
   "layoutExport.nothingToExport": "Rien n'a pu être exporté.",
   "layoutExport.itemsFailed_one": "{count} modèle lié n'a pas pu être exporté et a été exclu de l'archive.",
   "layoutExport.itemsFailed_other": "{count} modèles liés n'ont pas pu être exportés et ont été exclus de l'archive.",
+  "layoutExport.binsCrashed": "Absent du ZIP, car le moteur 3D a planté : {names}.",
   "layoutExport.progress.baseplate": "Exportation de la plaque de base ({current}/{total})",
   "layoutExport.progress.bins": "Exportation des bacs ({current}/{total})",
   "layoutExport.progress.labels": "Export des plaques d'étiquette ({current}/{total})",

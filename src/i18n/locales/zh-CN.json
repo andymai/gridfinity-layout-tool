@@ -4503,6 +4503,7 @@
   "layoutExport.designsFailed": "无法在此设备上保存设计，因此没有任何更改。请重试。",
   "layoutExport.nothingToExport": "没有可导出的内容。",
   "layoutExport.itemsFailed_other": "{count} 个关联设计导出失败，已从压缩包中移除。",
+  "layoutExport.binsCrashed": "因 3D 引擎崩溃，以下设计未包含在 ZIP 中：{names}",
   "layoutExport.progress.baseplate": "正在导出底板（{current}/{total}）",
   "layoutExport.progress.bins": "正在导出收纳盒（{current}/{total}）",
   "layoutExport.progress.labels": "正在导出标签板（{current}/{total}）",

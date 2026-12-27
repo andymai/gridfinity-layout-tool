@@ -4851,6 +4851,7 @@
   "layoutExport.itemsFailed_few": "{count} пов’язані дизайни не вдалося експортувати, їх вилучено з архіву.",
   "layoutExport.itemsFailed_many": "{count} пов’язаних дизайнів не вдалося експортувати, їх вилучено з архіву.",
   "layoutExport.itemsFailed_other": "{count} пов’язаних дизайнів не вдалося експортувати, їх вилучено з архіву.",
+  "layoutExport.binsCrashed": "Немає в ZIP-архіві, бо 3D-рушій аварійно завершив роботу: {names}.",
   "layoutExport.progress.baseplate": "Експорт опорної плити ({current}/{total})",
   "layoutExport.progress.bins": "Експорт бінів ({current}/{total})",
   "layoutExport.progress.labels": "Експорт пластин етикеток ({current}/{total})",

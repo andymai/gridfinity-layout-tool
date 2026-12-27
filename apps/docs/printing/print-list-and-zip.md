@@ -132,6 +132,7 @@ With 3MF, the ZIP holds one `.3mf` project file in place of the folders. It hold
 
 Don't worry: the Layout Tool still downloads what it can.
 
+- If the 3D engine crashes on a bin, the export builds that bin again. If the engine crashes a second time, the ZIP leaves the bin out, and a message names its design.
 - If the baseplate fails, you get the bins only, and a message tells you.
 - If a custom split has a piece that is too large for the bed, the message names the pieces.
 - If no bin design loads, you get the baseplate only.

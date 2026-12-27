@@ -4619,6 +4619,7 @@
   "layoutExport.nothingToExport": "Er kon niets worden geëxporteerd.",
   "layoutExport.itemsFailed_one": "{count} gekoppeld ontwerp kon niet worden geëxporteerd en is uit het archief weggelaten.",
   "layoutExport.itemsFailed_other": "{count} gekoppelde ontwerpen konden niet worden geëxporteerd en zijn uit het archief weggelaten.",
+  "layoutExport.binsCrashed": "Niet in de ZIP, omdat de 3D-engine is gecrasht: {names}.",
   "layoutExport.progress.baseplate": "Basisplaat exporteren ({current}/{total})",
   "layoutExport.progress.bins": "Bins exporteren ({current}/{total})",
   "layoutExport.progress.labels": "Labelplaatjes exporteren ({current}/{total})",

@@ -4619,6 +4619,7 @@
   "layoutExport.nothingToExport": "Es konnte nichts exportiert werden.",
   "layoutExport.itemsFailed_one": "{count} verknüpftes Design konnte nicht exportiert werden und fehlt im Archiv.",
   "layoutExport.itemsFailed_other": "{count} verknüpfte Designs konnten nicht exportiert werden und fehlen im Archiv.",
+  "layoutExport.binsCrashed": "Fehlt in der ZIP-Datei, weil die 3D-Engine abgestürzt ist: {names}.",
   "layoutExport.progress.baseplate": "Grundplatte wird exportiert ({current}/{total})",
   "layoutExport.progress.bins": "Bins werden exportiert ({current}/{total})",
   "layoutExport.progress.labels": "Etikettenplatten werden exportiert ({current}/{total})",
