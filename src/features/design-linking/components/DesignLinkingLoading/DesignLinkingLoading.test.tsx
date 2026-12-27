@@ -5,14 +5,20 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layoutId } from '@/core/types';
 import type { Bin, DesignId } from '@/core/types';
-import { loadDesign, registerDesign, saveDesign, writeDesignParams } from '@/features/bin-designer';
+import {
+  announceSavedDesign,
+  loadDesign,
+  registerDesign,
+  saveDesign,
+  writeDesignParams,
+} from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import {
   _resetDesignSaveGate,
   settleDesignSaves,
   trackDesignWrite,
 } from '@/features/bin-designer/hooks/designSaveGate';
-import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
+import { loadRegistry, removeRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
 import * as MutationsContext from '@/shared/contexts/MutationsContext';
 import { emitLinkedBinResize } from '@/shared/events/linkedBinResize';
 import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
@@ -212,6 +218,19 @@ describe('a resize of a linked bin while the listeners load', () => {
       resize('a', { width: 3 });
       useHistoryStore.getState().undo();
     });
+    await act(async () => useHistoryStore.getState().redo());
+    await act(settleDesignSaves);
+
+    expect(await stored()).toEqual([3, 2]);
+  });
+
+  it('takes the design along at a redo after a visit to the designer too', async () => {
+    const leave = await load(() => {
+      resize('a', { width: 3 });
+      useHistoryStore.getState().undo();
+    });
+    leave();
+    render(<Listeners />);
     await act(async () => useHistoryStore.getState().redo());
     await act(settleDesignSaves);
 
@@ -448,6 +467,21 @@ describe('a resize of a linked bin while the listeners load', () => {
     expect(await stored()).toEqual([5, 3]);
   });
 
+  it('takes no turn from the bin with the same id in another layout', async () => {
+    const params = { ...DEFAULT_BIN_PARAMS, ...SIZE, depth: 3 };
+    registerDesign(expectOk(await writeDesignParams(id, params)).saved);
+    resize('a', { depth: 3 });
+    await load(() => {
+      const { bins } = useLayoutStore.getState().layout;
+      resize('a', { width: 4 });
+      openOther(bins);
+      turn('a');
+      resize('a', { depth: 5 });
+    });
+
+    expect(await stored()).toEqual([5, 3]);
+  });
+
   it('gives the size to every bin of a copy of the layout that opened since', async () => {
     await load(() => {
       const { bins } = useLayoutStore.getState().layout;
@@ -476,6 +510,38 @@ describe('a resize of a linked bin while the listeners load', () => {
       [5, 2],
       [5, 2],
     ]);
+  });
+
+  it('keeps the bin at its new size when the closing designer saves another setting', async () => {
+    await load(() => {
+      resize('a', { width: 3 });
+      const save = async (): Promise<boolean> => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        const params = { ...DEFAULT_BIN_PARAMS, ...SIZE, wallThickness: 1.6 };
+        announceSavedDesign(expectOk(await writeDesignParams(id, params)).saved);
+        return true;
+      };
+      trackDesignWrite(save());
+    });
+
+    expect(await stored()).toEqual([3, 2]);
+    await waitFor(() =>
+      expect(sizes()).toEqual([
+        [3, 2],
+        [3, 2],
+      ])
+    );
+  });
+
+  it('keeps a resize of a design that the registry got to know after it', async () => {
+    const design = expectOk(await loadDesign(id));
+    removeRegistryEntry(id);
+    await load(() => {
+      resize('a', { width: 3 });
+      registerDesign(design);
+    });
+
+    expect(await stored()).toEqual([3, 2]);
   });
 
   it('saves a resize once, however often the listeners mount', async () => {
