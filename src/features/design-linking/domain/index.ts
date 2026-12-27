@@ -39,6 +39,7 @@ export {
   noteSizedIn,
   noteStored,
   resizesIn,
+  forgetSizedIn,
   stepOfSize,
 } from './resizeSteps';
 

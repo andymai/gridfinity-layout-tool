@@ -39,6 +39,7 @@ import {
   planSiblingCascade,
   resizeOrder,
   acrossTurn,
+  forgetSizedIn,
   stepOfSize,
   syncDeclineKey,
 } from '../domain';
@@ -101,6 +102,9 @@ export function useDesignSavedListener(): void {
       const step = resized ? stepOfSize(ref.id, ref.width, ref.depth) : undefined;
       return [{ id: bin.id, shape, step }];
     });
+    for (const [id, now] of shapes) {
+      if (seen?.shapes.get(id)?.size !== now.size) forgetSizedIn(id);
+    }
     if (stale.length === 0) return;
     const updated: BinId[] = [];
     const reshape = (bins: typeof stale): void => {

@@ -403,7 +403,13 @@ export function useBinResizedListener(): void {
       const { saved, variants } = updateResult.value;
       const keepStored = (): void => {
         if (step === undefined || !saved.params) return;
-        if (!restored) noteStored(step, linkedDesignId, base, saved.params);
+        if (!restored) {
+          noteStored(step, linkedDesignId, base, saved.params);
+          // A variant in the same step has its parent's size before its own resize is stored.
+          for (const { id, params } of variants) {
+            if (params) noteStored(step, id, acrossResize(params, saved.params, base), params);
+          }
+        }
         for (const { id, params } of [saved, ...variants]) {
           if (params) noteSizedIn(id, step, params);
         }

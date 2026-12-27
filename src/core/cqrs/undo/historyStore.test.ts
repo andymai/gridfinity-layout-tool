@@ -5,7 +5,7 @@ import { useSelectionStore } from '@/core/store/selection';
 import { createDefaultLayout, CONSTRAINTS } from '@/core/constants';
 import { isOk } from '@/core/result';
 import { binId, gridUnits, heightUnits } from '@/core/types';
-import type { Bin } from '@/core/types';
+import type { Bin, Layout } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useToastStore } from '@/core/store/toast';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
@@ -788,6 +788,69 @@ describe('history store', () => {
       useHistoryStore.getState().rollBack(before);
       expect(name()).toBe(`Name ${CONSTRAINTS.UNDO_LIMIT}`);
       expect(mark().past).toBe(before.past);
+    });
+  });
+
+  describe('step ids and late effects', () => {
+    const { setName } = createCqrsMutations(commandBus);
+    const history = () => useHistoryStore.getState();
+    const names = (entries: readonly { layout: Layout }[]) => entries.map((e) => e.layout.name);
+    const late = (layout: Layout): Layout => ({ ...layout, name: `${layout.name}, late` });
+
+    /** Steps from A to B, B to C and C to D, with D on screen. */
+    function threeSteps(): [number, number, number] {
+      useLayoutStore.setState({ layout: createTestLayout({ name: 'A' }) });
+      for (const name of ['B', 'C', 'D']) setName(name);
+      const [first, second, third] = history().past.map((entry) => entry.step ?? NaN);
+      return [first, second, third];
+    }
+
+    it('gives each step an id that stays with it through undo and redo', () => {
+      const steps = threeSteps();
+      expect(new Set(steps).size).toBe(3);
+
+      history().undo();
+      history().undo();
+      expect(history().past.map((e) => e.step)).toEqual(steps.slice(0, 1));
+      expect(history().future.map((e) => e.step)).toEqual(steps.slice(1));
+
+      history().redo();
+      history().redo();
+      expect(history().past.map((e) => e.step)).toEqual(steps);
+    });
+
+    it('changes the layouts from after a step, and leaves the one from before it', () => {
+      const [, second] = threeSteps();
+      history().amendAfter(second, late);
+      expect(names(history().past)).toEqual(['A', 'B', 'C, late']);
+    });
+
+    it('changes the layouts from after a step that was undone', () => {
+      const [first, second] = threeSteps();
+      history().undo();
+      history().undo();
+      history().amendAfter(second, late);
+      expect(names(history().past)).toEqual(['A']);
+      expect(names(history().future)).toEqual(['C, late', 'D, late']);
+
+      history().amendAfter(first, late);
+      expect(names(history().past)).toEqual(['A']);
+      expect(names(history().future)).toEqual(['C, late, late', 'D, late, late']);
+    });
+
+    it('counts a step that it no longer holds as before all others', () => {
+      threeSteps();
+      history().undo();
+      history().amendAfter(-1, late);
+      expect(names(history().past)).toEqual(['A, late', 'B, late']);
+      expect(names(history().future)).toEqual(['D, late']);
+    });
+
+    it('keeps an entry as it is when its layout does not change', () => {
+      const [first] = threeSteps();
+      const { past } = history();
+      history().amendAfter(first, (layout) => layout);
+      history().past.forEach((entry, i) => expect(entry).toBe(past[i]));
     });
   });
 

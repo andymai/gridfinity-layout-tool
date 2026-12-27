@@ -81,3 +81,8 @@ export function stepOfSize(id: DesignId, width: number, depth: number): number |
   const known = sizedIn.get(id);
   return known?.size.width === width && known.size.depth === depth ? known.step : undefined;
 }
+
+/** Once the bins have seen a size, a sync from another device can bring it again without a step. */
+export function forgetSizedIn(id: DesignId): void {
+  sizedIn.delete(id);
+}
