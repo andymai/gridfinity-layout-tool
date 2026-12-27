@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Cutout } from '@/features/bin-designer/types';
+import type { Cutout, PathPoint } from '@/features/bin-designer/types';
 import type { OutlineRing } from '@/shared/utils/cutoutOutline';
 import { cutoutToPolygon } from '../booleanGeometry';
 import { fitCueRing } from './fitCueRing';
@@ -19,6 +19,14 @@ const cutout = (overrides: Partial<Cutout> = {}): Cutout => ({
   label: '',
   groupId: null,
   ...overrides,
+});
+
+const corner = (x: number, y: number): PathPoint => ({
+  x,
+  y,
+  handleIn: null,
+  handleOut: null,
+  symmetric: false,
 });
 
 function nominalRing(c: Cutout): OutlineRing {
@@ -115,11 +123,7 @@ describe('fitCueRing', () => {
     const path = cutout({
       shape: 'path',
       clearance: 0.5,
-      path: [
-        { x: 10, y: 10 },
-        { x: 30, y: 10 },
-        { x: 20, y: 40 },
-      ],
+      path: [corner(10, 10), corner(30, 10), corner(20, 40)],
     });
     expect(cutoutToPolygon(path)).not.toBeNull();
     expect(fitCueRing(path, 'clearance')).toBeNull();
