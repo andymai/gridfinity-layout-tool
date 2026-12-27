@@ -1,0 +1,51 @@
+src/features/bin-designer/utils/binDownloadHelpers.ts
+  s_16e4c3aefa66e5::t_db23b2a512ab9e 36,531
+src/features/bin-designer/utils/binParts.ts
+  s_16e4c3aefa66e5::t_c312d72f066130 55-58,66,69
+src/features/bin-designer/utils/labelListExport.test.ts
+  s_16e4c3aefa66e5::t_3fdb590e4d8556 171-211
+src/features/bin-designer/utils/labelListExport.ts
+  s_16e4c3aefa66e5::t_3a58cb36cd9b13 204
+src/features/generation/bridge/GenerationBridge.test.ts
+  s_bcf8548eff3923::t_5a5d7ab95b4f89 645-666
+src/features/generation/bridge/bridgeMessageHandler.ts
+  s_16e4c3aefa66e5::t_2c767091f398d6 376
+src/features/generation/bridge/bridgeTypes.ts
+  s_16e4c3aefa66e5::t_a99ec0f349b719 93-94
+src/features/generation/bridge/responses.ts
+  s_16e4c3aefa66e5::t_3687729b6640b1 285
+src/features/generation/worker/generators/labelTextFit.test.ts
+  s_16e4c3aefa66e5::t_2242377b02b5ec 16,406-417
+src/features/generation/worker/generators/labelTextFit.ts
+  s_16e4c3aefa66e5::t_c67731c77ecb6d 34-42
+src/features/generation/worker/handlers/exportHandler.ts
+  s_16e4c3aefa66e5::t_35a836ebfad73c 29,304
+src/features/generation/worker/handlers/splitHandler.test.ts
+  s_16e4c3aefa66e5::t_173d8b7ed94ddf 1-70
+src/features/generation/worker/handlers/splitHandler.ts
+  s_16e4c3aefa66e5::t_4322ed2dea80d3 24,110-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ba6644d359250c1aa2e2b328ad1725e0dc2bb665",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
