@@ -135,6 +135,9 @@ export const LID_TOP_THICKNESS_STEP_MM = 0.2;
  *  through to the cavity face. */
 export const LID_MAGNET_CEILING = 0.6;
 
+/** Material the bin keeps below the pocket of a lid magnet (mm). */
+export const LID_MAGNET_POST_FLOOR = 0.6;
+
 /**
  * Radial gap (mm) kept between the lid's magnet boss and the stacking lip's
  * inner face. The magnet centre is inset from the nominal corner by
