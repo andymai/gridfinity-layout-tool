@@ -3,7 +3,7 @@
  * export sends back what it has and names the parts left, so the main thread
  * can build each of those on a new worker.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
@@ -19,9 +19,12 @@ const outcome = vi.hoisted(() => ({
   current: null as { value?: unknown; error?: unknown } | null,
 }));
 
+const heap = vi.hoisted(() => ({ bytes: 0 }));
+
 vi.mock('../wasmInstantiator', () => ({
   ensureDesignFonts: vi.fn(async () => undefined),
   ensureFontsLoaded: vi.fn(async () => undefined),
+  getKernelHeapBytes: () => heap.bytes,
 }));
 
 vi.mock('./workerContext', async (importOriginal) => ({
@@ -142,5 +145,129 @@ describe('handleExportCombined on a kernel that runs out of memory', () => {
 
     expect(exportBin).not.toHaveBeenCalled();
     expect(labels()).toEqual([]);
+  });
+});
+
+describe('handleExportCombined through the real runExport', () => {
+  type Reply = Record<string, unknown>;
+  const trap = () => new WebAssembly.RuntimeError('memory access out of bounds');
+  let posted: Reply[] = [];
+  let kernel: { fuse: () => void };
+  let bin: typeof exportBin;
+  let lid: typeof exportLidPieces;
+  let feet: typeof exportDetachableFeet;
+  let run: typeof handleExportCombined;
+
+  const fallBack = (): void => {
+    try {
+      kernel.fuse();
+    } catch {
+      // The builder leaves the detail out.
+    }
+  };
+
+  beforeEach(async () => {
+    posted = [];
+    heap.bytes = 4 * 1024 * 1024 * 1024;
+    vi.stubGlobal('self', { postMessage: (reply: Reply) => posted.push(reply) });
+    // A trap latches for the rest of the module's life.
+    vi.resetModules();
+    vi.doUnmock('./workerContext');
+    const { latchTraps } = await import('../kernelTrapLatch');
+    kernel = latchTraps({
+      fuse(): void {
+        throw trap();
+      },
+    });
+    ({ exportBin: bin } = await import('../generators/binGenerator'));
+    ({ exportLidPieces: lid } = await import('../generators/lidOrchestrator'));
+    ({ exportDetachableFeet: feet } = await import('../generators/detachableFeetOrchestrator'));
+    vi.mocked(lid).mockResolvedValue({
+      pieces: [{ data: new ArrayBuffer(4), label: 'lid' }],
+      lidFaceGroups,
+    });
+    vi.mocked(feet).mockResolvedValue({ data: new ArrayBuffer(4), fileName: 'feet.stl' });
+    (await import('./workerContext')).setKernelInitialized('occt-wasm', false, 1);
+    ({ handleExportCombined: run } = await import('./exportHandler'));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  async function reply(): Promise<Reply> {
+    await run({
+      type: 'EXPORT_COMBINED',
+      payload: { params, requestId: 'r', format: 'stl' },
+    });
+    const answers = posted.filter((r) => r.type !== 'PROGRESS');
+    expect(answers).toHaveLength(1);
+    return answers[0];
+  }
+
+  const labelsOf = (r: Reply): string[] => (r.pieces as { label: string }[]).map((p) => p.label);
+
+  it('sends back the bin and the parts left when a part runs out of memory', async () => {
+    vi.mocked(lid).mockImplementation(async () => {
+      kernel.fuse();
+      return { pieces: [] };
+    });
+
+    const answer = await reply();
+
+    expect(answer).toMatchObject({
+      type: 'COMBINED_EXPORT_RESULT',
+      unfinished: ['lid', 'feet'],
+    });
+    expect(labelsOf(answer)).toEqual(['bin']);
+    expect(feet).not.toHaveBeenCalled();
+  });
+
+  it('leaves a part to build again when its builder hid the trap', async () => {
+    vi.mocked(lid).mockImplementation(async () => {
+      fallBack();
+      return { pieces: [{ data: new ArrayBuffer(4), label: 'lid' }], lidFaceGroups };
+    });
+
+    const answer = await reply();
+
+    expect(answer).toMatchObject({
+      type: 'COMBINED_EXPORT_RESULT',
+      unfinished: ['lid', 'feet'],
+    });
+    expect(labelsOf(answer)).toEqual(['bin']);
+    expect(answer).not.toHaveProperty('lidFaceGroups', lidFaceGroups);
+  });
+
+  it('does the same when the part then stops on another error', async () => {
+    vi.mocked(feet).mockImplementation(async () => {
+      fallBack();
+      throw new Error('empty solid');
+    });
+
+    const answer = await reply();
+
+    expect(answer).toMatchObject({ type: 'COMBINED_EXPORT_RESULT', unfinished: ['feet'] });
+    expect(labelsOf(answer)).toEqual(['bin', 'lid']);
+  });
+
+  it('builds no part after a trap in the bin', async () => {
+    vi.mocked(bin).mockImplementation(async () => {
+      fallBack();
+      return { data: new ArrayBuffer(8), fileName: 'bin.stl' };
+    });
+
+    expect(await reply()).toMatchObject({ type: 'ERROR', errorCode: 'OUT_OF_MEMORY' });
+    expect(lid).not.toHaveBeenCalled();
+  });
+
+  it('sends no file when a part traps with memory to spare', async () => {
+    heap.bytes = 128 * 1024 * 1024;
+    vi.mocked(lid).mockImplementation(async () => {
+      fallBack();
+      return { pieces: [{ data: new ArrayBuffer(4), label: 'lid' }], lidFaceGroups };
+    });
+
+    expect(await reply()).toMatchObject({ type: 'ERROR', errorCode: 'KERNEL_CRASHED' });
   });
 });

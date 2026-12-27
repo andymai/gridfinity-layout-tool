@@ -112,6 +112,41 @@ describe('wasmInstantiator', () => {
       expect(result.hardwareConcurrency).toBeGreaterThan(0);
     });
 
+    it('keeps a trap from the kernel, thrown by the adapter or caught inside it', async () => {
+      const { OcctWasmAdapter } = await import('brepjs');
+      const { loadOcctWasm } = await import('./wasmInstantiator');
+      const { clearLatchedTrap, latchedTrap } = await import('./kernelTrapLatch');
+      const trap = new WebAssembly.RuntimeError('memory access out of bounds');
+      const fail = (failure: Error): void => {
+        throw failure;
+      };
+      const raw = { tessellate: fail };
+      mockGetRawKernel.mockReturnValueOnce(raw);
+      const adapter = {
+        fuse: fail,
+        distance(failure: Error): void {
+          try {
+            raw.tessellate(failure);
+          } catch {
+            // The real adapter measures without the mesh.
+          }
+        },
+      };
+      vi.mocked(OcctWasmAdapter.fromKernel).mockReturnValueOnce(adapter as never);
+      await loadOcctWasm();
+
+      expect(() => adapter.fuse(new Error('no wire'))).toThrow('no wire');
+      adapter.distance(new Error('no mesh'));
+      expect(latchedTrap()).toBeNull();
+
+      expect(() => adapter.fuse(trap)).toThrow(trap);
+      expect(latchedTrap()).toEqual({ trap });
+
+      clearLatchedTrap();
+      adapter.distance(trap);
+      expect(latchedTrap()).toEqual({ trap });
+    });
+
     it('hands the kernel the streamed body byte for byte and reports download progress', async () => {
       const chunks = [
         new Uint8Array([0x00, 0x61]),
