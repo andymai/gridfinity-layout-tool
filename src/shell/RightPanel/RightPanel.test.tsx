@@ -290,6 +290,31 @@ describe('RightPanel', () => {
     });
   });
 
+  describe('tabs', () => {
+    const selectedTab = (): string | null =>
+      screen.getByRole('tab', { selected: true }).textContent;
+
+    it('goes from the history to the inspector when an action outside shows it', () => {
+      render(<RightPanel />);
+      fireEvent.click(screen.getByRole('tab', { name: 'History' }));
+      expect(selectedTab()).toBe('History');
+      act(() => useViewStore.getState().showInspector());
+      expect(selectedTab()).toBe('Inspector');
+      expect(screen.getByTestId('empty-state')).toBeInTheDocument();
+    });
+
+    it('keeps the history tab while the panel is hidden, and starts on the inspector after it goes', () => {
+      const { unmount } = render(<RightPanel />);
+      fireEvent.click(screen.getByRole('tab', { name: 'History' }));
+      act(() => useViewStore.getState().toggleRightPanel());
+      act(() => useViewStore.getState().toggleRightPanel());
+      expect(selectedTab()).toBe('History');
+      unmount();
+      render(<RightPanel />);
+      expect(selectedTab()).toBe('Inspector');
+    });
+  });
+
   describe('expanded state', () => {
     it('renders expanded panel with collapse button', () => {
       render(<RightPanel />);
