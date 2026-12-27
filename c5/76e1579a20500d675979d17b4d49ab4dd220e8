@@ -1,0 +1,103 @@
+src/features/ask-ai/adapter.ts
+  s_aa4b7d0016c241::t_5d494b85c6cc8c 14-31,51
+src/features/ask-ai/components/AskAiEmpty/AskAiEmpty.test.tsx
+  s_aa4b7d0016c241::t_5fdfbd7617354f 41-105
+src/features/ask-ai/components/AskAiEmpty/AskAiEmpty.tsx
+  s_aa4b7d0016c241::t_d771c4afb7ce1a 3,10-12,28-29,40-99,115,117,135,142
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
+  s_aa4b7d0016c241::t_8aabbce2afd1f5 370-395
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_aa4b7d0016c241::t_62ea6991bcd46c 17,78,379-384
+src/features/ask-ai/hooks/useSituation.test.ts
+  s_92ac8ecdf864f5::t_8097b2df8d3b4c 1-37
+src/features/ask-ai/hooks/useSituation.ts
+  s_92ac8ecdf864f5::t_b79af91f42d537 1-10
+src/i18n/locales/cs.json
+  s_bcf8548eff3923::t_6f4397bddee2af 6151-6154,6158-6159,6163-6164
+src/i18n/locales/de.json
+  s_bcf8548eff3923::t_85e5bcd7f1e8fe 5985-5988,5992-5993,5997-5998
+src/i18n/locales/en.ts
+  s_bcf8548eff3923::t_b0c114c0c63f61 7327-7330,7334-7335,7339-7340
+src/i18n/locales/es.json
+  s_bcf8548eff3923::t_baf48275589920 5985-5988,5992-5993,5997-5998
+src/i18n/locales/fr.json
+  s_bcf8548eff3923::t_56233568d37aa7 5985-5988,5992-5993,5997-5998
+src/i18n/locales/it.json
+  s_bcf8548eff3923::t_6588b23ec45b03 5985-5988,5992-5993,5997-5998
+src/i18n/locales/ja.json
+  s_bcf8548eff3923::t_dfe71a5d402642 5821-5824,5828-5829,5833-5834
+src/i18n/locales/ka.json
+  s_bcf8548eff3923::t_0c44f7fbd6c48d 5985-5988,5992-5993,5997-5998
+src/i18n/locales/ko.json
+  s_bcf8548eff3923::t_75ac97838b8a26 5821-5824,5828-5829,5833-5834
+src/i18n/locales/nb.json
+  s_bcf8548eff3923::t_07c3eec77a77bd 5985-5988,5992-5993,5997-5998
+src/i18n/locales/nl.json
+  s_bcf8548eff3923::t_ab072e5e86594f 5985-5988,5992-5993,5997-5998
+src/i18n/locales/pl.json
+  s_bcf8548eff3923::t_4c40d549aad3c4 6313-6316,6320-6321,6325-6326
+src/i18n/locales/pt-BR.json
+  s_bcf8548eff3923::t_b977d4058ff554 5985-5988,5992-5993,5997-5998
+src/i18n/locales/sv.json
+  s_bcf8548eff3923::t_8952399ec04d26 5985-5988,5992-5993,5997-5998
+src/i18n/locales/uk.json
+  s_bcf8548eff3923::t_4d82caabe9c291 6313-6316,6320-6321,6325-6326
+src/i18n/locales/zh-CN.json
+  s_bcf8548eff3923::t_6349147f892aaa 5821-5824,5828-5829,5833-5834
+src/shell/AskAi/adapters/baseplateAdapter.test.ts
+  s_16e4c3aefa66e5::t_7115876185931e 1,13-18,33-60
+src/shell/AskAi/adapters/baseplateAdapter.ts
+  s_16e4c3aefa66e5::t_dc1d5661581a51 6,10-13,53-61,64-70
+src/shell/AskAi/adapters/designerAdapter.test.ts
+  s_aa4b7d0016c241::t_a5ad8c974bb298 115-173
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_aa4b7d0016c241::t_0ea88d1b057b27 5,57-66,69-72
+src/shell/AskAi/adapters/index.test.ts
+  s_aa4b7d0016c241::t_251c31168f5cdb 1,3-4,6-7,12-34
+src/shell/AskAi/adapters/index.ts
+  s_aa4b7d0016c241::t_3ed23c6334d75c 2,6,10-16,28-31
+src/shell/AskAi/adapters/lazyAdapter.test.ts
+  s_aa4b7d0016c241::t_0f6b89c5e999ac 2,5-21,47-124
+src/shell/AskAi/adapters/lazyAdapter.ts
+  s_aa4b7d0016c241::t_dcbbffb11fc2f8 12,18-20,46-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c576e1579a20500d675979d17b4d49ab4dd220e8",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
