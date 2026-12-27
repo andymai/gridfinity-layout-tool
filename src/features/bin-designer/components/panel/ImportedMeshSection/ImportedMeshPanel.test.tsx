@@ -1,10 +1,16 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ImportedMeshPanel } from './ImportedMeshPanel';
+import { useToastStore } from '@/core/store/toast';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
+import { bridgeManager } from '@/shared/generation/bridge';
+import type { GenerationBridge } from '@/shared/generation/bridge';
 import { createDefaultEnvelope } from '@/shared/items/defaultEnvelope';
 import type { ImportedMeshStructure, ItemEnvelope } from '@/shared/types/item';
+
+vi.mock('@/shared/analytics/posthog/eventsErrors', { spy: true });
 
 const envelope: ItemEnvelope = {
   ...createDefaultEnvelope({ enabled: false } as never),
@@ -87,5 +93,59 @@ describe('ImportedMeshPanel', () => {
     useDesignerStore.setState({ itemKind: 'bin', envelope: null, structure: null });
     const { container } = render(<ImportedMeshPanel />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  describe('an export that fails', () => {
+    const acquire = vi.spyOn(bridgeManager, 'acquire');
+    const release = vi.spyOn(bridgeManager, 'release');
+
+    beforeEach(() => {
+      vi.mocked(captureException).mockClear();
+      release.mockReset();
+      useToastStore.setState({ toasts: [] });
+    });
+    afterEach(() => acquire.mockReset());
+
+    async function exportAs(button: 'Export STL' | '3MF'): Promise<void> {
+      render(<ImportedMeshPanel />);
+      fireEvent.click(screen.getByRole('button', { name: button }));
+      await waitFor(() =>
+        expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
+          'Export failed. Try again',
+        ])
+      );
+    }
+
+    function rejectExport(error: Error): void {
+      acquire.mockResolvedValue({
+        exportItem: () => Promise.reject(error),
+      } as Partial<GenerationBridge> as GenerationBridge);
+    }
+
+    it('shows a toast and reports the error once', async () => {
+      const error = new Error('Item export failed: mesh is empty');
+      rejectExport(error);
+      await exportAs('3MF');
+      expect(vi.mocked(captureException).mock.calls).toEqual([
+        [error, { source: 'imported_mesh_export', export_format: '3mf' }],
+      ]);
+      expect(release).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the same toast when the engine does not start', async () => {
+      const error = new Error('Worker failed to initialize');
+      acquire.mockRejectedValue(error);
+      await exportAs('Export STL');
+      expect(vi.mocked(captureException).mock.calls).toEqual([
+        [error, { source: 'imported_mesh_export_engine_start', export_format: 'stl' }],
+      ]);
+      expect(release).not.toHaveBeenCalled();
+    });
+
+    it('reports nothing when a newer export replaced it', async () => {
+      rejectExport(new Error('Export superseded'));
+      await exportAs('Export STL');
+      expect(captureException).not.toHaveBeenCalled();
+    });
   });
 });
