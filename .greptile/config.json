@@ -30,7 +30,7 @@
     },
     {
       "id": "atomic-storage",
-      "rule": "Use atomic storage operations from @/core/storage facade: saveLayoutWithMetadata(), createLayoutEntry(), deleteLayoutWithEntry(), switchActiveLayout(). Do not import from internal modules (LayoutService, LayoutManager, backends/).",
+      "rule": "Use atomic storage operations from @/core/storage facade: saveLayoutWithMetadata(), createLayoutEntry(), deleteLayoutWithEntry(), switchActiveLayout(). Code outside src/core/storage/ must never import from LayoutService or LayoutManager. A direct import of another internal module, backends/ included, is a violation, except for: (1) dataCleared, storageKeys, designStorePort, pendingWipe, errorUtils, hasLocalStorage, librarySync, and backends/localStorage, which are small modules that the facade does not export; (2) backends/eventDb in src/core/cqrs/; (3) backends/ in a file that the facade itself loads, where import/no-cycle refuses an import from the facade, for example src/shared/exportDestination/exportFolder.ts; (4) wwwMigration and wwwMigrationRecovery in src/main.tsx, and a lazy import() of planLinkImport or layoutLinkImport; (5) in a test file, backends/ and a module that the test mocks with vi.mock().",
       "severity": "high"
     },
     {
@@ -40,7 +40,7 @@
     },
     {
       "id": "feature-isolation",
-      "rule": "Features in src/features/ must not import from other features. Cross-feature reuse goes through src/shared/. Each feature exposes only its public API via index.ts barrel exports.",
+      "rule": "Features in src/features/ must not import from other features. Cross-feature reuse goes through src/shared/. Each feature exposes only its public API via index.ts barrel exports. The only exceptions are the pairs in ALLOWED_CROSS_FEATURE in scripts/check-module-boundaries.sh: design-linking may import bin-designer, bin-inspector may import design-linking and bin-recommender, and layers may import design-linking. A static import between these pairs must use the barrel (@/features/<target>). The bin-inspector and layers pairs may also load a component of the target with a lazy import(). An import between any other pair is a violation. Test files are exempt, because the script skips them.",
       "severity": "high"
     },
     {
@@ -50,7 +50,7 @@
     },
     {
       "id": "i18n-completeness",
-      "rule": "All user-facing strings must use useTranslation() with keys following feature.context.element naming. Add keys to en.ts first, then all locale JSONs. Gridfinity domain terms (bin, drawer, layer, staging, grid unit, height unit) stay in English across all locales.",
+      "rule": "All user-facing strings must use useTranslation() with keys following feature.context.element naming. Add keys to en.ts first, then all locale JSONs. 'Gridfinity' stays in English. For other domain terms (bin, drawer, layer), each locale uses the word that it already has.",
       "severity": "medium"
     },
     {

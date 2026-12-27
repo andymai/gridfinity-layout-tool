@@ -12,7 +12,7 @@
     },
     {
       "id": "feature-no-cross-import",
-      "rule": "Features must not import from other features. If two features need to share code, extract it to src/shared/. This is enforced by pre-commit module boundary checks.",
+      "rule": "Features must not import from other features. If two features need to share code, extract it to src/shared/. This is enforced by pre-commit module boundary checks. The only exceptions are the pairs in ALLOWED_CROSS_FEATURE in scripts/check-module-boundaries.sh: design-linking may import bin-designer, bin-inspector may import design-linking and bin-recommender, and layers may import design-linking. A static import between these pairs must use the barrel (@/features/<target>). The bin-inspector and layers pairs may also load a component of the target with a lazy import(). An import between any other pair is a violation. Test files are exempt, because the script skips them.",
       "severity": "high"
     },
     {

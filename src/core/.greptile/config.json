@@ -12,12 +12,12 @@
     },
     {
       "id": "core-store-pattern",
-      "rule": "Stores must use create<State>()(immer((set, get) => { ... })) pattern. Mutations that can fail return Result<T, E>. Always-succeed mutations call set() with no return. Queries return bare values. Use get() for reading state in closures.",
+      "rule": "Stores use create<State>()((set, get) => { ... }). Only a store that edits nested state, such as the layout store, adds the immer middleware. Mutations that can fail return Result<T, E>. Always-succeed mutations call set() with no return. Queries return bare values. Use get() for reading state in closures.",
       "severity": "high"
     },
     {
       "id": "core-storage-facade",
-      "rule": "External code must import from @/core/storage (barrel). Internal modules (LayoutService, LayoutManager, backends/) are implementation details. Atomic operations (saveLayoutWithMetadata, etc.) are preferred over legacy CRUD.",
+      "rule": "External code must import from @/core/storage (barrel). Atomic operations (saveLayoutWithMetadata, etc.) are preferred over legacy CRUD. Code outside src/core/storage/ must never import from LayoutService or LayoutManager. A direct import of another internal module, backends/ included, is a violation, except for: (1) dataCleared, storageKeys, designStorePort, pendingWipe, errorUtils, hasLocalStorage, librarySync, and backends/localStorage, which are small modules that the facade does not export; (2) backends/eventDb in src/core/cqrs/; (3) backends/ in a file that the facade itself loads, where import/no-cycle refuses an import from the facade, for example src/shared/exportDestination/exportFolder.ts; (4) wwwMigration and wwwMigrationRecovery in src/main.tsx, and a lazy import() of planLinkImport or layoutLinkImport; (5) in a test file, backends/ and a module that the test mocks with vi.mock().",
       "severity": "high"
     },
     {
