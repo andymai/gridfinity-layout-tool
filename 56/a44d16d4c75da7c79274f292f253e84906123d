@@ -1,77 +1,105 @@
-src/features/ask-ai/utils/chatHistory.ts
-  s_92ac8ecdf864f5::t_984e7de00c22e0 5,89
-  s_92ac8ecdf864f5::t_8b535b1ed092df 91-94
-  s_92ac8ecdf864f5::t_247334f58ef541 1-4,6-13,14,15-16,17-21,22-84,86-88,96,98-99,100-108,109-117
-  s_92ac8ecdf864f5::t_19dd86161fe5c0 85,90,95,97
-src/core/storage/backends/openSingleton.ts
-  s_92ac8ecdf864f5::t_5e39b4bb9a3767 42-47,185,228
-src/core/storage/clearAppData.test.ts
-  s_92ac8ecdf864f5::t_6c8b540009dadb 148,154-165
-  s_92ac8ecdf864f5::t_16ec605fbc41c5 117-147,149-153,166-179
-src/agent/client/session.test.ts
-  s_92ac8ecdf864f5::t_d3b95fd79b5f6a 295-306
-src/core/storage/backends/openSingleton.test.ts
-  s_92ac8ecdf864f5::t_16ec605fbc41c5 134-175
-src/features/ask-ai/utils/askAiChat.ts
-  s_92ac8ecdf864f5::t_4cf1713a9cd21e 12
-  s_92ac8ecdf864f5::t_984e7de00c22e0 103-104
-src/agent/client/session.ts
-  s_92ac8ecdf864f5::t_759d761ad36c11 122
-scripts/doc-budget.json
-  s_92ac8ecdf864f5::t_b4ed6bd45144e1 6
-apps/docs/introduction/your-data.md
-  s_92ac8ecdf864f5::t_9d40113b9bc001 180
-src/features/ask-ai/utils/askAiChat.test.ts
-  s_92ac8ecdf864f5::t_6c8b540009dadb 73-91
-src/core/storage/dataCleared.test.ts
-  s_92ac8ecdf864f5::t_4cf1713a9cd21e 1-16
-src/features/ask-ai/utils/chatHistory.test.ts
-  s_92ac8ecdf864f5::t_d7bc08bb6ce632 1-164,1-3,5-164,166,168-169,179-200,235,238-241,243-244
-  s_92ac8ecdf864f5::t_6c8b540009dadb 230-231
-  s_92ac8ecdf864f5::t_caaab3a5dd23ee 201-229
-  s_92ac8ecdf864f5::t_4c0766f255f293 237
-  s_92ac8ecdf864f5::t_05030bac893514 232-234,236,242
-  s_92ac8ecdf864f5::t_19dd86161fe5c0 165,167,170-178
 .claude/skills/ask-ai/SKILL.md
-  s_92ac8ecdf864f5::t_832fa522e1e441 105
-src/core/storage/storageKeys.ts
-  s_92ac8ecdf864f5::t_5e39b4bb9a3767 34,39
-  s_92ac8ecdf864f5::t_984e7de00c22e0 31-33,35-38
-src/core/storage/clearAppData.ts
-  s_92ac8ecdf864f5::t_5e39b4bb9a3767 8,20-23,25,72-74,79-86,90
-  s_92ac8ecdf864f5::t_984e7de00c22e0 24,26,49,71,75-78
-src/agent/client/sessionTypes.ts
-  s_92ac8ecdf864f5::t_759d761ad36c11 2,165-166
-src/core/storage/dataCleared.ts
-  s_92ac8ecdf864f5::t_6c8b540009dadb 1-12
+  s_16e4c3aefa66e5::t_c1553525eee3ea 105
+apps/docs/introduction/your-data.md
+  s_16e4c3aefa66e5::t_92e702add0bebd 180
+scripts/doc-budget.json
+  s_bcf8548eff3923::t_1793c42804dfca 6
 src/agent/client/history.ts
-  s_92ac8ecdf864f5::t_16ec605fbc41c5 199-203,205
-src/features/ask-ai/store/askAiPrefs.test.ts
-  s_92ac8ecdf864f5::t_fb7cf5fc765b80 50-67
-src/features/ask-ai/store/askAiStore.draft.test.ts
-  s_92ac8ecdf864f5::t_706057f616b211 1-29
-src/features/ask-ai/store/askAiPrefs.ts
-  s_92ac8ecdf864f5::t_13abefec2a3571 2,20
-src/features/ask-ai/store/askAiDecisions.ts
-  s_92ac8ecdf864f5::t_13abefec2a3571 3,36
+  s_16e4c3aefa66e5::t_dd727998b1bfda 199-203,205
+src/agent/client/session.test.ts
+  s_16e4c3aefa66e5::t_851f0168c6068c 295-306
+src/agent/client/session.ts
+  s_16e4c3aefa66e5::t_60687439921cfb 122
+src/agent/client/sessionTypes.ts
+  s_16e4c3aefa66e5::t_78696ebbe56537 2,165-166
+src/core/storage/backends/openSingleton.test.ts
+  s_37d1e98be2413d::t_6d939c93ca3b74 134-175
+src/core/storage/backends/openSingleton.ts
+  s_37d1e98be2413d::t_357e49f19118cb 42-47,185,228
+src/core/storage/clearAppData.test.ts
+  s_16e4c3aefa66e5::t_6e06a8134fed01 117-179
+src/core/storage/clearAppData.ts
+  s_16e4c3aefa66e5::t_e25e7bea3037e8 8,20-26,49,71-86,90
+src/core/storage/dataCleared.test.ts
+  s_37d1e98be2413d::t_e77b782fb36d8c 1-16
+src/core/storage/dataCleared.ts
+  s_37d1e98be2413d::t_28f9a1c3e22c95 1-12
+src/core/storage/storageKeys.ts
+  s_19c1e8547e0d4e::t_1e42ed53117109 31-39
 src/features/ask-ai/store/askAiDecisions.test.ts
-  s_92ac8ecdf864f5::t_fb7cf5fc765b80 1-35
+  s_37d1e98be2413d::t_11d3f7394fbf4a 1-35
+src/features/ask-ai/store/askAiDecisions.ts
+  s_16e4c3aefa66e5::t_3b59dead059acd 3,36
+src/features/ask-ai/store/askAiPrefs.test.ts
+  s_aa4b7d0016c241::t_e5795032024057 50-67
+src/features/ask-ai/store/askAiPrefs.ts
+  s_aa4b7d0016c241::t_bf3c557471bf6b 2,20
+src/features/ask-ai/store/askAiStore.draft.test.ts
+  s_5dc26f4f007d08::t_e306f9d1e9e737 1-29
 src/features/ask-ai/store/askAiStore.ts
-  s_92ac8ecdf864f5::t_13abefec2a3571 6,22
+  s_aa4b7d0016c241::t_12490c9f50e88f 6,22
+src/features/ask-ai/utils/askAiChat.test.ts
+  s_16e4c3aefa66e5::t_82ca8e42cd7ae8 73-91
+src/features/ask-ai/utils/askAiChat.ts
+  s_16e4c3aefa66e5::t_40d8eef07bd5eb 12,103-104
+src/features/ask-ai/utils/chatHistory.test.ts
+  s_37d1e98be2413d::t_9b721aaa219218 1-244
+src/features/ask-ai/utils/chatHistory.ts
+  s_16e4c3aefa66e5::t_7ed4cadc5e142c 1-117
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.7",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "56a44d16d4c75da7c79274f292f253e84906123d",
   "prompts": {},
   "sessions": {
-    "s_92ac8ecdf864f5": {
+    "s_16e4c3aefa66e5": {
       "agent_id": {
         "tool": "claude",
-        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
-        "model": "claude-fable-5-2"
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
       },
-      "human_author": null
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
     }
   }
 }
