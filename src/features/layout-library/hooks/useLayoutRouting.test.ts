@@ -13,7 +13,8 @@ import { gridUnits, heightUnits, mm, binId, layerId, categoryId, layoutId } from
 import type { LayoutPreview } from '@/core/types';
 
 // Mock storage module
-vi.mock('@/core/storage', () => ({
+vi.mock('@/core/storage', async (importOriginal) => ({
+  getShareLinkFromURL: (await importOriginal<typeof storage>()).getShareLinkFromURL,
   getLayoutLinkFromURL: vi.fn(() => null),
   getPlanLinkFromURL: vi.fn(() => null),
   loadLayoutAsync: vi.fn(),
@@ -228,6 +229,16 @@ describe('useLayoutRouting', () => {
       renderHook(() => useLayoutRouting());
 
       expect(url.setLayoutURL).not.toHaveBeenCalled();
+    });
+
+    it('leaves a share link in the URL until the importer has opened it', () => {
+      vi.mocked(url.parseLayoutFromURL).mockReturnValue(null);
+      window.history.replaceState(null, '', '/#share=abc');
+
+      renderHook(() => useLayoutRouting());
+
+      expect(url.setLayoutURL).not.toHaveBeenCalled();
+      window.history.replaceState(null, '', '/');
     });
 
     it('leaves a changes link in the URL until Ask AI has opened it', () => {

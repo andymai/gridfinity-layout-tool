@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  clearSharedLayoutFromURL,
+  generateShareableURL,
   getLayoutLinkFromURL,
   getPlanLinkFromURL,
   getSharedLayoutFromURL,
+  getShareLinkFromURL,
   isShareURL,
 } from './shareUrl';
+import { createTestLayout } from '@/test/testUtils';
 
 describe('getPlanLinkFromURL', () => {
   afterEach(() => {
@@ -18,6 +22,26 @@ describe('getPlanLinkFromURL', () => {
     expect(getSharedLayoutFromURL()).toBeNull();
     window.location.hash = '#share=abc';
     expect(getPlanLinkFromURL()).toBeNull();
+  });
+});
+
+describe('a #share= link', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('leaves out the layout that the sender has open, which no other browser has', () => {
+    window.history.replaceState(null, '', '/l/abc123xyz789/workbench');
+    const url = new URL(generateShareableURL(createTestLayout()));
+    expect(url.pathname).toBe('/');
+    expect(url.hash).toMatch(/^#share=./);
+  });
+
+  it('takes the layout of the sender out of the address once it is open', () => {
+    window.history.replaceState(null, '', '/l/abc123xyz789/workbench#share=abc');
+    expect(getShareLinkFromURL()).toBe('abc');
+    clearSharedLayoutFromURL();
+    expect(window.location.pathname + window.location.hash).toBe('/');
   });
 });
 
