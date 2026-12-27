@@ -88,7 +88,7 @@ api/_lib/docsAsk/pending.ts
 src/shell/AskAi/adapters/lazyAdapter.test.ts
   s_37d1e98be2413d::t_deb8dd126a191d 47-58
 src/shell/AskAi/adapters/designerAdapter.test.ts
-  s_37d1e98be2413d::t_2e0fc492b3a292 84-95
+  s_37d1e98be2413d::t_2e0fc492b3a292 84-95,84-89,91-95
 src/agent/contract/index.ts
   s_37d1e98be2413d::t_54bbf024b44094 239-240
 api/_lib/docsAsk/history.ts
