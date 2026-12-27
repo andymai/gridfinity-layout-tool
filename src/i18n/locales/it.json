@@ -6043,7 +6043,7 @@
   "spacemouse.driverManaged": "Speed and axis direction are set in the 3Dconnexion control panel.",
   "help.target.binDesigner.pullTab.title": "Linguetta di presa",
   "help.target.binDesigner.pullTab.description": "Prese rialzate su qualsiasi parete o sul divisorio centrale. Le linguette hanno lo spessore scelto; le pareti crescono verso l’interno e il divisorio cresce su entrambi i lati.",
-  "help.target.binDesigner.pullTab.keywords": "linguetta, presa, maniglia, incavo per dita, parete rialzata, due linguette, quattro linguette, sollevare, centro, divisorio",
+  "help.target.binDesigner.pullTab.keywords": "linguetta|presa|maniglia|incavo per dita|parete rialzata|due linguette|quattro linguette|sollevare|centro|divisorio",
   "binDesigner.walls.text.anchorOutside": "Posizione del testo sulla parete esterna",
   "binDesigner.walls.text.anchorInside": "Posizione del testo sulla parete interna",
   "binDesigner.walls.text.faceAria": "Lato del testo della parete {side}",

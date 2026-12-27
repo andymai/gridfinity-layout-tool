@@ -6043,7 +6043,7 @@
   "spacemouse.driverManaged": "სიჩქარე და ღერძების მიმართულება 3Dconnexion-ის მართვის პანელში განისაზღვრება.",
   "help.target.binDesigner.pullTab.title": "გამოსაწევი ენა",
   "help.target.binDesigner.pullTab.description": "ამაღლებული სახელურები ნებისმიერ კედელზე ან ცენტრალურ ტიხარზე. ენებს არჩეული სისქე აქვთ; კედლები შიგნით სქელდება, ტიხარი კი ორივე მხარეს სქელდება.",
-  "help.target.binDesigner.pullTab.keywords": "გამოსაწევი ენა, სახელური, თითის ჩაღრმავება, ამაღლებული კედელი, ორი ენა, ოთხი ენა, აწევა, ცენტრი, ტიხარი",
+  "help.target.binDesigner.pullTab.keywords": "გამოსაწევი ენა|სახელური|თითის ჩაღრმავება|ამაღლებული კედელი|ორი ენა|ოთხი ენა|აწევა|ცენტრი|ტიხარი",
   "binDesigner.walls.text.anchorOutside": "გარე კედლის ტექსტის მდებარეობა",
   "binDesigner.walls.text.anchorInside": "შიდა კედლის ტექსტის მდებარეობა",
   "binDesigner.walls.text.faceAria": "{side} კედლის ტექსტის მხარე",

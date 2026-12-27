@@ -6407,7 +6407,7 @@
   "spacemouse.driverManaged": "Speed and axis direction are set in the 3Dconnexion control panel.",
   "help.target.binDesigner.pullTab.title": "Язичок для витягування",
   "help.target.binDesigner.pullTab.description": "Підняті захвати на будь-якій стінці або на центральній перегородці. Язички мають обрану товщину; стінки потовщуються всередину, а перегородка потовщується в обидва боки.",
-  "help.target.binDesigner.pullTab.keywords": "язичок, захват, ручка, заглиблення для пальців, піднята стінка, два язички, чотири язички, підйом, центр, перегородка",
+  "help.target.binDesigner.pullTab.keywords": "язичок|захват|ручка|заглиблення для пальців|піднята стінка|два язички|чотири язички|підйом|центр|перегородка",
   "binDesigner.walls.text.anchorOutside": "Розташування напису на зовнішній стінці",
   "binDesigner.walls.text.anchorInside": "Розташування напису на внутрішній стінці",
   "binDesigner.walls.text.faceAria": "Бік тексту стінки: {side}",

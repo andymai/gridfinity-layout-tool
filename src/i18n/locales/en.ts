@@ -2330,7 +2330,7 @@ const en: Record<string, string> = {
 
   // Bin Designer
   'help.target.binDesigner.pullTab.keywords':
-    'pull tab, grip, handle, finger recess, raised wall, shoulder, two tabs, four tabs, lift, center, divider, middle',
+    'pull tab|grip|handle|finger recess|raised wall|shoulder|two tabs|four tabs|lift|center|divider|middle',
   'help.target.binDesigner.pullTab.title': 'Pull tab',
   'binDesigner.pullTab.title': 'Pull tab',
   'help.target.binDesigner.pullTab.description':

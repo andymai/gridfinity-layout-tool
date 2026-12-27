@@ -6043,7 +6043,7 @@
   "spacemouse.driverManaged": "Speed and axis direction are set in the 3Dconnexion control panel.",
   "help.target.binDesigner.pullTab.title": "Languette de préhension",
   "help.target.binDesigner.pullTab.description": "Prises surélevées sur n’importe quelle paroi ou sur la cloison centrale. Les languettes ont l’épaisseur choisie ; les parois s’épaississent vers l’intérieur et la cloison s’épaissit des deux côtés.",
-  "help.target.binDesigner.pullTab.keywords": "languette, prise, poignée, creux pour les doigts, paroi surélevée, deux languettes, quatre languettes, soulever, centre, cloison",
+  "help.target.binDesigner.pullTab.keywords": "languette|prise|poignée|creux pour les doigts|paroi surélevée|deux languettes|quatre languettes|soulever|centre|cloison",
   "binDesigner.walls.text.anchorOutside": "Position du texte sur la paroi extérieure",
   "binDesigner.walls.text.anchorInside": "Position du texte sur la paroi intérieure",
   "binDesigner.walls.text.faceAria": "Face du texte de la paroi {side}",

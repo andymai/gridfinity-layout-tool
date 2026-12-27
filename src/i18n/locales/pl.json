@@ -6407,7 +6407,7 @@
   "spacemouse.driverManaged": "Speed and axis direction are set in the 3Dconnexion control panel.",
   "help.target.binDesigner.pullTab.title": "Uchwyt do wyciągania",
   "help.target.binDesigner.pullTab.description": "Podwyższone uchwyty na dowolnej ściance lub na środkowej przegrodzie. Uchwyty mają wybraną grubość; ścianki rosną do wewnątrz, a przegroda rośnie w obie strony.",
-  "help.target.binDesigner.pullTab.keywords": "uchwyt, wypustka, zagłębienie na palce, podwyższona ścianka, dwa uchwyty, cztery uchwyty, podnoszenie, środek, przegroda",
+  "help.target.binDesigner.pullTab.keywords": "uchwyt|wypustka|zagłębienie na palce|podwyższona ścianka|dwa uchwyty|cztery uchwyty|podnoszenie|środek|przegroda",
   "binDesigner.walls.text.anchorOutside": "Położenie napisu na zewnętrznej ściance",
   "binDesigner.walls.text.anchorInside": "Położenie napisu na wewnętrznej ściance",
   "binDesigner.walls.text.faceAria": "Strona tekstu ścianki {side}",
