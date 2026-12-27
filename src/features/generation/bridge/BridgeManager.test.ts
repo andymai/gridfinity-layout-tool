@@ -146,14 +146,9 @@ describe('BridgeManager', () => {
     });
   });
 
-  // -------------------------------------------------------------------------
-  // acquire() whose bridge is retired while it is still initializing
-  // -------------------------------------------------------------------------
-
   describe('acquire() racing a refresh()', () => {
     let rejectStalledInit: (error: Error) => void = () => {};
 
-    /** Make the next constructed bridge's init() hang until the test settles it. */
     async function stallNextBridgeInit(): Promise<void> {
       const { GenerationBridge: MockCtor } = await import('./GenerationBridge');
       vi.mocked(MockCtor).mockImplementationOnce(function StalledBridge() {
@@ -204,9 +199,6 @@ describe('BridgeManager', () => {
       expect(manager.get()).toBeNull();
     });
   });
-
-  // -------------------------------------------------------------------------
-  // -------------------------------------------------------------------------
 
   describe('release()', () => {
     it('does not start idle timer while other consumers still hold references', async () => {

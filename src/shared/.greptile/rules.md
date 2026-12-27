@@ -33,10 +33,12 @@ Shared code may import from `core/` (types, constants, stores) but **never** fro
 
 ## Hook Contract Documentation
 
-Shared hooks are consumed across the app, so their contracts must be clear:
+Shared hooks are used across the app, so names, types and tests must make clear:
 
 - Parameter types and defaults
 - Return value shape
 - Side effects (store mutations, localStorage, network calls)
 - Cleanup behavior
 - Dependencies that callers should be aware of (e.g., "requires LayoutProvider context")
+
+A comment is only for a constraint that the code does not show.

@@ -461,7 +461,7 @@ export function isSeatedConnectorStyle(style: BaseplateConnectorStyle | undefine
 
 /**
  * Whether {@link ResolvedBaseplateParams.connectorSlotsAllEdges} is actually in
- * effect. Shared so the geometry (`buildConnectors`), the mesh cache key, and
+ * effect. Shared so the geometry (`buildConnectors`), the direct-mesh draft, and
  * the dedup fingerprint can never disagree about which edges carry a slot.
  */
 export function hasAllEdgeSlots(params: ResolvedBaseplateParams): boolean {

@@ -28,7 +28,8 @@ graph TB
 
 `BinLabelField` replaces the plain label input with a predictive combobox
 (design-system `Combobox`). Suggestions come from `labelSuggest/getLabelSuggestions`,
-a pure function of the current layout — fully on-device, no network. It blends five
+a pure function of the current layout and the UI language (`options.locale`) — fully
+on-device, no network. It blends five
 signals: numeric **sequence** continuation (`M3`/`M4` → `M5`), reuse of an existing
 label, co-occurrence with **edge-adjacent or same-category** neighbors, vocabulary
 **domain** affinity, and text match (prefix / substring / cross-language alias /

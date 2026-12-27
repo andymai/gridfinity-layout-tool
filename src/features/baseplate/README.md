@@ -36,7 +36,7 @@ graph TB
 - `utils/bedPacking.ts` — `estimateBedLoads`: shelf First-Fit-Decreasing bin-packer (90° rotation) estimating how many bed loads a set of pieces needs
 - `utils/splitReorder.ts` — display reordering of chunk sizes (largest-first, fractional pinning, palindromic layout) — split out of the planner to keep it focused on the search
 - `utils/splitOverride.ts` — conversions between a stored custom split plan (chunk sizes) and the seam offsets the mini-map editor draws, plus `normalizeSplitOverride` (the validity gate `buildFullParams` applies)
-- `utils/buildFullParams.ts` — resolves sync mode (drawer dims vs custom width/depth); strips connectors, magnet holes, and corner rounding when stack printing is on
+- `utils/buildFullParams.ts` — resolves sync mode (drawer dims vs custom width/depth); strips snap clips, magnet holes, screws and the solid floor when stack printing is on
 - `utils/stackPrint.ts` — stack planning (groups → capped physical stacks) + `planPlateFlip`/`buildTowerLayers` (bottom plate upright, the rest flipped, socket lattices aligned)
 - `components/BaseplatePreview/PlateEstimateLine.tsx` — weight and time of what the export would print, taken from the meshes on screen. It shows nothing when those are not the exported part: a split plate that exports in one piece can have another floor under its screws than its pieces have
 - `components/BaseplatePreview/PlateMeasure.tsx` — the measuring tool shared with the bin designer. `BaseplatePreview` keeps its state in a store of its own, outside React, so a pick does not redraw the scene; while it is on, pieces take no clicks

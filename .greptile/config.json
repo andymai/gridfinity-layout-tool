@@ -71,7 +71,7 @@
     },
     {
       "id": "i18n-completeness",
-      "description": "All user-facing strings must use useTranslation() with keys following feature.context.element naming. Add keys to en.ts first, then all locale JSONs. Gridfinity domain terms (bin, drawer, layer, staging, grid unit, height unit) stay in English across all locales.",
+      "description": "All user-facing strings must use useTranslation() with keys following feature.context.element naming. Add keys to en.ts first, then all locale JSONs. 'Gridfinity' stays in English. For other domain terms (bin, drawer, layer), each locale uses the word that it already has.",
       "severity": "medium"
     },
     {
