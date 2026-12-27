@@ -1,5 +1,36 @@
 # Changelog
 
+## [4.606.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.606.0...gridfinity-layout-tool-v4.606.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **baseplate:** hide the print estimate when it is not for the exported plate ([#6667](https://github.com/andymai/gridfinity-layout-tool/issues/6667)) ([cc5dcdb](https://github.com/andymai/gridfinity-layout-tool/commit/cc5dcdb133c6461fc4a331f2c0e255395ab9f927))
+* **bin-designer:** draw a saved design's picture after an editor build stops it ([#6670](https://github.com/andymai/gridfinity-layout-tool/issues/6670)) ([299b334](https://github.com/andymai/gridfinity-layout-tool/commit/299b334eca94ed743532280f334330c87d243b2e))
+* **bin-designer:** keep the notch of an SVG path that reaches its edge ([#6653](https://github.com/andymai/gridfinity-layout-tool/issues/6653)) ([b277163](https://github.com/andymai/gridfinity-layout-tool/commit/b2771635671b788451b10850de5f75cae301341b))
+* **bin-designer:** put the focus back at once after a failed load in My Designs ([#6675](https://github.com/andymai/gridfinity-layout-tool/issues/6675)) ([3600a6c](https://github.com/andymai/gridfinity-layout-tool/commit/3600a6c0f0c5e81395f59e295e4b899cbd25dd74))
+* **bin-designer:** say so when My Designs cannot read or change a design ([#6658](https://github.com/andymai/gridfinity-layout-tool/issues/6658)) ([9d1f1a9](https://github.com/andymai/gridfinity-layout-tool/commit/9d1f1a931d6bb3b5db77f8282d61500c0d880440))
+* **bin-designer:** show no unrelated controls in the settings search ([#6669](https://github.com/andymai/gridfinity-layout-tool/issues/6669)) ([a05e695](https://github.com/andymai/gridfinity-layout-tool/commit/a05e695580ad76b2cc7a5398ff564da976253e29))
+* **bin-designer:** show translated advice when a preview runs out of time ([#6666](https://github.com/andymai/gridfinity-layout-tool/issues/6666)) ([ddb91d0](https://github.com/andymai/gridfinity-layout-tool/commit/ddb91d0d44a50033a795d495c945f9eb951d8f2f))
+* **community:** let a print report be sent again after a failed upload ([#6663](https://github.com/andymai/gridfinity-layout-tool/issues/6663)) ([5d803e4](https://github.com/andymai/gridfinity-layout-tool/commit/5d803e404c8faecaea2626b9b91735cbfdb083d3))
+* **design-linking:** keep the new size of a linked bin, also when turned ([#6662](https://github.com/andymai/gridfinity-layout-tool/issues/6662)) ([d422033](https://github.com/andymai/gridfinity-layout-tool/commit/d422033532e78c7ab2674bf9d68736be49930c92))
+* **design-system:** keep every step of a held arrow key in the cutout editor ([#6659](https://github.com/andymai/gridfinity-layout-tool/issues/6659)) ([4820df8](https://github.com/andymai/gridfinity-layout-tool/commit/4820df83d5784c85dd6e8c3d74033ab2338bcd3e))
+* **generation:** keep every hinge knuckle when a lid grip is on the hinge wall ([#6665](https://github.com/andymai/gridfinity-layout-tool/issues/6665)) ([0d11169](https://github.com/andymai/gridfinity-layout-tool/commit/0d11169594b7d0562ba4fb512ea520ade449229a))
+* **generation:** keep the holes for detachable feet in bins with features ([#6657](https://github.com/andymai/gridfinity-layout-tool/issues/6657)) ([827ba9d](https://github.com/andymai/gridfinity-layout-tool/commit/827ba9d17d16ae4af5637374cf26b09ba22d0036))
+* **generation:** recover after the stacking lip fails to join ([#6646](https://github.com/andymai/gridfinity-layout-tool/issues/6646)) ([392e412](https://github.com/andymai/gridfinity-layout-tool/commit/392e412ebc0a048e0733345a2e873e85d4e75e7c))
+* **lids:** allow a lid magnet that fits a low bin with a flat base ([#6648](https://github.com/andymai/gridfinity-layout-tool/issues/6648)) ([b107fd6](https://github.com/andymai/gridfinity-layout-tool/commit/b107fd63c2b36b411e20953b1b1122bd732911f5))
+* **shell:** keep the app up when any dialog or tray does not load ([#6674](https://github.com/andymai/gridfinity-layout-tool/issues/6674)) ([d28bc5a](https://github.com/andymai/gridfinity-layout-tool/commit/d28bc5a11d17d9d06e636c32df322f966792e1b5))
+* **shell:** keep the editor open when one dialog fails to load ([#6650](https://github.com/andymai/gridfinity-layout-tool/issues/6650)) ([28885d9](https://github.com/andymai/gridfinity-layout-tool/commit/28885d9aef200d49e70418a947b0c364e057cabf))
+* **sync:** keep a save from another tab that lands during a pull ([#6652](https://github.com/andymai/gridfinity-layout-tool/issues/6652)) ([14f33f8](https://github.com/andymai/gridfinity-layout-tool/commit/14f33f8cb638875e1f08f73c0347717c048f0380))
+
+
+### Performance
+
+* **baseplate:** reuse the cut slab for split pieces of the same size ([#6672](https://github.com/andymai/gridfinity-layout-tool/issues/6672)) ([ad3d8f6](https://github.com/andymai/gridfinity-layout-tool/commit/ad3d8f62218a35865b61313035cbc2a264ac3aeb))
+* **community:** open a design with fewer waits on the server ([#6671](https://github.com/andymai/gridfinity-layout-tool/issues/6671)) ([f00fff9](https://github.com/andymai/gridfinity-layout-tool/commit/f00fff9595535bcb2d032a465ff3947ba6b3147a))
+* **export:** build the bin once in a split export with a lid or other parts ([#6668](https://github.com/andymai/gridfinity-layout-tool/issues/6668)) ([26b38bf](https://github.com/andymai/gridfinity-layout-tool/commit/26b38bfa731178f66ff8b5306615f4865dc50607))
+* **startup:** keep the label vocabulary out of the startup code ([#6676](https://github.com/andymai/gridfinity-layout-tool/issues/6676)) ([f940fc8](https://github.com/andymai/gridfinity-layout-tool/commit/f940fc8a48674e0bed9b6d434f085420587276e0))
+
 ## [4.606.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.605.0...gridfinity-layout-tool-v4.606.0) (2026-12-26)
 
 
