@@ -313,7 +313,6 @@ export function IsometricPreview(props: IsometricPreviewProps) {
     </>
   );
 
-  // Preview container content (shared between small and expanded modes)
   const previewContent = (
     <div
       ref={containerRef}
