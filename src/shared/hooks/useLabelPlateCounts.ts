@@ -199,6 +199,9 @@ function enqueueLoad(request: LabelRequest, key: string, onSettled: () => void):
  * still loading are absent from the returned map. One that failed to load
  * resolves to the inert entry (no plates, no warning) so a storage error cannot
  * fabricate a blank-tab warning against a design nobody could read.
+ *
+ * Reads the designs from storage. For a bin with a label it also downloads the
+ * font of the design's caption, and `binLabelFits` comes after that.
  */
 export function useLabelPlateCounts(bins: Bin[]): ReadonlyMap<BinId, DesignLabelInfo> {
   const registry = useCustomBins();
