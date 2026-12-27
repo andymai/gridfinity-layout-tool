@@ -54,7 +54,8 @@ graph TB
   a docked, resizable/collapsible `InspectorDock` (width + collapsed state persisted via
   `inspectorDockStorage`), not a floating overlay. `InspectorContent` switches between
   single-select sections, multi-select shared fields (mixed values show a "—" placeholder),
-  and an empty board-settings state. A bin-level block (`BinSizeSection`, `BinFeaturesSection`)
+  and an empty board-settings state. Space pans the canvas (`useCanvasPan`), unless the keyboard
+  put the focus on a control that Space presses. A bin-level block (`BinSizeSection`, `BinFeaturesSection`)
   stays in every state so the bin can be resized and the lip cleared in the editor; a selection
   comes before it, and its warnings (`BinSizeIssues`) top the panel. Both are self-wired to the
   designer store rather than prop-drilled. The design system's number-first `NumberField`
@@ -621,6 +622,9 @@ estimates), and the source file name.
     to identity — a single uniform scalar would distort circles and rotated
     shapes. Path bounds use `getPathBounds` (flattened bezier) so curves that
     bow outward beyond their anchors aren't clipped.
+    `svgImport/touchingIslands.ts` turns an inner ring that touches the outline
+    or another ring into a notch, since a pocket cannot hold two outlines that
+    share a point.
 14. **The print bed is the layout's** — every designer reader goes through
     `useLayoutPrintBed`, the same bed the planner, baseplate and layout ZIP
     split against; `settings.defaultPrintBedSize` only seeds new layouts.
@@ -765,7 +769,7 @@ estimates), and the source file name.
     vertices with the box (`applyCutoutPreview`), or the outline is validated
     where the cutout used to be.
 
-23. **Wall taper is stored rim-anchored but authored base-anchored** — the taper lives on `OverhangConfig.taper` (per-side inset from the rim, chamfer or fillet, shared band height). **What is stored is not what the panel shows**: `OverhangConfig.overhang` is the width at the rim and `taper` the inset back down, while `OverhangSection` presents the drawer-measurable view (`base` fills the flat gap, `flare` adds width above it), deriving `base = overhang - taper` on read and writing back `overhang = base + flare`, `taper = flare`. Any new control must write **both** fields in one `paramSlice.updateOverhang` call or it silently moves the base the user set. `resolveOverhang` reads `params.overhang.taper`; only an _enabled_ taper is subtracted, which is why toggling either way rewrites the four overhang sides. Flare does not require overhang on a side: `resolveTaper`'s `clamp(taper, overhang)` reads as "the base never drops below nominal". Composes with overhang feet, which `buildOverhangFeet` frames from `overhangBaseSides` rather than the stored rim values, as must anything else sitting under the bin.
+23. **Wall taper is stored rim-anchored but authored base-anchored** — the taper lives on `OverhangConfig.taper` (per-side inset from the rim, chamfer or fillet, shared band height). **What is stored is not what the panel shows**: `OverhangConfig.overhang` is the width at the rim and `taper` the inset back down, while `OverhangSection` presents the drawer-measurable view (`base` fills the flat gap, `flare` adds width above it), deriving `base = overhang - taper` on read and writing back `overhang = base + flare`, `taper = flare`. Any new control must write **both** fields in one `paramSlice.updateOverhang` call or it silently moves the base the user set. `resolveOverhang` reads `params.overhang.taper`; only an _enabled_ taper is subtracted, which is why toggling either way rewrites the four overhang sides. Flare does not require overhang on a side: `resolveTaper`'s `clamp(taper, overhang)` reads as "the base never drops below nominal". Composes with overhang feet, which `buildOverhangFeet` frames from `overhangBaseSides` rather than the stored rim values, as must anything else sitting under the bin. A shadow board keeps its openings inside the tapered wall (`wallInsets` in `shadowBoardPlan.ts`).
 
 24. **`Cutout.rotation` is clockwise-positive, every trig helper is counter-clockwise** — `CutoutShapeMesh` renders at `rotationZ = -rotation` and `cutoutBuilder` extrudes at `rotate(shape, -rotation)`, while `rotatePoint` / `rotateAroundCenter` / `booleanGeometry`'s `rotatePair` are standard CCW. **Anything rotating a selection as a group must negate exactly one of the two** (the position swing or the per-member angle), or member centers travel one way while each member spins the other and the group shears. `handlers/groupRotateHandler` subtracts the drag delta because positions rotate CCW with the cursor; `pathfinderHelpers.buildGroupRotationUpdates` and the R key add to the rotation and rotate positions by `-deg`. A sign error is invisible at 180° and on rectangles at 90°, so test at an odd angle with asymmetric shapes. `booleanGeometry` must build outlines with the renderer's clockwise sense, or every rotated member gets a mirrored Pathfinder result.
 
