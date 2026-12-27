@@ -9,7 +9,7 @@ import {
   loadLayoutAsync,
   loadLibraryAsync,
   saveLayoutWithMetadata,
-  saveLibraryOverStored,
+  saveLibrary,
 } from '@/core/storage';
 import { clearAllData, deleteLayout } from '@/core/storage/backends/indexedDB';
 import { noteReloadedCopy, useLayoutStore, useLibraryStore } from '@/core/store';
@@ -151,7 +151,7 @@ describe('layoutAdapter beside a save in another tab', () => {
         entry.id === other ? { ...entry, folderId: 'folder_2_b' } : entry
       ),
     };
-    expectOk(await saveLibraryOverStored(library));
+    expectOk(await saveLibrary(library));
     useLibraryStore.getState().setLibrary(library);
     const { entry: later } = expectOk(await saveElsewhere(other, 'Shelf, edited'));
 
