@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { batch, commandBus, createCqrsMutations } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore, useToastStore } from '@/core/store';
@@ -14,9 +14,13 @@ import {
   settleDesignSaves,
 } from '@/features/bin-designer/hooks/designSaveGate';
 import { loadDesign, saveDesign } from '@/features/bin-designer/storage';
-import { createVariant, updateDesignParams } from '@/features/bin-designer/storage/DesignerStorage';
+import {
+  createVariant,
+  updateDesignParams,
+  updateVariantOverrides,
+} from '@/features/bin-designer/storage/DesignerStorage';
 import { registerDesign, useDesignerStore } from '@/features/bin-designer/store';
-import type { BinParams } from '@/features/bin-designer/types';
+import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import { createDefaultEnvelope } from '@/shared/items/defaultEnvelope';
 import { importedMeshDescriptor } from '@/shared/items/importedMesh/descriptor';
@@ -32,6 +36,22 @@ const undo = () => act(() => useHistoryStore.getState().undo());
 const redo = () => act(() => useHistoryStore.getState().redo());
 const steps = () => useHistoryStore.getState().past.length;
 const sizes = () => useLayoutStore.getState().layout.bins.map((b) => `${b.width}x${b.depth}`);
+
+type OnWrite = (design: SavedDesign) => SavedDesign;
+
+/** Changes what a write of the design stores from now on, or makes it fail. The first write is 1. */
+function onDesignWrite(of: DesignId, changes: Readonly<Record<number, OnWrite>>) {
+  const { put } = IDBObjectStore.prototype;
+  let writes = 0;
+  return vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+    this: IDBObjectStore,
+    row: SavedDesign,
+    key?: IDBValidKey
+  ) {
+    const change = row.id === of ? changes[(writes += 1)] : undefined;
+    return put.call(this, change ? change(row) : row, key);
+  });
+}
 
 function openLayoutPage(): () => void {
   return renderHook(() => {
@@ -79,6 +99,12 @@ describe('undo and redo of a linked bin resize', () => {
     });
     leave = openLayoutPage();
   }
+
+  // A test that fails does not reach its own clean-up, and its page would answer the next one.
+  afterEach(() => {
+    vi.restoreAllMocks();
+    cleanup();
+  });
 
   beforeEach(() => {
     resetAllStores();
@@ -1074,6 +1100,56 @@ describe('undo and redo of a linked bin resize', () => {
     leave();
   });
 
+  describe('with an edit of an imported model from elsewhere', () => {
+    const footprint = async (): Promise<string> => {
+      await settleDesignSaves();
+      const { envelope } = expectOk(await loadDesign(id));
+      return `${envelope?.width}x${envelope?.depth}`;
+    };
+
+    it('keeps the depth that the designer got while the width was stored', async () => {
+      await openKind('imported model', [{}]);
+      useDesignerStore.getState().loadDesign(expectOk(await loadDesign(id)));
+      resize(FIRST, { width: 3 });
+      act(() => useDesignerStore.getState().updateEnvelope({ depth: 5 }));
+      expect(await footprint()).toBe('3x2');
+      expect(useDesignerStore.getState().envelope).toMatchObject({ width: 3, depth: 5 });
+      leave();
+    });
+
+    const withDepth5: OnWrite = ({ envelope, ...design }) => ({
+      ...design,
+      ...(envelope ? { envelope: { ...envelope, depth: 5 } } : {}),
+    });
+
+    it('keeps the depth that was stored between a resize and its undo', async () => {
+      await openKind('imported model', [{}]);
+      const other = onDesignWrite(id, { 1: withDepth5 });
+      resize(FIRST, { width: 3 });
+      undo();
+      expect(await footprint()).toBe('2x5');
+      other.mockRestore();
+      leave();
+    });
+
+    it('still keeps it when a redo comes while the undo is stored', async () => {
+      await openKind('imported model', [{}]);
+      const other = onDesignWrite(id, {
+        1: withDepth5,
+        2: (design) => {
+          queueMicrotask(redo);
+          return design;
+        },
+      });
+      resize(FIRST, { width: 3 });
+      undo();
+      expect(await footprint()).toBe('3x5');
+      expect(other.mock.calls.filter(([row]) => row.id === id)).toHaveLength(3);
+      other.mockRestore();
+      leave();
+    });
+  });
+
   it('makes the designer wait for the size of an imported model, also on undo', async () => {
     await openKind('imported model', [{}]);
     resize(FIRST, { width: 3 });
@@ -1464,6 +1540,60 @@ describe('undo and redo of a linked bin resize', () => {
       expect(await variantWidth()).toBe(4);
       leave();
     });
+
+    it('leaves a variant alone that had the new size of its parent already', async () => {
+      await giveVariantItsOwnWidth();
+      resize(FIRST, { width: 4 });
+      expect((await stored()).width).toBe(4);
+      expect(await variantWidth()).toBe(4);
+
+      undo();
+      expect((await stored()).width).toBe(2);
+      expect(sizes()).toEqual(['2x2', '4x2']);
+      expect(await variantWidth()).toBe(4);
+      leave();
+    });
+
+    it('keeps a width that the variant claimed since the resize', async () => {
+      resize(FIRST, { width: 3 });
+      expect(await variantWidth()).toBe(3);
+      expectOk(await updateVariantOverrides(variantId, { dimensions: { width: 5 } }));
+
+      undo();
+      expect((await stored()).width).toBe(2);
+      expect(await variantWidth()).toBe(5);
+      redo();
+      expect((await stored()).width).toBe(3);
+      expect(await variantWidth()).toBe(5);
+      leave();
+    });
+
+    it.each([
+      ['says so', 'before', ['Failed to update linked design'], 2],
+      ['tries again by itself', 'after', [], 4],
+    ])(
+      '%s when the own size cannot be stored on an undo %s the parent is stored',
+      async (_, when, messages, width) => {
+        await giveVariantItsOwnWidth();
+        const failing = onDesignWrite(variantId, {
+          3: () => {
+            throw new DOMException('full', 'QuotaExceededError');
+          },
+        });
+        resize(FIRST, { width: 3 });
+        if (when === 'after') await stored();
+        act(() => useToastStore.setState({ toasts: [] }));
+        undo();
+        expect((await stored()).width).toBe(2);
+        await settleDesignSaves();
+        failing.mockRestore();
+
+        const errors = useToastStore.getState().toasts.filter((toast) => toast.type === 'error');
+        expect(errors.map((toast) => toast.message)).toEqual(messages);
+        expect(await variantWidth()).toBe(width);
+        leave();
+      }
+    );
 
     it('gives the variant back the size that it had before its parent was resized', async () => {
       await giveVariantItsOwnWidth();

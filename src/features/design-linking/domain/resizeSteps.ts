@@ -1,6 +1,8 @@
 import { paramsAtSize } from '@/features/bin-designer';
 import type { BinParams } from '@/features/bin-designer';
 import type { BinId, DesignId } from '@/core/types';
+import type { DesignOverrides } from '@/shared/types/designOverrides';
+import { applyOverrides } from '@/shared/utils/applyOverrides';
 import { sameCellMask } from '@/shared/utils/binShape';
 import { isSameValue } from '@/shared/utils/isSameValue';
 import type { SyncableDimensions } from '../types';
@@ -156,12 +158,20 @@ export function acrossResize(params: BinParams, here: BinParams, there: BinParam
   return paramsAtSize({ ...resized, ...restored }, size);
 }
 
-export const acrossStored = (
+/** `overrides` are those of a variant. A size that it claimed since the resize stays, as with any write of its parent. */
+export function acrossStored(
   params: BinParams,
   { from, to }: NonNullable<DesignResize['stored']>,
-  direction: 'undo' | 'redo'
-): BinParams =>
-  direction === 'undo' ? acrossResize(params, to, from) : acrossResize(params, from, to);
+  direction: 'undo' | 'redo',
+  overrides: DesignOverrides | undefined
+): BinParams {
+  const [here, there] = direction === 'undo' ? [to, from] : [from, to];
+  const restored = acrossResize(params, here, there);
+  const claimed = extractDesignDimensions(applyOverrides(here, overrides).params);
+  return isSameValue(claimed, extractDesignDimensions(here))
+    ? restored
+    : applyOverrides(restored, overrides).params;
+}
 
 type Shape = Pick<BinParams, 'width' | 'depth' | 'cellMask'>;
 

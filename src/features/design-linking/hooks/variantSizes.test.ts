@@ -5,7 +5,7 @@ import {
   DEFAULT_BIN_PARAMS,
   DEFAULT_FLOOR_PATTERN_CONFIG,
 } from '@/features/bin-designer/constants';
-import { loadDesign, saveDesign } from '@/features/bin-designer/storage';
+import { loadDesign, saveDesign, updateDesignParams } from '@/features/bin-designer/storage';
 import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 import { noteVariantStored, noteResize } from '../domain';
@@ -23,6 +23,11 @@ const at = (width: number, more: Partial<BinParams> = {}): BinParams => ({
 
 describe('withOwnSizes', () => {
   let variant: SavedDesign;
+  const UNDO = { step: STEP, direction: 'undo' } as const;
+  const written = (variants: readonly SavedDesign[], width = 3) => ({
+    variants,
+    variantsBefore: new Map(variants.map((each) => [each.id, at(width)])),
+  });
   const storedParams = async (id: DesignId) => expectOk(await loadDesign(id)).params;
 
   beforeEach(async () => {
@@ -37,11 +42,12 @@ describe('withOwnSizes', () => {
   it('gives a variant the size that it had on that side of the step', async () => {
     noteVariantStored(STEP, { id: variant.id, binId: binId('bin') }, at(4), at(3));
 
-    const [undone] = await withOwnSizes([variant], { step: STEP, direction: 'undo' });
+    const [undone] = (await withOwnSizes(written([variant]), UNDO)).variants;
     expect(undone.params?.width).toBe(4);
     expect((await storedParams(variant.id))?.width).toBe(4);
 
-    const [redone] = await withOwnSizes([undone], { step: STEP, direction: 'redo' });
+    const again = { step: STEP, direction: 'redo' } as const;
+    const [redone] = (await withOwnSizes(written([undone], 4), again)).variants;
     expect(redone.params?.width).toBe(3);
     expect((await storedParams(variant.id))?.width).toBe(3);
   });
@@ -50,14 +56,27 @@ describe('withOwnSizes', () => {
     const other = expectOk(
       await saveDesign({ name: 'Low', thumbnail: null, exportFileNameConfig: null, params: at(2) })
     );
-    expect(await withOwnSizes([other], { step: STEP, direction: 'undo' })).toEqual([other]);
+    expect((await withOwnSizes(written([other]), UNDO)).variants).toEqual([other]);
   });
 
-  it('leaves a variant that could not hold its old size any more', async () => {
+  it('keeps the size from before the undo when the old one does not fit any more', async () => {
     noteVariantStored(STEP, { id: variant.id, binId: binId('bin') }, at(17), at(3));
     const floorPattern = { ...DEFAULT_FLOOR_PATTERN_CONFIG, enabled: true };
-    const patterned = { ...variant, params: at(2, { floorPattern }) };
-    expect(await withOwnSizes([patterned], { step: STEP, direction: 'undo' })).toEqual([patterned]);
-    expect((await storedParams(variant.id))?.width).toBe(2);
+    const patterned = expectOk(await updateDesignParams(variant.id, at(2, { floorPattern })));
+    const variantsBefore = new Map([[variant.id, at(3, { floorPattern })]]);
+
+    const { variants } = await withOwnSizes({ variants: [patterned], variantsBefore }, UNDO);
+    expect(variants[0].params?.width).toBe(3);
+    expect((await storedParams(variant.id))?.width).toBe(3);
+  });
+
+  it('keeps an edit of the variant that was stored since its parent wrote it', async () => {
+    noteVariantStored(STEP, { id: variant.id, binId: binId('bin') }, at(4), at(3));
+    const edited = expectOk(await updateDesignParams(variant.id, at(2, { height: 6 })));
+
+    const { variants, failed } = await withOwnSizes(written([variant]), UNDO);
+    expect(variants).toEqual([edited]);
+    expect(failed).toEqual([]);
+    expect(await storedParams(variant.id)).toMatchObject({ width: 2, height: 6 });
   });
 });

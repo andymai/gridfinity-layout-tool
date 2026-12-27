@@ -105,11 +105,15 @@ async function storeFootprint(
   registerDesign(saved.value);
 
   // The designer keeps the last design in memory; its next footprint edit
-  // would otherwise save the old size back.
+  // would otherwise save the old size back. It can also hold an edit of a side
+  // that this resize left alone.
   const designer = useDesignerStore.getState();
   if (designer.currentDesignId === id && designer.itemKind === 'importedMesh') {
-    designer.updateEnvelope({ width, depth });
-    designer.updateStructure({ heightUnits });
+    designer.updateEnvelope({
+      ...(width === before.width ? {} : { width }),
+      ...(depth === before.depth ? {} : { depth }),
+    });
+    if (heightUnits !== before.height) designer.updateStructure({ heightUnits });
   }
 
   return ok({ footprint, before });
@@ -161,6 +165,8 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
     let designBefore: Footprint | undefined;
     /** The design at the last resize, also when that one was never stored. */
     let reached: Footprint | undefined;
+    /** The design as this run last stored it. Another save can come before the next write. */
+    let kept: Footprint | undefined;
     let last = event;
 
     const footprintAt = (
@@ -203,7 +209,8 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
           saved = await saveImportedFootprint(id, (before) => {
             designBefore ??= before;
             reached ??= before;
-            return footprintAt(resized, designBefore, reached) ?? before;
+            const size = footprintAt(resized, designBefore, reached) ?? before;
+            return resized.restored && kept ? sizeAcross(before, kept, size) : size;
           });
           return true;
         });
@@ -211,6 +218,7 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
         const later = waiting.splice(0);
         const newest = later.at(-1);
         const isStored = saved !== undefined && isOk(saved);
+        if (saved && isOk(saved)) kept = saved.value.footprint;
         if (!isStored && !newest && resized.step !== undefined && !resized.restored) {
           forgetResize(resized.step, id);
         }
@@ -218,7 +226,8 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
         for (const passed of isStored || newest ? [resized, ...later.slice(0, -1)] : []) {
           if (!designBefore || !reached) break;
           const size = footprintAt(passed, designBefore, reached);
-          if (size) reach(passed, size, reached, newest);
+          if (!size) continue;
+          reach(passed, passed === resized && isStored && kept ? kept : size, reached, newest);
         }
         next = newest;
       }

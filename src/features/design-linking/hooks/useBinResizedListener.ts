@@ -277,7 +277,8 @@ export function useBinResizedListener(): void {
         swaps ? turnedSize(size) : size;
       const asked = again?.size ?? inAxes(event.newDimensions);
       const takenBack =
-        undone && ((params: BinParams) => acrossStored(params, undone, restored.direction));
+        undone &&
+        ((params: BinParams) => acrossStored(params, undone, restored.direction, design.overrides));
       const newDimensions = takenBack
         ? extractDesignDimensions(takenBack(base))
         : now
@@ -316,9 +317,18 @@ export function useBinResizedListener(): void {
       }
       if (unsaved) forgetUnsaved(designItem(linkedDesignId));
       const { saved, variantsBefore } = updateResult.value;
-      const variants = restored
-        ? await withOwnSizes(updateResult.value.variants, restored)
-        : updateResult.value.variants;
+      const { variants, failed } = restored
+        ? await withOwnSizes(updateResult.value, restored)
+        : { variants: updateResult.value.variants, failed: [] };
+      // The variant's own undo tries again and speaks for itself, when it still waits.
+      const waits = [...turns.keys()].map((other) => other.linkedDesignId);
+      if (failed.some((id) => !waits.includes(id))) {
+        addToastRef.current({
+          message: tRef.current('designLinking.toast.designUpdateFailed'),
+          type: 'error',
+          duration: 3000,
+        });
+      }
       const keepStored = (): void => {
         if (step === undefined || !saved.params) return;
         if (!restored) {
@@ -355,7 +365,8 @@ export function useBinResizedListener(): void {
           showInDesigner(
             variant,
             shownBefore,
-            stored && ((edited) => acrossStored(edited, stored, restored.direction))
+            stored &&
+              ((edited) => acrossStored(edited, stored, restored.direction, variant.overrides))
           );
           const isBack = restored !== undefined && !leftLayout(event);
           announceSavedDesign(variant, { step, restored: isBack || undoneSince });
