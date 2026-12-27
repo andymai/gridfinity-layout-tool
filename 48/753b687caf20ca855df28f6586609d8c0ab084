@@ -1,0 +1,21 @@
+src/features/generation/worker/generators/boxBuilder.test.ts
+  s_16e4c3aefa66e5::t_bb80b7feb78e54 3,9,275-325
+src/features/generation/worker/generators/boxTopShape.ts
+  s_16e4c3aefa66e5::t_f40aa91f182434 49,59-60,629-633,650,652-656
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "48753b687caf20ca855df28f6586609d8c0ab084",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
