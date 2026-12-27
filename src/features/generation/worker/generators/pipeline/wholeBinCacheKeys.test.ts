@@ -13,12 +13,6 @@
  *
  *   pnpm exec vitest run --project=generators-heavy wholeBinCacheKeys
  *
- * Known gap, not swept: `base.feet` and `base.feetPinDiameter` on a bin with a
- * feature that `booleanStage` adds, such as a scoop or a label tab. That stage
- * keys its body on the shell key, which leaves out the pin holes that the shell
- * stage cuts for detachable feet, so a warm build keeps the holes of the other
- * setting. The fix must add a bin here that moves both.
- *
  * Not judged here:
  *  - a setting that changes nothing on these bins, and a key segment that repeats
  *    another one;
@@ -298,6 +292,23 @@ const SPANNING_LABEL: SweptBin = {
   },
 };
 
+/**
+ * The scoop sends the body through the boolean stage, which keys on the shell and
+ * its pin holes. Two cells each way, because only a corner foot's holes move with
+ * the pin diameter, and a bin one cell wide stands on bars.
+ */
+const SCOOPED: SweptBin = {
+  ...PLAIN,
+  depth: 2,
+  height: 3,
+  scoop: { ...PLAIN.scoop, enabled: true },
+};
+
+const SCOOPED_ON_FEET: SweptBin = {
+  ...SCOOPED,
+  base: { ...SCOOPED.base, feet: 'detachable' },
+};
+
 const SOLID: SweptBin = {
   ...PLAIN,
   width: 1,
@@ -505,6 +516,22 @@ const FIXTURES: readonly Fixture[] = [
     params: SPANNING_LABEL,
     only: ['label.enabled', 'label.span', 'label.depth', 'label.height'],
     mustMove: ['label.enabled', 'label.span', 'label.depth', 'label.height'],
+  },
+  {
+    name: 'scoop over integral feet',
+    params: SCOOPED,
+    only: ['base.feet'],
+    mustMove: ['base.feet'],
+  },
+  {
+    name: 'scoop over detachable feet',
+    params: SCOOPED_ON_FEET,
+    only: ['base.feetPinDiameter'],
+    extra: [
+      { path: 'base.feet', next: 'integral' },
+      { path: 'base.style', next: 'screw' },
+    ],
+    mustMove: ['base.feet', 'base.feetPinDiameter', 'base.style'],
   },
   {
     name: 'solid with a lowered fill',

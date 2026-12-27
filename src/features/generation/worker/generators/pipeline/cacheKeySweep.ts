@@ -72,6 +72,7 @@ const PERTURBATIONS: Record<string, unknown> = {
   'base.footLatticeX': 'half',
   'base.footLatticeY': 'half',
   'base.feet': 'detachable',
+  'base.feetPinDiameter': 2.6,
   'scoop.radius': 6,
   'scoop.style': 'chamfer',
   'scoop.side': 'back',
