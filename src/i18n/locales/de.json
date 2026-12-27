@@ -4598,6 +4598,7 @@
   "layout.collaborativeEditingIsNotActive": "Kollaborative Bearbeitung ist nicht aktiv",
   "layout.drawerLinkName": "Schublade {width} × {depth} mm",
   "layoutExport.baseplateOnly": "Nur die Grundplatte exportiert – keine Bin-Designs konnten geladen werden.",
+  "layoutExport.baseplateOnlyFailed": "Nur die Grundplatte exportiert.",
   "layoutExport.baseplateOverBed": "Nur Bins exportiert – Baseplate {pieces} passt nicht auf das Druckbett. Passe die Aufteilung im Baseplate-Tab an.",
   "layoutExport.binsOnly": "Bins exportiert – die Grundplatte konnte nicht erzeugt werden.",
   "layoutExport.button": "Layout exportieren (3D)",

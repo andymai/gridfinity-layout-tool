@@ -4485,6 +4485,7 @@
   "layout.collaborativeEditingIsNotActive": "共同編集はアクティブではありません",
   "layout.drawerLinkName": "ドロワー {width} × {depth} mm",
   "layoutExport.baseplateOnly": "ベースプレートのみをエクスポートしました。ビンデザインを読み込めませんでした。",
+  "layoutExport.baseplateOnlyFailed": "ベースプレートのみをエクスポートしました。",
   "layoutExport.baseplateOverBed": "ビンのみエクスポートしました。ベースプレート{pieces}はプリントベッドに収まりません。Baseplateタブで分割を調整してください。",
   "layoutExport.binsOnly": "ビンをエクスポートしました。ベースプレートを生成できませんでした。",
   "layoutExport.button": "レイアウトをエクスポート（3D）",

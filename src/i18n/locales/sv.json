@@ -4598,6 +4598,7 @@
   "layout.collaborativeEditingIsNotActive": "Samarbetsredigering är inte aktiv",
   "layout.drawerLinkName": "Låda {width} × {depth} mm",
   "layoutExport.baseplateOnly": "Exporterade endast bottenplattan – inga fackdesigner kunde läsas in.",
+  "layoutExport.baseplateOnlyFailed": "Exporterade endast bottenplattan.",
   "layoutExport.baseplateOverBed": "Exporterade bara bins – baseplate {pieces} får inte plats på utskriftsbädden. Justera delningen på Baseplate-fliken.",
   "layoutExport.binsOnly": "Fack exporterade – bottenplattan kunde inte genereras.",
   "layoutExport.button": "Exportera layout (3D)",

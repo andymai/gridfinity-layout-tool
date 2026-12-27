@@ -26,7 +26,7 @@ import { loadDesign } from '@/features/bin-designer';
 import { getLinkedDesignIds } from '@/features/design-linking';
 import type { LoadedDesign } from './planLayoutBinExport';
 import { exportLayoutFiles } from './exportLayoutFiles';
-import type { LayoutExportPhase } from './exportLayoutFiles';
+import type { CrashedDesign, LayoutExportPhase } from './exportLayoutFiles';
 
 const PROGRESS_KEYS: Record<LayoutExportPhase, string> = {
   bins: 'layoutExport.progress.bins',
@@ -36,6 +36,9 @@ const PROGRESS_KEYS: Record<LayoutExportPhase, string> = {
 
 type Progress = { current: number; total: number; label?: string } | null;
 
+/** `binsLeftOut`: the ZIP downloaded without the bins that the engine crashed on. */
+export type LayoutExportOutcome = 'failed' | 'delivered' | 'binsLeftOut';
+
 interface UseLayoutExportReturn {
   readonly isExporting: boolean;
   readonly exportProgress: Progress;
@@ -44,7 +47,20 @@ interface UseLayoutExportReturn {
     format: ExportFileFormat,
     zipBaseName: string,
     fileNameConfig: ExportFileNameConfig
-  ) => Promise<boolean>;
+  ) => Promise<LayoutExportOutcome>;
+}
+
+const CRASHED_TOAST_KEY = 'layout-export-crashed';
+
+/** The names of `designs`, each with its size when another one has the same name. */
+function crashedNames(designs: readonly CrashedDesign[]): string {
+  return designs
+    .map(({ designName, widthUnits, depthUnits, heightUnits }, i) =>
+      designs.some((d, j) => j !== i && d.designName === designName)
+        ? `${designName} (${widthUnits}×${depthUnits}×${heightUnits})`
+        : designName
+    )
+    .join(', ');
 }
 
 export function useLayoutExport(): UseLayoutExportReturn {
@@ -57,8 +73,10 @@ export function useLayoutExport(): UseLayoutExportReturn {
       format: ExportFileFormat,
       zipBaseName: string,
       fileNameConfig: ExportFileNameConfig
-    ): Promise<boolean> => {
+    ): Promise<LayoutExportOutcome> => {
       primeExportFolder();
+      const { toasts, removeToast } = useToastStore.getState();
+      for (const { key, id } of toasts) if (key === CRASHED_TOAST_KEY) removeToast(id);
       const layout = useLayoutStore.getState().layout;
       const printSettings = useSettingsStore.getState().settings.printSettings;
       const bins = layout.bins;
@@ -66,7 +84,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
 
       if (designIds.length === 0) {
         useToastStore.getState().addToast(t('layoutExport.noLinkedBins'), 'error');
-        return false;
+        return 'failed';
       }
 
       setIsExporting(true);
@@ -78,7 +96,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
       } catch {
         useToastStore.getState().addToast(t('layoutExport.engineNotReady'), 'error');
         setIsExporting(false);
-        return false;
+        return 'failed';
       }
 
       let pool = null;
@@ -126,13 +144,19 @@ export function useLayoutExport(): UseLayoutExportReturn {
         if (result.failedItems > 0) {
           addToast(t('layoutExport.itemsFailed', { count: result.failedItems }), 'error');
         }
-        if (result.crashedDesigns.length > 0) {
-          const names = result.crashedDesigns.join(', ');
-          addToast(t('layoutExport.binsCrashed', { names }), 'error');
+        const binsLeftOut = result.crashedDesigns.length > 0;
+        if (binsLeftOut) {
+          // Nothing else in the app says that the ZIP is not complete, so it stays.
+          addToast({
+            message: t('layoutExport.binsCrashed', { names: crashedNames(result.crashedDesigns) }),
+            type: 'error',
+            duration: 0,
+            key: CRASHED_TOAST_KEY,
+          });
         }
         if (result.kind === 'nothing') {
           addToast(t('layoutExport.nothingToExport'), 'error');
-          return false;
+          return 'failed';
         }
 
         void deliverExport(result.zip, result.fileName);
@@ -141,7 +165,12 @@ export function useLayoutExport(): UseLayoutExportReturn {
 
         // Report what actually made it into the archive.
         if (result.shippedParts === 0) {
-          addToast(t('layoutExport.baseplateOnly'), 'info');
+          // The other message has said why the bins are not there.
+          const explained = binsLeftOut || result.failedItems > 0;
+          addToast(
+            t(explained ? 'layoutExport.baseplateOnlyFailed' : 'layoutExport.baseplateOnly'),
+            'info'
+          );
         } else if (!result.baseplate) {
           addToast(
             result.baseplateError instanceof BaseplateBedOverageError
@@ -154,10 +183,10 @@ export function useLayoutExport(): UseLayoutExportReturn {
         } else {
           addToast(t('layoutExport.success'), 'success');
         }
-        return true;
+        return binsLeftOut ? 'binsLeftOut' : 'delivered';
       } catch (error: unknown) {
         useToastStore.getState().addToast(getErrorMessage(error, 'Export failed'), 'error');
-        return false;
+        return 'failed';
       } finally {
         if (pool) workerPoolManager.release();
         bridgeManager.release();

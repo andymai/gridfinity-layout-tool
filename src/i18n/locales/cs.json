@@ -4711,6 +4711,7 @@
   "layout.collaborativeEditingIsNotActive": "Společné úpravy nejsou aktivní",
   "layout.drawerLinkName": "Zásuvka {width} × {depth} mm",
   "layoutExport.baseplateOnly": "Exportována pouze základní deska — nepodařilo se načíst žádné návrhy binů.",
+  "layoutExport.baseplateOnlyFailed": "Exportována pouze základní deska.",
   "layoutExport.baseplateOverBed": "Exportovány pouze díly – baseplate {pieces} se nevejde na podložku tiskárny. Upravte rozdělení na kartě Baseplate.",
   "layoutExport.binsOnly": "Biny exportovány — základní desku se nepodařilo vygenerovat.",
   "layoutExport.button": "Exportovat rozvržení (3D)",

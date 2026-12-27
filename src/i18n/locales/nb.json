@@ -4598,6 +4598,7 @@
   "layout.collaborativeEditingIsNotActive": "Samarbeidsredigering er ikke aktivt",
   "layout.drawerLinkName": "Skuff {width} × {depth} mm",
   "layoutExport.baseplateOnly": "Eksporterte bare bunnplaten – ingen bingdesign kunne lastes.",
+  "layoutExport.baseplateOnlyFailed": "Eksporterte bare bunnplaten.",
   "layoutExport.baseplateOverBed": "Eksporterte bare bins – baseplate {pieces} får ikke plass på printplaten. Juster delingen i Baseplate-fanen.",
   "layoutExport.binsOnly": "Binger eksportert – bunnplaten kunne ikke genereres.",
   "layoutExport.button": "Eksporter oppsett (3D)",

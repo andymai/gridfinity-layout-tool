@@ -4598,6 +4598,7 @@
   "layout.collaborativeEditingIsNotActive": "Edição colaborativa não está ativa",
   "layout.drawerLinkName": "Gaveta {width} × {depth} mm",
   "layoutExport.baseplateOnly": "Exportada apenas a placa base — nenhum design de compartimento pôde ser carregado.",
+  "layoutExport.baseplateOnlyFailed": "Exportada apenas a placa base.",
   "layoutExport.baseplateOverBed": "Exportados apenas os bins: a baseplate {pieces} não cabe na mesa. Ajuste a divisão na aba Baseplate.",
   "layoutExport.binsOnly": "Compartimentos exportados — não foi possível gerar a placa base.",
   "layoutExport.button": "Exportar layout (3D)",

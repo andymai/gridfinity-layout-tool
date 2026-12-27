@@ -4824,6 +4824,7 @@
   "layout.collaborativeEditingIsNotActive": "Edycja we współpracy nie jest aktywna",
   "layout.drawerLinkName": "Szuflada {width} × {depth} mm",
   "layoutExport.baseplateOnly": "Wyeksportowano tylko płytę bazową — nie udało się wczytać żadnych projektów binów.",
+  "layoutExport.baseplateOnlyFailed": "Wyeksportowano tylko płytę bazową.",
   "layoutExport.baseplateOverBed": "Wyeksportowano tylko biny – baseplate {pieces} nie mieści się na stole roboczym. Dostosuj podział na karcie Baseplate.",
   "layoutExport.binsOnly": "Wyeksportowano biny — nie udało się wygenerować płyty bazowej.",
   "layoutExport.button": "Eksportuj układ (3D)",

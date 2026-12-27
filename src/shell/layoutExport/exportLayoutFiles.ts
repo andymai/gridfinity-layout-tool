@@ -9,7 +9,8 @@
 
 import { isOk } from '@/core/result';
 import type { LabelSheetMode } from '@/core/store';
-import type { Layout } from '@/core/types';
+import type { DesignId, Layout } from '@/core/types';
+import { expandPairIds } from '@/shared/utils/binPairs';
 import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import type { ExportFormat, GenerationBridge, WorkerPool } from '@/shared/generation/bridge';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
@@ -43,11 +44,11 @@ import { dedupeFileNames } from '@/shared/generation/dedupeFileNames';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
 import { labelPlateExportOptions } from '@/shared/generation/labelPlateExportOptions';
 import type { LabelPlateExportSpec } from '@/shared/generation/bridge';
-import { planLayoutBinExport } from './planLayoutBinExport';
+import { planLayoutBinExport, positionsOf } from './planLayoutBinExport';
 import type { LayoutExportable, LoadedDesign } from './planLayoutBinExport';
 import { planLabelPlateExport } from './planLabelPlateExport';
 import { buildLayoutManifest } from './buildLayoutManifest';
-import type { ManifestLabelGroup } from './buildLayoutManifest';
+import type { ManifestLabelGroup, ManifestSkippedBins } from './buildLayoutManifest';
 import { buildPrintList, projectObjectPrefix } from '@/shell/layoutExport/buildPrintList';
 import { baseNameOf, combinedFiles, splitFiles } from './layoutExportFiles';
 
@@ -81,10 +82,16 @@ export interface LayoutExportRequest {
   ) => void;
 }
 
+/** A design on which the engine crashed twice, with the bins that are not in the ZIP. */
+export interface CrashedDesign extends ManifestSkippedBins {
+  readonly widthUnits: number;
+  readonly depthUnits: number;
+  readonly heightUnits: number;
+}
+
 interface LeftOut {
   readonly failedItems: number;
-  /** The names of the bin designs on which the engine crashed twice. */
-  readonly crashedDesigns: readonly string[];
+  readonly crashedDesigns: readonly CrashedDesign[];
 }
 
 export type LayoutExportResult =
@@ -107,6 +114,22 @@ function prefixedObjects<T extends { readonly name?: string }>(
 ): T[] {
   const prefix = projectObjectPrefix(binPath);
   return objects.map((o) => ({ ...o, name: `${prefix}${o.name ?? ''}` }));
+}
+
+/** By design, not by name: two designs can share one. */
+function crashedDesigns(crashed: readonly LayoutExportable[]): CrashedDesign[] {
+  const byDesign = new Map<DesignId, LayoutExportable[]>();
+  for (const e of crashed) byDesign.set(e.designId, [...(byDesign.get(e.designId) ?? []), e]);
+  return [...byDesign.values()].map((files) => {
+    const [{ designName, params }] = files;
+    return {
+      designName,
+      widthUnits: params.width,
+      depthUnits: params.depth,
+      heightUnits: params.height,
+      positions: positionsOf(files.flatMap((e) => e.bins)),
+    };
+  });
 }
 
 export async function exportLayoutFiles(request: LayoutExportRequest): Promise<LayoutExportResult> {
@@ -174,16 +197,16 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
 
   // A bin on which the engine crashed twice stays out of the archive. Any
   // other failure of a bin stops the export.
-  const crashedBinPaths = new Set<string>();
+  const crashedFiles = new Set<LayoutExportable>();
   const exportUnlessCrashed = async <T>(
-    { path }: LayoutExportable,
+    e: LayoutExportable,
     run: () => Promise<T>
   ): Promise<T | null> => {
     try {
       return await run();
     } catch (error) {
       if (!lostItsWorker(error)) throw error;
-      crashedBinPaths.add(path);
+      crashedFiles.add(e);
       return null;
     } finally {
       done++;
@@ -191,14 +214,20 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   };
 
   const bodies = new Map<LayoutExportable, ExportResult>();
-  const queue = simple.values();
+  const queue = [...simple];
   const exportBodies = async (worker: LayoutExportBridge): Promise<void> => {
-    for (const e of queue) {
+    for (let e = queue.shift(); e; e = queue.shift()) {
       // Scale each socket bin's pocket to the live nozzle (transient — never
       // persisted). No-op for non-socket designs.
       const params = withSocketNozzle(e.params, printSettings.nozzleSizeMm);
-      const body = await exportUnlessCrashed(e, () => worker.exportBin(params, workerFormat));
-      if (body) bodies.set(e, body);
+      try {
+        const body = await exportUnlessCrashed(e, () => worker.exportBin(params, workerFormat));
+        if (body) bodies.set(e, body);
+      } catch (error) {
+        // The export is lost, so the other workers take no more bins.
+        queue.length = 0;
+        throw error;
+      }
       binProgress(done);
     }
   };
@@ -317,14 +346,11 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
 
   // Estimates for parts that failed above must not survive into the
   // manifest totals or the 3MF print settings.
-  const failedPaths = new Set([...failedItemPaths, ...crashedBinPaths]);
+  const crashed = plan.exportable.filter((e) => crashedFiles.has(e));
+  const failedPaths = new Set([...failedItemPaths, ...crashed.map((e) => e.path)]);
   const leftOut: LeftOut = {
     failedItems: failedItemPaths.size,
-    crashedDesigns: [
-      ...new Set(
-        plan.manifestBins.filter((b) => crashedBinPaths.has(b.path)).map((b) => b.designName)
-      ),
-    ],
+    crashedDesigns: crashedDesigns(crashed),
   };
   const adjustedTotals = plan.manifestBins
     .filter((b) => failedPaths.has(b.path))
@@ -339,8 +365,13 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   // Phase 1.7 — swappable label plates for socket-mode designs:
   // bed-sized sheets in labels/. A plate failure must not
   // lose a good bin export, so it degrades to an archive without labels.
+  // A knife rest ships with its block, so it is left out with it too.
+  const leftOutIds = expandPairIds(
+    new Set([...plan.unbuildableBins, ...crashed.flatMap((e) => e.bins)].map((bin) => bin.id)),
+    layout.bins
+  );
   const platePlan = planLabelPlateExport(
-    { ...layout, bins: layout.bins.filter((bin) => !plan.unbuildableBins.has(bin)) },
+    { ...layout, bins: layout.bins.filter((bin) => !leftOutIds.has(bin.id)) },
     loaded,
     printSettings.nozzleSizeMm,
     { sheets: request.labelSheets ?? 'mixed', withColors: projectMode }
