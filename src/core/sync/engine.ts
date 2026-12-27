@@ -10,8 +10,8 @@ import {
   type OutboxEntry,
 } from './outbox';
 import { pullFresh, waitsForBaseplate } from './poller';
-import { queueEntry, unstoredChanges } from './localChanges';
-import type { LocalChange, UnstoredChanges } from './localChanges';
+import { queueEntry, unstoredSaves } from './localChanges';
+import type { LocalChange, UnstoredSaves } from './localChanges';
 import { isNetworkFailure } from './networkFailure';
 import { parseRetryAfter, rateLimitedBackoffMs } from './retryAfter';
 import { pullState } from './pullState';
@@ -66,7 +66,7 @@ interface EngineState {
    * bulk write (a library folder import) reports hundreds in one task.
    */
   localBatch: LocalChange[];
-  unstored: UnstoredChanges;
+  unstored: UnstoredSaves;
 }
 
 let state: EngineState | null = null;
@@ -89,7 +89,7 @@ export function start(adapters: SyncAdapters): void {
     stopping: false,
     unspentRetries: new Map(),
     localBatch: [],
-    unstored: unstoredChanges(),
+    unstored: unstoredSaves(),
   };
   state = s;
 
@@ -162,8 +162,7 @@ export async function pullServerChanges(): Promise<void> {
 export async function getPendingEntries(): Promise<OutboxEntry[]> {
   const queued = await outboxGetAll();
   const unstored = state?.unstored.entries() ?? [];
-  const isReplaced = ({ key }: OutboxEntry): boolean => unstored.some((entry) => entry.key === key);
-  return [...queued.filter((entry) => !isReplaced(entry)), ...unstored];
+  return [...queued.filter((entry) => state?.unstored.has(entry) !== true), ...unstored];
 }
 
 function queueLocalChange(s: EngineState, kind: SyncKind, change: AdapterChange): void {
@@ -177,16 +176,24 @@ function queueLocalChange(s: EngineState, kind: SyncKind, change: AdapterChange)
 }
 
 async function onLocalChanges(s: EngineState, batch: readonly LocalChange[]): Promise<void> {
+  const at = Date.now();
   try {
     await outboxEnqueueMany(batch.map(queueEntry));
   } catch (error: unknown) {
-    s.unstored.keep(batch);
+    s.unstored.keep(batch, at);
     scheduleDrain(s, OUTBOX_RETRY_MS);
     throw error;
   }
   scheduleDrain(s, 0);
   await syncStatusFromOutbox();
 }
+
+/**
+ * A deletion of an item that was saved again since. The server would keep the
+ * time of the deletion, and refuse the save when it comes.
+ */
+const isSuperseded = (s: EngineState, entry: OutboxEntry): boolean =>
+  entry.op === 'delete' && s.unstored.has(entry);
 
 // One timer serves every entry, so it keeps the earliest deadline asked of it:
 // a long throttle must not hold back an entry due sooner. Waking early costs a
@@ -228,12 +235,12 @@ async function sendDue(s: EngineState): Promise<void> {
   if (s.stopping || firewallChallenged()) return;
   // A full store can refuse new entries and still give up the ones it has.
   const refusal = await s.unstored
-    .queue(s.adapters, () => stopped(s))
+    .queue(() => stopped(s))
     .then(
       () => null,
       (error: unknown) => ({ error })
     );
-  const due = await outboxGetDue();
+  const due = (await outboxGetDue()).filter((entry) => !isSuperseded(s, entry));
   // Held entries of a switched-off kind are not work in progress: they wait
   // without a request, and the status must still settle to idle.
   const served = due.filter((entry) => isKindServed(entry.kind));
@@ -263,7 +270,7 @@ async function sendDue(s: EngineState): Promise<void> {
 // leaving them to the next edit, or to a pending timer set for a later one.
 async function wakeForNextDue(s: EngineState): Promise<void> {
   if (s.stopping) return;
-  const waiting = await outboxGetAll();
+  const waiting = (await outboxGetAll()).filter((entry) => !isSuperseded(s, entry));
   if (waiting.length === 0) return;
   scheduleDrain(s, Math.min(...waiting.map((entry) => entry.nextAttemptAt)) - Date.now());
 }

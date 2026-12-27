@@ -1,5 +1,5 @@
-import type { AdapterChange, SyncAdapters, SyncKind } from './adapters/types';
-import { enqueueOver, getEntry, newEntry } from './outbox';
+import type { AdapterChange, SyncKind } from './adapters/types';
+import { enqueueUnlessNewer, newEntry } from './outbox';
 import type { EnqueueInput, OutboxEntry } from './outbox';
 
 export interface LocalChange {
@@ -14,46 +14,42 @@ export const queueEntry = ({ kind, change }: LocalChange): EnqueueInput => ({
   op: change.kind,
 });
 
-/** The changes of a session that the outbox could not store, the newest of each item. */
-export interface UnstoredChanges {
-  keep: (changes: readonly LocalChange[]) => void;
+/** The saves of a session that the outbox could not store, one for each item. */
+export interface UnstoredSaves {
+  /**
+   * `at` is the time of the changes. A deletion is not kept: one that is sent
+   * late can remove a copy that another tab brought back since. A save cannot do
+   * harm, because its push reads the item when it sends.
+   */
+  keep: (changes: readonly LocalChange[], at: number) => void;
+  has: (entry: OutboxEntry) => boolean;
   /** As the outbox would hold them. */
   entries: () => OutboxEntry[];
   /** Offers them to the outbox again. One that it refuses again stays, and rejects this. */
-  queue: (adapters: SyncAdapters, isStopped: () => boolean) => Promise<void>;
+  queue: (isStopped: () => boolean) => Promise<void>;
 }
 
-/**
- * Another tab can have changed the item since, and its entry can be sent and
- * gone by now. So what is on this device decides, and no time does.
- */
-async function isOutdated(
-  { kind, change }: LocalChange,
-  queued: OutboxEntry | undefined,
-  adapters: SyncAdapters
-): Promise<boolean> {
-  if (change.kind === 'put' && queued?.op !== 'delete') return false;
-  const isHere = (await adapters[kind].get(change.id)) !== null;
-  return isHere !== (change.kind === 'put');
-}
-
-export function unstoredChanges(): UnstoredChanges {
-  const kept = new Map<string, LocalChange>();
+export function unstoredSaves(): UnstoredSaves {
+  const kept = new Map<string, OutboxEntry>();
   return {
-    keep: (changes) => {
-      for (const local of changes) kept.set(`${local.kind}:${local.change.id}`, local);
+    keep: (changes, at) => {
+      for (const local of changes) {
+        const entry = newEntry(queueEntry(local), at);
+        if (entry.op === 'put') kept.set(entry.key, entry);
+        else kept.delete(entry.key);
+      }
     },
-    entries: () => [...kept.values()].map((local) => newEntry(queueEntry(local), Date.now())),
-    queue: async (adapters, isStopped) => {
-      for (const [key, local] of [...kept]) {
-        const queued = await getEntry(local.kind, local.change.id);
-        const outdated = await isOutdated(local, queued, adapters);
+    has: ({ key }) => kept.has(key),
+    entries: () => [...kept.values()],
+    queue: async (isStopped) => {
+      for (const entry of [...kept.values()]) {
+        const isWaiting = (): boolean => kept.get(entry.key) === entry;
+        if (!isWaiting()) continue;
         // The outbox belongs to the next session then.
         if (isStopped()) return;
-        const isNewest = (): boolean => kept.get(key) === local;
-        if (!isNewest()) continue;
-        if (!outdated) await enqueueOver(queued, queueEntry(local));
-        if (isNewest()) kept.delete(key);
+        // Only one that was queued after this moment is newer whatever its time.
+        await enqueueUnlessNewer(entry, entry.enqueuedAt + 1);
+        if (isWaiting()) kept.delete(entry.key);
       }
     },
   };

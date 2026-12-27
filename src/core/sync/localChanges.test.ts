@@ -1,133 +1,146 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SyncAdapters } from './adapters/types';
-import { unstoredChanges } from './localChanges';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { unstoredSaves } from './localChanges';
 import type { LocalChange } from './localChanges';
-import { __resetForTests as resetOutbox, clearAll, enqueue, getAll } from './outbox';
+import {
+  __resetForTests as resetOutbox,
+  clearAll,
+  enqueue,
+  enqueueMany,
+  getAll,
+  newEntry,
+} from './outbox';
 
 const change = (id: string, kind: 'put' | 'delete' = 'put', modifiedAt = 1): LocalChange => ({
   kind: 'layouts',
   change: { kind, id, modifiedAt },
 });
 const running = (): boolean => false;
-const queued = async (): Promise<unknown[]> => (await getAll()).map(({ id, op }) => [id, op]);
+const queued = async (): Promise<unknown[]> =>
+  (await getAll()).map(({ id, op, modifiedAt }) => [id, op, modifiedAt]);
 
-/** The layouts of this device. */
-let here: Set<string>;
-const get = vi.fn(async (id: string) => (here.has(id) ? { id, payload: {}, modifiedAt: 1 } : null));
-const adapters = { layouts: { get } } as unknown as SyncAdapters;
-
-describe('unstoredChanges', () => {
+describe('unstoredSaves', () => {
   beforeEach(async () => {
-    here = new Set();
     resetOutbox();
     await clearAll();
   });
 
-  it('queues the newest change of each item once', async () => {
-    const changes = unstoredChanges();
-    changes.keep([change('a'), change('b')]);
-    changes.keep([change('a', 'delete', 2)]);
-    expect(changes.entries()).toMatchObject([
-      { key: 'layouts:a', op: 'delete', modifiedAt: 2 },
-      { key: 'layouts:b', op: 'put' },
+  it('queues the newest save of each item once', async () => {
+    const saves = unstoredSaves();
+    saves.keep([change('a'), change('b')], 10);
+    saves.keep([change('a', 'put', 2)], 20);
+    expect(saves.entries()).toMatchObject([
+      { key: 'layouts:a', op: 'put', modifiedAt: 2, enqueuedAt: 20 },
+      { key: 'layouts:b', op: 'put', modifiedAt: 1, enqueuedAt: 10 },
     ]);
-    await changes.queue(adapters, running);
+    await saves.queue(running);
     expect(await queued()).toEqual([
-      ['a', 'delete'],
-      ['b', 'put'],
+      ['a', 'put', 2],
+      ['b', 'put', 1],
     ]);
 
     await clearAll();
-    await changes.queue(adapters, running);
+    await saves.queue(running);
     expect(await queued()).toEqual([]);
-    expect(changes.entries()).toEqual([]);
+    expect(saves.entries()).toEqual([]);
   });
 
-  it('keeps a change that is refused again', async () => {
-    const changes = unstoredChanges();
-    changes.keep([change('a')]);
+  it('keeps no deletion, and no save of an item that was deleted after it', async () => {
+    const saves = unstoredSaves();
+    saves.keep([change('a')], 10);
+    saves.keep([change('a', 'delete', 2), change('b', 'delete', 2)], 20);
+    expect(saves.entries()).toEqual([]);
+
+    saves.keep([change('a', 'delete', 3), change('a', 'put', 4)], 30);
+    expect(saves.entries()).toMatchObject([{ id: 'a', op: 'put', modifiedAt: 4 }]);
+  });
+
+  it('knows an entry by its item', () => {
+    const saves = unstoredSaves();
+    saves.keep([change('b')], 10);
+    const [entryOfA, entryOfB] = ['a', 'b'].map((id) =>
+      newEntry({ kind: 'layouts', id, modifiedAt: 1, op: 'delete' }, 5)
+    );
+    expect([saves.has(entryOfA), saves.has(entryOfB)]).toEqual([false, true]);
+  });
+
+  it('keeps a save that is refused again', async () => {
+    const saves = unstoredSaves();
+    saves.keep([change('a')], 10);
     const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => {
       throw new Error('idb closed');
     });
-    await expect(changes.queue(adapters, running)).rejects.toThrow('idb closed');
+    await expect(saves.queue(running)).rejects.toThrow('idb closed');
     put.mockRestore();
-    await changes.queue(adapters, running);
-    expect(await queued()).toEqual([['a', 'put']]);
+    await saves.queue(running);
+    expect(await queued()).toEqual([['a', 'put', 1]]);
   });
 
-  it('keeps a newer change that fails while the older one is stored', async () => {
-    const changes = unstoredChanges();
-    changes.keep([change('a')]);
+  it('keeps a newer save that fails while the older one is stored', async () => {
+    const saves = unstoredSaves();
+    saves.keep([change('a')], 10);
     const { put } = IDBObjectStore.prototype;
     const storing = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(function (
       this: IDBObjectStore,
       entry: unknown
     ) {
-      changes.keep([change('a', 'delete', 2)]);
+      saves.keep([change('a', 'put', 2)], 20);
       return put.call(this, entry);
     });
-    await changes.queue(adapters, running);
+    await saves.queue(running);
     storing.mockRestore();
     await clearAll();
-    await changes.queue(adapters, running);
-    expect(await queued()).toEqual([['a', 'delete']]);
+    await saves.queue(running);
+    expect(await queued()).toEqual([['a', 'put', 2]]);
   });
 
-  it('leaves one that another pass has settled during its turn', async () => {
-    const changes = unstoredChanges();
-    changes.keep([change('a', 'delete')]);
-    get.mockImplementationOnce(async () => {
-      here.add('a');
-      await changes.queue(adapters, running);
-      return null;
+  it('leaves one that is not kept any more at its turn', async () => {
+    const saves = unstoredSaves();
+    saves.keep([change('a'), change('b')], 10);
+    const { put } = IDBObjectStore.prototype;
+    const storing = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(function (
+      this: IDBObjectStore,
+      entry: unknown
+    ) {
+      // The other pass had its turn with `b`, and here the item is gone since.
+      saves.keep([change('b', 'delete', 2)], 20);
+      return put.call(this, entry);
     });
-    await changes.queue(adapters, running);
-    expect(await queued()).toEqual([]);
+    await saves.queue(running);
+    storing.mockRestore();
+    expect(await queued()).toEqual([['a', 'put', 1]]);
   });
 
-  it('stops between two changes when the session ends', async () => {
-    const changes = unstoredChanges();
-    changes.keep([change('a'), change('b')]);
+  it('stops between two saves when the session ends', async () => {
+    const saves = unstoredSaves();
+    saves.keep([change('a'), change('b')], 10);
     let looks = 0;
-    await changes.queue(adapters, () => (looks += 1) > 1);
-    expect(await queued()).toEqual([['a', 'put']]);
+    await saves.queue(() => (looks += 1) > 1);
+    expect(await queued()).toEqual([['a', 'put', 1]]);
   });
 
-  describe('after a change of another tab', () => {
-    const queue = async (local: LocalChange): Promise<unknown[]> => {
-      const changes = unstoredChanges();
-      changes.keep([local]);
-      await changes.queue(adapters, running);
-      expect(changes.entries()).toEqual([]);
-      return queued();
-    };
+  it('leaves a change that another tab queued since, whatever its time', async () => {
+    const saves = unstoredSaves();
+    saves.keep([change('a', 'put', 5_000)], Date.now() - 1);
+    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 4_000, op: 'delete' });
+    await saves.queue(running);
+    expect(await queued()).toEqual([['a', 'delete', 4_000]]);
+    expect(saves.entries()).toEqual([]);
+  });
 
-    it('deletes nothing that is on this device again, also when that was sent already', async () => {
-      here.add('a');
-      expect(await queue(change('a', 'delete', 2))).toEqual([]);
-
-      await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1, op: 'put' });
-      expect(await queue(change('a', 'delete', 2))).toEqual([['a', 'put']]);
-    });
-
-    it('puts a deletion over an older save, whatever the time of that save', async () => {
-      await enqueue({ kind: 'layouts', id: 'a', modifiedAt: Date.now() + 3_600_000, op: 'put' });
-      expect(await queue(change('a', 'delete'))).toEqual([['a', 'delete']]);
-    });
-
-    it('puts a save over a deletion only while the item is on this device', async () => {
-      await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1, op: 'delete' });
-      expect(await queue(change('a'))).toEqual([['a', 'delete']]);
-      here.add('a');
-      expect(await queue(change('a'))).toEqual([['a', 'put']]);
-    });
-
-    it('leaves one that is queued while it looks at the item', async () => {
-      get.mockImplementationOnce(async () => {
-        await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1, op: 'put' });
-        return null;
-      });
-      expect(await queue(change('a', 'delete', 2))).toEqual([['a', 'put']]);
-    });
+  it('goes over an older deletion, but not over one that the server would keep', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(10_000);
+    onTestFinished(() => void vi.restoreAllMocks());
+    const saves = unstoredSaves();
+    const deletion = { kind: 'layouts', op: 'delete' } as const;
+    await enqueueMany([
+      { ...deletion, id: 'a', modifiedAt: 1 },
+      { ...deletion, id: 'b', modifiedAt: 2 },
+    ]);
+    saves.keep([change('a', 'put', 2), change('b', 'put', 2)], Date.now());
+    await saves.queue(running);
+    expect(await queued()).toEqual([
+      ['a', 'put', 2],
+      ['b', 'delete', 2],
+    ]);
   });
 });

@@ -1006,21 +1006,43 @@ describe('push: uncaught rejections in fire-and-forget paths', () => {
     });
     afterEach(() => vi.restoreAllMocks());
 
-    it.each([
-      ['put', 'PUT'],
-      ['delete', 'DELETE'],
-    ] as const)('sends a %s once the queue takes it', async (kind, method) => {
-      const nextLook = await edit({ kind, id: 'lay-1', modifiedAt: 1000 });
+    it('sends a save once the queue takes it', async () => {
+      const nextLook = await edit({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
       expect(useSyncStatusStore.getState().lastError).toContain('idb closed');
       expect(await outboxGetAll()).toEqual([]);
 
       nextLook();
-      await vi.waitFor(() => expect(sent()).toEqual([[method, '/api/sync/layouts/lay-1']]));
+      await vi.waitFor(() => expect(sent()).toEqual([['PUT', '/api/sync/layouts/lay-1']]));
       await vi.waitFor(() => expect(useSyncStatusStore.getState().state).toBe('idle'));
       expect(useSyncStatusStore.getState().lastError).toBeUndefined();
 
       await engine.flushNow();
       expect(sent()).toHaveLength(1);
+    });
+
+    it('reports a deletion, and does not send it later', async () => {
+      const nextLook = await edit({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
+      expect(useSyncStatusStore.getState().lastError).toContain('idb closed');
+      expect(await engine.getPendingEntries()).toEqual([]);
+
+      nextLook();
+      await engine.flushNow();
+      expect(sent()).toEqual([]);
+    });
+
+    it('holds back an older deletion of the item, and sends the save over it', async () => {
+      await outboxEnqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 900, op: 'delete' });
+      await edit({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+      const put = refuseWrites();
+      const timers = vi.spyOn(globalThis, 'setTimeout');
+      await engine.flushNow();
+      expect(sent()).toEqual([]);
+      // It would be due at once, over and over.
+      expect(timers.mock.calls.filter(([, wait]) => Number(wait) < 1_000)).toEqual([]);
+
+      put.mockRestore();
+      await engine.flushNow();
+      expect(sent()).toEqual([['PUT', '/api/sync/layouts/lay-1']]);
     });
 
     it('keeps it while the queue still refuses it', async () => {
@@ -1046,25 +1068,34 @@ describe('push: uncaught rejections in fire-and-forget paths', () => {
       expect(sent()).toContainEqual(['PUT', '/api/sync/layouts/lay-1']);
     });
 
+    it('sends the item with an older save of it that the queue holds', async () => {
+      await outboxEnqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 900, op: 'put' });
+      await edit({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+      const put = refuseWrites();
+      await engine.flushNow();
+      expect(sent()).toEqual([['PUT', '/api/sync/layouts/lay-1']]);
+      put.mockRestore();
+    });
+
     it('counts as pending until it is sent, in place of the older entry of the item', async () => {
       const pending = async () => (await engine.getPendingEntries()).map(({ id, op }) => [id, op]);
-      await outboxEnqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 900, op: 'put' });
-      await edit({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
-      expect(await pending()).toEqual([['lay-1', 'delete']]);
+      await outboxEnqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 900, op: 'delete' });
+      await edit({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+      expect(await pending()).toEqual([['lay-1', 'put']]);
       await engine.flushNow();
       expect(await pending()).toEqual([]);
     });
 
     it('gives way to a newer edit of the item that the queue takes', async () => {
-      await edit({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
+      await edit({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
       fetchMock.mockReturnValue(new Promise(() => undefined));
-      layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 2000 });
-      await vi.waitFor(() => expect(sent()).toHaveLength(1));
-      expect(await engine.getPendingEntries()).toMatchObject([{ id: 'lay-1', op: 'put' }]);
+      layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 2000 });
+      await vi.waitFor(() => expect(sent()).toEqual([['DELETE', '/api/sync/layouts/lay-1']]));
+      expect(await engine.getPendingEntries()).toMatchObject([{ id: 'lay-1', op: 'delete' }]);
     });
 
     it('sends nothing with the next session when this one ends while the queue is read', async () => {
-      await edit({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
+      await edit({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
       const { getAll } = IDBObjectStore.prototype;
       vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementationOnce(function (
         this: IDBObjectStore
@@ -1078,20 +1109,19 @@ describe('push: uncaught rejections in fire-and-forget paths', () => {
     });
 
     it('leaves a newer change of the item alone', async () => {
-      await edit({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
-      layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 2000 });
+      await edit({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+      layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 2000 });
       await vi.waitFor(() => expect(sent()).toHaveLength(1));
       await engine.flushNow();
       await flush();
-      expect(sent()).toEqual([['PUT', '/api/sync/layouts/lay-1']]);
+      expect(sent()).toEqual([['DELETE', '/api/sync/layouts/lay-1']]);
     });
 
     it('leaves a change alone that another tab queued since', async () => {
-      await edit({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
-      await layoutsAdapter.applyRemote({ id: 'lay-1', payload: { v: 2 }, modifiedAt: 900 });
-      await outboxEnqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 900, op: 'put' });
+      await edit({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+      await outboxEnqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 900, op: 'delete' });
       await engine.flushNow();
-      expect(sent()).toEqual([['PUT', '/api/sync/layouts/lay-1']]);
+      expect(sent()).toEqual([['DELETE', '/api/sync/layouts/lay-1']]);
     });
 
     it('does not carry it into the next session', async () => {
