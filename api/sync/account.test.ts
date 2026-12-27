@@ -14,7 +14,14 @@ import { communityDesignBlobPath } from '../_lib/communityStore';
 import type { CommunityDesignRecord } from '../_lib/communityStore';
 import { getQuotaCaps } from '../_lib/quota';
 import { coverScripts } from '../_lib/testing/coverScripts';
-import { SYNC_ITEM_KINDS, syncItemBlobPath, userIndexKey } from '../_lib/redisKeys';
+import { getSessionCookieName } from '../_lib/cookies';
+import {
+  accountDeletionKey,
+  sessionKey,
+  SYNC_ITEM_KINDS,
+  syncItemBlobPath,
+  userIndexKey,
+} from '../_lib/redisKeys';
 
 let redisStore: Map<string, string>;
 let redisHashes: Map<string, Map<string, string>>;
@@ -315,12 +322,16 @@ function makeRes(): MockRes {
   };
 }
 
-function makeReq(opts: { method?: string; body?: unknown } = {}): VercelRequest {
+function makeReq(opts: { method?: string; body?: unknown; token?: string } = {}): VercelRequest {
   return {
     method: opts.method ?? 'DELETE',
     query: {},
     body: opts.body,
-    headers: { 'sec-fetch-site': 'same-origin', 'x-requested-with': 'gflt' },
+    headers: {
+      'sec-fetch-site': 'same-origin',
+      'x-requested-with': 'gflt',
+      ...(opts.token === undefined ? {} : { cookie: `${getSessionCookieName()}=${opts.token}` }),
+    },
   } as unknown as VercelRequest;
 }
 
@@ -419,7 +430,8 @@ describe('DELETE /api/sync/account', () => {
     const res = makeRes();
     await handler(makeReq({ body }), res as unknown as VercelResponse);
     expect(res._status).toBe(204);
-    expect(redisStore.size).toBe(0);
+    // The mark for the requests that still run ends by itself.
+    expect([...redisStore.keys()]).toEqual(['users:user-1:deleting']);
     // A newer sign-in can have its cookie there by the time a named answer arrives.
     expect('Set-Cookie' in res._headers).toBe(body === undefined);
   });
@@ -481,6 +493,65 @@ describe('DELETE /api/sync/account', () => {
     const cookieHeader = res._headers['Set-Cookie'];
     const cookies = Array.isArray(cookieHeader) ? cookieHeader.map(String) : [String(cookieHeader)];
     expect(cookies.some((c) => c.includes('Max-Age=0'))).toBe(true);
+  });
+
+  it('ends the session that asks for it, also when the list of sessions does not hold it', async () => {
+    setSet('users:user-1:sessions', ['tok-a']);
+    redisStore.set(sessionKey('tok-a'), 'a');
+    redisStore.set(sessionKey('tok-own'), 'own');
+    redisStore.set(sessionKey('tok-of-another'), 'another');
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq({ token: 'tok-own' }), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(204);
+    expect([...redisStore.keys()].filter((key) => key.startsWith('session:'))).toEqual([
+      sessionKey('tok-of-another'),
+    ]);
+  });
+
+  it('ends a session that starts while the files go', async () => {
+    setSet('users:user-1:sessions', ['tok-a']);
+    redisStore.set(sessionKey('tok-a'), 'a');
+    listMock.mockImplementationOnce(async (options) => {
+      redisStore.set('users:user-1:profile', '{}');
+      redisStore.set(sessionKey('tok-new'), 'new');
+      await mockRedis.sadd('users:user-1:sessions', 'tok-new');
+      return listStored(options);
+    });
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(204);
+    expect(redisStore.has(sessionKey('tok-new'))).toBe(false);
+    expect(redisStore.has('users:user-1:profile')).toBe(false);
+    expect(redisSets.has('users:user-1:sessions')).toBe(false);
+  });
+
+  it('is marked before the first session ends, for a short time', async () => {
+    setSet('users:user-1:sessions', ['tok-a']);
+    redisStore.set(sessionKey('tok-a'), 'a');
+    const markedWhenGone: boolean[] = [];
+    mockRedis.del.mockImplementationOnce(async (...keys: string[]) => {
+      markedWhenGone.push(redisStore.has(accountDeletionKey('user-1')));
+      for (const key of keys) redisStore.delete(key);
+      return keys.length;
+    });
+
+    const { default: handler } = await import('./account');
+    await handler(makeReq(), makeRes() as unknown as VercelResponse);
+
+    expect(markedWhenGone).toEqual([true]);
+    expect(redisStore.has(sessionKey('tok-a'))).toBe(false);
+    expect(mockRedis.set).toHaveBeenCalledWith(
+      accountDeletionKey('user-1'),
+      '1',
+      'EX',
+      expect.any(Number)
+    );
   });
 
   it('removes the proposals that assistants sent', async () => {

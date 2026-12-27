@@ -27,6 +27,7 @@
  *   docsAsk:title:{signature}       → a chat's first turn got its title call, 30-day TTL
  *   identity:{saltedHash}           → OAuth identity → user id (see userIdentityKey)
  *   users:{uid}:sessions            → SET of session tokens owned by a user
+ *   users:{uid}:deleting            → a deletion of the account began, 5-minute TTL (see accountDeletion.ts)
  *   users:{uid}:profile             → user profile (email, provider, etc.)
  *   users:{uid}:index:{kind}        → HASH of a user's synced layouts/designs
  *   users:{uid}:indexUpdatedAt      → ms timestamp for If-Modified-Since on /api/sync/manifest
@@ -315,6 +316,11 @@ export function userIdentityKey(provider: string, providerSubject: string): stri
 /** SET of session tokens for a user (for cascade invalidation on sign-out / account delete). */
 export function userSessionsKey(userId: string): string {
   return `users:${userId}:sessions`;
+}
+
+/** Says that a deletion of the account began, for the requests that still run. */
+export function accountDeletionKey(userId: string): string {
+  return `users:${userId}:deleting`;
 }
 
 /** Sync user profile (email, provider, displayName, providerSubject). */
