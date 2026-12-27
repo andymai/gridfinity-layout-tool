@@ -105,10 +105,10 @@ post-tessellation, so no solid describes it.
 Two silent failures around it:
 
 - `EXPORT_COMBINED` under STEP returns ONE `'assembly'` compound holding bin + lid +
-  dividers, so a split export's companion pass (which filters `label !== 'bin'`) keeps
-  the whole bin a second time. `separatePieces` is what makes that pass emit per-part
-  files, and both the designer's `downloadSplit` and the layout ZIP's `splitFiles` need
-  it.
+  dividers. A split export has the bin as cut pieces already, so its companion pass
+  sends `only: 'companions'`: that builds each other part as its own piece and skips
+  the bin. Both the designer's `downloadSplit` and `exportSplitParts` (layout ZIP,
+  batch, label list, quick export) need it.
 - The ZIP extension is chosen separately from the worker format, so a `.stl`-named
   archive of STEP bytes downloads perfectly happily.
 

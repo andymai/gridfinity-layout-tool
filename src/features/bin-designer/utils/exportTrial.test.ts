@@ -189,7 +189,7 @@ describe('exportTrial', () => {
     expect(mocks.exportCombined).toHaveBeenCalledWith(
       expect.anything(),
       'step',
-      expect.objectContaining({ separatePieces: true })
+      expect.objectContaining({ only: 'companions' })
     );
   });
 

@@ -99,6 +99,22 @@ describe('binMeshCacheKey', () => {
     expect(itemSegment).toMatch(/^item\d+$/);
   });
 
+  // The layout serves a hit without a rebuild, so this bin would never show the
+  // pads that its magnetic lid needs.
+  it('leaves behind a low flat bin that was saved without its lid magnet pads', async () => {
+    const params = {
+      ...DEFAULT_BIN_PARAMS,
+      height: 2,
+      heightUnitMm: 3,
+      base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat' as const, stackingLip: true },
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, attachment: 'magnetic' as const },
+    };
+    const key = binMeshCacheKey(params, 'occt-wasm');
+    await saveMesh(key.replace(/:bin\d+:/, ':bin66:'), makeMesh());
+
+    expect(await loadPersistedBinMesh(key)).toBeNull();
+  });
+
   // The two engines wrote unchanged params into one namespace, so
   // switching kernels in Labs served the previous engine's mesh.
   it('gives each kernel its own namespace for identical params', () => {

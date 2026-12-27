@@ -795,9 +795,8 @@ describe('useExport', () => {
 
     it('takes lid companions as separate STEP pieces, not the bin-bearing compound', async () => {
       // A lid makes the split export run a second combined pass for companions.
-      // Under STEP that pass defaults to one compound assembly WITH the bin in
-      // it — the body is already covered by the split pieces, so asking for the
-      // compound would ship the whole bin a second time.
+      // The body is already covered by the split pieces, so that pass must not
+      // build or ship the whole bin a second time.
       setOversizedBin({
         lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
       });
@@ -805,10 +804,7 @@ describe('useExport', () => {
         pieces: [{ data: new ArrayBuffer(50), label: 'piece-1x1', col: 1, row: 1 }],
       });
       mockExportCombined.mockResolvedValue({
-        pieces: [
-          { data: new ArrayBuffer(30), label: 'bin' },
-          { data: new ArrayBuffer(20), label: 'lid' },
-        ],
+        pieces: [{ data: new ArrayBuffer(20), label: 'lid' }],
         faceGroups: [],
       });
       const dom = mockDownloadDom();
@@ -825,8 +821,10 @@ describe('useExport', () => {
       expect(mockExportCombined).toHaveBeenCalledWith(
         expect.any(Object),
         'step',
-        expect.objectContaining({ separatePieces: true })
+        expect.objectContaining({ only: 'companions' })
       );
+      const blob = mockCreateObjectURL.mock.calls[0][0] as Blob;
+      expect(await blob.text()).toContain('lid.step');
 
       dom.restore();
     });
@@ -840,10 +838,7 @@ describe('useExport', () => {
         pieces: [{ data: new ArrayBuffer(50), label: 'piece-1x1', col: 1, row: 1 }],
       });
       mockExportCombined.mockResolvedValue({
-        pieces: [
-          { data: new ArrayBuffer(30), label: 'bin' },
-          { data: new ArrayBuffer(20), label: 'slide-tray' },
-        ],
+        pieces: [{ data: new ArrayBuffer(20), label: 'slide-tray' }],
         faceGroups: [],
       });
       const dom = mockDownloadDom();
