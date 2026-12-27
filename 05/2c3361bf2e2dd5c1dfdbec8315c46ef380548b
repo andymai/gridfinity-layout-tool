@@ -39,7 +39,8 @@ apps/docs/cutouts/basics.md
 src/features/bin-designer/components/panel/CutoutsSection/handlers/types.ts
   s_be889b4b0a110f::t_60c4221af93d4d 24-25,46-52
   s_be889b4b0a110f::t_7c82f95eefd206 53
-  s_be889b4b0a110f::t_59568bb40ed467 24-25,46-53
+  s_be889b4b0a110f::t_59568bb40ed467 24-25,46-53,46-52
+  s_be889b4b0a110f::t_10bf49cc2cd142 53
 src/features/bin-designer/components/CutoutWorkspace/useCutoutWorkspacePointer.ts
   s_be889b4b0a110f::t_86b4e3e3da7952 206-212
   s_be889b4b0a110f::t_4ec79090294f17 31-37
@@ -85,7 +86,9 @@ src/features/bin-designer/components/panel/CutoutsSection/geometryAlignment.ts
 src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
   s_be889b4b0a110f::t_7811bd029896ac 1-104,106-110,112-115,117-142
   s_be889b4b0a110f::t_86f5864d4d261b 105,111,116
-  s_be889b4b0a110f::t_183f4018a5cba0 1-142
+  s_be889b4b0a110f::t_183f4018a5cba0 1-142,1-69,72-93,95-98,104-108,112,115-118,121-128,130,132
+  s_be889b4b0a110f::t_3f0f80bca50774 70-71,94,99-103,109-111,113-114,119-120,129,131,142
+  s_be889b4b0a110f::t_23695ffc991c92 133-141
 src/i18n/locales/zh-CN.json
   s_be889b4b0a110f::t_b455ab3ba9cc2e 1222-1223
 src/features/bin-designer/components/panel/CutoutsSection/useCutoutPointerHandlers.ts
@@ -100,10 +103,12 @@ src/i18n/locales/pl.json
 src/features/bin-designer/components/panel/CutoutsSection/CutoutShapeToolbar.test.tsx
   s_be889b4b0a110f::t_6eccb1d8c26df8 27-30,199,213,215,228-229,234-245
   s_be889b4b0a110f::t_060460eebc05cb 246-247
+  s_044f3da04bc450::t_712afec2027ded 246-247
 src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.test.ts
   s_be889b4b0a110f::t_fdfb00467dc9a0 533
   s_be889b4b0a110f::t_f7082df3f20623 9-15,76-77,121-122,150-151,179-180,207-208,211-214,242-243,246-249,271-272,301-302,376-377,401-402,433-434
-  s_be889b4b0a110f::t_20b91988d54e69 448-532,534-544
+  s_be889b4b0a110f::t_20b91988d54e69 448-532,534-544,534-543
+  s_be889b4b0a110f::t_c6c8467f91c87c 544
 src/i18n/locales/nb.json
   s_be889b4b0a110f::t_b455ab3ba9cc2e 1246-1247
 src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
