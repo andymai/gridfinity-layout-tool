@@ -9,6 +9,7 @@ import { Button } from '@/design-system';
 import { ImportDropZone } from '@/shared/components/ImportDropZone';
 import { ImportValidationErrors } from '@/shared/components/ImportValidationErrors';
 import { ImportPreviewPanel } from '@/shared/components/ImportPreviewPanel';
+import { mayLeavePreview } from '@/shared/utils/previewEdits';
 
 interface ImportViewProps {
   onImport: (layout: Layout) => void;
@@ -157,6 +158,8 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
 
   const handleImport = useCallback(async () => {
     if (!validLayout) return;
+    // Before the designs, which go to the library at once.
+    if (!(await mayLeavePreview())) return;
 
     // Restore embedded designs if present in the raw JSON
     const { restoreEmbeddedDesigns } = await import('@/core/storage');

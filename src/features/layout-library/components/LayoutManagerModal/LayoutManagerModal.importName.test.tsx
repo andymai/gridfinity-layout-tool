@@ -5,7 +5,7 @@ import { LocaleProvider } from '@/i18n';
 import { _resetActiveTranslations } from '@/i18n/context';
 import de from '@/i18n/locales/de.json';
 import { createDefaultLayout, SHARED_PREVIEW_ID } from '@/core/constants';
-import { createLayoutEntry } from '@/core/storage';
+import { createLayoutEntry, restoreEmbeddedDesigns } from '@/core/storage';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
@@ -21,12 +21,14 @@ vi.mock('@/core/storage', async (importOriginal) => {
   return {
     ...actual,
     createLayoutEntry: vi.fn().mockResolvedValue(err(storageQuotaExceeded())),
+    restoreEmbeddedDesigns: vi.fn(actual.restoreEmbeddedDesigns),
   };
 });
 
 describe('LayoutManagerModal import name, through the real translator', () => {
   beforeEach(() => {
     vi.mocked(createLayoutEntry).mockClear();
+    vi.mocked(restoreEmbeddedDesigns).mockClear();
     resetAllStores();
     useLibraryStore.setState({ library: createTestLibrary(), isLoaded: true });
   });
@@ -59,7 +61,7 @@ describe('LayoutManagerModal import name, through the real translator', () => {
     );
   });
 
-  it('stores no import before it may leave an edited shared layout', async () => {
+  it('stores no layout and no design before it may leave an edited shared layout', async () => {
     const shared = createDefaultLayout();
     useSharedPreviewStore.getState().setSharedLayoutPreview(shared, 'Bench');
     const layout = { ...shared, name: 'Mine' };
@@ -78,8 +80,11 @@ describe('LayoutManagerModal import name, through the real translator', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Import layout' }));
       await waitFor(() => expect(useSharedPreviewStore.getState().leaveQuestion).not.toBeNull());
       expect(createLayoutEntry).not.toHaveBeenCalled();
+      expect(restoreEmbeddedDesigns).not.toHaveBeenCalled();
       await act(async () => useSharedPreviewStore.getState().leaveQuestion?.(leave));
     }
     await waitFor(() => expect(createLayoutEntry).toHaveBeenCalledOnce());
+    expect(restoreEmbeddedDesigns).toHaveBeenCalledOnce();
+    expect(useSharedPreviewStore.getState().leaveQuestion).toBeNull();
   });
 });
