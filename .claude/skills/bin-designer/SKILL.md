@@ -28,8 +28,8 @@ Read `src/features/bin-designer/README.md` first — it covers the store/worker/
 
 ### Add a field to BinParams
 
-1. Add the field to `src/features/bin-designer/types/index.ts` and its default to `DEFAULT_BIN_PARAMS` in `src/features/bin-designer/constants/defaults.ts`.
-2. Backfill legacy saved designs in `migrateParams` (`src/features/bin-designer/constants/defaults.ts`) — saved designs and stored custom defaults both re-complete through it. Wall-specific legacy handling is factored into `migrateWalls` (`constants/paramMigration.ts`).
+1. Add the field to `src/features/bin-designer/types/binParams.ts` and its default to `DEFAULT_BIN_PARAMS` in `src/features/bin-designer/constants/defaults.ts`. The type check then names the lists that need it; the json-schemas skill covers `BIN_PARAMS_KEYS`.
+2. Decide what an old or damaged value becomes in `migrateParams` (`src/features/bin-designer/constants/paramMigration.ts`): saved, shared, synced and imported designs and stored custom defaults all load through it. Then add the field to `HANDLED_KEYS` or, if any stored value may load raw, `STORED_AS_IS` (`constants/paramMigrationKeys.ts`). An optional field that a design never used must stay an absent key, or the community fingerprint of every design moves. Steps for walls, lids, cutouts, colours and text are in the files next to it, such as `migrateWalls` in `constants/paramMigrationWalls.ts`.
 3. Add a setter in `src/features/bin-designer/store/slices/paramSlice/` that calls `pushHistoryEntry(state)` before mutating (`{ affectsGeometry: false }` only if the worker never reads it).
 4. Server: add the key to `ALLOWED_PARAM_KEYS` in `api/_lib/designerValidation.ts` (otherwise it round-trips as `undefined` through shares/sync); for enums or bounded numbers, extend the matching `VALID_*` array and `api/_lib/designerValidationConstants.ts`.
 5. Make the worker read it — see the geometry-generation skill; if it cuts a wall, it needs border clipping in `src/features/generation/worker/generators/wallPatternBuilder.ts` (that skill owns the rule).
@@ -37,7 +37,7 @@ Read `src/features/bin-designer/README.md` first — it covers the store/worker/
 ### Add or change a compartment-grid mutation
 
 1. Write the pure version in `src/features/bin-designer/utils/compartments.ts`: mutate a copy of `cells`, then ALWAYS finish with `renumberCompartments`, as `mergeCells` / `splitCompartment` do there. Add the edit to `compartmentRules.crossBoundary.test.ts`, which runs each one through the server's check.
-2. Mirror it as a store action in `paramSlice/`. Note: `paramSlice` inlines the algorithm rather than calling the pure utils — a behavior change must land in BOTH copies or store and model diverge.
+2. Call it from a store action in `paramSlice/compartmentActions.ts`, after `pushHistoryEntry`, as the `mergeCells` and `splitCompartment` actions do. Never write the algorithm a second time in the store.
 3. If the mutation changes grid DIMENSIONS there is no valid remap: use `regridCompartments`, which carries the labels by position, drops the rest, and returns a dropped count for the UI warning — as `setCompartmentGrid` does (#2337). Beware: it also returns 0 when `validateCompartmentSizes` rejects the grid (nothing mutated), so 0 does not mean "success".
 4. Add tests in `utils/compartments.test.ts` and a scenario in `store/designer.scenario.compartments.test.ts` asserting texts/overrides land on the right compartments.
 

@@ -5,6 +5,7 @@ import {
   extractStyleDefaults,
   STYLE_DEFAULT_OMIT_KEYS,
 } from './paramMigration';
+import { HANDLED_KEYS, STORED_AS_IS } from './paramMigrationKeys';
 import { DEFAULT_BIN_PARAMS, DISABLED_WALL_CUTOUT } from './defaults';
 import { migrateCutout } from './paramMigrationCutouts';
 import type { Cutout, LidConfig } from '../types';
@@ -3038,5 +3039,18 @@ describe('migrateParams - recorded output', () => {
 
   it.each(Object.entries(OLD_DESIGNS))('loads %s', (_name, stored) => {
     expect(differences(stored)).toMatchSnapshot();
+  });
+});
+
+/** The type check proves that each field is in one list. This proves that it is in the right one. */
+describe('migrateParams - how each field is read', () => {
+  const loadNull = (key: keyof BinParams): unknown => migrateParams({ [key]: null })[key];
+
+  it.each(HANDLED_KEYS)('decides what a damaged %s becomes', (key) => {
+    expect(loadNull(key)).not.toBeNull();
+  });
+
+  it.each(STORED_AS_IS)('keeps the stored %s', (key) => {
+    expect(loadNull(key)).toBeNull();
   });
 });
