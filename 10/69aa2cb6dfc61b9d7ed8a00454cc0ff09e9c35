@@ -1,0 +1,47 @@
+src/design-system/Dialog/Dialog.tsx
+  s_16e4c3aefa66e5::t_beabcd4737597a 8-14
+src/design-system/Dialog/dialogStack.ts
+  s_16e4c3aefa66e5::t_20ca46edbc4668 47-51
+src/design-system/Dialog/index.ts
+  s_16e4c3aefa66e5::t_3e4f66c3f2fb98 10
+src/design-system/index.ts
+  s_16e4c3aefa66e5::t_0b503300454d3e 198
+src/features/bin-designer/components/BentoWorkspace/BentoQuickstartOverlay.test.tsx
+  s_16e4c3aefa66e5::t_38deb3aa75335f 3-4,36-53
+src/features/bin-designer/components/BentoWorkspace/BentoQuickstartOverlay.tsx
+  s_16e4c3aefa66e5::t_4b3e32bc2ef4bd 14,26,28
+src/features/bin-designer/components/CutoutWorkspace/CutoutQuickstartOverlay.test.tsx
+  s_16e4c3aefa66e5::t_a1b5e6b5ee997c 2-3,43-60
+src/features/bin-designer/components/CutoutWorkspace/CutoutQuickstartOverlay.tsx
+  s_16e4c3aefa66e5::t_d02fd394782e2f 13,81,83
+src/features/bin-designer/components/DesignerPage/FirstVisitChooser.test.tsx
+  s_16e4c3aefa66e5::t_c3cb6d8be8c99a 3-4,87-123
+src/features/bin-designer/components/DesignerPage/FirstVisitChooser.tsx
+  s_16e4c3aefa66e5::t_faf7821cbb9f15 1,6,71
+src/shared/components/QuickstartCard/QuickstartCard.test.tsx
+  s_16e4c3aefa66e5::t_30704caa10bd43 4-5,60-83
+src/shared/components/QuickstartCard/QuickstartCard.tsx
+  s_16e4c3aefa66e5::t_104be15a2fca54 11,13,35
+src/shared/hooks/README.hooks.md
+  s_16e4c3aefa66e5::t_e0aa2e2998a94f 32
+src/shared/hooks/useCardEscape.test.ts
+  s_16e4c3aefa66e5::t_910b36703b4567 1-38
+src/shared/hooks/useCardEscape.ts
+  s_16e4c3aefa66e5::t_ae935fe5855929 1-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1069aa2cb6dfc61b9d7ed8a00454cc0ff09e9c35",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
