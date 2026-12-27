@@ -1,9 +1,12 @@
 // @vitest-environment node
-import { describe, it, expect, beforeAll } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type * as Brepjs from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import type { LipTipStyle } from '@/shared/types/bin';
+import type { CellMask } from '@/shared/utils/cellMask';
 import { initTestKernel } from '@/test/initTestKernel';
 import { LIP_TAPER_WIDTH, LIP_OVERLAP, lipSupportDepthMm } from './generatorConstants';
+import { clearAllCaches } from './shapeCache';
 import type * as BoxBuilder from './boxBuilder';
 
 type BuildBinBoxFn = (
@@ -17,6 +20,7 @@ type BuildBinBoxFn = (
 type BuildTopShapeFn = typeof BoxBuilder.buildTopShape;
 
 let buildBinBox: BuildBinBoxFn;
+let buildCustomShape: typeof BoxBuilder.buildBinBox;
 let buildTopShape: BuildTopShapeFn;
 
 let meshShape: (shape: unknown) => { vertices: ArrayLike<number>; triangles: ArrayLike<number> };
@@ -47,6 +51,7 @@ beforeAll(async () => {
 
   const mod = await import('./boxBuilder');
   buildBinBox = mod.buildBinBox;
+  buildCustomShape = mod.buildBinBox;
   buildTopShape = mod.buildTopShape;
 
   meshShape = (shape) => meshFn(shape as never, { tolerance: 1, angularTolerance: 30 });
@@ -98,6 +103,40 @@ describe('buildBinBox', () => {
     const shape = buildBinBox(0.5, 0.5, 9, 1.2, false);
     const result = meshShape(shape);
     expect(result.vertices.length).toBeGreaterThan(0);
+  });
+});
+
+describe('a custom shape that cannot be hollowed', () => {
+  let brepjs: typeof Brepjs;
+
+  beforeAll(async () => {
+    brepjs = await import('brepjs');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clearAllCaches();
+  });
+
+  const L_SHAPE: CellMask = { cols: 2, rows: 2, cells: [1, 1, 1, 0] };
+  const volumeOf = (shape: Shape3D): number => brepjs.unwrap(brepjs.measureVolume(shape));
+
+  it.each([
+    ['hollow', false, 0],
+    ['filled to below the rim', true, 5],
+  ] as const)('stays whole for the next bin with the same walls: %s', (_name, solid, topOffset) => {
+    clearAllCaches();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(brepjs.getKernel(), 'cutWithHistory').mockImplementationOnce(() => {
+      throw new Error('cut failed');
+    });
+    const build = (): Shape3D =>
+      buildCustomShape(1, 1, 21, 1.2, solid, topOffset, undefined, L_SHAPE);
+
+    const block = volumeOf(build());
+
+    expect(volumeOf(build())).toBeCloseTo(block, 6);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
 

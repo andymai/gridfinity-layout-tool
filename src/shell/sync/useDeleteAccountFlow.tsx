@@ -20,7 +20,7 @@ interface DeleteAccountFlow {
 export function useDeleteAccountFlow(): DeleteAccountFlow {
   const setAnonymous = useSessionStore((s) => s.setAnonymous);
   const [prompt, setPrompt] = useState<{
-    localCount: number;
+    localCount: number | null;
     isDeleting: boolean;
     resolve: (choice: DeleteAccountConfirmResult) => void;
   } | null>(null);

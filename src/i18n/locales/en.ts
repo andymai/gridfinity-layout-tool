@@ -413,6 +413,9 @@ const en: Record<string, string> = {
   'account.sync.pendingChanges_one': '{count} pending change',
   'account.sync.pendingChanges_other': '{count} pending changes',
   'account.sync.errorPrefix': 'Last error: {message}',
+  'account.sync.incomplete': 'This device could not sync everything ({kind}). It will try again.',
+  'account.sync.deviceFull':
+    'This device is out of storage space, so it could not sync everything ({kind}). Free up space.',
   'account.sync.relativeJustNow': 'just now',
   'account.sync.relativeSeconds': '{count}s ago',
   'account.sync.relativeMinutes': '{count}m ago',
@@ -448,6 +451,8 @@ const en: Record<string, string> = {
   'syncDialog.signOut.title': 'Sign out',
   'syncDialog.signOut.message':
     'Keep your {count} local layouts, designs, baseplates and folders on this device? You can also wipe them.',
+  'syncDialog.signOut.messageUncounted':
+    'Keep your local layouts, designs, baseplates and folders on this device? You can also wipe them.',
   'syncDialog.signOut.keep': 'Keep & sign out',
   'syncDialog.signOut.wipe': 'Wipe & sign out',
   'syncDialog.signOut.failed':
@@ -457,12 +462,16 @@ const en: Record<string, string> = {
     'This permanently deletes your account, every synced layout, and every synced bin design from our servers. This cannot be undone.',
   'syncDialog.deleteAccount.localNote':
     'Your {count} local layouts and designs on this device will be kept. Clear your browser data if you want to remove them too.',
+  'syncDialog.deleteAccount.localNoteUncounted':
+    'Your local layouts and designs on this device will be kept. Clear your browser data if you want to remove them too.',
   'syncDialog.deleteAccount.confirm': 'Delete account',
   'syncDialog.deleteAccount.deleting':
     'Deleting your account. This can take a minute. Keep this page open.',
   'syncDialog.accountMismatch.title': 'Different account',
   'syncDialog.accountMismatch.message':
     'The {count} layouts and designs on this device were last linked to a different account. Add them to {account}, or discard?',
+  'syncDialog.accountMismatch.messageUncounted':
+    'The layouts and designs on this device were last linked to a different account. Add them to {account}, or discard?',
   'syncDialog.accountMismatch.merge': 'Add to {account}',
   'syncDialog.accountMismatch.discard': 'Discard',
 

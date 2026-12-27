@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
+import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { useSharedWithMeStore } from '@/core/store/sharedWithMe';
 import {
@@ -19,14 +20,24 @@ import type { BinId, Layout, SharePermission, LayoutPreview } from '@/core/types
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useTranslation } from '@/i18n';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
+import { setLayoutURL } from '@/shared/utils/url';
 import { isOwnedShare } from '@/features/cloud-share/utils';
 
 // Check for shared layout once at module load time (URL-encoded shares)
 const initialShareResult = getSharedLayoutFromURL();
 const initialPlanLink = getPlanLinkFromURL();
 const initialLayoutLink = getLayoutLinkFromURL();
-// Check for cloud share ID at module load time
-const initialCloudShareId = getCloudShareIdFromURL();
+// Check for cloud share ID at module load time. A link that holds the layout can name the
+// layout that the sender had open in its path.
+const initialCloudShareId = initialShareResult ? null : getCloudShareIdFromURL();
+
+/** A link that did not open leaves the visitor on their own layout, which the routing does not name again. */
+function dropLinkFromURL(): void {
+  clearSharedLayoutFromURL();
+  const id = useLayoutStore.getState().activeLayoutId;
+  const own = id === null ? undefined : useLibraryStore.getState().getEntry(id);
+  if (own) setLayoutURL(own.id, own.name);
+}
 
 /**
  * Component that detects shared layouts in URL and loads them for preview.
@@ -169,14 +180,12 @@ export function SharedLayoutImporter() {
             .catch(() => false)
             .then((started) => {
               if (started) return;
-              clearSharedLayoutFromURL();
+              dropLinkFromURL();
               addToast(t('toast.sharedLayoutFailed', { error: PLAN_LINK_NEEDS_UPDATE }), 'error');
             });
           return;
         }
-        // Clear the URL on error
-        clearSharedLayoutFromURL();
-        // Show error feedback to user
+        dropLinkFromURL();
         const errorMessage = errors.length > 0 ? errors[0] : 'Invalid share link';
         addToast(t('toast.sharedLayoutFailed', { error: errorMessage }), 'error');
         return;

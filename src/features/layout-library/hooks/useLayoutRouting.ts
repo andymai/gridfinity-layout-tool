@@ -8,6 +8,7 @@ import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import {
   getLayoutLinkFromURL,
   getPlanLinkFromURL,
+  getShareLinkFromURL,
   loadLayoutAsync,
   saveLibraryOverStored,
 } from '@/core/storage';
@@ -96,9 +97,10 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
   const shouldSkipRouting = useCallback(
     (checkUrl = false): boolean => {
       if (options.skip || sharedLayoutPreview) return true;
-      // A plan, layout or changes link opens after an async decode. Until its opener
+      // Its opener reads a share, plan, layout or changes link after an async load. Until it
       // clears it, routing must not replace the URL, or a stale-bundle reload loses it.
       if (
+        getShareLinkFromURL() !== null ||
         getPlanLinkFromURL() !== null ||
         getLayoutLinkFromURL() !== null ||
         changeLinkInAddressBar()

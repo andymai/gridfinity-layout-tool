@@ -72,9 +72,9 @@ describe('designAdapter.list', () => {
     expect(items[1].payload).toEqual({ name: 'Beta', params: {} });
   });
 
-  it('returns [] when listDesigns errors', async () => {
+  it('rejects when storage cannot be read, so that it does not look empty', async () => {
     listDesignsMock.mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
-    expect(await designAdapter.list()).toEqual([]);
+    await expect(designAdapter.list()).rejects.toThrow('listDesigns failed');
   });
 });
 

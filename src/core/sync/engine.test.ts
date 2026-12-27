@@ -17,6 +17,7 @@ import {
   clearAll as clearOutbox,
   enqueue as outboxEnqueue,
   markFailure as outboxMarkFailure,
+  rescheduleWithoutAttempt as outboxReschedule,
   MAX_ATTEMPTS,
 } from './outbox';
 import type {
@@ -46,6 +47,7 @@ vi.mock('./apiFetch', async () => {
 
 import * as engine from './engine';
 import { __resetForTests as resetPulls, pullNow } from './poller';
+import { pullState } from './pullState';
 import { useSessionStore } from './session/useSession';
 import { DESIGN_SCHEMA_VERSION, LAYOUT_SCHEMA_VERSION } from './payloadKey';
 import { layoutAdapter } from './adapters/layoutAdapter';
@@ -261,6 +263,20 @@ describe('push: PUT happy path', () => {
     expect(s.lastSyncedAt).toBeGreaterThan(0);
   });
 
+  it.each(['put', 'delete'] as const)(
+    'a %s does not hide that this device is short of an item',
+    async (kind) => {
+      const lastError = { kind: 'baseplates', isDeviceFull: false } as const;
+      useSyncStatusStore.getState().reportError(lastError);
+      engine.start(adapters);
+      layoutsAdapter.triggerChange({ kind, id: 'lay-1', modifiedAt: 1000 });
+      await flush();
+
+      expect(await outboxGetAll()).toEqual([]);
+      expect(useSyncStatusStore.getState()).toMatchObject({ state: 'error', lastError });
+    }
+  );
+
   it('sends a newer snapshot than the entry once, then clears the entry', async () => {
     // The sign-in claim queues an item before the engine subscribes, so a save
     // landing in between moves the item past its entry without a re-enqueue.
@@ -327,6 +343,27 @@ describe('push: DELETE', () => {
   });
 });
 
+describe('items that a pull queues', () => {
+  it('go out at once, with no edit to start them', async () => {
+    useSessionStore.setState({ status: 'authenticated' });
+    await layoutsAdapter.applyRemote({ id: 'mine', payload: { v: 1 }, modifiedAt: 1000 });
+    engine.start(adapters);
+    await flush();
+    pullState.unqueued.add('layouts');
+    fetchMock.mockImplementation(async (url: string) =>
+      url === '/api/sync/manifest'
+        ? Response.json({ layouts: {}, indexUpdatedAt: 1000 })
+        : Response.json({})
+    );
+
+    expect((await pullNow(adapters)).status).toBe('applied');
+
+    await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]));
+    expect(fetchMock).toHaveBeenCalledWith('/api/sync/layouts/mine', expect.anything());
+    expect(useSyncStatusStore.getState()).toMatchObject({ state: 'idle', pendingCount: 0 });
+  });
+});
+
 describe('push: 409 conflict', () => {
   it('pulls the stored envelope, applies via adapter, and emits remote-replaced-local', async () => {
     fetchMock.mockResolvedValueOnce(
@@ -356,6 +393,222 @@ describe('push: 409 conflict', () => {
       expect.objectContaining({ type: 'remote-replaced-local', kind: 'layouts', id: 'lay-1' })
     );
     expect(await outboxGetAll()).toEqual([]);
+  });
+
+  // Opened without its baseplate, a layout loses the link, and with an old one it
+  // takes the old settings. Either goes to the account.
+  describe('for a layout that names a baseplate', () => {
+    beforeEach(() => {
+      resetPulls();
+      useSessionStore.setState({ status: 'authenticated' });
+    });
+
+    interface Account {
+      /** The baseplates of the manifest; null for a manifest that cannot be read. */
+      baseplates?: Record<string, object> | null;
+      layouts?: Record<string, object>;
+      layoutTime?: number;
+    }
+
+    const serve = ({ baseplates = {}, layouts = {}, layoutTime = 9000 }: Account = {}): void => {
+      const layout = { activeBaseplateId: 'bp-1' };
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+        if (url.startsWith('/api/sync/layouts/') && init?.method !== 'PUT') {
+          return Response.json({ envelope: { layout, modifiedAt: layoutTime, schemaVersion: 1 } });
+        }
+        if (url === '/api/sync/manifest') {
+          return baseplates === null
+            ? new Response(null, { status: 503 })
+            : Response.json({ baseplates, layouts, indexUpdatedAt: 1000 });
+        }
+        return url.startsWith('/api/sync/baseplates/')
+          ? Response.json({ envelope: { baseplate: { v: 2 }, modifiedAt: 800, schemaVersion: 1 } })
+          : Response.json(
+              { stored: { layout, modifiedAt: layoutTime, schemaVersion: 1 } },
+              { status: 409 }
+            );
+      });
+    };
+    const conflict = async (account?: Account): Promise<engine.EngineEvent[]> => {
+      serve(account);
+      engine.start(adapters);
+      const events: engine.EngineEvent[] = [];
+      engine.onEngineEvent((e) => events.push(e));
+      layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+      await vi.waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(1));
+      await flush();
+      return events;
+    };
+    const holdBaseplate = () =>
+      baseplatesAdapter.applyRemote({ id: 'bp-1', payload: { v: 1 }, modifiedAt: 500 });
+    const cannotStore = () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      vi.mocked(baseplatesAdapter.applyRemote).mockRejectedValue(new Error('cannot store'));
+    };
+    const inAccount = { 'bp-1': { modifiedAt: 800 } };
+    const taken = [{ type: 'remote-replaced-local', id: 'lay-1' }];
+
+    it.each<{ baseplate: string; isHere: boolean; baseplates: Record<string, object> }>([
+      { baseplate: 'is current here', isHere: true, baseplates: { 'bp-1': { modifiedAt: 500 } } },
+      { baseplate: 'is not in the account either', isHere: false, baseplates: {} },
+    ])('takes the layout when the baseplate $baseplate', async ({ isHere, baseplates }) => {
+      if (isHere) await holdBaseplate();
+
+      expect(await conflict({ baseplates })).toMatchObject(taken);
+      expect(layoutsAdapter.applyRemote).toHaveBeenCalledOnce();
+    });
+
+    it('writes a layout that the pull has brought already only once', async () => {
+      const layouts = { 'lay-1': { modifiedAt: 9000 } };
+
+      // An edit made between the two writes is not saved yet, so a second one would replace it.
+      expect(await conflict({ layouts })).toMatchObject(taken);
+      expect(layoutsAdapter.applyRemote).toHaveBeenCalledOnce();
+      expect(await outboxGetAll()).toEqual([]);
+    });
+
+    it('does not bring back a layout that was deleted after the copy of the answer', async () => {
+      const layouts = { 'lay-1': { modifiedAt: 9500, deletedAt: 9500 } };
+
+      expect(await conflict({ layouts })).toEqual([]);
+      expect(layoutsAdapter.applyRemoteDelete).toHaveBeenCalledOnce();
+      expect(await layoutsAdapter.get('lay-1')).toBeNull();
+      expect(await outboxGetAll()).toEqual([]);
+    });
+
+    it.each([
+      { baseplate: 'is missing here', isHere: false },
+      { baseplate: 'is older here than in the account', isHere: true },
+    ])('first gets the baseplate when it $baseplate', async ({ isHere }) => {
+      if (isHere) await holdBaseplate();
+      const heldAtWrite: unknown[] = [];
+      vi.mocked(layoutsAdapter.applyRemote).mockImplementation(async () => {
+        heldAtWrite.push((await baseplatesAdapter.get('bp-1'))?.payload);
+      });
+
+      expect(await conflict({ baseplates: inAccount })).toMatchObject(taken);
+      expect(heldAtWrite).toEqual([{ v: 2 }]);
+      expect(await outboxGetAll()).toEqual([]);
+    });
+
+    const cannotBring = [
+      {
+        why: 'cannot be stored',
+        arrange: async () => cannotStore(),
+        account: { baseplates: inAccount },
+      },
+      {
+        why: 'cannot be looked up',
+        arrange: async () => {
+          vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+          vi.mocked(baseplatesAdapter.list).mockRejectedValue(new Error('read failed'));
+        },
+        account: { baseplates: inAccount },
+      },
+      {
+        why: 'may be newer in an account that cannot be read',
+        arrange: holdBaseplate,
+        account: { baseplates: null },
+      },
+    ];
+
+    it.each(cannotBring)(
+      'leaves the layout to a later pull when the baseplate $why',
+      async ({ arrange, account }) => {
+        await arrange();
+
+        expect(await conflict(account)).toEqual([]);
+        expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
+        expect(await outboxGetAll()).toEqual([]);
+      }
+    );
+
+    describe('with the time of the copy here, which a pull skips', () => {
+      it.each(cannotBring)(
+        'keeps the layout due when the baseplate $why',
+        async ({ arrange, account }) => {
+          await arrange();
+
+          expect(await conflict({ ...account, layoutTime: 1000 })).toEqual([]);
+          expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
+          expect(await outboxGetAll()).toMatchObject([{ id: 'lay-1', attempts: 0 }]);
+        }
+      );
+
+      it('takes the layout however often it had to wait, once the baseplate lands', async () => {
+        const store = vi.mocked(baseplatesAdapter.applyRemote).getMockImplementation();
+        cannotStore();
+        const events = await conflict({ baseplates: inAccount, layoutTime: 1000 });
+        for (let i = 0; i < MAX_ATTEMPTS; i++) {
+          await outboxReschedule('layouts', 'lay-1', 0);
+          await flush();
+        }
+        expect(events).toEqual([]);
+        expect(useSyncStatusStore.getState().lastError).toMatchObject({ kind: 'baseplates' });
+
+        if (store) vi.mocked(baseplatesAdapter.applyRemote).mockImplementation(store);
+        await outboxReschedule('layouts', 'lay-1', 0);
+        await flush();
+        expect(events).toMatchObject(taken);
+        expect(await outboxGetAll()).toEqual([]);
+      });
+    });
+
+    it('keeps a delete that is made while a pull reads the list to queue', async () => {
+      serve();
+      pullState.unqueued.add('layouts');
+      // The item has its time from a device whose clock is ahead of this one.
+      const item = { id: 'lay-1', payload: {}, modifiedAt: 9000 };
+      vi.mocked(layoutsAdapter.list).mockImplementation(async () => {
+        await outboxEnqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 1000, op: 'delete' });
+        return [item];
+      });
+
+      await pullNow(adapters);
+
+      expect(await outboxGetAll()).toMatchObject([{ id: 'lay-1', op: 'delete' }]);
+    });
+
+    it('goes back to what the pull could not store once the conflict is settled', async () => {
+      cannotStore();
+
+      await conflict({ baseplates: inAccount });
+
+      expect(useSyncStatusStore.getState()).toMatchObject({
+        state: 'error',
+        lastError: { kind: 'baseplates', isDeviceFull: false },
+      });
+    });
+  });
+
+  it('does not bring back an item that is deleted here during the push', async () => {
+    const stored = { layout: { v: 99 }, modifiedAt: 2000, schemaVersion: 1 };
+    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+      if (init.method === 'DELETE') return new Response(null, { status: 200 });
+      layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 3000 });
+      return Response.json({ stored }, { status: 409 });
+    });
+    engine.start(adapters);
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await flush();
+    expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
+    expect(await outboxGetAll()).toEqual([]);
+  });
+
+  it('takes the copy of the account for a design whose mesh files are missing here', async () => {
+    const mine = { id: 'des-1', payload: { v: 1 }, modifiedAt: 1000 };
+    // The push sends references to files that the server has. To read the design, this device needs them.
+    designsAdapter.preparePush = async () => ({ status: 'send', item: mine });
+    vi.mocked(designsAdapter.get).mockResolvedValue(null);
+    const stored = { design: { v: 99 }, modifiedAt: 2000, schemaVersion: 1 };
+    fetchMock.mockResolvedValueOnce(Response.json({ stored }, { status: 409 }));
+    engine.start(adapters);
+    designsAdapter.triggerChange({ kind: 'put', id: 'des-1', modifiedAt: 1000 });
+
+    await vi.waitFor(() => expect(designsAdapter.applyRemote).toHaveBeenCalledOnce());
+    await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]));
   });
 
   it('keeps the entry of a later save that the push did not carry, and sends it again', async () => {

@@ -1,3 +1,4 @@
+import type { SyncKind } from './adapters/types';
 import type { PullResult } from './poller';
 import { resetServedKinds } from './servedKinds';
 
@@ -17,12 +18,36 @@ export const pullState: {
   writing: Promise<unknown>;
   /** Set while a sign-out wipe runs; no pull starts. */
   held: boolean;
+  /** Set while a sign-in merge runs; a pull waits for it. */
+  claiming: Promise<unknown> | null;
+  /**
+   * Kinds whose local items a pull has not queued yet: gated ones that are newly
+   * served, and those that a sign-in merge could not read or queue.
+   */
+  readonly unqueued: Set<SyncKind>;
+  /**
+   * By id, the layout version that waits for a baseplate that this device does
+   * not have, so that a pull need not download the layout to learn that again.
+   */
+  readonly waitingLayouts: Map<string, { modifiedAt: number; baseplate: string }>;
+  /** `missingBaseplates` of the last pull or sign-in merge, kept current while it runs. */
+  missingBaseplates: ReadonlySet<string>;
+  /** Whether the account answered the last pull, so that `missingBaseplates` is current. */
+  hasAnswer: boolean;
+  /** Set by the engine while it runs: it sends what a pull put in the outbox. */
+  onQueued: (() => void) | null;
 } = {
   lastIndexUpdatedAt: 0,
   inFlight: null,
   generation: 0,
   writing: Promise.resolve(),
   held: false,
+  claiming: null,
+  unqueued: new Set(),
+  waitingLayouts: new Map(),
+  missingBaseplates: new Set(),
+  hasAnswer: false,
+  onQueued: null,
 };
 
 // Reset on sign-out: without this the next user's first poll would send
@@ -33,5 +58,9 @@ export function resetPullState(): void {
   pullState.lastIndexUpdatedAt = 0;
   pullState.inFlight = null;
   pullState.generation++;
+  pullState.unqueued.clear();
+  pullState.waitingLayouts.clear();
+  pullState.missingBaseplates = new Set();
+  pullState.hasAnswer = false;
   resetServedKinds();
 }

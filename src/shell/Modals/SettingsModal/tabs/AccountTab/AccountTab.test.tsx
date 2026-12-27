@@ -208,6 +208,21 @@ describe('AccountTab', () => {
     expect(screen.getByText(/quota exceeded/)).toBeTruthy();
   });
 
+  it.each([
+    [false, 'Last error: This device could not sync everything (Baseplates). It will try again.'],
+    [
+      true,
+      'Last error: This device is out of storage space, so it could not sync everything (Baseplates). Free up space.',
+    ],
+  ])('says what this device could not store (disk full: %s)', (isDeviceFull, text) => {
+    useSyncStatusStore.setState({
+      state: 'error',
+      lastError: { kind: 'baseplates', isDeviceFull },
+    });
+    render(<AccountTab />);
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
   it('offers product emails off by default, and records the opt-in', () => {
     useSessionStore.setState({
       status: 'authenticated',
