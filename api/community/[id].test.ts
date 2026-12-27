@@ -4,7 +4,8 @@
  *    everyone but their owner (POST actions 404 on non-live too)
  *  - PUT/DELETE authorize via the server-side published set, never a
  *    client-sent publishedId, and PUT can never change moderation status
- *  - PUT rewrites assets under a bumped rev and deletes the replaced rev
+ *  - PUT gives its assets new paths, deletes the replaced ones, and replaces
+ *    only the record that was there when it began
  *  - DELETE cleans blobs plus every Redis membership; the admin path needs
  *    a constant-time token match and is disabled without the env var
  *  - like/unlike/report require a session; open/export never consult one
@@ -21,6 +22,7 @@ import { createHash } from 'node:crypto';
 import {
   COMMUNITY_DEDUPE_TTL_SECONDS,
   communityDedupeBucket,
+  communityDesignBlobPath,
   communityMeshBlobPath,
   communityThumbBlobPath,
 } from '../_lib/communityStore.js';
@@ -49,10 +51,11 @@ const mocks = vi.hoisted(() => ({
   readSessionCookie: vi.fn(),
   put: vi.fn(),
   del: vi.fn(),
+  head: vi.fn(),
+  putJsonIfMatch: vi.fn(),
   validateCommunityPublish: vi.fn(),
   checkCommunityPublishQuota: vi.fn(),
   readCommunityDesignBlob: vi.fn(),
-  writeCommunityDesignBlob: vi.fn(),
   writeCommunityCard: vi.fn(),
   removeCommunityDesignState: vi.fn(),
   deleteCommunityDesignBlob: vi.fn(),
@@ -98,9 +101,16 @@ vi.mock('../_lib/cookies.js', () => ({
   readSessionCookie: mocks.readSessionCookie,
 }));
 
-vi.mock('@vercel/blob', () => ({
+vi.mock('@vercel/blob', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   put: mocks.put,
   del: mocks.del,
+  head: mocks.head,
+}));
+
+vi.mock('../_lib/blobStore.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  putJsonIfMatch: mocks.putJsonIfMatch,
 }));
 
 vi.mock('../_lib/communityValidation.js', async (importOriginal) => {
@@ -127,7 +137,6 @@ vi.mock('../_lib/communityStore.js', async (importOriginal) => {
   return {
     ...actual,
     readCommunityDesignBlob: mocks.readCommunityDesignBlob,
-    writeCommunityDesignBlob: mocks.writeCommunityDesignBlob,
     writeCommunityCard: mocks.writeCommunityCard,
     deleteCommunityDesignBlob: mocks.deleteCommunityDesignBlob,
     setCommunityDesignStatus: mocks.setCommunityDesignStatus,
@@ -240,6 +249,8 @@ function createRedis(): { redis: FakeRedis; pipeline: FakePipeline; card: Map<st
 const VALID_ID = 'AbCdEf123456';
 const USER_ID = 'user-1';
 const PARENT_ID = 'ParentDes1gn';
+/** The tag that `head` gives for the stored record. */
+const RECORD_TAG = '"record-tag"';
 
 const session: SessionRecord = {
   userId: USER_ID,
@@ -331,7 +342,8 @@ describe('community/[id]', () => {
     mocks.readSessionCookie.mockReturnValue(undefined);
     mocks.readSession.mockResolvedValue(null);
     mocks.readCommunityDesignBlob.mockResolvedValue(designRecord());
-    mocks.writeCommunityDesignBlob.mockResolvedValue('https://blob.example/design.json');
+    mocks.putJsonIfMatch.mockResolvedValue(true);
+    mocks.head.mockResolvedValue({ etag: RECORD_TAG });
     mocks.writeCommunityCard.mockResolvedValue(undefined);
     mocks.removeCommunityDesignState.mockResolvedValue(undefined);
     mocks.deleteCommunityDesignBlob.mockResolvedValue(undefined);
@@ -977,26 +989,35 @@ describe('community/[id]', () => {
     it('keeps the new params and files when it changes right after an update', async () => {
       // The record read stays the one from before the update, as the CDN serves it.
       expect((await handle('PUT', { body: publishPayload() }))._status).toBe(200);
-      const [updated] = mocks.writeCommunityDesignBlob.mock.calls[0] as [CommunityDesignRecord];
+      const [, updated] = mocks.putJsonIfMatch.mock.calls[0] as [string, CommunityDesignRecord];
       expect(updated.meshUrl).not.toBe(designRecord().meshUrl);
 
       expect((await setCover(PHOTO))._status).toBe(200);
       expect((await setCover(null))._status).toBe(200);
 
-      const [stored] = mocks.writeCommunityDesignBlob.mock.lastCall as [CommunityDesignRecord];
+      const [, stored] = mocks.putJsonIfMatch.mock.lastCall as [string, CommunityDesignRecord];
       expect(stored).toBe(updated);
       expect(stored.params).toEqual(publishPayload().params);
     });
   });
 
   describe('PUT', () => {
+    const storedRecords = () =>
+      mocks.putJsonIfMatch.mock.calls.map((call) => call[1] as CommunityDesignRecord);
+    const uploadedUrls = () =>
+      mocks.put.mock.calls.map(([path]) => `https://blob.example/${String(path)}`);
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
     it('returns 503 when the publish kill switch is off, before touching the session', async () => {
       delete process.env.COMMUNITY_PUBLISH_ENABLED;
       const res = await handle('PUT', { body: publishPayload() });
       expect(res._status).toBe(503);
       expect(mocks.requireSession).not.toHaveBeenCalled();
       expect(mocks.put).not.toHaveBeenCalled();
-      expect(mocks.writeCommunityDesignBlob).not.toHaveBeenCalled();
+      expect(mocks.putJsonIfMatch).not.toHaveBeenCalled();
     });
 
     it('returns a neutral 403 for a deny-listed user without writing anything', async () => {
@@ -1007,7 +1028,7 @@ describe('community/[id]', () => {
       expect(res._status).toBe(403);
       expect((res._body as { error: string }).error.toLowerCase()).not.toContain('deny');
       expect(mocks.put).not.toHaveBeenCalled();
-      expect(mocks.writeCommunityDesignBlob).not.toHaveBeenCalled();
+      expect(mocks.putJsonIfMatch).not.toHaveBeenCalled();
     });
 
     it('rejects a caller whose published set does not contain the id', async () => {
@@ -1016,7 +1037,7 @@ describe('community/[id]', () => {
       expect(res._status).toBe(404);
       expect(redis.sismember).toHaveBeenCalledWith(communityPublishedKey(USER_ID), VALID_ID);
       expect(mocks.put).not.toHaveBeenCalled();
-      expect(mocks.writeCommunityDesignBlob).not.toHaveBeenCalled();
+      expect(mocks.putJsonIfMatch).not.toHaveBeenCalled();
     });
 
     it('requires a session', async () => {
@@ -1026,7 +1047,7 @@ describe('community/[id]', () => {
       });
       const res = await handle('PUT', { body: publishPayload() });
       expect(res._status).toBe(401);
-      expect(mocks.writeCommunityDesignBlob).not.toHaveBeenCalled();
+      expect(mocks.putJsonIfMatch).not.toHaveBeenCalled();
     });
 
     it('passes validation failures through as 400', async () => {
@@ -1045,7 +1066,7 @@ describe('community/[id]', () => {
       const res = await handle('PUT', { body: { ...publishPayload(), status: 'live' } });
       expect(res._status).toBe(403);
       expect(mocks.put).not.toHaveBeenCalled();
-      expect(mocks.writeCommunityDesignBlob).not.toHaveBeenCalled();
+      expect(mocks.putJsonIfMatch).not.toHaveBeenCalled();
       expect(mocks.writeCommunityCard).not.toHaveBeenCalled();
     });
 
@@ -1063,7 +1084,7 @@ describe('community/[id]', () => {
       const res = await handle('PUT', { body: publishPayload() });
       expect(res._status).toBe(403);
       expect(mocks.put).not.toHaveBeenCalled();
-      expect(mocks.writeCommunityDesignBlob).not.toHaveBeenCalled();
+      expect(mocks.putJsonIfMatch).not.toHaveBeenCalled();
     });
 
     it('refuses an edit into content that moderation took down', async () => {
@@ -1074,7 +1095,7 @@ describe('community/[id]', () => {
       expect(res._status).toBe(403);
       expect((res._body as { error: string }).error).not.toMatch(/hidden|report|moderat/i);
       expect(mocks.put).not.toHaveBeenCalled();
-      expect(mocks.writeCommunityDesignBlob).not.toHaveBeenCalled();
+      expect(mocks.putJsonIfMatch).not.toHaveBeenCalled();
     });
 
     it('consumes the manage budget, not the publish budget, and never consults quota', async () => {
@@ -1095,7 +1116,9 @@ describe('community/[id]', () => {
       expect((res._body as { code: string }).code).toBe('SERVER_ERROR');
     });
 
-    it('rewrites assets under a bumped rev and deletes the replaced ones', async () => {
+    it('writes assets under a new rev and deletes the replaced ones', async () => {
+      const rev = 1_800_000_000_000;
+      vi.spyOn(Date, 'now').mockReturnValue(rev);
       const existing = designRecord();
       mocks.readCommunityDesignBlob.mockResolvedValue(existing);
       const res = await handle('PUT', { body: publishPayload() });
@@ -1103,22 +1126,24 @@ describe('community/[id]', () => {
 
       const putPaths = mocks.put.mock.calls.map((call) => call[0] as string);
       expect(putPaths).toEqual([
-        communityThumbBlobPath(VALID_ID, 4, 0),
-        communityThumbBlobPath(VALID_ID, 4, 1),
-        communityMeshBlobPath(VALID_ID, 4),
+        communityThumbBlobPath(VALID_ID, rev, 0),
+        communityThumbBlobPath(VALID_ID, rev, 1),
+        communityMeshBlobPath(VALID_ID, rev),
       ]);
 
       const design = (res._body as { design: CommunityDesignRecord }).design;
-      expect(design.meshUrl).toBe(`https://blob.example/${communityMeshBlobPath(VALID_ID, 4)}`);
+      expect(design.meshUrl).toBe(`https://blob.example/${communityMeshBlobPath(VALID_ID, rev)}`);
       expect(design.thumbnails).toEqual([
-        `https://blob.example/${communityThumbBlobPath(VALID_ID, 4, 0)}`,
-        `https://blob.example/${communityThumbBlobPath(VALID_ID, 4, 1)}`,
+        `https://blob.example/${communityThumbBlobPath(VALID_ID, rev, 0)}`,
+        `https://blob.example/${communityThumbBlobPath(VALID_ID, rev, 1)}`,
       ]);
 
       expect(mocks.del).toHaveBeenCalledWith([...existing.thumbnails, existing.meshUrl]);
-      expect(mocks.writeCommunityDesignBlob).toHaveBeenCalledWith(design, {
-        allowOverwrite: true,
-      });
+      expect(mocks.putJsonIfMatch).toHaveBeenCalledWith(
+        communityDesignBlobPath(VALID_ID),
+        design,
+        RECORD_TAG
+      );
     });
 
     it('preserves identity and lineage while updating content in place', async () => {
@@ -1143,6 +1168,220 @@ describe('community/[id]', () => {
       expect(design.metrics).toEqual({ width: 167.5, depth: 83.5, height: 63, gridUnitMm: 42 });
     });
 
+    it('stores the record of an update to the letter', async () => {
+      const lineage = {
+        parentId: PARENT_ID,
+        rootId: PARENT_ID,
+        parentName: 'Parent bin',
+        parentAuthorName: 'Ada',
+        rootAuthorName: 'Ada',
+      };
+      const hash = 'a'.repeat(64);
+      mocks.readCommunityDesignBlob.mockResolvedValue(
+        designRecord({ lineage, featured: true, featureReason: 'clever', coverPhotoUrl: 'old' })
+      );
+      mocks.resolveHeldMeshFiles.mockResolvedValue({ [hash]: 'https://blob.example/mesh' });
+      card.set('featured', '1');
+      card.set('featureReason', 'clever');
+      card.set('thumbnailUrl', designRecord().thumbnails[0]);
+
+      expect((await handle('PUT', { body: publishPayload() }))._status).toBe(200);
+
+      const [stored] = storedRecords();
+      const uploaded = uploadedUrls();
+      expect(JSON.stringify(stored)).toBe(
+        JSON.stringify({
+          id: VALID_ID,
+          authorPublicId: 'author-public-id',
+          authorName: 'Jo',
+          name: 'Updated bin',
+          description: 'Now with a scoop',
+          category: 'tools',
+          techniques: ['scoop'],
+          params: publishPayload().params,
+          metrics: { width: 167.5, depth: 83.5, height: 63, gridUnitMm: 42 },
+          lineage,
+          thumbnails: uploaded.slice(0, 2),
+          meshUrl: uploaded[2],
+          photos: [],
+          featured: true,
+          createdAt: 1000,
+          updatedAt: stored.updatedAt,
+          status: 'live',
+          featureReason: 'clever',
+          coverPhotoUrl: 'old',
+          meshFiles: { [hash]: 'https://blob.example/mesh' },
+        })
+      );
+    });
+
+    describe('while the CDN still serves the record from before another update', () => {
+      const PREVIOUS_REV = 1_800_000_000_000;
+
+      /** The update in between: the card and the tag are its own, the body is not. */
+      function updatedJustBefore() {
+        mocks.head.mockResolvedValue({ etag: '"newer-tag"' });
+        card.set(
+          'thumbnailUrl',
+          `https://blob.example/${communityThumbBlobPath(VALID_ID, PREVIOUS_REV, 0)}`
+        );
+      }
+
+      it('gives each update its own files', async () => {
+        let now = PREVIOUS_REV;
+        vi.spyOn(Date, 'now').mockImplementation(() => ++now);
+
+        await handle('PUT', { body: publishPayload() });
+        await handle('PUT', { body: publishPayload() });
+
+        const [first, second] = storedRecords();
+        expect(second.meshUrl).not.toBe(first.meshUrl);
+        for (const url of second.thumbnails) expect(first.thumbnails).not.toContain(url);
+      });
+
+      it('stores the update over the current record', async () => {
+        updatedJustBefore();
+
+        const res = await handle('PUT', { body: publishPayload() });
+
+        expect(res._status).toBe(200);
+        expect(storedRecords()).toEqual([(res._body as { design: CommunityDesignRecord }).design]);
+        expect(mocks.putJsonIfMatch.mock.lastCall?.[2]).toBe('"newer-tag"');
+      });
+
+      it.each([
+        { choice: 'featured', was: false, featured: '1', featureReason: 'clever' },
+        { choice: 'not featured', was: true, featured: '0', featureReason: '' },
+      ])('keeps what a curator chose since: $choice', async ({ was, featured, featureReason }) => {
+        mocks.readCommunityDesignBlob.mockResolvedValue(designRecord({ featured: was }));
+        card.set('featured', featured);
+        card.set('featureReason', featureReason);
+
+        await handle('PUT', { body: publishPayload() });
+
+        const [stored] = storedRecords();
+        expect(stored.featured).toBe(featured === '1');
+        expect(stored.featureReason).toBe(featureReason);
+        expect(mocks.writeCommunityCard).toHaveBeenCalledWith(
+          redis,
+          expect.objectContaining({ featured: featured === '1' })
+        );
+      });
+
+      it('deletes the files of the update in between, which the older record does not name', async () => {
+        updatedJustBefore();
+
+        await handle('PUT', { body: publishPayload() });
+
+        const [deleted] = mocks.del.mock.calls[0] as [string[]];
+        const { thumbnails, meshUrl } = designRecord();
+        expect(deleted).toEqual([
+          ...thumbnails,
+          meshUrl,
+          communityThumbBlobPath(VALID_ID, PREVIOUS_REV, 0),
+          communityThumbBlobPath(VALID_ID, PREVIOUS_REV, 1),
+          communityThumbBlobPath(VALID_ID, PREVIOUS_REV, 2),
+          communityMeshBlobPath(VALID_ID, PREVIOUS_REV),
+        ]);
+      });
+    });
+
+    describe('when the record is not the one that the update began with', () => {
+      it('removes its own files and answers 409', async () => {
+        mocks.putJsonIfMatch.mockResolvedValue(false);
+
+        const res = await handle('PUT', { body: publishPayload() });
+
+        expect(res._status).toBe(409);
+        expect((res._body as { code: string }).code).toBe('PUBLISH_IN_PROGRESS');
+        expect(uploadedUrls()).toHaveLength(3);
+        expect(mocks.del.mock.calls).toEqual([[uploadedUrls()]]);
+        expect(mocks.writeCommunityCard).not.toHaveBeenCalled();
+        expect(redis.hset).not.toHaveBeenCalled();
+      });
+
+      it('lets one of two updates at the same time win, with its files in place', async () => {
+        let now = 1_800_000_000_000;
+        vi.spyOn(Date, 'now').mockImplementation(() => ++now);
+        const files = new Set<string>();
+        mocks.put.mockImplementation(async (path: string) => {
+          files.add(`https://blob.example/${path}`);
+          return { url: `https://blob.example/${path}` };
+        });
+        mocks.del.mockImplementation(async (urls: string[]) => {
+          for (const url of urls) files.delete(url);
+        });
+        let tag = RECORD_TAG;
+        mocks.head.mockImplementation(async () => ({ etag: tag }));
+        mocks.putJsonIfMatch.mockImplementation(async (_path, _record, etag: string) => {
+          if (etag !== tag) return false;
+          tag = '"next-tag"';
+          return true;
+        });
+
+        const replies = await Promise.all([
+          handle('PUT', { body: publishPayload() }),
+          handle('PUT', { body: publishPayload() }),
+        ]);
+
+        expect(replies.map((res) => res._status).sort()).toEqual([200, 409]);
+        const winner = replies.find((res) => res._status === 200);
+        const { design } = winner?._body as { design: CommunityDesignRecord };
+        expect([...files].sort()).toEqual([...design.thumbnails, design.meshUrl].sort());
+      });
+
+      it('keeps the files when the stored record is its own, sent twice after a lost answer', async () => {
+        mocks.putJsonIfMatch.mockImplementation(async (_path, record: unknown) => {
+          const md5 = createHash('md5').update(JSON.stringify(record)).digest('hex');
+          mocks.head.mockResolvedValue({ etag: `"${md5}"` });
+          return false;
+        });
+
+        const res = await handle('PUT', { body: publishPayload() });
+
+        expect(res._status).toBe(200);
+        expect(mocks.writeCommunityCard).toHaveBeenCalledTimes(1);
+        const { thumbnails, meshUrl } = designRecord();
+        expect(mocks.del.mock.calls).toEqual([[[...thumbnails, meshUrl]]]);
+      });
+    });
+
+    it('removes its own files when the record cannot be written', async () => {
+      mocks.putJsonIfMatch.mockRejectedValue(new Error('store unavailable'));
+
+      const res = await handle('PUT', { body: publishPayload() });
+
+      expect(res._status).toBe(500);
+      expect(mocks.del.mock.calls).toEqual([[uploadedUrls()]]);
+      expect(mocks.writeCommunityCard).not.toHaveBeenCalled();
+    });
+
+    it('removes its own files when the card cannot be read', async () => {
+      redis.hmget.mockRejectedValue(new Error('redis flaked'));
+
+      const res = await handle('PUT', { body: publishPayload() });
+
+      expect(res._status).toBe(500);
+      expect(mocks.del.mock.calls).toEqual([[uploadedUrls()]]);
+      expect(mocks.putJsonIfMatch).not.toHaveBeenCalled();
+    });
+
+    it('removes the files that landed when another one does not', async () => {
+      const landed: string[] = [];
+      mocks.put.mockImplementation(async (path: string) => {
+        if (path.endsWith('.glb')) throw new Error('store unavailable');
+        landed.push(`https://blob.example/${path}`);
+        return { url: `https://blob.example/${path}` };
+      });
+
+      const res = await handle('PUT', { body: publishPayload() });
+
+      expect(res._status).toBe(500);
+      expect(landed).toHaveLength(2);
+      expect(mocks.del.mock.calls).toEqual([[landed]]);
+      expect(mocks.putJsonIfMatch).not.toHaveBeenCalled();
+    });
+
     describe('mesh files', () => {
       const [A, B] = ['a', 'b'].map((c) => c.repeat(64));
       const url = (hash: string): string =>
@@ -1161,7 +1400,7 @@ describe('community/[id]', () => {
         expect(design.meshFiles).toEqual({ [B]: url(B) });
         expect(mocks.holdCommunityMeshes).toHaveBeenCalledWith(redis, VALID_ID, [B]);
         const [held] = mocks.holdCommunityMeshes.mock.invocationCallOrder;
-        const [written] = mocks.writeCommunityDesignBlob.mock.invocationCallOrder;
+        const [written] = mocks.putJsonIfMatch.mock.invocationCallOrder;
         expect(held).toBeLessThan(written);
       });
 
@@ -1186,7 +1425,7 @@ describe('community/[id]', () => {
         const res = await handle('PUT', { body: publishPayload({ params }) });
 
         expect(res._status).toBe(424);
-        expect(mocks.writeCommunityDesignBlob).not.toHaveBeenCalled();
+        expect(mocks.putJsonIfMatch).not.toHaveBeenCalled();
         expect(mocks.put).not.toHaveBeenCalled();
         expect(mocks.checkRateLimit).not.toHaveBeenCalledWith(
           expect.anything(),
