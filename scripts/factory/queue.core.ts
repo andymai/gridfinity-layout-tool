@@ -524,10 +524,10 @@ export function hitUsageLimit(messages: unknown): boolean {
   const list = Array.isArray(messages) ? messages.map(asRecord) : [];
   const last = (type: string) => list.filter((m) => m?.type === type).at(-1);
   const result = last('result');
-  if (result?.is_error !== true) return false;
+  if (result !== undefined && result?.is_error !== true) return false;
   return (
     last('assistant')?.error === 'rate_limit' ||
-    (typeof result.result === 'string' && /^You.ve hit your .*limit/.test(result.result))
+    (typeof result?.result === 'string' && /^You.ve hit your .*limit/.test(result.result))
   );
 }
 
