@@ -13,7 +13,7 @@ import { saveOpenLayout } from '@/core/store';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { isErr, isOk } from '@/core/result';
-import { layoutId as toLayoutId } from '@/core/types';
+import { gridUnits, layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
 import { expectErr, expectOk, resetAllStores } from '@/test/testUtils';
@@ -180,6 +180,8 @@ describe('renameLibraryLayout', () => {
     vi.restoreAllMocks();
     expect(entryName(open)).toBe('Garage drawer');
     expect(useLayoutStore.getState().layout.name).toBe('Garage drawer');
+    expectOk(await saveOpenLayout());
+    expect((await loadLibraryAsync())?.entries[0].name).toBe('Garage drawer');
   });
 
   describe('when another tab stored something that this tab has not read', () => {
@@ -241,6 +243,44 @@ describe('renameLibraryLayout', () => {
       expect((await loadLibraryAsync())?.entries[0]).toEqual(theirs.entry);
       expect(openEntry()?.modifiedAt).not.toBe(theirs.entry.modifiedAt);
       expect(changes).toEqual(sent);
+    });
+
+    describe('and both clocks run behind the time of the open layout', () => {
+      beforeEach(() => {
+        vi.spyOn(Date, 'now').mockReturnValue((openEntry()?.modifiedAt ?? 0) - 60_000);
+      });
+
+      afterEach(() => {
+        vi.restoreAllMocks();
+      });
+
+      const widerThere = (): Layout => {
+        const layout = namedLayout('Garage drawer');
+        return { ...layout, drawer: { ...layout.drawer, width: gridUnits(9) } };
+      };
+
+      it('keeps its save under the same name, which has the time of the rename', async () => {
+        const base = openEntry()?.modifiedAt ?? 0;
+        const theirs = expectOk(await saveLayoutWithMetadata(open, widerThere(), read));
+        expect(theirs.entry.modifiedAt).toBe(base + 1);
+
+        expectOk(await renameLibraryLayout(open, 'Garage drawer', layoutCommands));
+
+        expect(openEntry()?.modifiedAt).toBe(base);
+        expect(expectErr(await saveOpenLayout()).code).toBe('STORAGE_NEWER_COPY');
+        expect((await loadLayoutAsync(open))?.drawer.width).toBe(9);
+      });
+
+      it('keeps its save when the rename cannot be stored', async () => {
+        expectOk(await saveLayoutWithMetadata(open, widerThere(), read));
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        vi.spyOn(indexedDb, 'updateLibraryIndex').mockRejectedValueOnce(new Error('Storage full'));
+
+        expectOk(await renameLibraryLayout(open, 'Garage drawer', layoutCommands));
+
+        expect(expectErr(await saveOpenLayout()).code).toBe('STORAGE_NEWER_COPY');
+        expect((await loadLayoutAsync(open))?.drawer.width).toBe(9);
+      });
     });
   });
 });

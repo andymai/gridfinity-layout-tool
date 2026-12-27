@@ -83,7 +83,7 @@ vi.mock('@/core/storage', () => {
     deleteLayoutWithEntry: vi.fn().mockResolvedValue({ ok: true, value: {} }),
     duplicateLayoutEntry: vi.fn().mockResolvedValue({ ok: true, value: {} }),
     switchActiveLayout: vi.fn().mockResolvedValue({ ok: true, value: {} }),
-    renameLayoutEntry: vi.fn(() => ({ ok: true, value: {} })),
+    renameLayoutEntry: vi.fn(() => ({ ok: true, value: { library: {}, renamed: true } })),
     computePreview: vi.fn(() => mockPreview),
   };
 });

@@ -863,7 +863,8 @@ describe('renameLayoutEntry', () => {
     const result = await renameLayoutEntry('layout-1', 'New Name', library);
 
     const value = expectOk(result);
-    expect(value.entries[0].name).toBe('New Name');
+    expect(value.library.entries[0].name).toBe('New Name');
+    expect(value.renamed).toBe(true);
   });
 
   // A device whose clock runs fast can stamp a layout ahead of this clock. Sync
@@ -875,7 +876,7 @@ describe('renameLayoutEntry', () => {
 
     const value = expectOk(await renameLayoutEntry('layout-1', 'New', library));
 
-    expect(value.entries[0].modifiedAt).toBe(ahead + 1);
+    expect(value.library.entries[0].modifiedAt).toBe(ahead + 1);
   });
 
   it('updates modifiedAt timestamp', async () => {
@@ -887,8 +888,8 @@ describe('renameLayoutEntry', () => {
     const after = Date.now();
 
     const value = expectOk(result);
-    expect(value.entries[0].modifiedAt).toBeGreaterThanOrEqual(before);
-    expect(value.entries[0].modifiedAt).toBeLessThanOrEqual(after);
+    expect(value.library.entries[0].modifiedAt).toBeGreaterThanOrEqual(before);
+    expect(value.library.entries[0].modifiedAt).toBeLessThanOrEqual(after);
   });
 
   it('truncates long names to max length', async () => {
@@ -898,7 +899,7 @@ describe('renameLayoutEntry', () => {
     const result = await renameLayoutEntry('layout-1', longName, library);
 
     const value = expectOk(result);
-    expect(value.entries[0].name.length).toBeLessThanOrEqual(100);
+    expect(value.library.entries[0].name.length).toBeLessThanOrEqual(100);
   });
 
   it('returns error for non-existent layout', async () => {
@@ -928,7 +929,9 @@ describe('renameLayoutEntry', () => {
 
     const result = await renameLayoutEntry('layout-1', 'New', library);
 
-    expect(expectOk(result).entries[0].name).toBe('New');
+    const value = expectOk(result);
+    expect(value.library.entries[0].name).toBe('New');
+    expect(value.renamed).toBe(false);
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
   });

@@ -101,6 +101,16 @@ export interface DeleteResult {
   newActiveId?: string;
 }
 
+/** Result of renaming a layout entry */
+export interface RenameResult {
+  library: LayoutLibrary;
+  /**
+   * Whether this rename is on the stored entry. The entry in `library` cannot
+   * tell: a save from another tab can have the same name and time.
+   */
+  renamed: boolean;
+}
+
 /** Result of duplicating a layout */
 export interface DuplicateResult extends SaveResult {
   layout: Layout;
@@ -631,33 +641,30 @@ export async function switchActiveLayout(
  * @param layoutId - Layout ID to rename
  * @param newName - New name for the layout
  * @param library - Current library state
- * @param modifiedAt - The time of the rename, for a caller that looks for it in the result
  */
 export async function renameLayoutEntry(
   layoutId: string,
   newName: string,
-  library: LayoutLibrary,
-  modifiedAt?: number
-): Promise<Result<LayoutLibrary, StorageError>> {
+  library: LayoutLibrary
+): Promise<Result<RenameResult, StorageError>> {
   const found = findLibraryEntry(library, layoutId);
   if (!found) {
     return err(storageNotFound(getLayoutStorageKey(layoutId)));
   }
 
   const base = found.entry.modifiedAt;
-  const renamed = {
+  const update = {
     name: newName.slice(0, CONSTRAINTS.NAME_MAX_LENGTH),
-    modifiedAt: modifiedAt ?? stampAfter(base),
+    modifiedAt: stampAfter(base),
   };
-  const rename = (current: LayoutLibrary): LayoutLibrary => ({
-    ...current,
-    entries: current.entries.map((entry) =>
-      entry.id === layoutId && entry.modifiedAt === base ? { ...entry, ...renamed } : entry
-    ),
-  });
+  let renamed = false;
 
-  const written = await saveLibraryOverStored(library, rename);
-  if (isOk(written)) return written;
+  const written = await saveLibraryOverStored(library, (current) => {
+    const entry = findLibraryEntry(current, layoutId);
+    renamed = entry?.entry.modifiedAt === base;
+    return entry && renamed ? updateLibraryEntryAtIndex(current, entry.index, update) : current;
+  });
+  if (isOk(written)) return ok({ library: written.value, renamed });
   console.warn('[LayoutManager] Background library save failed:', written.error);
-  return ok(rename(library));
+  return ok({ library: updateLibraryEntryAtIndex(library, found.index, update), renamed: false });
 }

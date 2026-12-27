@@ -193,7 +193,7 @@ describe('a rename or a delete in a tab with an older library', () => {
 
     const stored = await loadLibraryAsync();
     expect(namesIn(stored)).toEqual(['X by A', 'Y', 'Z']);
-    expect(stored).toEqual(renamed);
+    expect(renamed).toEqual({ library: stored, renamed: true });
   });
 
   it('deletes a layout, and keeps the one that another tab made', async () => {
@@ -256,7 +256,8 @@ describe('a rename or a delete in a tab with an older library', () => {
     expect(entryOf(await loadLibraryAsync(), x)).toEqual(byB.entry);
     const refused = expectErr(await saveLayoutWithMetadata(x, named('X by A'), older));
     expect(refused.code).toBe('STORAGE_NEWER_COPY');
-    expect(entryOf(renamed, x)).toEqual(byB.entry);
+    expect(renamed.renamed).toBe(false);
+    expect(entryOf(renamed.library, x)).toEqual(byB.entry);
   });
 
   it('keeps a folder that another tab made', async () => {

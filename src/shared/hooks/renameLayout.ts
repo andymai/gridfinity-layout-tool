@@ -7,13 +7,13 @@ import {
   renameLayoutEntry,
   saveLayoutWithMetadata,
 } from '@/core/storage';
+import type { RenameResult } from '@/core/storage';
 import { CONSTRAINTS } from '@/core/constants';
 import { isOk, ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import type { LayoutId, LayoutLibrary } from '@/core/types';
 import { trackLayoutAction } from '@/shared/analytics/posthog';
 import type { Mutations } from '@/shared/contexts';
-import { stampAfter } from '@/shared/utils/editStamp';
 
 const STORED_RENAME_TRIES = 3;
 
@@ -21,7 +21,7 @@ async function renameStoredLayout(
   id: LayoutId,
   name: string,
   library: LayoutLibrary
-): Promise<Result<LayoutLibrary, StorageError>> {
+): Promise<Result<RenameResult, StorageError>> {
   for (let tries = 1; ; tries++) {
     const stored = await loadLibraryAsync();
     const layout = await loadLayoutAsync(id);
@@ -30,7 +30,7 @@ async function renameStoredLayout(
       skipPreview: true,
       baseModifiedAt: stored?.entries.find((entry) => entry.id === id)?.modifiedAt,
     });
-    if (isOk(saved)) return ok(saved.value.library);
+    if (isOk(saved)) return ok({ library: saved.value.library, renamed: true });
     if (saved.error.code !== 'STORAGE_NEWER_COPY' || tries >= STORED_RENAME_TRIES) return saved;
   }
 }
@@ -61,7 +61,6 @@ export function renameLibraryLayout(
     if (from !== undefined && currentLayoutName(id, library) !== from) return ok(false);
     const entry = library.entries.find((candidate) => candidate.id === id);
     const open = id === useLayoutStore.getState().activeLayoutId;
-    const modifiedAt = stampAfter(entry?.modifiedAt);
     if (entry && open) {
       // On screen before the write ends. The next save puts the name in the document.
       useLibraryStore.getState().updateEntry(id, { name });
@@ -70,15 +69,13 @@ export function renameLibraryLayout(
     const result =
       entry && !open
         ? await renameStoredLayout(id, name, library)
-        : await renameLayoutEntry(id, name, library, modifiedAt);
+        : await renameLayoutEntry(id, name, library);
     if (!isOk(result)) return result;
-    // The open layout's entry moves on only with the time of this rename. A time
-    // from another tab's save would let the next save here go over that save.
-    const moved = result.value.entries.some(
-      (stored) => stored.id === id && stored.name === name && stored.modifiedAt === modifiedAt
-    );
+    const { library: written, renamed } = result.value;
+    // The open layout's entry moves on only when storage took this rename. The time
+    // of another tab's save would let the next save here go over that save.
     setStoredLibrary(
-      open && moved ? result.value : withOpenEntry(result.value),
+      open && renamed ? written : withOpenEntry(written),
       (changed) => changed === id
     );
     trackLayoutAction('renamed');
