@@ -1,0 +1,63 @@
+apps/docs/baseplates/basics.md
+  s_16e4c3aefa66e5::t_0eacdaf7712562 84-85
+apps/docs/baseplates/magnets-and-screws.md
+  s_19c1e8547e0d4e::t_cc173ba83f94ec 72-73,83-84
+apps/docs/baseplates/odd-shaped-drawers.md
+  s_9f2edb2d0bf0ec::t_76e9edff3d2a1b 31-32,92-93
+apps/docs/baseplates/splitting.md
+  s_0cdb0d9d5c1db8::t_f2045802845ee1 100-101
+apps/docs/media/baseplates-basics-grid-pitch.json
+  s_9f2edb2d0bf0ec::t_3a5899c7335f78 1-5
+apps/docs/media/baseplates-magnets-anchor.json
+  s_9f2edb2d0bf0ec::t_59ea16d4db87f6 1-5
+apps/docs/media/baseplates-magnets-pop-out.json
+  s_9f2edb2d0bf0ec::t_10a8216aae47f9 1-5
+apps/docs/media/baseplates-odd-shaped-editor.json
+  s_9f2edb2d0bf0ec::t_7914b9dbd81fa9 1-5
+apps/docs/media/baseplates-odd-shaped-split.json
+  s_9f2edb2d0bf0ec::t_fdbb7f8b68786e 1-5
+apps/docs/media/baseplates-splitting-detach-margins.json
+  s_9f2edb2d0bf0ec::t_15deb67dc005aa 1-5
+scripts/docs-capture/shots/baseplatesPrinting.ts
+  s_16e4c3aefa66e5::t_79b9ba64fd222c 1451-1617,1652-1657
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02324bbd1eb79375f93880c8e2fa1d13e4328451",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
