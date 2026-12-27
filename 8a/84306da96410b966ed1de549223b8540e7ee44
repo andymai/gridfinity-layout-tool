@@ -1,0 +1,93 @@
+apps/docs/.vitepress/navigation.ts
+  s_0cdb0d9d5c1db8::t_0a9c2f4da7aef9 33
+apps/docs/cutouts/photo-trace.md
+  s_980381f61d66a1::t_0000fd81540640 135,188
+apps/docs/getting-started/ask-ai.md
+  s_16e4c3aefa66e5::t_1700e600ecb5e0 1-175
+apps/docs/media/getting-started-ask-ai-change.json
+  s_92ac8ecdf864f5::t_fea5b9e5af3820 1-5
+apps/docs/media/getting-started-ask-ai-commands.json
+  s_4f1597b9e0dd54::t_d501241a1dc159 1-5
+apps/docs/media/getting-started-ask-ai-design.json
+  s_92ac8ecdf864f5::t_65514cfccc781e 1-5
+apps/docs/media/getting-started-ask-ai-panel.json
+  s_92ac8ecdf864f5::t_14dc1edb4b560c 1-5
+apps/docs/media/getting-started-ask-ai-plan.json
+  s_92ac8ecdf864f5::t_de8bcff588ce85 1-5
+apps/docs/media/getting-started-ask-ai-read.json
+  s_92ac8ecdf864f5::t_0277e88fd1ed2c 1-5
+apps/docs/reference/faq.md
+  s_82fbee2b0a2dac::t_77509fd7da550a 59
+apps/docs/settings/labs.md
+  s_19c1e8547e0d4e::t_d8e0925b4d248a 63,65,69
+scripts/docs-capture/askAi.ts
+  s_92ac8ecdf864f5::t_ca12b39491dd2d 1-142
+scripts/docs-capture/shots/askAi.ts
+  s_92ac8ecdf864f5::t_6f8f8e3fc8ed65 1-294
+scripts/docs-capture/shots/index.ts
+  s_92ac8ecdf864f5::t_df1986e4f3833b 2,17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8a84306da96410b966ed1de549223b8540e7ee44",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_82fbee2b0a2dac": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55b4932c-fcec-49c2-9f5f-d1bd33ed0d94",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_980381f61d66a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dd4715c0-2021-4257-a593-6dd880696dd4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
