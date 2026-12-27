@@ -111,11 +111,9 @@ jobs:
         with:
           save-cache: 'false'
 
-      # The steps after the agent run outside its sandbox, on a runner that still
-      # holds its token. The agent can replace the work tree, and also Node, which
-      # setup-node installs for the runner's user. So those steps use this copy.
-      # The runner images open some system folders to everyone, so the step makes
-      # sure that only root can replace a folder on the path.
+      # The steps after the agent use this copy and a clean environment, so they
+      # run nothing that the agent wrote. The runner images open some system
+      # folders to everyone, so the step makes sure that only root can write here.
       - &keep-tools
         name: Keep a copy of Node and the factory scripts
         run: |
@@ -124,7 +122,7 @@ jobs:
           sudo cp -r scripts/factory /usr/lib/factory/scripts
           for dir in / /usr /usr/lib /usr/lib/factory /usr/lib/factory/scripts; do
             if [ "$(stat -c %U "$dir")" != root ] || [ -w "$dir" ]; then
-              echo "::error::The agent could replace $dir, so the run stops before it."
+              echo "::error::Only root may own and write $dir."
               exit 1
             fi
           done
@@ -254,9 +252,18 @@ jobs:
         name: Report the session
         if: always() && steps.agent.outputs.execution_file != ''
         continue-on-error: true
-        shell: &system-bash /usr/bin/bash --noprofile --norc -eo pipefail {0}
-        run: /usr/lib/factory/node /usr/lib/factory/scripts/factory.ts session "$EXECUTION_FILE"
-        env:
+        shell: &system-bash /usr/bin/bash -p --noprofile --norc -eo pipefail {0}
+        run: |
+          /usr/bin/env -i \
+            GITHUB_REPOSITORY_OWNER="$GITHUB_REPOSITORY_OWNER" GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" \
+            /usr/lib/factory/node /usr/lib/factory/scripts/factory.ts session "$EXECUTION_FILE"
+        env: &session-env
+          BASH_ENV: ''
+          LD_AUDIT: ''
+          LD_LIBRARY_PATH: ''
+          LD_PRELOAD: ''
+          NODE_EXTRA_CA_CERTS: ''
+          OPENSSL_CONF: ''
           EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
 
       - &check-limit
@@ -264,26 +271,47 @@ jobs:
         id: limit
         if: env.CLAUDE_ACCOUNT == 'main' && steps.agent.outcome == 'failure'
         shell: *system-bash
-        run: /usr/lib/factory/node /usr/lib/factory/scripts/factory.ts limit "$EXECUTION_FILE"
-        env:
-          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+        run: |
+          /usr/bin/env -i \
+            GITHUB_REPOSITORY_OWNER="$GITHUB_REPOSITORY_OWNER" GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" \
+            GITHUB_OUTPUT="$GITHUB_OUTPUT" FACTORY_DIR="$FACTORY_DIR" \
+            /usr/lib/factory/node /usr/lib/factory/scripts/factory.ts limit "$EXECUTION_FILE"
+        env: *session-env
 
       - &bundle
         name: Bundle the commits
         if: always() && steps.start.outputs.sha != ''
         env:
+          BASH_ENV: ''
+          LD_AUDIT: ''
+          LD_LIBRARY_PATH: ''
+          LD_PRELOAD: ''
+          NODE_EXTRA_CA_CERTS: ''
+          OPENSSL_CONF: ''
           START_SHA: ${{ steps.start.outputs.sha }}
+        shell: *system-bash
         run: |
-          mkdir -p "$FACTORY_DIR"
-          if git rev-parse --verify --quiet "refs/heads/$FACTORY_BRANCH" >/dev/null &&
-            [ "$(git rev-list --count "$START_SHA..refs/heads/$FACTORY_BRANCH")" -gt 0 ]; then
-            git bundle create "$FACTORY_DIR/work.bundle" "$START_SHA..refs/heads/$FACTORY_BRANCH"
+          clean_git() {
+            /usr/bin/env -i PATH=/usr/bin:/bin HOME=/nonexistent GIT_CONFIG_NOSYSTEM=1 \
+              GIT_CONFIG_GLOBAL=/dev/null GIT_NO_LAZY_FETCH=1 /usr/bin/git "$@"
+          }
+          /usr/bin/mkdir -p "$FACTORY_DIR"
+          if clean_git rev-parse --verify --quiet "refs/heads/$FACTORY_BRANCH" >/dev/null &&
+            [ "$(clean_git rev-list --count "$START_SHA..refs/heads/$FACTORY_BRANCH")" -gt 0 ]; then
+            clean_git bundle create "$FACTORY_DIR/work.bundle" "$START_SHA..refs/heads/$FACTORY_BRANCH"
           fi
 
       # Two jobs of one run cannot upload the same name.
       - &upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.limit.outputs.limited != 'true'
+        env: &clean-env
+          BASH_ENV: ''
+          LD_AUDIT: ''
+          LD_LIBRARY_PATH: ''
+          LD_PRELOAD: ''
+          NODE_EXTRA_CA_CERTS: ''
+          OPENSSL_CONF: ''
         with:
           name: factory-work
           path: |
@@ -297,6 +325,8 @@ jobs:
       - &fail
         name: Fail when the agent failed
         if: steps.agent.outcome == 'failure' && steps.limit.outputs.limited != 'true'
+        env: *clean-env
+        shell: *system-bash
         run: exit 1
 
   work-fallback:
