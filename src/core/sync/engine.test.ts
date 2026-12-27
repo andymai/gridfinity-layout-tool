@@ -1094,6 +1094,16 @@ describe('push: uncaught rejections in fire-and-forget paths', () => {
       expect(await engine.getPendingEntries()).toMatchObject([{ id: 'lay-1', op: 'delete' }]);
     });
 
+    it('gives way to a deletion that the queue takes within the same millisecond', async () => {
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+      // Another device's clock was ahead when it saved the item.
+      await edit({ kind: 'put', id: 'lay-1', modifiedAt: 9_000 });
+      layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 2000 });
+      await layoutsAdapter.applyRemoteDelete('lay-1');
+      await vi.waitFor(() => expect(sent()).toEqual([['DELETE', '/api/sync/layouts/lay-1']]));
+      expect(await engine.getPendingEntries()).toEqual([]);
+    });
+
     it('sends nothing with the next session when this one ends while the queue is read', async () => {
       await edit({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
       const { getAll } = IDBObjectStore.prototype;

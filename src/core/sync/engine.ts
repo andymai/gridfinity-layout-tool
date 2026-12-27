@@ -176,11 +176,11 @@ function queueLocalChange(s: EngineState, kind: SyncKind, change: AdapterChange)
 }
 
 async function onLocalChanges(s: EngineState, batch: readonly LocalChange[]): Promise<void> {
-  const at = Date.now();
+  const release = s.unstored.keep(batch, Date.now());
   try {
     await outboxEnqueueMany(batch.map(queueEntry));
+    release();
   } catch (error: unknown) {
-    s.unstored.keep(batch, at);
     scheduleDrain(s, OUTBOX_RETRY_MS);
     throw error;
   }

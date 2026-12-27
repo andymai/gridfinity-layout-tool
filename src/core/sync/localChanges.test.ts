@@ -75,6 +75,22 @@ describe('unstoredSaves', () => {
     expect(await queued()).toEqual([['a', 'put', 1]]);
   });
 
+  it('offers the other saves when the first is refused again', async () => {
+    const saves = unstoredSaves();
+    saves.keep([change('a'), change('b'), change('c')], 10);
+    await enqueue({ kind: 'layouts', id: 'b', modifiedAt: 2, op: 'delete' });
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => {
+      throw new Error('idb closed');
+    });
+    onTestFinished(() => void vi.restoreAllMocks());
+    await expect(saves.queue(running)).rejects.toThrow('idb closed');
+    expect(await queued()).toEqual([
+      ['b', 'delete', 2],
+      ['c', 'put', 1],
+    ]);
+    expect(saves.entries()).toMatchObject([{ id: 'a' }]);
+  });
+
   it('keeps a newer save that fails while the older one is stored', async () => {
     const saves = unstoredSaves();
     saves.keep([change('a')], 10);
