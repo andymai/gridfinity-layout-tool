@@ -361,7 +361,6 @@ async function dispatchIntake(now: Date, config: FactoryConfig): Promise<void> {
   }
 }
 
-/** A queued fix round goes before new work: it finishes a PR that is already open. */
 /** Puts each item whose wait is over back in its queue. The factory pauses while another one waits. */
 async function resumeWaiting(
   config: FactoryConfig
@@ -384,6 +383,7 @@ async function resumeWaiting(
   };
 }
 
+/** A queued fix round goes before new work: it finishes a PR that is already open. */
 function startFixRound(config: FactoryConfig, taken: ReadonlySet<number>): number | null {
   const queued = listIssues(config, LABEL.fix)
     .filter((i) => i.isPullRequest && !taken.has(i.number))
