@@ -1,0 +1,21 @@
+src/features/cloud-share/hooks/useCloudShare.test.ts
+  s_16e4c3aefa66e5::t_27d51d1dd4a63c 13-14,37-41,213-215
+src/features/cloud-share/hooks/useCloudShare.ts
+  s_16e4c3aefa66e5::t_c909aea68ee975 200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "26b61ecadee271f7ea439e4b41e0036c451a1a01",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}

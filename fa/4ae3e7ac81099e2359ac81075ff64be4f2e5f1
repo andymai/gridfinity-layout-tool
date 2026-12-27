@@ -1,0 +1,19 @@
+src/features/bin-designer/components/panel/CutoutsSection/renderer/fitCueRing.test.ts
+  s_16e4c3aefa66e5::t_6a2f2c92a8d5e9 2,24-31,126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fa4ae3e7ac81099e2359ac81075ff64be4f2e5f1",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}

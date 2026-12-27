@@ -1,0 +1,25 @@
+src/features/generation/worker/generators/directMeshShapes.test.ts
+  s_16e4c3aefa66e5::t_c992f3362d0b08 1-112
+src/features/generation/worker/generators/scenarios/customShape.ts
+  s_16e4c3aefa66e5::t_715797b7db8f9a 141-143,170-185
+src/features/generation/worker/generators/scenarios/lipTip.ts
+  s_16e4c3aefa66e5::t_9045b0c6620ec1 79-96
+src/features/generation/worker/generators/scenarios/scoopMultiSide.ts
+  s_16e4c3aefa66e5::t_c70b5f0a451bbd 6,26-30,34-43,46,55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "00f9ec292cbb9ed846be1458e54036b8d20b3ffc",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}

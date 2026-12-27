@@ -1,0 +1,25 @@
+src/features/bin-designer/components/CutoutWorkspace/InspectorContent.test.tsx
+  s_16e4c3aefa66e5::t_6fac3ccfa55592 66-74,77-87,217-234
+src/features/bin-designer/components/DesignerPage/useShareLoading.test.ts
+  s_16e4c3aefa66e5::t_15c3193953009d 1-83
+src/features/bin-designer/utils/controlLocks.test.ts
+  s_16e4c3aefa66e5::t_47a427da519e98 13,113-114,116-120
+src/features/bin-designer/utils/validation.test.ts
+  s_16e4c3aefa66e5::t_6cac40f3006c0a 402-428
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f51e43e6a10b71783231db828383a9f12addfeb3",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
