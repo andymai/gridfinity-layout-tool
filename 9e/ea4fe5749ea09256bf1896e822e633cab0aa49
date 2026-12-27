@@ -1,0 +1,41 @@
+src/features/bin-designer/components/ParameterPanel/DesignerSearchBar/DesignerSearchBar.test.tsx
+  s_980381f61d66a1::t_820d02b3f6b011 32-47
+src/features/bin-designer/components/ParameterPanel/DesignerSearchBar/DesignerSearchBar.tsx
+  s_5e58a55c94f8eb::t_56601225dea300 178-182,230
+src/shell/Modals/SettingsModal/components/SettingsSearch/SettingsSearch.test.tsx
+  s_92ac8ecdf864f5::t_9aeb5ef22bbf88 46-53
+src/shell/Modals/SettingsModal/components/SettingsSearch/SettingsSearch.tsx
+  s_92ac8ecdf864f5::t_f815c02dd11d60 114-116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9eea4fe5749ea09256bf1896e822e633cab0aa49",
+  "prompts": {},
+  "sessions": {
+    "s_5e58a55c94f8eb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04c7d816-c340-4dc5-ab1d-b0d2f8e39209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_980381f61d66a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dd4715c0-2021-4257-a593-6dd880696dd4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
