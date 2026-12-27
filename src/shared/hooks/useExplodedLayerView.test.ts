@@ -92,6 +92,22 @@ describe('useExplodedLayerView', () => {
     expect(layer1BinIds).toContain(binId('bin3'));
   });
 
+  it('carries the overhang of a bin that has one', () => {
+    const overhang = { left: 21, right: 0, front: 0, back: 0 };
+    const { result } = renderHook(() =>
+      useExplodedLayerView({
+        bins: [{ ...defaultBins[0], overhang }, defaultBins[1]],
+        layers: defaultLayers,
+        categories: defaultCategories,
+        heightToGridScale,
+        activeLayerId: layerId('layer0'),
+        isExplodedView: true,
+      })
+    );
+    const reaches = result.current?.map((group) => group.bins[0].overhang?.reaches.at(-1)?.left);
+    expect(reaches).toEqual([0.5, undefined]);
+  });
+
   it('computes incremental explodedZOffset per layer', () => {
     const { result } = renderHook(() =>
       useExplodedLayerView({

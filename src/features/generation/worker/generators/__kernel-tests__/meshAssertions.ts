@@ -446,29 +446,6 @@ export function assertBoundingBoxMatchesParams(
   assertInRange(bb.maxZ - bb.minZ, expectedH, 5, `${prefix}height`);
 }
 
-// ─── Triangle count band ────────────────────────────────────────────────────
-
-/** Assert triangle count is within ±tolerancePct% of expected. */
-export function assertTriangleCountInBand(
-  result: MeshData,
-  expected: number,
-  tolerancePct = 15,
-  label?: string
-): void {
-  const prefix = label ? `${label}: ` : '';
-  const min = Math.floor(expected * (1 - tolerancePct / 100));
-  const max = Math.ceil(expected * (1 + tolerancePct / 100));
-
-  expect(
-    result.triangleCount,
-    `${prefix}triangleCount ${result.triangleCount} outside expected range [${min}, ${max}] (expected ~${expected} ±${tolerancePct}%)`
-  ).toBeGreaterThanOrEqual(min);
-  expect(
-    result.triangleCount,
-    `${prefix}triangleCount ${result.triangleCount} outside expected range [${min}, ${max}] (expected ~${expected} ±${tolerancePct}%)`
-  ).toBeLessThanOrEqual(max);
-}
-
 // ─── Degenerate triangle detection ──────────────────────────────────────────
 
 /** Assert no zero-area triangles exist (collapsed vertices). */
