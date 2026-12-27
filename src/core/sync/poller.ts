@@ -24,6 +24,9 @@ import {
 } from './localFailure';
 import type { Gaps, LocalFailure } from './localFailure';
 import type { SyncAdapter, SyncAdapters, SyncKind } from './adapters/types';
+import { createLogger } from '@/core/logger';
+
+const log = createLogger('SyncPull');
 
 interface IndexEntry {
   modifiedAt: number;
@@ -286,7 +289,8 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
 async function countPending(): Promise<void> {
   try {
     await refreshPendingCount();
-  } catch {
+  } catch (error: unknown) {
+    log.warn('Could not count the waiting uploads', { error: String(error) });
     return;
   }
   pullState.onCounted?.();
