@@ -828,15 +828,107 @@ describe('push: 413 quota exceeded', () => {
 });
 
 describe('push: uncaught rejections in fire-and-forget paths', () => {
-  it('reports a network rejection from the scheduled drain via reportError instead of bubbling unhandled', async () => {
+  it('counts a request that never reached the server as offline', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
 
     engine.start(adapters);
     layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
     await new Promise((r) => setTimeout(r, 50));
 
-    expect(useSyncStatusStore.getState().state).toBe('error');
+    expect(useSyncStatusStore.getState().state).toBe('offline');
     expect(useSyncStatusStore.getState().lastError).toContain('Failed to fetch');
+  });
+
+  it.each(['put', 'delete'] as const)(
+    'sends a %s again by itself once the network is back',
+    async (op) => {
+      fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      engine.start(adapters);
+      layoutsAdapter.triggerChange({ kind: op, id: 'lay-1', modifiedAt: 1000 });
+      await vi.waitFor(() => expect(useSyncStatusStore.getState().state).toBe('offline'));
+
+      await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]), {
+        timeout: 4_000,
+        interval: 50,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(useSyncStatusStore.getState().state).toBe('idle');
+    },
+    10_000
+  );
+
+  it('keeps an edit through an outage longer than the attempt budget', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    engine.start(adapters);
+    await flush();
+    const events: engine.EngineEvent[] = [];
+    engine.onEngineEvent((e) => events.push(e));
+    await layoutsAdapter.applyRemote({ id: 'lay-1', payload: { v: 1 }, modifiedAt: 1000 });
+    await outboxEnqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 1000, op: 'put' });
+
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const waits: number[] = [];
+    try {
+      for (let i = 0; i <= MAX_ATTEMPTS; i++) {
+        await engine.flushNow();
+        const [entry] = await outboxGetAll();
+        waits.push(entry.nextAttemptAt - Date.now());
+        vi.setSystemTime(entry.nextAttemptAt);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(fetchMock).toHaveBeenCalledTimes(MAX_ATTEMPTS + 1);
+    expect(events).toEqual([]);
+    expect(waits[0]).toBeLessThan(2_000);
+    expect(waits.at(-1)).toBeGreaterThanOrEqual(30_000);
+  });
+
+  it('sends the other edits when one cannot be read here, and tries that one again', async () => {
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 200 }));
+    vi.mocked(designsAdapter.get).mockRejectedValueOnce(new Error('idb closed'));
+    engine.start(adapters);
+    designsAdapter.triggerChange({ kind: 'put', id: 'des-1', modifiedAt: 1000 });
+    await vi.waitFor(() => expect(useSyncStatusStore.getState().state).toBe('error'));
+    expect(useSyncStatusStore.getState().lastError).toContain('idb closed');
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    await flush();
+    expect((await outboxGetAll()).map((entry) => entry.id)).toEqual(['des-1']);
+
+    await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]), {
+      timeout: 4_000,
+      interval: 50,
+    });
+    expect(useSyncStatusStore.getState().state).toBe('idle');
+  }, 10_000);
+
+  it('leaves the status and the queue alone when a request fails after the session ended', async () => {
+    let lose: (error: Error) => void = () => undefined;
+    fetchMock.mockImplementation(() => new Promise((_, reject) => (lose = reject)));
+    engine.start(adapters);
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+
+    const queued = await outboxGetAll();
+    await engine.stop();
+    lose(new TypeError('Failed to fetch'));
+    await flush();
+
+    expect(await outboxGetAll()).toEqual(queued);
+    expect(useSyncStatusStore.getState().state).toBe('idle');
+    expect(useSyncStatusStore.getState().lastError).toBeUndefined();
+  });
+
+  it.each([400, 410])('settles to idle after a push that ends with %i', async (status) => {
+    fetchMock.mockImplementation(async () => new Response('{}', { status }));
+    engine.start(adapters);
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await flush();
+
+    expect(await outboxGetAll()).toEqual([]);
+    expect(useSyncStatusStore.getState().state).toBe('idle');
   });
 
   it('flushNow resolves instead of rejecting when a push fails at the network layer', async () => {
@@ -944,7 +1036,7 @@ describe('push: 429 rate-limited', () => {
     layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
     await flush();
 
-    const counter = engine.__getEngineStateForTests()?.rateLimitedRetries.get('layouts:lay-1');
+    const counter = engine.__getEngineStateForTests()?.unspentRetries.get('layouts:lay-1');
     expect(counter).toBe(1);
   });
 
@@ -954,14 +1046,12 @@ describe('push: 429 rate-limited', () => {
     // than chaining 429-then-200 through the real backoff timer.
     fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
     engine.start(adapters);
-    engine.__getEngineStateForTests()?.rateLimitedRetries.set('layouts:lay-1', 3);
+    engine.__getEngineStateForTests()?.unspentRetries.set('layouts:lay-1', 3);
 
     layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
     await flush();
 
-    expect(
-      engine.__getEngineStateForTests()?.rateLimitedRetries.get('layouts:lay-1')
-    ).toBeUndefined();
+    expect(engine.__getEngineStateForTests()?.unspentRetries.get('layouts:lay-1')).toBeUndefined();
   });
 
   it('falls back to backoff when Retry-After is 0 (no immediate-retry loop)', async () => {

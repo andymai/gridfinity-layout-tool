@@ -49,13 +49,13 @@ interface EngineState {
   /** Set to true while `stop()` is tearing down — drainer skips its tail. */
   stopping: boolean;
   /**
-   * Per-(kind, id) count of consecutive 429s without a server-provided
-   * Retry-After. Drives `rateLimitedBackoffMs`'s exponent. Distinct from
-   * `OutboxEntry.attempts` — that field is intentionally not bumped for
-   * rate-limit responses so they don't burn the gave-up budget. Cleared
-   * on any non-429 outcome for the same item.
+   * Per-(kind, id) count of consecutive tries that spent no attempt: a 429
+   * without a Retry-After, and a push that never reached the server. Drives
+   * `rateLimitedBackoffMs`'s exponent. Distinct from `OutboxEntry.attempts`,
+   * which would give up on an edit made in a long outage. Cleared by any other
+   * answer of the server for the same item.
    */
-  rateLimitedRetries: Map<string, number>;
+  unspentRetries: Map<string, number>;
   /**
    * Changes reported in the current task, written to the outbox together. A
    * bulk write (a library folder import) reports hundreds in one task.
@@ -81,7 +81,7 @@ export function start(adapters: SyncAdapters): void {
     drainTimer: null,
     drainDueAt: 0,
     stopping: false,
-    rateLimitedRetries: new Map(),
+    unspentRetries: new Map(),
     localBatch: [],
   };
   state = s;
@@ -122,8 +122,8 @@ export function onEngineEvent(listener: EngineEventListener): () => void {
 
 /**
  * Force a drain pass. Resolves when it completes and never rejects: a drain
- * rejection (typically a network `TypeError: Failed to fetch`) is routed into
- * the status store the same way `scheduleDrain` does, not propagated. The
+ * rejection (the outbox could not be read, say) is routed into the status
+ * store the same way `scheduleDrain` does, not propagated. The
  * debounced-push and visibility-flush triggers call `void flushNow()`, so a
  * propagated rejection would otherwise escape as an unhandled promise rejection.
  */
@@ -222,6 +222,7 @@ async function drain(s: EngineState): Promise<void> {
     await Promise.all(served.map((entry) => pushOne(s, entry)));
   }
   await syncStatusFromOutbox();
+  if (served.length > 0 && !stopped(s)) useSyncStatusStore.getState().settle();
   await wakeForNextDue(s);
 }
 
@@ -245,6 +246,8 @@ async function pushOne(s: EngineState, entry: OutboxEntry): Promise<void> {
     const adapter = s.adapters[kind];
     try {
       await sendOne(adapter, kind, entry, s);
+    } catch (error: unknown) {
+      if (!stopped(s)) await waitOutRejection(entry, s, error);
     } finally {
       s.inFlight.delete(key);
     }
@@ -259,7 +262,6 @@ async function sendOne(
   entry: OutboxEntry,
   s: EngineState
 ): Promise<void> {
-  const url = `/api/sync/${kind}/${entry.id}`;
   // A drain starts its entries together, so one may meet the challenge while
   // another is still planning. Unsent entries stay queued.
   if (firewallChallenged()) {
@@ -276,11 +278,10 @@ async function sendOne(
   }
 
   if (entry.op === 'delete') {
-    const res = await apiFetch(url, { method: 'DELETE' });
+    const res = await request(entry, s, { method: 'DELETE' });
     // A reply landing after the stop belongs to no running session.
     if (stopped(s)) return;
     if (res.ok || res.status === 404 || res.status === 410) {
-      s.rateLimitedRetries.delete(`${entry.kind}:${entry.id}`);
       await markPushSucceeded(entry, entry.modifiedAt);
       return;
     }
@@ -293,11 +294,8 @@ async function sendOne(
   // Planning can outlast the session (an inline fallback reads every mesh
   // file, and teardown fails an upload under way). Once stopped, neither its
   // push nor its failure belongs to the next account.
-  const plan = await planPush(adapter, entry.id).catch((error: unknown) => {
-    if (stopped(s)) return null;
-    throw error;
-  });
-  if (stopped(s) || plan === null) return;
+  const plan = await planPush(adapter, entry.id);
+  if (stopped(s)) return;
   // Planning uploads meshes, and one of those uploads can meet the challenge.
   if (firewallChallenged()) {
     reportChallenged();
@@ -319,7 +317,7 @@ async function sendOne(
 
   const body = syncPutBody(kind, latest.payload, latest.modifiedAt);
 
-  const res = await apiFetch(url, {
+  const res = await request(entry, s, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -327,7 +325,6 @@ async function sendOne(
   if (stopped(s)) return;
 
   if (res.ok) {
-    s.rateLimitedRetries.delete(`${entry.kind}:${entry.id}`);
     await markPushSucceeded(entry, latest.modifiedAt);
     return;
   }
@@ -362,6 +359,12 @@ async function sendOne(
   }
   if (res.status === MISSING_DEPENDENCY_STATUS) adapter.onMissing?.(await readMissing(res));
   await handleFailure(res, kind, entry, s);
+}
+
+async function request(entry: OutboxEntry, s: EngineState, init: RequestInit): Promise<Response> {
+  const res = await apiFetch(`/api/sync/${entry.kind}/${entry.id}`, init);
+  if (res.status !== 429) s.unspentRetries.delete(entry.key);
+  return res;
 }
 
 /** Read through a call: an await can flip it, which narrowing cannot see. */
@@ -465,11 +468,6 @@ async function handleFailure(
   entry: OutboxEntry,
   s: EngineState
 ): Promise<void> {
-  // 429: don't burn the attempts budget on server throttling. `attempts`
-  // stays at 0 so MAX_ATTEMPTS doesn't trip — but we still need an
-  // escalating delay across consecutive 429s, so track that in a separate
-  // per-(kind, id) counter on the engine state. `Retry-After` overrides
-  // the counter entirely (server knows best).
   if (isFirewallChallenge(res)) {
     reportChallenged();
     return;
@@ -478,12 +476,9 @@ async function handleFailure(
     await waitOutThrottle(entry, s, parseRetryAfter(res.headers.get('Retry-After')));
     return;
   }
-  // Any non-429 outcome for this item resets the rate-limit counter so
-  // an unrelated transient failure doesn't carry yesterday's exponent.
-  s.rateLimitedRetries.delete(`${entry.kind}:${entry.id}`);
   // 401 is handled by apiFetch (forced sign-out). Other 4xx gives up, except a
   // missing dependency, which the adapter puts on the server before the retry.
-  // 5xx / network retries with backoff.
+  // 5xx retries with backoff.
   const isClientError =
     res.status >= 400 &&
     res.status < 500 &&
@@ -512,19 +507,32 @@ async function waitOutThrottle(
   s: EngineState,
   retryAfter: number | null
 ): Promise<void> {
-  const key = `${entry.kind}:${entry.id}`;
-  // `Retry-After: 0` would otherwise pass through `??` and re-fire immediately.
-  let delayMs: number;
-  if (retryAfter !== null && retryAfter > 0) {
-    delayMs = retryAfter;
-  } else {
-    const prior = s.rateLimitedRetries.get(key) ?? 0;
-    delayMs = rateLimitedBackoffMs(prior);
-    s.rateLimitedRetries.set(key, prior + 1);
-  }
-  await outboxRescheduleWithoutAttempt(entry.kind, entry.id, delayMs);
+  // `Retry-After: 0` would otherwise re-fire immediately.
+  await retryUnspent(entry, s, retryAfter !== null && retryAfter > 0 ? retryAfter : undefined);
   useSyncStatusStore.getState().reportOffline('Rate limited');
-  scheduleDrain(s, delayMs);
+}
+
+/** The push has no answer: the network is gone, or this device could not read or store the item. */
+async function waitOutRejection(entry: OutboxEntry, s: EngineState, error: unknown): Promise<void> {
+  await retryUnspent(entry, s);
+  if (stopped(s)) return;
+  const message = messageOf(error);
+  if (isNetworkFailure(error)) useSyncStatusStore.getState().reportOffline(message);
+  else useSyncStatusStore.getState().reportError(`Push failed: ${message}`);
+}
+
+/** What `fetch` rejects with: a `TypeError` without a network, an `AbortError` after a timeout. */
+function isNetworkFailure(error: unknown): boolean {
+  return error instanceof TypeError || (error instanceof Error && error.name === 'AbortError');
+}
+
+/** Tries the entry again later, and spends no attempt of it. */
+async function retryUnspent(entry: OutboxEntry, s: EngineState, delayMs?: number): Promise<void> {
+  const prior = s.unspentRetries.get(entry.key) ?? 0;
+  const wait = delayMs ?? rateLimitedBackoffMs(prior);
+  if (delayMs === undefined) s.unspentRetries.set(entry.key, prior + 1);
+  await outboxRescheduleWithoutAttempt(entry.kind, entry.id, wait);
+  scheduleDrain(s, wait);
 }
 
 async function backOff(
@@ -572,8 +580,11 @@ async function safeReadError(res: Response): Promise<string | undefined> {
 // Route fire-and-forget rejections into the status store so the UI
 // surfaces them instead of letting them escape as window.unhandledrejection.
 function reportUncaught(label: string, error: unknown): void {
-  const message = error instanceof Error ? error.message : String(error);
-  useSyncStatusStore.getState().reportError(`${label}: ${message}`);
+  useSyncStatusStore.getState().reportError(`${label}: ${messageOf(error)}`);
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function emitEngineEvent(s: EngineState, event: EngineEvent): void {
