@@ -65,6 +65,9 @@ export function TabsPanel({
   const { idPrefix } = useTabsContext();
   const panelRef = useRef<HTMLDivElement>(null);
   const [hasFocusable, setHasFocusable] = useState(false);
+  // React schedules a render for an equal value set just after a store render. A burst of store
+  // writes in one task then passes React's limit of 50 nested updates, so only a change is set.
+  const givenFocusable = useRef(false);
   const isActive = tabId === activeTab;
   const tabButtonId = `${idPrefix}-tab-${tabId}`;
   // The panel does not own the active tab, so it selects itself the way a
@@ -76,7 +79,10 @@ export function TabsPanel({
   useEffect(() => {
     const panel = panelRef.current;
     if (!panel) return;
-    setHasFocusable(panel.querySelector(FOCUSABLE_SELECTOR) !== null);
+    const next = panel.querySelector(FOCUSABLE_SELECTOR) !== null;
+    if (next === givenFocusable.current) return;
+    givenFocusable.current = next;
+    setHasFocusable(next);
   }, [children, isActive]);
 
   if (!isActive && !keepMounted) return null;

@@ -422,12 +422,12 @@ describe('runClaim — diff quadrants', () => {
     const result = (await runClaim(ctx())) as ClaimResult & { status: 'merged' };
     expect(result.pulled).toBe(2);
     expect(result.pushed).toBe(0);
-    expect(layouts.applyRemote).toHaveBeenCalledWith({
+    expect(vi.mocked(layouts.applyRemote).mock.lastCall?.[0]).toEqual({
       id: 'a',
       payload: { v: 1 },
       modifiedAt: 1000,
     });
-    expect(designs.applyRemote).toHaveBeenCalledWith({
+    expect(vi.mocked(designs.applyRemote).mock.lastCall?.[0]).toEqual({
       id: 'd',
       payload: { v: 1 },
       modifiedAt: 2000,
@@ -448,7 +448,7 @@ describe('runClaim — diff quadrants', () => {
       );
 
     await runClaim(ctx());
-    expect(layouts.applyRemote).toHaveBeenCalledWith({
+    expect(vi.mocked(layouts.applyRemote).mock.lastCall?.[0]).toEqual({
       id: 'a',
       payload: { v: 1 },
       modifiedAt: 1000,
@@ -489,6 +489,34 @@ describe('runClaim — diff quadrants', () => {
     expect(result.pushed).toBe(0);
   });
 
+  it('sends a save that landed during the download, which the adapter keeps', async () => {
+    layouts.items.set('a', { id: 'a', payload: { v: 'old' }, modifiedAt: 1000 });
+    vi.mocked(layouts.applyRemote).mockImplementationOnce(async (_copy, onKeptLocal) => {
+      layouts.items.set('a', { id: 'a', payload: { v: 'saved now' }, modifiedAt: 9000 });
+      onKeptLocal?.();
+    });
+    fetchMock
+      .mockResolvedValueOnce(
+        manifestResponse({
+          layouts: { a: { modifiedAt: 5000, sizeBytes: 100 } },
+          designs: {},
+          indexUpdatedAt: 5000,
+        })
+      )
+      .mockResolvedValueOnce(envelopeResponse({ layout: { v: 'cloud' }, modifiedAt: 5000 }));
+
+    const result = (await runClaim(ctx())) as ClaimResult & { status: 'merged' };
+
+    expect(enqueueMock).toHaveBeenCalledWith({
+      kind: 'layouts',
+      id: 'a',
+      modifiedAt: 9000,
+      op: 'put',
+    });
+    expect(result.pushed).toBe(1);
+    expect(result.pulled).toBe(0);
+  });
+
   it('equal mtime: no-op', async () => {
     layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 5000 });
     fetchMock.mockResolvedValueOnce(
@@ -516,7 +544,48 @@ describe('runClaim — diff quadrants', () => {
 
     const result = (await runClaim(ctx())) as ClaimResult & { status: 'merged' };
     expect(result.pulled).toBe(1);
-    expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a');
+    expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a', 5000);
+  });
+
+  it('sends a save that is newer than the delete that it lands during', async () => {
+    layouts.items.set('a', { id: 'a', payload: { v: 'old' }, modifiedAt: 1000 });
+    vi.mocked(layouts.applyRemoteDelete).mockImplementationOnce(async () => {
+      layouts.items.set('a', { id: 'a', payload: { v: 'saved now' }, modifiedAt: 9000 });
+    });
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        layouts: { a: { modifiedAt: 5000, sizeBytes: 0, deletedAt: 5000 } },
+        designs: {},
+        indexUpdatedAt: 5000,
+      })
+    );
+
+    const result = (await runClaim(ctx())) as ClaimResult & { status: 'merged' };
+
+    expect(enqueueMock).toHaveBeenCalledWith({
+      kind: 'layouts',
+      id: 'a',
+      modifiedAt: 9000,
+      op: 'put',
+    });
+    expect(result.pushed).toBe(1);
+    expect(result.pulled).toBe(0);
+  });
+
+  it('sends nothing for a layout that stays open after its delete with no newer save', async () => {
+    layouts.items.set('a', { id: 'a', payload: { v: 'old' }, modifiedAt: 1000 });
+    vi.mocked(layouts.applyRemoteDelete).mockResolvedValueOnce(undefined);
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        layouts: { a: { modifiedAt: 5000, sizeBytes: 0, deletedAt: 5000 } },
+        designs: {},
+        indexUpdatedAt: 5000,
+      })
+    );
+
+    await runClaim(ctx());
+
+    expect(enqueueMock).not.toHaveBeenCalled();
   });
 
   it('brings the new layout before it deletes the one that it replaces', async () => {
@@ -538,7 +607,7 @@ describe('runClaim — diff quadrants', () => {
 
     await runClaim(ctx());
 
-    expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a');
+    expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a', 5000);
     expect(vi.mocked(layouts.applyRemote).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(layouts.applyRemoteDelete).mock.invocationCallOrder[0]
     );
