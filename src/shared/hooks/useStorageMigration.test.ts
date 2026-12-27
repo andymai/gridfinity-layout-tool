@@ -8,7 +8,7 @@ vi.mock('@/core/storage', () => ({
   runLocalStorageMigrations: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock('@/shared/analytics/purposeInference', () => ({
+vi.mock('@/shared/analytics/labelSizesCache', () => ({
   initLabelSizesCache: vi.fn().mockResolvedValue(undefined),
 }));
 

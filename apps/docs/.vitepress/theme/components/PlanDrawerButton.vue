@@ -47,8 +47,9 @@ const drawerMm = computed(() =>
       <span class="visually-hidden">(opens the layout editor in a new tab)</span>
     </a>
     <span class="docs-plan-drawer-hint">
-      Opens the layout editor with a new layout for a {{ drawerMm }} mm drawer: a grid of
-      {{ plan.grid.width }} × {{ plan.grid.depth }} grid units of 42 mm.
+      Opens the layout editor with a new layout for a {{ drawerMm }} mm drawer. On the standard 42
+      mm grid, that is {{ plan.grid.width }} × {{ plan.grid.depth }} grid units. A new layout uses
+      the units in your settings.
     </span>
   </div>
 </template>

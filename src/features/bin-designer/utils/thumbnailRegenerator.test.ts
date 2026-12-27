@@ -14,7 +14,7 @@
  *   - releases the bridge ref + disposes the renderer in every exit path
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import type * as ThreeModule from 'three';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
@@ -76,7 +76,9 @@ function stubToDataURL(): void {
 }
 
 import { regenerateThumbnail } from './thumbnailRegenerator';
+import { useDesignerStore } from '../store/designer';
 import { useDesignPreviewStore } from '../store/designPreview';
+import { PREEMPTED_BY_EDITOR } from './editorIdle';
 // Loaded up front so the render's own dynamic import of it is instant.
 import { _resetBridgeLease } from './bridgeLease';
 import { bridgeManager } from '@/shared/generation/bridge';
@@ -266,5 +268,74 @@ describe('regenerateThumbnail', () => {
     await expect(render).resolves.toBe('data:image/webp;base64,FAKE');
     expect(generateImmediate).toHaveBeenCalledTimes(1);
     useDesignPreviewStore.setState({ session: null });
+  });
+
+  describe('a render that something else stops', () => {
+    const setEditor = (status: 'idle' | 'generating'): void => {
+      const { generation } = useDesignerStore.getState();
+      useDesignerStore.setState({ generation: { ...generation, status } });
+    };
+
+    beforeEach(() => {
+      _resetBridgeLease();
+      setEditor('idle');
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      setEditor('idle');
+      useDesignPreviewStore.setState({ session: null });
+    });
+
+    it('says that the editor took the bridge, though its build has ended by then', async () => {
+      generateImmediate.mockImplementationOnce(() => {
+        setEditor('generating');
+        return Promise.reject(new Error('Generation cancelled'));
+      });
+
+      const render = regenerateThumbnail(makeParams());
+      const outcome = await render.finally(() => setEditor('idle'));
+
+      expect(outcome).toBe(PREEMPTED_BY_EDITOR);
+    });
+
+    it('says the same when a preview builds for longer than the wait for the bridge', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      useDesignPreviewStore.setState({
+        session: {
+          id: 1,
+          phase: 'open',
+          error: null,
+          params: makeParams(),
+          proposal: makeParams(),
+          generation: { status: 'generating', mesh: null, isDraft: false },
+          splitPieceMeshes: [],
+        },
+      });
+      const settled = vi.fn();
+      void regenerateThumbnail(makeParams()).then(settled);
+
+      for (let turn = 0; turn < 50 && settled.mock.calls.length === 0; turn++) {
+        await new Promise((resolve) => setImmediate(resolve));
+        await vi.advanceTimersByTimeAsync(1_000);
+      }
+
+      expect(settled).toHaveBeenCalledWith(PREEMPTED_BY_EDITOR);
+      expect(generateImmediate).not.toHaveBeenCalled();
+    });
+
+    it('returns null when another user of the bridge cancels it', async () => {
+      generateImmediate.mockRejectedValueOnce(new Error('Generation cancelled'));
+
+      await expect(regenerateThumbnail(makeParams())).resolves.toBeNull();
+    });
+
+    it('returns null for a design that cannot be built, whatever the editor does', async () => {
+      generateImmediate.mockImplementationOnce(() => {
+        setEditor('generating');
+        return Promise.reject(new Error('Kernel refused the design'));
+      });
+
+      await expect(regenerateThumbnail(makeParams())).resolves.toBeNull();
+    });
   });
 });

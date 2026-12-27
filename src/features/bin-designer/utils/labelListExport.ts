@@ -1,6 +1,7 @@
 import { isErr } from '@/core/result';
 import type { CombinedExportResult, GenerationBridge } from '@/shared/generation/bridge';
 import type { ThreeMFPrintSettings } from '@/shared/generation/export';
+import { BIN_PIECE_LABEL } from '@/shared/generation/exportUtils';
 import { labelPlateExportOptions } from '@/shared/generation/labelPlateExportOptions';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
@@ -102,7 +103,7 @@ function piecePaths(
   if (format !== 'stl') return [path];
   const base = path.replace(/\.stl$/, '');
   return result.pieces.map((piece) =>
-    piece.label === 'bin' ? path : `${base}_${piece.label}.stl`
+    piece.label === BIN_PIECE_LABEL ? path : `${base}_${piece.label}.stl`
   );
 }
 

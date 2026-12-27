@@ -31,7 +31,6 @@ export type WorkerMessage =
   | GenerateSplitPreviewMessage
   | GenerateSplitPreviewRangeMessage
   | CancelMessage
-  | CleanupMessage
   | ExportMessage
   | ExportItemMessage
   | ExportBaseplateMessage
@@ -117,11 +116,6 @@ export interface WarmMessage {
 export interface CancelMessage {
   readonly type: 'CANCEL';
   readonly requestId: string;
-}
-
-/** Request pre-termination disposal of all WASM shape caches. */
-export interface CleanupMessage {
-  readonly type: 'CLEANUP';
 }
 
 export interface GeneratePayload {
@@ -407,10 +401,8 @@ export interface ExportCombinedPayload {
   readonly angularTolerance?: number;
   /**
    * Emit one labeled piece per part instead of STEP's single compound
-   * assembly. A split export needs this: it already has the body as cut
-   * pieces and only wants the companions, which the compound cannot supply
-   * without dragging the whole bin along. No effect on STL/3MF, which are
-   * always per-piece.
+   * assembly, for a caller that leaves some of the parts out of the file. No
+   * effect on STL/3MF or with `only`, which are always per-piece.
    */
   readonly separatePieces?: boolean;
   /**
@@ -425,8 +417,10 @@ export interface ExportCombinedPayload {
   /**
    * Build only this part, without the bin. After a combined export runs out
    * of memory, the main thread asks for each part it left on a new worker.
+   * `companions` is every part except the bin, for a split export, which has
+   * the bin as cut pieces already.
    */
-  readonly only?: CombinedCompanion;
+  readonly only?: CombinedCompanion | 'companions';
 }
 
 /** The parts a combined export builds after the bin. */

@@ -30,6 +30,7 @@ import { useToastStore } from '@/core/store/toast';
 import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 import { DEFAULT_PATTERN_SCALE } from '@/features/bin-designer/types';
 import { getActiveBridge, getActiveKernel, bridgeManager } from '@/shared/generation/bridge';
+import type { CombinedExportResult } from '@/shared/generation/bridge';
 import { generateFileName } from '@/features/bin-designer/utils/fileNaming';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import { binSplitCuts } from '@/shared/utils/splitFootCells';
@@ -594,7 +595,7 @@ export function useExport(): UseExportReturn {
           ''
         );
 
-        const companionPieces: { data: ArrayBuffer; label: string }[] = [];
+        let companionPieces: CombinedExportResult['pieces'] = [];
         let lidFaceGroups: readonly FaceGroupData[] | undefined;
         if (split.companions) {
           // Companion retries roll into the totals, on top of what the split
@@ -608,11 +609,7 @@ export function useExport(): UseExportReturn {
           });
           retryCount = splitAttempts.retryCount + combined.retryCount;
           restartCount = splitAttempts.restartCount + combined.restartCount;
-          for (const piece of selectBinParts(combined.result.pieces, parts)) {
-            if (piece.label !== 'bin') {
-              companionPieces.push({ data: piece.data, label: piece.label });
-            }
-          }
+          companionPieces = selectBinParts(combined.result.pieces, parts);
           lidFaceGroups = combined.result.lidFaceGroups;
         }
 
@@ -631,10 +628,10 @@ export function useExport(): UseExportReturn {
           const zip = packagePiecesAsZip(convertedPieces, baseName, '.3mf');
           void deliverExport(zip, `${baseName}_split.zip`);
         } else {
-          const allPieces = [
-            ...result.pieces.map((p) => ({ data: p.data, label: p.label })),
-            ...companionPieces,
-          ];
+          const allPieces = [...result.pieces, ...companionPieces].map((p) => ({
+            data: p.data,
+            label: p.label,
+          }));
           const blob = packagePiecesAsZip(
             allPieces,
             baseName,

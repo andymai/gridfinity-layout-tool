@@ -179,10 +179,8 @@ export function splitBinExport(
     companions:
       binCompanions(params).length > 0
         ? () =>
-            // Under STEP the default compound would bundle the bin, which the
-            // split pieces already cover.
             activeBridge().exportCombined(splitParams, workerFormat(format), {
-              separatePieces: format === 'step',
+              only: 'companions',
               bedFit: { printBed, nozzleSizeMm: connectorConfig.nozzleSizeMm },
               untracked,
             })

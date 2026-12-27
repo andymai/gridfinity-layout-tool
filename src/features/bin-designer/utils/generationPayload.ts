@@ -65,13 +65,14 @@ export function directMeshToPayload(
   };
 }
 
-export function errorPayload(message: string): GenerationResult {
+export function errorPayload(message: string, errorCode?: string): GenerationResult {
   return {
     vertices: null,
     normals: null,
     indices: null,
     edgeVertices: null,
     error: message,
+    errorCode,
     timingMs: 0,
   };
 }

@@ -408,11 +408,10 @@ export function polylineCrosses(poly: readonly Pt[]): boolean {
 /**
  * Whether any edge of `b` comes within `gap` of an edge of `a`, both closed
  * outlines, touching included. Each edge of `a` meets only the edges of `b` on
- * the grid cells around it.
+ * the cells of `grid`, the grid over `b`, around it.
  */
-function edgesWithin(a: readonly Pt[], b: readonly Pt[], gap: number, minCell: number): boolean {
+function edgesWithin(a: readonly Pt[], b: readonly Pt[], gap: number, grid: EdgeGrid): boolean {
   if (a.length < 2 || b.length < 2) return false;
-  const grid = new EdgeGrid(b, minCell);
   const across: Across = { gap: 0, ux: 0, uy: 0 };
   const near: number[] = [];
   for (let i = 0; i < a.length; i++) {
@@ -427,9 +426,16 @@ function edgesWithin(a: readonly Pt[], b: readonly Pt[], gap: number, minCell: n
   return false;
 }
 
-/** Whether two closed outlines cross or touch each other. */
-export function outlinesTouch(a: readonly Pt[], b: readonly Pt[]): boolean {
-  return edgesWithin(a, b, CONTACT, 0);
+/**
+ * Whether two closed outlines cross or touch each other. `grid` is a grid over
+ * `b`, for a caller that compares it with many.
+ */
+export function outlinesTouch(
+  a: readonly Pt[],
+  b: readonly Pt[],
+  grid: EdgeGrid = new EdgeGrid(b, 0)
+): boolean {
+  return edgesWithin(a, b, CONTACT, grid);
 }
 
 /**
@@ -444,5 +450,6 @@ export function outlinesComeWithin(a: readonly Pt[], b: readonly Pt[], gap: numb
   const coarse = (points: readonly Pt[]): Pt[] =>
     points.length < 4 ? [...points] : proxyIndices(points, tol, Infinity).map((i) => points[i]);
   const reach = gap + 2 * tol;
-  return edgesWithin(coarse(a), coarse(b), reach, reach / 2);
+  const target = coarse(b);
+  return edgesWithin(coarse(a), target, reach, new EdgeGrid(target, reach / 2));
 }
