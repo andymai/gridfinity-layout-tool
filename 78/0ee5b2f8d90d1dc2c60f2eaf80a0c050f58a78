@@ -1,0 +1,14 @@
+scripts/factory/factory.ts
+  h_b755e1950659f4 386
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "780ee5b2f8d90d1dc2c60f2eaf80a0c050f58a78",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
