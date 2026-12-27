@@ -6,7 +6,7 @@
  * tests; this file pins the handler's entry behavior and its TTL policy.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, onTestFinished } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { ML_AGGREGATE_TTL_SECONDS, ML_LIFETIME_KEYS } from './_lib/mlTelemetry/retention.js';
 import { KNOWN_EVENT_TYPES } from './_lib/mlTelemetry/validators.constants.js';
@@ -152,6 +152,7 @@ describe('ml-telemetry', () => {
     ])('answers 200 with storage_error and logs it when %s', async (_case, result, reason) => {
       execResult = result;
       const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      onTestFinished(() => void logged.mockRestore());
 
       const res = await handle('POST', [BIN_PLACED]);
 
@@ -159,7 +160,6 @@ describe('ml-telemetry', () => {
       expect(res._body).toEqual({ ok: true, processed: 0, error: 'storage_error' });
       expect(logged).toHaveBeenCalledWith(expect.stringContaining('ML telemetry Redis error'));
       expect(logged).toHaveBeenCalledWith(expect.stringContaining(reason));
-      logged.mockRestore();
     });
   });
 

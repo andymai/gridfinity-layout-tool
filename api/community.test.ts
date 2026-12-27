@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, onTestFinished } from 'vitest';
 import type * as DesignerValidationModule from './_lib/designerValidation.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
@@ -91,7 +91,6 @@ import {
   communityPublishedKey,
   communityPublishLockKey,
 } from './_lib/redisKeys.js';
-import { logger } from './_lib/logger.js';
 
 class FakeRedis {
   hashes = new Map<string, Map<string, string>>();
@@ -732,17 +731,17 @@ describe('POST /api/community (publish)', () => {
       };
       return Object.assign(pipe, { del });
     };
-    const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onTestFinished(() => void logged.mockRestore());
 
     const res = await handle({ body: publishBody() });
 
     expect(res._status).toBe(500);
-    expect(logged).toHaveBeenCalledWith(
-      'Rollback failed: orphan community redis entries left after publish failure',
-      expect.objectContaining({ error: expect.stringContaining('READONLY replica') })
-    );
+    const rollback = logged.mock.calls.map(String).filter((line) => line.includes('Rollback'));
+    expect(rollback).toHaveLength(1);
+    expect(rollback[0]).toContain('orphan community redis entries left after publish failure');
+    expect(rollback[0]).toContain('READONLY replica');
     expect(fake.zsets.get(communityIndexKey('newest'))?.size ?? 0).toBe(0);
-    logged.mockRestore();
   });
 
   it('republishing identical content returns the existing id with 200', async () => {
