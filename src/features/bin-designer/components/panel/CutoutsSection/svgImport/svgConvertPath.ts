@@ -19,7 +19,7 @@ import { MAX_CUTOUT_HOLES } from '@/features/bin-designer/types';
 import type { ParsedCutoutSpec } from './types';
 import { transformPoint, type Matrix } from '@/shared/utils/svg';
 import { drawCommands, type DrawCommand } from '@/shared/utils/svg/drawCommands';
-import { MAX_SVG_SHAPES, type ViewBox } from './types';
+import { MAX_NESTED_SUBPATHS, type ViewBox } from './types';
 import { makeCornerPoint, pathPointsToSpec } from './svgConvertShapes';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { arcToCubicBeziers } from './svgArcToBezier';
@@ -93,8 +93,7 @@ function nestContours(
   specs: readonly ParsedCutoutSpec[],
   rule: 'nonzero' | 'evenodd'
 ): ParsedCutoutSpec[] {
-  // Past the import's own shape limit nesting is wasted work: the file is refused anyway.
-  if (specs.length > MAX_SVG_SHAPES) return [...specs];
+  if (specs.length > MAX_NESTED_SUBPATHS) return [...specs];
   const paths = specs.map((s) => s.path ?? []);
   const gap = contactGap(Math.max(0, ...specs.map((s) => Math.max(s.width, s.depth))));
   const rings = paths.map((path) => flattenPath(path, gap / 2));
@@ -156,7 +155,7 @@ function nestRings(
   const filled = (w: number): boolean => (rule === 'evenodd' ? w % 2 !== 0 : w !== 0);
   const role = new Map<number, 'pocket' | 'island'>();
   for (const i of order) {
-    const anc = ancestors.get(i) ?? [];
+    const anc = [...(ancestors.get(i) ?? [])];
     const outside = rule === 'evenodd' ? anc.length : anc.reduce((w, j) => w + signs[j], 0);
     const within = rule === 'evenodd' ? anc.length + 1 : outside + signs[i];
     const fin = filled(within);

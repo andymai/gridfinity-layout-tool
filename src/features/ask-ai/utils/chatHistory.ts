@@ -2,7 +2,7 @@ import type { IDBPDatabase } from 'idb';
 import { parseConversation } from '@/agent/client/history';
 import type { Conversation } from '@/agent/client/history';
 import { titleTurn } from '@/agent/client/title';
-import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import { createDbAccessor } from '@/core/storage';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { ASK_AI_HISTORY_DB_NAME } from '@/core/storage/storageKeys';
 import { generateUUID } from '@/shared/utils/uuid';

@@ -12,6 +12,7 @@ import { useSyncToasts } from '@/core/sync/useSyncToasts';
 import { AccountMismatchDialog } from '@/core/sync/dialogs/AccountMismatchDialog';
 import { beginMeshCloudSession, endMeshCloudSession } from '@/shared/generation/meshCloud';
 import { syncAdapters } from '@/shared/sync/syncAdapters';
+import { useUnfinishedDeletionToast } from './useUnfinishedDeletionToast';
 
 /**
  * Boot point for the sync feature. Owns:
@@ -110,6 +111,7 @@ export function SyncSessionMount() {
   useBeaconFlush(syncAdapters);
   usePeriodicPoll(syncAdapters);
   useSyncToasts();
+  useUnfinishedDeletionToast();
 
   if (mismatchPrompt) {
     return (

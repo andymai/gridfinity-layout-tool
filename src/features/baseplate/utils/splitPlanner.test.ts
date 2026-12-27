@@ -1117,8 +1117,7 @@ describe('pieceToBaseplateParams', () => {
   it('passes through connectorStyle from parent params', () => {
     // Regression: dovetail key style must reach per-piece BREP generation. Dropping
     // it here makes every split piece generate dovetail tongues regardless of
-    // the selected style (the cs: fingerprint token and mesh cache key both go
-    // stale to 'dovetail'), so the preview never shows dovetail key grooves.
+    // the selected style, so the preview never shows dovetail key grooves.
     const parent = makeParams({
       width: 10,
       depth: 8,

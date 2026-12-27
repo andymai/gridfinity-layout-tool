@@ -6,9 +6,9 @@ Print list generation with bin splitting and filament estimates.
 graph TB
     PM[PrintModal] --> UPL[usePrintList]
     UPL --> LAY[(layout store)]
-    UPL --> SPL[split.ts] -->|recursive| PLR[PrintListRow]
-    PLR --> PE[printEstimates] --> EST[Estimates]
-    SET[(settings)] --> SPL & PE
+    SET[(settings)] --> UPL
+    UPL --> SPL[split.ts] --> PE[printEstimates.ts]
+    UPL --> PE
 ```
 
 ## Key Files
@@ -21,20 +21,16 @@ graph TB
 
 ## Split Algorithm
 
-```
-splitBinSize(w, d, maxUnits):
-  if (w <= max && d <= max) return pieces
-  split larger dimension in half
-  recurse
-```
+`splitBinSize` cuts each axis into equal pieces at the exporter's own cut planes (`getSplitPositions`).
 
 ## Print Estimates
 
-| Metric       | Formula                          |
-| ------------ | -------------------------------- |
-| Filament (g) | shell volume × 1.24 g/cm³ + base |
-| Time (min)   | proportional to filament weight  |
-| Cost         | filament × `filamentCostPerKg`   |
+| Metric       | Formula                                                                           |
+| ------------ | --------------------------------------------------------------------------------- |
+| Filament (m) | plastic volume ÷ (π × (1.75 mm ÷ 2)²)                                             |
+| Time (h)     | scaled minutes per metre + overhead per plate                                     |
+| Spools       | filament ÷ `metersPerKg`, as a % below one spool, else rounded up to the next 0.1 |
+| Cost         | filament ÷ `metersPerKg` × `filamentCostPerKg`                                    |
 
 ## Settings Dependencies
 

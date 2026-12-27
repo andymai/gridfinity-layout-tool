@@ -62,6 +62,8 @@ Sometimes a bin can't take the new size, because it no longer fits the drawer or
 
 Cutouts keep their size and their place when the bin gets a new size, and compartments stretch or shrink with it. If a smaller bin cuts off part of a cutout, or leaves compartments under 5 mm, a message tells you. Select <Ui k="designLinking.inspector.editDesign" /> to change the design, or make the bin larger again.
 
+One undo in the layout takes back the new size of the bin, its design and the other linked bins.
+
 ::: tip
 Want one bin to keep its size while its design changes? Turn on <Ui k="inspector.lockSize" /> for that bin. The Layout Tool then doesn't resize it when its design changes. The bin still prints at the size of its design, so the inspector shows the two sizes under <Ui k="designLinking.inspector.linkedDesign" />.
 :::

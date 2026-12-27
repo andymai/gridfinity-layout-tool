@@ -12,7 +12,6 @@ interface UseAnchoredMenuOptions {
   onClose?: () => void;
 }
 
-/** Below this much room under the button the menu opens upward instead. */
 const MIN_SPACE_BELOW_PX = 200;
 const GAP_PX = 4;
 
@@ -87,9 +86,6 @@ export function useAnchoredMenu({ onClose }: UseAnchoredMenuOptions = {}) {
           position: 'fixed',
           zIndex: layerAboveDialog(button),
           right: window.innerWidth - rect.right,
-          // Clamps content taller than the available side regardless of cause
-          // (a longer-language label set, a deep menu, a short viewport) so the
-          // last item scrolls into view instead of landing off-screen.
           maxHeight: Math.max(0, (openAbove ? rect.top : spaceBelowPx) - GAP_PX),
           overflowY: 'auto',
           ...(openAbove

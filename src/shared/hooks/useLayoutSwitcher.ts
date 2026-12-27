@@ -26,11 +26,13 @@ import {
   saveLibraryOverStored,
   switchActiveLayout,
 } from '@/core/storage';
+import { leavingPreview, PREVIEW_KEPT, previewEdited } from '@/shared/utils/previewEdits';
 import { setLayoutURL } from '@/shared/utils/url';
 import { createLayoutWithSettings, DEFAULT_LAYOUT_NAME, isRealLayoutId } from '@/core/constants';
 import { trackLayoutAction } from '@/shared/analytics/posthog';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import type {
+  Err,
   Result,
   Unit,
   LayoutError,
@@ -52,7 +54,14 @@ import { useMutations } from '@/shared/contexts/MutationsContext';
 import { queueCatchUp } from './openLayoutCatchUp';
 import { renameLibraryLayout } from './renameLayout';
 
-type CreateLayoutResult = Result<string, StorageError | UnknownError | LayoutLibraryLimitError>;
+type OpenResult = Result<Unit, LayoutError | StorageError | UnknownError>;
+
+type CreateLayoutResult = Result<
+  string,
+  LayoutError | StorageError | UnknownError | LayoutLibraryLimitError
+>;
+
+const kept = (): Err<LayoutError | StorageError | LayoutLibraryLimitError> => err(PREVIEW_KEPT);
 
 // A layout that changes through each round of a switch stays open.
 const SWITCH_ROUNDS = 3;
@@ -126,18 +135,8 @@ export function useLayoutSwitcher() {
     return saved;
   }, [addToast, t]);
 
-  /**
-   * Switch to a different layout.
-   */
-  const switchLayout = useCallback(
-    async (
-      targetId: LayoutId
-    ): Promise<Result<Unit, LayoutError | StorageError | UnknownError>> => {
-      const targetEntry = getEntry(targetId);
-      if (!targetEntry) {
-        return err(layoutInvalidOperation('switchLayout', 'Layout not found'));
-      }
-
+  const openStored = useCallback(
+    async (targetId: LayoutId): Promise<OpenResult> => {
       if (pendingSaveRef.current) {
         clearTimeout(pendingSaveRef.current);
         pendingSaveRef.current = null;
@@ -168,6 +167,10 @@ export function useLayoutSwitcher() {
               now.activeLayoutId !== open.id ||
               now.layout === open.layout
             ) {
+              if (previewEdited()) {
+                await keepActive(current);
+                return kept();
+              }
               clearSharedLayoutPreview();
               setLibrary(next);
               activateLayout(targetLayout, targetId);
@@ -184,7 +187,7 @@ export function useLayoutSwitcher() {
         });
 
         if (isErr(result)) {
-          addToast(t('toast.layoutSwitchFailed'), 'error');
+          if (result.error !== PREVIEW_KEPT) addToast(t('toast.layoutSwitchFailed'), 'error');
           return result;
         }
 
@@ -206,13 +209,23 @@ export function useLayoutSwitcher() {
     },
     [
       // Note: activeLayoutId, layout, library removed - we use fresh state via getState()
-      getEntry,
       setLibrary,
       activateLayout,
       clearSharedLayoutPreview,
       addToast,
       t,
     ]
+  );
+
+  /**
+   * Switch to a different layout.
+   */
+  const switchLayout = useCallback(
+    async (targetId: LayoutId): Promise<OpenResult> =>
+      getEntry(targetId)
+        ? leavingPreview(() => openStored(targetId), kept())
+        : err(layoutInvalidOperation('switchLayout', 'Layout not found')),
+    [getEntry, openStored]
   );
 
   const settings = useSettingsStore((state) => state.settings);
@@ -228,6 +241,7 @@ export function useLayoutSwitcher() {
 
       try {
         const result = await queueLibraryWrite(async (library) => {
+          if (previewEdited()) return kept();
           const created = await createLayoutEntry(newLayout, library, {
             name: newLayout.name,
             author: library.settings.authorName,
@@ -240,7 +254,11 @@ export function useLayoutSwitcher() {
           // from another tab still stops it.
           const base = library.entries.find((entry) => entry.id === openId);
           const start = withEntry(created.value.library, base);
-          const left = await leaveWithinWrite(start, (written) => {
+          const preview = { isKept: false };
+          const saved = await leaveWithinWrite(start, (written) => {
+            // Asked here, as a preview can open during the save of a late edit.
+            preview.isKept = previewEdited();
+            if (preview.isKept) return;
             clearSharedLayoutPreview();
             // `opened` is the copy that this tab wrote. A late save can merge a newer
             // entry for it from another tab, which would hide that tab's edits.
@@ -248,6 +266,7 @@ export function useLayoutSwitcher() {
             setLibrary(written === start ? created.value.library : withEntry(written, own));
             activateLayout(opened, layoutId(openedId));
           });
+          const left = preview.isKept ? kept() : saved;
           if (!isErr(left)) return created;
           // Storage holds the new layout, so the list shows it although it did not open.
           const { library: shown } = useLibraryStore.getState();
@@ -259,7 +278,8 @@ export function useLayoutSwitcher() {
         });
 
         if (isErr(result)) {
-          addToast(failureMessage(result.error, 'toast.layoutCreateFailed'), 'error');
+          if (result.error !== PREVIEW_KEPT)
+            addToast(failureMessage(result.error, 'toast.layoutCreateFailed'), 'error');
           return result;
         }
 
@@ -293,7 +313,7 @@ export function useLayoutSwitcher() {
    */
   const createNewLayout = useCallback(
     (name?: string): Promise<CreateLayoutResult> => {
-      pendingCreate ??= createLayout(name).finally(() => {
+      pendingCreate ??= leavingPreview(() => createLayout(name), kept()).finally(() => {
         pendingCreate = null;
       });
       return pendingCreate;
@@ -315,7 +335,8 @@ export function useLayoutSwitcher() {
           return result;
         }
 
-        if (result.value.newActiveId) {
+        // An edited preview stays open: the deleted layout is only the one behind it.
+        if (result.value.newActiveId && !previewEdited()) {
           const switchResult = await switchLayout(layoutId(result.value.newActiveId));
           if (isErr(switchResult)) {
             return switchResult;

@@ -7,6 +7,7 @@
 import type { Layout } from '@/core/types';
 import { isLegacyUUID, isValidLayoutId } from '@/shared/utils/uuid';
 import { importLayoutJSON } from './ShareService';
+import type { LayoutImport } from './ShareService';
 
 /**
  * Compress a string using base64 encoding.
@@ -50,7 +51,7 @@ export function encodeLayoutForURL(layout: Layout): string {
  * Decode a layout from URL-encoded string.
  * Returns the layout or null if invalid.
  */
-export function decodeLayoutFromURL(encoded: string): { layout: Layout | null; errors: string[] } {
+export function decodeLayoutFromURL(encoded: string): LayoutImport {
   try {
     // Restore base64 from URL-safe version
     let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
@@ -62,7 +63,11 @@ export function decodeLayoutFromURL(encoded: string): { layout: Layout | null; e
     const json = decompressString(base64);
     return importLayoutJSON(json);
   } catch (e) {
-    return { layout: null, errors: [`Failed to decode URL: ${(e as Error).message}`] };
+    return {
+      layout: null,
+      errors: [`Failed to decode URL: ${(e as Error).message}`],
+      problem: 'malformed',
+    };
   }
 }
 
@@ -76,12 +81,6 @@ export function generateShareableURL(layout: Layout): string {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   return `${origin}/#share=${encoded}`;
 }
-
-/**
- * Check if the current URL contains a shared layout.
- */
-/** The error a `#plan=` link from a newer app gives, so the importer can update the app. */
-export const PLAN_LINK_NEEDS_UPDATE = 'This plan link needs a newer version of the app.';
 
 // Kept as a literal so that startup code does not load the plan modules.
 const PLAN_HASH = '#plan=';
@@ -114,7 +113,7 @@ export function getShareLinkFromURL(): string | null {
   return hash.startsWith(SHARE_HASH) ? hash.slice(SHARE_HASH.length) : null;
 }
 
-export function getSharedLayoutFromURL(): { layout: Layout | null; errors: string[] } | null {
+export function getSharedLayoutFromURL(): LayoutImport | null {
   const encoded = getShareLinkFromURL();
   return encoded === null ? null : decodeLayoutFromURL(encoded);
 }

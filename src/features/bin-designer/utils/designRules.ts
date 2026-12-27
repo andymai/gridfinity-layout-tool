@@ -3,6 +3,7 @@ import { valueAt } from '@/agent/changes/settingsPatch';
 import { isErr, isOk } from '@/core/result';
 import { DESIGNER_CONSTRAINTS, fitsFootprint } from '@/features/bin-designer/constants/gridfinity';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
+import { withStoreSyncs } from '@/shared/utils/derivedParams';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import type { BinParams } from '@/features/bin-designer/types';
 import { TEXT_MAX_LENGTH } from '@/features/bin-designer/types/text';
@@ -14,11 +15,7 @@ import {
 import { deriveInteriorCard } from '@/features/bin-designer/types/interior';
 import { validateImportedBinParams } from '@/features/bin-designer/utils/importedParams';
 import type { Translate } from '@/features/bin-designer/utils/importedParams';
-import {
-  paramsAfterSet,
-  paramsWithStyle,
-  withStoreSyncs,
-} from '@/features/bin-designer/utils/paramWrite';
+import { paramsAfterSet, paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
 import { regridCompartments } from '@/shared/utils/compartmentRemap';
 import {
   validateBinParams,

@@ -1,22 +1,16 @@
 /**
  * Does a click-rail lid's rail actually hook the bin's stacking lip?
  *
- * Two claims, and BOTH are needed — each is trivially satisfiable while the
- * other fails, and each has shipped broken on its own:
+ * Two claims, and BOTH are needed, because each is easy to satisfy while the
+ * other fails:
  *
  *  1. SEATS. Nothing of the lid shares space with the bin when the lid is home.
- *     The profile that preceded this test's rewrite failed here: every face of
- *     the rail sat 0.25mm to 0.6mm inside the lip along its whole length, so
- *     the lid could not go on at all.
  *  2. HOOKS. Lift the seated lid past its designed slack and the rail runs into
- *     the lip's underside. That is what retention IS — the lid is trapped, and
- *     the rail has to flex to release it. #4207 failed here: clean geometry,
- *     correctly seated, and a rail that met the bin nowhere.
+ *     the lip's underside. That is what retention IS: the lid is trapped, and
+ *     the rail has to flex to release it.
  *
- * The earlier version of this file asserted a single INTERFERENCE reading and
- * called it "catch". That cannot distinguish the two — a press fit maximises
- * it, and a press fit is the one thing a snap must not be — and it duly passed
- * throughout the press-fit regression it was written to catch.
+ * A single INTERFERENCE reading cannot tell the two apart. A press fit
+ * maximises it, and a press fit is the one thing a snap must not be.
  *
  * Probed on the real solids rather than through `worstRailInterference` in
  * `lidSeating.ts`: on a column that metric cannot tell the void beneath the lip

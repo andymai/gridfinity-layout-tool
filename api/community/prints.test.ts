@@ -55,6 +55,7 @@ import {
 } from '../_lib/redisKeys.js';
 import { deriveAuthorPublicId } from '../_lib/communityIds.js';
 import { REPORT_THRESHOLD } from '../_lib/contentFilter.js';
+import { coverScripts } from '../_lib/testing/coverScripts.js';
 
 const DESIGN_ID = 'abc123def456';
 const USER_ID = 'user-1';
@@ -194,6 +195,8 @@ class FakeRedis {
     await this.sadd(printedKey, designId);
     return status;
   }
+
+  communityCoverClear = coverScripts(this).communityCoverClear;
 
   // Emulate the hide and the owner's delete, in one step like the real scripts.
   async communityPrintHide(

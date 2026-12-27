@@ -155,7 +155,7 @@ export async function travelInterferenceMm3(
   dz: number,
   steps = 6
 ): Promise<{ readonly mm3: number; readonly atFraction: number }> {
-  const { intersect, translate, mesh } = await import('brepjs');
+  const { intersect, translate, mesh, unwrap } = await import('brepjs');
   const { meshVolume } = await import('./meshAssertions');
   const [ux, uy] = withdrawDirection(geometry);
 
@@ -169,11 +169,9 @@ export async function travelInterferenceMm3(
     ]);
     let overlap: Shape3D | null = null;
     try {
-      const result = intersect(binSolid as ValidSolid, moved as ValidSolid);
-      // A boolean over coincident faces can legitimately produce nothing at
-      // all, which is the answer this probe wants: no shared volume.
-      if (!result.ok) continue;
-      overlap = result.value;
+      // Solids that share nothing intersect to an empty shape, so an error here
+      // is a kernel failure and must not read as clear air.
+      overlap = unwrap(intersect(binSolid as ValidSolid, moved as ValidSolid));
       const m = mesh(overlap, { tolerance: 0.05, angularTolerance: 10 });
       const mm3 = Math.abs(
         meshVolume({
@@ -339,7 +337,7 @@ export async function straightSectionObstructionMm3(
   innerOffsetX = 0,
   innerOffsetY = 0
 ): Promise<number> {
-  const { draw, intersect, mesh, rotate, translate } = await import('brepjs');
+  const { draw, intersect, mesh, rotate, translate, unwrap } = await import('brepjs');
   const { meshVolume } = await import('./meshAssertions');
   const { plate } = geometry;
   const hs = plate.spanMm / 2;
@@ -358,16 +356,15 @@ export async function straightSectionObstructionMm3(
     geometry.rotationDeg === 0 ? atX : rotate(atX, geometry.rotationDeg, { axis: [0, 0, 1] });
   const probe = translate(oriented, [innerOffsetX, innerOffsetY, plateTopZ]);
   try {
-    const result = intersect(binSolid as ValidSolid, probe as ValidSolid);
-    if (!result.ok) return 0;
-    const m = mesh(result.value, { tolerance: 0.02, angularTolerance: 8 });
+    const overlap = unwrap(intersect(binSolid as ValidSolid, probe as ValidSolid));
     try {
+      const m = mesh(overlap, { tolerance: 0.02, angularTolerance: 8 });
       if (m.vertices.length === 0) return 0;
       return Math.abs(
         meshVolume({ vertices: m.vertices, indices: m.triangles } as unknown as MeshData)
       );
     } finally {
-      result.value.delete();
+      overlap.delete();
     }
   } finally {
     probe.delete();
@@ -459,7 +456,7 @@ export async function entryCornerMm3(
   innerOffsetX = 0,
   innerOffsetY = 0
 ): Promise<number> {
-  const { draw, intersect, mesh, rotate, translate } = await import('brepjs');
+  const { draw, intersect, mesh, rotate, translate, unwrap } = await import('brepjs');
   const { meshVolume } = await import('./meshAssertions');
   const r = geometry.plate.cornerRadiusMm;
   const hs = geometry.plate.spanMm / 2 + geometry.clearanceMm;
@@ -477,16 +474,15 @@ export async function entryCornerMm3(
     geometry.rotationDeg === 0 ? prism : rotate(prism, geometry.rotationDeg, { axis: [0, 0, 1] });
   const probe = translate(oriented, [innerOffsetX, innerOffsetY, plateTopZ]);
   try {
-    const result = intersect(binSolid as ValidSolid, probe as ValidSolid);
-    if (!result.ok) return 0;
-    const m = mesh(result.value, { tolerance: 0.02, angularTolerance: 8 });
+    const overlap = unwrap(intersect(binSolid as ValidSolid, probe as ValidSolid));
     try {
+      const m = mesh(overlap, { tolerance: 0.02, angularTolerance: 8 });
       if (m.vertices.length === 0) return 0;
       return Math.abs(
         meshVolume({ vertices: m.vertices, indices: m.triangles } as unknown as MeshData)
       );
     } finally {
-      result.value.delete();
+      overlap.delete();
     }
   } finally {
     probe.delete();

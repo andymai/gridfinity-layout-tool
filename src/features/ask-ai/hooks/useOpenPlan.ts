@@ -4,15 +4,15 @@ import type { PlanView } from '@/agent/contract';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { isErr } from '@/core/result';
 import { leaveOpenLayout, useLayoutStore } from '@/core/store';
-import { PLAN_LINK_NEEDS_UPDATE, clearCloudShareFromURL } from '@/core/storage';
+import { clearCloudShareFromURL } from '@/core/storage';
 import { isPlanPreview, useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
 import { ConfirmDialog } from '@/design-system';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { useTranslation } from '@/i18n';
+import { mayLeavePreview, previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { offerUpdate } from '../utils/offerUpdate';
-import { previewEdited } from '../utils/previewEdits';
 
 const PLAN_HASH = '#plan=';
 
@@ -56,16 +56,19 @@ export function useOpenPlan(): OpenPlan {
       const at = plan.link.indexOf(PLAN_HASH);
       if (at < 0) return false;
       const { importPlanLink } = await import('@/core/storage/planLinkImport');
-      const { layout, errors, unlinked, noLipBins } = await importPlanLink(
+      const { layout, problem, unlinked, noLipBins } = await importPlanLink(
         plan.link.slice(at + PLAN_HASH.length)
       );
       if (layout === null) {
-        if (errors.includes(PLAN_LINK_NEEDS_UPDATE)) offerUpdate(t);
+        if (problem === 'newer-version') offerUpdate(t);
         else addToast(t('askAi.plan.failed'), 'error');
         return false;
       }
-      if (openPlanEdited() && !(await confirmReplace())) return false;
-      const left = await leaveOpenLayout(() => {
+      if (!(await (openPlanEdited() ? confirmReplace() : mayLeavePreview()))) return false;
+      const preview = { isOpen: false };
+      const open = (): void => {
+        if (previewEdited()) return;
+        preview.isOpen = true;
         // The importer loads a cloud share from its /l/{id} address again
         // when the app remounts it, which would replace the plan.
         if (useSharedPreviewStore.getState().sharedPreview?.cloudShareId) clearCloudShareFromURL();
@@ -81,11 +84,13 @@ export function useOpenPlan(): OpenPlan {
           'plan',
           noLipBins
         );
-      });
+      };
+      const left = await withEditsDropped(() => leaveOpenLayout(open));
       if (isErr(left)) {
         addToast(t('toast.layoutSaveFailed'), 'error');
         return false;
       }
+      if (!preview.isOpen) return false;
       if (unlinked > 0) addToast(t('askAi.plan.unlinked'), 'info');
       useAskAiPrefs.getState().markPlanOpened();
       return true;

@@ -20,6 +20,7 @@ export {
   acrossTurn,
   standsTurned,
   onTopOf,
+  turnedSince,
   turnedSize,
   extractBinDimensions,
   extractDesignDimensions,
@@ -30,7 +31,24 @@ export {
 } from './syncOperations';
 
 // A resize that would grow a placement's end support past what fits
-export { resizeBlockedBySupport, resizeOrder, supportBreaks } from './resizeSupport';
+export { cascaded, resizeBlockedBySupport, resizeOrder, supportBreaks } from './resizeSupport';
+
+export {
+  acrossStored,
+  forgetResize,
+  holdStep,
+  isUndone,
+  noteImportedStored,
+  noteResize,
+  noteRestored,
+  noteShapedIn,
+  noteStored,
+  noteVariantStored,
+  resizesIn,
+  forgetShapedIn,
+  stepOfShape,
+  sizeAcross,
+} from './resizeSteps';
 
 export { resizeLimitBreached } from './resizeLimits';
 export type { ResizeLimit } from './resizeLimits';

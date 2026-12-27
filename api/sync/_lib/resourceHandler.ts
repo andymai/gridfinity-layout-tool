@@ -89,6 +89,8 @@ export type BuildPutResult<TEnvelope> =
       code: string;
       /** The validator's own error code, such as `SIZE_EXCEEDED`. A constant, so safe to log. */
       reason?: string;
+      /** The rejected part, for an `error` that does not start with its name. Never request text: it is logged. */
+      field?: string;
     };
 
 export interface SyncResourceConfig<TEnvelope extends SyncEnvelope> {
@@ -209,7 +211,7 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
         status: built.status,
         code: built.code,
         reason: built.reason ?? null,
-        field: rejectedField(built.error),
+        field: built.field ?? rejectedField(built.error),
       });
       res.status(built.status).json({ error: built.error, code: built.code });
       return;

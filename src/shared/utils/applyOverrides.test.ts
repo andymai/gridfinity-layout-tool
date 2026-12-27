@@ -3,6 +3,7 @@ import { applyOverrides } from './applyOverrides';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import type { DesignOverrides } from '@/shared/types/designOverrides';
+import { withSyncedWallDraft } from './wallDraft';
 
 function cutout(id: string, over: Partial<Cutout> = {}): Cutout {
   return {
@@ -23,6 +24,20 @@ function cutout(id: string, over: Partial<Cutout> = {}): Cutout {
 
 function parent(cutouts: Cutout[] = [cutout('bit')]): BinParams {
   return { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 6, cutouts };
+}
+
+/** 3u with its right wall leaning 5 degrees: a 16.25mm wall, so a 1.42mm flare. */
+function draftedParent(): BinParams {
+  const none = { left: 0, right: 0, front: 0, back: 0 };
+  return withSyncedWallDraft({
+    ...parent(),
+    height: 3,
+    overhang: {
+      ...none,
+      enabled: true,
+      taper: { ...none, profile: 'draft', bandHeight: 0, angleDeg: { ...none, right: 5 } },
+    },
+  });
 }
 
 describe('applyOverrides', () => {
@@ -106,6 +121,26 @@ describe('applyOverrides', () => {
     });
     // 8u on a 4.75mm socket: 51.25mm of fill, so an 8mm floor leaves 48mm.
     expect(params.cutouts[0].cutDepth).toBe(48);
+  });
+
+  // Each return of applyOverrides derives on its own, so each is checked.
+  it.each<[string, DesignOverrides]>([
+    ['the height alone', { dimensions: { height: 9 } }],
+    ['the height and a cutout', { dimensions: { height: 9 }, cutouts: { bit: { width: 9 } } }],
+  ])('keeps the angle of a leaning wall in a variant that claims %s', (_, overrides) => {
+    const upstream = draftedParent();
+    expect(upstream.overhang?.right).toBe(1.42);
+
+    const { params } = applyOverrides(upstream, overrides);
+
+    // 9u on a 4.75mm socket: a 58.25mm wall.
+    expect(params.overhang).toMatchObject({ right: 5.1, left: 0, taper: { right: 5.1 } });
+    expect(params.overhang?.taper?.angleDeg?.right).toBe(5);
+  });
+
+  it('derives what a parent holds stale even when nothing is claimed', () => {
+    const { params } = applyOverrides({ ...draftedParent(), height: 9 }, undefined);
+    expect(params.overhang).toMatchObject({ right: 5.1, taper: { right: 5.1 } });
   });
 
   // The upstream deletion may itself be undone, so the override is reported,

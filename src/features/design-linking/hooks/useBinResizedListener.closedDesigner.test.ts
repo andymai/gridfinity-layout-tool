@@ -21,6 +21,7 @@ import { registerDesign, useDesignerStore } from '@/features/bin-designer/store'
 import { err, storageUnavailable } from '@/core/result';
 import * as MutationsContext from '@/shared/contexts/MutationsContext';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
+import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import type { Cutout } from '@/shared/types/bin';
 import type { CellMask } from '@/shared/utils/cellMask';
@@ -49,6 +50,7 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
   beforeEach(async () => {
     resetAllStores();
     _resetDesignSaveGate();
+    _resetSaversForTests();
     useLinkingStore.setState({
       pendingDesignerUpdated: null,
       pendingSync: null,
@@ -513,6 +515,19 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
     resize(WIDER);
     await settleDesignSaves();
     expect(expectOk(await loadDesign(id)).params).toMatchObject({ ...WIDER, wallThickness: 2.4 });
+    leave();
+  });
+
+  it('lets a reload pass once it stored the edit that the closing designer could not', async () => {
+    useDesignerStore.getState().setParams({ wallThickness: 2.4 });
+    const { params, exportFileNameConfig } = useDesignerStore.getState();
+    trackDesignWrite(Promise.resolve(false), `design:${id}`);
+    holdUnsavedEdit({ designId: id, params, config: exportFileNameConfig });
+    expect(await saveEdits()).toBe(false);
+    const leave = openLayoutPage();
+    resize(WIDER);
+    await settleDesignSaves();
+    expect(await saveEdits()).toBe(true);
     leave();
   });
 

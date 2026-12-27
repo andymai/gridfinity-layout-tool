@@ -138,9 +138,9 @@ export interface LidInputs {
   readonly cavityExtraMm: number;
   /**
    * Cavity inner-face inset from the lid's outer perimeter. The wall in
-   * the lip-mating zone is `cavityInset - LIP_BIG_TAPER = LID_WALL_THICKNESS`
-   * (= 1.85mm); above the lip the chamfer hasn't kicked in yet so the
-   * wall reads as the full `cavityInset` (= 3.75mm).
+   * the lip-mating zone is `cavityInset - LIP_BIG_TAPER - mateRelief`
+   * (`LID_WALL_THICKNESS`, 1.85mm, with no relief); above the lip the chamfer
+   * hasn't kicked in yet so the wall reads as the full `cavityInset` (= 3.75mm).
    */
   readonly cavityInset: number;
   /**
@@ -534,8 +534,7 @@ export function resolveLidInputs(params: BinParams): LidInputs {
   // lidCornerR and cavityInset are the same expression: both are the lid's
   // effective corner radius after clearance. `cavityInset` names the semantic
   // role (inner-face distance from outer perimeter); `lidCornerR` is used by
-  // geometry helpers. Cavity wall thickness in the lip-mating zone =
-  // cavityInset - LIP_BIG_TAPER = 1.85mm.
+  // geometry helpers.
   const lidCornerR = LID_CORNER_RADIUS - fitClearance;
   const cavityInset = lidCornerR;
 

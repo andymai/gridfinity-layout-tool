@@ -1,6 +1,7 @@
 // UI & browser hooks
 export { useAutoSave } from './useAutoSave';
 export type { SaveStatus } from './useAutoSave';
+export { usePreviewEditsGuard } from './usePreviewEditsGuard';
 export { useResponsive } from './useResponsive';
 export type { ResponsiveState, LayoutMode } from './useResponsive';
 export { useCrossTabSync } from './useCrossTabSync';

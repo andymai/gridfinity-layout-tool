@@ -73,5 +73,5 @@ describe('my feature', () => {
 4. **Result helpers preferred** — use `expectOk()` / `expectErr()` instead of manual `isOk()` + unwrap chains
 5. **Fake timer coordination** — `setupFakeTimers()` syncs `vi.useFakeTimers()` with `Date.now()`; call `cleanup()` in `afterEach`
 6. **Coverage thresholds enforced** — the numbers live in the `thresholds` block of `vitest.config.ts`; read them there rather than restating. Nothing runs coverage at commit time, so CI is where this fails
-7. **Colocated convention** — test files must be siblings to source (`foo.ts` + `foo.test.ts`); pre-commit hook enforces this
+7. **Colocated convention** — tests sit beside the source (`foo.ts` + `foo.test.ts`). The pre-commit hook blocks only components under `src/**/components/`, and warns for other files
 8. **Zustand state persists** — stores survive unmounts; without `resetAllStores()`, prior test state leaks through

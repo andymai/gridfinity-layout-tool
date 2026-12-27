@@ -142,7 +142,7 @@ The app is built for the site root. Hosting it under a path such as
 Use HTTPS, or open the app on `localhost` (browsers treat it as secure). On
 `http://<lan-ip>:8080` the browser withholds the secure-context APIs: no
 service worker, so no install, offline use, or update prompt; no SpaceMouse;
-and copying the print list to the clipboard does nothing. Everything else,
+and the print list does not copy to the clipboard. Everything else,
 including the bin designer, works.
 
 ### Updating

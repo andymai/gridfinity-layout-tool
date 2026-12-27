@@ -16,7 +16,11 @@ import {
   hasLidBlocker,
   isLidBlockedBySection,
 } from './lidCompatibility';
-import type { LidCompatibilityId, LidCompatibilitySeverity } from './lidCompatibility';
+import type {
+  LidCompatibilityId,
+  LidCompatibilitySeverity,
+  LidConflictSection,
+} from './lidCompatibility';
 
 function withOverrides(overrides: Partial<BinParams>): BinParams {
   return { ...DEFAULT_BIN_PARAMS, ...overrides };
@@ -1438,20 +1442,131 @@ const ALL_ISSUES: Record<LidCompatibilityId, LidCompatibilitySeverity> = {
   slanted: 'blocker',
 };
 
+const enabledLid = (lid: Partial<BinParams['lid']> = {}): BinParams['lid'] => ({
+  ...DEFAULT_BIN_PARAMS.lid,
+  enabled: true,
+  ...lid,
+});
+
+const ALL_IDS = Object.keys(ALL_ISSUES) as LidCompatibilityId[];
+
+/** A design for each blocker, and the section that must then badge its header. */
+const BLOCKED_DESIGNS: readonly (readonly [
+  LidCompatibilityId,
+  LidConflictSection | null,
+  Partial<BinParams>,
+])[] = [
+  ['slanted', null, { slant: { angleDeg: 45, side: 'back' } }],
+  ['wallCutoutsAllSides', 'walls', { walls: allFourCutouts(100) }],
+  [
+    'tallDividerPieces',
+    'dividerPieces',
+    { style: 'slotted', dividerPieces: { ...DEFAULT_BIN_PARAMS.dividerPieces, height: 100 } },
+  ],
+  ['handlesAllSides', 'handles', { handles: allFourHandles(92) }],
+  [
+    'magnetTooDeepForBin',
+    null,
+    {
+      height: 1,
+      lid: enabledLid({
+        attachment: 'magnetic',
+        retentionMagnet: { diameter: 6, depth: 6, edgeMagnets: 0 },
+      }),
+    },
+  ],
+  ['magnetBinTooSmall', null, { width: 0.5, lid: enabledLid({ attachment: 'magnetic' }) }],
+  [
+    'slideFlushNeedsNoLip',
+    'base',
+    {
+      lid: enabledLid({
+        attachment: 'slide',
+        slide: { ...DEFAULT_LID_SLIDE_CONFIG, placement: 'flush' },
+      }),
+    },
+  ],
+  ['slideUnbuildable', null, { height: 1, lid: enabledLid({ attachment: 'slide' }) }],
+  ['slideSlotConflict', null, { style: 'slotted', lid: enabledLid({ attachment: 'slide' }) }],
+  [
+    'slideFillTooHigh',
+    null,
+    {
+      height: 6,
+      style: 'solid',
+      base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+      lid: enabledLid({ attachment: 'slide' }),
+    },
+  ],
+  [
+    'hingeUnbuildable',
+    null,
+    {
+      cellMask: { cols: 2, rows: 2, cells: [0, 1, 1, 1] },
+      lid: enabledLid({ attachment: 'hinge' }),
+    },
+  ],
+  [
+    'hingeStackableTop',
+    null,
+    { height: 6, lid: enabledLid({ attachment: 'hinge', stackableTop: true }) },
+  ],
+];
+
+describe('facts about each lid issue', () => {
+  it('keeps the list of one-line notes', () => {
+    expect(ALL_IDS.filter((id) => LID_ISSUES_WITHOUT_DETAIL.has(id)).sort()).toEqual([
+      'shortBin',
+      'slanted',
+      'slideWallPattern',
+      'topDownCutoutsAtLip',
+      'wallPattern',
+    ]);
+  });
+
+  it('keeps the rail on a wall that an issue only points at', () => {
+    const keepsRail = (id: LidCompatibilityId): boolean =>
+      computeDisabledRails([{ id, severity: 'warning', sides: ['left'] }]).size === 0;
+    expect(ALL_IDS.filter(keepsRail).sort()).toEqual([
+      'compartmentDividers',
+      'handles',
+      'knifeSlots',
+      'labelTabs',
+      'openSides',
+      'slideChannelInterrupted',
+      'slideRimInterrupted',
+      'wallCutouts',
+    ]);
+  });
+
+  it('has a design for every blocker', () => {
+    expect(BLOCKED_DESIGNS.map(([id]) => id).sort()).toEqual(
+      ALL_IDS.filter((id) => ALL_ISSUES[id] === 'blocker').sort()
+    );
+  });
+
+  it.each(BLOCKED_DESIGNS)('badges the right section for %s (%s)', (id, section, overrides) => {
+    const params = withOverrides({ lid: enabledLid(), ...overrides });
+    const blockers = checkLidCompatibility(params).filter((i) => i.severity === 'blocker');
+    expect(blockers.map((i) => i.id)).toEqual([id]);
+    const sections: readonly LidConflictSection[] = ['walls', 'dividerPieces', 'handles', 'base'];
+    expect(sections.filter((name) => isLidBlockedBySection(params, name))).toEqual(
+      section === null ? [] : [section]
+    );
+  });
+});
+
 describe('lid compatibility notes', () => {
   it('has a detail behind the dot for every note but the one-line ones', () => {
-    const ids = Object.keys(ALL_ISSUES) as LidCompatibilityId[];
-    expect(ids.map((id) => [id, `binDesigner.lid.compat.${id}Detail` in en])).toEqual(
-      ids.map((id) => [id, !LID_ISSUES_WITHOUT_DETAIL.has(id)])
+    expect(ALL_IDS.map((id) => [id, `binDesigner.lid.compat.${id}Detail` in en])).toEqual(
+      ALL_IDS.map((id) => [id, !LID_ISSUES_WITHOUT_DETAIL.has(id)])
     );
   });
 
   it('names a fix for every blocker the lid toggle can report on its own', () => {
     // A lone blocker reads `compat.fix.{id}` into the toggle's reason, and a
     // missing key renders as the raw key. A slant states itself instead.
-    const blockers = (Object.keys(ALL_ISSUES) as LidCompatibilityId[]).filter(
-      (id) => ALL_ISSUES[id] === 'blocker' && id !== 'slanted'
-    );
+    const blockers = ALL_IDS.filter((id) => ALL_ISSUES[id] === 'blocker' && id !== 'slanted');
     expect(blockers.filter((id) => !(`binDesigner.lid.compat.fix.${id}` in en))).toEqual([]);
   });
 });

@@ -8,6 +8,7 @@ import {
   RELOAD_GRACE_MS,
   STALE_RECOVERY_FLAG,
 } from './staleRecovery';
+import { _resetSaversForTests, reloadAfter, saveBeforeReload } from './saveBeforeReload';
 
 const capture = vi.fn();
 vi.mock('@/shared/analytics/posthog/init', () => ({
@@ -23,6 +24,7 @@ const realLocation = window.location;
 beforeEach(() => {
   sessionStorage.clear();
   __resetForTests();
+  _resetSaversForTests();
   capture.mockClear();
   reload.mockClear();
   cacheDelete.mockClear();
@@ -116,6 +118,105 @@ describe('recoverStaleBundle', () => {
     expect(capture).toHaveBeenCalledWith(
       'pwa_stale_recovery',
       expect.objectContaining({ reason: 'boot_version_mismatch' })
+    );
+  });
+
+  it('stores waiting edits before it drops the files and reloads', async () => {
+    const order: string[] = [];
+    cacheDelete.mockImplementationOnce(() => {
+      order.push('files');
+      return Promise.resolve(true);
+    });
+    reload.mockImplementationOnce(() => order.push('reload'));
+    const done = saveBeforeReload(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      order.push('saved');
+      done();
+      return true;
+    });
+
+    await recoverStaleBundle('chunk_load_failure');
+    expect(order).toEqual(['saved', 'files', 'reload']);
+  });
+
+  it('stores an edit that is made while the files are dropped', async () => {
+    let edits = 0;
+    const stored = vi.fn();
+    saveBeforeReload(() => {
+      if (edits === 0) return null;
+      edits = 0;
+      stored();
+      return Promise.resolve(true);
+    });
+    unregister.mockImplementationOnce(async () => (edits = 1) > 0);
+    reload.mockImplementationOnce(() => expect(stored).toHaveBeenCalledOnce());
+
+    expect(await recoverStaleBundle('chunk_load_failure')).toBe(true);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('stays, and can recover later, when that edit cannot be stored', async () => {
+    unregister.mockImplementationOnce(async () => {
+      saveBeforeReload(async () => false);
+      return true;
+    });
+
+    expect(await recoverStaleBundle('chunk_load_failure')).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+
+    _resetSaversForTests();
+    expect(await recoverStaleBundle('chunk_load_failure')).toBe(true);
+  });
+
+  it('keeps the files when the connection drops while an edit is stored', async () => {
+    const done = saveBeforeReload(async () => {
+      Object.assign(navigator, { onLine: false });
+      done();
+      return true;
+    });
+
+    expect(await recoverStaleBundle('chunk_load_failure')).toBe(false);
+    expect(cacheDelete).not.toHaveBeenCalled();
+    expect(unregister).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  describe('with an edit that cannot be stored', () => {
+    const asks = (): boolean => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    beforeEach(() => {
+      saveBeforeReload(async () => false);
+    });
+
+    it('does not reload by itself, and can do so later', async () => {
+      const answers = await Promise.all([
+        recoverStaleBundle('chunk_load_failure'),
+        recoverStaleBundle('chunk_load_failure'),
+      ]);
+
+      expect(answers).toEqual([false, false]);
+      expect(reload).not.toHaveBeenCalled();
+      expect(cacheDelete).not.toHaveBeenCalled();
+
+      _resetSaversForTests();
+      expect(await recoverStaleBundle('chunk_load_failure')).toBe(true);
+    });
+
+    it.each([true, false])(
+      'asks once before a reload that the person starts, online: %s',
+      async (onLine) => {
+        vi.stubGlobal('navigator', { onLine, serviceWorker: undefined });
+        const asked: boolean[] = [];
+        reload.mockImplementationOnce(() => asked.push(asks(), asks()));
+
+        reloadApp('panel_retry');
+
+        await vi.waitFor(() => expect(asked).toEqual([true, false]));
+      }
     );
   });
 
@@ -215,6 +316,8 @@ describe('recoverStaleBundle with force', () => {
 
     expect(await recoverStaleBundle('error_boundary_chunk_load', { force: true })).toBe(true);
     expect(reload).toHaveBeenCalledTimes(1);
+    expect(unregister).not.toHaveBeenCalled();
+    expect(cacheDelete).not.toHaveBeenCalled();
   });
 
   it('drops the wasm cache when the caller asks (a full get-latest reload)', async () => {
@@ -253,9 +356,35 @@ describe('reloadApp', () => {
       serviceWorker: { getRegistrations: vi.fn().mockResolvedValue([{ unregister }]) },
     });
     reloadApp('dialog_chunk_load:HelpModal');
-    expect(reload).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(unregister).not.toHaveBeenCalled();
     expect(cacheDelete).not.toHaveBeenCalled();
+  });
+
+  it('keeps the files when the connection drops while the edits are stored', async () => {
+    const done = saveBeforeReload(async () => {
+      Object.assign(navigator, { onLine: false });
+      done();
+      return true;
+    });
+
+    reloadApp('dialog_chunk_load:HelpModal');
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect(unregister).not.toHaveBeenCalled();
+    expect(cacheDelete).not.toHaveBeenCalled();
+  });
+
+  it('stores waiting edits first, also offline', async () => {
+    vi.stubGlobal('navigator', { onLine: false, serviceWorker: undefined });
+    let finish = (_isStored: boolean): void => {};
+    reloadAfter('design:1', new Promise((resolve) => (finish = resolve)));
+
+    reloadApp('dialog_chunk_load:HelpModal');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(reload).not.toHaveBeenCalled();
+
+    finish(true);
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
   });
 });

@@ -128,7 +128,7 @@ describe('the chat bridge', () => {
         outcome: 'applied',
         summary: 'Create the missing designs',
       });
-      expect(undoStepOf('toolu_designs')).toBe(useHistoryStore.getState().past.at(-1)?.layout);
+      expect(undoStepOf('toolu_designs')).toBe(useHistoryStore.getState().past.at(-1)?.step);
     });
 
     it('does not take an edit made during the cleanup for its Undo step', async () => {
@@ -138,7 +138,7 @@ describe('the chat bridge', () => {
       });
       const [links, edit] = useHistoryStore.getState().past.slice(-2);
       expect(edit.layout.bins[0].linkedDesignId).toBe('plain');
-      expect(undoStepOf('toolu_designs')).toBe(links.layout);
+      expect(undoStepOf('toolu_designs')).toBe(links.step);
     });
   });
 
@@ -296,7 +296,9 @@ describe('the chat bridge', () => {
     const bridge = held.bridge as ChatBridge;
     const { layout } = useLayoutStore.getState();
     await bridge.apply(addBin, live);
-    expect(undoStepOf('toolu_add')).toEqual(layout);
+    const added = useHistoryStore.getState().past.at(-1);
+    expect(added?.layout).toEqual(layout);
+    expect(undoStepOf('toolu_add')).toBe(added?.step);
 
     const { width, depth } = layout.drawer;
     const result = await bridge.apply(

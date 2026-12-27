@@ -436,8 +436,6 @@ describe('two-line captions', () => {
   const blankVol = (): number => volOf(buildLabelPlate({ widthU: 1, text: '' }, NO_CHANNELS));
 
   it('engraves a caption the plate is too narrow to hold on one line', () => {
-    // The reported case: a fastener label that overruns a 1U plate. Before
-    // wrapping was allowed this shipped a blank plate.
     const engraved = volOf(
       buildLabelPlate({ widthU: 1, text: '5/16 x 3-1/4 Grade 8' }, NO_CHANNELS)
     );

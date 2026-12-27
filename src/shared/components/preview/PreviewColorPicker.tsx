@@ -12,7 +12,6 @@ interface PreviewColorPickerProps {
   onColorSelect: (color: string) => void;
 }
 
-/** Swatch grid for a 3D preview's colour popover; the caller supplies the palette. */
 export function PreviewColorPicker({
   colors,
   previewColor,

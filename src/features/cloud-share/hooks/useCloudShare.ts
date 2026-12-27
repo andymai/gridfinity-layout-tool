@@ -56,6 +56,7 @@ interface CloudShareState extends ShareRequestState {
 }
 
 interface CloudShareActions {
+  /** Resolves to true only when the layout is shared and its link is in the clipboard. */
   share: (permission?: SharePermission) => Promise<boolean>;
   updatePermission: (permission: SharePermission) => Promise<boolean>;
   remove: () => Promise<boolean>;
@@ -160,7 +161,7 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
   );
 
   const handleSuccess = useCallback(
-    (response: ShareResponse) => {
+    async (response: ShareResponse): Promise<boolean> => {
       finish({
         status: 'success',
         result: {
@@ -170,7 +171,6 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
           permission: response.permission,
         },
       });
-      announceToScreenReader(t('cloudShare.announce.sharedSuccess'));
 
       // Both describe the open layout.
       if (useLayoutStore.getState().activeLayoutId === targetLayoutId) {
@@ -178,8 +178,11 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
         mlTracking.trackQuality('shared');
       }
 
-      // Auto-copy URL
-      void copyToClipboard(response.url);
+      const linkCopied = await copyToClipboard(response.url);
+      announceToScreenReader(
+        t(linkCopied ? 'cloudShare.announce.sharedSuccess' : 'share.sharedSuccessfully')
+      );
+      return linkCopied;
     },
     [targetLayoutId, finish, announceToScreenReader, t]
   );
@@ -197,7 +200,7 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
   const handleError = useCallback(
     (err: ApiError | StorageError) => {
       const message = shareErrorMessage(err, t);
-      trackEvent('ui.shareFailed', { layoutId: '', error: `${err.code}: ${message}` });
+      trackEvent('ui.shareFailed', { error: `${err.code}: ${message}` });
       showError(message, err.code, 'retryAfter' in err ? err.retryAfter : undefined);
     },
     [showError, t]
@@ -291,12 +294,10 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
         const held = currentEntry(targetLayoutId)?.cloudShare;
         if (held && held.permission !== permission) {
           const changed = await changePermission(held, permission);
-          if (changed) void copyToClipboard(shareUrl(held.id));
-          return changed;
+          return changed && (await copyToClipboard(shareUrl(held.id)));
         }
         if (held) {
-          if (mountedRef.current) handleSuccess({ ...held, url: shareUrl(held.id) });
-          return mountedRef.current;
+          return mountedRef.current && (await handleSuccess({ ...held, url: shareUrl(held.id) }));
         }
 
         // The store holds only the open layout.
@@ -324,14 +325,12 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
           permission: result.value.permission,
         });
         const isShown = mountedRef.current;
-        if (isShown) {
-          handleSuccess(result.value);
-          trackEvent('ui.featureUsed', { feature: 'cloud_share' });
-        }
+        const linkCopied = isShown ? handleSuccess(result.value) : false;
+        if (isShown) trackEvent('ui.featureUsed', { feature: 'cloud_share' });
         await saved;
         // The layout, and with it the only place for the token, was deleted during the upload.
         if (!currentEntry(targetLayoutId)) await deleteShare(id, deleteToken);
-        return isShown;
+        return linkCopied;
       });
     },
     [

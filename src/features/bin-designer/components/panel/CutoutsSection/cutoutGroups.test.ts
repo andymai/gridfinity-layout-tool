@@ -112,8 +112,6 @@ describe('toArrangeUnits', () => {
         },
       }),
     ]);
-    // Grid grows +X/+Y from the master: 2 extra columns at 20mm and 1 extra
-    // row at 15mm past the master's 10x10 box.
     expect(unit.bounds).toEqual({ minX: 10, minY: 10, maxX: 60, maxY: 35 });
   });
 

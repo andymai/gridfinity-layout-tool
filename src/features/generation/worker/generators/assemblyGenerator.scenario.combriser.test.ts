@@ -166,8 +166,6 @@ describe('assembly generator (real WASM)', () => {
     assertStructurallyValid(bored);
     assertNoDegenerateTriangles(bored);
     assertWatertight(bored);
-    // Ten 8mm bores ~28mm deep: several cm3 gone, but the floor and front
-    // stay closed so the outer envelope is unchanged.
     expect(meshVolume(bored)).toBeLessThan(meshVolume(plain) - 8_000);
     const plainBox = boundingBox(plain.vertices);
     const boredBox = boundingBox(bored.vertices);

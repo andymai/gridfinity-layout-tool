@@ -9,11 +9,14 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type * as Blob from '@vercel/blob';
 import { BlobNotFoundError } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { shareReportKey } from '../_lib/redisKeys.js';
 
 const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
   getRedis: vi.fn(),
   head: vi.fn(),
+  incr: vi.fn(),
+  expire: vi.fn(),
   exec: vi.fn(),
 }));
 
@@ -31,8 +34,8 @@ vi.mock('@vercel/blob', async (importOriginal) => ({
 function redisWithPipeline() {
   return {
     pipeline: () => ({
-      incr: vi.fn(),
-      expire: vi.fn(),
+      incr: mocks.incr,
+      expire: mocks.expire,
       exec: mocks.exec,
     }),
   };
@@ -116,6 +119,9 @@ describe('report/[id]', () => {
     const res = await handle(VALID_ID, { reason: 'spam' });
     expect(res._status).toBe(200);
     expect((res._body as { success: boolean }).success).toBe(true);
+    const oneYearSeconds = 365 * 24 * 60 * 60;
+    expect(mocks.incr).toHaveBeenCalledExactlyOnceWith(shareReportKey(VALID_ID));
+    expect(mocks.expire).toHaveBeenCalledExactlyOnceWith(shareReportKey(VALID_ID), oneYearSeconds);
     expect(mocks.exec).toHaveBeenCalledTimes(1);
   });
 

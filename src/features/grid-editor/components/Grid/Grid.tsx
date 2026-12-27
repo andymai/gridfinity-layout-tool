@@ -23,6 +23,7 @@ import type { Bin, GridUnits } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { LazyPlacementBar, LazyPlacementLayer } from './lazyPlacement';
 import { IsometricPreview } from './lazyIsometricPreview';
+import { PlacementLoadFailure } from './PlacementLoadFailure';
 import { PlacementLoading } from './PlacementLoading';
 import { NewDesignBar } from '@/features/grid-editor/components/Grid/NewDesignBar';
 import { GridCanvas } from './GridCanvas';
@@ -40,6 +41,7 @@ import { GridToolbar } from './GridToolbar';
 import { RowLabels, ColumnLabels } from './GridAxisLabels';
 import { DrawerResizeHandles } from './DrawerResizeHandles';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { BackgroundMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { useCollabPresence } from '@/shared/hooks/useCollabPresence';
@@ -333,9 +335,9 @@ export function Grid({
 
           {/* Above the grid: the stash below collapses once its bin is placed, which would move the bar's buttons. */}
           {placing && (
-            <Suspense fallback={null}>
+            <BackgroundMountBoundary mountName="PlacementBar">
               <LazyPlacementBar />
-            </Suspense>
+            </BackgroundMountBoundary>
           )}
           {newDesignDraw && <NewDesignBar />}
 
@@ -430,9 +432,13 @@ export function Grid({
                   />
                   <Overlay cellSize={cellSize} gap={gap} />
                   {placing && (
-                    <Suspense fallback={<PlacementLoading />}>
+                    <BackgroundMountBoundary
+                      mountName="PlacementLayer"
+                      loading={<PlacementLoading />}
+                      fallback={<PlacementLoadFailure />}
+                    >
                       <LazyPlacementLayer gridRef={gridRef} cellSize={cellSize} gap={gap} />
-                    </Suspense>
+                    </BackgroundMountBoundary>
                   )}
                   {isCollaborative && collabOverlay && !resizingDrawer && (
                     <Suspense fallback={null}>{collabOverlay}</Suspense>

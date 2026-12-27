@@ -44,6 +44,7 @@ export function MobileCloudSharePanel({
 }) {
   const t = useTranslation();
   const [urlCopied, setUrlCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [localPermission, setLocalPermission] = useState<SharePermission>('view');
 
   const {
@@ -78,7 +79,7 @@ export function MobileCloudSharePanel({
   }, [urlCopied]);
 
   const handleShare = async () => {
-    await share(permission);
+    setLinkCopied(await share(permission));
   };
 
   const handleDelete = async () => {
@@ -162,7 +163,9 @@ export function MobileCloudSharePanel({
             </div>
 
             <div className="bg-surface rounded-lg p-3">
-              <p className="text-sm text-content-secondary mb-2">{t('toast.linkCopied')}</p>
+              {linkCopied && (
+                <p className="text-sm text-content-secondary mb-2">{t('toast.linkCopied')}</p>
+              )}
               <p className="text-xs text-content-tertiary break-all font-mono">{result.url}</p>
             </div>
 
@@ -174,7 +177,9 @@ export function MobileCloudSharePanel({
 
             <div className="flex gap-2">
               <Button variant="primary" onClick={handleCopyUrl} className="flex-1 py-3 rounded-lg">
-                {urlCopied ? t('common.copied') : t('mobile.layouts.copyLinkAgain')}
+                {urlCopied
+                  ? t('common.copied')
+                  : t(linkCopied ? 'mobile.layouts.copyLinkAgain' : 'share.copyLink')}
               </Button>
               <Button variant="secondary" onClick={onClose} className="flex-1 py-3 rounded-lg">
                 {t('common.done')}

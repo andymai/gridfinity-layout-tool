@@ -997,7 +997,7 @@ describe('hinged lid', () => {
           : box(3, hi - lo, zHi - zLo, { at: [across, along, (zLo + zHi) / 2] });
         try {
           const shared = intersect(bin as ValidSolid, probe);
-          if (!shared.ok) return 0;
+          if (!shared.ok) throw new Error('intersect failed');
           try {
             return (await solidVolumeMm3(shared.value)) / (await solidVolumeMm3(probe));
           } finally {
@@ -1052,7 +1052,7 @@ describe('hinged lid', () => {
       });
       try {
         const shared = intersect(bin as ValidSolid, probe);
-        if (!shared.ok) return 0;
+        if (!shared.ok) throw new Error('intersect failed');
         try {
           return (await solidVolumeMm3(shared.value)) / (await solidVolumeMm3(probe));
         } finally {

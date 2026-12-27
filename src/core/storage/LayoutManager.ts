@@ -43,6 +43,7 @@ import {
   storageNewerCopy,
 } from '@/core/result';
 import { classifyStorageError } from './errorUtils';
+import { inFolderOf } from './libraryFolders';
 import { findLibraryEntry, updateLibraryEntryAtIndex } from './libraryUtils';
 import { notifyLibraryChanged } from './librarySync';
 import { getLayoutStorageKey, loadLayoutResult } from './LayoutService';
@@ -149,6 +150,16 @@ async function saveLayoutInternal(
   return backend.saveAsync(key, layout);
 }
 
+interface SavedEntry {
+  readonly id: string;
+  /**
+   * `library` when the save brings a folder of its own, as a pulled layout
+   * does. That folder can be one that has not arrived yet. When storage already
+   * holds that save, another tab pulled it first, and its folder counts.
+   */
+  readonly folderFrom: 'stored' | 'library';
+}
+
 /**
  * `library` with the entries of the other layouts brought up to `stored`: an
  * entry that another tab saved later stays as stored, and an entry that only
@@ -156,24 +167,39 @@ async function saveLayoutInternal(
  * back to an older save, which would let a stale copy of that layout pass the
  * check in {@link saveLayoutAndLibrary}.
  *
- * @param savedId - The layout whose entry in `library` is the one to keep
+ * The folders come from `stored`, because folder operations write them there
+ * themselves: a list in `library` that differs is older, or could not be saved.
+ * So does the folder of an entry with the stored time. A folder delete that sync
+ * pulls moves layouts to the parent folder and leaves their times alone, so
+ * equal times do not mean equal folders.
+ *
+ * @param saved - The layout whose entry in `library` is the one to keep
  */
 function withStoredEntries(
   library: LayoutLibrary,
   stored: LayoutLibrary | null,
-  savedId?: string
+  saved?: SavedEntry
 ): LayoutLibrary {
   if (!stored) return library;
   const storedById = new Map(stored.entries.map((entry) => [entry.id, entry]));
   const entries = library.entries.map((entry) => {
     const storedEntry = storedById.get(entry.id);
-    return entry.id !== savedId && storedEntry && storedEntry.modifiedAt > entry.modifiedAt
-      ? storedEntry
+    if (!storedEntry) return entry;
+    const own = entry.id === saved?.id;
+    if (!own && storedEntry.modifiedAt > entry.modifiedAt) return storedEntry;
+    const sameSave = storedEntry.modifiedAt === entry.modifiedAt;
+    return sameSave || (own && saved.folderFrom === 'stored')
+      ? inFolderOf(entry, storedEntry)
       : entry;
   });
   const known = new Set(library.entries.map((entry) => entry.id));
   const onlyStored = stored.entries.filter((entry) => !known.has(entry.id));
-  return { ...library, entries: [...entries, ...onlyStored] };
+  const { folders: _older, ...rest } = library;
+  return {
+    ...rest,
+    entries: [...entries, ...onlyStored],
+    ...(stored.folders ? { folders: stored.folders } : {}),
+  };
 }
 
 /**
@@ -203,18 +229,18 @@ export async function saveLibraryOverStored(
  * for the layout describes.
  */
 async function saveLayoutAndLibrary(
-  layoutId: string,
+  saved: SavedEntry,
   layout: Layout,
   library: LayoutLibrary,
   undoes: (storedEntry: LayoutEntry) => boolean
 ): Promise<Result<LayoutLibrary, StorageError>> {
-  const key = getLayoutStorageKey(layoutId);
+  const key = getLayoutStorageKey(saved.id);
   const written = await tryCatchAsync(
     () =>
       indexedDB.saveLayoutAndIndex(key, layout, (stored) => {
-        const storedEntry = stored?.entries.find((entry) => entry.id === layoutId);
+        const storedEntry = stored?.entries.find((entry) => entry.id === saved.id);
         if (storedEntry && undoes(storedEntry)) return null;
-        return withStoredEntries(library, stored, layoutId);
+        return withStoredEntries(library, stored, saved);
       }),
     (error) => classifyStorageError(error, 'indexedDB')
   );
@@ -239,7 +265,7 @@ export function savePulledLayout(
   latestKnown: number
 ): Promise<Result<LayoutLibrary, StorageError>> {
   return saveLayoutAndLibrary(
-    layoutId,
+    { id: layoutId, folderFrom: 'library' },
     layout,
     library,
     (storedEntry) => storedEntry.modifiedAt > latestKnown
@@ -310,14 +336,13 @@ export async function saveLayoutWithMetadata(
     modifiedAt: stampAfter(Math.max(base, found.entry.modifiedAt), now),
     preview,
   });
-  const updatedEntry = updatedLibrary.entries[found.index];
 
   // The write runs also when this open fails. It opens the database again, and an
   // older copy in there would hide a save that only localStorage holds.
   const opened = (await backend.getStorageBackend()) === 'indexeddb';
   // A save other than the base came from another tab, after this copy was read.
   const saved = await saveLayoutAndLibrary(
-    layoutId,
+    { id: layoutId, folderFrom: 'stored' },
     layout,
     updatedLibrary,
     (storedEntry) => storedEntry.modifiedAt !== base
@@ -330,7 +355,7 @@ export async function saveLayoutWithMetadata(
 
   return ok({
     layoutId,
-    entry: updatedEntry,
+    entry: saved.value.entries[found.index],
     library: saved.value,
   });
 }

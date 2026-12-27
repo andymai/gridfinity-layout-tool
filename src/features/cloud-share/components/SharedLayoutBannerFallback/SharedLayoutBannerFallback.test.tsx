@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { reloadApp } from '@/shared/pwa/staleRecovery';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { useLayoutStore } from '@/core/store/layout';
+import { previewEdited } from '@/shared/utils/previewEdits';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import type * as StaleRecovery from '@/shared/pwa/staleRecovery';
 import { SharedLayoutBannerFallback } from './SharedLayoutBannerFallback';
@@ -58,6 +61,21 @@ describe('SharedLayoutBannerFallback', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reload' }));
     expect(reloaded).toBe('/');
+  });
+
+  it('gives the edits up only once the person agrees, so the browser does not ask again', () => {
+    const opened = createTestLayout({ name: 'Shared drawer' });
+    useSharedPreviewStore.getState().setSharedLayoutPreview(opened, 'Shared drawer');
+    useLayoutStore.setState({
+      activeLayoutId: SHARED_PREVIEW_ID,
+      layout: { ...opened, name: 'Mine' },
+    });
+    render(<SharedLayoutBannerFallback />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(previewEdited()).toBe(true);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reload' }));
+    expect(previewEdited()).toBe(false);
   });
 
   it('shows nothing while people edit the shared layout together, as the banner does', () => {

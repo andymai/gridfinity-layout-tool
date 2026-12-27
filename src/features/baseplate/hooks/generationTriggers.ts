@@ -123,9 +123,9 @@ export function selectGenerationTriggers(
       bp.overTile === true && bp.overTileHalfGrid === true
         ? (bp.overTileHalfGridSolidLeftover ?? false)
         : false,
-    // Folded out without a perimeter, matching buildFullParams and the mesh
-    // cache key: a stored flag on a rectangular plate cannot alter geometry, so
-    // toggling it must not trigger a regeneration. Uses the resolver's own
+    // Folded out without a perimeter, matching buildFullParams: a stored flag
+    // on a rectangular plate cannot alter geometry, so toggling it must not
+    // trigger a regeneration. Uses the resolver's own
     // predicate, since a large corner radius also yields a perimeter — keying
     // on the raw drawer outline would leave those plates stale on a toggle. The
     // `&&` short-circuits the (memoized) resolve+pad away entirely unless the

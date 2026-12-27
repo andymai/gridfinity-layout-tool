@@ -316,6 +316,8 @@ export function CutoutCanvas3D({
       cam.lookAt(binWidth / 2, binDepth / 2, 0);
       cam.updateProjectionMatrix();
       state.invalidate();
+      // The browser clears the board when it gives a lost context back.
+      state.gl.domElement.addEventListener('webglcontextrestored', () => state.invalidate());
     },
     [binWidth, binDepth]
   );

@@ -127,6 +127,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       leftIcon,
       rightIcon,
       touchTarget: touchTargetProp,
+      type = 'button',
       className,
       children,
       disabled,
@@ -140,6 +141,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         ref={ref}
+        type={type}
         disabled={isDisabled}
         className={cn(
           buttonVariants({ variant, size, iconOnly, fullWidth }),

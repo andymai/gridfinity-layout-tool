@@ -27,7 +27,6 @@ import { tessellateStage } from './pipeline/stages/tessellateStage';
 import { meshImprintStage } from './pipeline/stages/meshImprintStage';
 import { mergeBaseStage } from './pipeline/stages/mergeBaseStage';
 import type { PerfCollector } from './pipeline/perfCollector';
-import { normalizeSlant } from '@/shared/utils/slantPlan';
 
 /**
  * Throws if `params.cellMask` is present but malformed. Checks dimensions
@@ -93,13 +92,7 @@ export function generateBin(
   perfCollector?: PerfCollector
 ): MeshData {
   assertValidMask(params);
-  const ctx = createInitialContext(
-    normalizeSlant(params),
-    onProgress,
-    forExport,
-    signal,
-    perfCollector
-  );
+  const ctx = createInitialContext(params, onProgress, forExport, signal, perfCollector);
   const result = runPipeline(DEFAULT_PIPELINE, ctx);
 
   if (!result.mesh) {

@@ -6,6 +6,7 @@ import { layoutId as toLayoutId } from '@/core/types';
 import type { LayoutId } from '@/core/types';
 import { decodeChangeLink } from '@/shared/changes/changeLink';
 import { clearChangeLinkFromURL } from '@/shared/changes/changeLinkFragment';
+import { PREVIEW_KEPT } from '@/shared/utils/previewEdits';
 
 export type Failure =
   | 'update'
@@ -18,6 +19,8 @@ export type Failure =
 export type Opened =
   | { readonly kind: 'ready'; readonly changeSet: ChangeSet }
   | { readonly kind: 'failed'; readonly failure: Failure }
+  /** The person kept the open preview, so there is nothing to show. */
+  | { readonly kind: 'kept' }
   | { readonly kind: 'reloading' };
 
 export const FAILURE_KEYS = {
@@ -65,7 +68,10 @@ export async function openChangeSet(
   if (!known) return { kind: 'failed', failure: missing };
   if (useLayoutStore.getState().activeLayoutId !== target) {
     const switched = await switchLayout(target);
-    if (!isOk(switched)) return { kind: 'failed', failure: 'switchFailed' };
+    if (!isOk(switched)) {
+      if (switched.error === PREVIEW_KEPT) return { kind: 'kept' };
+      return { kind: 'failed', failure: 'switchFailed' };
+    }
   }
   return { kind: 'ready', changeSet };
 }

@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { getMe, signInUrl, signOut } from './sessionApi';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
+import { deleteAccount, getMe, signInUrl, signOut, UnansweredDeletionError } from './sessionApi';
 
 describe('sessionApi', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -74,6 +74,69 @@ describe('sessionApi', () => {
       fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
       await expect(signOut()).rejects.toThrow('500');
     });
+  });
+
+  describe('deleteAccount', () => {
+    it('resolves on 204', async () => {
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+      await expect(deleteAccount()).resolves.toBeUndefined();
+    });
+
+    it('names the account, because the cookie can belong to another one by now', async () => {
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+      await deleteAccount({ userId: 'u1', provider: 'google', email: 'a@x', signedInAt: 5 });
+      expect(fetchMock.mock.calls[0][1]).toMatchObject({
+        method: 'DELETE',
+        body: JSON.stringify({ userId: 'u1', signedInAt: 5 }),
+      });
+    });
+
+    it('gives up when no answer comes, because the dialog cannot be closed meanwhile', async () => {
+      const limit = new AbortController();
+      const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+      onTestFinished(() => void timeout.mockRestore());
+      const { promise, reject } = Promise.withResolvers<Response>();
+      limit.signal.addEventListener('abort', () => reject(new Error('timed out')));
+      fetchMock.mockReturnValueOnce(promise);
+      const answer = deleteAccount();
+      expect(fetchMock.mock.calls[0][1]).toMatchObject({ signal: limit.signal });
+      limit.abort();
+      await expect(answer).rejects.toThrow('timed out');
+    });
+
+    it('tells a request without an answer from a refused one', async () => {
+      const before = Date.now();
+      fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      const lost: unknown = await deleteAccount().catch((error: unknown) => error);
+      expect(lost).toBeInstanceOf(UnansweredDeletionError);
+      // The function on the server has 60 seconds.
+      expect((lost as UnansweredDeletionError).mayRunUntil).toBeGreaterThanOrEqual(before + 60_000);
+
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+      const refused: unknown = await deleteAccount().catch((error: unknown) => error);
+      expect(refused).not.toBeInstanceOf(UnansweredDeletionError);
+    });
+
+    it('sends the request in a browser without AbortSignal.timeout', async () => {
+      const native = Object.getOwnPropertyDescriptor(AbortSignal, 'timeout');
+      if (!native) throw new Error('jsdom has no AbortSignal.timeout to take away');
+      Reflect.deleteProperty(AbortSignal, 'timeout');
+      onTestFinished(() => void Object.defineProperty(AbortSignal, 'timeout', native));
+      vi.useFakeTimers();
+      onTestFinished(() => void vi.useRealTimers());
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+      await expect(deleteAccount()).resolves.toBeUndefined();
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
+
+    it.each([401, 429, 500])(
+      'throws on %i, because the account can still be there',
+      async (status) => {
+        fetchMock.mockResolvedValueOnce(new Response(null, { status }));
+        await expect(deleteAccount()).rejects.toThrow(String(status));
+      }
+    );
   });
 
   it('signInUrl returns the provider login path', () => {

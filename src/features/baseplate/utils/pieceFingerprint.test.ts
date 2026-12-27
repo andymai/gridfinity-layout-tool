@@ -438,9 +438,8 @@ describe('groupPiecesByFingerprint', () => {
     // parent.bl ≠ parent.tr (or parent.tl ≠ parent.br), the two pieces
     // need physically different radii at their single exterior corner, so
     // they cannot share a generated mesh — fingerprints must diverge.
-    // (Greptile review #5 suggested canonicalizing cornerRadii in the
-    // fingerprint; that would force a shared mesh and put the wrong radius
-    // at one of the world corners.)
+    // Canonical cornerRadii in the fingerprint would force a shared mesh and
+    // put the wrong radius at one of the world corners.
     const params = makeParams({
       width: 10,
       depth: 10,

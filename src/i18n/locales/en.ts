@@ -432,7 +432,10 @@ const en: Record<string, string> = {
   'account.deleteAccount.button': 'Delete account',
   'account.deleteAccount.description':
     'Permanently delete your account, every synced layout, and every synced bin design. Local copies on this device are kept.',
-  'account.deleteAccount.errorToast': "Couldn't delete your account: {message}",
+  'account.deleteAccount.errorToast':
+    "Couldn't delete your account. Check your connection, then try again in a minute.",
+  'account.deleteAccount.unfinished':
+    "Your account isn't completely deleted. Some of your files may still be on our servers. Sign in again, then delete your account once more.",
 
   // Multi-device sync toasts (engine + poller surface results here)
   'sync.conflictPulled': 'Layout updated from another device.',
@@ -462,6 +465,8 @@ const en: Record<string, string> = {
   'syncDialog.deleteAccount.localNoteUncounted':
     'Your local layouts and designs on this device will be kept. Clear your browser data if you want to remove them too.',
   'syncDialog.deleteAccount.confirm': 'Delete account',
+  'syncDialog.deleteAccount.deleting':
+    'Deleting your account. This can take a minute. Keep this page open.',
   'syncDialog.accountMismatch.title': 'Different account',
   'syncDialog.accountMismatch.message':
     'The {count} layouts and designs on this device were last linked to a different account. Add them to {account}, or discard?',
@@ -1051,6 +1056,8 @@ const en: Record<string, string> = {
   'share.banner.discardTitle': 'Discard shared layout?',
   'share.banner.discardMessage':
     "Any changes you made will be lost. You'll return to your previous layout.",
+  'share.banner.leaveMessage':
+    'Your changes to "{name}" are not saved. They will be lost when you open another layout.',
   'share.banner.discardConfirm': 'Discard',
   'share.banner.keepViewing': 'Keep viewing',
   'share.banner.viewingLayout': 'Viewing "{name}"',
@@ -1059,6 +1066,11 @@ const en: Record<string, string> = {
   'share.failedToShare': 'Failed to share',
   'share.sharedSuccessfully': 'Shared successfully!',
   'share.loadingShared': 'Loading shared layout...',
+  'share.problem.malformed': 'The link is damaged.',
+  'share.problem.newer-version': 'The link needs a newer version of the app.',
+  'share.problem.unsupported':
+    'This browser cannot open the link. Update the browser and try again.',
+  'share.problem.not-loaded': 'The link could not load. Open the link again.',
   'share.anyoneWithLinkCan': 'Anyone with link can',
   'share.anyoneWithLinkCanEdit': 'Anyone with link can edit',
   'share.anyoneWithLinkCanView': 'Anyone with link can view',
@@ -2040,6 +2052,7 @@ const en: Record<string, string> = {
   'toast.fillWithSize': 'Added {count} {width}×{depth} bins',
   'toast.binAddedToStash': 'Added {width}×{depth} to stash',
   'toast.linkCopied': 'Link copied to clipboard',
+  'toast.listCopyFailed': "Couldn't copy the list.",
   'toast.jsonCopied': 'JSON copied to clipboard',
   'toast.categoryAssigned_one': 'Category assigned to {count} bin',
   'toast.categoryAssigned_other': 'Category assigned to {count} bins',
@@ -7296,7 +7309,7 @@ const en: Record<string, string> = {
     'Run the Layout Tool in its own window, with an icon on your dock, taskbar or home screen.',
   'settings.general.installAppInstalled': 'You are using the installed app.',
   'settings.general.installAppInstalledInBrowser':
-    'The app is installed in this browser. Open it from its icon.',
+    'You installed the app from this browser. Open it from its icon. If you removed it, install it again from the menu of your browser.',
   'settings.general.installAppManual':
     'To install, use the install command in the menu of your browser. Not every browser has one.',
   'settings.general.startIn': 'Start in',
@@ -7833,6 +7846,7 @@ const en: Record<string, string> = {
   'askAi.history.confirmClear': 'Delete all saved chats?',
   'askAi.history.confirmNote': 'You cannot undo this.',
   'askAi.history.failed': 'The chat history did not change. Try again.',
+  'askAi.history.openFailed': 'This chat could not open.',
   'askAi.command.plan': 'Plan a drawer and open it as a preview',
   'askAi.command.planArgs': '<W>x<D> [what it holds]',
   'askAi.command.planNeedsSize':
