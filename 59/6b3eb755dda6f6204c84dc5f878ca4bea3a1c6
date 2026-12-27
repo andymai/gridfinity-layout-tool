@@ -1,0 +1,587 @@
+.claude/skills/ask-ai/SKILL.md
+  s_16e4c3aefa66e5::t_57630cba1ef32a 3,51,53,56,73,80,83
+.claude/skills/auth-and-sync/SKILL.md
+  s_bcf8548eff3923::t_b273d786e0f77e 15,21,24-25,28,35,57-58,71,74-76
+.claude/skills/bin-designer/SKILL.md
+  s_bcf8548eff3923::t_ddd2b01b504c67 3,20,22,34,47,52,102,106,113-114,153,158,160
+.claude/skills/content-and-seo/SKILL.md
+  s_37d1e98be2413d::t_5724278995258f 53,55,64
+.claude/skills/mesh-storage/SKILL.md
+  s_bcf8548eff3923::t_2c0ba667d25389 33
+.claude/skills/places/SKILL.md
+  s_92ac8ecdf864f5::t_2a4390b6f3ade6 12
+.claude/skills/share-api-collab/SKILL.md
+  s_92ac8ecdf864f5::t_c8c5026189dd75 3,18,21,25,33-35,38,42-45,51,53,68-69,81
+.github/workflows/ci.yml
+  s_bcf8548eff3923::t_82204b973d176f 530
+.gitignore
+  s_16e4c3aefa66e5::t_ad81178bfc6ace 126
+.greptile/files.json
+  s_bcf8548eff3923::t_de8c02c7c8f95a 23,27,31,35
+.oxlintrc.json
+  s_16e4c3aefa66e5::t_bf031a1bfefc21 1500,1519,1573,1575
+api/.greptile/config.json
+  s_bcf8548eff3923::t_c9021227a39aa0 16,21,31
+api/.greptile/files.json
+  s_bcf8548eff3923::t_2db4981736276c 3,7,11,15,19
+api/README.md
+  s_16e4c3aefa66e5::t_43df6be0935462 95,97,99,103,105,109,111,113,117,119,121,123,172,245,292
+api/_lib/assemblyValidation.crossBoundary.test.ts
+  s_92ac8ecdf864f5::t_c85042472de733 4
+api/_lib/contentFilter.test.ts
+  s_37d1e98be2413d::t_4ec9c4eb95237e 12
+api/_lib/importedMeshValidation.crossBoundary.test.ts
+  s_6730eb4d5ad4dc::t_eeec11ad25b3ce 4
+api/_lib/mcp/accountStore.ts
+  s_bcf8548eff3923::t_567dabb4e575cb 10
+api/_lib/mcp/accountTools.integration.test.ts
+  s_92ac8ecdf864f5::t_3e0c51a65f5748 30
+api/_lib/serverEvents.ts
+  s_16e4c3aefa66e5::t_2c94b8d58cfc63 3
+api/_lib/validation.test.ts
+  s_aa4b7d0016c241::t_74d58049fdbb97 13
+api/auth/README.md
+  s_37d1e98be2413d::t_4561857c7f59e2 105,116,137
+api/auth/_providers/github.ts
+  s_92ac8ecdf864f5::t_db98825be9f1ed 2,40
+api/auth/_providers/google.ts
+  s_92ac8ecdf864f5::t_1cacec3db82235 2
+api/auth/_providers/types.ts
+  s_92ac8ecdf864f5::t_cea582bfeb20e6 1,17
+api/auth/auth.test.ts
+  s_37d1e98be2413d::t_80c886fbe36363 11-12,25,95,249
+api/auth/callback/[provider].ts
+  s_37d1e98be2413d::t_3d68964120a9e4 2,9-11,17,23-27
+api/auth/login/[provider].ts
+  s_92ac8ecdf864f5::t_f249aff7dd2f95 2-7
+api/auth/logout.ts
+  s_bcf8548eff3923::t_51cc526693b6dd 2-7
+api/auth/me.ts
+  s_37d1e98be2413d::t_fcd7317ed1f808 2-9
+api/community.test.ts
+  s_bcf8548eff3923::t_1661c0de1a6520 2,21,25,30,36,50,54,67,81,93,958,976
+api/community.ts
+  s_670b01b60ad472::t_791adb68e0719c 2-7
+api/community/[id].test.ts
+  s_bcf8548eff3923::t_3e26d6c46a7a85 26-28,44,67,71,76,82,96,105,113,118,120
+api/community/[id].ts
+  s_16e4c3aefa66e5::t_770638ec0c91db 9-13,18-22,28-30
+api/community/page.test.ts
+  s_16e4c3aefa66e5::t_c2fecae3449333 13,21-22
+api/community/page.ts
+  s_16e4c3aefa66e5::t_52e37d5e3f5047 40-45
+api/community/prints.test.ts
+  s_16e4c3aefa66e5::t_aee107bbd9a305 14,20,34,52-54
+api/community/prints.ts
+  s_16e4c3aefa66e5::t_ac25c447c18118 17-21,29-32,41-42,47,60-63
+api/docs-ask.compact.test.ts
+  s_dceabde8cd345f::t_a159293a26c8c8 9,15-20,33,39,44,52,58
+api/docs-ask.stream.test.ts
+  s_0cdb0d9d5c1db8::t_5acb2c24137ac9 9-19,39,61,82,87,92,100
+api/docs-ask.test.ts
+  s_16e4c3aefa66e5::t_36061c6c4c9be3 14,20
+api/docs-ask.title.test.ts
+  s_dceabde8cd345f::t_de47013e871d33 5-8,32,49,57
+api/docs-ask.ts
+  s_bcf8548eff3923::t_ca329ce98b374f 4-12,27-36,45-51,58
+api/functionFiles.test.ts
+  s_6190e7ddd2b2ef::t_7c27af4f7bce59 1-37
+api/kofi-webhook.test.ts
+  s_37d1e98be2413d::t_3739636769f92a 30
+api/kofi-webhook.ts
+  s_16e4c3aefa66e5::t_248a6b16df3819 4-5,12-17,30
+api/liveblocks-auth.test.ts
+  s_37d1e98be2413d::t_88334748eeef7e 96
+api/liveblocks-auth.ts
+  s_92ac8ecdf864f5::t_9198618dd94fb0 3,12-13
+api/mcp.test.ts
+  s_16e4c3aefa66e5::t_44d78d38134c9e 21,27
+api/mcp.ts
+  s_92ac8ecdf864f5::t_000c2c4bd43fe3 1-2
+api/mcp/account.stepUp.test.ts
+  s_92ac8ecdf864f5::t_e514f3a6915a64 18,22,26,42
+api/mcp/account.test.ts
+  s_bcf8548eff3923::t_6922653b5362a9 10-14,27,32,55
+api/mcp/account.ts
+  s_92ac8ecdf864f5::t_2db97c6a736e8b 1-4
+api/meshes/[hash].test.ts
+  s_92ac8ecdf864f5::t_3f081e2d4e62c3 13,19,34-37
+api/meshes/[hash].ts
+  s_92ac8ecdf864f5::t_5cd2c183a80ec8 9-12,18-19,26-27
+api/ml-telemetry.test.ts
+  s_16e4c3aefa66e5::t_c0775d110dbe35 5,11-12
+api/ml-telemetry.ts
+  s_16e4c3aefa66e5::t_14cd84226e4807 124-127,148-150
+api/oauth/authorize.test.ts
+  s_92ac8ecdf864f5::t_7af489f5c1ad04 3,13,18,22-23
+api/oauth/authorize.ts
+  s_92ac8ecdf864f5::t_2e6dc17f43fd4c 2-6,14-16
+api/oauth/consent.ts
+  s_92ac8ecdf864f5::t_4a18427932367b 3-6,13-18,25
+api/oauth/grants.test.ts
+  s_92ac8ecdf864f5::t_457bbe5588411b 12,17-18
+api/oauth/grants.ts
+  s_92ac8ecdf864f5::t_bb7dc7b414b6e4 2-5,12
+api/oauth/metadata.ts
+  s_92ac8ecdf864f5::t_4a26464ca15bc6 2,7
+api/oauth/oauth.test.ts
+  s_92ac8ecdf864f5::t_748e62edd8f0d0 3,12,18
+api/oauth/proposals.test.ts
+  s_92ac8ecdf864f5::t_15e2d9fcbbeefe 11,15-16
+api/oauth/proposals.ts
+  s_92ac8ecdf864f5::t_4a1a84ddd3b42b 2-6,13
+api/oauth/token.ts
+  s_92ac8ecdf864f5::t_3c6de0ea5bc3ea 2-7
+api/oauth/versions.integration.test.ts
+  s_bcf8548eff3923::t_8089643861d733 41,46,49,71,76-81
+api/oauth/versions.test.ts
+  s_bcf8548eff3923::t_d200927468c877 11,15-16,20
+api/oauth/versions.ts
+  s_bcf8548eff3923::t_cb9fb3eef706e2 2-9,16
+api/report/[id].test.ts
+  s_16e4c3aefa66e5::t_0ce8f55bbedb69 18
+api/report/[id].ts
+  s_37d1e98be2413d::t_062ee2b08994fe 3-4,12-13
+api/scan-session.test.ts
+  s_92ac8ecdf864f5::t_b60abe2b1d290e 10,18
+api/scan-session.ts
+  s_92ac8ecdf864f5::t_5974f2ddfab003 3-4,12-14
+api/scan-session/[token].test.ts
+  s_eabd821adbd889::t_3a6c795070c7c6 28,34
+api/scan-session/[token].ts
+  s_eabd821adbd889::t_38b0425fed8e2e 2-3,10-11,21
+api/share.test.ts
+  s_16e4c3aefa66e5::t_307335ef457326 14-15,39-40,42,56,67,74
+api/share.ts
+  s_92ac8ecdf864f5::t_b670a2fc558fe8 3-4,13-18,24-25,39
+api/share/[id].test.ts
+  s_16e4c3aefa66e5::t_6165b00dd5226f 20-21,24,48-49,51,64,70
+api/share/[id].ts
+  s_16e4c3aefa66e5::t_e278343982d491 3,11-18,38
+api/supporters.test.ts
+  s_92ac8ecdf864f5::t_1fddd5ed032a1d 17,23
+api/supporters.ts
+  s_92ac8ecdf864f5::t_7c076e004876de 2-3,10-11
+api/supporters/me.test.ts
+  s_92ac8ecdf864f5::t_4c37d8577ae987 11-13,23,29,35
+api/supporters/me.ts
+  s_92ac8ecdf864f5::t_251d655bf20ea2 3-9,17,23
+api/sync/README.md
+  s_bcf8548eff3923::t_2cac232637a58f 108,114,128,173
+api/sync/_lib/requireSyncContext.test.ts
+  s_92ac8ecdf864f5::t_3662c56c3f4bee 12-14,18
+api/sync/_lib/requireSyncContext.ts
+  s_92ac8ecdf864f5::t_d92bb7c050a6cf 3-6
+api/sync/_lib/resourceHandler.test.ts
+  s_bcf8548eff3923::t_2845d80c613dd6 15-16,18,69,79,89,94,396,411,488,527,547,588
+api/sync/_lib/resourceHandler.ts
+  s_bcf8548eff3923::t_66c252ce762f00 15,25-34
+api/sync/account.test.ts
+  s_bcf8548eff3923::t_af5e8956abc16a 10,156,166,179,460,533,550,700,715,724,750,762,784,795,832
+api/sync/account.ts
+  s_bcf8548eff3923::t_d210ac9d87ffc3 3-6,31-32,38,44-49
+api/sync/baseplates/[id].test.ts
+  s_16e4c3aefa66e5::t_c5b27940149182 58,68,77
+api/sync/baseplates/[id].ts
+  s_92ac8ecdf864f5::t_b24d1228d1da8c 1-4
+api/sync/cutoutFolders/[id].test.ts
+  s_16e4c3aefa66e5::t_7d55a6cdaa8fef 57,67,76
+api/sync/cutoutFolders/[id].ts
+  s_92ac8ecdf864f5::t_fe72b4b227cb42 6-7
+api/sync/cutoutItems/[id].test.ts
+  s_16e4c3aefa66e5::t_fccd1346f2aa64 57,67,76
+api/sync/cutoutItems/[id].ts
+  s_92ac8ecdf864f5::t_9acddcc96854bf 6-7
+api/sync/designVersions/[id].test.ts
+  s_16e4c3aefa66e5::t_6e72d4a56f5d14 10-11,64,74,83
+api/sync/designVersions/[id].ts
+  s_92ac8ecdf864f5::t_bf204ded259177 1-7
+api/sync/designs/[id].test.ts
+  s_16e4c3aefa66e5::t_d0ffab21259478 9-11,64,74,83
+api/sync/designs/[id].ts
+  s_92ac8ecdf864f5::t_0be9130aa67eb8 1-7
+api/sync/export.test.ts
+  s_16e4c3aefa66e5::t_1deddffc408359 3,46,56,65,148,354
+api/sync/export.ts
+  s_16e4c3aefa66e5::t_0b6b184d644e56 3-5,11-15
+api/sync/folders/[id].test.ts
+  s_16e4c3aefa66e5::t_968f3bbf8c4de0 57,67,76
+api/sync/folders/[id].ts
+  s_92ac8ecdf864f5::t_4446c5ac646b68 1-3
+api/sync/layouts/[id].test.ts
+  s_16e4c3aefa66e5::t_dcf44aa3b9e936 63,73,82,515,558,574
+api/sync/layouts/[id].ts
+  s_16e4c3aefa66e5::t_8d4d65a74d7838 1-3
+api/sync/manifest.test.ts
+  s_37d1e98be2413d::t_f1dac80d7b6579 42,52,110,258
+api/sync/manifest.ts
+  s_37d1e98be2413d::t_822d533023d325 2-7
+api/sync/settings/[id].test.ts
+  s_16e4c3aefa66e5::t_2ccc62665e8b27 57,67,76
+api/sync/settings/[id].ts
+  s_92ac8ecdf864f5::t_a09ba3887a208f 6-7
+api/trace-token.test.ts
+  s_980381f61d66a1::t_cdb5bbc66f05be 9,17
+api/trace-token.ts
+  s_980381f61d66a1::t_853d5cf3b583e6 2-6,13-14
+apps/docs/getting-started/ask-ai.md
+  s_16e4c3aefa66e5::t_14f1a109e3fe38 15
+apps/docs/introduction/your-data.md
+  s_16e4c3aefa66e5::t_9f5356106994c4 18,22-24,26,33,35
+apps/docs/sharing/accounts-and-sync.md
+  s_16e4c3aefa66e5::t_517ffe44c0b65d 13
+apps/docs/sharing/community.md
+  s_37d1e98be2413d::t_c06336245ef708 11-12
+apps/docs/sharing/share-links.md
+  s_bcf8548eff3923::t_fe925cbc345220 11,17
+docs/label-icons.md
+  s_92ac8ecdf864f5::t_7d0b2c925538c9 99
+scripts/backfill-ml-ttls.ts
+  s_92ac8ecdf864f5::t_0d7cb7f99d6314 14-17
+scripts/build-agent-server.ts
+  s_92ac8ecdf864f5::t_a2820367a34195 4,16
+scripts/build-agent-skill.ts
+  s_eabd821adbd889::t_560f099d23c9d6 16
+scripts/check-docker-parity.test.ts
+  s_bcf8548eff3923::t_d4fa1e84a065fe 5
+scripts/community-admin/README.md
+  s_37d1e98be2413d::t_95d108423df9e4 99,144
+scripts/community-admin/__tests__/assets.test.ts
+  s_92ac8ecdf864f5::t_f445898402af67 2-4,11,16
+scripts/community-admin/__tests__/denylist.test.ts
+  s_92ac8ecdf864f5::t_ac373b406ec18c 159
+scripts/community-admin/__tests__/feature.test.ts
+  s_bcf8548eff3923::t_3abc44fcdc11d0 2-3,12
+scripts/community-admin/__tests__/hide.test.ts
+  s_92ac8ecdf864f5::t_54c183ce8f6994 2-3,13
+scripts/community-admin/__tests__/inspect.test.ts
+  s_92ac8ecdf864f5::t_9ea5252ee3e165 2-3,12
+scripts/community-admin/__tests__/list.test.ts
+  s_92ac8ecdf864f5::t_4d3b8cb9dd60f7 2-3,12
+scripts/community-admin/__tests__/purge.test.ts
+  s_37d1e98be2413d::t_06830f7c5ca5d4 2-3,14,18,27,36
+scripts/community-admin/__tests__/restore.test.ts
+  s_92ac8ecdf864f5::t_57d840e86e571f 2-3,12
+scripts/community-admin/commands/denylist.ts
+  s_92ac8ecdf864f5::t_26ab8f315d840a 1,6,11
+scripts/community-admin/commands/feature.ts
+  s_bcf8548eff3923::t_ec282c43b0789d 1,5-6,10
+scripts/community-admin/commands/hide.ts
+  s_92ac8ecdf864f5::t_0fdc327903771e 1,6-7
+scripts/community-admin/commands/inspect.ts
+  s_92ac8ecdf864f5::t_67394efa37bc3a 1-3
+scripts/community-admin/commands/list.ts
+  s_92ac8ecdf864f5::t_a7a54e4710ee19 2-4
+scripts/community-admin/commands/purge.ts
+  s_37d1e98be2413d::t_73cb885539cc48 1-5
+scripts/community-admin/commands/restore.ts
+  s_92ac8ecdf864f5::t_470d59f3fcd07c 1,6,11
+scripts/community-admin/commands/undenylist.ts
+  s_92ac8ecdf864f5::t_d53e3e8f727d8b 1
+scripts/community-admin/lib/assets.ts
+  s_92ac8ecdf864f5::t_837ecf28a959a0 1-2
+scripts/docs-ask-eval/appFixtures.ts
+  s_16e4c3aefa66e5::t_2f0f7992edc54d 18
+scripts/docs-ask-eval/checks.test.ts
+  s_82fbee2b0a2dac::t_ef8d1c3cbb33e2 2-5
+scripts/docs-ask-eval/checks.ts
+  s_92ac8ecdf864f5::t_72c5fd18063aba 2-6
+scripts/docs-ask-eval/golden.ts
+  s_5dc26f4f007d08::t_72e16f85e0b2a2 12
+scripts/docs-ask-eval/judge.ts
+  s_16e4c3aefa66e5::t_1e81df32da2691 4-6
+scripts/docs-ask-eval/readerFixtures.ts
+  s_92ac8ecdf864f5::t_ca70f1c6269aca 1
+scripts/docs-ask-eval/run.ts
+  s_16e4c3aefa66e5::t_0e1345cc067510 15,22,32-38,45-52
+scripts/docsAskCorpus.test.ts
+  s_72518674e5096c::t_9f98ad2f13e42f 5-6
+scripts/docsAskCorpus.ts
+  s_92ac8ecdf864f5::t_e757908d7ccab1 6-8
+scripts/restore-supporter-messages.core.test.ts
+  s_92ac8ecdf864f5::t_ab6654ceb8c074 2
+scripts/restore-supporter-messages.core.ts
+  s_92ac8ecdf864f5::t_25af58d710dedf 6
+scripts/restore-supporter-messages.ts
+  s_92ac8ecdf864f5::t_e93ba2a60abb79 11-12
+scripts/seed-supporters.core.ts
+  s_92ac8ecdf864f5::t_87204634787957 15
+scripts/seed-supporters.ts
+  s_92ac8ecdf864f5::t_e2e03496a2d277 26
+scripts/sync-admin/README.md
+  s_92ac8ecdf864f5::t_5f1ec0ae8d6eca 93
+scripts/sync-admin/commands/tombstones.ts
+  s_92ac8ecdf864f5::t_baf2b2dd91e998 1
+scripts/sync-admin/lib/findings.ts
+  s_92ac8ecdf864f5::t_c71ab7ab0bc0a5 1
+scripts/sync-admin/lib/inventory.ts
+  s_37d1e98be2413d::t_65f967e3a4fd6b 3-4
+scripts/sync-admin/lib/kinds.ts
+  s_92ac8ecdf864f5::t_ad0e7ad47bfd79 8
+scripts/sync-admin/lib/reverify.ts
+  s_92ac8ecdf864f5::t_3b57a862db7033 3
+scripts/sync-admin/lib/suggest.ts
+  s_37d1e98be2413d::t_9601ebbbdff3a3 1
+scripts/sync-admin/lib/types.ts
+  s_92ac8ecdf864f5::t_3cc387b68d2bd3 1
+services/trace/README.md
+  s_980381f61d66a1::t_89a54433564511 30
+services/trace/tests/test_tokens.py
+  s_eabd821adbd889::t_e837bbc4579444 8
+services/trace/trace_service/tokens.py
+  s_eabd821adbd889::t_74b45f59618685 3
+src/core/api/mapApiError.ts
+  s_92ac8ecdf864f5::t_f66605290a9af7 6-7,27,54-55
+src/core/api/share.ts
+  s_92ac8ecdf864f5::t_540881ee517aea 75,83-84
+src/core/cqrs/validation/schemas.ts
+  s_16e4c3aefa66e5::t_2418bf4933d6fe 370
+src/core/logger.ts
+  s_92ac8ecdf864f5::t_129f1056592c85 7
+src/core/sync/adapters/layoutAdapter.ts
+  s_bcf8548eff3923::t_de98d198a1598c 110
+src/core/sync/adapters/settingsAdapter.ts
+  s_92ac8ecdf864f5::t_2130f847e483bc 16
+src/core/sync/payloadKey.test.ts
+  s_16e4c3aefa66e5::t_e827b6d1fdd2f0 36
+src/core/sync/payloadKey.ts
+  s_92ac8ecdf864f5::t_3768466841e5cd 15
+src/features/baseplate/sync/baseplateAdapter.ts
+  s_bcf8548eff3923::t_2af2bb1a9ca75b 52
+src/features/bin-designer/README.md
+  s_bcf8548eff3923::t_10d3198463a327 184,474
+src/features/bin-designer/constants/gridfinity.ts
+  s_19c1e8547e0d4e::t_9d42b38baef3da 61,200
+src/features/bin-designer/constants/paramMigrationHelpers.ts
+  s_92ac8ecdf864f5::t_e7f547149f013a 20
+src/features/bin-designer/index.ts
+  s_bcf8548eff3923::t_82c7b7dc12b8c5 46
+src/features/bin-designer/library/libraryTypes.ts
+  s_92ac8ecdf864f5::t_cf1bfb61e4a64f 36,39
+src/features/bin-designer/types/cutout.ts
+  s_37d1e98be2413d::t_374b817fdde9e7 177,181,407,424,860
+src/features/bin-designer/types/lid.ts
+  s_bcf8548eff3923::t_9b31d0061b65a2 26,1880
+src/features/bin-designer/utils/tags.ts
+  s_92ac8ecdf864f5::t_0612ab9ddd970c 5
+src/features/cloud-share/README.md
+  s_16e4c3aefa66e5::t_404a09d3847894 55
+src/features/cloud-share/hooks/useCloudShare.ts
+  s_16e4c3aefa66e5::t_6cc6ff9c48c768 59
+src/features/community/README.md
+  s_16e4c3aefa66e5::t_950b1c346851c7 3,9,121,159
+src/features/community/api/client.ts
+  s_5e58a55c94f8eb::t_387c5854761b20 197
+src/features/community/components/PublishDialog/PublishForm.tsx
+  s_5e58a55c94f8eb::t_9d7206d7cff631 20
+src/features/community/store/browseFilters.crossBoundary.test.ts
+  s_92ac8ecdf864f5::t_be8565955d7dc8 4,10-11
+src/features/community/store/browseFilters.ts
+  s_37d1e98be2413d::t_4ed23d61e34aad 136
+src/features/community/utils/displayName.ts
+  s_37d1e98be2413d::t_ed2851086f1a0b 3
+src/features/community/utils/similarDesigns.ts
+  s_92ac8ecdf864f5::t_f221de2d5cb542 45
+src/features/design-linking/hooks/importedFootprint.ts
+  s_bcf8548eff3923::t_3e23307834c374 72
+src/features/supporters/README.md
+  s_92ac8ecdf864f5::t_8da79ae93c3685 149,204
+src/features/supporters/constants.test.ts
+  s_92ac8ecdf864f5::t_06812125121b45 2
+src/features/supporters/constants.ts
+  s_92ac8ecdf864f5::t_b8a45a3dda7a45 5,18
+src/shared/analytics/mlTelemetry/computations.ts
+  s_92ac8ecdf864f5::t_18ec411a37317a 92
+src/shared/constants/labelPlates.ts
+  s_bcf8548eff3923::t_ee8acbe8884153 403
+src/shared/generation/meshAsset.ts
+  s_92ac8ecdf864f5::t_05c7ab1af5eb10 100,110
+src/shared/generation/meshFile.ts
+  s_92ac8ecdf864f5::t_74be55801996b0 22-23,51
+src/shared/hooks/useCommunityRouting.ts
+  s_92ac8ecdf864f5::t_ad1b8807c8477b 21
+src/shared/types/community.test.ts
+  s_92ac8ecdf864f5::t_cb3e7b8d67f746 4-5,12-13
+src/shared/types/community.ts
+  s_37d1e98be2413d::t_79cd8d485e9063 5,30,48,55,89,148
+src/shared/types/communityPrint.test.ts
+  s_37d1e98be2413d::t_eafb4d3547ece4 19,23
+src/shared/types/communityPrint.ts
+  s_37d1e98be2413d::t_5be92e398fa6f9 10
+src/shared/types/communityPrinters.ts
+  s_c6f74ba3ee2837::t_41b42ef54419bf 20
+src/shared/utils/communityExampleParamHashes.drift.test.ts
+  s_92ac8ecdf864f5::t_b4e56b198cfe93 4,14-17
+src/shared/utils/communityLowEffort.crossBoundary.test.ts
+  s_92ac8ecdf864f5::t_31057efac863c6 5,15
+src/shared/utils/communityLowEffort.ts
+  s_92ac8ecdf864f5::t_3e4519b7e88807 8
+src/shared/utils/communityTechniques.crossBoundary.test.ts
+  s_92ac8ecdf864f5::t_f9de112ab651f8 5,13
+src/shared/utils/communityTechniques.ts
+  s_92ac8ecdf864f5::t_685c14da88d5be 6
+src/shared/utils/cutoutTrapezoid.ts
+  s_92ac8ecdf864f5::t_80abd7a8876f1b 20
+src/shared/utils/rimFillet.test.ts
+  s_92ac8ecdf864f5::t_09a413c800311e 4
+src/shared/utils/roomLinkStamp.ts
+  s_92ac8ecdf864f5::t_142a7736bd4d07 20
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_aa4b7d0016c241::t_e1f9981d97fc1b 17
+vitest.config.ts
+  s_16e4c3aefa66e5::t_f9cf7b59cb0d04 248
+apps/docs/reference/ai-assistants.md
+  s_0cdb0d9d5c1db8::t_93cff41b138d4b 11-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "596b3eb755dda6f6204c84dc5f878ca4bea3a1c6",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_5e58a55c94f8eb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04c7d816-c340-4dc5-ab1d-b0d2f8e39209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_6190e7ddd2b2ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5cf8c6b2-ce18-4bed-8a06-87cc41e46036",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_670b01b60ad472": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d811d3c3-f82c-4452-b536-2f882b829ea8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_6730eb4d5ad4dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97ecf1d2-4286-4721-9420-e6b9efe74252",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_72518674e5096c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0a3a0509-c5ec-4bb5-afb7-69b2ed1c5d62",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_82fbee2b0a2dac": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55b4932c-fcec-49c2-9f5f-d1bd33ed0d94",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_980381f61d66a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dd4715c0-2021-4257-a593-6dd880696dd4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_eabd821adbd889": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33d58f0c-3b71-4f70-9387-14286c21bd0b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
