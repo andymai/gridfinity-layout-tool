@@ -110,21 +110,3 @@ export interface CommandDefShape<
     draft: AggregateDraft[A]
   ) => void;
 }
-
-/**
- * Minimal structural shape required for a value to act as a command def
- * in a heterogeneous collection (e.g. the registry array).
- *
- * We intentionally do NOT use `CommandDefShape<string, unknown, ...>` as
- * the constraint: function-arg contravariance would block concrete defs
- * (whose `handle` takes a narrower payload) from being assignable. The
- * static parts (`type`, `aggregate`, `emitted`) are enough to drive
- * registry assembly and `Mutations<R>` derivation; the function fields
- * are accessed via the preserved literal type, not via this constraint.
- */
-export interface AnyCommandDef {
-  readonly type: string;
-  readonly aggregate: AggregateName;
-  readonly emitted: string;
-  readonly schemaVersion: number;
-}

@@ -446,15 +446,3 @@ export async function deleteShare(
     )
   );
 }
-
-/**
- * Report a share for inappropriate content.
- */
-export async function reportShare(
-  id: string,
-  reason?: string
-): Promise<Result<{ success: true; message: string }, ApiError>> {
-  return withNetworkErrors(() =>
-    requestShare(`/api/report/${id}`, jsonInit('POST', { reason }), isSuccessMessage)
-  );
-}

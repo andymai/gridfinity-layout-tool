@@ -36,9 +36,6 @@ export interface DimensionComparison {
 
 // Sync Types
 
-/** Direction of dimension sync */
-export type SyncDirection = 'design-to-bin' | 'bin-to-design';
-
 /** Result of sync eligibility check for a bin */
 export interface SyncEligibility {
   /** Bin ID */
@@ -58,20 +55,6 @@ export interface SyncResult {
   /** Total bins that were linked before sync attempt */
   readonly totalLinked: number;
 }
-
-// Linking Operation Types
-
-/** Types of linking operations for tracking/analytics */
-export type LinkingOperationType =
-  | 'link'
-  | 'unlink'
-  | 'sync'
-  | 'create-from-bin'
-  | 'edit-design'
-  | 'place-from-palette';
-
-/** Entry point where linking operation was initiated */
-export type LinkingEntryPoint = 'context-menu' | 'inspector' | 'custom-bins-palette';
 
 // UI State Types
 
@@ -134,16 +117,4 @@ export interface PendingLinkDesignState {
   };
   /** Bin height for mismatch warning display */
   readonly binHeight: number;
-}
-
-// Summary Types
-
-/** Summary of bins linked to a specific design */
-export interface DesignLinkedBinsSummary {
-  readonly designId: DesignId;
-  readonly designName: string;
-  readonly linkedBinCount: number;
-  readonly linkedBinIds: BinId[];
-  /** True if any linked bin has dimensions that don't match the design */
-  readonly hasDimensionMismatch: boolean;
 }

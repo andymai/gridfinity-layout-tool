@@ -24,7 +24,6 @@ import {
   methodNotAllowed,
   getBaseUrl,
   shareHashKey,
-  shareReportKey,
   shareLastAccessedKey,
   sharePermissionKey,
   SHARE_LAST_ACCESSED_TTL_SECONDS,
@@ -396,7 +395,6 @@ async function handleDelete(
     if (redis) {
       await redis.del(
         shareHashKey(_id),
-        shareReportKey(_id),
         shareLastAccessedKey(_id),
         sharePermissionKey(_id),
         sharePermissionVersionKey(_id)

@@ -46,7 +46,6 @@ export type {
   LayoutSnapshotTrigger,
   QualitySignal,
   LayoutQualityTier,
-  DrawerPurpose,
 } from './types';
 
 export { getBufferSize } from './eventBuffer';
