@@ -6,13 +6,17 @@ import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE } from '../constants/defau
 import { THUMBNAIL_VERSION } from '../types';
 import type { SavedDesign } from '../types';
 import { regenerateThumbnail } from '../utils/thumbnailRegenerator';
-import { updateDesignThumbnail } from '../storage/DesignerStorage';
+import { loadDesign, updateDesignThumbnail } from '../storage/DesignerStorage';
 import { useDesignerStore } from '../store';
+import { PREEMPTED_BY_EDITOR } from '../utils/editorIdle';
 import { loadRegistry } from '../store/customBinRegistry';
 import { useThumbnailRegeneration } from './useThumbnailRegeneration';
 
 vi.mock('../utils/thumbnailRegenerator', () => ({ regenerateThumbnail: vi.fn() }));
-vi.mock('../storage/DesignerStorage', () => ({ updateDesignThumbnail: vi.fn() }));
+vi.mock('../storage/DesignerStorage', () => ({
+  loadDesign: vi.fn(),
+  updateDesignThumbnail: vi.fn(),
+}));
 vi.mock('./useDesignThumbnail', () => ({ updateThumbnailCache: vi.fn() }));
 
 const listed: SavedDesign = {
@@ -35,13 +39,16 @@ describe('useThumbnailRegeneration', () => {
     setEditor('idle');
     vi.mocked(regenerateThumbnail).mockReset();
     vi.mocked(regenerateThumbnail).mockResolvedValue('data:image/webp;base64,FAKE');
-    vi.mocked(updateDesignThumbnail).mockResolvedValue(ok(listed));
+    vi.mocked(loadDesign).mockImplementation((id) => Promise.resolve(ok({ ...listed, id })));
+    vi.mocked(updateDesignThumbnail).mockImplementation((id, thumbnail) =>
+      Promise.resolve(ok({ ...listed, id, thumbnail, thumbnailVersion: THUMBNAIL_VERSION }))
+    );
   });
 
   it('draws a design again once the editor build that cancelled its picture ends', async () => {
     vi.mocked(regenerateThumbnail).mockImplementationOnce(() => {
       setEditor('generating');
-      return Promise.resolve(null);
+      return Promise.resolve(PREEMPTED_BY_EDITOR);
     });
     const onUpdated = vi.fn();
     renderHook(() => useThumbnailRegeneration([listed], onUpdated));
@@ -54,6 +61,86 @@ describe('useThumbnailRegeneration', () => {
       expect(onUpdated).toHaveBeenCalledWith('d1', 'data:image/webp;base64,FAKE');
     });
     expect(regenerateThumbnail).toHaveBeenCalledTimes(2);
+  });
+
+  it('draws a design again when the editor build has ended before the hook looks', async () => {
+    vi.mocked(regenerateThumbnail).mockResolvedValueOnce(PREEMPTED_BY_EDITOR);
+    const onUpdated = vi.fn();
+    const designs = [listed];
+    renderHook(() => useThumbnailRegeneration(designs, onUpdated));
+    await waitFor(() => {
+      expect(onUpdated).toHaveBeenCalledWith('d1', 'data:image/webp;base64,FAKE');
+    });
+    expect(regenerateThumbnail).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up on a design that cannot be drawn, though the editor builds just then', async () => {
+    vi.mocked(regenerateThumbnail).mockImplementationOnce(() => {
+      setEditor('generating');
+      setTimeout(() => setEditor('idle'), 0);
+      return Promise.resolve(null);
+    });
+    const onUpdated = vi.fn();
+    const designs = [listed, { ...listed, id: designId('d2') }];
+    renderHook(() => useThumbnailRegeneration(designs, onUpdated));
+    await waitFor(() => {
+      expect(onUpdated).toHaveBeenCalledWith('d2', 'data:image/webp;base64,FAKE');
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(regenerateThumbnail).toHaveBeenCalledTimes(2);
+    expect(onUpdated).toHaveBeenCalledTimes(1);
+  });
+
+  describe('a design saved again while its picture waits', () => {
+    const params = { ...DEFAULT_BIN_PARAMS, width: 3 };
+    const edited: SavedDesign = { ...listed, params, updatedAt: '2026-10-19T00:00:00.000Z' };
+    const designs = [listed];
+
+    it('draws the newer save when it tries again', async () => {
+      vi.mocked(regenerateThumbnail).mockImplementationOnce(() => {
+        vi.mocked(loadDesign).mockResolvedValue(ok(edited));
+        return Promise.resolve(PREEMPTED_BY_EDITOR);
+      });
+      const onUpdated = vi.fn();
+      renderHook(() => useThumbnailRegeneration(designs, onUpdated));
+
+      await waitFor(() => expect(onUpdated).toHaveBeenCalled());
+      expect(regenerateThumbnail).toHaveBeenLastCalledWith(params, expect.anything());
+      expect(updateDesignThumbnail).toHaveBeenCalledExactlyOnceWith(
+        'd1',
+        'data:image/webp;base64,FAKE',
+        params
+      );
+    });
+
+    it('draws again when storage refuses the picture of the older params', async () => {
+      vi.mocked(updateDesignThumbnail).mockImplementationOnce(() => {
+        vi.mocked(loadDesign).mockResolvedValue(ok(edited));
+        return Promise.resolve(ok(edited));
+      });
+      vi.mocked(regenerateThumbnail).mockResolvedValueOnce('data:image/webp;base64,OLDER');
+      const onUpdated = vi.fn();
+      renderHook(() => useThumbnailRegeneration(designs, onUpdated));
+
+      await waitFor(() => expect(onUpdated).toHaveBeenCalled());
+      expect(onUpdated).toHaveBeenCalledExactlyOnceWith('d1', 'data:image/webp;base64,FAKE');
+      expect(regenerateThumbnail).toHaveBeenLastCalledWith(params, expect.anything());
+    });
+
+    it('shows the picture that the newer save brought', async () => {
+      vi.mocked(regenerateThumbnail).mockImplementationOnce(() => {
+        vi.mocked(loadDesign).mockResolvedValue(
+          ok({ ...edited, thumbnail: 'captured', thumbnailVersion: THUMBNAIL_VERSION })
+        );
+        return Promise.resolve(PREEMPTED_BY_EDITOR);
+      });
+      const onUpdated = vi.fn();
+      renderHook(() => useThumbnailRegeneration(designs, onUpdated));
+
+      await waitFor(() => expect(onUpdated).toHaveBeenCalledWith('d1', 'captured'));
+      expect(regenerateThumbnail).toHaveBeenCalledTimes(1);
+      expect(updateDesignThumbnail).not.toHaveBeenCalled();
+    });
   });
 
   it('goes on to the next design after a picture that fails with the editor idle', async () => {

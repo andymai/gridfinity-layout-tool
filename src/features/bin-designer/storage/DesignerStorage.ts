@@ -858,17 +858,20 @@ export function detachVariant(variantId: DesignId): Promise<Result<SavedDesign, 
  *
  * @param id - The design ID
  * @param thumbnail - The new thumbnail data URL
- * @returns A `Result` with the updated `SavedDesign` on success
+ * @param drawnFrom - The params in the picture. A design that holds others by
+ *   now keeps the thumbnail it has.
+ * @returns A `Result` with the design as stored on success
  */
 export function updateDesignThumbnail(
   id: DesignId,
-  thumbnail: string
+  thumbnail: string,
+  drawnFrom?: BinParams
 ): Promise<Result<SavedDesign, StorageError>> {
-  return updateInSaveOrder(id, (current) => ({
-    ...current,
-    thumbnail,
-    thumbnailState: 'fresh',
-  }));
+  return updateInSaveOrder(id, (current) =>
+    drawnFrom && !sameJson(current.params, drawnFrom)
+      ? null
+      : { ...current, thumbnail, thumbnailState: 'fresh' }
+  );
 }
 /**
  * Create a new design with default parameters and save it to IndexedDB.

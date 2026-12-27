@@ -14,7 +14,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
-import { ok, err, storageUnavailable } from '@/core/result';
+import { ok, err, isOk, storageNotFound, storageUnavailable } from '@/core/result';
 import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE } from '../constants/defaults';
 import { THUMBNAIL_VERSION } from '../types';
 import type { SavedDesign } from '../types';
@@ -26,6 +26,7 @@ vi.mock('../utils/thumbnailRegenerator', () => ({
 
 vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({
   listDesigns: vi.fn(),
+  loadDesign: vi.fn(),
   updateDesignThumbnail: vi.fn(),
 }));
 
@@ -63,6 +64,8 @@ import { trackEvent } from '@/shared/analytics/posthog';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useSyncStatusStore } from '@/core/sync/status';
 import { useDesignerStore } from '../store/designer';
+import { useDesignPreviewStore } from '../store/designPreview';
+import { PREEMPTED_BY_EDITOR } from '../utils/editorIdle';
 import { useBackgroundThumbnailRegen, __resetForTests } from './useBackgroundThumbnailRegen';
 import { resetAllStores } from '@/test/testUtils';
 
@@ -176,7 +179,15 @@ describe('useBackgroundThumbnailRegen', () => {
       },
     });
 
+    useDesignPreviewStore.setState({ session: null });
+
     vi.mocked(regenerateThumbnail).mockResolvedValue('data:image/webp;base64,FAKE');
+    // Storage holds what the pass listed, until a test saves something else.
+    vi.mocked(DesignerStorage.loadDesign).mockImplementation(async (id) => {
+      const listed = await DesignerStorage.listDesigns();
+      const design = isOk(listed) ? listed.value.find((d) => d.id === id) : undefined;
+      return design ? ok(design) : err(storageNotFound(id));
+    });
     vi.mocked(DesignerStorage.updateDesignThumbnail).mockImplementation((id) =>
       Promise.resolve(
         ok({
@@ -281,11 +292,13 @@ describe('useBackgroundThumbnailRegen', () => {
     expect(regenerateThumbnail).toHaveBeenCalledTimes(2);
     expect(DesignerStorage.updateDesignThumbnail).toHaveBeenCalledWith(
       'd1',
-      'data:image/webp;base64,FAKE'
+      'data:image/webp;base64,FAKE',
+      DEFAULT_BIN_PARAMS
     );
     expect(DesignerStorage.updateDesignThumbnail).toHaveBeenCalledWith(
       'd2',
-      'data:image/webp;base64,FAKE'
+      'data:image/webp;base64,FAKE',
+      DEFAULT_BIN_PARAMS
     );
     expect(trackEvent).toHaveBeenCalledWith(
       'bin_designer_bg_thumbnail_regen',
@@ -333,7 +346,7 @@ describe('useBackgroundThumbnailRegen', () => {
     vi.mocked(regenerateThumbnail).mockImplementationOnce(() => {
       editor('generating');
       setTimeout(() => editor('idle'), 0);
-      return Promise.resolve(null);
+      return Promise.resolve(PREEMPTED_BY_EDITOR);
     });
 
     renderHook(() => useBackgroundThumbnailRegen());
@@ -345,6 +358,132 @@ describe('useBackgroundThumbnailRegen', () => {
       'bin_designer_bg_thumbnail_regen',
       expect.objectContaining({ designs_total: 1, designs_regenerated: 1, designs_failed: 0 })
     );
+  });
+
+  it('draws a design again when the editor build has ended before the pass looks', async () => {
+    vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(ok([makeDesign({ id: 'd1' })]));
+    vi.mocked(regenerateThumbnail).mockResolvedValueOnce(PREEMPTED_BY_EDITOR);
+
+    renderHook(() => useBackgroundThumbnailRegen());
+
+    await waitFor(() => {
+      expect(trackEvent).toHaveBeenCalledWith(
+        'bin_designer_bg_thumbnail_regen',
+        expect.objectContaining({ designs_regenerated: 1, designs_failed: 0 })
+      );
+    });
+    expect(regenerateThumbnail).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up on a design that cannot be drawn, though the editor builds just then', async () => {
+    const editor = (status: 'idle' | 'generating'): void =>
+      useDesignerStore.setState({ generation: { ...DEFAULT_GENERATION_STATE, status } });
+    vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(ok([makeDesign({ id: 'd1' })]));
+    vi.mocked(regenerateThumbnail).mockImplementationOnce(() => {
+      editor('generating');
+      setTimeout(() => editor('idle'), 0);
+      return Promise.resolve(null);
+    });
+
+    renderHook(() => useBackgroundThumbnailRegen());
+
+    await waitFor(() => {
+      expect(trackEvent).toHaveBeenCalledWith(
+        'bin_designer_bg_thumbnail_regen',
+        expect.objectContaining({ designs_regenerated: 0, designs_failed: 1 })
+      );
+    });
+    expect(regenerateThumbnail).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for a proposed design that is building, as the bridge does', async () => {
+    const preview = (status: 'generating' | 'complete'): void =>
+      useDesignPreviewStore.setState({
+        session: {
+          id: 1,
+          phase: 'open',
+          error: null,
+          params: DEFAULT_BIN_PARAMS,
+          proposal: DEFAULT_BIN_PARAMS,
+          generation: { status, mesh: null, isDraft: false },
+          splitPieceMeshes: [],
+        },
+      });
+    preview('generating');
+    vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(ok([makeDesign({ id: 'd1' })]));
+
+    renderHook(() => useBackgroundThumbnailRegen());
+    await waitFor(() => expect(bridgeManager.acquire).toHaveBeenCalled());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(regenerateThumbnail).not.toHaveBeenCalled();
+
+    preview('complete');
+    await waitFor(() => expect(regenerateThumbnail).toHaveBeenCalledTimes(1));
+  });
+
+  describe('a design saved again while its picture waits', () => {
+    const edited = makeDesign({ id: 'd1', params: { ...DEFAULT_BIN_PARAMS, width: 3 } });
+
+    beforeEach(() => {
+      vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(ok([makeDesign({ id: 'd1' })]));
+    });
+
+    it('draws the newer save when it tries again', async () => {
+      vi.mocked(regenerateThumbnail).mockImplementationOnce(() => {
+        vi.mocked(DesignerStorage.loadDesign).mockResolvedValue(ok(edited));
+        return Promise.resolve(PREEMPTED_BY_EDITOR);
+      });
+
+      renderHook(() => useBackgroundThumbnailRegen());
+
+      await waitFor(() => expect(trackEvent).toHaveBeenCalled());
+      expect(vi.mocked(regenerateThumbnail).mock.calls.map(([params]) => params.width)).toEqual([
+        DEFAULT_BIN_PARAMS.width,
+        3,
+      ]);
+      expect(DesignerStorage.updateDesignThumbnail).toHaveBeenCalledExactlyOnceWith(
+        'd1',
+        'data:image/webp;base64,FAKE',
+        edited.params
+      );
+    });
+
+    it('draws again when storage refuses the picture of the older params', async () => {
+      vi.mocked(DesignerStorage.updateDesignThumbnail).mockImplementationOnce(() => {
+        vi.mocked(DesignerStorage.loadDesign).mockResolvedValue(ok(edited));
+        return Promise.resolve(ok(edited));
+      });
+
+      renderHook(() => useBackgroundThumbnailRegen());
+
+      await waitFor(() => expect(trackEvent).toHaveBeenCalled());
+      expect(DesignerStorage.updateDesignThumbnail).toHaveBeenLastCalledWith(
+        'd1',
+        'data:image/webp;base64,FAKE',
+        edited.params
+      );
+      expect(trackEvent).toHaveBeenCalledWith(
+        'bin_designer_bg_thumbnail_regen',
+        expect.objectContaining({ designs_regenerated: 1, designs_failed: 0 })
+      );
+    });
+
+    it('keeps the picture that the newer save brought', async () => {
+      vi.mocked(regenerateThumbnail).mockImplementationOnce(() => {
+        vi.mocked(DesignerStorage.loadDesign).mockResolvedValue(
+          ok({ ...edited, thumbnail: 'captured', thumbnailVersion: THUMBNAIL_VERSION })
+        );
+        return Promise.resolve(PREEMPTED_BY_EDITOR);
+      });
+
+      renderHook(() => useBackgroundThumbnailRegen());
+
+      await waitFor(() => expect(trackEvent).toHaveBeenCalled());
+      expect(regenerateThumbnail).toHaveBeenCalledTimes(1);
+      expect(DesignerStorage.updateDesignThumbnail).not.toHaveBeenCalled();
+    });
   });
 
   it('says why when the pass cannot start, instead of ending silently', async () => {

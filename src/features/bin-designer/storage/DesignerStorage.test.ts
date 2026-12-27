@@ -827,6 +827,31 @@ describe('DesignerStorage', () => {
       expect(value.thumbnailVersion).toBe(THUMBNAIL_VERSION);
     });
 
+    it('takes a thumbnail drawn from the params it holds', async () => {
+      const { id } = expectOk(await createNewDesign('Thumb Test'));
+      const { params } = expectOk(await loadDesign(id));
+
+      expectOk(await updateDesignThumbnail(id, 'data:image/png;base64,new', params));
+
+      expect(expectOk(await loadDesign(id))).toMatchObject({
+        thumbnail: 'data:image/png;base64,new',
+        thumbnailVersion: THUMBNAIL_VERSION,
+      });
+    });
+
+    it('refuses a thumbnail drawn from params that a save queued before it replaced', async () => {
+      const { id, params } = expectOk(await createNewDesign('Thumb Test'));
+
+      const edit = updateDesignParams(id, { ...DEFAULT_BIN_PARAMS, width: 4 });
+      const drawing = updateDesignThumbnail(id, 'data:image/png;base64,old', params);
+      expectOk(await edit);
+
+      expect(expectOk(await drawing)).toMatchObject({ thumbnail: null, params: { width: 4 } });
+      const stored = expectOk(await loadDesign(id));
+      expect(stored.thumbnail).toBeNull();
+      expect(stored.thumbnailVersion).toBeUndefined();
+    });
+
     it.each([
       ['a new picture', (id: DesignId) => updateDesignThumbnail(id, 'data:image/png;base64,new')],
       [
