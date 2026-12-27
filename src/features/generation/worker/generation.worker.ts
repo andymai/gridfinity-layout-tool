@@ -8,7 +8,7 @@
  * - INIT -> (load WASM) -> INIT_READY
  * - GENERATE -> PROGRESS* -> MESH_RESULT | ERROR
  * - EXPORT -> EXPORT_RESULT | ERROR (uses cached solid or regenerates)
- * - CANCEL -> (silently aborts current generation)
+ * - CANCEL -> (silently skips a preview whose build has not started)
  * - PUT_MESH / DROP_MESH -> (keep or release a mesh file the next requests' refs name)
  */
 
@@ -134,11 +134,11 @@ self.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
         break;
 
       case 'GENERATE_BASEPLATE':
-        handleGenerateBaseplate(message);
+        await handleGenerateBaseplate(message);
         break;
 
       case 'GENERATE_BASEPLATE_MARGIN':
-        handleGenerateBaseplateMargin(message);
+        await handleGenerateBaseplateMargin(message);
         break;
 
       case 'GENERATE_ITEM':

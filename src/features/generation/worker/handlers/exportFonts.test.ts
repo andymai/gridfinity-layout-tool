@@ -329,6 +329,8 @@ describe('builds that wait for a face, on the real worker', { timeout: 120_000 }
       .replace(/STEP translator [\d. ]+|USAGE_OCCURRENCE\('\d+'/g, '');
   }
 
+  let waitingPreview: Promise<void> | undefined;
+
   it.each([
     [
       'a late face empties the caches',
@@ -342,9 +344,12 @@ describe('builds that wait for a face, on the real worker', { timeout: 120_000 }
       },
     ],
     [
-      'another bin is previewed',
+      'another preview waits',
       async (): Promise<void> => {
-        await preview(otherBin);
+        const answered = vi.fn();
+        waitingPreview = preview(otherBin).then(answered);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(answered).not.toHaveBeenCalled();
       },
     ],
     ['another bin is warmed', (): Promise<void> => warm(otherBin)],
@@ -358,6 +363,7 @@ describe('builds that wait for a face, on the real worker', { timeout: 120_000 }
     expect(interrupted).toHaveBeenCalledTimes(1);
     // The export catches a failure in here and builds again, so ask for it apart.
     await expect(interrupted.mock.results[0]?.value).resolves.toBeUndefined();
+    await waitingPreview;
     expect(undisturbed).toContain('MANIFOLD_SOLID_BREP');
     expect(disturbed === undisturbed).toBe(true);
   });
