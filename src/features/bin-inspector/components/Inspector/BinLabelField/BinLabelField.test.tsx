@@ -1,15 +1,19 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { useMemo, useState } from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { binId, gridUnits } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { createTestBin } from '@/test/testUtils';
+import { loadLabelSuggester } from '@/features/bin-inspector/hooks/useLabelSuggester';
 import { BinLabelField } from './BinLabelField';
 
 vi.mock('@/shared/analytics/posthog', () => ({ trackEvent: vi.fn() }));
 import { trackEvent } from '@/shared/analytics/posthog';
 
 describe('BinLabelField', () => {
+  beforeAll(async () => {
+    await loadLabelSuggester();
+  });
   beforeEach(() => vi.clearAllMocks());
 
   const target = createTestBin({ id: binId('t'), x: gridUnits(2), label: '' });

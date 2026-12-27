@@ -28,15 +28,20 @@ export async function isPublishedBy(userId: string, designId: string): Promise<b
  * or corrupt hash can never resurrect a moderated design; a blob status of
  * 'hidden'/'removed' is already restrictive and is kept as-is.
  */
+export function moderationStatusOf(
+  stored: string | null,
+  fallback: CommunityDesignStatus
+): CommunityDesignStatus {
+  if (stored === 'live' || stored === 'hidden' || stored === 'removed') return stored;
+  return fallback === 'live' ? 'hidden' : fallback;
+}
+
 export async function readModerationStatus(
   id: string,
   fallback: CommunityDesignStatus
 ): Promise<CommunityDesignStatus> {
-  const failClosed: CommunityDesignStatus = fallback === 'live' ? 'hidden' : fallback;
-  const redis = getRedis();
-  if (!redis) return failClosed;
-  const status = await redis.hget(communityDesignKey(id), 'status');
-  return status === 'live' || status === 'hidden' || status === 'removed' ? status : failClosed;
+  const stored = await getRedis()?.hget(communityDesignKey(id), 'status');
+  return moderationStatusOf(stored ?? null, fallback);
 }
 
 /**

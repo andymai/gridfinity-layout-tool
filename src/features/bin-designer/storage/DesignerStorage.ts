@@ -205,7 +205,8 @@ function syncedFields(design: SaveDesignInput & Partial<SavedDesign>): Partial<S
  * over a newer one from another device. With an announcement, it would upload
  * the same content at the same time, which the server can refuse as a conflict.
  * So this does neither. Another tab can save after `current` was read, so only
- * the fields that differ from it are written.
+ * the fields that differ from it are written, and no picture of params that the
+ * other tab replaced.
  */
 async function writeUnsyncedFields(
   current: SavedDesign,
@@ -218,11 +219,19 @@ async function writeUnsyncedFields(
     await runOnDb(async (db) => {
       const tx = db.transaction(DESIGNS_STORE, 'readwrite');
       const stored = (await tx.store.get(id)) as SavedDesign | undefined;
+      // The time first: params that an older version of the app stored differ
+      // from the ones that a load migrated.
+      const isOutdated =
+        stored?.updatedAt !== current.updatedAt && !sameJson(stored?.params, current.params);
       const next = stored && {
         ...stored,
-        ...(thumbnail !== current.thumbnail ? { thumbnail } : {}),
         ...(exportFileNameConfig !== current.exportFileNameConfig ? { exportFileNameConfig } : {}),
-        thumbnailVersion: thumbnailVersionFor(design, stored),
+        ...(isOutdated
+          ? {}
+          : {
+              ...(thumbnail !== current.thumbnail ? { thumbnail } : {}),
+              thumbnailVersion: thumbnailVersionFor(design, stored),
+            }),
       };
       await Promise.all([next && tx.store.put(next), tx.done]);
     });
@@ -858,17 +867,20 @@ export function detachVariant(variantId: DesignId): Promise<Result<SavedDesign, 
  *
  * @param id - The design ID
  * @param thumbnail - The new thumbnail data URL
- * @returns A `Result` with the updated `SavedDesign` on success
+ * @param drawnFrom - The params in the picture. A design that holds others by
+ *   now keeps the thumbnail it has.
+ * @returns A `Result` with the design as stored on success
  */
 export function updateDesignThumbnail(
   id: DesignId,
-  thumbnail: string
+  thumbnail: string,
+  drawnFrom?: BinParams
 ): Promise<Result<SavedDesign, StorageError>> {
-  return updateInSaveOrder(id, (current) => ({
-    ...current,
-    thumbnail,
-    thumbnailState: 'fresh',
-  }));
+  return updateInSaveOrder(id, (current) =>
+    drawnFrom && !sameJson(current.params, drawnFrom)
+      ? null
+      : { ...current, thumbnail, thumbnailState: 'fresh' }
+  );
 }
 /**
  * Create a new design with default parameters and save it to IndexedDB.

@@ -494,6 +494,20 @@ describe('useDesignSavedListener', () => {
       expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
     });
 
+    it('keeps a turned bin turned when the design gets another height', () => {
+      vi.mocked(MutationsContext.useMutations).mockReturnValue(createCqrsMutations(commandBus));
+      const turned = { width: gridUnits(3), depth: gridUnits(1), height: heightUnits(3) };
+      useLayoutStore.setState((state) => ({
+        layout: { ...state.layout, bins: [{ ...linked('turned', 0, 0), ...turned }] },
+      }));
+      renderHook(() => useDesignSavedListener());
+
+      saved();
+
+      const [bin] = useLayoutStore.getState().layout.bins;
+      expect(bin).toMatchObject({ width: 3, depth: 1, height: 6 });
+    });
+
     it('says how many kept their size instead of reporting success', () => {
       const updateBin = vi.fn((id: string) =>
         id === 'ahead'

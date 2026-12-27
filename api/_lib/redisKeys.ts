@@ -568,6 +568,11 @@ export function communityPublishLockKey(userId: string): string {
   return `community:publock:${userId}`;
 }
 
+/** Short-lived lock (SET NX PX) on one person's report of one design. */
+export function communityPrintLockKey(designId: string, authorPublicId: string): string {
+  return `community:printlock:${designId}:${authorPublicId}`;
+}
+
 /**
  * SET of dedupe members (client tokens + hashed IPs) that already triggered
  * the "open" (remix) counter for a design, keyed by 7-day bucket. Bucketing

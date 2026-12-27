@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { Combobox, type ComboboxOption } from '@/design-system';
 import { CONSTRAINTS } from '@/core/constants';
-import { processLabel } from '@/shared/analytics/labelVocabulary';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { useTranslation, useCurrentLocale } from '@/i18n';
 import type { Bin } from '@/core/types';
+import { useLabelSuggester } from '@/features/bin-inspector/hooks/useLabelSuggester';
 import { useLabelSuggestions } from '@/features/bin-inspector/hooks/useLabelSuggestions';
 import { useLabelSuggesterModel } from '@/features/bin-inspector/hooks/useLabelSuggesterModel';
 import type { SuggestionReason } from '@/features/bin-inspector/labelSuggest';
@@ -35,7 +35,9 @@ export function BinLabelField({ bin, bins, onChange, variant }: BinLabelFieldPro
   const t = useTranslation();
   const locale = useCurrentLocale();
   const model = useLabelSuggesterModel();
+  const suggester = useLabelSuggester();
   const { suggestions, ghost } = useLabelSuggestions(
+    suggester,
     bin,
     bins,
     CONSTRAINTS.LABEL_MAX_LENGTH,
@@ -63,7 +65,8 @@ export function BinLabelField({ bin, bins, onChange, variant }: BinLabelFieldPro
     const accepted = meta.viaGhost
       ? suggestions[0]
       : suggestions.find((s) => s.value === meta.option?.value);
-    const label = processLabel(value);
+    const label = suggester?.processLabel(value);
+    if (!label) return;
     trackEvent('label_suggestion_accepted', {
       reason: accepted?.reason ?? null,
       rank: accepted ? suggestions.indexOf(accepted) : -1,

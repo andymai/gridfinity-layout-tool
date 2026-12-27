@@ -1,7 +1,8 @@
 /** POST /api/community: publish a design, resolving lineage and refusing exact duplicates. */
-import { randomUUID } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { del, put } from '@vercel/blob';
+import { del } from '@vercel/blob';
+import { putAllOrNone } from './blobStore.js';
+import { acquireLock } from './redisLock.js';
 import {
   cardFromRecord,
   communityDesignUrl,
@@ -245,13 +246,9 @@ export async function handlePublish(req: VercelRequest, res: VercelResponse): Pr
 
     // A9: serialize one user's overlapping publishes so the check->write
     // sequence cannot interleave into a duplicate mint or a quota overshoot.
-    // The value is a unique token: if this publish outlives PUBLISH_LOCK_TTL_MS
-    // and a second acquires the lock, our release must not delete the second
-    // request's lock (fencing), so release is a compare-and-delete on the token.
     const lockKey = communityPublishLockKey(session.userId);
-    const lockToken = randomUUID();
-    const lockAcquired = await redis.set(lockKey, lockToken, 'PX', PUBLISH_LOCK_TTL_MS, 'NX');
-    if (lockAcquired !== 'OK') {
+    const releaseLock = await acquireLock(redis, lockKey, PUBLISH_LOCK_TTL_MS);
+    if (releaseLock === null) {
       res.status(409).json({
         error: 'Another publish is already in progress. Try again in a moment.',
         code: 'PUBLISH_IN_PROGRESS',
@@ -328,28 +325,19 @@ export async function handlePublish(req: VercelRequest, res: VercelResponse): Pr
 
       const id = generateCommunityDesignId();
       const now = Date.now();
-      const [thumbBlobs, meshBlob] = await Promise.all([
-        Promise.all(
-          payload.thumbnails.map((thumbnail, angle) =>
-            put(
-              communityThumbBlobPath(id, FIRST_REVISION, angle),
-              Buffer.from(thumbnail, 'base64'),
-              {
-                access: 'public',
-                contentType: 'image/webp',
-                addRandomSuffix: false,
-                allowOverwrite: false,
-              }
-            )
-          )
-        ),
-        put(communityMeshBlobPath(id, FIRST_REVISION), Buffer.from(payload.glb, 'base64'), {
-          access: 'public',
+      const uploadedAssets = await putAllOrNone([
+        {
+          path: communityMeshBlobPath(id, FIRST_REVISION),
+          body: Buffer.from(payload.glb, 'base64'),
           contentType: 'model/gltf-binary',
-          addRandomSuffix: false,
-          allowOverwrite: false,
-        }),
+        },
+        ...payload.thumbnails.map((thumbnail, angle) => ({
+          path: communityThumbBlobPath(id, FIRST_REVISION, angle),
+          body: Buffer.from(thumbnail, 'base64'),
+          contentType: 'image/webp',
+        })),
       ]);
+      const [meshUrl, ...thumbnails] = uploadedAssets;
 
       const record: CommunityDesignRecord = {
         id,
@@ -368,8 +356,8 @@ export async function handlePublish(req: VercelRequest, res: VercelResponse): Pr
             ? deriveAssemblyMetrics(payload.envelope ?? {}, payload.heightUnits ?? 1)
             : deriveCommunityMetrics(payload.params ?? {}),
         lineage,
-        thumbnails: thumbBlobs.map((blob) => blob.url),
-        meshUrl: meshBlob.url,
+        thumbnails,
+        meshUrl,
         photos: [],
         featured: false,
         createdAt: now,
@@ -401,7 +389,6 @@ export async function handlePublish(req: VercelRequest, res: VercelResponse): Pr
         // The thumbnails and GLB were already uploaded to public, predictable
         // paths; without this cleanup a failed publish would strand CDN assets
         // that no record references and no purge can enumerate.
-        const uploadedAssets = [...thumbBlobs.map((blob) => blob.url), meshBlob.url];
         await del(uploadedAssets).catch((delErr: unknown) => {
           logger.error('Rollback failed: orphan community assets left after publish failure', {
             id,
@@ -461,18 +448,7 @@ export async function handlePublish(req: VercelRequest, res: VercelResponse): Pr
 
       res.status(201).json({ id, url: communityDesignUrl(id) });
     } finally {
-      // Compare-and-delete: only release the lock if we still hold it, so a
-      // publish that overran the TTL cannot delete a newer publish's lock.
-      await redis
-        .eval(
-          "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
-          1,
-          lockKey,
-          lockToken
-        )
-        .catch(() => {
-          // The lock self-heals via its PX TTL; a failed release is not fatal.
-        });
+      await releaseLock();
     }
   } catch (error) {
     logger.error('Community publish error', {

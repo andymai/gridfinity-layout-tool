@@ -23,7 +23,7 @@ vi.mock('@/shared/analytics/posthog', () => ({
   clearEmailContact: mockClearEmailContact,
 }));
 
-vi.mock('@/shared/analytics/purposeInference', () => ({
+vi.mock('@/shared/analytics/labelSizesCache', () => ({
   clearLabelSizesCache: mockClearLabelSizesCache,
 }));
 

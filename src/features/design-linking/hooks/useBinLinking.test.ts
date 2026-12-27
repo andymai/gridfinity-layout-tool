@@ -12,6 +12,7 @@ import { clearDesignOrigin, useDesignOriginStore } from '@/core/store/designOrig
 import { useLinkingStore } from '../store';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import * as CustomBinRegistry from '@/features/bin-designer/store/customBinRegistry';
+import { noteFootprint } from '@/features/bin-designer/store/earlierFootprints';
 import * as MutationsContext from '@/shared/contexts/MutationsContext';
 import * as UseCustomBins from '@/features/bin-designer/hooks/useCustomBins';
 import { ok, err, storageNotFound, storageUnavailable } from '@/core/result';
@@ -552,6 +553,31 @@ describe('useBinLinking', () => {
       expect(syncResult!.synced).toContain('bin-1');
       expect(syncResult!.unlinked).toHaveLength(0);
       expect([...useBinPulseStore.getState().pulsing]).toEqual(['bin-1']);
+    });
+
+    it('keeps a bin turned that stood turned on the design before it grew', async () => {
+      noteFootprint('design-1', { width: 3, depth: 1 }, { width: 4, depth: 1 });
+      const { mockUpdateBin } = setupStores([
+        makeBin({
+          id: binId('bin-1'),
+          width: gridUnits(1),
+          depth: gridUnits(3),
+          height: heightUnits(4),
+        }),
+      ]);
+      vi.mocked(DesignerStorage.loadDesign).mockResolvedValue(
+        ok({ params: makeDesignParams({ width: 4, depth: 1, height: 4 }) } as never)
+      );
+      const { result } = renderHook(() => useBinLinking());
+
+      await act(async () => {
+        await result.current.executeSyncFromDesign([binId('bin-1')], designId('design-1'));
+      });
+
+      expect(mockUpdateBin).toHaveBeenCalledWith(
+        'bin-1',
+        expect.objectContaining({ width: 1, depth: 4 })
+      );
     });
 
     it('unlinks bins that cannot sync due to collision', async () => {

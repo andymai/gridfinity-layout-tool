@@ -14,10 +14,15 @@ import type { ChainableCommander, Redis } from 'ioredis';
 import {
   communityDesignKey,
   communityPrintKey,
+  communityPrintLockKey,
+  communityPrintReportsKey,
   communityPrintedKey,
   communityPrintsIndexKey,
   communityPrintsKey,
+  sessionKey,
 } from './redisKeys.js';
+import { acquireLock } from './redisLock.js';
+import { REPORT_THRESHOLD } from './contentFilter.js';
 import type {
   CommunityPrintFitVerdict,
   CommunityPrintMaterial,
@@ -130,10 +135,14 @@ function writeOptionalNumber(value: number | null): string {
   return value === null ? '' : String(value);
 }
 
+function parseStatus(status: string | null | undefined): CommunityPrintStatus | null {
+  return status === 'live' || status === 'hidden' || status === 'removed' ? status : null;
+}
+
 function parsePrint(fields: Record<string, string | undefined>): CommunityPrintRecord | null {
   if (fields.designId === undefined || fields.authorPublicId === undefined) return null;
-  const status = fields.status;
-  if (status !== 'live' && status !== 'hidden' && status !== 'removed') return null;
+  const status = parseStatus(fields.status);
+  if (status === null) return null;
   const rawMaterial = fields.material ?? '';
   const fitVerdict = fields.fitVerdict ?? '';
   // A record whose enum fields no longer parse is malformed rather than
@@ -182,11 +191,33 @@ function parsePrint(fields: Record<string, string | undefined>): CommunityPrintR
   };
 }
 
-export async function writeCommunityPrint(
+/** Longer than a request can run (`maxDuration` in vercel.json). */
+const PRINT_LOCK_TTL_MS = 65_000;
+
+/**
+ * Runs `write` as the only writer of this report, or gives false while another
+ * one runs. Two at the same time would both start from the same record, and one
+ * could then delete a photo that the other one keeps.
+ */
+export async function lockCommunityPrint(
   redis: Redis,
-  record: CommunityPrintRecord
-): Promise<void> {
-  await redis.hset(communityPrintKey(record.designId, record.authorPublicId), {
+  designId: string,
+  authorPublicId: string,
+  write: () => Promise<void>
+): Promise<boolean> {
+  const lockKey = communityPrintLockKey(designId, authorPublicId);
+  const release = await acquireLock(redis, lockKey, PRINT_LOCK_TTL_MS);
+  if (release === null) return false;
+  try {
+    await write();
+  } finally {
+    await release();
+  }
+  return true;
+}
+
+function printFields(record: Omit<CommunityPrintRecord, 'status'>): Record<string, string> {
+  return {
     designId: record.designId,
     authorPublicId: record.authorPublicId,
     authorName: record.authorName,
@@ -204,8 +235,74 @@ export async function writeCommunityPrint(
     rev: String(record.rev),
     createdAt: String(record.createdAt),
     updatedAt: String(record.updatedAt),
-    status: record.status,
-  });
+  };
+}
+
+// One script, because reports can hide the print at any moment: an edit must
+// leave the status alone, and must not list the print again. HSETNX gives a new
+// print its status. The reporter set outlives a print that its owner deletes, so
+// a print posted again after enough reports starts hidden. It is counted here
+// because a report can arrive while the new photos upload, when there is no
+// print to hide. The session check shares the step because account deletion
+// removes the sessions before the reports: a report saved after that would stay
+// public with no account behind it.
+const SAVE_PRINT = `
+if redis.call('EXISTS', KEYS[4]) == 0 then
+  return 'signed-out'
+end
+local reported = redis.call('SCARD', KEYS[5]) >= tonumber(ARGV[1])
+redis.call('HSETNX', KEYS[1], 'status', reported and 'hidden' or 'live')
+redis.call('HSET', KEYS[1], unpack(ARGV, 5))
+local status = redis.call('HGET', KEYS[1], 'status')
+if status == 'live' then
+  redis.call('ZADD', KEYS[2], ARGV[2], ARGV[3])
+end
+redis.call('SADD', KEYS[3], ARGV[4])
+return status`;
+
+interface PrintSaveRedis extends Redis {
+  communityPrintSave(
+    printKey: string,
+    printsKey: string,
+    printedKey: string,
+    accountSessionKey: string,
+    reportsKey: string,
+    reportThreshold: number,
+    createdAt: number,
+    authorPublicId: string,
+    designId: string,
+    ...fields: string[]
+  ): Promise<string>;
+}
+
+/**
+ * Stores a print with its place in the lists, and gives the status that it has
+ * after that. Stores nothing once the session is gone.
+ */
+export async function saveCommunityPrint(
+  redis: Redis,
+  record: Omit<CommunityPrintRecord, 'status'>,
+  account: { readonly userId: string; readonly sessionToken: string }
+): Promise<CommunityPrintStatus | 'signed-out'> {
+  const { designId, authorPublicId } = record;
+  const client = redis as PrintSaveRedis;
+  if (typeof client.communityPrintSave !== 'function') {
+    client.defineCommand('communityPrintSave', { numberOfKeys: 5, lua: SAVE_PRINT });
+  }
+  const status = await client.communityPrintSave(
+    communityPrintKey(designId, authorPublicId),
+    communityPrintsKey(designId),
+    communityPrintedKey(account.userId),
+    sessionKey(account.sessionToken),
+    communityPrintReportsKey(designId, authorPublicId),
+    REPORT_THRESHOLD,
+    record.createdAt,
+    authorPublicId,
+    designId,
+    ...Object.entries(printFields(record)).flat()
+  );
+  if (status === 'signed-out') return status;
+  return parseStatus(status) ?? 'hidden';
 }
 
 export async function readCommunityPrint(
@@ -336,6 +433,91 @@ export async function deleteCommunityPrint(
   pipeline.zrem(communityPrintsKey(designId), authorPublicId);
   pipeline.srem(communityPrintedKey(userId), designId);
   await execPrintPipeline(pipeline, 'Community print delete failed');
+}
+
+// Reports do not take the print lock, so an owner's delete can run between their
+// check and this write. Each of the two checks the status in its own step:
+// otherwise a hide would bring a deleted print back as a hash with only the
+// status in it, or a delete would remove a print that is under review.
+const HIDE_PRINT = `
+if redis.call('HGET', KEYS[1], 'status') ~= 'live' then
+  return 0
+end
+redis.call('HSET', KEYS[1], 'status', 'hidden', 'hiddenReason', 'reports', 'hiddenReasonCategory', ARGV[2])
+redis.call('ZREM', KEYS[2], ARGV[1])
+return 1`;
+
+const DELETE_LIVE_PRINT = `
+if redis.call('HGET', KEYS[1], 'status') ~= 'live' then
+  return 0
+end
+redis.call('DEL', KEYS[1])
+redis.call('ZREM', KEYS[2], ARGV[1])
+redis.call('SREM', KEYS[3], ARGV[2])
+return 1`;
+
+interface PrintStatusRedis extends Redis {
+  communityPrintHide(
+    printKey: string,
+    printsKey: string,
+    authorPublicId: string,
+    reasonCategory: string
+  ): Promise<number>;
+  communityPrintDeleteLive(
+    printKey: string,
+    printsKey: string,
+    printedKey: string,
+    authorPublicId: string,
+    designId: string
+  ): Promise<number>;
+}
+
+/**
+ * Hides a live print after reports, or gives false when it is not live any
+ * more. The hash stays, so the owner still sees their report and cannot post it
+ * again.
+ */
+export async function hideCommunityPrint(
+  redis: Redis,
+  designId: string,
+  authorPublicId: string,
+  reasonCategory: string
+): Promise<boolean> {
+  const client = redis as PrintStatusRedis;
+  if (typeof client.communityPrintHide !== 'function') {
+    client.defineCommand('communityPrintHide', { numberOfKeys: 2, lua: HIDE_PRINT });
+  }
+  const hidden = await client.communityPrintHide(
+    communityPrintKey(designId, authorPublicId),
+    communityPrintsKey(designId),
+    authorPublicId,
+    reasonCategory
+  );
+  return hidden === 1;
+}
+
+/**
+ * The owner's delete: like `deleteCommunityPrint`, but gives false and keeps a
+ * print that is not live. Account deletion removes a print in any status.
+ */
+export async function deleteLiveCommunityPrint(
+  redis: Redis,
+  designId: string,
+  authorPublicId: string,
+  userId: string
+): Promise<boolean> {
+  const client = redis as PrintStatusRedis;
+  if (typeof client.communityPrintDeleteLive !== 'function') {
+    client.defineCommand('communityPrintDeleteLive', { numberOfKeys: 3, lua: DELETE_LIVE_PRINT });
+  }
+  const deleted = await client.communityPrintDeleteLive(
+    communityPrintKey(designId, authorPublicId),
+    communityPrintsKey(designId),
+    communityPrintedKey(userId),
+    authorPublicId,
+    designId
+  );
+  return deleted === 1;
 }
 
 export interface CommunityPrintSummary {
