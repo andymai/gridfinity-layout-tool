@@ -1,0 +1,41 @@
+apps/docs/printing/print-list-and-zip.md
+  s_16e4c3aefa66e5::t_e13a9877a5a1b6 37
+apps/docs/printing/troubleshooting.md
+  s_16e4c3aefa66e5::t_33872c2cb58f85 99,101
+src/core/types/printList.ts
+  s_16e4c3aefa66e5::t_c76ffcb8d889a7 49-50
+src/features/generation/worker/generators/labelPlateBuilder.ts
+  s_16e4c3aefa66e5::t_0b8846db1596e9 37-38,105-106
+src/features/print-export/hooks/usePrintList.labelFit.test.ts
+  s_16e4c3aefa66e5::t_c078bf1d9db5c7 1-99
+src/features/print-export/hooks/usePrintList.ts
+  s_16e4c3aefa66e5::t_d63f599736acf5 216,218-220
+src/shared/constants/labelPlates.ts
+  s_16e4c3aefa66e5::t_b347b6c4238e89 109-113
+src/shared/fonts/typeFontRegistry.ts
+  s_16e4c3aefa66e5::t_21280dfcdeb2ba 80-86
+src/shared/hooks/useLabelPlateCounts.ts
+  s_16e4c3aefa66e5::t_9a7625e5e8b393 30-32,51-52,75,125,127-128,130,138-140,145,158-160,200,202,205
+src/shared/utils/placedCaptionFit.test.ts
+  s_16e4c3aefa66e5::t_1a2f2aa6a1fe27 1-103
+src/shared/utils/placedCaptionFit.ts
+  s_16e4c3aefa66e5::t_cba160179964ca 1-82
+src/test/testTypeMeasurer.ts
+  s_16e4c3aefa66e5::t_787b00d95fbd2d 14-15,26-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5c0949bd98e8b6b4388a45a8c09d537e263d41b6",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
