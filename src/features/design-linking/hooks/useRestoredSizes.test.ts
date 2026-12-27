@@ -523,6 +523,35 @@ describe('undo and redo of a linked bin resize', () => {
     leave();
   });
 
+  it('takes the new shape of a variant in the same step', async () => {
+    const cellMask = lShape(6, 4);
+    await open({ width: 3, cellMask }, [
+      { width: gridUnits(3), cellMask },
+      { width: gridUnits(3), cellMask },
+    ]);
+    const variant = expectOk(await createVariant(id, 'Pens, tall', {}));
+    act(() => registerDesign(variant));
+    act(() => {
+      const { layout } = useLayoutStore.getState();
+      const [first, second] = layout.bins;
+      useLayoutStore.setState({
+        layout: { ...layout, bins: [first, { ...second, linkedDesignId: variant.id }] },
+      });
+    });
+    const shapes = () => useLayoutStore.getState().layout.bins.map((bin) => bin.cellMask);
+    resize(FIRST, { width: 4 });
+    await stored();
+    await waitFor(() => expect(sizes()).toEqual(['4x2', '4x2']));
+    await waitFor(() => expect(shapes()[1]).toEqual(shapes()[0]));
+    expect(shapes()[1]).not.toEqual(cellMask);
+    expect(steps()).toBe(1);
+
+    undo();
+    expect(sizes()).toEqual(['3x2', '3x2']);
+    expect(shapes()).toEqual([cellMask, cellMask]);
+    leave();
+  });
+
   it('gives the design its own size back when the first bin stands turned', async () => {
     await open({ depth: 3 }, [
       { width: gridUnits(3), depth: gridUnits(2) },

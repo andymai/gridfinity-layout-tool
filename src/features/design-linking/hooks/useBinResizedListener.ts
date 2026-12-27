@@ -354,7 +354,9 @@ export function useBinResizedListener(): void {
       const keepStored = (): void => {
         if (step === undefined || !saved.params) return;
         if (!restored) noteStored(step, linkedDesignId, base, saved.params);
-        noteSizedIn(linkedDesignId, step, saved.params);
+        for (const { id, params } of [saved, ...variants]) {
+          if (params) noteSizedIn(id, step, params);
+        }
       };
       const announceVariants = (): void => {
         for (const variant of variants) {
