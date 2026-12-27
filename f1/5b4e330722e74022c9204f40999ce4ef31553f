@@ -1,0 +1,45 @@
+src/features/generation/README.md
+  s_bcf8548eff3923::t_48356bcc8184ed 118,120,144-145
+src/features/generation/bridge/GenerationBridge.test.ts
+  s_bcf8548eff3923::t_39560bcf900877 2351-2414
+src/features/generation/bridge/bridgeGeneration.ts
+  s_bcf8548eff3923::t_9adae9589b278d 24,45-46,274-277,282-283,291-296
+src/features/generation/worker/generation.worker.test.ts
+  s_bcf8548eff3923::t_e47a3aa2d71b84 1-282
+src/features/generation/worker/generation.worker.ts
+  s_bcf8548eff3923::t_4a398bd6dadc0c 11,137,141
+src/features/generation/worker/handlers/exportFonts.test.ts
+  s_bcf8548eff3923::t_aa2ec5af2e0223 332-333,347,349-352,366
+src/features/generation/worker/handlers/generateHandler.ts
+  s_bcf8548eff3923::t_59726392f3a8f1 31,83-98,261-265,294-296,300-307
+src/features/generation/worker/handlers/generateItemHandler.test.ts
+  s_bcf8548eff3923::t_160210183efdaf 15,19,47-52,80-87
+src/features/generation/worker/handlers/generateItemHandler.ts
+  s_bcf8548eff3923::t_964ba77cc02abe 11,22-37,43-45
+src/features/generation/worker/handlers/workerContext.test.ts
+  s_bcf8548eff3923::t_2944eed6aa174d 33-41,456-666
+src/features/generation/worker/handlers/workerContext.ts
+  s_bcf8548eff3923::t_cf0b89ded80ae1 177-259,672-673,675-697,700,702
+src/features/generation/worker/items/generatorRegistry.ts
+  s_bcf8548eff3923::t_cb016a6397b565 21-22
+src/features/generation/worker/items/importedMeshItem.test.ts
+  s_bcf8548eff3923::t_007fa089b56eee 10,19,21,30,34,97-125
+src/features/generation/worker/items/importedMeshItem.ts
+  s_bcf8548eff3923::t_16b58f12a16ce5 17,28-42,47,57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f15b4e330722e74022c9204f40999ce4ef31553f",
+  "prompts": {},
+  "sessions": {
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
