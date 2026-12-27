@@ -30,11 +30,12 @@ export {
 } from './syncOperations';
 
 // A resize that would grow a placement's end support past what fits
-export { resizeBlockedBySupport, resizeOrder, supportBreaks } from './resizeSupport';
+export { cascaded, resizeBlockedBySupport, resizeOrder, supportBreaks } from './resizeSupport';
 
 export {
   acrossResize,
   forgetResize,
+  noteImportedStored,
   noteResize,
   noteSizedIn,
   noteStored,

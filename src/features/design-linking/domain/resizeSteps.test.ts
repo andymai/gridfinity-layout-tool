@@ -38,8 +38,9 @@ describe('resizeSteps', () => {
       next: { width: 4 },
       stored: { from: { width: 2 }, to: { width: 4 } },
     });
-    forgetResize(4, id);
-    expect(resizesIn(4).size).toBe(0);
+    noteResize(4, designId('refused'), resize, new Set([4]));
+    forgetResize(4, designId('refused'));
+    expect([...resizesIn(4).keys()]).toEqual([id]);
   });
 
   it('takes back what the resize changed, and keeps what was edited since', () => {
@@ -51,5 +52,24 @@ describe('resizeSteps', () => {
       wallThickness: 2.4,
       scoop: { enabled: true },
     });
+  });
+
+  it('takes back one setting of a group in which another was edited since', () => {
+    const { cutoutConfig } = DEFAULT_BIN_PARAMS;
+    const from = { ...at(3), height: 6, cutoutConfig: { ...cutoutConfig, topOffset: 5 } };
+    const to = { ...from, height: 3, cutoutConfig: { ...cutoutConfig, topOffset: 0 } };
+    const edited = { ...to, cutoutConfig: { ...to.cutoutConfig, minSpacing: 7 } };
+    expect(acrossResize(edited, to, from)).toMatchObject({
+      height: 6,
+      cutoutConfig: { topOffset: 5, minSpacing: 7 },
+    });
+  });
+
+  it('keeps what an earlier resize of the step stored when a later one fails', () => {
+    const id = designId('half');
+    noteResize(5, id, resize, new Set([5]));
+    noteStored(5, id, at(2), at(3));
+    forgetResize(5, id);
+    expect(resizesIn(5).get(id)).toMatchObject({ stored: { to: { width: 3 } } });
   });
 });

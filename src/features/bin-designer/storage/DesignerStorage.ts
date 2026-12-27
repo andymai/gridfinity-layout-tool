@@ -658,8 +658,9 @@ export async function writeDesignParams(
   params: BinParams,
   thumbnail?: string | null,
   exportFileNameConfig?: ExportFileNameConfig
-): Promise<Result<ReplacedParams & Renamed, StorageError>> {
+): Promise<Result<WrittenParams, StorageError>> {
   const before = { name: '' };
+  const variantsBefore = new Map<DesignId, BinParams>();
   const saved = await updateInSaveOrder(id, (current) => {
     before.name = current.name;
     return {
@@ -675,9 +676,16 @@ export async function writeDesignParams(
   // Push the change into every variant of this design. Best-effort and never
   // fails the parent's own save: the parent's params are already correct, and a
   // variant that missed one propagation is rebuilt from scratch by the next.
-  const variants = await propagateToVariants(id, params).catch((): SavedDesign[] => []);
+  const variants = await propagateToVariants(id, params, variantsBefore).catch(
+    (): SavedDesign[] => []
+  );
   const renamed = saved.value.name !== before.name;
-  return ok({ saved: saved.value, variants, ...(renamed ? { renamedFrom: before.name } : {}) });
+  return ok({
+    saved: saved.value,
+    variants,
+    variantsBefore,
+    ...(renamed ? { renamedFrom: before.name } : {}),
+  });
 }
 
 interface Renamed {
@@ -688,6 +696,10 @@ interface Renamed {
 export interface ReplacedParams {
   readonly saved: SavedDesign;
   readonly variants: readonly SavedDesign[];
+}
+
+interface WrittenParams extends ReplacedParams, Renamed {
+  readonly variantsBefore: ReadonlyMap<DesignId, BinParams>;
 }
 
 /**
@@ -736,7 +748,8 @@ export async function replaceDesignParams(
  */
 async function propagateToVariants(
   parentId: DesignId,
-  nextParams: BinParams
+  nextParams: BinParams,
+  before?: Map<DesignId, BinParams>
 ): Promise<SavedDesign[]> {
   const db = await getDb();
   const all = (await db.getAll(DESIGNS_STORE)) as SavedDesign[];
@@ -747,6 +760,7 @@ async function propagateToVariants(
     // first would otherwise be overwritten by the overrides read above.
     const result = await updateInSaveOrder(variant.id, (current) => {
       if (current.variantOf !== parentId) return null;
+      if (current.params) before?.set(variant.id, current.params);
       const { params: resolved } = applyOverrides(nextParams, current.overrides);
       return { ...withParams(current, resolved), thumbnailState: 'outdated' };
     });

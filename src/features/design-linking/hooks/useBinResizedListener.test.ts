@@ -280,7 +280,11 @@ describe('useBinResizedListener', () => {
       params: DEFAULT_BIN_PARAMS,
     };
     vi.mocked(writeDesignParams).mockResolvedValue(
-      ok({ saved: { id: DESIGN, name: 'Long', updatedAt: '' }, variants: [variant] }) as never
+      ok({
+        saved: { id: DESIGN, name: 'Long', updatedAt: '' },
+        variantsBefore: new Map(),
+        variants: [variant],
+      }) as never
     );
     const seen: DesignSavedEvent[] = [];
     const off = onSyncEvent<DesignSavedEvent>('design-saved', (event) => seen.push(event));
@@ -366,6 +370,7 @@ describe('useBinResizedListener', () => {
       finishSave(
         ok({
           saved: { id: DESIGN, name: 'Pens', updatedAt: 'now', params: tall },
+          variantsBefore: new Map(),
           variants: [{ id: 'variant', name: 'Pens short', updatedAt: 'now', params: tall }],
         })
       );

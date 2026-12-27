@@ -11,6 +11,7 @@ export interface DesignResize {
   readonly next: SyncableDimensions;
   /** The design on both sides, once it is stored. An imported model has none. */
   readonly stored?: { readonly from: BinParams; readonly to: BinParams };
+  readonly importedStored?: true;
 }
 
 /** By undo step. The layout history ends with the page, and so do these. */
@@ -44,13 +45,39 @@ export function noteStored(step: number, id: DesignId, from: BinParams, to: BinP
   inStep.set(id, { ...resize, stored });
 }
 
-/** For a size that the design did not take, so undo has nothing to take back. */
-export function forgetResize(step: number, id: DesignId): void {
-  resizes.get(step)?.delete(id);
+export function noteImportedStored(step: number, id: DesignId): void {
+  const inStep = resizes.get(step);
+  const resize = inStep?.get(id);
+  if (resize) inStep?.set(id, { ...resize, importedStored: true });
 }
 
-const keysOf = (params: BinParams): (keyof BinParams)[] =>
-  Object.keys(params) as (keyof BinParams)[];
+/** For a size that the design did not take. Undo still takes back what an earlier resize of the step stored. */
+export function forgetResize(step: number, id: DesignId): void {
+  const inStep = resizes.get(step);
+  const resize = inStep?.get(id);
+  if (!resize?.stored && !resize?.importedStored) inStep?.delete(id);
+}
+
+type Settings = Readonly<Record<string, unknown>>;
+
+const isSettings = (value: unknown): value is Settings =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** `onto` with each setting that differs between the sides as it is `there`, unless `now` has an edit of it. */
+function settingsAcross(onto: Settings, now: Settings, here: Settings, there: Settings): Settings {
+  const next: Record<string, unknown> = { ...onto };
+  for (const key of new Set([...Object.keys(here), ...Object.keys(there)])) {
+    if (isSameValue(here[key], there[key])) continue;
+    if (isSameValue(now[key], here[key])) next[key] = there[key];
+    else {
+      const group = [onto[key], now[key], here[key], there[key]];
+      if (group.every(isSettings)) {
+        next[key] = settingsAcross(group[0], group[1], group[2], group[3]);
+      }
+    }
+  }
+  return next;
+}
 
 /**
  * `params` taken from one side of a resize to the other. A resize can drop part
@@ -60,13 +87,9 @@ const keysOf = (params: BinParams): (keyof BinParams)[] =>
 export function acrossResize(params: BinParams, here: BinParams, there: BinParams): BinParams {
   if (isSameValue(params, here)) return there;
   const size = extractDesignDimensions(there);
-  const next = { ...paramsAtSize(params, size) };
-  for (const key of new Set([...keysOf(here), ...keysOf(there)])) {
-    if (!isSameValue(here[key], there[key]) && isSameValue(params[key], here[key])) {
-      Object.assign(next, { [key]: there[key] });
-    }
-  }
-  return paramsAtSize(next, size);
+  const resized = paramsAtSize(params, size);
+  const restored = settingsAcross({ ...resized }, { ...params }, { ...here }, { ...there });
+  return paramsAtSize({ ...resized, ...restored }, size);
 }
 
 const sizedIn = new Map<DesignId, { readonly step: number; readonly size: SyncableDimensions }>();
