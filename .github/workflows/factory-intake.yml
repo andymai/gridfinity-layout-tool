@@ -64,7 +64,7 @@ jobs:
         continue-on-error: true
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with: &triage-settings
-          claude_code_oauth_token: ${{ env.CLAUDE_ACCOUNT == 'fallback' && secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK || secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_code_oauth_token: ${{ env.CLAUDE_ACCOUNT != 'fallback' && secrets.CLAUDE_CODE_OAUTH_TOKEN || secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK }}
           github_token: ${{ github.token }}
           # The dispatcher starts this workflow with its GITHUB_TOKEN, and the action
           # refuses any bot that is not on this list.
