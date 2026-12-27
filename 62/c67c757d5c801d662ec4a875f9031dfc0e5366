@@ -1,0 +1,25 @@
+src/features/generation/worker/generators/lidGenerator.scenario.test.ts
+  s_16e4c3aefa66e5::t_aca583a9a307d3 16,28,215-232,417,434
+src/features/generation/worker/generators/lidSeatInterference.matrix.test.ts
+  s_16e4c3aefa66e5::t_8a71206a9fae2c 69,74,77,82-85,348
+src/features/generation/worker/generators/lipSupportUnderLid.kernel.test.ts
+  s_16e4c3aefa66e5::t_3b8a92ba95b231 75-78,80,82,115
+src/shared/constants/lidKeepout.test.ts
+  s_16e4c3aefa66e5::t_bbeeb2a7ee5aa3 40-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "62c67c757d5c801d662ec4a875f9031dfc0e5366",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
