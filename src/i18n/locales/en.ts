@@ -1059,6 +1059,11 @@ const en: Record<string, string> = {
   'share.failedToShare': 'Failed to share',
   'share.sharedSuccessfully': 'Shared successfully!',
   'share.loadingShared': 'Loading shared layout...',
+  'share.problem.malformed': 'The link is damaged.',
+  'share.problem.newer-version': 'The link needs a newer version of the app.',
+  'share.problem.unsupported':
+    'This browser cannot open the link. Update the browser and try again.',
+  'share.problem.not-loaded': 'The link could not load. Open the link again.',
   'share.anyoneWithLinkCan': 'Anyone with link can',
   'share.anyoneWithLinkCanEdit': 'Anyone with link can edit',
   'share.anyoneWithLinkCanView': 'Anyone with link can view',

@@ -4,7 +4,7 @@ import type { PlanView } from '@/agent/contract';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { isErr } from '@/core/result';
 import { leaveOpenLayout, useLayoutStore } from '@/core/store';
-import { PLAN_LINK_NEEDS_UPDATE, clearCloudShareFromURL } from '@/core/storage';
+import { clearCloudShareFromURL } from '@/core/storage';
 import { isPlanPreview, useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
 import { ConfirmDialog } from '@/design-system';
@@ -56,11 +56,11 @@ export function useOpenPlan(): OpenPlan {
       const at = plan.link.indexOf(PLAN_HASH);
       if (at < 0) return false;
       const { importPlanLink } = await import('@/core/storage/planLinkImport');
-      const { layout, errors, unlinked, noLipBins } = await importPlanLink(
+      const { layout, problem, unlinked, noLipBins } = await importPlanLink(
         plan.link.slice(at + PLAN_HASH.length)
       );
       if (layout === null) {
-        if (errors.includes(PLAN_LINK_NEEDS_UPDATE)) offerUpdate(t);
+        if (problem === 'newer-version') offerUpdate(t);
         else addToast(t('askAi.plan.failed'), 'error');
         return false;
       }

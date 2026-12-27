@@ -12,7 +12,6 @@ import type * as Storage from '@/core/storage';
 // Mock storage functions
 vi.mock('@/core/storage', async (importOriginal) => ({
   computePreview: (await importOriginal<typeof Storage>()).computePreview,
-  PLAN_LINK_NEEDS_UPDATE: (await importOriginal<typeof Storage>()).PLAN_LINK_NEEDS_UPDATE,
   getSharedLayoutFromURL: vi.fn(() => null),
   getLayoutLinkFromURL: vi.fn(() => null),
   getPlanLinkFromURL: vi.fn(() => null),

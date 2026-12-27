@@ -8,7 +8,7 @@ import { err, ok, storageQuotaExceeded } from '@/core/result';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
-import { PLAN_LINK_NEEDS_UPDATE, saveLayoutWithMetadata } from '@/core/storage';
+import { saveLayoutWithMetadata } from '@/core/storage';
 import type * as Storage from '@/core/storage';
 import type { SaveResult } from '@/core/storage';
 import { importPlanLink } from '@/core/storage/planLinkImport';
@@ -167,7 +167,8 @@ describe('useOpenPlan', () => {
   it('offers the update when the plan needs a newer version of the app', async () => {
     vi.mocked(importPlanLink).mockResolvedValue({
       layout: null,
-      errors: [PLAN_LINK_NEEDS_UPDATE],
+      errors: [],
+      problem: 'newer-version',
       unlinked: 0,
     });
     const hook = renderOpenPlan();

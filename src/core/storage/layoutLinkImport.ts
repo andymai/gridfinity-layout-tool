@@ -1,11 +1,11 @@
 import { isOk } from '@/core/result';
 import { designId as toDesignId } from '@/core/types';
-import type { DesignId, Layout } from '@/core/types';
+import type { DesignId } from '@/core/types';
 import { hasOversizedMeshAsset } from '@/shared/generation/meshAsset';
 import { sha256Hex } from '@/shared/generation/sha256';
 import { decodeLayoutLink } from '@/shared/plan/layoutLink';
 import { importLayoutJSON, restoreSharedDesigns } from './ShareService';
-import { PLAN_LINK_NEEDS_UPDATE } from './shareUrl';
+import type { LayoutImport } from './ShareService';
 
 type LinkedDesign = Parameters<typeof restoreSharedDesigns>[2][number];
 
@@ -45,9 +45,7 @@ async function linkDesignIds(
  * designs of the file get ids derived from the link, so a link that opens
  * again does not add them again.
  */
-export async function importLayoutLink(
-  value: string
-): Promise<{ layout: Layout | null; errors: string[] }> {
+export async function importLayoutLink(value: string): Promise<LayoutImport> {
   const decoded = await decodeLayoutLink(value);
   if (isOk(decoded)) {
     const imported = importLayoutJSON(decoded.value);
@@ -66,14 +64,5 @@ export async function importLayoutLink(
       return imported;
     }
   }
-  const { kind } = decoded.error;
-  if (kind === 'newer-version') return { layout: null, errors: [PLAN_LINK_NEEDS_UPDATE] };
-  return {
-    layout: null,
-    errors: [
-      kind === 'unsupported'
-        ? 'This browser cannot open layout links. Update the browser and try again.'
-        : 'The layout link is damaged.',
-    ],
-  };
+  return { layout: null, errors: [], problem: decoded.error.kind };
 }
