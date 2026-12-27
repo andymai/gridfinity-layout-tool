@@ -391,7 +391,7 @@ describe('the fallback account', () => {
       with: first?.with,
     });
     expect(first?.with?.claude_code_oauth_token).toBe(
-      "${{ env.CLAUDE_ACCOUNT == 'fallback' && secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK || secrets.CLAUDE_CODE_OAUTH_TOKEN }}"
+      "${{ env.CLAUDE_ACCOUNT != 'fallback' && secrets.CLAUDE_CODE_OAUTH_TOKEN || secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK }}"
     );
   });
 });

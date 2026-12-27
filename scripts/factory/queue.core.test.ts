@@ -576,6 +576,7 @@ describe('hitUsageLimit', () => {
   it.each<[string, unknown[]]>([
     ['the error of the last message', [init, said(), said('rate_limit'), ended(true)]],
     ['the text of the result', [init, said(), ended(true, WEEKLY)]],
+    ['a session that broke off with no result', [init, said(), said('rate_limit')]],
     [
       'the text of a session limit',
       [init, said(), ended(true, "You've hit your session limit · resets 3pm (UTC)")],
@@ -589,7 +590,7 @@ describe('hitUsageLimit', () => {
     ['a session that went on after a limit and failed', [said('rate_limit'), said(), ended(true)]],
     ['another error', [said('server_error'), ended(true, 'API Error: 500')]],
     ['an answer that quotes the text', [said(), ended(false, WEEKLY)]],
-    ['no result', [init, said('rate_limit')]],
+    ['a session that broke off after another error', [init, said('server_error')]],
     ['no transcript', null],
     ['a file of other data', [null, 3, 'text']],
   ])('reads none from %s', (_name, messages) => {
