@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent, act } from '@testing-library/react';
 import { BottomSheet } from '@/shell/Mobile/BottomSheet';
 import { useMobileStore } from '@/core/store/mobile';
+import { useSelectionStore } from '@/core/store/selection';
+import { binId } from '@/core/types';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { useKeyboard } from '@/shell/keyboard';
 
@@ -377,7 +379,7 @@ describe('BottomSheet', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
-  it('closes on Escape beside the app shortcuts, which take the same key', () => {
+  it('closes on Escape and keeps the selection behind it, which the next Escape clears', () => {
     function App() {
       useKeyboard();
       return <BottomSheet title="Test Panel">Layers</BottomSheet>;
@@ -385,10 +387,15 @@ describe('BottomSheet', () => {
     act(() => useMobileStore.setState({ activeMobilePanel: null }));
     render(<App />);
     act(() => useMobileStore.setState({ activeMobilePanel: 'layers' }));
+    act(() => useSelectionStore.setState({ selectedBinIds: [binId('behind')] }));
 
     fireEvent.keyDown(document.body, { key: 'Escape' });
 
     expect(useMobileStore.getState().activeMobilePanel).toBeNull();
+    expect(useSelectionStore.getState().selectedBinIds).toEqual(['behind']);
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(useSelectionStore.getState().selectedBinIds).toEqual([]);
   });
 
   it('stays open when a field inside takes Escape to cancel an edit', () => {

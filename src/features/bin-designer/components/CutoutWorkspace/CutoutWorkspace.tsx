@@ -98,7 +98,6 @@ export function CutoutWorkspace() {
     updateCutout,
     removeCutout,
     clearCutouts,
-    duplicateCutouts,
     setGroupOp,
     updateCutoutsBatch,
     removeCutoutsBatch,
@@ -126,7 +125,6 @@ export function CutoutWorkspace() {
       updateCutout: s.updateCutout,
       removeCutout: s.removeCutout,
       clearCutouts: s.clearCutouts,
-      duplicateCutouts: s.duplicateCutouts,
       setGroupOp: s.setGroupOp,
       updateCutoutsBatch: s.updateCutoutsBatch,
       removeCutoutsBatch: s.removeCutoutsBatch,
@@ -505,6 +503,7 @@ export function CutoutWorkspace() {
     deselectAll,
     selectAll,
     deleteSelected,
+    canDelete,
     preview,
     drawingPreview,
     pathDrawingPreview,
@@ -544,6 +543,7 @@ export function CutoutWorkspace() {
     onRemove: removeCutout,
     onAdd: addCutout,
     onAddRefused: () => addToast(fullNotice(t, cutoutTarget), 'error'),
+    transaction: { start: startTransaction, commit: commitTransaction },
     onGroup: handleGroup,
     onUngroup: handleUngroup,
     // Via a ref because the handler needs `selection`, which this hook returns.
@@ -567,6 +567,7 @@ export function CutoutWorkspace() {
     gridSize,
     cellMask: boardMask,
     maskCellSize,
+    meshAssets,
     spacing,
   });
 
@@ -753,6 +754,7 @@ export function CutoutWorkspace() {
         copySelected,
         duplicateSelected,
         deleteSelected,
+        canDelete,
         exportSelectedAsSvg,
         pasteFromClipboard,
         selectAll,
@@ -780,6 +782,7 @@ export function CutoutWorkspace() {
       copySelected,
       duplicateSelected,
       deleteSelected,
+      canDelete,
       exportSelectedAsSvg,
       pasteFromClipboard,
       selectAll,
@@ -819,8 +822,8 @@ export function CutoutWorkspace() {
         binWidth={binWidth}
         binDepth={binDepth}
         onUpdateBatch={updateCutoutsBatch}
-        onRemove={removeCutout}
-        onDuplicate={duplicateCutouts}
+        onDelete={canDelete ? deleteSelected : undefined}
+        onDuplicate={duplicateSelected}
         onGroup={handleGroup}
         onUngroup={handleUngroup}
         onSetGroupOp={setGroupOp}
@@ -1017,7 +1020,7 @@ export function CutoutWorkspace() {
           growTarget={growTarget}
           onGrowToFit={handleGrowToFit}
           onDuplicate={duplicateSelected}
-          onDelete={deleteSelected}
+          onDelete={canDelete ? deleteSelected : undefined}
           onCollapsedChange={setDockCollapsed}
           board={{
             gridSize,

@@ -10,7 +10,6 @@
 import { SyncDimensionsDialog } from '../Dialogs/SyncDimensionsDialog';
 import { DeleteDesignWarningDialog } from '../Dialogs/DeleteDesignWarningDialog';
 import { LinkDesignDialog } from '../Dialogs/LinkDesignDialog';
-import { BlockedResizeDialog } from '../Dialogs/BlockedResizeDialog';
 import { DesignerUpdatedDialog } from '../Dialogs/DesignerUpdatedDialog';
 import {
   useDesignSavedListener,
@@ -31,7 +30,6 @@ export function DesignLinkingDialogs() {
       <SyncDimensionsDialog />
       <DeleteDesignWarningDialog />
       <LinkDesignDialog />
-      <BlockedResizeDialog />
       <DesignerUpdatedDialog />
     </>
   );

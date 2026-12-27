@@ -22,6 +22,14 @@ import { isTrackingOptOut } from '@/shared/analytics/posthog/privacy';
 import type { Result, StorageError } from '@/core/result';
 import { SETTINGS_STORAGE_KEY } from '@/core/storage/storageKeys';
 
+const isObject = (stored: unknown): boolean =>
+  typeof stored === 'object' && stored !== null && !Array.isArray(stored);
+
+/** The entries that are objects. A list in localStorage can hold anything. */
+function objectsIn<T extends object>(stored: readonly (T | null)[]): T[] {
+  return stored.filter((entry): entry is T => isObject(entry));
+}
+
 /**
  * Ensure binListSortOrder has all required fields.
  * This handles migration when new sort fields are added.
@@ -33,9 +41,10 @@ export function normalizeSortOrder(stored: BinListSortOrder | undefined): BinLis
   }
 
   const allFields = new Set(DEFAULT_BIN_LIST_SORT_ORDER.map((s) => s.field));
-  const storedFields = new Set(stored.map((s) => s.field));
+  const entries = objectsIn(stored);
+  const storedFields = new Set(entries.map((s) => s.field));
 
-  const result: BinListSortOrder = stored.filter((s) => allFields.has(s.field));
+  const result: BinListSortOrder = entries.filter((s) => allFields.has(s.field));
 
   for (const defaultConfig of DEFAULT_BIN_LIST_SORT_ORDER) {
     if (!storedFields.has(defaultConfig.field)) {
@@ -58,7 +67,7 @@ export function normalizeCategories(stored: Category[] | null | undefined): Cate
     return null; // Invalid data, fall back to defaults
   }
   // Validate each category has required fields
-  const valid = stored.filter(
+  const valid = objectsIn(stored).filter(
     (c) => typeof c.id === 'string' && typeof c.name === 'string' && typeof c.color === 'string'
   );
   return valid.length > 0 ? valid : null;
@@ -95,17 +104,13 @@ export function normalizeExportDestination(
   };
 }
 
-/**
- * Load settings from localStorage.
- * Uses Result internally for structured error handling, but always returns
- * a valid UserSettings (falling back to defaults on any error).
- */
-export function loadSettings(): UserSettings {
+/** The settings in localStorage, or null when there are none or they cannot be read. */
+export function loadStoredSettings(): UserSettings | null {
   const result = loadFromLocalStorage<Partial<UserSettings> & { stlSearchSites?: unknown }>(
     SETTINGS_STORAGE_KEY
   );
 
-  if (isOk(result) && result.value) {
+  if (isOk(result) && result.value && isObject(result.value)) {
     const { stlSearchSites: _stlSearchSites, ...parsed } = result.value;
     // Deep merge printViewSettings to handle new fields
     const printViewSettings: PrintViewSettings = {
@@ -164,6 +169,16 @@ export function loadSettings(): UserSettings {
     }
     return merged;
   }
+  return null;
+}
+
+/**
+ * Load settings from localStorage.
+ * Always returns a valid UserSettings (falling back to defaults on any error).
+ */
+export function loadSettings(): UserSettings {
+  const stored = loadStoredSettings();
+  if (stored) return stored;
 
   const defaults = { ...DEFAULT_SETTINGS };
   if (isTrackingOptOut()) {

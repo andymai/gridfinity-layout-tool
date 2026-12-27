@@ -38,6 +38,8 @@ beforeEach(() => {
     lastSetPayload: '',
     onceTraitsSent: false,
     pwaInstallAvailableDay: '',
+    cspViolationsDay: '',
+    cspViolations: [],
     landingVariant: '',
   };
 });

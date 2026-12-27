@@ -71,6 +71,7 @@ export function LanguageSelector({ iconOnly = false }: LanguageSelectorProps = {
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
+        event.preventDefault();
         setIsOpen(false);
         buttonRef.current?.focus();
       }

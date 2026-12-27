@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useState } from 'react';
 import { fireEvent, render } from '@testing-library/react';
 import { AskAiComposer } from '@/features/ask-ai/components/AskAiComposer';
+import { PrintedMark } from '@/features/print-export/components';
 import { TabletPanelOverlay } from './TabletPanelOverlay';
 import { resetAllStores } from '@/test/testUtils';
 
@@ -80,6 +81,40 @@ describe('TabletPanelOverlay', () => {
     fireEvent.keyDown(getByRole('button', { name: 'Layers' }), { key: 'Escape' });
     expect(onClose).toHaveBeenCalledOnce();
     window.removeEventListener('keydown', shortcut);
+  });
+
+  it('keeps the Escape that closes the panel from the app shortcuts behind it', () => {
+    const shortcut = vi.fn();
+    window.addEventListener('keydown', shortcut);
+    function Panel() {
+      const [isOpen, setIsOpen] = useState(true);
+      return (
+        <TabletPanelOverlay isOpen={isOpen} onClose={() => setIsOpen(false)} side="right">
+          <PrintedMark printed={0} total={2} onToggle={vi.fn()} />
+        </TabletPanelOverlay>
+      );
+    }
+    try {
+      const { getByRole } = render(<Panel />);
+      const mark = getByRole('button', { name: 'Mark these bins printed' });
+      fireEvent.keyDown(mark, { key: 'Escape' });
+      expect(shortcut).not.toHaveBeenCalled();
+      fireEvent.keyDown(mark, { key: 'Escape' });
+      expect(shortcut).toHaveBeenCalledOnce();
+    } finally {
+      window.removeEventListener('keydown', shortcut);
+    }
+  });
+
+  it('still gives the Escape that closes the panel to a field inside it', () => {
+    const onKeyDown = vi.fn();
+    const { getByRole } = render(
+      <TabletPanelOverlay isOpen onClose={vi.fn()} side="left">
+        <input aria-label="Layer name" onKeyDown={onKeyDown} />
+      </TabletPanelOverlay>
+    );
+    fireEvent.keyDown(getByRole('textbox', { name: 'Layer name' }), { key: 'Escape' });
+    expect(onKeyDown).toHaveBeenCalledOnce();
   });
 
   it('leaves Escape to a modal dialog outside the panel, and still closes from its own dialog', () => {

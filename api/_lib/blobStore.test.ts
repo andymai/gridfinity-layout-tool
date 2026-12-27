@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type * as VercelBlobModule from '@vercel/blob';
 
@@ -22,6 +23,8 @@ import {
   putJson,
   getJson,
   getJsonVersion,
+  getTaggedJson,
+  holdsJson,
   putJsonIfMatch,
   headBlob,
   deleteBlob,
@@ -234,6 +237,76 @@ describe('blobStore', () => {
       const error = await getJsonVersion('users/u1/x.json').catch((thrown: unknown) => thrown);
       expect(String(error)).toContain('500');
       expect(String(error)).not.toContain('u1');
+    });
+  });
+
+  describe('getTaggedJson', () => {
+    const HEAD = { url: 'https://blob/x.json', etag: '"abc"', uploadedAt: new Date(7000) };
+    const body = (etag: string | null, status = 200) =>
+      new Response(JSON.stringify({ hello: 'world' }), {
+        status,
+        headers: etag === null ? {} : { etag },
+      });
+    const fetched = (response: Response): void => {
+      vi.mocked(globalThis.fetch).mockResolvedValue(response);
+    };
+
+    it.each([
+      ['the tag of the blob', '"abc"', true],
+      ['the weak tag of a compressed body', 'W/"abc"', true],
+      ['the tag of an older blob', '"old"', false],
+      ['no tag', null, false],
+    ])('gives the body in each case: %s', async (_name, etag, tagMatches) => {
+      mockHead.mockResolvedValue(HEAD);
+      fetched(body(etag));
+      expect(await getTaggedJson('x.json')).toEqual({
+        value: { hello: 'world' },
+        tagMatches,
+        uploadedAt: 7000,
+      });
+    });
+
+    it('returns null for a blob that is not there', async () => {
+      mockHead.mockRejectedValueOnce(new BlobNotFoundError());
+      expect(await getTaggedJson('x.json')).toBeNull();
+      mockHead.mockResolvedValueOnce(HEAD).mockRejectedValueOnce(new BlobNotFoundError());
+      fetched(body('"abc"', 404));
+      expect(await getTaggedJson('x.json')).toBeNull();
+    });
+
+    it('throws on a failed fetch, with no path in the message', async () => {
+      mockHead.mockResolvedValue({ ...HEAD, url: 'https://blob/users/u1/x.json' });
+      fetched(body('"abc"', 500));
+      const error = await getTaggedJson('users/u1/x.json').catch((thrown: unknown) => thrown);
+      expect(String(error)).toContain('500');
+      expect(String(error)).not.toContain('u1');
+    });
+  });
+
+  describe('holdsJson', () => {
+    const tagOf = (body: string): string => `"${createHash('md5').update(body).digest('hex')}"`;
+
+    it('knows the bytes that putJson writes by their tag, and reads no body', async () => {
+      const value = { name: 'Garage – é', size: 1.5 };
+      mockPut.mockResolvedValue({});
+      await putJson('x.json', value);
+      mockHead.mockResolvedValue({ etag: tagOf(mockPut.mock.calls[0][1] as string) });
+
+      expect(await holdsJson('x.json', value)).toBe(true);
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['another body', tagOf('{"name":"Shelf"}')],
+      ['a tag that is no digest', '"1"'],
+    ])('says false for %s', async (_name, etag) => {
+      mockHead.mockResolvedValue({ etag });
+      expect(await holdsJson('x.json', { name: 'Garage' })).toBe(false);
+    });
+
+    it('says false for a blob that is not there', async () => {
+      mockHead.mockRejectedValue(new BlobNotFoundError());
+      expect(await holdsJson('missing.json', { name: 'Garage' })).toBe(false);
     });
   });
 

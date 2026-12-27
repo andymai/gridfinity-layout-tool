@@ -9,7 +9,8 @@ import {
   createTestLayout,
   resetAllStores,
 } from '@/test/testUtils';
-import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { getBaseCellSize } from '@/core/constants';
+import { binId, designId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import type { Bin, Coord, Layout } from '@/core/types';
 import type { InteractionContext } from '@/shared/hooks/interactions/types';
 
@@ -97,6 +98,55 @@ describe('useDragInteraction drop', () => {
     drop([front, back], coord(0, 1), updateBin);
 
     expect(updateBin.mock.calls.map((call: unknown[]) => call[0])).toEqual(['back', 'front']);
+  });
+});
+
+describe('useDragInteraction start', () => {
+  const cell = getBaseCellSize(window.innerWidth);
+
+  function grabOffset(pitchY: number | undefined, grab: { x: number; y: number }) {
+    const bin = createTestBin({
+      id: binId('grabbed'),
+      x: gridUnits(1),
+      y: gridUnits(1),
+      width: gridUnits(2),
+      depth: gridUnits(2),
+    });
+    const layout = createTestLayout({
+      drawer: { width: gridUnits(6), depth: gridUnits(8), height: heightUnits(20) },
+      bins: [bin],
+      ...(pitchY !== undefined && { gridUnitMmY: mm(pitchY) }),
+    });
+    const ctx = context(
+      layout,
+      vi.fn(() => ({ ok: true as const, value: undefined }))
+    );
+    const grid = document.createElement('div');
+    grid.getBoundingClientRect = () => new DOMRect(100, 50, 0, 0);
+    ctx.gridRef.current = grid;
+    vi.mocked(ctx.getGridCoords).mockReturnValue(coord(1, 2));
+    const { result } = renderHook(() => useDragInteraction(ctx));
+
+    result.current.start(bin.id, grab.x, grab.y);
+
+    const started = vi.mocked(ctx.setInteraction).mock.lastCall?.[0];
+    if (!started || started.type !== 'drag') throw new Error('No drag started');
+    return started.clickOffset;
+  }
+
+  // The bin's back edge is at y = 3 of 8, so 5 rows lie above it on screen.
+  it('measures the grab point from the back edge of the bin on a half-depth grid', () => {
+    const left = 100 + 1 + (cell + 1);
+    const top = 50 + 1 + 5 * (cell / 2 + 1);
+
+    expect(grabOffset(21, { x: left + 7, y: top + 9 })).toEqual({ x: 7, y: 9 });
+  });
+
+  it('measures the grab point from the back edge of the bin on a square grid', () => {
+    const left = 100 + 1 + (cell + 1);
+    const top = 50 + 1 + 5 * (cell + 1);
+
+    expect(grabOffset(undefined, { x: left + 7, y: top + 9 })).toEqual({ x: 7, y: 9 });
   });
 });
 
