@@ -18,6 +18,7 @@ import { isBaseplatePath } from '@/shared/hooks/useBaseplateRouting';
 import { isDesignerPath } from '@/shared/hooks/useDesignerRouting';
 import { currentLayoutName } from '@/shared/hooks/renameLayout';
 import type { useLayoutSwitcher } from '@/shared/hooks/useLayoutSwitcher';
+import { dropPreviewEdits } from '@/shared/utils/previewEdits';
 import { sameJson } from '@/shared/utils/stableJson';
 import { loadItemManager } from '../adapter';
 import { asksDelete, prepareDeleteCall } from './deleteCalls';
@@ -226,6 +227,8 @@ async function applyLayout(
   if (isDesignerPath() || isBaseplatePath()) await showLayouts();
   if (isStopped(signal)) return STOPPED;
   if (useLayoutStore.getState().activeLayoutId !== open) return MOVED;
+  // The card said that Apply closes it, so the switch need not ask again.
+  if (plan.closes === true) dropPreviewEdits();
   if (plan.id === null) {
     const made = await layouts.createNewLayout(newName);
     if (isErr(made)) return failed(made.error);

@@ -34,6 +34,7 @@ import {
   noteStoredCopy,
   readOpenLayout,
 } from '@/core/store/openLayoutSaves';
+import { PREVIEW_KEPT } from '@/shared/utils/previewEdits';
 import { layoutCommands } from '@/test/layoutCommands';
 
 const LIMIT_MESSAGE =
@@ -555,6 +556,57 @@ describe('useLayoutSwitcher', () => {
       });
 
       expect(useSharedPreviewStore.getState().sharedPreview).toBeNull();
+    });
+
+    describe('with an edited preview open', () => {
+      beforeEach(() => {
+        const shared = createTestLayout('Shared');
+        useSharedPreviewStore.getState().setSharedLayoutPreview(shared, 'Shared');
+        useLayoutStore.setState({
+          activeLayoutId: SHARED_PREVIEW_ID,
+          layout: { ...shared, name: 'Edited' },
+        });
+      });
+
+      const answer = (leave: boolean): void =>
+        useSharedPreviewStore.getState().leaveQuestion?.(leave);
+
+      it.each(['switchLayout', 'createNewLayout'] as const)(
+        'asks before %s, and keeps the preview on a no',
+        async (action) => {
+          const { result } = renderHook(() => useLayoutSwitcher());
+          const start = () => result.current[action](SECOND_LAYOUT_ID);
+          await act(async () => {
+            const kept = start();
+            answer(false);
+            expect(await kept).toEqual(err(PREVIEW_KEPT));
+          });
+          expect(storage.switchActiveLayout).not.toHaveBeenCalled();
+          expect(storage.createLayoutEntry).not.toHaveBeenCalled();
+          expect(useLayoutStore.getState().layout.name).toBe('Edited');
+          expect(toastMessages()).toEqual([]);
+
+          await act(async () => {
+            const left = start();
+            answer(true);
+            await left;
+          });
+          expect(useSharedPreviewStore.getState().sharedPreview).toBeNull();
+        }
+      );
+
+      it('stays open when the layout behind it is deleted', async () => {
+        vi.mocked(storage.deleteLayoutWithEntry).mockResolvedValueOnce(
+          ok({ library: useLibraryStore.getState().library, newActiveId: SECOND_LAYOUT_ID })
+        );
+        const { result } = renderHook(() => useLayoutSwitcher());
+        await act(async () => {
+          expectOk(await result.current.deleteLayout(TEST_LAYOUT_ID));
+        });
+        expect(useSharedPreviewStore.getState().leaveQuestion).toBeNull();
+        expect(useLayoutStore.getState().layout.name).toBe('Edited');
+        expect(toastMessages()).toEqual(['Layout deleted']);
+      });
     });
 
     it('skips saving when current layout is __shared_preview__', async () => {

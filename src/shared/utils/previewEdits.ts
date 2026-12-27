@@ -1,5 +1,6 @@
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { layoutRevision } from '@/core/cqrs/changeSet/revision';
+import { layoutInvalidOperation } from '@/core/result';
 import { useLayoutStore } from '@/core/store/layout';
 import { asImported } from '@/core/store/layout/coreActions';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
@@ -25,6 +26,29 @@ export function previewEdited(): boolean {
   const opened = asImported(preview.layout);
   return layout.name !== opened.name || layoutRevision(layout) !== layoutRevision(opened);
 }
+
+/**
+ * Whether another layout may take the place of the open one. It asks first when that
+ * drops edits of the preview. A new question answers an older one with no.
+ */
+export async function mayLeavePreview(): Promise<boolean> {
+  if (!previewEdited()) return true;
+  useSharedPreviewStore.getState().leaveQuestion?.(false);
+  return new Promise((resolve) => {
+    useSharedPreviewStore.setState({
+      leaveQuestion: (leave) => {
+        useSharedPreviewStore.setState({ leaveQuestion: null });
+        resolve(leave);
+      },
+    });
+  });
+}
+
+/** What a switch answers when the person keeps the open preview: not a failure to report. */
+export const PREVIEW_KEPT = layoutInvalidOperation(
+  'leavePreview',
+  'The reader kept the open layout, because it has changes that are not saved.'
+);
 
 /** The person agreed to lose the edits made so far, so the browser need not ask again. A later edit counts. */
 export function dropPreviewEdits(): void {

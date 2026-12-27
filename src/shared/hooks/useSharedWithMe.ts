@@ -15,6 +15,7 @@ import { fetchShare } from '@/core/api/share';
 import { computePreview } from '@/core/storage';
 import { isOk, getUserMessage } from '@/core/result';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
+import { mayLeavePreview } from '@/shared/utils/previewEdits';
 import { useTranslation } from '@/i18n';
 
 export type SharedWithMeStatus = 'idle' | 'loading' | 'error';
@@ -129,6 +130,11 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
         }
         // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TS keeps the check above across this await, but an unmount can clear the ref
         if (!mountedRef.current) return false;
+      }
+
+      if (!(await mayLeavePreview())) {
+        setStatus('idle');
+        return false;
       }
 
       // Update the entry with latest info

@@ -5253,6 +5253,7 @@
   "layouts.copyName": "{name} (cópia)",
   "layouts.importedName": "{name} (importado)",
   "share.banner.discardMessage": "Todas as alterações serão perdidas. Você voltará ao seu layout anterior.",
+  "share.banner.leaveMessage": "Suas alterações em \"{name}\" não foram salvas. Elas serão perdidas quando você abrir outro layout.",
   "share.banner.discardTitle": "Descartar layout compartilhado?",
   "share.banner.discarded": "Layout compartilhado descartado",
   "share.banner.noLipDesignName": "Bin {width} × {depth} × {height}, sem borda",

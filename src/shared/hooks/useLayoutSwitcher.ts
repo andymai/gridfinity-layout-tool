@@ -26,6 +26,7 @@ import {
   saveLibraryOverStored,
   switchActiveLayout,
 } from '@/core/storage';
+import { mayLeavePreview, PREVIEW_KEPT, previewEdited } from '@/shared/utils/previewEdits';
 import { setLayoutURL } from '@/shared/utils/url';
 import { createLayoutWithSettings, DEFAULT_LAYOUT_NAME, isRealLayoutId } from '@/core/constants';
 import { trackLayoutAction } from '@/shared/analytics/posthog';
@@ -52,7 +53,10 @@ import { useMutations } from '@/shared/contexts/MutationsContext';
 import { queueCatchUp } from './openLayoutCatchUp';
 import { renameLibraryLayout } from './renameLayout';
 
-type CreateLayoutResult = Result<string, StorageError | UnknownError | LayoutLibraryLimitError>;
+type CreateLayoutResult = Result<
+  string,
+  LayoutError | StorageError | UnknownError | LayoutLibraryLimitError
+>;
 
 // A layout that changes through each round of a switch stays open.
 const SWITCH_ROUNDS = 3;
@@ -137,6 +141,7 @@ export function useLayoutSwitcher() {
       if (!targetEntry) {
         return err(layoutInvalidOperation('switchLayout', 'Layout not found'));
       }
+      if (!(await mayLeavePreview())) return err(PREVIEW_KEPT);
 
       if (pendingSaveRef.current) {
         clearTimeout(pendingSaveRef.current);
@@ -219,6 +224,7 @@ export function useLayoutSwitcher() {
 
   const createLayout = useCallback(
     async (name?: string): Promise<CreateLayoutResult> => {
+      if (!(await mayLeavePreview())) return err(PREVIEW_KEPT);
       const saved = await saveCurrentLayout();
       if (isErr(saved)) return saved;
 
@@ -315,7 +321,8 @@ export function useLayoutSwitcher() {
           return result;
         }
 
-        if (result.value.newActiveId) {
+        // An edited preview stays open: the deleted layout is only the one behind it.
+        if (result.value.newActiveId && !previewEdited()) {
           const switchResult = await switchLayout(layoutId(result.value.newActiveId));
           if (isErr(switchResult)) {
             return switchResult;

@@ -9,7 +9,8 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { baseplateDesignId, layoutId } from '@/core/types';
-import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { previewEdited } from '@/shared/utils/previewEdits';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { registerItemManager } from '../adapter';
 import type { ItemManager } from '../adapter';
 import { applyManageCall, manageData, manageUndoes, prepareManageCall } from './manageCalls';
@@ -341,6 +342,25 @@ describe('manage_item calls', () => {
     expect(await run(input, () => openPlan('Plan B'))).toMatchObject({ outcome: 'refused' });
     expect(layouts.createNewLayout).not.toHaveBeenCalled();
     expect(await run(input)).toMatchObject({ outcome: 'applied' });
+  });
+
+  it('asks no second time about the edits that the card said are lost', async () => {
+    const layout = createTestLayout();
+    useSharedPreviewStore.getState().setSharedLayoutPreview(layout, 'Bench');
+    useLayoutStore.setState({
+      activeLayoutId: SHARED_PREVIEW_ID,
+      layout: { ...layout, bins: [createTestBin()] },
+    });
+    expect(previewEdited()).toBe(true);
+    const edited: boolean[] = [];
+    layouts.switchLayout.mockImplementation(() => {
+      edited.push(previewEdited());
+      return Promise.resolve(ok(undefined));
+    });
+    expect(await run({ action: 'open', kind: 'layout', id: 'garage' })).toMatchObject({
+      outcome: 'applied',
+    });
+    expect(edited).toEqual([false]);
   });
 
   it('refuses a baseplate that now moves other bins, or whose layout closed meanwhile', async () => {

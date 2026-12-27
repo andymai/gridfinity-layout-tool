@@ -5543,6 +5543,7 @@
   "layouts.copyName": "{name} (копія)",
   "layouts.importedName": "{name} (імпортовано)",
   "share.banner.discardMessage": "Усі ваші зміни буде втрачено. Ви повернетеся до попередньої розкладки.",
+  "share.banner.leaveMessage": "Ваші зміни в «{name}» не збережено. Їх буде втрачено, коли ви відкриєте іншу розкладку.",
   "share.banner.discardTitle": "Скасувати спільну розкладку?",
   "share.banner.discarded": "Спільну розкладку скасовано",
   "share.banner.noLipDesignName": "Контейнер {width} × {depth} × {height} без бортика",

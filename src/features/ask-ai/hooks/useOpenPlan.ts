@@ -10,7 +10,7 @@ import { useToastStore } from '@/core/store/toast';
 import { ConfirmDialog } from '@/design-system';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { useTranslation } from '@/i18n';
-import { previewEdited } from '@/shared/utils/previewEdits';
+import { mayLeavePreview, previewEdited } from '@/shared/utils/previewEdits';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { offerUpdate } from '../utils/offerUpdate';
 
@@ -64,7 +64,7 @@ export function useOpenPlan(): OpenPlan {
         else addToast(t('askAi.plan.failed'), 'error');
         return false;
       }
-      if (openPlanEdited() && !(await confirmReplace())) return false;
+      if (!(await (openPlanEdited() ? confirmReplace() : mayLeavePreview()))) return false;
       const left = await leaveOpenLayout(() => {
         // The importer loads a cloud share from its /l/{id} address again
         // when the app remounts it, which would replace the plan.

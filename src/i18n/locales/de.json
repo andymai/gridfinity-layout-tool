@@ -5253,6 +5253,7 @@
   "layouts.copyName": "{name} (Kopie)",
   "layouts.importedName": "{name} (importiert)",
   "share.banner.discardMessage": "Alle Änderungen gehen verloren. Sie kehren zu Ihrem vorherigen Layout zurück.",
+  "share.banner.leaveMessage": "Ihre Änderungen an \"{name}\" sind nicht gespeichert. Sie gehen verloren, wenn Sie ein anderes Layout öffnen.",
   "share.banner.discardTitle": "Geteiltes Layout verwerfen?",
   "share.banner.discarded": "Geteiltes Layout verworfen",
   "share.banner.noLipDesignName": "{width} × {depth} × {height} Bin, ohne Stapelrand",

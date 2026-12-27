@@ -73,6 +73,7 @@ The link opens the layout editor with your layout in it. What they can do next d
 - <Ui k="share.banner.discardConfirm" /> closes the shared layout and opens their last layout again. They lose their changes.
 
 If they changed something and leave the page before they save a copy, the browser asks first.
+The app also asks before it opens another layout in its place.
 
 **Can edit.** They join a live session and edit the same layout as you, with no banner. See [Work together live](./live-collaboration).
 

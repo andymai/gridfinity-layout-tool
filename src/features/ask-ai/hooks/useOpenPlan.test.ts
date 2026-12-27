@@ -137,6 +137,24 @@ describe('useOpenPlan', () => {
     expect(useSharedPreviewStore.getState().sharedPreview).toMatchObject({ source: 'plan' });
   });
 
+  it('asks before it replaces an edited shared layout', async () => {
+    useLayoutStore.getState().importLayout(desk, SHARED_PREVIEW_ID, 'init');
+    useSharedPreviewStore.getState().setSharedLayoutPreview(desk, 'Desk', 'Ann', 'Abc123', 'view');
+    editOpenPlan();
+    const { result } = renderHook(() => useOpenPlan());
+    for (const leave of [false, true]) {
+      await act(async () => {
+        const opening = result.current.openPlan(plan);
+        await vi.waitFor(() =>
+          expect(useSharedPreviewStore.getState().leaveQuestion).not.toBeNull()
+        );
+        useSharedPreviewStore.getState().leaveQuestion?.(leave);
+        expect(await opening).toBe(leave);
+      });
+      expect(useLayoutStore.getState().layout.name).toBe(leave ? 'Workbench' : 'Desk');
+    }
+  });
+
   it('keeps the address of the reader own layout', async () => {
     vi.mocked(saveLayoutWithMetadata).mockImplementation((_id, _layout, library) =>
       Promise.resolve(ok({ library } as SaveResult))

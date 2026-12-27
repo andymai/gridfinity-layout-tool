@@ -7,7 +7,12 @@ import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
 import type { Layout } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
-import { dropPreviewEdits, previewEdited, reloadPastPreview } from './previewEdits';
+import {
+  dropPreviewEdits,
+  mayLeavePreview,
+  previewEdited,
+  reloadPastPreview,
+} from './previewEdits';
 
 const t = (key: string): string => key;
 
@@ -98,5 +103,35 @@ describe('reloadPastPreview', () => {
     expect(toasts).toMatchObject([{ message: 'askAi.update.unsaved', duration: 0 }]);
     void toasts[0]?.action?.onClick();
     expect(reload).toHaveBeenCalledOnce();
+  });
+});
+
+describe('mayLeavePreview', () => {
+  const question = (): ((leave: boolean) => void) | null =>
+    useSharedPreviewStore.getState().leaveQuestion;
+
+  it('asks nothing without edits', async () => {
+    open();
+    expect(await mayLeavePreview()).toBe(true);
+    expect(question()).toBeNull();
+  });
+
+  it.each([true, false])('waits for the answer: %s', async (leave) => {
+    edit(open());
+    const answer = mayLeavePreview();
+    question()?.(leave);
+    expect(await answer).toBe(leave);
+    expect(question()).toBeNull();
+    // Only the way out is agreed to. A switch that fails leaves the edits there.
+    expect(previewEdited()).toBe(true);
+  });
+
+  it('answers an older question with no', async () => {
+    edit(open());
+    const first = mayLeavePreview();
+    const second = mayLeavePreview();
+    expect(await first).toBe(false);
+    question()?.(true);
+    expect(await second).toBe(true);
   });
 });

@@ -5543,6 +5543,7 @@
   "layouts.copyName": "{name} (kopia)",
   "layouts.importedName": "{name} (zaimportowany)",
   "share.banner.discardMessage": "Wszystkie wprowadzone zmiany zostaną utracone. Wrócisz do poprzedniego układu.",
+  "share.banner.leaveMessage": "Twoje zmiany w \"{name}\" nie są zapisane. Zostaną utracone, gdy otworzysz inny układ.",
   "share.banner.discardTitle": "Odrzucić udostępniony układ?",
   "share.banner.discarded": "Udostępniony układ odrzucony",
   "share.banner.noLipDesignName": "Bin {width} × {depth} × {height} bez kołnierza",

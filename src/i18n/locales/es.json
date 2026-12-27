@@ -5253,6 +5253,7 @@
   "layouts.copyName": "{name} (copia)",
   "layouts.importedName": "{name} (importado)",
   "share.banner.discardMessage": "Se perderán los cambios realizados. Volverás a tu diseño anterior.",
+  "share.banner.leaveMessage": "Tus cambios en \"{name}\" no están guardados. Se perderán al abrir otro diseño.",
   "share.banner.discardTitle": "¿Descartar diseño compartido?",
   "share.banner.discarded": "Diseño compartido descartado",
   "share.banner.noLipDesignName": "Bin {width} × {depth} × {height}, sin borde",

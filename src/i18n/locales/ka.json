@@ -841,6 +841,7 @@
   "share.banner.noLipKeptLip": "ზოგიერთი ყუთი ინარჩუნებს დასაწყობ რგოლს, რადგან ის აღარ არის ზედა ფენაზე.",
   "share.banner.discardTitle": "გავაუქმოთ გაზიარებული განლაგება?",
   "share.banner.discardMessage": "თქვენ მიერ შეტანილი ყველა ცვლილება დაიკარგება. დაბრუნდებით წინა განლაგებაზე.",
+  "share.banner.leaveMessage": "„{name}“-ში შეტანილი თქვენი ცვლილებები შენახული არ არის. სხვა განლაგების გახსნისას ისინი დაიკარგება.",
   "share.banner.discardConfirm": "გაუქმება",
   "share.banner.keepViewing": "დათვალიერების გაგრძელება",
   "layouts.copyName": "{name} (ასლი)",

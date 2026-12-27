@@ -5399,6 +5399,7 @@
   "layouts.copyName": "{name} (kopie)",
   "layouts.importedName": "{name} (importováno)",
   "share.banner.discardMessage": "Veškeré tvé změny budou ztraceny. Vrátíš se ke svému předchozímu rozvržení.",
+  "share.banner.leaveMessage": "Tvé změny v „{name}“ nejsou uložené. Když otevřeš jiné rozvržení, ztratí se.",
   "share.banner.discardTitle": "Zahodit sdílené rozvržení?",
   "share.banner.discarded": "Sdílené rozvržení zahozeno",
   "share.banner.noLipDesignName": "{width} × {depth} × {height} bin bez lemu",
