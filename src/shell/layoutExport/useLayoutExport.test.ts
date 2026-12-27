@@ -382,6 +382,26 @@ describe('useLayoutExport', () => {
     ]);
   });
 
+  it('keeps the message about a failed holder beside others that stay', async () => {
+    h.loadDesign.mockImplementation((id: string) =>
+      Promise.resolve(id === 'd2' ? ok({ ...HOLDER, id: designId('d2') }) : design(id, 'Box'))
+    );
+    h.bridge.exportItem.mockRejectedValue(new Error('no solid'));
+    h.bridge.exportBin.mockRejectedValue(new WorkerRequestError('crashed', 'KERNEL_CRASHED'));
+    useToastStore.getState().addToast({ message: 'Update ready', type: 'info', duration: 0 });
+    const { result } = renderHook(() => useLayoutExport());
+
+    await result.current.exportLayout('stl', 'z', CONFIG);
+
+    const messages = useToastStore.getState().toasts.map(({ message }) => message);
+    expect(messages).toEqual([
+      'Update ready',
+      '1 holder design failed to export and was left out of the archive.',
+      'Left out of the ZIP because the 3D engine crashed: Box.',
+      'Exported the baseplate only.',
+    ]);
+  });
+
   it('splits an oversized bin under STEP and asks the worker for STEP pieces (#3501)', async () => {
     // 11 units × 42mm overruns the 256mm bed, so this design takes the split
     // route. Before the planner refused to cut under STEP and shipped one

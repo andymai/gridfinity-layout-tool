@@ -122,10 +122,10 @@ export class GenerationBridge {
   pendingReject: ((error: Error) => void) | null = null;
   pendingSend: (() => void) | null = null;
   /**
-   * Set by an export while it recovers, and kept through generation cleanup:
-   * every generation waits for `resumePreview`, an edit's new one too.
+   * Who holds the previews: an export while it recovers. Kept through generation
+   * cleanup: every generation waits for the last `resumePreview`, an edit's new one too.
    */
-  previewsHeld = false;
+  private readonly previewHolders = new Set<object>();
   onProgress: ProgressCallback | null = null;
   private requestCounter = 0;
   private destroyed = false;
@@ -511,8 +511,8 @@ export class GenerationBridge {
    * would leave the preview loading until the next edit. Until
    * `resumePreview`, a newer generation replaces it as usual but waits too.
    */
-  holdPreview(): void {
-    this.previewsHeld = true;
+  holdPreview(holder: object = this): void {
+    this.previewHolders.add(holder);
     if (!this.pendingSend) return;
     if (this.debounceTimer !== null) {
       clearTimeout(this.debounceTimer);
@@ -524,10 +524,12 @@ export class GenerationBridge {
   }
 
   /** Send the generation that waits, if any, to the current worker. */
-  resumePreview(): void {
-    if (!this.previewsHeld) return;
-    this.previewsHeld = false;
-    this.pendingSend?.();
+  resumePreview(holder: object = this): void {
+    if (this.previewHolders.delete(holder) && !this.previewsHeld) this.pendingSend?.();
+  }
+
+  get previewsHeld(): boolean {
+    return this.previewHolders.size > 0;
   }
 
   /** Terminate the worker and clean up all resources */

@@ -50,7 +50,9 @@ interface UseLayoutExportReturn {
   ) => Promise<LayoutExportOutcome>;
 }
 
+// Nothing else in the app says that a ZIP is not complete, so these messages stay.
 const CRASHED_TOAST_KEY = 'layout-export-crashed';
+const FAILED_TOAST_KEY = 'layout-export-failed';
 
 /** The manifest lists every one, so the message need not cover the screen. */
 const MAX_CRASHED_NAMES = 5;
@@ -80,7 +82,9 @@ export function useLayoutExport(): UseLayoutExportReturn {
     ): Promise<LayoutExportOutcome> => {
       primeExportFolder();
       const { toasts, removeToast } = useToastStore.getState();
-      for (const { key, id } of toasts) if (key === CRASHED_TOAST_KEY) removeToast(id);
+      for (const { key, id } of toasts) {
+        if (key === CRASHED_TOAST_KEY || key === FAILED_TOAST_KEY) removeToast(id);
+      }
       const layout = useLayoutStore.getState().layout;
       const printSettings = useSettingsStore.getState().settings.printSettings;
       const bins = layout.bins;
@@ -150,7 +154,11 @@ export function useLayoutExport(): UseLayoutExportReturn {
           return 'failed';
         }
         if (result.failedItems > 0) {
-          addToast(t('layoutExport.itemsFailed', { count: result.failedItems }), 'error');
+          addToast({
+            message: t('layoutExport.itemsFailed', { count: result.failedItems }),
+            type: 'error',
+            ...(result.kind !== 'nothing' && { duration: 0, key: FAILED_TOAST_KEY }),
+          });
         }
         if (result.kind === 'nothing') {
           addToast(t('layoutExport.nothingToExport'), 'error');
@@ -162,7 +170,6 @@ export function useLayoutExport(): UseLayoutExportReturn {
           const more = names.length - MAX_CRASHED_NAMES;
           const shown = names.slice(0, MAX_CRASHED_NAMES);
           if (more > 0) shown.push(t('layoutExport.moreDesigns', { count: more }));
-          // Nothing else in the app says that the ZIP is not complete, so it stays.
           addToast({
             message: t('layoutExport.binsCrashed', { names: shown.join(', ') }),
             type: 'error',

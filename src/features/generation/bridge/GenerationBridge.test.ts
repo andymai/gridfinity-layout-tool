@@ -12,7 +12,9 @@ import { MeshUnavailableError } from './meshDelivery';
 import { FeatureTag } from '@/shared/types/generation';
 import { KERNEL_CRASHED_REFUSAL } from './types';
 import type { ExportErrorCode, WorkerResponse, MeshResultResponse } from './types';
+import { WorkerCrashedError } from './bridgeTypes';
 import type { CombinedExportResult } from './bridgeTypes';
+import { runAgainIfCrashed } from './crashRetry';
 
 /**
  * Mock Worker that simulates the generation worker's message protocol.
@@ -2088,6 +2090,30 @@ describe('GenerationBridge', () => {
       expect(requests(getWorker(), 'GENERATE')).toHaveLength(0);
 
       bridge.resumePreview();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(requests(getWorker(), 'GENERATE')).toHaveLength(1);
+    });
+
+    it('keeps a preview until each of two second tries is over', async () => {
+      await start();
+      const finish: (() => void)[] = [];
+      const secondTry = (): Promise<void> => {
+        const run = vi
+          .fn(() => new Promise<void>((resolve) => finish.push(resolve)))
+          .mockRejectedValueOnce(new WorkerCrashedError());
+        return runAgainIfCrashed(run, bridge);
+      };
+      const tries = [secondTry(), secondTry()];
+      await vi.advanceTimersByTimeAsync(0);
+      void bridge.generateImmediate(EDITED).catch(() => {});
+
+      finish[0]();
+      await tries[0];
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(requests(getWorker(), 'GENERATE')).toHaveLength(0);
+
+      finish[1]();
+      await tries[1];
       await vi.advanceTimersByTimeAsync(0);
       expect(requests(getWorker(), 'GENERATE')).toHaveLength(1);
     });

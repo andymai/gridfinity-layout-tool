@@ -9,8 +9,8 @@ export function lostItsWorker(error: unknown): boolean {
 }
 
 interface PreviewHold {
-  holdPreview?(): void;
-  resumePreview?(): void;
+  holdPreview?(holder: object): void;
+  resumePreview?(holder: object): void;
 }
 
 /**
@@ -26,11 +26,12 @@ export async function runAgainIfCrashed<T>(
     return await run();
   } catch (error) {
     if (!lostItsWorker(error)) throw error;
-    bridge.holdPreview?.();
+    const holder = {};
+    bridge.holdPreview?.(holder);
     try {
       return await run();
     } finally {
-      bridge.resumePreview?.();
+      bridge.resumePreview?.(holder);
     }
   }
 }
