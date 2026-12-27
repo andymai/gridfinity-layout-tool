@@ -19,6 +19,7 @@ import type { GridfinityItem } from '@/shared/types/item';
 import type {
   WorkerMessage,
   CombinedCompanion,
+  ExportCombinedPayload,
   ExportFormat,
   FitTestExportOptions,
   LabelPlateExportOptions,
@@ -184,11 +185,11 @@ export async function exportCombined(
     bedFit?: { printBed: { widthMm: number; depthMm: number }; nozzleSizeMm: number };
     onProgress?: (progress: number) => void;
     untracked?: boolean;
-    only?: CombinedCompanion;
+    only?: ExportCombinedPayload['only'];
   }
 ): Promise<CombinedExportResult> {
   const isLatest = ctx.claimExportSlot('combined');
-  const request = (only?: CombinedCompanion, onProgress?: (progress: number) => void) =>
+  const request = (only?: ExportCombinedPayload['only'], onProgress?: (progress: number) => void) =>
     runExport<CombinedAttempt>(
       ctx,
       'combined',

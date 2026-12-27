@@ -8,7 +8,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import type { BinParams } from '@/shared/types/bin';
-import type { CombinedCompanion } from '../../bridge/types';
+import type { ExportCombinedPayload } from '../../bridge/types';
 import type * as WorkerContext from './workerContext';
 import type * as LidOrchestrator from '../generators/lidOrchestrator';
 import type * as FeetOrchestrator from '../generators/detachableFeetOrchestrator';
@@ -67,7 +67,7 @@ const params: BinParams = {
 
 const lidFaceGroups = [{ start: 0, count: 2, tag: 0 }];
 
-function combined(only?: CombinedCompanion): Promise<void> {
+function combined(only?: ExportCombinedPayload['only']): Promise<void> {
   return handleExportCombined({
     type: 'EXPORT_COMBINED',
     payload: { params, requestId: 'r', format: 'stl', only },
@@ -135,6 +135,25 @@ describe('handleExportCombined on a kernel that runs out of memory', () => {
     expect(exportDetachableFeet).not.toHaveBeenCalled();
     expect(labels()).toEqual(['lid']);
     expect(outcome.current?.value).toMatchObject({ lidFaceGroups });
+  });
+
+  it('builds every part without the bin for a caller that has the bin already', async () => {
+    await combined('companions');
+
+    expect(exportBin).not.toHaveBeenCalled();
+    expect(labels()).toEqual(['lid', 'feet']);
+    expect(outcome.current?.value).toMatchObject({ lidFaceGroups });
+    expect(outcome.current?.value).not.toHaveProperty('unfinished');
+  });
+
+  it('names the parts left when it runs out of memory without the bin', async () => {
+    vi.mocked(exportDetachableFeet).mockRejectedValue(OUT_OF_MEMORY);
+
+    await combined('companions');
+
+    expect(exportBin).not.toHaveBeenCalled();
+    expect(labels()).toEqual(['lid']);
+    expect(outcome.current?.value).toMatchObject({ lidFaceGroups, unfinished: ['feet'] });
   });
 
   it('answers with no pieces for a part the design does not have', async () => {

@@ -13,6 +13,7 @@ import type {
 import type { BinParams } from '@/shared/types/bin';
 import type { FaceGroupData } from '@/shared/types/generation';
 import { dividerInterior, slottedHasDividers } from '@/shared/utils/slotMath';
+import { BIN_PIECE_LABEL } from '@/shared/generation/exportUtils';
 import { exportBin } from './binGenerator';
 import { deriveDimensions } from './pipeline/context';
 import { getLastSolid } from './shapeCache';
@@ -212,13 +213,36 @@ async function stepAssembly(
   }
 }
 
+/** Every companion of the design in turn, one labelled piece per part. */
+async function exportCompanions(
+  input: CombinedExportInput,
+  canResumeAfter: CombinedExportOptions['canResumeAfter']
+): Promise<Omit<CombinedExportPieces, 'format' | 'faceGroups'>> {
+  const pieces: CombinedExportPiece[] = [];
+  let lidFaceGroups: readonly FaceGroupData[] | undefined;
+  for (const [index, companion] of COMPANIONS.entries()) {
+    try {
+      const part = await exportCompanion(companion, input);
+      pieces.push(...part.pieces);
+      lidFaceGroups ??= part.lidFaceGroups;
+    } catch (e) {
+      // The pieces' bytes live outside the kernel's heap, so they go back with
+      // the parts still to build.
+      if (canResumeAfter?.(e) !== true) throw e;
+      const unfinished = COMPANIONS.slice(index).filter((c) => hasCompanion(c, input.params));
+      return { pieces, lidFaceGroups, unfinished };
+    }
+  }
+  return { pieces, lidFaceGroups };
+}
+
 /**
  * Bin + companion pieces, as labelled bytes:
  * - STL: one piece per part
  * - STEP: one compound assembly piece, unless `separatePieces` asks for one
  *   piece per part
  * - No companions: the bin piece alone
- * - `only`: that companion's pieces, without the bin
+ * - `only`: the pieces of that companion, or of all of them, without the bin
  */
 export async function exportCombinedPieces(
   input: CombinedExportInput,
@@ -226,6 +250,12 @@ export async function exportCombinedPieces(
 ): Promise<CombinedExportPieces> {
   const { params, format, separatePieces, only } = input;
   const { onProgress, canResumeAfter } = options;
+
+  if (only === 'companions') {
+    const companions = await exportCompanions(input, canResumeAfter);
+    if (!companions.unfinished) onProgress?.(1);
+    return { ...companions, format };
+  }
 
   if (only) {
     const part = await exportCompanion(only, input);
@@ -238,14 +268,16 @@ export async function exportCombinedPieces(
   // 0–95% of the progress.
   const binResult = await exportBin(params, format, (p) => onProgress?.(p * 0.95));
 
-  // Read from the same list the piece loop below walks, so a part added
-  // there cannot take the bin-only return and drop out of the export.
+  const binPiece = { data: binResult.data, label: BIN_PIECE_LABEL };
+
+  // Read from the same list `exportCompanions` walks, so a part added there
+  // cannot take the bin-only return and drop out of the export.
   const companions = COMPANIONS.filter((c) => hasCompanion(c, params));
 
   if (companions.length === 0) {
     onProgress?.(1);
     return {
-      pieces: [{ data: binResult.data, label: 'bin' }],
+      pieces: [binPiece],
       format,
       faceGroups: binResult.faceGroups,
     };
@@ -257,22 +289,7 @@ export async function exportCombinedPieces(
     return { pieces: [{ data, label: 'assembly' }], format };
   }
 
-  const pieces: CombinedExportPiece[] = [{ data: binResult.data, label: 'bin' }];
-  let lidFaceGroups: readonly FaceGroupData[] | undefined;
-  for (const [index, companion] of COMPANIONS.entries()) {
-    try {
-      const part = await exportCompanion(companion, input);
-      pieces.push(...part.pieces);
-      lidFaceGroups ??= part.lidFaceGroups;
-    } catch (e) {
-      // The bin's bytes live outside the kernel's heap, so they go back with
-      // the parts still to build.
-      if (canResumeAfter?.(e) !== true) throw e;
-      const unfinished = COMPANIONS.slice(index).filter((c) => hasCompanion(c, params));
-      return { pieces, format, faceGroups: binResult.faceGroups, lidFaceGroups, unfinished };
-    }
-  }
-
-  onProgress?.(1);
-  return { pieces, format, faceGroups: binResult.faceGroups, lidFaceGroups };
+  const { pieces, ...rest } = await exportCompanions(input, canResumeAfter);
+  if (!rest.unfinished) onProgress?.(1);
+  return { ...rest, pieces: [binPiece, ...pieces], format, faceGroups: binResult.faceGroups };
 }
