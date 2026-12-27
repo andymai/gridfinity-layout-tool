@@ -18,7 +18,8 @@ export interface ItemGeneratorModule {
    * Optional async pre-pass awaited by the GENERATE_ITEM handler before the
    * synchronous `generate` runs — for module loads or asset decodes that
    * cannot happen inside the sync generation pipeline (same contract as
-   * `prepareMeshImprints` for mesh-imprint bins).
+   * `prepareMeshImprints` for mesh-imprint bins). Other requests can run
+   * between the two, so what `prepare` leaves for `generate` must outlast them.
    */
   readonly prepare?: (item: GridfinityItem) => Promise<void>;
   readonly generate: (

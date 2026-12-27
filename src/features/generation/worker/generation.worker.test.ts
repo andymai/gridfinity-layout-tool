@@ -5,11 +5,18 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { unwrap } from '@/core/result';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { encodeMeshData } from '@/shared/generation/meshAsset';
 import { DEFAULT_TOOL_RACK_STRUCTURE } from '@/shared/items/toolRack/descriptor';
 import type { BinParams, ResolvedBaseplateParams } from '@/shared/types/bin';
+import type { GridfinityItem } from '@/shared/types/item';
 import type { WorkerMessage, WorkerResponse } from '../bridge/types';
 import { clearAllCaches } from './generators/shapeCache';
+import { runExport } from './handlers/workerContext';
+import { decodeMeshEntry } from './meshFiles';
+
+vi.mock('./meshFiles', { spy: true });
 
 const worker = new MessageChannel();
 let replies: WorkerResponse[] = [];
@@ -66,6 +73,47 @@ const plate = (width: number): ResolvedBaseplateParams =>
     detachMargins: true,
     detachMarginConnector: false,
   }) as ResolvedBaseplateParams;
+
+const itemEnvelope = (width: number): GridfinityItem['envelope'] => ({
+  width,
+  depth: 1,
+  gridUnitMm: 42,
+  heightUnitMm: 7,
+  attachment: {
+    magnetHoles: false,
+    magnetDiameter: 6.5,
+    magnetDepth: 2.4,
+    screwHoles: false,
+    screwDiameter: 3,
+  },
+  featureColors: DEFAULT_BIN_PARAMS.featureColors,
+});
+
+/** A preview of an imported tetrahedron. Each length is another mesh. */
+async function importedMeshPreview(lengthMm: number, requestId: string): Promise<WorkerMessage> {
+  const positions = new Float32Array([0, 0, 0, lengthMm, 0, 0, 0, 20, 0, 0, 0, 10]);
+  const indices = new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]);
+  return {
+    type: 'GENERATE_ITEM',
+    payload: {
+      item: {
+        envelope: itemEnvelope(1),
+        structure: {
+          kind: 'importedMesh',
+          heightUnits: 2,
+          asset: {
+            name: `mesh-${lengthMm}`,
+            data: unwrap(await encodeMeshData(positions, indices)),
+            triangleCount: 4,
+            sizeMm: { x: lengthMm, y: 20, z: 10 },
+            outlines: [],
+          },
+        },
+      },
+      requestId,
+    },
+  };
+}
 
 beforeAll(async () => {
   vi.stubGlobal('self', {
@@ -148,23 +196,7 @@ describe('previews that a newer edit has replaced', { timeout: 120_000 }, () => 
       (width, requestId) => ({
         type: 'GENERATE_ITEM',
         payload: {
-          item: {
-            envelope: {
-              width,
-              depth: 1,
-              gridUnitMm: 42,
-              heightUnitMm: 7,
-              attachment: {
-                magnetHoles: false,
-                magnetDiameter: 6.5,
-                magnetDepth: 2.4,
-                screwHoles: false,
-                screwDiameter: 3,
-              },
-              featureColors: DEFAULT_BIN_PARAMS.featureColors,
-            },
-            structure: DEFAULT_TOOL_RACK_STRUCTURE,
-          },
+          item: { envelope: itemEnvelope(width), structure: DEFAULT_TOOL_RACK_STRUCTURE },
           requestId,
         },
       }),
@@ -174,6 +206,38 @@ describe('previews that a newer edit has replaced', { timeout: 120_000 }, () => 
 
     expect((await answerTo('next')).type).toBe('MESH_RESULT');
     expect(repliesTo('replaced').map((reply) => reply.type)).toEqual([]);
+  });
+
+  it('answers the newest imported mesh when four replaced ones decode while it waits', async () => {
+    const lengths = [21, 22, 23, 24];
+    const replaced = await Promise.all(
+      lengths.map((length) => importedMeshPreview(length, `mesh-${length}`))
+    );
+    const newest = await importedMeshPreview(20, 'newest');
+    // The worker keeps this mesh, so the newest request is ready before the others.
+    post(await importedMeshPreview(20, 'seen before'));
+    await answerTo('seen before');
+    vi.mocked(decodeMeshEntry).mockClear();
+
+    let finishExport = (): void => undefined;
+    const exportEnds = new Promise<void>((resolve) => (finishExport = resolve));
+    const exporting = runExport(
+      'export',
+      'EXPORT_RESULT',
+      async () => {
+        await exportEnds;
+        return {};
+      },
+      'Export failed',
+      () => []
+    );
+    post(...replaced, ...lengths.map((length) => cancel(`mesh-${length}`)), newest);
+    await vi.waitFor(() => expect(decodeMeshEntry).toHaveBeenCalledTimes(lengths.length));
+    await Promise.all(vi.mocked(decodeMeshEntry).mock.results.map((decode) => decode.value));
+    finishExport();
+    await exporting;
+
+    expect(await answerTo('newest')).toMatchObject({ type: 'MESH_RESULT', triangleCount: 4 });
   });
 });
 
