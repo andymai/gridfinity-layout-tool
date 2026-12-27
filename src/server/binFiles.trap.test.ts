@@ -2,7 +2,7 @@
  * The server's print files on a kernel that traps. The builders and the layout export
  * fall back on any error, so the file could lack a part and still look good.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { unzipSync } from 'fflate';
 import type * as OcctWasm from 'occt-wasm';
 import type * as BaseplateGenerator from '@/features/generation/worker/generators/baseplateGenerator';
@@ -68,20 +68,23 @@ describe('print files on a kernel that traps', () => {
   const sizeOf = async (params: BinParams): Promise<number> =>
     (await makeBinFile({ name: 'Cup', params }, 'stl')).data.length;
 
-  afterEach(() => {
-    Object.assign(kernels, { loaded: 0, traps: 0, inBaseplate: false });
-  });
+  // With an engine in use from the start, each test counts only the loads that it causes.
+  beforeEach(async () => {
+    Object.assign(kernels, { traps: 0, inBaseplate: false, isNextBaseplateBroken: false });
+    await sizeOf(cup(2));
+    kernels.loaded = 0;
+  }, TIMEOUT);
 
   it(
     'makes the whole bin on a new kernel when a builder caught the trap',
     async () => {
       kernels.traps = 1;
       const size = await sizeOf(cup(3));
-      expect(kernels.loaded).toBe(2);
+      expect(kernels.loaded).toBe(1);
 
       clearAllCaches();
       expect(await sizeOf(cup(3))).toBe(size);
-      expect(kernels.loaded).toBe(2);
+      expect(kernels.loaded).toBe(1);
     },
     TIMEOUT
   );
