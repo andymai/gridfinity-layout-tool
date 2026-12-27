@@ -53,9 +53,6 @@ export const HANDLED_KEYS = [
   'overhang',
 ] as const;
 
-/**
- * `...rest` loads these with the value that is stored, on purpose.
- */
 export const STORED_AS_IS = [
   'width',
   'depth',
