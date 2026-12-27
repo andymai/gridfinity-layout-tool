@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { interpolate } from '../interpolate';
+import en from './en';
 import { lookupPlural } from '../plural';
 
 const locales = readdirSync(__dirname)
@@ -14,6 +15,17 @@ const locales = readdirSync(__dirname)
 describe('translated strings', () => {
   it.each(locales)('%s names the layer limit', (_file, strings) => {
     expect(interpolate(strings['layers.maxLayersReached'], { max: 10 })).toContain('10');
+  });
+});
+
+describe('search keywords', () => {
+  const lists = [['en.ts', en] as [string, Record<string, string>], ...locales];
+
+  it.each(lists)('%s separates the keywords of each control with a pipe', (_file, strings) => {
+    const commaLists = Object.entries(strings).filter(
+      ([key, value]) => key.endsWith('.keywords') && /[,，、;；](?!\d)/.test(value)
+    );
+    expect(commaLists).toEqual([]);
   });
 });
 

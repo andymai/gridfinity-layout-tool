@@ -34,6 +34,7 @@ const GOLDEN: { query: string; expect: string[] }[] = [
   { query: 'spacer', expect: ['Spacer'] },
   { query: 'flat base', expect: ['Flat base'] },
   { query: 'pry', expect: ['Lid grip'] },
+  { query: 'finger recess', expect: ['Pull tab'] },
   { query: 'scallop', expect: ['Lid grip'] },
   { query: 'half', expect: ['Half-grid mode'] },
   { query: 'taper', expect: ['Taper walls'] },
@@ -49,6 +50,7 @@ const GOLDEN: { query: string; expect: string[] }[] = [
   { query: 'grid unit', expect: ['Grid unit'] },
   { query: 'split', expect: ['Alignment connectors', 'Split to fit the print bed'] },
   { query: 'slicer', expect: ['Split to fit the print bed'] },
+  { query: 'prit', expect: ['Split to fit the print bed'] },
 ];
 
 describe('designer search coverage (golden set)', () => {
@@ -62,5 +64,15 @@ describe('designer search coverage (golden set)', () => {
       }
     }
     expect(failures).toEqual([]);
+  });
+
+  it('gives a word that no control has no results', () => {
+    const { result } = renderHook(() => useDesignerSettingsSearch('foam', ALL_AVAILABLE));
+    expect(result.current).toEqual([]);
+  });
+
+  it('gives two letters only the controls that have them side by side', () => {
+    const { result } = renderHook(() => useDesignerSettingsSearch('lt', ALL_AVAILABLE));
+    expect(result.current.map((r) => r.label).sort()).toEqual(['Multi-color zones', 'Slant']);
   });
 });

@@ -4,6 +4,7 @@ import {
   __resetForTests,
   isChunkLoadError,
   recoverStaleBundle,
+  reloadApp,
   RELOAD_GRACE_MS,
   STALE_RECOVERY_FLAG,
 } from './staleRecovery';
@@ -228,5 +229,33 @@ describe('recoverStaleBundle with force', () => {
       'pwa_stale_recovery',
       expect.objectContaining({ reason: 'error_boundary_chunk_load', forced: true })
     );
+  });
+});
+
+describe('reloadApp', () => {
+  it('drops the old bundle first, past the guard, when the browser is online', async () => {
+    await recoverStaleBundle('first');
+    simulateReload();
+    unregister.mockClear();
+
+    reloadApp('dialog_chunk_load:HelpModal');
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect(unregister).toHaveBeenCalledTimes(2);
+    expect(capture).toHaveBeenLastCalledWith(
+      'pwa_stale_recovery',
+      expect.objectContaining({ reason: 'dialog_chunk_load:HelpModal', forced: true })
+    );
+  });
+
+  it('keeps the service worker and its files offline, which only they can serve', async () => {
+    vi.stubGlobal('navigator', {
+      onLine: false,
+      serviceWorker: { getRegistrations: vi.fn().mockResolvedValue([{ unregister }]) },
+    });
+    reloadApp('dialog_chunk_load:HelpModal');
+    expect(reload).toHaveBeenCalledOnce();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(unregister).not.toHaveBeenCalled();
+    expect(cacheDelete).not.toHaveBeenCalled();
   });
 });

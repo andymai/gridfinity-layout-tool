@@ -67,7 +67,7 @@ graph TB
 - `worker/generators/directMeshFaces.ts` — top/bottom slab face = padding ring + per-cell corner gussets; closed bottom for magnet variants
 - `worker/generators/shapeCache.ts` — LRU caches for BREP solids. Includes a per-cell-size **cell-socket template** cache: a uniform socket grid lofts one cell once and clones it per position (intrinsic-keyed, placement-invariant), turning a cold build from N lofts into 1 loft + (N−1) clones — the bin-side mirror of the baseplate `pocketTemplateCache`
 - `worker/generators/socketMeshCache.ts` — LRU cache for the deferred socket's tessellated mesh (triangles + edge lines), keyed by socket geometry identity + tolerance; reused across edits that don't change the base
-- `worker/generators/pipeline/featureCacheKeyDiscipline.test.ts` — enforces the contract every `FeatureBuilder` owes the feature cache: two parameter sets sharing a `cacheKey` must build the same geometry. Records what each build reads behind a Proxy, perturbs it, and fails on any input that leaves the key still. Two guards keep it honest — perturbations settle on the implication rules first (so it never asserts over a state the designer cannot emit), and a candidate must also change a WHOLE BIN generated against a warm cache before it fails (a cutter can differ only in the empty space it sweeps). A param a cached builder reads with no declared perturbation fails too: that is the trigger for reviewing a key when a feature grows an input. Scope is `BIN_FEATURE_BUILDERS`; the shell, socket, pattern-compound, text and baseplate caches key themselves outside the protocol and still need their own tests
+- `worker/generators/pipeline/featureCacheKeyDiscipline.test.ts` — enforces the contract every `FeatureBuilder` owes the feature cache: two parameter sets sharing a `cacheKey` must build the same geometry. Records what each build reads behind a Proxy, perturbs it, and fails on any input that leaves the key still. Two guards keep it honest — perturbations settle on the implication rules first (so it never asserts over a state the designer cannot emit), and a candidate must also change a WHOLE BIN generated against a warm cache before it fails (a cutter can differ only in the empty space it sweeps). A param a cached builder reads with no declared perturbation fails too: that is the trigger for reviewing a key when a feature grows an input. Scope is `BIN_FEATURE_BUILDERS`. `wholeBinCacheKeys.test.ts` (main only) sweeps the shell and socket, `baseplateCaches.sweep.test.ts` the slab; pattern and text have none
 - `worker/generators/scenarios/` — test scenario data by category. Each module is run TWICE, by one `binGenerator.scenario.<domain>.test.ts` (generation) and one `binGenerator.export.<domain>.test.ts` (export integrity, via `__kernel-tests__/exportIntegrityRunner.ts`). **The one-file-per-domain split is a CI requirement, not tidiness**: Vitest parallelizes across files but never within one, and `--shard` divides by file path, so a whole-catalog file pins a single worker and its duration becomes the floor for the entire CI run — the export matrix in that form cost 14 minutes and set the critical path on its own. `binGenerator.scenarioCoverage.test.ts` enforces that both files exist for every module
 
 ## Pipeline Stages
@@ -139,8 +139,8 @@ Non-bin item kinds (`toolRack`, `importedMesh`) generate via `GENERATE_ITEM` /
   cached arrays into the preview convention (XY-centered, Z=0 bottom; stored
   frame is bbox-min-at-origin) with empty normals/edges (`useMeshGeometry`
   recomputes both), `export` serializes STL via `buildSTLBufferFromIndexed`
-  and throws for STEP (a mesh has no BREP solid). Cache cleared on CLEANUP
-  (`clearImportedMeshCache`).
+  and throws for STEP (a mesh has no BREP solid). A full cache drops its oldest
+  asset.
 - **GOTCHA — descriptors in the worker**: `registerDescriptors()` never runs
   in the worker bundle (it is a main-thread module). Worker code must import
   descriptors directly (e.g. `importedMeshDescriptor`), never via
@@ -197,7 +197,8 @@ reading `resolveLidPlateThickness`, `resolveLidCavityExtraMm` and
 places the seated lid; `DEFAULT_LID_CONFIG` and `attachment === 'clickRails'` gate which
 builders run. Polygon bins go through `resolvePolygonSideGeometry` and `polygonLipGaps`.
 Grip relief reads `gripPlacements` and `grip.binDip`, and `splitRailsAroundGrip` keeps a
-rail out of the notch. `lidInteriorReliefStage` runs last (gotcha 22), tracked by
+rail out of the notch. `lidGripDipStage` leaves the lip whole on the hinge wall, because
+the knuckles weld to it. `lidInteriorReliefStage` runs last (gotcha 22), tracked by
 `interiorReliefActive`. Plate arithmetic uses `plateSolidMm` and `maxProfileProtrusion`;
 the stack-lip path uses `buildStackLipCutter` and `lidStackGrid.ts`.
 

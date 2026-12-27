@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import { DEFAULT_LID_HINGE_CONFIG, DEFAULT_LID_SLIDE_CONFIG } from '@/shared/types/bin';
+import {
+  DEFAULT_LID_HINGE_CONFIG,
+  DEFAULT_LID_SLIDE_CONFIG,
+  DEFAULT_TRAY_BOTTOM,
+} from '@/shared/types/bin';
 import type { BinParams, LidSlideConfig } from '@/shared/types/bin';
 import type { CellMask } from '@/shared/utils/cellMask';
 import en from '@/i18n/locales/en';
@@ -1062,6 +1066,70 @@ describe('checkLidCompatibility — magnetic attachment (#2694)', () => {
     );
     const issue = checkLidCompatibility(params).find((i) => i.id === 'magnetTooDeepForBin');
     expect(issue?.severity).toBe('warning');
+  });
+
+  describe('room for the magnet', () => {
+    type Base = BinParams['base'];
+    const onBase = (base: Partial<Base>): Base => ({ ...DEFAULT_BIN_PARAMS.base, ...base });
+    const FLAT = onBase({ style: 'flat' });
+    const RAISED = onBase({ style: 'lid', trayBottom: DEFAULT_TRAY_BOTTOM });
+    const NESTING = onBase({
+      style: 'lid',
+      trayBottom: { ...DEFAULT_TRAY_BOTTOM, floorAtBed: true },
+    });
+    const verdict = (
+      overrides: Partial<BinParams>,
+      depth: number
+    ): LidCompatibilitySeverity | undefined =>
+      checkLidCompatibility(
+        magnetic(overrides, { retentionMagnet: { diameter: 6, depth, edgeMagnets: 0 } })
+      ).find((i) => i.id === 'magnetTooDeepForBin')?.severity;
+
+    it.each([
+      ['flat', FLAT],
+      ['raised lid', RAISED],
+      ['nesting', NESTING],
+    ] as const)('takes a magnet up to 5.5 mm deep in a 1u bin with a %s base', (_name, base) => {
+      const at = (depth: number): LidCompatibilitySeverity | undefined =>
+        verdict({ height: 1, base }, depth);
+      expect([2, 2.4, 3, 5.5].map(at)).toEqual([undefined, undefined, undefined, undefined]);
+      // This one stands out of the pocket that the generator can cut, and holds the lid up.
+      expect(at(6)).toBe('blocker');
+    });
+
+    it('measures the same room at a low height unit', () => {
+      const at = (depth: number): LidCompatibilitySeverity | undefined =>
+        verdict({ height: 2, heightUnitMm: 3.5, base: FLAT }, depth);
+      expect([2, 3, 3.84].map(at)).toEqual([undefined, undefined, undefined]);
+      // Each step deeper also lowers the pad, so this one no longer fits.
+      expect(at(3.86)).toBe('blocker');
+    });
+
+    it('counts an exterior wall collar, which lifts the pads', () => {
+      expect(verdict({ height: 1, base: FLAT, extraWallHeightMm: 1 }, 6)).toBeUndefined();
+    });
+
+    it('keeps the verdicts of a bin with a socket', () => {
+      const at = (depth: number): LidCompatibilitySeverity | undefined =>
+        verdict({ height: 1 }, depth);
+      expect([1, 1.5, 2, 2.4, 3].map(at)).toEqual([
+        undefined,
+        undefined,
+        'warning',
+        'blocker',
+        'blocker',
+      ]);
+    });
+
+    it.each(['standard', 'flat', 'lid'] as const)(
+      'keeps the verdicts of a base-only bin with a %s base',
+      (style) => {
+        const base = onBase({ style, tile: true });
+        expect(verdict({ height: 3, base }, 6)).toBeUndefined();
+        expect(verdict({ height: 1, base }, 2)).toBe('warning');
+        expect(verdict({ height: 1, base }, 3)).toBe('blocker');
+      }
+    );
   });
 });
 

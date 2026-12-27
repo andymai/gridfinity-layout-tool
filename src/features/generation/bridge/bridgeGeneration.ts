@@ -20,6 +20,7 @@ import type { AdaptiveDebounce } from './adaptiveDebounce';
 import { computeBaseplateTimeoutMs, computeGenerationTimeoutMs } from './generationTimeout';
 import { paramsFingerprint } from './bridgeHelpers';
 import type { GenerationResultCache } from './resultCache';
+import { GenerationTimeoutError } from './bridgeTypes';
 import type { ProgressCallback, GenerationResult } from './bridgeTypes';
 import { MeshUnavailableError } from './meshDelivery';
 import type { PreparedMeshes } from './meshDelivery';
@@ -288,11 +289,7 @@ function startGenerationTimeout(
       // keeps running the doomed generation and every subsequent request
       // queues behind it and times out in turn.
       ctx.hardResetWorker();
-      reject(
-        new Error(
-          'Generation timed out — this design may be too complex. Try reducing grid size or disabling features like magnets, compartments, or wall patterns.'
-        )
-      );
+      reject(new GenerationTimeoutError());
     }
   }, timeoutMs);
 }

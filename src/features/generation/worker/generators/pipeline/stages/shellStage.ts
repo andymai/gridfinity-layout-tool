@@ -326,13 +326,14 @@ export const shellStage: PipelineStage = {
             );
             const top = scope.register(translate(lipBase, [0, 0, boxWallHeight]));
             collectOrigins(top, FeatureTag.LIP, originToTag);
-            scope.register(binBody); // consumed by fuse
             return unwrap(
               fuse(binBody, top /* no commonFace: box (3.75mm corners) and lip profile differ */)
             );
-          } catch (e: unknown) {
-            if (isAbortError(e)) throw e;
-            return binBody; // fuse failed — withScope exempts returned value from disposal
+          } finally {
+            // Joined or not, the body is spent. Never return it when the lip
+            // fails: the scope disposes it, and the shell cache would keep the
+            // dead handle.
+            scope.register(binBody);
           }
         }
         return binBody; // no lip

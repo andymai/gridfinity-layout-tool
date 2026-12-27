@@ -601,6 +601,7 @@ export function Grid({
       {!isMobile && canAlign && (
         <SelectionToolbar
           selectedBinIds={selectedBinIds}
+          canvasRef={scrollContainerRef}
           onAlign={alignBins}
           onSetCategory={setCategory}
           onRotateAll={rotateAll}

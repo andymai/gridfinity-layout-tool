@@ -118,13 +118,13 @@ describe('binExportJobs', () => {
       { splitConnectorConfig: connectorConfig, format: 'step', untracked: true }
     );
     expect(mocks.exportCombined).toHaveBeenCalledWith(splitParams, 'step', {
-      separatePieces: true,
+      only: 'companions',
       bedFit: { printBed: { widthMm: 220, depthMm: 180 }, nozzleSizeMm: 0.6 },
       untracked: true,
     });
   });
 
-  it('bundles no companions for a bin without them, and none under STL', async () => {
+  it('asks for companions only where the bin has them, and for a 3MF as STL', async () => {
     expect(splitBinExport({ ...wide, lid: DEFAULT_BIN_PARAMS.lid }, 'stl', BED).companions).toBe(
       null
     );
@@ -133,7 +133,7 @@ describe('binExportJobs', () => {
     expect(mocks.exportCombined).toHaveBeenCalledWith(
       expect.anything(),
       'stl',
-      expect.objectContaining({ separatePieces: false })
+      expect.objectContaining({ only: 'companions' })
     );
   });
 
