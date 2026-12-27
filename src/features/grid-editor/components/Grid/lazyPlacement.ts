@@ -1,9 +1,12 @@
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 
+// One file for both. The layer reports a file that does not load, and without the bar a touch user could not end placement.
+const loadPlacement = () => import('./placementParts');
+
 export const LazyPlacementLayer = lazyWithRetry(() =>
-  import('./PlacementLayer').then(namedExport('PlacementLayer'))
+  loadPlacement().then(namedExport('PlacementLayer'))
 );
 
 export const LazyPlacementBar = lazyWithRetry(() =>
-  import('./PlacementBar').then(namedExport('PlacementBar'))
+  loadPlacement().then(namedExport('PlacementBar'))
 );
