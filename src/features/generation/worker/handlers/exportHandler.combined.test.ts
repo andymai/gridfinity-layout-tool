@@ -12,6 +12,7 @@ import type { CombinedCompanion } from '../../bridge/types';
 import type * as WorkerContext from './workerContext';
 import type * as LidOrchestrator from '../generators/lidOrchestrator';
 import type * as FeetOrchestrator from '../generators/detachableFeetOrchestrator';
+import type * as LabelTextFit from '../generators/labelTextFit';
 
 const OUT_OF_MEMORY = new Error('memory access out of bounds');
 
@@ -57,9 +58,15 @@ vi.mock('../generators/detachableFeetOrchestrator', async (importOriginal) => ({
   exportDetachableFeet: vi.fn(),
 }));
 
+vi.mock('../generators/labelTextFit', async (importOriginal) => ({
+  ...(await importOriginal<typeof LabelTextFit>()),
+  exportLabelTextOverflow: vi.fn(() => []),
+}));
+
 import { exportBin } from '../generators/binGenerator';
 import { exportLidPieces } from '../generators/lidOrchestrator';
 import { exportDetachableFeet } from '../generators/detachableFeetOrchestrator';
+import { exportLabelTextOverflow } from '../generators/labelTextFit';
 import { handleExportCombined } from './exportHandler';
 
 const params: BinParams = {
@@ -167,6 +174,8 @@ describe('handleExportCombined through the real runExport', () => {
   };
 
   beforeEach(async () => {
+    // The module reset below keeps the mocks, with what the last test gave them.
+    vi.resetAllMocks();
     posted = [];
     heap.bytes = 4 * 1024 * 1024 * 1024;
     vi.stubGlobal('self', { postMessage: (reply: Reply) => posted.push(reply) });
@@ -195,10 +204,10 @@ describe('handleExportCombined through the real runExport', () => {
     vi.unstubAllGlobals();
   });
 
-  async function reply(): Promise<Reply> {
+  async function reply(only?: CombinedCompanion): Promise<Reply> {
     await run({
       type: 'EXPORT_COMBINED',
-      payload: { params, requestId: 'r', format: 'stl' },
+      payload: { params, requestId: 'r', format: 'stl', only },
     });
     const answers = posted.filter((r) => r.type !== 'PROGRESS');
     expect(answers).toHaveLength(1);
@@ -269,5 +278,35 @@ describe('handleExportCombined through the real runExport', () => {
     });
 
     expect(await reply()).toMatchObject({ type: 'ERROR', errorCode: 'KERNEL_CRASHED' });
+    expect(lid).toHaveBeenCalled();
+  });
+
+  it('sends no file of a part built alone when its builder hid the trap', async () => {
+    vi.mocked(lid).mockImplementation(async () => {
+      fallBack();
+      return { pieces: [{ data: new ArrayBuffer(4), label: 'lid' }], lidFaceGroups };
+    });
+
+    expect(await reply('lid')).toMatchObject({ type: 'ERROR', errorCode: 'OUT_OF_MEMORY' });
+  });
+
+  it('reads which label text does not fit before a part can break the kernel', async () => {
+    const overflow = [{ scope: 'compartment' as const, index: 0 }];
+    let broken = false;
+    vi.mocked(lid).mockImplementation(async () => {
+      broken = true;
+      kernel.fuse();
+      return { pieces: [] };
+    });
+    vi.mocked(exportLabelTextOverflow).mockImplementation(() => {
+      expect(broken).toBe(false);
+      return overflow;
+    });
+
+    expect(await reply()).toMatchObject({
+      type: 'COMBINED_EXPORT_RESULT',
+      unfinished: ['lid', 'feet'],
+      labelTextOverflow: overflow,
+    });
   });
 });

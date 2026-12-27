@@ -5,13 +5,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
 import type * as OcctWasm from 'occt-wasm';
 import { buildParams } from './generators/__kernel-tests__/scenarioTypes';
-import {
-  clearLatchedTrap,
-  latchTraps,
-  latchedTrap,
-  throwLatchedTrap,
-  trapBehind,
-} from './kernelTrapLatch';
+import type * as KernelTrapLatch from './kernelTrapLatch';
 
 const TRAP_MESSAGE = 'memory access out of bounds';
 
@@ -25,6 +19,8 @@ interface FailingCall {
 const calls = vi.hoisted(() => ({
   made: new Map<string, number>(),
   failing: null as FailingCall | null,
+  /** What each read of a vector that the kernel returns throws. */
+  vectorFailure: null as Error | null,
 }));
 
 /** Puts the failure below everything the worker wraps around the kernel. */
@@ -44,6 +40,12 @@ vi.mock('occt-wasm', async (importOriginal) => {
         return Reflect.apply(run, raw, args);
       });
     }
+    const vector: { get(index: number): number } = kernel.getRawModule().VectorDouble.prototype;
+    const read = vector.get;
+    vector.get = function (index) {
+      if (calls.vectorFailure) throw calls.vectorFailure;
+      return Reflect.apply(read, this, [index]);
+    };
     return kernel;
   };
   return { ...actual, OcctKernel: { init } };
@@ -70,8 +72,15 @@ describe('latchTraps', () => {
   }
   const trap = (): Error => new WebAssembly.RuntimeError(TRAP_MESSAGE);
 
-  beforeEach(() => {
-    clearLatchedTrap();
+  let latchTraps: typeof KernelTrapLatch.latchTraps;
+  let latchedTrap: typeof KernelTrapLatch.latchedTrap;
+  let throwLatchedTrap: typeof KernelTrapLatch.throwLatchedTrap;
+  let trapBehind: typeof KernelTrapLatch.trapBehind;
+
+  beforeEach(async () => {
+    // A trap stays latched for the rest of the module's life.
+    vi.resetModules();
+    ({ latchTraps, latchedTrap, throwLatchedTrap, trapBehind } = await import('./kernelTrapLatch'));
   });
 
   it('returns the kernel it is given, which works as before', () => {
@@ -91,16 +100,12 @@ describe('latchTraps', () => {
     expect(throwLatchedTrap).toThrow(error);
   });
 
-  it('keeps the first trap, until it is cleared', () => {
+  it('keeps the first trap', () => {
     const kernel = latchTraps(new Adapter());
     const first = trap();
     expect(() => kernel.fuse(first)).toThrow();
     expect(() => kernel.fuse(trap())).toThrow();
     expect(latchedTrap()?.trap).toBe(first);
-
-    clearLatchedTrap();
-    expect(latchedTrap()).toBeNull();
-    expect(throwLatchedTrap).not.toThrow();
   });
 
   it('lets any other failure pass', () => {
@@ -146,6 +151,7 @@ describe('a bin preview on the real kernel', () => {
   });
 
   afterEach(() => {
+    calls.vectorFailure = null;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -219,6 +225,20 @@ describe('a bin preview on the real kernel', () => {
     const failing = { method: 'tessellate', nth: 1, failure: kernelTrap() };
 
     expect(await preview(plain, failing)).toMatchObject({ errorCode: 'KERNEL_CRASHED' });
+  });
+
+  it('sees a trap in a vector that the adapter reads, and catches', async () => {
+    vi.resetModules();
+    const { loadOcctWasm } = await import('./wasmInstantiator');
+    const latch = await import('./kernelTrapLatch');
+    const { box, faceCenter, getFaces } = await import('brepjs');
+    await loadOcctWasm();
+    const [face] = getFaces(box(10, 10, 10));
+    expect(faceCenter(face)).not.toEqual([0, 0, 0]);
+
+    calls.vectorFailure = kernelTrap();
+    expect(faceCenter(face)).toEqual([0, 0, 0]);
+    expect(latch.latchedTrap()).toEqual({ trap: calls.vectorFailure });
   });
 
   it('still falls back when a kernel call fails without a trap', async () => {

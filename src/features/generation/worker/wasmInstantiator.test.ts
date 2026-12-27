@@ -27,7 +27,15 @@ vi.mock('brepjs', () => ({
 }));
 
 // Mock occt-wasm kernel factory
-const mockGetRawModule = vi.fn(() => ({}));
+class EmbindVector {
+  delete(): void {}
+}
+const rawModule = {
+  VectorDouble: EmbindVector,
+  VectorInt: EmbindVector,
+  VectorUint32: EmbindVector,
+};
+const mockGetRawModule = vi.fn((): object => rawModule);
 const mockGetRawKernel = vi.fn(() => ({}));
 const mockOcctInit = vi.fn();
 mockOcctInit.mockResolvedValue({
@@ -112,40 +120,46 @@ describe('wasmInstantiator', () => {
       expect(result.hardwareConcurrency).toBeGreaterThan(0);
     });
 
-    it('keeps a trap from the kernel, thrown by the adapter or caught inside it', async () => {
-      const { OcctWasmAdapter } = await import('brepjs');
-      const { loadOcctWasm } = await import('./wasmInstantiator');
-      const { clearLatchedTrap, latchedTrap } = await import('./kernelTrapLatch');
-      const trap = new WebAssembly.RuntimeError('memory access out of bounds');
-      const fail = (failure: Error): void => {
-        throw failure;
-      };
-      const raw = { tessellate: fail };
-      mockGetRawKernel.mockReturnValueOnce(raw);
-      const adapter = {
-        fuse: fail,
-        distance(failure: Error): void {
+    it.each(['fuse', 'distance', 'surfaceCenterOfMass'] as const)(
+      'keeps a trap that ends the adapter call %s, or that the adapter catches',
+      async (call) => {
+        const { OcctWasmAdapter } = await import('brepjs');
+        const { loadOcctWasm } = await import('./wasmInstantiator');
+        const { latchedTrap } = await import('./kernelTrapLatch');
+        const fail = (failure: Error): void => {
+          throw failure;
+        };
+        const caught = (run: () => void): void => {
           try {
-            raw.tessellate(failure);
+            run();
           } catch {
-            // The real adapter measures without the mesh.
+            // The real adapter goes on without the value.
           }
-        },
-      };
-      vi.mocked(OcctWasmAdapter.fromKernel).mockReturnValueOnce(adapter as never);
-      await loadOcctWasm();
+        };
+        const raw = { tessellate: fail };
+        mockGetRawKernel.mockReturnValueOnce(raw);
+        class VectorDouble extends EmbindVector {
+          get(failure: Error): void {
+            fail(failure);
+          }
+        }
+        mockGetRawModule.mockReturnValueOnce({ ...rawModule, VectorDouble });
+        const adapter = {
+          fuse: fail,
+          distance: (failure: Error) => caught(() => raw.tessellate(failure)),
+          surfaceCenterOfMass: (failure: Error) => caught(() => new VectorDouble().get(failure)),
+        };
+        vi.mocked(OcctWasmAdapter.fromKernel).mockReturnValueOnce(adapter as never);
+        await loadOcctWasm();
 
-      expect(() => adapter.fuse(new Error('no wire'))).toThrow('no wire');
-      adapter.distance(new Error('no mesh'));
-      expect(latchedTrap()).toBeNull();
+        caught(() => adapter[call](new Error('no wire')));
+        expect(latchedTrap()).toBeNull();
 
-      expect(() => adapter.fuse(trap)).toThrow(trap);
-      expect(latchedTrap()).toEqual({ trap });
-
-      clearLatchedTrap();
-      adapter.distance(trap);
-      expect(latchedTrap()).toEqual({ trap });
-    });
+        const trap = new WebAssembly.RuntimeError('memory access out of bounds');
+        caught(() => adapter[call](trap));
+        expect(latchedTrap()).toEqual({ trap });
+      }
+    );
 
     it('hands the kernel the streamed body byte for byte and reports download progress', async () => {
       const chunks = [

@@ -282,13 +282,18 @@ describe('a kernel trap that a builder caught', () => {
     );
   }
 
-  function exportBin(build: () => void): Promise<void> {
+  function aborted(): never {
+    throw new DOMException('Aborted', 'AbortError');
+  }
+
+  function exportBin(build: () => void, bytes: Promise<void> = Promise.resolve()): Promise<void> {
     return ctx.runExport(
       'export',
       'EXPORT_RESULT',
-      () => {
+      async () => {
         build();
-        return Promise.resolve({ data: new ArrayBuffer(4) });
+        await bytes;
+        return { data: new ArrayBuffer(4) };
       },
       'Export failed',
       (p) => [p.data],
@@ -350,12 +355,7 @@ describe('a kernel trap that a builder caught', () => {
 
   it.each([
     ['returns', () => undefined],
-    [
-      'aborts',
-      () => {
-        throw new DOMException('Aborted', 'AbortError');
-      },
-    ],
+    ['aborts', aborted],
   ])('reports the crash of a cancelled preview that %s', (_, end) => {
     generate('preview', () => {
       fallBackOn(trap());
@@ -401,8 +401,33 @@ describe('a kernel trap that a builder caught', () => {
     expect(posted).toEqual([expect.objectContaining({ type: 'EXPORT_RESULT' })]);
   });
 
-  it('reports the crash of an export warm', () => {
-    ctx.runWarm('warm', () => fallBackOn(trap()));
+  it('sends no file from an export that was still running when another one crashed', async () => {
+    heapBytesMock.mockReturnValue(occtHeapMaxBytes());
+    let finish: () => void = () => undefined;
+    const running = exportBin(
+      () => undefined,
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      })
+    );
+    fallBackOn(trap());
+    expect(ctx.latchOutOfMemory(new Error('empty solid'))).toBe(true);
+    finish();
+    await running;
+
+    expect(posted).toEqual([
+      expect.objectContaining({ type: 'ERROR', errorCode: 'OUT_OF_MEMORY' }),
+    ]);
+  });
+
+  it.each([
+    ['returns', () => undefined],
+    ['aborts', aborted],
+  ])('reports the crash of an export warm that %s', (_, end) => {
+    ctx.runWarm('warm', () => {
+      fallBackOn(trap());
+      end();
+    });
 
     expect(posted).toEqual([
       expect.objectContaining({ type: 'ERROR', requestId: 'warm', errorCode: 'KERNEL_CRASHED' }),
