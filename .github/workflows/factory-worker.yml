@@ -70,6 +70,7 @@ jobs:
       start_sha: ${{ steps.start.outputs.sha }}
       merged_main: ${{ steps.start.outputs.merged_main }}
       limited: ${{ steps.limit.outputs.limited }}
+      outdated: ${{ steps.base.outputs.outdated }}
     env:
       CLAUDE_ACCOUNT: main
       FACTORY_DIR: ${{ github.workspace }}/.factory
@@ -87,6 +88,7 @@ jobs:
           git fetch --quiet --depth 1 origin "$GITHUB_SHA"
           if ! git diff --quiet FETCH_HEAD HEAD -- .github/workflows/factory-worker.yml; then
             echo "::error::factory/runner has an old factory-worker.yml. Run: git push origin $FACTORY_BASE_REF:factory/runner"
+            echo "outdated=true" >> "$GITHUB_OUTPUT"
             exit 1
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -269,12 +271,12 @@ jobs:
       - &check-limit
         name: Check for a usage limit
         id: limit
-        if: env.CLAUDE_ACCOUNT == 'main' && steps.agent.outcome == 'failure'
+        if: steps.agent.outcome == 'failure'
         shell: *system-bash
         run: |
           /usr/bin/env -i \
             GITHUB_REPOSITORY_OWNER="$GITHUB_REPOSITORY_OWNER" GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" \
-            GITHUB_OUTPUT="$GITHUB_OUTPUT" FACTORY_DIR="$FACTORY_DIR" \
+            GITHUB_OUTPUT="$GITHUB_OUTPUT" FACTORY_DIR="$FACTORY_DIR" CLAUDE_ACCOUNT="$CLAUDE_ACCOUNT" \
             /usr/lib/factory/node /usr/lib/factory/scripts/factory.ts limit "$EXECUTION_FILE"
         env: *session-env
 
@@ -412,6 +414,8 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           FACTORY_PR_TOKEN: ${{ secrets.FACTORY_PR_TOKEN }}
           WORK_RESULT: ${{ needs.work.outputs.limited == 'true' && needs.work-fallback.result || needs.work.result }}
+          FACTORY_LIMITED: ${{ needs.work-fallback.outputs.limited }}
+          FACTORY_RUNNER_OUTDATED: ${{ needs.work.outputs.outdated }}
           FACTORY_START_SHA: ${{ needs.work-fallback.outputs.start_sha || needs.work.outputs.start_sha }}
           FACTORY_MERGED_MAIN: ${{ needs.work-fallback.outputs.merged_main || needs.work.outputs.merged_main }}
           FACTORY_BASE_SHA: ${{ needs.work-fallback.outputs.base_sha || needs.work.outputs.base_sha }}

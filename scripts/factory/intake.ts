@@ -29,6 +29,7 @@ import {
 } from './intake.core.ts';
 import {
   LABEL,
+  hitUsageLimit,
   isTrustedAuthor,
   parseConfig,
   type FactoryConfig,
@@ -47,6 +48,7 @@ import {
   removeLabel,
   renderMarkdown,
   repo,
+  swapLabel,
 } from './github.ts';
 
 function triageTarget(issue: number, config: FactoryConfig): IssueDetail {
@@ -116,7 +118,13 @@ function publish(issue: number, config: FactoryConfig): void {
     note(`The triage session left no record, so #${issue} waits for another try.`);
     return;
   }
-  const session = readTriageSession(parseJson(readFileSync(file, 'utf8'), 'the execution file'));
+  const messages = parseJson(readFileSync(file, 'utf8'), 'the execution file');
+  if (hitUsageLimit(messages)) {
+    swapLabel(issue, LABEL.triaging, LABEL.waiting);
+    note(`#${issue} waits, and its triage starts again later.`);
+    return;
+  }
+  const session = readTriageSession(messages);
   if (!sessionHadOnlyTriageTools(session.init)) {
     const tools =
       session.init === null

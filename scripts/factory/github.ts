@@ -148,6 +148,10 @@ export function labeledTimes(issue: number, label: string): string[] {
   );
 }
 
+/** A round that ended in a wait did no work, so it does not count. */
+export const countRounds = (item: number, label: string): number =>
+  labeledTimes(item, label).length - labeledTimes(item, LABEL.waiting).length;
+
 export function listReviews(pr: number): Review[] {
   return ghLines<Review>(
     `repos/${repo()}/pulls/${pr}/reviews?per_page=100`,

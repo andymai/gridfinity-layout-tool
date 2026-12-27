@@ -48,6 +48,7 @@ function input(overrides: Partial<DispatchWakeInput> = {}): DispatchWakeInput {
     now: NOW,
     issues: [],
     heldSince: new Map(),
+    waitingSince: [],
     workerCapReached: false,
     intakeCapReached: false,
     ...overrides,
@@ -151,6 +152,14 @@ describe('dispatchWakeAt', () => {
     expect(dispatchWakeAt(input({ heldSince: fresh }), config)).toBe(NOW.getTime() + 10 * MIN);
     const stale = new Map([[2, minutesAgo(90)]]);
     expect(dispatchWakeAt(input({ heldSince: stale }), config)).toBe(NOW.getTime() + HELD_POLL_MS);
+  });
+
+  it('wakes when the first wait ends, also when that time is past', () => {
+    const waitingSince = [minutesAgo(10), minutesAgo(45)];
+    expect(dispatchWakeAt(input({ waitingSince }), config)).toBe(NOW.getTime() + 15 * MIN);
+    expect(dispatchWakeAt(input({ waitingSince: [minutesAgo(70)] }), config)).toBe(
+      NOW.getTime() - 10 * MIN
+    );
   });
 
   it('waits for the next UTC day when the worker cap stops queued work', () => {

@@ -16,6 +16,7 @@ import {
   heldTargets,
   isHeld,
   isTrustedAuthor,
+  isWaitOver,
   normalizeLogin,
   parseConfig,
   openDependencies,
@@ -23,6 +24,7 @@ import {
   parseResult,
   pickNext,
   planFinish,
+  resumeLabel,
   settlePrOpen,
   shouldAutoQueue,
   startOfUtcDay,
@@ -317,6 +319,29 @@ describe('worker slots', () => {
     expect(freeWorkerSlots([run({ status: 'completed' })], NOW, capped)).toBe(1);
     const yesterday = run({ status: 'completed', createdAt: '2026-12-08T23:00:00Z' });
     expect(freeWorkerSlots([yesterday, yesterday], NOW, capped)).toBe(2);
+  });
+});
+
+describe('a task that waits', () => {
+  it('tries again after an hour', () => {
+    expect(isWaitOver(minutesAgo(59), NOW)).toBe(false);
+    expect(isWaitOver(minutesAgo(60), NOW)).toBe(true);
+  });
+
+  it.each([
+    ['a task', {}, LABEL.queued],
+    ['a task that intake wrote', { author: 'app/daiku-kun', intakeSource: 9 }, LABEL.queued],
+    ['a pull request', { isPullRequest: true }, LABEL.fix],
+    ['a report from a person outside', { author: 'reporter' }, null],
+    ['an error report', { author: 'posthog[bot]', errorFingerprint: 'abc' }, null],
+  ])('puts %s back where it was', (_name, overrides, label) => {
+    expect(resumeLabel(issue({ ...overrides, labels: [LABEL.waiting] }), config)).toBe(label);
+  });
+
+  it('is not queued as new work', () => {
+    expect(shouldAutoQueue(issue({ labels: [LABEL.waiting] }), config)).toBe(false);
+    const resumed = issue({ labels: [LABEL.waiting] });
+    expect(withJustQueued([], [resumed]).map((i) => i.labels)).toEqual([[LABEL.queued]]);
   });
 });
 

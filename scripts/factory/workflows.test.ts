@@ -159,13 +159,16 @@ describe('the fallback account', () => {
     ['intake', step(triage, 'Check for a usage limit')],
   ] as const;
 
-  function check(run: string | undefined, { messages = LIMITED as unknown, result = '' }) {
+  function check(
+    run: string | undefined,
+    { messages = LIMITED as unknown, result = '', account = 'main' }
+  ) {
     const dir = mkdtempSync(join(tmpdir(), 'factory-limit-'));
     try {
       const output = join(dir, 'output');
       const file = join(dir, 'execution.json');
       writeFileSync(output, '');
-      writeFileSync(file, JSON.stringify(messages));
+      if (messages !== null) writeFileSync(file, JSON.stringify(messages));
       if (result) writeFileSync(join(dir, 'result.json'), result);
       const script = (run ?? 'exit 1')
         .replace('/usr/lib/factory/node', process.execPath)
@@ -178,6 +181,7 @@ describe('the fallback account', () => {
           GITHUB_OUTPUT: output,
           EXECUTION_FILE: file,
           FACTORY_DIR: dir,
+          CLAUDE_ACCOUNT: account,
         },
         encoding: 'utf8',
       });
@@ -195,6 +199,22 @@ describe('the fallback account', () => {
   it.each(agents)('stays out after another failure of %s', (_name, limit) => {
     const messages = [{ type: 'result', is_error: true, result: 'API Error: 500' }];
     expect(check(limit?.run, { messages })).toMatchObject({ status: 0, output: '' });
+  });
+
+  it('lets the task wait when the fallback account cannot work either', () => {
+    const limit = step(workFallback?.steps ?? [], 'Check for a usage limit');
+    expect(limit?.if).toBe("steps.agent.outcome == 'failure'");
+    const limited = { status: 0, output: 'limited=true\n' };
+    expect(check(limit?.run, { account: 'fallback' })).toMatchObject(limited);
+    // Without the secret, the agent does not start and leaves no session.
+    expect(check(limit?.run, { account: 'fallback', messages: null })).toMatchObject(limited);
+    expect(check(limit?.run, { messages: null })).toMatchObject({ status: 0, output: '' });
+    const open = step(publish?.steps ?? [], 'Open the PR and report on the issue');
+    expect(open?.env).toMatchObject({
+      FACTORY_LIMITED: '${{ needs.work-fallback.outputs.limited }}',
+      FACTORY_RUNNER_OUTDATED: '${{ needs.work.outputs.outdated }}',
+    });
+    expect(step(work?.steps ?? [], 'Check the runner branch')?.run).toContain('outdated=true');
   });
 
   it('keeps work that was ready before the limit', () => {
