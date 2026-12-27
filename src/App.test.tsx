@@ -28,11 +28,20 @@ import { useLinkingStore } from '@/features/design-linking/store';
 import { captureException } from '@/shared/analytics/posthog';
 import en from '@/i18n/locales/en';
 
-const chunks = vi.hoisted(() => ({
-  missing: '',
-  load: () =>
-    Promise.reject(new Error('Failed to fetch dynamically imported module: /assets/x.js')),
-}));
+const chunks = vi.hoisted(() => {
+  let arrive = (): void => {};
+  const arrival = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  return {
+    missing: '',
+    late: '',
+    arrival,
+    arrive: () => arrive(),
+    load: () =>
+      Promise.reject(new Error('Failed to fetch dynamically imported module: /assets/x.js')),
+  };
+});
 vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   recoverStaleBundle: vi.fn().mockResolvedValue(false),
@@ -47,15 +56,46 @@ vi.mock('./App.lazyComponents', async (importOriginal) => {
   const { lazyWithRetry } = await import('@/shared/utils/lazyWithRetry');
   const withMissingChunk = Object.entries(components).map(([name, Component]) => {
     const Missing = lazyWithRetry<typeof Component>(chunks.load, 0);
+    const Loaded = (props: object) => createElement(Component, props);
+    const Late = lazyWithRetry(() => chunks.arrival.then(() => ({ default: Loaded })));
     return [
       name,
-      (props: object) => createElement(name === chunks.missing ? Missing : Component, props),
+      (props: object) => {
+        if (name === chunks.missing) return createElement(Missing, props);
+        return createElement(name === chunks.late ? Late : Loaded, props);
+      },
     ];
   });
   return { routePage, ...Object.fromEntries(withMissingChunk) };
 });
 
 const originalWidth = window.innerWidth;
+
+/** Puts one bin on the grid, 2 wide as its design is, and selects it. */
+async function selectLinkedBin() {
+  const tray = expectOk(
+    await saveDesign({
+      name: 'Tray',
+      params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3 },
+      thumbnail: null,
+      exportFileNameConfig: null,
+    })
+  );
+  registerDesign(tray);
+  const bin = createTestBin({
+    width: gridUnits(2),
+    depth: gridUnits(2),
+    height: heightUnits(3),
+    linkedDesignId: tray.id,
+  });
+  act(() => useLayoutStore.setState({ layout: createTestLayout({ bins: [bin] }) }));
+  // The new layout's first layer becomes active, which clears the selection.
+  act(() => useSelectionStore.getState().setSelectedBin(bin.id));
+  return {
+    design: tray.id,
+    width: () => useLayoutStore.getState().layout.bins.find((b) => b.id === bin.id)?.width,
+  };
+}
 
 function setViewportWidth(width: number): void {
   Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width });
@@ -235,6 +275,30 @@ describe('App drawer margin', () => {
   }, 30_000);
 });
 
+describe('App with a chunk that is slow to load', () => {
+  beforeEach(() => {
+    resetAllStores();
+    return () => {
+      chunks.late = '';
+    };
+  });
+
+  it('keeps a resize of a linked bin made before the design-linking code is there', async () => {
+    chunks.late = 'DesignLinkingDialogs';
+    render(<App />);
+    const { design, width } = await selectLinkedBin();
+
+    fireEvent.click(await screen.findByRole('button', { name: /^increase width/i }));
+    expect(width()).toBe(3);
+    await act(async () => chunks.arrive());
+
+    await waitFor(async () => expect(expectOk(await loadDesign(design)).params?.width).toBe(3), {
+      timeout: 15_000,
+    });
+    expect(width()).toBe(3);
+  }, 30_000);
+});
+
 describe('App with a chunk that does not load', () => {
   // These are the whole screen, so the root boundary is the right place for their failure.
   const SCREENS = [
@@ -346,34 +410,15 @@ describe('App with a chunk that does not load', () => {
 
   it('takes back a resize of a linked bin that cannot reach its design, and says so', async () => {
     chunks.missing = 'DesignLinkingDialogs';
-    const tray = expectOk(
-      await saveDesign({
-        name: 'Tray',
-        params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3 },
-        thumbnail: null,
-        exportFileNameConfig: null,
-      })
-    );
-    registerDesign(tray);
-    const bin = createTestBin({
-      width: gridUnits(2),
-      depth: gridUnits(2),
-      height: heightUnits(3),
-      linkedDesignId: tray.id,
-    });
-    const width = (): number | undefined =>
-      useLayoutStore.getState().layout.bins.find((b) => b.id === bin.id)?.width;
     render(<App />);
     await waitFor(() => expect(captureException).toHaveBeenCalled());
-    act(() => useLayoutStore.setState({ layout: createTestLayout({ bins: [bin] }) }));
-    // The new layout's first layer becomes active, which clears the selection.
-    act(() => useSelectionStore.getState().setSelectedBin(bin.id));
+    const { design, width } = await selectLinkedBin();
 
     fireEvent.click(await screen.findByRole('button', { name: /^increase width/i }));
 
     expect(await screen.findByText('Failed to update linked design')).toBeInTheDocument();
     expect(width()).toBe(2);
     expect(screen.getByRole('spinbutton', { name: 'Width' })).toHaveValue(2);
-    expect(expectOk(await loadDesign(tray.id)).params?.width).toBe(2);
+    expect(expectOk(await loadDesign(design)).params?.width).toBe(2);
   }, 30_000);
 });

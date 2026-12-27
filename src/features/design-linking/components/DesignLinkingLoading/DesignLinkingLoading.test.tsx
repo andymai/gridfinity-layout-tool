@@ -1,0 +1,196 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, waitFor } from '@testing-library/react';
+import { commandBus, createCqrsMutations } from '@/core/cqrs';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { useLayoutStore } from '@/core/store';
+import { binId, gridUnits, heightUnits } from '@/core/types';
+import type { DesignId } from '@/core/types';
+import { loadDesign, registerDesign, saveDesign, writeDesignParams } from '@/features/bin-designer';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import {
+  _resetDesignSaveGate,
+  settleDesignSaves,
+} from '@/features/bin-designer/hooks/designSaveGate';
+import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
+import * as MutationsContext from '@/shared/contexts/MutationsContext';
+import { emitLinkedBinResize } from '@/shared/events/linkedBinResize';
+import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
+import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
+import { useBinResizedListener } from '../../hooks/useBinResizedListener';
+import { useDesignSavedListener } from '../../hooks/useDesignSavedListener';
+import { DesignLinkingLoading } from './DesignLinkingLoading';
+
+vi.mock('@/shared/contexts/MutationsContext', () => ({ useMutations: vi.fn() }));
+
+function Listeners() {
+  useDesignSavedListener();
+  useBinResizedListener();
+  return null;
+}
+
+const SIZE = { width: 2, depth: 2, height: 3 };
+
+describe('a resize of a linked bin while the listeners load', () => {
+  let id: DesignId;
+
+  beforeEach(async () => {
+    resetAllStores();
+    _resetDesignSaveGate();
+    registerLinkedSlantResolver((wanted) => loadRegistry().find((ref) => ref.id === wanted));
+    vi.mocked(MutationsContext.useMutations).mockReturnValue(createCqrsMutations(commandBus));
+    const design = expectOk(
+      await saveDesign({
+        name: 'Tray',
+        params: { ...DEFAULT_BIN_PARAMS, ...SIZE },
+        thumbnail: null,
+        exportFileNameConfig: null,
+      })
+    );
+    id = design.id;
+    registerDesign(design);
+    const linked = (name: string, x: number) =>
+      createTestBin({
+        id: binId(name),
+        x: gridUnits(x),
+        width: gridUnits(SIZE.width),
+        depth: gridUnits(SIZE.depth),
+        height: heightUnits(SIZE.height),
+        linkedDesignId: id,
+      });
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        drawer: { width: gridUnits(12), depth: gridUnits(4), height: heightUnits(12) },
+        bins: [linked('a', 0), linked('b', 6)],
+      }),
+    });
+    return () => registerLinkedSlantResolver(null);
+  });
+
+  function resize(name: string, size: Partial<typeof SIZE>): void {
+    const bin = useLayoutStore.getState().layout.bins.find((b) => b.id === binId(name));
+    if (bin === undefined) throw new Error(`no bin ${name}`);
+    const { width, depth, height } = { ...bin, ...size };
+    expectOk(
+      createCqrsMutations(commandBus).updateBin(bin.id, {
+        width: gridUnits(width),
+        depth: gridUnits(depth),
+      })
+    );
+    emitLinkedBinResize(bin, { width, depth, height });
+  }
+
+  /** Runs `meanwhile` with the stand-in on screen, then puts the listeners in its place. */
+  async function load(meanwhile: () => void | Promise<void>): Promise<() => void> {
+    const { rerender, unmount } = render(<DesignLinkingLoading />);
+    await act(async () => meanwhile());
+    rerender(<Listeners />);
+    await act(settleDesignSaves);
+    return unmount;
+  }
+
+  const sizes = () =>
+    useLayoutStore.getState().layout.bins.map(({ width, depth }) => [width, depth]);
+  const stored = async () => {
+    const params = expectOk(await loadDesign(id)).params;
+    return [params?.width, params?.depth];
+  };
+
+  it('gives the new size to the design and to its other bins', async () => {
+    await load(() => resize('a', { width: 3 }));
+
+    expect(await stored()).toEqual([3, 2]);
+    await waitFor(() =>
+      expect(sizes()).toEqual([
+        [3, 2],
+        [3, 2],
+      ])
+    );
+  });
+
+  it('keeps every one of several resizes', async () => {
+    await load(() => {
+      resize('a', { width: 3 });
+      resize('a', { width: 4 });
+      resize('b', { depth: 3 });
+    });
+
+    expect(await stored()).toEqual([4, 3]);
+    await waitFor(() =>
+      expect(sizes()).toEqual([
+        [4, 3],
+        [4, 3],
+      ])
+    );
+  });
+
+  it('follows the layout when the last resize was undone', async () => {
+    await load(() => {
+      resize('a', { width: 3 });
+      resize('a', { width: 4 });
+      useHistoryStore.getState().undo();
+    });
+
+    expect(await stored()).toEqual([3, 2]);
+  });
+
+  it('leaves the design alone when its only resize was undone', async () => {
+    await load(() => {
+      resize('a', { width: 3 });
+      useHistoryStore.getState().undo();
+    });
+
+    expect(await stored()).toEqual([2, 2]);
+    expect(sizes()).toEqual([
+      [2, 2],
+      [2, 2],
+    ]);
+  });
+
+  it('keeps a resize of a bin that was turned after it', async () => {
+    await load(() => {
+      resize('a', { width: 3 });
+      expectOk(
+        createCqrsMutations(commandBus).updateBin(binId('a'), {
+          width: gridUnits(2),
+          depth: gridUnits(3),
+        })
+      );
+    });
+
+    expect(await stored()).toEqual([3, 2]);
+  });
+
+  it('keeps a resize in a layout that is no longer open', async () => {
+    await load(() => {
+      resize('a', { width: 3 });
+      useLayoutStore.setState({ layout: createTestLayout() });
+    });
+
+    expect(await stored()).toEqual([3, 2]);
+  });
+
+  it('prefers a size that the design got after the resize', async () => {
+    await load(async () => {
+      resize('a', { width: 3 });
+      const params = { ...DEFAULT_BIN_PARAMS, ...SIZE, width: 5 };
+      registerDesign(expectOk(await writeDesignParams(id, params)).saved);
+    });
+
+    expect(await stored()).toEqual([5, 2]);
+    expect(sizes()).toEqual([
+      [5, 2],
+      [5, 2],
+    ]);
+  });
+
+  it('saves a resize once, however often the listeners mount', async () => {
+    const leave = await load(() => resize('a', { width: 3 }));
+    leave();
+    registerDesign(
+      expectOk(await writeDesignParams(id, { ...DEFAULT_BIN_PARAMS, ...SIZE, width: 4 })).saved
+    );
+    await load(() => {});
+
+    expect(await stored()).toEqual([4, 2]);
+  });
+});
