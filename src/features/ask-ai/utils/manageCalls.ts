@@ -18,6 +18,7 @@ import { isBaseplatePath } from '@/shared/hooks/useBaseplateRouting';
 import { isDesignerPath } from '@/shared/hooks/useDesignerRouting';
 import { currentLayoutName } from '@/shared/hooks/renameLayout';
 import type { useLayoutSwitcher } from '@/shared/hooks/useLayoutSwitcher';
+import { PREVIEW_KEPT, withEditsDropped } from '@/shared/utils/previewEdits';
 import { sameJson } from '@/shared/utils/stableJson';
 import { loadItemManager } from '../adapter';
 import { asksDelete, prepareDeleteCall } from './deleteCalls';
@@ -169,8 +170,10 @@ const refused = (reason: string): ManageItemData => ({
   outcome: 'refused',
   reason: reason.slice(0, 400),
 });
+const KEPT =
+  'The reader kept the open layout, because it has changes that are not saved on this device.';
 const failed = (error: AppError): ManageItemData =>
-  refused(`${getUserMessage(error)} Nothing was made or opened.`);
+  refused(`${error === PREVIEW_KEPT ? KEPT : getUserMessage(error)} Nothing was made or opened.`);
 
 const UNSAVED = refused(
   'The last edits to the open item did not save on this device, so the app left it open. Tell the reader to check the save status in the header.'
@@ -180,6 +183,9 @@ const MOVED = refused(
 );
 const UNOPENED = refused(
   'The bin designer did not open the design. Read which design is open before you go on, and tell the reader to open it in Saved designs.'
+);
+const UNSHOWN = refused(
+  'The app made the new layout, but the open layout stayed on screen, because it has changes that are not saved. Do not make it again. Tell the reader to open the new one in the layout list.'
 );
 const DRAFT = refused(
   'The bin on screen has edits and is not a saved design, so leaving it would lose it. Tell the reader to save it first with Add to layout, then propose this again.'
@@ -208,7 +214,7 @@ async function applyLayout(
     if (isErr(copy)) return failed(copy.error);
     return { id: copy.value, name: newName, from: plan.from ?? '', created: true };
   }
-  const open = useLayoutStore.getState().activeLayoutId;
+  const { activeLayoutId: open, layout: shown } = useLayoutStore.getState();
   // Opening a layout stops on a failed save by itself; starting one does not.
   if (plan.id === null && isRealLayoutId(open) && !isPlanPreview(open)) {
     if (isErr(await layouts.saveCurrentLayout())) return UNSAVED;
@@ -226,9 +232,26 @@ async function applyLayout(
   if (isDesignerPath() || isBaseplatePath()) await showLayouts();
   if (isStopped(signal)) return STOPPED;
   if (useLayoutStore.getState().activeLayoutId !== open) return MOVED;
+  const show = () => showPlanned(plan, newName, layouts);
+  // The card said that Apply closes it, so the switch need not ask again. An edit
+  // made since then still asks.
+  return plan.closes === true ? withEditsDropped(show, shown) : show();
+}
+
+async function showPlanned(
+  plan: PlannedItem,
+  newName: string,
+  layouts: ManageActions['layouts']
+): Promise<Applied | ManageItemData> {
   if (plan.id === null) {
+    const known = new Set(useLibraryStore.getState().library.entries.map(({ id }) => id));
     const made = await layouts.createNewLayout(newName);
-    if (isErr(made)) return failed(made.error);
+    if (isErr(made)) {
+      // It is stored before it opens, and the list shows it when only the opening failed.
+      const { entries } = useLibraryStore.getState().library;
+      const isListed = entries.some(({ id, name }) => name === newName && !known.has(id));
+      return isListed ? UNSHOWN : failed(made.error);
+    }
     // A creation that already ran in the app answers this call with its own layout.
     const name = currentLayoutName(layoutId(made.value)) ?? newName;
     return { id: made.value, name: clip(name), created: true };

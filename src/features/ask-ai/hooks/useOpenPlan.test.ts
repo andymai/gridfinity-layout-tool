@@ -5,7 +5,7 @@ import { act, fireEvent, render, renderHook, screen } from '@testing-library/rea
 import type { PlanView } from '@/agent/contract';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { err, ok, storageQuotaExceeded } from '@/core/result';
-import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { queueLibraryWrite, useLayoutStore, useLibraryStore } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
 import { saveLayoutWithMetadata } from '@/core/storage';
@@ -135,6 +135,40 @@ describe('useOpenPlan', () => {
     });
     expect(window.location.pathname).toBe('/');
     expect(useSharedPreviewStore.getState().sharedPreview).toMatchObject({ source: 'plan' });
+  });
+
+  it('asks before it replaces an edited shared layout', async () => {
+    useLayoutStore.getState().importLayout(desk, SHARED_PREVIEW_ID, 'init');
+    useSharedPreviewStore.getState().setSharedLayoutPreview(desk, 'Desk', 'Ann', 'Abc123', 'view');
+    editOpenPlan();
+    const { result } = renderHook(() => useOpenPlan());
+    for (const leave of [false, true]) {
+      await act(async () => {
+        const opening = result.current.openPlan(plan);
+        await vi.waitFor(() =>
+          expect(useSharedPreviewStore.getState().leaveQuestion).not.toBeNull()
+        );
+        useSharedPreviewStore.getState().leaveQuestion?.(leave);
+        expect(await opening).toBe(leave);
+      });
+      expect(useLayoutStore.getState().layout.name).toBe(leave ? 'Workbench' : 'Desk');
+    }
+  });
+
+  it('keeps an edit that lands while the plan waits for the library', async () => {
+    useLayoutStore.getState().importLayout(desk, SHARED_PREVIEW_ID, 'init');
+    useSharedPreviewStore.getState().setSharedLayoutPreview(desk, 'Desk', 'Ann', 'Abc123', 'view');
+    const { result } = renderHook(() => useOpenPlan());
+    await act(async () => {
+      const work = queueLibraryWrite(async () => {
+        await vi.waitFor(() => expect(importPlanLink).toHaveBeenCalled());
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        editOpenPlan();
+      });
+      expect(await result.current.openPlan(plan)).toBe(false);
+      await work;
+    });
+    expect(useLayoutStore.getState().layout.name).toBe('Desk');
   });
 
   it('keeps the address of the reader own layout', async () => {

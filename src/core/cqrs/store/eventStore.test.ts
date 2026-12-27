@@ -1,5 +1,5 @@
 /**
- * Tests for the event store's append behavior.
+ * Tests for the event store's append, order and trim behavior.
  *
  * Critical invariant: `append` must be idempotent for retries. When the retry
  * queue re-appends an event whose original write actually landed in IndexedDB
@@ -122,6 +122,92 @@ describe('eventStore.append', () => {
 
     warnSpy.mockRestore();
   });
+});
+
+/** Event `n` of a session. The version counter starts at 1 in each session. */
+function sessionEvent(session: string, startedAt: number, n: number): DomainEvent {
+  const event = makeEvent(`evt_${session}_${String(n)}`);
+  return { ...event, meta: { ...event.meta, timestamp: startedAt + n, version: n } };
+}
+
+describe('the order of events from more than one session', () => {
+  const layout = layoutId('layout_1');
+  const oldSession = [1, 2, 3, 4, 5].map((n) => sessionEvent('old', 1_000, n));
+  const newSession = [1, 2, 3].map((n) => sessionEvent('new', 2_000, n));
+
+  beforeEach(async () => {
+    await eventStore.clear();
+    await eventStore.append([...newSession, ...oldSession]);
+  });
+
+  async function storedIds(): Promise<string[]> {
+    return (await eventStore.getByAggregate(layout)).map((event) => event.meta.id);
+  }
+
+  it('reads the events of a layout in time order', async () => {
+    expect(await storedIds()).toEqual([
+      'evt_old_1',
+      'evt_old_2',
+      'evt_old_3',
+      'evt_old_4',
+      'evt_old_5',
+      'evt_new_1',
+      'evt_new_2',
+      'evt_new_3',
+    ]);
+  });
+
+  it('orders events of the same millisecond by version', async () => {
+    await eventStore.clear();
+    // The ids sort the other way, which is the order the index returns.
+    const at = (id: string, version: number): DomainEvent => {
+      const event = makeEvent(id);
+      return { ...event, meta: { ...event.meta, timestamp: 1_000, version } };
+    };
+    await eventStore.append([at('evt_a', 2), at('evt_b', 1)]);
+
+    expect(await storedIds()).toEqual(['evt_b', 'evt_a']);
+  });
+
+  it('keeps the newest events in a trim', async () => {
+    expect(await eventStore.evict(layout, 4)).toBe(4);
+
+    expect(await storedIds()).toEqual(['evt_old_5', 'evt_new_1', 'evt_new_2', 'evt_new_3']);
+  });
+});
+
+describe('a log that passes its limit', () => {
+  let disconnect: () => void;
+  beforeEach(async () => {
+    await eventStore.clear();
+    disconnect = connectEventStoreToBus();
+  });
+  afterEach(async () => {
+    disconnect();
+    clearRetryQueue();
+    vi.restoreAllMocks();
+    await eventStore.clear();
+  });
+
+  it('is trimmed once for 50 edits, and has room for more after it', async () => {
+    const layout = layoutId('layout_1');
+    await eventStore.append(
+      Array.from({ length: 10_000 }, (_, i) => sessionEvent('old', 1_000, i + 1))
+    );
+    const count = vi.spyOn(eventStore, 'count');
+    const evict = vi.spyOn(eventStore, 'evict');
+
+    for (let n = 1; n <= 50; n++) eventBus.publish(sessionEvent('new', 100_000, n));
+    await vi.waitFor(() => expect(count).toHaveBeenCalledTimes(50), { timeout: 10_000 });
+    await Promise.all(count.mock.results.map((result) => result.value));
+    await Promise.all(evict.mock.results.map((result) => result.value));
+
+    expect(evict).toHaveBeenCalledTimes(1);
+    const kept = await eventStore.getByAggregate(layout);
+    expect(kept.length).toBeGreaterThanOrEqual(9_000);
+    expect(kept.length).toBeLessThan(9_050);
+    expect(kept.filter((event) => event.meta.id.startsWith('evt_new_'))).toHaveLength(50);
+  }, 30_000);
 });
 
 describe('an edit from before a wipe', () => {

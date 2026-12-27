@@ -115,15 +115,22 @@ export async function getTaggedJson<T>(path: string): Promise<TaggedJson<T> | nu
 }
 
 /**
- * Whether the blob is what {@link putJson} writes for `value`. It reads the tag
- * only, because a read of the body leaves it in the CDN, which then serves it
- * for up to a minute after the next overwrite. The tag is the MD5 of the body,
- * but nothing documents that, so false can also mean that the tag does not tell.
+ * The one of `values` that the blob holds, as {@link putJson} writes it. It reads
+ * the tag only, because a read of the body leaves it in the CDN, which then
+ * serves it for up to a minute after the next overwrite. The tag is the MD5 of
+ * the body, but nothing documents that, so undefined can also mean that the tag
+ * does not tell.
  */
-export async function holdsJson(path: string, value: unknown): Promise<boolean> {
-  const info = await headBlob(path);
-  if (info === null) return false;
-  return info.etag === `"${createHash('md5').update(JSON.stringify(value)).digest('hex')}"`;
+export async function findHeldJson<T>(path: string, values: readonly T[]): Promise<T | undefined> {
+  const tag = (await headBlob(path))?.etag;
+  return values.find(
+    (value) => tag === `"${createHash('md5').update(JSON.stringify(value)).digest('hex')}"`
+  );
+}
+
+/** {@link findHeldJson} for one value. */
+export async function holdsJson(path: string, value: object): Promise<boolean> {
+  return (await findHeldJson(path, [value])) !== undefined;
 }
 
 /** A JSON blob with the tag of the blob that the body came from. */
@@ -228,6 +235,12 @@ export interface BlobUpload {
   readonly contentType: string;
   /** Default: false. A path that a retry can compute again needs it. */
   readonly addRandomSuffix?: boolean;
+  /**
+   * Default: false. The blob client repeats an upload whose answer got lost, and
+   * without this the store refuses the repeat. Only for a path that no other
+   * request can compute, because the caller may delete the file there.
+   */
+  readonly allowOverwrite?: boolean;
 }
 
 /**
@@ -238,8 +251,8 @@ export interface BlobUpload {
  */
 export async function putAllOrNone(uploads: readonly BlobUpload[]): Promise<string[]> {
   const results = await Promise.allSettled(
-    uploads.map(({ path, body, contentType, addRandomSuffix = false }) =>
-      put(path, body, { access: 'public', contentType, addRandomSuffix, allowOverwrite: false })
+    uploads.map(({ path, body, contentType, addRandomSuffix = false, allowOverwrite = false }) =>
+      put(path, body, { access: 'public', contentType, addRandomSuffix, allowOverwrite })
     )
   );
   const urls = results.flatMap((result) =>
@@ -248,7 +261,11 @@ export async function putAllOrNone(uploads: readonly BlobUpload[]): Promise<stri
   const failed = results.find((result) => result.status === 'rejected');
   if (failed === undefined) return urls;
 
-  await dropUploads(urls);
+  // An upload can fail after its file landed, when each answer gets lost.
+  const unanswered = uploads.flatMap(({ path, addRandomSuffix, allowOverwrite }, i) =>
+    results[i].status === 'rejected' && allowOverwrite && !addRandomSuffix ? [path] : []
+  );
+  await dropUploads([...urls, ...unanswered]);
   throw failed.reason;
 }
 

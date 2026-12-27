@@ -12,13 +12,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Bin, BinId, DesignId } from '@/core/types';
 import { isOk } from '@/core/result';
-import {
-  designLabelPlates,
-  loadDesign,
-  placedBuildProblem,
-  useCustomBins,
-  type SavedDesign,
-} from '@/features/bin-designer';
+import { useCustomBins } from '@/features/bin-designer/hooks/useCustomBins';
+import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
+import type { SavedDesign } from '@/features/bin-designer/types';
+import { designLabelPlates } from '@/features/bin-designer/utils/placedLabelPlates';
+import { placedBuildProblem } from '@/features/bin-designer/utils/validation';
 import type { LabelPlateWidthU } from '@/shared/constants/labelPlates';
 import { useLayoutUnits } from '@/shared/hooks/useLayoutUnits';
 import type { BinParams } from '@/shared/types/bin';

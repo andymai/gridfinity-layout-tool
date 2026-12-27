@@ -138,6 +138,22 @@ describe('LayoutQuickSwitch', () => {
     expect(createNewLayout).toHaveBeenCalled();
   });
 
+  it.each([
+    [/new layout/i, createNewLayout],
+    [/Garage Bench/i, switchLayout],
+  ])('gives the focus back to the trigger for %s, before a question can open', (item, action) => {
+    render(<LayoutQuickSwitch onManage={vi.fn()} />);
+    const trigger = screen.getByRole('button', { name: /switch layout/i });
+    let focused: Element | null = null;
+    action.mockImplementationOnce(() => {
+      focused = document.activeElement;
+      return Promise.resolve({ ok: true, value: undefined });
+    });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: item }));
+    expect(focused).toBe(trigger);
+  });
+
   it('labels the trigger from the live layout store when the active layout is not in the library (shared preview)', () => {
     mockActiveId = '__shared_preview__';
     render(<LayoutQuickSwitch onManage={vi.fn()} />);

@@ -32,13 +32,15 @@ export function AskAiProposalReview() {
     let live = true;
     void openChangeSet(review.changeSet, (id) => switchRef.current(id), 'proposalNoLayout').then(
       (source) => {
-        if (live && source.kind !== 'reloading') setOpened({ review, source });
+        if (!live || source.kind === 'reloading') return;
+        if (source.kind === 'kept') endReview();
+        else setOpened({ review, source });
       }
     );
     return () => {
       live = false;
     };
-  }, [review]);
+  }, [review, endReview]);
 
   // A layout that still opens belongs to no proposal on screen yet.
   if (review === null || opened?.review !== review) return null;

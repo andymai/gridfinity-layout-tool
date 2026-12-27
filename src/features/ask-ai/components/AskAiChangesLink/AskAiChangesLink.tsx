@@ -8,6 +8,11 @@ import type { ChangeSetSource } from '../AskAiChangeSetDialog';
 
 type Loaded = { readonly kind: 'loading' } | ChangeSetSource;
 
+function endLink(): void {
+  settleChangeLink();
+  forgetChangeLinkOpening();
+}
+
 /**
  * A `#changes=` link from Ask AI on the docs. The app opens the layout that
  * the changes are for, shows them on it as it is now, and applies them as
@@ -21,8 +26,7 @@ export function AskAiChangesLink() {
   // A remount, as when the editor moves to a collab room, shows the changes
   // again; Apply or a close ends them.
   const close = (): void => {
-    settleChangeLink();
-    forgetChangeLinkOpening();
+    endLink();
     setOpen(false);
   };
   useEffect(() => {
@@ -30,7 +34,9 @@ export function AskAiChangesLink() {
     if (value === null) return;
     let live = true;
     void openChangeLink(value, switchLayout).then((opened) => {
-      if (live && opened.kind !== 'reloading') setLoaded(opened);
+      if (!live || opened.kind === 'reloading') return;
+      if (opened.kind === 'kept') endLink();
+      else setLoaded(opened);
     });
     return () => {
       live = false;
