@@ -1,0 +1,73 @@
+.claude/skills/ask-ai/SKILL.md
+  s_16e4c3aefa66e5::t_fe2ec6220597e5 102
+scripts/doc-budget.json
+  s_bcf8548eff3923::t_5bc6d0998413e5 6
+src/agent/contract/cutoutChanges.ts
+  s_aa4b7d0016c241::t_876d9ce8cb0afe 60-61
+src/agent/reader/cutoutChanges.test.ts
+  s_aa4b7d0016c241::t_c0f2d1a7db809f 131,137,1089-1097
+src/agent/reader/cutoutSmooth.ts
+  s_92ac8ecdf864f5::t_ea48ba5e2b859d 35-36,110-114
+src/features/bin-designer/utils/cutoutSmoothRule.ts
+  s_92ac8ecdf864f5::t_3dec22a59c6835 17,20,40-47,50,54,66-81,83-84,219-220
+src/shared/outlineCleanup/cleanOutline.neverInward.test.ts
+  s_37d1e98be2413d::t_2aff780a7fad55 12,259-287
+src/shared/outlineCleanup/cleanOutline.ts
+  s_37d1e98be2413d::t_c385e39fc1d425 6,188-192,195,234-235,248
+src/shared/outlineCleanup/index.ts
+  s_92ac8ecdf864f5::t_a55bcb90cf093b 21
+src/shared/outlineCleanup/inwardDeviation.test.ts
+  s_37d1e98be2413d::t_572976d6e23741 3-9,554-611
+src/shared/outlineCleanup/inwardDeviation.ts
+  s_37d1e98be2413d::t_24a22de35f801a 18-29,123,125-126,203-215,276,329,435,480,590,592-593,595,601,647-648
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_aa4b7d0016c241::t_8bb772f378df3e 1,773-775,781-782,786-788,797,803-804,807-810,813-815,818-834,836-876
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "99fb76f1a1fcde178d60f80ba5da2af8e2a9ea82",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
