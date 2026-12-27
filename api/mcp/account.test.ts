@@ -7,12 +7,14 @@ import type { AddressInfo } from 'node:net';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { accountStore } from '../_lib/mcp/accountStore.js';
 import { ACCOUNT_READ_TOOL_NAMES } from '../_lib/mcp/accountTools.js';
 import { ACCOUNT_WRITE_TOOL_NAMES } from '../_lib/mcp/accountWriteTools.js';
 import { ACCOUNT_EDIT_TOOL_NAMES } from '../_lib/mcp/editTools.js';
 import { ACCOUNT_PROPOSAL_TOOL_NAMES } from '../_lib/mcp/proposalTools.js';
 import { needsAccess } from '../_lib/mcp/scopeGate.js';
 import { holdPostHogBatches } from '../_lib/mcp/testing/postHogBatches.js';
+import { oauthGrantKey } from '../_lib/redisKeys.js';
 
 const TOKEN = 'A'.repeat(43);
 const ORIGIN = 'https://gridfinitylayouttool.com';
@@ -23,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   count: 0,
   read: [] as { token: string; resource: string }[],
   scopes: ['library:read'] as string[],
+  accessKeys: [] as (string | null)[],
 }));
 
 vi.mock('../_lib/serverEvents.js', () => ({
@@ -52,6 +55,17 @@ vi.mock('../_lib/rateLimit.js', () => ({
         }
       : null,
 }));
+
+vi.mock('../_lib/mcp/accountStore.js', async (actual) => {
+  const real = await actual<{ accountStore: typeof accountStore }>();
+  return {
+    ...real,
+    accountStore: (...args: Parameters<typeof accountStore>) => {
+      mocks.accessKeys.push(args[1]);
+      return real.accountStore(...args);
+    },
+  };
+});
 
 vi.mock('../_lib/oauth/store.js', async (actual) => ({
   ...(await actual<Record<string, unknown>>()),
@@ -107,6 +121,7 @@ beforeEach(() => {
   mocks.count = 0;
   mocks.read = [];
   mocks.scopes = ['library:read'];
+  mocks.accessKeys = [];
   vi.stubEnv('MCP_SERVER_ENABLED', 'true');
   vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', 'true');
   vi.stubEnv('VERCEL_ENV', '');
@@ -168,6 +183,11 @@ describe('the account door of the MCP server', () => {
     );
     expect(mocks.read.every((read) => read.resource === `${ORIGIN}/api/mcp/account`)).toBe(true);
     expect(mocks.count).toBeGreaterThan(0);
+  });
+
+  it('ties the writes of a call to its grant', async () => {
+    expect((await call('tools/call', { name: 'list_my_layouts', arguments: {} })).status).toBe(200);
+    expect(mocks.accessKeys).toEqual([oauthGrantKey('g1')]);
   });
 
   it('marks its PostHog events as account access', async () => {

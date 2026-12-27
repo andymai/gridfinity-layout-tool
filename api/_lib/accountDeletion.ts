@@ -1,7 +1,16 @@
 import type { VercelRequest } from '@vercel/node';
 import type { Redis } from 'ioredis';
+import { deleteBlob } from './blobStore.js';
 import { readSessionCookie } from './cookies.js';
-import { accountDeletionKey, sessionKey, userSessionsKey } from './redisKeys.js';
+import {
+  accountDeletionKey,
+  sessionKey,
+  syncItemBlobPath,
+  userIndexKey,
+  userIndexUpdatedAtKey,
+  userSessionsKey,
+} from './redisKeys.js';
+import type { SyncItemKind } from './redisKeys.js';
 
 /** Longer than any request that can still run when a deletion starts. */
 const MARK_SECONDS = 5 * 60;
@@ -27,18 +36,44 @@ export async function endAccountSessions(
   await redis.srem(userSessionsKey(userId), ...tokens);
 }
 
+/** What lets a request write to an account. */
+export interface AccountAccess {
+  readonly userId: string;
+  /** The Redis key that a deletion ends: of the session, or of the assistant's grant. */
+  readonly key: string | null;
+}
+
+export function sessionAccessKey(req: VercelRequest): string | null {
+  const token = readSessionCookie(req);
+  return token === null ? null : sessionKey(token);
+}
+
 /**
  * Whether the account was deleted while this request ran. Ask after the last
- * write: a deletion ends the sessions before it looks for what to delete, so it
- * finds each write that a live session made. A session that ended with no
+ * write: a deletion ends the access before it looks for what to delete, so it
+ * finds each write that a live session or grant made. Access that ended with no
  * deletion is a sign-out, and what it wrote stays.
  */
 export async function isAccountDeletedMeanwhile(
   redis: Redis,
-  req: VercelRequest,
-  userId: string
+  { userId, key }: AccountAccess
 ): Promise<boolean> {
   if ((await redis.exists(accountDeletionKey(userId))) === 0) return false;
-  const token = readSessionCookie(req);
-  return token === null || (await redis.exists(sessionKey(token))) === 0;
+  return key === null || (await redis.exists(key)) === 0;
+}
+
+/** True when the account went while this request wrote the item, which is then gone too. */
+export async function takeBackItem(
+  redis: Redis,
+  access: AccountAccess,
+  kind: SyncItemKind,
+  id: string
+): Promise<boolean> {
+  if (!(await isAccountDeletedMeanwhile(redis, access))) return false;
+  await redis.hdel(userIndexKey(access.userId, kind), id);
+  // The write set it again. Without it, the manifest answers in full instead of 304, so
+  // no device that signed in since keeps the entry.
+  await redis.del(userIndexUpdatedAtKey(access.userId));
+  await deleteBlob(syncItemBlobPath(access.userId, kind, id));
+  return true;
 }

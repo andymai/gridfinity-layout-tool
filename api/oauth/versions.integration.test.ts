@@ -74,9 +74,10 @@ vi.mock('../_lib/serverEvents.js', () => ({
 }));
 
 import { syncSource } from '../_lib/mcp/accountSource.js';
-import { syncStore } from '../_lib/mcp/accountStore.js';
+import { accountStore } from '../_lib/mcp/accountStore.js';
 import { registerEditTools } from '../_lib/mcp/editTools.js';
 import { createMcpServer } from '../_lib/mcp/server.js';
+import { redisVersions } from '../_lib/mcp/versionStore.js';
 import { userProfileKey } from '../_lib/redisKeys.js';
 import { getEntry, upsertEntry } from '../_lib/userIndex.js';
 import handler from './versions.js';
@@ -121,7 +122,7 @@ async function assistant(): Promise<Client> {
   registerEditTools(
     server,
     { userId: 'u1', scopes: ['library:edit'], client: 'Desk Helper' },
-    syncStore,
+    accountStore(redisVersions, null),
     syncSource
   );
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();

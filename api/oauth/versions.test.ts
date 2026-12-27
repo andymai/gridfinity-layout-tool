@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
   list: vi.fn(),
   restore: vi.fn(),
+  storeFor: vi.fn(),
 }));
 
 vi.mock('../_lib/rateLimit.js', () => ({
@@ -17,9 +18,10 @@ vi.mock('../_lib/mcp/versionStore.js', () => ({
   VERSION_LIMITS: { KEPT_DAYS: 30 },
   redisVersions: { list: mocks.list },
 }));
-vi.mock('../_lib/mcp/accountStore.js', () => ({
-  syncStore: { restoreVersion: mocks.restore },
-}));
+vi.mock('../_lib/mcp/accountStore.js', () => ({ accountStore: mocks.storeFor }));
+
+import { getSessionCookieName } from '../_lib/cookies.js';
+import { sessionKey } from '../_lib/redisKeys.js';
 
 const ID = '11111111-2222-3333-4444-555555555555';
 const KEPT = {
@@ -61,7 +63,10 @@ function createResponse() {
 async function call(
   method: string,
   body?: unknown,
-  headers: Record<string, string> = { 'content-type': 'application/json; charset=utf-8' }
+  headers: Record<string, string> = {
+    'content-type': 'application/json; charset=utf-8',
+    cookie: `${getSessionCookieName()}=tok`,
+  }
 ) {
   const res = createResponse();
   const mod = await import('./versions.js');
@@ -74,6 +79,7 @@ beforeEach(() => {
   vi.unstubAllEnvs();
   mocks.checkRateLimit.mockResolvedValue({ allowed: true });
   mocks.requireSession.mockResolvedValue({ userId: 'user-1' });
+  mocks.storeFor.mockReturnValue({ restoreVersion: mocks.restore });
   mocks.list.mockResolvedValue([KEPT]);
   mocks.restore.mockResolvedValue({
     ok: true,
@@ -136,6 +142,7 @@ describe('POST /api/oauth/versions', () => {
     expect(res._status).toBe(200);
     expect(res._body).toEqual({ kind: 'layout', itemId: 'aaaaaaaaaaaa', name: 'Bench drawer' });
     expect(mocks.restore).toHaveBeenCalledWith('user-1', ID, 'the maker, in the app');
+    expect(mocks.storeFor).toHaveBeenCalledWith(expect.anything(), sessionKey('tok'));
   });
 
   it.each([

@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto';
 import { del } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
+import { isAccountDeletedMeanwhile, sessionAccessKey } from './accountDeletion.js';
 import {
   dropUploads,
   getTaggedJson,
@@ -155,6 +156,12 @@ async function replaceRecord(
   return null;
 }
 
+/** Removes the files of an update whose design went meanwhile. */
+async function takeBackUpdate(stored: CommunityDesignRecord): Promise<void> {
+  await dropUploads([...stored.thumbnails, stored.meshUrl]);
+  await deleteCommunityDesignBlob(stored.id);
+}
+
 /**
  * B3 exact-duplicate guard for updates. True when the edited params match a
  * built-in example or another author's live design. The design being edited is
@@ -246,9 +253,10 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
     // The CDN can serve an older record. That one is good enough here, because
     // the author, the lineage, the kind and the creation date never change. The
     // tag is current, so the write below replaces no update that came after it.
-    const [current, existing] = await Promise.all([
+    const [current, existing, hadCard] = await Promise.all([
       headBlob(communityDesignBlobPath(id)),
       readCommunityDesignBlob(id),
+      redis.exists(communityDesignKey(id)),
     ]);
     if (!current || !existing) {
       return designNotFound(res);
@@ -371,6 +379,14 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
       });
     }
 
+    // An unpublish or a deletion of the account took the card since the start. A new one
+    // would also let a second removal take the remix credit twice. A card that was lost
+    // before is written again below.
+    if (hadCard === 1 && (await redis.exists(communityDesignKey(id))) === 0) {
+      await takeBackUpdate(stored);
+      return designNotFound(res);
+    }
+
     // A4: re-read moderation status immediately before writing the card. A hide
     // (setCommunityDesignStatus) landing during the asset upload above must not
     // be flipped back to live by this in-flight edit; the card carries the
@@ -390,6 +406,13 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
     if (statusAtWrite === 'live' && contentFingerprint !== previousFingerprint) {
       await redis.set(communityParamsHashKey(contentFingerprint), id).catch(() => undefined);
       await redis.del(communityParamsHashKey(previousFingerprint)).catch(() => undefined);
+    }
+
+    const access = { userId: session.userId, key: sessionAccessKey(req) };
+    if (await isAccountDeletedMeanwhile(redis, access)) {
+      await takeBackUpdate(stored);
+      await removeCommunityDesignState(redis, id, stored, session.userId);
+      return sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Session expired');
     }
 
     // Replaced-asset cleanup is best-effort: the record already points at the

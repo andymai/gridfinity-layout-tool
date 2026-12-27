@@ -195,18 +195,11 @@ describe('deriveCommunityMetrics', () => {
 });
 
 describe('design blob helpers', () => {
-  it('writes with CAS by default and returns the blob url', async () => {
+  it('writes with CAS and returns the blob url', async () => {
     const url = await writeCommunityDesignBlob(DESIGN);
     expect(url).toBe('https://blob.example/design.json');
     expect(mocks.putJson).toHaveBeenCalledWith(communityDesignBlobPath('abc123def456'), DESIGN, {
       allowOverwrite: false,
-    });
-  });
-
-  it('allows overwrite for updates when asked', async () => {
-    await writeCommunityDesignBlob(DESIGN, { allowOverwrite: true });
-    expect(mocks.putJson).toHaveBeenCalledWith(communityDesignBlobPath('abc123def456'), DESIGN, {
-      allowOverwrite: true,
     });
   });
 

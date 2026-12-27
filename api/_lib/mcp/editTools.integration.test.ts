@@ -157,7 +157,7 @@ async function connect(): Promise<Client> {
   registerEditTools(
     server,
     { userId: 'u1', scopes: ['library:edit'], client: 'Desk Helper' },
-    accountStore(versions),
+    accountStore(versions, null),
     syncSource
   );
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();

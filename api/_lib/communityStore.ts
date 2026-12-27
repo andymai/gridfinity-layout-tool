@@ -222,20 +222,10 @@ export function communityDesignBlobPrefixes(designId: string): {
   };
 }
 
-export interface WriteCommunityDesignOptions {
-  /**
-   * First publish keeps the CAS default (false) so a racing duplicate publish
-   * throws instead of silently overwriting; updates pass true.
-   */
-  allowOverwrite?: boolean;
-}
-
-export async function writeCommunityDesignBlob(
-  design: CommunityDesignRecord,
-  options: WriteCommunityDesignOptions = {}
-): Promise<string> {
+/** Throws when the design has a record, so that a racing duplicate publish overwrites nothing. */
+export async function writeCommunityDesignBlob(design: CommunityDesignRecord): Promise<string> {
   const result = await putJson(communityDesignBlobPath(design.id), design, {
-    allowOverwrite: options.allowOverwrite ?? false,
+    allowOverwrite: false,
   });
   return result.url;
 }
