@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { batch, commandBus, createCqrsMutations } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -695,6 +695,40 @@ describe('undo and redo of a linked bin resize', () => {
       leave();
     }
   );
+
+  it('takes only the size back when a support stops fitting while the resize is stored', async () => {
+    registerLinkedSlantResolver(() => ({
+      config: { angleDeg: 45, side: 'back', endSupport: true },
+      width: 2,
+      depth: 2,
+      height: 6,
+    }));
+    onTestFinished(() => registerLinkedSlantResolver(null));
+    await open({ height: 6 }, [{ height: heightUnits(6) }, { height: heightUnits(6) }]);
+    const { put } = IDBObjectStore.prototype;
+    const other = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(function (
+      this: IDBObjectStore,
+      row: SavedDesign
+    ) {
+      const request = put.call(this, row);
+      request.transaction?.addEventListener('complete', () => {
+        const { layout } = useLayoutStore.getState();
+        const place = { x: gridUnits(7), y: gridUnits(2), width: gridUnits(2) };
+        const blocker = createTestBin({ id: binId('behind'), ...place });
+        useLayoutStore.setState({ layout: { ...layout, bins: [...layout.bins, blocker] } });
+        const params = { ...row.params, wallThickness: 2.4 };
+        const updatedAt = new Date(Date.now() + 1000).toISOString();
+        const store = this.transaction.db.transaction(this.name, 'readwrite');
+        store.objectStore(this.name).put({ ...row, params, updatedAt });
+      });
+      return request;
+    });
+    resize(FIRST, { width: 3 });
+    await waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+    expect(await stored()).toMatchObject({ width: 2, wallThickness: 2.4 });
+    other.mockRestore();
+    leave();
+  });
 
   it('gives every bin the size that the design kept when a newer resize is refused', async () => {
     const floorPattern = { ...DEFAULT_FLOOR_PATTERN_CONFIG, enabled: true };

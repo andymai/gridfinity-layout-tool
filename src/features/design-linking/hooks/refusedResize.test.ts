@@ -1,11 +1,13 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { batch, commandBus, createCqrsMutations } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
 import { binId, designId, gridUnits, heightUnits, layoutId } from '@/core/types';
 import type { Layout } from '@/core/types';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { loadDesign, saveDesign } from '@/features/bin-designer/storage';
 import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
-import { putBackRefused } from './refusedResize';
+import { putBackRefused, takeBackStored } from './refusedResize';
 import { resizeOf } from './resizeStep';
 import type { Resize } from './resizeStep';
 
@@ -136,5 +138,47 @@ describe('putBackRefused', () => {
 
     history().undo();
     expect(now()).toEqual({ first: 4, second: 4 });
+  });
+});
+
+describe('takeBackStored', () => {
+  const from = { ...DEFAULT_BIN_PARAMS, width: 2 };
+  const to = { ...DEFAULT_BIN_PARAMS, width: 3 };
+  const save = () =>
+    saveDesign({
+      id: DESIGN,
+      name: 'Pens',
+      params: to,
+      thumbnail: null,
+      exportFileNameConfig: null,
+    });
+
+  it('keeps an edit that another tab stores between its read and its write', async () => {
+    const design = expectOk(await save());
+    const { get } = IDBObjectStore.prototype;
+    const read = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(function (
+      this: IDBObjectStore,
+      key: IDBValidKey | IDBKeyRange
+    ) {
+      const request = get.call(this, key);
+      request.addEventListener('success', () => {
+        const params = { ...to, wallThickness: 2.4 };
+        const updatedAt = new Date(Date.now() + 1000).toISOString();
+        const store = this.transaction.db.transaction(this.name, 'readwrite');
+        store.objectStore(this.name).put({ ...design, params, updatedAt });
+      });
+      return request;
+    });
+    onTestFinished(() => void read.mockRestore());
+
+    expect(await takeBackStored(DESIGN, { from, to })).toBe(true);
+    expect(expectOk(await loadDesign(DESIGN)).params).toMatchObject({
+      width: 2,
+      wallThickness: 2.4,
+    });
+  });
+
+  it('says so when the design is gone', async () => {
+    expect(await takeBackStored(designId('deleted'), { from, to })).toBe(false);
   });
 });

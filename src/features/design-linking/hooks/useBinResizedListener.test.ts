@@ -369,6 +369,9 @@ describe('useBinResizedListener', () => {
       const seen: DesignSavedEvent[] = [];
       const off = onSyncEvent<DesignSavedEvent>('design-saved', (event) => seen.push(event));
       const tall = { ...params, height: 12 };
+      vi.mocked(loadDesign).mockResolvedValue(
+        ok({ id: DESIGN, name: 'Pens', updatedAt: 'now', params: tall }) as never
+      );
       finishSave(
         ok({
           saved: { id: DESIGN, name: 'Pens', updatedAt: 'now', params: tall },

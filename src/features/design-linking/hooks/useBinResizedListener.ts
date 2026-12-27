@@ -49,7 +49,7 @@ import { useLinkingStore } from '../store';
 import { importedResizer } from './importedFootprint';
 import { cascadeNotice, limitNotice, resizeWarnings } from '../domain/resizeWarnings';
 import type { ResizeNotice } from '../domain/resizeWarnings';
-import { putBackRefused } from './refusedResize';
+import { putBackRefused, takeBackStored } from './refusedResize';
 import { withOwnSizes } from './variantSizes';
 import { completeStep, leftLayout, resizeOf } from './resizeStep';
 import type { Resize } from './resizeStep';
@@ -385,8 +385,9 @@ export function useBinResizedListener(): void {
       // Checked again in the same step as the registry write, nothing can
       // slip between them.
       if (!restored && refusedBySupport(newDimensions, footprints)) {
-        const putBack = await writeDesignParams(linkedDesignId, base);
-        if (isOk(putBack)) forget();
+        const to = saved.params ?? newParams;
+        const claims = design.overrides?.dimensions;
+        if (await takeBackStored(linkedDesignId, { from: base, to, claims })) forget();
         else {
           // The new size is what is stored, so the registry has to say so:
           // the layout then reserves the support the export will print, and

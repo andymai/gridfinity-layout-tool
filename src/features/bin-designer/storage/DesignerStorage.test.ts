@@ -20,6 +20,7 @@ import {
   listDesigns,
   deleteDesign,
   duplicateDesign,
+  replaceDesignParams,
   updateDesignParams,
   closeDesignerDb,
   getActiveDesignId,
@@ -943,6 +944,20 @@ describe('DesignerStorage', () => {
       });
     });
 
+    it('checks again when another tab saves during a write that changes nothing', async () => {
+      const before = expectOk(await createNewDesign('Old'));
+      const params = { ...DEFAULT_BIN_PARAMS, width: 4 };
+      const db = await getDb();
+
+      const writing = replaceDesignParams(before.id, DEFAULT_BIN_PARAMS, DEFAULT_BIN_PARAMS);
+      // Turns of the microtask queue: the design is being read, not yet written.
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+      await db.put('designs', { ...before, params, updatedAt: '2099-01-01T00:00:00.000Z' });
+
+      expect(expectOk(await writing)).toBeNull();
+      expect(expectOk(await loadDesign(before.id)).params?.width).toBe(4);
+    });
+
     it('brings back no design that another tab deletes while a change is written', async () => {
       const before = expectOk(await createNewDesign('Old'));
       const db = await getDb();
@@ -983,6 +998,19 @@ describe('DesignerStorage', () => {
       const drawn = expectOk(await drawing);
       expect(drawn).toMatchObject({ params: { width: 4 }, thumbnail: null });
       expect(drawn.thumbnailVersion).toBeUndefined();
+    });
+
+    it('takes a picture with no params of its own for the design as it was first read', async () => {
+      const before = expectOk(await createNewDesign('Bin'));
+      const db = await getDb();
+
+      const drawing = updateDesignThumbnail(before.id, 'data:image/png;base64,old');
+      // Turns of the microtask queue: the design is being read, not yet written.
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+      const params = { ...DEFAULT_BIN_PARAMS, width: 4 };
+      await db.put('designs', { ...before, params, updatedAt: '2099-01-01' });
+
+      expect(expectOk(await drawing)).toMatchObject({ params: { width: 4 }, thumbnail: null });
     });
 
     it('stamps a thumbnail passed with the params as current', async () => {

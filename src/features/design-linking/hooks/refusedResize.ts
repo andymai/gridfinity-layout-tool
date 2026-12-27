@@ -1,13 +1,14 @@
 import { currentUndoStep, joinUndoStep } from '@/core/cqrs';
 import { isInHistory, useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { isOk } from '@/core/result';
+import { isErr, isOk } from '@/core/result';
 import type { Result } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
 import { gridUnits, heightUnits } from '@/core/types';
-import type { Bin, BinId, Layout } from '@/core/types';
+import type { Bin, BinId, DesignId, Layout } from '@/core/types';
+import { loadDesign, writeDesignParams } from '@/features/bin-designer';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { hasDesignFootprint } from '@/shared/utils/placementTurn';
-import { acrossTurn } from '../domain';
+import { acrossStored, acrossTurn } from '../domain';
 import { hasSize, leftLayout, standsOn, updated } from './resizeStep';
 import type { Placement, Resize, SizeChange } from './resizeStep';
 import type { SyncableDimensions } from '../types';
@@ -25,6 +26,23 @@ function sizeBefore(bin: SyncableDimensions, { from, to }: SizeChange): Placemen
       ? { height: heightUnits(from.height) }
       : {}),
   };
+}
+
+/**
+ * Takes a stored resize out of its design again. An edit that another tab saved
+ * since stays, so this starts from the stored design and not from `from`.
+ */
+export async function takeBackStored(
+  id: DesignId,
+  resize: Parameters<typeof acrossStored>[1]
+): Promise<boolean> {
+  const loaded = await loadDesign(id);
+  if (isErr(loaded) || !loaded.value.params) return false;
+  const { params, overrides } = loaded.value;
+  const back = acrossStored(params, resize, 'undo', overrides);
+  const written = await writeDesignParams(id, back, undefined, undefined, { params, overrides });
+  if (isErr(written)) return false;
+  return written.value.isOvertaken ? takeBackStored(id, resize) : true;
 }
 
 /** The layout that a step started from, as a refusal before it left it. */
