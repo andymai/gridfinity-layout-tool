@@ -383,19 +383,6 @@ describe('AccountTab', () => {
       expect(screen.queryByRole('alert')).toBeNull();
     });
 
-    it('leaves a message that stays when the tab is gone before the answer', async () => {
-      const deletion = Promise.withResolvers<{ status: 'error'; message: string }>();
-      vi.mocked(runDeleteAccount).mockReturnValueOnce(deletion.promise);
-      render(<AccountTab />);
-      await deleteAccount();
-      cleanup();
-      await act(async () => deletion.resolve({ status: 'error', message: 'failed (500)' }));
-
-      expect(useToastStore.getState().toasts).toMatchObject([
-        { type: 'error', duration: 0, message: expect.stringMatching(UNFINISHED) },
-      ]);
-    });
-
     it('moves the focus to the heading when the account is gone', async () => {
       vi.mocked(runDeleteAccount).mockImplementationOnce(async ({ onAnonymous }) => {
         onAnonymous();

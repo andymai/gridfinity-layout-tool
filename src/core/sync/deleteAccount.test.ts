@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { runDeleteAccount, type DeleteAccountConfirmPrompt } from './deleteAccount';
+import { UnansweredDeletionError } from './session/sessionApi';
+import type * as SessionApi from './session/sessionApi';
 import type {
   SyncAdapter,
   SyncAdapters,
@@ -20,7 +22,8 @@ vi.mock('./engine', () => ({
   stop: () => stopEngineMock(),
 }));
 
-vi.mock('./session/sessionApi', () => ({
+vi.mock('./session/sessionApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof SessionApi>()),
   deleteAccount: () => apiDeleteAccountMock(),
 }));
 
@@ -136,6 +139,17 @@ describe('runDeleteAccount', () => {
     const result = await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
     expect(result).toEqual({ status: 'error', message: 'boom' });
     expect(onAnonymous).not.toHaveBeenCalled();
+  });
+
+  it('says how long a deletion can still run that got no answer', async () => {
+    apiDeleteAccountMock.mockRejectedValueOnce(
+      new UnansweredDeletionError(new TypeError('Failed to fetch'), 90_000)
+    );
+    expect(await runDeleteAccount({ adapters, promptConfirm, onAnonymous })).toEqual({
+      status: 'error',
+      message: 'Failed to fetch',
+      mayRunUntil: 90_000,
+    });
   });
 
   it('engine stop and outbox clear happen BEFORE the server call (race-free)', async () => {

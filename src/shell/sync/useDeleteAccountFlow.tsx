@@ -56,7 +56,7 @@ export function useDeleteAccountFlow(): DeleteAccountFlow {
         refresh(),
         new Promise<void>((resolve) => setTimeout(resolve, SESSION_CHECK_MS)),
       ]);
-      noteFailedDeletion(userBefore);
+      noteFailedDeletion(userBefore, result.mayRunUntil);
     }
     releaseUnload();
     setPrompt(null);

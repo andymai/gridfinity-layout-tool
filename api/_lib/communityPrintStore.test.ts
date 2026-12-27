@@ -15,6 +15,7 @@ import {
   type CommunityPrintRecord,
 } from './communityPrintStore.js';
 import { communityDesignKey } from './redisKeys.js';
+import { coverScripts } from './testing/coverScripts.js';
 
 const blobMocks = vi.hoisted(() => ({ getJson: vi.fn(), putJson: vi.fn(), deleteBlob: vi.fn() }));
 vi.mock('./blobStore.js', () => blobMocks);
@@ -552,7 +553,7 @@ describe('clearCommunityCoverIfFromPhotos', () => {
   function redisWithCover(cover: string | null) {
     const hget = vi.fn(async () => cover);
     const hset = vi.fn(async () => 1);
-    return { redis: { hget, hset } as unknown as Redis, hset };
+    return { redis: { hget, hset, ...coverScripts({ hget, hset }) } as unknown as Redis, hset };
   }
 
   beforeEach(() => {

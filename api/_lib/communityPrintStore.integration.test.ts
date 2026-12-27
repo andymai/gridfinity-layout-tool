@@ -5,13 +5,17 @@
  * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
  */
 
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, onTestFinished, vi } from 'vitest';
 import { Redis } from 'ioredis';
 import {
+  clearCommunityCoverIfFromPhotos,
+  clearCommunityCoverIfFromPrint,
+  communityPrintPhotoBlobPath,
   deleteLiveCommunityPrint,
   hideCommunityPrint,
   readCommunityPrint,
   saveCommunityPrint,
+  setCommunityCover,
   syncCommunityPrintCount,
   withdrawCommunityPrint,
 } from './communityPrintStore.js';
@@ -216,5 +220,67 @@ describe.skipIf(!REDIS_TEST_URL)('saveCommunityPrint (real Redis)', () => {
     expect(await deleteLiveCommunityPrint(redis, DESIGN, AUTHOR, 'user-1')).toBe(false);
     expect(await readCommunityPrint(redis, DESIGN, AUTHOR)).toMatchObject({ status: 'hidden' });
     expect(await redis.smembers(communityPrintedKey('user-1'))).toEqual([DESIGN]);
+  });
+
+  describe('the cover of the design', () => {
+    const PHOTO = 'https://blob.example/a.webp';
+    const THUMB = 'https://blob.example/a-t.webp';
+    const card = communityDesignKey(DESIGN);
+    const print = { designId: DESIGN, authorPublicId: AUTHOR };
+    const cover = () => redis.hmget(card, 'coverPhotoUrl', 'coverPhotoThumbUrl');
+    const promote = () => setCommunityCover(redis, print, PHOTO, THUMB);
+
+    beforeEach(async () => {
+      await redis.hset(card, { status: 'live' });
+      await saveCommunityPrint(redis, { ...record, photos: ['x', PHOTO] }, account);
+    });
+
+    it('is a photo of a live print', async () => {
+      expect(await promote()).toBe(true);
+      expect(await cover()).toEqual([PHOTO, THUMB]);
+    });
+
+    it.each<[string, () => Promise<unknown>]>([
+      ['is withdrawn', () => withdrawCommunityPrint(redis, DESIGN, AUTHOR)],
+      ['is hidden', () => hideCommunityPrint(redis, DESIGN, AUTHOR, 'spam')],
+      ['is gone', () => deleteLiveCommunityPrint(redis, DESIGN, AUTHOR, 'user-1')],
+      ['has other photos', () => saveCommunityPrint(redis, { ...record, photos: ['x'] }, account)],
+    ])('is refused when the print %s', async (_, change) => {
+      await change();
+      expect(await promote()).toBe(false);
+      expect(await cover()).toEqual([null, null]);
+    });
+
+    it('makes no card for a design that is gone', async () => {
+      await redis.del(card);
+      expect(await promote()).toBe(false);
+      expect(await redis.exists(card)).toBe(0);
+    });
+
+    it('goes with its photo, and stays when another one goes', async () => {
+      await promote();
+      await clearCommunityCoverIfFromPhotos(redis, DESIGN, ['x', 'y']);
+      expect(await cover()).toEqual([PHOTO, THUMB]);
+
+      await clearCommunityCoverIfFromPhotos(redis, DESIGN, ['x', PHOTO]);
+      expect(await cover()).toEqual(['', '']);
+    });
+
+    it('goes with the person that posted it, and with nobody else', async () => {
+      vi.stubEnv('TOKEN_SALT', 'salt');
+      onTestFinished(() => void vi.unstubAllEnvs());
+      const old = `https://blob.example/${communityPrintPhotoBlobPath(DESIGN, AUTHOR, 1, 0)}`;
+      await redis.hset(card, { coverPhotoUrl: old, coverPhotoThumbUrl: THUMB });
+
+      await clearCommunityCoverIfFromPrint(redis, { ...print, authorPublicId: 'b', photos: [] });
+      expect(await cover()).toEqual([old, THUMB]);
+      await clearCommunityCoverIfFromPrint(redis, { ...print, photos: [] });
+      expect(await cover()).toEqual(['', '']);
+    });
+
+    it('writes nothing on a design that has none', async () => {
+      await clearCommunityCoverIfFromPrint(redis, { ...print, photos: ['', PHOTO] });
+      expect(await cover()).toEqual([null, null]);
+    });
   });
 });

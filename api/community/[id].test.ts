@@ -34,6 +34,7 @@ import {
   communityLikesKey,
   communityModeratedContentKey,
   communityOpenedKey,
+  communityPrintKey,
   communityPublishedKey,
   communityReportReasonKey,
   communityReportedKey,
@@ -188,6 +189,7 @@ interface FakeRedis {
   hmget: ReturnType<typeof vi.fn>;
   hset: ReturnType<typeof vi.fn>;
   hincrby: ReturnType<typeof vi.fn>;
+  communityCoverSet: ReturnType<typeof vi.fn>;
   pipeline: ReturnType<typeof vi.fn>;
 }
 
@@ -235,6 +237,13 @@ function createRedis(): { redis: FakeRedis; pipeline: FakePipeline; card: Map<st
     ),
     hset: vi.fn(async () => 1),
     hincrby: vi.fn(async () => 1),
+    // The print is live, as in the setup of the tests; the real script checks it.
+    communityCoverSet: vi.fn(async (key: string, _print: string, photo: string, thumb: string) =>
+      (redis.hset as (key: string, fields: object) => Promise<number>)(key, {
+        coverPhotoUrl: photo,
+        coverPhotoThumbUrl: thumb,
+      })
+    ),
     pipeline: vi.fn(() => pipeline),
   };
   return { redis, pipeline, card };
@@ -958,21 +967,18 @@ describe('community/[id]', () => {
       expect((await fetchedDesign()).coverPhotoUrl).toBe(PHOTO);
     });
 
-    it.each([
-      ['is withdrawn', [{ status: 'removed', photos: [PHOTO] }]],
-      ['no longer has the photo', [{ status: 'live', photos: [OLD_PHOTO] }]],
-      ['is gone', [null]],
-    ])('is refused when the print %s before the cover is set', async (_, after) => {
-      redis.hset = vi.fn(async (_key: string, fields: Record<string, string>) => {
-        for (const [field, value] of Object.entries(fields)) card.set(field, value);
-        printStoreMocks.readCommunityPrints.mockResolvedValue(after);
-        return 1;
-      });
+    it('is refused when the print goes between its check and the write', async () => {
+      redis.communityCoverSet.mockResolvedValue(0);
 
       expect((await setCover(PHOTO))._status).toBe(400);
 
-      expect(card.get('coverPhotoUrl')).toBe('');
-      expect(card.get('coverPhotoThumbUrl')).toBe('');
+      expect(redis.communityCoverSet).toHaveBeenCalledExactlyOnceWith(
+        communityDesignKey(VALID_ID),
+        communityPrintKey(VALID_ID, PRINTER),
+        PHOTO,
+        ''
+      );
+      expect(card.has('coverPhotoUrl')).toBe(false);
     });
 
     it('is gone from the next fetch although the record still names it', async () => {

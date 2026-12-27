@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
-import { deleteAccount, getMe, signInUrl, signOut } from './sessionApi';
+import { deleteAccount, getMe, signInUrl, signOut, UnansweredDeletionError } from './sessionApi';
 
 describe('sessionApi', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -93,6 +93,19 @@ describe('sessionApi', () => {
       expect(fetchMock.mock.calls[0][1]).toMatchObject({ signal: limit.signal });
       limit.abort();
       await expect(answer).rejects.toThrow('timed out');
+    });
+
+    it('tells a request without an answer from a refused one', async () => {
+      const before = Date.now();
+      fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      const lost: unknown = await deleteAccount().catch((error: unknown) => error);
+      expect(lost).toBeInstanceOf(UnansweredDeletionError);
+      // The function on the server has 60 seconds.
+      expect((lost as UnansweredDeletionError).mayRunUntil).toBeGreaterThanOrEqual(before + 60_000);
+
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+      const refused: unknown = await deleteAccount().catch((error: unknown) => error);
+      expect(refused).not.toBeInstanceOf(UnansweredDeletionError);
     });
 
     it('sends the request in a browser without AbortSignal.timeout', async () => {

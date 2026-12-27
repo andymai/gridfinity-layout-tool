@@ -7,7 +7,7 @@ import { isAppDataCleared } from '@/core/storage/dataCleared';
  */
 export function holdUnload(isSaved?: () => boolean): () => void {
   const guard = (event: BeforeUnloadEvent): void => {
-    if (isAppDataCleared() || isSaved?.()) return;
+    if (isSaved?.()) return;
     event.preventDefault();
   };
   window.addEventListener('beforeunload', guard);
@@ -23,5 +23,9 @@ export function holdUnload(isSaved?: () => boolean): () => void {
  * lets it go before React has drawn that save.
  */
 export function useBeforeUnloadGuard(active: boolean, isSaved?: () => boolean): void {
-  useEffect(() => (active ? holdUnload(isSaved) : undefined), [active, isSaved]);
+  useEffect(() => {
+    if (!active) return undefined;
+    // There is nothing left to save once the data of the app was cleared.
+    return holdUnload(() => isAppDataCleared() || isSaved?.() === true);
+  }, [active, isSaved]);
 }

@@ -41,8 +41,9 @@ describe('useBeforeUnloadGuard', () => {
     expect(unloadIsBlocked()).toBe(false);
   });
 
-  it('blocks unload with no component until it is released', () => {
+  it('blocks unload with no component until it is released, also when data was cleared', () => {
     const release = holdUnload();
+    beginDataClear(true);
     expect(unloadIsBlocked()).toBe(true);
     release();
     expect(unloadIsBlocked()).toBe(false);

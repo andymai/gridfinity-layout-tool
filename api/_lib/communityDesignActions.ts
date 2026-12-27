@@ -27,7 +27,7 @@ import {
 } from './communityStore.js';
 import { parseReportBody } from './communityValidation.js';
 import {
-  clearCommunityCoverIfFromPhotos,
+  setCommunityCover,
   readCommunityPrints,
   type CommunityPrintRecord,
 } from './communityPrintStore.js';
@@ -111,34 +111,26 @@ async function handleSetCoverAction(
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'photoUrl must be a string or null');
   }
 
+  if (photoUrl === null) {
+    await redis.hset(communityDesignKey(id), { coverPhotoUrl: '', coverPhotoThumbUrl: '' });
+    return res.status(200).json({ coverPhotoUrl: '' });
+  }
+
   // Captured in the same pass as the ownership check: the print that proves
   // the photo is promotable is also the only thing that knows its
   // browsing-sized copy, and the gallery grid needs that rather than the
   // 1200px original.
-  let coverPhotoThumbUrl = '';
-  if (photoUrl !== null) {
-    const owner = await livePrintWithPhoto(redis, id, photoUrl);
-    if (!owner) return photoNotPromotable(res);
-    // Read as optional: a record that reached here without going through
-    // parsePrint has no normalised array, and a missing browsing copy must
-    // cost the optimisation, not 500 the promote.
-    const thumbs = (owner as { photoThumbs?: readonly string[] }).photoThumbs;
-    coverPhotoThumbUrl = thumbs?.[owner.photos.indexOf(photoUrl)] ?? '';
-  }
+  const owner = await livePrintWithPhoto(redis, id, photoUrl);
+  if (!owner) return photoNotPromotable(res);
+  // Read as optional: a record that reached here without going through
+  // parsePrint has no normalised array, and a missing browsing copy must
+  // cost the optimisation, not 500 the promote.
+  const thumbs = (owner as { photoThumbs?: readonly string[] }).photoThumbs;
+  const thumbUrl = thumbs?.[owner.photos.indexOf(photoUrl)] ?? '';
+  const print = { designId: id, authorPublicId: owner.authorPublicId };
+  if (!(await setCommunityCover(redis, print, photoUrl, thumbUrl))) return photoNotPromotable(res);
 
-  await redis.hset(communityDesignKey(id), {
-    coverPhotoUrl: photoUrl ?? '',
-    coverPhotoThumbUrl,
-  });
-
-  // Whatever takes the print down clears the cover right after, and only once.
-  // A print that went between the check and the write above has missed that.
-  if (photoUrl !== null && !(await livePrintWithPhoto(redis, id, photoUrl))) {
-    await clearCommunityCoverIfFromPhotos(redis, id, [photoUrl]);
-    return photoNotPromotable(res);
-  }
-
-  return res.status(200).json({ coverPhotoUrl: photoUrl ?? '' });
+  return res.status(200).json({ coverPhotoUrl: photoUrl });
 }
 
 async function livePrintWithPhoto(

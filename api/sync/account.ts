@@ -109,7 +109,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     // An error in a later step must not leave an assistant with access.
     await revokeAllGrants(redis, userId);
 
+    // The public view ends first, because the file store can stall.
     const publishedIds = await withdrawPublished(redis, userId);
+    const authorPublicId = deriveAuthorPublicId(userId);
+    const withdrawnPrints =
+      authorPublicId === null ? null : await withdrawPrints(redis, userId, authorPublicId);
 
     // 2. Delete the file of every synced item.
     const syncedGone = await deleteSyncedFiles(redis, userId, deadline);
@@ -155,14 +159,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       await redis.srem(communityReportsKey(reportedId), userId);
     }
 
-    // The author set falls back to the publicId stored on a published record
-    // so the print keys and the author key still resolve if TOKEN_SALT was
-    // rotated out since publish.
-    const authorPublicId =
-      deriveAuthorPublicId(userId) ??
-      records.find((record) => record !== null)?.authorPublicId ??
-      null;
-
     // 3b. Community prints. A print report carries the user's display name and
     //     their uploaded photos and is served publicly for any still-live
     //     design, so a deletion request that skipped it would leave the most
@@ -173,9 +169,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     //     reverse index is then the only handle left on those records, and
     //     dropping it below would orphan the photos permanently.
     const prints =
-      authorPublicId === null
+      authorPublicId === null || withdrawnPrints === null
         ? { purged: false, photosLeft: false }
-        : await purgeCommunityPrints(redis, userId, authorPublicId, deadline);
+        : await purgeCommunityPrints(redis, userId, authorPublicId, withdrawnPrints, deadline);
 
     const printReportedIds = await redis.smembers(communityPrintReportedKey(userId));
     for (const printId of printReportedIds) {
@@ -265,6 +261,39 @@ async function withdrawPublished(redis: Redis, userId: string): Promise<string[]
   return ids;
 }
 
+/** Null when no report has this address. */
+type WithdrawnPrint = CommunityPrintRecord | null | 'unread';
+
+/**
+ * Ends the public view of every print report that the account posted, also on
+ * the card of a design that has one of its photos as the cover. Gives the
+ * reports by the id of their design.
+ */
+async function withdrawPrints(
+  redis: Redis,
+  userId: string,
+  authorPublicId: string
+): Promise<ReadonlyMap<string, WithdrawnPrint>> {
+  const prints = new Map<string, WithdrawnPrint>();
+  for (const designId of await redis.smembers(communityPrintedKey(userId))) {
+    prints.set(designId, 'unread');
+    try {
+      await withdrawCommunityPrint(redis, designId, authorPublicId);
+      await syncCommunityPrintCount(redis, designId).catch(() => undefined);
+      const print = await readCommunityPrint(redis, designId, authorPublicId);
+      const photos = print?.photos ?? [];
+      await clearCommunityCoverIfFromPrint(redis, { photos, designId, authorPublicId });
+      prints.set(designId, print);
+    } catch (error) {
+      logger.error('account-delete: community print withdrawal failed', {
+        userId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  return prints;
+}
+
 /** Whether every file of the synced items is gone. */
 async function deleteSyncedFiles(
   redis: Redis,
@@ -282,9 +311,10 @@ async function deleteSyncedFiles(
   return deleteFiles(refused, [`users/${userId}/`], deadline);
 }
 
-/** A published record names its files by URL, and the store lists them by path. */
-function blobPathOf(target: string): string {
-  return target.startsWith('https://') ? new URL(target).pathname.slice(1) : target;
+/** A published record names its files by URL, and the store lists them by path. Null for a damaged URL. */
+function blobPathOf(target: string): string | null {
+  if (!target.startsWith('https://')) return target;
+  return URL.canParse(target) ? new URL(target).pathname.slice(1) : null;
 }
 
 /**
@@ -308,7 +338,10 @@ async function deleteFiles(
     });
   }
   const paths = new Set(listed);
-  const unlisted = named.filter((target) => !paths.has(blobPathOf(target)));
+  const unlisted = named.filter((target) => {
+    const path = blobPathOf(target);
+    return path !== null && !paths.has(path);
+  });
   const left = await deleteBlobs([...unlisted, ...paths], deadline);
   return listed !== null && left.length === 0;
 }
@@ -345,36 +378,22 @@ interface PrintPurge {
  *
  * `purged` says whether the purge can be trusted to have found this user's prints.
  * A print is addressed by `(designId, authorPublicId)`, and `authorPublicId` is
- * salted with TOKEN_SALT: if the salt was ROTATED (not merely unset, which the
- * caller's fallback covers) the derived id addresses keys that never existed,
- * so every delete is a no-op. The caller must not drop the reverse index in
+ * salted with TOKEN_SALT: if the salt was ROTATED the derived id addresses keys
+ * that never existed, so every delete is a no-op. The caller must not drop the reverse index in
  * that case — it is the only remaining handle on the orphaned records.
  */
 async function purgeCommunityPrints(
   redis: Redis,
   userId: string,
   authorPublicId: string,
+  prints: ReadonlyMap<string, WithdrawnPrint>,
   deadline: AbortSignal
 ): Promise<PrintPurge> {
-  const designIds = await redis.smembers(communityPrintedKey(userId));
-  // Nothing indexed is a complete purge, not a failed one — this is also what
-  // a replay of an already-finished cascade sees, so it stays idempotent.
-  if (designIds.length === 0) return { purged: true, photosLeft: false };
-
   let resolved = 0;
   let photosLeft = false;
 
-  for (const designId of designIds) {
-    let print: CommunityPrintRecord | null;
-    try {
-      await withdrawCommunityPrint(redis, designId, authorPublicId);
-      await syncCommunityPrintCount(redis, designId).catch(() => undefined);
-      print = await readCommunityPrint(redis, designId, authorPublicId);
-    } catch (error) {
-      logger.error('account-delete: community print read failed', {
-        userId,
-        error: error instanceof Error ? error.message : String(error),
-      });
+  for (const [designId, print] of prints) {
+    if (print === 'unread') {
       photosLeft = true;
       continue;
     }
@@ -384,11 +403,6 @@ async function purgeCommunityPrints(
     // the rotated salt has already hidden from us.
     if (print === null) continue;
     resolved += 1;
-
-    // The cover of the design can be one of these photos. It goes first: a
-    // delete that fails, or that ends after the deadline, can still have
-    // removed the photo that the gallery card shows.
-    await clearCommunityCoverIfFromPrint(redis, { ...print, designId, authorPublicId });
 
     const prefix = communityPrintBlobPrefix(designId, authorPublicId);
     if (!(await deleteFiles(communityPrintAssetUrls(print), [prefix], deadline))) {
@@ -404,10 +418,10 @@ async function purgeCommunityPrints(
   // `true` — the only handle left on them. Resolved entries have already been
   // SREM'd by deleteCommunityPrint, so a retry sees an index narrowed to
   // exactly the unresolved ones.
-  if (resolved < designIds.length) {
+  if (resolved < prints.size) {
     logger.error('account-delete: community prints unresolved; keeping the reverse index', {
       userId,
-      indexed: designIds.length,
+      indexed: prints.size,
       resolved,
     });
     return { purged: false, photosLeft };
@@ -417,13 +431,23 @@ async function purgeCommunityPrints(
 
 /** The fields that the deletion of a design reads. */
 function isUsableRecord(record: CommunityDesignRecord): boolean {
-  const { thumbnails, meshUrl, authorPublicId }: Partial<Record<string, unknown>> = { ...record };
+  const { thumbnails, meshUrl, authorPublicId, lineage }: Partial<Record<string, unknown>> = {
+    ...record,
+  };
   return (
     Array.isArray(thumbnails) &&
     thumbnails.every((url) => typeof url === 'string') &&
     typeof meshUrl === 'string' &&
-    typeof authorPublicId === 'string'
+    typeof authorPublicId === 'string' &&
+    isLineage(lineage)
   );
+}
+
+/** Null for a design that is no remix. */
+function isLineage(value: unknown): boolean {
+  if (typeof value !== 'object') return false;
+  const { parentId, rootId }: Partial<Record<string, unknown>> = { ...value };
+  return value === null || (typeof parentId === 'string' && typeof rootId === 'string');
 }
 
 /** Null when an earlier try deleted the record, or when it cannot be read. */

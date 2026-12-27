@@ -12,7 +12,7 @@ vi.mock('@/core/sync/session/sessionApi', async (importOriginal) => ({
 import { runDeleteAccount, type DeleteAccountResult } from '@/core/sync/deleteAccount';
 import { getMe, type SessionUser } from '@/core/sync/session/sessionApi';
 import { useSessionStore } from '@/core/sync/session/useSession';
-import { useUnfinishedDeletion } from './unfinishedDeletion';
+import { forgetUnfinishedDeletion, useUnfinishedDeletion } from './unfinishedDeletion';
 import { useDeleteAccountFlow } from './useDeleteAccountFlow';
 
 const USER: SessionUser = { userId: 'u1', provider: 'google', email: 'a@x' };
@@ -20,7 +20,7 @@ const USER: SessionUser = { userId: 'u1', provider: 'google', email: 'a@x' };
 beforeEach(() => {
   vi.clearAllMocks();
   useSessionStore.setState({ status: 'authenticated', user: USER });
-  useUnfinishedDeletion.setState({ isUnfinished: false });
+  forgetUnfinishedDeletion();
 });
 
 describe('useDeleteAccountFlow', () => {
@@ -47,6 +47,20 @@ describe('useDeleteAccountFlow', () => {
     expect(getMe).toHaveBeenCalledTimes(1);
     expect(useSessionStore.getState().status).toBe('authenticated');
     expect(useUnfinishedDeletion.getState().isUnfinished).toBe(false);
+  });
+
+  it('keeps the doubt about a request without an answer while the server can be at work', async () => {
+    vi.mocked(runDeleteAccount).mockResolvedValue({
+      status: 'error',
+      message: 'Failed to fetch',
+      mayRunUntil: Date.now() + 60_000,
+    });
+    vi.mocked(getMe).mockImplementation(async () => ({ ...USER }));
+    const { result } = renderHook(() => useDeleteAccountFlow());
+
+    await act(() => result.current.deleteAccount());
+    expect(useSessionStore.getState().status).toBe('authenticated');
+    expect(useUnfinishedDeletion.getState().isUnfinished).toBe(true);
   });
 
   it('forgets an unfinished deletion once a repeat has finished it', async () => {

@@ -45,6 +45,17 @@ export async function signOut(only?: SessionUser): Promise<void> {
 /** The function on the server ends after 60 seconds. */
 const DELETE_ACCOUNT_LIMIT_MS = 90_000;
 
+/** The deletion got no answer, so the server can still be at work on it. */
+export class UnansweredDeletionError extends Error {
+  readonly mayRunUntil: number;
+
+  constructor(cause: unknown, mayRunUntil: number) {
+    super(cause instanceof Error ? cause.message : String(cause));
+    this.name = 'UnansweredDeletionError';
+    this.mayRunUntil = mayRunUntil;
+  }
+}
+
 /**
  * DELETE /api/sync/account. Server-side cascade clears every session,
  * blob, and KV key for the signed-in account, then clears the cookie
@@ -53,9 +64,12 @@ const DELETE_ACCOUNT_LIMIT_MS = 90_000;
  * left files behind.
  */
 export async function deleteAccount(): Promise<void> {
+  const mayRunUntil = Date.now() + DELETE_ACCOUNT_LIMIT_MS;
   const res = await apiFetch('/api/sync/account', {
     method: 'DELETE',
     signal: timeoutSignal(DELETE_ACCOUNT_LIMIT_MS),
+  }).catch((error: unknown) => {
+    throw new UnansweredDeletionError(error, mayRunUntil);
   });
   if (!res.ok) {
     throw new Error(`/api/sync/account DELETE failed (${res.status})`);

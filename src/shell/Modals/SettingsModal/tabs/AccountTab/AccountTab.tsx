@@ -9,7 +9,7 @@ import { signInUrl } from '@/core/sync/session/sessionApi';
 import { useSyncStatusStore, type DeviceFailure } from '@/core/sync/status';
 import type { SyncKind } from '@/core/sync/adapters/types';
 import { useSignOutFlow } from '@/shared/sync/useSignOutFlow';
-import { useUnfinishedDeletion } from '@/shell/sync/unfinishedDeletion';
+import { showUnfinishedDeletionHere, useUnfinishedDeletion } from '@/shell/sync/unfinishedDeletion';
 import { useDeleteAccountFlow } from '@/shell/sync/useDeleteAccountFlow';
 import { useToastStore } from '@/core/store';
 import { useLibraryStore } from '@/core/store/library';
@@ -53,7 +53,6 @@ export function AccountTab() {
 
   const [lastDeletion, setLastDeletion] = useState<'deleted' | 'error' | null>(null);
   const isUnfinished = useUnfinishedDeletion((s) => s.isUnfinished) && status === 'anonymous';
-  const rootRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const unfinishedRef = useRef<HTMLDivElement>(null);
 
@@ -66,11 +65,10 @@ export function AccountTab() {
       if (deletedUserId === emailConsentUserId) setEmailConsentUserId('');
     } else if (useSessionStore.getState().status === 'authenticated') {
       addToast({ message: t('account.deleteAccount.errorToast'), type: 'error' });
-    } else if (rootRef.current === null) {
-      // Turning a phone closes the settings, and with them the notice below.
-      addToast({ message: t('account.deleteAccount.unfinished'), type: 'error', duration: 0 });
     }
   };
+
+  useEffect(showUnfinishedDeletionHere, []);
 
   // The button that had the focus goes away with the session.
   const signedOutByDeletion =
@@ -80,7 +78,7 @@ export function AccountTab() {
   }, [signedOutByDeletion]);
 
   return (
-    <div id="account" ref={rootRef} className="space-y-8">
+    <div id="account" className="space-y-8">
       <section>
         <h3
           ref={headingRef}

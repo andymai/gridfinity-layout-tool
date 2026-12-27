@@ -1,4 +1,4 @@
-import { deleteAccount as apiDeleteAccount } from './session/sessionApi';
+import { deleteAccount as apiDeleteAccount, UnansweredDeletionError } from './session/sessionApi';
 import { stop as stopEngine } from './engine';
 import { clearAll as clearOutbox } from './outbox';
 import { clearLastSignedInUserId } from './lastSignedInUser';
@@ -22,7 +22,12 @@ interface DeleteAccountContext {
 export type DeleteAccountResult =
   | { status: 'deleted' }
   | { status: 'cancelled' }
-  | { status: 'error'; message: string };
+  | {
+      status: 'error';
+      message: string;
+      /** Set without an answer of the server: until then, it can still be at work. */
+      mayRunUntil?: number;
+    };
 
 /**
  * Permanently delete the signed-in account. Cloud data (sessions,
@@ -51,6 +56,7 @@ export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<Delet
     return {
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
+      ...(error instanceof UnansweredDeletionError && { mayRunUntil: error.mayRunUntil }),
     };
   }
 

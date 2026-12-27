@@ -10,7 +10,9 @@ import type * as VercelBlob from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type * as BlobStore from '../_lib/blobStore';
 import { communityDesignBlobPath } from '../_lib/communityStore';
+import type { CommunityDesignRecord } from '../_lib/communityStore';
 import { getQuotaCaps } from '../_lib/quota';
+import { coverScripts } from '../_lib/testing/coverScripts';
 import { SYNC_ITEM_KINDS, syncItemBlobPath, userIndexKey } from '../_lib/redisKeys';
 
 let redisStore: Map<string, string>;
@@ -124,6 +126,8 @@ const mockRedis = {
     redisHashes.get(print)?.set('status', 'removed');
     await mockRedis.zrem(prints, author);
   }),
+  communityCoverClear: (card: string, path: string, ...photos: string[]) =>
+    coverScripts(mockRedis).communityCoverClear(card, path, ...photos),
   oauthConsume: vi.fn(),
   oauthRevokeAll: vi.fn(async (indexKey: string, prefix: string) => {
     for (const id of redisZsets.get(indexKey)?.keys() ?? []) redisStore.delete(`${prefix}${id}`);
@@ -755,6 +759,16 @@ describe('DELETE /api/sync/account', () => {
       ['an empty object', {}],
       ['a picture that is no text', { thumbnails: [null], meshUrl: '' }],
       ['no 3D file field', { thumbnails: [], authorPublicId: 'author-1' }],
+      ['no lineage', { thumbnails: [], meshUrl: '', authorPublicId: 'author-1' }],
+      [
+        'a picture and a 3D file with half an address',
+        {
+          thumbnails: ['https://'],
+          meshUrl: 'https://',
+          authorPublicId: 'author-1',
+          lineage: null,
+        },
+      ],
     ])('deletes a design whose record is damaged: %s', async (_, record) => {
       seedCommunityDesign('cd-1', 'author-1');
       setSet('community:published:user-1', ['cd-1']);
@@ -874,17 +888,17 @@ describe('DELETE /api/sync/account', () => {
         expect(redisHashes.get(DESIGN_KEY)?.get('coverPhotoUrl')).toBe(other);
       });
 
-      it('is out of public view before the store is asked for its files', async () => {
-        const statuses: unknown[] = [];
-        listMock.mockImplementation(async (options) => {
-          if (options.prefix.startsWith('community/prints/')) {
-            statuses.push(redisHashes.get(printKey)?.get('status'));
-          }
-          return listStored(options);
+      it('is out of public view before the store is asked for anything', async () => {
+        setHash('users:user-1:index:layouts', { 'lay-1': '{}' });
+        const seen: unknown[] = [];
+        delMock.mockImplementationOnce(async (targets) => {
+          seen.push(targets, redisHashes.get(printKey)?.get('status'));
+          seen.push(redisHashes.get(DESIGN_KEY)?.get('coverPhotoUrl'));
+          await deleteAll(targets);
         });
 
         expect((await deleteAccount())._status).toBe(204);
-        expect(statuses).toEqual(['removed']);
+        expect(seen).toEqual([['users/user-1/layouts/lay-1.json'], 'removed', '']);
       });
 
       it('leaves the public list at once, and the count of the design with it', async () => {
@@ -1054,9 +1068,19 @@ describe('DELETE /api/sync/account', () => {
     expect(redisSets.has('community:reported:user-3')).toBe(false);
   });
 
-  it('gives a remix back to its parent when an earlier try already deleted the record', async () => {
+  it.each<[string, (path: string) => void]>([
+    ['is gone since an earlier try', (path) => blobStore.delete(path)],
+    [
+      'lost its lineage',
+      (path) => delete (blobStore.get(path) as Partial<CommunityDesignRecord>).lineage,
+    ],
+    [
+      'has half a lineage',
+      (path) => Object.assign(blobStore.get(path) as object, { lineage: { parentId: 'parent-1' } }),
+    ],
+  ])('gives a remix back to its parent when the record %s', async (_, damage) => {
     seedCommunityDesign('remix-1', 'author-1', { parentId: 'parent-1' });
-    blobStore.delete(communityDesignBlobPath('remix-1'));
+    damage(communityDesignBlobPath('remix-1'));
     redisHashes.get('community:design:remix-1')?.set('parentId', 'parent-1');
     setSet('community:published:user-1', ['remix-1']);
     seedCommunityDesign('parent-1', 'other-author', { children: ['remix-1'] });
