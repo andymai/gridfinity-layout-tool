@@ -1,7 +1,8 @@
 import { queueLibraryWrite, useLibraryStore } from '@/core/store';
+import { isStoredSave } from '@/core/store/library';
 import { FOLDER_KINDS } from '@/core/types';
 import type { FolderKind, LayoutFolder, LayoutLibrary } from '@/core/types';
-import { liftContents, wouldLoop } from '@/core/storage';
+import { liftContents, loadLibraryAsync, wouldLoop } from '@/core/storage';
 import { CONSTRAINTS } from '@/core/constants';
 import type {
   AdapterChange,
@@ -85,9 +86,13 @@ export const folderAdapter: FolderAdapter = {
     return Promise.resolve((useLibraryStore.getState().library.folders ?? []).map(toItem));
   },
 
-  get(id: string): Promise<SyncableItem<LayoutFolderPayload> | null> {
-    const folder = useLibraryStore.getState().library.folders?.find((f) => f.id === id);
-    return Promise.resolve(folder ? toItem(folder) : null);
+  // The outbox is shared, so a push can be for a save of another tab that this
+  // tab has not read yet.
+  async get(id: string): Promise<SyncableItem<LayoutFolderPayload> | null> {
+    const stored = findFolder(await loadLibraryAsync(), id);
+    const own = findFolder(useLibraryStore.getState().library, id);
+    const latest = stored && stored.modifiedAt > (own?.modifiedAt ?? 0) ? stored : own;
+    return latest ? toItem(latest) : null;
   },
 
   async applyRemote(item: SyncableItem<LayoutFolderPayload>): Promise<void> {
@@ -138,13 +143,17 @@ export const folderAdapter: FolderAdapter = {
     return useLibraryStore.subscribe((state) => {
       const next = snapshot(state.library);
       for (const change of diff(prev, next)) {
-        if (suppressed.has(change.id)) continue;
+        if (suppressed.has(change.id) || isStoredSave(change)) continue;
         listener(change);
       }
       prev = next;
     });
   },
 };
+
+function findFolder(library: LayoutLibrary | null, id: string): LayoutFolder | undefined {
+  return library?.folders?.find((folder) => folder.id === id);
+}
 
 function snapshot(library: LayoutLibrary): Map<string, number> {
   const out = new Map<string, number>();

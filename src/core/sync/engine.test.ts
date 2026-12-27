@@ -364,7 +364,9 @@ describe('items that a pull queues', () => {
 
     await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]));
     expect(fetchMock).toHaveBeenCalledWith('/api/sync/layouts/mine', expect.anything());
-    expect(useSyncStatusStore.getState()).toMatchObject({ state: 'idle', pendingCount: 0 });
+    await vi.waitFor(() =>
+      expect(useSyncStatusStore.getState()).toMatchObject({ state: 'idle', pendingCount: 0 })
+    );
   });
 });
 

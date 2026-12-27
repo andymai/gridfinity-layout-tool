@@ -222,3 +222,31 @@ export const useLibraryStore = create<LibraryState>()(
     },
   }))
 );
+
+type OwnChange = (id: string) => boolean;
+
+let ownInStored: OwnChange | null = null;
+
+/**
+ * Puts a library that storage returned in the store. It can hold changes of
+ * other tabs, and each tab sends its own changes to the account, so sync must
+ * not report those from here again. `isOwn` names the layouts and folders that
+ * this tab changed.
+ */
+export function setStoredLibrary(library: LayoutLibrary, isOwn: OwnChange = () => false): void {
+  ownInStored = isOwn;
+  try {
+    useLibraryStore.getState().setLibrary(library);
+  } finally {
+    ownInStored = null;
+  }
+}
+
+/**
+ * For a subscriber of the library store: whether the change it hears of is a save
+ * that came from storage. Not so for a deletion, which each tab sends: one that
+ * got lost with its tab would bring the item back from the account.
+ */
+export function isStoredSave({ kind, id }: { kind: 'put' | 'delete'; id: string }): boolean {
+  return kind === 'put' && ownInStored !== null && !ownInStored(id);
+}

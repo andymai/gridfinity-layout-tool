@@ -4,7 +4,12 @@ import { useAutoSave } from './useAutoSave';
 import { useCrossTabSync } from './useCrossTabSync';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
-import { createLayoutEntry, loadLayoutAsync, loadLibraryAsync } from '@/core/storage';
+import {
+  createLayoutEntry,
+  loadLayoutAsync,
+  loadLibraryAsync,
+  saveLayoutWithMetadata,
+} from '@/core/storage';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
 import { createDefaultLayout } from '@/core/constants';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
@@ -201,5 +206,48 @@ describe('useAutoSave after sync pulls the open layout', () => {
     expect(entry?.name).toBe('A edited');
     expect(entry?.modifiedAt).toBeGreaterThan(pulledAt);
     expect(changes).toEqual([{ kind: 'put', id, modifiedAt: entry?.modifiedAt }]);
+  });
+});
+
+describe('useAutoSave after another tab saved a layout that is not open here', () => {
+  beforeEach(async () => {
+    resetAllStores();
+    await clearAllData();
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'requestIdleCallback', 'cancelIdleCallback'],
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('sends its own layout only, and takes the other entries as stored', async () => {
+    const id = await openSeeded('A');
+    const other = expectOk(
+      await createLayoutEntry(namedLayout('B'), useLibraryStore.getState().library)
+    );
+    useLibraryStore.getState().setLibrary(other.library);
+    const autosave = renderHook(() => useAutoSave());
+    await settle(() => autosave.result.current);
+    const changes: AdapterChange[] = [];
+    const unsubscribe = layoutAdapter.subscribe((change) => changes.push(change));
+
+    // This tab has not read what the other tab wrote when its own save starts.
+    const theirs = expectOk(
+      await saveLayoutWithMetadata(other.layoutId, namedLayout('B, theirs'), other.library)
+    );
+    const added = expectOk(await createLayoutEntry(namedLayout('C, theirs'), theirs.library));
+    act(() => {
+      layoutCommands.setName('A edited');
+    });
+    await settle(() => autosave.result.current);
+    unsubscribe();
+
+    const { entries } = useLibraryStore.getState().library;
+    expect(entries.map(({ name }) => name)).toEqual(['A edited', 'B, theirs', 'C, theirs']);
+    expect(entries[1].modifiedAt).toBe(theirs.entry.modifiedAt);
+    expect(entries[2].id).toBe(added.layoutId);
+    expect(changes).toEqual([{ kind: 'put', id, modifiedAt: entries[0].modifiedAt }]);
   });
 });
