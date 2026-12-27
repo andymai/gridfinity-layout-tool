@@ -1,4 +1,4 @@
-import { LABEL, normalizeLogin, type FactoryConfig } from './queue.core.ts';
+import { LABEL } from './queue.core.ts';
 
 export const GATE_CHECK = 'Factory gate';
 export const GREPTILE = 'greptile-apps[bot]';
@@ -49,13 +49,12 @@ export interface PullSummary {
   readonly labels: readonly string[];
 }
 
-/** Only the App can open a PR as its bot user, and only the worker names branches this way. */
-export function isAgentPr(pr: PullSummary, repo: string, config: FactoryConfig): boolean {
-  return (
-    normalizeLogin(pr.author) === config.bot &&
-    pr.headRepo === repo &&
-    parseFactoryBranch(pr.headRef) !== null
-  );
+/**
+ * The branch decides, not the author: the App or a person can open the PR. A
+ * fork can copy the branch name, so the branch must be in this repository.
+ */
+export function isAgentPr(pr: PullSummary, repo: string): boolean {
+  return pr.headRepo === repo && parseFactoryBranch(pr.headRef) !== null;
 }
 
 export interface Review {

@@ -30,8 +30,9 @@ export function parseJson(text: string, source: string): unknown {
   }
 }
 
-export function gh(args: readonly string[]): string {
+export function gh(args: readonly string[], token?: string): string {
   return execFileSync('gh', args, {
+    ...(token === undefined ? {} : { env: { ...process.env, GH_TOKEN: token } }),
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit'],
     maxBuffer: 64 * 1024 * 1024,
@@ -152,6 +153,32 @@ export function listReviews(pr: number): Review[] {
     `repos/${repo()}/pulls/${pr}/reviews?per_page=100`,
     '.[] | {id, author: (.user.login // ""), state, commitId: (.commit_id // ""), submittedAt: (.submitted_at // "")}'
   );
+}
+
+export interface NewPull {
+  readonly title: string;
+  readonly head: string;
+  readonly base: string;
+  readonly body: string;
+}
+
+/** The owner of `FACTORY_PR_TOKEN` becomes the author. Without a token that works, the App does. */
+export function createPull(pull: NewPull): { number: number; node_id: string } {
+  const args = [
+    ...['api', '-X', 'POST', `repos/${repo()}/pulls`],
+    ...['-f', `title=${pull.title}`, '-f', `head=${pull.head}`],
+    ...['-f', `base=${pull.base}`, '-f', `body=${pull.body}`],
+  ];
+  const open = (token?: string): { number: number; node_id: string } =>
+    parseJson(gh(args, token), 'gh api pulls') as { number: number; node_id: string };
+  const personal = process.env.FACTORY_PR_TOKEN;
+  if (!personal) return open();
+  try {
+    return open(personal);
+  } catch {
+    note('`FACTORY_PR_TOKEN` could not open the PR, so the App opens it.');
+    return open();
+  }
 }
 
 export interface PullDetail extends PullSummary {

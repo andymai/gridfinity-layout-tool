@@ -270,7 +270,7 @@ function evaluateCommit(
   mainFailing: readonly string[]
 ): Evaluation {
   const latest = gateRuns(sha).at(0);
-  const agents = pulls.filter((pr) => isAgentPr(pr, repo(), config));
+  const agents = pulls.filter((pr) => isAgentPr(pr, repo()));
   if (agents.length === 0) {
     publishGate(sha, latest, commitGate(sha, []));
     return { actions: [], wakeAt: null };

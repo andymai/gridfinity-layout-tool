@@ -1,12 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mainFailingChecks, swapLabel } from './github.ts';
+import { createPull, mainFailingChecks, swapLabel } from './github.ts';
 
 const calls = vi.hoisted((): string[][] => []);
+const tokens = vi.hoisted((): (string | undefined)[] => []);
 const reply = vi.hoisted(() => vi.fn((_args: readonly string[]): string => ''));
 
 vi.mock('node:child_process', () => ({
-  execFileSync: (_command: string, args: readonly string[]): string => {
+  execFileSync: (
+    _command: string,
+    args: readonly string[],
+    options: { env?: NodeJS.ProcessEnv }
+  ): string => {
     calls.push([...args]);
+    tokens.push((options.env ?? process.env).GH_TOKEN);
     return reply(args);
   },
 }));
@@ -28,6 +34,51 @@ describe('swapLabel', () => {
       ['api', '-X', 'POST', 'repos/owner/repo/issues/7/labels', '-f', 'labels[]=factory:fixing'],
       ['api', '-X', 'DELETE', 'repos/owner/repo/issues/7/labels/factory%3Afix'],
     ]);
+  });
+});
+
+describe('createPull', () => {
+  const pull = { title: 'fix: a thing', head: 'daiku/issue-1-2', base: 'main', body: 'Closes #1' };
+
+  beforeEach(() => {
+    calls.length = 0;
+    tokens.length = 0;
+    vi.stubEnv('GITHUB_REPOSITORY', 'owner/repo');
+    vi.stubEnv('GH_TOKEN', 'app-token');
+    reply.mockReturnValue(JSON.stringify({ number: 9, node_id: 'PR_9' }));
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    reply.mockReset();
+  });
+
+  it('opens the PR as the owner of FACTORY_PR_TOKEN', () => {
+    vi.stubEnv('FACTORY_PR_TOKEN', 'person-token');
+    expect(createPull(pull)).toEqual({ number: 9, node_id: 'PR_9' });
+    expect(tokens).toEqual(['person-token']);
+    expect(calls).toEqual([
+      [
+        ...['api', '-X', 'POST', 'repos/owner/repo/pulls'],
+        ...['-f', 'title=fix: a thing', '-f', 'head=daiku/issue-1-2'],
+        ...['-f', 'base=main', '-f', 'body=Closes #1'],
+      ],
+    ]);
+  });
+
+  it.each([undefined, ''])('opens it as the App when the token is %j', (token) => {
+    vi.stubEnv('FACTORY_PR_TOKEN', token);
+    createPull(pull);
+    expect(tokens).toEqual(['app-token']);
+  });
+
+  it('opens it as the App when the token fails, so the work is not lost', () => {
+    vi.stubEnv('FACTORY_PR_TOKEN', 'expired-token');
+    reply.mockImplementationOnce(() => {
+      throw new Error('HTTP 401');
+    });
+    expect(createPull(pull).number).toBe(9);
+    expect(tokens).toEqual(['expired-token', 'app-token']);
   });
 });
 

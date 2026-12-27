@@ -324,6 +324,18 @@ describe('the fallback account', () => {
   });
 });
 
+describe('the token that opens a PR as a person', () => {
+  it('reaches only the step that opens the PR', () => {
+    const { publish, ...others } = workflow('factory-worker.yml').jobs;
+    expect(JSON.stringify(others)).not.toContain('FACTORY_PR_TOKEN');
+    const holders = (publish?.steps ?? []).filter((s) =>
+      JSON.stringify(s).includes('FACTORY_PR_TOKEN')
+    );
+    expect(holders.map((s) => s.name)).toEqual(['Open the PR and report on the issue']);
+    expect(holders[0]?.env?.FACTORY_PR_TOKEN).toBe('${{ secrets.FACTORY_PR_TOKEN }}');
+  });
+});
+
 describe('the worker prompt', () => {
   const ROOT = join(import.meta.dirname, '../..');
   const steps = Object.values(workflow('factory-worker.yml').jobs).flatMap(

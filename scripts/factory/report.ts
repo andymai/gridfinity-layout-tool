@@ -97,8 +97,9 @@ function gather(config: FactoryConfig, now: Date): ReportData {
   const range = `${iso(from)}..${iso(now)}`;
   const inWindow = (at: string): boolean => Date.parse(at) >= from.getTime();
   const by = `author:app/${config.bot.replace(/\[bot\]$/, '')}`;
+  const agentPr = 'is:pr head:daiku/issue-';
 
-  const merged: MergedPr[] = search(`is:pr ${by} is:merged merged:${range}`).map((pr) => ({
+  const merged: MergedPr[] = search(`${agentPr} is:merged merged:${range}`).map((pr) => ({
     number: pr.number,
     files: ghLines<string>(`repos/${repo()}/pulls/${pr.number}/files?per_page=100`, '.[].filename'),
     fixRounds: labeledTimes(pr.number, LABEL.fixing).length,
@@ -108,7 +109,7 @@ function gather(config: FactoryConfig, now: Date): ReportData {
       '.[].author.login // ""'
     ).some((login) => normalizeLogin(login) !== config.bot),
   }));
-  const touched = search(`is:pr ${by} updated:${range}`).map((pr) => pr.number);
+  const touched = search(`${agentPr} updated:${range}`).map((pr) => pr.number);
   const countLabeled = (label: string): number =>
     touched.reduce((n, pr) => n + labeledTimes(pr, label).filter(inWindow).length, 0);
 
@@ -124,7 +125,7 @@ function gather(config: FactoryConfig, now: Date): ReportData {
     `repos/${repo()}/commits?since=${iso(from)}&until=${iso(now)}&per_page=100`,
     '.[].commit.message | split("\\n")[0]'
   );
-  const agentPrs = new Set(search(`is:pr ${by}`).map((pr) => pr.number));
+  const agentPrs = new Set(search(agentPr).map((pr) => pr.number));
 
   const recentComments = ghLines<{ author: string; body: string; createdAt: string }>(
     `repos/${repo()}/issues/comments?since=${iso(from)}&per_page=100`,
@@ -139,9 +140,9 @@ function gather(config: FactoryConfig, now: Date): ReportData {
     from,
     to: now,
     workerRuns,
-    opened: search(`is:pr ${by} created:${range}`).length,
+    opened: search(`${agentPr} created:${range}`).length,
     merged,
-    closedUnmerged: search(`is:pr ${by} is:closed is:unmerged closed:${range}`).length,
+    closedUnmerged: search(`${agentPr} is:closed is:unmerged closed:${range}`).length,
     fixRounds: countLabeled(LABEL.fixing),
     handoffs: countLabeled(LABEL.handoff),
     reverted: revertedPrs(subjects, agentPrs),
