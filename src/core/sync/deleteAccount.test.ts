@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { runDeleteAccount, type DeleteAccountConfirmPrompt } from './deleteAccount';
 import { UnansweredDeletionError, type SessionUser } from './session/sessionApi';
 import { useSessionStore } from './session/useSession';
+import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
 import type * as SessionApi from './session/sessionApi';
 import type {
   SyncAdapter,
@@ -213,6 +214,16 @@ describe('runDeleteAccount', () => {
     const result = await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
     expect(result).toEqual({ status: 'deleted' });
     expect(onAnonymous).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['forgets the last user with the queued edits', false, null],
+    ['keeps the last user noted while their edits stay queued', true, 'user-1'],
+  ])('%s', async (_, fails, noted) => {
+    persistLastSignedInUserId('user-1');
+    if (fails) clearOutboxMock.mockRejectedValueOnce(new Error('InvalidStateError'));
+    await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
+    expect(readLastSignedInUserId()).toBe(noted);
   });
 });
 

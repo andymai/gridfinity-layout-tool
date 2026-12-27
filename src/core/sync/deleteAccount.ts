@@ -69,10 +69,13 @@ export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<Delet
 
   // Another tab can also have met the end of the session already.
   if (useSessionStore.getState().user === null || isStillTheirs()) {
-    const cleared = cancelClaims(clearOutbox).catch(() => {
-      // The account is gone all the same, and what stays queued names only items on this device.
+    const cleared = cancelClaims(async () => {
+      await clearOutbox();
+      clearLastSignedInUserId();
+    }).catch(() => {
+      // The account is gone all the same. With its user still noted, the next account
+      // is asked before a leftover edit or delete goes to it.
     });
-    clearLastSignedInUserId();
     ctx.onAnonymous();
     await cleared;
   }
