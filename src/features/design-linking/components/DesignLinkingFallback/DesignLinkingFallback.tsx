@@ -11,8 +11,8 @@ import { reloadApp } from '@/shared/pwa/staleRecovery';
 
 type Size = BinResizedEvent['previousDimensions'];
 
-const hasSize = (bin: Bin | undefined, size: Size): boolean =>
-  bin?.width === size.width && bin.depth === size.depth && bin.height === size.height;
+const hasSize = (bin: Bin, size: Size): boolean =>
+  bin.width === size.width && bin.depth === size.depth && bin.height === size.height;
 
 /**
  * The event names the first bin of its design in the drag, and the layout can
@@ -23,15 +23,16 @@ function resizedInStep(
   now: Layout,
   { linkedDesignId, previousDimensions }: BinResizedEvent
 ): boolean {
-  return before.bins.some(
-    (bin) =>
+  const standing = new Map(now.bins.map((bin) => [bin.id, bin]));
+  return before.bins.some((bin) => {
+    const after = standing.get(bin.id);
+    return (
       bin.linkedDesignId === linkedDesignId &&
+      after !== undefined &&
       hasSize(bin, previousDimensions) &&
-      !hasSize(
-        now.bins.find((b) => b.id === bin.id),
-        previousDimensions
-      )
-  );
+      !hasSize(after, previousDimensions)
+    );
+  });
 }
 
 /** Takes back the undo step that resized these bins. False when the layout had refused the resize. */

@@ -143,6 +143,14 @@ describe('DesignLinkingFallback', () => {
     expect(toasts()).toHaveLength(0);
   });
 
+  it('leaves an earlier delete of a linked bin alone when the layout refuses a resize', async () => {
+    const [first] = show(bin('a', 0, 1, 'tray'), bin('b', 3, 1, 'tray'));
+    createCqrsMutations(commandBus).deleteBin(binId('b'));
+    await settle(() => announce(first, 2));
+    expect(bins().map(({ id }) => id)).toEqual(['a']);
+    expect(toasts()).toHaveLength(0);
+  });
+
   it('says that the design did not update, with a reload', async () => {
     const [first] = show(bin('a', 0, 1, 'tray'));
     await settle(() => {
