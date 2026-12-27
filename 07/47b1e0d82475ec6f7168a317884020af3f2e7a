@@ -1,0 +1,37 @@
+api/.greptile/files.json
+  s_5988ed8f80dc77::t_7cc85e144312bb 1-24
+src/core/.greptile/files.json
+  s_5988ed8f80dc77::t_7cc85e144312bb 1-28
+src/features/.greptile/files.json
+  s_5988ed8f80dc77::t_7cc85e144312bb 1-12
+src/shared/.greptile/files.json
+  s_5988ed8f80dc77::t_7cc85e144312bb 1-8
+api/.greptile/config.json
+  s_5988ed8f80dc77::t_7cc85e144312bb 2,6-7,11-12,16-17,21-22,26-27,31,36,41-42
+src/shared/.greptile/config.json
+  s_5988ed8f80dc77::t_7cc85e144312bb 5,10,15,20
+src/features/.greptile/config.json
+  s_5988ed8f80dc77::t_7cc85e144312bb 5,10,15-16,20,25
+.greptile/files.json
+  s_5988ed8f80dc77::t_7cc85e144312bb 1-48
+src/core/.greptile/config.json
+  s_5988ed8f80dc77::t_7cc85e144312bb 5-6,10,15,20,25,30
+.greptile/config.json
+  s_5988ed8f80dc77::t_8ff19f23061add 2-3,8-9,13-14,18,23,28,33,38,43,48,53,58-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0747b1e0d82475ec6f7168a317884020af3f2e7a",
+  "prompts": {},
+  "sessions": {
+    "s_5988ed8f80dc77": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "157ef34e-d404-44e3-925f-a28913597e2a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
