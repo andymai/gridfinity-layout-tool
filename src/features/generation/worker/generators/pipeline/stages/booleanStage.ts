@@ -191,16 +191,19 @@ export const booleanStage: PipelineStage = {
     // Resume cache: a metadata-only edit (label text, notes, category) leaves
     // the shell and every feature's geometry key unchanged, so the post-boolean
     // body is identical — skip the whole boolean stage. The key composes the
-    // shell identity and the feature geometry (`featuresKey`). It leaves out
-    // `forExport`: no input to this stage depends on it, so preview and export
-    // share one body. Disabled when `featuresKey` is null (solid mode / wall
+    // shell identity, what the shell stage cut into it since (`shellCutsKey`)
+    // and the feature geometry (`featuresKey`). It leaves out `forExport`: no
+    // input to this stage depends on it, so preview and export share one body.
+    // Disabled when `featuresKey` is null (solid mode / wall
     // patterns, whose tools aren't captured by the key — see featuresStage).
     // JSON.stringify keeps the composition injective end-to-end: `shellKey` and
     // `featuresKey` can both contain any delimiter.
     // `compactKey` then hashes long keys, the same as every other cache here.
     const resumeKey =
       featuresKey !== null
-        ? compactKey(JSON.stringify(['binbody-v1', ctx.dimensions.shellKey, featuresKey]))
+        ? compactKey(
+            JSON.stringify(['binbody-v2', ctx.dimensions.shellKey, ctx.shellCutsKey, featuresKey])
+          )
         : null;
 
     if (resumeKey !== null) {

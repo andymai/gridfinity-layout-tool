@@ -24,6 +24,7 @@
 
 import {
   GRIDFINITY_SPEC as GRIDFINITY,
+  baseWallHeight,
   socketHeightMm,
 } from '@/shared/printSettings/gridfinityGeometry';
 import { isPartialMask, maskToPolygon } from '@/shared/utils/cellMask';
@@ -42,6 +43,11 @@ import {
   hasLidGrip,
   isHingeLid,
   LID_CLICK_RAIL_BAND_BELOW_WALL_TOP,
+  LID_FIT_CLEARANCE,
+  LID_MAGNET_POST_FLOOR,
+  LID_MAGNET_SEAT_GAP,
+  lidAnchorZ,
+  lidRetentionInterfaceZ,
   retentionBossRadius,
   retentionMagnetInset,
   isSlideLid,
@@ -66,7 +72,7 @@ import {
 } from '@/shared/utils/scoopCalculations';
 import { SLIDE_CATCH_MIN_DEPTH_MM, SLIDE_SAG_SPAN_MM } from '@/shared/utils/slideLidPlan';
 import { slideLidFillOffsetMm, slideLidPlanForParams } from './slideLidPlanForParams';
-import { binDimensions, cutoutInterior } from './binDimensions';
+import { binDimensions, collarHeightMm, cutoutInterior } from './binDimensions';
 
 /** Wall side affected by a per-side issue (e.g. wall cutouts). */
 export type LidCompatibilitySide = 'front' | 'back' | 'left' | 'right';
@@ -158,25 +164,31 @@ const WALL_SIDES = ['front', 'back', 'left', 'right'] as const;
  */
 const TALL_LID_LEVERAGE_WARN_MM = 10;
 
-/**
- * Retaining-floor threshold (mm): below this, the warning fires because the
- * worker's `lidRetentionStage` clamps the pocket to keep this much material,
- * so the magnet would seat shallower than requested. Kept as a local literal
- * (value 0.6) rather than imported, to avoid pulling a worker-side geometry
- * constant across the feature boundary — the two must stay in sync by hand.
- */
-const MAGNET_POST_MIN_FLOOR = 0.6;
+/** Wall height (mm) above the socket, or above the bed on a base without one. */
+function computeInteriorHeight(params: BinParams): number {
+  const { base } = params;
+  const totalH = params.height * params.heightUnitMm;
+  if (base.tile !== true) return baseWallHeight(base, totalH);
+  // `baseWallHeight` is 0 for a base-only bin, which would report every magnet
+  // as too deep in a mode that builds no lid.
+  return totalH - socketHeightMm(!isSocketlessBase(base.style) && base.lowProfile);
+}
 
 /**
- * Interior wall height available for handle holes (mm). Mirrors the
- * `interiorHeight` derivation used by `handleBuilder` and the existing
- * `tallDividerPieces` check — handle hole geometry positions itself
- * relative to this height, not the total bin height.
+ * Deepest pocket (mm) that `lidRetentionStage` can cut for this design's magnet.
+ * A deep magnet lowers the top of the pad, so the room depends on its depth.
  */
-function computeInteriorHeight(params: BinParams): number {
-  // The low profile is inert on a socketless base, so only a socket loses it.
-  const lowProfile = !isSocketlessBase(params.base.style) && params.base.lowProfile === true;
-  return params.height * params.heightUnitMm - socketHeightMm(lowProfile);
+function magnetPocketRoomMm(params: BinParams): number {
+  const { heightUnitMm } = params;
+  const cavityExtraMm = resolveLidCavityExtraMm(params);
+  const padTopAboveWallTop =
+    GRIDFINITY.LIP_HEIGHT -
+    lidAnchorZ(heightUnitMm, LID_FIT_CLEARANCE, cavityExtraMm) +
+    lidRetentionInterfaceZ(heightUnitMm, cavityExtraMm, params.lid.retentionMagnet.depth) -
+    LID_MAGNET_SEAT_GAP;
+  const wallTopAboveFloor =
+    computeInteriorHeight(params) + collarHeightMm(params) - GRIDFINITY.LIP_SMALL_TAPER;
+  return padTopAboveWallTop + wallTopAboveFloor - LID_MAGNET_POST_FLOOR;
 }
 
 /**
@@ -665,15 +677,16 @@ export function checkLidCompatibility(params: BinParams): readonly LidCompatibil
       if (tooSmall) {
         issues.push({ id: 'magnetBinTooSmall', severity: 'blocker' });
       } else {
-        // Z bounds: the pad houses the magnet between the (recessed) lip top and
-        // a retaining floor. If the magnet is deeper than the interior can hold
-        // (minus a thin floor), the pocket would punch through the bin floor —
-        // blocker when it can't fit at all, warning when the floor gets marginal.
+        const { depth } = params.lid.retentionMagnet;
         const interiorHeight = computeInteriorHeight(params);
-        const depth = params.lid.retentionMagnet.depth;
-        if (depth >= interiorHeight) {
+        if (isSocketlessBase(params.base.style) && params.base.tile !== true) {
+          // A magnet that stands out of its pocket holds the lid up.
+          if (depth > magnetPocketRoomMm(params) + 1e-6) {
+            issues.push({ id: 'magnetTooDeepForBin', severity: 'blocker' });
+          }
+        } else if (depth >= interiorHeight) {
           issues.push({ id: 'magnetTooDeepForBin', severity: 'blocker' });
-        } else if (interiorHeight - depth < MAGNET_POST_MIN_FLOOR) {
+        } else if (interiorHeight - depth < LID_MAGNET_POST_FLOOR) {
           issues.push({ id: 'magnetTooDeepForBin', severity: 'warning' });
         }
       }

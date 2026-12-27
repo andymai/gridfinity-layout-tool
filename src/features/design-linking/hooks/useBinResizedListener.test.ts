@@ -53,7 +53,10 @@ describe('useBinResizedListener', () => {
     useDesignerStore.setState({ currentDesignId: DESIGN, params: { ...DEFAULT_BIN_PARAMS } });
   });
 
-  it('keeps the resized bin with the notice, so Edit Design opens on that placement', () => {
+  it('keeps the resized bin with the notice, so Edit Design opens on that placement', async () => {
+    const saved = { id: DESIGN, name: 'Drawer Bin', updatedAt: '', params: DEFAULT_BIN_PARAMS };
+    vi.mocked(loadDesign).mockResolvedValue(ok(saved) as never);
+    vi.mocked(writeDesignParams).mockResolvedValue(ok({ saved, variants: [] }) as never);
     const { unmount } = renderHook(() => useBinResizedListener());
 
     emitSyncEvent({
@@ -64,11 +67,15 @@ describe('useBinResizedListener', () => {
       previousDimensions: { width: 2, depth: 2, height: 4 },
     });
 
-    expect(useLinkingStore.getState().pendingDesignerUpdated).toEqual({
-      binId: 'bin-7',
-      designId: DESIGN,
-      designName: 'Drawer Bin',
-    });
+    await vi.waitFor(() =>
+      expect(useLinkingStore.getState().pendingDesignerUpdated).toEqual({
+        binId: 'bin-7',
+        designId: DESIGN,
+        designName: 'Drawer Bin',
+        clippedCutouts: 0,
+        compartmentsTooSmall: false,
+      })
+    );
     unmount();
   });
 

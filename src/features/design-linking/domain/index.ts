@@ -32,8 +32,6 @@ export { resizeLimitBreached } from './resizeLimits';
 export type { ResizeLimit } from './resizeLimits';
 
 // Complex geometry detection
-export { hasComplexGeometry, getComplexityReasons } from './complexGeometry';
-export type { ComplexityReason } from './complexGeometry';
 
 // Linkage queries
 export {

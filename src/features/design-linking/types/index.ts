@@ -39,18 +39,6 @@ export interface DimensionComparison {
 /** Direction of dimension sync */
 export type SyncDirection = 'design-to-bin' | 'bin-to-design';
 
-/** Reasons a design has complex geometry (used in BlockedResizeDialog) */
-import type { ComplexityReason } from '../domain/complexGeometry';
-export type { ComplexityReason };
-
-/** State for the blocked resize dialog */
-export interface PendingBlockedResizeState {
-  readonly binId: BinId;
-  readonly designId: DesignId;
-  readonly designName: string;
-  readonly reasons: ComplexityReason[];
-}
-
 /** Result of sync eligibility check for a bin */
 export interface SyncEligibility {
   /** Bin ID */
@@ -117,8 +105,16 @@ export interface PendingDeleteWarningState {
   readonly onCancel: () => void;
 }
 
+/** What a new size does to the inside of a design */
+export interface ResizeEffects {
+  /** Cutouts that the new size cuts off at the edge */
+  readonly clippedCutouts?: number;
+  /** The new size leaves no compartment grid that can be built */
+  readonly compartmentsTooSmall?: boolean;
+}
+
 /** State for the designer-updated notification dialog */
-export interface PendingDesignerUpdatedState {
+export interface PendingDesignerUpdatedState extends ResizeEffects {
   /** Layout bin whose resize updated the design */
   readonly binId: BinId;
   /** Design that was updated */

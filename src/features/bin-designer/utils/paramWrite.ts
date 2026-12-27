@@ -63,6 +63,12 @@ export function paramsAfterSet(
   return loaded ? written : withShapeOverhang(params, written);
 }
 
+/** The design as the designer stores it after a change of its size. */
+export const paramsAtSize = (
+  params: BinParams,
+  { width, depth, height }: Pick<BinParams, 'width' | 'depth' | 'height'>
+): BinParams => withStoreSyncs(paramsAfterSet(params, { width, depth, height }));
+
 // A Map, so a crafted style such as `constructor` finds no inherited feature.
 const STYLE_FEATURE: ReadonlyMap<string, 'style.slotted' | 'style.solid'> = new Map([
   ['slotted', 'style.slotted'],

@@ -41,6 +41,32 @@ describe('DesignerUpdatedDialog', () => {
     expect(screen.getByText(/My Custom Bin/)).toBeInTheDocument();
   });
 
+  it('says how many cutouts the new size clips', () => {
+    useLinkingStore.setState({
+      pendingDesignerUpdated: {
+        binId: binId('bin-1'),
+        designId: designId('design-1'),
+        designName: 'My Custom Bin',
+        clippedCutouts: 2,
+      },
+    });
+
+    render(<DesignerUpdatedDialog />);
+    expect(screen.getByText('2 cutouts will be clipped')).toBeInTheDocument();
+    expect(screen.queryByText('The compartments are too small')).not.toBeInTheDocument();
+  });
+
+  it('says when the new size makes the compartments too small', () => {
+    useLinkingStore.getState().showDesignerUpdatedDialog(binId('bin-1'), designId('d'), 'Pens', {
+      clippedCutouts: 0,
+      compartmentsTooSmall: true,
+    });
+
+    render(<DesignerUpdatedDialog />);
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.getByText('The compartments are too small')).toBeInTheDocument();
+  });
+
   it('hides dialog on dismiss', () => {
     useLinkingStore.setState({
       pendingDesignerUpdated: {

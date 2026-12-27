@@ -5,7 +5,8 @@ import { DEFAULT_TRAY_BOTTOM } from '../types/base';
 import type { CellMask } from '@/shared/utils/cellMask';
 import { cutoutDepthFrame, maxPocketDepthMm } from '@/shared/utils/cutoutDepth';
 import { raisedShapeMaxHeightMm } from '@/shared/utils/raisedShapes';
-import { atSize, looksSameTurned, planSizeSet, sizeCount } from './sizeSet';
+import { paramsAtSize } from '../utils/paramWrite';
+import { looksSameTurned, planSizeSet, sizeCount } from './sizeSet';
 import type { SizeRange, SizeRanges, SizeSet } from './sizeSet';
 
 const range = (from: number, to = from, step = 1): SizeRange => ({ from, to, step });
@@ -52,7 +53,7 @@ const insert = (over: Partial<Insert>): Insert => ({
 });
 /** The design at 2x2 and `height`, as the planner makes it. */
 const at = (design: BinParams, height: number): BinParams =>
-  atSize(design, { width: 2, depth: 2, height });
+  paramsAtSize(design, { width: 2, depth: 2, height });
 
 describe('planSizeSet', () => {
   it('builds every width, depth and height, without the turned copies', () => {
@@ -138,13 +139,16 @@ describe('planSizeSet', () => {
   it('keeps a height where side A of a split reaches the depth of side B', () => {
     const floored: Cutout = { ...pocket(20), depthMode: 'floor', floorMm: 8 };
     const two = { width: 2, depth: 2 };
-    const atThree = atSize(bin({ style: 'solid', cutouts: [floored] }), { ...two, height: 3 });
+    const atThree = paramsAtSize(bin({ style: 'solid', cutouts: [floored] }), {
+      ...two,
+      height: 3,
+    });
     const split = {
       a: { x: 0, y: -10 },
       b: { x: 0, y: 10 },
       cutDepth: atThree.cutouts[0].cutDepth,
     };
-    const design = atSize(bin({ style: 'solid', cutouts: [{ ...floored, split }] }), {
+    const design = paramsAtSize(bin({ style: 'solid', cutouts: [{ ...floored, split }] }), {
       ...two,
       height: 5,
     });
@@ -158,9 +162,9 @@ describe('planSizeSet', () => {
   it('keeps a height where a lean pauses the split of a pocket that follows the floor', () => {
     const floored: Cutout = { ...pocket(20), depthMode: 'floor', floorMm: 8, leanDeg: 10 };
     const two = { width: 2, depth: 2 };
-    const atFive = atSize(bin({ style: 'solid', cutouts: [floored] }), { ...two, height: 5 });
+    const atFive = paramsAtSize(bin({ style: 'solid', cutouts: [floored] }), { ...two, height: 5 });
     const split = { a: { x: 0, y: -10 }, b: { x: 0, y: 10 }, cutDepth: atFive.cutouts[0].cutDepth };
-    const design = atSize(bin({ style: 'solid', cutouts: [{ ...floored, split }] }), {
+    const design = paramsAtSize(bin({ style: 'solid', cutouts: [{ ...floored, split }] }), {
       ...two,
       height: 5,
     });
