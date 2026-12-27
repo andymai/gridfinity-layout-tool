@@ -238,10 +238,8 @@ describe('vertical orbit limits', () => {
   it.each([1.6, 2.0, 2.5, 3.0, 5.0])(
     'keeps the polar angle when the puck spins %s rad horizontally in one frame',
     (orbitH) => {
-      // Pure azimuth: `applyFrameMotion` turns the offset about the up axis,
-      // which cannot change the polar angle by construction. Reading the fold
-      // off the azimuth jump alone said otherwise past a quarter turn and threw
-      // the view flat onto the pole, which is where it then stuck (#4041).
+      // A turn about the up axis cannot change the polar angle, however far it
+      // goes, so an azimuth jump past a quarter turn is not a fold over the pole.
       const camera = new PerspectiveCamera(50, 1, 0.1, 1000);
       camera.up.set(0, 0, 1);
       camera.position.set(60, 0, 20);
@@ -258,7 +256,7 @@ describe('vertical orbit limits', () => {
 
   it('still stalls at the pole when the spin is fast and the push is vertical', () => {
     // The pair to the case above: the fold detection has to keep working while
-    // the azimuth moves fast, or the fix for one is the other's regression.
+    // the azimuth moves fast.
     const camera = new PerspectiveCamera(50, 1, 0.1, 1000);
     camera.up.set(0, 0, 1);
     camera.position.set(60, 0, 20);
@@ -301,9 +299,8 @@ describe('pan limits', () => {
 
   it('stops panning while the model is still in frame', () => {
     const { camera } = panHard(model);
-    // The model's CENTRE, not merely some corner of its box. `intersectsBox`
-    // alone passes on a sliver clipping the frustum edge, which is exactly the
-    // state a leash of a whole model radius left it in (#4041).
+    // The model's CENTRE, not merely some corner of its box: `intersectsBox`
+    // alone passes on a sliver clipping the frustum edge.
     const centre = new Vector3();
     model.getCenter(centre);
     expect(frustumOf(camera).containsPoint(centre)).toBe(true);
@@ -325,10 +322,8 @@ describe('pan limits', () => {
   });
 
   it('bounds the leash in absolute terms however far out the view is', () => {
-    // Zooming out raises what the viewport shows without limit, so a leash
-    // resting on that alone buys a target thousands of millimetres away — and
-    // the dolly back in then drags it home in one lurch. The model-radius term
-    // is what caps it, and this is the case that needs it.
+    // Zooming out raises what the viewport shows without limit, so only the
+    // model-radius term caps the leash here.
     const camera = new PerspectiveCamera(50, 1, 0.1, 100000);
     camera.up.set(0, 0, 1);
     camera.position.set(0, -300, 200);
