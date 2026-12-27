@@ -1,0 +1,55 @@
+api/_lib/docsAsk/prompt.test.ts
+  s_16e4c3aefa66e5::t_0fe001ae2396ff 135,148-154
+api/_lib/docsAsk/prompt.ts
+  s_16e4c3aefa66e5::t_51049cce2f6d41 119,125
+api/docs-ask.stream.test.ts
+  s_0cdb0d9d5c1db8::t_0956152084d3b0 660
+apps/docs/printing/fit-and-tolerances.md
+  s_19c1e8547e0d4e::t_8615a1f313c670 106-124
+apps/docs/printing/troubleshooting.md
+  s_bcf8548eff3923::t_1f6d394bd23889 27,77-82
+src/agent/contract/designReader.ts
+  s_19c1e8547e0d4e::t_135f9c4c74b74a 2-7,9,351-382,407
+src/agent/reader/designs.test.ts
+  s_0cdb0d9d5c1db8::t_3576848a0b58dc 8,234-284
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fcd04a618d85f974c3e25fd5bab8fe36a8ea159d",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
