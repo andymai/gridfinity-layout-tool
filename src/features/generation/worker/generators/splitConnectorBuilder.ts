@@ -1,25 +1,25 @@
 /**
  * Alignment connector builder for split bin pieces.
  *
- * Generates FDM-friendly zero-overhang connectors on cut faces so split
- * bin pieces can be aligned and glued together without print supports.
+ * Generates connectors on cut faces so split bin pieces can be aligned and
+ * glued together without print supports.
  *
  * - Wall connectors (optional, `splitWallKey.ts`): press-together alignment keys + reinforcing
  *   pilasters on the exterior perimeter walls. Toggled independently of the
  *   floor scarf. A thicker wall hosts the key in its own material, so the
  *   inward pilaster shrinks — and is dropped entirely once the wall encloses
  *   the groove.
- * - Floor connectors: 45° scarf lap joint. The male piece extends past
- *   the cut face with a 45° underside slope; the female piece has a
- *   matching 45° ramp cut into its floor. Both surfaces are at the FDM
- *   self-supporting limit. Overlap distance = floor thickness.
+ * - Floor connectors: scarf lap joint. The male piece extends past the cut
+ *   face with a flat top and a sloped underside; the female piece has a
+ *   matching ramp cut into its floor. The 45° in `SCARF_ANGLE` makes the
+ *   overlap as long as the floor is thick. It is not the slope of the
+ *   underside, which is shallower: the wedge also spans `OVERLAP` and stops at
+ *   `MIN_FEATURE_HEIGHT`.
  *
  * FDM printing constraints:
  * - Minimum feature width: 0.7mm (~2x 0.4mm nozzle)
  * - Minimum feature height: 0.5mm (reliable OCCT boolean threshold)
- * - All overhangs ≤ 45° (self-supporting on FDM without supports)
  * - Features shortened near corner intersections of perpendicular cuts
- * - Width tapers 45° at scarf lap ends for self-supporting termination
  *
  * Direction convention (both male and female extrude in +axis):
  * - Male (ridge/scarf overhang): sketch OVERLAP inside piece body,
@@ -58,14 +58,20 @@ export type { BinGeometryContext, CutFace } from './splitConnectorFrame';
 export { buildKey, fitWallKeyToHeight, wallKeyGeometry } from './splitWallKey';
 export type { WallKeyGeometry, WallKeyHeightFit } from './splitWallKey';
 
-/** Scarf lap angle in radians (45° = π/4). tan(45°) = 1.0 → overlap = floorThickness. */
+/** Sets the length of the overlap. The underside of the wedge is shallower. */
 const SCARF_ANGLE = Math.PI / 4;
 
-/** Scarf lap slope ratio: overlap distance per unit of floor thickness. tan(45°) = 1.0 */
+/** Overlap distance per unit of floor thickness. */
 const SCARF_SLOPE = Math.tan(SCARF_ANGLE);
 
-/** Width taper slope: 45° taper at each end of the scarf lap for self-supporting FDM. */
+/** How much the scarf narrows at each end, per unit of overlap. */
 const WIDTH_TAPER_SLOPE = 1.0;
+
+/**
+ * Share of the floor's span that the scarf covers. `ridgeWidthFraction` is a
+ * reserved field and does not set it.
+ */
+const SCARF_FLOOR_SHARE = 0.7;
 
 type Extent = [number, number, number];
 
@@ -196,7 +202,7 @@ export function computeCutFaces(
  *
  * Ruled loft between two cross-sections at different positions along the
  * cut axis, with the tip section shifted upward so top edges are
- * coplanar. This creates a flat top + sloped bottom surface (the 45° ramp).
+ * coplanar. This creates a flat top + sloped bottom surface.
  *
  * - Base face: full rectangle (baseWidth × baseHeight) at the body side
  * - Tip face: thin rectangle (tipWidth × tipHeight) shifted up so its
@@ -239,13 +245,12 @@ function buildScarfWedge(
 // ── Floor Scarf Lap ─────────────────────────────────────────────────────────
 
 /**
- * Add a 45° scarf lap floor joint at a cut face.
+ * Add a scarf lap floor joint at a cut face.
  *
- * Male: wedge fused onto piece, extending past cut face with 45° underside.
- * Female: wedge cut from piece, creating 45° ramp into floor (reversed slope).
+ * Male: wedge fused onto piece, extending past cut face with a sloped underside.
+ * Female: wedge cut from piece, creating the matching ramp into the floor.
  *
  * The scarf overlap distance = floorThickness × SCARF_SLOPE (= floorThickness at 45°).
- * Width tapers 45° at each end for self-supporting FDM geometry.
  */
 function addScarfLapFeature(
   face: CutFace,
@@ -261,7 +266,6 @@ function addScarfLapFeature(
 ): void {
   const overlapLen = floorThickness * SCARF_SLOPE;
 
-  // Width taper: 45° at each end reduces effective width at the tip
   const taperEach = Math.min(
     overlapLen * WIDTH_TAPER_SLOPE,
     effectiveWidth / 2 - minFeatureWidth / 2
@@ -385,7 +389,7 @@ function addConnectors(
     const floorSpan = face.pieceEdgeLength - insetMin - insetMax;
     const floorCenter = face.pieceCenterOffset + (insetMin - insetMax) / 2;
     const effectiveWidth = shortenForCorners(
-      floorSpan * 0.7,
+      floorSpan * SCARF_FLOOR_SHARE,
       floorCenter,
       floorCenter - floorSpan / 2,
       floorCenter + floorSpan / 2,
