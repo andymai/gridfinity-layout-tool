@@ -66,7 +66,7 @@ function cascade(
 }
 
 /** With the checks and effects of a real edit: a bin that it refuses keeps its size. */
-function updated(layout: Layout, bin: Bin, set: Placement): Layout {
+export function updated(layout: Layout, bin: Bin, set: Placement): Layout {
   const after = resizedCopy(layout, bin.id, set);
   return isOk(after) ? after.value : layout;
 }

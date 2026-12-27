@@ -39,18 +39,19 @@ import {
 } from '@/features/bin-designer';
 import { isErr, isOk } from '@/core/result';
 import { gridUnits } from '@/core/types';
-import type { Bin, Layout } from '@/core/types';
+import type { Bin, BinId, Layout } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { getPlacementErrorMessage } from '@/shared/utils/validation';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { isSameValue } from '@/shared/utils/isSameValue';
+import { hasDesignFootprint } from '@/shared/utils/placementTurn';
 import { onSyncEvent } from '../events';
 import type { BinResizedEvent } from '../events';
 import { useLinkingStore } from '../store';
 import { importedResizer } from './importedFootprint';
 import { cascadeNotice, limitNotice, resizeWarnings } from '../domain/resizeWarnings';
 import type { ResizeNotice } from '../domain/resizeWarnings';
-import { completeStep, isUndone, resizeOf, standsOn } from './resizeStep';
+import { completeStep, isUndone, resizeOf, standsOn, updated } from './resizeStep';
 import type { Resize } from './resizeStep';
 import { useBinLinking } from './useBinLinking';
 import type { SyncableDimensions } from '../types';
@@ -226,24 +227,31 @@ export function useBinResizedListener(): void {
         // design that the drag took to the new size has to go back with it.
         // A drag never changes height, and each bin of a multi-select keeps its
         // own, so only the footprint goes back.
-        const restore = {
-          width: gridUnits(event.previousDimensions.width),
-          depth: gridUnits(event.previousDimensions.depth),
-        };
+        const asPlaced = ({ width, depth }: SyncableDimensions): Pick<Bin, 'width' | 'depth'> => ({
+          width: gridUnits(width),
+          depth: gridUnits(depth),
+        });
+        const sizeBefore = (b: Bin): Pick<Bin, 'width' | 'depth'> =>
+          asPlaced(acrossTurn(event.previousDimensions, b, [event.newDimensions]));
         // The others only from this size: a newer resize can have moved them on already.
         const taken = (b: Bin): boolean =>
           b.linkedDesignId === linkedDesignId &&
           sizedByLinkedDesign(b) &&
-          standsOn(b, event.newDimensions);
+          (restored ? hasDesignFootprint : standsOn)(b, event.newDimensions);
+        const refused = new Set<BinId>();
         joinUndoStep(step, () => {
-          const back = new Set(layoutRef.current.bins.filter(taken).map((bin) => bin.id));
-          if (isNewest()) back.add(binId);
-          for (const id of back) updateBinRef.current(id, restore);
+          const back = new Map(
+            layoutRef.current.bins.filter(taken).map((b) => [b.id, sizeBefore(b)])
+          );
+          if (isNewest()) back.set(binId, asPlaced(event.previousDimensions));
+          for (const [bin, size] of back) {
+            if (isErr(updateBinRef.current(bin, size))) refused.add(bin);
+          }
         });
         const putBack = (layout: Layout): Layout =>
-          layout.bins.some(taken)
-            ? { ...layout, bins: layout.bins.map((b) => (taken(b) ? { ...b, ...restore } : b)) }
-            : layout;
+          layout.bins
+            .filter((b) => taken(b) && !refused.has(b.id))
+            .reduce((now, b) => updated(now, b, sizeBefore(b)), layout);
         const { amendAfter, amendPast } = useHistoryStore.getState();
         // An undo came back to the size that is refused, and the steps before it have it too.
         if (restored?.direction === 'undo') amendPast(putBack);

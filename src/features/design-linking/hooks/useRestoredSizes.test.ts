@@ -509,6 +509,68 @@ describe('undo and redo of a linked bin resize', () => {
     leave();
   });
 
+  describe('when the design cannot go back to the old size', () => {
+    const LONG = gridUnits(17);
+    const other = binId('bin-1');
+    const update = (bin: BinId, to: Partial<Bin>) =>
+      expectOk(createCqrsMutations(commandBus).updateBin(bin, to));
+
+    /** Undoes the resize of `bin`, once the design has a pattern that forbids its old size. */
+    async function refuseUndoOf(bin: BinId, to: { width: number; depth?: number }): Promise<void> {
+      resize(bin, to);
+      const floorPattern = { ...DEFAULT_FLOOR_PATTERN_CONFIG, enabled: true };
+      expectOk(await updateDesignParams(id, { ...(await stored()), floorPattern }));
+      undo();
+      expect((await stored()).width).toBe(4);
+    }
+
+    it('keeps the size of a turned bin of it too, also in the steps before', async () => {
+      await open({ width: 17 }, [
+        { width: LONG },
+        { x: gridUnits(20), width: gridUnits(2), depth: LONG },
+      ]);
+      const { layout } = useLayoutStore.getState();
+      const drawer = { ...layout.drawer, depth: gridUnits(20) };
+      useLayoutStore.setState({ layout: { ...layout, drawer } });
+      update(FIRST, { y: gridUnits(3) });
+      await refuseUndoOf(FIRST, { width: 4 });
+      expect(sizes()).toEqual(['4x2', '2x4']);
+
+      undo();
+      expect(sizes()).toEqual(['4x2', '2x4']);
+      leave();
+    });
+
+    it('leaves a locked bin of it alone, also in the steps before', async () => {
+      await open({ width: 17 }, [{ width: LONG }, { x: gridUnits(20), width: LONG }]);
+      update(other, { locked: true });
+      update(FIRST, { y: gridUnits(3) });
+      await refuseUndoOf(FIRST, { width: 4 });
+      expect(sizes()).toEqual(['4x2', '17x2']);
+
+      undo();
+      undo();
+      expect(useLayoutStore.getState().layout.bins[1].locked).toBeFalsy();
+      expect(sizes()).toEqual(['4x2', '17x2']);
+      leave();
+    });
+
+    it('does not put the kept size over a bin that stood there in a step before', async () => {
+      await open({ width: 17, depth: 1 }, [
+        { width: LONG, depth: gridUnits(1) },
+        { linkedDesignId: undefined, x: gridUnits(2), y: gridUnits(2) },
+      ]);
+      update(other, { x: gridUnits(30) });
+      await refuseUndoOf(FIRST, { width: 4, depth: 5 });
+      expect(sizes()).toEqual(['4x5', '2x2']);
+
+      undo();
+      expect(useLayoutStore.getState().layout.bins[1].x).toBe(2);
+      expect(sizes()).toEqual(['17x1', '2x2']);
+      leave();
+    });
+  });
+
   it('takes the design back on another undo when it could not be stored', async () => {
     await open({});
     resize(FIRST, { width: 3 });
