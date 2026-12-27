@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { getMe, signInUrl, signOut } from './sessionApi';
+import { deleteAccount, getMe, signInUrl, signOut } from './sessionApi';
 
 describe('sessionApi', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -74,6 +74,21 @@ describe('sessionApi', () => {
       fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
       await expect(signOut()).rejects.toThrow('500');
     });
+  });
+
+  describe('deleteAccount', () => {
+    it('resolves on 204', async () => {
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+      await expect(deleteAccount()).resolves.toBeUndefined();
+    });
+
+    it.each([401, 429, 500])(
+      'throws on %i, because the account can still be there',
+      async (status) => {
+        fetchMock.mockResolvedValueOnce(new Response(null, { status }));
+        await expect(deleteAccount()).rejects.toThrow(String(status));
+      }
+    );
   });
 
   it('signInUrl returns the provider login path', () => {

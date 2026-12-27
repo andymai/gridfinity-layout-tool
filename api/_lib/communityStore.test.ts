@@ -17,6 +17,7 @@ import {
   communityDesignBlobPath,
   communityThumbBlobPath,
   communityMeshBlobPath,
+  communityDesignBlobPrefixes,
   deriveCommunityMetrics,
   writeCommunityDesignBlob,
   readCommunityDesignBlob,
@@ -158,6 +159,14 @@ describe('blob paths', () => {
     expect(() => communityDesignBlobPath('abc123def456')).toThrow(/TOKEN_SALT/);
     expect(() => communityThumbBlobPath('abc123def456', 1, 0)).toThrow(/TOKEN_SALT/);
     expect(() => communityMeshBlobPath('abc123def456', 1)).toThrow(/TOKEN_SALT/);
+  });
+
+  it.each(['old-salt', 'new-salt'])('starts every path with a prefix, with "%s"', (salt) => {
+    vi.stubEnv('TOKEN_SALT', salt);
+    const [designs, thumbs, meshes] = communityDesignBlobPrefixes('abc123def456');
+    expect(communityDesignBlobPath('abc123def456').startsWith(designs)).toBe(true);
+    expect(communityThumbBlobPath('abc123def456', 3, 1).startsWith(thumbs)).toBe(true);
+    expect(communityMeshBlobPath('abc123def456', 3).startsWith(meshes)).toBe(true);
   });
 });
 
