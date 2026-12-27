@@ -5,6 +5,7 @@ import {
   userTombstoneSweepKey,
   type SyncItemKind,
 } from './redisKeys.js';
+import { execPipeline } from './redisPipeline.js';
 
 export type { SyncItemKind } from './redisKeys.js';
 
@@ -112,12 +113,7 @@ export async function upsertEntry(
     pipeline.eval(DELETE_UNCHANGED_LUA, 1, userIndexKey(userId, kind), ...stale.flat());
   }
   pipeline.eval(RAISE_UPDATED_AT_LUA, 1, userIndexUpdatedAtKey(userId), String(now));
-  const run = pipeline.exec.bind(pipeline);
-  const results = await run();
-  if (results === null) throw new Error('userIndex pipeline failed: redis connection lost');
-  for (const [err] of results) {
-    if (err) throw err;
-  }
+  await execPipeline(pipeline, 'userIndex pipeline failed');
 }
 
 const UPSERT_IF_LUA = `${RAISE_LUA}

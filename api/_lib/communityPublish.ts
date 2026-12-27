@@ -3,6 +3,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { del } from '@vercel/blob';
 import { putAllOrNone } from './blobStore.js';
 import { acquireLock } from './redisLock.js';
+import { execPipeline } from './redisPipeline.js';
 import {
   cardFromRecord,
   communityDesignUrl,
@@ -128,16 +129,9 @@ async function findPublishedIdByContentHash(
   // A swallowed exec failure would disable idempotency and mint duplicate
   // designs while consuming quota, so an unhealthy redis must fail the
   // publish instead.
-  const results = await pipeline.exec();
-  if (results === null) {
-    throw new Error('Community idempotency check failed: redis connection lost');
-  }
-  for (let i = 0; i < publishedIds.length && i < results.length; i++) {
-    const [error, value] = results[i];
-    if (error) {
-      throw new Error(`Community idempotency check failed: ${error.message}`);
-    }
-    if (value === contentHash) {
+  const hashes = await execPipeline(pipeline, 'Community idempotency check failed');
+  for (let i = 0; i < publishedIds.length; i++) {
+    if (hashes[i] === contentHash) {
       // A8: never resurface a hidden/removed design as a 200 idempotency hit.
       // A moderated design keeping its content hash would otherwise let a
       // re-publish return the id of a design the gallery no longer shows.
@@ -412,8 +406,11 @@ export async function handlePublish(req: VercelRequest, res: VercelResponse): Pr
           if (lineage !== null) {
             cleanup.srem(communityChildrenKey(lineage.parentId), id);
           }
-          await cleanup.exec();
-          await removeFromCommunityIndexes(redis, id);
+          try {
+            await execPipeline(cleanup, 'Community rollback failed');
+          } finally {
+            await removeFromCommunityIndexes(redis, id);
+          }
         })().catch((cleanupErr: unknown) => {
           logger.error(
             'Rollback failed: orphan community redis entries left after publish failure',
