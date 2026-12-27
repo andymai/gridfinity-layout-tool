@@ -1,0 +1,53 @@
+docs/schemas/bin-design.md
+  s_bcf8548eff3923::t_27a43a500723a5 694-696
+src/features/bin-designer/README.md
+  s_bcf8548eff3923::t_4ff4584bc9c519 724
+src/features/generation/worker/generators/binGenerator.scenario.pocketWalls.test.ts
+  s_dceabde8cd345f::t_e3c494246d643f 1-64
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_bcf8548eff3923::t_afd6058cc723f6 112-113,1889-1890,1900,1902,1906-1907
+src/features/generation/worker/generators/featureBuilder.test.ts
+  s_dceabde8cd345f::t_60db3f155c1191 5-7,23-28,286,305,326,336,350-409
+src/features/generation/worker/generators/insertBuilder.ts
+  s_16e4c3aefa66e5::t_2cacc25b947ae1 23-25,54-59,92-97,128-130
+src/features/generation/worker/generators/interiorClip.ts
+  s_dceabde8cd345f::t_40d9245be62744 1-132
+src/features/generation/worker/generators/interiorTaper.ts
+  s_dceabde8cd345f::t_f823a69e7307e2 3-14
+src/features/generation/worker/generators/raisedShapeBuilder.ts
+  s_dceabde8cd345f::t_6c7552d1328d50 46-47,170-171
+src/shared/generation/meshPersistence.ts
+  s_bcf8548eff3923::t_cd4aa148a8c2c7 103-104,209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6d6624889357ea05e9c8b7f5f7dbbeac1f463ec0",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
