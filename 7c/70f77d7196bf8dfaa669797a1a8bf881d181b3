@@ -9,6 +9,7 @@ src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
   s_be889b4b0a110f::t_01010f5a0d7d80 102-113
 apps/docs/cutouts/basics.md
   s_0cdb0d9d5c1db8::t_f17536136b15f5 68
+  s_0cdb0d9d5c1db8::t_01ccde074a4570 68
 ---
 {
   "schema_version": "authorship/3.0.0",
