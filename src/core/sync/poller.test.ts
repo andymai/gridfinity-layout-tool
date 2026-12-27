@@ -528,7 +528,7 @@ describe('diff: remote tombstone newer than local', () => {
 
     const result = await pullNow(adapters);
     expect(result.applied).toBe(1);
-    expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('lay-1');
+    expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('lay-1', 5000);
   });
 
   it('brings the new layout before it deletes the one that it replaces', async () => {
@@ -553,7 +553,7 @@ describe('diff: remote tombstone newer than local', () => {
 
     await pullNow(adapters);
 
-    expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a');
+    expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a', 5000);
     expect(vi.mocked(layouts.applyRemote).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(layouts.applyRemoteDelete).mock.invocationCallOrder[0]
     );
