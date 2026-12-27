@@ -39,9 +39,9 @@ All fallible operations return `Result<T, E>` from `@/core/result`:
 - Display errors via `getUserMessage()` — never expose internal error details to users
 - Use error constructors from `@/core/result/constructors`, not manual object literals
 
-### Store Patterns (Zustand)
+### Store Patterns (Zustand + Immer)
 
-- Most stores use plain `create<State>()(...)`. The `immer` middleware is only for a store that edits nested state, such as the layout store or the designer store. Do not ask for it in a store with flat fields
+- All stores use `create<State>()(immer((set, get) => { ... }))`
 - Mutations that can fail return `Result<T, E>`
 - Mutations that always succeed call `set()` directly with no return value
 - Use `useShallow` from Zustand when selecting multiple fields to prevent unnecessary re-renders
@@ -76,7 +76,7 @@ All fallible operations return `Result<T, E>` from `@/core/result`:
 - Key naming: `feature.context.element` (e.g., `gridEditor.interaction.draw`)
 - Interpolation: `{variableName}` syntax
 - English locale (`en.ts`) is the source of truth; other locales are JSON files
-- "Gridfinity" stays in English. For other domain terms, each locale uses the word that it already has: most locales have their own word for a bin (fr `bac`, ja `ビン`)
+- Gridfinity domain terms stay in English across all locales
 
 ## Geometry & Math Validation
 

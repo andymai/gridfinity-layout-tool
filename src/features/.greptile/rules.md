@@ -31,7 +31,7 @@ When you see an import like `import { BinDesigner } from '@/features/bin-designe
 
 - Props interfaces are defined separately from implementation
 - Focus management: restore focus after modal/dialog closes
-- Portal rendering for modals. A menu or tooltip needs a portal only where a parent clips it
+- Portal rendering for modals, tooltips, and overlays
 - Keyboard handling: Escape to close, Tab trapping in dialogs
 - Error boundaries: `PanelErrorBoundary` wraps feature-level components
 - Lazy loading via `lazyWithRetry()` for large components (3D preview ~800KB)

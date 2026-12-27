@@ -12,7 +12,7 @@
     },
     {
       "id": "core-store-pattern",
-      "description": "Stores use create<State>()((set, get) => { ... }). Only a store that edits nested state, such as the layout store, adds the immer middleware. Mutations that can fail return Result<T, E>. Always-succeed mutations call set() with no return. Queries return bare values. Use get() for reading state in closures.",
+      "description": "Stores must use create<State>()(immer((set, get) => { ... })) pattern. Mutations that can fail return Result<T, E>. Always-succeed mutations call set() with no return. Queries return bare values. Use get() for reading state in closures.",
       "severity": "high"
     },
     {
