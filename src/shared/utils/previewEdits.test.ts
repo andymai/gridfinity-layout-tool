@@ -9,9 +9,11 @@ import type { Layout } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import {
   dropPreviewEdits,
+  leavingPreview,
   mayLeavePreview,
   previewEdited,
   reloadPastPreview,
+  withEditsDropped,
 } from './previewEdits';
 
 const t = (key: string): string => key;
@@ -133,5 +135,42 @@ describe('mayLeavePreview', () => {
     expect(await first).toBe(false);
     question()?.(true);
     expect(await second).toBe(true);
+  });
+});
+
+describe('leavingPreview', () => {
+  it('runs nothing when the person stays', async () => {
+    edit(open());
+    const leave = vi.fn();
+    const answer = leavingPreview(leave, 'kept');
+    useSharedPreviewStore.getState().leaveQuestion?.(false);
+    expect(await answer).toBe('kept');
+    expect(leave).not.toHaveBeenCalled();
+  });
+
+  it('asks once for a way out with a second one in it', async () => {
+    edit(open());
+    const answer = leavingPreview(() => leavingPreview(async () => 'left', 'kept'), 'kept');
+    useSharedPreviewStore.getState().leaveQuestion?.(true);
+    expect(await answer).toBe('left');
+  });
+});
+
+describe('withEditsDropped', () => {
+  it('gives up the edits made so far, only while it runs', async () => {
+    edit(open());
+    const seen: boolean[] = [];
+    await withEditsDropped(async () => {
+      seen.push(previewEdited());
+      edit(useLayoutStore.getState().layout);
+      seen.push(previewEdited());
+    });
+    expect(seen).toEqual([false, true]);
+  });
+
+  it('counts them again after a failure', async () => {
+    edit(open());
+    await expect(withEditsDropped(() => Promise.reject(new Error('full')))).rejects.toThrow('full');
+    expect(previewEdited()).toBe(true);
   });
 });

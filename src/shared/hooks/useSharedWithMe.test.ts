@@ -250,6 +250,37 @@ describe('useSharedWithMe', () => {
       }
     });
 
+    it('keeps an edit that lands while the designs of the share are stored', async () => {
+      const bench = { ...createDefaultLayout(), name: 'Bench' };
+      useSharedPreviewStore.getState().setSharedLayoutPreview(bench, 'Bench');
+      useLayoutStore.setState({ activeLayoutId: SHARED_PREVIEW_ID, layout: bench });
+      mockFetchShare.mockResolvedValue({
+        ok: true,
+        value: {
+          layout: createTestLayout(),
+          metadata: {
+            authorName: 'Test Author',
+            permission: 'view',
+            createdAt: '2025-01-01T00:00:00.000Z',
+            lastUpdatedAt: '2025-01-01T00:00:00.000Z',
+          },
+          linkedDesigns: [{ id: 'design-1', name: 'Pens' }],
+        },
+      });
+      vi.mocked(restoreSharedDesigns).mockImplementationOnce((_id, layout) => {
+        useLayoutStore.setState({ layout: { ...bench, name: 'Later' } });
+        return Promise.resolve({ layout, designIds: {} });
+      });
+      const entry = createTestEntry();
+      useSharedWithMeStore.setState({ entries: [entry], isLoaded: true });
+      const { result } = renderHook(() => useSharedWithMe());
+      await act(async () => {
+        expect(await result.current.openSharedLayout(entry)).toBe(false);
+      });
+      expect(result.current.status).toBe('idle');
+      expect(useLayoutStore.getState().layout.name).toBe('Later');
+    });
+
     it('sets error state when offline', async () => {
       Object.defineProperty(navigator, 'onLine', {
         value: false,

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PreparedCall } from '@/agent/client/session';
 import { MANAGE_ITEM, formatManageItem, manageItemData } from '@/agent/contract';
-import { err, ok, storageUnavailable } from '@/core/result';
+import { err, ok, storageNotSaved, storageUnavailable } from '@/core/result';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import type { DesignStorePort } from '@/core/storage/designStorePort';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
@@ -361,6 +361,11 @@ describe('manage_item calls', () => {
       outcome: 'applied',
     });
     expect(edited).toEqual([false]);
+
+    layouts.switchLayout.mockResolvedValue(err(storageNotSaved()));
+    await run({ action: 'open', kind: 'layout', id: 'garage' });
+    // The preview is still open, so its edits count again.
+    expect(previewEdited()).toBe(true);
   });
 
   it('refuses a baseplate that now moves other bins, or whose layout closed meanwhile', async () => {

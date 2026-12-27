@@ -56,6 +56,25 @@ export function dropPreviewEdits(): void {
 }
 
 /**
+ * Runs `leave`, which opens another layout. The edits made so far count as dropped
+ * only while it runs, so a later edit still asks, and so does the next way out after
+ * a failure.
+ */
+export async function withEditsDropped<T>(leave: () => Promise<T>): Promise<T> {
+  dropPreviewEdits();
+  try {
+    return await leave();
+  } finally {
+    dropped = null;
+  }
+}
+
+/** Runs `leave` when `mayLeavePreview` allows it, and answers `kept` when it does not. */
+export async function leavingPreview<T>(leave: () => Promise<T>, kept: T): Promise<T> {
+  return (await mayLeavePreview()) ? withEditsDropped(leave) : kept;
+}
+
+/**
  * Runs `reload`, but asks first when it takes away edits of the open preview. For a
  * reload that a "no" in the browser's own question would leave half done.
  */

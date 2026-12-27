@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useLayoutSwitcher } from '@/shared/hooks/useLayoutSwitcher';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
+import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import { useSelectionStore } from '@/core/store/selection';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useToastStore } from '@/core/store/toast';
@@ -27,6 +28,7 @@ import {
   storageNewerCopy,
   storageNotFound,
   storageUnavailable,
+  storageNotSaved,
 } from '@/core/result';
 import {
   isStoredCopy,
@@ -34,7 +36,7 @@ import {
   noteStoredCopy,
   readOpenLayout,
 } from '@/core/store/openLayoutSaves';
-import { PREVIEW_KEPT } from '@/shared/utils/previewEdits';
+import { PREVIEW_KEPT, previewEdited } from '@/shared/utils/previewEdits';
 import { layoutCommands } from '@/test/layoutCommands';
 
 const LIMIT_MESSAGE =
@@ -594,6 +596,64 @@ describe('useLayoutSwitcher', () => {
           expect(useSharedPreviewStore.getState().sharedPreview).toBeNull();
         }
       );
+
+      const editAgain = (): void =>
+        useLayoutStore.setState((state) => ({ layout: { ...state.layout, name: 'Later' } }));
+
+      it.each([
+        ['switchLayout', 'switchActiveLayout'],
+        ['createNewLayout', 'createLayoutEntry'],
+      ] as const)('%s keeps an edit that lands while storage works', async (action, write) => {
+        const mock = vi.mocked<(...args: never[]) => unknown>(storage[write]);
+        const works = mock.getMockImplementation();
+        mock.mockImplementationOnce((...args) => {
+          editAgain();
+          return works?.(...args);
+        });
+        vi.mocked(storage.saveLibraryOverStored).mockClear();
+        const { result } = renderHook(() => useLayoutSwitcher());
+        await act(async () => {
+          const left = result.current[action](SECOND_LAYOUT_ID);
+          answer(true);
+          expect(await left).toEqual(err(PREVIEW_KEPT));
+        });
+        expect(useLayoutStore.getState().layout.name).toBe('Later');
+        expect(useSharedPreviewStore.getState().sharedPreview).not.toBeNull();
+        expect(previewEdited()).toBe(true);
+        expect(toastMessages()).toEqual([]);
+        // A reload opens the layout that was active before.
+        expect(vi.mocked(storage.saveLibraryOverStored).mock.lastCall?.[0]).toMatchObject({
+          activeLayoutId: TEST_LAYOUT_ID,
+        });
+      });
+
+      it('creates no layout when an edit lands before its turn to write', async () => {
+        const { result } = renderHook(() => useLayoutSwitcher());
+        await act(async () => {
+          const otherWrite = queueLibraryWrite(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            editAgain();
+          });
+          const left = result.current.createNewLayout();
+          answer(true);
+          expect(await left).toEqual(err(PREVIEW_KEPT));
+          await otherWrite;
+        });
+        expect(storage.createLayoutEntry).not.toHaveBeenCalled();
+        expect(useLayoutStore.getState().layout.name).toBe('Later');
+      });
+
+      it('asks again after a switch that failed', async () => {
+        vi.mocked(storage.switchActiveLayout).mockResolvedValueOnce(err(storageNotSaved()));
+        const { result } = renderHook(() => useLayoutSwitcher());
+        await act(async () => {
+          const left = result.current.switchLayout(SECOND_LAYOUT_ID);
+          answer(true);
+          expect((await left).ok).toBe(false);
+        });
+        expect(previewEdited()).toBe(true);
+        expect(toastMessages()).toHaveLength(1);
+      });
 
       it('stays open when the layout behind it is deleted', async () => {
         vi.mocked(storage.deleteLayoutWithEntry).mockResolvedValueOnce(

@@ -13,7 +13,7 @@ import {
   trackGalleryClosed,
   trackTemplateLoadError,
 } from '@/shared/analytics/posthog';
-import { dropPreviewEdits, mayLeavePreview } from '@/shared/utils/previewEdits';
+import { leavingPreview } from '@/shared/utils/previewEdits';
 import { INSPIRATION_LAYOUTS, getLayoutsByTheme } from '../../data';
 import { THEME_CONFIG } from '../../types';
 import type { InspirationLayout, InspirationTheme } from '../../types';
@@ -123,35 +123,35 @@ function InspirationGalleryContent({ onClose }: { onClose: () => void }) {
 
     setIsImporting(true);
     try {
-      // Before the import, which stores a copy in the library.
-      if (!(await mayLeavePreview())) return;
-      const result = await importLayoutFromJSON(
-        { ...previewLayout.layout, name: previewLayout.name },
-        { name: previewLayout.name, author: 'Gridfinity Templates' }
-      );
+      // It asks before the import, which stores a copy in the library.
+      await leavingPreview(async () => {
+        const result = await importLayoutFromJSON(
+          { ...previewLayout.layout, name: previewLayout.name },
+          { name: previewLayout.name, author: 'Gridfinity Templates' }
+        );
 
-      if (isOk(result)) {
-        dropPreviewEdits();
-        const switchResult = await switchLayout(layoutId(result.value));
-        if (isOk(switchResult)) {
-          setTemplateApplied(true);
-          addToast(t('toast.galleryAdded', { name: previewLayout.name }), 'success');
-          announceToScreenReader(
-            t('gallery.announce.addedToLibrary', { name: previewLayout.name })
-          );
-          trackEvent('ui.templateApplied', { templateId: previewLayout.id });
-          trackBinCreated({
-            method: 'import',
-            count: previewLayout.metrics.binCount,
-            from_template_id: previewLayout.id,
-          });
+        if (isOk(result)) {
+          const switchResult = await switchLayout(layoutId(result.value));
+          if (isOk(switchResult)) {
+            setTemplateApplied(true);
+            addToast(t('toast.galleryAdded', { name: previewLayout.name }), 'success');
+            announceToScreenReader(
+              t('gallery.announce.addedToLibrary', { name: previewLayout.name })
+            );
+            trackEvent('ui.templateApplied', { templateId: previewLayout.id });
+            trackBinCreated({
+              method: 'import',
+              count: previewLayout.metrics.binCount,
+              from_template_id: previewLayout.id,
+            });
+          }
+          closeMobilePanel();
+          handleCloseGallery('applied_template');
+        } else {
+          trackTemplateLoadError(previewLayout.id, 'Import failed');
+          addToast(t('toast.galleryAddFailed'), 'error');
         }
-        closeMobilePanel();
-        handleCloseGallery('applied_template');
-      } else {
-        trackTemplateLoadError(previewLayout.id, 'Import failed');
-        addToast(t('toast.galleryAddFailed'), 'error');
-      }
+      }, undefined);
     } finally {
       setIsImporting(false);
     }
