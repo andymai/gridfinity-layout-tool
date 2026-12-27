@@ -1,0 +1,39 @@
+apps/docs/cutouts/library.md
+  s_9f2edb2d0bf0ec::t_6432a8234c91fb 34-35,44-45
+apps/docs/cutouts/workshop.md
+  s_9f2edb2d0bf0ec::t_028cae9b1eaf60 84-85,94-95
+apps/docs/media/cutouts-library-place.json
+  s_9f2edb2d0bf0ec::t_5ae7b510fb2038 1-5
+apps/docs/media/cutouts-library-save.json
+  s_9f2edb2d0bf0ec::t_dd90aec0faca08 1-5
+apps/docs/media/cutouts-workshop-select.json
+  s_9f2edb2d0bf0ec::t_97a0ff86edc914 1-5
+apps/docs/media/cutouts-workshop-transform.json
+  s_9f2edb2d0bf0ec::t_dc7b3e3cba764b 1-5
+scripts/docs-capture/shots/cutouts.ts
+  s_37d1e98be2413d::t_0f10bd63f1d2c2 511-600,1181-1299,2825-2826,2850-2851
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "613a8b26390354ab7fe83a6797414316d07da13a",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
