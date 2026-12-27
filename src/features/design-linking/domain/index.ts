@@ -20,6 +20,7 @@ export {
   acrossTurn,
   standsTurned,
   onTopOf,
+  turnedSince,
   turnedSize,
   extractBinDimensions,
   extractDesignDimensions,

@@ -2,13 +2,15 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { HistoryEntry } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
 import { binId } from '@/core/types';
+import type { LayoutId } from '@/core/types';
 import { onSyncEvent } from '@/shared/events/syncEventBus';
 import type { BinResizedEvent } from '@/shared/events/syncEventBus';
 import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
 import type { LinkedSlantFacts } from '@/shared/utils/linkedDesignFacts';
 
 interface HeldResize {
-  event: BinResizedEvent;
+  readonly event: BinResizedEvent;
+  readonly layoutId: LayoutId | null;
   /** Its undo step. None when the layout refused the resize. */
   step: HistoryEntry | undefined;
   undone: boolean;
@@ -34,7 +36,14 @@ export function holdResizes(): void {
 
   const offResized = onSyncEvent<BinResizedEvent>('bin-resized', (event) => {
     const design = linkedDesignFacts(event.linkedDesignId);
-    const resize: HeldResize = { event, step: made, undone: false, design };
+    const { activeLayoutId } = useLayoutStore.getState();
+    const resize: HeldResize = {
+      event,
+      layoutId: activeLayoutId,
+      step: made,
+      undone: false,
+      design,
+    };
     held.push(resize);
     queueMicrotask(() => {
       resize.step ??= made;
@@ -66,24 +75,15 @@ export function holdResizes(): void {
     }
   });
 
-  // A copy of a layout has the same bin ids, and its bins did not get these sizes.
-  const offLayout = useLayoutStore.subscribe(({ activeLayoutId }, before) => {
-    if (activeLayoutId === before.activeLayoutId) return;
-    for (const resize of held) {
-      const closed = binId(`${before.activeLayoutId}:${resize.event.binId}`);
-      resize.event = { ...resize.event, binId: closed };
-    }
-  });
-
   stop = () => {
     offResized();
     offHistory();
-    offLayout();
   };
 }
 
 /** Leaves out a resize that was undone, or whose design got another size since. */
 export function heldResizes(): readonly BinResizedEvent[] {
+  const { activeLayoutId } = useLayoutStore.getState();
   return held
     .filter(({ event, step, undone, design }) => {
       const now = linkedDesignFacts(event.linkedDesignId);
@@ -95,7 +95,10 @@ export function heldResizes(): readonly BinResizedEvent[] {
         now?.height === design?.height
       );
     })
-    .map(({ event }) => event);
+    .map(({ event, layoutId }) =>
+      // A copy of a layout has the same bin ids, and its bins did not get these sizes.
+      layoutId === activeLayoutId ? event : { ...event, binId: binId(`${layoutId}:${event.binId}`) }
+    );
 }
 
 export function takeHeldResizes(): readonly BinResizedEvent[] {

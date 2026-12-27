@@ -43,7 +43,7 @@ import { getPlacementErrorMessage } from '@/shared/utils/validation';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { emitSyncEvent, onSyncEvent } from '../events';
 import type { BinResizedEvent } from '../events';
-import { takeHeldResizes } from '../events/heldResizes';
+import { heldResizes, takeHeldResizes } from '../events/heldResizes';
 import { useLinkingStore } from '../store';
 import { saveImportedFootprint } from './importedFootprint';
 import { resizeWarnings } from '../domain/resizeWarnings';
@@ -60,6 +60,7 @@ import {
   resizeOrder,
   acrossTurn,
   onTopOf,
+  turnedSince,
   turnedSize,
   standsTurned,
 } from '../domain';
@@ -108,10 +109,20 @@ export function useBinResizedListener(): void {
     // Until a resize is saved, the registry has the size from before it, so the next
     // resize of the same bin takes its turn from here.
     const turns = new Map<BinResizedEvent, boolean | undefined>();
-    const off = onSyncEvent<BinResizedEvent>('bin-resized', (event) => {
-      void handleBinResized(event);
-    });
-    for (const event of takeHeldResizes()) void handleBinResized(event);
+    // The size from before a refused resize, for the next one of the same bin.
+    const firstSizes = new WeakMap<BinResizedEvent, SyncableDimensions>();
+    let off = (): void => {};
+    const start = (): void => {
+      if (left) return;
+      off = onSyncEvent<BinResizedEvent>('bin-resized', (event) => {
+        void handleBinResized(event);
+      });
+      for (const event of takeHeldResizes()) void handleBinResized(event);
+    };
+    // An edit that the designer still saves is newer than the held resizes, and only its save
+    // shows which of them it replaces. The hold keeps the resizes that come in the meantime.
+    if (heldResizes().length === 0) start();
+    else void queueDesignWrite(() => Promise.resolve(true)).then(start);
     return () => {
       left = true;
       off();
@@ -179,9 +190,11 @@ export function useBinResizedListener(): void {
       // Read now, since an edit can come while the write waits for its turn.
       const { params: shownBefore } = useDesignerStore.getState();
       const last = lastSizes.get(linkedDesignId);
-      const unsaved = [...turns].find(([other]) => other.binId === event.binId);
+      const unsaved = [...turns].findLast(([other]) => other.binId === event.binId);
       const turned = unsaved
-        ? unsaved[1]
+        ? unsaved[1] === undefined
+          ? undefined
+          : turnedSince(unsaved[1], unsaved[0].newDimensions, event.previousDimensions)
         : ref &&
           standsTurned(event.previousDimensions, [ref, ...earlierFootprints(linkedDesignId)]);
       turns.set(event, turned);
@@ -205,6 +218,8 @@ export function useBinResizedListener(): void {
       { turned, now }: Waited
     ): Promise<boolean> {
       const { binId, linkedDesignId } = event;
+      // The bin has the size of its next resize by now, which decides where it goes.
+      const nextOfBin = () => [...waiting].find((other) => other.binId === binId);
 
       const refusedBySupport = (size: SyncableDimensions, designBefore: Footprints): boolean => {
         const blocker = resizeBlockedBySupport(
@@ -239,10 +254,10 @@ export function useBinResizedListener(): void {
         // design that the drag took to the new size has to go back with it.
         // A drag never changes height, and each bin of a multi-select keeps its
         // own, so only the footprint goes back.
-        const restore = {
-          width: gridUnits(event.previousDimensions.width),
-          depth: gridUnits(event.previousDimensions.depth),
-        };
+        const first = firstSizes.get(event) ?? event.previousDimensions;
+        const restore = { width: gridUnits(first.width), depth: gridUnits(first.depth) };
+        const next = nextOfBin();
+        if (next) firstSizes.set(next, first);
         const grown = layoutRef.current.bins.filter(
           (b) =>
             b.id !== binId &&
@@ -252,7 +267,7 @@ export function useBinResizedListener(): void {
             b.depth === event.newDimensions.depth
         );
         batch(() => {
-          updateBinRef.current(binId, restore);
+          if (!next) updateBinRef.current(binId, restore);
           for (const bin of grown) updateBinRef.current(bin.id, restore);
         });
         const { MAX_DIMENSION, MAX_FOOTPRINT, MAX_PATTERN_DIMENSION } = DESIGNER_CONSTRAINTS;
@@ -394,8 +409,13 @@ export function useBinResizedListener(): void {
 
       // After a wait the bin has only its own change: the resize before left it
       // alone. With no room for both, it goes with the other bins below.
+      const placed = layoutRef.current.bins.find((b) => b.id === binId);
+      const turnedNow = placed ? turnedSince(swaps, event.newDimensions, placed) : swaps;
+      const size = turnedNow ? turnedSize(newDimensions) : newDimensions;
       const hasSize =
-        !now || isOk(updateBinRef.current(binId, createBinSyncUpdate(inAxes(newDimensions))));
+        !now ||
+        nextOfBin() !== undefined ||
+        isOk(updateBinRef.current(binId, createBinSyncUpdate(size)));
       // It then stands on a footprint that the design never had, and its turn shows only there.
       if (!hasSize) noteFootprint(linkedDesignId, asked, newDimensions);
       const stoodOn = hasSize ? footprints : [asked, ...footprints];
