@@ -26,7 +26,7 @@ const enqueueMock = vi.hoisted(() => vi.fn(async () => {}));
 const outboxEntries = vi.hoisted(() => ({ list: [] as Array<{ kind: string; id: string }> }));
 
 vi.mock('./outbox', () => ({
-  enqueue: enqueueMock,
+  enqueueUnlessNewer: enqueueMock,
   getAll: vi.fn(async () => outboxEntries.list),
 }));
 
@@ -1086,6 +1086,23 @@ describe('a failure on this device', () => {
     expect(enqueueMock).not.toHaveBeenCalled();
   });
 
+  it('tells the engine about what it queued before a later item failed', async () => {
+    serve({ layouts: [] });
+    for (const id of ['a', 'b']) layouts.items.set(id, { id, payload: {}, modifiedAt: 100 });
+    pullState.unqueued.add('layouts');
+    const onQueued = vi.fn();
+    pullState.onQueued = onQueued;
+    enqueueMock
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('outbox write failed'));
+
+    expectFailedPull(await pullNow(adapters), 'layouts');
+    expect(onQueued).toHaveBeenCalledOnce();
+    expect([...pullState.unqueued]).toEqual(['layouts']);
+
+    pullState.onQueued = null;
+  });
+
   it('names the first failure, once for each pull', async () => {
     serve({ layouts: ['lay-1', 'lay-2'], designs: ['des-1'] });
     failWrites(layouts, (id) => new Error(`no ${id}`));
@@ -1359,6 +1376,18 @@ describe('a failure on this device', () => {
       expect([...settings.items.keys()]).toEqual(['print']);
     });
 
+    it('asks for no whole manifest for what waits in a kind that is switched off', async () => {
+      await pullNow(adapters);
+      items.items.set('clib-local', { id: 'clib-local', payload: {}, modifiedAt: 100 });
+      pullState.unqueued.add('cutoutItems');
+      serve({ settings: ['print'] });
+      await pullNow(adapters);
+      expect([...pullState.unqueued]).toEqual(['cutoutItems']);
+
+      await pullNow(adapters);
+      expect(manifestHeaders()).toHaveProperty('If-Modified-Since');
+    });
+
     it('goes on when a local item cannot be queued', async () => {
       items.items.set('clib-local', { id: 'clib-local', payload: {}, modifiedAt: 100 });
       enqueueMock.mockRejectedValueOnce(new Error('outbox write failed'));
@@ -1380,6 +1409,35 @@ describe('a failure on this device', () => {
       await pullNow(adapters);
       expect(enqueueMock).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('a pull while a sign-in merge runs', () => {
+  it('starts once the merge ends, so that it cannot bring back what an older manifest said', async () => {
+    fetchMock.mockImplementation(async () => manifestResponse({ indexUpdatedAt: 1000 }));
+    let end = (): void => undefined;
+    pullState.claiming = new Promise<void>((resolve) => {
+      end = resolve;
+    });
+    const pull = pullNow(adapters);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    end();
+    expect((await pull).status).toBe('applied');
+  });
+
+  it('does not start for an account that signs out during the merge', async () => {
+    let end = (): void => undefined;
+    pullState.claiming = new Promise<void>((resolve) => {
+      end = resolve;
+    });
+    const pull = pullNow(adapters);
+    await endPulls();
+    end();
+
+    expect((await pull).status).toBe('offline');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

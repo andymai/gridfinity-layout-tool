@@ -461,6 +461,8 @@ const en: Record<string, string> = {
   'syncDialog.accountMismatch.title': 'Different account',
   'syncDialog.accountMismatch.message':
     'The {count} layouts and designs on this device were last linked to a different account. Add them to {account}, or discard?',
+  'syncDialog.accountMismatch.messageUncounted':
+    'The layouts and designs on this device were last linked to a different account. Add them to {account}, or discard?',
   'syncDialog.accountMismatch.merge': 'Add to {account}',
   'syncDialog.accountMismatch.discard': 'Discard',
 

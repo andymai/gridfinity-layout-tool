@@ -44,7 +44,11 @@ function namedBaseplate(kind: SyncKind, payload: unknown): string | undefined {
 }
 
 /** The missing baseplate that a layout must wait for. */
-export function awaitedBaseplate(kind: SyncKind, payload: unknown, gaps: Gaps): string | undefined {
+export function awaitedBaseplate(
+  kind: SyncKind,
+  payload: unknown,
+  gaps: { readonly missingBaseplates: ReadonlySet<string> }
+): string | undefined {
   const named = namedBaseplate(kind, payload);
   return named !== undefined && gaps.missingBaseplates.has(named) ? named : undefined;
 }

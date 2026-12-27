@@ -435,6 +435,50 @@ describe('push: 409 conflict', () => {
       expect(await outboxGetAll()).toEqual([]);
     });
 
+    describe('with the time of the copy here, which a pull skips', () => {
+      const tie = async (baseplates: Record<string, object>): Promise<engine.EngineEvent[]> => {
+        useSessionStore.setState({ status: 'authenticated' });
+        const stored = {
+          layout: { activeBaseplateId: 'bp-1' },
+          modifiedAt: 1000,
+          schemaVersion: 1,
+        };
+        fetchMock.mockImplementation(async (url: string) => {
+          if (url === '/api/sync/manifest') {
+            return Response.json({ baseplates, layouts: {}, indexUpdatedAt: 1000 });
+          }
+          return url.startsWith('/api/sync/baseplates/')
+            ? Response.json({ envelope: { baseplate: {}, modifiedAt: 500, schemaVersion: 1 } })
+            : Response.json({ stored }, { status: 409 });
+        });
+        engine.start(adapters);
+        const events: engine.EngineEvent[] = [];
+        engine.onEngineEvent((e) => events.push(e));
+        layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+        await vi.waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(1));
+        await flush();
+        return events;
+      };
+
+      it.each<{ baseplate: string; listed: Record<string, object> }>([
+        { baseplate: 'comes with the next pull', listed: { 'bp-1': { modifiedAt: 500 } } },
+        { baseplate: 'is not in the account either', listed: {} },
+      ])('is taken once the baseplate $baseplate', async ({ listed }) => {
+        expect(await tie(listed)).toMatchObject([{ type: 'remote-replaced-local', id: 'lay-1' }]);
+        expect((await layoutsAdapter.get('lay-1'))?.payload).toEqual({ activeBaseplateId: 'bp-1' });
+        expect(await outboxGetAll()).toEqual([]);
+      });
+
+      it('stays due while this device cannot store the baseplate', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        vi.mocked(baseplatesAdapter.applyRemote).mockRejectedValue(new Error('cannot store'));
+
+        expect(await tie({ 'bp-1': { modifiedAt: 500 } })).toEqual([]);
+        expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
+        expect(await outboxGetAll()).toMatchObject([{ id: 'lay-1', attempts: 1 }]);
+      });
+    });
+
     it('takes the layout when the baseplate is here', async () => {
       await holdBaseplate();
 

@@ -5511,6 +5511,7 @@
   "syncDialog.accountMismatch.discard": "Kasta",
   "syncDialog.accountMismatch.merge": "Lägg till i {account}",
   "syncDialog.accountMismatch.message": "De {count} layouterna och designerna på den här enheten var senast kopplade till ett annat konto. Lägg till i {account}, eller kasta?",
+  "syncDialog.accountMismatch.messageUncounted": "Layouterna och designerna på den här enheten var senast kopplade till ett annat konto. Lägg till i {account}, eller kasta?",
   "syncDialog.accountMismatch.title": "Annat konto",
   "layoutConflict.title": "Den här layouten ändrades i ett annat fönster",
   "layoutConflict.message": "Du har också ändringar här som inte är sparade än. Välj vilken version du vill behålla. Den andra versionen sparas i Historik, så att du kan återställa den senare.",

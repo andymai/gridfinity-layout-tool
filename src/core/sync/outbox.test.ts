@@ -9,11 +9,13 @@ import {
   discard,
   enqueue,
   enqueueMany,
+  enqueueUnlessNewer,
   getAll,
   getDue,
   markFailure,
   markSuccess,
   MAX_ATTEMPTS,
+  rescheduleWithoutAttempt,
   type OutboxEntry,
 } from './outbox';
 
@@ -50,6 +52,37 @@ describe('backoffDelayMs', () => {
 
   it('caps at 5 minutes', () => {
     expect(backoffDelayMs(20)).toBe(5 * 60 * 1000);
+  });
+});
+
+describe('enqueueUnlessNewer', () => {
+  const put = { kind: 'layouts', id: 'lay-1', modifiedAt: 1000, op: 'put' } as const;
+
+  it.each([
+    { waiting: 'a later delete', entry: { ...put, modifiedAt: 2000, op: 'delete' as const } },
+    { waiting: 'a delete of the same time', entry: { ...put, op: 'delete' as const } },
+    { waiting: 'a later save', entry: { ...put, modifiedAt: 2000 } },
+  ])('leaves $waiting in place', async ({ entry }) => {
+    await enqueue(entry);
+    await enqueueUnlessNewer(put);
+    expect(await getAll()).toMatchObject([{ op: entry.op, modifiedAt: entry.modifiedAt }]);
+  });
+
+  it.each([
+    { waiting: 'nothing', entry: null },
+    { waiting: 'an earlier delete', entry: { ...put, modifiedAt: 500, op: 'delete' as const } },
+    { waiting: 'an earlier save', entry: { ...put, modifiedAt: 500 } },
+  ])('queues the item over $waiting', async ({ entry }) => {
+    if (entry) await enqueue(entry);
+    await enqueueUnlessNewer(put);
+    expect(await getAll()).toMatchObject([{ op: 'put', modifiedAt: 1000, attempts: 0 }]);
+  });
+
+  it('makes the same save due now when it was held', async () => {
+    await enqueue(put);
+    await rescheduleWithoutAttempt('layouts', 'lay-1', 60_000);
+    await enqueueUnlessNewer(put);
+    expect(await getDue()).toHaveLength(1);
   });
 });
 

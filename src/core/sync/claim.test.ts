@@ -34,7 +34,7 @@ vi.mock('./apiFetch', () => ({
 }));
 
 vi.mock('./outbox', () => ({
-  enqueue: (input: unknown) => enqueueMock(input),
+  enqueueUnlessNewer: (input: unknown) => enqueueMock(input),
   clearAll: () => clearOutboxMock(),
 }));
 
@@ -955,6 +955,31 @@ describe('runClaim — an item that this device cannot store', () => {
 
     await runClaim(ctx());
     expect(promptMergeMock).toHaveBeenCalledTimes(1);
+    expect(promptMergeMock).toHaveBeenCalledWith(expect.objectContaining({ localCount: null }));
+  });
+
+  it('holds back pulls while it runs', async () => {
+    serve({ layouts: [] });
+    const claim = runClaim(ctx());
+    let hasEnded = false;
+    const claiming = pullState.claiming?.then(() => {
+      hasEnded = true;
+    });
+    expect(hasEnded).toBe(false);
+
+    await claim;
+    await claiming;
+    expect(hasEnded).toBe(true);
+    expect(pullState.claiming).toBeNull();
+  });
+
+  it('holds back no pull once it is cancelled, even while its download goes on', async () => {
+    fetchMock.mockReturnValue(new Promise(() => undefined));
+    void runClaim(ctx());
+    expect(pullState.claiming).not.toBeNull();
+
+    await cancelClaims();
+    expect(pullState.claiming).toBeNull();
   });
 
   it('skips only the kind that it cannot read, and leaves it to the next pull', async () => {

@@ -5511,6 +5511,7 @@
   "syncDialog.accountMismatch.discard": "Descartar",
   "syncDialog.accountMismatch.merge": "Adicionar a {account}",
   "syncDialog.accountMismatch.message": "Os {count} layouts e designs neste dispositivo estavam vinculados a outra conta. Adicionar a {account} ou descartar?",
+  "syncDialog.accountMismatch.messageUncounted": "Os layouts e designs neste dispositivo estavam vinculados a outra conta. Adicionar a {account} ou descartar?",
   "syncDialog.accountMismatch.title": "Conta diferente",
   "layoutConflict.title": "Este layout foi alterado em outra janela",
   "layoutConflict.message": "Você também tem alterações aqui que ainda não foram salvas. Escolha a versão que deseja manter. A outra versão é salva no Histórico, para que você possa restaurá-la depois.",

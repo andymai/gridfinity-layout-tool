@@ -5662,6 +5662,7 @@
   "syncDialog.accountMismatch.discard": "Zahodit",
   "syncDialog.accountMismatch.merge": "Přidat k {account}",
   "syncDialog.accountMismatch.message": "{count} rozvržení a návrhů v tomto zařízení bylo naposledy propojeno s jiným účtem. Přidat je k {account}, nebo zahodit?",
+  "syncDialog.accountMismatch.messageUncounted": "Rozvržení a návrhy v tomto zařízení byly naposledy propojeny s jiným účtem. Přidat je k {account}, nebo zahodit?",
   "syncDialog.accountMismatch.title": "Jiný účet",
   "layoutConflict.title": "Toto rozvržení se změnilo v jiném okně",
   "layoutConflict.message": "Máte zde také změny, které ještě nejsou uložené. Vyberte verzi, kterou chcete zachovat. Druhá verze se uloží do Historie, takže ji můžete později obnovit.",

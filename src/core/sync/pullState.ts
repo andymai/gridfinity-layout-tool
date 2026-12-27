@@ -18,6 +18,8 @@ export const pullState: {
   writing: Promise<unknown>;
   /** Set while a sign-out wipe runs; no pull starts. */
   held: boolean;
+  /** Set while a sign-in merge runs; a pull waits for it. */
+  claiming: Promise<unknown> | null;
   /**
    * Kinds whose local items a pull has not queued yet: gated ones that are newly
    * served, and those that a sign-in merge could not read or queue.
@@ -38,6 +40,7 @@ export const pullState: {
   generation: 0,
   writing: Promise.resolve(),
   held: false,
+  claiming: null,
   unqueued: new Set(),
   waitingLayouts: new Map(),
   missingBaseplates: new Set(),

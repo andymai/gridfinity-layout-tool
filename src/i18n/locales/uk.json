@@ -5811,6 +5811,7 @@
   "syncDialog.accountMismatch.discard": "Відкинути",
   "syncDialog.accountMismatch.merge": "Додати до {account}",
   "syncDialog.accountMismatch.message": "{count} макетів і дизайнів на цьому пристрої були пов’язані з іншим обліковим записом. Додати до {account} чи відкинути?",
+  "syncDialog.accountMismatch.messageUncounted": "Макети й дизайни на цьому пристрої були пов’язані з іншим обліковим записом. Додати до {account} чи відкинути?",
   "syncDialog.accountMismatch.title": "Інший обліковий запис",
   "layoutConflict.title": "Цю розкладку змінено в іншому вікні",
   "layoutConflict.message": "Тут у вас також є зміни, які ще не збережено. Виберіть версію, яку хочете залишити. Інша версія зберігається в Історії, тож ви зможете відновити її пізніше.",

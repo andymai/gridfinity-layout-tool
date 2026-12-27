@@ -5811,6 +5811,7 @@
   "syncDialog.accountMismatch.discard": "Odrzuć",
   "syncDialog.accountMismatch.merge": "Dodaj do {account}",
   "syncDialog.accountMismatch.message": "{count} układów i projektów na tym urządzeniu było ostatnio powiązanych z innym kontem. Dodać je do {account}, czy odrzucić?",
+  "syncDialog.accountMismatch.messageUncounted": "Układy i projekty na tym urządzeniu były ostatnio powiązane z innym kontem. Dodać je do {account}, czy odrzucić?",
   "syncDialog.accountMismatch.title": "Inne konto",
   "layoutConflict.title": "Ten układ zmienił się w innym oknie",
   "layoutConflict.message": "Masz tu też zmiany, które nie są jeszcze zapisane. Wybierz wersję do zachowania. Druga wersja zostanie zapisana w Historii, więc możesz ją później przywrócić.",

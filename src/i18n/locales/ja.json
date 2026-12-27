@@ -5361,6 +5361,7 @@
   "syncDialog.accountMismatch.discard": "破棄",
   "syncDialog.accountMismatch.merge": "{account}に追加",
   "syncDialog.accountMismatch.message": "このデバイスの{count}件のレイアウトとデザインは別のアカウントに最後にリンクされていました。{account}に追加しますか?それとも破棄しますか?",
+  "syncDialog.accountMismatch.messageUncounted": "このデバイスのレイアウトとデザインは別のアカウントに最後にリンクされていました。{account}に追加しますか?それとも破棄しますか?",
   "syncDialog.accountMismatch.title": "別のアカウント",
   "layoutConflict.title": "このレイアウトは別のウィンドウで変更されました",
   "layoutConflict.message": "ここにもまだ保存されていない変更があります。残すバージョンを選んでください。もう一方のバージョンは履歴に保存されるので、後で復元できます。",

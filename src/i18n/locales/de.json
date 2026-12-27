@@ -5511,6 +5511,7 @@
   "syncDialog.accountMismatch.discard": "Verwerfen",
   "syncDialog.accountMismatch.merge": "Zu {account} hinzufügen",
   "syncDialog.accountMismatch.message": "Die {count} Layouts und Designs auf diesem Gerät waren zuletzt mit einem anderen Konto verknüpft. Zu {account} hinzufügen oder verwerfen?",
+  "syncDialog.accountMismatch.messageUncounted": "Die Layouts und Designs auf diesem Gerät waren zuletzt mit einem anderen Konto verknüpft. Zu {account} hinzufügen oder verwerfen?",
   "syncDialog.accountMismatch.title": "Anderes Konto",
   "layoutConflict.title": "Dieses Layout wurde in einem anderen Fenster geändert",
   "layoutConflict.message": "Du hast hier auch Änderungen, die noch nicht gespeichert sind. Wähle die Version, die du behalten willst. Die andere Version wird im Verlauf gespeichert, damit du sie später wiederherstellen kannst.",

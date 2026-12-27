@@ -12,7 +12,7 @@ import {
   noteServedKinds,
   servedGatedKinds,
 } from './servedKinds';
-import { enqueue as outboxEnqueue, getAll as outboxGetAll } from './outbox';
+import { enqueueUnlessNewer, getAll as outboxGetAll } from './outbox';
 import {
   MAX_FAILURES_IN_A_ROW,
   awaitedBaseplate,
@@ -119,10 +119,17 @@ export function holdPulls(): { ended: Promise<void>; release: () => void } {
 export function __resetForTests(): void {
   resetPullState();
   pullState.held = false;
+  pullState.claiming = null;
   pullState.writing = Promise.resolve();
 }
 
 async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<PullResult> {
+  // Beside a sign-in merge, a pull with an older manifest could put back what
+  // the merge has replaced.
+  if (pullState.claiming) {
+    await pullState.claiming.catch(() => undefined);
+    if (capturedGeneration !== pullState.generation) return { status: 'offline' };
+  }
   if (useSessionStore.getState().status !== 'authenticated') {
     return { status: 'unauthorized' };
   }
@@ -136,7 +143,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
     manifestRes = await apiFetch('/api/sync/manifest', {
       headers:
         // A 304 lists no items, so nothing could be queued from it.
-        pullState.lastIndexUpdatedAt > 0 && pullState.unqueued.size === 0
+        pullState.lastIndexUpdatedAt > 0 && ![...pullState.unqueued].some(isKindServed)
           ? {
               'If-Modified-Since': String(pullState.lastIndexUpdatedAt),
               'X-Sync-Served': servedGatedKinds().join(','),
@@ -406,27 +413,29 @@ async function queueUnsynced(
   if (!pullState.unqueued.has(kind)) return;
   const accountHasOthers = Object.values(remote).some((entry) => entry.deletedAt === undefined);
   let hasQueued = false;
-  for (const item of await adapter.list()) {
-    // A sign-out clears the outbox; an entry queued after it would push
-    // under the next account.
-    if (generation !== pullState.generation) return;
-    const entry = remote[item.id] as IndexEntry | undefined;
-    if (!entry && accountHasOthers && adapter.isUntouched?.(item)) continue;
-    const behind =
-      entry === undefined ||
-      (entry.deletedAt === undefined
-        ? entry.modifiedAt < item.modifiedAt
-        : entry.deletedAt < item.modifiedAt);
-    if (behind) {
-      await trackWrite(
-        outboxEnqueue({ kind, id: item.id, modifiedAt: item.modifiedAt, op: 'put' })
-      );
-      hasQueued = true;
+  try {
+    for (const item of await adapter.list()) {
+      // A sign-out clears the outbox; an entry queued after it would push
+      // under the next account.
+      if (generation !== pullState.generation) return;
+      const entry = remote[item.id] as IndexEntry | undefined;
+      if (!entry && accountHasOthers && adapter.isUntouched?.(item)) continue;
+      const behind =
+        entry === undefined ||
+        (entry.deletedAt === undefined
+          ? entry.modifiedAt < item.modifiedAt
+          : entry.deletedAt < item.modifiedAt);
+      if (behind) {
+        await trackWrite(
+          enqueueUnlessNewer({ kind, id: item.id, modifiedAt: item.modifiedAt, op: 'put' })
+        );
+        hasQueued = true;
+      }
     }
+    if (generation === pullState.generation) pullState.unqueued.delete(kind);
+  } finally {
+    if (hasQueued && generation === pullState.generation) pullState.onQueued?.();
   }
-  if (generation !== pullState.generation) return;
-  pullState.unqueued.delete(kind);
-  if (hasQueued) pullState.onQueued?.();
 }
 
 function trackWrite(write: Promise<void>): Promise<void> {

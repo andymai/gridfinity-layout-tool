@@ -5511,6 +5511,7 @@
   "syncDialog.accountMismatch.discard": "Supprimer",
   "syncDialog.accountMismatch.merge": "Ajouter à {account}",
   "syncDialog.accountMismatch.message": "Les {count} plans et créations sur cet appareil étaient liés à un autre compte. Les ajouter à {account} ou les supprimer ?",
+  "syncDialog.accountMismatch.messageUncounted": "Les plans et créations sur cet appareil étaient liés à un autre compte. Les ajouter à {account} ou les supprimer ?",
   "syncDialog.accountMismatch.title": "Compte différent",
   "layoutConflict.title": "Ce layout a changé dans une autre fenêtre",
   "layoutConflict.message": "Vous avez aussi des modifications ici qui ne sont pas encore enregistrées. Choisissez la version à conserver. L'autre version est enregistrée dans l'Historique, pour que vous puissiez la restaurer plus tard.",

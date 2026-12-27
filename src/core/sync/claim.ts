@@ -1,7 +1,7 @@
 import { PAYLOAD_KEY } from './payloadKey';
 import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
-import { enqueue as outboxEnqueue } from './outbox';
+import { enqueueUnlessNewer } from './outbox';
 import { GATED_KINDS, UNGATED_PULL_ORDER, isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
@@ -25,7 +25,8 @@ const log = createLogger('SyncClaim');
 
 export type AccountMismatchChoice = 'merge' | 'discard';
 export type AccountMismatchPrompt = (input: {
-  localCount: number;
+  /** Null when a counted kind could not be read. */
+  localCount: number | null;
   newUserId: string;
   newAccountLabel: string;
 }) => Promise<AccountMismatchChoice>;
@@ -116,6 +117,7 @@ let cancelling: Promise<void> = Promise.resolve();
 export function cancelClaims(cleanup?: () => Promise<void>): Promise<void> {
   const writes = [...inFlightByUser.values()].map((run) => run.cancel());
   inFlightByUser.clear();
+  pullState.claiming = null;
   const settled = Promise.all([cancelling, ...writes]).then(() => cleanup?.());
   cancelling = settled.catch(() => undefined);
   return settled;
@@ -156,7 +158,9 @@ export async function runClaim(ctx: ClaimContext): Promise<ClaimResult> {
     .then(() => execute(ctx, guard))
     .finally(() => {
       if (inFlightByUser.get(ctx.userId)?.promise === promise) inFlightByUser.delete(ctx.userId);
+      if (pullState.claiming === promise) pullState.claiming = null;
     });
+  pullState.claiming = promise;
   inFlightByUser.set(ctx.userId, {
     promise,
     cancel: () => {
@@ -169,6 +173,7 @@ export async function runClaim(ctx: ClaimContext): Promise<ClaimResult> {
 
 export function __resetForTests(): void {
   inFlightByUser.clear();
+  pullState.claiming = null;
   cancelling = Promise.resolve();
 }
 
@@ -203,13 +208,13 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
     }
   }
 
-  const localCount = kinds
-    .filter(isCountedKind)
-    .reduce((total, kind) => total + local[kind].length, 0);
+  const counted = kinds.filter(isCountedKind);
+  const localCount = counted.some((kind) => unread.has(kind))
+    ? null
+    : counted.reduce((total, kind) => total + local[kind].length, 0);
   const lastUserId = readLastSignedInUserId();
   // A later pull sends what cannot be read now, so that needs the answer too.
-  const holdsItems = localCount > 0 || [...unread.keys()].some(isCountedKind);
-  const accountMismatch = lastUserId !== null && lastUserId !== ctx.userId && holdsItems;
+  const accountMismatch = lastUserId !== null && lastUserId !== ctx.userId && localCount !== 0;
   if (accountMismatch) {
     guard.check();
     const choice = await ctx.promptAccountMismatch({
@@ -332,7 +337,7 @@ async function mergeKind(
   const push = async (item: SyncableItem): Promise<void> => {
     try {
       await guard.write(() =>
-        outboxEnqueue({ kind, id: item.id, modifiedAt: item.modifiedAt, op: 'put' })
+        enqueueUnlessNewer({ kind, id: item.id, modifiedAt: item.modifiedAt, op: 'put' })
       );
       pushed++;
     } catch (error: unknown) {

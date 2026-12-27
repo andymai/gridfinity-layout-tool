@@ -11,7 +11,7 @@ import {
 } from './outbox';
 import { pullFresh } from './poller';
 import { parseRetryAfter, rateLimitedBackoffMs } from './retryAfter';
-import { waitsForPull } from './localFailure';
+import { awaitedBaseplate, waitsForPull } from './localFailure';
 import { pullState } from './pullState';
 import { useSyncStatusStore } from './status';
 import { isKindServed } from './servedKinds';
@@ -331,7 +331,7 @@ async function sendOne(
     return;
   }
   if (res.status === 409) {
-    await handleConflict(adapter, kind, entry, res, s);
+    await handleConflict(adapter, kind, entry, latest.modifiedAt, res, s);
     return;
   }
   if (res.status === 410) {
@@ -387,6 +387,7 @@ async function handleConflict(
   adapter: SyncAdapter,
   kind: SyncKind,
   entry: OutboxEntry,
+  pushedModifiedAt: number,
   res: Response,
   s: EngineState
 ): Promise<void> {
@@ -404,8 +405,22 @@ async function handleConflict(
     const payload = stored[PAYLOAD_KEY[kind]];
     if (payload !== undefined) {
       // A pull brings this copy together with its baseplate.
-      const waits = await waitsForPull(s.adapters.baseplates, kind, payload);
+      let waits = await waitsForPull(s.adapters.baseplates, kind, payload);
       if (stopped(s)) return;
+      // But it skips a copy with the time of the one here, so this one can only
+      // take the baseplate from it.
+      if (waits && Math.max(pushedModifiedAt, entry.modifiedAt) === stored.modifiedAt) {
+        const { status } = await pullFresh(s.adapters);
+        if (stopped(s)) return;
+        waits =
+          status === 'offline' ||
+          status === 'unauthorized' ||
+          awaitedBaseplate(kind, payload, pullState) !== undefined;
+        if (waits) {
+          await backOff(kind, entry, s, 'Baseplate not on this device');
+          return;
+        }
+      }
       const kept = { local: waits };
       if (!waits) {
         const copy = {
