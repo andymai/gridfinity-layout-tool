@@ -1,7 +1,7 @@
 apps/docs/cutouts/print-checks.md
   s_be889b4b0a110f::t_6ab95d89990a9a 111
 src/features/bin-designer/components/panel/CutoutsSection/renderer/SurfaceOpenings3D.tsx
-  s_be889b4b0a110f::t_7da24630c6c6ca 1-61
+  s_be889b4b0a110f::t_7da24630c6c6ca 1-61,1-3,6-7,10,12-16,19,22-25,27-36,38-46,48-61
 src/features/bin-designer/components/panel/CutoutsSection/renderer/sceneContentTypes.ts
   s_be889b4b0a110f::t_38613d9539935a 63
   s_be889b4b0a110f::t_f893218b0e77ae 64
@@ -36,7 +36,7 @@ src/features/bin-designer/components/panel/CutoutsSection/roundDilation.test.ts
 apps/docs/cutouts/basics.md
   s_be889b4b0a110f::t_6ab95d89990a9a 91-92
 src/features/bin-designer/components/panel/CutoutsSection/renderer/SmartGuides3D.tsx
-  s_0cdb0d9d5c1db8::t_1714678692e5e3 27
+  s_0cdb0d9d5c1db8::t_1714678692e5e3 24,27
 ---
 {
   "schema_version": "authorship/3.0.0",
