@@ -110,6 +110,21 @@ describe('DesignLinkingFallback', () => {
     expect(bins()).toEqual(before);
   });
 
+  // The drag names the design by its block. A rest has a size of its own.
+  it('leaves the new size of a handle rest alone when its block could not grow', async () => {
+    const pair = { pairId: 'knives' };
+    const [block] = show(
+      { ...bin('block', 0, 1, 'tray'), ...pair, pairRole: 'block' },
+      { ...bin('rest', 3, 1, 'tray'), ...pair, pairRole: 'rest' }
+    );
+    await settle(() => {
+      updateBin(binId('rest'), { width: gridUnits(2) });
+      announce(block, 2);
+    });
+    expect(bins().map(({ width }) => width)).toEqual([1, 2]);
+    expect(toasts()).toHaveLength(0);
+  });
+
   it('leaves an earlier resize alone when the layout refuses the next one', async () => {
     const [first] = show(bin('a', 0, 1, 'tray'));
     await settle(() => updateBin(first.id, { width: gridUnits(2), height: heightUnits(4) }));

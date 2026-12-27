@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { clearCloudShareFromURL } from '@/core/storage';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
@@ -19,13 +20,21 @@ export function SharedLayoutBannerFallback() {
   const { isCollaborative } = useCollabMode();
   if (name === undefined || isCollaborative) return null;
 
+  const discard = (): void => {
+    // The link stays in the address bar while the preview is open.
+    clearCloudShareFromURL();
+    reloadApp('dialog_chunk_load:SharedLayoutBanner');
+  };
+
   return (
     <div
       className="flex items-center justify-between gap-3 px-4 py-2 bg-accent text-on-accent"
       role="alert"
     >
-      <span className="text-sm font-medium">{t('share.banner.viewingLayout', { name })}</span>
-      <div className="flex items-center gap-3">
+      <span className="min-w-0 truncate text-sm font-medium">
+        {t('share.banner.viewingLayout', { name })}
+      </span>
+      <div className="flex shrink-0 items-center gap-3">
         <span className="text-sm">{t('errorBoundary.heading')}</span>
         <Button
           variant="ghost"
@@ -42,7 +51,7 @@ export function SharedLayoutBannerFallback() {
         confirmText={t('pwaUpdate.reload')}
         cancelText={t('share.banner.keepViewing')}
         destructive
-        onConfirm={() => reloadApp('dialog_chunk_load:SharedLayoutBanner')}
+        onConfirm={discard}
         onCancel={() => setConfirming(false)}
       />
     </div>

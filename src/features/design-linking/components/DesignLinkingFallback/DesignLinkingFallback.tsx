@@ -9,6 +9,7 @@ import { onSyncEvent } from '@/shared/events/syncEventBus';
 import type { BinResizedEvent } from '@/shared/events/syncEventBus';
 import { useLatestRef } from '@/shared/hooks';
 import { reloadApp } from '@/shared/pwa/staleRecovery';
+import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 
 /**
  * The event names the first bin of its design in the drag, and the layout can
@@ -19,7 +20,7 @@ function resizedInStep(before: Layout, now: Layout, designs: ReadonlySet<string>
   return before.bins.some((bin) => {
     const after = standing.get(bin.id);
     return (
-      bin.linkedDesignId !== undefined &&
+      sizedByLinkedDesign(bin) &&
       designs.has(bin.linkedDesignId) &&
       after !== undefined &&
       (bin.width !== after.width || bin.depth !== after.depth || bin.height !== after.height)

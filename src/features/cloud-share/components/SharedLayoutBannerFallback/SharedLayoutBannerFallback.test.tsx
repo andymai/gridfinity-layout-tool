@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { reloadApp } from '@/shared/pwa/staleRecovery';
@@ -14,7 +14,11 @@ vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
 describe('SharedLayoutBannerFallback', () => {
   beforeEach(() => {
     resetAllStores();
-    vi.mocked(reloadApp).mockClear();
+    vi.mocked(reloadApp).mockReset();
+  });
+
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
   });
 
   it('names the open preview, and says before a reload that its changes will be lost', () => {
@@ -34,6 +38,26 @@ describe('SharedLayoutBannerFallback', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reload' }));
     expect(reloadApp).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the share link before the reload, which would open the preview again', () => {
+    window.history.replaceState(null, '', '/l/abcdefghijkl/shared-drawer');
+    useSharedPreviewStore.getState().setSharedLayoutPreview(createTestLayout(), 'Shared drawer');
+    let reloaded = '';
+    vi.mocked(reloadApp).mockImplementation(() => {
+      reloaded = window.location.pathname;
+    });
+    render(<SharedLayoutBannerFallback />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Keep viewing' })
+    );
+    expect(window.location.pathname).toBe('/l/abcdefghijkl/shared-drawer');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reload' }));
+    expect(reloaded).toBe('/');
   });
 
   it('shows nothing while people edit the shared layout together, as the banner does', () => {
