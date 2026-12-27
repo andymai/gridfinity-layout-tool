@@ -1,0 +1,53 @@
+scripts/factory/factory.ts
+  s_bcf8548eff3923::t_514b07297a691d 89
+  s_bcf8548eff3923::t_5d33d910c7b5f0 539,599,832
+  s_bcf8548eff3923::t_46a445f41a26d4 212,370,543,772-782
+scripts/factory/gate.core.ts
+  s_bcf8548eff3923::t_514b07297a691d 1
+  s_bcf8548eff3923::t_46a445f41a26d4 52-57
+scripts/factory/gate.ts
+  s_bcf8548eff3923::t_46a445f41a26d4 273
+scripts/factory/workflows.test.ts
+  s_bcf8548eff3923::t_0f09afb853b595 327-338
+scripts/factory/github.test.ts
+  s_bcf8548eff3923::t_0f09afb853b595 2,5,9-13,15,40-82
+  s_3196af81a9ca84::t_6aceb4587028d0 83-84
+.github/workflows/factory-worker.yml
+  s_bcf8548eff3923::t_46a445f41a26d4 383
+scripts/factory/report.ts
+  s_bcf8548eff3923::t_46a445f41a26d4 100,102,112,143,145
+  s_bcf8548eff3923::t_514b07297a691d 128
+scripts/factory/gate.core.test.ts
+  s_bcf8548eff3923::t_5d33d910c7b5f0 39
+  s_bcf8548eff3923::t_0f09afb853b595 107-117,275
+scripts/factory/github.ts
+  s_bcf8548eff3923::t_46a445f41a26d4 33,35,158-164,166-178,180-182
+  s_bcf8548eff3923::t_5d33d910c7b5f0 165,179
+  s_3196af81a9ca84::t_d7b2e3fd19b39c 183
+.claude/skills/software-factory/SKILL.md
+  s_bcf8548eff3923::t_5d33d910c7b5f0 34,36,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0d59c9603cdbf63312590a886109124486cf9775",
+  "prompts": {},
+  "sessions": {
+    "s_3196af81a9ca84": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5eed595b-bd59-425a-aa9f-bfcadfdf50dc",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
