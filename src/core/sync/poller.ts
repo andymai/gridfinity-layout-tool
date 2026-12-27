@@ -13,6 +13,7 @@ import {
   servedGatedKinds,
 } from './servedKinds';
 import { enqueueUnlessNewer, getAll as outboxGetAll } from './outbox';
+import { refreshPendingCount } from './pendingCount';
 import {
   MAX_FAILURES_IN_A_ROW,
   awaitedBaseplate,
@@ -178,6 +179,8 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
 
   if (manifestRes.status === 304) {
     pullState.hasAnswer = true;
+    await countPending();
+    if (capturedGeneration !== pullState.generation) return { status: 'offline' };
     useSyncStatusStore.getState().succeed('pull');
     return { status: 'not-modified' };
   }
@@ -247,6 +250,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
     }
   }
 
+  await countPending();
   // Reset happened mid-flight — drop our results to avoid re-installing the
   // prior user's high-water mark or applying writes that belong to a session
   // that's been torn down.
@@ -273,6 +277,14 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   // A download still to retry leaves the device short of the account's items.
   useSyncStatusStore.getState().succeed(retry.pending ? undefined : 'pull');
   return { status: 'applied', applied, indexUpdatedAt: manifest.indexUpdatedAt };
+}
+
+/**
+ * A pull that went well must not call the device synced while an upload of any
+ * tab still waits. The last count stands when the outbox cannot be read.
+ */
+function countPending(): Promise<void> {
+  return refreshPendingCount().catch(() => undefined);
 }
 
 function noteFailure(retry: RetryFlag, failure: LocalFailure): void {

@@ -14,6 +14,16 @@ vi.waitFor = (callback, options) =>
     typeof options === 'number' ? options : { timeout: WAIT_TIMEOUT_MS, ...options }
   );
 
+// The worker threads of one run hear each other's channels, as the tabs of one
+// browser do. Each test file is a browser of its own.
+const SharedChannel = globalThis.BroadcastChannel;
+const channelOwner = globalThis.crypto.randomUUID();
+globalThis.BroadcastChannel = class extends SharedChannel {
+  constructor(name: string) {
+    super(`${channelOwner} ${name}`);
+  }
+};
+
 // Node 25+ exposes a built-in globalThis.localStorage getter that returns an empty
 // object ({}) with no methods, which shadows jsdom's real Storage-backed localStorage
 // (jsdom only provides one for a non-opaque origin). Install a faithful replacement so

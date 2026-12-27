@@ -14,6 +14,7 @@ import { createSyncRedis } from '../../../api/_lib/testing/syncRedis';
 import folderHandler from '../../../api/sync/folders/[id]';
 import manifestHandler from '../../../api/sync/manifest';
 import type { EngineEvent } from './engine';
+import type { SyncStatus } from './status';
 import type {
   AdapterChangeListener,
   SyncableItem,
@@ -46,6 +47,8 @@ const net = {
   cdnSendsTag: true,
   /** The client before `X-Sync-Stale` differs from this one only in that it does not read the mark. */
   clientReadsMark: true,
+  /** What stops each upload: no network, or the status that the server answers. */
+  uploadsFail: null as 'offline' | number | null,
 };
 
 /** The tag that the blob store gives to a body from one upload. */
@@ -118,6 +121,10 @@ async function request(url: string, init: RequestInit): Promise<Response> {
   if (method === 'PUT' && net.uplinkMs > 0) {
     await new Promise((resolve) => setTimeout(resolve, net.uplinkMs));
   }
+  if (method === 'PUT' && net.uploadsFail !== null) {
+    if (net.uploadsFail === 'offline') throw new TypeError('Failed to fetch');
+    return new Response(null, { status: net.uploadsFail });
+  }
   const isManifest = url.endsWith('/manifest');
   await (isManifest ? manifestHandler : folderHandler)(
     {
@@ -144,6 +151,8 @@ interface Folder {
 /** The storage of one browser, which its tabs share. */
 interface Device {
   readonly storage: IDBFactory;
+  /** Carries the messages between the tabs of this device only. */
+  readonly channel: typeof BroadcastChannel | undefined;
   /** What the layout, design and baseplate adapters do. The folder adapter takes every copy. */
   readonly keepsNewer: boolean;
   saved: SyncableItem<Folder> | null;
@@ -179,6 +188,7 @@ interface Tab {
   /** What `usePeriodicPoll` does when the tab comes to the front, and every 45 seconds. */
   readonly pull: () => Promise<unknown>;
   readonly states: string[];
+  readonly status: () => Pick<SyncStatus, 'state' | 'pendingCount' | 'lastError'>;
   readonly events: EngineEvent[];
   readonly pending: () => Promise<number>;
   readonly close: () => Promise<void>;
@@ -187,6 +197,7 @@ interface Tab {
 async function openTab(device: Device): Promise<Tab> {
   vi.resetModules();
   vi.stubGlobal('indexedDB', device.storage);
+  vi.stubGlobal('BroadcastChannel', device.channel);
   const engine = await import('./engine');
   const poller = await import('./poller');
   const { useSyncStatusStore } = await import('./status');
@@ -223,6 +234,10 @@ async function openTab(device: Device): Promise<Tab> {
     flush: () => engine.flushNow(),
     pull: () => poller.pullNow(adapters),
     states,
+    status: () => {
+      const { state, pendingCount, lastError } = useSyncStatusStore.getState();
+      return { state, pendingCount, lastError };
+    },
     events,
     pending: async () => (await outbox.getAll()).length,
     close: async () => {
@@ -243,8 +258,16 @@ async function pass(ms: number): Promise<void> {
   }
 }
 
+let devices = 0;
+
 function newDevice(keepsNewer = false): Device {
-  return { storage: new IDBFactory(), keepsNewer, saved: null };
+  const device = ++devices;
+  const channel = class extends BroadcastChannel {
+    constructor(name: string) {
+      super(`${name} of device ${device}`);
+    }
+  };
+  return { storage: new IDBFactory(), channel, keepsNewer, saved: null };
 }
 
 function edit(device: Device, change: Partial<Folder>): void {
@@ -283,7 +306,13 @@ beforeEach(() => {
   cdn.clear();
   replies.length = 0;
   tags.next = digestTag;
-  Object.assign(net, { uplinkMs: 0, storeReplyMs: 0, cdnSendsTag: true, clientReadsMark: true });
+  Object.assign(net, {
+    uplinkMs: 0,
+    storeReplyMs: 0,
+    cdnSendsTag: true,
+    clientReadsMark: true,
+    uploadsFail: null,
+  });
   vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) =>
     input.startsWith(BLOB_ORIGIN)
       ? readThroughCdn(input.slice(BLOB_ORIGIN.length))
@@ -327,6 +356,68 @@ describe('two tabs that upload the same save', () => {
       expect(onServer().name).toBe('Garage shelf');
     }
   );
+});
+
+describe('the status of a tab while another one uploads', () => {
+  const SYNCED = { state: 'idle', pendingCount: 0, lastError: undefined };
+  const WAITS = { state: 'syncing', pendingCount: 1 };
+
+  async function editInOneOfTwo(device = newDevice()): Promise<[Tab, Tab]> {
+    const [saving, idle] = await openTabs(device, 2);
+    // Each engine looks for waiting uploads at its start. Here there are none.
+    await pass(100);
+    edit(device, { name: 'Garage' });
+    saving.report();
+    await pass(300);
+    return [saving, idle];
+  }
+
+  it('is synced again after the upload, which stays the only one', async () => {
+    net.uplinkMs = 1_000;
+    const [saving, idle] = await editInOneOfTwo();
+    expect(saving.status()).toMatchObject(WAITS);
+    expect(idle.status()).toMatchObject(WAITS);
+
+    await pass(1_500);
+    expect(saving.status()).toEqual(SYNCED);
+    expect(idle.status()).toEqual(SYNCED);
+    expect(replies).toEqual(['PUT 200']);
+  });
+
+  it('says that a change waits, after a failed upload and after a pull that works', async () => {
+    net.uploadsFail = 'offline';
+    const [saving, idle] = await editInOneOfTwo();
+    const failed = { state: 'error', pendingCount: 1, lastError: 'drain: Failed to fetch' };
+    expect(saving.status()).toEqual(failed);
+    expect(idle.status()).toEqual(failed);
+
+    net.uploadsFail = null;
+    await idle.pull();
+    expect(idle.status()).toMatchObject(WAITS);
+
+    await saving.flush();
+    await pass(300);
+    expect(idle.status()).toEqual(SYNCED);
+    expect(replies).toEqual(['PUT 200']);
+  });
+
+  it('says so with no message between the tabs too', async () => {
+    net.uploadsFail = 'offline';
+    const [, idle] = await editInOneOfTwo({ ...newDevice(), channel: undefined });
+
+    await idle.pull();
+    expect(idle.status()).toMatchObject(WAITS);
+  });
+
+  it('shows that the cloud is full', async () => {
+    net.uploadsFail = 413;
+    const [saving, idle] = await editInOneOfTwo();
+
+    const full = { state: 'error', pendingCount: 0, lastError: 'Quota exceeded' };
+    expect(saving.status()).toEqual(full);
+    expect(idle.status()).toEqual(full);
+    expect(idle.events).toEqual([]);
+  });
 });
 
 // The server stores the body of a save first, and its index entry a moment later.
