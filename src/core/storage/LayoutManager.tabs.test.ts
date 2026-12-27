@@ -1,5 +1,10 @@
 import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
-import { createLayoutEntry, saveLayoutWithMetadata, switchActiveLayout } from './LayoutManager';
+import {
+  createLayoutEntry,
+  savePulledLayout,
+  saveLayoutWithMetadata,
+  switchActiveLayout,
+} from './LayoutManager';
 import {
   getLayoutStorageKey,
   loadLayoutAsync,
@@ -216,6 +221,17 @@ describe('a save by a page whose database did not open', () => {
     const failed = expectErr(
       await saveLayoutWithMetadata(id, { ...a.layout, name: 'Edited' }, a.library)
     );
+
+    expect(failed.code).toBe('STORAGE_UNAVAILABLE');
+    expect(loadLayoutSync(id)?.name).toBe('Edited');
+  });
+
+  it('keeps that copy when a pull cannot write either', async () => {
+    const { id, a } = await twoTabsOn('Drawer');
+    restartWithFailedOpens(4);
+    expectErr(await saveLayoutWithMetadata(id, { ...a.layout, name: 'Edited' }, a.library));
+
+    const failed = expectErr(await savePulledLayout(id, named('Remote'), a.library, Date.now()));
 
     expect(failed.code).toBe('STORAGE_UNAVAILABLE');
     expect(loadLayoutSync(id)?.name).toBe('Edited');

@@ -23,6 +23,7 @@ export {
   duplicateLayoutEntry,
   switchActiveLayout,
   saveLibraryOverStored,
+  savePulledLayout,
   renameLayoutEntry,
   computePreview,
 } from './LayoutManager';

@@ -532,8 +532,7 @@ export const SHORTCUTS = {
   DELETE: ['Delete', 'Backspace'],
   ESCAPE: ['Escape'],
   UNDO: 'z', // with Ctrl/Cmd
-  REDO: 'y', // with Ctrl/Cmd
-  REDO_ALT: 'Z', // Shift+Ctrl/Cmd+Z
+  REDO: 'y', // with Ctrl/Cmd, or UNDO with Shift as well
   DUPLICATE: 'd', // with Ctrl/Cmd
   SELECT_ALL: 'a', // with Ctrl/Cmd - every bin on the active layer
   ROTATE: 'r', // Rotate bin (swap width/depth) - standalone key, no Ctrl/Cmd

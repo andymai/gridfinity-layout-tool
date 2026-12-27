@@ -233,6 +233,9 @@ function dispatchGeneration(
     ctx.pendingReject = reject;
 
     const send = (): void => {
+      // An earlier send can have marked the result as short of a mesh file that
+      // is here now.
+      ctx.pendingResolve = resolve;
       const requestId = ctx.nextRequestId();
       ctx.currentRequestId = requestId;
       run?.sent();

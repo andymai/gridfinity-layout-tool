@@ -30,6 +30,14 @@ afterAll(() => {
   _setLoadedEn(null);
 });
 
+// A provider that unmounts before its strings arrive still makes them the active ones,
+// so the next test could start in another test's language.
+afterEach(async () => {
+  await act(() => vi.dynamicImportSettled());
+  vi.doUnmock('@/i18n/locales/de.json');
+  _resetActiveTranslations();
+});
+
 describe('getStaticTranslation', () => {
   it('returns translated string for valid key', () => {
     const result = getStaticTranslation('common.save');
@@ -818,17 +826,10 @@ describe('LocaleProvider with non-English initial locale', () => {
     const { result } = renderHook(() => useLocale(), { wrapper });
 
     // Should eventually fall back to English translations
-    await waitFor(
-      () => {
-        expect(result.current.isLoading).toBe(false);
-      },
-      { timeout: 3000 }
-    );
+    await waitFor(() => expect(result.current.isReady).toBe(true));
 
     // Translation should work with English fallback
     expect(result.current.t('common.save')).toBe('Save');
-
-    vi.doUnmock('@/i18n/locales/de.json');
   });
 });
 
