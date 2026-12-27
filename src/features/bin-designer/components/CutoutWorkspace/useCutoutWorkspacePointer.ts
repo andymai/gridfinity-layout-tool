@@ -13,6 +13,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createStore, type StoreApi } from 'zustand/vanilla';
 import { useCanvasPan } from '@/features/bin-designer/hooks/useCanvasPan';
 import { useCutoutSelection } from '@/features/bin-designer/store';
 import { isWithin } from '@/features/bin-designer/utils/cutoutHierarchy';
@@ -47,10 +48,17 @@ interface MarqueeRect {
   h: number;
 }
 
+/** A point on the board, in mm. */
+export interface CursorPosition {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface CutoutWorkspacePointer {
   marquee: MarqueeRect | null;
   spaceHeld: boolean;
-  cursorWorldPos: { x: number; y: number } | null;
+  /** A store, not state: each pointer move writes it, and state would render the whole editor. */
+  cursor: StoreApi<CursorPosition | null>;
   handleBackgroundPointerDown: (worldX: number, worldY: number, nativeEvent: PointerEvent) => void;
   handleCanvasPointerMove: (worldX: number, worldY: number, nativeEvent: PointerEvent) => void;
   handleCanvasPointerUp: () => void;
@@ -76,8 +84,7 @@ export function useCutoutWorkspacePointer({
 
   const { spaceHeld, isPanning, onPointerDown: startPan } = useCanvasPan(setCameraCenter, zoom);
 
-  // Cursor world position for coordinate display
-  const [cursorWorldPos, setCursorWorldPos] = useState<{ x: number; y: number } | null>(null);
+  const [cursor] = useState(() => createStore<CursorPosition | null>(() => null));
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -134,8 +141,7 @@ export function useCutoutWorkspacePointer({
   // Pointer move — receives world-space mm coords from R3F
   const handleCanvasPointerMove = useCallback(
     (worldX: number, worldY: number, nativeEvent: PointerEvent) => {
-      // Track cursor world position for coordinate display
-      setCursorWorldPos({ x: worldX, y: worldY });
+      cursor.setState({ x: worldX, y: worldY });
 
       if (isPanning) return;
 
@@ -170,7 +176,7 @@ export function useCutoutWorkspacePointer({
         h: worldY - marqueeStartRef.current.y,
       });
     },
-    [mode, handlePointerMove, isPanning]
+    [mode, handlePointerMove, isPanning, cursor]
   );
 
   const handleCanvasPointerUp = useCallback(() => {
@@ -225,7 +231,7 @@ export function useCutoutWorkspacePointer({
   return {
     marquee,
     spaceHeld,
-    cursorWorldPos,
+    cursor,
     handleBackgroundPointerDown,
     handleCanvasPointerMove,
     handleCanvasPointerUp,

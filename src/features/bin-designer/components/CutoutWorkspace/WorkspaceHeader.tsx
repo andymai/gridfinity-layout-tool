@@ -10,6 +10,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { groupDepth } from '@/features/bin-designer/utils/cutoutHierarchy';
 import type { Cutout, GroupOp, ReorderDirection } from '@/features/bin-designer/types';
 import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
+import { CursorReadout, type CursorReadoutProps } from './CursorReadout';
 import { GroupBreadcrumb } from './GroupBreadcrumb';
 import { groupDisplayNames } from '../panel/CutoutsSection/toolSets/toolSetName';
 import { Button, Checkbox, IconButton, Input } from '@/design-system';
@@ -258,7 +259,7 @@ interface WorkspaceHeaderProps {
   readonly onRedo?: () => void;
   readonly canUndo?: boolean;
   readonly canRedo?: boolean;
-  readonly cursorWorldPos?: { readonly x: number; readonly y: number } | null;
+  readonly cursor: CursorReadoutProps['cursor'];
   // Context action props
   readonly cutouts: readonly Cutout[];
   readonly selection: ReadonlySet<string>;
@@ -291,7 +292,7 @@ export function WorkspaceHeader({
   onRedo,
   canUndo = false,
   canRedo = false,
-  cursorWorldPos,
+  cursor,
   cutouts,
   selection,
   binWidth,
@@ -618,11 +619,7 @@ export function WorkspaceHeader({
             </IconButton>
           </div>
 
-          {cursorWorldPos && (
-            <span className="text-micro font-mono text-content-tertiary tabular-nums">
-              {`X: ${cursorWorldPos.x.toFixed(1)} \u00a0 Y: ${cursorWorldPos.y.toFixed(1)}`}
-            </span>
-          )}
+          <CursorReadout cursor={cursor} />
         </div>
 
         <div className="flex items-center justify-center flex-1 min-w-0 mx-3">

@@ -10,7 +10,13 @@ import type * as Brepjs from 'brepjs';
 import type { BinDesign } from './binFiles';
 
 const mocks = vi.hoisted(() => ({
-  init: vi.fn(async () => ({})),
+  init: vi.fn(async () => {
+    const Vector = vi.fn();
+    return {
+      getRawKernel: () => ({}),
+      getRawModule: () => ({ VectorDouble: Vector, VectorInt: Vector, VectorUint32: Vector }),
+    };
+  }),
   exportCombinedPieces: vi.fn(),
   clearAllCaches: vi.fn(),
   clearBaseplateCaches: vi.fn(),
@@ -74,7 +80,7 @@ describe('makeBinFile on a shared instance', () => {
     expect(most).toBe(1);
   });
 
-  it('loads a fresh kernel and drops the caches after a WASM trap', async () => {
+  it('makes the file once more after a WASM trap, on a fresh kernel and with no caches', async () => {
     mocks.exportCombinedPieces.mockRejectedValue(new Error('boolean failed'));
     await expect(makeBinFile(DESIGN, 'stl')).rejects.toThrow('boolean failed');
     const loads = mocks.init.mock.calls.length;
@@ -90,11 +96,22 @@ describe('makeBinFile on a shared instance', () => {
     mocks.clearAllCaches.mockImplementationOnce(() => {
       throw new Error('damaged handle');
     });
-    await expect(makeBinFile(DESIGN, 'stl')).rejects.toThrow('memory access out of bounds');
+    await expect(makeBinFile(DESIGN, 'stl')).rejects.toThrow('boolean failed');
+    expect(mocks.init).toHaveBeenCalledTimes(loads + 1);
     expect(mocks.clearAllCaches).toHaveBeenCalledTimes(1);
     expect(mocks.clearBaseplateCaches).toHaveBeenCalledTimes(1);
 
     await expect(makeBinFile(DESIGN, 'stl')).rejects.toThrow('boolean failed');
     expect(mocks.init).toHaveBeenCalledTimes(loads + 1);
+  });
+
+  it('tells of the crash before a second try that failed for another reason', async () => {
+    mocks.exportCombinedPieces.mockRejectedValue(new Error('boolean failed'));
+    mocks.exportCombinedPieces.mockRejectedValueOnce(
+      new WebAssembly.RuntimeError('memory access out of bounds')
+    );
+    await expect(makeBinFile(DESIGN, 'stl')).rejects.toThrow(
+      /boolean failed[^]*memory access out of bounds/
+    );
   });
 });

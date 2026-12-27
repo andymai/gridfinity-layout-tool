@@ -644,7 +644,7 @@ export function CutoutWorkspace() {
   const {
     marquee,
     spaceHeld,
-    cursorWorldPos,
+    cursor,
     handleBackgroundPointerDown,
     handleCanvasPointerMove,
     handleCanvasPointerUp,
@@ -816,7 +816,7 @@ export function CutoutWorkspace() {
         onRedo={redoWithToast}
         canUndo={canUndo}
         canRedo={canRedo}
-        cursorWorldPos={cursorWorldPos}
+        cursor={cursor}
         cutouts={cutouts}
         selection={selection}
         binWidth={binWidth}

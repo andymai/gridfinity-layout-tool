@@ -28,11 +28,13 @@ describe('latchTraps', () => {
   let latchedTrap: typeof KernelTrapLatch.latchedTrap;
   let throwLatchedTrap: typeof KernelTrapLatch.throwLatchedTrap;
   let trapBehind: typeof KernelTrapLatch.trapBehind;
+  let startNewLatch: typeof KernelTrapLatch.startNewLatch;
 
   beforeEach(async () => {
     // A trap stays latched for the rest of the module's life.
     vi.resetModules();
-    ({ latchTraps, latchedTrap, throwLatchedTrap, trapBehind } = await import('./kernelTrapLatch'));
+    ({ latchTraps, latchedTrap, throwLatchedTrap, trapBehind, startNewLatch } =
+      await import('./kernelTrapLatch'));
   });
 
   it('returns the kernel it is given, which works as before', () => {
@@ -65,6 +67,18 @@ describe('latchTraps', () => {
     const error = trap();
     expect(() => kernel.fuse(error)).toThrow(error);
     expect(() => kernel.grow(4)).toThrow(error);
+  });
+
+  it('gives a new kernel its own latch, and keeps the old kernel closed', () => {
+    const broken = latchTraps(new Adapter());
+    const error = trap();
+    expect(() => broken.fuse(error)).toThrow(error);
+
+    startNewLatch();
+    const kernel = latchTraps(new Adapter());
+    expect(kernel.grow(4)).toBe(8);
+    expect(() => broken.grow(4)).toThrow(error);
+    expect(latchedTrap()).toBeNull();
   });
 
   it('lets any other failure pass', () => {
