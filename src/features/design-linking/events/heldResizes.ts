@@ -5,6 +5,7 @@ import { onSyncEvent } from '@/shared/events/syncEventBus';
 import type { BinResizedEvent } from '@/shared/events/syncEventBus';
 import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
 import type { LinkedSlantFacts } from '@/shared/utils/linkedDesignFacts';
+import { isTurnedPlacement } from '@/shared/utils/placementTurn';
 
 /** A resize with what the listener would have read at that moment. */
 export interface HeldResize {
@@ -50,16 +51,24 @@ export function holdResizes(): void {
 export const isHeldUndone = ({ step }: HeldResize): boolean =>
   step !== undefined && undone.has(step);
 
-/** A design that got another size since, for example in the designer, keeps that one. */
+const heightOf = ({ height, itemHeight }: LinkedSlantFacts): number | undefined =>
+  height ?? itemHeight;
+
+/** A side that the design got since, for example in the designer, wins over a held resize of it. */
 function isCurrent({ event, design }: Held): boolean {
   // The registry can get to know a design after the resize.
   if (design === undefined) return true;
   const now = linkedDesignFacts(event.linkedDesignId);
+  if (now === undefined) return false;
+  const { previousDimensions: from, newDimensions: to } = event;
+  const { width = 0, depth = 0 } = design;
+  const [across, along] = isTurnedPlacement(from, { width, depth })
+    ? (['depth', 'width'] as const)
+    : (['width', 'depth'] as const);
   return (
-    now?.width === design.width &&
-    now?.depth === design.depth &&
-    now?.height === design.height &&
-    now?.itemHeight === design.itemHeight
+    (from.width === to.width || now[across] === design[across]) &&
+    (from.depth === to.depth || now[along] === design[along]) &&
+    (from.height === to.height || heightOf(now) === heightOf(design))
   );
 }
 
