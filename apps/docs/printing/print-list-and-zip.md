@@ -34,7 +34,7 @@ Click a row to select those bins on the grid. To use the keyboard, press Tab to 
 
 <Screenshot id="printing-print-list-split-row" alt="The bin list with the Pcs column. The 6 by 1 Screwdrivers row is open below its arrow and shows its two 3 by 1 pieces." spec="Layout editor with a 6 by 4 drawer on a 180 mm print bed and ten bins, one of them 6 by 1. Click the 6 by 1 row in the Bin list, then press Escape to clear the selection. Crop to the bin list." />
 
-A row can also show the number of label plates for the bins, or the warning <Ui k="print.row.blankLabelTabs" />. That warning means the label tabs will print with no text.
+A row can also show the number of label plates for the bins, or the warning <Ui k="print.row.blankLabelTabs" />. That warning means the label tabs will print with no text. It also shows when the bin label is too long for the tab, because a label that doesn't fit doesn't print.
 
 Below the list you'll find the <Ui k="settings.nozzleSize" /> and a summary. The summary shows the print time, the cost, and the number of bins and pieces. It also shows the filament, and how much of a 1 kg spool you'll use. When you need more than one spool, it shows the number of spools, rounded up to the next tenth. See [Filament and time estimates](./estimates).
 

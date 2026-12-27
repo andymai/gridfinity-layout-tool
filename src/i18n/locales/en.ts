@@ -7809,6 +7809,8 @@ const en: Record<string, string> = {
   'labels.row.empty': 'Add text for this label.',
   'labels.row.unsupportedText':
     'The label font has no letters for some of this text. Use Latin letters and digits.',
+  'labels.unsaved':
+    "This browser can't save the list. Download your labels before you close this page.",
   'labels.empty': 'No labels yet. Type or paste a list above.',
   'labels.loadingFonts': 'Loading fonts…',
   'labels.fontsFailed': 'The label fonts could not load. Check your connection.',

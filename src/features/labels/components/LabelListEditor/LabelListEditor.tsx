@@ -10,6 +10,7 @@ import {
   LABEL_LIST_MAX,
   LABEL_NAME_MAX_LENGTH,
   useLabelListStore,
+  useLabelListUnsaved,
 } from '../../store/labelListStore';
 import type { LabelEntry } from '../../store/labelListStore';
 import { parseLabelList } from '../../utils/parseLabelList';
@@ -26,6 +27,7 @@ export function LabelListEditor({ plans, measurer }: LabelListEditorProps) {
   const { entries, addEntries } = useLabelListStore(
     useShallow((state) => ({ entries: state.entries, addEntries: state.addEntries }))
   );
+  const unsaved = useLabelListUnsaved();
   const [draft, setDraft] = useState('');
   const [listFull, setListFull] = useState(false);
 
@@ -70,6 +72,12 @@ export function LabelListEditor({ plans, measurer }: LabelListEditorProps) {
           )}
         </div>
       </div>
+
+      {unsaved && (
+        <p role="status" className="text-xs text-warning">
+          {t('labels.unsaved')}
+        </p>
+      )}
 
       {entries.length === 0 ? (
         <p className="py-6 text-center text-sm text-content-tertiary">{t('labels.empty')}</p>

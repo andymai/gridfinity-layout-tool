@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { loadTestTypeMeasurer } from '@/test/testTypeMeasurer';
@@ -18,6 +18,10 @@ beforeAll(() => {
 beforeEach(() => {
   localStorage.clear();
   useLabelListStore.setState(initial, true);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 function plansFor(lengthMm: number): Map<string, LabelPlan> {
@@ -91,5 +95,38 @@ describe('LabelListEditor', () => {
     expect(useLabelListStore.getState().entries).toHaveLength(LABEL_LIST_MAX - 1);
     expect(screen.getByRole('status')).toHaveTextContent(`up to ${LABEL_LIST_MAX} labels`);
     expect(screen.getByRole('textbox', { name: 'Add labels' })).toHaveValue('a\nb');
+  });
+
+  it('adds pasted rows once and warns while the browser cannot save the list', async () => {
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    render(<LabelListEditor plans={new Map()} measurer={null} />);
+
+    await userEvent.click(screen.getByRole('textbox', { name: 'Add labels' }));
+    await userEvent.paste('Nuts');
+    await userEvent.click(screen.getByRole('button', { name: 'Add to list' }));
+
+    expect(screen.getByRole('textbox', { name: 'Add labels' })).toHaveValue('');
+    expect(useLabelListStore.getState().entries).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent("This browser can't save the list.");
+
+    full.mockRestore();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Label text' }), ' M4');
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('warns when the browser cannot save that the last label is gone', async () => {
+    useLabelListStore.getState().addEntries([{ name: 'Nuts', detail: '' }]);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    render(<LabelListEditor plans={new Map()} measurer={null} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove label' }));
+
+    expect(useLabelListStore.getState().entries).toEqual([]);
+    expect(screen.getByRole('status')).toHaveTextContent("This browser can't save the list.");
   });
 });

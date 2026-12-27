@@ -106,6 +106,11 @@ export const LABEL_PLATE_HEIGHT_MM = 11;
 export const LABEL_PLATE_THICKNESS_MM = 1.2;
 export const LABEL_PLATE_CORNER_RADIUS_MM = 0.5;
 
+/** Keeps a plate's text clear of its latch flanges. */
+export const LABEL_PLATE_TEXT_MARGIN_MM = 1.6;
+/** Readable band between the latch flanges: what both text and icon fill. */
+export const LABEL_PLATE_TEXT_BAND_MM = LABEL_PLATE_HEIGHT_MM - 2 * LABEL_PLATE_TEXT_MARGIN_MM;
+
 /**
  * Ceiling for plate text/icon depth (mm) — the filament-swap two-color
  * contract. Also the worst-case emboss proudness above the plate top, which

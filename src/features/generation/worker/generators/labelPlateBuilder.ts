@@ -34,6 +34,8 @@ import {
   LABEL_PLATE_LATCH_BAND_MM,
   LABEL_PLATE_LATCH_INSET_MM,
   LABEL_PLATE_LATCH_START_MM,
+  LABEL_PLATE_TEXT_BAND_MM,
+  LABEL_PLATE_TEXT_MARGIN_MM,
   LABEL_PLATE_THICKNESS_MM,
   LABEL_PLATE_V1_CAVITY_TOP_MM,
   LABEL_PLATE_V1_CAVITY_WIDTH_MM,
@@ -100,10 +102,8 @@ export interface LabelPlateBuildOptions {
 
 /** Gap between plates on the bed (mm). */
 const PLATE_GAP = 4;
-/** Keep text clear of the latch flanges. */
-const TEXT_MARGIN = 1.6;
-/** Readable band between the latch flanges — what both text and icon fill. */
-export const TEXT_BAND_MM = LABEL_PLATE_HEIGHT_MM - 2 * TEXT_MARGIN;
+const TEXT_MARGIN = LABEL_PLATE_TEXT_MARGIN_MM;
+export const TEXT_BAND_MM = LABEL_PLATE_TEXT_BAND_MM;
 
 /** The band between the latch flanges IS the readable area, so fill it with
  *  glyph ink rather than the font's ascender..descender band (~54% inked for an

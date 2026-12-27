@@ -6527,6 +6527,7 @@
   "whatsNew.action.openModal.labels": "Otwórz etykiety",
   "labels.row.empty": "Dodaj tekst do tej etykiety.",
   "labels.row.unsupportedText": "Czcionka etykiet nie ma liter dla części tego tekstu. Użyj liter łacińskich i cyfr.",
+  "labels.unsaved": "Ta przeglądarka nie może zapisać listy. Pobierz etykiety, zanim zamkniesz tę stronę.",
   "labels.fontsFailed": "Nie udało się wczytać czcionek etykiet. Sprawdź połączenie.",
   "labels.skippedCount": "Pominięte w pobieraniu: {count}",
   "seo.labels.title": "Etykiety do drukarki etykiet | Gridfinity Layout Tool",

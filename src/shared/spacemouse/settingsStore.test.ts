@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { blockLocalStorage } from '@/test/blockLocalStorage';
 import { DEFAULT_SETTINGS, SPACEMOUSE_SETTINGS_STORAGE_KEY } from './constants';
 import { useSpaceMouseStore } from './settingsStore';
 
@@ -8,6 +9,20 @@ beforeEach(() => {
     status: 'idle',
     deviceName: null,
   });
+});
+
+it('keeps the error of a save when the browser blocks storage', async () => {
+  const unblock = blockLocalStorage();
+  try {
+    vi.resetModules();
+    const store = await import('./settingsStore');
+    store.useSpaceMouseStore.getState().setSensitivity(2);
+
+    expect(store.useSpaceMouseStore.getState().settings.sensitivity).toBe(2);
+    expect(store.spaceMouseSaveError()).toBeInstanceOf(DOMException);
+  } finally {
+    unblock();
+  }
 });
 
 describe('the SpaceMouse opt-in', () => {
@@ -108,5 +123,16 @@ describe('useSpaceMouseStore', () => {
     // Passing null clears it.
     useSpaceMouseStore.getState().setConnection('idle', null);
     expect(useSpaceMouseStore.getState().deviceName).toBeNull();
+  });
+
+  it('tracks the connection while the browser cannot save the settings', () => {
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+
+    expect(() => useSpaceMouseStore.getState().setConnection('connecting')).not.toThrow();
+
+    full.mockRestore();
+    expect(useSpaceMouseStore.getState().status).toBe('connecting');
   });
 });
