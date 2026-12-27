@@ -1,0 +1,14 @@
+src/shared/hooks/useLabelPlateCounts.ts
+  h_b755e1950659f4 202-204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8e0b11ae8c89b9da31109f728799536e1b1c1615",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
