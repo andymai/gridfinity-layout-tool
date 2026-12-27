@@ -83,7 +83,6 @@ interface DesignSize {
 
 export type Placement = Partial<Pick<Bin, 'width' | 'depth' | 'height'>>;
 
-/** The cascade to the bins of a design, one after the other. `update` gives the layout after each. */
 function cascade(
   layout: Layout,
   { id, size, before }: DesignSize,
@@ -102,7 +101,6 @@ function cascade(
   );
 }
 
-/** With the checks and effects of a real edit: a bin that it refuses keeps its size. */
 export function updated(layout: Layout, bin: Bin, set: Placement): Layout {
   const after = resizedCopy(layout, bin.id, set);
   return isOk(after) ? after.value : layout;

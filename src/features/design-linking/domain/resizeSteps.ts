@@ -28,7 +28,6 @@ const undone = new Set<number>();
 /** Steps with a resize that is still being stored, which needs its record whatever the history holds. */
 const unsettled = new Map<number, number>();
 
-/** Keeps the records of a step until the returned function runs. */
 export function holdStep(step: number): () => void {
   unsettled.set(step, (unsettled.get(step) ?? 0) + 1);
   return () => {
