@@ -1,0 +1,59 @@
+apps/docs/layouts/drawer-setup.md
+  s_aa4b7d0016c241::t_4e1d54b088d908 107
+src/core/cqrs/changeSet/marginStep.ts
+  s_aa4b7d0016c241::t_9248562e9a67a0 8,71,75-76
+src/core/cqrs/changeSet/simulate.test.ts
+  s_aa4b7d0016c241::t_10a1524155267d 843-849,870,873-874,880
+src/features/bin-designer/components/panel/OverhangSection/usePlacementOverhang.test.ts
+  s_aa4b7d0016c241::t_7541bc177811a5 114,123-125,127
+src/features/bin-designer/components/panel/OverhangSection/usePlacementOverhang.ts
+  s_aa4b7d0016c241::t_21abfdac0971d7 29,41
+src/features/bin-inspector/components/Inspector/ExtendToMarginToggle/ExtendToMarginToggle.tsx
+  s_aa4b7d0016c241::t_9405ea9b2b1ea0 69
+src/features/grid-editor/components/Grid/Bin/BinOverhangExtension.test.tsx
+  s_8b91d2dc8d6915::t_7a5e8d44691cb4 209-227
+src/features/grid-editor/components/Grid/Bin/BinOverhangExtension.tsx
+  s_8b91d2dc8d6915::t_42e871036e22e9 20,24,71,100-106,109-117,120-121,131,134-135
+src/shared/utils/binShapeOutline.ts
+  s_8b91d2dc8d6915::t_00db78c22d3476 3,70-92
+src/shared/utils/drawerMargin.test.ts
+  s_8b91d2dc8d6915::t_ebb40a933c8392 293-318,321-324
+src/shared/utils/drawerMargin.ts
+  s_16e4c3aefa66e5::t_2fd5f9e38fc2cd 29,31,62-64,86,88-91,123,127,179,278-286,315-318
+src/shared/utils/marginEdit.test.ts
+  s_aa4b7d0016c241::t_5787c040eb65c4 156,163-165
+src/shared/utils/marginEdit.ts
+  s_aa4b7d0016c241::t_d6b329be4dd4f7 26-27,47,59,136-137,163-165,228,230
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c12f6d867340484e84a91ffde4e01ce4a43c5eae",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_8b91d2dc8d6915": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0ab296c2-50b5-4065-96b2-1aa001d7e821",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
