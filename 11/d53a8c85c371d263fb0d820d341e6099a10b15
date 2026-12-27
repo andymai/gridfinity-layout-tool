@@ -56,6 +56,11 @@ src/i18n/locales/pt-BR.json
   "git_ai_version": "1.7.7",
   "base_commit_sha": "11d53a8c85c371d263fb0d820d341e6099a10b15",
   "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  },
   "sessions": {
     "s_bc85724adbd064": {
       "agent_id": {
