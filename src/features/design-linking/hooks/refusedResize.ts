@@ -87,7 +87,9 @@ function putBackResized(event: Resize, isNewest: boolean, updateBin: UpdateBin):
   joinUndoStep(step, () => {
     const { bins } = useLayoutStore.getState().layout;
     const back = new Map(bins.filter(taken).map((bin) => [bin.id, before(bin)]));
-    if (isNewest && !leftLayout(event) && !back.has(binId)) {
+    const resized = bins.find((bin) => bin.id === binId);
+    const isUnlinked = resized !== undefined && resized.linkedDesignId !== linkedDesignId;
+    if (isNewest && !isUnlinked && !leftLayout(event) && !back.has(binId)) {
       back.set(binId, sizeBefore(to, { from: start.get(binId) ?? from, to }));
     }
     for (const [id, size] of back) {

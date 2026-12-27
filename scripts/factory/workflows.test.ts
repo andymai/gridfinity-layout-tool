@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
@@ -11,9 +19,17 @@ interface Workflow {
   jobs: Record<
     string,
     {
+      needs?: string | string[];
+      if?: string;
+      env?: Record<string, string>;
+      outputs?: Record<string, string>;
       steps?: {
         name?: string;
         id?: string;
+        if?: string;
+        uses?: string;
+        'continue-on-error'?: boolean;
+        shell?: string;
         run?: string;
         env?: Record<string, string>;
         with?: Record<string, string>;
@@ -125,6 +141,258 @@ describe('the worker step that installs subprocess isolation', () => {
     const { status, output } = runStep({ update: true, install: true, tools });
     expect(status).not.toBe(0);
     expect(output).toContain('bubblewrap or socat is not installed');
+  });
+});
+
+describe('the fallback account', () => {
+  const ROOT = join(import.meta.dirname, '../..');
+  const LIMITED = [
+    { type: 'assistant', error: 'rate_limit' },
+    { type: 'result', subtype: 'success', is_error: true, result: "You've hit your weekly limit" },
+  ];
+  const KEEP = 'Keep a copy of Node and the factory scripts';
+  const { work, 'work-fallback': workFallback, publish } = workflow('factory-worker.yml').jobs;
+  const triage = workflow('factory-intake.yml').jobs.triage?.steps ?? [];
+  const step = (steps: typeof triage, name: string) => steps.find((s) => s.name === name);
+  const agents = [
+    ['the worker', step(work?.steps ?? [], 'Check for a usage limit')],
+    ['intake', step(triage, 'Check for a usage limit')],
+  ] as const;
+
+  function check(run: string | undefined, { messages = LIMITED as unknown, result = '' }) {
+    const dir = mkdtempSync(join(tmpdir(), 'factory-limit-'));
+    try {
+      const output = join(dir, 'output');
+      const file = join(dir, 'execution.json');
+      writeFileSync(output, '');
+      writeFileSync(file, JSON.stringify(messages));
+      if (result) writeFileSync(join(dir, 'result.json'), result);
+      const script = (run ?? 'exit 1')
+        .replace('/usr/lib/factory/node', process.execPath)
+        .replace('/usr/lib/factory/scripts/', 'scripts/factory/');
+      const { status } = spawnSync('/bin/bash', ['-e', '-c', script], {
+        cwd: ROOT,
+        env: {
+          PATH: process.env.PATH,
+          GITHUB_REPOSITORY_OWNER: 'andymai',
+          GITHUB_OUTPUT: output,
+          EXECUTION_FILE: file,
+          FACTORY_DIR: dir,
+        },
+        encoding: 'utf8',
+      });
+      return { status, output: readFileSync(output, 'utf8') };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it.each(agents)('takes over from %s at a usage limit', (_name, limit) => {
+    expect(limit?.id).toBe('limit');
+    expect(check(limit?.run, {})).toMatchObject({ status: 0, output: 'limited=true\n' });
+  });
+
+  it.each(agents)('stays out after another failure of %s', (_name, limit) => {
+    const messages = [{ type: 'result', is_error: true, result: 'API Error: 500' }];
+    expect(check(limit?.run, { messages })).toMatchObject({ status: 0, output: '' });
+  });
+
+  it('keeps work that was ready before the limit', () => {
+    const result = JSON.stringify({ status: 'ready' });
+    expect(check(agents[0][1]?.run, { result })).toMatchObject({ status: 0, output: '' });
+  });
+
+  it('runs the same work in a clean job, with only the token changed', () => {
+    const steps = (job: typeof work) =>
+      (job?.steps ?? []).map((s) =>
+        s.name === 'Run the agent' ? { ...s, with: { ...s.with, claude_code_oauth_token: '' } } : s
+      );
+    expect(steps(workFallback)).toEqual(steps(work));
+    expect(workFallback?.outputs).toEqual(work?.outputs);
+    expect(workFallback?.needs).toBe('work');
+    expect(workFallback?.if).toContain("needs.work.outputs.limited == 'true'");
+    expect(work?.env?.CLAUDE_ACCOUNT).toBe('main');
+    expect(workFallback?.env).toEqual({ ...work?.env, CLAUDE_ACCOUNT: 'fallback' });
+  });
+
+  it('gives each worker job only its own token', () => {
+    const tokens = (job: typeof work) => JSON.stringify(job).match(/CLAUDE_CODE_OAUTH_TOKEN\w*/g);
+    expect(tokens(work)).toEqual(['CLAUDE_CODE_OAUTH_TOKEN']);
+    expect(tokens(workFallback)).toEqual(['CLAUDE_CODE_OAUTH_TOKEN_FALLBACK']);
+  });
+
+  it('runs no script from the work tree after the agent', () => {
+    for (const steps of [work?.steps ?? [], workFallback?.steps ?? []]) {
+      const names = steps.map((s) => s.name);
+      const after = steps.slice(names.indexOf('Run the agent') + 1);
+      expect(
+        after.filter((s) => /(?<!\/usr\/lib\/factory\/)scripts\/|pnpm/.test(s.run ?? ''))
+      ).toEqual([]);
+      expect(after.filter((s) => s.uses?.startsWith('./'))).toEqual([]);
+      // setup-pnpm installs the Node version that runs the .ts files.
+      const setup = steps.findIndex((s) => s.uses === './.github/actions/setup-pnpm');
+      expect(setup).toBeGreaterThan(-1);
+      expect(names.indexOf(KEEP)).toBeGreaterThan(setup);
+      expect(names.indexOf(KEEP)).toBeLessThan(names.indexOf('Start the work branch'));
+      for (const name of ['Report the session', 'Check for a usage limit']) {
+        expect(step(steps, name)?.run).toMatch(
+          /\s\/usr\/lib\/factory\/node \/usr\/lib\/factory\/scripts\/factory\.ts (session|limit) /
+        );
+      }
+    }
+  });
+
+  it('gives the steps after the agent none of its environment', () => {
+    for (const steps of [work?.steps ?? [], workFallback?.steps ?? []]) {
+      const after = steps.slice(steps.findIndex((s) => s.name === 'Run the agent') + 1);
+      expect(after.length).toBeGreaterThan(3);
+      for (const s of after) {
+        expect(s.env, s.name ?? s.uses).toMatchObject({
+          BASH_ENV: '',
+          LD_AUDIT: '',
+          LD_LIBRARY_PATH: '',
+          LD_PRELOAD: '',
+          NODE_EXTRA_CA_CERTS: '',
+          OPENSSL_CONF: '',
+        });
+        if (s.run === undefined) continue;
+        // -p also drops the options and the functions that the environment sets.
+        expect(s.shell, s.name).toBe('/usr/bin/bash -p --noprofile --norc -eo pipefail {0}');
+        if (s.run.trim() !== 'exit 1') expect(s.run).toContain('/usr/bin/env -i ');
+      }
+    }
+  });
+
+  it('bundles the new commits', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'factory-bundle-'));
+    const git = (...args: string[]): string =>
+      spawnSync(
+        'git',
+        [
+          '-c',
+          'user.name=t',
+          '-c',
+          'user.email=t@example.com',
+          '-c',
+          'commit.gpgsign=false',
+          ...args,
+        ],
+        { cwd: dir, encoding: 'utf8' }
+      ).stdout.trim();
+    const bundle = (start: string): { status: number | null; exists: boolean } => {
+      const { status } = spawnSync(
+        '/bin/bash',
+        ['-e', '-c', step(work?.steps ?? [], 'Bundle the commits')?.run ?? 'exit 1'],
+        {
+          cwd: dir,
+          env: { FACTORY_DIR: join(dir, 'out'), FACTORY_BRANCH: 'work', START_SHA: start },
+        }
+      );
+      return { status, exists: existsSync(join(dir, 'out/work.bundle')) };
+    };
+    try {
+      git('init', '--quiet', '--initial-branch=work');
+      git('commit', '--quiet', '--allow-empty', '-m', 'start');
+      const start = git('rev-parse', 'HEAD');
+      expect(bundle(start)).toEqual({ status: 0, exists: false });
+      git('commit', '--quiet', '--allow-empty', '-m', 'work');
+      expect(bundle(start)).toEqual({ status: 0, exists: true });
+      expect(git('bundle', 'list-heads', 'out/work.bundle')).toBe(
+        `${git('rev-parse', 'HEAD')} refs/heads/work`
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  describe('the kept copy of Node and the scripts', () => {
+    /** Runs the step in a folder of the test, with a stand-in for sudo and for the owner that stat reads. */
+    function keep({ owner = 'root', mode = 0o555 }) {
+      const dir = mkdtempSync(join(tmpdir(), 'factory-keep-'));
+      try {
+        const bin = join(dir, 'bin');
+        const lib = join(dir, 'lib');
+        mkdirSync(bin);
+        mkdirSync(lib);
+        for (const [tool, body] of [
+          ['sudo', 'exec "$@"'],
+          ['stat', `echo ${owner}`],
+        ]) {
+          writeFileSync(join(bin, tool), `#!/bin/sh\n${body}\n`);
+          chmodSync(join(bin, tool), 0o755);
+        }
+        const script = (step(work?.steps ?? [], KEEP)?.run ?? 'exit 1')
+          .replaceAll('/usr/lib/factory', join(lib, 'factory'))
+          .replace(
+            'for dir in / /usr /usr/lib ',
+            `chmod ${mode.toString(8)} ${join(lib, 'factory/scripts')} ${join(lib, 'factory')}\nfor dir in `
+          );
+        const { status, stdout } = spawnSync('/bin/bash', ['-e', '-c', script], {
+          cwd: ROOT,
+          env: { PATH: `${bin}:${process.env.PATH}` },
+          encoding: 'utf8',
+        });
+        const copied = spawnSync(
+          join(lib, 'factory/node'),
+          [join(lib, 'factory/scripts/factory.ts'), 'session', join(dir, 'none.json')],
+          { cwd: dir, env: { GITHUB_REPOSITORY_OWNER: 'andymai' }, encoding: 'utf8' }
+        );
+        return { status, stdout, copied: copied.stdout };
+      } finally {
+        spawnSync('/bin/chmod', ['-R', 'u+w', dir]);
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+
+    it('runs on its own', () => {
+      const { status, copied } = keep({});
+      expect(status).toBe(0);
+      expect(copied).toContain('The agent left no execution file.');
+    });
+
+    it.each([
+      ['belongs to another user', { owner: 'runner', mode: 0o555 }],
+      ['is open for writing', { owner: 'root', mode: 0o755 }],
+    ])('stops the run when a folder %s', (_name, folder) => {
+      const { status, stdout } = keep(folder);
+      expect(status).toBe(1);
+      expect(stdout).toContain('::error::');
+    });
+  });
+
+  it('always says whether main was merged, so no value of the first job stands in', () => {
+    expect(step(work?.steps ?? [], 'Start the work branch')?.run).toContain(
+      'echo "merged_main=${MERGE_MAIN:-false}" >> "$GITHUB_OUTPUT"'
+    );
+  });
+
+  it('publishes what the fallback job made', () => {
+    expect(publish?.needs).toEqual(['work', 'work-fallback']);
+    const env = step(publish?.steps ?? [], 'Open the PR and report on the issue')?.env;
+    for (const [name, output] of [
+      ['FACTORY_START_SHA', 'start_sha'],
+      ['FACTORY_MERGED_MAIN', 'merged_main'],
+      ['FACTORY_BASE_SHA', 'base_sha'],
+    ]) {
+      expect(env?.[name]).toBe(
+        `\${{ needs.work-fallback.outputs.${output} || needs.work.outputs.${output} }}`
+      );
+    }
+  });
+
+  it('triages again with the same prompt and settings', () => {
+    const first = step(triage, 'Triage the report');
+    const second = step(triage, 'Triage the report on the fallback account');
+    expect(second?.if).toBe("steps.limit.outputs.limited == 'true'");
+    expect(second?.env).toEqual({ CLAUDE_ACCOUNT: 'fallback' });
+    expect(first?.env).toBeUndefined();
+    expect({ uses: second?.uses, with: second?.with }).toEqual({
+      uses: first?.uses,
+      with: first?.with,
+    });
+    expect(first?.with?.claude_code_oauth_token).toBe(
+      "${{ env.CLAUDE_ACCOUNT != 'fallback' && secrets.CLAUDE_CODE_OAUTH_TOKEN || secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK }}"
+    );
   });
 });
 
