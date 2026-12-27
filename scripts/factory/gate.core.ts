@@ -23,7 +23,7 @@ export const MERGEABLE_RETRY_MIN = 5;
 /** A rerun that the gate's token starts may start no workflow_run event when it ends, so the gate looks again while checks run. */
 export const RERUN_WAKE_MIN = 20;
 
-const BUSY: ReadonlySet<string> = new Set([LABEL.fix, LABEL.fixing, LABEL.handoff]);
+const BUSY: ReadonlySet<string> = new Set([LABEL.fix, LABEL.fixing, LABEL.handoff, LABEL.waiting]);
 export const isBusy = (labels: readonly string[]): boolean => labels.some((l) => BUSY.has(l));
 const FAILED: ReadonlySet<string> = new Set([
   'failure',

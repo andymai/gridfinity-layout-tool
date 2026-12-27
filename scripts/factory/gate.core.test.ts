@@ -342,7 +342,7 @@ describe('nextAction', () => {
     const rejected = { greptile: 'rejected' } as const;
     expect(nextAction(input({ ...rejected, agent: false }))).toEqual({ kind: 'none' });
     expect(nextAction(input({ ...rejected, enabled: false }))).toEqual({ kind: 'none' });
-    for (const label of [LABEL.fix, LABEL.fixing, LABEL.handoff]) {
+    for (const label of [LABEL.fix, LABEL.fixing, LABEL.handoff, LABEL.waiting]) {
       expect(nextAction(input({ ...rejected, labels: [label] }))).toEqual({ kind: 'none' });
     }
   });

@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPull, mainFailingChecks, searchAgentPulls, swapLabel } from './github.ts';
+import {
+  countRounds,
+  createPull,
+  mainFailingChecks,
+  searchAgentPulls,
+  swapLabel,
+} from './github.ts';
 
 const calls = vi.hoisted((): string[][] => []);
 const tokens = vi.hoisted((): (string | undefined)[] => []);
@@ -34,6 +40,23 @@ describe('swapLabel', () => {
       ['api', '-X', 'POST', 'repos/owner/repo/issues/7/labels', '-f', 'labels[]=factory:fixing'],
       ['api', '-X', 'DELETE', 'repos/owner/repo/issues/7/labels/factory%3Afix'],
     ]);
+  });
+});
+
+describe('countRounds', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    reply.mockReset();
+  });
+
+  it('leaves out a round that ended in a wait', () => {
+    vi.stubEnv('GITHUB_REPOSITORY', 'owner/repo');
+    reply.mockImplementation((args) => {
+      const waiting = args.some((arg) => arg.includes('factory:waiting'));
+      const hours = waiting ? ['12'] : ['11', '13', '15'];
+      return hours.map((hour) => JSON.stringify(`2026-12-27T${hour}:00:00Z`)).join('\n');
+    });
+    expect(countRounds(7, 'factory:fixing')).toBe(2);
   });
 });
 

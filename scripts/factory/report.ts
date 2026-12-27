@@ -27,6 +27,7 @@ import {
   type Waiting,
 } from './report.core.ts';
 import {
+  countRounds,
   env,
   gh,
   ghJson,
@@ -37,6 +38,7 @@ import {
   listIssues,
   note,
   repo,
+  roundTimes,
   searchAgentPulls,
 } from './github.ts';
 
@@ -102,7 +104,7 @@ function gather(config: FactoryConfig, now: Date): ReportData {
   const merged: MergedPr[] = searchAgentPulls(`is:merged merged:${range}`).map((pr) => ({
     number: pr,
     files: ghLines<string>(`repos/${repo()}/pulls/${pr}/files?per_page=100`, '.[].filename'),
-    fixRounds: labeledTimes(pr, LABEL.fixing).length,
+    fixRounds: countRounds(pr, LABEL.fixing),
     handedOff: labeledTimes(pr, LABEL.handoff).length > 0,
     outsideCommit: ghLines<string>(
       `repos/${repo()}/pulls/${pr}/commits?per_page=100`,
@@ -143,7 +145,10 @@ function gather(config: FactoryConfig, now: Date): ReportData {
     opened: searchAgentPulls(`created:${range}`).length,
     merged,
     closedUnmerged: searchAgentPulls(`is:closed is:unmerged closed:${range}`).length,
-    fixRounds: countLabeled(LABEL.fixing),
+    fixRounds: touched.reduce(
+      (n, pr) => n + roundTimes(pr, LABEL.fixing).filter(inWindow).length,
+      0
+    ),
     handoffs: countLabeled(LABEL.handoff),
     reverted: revertedPrs(subjects, agentPrs),
     intake: {

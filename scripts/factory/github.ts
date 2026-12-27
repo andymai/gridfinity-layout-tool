@@ -11,6 +11,7 @@ import { errorFingerprint, intakeSource } from './intake.core.ts';
 import {
   LABEL,
   parseDependsOn,
+  workedRounds,
   type FactoryConfig,
   type IssueDetail,
   type IssueSummary,
@@ -153,6 +154,11 @@ export function labeledTimes(issue: number, label: string): string[] {
     `.[] | select(.event == "labeled" and .label.name == ${JSON.stringify(label)}) | .created_at`
   );
 }
+
+export const roundTimes = (item: number, label: string): string[] =>
+  workedRounds(labeledTimes(item, label), labeledTimes(item, LABEL.waiting));
+
+export const countRounds = (item: number, label: string): number => roundTimes(item, label).length;
 
 export function listReviews(pr: number): Review[] {
   return ghLines<Review>(
