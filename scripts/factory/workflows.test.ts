@@ -270,8 +270,12 @@ describe('the fallback account', () => {
       const script = join(dir, 'step.sh');
       writeFileSync(script, 'echo ran\n');
       const shell = step(work?.steps ?? [], 'Bundle the commits')?.shell ?? '';
-      const [bash = '', ...options] = shell.replace('{0}', script).split(' ');
-      const { status, stdout, stderr } = spawnSync(bash, options, { env: {}, encoding: 'utf8' });
+      const options = shell.replace('{0}', script).split(' ').slice(1);
+      // macOS has no /usr/bin/bash.
+      const { status, stdout, stderr } = spawnSync('/bin/bash', options, {
+        env: {},
+        encoding: 'utf8',
+      });
       expect({ status, stdout, stderr }).toEqual({ status: 0, stdout: 'ran\n', stderr: '' });
     } finally {
       rmSync(dir, { recursive: true, force: true });
