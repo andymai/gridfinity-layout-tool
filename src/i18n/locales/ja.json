@@ -5802,7 +5802,7 @@
   "settings.general.installApp": "アプリのインストール",
   "settings.general.installAppHint": "Layout Tool を専用ウィンドウで実行し、Dock、タスクバー、ホーム画面にアイコンを置けます。",
   "settings.general.installAppInstalled": "インストール済みのアプリを使用しています。",
-  "settings.general.installAppInstalledInBrowser": "このブラウザにアプリがインストールされています。アイコンから開いてください。",
+  "settings.general.installAppInstalledInBrowser": "以前、このブラウザからアプリをインストールしました。アイコンから開いてください。削除した場合は、ブラウザのメニューからもう一度インストールしてください。",
   "settings.general.installAppManual": "インストールするには、ブラウザのメニューにあるインストールコマンドを使ってください。すべてのブラウザにあるわけではありません。",
   "settings.general.startIn": "起動時に開く",
   "settings.general.startInHint": "新しいタブやウィンドウでアプリを開いたときに表示するツールです。",

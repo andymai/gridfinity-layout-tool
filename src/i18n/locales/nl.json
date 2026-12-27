@@ -5984,7 +5984,7 @@
   "settings.general.installApp": "App-installatie",
   "settings.general.installAppHint": "Gebruik Layout Tool in een eigen venster, met een pictogram in het Dock, op de taakbalk of op het beginscherm.",
   "settings.general.installAppInstalled": "Je gebruikt de geïnstalleerde app.",
-  "settings.general.installAppInstalledInBrowser": "De app is in deze browser geïnstalleerd. Open de app via het pictogram.",
+  "settings.general.installAppInstalledInBrowser": "Je hebt de app vanuit deze browser geïnstalleerd. Open de app via het pictogram. Heb je de app verwijderd? Installeer de app dan opnieuw via het menu van je browser.",
   "settings.general.installAppManual": "Gebruik om te installeren de installatieopdracht in het menu van je browser. Niet elke browser heeft er een.",
   "settings.general.startIn": "Starten in",
   "settings.general.startInHint": "Het gereedschap dat opent als je de app in een nieuw tabblad of venster opent.",

@@ -5751,7 +5751,7 @@
   "settings.general.installApp": "აპის ინსტალაცია",
   "settings.general.installAppHint": "გაუშვით Layout Tool ცალკე ფანჯარაში, ხატულით Dock-ში, ამოცანების პანელზე ან მთავარ ეკრანზე.",
   "settings.general.installAppInstalled": "თქვენ იყენებთ დაყენებულ აპს.",
-  "settings.general.installAppInstalledInBrowser": "აპი დაყენებულია ამ ბრაუზერში. გახსენით მისი ხატულიდან.",
+  "settings.general.installAppInstalledInBrowser": "თქვენ დააყენეთ აპი ამ ბრაუზერიდან. გახსენით მისი ხატულიდან. თუ წაშალეთ, ხელახლა დააყენეთ ბრაუზერის მენიუდან.",
   "settings.general.installAppManual": "დასაყენებლად გამოიყენეთ დაყენების ბრძანება ბრაუზერის მენიუში. ყველა ბრაუზერს არ აქვს.",
   "settings.general.startIn": "გაშვებისას გახსნა",
   "settings.general.startInHint": "ხელსაწყო, რომელიც იხსნება, როცა აპს ახალ ჩანართში ან ფანჯარაში ხსნით.",
