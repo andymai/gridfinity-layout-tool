@@ -17,7 +17,6 @@
  * long-open tab still holds a ref to (in its undo history, say).
  */
 
-import type { IDBPDatabase } from 'idb';
 import { createDbAccessor } from '@/core/storage';
 import type { DbAccessor } from '@/core/storage';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
@@ -55,11 +54,11 @@ export const MESH_USE_REFRESH_MS = 24 * 60 * 60 * 1000;
 
 const MEMORY_BUDGET_BYTES = 16 * 1024 * 1024;
 
-let accessor: DbAccessor<IDBPDatabase | null> | null = null;
+let accessor: DbAccessor | null = null;
 
 // Made on first use: the storage barrel reaches this module again through the
 // share and archive services, so the factory may be unbound while it loads.
-function db(): DbAccessor<IDBPDatabase | null> {
+function db(): DbAccessor {
   return (accessor ??= createDbAccessor({
     name: DB_NAME,
     version: DB_VERSION,
@@ -71,7 +70,6 @@ function db(): DbAccessor<IDBPDatabase | null> {
         database.createObjectStore(META_STORE, { keyPath: 'hash' });
       }
     },
-    onUnavailable: () => null,
   }));
 }
 
@@ -153,7 +151,7 @@ export async function putMeshFile(bytes: Uint8Array<ArrayBuffer>): Promise<strin
   try {
     const hash = await sha256Hex(bytes);
     const arrived = await db().run(async (database) => {
-      if (!database || isAppDataCleared()) return null;
+      if (isAppDataCleared()) return null;
       const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
       const files = tx.objectStore(FILES_STORE);
       const isNew = (await files.getKey(hash)) === undefined;
@@ -186,7 +184,7 @@ export async function putMeshFile(bytes: Uint8Array<ArrayBuffer>): Promise<strin
 async function writeUse(hashes: readonly string[], now: number): Promise<void> {
   if (hashes.length === 0 || !hasIndexedDb()) return;
   const restored = await db().run(async (database) => {
-    if (!database || isAppDataCleared()) return null;
+    if (isAppDataCleared()) return null;
     // Read and write in one transaction, so another tab's sweep lands wholly
     // before it (the file reads as missing and is stored again) or after it.
     const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
@@ -254,7 +252,6 @@ export async function readMeshFile(hash: string): Promise<Uint8Array<ArrayBuffer
   }
   if (!hasIndexedDb()) return null;
   const database = await db().get();
-  if (!database) throw new Error('The mesh file store did not open');
   const stored = (await database.get(FILES_STORE, hash)) as StoredMeshFile | undefined;
   if (!stored) return null;
   remember(hash, stored.bytes);
@@ -277,7 +274,6 @@ export async function hasMeshFile(hash: string): Promise<boolean> {
   if (!hasIndexedDb()) return false;
   try {
     const database = await db().get();
-    if (!database) return false;
     return (await database.getKey(FILES_STORE, hash)) !== undefined;
   } catch {
     return false;
@@ -309,7 +305,6 @@ export async function removeUnreferencedMeshFiles(referenced: ReadonlySet<string
 async function deleteUnusedSince(time: number, referenced: ReadonlySet<string>): Promise<string[]> {
   if (!hasIndexedDb()) return [];
   const doomed = await db().run(async (database) => {
-    if (!database) throw new Error('The mesh file store did not open');
     const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
     const metas = (await tx.objectStore(META_STORE).getAll()) as MeshFileMeta[];
     const hashes = metas

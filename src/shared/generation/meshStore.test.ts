@@ -115,6 +115,19 @@ describe('getMeshFile', () => {
       expect(await getMeshFile(hash)).toBeNull();
     }
   );
+
+  it('opens the store again after an open that failed', async () => {
+    const bytes = bytesOf(5);
+    const hash = (await putMeshFile(bytes)) ?? '';
+    __resetMeshStoreForTests();
+    const open = vi.spyOn(indexedDB, 'open').mockImplementationOnce(() => {
+      throw new Error('no database');
+    });
+    await expect(readMeshFile(hash)).rejects.toThrow('no database');
+
+    expect(await readMeshFile(hash)).toEqual(bytes);
+    expect(open).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('sweepMeshFiles', () => {
@@ -244,7 +257,7 @@ describe('a long-open page keeps the files it uses', () => {
     });
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     expect(await sweepMeshFiles(new Set(), Infinity)).toEqual([]);
-    await expect(removeUnreferencedMeshFiles(new Set())).rejects.toThrow('did not open');
+    await expect(removeUnreferencedMeshFiles(new Set())).rejects.toThrow('no database');
   });
 
   it('renews every file it used when refreshed, read or not', async () => {
