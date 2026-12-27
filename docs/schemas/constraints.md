@@ -46,7 +46,7 @@ bounded at 0 and 100, fractions at 0 and 1, and counts at 1.
 | Constant                       | Value  | Bounds                                                                                                                                                                  |
 | ------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MAX_COMPARTMENT_GRID`         | `12`   | `CompartmentConfig.cols` (maximum), `CompartmentConfig.rows` (maximum), `StashedCompartment.h` (maximum), `StashedCompartment.w` (maximum)                              |
-| `MAX_COMPARTMENT_THICKNESS`    | `2.4`  | `CompartmentConfig.thickness` (maximum)                                                                                                                                 |
+| `MAX_COMPARTMENT_THICKNESS`    | `2.6`  | `CompartmentConfig.thickness` (maximum)                                                                                                                                 |
 | `MAX_DIMENSION`                | `50`   | `BinParams.depth` (maximum), `BinParams.width` (maximum)                                                                                                                |
 | `MAX_DIVIDER_CLEARANCE`        | `0.3`  | `DividerPieceConfig.clearance` (maximum)                                                                                                                                |
 | `MAX_DIVIDER_OFFSET_MM`        | `3000` | `DividerOverride.offsetEnd` (maximum), `DividerOverride.offsetStart` (maximum)                                                                                          |
@@ -79,7 +79,7 @@ bounded at 0 and 100, fractions at 0 and 1, and counts at 1.
 | `MAX_TAPER`                    | `42`   | `MarginTaper.flare` (maximum), `WallTaperConfig.back` (maximum), `WallTaperConfig.front` (maximum), `WallTaperConfig.left` (maximum), `WallTaperConfig.right` (maximum) |
 | `MAX_TAPER_BAND`               | `1100` | `MarginTaper.bandHeight` (maximum), `WallTaperConfig.bandHeight` (maximum)                                                                                              |
 | `MAX_WALL_HEIGHT_MM`           | `1100` | `AccentBandConfig.heightMm` (maximum), `CompartmentConfig.dividerHeight.oneOf.0` (maximum), `CutoutConfig.topOffset` (maximum)                                          |
-| `MAX_WALL_THICKNESS`           | `2.4`  | `BinParams.wallThickness` (maximum)                                                                                                                                     |
+| `MAX_WALL_THICKNESS`           | `2.6`  | `BinParams.wallThickness` (maximum)                                                                                                                                     |
 | `MIN_COMPARTMENT_GRID`         | `1`    | `CompartmentConfig.cols` (minimum), `CompartmentConfig.rows` (minimum)                                                                                                  |
 | `MIN_COMPARTMENT_THICKNESS`    | `0.4`  | `CompartmentConfig.thickness` (minimum)                                                                                                                                 |
 | `MIN_DIMENSION`                | `0.5`  | `BinParams.depth` (minimum), `BinParams.width` (minimum)                                                                                                                |

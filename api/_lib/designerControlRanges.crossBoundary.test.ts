@@ -13,7 +13,10 @@ import { PULL_TAB_RANGES } from './designerPullTabValidation.js';
 
 import { CONSTRAINTS as APP_CONSTRAINTS } from '../../src/core/constants.js';
 import { DEFAULT_BIN_PARAMS } from '../../src/features/bin-designer/constants/defaults.js';
-import { DESIGNER_CONSTRAINTS } from '../../src/features/bin-designer/constants/gridfinity.js';
+import {
+  DESIGNER_CONSTRAINTS,
+  WALL_THICKNESS_OPTIONS,
+} from '../../src/features/bin-designer/constants/gridfinity.js';
 import { DEFAULT_TRAY_BOTTOM } from '../../src/features/bin-designer/types/base.js';
 import { DEFAULT_CUTOUT_SPACING } from '../../src/features/bin-designer/types/cutout.js';
 import type { BinParams } from '../../src/features/bin-designer/types/index.js';
@@ -102,6 +105,35 @@ describe('the farthest value of a control whose range grows with the bin', () =>
     expect(
       refusal({ ...tallest, featureColors: { ...tallest.featureColors, [band]: accent } })
     ).toBeNull();
+  });
+});
+
+describe('the thickest option of the wall and divider sliders', () => {
+  const thickest = Math.max(...WALL_THICKNESS_OPTIONS);
+
+  it('accepts it as the divider', () => {
+    expect(
+      refusal({
+        ...DEFAULT_BIN_PARAMS,
+        compartments: { ...DEFAULT_BIN_PARAMS.compartments, thickness: thickest },
+      })
+    ).toBeNull();
+  });
+
+  it('accepts it as the outer wall', () => {
+    expect(refusal({ ...DEFAULT_BIN_PARAMS, wallThickness: thickest })).toBeNull();
+  });
+
+  it('accepts a 2.6 mm divider and refuses a 2.7 mm one', () => {
+    const divider = (thickness: number): string | null =>
+      refusal({
+        ...DEFAULT_BIN_PARAMS,
+        compartments: { ...DEFAULT_BIN_PARAMS.compartments, thickness },
+      });
+    expect([divider(2.6), divider(2.7)]).toEqual([
+      null,
+      `compartments.thickness must be ${DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_THICKNESS}-2.6`,
+    ]);
   });
 });
 
@@ -283,6 +315,14 @@ describe('a number that the published schema permits', () => {
   it('starts from a design that the server accepts', () => {
     expect(refusal(FULL_DESIGN)).toBeNull();
   });
+
+  it.each(['wallThickness', 'compartments.thickness'])(
+    'reaches the thickest slider option in %s',
+    (path) => {
+      const field = fields.find((candidate) => candidate.path === path);
+      expect(field && extremes(field)[1]).toBe(Math.max(...WALL_THICKNESS_OPTIONS));
+    }
+  );
 
   it('has an entry in each list that holds numbers', () => {
     expect(fields.filter(({ path }) => path.includes('*'))).toEqual([]);

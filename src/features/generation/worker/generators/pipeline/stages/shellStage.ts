@@ -240,10 +240,6 @@ export const shellStage: PipelineStage = {
             buildTopShape(
               params.width,
               params.depth,
-              // False here for every legal tile — the slab is at most
-              // `MAX_WALL_THICKNESS` thick, short of the support's reach — but read
-              // from the shared flag rather than hardcoded, so the rule lives in
-              // one place and a thicker slab would be allowed a support on merit.
               dim.lipHasSupport,
               pitch,
               params.cellMask,
