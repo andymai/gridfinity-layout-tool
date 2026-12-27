@@ -11,9 +11,12 @@
  * Coordination contract:
  *  - **Sync**: signed-in users wait for the sync store to leave `'syncing'`
  *    (and have a `lastSyncedAt`). Anonymous / signed-out users start immediately.
- *  - **Live work**: the shared bridge is single-flight. Whenever the designer's
- *    `generationStatus === 'generating'`, the next thumbnail tick yields and
- *    resumes when status clears.
+ *  - **Live work**: the shared bridge is single-flight. While the designer or a
+ *    design preview builds, the next thumbnail tick yields and resumes when it
+ *    ends. A build that takes the bridge from a render sends that design back to
+ *    the end of the queue.
+ *  - **Saves**: a design can change while it waits or renders, so each try reads
+ *    it from storage, which takes a picture only of the params it still holds.
  *  - **Tab hidden**: paused. `requestIdleCallback` already deprioritises hidden
  *    tabs, but the explicit gate avoids weird half-stalled batches.
  *  - **Bridge lifecycle**: acquired once for the whole batch, released at end,
@@ -31,11 +34,11 @@ import { bridgeManager } from '@/shared/generation/bridge';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useSyncStatusStore } from '@/core/sync/status';
-import { useDesignerStore } from '../store';
-import { listDesigns, updateDesignThumbnail } from '../storage/DesignerStorage';
+import { listDesigns, loadDesign, updateDesignThumbnail } from '../storage/DesignerStorage';
 import { registerDesign, loadRegistry, refreshRegistryEntries } from '../store/customBinRegistry';
 import { updateThumbnailCache } from './useDesignThumbnail';
 import { readPreviewColor } from './usePreviewColor';
+import { editorBuilding, PREEMPTED_BY_EDITOR } from '../utils/editorIdle';
 import { THUMBNAIL_VERSION } from '../types';
 import type { SavedDesign } from '../types';
 
@@ -128,8 +131,7 @@ interface GateSnapshot {
 
 function readGates(): GateSnapshot {
   const tabHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
-  const generating = useDesignerStore.getState().generation.status === 'generating';
-  return { tabHidden, generating };
+  return { tabHidden, generating: editorBuilding() };
 }
 
 /**
@@ -173,7 +175,8 @@ async function runBatch(
   // Acquire the bridge once for the whole batch; release in finally.
   await bridgeManager.acquire();
   try {
-    for (const design of designs) {
+    const queue = [...designs];
+    for (let design = queue.shift(); design; design = queue.shift()) {
       if (signal.aborted) break;
       // Non-bin kinds have no flat `params`; skip thumbnailing for now.
       if (!design.params) continue;
@@ -190,11 +193,23 @@ async function runBatch(
         break;
       }
 
+      const loaded = await loadDesign(design.id);
+      if (!isOk(loaded)) {
+        failed += 1;
+        continue;
+      }
+      const { params } = loaded.value;
+      if (!params || !needsRegen(loaded.value)) continue;
+
       const color = readPreviewColor();
       // `regenerateThumbnail` returns `null` when `signal` aborts mid-flight,
       // so the `if (!thumbnail) continue` arm covers both render failure and
       // mid-batch unmount — no extra abort check needed.
-      const thumbnail = await regenerateThumbnail(design.params, { signal, color });
+      const thumbnail = await regenerateThumbnail(params, { signal, color });
+      if (thumbnail === PREEMPTED_BY_EDITOR) {
+        queue.push(design);
+        continue;
+      }
       if (!thumbnail) {
         failed += 1;
         continue;
@@ -203,15 +218,21 @@ async function runBatch(
       // IndexedDB write is non-cancellable but fast (~ms); finishing it even
       // after abort is harmless — the registered thumbnail just becomes
       // available to the next session.
-      const writeResult = await updateDesignThumbnail(design.id, thumbnail);
+      const writeResult = await updateDesignThumbnail(design.id, thumbnail, params);
       if (!isOk(writeResult)) {
         failed += 1;
         continue;
       }
+      const stored = writeResult.value;
+      // Refused: the design was saved again during the render.
+      if (needsRegen(stored)) {
+        queue.push(design);
+        continue;
+      }
 
       regenerated += 1;
-      registerDesign(writeResult.value);
-      updateThumbnailCache(design.id, thumbnail);
+      registerDesign(stored);
+      updateThumbnailCache(design.id, stored.thumbnail);
 
       // Yield to the event loop between designs so user input doesn't pile up.
       await new Promise<void>((resolve) => scheduleIdle(resolve));
