@@ -89,7 +89,7 @@ Want the update at once? Look at the version button at the bottom of the side pa
 
 If the button shows only the version number, you have the newest version that your browser found. Click the button to see what changed in recent versions. To see a summary after each update, turn on <Ui k="settings.general.showUpdateSummaries" /> in Settings > <Ui k="settings.tabs.general" />.
 
-Once in a while, a stored copy of the app fails to load after an update. The app then clears that copy and loads the newest version from the server. It does this one time for each tab, so a damaged version can't get stuck in a reload loop.
+Once in a while, a stored copy of the app fails to load after an update. The app then clears that copy and loads the newest version from the server. In one tab, it does this at most one time in 10 minutes for the same version, so a damaged version can't get stuck in a reload loop. When a newer version comes, the app can do it again at once.
 
 ::: info
 A self-hosted copy of the Layout Tool on plain HTTP cannot install or work offline. Use HTTPS or `localhost`. See [Use HTTPS](../reference/self-hosting#use-https).
