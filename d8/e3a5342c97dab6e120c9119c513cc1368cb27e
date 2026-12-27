@@ -1,0 +1,35 @@
+src/features/generation/worker/generators/__kernel-tests__/hingeSwing.ts
+  s_16e4c3aefa66e5::t_2073d6766154de 165,167-169
+src/features/generation/worker/generators/__kernel-tests__/slideLidSeating.ts
+  s_16e4c3aefa66e5::t_12a2744338cd9c 158,172-174,340,359,361,367,459,477,479,485
+src/features/generation/worker/generators/baseplateMarginKey.scenario.test.ts
+  s_16e4c3aefa66e5::t_e86c69f76a4158 157
+src/features/generation/worker/generators/binExporter.slideTray.test.ts
+  s_16e4c3aefa66e5::t_62c2067f50d19f 473
+src/features/generation/worker/generators/connectorKeyFit.test.ts
+  s_16e4c3aefa66e5::t_5eed4bb3ce3217 46,48-50
+src/features/generation/worker/generators/dividerSplit.test.ts
+  s_16e4c3aefa66e5::t_861f8c6bae4655 26-27,33,59-61
+src/features/generation/worker/generators/dovetailSocketInterference.test.ts
+  s_16e4c3aefa66e5::t_a996f2d3b14c9c 90-92
+src/features/generation/worker/generators/hingeSwing.scenario.test.ts
+  s_16e4c3aefa66e5::t_6efc3c72930be6 967,1022
+src/features/generation/worker/generators/slottedLipPocket.kernel.test.ts
+  s_16e4c3aefa66e5::t_060b94e0f4261c 43-44,47-48,84-87,109,133-137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d8e3a5342c97dab6e120c9119c513cc1368cb27e",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
