@@ -1,0 +1,29 @@
+src/features/ask-ai/utils/chatHistory.ts
+  s_16e4c3aefa66e5::t_2d809e8a2fee0e 5
+src/features/baseplate/storage/BaseplateStorage.ts
+  s_16e4c3aefa66e5::t_d4bf523d74e886 9
+src/features/baseplate/utils/exportCache.ts
+  s_16e4c3aefa66e5::t_2b65db9e78985d 26
+src/features/bin-designer/storage/designerDb.ts
+  s_16e4c3aefa66e5::t_d331f614fdf04a 11
+src/shared/generation/meshPersistence.ts
+  s_16e4c3aefa66e5::t_1192968c65dfa5 20
+src/shared/generation/meshStore.ts
+  s_16e4c3aefa66e5::t_b964723725cf75 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b719bc0697c14981c1c445b394e3b5a2f02d23a9",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
