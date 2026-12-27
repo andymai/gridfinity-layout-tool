@@ -21,6 +21,7 @@ interface Workflow {
         if?: string;
         uses?: string;
         'continue-on-error'?: boolean;
+        shell?: string;
         run?: string;
         env?: Record<string, string>;
         with?: Record<string, string>;
@@ -141,6 +142,7 @@ describe('the fallback account', () => {
     { type: 'assistant', error: 'rate_limit' },
     { type: 'result', subtype: 'success', is_error: true, result: "You've hit your weekly limit" },
   ];
+  const KEEP = 'Keep a copy of Node and the factory scripts';
   const { work, 'work-fallback': workFallback, publish } = workflow('factory-worker.yml').jobs;
   const triage = workflow('factory-intake.yml').jobs.triage?.steps ?? [];
   const step = (steps: typeof triage, name: string) => steps.find((s) => s.name === name);
@@ -157,7 +159,9 @@ describe('the fallback account', () => {
       writeFileSync(output, '');
       writeFileSync(file, JSON.stringify(messages));
       if (result) writeFileSync(join(dir, 'result.json'), result);
-      const script = (run ?? 'exit 1').replace('/opt/factory/', 'scripts/factory/');
+      const script = (run ?? 'exit 1')
+        .replace('/usr/lib/factory/node', 'node')
+        .replace('/usr/lib/factory/scripts/', 'scripts/factory/');
       const { status } = spawnSync('/bin/bash', ['-e', '-c', script], {
         cwd: ROOT,
         env: {
@@ -213,12 +217,75 @@ describe('the fallback account', () => {
     for (const steps of [work?.steps ?? [], workFallback?.steps ?? []]) {
       const names = steps.map((s) => s.name);
       const after = steps.slice(names.indexOf('Run the agent') + 1);
-      expect(after.filter((s) => /scripts\/|pnpm/.test(s.run ?? ''))).toEqual([]);
+      expect(
+        after.filter((s) => /(?<!\/usr\/lib\/factory\/)scripts\/|pnpm/.test(s.run ?? ''))
+      ).toEqual([]);
       expect(after.filter((s) => s.uses?.startsWith('./'))).toEqual([]);
-      expect(names.indexOf('Keep a copy of the factory scripts')).toBeLessThan(
-        names.indexOf('Start the work branch')
-      );
+      // setup-pnpm installs the Node version that runs the .ts files.
+      const setup = steps.findIndex((s) => s.uses === './.github/actions/setup-pnpm');
+      expect(setup).toBeGreaterThan(-1);
+      expect(names.indexOf(KEEP)).toBeGreaterThan(setup);
+      expect(names.indexOf(KEEP)).toBeLessThan(names.indexOf('Start the work branch'));
+      for (const name of ['Report the session', 'Check for a usage limit']) {
+        expect(step(steps, name)?.shell).toMatch(/^\/usr\/bin\/bash /);
+        expect(step(steps, name)?.run).toMatch(/^\/usr\/lib\/factory\/node \/usr\/lib\/factory\//);
+      }
     }
+  });
+
+  describe('the kept copy of Node and the scripts', () => {
+    /** Runs the step in a folder of the test, with a stand-in for sudo and for the owner that stat reads. */
+    function keep({ owner = 'root', mode = 0o555 }) {
+      const dir = mkdtempSync(join(tmpdir(), 'factory-keep-'));
+      try {
+        const bin = join(dir, 'bin');
+        const lib = join(dir, 'lib');
+        mkdirSync(bin);
+        mkdirSync(lib);
+        for (const [tool, body] of [
+          ['sudo', 'exec "$@"'],
+          ['stat', `echo ${owner}`],
+        ]) {
+          writeFileSync(join(bin, tool), `#!/bin/sh\n${body}\n`);
+          chmodSync(join(bin, tool), 0o755);
+        }
+        const script = (step(work?.steps ?? [], KEEP)?.run ?? 'exit 1')
+          .replaceAll('/usr/lib/factory', join(lib, 'factory'))
+          .replace(
+            'for dir in / /usr /usr/lib ',
+            `chmod ${mode.toString(8)} ${join(lib, 'factory/scripts')} ${join(lib, 'factory')}\nfor dir in `
+          );
+        const { status, stdout } = spawnSync('/bin/bash', ['-e', '-c', script], {
+          cwd: ROOT,
+          env: { PATH: `${bin}:${process.env.PATH}` },
+          encoding: 'utf8',
+        });
+        const copied = spawnSync(
+          join(lib, 'factory/node'),
+          [join(lib, 'factory/scripts/factory.ts'), 'session', join(dir, 'none.json')],
+          { cwd: dir, env: { GITHUB_REPOSITORY_OWNER: 'andymai' }, encoding: 'utf8' }
+        );
+        return { status, stdout, copied: copied.stdout };
+      } finally {
+        spawnSync('/bin/chmod', ['-R', 'u+w', dir]);
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+
+    it('runs on its own', () => {
+      const { status, copied } = keep({});
+      expect(status).toBe(0);
+      expect(copied).toContain('The agent left no execution file.');
+    });
+
+    it.each([
+      ['belongs to another user', { owner: 'runner', mode: 0o555 }],
+      ['is open for writing', { owner: 'root', mode: 0o755 }],
+    ])('stops the run when a folder %s', (_name, folder) => {
+      const { status, stdout } = keep(folder);
+      expect(status).toBe(1);
+      expect(stdout).toContain('::error::');
+    });
   });
 
   it('always says whether main was merged, so no value of the first job stands in', () => {

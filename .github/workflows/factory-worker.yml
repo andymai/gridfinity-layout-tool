@@ -104,18 +104,30 @@ jobs:
             echo 'FACTORY_PROMPT_END'
           } >> "$GITHUB_OUTPUT"
 
-      # The steps after the agent run outside its sandbox, on a runner that still
-      # holds its token. So they run this copy, which the agent cannot change.
-      - &copy-scripts
-        name: Keep a copy of the factory scripts
-        run: sudo cp -r scripts/factory /opt/factory
-
       # The agent can change the pnpm store, and a save from a run on main
       # goes into the cache that CI and the self-hosted runners restore.
       - &setup-pnpm
         uses: ./.github/actions/setup-pnpm
         with:
           save-cache: 'false'
+
+      # The steps after the agent run outside its sandbox, on a runner that still
+      # holds its token. The agent can replace the work tree, and also Node, which
+      # setup-node installs for the runner's user. So those steps use this copy.
+      # The runner images open some system folders to everyone, so the step makes
+      # sure that only root can replace a folder on the path.
+      - &keep-tools
+        name: Keep a copy of Node and the factory scripts
+        run: |
+          sudo install -d -m 755 /usr/lib/factory
+          sudo install -m 755 "$(command -v node)" /usr/lib/factory/node
+          sudo cp -r scripts/factory /usr/lib/factory/scripts
+          for dir in / /usr /usr/lib /usr/lib/factory /usr/lib/factory/scripts; do
+            if [ "$(stat -c %U "$dir")" != root ] || [ -w "$dir" ]; then
+              echo "::error::The agent could replace $dir, so the run stops before it."
+              exit 1
+            fi
+          done
 
       - &write-brief
         name: Write the brief
@@ -242,7 +254,8 @@ jobs:
         name: Report the session
         if: always() && steps.agent.outputs.execution_file != ''
         continue-on-error: true
-        run: node /opt/factory/factory.ts session "$EXECUTION_FILE"
+        shell: &system-bash /usr/bin/bash --noprofile --norc -eo pipefail {0}
+        run: /usr/lib/factory/node /usr/lib/factory/scripts/factory.ts session "$EXECUTION_FILE"
         env:
           EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
 
@@ -250,7 +263,8 @@ jobs:
         name: Check for a usage limit
         id: limit
         if: env.CLAUDE_ACCOUNT == 'main' && steps.agent.outcome == 'failure'
-        run: node /opt/factory/factory.ts limit "$EXECUTION_FILE"
+        shell: *system-bash
+        run: /usr/lib/factory/node /usr/lib/factory/scripts/factory.ts limit "$EXECUTION_FILE"
         env:
           EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
 
@@ -300,8 +314,8 @@ jobs:
       - *checkout
       - *check-runner
       - *read-prompt
-      - *copy-scripts
       - *setup-pnpm
+      - *keep-tools
       - *write-brief
       - *build-locale
       - *install-projections
