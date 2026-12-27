@@ -809,7 +809,11 @@ describe('GridCanvas', () => {
       useHalfGridModeStore.setState({ halfGridMode: true });
       const { container } = renderGridCanvas();
       const { width, depth } = defaultLayout.drawer;
-      expect(marked(container)).toHaveLength(width * depth);
+      const cells = marked(container);
+      expect(cells).toHaveLength(width * depth);
+      expect(new Set(cells.map((cell) => cell.style.backgroundRepeat))).toEqual(
+        new Set(['repeat-x, repeat-y'])
+      );
     });
 
     it('marks only the whole axis of a half-unit edge cell', () => {
