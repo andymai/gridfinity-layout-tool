@@ -156,6 +156,9 @@ async function saveLayoutInternal(
  * back to an older save, which would let a stale copy of that layout pass the
  * check in {@link saveLayoutAndLibrary}.
  *
+ * The folders come from `stored`, because folder operations write them there
+ * themselves: a list in `library` that differs is older, or could not be saved.
+ *
  * @param savedId - The layout whose entry in `library` is the one to keep
  */
 function withStoredEntries(
@@ -173,7 +176,12 @@ function withStoredEntries(
   });
   const known = new Set(library.entries.map((entry) => entry.id));
   const onlyStored = stored.entries.filter((entry) => !known.has(entry.id));
-  return { ...library, entries: [...entries, ...onlyStored] };
+  const { folders: _older, ...rest } = library;
+  return {
+    ...rest,
+    entries: [...entries, ...onlyStored],
+    ...(stored.folders ? { folders: stored.folders } : {}),
+  };
 }
 
 /**
