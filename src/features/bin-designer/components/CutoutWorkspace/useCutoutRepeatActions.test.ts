@@ -46,7 +46,8 @@ const store = () => useDesignerStore.getState();
 const lidCutouts = () => store().params.lid.cutouts ?? [];
 const toasts = () => useToastStore.getState().toasts.map((toast) => toast.message);
 
-const SPAN = 80;
+// Oblong, because a square board hides a width and a depth that are swapped.
+const BOARD = { binWidth: 120, binDepth: 40 };
 const actionsFor = (shapes: readonly Cutout[], selected: readonly string[] = []) => {
   store().setCutoutEditorOpen(true, 'lid');
   for (const shape of shapes) store().addCutout(shape);
@@ -55,8 +56,7 @@ const actionsFor = (shapes: readonly Cutout[], selected: readonly string[] = [])
       cutouts: lidCutouts(),
       selection: new Set(selected),
       groupContext: [],
-      binWidth: SPAN,
-      binDepth: SPAN,
+      ...BOARD,
     })
   );
   const before = { shapes: lidCutouts(), steps: store().history.past.length };
@@ -115,9 +115,10 @@ describe('useCutoutRepeatActions', () => {
     });
   });
 
+  const row = [cutout('a'), cutout('b', { x: 30 }), cutout('c', { x: 60 })];
+
   it('says nothing about a merge that the store refuses', () => {
-    const row = [cutout('a'), cutout('b', { x: 14 }), cutout('c', { x: 28 })];
-    const detection = detectRepeatPattern(row, SPAN, SPAN);
+    const detection = detectRepeatPattern(row, BOARD.binWidth, BOARD.binDepth);
     if (!detection) throw new Error('the row is not a pattern');
     const { actions, expectNoChange } = actionsFor([row[0], row[1], { ...row[2], locked: true }]);
 
@@ -126,6 +127,23 @@ describe('useCutoutRepeatActions', () => {
     expectNoChange();
     expect(toasts()).toEqual([]);
   });
+
+  it.each([
+    ['one shape', [cutout('a', { x: 60 })], { cols: 3, rows: 2 }],
+    ['a row', row, { cols: 3, rows: 1 }],
+  ])(
+    'makes a repeat of %s that fits the width and the depth of the board',
+    (_name, shapes, size) => {
+      const { actions } = actionsFor(
+        shapes,
+        shapes.map((c) => c.id)
+      );
+
+      act(() => actions.handleMakeRepeat());
+
+      expect(lidCutouts()).toMatchObject([{ id: 'a', array: size }]);
+    }
+  );
 
   it('makes no repeat without a selection', () => {
     const { actions, expectNoChange } = actionsFor([cutout('a')]);

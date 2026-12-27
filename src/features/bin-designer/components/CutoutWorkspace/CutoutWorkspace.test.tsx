@@ -675,7 +675,9 @@ describe('CutoutWorkspace', () => {
       const makeRepeat = () => press('D', { ctrlKey: true, shiftKey: true });
       const created = () => events('cutout_repeat_created');
       const merged = () => events('cutout_repeat_merged');
-      const row = [cutout('a'), cutout('b', { x: 14 }), cutout('c', { x: 28 })];
+      const row = [cutout('a'), cutout('b', { x: 30 }), cutout('c', { x: 60 })];
+      // Oblong, because a square board hides a width and a depth that are swapped.
+      const setBinSize = (width: number, depth: number) => store().setParams({ width, depth });
 
       it('gives one shape the default repeat in one undo step', () => {
         openWith([cutout('a')]);
@@ -703,11 +705,12 @@ describe('CutoutWorkspace', () => {
       });
 
       it.each<CutoutTarget>(['bin', 'lid', 'raised'])(
-        'on the %s board keeps to the columns that fit',
+        'on the %s board keeps to the columns and the rows that fit',
         (target) => {
+          setBinSize(1, 3);
           openWith([], target);
           const { binWidth } = boardProps();
-          act(() => void store().addCutout(cutout('a', { x: binWidth - 25, y: 10 })));
+          act(() => void store().addCutout(cutout('a', { x: binWidth - 25, y: 60 })));
           select('a');
 
           makeRepeat();
@@ -739,6 +742,7 @@ describe('CutoutWorkspace', () => {
         ['shortcut', makeRepeat],
         ['context_menu', () => pickFromMenu('Make repeat')],
       ])('or the menu merges a row of three in one undo step (%s)', (source, merge) => {
+        setBinSize(3, 1);
         openWith(row);
         select('a', 'b', 'c');
         const before = { shapes: cutouts(), steps: undoSteps() };
