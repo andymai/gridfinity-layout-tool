@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { createLogger } from '@/core/logger';
+import type { SessionUser } from '@/core/sync/session/sessionApi';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import {
   runDeleteAccount,
@@ -12,8 +13,13 @@ import { syncAdapters } from '@/shared/sync/syncAdapters';
 
 const log = createLogger('DeleteAccount');
 
+/** `userBefore` is the session user from before the server was asked again. */
+type DeleteAccountFlowResult =
+  | Exclude<DeleteAccountResult, { status: 'error' }>
+  | (Extract<DeleteAccountResult, { status: 'error' }> & { userBefore: SessionUser | null });
+
 interface DeleteAccountFlow {
-  deleteAccount: () => Promise<DeleteAccountResult>;
+  deleteAccount: () => Promise<DeleteAccountFlowResult>;
   dialog: React.ReactNode;
 }
 
@@ -29,7 +35,7 @@ export function useDeleteAccountFlow(): DeleteAccountFlow {
   // person signed out, and nothing would say whether the deletion finished.
   useBeforeUnloadGuard(prompt?.isDeleting === true);
 
-  const deleteAccount = useCallback(async () => {
+  const deleteAccount = useCallback(async (): Promise<DeleteAccountFlowResult> => {
     const result = await runDeleteAccount({
       adapters: syncAdapters,
       promptConfirm: ({ localCount }) =>
@@ -41,13 +47,16 @@ export function useDeleteAccountFlow(): DeleteAccountFlow {
       status: 'error',
       message: error instanceof Error ? error.message : String(error),
     }));
-    if (result.status === 'error') {
-      log.warn('Account deletion failed', { error: result.message });
-      // A deletion that failed can have ended the session, so ask the server.
-      await useSessionStore.getState().refresh();
+    if (result.status !== 'error') {
+      setPrompt(null);
+      return result;
     }
+    log.warn('Account deletion failed', { error: result.message });
+    // A deletion that failed can have ended the session, so ask the server.
+    const { user: userBefore, refresh } = useSessionStore.getState();
+    await refresh();
     setPrompt(null);
-    return result;
+    return { ...result, userBefore };
   }, [setAnonymous]);
 
   const dialog = prompt ? (

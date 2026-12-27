@@ -5,7 +5,7 @@ import { useTranslation } from '@/i18n';
 import { useSettingsStore } from '@/core/store';
 import { setEmailConsentUserId, useEmailConsentUserId } from '@/shared/analytics/posthog';
 import { useSessionStore } from '@/core/sync/session/useSession';
-import { signInUrl } from '@/core/sync/session/sessionApi';
+import { signInUrl, type SessionUser } from '@/core/sync/session/sessionApi';
 import { useSyncStatusStore, type DeviceFailure } from '@/core/sync/status';
 import type { SyncKind } from '@/core/sync/adapters/types';
 import { useSignOutFlow } from '@/shared/sync/useSignOutFlow';
@@ -50,7 +50,10 @@ export function AccountTab() {
   const { deleteAccount, dialog: deleteAccountDialog } = useDeleteAccountFlow();
   const addToast = useToastStore((s) => s.addToast);
 
-  const [lastDeletion, setLastDeletion] = useState<'deleted' | 'error' | null>(null);
+  const [lastDeletion, setLastDeletion] = useState<{
+    status: 'deleted' | 'error';
+    userBefore: SessionUser | null;
+  } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const unfinishedRef = useRef<HTMLDivElement>(null);
@@ -59,7 +62,10 @@ export function AccountTab() {
     const deletedUserId = user?.userId;
     const result = await deleteAccount();
     if (result.status === 'cancelled') return;
-    setLastDeletion(result.status);
+    setLastDeletion({
+      status: result.status,
+      userBefore: result.status === 'error' ? result.userBefore : null,
+    });
     if (result.status === 'deleted') {
       if (deletedUserId === emailConsentUserId) setEmailConsentUserId('');
     } else if (useSessionStore.getState().status === 'authenticated') {
@@ -69,6 +75,11 @@ export function AccountTab() {
       addToast({ message: t('account.deleteAccount.unfinished'), type: 'error', duration: 0 });
     }
   };
+
+  // A deletion ends the session first, and each answer of the server makes a new
+  // user object. So a new one here means that the deletion did not start, and a
+  // sign-out from now on has nothing to do with it.
+  if (lastDeletion && user && user !== lastDeletion.userBefore) setLastDeletion(null);
 
   // The button that had the focus goes away with the session.
   const signedOutByDeletion = lastDeletion !== null && status === 'anonymous';
@@ -86,7 +97,7 @@ export function AccountTab() {
         >
           {t('account.identity.heading')}
         </h3>
-        {signedOutByDeletion && lastDeletion === 'error' && (
+        {signedOutByDeletion && lastDeletion.status === 'error' && (
           <Alert ref={unfinishedRef} tabIndex={-1} intent="error" size="md" className="mb-3">
             {t('account.deleteAccount.unfinished')}
           </Alert>

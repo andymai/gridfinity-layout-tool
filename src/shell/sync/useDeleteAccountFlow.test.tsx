@@ -30,6 +30,7 @@ describe('useDeleteAccountFlow', () => {
     expect(await act(() => result.current.deleteAccount())).toEqual({
       status: 'error',
       message: 'failed (500)',
+      userBefore: USER,
     });
     expect(useSessionStore.getState().status).toBe('anonymous');
   });
@@ -113,7 +114,11 @@ describe('useDeleteAccountFlow', () => {
 
       await confirmDeletion();
       expect(screen.queryByRole('dialog')).toBeNull();
-      expect(await results[0]).toEqual({ status: 'error', message: 'no IndexedDB' });
+      expect(await results[0]).toEqual({
+        status: 'error',
+        message: 'no IndexedDB',
+        userBefore: USER,
+      });
     });
 
     it('closes without a deletion on Cancel', async () => {

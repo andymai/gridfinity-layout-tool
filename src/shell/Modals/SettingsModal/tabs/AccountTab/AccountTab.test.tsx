@@ -273,9 +273,21 @@ describe('AccountTab', () => {
     const USER: SessionUser = { userId: 'u1', provider: 'google', email: 'a@x' };
     const UNFINISHED = /isn't completely deleted.*Sign in again/;
 
+    const FAILED = { status: 'error', message: 'Failed to fetch' } as const;
+
     async function deleteAccount(): Promise<void> {
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+      });
+    }
+
+    async function signOut(): Promise<void> {
+      vi.mocked(runSignOut).mockImplementationOnce(async ({ onAnonymous }) => {
+        onAnonymous();
+        return { status: 'kept' };
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
       });
     }
 
@@ -300,12 +312,9 @@ describe('AccountTab', () => {
       expect(useToastStore.getState().toasts).toEqual([]);
     });
 
-    it('keeps the person signed in, with a plain message, when the server did not start', async () => {
-      vi.mocked(runDeleteAccount).mockResolvedValueOnce({
-        status: 'error',
-        message: 'Failed to fetch',
-      });
-      vi.mocked(getMe).mockResolvedValue(USER);
+    it('keeps the person signed in, with a plain message, when the server does not answer', async () => {
+      vi.mocked(runDeleteAccount).mockResolvedValueOnce(FAILED);
+      vi.mocked(getMe).mockRejectedValue(new TypeError('Failed to fetch'));
       render(<AccountTab />);
       await deleteAccount();
 
@@ -318,6 +327,34 @@ describe('AccountTab', () => {
       // The answer got lost, and a later request finds the session ended.
       act(() => useSessionStore.getState().setAnonymous());
       expect(screen.getByRole('alert')).toHaveTextContent(UNFINISHED);
+    });
+
+    it('says nothing at a normal sign-out when the server did not start', async () => {
+      vi.mocked(runDeleteAccount).mockResolvedValueOnce(FAILED);
+      vi.mocked(getMe).mockImplementation(async () => ({ ...USER }));
+      render(<AccountTab />);
+      await deleteAccount();
+      expect(useToastStore.getState().toasts).toMatchObject([
+        { type: 'error', message: expect.stringMatching(/Check your connection/) },
+      ]);
+
+      await signOut();
+      expect(screen.getByRole('button', { name: /sign in with google/i })).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('heading', { name: 'Account' })).not.toHaveFocus();
+    });
+
+    it('says nothing at a normal sign-out when a later answer still names the person', async () => {
+      vi.mocked(runDeleteAccount).mockResolvedValueOnce(FAILED);
+      vi.mocked(getMe).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      vi.mocked(getMe).mockImplementation(async () => ({ ...USER }));
+      render(<AccountTab />);
+      await deleteAccount();
+      await act(() => useSessionStore.getState().refresh());
+
+      await signOut();
+      expect(screen.getByRole('button', { name: /sign in with google/i })).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
     });
 
     it('leaves a message that stays when the tab is gone before the answer', async () => {
