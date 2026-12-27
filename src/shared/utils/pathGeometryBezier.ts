@@ -12,7 +12,7 @@ import type { PathPoint } from '@/shared/types/bin';
 import { dropCoincidentPoints } from '@/shared/utils/polyline';
 
 /** Default bezier flattening tolerance in mm */
-export const DEFAULT_FLATTEN_TOLERANCE = 0.1;
+const DEFAULT_FLATTEN_TOLERANCE = 0.1;
 
 export interface Point2D {
   readonly x: number;

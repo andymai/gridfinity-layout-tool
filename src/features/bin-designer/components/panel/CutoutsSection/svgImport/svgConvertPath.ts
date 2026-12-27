@@ -21,10 +21,10 @@ import { transformPoint, type Matrix } from '@/shared/utils/svg';
 import { drawCommands, type DrawCommand } from '@/shared/utils/svg/drawCommands';
 import { MAX_SVG_SHAPES, type ViewBox } from './types';
 import { makeCornerPoint, pathPointsToSpec } from './svgConvertShapes';
-import { DEFAULT_FLATTEN_TOLERANCE, flattenPath } from '@/shared/utils/pathGeometryBezier';
-import { outlinesTouch } from '@/shared/utils/outlineSegments';
+import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { arcToCubicBeziers } from './svgArcToBezier';
 import { contactGap, ringContacts, type RingContacts } from './touchingIslands';
+import { pointsBounds } from '@/shared/utils/pointsBounds';
 import { pointInPolygon, polygonArea, signedArea } from '@/shared/utils/polygon';
 
 export function convertPath(
@@ -95,28 +95,17 @@ function nestContours(
 ): ParsedCutoutSpec[] {
   // Past the import's own shape limit nesting is wasted work: the file is refused anyway.
   if (specs.length > MAX_SVG_SHAPES) return [...specs];
-  const rings = specs.map((s) => flattenPath(s.path ?? []));
+  const paths = specs.map((s) => s.path ?? []);
+  const gap = contactGap(Math.max(0, ...specs.map((s) => Math.max(s.width, s.depth))));
+  const rings = paths.map((path) => flattenPath(path, gap / 2));
   // An open or self-overlapping curve can enclose no net area; it still counts one way.
   const signs = rings.map((r) => (signedArea(r) < 0 ? -1 : 1));
   const area = rings.map(polygonArea);
-  const boxes = rings.map(boundsOf);
+  const boxes = rings.map(pointsBounds);
   const order = specs.map((_, i) => i).sort((a, b) => area[b] - area[a]);
-  const gap = contactGap(
-    Math.max(0, ...boxes.map((b) => Math.max(b.maxX - b.minX, b.maxY - b.minY)))
-  );
   // A ring's box can miss the top of a curve by what its flattening leaves out.
-  const slack = gap + DEFAULT_FLATTEN_TOLERANCE;
-  const compared = new Map<number, boolean>();
-  const touch = (i: number, j: number): boolean => {
-    const key = i * specs.length + j;
-    const known = compared.get(key) ?? outlinesTouch(rings[i], rings[j]);
-    compared.set(key, known);
-    return known;
-  };
-  const contacts = ringContacts(
-    specs.map((s) => s.path ?? []),
-    gap
-  );
+  const slack = gap + gap / 2;
+  const contacts = ringContacts(paths, rings, gap);
   // When no edges meet, inside when one point is: right for a concave outline
   // too, and near linear per pair, since the edge test runs on a grid.
   const nest = (within: RingContacts['liesWithin'], notch: RingContacts['notch']) =>
@@ -128,7 +117,8 @@ function nestContours(
         area[j] > area[i] &&
         boxWithin(boxes[i], boxes[j], slack) &&
         rings[i].length > 0 &&
-        (touch(i, j) ? within(i, j) : pointInPolygon(rings[i][0], rings[j])),
+        !contacts.startsOutside(i, j) &&
+        (contacts.touch(i, j) ? within(i, j) : pointInPolygon(rings[i][0], rings[j])),
       notch,
       rule
     );
@@ -203,20 +193,9 @@ function withIslands(spec: ParsedCutoutSpec, islands: readonly PathPoint[][]): P
   return islands.length > 0 ? { ...spec, holes: islands.slice(0, MAX_CUTOUT_HOLES) } : spec;
 }
 
-function boundsOf(ring: readonly { x: number; y: number }[]) {
-  const xs = ring.map((p) => p.x);
-  const ys = ring.map((p) => p.y);
-  return {
-    minX: Math.min(...xs),
-    minY: Math.min(...ys),
-    maxX: Math.max(...xs),
-    maxY: Math.max(...ys),
-  };
-}
-
 function boxWithin(
-  a: ReturnType<typeof boundsOf>,
-  b: ReturnType<typeof boundsOf>,
+  a: ReturnType<typeof pointsBounds>,
+  b: ReturnType<typeof pointsBounds>,
   gap: number
 ): boolean {
   return (

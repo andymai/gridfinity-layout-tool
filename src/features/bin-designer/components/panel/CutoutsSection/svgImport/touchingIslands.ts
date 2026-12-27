@@ -10,8 +10,14 @@
 import polygonClipping, { type MultiPolygon, type Ring } from 'polygon-clipping';
 import { MIN_PATH_POINTS, type PathPoint } from '@/features/bin-designer/types';
 import { fitRing } from '@/shared/outlineCleanup';
-import { EdgeGrid, outlinesComeWithin, polylineCrosses } from '@/shared/utils/outlineSegments';
+import {
+  EdgeGrid,
+  outlinesComeWithin,
+  outlinesTouch,
+  polylineCrosses,
+} from '@/shared/utils/outlineSegments';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
+import { pointsBounds } from '@/shared/utils/pointsBounds';
 import { pointInPolygon, polygonArea } from '@/shared/utils/polygon';
 
 interface Pt {
@@ -32,6 +38,8 @@ const FIT_TOLERANCE = 0.02;
  * anyone, and each ring can touch every other.
  */
 const BOOLEAN_POINTS = 200_000;
+/** Points of both rings, over all the pairs that are compared because their boxes meet. */
+const COMPARED_POINTS = 8_000_000;
 
 export const contactGap = (size: number): number => size * CONTACT_SHARE;
 
@@ -85,38 +93,50 @@ function contactOf(
 
 /**
  * The rings with every edge that two of them share made of the same points, so
- * a boolean sees one edge there and not two that weave across each other.
+ * a boolean sees one edge there and not two that weave across each other. Null
+ * when that takes more than `limit` points. `beside` has, in order, the rings
+ * that each ring can meet.
  */
-function welded(rings: readonly (readonly Pt[])[], gap: number): Pt[][] {
+function welded(
+  rings: readonly GriddedRing[],
+  beside: readonly (readonly number[])[],
+  gap: number,
+  limit: number
+): Pt[][] | null {
   const snapped: GriddedRing[] = [];
-  for (const points of rings) {
+  rings.forEach(({ ring: points }, r) => {
+    const before = beside[r].filter((o) => o < r);
     const ring = points.map((v) => {
-      for (const other of snapped) {
-        const contact = contactOf(v, other, gap);
+      for (const o of before) {
+        const contact = contactOf(v, snapped[o], gap);
         if (contact && 'corner' in contact) return contact.corner;
       }
       return v;
     });
     snapped.push({ ring, grid: new EdgeGrid(ring, gap) });
-  }
-  return snapped.map((own, r) => {
-    const added = new Map<number, { readonly v: Pt; readonly along: number }[]>();
-    snapped.forEach((other, o) => {
-      if (o === r) return;
-      for (const v of other.ring) {
-        const contact = contactOf(v, own, gap);
-        if (!contact || 'corner' in contact) continue;
-        const { edge, along } = contact;
-        const onEdge = added.get(edge);
-        if (onEdge) onEdge.push({ v, along });
-        else added.set(edge, [{ v, along }]);
-      }
-    });
-    return own.ring.flatMap((p, i) => [
-      p,
-      ...(added.get(i) ?? []).sort((a, b) => a.along - b.along).map(({ v }) => v),
-    ]);
   });
+  let room = limit - rings.reduce((sum, { ring }) => sum + ring.length, 0);
+  const joined: Pt[][] = [];
+  for (const [r, own] of snapped.entries()) {
+    const added = new Map<number, { readonly v: Pt; readonly along: number }[]>();
+    // Rings that meet at a corner hold the same point there, so it is added once.
+    for (const v of new Set(beside[r].flatMap((o) => snapped[o].ring))) {
+      const contact = contactOf(v, own, gap);
+      if (!contact || 'corner' in contact) continue;
+      if (--room < 0) return null;
+      const { edge, along } = contact;
+      const onEdge = added.get(edge);
+      if (onEdge) onEdge.push({ v, along });
+      else added.set(edge, [{ v, along }]);
+    }
+    joined.push(
+      own.ring.flatMap((p, i) => [
+        p,
+        ...(added.get(i) ?? []).sort((a, b) => a.along - b.along).map(({ v }) => v),
+      ])
+    );
+  }
+  return joined;
 }
 
 /**
@@ -176,12 +196,8 @@ function fittedRing(ring: readonly Pt[]): PathPoint[] {
 }
 
 function asPocket(rings: readonly Pt[][], curves: boolean): Pick<NotchedPocket, 'path' | 'holes'> {
-  const [outline] = rings;
-  const xs = outline.map((p) => p.x);
-  const ys = outline.map((p) => p.y);
-  const x0 = Math.min(...xs);
-  const y0 = Math.min(...ys);
-  const scale = FIT_SIZE / Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0);
+  const { minX: x0, minY: y0, maxX, maxY } = pointsBounds(rings[0]);
+  const scale = FIT_SIZE / Math.max(maxX - x0, maxY - y0);
   const fitted = (ring: readonly Pt[]): PathPoint[] =>
     fittedRing(ring.map((p) => ({ x: (p.x - x0) * scale, y: (p.y - y0) * scale }))).map((p) => ({
       ...p,
@@ -195,6 +211,10 @@ function asPocket(rings: readonly Pt[][], curves: boolean): Pick<NotchedPocket, 
 }
 
 export interface RingContacts {
+  /** Whether ring `i` starts outside ring `j` and clear of its edge, so that it cannot lie inside. */
+  readonly startsOutside: (i: number, j: number) => boolean;
+  /** Whether rings `i` and `j` cross or touch. */
+  readonly touch: (i: number, j: number) => boolean;
   /** Whether ring `i`, which touches ring `j`, still lies inside it, and is not the same ring again. */
   readonly liesWithin: (i: number, j: number) => boolean;
   /** What the islands leave of an outline, or null when none of them touches its edge. */
@@ -203,30 +223,55 @@ export interface RingContacts {
   readonly gaveUp: () => boolean;
 }
 
-/** How the rings of one path meet, each ring laid out and each pair compared once. */
-export function ringContacts(paths: readonly (readonly PathPoint[])[], gap: number): RingContacts {
-  const laid = new Map<number, GriddedRing & { readonly simple: boolean }>();
-  const near = new Map<number, boolean>();
+/** `make`, run once for each key. */
+function once<T>(make: (key: number) => T): (key: number) => T {
+  const made = new Map<number, T>();
+  return (key) => {
+    const known = made.get(key);
+    if (known !== undefined) return known;
+    const value = make(key);
+    made.set(key, value);
+    return value;
+  };
+}
+
+/**
+ * How the rings of one path meet, each ring laid out and each pair compared
+ * once. `rings` are the paths, each flattened to within half of `gap`.
+ */
+export function ringContacts(
+  paths: readonly (readonly PathPoint[])[],
+  rings: readonly (readonly Pt[])[],
+  gap: number
+): RingContacts {
+  const boxes = rings.map(pointsBounds);
   let pointsLeft = BOOLEAN_POINTS;
+  let comparedLeft = COMPARED_POINTS;
   let failed = false;
 
-  const lay = (i: number) => {
-    const known = laid.get(i);
-    if (known) return known;
-    const ring = flattenPath(paths[i], gap / 2);
-    const made = { ring, grid: new EdgeGrid(ring, gap), simple: !polylineCrosses(ring) };
-    laid.set(i, made);
-    return made;
+  const lay = once((i): GriddedRing => ({ ring: rings[i], grid: new EdgeGrid(rings[i], gap) }));
+  const isSimple = once((i) => !polylineCrosses(rings[i]));
+  const oncePerPair = (compare: (i: number, j: number) => boolean) => {
+    const compared = once((key) => compare(Math.floor(key / rings.length), key % rings.length));
+    return (i: number, j: number) => compared(Math.min(i, j) * rings.length + Math.max(i, j));
   };
 
-  const comeNear = (i: number, j: number): boolean => {
-    const key = Math.min(i, j) * paths.length + Math.max(i, j);
-    const known = near.get(key);
-    if (known !== undefined) return known;
-    const found = outlinesComeWithin(lay(i).ring, lay(j).ring, gap);
-    near.set(key, found);
-    return found;
+  /** Whether two rings are close enough to compare, which the budget then pays for. */
+  const comparable = (i: number, j: number): boolean => {
+    const a = boxes[i];
+    const b = boxes[j];
+    // Welding moves the points of each ring by up to `gap`.
+    const reach = 3 * gap;
+    if (a.minX > b.maxX + reach || b.minX > a.maxX + reach) return false;
+    if (a.minY > b.maxY + reach || b.minY > a.maxY + reach) return false;
+    comparedLeft -= rings[i].length + rings[j].length;
+    if (comparedLeft < 0) failed = true;
+    return !failed;
   };
+
+  const comeNear = oncePerPair(
+    (i, j) => comparable(i, j) && outlinesComeWithin(rings[i], rings[j], gap)
+  );
 
   /**
    * Ring `base` less the others, or null. A boolean slows down with every
@@ -234,17 +279,25 @@ export function ringContacts(paths: readonly (readonly PathPoint[])[], gap: numb
    * gets rings that touch and that have a clear inside.
    */
   const without = (base: number, cutters: readonly number[]): MultiPolygon | null => {
-    const rings = [base, ...cutters].map(lay);
-    pointsLeft -= rings.reduce((sum, { ring }) => sum + ring.length, 0);
+    const all = [base, ...cutters];
+    const beside = all.map((): number[] => []);
+    all.forEach((i, at) => {
+      for (let other = at + 1; other < all.length; other++) {
+        if (!comparable(i, all[other])) continue;
+        beside[at].push(other);
+        beside[other].push(at);
+      }
+    });
+    const parts = all.map(lay);
     const fit =
-      pointsLeft >= 0 &&
-      rings.every(({ simple }) => simple) &&
-      !rings.some((a, i) => rings.some((b, j) => j > i && clearlyCross(a, b, gap)));
-    if (fit) {
-      const [outline, ...islands] = welded(
-        rings.map(({ ring }) => ring),
-        gap
-      ).map((ring) => [toRing(ring)]);
+      !failed &&
+      parts.reduce((sum, { ring }) => sum + ring.length, 0) <= pointsLeft &&
+      all.every(isSimple) &&
+      !parts.some((a, at) => beside[at].some((o) => o > at && clearlyCross(a, parts[o], gap)));
+    const joined = fit ? welded(parts, beside, gap, pointsLeft) : null;
+    if (joined) {
+      pointsLeft -= joined.reduce((sum, ring) => sum + ring.length, 0);
+      const [outline, ...islands] = joined.map((ring) => [toRing(ring)]);
       try {
         return polygonClipping
           .difference(outline, ...islands)
@@ -258,11 +311,14 @@ export function ringContacts(paths: readonly (readonly PathPoint[])[], gap: numb
   };
 
   return {
+    startsOutside: (i, j) =>
+      contactOf(rings[i][0], lay(j), gap) === null && !pointInPolygon(rings[i][0], rings[j]),
+    touch: oncePerPair((i, j) => outlinesTouch(rings[i], rings[j], lay(j).grid)),
     liesWithin: (i, j) => {
       if (failed) return false;
       const inner = lay(i);
       const outer = lay(j);
-      if (!inner.simple || !outer.simple || clearlyCross(inner, outer, gap)) return false;
+      if (!isSimple(i) || !isSimple(j) || clearlyCross(inner, outer, gap)) return false;
       const free = inner.ring.find((v) => contactOf(v, outer, gap) === null);
       if (free && !pointInPolygon(free, outer.ring)) return false;
       const spare = polygonArea(outer.ring) - polygonArea(inner.ring);
