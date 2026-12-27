@@ -977,6 +977,137 @@ describe('push: uncaught rejections in fire-and-forget paths', () => {
     await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]));
   });
 
+  describe('when the queue does not take an edit', () => {
+    const refuseWrites = () =>
+      vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+        throw new Error('idb closed');
+      });
+    const sent = () => fetchMock.mock.calls.map(([url, init]) => [init?.method ?? 'GET', url]);
+    /** Makes the edit while the queue refuses writes, and gives the timer that looks again. */
+    async function edit(change: AdapterChange): Promise<() => void> {
+      const timers = vi.spyOn(globalThis, 'setTimeout');
+      const put = refuseWrites();
+      layoutsAdapter.triggerChange(change);
+      const nextLook = await vi.waitFor(() => {
+        const late = timers.mock.calls.find(([, wait]) => Number(wait) >= 1_000)?.[0];
+        if (!late) throw new Error('nothing looks at the queue again');
+        return late;
+      });
+      put.mockRestore();
+      timers.mockRestore();
+      return nextLook;
+    }
+
+    beforeEach(async () => {
+      fetchMock.mockImplementation(async () => new Response(null, { status: 200 }));
+      engine.start(adapters);
+      await layoutsAdapter.applyRemote({ id: 'lay-1', payload: { v: 1 }, modifiedAt: 1000 });
+      await flush();
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it.each([
+      ['put', 'PUT'],
+      ['delete', 'DELETE'],
+    ] as const)('sends a %s once the queue takes it', async (kind, method) => {
+      const nextLook = await edit({ kind, id: 'lay-1', modifiedAt: 1000 });
+      expect(useSyncStatusStore.getState().lastError).toContain('idb closed');
+      expect(await outboxGetAll()).toEqual([]);
+
+      nextLook();
+      await vi.waitFor(() => expect(sent()).toEqual([[method, '/api/sync/layouts/lay-1']]));
+      await vi.waitFor(() => expect(useSyncStatusStore.getState().state).toBe('idle'));
+      expect(useSyncStatusStore.getState().lastError).toBeUndefined();
+
+      await engine.flushNow();
+      expect(sent()).toHaveLength(1);
+    });
+
+    it('keeps it while the queue still refuses it', async () => {
+      await edit({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+      const put = refuseWrites();
+      await engine.flushNow();
+      expect(sent()).toEqual([]);
+      put.mockRestore();
+      await engine.flushNow();
+      expect(sent()).toEqual([['PUT', '/api/sync/layouts/lay-1']]);
+    });
+
+    it('leaves a newer change of the item alone', async () => {
+      await edit({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
+      layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 2000 });
+      await vi.waitFor(() => expect(sent()).toHaveLength(1));
+      await engine.flushNow();
+      await flush();
+      expect(sent()).toEqual([['PUT', '/api/sync/layouts/lay-1']]);
+    });
+
+    it('leaves a change alone that another tab queued since', async () => {
+      await edit({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
+      await layoutsAdapter.applyRemote({ id: 'lay-1', payload: { v: 2 }, modifiedAt: 900 });
+      await outboxEnqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 900, op: 'put' });
+      await engine.flushNow();
+      expect(sent()).toEqual([['PUT', '/api/sync/layouts/lay-1']]);
+    });
+
+    it('does not carry it into the next session', async () => {
+      await edit({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+      await engine.stop();
+      engine.start(adapters);
+      await engine.flushNow();
+      await flush();
+      expect(await outboxGetAll()).toEqual([]);
+      expect(sent()).toEqual([]);
+    });
+  });
+
+  describe('when the session ends while a refusal is handled', () => {
+    async function pushing(): Promise<(answer: Response) => void> {
+      const { promise, resolve } = Promise.withResolvers<Response>();
+      fetchMock.mockReturnValue(promise);
+      engine.start(adapters);
+      layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      return resolve;
+    }
+    afterEach(() => {
+      vi.restoreAllMocks();
+      expect(useSyncStatusStore.getState()).toMatchObject({ state: 'idle', pendingCount: 0 });
+      expect(useSyncStatusStore.getState().lastError).toBeUndefined();
+    });
+
+    it('leaves the status and the queue alone when the reason is read after it', async () => {
+      const answer = await pushing();
+      const refusal = new Response(null, { status: 400 });
+      vi.spyOn(refusal, 'json').mockImplementation(async () => {
+        await engine.stop();
+        return { error: 'bad id' };
+      });
+      answer(refusal);
+      await flush();
+      expect(refusal.json).toHaveBeenCalled();
+      expect(await outboxGetAll()).toHaveLength(1);
+    });
+
+    it.each([400, 429, 500])(
+      'leaves the status alone while the queue notes a %i',
+      async (status) => {
+        const answer = await pushing();
+        const { get } = IDBObjectStore.prototype;
+        const read = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(function (
+          this: IDBObjectStore,
+          key: IDBKeyRange | IDBValidKey
+        ) {
+          void engine.stop();
+          return get.call(this, key);
+        });
+        answer(Response.json({ error: 'refused' }, { status }));
+        await vi.waitFor(() => expect(read).toHaveBeenCalled());
+        await flush();
+      }
+    );
+  });
+
   it.each([
     ['at the start of the engine', true],
     ['after an edit', false],

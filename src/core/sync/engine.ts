@@ -10,6 +10,8 @@ import {
   type OutboxEntry,
 } from './outbox';
 import { pullFresh, waitsForBaseplate } from './poller';
+import { queueEntry, unstoredChanges } from './localChanges';
+import type { LocalChange, UnstoredChanges } from './localChanges';
 import { isNetworkFailure } from './networkFailure';
 import { parseRetryAfter, rateLimitedBackoffMs } from './retryAfter';
 import { pullState } from './pullState';
@@ -63,7 +65,8 @@ interface EngineState {
    * Changes reported in the current task, written to the outbox together. A
    * bulk write (a library folder import) reports hundreds in one task.
    */
-  localBatch: Array<{ kind: SyncKind; change: AdapterChange }>;
+  localBatch: LocalChange[];
+  unstored: UnstoredChanges;
 }
 
 let state: EngineState | null = null;
@@ -86,6 +89,7 @@ export function start(adapters: SyncAdapters): void {
     stopping: false,
     unspentRetries: new Map(),
     localBatch: [],
+    unstored: unstoredChanges(),
   };
   state = s;
 
@@ -160,7 +164,7 @@ export async function getPendingEntries(): Promise<OutboxEntry[]> {
 
 function queueLocalChange(s: EngineState, kind: SyncKind, change: AdapterChange): void {
   if (s.stopping) return;
-  s.localBatch.push({ kind, change });
+  s.localBatch.push({ kind, change, madeAt: Date.now() });
   if (s.localBatch.length > 1) return;
   queueMicrotask(() => {
     const batch = s.localBatch.splice(0);
@@ -168,18 +172,14 @@ function queueLocalChange(s: EngineState, kind: SyncKind, change: AdapterChange)
   });
 }
 
-async function onLocalChanges(
-  s: EngineState,
-  batch: ReadonlyArray<{ kind: SyncKind; change: AdapterChange }>
-): Promise<void> {
-  await outboxEnqueueMany(
-    batch.map(({ kind, change }) => ({
-      kind,
-      id: change.id,
-      modifiedAt: change.modifiedAt,
-      op: change.kind,
-    }))
-  );
+async function onLocalChanges(s: EngineState, batch: readonly LocalChange[]): Promise<void> {
+  try {
+    await outboxEnqueueMany(batch.map(queueEntry));
+  } catch (error: unknown) {
+    s.unstored.keep(batch);
+    scheduleDrain(s, OUTBOX_RETRY_MS);
+    throw error;
+  }
   scheduleDrain(s, 0);
   await syncStatusFromOutbox();
 }
@@ -222,6 +222,7 @@ async function sendDue(s: EngineState): Promise<void> {
   // Every push would meet the same challenge. The entries stay queued and
   // drain after the page reloads.
   if (s.stopping || firewallChallenged()) return;
+  await s.unstored.queue(() => stopped(s));
   const due = await outboxGetDue();
   // Held entries of a switched-off kind are not work in progress: they wait
   // without a request, and the status must still settle to idle.
@@ -508,8 +509,10 @@ async function handleFailure(
     res.status !== MISSING_DEPENDENCY_STATUS;
   if (isClientError) {
     const message = await safeReadError(res);
+    if (stopped(s)) return;
     emitEngineEvent(s, { type: 'sync-error', reason: 'gave-up', kind, id: entry.id, message });
     await outboxMarkSuccess(entry, entry.modifiedAt);
+    if (stopped(s)) return;
     useSyncStatusStore.getState().reportError(`Push failed: ${message ?? `HTTP ${res.status}`}`);
     return;
   }
@@ -527,6 +530,7 @@ async function waitOutThrottle(
 ): Promise<void> {
   // `Retry-After: 0` would otherwise re-fire immediately.
   await retryUnspent(entry, s, retryAfter !== null && retryAfter > 0 ? retryAfter : undefined);
+  if (stopped(s)) return;
   useSyncStatusStore.getState().reportOffline('Rate limited');
 }
 
@@ -555,6 +559,7 @@ async function backOff(
   reason: string
 ): Promise<void> {
   const result = await outboxMarkFailure(entry.kind, entry.id);
+  if (stopped(s)) return;
   if (result === 'gave-up') {
     emitEngineEvent(s, {
       type: 'sync-error',
