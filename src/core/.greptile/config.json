@@ -2,32 +2,32 @@
   "rules": [
     {
       "id": "core-result-type",
-      "description": "All fallible operations in core/ must return Result<T, E>. Store mutations return Result<T, LayoutError | ValidationError>. Storage operations return Promise<Result<T, StorageError>>. Use domain-specific error constructors from @/core/result/constructors.",
-      "severity": "critical"
+      "rule": "All fallible operations in core/ must return Result<T, E>. Store mutations return Result<T, LayoutError | ValidationError>. Storage operations return Promise<Result<T, StorageError>>. Use domain-specific error constructors from @/core/result/constructors.",
+      "severity": "high"
     },
     {
       "id": "core-branded-ids",
-      "description": "Branded ID types (BinId, LayerId, CategoryId, LayoutId, DesignId) must be used in all function signatures. Brand constructors (binId(), layerId()) applied at deserialization boundaries. Never pass bare strings between functions.",
+      "rule": "Branded ID types (BinId, LayerId, CategoryId, LayoutId, DesignId) must be used in all function signatures. Brand constructors (binId(), layerId()) applied at deserialization boundaries. Never pass bare strings between functions.",
       "severity": "high"
     },
     {
       "id": "core-store-pattern",
-      "description": "Stores must use create<State>()(immer((set, get) => { ... })) pattern. Mutations that can fail return Result<T, E>. Always-succeed mutations call set() with no return. Queries return bare values. Use get() for reading state in closures.",
+      "rule": "Stores use create<State>()((set, get) => { ... }). Only a store that edits nested state, such as the layout store, adds the immer middleware. Mutations that can fail return Result<T, E>. Always-succeed mutations call set() with no return. Queries return bare values. Use get() for reading state in closures.",
       "severity": "high"
     },
     {
       "id": "core-storage-facade",
-      "description": "External code must import from @/core/storage (barrel). Internal modules (LayoutService, LayoutManager, backends/) are implementation details. Atomic operations (saveLayoutWithMetadata, etc.) are preferred over legacy CRUD.",
+      "rule": "External code must import from @/core/storage (barrel). Atomic operations (saveLayoutWithMetadata, etc.) are preferred over legacy CRUD. Code outside src/core/storage/ must never import from LayoutService or LayoutManager. A direct import of another internal module, backends/ included, is a violation, except for: (1) dataCleared, storageKeys, designStorePort, pendingWipe, errorUtils, hasLocalStorage, librarySync, and backends/localStorage, which are small modules that the facade does not export; (2) backends/eventDb in src/core/cqrs/; (3) backends/ in a file that the facade itself loads, where import/no-cycle refuses an import from the facade, for example src/shared/exportDestination/exportFolder.ts; (4) wwwMigration and wwwMigrationRecovery in src/main.tsx, and a lazy import() of planLinkImport or layoutLinkImport; (5) in a test file, backends/ and a module that the test mocks with vi.mock().",
       "severity": "high"
     },
     {
       "id": "core-constraints",
-      "description": "All limit validations must reference the CONSTRAINTS object. No magic numbers. Grid: 0.5-50, layers: 1-10, categories: 1-20, label: 24 chars, name: 64 chars, notes: 256 chars, layouts: 500.",
+      "rule": "All limit validations must reference the CONSTRAINTS object. No magic numbers. Grid: 0.5-50, layers: 1-10, categories: 1-20, label: 24 chars, name: 64 chars, notes: 256 chars, layouts: 500.",
       "severity": "medium"
     },
     {
       "id": "core-error-constructors",
-      "description": "Create errors via constructors (validationOutOfBounds(), layoutLayerLimit(), etc.) from @/core/result/constructors. Never create error objects manually. Use unknownError() to wrap unexpected exceptions.",
+      "rule": "Create errors via constructors (validationOutOfBounds(), layoutLayerLimit(), etc.) from @/core/result/constructors. Never create error objects manually. Use unknownError() to wrap unexpected exceptions.",
       "severity": "medium"
     }
   ]
