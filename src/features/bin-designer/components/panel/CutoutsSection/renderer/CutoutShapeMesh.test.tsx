@@ -46,11 +46,10 @@ async function mountShape(shape: Cutout['shape'], uniform: string) {
     .state()
     .scene.children.flatMap((child) => [child, ...child.children])
     .filter((child): child is Mesh => child instanceof Mesh);
-  const look = () => {
-    const { material } = mesh;
-    if (!(material instanceof ShaderMaterial)) throw new Error('no shader on the shape');
-    return copy(material.uniforms[uniform]);
-  };
+  // Read once: the unmount takes the shader off the mesh and can then ask for a frame.
+  const { material } = mesh;
+  if (!(material instanceof ShaderMaterial)) throw new Error('no shader on the shape');
+  const look = () => copy(material.uniforms[uniform]);
   const asked: unknown[] = [];
   act(() => scene.state().set({ invalidate: () => asked.push(look()) }));
   return { scene, mesh: mesh as Instance['object'], look, asked };
