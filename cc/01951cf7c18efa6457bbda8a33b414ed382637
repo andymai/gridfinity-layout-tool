@@ -1,0 +1,21 @@
+api/_lib/docsAsk/prompt.test.ts
+  s_16e4c3aefa66e5::t_2339ea2c40339d 44-51,515-521
+api/_lib/docsAsk/prompt.ts
+  s_16e4c3aefa66e5::t_c7cbae378cb7f2 121,208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cc01951cf7c18efa6457bbda8a33b414ed382637",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
