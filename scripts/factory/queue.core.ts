@@ -497,6 +497,22 @@ export function summarizeSession(messages: unknown): SessionSummary {
   };
 }
 
+/**
+ * True when the Claude account's usage limit ended the session. The error field
+ * of the last message names it. The text counts too, because the field is not
+ * certain on every pinned version.
+ */
+export function hitUsageLimit(messages: unknown): boolean {
+  const list = Array.isArray(messages) ? messages.map(asRecord) : [];
+  const last = (type: string) => list.filter((m) => m?.type === type).at(-1);
+  const result = last('result');
+  if (result?.is_error !== true) return false;
+  return (
+    last('assistant')?.error === 'rate_limit' ||
+    (typeof result.result === 'string' && /^You.ve hit your .*limit/.test(result.result))
+  );
+}
+
 export function formatSession(session: SessionSummary): string {
   const cost = session.costUsd === null ? 'unknown' : `$${session.costUsd.toFixed(2)}`;
   const lines = [

@@ -10,6 +10,10 @@ run-name: >-
 # The agent runs in `work` with a read-only token. `publish` gets the App token
 # on a fresh runner, checks out clean main, and takes the agent's commits as a
 # git bundle, so no file that the agent touched runs where a write token exists.
+#
+# When the Claude account reaches its usage limit, `work-fallback` starts the
+# work over on a second account. It gets a fresh runner, because the first agent
+# can leave a process or a changed file behind.
 
 on:
   workflow_dispatch:
@@ -54,19 +58,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     # A fix brief reads the PR's reviews, its checks, and the failed jobs' logs.
-    permissions:
+    permissions: &work-permissions
       contents: read
       issues: read
       pull-requests: read
       checks: read
       actions: read
-    outputs:
+    outputs: &work-outputs
       base_sha: ${{ steps.base.outputs.sha }}
       start_sha: ${{ steps.start.outputs.sha }}
       merged_main: ${{ steps.start.outputs.merged_main }}
+      limited: ${{ steps.limit.outputs.limited }}
     env:
+      CLAUDE_ACCOUNT: main
       FACTORY_DIR: ${{ github.workspace }}/.factory
-    steps:
+    steps: &work-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.FACTORY_BASE_REF }}
@@ -157,8 +163,8 @@ jobs:
               -c user.email="367112255+daiku-kun[bot]@users.noreply.github.com" \
               merge --no-ff --no-commit "$BASE_SHA" || true
             git rev-parse --verify --quiet MERGE_HEAD >/dev/null
-            echo "merged_main=true" >> "$GITHUB_OUTPUT"
           fi
+          echo "merged_main=${MERGE_MAIN:-false}" >> "$GITHUB_OUTPUT"
 
       # The action installs bubblewrap only when allowed_non_write_users is set.
       # With it, the scrub below also puts the agent's commands in their own PID
@@ -189,12 +195,14 @@ jobs:
 
       - name: Run the agent
         id: agent
+        # The last step fails the job, unless the fallback account takes over.
+        continue-on-error: true
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         env:
           CLAUDE_BRANCH: ${{ env.FACTORY_BRANCH }}
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
         with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_code_oauth_token: ${{ env.CLAUDE_ACCOUNT == 'fallback' && secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK || secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
           # The dispatcher starts this workflow with its GITHUB_TOKEN, and the action
           # refuses any bot that is not on this list.
@@ -220,6 +228,14 @@ jobs:
         env:
           EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
 
+      - name: Check for a usage limit
+        id: limit
+        if: env.CLAUDE_ACCOUNT == 'main' && steps.agent.outcome == 'failure'
+        run: node scripts/factory/factory.ts limit "$EXECUTION_FILE"
+        env:
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+          HAS_FALLBACK: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK != '' }}
+
       - name: Bundle the commits
         if: always() && steps.start.outputs.sha != ''
         env:
@@ -231,8 +247,9 @@ jobs:
             git bundle create "$FACTORY_DIR/work.bundle" "$START_SHA..refs/heads/$FACTORY_BRANCH"
           fi
 
+      # Two jobs of one run cannot upload the same name.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && steps.limit.outputs.limited != 'true'
         with:
           name: factory-work
           path: |
@@ -243,9 +260,26 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Fail when the agent failed
+        if: steps.agent.outcome == 'failure' && steps.limit.outputs.limited != 'true'
+        run: exit 1
+
+  work-fallback:
+    name: Work on the fallback account
+    needs: work
+    if: github.ref == 'refs/heads/factory/runner' && needs.work.outputs.limited == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions: *work-permissions
+    outputs: *work-outputs
+    env:
+      CLAUDE_ACCOUNT: fallback
+      FACTORY_DIR: ${{ github.workspace }}/.factory
+    steps: *work-steps
+
   publish:
     name: Publish
-    needs: work
+    needs: [work, work-fallback]
     if: always() && github.ref == 'refs/heads/factory/runner'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -265,7 +299,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.work.outputs.base_sha || env.FACTORY_BASE_REF }}
+          ref: ${{ needs.work-fallback.outputs.base_sha || needs.work.outputs.base_sha || env.FACTORY_BASE_REF }}
           token: ${{ steps.app-token.outputs.token }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -282,8 +316,8 @@ jobs:
         run: node scripts/factory/factory.ts publish "$ISSUE"
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          WORK_RESULT: ${{ needs.work.result }}
-          FACTORY_START_SHA: ${{ needs.work.outputs.start_sha }}
-          FACTORY_MERGED_MAIN: ${{ needs.work.outputs.merged_main }}
-          FACTORY_BASE_SHA: ${{ needs.work.outputs.base_sha }}
+          WORK_RESULT: ${{ needs.work.outputs.limited == 'true' && needs.work-fallback.result || needs.work.result }}
+          FACTORY_START_SHA: ${{ needs.work-fallback.outputs.start_sha || needs.work.outputs.start_sha }}
+          FACTORY_MERGED_MAIN: ${{ needs.work-fallback.outputs.merged_main || needs.work.outputs.merged_main }}
+          FACTORY_BASE_SHA: ${{ needs.work-fallback.outputs.base_sha || needs.work.outputs.base_sha }}
           FACTORY_DIR: ${{ runner.temp }}/factory

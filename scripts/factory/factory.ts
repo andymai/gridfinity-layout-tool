@@ -8,6 +8,7 @@
  *   node scripts/factory/factory.ts brief <issue>      (FACTORY_PR set: a fix round)
  *   node scripts/factory/factory.ts publish <issue>    (FACTORY_PR set: a fix round)
  *   node scripts/factory/factory.ts session <execution-file>
+ *   node scripts/factory/factory.ts limit <execution-file>
  */
 
 import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -20,6 +21,7 @@ import {
   choosePrTitle,
   composePrBody,
   formatSession,
+  hitUsageLimit,
   summarizeSession,
   isEligibleForWork,
   isStaleRunning,
@@ -909,6 +911,22 @@ function session(file: string | undefined): void {
   );
 }
 
+/** Tells the workflow to start over on the fallback account, unless the work was already done. */
+function limit(file: string | undefined): void {
+  const text = file ? readIfExists(file) : null;
+  if (!file || text === null || !hitUsageLimit(parseJson(text, file))) return;
+  const dir = process.env.FACTORY_DIR;
+  if (dir && parseResult(readIfExists(join(dir, 'result.json'))) !== null) return;
+  if (process.env.HAS_FALLBACK !== 'true') {
+    note(
+      'The Claude account is at its usage limit, and there is no `CLAUDE_CODE_OAUTH_TOKEN_FALLBACK` secret.'
+    );
+    return;
+  }
+  appendFileSync(env('GITHUB_OUTPUT'), 'limited=true\n');
+  note('The Claude account is at its usage limit, so the fallback account takes over.');
+}
+
 function issueArg(raw: string | undefined): number {
   const n = Number(raw);
   if (!Number.isInteger(n) || n <= 0) throw new Error(`Not an issue number: ${raw}`);
@@ -931,9 +949,12 @@ switch (command) {
   case 'session':
     session(arg);
     break;
+  case 'limit':
+    limit(arg);
+    break;
   default:
     process.stderr.write(
-      'Usage: factory.ts dispatch | brief <issue> | publish <issue> | session <file>\n'
+      'Usage: factory.ts dispatch | brief <issue> | publish <issue> | session <file> | limit <file>\n'
     );
     process.exit(2);
 }

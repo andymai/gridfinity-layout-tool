@@ -7,6 +7,7 @@ import {
   choosePrTitle,
   composePrBody,
   formatSession,
+  hitUsageLimit,
   summarizeSession,
   isConventionalTitle,
   isEligibleForWork,
@@ -558,6 +559,41 @@ describe('settlePrOpen', () => {
     const failed = issue({ number: 5, labels: [LABEL.failed] });
     expect(settlePrOpen(failed, false, { number: 9, merged: false })).toBeNull();
     expect(settlePrOpen({ ...failed, state: 'closed' }, false, null)).toBeNull();
+  });
+});
+
+describe('hitUsageLimit', () => {
+  const init = { type: 'system', subtype: 'init' };
+  const said = (error?: string) => ({ type: 'assistant', ...(error && { error }) });
+  const ended = (is_error: boolean, result?: string) => ({
+    type: 'result',
+    subtype: 'success',
+    is_error,
+    ...(result !== undefined && { result }),
+  });
+  const WEEKLY = "You've hit your weekly limit · resets Dec 29, 9am (UTC)";
+
+  it.each<[string, unknown[]]>([
+    ['the error of the last message', [init, said(), said('rate_limit'), ended(true)]],
+    ['the text of the result', [init, said(), ended(true, WEEKLY)]],
+    [
+      'the text of a session limit',
+      [init, said(), ended(true, "You've hit your session limit · resets 3pm (UTC)")],
+    ],
+  ])('reads a limit from %s', (_name, messages) => {
+    expect(hitUsageLimit(messages)).toBe(true);
+  });
+
+  it.each<[string, unknown]>([
+    ['a session that ended well after a limit', [said('rate_limit'), said(), ended(false)]],
+    ['a session that went on after a limit and failed', [said('rate_limit'), said(), ended(true)]],
+    ['another error', [said('server_error'), ended(true, 'API Error: 500')]],
+    ['an answer that quotes the text', [said(), ended(false, WEEKLY)]],
+    ['no result', [init, said('rate_limit')]],
+    ['no transcript', null],
+    ['a file of other data', [null, 3, 'text']],
+  ])('reads none from %s', (_name, messages) => {
+    expect(hitUsageLimit(messages)).toBe(false);
   });
 });
 

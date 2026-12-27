@@ -11,9 +11,16 @@ interface Workflow {
   jobs: Record<
     string,
     {
+      needs?: string | string[];
+      if?: string;
+      env?: Record<string, string>;
+      outputs?: Record<string, string>;
       steps?: {
         name?: string;
         id?: string;
+        if?: string;
+        uses?: string;
+        'continue-on-error'?: boolean;
         run?: string;
         env?: Record<string, string>;
         with?: Record<string, string>;
@@ -125,6 +132,117 @@ describe('the worker step that installs subprocess isolation', () => {
     const { status, output } = runStep({ update: true, install: true, tools });
     expect(status).not.toBe(0);
     expect(output).toContain('bubblewrap or socat is not installed');
+  });
+});
+
+describe('the fallback account', () => {
+  const ROOT = join(import.meta.dirname, '../..');
+  const LIMITED = [
+    { type: 'assistant', error: 'rate_limit' },
+    { type: 'result', subtype: 'success', is_error: true, result: "You've hit your weekly limit" },
+  ];
+  const TOKEN =
+    "${{ env.CLAUDE_ACCOUNT == 'fallback' && secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK || secrets.CLAUDE_CODE_OAUTH_TOKEN }}";
+  const { work, 'work-fallback': workFallback, publish } = workflow('factory-worker.yml').jobs;
+  const triage = workflow('factory-intake.yml').jobs.triage?.steps ?? [];
+  const step = (steps: typeof triage, name: string) => steps.find((s) => s.name === name);
+  const agents = [
+    ['the worker', step(work?.steps ?? [], 'Check for a usage limit')],
+    ['intake', step(triage, 'Check for a usage limit')],
+  ] as const;
+
+  function check(
+    run: string | undefined,
+    { messages = LIMITED as unknown, hasFallback = true, result = '' }
+  ) {
+    const dir = mkdtempSync(join(tmpdir(), 'factory-limit-'));
+    try {
+      const output = join(dir, 'output');
+      const file = join(dir, 'execution.json');
+      writeFileSync(output, '');
+      writeFileSync(file, JSON.stringify(messages));
+      if (result) writeFileSync(join(dir, 'result.json'), result);
+      const { status, stdout } = spawnSync('/bin/bash', ['-e', '-c', run ?? 'exit 1'], {
+        cwd: ROOT,
+        env: {
+          PATH: process.env.PATH,
+          GITHUB_REPOSITORY_OWNER: 'andymai',
+          GITHUB_OUTPUT: output,
+          EXECUTION_FILE: file,
+          FACTORY_DIR: dir,
+          HAS_FALLBACK: String(hasFallback),
+        },
+        encoding: 'utf8',
+      });
+      return { status, stdout, output: readFileSync(output, 'utf8') };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it.each(agents)('takes over from %s at a usage limit', (_name, limit) => {
+    expect(limit?.id).toBe('limit');
+    expect(limit?.env?.HAS_FALLBACK).toBe("${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK != '' }}");
+    expect(check(limit?.run, {})).toMatchObject({ status: 0, output: 'limited=true\n' });
+  });
+
+  it.each(agents)('stays out after another failure of %s', (_name, limit) => {
+    const messages = [{ type: 'result', is_error: true, result: 'API Error: 500' }];
+    expect(check(limit?.run, { messages })).toMatchObject({ status: 0, output: '' });
+  });
+
+  it.each(agents)('says that %s has no fallback account', (_name, limit) => {
+    const { status, output, stdout } = check(limit?.run, { hasFallback: false });
+    expect({ status, output }).toEqual({ status: 0, output: '' });
+    expect(stdout).toContain('CLAUDE_CODE_OAUTH_TOKEN_FALLBACK');
+  });
+
+  it('keeps work that was ready before the limit', () => {
+    const result = JSON.stringify({ status: 'ready' });
+    expect(check(agents[0][1]?.run, { result })).toMatchObject({ status: 0, output: '' });
+  });
+
+  it('runs the same work in a clean job, with only the account changed', () => {
+    expect(workFallback?.steps).toEqual(work?.steps);
+    expect(workFallback?.outputs).toEqual(work?.outputs);
+    expect(workFallback?.needs).toBe('work');
+    expect(workFallback?.if).toContain("needs.work.outputs.limited == 'true'");
+    expect(work?.env?.CLAUDE_ACCOUNT).toBe('main');
+    expect(workFallback?.env).toEqual({ ...work?.env, CLAUDE_ACCOUNT: 'fallback' });
+    expect(step(work?.steps ?? [], 'Run the agent')?.with?.claude_code_oauth_token).toBe(TOKEN);
+  });
+
+  it('always says whether main was merged, so no value of the first job stands in', () => {
+    expect(step(work?.steps ?? [], 'Start the work branch')?.run).toContain(
+      'echo "merged_main=${MERGE_MAIN:-false}" >> "$GITHUB_OUTPUT"'
+    );
+  });
+
+  it('publishes what the fallback job made', () => {
+    expect(publish?.needs).toEqual(['work', 'work-fallback']);
+    const env = step(publish?.steps ?? [], 'Open the PR and report on the issue')?.env;
+    for (const [name, output] of [
+      ['FACTORY_START_SHA', 'start_sha'],
+      ['FACTORY_MERGED_MAIN', 'merged_main'],
+      ['FACTORY_BASE_SHA', 'base_sha'],
+    ]) {
+      expect(env?.[name]).toBe(
+        `\${{ needs.work-fallback.outputs.${output} || needs.work.outputs.${output} }}`
+      );
+    }
+  });
+
+  it('triages again with the same prompt and settings', () => {
+    const first = step(triage, 'Triage the report');
+    const second = step(triage, 'Triage the report on the fallback account');
+    expect(second?.if).toBe("steps.limit.outputs.limited == 'true'");
+    expect(second?.env).toEqual({ CLAUDE_ACCOUNT: 'fallback' });
+    expect(first?.env).toBeUndefined();
+    expect({ uses: second?.uses, with: second?.with }).toEqual({
+      uses: first?.uses,
+      with: first?.with,
+    });
+    expect(first?.with?.claude_code_oauth_token).toBe(TOKEN);
   });
 });
 
