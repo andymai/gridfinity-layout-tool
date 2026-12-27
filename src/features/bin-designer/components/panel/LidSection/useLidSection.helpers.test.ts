@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
   buildBlockerReason,
@@ -498,6 +498,10 @@ describe('the Fix button', () => {
     ['slideFillTooHigh', (p) => p.cutoutConfig.topOffset, slideLidFillOffsetMm(everyConflict)],
     ['hingeStackableTop', (p) => p.lid.stackableTop, false],
   ];
+
+  beforeEach(() => {
+    useDesignerStore.setState(useDesignerStore.getInitialState());
+  });
 
   const fix = (id: LidCompatibilityId): BinParams => {
     useDesignerStore.setState({ params: everyConflict });
