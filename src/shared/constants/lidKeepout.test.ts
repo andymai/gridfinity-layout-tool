@@ -37,6 +37,14 @@ describe('lidKeepoutRing', () => {
     );
   });
 
+  it('turns its corners concentric with the bin’s outer face', () => {
+    const insetFromOuterFace = INNER / 2 + 1.2 - ring.outerHalfX;
+    expect(ring.cornerRadius).toBeCloseTo(
+      GRIDFINITY_SPEC.BOX_CORNER_RADIUS - insetFromOuterFace,
+      6
+    );
+  });
+
   it('reaches past the rail’s deepest point by one clearance', () => {
     // Stated from the ring's own outer boundary rather than a repeated
     // constant: the width absorbs the lip inset, so the INNER edge lands on

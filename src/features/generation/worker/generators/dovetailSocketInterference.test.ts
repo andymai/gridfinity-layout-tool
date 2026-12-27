@@ -87,10 +87,9 @@ function tongueFootOverlap(params: ResolvedBaseplateParams): {
       socket.delete(); // translate returns a new shape; free the pre-translate one
       for (const tongue of nubs) {
         const i = intersect(tongue, foot);
-        if (isOk(i)) {
-          overlap += vol(i.value);
-          i.value.delete();
-        }
+        if (!isOk(i)) throw new Error('intersect failed');
+        overlap += vol(i.value);
+        i.value.delete();
       }
       foot.delete();
     }

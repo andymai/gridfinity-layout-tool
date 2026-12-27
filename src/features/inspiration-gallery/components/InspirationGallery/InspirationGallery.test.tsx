@@ -607,7 +607,9 @@ describe('InspirationGallery', () => {
       // Click workshop filter
       fireEvent.click(screen.getByText('Workshop (2)'));
 
-      expect(mockTrackEvent).toHaveBeenCalledWith('ui.featureUsed', expect.any(Object));
+      expect(mockTrackEvent).toHaveBeenCalledWith('ui.featureUsed', {
+        feature: 'gallery_filter_workshop',
+      });
     });
 
     it('tracks template_preview when layout card is clicked', () => {
@@ -617,7 +619,9 @@ describe('InspirationGallery', () => {
       // Click a layout card to preview it
       fireEvent.click(screen.getByTestId('layout-card-workshop-1'));
 
-      expect(mockTrackEvent).toHaveBeenCalledWith('ui.featureUsed', expect.any(Object));
+      expect(mockTrackEvent).toHaveBeenCalledWith('ui.featureUsed', {
+        feature: 'template_preview_workshop-1',
+      });
     });
 
     it('tracks template_applied when layout is used', async () => {
@@ -632,7 +636,9 @@ describe('InspirationGallery', () => {
       fireEvent.click(useButton);
 
       await waitFor(() => {
-        expect(mockTrackEvent).toHaveBeenCalledWith('ui.templateApplied', expect.any(Object));
+        expect(mockTrackEvent).toHaveBeenCalledWith('ui.templateApplied', {
+          templateId: 'workshop-1',
+        });
       });
     });
   });

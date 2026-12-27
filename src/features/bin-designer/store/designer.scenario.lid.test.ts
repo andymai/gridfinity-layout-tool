@@ -435,16 +435,6 @@ describe('DesignerStore - lid actions', () => {
       expect(shouldGenerateLid(useDesignerStore.getState().params)).toBe(false);
     });
 
-    it('shouldGenerateLid short-circuits on stackingLip off (no issues, just gated)', () => {
-      // shouldGenerateLid bypasses checkLidCompatibility when stackingLip is
-      // off — it's a hard precondition, not a "compatibility" finding.
-      const { updateLid, updateBase } = useDesignerStore.getState();
-      updateLid({ enabled: true });
-      updateBase({ stackingLip: false });
-
-      expect(shouldGenerateLid(useDesignerStore.getState().params)).toBe(false);
-    });
-
     it('checkLidCompatibility flags full-width wall cutouts on all four sides as a blocker', () => {
       // Full-width is what makes it a blocker: at the default 70%
       // every wall keeps 30% of its lip, the rails segment around the windows,

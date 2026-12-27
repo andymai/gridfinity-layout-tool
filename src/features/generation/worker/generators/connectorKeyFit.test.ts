@@ -43,12 +43,11 @@ const vol = (s: Parameters<typeof measureVolume>[0]): number => {
   return r.value;
 };
 
-/** Overlap volume between two solids (0 when the boolean finds no material). */
+/** Overlap volume between two solids (0 when they share no material). */
 function overlap(a: Shape3D, b: Shape3D): number {
-  const i = intersect(a, b);
-  if (!isOk(i)) return 0;
-  const v = vol(i.value);
-  i.value.delete();
+  const shared = unwrap(intersect(a, b));
+  const v = vol(shared);
+  shared.delete();
   return v;
 }
 
