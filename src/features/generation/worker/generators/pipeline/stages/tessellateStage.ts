@@ -194,7 +194,7 @@ export const tessellateStage: PipelineStage = {
     // Stamping the params lets `exportBin` tell this solid apart from one left
     // behind by a different design on the same worker (GH). Only meaningful
     // for export passes — a preview solid is regenerated regardless.
-    setLastSolid(solid, forExport, forExport ? paramsFingerprint(ctx.params) : null);
+    setLastSolid(solid, forExport, forExport ? paramsFingerprint(ctx.requestedParams) : null);
 
     const { tolerance, angularToleranceRad } = computeTessellationTolerances(
       forExport,
