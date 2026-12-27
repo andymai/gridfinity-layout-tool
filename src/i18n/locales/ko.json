@@ -5795,7 +5795,7 @@
   "settings.general.installApp": "앱 설치하기",
   "settings.general.installAppHint": "Layout Tool을 별도 창에서 실행하고 Dock, 작업 표시줄 또는 홈 화면에 아이콘을 둡니다.",
   "settings.general.installAppInstalled": "설치된 앱을 사용하고 있습니다.",
-  "settings.general.installAppInstalledInBrowser": "이 브라우저에 앱이 설치되어 있습니다. 아이콘에서 여세요.",
+  "settings.general.installAppInstalledInBrowser": "이 브라우저에서 앱을 설치했습니다. 아이콘에서 여세요. 앱을 삭제했다면 브라우저 메뉴에서 다시 설치하세요.",
   "settings.general.installAppManual": "설치하려면 브라우저 메뉴의 설치 명령을 사용하세요. 모든 브라우저에 있는 것은 아닙니다.",
   "settings.general.startIn": "시작 도구",
   "settings.general.startInHint": "새 탭이나 창에서 앱을 열 때 열리는 도구입니다.",

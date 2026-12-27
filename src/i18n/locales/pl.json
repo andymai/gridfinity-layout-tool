@@ -6341,7 +6341,7 @@
   "settings.general.installApp": "Instalacja aplikacji",
   "settings.general.installAppHint": "Uruchamiaj Layout Tool we własnym oknie, z ikoną w Docku, na pasku zadań lub na ekranie głównym.",
   "settings.general.installAppInstalled": "Używasz zainstalowanej aplikacji.",
-  "settings.general.installAppInstalledInBrowser": "Aplikacja jest zainstalowana w tej przeglądarce. Otwórz ją z jej ikony.",
+  "settings.general.installAppInstalledInBrowser": "Aplikacja została zainstalowana z tej przeglądarki. Otwórz ją z jej ikony. Jeśli już jej nie masz, zainstaluj ją ponownie z menu przeglądarki.",
   "settings.general.installAppManual": "Aby zainstalować, użyj polecenia instalacji w menu przeglądarki. Nie każda przeglądarka je ma.",
   "settings.general.startIn": "Zacznij w",
   "settings.general.startInHint": "Narzędzie, które otwiera się, gdy otwierasz aplikację w nowej karcie lub oknie.",

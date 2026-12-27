@@ -5977,7 +5977,7 @@
   "settings.general.installApp": "Installera app",
   "settings.general.installAppHint": "Kör Layout Tool i ett eget fönster, med en ikon i Dock, i aktivitetsfältet eller på hemskärmen.",
   "settings.general.installAppInstalled": "Du använder den installerade appen.",
-  "settings.general.installAppInstalledInBrowser": "Appen är installerad i den här webbläsaren. Öppna den från ikonen.",
+  "settings.general.installAppInstalledInBrowser": "Du installerade appen från den här webbläsaren. Öppna den från ikonen. Om du har tagit bort den kan du installera den igen från webbläsarens meny.",
   "settings.general.installAppManual": "Installera med installationskommandot i webbläsarens meny. Alla webbläsare har inte ett.",
   "settings.general.startIn": "Starta i",
   "settings.general.startInHint": "Verktyget som öppnas när du öppnar appen i en ny flik eller ett nytt fönster.",

@@ -5795,7 +5795,7 @@
   "settings.general.installApp": "应用安装",
   "settings.general.installAppHint": "在独立窗口中运行 Layout Tool，并在程序坞、任务栏或主屏幕上放置图标。",
   "settings.general.installAppInstalled": "你正在使用已安装的应用。",
-  "settings.general.installAppInstalledInBrowser": "应用已安装在此浏览器中。请通过其图标打开。",
+  "settings.general.installAppInstalledInBrowser": "你曾从此浏览器安装过应用。请通过其图标打开。如果已将其删除，请从浏览器菜单中重新安装。",
   "settings.general.installAppManual": "如需安装，请使用浏览器菜单中的安装命令。并非所有浏览器都有此命令。",
   "settings.general.startIn": "启动时打开",
   "settings.general.startInHint": "在新标签页或新窗口中打开应用时显示的工具。",

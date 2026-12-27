@@ -5977,7 +5977,7 @@
   "settings.general.installApp": "Installazione dell'app",
   "settings.general.installAppHint": "Usa Layout Tool in una finestra dedicata, con un'icona nel Dock, nella barra delle applicazioni o nella schermata Home.",
   "settings.general.installAppInstalled": "Stai usando l'app installata.",
-  "settings.general.installAppInstalledInBrowser": "L'app è installata in questo browser. Aprila dalla sua icona.",
+  "settings.general.installAppInstalledInBrowser": "Hai installato l'app da questo browser. Aprila dalla sua icona. Se l'hai rimossa, installala di nuovo dal menu del browser.",
   "settings.general.installAppManual": "Per installarla, usa il comando di installazione nel menu del browser. Non tutti i browser lo hanno.",
   "settings.general.startIn": "Avvia in",
   "settings.general.startInHint": "Lo strumento che si apre quando apri l'app in una nuova scheda o finestra.",

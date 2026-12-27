@@ -7296,7 +7296,7 @@ const en: Record<string, string> = {
     'Run the Layout Tool in its own window, with an icon on your dock, taskbar or home screen.',
   'settings.general.installAppInstalled': 'You are using the installed app.',
   'settings.general.installAppInstalledInBrowser':
-    'The app is installed in this browser. Open it from its icon.',
+    'You installed the app from this browser. Open it from its icon. If you removed it, install it again from the menu of your browser.',
   'settings.general.installAppManual':
     'To install, use the install command in the menu of your browser. Not every browser has one.',
   'settings.general.startIn': 'Start in',
