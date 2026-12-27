@@ -39,9 +39,9 @@ All fallible operations return `Result<T, E>` from `@/core/result`:
 - Display errors via `getUserMessage()` — never expose internal error details to users
 - Use error constructors from `@/core/result/constructors`, not manual object literals
 
-### Store Patterns (Zustand + Immer)
+### Store Patterns (Zustand)
 
-- All stores use `create<State>()(immer((set, get) => { ... }))`
+- Most stores use plain `create<State>()(...)` or `create<State>(...)`. A store with middleware, such as `immer` or `persist`, needs the curried form `create<State>()(...)`. The `immer` middleware is only for a store that edits nested state, such as the layout store or the designer store. Do not ask for it in a store with flat fields
 - Mutations that can fail return `Result<T, E>`
 - Mutations that always succeed call `set()` directly with no return value
 - Use `useShallow` from Zustand when selecting multiple fields to prevent unnecessary re-renders
@@ -50,7 +50,7 @@ All fallible operations return `Result<T, E>` from `@/core/result`:
 ### Storage Layer
 
 - Import only from the public facade: `@/core/storage`
-- Never import from `LayoutService`, `LayoutManager`, or `backends/` directly
+- Never import from `LayoutService` or `LayoutManager` directly. Import another internal module, `backends/` included, directly only when it is an exception in the rule `atomic-storage` in `.greptile/config.json`
 - Prefer atomic operations: `saveLayoutWithMetadata()`, `createLayoutEntry()`, `deleteLayoutWithEntry()`, `switchActiveLayout()`
 
 ## Code Conventions
@@ -59,7 +59,7 @@ All fallible operations return `Result<T, E>` from `@/core/result`:
 
 - Each feature in `src/features/` is self-contained with its own components, hooks, stores, types
 - Features expose a public API via `index.ts` barrel — internal implementation is hidden
-- **No cross-feature imports** — shared code lives in `src/shared/`
+- **No cross-feature imports**: shared code lives in `src/shared/`. The exceptions are the pairs in `ALLOWED_CROSS_FEATURE` in `scripts/check-module-boundaries.sh`, on the conditions in the rule `feature-isolation` in `.greptile/config.json`
 - Every feature has a `README.md` documenting architecture, key files, concepts, and gotchas
 - Feature changes should be accompanied by README updates when behavior changes
 
@@ -76,7 +76,7 @@ All fallible operations return `Result<T, E>` from `@/core/result`:
 - Key naming: `feature.context.element` (e.g., `gridEditor.interaction.draw`)
 - Interpolation: `{variableName}` syntax
 - English locale (`en.ts`) is the source of truth; other locales are JSON files
-- Gridfinity domain terms stay in English across all locales
+- "Gridfinity" stays in English. For other domain terms, each locale uses the word that it already has: most locales have their own word for a bin (fr `bac`, ja `ビン`)
 
 ## Geometry & Math Validation
 
