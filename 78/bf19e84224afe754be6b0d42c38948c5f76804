@@ -1,0 +1,81 @@
+scripts/feature-tips/tips3d.ts
+  s_9f2edb2d0bf0ec::t_9382e180448899 480-527,789-791
+src/features/bin-designer/components/panel/BaseSection/TopRimSection.test.tsx
+  s_9f2edb2d0bf0ec::t_db94758115b511 34-41
+src/features/bin-designer/components/panel/BaseSection/TopRimSection.tsx
+  s_37d1e98be2413d::t_37eb96060b9f0f 102-108
+src/features/bin-designer/components/panel/KnifeRestSection/KnifeRestSection.test.tsx
+  s_9f2edb2d0bf0ec::t_3bf910f84fb5f6 3,77-87
+src/features/bin-designer/components/panel/KnifeRestSection/KnifeRestSection.tsx
+  s_9f2edb2d0bf0ec::t_962f19bd507edd 26,51
+src/features/bin-designer/components/panel/SlideTraySection/SlideTraySection.test.tsx
+  s_37d1e98be2413d::t_8796276fa4c0eb 3,7,42-48
+src/features/bin-designer/components/panel/SlideTraySection/SlideTraySection.tsx
+  s_37d1e98be2413d::t_dee3f1109d3b1e 25,56
+src/features/bin-designer/data/featureTips/index.ts
+  s_9f2edb2d0bf0ec::t_6df316d5fea4c3 44-47,72-75,112-115,167-170,397-417
+src/i18n/locales/cs.json
+  s_bcf8548eff3923::t_9d8fe22d393ab8 1932-1934
+src/i18n/locales/de.json
+  s_bcf8548eff3923::t_ef61c202371b4b 1900-1902
+src/i18n/locales/en.ts
+  s_bcf8548eff3923::t_a5bc90e117dfbb 2800-2805
+src/i18n/locales/es.json
+  s_bcf8548eff3923::t_6875b9612dba48 1900-1902
+src/i18n/locales/fr.json
+  s_bcf8548eff3923::t_90aca8c10dd750 1900-1902
+src/i18n/locales/it.json
+  s_bcf8548eff3923::t_53e6c01fd9346f 1900-1902
+src/i18n/locales/ja.json
+  s_bcf8548eff3923::t_8a5cc162a59efd 1868-1870
+src/i18n/locales/ka.json
+  s_bcf8548eff3923::t_c1e4da4b3af00b 2225-2227
+src/i18n/locales/ko.json
+  s_bcf8548eff3923::t_240ff3b7506b65 1868-1870
+src/i18n/locales/nb.json
+  s_bcf8548eff3923::t_78b44a16465dcf 1900-1902
+src/i18n/locales/nl.json
+  s_bcf8548eff3923::t_172439336a5059 1900-1902
+src/i18n/locales/pl.json
+  s_bcf8548eff3923::t_bfa7a87514fdad 1964-1966
+src/i18n/locales/pt-BR.json
+  s_bcf8548eff3923::t_61b479a13eebd9 1900-1902
+src/i18n/locales/sv.json
+  s_bcf8548eff3923::t_ee622bcfd23f1f 1900-1902
+src/i18n/locales/uk.json
+  s_bcf8548eff3923::t_2613f129a0cc0e 1964-1966
+src/i18n/locales/zh-CN.json
+  s_bcf8548eff3923::t_a4cac5d9137eaf 1868-1870
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "78bf19e84224afe754be6b0d42c38948c5f76804",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
