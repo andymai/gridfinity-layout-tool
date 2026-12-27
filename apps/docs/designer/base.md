@@ -21,7 +21,7 @@ sources:
 
 The **base** of a Gridfinity bin is its underside: the feet that lock into a baseplate, the holes for magnets and screws, and the floor. Add magnets to the bins and the baseplate, and your bins snap onto the plate instead of sliding around. Hollow the feet, and the bin uses less filament. [Anatomy of a bin](../concepts/bin-anatomy#feet) explains how the feet sit in a baseplate.
 
-In the bin designer of the Gridfinity Layout Tool, open the <Ui k="binDesigner.group.base" /> group. Below the <Ui k="binDesigner.base.bodyType" /> tiles and the stacking lip controls, the base controls sit in three sections:
+In the bin designer of the Gridfinity Layout Tool, open the <Ui k="binDesigner.group.base" /> group. Below the <Ui k="binDesigner.base.bodyType" /> tiles, the base controls sit in three sections:
 
 - <Ui k="binDesigner.base.section.mounting" />: magnet and screw holes.
 - <Ui k="binDesigner.base.section.feet" />: half-size feet, the foot lattice and detachable feet.
