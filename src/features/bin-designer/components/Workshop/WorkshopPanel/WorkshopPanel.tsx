@@ -13,6 +13,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import { bridgeManager } from '@/shared/generation/bridge';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
+import { captureExportFailure } from '@/shared/generation/captureExportFailure';
 import { stlTo3MF } from '@/shared/generation/stlTo3mf';
 import type { GridfinityItem } from '@/shared/types/item';
 import { ASSEMBLY_PART_TYPES } from '@/shared/types/assembly';
@@ -168,7 +169,11 @@ export function WorkshopPanel() {
         name: result.fileName.replace(/\.stl$/, ''),
       });
       void deliverExport(blob, result.fileName.replace(/\.stl$/, '.3mf'));
-    } catch {
+    } catch (error) {
+      captureExportFailure(error, {
+        source: acquired ? 'workshop_export' : 'workshop_export_engine_start',
+        export_format: format,
+      });
       addToast(t('workshop.export.failed'), 'error');
     } finally {
       if (acquired) bridgeManager.release();

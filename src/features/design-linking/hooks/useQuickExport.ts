@@ -8,6 +8,7 @@
 import { useCallback, useState } from 'react';
 import type { Bin, DesignId } from '@/core/types';
 import { bridgeManager } from '@/shared/generation/bridge';
+import { captureExportFailure } from '@/shared/generation/captureExportFailure';
 import { FORMAT_MIME_TYPES } from '@/shared/generation/exportUtils';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
@@ -66,6 +67,7 @@ export function useQuickExport(): UseQuickExportReturn {
       const bin = (selected.pairRole === 'rest' && pairPartner(selected, layout.bins)) || selected;
       const { printSettings, splitMode } = useSettingsStore.getState().settings;
       const { nozzleSizeMm } = printSettings;
+      let startingEngine = false;
 
       try {
         const designResult = await loadDesign(id);
@@ -94,7 +96,9 @@ export function useQuickExport(): UseQuickExportReturn {
           return;
         }
 
+        startingEngine = true;
         const bridge = await bridgeManager.acquire();
+        startingEngine = false;
         try {
           let pieces: readonly { data: ArrayBuffer; label: string }[];
           let fileName: string;
@@ -153,7 +157,11 @@ export function useQuickExport(): UseQuickExportReturn {
         } finally {
           bridgeManager.release();
         }
-      } catch {
+      } catch (error) {
+        captureExportFailure(error, {
+          source: startingEngine ? 'quick_export_engine_start' : 'quick_export',
+          export_format: 'stl',
+        });
         addToast({
           message: t('designLinking.toast.exportFailed'),
           type: 'error',
