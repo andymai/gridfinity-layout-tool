@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, onTestFinished } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { GlobalSettingsModal } from './GlobalSettingsModal';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
+const chunk = vi.hoisted(() => ({ missing: false }));
 vi.mock('./SettingsModal', () => ({
   SettingsModal: ({
     isOpen,
@@ -15,14 +16,16 @@ vi.mock('./SettingsModal', () => ({
     isOpen: boolean;
     onClose: () => void;
     initialTab?: string;
-  }) =>
-    isOpen ? (
+  }) => {
+    if (chunk.missing) throw new Error('Failed to fetch dynamically imported module');
+    return isOpen ? (
       <div data-testid="settings-modal" data-tab={initialTab ?? 'none'}>
         <button data-testid="close-settings" onClick={onClose}>
           Close
         </button>
       </div>
-    ) : null,
+    ) : null;
+  },
 }));
 
 const open = (detail?: { tab?: string }): void => {
@@ -58,6 +61,28 @@ describe('GlobalSettingsModal', () => {
     open();
     fireEvent.click(await screen.findByTestId('close-settings'));
     expect(screen.queryByTestId('settings-modal')).not.toBeInTheDocument();
+  });
+
+  it('offers a reload, each time it is opened, when it cannot load', async () => {
+    chunk.missing = true;
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => {
+      chunk.missing = false;
+      logged.mockRestore();
+    });
+    render(
+      <>
+        <p>the grid</p>
+        <GlobalSettingsModal />
+      </>
+    );
+    for (let opened = 0; opened < 2; opened++) {
+      open();
+      expect(await screen.findByRole('button', { name: 'pwaUpdate.reload' })).toBeInTheDocument();
+      expect(screen.getByText('the grid')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    }
   });
 
   it('closes when the maker starts the review of a proposal, which shows on the layout', async () => {

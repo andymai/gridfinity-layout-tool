@@ -1,8 +1,9 @@
-import { Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from '@/i18n';
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
+import { DialogMountBoundary } from '@/shell/BackgroundMountBoundary';
 import type { SettingsTabId } from './types';
 
 const SettingsModal = lazyWithRetry(() =>
@@ -41,16 +42,17 @@ export function GlobalSettingsModal() {
   );
 
   if (!isOpen) return null;
+  const close = () => {
+    setIsOpen(false);
+    setInitialTab(undefined);
+  };
   return (
-    <Suspense fallback={<LoadingFallback variant="overlay" label={t('loading.settings')} />}>
-      <SettingsModal
-        isOpen={isOpen}
-        onClose={() => {
-          setIsOpen(false);
-          setInitialTab(undefined);
-        }}
-        initialTab={initialTab}
-      />
-    </Suspense>
+    <DialogMountBoundary
+      mountName="SettingsModal"
+      loading={<LoadingFallback variant="overlay" label={t('loading.settings')} />}
+      onClose={close}
+    >
+      <SettingsModal isOpen={isOpen} onClose={close} initialTab={initialTab} />
+    </DialogMountBoundary>
   );
 }

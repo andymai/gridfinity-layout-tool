@@ -69,6 +69,6 @@ graph TB
 2. **No single mobile/tablet component** — responsive layout is composition of conditional renders, not a master component
 3. **DropZones appear after pointermove** — prevents flicker on simple clicks; only shows trash zone during actual drag
 4. **Two-tier error boundaries** — root `ErrorBoundary` for crashes; `PanelErrorBoundary` wraps each major panel for inline recovery
-5. **Lazy loading with retry** — use `lazyWithRetry()` for PWA resilience; wrap in `<Suspense fallback={<LoadingFallback />}>`
+5. **Lazy loading with retry** — use `lazyWithRetry()` for PWA resilience; wrap in `<Suspense fallback={<LoadingFallback />}>`, and a dialog in `DialogMountBoundary`, which keeps the app up when the chunk fails
 6. **Feature content reused, not duplicated** — Mobile panels wrap the same feature components (ActiveLayerPanel, SingleBinInspector) in mobile-specific containers
 7. **BottomSheet activeMobilePanel** — panels conditionally mount based on string ID; `toggleMobilePanel(id)` opens or closes

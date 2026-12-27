@@ -28,7 +28,7 @@ graph TB
 - `components/ShareButton/` — icon-only header share button + `SharePopover` cloud sharing controls
 - `components/ShareModal.tsx` — link/file/JSON share dialog for any stored layout
 - `components/SharedLayoutImporter.tsx` — import from `/l/shareId` URL
-- `components/SharedLayoutBanner.tsx` — banner for shared layouts
+- `components/SharedLayoutBanner.tsx` — shared layout banner (`SharedLayoutBannerFallback`: Reload strip if its file fails)
 - `hooks/useCloudShare.ts` — share CRUD operations
 - `hooks/useOwnedShareSync.ts` — auto-sync owned shares (5s debounce)
 - `hooks/useCloudShareAutoSync.ts` — auto-sync in collab mode (1s debounce)
@@ -59,8 +59,7 @@ Delete token: random secret, hashed server-side, required for mutations.
    A signed-in sharer's designs name their meshes by file, and `meshFiles` gives each file's
    CDN URL; otherwise the meshes travel inline, inside the 512KB.
 6. **Restored design ids are derived, not generated** - hashed from (share id, source design
-   id) so re-opening a link updates the same records instead of duplicating them on
-   every visit.
+   id) so re-opening a link updates those records.
 7. **A failed auto-sync upload retries** - `utils/shareUploads.ts` sends it again after
    `UPLOAD_RETRY_DELAYS_MS` when `isRetryable` allows the error. A newer upload or
    `keepShareLayout` cancels the retry, and it sends only while the upload's `current()`
