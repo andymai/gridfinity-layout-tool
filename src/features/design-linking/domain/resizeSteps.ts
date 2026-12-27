@@ -10,13 +10,41 @@ export interface DesignResize {
   readonly binId: BinId;
   readonly previous: SyncableDimensions;
   readonly next: SyncableDimensions;
-  /** The design on both sides, once it is stored. An imported model has none. */
+  /** The design on both sides, once it is stored. */
   readonly stored?: { readonly from: BinParams; readonly to: BinParams };
-  readonly importedStored?: true;
+  /** The same for an imported model, in its own axes: its bin can stand turned or have another size. */
+  readonly importedStored?: {
+    readonly from: SyncableDimensions;
+    readonly to: SyncableDimensions;
+  };
 }
 
 /** By undo step. The layout history ends with the page, and so do these. */
 const resizes = new Map<number, Map<DesignId, DesignResize>>();
+
+/** Steps that undo took back, also those that no redo can reach any more. */
+const undone = new Set<number>();
+
+/** Steps with a resize that is still being stored, which needs its record whatever the history holds. */
+const unsettled = new Map<number, number>();
+
+/** Keeps the records of a step until the returned function runs. */
+export function holdStep(step: number): () => void {
+  unsettled.set(step, (unsettled.get(step) ?? 0) + 1);
+  return () => {
+    const left = (unsettled.get(step) ?? 1) - 1;
+    if (left === 0) unsettled.delete(step);
+    else unsettled.set(step, left);
+  };
+}
+
+export function noteRestored(step: number, direction: 'undo' | 'redo'): void {
+  if (direction === 'undo') undone.add(step);
+  else undone.delete(step);
+}
+
+export const isUndone = (step: number | undefined): boolean =>
+  step !== undefined && undone.has(step);
 
 export const resizesIn = (step: number): ReadonlyMap<DesignId, DesignResize> =>
   resizes.get(step) ?? new Map<DesignId, DesignResize>();
@@ -29,22 +57,24 @@ export function noteResize(
   reachable: ReadonlySet<number | undefined>
 ): void {
   for (const known of resizes.keys()) {
-    if (known !== step && !reachable.has(known)) resizes.delete(known);
+    if (known === step || reachable.has(known) || unsettled.has(known)) continue;
+    resizes.delete(known);
+    undone.delete(known);
   }
   const inStep = resizes.get(step) ?? new Map<DesignId, DesignResize>();
   const earlier = inStep.get(id);
   resizes.set(step, inStep.set(id, earlier ? { ...earlier, next: resize.next } : resize));
 }
 
-/** A variant that its parent's resize changed, with a bin of it. It can have had a size that its parent does not know. */
+/** A variant that its parent's resize changed. It can have had a size that its parent does not know. */
 export function noteVariantStored(
   step: number,
-  { id, binId }: { readonly id: DesignId; readonly binId: BinId | undefined },
+  { id, binId }: { readonly id: DesignId; readonly binId: BinId },
   from: BinParams,
   to: BinParams
 ): void {
   const inStep = resizes.get(step);
-  if (inStep && binId && !inStep.has(id)) {
+  if (inStep && !inStep.has(id)) {
     const [previous, next] = [extractDesignDimensions(from), extractDesignDimensions(to)];
     inStep.set(id, { binId, previous, next });
   }
@@ -61,10 +91,16 @@ export function noteStored(step: number, id: DesignId, from: BinParams, to: BinP
   inStep.set(id, { ...resize, stored });
 }
 
-export function noteImportedStored(step: number, id: DesignId): void {
+export function noteImportedStored(
+  step: number,
+  id: DesignId,
+  from: SyncableDimensions,
+  to: SyncableDimensions
+): void {
   const inStep = resizes.get(step);
   const resize = inStep?.get(id);
-  if (resize) inStep?.set(id, { ...resize, importedStored: true });
+  if (!resize) return;
+  inStep?.set(id, { ...resize, importedStored: { from: resize.importedStored?.from ?? from, to } });
 }
 
 /** For a size that the design did not take. Undo still takes back what an earlier resize of the step stored. */

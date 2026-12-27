@@ -35,8 +35,11 @@ export { cascaded, resizeBlockedBySupport, resizeOrder, supportBreaks } from './
 export {
   acrossResize,
   forgetResize,
+  holdStep,
+  isUndone,
   noteImportedStored,
   noteResize,
+  noteRestored,
   noteShapedIn,
   noteStored,
   noteVariantStored,

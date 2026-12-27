@@ -14,6 +14,7 @@ import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import {
   useHistoryStore,
   captureSelectionSnapshot,
+  isInHistory,
   newUndoStep,
 } from '@/core/cqrs/undo/historyStore';
 import type { Bin, Layout } from '@/core/types';
@@ -216,11 +217,11 @@ function lateChanges(before: Layout, after: Layout): (layout: Layout) => Layout 
  * Runs commands that complete an undo step, such as an effect of an edit that
  * had to wait for storage. They add no step, so one undo takes back the edit and
  * them. An edit made during the wait keeps them when it is undone. With no step to
- * complete, they are one of their own.
+ * complete, or one that the history lost, they are one of their own.
  */
 export function joinUndoStep<T>(step: number | undefined, fn: () => T): T {
-  if (step === undefined) return batch(fn);
   if (isBatching) return fn();
+  if (step === undefined || !isInHistory(step)) return batch(fn);
   resetBatchState();
   isBatching = true;
   batchStep = step;

@@ -846,6 +846,29 @@ describe('history store', () => {
       expect(names(history().future)).toEqual(['D, late']);
     });
 
+    it('counts a step that the limit trimmed as before all others', () => {
+      const [first] = threeSteps();
+      for (let i = 0; i < CONSTRAINTS.UNDO_LIMIT; i++) history().push(createTestLayout());
+      history().amendAfter(first, late);
+      expect(names(history().past).every((name) => name.endsWith(', late'))).toBe(true);
+    });
+
+    it('changes nothing for a step that an edit after its undo dropped', () => {
+      const [, , third] = threeSteps();
+      history().undo();
+      history().push(createTestLayout({ name: 'E' }));
+      history().amendAfter(third, late);
+      expect(names(history().past)).toEqual(['A', 'B', 'E']);
+    });
+
+    it('changes nothing in a layout that was opened after the step', () => {
+      const [first] = threeSteps();
+      history().clear();
+      history().push(createTestLayout({ name: 'Other' }));
+      history().amendAfter(first, late);
+      expect(names(history().past)).toEqual(['Other']);
+    });
+
     it('changes the layouts that undo can go back to, and leaves those of redo', () => {
       threeSteps();
       history().undo();

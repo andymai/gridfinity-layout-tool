@@ -55,6 +55,19 @@ let lastStep = 0;
 /** For a batch, which has its step before it has an entry. */
 export const newUndoStep = (): number => ++lastStep;
 
+/** The newest step that the limit took from the start of the history. */
+let lastTrimmed = 0;
+
+/**
+ * Whether the history holds the step or the limit trimmed it, so all that is held
+ * comes after it. False for a step that an edit after its undo dropped, or that
+ * belongs to a layout that is not open any more.
+ */
+export function isInHistory(step: number): boolean {
+  const { past, future } = useHistoryStore.getState();
+  return step <= lastTrimmed || [...past, ...future].some((entry) => entry.step === step);
+}
+
 function entryForCurrentState(entry: HistoryEntry): HistoryEntry {
   return {
     ...entry,
@@ -107,7 +120,7 @@ interface HistoryState {
   rollBack: (mark: HistoryMark) => void;
   /**
    * Changes the layouts that the history holds from after `step`, for an effect
-   * of that step that came late. A step that is no longer held is before them all.
+   * of that step that came late. A step that the limit trimmed is before them all.
    */
   amendAfter: (step: number, amend: (layout: Layout) => Layout) => void;
   /** The same for each layout that undo can go back to, for an undo that could not be kept. */
@@ -151,7 +164,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
       };
       const newPast = [...state.past, entry];
       if (newPast.length > CONSTRAINTS.UNDO_LIMIT) {
-        newPast.shift();
+        lastTrimmed = Math.max(lastTrimmed, newPast.shift()?.step ?? 0);
       }
       return {
         past: newPast,
@@ -250,6 +263,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   },
 
   amendAfter: (step, amend) => {
+    if (!isInHistory(step)) return;
     const { past, future } = get();
     const done = past.findIndex((entry) => entry.step === step);
     const undone = future.findIndex((entry) => entry.step === step);
@@ -264,6 +278,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     set(({ past }) => ({ past: past.map((entry) => amendEntry(entry, amend)) })),
 
   clear: () => {
+    lastTrimmed = 0;
     set({ past: [], future: [], canUndo: false, canRedo: false });
   },
 }));

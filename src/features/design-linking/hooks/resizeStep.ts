@@ -4,23 +4,60 @@ import { resizedCopy } from '@/core/cqrs/v2/domain/bin/updateBin';
 import { isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
 import type { Bin, BinId, DesignId, Layout } from '@/core/types';
+import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import {
   acrossTurn,
   createBinSyncUpdate,
   getBinsLinkedToDesign,
   noteResize,
+  noteRestored,
   planSiblingCascade,
   resizeOrder,
+  resizesIn,
 } from '../domain';
 import type { Footprints } from '../domain/syncOperations';
+import { emitSyncEvent } from '../events';
 import type { BinResizedEvent } from '../events';
 import type { SyncableDimensions } from '../types';
 
-/** A resize with the undo step that it belongs to, read when it happens: later edits add steps. */
-export type Resize = BinResizedEvent & { readonly step: number | undefined };
+export interface SizeChange {
+  readonly from: SyncableDimensions;
+  readonly to: SyncableDimensions;
+}
+
+/** A resize with what only the moment tells of it: later edits add steps and move bins. */
+export type Resize = BinResizedEvent & {
+  readonly step: number | undefined;
+  /** What an undo or redo did to the bins of the design. Each can have had a size of its own. */
+  readonly moved?: ReadonlyMap<BinId, SizeChange>;
+};
+
+export const hasSize = (bin: Bin, size: SyncableDimensions): boolean =>
+  standsOn(bin, size) && bin.height === size.height;
+
+function movedBy(
+  { direction, step }: NonNullable<BinResizedEvent['restored']>,
+  id: DesignId
+): Resize['moved'] {
+  const { past, future } = useHistoryStore.getState();
+  const replaced = (direction === 'undo' ? future : past).find((entry) => entry.step === step);
+  const before = new Map(replaced?.layout.bins.map((bin) => [bin.id, bin]));
+  return new Map(
+    useLayoutStore.getState().layout.bins.flatMap((to) => {
+      const from = before.get(to.id);
+      return !from || to.linkedDesignId !== id || !sizedByLinkedDesign(to) || hasSize(to, from)
+        ? []
+        : [[to.id, { from, to }] as const];
+    })
+  );
+}
 
 export function resizeOf(event: BinResizedEvent): Resize {
-  if (event.restored) return { ...event, step: event.restored.step };
+  const { restored } = event;
+  if (restored) {
+    noteRestored(restored.step, restored.direction);
+    return { ...event, step: restored.step, moved: movedBy(restored, event.linkedDesignId) };
+  }
   const step = currentUndoStep();
   if (step !== undefined) {
     const { past, future } = useHistoryStore.getState();
@@ -44,7 +81,7 @@ interface DesignSize {
   readonly before: Footprints;
 }
 
-type Placement = Partial<Pick<Bin, 'width' | 'depth' | 'height'>>;
+export type Placement = Partial<Pick<Bin, 'width' | 'depth' | 'height'>>;
 
 /** The cascade to the bins of a design, one after the other. `update` gives the layout after each. */
 function cascade(
@@ -70,9 +107,6 @@ export function updated(layout: Layout, bin: Bin, set: Placement): Layout {
   const after = resizedCopy(layout, bin.id, set);
   return isOk(after) ? after.value : layout;
 }
-
-export const isUndone = (step: number | undefined): boolean =>
-  step !== undefined && useHistoryStore.getState().future.some((entry) => entry.step === step);
 
 /**
  * The other bins skip a size that a newer resize or an undo replaced, but the
@@ -103,4 +137,25 @@ export function completeStep(
       return now;
     });
   });
+}
+
+/** Tells the resize listener that undo or redo took the designs of a step the other way, all or `only` these. */
+export function restoreSizes(
+  step: number,
+  direction: 'undo' | 'redo',
+  only?: ReadonlySet<DesignId>
+): void {
+  for (const [linkedDesignId, { binId, previous, next }] of [...resizesIn(step)]) {
+    if (only && !only.has(linkedDesignId)) continue;
+    const [newDimensions, previousDimensions] =
+      direction === 'undo' ? [previous, next] : [next, previous];
+    emitSyncEvent({
+      type: 'bin-resized',
+      binId,
+      linkedDesignId,
+      newDimensions,
+      previousDimensions,
+      restored: { direction, step },
+    });
+  }
 }

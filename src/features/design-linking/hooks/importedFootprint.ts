@@ -13,9 +13,10 @@ import {
   MAX_IMPORTED_MESH_HEIGHT_UNITS,
   MAX_IMPORTED_MESH_SIDE_UNITS,
 } from '@/shared/items/importedMesh/descriptor';
+import { isSameValue } from '@/shared/utils/isSameValue';
 import { isTurnedPlacement } from '@/shared/utils/placementTurn';
 import type { TFunction } from '@/i18n';
-import { forgetResize, noteImportedStored } from '../domain';
+import { forgetResize, noteImportedStored, resizesIn } from '../domain';
 import type { ResizeNotice } from '../domain/resizeWarnings';
 import { emitSyncEvent } from '../events';
 import { completeStep } from './resizeStep';
@@ -33,18 +34,8 @@ interface Footprint extends Area {
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
 
-/**
- * Whether the placement is turned a quarter: given as `previous`, the bin
- * before the resize, which is compared with `designBefore` (the stored design
- * when left out); or as the `turned` answer of an earlier save for the same
- * bin, whose `previous` size was never stored.
- */
-export type Orientation =
-  | { readonly previous: Footprint; readonly designBefore?: Area }
-  | { readonly turned: boolean };
-
 /** A bin's size as the design stores it: in its own axes, and within what sync accepts. */
-export function footprintOf(size: Footprint, turned: boolean): Footprint {
+function footprintOf(size: Footprint, turned: boolean): Footprint {
   const { MIN_DIMENSION } = DESIGNER_CONSTRAINTS;
   const side = MAX_IMPORTED_MESH_SIDE_UNITS;
   // Sync refuses an imported footprint outside these (api/_lib/importedMeshValidation.ts).
@@ -56,19 +47,22 @@ export function footprintOf(size: Footprint, turned: boolean): Footprint {
   };
 }
 
+interface Saved {
+  readonly footprint: Footprint;
+  readonly before: Footprint;
+}
+
 /**
  * Keep a layout resize of a linked imported model as the design's footprint,
  * the same field the designer's footprint steppers edit; the mesh keeps its
  * size. Without it, the next mount reconciliation sizes the bin back.
  *
- * Returns the footprint as stored, in the design's own axes, and the turn it
- * used. The caller announces it with `design-saved`, which moves the siblings.
+ * The caller announces it with `design-saved`, which moves the siblings.
  */
-export async function saveImportedFootprint(
+async function saveImportedFootprint(
   id: DesignId,
-  size: Footprint,
-  orientation: Orientation
-): Promise<Result<{ footprint: Footprint; turned: boolean; before: Area }, StorageError>> {
+  footprintFrom: (before: Footprint) => Footprint
+): Promise<Result<Saved, StorageError>> {
   const loaded = await loadDesign(id);
   if (isErr(loaded)) return loaded;
   const design = loaded.value;
@@ -76,15 +70,14 @@ export async function saveImportedFootprint(
     return err(storageCorrupted(id, ['not an imported model']));
   }
 
-  // The layout shows a mesh turned a quarter when the bin's footprint is the
-  // design's transposed, so a turned bin's size goes back across the axes;
-  // saved as placed, the model would stop turning.
-  const before = { width: design.envelope.width, depth: design.envelope.depth };
-  const turned =
-    'turned' in orientation
-      ? orientation.turned
-      : isTurnedPlacement(orientation.previous, orientation.designBefore ?? before);
-  const { width, depth, height: heightUnits } = footprintOf(size, turned);
+  const before = {
+    width: design.envelope.width,
+    depth: design.envelope.depth,
+    height: design.structure.heightUnits,
+  };
+  const footprint = footprintFrom(before);
+  if (isSameValue(footprint, before)) return ok({ footprint, before });
+  const { width, depth, height: heightUnits } = footprint;
 
   const saved = await saveDesign({
     ...design,
@@ -103,13 +96,18 @@ export async function saveImportedFootprint(
     designer.updateStructure({ heightUnits });
   }
 
-  return ok({ footprint: { width, depth, height: heightUnits }, turned, before });
+  return ok({ footprint, before });
 }
 
 interface ResizerDeps {
   readonly t: TFunction;
   readonly addToast: (toast: ResizeNotice) => void;
   readonly updateBin: Parameters<typeof completeStep>[3];
+}
+
+interface Run {
+  readonly waiting: Resize[];
+  readonly ended: Promise<void>;
 }
 
 /**
@@ -120,61 +118,85 @@ interface ResizerDeps {
  */
 export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
   resize: (event: Resize, name: string) => Promise<void>;
-  isSaving: (id: DesignId) => boolean;
 } {
-  const waiting = new Map<DesignId, Resize[]>();
+  const runs = new Map<DesignId, Run>();
 
-  async function resize(event: Resize, name: string): Promise<void> {
+  function resize(event: Resize, name: string): Promise<void> {
     const id = event.linkedDesignId;
-    const others = waiting.get(id);
-    if (others) {
-      others.push(event);
-      return;
+    const under = runs.get(id);
+    if (under) {
+      under.waiting.push(event);
+      return under.ended;
     }
-    waiting.set(id, []);
-    let saved: Awaited<ReturnType<typeof saveImportedFootprint>> | undefined;
+    const waiting: Resize[] = [];
+    const ended = run(event, name, waiting);
+    runs.set(id, { waiting, ended });
+    return ended;
+  }
+
+  async function run(event: Resize, name: string, waiting: Resize[]): Promise<void> {
+    const id = event.linkedDesignId;
+    let saved: Result<Saved, StorageError> | undefined;
     // Each bin's turn is decided once per run, against the design as the
     // run found it: siblings move only when the run ends, so their previous
     // sizes still match it, and a bin's own later sizes were never stored.
+    // An undo or redo has every bin in place, so it starts both anew.
     const turns = new Map<BinId, boolean>();
-    let designBefore: Area | undefined;
+    let designBefore: Footprint | undefined;
+    /** The design at the last resize, also when that one was never stored. */
+    let reached: Footprint | undefined;
     let last = event;
+
+    const footprintAt = (resized: Resize, design: Footprint): Footprint | undefined => {
+      const { binId, restored, previousDimensions, newDimensions } = resized;
+      if (restored) {
+        const known = resizesIn(restored.step).get(id)?.importedStored;
+        return restored.direction === 'undo' ? known?.from : known?.to;
+      }
+      // The layout shows a mesh turned a quarter when the bin's footprint is the
+      // design's transposed, so a turned bin's size goes back across the axes;
+      // saved as placed, the model would stop turning.
+      const turned = turns.get(binId) ?? isTurnedPlacement(previousDimensions, design);
+      turns.set(binId, turned);
+      return footprintOf(newDimensions, turned);
+    };
+    const reach = (resized: Resize, size: Footprint, from: Footprint, newest?: Resize): void => {
+      reached = size;
+      if (resized.restored) {
+        turns.clear();
+        designBefore = size;
+        return;
+      }
+      designBefore ??= from;
+      if (resized.step !== undefined) noteImportedStored(resized.step, id, from, size);
+      if (newest) completeStep(resized, { id, size, before: [designBefore] }, newest, updateBin);
+    };
+
     try {
       for (let next: Resize | undefined = event; next;) {
-        last = next;
-        const turned = turns.get(next.binId);
+        const resized: Resize = next;
+        last = resized;
         saved = await saveImportedFootprint(
           id,
-          next.newDimensions,
-          turned === undefined ? { previous: next.previousDimensions, designBefore } : { turned }
+          (before) => footprintAt(resized, designBefore ?? before) ?? before
         );
-        const later: readonly Resize[] = waiting.get(id) ?? [];
-        waiting.set(id, []);
+        const later = waiting.splice(0);
         const newest = later.at(-1);
         if (isOk(saved)) {
-          turns.set(next.binId, saved.value.turned);
-          designBefore ??= saved.value.before;
-          if (newest) {
-            const design = { id, size: saved.value.footprint, before: [designBefore] };
-            completeStep(next, design, newest, updateBin);
-          }
-        }
-        if (next.step !== undefined && !next.restored) {
-          (isOk(saved) ? noteImportedStored : forgetResize)(next.step, id);
+          reach(resized, saved.value.footprint, reached ?? saved.value.before, newest);
+        } else if (resized.step !== undefined && !resized.restored) {
+          forgetResize(resized.step, id);
         }
         // Never saved, but undo can stop at each of them.
         for (const passed of later.slice(0, -1)) {
-          if (!designBefore) break;
-          const across =
-            turns.get(passed.binId) ?? isTurnedPlacement(passed.previousDimensions, designBefore);
-          turns.set(passed.binId, across);
-          const size = footprintOf(passed.newDimensions, across);
-          completeStep(passed, { id, size, before: [designBefore] }, newest, updateBin);
+          if (!designBefore || !reached) break;
+          const size = footprintAt(passed, designBefore);
+          if (size) reach(passed, size, reached, newest);
         }
         next = newest;
       }
     } finally {
-      waiting.delete(id);
+      runs.delete(id);
     }
     if (!saved || isErr(saved)) {
       addToast({
@@ -198,5 +220,5 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
     });
   }
 
-  return { resize, isSaving: (id) => waiting.has(id) };
+  return { resize };
 }
