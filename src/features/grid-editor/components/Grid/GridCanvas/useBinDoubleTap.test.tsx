@@ -243,6 +243,21 @@ describe('useBinDoubleTap', () => {
       expect(panelShows()).toBe(false);
     });
 
+    it.each([
+      { name: 'the bin', pressed: () => binEl() },
+      { name: 'a handle', pressed: () => handleEl() },
+    ])('a tap and a drag on $name that comes back to its start', ({ pressed }) => {
+      draw(TABLET);
+      tap(binEl());
+      wait(100);
+      const press = { button: 0, pointerId: 1, pointerType: 'touch', isPrimary: true };
+      fireEvent.pointerDown(pressed(), { ...press, ...INSIDE });
+      fireEvent.pointerMove(document.body, { ...press, ...OUTSIDE });
+      fireEvent.pointerMove(document.body, { ...press, ...INSIDE });
+      fireEvent.pointerUp(document.body, { ...press, ...INSIDE });
+      expect(panelShows()).toBe(false);
+    });
+
     it('a tap after a long press, which opens the menu', () => {
       draw(TABLET);
       tap(binEl(), { holdMs: 600 });

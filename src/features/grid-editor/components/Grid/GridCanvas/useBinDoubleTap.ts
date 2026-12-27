@@ -14,6 +14,8 @@ interface Press {
   readonly x: number;
   readonly y: number;
   readonly at: number;
+  /** It went past the slop at some point, so it is a drag, also when it comes back. */
+  readonly moved: boolean;
 }
 
 export interface BinDoubleTapHandlers {
@@ -50,7 +52,14 @@ export function useBinDoubleTap(): BinDoubleTapHandlers {
   // On the window: a resize captures the pointer on the body, past the canvas.
   useEffect(() => {
     if (!isTouchDevice) return;
+    const handlePointerMove = (e: globalThis.PointerEvent): void => {
+      const press = pressRef.current;
+      if (press === null || press.pointerId !== e.pointerId || press.moved) return;
+      const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y) > TAP_SLOP_PX;
+      if (moved) pressRef.current = { ...press, moved };
+    };
     const handlePointerUp = (e: globalThis.PointerEvent): void => {
+      handlePointerMove(e);
       const press = pressRef.current;
       if (press === null || press.pointerId !== e.pointerId) return;
       pressRef.current = null;
@@ -60,8 +69,7 @@ export function useBinDoubleTap(): BinDoubleTapHandlers {
       lastTapRef.current = null;
       if (!press.onAction) actionBlockedUntilRef.current = now + DOUBLE_TAP_MS;
 
-      const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y) > TAP_SLOP_PX;
-      if (moved || now - press.at >= LONG_PRESS_MS) return;
+      if (press.moved || now - press.at >= LONG_PRESS_MS) return;
       if (lastTap?.binId !== press.binId || now - lastTap.at >= DOUBLE_TAP_MS) {
         lastTapRef.current = { binId: press.binId, at: now };
         return;
@@ -71,8 +79,12 @@ export function useBinDoubleTap(): BinDoubleTapHandlers {
         openedUntilRef.current = now + DOUBLE_TAP_MS;
       }
     };
+    window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
-    return () => window.removeEventListener('pointerup', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
   }, [isTouchDevice, openInspector]);
 
   return {
@@ -87,6 +99,7 @@ export function useBinDoubleTap(): BinDoubleTapHandlers {
         x: e.clientX,
         y: e.clientY,
         at: Date.now(),
+        moved: false,
       };
     },
     // Chrome sends the tap's click after this, to whatever is under the finger by
