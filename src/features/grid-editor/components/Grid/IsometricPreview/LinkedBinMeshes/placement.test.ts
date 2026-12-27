@@ -134,6 +134,7 @@ describe('partitionByDesignMesh', () => {
       }),
       x: 1,
       y: 1,
+      overhang: [{ z: 0, left: 0.1, right: 0.2, front: 0.3, back: 0.4 }],
     });
 
     const { plainBins } = partitionByDesignMesh([shaped], new Map());
@@ -142,6 +143,10 @@ describe('partitionByDesignMesh', () => {
     expect(boxes).toEqual([
       [1, 1, 2, 1],
       [1, 2, 1, 1],
+    ]);
+    expect(plainBins.map((b) => b.overhang)).toEqual([
+      [{ z: 0, left: 0.1, right: 0.2, front: 0.3, back: 0 }],
+      [{ z: 0, left: 0.1, right: 0, front: 0, back: 0.4 }],
     ]);
   });
 });

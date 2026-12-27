@@ -125,6 +125,42 @@ export function binShearSig(shear: BinShear | undefined): string {
   return shear ? `${shear.x.toFixed(4)},${shear.y.toFixed(4)},${shear.pivot.toFixed(4)}` : '';
 }
 
+/** How far each wall stands past the footprint at a height above the box's floor, in the geometry's units. */
+export interface BoxReach {
+  readonly z: number;
+  readonly left: number;
+  readonly right: number;
+  readonly front: number;
+  readonly back: number;
+}
+
+/** From the floor to the rim, with straight walls between two heights. */
+export type BoxOverhang = readonly BoxReach[];
+
+export function boxOverhangSig(overhang: BoxOverhang | undefined): string {
+  return (overhang ?? [])
+    .map((r) => [r.z, r.left, r.right, r.front, r.back].map((n) => n.toFixed(4)).join(','))
+    .join(';');
+}
+
+function reachAt(overhang: BoxOverhang, z: number): BoxReach {
+  const next = overhang.findIndex((reach) => reach.z >= z);
+  if (next === -1) return overhang[overhang.length - 1];
+  if (next === 0) return overhang[0];
+  const low = overhang[next - 1];
+  const high = overhang[next];
+  const t = (z - low.z) / (high.z - low.z);
+  const at = (side: 'left' | 'right' | 'front' | 'back'): number =>
+    low[side] + (high[side] - low[side]) * t;
+  return { z, left: at('left'), right: at('right'), front: at('front'), back: at('back') };
+}
+
+/** Moves the walls out whole, so they keep their thickness, and spreads what stands between them. */
+function reachOut(at: number, size: number, low: number, high: number): number {
+  const t = (at - WALL_THICKNESS) / (size - 2 * WALL_THICKNESS);
+  return at - low + (low + high) * Math.min(1, Math.max(0, t));
+}
+
 interface BinGeometryProps {
   width: number;
   depth: number;
@@ -133,6 +169,7 @@ interface BinGeometryProps {
   /** Interior compartment dividers (from a linked bin-designer design). */
   dividers?: BinDividersSpec;
   shear?: BinShear;
+  overhang?: BoxOverhang;
 }
 
 /**
@@ -147,6 +184,7 @@ export function createBinGeometry({
   baseColor,
   dividers,
   shear,
+  overhang,
 }: BinGeometryProps): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   const positions: number[] = [];
@@ -181,50 +219,34 @@ export function createBinGeometry({
   // This preserves category colors more accurately
   const outerWallColor = color;
 
-  // Walls go from bottom (z0) to bevel start (bz)
-  // Front wall (y=0)
-  addQuad(
-    positions,
-    colors,
-    new THREE.Vector3(x0, y0, z0),
-    new THREE.Vector3(x1, y0, z0),
-    new THREE.Vector3(x1, y0, bz),
-    new THREE.Vector3(x0, y0, bz),
-    outerWallColor
-  );
+  // A wall bends at each height where its overhang does, so it takes a quad for each stretch.
+  const addWall = (
+    from: readonly [number, number],
+    to: readonly [number, number],
+    low: number,
+    high: number,
+    wallColor: THREE.Color
+  ): void => {
+    const bends = (overhang ?? []).map((reach) => reach.z).filter((z) => z > low && z < high);
+    const levels = [low, ...bends, high];
+    for (let i = 1; i < levels.length; i++) {
+      addQuad(
+        positions,
+        colors,
+        new THREE.Vector3(from[0], from[1], levels[i - 1]),
+        new THREE.Vector3(to[0], to[1], levels[i - 1]),
+        new THREE.Vector3(to[0], to[1], levels[i]),
+        new THREE.Vector3(from[0], from[1], levels[i]),
+        wallColor
+      );
+    }
+  };
 
-  // Right wall (x=width)
-  addQuad(
-    positions,
-    colors,
-    new THREE.Vector3(x1, y0, z0),
-    new THREE.Vector3(x1, y1, z0),
-    new THREE.Vector3(x1, y1, bz),
-    new THREE.Vector3(x1, y0, bz),
-    outerWallColor
-  );
-
-  // Back wall (y=depth)
-  addQuad(
-    positions,
-    colors,
-    new THREE.Vector3(x1, y1, z0),
-    new THREE.Vector3(x0, y1, z0),
-    new THREE.Vector3(x0, y1, bz),
-    new THREE.Vector3(x1, y1, bz),
-    outerWallColor
-  );
-
-  // Left wall (x=0)
-  addQuad(
-    positions,
-    colors,
-    new THREE.Vector3(x0, y1, z0),
-    new THREE.Vector3(x0, y0, z0),
-    new THREE.Vector3(x0, y0, bz),
-    new THREE.Vector3(x0, y1, bz),
-    outerWallColor
-  );
+  // Outer walls, from the bottom to the start of the bevel
+  addWall([x0, y0], [x1, y0], z0, bz, outerWallColor);
+  addWall([x1, y0], [x1, y1], z0, bz, outerWallColor);
+  addWall([x1, y1], [x0, y1], z0, bz, outerWallColor);
+  addWall([x0, y1], [x0, y0], z0, bz, outerWallColor);
 
   // Chamfered edges from bz to z1, angling inward
   const bevelColor = color;
@@ -307,49 +329,10 @@ export function createBinGeometry({
   // For simplicity, we'll render all 4 and let z-buffer handle visibility
   const interiorWallColor = adjustColor(color, -0.2);
 
-  // Inner front wall
-  addQuad(
-    positions,
-    colors,
-    new THREE.Vector3(ix0, iy0, interiorFloorZ),
-    new THREE.Vector3(ix1, iy0, interiorFloorZ),
-    new THREE.Vector3(ix1, iy0, interiorCeilingZ),
-    new THREE.Vector3(ix0, iy0, interiorCeilingZ),
-    interiorWallColor
-  );
-
-  // Inner right wall
-  addQuad(
-    positions,
-    colors,
-    new THREE.Vector3(ix1, iy0, interiorFloorZ),
-    new THREE.Vector3(ix1, iy1, interiorFloorZ),
-    new THREE.Vector3(ix1, iy1, interiorCeilingZ),
-    new THREE.Vector3(ix1, iy0, interiorCeilingZ),
-    interiorWallColor
-  );
-
-  // Inner back wall
-  addQuad(
-    positions,
-    colors,
-    new THREE.Vector3(ix1, iy1, interiorFloorZ),
-    new THREE.Vector3(ix0, iy1, interiorFloorZ),
-    new THREE.Vector3(ix0, iy1, interiorCeilingZ),
-    new THREE.Vector3(ix1, iy1, interiorCeilingZ),
-    interiorWallColor
-  );
-
-  // Inner left wall
-  addQuad(
-    positions,
-    colors,
-    new THREE.Vector3(ix0, iy1, interiorFloorZ),
-    new THREE.Vector3(ix0, iy0, interiorFloorZ),
-    new THREE.Vector3(ix0, iy0, interiorCeilingZ),
-    new THREE.Vector3(ix0, iy1, interiorCeilingZ),
-    interiorWallColor
-  );
+  addWall([ix0, iy0], [ix1, iy0], interiorFloorZ, interiorCeilingZ, interiorWallColor);
+  addWall([ix1, iy0], [ix1, iy1], interiorFloorZ, interiorCeilingZ, interiorWallColor);
+  addWall([ix1, iy1], [ix0, iy1], interiorFloorZ, interiorCeilingZ, interiorWallColor);
+  addWall([ix0, iy1], [ix0, iy0], interiorFloorZ, interiorCeilingZ, interiorWallColor);
 
   // Use base color for top rim - let PBR handle lighting
   const topColor = color;
@@ -493,6 +476,14 @@ export function createBinGeometry({
     }
   }
 
+  if (overhang && overhang.length > 0) {
+    for (let i = 0; i < positions.length; i += 3) {
+      const reach = reachAt(overhang, positions[i + 2]);
+      positions[i] = reachOut(positions[i], width, reach.left, reach.right);
+      positions[i + 1] = reachOut(positions[i + 1], depth, reach.front, reach.back);
+    }
+  }
+
   if (shear) {
     for (let i = 0; i < positions.length; i += 3) {
       const rise = positions[i + 2] - shear.pivot;
@@ -522,6 +513,7 @@ export function useBinGeometry({
   baseColor,
   dividers,
   shear,
+  overhang,
 }: BinGeometryProps): THREE.BufferGeometry {
   const shearX = shear?.x;
   const shearY = shear?.y;
@@ -534,11 +526,12 @@ export function useBinGeometry({
         height,
         baseColor,
         dividers,
+        overhang,
         ...(shearX !== undefined && shearY !== undefined && shearPivot !== undefined
           ? { shear: { x: shearX, y: shearY, pivot: shearPivot } }
           : {}),
       }),
-    [width, depth, height, baseColor, dividers, shearX, shearY, shearPivot]
+    [width, depth, height, baseColor, dividers, overhang, shearX, shearY, shearPivot]
   );
 
   // Cleanup geometry on dependency change or unmount

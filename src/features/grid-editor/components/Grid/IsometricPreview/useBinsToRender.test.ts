@@ -41,6 +41,21 @@ describe('useBinsToRender', () => {
     expect(result.current).toEqual([]);
   });
 
+  it('carries the overhang of a bin that has one', () => {
+    const overhang = { left: 21, right: 0, front: 0, back: 0 };
+    const { result } = renderHook(() =>
+      useBinsToRender({
+        bins: [makeBin({ overhang }), makeBin({ id: binId('bin-2'), x: gridUnits(3) })],
+        layers: defaultLayers,
+        categories: defaultCategories,
+        activeLayerIndex: 0,
+        layerViewMode: 'all',
+        heightToGridScale: 7 / 42,
+      })
+    );
+    expect(result.current.map((b) => b.overhang?.at(-1)?.left)).toEqual([0.5, undefined]);
+  });
+
   it('attaches divider specs for bins linked to designs', () => {
     const linkedDesign = designId('design-1');
     const bins = [

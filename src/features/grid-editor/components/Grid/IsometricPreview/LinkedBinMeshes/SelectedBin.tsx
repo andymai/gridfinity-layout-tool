@@ -45,6 +45,7 @@ export function SelectedBin({
         isSelected={true}
         dividers={part.dividers}
         shear={part.shear}
+        overhang={part.overhang}
       />
     ))
   );

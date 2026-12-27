@@ -1,6 +1,7 @@
-import type { BinShear } from '@/shared/hooks/useBinGeometry';
+import type { BinShear, BoxOverhang } from '@/shared/hooks/useBinGeometry';
 
 const MARKER_SIZE = 0.12;
+const NO_REACH = { left: 0, right: 0, front: 0, back: 0 };
 
 export interface CornerMarkerBin {
   x: number;
@@ -11,12 +12,15 @@ export interface CornerMarkerBin {
   height: number;
   opacity: number;
   shear?: BinShear;
+  overhang?: BoxOverhang;
 }
 
 export function cornerMarkerPositions(bins: readonly CornerMarkerBin[]): number[] {
   const positions: number[] = [];
   for (const bin of bins) {
-    const { x, y, z, width, depth, height, shear } = bin;
+    const { x, y, z, width, depth, height, shear, overhang } = bin;
+    const floor = overhang?.[0] ?? NO_REACH;
+    const rim = overhang?.at(-1) ?? NO_REACH;
     const rise = shear ? Math.max(0, height - shear.pivot) : 0;
     const topX = shear ? shear.x * rise : 0;
     const topY = shear ? shear.y * rise : 0;
@@ -32,36 +36,36 @@ export function cornerMarkerPositions(bins: readonly CornerMarkerBin[]): number[
     const corners = [
       // Bottom corners (z = 0)
       {
-        pos: [0, 0, 0],
+        pos: [-floor.left, -floor.front, 0],
         dirs: [[1, 0, 0], [0, 1, 0], up],
       },
       {
-        pos: [width, 0, 0],
+        pos: [width + floor.right, -floor.front, 0],
         dirs: [[-1, 0, 0], [0, 1, 0], up],
       },
       {
-        pos: [width, depth, 0],
+        pos: [width + floor.right, depth + floor.back, 0],
         dirs: [[-1, 0, 0], [0, -1, 0], up],
       },
       {
-        pos: [0, depth, 0],
+        pos: [-floor.left, depth + floor.back, 0],
         dirs: [[1, 0, 0], [0, -1, 0], up],
       },
       // Top corners (z = height)
       {
-        pos: [topX, topY, height],
+        pos: [topX - rim.left, topY - rim.front, height],
         dirs: [[1, 0, 0], [0, 1, 0], down],
       },
       {
-        pos: [width + topX, topY, height],
+        pos: [width + topX + rim.right, topY - rim.front, height],
         dirs: [[-1, 0, 0], [0, 1, 0], down],
       },
       {
-        pos: [width + topX, depth + topY, height],
+        pos: [width + topX + rim.right, depth + topY + rim.back, height],
         dirs: [[-1, 0, 0], [0, -1, 0], down],
       },
       {
-        pos: [topX, depth + topY, height],
+        pos: [topX - rim.left, depth + topY + rim.back, height],
         dirs: [[1, 0, 0], [0, -1, 0], down],
       },
     ];

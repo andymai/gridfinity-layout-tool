@@ -12,19 +12,25 @@ interface BinOverlayGroupProps {
  * and split line overlay for oversized bins.
  */
 export function BinOverlayGroup({ binData, maxGridUnits }: BinOverlayGroupProps) {
+  const rim = binData.overhang?.at(-1);
+  const { left = 0, right = 0, front = 0, back = 0 } = rim ?? {};
   return (
     <group>
       {/* Clearance zone visualization - translucent box above bin */}
       {binData.clearanceHeight > 0 && (
         <mesh
           position={[
-            binData.x + binData.bin.width / 2,
-            binData.y + binData.bin.depth / 2,
+            binData.x + (binData.bin.width + right - left) / 2,
+            binData.y + (binData.bin.depth + back - front) / 2,
             binData.z + binData.height + binData.clearanceHeight / 2,
           ]}
         >
           <boxGeometry
-            args={[binData.bin.width - 0.05, binData.bin.depth - 0.05, binData.clearanceHeight]}
+            args={[
+              binData.bin.width + left + right - 0.05,
+              binData.bin.depth + front + back - 0.05,
+              binData.clearanceHeight,
+            ]}
           />
           <meshStandardMaterial
             color="#ff6b6b"
@@ -44,6 +50,7 @@ export function BinOverlayGroup({ binData, maxGridUnits }: BinOverlayGroupProps)
           depth={binData.bin.depth}
           height={binData.height}
           maxGridUnits={maxGridUnits}
+          rim={rim}
           opacity={binData.opacity}
         />
       )}
