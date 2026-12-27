@@ -234,11 +234,14 @@ const BIN_MESH_REVISION = 'bin68';
  * makes the label-bracket fuse exact (58 analytic faces replace the
  * 121-face fallback mesh), moving output for every bracket-labeled bin.
  *
+ * occt-wasm `r7`: a crash of the kernel that a builder caught ends as an error,
+ * where it was stored as a preview without that part.
+ *
  * `manifold` is the draft-preview kernel; its meshes are never persisted, but
  * the map is total so a future caller cannot fall through to `undefined`.
  */
 const KERNEL_MESH_REVISION: Record<KernelName, string> = {
-  'occt-wasm': 'r6',
+  'occt-wasm': 'r7',
   brepkit: 'r6',
   manifold: 'r1',
 };
