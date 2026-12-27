@@ -1,0 +1,21 @@
+src/shared/analytics/posthog/errorFilters.test.ts
+  s_bcf8548eff3923::t_5c57a12661c0d1 1,728-785
+src/shared/analytics/posthog/errorFilters.ts
+  s_bcf8548eff3923::t_96d089cd7b7dca 324-343,360-361,399
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f20645d9ab140c8f00ddbcf626ef1cf8d6f44733",
+  "prompts": {},
+  "sessions": {
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
