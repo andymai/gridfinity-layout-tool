@@ -9,6 +9,7 @@ import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 
 import type * as VercelBlob from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type * as BlobStore from '../_lib/blobStore';
+import type * as Session from '../_lib/session';
 import { communityDesignBlobPath } from '../_lib/communityStore';
 import type { CommunityDesignRecord } from '../_lib/communityStore';
 import { getQuotaCaps } from '../_lib/quota';
@@ -222,11 +223,14 @@ vi.mock('../_lib/rateLimit', () => ({
   })),
 }));
 
-vi.mock('../_lib/session', () => ({
+const SIGNED_IN_AT = Date.now();
+
+vi.mock('../_lib/session', async (importOriginal) => ({
+  ...(await importOriginal<typeof Session>()),
   requireSession: vi.fn(async () => ({
     userId: 'user-1',
     provider: 'google',
-    createdAt: Date.now(),
+    createdAt: SIGNED_IN_AT,
     expiresAt: Date.now() + 60_000,
   })),
 }));
@@ -311,10 +315,11 @@ function makeRes(): MockRes {
   };
 }
 
-function makeReq(opts: { method?: string } = {}): VercelRequest {
+function makeReq(opts: { method?: string; body?: unknown } = {}): VercelRequest {
   return {
     method: opts.method ?? 'DELETE',
     query: {},
+    body: opts.body,
     headers: { 'sec-fetch-site': 'same-origin', 'x-requested-with': 'gflt' },
   } as unknown as VercelRequest;
 }
@@ -389,6 +394,36 @@ const printPhotoUrl = (designId: string, author: string, kind = ''): string =>
   `https://blob.example/community/prints/${designId}-${author}-secret-2-0${kind}.webp`;
 
 describe('DELETE /api/sync/account', () => {
+  it.each([
+    ['another account', { userId: 'user-2', signedInAt: SIGNED_IN_AT }],
+    ['an earlier session of the account', { userId: 'user-1', signedInAt: SIGNED_IN_AT - 1 }],
+  ])('deletes nothing for a request that names %s', async (_, body) => {
+    redisStore.set('users:user-1:profile', 'profile');
+    setSet('users:user-1:sessions', ['tok-A']);
+    redisStore.set('session:tok-A', 'session');
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq({ body }), res as unknown as VercelResponse);
+    expect(res._status).toBe(409);
+    expect([...redisStore.keys()].sort()).toEqual(['session:tok-A', 'users:user-1:profile']);
+    expect(res._headers).toEqual({});
+  });
+
+  it.each([
+    ['names the session', { userId: 'user-1', signedInAt: SIGNED_IN_AT }],
+    ['names the account alone', { userId: 'user-1' }],
+    ['comes from an older version of the app, without a name', undefined],
+  ])('deletes the account for a request that %s', async (_, body) => {
+    redisStore.set('users:user-1:profile', 'profile');
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq({ body }), res as unknown as VercelResponse);
+    expect(res._status).toBe(204);
+    expect(redisStore.size).toBe(0);
+    // A newer sign-in can have its cookie there by the time a named answer arrives.
+    expect('Set-Cookie' in res._headers).toBe(body === undefined);
+  });
+
   it('ends each connected assistant of the account', async () => {
     setZset('users:user-1:oauth-grants', { 'grant-a': 1, 'grant-b': 2 });
     redisStore.set('oauth:grant:grant-a', '{}');
