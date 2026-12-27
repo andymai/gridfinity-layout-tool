@@ -6358,6 +6358,7 @@
   "askAi.history.confirmClear": "Eliminare tutte le chat salvate?",
   "askAi.history.confirmNote": "Non è possibile annullare questa azione.",
   "askAi.history.failed": "La cronologia delle chat non è cambiata. Riprova.",
+  "askAi.history.openFailed": "Non è stato possibile aprire questa chat.",
   "askAi.command.plan": "Pianifica un cassetto e aprilo come anteprima",
   "askAi.command.planArgs": "<L>x<P> [cosa contiene]",
   "askAi.command.planNeedsSize": "Indica la misura del cassetto dopo /plan, per esempio /plan 450x380 spezie.",

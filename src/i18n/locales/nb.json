@@ -6358,6 +6358,7 @@
   "askAi.history.confirmClear": "Slette alle lagrede chatter?",
   "askAi.history.confirmNote": "Dette kan ikke angres.",
   "askAi.history.failed": "Chatloggen ble ikke endret. Prøv igjen.",
+  "askAi.history.openFailed": "Denne chatten kunne ikke åpnes.",
   "askAi.command.plan": "Planlegg en skuff og åpne den som forhåndsvisning",
   "askAi.command.planArgs": "<B>x<D> [hva den skal romme]",
   "askAi.command.planNeedsSize": "Oppgi skuffestørrelsen etter /plan, for eksempel /plan 450x380 krydder.",

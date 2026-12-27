@@ -6358,6 +6358,7 @@
   "askAi.history.confirmClear": "Alle opgeslagen chats verwijderen?",
   "askAi.history.confirmNote": "Dit kan niet ongedaan worden gemaakt.",
   "askAi.history.failed": "De chatgeschiedenis is niet gewijzigd. Probeer het opnieuw.",
+  "askAi.history.openFailed": "Deze chat kon niet worden geopend.",
   "askAi.command.plan": "Een lade plannen en die als voorbeeld openen",
   "askAi.command.planArgs": "<B>x<D> [wat erin komt]",
   "askAi.command.planNeedsSize": "Geef na /plan de maat van de lade, bijvoorbeeld /plan 450x380 kruiden.",

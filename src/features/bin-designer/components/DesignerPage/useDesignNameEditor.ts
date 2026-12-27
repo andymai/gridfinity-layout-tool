@@ -33,7 +33,6 @@ export interface DesignNameEditor {
   editNameValue: string;
   nameInputRef: RefObject<HTMLInputElement | null>;
   setEditNameValue: (value: string) => void;
-  handleNameClick: () => void;
   handleNameSubmit: () => void;
   handleNameKeyDown: (e: React.KeyboardEvent) => void;
   handleNameTouchStart: () => void;
@@ -61,12 +60,6 @@ export function useDesignNameEditor(): DesignNameEditor {
       nameInputRef.current.select();
     }
   }, [isEditingName]);
-
-  const handleNameClick = useCallback(() => {
-    if (firstSaveBlocked) return;
-    setEditNameValue(designName);
-    setIsEditingName(true);
-  }, [designName, firstSaveBlocked]);
 
   const startEditing = useCallback(() => {
     if (firstSaveBlocked) return;
@@ -143,7 +136,6 @@ export function useDesignNameEditor(): DesignNameEditor {
     editNameValue,
     nameInputRef,
     setEditNameValue,
-    handleNameClick,
     handleNameSubmit,
     handleNameKeyDown,
     handleNameTouchStart,

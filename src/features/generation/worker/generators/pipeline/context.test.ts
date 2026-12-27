@@ -247,6 +247,21 @@ describe('createInitialContext', () => {
     expect(key(1, 1, true)).toBe(key(1, 1));
   });
 
+  it('keys the shell on the fractional edge of a fractional axis only', () => {
+    const key = (
+      depth: number,
+      fractionalEdgeX: 'start' | 'end',
+      fractionalEdgeY: 'start' | 'end'
+    ): string =>
+      createInitialContext(
+        createTestParams({ width: 2.5, depth, fractionalEdgeX, fractionalEdgeY })
+      ).dimensions.shellKey;
+    expect(key(2, 'start', 'start')).toBe(key(2, 'start', 'end'));
+    expect(key(2, 'end', 'start')).toBe(key(2, 'end', 'end'));
+    expect(key(2, 'start', 'end')).not.toBe(key(2, 'end', 'end'));
+    expect(key(2.5, 'start', 'start')).not.toBe(key(2.5, 'start', 'end'));
+  });
+
   it('computes interiorHeight with lip deduction', () => {
     const ctx = createInitialContext(
       createTestParams({

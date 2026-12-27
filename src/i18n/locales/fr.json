@@ -6358,6 +6358,7 @@
   "askAi.history.confirmClear": "Supprimer toutes les discussions enregistrées ?",
   "askAi.history.confirmNote": "Cette action est irréversible.",
   "askAi.history.failed": "L'historique des discussions n'a pas changé. Réessayez.",
+  "askAi.history.openFailed": "Cette discussion n'a pas pu s'ouvrir.",
   "askAi.command.plan": "Planifier un tiroir et l'ouvrir en aperçu",
   "askAi.command.planArgs": "<L>x<P> [ce qu’il contient]",
   "askAi.command.planNeedsSize": "Indiquez la taille du tiroir après /plan, par exemple /plan 450x380 épices.",

@@ -57,7 +57,6 @@ function createMockNameEditor(overrides: Partial<DesignNameEditor> = {}): Design
     editNameValue: '',
     nameInputRef: createRef<HTMLInputElement>(),
     setEditNameValue: vi.fn(),
-    handleNameClick: vi.fn(),
     handleNameSubmit: vi.fn(),
     handleNameKeyDown: vi.fn(),
     handleNameTouchStart: vi.fn(),
@@ -132,9 +131,11 @@ describe('DesignerHeader', () => {
     expect(screen.getByRole('button', { name: 'Support me on Ko-fi' })).toBeInTheDocument();
   });
 
-  it('renders design name on desktop', () => {
-    render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
-    expect(screen.getByText('Test Design')).toBeInTheDocument();
+  it('starts the rename from the design name on desktop', () => {
+    const nameEditor = createMockNameEditor();
+    render(<DesignerHeader isDesktop isMobile={false} nameEditor={nameEditor} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Test Design' }));
+    expect(nameEditor.startEditing).toHaveBeenCalledTimes(1);
   });
 
   it('renders undo/redo buttons', () => {

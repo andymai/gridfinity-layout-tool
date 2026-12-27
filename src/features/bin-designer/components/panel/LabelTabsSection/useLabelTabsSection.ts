@@ -354,7 +354,7 @@ export function useLabelTabsSection() {
   // Using cellD (= innerD / rows) is conservative for merged compartments
   // (which could accept larger insets) but matches what the per-compartment
   // collision guard actually enforces — stops the stepper from offering
-  // values it would instantly warn about. (Greptile review on.)
+  // values it would instantly warn about.
   const cellDForUI = innerD / compartments.rows;
   const edgesValue = label.edges ?? 'back';
   const insetRoom =

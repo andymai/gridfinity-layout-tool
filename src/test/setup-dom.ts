@@ -1,6 +1,6 @@
 // src/test/setup-dom.ts
 // DOM-specific test setup — used by the "dom" vitest workspace project.
-// Base setup (i18n mock) is loaded separately via vitest.workspace.ts setupFiles.
+// Base setup (i18n mock) is loaded separately via vitest.config.ts setupFiles.
 
 import '@testing-library/jest-dom/vitest';
 import { afterEach } from 'vitest';

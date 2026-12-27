@@ -163,8 +163,8 @@ describe('baseplateGenerator — split stress (recent code paths stacked)', () =
   it(
     'per-corner radii on split piece with inverted dovetails',
     async () => {
-      // cornerRadii is the field flagged by the sub-agent as a fingerprint
-      // discriminator — exercise it alongside inversion to stress the cache key.
+      // cornerRadii tells fingerprints apart, so together with inversion it
+      // stresses the cache key.
       const params = defaults({
         width: 4,
         depth: 3,

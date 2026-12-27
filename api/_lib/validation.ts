@@ -5,7 +5,7 @@
 
 import { sanitizeString } from './sanitize.js';
 export { sanitizeString } from './sanitize.js';
-import { isNumber, isObject, inRange, validationError } from './validationUtils.js';
+import { isNumber, isObject, inRange } from './validationUtils.js';
 import { isValidDrawer, sanitizeDrawer } from './drawerValidation.js';
 import { isValidBaseplateId, validateBaseplateShare } from './baseplateValidation.js';
 import type { DrawerShape } from './drawerValidation.js';
@@ -123,17 +123,27 @@ function sanitizeBaseplateParams(value: unknown): Record<string, unknown> | unde
   return result.valid ? result.payload.params : undefined;
 }
 
-export type ValidationResult =
-  | { valid: true; layout: LayoutShape }
-  | { valid: false; error: ValidationError };
+/** `field` names the rejected part of the layout. It holds no request text, so it is safe to log. */
+interface LayoutRejection {
+  valid: false;
+  error: ValidationError & { field: string };
+}
+
+export type ValidationResult = { valid: true; layout: LayoutShape } | LayoutRejection;
+
+function rejectLayout(
+  code: ValidationError['code'],
+  field: string,
+  message: string
+): LayoutRejection {
+  return { valid: false, error: { code, field, message } };
+}
 
 /**
  * Type guard for validation failure.
  * Helps TypeScript narrow the type in environments where control flow analysis is limited.
  */
-export function isValidationError(
-  result: ValidationResult
-): result is { valid: false; error: ValidationError } {
+export function isValidationError(result: ValidationResult): result is LayoutRejection {
   return !result.valid;
 }
 
@@ -144,41 +154,46 @@ export function isValidationError(
 export function validateShareLayout(data: unknown, jsonSize: number): ValidationResult {
   // Size check first
   if (jsonSize > SHARE_CONSTRAINTS.MAX_SIZE_BYTES) {
-    return validationError(
+    return rejectLayout(
       'SIZE_LIMIT',
+      'layout',
       `Layout exceeds maximum size of ${SHARE_CONSTRAINTS.MAX_SIZE_BYTES / 1024}KB`
     );
   }
 
   if (!isObject(data)) {
-    return validationError('VALIDATION_ERROR', 'Invalid layout format');
+    return rejectLayout('VALIDATION_ERROR', 'layout', 'Invalid layout format');
   }
 
   const layout = data;
 
   // Check required fields
-  const requiredErrors: string[] = [];
+  const requiredErrors: { problem: 'missing' | 'invalid'; field: string }[] = [];
   if (!layout.version || typeof layout.version !== 'string') {
-    requiredErrors.push('missing version');
+    requiredErrors.push({ problem: 'missing', field: 'version' });
   }
   if (!layout.name || typeof layout.name !== 'string') {
-    requiredErrors.push('missing name');
+    requiredErrors.push({ problem: 'missing', field: 'name' });
   }
   if (!isValidDrawer(layout.drawer)) {
-    requiredErrors.push('invalid drawer');
+    requiredErrors.push({ problem: 'invalid', field: 'drawer' });
   }
   if (!Array.isArray(layout.layers)) {
-    requiredErrors.push('invalid layers');
+    requiredErrors.push({ problem: 'invalid', field: 'layers' });
   }
   if (!Array.isArray(layout.bins)) {
-    requiredErrors.push('invalid bins');
+    requiredErrors.push({ problem: 'invalid', field: 'bins' });
   }
   if (!Array.isArray(layout.categories)) {
-    requiredErrors.push('invalid categories');
+    requiredErrors.push({ problem: 'invalid', field: 'categories' });
   }
 
   if (requiredErrors.length > 0) {
-    return validationError('VALIDATION_ERROR', `Invalid layout: ${requiredErrors.join(', ')}`);
+    return rejectLayout(
+      'VALIDATION_ERROR',
+      requiredErrors.map(({ field }) => field).join(','),
+      `Invalid layout: ${requiredErrors.map(({ problem, field }) => `${problem} ${field}`).join(', ')}`
+    );
   }
 
   const drawer = layout.drawer as DrawerShape;
@@ -188,8 +203,9 @@ export function validateShareLayout(data: unknown, jsonSize: number): Validation
 
   // Bin count check
   if (bins.length > SHARE_CONSTRAINTS.MAX_BINS) {
-    return validationError(
+    return rejectLayout(
       'BIN_LIMIT',
+      'bins',
       `Layout exceeds maximum of ${SHARE_CONSTRAINTS.MAX_BINS} bins`
     );
   }
@@ -199,24 +215,27 @@ export function validateShareLayout(data: unknown, jsonSize: number): Validation
     !inRange(drawer.width, SHARE_CONSTRAINTS.GRID_MIN, SHARE_CONSTRAINTS.GRID_MAX) ||
     !inRange(drawer.depth, SHARE_CONSTRAINTS.GRID_MIN, SHARE_CONSTRAINTS.GRID_MAX)
   ) {
-    return validationError(
+    return rejectLayout(
       'VALIDATION_ERROR',
+      'drawer',
       `Drawer dimensions must be ${SHARE_CONSTRAINTS.GRID_MIN}-${SHARE_CONSTRAINTS.GRID_MAX}`
     );
   }
 
   // Validate layer count
   if (!inRange(layers.length, SHARE_CONSTRAINTS.LAYERS_MIN, SHARE_CONSTRAINTS.LAYERS_MAX)) {
-    return validationError(
+    return rejectLayout(
       'VALIDATION_ERROR',
+      'layers',
       `Must have ${SHARE_CONSTRAINTS.LAYERS_MIN}-${SHARE_CONSTRAINTS.LAYERS_MAX} layers`
     );
   }
 
   // Validate category count
   if (categories.length > SHARE_CONSTRAINTS.CATEGORIES_MAX) {
-    return validationError(
+    return rejectLayout(
       'VALIDATION_ERROR',
+      'categories',
       `Maximum ${SHARE_CONSTRAINTS.CATEGORIES_MAX} categories allowed`
     );
   }
@@ -225,7 +244,7 @@ export function validateShareLayout(data: unknown, jsonSize: number): Validation
   const validatedLayers: LayerShape[] = [];
   for (const layer of layers) {
     if (!isValidLayer(layer)) {
-      return validationError('VALIDATION_ERROR', 'Invalid layer structure');
+      return rejectLayout('VALIDATION_ERROR', 'layers', 'Invalid layer structure');
     }
     validatedLayers.push({
       id: sanitizeString(layer.id, 64),
@@ -238,7 +257,7 @@ export function validateShareLayout(data: unknown, jsonSize: number): Validation
   const validatedBins: BinShape[] = [];
   for (const bin of bins) {
     if (!isValidBin(bin)) {
-      return validationError('VALIDATION_ERROR', 'Invalid bin structure');
+      return rejectLayout('VALIDATION_ERROR', 'bins', 'Invalid bin structure');
     }
 
     // Validate and sanitize custom properties if present
@@ -253,8 +272,9 @@ export function validateShareLayout(data: unknown, jsonSize: number): Validation
 
       // Check property count
       if (keys.length > SHARE_CONSTRAINTS.CUSTOM_PROPERTY_MAX_COUNT) {
-        return validationError(
+        return rejectLayout(
           'VALIDATION_ERROR',
+          'bins.customProperties',
           `Bin has too many custom properties (max ${SHARE_CONSTRAINTS.CUSTOM_PROPERTY_MAX_COUNT})`
         );
       }
@@ -285,8 +305,9 @@ export function validateShareLayout(data: unknown, jsonSize: number): Validation
 
         // Check total size limit
         if (totalSize > SHARE_CONSTRAINTS.CUSTOM_PROPERTY_MAX_TOTAL_SIZE) {
-          return validationError(
+          return rejectLayout(
             'VALIDATION_ERROR',
+            'bins.customProperties',
             `Bin custom properties exceed size limit (max ${SHARE_CONSTRAINTS.CUSTOM_PROPERTY_MAX_TOTAL_SIZE / 1024}KB)`
           );
         }
@@ -334,7 +355,7 @@ export function validateShareLayout(data: unknown, jsonSize: number): Validation
   const validatedCategories: CategoryShape[] = [];
   for (const cat of categories) {
     if (!isValidCategory(cat)) {
-      return validationError('VALIDATION_ERROR', 'Invalid category structure');
+      return rejectLayout('VALIDATION_ERROR', 'categories', 'Invalid category structure');
     }
     validatedCategories.push({
       id: sanitizeString(cat.id, 64),

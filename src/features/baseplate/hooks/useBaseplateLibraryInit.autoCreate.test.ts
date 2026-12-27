@@ -87,12 +87,8 @@ describe('useBaseplateLibraryInit — autoCreate', () => {
     expect(useLayoutStore.getState().layout.activeBaseplateId).toBeUndefined();
   });
 
-  // Greptile flagged an orphan risk back when two hooks each created on mount;
-  // creation is one hook's job now. The remaining realistic double-run is
-  // StrictMode's dev double-invoke, which must still yield exactly one design.
-  //
-  // Two *simultaneous* mounts would still create two — `inProgress` is a
-  // per-instance ref. That's fine: the planner and /baseplate mounts are
+  // Two *simultaneous* mounts would create two designs, because `inProgress` is
+  // a per-instance ref. That's fine: the planner and /baseplate mounts are
   // mutually exclusive by route (see BaseplateLibraryInitMount).
   it('creates exactly one design under StrictMode double-invoke', async () => {
     useLayoutStore.getState().importLayout(createTestLayout());

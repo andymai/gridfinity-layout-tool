@@ -7833,6 +7833,7 @@ const en: Record<string, string> = {
   'askAi.history.confirmClear': 'Delete all saved chats?',
   'askAi.history.confirmNote': 'You cannot undo this.',
   'askAi.history.failed': 'The chat history did not change. Try again.',
+  'askAi.history.openFailed': 'This chat could not open.',
   'askAi.command.plan': 'Plan a drawer and open it as a preview',
   'askAi.command.planArgs': '<W>x<D> [what it holds]',
   'askAi.command.planNeedsSize':

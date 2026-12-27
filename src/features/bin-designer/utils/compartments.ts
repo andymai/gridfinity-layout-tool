@@ -303,9 +303,8 @@ function tiltedDividerEndpoints(
   // from that run, NOT from the bin walls — so partial-span dividers
   // (e.g. a 2×2 where override applies to only the top half of a column
   // boundary) need the segment's true row-range, not the full bin depth.
-  // Greptile flagged the bug on: full-span endpoints can make
-  // `rectStraddlesTiltedDivider` miss inserts that actually cross a
-  // partial-span tilted segment.
+  // Full-span endpoints can make `rectStraddlesTiltedDivider` miss inserts
+  // that actually cross a partial-span tilted segment.
   for (let col = 0; col < cols - 1; col++) {
     let runStart: number | null = null;
     let runEnd: number | null = null;

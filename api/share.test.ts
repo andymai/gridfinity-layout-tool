@@ -14,6 +14,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type * as ValidationModule from './_lib/validation.js';
 import type * as ContentFilterModule from './_lib/contentFilter.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { hashToken } from './_lib/shared.js';
 
 const mocks = vi.hoisted(() => ({
   checkRateLimit: vi.fn(),
@@ -26,9 +27,7 @@ const mocks = vi.hoisted(() => ({
   verifyShareRevision: vi.fn(),
   recordSharePermission: vi.fn(),
   validateShareLayout: vi.fn(),
-  isValidationError: vi.fn(),
   validateSharedDesigns: vi.fn(),
-  isSharedDesignsError: vi.fn(),
   validateDesignerShare: vi.fn(),
   filterLayoutContent: vi.fn(),
   filterSharedDesignsContent: vi.fn(),
@@ -58,9 +57,7 @@ vi.mock('./_lib/validation.js', async (importOriginal) => {
   return {
     ...actual,
     validateShareLayout: mocks.validateShareLayout,
-    isValidationError: mocks.isValidationError,
     validateSharedDesigns: mocks.validateSharedDesigns,
-    isSharedDesignsError: mocks.isSharedDesignsError,
   };
 });
 
@@ -135,13 +132,11 @@ describe('share (create)', () => {
     mocks.reserveShareRevision.mockResolvedValue([REVISION_STAMP, 0]);
     mocks.verifyShareRevision.mockResolvedValue(1);
     mocks.put.mockResolvedValue({ url: 'blob://ok', etag: '"etag-created"' });
-    mocks.validateShareLayout.mockReturnValue({ layout: { name: 'My Drawer' } });
-    mocks.isValidationError.mockReturnValue(false);
+    mocks.validateShareLayout.mockReturnValue({ valid: true, layout: { name: 'My Drawer' } });
     mocks.filterLayoutContent.mockReturnValue({ passed: true });
     mocks.filterSharedDesignsContent.mockReturnValue({ passed: true });
     mocks.validateDesignerShare.mockReturnValue({ valid: true, payload: { params: {} } });
     mocks.validateSharedDesigns.mockReturnValue({ valid: true, designs: [] });
-    mocks.isSharedDesignsError.mockReturnValue(false);
     mocks.resolveShareMeshFiles.mockResolvedValue({});
     mocks.holdShareMeshes.mockResolvedValue(undefined);
   });
@@ -164,6 +159,7 @@ describe('share (create)', () => {
 
   it('stores the layout without its library folder placement', async () => {
     mocks.validateShareLayout.mockReturnValue({
+      valid: true,
       layout: { name: 'My Drawer', folderId: 'folder_1_abc' },
     });
     const res = await handle(layoutBody());
@@ -186,8 +182,8 @@ describe('share (create)', () => {
   });
 
   it('400s when layout validation fails', async () => {
-    mocks.isValidationError.mockReturnValue(true);
     mocks.validateShareLayout.mockReturnValue({
+      valid: false,
       error: { message: 'too big', code: 'SIZE_LIMIT' },
     });
     const res = await handle(layoutBody());
@@ -275,7 +271,9 @@ describe('share (create)', () => {
     // The delete token never lands in the blob — only its hash goes to Redis.
     const blobJson = mocks.put.mock.calls[0][1] as string;
     expect(blobJson).not.toContain(body.deleteToken);
-    expect(mocks.redisSet).toHaveBeenCalledWith(`share:hash:${VALID_ID}`, expect.any(String));
+    const tokenHash = await hashToken(body.deleteToken);
+    expect(tokenHash).not.toBe(body.deleteToken);
+    expect(mocks.redisSet).toHaveBeenCalledWith(`share:hash:${VALID_ID}`, tokenHash);
   });
 
   it('records the new permission so a reused id cannot inherit a deleted share', async () => {
@@ -440,7 +438,6 @@ describe('share (create)', () => {
       valid: false,
       error: { code: 'SIZE_LIMIT', message: 'Linked designs exceed maximum size of 512KB' },
     });
-    mocks.isSharedDesignsError.mockReturnValue(true);
 
     const res = await handle(layoutBody({ linkedDesigns: [{ id: 'design_1' }] }));
 

@@ -6358,6 +6358,7 @@
   "askAi.history.confirmClear": "Excluir todas as conversas salvas?",
   "askAi.history.confirmNote": "Não é possível desfazer isso.",
   "askAi.history.failed": "O histórico de conversas não mudou. Tente de novo.",
+  "askAi.history.openFailed": "Não foi possível abrir esta conversa.",
   "askAi.command.plan": "Planejar uma gaveta e abri-la como prévia",
   "askAi.command.planArgs": "<L>x<P> [o que ela guarda]",
   "askAi.command.planNeedsSize": "Informe o tamanho da gaveta depois de /plan, por exemplo /plan 450x380 temperos.",

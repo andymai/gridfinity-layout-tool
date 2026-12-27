@@ -45,15 +45,11 @@ const SECTIONS: Readonly<
 export interface BinScrollPanelProps {
   readonly frame: DesignerPanelFrameKind;
   readonly oneAtATime?: boolean;
-  /** Pinned at the very top: the search field + view-toggle row. */
   readonly searchBar?: ReactNode;
-  /** Scrolls at the top of the list: community card + variant section. */
   readonly header?: ReactNode;
   /** Why the settings can't be edited. Setting it locks what the sections hold. */
   readonly lockNote?: ReactNode;
-  /** Last thing in the scroll, below the groups: the attribution footer. */
   readonly footer?: ReactNode;
-  /** Pinned below the scroll: the user dock. */
   readonly dock?: ReactNode;
 }
 

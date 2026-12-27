@@ -108,7 +108,6 @@ describe('branchFromVersion', () => {
     expect(branch.thumbnail).toBeNull();
   });
 
-  // A branch is a new, unpublished design.
   it('does not carry the parent’s published id', async () => {
     expectOk(
       await saveDesign({

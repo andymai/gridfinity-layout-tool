@@ -6153,6 +6153,7 @@
   "askAi.history.confirmClear": "删除所有已保存的对话？",
   "askAi.history.confirmNote": "此操作无法撤销。",
   "askAi.history.failed": "对话历史记录未更改。请重试。",
+  "askAi.history.openFailed": "无法打开此对话。",
   "askAi.command.plan": "规划一个抽屉并以预览打开",
   "askAi.command.planArgs": "<宽>x<深> [存放的物品]",
   "askAi.command.planNeedsSize": "请在 /plan 后输入抽屉尺寸，例如 /plan 450x380 香料。",

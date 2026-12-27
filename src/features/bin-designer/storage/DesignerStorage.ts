@@ -523,7 +523,6 @@ export async function branchFromVersion(
   return registeredCopy(
     saveDesign({
       name,
-      // Content comes from the VERSION, not the parent's current state.
       ...(kind === 'bin'
         ? { params: (content.params ?? parent.params) as BinParams }
         : {
