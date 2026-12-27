@@ -31,7 +31,6 @@ vi.mock('@/core/api/share', () => ({
   updatePermission: vi.fn(),
   deleteShare: vi.fn(),
   fetchShare: vi.fn(),
-  reportShare: vi.fn(),
 }));
 
 vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({

@@ -121,14 +121,6 @@ export interface ApiErrorResponse {
   field?: string;
 }
 
-/**
- * Shared metadata structure for stored shares.
- *
- * deleteTokenHash and reportCount are stored in Redis for new shares
- * (created after the security migration). For backwards compatibility,
- * old shares may still carry these fields in the blob — readers should
- * check Redis first and fall back to the blob value if absent.
- */
 export interface ShareMetadata {
   /** Stored in Redis (share:hash:{id}). May be present in blob for pre-migration shares. */
   deleteTokenHash?: string;
@@ -143,20 +135,13 @@ export interface ShareMetadata {
   lastAccessedAt?: string;
   permission: 'view' | 'edit';
   authorName?: string;
-  /** Stored in Redis (share:reports:{id}). May be present in blob for pre-migration shares. */
   reportCount?: number;
 }
 
 // Redis key builders live in `./redisKeys.ts` (single source of truth).
 // Re-exported here to preserve existing import paths from share endpoints.
-export {
-  shareHashKey,
-  shareReportKey,
-  shareLastAccessedKey,
-  sharePermissionKey,
-} from './redisKeys.js';
+export { shareHashKey, shareLastAccessedKey, sharePermissionKey } from './redisKeys.js';
 
-/** TTL for share:lastAccessed keys (1 year — matches the report-counter TTL). */
 export const SHARE_LAST_ACCESSED_TTL_SECONDS = 365 * 24 * 60 * 60;
 
 export async function resolveSharePermission(

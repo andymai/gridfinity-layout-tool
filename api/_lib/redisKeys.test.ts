@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   accountDeletionKey,
   shareHashKey,
-  shareReportKey,
   shareLastAccessedKey,
   sharePermissionKey,
   sharePermissionVersionKey,
@@ -62,10 +61,6 @@ describe('redisKeys', () => {
   describe('share keys', () => {
     it('shareHashKey produces share:hash:{id}', () => {
       expect(shareHashKey('abc123')).toBe('share:hash:abc123');
-    });
-
-    it('shareReportKey produces share:reports:{id}', () => {
-      expect(shareReportKey('abc123')).toBe('share:reports:abc123');
     });
 
     it('shareLastAccessedKey produces share:lastAccessed:{id}', () => {
@@ -216,7 +211,6 @@ describe('redisKeys', () => {
     it('share keys never collide with sync keys', () => {
       const shareKeys = [
         shareHashKey('a'),
-        shareReportKey('a'),
         shareLastAccessedKey('a'),
         sharePermissionKey('a'),
         sharePermissionVersionKey('a'),
@@ -240,17 +234,15 @@ describe('redisKeys', () => {
       const id = 'abc';
       const rl = rateLimitKey('view', id);
       expect(rl).not.toBe(shareHashKey(id));
-      expect(rl).not.toBe(shareReportKey(id));
       expect(rl).not.toBe(sessionKey(id));
       expect(rl).not.toBe(userIndexKey(id, 'layouts'));
     });
   });
 
   describe('single source of truth', () => {
-    it('shared.ts re-exports the same shareHashKey/shareReportKey impls (no drift)', async () => {
+    it('shared.ts re-exports the same share key impls (no drift)', async () => {
       const shared = await import('./shared');
       expect(shared.shareHashKey).toBe(shareHashKey);
-      expect(shared.shareReportKey).toBe(shareReportKey);
       expect(shared.shareLastAccessedKey).toBe(shareLastAccessedKey);
     });
   });

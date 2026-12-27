@@ -7,7 +7,6 @@
  *
  * Namespaces in use:
  *   share:hash:{id}                 → delete-token hash for an anonymous share
- *   share:reports:{id}              → abuse-report counter for a share
  *   share:lastAccessed:{id}         → ISO timestamp of last GET for a share
  *   share:permission:{id}           → permission set by the last update, short TTL (outlives blob CDN propagation)
  *   share:permissionVersion:{id}    → HASH {stamp, etag, permission}: the blob version that the last landed write stored
@@ -89,11 +88,6 @@ export type CommunityIndexSort = (typeof COMMUNITY_INDEX_SORTS)[number];
 /** Delete-token hash for an anonymous share. */
 export function shareHashKey(shareId: string): string {
   return `share:hash:${shareId}`;
-}
-
-/** Abuse-report counter for an anonymous share. */
-export function shareReportKey(shareId: string): string {
-  return `share:reports:${shareId}`;
 }
 
 /** ISO timestamp of the last GET for a share (cheap view-tracking, no blob write). */

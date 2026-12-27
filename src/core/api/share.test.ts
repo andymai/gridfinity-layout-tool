@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { createShare, updateShare, fetchShare, deleteShare, reportShare } from '@/core/api/share';
+import { createShare, updateShare, fetchShare, deleteShare } from '@/core/api/share';
 import { expectOk, expectErr } from '@/test/testUtils';
 import { getUserMessage, ok } from '@/core/result';
 import type { Layout, DesignId } from '@/core/types';
@@ -849,43 +849,6 @@ describe('deleteShare', () => {
     const result = await deleteShare('abc123xyz789', 'wrong-token');
 
     expect(expectErr(result).code).toBe('API_UNAUTHORIZED');
-  });
-});
-
-describe('reportShare', () => {
-  beforeEach(() => {
-    vi.stubGlobal('fetch', vi.fn());
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('returns Ok on successful report', async () => {
-    vi.mocked(fetch).mockResolvedValueOnce({
-      ok: true,
-      json: () => Promise.resolve({ success: true, message: 'Report submitted' }),
-    } as Response);
-
-    const result = await reportShare('abc123xyz789', 'Offensive content');
-
-    const value = expectOk(result);
-    expect(value.success).toBe(true);
-  });
-
-  it('returns Err with ApiNotFoundError when share not found', async () => {
-    vi.mocked(fetch).mockResolvedValueOnce({
-      ok: false,
-      json: () =>
-        Promise.resolve({
-          error: 'Share not found',
-          code: 'NOT_FOUND',
-        }),
-    } as Response);
-
-    const result = await reportShare('nonexistent');
-
-    expect(expectErr(result).code).toBe('API_NOT_FOUND');
   });
 });
 

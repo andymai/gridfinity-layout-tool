@@ -11,7 +11,6 @@ graph TB
         GET_S["GET /api/share/[id]"]
         PUT_S["PUT /api/share/[id]"]
         DEL_S["DELETE /api/share/[id]"]
-        REPORT["POST /api/report/[id]"]
         AUTH["POST /api/liveblocks-auth"]
         ML["POST /api/ml-telemetry"]
     end
@@ -27,7 +26,7 @@ graph TB
         REDIS[(Redis KV)]
     end
 
-    Client --> POST_S & GET_S & PUT_S & DEL_S & REPORT & AUTH & ML
+    Client --> POST_S & GET_S & PUT_S & DEL_S & AUTH & ML
     POST_S & PUT_S --> VAL & CF
     POST_S --> DVAL
     RL --> REDIS
@@ -44,7 +43,6 @@ graph TB
 | `/api/share/[id]`               | GET            | 100/min    | Fetch share with metadata                                        |
 | `/api/share/[id]`               | PUT            | 100/min    | Update share (requires delete token)                             |
 | `/api/share/[id]`               | DELETE         | 100/min    | Delete share (requires delete token)                             |
-| `/api/report/[id]`              | POST           | 10/hr      | Report inappropriate share                                       |
 | `/api/liveblocks-auth`          | POST           | 100/min    | Collaborative editing session auth                               |
 | `/api/ml-telemetry`             | POST           | 100/min    | Aggregated ML training data                                      |
 | `/api/docs-ask`                 | GET            | none       | Ask AI status: `{ enabled, resting, limited, backAt }`           |
@@ -267,7 +265,6 @@ against the same person signing in again.
 | Key                            | Purpose                                                                             |
 | ------------------------------ | ----------------------------------------------------------------------------------- |
 | `share:hash:{id}`              | Delete-token hash (acquired AFTER blob put succeeds)                                |
-| `share:reports:{id}`           | Abuse-report counter (1-year TTL)                                                   |
 | `share:lastAccessed:{id}`      | ISO timestamp of last GET (1-year TTL)                                              |
 | `share:permission:{id}`        | Permission from the last update (120s TTL, covers blob CDN lag)                     |
 | `share:revision:{id}`          | Last `lastUpdatedAt` handed to a write, and whether a write proved it               |
@@ -284,17 +281,17 @@ Share creation uses `put({ allowOverwrite: false })` as an atomic CAS lock — c
 
 ## Key Constraints
 
-| Resource         | Limit                 |
-| ---------------- | --------------------- |
-| Layout payload   | 500KB                 |
-| Designer payload | 100KB                 |
-| Bins per layout  | 2,500                 |
-| Grid dimensions  | 1–50                  |
-| Layers           | 1–10                  |
-| Categories       | 20                    |
-| Label length     | 24 chars              |
-| Notes length     | 256 chars             |
-| Report threshold | 5 reports → escalated |
+| Resource         | Limit                |
+| ---------------- | -------------------- |
+| Layout payload   | 500KB                |
+| Designer payload | 100KB                |
+| Bins per layout  | 2,500                |
+| Grid dimensions  | 1–50                 |
+| Layers           | 1–10                 |
+| Categories       | 20                   |
+| Label length     | 24 chars             |
+| Notes length     | 256 chars            |
+| Report threshold | 5 reporters → hidden |
 
 ## Gotchas
 
@@ -302,7 +299,7 @@ Share creation uses `put({ allowOverwrite: false })` as an atomic CAS lock — c
 2. **Redis fail-closed** — if Redis unavailable, rate limiting denies all requests for safety
 3. **TOKEN_SALT required** — `TOKEN_SALT` env var must be set; token hashing breaks without it
 4. **Designer type field** — layout shares omit `type`; designer shares require `type: 'designer'`
-5. **Metadata in same Blob** — timestamps, token hash, report count all stored in the Blob file metadata
+5. **Metadata in same Blob** — timestamps and token hash stored in the Blob file metadata
 6. **Permission coupling** — `edit` permission auto-grants Liveblocks `FULL_ACCESS`
 7. **Liveblocks optional** — fails gracefully if `LIVEBLOCKS_SECRET_KEY` not set
 8. **Content filter minimal** — ~30 term blocklist; production should supplement with external service

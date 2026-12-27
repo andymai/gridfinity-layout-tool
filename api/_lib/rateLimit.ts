@@ -9,7 +9,6 @@ export type RateLimitAction =
   | 'update'
   | 'view'
   | 'delete'
-  | 'report'
   | 'telemetry'
   | 'auth.start'
   | 'auth.callback'
@@ -80,7 +79,6 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   update: { limit: 100, windowSeconds: 60 }, // 100/minute (dev friendly)
   view: { limit: 100, windowSeconds: 60 }, // 100/minute
   delete: { limit: 100, windowSeconds: 60 }, // 100/minute (dev friendly)
-  report: { limit: 10, windowSeconds: 3600 }, // 10/hour
   telemetry: { limit: 100, windowSeconds: 60 }, // 100/minute (ML telemetry)
   // Auth surfaces — keyed by client IP. Login/callback are slower (per-IP
   // OAuth ceremonies); /api/auth/me is poll-friendly so it gets the same
@@ -148,8 +146,6 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   // design; the clientId alone is attacker-mintable); this limit only bounds
   // raw request volume and Redis write pressure.
   'community.action': { limit: 60, windowSeconds: 60 }, // 60/minute per IP
-  // Report: session-scoped. Mirrors the anonymous 'report' action's budget
-  // (10/hour), same abuse shape but keyed by account instead of IP.
   'community.report': { limit: 10, windowSeconds: 3600 }, // 10/hour per user
   // Print report: session-scoped, and covers edits as well as new posts since
   // both carry photo uploads. Deliberately matched to the publish budget:

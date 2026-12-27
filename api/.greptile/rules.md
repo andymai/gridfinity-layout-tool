@@ -28,7 +28,7 @@ All API endpoints follow a consistent security pipeline. Deviations from this pa
 
 ## Redis Patterns
 
-- Key naming: `ratelimit:{action}:{hash}`, `share:hash:{id}`, `share:reports:{id}`
+- Key naming: `ratelimit:{action}:{hash}`, `share:hash:{id}`
 - Pipelines for multi-step atomic writes
 - Fire-and-forget for non-critical updates (`.catch()` pattern)
 - TTL on all keys to prevent unbounded growth

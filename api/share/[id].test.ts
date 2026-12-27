@@ -1128,7 +1128,7 @@ describe('share/[id]', () => {
       expect(mocks.redisDel).toHaveBeenCalledTimes(1);
       expect(mocks.redisDel.mock.calls[0]).toContain(`share:permission:${VALID_ID}`);
       expect(mocks.redisDel.mock.calls[0]).toContain(PERMISSION_VERSION_KEY);
-      expect(mocks.redisDel.mock.calls[0]).toHaveLength(5);
+      expect(mocks.redisDel.mock.calls[0]).toHaveLength(4);
     });
 
     it('accepts the token from the body', async () => {
