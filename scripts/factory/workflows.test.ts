@@ -213,7 +213,8 @@ describe('the fallback account', () => {
     const open = step(publish?.steps ?? [], 'Open the PR and report on the issue');
     expect(open?.env).toMatchObject({
       FACTORY_LIMITED: '${{ needs.work-fallback.outputs.limited }}',
-      FACTORY_RUNNER_OUTDATED: '${{ needs.work.outputs.outdated }}',
+      FACTORY_RUNNER_OUTDATED:
+        '${{ needs.work-fallback.outputs.outdated || needs.work.outputs.outdated }}',
     });
     expect(step(work?.steps ?? [], 'Check the runner branch')?.run).toContain('outdated=true');
   });

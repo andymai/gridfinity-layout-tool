@@ -52,8 +52,9 @@ describe('countRounds', () => {
   it('leaves out a round that ended in a wait', () => {
     vi.stubEnv('GITHUB_REPOSITORY', 'owner/repo');
     reply.mockImplementation((args) => {
-      const times = args.some((arg) => arg.includes('factory:waiting')) ? 1 : 3;
-      return Array<string>(times).fill(JSON.stringify('2026-12-27T17:00:00Z')).join('\n');
+      const waiting = args.some((arg) => arg.includes('factory:waiting'));
+      const hours = waiting ? ['12'] : ['11', '13', '15'];
+      return hours.map((hour) => JSON.stringify(`2026-12-27T${hour}:00:00Z`)).join('\n');
     });
     expect(countRounds(7, 'factory:fixing')).toBe(2);
   });

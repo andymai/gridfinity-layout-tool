@@ -24,11 +24,14 @@ import {
   parseResult,
   pickNext,
   planFinish,
+  RUNNER_NOTICE,
   resumeLabel,
+  runnerNoticeDue,
   settlePrOpen,
   shouldAutoQueue,
   startOfUtcDay,
   withJustQueued,
+  workedRounds,
   hasDeployMarker,
   protectedPaths,
   type FactoryConfig,
@@ -342,6 +345,30 @@ describe('a task that waits', () => {
     expect(shouldAutoQueue(issue({ labels: [LABEL.waiting] }), config)).toBe(false);
     const resumed = issue({ labels: [LABEL.waiting] });
     expect(withJustQueued([], [resumed]).map((i) => i.labels)).toEqual([[LABEL.queued]]);
+  });
+});
+
+describe('workedRounds', () => {
+  it('leaves out each round that ended in a wait', () => {
+    const rounds = [minutesAgo(300), minutesAgo(200), minutesAgo(100)];
+    expect(workedRounds(rounds, [])).toEqual(rounds);
+    expect(workedRounds(rounds, [minutesAgo(290)])).toEqual([minutesAgo(200), minutesAgo(100)]);
+    expect(workedRounds(rounds, [minutesAgo(190), minutesAgo(90)])).toEqual([minutesAgo(300)]);
+  });
+});
+
+describe('runnerNoticeDue', () => {
+  const notice = (createdAt: string) => [
+    { author: 'daiku-kun[bot]', body: RUNNER_NOTICE, createdAt },
+  ];
+
+  it('names the push once a day, also after a wait for another reason', () => {
+    expect(runnerNoticeDue([], NOW)).toBe(true);
+    expect(runnerNoticeDue([{ ...notice(minutesAgo(5))[0], body: 'Another text.' }], NOW)).toBe(
+      true
+    );
+    expect(runnerNoticeDue(notice(minutesAgo(60)), NOW)).toBe(false);
+    expect(runnerNoticeDue(notice(minutesAgo(25 * 60)), NOW)).toBe(true);
   });
 });
 

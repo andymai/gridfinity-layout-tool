@@ -415,7 +415,7 @@ jobs:
           FACTORY_PR_TOKEN: ${{ secrets.FACTORY_PR_TOKEN }}
           WORK_RESULT: ${{ needs.work.outputs.limited == 'true' && needs.work-fallback.result || needs.work.result }}
           FACTORY_LIMITED: ${{ needs.work-fallback.outputs.limited }}
-          FACTORY_RUNNER_OUTDATED: ${{ needs.work.outputs.outdated }}
+          FACTORY_RUNNER_OUTDATED: ${{ needs.work-fallback.outputs.outdated || needs.work.outputs.outdated }}
           FACTORY_START_SHA: ${{ needs.work-fallback.outputs.start_sha || needs.work.outputs.start_sha }}
           FACTORY_MERGED_MAIN: ${{ needs.work-fallback.outputs.merged_main || needs.work.outputs.merged_main }}
           FACTORY_BASE_SHA: ${{ needs.work-fallback.outputs.base_sha || needs.work.outputs.base_sha }}

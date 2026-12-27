@@ -267,6 +267,23 @@ export function resumeLabel(item: IssueSummary, config: FactoryConfig): string |
   return isTrustedAuthor(item.author, config) ? LABEL.queued : null;
 }
 
+/** A round that ended in a wait did no work. The times are in order, as GitHub lists them. */
+export const workedRounds = (started: readonly string[], waited: readonly string[]): string[] =>
+  started.filter((at, i) => {
+    const next = started.at(i + 1);
+    return !waited.some((w) => w >= at && (next === undefined || w < next));
+  });
+
+/** Only a person can update factory/runner, so a task that waits for it says so. */
+export const RUNNER_NOTICE =
+  'The `factory/runner` branch is behind `main`. Run `git fetch origin && git push origin origin/main:factory/runner`. This task starts again by itself.';
+
+export const runnerNoticeDue = (comments: readonly ThreadComment[], now: Date): boolean =>
+  !comments.some(
+    (c) =>
+      c.body.includes(RUNNER_NOTICE) && now.getTime() - Date.parse(c.createdAt) < 24 * 60 * 60_000
+  );
+
 export interface WorkerRun {
   readonly status: string;
   readonly createdAt: string;

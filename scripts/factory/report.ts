@@ -38,6 +38,7 @@ import {
   listIssues,
   note,
   repo,
+  roundTimes,
   searchAgentPulls,
 } from './github.ts';
 
@@ -144,7 +145,10 @@ function gather(config: FactoryConfig, now: Date): ReportData {
     opened: searchAgentPulls(`created:${range}`).length,
     merged,
     closedUnmerged: searchAgentPulls(`is:closed is:unmerged closed:${range}`).length,
-    fixRounds: countLabeled(LABEL.fixing) - countLabeled(LABEL.waiting),
+    fixRounds: touched.reduce(
+      (n, pr) => n + roundTimes(pr, LABEL.fixing).filter(inWindow).length,
+      0
+    ),
     handoffs: countLabeled(LABEL.handoff),
     reverted: revertedPrs(subjects, agentPrs),
     intake: {

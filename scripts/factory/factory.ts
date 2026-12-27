@@ -39,7 +39,9 @@ import {
   withJustQueued,
   planFinish,
   settlePrOpen,
+  RUNNER_NOTICE,
   resumeLabel,
+  runnerNoticeDue,
   shouldAutoQueue,
   startOfUtcDay,
   hasDeployMarker,
@@ -375,8 +377,8 @@ async function resumeWaiting(
     else swapLabel(item.number, LABEL.waiting, label);
     note(`#${item.number} waited long enough, so it starts again.`);
   }
-  // A label on a PR starts no dispatch, and the label list can lag.
-  if (over.some((item) => item.isPullRequest)) await sleep(5_000);
+  // This run's own label changes start no dispatch, and the label list can lag.
+  if (over.length > 0) await sleep(5_000);
   return {
     paused: over.length < waiting.length,
     queued: over.filter((item) => resumeLabel(item, config) === LABEL.queued),
@@ -890,15 +892,11 @@ function publishFix(issue: number, pr: number, dir: string, config: FactoryConfi
   note(`Finished fix round ${round} on PR #${target.number}: ${outcome.status}.`);
 }
 
-/** Only a person can update factory/runner, so the first wait for it says so once. */
 function putOff(item: number, label: string, outdated: boolean, config: FactoryConfig): void {
   swapLabel(item, label, LABEL.waiting);
   note(`#${item} waits, and the factory tries it again later.`);
-  if (outdated && labeledTimes(item, LABEL.waiting).length === 1) {
-    postComment(
-      item,
-      `@${config.maintainers[0]} The \`factory/runner\` branch is behind \`main\`. Run \`git fetch origin && git push origin origin/main:factory/runner\`. This task starts again by itself.`
-    );
+  if (outdated && runnerNoticeDue(listComments(item), new Date())) {
+    postComment(item, `@${config.maintainers[0]} ${RUNNER_NOTICE}`);
   }
 }
 
