@@ -357,7 +357,8 @@ export function useBinResizedListener(): void {
             const size = extractDesignDimensions(params);
             // This moves the variant's bin too, so its own resize still to come has to do so again.
             lastSizes.set(id, size);
-            if (undoneSince && before) {
+            // A resize of the variant that came meanwhile starts from this size, so its undo needs it.
+            if (before) {
               completeStep(event, { id, size, before: [before] }, undefined, updateBinRef.current);
             }
           }

@@ -416,6 +416,23 @@ describe('undo and redo of a linked bin resize', () => {
       leave();
     });
 
+    it.each(KINDS)(
+      'follows a %s that was undone before it was stored in one step',
+      async (kind) => {
+        await openKind(kind, [{}, {}]);
+        resize(FIRST, { width: 3 });
+        undo();
+        openCopy((bin) => (bin.id === FIRST ? wide(bin) : bin));
+
+        await waitFor(() => expect(sizes()).toEqual(['2x2', '2x2']));
+        expect(await storedWidth()).toBe(2);
+        expect(steps()).toBe(1);
+        undo();
+        expect(sizes()).toEqual(['3x2', '2x2']);
+        leave();
+      }
+    );
+
     it('follows a resize, also its own bin of that id', async () => {
       await open({}, [{}, {}]);
       resize(FIRST, { width: 3 });
@@ -572,6 +589,46 @@ describe('undo and redo of a linked bin resize', () => {
     resize(binId('bin-1'), { width: 4 });
     expect((await stored()).width).toBe(4);
     await waitFor(() => expect(sizes()).toEqual(['4x2', '4x2']));
+    leave();
+  });
+
+  it.each(KINDS)('goes back through quick resizes of two bins of a %s in turn', async (kind) => {
+    await openKind(kind, [{}, {}]);
+    resize(FIRST, { width: 3 });
+    resize(binId('bin-1'), { width: 4 });
+    resize(FIRST, { width: 5 });
+    await waitFor(() => expect(sizes()).toEqual(['5x2', '5x2']));
+    expect(await storedWidth()).toBe(5);
+
+    for (const width of [4, 3, 2]) {
+      undo();
+      expect(sizes()).toEqual([`${width}x2`, `${width}x2`]);
+      expect(await storedWidth()).toBe(width);
+    }
+    leave();
+  });
+
+  it('goes back to both sizes when one bin got a width and the next one a height', async () => {
+    await open({}, [{}, {}]);
+    const all = () =>
+      useLayoutStore.getState().layout.bins.map((b) => [b.width, b.depth, b.height]);
+    resize(FIRST, { width: 3 });
+    resize(binId('bin-1'), { height: 5 });
+    resize(FIRST, { width: 4 });
+    await waitFor(() =>
+      expect(all()).toEqual([
+        [4, 2, 5],
+        [4, 2, 5],
+      ])
+    );
+    expect(await stored()).toMatchObject({ width: 4, height: 5 });
+
+    undo();
+    expect(all()).toEqual([
+      [3, 2, 5],
+      [3, 2, 5],
+    ]);
+    expect(await stored()).toMatchObject({ width: 3, height: 5 });
     leave();
   });
 
@@ -1458,6 +1515,53 @@ describe('undo and redo of a linked bin resize', () => {
       undo();
       expect((await stored()).width).toBe(2);
       expect(await variantWidth()).toBe(4);
+      leave();
+    });
+
+    it('goes back to the size of the parent when the variant is resized before that is stored', async () => {
+      resize(FIRST, { width: 3 });
+      await giveVariantItsOwnWidth();
+      expect((await stored()).width).toBe(3);
+      expect(sizes()).toEqual(['3x2', '4x2']);
+
+      undo();
+      expect(await variantWidth()).toBe(3);
+      expect(sizes()).toEqual(['3x2', '3x2']);
+      undo();
+      expect((await stored()).width).toBe(2);
+      expect(await variantWidth()).toBe(2);
+      expect(sizes()).toEqual(['2x2', '2x2']);
+
+      redo();
+      expect((await stored()).width).toBe(3);
+      expect(await variantWidth()).toBe(3);
+      expect(sizes()).toEqual(['3x2', '3x2']);
+      redo();
+      expect(await variantWidth()).toBe(4);
+      expect(sizes()).toEqual(['3x2', '4x2']);
+      leave();
+    });
+
+    it('keeps its own size in the steps when its parent is resized before and after it', async () => {
+      resize(FIRST, { width: 3 });
+      const pens = id;
+      id = variantId;
+      resize(binId('bin-1'), { width: 4 });
+      id = pens;
+      resize(FIRST, { width: 5 });
+      await waitFor(() => expect(sizes()).toEqual(['5x2', '5x2']));
+      expect(await variantWidth()).toBe(5);
+
+      for (const [parent, own] of [
+        [3, 4],
+        [3, 3],
+        [2, 2],
+      ]) {
+        undo();
+        expect((await stored()).width).toBe(parent);
+        expect(await variantWidth()).toBe(own);
+        expect(sizes()).toEqual([`${parent}x2`, `${own}x2`]);
+      }
       leave();
     });
 

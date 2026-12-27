@@ -93,10 +93,11 @@ export type Placement = Partial<Pick<Bin, 'width' | 'depth' | 'height'>>;
 function cascade(
   layout: Layout,
   { id, size, before }: DesignSize,
+  waits: (bin: Bin) => boolean,
   update: (layout: Layout, bin: Bin, to: Placement) => Layout
 ): Layout {
   const { syncable, allEligible } = planSiblingCascade(
-    getBinsLinkedToDesign(layout.bins, id),
+    getBinsLinkedToDesign(layout.bins, id).filter(waits),
     size,
     layout,
     before
@@ -113,6 +114,16 @@ export function updated(layout: Layout, bin: Bin, set: Placement): Layout {
   return isOk(after) ? after.value : layout;
 }
 
+/** The layout that an undo of the step goes back to. Unknown once the limit trimmed the step. */
+function layoutBefore(step: number): Layout | undefined {
+  const { past, future } = useHistoryStore.getState();
+  const done = past.find((entry) => entry.step === step);
+  if (done) return done.layout;
+  const undone = future.findIndex((entry) => entry.step === step);
+  if (undone < 0) return undefined;
+  return undone > 0 ? future[undone - 1].layout : useLayoutStore.getState().layout;
+}
+
 /**
  * The other bins skip a size that a newer resize or an undo replaced, but the
  * history can go back to it. When the `newest` is a redo, the layout is back at
@@ -127,17 +138,22 @@ export function completeStep(
   const { step, restored, binId, newDimensions } = resize;
   if (step === undefined || restored) return;
   const showsIt = ({ bins }: Layout): boolean =>
-    bins.some(
-      (bin) =>
-        bin.id === binId && bin.height === newDimensions.height && standsOn(bin, newDimensions)
-    );
+    bins.some((bin) => bin.id === binId && hasSize(bin, newDimensions));
+  const start = new Map(layoutBefore(step)?.bins.map((bin) => [bin.id, bin]));
+  // A later step can have given a bin a size of its own.
+  const waitsIn =
+    (layout: Layout) =>
+    (bin: Bin): boolean => {
+      const was = bin.id === binId ? newDimensions : start.get(bin.id);
+      return was ? hasSize(bin, was) : showsIt(layout);
+    };
   useHistoryStore
     .getState()
-    .amendAfter(step, (layout) => (showsIt(layout) ? cascade(layout, design, updated) : layout));
+    .amendAfter(step, (layout) => cascade(layout, design, waitsIn(layout), updated));
   const { layout } = useLayoutStore.getState();
-  if (!newest?.restored || !showsIt(layout)) return;
+  if (!newest?.restored || leftLayout(resize) || !showsIt(layout)) return;
   joinUndoStep(step, () => {
-    cascade(layout, design, (now, bin, to) => {
+    cascade(layout, design, waitsIn(layout), (now, bin, to) => {
       updateBin(bin.id, to);
       return now;
     });

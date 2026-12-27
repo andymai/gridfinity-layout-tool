@@ -45,9 +45,10 @@ describe('completeStep', () => {
     });
   });
 
-  it('adds the other bins to the layouts that show the size, and to no other', () => {
+  it('gives the size to the bins that wait for it, up to the step that gives them another one', () => {
     const resize = resizeTo(3, 2);
     setWidth(4);
+    expectOk(updateBin(SECOND, { width: gridUnits(4) }));
     setWidth(5);
 
     completeStep(resize, { id: DESIGN, size: at(3), before: [at(2)] }, undefined, updateBin);
@@ -56,9 +57,10 @@ describe('completeStep', () => {
     expect(past.map((entry) => widths(entry.layout))).toEqual([
       [2, 2],
       [3, 3],
-      [4, 2],
+      [4, 3],
+      [4, 4],
     ]);
-    expect(widths(useLayoutStore.getState().layout)).toEqual([5, 2]);
+    expect(widths(useLayoutStore.getState().layout)).toEqual([5, 4]);
   });
 
   it('takes the print mark off a bin that gets another size', () => {

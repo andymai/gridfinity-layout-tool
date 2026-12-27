@@ -55,7 +55,7 @@ function watchUndoStep(): () => HistoryEntry | undefined {
   const before = useHistoryStore.getState().past.at(-1);
   return () => {
     const newest = useHistoryStore.getState().past.at(-1);
-    return newest === before ? undefined : newest;
+    return newest?.step === before?.step ? undefined : newest;
   };
 }
 
