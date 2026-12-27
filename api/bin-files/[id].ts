@@ -143,6 +143,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       const started = Date.now();
       const file = await maker.make();
+      if (file.trap !== undefined) {
+        logger.warn('Bin file needed a second try', {
+          kind: record.kind,
+          format: record.format,
+          trap: file.trap,
+        });
+      }
       const url = await putContentAddressed(
         `${folder}${file.fileName}`,
         file.data,

@@ -90,6 +90,18 @@ describe('print files on a kernel that traps', () => {
   );
 
   it(
+    'says that a file needed a second try, and why',
+    async () => {
+      const make = (height: number) => makeBinFile({ name: 'Cup', params: cup(height) }, 'stl');
+      expect((await make(6)).trap).toBeUndefined();
+
+      kernels.traps = 1;
+      expect((await make(7)).trap).toContain('unreachable');
+    },
+    TIMEOUT
+  );
+
+  it(
     'refuses the file when the new kernel traps too, and makes the next one',
     async () => {
       kernels.traps = 2;

@@ -74,6 +74,11 @@ export interface BinFile {
   readonly data: Uint8Array;
   readonly fileName: string;
   readonly contentType: string;
+  /**
+   * The trap of the first try, when this file took a second one, for the caller's log.
+   * As text: the stack of an error object holds the kernel that threw it.
+   */
+  readonly trap?: string;
 }
 
 export interface BinDesign {
@@ -193,7 +198,8 @@ function queued(make: () => Promise<BinFile>): Promise<BinFile> {
       return await onSoundKernel(make);
     } catch (e) {
       if (!isWasmTrap(e)) throw e;
-      return onSoundKernel(make);
+      const trap = e instanceof Error ? (e.stack ?? e.message) : String(e);
+      return { ...(await onSoundKernel(make)), trap };
     }
   });
   exportQueue = run.catch(() => undefined);
