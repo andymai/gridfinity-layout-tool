@@ -13,6 +13,7 @@ import { FolderBreadcrumb } from './FolderBreadcrumb';
 import { MoveToFolderDialog } from './MoveToFolderDialog';
 import { useLayoutFolders } from '@/shared/hooks/useLayoutFolders';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
+import { dropPreviewEdits, mayLeavePreview } from '@/shared/utils/previewEdits';
 import { childFolders, entriesInFolder, entryFolderId, folderPath } from '@/core/storage';
 import type { ViewMode } from './ViewModeToggle';
 import type { Layout } from '@/core/types';
@@ -188,13 +189,15 @@ function LayoutManagerModalContent({
 
   const handleImport = useCallback(
     async (layout: Layout) => {
+      // Before the import, which stores the layout in the library.
+      if (!(await mayLeavePreview())) return;
       const result = await importLayoutFromJSON({
         ...layout,
         name: t('layouts.importedName', { name: layout.name }),
       });
 
       if (isOk(result)) {
-        // Switch to the imported layout
+        dropPreviewEdits();
         await switchLayout(layoutId(result.value));
         announceToScreenReader(t('layouts.announce.imported', { name: layout.name }));
         onClose();

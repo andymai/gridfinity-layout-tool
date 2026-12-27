@@ -13,6 +13,7 @@ import {
   trackGalleryClosed,
   trackTemplateLoadError,
 } from '@/shared/analytics/posthog';
+import { dropPreviewEdits, mayLeavePreview } from '@/shared/utils/previewEdits';
 import { INSPIRATION_LAYOUTS, getLayoutsByTheme } from '../../data';
 import { THEME_CONFIG } from '../../types';
 import type { InspirationLayout, InspirationTheme } from '../../types';
@@ -122,12 +123,15 @@ function InspirationGalleryContent({ onClose }: { onClose: () => void }) {
 
     setIsImporting(true);
     try {
+      // Before the import, which stores a copy in the library.
+      if (!(await mayLeavePreview())) return;
       const result = await importLayoutFromJSON(
         { ...previewLayout.layout, name: previewLayout.name },
         { name: previewLayout.name, author: 'Gridfinity Templates' }
       );
 
       if (isOk(result)) {
+        dropPreviewEdits();
         const switchResult = await switchLayout(layoutId(result.value));
         if (isOk(switchResult)) {
           setTemplateApplied(true);

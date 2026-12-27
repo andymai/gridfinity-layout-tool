@@ -116,6 +116,12 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
         );
       }
 
+      // Before the restore, which stores designs in the library.
+      if (!(await mayLeavePreview())) {
+        setStatus('idle');
+        return false;
+      }
+
       // The same restore as opening the link, or custom bins show no model.
       let layout = result.value.layout;
       let designIds: Record<string, string> | undefined;
@@ -130,11 +136,6 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
         }
         // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TS keeps the check above across this await, but an unmount can clear the ref
         if (!mountedRef.current) return false;
-      }
-
-      if (!(await mayLeavePreview())) {
-        setStatus('idle');
-        return false;
       }
 
       // Update the entry with latest info

@@ -228,8 +228,10 @@ describe('useSharedWithMe', () => {
             createdAt: '2025-01-01T00:00:00.000Z',
             lastUpdatedAt: '2025-01-01T00:00:00.000Z',
           },
+          linkedDesigns: [{ id: 'design-1', name: 'Pens' }],
         },
       });
+      vi.mocked(restoreSharedDesigns).mockClear();
       const { result } = renderHook(() => useSharedWithMe());
 
       for (const leave of [false, true]) {
@@ -243,6 +245,8 @@ describe('useSharedWithMe', () => {
         });
         expect(result.current.status).toBe('idle');
         expect(useLayoutStore.getState().layout.name).toBe(leave ? 'Shared Test Layout' : 'Bench');
+        // It stores the designs of the share in the library.
+        expect(restoreSharedDesigns).toHaveBeenCalledTimes(leave ? 1 : 0);
       }
     });
 
