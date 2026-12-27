@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { useLibraryStore, createDefaultLibrary } from '@/core/store/library';
+import {
+  isStoredSave,
+  createDefaultLibrary,
+  setStoredLibrary,
+  useLibraryStore,
+} from '@/core/store/library';
 import { CONSTRAINTS } from '@/core/constants';
 import { resetAllStores, expectOk, expectErr } from '@/test/testUtils';
 import type { LayoutLibrary, LayoutEntry, LayoutPreview } from '@/core/types';
@@ -588,5 +593,43 @@ describe('createDefaultLibrary', () => {
 
     expect(library.entries[0].createdAt).toBeGreaterThanOrEqual(before);
     expect(library.entries[0].createdAt).toBeLessThanOrEqual(after);
+  });
+});
+
+describe('setStoredLibrary', () => {
+  it('names what comes from storage to the subscribers of that call only', () => {
+    const seen: boolean[][] = [];
+    const changes = [
+      { kind: 'put', id: 'layout-0' },
+      { kind: 'put', id: 'layout-1' },
+      { kind: 'delete', id: 'layout-1' },
+    ] as const;
+    const stop = useLibraryStore.subscribe(() => {
+      seen.push(changes.map(isStoredSave));
+    });
+    const library = createTestLibraryWithEntries(2);
+
+    setStoredLibrary(library);
+    setStoredLibrary({ ...library }, (id) => id === 'layout-0');
+    useLibraryStore.getState().setLibrary({ ...library });
+    stop();
+
+    expect(seen).toEqual([
+      [true, true, false],
+      [false, true, false],
+      [false, false, false],
+    ]);
+    expect(isStoredSave(changes[0])).toBe(false);
+  });
+
+  it('ends with the call also when a subscriber throws', () => {
+    const stop = useLibraryStore.subscribe(() => {
+      throw new Error('subscriber');
+    });
+
+    expect(() => setStoredLibrary(createTestLibraryWithEntries(1))).toThrow('subscriber');
+    stop();
+
+    expect(isStoredSave({ kind: 'put', id: 'layout-0' })).toBe(false);
   });
 });

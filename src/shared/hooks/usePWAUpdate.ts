@@ -29,6 +29,8 @@ import {
 import { useSyncStatusStore } from '@/core/sync/status';
 import { usePWAUpdateStore } from '@/core/store/pwaUpdate';
 import { getPosthogInstance } from '@/shared/analytics/posthog/init';
+import { previewEdited, reloadPastPreview } from '@/shared/utils/previewEdits';
+import { useLatestRef } from './useLatestRef';
 
 /**
  * Module-level flag so the periodic checkForUpdate() doesn't fire a second
@@ -101,6 +103,10 @@ function isSafeToReload(): boolean {
   // Don't reload with bins in staging (user might lose track of them)
   const stagedBins = getStagingBins(layout.layout.bins);
   if (stagedBins.length > 0) {
+    return false;
+  }
+
+  if (previewEdited()) {
     return false;
   }
 
@@ -382,6 +388,8 @@ function restoreEphemeralState(): boolean {
  */
 export function usePWAUpdate(): void {
   const t = useTranslation();
+  // A change of the language must not restart the update: it would cancel the reload that waits.
+  const tRef = useLatestRef(t);
   const addToast = useToastStore((state) => state.addToast);
   const hasTriggeredReload = useRef(false);
   const intervalRef = useRef<number | undefined>(undefined);
@@ -576,7 +584,7 @@ export function usePWAUpdate(): void {
       // so we never leave stale ephemeral state behind a failed gate run).
       saveEphemeralState(gatherEphemeralState());
 
-      addToast(t('toast.updating'), 'info', UPDATE_TOAST_MS);
+      addToast(tRef.current('toast.updating'), 'info', UPDATE_TOAST_MS);
 
       // updateServiceWorker(true) sends SKIP_WAITING + reloads. In the gated
       // path the new SW is already 'activated', so SKIP_WAITING is a no-op
@@ -657,7 +665,9 @@ export function usePWAUpdate(): void {
       // state lasts until the user acts, which a toast cannot represent without
       // sitting on screen indefinitely. The net still applies the update on long
       // idle or when the tab is backgrounded.
-      usePWAUpdateStore.getState().announceUpdate(performReload);
+      usePWAUpdateStore
+        .getState()
+        .announceUpdate(() => reloadPastPreview(tRef.current, performReload));
 
       // waitForAutoApply resolves 'aborted' on unmount; performReload also
       // guards on signal.aborted, so no second check is needed here.
@@ -674,7 +684,7 @@ export function usePWAUpdate(): void {
       // offering a Reload would give it a control that silently does nothing.
       usePWAUpdateStore.getState().clearUpdate();
     };
-  }, [needRefresh, addToast, updateServiceWorker, t]);
+  }, [needRefresh, addToast, updateServiceWorker, tRef]);
 
   // Restore ephemeral state on mount (after PWA update reload)
   useEffect(() => {

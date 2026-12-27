@@ -46,6 +46,7 @@ import {
 import { supportFootInset } from './generatorConstants';
 import { forEachCell, type CellInfo } from './cellDecomposition';
 import { isAbortError } from './utils/abort';
+import { createLogger } from '@/core/logger';
 import { LIP_NOTCH_REACH_MM } from '@/shared/utils/lipNotchPlan';
 import { getLipCache, setLipCache } from './shapeCache';
 import { buildCacheKey, quantize } from './cacheKeyUtils';
@@ -54,6 +55,8 @@ import { hashMask, isPartialMask, type CellMask } from '@/shared/utils/cellMask'
 import { DEFAULT_LIP_TIP, LIP_TIP_MM, LIP_TIP_FLAT_MM, type LipTipStyle } from '@/shared/types/bin';
 import { hasOverhang, overhangExpansion, overhangKey, type ResolvedOverhang } from './overhang';
 import { buildMaskDrawing, buildMaskDrawingInset, buildMaskHoleDrawings } from './maskPolygon';
+
+const logger = createLogger('boxTopShape');
 
 export function translateDrawing(d: Drawing, offX: number, offY: number): Drawing {
   return offX !== 0 || offY !== 0 ? d.translate(offX, offY) : d;
@@ -623,6 +626,11 @@ export function buildTopShape(
     } catch (e: unknown) {
       if (isAbortError(e)) throw e;
       // A plain lip still stacks, and an error here would fail the whole build.
+      logger.warn('[buildTopShape] notched lip failed; falling back to a plain lip', {
+        err: e instanceof Error ? e.message : String(e),
+        width: gridW,
+        depth: gridD,
+      });
     }
   }
 
@@ -639,9 +647,13 @@ export function buildTopShape(
       lipTip,
       supportDepth
     );
-  } catch {
-    // Loft failed — fall back to sweep path (kernel regression).
+  } catch (e: unknown) {
     // NOTE: sweep has the OCCT profile-flip bug on non-square spines
+    logger.warn('[buildTopShape] lip loft failed; falling back to a sweep', {
+      err: e instanceof Error ? e.message : String(e),
+      width: gridW,
+      depth: gridD,
+    });
     result = buildTopShapeSweep(
       outerW,
       outerD,

@@ -3,8 +3,9 @@ import type { Bin, Layer, Category, LayerId, DesignId, SlantSide } from '@/core/
 import { STAGING_ID, DEFAULT_CATEGORY_COLOR } from '@/core/constants';
 import { useRestingStack } from './useRestingStack';
 import { useSlantLayout } from './useSlantLayout';
+import { useOverhangRenderFields } from './useOverhangRenderFields';
 import { slantRenderFields } from '@/shared/utils/slantRender';
-import type { BinDividersSpec, BinShear } from '@/shared/hooks/useBinGeometry';
+import type { BinDividersSpec, BinShear, BoxOverhang } from '@/shared/hooks/useBinGeometry';
 
 /** Gap between layers in grid units when exploded. */
 const EXPLODE_GAP = 2.5;
@@ -44,6 +45,8 @@ export interface BinRenderData {
   shear?: BinShear;
   /** A slanted bin's end support, standing past its leaning side. */
   slantSupport?: SlantSupportRender;
+  /** How far the stylized box stands past the bin's footprint. */
+  overhang?: BoxOverhang;
 }
 
 /** Per-layer grouping for exploded view rendering. */
@@ -88,6 +91,7 @@ export function useExplodedLayerView({
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const stack = useRestingStack(bins, layers);
   const slantLayout = useSlantLayout();
+  const overhangFields = useOverhangRenderFields();
 
   // Keep groups mounted during exit animation (offsets → 0) so useFrame can lerp back
   const shouldRender = isExplodedView || isExitAnimating;
@@ -141,6 +145,7 @@ export function useExplodedLayerView({
         dividers:
           bin.linkedDesignId !== undefined ? designDividers?.get(bin.linkedDesignId) : undefined,
         ...slantRenderFields(bin, slantLayout),
+        ...overhangFields(bin),
       });
     }
 
@@ -175,5 +180,6 @@ export function useExplodedLayerView({
     activeLayerId,
     designDividers,
     slantLayout,
+    overhangFields,
   ]);
 }

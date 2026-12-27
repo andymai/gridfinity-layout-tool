@@ -105,6 +105,12 @@ export function entryFolderId(library: LayoutLibrary, entry: LayoutEntry): strin
   return resolvedParent(library, entry.folderId);
 }
 
+/** `entry`, filed where `placed` is: another copy of the same layout's entry. */
+export function inFolderOf(entry: LayoutEntry, placed: LayoutEntry): LayoutEntry {
+  const folderId = placed.folderId ?? null;
+  return (entry.folderId ?? null) === folderId ? entry : { ...entry, folderId };
+}
+
 function cleanName(name: string): string {
   return name.trim().slice(0, CONSTRAINTS.FOLDER_NAME_MAX_LENGTH);
 }

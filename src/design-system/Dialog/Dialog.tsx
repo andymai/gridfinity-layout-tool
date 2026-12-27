@@ -5,7 +5,13 @@
  * './Dialog' imports keep working.
  */
 
-export { useDialogStack, registerDialog, unregisterDialog, isTopmostDialog } from './dialogStack';
+export {
+  useDialogStack,
+  registerDialog,
+  unregisterDialog,
+  isTopmostDialog,
+  isDialogOpen,
+} from './dialogStack';
 export { layerAboveDialog } from './layerAboveDialog';
 export { useFocusTrap } from './useFocusTrap';
 export type { DialogInitialFocus } from './useFocusTrap';

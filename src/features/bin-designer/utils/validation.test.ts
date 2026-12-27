@@ -399,6 +399,33 @@ describe('validateBinParams', () => {
       expectOk(result);
     });
 
+    it('should reject magnet depth off the 0.1mm grid', () => {
+      const result = validateBinParams(
+        makeParams({
+          base: { ...DEFAULT_BIN_PARAMS.base, style: 'magnet', magnetDepth: 2.25 },
+        })
+      );
+      expect(expectErr(result).code).toBe('MAGNET_HEIGHT_INVALID_STEP');
+    });
+
+    it('should accept fractional magnet depth on the 0.1mm grid', () => {
+      const result = validateBinParams(
+        makeParams({
+          base: { ...DEFAULT_BIN_PARAMS.base, style: 'magnet', magnetDepth: 2.3 },
+        })
+      );
+      expectOk(result);
+    });
+
+    it('should accept a magnet diameter on the 0.05mm grid', () => {
+      const result = validateBinParams(
+        makeParams({
+          base: { ...DEFAULT_BIN_PARAMS.base, style: 'magnet', magnetDiameter: 6.45 },
+        })
+      );
+      expect(expectOk(result).base.magnetDiameter).toBe(6.45);
+    });
+
     it('should not check magnet depth for non-magnet base styles', () => {
       const result = validateBinParams(
         makeParams({

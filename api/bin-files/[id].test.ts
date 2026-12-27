@@ -391,6 +391,21 @@ describe('GET /api/bin-files/:id', () => {
     expect((await get(link))._status).toBe(503);
   });
 
+  it('sends a file that needed a second try, and logs the crash', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mocks.makeBinFile.mockResolvedValueOnce({
+      data: new Uint8Array(4),
+      fileName: 'bin.stl',
+      contentType: 'model/stl',
+      trap: 'RuntimeError: memory access out of bounds',
+    });
+    const res = await get(await createBinFilesLink(designFile(MAGNET_BIN), 'stl'));
+    expect(res._status).toBe(302);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('memory access out of bounds')
+    );
+  });
+
   it('answers 500 and logs a generation error', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mocks.makeBinFile.mockRejectedValueOnce(new Error('kernel failed'));

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
   baseOf,
@@ -15,6 +15,7 @@ import {
   withOpenEntry,
 } from '@/core/store';
 import type { OpenLayoutRead } from '@/core/store';
+import { setStoredLibrary } from '@/core/store/library';
 import { saveLayoutWithMetadata } from '@/core/storage';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { isRealLayoutId } from '@/core/constants';
@@ -24,6 +25,8 @@ import type { Result, StorageError } from '@/core/result';
 import type { Layout, LayoutId } from '@/core/types';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { captureException, trackLayoutSaveFailure } from '@/shared/analytics/posthog';
+import { saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
+import type { EditSaver } from '@/shared/pwa/saveBeforeReload';
 import type { SaveStatus } from '@/shared/types/saveStatus';
 import { useBeforeUnloadGuard } from './useBeforeUnloadGuard';
 import { keepClosedCopyAside, saveAfterCatchUp } from './openLayoutCatchUp';
@@ -51,6 +54,10 @@ interface LayoutSaver {
   retryNow: () => void;
   /** Saves again after the user ended a conflict with another tab's save. */
   resume: () => void;
+  /** Writes an edit that still waits, as an {@link EditSaver}. */
+  flush: EditSaver;
+  /** Whether storage holds the open layout as it is now. */
+  isSaved: () => boolean;
   dispose: () => void;
 }
 
@@ -91,9 +98,10 @@ async function writeNewest(
     return saved;
   }
   noteOpenLayoutSaved(newest);
-  useLibraryStore
-    .getState()
-    .setLibrary(closed ? withOpenEntry(saved.value.library) : saved.value.library);
+  setStoredLibrary(
+    closed ? withOpenEntry(saved.value.library) : saved.value.library,
+    (id) => id === savingLayoutId
+  );
   return ok(newest.layout);
 }
 
@@ -150,8 +158,11 @@ function createLayoutSaver(
   let idleHandle: number | undefined;
   let retryTimer: number | undefined;
   let savedTimer: number | undefined;
-  let inFlight = false;
+  let running: Promise<void> | null = null;
   let queued: SaveTrigger | null = null;
+  let lastSaved: SavedLayout | null = null;
+  // An edit restarts the debounce in an effect, so a flush can come before that.
+  let lastSeen: Layout | null = null;
   let failureCount = 0;
   let hasShownError = false;
   let conflicted = false;
@@ -169,27 +180,35 @@ function createLayoutSaver(
   }
 
   function start(trigger: SaveTrigger): void {
-    attempt(trigger).catch(reportSaveCrash);
-  }
-
-  async function attempt(trigger: SaveTrigger): Promise<void> {
     if (disposed) return;
     // Two writes of one layout can finish out of order, and then the older one
     // stays in storage. A save asked for meanwhile runs next, with newer state.
-    if (inFlight) {
+    if (running) {
       queued = queued === 'edit' ? 'edit' : trigger;
       return;
     }
+    running = run(trigger);
+  }
 
+  async function run(trigger: SaveTrigger): Promise<void> {
+    let next: SaveTrigger | null = trigger;
+    while (next && !isDisposed()) {
+      await attempt(next).catch(reportSaveCrash);
+      next = queued;
+      queued = null;
+    }
+    // Here and not in a `finally`: a save asked for in between would stay queued.
+    running = null;
+  }
+
+  async function attempt(trigger: SaveTrigger): Promise<void> {
     const read = readOpenLayout();
     const savingLayoutId = read.id;
     if (!isRealLayoutId(savingLayoutId)) return;
 
     window.clearTimeout(retryTimer);
     retryTimer = undefined;
-    inFlight = true;
     const result = await writeLayout(savingLayoutId, read);
-    inFlight = false;
     if (isDisposed()) return;
 
     if (isErr(result) && isConflict(result.error, savingLayoutId)) {
@@ -204,10 +223,6 @@ function createLayoutSaver(
       // The user switched layouts during the save. The status follows the open layout.
       onStatus('idle');
     }
-
-    const next = queued;
-    queued = null;
-    if (next) start(next);
   }
 
   function handleSuccess(savingLayoutId: LayoutId, layout: Layout): void {
@@ -218,7 +233,8 @@ function createLayoutSaver(
     // Track layout snapshot for ML telemetry (rate-limited internally)
     mlTracking.trackSnapshot('save');
 
-    onSaved({ id: savingLayoutId, layout });
+    lastSaved = { id: savingLayoutId, layout };
+    onSaved(lastSaved);
     onStatus('saved');
     window.clearTimeout(savedTimer);
     savedTimer = window.setTimeout(() => {
@@ -271,6 +287,7 @@ function createLayoutSaver(
 
   return {
     schedule(): void {
+      lastSeen = useLayoutStore.getState().layout;
       cancelPendingSave();
       window.clearTimeout(savedTimer);
       if (!isRealLayoutId(useLayoutStore.getState().activeLayoutId)) return;
@@ -299,6 +316,23 @@ function createLayoutSaver(
       if (!conflicted) return;
       conflicted = false;
       start('retry');
+    },
+
+    flush(): Promise<boolean> | null {
+      const { layout } = useLayoutStore.getState();
+      const waiting =
+        debounceTimer !== undefined || idleHandle !== undefined || layout !== lastSeen;
+      lastSeen = layout;
+      cancelPendingSave();
+      if (waiting) start('edit');
+      else if (retryTimer !== undefined) start('retry');
+      if (running) return running.then(() => failureCount === 0 && !conflicted);
+      return conflicted ? Promise.resolve(false) : null;
+    },
+
+    isSaved(): boolean {
+      const { layout, activeLayoutId } = useLayoutStore.getState();
+      return lastSaved?.layout === layout && lastSaved.id === activeLayoutId;
     },
 
     dispose(): void {
@@ -334,7 +368,11 @@ export function useAutoSave(): SaveStatus {
   }
   const savedLayout = saved.id === activeLayoutId ? saved.layout : layout;
   const failed = saveStatus === 'error';
-  useBeforeUnloadGuard(isRealLayoutId(activeLayoutId) && (failed || layout !== savedLayout));
+  const isSaved = useCallback(() => saverRef.current?.isSaved() ?? false, []);
+  useBeforeUnloadGuard(
+    isRealLayoutId(activeLayoutId) && (failed || layout !== savedLayout),
+    isSaved
+  );
 
   useEffect(() => {
     const saver = createLayoutSaver(setSaveStatus, setSaved);
@@ -342,8 +380,10 @@ export function useAutoSave(): SaveStatus {
     const stopResuming = useLayoutConflictStore.subscribe((state, previous) => {
       if (previous.layoutId !== null && state.layoutId === null) saver.resume();
     });
+    const stopFlushing = saveBeforeReload(saver.flush);
     return () => {
       stopResuming();
+      stopFlushing();
       saver.dispose();
       saverRef.current = null;
     };

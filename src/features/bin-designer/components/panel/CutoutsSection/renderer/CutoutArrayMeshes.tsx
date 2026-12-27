@@ -23,6 +23,7 @@ interface CutoutArrayMeshesProps {
   readonly isDragging: boolean;
   readonly previewOverride?: Partial<Cutout>;
   readonly binColor: string;
+  readonly zoom: number;
   readonly onSelect: (id: string, additive: boolean) => void;
   readonly onDoubleClick?: (id: string) => void;
   readonly onDragStart?: (id: string, mmX: number, mmY: number, altKey?: boolean) => void;
@@ -55,6 +56,7 @@ export const CutoutArrayMeshes = memo(function CutoutArrayMeshes({
   isDragging,
   previewOverride,
   binColor,
+  zoom,
   onSelect,
   onDoubleClick,
   onDragStart,
@@ -76,6 +78,7 @@ export const CutoutArrayMeshes = memo(function CutoutArrayMeshes({
           isGrouped={false}
           isDragging={isDragging}
           binColor={binColor}
+          zoom={zoom}
           onSelect={(_id, additive) => onSelect(master.id, additive)}
           onDoubleClick={() => onDoubleClick?.(master.id)}
           onDragStart={

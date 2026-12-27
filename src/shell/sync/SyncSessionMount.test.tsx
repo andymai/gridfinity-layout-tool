@@ -1,5 +1,5 @@
 import { act, cleanup, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 vi.mock('@/core/sync/adapters/layoutAdapter', () => ({ layoutAdapter: {} }));
 vi.mock('@/core/sync/adapters/folderAdapter', () => ({ folderAdapter: {} }));
@@ -39,7 +39,9 @@ import { endPulls } from '@/core/sync/poller';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import type * as UseSession from '@/core/sync/session/useSession';
 import { beginMeshCloudSession, endMeshCloudSession } from '@/shared/generation/meshCloud';
+import { INITIAL_TOAST_STATE, useToastStore } from '@/core/store/toast';
 import { SyncSessionMount } from './SyncSessionMount';
+import { forgetUnfinishedDeletion, noteFailedDeletion } from './unfinishedDeletion';
 
 const USER = { userId: 'u1', provider: 'google' as const, email: 'a@x', displayName: 'A' };
 
@@ -129,5 +131,17 @@ describe('SyncSessionMount', () => {
 
     expect(stop).toHaveBeenCalled();
     expect(endMeshCloudSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that a deletion is unfinished once the session ends, with no settings open', async () => {
+    claimSettlingLater();
+    render(<SyncSessionMount />);
+    onTestFinished(forgetUnfinishedDeletion);
+    onTestFinished(() => useToastStore.setState(INITIAL_TOAST_STATE));
+    act(() => noteFailedDeletion(USER));
+    expect(useToastStore.getState().toasts).toEqual([]);
+
+    act(() => useSessionStore.setState({ status: 'anonymous', user: null }));
+    expect(useToastStore.getState().toasts).toMatchObject([{ type: 'error', duration: 0 }]);
   });
 });

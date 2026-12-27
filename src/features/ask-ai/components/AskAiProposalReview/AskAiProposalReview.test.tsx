@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { layoutRevision } from '@/core/cqrs/changeSet';
 import type { ChangeSet } from '@/core/cqrs/changeSet';
-import { ok } from '@/core/result';
+import { err, ok } from '@/core/result';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
 import { layoutId } from '@/core/types';
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import type * as Hooks from '@/shared/hooks';
+import { PREVIEW_KEPT } from '@/shared/utils/previewEdits';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { AskAiProposalReview } from './AskAiProposalReview';
 
@@ -107,6 +108,15 @@ describe('AskAiProposalReview', () => {
     start('bench');
     expect(await screen.findByRole('button', { name: 'Apply' })).toBeInTheDocument();
     expect(switcher.switchLayout).toHaveBeenCalledWith(layoutId('bench'));
+  });
+
+  it('ends without a dialog when the maker keeps the open preview', async () => {
+    switcher.switchLayout.mockResolvedValue(err(PREVIEW_KEPT));
+    const onApplied = start('bench');
+    render(<AskAiProposalReview />);
+    await waitFor(() => expect(useProposalReviewStore.getState().review).toBeNull());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onApplied).not.toHaveBeenCalled();
   });
 
   it('keeps the proposal pending when the maker does not apply it', async () => {

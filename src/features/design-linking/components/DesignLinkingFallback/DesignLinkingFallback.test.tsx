@@ -12,6 +12,7 @@ import { reloadApp } from '@/shared/pwa/staleRecovery';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import type * as StaleRecovery from '@/shared/pwa/staleRecovery';
 import { useLinkingStore } from '../../store';
+import { DesignLinkingLoading } from '../DesignLinkingLoading';
 import { DesignLinkingFallback } from './DesignLinkingFallback';
 
 vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
@@ -203,6 +204,25 @@ describe('DesignLinkingFallback', () => {
     });
     void toast.action?.onClick();
     expect(reloadApp).toHaveBeenCalledOnce();
+  });
+
+  it('says once that a resize from before the failure did not reach the design', async () => {
+    unmount();
+    const { rerender, unmount: leave } = render(<DesignLinkingLoading />);
+    const [first] = show(bin('a', 0, 1, 'tray'));
+    await settle(() => {
+      updateBin(first.id, { width: gridUnits(2) });
+      announce(first, 2);
+    });
+    expect(toasts()).toHaveLength(0);
+
+    rerender(<DesignLinkingFallback />);
+    expect(toasts()).toMatchObject([{ type: 'error', message: 'Failed to update linked design' }]);
+
+    leave();
+    useToastStore.setState({ toasts: [] });
+    ({ unmount } = render(<DesignLinkingFallback />));
+    expect(toasts()).toHaveLength(0);
   });
 
   it.each([

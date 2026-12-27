@@ -1,8 +1,10 @@
 import { isOk } from '@/core/result';
 import type { Result } from '@/core/result';
+import { loadLibraryAsync } from '@/core/storage';
+import { inFolderOf } from '@/core/storage/libraryFolders';
 import type { LayoutLibrary } from '@/core/types';
 import { useLayoutStore } from './layout';
-import { useLibraryStore } from './library';
+import { setStoredLibrary, useLibraryStore } from './library';
 
 let tail: Promise<void> | null = null;
 
@@ -41,6 +43,7 @@ export function queueLibraryWrite<T>(
  * `library` with the open layout's entry as the store has it. A write
  * of another layout can return another tab's later entry for the open layout, and
  * only a catch-up moves that entry on, because it brings the open copy along.
+ * The entry's folder is no part of that copy, and `library` can lack the old one.
  */
 export function withOpenEntry(library: LayoutLibrary): LayoutLibrary {
   const { activeLayoutId } = useLayoutStore.getState();
@@ -50,8 +53,28 @@ export function withOpenEntry(library: LayoutLibrary): LayoutLibrary {
   if (!own) return library;
   return {
     ...library,
-    entries: library.entries.map((entry) => (entry.id === own.id ? own : entry)),
+    entries: library.entries.map((entry) => (entry.id === own.id ? inFolderOf(own, entry) : entry)),
   };
+}
+
+function timesIn(library: LayoutLibrary): ReadonlyMap<string, number> {
+  const items = [...library.entries, ...(library.folders ?? [])];
+  return new Map(items.map(({ id, modifiedAt }) => [id, modifiedAt]));
+}
+
+/**
+ * Tells what a write over the stored library `before` changed. A save of another
+ * tab after the read of `before` counts too, and everything counts when that
+ * read failed: a change that is sent twice does no harm, one that is not sent is
+ * lost to the account.
+ */
+function changedSince(
+  before: LayoutLibrary | null,
+  written: LayoutLibrary
+): (id: string) => boolean {
+  if (!before) return () => true;
+  const [earlier, now] = [timesIn(before), timesIn(written)];
+  return (id) => earlier.get(id) !== now.get(id);
 }
 
 /**
@@ -61,9 +84,13 @@ export function withOpenEntry(library: LayoutLibrary): LayoutLibrary {
 export function writeLibrary<T extends { library: LayoutLibrary }, E>(
   write: (library: LayoutLibrary) => Promise<Result<T, E>>
 ): Promise<Result<T, E>> {
-  return queueLibraryWrite(async (library) => {
-    const result = await write(library);
-    if (isOk(result)) useLibraryStore.getState().setLibrary(withOpenEntry(result.value.library));
+  return queueLibraryWrite(async () => {
+    const before = await loadLibraryAsync();
+    const result = await write(useLibraryStore.getState().library);
+    if (isOk(result)) {
+      const written = result.value.library;
+      setStoredLibrary(withOpenEntry(written), changedSince(before, written));
+    }
     return result;
   });
 }

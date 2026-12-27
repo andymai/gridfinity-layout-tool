@@ -244,9 +244,8 @@ interface ExceptionEventLike {
 /**
  * True when the throw came out of an injected extension script.
  *
- * The source check used to run on `ErrorEvent.filename` in a `window.onerror`
- * handler. posthog-js captures these natively too, and that path only ever sees
- * stack frames, so the frames are where the origin has to be read from now.
+ * posthog-js captures these natively and passes stack frames only, with no
+ * `ErrorEvent.filename`, so the origin is read from the frames.
  */
 function isExtensionSourced(exception: ExceptionLike): boolean {
   return (exception.stacktrace?.frames ?? []).some(

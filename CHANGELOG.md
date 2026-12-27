@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.606.2](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.606.1...gridfinity-layout-tool-v4.606.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **bin-files:** make a print file again when the engine crashed in a part of it ([#6683](https://github.com/andymai/gridfinity-layout-tool/issues/6683)) ([2209095](https://github.com/andymai/gridfinity-layout-tool/commit/22090959c71a7627e6106848c0d1222b14fa97f9))
+* **generation:** keep a custom shape's fallback body alive in the cache ([#6682](https://github.com/andymai/gridfinity-layout-tool/issues/6682)) ([22816a1](https://github.com/andymai/gridfinity-layout-tool/commit/22816a15407197d69fb9acd6a00dc8294a438b68))
+* **generation:** restart the geometry engine after any hidden crash ([#6664](https://github.com/andymai/gridfinity-layout-tool/issues/6664)) ([a203c8f](https://github.com/andymai/gridfinity-layout-tool/commit/a203c8f7798285ef101060bfe137a55309d0afc1))
+* **grid-editor:** keep the layout when a part of the grid does not load ([#6685](https://github.com/andymai/gridfinity-layout-tool/issues/6685)) ([7a8f64b](https://github.com/andymai/gridfinity-layout-tool/commit/7a8f64b55a551596eca420c046a32f27a3170915))
+* **pwa:** store a waiting edit before the app reloads itself ([#6678](https://github.com/andymai/gridfinity-layout-tool/issues/6678)) ([10735fd](https://github.com/andymai/gridfinity-layout-tool/commit/10735fdc306c1a8e0d611c9fb928adf4a0e15fce))
+* **sharing:** open the layout that a copied link holds ([#6679](https://github.com/andymai/gridfinity-layout-tool/issues/6679)) ([8d4029f](https://github.com/andymai/gridfinity-layout-tool/commit/8d4029fb12ed00922252da873d65557372a16cbe))
+* **sync:** keep pulling when one item cannot be stored ([#6651](https://github.com/andymai/gridfinity-layout-tool/issues/6651)) ([52a80de](https://github.com/andymai/gridfinity-layout-tool/commit/52a80de0490b3e06d0786df790c07985835fc40e))
+
 ## [4.606.1](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.606.0...gridfinity-layout-tool-v4.606.1) (2026-12-27)
 
 

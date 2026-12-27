@@ -1,22 +1,13 @@
 // @vitest-environment node
 /**
  * Cross-layer guard: the `lidCompatibility` `magnetBinTooSmall` blocker must fire
- * exactly when the real retention-magnet pad geometry would merge.
+ * exactly when the real retention-magnet pads would merge.
  *
  * The four corner gusset pads each reach inward by a full boss radius, so on a
  * narrow band of small bins the opposite pads collide into a blob at the centre
- * instead of four clean corners. `checkLidCompatibility` blocks that case, but it
- * HAND-MIRRORS the worker's `LID_MAGNET_LIP_CLEARANCE` and `LID_MAGNET_BOSS_WALL`
- * as local literals ("keep in sync by hand") to avoid a cross-feature import. If
- * either mirror drifts from the worker constant, the guard's threshold and the
- * actual pad placement diverge: the guard would reject valid bins, or worse pass
- * bins whose pads merge (the defect). The geometry's own placement tests
- * only check that a pad stays inside the footprint, never that adjacent pads
- * clear each other, so nothing catches that drift today.
- *
- * This pins the two layers together behaviourally: the guard blocks iff the real
- * pad geometry (from `retentionMagnetGeometry`, which uses the worker constants)
- * would merge. Pure math, no kernel.
+ * instead of four clean corners. Both layers read `retentionMagnetInset` and
+ * `retentionBossRadius` from the shared types, but the guard derives its own
+ * size limit from them and the pads come from `retentionMagnetPositions`.
  */
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';

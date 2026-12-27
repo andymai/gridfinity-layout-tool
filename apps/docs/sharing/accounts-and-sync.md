@@ -103,7 +103,7 @@ Settings > <Ui k="settings.tabs.account" /> has the same <Ui k="account.signOut.
 
 1. Open Settings > <Ui k="settings.tabs.account" />.
 2. Under <Ui k="account.dangerZone.heading" />, click <Ui k="account.deleteAccount.button" />.
-3. In the dialog, click <Ui k="syncDialog.deleteAccount.confirm" />.
+3. In the dialog, click <Ui k="syncDialog.deleteAccount.confirm" />. Keep the page open until the dialog closes.
 
 <Screenshot id="sharing-accounts-account-tab" alt="The Account tab in Settings. It shows the name and email of the account, the switch for tips and product news by email, the Cloud sync status with the time of the last sync, the Sign out button, and the Delete account button under Danger zone." spec="Settings, Account tab, desktop, signed in through routed made-up account data with all changes synced. Crop to the tab content from the Account heading to the Delete account button." />
 
@@ -116,6 +116,8 @@ The deletion removes these items from the server:
 - your account and the sign-in on every device
 - every synced layout, design, baseplate, version and folder
 - your published designs in the community gallery, your likes and your print reports
+
+If a message says that your account isn't completely deleted, some of your files can still be on the server. Sign in again and repeat the steps.
 
 Share links aren't part of your account, so the deletion leaves them in place. Delete each link from the share button first, because only the browser that made a link can delete it. See [Share a layout](./share-links#change-or-delete-a-link).
 

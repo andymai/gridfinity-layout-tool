@@ -14,7 +14,7 @@ import type {
   OrphanedOverride,
 } from '@/shared/types/designOverrides';
 import { resizeAroundCenter } from './cutoutResize';
-import { withResolvedCutoutDepths } from './cutoutDepth';
+import { withStoreSyncs } from './derivedParams';
 
 export interface AppliedOverrides {
   readonly params: BinParams;
@@ -59,7 +59,7 @@ export function applyOverrides(
   parentParams: BinParams,
   overrides: DesignOverrides | undefined
 ): AppliedOverrides {
-  if (!overrides) return { params: withResolvedCutoutDepths(parentParams), orphans: [] };
+  if (!overrides) return { params: withStoreSyncs(parentParams), orphans: [] };
 
   const dimensions = overrides.dimensions ?? {};
   let params: BinParams = { ...parentParams };
@@ -72,7 +72,7 @@ export function applyOverrides(
 
   const cutoutOverrides = overrides.cutouts ?? {};
   const overriddenIds = Object.keys(cutoutOverrides);
-  if (overriddenIds.length === 0) return { params: withResolvedCutoutDepths(params), orphans: [] };
+  if (overriddenIds.length === 0) return { params: withStoreSyncs(params), orphans: [] };
 
   const present = new Set(params.cutouts.map((c) => c.id));
   const orphans: OrphanedOverride[] = overriddenIds
@@ -85,5 +85,5 @@ export function applyOverrides(
       : cutout
   );
 
-  return { params: withResolvedCutoutDepths({ ...params, cutouts }), orphans };
+  return { params: withStoreSyncs({ ...params, cutouts }), orphans };
 }

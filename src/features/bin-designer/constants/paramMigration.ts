@@ -48,8 +48,7 @@ import type { LidConfig } from '../types/lid';
 import type { LabelTabConfig } from '../types/labelTabs';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '../types/text';
 import type { TextStyleDefaults } from '../types/text';
-import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
-import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
+import { withStoreSyncs } from '@/shared/utils/derivedParams';
 import {
   DEFAULT_BIN_PARAMS,
   DEFAULT_CUTOUT_CONFIG,
@@ -107,8 +106,8 @@ import {
   migrateStaleCompartmentData,
   migrateInteriorFilletMm,
 } from './paramMigrationCompartments';
-import { migrateSlant, normalizeSlant } from '@/shared/utils/slantPlan';
-import { withClampedDraftAngles, withSyncedWallDraft } from '@/shared/utils/wallDraft';
+import { migrateSlant } from '@/shared/utils/slantPlan';
+import { withClampedDraftAngles } from '@/shared/utils/wallDraft';
 import { isSplitMode } from '@/shared/utils/splitPositions';
 export { migrateWalls } from './paramMigrationWalls';
 export type { LegacyWallConfig } from './paramMigrationWalls';
@@ -506,8 +505,10 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
       )
     : undefined;
 
-  const migrated = withSyncedLidHeight({
+  const migrated = withClampedDraftAngles<BinParams>({
     ...DEFAULT_BIN_PARAMS,
+    // Only the fields in `STORED_AS_IS` (`paramMigrationKeys.ts`), and keys that the
+    // type does not name, load from here. Every other field has a line of its own below.
     ...rest,
     pullTab: params.pullTab ? resolvePullTab(params.pullTab) : undefined,
     style,
@@ -631,9 +632,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     slant: migrateSlant((rest as Record<string, unknown>).slant),
     ...optionalLabelList(rawLabelList),
   });
-  return withResolvedCutoutDepths(
-    withSyncedWallDraft(withClampedDraftAngles(normalizeSlant(migrated)))
-  );
+  return withStoreSyncs(migrated);
 }
 
 function optionalLabelList(raw: unknown): Pick<BinParams, 'labelList'> {

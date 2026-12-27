@@ -5,7 +5,7 @@
  * All functions are testable in isolation.
  */
 
-import type { SyncableDimensions, DimensionComparison, SyncEligibility } from '../types';
+import type { DimensionComparison, SyncableDimensions, SyncEligibility } from '../types';
 import type { Bin, Layout } from '@/core/types';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { acrossTurn, extractBinDimensions, partitionSyncableByLock } from './syncOperations';

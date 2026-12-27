@@ -465,6 +465,6 @@ function respondShare(
   id: string,
   permission: ShareData['metadata']['permission'],
   lastUpdatedAt: string
-) {
+): VercelResponse {
   return res.status(200).json({ id, url: `${getBaseUrl()}/l/${id}`, permission, lastUpdatedAt });
 }

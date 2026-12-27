@@ -71,7 +71,7 @@ function arraysEqual<T>(a: ReadonlyArray<T>, b: ReadonlyArray<T>): boolean {
 export function handleRestoreLayout(
   command: RestoreLayoutCommand
 ): CommandResult<void, DomainEvent> {
-  const { layout, direction, selection: snapshot, halfGridMode } = command.payload;
+  const { layout, direction, step, selection: snapshot, halfGridMode } = command.payload;
 
   useLayoutStore.getState().restoreLayout(layout);
   if (halfGridMode !== undefined) useHalfGridModeStore.getState().setHalfGridMode(halfGridMode);
@@ -90,7 +90,7 @@ export function handleRestoreLayout(
     events: [
       {
         type: 'layout.restored' as const,
-        payload: { direction },
+        payload: { direction, ...(step === undefined ? {} : { step }) },
         meta: createEventMeta(command.meta, 'layout.restored'),
       },
     ],

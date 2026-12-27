@@ -2,14 +2,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PreparedCall } from '@/agent/client/session';
 import { MANAGE_ITEM, formatManageItem, manageItemData } from '@/agent/contract';
-import { err, ok, storageUnavailable } from '@/core/result';
+import { err, ok, storageNotSaved, storageUnavailable } from '@/core/result';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import type { DesignStorePort } from '@/core/storage/designStorePort';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { baseplateDesignId, layoutId } from '@/core/types';
-import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { PREVIEW_KEPT, previewEdited } from '@/shared/utils/previewEdits';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { registerItemManager } from '../adapter';
 import type { ItemManager } from '../adapter';
 import { applyManageCall, manageData, manageUndoes, prepareManageCall } from './manageCalls';
@@ -341,6 +342,75 @@ describe('manage_item calls', () => {
     expect(await run(input, () => openPlan('Plan B'))).toMatchObject({ outcome: 'refused' });
     expect(layouts.createNewLayout).not.toHaveBeenCalled();
     expect(await run(input)).toMatchObject({ outcome: 'applied' });
+  });
+
+  it('asks no second time about the edits that the card said are lost', async () => {
+    const layout = createTestLayout();
+    useSharedPreviewStore.getState().setSharedLayoutPreview(layout, 'Bench');
+    useLayoutStore.setState({
+      activeLayoutId: SHARED_PREVIEW_ID,
+      layout: { ...layout, bins: [createTestBin()] },
+    });
+    expect(previewEdited()).toBe(true);
+    const edited: boolean[] = [];
+    layouts.switchLayout.mockImplementation(() => {
+      edited.push(previewEdited());
+      return Promise.resolve(ok(undefined));
+    });
+    expect(await run({ action: 'open', kind: 'layout', id: 'garage' })).toMatchObject({
+      outcome: 'applied',
+    });
+    expect(edited).toEqual([false]);
+
+    layouts.switchLayout.mockResolvedValue(err(storageNotSaved()));
+    await run({ action: 'open', kind: 'layout', id: 'garage' });
+    // The preview is still open, so its edits count again.
+    expect(previewEdited()).toBe(true);
+  });
+
+  it('still asks about an edit made while the layout editor comes on screen', async () => {
+    const layout = createTestLayout();
+    useSharedPreviewStore.getState().setSharedLayoutPreview(layout, 'Bench');
+    const edit = (): void =>
+      useLayoutStore.setState((state) => ({
+        layout: { ...state.layout, bins: [...state.layout.bins, createTestBin()] },
+      }));
+    useLayoutStore.setState({ activeLayoutId: SHARED_PREVIEW_ID, layout });
+    edit();
+    window.history.replaceState(null, '', '/baseplate');
+    showLayouts.mockImplementationOnce(() => {
+      edit();
+      return Promise.resolve();
+    });
+    const edited: boolean[] = [];
+    layouts.switchLayout.mockImplementation(() => {
+      edited.push(previewEdited());
+      return Promise.resolve(ok(undefined));
+    });
+    await run({ action: 'open', kind: 'layout', id: 'garage' });
+    expect(edited).toEqual([true]);
+  });
+
+  it('says why the open layout stayed, and whether a new one was made', async () => {
+    layouts.switchLayout.mockResolvedValue(err(PREVIEW_KEPT));
+    expect(await run({ action: 'open', kind: 'layout', id: 'garage' })).toEqual({
+      outcome: 'refused',
+      reason: expect.stringMatching(/kept the open layout.*Nothing was made or opened/),
+    });
+
+    const input = { action: 'new', kind: 'layout', name: 'Bench' };
+    layouts.createNewLayout.mockResolvedValue(err(PREVIEW_KEPT));
+    expect(await run(input)).toMatchObject({
+      reason: expect.stringContaining('Nothing was made or opened'),
+    });
+    layouts.createNewLayout.mockImplementation(() => {
+      entries('Desk', 'Garage', 'Bench');
+      return Promise.resolve(err(PREVIEW_KEPT));
+    });
+    expect(await run(input)).toEqual({
+      outcome: 'refused',
+      reason: expect.stringMatching(/made the new layout.*Do not make it again/),
+    });
   });
 
   it('refuses a baseplate that now moves other bins, or whose layout closed meanwhile', async () => {

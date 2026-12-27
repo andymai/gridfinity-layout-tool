@@ -13,7 +13,7 @@ import { registerKernel, BrepkitAdapter, loadFont, initFromManifold, getKernel }
 import { DRAFT_MIN_CIRCULAR_ANGLE_DEG } from '@/shared/constants/tessellation';
 import { getManifoldModule } from './manifoldRuntime';
 import { copyOnMove } from './copyOnMove';
-import { latchTraps } from './kernelTrapLatch';
+import { latchOcct } from './kernelTrapLatch';
 import { TEXT_FONT_URLS } from '@/shared/fonts/fontAssets';
 import type { BinParams, TextFontFamily } from '@/shared/types/bin';
 import { collectTextFontFamilies } from '@/shared/utils/textFonts';
@@ -129,6 +129,38 @@ function getHardwareConcurrency(): number {
  */
 const fontLoads = new Map<TextFontFamily, Promise<void>>();
 
+/** Families whose last load failed, so a build may have gone on without them. */
+const missedFonts = new Set<TextFontFamily>();
+
+let onLateFont: (() => void) | null = null;
+
+/**
+ * Register what runs when a family arrives after a load of it failed. It runs
+ * before any build that waited for the family, and not on a first normal load.
+ */
+export function setLateFontHandler(handler: () => void): void {
+  onLateFont = handler;
+}
+
+/** The font has arrived even if the handler fails, so that must not end its load as a failure. */
+function noteLateFont(): void {
+  try {
+    onLateFont?.();
+  } catch (err) {
+    console.warn('Failed to clear what was built without a late font:', err);
+  }
+}
+
+/**
+ * The load is dropped rather than left resolved, or one flaky fetch would mark
+ * the family permanently in-flight and every later generation would silently
+ * build no text at all.
+ */
+function noteFontFailure(family: TextFontFamily): void {
+  fontLoads.delete(family);
+  missedFonts.add(family);
+}
+
 function loadFontFamily(family: TextFontFamily): Promise<void> {
   const existing = fontLoads.get(family);
   if (existing) return existing;
@@ -138,21 +170,20 @@ function loadFontFamily(family: TextFontFamily): Promise<void> {
       const response = await fetch(url);
       if (!response.ok) {
         console.warn(`Failed to fetch ${family} font asset: HTTP ${response.status}`);
-        fontLoads.delete(family);
+        noteFontFailure(family);
         return;
       }
       const buffer = await response.arrayBuffer();
       const result = await loadFont(buffer, family);
       if (isErr(result)) {
         console.warn(`Failed to register ${family} font:`, result.error.message);
-        fontLoads.delete(family);
+        noteFontFailure(family);
+        return;
       }
+      if (missedFonts.delete(family)) noteLateFont();
     } catch (err) {
       console.warn(`Failed to load ${family} font asset:`, err);
-      // Dropped rather than left resolved, or one flaky fetch would mark the
-      // family permanently in-flight and every later generation would silently
-      // build no text at all.
-      fontLoads.delete(family);
+      noteFontFailure(family);
     }
   })();
   fontLoads.set(family, load);
@@ -330,14 +361,8 @@ export async function loadOcctWasm(onDownloadProgress?: () => void): Promise<Was
   occtModule = kernel.getRawModule();
   // fromKernel retains the wrapper for the worker's lifetime, so no manual GC
   // pin is needed (worker.terminate() frees the whole WASM heap).
-  //
-  // Each layer latches, because the adapter catches some errors itself: of the raw
-  // kernel in `distance`, for one, and of the vectors it returns in `surfaceCenterOfMass`.
-  latchTraps(kernel.getRawKernel());
-  for (const Vector of [occtModule.VectorDouble, occtModule.VectorInt, occtModule.VectorUint32]) {
-    latchTraps(Vector.prototype as object);
-  }
-  registerKernel('occt-wasm', latchTraps(copyOnMove(OcctWasmAdapter.fromKernel(kernel))));
+  const adapter = copyOnMove(OcctWasmAdapter.fromKernel(kernel));
+  registerKernel('occt-wasm', latchOcct(kernel.getRawKernel(), occtModule, adapter));
 
   // Engraved-text APIs are kernel-agnostic at brepjs's surface but use
   // OCCT primitives under the hood; occt-wasm satisfies them, so font

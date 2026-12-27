@@ -1,6 +1,7 @@
 import { PAYLOAD_KEY } from './payloadKey';
 import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
+import { cancelClaims, inFlightByUser } from './claimRuns';
 import { enqueueUnlessNewer } from './outbox';
 import { GATED_KINDS, UNGATED_PULL_ORDER, isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
@@ -20,6 +21,8 @@ import { ClearRefusedError } from '@/core/storage/dataCleared';
 import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
 import { runWipe } from './wipeLocal';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
+
+export { __resetForTests, cancelClaims } from './claimRuns';
 
 const log = createLogger('SyncClaim');
 
@@ -92,37 +95,6 @@ interface ClaimGuard {
   write<T>(op: () => Promise<T>): Promise<T>;
 }
 
-interface ClaimRun {
-  readonly promise: Promise<ClaimResult>;
-  /** Stop the claim; settles once a write it had in progress has landed. */
-  cancel(): Promise<void>;
-}
-
-const inFlightByUser = new Map<string, ClaimRun>();
-/**
- * Every cancelled claim's write in progress and the cleanup run after it, so
- * a later cancel or claim waits for them too. Never rejects.
- */
-let cancelling: Promise<void> = Promise.resolve();
-
-/**
- * Stop every claim in flight before its next local write or queued push, and
- * settle once any write they had in progress has landed and `cleanup` has run.
- * Awaited before local data is wiped or another account's claim starts: a
- * claim resuming from a fetch, or finishing a write, would otherwise put the
- * prior account's items back. The next claim waits for `cleanup` too, so a
- * clear passed here cannot delete what that claim queues. A claim waiting on
- * the network is not waited for.
- */
-export function cancelClaims(cleanup?: () => Promise<void>): Promise<void> {
-  const writes = [...inFlightByUser.values()].map((run) => run.cancel());
-  inFlightByUser.clear();
-  pullState.claiming = null;
-  const settled = Promise.all([cancelling, ...writes]).then(() => cleanup?.());
-  cancelling = settled.catch(() => undefined);
-  return settled;
-}
-
 /**
  * Merge local + cloud state once at sign-in. Single-flight per userId:
  * concurrent callers for the same user (auth flip + visibility refresh
@@ -169,12 +141,6 @@ export async function runClaim(ctx: ClaimContext): Promise<ClaimResult> {
     },
   });
   return promise;
-}
-
-export function __resetForTests(): void {
-  inFlightByUser.clear();
-  pullState.claiming = null;
-  cancelling = Promise.resolve();
 }
 
 async function execute(ctx: ClaimContext, guard: ClaimGuard): Promise<ClaimResult> {

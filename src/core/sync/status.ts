@@ -52,6 +52,8 @@ interface SyncStatusActions {
    * and any other source clears it.
    */
   succeed: (source?: 'pull' | 'push') => void;
+  /** The pushes ended. Settles a status that none of them set, with nothing left to send. */
+  settle: () => void;
   /** Engine reports a network failure (timeout, offline, 5xx). */
   reportOffline: (message?: string) => void;
   /**
@@ -83,6 +85,12 @@ export const useSyncStatusStore = create<SyncStatus & SyncStatusActions>()(
         draft.state = draft.pendingCount > 0 ? 'syncing' : settled;
         draft.lastSyncedAt = Date.now();
         if (source === 'pull') draft.lastPulledAt = draft.lastSyncedAt;
+        draft.lastError = draft.deviceFailure;
+      }),
+    settle: () =>
+      set((draft) => {
+        if (draft.state !== 'syncing' || draft.pendingCount > 0) return;
+        draft.state = draft.deviceFailure ? 'error' : 'idle';
         draft.lastError = draft.deviceFailure;
       }),
     reportOffline: (message) =>

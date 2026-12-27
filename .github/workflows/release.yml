@@ -31,9 +31,9 @@ permissions:
   contents: write
   pull-requests: write
 
-# Deliberately the OPPOSITE of ci.yml's per-commit groups. Two release-please
-# runs against the same branch would race on the same release PR and the same
-# tag, so these must stay mutually exclusive: one shared group, and they QUEUE.
+# Two release-please runs against the same branch would race on the same release
+# PR and the same tag, so these must stay mutually exclusive: one shared group,
+# and they QUEUE.
 #
 # `cancel-in-progress: false` because the job below is a stateful sequence, not
 # an idempotent check. release-please creates or updates the release PR, and only
@@ -45,7 +45,7 @@ permissions:
 # workflow_dispatch can land inside a scheduled run's ~50s retry window, so the
 # overlap risk remains even without per-push triggering.
 #
-# Queueing is affordable here in a way it would not be in ci.yml: this run takes
+# Queueing is affordable here: this run takes
 # about a minute, so the queue drains as fast as merges arrive. Sequential runs
 # are also the intended usage — each one reconciles the release PR against
 # current main, so the last to run produces the correct result.

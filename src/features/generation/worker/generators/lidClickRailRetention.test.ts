@@ -2,19 +2,13 @@
 /**
  * Retention + insertion budget for the lid click rail (`attachment: 'clickRails'`).
  *
- * This used to score the rail against the fit clearance alone — "the bump
- * stands proud by `INSET`, `INSET` beats the clearance, ship it" — which is a
- * claim about two numbers that never mentions the lip. #4207 shipped past it
- * once (the bump reaching 2.70mm inset, past the lip's 2.6mm maximum), and the
- * profile that replaced it failed the same way in the opposite direction: every
- * face of the rail sat 0.25mm to 0.6mm INSIDE the lip along the rail's whole
- * length, a press fit the lid could not seat at all, still green here.
+ * The budget is stated against the lip's own profile. The fit clearance alone
+ * never mentions the lip, so a rail that misses the lip and a rail that presses
+ * into it along its whole length can both beat the clearance.
  *
- * So the budget is now stated against the lip's own profile. The rail's top
- * face lands at `z = LIP_SMALL_TAPER` above the bin's wall top (see
- * `clickRailProfile`), which makes every point of the cross-section addressable
- * in bin coordinates without building a solid — the same altitude as before,
- * but measuring the thing that actually decides whether the lid works.
+ * The rail's top face lands at `z = LIP_SMALL_TAPER` above the bin's wall top
+ * (see `clickRailProfile`), which makes every point of the cross-section
+ * addressable in bin coordinates without building a solid.
  *
  * `lidClickRailSeating.scenario.test.ts` is the paired check on real solids.
  */

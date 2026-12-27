@@ -25,6 +25,7 @@ import { hashMask, isPartialMask } from '@/shared/utils/cellMask';
 import { bodyMask, withBodyMask } from '@/shared/utils/bodyShape';
 import { hasDividerLean } from '@/shared/utils/dividerOverrides';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
+import { normalizeSlant } from '@/shared/utils/slantPlan';
 import {
   dividerGrooveDepth,
   resolveBinFloorMm,
@@ -334,6 +335,8 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
     effectiveRimFilletRadius(params) > 0 && interiorFilletRadiusMm(params) > 0
       ? planLabelTabKeepouts(params, innerW, innerD, interiorHeight)
       : [];
+  const edgeX = isFractional(params.width) ? params.fractionalEdgeX : 'end';
+  const edgeY = isFractional(params.depth) ? params.fractionalEdgeY : 'end';
   const shellKey = compactKey(
     buildCacheKey(
       'v7',
@@ -473,12 +476,9 @@ export function deriveDimensions(params: BinParams, _forExport: boolean): BinDim
       // every lite floor opening half a unit — and those openings are cut
       // into the cached body. The socket key has always carried this; the
       // shell key has to agree, or a second design on the other edge reuses
-      // a body whose openings land on the webbing. Appended only when a
-      // fractional axis exists, keeping whole-unit keys byte-identical.
-      ...((isFractional(params.width) || isFractional(params.depth)) &&
-      (params.fractionalEdgeX !== 'end' || params.fractionalEdgeY !== 'end')
-        ? [`frac:${params.fractionalEdgeX}:${params.fractionalEdgeY}`]
-        : [])
+      // a body whose openings land on the webbing. A whole axis reads the same
+      // from both ends, so its edge stays out of the key.
+      ...(edgeX !== 'end' || edgeY !== 'end' ? [`frac:${edgeX}:${edgeY}`] : [])
     )
   );
 
@@ -537,12 +537,13 @@ export function createInitialContext(
   signal?: AbortSignal,
   perfCollector?: PerfCollector
 ): PipelineContext {
-  // The store keeps floored and through depths current, but a params object can
-  // reach the worker without passing through it; resolving here makes the mode,
-  // not the stored number, decide what gets cut.
-  const resolved = withBodyMask(withResolvedCutoutDepths(params));
+  // The store keeps a slant's lip and floored and through depths current, but a
+  // params object can reach the worker without passing through it; resolving here
+  // makes the mode, not the stored number, decide what gets cut.
+  const resolved = withBodyMask(withResolvedCutoutDepths(normalizeSlant(params)));
   return {
     params: resolved,
+    requestedParams: params,
     dimensions: deriveDimensions(resolved, forExport),
     forExport,
     signal,

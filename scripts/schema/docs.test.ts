@@ -64,6 +64,24 @@ describe('generated tables are current', () => {
   });
 });
 
+describe('a definition name that both schemas use', () => {
+  const withThing = (type: string, description: string) => ({
+    $defs: { Thing: { description, properties: { size: { type } } } },
+  });
+
+  it('is an error when the two tables would differ', () => {
+    expect(() => schemaIndex(withThing('number', 'A.'), withThing('string', 'A.'))).toThrow(
+      '"Thing"'
+    );
+  });
+
+  it('is fine when only the text outside the table differs', () => {
+    expect(schemaIndex(withThing('number', 'A.'), withThing('number', 'B.')).has('Thing')).toBe(
+      true
+    );
+  });
+});
+
 describe('every schema definition is documented', () => {
   const found = markers();
   const defNames = [

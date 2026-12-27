@@ -142,7 +142,7 @@ The app is built for the site root. Hosting it under a path such as
 Use HTTPS, or open the app on `localhost` (browsers treat it as secure). On
 `http://<lan-ip>:8080` the browser withholds the secure-context APIs: no
 service worker, so no install, offline use, or update prompt; no SpaceMouse;
-and copying the print list to the clipboard does nothing. Everything else,
+and the print list does not copy to the clipboard. Everything else,
 including the bin designer, works.
 
 ### Updating
@@ -193,8 +193,8 @@ needs, and what `docker/nginx.conf` does in full:
 - Set the same security headers the container sets (they are listed in the
   config).
 
-The page loads Inter from Google Fonts at runtime with a silent fallback to a
-system font, so an air-gapped instance still renders.
+The app serves its own fonts. The content pages load theirs from Google Fonts,
+with a silent fallback to a system font on an air-gapped instance.
 
 The project is licensed under the AGPL: if you modify it and let others use
 your instance over a network, you must offer them your source. See

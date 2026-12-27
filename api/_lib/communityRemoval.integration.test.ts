@@ -7,7 +7,7 @@
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { Redis } from 'ioredis';
-import { removeCommunityDesignState } from './communityRemoval.js';
+import { removeCommunityDesignState, withdrawCommunityDesign } from './communityRemoval.js';
 import { cardFromRecord } from './communityRecord.js';
 import {
   addRemixCredit,
@@ -195,5 +195,31 @@ describe.skipIf(!REDIS_TEST_URL)('removeCommunityDesignState (real Redis)', () =
     expect([await remixes(PARENT), await remixes(ROOT)]).toEqual(['3', '6']);
     expect(await redis.zscore(communityIndexKey('remixes'), ROOT)).toBe('6');
     expect(await redis.exists(communityDesignKey('gone'))).toBe(0);
+  });
+
+  it('withdraws a design from every list, and keeps what a removal needs', async () => {
+    await writeCommunityCard(redis, cardFromRecord(record(null)));
+    for (const sort of COMMUNITY_INDEX_SORTS) {
+      await redis.zadd(communityIndexKey(sort), 1, ID, 2, PARENT);
+    }
+    await redis.sadd(communityPublishedKey(OWNER), ID);
+
+    await withdrawCommunityDesign(redis, ID);
+
+    expect(await redis.hmget(communityDesignKey(ID), 'status', 'name')).toEqual([
+      'removed',
+      'Tray',
+    ]);
+    for (const sort of COMMUNITY_INDEX_SORTS) {
+      expect(await redis.zscore(communityIndexKey(sort), ID)).toBeNull();
+      expect(await redis.zscore(communityIndexKey(sort), PARENT)).toBe('2');
+    }
+    expect(await redis.sismember(communityPublishedKey(OWNER), ID)).toBe(1);
+  });
+
+  it('writes no card for a design that is gone', async () => {
+    await removeCommunityDesignState(redis, ID, record(null), OWNER);
+    await withdrawCommunityDesign(redis, ID);
+    expect(await redis.exists(communityDesignKey(ID))).toBe(0);
   });
 });

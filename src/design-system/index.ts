@@ -195,6 +195,7 @@ export {
   registerDialog,
   unregisterDialog,
   isTopmostDialog,
+  isDialogOpen,
   layerAboveDialog,
 } from './Dialog';
 export type {

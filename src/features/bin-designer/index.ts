@@ -59,6 +59,7 @@ export {
   listDesigns,
   updateDesignParams,
   writeDesignParams,
+  replaceDesignParams,
   saveDesign,
 } from './storage';
 export { isEditedInDesigner, writeOverDesign } from './designWriteApi';
@@ -75,13 +76,20 @@ export { designStoreAdapter } from './storage/designStoreAdapter';
 // --- Hooks ---
 // Deep paths on purpose: the ./hooks barrel also re-exports useAutoSave /
 // useThumbnailCapture, which import ./utils/thumbnail (full three.js namespace).
-// This module is eagerly imported by App and the sync flows, so going through the
-// barrel would pull three core onto first paint.
+// This module loads at every app start with the design-linking dialogs, so going
+// through the barrel would pull three core into every visit.
 export { useBackgroundThumbnailRegen } from './hooks/useBackgroundThumbnailRegen';
 export { useMeshFileMaintenance } from './hooks/useMeshFileMaintenance';
 export { useCustomBins } from './hooks/useCustomBins';
 export { showInDesigner } from './hooks/showInDesigner';
-export { holdUnsavedEdit, queueDesignWrite, takeUnsavedEditOf } from './hooks/designSaveGate';
+export {
+  designItem,
+  holdUnsavedEdit,
+  inDesignOrder,
+  isStoredOrGone,
+  queueDesignWrite,
+  takeUnsavedEditOf,
+} from './hooks/designSaveGate';
 export { startTrayPlacement } from './hooks/usePlaceBinInLayout';
 export {
   useDesignThumbnail,
@@ -94,8 +102,8 @@ export type { UseBinDefaults } from './hooks/useBinDefaults';
 // --- Utils ---
 // Deep path on purpose: the ./utils barrel re-exports ./thumbnail, which imports
 // the full three.js namespace for offscreen rendering. Pulling the barrel here
-// would drag three core onto first paint (this module is eagerly imported by App
-// and the sync flows). fileNaming and compartments are three-free.
+// would drag three core into every visit (this module loads at every app start).
+// fileNaming and compartments are three-free.
 export { generateFileName, placedFileName } from './utils/fileNaming';
 export { exportSplitParts } from './utils/binParts';
 export { designFootprint, isBinDesign, isLayoutPlaceableDesign } from './utils/designKind';

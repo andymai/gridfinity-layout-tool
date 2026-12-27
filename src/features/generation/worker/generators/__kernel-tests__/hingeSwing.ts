@@ -162,13 +162,11 @@ export async function poseLid(
 
 /** Shared volume (mm³) of two solids. Zero means they do not touch. */
 async function sharedVolume(a: Shape3D, b: Shape3D): Promise<number> {
-  const { intersect, mesh } = await import('brepjs');
+  const { intersect, mesh, unwrap } = await import('brepjs');
   const { meshVolume } = await import('./meshAssertions');
-  const result = intersect(a as ValidSolid, b as ValidSolid);
-  // A boolean over coincident faces can legitimately produce nothing at all,
-  // which is the answer this probe wants: no shared volume.
-  if (!result.ok) return 0;
-  const overlap = result.value;
+  // Solids that share nothing intersect to an empty shape, so an error here is
+  // a kernel failure and must not read as clear air.
+  const overlap = unwrap(intersect(a as ValidSolid, b as ValidSolid));
   try {
     const m = mesh(overlap, { tolerance: 0.05, angularTolerance: 10 });
     return Math.abs(

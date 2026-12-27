@@ -63,16 +63,28 @@ vi.mock('../panel/CutoutsSection/geometry', () => ({
 vi.mock('./BinSizeSection', async () => {
   const { useState } = await import('react');
   return {
-    BinSizeIssues: ({ offBoardCount }: { offBoardCount: number }) => {
+    BinSizeIssues: ({
+      offBoardCount,
+      onCenterOffBoard,
+      onClampOffBoard,
+    }: {
+      offBoardCount: number;
+      onCenterOffBoard?: () => void;
+      onClampOffBoard?: () => void;
+    }) => {
       const [expanded, setExpanded] = useState(false);
       return (
-        <button
-          type="button"
-          data-testid="bin-size-issues"
-          data-off-board-count={offBoardCount}
-          data-expanded={String(expanded)}
-          onClick={() => setExpanded(true)}
-        />
+        <>
+          <button
+            type="button"
+            data-testid="bin-size-issues"
+            data-off-board-count={offBoardCount}
+            data-expanded={String(expanded)}
+            onClick={() => setExpanded(true)}
+          />
+          <button type="button" data-testid="center-off-board" onClick={onCenterOffBoard} />
+          <button type="button" data-testid="clamp-off-board" onClick={onClampOffBoard} />
+        </>
       );
     },
     BinSizeSection: () => <div data-testid="bin-size-section" />,
@@ -200,6 +212,24 @@ describe('InspectorContent', () => {
     );
     expect(screen.getByTestId('bin-size-section')).toBeInTheDocument();
     expect(screen.getByTestId('bin-size-issues')).toHaveAttribute('data-off-board-count', '0');
+  });
+
+  it('forwards both actions for shapes that are off the board', () => {
+    const onCenterOffBoard = vi.fn();
+    const onClampOffBoard = vi.fn();
+    render(
+      <InspectorContent
+        {...defaultProps}
+        offBoardCount={1}
+        onCenterOffBoard={onCenterOffBoard}
+        onClampOffBoard={onClampOffBoard}
+      />
+    );
+    fireEvent.click(screen.getByTestId('center-off-board'));
+    expect(onCenterOffBoard).toHaveBeenCalledTimes(1);
+    expect(onClampOffBoard).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('clamp-off-board'));
+    expect(onClampOffBoard).toHaveBeenCalledTimes(1);
   });
 
   it('leads with the selected shape and keeps the bin block below it', () => {

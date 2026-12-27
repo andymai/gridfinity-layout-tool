@@ -62,7 +62,7 @@ function standings(layout: Layout, linkedDesignId: DesignId): Map<BinId, Standin
 }
 
 /** The layout as the cascade in `useBinResizedListener` leaves it. */
-function cascaded(
+export function cascaded(
   layout: Layout,
   linkedDesignId: DesignId,
   size: Size,

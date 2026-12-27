@@ -16,6 +16,7 @@ import { splitMagnetHole } from '@/shared/utils/magnetFit';
 import type { LidInputs } from '@/shared/utils/lidInputs';
 import { lidRails } from '@/shared/utils/lidRailPlan';
 import type { useTranslation } from '@/i18n';
+import { FIXABLE_IDS } from '@/shared/utils/lidIssueFacts';
 import type { LidCompatibilityId, LidCompatibilityIssue } from '@/shared/utils/lidCompatibility';
 /**
  * View-layer projection of the lid's top-face treatment. The persisted model
@@ -101,39 +102,6 @@ export function railSummary(inputs: LidInputs): RailSummary {
       : {}),
   };
 }
-
-/**
- * Compat IDs that have a clean, single-action fix. Issues NOT in this
- * set (`shortBin`, `tallLidShortBin`, `cellMaskHoles`, `compartmentDividers`,
- * `topDownCutoutsAtLip`) require user judgment to resolve — bumping bin
- * height, lowering the extra lid height, redrawing a shape, removing
- * compartments, or editing a specific cutout — so we don't surface a
- * "Fix" button for them.
- */
-// `labelTabs` is deliberately absent. Its one-click fix deleted every label on
-// the bin, which was proportionate while a tab cost the whole wall's rail; since
-// The rail is only segmented around the tabs, so the button offered to
-// destroy user content to recover part of one wall. The warning still explains
-// the trade and the user can turn labels off themselves.
-const FIXABLE_IDS: ReadonlySet<LidCompatibilityId> = new Set<LidCompatibilityId>([
-  'wallCutouts',
-  'wallCutoutsAllSides',
-  'wallPattern',
-  'handles',
-  'handlesAllSides',
-  'tallDividerPieces',
-  // The rim placement's one blocker, and the cleanest fix in the set: the lip
-  // is a single Base switch, and the placement the user just chose is what
-  // makes it impossible.
-  'slideFlushNeedsNoLip',
-  'slideSlotConflict',
-  'slideFillTooHigh',
-  'hingeStackableTop',
-]);
-
-const FIXABLE_IDS_WITHOUT_FILL: ReadonlySet<LidCompatibilityId> = new Set(
-  [...FIXABLE_IDS].filter((id) => id !== 'slideFillTooHigh')
-);
 
 /**
  * A pocket's wall and chamfer-rim outlines as local Y coordinates, vertex for
@@ -231,6 +199,6 @@ function fillShortensPockets(params: BinParams, topOffset: number): boolean {
 export function fixableIdsFor(params: BinParams): ReadonlySet<LidCompatibilityId> {
   const offset = slideLidFillOffsetMm(params);
   return offset !== null && fillShortensPockets(params, offset)
-    ? FIXABLE_IDS_WITHOUT_FILL
+    ? new Set([...FIXABLE_IDS].filter((id) => id !== 'slideFillTooHigh'))
     : FIXABLE_IDS;
 }

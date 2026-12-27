@@ -30,7 +30,8 @@ function graphOf(nodes: Record<string, Node>): ModuleGraph {
 
 const RULE: DesignerChunkRule = {
   entry: 'entry',
-  designerRoots: ['designer'],
+  designerRoots: ['designer', 'barrel'],
+  startRoots: ['linkDialogs'],
   shellRoots: ['settings', 'phoneShell'],
   threeStack: /^three\//,
   lightSurfaceBytes: 100,
@@ -39,12 +40,13 @@ const RULE: DesignerChunkRule = {
 const APP: Record<string, Node> = {
   entry: {
     imports: ['core'],
-    lazy: ['designer', 'settings', 'phoneShell', 'exportDialog', 'baseplate'],
+    lazy: ['designer', 'linkDialogs', 'settings', 'phoneShell', 'exportDialog', 'baseplate'],
   },
   core: {},
   designer: {
     imports: [
       'core',
+      'startUtil',
       'shellUtil',
       'phoneHeader',
       'lightUtil',
@@ -53,10 +55,14 @@ const APP: Record<string, Node> = {
       'designerOnly',
     ],
   },
-  settings: { imports: ['shellUtil'] },
+  barrel: { imports: ['core', 'startUtil', 'barrelUtil'] },
+  linkDialogs: { imports: ['barrel'] },
+  settings: { imports: ['barrel', 'shellUtil'] },
   phoneShell: { imports: ['phoneHeader'] },
   exportDialog: { imports: ['lightUtil'] },
   baseplate: { imports: ['heavyUtil', 'sceneUtil'] },
+  startUtil: {},
+  barrelUtil: {},
   shellUtil: {},
   phoneHeader: {},
   lightUtil: { imports: ['shellUtil'], bytes: 20 },
@@ -70,6 +76,9 @@ const APP: Record<string, Node> = {
 describe('designerChunks', () => {
   it('puts each shared module in the file of its lightest other user', () => {
     expect(Object.fromEntries(designerChunks(graphOf(APP), RULE))).toEqual({
+      barrel: 'designer-start',
+      barrelUtil: 'designer-start',
+      startUtil: 'designer-start',
       shellUtil: 'designer-shell',
       phoneHeader: 'designer-shell',
       lightUtil: 'designer-light',
@@ -80,6 +89,16 @@ describe('designerChunks', () => {
   it('calls a surface light only below the byte limit', () => {
     const chunks = designerChunks(graphOf(APP), { ...RULE, lightSurfaceBytes: 1000 });
     expect(chunks.get('heavyUtil')).toBe('designer-light');
+  });
+
+  it('does not count the start and shell files in the size of a surface', () => {
+    const app: Record<string, Node> = {
+      ...APP,
+      startUtil: { bytes: 5000 },
+      shellUtil: { bytes: 5000 },
+      exportDialog: { imports: ['startUtil', 'shellUtil', 'lightUtil'] },
+    };
+    expect(designerChunks(graphOf(app), RULE).get('lightUtil')).toBe('designer-light');
   });
 
   it('leaves out startup code, designer-only code and all that needs three.js', () => {
@@ -117,6 +136,7 @@ describe('designerChunks', () => {
       const rule: DesignerChunkRule = {
         entry: 'm0',
         designerRoots: ['m1'],
+        startRoots: pick(1),
         shellRoots: pick(2),
         threeStack: /^three\//,
         lightSurfaceBytes: 150,

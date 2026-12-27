@@ -8,16 +8,23 @@ export interface ModuleGraph {
   getModuleInfo: (id: string) => GraphModule | null;
 }
 
-export const DESIGNER_CHUNKS = ['designer-shell', 'designer-light', 'designer-shared'] as const;
+export const DESIGNER_CHUNKS = [
+  'designer-start',
+  'designer-shell',
+  'designer-light',
+  'designer-shared',
+] as const;
 export type DesignerChunk = (typeof DESIGNER_CHUNKS)[number];
 
 export interface DesignerChunkRule {
   readonly entry: string;
   readonly designerRoots: readonly string[];
+  /** Lazy surfaces that the app mounts at every start. */
+  readonly startRoots: readonly string[];
   /** Lazy surfaces that every visitor downloads: the precache and the phone shell. */
   readonly shellRoots: readonly string[];
   readonly threeStack: RegExp;
-  /** A surface is light when it needs less than this much of the shared source. */
+  /** A surface is light when it needs less than this much shared source beyond the files above. */
   readonly lightSurfaceBytes: number;
 }
 
@@ -107,9 +114,13 @@ export function designerChunks(
     [...staticClosure(graph, roots)].filter((id) => shared.has(id));
 
   const chunks = new Map<string, DesignerChunk>();
-  for (const id of sharedWith(rule.shellRoots)) chunks.set(id, 'designer-shell');
+  for (const id of sharedWith(rule.startRoots)) chunks.set(id, 'designer-start');
+  for (const id of sharedWith(rule.shellRoots)) {
+    if (!chunks.has(id)) chunks.set(id, 'designer-shell');
+  }
+  const everyVisitorHas = new Set(chunks.keys());
   for (const surface of surfaces) {
-    const needs = sharedWith([surface]);
+    const needs = sharedWith([surface]).filter((id) => !everyVisitorHas.has(id));
     const bytes = needs.reduce((sum, id) => sum + (graph.getModuleInfo(id)?.code?.length ?? 0), 0);
     if (bytes >= rule.lightSurfaceBytes) continue;
     for (const id of needs) if (!chunks.has(id)) chunks.set(id, 'designer-light');

@@ -13,7 +13,7 @@ import {
 } from '@/features/bin-designer/store/designPreview';
 import { useToastStore } from '@/core/store/toast';
 import { isOk } from '@/core/result';
-import { updateDesignName } from '@/features/bin-designer/storage/DesignerStorage';
+import { renameOpenDesign } from '@/features/bin-designer/hooks/designSaveGate';
 import { saveFirstDesign } from '@/features/bin-designer/utils/saveFirstDesign';
 import {
   registerDesign,
@@ -33,7 +33,6 @@ export interface DesignNameEditor {
   editNameValue: string;
   nameInputRef: RefObject<HTMLInputElement | null>;
   setEditNameValue: (value: string) => void;
-  handleNameClick: () => void;
   handleNameSubmit: () => void;
   handleNameKeyDown: (e: React.KeyboardEvent) => void;
   handleNameTouchStart: () => void;
@@ -62,12 +61,6 @@ export function useDesignNameEditor(): DesignNameEditor {
     }
   }, [isEditingName]);
 
-  const handleNameClick = useCallback(() => {
-    if (firstSaveBlocked) return;
-    setEditNameValue(designName);
-    setIsEditingName(true);
-  }, [designName, firstSaveBlocked]);
-
   const startEditing = useCallback(() => {
     if (firstSaveBlocked) return;
     setEditNameValue(designName);
@@ -89,7 +82,7 @@ export function useDesignNameEditor(): DesignNameEditor {
     // keep the last bin's, and their own autosave creates their record.
     if (itemKind !== 'bin') {
       if (currentDesignId) {
-        void updateDesignName(designId(currentDesignId), name).then((result) => {
+        void renameOpenDesign(designId(currentDesignId), name).then((result) => {
           if (isOk(result)) renameRegistryEntry(result.value.id, result.value.name);
         });
       }
@@ -98,7 +91,7 @@ export function useDesignNameEditor(): DesignNameEditor {
 
     // Persist rename for existing designs
     if (currentDesignId) {
-      void updateDesignName(designId(currentDesignId), name).then((result) => {
+      void renameOpenDesign(designId(currentDesignId), name).then((result) => {
         if (isOk(result)) {
           registerDesign(result.value);
         }
@@ -143,7 +136,6 @@ export function useDesignNameEditor(): DesignNameEditor {
     editNameValue,
     nameInputRef,
     setEditNameValue,
-    handleNameClick,
     handleNameSubmit,
     handleNameKeyDown,
     handleNameTouchStart,

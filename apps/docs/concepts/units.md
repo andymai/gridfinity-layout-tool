@@ -20,6 +20,7 @@ sources:
   - src/features/bin-designer/components/DesignerPage/FractionalEdgeMismatchBanner.tsx
   - src/shared/utils/lengthUnit.ts
   - src/features/bin-designer/types/lid.ts
+  - src/features/bin-designer/types/lidBase.ts
   - src/shared/components/EditableDimensions/
 ---
 

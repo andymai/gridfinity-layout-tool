@@ -470,7 +470,7 @@ describe('an interior tray that the bin has no room for', () => {
 
 function overlapMm3(a: Shape3D, b: Shape3D): number {
   const result = intersect(a as ValidSolid, b as ValidSolid);
-  if (!result.ok) return 0;
+  if (!isBrepOk(result)) throw new Error('intersect failed');
   try {
     const volume = measureVolume(result.value);
     if (!isBrepOk(volume)) throw new Error('measureVolume failed');

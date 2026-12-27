@@ -2,9 +2,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
   isStoredCopy,
+  noteOpenLayoutWrite,
   noteRoomLayout,
   noteStoredCopy,
   readOpenLayout,
+  saveOpenLayout,
   useLayoutConflictStore,
   useLayoutStore,
   useLibraryStore,
@@ -20,15 +22,18 @@ import {
   loadLibraryAsync,
   loadSnapshots,
   restoreSnapshot,
+  saveLayoutAsync,
   saveLayoutWithMetadata,
+  switchActiveLayout,
 } from '@/core/storage';
 import type * as Storage from '@/core/storage';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
 import { createDefaultLayout } from '@/core/constants';
+import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { binId, layoutId as toLayoutId } from '@/core/types';
 import type { Bin, Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { createTestBin, expectErr, expectOk, resetAllStores } from '@/test/testUtils';
-import { queueCatchUp, resolveLayoutConflict } from './openLayoutCatchUp';
+import { catchUpOpenLayout, queueCatchUp, resolveLayoutConflict } from './openLayoutCatchUp';
 import { useCrossTabSync } from './useCrossTabSync';
 import { layoutCommands } from '@/test/layoutCommands';
 
@@ -366,6 +371,117 @@ describe('catching up to another tab that saved the open layout', () => {
         )
       );
       expect((await loadLayoutAsync(tab.id))?.name).toBe('Mine');
+    });
+  });
+
+  describe('what sync hears about it', () => {
+    let changes: string[];
+    let stop: () => void;
+
+    const listen = (): void => {
+      changes = [];
+      stop = layoutAdapter.subscribe(({ kind, id }) => changes.push(`${kind} ${id}`));
+    };
+
+    afterEach(() => stop());
+
+    it('is the delete of another tab, and not its save and its new layout', async () => {
+      const tab = await openStored();
+      const added = expectOk(await createLayoutEntry(createDefaultLayout(), tab.other.library));
+      useLibraryStore.getState().setLibrary(added.library);
+      listen();
+      const saved = expectOk(
+        await saveLayoutWithMetadata(tab.id, { ...tab.other.layout, name: 'Theirs' }, added.library)
+      );
+      const gone = expectOk(await deleteLayoutWithEntry(added.layoutId, saved.library));
+      const made = expectOk(await createLayoutEntry(createDefaultLayout(), gone.library));
+
+      expect(await queueCatchUp()).toBe('reloaded');
+
+      expect(useLibraryStore.getState().library.entries.map(({ id }) => id)).toEqual([
+        tab.id,
+        made.layoutId,
+      ]);
+      expect(changes).toEqual([`delete ${added.layoutId}`]);
+    });
+
+    it('is the edit that this tab saves right after it', async () => {
+      const tab = await openStored();
+      listen();
+      await otherTabSaves(tab, (l) => ({ ...l, name: 'Theirs' }));
+      await queueCatchUp();
+
+      layoutCommands.setName('Mine');
+      expectOk(await saveOpenLayout());
+
+      expect(changes).toEqual([`put ${tab.id}`]);
+    });
+
+    /** The switch saves the open layout, and then cannot read the one to open. */
+    async function savedInFailedSwitch(): Promise<OpenTab> {
+      const tab = await openStored();
+      const broken = expectOk(await createLayoutEntry(createDefaultLayout(), tab.other.library));
+      useLibraryStore.getState().setLibrary(broken.library);
+      expectOk(await saveLayoutAsync(broken.layoutId, {} as Layout));
+      listen();
+      layoutCommands.setName('Mine');
+      const open = readOpenLayout();
+      noteOpenLayoutWrite(open);
+      expectErr(
+        await switchActiveLayout(
+          { id: tab.id, layout: open.layout },
+          broken.layoutId,
+          useLibraryStore.getState().library
+        )
+      );
+      expect((await loadLayoutAsync(tab.id))?.name).toBe('Mine');
+      return tab;
+    }
+
+    it('is a save of this tab that landed in a switch that then failed', async () => {
+      const tab = await savedInFailedSwitch();
+
+      expect(await queueCatchUp()).toBe('adopted');
+
+      // Storage holds the edit now, so the autosave does not save and send it again.
+      expect(isStoredCopy(readOpenLayout())).toBe(true);
+      expect(changes).toEqual([`put ${tab.id}`]);
+    });
+
+    it('is that save also when it wins over a later edit in the conflict dialog', async () => {
+      const tab = await savedInFailedSwitch();
+      layoutCommands.setName('Mine, later');
+      expect(await queueCatchUp()).toBe('conflict');
+      expect(changes).toEqual([]);
+
+      expectOk(await resolveLayoutConflict('theirs', 'Kept aside'));
+
+      expect(isStoredCopy(readOpenLayout())).toBe(true);
+      expect(changes).toEqual([`put ${tab.id}`]);
+    });
+
+    it('is that save also when another layout opens during the catch-up', async () => {
+      const tab = await savedInFailedSwitch();
+      const stored = await loadLibraryAsync();
+
+      const caught = catchUpOpenLayout(stored);
+      useLayoutStore
+        .getState()
+        .importLayout(createDefaultLayout(), toLayoutId('another-layout'), 'init');
+
+      expect(await caught).toBe('current');
+      expect(changes).toEqual([`put ${tab.id}`]);
+    });
+
+    it('is a save of this tab that landed although it failed, also after an undo of the edit', async () => {
+      const tab = await openStored();
+      listen();
+      noteOpenLayoutWrite(readOpenLayout());
+      await otherTabSaves(tab, (l) => ({ ...l, name: 'Mine' }));
+
+      expect(await queueCatchUp()).toBe('reloaded');
+
+      expect(changes).toEqual([`put ${tab.id}`]);
     });
   });
 });
