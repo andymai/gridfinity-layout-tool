@@ -34,7 +34,9 @@ export function emitLinkedBinHeights(
 ): void {
   const told = new Set<string>();
   for (const { bin, height } of resized) {
-    if (!sizedByLinkedDesign(bin) || told.has(bin.linkedDesignId)) continue;
+    if (bin.height === height || !sizedByLinkedDesign(bin) || told.has(bin.linkedDesignId)) {
+      continue;
+    }
     told.add(bin.linkedDesignId);
     emitLinkedBinResize(bin, { width: bin.width, depth: bin.depth, height });
   }
