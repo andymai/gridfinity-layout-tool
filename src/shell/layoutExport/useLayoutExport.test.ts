@@ -51,6 +51,7 @@ vi.mock('@/shared/generation/buildProjectFile', async (orig) => ({
 
 import { useLayoutExport } from './useLayoutExport';
 import { BaseplateBedOverageError } from '@/features/baseplate/utils/buildBaseplateExportPieces';
+import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
 import { useToastStore } from '@/core/store/toast';
 import type { ThreeMFObject } from '@/shared/generation/export';
 
@@ -218,6 +219,21 @@ describe('useLayoutExport', () => {
     // Asserting the interpolated text, not the key: this suite resolves real
     // en.ts strings, so it also pins that the labels reach the user.
     expect(toasts).toEqual([expect.stringContaining("A1, B2 won't fit the print bed")]);
+  });
+
+  it('names a design that the engine crashed on twice, and delivers the rest', async () => {
+    const crash = new WorkerRequestError('Geometry kernel crashed', 'KERNEL_CRASHED');
+    h.bridge.exportBin.mockRejectedValueOnce(crash).mockRejectedValueOnce(crash);
+    const { result } = renderHook(() => useLayoutExport());
+
+    expect(await result.current.exportLayout('stl', 'z', CONFIG)).toBe(true);
+
+    expect(h.triggerDownload).toHaveBeenCalledWith(expect.any(Blob), 'z.zip');
+    const { toasts } = useToastStore.getState();
+    expect(toasts.map(({ type, message }) => [type, message])).toEqual([
+      ['error', 'Left out of the ZIP because the 3D engine crashed: Box.'],
+      ['success', 'Layout exported.'],
+    ]);
   });
 
   it('splits an oversized bin under STEP and asks the worker for STEP pieces (#3501)', async () => {

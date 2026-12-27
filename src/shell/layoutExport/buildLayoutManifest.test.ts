@@ -186,6 +186,16 @@ describe('buildLayoutManifest', () => {
     );
   });
 
+  it('names the designs that the 3D engine crashed on', () => {
+    const skipped = { unlinkedBins: 0, nonBinDesigns: 0, missingDesigns: 0 };
+    const manifest = buildLayoutManifest(
+      base({ skipped: { ...skipped, crashedDesigns: ['Tray', 'Shelf'] } })
+    );
+    expect(manifest).toContain('─── Skipped ───');
+    expect(manifest).toContain('  Tray skipped (the 3D engine crashed on it).');
+    expect(manifest).toContain('  Shelf skipped (the 3D engine crashed on it).');
+  });
+
   it('handles a bins-only or baseplate-absent export', () => {
     const text = buildLayoutManifest(base({ bins: [], baseplate: null }));
     expect(text).toContain('(no linked bin designs to export)');

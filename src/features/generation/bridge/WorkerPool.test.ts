@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
+import type { ResolvedBaseplateParams } from '@/shared/types/bin';
+import { WorkerRequestError } from './bridgeTypes';
 import { GenerationBridge } from './GenerationBridge';
 import { WorkerPool } from './WorkerPool';
 
@@ -44,6 +46,27 @@ describe('WorkerPool', () => {
     expect(used.size).toBe(3);
     pool.destroy();
     init.mockRestore();
+  });
+
+  it('exports a baseplate piece once more when its worker crashed', async () => {
+    const init = vi.spyOn(GenerationBridge.prototype, 'init').mockResolvedValue(undefined);
+    const crash = new WorkerRequestError('Geometry kernel crashed', 'KERNEL_CRASHED');
+    const build = vi
+      .spyOn(GenerationBridge.prototype, 'exportBaseplate')
+      .mockResolvedValue({ data: new ArrayBuffer(4), fileName: 'plate.stl', format: 'stl' })
+      .mockRejectedValueOnce(crash);
+    const pool = new WorkerPool(2);
+    const progress = vi.fn();
+    const plate = {} as ResolvedBaseplateParams;
+
+    const pieces = await pool.exportBaseplates([plate, plate, plate], 'stl', progress);
+
+    expect(pieces.map((piece) => piece.index)).toEqual([0, 1, 2]);
+    expect(build).toHaveBeenCalledTimes(4);
+    expect(progress).toHaveBeenLastCalledWith(3, 3);
+    pool.destroy();
+    init.mockRestore();
+    build.mockRestore();
   });
 
   it('rejects ensureWorkers after destroy', async () => {

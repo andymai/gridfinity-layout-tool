@@ -3,6 +3,9 @@ import { strFromU8, unzipSync } from 'fflate';
 import { binId as toBinId, designId, gridUnits, mm } from '@/core/types';
 import type { Bin, DesignId } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
+import type { WorkerPool } from '@/shared/generation/bridge';
+import type { BinParams } from '@/shared/types/bin';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { clearExportCache } from '@/features/baseplate/utils/exportCache';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
@@ -219,7 +222,7 @@ describe('exportLayoutFiles', () => {
     const result = await exportLayoutFiles(
       request(id, { loaded: [{ id, design: null }], bridge: failing })
     );
-    expect(result).toEqual({ kind: 'nothing', failedItems: 0 });
+    expect(result).toEqual({ kind: 'nothing', failedItems: 0, crashedDesigns: [] });
   });
 
   it('puts the label plates of designs with one text style on shared sheets', async () => {
@@ -286,5 +289,183 @@ describe('exportLayoutFiles', () => {
       'labels/screws_plates_1.stl',
       'labels/bits_plates_1.stl',
     ]);
+  });
+
+  describe('when the engine crashes', () => {
+    const crash = (): Error => new WorkerRequestError('Geometry kernel crashed', 'KERNEL_CRASHED');
+
+    /** One bin of each design, side by side. */
+    function designs(
+      all: Readonly<Record<string, Partial<BinParams>>>,
+      overrides: Partial<LayoutExportRequest> = {}
+    ): LayoutExportRequest {
+      const names = Object.keys(all);
+      const base = request(designId(names[0]), overrides);
+      const { design } = base.loaded[0];
+      if (!design?.params) throw new Error('No design');
+      const { params } = design;
+      return {
+        ...base,
+        layout: createTestLayout({
+          name: 'Desk',
+          bins: names.map((name, i) =>
+            createTestBin({
+              id: toBinId(name),
+              linkedDesignId: designId(name),
+              x: gridUnits(i),
+            })
+          ),
+        }),
+        loaded: names.map((name) => ({
+          id: designId(name),
+          design: { ...design, id: designId(name), name, params: { ...params, ...all[name] } },
+        })),
+      };
+    }
+
+    /** Fails with a crash the first `times` that it builds a bin `width` wide. */
+    function crashing<T>(width: number, times: number, build: () => Promise<T>) {
+      let left = times;
+      return vi.fn(async (params: BinParams): Promise<T> => {
+        if (params.width === width && left-- > 0) throw crash();
+        return build();
+      });
+    }
+
+    function poolOf(workers: readonly LayoutExportBridge[]): WorkerPool {
+      return {
+        isDestroyed: false,
+        size: workers.length,
+        onEachWorker: async (work: (worker: LayoutExportBridge) => Promise<void>) => {
+          await Promise.all(workers.map(work));
+        },
+        exportBaseplates: async (pieces: readonly unknown[]) =>
+          pieces.map((_, index) => ({ index, data: oneTriangleStl() })),
+      } as unknown as WorkerPool;
+    }
+
+    const LID = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
+    const combined = async () => ({
+      pieces: [
+        { label: 'bin', data: triangleStl(), fileName: 'bin.stl' },
+        { label: 'lid', data: triangleStl(), fileName: 'lid.stl' },
+      ],
+      format: 'stl' as const,
+    });
+    const split = async () => ({
+      pieces: ['A1', 'B1'].map((label, col) => ({ label, data: triangleStl(), col, row: 0 })),
+    });
+
+    it('builds a bin again, on the one worker or in the pool', async () => {
+      const bins = { Box: {}, Tray: { width: 2 }, Tub: { width: 3 } };
+      const names = ['bins/Box_1x1x6.stl', 'bins/Tray_2x1x6.stl', 'bins/Tub_3x1x6.stl'];
+
+      const alone = bridge({ exportBin: crashing(2, 1, stl) });
+      const one = await exportLayoutFiles(designs(bins, { bridge: alone }));
+      expect(Object.keys(await zipFiles(one))).toEqual(expect.arrayContaining(names));
+      expect(one).toMatchObject({ shippedParts: 3, crashedDesigns: [] });
+      expect(alone.exportBin).toHaveBeenCalledTimes(4);
+
+      const exportBin = crashing(2, 1, stl);
+      const pool = poolOf([bridge({ exportBin }), bridge({ exportBin })]);
+      const idle = bridge();
+      const many = await exportLayoutFiles(designs(bins, { bridge: idle, pool }));
+      expect(Object.keys(await zipFiles(many))).toEqual(expect.arrayContaining(names));
+      expect(many).toMatchObject({ shippedParts: 3, crashedDesigns: [] });
+      expect(exportBin).toHaveBeenCalledTimes(4);
+      expect(idle.exportBin).not.toHaveBeenCalled();
+    });
+
+    it('builds a lidded bin, a cut bin and its lid again', async () => {
+      const worker = bridge({
+        exportCombined: vi.fn(combined).mockRejectedValueOnce(crash()),
+        exportSplitBin: vi.fn(split).mockRejectedValueOnce(crash()),
+      });
+      const req = designs({ Box: { lid: LID }, Wide: { width: 11 } }, { bridge: worker });
+
+      const names = Object.keys(await zipFiles(await exportLayoutFiles(req)));
+
+      expect(names).toEqual(
+        expect.arrayContaining([
+          'bins/Box_1x1x6.stl',
+          'bins/Box_1x1x6_lid.stl',
+          'bins/Wide_11x1x6/A1.stl',
+          'bins/Wide_11x1x6/B1.stl',
+        ])
+      );
+      expect(worker.exportCombined).toHaveBeenCalledTimes(2);
+      expect(worker.exportSplitBin).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not repeat a lidded bin that ran out of memory: the bridge has done that', async () => {
+      const exportCombined = vi
+        .fn(combined)
+        .mockRejectedValue(new WorkerRequestError('Out of memory', 'OUT_OF_MEMORY'));
+
+      const result = await exportLayoutFiles(
+        designs({ Box: { lid: LID } }, { bridge: bridge({ exportCombined }) })
+      );
+
+      expect(result).toMatchObject({ kind: 'zip', shippedParts: 0, crashedDesigns: ['Box'] });
+      expect(exportCombined).toHaveBeenCalledTimes(1);
+    });
+
+    it('makes the label plates and the baseplate again', async () => {
+      const exportLabelPlates = vi.fn(stl).mockRejectedValueOnce(crash());
+      const exportBaseplate = vi.fn(stl).mockRejectedValueOnce(crash());
+      const req = socketRequest({ bridge: bridge({ exportLabelPlates, exportBaseplate }) });
+
+      const result = await exportLayoutFiles(req);
+
+      expect(Object.keys(await zipFiles(result))).toContain('labels/label-plates_1.stl');
+      expect(result).toMatchObject({ baseplate: true });
+    });
+
+    it('leaves out a bin that crashes twice, and names its design', async () => {
+      const exportBin = crashing(2, 2, stl);
+      const pool = poolOf([bridge({ exportBin }), bridge({ exportBin })]);
+      const req = designs(
+        { Box: {}, Tray: { width: 2 }, Shelf: { width: 4, lid: LID }, Wide: { width: 11 } },
+        {
+          pool,
+          bridge: bridge({
+            exportCombined: crashing(4, 2, combined),
+            exportSplitBin: crashing(11, 2, split),
+          }),
+        }
+      );
+      const progress: number[] = [];
+
+      const result = await exportLayoutFiles({
+        ...req,
+        onProgress: (p) => p?.phase === 'bins' && progress.push(p.current),
+      });
+
+      expect(result).toMatchObject({
+        shippedParts: 1,
+        failedItems: 0,
+        crashedDesigns: ['Tray', 'Shelf', 'Wide'],
+        baseplate: true,
+      });
+      const files = await zipFiles(result);
+      expect(Object.keys(files).filter((name) => name.startsWith('bins/'))).toEqual([
+        'bins/Box_1x1x6.stl',
+      ]);
+      const manifest = strFromU8(files['manifest.txt']);
+      expect(manifest).toContain('Bins:     1 (1 unique design)');
+      expect(manifest).toContain('Tray skipped (the 3D engine crashed on it).');
+      expect(strFromU8(files['print-list.txt'])).not.toContain('Tray');
+      expect(progress.at(-1)).toBe(4);
+    });
+
+    it('still stops on any other failure of a bin', async () => {
+      const failure = new WorkerRequestError('no wire', 'BREP_BOOLEAN_FAILED');
+      const exportBin = vi.fn(stl).mockRejectedValue(failure);
+
+      await expect(
+        exportLayoutFiles(designs({ Box: {} }, { bridge: bridge({ exportBin }) }))
+      ).rejects.toBe(failure);
+      expect(exportBin).toHaveBeenCalledTimes(1);
+    });
   });
 });
