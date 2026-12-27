@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { __resetForTests, endPulls, holdPulls, pullFresh, pullNow } from './poller';
-import { pullState, waitsForBaseplate } from './pullState';
+import { pullState, resetPullState, waitsForBaseplate } from './pullState';
 import { useSessionStore } from './session/useSession';
 import { useSyncStatusStore } from './status';
 import { __resetForTests as resetFirewallChallenge } from './firewallChallenge';
@@ -1060,6 +1060,32 @@ describe('a failure on this device', () => {
     expect([...designs.items.keys()]).toEqual(['des-1']);
   });
 
+  it('queues what a sign-in could not queue before it reports success', async () => {
+    serve({ layouts: ['lay-1'] });
+    await pullNow(adapters);
+    layouts.items.set('mine', { id: 'mine', payload: {}, modifiedAt: 100 });
+    layouts.items.set('starter', { id: 'starter', payload: {}, modifiedAt: 100 });
+    layouts.isUntouched = (item) => item.id === 'starter';
+    pullState.unqueued.add('layouts');
+    enqueueMock.mockRejectedValueOnce(new Error('outbox write failed'));
+
+    const failed = await pullNow(adapters);
+    expect(failed).toEqual({ status: 'error' });
+    expect(manifestHeaders()).not.toHaveProperty('If-Modified-Since');
+    expect(status().lastError).toEqual({ kind: 'layouts', isDeviceFull: false });
+
+    enqueueMock.mockClear();
+    expect((await pullNow(adapters)).status).toBe('applied');
+    expect(enqueueMock.mock.calls).toEqual([
+      [{ kind: 'layouts', id: 'mine', modifiedAt: 100, op: 'put' }],
+    ]);
+    expect(status()).toMatchObject({ state: 'idle', lastError: undefined });
+
+    enqueueMock.mockClear();
+    await pullNow(adapters);
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
   it('names the first failure, once for each pull', async () => {
     serve({ layouts: ['lay-1', 'lay-2'], designs: ['des-1'] });
     failWrites(layouts, (id) => new Error(`no ${id}`));
@@ -1193,6 +1219,29 @@ describe('a failure on this device', () => {
       await pullNow(adapters);
       expect(waitsForBaseplate('lay-1', plate('bad'))).toBe(false);
     });
+
+    it.each(['download', 'write'])(
+      'stays on the list of the next session when a pull of the one before ends its %s',
+      async (step) => {
+        serve({ layouts: ['lay-1'] });
+        const nextSession = () => {
+          resetPullState();
+          pullState.waitingLayouts.set('lay-1', { modifiedAt: 1000, baseplate: 'bad' });
+        };
+        if (step === 'write') {
+          vi.mocked(layouts.applyRemote).mockImplementationOnce(async () => nextSession());
+        } else {
+          const answer = fetchMock.getMockImplementation();
+          fetchMock.mockImplementation(async (url: string) => {
+            if (url.endsWith('/lay-1')) nextSession();
+            return answer?.(url);
+          });
+        }
+
+        await pullNow(adapters);
+        expect(waitsForBaseplate('lay-1', plate('bad'))).toBe(true);
+      }
+    );
 
     it('is read again when it changes while it waits', async () => {
       serve({ baseplates: ['bad'], layouts: ['lay-1'] }, { 'lay-1': plate('bad') });

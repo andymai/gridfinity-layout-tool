@@ -19,7 +19,10 @@ export const pullState: {
   writing: Promise<unknown>;
   /** Set while a sign-out wipe runs; no pull starts. */
   held: boolean;
-  /** Newly served gated kinds whose local items a pull has not queued yet. */
+  /**
+   * Kinds whose local items a pull has not queued yet: gated ones that are newly
+   * served, and those that a sign-in merge could not read or queue.
+   */
   readonly unqueued: Set<SyncKind>;
   /**
    * By id, the layout version that waits for a baseplate that this device does

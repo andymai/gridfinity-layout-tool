@@ -13,6 +13,7 @@ import {
   reportLocalFailure,
 } from './localFailure';
 import type { Gaps } from './localFailure';
+import { pullState } from './pullState';
 import { createLogger } from '@/core/logger';
 import { extractErrorMessage } from '@/core/storage/errorUtils';
 import { ClearRefusedError } from '@/core/storage/dataCleared';
@@ -192,7 +193,15 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
   // this, and `payloadKey.test.ts` checks that it holds each SyncKind.
   const kinds: readonly SyncKind[] = [...UNGATED_PULL_ORDER, ...GATED_KINDS];
   const local = {} as Record<SyncKind, SyncableItem[]>;
-  for (const kind of kinds) local[kind] = await ctx.adapters[kind].list();
+  const unread = new Map<SyncKind, unknown>();
+  for (const kind of kinds) {
+    try {
+      local[kind] = await ctx.adapters[kind].list();
+    } catch (error: unknown) {
+      local[kind] = [];
+      unread.set(kind, error);
+    }
+  }
 
   const localCount = kinds
     .filter(isCountedKind)
@@ -247,6 +256,12 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
     // A gated kind the manifest leaves out is switched off on the server: the
     // poller claims it once the manifest lists it.
     if (!isKindServed(kind)) continue;
+    // Merged as if it were empty, its items would never reach the account.
+    if (unread.has(kind)) {
+      gaps.failure ??= { kind, error: unread.get(kind) };
+      pullState.unqueued.add(kind);
+      continue;
+    }
     // `?? {}` covers a manifest predating this kind's key (schema skew).
     const counts = await mergeKind(
       ctx.adapters[kind],
@@ -319,6 +334,7 @@ async function mergeKind(
       pushed++;
     } catch (error: unknown) {
       noteFailure(item.id, error);
+      pullState.unqueued.add(kind);
     }
   };
 
@@ -338,7 +354,15 @@ async function mergeKind(
     const fetched = await fetchEnvelope(kind, id);
     const payload = fetched && envelopePayload(kind, fetched);
     if (!fetched || payload === undefined) return false;
-    if (awaitedBaseplate(kind, payload, gaps) !== undefined) return false;
+    const baseplate = awaitedBaseplate(kind, payload, gaps);
+    if (baseplate !== undefined) {
+      guard.check();
+      // An older copy can name another baseplate than the version that the index lists.
+      if (fetched.envelope.modifiedAt >= listedAt) {
+        pullState.waitingLayouts.set(id, { modifiedAt: listedAt, baseplate });
+      }
+      return false;
+    }
     const kept = { local: false };
     await guard.write(() =>
       adapter.applyRemote(

@@ -49,6 +49,13 @@ describe('designVersionAdapter', () => {
   });
 
   describe('list and get', () => {
+    it('rejects when storage cannot be read, so that it does not look empty', async () => {
+      vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+        throw new DOMException('denied', 'SecurityError');
+      });
+      await expect(designVersionAdapter.list()).rejects.toThrow('listAllDesignVersions failed');
+    });
+
     it('exposes a stored version with its content decompressed', async () => {
       const saved = await seedVersion('0.2 mm');
 

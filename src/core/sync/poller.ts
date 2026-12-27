@@ -135,7 +135,8 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   try {
     manifestRes = await apiFetch('/api/sync/manifest', {
       headers:
-        pullState.lastIndexUpdatedAt > 0
+        // A 304 lists no items, so nothing could be queued from it.
+        pullState.lastIndexUpdatedAt > 0 && pullState.unqueued.size === 0
           ? {
               'If-Modified-Since': String(pullState.lastIndexUpdatedAt),
               'X-Sync-Served': servedGatedKinds().join(','),
@@ -192,6 +193,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
         capturedGeneration,
         retry
       );
+      await queueUnsynced(adapters[kind], kind, manifest[kind] ?? {}, capturedGeneration);
     } catch (error: unknown) {
       noteFailure(retry, { kind, error });
     }
@@ -212,10 +214,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
       );
       if (Object.keys(remote).some((id) => held.has(id))) skippedHeld = true;
       applied += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, held);
-      if (pullState.unqueued.has(kind)) {
-        await queueUnsynced(adapters[kind], kind, remote, capturedGeneration);
-        if (capturedGeneration === pullState.generation) pullState.unqueued.delete(kind);
-      }
+      await queueUnsynced(adapters[kind], kind, remote, capturedGeneration);
     } catch (error: unknown) {
       noteFailure(retry, { kind, error });
     }
@@ -311,6 +310,8 @@ async function diffKind(
           generation,
           retry
         );
+        // From here on, the shared state can belong to the next session.
+        if (generation !== pullState.generation) break;
         if (isApplied) {
           applied++;
           failuresInARow = 0;
@@ -355,7 +356,8 @@ async function pullItem(
     retry.pending = true;
     return LATER;
   }
-  if (!fetched || generation !== pullState.generation) return NOTHING_TO_BRING;
+  if (generation !== pullState.generation) return LATER;
+  if (!fetched) return NOTHING_TO_BRING;
   const isCurrent = !fetched.isStale || fetched.envelope.modifiedAt >= entry.modifiedAt;
   if (fetched.isStale) {
     retry.pending = true;
@@ -390,9 +392,9 @@ async function pullItem(
 }
 
 /**
- * Queue each local item the server lacks or holds older. Runs when a gated
- * kind first appears in a session's manifest: what was saved while its sync
- * was off reached no outbox, or was held there unsent.
+ * Queue each local item the server lacks or holds older, for a kind in
+ * `unqueued`. For a gated kind that first appears in a session's manifest, what
+ * was saved while its sync was off reached no outbox, or was held there unsent.
  */
 async function queueUnsynced(
   adapter: SyncAdapter,
@@ -400,11 +402,14 @@ async function queueUnsynced(
   remote: Record<string, IndexEntry>,
   generation: number
 ): Promise<void> {
+  if (!pullState.unqueued.has(kind)) return;
+  const accountHasOthers = Object.values(remote).some((entry) => entry.deletedAt === undefined);
   for (const item of await adapter.list()) {
     // A sign-out clears the outbox; an entry queued after it would push
     // under the next account.
     if (generation !== pullState.generation) return;
     const entry = remote[item.id] as IndexEntry | undefined;
+    if (!entry && accountHasOthers && adapter.isUntouched?.(item)) continue;
     const behind =
       entry === undefined ||
       (entry.deletedAt === undefined
@@ -416,6 +421,7 @@ async function queueUnsynced(
       );
     }
   }
+  if (generation === pullState.generation) pullState.unqueued.delete(kind);
 }
 
 function trackWrite(write: Promise<void>): Promise<void> {

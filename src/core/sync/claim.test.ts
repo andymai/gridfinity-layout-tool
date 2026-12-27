@@ -12,6 +12,7 @@ import { _resetAppDataCleared, beginDataClear, isPageLeaving } from '@/core/stor
 import { isWipePending } from '@/core/storage/pendingWipe';
 import { queueLibraryWrite } from '@/core/store';
 import { useSyncStatusStore } from './status';
+import { pullState, resetPullState, waitsForBaseplate } from './pullState';
 import { resetServedKinds } from './servedKinds';
 import type {
   SyncAdapter,
@@ -890,7 +891,7 @@ describe('runClaim — an item that this device cannot store', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    resetServedKinds();
+    resetPullState();
   });
 
   it('merges the rest, remembers the account, and ends in an error', async () => {
@@ -937,6 +938,30 @@ describe('runClaim — an item that this device cannot store', () => {
     expect(lastUser()).toBe('user-1');
   });
 
+  it('leaves what it could not queue to the next pull', async () => {
+    serve({ layouts: [], designs: [] });
+    layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 500 });
+    designs.items.set('b', { id: 'b', payload: {}, modifiedAt: 500 });
+    enqueueMock.mockRejectedValueOnce(new Error('outbox write failed'));
+
+    await runClaim(ctx());
+    expect([...pullState.unqueued]).toEqual(['layouts']);
+  });
+
+  it('skips only the kind that it cannot read, and leaves it to the next pull', async () => {
+    serve({ baseplates: ['bp-1'], layouts: ['lay-1'] });
+    vi.mocked(layouts.list).mockRejectedValueOnce(new Error('read failed'));
+
+    expect((await runClaim(ctx())).status).toBe('error');
+    expect(layouts.applyRemote).not.toHaveBeenCalled();
+    expect(baseplates.items.has('bp-1')).toBe(true);
+    expect([...pullState.unqueued]).toEqual(['layouts']);
+    expect(useSyncStatusStore.getState().lastError).toEqual({
+      kind: 'layouts',
+      isDeviceFull: false,
+    });
+  });
+
   it('leaves a layout to a later pull when the baseplate it names is not here', async () => {
     serve(
       { baseplates: ['bad', 'good'], layouts: ['on-bad', 'on-good'] },
@@ -946,6 +971,24 @@ describe('runClaim — an item that this device cannot store', () => {
 
     expect((await runClaim(ctx())).status).toBe('error');
     expect([...layouts.items.keys()]).toEqual(['on-good']);
+    // A push of an older copy that conflicts must not bring it either.
+    expect(waitsForBaseplate('on-bad', { activeBaseplateId: 'bad' })).toBe(true);
+    expect(waitsForBaseplate('on-good', { activeBaseplateId: 'good' })).toBe(false);
+  });
+
+  it('holds back no layout for an older copy, which can name another baseplate', async () => {
+    serve({ baseplates: ['bad'], layouts: ['lay-1'] });
+    const answer = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('/lay-1')
+        ? envelopeResponse({ layout: { activeBaseplateId: 'bad' }, modifiedAt: 500 })
+        : answer?.(url)
+    );
+    vi.mocked(baseplates.applyRemote).mockImplementationOnce(cannotStore);
+
+    await runClaim(ctx());
+    expect(layouts.items.size).toBe(0);
+    expect(pullState.waitingLayouts.size).toBe(0);
   });
 
   it('brings a layout whose baseplate is current here', async () => {

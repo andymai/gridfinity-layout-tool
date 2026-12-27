@@ -151,7 +151,8 @@ export const designVersionAdapter: DesignVersionAdapter = {
   // only, and sign-out wipes by this list.
   async list(): Promise<SyncableItem<DesignVersionPayload>[]> {
     const result = await listAllDesignVersions();
-    if (!isOk(result)) return [];
+    if (!isOk(result))
+      throw syncPersistError('listAllDesignVersions', 'every version', result.error);
     return result.value.flatMap((version) => {
       const content = readContent(version);
       return content ? [toItem(version, content)] : [];
