@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { layoutRevision } from '@/core/cqrs/changeSet/revision';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
@@ -40,6 +42,19 @@ describe('previewEdited', () => {
     expect(previewEdited()).toBe(false);
   });
 
+  it('does not count what the import changes in the settings of the baseplate', () => {
+    const shared = createTestLayout({
+      baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, magnetCrushRibs: false },
+    });
+    useSharedPreviewStore.getState().setSharedLayoutPreview(shared, 'Workbench');
+    useLayoutStore.getState().importLayout(shared, SHARED_PREVIEW_ID, 'init');
+    expect(layoutRevision(useLayoutStore.getState().layout)).not.toBe(layoutRevision(shared));
+    expect(previewEdited()).toBe(false);
+
+    edit(useLayoutStore.getState().layout);
+    expect(previewEdited()).toBe(true);
+  });
+
   it('ignores the layouts of the library', () => {
     edit(open());
     useLayoutStore.setState({ activeLayoutId: useLayoutStore.getInitialState().activeLayoutId });
@@ -48,11 +63,11 @@ describe('previewEdited', () => {
 });
 
 describe('dropPreviewEdits', () => {
-  it('holds for the open preview only', () => {
+  it('holds for the edits made so far only', () => {
     edit(open());
     dropPreviewEdits();
     expect(previewEdited()).toBe(false);
-    edit(open());
+    edit(useLayoutStore.getState().layout);
     expect(previewEdited()).toBe(true);
   });
 });
