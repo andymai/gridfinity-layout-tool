@@ -507,8 +507,8 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
 
   const migrated = withClampedDraftAngles<BinParams>({
     ...DEFAULT_BIN_PARAMS,
-    // The lines below replace each raw value in here, except those of the fields
-    // in `STORED_AS_IS` (`paramMigrationKeys.ts`) and of keys the type does not name.
+    // Only the fields in `STORED_AS_IS` (`paramMigrationKeys.ts`), and keys that the
+    // type does not name, load from here. Every other field has a line of its own below.
     ...rest,
     pullTab: params.pullTab ? resolvePullTab(params.pullTab) : undefined,
     style,

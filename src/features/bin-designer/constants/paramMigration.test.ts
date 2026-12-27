@@ -3042,15 +3042,25 @@ describe('migrateParams - recorded output', () => {
   });
 });
 
-/** The type check proves that each field is in one list. This proves that it is in the right one. */
+/**
+ * The type check proves that each field is in one list. A stored `null` shows
+ * which list is right: it comes back only when a field has no line of its own.
+ */
 describe('migrateParams - how each field is read', () => {
-  const loadNull = (key: keyof BinParams): unknown => migrateParams({ [key]: null })[key];
+  const load = (key: keyof BinParams, stored: unknown): unknown =>
+    migrateParams({ [key]: stored })[key];
 
-  it.each(HANDLED_KEYS)('decides what a damaged %s becomes', (key) => {
-    expect(loadNull(key)).not.toBeNull();
+  it.each(HANDLED_KEYS)('replaces a null %s', (key) => {
+    expect(load(key, null)).not.toBeNull();
   });
 
-  it.each(STORED_AS_IS)('keeps the stored %s', (key) => {
-    expect(loadNull(key)).toBeNull();
+  it.each(STORED_AS_IS)('keeps a null %s', (key) => {
+    expect(load(key, null)).toBeNull();
+  });
+
+  // A line with only `?? default` passes the test above and still loads junk raw.
+  it('loads a value of the wrong type raw only for style and inserts', () => {
+    const junk = ['junk'];
+    expect(HANDLED_KEYS.filter((key) => load(key, junk) === junk)).toEqual(['style', 'inserts']);
   });
 });

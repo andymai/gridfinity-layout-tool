@@ -11,7 +11,11 @@
 import type { Assert, KeysMatch } from '@/shared/schema/assert';
 import type { BinParams } from '../types';
 
-/** `migrateParams` sets these itself: it completes, clamps or drops what is stored. */
+/**
+ * `migrateParams` has a line of its own for each of these. That line does not
+ * always check the value: `style` and `inserts` get a default only when nothing
+ * or `null` is stored, and any other damaged value loads raw.
+ */
 export const HANDLED_KEYS = [
   'base',
   'style',
@@ -49,8 +53,8 @@ export const HANDLED_KEYS = [
 ] as const;
 
 /**
- * These load with the value that is stored, on purpose. `overhang` is one of
- * them, but a wall that leans gets its angles and flare corrected afterwards.
+ * `...rest` loads these with the value that is stored, on purpose. `overhang` is
+ * one of them, but a wall that leans gets its angles and flare corrected afterwards.
  */
 export const STORED_AS_IS = [
   'width',
