@@ -5482,6 +5482,8 @@ const en: Record<string, string> = {
   'binDesigner.tags.editAction': 'Edit tags',
   'binDesigner.tags.editForDesign': 'Edit tags for {name}',
   'binDesigner.tags.save': 'Save',
+  'binDesigner.tags.saveFailed_one': 'Could not save the tags of {count} design',
+  'binDesigner.tags.saveFailed_other': 'Could not save the tags of {count} designs',
   'binDesigner.tags.filterLabel': 'Filter by tag',
   'binDesigner.tags.clearFilter': 'Clear filters',
 
@@ -5577,6 +5579,8 @@ const en: Record<string, string> = {
   'binDesigner.bulk.tagApply': 'Add tags',
   'binDesigner.bulk.toastDeleted_one': 'Deleted {count} design',
   'binDesigner.bulk.toastDeleted_other': 'Deleted {count} designs',
+  'binDesigner.bulk.toastDeleteFailed_one': 'Could not delete {count} design',
+  'binDesigner.bulk.toastDeleteFailed_other': 'Could not delete {count} designs',
   'binDesigner.bulk.toastTagged_one': 'Tagged {count} design',
   'binDesigner.bulk.toastTagged_other': 'Tagged {count} designs',
   'binDesigner.bulk.toastExported_one': 'Exported {count} design',
