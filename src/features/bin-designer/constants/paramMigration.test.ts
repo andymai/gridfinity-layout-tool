@@ -3063,3 +3063,37 @@ describe('migrateParams - how each field is read', () => {
     expect(HANDLED_KEYS.filter((key) => load(key, junk) === junk)).toEqual(['style', 'inserts']);
   });
 });
+
+describe('migrateParams - overhang', () => {
+  const overhangOf = (stored: unknown): BinParams['overhang'] =>
+    migrateParams({ overhang: stored } as Partial<BinParams>).overhang;
+
+  it.each([
+    [{}, { left: 0, right: 0, front: 0, back: 0 }],
+    [
+      { enabled: true, left: 2 },
+      { enabled: true, left: 2, right: 0, front: 0, back: 0 },
+    ],
+    [{ left: null }, { left: 0, right: 0, front: 0, back: 0 }],
+    [
+      { left: Number.NaN, right: 'x', front: 1, back: Infinity },
+      { left: 0, right: 0, front: 1, back: 0 },
+    ],
+  ])('sets each absent or broken side of %j to 0', (stored, expected) => {
+    expect(overhangOf(stored)).toEqual(expected);
+  });
+
+  it.each([[[]], [7], ['wide'], [null]])('reads an overhang of %j as no overhang', (stored) => {
+    expect(migrateParams({ overhang: stored } as unknown as Partial<BinParams>)).toEqual(
+      migrateParams({})
+    );
+  });
+
+  it('keeps an overhang with four finite sides as it is', () => {
+    const stored = { left: 1.5, right: 0, front: 2, back: 0.5, feet: true };
+    const migrated = overhangOf(stored);
+
+    expect(migrated).toEqual(stored);
+    expect(migrated).not.toHaveProperty('enabled');
+  });
+});

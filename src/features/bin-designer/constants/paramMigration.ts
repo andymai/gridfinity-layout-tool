@@ -21,6 +21,7 @@ import type {
   FloorPatternConfig,
   Cutout,
   HandleCutoutShape,
+  OverhangConfig,
   WallConfig,
 } from '../types';
 import {
@@ -630,9 +631,28 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     ...(rawSplitToFitBed === false ? { splitToFitBed: false } : {}),
     ...(isSplitMode(rawSplitMode) ? { splitMode: rawSplitMode } : {}),
     slant: migrateSlant((rest as Record<string, unknown>).slant),
+    overhang: migrateOverhang(rest.overhang),
     ...optionalLabelList(rawLabelList),
   });
   return withStoreSyncs(migrated);
+}
+
+function migrateOverhang(raw: unknown): OverhangConfig | undefined {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    return DEFAULT_BIN_PARAMS.overhang;
+  }
+  const stored = raw as Record<string, unknown>;
+  const side = (key: 'left' | 'right' | 'front' | 'back'): number => {
+    const value = stored[key];
+    return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+  };
+  return {
+    ...(stored as Partial<OverhangConfig>),
+    left: side('left'),
+    right: side('right'),
+    front: side('front'),
+    back: side('back'),
+  };
 }
 
 function optionalLabelList(raw: unknown): Pick<BinParams, 'labelList'> {

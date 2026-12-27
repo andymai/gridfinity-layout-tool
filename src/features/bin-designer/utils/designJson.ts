@@ -180,8 +180,12 @@ export function parseDesignJSON(json: string, t: TFunction): ParseDesignResult {
     return { design: null, errors };
   }
 
-  // Apply migration for backward compatibility
-  const migratedParams = migrateParams(data.params as Partial<BinParams>);
+  let migratedParams: BinParams;
+  try {
+    migratedParams = migrateParams(data.params as Partial<BinParams>);
+  } catch {
+    return { design: null, errors: [t('binDesigner.designJson.error.missingParams')] };
+  }
 
   return {
     design: {

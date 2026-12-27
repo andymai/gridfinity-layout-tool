@@ -253,4 +253,35 @@ describe('parseDesignJSON', () => {
     expect(result.design).not.toBeNull();
     expect(result.errors).toHaveLength(0);
   });
+
+  describe('a params field that migration cannot read', () => {
+    const minimalParams = {
+      width: 2,
+      depth: 2,
+      height: 3,
+      gridUnitMm: 42,
+      heightUnitMm: 7,
+      wallThickness: 1.2,
+      style: 'standard',
+      base: { style: 'standard', stackingLip: true },
+      compartments: { cols: 1, rows: 1, thickness: 1.2, cells: [0] },
+    };
+
+    it.each([
+      ['a null cutout', { cutouts: [null] }],
+      ['a number color', { featureColors: { body: 7 } }],
+    ])('returns the missing params error for %s', (_label, broken) => {
+      const data = {
+        type: 'gridfinity-bin-design',
+        version: '1.0',
+        name: 'Broken',
+        params: { ...minimalParams, ...broken },
+      };
+
+      const result = parseDesignJSON(JSON.stringify(data), t);
+
+      expect(result.design).toBeNull();
+      expect(result.errors).toEqual([t('binDesigner.designJson.error.missingParams')]);
+    });
+  });
 });
