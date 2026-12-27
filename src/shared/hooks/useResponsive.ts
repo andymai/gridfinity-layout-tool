@@ -92,8 +92,11 @@ function getSnapshot(): ResponsiveState {
 
 /**
  * Hook for responsive breakpoint detection and touch capability.
- * Every consumer shares one set of window listeners and one state object.
- * Breakpoint changes apply at once. Resize events are debounced to improve INP.
+ * Every consumer shares one state object and one set of window listeners, which
+ * the first one to mount adds and the last one to unmount removes.
+ * Breakpoint changes apply at once. During a resize, `viewportWidth` and
+ * `viewportHeight` can be `RESIZE_DEBOUNCE_MS` behind the window, also for a
+ * component that mounts then.
  */
 export function useResponsive(): ResponsiveState {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
