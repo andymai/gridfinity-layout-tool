@@ -1,0 +1,19 @@
+apps/docs/settings/keyboard-and-command-palette.md
+  s_bcf8548eff3923::t_54985428082ff4 92,94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0ebc60c316419c39ad08cd7ac58b4674ad6666d0",
+  "prompts": {},
+  "sessions": {
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
