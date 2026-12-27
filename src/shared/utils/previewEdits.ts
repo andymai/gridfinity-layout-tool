@@ -1,5 +1,6 @@
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { layoutRevision } from '@/core/cqrs/changeSet/revision';
+import { layoutInvalidOperation } from '@/core/result';
 import { useLayoutStore } from '@/core/store/layout';
 import { asImported } from '@/core/store/layout/coreActions';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
@@ -26,9 +27,54 @@ export function previewEdited(): boolean {
   return layout.name !== opened.name || layoutRevision(layout) !== layoutRevision(opened);
 }
 
-/** The person agreed to lose the edits made so far, so the browser need not ask again. A later edit counts. */
-export function dropPreviewEdits(): void {
-  dropped = useLayoutStore.getState().layout;
+/**
+ * Whether another layout may take the place of the open one. It asks first when that
+ * drops edits of the preview. A new question answers an older one with no.
+ */
+export async function mayLeavePreview(): Promise<boolean> {
+  if (!previewEdited()) return true;
+  useSharedPreviewStore.getState().leaveQuestion?.(false);
+  return new Promise((resolve) => {
+    useSharedPreviewStore.setState({
+      leaveQuestion: (leave) => {
+        useSharedPreviewStore.setState({ leaveQuestion: null });
+        resolve(leave);
+      },
+    });
+  });
+}
+
+/** What a switch answers when the person keeps the open preview: not a failure to report. */
+export const PREVIEW_KEPT = layoutInvalidOperation(
+  'leavePreview',
+  'The reader kept the open layout, because it has changes that are not saved.'
+);
+
+/**
+ * The person agreed to lose the edits in `layout`, so the browser need not ask again.
+ * A later edit counts.
+ */
+export function dropPreviewEdits(layout: Layout = useLayoutStore.getState().layout): void {
+  dropped = layout;
+}
+
+/**
+ * Runs `leave`, which opens another layout. The edits in `layout` count as dropped
+ * only while it runs, so a later edit still asks, and so does the next way out after
+ * a failure. Pass the layout that the person agreed about when work came in between.
+ */
+export async function withEditsDropped<T>(leave: () => Promise<T>, layout?: Layout): Promise<T> {
+  dropPreviewEdits(layout);
+  try {
+    return await leave();
+  } finally {
+    dropped = null;
+  }
+}
+
+/** Runs `leave` when `mayLeavePreview` allows it, and answers `kept` when it does not. */
+export async function leavingPreview<T>(leave: () => Promise<T>, kept: T): Promise<T> {
+  return (await mayLeavePreview()) ? withEditsDropped(leave) : kept;
 }
 
 /**

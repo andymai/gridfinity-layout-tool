@@ -5109,6 +5109,7 @@
   "layouts.copyName": "{name} (사본)",
   "layouts.importedName": "{name} (가져옴)",
   "share.banner.discardMessage": "변경한 내용이 모두 사라집니다. 이전 레이아웃으로 돌아갑니다.",
+  "share.banner.leaveMessage": "\"{name}\"의 변경 사항이 저장되지 않았습니다. 다른 레이아웃을 열면 사라집니다.",
   "share.banner.discardTitle": "공유된 레이아웃을 버릴까요?",
   "share.banner.discarded": "공유된 레이아웃을 버렸습니다",
   "share.banner.noLipDesignName": "{width} × {depth} × {height} 수납통, 립 없음",

@@ -1056,6 +1056,8 @@ const en: Record<string, string> = {
   'share.banner.discardTitle': 'Discard shared layout?',
   'share.banner.discardMessage':
     "Any changes you made will be lost. You'll return to your previous layout.",
+  'share.banner.leaveMessage':
+    'Your changes to "{name}" are not saved. They will be lost when you open another layout.',
   'share.banner.discardConfirm': 'Discard',
   'share.banner.keepViewing': 'Keep viewing',
   'share.banner.viewingLayout': 'Viewing "{name}"',

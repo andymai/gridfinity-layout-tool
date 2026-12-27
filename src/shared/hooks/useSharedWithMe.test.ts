@@ -6,7 +6,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useToastStore } from '@/core/store/toast';
-import { createDefaultLayout } from '@/core/constants';
+import { createDefaultLayout, SHARED_PREVIEW_ID } from '@/core/constants';
 import type { SharedWithMeEntry, Layout } from '@/core/types';
 import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type * as Storage from '@/core/storage';
@@ -207,6 +207,78 @@ describe('useSharedWithMe', () => {
       expect(restoreSharedDesigns).toHaveBeenCalledWith('share-abc123', shared, linkedDesigns);
       expect(useLayoutStore.getState().layout.bins[0]?.linkedDesignId).toBe('design_shared_1');
       expect(useSharedPreviewStore.getState().sharedPreview?.designIds).toEqual(designIds);
+    });
+
+    it('keeps an edited preview that the person does not want to lose', async () => {
+      const open = { ...createDefaultLayout(), name: 'Bench' };
+      useSharedPreviewStore.getState().setSharedLayoutPreview(open, 'Bench');
+      useLayoutStore.setState({
+        activeLayoutId: SHARED_PREVIEW_ID,
+        layout: { ...open, bins: createTestLayout().bins },
+      });
+      const entry = createTestEntry();
+      useSharedWithMeStore.setState({ entries: [entry], isLoaded: true });
+      mockFetchShare.mockResolvedValue({
+        ok: true,
+        value: {
+          layout: createTestLayout(),
+          metadata: {
+            authorName: 'Test Author',
+            permission: 'view',
+            createdAt: '2025-01-01T00:00:00.000Z',
+            lastUpdatedAt: '2025-01-01T00:00:00.000Z',
+          },
+          linkedDesigns: [{ id: 'design-1', name: 'Pens' }],
+        },
+      });
+      vi.mocked(restoreSharedDesigns).mockClear();
+      const { result } = renderHook(() => useSharedWithMe());
+
+      for (const leave of [false, true]) {
+        await act(async () => {
+          const opening = result.current.openSharedLayout(entry);
+          await vi.waitFor(() =>
+            expect(useSharedPreviewStore.getState().leaveQuestion).not.toBeNull()
+          );
+          useSharedPreviewStore.getState().leaveQuestion?.(leave);
+          expect(await opening).toBe(leave);
+        });
+        expect(result.current.status).toBe('idle');
+        expect(useLayoutStore.getState().layout.name).toBe(leave ? 'Shared Test Layout' : 'Bench');
+        // It stores the designs of the share in the library.
+        expect(restoreSharedDesigns).toHaveBeenCalledTimes(leave ? 1 : 0);
+      }
+    });
+
+    it('keeps an edit that lands while the designs of the share are stored', async () => {
+      const bench = { ...createDefaultLayout(), name: 'Bench' };
+      useSharedPreviewStore.getState().setSharedLayoutPreview(bench, 'Bench');
+      useLayoutStore.setState({ activeLayoutId: SHARED_PREVIEW_ID, layout: bench });
+      mockFetchShare.mockResolvedValue({
+        ok: true,
+        value: {
+          layout: createTestLayout(),
+          metadata: {
+            authorName: 'Test Author',
+            permission: 'view',
+            createdAt: '2025-01-01T00:00:00.000Z',
+            lastUpdatedAt: '2025-01-01T00:00:00.000Z',
+          },
+          linkedDesigns: [{ id: 'design-1', name: 'Pens' }],
+        },
+      });
+      vi.mocked(restoreSharedDesigns).mockImplementationOnce((_id, layout) => {
+        useLayoutStore.setState({ layout: { ...bench, name: 'Later' } });
+        return Promise.resolve({ layout, designIds: {} });
+      });
+      const entry = createTestEntry();
+      useSharedWithMeStore.setState({ entries: [entry], isLoaded: true });
+      const { result } = renderHook(() => useSharedWithMe());
+      await act(async () => {
+        expect(await result.current.openSharedLayout(entry)).toBe(false);
+      });
+      expect(result.current.status).toBe('idle');
+      expect(useLayoutStore.getState().layout.name).toBe('Later');
     });
 
     it('sets error state when offline', async () => {

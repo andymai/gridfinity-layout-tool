@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { GlobalSettingsModal } from '@/shell/Modals/SettingsModal/GlobalSettingsModal';
 import { useProposalReviewRoute } from '@/shell/AskAi/useProposalReviewRoute';
-import { HalfGridModeBlockedHost, LayoutConflictHost } from '@/shell/Modals';
+import { HalfGridModeBlockedHost, LayoutConflictHost, PreviewLeaveDialog } from '@/shell/Modals';
 import {
   queueLibraryWrite,
   withOpenEntry,
@@ -509,6 +509,8 @@ export default function App() {
       {askAi.mount}
       {/* Outside routeContent: a conflict can start on any route, and the autosave waits for this dialog. */}
       <LayoutConflictHost />
+      {/* A switch can start on any route, also from the designer. */}
+      <PreviewLeaveDialog />
       {/* The only reader of liveMessage. It stays outside routeContent so that
           every shell tree and route has exactly one. */}
       <LiveRegion />
