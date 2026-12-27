@@ -19,7 +19,12 @@ import type * as ServerEvents from '../../_lib/serverEvents';
 import { createSyncRedis } from '../../_lib/testing/syncRedis.js';
 import { deleteBlob, putJson } from '../../_lib/blobStore';
 import { getSessionCookieName } from '../../_lib/cookies';
-import { accountDeletionKey, sessionKey, userIndexKey } from '../../_lib/redisKeys';
+import {
+  accountDeletionKey,
+  sessionKey,
+  userIndexKey,
+  userIndexUpdatedAtKey,
+} from '../../_lib/redisKeys';
 
 const blobStore = new Map<string, unknown>();
 
@@ -839,6 +844,7 @@ describe('id validation', () => {
 describe('an account that is deleted while a request writes', () => {
   const PATH = 'users/user-1/layouts/fake-item-1.json';
   const INDEX = userIndexKey('user-1', 'layouts');
+  const UPDATED_AT = userIndexUpdatedAtKey('user-1');
 
   /** What `DELETE /api/sync/account` does first. */
   function startDeletion(): void {
@@ -874,6 +880,7 @@ describe('an account that is deleted while a request writes', () => {
     expect(res._status).toBe(401);
     expect(blobStore.has(PATH)).toBe(false);
     expect(mockRedis.hashes.has(INDEX)).toBe(false);
+    expect(mockRedis.store.has(UPDATED_AT)).toBe(false);
     expect(recordSyncCommit).not.toHaveBeenCalled();
   });
 
@@ -892,6 +899,7 @@ describe('an account that is deleted while a request writes', () => {
 
     expect(res._status).toBe(401);
     expect(mockRedis.hashes.has(INDEX)).toBe(false);
+    expect(mockRedis.store.has(UPDATED_AT)).toBe(false);
   });
 
   it('leaves no record of a late delete of an item that the account never had', async () => {
@@ -901,6 +909,7 @@ describe('an account that is deleted while a request writes', () => {
 
     expect(res._status).toBe(401);
     expect(mockRedis.hashes.has(INDEX)).toBe(false);
+    expect(mockRedis.store.has(UPDATED_AT)).toBe(false);
   });
 
   it('keeps a save when the person only signed out', async () => {
@@ -911,6 +920,7 @@ describe('an account that is deleted while a request writes', () => {
     expect(res._status).toBe(200);
     expect(blobStore.has(PATH)).toBe(true);
     expect(mockRedis.hashes.get(INDEX)?.has('fake-item-1')).toBe(true);
+    expect(mockRedis.store.has(UPDATED_AT)).toBe(true);
   });
 
   it('keeps a save of somebody who signed in again right after the deletion', async () => {

@@ -29,7 +29,12 @@ import { checkRateLimit, getRedis } from '../../_lib/rateLimit.js';
 import { isAccountDeletedMeanwhile } from '../../_lib/accountDeletion.js';
 import { requireSession } from '../../_lib/session.js';
 import { deleteBlob, getTaggedJson, holdsJson, putJson } from '../../_lib/blobStore.js';
-import { syncItemBlobPath, userIndexKey, type SyncItemKind } from '../../_lib/redisKeys.js';
+import {
+  syncItemBlobPath,
+  userIndexKey,
+  userIndexUpdatedAtKey,
+  type SyncItemKind,
+} from '../../_lib/redisKeys.js';
 import { getEntry, tombstone, upsertEntry, type IndexEntry } from '../../_lib/userIndex.js';
 import { checkQuota } from '../../_lib/quota.js';
 import { compareForTiebreaker } from '../../_lib/lwwTiebreaker.js';
@@ -196,6 +201,9 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
   ): Promise<boolean> {
     if (!(await isAccountDeletedMeanwhile(redis, req, userId))) return false;
     await redis.hdel(userIndexKey(userId, config.kind), id);
+    // The write set it again. Without it, the manifest answers in full instead of 304, so
+    // no device that signed in since keeps the entry.
+    await redis.del(userIndexUpdatedAtKey(userId));
     await deleteBlob(blobPath(userId, id));
     sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Session expired');
     return true;
