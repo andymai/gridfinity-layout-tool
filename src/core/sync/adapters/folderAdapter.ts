@@ -1,5 +1,5 @@
 import { queueLibraryWrite, useLibraryStore } from '@/core/store';
-import { comesFromStorage } from '@/core/store/library';
+import { isStoredSave } from '@/core/store/library';
 import { FOLDER_KINDS } from '@/core/types';
 import type { FolderKind, LayoutFolder, LayoutLibrary } from '@/core/types';
 import { liftContents, loadLibraryAsync, wouldLoop } from '@/core/storage';
@@ -143,7 +143,7 @@ export const folderAdapter: FolderAdapter = {
     return useLibraryStore.subscribe((state) => {
       const next = snapshot(state.library);
       for (const change of diff(prev, next)) {
-        if (suppressed.has(change.id) || comesFromStorage(change.id)) continue;
+        if (suppressed.has(change.id) || isStoredSave(change)) continue;
         listener(change);
       }
       prev = next;

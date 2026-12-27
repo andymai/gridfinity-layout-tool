@@ -95,6 +95,14 @@ describe('designAdapter.get', () => {
   });
 });
 
+it.each(['get', 'preparePush'] as const)(
+  '%s rejects when storage cannot be read, so that the edit stays queued',
+  async (read) => {
+    loadDesignMock.mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
+    await expect(designAdapter[read]?.('d1')).rejects.toThrow('loadDesign failed for d1');
+  }
+);
+
 describe('designAdapter kinds that stay local', () => {
   function toolRackDesign(id: string): SavedDesign {
     const base = savedDesign(id, '2026-04-01T00:00:00.000Z', 'Rack');

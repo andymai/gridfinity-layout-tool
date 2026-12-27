@@ -311,7 +311,7 @@ describe('folderAdapter.subscribe', () => {
     expect(seen).toHaveLength(3);
   });
 
-  it('leaves out what comes from storage, and goes on from it', () => {
+  it('leaves out the saves that come from storage, and goes on from them', () => {
     const seen: AdapterChange[] = [];
     const unsubscribe = folderAdapter.subscribe((c) => seen.push(c));
     const { library } = useLibraryStore.getState();
@@ -319,10 +319,10 @@ describe('folderAdapter.subscribe', () => {
 
     setStoredLibrary({ ...library, folders: stored });
     setFolders(stored);
-    expect(seen).toEqual([]);
+    expect(seen.map(({ kind, id }) => `${kind}:${id}`)).toEqual(['delete:folder_1_a']);
 
     setFolders([folder('folder_2_b', 1500), folder('folder_3_c', 1700)]);
-    expect(seen).toEqual([{ kind: 'put', id: 'folder_3_c', modifiedAt: 1700 }]);
+    expect(seen.slice(1)).toEqual([{ kind: 'put', id: 'folder_3_c', modifiedAt: 1700 }]);
     unsubscribe();
   });
 });

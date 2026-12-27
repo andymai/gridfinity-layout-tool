@@ -242,7 +242,11 @@ export function setStoredLibrary(library: LayoutLibrary, isOwn: OwnChange = () =
   }
 }
 
-/** For a subscriber of the library store: whether the change it hears of brings `id` from storage. */
-export function comesFromStorage(id: string): boolean {
-  return ownInStored !== null && !ownInStored(id);
+/**
+ * For a subscriber of the library store: whether the change it hears of is a save
+ * that came from storage. Not so for a deletion, which each tab sends: one that
+ * got lost with its tab would bring the item back from the account.
+ */
+export function isStoredSave({ kind, id }: { kind: 'put' | 'delete'; id: string }): boolean {
+  return kind === 'put' && ownInStored !== null && !ownInStored(id);
 }

@@ -538,17 +538,17 @@ describe('layoutAdapter.subscribe', () => {
     expect(events).toEqual([]);
   });
 
-  it('leaves out what comes from storage, and goes on from it', () => {
+  it('leaves out the saves that come from storage, and goes on from them', () => {
     const events: AdapterChange[] = [];
     const unsubscribe = layoutAdapter.subscribe((c) => events.push(c));
     const { library } = useLibraryStore.getState();
 
     setStoredLibrary({ ...library, entries: [entry('lay-2', 2000), entry('lay-3', 3000)] });
     setLibrary([entry('lay-2', 2000), entry('lay-3', 3000)]);
-    expect(events).toEqual([]);
+    expect(events.map(({ kind, id }) => `${kind}:${id}`)).toEqual(['delete:lay-1']);
 
     setLibrary([entry('lay-2', 2000), entry('lay-3', 4000)]);
-    expect(events).toEqual([{ kind: 'put', id: 'lay-3', modifiedAt: 4000 }]);
+    expect(events.slice(1)).toEqual([{ kind: 'put', id: 'lay-3', modifiedAt: 4000 }]);
     unsubscribe();
   });
 

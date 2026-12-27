@@ -10,6 +10,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type * as VercelBlob from '@vercel/blob';
+import { fakeLocks } from '@/test/mocks/locks';
 import { createSyncRedis } from '../../../api/_lib/testing/syncRedis';
 import folderHandler from '../../../api/sync/folders/[id]';
 import manifestHandler from '../../../api/sync/manifest';
@@ -49,6 +50,10 @@ const net = {
   clientReadsMark: true,
   /** What stops each upload: no network, or the status that the server answers. */
   uploadsFail: null as 'offline' | number | null,
+  /** No request gets an answer, a pull included. */
+  isGone: false,
+  /** How long an upload prepares after it read the item, as with a large mesh file. */
+  prepareMs: 0,
   /** The uploads that the tabs started, with the ones that failed. */
   uploads: 0,
 };
@@ -120,6 +125,7 @@ async function request(url: string, init: RequestInit): Promise<Response> {
     setHeader: (name: string, value: string) => (headers.set(name, value), res),
   };
   const method = init.method ?? 'GET';
+  if (net.isGone) throw new TypeError('Failed to fetch');
   if (method === 'PUT') net.uploads += 1;
   if (method === 'PUT' && net.uplinkMs > 0) {
     await new Promise((resolve) => setTimeout(resolve, net.uplinkMs));
@@ -156,6 +162,8 @@ interface Device {
   readonly storage: IDBFactory;
   /** Carries the messages between the tabs of this device only. */
   readonly channel: typeof BroadcastChannel | undefined;
+  /** Shows the tabs of this device who still sends. */
+  readonly locks: Pick<ReturnType<typeof fakeLocks>, 'request' | 'query'> | undefined;
   /** What the layout, design and baseplate adapters do. The folder adapter takes every copy. */
   readonly keepsNewer: boolean;
   saved: SyncableItem<Folder> | null;
@@ -168,6 +176,11 @@ function adapterFor(
   return {
     list: async () => (device.saved ? [device.saved] : []),
     get: async () => device.saved,
+    preparePush: async () => {
+      const item = device.saved;
+      if (net.prepareMs > 0) await new Promise((resolve) => setTimeout(resolve, net.prepareMs));
+      return item ? { status: 'send', item } : { status: 'skip' };
+    },
     applyRemote: async (item, onKeptLocal) => {
       if (device.keepsNewer && device.saved && device.saved.modifiedAt > item.modifiedAt) {
         onKeptLocal?.();
@@ -199,10 +212,27 @@ interface Tab {
   readonly close: () => Promise<void>;
 }
 
+/** The browser gives up the locks of a tab with the tab. */
+function withdrawable(locks: Device['locks']): {
+  readonly locks: Device['locks'];
+  readonly giveUp: () => void;
+} {
+  let giveUp = (): void => undefined;
+  const left = new Promise<void>((resolve) => (giveUp = resolve));
+  const request = (name: string, options: LockOptions, run: () => Promise<unknown>) =>
+    locks?.request(name, options, () => Promise.race([run(), left]));
+  return { locks: locks && { ...locks, request: request as typeof locks.request }, giveUp };
+}
+
 async function openTab(device: Device): Promise<Tab> {
   vi.resetModules();
   vi.stubGlobal('indexedDB', device.storage);
   vi.stubGlobal('BroadcastChannel', device.channel);
+  const closed = withdrawable(device.locks);
+  // Each engine takes it at its start.
+  if (closed.locks)
+    Object.defineProperty(navigator, 'locks', { value: closed.locks, configurable: true });
+  else Reflect.deleteProperty(navigator, 'locks');
   const engine = await import('./engine');
   const poller = await import('./poller');
   const { useSyncStatusStore } = await import('./status');
@@ -245,9 +275,13 @@ async function openTab(device: Device): Promise<Tab> {
     },
     events,
     pending: async () => (await outbox.getAll()).length,
-    leave: () => engine.stop(),
+    leave: () => {
+      closed.giveUp();
+      return engine.stop();
+    },
     close: async () => {
       offStatus();
+      closed.giveUp();
       await engine.stop();
       await outbox.clearAll();
       outbox.__resetForTests();
@@ -273,7 +307,7 @@ function newDevice(keepsNewer = false): Device {
       super(`${name} of device ${device}`);
     }
   };
-  return { storage: new IDBFactory(), channel, keepsNewer, saved: null };
+  return { storage: new IDBFactory(), channel, locks: fakeLocks(), keepsNewer, saved: null };
 }
 
 function edit(device: Device, change: Partial<Folder>): void {
@@ -318,6 +352,8 @@ beforeEach(() => {
     cdnSendsTag: true,
     clientReadsMark: true,
     uploadsFail: null,
+    isGone: false,
+    prepareMs: 0,
     uploads: 0,
   });
   vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) =>
@@ -329,6 +365,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   for (const tab of opened.splice(0)) await tab.close();
+  Reflect.deleteProperty(navigator, 'locks');
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -394,7 +431,7 @@ describe('the status of a tab while another one uploads', () => {
   it('says that a change waits, after a failed upload and after a pull that works', async () => {
     net.uploadsFail = 'offline';
     const [saving, idle] = await editInOneOfTwo();
-    const failed = { state: 'error', pendingCount: 1, lastError: 'drain: Failed to fetch' };
+    const failed = { state: 'offline', pendingCount: 1, lastError: 'Failed to fetch' };
     expect(saving.status()).toEqual(failed);
     expect(idle.status()).toEqual(failed);
 
@@ -402,8 +439,8 @@ describe('the status of a tab while another one uploads', () => {
     await idle.pull();
     expect(idle.status()).toMatchObject(WAITS);
 
-    await saving.flush();
-    await pass(300);
+    // The saving tab tries again a second after the failure.
+    await pass(1_500);
     expect(idle.status()).toEqual(SYNCED);
     expect(replies).toEqual(['PUT 200']);
   });
@@ -488,7 +525,97 @@ describe('an upload that a closed tab left in the outbox', () => {
   });
 });
 
+describe('an upload that takes long', () => {
+  async function expectSentOnce(tabs: Tab[]): Promise<void> {
+    expect(net.uploads).toBe(1);
+    expect(replies).toEqual(['PUT 200']);
+    for (const tab of tabs) {
+      expect(tab.events).toEqual([]);
+      expect(tab.status()).toEqual(SYNCED);
+    }
+  }
+
+  it('stays the only one while both tabs are open', async () => {
+    net.uplinkMs = 20_000;
+    const tabs = await editInOneOfTwo();
+    await pass(17_000);
+    expect(tabs[1].status()).toMatchObject(WAITS);
+
+    await pass(10_000);
+    await expectSentOnce(tabs);
+  });
+
+  it('stays the only one when the other tab comes to the front', async () => {
+    net.uplinkMs = 20_000;
+    const tabs = await editInOneOfTwo();
+    await tabs[1].pull();
+    await pass(27_000);
+    await expectSentOnce(tabs);
+  });
+
+  it('is not sent as an old copy by the other tab after a new edit', async () => {
+    net.prepareMs = 8_000;
+    const device = newDevice(true);
+    const [saving, idle] = await editInOneOfTwo(device);
+    await pass(10_000);
+    net.prepareMs = 0;
+    edit(device, { name: 'Garage shelf' });
+    saving.report();
+    await pass(20_000);
+
+    expect(replies).toEqual(['PUT 200', 'PUT 200']);
+    expect(idle.events).toEqual([]);
+    expect(onServer().name).toBe('Garage shelf');
+  });
+
+  it('is taken over from a tab that closed after the other one saw it send', async () => {
+    net.uplinkMs = 20_000;
+    const [saving, idle] = await editInOneOfTwo();
+    await pass(8_000);
+    await saving.leave();
+    net.uplinkMs = 0;
+    await pass(8_000);
+
+    expect(idle.status()).toEqual(SYNCED);
+    expect(replies).toEqual(['PUT 200']);
+  });
+
+  it.each([
+    ['without locks', undefined],
+    [
+      'when the locks cannot be read',
+      { ...fakeLocks(), query: () => Promise.reject(new Error('no locks')) },
+    ],
+  ])('is taken over by the time alone %s', async (_name, locks) => {
+    net.uploadsFail = 503;
+    const [saving, idle] = await editInOneOfTwo({ ...newDevice(), locks });
+    await saving.leave();
+    net.uploadsFail = null;
+    await pass(10_000);
+
+    expect(idle.status()).toEqual(SYNCED);
+    expect(replies).toEqual(['PUT 200']);
+  });
+});
+
 describe('an upload that fails while both tabs stay open', () => {
+  it('leaves the status offline in the tab that pulled in vain', async () => {
+    const device = newDevice();
+    const [saving, idle] = await openTabs(device, 2);
+    await pass(100);
+    net.isGone = true;
+    edit(device, { name: 'Garage' });
+    saving.report();
+    await pass(4_000);
+    await idle.pull();
+    expect(idle.status().state).toBe('offline');
+    const before = idle.states.length;
+    await pass(60_000);
+
+    expect(idle.states.slice(before)).not.toContain('error');
+    expect(idle.status().state).toBe('offline');
+  });
+
   it('is tried again by the tab that saved only', async () => {
     net.uploadsFail = 503;
     const [saving, idle] = await editInOneOfTwo();
@@ -504,11 +631,12 @@ describe('an upload that fails while both tabs stay open', () => {
     expect(idle.status()).toEqual(SYNCED);
   });
 
-  it('is not tried over and over without a network', async () => {
+  it('is tried again by that tab only without a network too', async () => {
     net.uploadsFail = 'offline';
     await editInOneOfTwo();
-    await pass(60_000);
-    expect(net.uploads).toBeLessThanOrEqual(2);
+    // After 1, 2, 4, 8 and 16 seconds.
+    await pass(35_000);
+    expect(net.uploads).toBe(6);
   });
 });
 

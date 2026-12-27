@@ -139,7 +139,7 @@ export async function enqueueUnlessNewer(input: EnqueueInput, listedAt: number):
   await tx.done;
 }
 
-function newEntry(input: EnqueueInput, now: number): OutboxEntry {
+export function newEntry(input: EnqueueInput, now: number): OutboxEntry {
   return {
     key: entryKey(input.kind, input.id),
     kind: input.kind,

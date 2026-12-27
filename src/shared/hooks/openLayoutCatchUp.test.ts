@@ -385,7 +385,7 @@ describe('catching up to another tab that saved the open layout', () => {
 
     afterEach(() => stop());
 
-    it('is nothing for the save, the new layout and the delete of another tab', async () => {
+    it('is the delete of another tab, and not its save and its new layout', async () => {
       const tab = await openStored();
       const added = expectOk(await createLayoutEntry(createDefaultLayout(), tab.other.library));
       useLibraryStore.getState().setLibrary(added.library);
@@ -402,7 +402,7 @@ describe('catching up to another tab that saved the open layout', () => {
         tab.id,
         made.layoutId,
       ]);
-      expect(changes).toEqual([]);
+      expect(changes).toEqual([`delete ${added.layoutId}`]);
     });
 
     it('is the edit that this tab saves right after it', async () => {
