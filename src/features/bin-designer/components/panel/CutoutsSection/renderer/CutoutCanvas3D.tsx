@@ -140,6 +140,7 @@ export interface CutoutCanvas3DProps {
   readonly ghostMarks?: GhostMarks | null;
   /** The board on screen, so the ghosts of one never fade out over the other. */
   readonly board?: CutoutTarget;
+  readonly onWebGLUnavailable?: () => void;
 }
 
 export function CutoutCanvas3D({
@@ -186,6 +187,7 @@ export function CutoutCanvas3D({
   sceneOverlay,
   ghostMarks = null,
   board = 'bin',
+  onWebGLUnavailable,
 }: CutoutCanvas3DProps) {
   const groupContext = useCutoutSelection((state) => state.groupContext);
   const binColor = usePreviewColor();
@@ -332,7 +334,7 @@ export function CutoutCanvas3D({
   }
 
   return (
-    <WebGLErrorBoundary>
+    <WebGLErrorBoundary onFallback={onWebGLUnavailable}>
       <Canvas
         orthographic
         frameloop="demand"

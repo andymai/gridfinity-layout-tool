@@ -13,7 +13,7 @@ import type * as PostHogModule from '@/shared/analytics/posthog';
 import { resetAllStores } from '@/test/testUtils';
 import type { CutoutCanvas3DProps } from '../panel/CutoutsSection/renderer';
 import type * as RendererModule from '@/features/bin-designer/components/panel/CutoutsSection/renderer';
-import { resetWebGLDetectionCacheForTests } from '@/shared/webgl/detectWebGL';
+import { detectWebGL, resetWebGLDetectionCacheForTests } from '@/shared/webgl/detectWebGL';
 import { CutoutWorkspace } from './CutoutWorkspace';
 import type * as InspectorDockModule from './InspectorDock';
 import type * as ShapeListModule from './ShapeList';
@@ -167,6 +167,32 @@ describe('CutoutWorkspace', () => {
       fireEvent.click(headerButton('Done'));
       expect(store().ui.cutoutEditorOpen).toBe(false);
       expect(ids()).toEqual(['a']);
+    });
+
+    it('leaves the drawing hint off an empty board', async () => {
+      openWith([]);
+
+      expect(await screen.findByText("Your browser couldn't load 3D rendering")).toBeVisible();
+      expect(screen.queryByText('Drag to draw a cutout shape')).toBeNull();
+    });
+  });
+
+  describe('when the canvas cannot get a context after the probe passed', () => {
+    beforeEach(() => {
+      realBoard.on = true;
+      resetWebGLDetectionCacheForTests();
+      detectWebGL();
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 400, 300)
+      );
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      realBoard.on = false;
+      vi.restoreAllMocks();
+      resetWebGLDetectionCacheForTests();
     });
 
     it('leaves the drawing hint off an empty board', async () => {
