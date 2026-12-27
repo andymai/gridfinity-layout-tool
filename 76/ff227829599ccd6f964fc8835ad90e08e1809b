@@ -1,0 +1,37 @@
+scripts/factory/queue.core.test.ts
+  s_bcf8548eff3923::t_8cfec5ad297523 10,565-597
+  s_bcf8548eff3923::t_a90e21e20109ff 598-599
+scripts/factory/factory.ts
+  s_bcf8548eff3923::t_46334ee196de35 11,24,914-929,952-954,957
+scripts/factory/workflows.test.ts
+  s_bcf8548eff3923::t_46334ee196de35 185
+  s_bcf8548eff3923::t_b9a76952aa579c 144-145,212,239-240,245
+  s_bcf8548eff3923::t_8cfec5ad297523 14-17,21-23,138-143,146-184,186-211,213-238,241-244
+  s_bcf8548eff3923::t_6c378b32e40cee 246-248
+.claude/skills/software-factory/SKILL.md
+  s_bcf8548eff3923::t_b9a76952aa579c 36
+scripts/factory/queue.core.ts
+  s_bcf8548eff3923::t_46334ee196de35 500-515
+.github/workflows/factory-intake.yml
+  s_bcf8548eff3923::t_46334ee196de35 63-64,66,77-87,91-92,108-112
+  s_bcf8548eff3923::t_b9a76952aa579c 67,88-90
+.github/workflows/factory-worker.yml
+  s_bcf8548eff3923::t_b9a76952aa579c 233
+  s_bcf8548eff3923::t_46334ee196de35 13-16,61,67,71,73,75,167,198-199,205,231-232,234-238,250,252,263-279,282,302,319-322
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "76ff227829599ccd6f964fc8835ad90e08e1809b",
+  "prompts": {},
+  "sessions": {
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
