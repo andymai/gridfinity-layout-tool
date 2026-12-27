@@ -38,6 +38,7 @@ import { applyOverrides } from '@/shared/utils/applyOverrides';
 import { nameAfterResize } from '@/shared/utils/sizeName';
 import { isoStampAfter } from '@/shared/utils/editStamp';
 import { sameJson } from '@/shared/utils/stableJson';
+import { forgetUnsaved } from '@/shared/pwa/saveBeforeReload';
 import { trackDesignCreated } from '@/shared/analytics/posthog';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
 import { announceSavedDesign, registeredCopy } from './announceDesign';
@@ -579,6 +580,7 @@ export async function deleteDesign(id: DesignId): Promise<Result<void, StorageEr
     }
 
     await db.delete(DESIGNS_STORE, id);
+    forgetUnsaved(`design:${id}`, `design-name:${id}`);
     // Versions are keyed to a design; left behind they are unreachable rows that
     // still occupy the store. Failure here must not fail the delete — the design
     // is already gone, and reporting an error would invite a retry that then

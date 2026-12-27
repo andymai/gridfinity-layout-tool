@@ -2,6 +2,7 @@ import { isOk, ok } from '@/core/result';
 import { designId } from '@/core/types';
 import type { DesignRenamer } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { designItem, inDesignOrder } from '@/features/bin-designer/hooks/designSaveGate';
 import { updateDesignName } from '@/features/bin-designer/storage/DesignerStorage';
 import {
   loadRegistry,
@@ -12,7 +13,9 @@ import {
 
 export const designRenamer: DesignRenamer = {
   rename: async (id, name, from) => {
-    const saved = await updateDesignName(designId(id), name, from);
+    const saved = await inDesignOrder(designItem(id), () =>
+      updateDesignName(designId(id), name, from)
+    );
     if (!isOk(saved)) return saved;
     if (saved.value.name !== name) return ok(false);
     // Undo reads the name back from the registry, so a design that it does not hold joins it.
