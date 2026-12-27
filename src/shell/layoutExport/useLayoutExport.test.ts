@@ -382,13 +382,16 @@ describe('useLayoutExport', () => {
     ]);
   });
 
-  it('keeps the message about a failed holder beside others that stay', async () => {
+  it('says in one message what is not in the ZIP, beside two others that stay', async () => {
     h.loadDesign.mockImplementation((id: string) =>
       Promise.resolve(id === 'd2' ? ok({ ...HOLDER, id: designId('d2') }) : design(id, 'Box'))
     );
     h.bridge.exportItem.mockRejectedValue(new Error('no solid'));
     h.bridge.exportBin.mockRejectedValue(new WorkerRequestError('crashed', 'KERNEL_CRASHED'));
-    useToastStore.getState().addToast({ message: 'Update ready', type: 'info', duration: 0 });
+    const action = { label: 'Reload', onClick: vi.fn() };
+    for (const message of ['Update ready', 'Layout not saved']) {
+      useToastStore.getState().addToast({ message, type: 'info', duration: 0, action });
+    }
     const { result } = renderHook(() => useLayoutExport());
 
     await result.current.exportLayout('stl', 'z', CONFIG);
@@ -396,8 +399,9 @@ describe('useLayoutExport', () => {
     const messages = useToastStore.getState().toasts.map(({ message }) => message);
     expect(messages).toEqual([
       'Update ready',
-      '1 holder design failed to export and was left out of the archive.',
-      'Left out of the ZIP because the 3D engine crashed: Box.',
+      'Layout not saved',
+      '1 holder design failed to export and was left out of the archive. ' +
+        'Left out of the ZIP because the 3D engine crashed: Box.',
       'Exported the baseplate only.',
     ]);
   });

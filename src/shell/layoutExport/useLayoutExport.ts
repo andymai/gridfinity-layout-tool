@@ -50,9 +50,8 @@ interface UseLayoutExportReturn {
   ) => Promise<LayoutExportOutcome>;
 }
 
-// Nothing else in the app says that a ZIP is not complete, so these messages stay.
-const CRASHED_TOAST_KEY = 'layout-export-crashed';
-const FAILED_TOAST_KEY = 'layout-export-failed';
+// Nothing else in the app says that a ZIP is not complete, so this message stays.
+const LEFT_OUT_TOAST_KEY = 'layout-export-left-out';
 
 /** The manifest lists every one, so the message need not cover the screen. */
 const MAX_CRASHED_NAMES = 5;
@@ -83,7 +82,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
       primeExportFolder();
       const { toasts, removeToast } = useToastStore.getState();
       for (const { key, id } of toasts) {
-        if (key === CRASHED_TOAST_KEY || key === FAILED_TOAST_KEY) removeToast(id);
+        if (key === LEFT_OUT_TOAST_KEY) removeToast(id);
       }
       const layout = useLayoutStore.getState().layout;
       const printSettings = useSettingsStore.getState().settings.printSettings;
@@ -153,14 +152,12 @@ export function useLayoutExport(): UseLayoutExportReturn {
           addToast(t('layoutExport.nothingCrashed'), 'error');
           return 'failed';
         }
+        const leftOut: string[] = [];
         if (result.failedItems > 0) {
-          addToast({
-            message: t('layoutExport.itemsFailed', { count: result.failedItems }),
-            type: 'error',
-            ...(result.kind !== 'nothing' && { duration: 0, key: FAILED_TOAST_KEY }),
-          });
+          leftOut.push(t('layoutExport.itemsFailed', { count: result.failedItems }));
         }
         if (result.kind === 'nothing') {
+          for (const message of leftOut) addToast(message, 'error');
           addToast(t('layoutExport.nothingToExport'), 'error');
           return 'failed';
         }
@@ -170,11 +167,15 @@ export function useLayoutExport(): UseLayoutExportReturn {
           const more = names.length - MAX_CRASHED_NAMES;
           const shown = names.slice(0, MAX_CRASHED_NAMES);
           if (more > 0) shown.push(t('layoutExport.moreDesigns', { count: more }));
+          leftOut.push(t('layoutExport.binsCrashed', { names: shown.join(', ') }));
+        }
+        // One message: beside two that wait on the user, a second would push the first out.
+        if (leftOut.length > 0) {
           addToast({
-            message: t('layoutExport.binsCrashed', { names: shown.join(', ') }),
+            message: leftOut.join(' '),
             type: 'error',
             duration: 0,
-            key: CRASHED_TOAST_KEY,
+            key: LEFT_OUT_TOAST_KEY,
           });
         }
 
@@ -185,7 +186,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
         // Report what actually made it into the archive.
         if (result.shippedParts === 0) {
           // The other message has said why the bins are not there.
-          const explained = binsLeftOut || result.failedItems > 0;
+          const explained = leftOut.length > 0;
           addToast(
             t(explained ? 'layoutExport.baseplateOnlyFailed' : 'layoutExport.baseplateOnly'),
             'info'
