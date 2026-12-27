@@ -1,0 +1,31 @@
+apps/docs/designer/save-and-reuse.md
+  s_5dc26f4f007d08::t_188d41e3c26a0a 168
+src/features/bin-designer/hooks/useCreateFromBin.test.ts
+  s_aa4b7d0016c241::t_c7548f6cabd506 1,10,15-16,292-373
+src/features/bin-designer/hooks/useCreateFromBin.ts
+  s_aa4b7d0016c241::t_acfb2432bc9f6a 31-32,186,204-220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f8acc705f818be9962e8719e28f8bc2c7ce1df73",
+  "prompts": {},
+  "sessions": {
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
