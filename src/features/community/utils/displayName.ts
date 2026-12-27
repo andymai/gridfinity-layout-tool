@@ -27,11 +27,3 @@ export function saveDisplayName(name: string): void {
     // Private browsing or quota: the identity step just re-asks next time.
   }
 }
-
-export function clearDisplayName(): void {
-  try {
-    localStorage.removeItem(COMMUNITY_NAME_STORAGE_KEY);
-  } catch {
-    // best-effort
-  }
-}

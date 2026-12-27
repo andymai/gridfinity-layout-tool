@@ -602,9 +602,3 @@ function computeScoopVolume(params: BinParams, outerW: number, outerD: number): 
   }
   return volume;
 }
-
-export interface WallPatternSavings {
-  readonly savingsPercent: number;
-  readonly patternEstimate: PrintEstimate;
-  readonly standardEstimate: PrintEstimate;
-}

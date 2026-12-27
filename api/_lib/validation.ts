@@ -15,11 +15,11 @@ import { sanitizeBinFitFields } from './binFitValidation.js';
 import { sanitizeBinItems } from './binItemsValidation.js';
 import type { BinItemShape } from './binItemsValidation.js';
 import type { BinFitFields } from './binFitValidation.js';
-import type { ValidExpiration, ValidationError } from './shareConstraints.js';
+import type { ValidationError } from './shareConstraints.js';
 import { sanitizeSlant } from './slantValidation.js';
 import type { SlantShape } from './slantValidation.js';
 export { SHARE_CONSTRAINTS } from './shareConstraints.js';
-export type { ValidExpiration, ValidationError } from './shareConstraints.js';
+export type { ValidationError } from './shareConstraints.js';
 export {
   validateSharedDesigns,
   isSharedDesignsError,
@@ -401,16 +401,6 @@ export function validateShareLayout(data: unknown, jsonSize: number): Validation
       ...(isValidFolderId(layout.folderId) ? { folderId: layout.folderId } : {}),
     },
   };
-}
-
-/**
- * Validate expiration days parameter.
- */
-export function validateExpiration(days: unknown): days is ValidExpiration {
-  return (
-    typeof days === 'number' &&
-    SHARE_CONSTRAINTS.VALID_EXPIRATIONS.includes(days as ValidExpiration)
-  );
 }
 
 function isValidLayer(value: unknown): value is LayerShape {

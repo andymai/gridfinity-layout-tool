@@ -16,7 +16,6 @@ export type {
   LabelTextOverflow,
   TypeStem,
   LabelPlateMeshData,
-  WorkerCacheStats,
   PerfSnapshot,
   PerfStageEntry,
   PerfSubstepEntry,

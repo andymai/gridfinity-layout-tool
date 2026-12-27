@@ -1,9 +1,5 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
-import {
-  clearPendingLikeAction,
-  loadPendingLikeAction,
-  savePendingLikeAction,
-} from './communityPendingLikeAction';
+import { loadPendingLikeAction, savePendingLikeAction } from './communityPendingLikeAction';
 
 const KEY = 'gridfinity-community-pending-like-v1';
 
@@ -81,12 +77,6 @@ describe('communityPendingLikeAction', () => {
 
   it('rejects unparseable JSON without throwing', () => {
     sessionStorage.setItem(KEY, '{nope');
-    expect(loadPendingLikeAction()).toBeNull();
-  });
-
-  it('clearPendingLikeAction removes a saved record', () => {
-    savePendingLikeAction({ designId: 'design000001', liked: false });
-    clearPendingLikeAction();
     expect(loadPendingLikeAction()).toBeNull();
   });
 });

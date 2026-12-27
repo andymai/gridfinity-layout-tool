@@ -680,15 +680,3 @@ export type QualitySignal =
  * Backend can use this to weight training data.
  */
 export type LayoutQualityTier = 'high' | 'medium' | 'low' | 'skip';
-
-// DRAWER PURPOSE CONSTANTS
-
-export type DrawerPurpose =
-  | 'workshop'
-  | 'electronics'
-  | 'office'
-  | 'craft'
-  | 'kitchen'
-  | 'bathroom'
-  | 'garage'
-  | 'other';

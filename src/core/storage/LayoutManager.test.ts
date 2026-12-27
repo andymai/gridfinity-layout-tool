@@ -23,7 +23,6 @@ import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/
 // The IndexedDB write runs on real storage in LayoutManager.tabs.test.ts.
 vi.mock('@/core/storage/backend', () => ({
   getStorageBackend: vi.fn(async () => 'localstorage' as const),
-  saveSyncGeneric: vi.fn(),
   saveSync: vi.fn(() => ({ ok: true, value: undefined })),
   saveAsync: vi.fn(),
   loadAsync: vi.fn(),

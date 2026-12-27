@@ -63,11 +63,3 @@ export function loadPendingLikeAction(): PendingLikeAction | null {
     return null;
   }
 }
-
-export function clearPendingLikeAction(): void {
-  try {
-    sessionStorage.removeItem(PENDING_LIKE_KEY);
-  } catch {
-    // best-effort
-  }
-}

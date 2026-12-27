@@ -1,11 +1,6 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
-import {
-  DISPLAY_NAME_MAX_LENGTH,
-  clearDisplayName,
-  loadDisplayName,
-  saveDisplayName,
-} from './displayName';
+import { DISPLAY_NAME_MAX_LENGTH, loadDisplayName, saveDisplayName } from './displayName';
 
 describe('displayName', () => {
   beforeEach(() => {
@@ -53,12 +48,6 @@ describe('displayName', () => {
   it('saving an empty name clears the stored value', () => {
     saveDisplayName('Andy');
     saveDisplayName('   ');
-    expect(loadDisplayName()).toBe('');
-  });
-
-  it('clearDisplayName removes the stored value', () => {
-    saveDisplayName('Andy');
-    clearDisplayName();
     expect(loadDisplayName()).toBe('');
   });
 

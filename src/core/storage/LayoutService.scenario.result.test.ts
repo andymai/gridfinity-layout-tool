@@ -21,7 +21,6 @@ vi.mock('@/core/storage/backend', () => ({
   saveSync: vi.fn(),
   loadSync: vi.fn(),
   deleteSync: vi.fn(),
-  saveSyncGeneric: vi.fn(),
   loadSyncGeneric: vi.fn(),
   isIndexedDBAvailable: vi.fn(),
   getIndexedDBLayoutIds: vi.fn(),

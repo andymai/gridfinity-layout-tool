@@ -150,13 +150,6 @@ export function loadSync(key: string): Layout | null {
 export function deleteSync(key: string): void {
   localStorage.deleteFromLocalStorage(key);
 }
-/**
- * Save arbitrary data synchronously to localStorage.
- * Returns Result with StorageError if storage is full.
- */
-export function saveSyncGeneric(key: string, data: unknown): Result<void, StorageError> {
-  return localStorage.saveToLocalStorage(key, data);
-}
 
 /**
  * Load arbitrary data synchronously from localStorage.

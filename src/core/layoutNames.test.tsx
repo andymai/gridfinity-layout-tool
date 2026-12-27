@@ -16,7 +16,6 @@ import * as backend from '@/core/storage/backend';
 vi.unmock('@/i18n');
 
 vi.mock('@/core/storage/backend', () => ({
-  saveSyncGeneric: vi.fn(),
   saveAsync: vi.fn(),
   loadAsync: vi.fn(),
   deleteAsync: vi.fn(),
