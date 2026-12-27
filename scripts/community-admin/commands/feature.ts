@@ -4,10 +4,9 @@ import {
   isCommunityFeatureReason,
 } from '../../../api/_lib/communityValidation.js';
 import { communityDesignKey } from '../../../api/_lib/redisKeys.js';
-import {
-  readCommunityDesignBlob,
-  writeCommunityDesignBlob,
-} from '../../../api/_lib/communityStore.js';
+import { getJsonVersion, putJsonIfMatch } from '../../../api/_lib/blobStore.js';
+import { communityDesignBlobPath } from '../../../api/_lib/communityStore.js';
+import type { CommunityDesignRecord } from '../../../api/_lib/communityStore.js';
 import type { Args } from '../lib/args.js';
 import { colors } from '../lib/output.js';
 import { connect } from '../lib/redis.js';
@@ -43,27 +42,34 @@ async function setFeatured(args: Args, featured: boolean): Promise<number> {
 
   const redis = connect();
   try {
-    const record = await readCommunityDesignBlob(id);
-    if (!record) {
+    const path = communityDesignBlobPath(id);
+    const read = await getJsonVersion<CommunityDesignRecord>(path);
+    if (read === null) {
       console.error(`community design not found: ${id}`);
       return 1;
     }
+    // The whole record is written back, so an older one from the CDN would undo
+    // the author's last update.
+    //
     // A15: featuring is a moderation flag, not a content edit, so updatedAt is
     // left untouched on both the blob and the card hash. Bumping it would
     // reorder the design in any updatedAt-derived view and misreport it as
     // freshly edited.
-    await Promise.all([
-      writeCommunityDesignBlob(
-        { ...record, featured, featureReason: reason },
-        { allowOverwrite: true }
-      ),
-      redis.hset(communityDesignKey(id), {
-        featured: featured ? '1' : '0',
-        // Cleared on unfeature so a later re-feature cannot silently inherit
-        // a stale reason from a previous decision.
-        featureReason: reason,
-      }),
-    ]);
+    const stored =
+      read !== 'stale' &&
+      (await putJsonIfMatch(path, { ...read.value, featured, featureReason: reason }, read.etag));
+    if (!stored) {
+      console.error(`the design changed a moment ago, try again in a minute: ${id}`);
+      return 1;
+    }
+    // Only after the record: an update takes the flag from the card, so the card
+    // must not hold a flag that the record write then refuses.
+    await redis.hset(communityDesignKey(id), {
+      featured: featured ? '1' : '0',
+      // Cleared on unfeature so a later re-feature cannot silently inherit
+      // a stale reason from a previous decision.
+      featureReason: reason,
+    });
     console.log(colors.cyan(`${featured ? `featured (${reason})` : 'unfeatured'}: ${id}`));
     return 0;
   } finally {

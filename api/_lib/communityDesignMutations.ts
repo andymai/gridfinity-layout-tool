@@ -1,7 +1,8 @@
 /** PUT and DELETE on a community design: revise the published record and its assets, or remove them. */
-import { del, put } from '@vercel/blob';
+import { del } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
+import { dropUploads, headBlob, holdsJson, putAllOrNone, putJsonIfMatch } from './blobStore.js';
 import {
   cardFromRecord,
   DUPLICATE_DESIGN_RESPONSE,
@@ -28,6 +29,7 @@ import {
 } from './shared.js';
 import {
   communityContentHash,
+  communityDesignBlobPath,
   communityMeshBlobPath,
   communityDesignContent,
   communityParamsFingerprint,
@@ -38,27 +40,65 @@ import {
   isModeratedContent,
   readCommunityDesignBlob,
   writeCommunityCard,
-  writeCommunityDesignBlob,
 } from './communityStore.js';
 import type { CommunityDesignRecord } from './communityStore.js';
 import { removeCommunityDesignState } from './communityRemoval.js';
-import { validateCommunityPublish } from './communityValidation.js';
+import { MAX_COMMUNITY_THUMBNAILS, validateCommunityPublish } from './communityValidation.js';
 import { COMMUNITY_EXAMPLE_PARAM_HASHES } from './communityExampleParamHashes.js';
 import { designNotFound, readModerationStatus } from './communityDesignShared.js';
 
 /**
- * The revision lives only in the asset paths, so the next revision is parsed
- * back out of the stored mesh URL. An unparseable legacy URL falls back to a
- * timestamp, which still yields a fresh immutably-cacheable path.
+ * What the card knows about the stored record. The card is current, while the
+ * CDN can serve a record from before the last update or the last `feature`.
  */
-function nextAssetRev(meshUrl: string): number {
-  try {
-    const match = /-(\d+)\.glb$/.exec(new URL(meshUrl).pathname);
-    if (match) return Number(match[1]) + 1;
-  } catch {
-    // fall through to the timestamp fallback
-  }
-  return Date.now();
+async function readCurrentCard(redis: Redis, existing: CommunityDesignRecord) {
+  const [featured, featureReason, thumbnailUrl] = await redis.hmget(
+    communityDesignKey(existing.id),
+    'featured',
+    'featureReason',
+    'thumbnailUrl'
+  );
+  return {
+    feature: {
+      featured: featured === null ? existing.featured : featured === '1',
+      ...(featureReason === null ? {} : { featureReason }),
+    },
+    thumbnailUrl: thumbnailUrl ?? '',
+  };
+}
+
+/**
+ * The files that an update replaces. When the card shows a picture that the
+ * record does not name, the record is an older one, and the files to delete are
+ * those of the picture's revision. A path with no file is no error for `del`.
+ */
+function replacedAssets(existing: CommunityDesignRecord, cardThumbnailUrl: string): string[] {
+  const named = [...existing.thumbnails, existing.meshUrl].filter((url) => url !== '');
+  const cardRev = /-(\d+)-\d+\.webp$/.exec(cardThumbnailUrl)?.[1];
+  if (cardRev === undefined || named.includes(cardThumbnailUrl)) return named;
+  const rev = Number(cardRev);
+  return [
+    ...named,
+    ...Array.from({ length: MAX_COMMUNITY_THUMBNAILS }, (_, angle) =>
+      communityThumbBlobPath(existing.id, rev, angle)
+    ),
+    communityMeshBlobPath(existing.id, rev),
+  ];
+}
+
+/**
+ * Stores the record only over the one that `etag` names. When it is not stored,
+ * its uploaded files are deleted.
+ */
+async function replaceRecord(record: CommunityDesignRecord, etag: string): Promise<boolean> {
+  const path = communityDesignBlobPath(record.id);
+  const write = putJsonIfMatch(path, record, etag);
+  // The blob client repeats a write whose answer got lost, and the store then
+  // refuses the second one because the first one is there.
+  const stored = (await write.catch(() => false)) || (await holdsJson(path, record));
+  if (stored) return true;
+  await dropUploads([...record.thumbnails, record.meshUrl]);
+  return write;
 }
 
 /**
@@ -149,8 +189,14 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
     );
     if (!meshFiles) return;
 
-    const existing = await readCommunityDesignBlob(id);
-    if (!existing) {
+    // The CDN can serve an older record. That one is good enough here, because
+    // the author, the lineage, the kind and the creation date never change. The
+    // tag is current, so the write below replaces no update that came after it.
+    const [current, existing] = await Promise.all([
+      headBlob(communityDesignBlobPath(id)),
+      readCommunityDesignBlob(id),
+    ]);
+    if (!current || !existing) {
       return designNotFound(res);
     }
 
@@ -206,29 +252,31 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
       }
     }
 
-    // allowOverwrite because the rev derives from the stored record: a retry
-    // after a partial failure recomputes the same rev and must be able to
-    // rewrite its own half-written assets.
-    const rev = nextAssetRev(existing.meshUrl);
-    const thumbnailUrls: string[] = [];
-    for (let i = 0; i < payload.thumbnails.length; i++) {
-      const thumb = await put(
-        communityThumbBlobPath(id, rev, i),
-        Buffer.from(payload.thumbnails[i], 'base64'),
-        {
-          access: 'public',
-          contentType: 'image/webp',
-          addRandomSuffix: false,
-          allowOverwrite: true,
-        }
-      );
-      thumbnailUrls.push(thumb.url);
-    }
-    const mesh = await put(communityMeshBlobPath(id, rev), Buffer.from(payload.glb, 'base64'), {
-      access: 'public',
-      contentType: 'model/gltf-binary',
-      addRandomSuffix: false,
-      allowOverwrite: true,
+    // Held before the record names them; holds only grow.
+    await holdCommunityMeshes(redis, id, Object.keys(meshFiles));
+
+    // From the clock, because the record can be an older one: a revision counted
+    // up from it can name files that the last update wrote and caches still hold.
+    const rev = Date.now();
+    const uploadedUrls = await putAllOrNone([
+      ...payload.thumbnails.map((thumbnail, angle) => ({
+        path: communityThumbBlobPath(id, rev, angle),
+        body: Buffer.from(thumbnail, 'base64'),
+        contentType: 'image/webp',
+      })),
+      {
+        path: communityMeshBlobPath(id, rev),
+        body: Buffer.from(payload.glb, 'base64'),
+        contentType: 'model/gltf-binary',
+      },
+    ]);
+    const thumbnailCount = payload.thumbnails.length;
+
+    // As late as possible, because an update or a `feature` that has just stored
+    // its record writes the card a moment later.
+    const card = await readCurrentCard(redis, existing).catch(async (cardErr: unknown) => {
+      await dropUploads(uploadedUrls);
+      throw cardErr;
     });
 
     // Update in place: id, author identity, lineage, createdAt, featured, and
@@ -239,6 +287,7 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
     void _previousFiles;
     const updated: CommunityDesignRecord = {
       ...kept,
+      ...card.feature,
       name: payload.name,
       description: payload.description,
       authorName: payload.authorName,
@@ -252,14 +301,17 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
         payload.kind === 'assembly'
           ? deriveAssemblyMetrics(payload.envelope ?? {}, payload.heightUnits ?? 1)
           : deriveCommunityMetrics(payload.params ?? {}),
-      thumbnails: thumbnailUrls,
-      meshUrl: mesh.url,
+      thumbnails: uploadedUrls.slice(0, thumbnailCount),
+      meshUrl: uploadedUrls[thumbnailCount],
       updatedAt: Date.now(),
     };
 
-    // Held before the record names them; holds only grow.
-    await holdCommunityMeshes(redis, id, Object.keys(meshFiles));
-    await writeCommunityDesignBlob(updated, { allowOverwrite: true });
+    if (!(await replaceRecord(updated, current.etag))) {
+      return res.status(409).json({
+        error: 'Another update of this design is already in progress. Try again in a moment.',
+        code: 'PUBLISH_IN_PROGRESS',
+      });
+    }
 
     // A4: re-read moderation status immediately before writing the card. A hide
     // (setCommunityDesignStatus) landing during the asset upload above must not
@@ -284,9 +336,7 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
 
     // Replaced-asset cleanup is best-effort: the record already points at the
     // new rev, so a failed delete only strands unreferenced blobs.
-    const staleAssets = [...existing.thumbnails, existing.meshUrl].filter(
-      (url) => url !== '' && url !== updated.meshUrl && !updated.thumbnails.includes(url)
-    );
+    const staleAssets = replacedAssets(existing, card.thumbnailUrl);
     if (staleAssets.length > 0) {
       await del(staleAssets).catch((delErr: unknown) => {
         logger.warn('Failed to delete replaced community assets', {
