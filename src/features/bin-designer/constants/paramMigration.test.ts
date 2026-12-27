@@ -3016,7 +3016,6 @@ describe('migrateParams - recorded output', () => {
     };
   };
   const EMPTY = load({});
-  /** What a design has that an empty one does not, and the keys that it lacks. */
   const differences = (stored: unknown): Record<string, string> => {
     const loaded = load(stored);
     return Object.fromEntries(
