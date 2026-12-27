@@ -8,7 +8,7 @@ import type { Bin, BinId, Layout } from '@/core/types';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { hasDesignFootprint } from '@/shared/utils/placementTurn';
 import { acrossTurn } from '../domain';
-import { hasSize, standsOn, updated } from './resizeStep';
+import { hasSize, leftLayout, standsOn, updated } from './resizeStep';
 import type { Placement, Resize, SizeChange } from './resizeStep';
 import type { SyncableDimensions } from '../types';
 
@@ -65,7 +65,9 @@ function putBackResized(event: Resize, isNewest: boolean, updateBin: UpdateBin):
   joinUndoStep(step, () => {
     const { bins } = useLayoutStore.getState().layout;
     const back = new Map(bins.filter(taken).map((bin) => [bin.id, before(bin)]));
-    if (isNewest) back.set(binId, sizeBefore(to, { from: start.get(binId) ?? from, to }));
+    if (isNewest && !leftLayout(event)) {
+      back.set(binId, sizeBefore(to, { from: start.get(binId) ?? from, to }));
+    }
     for (const [id, size] of back) {
       if (!isOk(updateBin(id, size))) refused.add(id);
     }
@@ -91,8 +93,10 @@ function putBackRestored(
   joinUndoStep(isInHistory(step) ? step : currentUndoStep(), () => {
     for (const bin of bins) {
       const change = moved?.get(bin.id);
-      if (!change || !hasSize(bin, change.to)) continue;
-      if (isOk(updateBin(bin.id, sizeBefore(bin, change)))) kept.set(bin.id, change);
+      if (!change) continue;
+      // A bin that was resized since keeps that size, but its steps come back to the refused one.
+      const isBack = !hasSize(bin, change.to) || isOk(updateBin(bin.id, sizeBefore(bin, change)));
+      if (isBack) kept.set(bin.id, change);
     }
   });
   // A bin that a step since then deleted has only the size of the design to go by.

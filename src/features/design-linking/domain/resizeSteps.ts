@@ -128,6 +128,17 @@ function settingsAcross(onto: Settings, now: Settings, here: Settings, there: Se
   return next;
 }
 
+/** `now` taken from one side of a resize to the other. A side that it did not change can have an edit since. */
+export function sizeAcross(
+  now: SyncableDimensions,
+  here: SyncableDimensions,
+  there: SyncableDimensions
+): SyncableDimensions {
+  const across = (side: keyof SyncableDimensions): number =>
+    here[side] === there[side] ? now[side] : there[side];
+  return { width: across('width'), depth: across('depth'), height: across('height') };
+}
+
 /**
  * `params` taken from one side of a resize to the other. A resize can drop part
  * of a custom shape, so the old size alone does not bring the design back. A
@@ -135,7 +146,11 @@ function settingsAcross(onto: Settings, now: Settings, here: Settings, there: Se
  */
 export function acrossResize(params: BinParams, here: BinParams, there: BinParams): BinParams {
   if (isSameValue(params, here)) return there;
-  const size = extractDesignDimensions(there);
+  const size = sizeAcross(
+    extractDesignDimensions(params),
+    extractDesignDimensions(here),
+    extractDesignDimensions(there)
+  );
   const resized = paramsAtSize(params, size);
   const restored = settingsAcross({ ...resized }, { ...params }, { ...here }, { ...there });
   return paramsAtSize({ ...resized, ...restored }, size);

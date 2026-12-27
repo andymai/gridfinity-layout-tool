@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { binId, designId } from '@/core/types';
 import { paramsAtSize } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import type { CellMask } from '@/shared/utils/cellMask';
 import type { DesignResize } from './resizeSteps';
 import { acrossResize, forgetResize, noteResize, noteStored, resizesIn } from './resizeSteps';
 
@@ -53,6 +54,18 @@ describe('resizeSteps', () => {
       wallThickness: 2.4,
       scoop: { enabled: true },
     });
+  });
+
+  it('keeps a side that was edited since, when the resize did not change it', () => {
+    const cells = Array.from({ length: 6 * 4 }, (_, i) => (i % 6 >= 4 && i >= 12 ? 0 : 1));
+    const from = { ...at(3), cellMask: { cols: 6, rows: 4, cells } as unknown as CellMask };
+    const { cellMask: _shape, ...plain } = from;
+    const to = { ...plain, width: 2 };
+    const back = acrossResize({ ...to, depth: 4 }, to, from);
+
+    expect(back).toMatchObject({ width: 3, depth: 4 });
+    expect(back.cellMask).toMatchObject({ cols: 6, rows: 8 });
+    expect(acrossResize({ ...to, depth: 4 }, from, to)).toMatchObject({ width: 2, depth: 4 });
   });
 
   it('takes back a full fill that is held from the floor, after an edit of another setting', () => {

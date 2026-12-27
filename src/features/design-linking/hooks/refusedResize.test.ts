@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { batch, commandBus, createCqrsMutations } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
-import { binId, designId, gridUnits, heightUnits } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, layoutId } from '@/core/types';
 import type { Layout } from '@/core/types';
 import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { putBackRefused } from './refusedResize';
@@ -106,5 +106,35 @@ describe('putBackRefused', () => {
     putBackRefused(event, true, updateBin);
 
     expect(now()).toEqual({ first: 4, second: 6 });
+  });
+
+  it('leaves the bin of that id alone in a copy of the layout that opened since', () => {
+    const event = resizeOf({
+      type: 'bin-resized',
+      binId: FIRST,
+      linkedDesignId: DESIGN,
+      newDimensions: at(4),
+      previousDimensions: at(8),
+    });
+    const { layout, importLayout } = useLayoutStore.getState();
+    const bins = layout.bins.map((bin) =>
+      bin.id === FIRST ? { ...bin, width: gridUnits(6) } : bin
+    );
+    importLayout({ ...layout, bins }, layoutId('copy'), 'init');
+    history().clear();
+
+    putBackRefused(event, true, updateBin);
+
+    expect(now()).toEqual({ first: 6, second: 8 });
+  });
+
+  it('takes the refused size out of the steps of a bin that was resized since', () => {
+    const event = restored('undo');
+    expectOk(updateBin(SECOND, { width: gridUnits(6) }));
+
+    putBackRefused(event, true, updateBin);
+
+    history().undo();
+    expect(now()).toEqual({ first: 4, second: 4 });
   });
 });

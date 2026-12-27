@@ -17,10 +17,10 @@ import {
 import { isSameValue } from '@/shared/utils/isSameValue';
 import { isTurnedPlacement } from '@/shared/utils/placementTurn';
 import type { TFunction } from '@/i18n';
-import { forgetResize, noteImportedStored, resizesIn } from '../domain';
+import { forgetResize, noteImportedStored, resizesIn, sizeAcross } from '../domain';
 import type { ResizeNotice } from '../domain/resizeWarnings';
 import { emitSyncEvent } from '../events';
-import { completeStep } from './resizeStep';
+import { completeStep, leftLayout } from './resizeStep';
 import type { Resize } from './resizeStep';
 
 interface Area {
@@ -148,11 +148,18 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
     let reached: Footprint | undefined;
     let last = event;
 
-    const footprintAt = (resized: Resize, design: Footprint): Footprint | undefined => {
+    const footprintAt = (
+      resized: Resize,
+      design: Footprint,
+      now: Footprint
+    ): Footprint | undefined => {
       const { binId, restored, previousDimensions, newDimensions } = resized;
       if (restored) {
         const known = resizesIn(restored.step).get(id)?.importedStored;
-        return restored.direction === 'undo' ? known?.from : known?.to;
+        if (!known) return undefined;
+        const { from, to } = known;
+        const isUndo = restored.direction === 'undo';
+        return footprintOf(isUndo ? sizeAcross(now, to, from) : sizeAcross(now, from, to), false);
       }
       // The layout shows a mesh turned a quarter when the bin's footprint is the
       // design's transposed, so a turned bin's size goes back across the axes;
@@ -181,7 +188,7 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
           saved = await saveImportedFootprint(id, (before) => {
             designBefore ??= before;
             reached ??= before;
-            return footprintAt(resized, designBefore) ?? before;
+            return footprintAt(resized, designBefore, reached) ?? before;
           });
           return true;
         });
@@ -195,7 +202,7 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
         // Undo can stop at each of them, also at one that was never saved.
         for (const passed of isStored || newest ? [resized, ...later.slice(0, -1)] : []) {
           if (!designBefore || !reached) break;
-          const size = footprintAt(passed, designBefore);
+          const size = footprintAt(passed, designBefore, reached);
           if (size) reach(passed, size, reached, newest);
         }
         next = newest;
@@ -215,7 +222,7 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
       type: 'design-saved',
       designId: id,
       dimensions: saved.value.footprint,
-      fromResize: { step: last.step, restored: last.restored !== undefined },
+      fromResize: { step: last.step, restored: last.restored !== undefined && !leftLayout(last) },
     });
     if (last.restored) return;
     addToast({

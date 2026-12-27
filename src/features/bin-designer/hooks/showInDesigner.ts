@@ -1,5 +1,6 @@
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
+import { isSameValue } from '@/shared/utils/isSameValue';
 
 /** What this module last put in the designer, which is no edit of the person. */
 let lastShown: BinParams | null = null;
@@ -20,6 +21,7 @@ export function showInDesigner(
   const { currentDesignId, designName, itemKind, params, restoreVersion, setParams } =
     useDesignerStore.getState();
   if (currentDesignId !== saved.id || itemKind !== 'bin' || !saved.params) return false;
+  if (isSameValue(params, saved.params)) return true;
   if (params === shownBefore || params === lastShown) {
     restoreVersion({ name: saved.name, params: saved.params });
     lastShown = useDesignerStore.getState().params;

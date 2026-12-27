@@ -46,6 +46,7 @@ export {
   resizesIn,
   forgetShapedIn,
   stepOfShape,
+  sizeAcross,
 } from './resizeSteps';
 
 export { resizeLimitBreached } from './resizeLimits';

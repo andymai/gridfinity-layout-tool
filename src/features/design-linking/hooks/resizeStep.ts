@@ -3,7 +3,7 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { resizedCopy } from '@/core/cqrs/v2/domain/bin/updateBin';
 import { isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
-import type { Bin, BinId, DesignId, Layout } from '@/core/types';
+import type { Bin, BinId, DesignId, Layout, LayoutId } from '@/core/types';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import {
   acrossTurn,
@@ -28,9 +28,14 @@ export interface SizeChange {
 /** A resize with what only the moment tells of it: later edits add steps and move bins. */
 export type Resize = BinResizedEvent & {
   readonly step: number | undefined;
+  readonly layoutId: LayoutId | null;
   /** What an undo or redo did to the bins of the design. Each can have had a size of its own. */
   readonly moved?: ReadonlyMap<BinId, SizeChange>;
 };
+
+/** Another layout is open since. A copy has bins of the same ids, but steps of its own. */
+export const leftLayout = ({ layoutId }: Resize): boolean =>
+  useLayoutStore.getState().activeLayoutId !== layoutId;
 
 export const hasSize = (bin: Bin, size: SyncableDimensions): boolean =>
   standsOn(bin, size) && bin.height === size.height;
@@ -54,9 +59,11 @@ function movedBy(
 
 export function resizeOf(event: BinResizedEvent): Resize {
   const { restored } = event;
+  const { activeLayoutId: layoutId } = useLayoutStore.getState();
   if (restored) {
     noteRestored(restored.step, restored.direction);
-    return { ...event, step: restored.step, moved: movedBy(restored, event.linkedDesignId) };
+    const moved = movedBy(restored, event.linkedDesignId);
+    return { ...event, layoutId, step: restored.step, moved };
   }
   const step = currentUndoStep();
   if (step !== undefined) {
@@ -68,7 +75,7 @@ export function resizeOf(event: BinResizedEvent): Resize {
       new Set([...past, ...future].map((entry) => entry.step))
     );
   }
-  return { ...event, step };
+  return { ...event, layoutId, step };
 }
 
 export const standsOn = (bin: Bin, size: SyncableDimensions): boolean =>
