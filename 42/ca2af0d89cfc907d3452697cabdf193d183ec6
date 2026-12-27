@@ -1,0 +1,57 @@
+apps/docs/printing/print-list-and-zip.md
+  s_bcf8548eff3923::t_41d2758e6b661c 55
+src/core/cqrs/projection/replay.ts
+  s_16e4c3aefa66e5::t_966dfc910cc396 17-18,69-75,82,92,106-107,170-173,251-254,270-273
+src/core/cqrs/v2/domain/bin/expandToFit.ts
+  s_aa4b7d0016c241::t_9d8c25a5e84d0c 24,102,106
+src/core/cqrs/v2/domain/bin/moveBinFromStaging.ts
+  s_aa4b7d0016c241::t_23a6b55982376a 15,101,110
+src/core/cqrs/v2/domain/bin/printedMark.test.ts
+  s_16e4c3aefa66e5::t_efd5a43e8ea866 3,9,12-14,82-219
+src/core/cqrs/v2/domain/bin/printedMark.ts
+  s_16e4c3aefa66e5::t_bc4ff60c197bb0 1-7,11-12,15-39,41-44,47-57,61-62,64-73,75-76,79
+src/core/cqrs/v2/domain/bin/restoreBinsFromStaging.ts
+  s_aa4b7d0016c241::t_66e5d1bacca0a0 19,144,147
+src/core/cqrs/v2/domain/bin/updateBin.test.ts
+  s_16e4c3aefa66e5::t_a1bdd111701b94 677-680,687-693,701,706-749
+src/core/cqrs/v2/domain/bin/updateBin.ts
+  s_16e4c3aefa66e5::t_4ba5de6486962e 26,92-96,99,101,106-107,225-232
+src/core/cqrs/v2/domain/drawer/updateDrawer.ts
+  s_16e4c3aefa66e5::t_84d71efd08f1f2 31,212-215
+src/core/cqrs/v2/domain/layout/setActiveBaseplate.ts
+  s_aa4b7d0016c241::t_c44f3c510262ad 16,65,67-68
+src/core/cqrs/v2/domain/layout/setBaseplateParams.ts
+  s_16e4c3aefa66e5::t_4f39c52fe8c772 17,85,87-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "42ca2af0d89cfc907d3452697cabdf193d183ec6",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
