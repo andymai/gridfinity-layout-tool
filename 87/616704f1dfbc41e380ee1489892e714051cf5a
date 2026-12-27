@@ -1,0 +1,99 @@
+scripts/feature-tips/appModules.ts
+  s_19c1e8547e0d4e::t_dddcee722bea70 39-56
+scripts/feature-tips/capture.ts
+  s_9f2edb2d0bf0ec::t_7f6368d8b39bc1 2-4,7-9,15,18-19,27-73,91-94,96-105
+scripts/feature-tips/stage.ts
+  s_19c1e8547e0d4e::t_a69d8cafaa17bc 25-32,137-254,261-262,271,332-370,423-429,481,484-485,487-491
+scripts/feature-tips/tips3d.ts
+  s_9f2edb2d0bf0ec::t_a5b5ccbd351835 129,135,180,185-212,318
+scripts/feature-tips/tipsBaseplate.ts
+  s_9f2edb2d0bf0ec::t_fe67a65e4f5063 1-61
+src/features/baseplate/components/BaseplatePanel/BaseSection.tsx
+  s_16e4c3aefa66e5::t_70020297b6a3dd 53,363,376,428-433,447,475-481,609-615
+src/features/baseplate/components/FeatureTip/FeatureTip.test.tsx
+  s_9f2edb2d0bf0ec::t_2ea25d8c485a84 1-18
+src/features/baseplate/components/FeatureTip/FeatureTip.tsx
+  s_9f2edb2d0bf0ec::t_f37a277ded409b 1-14
+src/features/baseplate/components/FeatureTip/index.ts
+  s_9f2edb2d0bf0ec::t_6f6bf490e162e8 1-2
+src/features/baseplate/data/featureTips/featureTips.test.ts
+  s_9f2edb2d0bf0ec::t_ed4bd2f3f01a68 1-5
+src/features/baseplate/data/featureTips/index.ts
+  s_9f2edb2d0bf0ec::t_7eac5a6c406ced 1-84
+src/features/bin-designer/data/featureTips/featureTips.test.ts
+  s_9f2edb2d0bf0ec::t_8b86635b76c198 2,5
+src/i18n/locales/cs.json
+  s_bcf8548eff3923::t_9f948a260c0346 326-329
+src/i18n/locales/de.json
+  s_bcf8548eff3923::t_cd42ca701c5085 320-323
+src/i18n/locales/en.ts
+  s_bcf8548eff3923::t_188e000ed6b185 5425-5430
+src/i18n/locales/es.json
+  s_bcf8548eff3923::t_6944a49465d6a8 320-323
+src/i18n/locales/fr.json
+  s_bcf8548eff3923::t_516c38bf786dc7 320-323
+src/i18n/locales/it.json
+  s_bcf8548eff3923::t_09e9e3a3e55db6 320-323
+src/i18n/locales/ja.json
+  s_bcf8548eff3923::t_e35f61ea95886f 314-317
+src/i18n/locales/ka.json
+  s_bcf8548eff3923::t_9dfd1a2cf84153 4339-4342
+src/i18n/locales/ko.json
+  s_bcf8548eff3923::t_8cc4c8b9638c80 314-317
+src/i18n/locales/nb.json
+  s_bcf8548eff3923::t_25b44435b1beab 320-323
+src/i18n/locales/nl.json
+  s_bcf8548eff3923::t_fb6c336e2119a9 320-323
+src/i18n/locales/pl.json
+  s_bcf8548eff3923::t_99fa4c0474ed15 332-335
+src/i18n/locales/pt-BR.json
+  s_bcf8548eff3923::t_9426132696dadd 320-323
+src/i18n/locales/sv.json
+  s_bcf8548eff3923::t_3449b7f32ae027 320-323
+src/i18n/locales/uk.json
+  s_bcf8548eff3923::t_4a2e9f35106f2b 332-335
+src/i18n/locales/zh-CN.json
+  s_bcf8548eff3923::t_251147b3fb64e6 314-317
+src/test/featureTipClips.ts
+  s_9f2edb2d0bf0ec::t_39f0dbf60b43ff 1-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "87616704f1dfbc41e380ee1489892e714051cf5a",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
