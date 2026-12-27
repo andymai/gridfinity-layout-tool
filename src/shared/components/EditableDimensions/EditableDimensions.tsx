@@ -57,6 +57,8 @@ interface EditableDimensionsProps {
   readonly onUnitChange?: (unit: LengthUnit) => void;
 }
 
+const orCurrent = (mm: number, current: number): number => (Number.isNaN(mm) ? current : mm);
+
 /**
  * Click-to-edit inline display for measured dimensions.
  *
@@ -157,15 +159,12 @@ export function EditableDimensions({
 
   const commit = useCallback(() => {
     const switched = switchedRef.current;
-    const w = readMm(localWidth, widthMm, switched.width);
-    const d = readMm(localDepth, depthMm, switched.depth);
-    if (Number.isNaN(w) || Number.isNaN(d)) {
-      stopEditing();
-      return;
-    }
-    const typedHeight =
-      heightMm === undefined ? undefined : readMm(localHeight, heightMm, switched.height);
-    const h = typedHeight === undefined || Number.isNaN(typedHeight) ? heightMm : typedHeight;
+    const w = orCurrent(readMm(localWidth, widthMm, switched.width), widthMm);
+    const d = orCurrent(readMm(localDepth, depthMm, switched.depth), depthMm);
+    const h =
+      heightMm === undefined
+        ? undefined
+        : orCurrent(readMm(localHeight, heightMm, switched.height), heightMm);
     // Committing runs the caller's snap-to-grid, which can drop a baseplate's
     // shape sync, so closing the field with no edit must not commit.
     if (w === widthMm && d === depthMm && h === heightMm) {
