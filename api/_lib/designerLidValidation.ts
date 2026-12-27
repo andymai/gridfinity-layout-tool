@@ -203,7 +203,7 @@ export function validateLid(lid: unknown): string | null {
 
 /**
  * Hinged-lid config. Mirrors `LidHingeConfig` in
- * `src/features/bin-designer/types/lid.ts`.
+ * `src/features/bin-designer/types/lidHinge.ts`.
  *
  * Validated whenever it is PRESENT, not only when the attachment is `'hinge'`:
  * switching modes preserves the config, so a design can legitimately carry a

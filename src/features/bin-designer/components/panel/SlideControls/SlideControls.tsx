@@ -13,30 +13,29 @@
  */
 
 import { SegmentedControl } from '@/design-system';
+import { useTranslation } from '@/i18n';
+import {
+  LID_RAIL_SIDES,
+  LID_SLIDE_PLACEMENTS,
+  LID_SLIDE_PULLS,
+} from '@/features/bin-designer/types';
+import { SLIDE_SAG_SPAN_MM } from '@/shared/utils/slideLidPlan';
 import { FeatureToggle } from '../FeatureToggle';
 import { FieldLabel, OptionNotes, Readout, SideSelector } from '../shared';
-import { SLIDE_SAG_SPAN_MM } from '@/shared/utils/slideLidPlan';
-import type { useTranslation } from '@/i18n';
-import type { useLidSection } from '../LidSection/useLidSection';
+import { useLidSlide } from './useLidSlide';
 
-type Translator = ReturnType<typeof useTranslation>;
+export function SlideControls() {
+  const t = useTranslation();
+  const { slide, freeSpanMm, sagThicknessMm, setPlacement, setEntrySide, setPull, toggleDetent } =
+    useLidSlide();
 
-export function SlideControls({
-  state,
-  handlers,
-  t,
-}: {
-  state: ReturnType<typeof useLidSection>['state'];
-  handlers: ReturnType<typeof useLidSection>['handlers'];
-  t: Translator;
-}) {
   return (
     <div className="space-y-2">
       <div>
         <FieldLabel
           info={
             <OptionNotes
-              options={state.slidePlacements.map((mode) => ({
+              options={LID_SLIDE_PLACEMENTS.map((mode) => ({
                 label: t(`binDesigner.lid.slide.placement.${mode}`),
                 note: t(`binDesigner.lid.slide.placement.${mode}Hint`),
               }))}
@@ -50,9 +49,9 @@ export function SlideControls({
           activeStyle="accent"
           fullWidth
           size="sm"
-          value={state.slide.placement}
-          onChange={handlers.setSlidePlacement}
-          options={state.slidePlacements.map((mode) => ({
+          value={slide.placement}
+          onChange={setPlacement}
+          options={LID_SLIDE_PLACEMENTS.map((mode) => ({
             value: mode,
             label: t(`binDesigner.lid.slide.placement.${mode}`),
           }))}
@@ -66,9 +65,9 @@ export function SlideControls({
         <SideSelector
           mode="single"
           ariaLabel={t('binDesigner.lid.slide.entrySide')}
-          value={state.slide.entrySide}
-          onSelect={handlers.setSlideEntrySide}
-          sides={state.slideEntrySides.map((side) => ({
+          value={slide.entrySide}
+          onSelect={setEntrySide}
+          sides={LID_RAIL_SIDES.map((side) => ({
             side,
             label: t(`binDesigner.lid.side.${side}`),
           }))}
@@ -79,7 +78,7 @@ export function SlideControls({
         <FieldLabel
           info={
             <OptionNotes
-              options={state.slidePulls.map((mode) => ({
+              options={LID_SLIDE_PULLS.map((mode) => ({
                 label: t(`binDesigner.lid.slide.pull.${mode}`),
                 note: t(`binDesigner.lid.slide.pull.${mode}Hint`),
               }))}
@@ -93,9 +92,9 @@ export function SlideControls({
           activeStyle="accent"
           fullWidth
           size="sm"
-          value={state.slide.pull}
-          onChange={handlers.setSlidePull}
-          options={state.slidePulls.map((mode) => ({
+          value={slide.pull}
+          onChange={setPull}
+          options={LID_SLIDE_PULLS.map((mode) => ({
             value: mode,
             label: t(`binDesigner.lid.slide.pull.${mode}`),
           }))}
@@ -104,31 +103,29 @@ export function SlideControls({
 
       <FeatureToggle
         label={t('binDesigner.lid.slide.detent')}
-        checked={state.slide.detent}
-        onChange={handlers.toggleSlideDetent}
+        checked={slide.detent}
+        onChange={toggleDetent}
         info={t('binDesigner.lid.slide.detentHint')}
       />
 
       {/* The plan's own account of the span, so the sag advice names a real
           number rather than a rule of thumb. */}
-      {state.slideFreeSpanMm !== null && (
+      {freeSpanMm !== null && (
         <Readout>
           {t('binDesigner.lid.slide.spanReadout', {
-            span: state.slideFreeSpanMm.toFixed(1),
+            span: freeSpanMm.toFixed(1),
           })}
         </Readout>
       )}
       {/* Same gate as the `slideLongSpan` warning, so the number that answers
           it appears exactly when the warning does. */}
-      {state.slideFreeSpanMm !== null &&
-        state.slideFreeSpanMm > SLIDE_SAG_SPAN_MM &&
-        state.slideSagThicknessMm !== null && (
-          <Readout>
-            {t('binDesigner.lid.slide.sagThicknessReadout', {
-              thickness: state.slideSagThicknessMm.toFixed(1),
-            })}
-          </Readout>
-        )}
+      {freeSpanMm !== null && freeSpanMm > SLIDE_SAG_SPAN_MM && sagThicknessMm !== null && (
+        <Readout>
+          {t('binDesigner.lid.slide.sagThicknessReadout', {
+            thickness: sagThicknessMm.toFixed(1),
+          })}
+        </Readout>
+      )}
     </div>
   );
 }

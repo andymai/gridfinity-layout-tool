@@ -241,4 +241,89 @@ describe('LidAdvancedFields', () => {
       expect(useDesignerStore.getState().params.lid.mateClearanceMm).toBe(0.15);
     });
   });
+
+  describe('fit of a moving joint', () => {
+    const storedLid = () => useDesignerStore.getState().params.lid;
+    const HINGE_FIT = {
+      attachment: 'hinge',
+      aria: 'Hinge running clearance per side in millimeters',
+      min: 0.15,
+      max: 0.4,
+      stored: () => storedLid().hinge?.fitClearanceMm,
+    } as const;
+    const SLIDE_CLEARANCE = {
+      attachment: 'slide',
+      aria: 'Sliding clearance per side in millimeters',
+      min: 0.1,
+      max: 0.6,
+      stored: () => storedLid().slide?.clearanceMm,
+    } as const;
+
+    beforeEach(() => {
+      useDesignerStore.setState(useDesignerStore.getInitialState());
+    });
+
+    afterEach(() => {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    });
+
+    function openFields(): void {
+      render(<Harness />);
+      fireEvent.click(screen.getByRole('button', { name: /fine tuning/i }));
+    }
+
+    function type(aria: string, value: string): void {
+      const field = screen.getByLabelText(aria);
+      fireEvent.change(field, { target: { value } });
+      fireEvent.blur(field);
+    }
+
+    it.each([
+      [HINGE_FIT, SLIDE_CLEARANCE],
+      [SLIDE_CLEARANCE, HINGE_FIT],
+    ])('shows only $attachment on its own lid, with its own range', (own, other) => {
+      seed({ attachment: own.attachment });
+      openFields();
+      const field = screen.getByLabelText(own.aria);
+      expect(field).toHaveAttribute('min', String(own.min));
+      expect(field).toHaveAttribute('max', String(own.max));
+      expect(field).toHaveAttribute('step', '0.05');
+      expect(screen.queryByLabelText(other.aria)).toBeNull();
+    });
+
+    it.each([HINGE_FIT, SLIDE_CLEARANCE])(
+      'clamps and rounds what is typed on a $attachment lid, one undo step each',
+      ({ attachment, aria, min, max, stored }) => {
+        seed({ attachment });
+        openFields();
+        type(aria, '0.234');
+        expect(stored()).toBe(0.23);
+        type(aria, '9');
+        expect(stored()).toBe(max);
+        type(aria, '0.01');
+        expect(stored()).toBe(min);
+        expect(useDesignerStore.getState().history.past).toHaveLength(3);
+
+        act(() => useDesignerStore.getState().undo());
+        expect(stored()).toBe(max);
+        act(() => useDesignerStore.getState().redo());
+        expect(stored()).toBe(min);
+      }
+    );
+
+    it.each([HINGE_FIT, SLIDE_CLEARANCE])(
+      'steps by 0.05 mm on a $attachment lid',
+      ({ attachment, aria, stored }) => {
+        vi.useFakeTimers();
+        seed({ attachment });
+        openFields();
+        fireEvent.click(screen.getByRole('button', { name: `Increase ${aria}` }));
+        act(() => {
+          vi.runOnlyPendingTimers();
+        });
+        expect(stored()).toBe(0.3);
+      }
+    );
+  });
 });

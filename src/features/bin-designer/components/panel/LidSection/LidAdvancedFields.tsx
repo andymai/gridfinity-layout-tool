@@ -6,9 +6,63 @@ import type { useTranslation } from '@/i18n';
 import { FeatureToggle } from '../FeatureToggle';
 import type { useLidSection } from './useLidSection';
 import { MagnetFitFields } from '@/shared/components/MagnetFitFields';
-import { LID_MAGNET_HOLE_LIMITS } from '@/features/bin-designer/types';
+import {
+  LID_HINGE_FIT_MAX_MM,
+  LID_HINGE_FIT_MIN_MM,
+  LID_HINGE_FIT_STEP_MM,
+  LID_MAGNET_HOLE_LIMITS,
+  LID_SLIDE_CLEARANCE_MAX_MM,
+  LID_SLIDE_CLEARANCE_MIN_MM,
+  LID_SLIDE_CLEARANCE_STEP_MM,
+} from '@/features/bin-designer/types';
+import { useLidHinge } from '../HingeControls/useLidHinge';
+import { useLidSlide } from '../SlideControls/useLidSlide';
 
 type Translator = ReturnType<typeof useTranslation>;
+
+function HingeFitField({ t }: { t: Translator }) {
+  const { hinge, setFit } = useLidHinge();
+  return (
+    <div className="space-y-1">
+      <StepperField
+        label={t('binDesigner.lid.hinge.fitClearance')}
+        unit="mm"
+        value={hinge.fitClearanceMm}
+        onChange={setFit}
+        onStep={(delta) => setFit(hinge.fitClearanceMm + delta * LID_HINGE_FIT_STEP_MM)}
+        min={LID_HINGE_FIT_MIN_MM}
+        max={LID_HINGE_FIT_MAX_MM}
+        step={LID_HINGE_FIT_STEP_MM}
+        size="md"
+        aria-label={t('binDesigner.lid.hinge.fitClearanceAria')}
+        commitMode="deferred"
+        info={t('binDesigner.lid.hinge.fitClearanceHint')}
+      />
+    </div>
+  );
+}
+
+function SlideClearanceField({ t }: { t: Translator }) {
+  const { slide, setClearance } = useLidSlide();
+  return (
+    <div className="space-y-1">
+      <StepperField
+        label={t('binDesigner.lid.slide.clearance')}
+        unit="mm"
+        value={slide.clearanceMm}
+        onChange={setClearance}
+        onStep={(delta) => setClearance(slide.clearanceMm + delta * LID_SLIDE_CLEARANCE_STEP_MM)}
+        min={LID_SLIDE_CLEARANCE_MIN_MM}
+        max={LID_SLIDE_CLEARANCE_MAX_MM}
+        step={LID_SLIDE_CLEARANCE_STEP_MM}
+        size="md"
+        aria-label={t('binDesigner.lid.slide.clearanceAria')}
+        commitMode="deferred"
+        info={t('binDesigner.lid.slide.clearanceHint')}
+      />
+    </div>
+  );
+}
 
 export function LidAdvancedFields({
   state,
@@ -110,26 +164,7 @@ export function LidAdvancedFields({
             )}
         </div>
 
-        {state.isHinge && (
-          <div className="space-y-1">
-            <StepperField
-              label={t('binDesigner.lid.hinge.fitClearance')}
-              unit="mm"
-              value={state.hinge.fitClearanceMm}
-              onChange={handlers.setHingeFit}
-              onStep={(delta) =>
-                handlers.setHingeFit(state.hinge.fitClearanceMm + delta * state.hingeFitStep)
-              }
-              min={state.hingeFitMin}
-              max={state.hingeFitMax}
-              step={state.hingeFitStep}
-              size="md"
-              aria-label={t('binDesigner.lid.hinge.fitClearanceAria')}
-              commitMode="deferred"
-              info={t('binDesigner.lid.hinge.fitClearanceHint')}
-            />
-          </div>
-        )}
+        {state.isHinge && <HingeFitField t={t} />}
 
         {state.showMateClearance && (
           <div className="space-y-1">
@@ -154,28 +189,7 @@ export function LidAdvancedFields({
           </div>
         )}
 
-        {state.isSlide && (
-          <div className="space-y-1">
-            <StepperField
-              label={t('binDesigner.lid.slide.clearance')}
-              unit="mm"
-              value={state.slide.clearanceMm}
-              onChange={handlers.setSlideClearance}
-              onStep={(delta) =>
-                handlers.setSlideClearance(
-                  state.slide.clearanceMm + delta * state.slideClearanceStep
-                )
-              }
-              min={state.slideClearanceMin}
-              max={state.slideClearanceMax}
-              step={state.slideClearanceStep}
-              size="md"
-              aria-label={t('binDesigner.lid.slide.clearanceAria')}
-              commitMode="deferred"
-              info={t('binDesigner.lid.slide.clearanceHint')}
-            />
-          </div>
-        )}
+        {state.isSlide && <SlideClearanceField t={t} />}
 
         {showMagnetAdvanced && (
           <div className="space-y-2">
