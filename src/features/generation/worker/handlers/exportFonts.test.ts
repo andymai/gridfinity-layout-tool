@@ -1,30 +1,38 @@
 /**
- * Every handler that builds text for export must register its fonts first. Text
- * geometry skips a missing face with no error, and an export can land on a
- * worker that never previewed the design.
+ * Every handler that builds text must register its fonts first. Text geometry
+ * skips a missing face with no error, and an export can land on a worker that
+ * never previewed the design. A face can also arrive after a build went on
+ * without it; no later build may use the shapes of that build.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import type { ExportCombinedMessage, ExportSplitMessage } from '../../bridge/types';
+import { TEXT_FONT_URLS } from '@/shared/fonts/fontAssets';
+import type { BinParams, TextFontFamily } from '@/shared/types/bin';
+import type {
+  ExportCombinedMessage,
+  ExportSplitMessage,
+  WorkerMessage,
+  WorkerResponse,
+} from '../../bridge/types';
+import type * as WasmInstantiator from '../wasmInstantiator';
 import type * as WorkerContext from './workerContext';
 import type * as MeshImprint from '../generators/meshImprint';
 
-const order: string[] = [];
-
-vi.mock('../wasmInstantiator', () => {
-  const load = async (): Promise<void> => {
-    await new Promise((r) => setTimeout(r, 5));
-    order.push('fonts');
+vi.mock('../wasmInstantiator', async (importOriginal) => {
+  const real = await importOriginal<typeof WasmInstantiator>();
+  return {
+    ...real,
+    ensureDesignFonts: vi.fn(real.ensureDesignFonts),
+    ensureFontsLoaded: vi.fn(real.ensureFontsLoaded),
   };
-  return { ensureDesignFonts: vi.fn(load), ensureFontsLoaded: vi.fn(load) };
 });
 
-vi.mock('./workerContext', async (importOriginal) => ({
-  ...(await importOriginal<typeof WorkerContext>()),
-  runExport: vi.fn(async () => {
-    order.push('build');
-  }),
-}));
+vi.mock('./workerContext', async (importOriginal) => {
+  const real = await importOriginal<typeof WorkerContext>();
+  return { ...real, runExport: vi.fn(real.runExport), runWarm: vi.fn(real.runWarm) };
+});
 
 vi.mock('../generators/meshImprint', async (importOriginal) => ({
   ...(await importOriginal<typeof MeshImprint>()),
@@ -38,14 +46,40 @@ import {
   handleExportFitTest,
   handleExportLabelPlates,
 } from './exportHandler';
+import { handleWarm } from './generateHandler';
 import { handleSplitExport } from './splitHandler';
+import { runExport, runWarm } from './workerContext';
+import { clearAllCaches, getAllShapeCacheStats, getLastSolid } from '../generators/shapeCache';
 
 const params = { ...DEFAULT_BIN_PARAMS, surfaceText: { floorText: 'HELLO' } };
 
-describe('export handlers register the design fonts before building', () => {
+describe('handlers register the design fonts before building', () => {
+  const order: string[] = [];
+
   beforeEach(() => {
     order.length = 0;
-    vi.clearAllMocks();
+    const load = async (): Promise<void> => {
+      await new Promise((r) => setTimeout(r, 5));
+      order.push('fonts');
+    };
+    vi.mocked(ensureDesignFonts).mockReset().mockImplementation(load);
+    vi.mocked(ensureFontsLoaded).mockReset().mockImplementation(load);
+    vi.mocked(runExport)
+      .mockReset()
+      .mockImplementation(async () => {
+        order.push('build');
+      });
+    vi.mocked(runWarm)
+      .mockReset()
+      .mockImplementation(() => {
+        order.push('build');
+      });
+  });
+
+  afterAll(() => {
+    for (const mock of [ensureDesignFonts, ensureFontsLoaded, runExport, runWarm]) {
+      vi.mocked(mock).mockReset();
+    }
   });
 
   it.each([
@@ -81,6 +115,7 @@ describe('export handlers register the design fonts before building', () => {
           payload: { params, requestId: 'r', format: 'stl' },
         }),
     ],
+    ['WARM', () => handleWarm({ type: 'WARM', payload: { params, requestId: 'r' } })],
   ])('%s', async (_name, run) => {
     await run();
     expect(ensureDesignFonts).toHaveBeenCalledWith(params);
@@ -104,5 +139,191 @@ describe('export handlers register the design fonts before building', () => {
     });
     expect(ensureFontsLoaded).toHaveBeenCalledWith(['poppins']);
     expect(order).toEqual(['fonts', 'build']);
+  });
+});
+
+describe('a face that arrives after a build went on without it, on the real worker', () => {
+  /** The families whose file the network refuses. */
+  const offline = new Set<TextFontFamily>();
+  const waiting = new Map<string, (reply: WorkerResponse) => void>();
+  let send: (message: WorkerMessage) => void;
+  let lastId = 0;
+
+  beforeAll(async () => {
+    vi.stubGlobal('self', {
+      addEventListener: (_type: string, listener: (event: { data: WorkerMessage }) => void) => {
+        send = (data) => listener({ data });
+      },
+      postMessage: (reply: WorkerResponse) => {
+        if (reply.type === 'INIT_READY') waiting.get('init')?.(reply);
+        else if ('requestId' in reply && reply.type !== 'PROGRESS') {
+          waiting.get(reply.requestId)?.(reply);
+        }
+      },
+    });
+    vi.stubGlobal('fetch', async (url: string) =>
+      [...offline].some((family) => TEXT_FONT_URLS[family] === url)
+        ? new Response(null, { status: 503 })
+        : new Response(readFileSync(join(process.cwd(), url)))
+    );
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await import('../generation.worker');
+    await new Promise<WorkerResponse>((resolve) => {
+      waiting.set('init', resolve);
+      send({ type: 'INIT' });
+    });
+  }, 60_000);
+
+  beforeEach(() => {
+    offline.clear();
+    clearAllCaches();
+  });
+
+  afterAll(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function ask(build: (requestId: string) => WorkerMessage): Promise<WorkerResponse> {
+    const requestId = `r${++lastId}`;
+    return new Promise((resolve) => {
+      waiting.set(requestId, resolve);
+      send(build(requestId));
+    });
+  }
+
+  // brepjs never forgets a face, so each test writes in a face of its own.
+  const labelled = (font: TextFontFamily, extra: Partial<BinParams> = {}): BinParams => ({
+    ...DEFAULT_BIN_PARAMS,
+    ...extra,
+    width: 2,
+    depth: 1,
+    height: 3,
+    label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
+    compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: ['SCREWS'] },
+    textDefaults: { ...DEFAULT_BIN_PARAMS.textDefaults, font },
+  });
+
+  async function preview(bin: BinParams): Promise<number> {
+    const reply = await ask((requestId) => ({
+      type: 'GENERATE',
+      payload: { params: bin, requestId },
+    }));
+    if (reply.type !== 'MESH_RESULT') throw new Error(`no preview: ${JSON.stringify(reply)}`);
+    return reply.triangleCount;
+  }
+
+  async function warm(bin: BinParams): Promise<void> {
+    const reply = await ask((requestId) => ({ type: 'WARM', payload: { params: bin, requestId } }));
+    expect(reply.type).toBe('WARM_DONE');
+  }
+
+  async function exportStl(bin: BinParams): Promise<Buffer> {
+    const reply = await ask((requestId) => ({
+      type: 'EXPORT',
+      payload: { params: bin, requestId, format: 'stl' },
+    }));
+    if (reply.type !== 'EXPORT_RESULT') throw new Error(`no export: ${JSON.stringify(reply)}`);
+    return Buffer.from(reply.data);
+  }
+
+  /** What a worker that had the face from the start makes. */
+  async function cleanBuild(bin: BinParams): Promise<{ triangles: number; stl: Buffer }> {
+    clearAllCaches();
+    const triangles = await preview(bin);
+    clearAllCaches();
+    return { triangles, stl: await exportStl(bin) };
+  }
+
+  const shapesHeld = (): number =>
+    getAllShapeCacheStats().reduce((sum, cache) => sum + cache.size, 0);
+
+  it('previews and exports the text after a preview without it', async () => {
+    const bin = labelled('atkinson-bold');
+    offline.add('atkinson-bold');
+    const withoutText = await preview(bin);
+    offline.clear();
+
+    const triangles = await preview(bin);
+    const stl = await exportStl(bin);
+
+    const clean = await cleanBuild(bin);
+    expect(withoutText).toBeLessThan(clean.triangles);
+    expect(triangles).toBe(clean.triangles);
+    expect(stl.byteLength).toBe(clean.stl.byteLength);
+    expect(stl.equals(clean.stl)).toBe(true);
+  });
+
+  it('previews and exports the text after a warm without it', async () => {
+    const bin = labelled('barlow-condensed');
+    offline.add('barlow-condensed');
+    await warm(bin);
+    offline.clear();
+
+    const stl = await exportStl(bin);
+    const triangles = await preview(bin);
+
+    const clean = await cleanBuild(bin);
+    expect(stl.byteLength).toBe(clean.stl.byteLength);
+    expect(stl.equals(clean.stl)).toBe(true);
+    expect(triangles).toBe(clean.triangles);
+  });
+
+  it('warms with the text when no build asked for the face before', async () => {
+    const bin = labelled('poppins');
+    await warm(bin);
+    const stl = await exportStl(bin);
+
+    expect(stl.equals((await cleanBuild(bin)).stl)).toBe(true);
+  });
+
+  it('keeps every shape when a face loads the first time it is asked for', async () => {
+    await exportStl(labelled('atkinson'));
+    const solid = getLastSolid();
+    const held = shapesHeld();
+    expect(solid).not.toBeNull();
+    expect(held).toBeGreaterThan(0);
+
+    await ensureFontsLoaded(['jetbrains-mono-bold']);
+
+    expect(getLastSolid()).toBe(solid);
+    expect(shapesHeld()).toBe(held);
+  });
+
+  it('keeps the solid that a running export still reads', async () => {
+    const withLid = labelled('atkinson', { lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } });
+    /** The faces in the STEP assembly of the bin and its lid. */
+    async function assemblyFaces(): Promise<number> {
+      const reply = await ask((requestId) => ({
+        type: 'EXPORT_COMBINED',
+        payload: { params: withLid, requestId, format: 'step' },
+      }));
+      if (reply.type !== 'COMBINED_EXPORT_RESULT') {
+        throw new Error(`no assembly: ${JSON.stringify(reply)}`);
+      }
+      return Buffer.from(reply.pieces[0].data).toString().split('ADVANCED_FACE').length - 1;
+    }
+    const undisturbed = await assemblyFaces();
+    offline.add('osifont');
+    await ensureFontsLoaded(['osifont']);
+    offline.clear();
+
+    // The export awaits the bytes of the bin, and then reads the bin's solid for the assembly.
+    const readBlob = Blob.prototype.arrayBuffer;
+    let heldAfterFont = shapesHeld();
+    expect(heldAfterFont).toBeGreaterThan(0);
+    const firstRead = vi
+      .spyOn(Blob.prototype, 'arrayBuffer')
+      .mockImplementationOnce(async function (this: Blob) {
+        await ensureFontsLoaded(['osifont']);
+        heldAfterFont = shapesHeld();
+        return readBlob.call(this);
+      });
+    const disturbed = await assemblyFaces();
+    firstRead.mockRestore();
+
+    expect(heldAfterFont).toBe(0);
+    expect(undisturbed).toBeGreaterThan(0);
+    expect(disturbed).toBe(undisturbed);
   });
 });
