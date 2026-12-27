@@ -32,6 +32,7 @@ import {
 import { releaseAllAccountMeshes } from '../_lib/meshIndex.js';
 import {
   communityDesignBlobPath,
+  communityDesignBlobPrefixes,
   readCommunityDesignBlob,
   type CommunityDesignRecord,
 } from '../_lib/communityStore.js';
@@ -41,6 +42,7 @@ import {
   deleteCommunityPrint,
   readCommunityPrint,
   syncCommunityPrintCount,
+  type CommunityPrintRecord,
 } from '../_lib/communityPrintStore.js';
 import { removeCommunityDesignState } from '../_lib/communityRemoval.js';
 import { deriveAuthorPublicId } from '../_lib/communityIds.js';
@@ -108,8 +110,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     // 2. Delete the file of every synced item.
     const syncedGone = await deleteSyncedFiles(redis, userId, deadline);
 
-    // 3. Community cascade. The record blob is read first because it is the
-    //    only place the revision-stamped thumbnail/mesh blob URLs live.
+    // 3. Community cascade. The record blob is read first because it names the
+    //    thumbnail and mesh files of the design.
     const publishedIds = await redis.smembers(communityPublishedKey(userId));
     const records = await Promise.all(
       publishedIds.map((id) => readCommunityDesignSafe(id, userId, deadline))
@@ -118,7 +120,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     let designsLeft = 0;
     for (const [i, id] of publishedIds.entries()) {
       const record = records[i];
-      if (record !== 'unreadable' && (await deleteDesignFiles(id, record, deadline))) {
+      if (await deleteDesignFiles(id, record, deadline)) {
         await removeCommunityDesignState(redis, id, record, userId);
       } else {
         designsLeft += 1;
@@ -155,7 +157,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     // rotated out since publish.
     const authorPublicId =
       deriveAuthorPublicId(userId) ??
-      records.find((record) => record !== null && record !== 'unreadable')?.authorPublicId ??
+      records.find((record) => record !== null)?.authorPublicId ??
       null;
 
     // 3b. Community prints. A print report carries the user's display name and
@@ -282,22 +284,37 @@ async function deleteSyncedFiles(
 
 /**
  * Whether every file of a published design is gone. The record goes last,
- * because only it names the others. `record` is null when an earlier try got
- * that far.
+ * because it names the others. Without one, the path of the design finds what
+ * is left: a record that stays unreadable must not keep the design up for good.
  */
 async function deleteDesignFiles(
   designId: string,
   record: CommunityDesignRecord | null,
   deadline: AbortSignal
 ): Promise<boolean> {
-  const assets = record ? [...record.thumbnails, record.meshUrl].filter((url) => url !== '') : [];
-  if ((await deleteBlobs(assets, deadline)).length > 0) return false;
-  return (await deleteBlobs([communityDesignBlobPath(designId)], deadline)).length === 0;
+  if (record) {
+    const assets = [...record.thumbnails, record.meshUrl].filter((url) => url !== '');
+    if ((await deleteBlobs(assets, deadline)).length > 0) return false;
+    return (await deleteBlobs([communityDesignBlobPath(designId)], deadline)).length === 0;
+  }
+  try {
+    const listed = await Promise.all(
+      communityDesignBlobPrefixes(designId).map((prefix) => listBlobPaths(prefix, deadline))
+    );
+    return (await deleteBlobs(listed.flat(), deadline)).length === 0;
+  } catch (error) {
+    logger.error('account-delete: listing the files of a design failed', {
+      designId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return false;
+  }
 }
 
 interface PrintPurge {
   /** Nothing is left that the reverse index still has to name. */
   readonly purged: boolean;
+  /** Also true for a report that could not be read: it can have photos. */
   readonly photosLeft: boolean;
 }
 
@@ -328,21 +345,28 @@ async function purgeCommunityPrints(
   let photosLeft = false;
 
   for (const designId of designIds) {
-    const print = await readCommunityPrint(redis, designId, authorPublicId).catch(
-      (error: unknown) => {
-        logger.error('account-delete: community print read failed', {
-          userId,
-          error: error instanceof Error ? error.message : String(error),
-        });
-        return null;
-      }
-    );
-    // A record we cannot read is a record we cannot address. Deleting anyway
+    let print: CommunityPrintRecord | null;
+    try {
+      print = await readCommunityPrint(redis, designId, authorPublicId);
+    } catch (error) {
+      logger.error('account-delete: community print read failed', {
+        userId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      photosLeft = true;
+      continue;
+    }
+    // A record we cannot find is a record we cannot address. Deleting anyway
     // would be a no-op on the hash and the ZSET but would still SREM this
     // entry from the reverse index — destroying the only handle on a record
     // the rotated salt has already hidden from us.
     if (print === null) continue;
     resolved += 1;
+
+    // The cover of the design can be one of these photos. It goes first: a
+    // delete that fails, or that ends after the deadline, can still have
+    // removed the photo that the gallery card shows.
+    await clearCommunityCoverIfFromPhotos(redis, designId, print.photos);
 
     if ((await deleteBlobs(communityPrintAssetUrls(print), deadline)).length > 0) {
       photosLeft = true;
@@ -352,12 +376,6 @@ async function purgeCommunityPrints(
     await deleteCommunityPrint(redis, designId, authorPublicId, userId);
 
     await syncCommunityPrintCount(redis, designId).catch(() => undefined);
-
-    if (print.photos.length > 0) {
-      // A design's cover can point at one of these photos; clearing it keeps
-      // the gallery card from rendering a now-deleted image.
-      await clearCommunityCoverIfFromPhotos(redis, designId, print.photos);
-    }
   }
 
   // Every entry must have resolved. Partial success still leaves unreadable
@@ -376,11 +394,12 @@ async function purgeCommunityPrints(
   return { purged: !photosLeft, photosLeft };
 }
 
+/** Null when an earlier try deleted the record, or when it cannot be read. */
 async function readCommunityDesignSafe(
   designId: string,
   userId: string,
   deadline: AbortSignal
-): Promise<CommunityDesignRecord | 'unreadable' | null> {
+): Promise<CommunityDesignRecord | null> {
   try {
     return await beforeDeadline(deadline, () => readCommunityDesignBlob(designId));
   } catch (error) {
@@ -388,6 +407,6 @@ async function readCommunityDesignSafe(
       userId,
       error: error instanceof Error ? error.message : String(error),
     });
-    return 'unreadable';
+    return null;
   }
 }
