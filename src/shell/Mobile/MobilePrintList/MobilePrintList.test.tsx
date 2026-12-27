@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MobilePrintList } from './MobilePrintList';
 import { createTestBin, resetAllStores } from '@/test/testUtils';
-import { useLayoutStore } from '@/core/store';
+import { useLayoutStore, useToastStore } from '@/core/store';
 import { designId, gridUnits, mm } from '@/core/types';
 import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBins';
 import { upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
@@ -84,5 +84,36 @@ describe('MobilePrintList', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
 
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining(`\t2×3\t${size}\t`));
+  });
+
+  it.each([
+    {
+      name: 'marks the list as copied when the clipboard takes it',
+      writeText: () => Promise.resolve(),
+      button: 'Copied!',
+      toasts: [],
+    },
+    {
+      name: 'keeps the copy label and says so when the clipboard refuses the list',
+      writeText: () => Promise.reject(new DOMException('denied', 'NotAllowedError')),
+      button: 'Copy',
+      toasts: ["Couldn't copy the list."],
+    },
+  ])('$name', async ({ writeText, button, toasts }) => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    const { layout } = useLayoutStore.getState();
+    const bin = createTestBin({
+      layerId: layout.layers[0].id,
+      category: layout.categories[0].id,
+    });
+    useLayoutStore.setState({ layout: { ...layout, bins: [bin] } });
+    render(<MobilePrintList />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    });
+
+    expect(screen.getByRole('button', { name: button })).toBeInTheDocument();
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual(toasts);
   });
 });

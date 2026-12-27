@@ -2040,6 +2040,7 @@ const en: Record<string, string> = {
   'toast.fillWithSize': 'Added {count} {width}×{depth} bins',
   'toast.binAddedToStash': 'Added {width}×{depth} to stash',
   'toast.linkCopied': 'Link copied to clipboard',
+  'toast.listCopyFailed': "Couldn't copy the list.",
   'toast.jsonCopied': 'JSON copied to clipboard',
   'toast.categoryAssigned_one': 'Category assigned to {count} bin',
   'toast.categoryAssigned_other': 'Category assigned to {count} bins',

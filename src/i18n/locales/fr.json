@@ -5616,6 +5616,7 @@
   "toast.layoutSaveFailed": "Échec de la sauvegarde du layout",
   "toast.layoutSwitchFailed": "Échec du changement de layout",
   "toast.linkCopied": "Lien copié dans le presse-papiers",
+  "toast.listCopyFailed": "Impossible de copier la liste.",
   "toast.matchHeightComplete_one": "{count} bac réglé à la hauteur {height}u",
   "toast.matchHeightComplete_other": "{count} bacs réglés à la hauteur {height}u",
   "toast.moveToLayerComplete_one": "{count} bac déplacé vers {name}",

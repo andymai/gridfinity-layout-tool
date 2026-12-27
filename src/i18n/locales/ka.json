@@ -1630,6 +1630,7 @@
   "toast.fillWithSize": "დამატებულია {count} ცალი {width}×{depth} ყუთი",
   "toast.binAddedToStash": "{width}×{depth} დაემატა დროებით საცავში",
   "toast.linkCopied": "ბმული დაკოპირდა ბუფერში",
+  "toast.listCopyFailed": "სიის კოპირება ვერ მოხერხდა.",
   "toast.jsonCopied": "JSON დაკოპირდა ბუფერში",
   "toast.categoryAssigned_one": "კატეგორია მიენიჭა {count} ყუთს",
   "toast.categoryAssigned_other": "კატეგორია მიენიჭა {count} ყუთს",

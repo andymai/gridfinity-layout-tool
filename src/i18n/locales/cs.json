@@ -5776,6 +5776,7 @@
   "toast.layoutSaveFailed": "Uložení rozvržení selhalo",
   "toast.layoutSwitchFailed": "Přepnutí rozvržení selhalo",
   "toast.linkCopied": "Odkaz zkopírován do schránky",
+  "toast.listCopyFailed": "Seznam se nepodařilo zkopírovat.",
   "toast.matchHeightComplete_one": "Nastaven {count} bin na výšku {height} u",
   "toast.matchHeightComplete_few": "Nastaveny {count} biny na výšku {height} u",
   "toast.matchHeightComplete_other": "Nastaveno {count} binů na výšku {height} u",

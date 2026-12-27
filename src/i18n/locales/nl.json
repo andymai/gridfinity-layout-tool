@@ -5616,6 +5616,7 @@
   "toast.layoutSaveFailed": "Opslaan van layout mislukt",
   "toast.layoutSwitchFailed": "Wisselen van layout mislukt",
   "toast.linkCopied": "Link gekopieerd naar klembord",
+  "toast.listCopyFailed": "Kon de lijst niet kopiëren.",
   "toast.matchHeightComplete_one": "{count} bin ingesteld op hoogte {height}u",
   "toast.matchHeightComplete_other": "{count} bins ingesteld op hoogte {height}u",
   "toast.moveToLayerComplete_one": "{count} bin verplaatst naar {name}",

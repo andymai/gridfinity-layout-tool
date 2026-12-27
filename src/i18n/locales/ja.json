@@ -5457,6 +5457,7 @@
   "toast.layoutSaveFailed": "レイアウトの保存に失敗しました",
   "toast.layoutSwitchFailed": "レイアウトの切り替えに失敗しました",
   "toast.linkCopied": "リンクをクリップボードにコピーしました",
+  "toast.listCopyFailed": "リストをコピーできませんでした。",
   "toast.matchHeightComplete_other": "{count}個のビンを高さ{height}uに設定しました",
   "toast.moveToLayerComplete_other": "{count}個のビンを{name}に移動しました",
   "toast.moveToLayerPartial": "{moved}/{total}個を{name}に移動({skipped}個は衝突のためスキップ)",

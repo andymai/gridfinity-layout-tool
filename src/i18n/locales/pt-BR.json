@@ -5616,6 +5616,7 @@
   "toast.layoutSaveFailed": "Falha ao salvar layout",
   "toast.layoutSwitchFailed": "Falha ao trocar layout",
   "toast.linkCopied": "Link copiado para a área de transferência",
+  "toast.listCopyFailed": "Não foi possível copiar a lista.",
   "toast.matchHeightComplete_one": "{count} bin ajustado para altura {height}u",
   "toast.matchHeightComplete_other": "{count} bins ajustados para altura {height}u",
   "toast.moveToLayerComplete_one": "{count} bin movido para {name}",

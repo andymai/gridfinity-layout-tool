@@ -5616,6 +5616,7 @@
   "toast.layoutSaveFailed": "Det gick inte att spara layout",
   "toast.layoutSwitchFailed": "Det gick inte att byta layout",
   "toast.linkCopied": "Länk kopierad till urklipp",
+  "toast.listCopyFailed": "Det gick inte att kopiera listan.",
   "toast.matchHeightComplete_one": "Satte {count} fack till höjd {height}u",
   "toast.matchHeightComplete_other": "Satte {count} fack till höjd {height}u",
   "toast.moveToLayerComplete_one": "Flyttade {count} fack till {name}",

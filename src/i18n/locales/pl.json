@@ -5934,6 +5934,7 @@
   "toast.layoutSaveFailed": "Nie udało się zapisać układu",
   "toast.layoutSwitchFailed": "Nie udało się przełączyć układu",
   "toast.linkCopied": "Link skopiowany do schowka",
+  "toast.listCopyFailed": "Nie udało się skopiować listy.",
   "toast.matchHeightComplete_one": "Ustawiono {count} bin na wysokość {height}u",
   "toast.matchHeightComplete_few": "Ustawiono {count} biny na wysokość {height}u",
   "toast.matchHeightComplete_many": "Ustawiono {count} binów na wysokość {height}u",

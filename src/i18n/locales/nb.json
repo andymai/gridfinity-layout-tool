@@ -5616,6 +5616,7 @@
   "toast.layoutSaveFailed": "Kunne ikke lagre layout",
   "toast.layoutSwitchFailed": "Kunne ikke bytte layout",
   "toast.linkCopied": "Lenke kopiert til utklippstavle",
+  "toast.listCopyFailed": "Kunne ikke kopiere listen.",
   "toast.matchHeightComplete_one": "{count} beholder satt til høyde {height}u",
   "toast.matchHeightComplete_other": "{count} beholdere satt til høyde {height}u",
   "toast.moveToLayerComplete_one": "{count} beholder flyttet til {name}",

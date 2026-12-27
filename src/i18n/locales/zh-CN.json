@@ -5457,6 +5457,7 @@
   "toast.layoutSaveFailed": "保存布局失败",
   "toast.layoutSwitchFailed": "切换布局失败",
   "toast.linkCopied": "链接已复制到剪贴板",
+  "toast.listCopyFailed": "无法复制列表。",
   "toast.matchHeightComplete_other": "已将 {count} 个收纳盒的高度设为 {height}u",
   "toast.moveToLayerComplete_other": "已将 {count} 个收纳盒移到 {name}",
   "toast.moveToLayerPartial": "已将 {total} 个中的 {moved} 个移到 {name}（{skipped} 个因碰撞被跳过）",

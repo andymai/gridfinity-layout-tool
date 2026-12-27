@@ -5616,6 +5616,7 @@
   "toast.layoutSaveFailed": "Error al guardar el diseño",
   "toast.layoutSwitchFailed": "Error al cambiar diseño",
   "toast.linkCopied": "Enlace copiado al portapapeles",
+  "toast.listCopyFailed": "No se pudo copiar la lista.",
   "toast.matchHeightComplete_one": "{count} bin ajustado a altura {height}u",
   "toast.matchHeightComplete_other": "{count} bins ajustados a altura {height}u",
   "toast.moveToLayerComplete_one": "{count} bin movido a {name}",

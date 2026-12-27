@@ -5457,6 +5457,7 @@
   "toast.layoutSaveFailed": "레이아웃 저장에 실패했습니다",
   "toast.layoutSwitchFailed": "레이아웃 전환에 실패했습니다",
   "toast.linkCopied": "링크를 클립보드에 복사했습니다",
+  "toast.listCopyFailed": "목록을 복사하지 못했습니다.",
   "toast.matchHeightComplete_other": "수납통 {count}개를 {height}u 높이로 설정했습니다",
   "toast.moveToLayerComplete_other": "수납통 {count}개를 {name}(으)로 이동했습니다",
   "toast.moveToLayerPartial": "{total}개 중 {moved}개를 {name}(으)로 이동했습니다(충돌로 {skipped}개 건너뜀)",

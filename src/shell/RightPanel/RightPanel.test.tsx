@@ -3,12 +3,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { RightPanel } from '@/shell/RightPanel';
 import { use3DPreviewKeyboard } from '@/shared/hooks/use3DPreviewKeyboard';
-import { useLayoutStore, useViewStore, useSettingsStore } from '@/core/store';
+import { useLayoutStore, useToastStore, useViewStore, useSettingsStore } from '@/core/store';
 import type { EnhancedPrintRow } from '@/core/types';
 import { binId, categoryId, designId, gridUnits, heightUnits, mm } from '@/core/types';
 import { resetAllStores, createTestBin, createTestLayout } from '@/test/testUtils';
 import { STAGING_ID } from '@/core/constants';
 import { liveTextInDisabledTone } from '@/test/textTone';
+import { trackEvent } from '@/shared/analytics/posthog';
 import type { UseBinInspectorReturn } from '@/features/bin-inspector';
 import type { UsePrintListReturn } from '@/features/print-export/hooks/usePrintList';
 
@@ -95,7 +96,6 @@ vi.mock('@/core/storage', async (orig) => ({
   ...(await orig<typeof Storage>()),
   exportPrintListTSV: (...args: Parameters<typeof Storage.exportPrintListTSV>) =>
     mockExportPrintListTSV(...args),
-  copyToClipboard: (text: string) => navigator.clipboard.writeText(text).then(() => true),
 }));
 
 vi.mock('@/shared/analytics/posthog', () => ({
@@ -705,7 +705,9 @@ describe('RightPanel', () => {
       vi.useFakeTimers();
       render(<RightPanel />);
 
-      fireEvent.click(screen.getByLabelText('Copy the list for a spreadsheet'));
+      await act(async () => {
+        fireEvent.click(screen.getByLabelText('Copy the list for a spreadsheet'));
+      });
 
       // The checkmark SVG has text-success class
       const copyButton = screen.getByLabelText('Copy the list for a spreadsheet');
@@ -713,6 +715,22 @@ describe('RightPanel', () => {
       expect(svg).toHaveClass('text-success');
 
       vi.useRealTimers();
+    });
+
+    it('shows no checkmark and says so when the clipboard refuses the list', async () => {
+      mockWriteText.mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
+      render(<RightPanel />);
+      const copyButton = screen.getByLabelText('Copy the list for a spreadsheet');
+
+      await act(async () => {
+        fireEvent.click(copyButton);
+      });
+
+      expect(copyButton.querySelector('svg')).not.toHaveClass('text-success');
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
+        "Couldn't copy the list.",
+      ]);
+      expect(trackEvent).not.toHaveBeenCalledWith('ui.layoutExported', { format: 'tsv' });
     });
   });
 

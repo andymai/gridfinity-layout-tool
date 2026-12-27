@@ -5934,6 +5934,7 @@
   "toast.layoutSaveFailed": "Не вдалося зберегти розкладку",
   "toast.layoutSwitchFailed": "Не вдалося переключити розкладку",
   "toast.linkCopied": "Посилання скопійовано в буфер обміну",
+  "toast.listCopyFailed": "Не вдалося скопіювати список.",
   "toast.matchHeightComplete_one": "Встановлено {count} біну висоту {height}u",
   "toast.matchHeightComplete_few": "Встановлено {count} бінам висоту {height}u",
   "toast.matchHeightComplete_many": "Встановлено {count} бінам висоту {height}u",
