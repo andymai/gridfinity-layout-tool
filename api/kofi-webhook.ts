@@ -55,7 +55,7 @@ function donorOf(payload: KofiPayload, messageId: string): KofiPayment['donor'] 
   };
 }
 
-/** Constant-time compare that can't leak length via an early return. */
+/** `timingSafeEqual` throws on unequal lengths, so a mismatch returns first and shows only the length. */
 function tokensMatch(received: string, expected: string): boolean {
   const a = Buffer.from(received);
   const b = Buffer.from(expected);
