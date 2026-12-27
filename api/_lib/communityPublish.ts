@@ -10,7 +10,7 @@ import {
   DUPLICATE_DESIGN_RESPONSE,
   REMIX_UNCHANGED_RESPONSE,
 } from './communityRecord.js';
-import { isAccountDeletedMeanwhile } from './accountDeletion.js';
+import { isAccountDeletedMeanwhile, sessionAccessKey } from './accountDeletion.js';
 import { requireSession } from './session.js';
 import { meshRefHashes } from './designerCutoutValidation.js';
 import { holdCommunityMeshes } from './meshIndex.js';
@@ -380,7 +380,8 @@ export async function handlePublish(req: VercelRequest, res: VercelResponse): Pr
         if (lineage !== null) {
           await redis.sadd(communityChildrenKey(lineage.parentId), id);
         }
-        if (await isAccountDeletedMeanwhile(redis, req, session.userId)) {
+        const access = { userId: session.userId, key: sessionAccessKey(req) };
+        if (await isAccountDeletedMeanwhile(redis, access)) {
           throw new Error('The account was deleted during the publish');
         }
       } catch (writeErr) {

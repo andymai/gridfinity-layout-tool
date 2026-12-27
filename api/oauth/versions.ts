@@ -1,7 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { sessionAccessKey } from '../_lib/accountDeletion.js';
 import { MAKER_IN_APP, appVersionOf, isOk } from '../_lib/agent/index.js';
 import { logger } from '../_lib/logger.js';
-import { syncStore } from '../_lib/mcp/accountStore.js';
+import { accountStore } from '../_lib/mcp/accountStore.js';
 import type { SaveRefusal } from '../_lib/mcp/accountStore.js';
 import { VERSION_LIMITS, redisVersions } from '../_lib/mcp/versionStore.js';
 import { checkRateLimit, getClientIP } from '../_lib/rateLimit.js';
@@ -72,7 +73,8 @@ export default async function handler(
     if (typeof id !== 'string' || !VERSION_ID.test(id)) {
       return sendError(res, 400, ErrorCode.VALIDATION_ERROR);
     }
-    const restored = await syncStore.restoreVersion(session.userId, id, MAKER_IN_APP);
+    const store = accountStore(redisVersions, sessionAccessKey(req));
+    const restored = await store.restoreVersion(session.userId, id, MAKER_IN_APP);
     if (isOk(restored)) {
       const { report } = restored.value;
       return res

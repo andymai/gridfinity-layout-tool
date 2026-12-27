@@ -30,6 +30,7 @@ import type { CommunityDesignRecord } from '../_lib/communityStore.js';
 import { logger } from '../_lib/logger.js';
 import type { SessionRecord } from '../_lib/session.js';
 import {
+  accountDeletionKey,
   communityDenylistKey,
   communityDesignKey,
   communityExportedKey,
@@ -42,6 +43,7 @@ import {
   communityReportedKey,
   communityReportsKey,
   communityViewedKey,
+  sessionKey,
 } from '../_lib/redisKeys.js';
 
 const mocks = vi.hoisted(() => ({
@@ -1478,6 +1480,64 @@ describe('community/[id]', () => {
       expect(res._status).toBe(500);
       expect(mocks.del.mock.calls).toEqual([[uploadedUrls()]]);
       expect(mocks.writeCommunityCard).not.toHaveBeenCalled();
+    });
+
+    describe('when the design goes during the update', () => {
+      /** Redis has these keys no more once the record is stored. */
+      function goneAfterRecord(...gone: string[]): void {
+        mocks.readSessionCookie.mockReturnValue('tok');
+        mocks.putJsonIfMatch.mockImplementation(async () => {
+          redis.exists = vi.fn(async (key: string) => (gone.includes(key) ? 0 : 1));
+          return true;
+        });
+      }
+
+      it('brings no card back for a design that was unpublished', async () => {
+        goneAfterRecord(communityDesignKey(VALID_ID), accountDeletionKey(USER_ID));
+
+        const res = await handle('PUT', { body: publishPayload() });
+
+        expect(res._status).toBe(404);
+        expect(mocks.writeCommunityCard).not.toHaveBeenCalled();
+        expect(redis.hset).not.toHaveBeenCalled();
+        expect(mocks.del.mock.calls).toEqual([[uploadedUrls()]]);
+        expect(mocks.deleteCommunityDesignBlob).toHaveBeenCalledWith(VALID_ID);
+      });
+
+      it('writes a card again that was lost before the update', async () => {
+        redis.exists = vi.fn(async () => 0);
+
+        const res = await handle('PUT', { body: publishPayload() });
+
+        expect(res._status).toBe(200);
+        expect(mocks.writeCommunityCard).toHaveBeenCalledTimes(1);
+        expect(mocks.deleteCommunityDesignBlob).not.toHaveBeenCalled();
+      });
+
+      it('takes the update back when the account is deleted', async () => {
+        goneAfterRecord(sessionKey('tok'));
+
+        const res = await handle('PUT', { body: publishPayload() });
+
+        expect(res._status).toBe(401);
+        expect(mocks.del.mock.calls).toContainEqual([uploadedUrls()]);
+        expect(mocks.deleteCommunityDesignBlob).toHaveBeenCalledWith(VALID_ID);
+        expect(mocks.removeCommunityDesignState).toHaveBeenCalledWith(
+          redis,
+          VALID_ID,
+          storedRecords()[0],
+          USER_ID
+        );
+      });
+
+      it('keeps the update when the person only signed out', async () => {
+        goneAfterRecord(sessionKey('tok'), accountDeletionKey(USER_ID));
+
+        const res = await handle('PUT', { body: publishPayload() });
+
+        expect(res._status).toBe(200);
+        expect(mocks.removeCommunityDesignState).not.toHaveBeenCalled();
+      });
     });
 
     it('removes its own files when the card cannot be read', async () => {

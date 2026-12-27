@@ -1,13 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest } from '@vercel/node';
 import type { Redis } from 'ioredis';
+
+const { deleteBlob } = vi.hoisted(() => ({
+  deleteBlob: vi.fn(async (_path: string) => undefined),
+}));
+vi.mock('./blobStore.js', () => ({ deleteBlob }));
+
 import {
   endAccountSessions,
   isAccountDeletedMeanwhile,
   markAccountDeletion,
+  sessionAccessKey,
+  takeBackItem,
 } from './accountDeletion';
 import { getSessionCookieName } from './cookies';
-import { accountDeletionKey, sessionKey, userSessionsKey } from './redisKeys';
+import {
+  accountDeletionKey,
+  oauthGrantKey,
+  sessionKey,
+  userIndexKey,
+  userSessionsKey,
+} from './redisKeys';
 
 const strings = new Map<string, string>();
 const sessions = new Set<string>();
@@ -18,6 +32,7 @@ const fake = {
   }),
   exists: vi.fn(async (key: string) => (strings.has(key) ? 1 : 0)),
   smembers: vi.fn(async (key: string) => (key === userSessionsKey('ada') ? [...sessions] : [])),
+  hdel: vi.fn(async (_key: string, _field: string) => 1),
   del: vi.fn(async (...keys: string[]) => keys.filter((key) => strings.delete(key)).length),
   srem: vi.fn(
     async (_key: string, ...tokens: string[]) => tokens.filter((one) => sessions.delete(one)).length
@@ -74,18 +89,54 @@ describe('endAccountSessions', () => {
 describe('isAccountDeletedMeanwhile', () => {
   it('is true once the mark is there and the session is gone', async () => {
     signIn('a');
+    const own = { userId: 'ada', key: sessionAccessKey(request('a')) };
     await markAccountDeletion(redis, 'ada');
-    expect(await isAccountDeletedMeanwhile(redis, request('a'), 'ada')).toBe(false);
+    expect(await isAccountDeletedMeanwhile(redis, own)).toBe(false);
 
     await endAccountSessions(redis, 'ada', null);
-    expect(await isAccountDeletedMeanwhile(redis, request('a'), 'ada')).toBe(true);
-    expect(await isAccountDeletedMeanwhile(redis, request(), 'ada')).toBe(true);
-    expect(await isAccountDeletedMeanwhile(redis, request('b'), 'bob')).toBe(false);
+    expect(await isAccountDeletedMeanwhile(redis, own)).toBe(true);
+    expect(
+      await isAccountDeletedMeanwhile(redis, { userId: 'ada', key: sessionAccessKey(request()) })
+    ).toBe(true);
+    expect(
+      await isAccountDeletedMeanwhile(redis, { userId: 'bob', key: sessionAccessKey(request('b')) })
+    ).toBe(false);
+  });
+
+  it('goes by the grant for an assistant, which has no session', async () => {
+    const assistant = { userId: 'ada', key: oauthGrantKey('g1') };
+    strings.set(oauthGrantKey('g1'), '{}');
+    await markAccountDeletion(redis, 'ada');
+    expect(await isAccountDeletedMeanwhile(redis, assistant)).toBe(false);
+
+    strings.delete(oauthGrantKey('g1'));
+    expect(await isAccountDeletedMeanwhile(redis, assistant)).toBe(true);
   });
 
   it('asks Redis one time only while no deletion runs', async () => {
-    expect(await isAccountDeletedMeanwhile(redis, request('gone'), 'ada')).toBe(false);
+    expect(await isAccountDeletedMeanwhile(redis, { userId: 'ada', key: 'gone' })).toBe(false);
     expect(fake.exists).toHaveBeenCalledTimes(1);
     expect(fake.exists).toHaveBeenCalledWith(accountDeletionKey('ada'));
+  });
+});
+
+describe('takeBackItem', () => {
+  const access = { userId: 'ada', key: sessionKey('a') };
+
+  it('removes the item of a deleted account', async () => {
+    await markAccountDeletion(redis, 'ada');
+
+    expect(await takeBackItem(redis, access, 'layouts', 'l1')).toBe(true);
+    expect(fake.hdel).toHaveBeenCalledWith(userIndexKey('ada', 'layouts'), 'l1');
+    expect(deleteBlob).toHaveBeenCalledWith('users/ada/layouts/l1.json');
+  });
+
+  it('leaves the item of an account that is there', async () => {
+    signIn('a');
+    await markAccountDeletion(redis, 'ada');
+
+    expect(await takeBackItem(redis, access, 'layouts', 'l1')).toBe(false);
+    expect(fake.hdel).not.toHaveBeenCalled();
+    expect(deleteBlob).not.toHaveBeenCalled();
   });
 });

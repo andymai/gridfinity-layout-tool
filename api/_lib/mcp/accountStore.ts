@@ -12,6 +12,8 @@ import {
   SCHEMA_VERSION as CUTOUT_SCHEMA_VERSION,
 } from '../../sync/cutoutItems/[id].js';
 import type { SyncEnvelope, SyncResourceConfig } from '../../sync/_lib/resourceHandler.js';
+import { takeBackItem } from '../accountDeletion.js';
+import type { AccountAccess } from '../accountDeletion.js';
 import {
   deleteBlobIfMatch,
   getJsonVersion,
@@ -26,7 +28,7 @@ import { userProfileKey, syncItemBlobPath } from '../redisKeys.js';
 import { recordSyncCommit } from '../serverEvents.js';
 import { getEntry, getIndex, upsertEntry, upsertEntryIf } from '../userIndex.js';
 import type { IndexEntry, SyncItemKind } from '../userIndex.js';
-import { ITEM_WORD, redisVersions } from './versionStore.js';
+import { ITEM_WORD } from './versionStore.js';
 import type { KeptVersion, VersionStore } from './versionStore.js';
 import type {
   SaveError,
@@ -117,10 +119,11 @@ async function add<T extends SyncEnvelope>(
   resource: SyncResourceConfig<T>,
   schemaVersion: number,
   what: string,
-  userId: string,
+  access: AccountAccess,
   payload: unknown,
   newId: () => string = randomUUID
 ): Promise<SaveResult> {
+  const { userId } = access;
   const redis = getRedis();
   if (redis === null || resource.enabled?.() === false) return err(unavailable);
   const limited = await rateLimited(userId);
@@ -149,6 +152,7 @@ async function add<T extends SyncEnvelope>(
   if (refusal !== null) return err(refusal);
   await putJson(syncItemBlobPath(userId, resource.kind, id), built.envelope);
   await upsertEntry(redis, userId, resource.kind, id, { modifiedAt, sizeBytes: built.sizeBytes });
+  if (await takeBackItem(redis, access, resource.kind, id)) return err(noAccount);
   recordSyncCommit(resource.kind, 'put');
   return ok({ id, modifiedAt });
 }
@@ -406,10 +410,11 @@ const nameOf = (payload: unknown): string => {
 
 async function restore(
   versions: VersionStore,
-  userId: string,
+  access: AccountAccess,
   versionId: string,
   by: string
 ): Promise<RestoreResult> {
+  const { userId } = access;
   const copy = await versions.read(userId, versionId);
   if (copy === 'unavailable') return err(unavailable);
   if (copy === null) {
@@ -431,11 +436,13 @@ async function restore(
   const { schemaVersion } = envelope;
   const redis = getRedis();
   if (redis === null) return err(unavailable);
-  const bringBack = (entry: IndexEntry | null): Promise<RestoreResult> =>
-    version.kind === 'layout'
-      ? revive(layouts, versions, redis, userId, version, keptPayload, schemaVersion, entry)
-      : revive(designs, versions, redis, userId, version, keptPayload, schemaVersion, entry);
   const kind = version.kind === 'layout' ? layouts.kind : designs.kind;
+  const bringBack = async (entry: IndexEntry | null): Promise<RestoreResult> => {
+    const revived = await (version.kind === 'layout'
+      ? revive(layouts, versions, redis, userId, version, keptPayload, schemaVersion, entry)
+      : revive(designs, versions, redis, userId, version, keptPayload, schemaVersion, entry));
+    return (await takeBackItem(redis, access, kind, version.itemId)) ? err(noAccount) : revived;
+  };
   const entry = await getEntry(redis, userId, kind, version.itemId);
   if (entry === null || entry.deletedAt !== undefined) return bringBack(entry);
   const form = (payload: unknown): unknown =>
@@ -503,19 +510,24 @@ async function restore(
   return bringBack(await getEntry(redis, userId, kind, version.itemId));
 }
 
-export function accountStore(versions: VersionStore): AccountStore {
+/**
+ * `accessKey` is the `key` of an AccountAccess. Only a write of a new file needs it:
+ * a change or a delete happens over the file that was read, which a deletion takes away.
+ */
+export function accountStore(versions: VersionStore, accessKey: string | null): AccountStore {
+  const accessTo = (userId: string): AccountAccess => ({ userId, key: accessKey });
   return {
     keptVersions: (userId) => versions.list(userId),
-    restoreVersion: (userId, versionId, by) => restore(versions, userId, versionId, by),
-    addLayout: (userId, layout) => add(layouts, SCHEMA_VERSION, 'layout', userId, layout),
+    restoreVersion: (userId, versionId, by) => restore(versions, accessTo(userId), versionId, by),
+    addLayout: (userId, layout) => add(layouts, SCHEMA_VERSION, 'layout', accessTo(userId), layout),
     addDesign: (userId, design) =>
-      add(designs, DESIGN_SCHEMA_VERSION, 'design', userId, { ...design, tags: [] }),
+      add(designs, DESIGN_SCHEMA_VERSION, 'design', accessTo(userId), { ...design, tags: [] }),
     addCutoutItem: (userId, item) =>
       add(
         cutoutItems,
         CUTOUT_SCHEMA_VERSION,
         'library item',
-        userId,
+        accessTo(userId),
         { ...item, folderId: null, createdAt: new Date().toISOString() },
         () => `clib_${randomUUID()}`
       ),
@@ -531,5 +543,3 @@ export function accountStore(versions: VersionStore): AccountStore {
       ),
   };
 }
-
-export const syncStore: AccountStore = accountStore(redisVersions);
