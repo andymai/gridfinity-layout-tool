@@ -283,8 +283,13 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
  * A pull that went well must not call the device synced while an upload of any
  * tab still waits. The last count stands when the outbox cannot be read.
  */
-function countPending(): Promise<void> {
-  return refreshPendingCount().catch(() => undefined);
+async function countPending(): Promise<void> {
+  try {
+    await refreshPendingCount();
+  } catch {
+    return;
+  }
+  pullState.onCounted?.();
 }
 
 function noteFailure(retry: RetryFlag, failure: LocalFailure): void {

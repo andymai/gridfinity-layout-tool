@@ -21,6 +21,8 @@ const UNSERVED_HOLD_MS = 60_000;
 /** Longer than the poll interval, so a pull can bring the baseplate meanwhile. */
 const BASEPLATE_HOLD_MS = 60_000;
 const OUTBOX_CHANNEL = 'gflt-sync-outbox';
+/** How long past its time an upload waits for the tab that queued it. */
+const OTHER_TAB_GRACE_MS = 5_000;
 import type {
   AdapterChange,
   PushPlan,
@@ -40,7 +42,7 @@ export type EngineEventListener = (event: EngineEvent) => void;
 
 /**
  * What a tab tells the others after it changed the outbox that they all share.
- * Only the tab that made a change uploads it, and the others show its status.
+ * The tab that made a change uploads it, and the others show its status.
  */
 interface OutboxNews {
   readonly state: SyncState;
@@ -57,6 +59,8 @@ interface EngineState {
   drainTimer: ReturnType<typeof setTimeout> | null;
   /** When `drainTimer` fires, in ms since epoch; meaningless while it is null. */
   drainDueAt: number;
+  /** Set while an upload of any tab waits, see `coverOtherTabs`. */
+  coverTimer: ReturnType<typeof setTimeout> | null;
   /** Set to true while `stop()` is tearing down — drainer skips its tail. */
   stopping: boolean;
   /**
@@ -93,6 +97,7 @@ export function start(adapters: SyncAdapters): void {
     listeners: new Set(),
     drainTimer: null,
     drainDueAt: 0,
+    coverTimer: null,
     stopping: false,
     rateLimitedRetries: new Map(),
     localBatch: [],
@@ -113,6 +118,9 @@ export function start(adapters: SyncAdapters): void {
     rehydrate(s).catch((error: unknown) => reportUncaught('rehydrate', error));
   };
   pullState.onQueued = sendQueued;
+  pullState.onCounted = () => {
+    coverOtherTabs(s).catch((error: unknown) => reportUncaught('outbox', error));
+  };
   sendQueued();
 }
 
@@ -122,9 +130,11 @@ export function stop(): Promise<void> {
     state.stopping = true;
     for (const off of state.unsubscribers) off();
     if (state.drainTimer !== null) clearTimeout(state.drainTimer);
+    if (state.coverTimer !== null) clearTimeout(state.coverTimer);
     state.listeners.clear();
     state.otherTabs?.close();
     pullState.onQueued = null;
+    pullState.onCounted = null;
     state = null;
   }
   // Also with no engine: the sign-in claim marks the status syncing before the
@@ -258,6 +268,9 @@ function tellOtherTabs(s: EngineState, news: OutboxNews): void {
 
 async function followOtherTab(s: EngineState, news: OutboxNews): Promise<void> {
   await refreshPendingCount();
+  // After a send that an error stopped, such as a lost network, a try from here
+  // would end the same way and be news again. The next pull that works looks.
+  if (news.state !== 'error') await coverOtherTabs(s);
   // A pull under way reads the outbox and settles the status when it ends.
   if (s.stopping || pullState.inFlight) return;
   const status = useSyncStatusStore.getState();
@@ -267,14 +280,39 @@ async function followOtherTab(s: EngineState, news: OutboxNews): Promise<void> {
   else status.succeed('push');
 }
 
+/**
+ * A tab can close before it has sent what it queued, so each tab sends what
+ * still waits some time after it was due. An open tab has sent its entry by then,
+ * or put it off, and its news starts the wait again.
+ */
+async function coverOtherTabs(s: EngineState): Promise<void> {
+  const dueAt = await nextAttemptAt();
+  if (s.stopping) return;
+  if (s.coverTimer !== null) clearTimeout(s.coverTimer);
+  s.coverTimer = null;
+  if (dueAt === null) return;
+  s.coverTimer = setTimeout(
+    () => {
+      s.coverTimer = null;
+      void drainAndTell(s);
+    },
+    Math.max(0, dueAt - Date.now()) + OTHER_TAB_GRACE_MS
+  );
+}
+
+/** When the soonest entry is due, or null with an empty outbox. */
+async function nextAttemptAt(): Promise<number | null> {
+  const waiting = await outboxGetAll();
+  return waiting.length === 0 ? null : Math.min(...waiting.map((entry) => entry.nextAttemptAt));
+}
+
 // A backoff can put an entry further out than the drain its failure asked for,
 // so a drain that leaves entries waiting sleeps until the soonest rather than
 // leaving them to the next edit, or to a pending timer set for a later one.
 async function wakeForNextDue(s: EngineState): Promise<void> {
   if (s.stopping) return;
-  const waiting = await outboxGetAll();
-  if (waiting.length === 0) return;
-  scheduleDrain(s, Math.min(...waiting.map((entry) => entry.nextAttemptAt)) - Date.now());
+  const dueAt = await nextAttemptAt();
+  if (dueAt !== null) scheduleDrain(s, dueAt - Date.now());
 }
 
 async function pushOne(s: EngineState, entry: OutboxEntry): Promise<void> {

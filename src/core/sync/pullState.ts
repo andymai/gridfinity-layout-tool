@@ -36,6 +36,8 @@ export const pullState: {
   hasAnswer: boolean;
   /** Set by the engine while it runs: it sends what a pull put in the outbox. */
   onQueued: (() => void) | null;
+  /** Set by the engine while it runs: a pull that works read what waits in the outbox. */
+  onCounted: (() => void) | null;
 } = {
   lastIndexUpdatedAt: 0,
   inFlight: null,
@@ -48,6 +50,7 @@ export const pullState: {
   missingBaseplates: new Set(),
   hasAnswer: false,
   onQueued: null,
+  onCounted: null,
 };
 
 // Reset on sign-out: without this the next user's first poll would send
