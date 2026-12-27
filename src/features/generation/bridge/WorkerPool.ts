@@ -273,10 +273,15 @@ export class WorkerPool {
     return allResults;
   }
 
-  /** Runs `work` on every worker at the same time, so that they can all take from one queue. */
+  /**
+   * Runs `work` on every worker at the same time, so that they can all take from
+   * one queue. A failure waits for the other workers, so the caller can then
+   * release the pool with no job left on it.
+   */
   async onEachWorker(work: (bridge: GenerationBridge) => Promise<void>): Promise<void> {
     await this.ensureWorkers();
-    await Promise.all(this.bridges.map(work));
+    const settled = await Promise.allSettled(this.bridges.map(work));
+    for (const one of settled) if (one.status === 'rejected') throw one.reason;
   }
 
   /** Number of active workers in the pool */

@@ -300,6 +300,7 @@ export async function handleExportCombined(message: ExportCombinedMessage): Prom
     async () => {
       // First, because it calls the kernel: no call may follow the trap of a partial result.
       const labelTextOverflow = input.only ? [] : exportLabelTextOverflow(input.params);
+      throwLatchedTrap();
       const result = await exportCombinedPieces(input, {
         onProgress: (p) => reportProgress(requestId, 'merge', p),
         canResumeAfter: latchOutOfMemory,

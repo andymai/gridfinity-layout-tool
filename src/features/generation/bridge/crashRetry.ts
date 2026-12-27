@@ -9,37 +9,34 @@ export function lostItsWorker(error: unknown): boolean {
 }
 
 /** Runs an export, and once more when it lost its worker. A second loss goes to the caller. */
-export async function runAgainIfCrashed<T>(
-  run: () => Promise<T>,
-  helps: (error: unknown) => boolean = lostItsWorker
-): Promise<T> {
+export async function runAgainIfCrashed<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (error) {
-    if (!helps(error)) throw error;
+    if (!lostItsWorker(error)) throw error;
     return run();
   }
 }
-
-/** The bridge itself runs a combined export again after it ran out of memory. */
-const helpsCombined = (error: unknown): boolean =>
-  lostItsWorker(error) && getErrorCode(error) !== 'OUT_OF_MEMORY';
 
 type AsyncMethods<T> = {
   [K in keyof T as T[K] extends (...args: never[]) => Promise<unknown> ? K : never]: T[K];
 };
 
-/** The exports of `bridge`, each of which runs once more when it lost its worker. */
+/**
+ * The exports of `bridge`, each of which runs once more when it lost its worker.
+ * The bridge itself does so for a combined export, which can run again in part.
+ */
 export function withCrashRetry<T extends object>(bridge: T): AsyncMethods<T> {
   return new Proxy<object>(bridge, {
     get(target, name): unknown {
       const method: unknown = Reflect.get(target, name);
       if (typeof method !== 'function') return method;
+      if (name === 'exportCombined') {
+        return (params: unknown, format: unknown, options?: object): unknown =>
+          Reflect.apply(method, target, [params, format, { ...options, rerunAfterCrash: true }]);
+      }
       return (...args: unknown[]): Promise<unknown> =>
-        runAgainIfCrashed(
-          () => Promise.resolve(Reflect.apply(method, target, args) as unknown),
-          name === 'exportCombined' ? helpsCombined : lostItsWorker
-        );
+        runAgainIfCrashed(() => Promise.resolve(Reflect.apply(method, target, args) as unknown));
     },
   }) as AsyncMethods<T>;
 }

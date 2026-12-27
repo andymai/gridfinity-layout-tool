@@ -595,6 +595,7 @@ export class GenerationBridge {
       onProgress?: (progress: number) => void;
       untracked?: boolean;
       only?: ExportCombinedPayload['only'];
+      rerunAfterCrash?: boolean;
     }
   ): Promise<CombinedExportResult> {
     return exportCombinedImpl(this, params, format, options);
