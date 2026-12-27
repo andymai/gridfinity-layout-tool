@@ -33,6 +33,7 @@ import { exportSlideFitSample } from '../generators/slideFitSample';
 import { exportDividerFitSample } from '../generators/dividerFitSample';
 import { exportFitTestSlice } from '../generators/fitTestSlice';
 import { exportFitTestOutline } from '../generators/fitTestOutline';
+import { throwLatchedTrap } from '../kernelTrapLatch';
 import { ensureDesignFonts, ensureFontsLoaded } from '../wasmInstantiator';
 import {
   runExport,
@@ -297,15 +298,19 @@ export async function handleExportCombined(message: ExportCombinedMessage): Prom
     requestId,
     'COMBINED_EXPORT_RESULT',
     async () => {
+      // First, because it calls the kernel: no call may follow the trap of a partial result.
+      const labelTextOverflow = input.only ? [] : exportLabelTextOverflow(input.params);
+      throwLatchedTrap();
       const result = await exportCombinedPieces(input, {
         onProgress: (p) => reportProgress(requestId, 'merge', p),
         canResumeAfter: latchOutOfMemory,
+        throwHiddenTrap: throwLatchedTrap,
       });
-      const labelTextOverflow = input.only ? [] : exportLabelTextOverflow(input.params);
       return labelTextOverflow.length > 0 ? { ...result, labelTextOverflow } : result;
     },
     'Combined export failed',
     (p) => p.pieces.map((piece: CombinedExportPiece) => piece.data),
-    classifyExportError
+    classifyExportError,
+    (p) => p.unfinished !== undefined
   );
 }

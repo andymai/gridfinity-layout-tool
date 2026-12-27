@@ -38,7 +38,7 @@ import { groupByLineage, branchesOf } from './designLineage';
 import type { SortOption } from './designListSort';
 import { removeRegistryEntry, renameRegistryEntry } from '../../store/customBinRegistry';
 import { useDesignerStore } from '../../store';
-import { settleDesignSaves } from '../../hooks/designSaveGate';
+import { designItem, inDesignOrder, settleDesignSaves } from '../../hooks/designSaveGate';
 import type { ItemKind } from '@/shared/types/item';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { useToastStore } from '@/core/store/toast';
@@ -335,7 +335,9 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
 
   const handleRename = useCallback(
     async (design: SavedDesign, newName: string) => {
-      const saved = await updateDesignName(design.id, newName);
+      const saved = await inDesignOrder(designItem(design.id), () =>
+        updateDesignName(design.id, newName)
+      );
       if (!isOk(saved)) {
         showErrorToast(saved.error);
         return;

@@ -22,7 +22,7 @@ import type {
   ThreadingInfo,
   MeshImportOutcome,
 } from './bridgeTypes';
-import { WorkerRequestError } from './bridgeTypes';
+import { WorkerCrashedError, WorkerRequestError } from './bridgeTypes';
 import type { RequestMetrics } from './requestMetrics';
 import type { WorkerResetReason } from '@/shared/generation/generationMetrics';
 
@@ -88,7 +88,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
 
     for (const pending of ctx.pendingExports.values()) {
       ctx.clearExportTimer(pending);
-      pending.reject(new Error(message));
+      pending.reject(new WorkerCrashedError(message));
     }
     ctx.pendingExports.clear();
 

@@ -18,10 +18,10 @@ import {
   isUntouchedStartingLayout,
   loadLayoutAsync,
   loadLibraryAsync,
-  saveLibraryOverStored,
   savePulledLayout,
 } from '@/core/storage';
 import type { AdapterChange, AdapterChangeListener, LayoutAdapter, SyncableItem } from './types';
+import { keepLibrary } from './keepLibrary';
 import { syncPersistError } from './persistError';
 import { LAYOUT_SCHEMA_VERSION } from '../payloadKey';
 
@@ -282,19 +282,23 @@ export const layoutAdapter: LayoutAdapter = {
       // edit also, so the entry goes and the next layout opens in one tick.
       if (replaces && useLayoutStore.getState().layout !== open.layout) return;
       const opened: LayoutLibrary = next ? { ...library, activeLayoutId: next.entry.id } : library;
+      const shown: LayoutLibrary = { ...opened, entries };
       suppress(id);
-      useLibraryStore.getState().setLibrary({ ...opened, entries });
+      useLibraryStore.getState().setLibrary(shown);
       if (next) openInPlaceOf(id, next);
-      const saved = await saveLibraryOverStored(opened, (current) => ({
-        ...current,
-        entries: current.entries.filter((e) => e.id !== id || e.modifiedAt >= deletedAt),
-      }));
-      if (isErr(saved)) {
-        throw syncPersistError('saveLibraryOverStored (remote-delete)', id, saved.error);
-      }
-      // A save that landed since the check above keeps the layout.
-      suppress(id);
-      useLibraryStore.getState().setLibrary(withOpenEntry(saved.value));
+      await keepLibrary(
+        shown,
+        {
+          from: opened,
+          change: (current) => ({
+            ...current,
+            // A save that landed since the check above keeps the layout.
+            entries: current.entries.filter((e) => e.id !== id || e.modifiedAt >= deletedAt),
+          }),
+          suppress: () => suppress(id),
+        },
+        `${id} (remote-delete)`
+      );
     });
   },
 

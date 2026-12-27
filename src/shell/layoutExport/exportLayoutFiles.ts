@@ -9,12 +9,15 @@
 
 import { isOk } from '@/core/result';
 import type { LabelSheetMode } from '@/core/store';
-import type { Layout } from '@/core/types';
+import type { DesignId, Layout } from '@/core/types';
+import { expandPairIds } from '@/shared/utils/binPairs';
 import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import type { ExportFormat, GenerationBridge, WorkerPool } from '@/shared/generation/bridge';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 // Deep imports (not the barrels): this code runs in the lazy layout-export
 // chunk and on the server, and the barrels pull in stores and the bridge stack.
+import type { ExportResult } from '@/features/generation/bridge/bridgeTypes';
+import { lostItsWorker, withCrashRetry } from '@/features/generation/bridge/crashRetry';
 import { buildLabelPlateColorConfig } from '@/features/bin-designer/utils/labelPlateColors';
 import { decodeMeshData } from '@/shared/generation/meshAsset';
 import type { MeshAsset, MeshAssetEntry } from '@/shared/generation/meshAsset';
@@ -25,7 +28,6 @@ import type { ZipBinaryFile, ZipTextFile } from '@/shared/generation/zipExport';
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
 import type { SplitMode } from '@/shared/utils/splitPositions';
 import type { PrintSettings } from '@/shared/printSettings';
-import type { FaceGroupData } from '@/shared/types/generation';
 import { buildBaseplateExportPieces } from '@/features/baseplate/utils/buildBaseplateExportPieces';
 import type { BaseplateExportBridge } from '@/features/baseplate/utils/buildBaseplateExportPieces';
 import { layoutBaseplateExportInput } from '@/features/baseplate/utils/layoutBaseplateExport';
@@ -42,11 +44,11 @@ import { dedupeFileNames } from '@/shared/generation/dedupeFileNames';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
 import { labelPlateExportOptions } from '@/shared/generation/labelPlateExportOptions';
 import type { LabelPlateExportSpec } from '@/shared/generation/bridge';
-import { planLayoutBinExport } from './planLayoutBinExport';
-import type { LoadedDesign } from './planLayoutBinExport';
+import { planLayoutBinExport, positionsOf } from './planLayoutBinExport';
+import type { LayoutExportable, LoadedDesign } from './planLayoutBinExport';
 import { planLabelPlateExport } from './planLabelPlateExport';
 import { buildLayoutManifest } from './buildLayoutManifest';
-import type { ManifestLabelGroup } from './buildLayoutManifest';
+import type { ManifestLabelGroup, ManifestSkippedBins } from './buildLayoutManifest';
 import { buildPrintList, projectObjectPrefix } from '@/shell/layoutExport/buildPrintList';
 import { baseNameOf, combinedFiles, splitFiles } from './layoutExportFiles';
 
@@ -80,20 +82,31 @@ export interface LayoutExportRequest {
   ) => void;
 }
 
+/** A design on which the engine crashed twice, with the bins that are not in the ZIP. */
+export interface CrashedDesign extends ManifestSkippedBins {
+  readonly widthUnits: number;
+  readonly depthUnits: number;
+  readonly heightUnits: number;
+}
+
+interface LeftOut {
+  readonly failedItems: number;
+  readonly crashedDesigns: readonly CrashedDesign[];
+}
+
 export type LayoutExportResult =
-  | { readonly kind: 'nothing'; readonly failedItems: number }
-  | {
+  | ({ readonly kind: 'nothing'; readonly engineCrashed: boolean } & LeftOut)
+  | ({
       readonly kind: 'zip';
       readonly zip: Blob;
       readonly fileName: string;
       readonly fileCount: number;
       /** Bin, mesh and assembly parts in the archive. */
       readonly shippedParts: number;
-      readonly failedItems: number;
       readonly baseplate: boolean;
       /** Why the baseplate is missing, when it failed. */
       readonly baseplateError: unknown;
-    };
+    } & LeftOut);
 
 function prefixedObjects<T extends { readonly name?: string }>(
   objects: readonly T[],
@@ -103,18 +116,26 @@ function prefixedObjects<T extends { readonly name?: string }>(
   return objects.map((o) => ({ ...o, name: `${prefix}${o.name ?? ''}` }));
 }
 
+/** By design, not by name: two designs can share one. */
+function crashedDesigns(crashed: readonly LayoutExportable[]): CrashedDesign[] {
+  const byDesign = new Map<DesignId, LayoutExportable[]>();
+  for (const e of crashed) byDesign.set(e.designId, [...(byDesign.get(e.designId) ?? []), e]);
+  return [...byDesign.values()].map((files) => {
+    const [{ designName, params }] = files;
+    return {
+      designName,
+      widthUnits: params.width,
+      depthUnits: params.depth,
+      heightUnits: params.height,
+      positions: positionsOf(files.flatMap((e) => e.bins)),
+    };
+  });
+}
+
 export async function exportLayoutFiles(request: LayoutExportRequest): Promise<LayoutExportResult> {
-  const {
-    layout,
-    loaded,
-    printSettings,
-    format,
-    zipBaseName,
-    fileNameConfig,
-    bridge,
-    pool,
-    onProgress,
-  } = request;
+  const { layout, loaded, printSettings, format, zipBaseName, fileNameConfig, pool, onProgress } =
+    request;
+  const bridge = withCrashRetry(request.bridge);
   const bins = layout.bins;
 
   // A whole-layout 3MF export is a slicer PROJECT: one file holding every
@@ -174,45 +195,68 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   const companions = whole.filter((e) => e.companions.length > 0);
   let done = 0;
 
-  if (simple.length > 0) {
-    // Scale each socket bin's pocket to the live nozzle (transient — never
-    // persisted). No-op for non-socket designs.
-    const params = simple.map((e) => withSocketNozzle(e.params, printSettings.nozzleSizeMm));
-    let results: { data: ArrayBuffer; faceGroups?: readonly FaceGroupData[] }[];
-    if (pool && !pool.isDestroyed && pool.size > 1) {
-      results = await pool.exportBins(params, workerFormat, binProgress);
+  // A bin on which the engine crashed twice stays out of the archive. Any
+  // other failure of a bin stops the export.
+  const crashedFiles = new Set<LayoutExportable>();
+  const exportUnlessCrashed = async <T>(
+    e: LayoutExportable,
+    run: () => Promise<T>
+  ): Promise<T | null> => {
+    try {
+      return await run();
+    } catch (error) {
+      if (!lostItsWorker(error)) throw error;
+      crashedFiles.add(e);
+      return null;
+    } finally {
+      done++;
+    }
+  };
+
+  const bodies = new Map<LayoutExportable, ExportResult>();
+  const queue = [...simple];
+  const exportBodies = async (worker: LayoutExportBridge): Promise<void> => {
+    for (let e = queue.shift(); e; e = queue.shift()) {
+      // Scale each socket bin's pocket to the live nozzle (transient — never
+      // persisted). No-op for non-socket designs.
+      const params = withSocketNozzle(e.params, printSettings.nozzleSizeMm);
+      try {
+        const body = await exportUnlessCrashed(e, () => worker.exportBin(params, workerFormat));
+        if (body) bodies.set(e, body);
+      } catch (error) {
+        // The export is lost, so the other workers take no more bins.
+        queue.length = 0;
+        throw error;
+      }
+      binProgress(done);
+    }
+  };
+  if (simple.length > 0 && pool && !pool.isDestroyed && pool.size > 1) {
+    await pool.onEachWorker((worker) => exportBodies(withCrashRetry(worker)));
+  } else {
+    await exportBodies(bridge);
+  }
+  for (const e of simple) {
+    const body = bodies.get(e);
+    if (!body) continue;
+    if (projectMode) {
+      projectParts.addObjects([
+        buildSinglePiece3MFObject(body.data, body.faceGroups, e.params, baseNameOf(e.path), true),
+      ]);
     } else {
-      results = [];
-      for (let i = 0; i < params.length; i++) {
-        binProgress(i);
-        results.push(await bridge.exportBin(params[i], workerFormat));
-      }
+      binFiles.push({ path: e.path, data: body.data });
     }
-    for (let i = 0; i < simple.length; i++) {
-      const { data, faceGroups } = results[i];
-      if (projectMode) {
-        projectParts.addObjects([
-          buildSinglePiece3MFObject(
-            data,
-            faceGroups,
-            simple[i].params,
-            baseNameOf(simple[i].path),
-            true
-          ),
-        ]);
-      } else {
-        binFiles.push({ path: simple[i].path, data });
-      }
-    }
-    done = simple.length;
-    binProgress(done);
   }
 
   for (const e of companions) {
     const nozzle = printSettings.nozzleSizeMm;
     const fit = wholeBinPartsBedFit(e.params, nozzle, layout.printBedSize, layout.printBedDepth);
     const exportParams = withSocketNozzle(e.params, nozzle);
-    const result = await bridge.exportCombined(exportParams, workerFormat, { bedFit: fit });
+    const result = await exportUnlessCrashed(e, () =>
+      bridge.exportCombined(exportParams, workerFormat, { bedFit: fit })
+    );
+    binProgress(done);
+    if (!result) continue;
     if (projectMode) {
       // Each companion is its own print, so they enter the packer as
       // independent parts rather than as one pre-arranged assembly.
@@ -230,23 +274,20 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     } else {
       binFiles.push(...(await combinedFiles(result, partFormat, e.path, e.params)));
     }
-    done++;
-    binProgress(done);
   }
 
   // Oversized bins — cut into bed-sized pieces the same way the bin
   // designer's split export does, so the ZIP ships something printable
   // instead of one part that doesn't fit the machine.
   for (const e of splits) {
-    if (!e.split) continue;
-    const { files, parts } = await splitFiles(
-      bridge,
-      e,
-      e.split,
-      partFormat,
-      printSettings,
-      workerFormat
+    const { split } = e;
+    if (!split) continue;
+    const result = await exportUnlessCrashed(e, () =>
+      splitFiles(bridge, e, split, partFormat, printSettings, workerFormat)
     );
+    binProgress(done);
+    if (!result) continue;
+    const { files, parts } = result;
     if (projectMode) {
       projectParts.addObjects(
         prefixedObjects(
@@ -259,14 +300,13 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     } else {
       binFiles.push(...files);
     }
-    done++;
-    binProgress(done);
   }
 
   // Failed per-design exports (corrupt mesh asset, worker item failure)
   // degrade to a partial archive; their paths drop out of the manifest,
   // totals, and outcome decisions below.
   const failedItemPaths = new Set<string>();
+  let itemCrashed = false;
 
   // Phase 1.5 — imported-mesh designs: the stored asset IS the geometry,
   // decoded and re-serialized here on the main thread (no worker slot
@@ -298,7 +338,8 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
       const result = await bridge.exportItem(a.item, workerFormat);
       if (projectMode) projectParts.addStl(baseNameOf(a.path), result.data);
       else binFiles.push({ path: a.path, data: result.data });
-    } catch {
+    } catch (error) {
+      itemCrashed ||= lostItsWorker(error);
       failedItemPaths.add(a.path);
     }
     done++;
@@ -307,8 +348,14 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
 
   // Estimates for parts that failed above must not survive into the
   // manifest totals or the 3MF print settings.
+  const crashed = plan.exportable.filter((e) => crashedFiles.has(e));
+  const failedPaths = new Set([...failedItemPaths, ...crashed.map((e) => e.path)]);
+  const leftOut: LeftOut = {
+    failedItems: failedItemPaths.size,
+    crashedDesigns: crashedDesigns(crashed),
+  };
   const adjustedTotals = plan.manifestBins
-    .filter((b) => failedItemPaths.has(b.path))
+    .filter((b) => failedPaths.has(b.path))
     .reduce(
       (acc, b) => ({
         filamentGrams: acc.filamentGrams - b.filamentGrams * b.quantity,
@@ -320,8 +367,13 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   // Phase 1.7 — swappable label plates for socket-mode designs:
   // bed-sized sheets in labels/. A plate failure must not
   // lose a good bin export, so it degrades to an archive without labels.
+  // A knife rest ships with its block, so it is left out with it too.
+  const leftOutIds = expandPairIds(
+    new Set([...plan.unbuildableBins, ...crashed.flatMap((e) => e.bins)].map((bin) => bin.id)),
+    layout.bins
+  );
   const platePlan = planLabelPlateExport(
-    { ...layout, bins: layout.bins.filter((bin) => !plan.unbuildableBins.has(bin)) },
+    { ...layout, bins: layout.bins.filter((bin) => !leftOutIds.has(bin.id)) },
     loaded,
     printSettings.nozzleSizeMm,
     { sheets: request.labelSheets ?? 'mixed', withColors: projectMode }
@@ -415,9 +467,12 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
 
   // Nothing usable — don't ship an empty archive. Meshes and assemblies
   // count: a layout of only those still has bin files worth shipping,
-  // minus any item exports that failed above.
-  const shippedParts = binTotal - failedItemPaths.size;
-  if (shippedParts === 0 && !bp) return { kind: 'nothing', failedItems: failedItemPaths.size };
+  // minus any exports that failed above.
+  const shippedParts = binTotal - failedPaths.size;
+  if (shippedParts === 0 && !bp) {
+    const engineCrashed = crashed.length > 0 || itemCrashed || lostItsWorker(baseplateError);
+    return { kind: 'nothing', engineCrashed, ...leftOut };
+  }
 
   const baseplateParts = bp
     ? bp.pieces.map((p) => ({
@@ -482,7 +537,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     }
   }
 
-  const shippedBins = plan.manifestBins.filter((b) => !failedItemPaths.has(b.path));
+  const shippedBins = plan.manifestBins.filter((b) => !failedPaths.has(b.path));
   const manifest = buildLayoutManifest({
     layoutName: layout.name,
     format,
@@ -504,7 +559,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
             oversizeNames: projectOversize,
           }
         : null,
-    skipped: plan.skipped,
+    skipped: { ...plan.skipped, crashedDesigns: leftOut.crashedDesigns },
     totals: adjustedTotals,
   });
 
@@ -530,7 +585,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     fileName: `${zipBaseName}.zip`,
     fileCount: binaryFiles.length,
     shippedParts,
-    failedItems: failedItemPaths.size,
+    ...leftOut,
     baseplate: bp !== null,
     baseplateError,
   };

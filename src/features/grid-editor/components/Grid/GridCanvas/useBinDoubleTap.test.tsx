@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRef } from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { GridCanvas } from '@/features/grid-editor/components/Grid/GridCanvas';
 import { useLayoutStore, useMobileStore, useSelectionStore, useViewStore } from '@/core/store';
 import { binId, gridUnits, layerId } from '@/core/types';
@@ -38,6 +38,8 @@ interface TapOptions {
   readonly holdMs?: number;
   /** Where the browser sends the click: to what is under the finger once it lifts. */
   readonly clickOn?: () => Element;
+  /** How long the page is busy before it handles the click. */
+  readonly clickLateMs?: number;
 }
 
 const onDesign = vi.fn();
@@ -73,19 +75,35 @@ const wait = (ms: number): void => {
   });
 };
 
+/** jsdom stamps an event with the real clock, so this gives it the time of the fake one. */
+function send(
+  type: 'pointerDown' | 'pointerMove' | 'pointerUp' | 'click' | 'doubleClick' | 'mouseDown',
+  target: Element,
+  init: object = {},
+  at = performance.now()
+): boolean {
+  const event = createEvent[type === 'doubleClick' ? 'dblClick' : type](target, init);
+  Object.defineProperty(event, 'timeStamp', { value: at });
+  return fireEvent(target, event);
+}
+
 /**
  * Sends the events of one tap and returns whether its click came through. A tap
  * always ends in a click: Safari sends it also when the page prevents the touchend.
  */
 function tap(target: Element, options: TapOptions = {}): boolean {
-  const { at = INSIDE, pointerType = 'touch', holdMs = 0, clickOn = () => target } = options;
+  const { at = INSIDE, pointerType = 'touch', holdMs = 0, clickLateMs = 0 } = options;
+  const { clickOn = () => target } = options;
   const press = { button: 0, pointerId: 1, pointerType, isPrimary: true, ...at };
   // A resize captures the pointer on the body, which then gets the release.
   const captured = target.closest('.resize-handle') !== null;
-  fireEvent.pointerDown(target, press);
+  send('pointerDown', target, press);
   wait(holdMs);
-  fireEvent.pointerUp(captured ? document.body : target, press);
-  return fireEvent.click(clickOn());
+  const released = performance.now();
+  send('pointerUp', captured ? document.body : target, press);
+  wait(clickLateMs);
+  // Chromium gives the click the time of the release, however late it comes.
+  return send('click', clickOn(), {}, released);
 }
 
 const hidePanel = (): void => useViewStore.setState({ rightPanelCollapsed: true });
@@ -95,6 +113,8 @@ const labelBox = (): string | null => useSelectionStore.getState().quickLabelBin
 describe('useBinDoubleTap', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    // React takes a time stamp of 0 for a missing one.
+    vi.advanceTimersByTime(1000);
     vi.clearAllMocks();
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(BOX);
     resetAllStores();
@@ -133,7 +153,7 @@ describe('useBinDoubleTap', () => {
       tap(binEl(), { pointerType: 'mouse' });
       wait(100);
       tap(binEl(), { pointerType: 'mouse' });
-      fireEvent.doubleClick(binEl());
+      send('doubleClick', binEl());
       expect(useMobileStore.getState().activeMobilePanel).toBe('inspector');
       expect(labelBox()).toBe(pens.id);
     });
@@ -178,7 +198,7 @@ describe('useBinDoubleTap', () => {
       tap(binEl(), { pointerType });
       wait(100);
       tap(binEl(), { pointerType, clickOn: backdropEl });
-      fireEvent.doubleClick(backdropEl());
+      send('doubleClick', backdropEl());
       expect(panelShows()).toBe(true);
 
       wait(400);
@@ -186,15 +206,33 @@ describe('useBinDoubleTap', () => {
       expect(panelShows()).toBe(false);
     });
 
+    it('does not close it on a device that takes long to draw the inspector', () => {
+      draw(TABLET);
+      tap(binEl());
+      wait(100);
+      tap(binEl(), { clickOn: backdropEl, clickLateMs: 600 });
+      expect(panelShows()).toBe(true);
+    });
+
+    it('does not open the label box on such a device', () => {
+      draw(LANDSCAPE_TABLET);
+      tap(binEl());
+      wait(100);
+      tap(binEl(), { clickLateMs: 600 });
+      send('doubleClick', binEl());
+      expect(panelShows()).toBe(true);
+      expect(labelBox()).toBeNull();
+    });
+
     it('comes with a mouse press, which does not focus a field under the finger', () => {
       draw(LANDSCAPE_TABLET);
       tap(binEl());
       wait(100);
       tap(binEl());
-      expect(fireEvent.mouseDown(backdropEl())).toBe(false);
+      expect(send('mouseDown', backdropEl())).toBe(false);
 
       wait(400);
-      expect(fireEvent.mouseDown(backdropEl())).toBe(true);
+      expect(send('mouseDown', backdropEl())).toBe(true);
     });
   });
 
@@ -213,7 +251,7 @@ describe('useBinDoubleTap', () => {
     tap(binEl());
     wait(100);
     expect(tap(binEl())).toBe(true);
-    fireEvent.doubleClick(binEl());
+    send('doubleClick', binEl());
     expect(panelShows()).toBe(true);
     expect(labelBox()).toBe(pens.id);
   });
@@ -236,6 +274,30 @@ describe('useBinDoubleTap', () => {
       tap(binEl(), { clickOn: designEl });
       expect(useSelectionStore.getState().selectedBinIds).toEqual([pens.id]);
       expect(onDesign).not.toHaveBeenCalled();
+    });
+
+    it('does not take it on a device that takes long to draw the button', () => {
+      draw(LANDSCAPE_TABLET);
+      tap(binEl(), { clickOn: designEl, clickLateMs: 600 });
+      expect(onDesign).not.toHaveBeenCalled();
+    });
+
+    it('does not take the click of a tap on an empty cell that added a bin there', () => {
+      draw(LANDSCAPE_TABLET);
+      const cell = binEl().parentElement!;
+      const addsBin = (): Element => {
+        act(() => useSelectionStore.setState({ selectedBinIds: [pens.id] }));
+        return designEl();
+      };
+      tap(cell, { clickOn: addsBin });
+      wait(100);
+      tap(designEl());
+      expect(onDesign).not.toHaveBeenCalled();
+      expect(panelShows()).toBe(false);
+
+      wait(400);
+      tap(designEl());
+      expect(onDesign).toHaveBeenCalledExactlyOnceWith(pens.id);
     });
 
     it('takes its own tap once the time for a double-tap is over', () => {
@@ -272,8 +334,8 @@ describe('useBinDoubleTap', () => {
       tap(binEl());
       wait(100);
       const press = { button: 0, pointerId: 1, pointerType: 'touch', isPrimary: true };
-      fireEvent.pointerDown(binEl(), { ...press, ...INSIDE });
-      fireEvent.pointerUp(binEl(), { ...press, ...OUTSIDE });
+      send('pointerDown', binEl(), { ...press, ...INSIDE });
+      send('pointerUp', binEl(), { ...press, ...OUTSIDE });
       expect(panelShows()).toBe(false);
     });
 
@@ -285,10 +347,10 @@ describe('useBinDoubleTap', () => {
       tap(binEl());
       wait(100);
       const press = { button: 0, pointerId: 1, pointerType: 'touch', isPrimary: true };
-      fireEvent.pointerDown(pressed(), { ...press, ...INSIDE });
-      fireEvent.pointerMove(document.body, { ...press, ...OUTSIDE });
-      fireEvent.pointerMove(document.body, { ...press, ...INSIDE });
-      fireEvent.pointerUp(document.body, { ...press, ...INSIDE });
+      send('pointerDown', pressed(), { ...press, ...INSIDE });
+      send('pointerMove', document.body, { ...press, ...OUTSIDE });
+      send('pointerMove', document.body, { ...press, ...INSIDE });
+      send('pointerUp', document.body, { ...press, ...INSIDE });
       expect(panelShows()).toBe(false);
     });
 
@@ -315,7 +377,7 @@ describe('useBinDoubleTap', () => {
     draw(TABLET);
     tap(binEl());
     wait(100);
-    fireEvent.pointerDown(handleEl(), { button: 0, pointerId: 1, isPrimary: true, ...INSIDE });
+    send('pointerDown', handleEl(), { button: 0, pointerId: 1, isPrimary: true, ...INSIDE });
     expect(onStartResize).toHaveBeenCalledWith(pens.id, 'e', 1);
   });
 
@@ -325,7 +387,7 @@ describe('useBinDoubleTap', () => {
     tap(binEl(), { pointerType: 'mouse' });
     wait(100);
     expect(tap(binEl(), { pointerType: 'mouse' })).toBe(true);
-    fireEvent.doubleClick(binEl());
+    send('doubleClick', binEl());
     expect(panelShows()).toBe(false);
     expect(labelBox()).toBe(pens.id);
   });
@@ -336,7 +398,7 @@ describe('useBinDoubleTap', () => {
     tap(binEl(), { pointerType: 'pen' });
     wait(100);
     tap(binEl(), { pointerType: 'pen' });
-    fireEvent.doubleClick(binEl());
+    send('doubleClick', binEl());
     expect(panelShows()).toBe(true);
     expect(labelBox()).toBeNull();
 

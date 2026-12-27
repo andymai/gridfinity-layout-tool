@@ -21,6 +21,7 @@ import type { BinParams } from '@/features/bin-designer';
 import {
   announceSavedDesign,
   countNewlyClipped,
+  designItem,
   earlierFootprints,
   holdUnsavedEdit,
   noteFootprint,
@@ -40,6 +41,7 @@ import { isErr, isOk } from '@/core/result';
 import { gridUnits } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { getPlacementErrorMessage } from '@/shared/utils/validation';
+import { forgetUnsaved } from '@/shared/pwa/saveBeforeReload';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { emitSyncEvent, onSyncEvent } from '../events';
 import type { BinResizedEvent } from '../events';
@@ -335,6 +337,7 @@ export function useBinResizedListener(): void {
         });
         return keepUnsaved();
       }
+      if (unsaved) forgetUnsaved(designItem(linkedDesignId));
       const { saved, variants } = updateResult.value;
 
       // Placement reads supports from the registry, which still holds the

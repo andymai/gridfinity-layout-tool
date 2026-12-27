@@ -11,7 +11,8 @@ const AFTER_TAP = ['mousedown', 'click', 'dblclick'] as const;
 
 interface Press {
   readonly pointerId: number;
-  readonly binId: string;
+  /** Null for a press beside the bins: an empty cell, or a handle past its bin's edge. */
+  readonly binId: string | null;
   readonly onAction: boolean;
   readonly x: number;
   readonly y: number;
@@ -26,20 +27,26 @@ export interface BinDoubleTapHandlers {
 }
 
 /** The bin whose box holds the press. A resize handle also reaches over the bins beside its own. */
-function pressedBin(e: PointerEvent): { binId: string; onAction: boolean } | null {
+function pressedBin(e: PointerEvent): Pick<Press, 'binId' | 'onAction'> {
   const el = (e.target as Element).closest<HTMLElement>(`[data-bin-id], ${ACTION}`);
-  if (!el) return null;
+  if (!el) return { binId: null, onAction: false };
   const { left, right, top, bottom } = el.getBoundingClientRect();
-  if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) return null;
+  const isInside =
+    e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom;
   const { binId, selectedBinAction } = el.dataset;
-  const id = binId ?? selectedBinAction;
-  return id === undefined ? null : { binId: id, onAction: binId === undefined };
+  return {
+    binId: isInside ? (binId ?? selectedBinAction ?? null) : null,
+    onAction: binId === undefined,
+  };
 }
 
 /**
  * Opens the inspector on a double-tap on a bin. The first tap selects the bin,
  * which puts the resize handles and the action button over it. On a small bin
  * they leave no free spot, so the canvas watches the taps, not the bin.
+ *
+ * All times are event times: a slow device can take longer than a double-tap to
+ * draw the inspector, and only then handles the click of the tap that opened it.
  */
 export function useBinDoubleTap(): BinDoubleTapHandlers {
   const { isTouchDevice, isMobile } = useResponsive();
@@ -48,6 +55,7 @@ export function useBinDoubleTap(): BinDoubleTapHandlers {
   const lastTapRef = useRef<{ binId: string; at: number } | null>(null);
   const actionBlockedUntilRef = useRef(0);
   const openedUntilRef = useRef(0);
+  const stoppedClickRef = useRef(false);
 
   // On the window: a resize captures the pointer on the body, past the canvas.
   useEffect(() => {
@@ -64,26 +72,31 @@ export function useBinDoubleTap(): BinDoubleTapHandlers {
       if (press === null || press.pointerId !== e.pointerId) return;
       pressRef.current = null;
 
-      const now = Date.now();
+      const at = e.timeStamp;
+      // A browser stamps the click with the time of the release, or with the time it sends it.
+      const clickUntil = performance.now() + DOUBLE_TAP_MS;
       const lastTap = lastTapRef.current;
       lastTapRef.current = null;
-      if (!press.onAction) actionBlockedUntilRef.current = now + DOUBLE_TAP_MS;
+      if (!press.onAction) actionBlockedUntilRef.current = clickUntil;
 
-      if (press.moved || now - press.at >= LONG_PRESS_MS) return;
-      if (lastTap?.binId !== press.binId || now - lastTap.at >= DOUBLE_TAP_MS) {
-        lastTapRef.current = { binId: press.binId, at: now };
+      const { binId } = press;
+      if (binId === null || press.moved || at - press.at >= LONG_PRESS_MS) return;
+      if (lastTap?.binId !== binId || at - lastTap.at >= DOUBLE_TAP_MS) {
+        lastTapRef.current = { binId, at };
         return;
       }
-      actionBlockedUntilRef.current = now + DOUBLE_TAP_MS;
-      if (openInspector() && e.pointerType !== 'mouse') {
-        openedUntilRef.current = now + DOUBLE_TAP_MS;
-      }
+      actionBlockedUntilRef.current = clickUntil;
+      if (openInspector() && e.pointerType !== 'mouse') openedUntilRef.current = clickUntil;
     };
     // The click of the opening tap goes to whatever the inspector put under the finger,
     // such as the tablet backdrop, which closes the panel again. That is outside the
     // canvas, and Safari sends the click also when the page prevents the touchend.
     const stopOpeningTap = (e: Event): void => {
-      if (Date.now() >= openedUntilRef.current) return;
+      // A double-click has a time of its own, but always follows its click.
+      const isOpeningTap =
+        e.type === 'dblclick' ? stoppedClickRef.current : e.timeStamp < openedUntilRef.current;
+      if (e.type === 'click') stoppedClickRef.current = isOpeningTap;
+      if (!isOpeningTap) return;
       e.preventDefault();
       e.stopPropagation();
     };
@@ -102,20 +115,21 @@ export function useBinDoubleTap(): BinDoubleTapHandlers {
       if (!isTouchDevice || !e.isPrimary) return;
       // On a wider screen a mouse double-click opens the label box.
       const taps = e.button === 0 && (isMobile || e.pointerType !== 'mouse');
-      const bin = taps ? pressedBin(e) : null;
-      pressRef.current = bin && {
-        ...bin,
-        pointerId: e.pointerId,
-        x: e.clientX,
-        y: e.clientY,
-        at: Date.now(),
-        moved: false,
-      };
+      pressRef.current = taps
+        ? {
+            ...pressedBin(e),
+            pointerId: e.pointerId,
+            x: e.clientX,
+            y: e.clientY,
+            at: e.timeStamp,
+            moved: false,
+          }
+        : null;
     },
     // The late click of a tap would press the action button that the tap itself brought.
     onClickCapture: (e) => {
       const onAction = (e.target as Element).closest(ACTION) !== null;
-      if (onAction && Date.now() < actionBlockedUntilRef.current) e.stopPropagation();
+      if (onAction && e.timeStamp < actionBlockedUntilRef.current) e.stopPropagation();
     },
   };
 }

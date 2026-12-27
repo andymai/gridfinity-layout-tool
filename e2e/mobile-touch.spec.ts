@@ -214,7 +214,7 @@ test.describe('Mobile Touch Interactions', () => {
 
 /**
  * The browser sends a tap's click to whatever is under the finger once it lifts.
- * The tap that selects a small bin brings the design button to that very place.
+ * The tap that adds or selects a small bin brings the design button to that very place.
  */
 test.describe('Taps on a small bin on a touch tablet', () => {
   test.skip(BUILT_APP, 'seedBins needs the dev server');
@@ -227,7 +227,9 @@ test.describe('Taps on a small bin on a touch tablet', () => {
     test.describe(`${size}x${size} at ${viewport.width} px`, () => {
       test.use({ viewport, isMobile: true, hasTouch: true });
 
-      test('a tap only selects it, and a double-tap opens the inspector', async ({ page }) => {
+      test('a tap only adds or selects one, and a double-tap opens the inspector', async ({
+        page,
+      }) => {
         await page.goto('/');
         await waitForAppReady(page);
         const [first, second, loaded] = await seedBins(page, [
@@ -251,6 +253,15 @@ test.describe('Taps on a small bin on a touch tablet', () => {
         // The button's code loads with the first selection.
         await tapBin(loaded, 1);
         await expect(page.locator('[data-selected-bin-action] button')).toBeVisible();
+
+        const left = await bin(first).boundingBox();
+        const right = await bin(second).boundingBox();
+        if (!left || !right) throw new Error('The bins are not on the grid');
+        const cell = (right.x - left.x) / 3;
+        await page.touchscreen.tap(right.x + cell / 2, right.y + right.height - cell * 3.5);
+        await waitForBinCount(page, 4);
+        await expect(page.locator('[data-bin-id][aria-pressed="true"]')).toHaveCount(1);
+        await expect(page).not.toHaveURL(/designer/);
 
         await tapBin(first, 1);
         await waitForBinSelected(bin(first));

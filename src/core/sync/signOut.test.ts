@@ -171,6 +171,16 @@ describe('runSignOut — keep path (default)', () => {
     expect(prompt).toHaveBeenCalledWith({ localCount: 1 });
   });
 
+  it('asks all the same when some items cannot be read', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
+    vi.mocked(designs.list).mockRejectedValue(new Error('read failed'));
+    const prompt = vi.fn<KeepLocalPrompt>(async () => 'keep' as const);
+    const result = await runSignOut({ adapters, promptKeepLocal: prompt, onAnonymous });
+    expect(prompt).toHaveBeenCalledWith({ localCount: null });
+    expect(result.status).toBe('kept');
+  });
+
   it('preserves lastSignedInUserId so a same-account re-sign-in is silent', async () => {
     localStorage.setItem('gflt-last-signed-in-user', 'user-1');
     await runSignOut({ adapters, promptKeepLocal: promptKeep, onAnonymous });

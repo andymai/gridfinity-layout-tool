@@ -56,6 +56,11 @@ export interface CombinedExportOptions {
    * parts still to build. Without it, every error throws.
    */
   readonly canResumeAfter?: (error: unknown) => boolean;
+  /**
+   * Throws a kernel trap that a builder caught. Runs after each part, so that
+   * a part from a broken kernel is never returned with the good ones.
+   */
+  readonly throwHiddenTrap?: () => void;
 }
 
 /** The parts a combined export builds after the bin, in the order it builds them. */
@@ -216,13 +221,14 @@ async function stepAssembly(
 /** Every companion of the design in turn, one labelled piece per part. */
 async function exportCompanions(
   input: CombinedExportInput,
-  canResumeAfter: CombinedExportOptions['canResumeAfter']
+  { canResumeAfter, throwHiddenTrap }: CombinedExportOptions
 ): Promise<Omit<CombinedExportPieces, 'format' | 'faceGroups'>> {
   const pieces: CombinedExportPiece[] = [];
   let lidFaceGroups: readonly FaceGroupData[] | undefined;
   for (const [index, companion] of COMPANIONS.entries()) {
     try {
       const part = await exportCompanion(companion, input);
+      throwHiddenTrap?.();
       pieces.push(...part.pieces);
       lidFaceGroups ??= part.lidFaceGroups;
     } catch (e) {
@@ -249,10 +255,10 @@ export async function exportCombinedPieces(
   options: CombinedExportOptions = {}
 ): Promise<CombinedExportPieces> {
   const { params, format, separatePieces, only } = input;
-  const { onProgress, canResumeAfter } = options;
+  const { onProgress, throwHiddenTrap } = options;
 
   if (only === 'companions') {
-    const companions = await exportCompanions(input, canResumeAfter);
+    const companions = await exportCompanions(input, options);
     if (!companions.unfinished) onProgress?.(1);
     return { ...companions, format };
   }
@@ -267,6 +273,7 @@ export async function exportCombinedPieces(
   // reach only the companions. The bin is the bulk of the work, so it maps to
   // 0–95% of the progress.
   const binResult = await exportBin(params, format, (p) => onProgress?.(p * 0.95));
+  throwHiddenTrap?.();
 
   const binPiece = { data: binResult.data, label: BIN_PIECE_LABEL };
 
@@ -289,7 +296,7 @@ export async function exportCombinedPieces(
     return { pieces: [{ data, label: 'assembly' }], format };
   }
 
-  const { pieces, ...rest } = await exportCompanions(input, canResumeAfter);
+  const { pieces, ...rest } = await exportCompanions(input, options);
   if (!rest.unfinished) onProgress?.(1);
   return { ...rest, pieces: [binPiece, ...pieces], format, faceGroups: binResult.faceGroups };
 }

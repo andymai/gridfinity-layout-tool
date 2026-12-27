@@ -160,7 +160,7 @@ describe('storage-share', () => {
       const layout = createTestLayout();
       const url = generateShareableURL(layout);
 
-      expect(url).toContain('https://example.com/app#share=');
+      expect(url).toContain('https://example.com/#share=');
       expect(url.split('#share=')[1]).toBeTruthy();
     });
 
@@ -262,6 +262,7 @@ describe('storage-share', () => {
         value: {
           location: {
             href: 'https://example.com/app#share=abc123',
+            pathname: '/app',
           },
           history: {
             replaceState: mockReplaceState,
