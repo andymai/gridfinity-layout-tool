@@ -1,7 +1,7 @@
 ---
 title: Gridfinity for Milwaukee Packout Drawers
 description: Plan bins and a printable baseplate for your Milwaukee Packout 3-Drawer Tool Box with a free browser-based Gridfinity tool.
-lastmod: 2026-11-30
+lastmod: 2026-12-26
 keywords: gridfinity packout, gridfinity milwaukee packout, packout drawer gridfinity, gridfinity packout drawer, milwaukee packout 3 drawer gridfinity, gridfinity for milwaukee packout
 schema: HowTo
 breadcrumbs:
@@ -68,7 +68,7 @@ In the planner, you can drag bins onto the grid, stack layers, color-code bins b
 
 ## Measure your drawer before printing
 
-Measure your own drawer before printing. The 414 by 317.5 by about 76 mm interior comes from one published spec, while Milwaukee's product page for the PACKOUT 3-Drawer Tool Box does not list drawer dimensions.
+Measure your own drawer before printing. The 414 by 317.5 by about 76 mm interior comes from [Milwaukee's PACKOUT dimension catalog](https://www.milwaukeetool.com/-/media/PDFs/Sizing-Charts/Summer-2023_PACKOUT-Dimension-Catalog.pdf) (PDF), which lists the drawer as 16.3 by 12.5 by 3 inches inside.
 
 Measured 3-drawer boxes accept the 9 by 7 grid, which agrees with that published interior size. Still, checking takes less time than reprinting a baseplate. Measure the clear inside width, depth, and height with a ruler or tape measure.
 
