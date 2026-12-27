@@ -29,8 +29,10 @@ import {
   headBlob,
   deleteBlob,
   deleteBlobIfMatch,
+  putAllOrNone,
   putContentAddressed,
 } from './blobStore';
+import { logger } from './logger';
 
 describe('blobStore', () => {
   beforeEach(() => {
@@ -401,6 +403,74 @@ describe('blobStore', () => {
       await expect(
         putContentAddressed('meshes/h', bytes, 'application/octet-stream')
       ).rejects.toThrow('blob storage down');
+    });
+  });
+
+  describe('putAllOrNone', () => {
+    const upload = (path: string) => ({ path, body: Buffer.from(path), contentType: 'image/webp' });
+    const FILES = [upload('a.webp'), upload('b.webp'), upload('c.webp')];
+    const later = <T>(value: T): Promise<T> =>
+      new Promise((resolve) => setTimeout(() => resolve(value), 5));
+
+    it('gives the URLs in the order of the list, whatever lands first', async () => {
+      mockPut.mockImplementation((path: string) =>
+        path === 'a.webp' ? later({ url: 'u/a' }) : Promise.resolve({ url: `u/${path[0]}` })
+      );
+
+      expect(await putAllOrNone(FILES)).toEqual(['u/a', 'u/b', 'u/c']);
+      expect(mockPut).toHaveBeenCalledWith('a.webp', FILES[0].body, {
+        access: 'public',
+        contentType: 'image/webp',
+        addRandomSuffix: false,
+        allowOverwrite: false,
+      });
+      expect(mockDel).not.toHaveBeenCalled();
+    });
+
+    it('asks for a random suffix only for a file that wants one', async () => {
+      mockPut.mockResolvedValue({ url: 'u' });
+      await putAllOrNone([{ ...upload('a.webp'), addRandomSuffix: true }, upload('b.webp')]);
+      expect(mockPut.mock.calls.map((call) => call[2] as object)).toEqual([
+        expect.objectContaining({ addRandomSuffix: true, allowOverwrite: false }),
+        expect.objectContaining({ addRandomSuffix: false, allowOverwrite: false }),
+      ]);
+    });
+
+    it('deletes the files that landed, also after the failure, and throws that failure', async () => {
+      const failure = new Error('outage');
+      mockPut
+        .mockResolvedValueOnce({ url: 'u/a' })
+        .mockRejectedValueOnce(failure)
+        .mockReturnValueOnce(later({ url: 'u/c' }));
+      mockDel.mockResolvedValue(undefined);
+
+      await expect(putAllOrNone(FILES)).rejects.toBe(failure);
+      expect(mockDel).toHaveBeenCalledTimes(1);
+      expect(mockDel).toHaveBeenCalledWith(['u/a', 'u/c']);
+    });
+
+    it('deletes nothing when nothing landed', async () => {
+      mockPut.mockRejectedValue(new Error('outage'));
+      await expect(putAllOrNone(FILES)).rejects.toThrow('outage');
+      expect(mockDel).not.toHaveBeenCalled();
+    });
+
+    it('throws the upload failure, not the failure of the cleanup, and logs the leftovers', async () => {
+      const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+      mockPut.mockResolvedValueOnce({ url: 'u/a' }).mockRejectedValue(new Error('outage'));
+      mockDel.mockRejectedValue(new Error('delete refused'));
+
+      await expect(putAllOrNone(FILES)).rejects.toThrow('outage');
+      expect(logged).toHaveBeenCalledWith(expect.any(String), {
+        files: 1,
+        error: 'delete refused',
+      });
+      logged.mockRestore();
+    });
+
+    it('writes nothing for an empty list', async () => {
+      expect(await putAllOrNone([])).toEqual([]);
+      expect(mockPut).not.toHaveBeenCalled();
     });
   });
 

@@ -40,6 +40,8 @@ Set the document units to millimeters in your vector app before you save the SVG
 
 A path with an inner ring, such as the letter O or the ring of a spanner, comes in as one cutout with an island. The **island** is plastic that stays at full height inside the cutout. See [Trace a photo](./photo-trace#keep-holes-as-islands) for more about islands.
 
+An inner ring that touches the outline is not an island. It takes a notch out of the edge of the cutout.
+
 ### Set the tool thickness
 
 An outline is flat, so after an SVG import the editor asks how thick the tool is. Your answer sets the cutout depth.

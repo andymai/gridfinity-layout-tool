@@ -33,7 +33,7 @@ description: Anatomy of a src/features/ slice and the UI layer rules — adding 
 const X = lazyWithRetry(() => import('@/features/<slice>/components/X').then(namedExport('X')));
 ```
 
-Render inside `<Suspense>` gated by a boolean so the chunk fetches on demand (see `CommandPalette` in App.tsx). If it mutates layout data it must work under both providers `wrapWithMutations()` can choose (CollabProvider vs LocalMutationsProvider). 6. Decide mobile/tablet exposure explicitly (next recipe) — desktop-only is a decision, not a default you fell into. 7. Write the slice README (the readme-reminder hook will nudge you; every one of the 20 slices has one). Keep it to key files and gotchas; link, don't duplicate. 8. knip runs in `pnpm run quality`: a barrel export nothing imports fails the gate — wire the consumer in the same PR or drop the export.
+Render a dialog inside `DialogMountBoundary` gated by a boolean, so the chunk fetches on demand and a failed one leaves the app up (see `CommandPalette` in App.tsx). If it mutates layout data it must work under both providers `wrapWithMutations()` can choose (CollabProvider vs LocalMutationsProvider). 6. Decide mobile/tablet exposure explicitly (next recipe) — desktop-only is a decision, not a default you fell into. 7. Write the slice README (the readme-reminder hook will nudge you; every one of the 20 slices has one). Keep it to key files and gotchas; link, don't duplicate. 8. knip runs in `pnpm run quality`: a barrel export nothing imports fails the gate — wire the consumer in the same PR or drop the export.
 
 ## Recipe: expose a surface on mobile (new mobile panel)
 

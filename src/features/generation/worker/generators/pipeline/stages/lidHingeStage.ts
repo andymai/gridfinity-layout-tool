@@ -8,8 +8,9 @@
  * Runs LAST of the solid stages, after `lidGripDipStage`, and the order is
  * load-bearing rather than incidental. Everything before it that touches the
  * rim — the interior relief, a magnetic lid's corner pads, a sliding lid's
- * channel, a grip relief's bin dip — is free to reshape the lip without
- * knowing a hinge exists, and the knuckles are welded onto whatever survives.
+ * channel — is free to reshape the lip without knowing a hinge exists, and the
+ * knuckles are welded onto whatever survives. The grip dip is the exception: it
+ * takes the whole lip a knuckle stands on, so its stage skips the hinge wall.
  * Put this earlier and any one of them could quietly eat a knuckle root, which
  * is a defect no mesh statistic would show: the bin stays watertight, the
  * knuckle is simply thinner than it was drawn, and the hinge snaps in use.

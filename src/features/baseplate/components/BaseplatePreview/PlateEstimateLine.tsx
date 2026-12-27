@@ -8,6 +8,7 @@ import {
   type PrintJob,
 } from '@/shared/printSettings/meshPrintVolume';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
+import { useShownPlateParams } from '../../hooks/useShownPlateParams';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { directMeshWeighsRight } from '../../utils/previewComplexity';
 import type { StackPreviewTower } from '../../utils/stackPreview';
@@ -22,6 +23,8 @@ const isBuilt = (mesh: MaybeMesh | null): mesh is MaybeMesh & ClosedMesh =>
 
 const towerJob = ({ mesh, copies, layers }: StackPreviewTower): PrintJob =>
   layers ? layers.map((layer) => ({ mesh: layer.mesh, copies: 1 })) : [{ mesh, copies }];
+
+const screwPadMm = (params: ResolvedBaseplateParams): number => params.screwPadThicknessMm ?? 0;
 
 interface PlateEstimateLineProps {
   readonly params: ResolvedBaseplateParams;
@@ -43,6 +46,7 @@ export function PlateEstimateLine({ params, stack }: PlateEstimateLineProps) {
         showsStandIn: s.showsStandIn,
       }))
     );
+  const wholeParams = useShownPlateParams(false);
   const printSettings = useSettingsStore((s) => s.settings.printSettings);
   const { towers, copies = 1 } = stack ?? {};
   const estimate = useMemo(() => {
@@ -64,6 +68,9 @@ export function PlateEstimateLine({ params, stack }: PlateEstimateLineProps) {
     );
   }, [towers, copies, isSplit, splitExport, pieceMeshes, mesh, marginMeshes, printSettings]);
   if (showsStandIn && !directMeshWeighsRight(params)) return null;
+  // The pieces on screen can have a floor under their screws that the plate in one piece has not.
+  const exportsWhole = towers === undefined && isSplit && !splitExport;
+  if (exportsWhole && screwPadMm(wholeParams) !== screwPadMm(params)) return null;
   // The rails come last, and a large plate can stay without them.
   if (marginMeshes.length < railCount) return null;
   return estimate.gramsFilament > 0 && <EstimateLine estimate={estimate} />;

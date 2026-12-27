@@ -10,6 +10,8 @@ import type { MeasurePoint } from '@/shared/components/preview/measure/measure3d
 import { useToastStore } from '@/core/store/toast';
 import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE, DEFAULT_UI_STATE } from '../../constants';
 import { resetAllStores } from '@/test/testUtils';
+import en from '@/i18n/locales/en';
+import { errorPayload } from '@/features/bin-designer/utils/generationPayload';
 import {
   DEFAULT_LID_SLIDE_CONFIG,
   type BinParams,
@@ -393,6 +395,26 @@ describe('PreviewCanvas', () => {
       expect(screen.queryByRole('button', { name: 'Find the cause' })).not.toBeInTheDocument();
     }
   );
+
+  it.each([
+    ['bin', 'binDesigner.preview.generationTimeout'],
+    ['toolRack', 'binDesigner.preview.generationHelpText'],
+    ['importedMesh', 'binDesigner.preview.generationHelpText'],
+  ] as const)('fits the advice for a timeout to the settings of a %s', (itemKind, advice) => {
+    onTestFinished(() => useDesignerStore.setState({ itemKind: 'bin' }));
+    useDesignerStore.setState({
+      itemKind,
+      wasmStatus: 'ready',
+      generation: {
+        ...DEFAULT_GENERATION_STATE,
+        status: 'error',
+        mesh: errorPayload('Generation timed out', 'TIMEOUT'),
+      },
+    });
+    render(<PreviewCanvas />);
+
+    expect(screen.getByText(en[advice])).toBeInTheDocument();
+  });
 
   it('renders canvas when mesh is available', () => {
     useDesignerStore.setState({

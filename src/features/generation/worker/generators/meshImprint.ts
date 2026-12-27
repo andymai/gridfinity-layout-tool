@@ -89,7 +89,6 @@ function trimPreparedTools(needed: ReadonlySet<string>, limit: number): void {
   }
 }
 
-/** Drop all prepared tool manifolds (worker CLEANUP path). */
 export function clearMeshImprintCache(): void {
   for (const tool of preparedTools.values()) disposeTool(tool);
   preparedTools.clear();
