@@ -92,6 +92,7 @@ const labelStorage = {
     try {
       localStorage.setItem(name, value);
     } catch {
+      // Storage is full or off. The labels page reads this flag and tells the person.
       failed = true;
     }
     useLabelListUnsaved.setState(failed, true);
