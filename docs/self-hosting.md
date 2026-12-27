@@ -179,9 +179,9 @@ directories with an `index.html`, the hashed `assets/`, the geometry kernels,
 the service worker and the user docs in `docs/`. The minimum a static host
 needs, and what `docker/nginx.conf` does in full:
 
-- Serve `/assets/*` as immutable for a year; serve `sw.js`, `index.html` and
-  `manifest.webmanifest` with `max-age=0, must-revalidate`; serve
-  `version.json` with `no-store`.
+- Serve `/assets/*` as immutable for a year, and `/fonts/*` with
+  `max-age=31536000`; serve `sw.js`, `index.html` and `manifest.webmanifest`
+  with `max-age=0, must-revalidate`; serve `version.json` with `no-store`.
 - Serve a directory's `index.html` for a request without a trailing slash, so
   `/guide` and `/designer` work without a redirect.
 - Answer the in-app routes `/supporters`, `/community`, `/s/<id>`,

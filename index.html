@@ -74,6 +74,7 @@
       - If fonts load quickly (<100ms), they're used immediately
       - If fonts don't load in time, system fonts are used (no swap/reflow)
       - On subsequent visits, cached fonts load instantly
+      Browsers keep /fonts/ for a year, so a changed font needs a new file name.
     -->
     <link rel="preload" href="/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 

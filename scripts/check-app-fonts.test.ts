@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToRegexp } from 'path-to-regexp';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -27,6 +28,25 @@ function downloadedFonts(): FontFace[] {
     .filter(({ file }) => file !== '');
 }
 
+interface HeaderRule {
+  readonly source: string;
+  readonly headers: readonly { readonly key: string; readonly value: string }[];
+}
+
+const { headers: headerRules } = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8')) as {
+  headers: HeaderRule[];
+};
+
+function freshSeconds(path: string): number {
+  const cacheControl = headerRules
+    .filter(({ source }) =>
+      pathToRegexp(source, [], { strict: true, sensitive: true, delimiter: '/' }).test(path)
+    )
+    .flatMap(({ headers }) => headers)
+    .findLast(({ key }) => key.toLowerCase() === 'cache-control')?.value;
+  return Number(/max-age=(\d+)/.exec(cacheControl ?? '')?.[1] ?? 0);
+}
+
 // The browser paints nothing before each stylesheet in the page has an answer,
 // so a stylesheet from another server lets that server hold back the first paint.
 describe('the fonts of the app page', () => {
@@ -52,6 +72,13 @@ describe('the fonts of the app page', () => {
 
   it('never swaps a font in after the text is on screen', () => {
     expect(downloadedFonts().filter(({ display }) => display !== 'optional')).toEqual([]);
+  });
+
+  // An optional font that the browser must ask about first loses to the
+  // fallback on each visit without a service worker.
+  it('lets the browser keep each font for a year, as Google Fonts does', () => {
+    const files = downloadedFonts().map(({ file }) => file);
+    expect(files.filter((file) => freshSeconds(file) < 365 * 24 * 60 * 60)).toEqual([]);
   });
 
   it('declares only WOFF2 files that are in public/', () => {
