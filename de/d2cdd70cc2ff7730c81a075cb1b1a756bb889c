@@ -1,0 +1,53 @@
+src/features/grid-editor/components/Grid/Grid.tsx
+  s_16e4c3aefa66e5::t_6654142ce72a25 307
+src/features/grid-editor/components/Grid/GridToolbar/GridToolbar.fit.test.tsx
+  s_37d1e98be2413d::t_0396ec6aee2c1f 1-170
+src/features/grid-editor/components/Grid/GridToolbar/GridToolbar.test.tsx
+  s_5d9e51522e6256::t_eb3ebb778d3dbb 3,17-24,63-64,345-419,422-423,431,438-439,449-450,470-471,482-483,496-497,518-519,531-532,558-559,575-576
+src/features/grid-editor/components/Grid/GridToolbar/GridToolbar.tsx
+  s_5d9e51522e6256::t_2e89fac47a589a 1,10,21,30-32,82-97,100-102,148,153,264,363-366
+src/features/grid-editor/hooks/useToolbarFit.test.tsx
+  s_92ac8ecdf864f5::t_4f8e532dfe792b 1-187
+src/features/grid-editor/hooks/useToolbarFit.ts
+  s_92ac8ecdf864f5::t_fbf0380a7abb71 1-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ded2cdd70cc2ff7730c81a075cb1b1a756bb889c",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_5d9e51522e6256": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91b1d82c-75d0-4510-87ad-47f25206dad7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
