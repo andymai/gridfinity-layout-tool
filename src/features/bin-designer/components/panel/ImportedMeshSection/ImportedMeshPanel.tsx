@@ -13,6 +13,7 @@ import { useTranslation } from '@/i18n';
 import { bridgeManager } from '@/shared/generation/bridge';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
+import { captureExportFailure } from '@/shared/generation/captureExportFailure';
 import { stlTo3MF } from '@/shared/generation/stlTo3mf';
 import type { GridfinityItem } from '@/shared/types/item';
 import { DESIGNER_CONSTRAINTS, maxBinSide } from '@/features/bin-designer/constants/gridfinity';
@@ -46,8 +47,10 @@ export function ImportedMeshPanel() {
   const exportMesh = async (format: 'stl' | '3mf'): Promise<void> => {
     primeExportFolder();
     const item: GridfinityItem = { envelope, structure };
-    const bridge = await bridgeManager.acquire();
+    let acquired = false;
     try {
+      const bridge = await bridgeManager.acquire();
+      acquired = true;
       // The worker emits STL only for this kind; 3MF is converted here.
       const result = await bridge.exportItem(item, 'stl');
       if (format === 'stl') {
@@ -58,10 +61,14 @@ export function ImportedMeshPanel() {
         name: result.fileName.replace(/\.stl$/, ''),
       });
       void deliverExport(blob, result.fileName.replace(/\.stl$/, '.3mf'));
-    } catch {
+    } catch (error) {
+      captureExportFailure(error, {
+        source: acquired ? 'imported_mesh_export' : 'imported_mesh_export_engine_start',
+        export_format: format,
+      });
       addToast(t('binDesigner.importedMesh.exportFailed'), 'error');
     } finally {
-      bridgeManager.release();
+      if (acquired) bridgeManager.release();
     }
   };
 

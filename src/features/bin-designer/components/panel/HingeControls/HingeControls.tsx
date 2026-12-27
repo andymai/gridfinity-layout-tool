@@ -19,21 +19,15 @@
  */
 
 import { SegmentedControl } from '@/design-system';
+import { useTranslation } from '@/i18n';
+import { LID_HINGE_CATCHES, LID_HINGE_PIN_MM, LID_RAIL_SIDES } from '@/features/bin-designer/types';
 import { FieldLabel, OptionNotes, Readout, SideSelector } from '../shared';
-import type { useTranslation } from '@/i18n';
-import type { useLidSection } from '../LidSection/useLidSection';
+import { useLidHinge } from './useLidHinge';
 
-type Translator = ReturnType<typeof useTranslation>;
+export function HingeControls() {
+  const t = useTranslation();
+  const { hinge, pinLengths, setSide, setCatch } = useLidHinge();
 
-export function HingeControls({
-  state,
-  handlers,
-  t,
-}: {
-  state: ReturnType<typeof useLidSection>['state'];
-  handlers: ReturnType<typeof useLidSection>['handlers'];
-  t: Translator;
-}) {
   return (
     <div className="space-y-2">
       <div>
@@ -43,9 +37,9 @@ export function HingeControls({
         <SideSelector
           mode="single"
           ariaLabel={t('binDesigner.lid.hinge.side')}
-          value={state.hinge.side}
-          onSelect={handlers.setHingeSide}
-          sides={state.hingeSides.map((side) => ({
+          value={hinge.side}
+          onSelect={setSide}
+          sides={LID_RAIL_SIDES.map((side) => ({
             side,
             label: t(`binDesigner.lid.side.${side}`),
           }))}
@@ -56,7 +50,7 @@ export function HingeControls({
         <FieldLabel
           info={
             <OptionNotes
-              options={state.hingeCatches.map((mode) => ({
+              options={LID_HINGE_CATCHES.map((mode) => ({
                 label: t(`binDesigner.lid.hinge.catch.${mode}`),
                 note: t(`binDesigner.lid.hinge.catch.${mode}Hint`),
               }))}
@@ -70,9 +64,9 @@ export function HingeControls({
           activeStyle="accent"
           fullWidth
           size="sm"
-          value={state.hinge.catchMode}
-          onChange={handlers.setHingeCatch}
-          options={state.hingeCatches.map((mode) => ({
+          value={hinge.catchMode}
+          onChange={setCatch}
+          options={LID_HINGE_CATCHES.map((mode) => ({
             value: mode,
             label: t(`binDesigner.lid.hinge.catch.${mode}`),
           }))}
@@ -83,20 +77,20 @@ export function HingeControls({
           of wall, so a bin whose hinge wall is split by a cutout genuinely
           needs two offcuts — and saying "1 pin" there would be wrong in the
           one case the segmentation exists to handle. */}
-      {state.hingePinLengths.length === 1 && (
+      {pinLengths.length === 1 && (
         <Readout>
           {t('binDesigner.lid.hinge.pinOne', {
-            diameter: state.hingePinMm.toFixed(2),
-            length: state.hingePinLengths[0].toFixed(1),
+            diameter: LID_HINGE_PIN_MM.toFixed(2),
+            length: pinLengths[0].toFixed(1),
           })}
         </Readout>
       )}
-      {state.hingePinLengths.length > 1 && (
+      {pinLengths.length > 1 && (
         <Readout>
           {t('binDesigner.lid.hinge.pinMany', {
-            count: state.hingePinLengths.length,
-            diameter: state.hingePinMm.toFixed(2),
-            lengths: state.hingePinLengths.map((mm) => mm.toFixed(1)).join(' + '),
+            count: pinLengths.length,
+            diameter: LID_HINGE_PIN_MM.toFixed(2),
+            lengths: pinLengths.map((mm) => mm.toFixed(1)).join(' + '),
           })}
         </Readout>
       )}
