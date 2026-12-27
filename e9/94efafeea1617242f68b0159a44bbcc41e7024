@@ -1,0 +1,27 @@
+scripts/docsAskCorpus.ts
+  s_bc85724adbd064::t_f4bb15be76eef6 27,44
+scripts/docsAskCorpus.test.ts
+  s_bc85724adbd064::t_f4bb15be76eef6 74-82,84-86
+  h_b755e1950659f4 83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e994efafeea1617242f68b0159a44bbcc41e7024",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  },
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
