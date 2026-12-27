@@ -926,6 +926,33 @@ describe('DesignerStorage', () => {
       }
     );
 
+    it('puts a new name on a save of another tab that lands while it is written', async () => {
+      const before = expectOk(await createNewDesign('Old'));
+      const params = { ...DEFAULT_BIN_PARAMS, width: 4 };
+      const db = await getDb();
+
+      const renaming = updateDesignName(before.id, 'New');
+      // Turns of the microtask queue: the design is being read, not yet written.
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+      await db.put('designs', { ...before, params, updatedAt: '2099-01-01T00:00:00.000Z' });
+      expectOk(await renaming);
+
+      expect(expectOk(await loadDesign(before.id))).toMatchObject({
+        name: 'New',
+        params: { width: 4 },
+      });
+    });
+
+    it('brings back no design that another tab deletes while a change is written', async () => {
+      const before = expectOk(await createNewDesign('Old'));
+      const db = await getDb();
+      const renaming = updateDesignName(before.id, 'New');
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+      await db.delete('designs', before.id);
+      expect(expectErr(await renaming).code).toBe('STORAGE_NOT_FOUND');
+      expect(expectErr(await loadDesign(before.id)).code).toBe('STORAGE_NOT_FOUND');
+    });
+
     it('leaves an export name that another tab saves while a thumbnail is written', async () => {
       const before = expectOk(await createNewDesign('Bin'));
       const exportFileNameConfig = { ...DEFAULT_EXPORT_FILE_NAME_CONFIG, format: '3mf' as const };

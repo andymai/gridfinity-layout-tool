@@ -146,7 +146,7 @@ export function useBinResizedListener(): void {
 
       const ref = registryRef.current.find((r) => r.id === linkedDesignId);
       if (ref?.kind === 'importedMesh') {
-        await imported.resize(event, ref.name);
+        await imported.resize(event, ref);
         return;
       }
       newestResize.current.set(linkedDesignId, event);
@@ -305,7 +305,7 @@ export function useBinResizedListener(): void {
         newParams,
         undefined,
         unsaved?.config,
-        design.params
+        design
       );
       if (isOk(updateResult) && updateResult.value.isOvertaken) {
         // Another tab stored an edit since the load, and the size goes onto that one.

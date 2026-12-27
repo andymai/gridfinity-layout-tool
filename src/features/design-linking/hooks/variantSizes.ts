@@ -33,6 +33,33 @@ function ownParams(
   return resizeLimitBreached(back, back) ? before : back;
 }
 
+interface OwnSize {
+  readonly variant: SavedDesign;
+  readonly isStored: boolean;
+}
+
+/** Another tab can store an edit first, which stays: the size then goes onto that one. */
+async function storeOwn(
+  variant: SavedDesign & { readonly params: BinParams },
+  own: BinParams
+): Promise<OwnSize> {
+  const { id, params, overrides } = variant;
+  const written = await replaceDesignParams(id, params, own, (current) =>
+    isSameValue(current.overrides, overrides)
+  );
+  if (isErr(written)) return { variant, isStored: false };
+  if (written.value) return { variant: written.value.saved, isStored: true };
+  const loaded = await loadDesign(id);
+  if (isErr(loaded)) return { variant, isStored: false };
+  const edited = loaded.value;
+  if (!edited.params) return { variant: edited, isStored: true };
+  const change = { from: params, to: own, claims: overrides?.dimensions };
+  const next = acrossStored(edited.params, change, 'redo', edited.overrides);
+  return isSameValue(next, edited.params) || resizeLimitBreached(next, next)
+    ? { variant: edited, isStored: true }
+    : storeOwn({ ...edited, params: edited.params }, next);
+}
+
 /**
  * The write of a parent gives every variant the parent's size, also one that had
  * a size of its own before the step. Done in the turn of the parent's undo, so a
@@ -50,20 +77,9 @@ export async function withOwnSizes(
       own.push(variant);
       continue;
     }
-    const written = await replaceDesignParams(variant.id, variant.params, params);
-    if (isErr(written)) {
-      failed.push(variant.id);
-      own.push(variant);
-      continue;
-    }
-    if (written.value) {
-      own.push(written.value.saved);
-      continue;
-    }
-    // An edit was stored since its parent wrote it, and stays as it is.
-    const edited = await loadDesign(variant.id);
-    if (isErr(edited)) failed.push(variant.id);
-    own.push(isErr(edited) ? variant : edited.value);
+    const now = await storeOwn({ ...variant, params: variant.params }, params);
+    if (!now.isStored) failed.push(variant.id);
+    own.push(now.variant);
   }
   return { variants: own, failed };
 }

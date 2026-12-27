@@ -162,6 +162,25 @@ describe('undo and redo of a linked bin resize', () => {
     return design.params?.width ?? design.envelope?.width;
   };
 
+  /** Another tab, which has a save order of its own, stores `edit` right after the next read of a design. */
+  function editAfterNextRead(edit: OnWrite) {
+    const { get } = IDBObjectStore.prototype;
+    return vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(function (
+      this: IDBObjectStore,
+      key: IDBValidKey | IDBKeyRange
+    ) {
+      const request = get.call(this, key);
+      request.addEventListener('success', () => {
+        const row = structuredClone(request.result as SavedDesign);
+        const store = request.transaction?.db
+          .transaction(this.name, 'readwrite')
+          .objectStore(this.name);
+        store?.put({ ...edit(row), updatedAt: new Date(Date.now() + 1000).toISOString() });
+      });
+      return request;
+    });
+  }
+
   it('takes the design with the bin, and keeps both after a visit to the designer', async () => {
     await open({});
     resize(FIRST, { width: 3 });
@@ -662,25 +681,10 @@ describe('undo and redo of a linked bin resize', () => {
         resize(FIRST, { width: 3 });
         await stored();
       }
-      const { get } = IDBObjectStore.prototype;
-      const edit = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(function (
-        this: IDBObjectStore,
-        key: IDBValidKey | IDBKeyRange
-      ) {
-        const request = get.call(this, key);
-        request.addEventListener('success', () => {
-          const row = structuredClone(request.result as SavedDesign);
-          const store = request.transaction?.db
-            .transaction(this.name, 'readwrite')
-            .objectStore(this.name);
-          store?.put({
-            ...row,
-            params: { ...row.params, wallThickness: 2.4 },
-            updatedAt: new Date(Date.now() + 1000).toISOString(),
-          });
-        });
-        return request;
-      });
+      const edit = editAfterNextRead((design) => ({
+        ...design,
+        ...(design.params ? { params: { ...design.params, wallThickness: 2.4 } } : {}),
+      }));
       if (during === 'its undo') undo();
       else resize(FIRST, { width: 3 });
 
@@ -1267,6 +1271,104 @@ describe('undo and redo of a linked bin resize', () => {
     });
   });
 
+  it('keeps an edit of an imported model that another tab stores during a resize', async () => {
+    await openKind('imported model', [{}]);
+    const other = editAfterNextRead((design) => ({ ...design, name: 'Tray' }));
+    resize(FIRST, { width: 3 });
+    await settleDesignSaves();
+    const design = expectOk(await loadDesign(id));
+    expect(design.envelope?.width).toBe(3);
+    expect(design.name).toBe('Tray');
+    other.mockRestore();
+    leave();
+  });
+
+  describe('with a depth of an imported model that was stored but did not reach its bins', () => {
+    const storeDepth5 = async (): Promise<void> => {
+      const design = expectOk(await loadDesign(id));
+      if (!design.envelope) throw new Error('not an imported model');
+      expectOk(await saveDesign({ ...design, envelope: { ...design.envelope, depth: 5 } }));
+    };
+    const footprint = async (): Promise<string> => {
+      await settleDesignSaves();
+      const { envelope } = expectOk(await loadDesign(id));
+      return `${envelope?.width}x${envelope?.depth}`;
+    };
+
+    it('keeps it in a resize of the other side, and in its undo', async () => {
+      await openKind('imported model', [{}]);
+      await storeDepth5();
+      resize(FIRST, { width: 3 });
+      expect(await footprint()).toBe('3x5');
+      expect(sizes()).toEqual(['3x5']);
+      undo();
+      expect(await footprint()).toBe('2x5');
+      leave();
+    });
+
+    it('gives a turned bin the new side across, and keeps it too', async () => {
+      const envelope = createDefaultEnvelope(DEFAULT_BIN_PARAMS.featureColors);
+      await openWith(
+        {
+          kind: 'importedMesh',
+          envelope: { ...envelope, width: 2, depth: 3 },
+          structure: { ...importedMeshDescriptor.defaults(), heightUnits: 3 },
+        },
+        [{ width: gridUnits(3), depth: gridUnits(2) }]
+      );
+      await storeDepth5();
+      resize(FIRST, { depth: 4 });
+      expect(await footprint()).toBe('4x5');
+      expect(sizes()).toEqual(['5x4']);
+      leave();
+    });
+
+    it('keeps two turned bins turned when each gets another side at once', async () => {
+      const turned = { width: gridUnits(3), depth: gridUnits(2) };
+      const envelope = createDefaultEnvelope(DEFAULT_BIN_PARAMS.featureColors);
+      await openWith(
+        {
+          kind: 'importedMesh',
+          envelope: { ...envelope, width: 2, depth: 3 },
+          structure: { ...importedMeshDescriptor.defaults(), heightUnits: 3 },
+        },
+        [turned, turned]
+      );
+      resize(FIRST, { width: 5 });
+      resize(binId('bin-1'), { depth: 4 });
+      expect(await footprint()).toBe('4x5');
+      await waitFor(() => expect(sizes()).toEqual(['5x4', '5x4']));
+      leave();
+    });
+
+    it('takes the depth of the resize when that one changed the depth', async () => {
+      await openKind('imported model', [{}]);
+      await storeDepth5();
+      resize(FIRST, { depth: 4 });
+      expect(await footprint()).toBe('2x4');
+      leave();
+    });
+
+    it('keeps one that is stored between two quick resizes, also in the undo of each', async () => {
+      await openKind('imported model', [{}]);
+      const other = onDesignWrite(id, {
+        1: ({ envelope, ...design }) => ({
+          ...design,
+          ...(envelope ? { envelope: { ...envelope, depth: 5 } } : {}),
+        }),
+      });
+      resize(FIRST, { width: 3 });
+      resize(FIRST, { width: 4 });
+      expect(await footprint()).toBe('4x5');
+      other.mockRestore();
+      undo();
+      expect(await footprint()).toBe('3x5');
+      undo();
+      expect(await footprint()).toBe('2x5');
+      leave();
+    });
+  });
+
   it('makes the designer wait for the size of an imported model, also on undo', async () => {
     await openKind('imported model', [{}]);
     resize(FIRST, { width: 3 });
@@ -1740,6 +1842,54 @@ describe('undo and redo of a linked bin resize', () => {
       undo();
       expect((await stored()).width).toBe(2);
       expect(await variantWidth()).toBe(3);
+      leave();
+    });
+
+    /** Another tab stores `edit` of the variant right after the `nth` read of it from here. */
+    const editVariantAfterRead = (nth: number, edit: OnWrite) => {
+      const { get } = IDBObjectStore.prototype;
+      let reads = 0;
+      return vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (
+        this: IDBObjectStore,
+        key: IDBValidKey | IDBKeyRange
+      ) {
+        const request = get.call(this, key);
+        if (key !== variantId || (reads += 1) !== nth) return request;
+        request.addEventListener('success', () => {
+          const row = structuredClone(request.result as SavedDesign);
+          const store = request.transaction?.db
+            .transaction(this.name, 'readwrite')
+            .objectStore(this.name);
+          store?.put({ ...edit(row), updatedAt: new Date(Date.now() + 1000).toISOString() });
+        });
+        return request;
+      });
+    };
+    const claims = (width: number): OnWrite => {
+      return (row) => ({
+        ...row,
+        overrides: { dimensions: { width } },
+        ...(row.params ? { params: { ...row.params, width } } : {}),
+      });
+    };
+
+    it('keeps a width that another tab claims for it while its parent is stored', async () => {
+      const other = editVariantAfterRead(1, claims(5));
+      resize(FIRST, { width: 3 });
+      expect((await stored()).width).toBe(3);
+      expect(await variantWidth()).toBe(5);
+      expect(expectOk(await loadDesign(variantId)).overrides).toEqual({ dimensions: { width: 5 } });
+      other.mockRestore();
+      leave();
+    });
+
+    it('keeps the width that another tab claims for it during the undo of its own resize', async () => {
+      await giveVariantItsOwnWidth();
+      const other = editVariantAfterRead(1, claims(4));
+      undo();
+      expect(await variantWidth()).toBe(4);
+      expect(expectOk(await loadDesign(variantId)).overrides).toEqual({ dimensions: { width: 4 } });
+      other.mockRestore();
       leave();
     });
 

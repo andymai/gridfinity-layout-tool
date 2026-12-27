@@ -119,11 +119,16 @@ export async function settleSavesOf(id: DesignId): Promise<void> {
  *
  * Saves to one design land in the order they were made: storing a mesh can hold
  * an older save past a newer one, which it would then overwrite.
+ *
+ * With a `guard`, a save made since `design` was read stays, and `tell` says so.
  */
-export function saveDesign(design: SaveDesignInput): Promise<Result<SavedDesign, StorageError>> {
+export function saveDesign(
+  design: SaveDesignInput,
+  guard?: OvertakenGuard
+): Promise<Result<SavedDesign, StorageError>> {
   const id = design.id;
   if (id === undefined) return writeDesign(design);
-  return inSaveOrder(id, () => writeDesign(design));
+  return inSaveOrder(id, () => writeDesign(design, guard));
 }
 
 /**
@@ -169,24 +174,32 @@ function inSaveOrder<T>(
  * on a save queued before it rather than on the design as it was before that
  * save. Reading outside the queue writes the older fields back. A `change` that
  * returns null leaves the design as it is, and one that changes nothing that
- * syncs is no edit: see {@link writeUnsyncedFields}.
+ * syncs is no edit: see {@link writeUnsyncedFields}. Another tab has a queue of
+ * its own, so `change` runs again when that tab saved since the read.
  */
 function updateInSaveOrder(
   id: DesignId,
-  change: (current: SavedDesign) => SaveDesignInput | null,
-  onOvertaken?: () => void
+  change: (current: SavedDesign) => SaveDesignInput | null
 ): Promise<Result<SavedDesign, StorageError>> {
-  return inSaveOrder(id, async () => {
+  const update = async (): Promise<Result<SavedDesign, StorageError>> => {
     const loadResult = await loadDesign(id);
     if (isErr(loadResult)) return loadResult;
     const current = loadResult.value;
     const next = change(current);
     if (next === null) return loadResult;
-    if (!onOvertaken && sameJson(syncedFields(next), syncedFields(current))) {
+    if (sameJson(syncedFields(next), syncedFields(current))) {
       return writeUnsyncedFields(current, next);
     }
-    return writeDesign(next, onOvertaken && { readAt: current.updatedAt, tell: onOvertaken });
-  });
+    const other = { saved: false };
+    const written = await writeDesign(next, {
+      readAt: current.updatedAt,
+      tell: () => {
+        other.saved = true;
+      },
+    });
+    return other.saved ? update() : written;
+  };
+  return inSaveOrder(id, update);
 }
 
 function syncedFields(design: SaveDesignInput & Partial<SavedDesign>): Partial<SavedDesign> {
@@ -664,39 +677,37 @@ export async function updateDesignParams(
  * {@link updateDesignParams} without the variants' announcements, for a caller that can still
  * take the write back: it announces the variants once it keeps the write.
  *
- * With `expected`, it writes only while the stored design still holds those params.
+ * With `expected`, it writes only while the stored design still holds those params and overrides.
  */
 export async function writeDesignParams(
   id: DesignId,
   params: BinParams,
   thumbnail?: string | null,
   exportFileNameConfig?: ExportFileNameConfig,
-  expected?: BinParams
+  expected?: Pick<SavedDesign, 'params' | 'overrides'>
 ): Promise<Result<WrittenParams, StorageError>> {
   const before = { name: '', isOvertaken: false };
-  const overtake = (): void => {
-    before.isOvertaken = true;
-  };
   const variantsBefore = new Map<DesignId, BinParams>();
   const variantsFailed: DesignId[] = [];
-  const saved = await updateInSaveOrder(
-    id,
-    (current) => {
-      if (expected && !sameJson(current.params, expected)) {
-        overtake();
-        return null;
-      }
-      before.name = current.name;
-      return {
-        ...withParams(current, params),
-        ...(thumbnail !== undefined
-          ? { thumbnail, thumbnailState: 'fresh' as const }
-          : { thumbnailState: 'outdated' as const }),
-        ...(exportFileNameConfig !== undefined ? { exportFileNameConfig } : {}),
-      };
-    },
-    expected && !sameJson(params, expected) ? overtake : undefined
-  );
+  const saved = await updateInSaveOrder(id, (current) => {
+    if (
+      expected &&
+      !(
+        sameJson(current.params, expected.params) && sameJson(current.overrides, expected.overrides)
+      )
+    ) {
+      before.isOvertaken = true;
+      return null;
+    }
+    before.name = current.name;
+    return {
+      ...withParams(current, params),
+      ...(thumbnail !== undefined
+        ? { thumbnail, thumbnailState: 'fresh' as const }
+        : { thumbnailState: 'outdated' as const }),
+      ...(exportFileNameConfig !== undefined ? { exportFileNameConfig } : {}),
+    };
+  });
   if (isErr(saved)) return saved;
   if (before.isOvertaken) {
     return ok({
@@ -751,22 +762,16 @@ export async function replaceDesignParams(
   id: DesignId,
   expected: BinParams,
   params: BinParams,
-  stays: () => boolean = () => true
+  stays: (current: SavedDesign) => boolean = () => true
 ): Promise<Result<ReplacedParams | null, StorageError>> {
   const check = { moved: false };
-  const saved = await updateInSaveOrder(
-    id,
-    (current) => {
-      if (!isBinDesign(current) || !sameJson(current.params, expected) || !stays()) {
-        check.moved = true;
-        return null;
-      }
-      return { ...withParams(current, params), thumbnailState: 'outdated' };
-    },
-    () => {
+  const saved = await updateInSaveOrder(id, (current) => {
+    if (!isBinDesign(current) || !sameJson(current.params, expected) || !stays(current)) {
       check.moved = true;
+      return null;
     }
-  );
+    return { ...withParams(current, params), thumbnailState: 'outdated' };
+  });
   if (isErr(saved)) return saved;
   if (check.moved) return ok(null);
   const variants = await propagateToVariants(id, params).catch((): SavedDesign[] => []);

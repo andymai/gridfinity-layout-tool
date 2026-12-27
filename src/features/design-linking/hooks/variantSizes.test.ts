@@ -97,13 +97,33 @@ describe('withOwnSizes', () => {
     expect(variants).toEqual([variant]);
   });
 
-  it('keeps an edit of the variant that was stored since its parent wrote it', async () => {
+  it('gives its own size to an edit of the variant that was stored since its parent wrote it', async () => {
     noteVariantStored(STEP, { id: variant.id, binId: binId('bin') }, at(4), at(3));
-    const edited = expectOk(await updateDesignParams(variant.id, at(2, { height: 6 })));
+    expectOk(await updateDesignParams(variant.id, at(2, { height: 6 })));
+
+    const { variants, failed } = await withOwnSizes(written([variant]), UNDO);
+    expect(variants).toMatchObject([{ params: { width: 4, height: 6 } }]);
+    expect(failed).toEqual([]);
+    expect(await storedParams(variant.id)).toMatchObject({ width: 4, height: 6 });
+  });
+
+  it('leaves an edit as it is when its own size does not fit that one', async () => {
+    noteVariantStored(STEP, { id: variant.id, binId: binId('bin') }, at(17), at(3));
+    const floorPattern = { ...DEFAULT_FLOOR_PATTERN_CONFIG, enabled: true };
+    const edited = expectOk(await updateDesignParams(variant.id, at(2, { floorPattern })));
 
     const { variants, failed } = await withOwnSizes(written([variant]), UNDO);
     expect(variants).toEqual([edited]);
     expect(failed).toEqual([]);
-    expect(await storedParams(variant.id)).toMatchObject({ width: 2, height: 6 });
+    expect((await storedParams(variant.id))?.width).toBe(2);
+  });
+
+  it('keeps a width that the variant claimed since, which changes no setting', async () => {
+    noteVariantStored(STEP, { id: variant.id, binId: binId('bin') }, at(4), at(3));
+    const claimed = { ...variant, overrides: { dimensions: { width: 2 } } };
+    expectOk(await saveDesign(claimed));
+
+    await withOwnSizes(written([variant]), UNDO);
+    expect(await storedParams(variant.id)).toMatchObject({ width: 2 });
   });
 });
