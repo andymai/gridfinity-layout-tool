@@ -1,0 +1,21 @@
+scripts/generator-reach.ts
+  s_ec3b895411132c::t_1825cc6ba86d63 38-39,41,43,110
+scripts/generator-reach.test.ts
+  s_ec3b895411132c::t_1825cc6ba86d63 134-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24982d8cb67dc1345a9ced70917570c537d33dd7",
+  "prompts": {},
+  "sessions": {
+    "s_ec3b895411132c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e34ba23-729d-40bb-b220-5266f2dd58df",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
