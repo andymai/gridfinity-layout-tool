@@ -185,7 +185,7 @@ export function currentUndoStep(): number | undefined {
 }
 
 /** Makes in a layout from after a step the changes of bins that the step now has too. */
-function lateChanges(before: Layout, after: Layout): (layout: Layout, isUndone: boolean) => Layout {
+function lateChanges(before: Layout, after: Layout): (layout: Layout) => Layout {
   const old = new Map(before.bins.map((bin) => [bin.id, bin]));
   const changes = new Map(
     after.bins.flatMap((now) => {
@@ -193,9 +193,7 @@ function lateChanges(before: Layout, after: Layout): (layout: Layout, isUndone: 
       return was === undefined || was === now ? [] : [[now.id, { was, now }] as const];
     })
   );
-  // Redo goes on from the layout of now, so a value that comes back after another was set again.
-  const setByRedo = new Set<string>();
-  return (layout, isUndone) => {
+  return (layout) => {
     if (!layout.bins.some((bin) => changes.has(bin.id))) return layout;
     const bins = layout.bins.map((bin): Bin => {
       const change = changes.get(bin.id);
@@ -204,12 +202,8 @@ function lateChanges(before: Layout, after: Layout): (layout: Layout, isUndone: 
       const next = { ...bin };
       const keys = new Set([...Object.keys(was), ...Object.keys(now)]) as Set<keyof Bin>;
       for (const key of keys) {
-        if (isSameValue(was[key], now[key])) continue;
-        const field = `${bin.id}:${key}`;
         // A later step that set the same field keeps its own value.
-        if (!isSameValue(bin[key], was[key])) {
-          if (isUndone) setByRedo.add(field);
-        } else if (!setByRedo.has(field)) {
+        if (!isSameValue(was[key], now[key]) && isSameValue(bin[key], was[key])) {
           Object.assign(next, { [key]: now[key] });
         }
       }
@@ -223,9 +217,14 @@ function lateChanges(before: Layout, after: Layout): (layout: Layout, isUndone: 
  * Runs commands that complete an undo step, such as an effect of an edit that
  * had to wait for storage. They add no step, so one undo takes back the edit and
  * them. An edit made during the wait keeps them when it is undone. With no step to
- * complete, or one that the history lost, they are one of their own.
+ * complete, or one that the history lost, they are one of their own. A step to redo that
+ * `isComplete` without them keeps its layout, and so do the ones after it.
  */
-export function joinUndoStep<T>(step: number | undefined, fn: () => T): T {
+export function joinUndoStep<T>(
+  step: number | undefined,
+  fn: () => T,
+  isComplete?: (step: number) => boolean
+): T {
   if (isBatching) return fn();
   if (step === undefined || !isInHistory(step)) return batch(fn);
   resetBatchState();
@@ -237,7 +236,7 @@ export function joinUndoStep<T>(step: number | undefined, fn: () => T): T {
   } finally {
     const { layout: after } = useLayoutStore.getState();
     if (before !== after) {
-      useHistoryStore.getState().amendAfter(step, lateChanges(before, after));
+      useHistoryStore.getState().amendAfter(step, lateChanges(before, after), isComplete);
     }
     resetBatchState();
   }

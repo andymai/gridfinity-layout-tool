@@ -5,7 +5,7 @@ import { onSyncEvent } from '@/shared/events/syncEventBus';
 import type { BinResizedEvent } from '@/shared/events/syncEventBus';
 import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
 import type { LinkedSlantFacts } from '@/shared/utils/linkedDesignFacts';
-import { isTurnedPlacement } from '@/shared/utils/placementTurn';
+import { hasDesignFootprint, isTurnedPlacement } from '@/shared/utils/placementTurn';
 
 /** A resize with what the listener would have read at that moment. */
 export interface HeldResize {
@@ -62,19 +62,20 @@ function standsTurned(
   layoutId: LayoutId | null,
   design: LinkedSlantFacts | undefined
 ): boolean {
-  // The design does not have the size of an earlier held resize, so the turn goes on from that one.
+  if (from.width === from.depth) return false;
+  // The design does not have the size of an earlier held resize, so the turn goes on from the
+  // one that the bin stands on. An undo or a new link can have put it on another size since.
   const last = held
     .filter(
       (other) =>
         other.event.binId === binId &&
         other.event.linkedDesignId === linkedDesignId &&
-        other.layoutId === layoutId
+        other.layoutId === layoutId &&
+        hasDesignFootprint(from, other.event.newDimensions)
     )
     .at(-1);
-  if (!last)
-    return isTurnedPlacement(from, { width: design?.width ?? 0, depth: design?.depth ?? 0 });
-  if (from.width === from.depth) return false;
-  return isTurnedPlacement(from, last.event.newDimensions) ? !last.turned : last.turned;
+  if (last) return isTurnedPlacement(from, last.event.newDimensions) !== last.turned;
+  return isTurnedPlacement(from, { width: design?.width ?? 0, depth: design?.depth ?? 0 });
 }
 
 /** A side that the design got since, for example in the designer, wins over a held resize of it. */

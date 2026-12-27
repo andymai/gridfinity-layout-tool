@@ -541,47 +541,27 @@ describe('joinUndoStep', () => {
     expect(widthsOf(useHistoryStore.getState().past)).toEqual([[2, 2]]);
   });
 
-  it('completes a later step that is back on the value that the layout has now', () => {
+  it('changes no redo from the first step on that is complete without it', () => {
     useLayoutStore.setState({ layout: withBins(2, 2) });
-    undoCaptureMiddleware(createTestCommand(), setWidth('bin-0', 3));
-    const step = currentUndoStep();
-    undoCaptureMiddleware(createTestCommand(), setWidth('bin-1', 5));
-    undoCaptureMiddleware(createTestCommand(), setWidth('bin-1', 2));
-    undoCaptureMiddleware(createTestCommand(), setWidth('bin-0', 6));
-
-    joinUndoStep(step, () => {
-      undoCaptureMiddleware(createTestCommand(), setWidth('bin-1', 4));
-    });
-
-    expect(widthsOf(useHistoryStore.getState().past)).toEqual([
-      [2, 2],
-      [3, 4],
-      [3, 5],
-      [3, 4],
-    ]);
-  });
-
-  it('keeps a redo that sets the value from before its step again', () => {
-    useLayoutStore.setState({ layout: withBins(2, 2) });
-    const step = 1;
+    const layouts = [withBins(5, 2), withBins(2, 3), withBins(2, 4)];
     useHistoryStore.setState({
       past: [],
-      future: [withBins(5, 2), withBins(5, 3), withBins(2, 3)].map((layout, i) => ({
-        layout,
-        step: step + i,
-        commandType: 'bin.update',
-      })),
+      future: layouts.map((layout, i) => ({ layout, step: i + 1, commandType: 'bin.update' })),
     });
 
-    joinUndoStep(step, () => {
-      undoCaptureMiddleware(createTestCommand(), setWidth('bin-0', 4));
-      undoCaptureMiddleware(createTestCommand(), setWidth('bin-1', 4));
-    });
+    joinUndoStep(
+      1,
+      () => {
+        undoCaptureMiddleware(createTestCommand(), setWidth('bin-0', 6));
+        undoCaptureMiddleware(createTestCommand(), setWidth('bin-1', 6));
+      },
+      (step) => step === 2
+    );
 
     expect(widthsOf(useHistoryStore.getState().future)).toEqual([
-      [5, 4],
-      [5, 3],
+      [5, 6],
       [2, 3],
+      [2, 4],
     ]);
   });
 });

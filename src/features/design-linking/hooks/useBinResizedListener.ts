@@ -312,20 +312,21 @@ export function useBinResizedListener(): void {
         : now || event.isHeld || isAfterRefusal
           ? onTopOf(now ?? extractDesignDimensions(base), was, asked)
           : asked;
+      const refuse = (kept: BinParams): void => {
+        forget();
+        for (const other of restored ? [] : turns.keys()) {
+          if (other !== event && isOfSameBin(other, event)) {
+            refusals.set(other, { size: asked, was });
+          }
+        }
+        catchUp(kept);
+      };
       // An undo or redo has every bin back in place already, and moves none of them after it.
       if (
         refusedByLimits(base, designName, newDimensions) ||
         (!restored && refusedBySupport(newDimensions, footprints))
       ) {
-        forget();
-        if (!restored) {
-          for (const other of turns.keys()) {
-            if (other !== event && isOfSameBin(other, event)) {
-              refusals.set(other, { size: asked, was });
-            }
-          }
-        }
-        catchUp(base);
+        refuse(base);
         return keepUnsaved();
       }
 
@@ -427,8 +428,9 @@ export function useBinResizedListener(): void {
         const to = saved.params ?? newParams;
         const claims = design.overrides?.dimensions;
         if (await takeBackStored(linkedDesignId, { from: base, to, claims })) {
-          forget();
-          catchUp(base);
+          // Another tab can have stored an edit since the load.
+          const kept = await loadDesign(linkedDesignId);
+          refuse((isOk(kept) && kept.value.params) || base);
         } else {
           // The new size is what is stored, so the registry has to say so:
           // the layout then reserves the support the export will print, and
