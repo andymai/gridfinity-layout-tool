@@ -1,9 +1,20 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { queueLibraryWrite, writeLibrary } from './libraryWrites';
 import { useLayoutStore } from './layout';
 import { useLibraryStore } from './library';
 import { err, ok, storageUnavailable } from '@/core/result';
-import { computePreview } from '@/core/storage';
+import {
+  computePreview,
+  createLayoutEntry,
+  deleteLayoutToRestore,
+  deleteLayoutWithEntry,
+  duplicateLayoutEntry,
+  loadLibraryAsync,
+  restoreLayout,
+  saveLayoutWithMetadata,
+} from '@/core/storage';
+import * as indexedDb from '@/core/storage/backends/indexedDB';
+import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { layoutId } from '@/core/types';
 import type { LayoutEntry, LayoutFolder, LayoutLibrary } from '@/core/types';
@@ -155,5 +166,92 @@ describe('writeLibrary', () => {
     );
 
     expect(useLibraryStore.getState().library).toBe(before);
+  });
+});
+
+describe('what sync hears about a write that finds a later save of another tab', () => {
+  let mineId: string;
+  let theirsId: string;
+  let changes: string[];
+  let stop: () => void;
+
+  beforeEach(async () => {
+    resetAllStores();
+    await indexedDb.clearAllData();
+    const { library } = useLibraryStore.getState();
+    const empty = { ...library, entries: [] };
+    const mine = expectOk(await createLayoutEntry(createTestLayout(), empty, { activate: true }));
+    const theirs = expectOk(await createLayoutEntry(createTestLayout(), mine.library));
+    [mineId, theirsId] = [mine.layoutId, theirs.layoutId];
+    useLibraryStore.getState().initLibrary(theirs.library);
+    useLayoutStore.setState({ activeLayoutId: layoutId(mineId) });
+    changes = [];
+    stop = layoutAdapter.subscribe(({ kind, id }) => changes.push(`${kind} ${id}`));
+
+    // This tab has not read this save yet.
+    expectOk(
+      await saveLayoutWithMetadata(theirsId, createTestLayout({ name: 'Theirs' }), theirs.library)
+    );
+  });
+
+  afterEach(() => stop());
+
+  it('is the layout that this tab adds', async () => {
+    const added = expectOk(
+      await writeLibrary((library) => duplicateLayoutEntry(theirsId, library))
+    );
+
+    const { entries } = useLibraryStore.getState().library;
+    expect(entries.find(({ id }) => id === theirsId)?.name).toBe('Theirs');
+    expect(changes).toEqual([`put ${added.layoutId}`]);
+  });
+
+  it('is the layout that this tab deletes', async () => {
+    expectOk(await writeLibrary((library) => deleteLayoutWithEntry(theirsId, library)));
+
+    expect(changes).toEqual([`delete ${theirsId}`]);
+  });
+
+  it('is the layout that this tab deletes, and not the later save that its list lacks', async () => {
+    expectOk(await writeLibrary((library) => deleteLayoutWithEntry(mineId, library)));
+
+    expect(changes).toEqual([`delete ${mineId}`]);
+  });
+
+  it('is a delete and its undo', async () => {
+    const own = expectOk(
+      await writeLibrary((library) => createLayoutEntry(createTestLayout(), library))
+    );
+    const held = await loadLibraryAsync();
+    if (!held) throw new Error('no library in storage');
+    expectOk(await saveLayoutWithMetadata(theirsId, createTestLayout(), held));
+    changes.length = 0;
+
+    const { copy } = expectOk(
+      await writeLibrary(async (library) => {
+        const gone = expectOk(await deleteLayoutToRestore(own.layoutId, library, () => true));
+        if (!gone) throw new Error('nothing was deleted');
+        return ok(gone);
+      })
+    );
+    expectOk(
+      await writeLibrary(async (library) =>
+        ok({ library: expectOk(await restoreLayout(copy, library)) })
+      )
+    );
+
+    expect(changes).toEqual([`delete ${own.layoutId}`, `put ${own.layoutId}`]);
+  });
+
+  it('has the layout that this tab adds also when the read before the write fails', async () => {
+    const read = vi.spyOn(indexedDb, 'loadLibraryIndex');
+    read.mockRejectedValueOnce(new Error('read failed'));
+
+    const added = expectOk(
+      await writeLibrary((library) => createLayoutEntry(createTestLayout(), library))
+    );
+    read.mockRestore();
+
+    expect(changes).toContain(`put ${added.layoutId}`);
   });
 });

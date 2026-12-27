@@ -17,7 +17,9 @@ import { parseRetryAfter, rateLimitedBackoffMs } from './retryAfter';
 import { pullState } from './pullState';
 import { useSyncStatusStore } from './status';
 import { isKindServed } from './servedKinds';
-import { sharedRead } from './sharedRead';
+import { refreshPendingCount } from './pendingCount';
+import { followOtherTabs } from './otherTabs';
+import type { OtherTabs } from './otherTabs';
 
 const UNSERVED_HOLD_MS = 60_000;
 /** Longer than the poll interval, so a pull can bring the baseplate meanwhile. */
@@ -67,6 +69,7 @@ interface EngineState {
    */
   localBatch: LocalChange[];
   unstored: UnstoredSaves;
+  otherTabs: OtherTabs;
 }
 
 let state: EngineState | null = null;
@@ -90,6 +93,10 @@ export function start(adapters: SyncAdapters): void {
     unspentRetries: new Map(),
     localBatch: [],
     unstored: unstoredSaves(),
+    otherTabs: followOtherTabs(
+      () => drainAndTell(s),
+      (error) => reportUncaught('outbox', error)
+    ),
   };
   state = s;
 
@@ -102,6 +109,9 @@ export function start(adapters: SyncAdapters): void {
     rehydrate(s).catch((error: unknown) => reportUncaught('rehydrate', error));
   };
   pullState.onQueued = sendQueued;
+  pullState.onCounted = () => {
+    s.otherTabs.cover().catch((error: unknown) => reportUncaught('outbox', error));
+  };
   sendQueued();
 }
 
@@ -112,7 +122,9 @@ export function stop(): Promise<void> {
     for (const off of state.unsubscribers) off();
     if (state.drainTimer !== null) clearTimeout(state.drainTimer);
     state.listeners.clear();
+    state.otherTabs.stop();
     pullState.onQueued = null;
+    pullState.onCounted = null;
     state = null;
   }
   // Also with no engine: the sign-in claim marks the status syncing before the
@@ -135,14 +147,7 @@ export function onEngineEvent(listener: EngineEventListener): () => void {
  * propagated rejection would otherwise escape as an unhandled promise rejection.
  */
 export async function flushNow(): Promise<void> {
-  if (state === null) return;
-  try {
-    await drain(state);
-  } catch (error: unknown) {
-    // Same label as scheduleDrain: to the user this is the same drain failure,
-    // and lastError surfaces the label as a prefix.
-    reportUncaught('drain', error);
-  }
+  if (state !== null) await drainAndTell(state);
 }
 
 /**
@@ -185,7 +190,8 @@ async function onLocalChanges(s: EngineState, batch: readonly LocalChange[]): Pr
     throw error;
   }
   scheduleDrain(s, 0);
-  await syncStatusFromOutbox();
+  await refreshPendingCount();
+  s.otherTabs.tell({ state: 'syncing' });
 }
 
 /**
@@ -209,18 +215,31 @@ function scheduleDrain(s: EngineState, delayMs: number): void {
   s.drainDueAt = dueAt;
   s.drainTimer = setTimeout(() => {
     s.drainTimer = null;
-    drain(s).catch((error: unknown) => reportUncaught('drain', error));
+    void drainAndTell(s);
   }, wait);
 }
 
 async function rehydrate(s: EngineState): Promise<void> {
   scheduleDrain(s, 0);
-  await syncStatusFromOutbox();
+  await refreshPendingCount();
 }
 
-async function drain(s: EngineState): Promise<void> {
+async function drainAndTell(s: EngineState): Promise<void> {
+  let hasNews = true;
   try {
-    await sendDue(s);
+    hasNews = await drain(s);
+  } catch (error: unknown) {
+    reportUncaught('drain', error);
+  }
+  if (!hasNews) return;
+  const { state: now, lastError } = useSyncStatusStore.getState();
+  s.otherTabs.tell({ state: now, error: typeof lastError === 'string' ? lastError : undefined });
+}
+
+/** Resolves to whether it had an entry to send. */
+async function drain(s: EngineState): Promise<boolean> {
+  try {
+    return await sendDue(s);
   } catch (error: unknown) {
     // The outbox could not be read or written, so its entries still wait, and
     // nothing in it says when to look again.
@@ -229,10 +248,10 @@ async function drain(s: EngineState): Promise<void> {
   }
 }
 
-async function sendDue(s: EngineState): Promise<void> {
+async function sendDue(s: EngineState): Promise<boolean> {
   // Every push would meet the same challenge. The entries stay queued and
   // drain after the page reloads.
-  if (s.stopping || firewallChallenged()) return;
+  if (s.stopping || firewallChallenged()) return false;
   // A full store can refuse new entries and still give up the ones it has.
   const refusal = await s.unstored
     .queue(() => stopped(s))
@@ -249,20 +268,23 @@ async function sendDue(s: EngineState): Promise<void> {
       await outboxRescheduleWithoutAttempt(entry.kind, entry.id, UNSERVED_HOLD_MS);
     }
   }
-  if (stopped(s)) return;
+  if (stopped(s)) return false;
   if (served.length > 0) {
     useSyncStatusStore.getState().beginSync();
-    await Promise.all(served.map((entry) => pushOne(s, entry)));
+    const sending = Promise.all(served.map((entry) => pushOne(s, entry)));
+    s.otherTabs.noteSending(sending);
+    await sending;
     // The status and the queue can belong to the next session by now.
-    if (stopped(s)) return;
+    if (stopped(s)) return false;
   }
-  await syncStatusFromOutbox();
+  await refreshPendingCount();
   // A pull under way sets the status itself when it ends.
   if (served.length > 0 && !stopped(s) && pullState.inFlight === null) {
     useSyncStatusStore.getState().settle();
   }
   await wakeForNextDue(s);
   if (refusal && !stopped(s)) throw refusal.error;
+  return served.length > 0;
 }
 
 // A backoff can put an entry further out than the drain its failure asked for,
@@ -603,7 +625,7 @@ async function backOff(
  */
 async function markPushSucceeded(entry: OutboxEntry, pushedModifiedAt: number): Promise<void> {
   await outboxMarkSuccess(entry, pushedModifiedAt);
-  await syncStatusFromOutbox();
+  await refreshPendingCount();
   useSyncStatusStore.getState().succeed('push');
 }
 
@@ -635,16 +657,6 @@ function emitEngineEvent(s: EngineState, event: EngineEvent): void {
     }
   }
 }
-
-async function readPendingCount(): Promise<void> {
-  const all = await outboxGetAll();
-  useSyncStatusStore
-    .getState()
-    .setPendingCount(all.filter((entry) => isKindServed(entry.kind)).length);
-}
-
-/** A burst of writes, local or pushed, shares its pending-count reads. */
-const syncStatusFromOutbox = sharedRead(readPendingCount);
 
 // Test-only: peek at internal state.
 export function __getEngineStateForTests(): EngineState | null {
