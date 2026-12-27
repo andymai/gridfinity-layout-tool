@@ -1,0 +1,66 @@
+scripts/generator-reach.test.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 1-194
+scripts/factory/intake.core.test.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 431-433
+server.json
+  s_bcf8548eff3923::t_527ab7cd5f33b4 6
+src/features/design-linking/hooks/useBinResizedListener.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 94-102,140-141,171,216,221,223-226,259,290-293,306-309,312-313,315-323,329,335-338,418,430-434,470-471,504,508,511,513
+.claude/skills/release-and-ci/SKILL.md
+  s_bcf8548eff3923::t_527ab7cd5f33b4 21
+scripts/generator-reach.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 1-180
+.release-please-manifest.json
+  s_bcf8548eff3923::t_527ab7cd5f33b4 2
+src/core/cqrs/undo/historyStore.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 124,126-130,271,276-279,283
+src/features/design-linking/hooks/refusedResize.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 90-92
+package.json
+  s_bcf8548eff3923::t_527ab7cd5f33b4 4
+src/features/design-linking/events/heldResizes.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 8,19-20,40-41,57-82,86-88,90-92
+src/features/design-linking/hooks/resizeStep.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 33-34,36,66,72-73,75,82-87,91
+CHANGELOG.md
+  s_bcf8548eff3923::t_527ab7cd5f33b4 3-49
+src/features/design-linking/hooks/onResize.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 15-16,43
+.claude/skills/software-factory/SKILL.md
+  s_bcf8548eff3923::t_527ab7cd5f33b4 59
+src/features/design-linking/components/DesignLinkingLoading/DesignLinkingLoading.test.tsx
+  s_bcf8548eff3923::t_527ab7cd5f33b4 1,23,96-99,563-636,668-840,904-1102
+  s_bcf8548eff3923::t_b19f373ae799f4 1103
+.github/workflows/ci.yml
+  s_bcf8548eff3923::t_527ab7cd5f33b4 160-162,174-186,189,195,199,435-436
+src/core/cqrs/middleware/undoCapture.test.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 543-566
+scripts/factory/intake.core.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 284-285
+scripts/factory/intake.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 200
+src/features/design-linking/hooks/useDesignSavedListener.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 44,172-177
+src/features/design-linking/hooks/importedFootprint.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 51-52,56,59,209,216-220,224-228,289-292
+src/features/design-linking/domain/resizeSteps.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 17-18,127
+src/core/cqrs/middleware/undoCapture.ts
+  s_bcf8548eff3923::t_527ab7cd5f33b4 220-221,223-227,239
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b0c64ac23dd59b2ebd157ced0042ec2302e0cd22",
+  "prompts": {},
+  "sessions": {
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
