@@ -22,7 +22,7 @@ import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useLatestRef, useLayoutRef } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
-import { useCustomBins } from '@/features/bin-designer';
+import { earlierFootprints, useCustomBins } from '@/features/bin-designer';
 import type { BinCellMask, BinId, LayoutId } from '@/core/types';
 import { sameCellMask, wellFormedCellMask } from '@/shared/utils/binShape';
 import { hasDesignFootprint } from '@/shared/utils/placementTurn';
@@ -38,6 +38,7 @@ import {
   createBinSyncUpdate,
   planSiblingCascade,
   resizeOrder,
+  acrossTurn,
   syncDeclineKey,
 } from '../domain';
 
@@ -109,13 +110,14 @@ export function useDesignSavedListener(): void {
       const layout = layoutRef.current;
       const linkedBins = getBinsLinkedToDesign(layout.bins, event.designId);
       if (linkedBins.length === 0) return;
+      const footprints = [event.dimensions, ...earlierFootprints(event.designId)];
 
       const {
         syncable: binsNeedingSync,
         locked: lockedBins,
         eligibility,
         allEligible,
-      } = planSiblingCascade(linkedBins, event.dimensions, layout);
+      } = planSiblingCascade(linkedBins, event.dimensions, layout, footprints);
       if (binsNeedingSync.length === 0) {
         if (lockedBins.length > 0) {
           addToastRef.current({
@@ -130,11 +132,11 @@ export function useDesignSavedListener(): void {
       }
 
       if (allEligible) {
-        const syncUpdate = createBinSyncUpdate(event.dimensions);
         const updated: BinId[] = [];
         batch(() => {
-          for (const bin of resizeOrder(binsNeedingSync, event.dimensions, layout)) {
-            if (isOk(updateBinRef.current(bin.id, syncUpdate))) updated.push(bin.id);
+          for (const bin of resizeOrder(binsNeedingSync, event.dimensions, layout, footprints)) {
+            const size = acrossTurn(event.dimensions, bin, footprints);
+            if (isOk(updateBinRef.current(bin.id, createBinSyncUpdate(size)))) updated.push(bin.id);
           }
         });
         pulseBins(updated);
@@ -191,8 +193,7 @@ export function useDesignSavedListener(): void {
         extractBinDimensions(binsNeedingSync[0])
       );
       // Scope the prompt to the bins that actually need it. A bin that already
-      // fits rotated must not be offered up: syncing rewrites it to the design's
-      // axis order, which is a real resize that can fail eligibility and unlink
+      // fits rotated must not be offered up: the check can then fail and unlink
       // a bin that was fine.
       const binIds = binsNeedingSync.map((b) => b.id);
 
