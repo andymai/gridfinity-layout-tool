@@ -9,6 +9,19 @@ export interface MountedScene {
   readonly render: (children: ReactNode) => Promise<void>;
 }
 
+const nothing = (): void => {};
+
+/** Takes the place of the WebGL renderer, which jsdom cannot create. */
+export const standInRenderer = (canvas: HTMLCanvasElement, render: () => void = nothing) => ({
+  domElement: canvas,
+  render,
+  setSize: nothing,
+  setPixelRatio: nothing,
+  dispose: nothing,
+  shadowMap: {},
+  xr: { addEventListener: nothing, removeEventListener: nothing },
+});
+
 /**
  * Mounts a real scene that draws on demand, under an orthographic camera. Only
  * the renderer is a stand-in, because jsdom has no WebGL: a test reads what the
@@ -20,18 +33,9 @@ export async function mountScene(children: ReactNode): Promise<MountedScene> {
   );
   extend(Object.fromEntries(classes));
   const canvas = document.createElement('canvas');
-  const nothing = (): void => {};
   const root = createRoot(canvas);
   await root.configure({
-    gl: () => ({
-      domElement: canvas,
-      render: nothing,
-      setSize: nothing,
-      setPixelRatio: nothing,
-      dispose: nothing,
-      shadowMap: {},
-      xr: { addEventListener: nothing, removeEventListener: nothing },
-    }),
+    gl: () => standInRenderer(canvas),
     orthographic: true,
     events,
     frameloop: 'demand',
