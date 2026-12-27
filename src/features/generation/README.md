@@ -197,7 +197,8 @@ reading `resolveLidPlateThickness`, `resolveLidCavityExtraMm` and
 places the seated lid; `DEFAULT_LID_CONFIG` and `attachment === 'clickRails'` gate which
 builders run. Polygon bins go through `resolvePolygonSideGeometry` and `polygonLipGaps`.
 Grip relief reads `gripPlacements` and `grip.binDip`, and `splitRailsAroundGrip` keeps a
-rail out of the notch. `lidInteriorReliefStage` runs last (gotcha 22), tracked by
+rail out of the notch. `lidGripDipStage` leaves the lip whole on the hinge wall, because
+the knuckles weld to it. `lidInteriorReliefStage` runs last (gotcha 22), tracked by
 `interiorReliefActive`. Plate arithmetic uses `plateSolidMm` and `maxProfileProtrusion`;
 the stack-lip path uses `buildStackLipCutter` and `lidStackGrid.ts`.
 

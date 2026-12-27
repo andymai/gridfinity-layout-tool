@@ -100,6 +100,7 @@ const MESH_CACHE_VERSION = 'v32';
  * assembly-item previews (their own `item` segment) stay warm. The mirror of
  * {@link itemMeshCacheKey}'s segment.
  *
+ * `bin68`: a lid grip leaves the stacking lip whole on the wall that carries a hinge.
  * `bin67`: a low bin with a flat or lid base gets the pads of a magnetic lid that
  * fits it.
  * `bin66`: a bin with detachable feet and a label tab, scoop or other feature
@@ -214,7 +215,7 @@ const MESH_CACHE_VERSION = 'v32';
  * `bin1`: a lipless bin's sliding-lid entry window no longer ramps through the
  * rim, so its entry corners keep their full wall height.
  */
-const BIN_MESH_REVISION = 'bin67';
+const BIN_MESH_REVISION = 'bin68';
 
 /**
  * Per-kernel revision, bumped when only THAT kernel's output moves for
