@@ -27,6 +27,7 @@ vi.mock('@react-three/drei', () => ({
       data-testid="line"
       data-points={points?.length}
       data-start={points?.[0]?.slice(0, 2).join(',')}
+      data-end={points?.[1]?.slice(0, 2).join(',')}
     />
   ),
 }));
@@ -235,6 +236,27 @@ describe('SplitLineOverlay', () => {
     const lines = getAllByTestId('line');
     expect(lines).toHaveLength(1);
     expect(lines[0].dataset.start).toBe('5,1');
+  });
+
+  it('crosses the rim of a bin with an overhang from edge to edge, on the same cuts', () => {
+    const { getAllByTestId } = render(
+      <SplitLineOverlay
+        x={2}
+        y={1}
+        z={0}
+        width={5}
+        depth={5}
+        height={3}
+        maxGridUnits={{ width: 3, depth: 3, pieces: { widths: [3, 2], depths: [2, 3] } }}
+        rim={{ z: 3, left: 0.5, right: 0.25, front: 0.125, back: 0.75 }}
+        opacity={1}
+      />
+    );
+    const lines = getAllByTestId('line').map(({ dataset }) => [dataset.start, dataset.end]);
+    expect(lines).toEqual([
+      ['5,0.875', '5,6.75'],
+      ['1.5,3', '7.25,3'],
+    ]);
   });
 
   it('renders split lines when depth exceeds maxGridUnits', () => {

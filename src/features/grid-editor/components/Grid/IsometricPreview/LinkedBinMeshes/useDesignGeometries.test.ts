@@ -150,7 +150,7 @@ describe('useDesignGeometries', () => {
 
   it('shares one entry between bins on the same mesh and keeps a variant apart', () => {
     const shared = makeEntry('d1:t1');
-    const variant = makeEntry('d1:t1:no-own-overhang');
+    const variant = makeEntry('d1:t1:variant');
     const B2 = binId('bin-2');
     const B3 = binId('bin-3');
     const { result } = renderHook(() =>
@@ -165,36 +165,6 @@ describe('useDesignGeometries', () => {
 
     expect(result.current.get(B2)).toBe(result.current.get(B1));
     expect(result.current.get(B3)?.geometry).not.toBe(result.current.get(B1)?.geometry);
-  });
-
-  it('carries the body base through, raised by the lift that stands detachable feet on Z=0', () => {
-    const s = GRIDFINITY_SPEC.SOCKET_HEIGHT;
-    const feet: MeshData = {
-      ...makeMesh(true),
-      vertices: new Float32Array([0, 0, -s, 10, 0, -s, 10, 10, -s, 0, 10, 0]),
-    };
-    const BODY = { baseMm: 0, heightMm: 37, wallThicknessMm: 1.2 };
-    const socketed: LinkedDesignMesh = { ...makeEntry('d1:t1'), body: { ...BODY, baseMm: s } };
-    const detached: LinkedDesignMesh = {
-      ...makeEntry('d2:t1'),
-      mesh: { ...makeMesh(true), detachableFeetMesh: feet },
-      body: BODY,
-    };
-    const B2 = binId('bin-2');
-    const B3 = binId('bin-3');
-    const { result } = renderHook(() =>
-      useDesignGeometries(
-        new Map([
-          [B1, socketed],
-          [B2, detached],
-          [B3, makeEntry('d3:t1')],
-        ])
-      )
-    );
-
-    expect(result.current.get(B1)?.body?.baseMm).toBeCloseTo(s, 6);
-    expect(result.current.get(B2)?.body?.baseMm).toBeCloseTo(s, 6);
-    expect(result.current.get(B3)?.body).toBeUndefined();
   });
 
   it('reuses the geometry across re-renders when the sig is unchanged', () => {

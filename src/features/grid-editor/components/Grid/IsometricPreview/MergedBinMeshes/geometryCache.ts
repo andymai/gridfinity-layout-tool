@@ -1,14 +1,16 @@
 import type * as THREE from 'three';
 import {
   binShearSig,
+  boxOverhangSig,
   createBinGeometry,
   type BinDividersSpec,
   type BinShear,
+  type BoxOverhang,
 } from '@/shared/hooks/useBinGeometry';
 
 /**
  * Geometry cache for reusing identical bin geometries.
- * Key format: "width|depth|height|color|dividerSig|shearSig"
+ * Key format: "width|depth|height|color|dividerSig|shearSig|overhangSig"
  * This avoids recreating the same geometry multiple times when bins have identical dimensions.
  * Uses LRU eviction: accessed entries are moved to end, oldest entries evicted first.
  */
@@ -32,12 +34,13 @@ function getCacheKey(
   height: number,
   color: string,
   dividers?: BinDividersSpec,
-  shear?: BinShear
+  shear?: BinShear,
+  overhang?: BoxOverhang
 ): string {
   // Round to 2 decimal places to handle floating point precision.
   // Divider sig (designId:updatedAt:gridUnitMm) distinguishes linked-design
   // interiors; bins linked to the same design share one cached geometry.
-  return `${width.toFixed(2)}|${depth.toFixed(2)}|${height.toFixed(2)}|${color}|${dividers?.sig ?? ''}|${binShearSig(shear)}`;
+  return `${width.toFixed(2)}|${depth.toFixed(2)}|${height.toFixed(2)}|${color}|${dividers?.sig ?? ''}|${binShearSig(shear)}|${boxOverhangSig(overhang)}`;
 }
 
 export function getCachedGeometry(
@@ -46,9 +49,10 @@ export function getCachedGeometry(
   height: number,
   color: string,
   dividers?: BinDividersSpec,
-  shear?: BinShear
+  shear?: BinShear,
+  overhang?: BoxOverhang
 ): THREE.BufferGeometry {
-  const key = getCacheKey(width, depth, height, color, dividers, shear);
+  const key = getCacheKey(width, depth, height, color, dividers, shear, overhang);
   let geo = geometryCache.get(key);
 
   if (geo) {
@@ -56,7 +60,7 @@ export function getCachedGeometry(
     geometryCache.delete(key);
     geometryCache.set(key, geo);
   } else {
-    geo = createBinGeometry({ width, depth, height, baseColor: color, dividers, shear });
+    geo = createBinGeometry({ width, depth, height, baseColor: color, dividers, shear, overhang });
     // Evict oldest (least recently used) entry if cache is full
     if (geometryCache.size >= MAX_CACHE_SIZE) {
       const firstKey = geometryCache.keys().next().value;

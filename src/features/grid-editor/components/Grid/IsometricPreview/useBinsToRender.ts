@@ -6,6 +6,7 @@ import type { BinDividersSpec } from '@/shared/hooks/useBinGeometry';
 import { STAGING_ID, DEFAULT_CATEGORY_COLOR } from '@/core/constants';
 import { useRestingStack } from '@/shared/hooks/useRestingStack';
 import { useSlantLayout } from '@/shared/hooks/useSlantLayout';
+import { useOverhangRenderFields } from '@/shared/hooks/useOverhangRenderFields';
 import { slantRenderFields } from '@/shared/utils/slantRender';
 
 interface UseBinsToRenderOptions {
@@ -37,6 +38,7 @@ export function useBinsToRender({
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const stack = useRestingStack(bins, layers);
   const slantLayout = useSlantLayout();
+  const overhangFields = useOverhangRenderFields();
 
   return useMemo(() => {
     const result: BinRenderData[] = [];
@@ -81,6 +83,7 @@ export function useBinsToRender({
         dividers:
           bin.linkedDesignId !== undefined ? designDividers?.get(bin.linkedDesignId) : undefined,
         ...slantRenderFields(bin, slantLayout),
+        ...overhangFields(bin),
       });
     }
 
@@ -119,5 +122,6 @@ export function useBinsToRender({
     heightToGridScale,
     designDividers,
     slantLayout,
+    overhangFields,
   ]);
 }

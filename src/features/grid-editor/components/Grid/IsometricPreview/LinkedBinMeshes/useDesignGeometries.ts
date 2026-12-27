@@ -5,7 +5,6 @@ import { CONSTRAINTS } from '@/core/constants';
 import type { BinId } from '@/core/types';
 import type { MeshData } from '@/shared/types/generation';
 import type { LinkedDesignMesh } from '@/shared/hooks/useLinkedDesignMeshes';
-import type { DesignBody } from '@/shared/utils/designBody';
 import { CREASE_ANGLE_RAD } from '@/shared/constants/tessellation';
 
 /** A ready-to-render design geometry, shared by every bin that resolves to the same mesh. */
@@ -15,8 +14,6 @@ export interface DesignGeometryEntry {
   /** Design footprint in grid units — detects rotated (w↔d) placement. */
   readonly width: number;
   readonly depth: number;
-  /** In the rendered frame, feet lift included. */
-  readonly body?: DesignBody;
   /**
    * Companion handle-rest geometry for a knife-block design. A layout bin
    * with `pairRole: 'rest'` renders THIS instead of the block body. Footprint in
@@ -117,17 +114,12 @@ function mergeOne(
   return { vertices, indices };
 }
 
-const feetLiftMemo = new WeakMap<MeshData, number>();
-
 function detachableFeetLiftMm(mesh: MeshData): number {
-  const memo = feetLiftMemo.get(mesh);
-  if (memo !== undefined) return memo;
   const feet = mesh.detachableFeetMesh?.vertices;
   let lift = 0;
   if (feet) {
     for (let i = 2; i < feet.length; i += 3) lift = Math.max(lift, -feet[i]);
   }
-  feetLiftMemo.set(mesh, lift);
   return lift;
 }
 
@@ -223,15 +215,11 @@ function buildEntry(designMesh: LinkedDesignMesh, inUse: ReadonlySet<string>): D
       };
     }
   }
-  const { body } = designMesh;
   return {
     sig: designMesh.sig,
     geometry: getCachedGeometry(designMesh.sig, designMesh.mesh, inUse),
     width: designMesh.width,
     depth: designMesh.depth,
-    ...(body
-      ? { body: { ...body, baseMm: body.baseMm + detachableFeetLiftMm(designMesh.mesh) } }
-      : {}),
     ...(rest !== undefined ? { rest } : {}),
   };
 }
