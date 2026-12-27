@@ -917,14 +917,10 @@ function limit(file: string | undefined): void {
   if (!file || text === null || !hitUsageLimit(parseJson(text, file))) return;
   const dir = process.env.FACTORY_DIR;
   if (dir && parseResult(readIfExists(join(dir, 'result.json'))) !== null) return;
-  if (process.env.HAS_FALLBACK !== 'true') {
-    note(
-      'The Claude account is at its usage limit, and there is no `CLAUDE_CODE_OAUTH_TOKEN_FALLBACK` secret.'
-    );
-    return;
-  }
   appendFileSync(env('GITHUB_OUTPUT'), 'limited=true\n');
-  note('The Claude account is at its usage limit, so the fallback account takes over.');
+  note(
+    'The Claude account is at its usage limit, so the run starts over with `CLAUDE_CODE_OAUTH_TOKEN_FALLBACK`.'
+  );
 }
 
 function issueArg(raw: string | undefined): number {

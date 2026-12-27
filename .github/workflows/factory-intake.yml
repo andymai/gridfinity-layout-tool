@@ -80,7 +80,6 @@ jobs:
         run: node scripts/factory/factory.ts limit "$EXECUTION_FILE"
         env:
           EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
-          HAS_FALLBACK: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK != '' }}
 
       - name: Triage the report on the fallback account
         id: fallback

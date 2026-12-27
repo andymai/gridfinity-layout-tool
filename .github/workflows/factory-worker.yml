@@ -13,7 +13,8 @@ run-name: >-
 #
 # When the Claude account reaches its usage limit, `work-fallback` starts the
 # work over on a second account. It gets a fresh runner, because the first agent
-# can leave a process or a changed file behind.
+# can leave a process or a changed file behind, and only that job names the
+# second token.
 
 on:
   workflow_dispatch:
@@ -72,13 +73,15 @@ jobs:
     env:
       CLAUDE_ACCOUNT: main
       FACTORY_DIR: ${{ github.workspace }}/.factory
-    steps: &work-steps
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.FACTORY_BASE_REF }}
           persist-credentials: false
 
-      - name: Check the runner branch
+      - &check-runner
+        name: Check the runner branch
         id: base
         run: |
           git fetch --quiet --depth 1 origin "$GITHUB_SHA"
@@ -91,7 +94,8 @@ jobs:
       # Read from main before a fix round switches to the PR's branch. The
       # publish job refuses any change under .github/, so no agent PR edits its
       # own prompt, and a prompt edit needs no push to factory/runner.
-      - name: Read the worker prompt
+      - &read-prompt
+        name: Read the worker prompt
         id: prompt
         run: |
           {
@@ -100,24 +104,34 @@ jobs:
             echo 'FACTORY_PROMPT_END'
           } >> "$GITHUB_OUTPUT"
 
+      # The steps after the agent run outside its sandbox, on a runner that still
+      # holds its token. So they run this copy, which the agent cannot change.
+      - &copy-scripts
+        name: Keep a copy of the factory scripts
+        run: sudo cp -r scripts/factory /opt/factory
+
       # The agent can change the pnpm store, and a save from a run on main
       # goes into the cache that CI and the self-hosted runners restore.
-      - uses: ./.github/actions/setup-pnpm
+      - &setup-pnpm
+        uses: ./.github/actions/setup-pnpm
         with:
           save-cache: 'false'
 
-      - name: Write the brief
+      - &write-brief
+        name: Write the brief
         id: brief
         run: node scripts/factory/factory.ts brief "$ISSUE"
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - name: Build the English locale
+      - &build-locale
+        name: Build the English locale
         run: pnpm run build:en-locale
 
       # The agent runs `projections check` and compares projections across
       # older merges, which needs the CLI and main's whole history.
-      - name: Install the Projections CLI
+      - &install-projections
+        name: Install the Projections CLI
         env:
           GH_TOKEN: ${{ github.token }}
           PROJECTIONS_VERSION: v0.4.0
@@ -133,7 +147,8 @@ jobs:
           install -m 755 "$ASSET" projections
           echo "$dir" >> "$GITHUB_PATH"
 
-      - name: Fetch main's history
+      - &fetch-history
+        name: Fetch main's history
         run: git fetch --quiet --unshallow origin "$FACTORY_BASE_REF"
 
       # A fix round continues the PR's branch. No code from that branch may run
@@ -143,7 +158,8 @@ jobs:
       # git hooks, since core.hooksPath points into the work tree.
       # A PR that conflicts with main or is behind it gets main merged in here,
       # with the merge and any conflicts left for the agent.
-      - name: Start the work branch
+      - &start-branch
+        name: Start the work branch
         id: start
         env:
           MERGE_MAIN: ${{ steps.brief.outputs.merge_main }}
@@ -173,7 +189,8 @@ jobs:
       # Ubuntu sources refresh fine, so each apt command gets three tries and the
       # step goes on. It still fails when bubblewrap or socat is missing, so the
       # agent never runs without isolation.
-      - name: Install subprocess isolation
+      - &install-isolation
+        name: Install subprocess isolation
         run: |
           for attempt in 1 2 3; do
             sudo apt-get update -qq && break
@@ -198,11 +215,11 @@ jobs:
         # The last step fails the job, unless the fallback account takes over.
         continue-on-error: true
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
-        env:
+        env: &agent-env
           CLAUDE_BRANCH: ${{ env.FACTORY_BRANCH }}
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
         with:
-          claude_code_oauth_token: ${{ env.CLAUDE_ACCOUNT == 'fallback' && secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK || secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
           # The dispatcher starts this workflow with its GITHUB_TOKEN, and the action
           # refuses any bot that is not on this list.
@@ -215,28 +232,30 @@ jobs:
           # workspace. The list keeps git local and the hooks on (no push,
           # remote, config, or -c); it does not stop code from running, since
           # tests run code.
-          claude_args: >-
+          claude_args: &agent-args >-
             --model claude-opus-5-5 --max-turns 400
             --allowedTools "Edit(./**),Bash(pnpm run:*),Bash(pnpm exec vitest:*),Bash(pnpm exec tsgo:*),Bash(pnpm exec oxlint:*),Bash(pnpm exec oxfmt:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git restore:*),Bash(git rm:*),Bash(git mv:*),Bash(projections:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(rg:*),Bash(grep:*),Bash(mkdir:*)"
             --disallowedTools "WebFetch,WebSearch,Bash(gh:*),Bash(curl:*),Bash(wget:*)"
           prompt: ${{ steps.prompt.outputs.text }}
 
-      - name: Report the session
+      - &report-session
+        name: Report the session
         if: always() && steps.agent.outputs.execution_file != ''
         continue-on-error: true
-        run: node scripts/factory/factory.ts session "$EXECUTION_FILE"
+        run: node /opt/factory/factory.ts session "$EXECUTION_FILE"
         env:
           EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
 
-      - name: Check for a usage limit
+      - &check-limit
+        name: Check for a usage limit
         id: limit
         if: env.CLAUDE_ACCOUNT == 'main' && steps.agent.outcome == 'failure'
-        run: node scripts/factory/factory.ts limit "$EXECUTION_FILE"
+        run: node /opt/factory/factory.ts limit "$EXECUTION_FILE"
         env:
           EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
-          HAS_FALLBACK: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK != '' }}
 
-      - name: Bundle the commits
+      - &bundle
+        name: Bundle the commits
         if: always() && steps.start.outputs.sha != ''
         env:
           START_SHA: ${{ steps.start.outputs.sha }}
@@ -248,7 +267,8 @@ jobs:
           fi
 
       # Two jobs of one run cannot upload the same name.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - &upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.limit.outputs.limited != 'true'
         with:
           name: factory-work
@@ -260,7 +280,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Fail when the agent failed
+      - &fail
+        name: Fail when the agent failed
         if: steps.agent.outcome == 'failure' && steps.limit.outputs.limited != 'true'
         run: exit 1
 
@@ -275,7 +296,36 @@ jobs:
     env:
       CLAUDE_ACCOUNT: fallback
       FACTORY_DIR: ${{ github.workspace }}/.factory
-    steps: *work-steps
+    steps:
+      - *checkout
+      - *check-runner
+      - *read-prompt
+      - *copy-scripts
+      - *setup-pnpm
+      - *write-brief
+      - *build-locale
+      - *install-projections
+      - *fetch-history
+      - *start-branch
+      - *install-isolation
+      - name: Run the agent
+        id: agent
+        continue-on-error: true
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        env: *agent-env
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK }}
+          github_token: ${{ github.token }}
+          allowed_bots: github-actions
+          bot_id: '367112255'
+          bot_name: daiku-kun[bot]
+          claude_args: *agent-args
+          prompt: ${{ steps.prompt.outputs.text }}
+      - *report-session
+      - *check-limit
+      - *bundle
+      - *upload
+      - *fail
 
   publish:
     name: Publish

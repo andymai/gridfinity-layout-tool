@@ -141,8 +141,6 @@ describe('the fallback account', () => {
     { type: 'assistant', error: 'rate_limit' },
     { type: 'result', subtype: 'success', is_error: true, result: "You've hit your weekly limit" },
   ];
-  const TOKEN =
-    "${{ env.CLAUDE_ACCOUNT == 'fallback' && secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK || secrets.CLAUDE_CODE_OAUTH_TOKEN }}";
   const { work, 'work-fallback': workFallback, publish } = workflow('factory-worker.yml').jobs;
   const triage = workflow('factory-intake.yml').jobs.triage?.steps ?? [];
   const step = (steps: typeof triage, name: string) => steps.find((s) => s.name === name);
@@ -151,10 +149,7 @@ describe('the fallback account', () => {
     ['intake', step(triage, 'Check for a usage limit')],
   ] as const;
 
-  function check(
-    run: string | undefined,
-    { messages = LIMITED as unknown, hasFallback = true, result = '' }
-  ) {
+  function check(run: string | undefined, { messages = LIMITED as unknown, result = '' }) {
     const dir = mkdtempSync(join(tmpdir(), 'factory-limit-'));
     try {
       const output = join(dir, 'output');
@@ -162,7 +157,8 @@ describe('the fallback account', () => {
       writeFileSync(output, '');
       writeFileSync(file, JSON.stringify(messages));
       if (result) writeFileSync(join(dir, 'result.json'), result);
-      const { status, stdout } = spawnSync('/bin/bash', ['-e', '-c', run ?? 'exit 1'], {
+      const script = (run ?? 'exit 1').replace('/opt/factory/', 'scripts/factory/');
+      const { status } = spawnSync('/bin/bash', ['-e', '-c', script], {
         cwd: ROOT,
         env: {
           PATH: process.env.PATH,
@@ -170,11 +166,10 @@ describe('the fallback account', () => {
           GITHUB_OUTPUT: output,
           EXECUTION_FILE: file,
           FACTORY_DIR: dir,
-          HAS_FALLBACK: String(hasFallback),
         },
         encoding: 'utf8',
       });
-      return { status, stdout, output: readFileSync(output, 'utf8') };
+      return { status, output: readFileSync(output, 'utf8') };
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -182,7 +177,6 @@ describe('the fallback account', () => {
 
   it.each(agents)('takes over from %s at a usage limit', (_name, limit) => {
     expect(limit?.id).toBe('limit');
-    expect(limit?.env?.HAS_FALLBACK).toBe("${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK != '' }}");
     expect(check(limit?.run, {})).toMatchObject({ status: 0, output: 'limited=true\n' });
   });
 
@@ -191,25 +185,40 @@ describe('the fallback account', () => {
     expect(check(limit?.run, { messages })).toMatchObject({ status: 0, output: '' });
   });
 
-  it.each(agents)('says that %s has no fallback account', (_name, limit) => {
-    const { status, output, stdout } = check(limit?.run, { hasFallback: false });
-    expect({ status, output }).toEqual({ status: 0, output: '' });
-    expect(stdout).toContain('CLAUDE_CODE_OAUTH_TOKEN_FALLBACK');
-  });
-
   it('keeps work that was ready before the limit', () => {
     const result = JSON.stringify({ status: 'ready' });
     expect(check(agents[0][1]?.run, { result })).toMatchObject({ status: 0, output: '' });
   });
 
-  it('runs the same work in a clean job, with only the account changed', () => {
-    expect(workFallback?.steps).toEqual(work?.steps);
+  it('runs the same work in a clean job, with only the token changed', () => {
+    const steps = (job: typeof work) =>
+      (job?.steps ?? []).map((s) =>
+        s.name === 'Run the agent' ? { ...s, with: { ...s.with, claude_code_oauth_token: '' } } : s
+      );
+    expect(steps(workFallback)).toEqual(steps(work));
     expect(workFallback?.outputs).toEqual(work?.outputs);
     expect(workFallback?.needs).toBe('work');
     expect(workFallback?.if).toContain("needs.work.outputs.limited == 'true'");
     expect(work?.env?.CLAUDE_ACCOUNT).toBe('main');
     expect(workFallback?.env).toEqual({ ...work?.env, CLAUDE_ACCOUNT: 'fallback' });
-    expect(step(work?.steps ?? [], 'Run the agent')?.with?.claude_code_oauth_token).toBe(TOKEN);
+  });
+
+  it('gives each worker job only its own token', () => {
+    const tokens = (job: typeof work) => JSON.stringify(job).match(/CLAUDE_CODE_OAUTH_TOKEN\w*/g);
+    expect(tokens(work)).toEqual(['CLAUDE_CODE_OAUTH_TOKEN']);
+    expect(tokens(workFallback)).toEqual(['CLAUDE_CODE_OAUTH_TOKEN_FALLBACK']);
+  });
+
+  it('runs no script from the work tree after the agent', () => {
+    for (const steps of [work?.steps ?? [], workFallback?.steps ?? []]) {
+      const names = steps.map((s) => s.name);
+      const after = steps.slice(names.indexOf('Run the agent') + 1);
+      expect(after.filter((s) => /scripts\/|pnpm/.test(s.run ?? ''))).toEqual([]);
+      expect(after.filter((s) => s.uses?.startsWith('./'))).toEqual([]);
+      expect(names.indexOf('Keep a copy of the factory scripts')).toBeLessThan(
+        names.indexOf('Start the work branch')
+      );
+    }
   });
 
   it('always says whether main was merged, so no value of the first job stands in', () => {
@@ -242,7 +251,9 @@ describe('the fallback account', () => {
       uses: first?.uses,
       with: first?.with,
     });
-    expect(first?.with?.claude_code_oauth_token).toBe(TOKEN);
+    expect(first?.with?.claude_code_oauth_token).toBe(
+      "${{ env.CLAUDE_ACCOUNT == 'fallback' && secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK || secrets.CLAUDE_CODE_OAUTH_TOKEN }}"
+    );
   });
 });
 
