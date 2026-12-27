@@ -11,12 +11,12 @@ import {
 } from '@/core/storage/dataCleared';
 import { DATA_CLEAR_KEY } from '@/core/storage/storageKeys';
 import { fakeLocks } from '@/test/mocks/locks';
-import { cancelClaims } from './claim';
+import { cancelClaims } from './claimRuns';
 import { useSessionStore } from './session/useSession';
 import { unlessSignedOut } from './session/pendingSignOut';
 import { isWipePending, noteWipe } from '@/core/storage/pendingWipe';
 import type { SessionUser } from './session/sessionApi';
-import type * as Claim from './claim';
+import type * as ClaimRuns from './claimRuns';
 import type {
   SyncAdapter,
   SyncAdapters,
@@ -44,8 +44,8 @@ const holdPullsMock = vi.fn((): { ended: Promise<void>; release: () => void } =>
   release: () => undefined,
 }));
 
-vi.mock('./claim', async (importOriginal) => ({
-  ...(await importOriginal<typeof Claim>()),
+vi.mock('./claimRuns', async (importOriginal) => ({
+  ...(await importOriginal<typeof ClaimRuns>()),
   cancelClaims: vi.fn(async () => undefined),
 }));
 

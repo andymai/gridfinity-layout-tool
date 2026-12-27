@@ -91,6 +91,11 @@ describe('baseplateAdapter.get', () => {
     expect(await baseplateAdapter.get('bp-missing')).toBe(null);
   });
 
+  it('rejects when storage cannot be read, so that the edit stays queued', async () => {
+    loadDesignMock.mockResolvedValueOnce(err(storageUnavailable('indexedDB')));
+    await expect(baseplateAdapter.get('bp1')).rejects.toThrow('loadDesign failed for bp1');
+  });
+
   it('returns id + payload (incl. name) + ms-normalized modifiedAt on success', async () => {
     loadDesignMock.mockResolvedValueOnce(
       ok(savedDesign('bp1', '2026-03-01T00:00:00.000Z', 'My Plate'))

@@ -1,20 +1,19 @@
-/**
- * Warns users before closing the tab when they have unsaved designer changes.
- *
- * Registers a `beforeunload` handler when the current design has no saved ID
- * (i.e. untitled) and the user has made at least one change (undo history exists).
- */
-
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
-import { useShallow } from 'zustand/react/shallow';
+import {
+  isOpenDesignStored,
+  useOpenDesignUnsaved,
+} from '@/features/bin-designer/hooks/openDesignSaveState';
 import { useBeforeUnloadGuard } from '@/shared/hooks/useBeforeUnloadGuard';
 
-export function useUnsavedWarning(): void {
-  const { hasUnsavedChanges } = useDesignerStore(
-    useShallow((s) => ({
-      hasUnsavedChanges: s.currentDesignId === null && s.history.past.length > 0,
-    }))
-  );
+function isSaved(): boolean {
+  return useDesignerStore.getState().currentDesignId !== null && isOpenDesignStored();
+}
 
-  useBeforeUnloadGuard(hasUnsavedChanges);
+export function useUnsavedWarning(): void {
+  const untitledChanged = useDesignerStore(
+    (s) => s.currentDesignId === null && s.history.past.length > 0
+  );
+  const savedDesignChanged = useOpenDesignUnsaved();
+
+  useBeforeUnloadGuard(untitledChanged || savedDesignChanged, isSaved);
 }

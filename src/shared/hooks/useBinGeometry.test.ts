@@ -5,6 +5,164 @@ import { createBinGeometry, useBinGeometry } from '@/shared/hooks/useBinGeometry
 
 describe('useBinGeometry', () => {
   describe('createBinGeometry', () => {
+    describe('overhang', () => {
+      const size = { width: 2, depth: 2, height: 1, baseColor: '#ff0000' };
+      const straight = { left: 0.5, right: 0, front: 0.25, back: 0 };
+      const points = (geometry: THREE.BufferGeometry): THREE.Vector3[] => {
+        const position = geometry.getAttribute('position');
+        return Array.from({ length: position.count }, (_, i) =>
+          new THREE.Vector3().fromBufferAttribute(position, i)
+        );
+      };
+      const boxOf = (geometry: THREE.BufferGeometry): THREE.Box3 =>
+        new THREE.Box3().setFromPoints(points(geometry));
+
+      it('widens the box itself and leaves it hollow to the new wall', () => {
+        const plain = points(createBinGeometry(size));
+        const wide = points(
+          createBinGeometry({
+            ...size,
+            overhang: {
+              bodyZ: 0,
+              reaches: [
+                { z: 0, ...straight },
+                { z: 1, ...straight },
+              ],
+            },
+          })
+        );
+        const box = new THREE.Box3().setFromPoints(wide);
+        expect(box.min.toArray().slice(0, 2)).toEqual([-0.5, -0.25]);
+        expect(box.max.toArray().slice(0, 2)).toEqual([2, 2]);
+        // No solid stands in for the overhang: the same faces, each moved out with its wall.
+        expect(wide).toHaveLength(plain.length);
+        const innerLeft = (list: THREE.Vector3[]): number =>
+          Math.min(
+            ...list.map((v) => v.x).filter((x) => x > Math.min(...list.map((v) => v.x)) + 0.05)
+          );
+        expect(innerLeft(wide) - box.min.x).toBeCloseTo(innerLeft(plain), 5);
+      });
+
+      it('bends the walls where a taper does', () => {
+        const none = { left: 0, right: 0, front: 0, back: 0 };
+        const geometry = createBinGeometry({
+          ...size,
+          overhang: {
+            bodyZ: 0,
+            reaches: [
+              { z: 0, ...none },
+              { z: 0.5, ...none, left: 0.4 },
+              { z: 1, ...none, left: 0.4 },
+            ],
+          },
+        });
+        const outerAt = (z: number): number =>
+          Math.min(
+            ...points(geometry)
+              .filter((v) => Math.abs(v.z - z) < 1e-5)
+              .map((v) => v.x)
+          );
+        expect(outerAt(0.5)).toBeCloseTo(-0.4, 5);
+        expect(outerAt(0.03)).toBeCloseTo(-0.024, 5);
+        expect(boxOf(geometry).min.x).toBeCloseTo(-0.4, 5);
+      });
+
+      it('starts the bevel above the ledge of a very low bin, so its floor stays inside', () => {
+        const none = { left: 0, right: 0, front: 0, back: 0 };
+        // 2U of 3 mm each: the bevel would start below the 4.75 mm of the socket.
+        const ledge = 4.75 / 42;
+        const geometry = createBinGeometry({
+          ...size,
+          height: 6 / 42,
+          overhang: {
+            bodyZ: ledge,
+            reaches: [
+              { z: 0, ...none },
+              { z: ledge - 0.0005, ...none },
+              { z: ledge, ...none, left: 0.5 },
+              { z: 6 / 42, ...none, left: 0.5 },
+            ],
+          },
+        });
+        const atLedge = points(geometry).filter((v) => Math.abs(v.z - ledge) < 1e-5);
+        expect(Math.min(...atLedge.map((v) => v.x))).toBeCloseTo(-0.5, 5);
+      });
+
+      it('puts the body on its feet, with the whole cavity in the body', () => {
+        const none = { left: 0, right: 0, front: 0, back: 0 };
+        const geometry = createBinGeometry({
+          ...size,
+          overhang: {
+            bodyZ: 0.2,
+            reaches: [
+              { z: 0, ...none },
+              { z: 0.199, ...none },
+              { z: 0.2, ...straight },
+              { z: 1, ...straight },
+            ],
+          },
+        });
+        const list = points(geometry);
+        const below = list.filter((v) => v.z < 0.1995);
+        expect(Math.min(...below.map((v) => v.x))).toBeCloseTo(0, 5);
+        expect(Math.min(...list.filter((v) => v.z > 0.1995).map((v) => v.x))).toBeCloseTo(-0.5, 5);
+        // Below the underside, only the feet: their four corners, and no floor of the cavity.
+        expect(below.every((v) => [0, 2].includes(v.x) && [0, 2].includes(v.y))).toBe(true);
+      });
+
+      it('bends the ends of a divider with the walls that they meet', () => {
+        const none = { left: 0, right: 0, front: 0, back: 0 };
+        const list = points(
+          createBinGeometry({
+            ...size,
+            dividers: {
+              sig: 'd',
+              segments: [{ x: 0, y: 0.5, length: 1, orientation: 'horizontal' as const }],
+              thickness: 0.04,
+              height: null,
+            },
+            overhang: {
+              bodyZ: 0,
+              reaches: [
+                { z: 0, ...none },
+                { z: 0.5, ...none, left: 0.4 },
+                { z: 1, ...none, left: 0.4 },
+              ],
+            },
+          })
+        ).filter((v) => Math.abs(v.z - 0.5) < 1e-5);
+        const divider = list.filter((v) => Math.abs(v.y - 1) < 0.05).map((v) => v.x);
+        expect(Math.min(...divider)).toBeCloseTo(-0.4 + 0.08, 5);
+        expect(Math.max(...divider)).toBeCloseTo(2 - 0.08, 5);
+      });
+
+      it('spreads dividers over the wider inside', () => {
+        const dividers = {
+          sig: 'd',
+          segments: [{ x: 0.5, y: 0, length: 1, orientation: 'vertical' as const }],
+          thickness: 0.04,
+          height: 0.4,
+        };
+        const all = { left: 1, right: 0, front: 0, back: 0 };
+        const top = points(
+          createBinGeometry({
+            ...size,
+            dividers,
+            overhang: {
+              bodyZ: 0,
+              reaches: [
+                { z: 0, ...all },
+                { z: 1, ...all },
+              ],
+            },
+          })
+        ).filter((v) => Math.abs(v.z - 0.44) < 1e-5);
+        const across = top.map((v) => v.x);
+        expect(Math.min(...across)).toBeCloseTo(0.5 - (0.02 * 2.84) / 1.84, 5);
+        expect(Math.max(...across)).toBeCloseTo(0.5 + (0.02 * 2.84) / 1.84, 5);
+      });
+    });
+
     describe('geometry structure', () => {
       it('creates a BufferGeometry', () => {
         const geometry = createBinGeometry({

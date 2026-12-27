@@ -121,7 +121,7 @@ A tray needs full support under its feet. If it spans two bins of different heig
 
 ### A small tray slides around on a big bin
 
-A tray smaller than the bin under it has nothing to hold it in place. In the design of the lower bin, open <Ui k="binDesigner.group.base" /> and turn on <Ui k="binDesigner.base.lipNotches" />. The lip then locks a smaller bin to one grid cell. See [Stacking](../designer/stacking#keep-smaller-bins-in-place-on-bigger-ones).
+A tray smaller than the bin under it has nothing to hold it in place. In the design of the lower bin, open <Ui k="binDesigner.group.top" /> and turn on <Ui k="binDesigner.base.lipNotches" />. The lip then locks a smaller bin to one grid cell. See [Stacking](../designer/stacking#keep-smaller-bins-in-place-on-bigger-ones).
 
 ## Next steps
 

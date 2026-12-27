@@ -146,6 +146,43 @@ describe('pullNow — single-flight + 304 path', () => {
     expect(useSyncStatusStore.getState().lastPulledAt).toBeDefined();
   });
 
+  describe('with an upload in the outbox that another tab put there', () => {
+    const status = () => {
+      const { state, pendingCount } = useSyncStatusStore.getState();
+      return { state, pendingCount };
+    };
+
+    beforeEach(() => {
+      outboxEntries.list = [{ kind: 'layouts', id: 'lay-1' }];
+    });
+
+    afterEach(() => {
+      outboxEntries.list = [];
+    });
+
+    it.each([
+      ['a changed manifest', () => manifestResponse({ indexUpdatedAt: 1 })],
+      ['a 304', () => new Response(null, { status: 304 })],
+    ])('stays syncing after %s until that upload is gone', async (_name, answer) => {
+      fetchMock.mockImplementation(async () => answer());
+      await pullNow(adapters);
+      expect(status()).toEqual({ state: 'syncing', pendingCount: 1 });
+
+      outboxEntries.list = [];
+      await pullNow(adapters);
+      expect(status()).toEqual({ state: 'idle', pendingCount: 0 });
+    });
+
+    it('keeps the last count when the outbox cannot be read', async () => {
+      fetchMock.mockImplementation(async () => new Response(null, { status: 304 }));
+      await pullNow(adapters);
+      vi.mocked(outboxGetAll).mockRejectedValueOnce(new Error('outbox read failed'));
+
+      expect((await pullNow(adapters)).status).toBe('not-modified');
+      expect(status()).toEqual({ state: 'syncing', pendingCount: 1 });
+    });
+  });
+
   it('returns "unauthorized" on 401', async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
     expect((await pullNow(adapters)).status).toBe('unauthorized');

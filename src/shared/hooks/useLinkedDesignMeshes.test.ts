@@ -4,6 +4,7 @@ import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtil
 import { binId, designId, gridUnits, mm } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { createDefaultLayout } from '@/core/constants';
+import { useSettingsStore } from '@/core/store';
 import { useLayoutStore } from '@/core/store/layout';
 import { ok, err } from '@/core/result';
 import type { StorageError } from '@/core/result';
@@ -27,10 +28,10 @@ import { bridgeManager } from '@/shared/generation/bridge';
 import type { KernelName } from '@/shared/generation/bridge';
 import type { MeshData } from '@/shared/types/generation';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { withSocketNozzle } from '@/shared/generation/socketNozzle';
+import { placedBinExport } from '@/shared/utils/placedBinExport';
 
 let mockActiveKernel: KernelName = 'occt-wasm';
-
-const BODY_BASE_MM = 4.75;
 
 vi.mock('@/features/bin-designer', () => ({
   loadDesign: vi.fn(),
@@ -42,14 +43,11 @@ vi.mock('@/shared/generation/meshAsset', async (importOriginal) => ({
   decodeMeshData: vi.fn(),
 }));
 
-const OWN_OVERHANG_SUFFIX = '-own-overhang';
-
 vi.mock('@/shared/generation/meshPersistence', () => ({
-  // Kernel-sensitive so the per-kernel namespacing is observable, and
-  // overhang-sensitive so a params variant without one is too.
+  // Kernel-sensitive so the per-kernel namespacing is observable.
   binMeshCacheKey: vi.fn(
     (p: BinParams, kernel: KernelName) =>
-      `persist-key-${kernel}${p.overhang ? OWN_OVERHANG_SUFFIX : ''}${
+      `persist-key-${kernel}${
         p.slant ? `-slant-${p.slant.side}${p.base.stackingLip ? '-lip' : ''}` : ''
       }`
   ),
@@ -212,7 +210,6 @@ describe('useLinkedDesignMeshes', () => {
     expect(entry?.mesh).toBe(mesh);
     expect(entry?.width).toBe(2);
     expect(entry?.depth).toBe(1);
-    expect(entry?.body?.baseMm).toBe(BODY_BASE_MM);
     expect(entry?.sig).toContain('2026-01-01T00:00:00.000Z');
     expect(mockAcquire).not.toHaveBeenCalled();
   });
@@ -233,7 +230,6 @@ describe('useLinkedDesignMeshes', () => {
       // being re-wrapped by the strip.
       expect(result.current.get(B1)?.mesh).toBe(mesh);
     });
-    expect(result.current.get(B1)?.body?.baseMm).toBe(BODY_BASE_MM);
     expect(mockSavePersistedBinMesh).toHaveBeenCalledWith('persist-key-occt-wasm', mesh);
     expect(mockRelease).toHaveBeenCalledTimes(1);
   });
@@ -588,11 +584,10 @@ describe('useLinkedDesignMeshes', () => {
     expect(result.current.size).toBe(0);
   });
 
-  describe('a placement whose overhang replaces the design own', () => {
+  describe('a placement with an overhang', () => {
     const MARGIN_BIN = binId('bin-margin');
     const PLAIN_BIN = binId('bin-plain');
-    const ownOverhangMesh = makeMesh();
-    const bareMesh = makeMesh();
+    const generateImmediate = vi.fn(async (_params: BinParams) => ({ mesh: makeMesh() }));
 
     function placeInPaddedDrawer(): Bin[] {
       const base = createDefaultLayout();
@@ -617,37 +612,156 @@ describe('useLinkedDesignMeshes', () => {
       ];
     }
 
-    beforeEach(() => {
-      mockLoadPersistedBinMesh.mockImplementation(async (key: string) =>
-        key.endsWith(OWN_OVERHANG_SUFFIX) ? ownOverhangMesh : bareMesh
+    const built = (): BinParams[] => generateImmediate.mock.calls.map(([params]) => params);
+    const printed = (bin: Bin, design: SavedDesign): BinParams => {
+      if (!design.params) throw new Error('a bin design has params');
+      return withSocketNozzle(
+        placedBinExport(bin, design.params, useLayoutStore.getState().layout).params,
+        useSettingsStore.getState().settings.printSettings.nozzleSizeMm
       );
+    };
+
+    beforeEach(() => {
+      generateImmediate.mockClear();
+      mockAcquire.mockResolvedValue({ generateImmediate } as unknown as Awaited<
+        ReturnType<typeof bridgeManager.acquire>
+      >);
     });
 
     afterEach(() => {
       resetAllStores();
     });
 
-    it('draws the extended placement without the design own overhang, the rest with it', async () => {
-      mockUseCustomBins.mockReturnValue([
-        makeRegistryRef({ overhangMm: { left: 3, right: 0, front: 0, back: 0 } }),
-      ]);
-      mockLoadDesign.mockResolvedValue(
-        ok(
-          makeBinDesign({
-            overhang: { left: 3, right: 0, front: 0, back: 0, enabled: true },
-          })
-        )
-      );
+    it('builds the extended placement as it prints, the rest as designed', async () => {
+      const design = makeBinDesign();
+      mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+      mockLoadDesign.mockResolvedValue(ok(design));
 
       const bins = placeInPaddedDrawer();
       const { result } = renderHook(() => useLinkedDesignMeshes(bins));
 
-      await waitFor(() => {
-        expect(result.current.get(MARGIN_BIN)?.mesh).toBe(bareMesh);
-        expect(result.current.get(PLAIN_BIN)?.mesh).toBe(ownOverhangMesh);
-      });
+      await waitFor(() => expect(result.current.size).toBe(2));
       expect(result.current.get(MARGIN_BIN)?.sig).not.toBe(result.current.get(PLAIN_BIN)?.sig);
-      expect(result.current.get(MARGIN_BIN)?.body?.baseMm).toBe(BODY_BASE_MM);
+      expect(built()).toEqual(bins.map((bin) => printed(bin, design)));
+      expect(built().map((params) => params.overhang?.left)).toEqual([4.5, undefined]);
+    });
+
+    it("builds the placement's overhang in place of the design's own", async () => {
+      const design = makeBinDesign({
+        overhang: { left: 0, right: 3, front: 0, back: 0, enabled: true },
+      });
+      mockUseCustomBins.mockReturnValue([
+        makeRegistryRef({ overhangMm: { left: 0, right: 3, front: 0, back: 0 } }),
+      ]);
+      mockLoadDesign.mockResolvedValue(ok(design));
+
+      const bins = placeInPaddedDrawer();
+      const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+
+      await waitFor(() => expect(result.current.size).toBe(2));
+      expect(built()).toEqual(bins.map((bin) => printed(bin, design)));
+      expect(built().map(({ overhang }) => [overhang?.left, overhang?.right])).toEqual([
+        [4.5, 0],
+        [0, 3],
+      ]);
+    });
+
+    it("builds a turned placement's overhang on the design's own sides, taper included", async () => {
+      const design = makeBinDesign();
+      mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+      mockLoadDesign.mockResolvedValue(ok(design));
+
+      const [margin] = placeInPaddedDrawer();
+      const turned: Bin = {
+        ...margin,
+        y: gridUnits(1),
+        width: gridUnits(1),
+        depth: gridUnits(2),
+        marginTaper: { enabled: true, profile: 'draft', bandHeight: 5, angleDeg: 6 },
+      };
+      const { result } = renderHook(() => useLinkedDesignMeshes([turned]));
+
+      await waitFor(() => expect(result.current.size).toBe(1));
+      expect(built()).toEqual([printed(turned, design)]);
+      // The drawer's left is the back of a design that stands a quarter turn counterclockwise.
+      expect(built()[0].overhang?.back).toBeGreaterThan(4.5);
+      expect(built()[0].overhang?.left).toBe(0);
+    });
+
+    it("leans a draft over the design's own wall, which its bin can fall short of", async () => {
+      const design = makeBinDesign({ height: 9 });
+      mockUseCustomBins.mockReturnValue([makeRegistryRef({ height: 9 })]);
+      mockLoadDesign.mockResolvedValue(ok(design));
+
+      const [margin] = placeInPaddedDrawer();
+      const leaning: Bin = {
+        ...margin,
+        marginTaper: { enabled: true, profile: 'draft', bandHeight: 5, angleDeg: 6 },
+      };
+      const { result } = renderHook(() => useLinkedDesignMeshes([leaning]));
+
+      await waitFor(() => expect(result.current.size).toBe(1));
+      expect(built()[0].overhang?.left).toBeCloseTo(
+        printed(leaning, design).overhang?.left ?? 0,
+        1
+      );
+    });
+
+    it("draws a knife rest out of its block's mesh, wherever the rest stands", async () => {
+      mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+      mockLoadDesign.mockResolvedValue(ok(makeBinDesign()));
+
+      const [margin, plain] = placeInPaddedDrawer();
+      const pair = { pairId: 'p1' };
+      const bins: Bin[] = [
+        { ...plain, ...pair },
+        { ...margin, ...pair, pairRole: 'rest' },
+      ];
+      const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+
+      await waitFor(() => expect(result.current.size).toBe(2));
+      expect(result.current.get(MARGIN_BIN)).toBe(result.current.get(PLAIN_BIN));
+      expect(generateImmediate).toHaveBeenCalledTimes(1);
+      expect(built()[0].overhang).toBeUndefined();
+    });
+
+    it('shares one mesh between placements that extend alike', async () => {
+      mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+      mockLoadDesign.mockResolvedValue(ok(makeBinDesign()));
+
+      const [margin] = placeInPaddedDrawer();
+      const above: Bin = { ...margin, id: binId('bin-above'), y: gridUnits(2) };
+      const { result } = renderHook(() => useLinkedDesignMeshes([margin, above]));
+
+      await waitFor(() => expect(result.current.size).toBe(2));
+      expect(result.current.get(above.id)).toBe(result.current.get(MARGIN_BIN));
+      expect(generateImmediate).toHaveBeenCalledTimes(1);
+    });
+
+    it('builds no overhang that nobody waits for any more', async () => {
+      mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+      let release = (): void => undefined;
+      mockLoadDesign.mockImplementationOnce(
+        () => new Promise((resolve) => (release = () => resolve(ok(makeBinDesign()))))
+      );
+      mockLoadDesign.mockResolvedValue(ok(makeBinDesign()));
+
+      const bins = placeInPaddedDrawer();
+      const pad = (paddingLeft: number): void => {
+        const { layout } = useLayoutStore.getState();
+        if (!layout.baseplateParams) throw new Error('the drawer is padded');
+        const baseplateParams = { ...layout.baseplateParams, paddingLeft: mm(paddingLeft) };
+        act(() => useLayoutStore.setState({ layout: { ...layout, baseplateParams } }));
+      };
+      const { result } = renderHook(() => useLinkedDesignMeshes([bins[0]]));
+      await waitFor(() => expect(mockLoadDesign).toHaveBeenCalled());
+      pad(5);
+      pad(6);
+      release();
+
+      await waitFor(() => expect(result.current.size).toBe(1));
+      expect(built().map((params) => params.overhang?.left)).not.toContain(5);
+      expect(built().at(-1)?.overhang?.left).toBe(6);
     });
 
     it('keeps one shared mesh for an assembly, which never extends into the margin', async () => {
@@ -661,20 +775,6 @@ describe('useLinkedDesignMeshes', () => {
       mockAcquire.mockResolvedValue({
         generateItemImmediate: vi.fn(async () => ({ mesh: makeMesh() })),
       } as unknown as Awaited<ReturnType<typeof bridgeManager.acquire>>);
-
-      const bins = placeInPaddedDrawer();
-      const { result } = renderHook(() => useLinkedDesignMeshes(bins));
-
-      await waitFor(() => {
-        expect(result.current.get(MARGIN_BIN)).toBeDefined();
-      });
-      expect(result.current.get(MARGIN_BIN)).toBe(result.current.get(PLAIN_BIN));
-      expect(mockLoadDesign).toHaveBeenCalledTimes(1);
-    });
-
-    it('keeps one shared mesh when the design has no overhang of its own', async () => {
-      mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
-      mockLoadDesign.mockResolvedValue(ok(makeBinDesign()));
 
       const bins = placeInPaddedDrawer();
       const { result } = renderHook(() => useLinkedDesignMeshes(bins));

@@ -7,6 +7,9 @@ questions:
   - 'Parts jump between cells under my click-rail lid. How do I stop it?'
 sources:
   - src/features/bin-designer/types/lid.ts
+  - src/features/bin-designer/types/lidBase.ts
+  - src/features/bin-designer/types/lidClickRail.ts
+  - src/features/bin-designer/types/lidHinge.ts
   - src/features/bin-designer/components/panel/LidSection/
   - src/features/bin-designer/components/panel/SlideControls/
   - src/shared/utils/slideLidPlan.ts

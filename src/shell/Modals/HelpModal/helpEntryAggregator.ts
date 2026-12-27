@@ -6,8 +6,8 @@
  * barrel (`src/features/<name>/index.ts`), then add the import here. Import the
  * defining module instead when the barrel re-exports anything heavy: this file is
  * statically reachable from the entry, so a barrel that reaches a 3D preview or a
- * network client puts it on first paint. That is why baseplate is imported from
- * `helpEntries` directly rather than from `@/features/baseplate`.
+ * network client puts it on first paint. That is why baseplate and bin-designer
+ * are imported from `helpEntries` directly rather than from their barrels.
  *
  * Mode awareness: entries with `routes` are hidden on non-matching modes
  * (the destination surface usually isn't mounted on those modes anyway,
@@ -20,7 +20,7 @@
 import { helpEntries as gridEditorHelpEntries } from '@/features/grid-editor';
 import { helpEntries as layersHelpEntries } from '@/features/layers';
 import { helpEntries as categoriesHelpEntries } from '@/features/categories';
-import { helpEntries as binDesignerHelpEntries } from '@/features/bin-designer';
+import { helpEntries as binDesignerHelpEntries } from '@/features/bin-designer/helpEntries';
 import { helpEntries as baseplateHelpEntries } from '@/features/baseplate/helpEntries';
 import { helpEntries as whatsNewHelpEntries } from '@/features/whats-new/helpEntries';
 import { helpEntries as shellHelpEntries } from './shellHelpEntries';

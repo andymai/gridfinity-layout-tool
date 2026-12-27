@@ -134,7 +134,7 @@ describe('useSessionLifecycle', () => {
     // edits into B's account.
     const outboxModule = await import('../outbox');
     const pollerModule = await import('../pullState');
-    const claimModule = await import('../claim');
+    const claimModule = await import('../claimRuns');
     const order: string[] = [];
     const cancelClaimsSpy = vi
       .spyOn(claimModule, 'cancelClaims')

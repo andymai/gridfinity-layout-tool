@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { useEffect } from 'react';
 import { FORCED_SIGN_OUT_EVENT } from '../apiFetch';
 import { onAccountChanged } from '../accountGeneration';
-import { cancelClaims } from '../claim';
+import { cancelClaims } from '../claimRuns';
 import { clearAll as clearOutbox } from '../outbox';
 import { resetPullState } from '../pullState';
 import { unlessSignedOut } from './pendingSignOut';

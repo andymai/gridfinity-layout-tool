@@ -26,6 +26,7 @@ export function AnimatedBinMesh({ binData, transition }: AnimatedBinMeshProps) {
     baseColor: binData.color,
     dividers: binData.dividers,
     shear: binData.shear,
+    overhang: binData.overhang,
   });
 
   useFrame(() => {

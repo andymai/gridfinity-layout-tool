@@ -25,7 +25,7 @@ Every custom bin starts here. Set how big it is, give it an odd outline if your 
 1. Open the bin designer with the <Ui k="toolSwitcher.binDesigner" /> tab.
 2. Find the <Ui k="binDesigner.group.shape" /> group at the top of the panel.
 
-Every group of the panel starts open. Click a group title to fold the group away. A small dot next to a title marks a group with changes. Hover over the dot to read <Ui k="binDesigner.group.modified" />.
+One group of the panel is open at a time. Click a group title to open that group, and the group that was open closes. A small dot next to a title marks a group with changes. Hover over the dot to read <Ui k="binDesigner.group.modified" />.
 
 ## Set the width, depth and height
 

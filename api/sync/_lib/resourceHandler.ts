@@ -26,9 +26,15 @@ import {
 } from '../../_lib/shared.js';
 import { logger } from '../../_lib/logger.js';
 import { checkRateLimit, getRedis } from '../../_lib/rateLimit.js';
+import { isAccountDeletedMeanwhile } from '../../_lib/accountDeletion.js';
 import { requireSession } from '../../_lib/session.js';
 import { deleteBlob, getTaggedJson, holdsJson, putJson } from '../../_lib/blobStore.js';
-import { syncItemBlobPath, type SyncItemKind } from '../../_lib/redisKeys.js';
+import {
+  syncItemBlobPath,
+  userIndexKey,
+  userIndexUpdatedAtKey,
+  type SyncItemKind,
+} from '../../_lib/redisKeys.js';
 import { getEntry, tombstone, upsertEntry, type IndexEntry } from '../../_lib/userIndex.js';
 import { checkQuota } from '../../_lib/quota.js';
 import { compareForTiebreaker } from '../../_lib/lwwTiebreaker.js';
@@ -185,6 +191,24 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     res.status(200).json({ envelope, indexEntry: entry });
   }
 
+  /** True, with the answer sent, when the account went while this request wrote. */
+  async function takenBack(
+    req: VercelRequest,
+    res: VercelResponse,
+    redis: RedisClient,
+    userId: string,
+    id: string
+  ): Promise<boolean> {
+    if (!(await isAccountDeletedMeanwhile(redis, req, userId))) return false;
+    await redis.hdel(userIndexKey(userId, config.kind), id);
+    // The write set it again. Without it, the manifest answers in full instead of 304, so
+    // no device that signed in since keeps the entry.
+    await redis.del(userIndexUpdatedAtKey(userId));
+    await deleteBlob(blobPath(userId, id));
+    sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Session expired');
+    return true;
+  }
+
   async function handlePut(
     req: VercelRequest,
     res: VercelResponse,
@@ -322,12 +346,14 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
 
     const newEntry: IndexEntry = { modifiedAt, sizeBytes };
     await upsertEntry(redis, userId, config.kind, id, newEntry);
+    if (await takenBack(req, res, redis, userId, id)) return;
     recordSyncCommit(config.kind, 'put');
 
     res.status(200).json({ envelope, indexEntry: newEntry });
   }
 
   async function handleDelete(
+    req: VercelRequest,
     res: VercelResponse,
     redis: RedisClient,
     userId: string,
@@ -345,6 +371,7 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
       // Never existed — write a tombstone so peer devices learn about
       // the deletion on next pull. Idempotent.
       await tombstone(redis, userId, config.kind, id, Date.now());
+      if (await takenBack(req, res, redis, userId, id)) return;
       recordSyncCommit(config.kind, 'delete');
       res.status(204).end();
       return;
@@ -353,6 +380,7 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     // modifiedAt comes from a client clock, which can run ahead of this one.
     // The deletion must still sort after the version it deletes.
     await tombstone(redis, userId, config.kind, id, Math.max(Date.now(), existing.modifiedAt + 1));
+    if (await takenBack(req, res, redis, userId, id)) return;
     recordSyncCommit(config.kind, 'delete');
     res.status(204).end();
   }
@@ -392,7 +420,7 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
       } else if (req.method === 'PUT') {
         await handlePut(req, res, redis, session.userId, id);
       } else {
-        await handleDelete(res, redis, session.userId, id);
+        await handleDelete(req, res, redis, session.userId, id);
       }
     } catch (error) {
       logger.error(`sync/${config.kind} handler failed`, {

@@ -9,7 +9,7 @@ import {
 import { useSessionStore } from './session/useSession';
 import { flushNow, getPendingEntries, start as startEngine, stop as stopEngine } from './engine';
 import { holdPulls, resetPullState } from './poller';
-import { cancelClaims } from './claim';
+import { cancelClaims } from './claimRuns';
 import { countLocalItems } from './localItems';
 import { noteWipe, withdrawWipe } from '@/core/storage/pendingWipe';
 import { WipeUnfinishedError, runWipe } from './wipeLocal';

@@ -4,27 +4,14 @@ import { rateLimited, serviceUnavailable } from '../_lib/shared.js';
 import { logger } from '../_lib/logger.js';
 import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
 import { clearSessionCookie, readSessionCookie } from '../_lib/cookies.js';
-import { checkCsrfDefense, deleteSession, readSession } from '../_lib/session.js';
+import {
+  checkCsrfDefense,
+  deleteSession,
+  isSameSession,
+  namedSession,
+  readSession,
+} from '../_lib/session.js';
 import type { SessionRecord } from '../_lib/session.js';
-
-interface NamedSession {
-  userId: string;
-  signedInAt?: number;
-}
-
-function namedSession(body: unknown): NamedSession | null {
-  if (typeof body !== 'object' || body === null) return null;
-  const { userId, signedInAt } = body as { userId?: unknown; signedInAt?: unknown };
-  if (typeof userId !== 'string') return null;
-  return typeof signedInAt === 'number' ? { userId, signedInAt } : { userId };
-}
-
-function isSameSession(record: SessionRecord, named: NamedSession): boolean {
-  return (
-    record.userId === named.userId &&
-    (named.signedInAt === undefined || record.createdAt === named.signedInAt)
-  );
-}
 
 /**
  * POST /api/auth/logout

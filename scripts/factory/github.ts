@@ -100,11 +100,14 @@ export function fetchLabels(issue: number): string[] {
   return ghJson([`repos/${repo()}/issues/${issue}`, '--jq', '[.labels[].name]']) as string[];
 }
 
-/** A run that a newer push cancelled has no verdict, so the latest run with one counts. */
+/**
+ * A run that a newer push cancelled has no verdict, so the latest run with one counts.
+ * A busy main can put more than 20 cancelled runs in front of it.
+ */
 export function mainFailingChecks(required: readonly string[]): string[] {
   const branch = encodeURIComponent(env('FACTORY_BASE_REF'));
   const runId = ghJson([
-    `repos/${repo()}/actions/workflows/ci.yml/runs?branch=${branch}&event=push&status=completed&per_page=20`,
+    `repos/${repo()}/actions/workflows/ci.yml/runs?branch=${branch}&event=push&status=completed&per_page=100`,
     '--jq',
     '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure") | .id][0] | tojson',
   ]) as number | null;

@@ -1,4 +1,6 @@
 import { deleteAccount as apiDeleteAccount, UnansweredDeletionError } from './session/sessionApi';
+import { isSameSession } from './session/pendingSignOut';
+import { useSessionStore } from './session/useSession';
 import { stop as stopEngine } from './engine';
 import { clearAll as clearOutbox } from './outbox';
 import { clearLastSignedInUserId } from './lastSignedInUser';
@@ -43,15 +45,20 @@ export type DeleteAccountResult =
  * userId is permanently gone — silent re-claim has nothing to match.
  */
 export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<DeleteAccountResult> {
+  const { user } = useSessionStore.getState();
+  // Another tab can sign in as somebody else at any wait below.
+  const isStillTheirs = (): boolean => isSameSession(useSessionStore.getState().user, user);
+
   const localCount = await countLocalItems(ctx.adapters);
   const choice = await ctx.promptConfirm({ localCount });
-  if (choice !== 'confirm') return { status: 'cancelled' };
+  if (choice !== 'confirm' || !isStillTheirs()) return { status: 'cancelled' };
 
   await stopEngine();
+  if (!isStillTheirs()) return { status: 'error', message: 'Another sign-in came first' };
   await clearOutbox();
 
   try {
-    await apiDeleteAccount();
+    await apiDeleteAccount(user ?? undefined);
   } catch (error) {
     return {
       status: 'error',
@@ -60,7 +67,10 @@ export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<Delet
     };
   }
 
-  clearLastSignedInUserId();
-  ctx.onAnonymous();
+  // Another tab can also have met the end of the session already.
+  if (useSessionStore.getState().user === null || isStillTheirs()) {
+    clearLastSignedInUserId();
+    ctx.onAnonymous();
+  }
   return { status: 'deleted' };
 }

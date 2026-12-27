@@ -147,26 +147,26 @@ The existing share endpoints (`/api/share`) run `filterLayoutContent` because sh
 
 ## Account deletion cascade
 
-`DELETE /api/sync/account` runs in this order:
+`DELETE /api/sync/account` answers `409` when its body names another session than the cookie. It runs in this order:
 
-1. `SMEMBERS users:{uid}:sessions` → `DEL session:{token}` for each. Then end each assistant grant (`revokeAllGrants`), so an error in a later step leaves no assistant with access. Then end the public view of its designs and print reports, because the file store can stall
+1. Mark the account (`users:{uid}:deleting`, 5 minutes), then end each session. A write under way finds both and takes itself back. Then end each assistant grant (`revokeAllGrants`), so a later error leaves none with access, and the public view of designs and print reports, because the file store can stall
 2. `HKEYS users:{uid}:index:{layouts|designs|baseplates|designVersions|folders|cutoutItems|cutoutFolders|settings}` → `del()` the files in batches, then whatever is left under `users/{uid}/`
 3. Remove its published designs, likes, reports and print reports. Files go before the state that names them
 4. Release the Ko-fi supporter link and pull the public badge (`unlinkSupporterAccount`)
 5. Leave every held mesh file's holder set (`releaseAllAccountMeshes`); the files are shared by content hash, so they stay. A mesh upload records its hold only while its session exists, so this must follow step 1
-6. `DEL users:{uid}:*` (indexes, profile, sessions set, indexUpdatedAt, tombstoneSweep, meshes, meshUsage, proposals) and the account's community sets, except those that name a leftover file
+6. `DEL users:{uid}:*` (indexes, profile, indexUpdatedAt, tombstoneSweep, meshes, meshUsage, proposals) and the account's community sets, except those that name a leftover file. Then end newer sessions
 7. End the grants again, and drop the copies kept before the writes of assistants (`revokeAllGrants`, `dropAccountVersions`). A pending code makes a grant and `keep` adds a copy only while the profile key exists, so this must follow step 6
-8. Clear session cookie on responding device
+8. Clear the session cookie, unless the body names the session
 
-Step 4 leaves the **donor record** on the supporters wall, because it carries no
-user identifier. Only the binding must go: it would keep the badge, and stop the
-same person from linking again.
+Step 4 leaves the **donor record** on the supporters wall, because it names no
+user. The binding must go: it would keep the badge, and stop the same person from
+linking again.
 
-A file that cannot be deleted doesn't stop the cascade, but the answer is `500`. The person is signed out, so a repeat needs a new sign-in. It finds leftovers by the prefix, or by the state that step 3 kept. File deletes stop after 40 s, so the rest fits Vercel's 60 s limit.
+A file that cannot be deleted doesn't stop the cascade, but the answer is `500`. A repeat needs a new sign-in. It finds leftovers by the prefix, or by the state that step 3 kept. File deletes stop after 40 s, so the rest fits Vercel's 60 s limit.
 
 ## Testing
 
-Each endpoint has a sibling test that mocks Redis + Blob and exercises the full state-write path. The tests don't mock `userIndex` or `quota` — they run against the in-memory Redis stub, so they cover those modules too.
+Each endpoint has a sibling test that runs the full state-write path, `userIndex` and `quota` included, on in-memory stubs of Redis and Blob.
 
 ```bash
 pnpm exec vitest run api/sync api/_lib/userIndex api/_lib/quota
