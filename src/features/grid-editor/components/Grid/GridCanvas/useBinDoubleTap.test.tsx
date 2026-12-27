@@ -46,21 +46,26 @@ const onStartResize = vi.fn();
 function draw(width: number): void {
   vi.stubGlobal('innerWidth', width);
   render(
-    <GridCanvas
-      gridRef={createRef<HTMLDivElement>()}
-      cellSize={64}
-      gap={2}
-      onStartDraw={vi.fn()}
-      onStartDrag={vi.fn()}
-      onStartResize={onStartResize}
-      renderSelectedBinAction={(bin) => <button onClick={() => onDesign(bin.id)}>design</button>}
-    />
+    <>
+      <GridCanvas
+        gridRef={createRef<HTMLDivElement>()}
+        cellSize={64}
+        gap={2}
+        onStartDraw={vi.fn()}
+        onStartDrag={vi.fn()}
+        onStartResize={onStartResize}
+        renderSelectedBinAction={(bin) => <button onClick={() => onDesign(bin.id)}>design</button>}
+      />
+      <div data-testid="backdrop" aria-hidden="true" onClick={hidePanel} />
+    </>
   );
 }
 
 const binEl = (id: string = pens.id): Element => document.querySelector(`[data-bin-id="${id}"]`)!;
 const handleEl = (): Element => screen.getByLabelText('Resize right edge');
 const designEl = (): Element => screen.getByText('design');
+/** Like the backdrop of the tablet panel: outside the canvas, and a click on it closes the panel. */
+const backdropEl = (): Element => screen.getByTestId('backdrop');
 
 const wait = (ms: number): void => {
   act(() => {
@@ -68,7 +73,10 @@ const wait = (ms: number): void => {
   });
 };
 
-/** Sends the events of one tap and returns whether its click came through. */
+/**
+ * Sends the events of one tap and returns whether its click came through. A tap
+ * always ends in a click: Safari sends it also when the page prevents the touchend.
+ */
 function tap(target: Element, options: TapOptions = {}): boolean {
   const { at = INSIDE, pointerType = 'touch', holdMs = 0, clickOn = () => target } = options;
   const press = { button: 0, pointerId: 1, pointerType, isPrimary: true, ...at };
@@ -77,9 +85,7 @@ function tap(target: Element, options: TapOptions = {}): boolean {
   fireEvent.pointerDown(target, press);
   wait(holdMs);
   fireEvent.pointerUp(captured ? document.body : target, press);
-  if (pointerType === 'touch' && !fireEvent.touchEnd(target)) return false;
-  fireEvent.click(clickOn());
-  return true;
+  return fireEvent.click(clickOn());
 }
 
 const hidePanel = (): void => useViewStore.setState({ rightPanelCollapsed: true });
@@ -161,6 +167,34 @@ describe('useBinDoubleTap', () => {
       wait(100);
       expect(tap(handleEl())).toBe(false);
       expect(panelShows()).toBe(true);
+    });
+  });
+
+  describe('the click of the tap that opened the inspector', () => {
+    beforeEach(hidePanel);
+
+    it.each(['touch', 'pen'])('does not close it on the tablet backdrop (%s)', (pointerType) => {
+      draw(TABLET);
+      tap(binEl(), { pointerType });
+      wait(100);
+      tap(binEl(), { pointerType, clickOn: backdropEl });
+      fireEvent.doubleClick(backdropEl());
+      expect(panelShows()).toBe(true);
+
+      wait(400);
+      tap(backdropEl(), { pointerType });
+      expect(panelShows()).toBe(false);
+    });
+
+    it('comes with a mouse press, which does not focus a field under the finger', () => {
+      draw(LANDSCAPE_TABLET);
+      tap(binEl());
+      wait(100);
+      tap(binEl());
+      expect(fireEvent.mouseDown(backdropEl())).toBe(false);
+
+      wait(400);
+      expect(fireEvent.mouseDown(backdropEl())).toBe(true);
     });
   });
 
