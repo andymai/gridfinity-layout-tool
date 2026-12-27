@@ -4,12 +4,24 @@ import {
   isCommunityFeatureReason,
 } from '../../../api/_lib/communityValidation.js';
 import { communityDesignKey } from '../../../api/_lib/redisKeys.js';
-import { getJsonVersion, putJsonIfMatch } from '../../../api/_lib/blobStore.js';
+import { getJsonVersion, holdsJson, putJsonIfMatch } from '../../../api/_lib/blobStore.js';
 import { communityDesignBlobPath } from '../../../api/_lib/communityStore.js';
 import type { CommunityDesignRecord } from '../../../api/_lib/communityStore.js';
 import type { Args } from '../lib/args.js';
 import { colors } from '../lib/output.js';
 import { connect } from '../lib/redis.js';
+
+/**
+ * Also true for a write whose answer got lost: the blob client repeats it, and
+ * the store refuses the repeat, because the first one is there.
+ */
+async function replaceRecord(
+  path: string,
+  record: CommunityDesignRecord,
+  etag: string
+): Promise<boolean> {
+  return (await putJsonIfMatch(path, record, etag)) || holdsJson(path, record);
+}
 
 /**
  * The featured flag is duplicated on the blob (source of truth for the
@@ -57,7 +69,7 @@ async function setFeatured(args: Args, featured: boolean): Promise<number> {
     // freshly edited.
     const stored =
       read !== 'stale' &&
-      (await putJsonIfMatch(path, { ...read.value, featured, featureReason: reason }, read.etag));
+      (await replaceRecord(path, { ...read.value, featured, featureReason: reason }, read.etag));
     if (!stored) {
       console.error(`the design changed a moment ago, try again in a minute: ${id}`);
       return 1;

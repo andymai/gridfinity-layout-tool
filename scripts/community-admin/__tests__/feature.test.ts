@@ -5,6 +5,7 @@ import type { Args } from '../lib/args';
 
 const mocks = vi.hoisted(() => ({
   getJsonVersion: vi.fn(),
+  holdsJson: vi.fn(),
   putJsonIfMatch: vi.fn(),
   connect: vi.fn(),
 }));
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../../api/_lib/blobStore.js', async (importOriginal) => ({
   ...(await importOriginal<typeof BlobStoreModule>()),
   getJsonVersion: mocks.getJsonVersion,
+  holdsJson: mocks.holdsJson,
   putJsonIfMatch: mocks.putJsonIfMatch,
 }));
 
@@ -48,6 +50,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv('TOKEN_SALT', 'test-salt');
   mocks.putJsonIfMatch.mockResolvedValue(true);
+  mocks.holdsJson.mockResolvedValue(false);
 });
 
 afterEach(() => {
@@ -134,6 +137,23 @@ describe('feature/unfeature commands', () => {
     expect(mocks.putJsonIfMatch).toHaveBeenCalledTimes(read === 'stale' ? 0 : 1);
     expect(redis.hset).not.toHaveBeenCalled();
     expect(redis.quit).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes the card when the store refuses the repeat of its own write', async () => {
+    mocks.getJsonVersion.mockResolvedValue(stored());
+    mocks.putJsonIfMatch.mockResolvedValue(false);
+    mocks.holdsJson.mockResolvedValue(true);
+    const redis = createRedis();
+    mocks.connect.mockReturnValue(redis);
+
+    expect(await feature(baseArgs('feature', ['abc123DEF456'], 'clever'))).toBe(0);
+
+    const [path, written] = mocks.putJsonIfMatch.mock.calls[0] as [string, CommunityDesignRecord];
+    expect(mocks.holdsJson).toHaveBeenCalledWith(path, written);
+    expect(redis.hset).toHaveBeenCalledWith('community:design:abc123DEF456', {
+      featured: '1',
+      featureReason: 'clever',
+    });
   });
 
   it('refuses to feature without a stated reason', async () => {
