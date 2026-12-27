@@ -36,7 +36,7 @@ export function latchTraps<T extends object>(kernel: T): T {
   return kernel;
 }
 
-/** The first trap since the kernel started, or since {@link clearLatchedTrap}. */
+/** The first trap since the worker started. It stays: only a new worker has a sound kernel. */
 export function latchedTrap(): { readonly trap: unknown } | null {
   return latched;
 }
@@ -48,9 +48,4 @@ export function throwLatchedTrap(): void {
 /** What stopped a request: the trap in `e`, or else one caught earlier, which made `e` follow. */
 export function trapBehind(e: unknown): unknown {
   return latched && !isWasmTrap(e) ? latched.trap : e;
-}
-
-/** For a handler that has dealt with the trap itself. */
-export function clearLatchedTrap(): void {
-  latched = null;
 }

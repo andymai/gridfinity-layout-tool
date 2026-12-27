@@ -331,9 +331,12 @@ export async function loadOcctWasm(onDownloadProgress?: () => void): Promise<Was
   // fromKernel retains the wrapper for the worker's lifetime, so no manual GC
   // pin is needed (worker.terminate() frees the whole WASM heap).
   //
-  // Both layers latch: the adapter catches some errors of the raw kernel itself
-  // (in `distance`, for one), and also calls Embind vectors, which can trap too.
+  // Each layer latches, because the adapter catches some errors itself: of the raw
+  // kernel in `distance`, for one, and of the vectors it returns in `surfaceCenterOfMass`.
   latchTraps(kernel.getRawKernel());
+  for (const Vector of [occtModule.VectorDouble, occtModule.VectorInt, occtModule.VectorUint32]) {
+    latchTraps(Vector.prototype as object);
+  }
   registerKernel('occt-wasm', latchTraps(copyOnMove(OcctWasmAdapter.fromKernel(kernel))));
 
   // Engraved-text APIs are kernel-agnostic at brepjs's surface but use

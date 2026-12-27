@@ -12,7 +12,7 @@ import { clearAllCaches } from '../generators/shapeCache';
 import { clearBaseplateCaches } from '../generators/baseplateGenerator';
 import { clearMeshImprintCache } from '../generators/meshImprint';
 import { recoverBrepkitKernel, getLastBrepkitPanic, getKernelHeapBytes } from '../wasmInstantiator';
-import { clearLatchedTrap, latchedTrap, throwLatchedTrap, trapBehind } from '../kernelTrapLatch';
+import { latchedTrap, throwLatchedTrap, trapBehind } from '../kernelTrapLatch';
 import { isAbortError } from '../generators/utils/abort';
 import { isWasmTrap } from '@/shared/generation/wasmTrap';
 import { PerfCollector } from '../generators/pipeline/perfCollector';
@@ -122,13 +122,10 @@ function noteKernelCrash(e: unknown): KernelCrashCode | null {
 
 /**
  * Latch `e` as {@link noteKernelCrash} does, for a handler that answers the
- * request itself, and tell whether the kernel ran out of memory. If it did, the
- * handler's answer goes out, so it must hold only what was built before the trap.
+ * request itself, and tell whether the kernel ran out of memory.
  */
 export function latchOutOfMemory(e: unknown): boolean {
-  if (noteKernelCrash(trapBehind(e)) !== 'OUT_OF_MEMORY') return false;
-  clearLatchedTrap();
-  return true;
+  return noteKernelCrash(trapBehind(e)) === 'OUT_OF_MEMORY';
 }
 
 function describeCrash(code: KernelCrashCode, e: unknown): string {
@@ -576,6 +573,9 @@ export function classifyExportError(e: unknown): ExportErrorCode {
  * Optional `classifyError` lets the caller attach an {@link ExportErrorCode}
  * to the error response so the main thread can decide whether to retry. When
  * omitted, the error surfaces without a code (treated as retryable upstream).
+ *
+ * After a trap the payload does not go out, unless `isBuiltBeforeTrap` says that
+ * no part of it came from a later kernel call.
  */
 export async function runExport<TPayload extends Record<string, unknown>>(
   requestId: string,
@@ -583,13 +583,14 @@ export async function runExport<TPayload extends Record<string, unknown>>(
   exportFn: () => Promise<TPayload>,
   errorPrefix: string,
   transferFn: (payload: TPayload) => ArrayBuffer[],
-  classifyError?: (e: unknown) => ExportErrorCode | undefined
+  classifyError?: (e: unknown) => ExportErrorCode | undefined,
+  isBuiltBeforeTrap?: (payload: TPayload) => boolean
 ): Promise<void> {
   if (!requireKernel(requestId)) return;
 
   try {
     const payload = await exportFn();
-    throwLatchedTrap();
+    if (isBuiltBeforeTrap?.(payload) !== true) throwLatchedTrap();
     const response = { type: responseType, requestId, ...payload, ...heapReading() };
     self.postMessage(response, { transfer: transferFn(payload) });
   } catch (raised) {
