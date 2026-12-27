@@ -27,6 +27,11 @@ export function showUnfinishedDeletionHere(): () => void {
 
 let stopWatching = (): void => {};
 
+export function resetUnfinishedDeletion(): void {
+  forgetUnfinishedDeletion();
+  useUnfinishedDeletion.setState({ isShownInTab: false });
+}
+
 export function forgetUnfinishedDeletion(): void {
   stopWatching();
   stopWatching = () => {};

@@ -73,9 +73,13 @@ describe('noteFailedDeletion', () => {
     expect(isUnfinished()).toBe(true);
   });
 
-  it('asks nothing more once the deletion is forgotten', async () => {
+  it.each([
+    ['the deletion is forgotten', forgetUnfinishedDeletion],
+    ['the stores are reset for the next test', resetAllStores],
+  ])('asks nothing more once %s', async (_when, end) => {
     noteFailedDeletion(USER, Date.now() + MAY_RUN_MS);
-    forgetUnfinishedDeletion();
+    end();
+    expect(isUnfinished()).toBe(false);
     await vi.advanceTimersByTimeAsync(MAY_RUN_MS);
     expect(getMe).not.toHaveBeenCalled();
   });
@@ -113,9 +117,23 @@ describe('useUnfinishedDeletionToast', () => {
     expect(messages()).toEqual([]);
 
     tab.unmount();
-    act(namePerson);
-    act(() => noteFailedDeletion(useSessionStore.getState().user));
-    act(endSession);
     expect(messages()).toMatchObject([UNFINISHED]);
+  });
+
+  it('takes it back when the Account tab opens, and when nothing is left to say', () => {
+    renderHook(() => useUnfinishedDeletionToast());
+    act(() => noteFailedDeletion(USER));
+    act(endSession);
+    expect(messages()).toHaveLength(1);
+
+    const tab = render(<AccountTab />);
+    expect(messages()).toEqual([]);
+    tab.unmount();
+    expect(messages()).toHaveLength(1);
+
+    act(namePerson);
+    expect(messages()).toEqual([]);
+    act(endSession);
+    expect(messages()).toEqual([]);
   });
 });

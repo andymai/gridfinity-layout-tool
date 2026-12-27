@@ -385,6 +385,9 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+const printPhotoUrl = (designId: string, author: string, kind = ''): string =>
+  `https://blob.example/community/prints/${designId}-${author}-secret-2-0${kind}.webp`;
+
 describe('DELETE /api/sync/account', () => {
   it('ends each connected assistant of the account', async () => {
     setZset('users:user-1:oauth-grants', { 'grant-a': 1, 'grant-b': 2 });
@@ -743,6 +746,18 @@ describe('DELETE /api/sync/account', () => {
         expect(redisSets.has('community:published:user-1')).toBe(false);
       });
 
+      it('leave alone a file of another design that the record names', async () => {
+        const url = `https://blob.example/${OTHER}`;
+        blobStore.set(url, {});
+        getJsonMock.mockImplementationOnce(async () => ({
+          ...(blobStore.get(communityDesignBlobPath('cd-1')) as CommunityDesignRecord),
+          meshUrl: url,
+        }));
+
+        expect((await deleteAccount())._status).toBe(204);
+        expect([...blobStore.keys()]).toEqual([OTHER, url]);
+      });
+
       it('keep the design when they cannot be listed', async () => {
         listMock.mockImplementation(async (options) => {
           if (options.prefix.startsWith('community/')) throw new Error('refused');
@@ -795,20 +810,22 @@ describe('DELETE /api/sync/account', () => {
     });
 
     describe('a print report', () => {
-      const PHOTO = 'https://blob.example/community/prints/design-a-photo-0.webp';
-      const THUMB = 'https://blob.example/community/prints/design-a-photo-0-t.webp';
       const DESIGN_KEY = 'community:design:design-a';
       let printKey: string;
+      let photo: string;
+      let thumb: string;
 
       beforeEach(async () => {
         const { deriveAuthorPublicId } = await import('../_lib/communityIds');
         const author = String(deriveAuthorPublicId('user-1'));
         printKey = `community:print:design-a:${author}`;
+        photo = printPhotoUrl('design-a', author);
+        thumb = printPhotoUrl('design-a', author, '-t');
         setHash(printKey, {
           designId: 'design-a',
           authorPublicId: author,
-          photos: JSON.stringify([PHOTO]),
-          photoThumbs: JSON.stringify([THUMB]),
+          photos: JSON.stringify([photo]),
+          photoThumbs: JSON.stringify([thumb]),
           fitVerdict: 'as-designed',
           status: 'live',
         });
@@ -817,11 +834,11 @@ describe('DELETE /api/sync/account', () => {
         setHash(DESIGN_KEY, {
           id: 'design-a',
           status: 'live',
-          coverPhotoUrl: PHOTO,
-          coverPhotoThumbUrl: THUMB,
+          coverPhotoUrl: photo,
+          coverPhotoThumbUrl: thumb,
         });
-        blobStore.set(PHOTO, {});
-        blobStore.set(THUMB, {});
+        blobStore.set(photo, {});
+        blobStore.set(thumb, {});
       });
 
       it('goes with photos that an edit left behind, and keeps those of other people', async () => {
@@ -854,13 +871,13 @@ describe('DELETE /api/sync/account', () => {
       }
 
       it('stays until its photos are gone, but gives up the cover of the design at once', async () => {
-        refuse(THUMB);
+        refuse(thumb);
 
         expect((await deleteAccount())._status).toBe(500);
         expect(redisHashes.has(printKey)).toBe(true);
         expect(redisSets.get('community:printed:user-1')).toEqual(new Set(['design-a']));
         // The store deleted the photo before it refused the other file of the batch.
-        expect(blobStore.has(PHOTO)).toBe(false);
+        expect(blobStore.has(photo)).toBe(false);
         expect(redisHashes.get(DESIGN_KEY)?.get('coverPhotoUrl')).toBe('');
         expect(redisHashes.get(DESIGN_KEY)?.get('coverPhotoThumbUrl')).toBe('');
 
@@ -902,7 +919,7 @@ describe('DELETE /api/sync/account', () => {
       });
 
       it('leaves the public list at once, and the count of the design with it', async () => {
-        refuse(THUMB);
+        refuse(thumb);
 
         expect((await deleteAccount())._status).toBe(500);
         expect(redisHashes.get(printKey)?.get('status')).toBe('removed');
@@ -910,12 +927,46 @@ describe('DELETE /api/sync/account', () => {
         expect(redisHashes.get(DESIGN_KEY)?.get('prints')).toBe('0');
       });
 
+      it('goes with its files when its record is damaged', async () => {
+        const [, , , author] = printKey.split(':');
+        const file = `community/prints/design-a-${author}-secret-1-0.webp`;
+        blobStore = new Map([[file, {}]]);
+        redisHashes.get(printKey)?.set('material', 'no such material');
+        listMock.mockImplementation(async (options) => {
+          if (options.prefix.startsWith('community/prints/')) throw new Error('refused');
+          return listStored(options);
+        });
+
+        expect((await deleteAccount())._status).toBe(500);
+        expect(redisHashes.has(printKey)).toBe(true);
+        expect(redisSets.get('community:printed:user-1')).toEqual(new Set(['design-a']));
+
+        listMock.mockImplementation(listStored);
+        await expectRepeatToFinish();
+      });
+
+      it('deletes no file of another report that its record names', async () => {
+        const other = printPhotoUrl('design-a', 'someone');
+        blobStore.set(other, {});
+        redisHashes.get(printKey)?.set('photos', JSON.stringify([photo, other]));
+
+        expect((await deleteAccount())._status).toBe(204);
+        expect([...blobStore.keys()]).toEqual([other]);
+      });
+
+      it('answers an error while no TOKEN_SALT gives its address', async () => {
+        vi.stubEnv('TOKEN_SALT', '');
+
+        expect((await deleteAccount())._status).toBe(500);
+        expect(redisSets.get('community:printed:user-1')).toEqual(new Set(['design-a']));
+      });
+
       it('answers an error when the report cannot be read, and a repeat deletes it', async () => {
         redisStore.set('users:user-1:profile', '{}');
         mockRedis.hgetall.mockRejectedValueOnce(new Error('Command timed out'));
 
         expect((await deleteAccount())._status).toBe(500);
-        expect(blobStore.has(PHOTO)).toBe(true);
+        expect(blobStore.has(photo)).toBe(true);
         expect(redisHashes.has(printKey)).toBe(true);
         expect(redisSets.get('community:printed:user-1')).toEqual(new Set(['design-a']));
         expect(redisStore.has('users:user-1:profile')).toBe(false);
@@ -1208,16 +1259,13 @@ describe('DELETE /api/sync/account', () => {
   // and is served publicly for any still-live design, so the cascade skipping
   // it left the most personally-identifiable content of all in place forever.
   describe('community prints', () => {
-    const PHOTO = 'https://blob.example/community/prints/design-a-photo-0.webp';
-    const THUMB = 'https://blob.example/community/prints/design-a-photo-0-t.webp';
-
     function seedOwnPrint(designId: string, authorPublicId: string): void {
       setHash(`community:print:${designId}:${authorPublicId}`, {
         designId,
         authorPublicId,
         authorName: 'Printer Pat',
-        photos: JSON.stringify([PHOTO]),
-        photoThumbs: JSON.stringify([THUMB]),
+        photos: JSON.stringify([printPhotoUrl(designId, authorPublicId)]),
+        photoThumbs: JSON.stringify([printPhotoUrl(designId, authorPublicId, '-t')]),
         material: 'pla',
         nozzleMm: '0.4',
         layerHeightMm: '0.2',
@@ -1249,16 +1297,18 @@ describe('DELETE /api/sync/account', () => {
       const author = deriveAuthorPublicId('user-1');
       expect(author).not.toBeNull();
       seedOwnPrint('design-a', String(author));
-      blobStore.set(PHOTO, {});
-      blobStore.set(THUMB, {});
+      const photo = printPhotoUrl('design-a', String(author));
+      const thumb = printPhotoUrl('design-a', String(author), '-t');
+      blobStore.set(photo, {});
+      blobStore.set(thumb, {});
 
       await runCascade();
 
       expect(redisHashes.has(`community:print:design-a:${String(author)}`)).toBe(false);
       expect(redisZsets.get('community:prints:design-a')?.size ?? 0).toBe(0);
       expect(redisSets.has('community:printed:user-1')).toBe(false);
-      expect(blobStore.has(PHOTO)).toBe(false);
-      expect(blobStore.has(THUMB)).toBe(false);
+      expect(blobStore.has(photo)).toBe(false);
+      expect(blobStore.has(thumb)).toBe(false);
     });
 
     it('resyncs the surviving design print count', async () => {
@@ -1272,8 +1322,11 @@ describe('DELETE /api/sync/account', () => {
 
     it('clears a design cover promoted from a deleted print photo', async () => {
       const { deriveAuthorPublicId } = await import('../_lib/communityIds');
-      seedOwnPrint('design-a', String(deriveAuthorPublicId('user-1')));
-      redisHashes.get('community:design:design-a')?.set('coverPhotoUrl', PHOTO);
+      const author = String(deriveAuthorPublicId('user-1'));
+      seedOwnPrint('design-a', author);
+      redisHashes
+        .get('community:design:design-a')
+        ?.set('coverPhotoUrl', printPhotoUrl('design-a', author));
 
       await runCascade();
 

@@ -12,6 +12,7 @@ import {
   communityLikedKey,
   communityLikesKey,
   communityPrintedKey,
+  communityPrintKey,
   communityPrintReportedKey,
   communityPrintReportsKey,
   communityPublishedKey,
@@ -170,7 +171,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     //     dropping it below would orphan the photos permanently.
     const prints =
       authorPublicId === null || withdrawnPrints === null
-        ? { purged: false, photosLeft: false }
+        ? {
+            purged: false,
+            photosLeft: (await redis.exists(communityPrintedKey(userId))) > 0,
+          }
         : await purgeCommunityPrints(redis, userId, authorPublicId, withdrawnPrints, deadline);
 
     const printReportedIds = await redis.smembers(communityPrintReportedKey(userId));
@@ -262,7 +266,7 @@ async function withdrawPublished(redis: Redis, userId: string): Promise<string[]
 }
 
 /** Null when no report has this address. */
-type WithdrawnPrint = CommunityPrintRecord | null | 'unread';
+type WithdrawnPrint = Pick<CommunityPrintRecord, 'photos' | 'photoThumbs'> | null | 'unread';
 
 /**
  * Ends the public view of every print report that the account posted, also on
@@ -283,7 +287,10 @@ async function withdrawPrints(
       const print = await readCommunityPrint(redis, designId, authorPublicId);
       const photos = print?.photos ?? [];
       await clearCommunityCoverIfFromPrint(redis, { photos, designId, authorPublicId });
-      prints.set(designId, print);
+      const isDamaged =
+        print === null && (await redis.exists(communityPrintKey(designId, authorPublicId))) > 0;
+      // The prefix of a damaged report still finds its files.
+      prints.set(designId, isDamaged ? { photos: [], photoThumbs: [] } : print);
     } catch (error) {
       logger.error('account-delete: community print withdrawal failed', {
         userId,
@@ -340,7 +347,7 @@ async function deleteFiles(
   const paths = new Set(listed);
   const unlisted = named.filter((target) => {
     const path = blobPathOf(target);
-    return path !== null && !paths.has(path);
+    return path !== null && !paths.has(path) && prefixes.some((prefix) => path.startsWith(prefix));
   });
   const left = await deleteBlobs([...unlisted, ...paths], deadline);
   return listed !== null && left.length === 0;
