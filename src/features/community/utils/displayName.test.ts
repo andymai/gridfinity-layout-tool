@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
-import { DISPLAY_NAME_MAX_LENGTH, loadDisplayName, saveDisplayName } from './displayName';
+import {
+  DISPLAY_NAME_MAX_LENGTH,
+  loadDisplayName,
+  saveDisplayName,
+} from '@/features/community/utils/displayName';
 
 describe('displayName', () => {
   beforeEach(() => {
