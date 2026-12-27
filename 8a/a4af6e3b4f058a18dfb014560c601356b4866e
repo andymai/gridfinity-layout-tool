@@ -1,0 +1,23 @@
+.greptile/config.json
+  s_5988ed8f80dc77::t_bfaa9b6e6a723a 33,43,53
+src/core/.greptile/config.json
+  s_5988ed8f80dc77::t_bfaa9b6e6a723a 15,20
+src/features/.greptile/config.json
+  s_5988ed8f80dc77::t_bfaa9b6e6a723a 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8aa4af6e3b4f058a18dfb014560c601356b4866e",
+  "prompts": {},
+  "sessions": {
+    "s_5988ed8f80dc77": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "157ef34e-d404-44e3-925f-a28913597e2a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
