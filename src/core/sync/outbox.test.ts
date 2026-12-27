@@ -15,9 +15,7 @@ import {
   markFailure,
   markSuccess,
   MAX_ATTEMPTS,
-  putBack,
   rescheduleWithoutAttempt,
-  takeAll,
   type OutboxEntry,
 } from './outbox';
 
@@ -339,30 +337,6 @@ describe('discard / clearAll', () => {
     await enqueue({ kind: 'designs', id: 'b', modifiedAt: 1000, op: 'put' });
     await clearAll();
     expect(await getAll()).toEqual([]);
-  });
-
-  it('takeAll empties the store, and putBack gives an entry back as it was', async () => {
-    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'delete' });
-    await markFailure('layouts', 'a');
-    const queued = await getAll();
-    expect(queued).toMatchObject([{ id: 'a', op: 'delete', attempts: 1 }]);
-    const taken = await takeAll();
-    expect(taken).toEqual(queued);
-    expect(await getAll()).toEqual([]);
-    await putBack(taken);
-    expect(await getAll()).toEqual(queued);
-  });
-
-  it('putBack leaves a change that another tab has queued meanwhile', async () => {
-    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'delete' });
-    await enqueue({ kind: 'layouts', id: 'b', modifiedAt: 1000, op: 'put' });
-    const taken = await takeAll();
-    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 900, op: 'put' });
-    await putBack(taken);
-    expect(await getAll()).toMatchObject([
-      { id: 'a', op: 'put' },
-      { id: 'b', op: 'put' },
-    ]);
   });
 
   // Sign-out clears the outbox, so the last account's changes never sync

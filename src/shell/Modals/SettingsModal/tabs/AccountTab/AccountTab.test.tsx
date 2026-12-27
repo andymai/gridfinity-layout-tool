@@ -6,7 +6,6 @@ import { useSessionStore } from '@/core/sync/session/useSession';
 import { useSyncStatusStore } from '@/core/sync/status';
 import { useSettingsStore, useToastStore } from '@/core/store';
 import { resetAllStores } from '@/test/testUtils';
-import type * as Engine from '@/core/sync/engine';
 import type * as SessionApi from '@/core/sync/session/sessionApi';
 import {
   getEmailConsentUserId,
@@ -18,10 +17,6 @@ vi.mock('@/core/sync/signOut', () => ({
 }));
 vi.mock('@/core/sync/deleteAccount', () => ({
   runDeleteAccount: vi.fn().mockResolvedValue({ status: 'deleted' }),
-}));
-vi.mock('@/core/sync/engine', async (importOriginal) => ({
-  ...(await importOriginal<typeof Engine>()),
-  start: vi.fn(),
 }));
 vi.mock('@/core/sync/session/sessionApi', async (importOriginal) => ({
   ...(await importOriginal<typeof SessionApi>()),

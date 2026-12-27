@@ -420,6 +420,8 @@ describe('DELETE /api/sync/account', () => {
     await handler(makeReq({ body }), res as unknown as VercelResponse);
     expect(res._status).toBe(204);
     expect(redisStore.size).toBe(0);
+    // A newer sign-in can have its cookie there by the time a named answer arrives.
+    expect('Set-Cookie' in res._headers).toBe(body === undefined);
   });
 
   it('ends each connected assistant of the account', async () => {

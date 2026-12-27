@@ -1,12 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
-import {
-  deleteAccount,
-  getMe,
-  OtherSessionError,
-  signInUrl,
-  signOut,
-  UnansweredDeletionError,
-} from './sessionApi';
+import { deleteAccount, getMe, signInUrl, signOut, UnansweredDeletionError } from './sessionApi';
 
 describe('sessionApi', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -122,16 +115,6 @@ describe('sessionApi', () => {
       fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
       const refused: unknown = await deleteAccount().catch((error: unknown) => error);
       expect(refused).not.toBeInstanceOf(UnansweredDeletionError);
-    });
-
-    it.each([
-      [409, true],
-      [429, false],
-    ])('tells a cookie of another session from other refusals (%i)', async (status, isOther) => {
-      fetchMock.mockResolvedValueOnce(new Response(null, { status }));
-      const refused: unknown = await deleteAccount().catch((error: unknown) => error);
-      expect(refused instanceof OtherSessionError).toBe(isOther);
-      expect((refused as Error).message).toContain(String(status));
     });
 
     it('sends the request in a browser without AbortSignal.timeout', async () => {

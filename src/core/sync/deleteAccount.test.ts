@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { runDeleteAccount, type DeleteAccountConfirmPrompt } from './deleteAccount';
-import { OtherSessionError, UnansweredDeletionError, type SessionUser } from './session/sessionApi';
+import { UnansweredDeletionError, type SessionUser } from './session/sessionApi';
 import { useSessionStore } from './session/useSession';
 import type * as SessionApi from './session/sessionApi';
 import type {
@@ -29,7 +29,7 @@ vi.mock('./session/sessionApi', async (importOriginal) => ({
 }));
 
 vi.mock('./outbox', () => ({
-  takeAll: () => clearOutboxMock(),
+  clearAll: () => clearOutboxMock(),
 }));
 
 interface MockAdapter extends SyncAdapter {
@@ -78,7 +78,6 @@ beforeEach(() => {
     settings: baseplates as unknown as SyncAdapters['settings'],
   };
   apiDeleteAccountMock.mockResolvedValue(undefined);
-  clearOutboxMock.mockResolvedValue([]);
   signIn(null);
 });
 
@@ -149,26 +148,6 @@ describe('runDeleteAccount', () => {
     const result = await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
     expect(result).toEqual({ status: 'error', message: 'boom' });
     expect(onAnonymous).not.toHaveBeenCalled();
-  });
-
-  it('gives back what waited to be sent when the server does not delete the account', async () => {
-    const waiting = [{ key: 'layouts:a' }];
-    clearOutboxMock.mockResolvedValueOnce(waiting);
-    apiDeleteAccountMock.mockRejectedValueOnce(new Error('failed (429)'));
-    expect(await runDeleteAccount({ adapters, promptConfirm, onAnonymous })).toEqual({
-      status: 'error',
-      message: 'failed (429)',
-      waiting,
-    });
-  });
-
-  it('says that the server refused because another session has the cookie', async () => {
-    apiDeleteAccountMock.mockRejectedValueOnce(new OtherSessionError('failed (409)'));
-    expect(await runDeleteAccount({ adapters, promptConfirm, onAnonymous })).toEqual({
-      status: 'error',
-      message: 'failed (409)',
-      isOtherSession: true,
-    });
   });
 
   it('says how long a deletion can still run that got no answer', async () => {
@@ -246,9 +225,17 @@ describe('with another account signed in from another tab', () => {
   it('leaves the queue of that account alone when it signs in while the engine stops', async () => {
     stopEngineMock.mockImplementationOnce(async () => signIn(BEN));
     const result = await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
-    expect(result.status).toBe('cancelled');
+    expect(result.status).toBe('error');
     expect(clearOutboxMock).not.toHaveBeenCalled();
     expect(apiDeleteAccountMock).not.toHaveBeenCalled();
+  });
+
+  it('forgets the account also when another tab has seen its session end first', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'ann');
+    apiDeleteAccountMock.mockImplementationOnce(async () => signIn(null));
+    const result = await runDeleteAccount({ adapters, promptConfirm, onAnonymous });
+    expect(result.status).toBe('deleted');
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBeNull();
   });
 
   it('names the account of the question to the server', async () => {

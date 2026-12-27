@@ -49,9 +49,6 @@ export async function signOut(only?: SessionUser): Promise<void> {
 /** The function on the server ends after 60 seconds. */
 const DELETE_ACCOUNT_LIMIT_MS = 90_000;
 
-/** The cookie belongs to another session than the one that the request names. */
-export class OtherSessionError extends Error {}
-
 /** The deletion got no answer, so the server can still be at work on it. */
 export class UnansweredDeletionError extends Error {
   readonly mayRunUntil: number;
@@ -81,8 +78,7 @@ export async function deleteAccount(only?: SessionUser): Promise<void> {
     throw new UnansweredDeletionError(error, mayRunUntil);
   });
   if (!res.ok) {
-    const Refusal = res.status === 409 ? OtherSessionError : Error;
-    throw new Refusal(`/api/sync/account DELETE failed (${res.status})`);
+    throw new Error(`/api/sync/account DELETE failed (${res.status})`);
   }
 }
 

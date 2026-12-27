@@ -156,7 +156,7 @@ The existing share endpoints (`/api/share`) run `filterLayoutContent` because sh
 5. Leave every held mesh file's holder set (`releaseAllAccountMeshes`); the files are shared by content hash, so they stay. A mesh upload records its hold only while its session exists, so this must follow step 1
 6. `DEL users:{uid}:*` (indexes, profile, sessions set, indexUpdatedAt, tombstoneSweep, meshes, meshUsage, proposals) and the account's community sets, except those that name a leftover file
 7. End the grants again, and drop the copies kept before the writes of assistants (`revokeAllGrants`, `dropAccountVersions`). A pending code makes a grant and `keep` adds a copy only while the profile key exists, so this must follow step 6
-8. Clear session cookie on responding device
+8. Clear the session cookie, unless the body names the session
 
 Step 4 leaves the **donor record** on the supporters wall, because it carries no
 user identifier. Only the binding must go: it would keep the badge, and stop the
