@@ -77,7 +77,8 @@ export function useBinDoubleTap(): BinDoubleTapHandlers {
       const clickUntil = performance.now() + DOUBLE_TAP_MS;
       const lastTap = lastTapRef.current;
       lastTapRef.current = null;
-      if (!press.onAction) actionBlockedUntilRef.current = clickUntil;
+      // A drag ends without a click on what is under the finger, so the next tap is a new one.
+      if (!press.onAction && !press.moved) actionBlockedUntilRef.current = clickUntil;
 
       const { binId } = press;
       if (binId === null || press.moved || at - press.at >= LONG_PRESS_MS) return;

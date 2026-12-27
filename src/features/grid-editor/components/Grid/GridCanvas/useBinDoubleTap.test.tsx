@@ -300,6 +300,19 @@ describe('useBinDoubleTap', () => {
       expect(onDesign).toHaveBeenCalledExactlyOnceWith(pens.id);
     });
 
+    it('takes a tap right after a drag of the bin', () => {
+      draw(LANDSCAPE_TABLET);
+      tap(binEl(), { clickOn: designEl });
+      wait(400);
+      const press = { button: 0, pointerId: 1, pointerType: 'touch', isPrimary: true, ...INSIDE };
+      send('pointerDown', binEl(), press);
+      send('pointerMove', binEl(), { ...press, clientX: INSIDE.clientX + 60 });
+      send('pointerUp', binEl(), press);
+      wait(100);
+      tap(designEl());
+      expect(onDesign).toHaveBeenCalledExactlyOnceWith(pens.id);
+    });
+
     it('takes its own tap once the time for a double-tap is over', () => {
       draw(LANDSCAPE_TABLET);
       tap(binEl(), { clickOn: designEl });
