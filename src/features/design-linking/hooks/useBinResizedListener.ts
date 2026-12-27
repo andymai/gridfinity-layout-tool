@@ -97,6 +97,9 @@ interface Refusal {
   readonly was: SyncableDimensions;
 }
 
+const isOfSameBin = (a: Resize, b: Resize): boolean =>
+  a.binId === b.binId && a.linkedDesignId === b.linkedDesignId && a.layoutId === b.layoutId;
+
 /** A resize that is stored, but moved no other bin because a newer one of its design came. */
 interface Replaced {
   readonly event: Resize;
@@ -134,7 +137,8 @@ export function useBinResizedListener(): void {
       updateBin: (id, to) => updateBinRef.current(id, to),
     });
     const lastSizes = new Map<string, SyncableDimensions>();
-    const refusals = new Map<string, Refusal>();
+    // By the resizes that came before the answer: they start from the refused size.
+    const refusals = new WeakMap<Resize, Refusal>();
     // Until a resize is saved, the registry has the size from before it, so the next
     // resize of the same bin takes its turn from here.
     const turns = new Map<Resize, boolean | undefined>();
@@ -164,14 +168,7 @@ export function useBinResizedListener(): void {
       const { params: shownBefore } = useDesignerStore.getState();
       const last = lastSizes.get(linkedDesignId);
       const { previousDimensions: from } = event;
-      const unsaved = [...turns]
-        .filter(
-          ([other]) =>
-            other.binId === event.binId &&
-            other.linkedDesignId === linkedDesignId &&
-            other.layoutId === event.layoutId
-        )
-        .at(-1);
+      const unsaved = [...turns].filter(([other]) => isOfSameBin(other, event)).at(-1);
       // The bin can have been turned since then, and none stands turned on a square.
       const standsSince = (was: boolean, then: SyncableDimensions): boolean =>
         from.width !== from.depth && turnedSince(was, then, from);
@@ -307,8 +304,7 @@ export function useBinResizedListener(): void {
         undone &&
         ((params: BinParams) => acrossStored(params, undone, restored.direction, design.overrides));
       const before = inAxes(event.previousDimensions);
-      const ownBin = `${event.layoutId}:${binId}:${linkedDesignId}`;
-      const refusal = refusals.get(ownBin);
+      const refusal = refusals.get(event);
       const isAfterRefusal = refusal !== undefined && isSameValue(refusal.size, before);
       const was = isAfterRefusal ? refusal.was : before;
       const newDimensions = takenBack
@@ -322,7 +318,13 @@ export function useBinResizedListener(): void {
         (!restored && refusedBySupport(newDimensions, footprints))
       ) {
         forget();
-        if (!restored) refusals.set(ownBin, { size: asked, was });
+        if (!restored) {
+          for (const other of turns.keys()) {
+            if (other !== event && isOfSameBin(other, event)) {
+              refusals.set(other, { size: asked, was });
+            }
+          }
+        }
         catchUp(base);
         return keepUnsaved();
       }

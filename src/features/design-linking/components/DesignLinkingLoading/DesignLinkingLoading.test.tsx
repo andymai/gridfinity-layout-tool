@@ -717,6 +717,26 @@ describe('a resize of a linked bin while the listeners load', () => {
       expect(sizes()).toEqual(everyBin(5, 2));
     });
 
+    it.each([
+      ['the side that they change', { width: 7 }, [7, 2]],
+      ['the other side', { depth: 3 }, [8, 3]],
+    ])('sees two resizes of a turned bin when the design gets %s', async (_side, saved, size) => {
+      await store(wider({ width: 4 }));
+      useLayoutStore.setState(({ layout }) => ({
+        layout: {
+          ...layout,
+          bins: layout.bins.map((bin) => ({ ...bin, width: gridUnits(2), depth: gridUnits(4) })),
+        },
+      }));
+      await load(async () => {
+        resize('a', { depth: 6 });
+        resize('a', { depth: 8 });
+        await store(wider({ width: 4, ...saved }));
+      });
+
+      expect(await stored()).toEqual(size);
+    });
+
     it('leaves a bin alone that was unlinked since', async () => {
       await store(wider());
       await load(() => {
@@ -732,6 +752,25 @@ describe('a resize of a linked bin while the listeners load', () => {
           [5, 3],
         ])
       );
+    });
+
+    it('keeps a later resize to the size from before at its redo', async () => {
+      await store(wider());
+      await load(() => resize('a', { depth: 3 }));
+      await waitFor(() => expect(sizes()).toEqual(everyBin(5, 3)));
+      await act(async () => resize('b', { width: 2 }));
+      await act(settleDesignSaves);
+      for (const [way, width, depth] of [
+        ['undo', 5, 3],
+        ['undo', 5, 2],
+        ['redo', 5, 3],
+        ['redo', 2, 3],
+      ] as const) {
+        await act(async () => useHistoryStore.getState()[way]());
+        await act(settleDesignSaves);
+        expect(await stored()).toEqual([width, depth]);
+        expect(sizes()).toEqual(everyBin(width, depth));
+      }
     });
 
     it('adds up several resizes', async () => {
@@ -915,6 +954,30 @@ describe('a resize of a linked bin while the listeners load', () => {
         );
       }
     );
+
+    it('takes the way back from a size that it refused before', async () => {
+      await store(wider({ width: 2, ...withPattern }));
+      useLayoutStore.setState(({ layout }) => ({
+        layout: {
+          ...layout,
+          bins: layout.bins.map((bin, i) => ({ ...bin, x: gridUnits(0), y: gridUnits(i * 10) })),
+        },
+      }));
+      await load(() => {});
+      const resized = async (width: number): Promise<void> => {
+        await act(async () => resize('a', { width }));
+        await act(settleDesignSaves);
+      };
+      await resized(17);
+      expect(await stored()).toEqual([2, 2]);
+      await store(wider({ width: 2 }));
+      await resized(17);
+      expect(await stored()).toEqual([17, 2]);
+      await resized(2);
+
+      expect(await stored()).toEqual([2, 2]);
+      expect(sizes()).toEqual(everyBin(2, 2));
+    });
 
     it('leaves a refused size to a bin that was unlinked since', async () => {
       await store(wider(withPattern));

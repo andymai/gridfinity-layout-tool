@@ -185,7 +185,7 @@ export function currentUndoStep(): number | undefined {
 }
 
 /** Makes in a layout from after a step the changes of bins that the step now has too. */
-function lateChanges(before: Layout, after: Layout): (layout: Layout) => Layout {
+function lateChanges(before: Layout, after: Layout): (layout: Layout, isUndone: boolean) => Layout {
   const old = new Map(before.bins.map((bin) => [bin.id, bin]));
   const changes = new Map(
     after.bins.flatMap((now) => {
@@ -193,7 +193,9 @@ function lateChanges(before: Layout, after: Layout): (layout: Layout) => Layout 
       return was === undefined || was === now ? [] : [[now.id, { was, now }] as const];
     })
   );
-  return (layout) => {
+  // Redo goes on from the layout of now, so a value that comes back after another was set again.
+  const setByRedo = new Set<string>();
+  return (layout, isUndone) => {
     if (!layout.bins.some((bin) => changes.has(bin.id))) return layout;
     const bins = layout.bins.map((bin): Bin => {
       const change = changes.get(bin.id);
@@ -202,8 +204,12 @@ function lateChanges(before: Layout, after: Layout): (layout: Layout) => Layout 
       const next = { ...bin };
       const keys = new Set([...Object.keys(was), ...Object.keys(now)]) as Set<keyof Bin>;
       for (const key of keys) {
+        if (isSameValue(was[key], now[key])) continue;
+        const field = `${bin.id}:${key}`;
         // A later step that set the same field keeps its own value.
-        if (!isSameValue(was[key], now[key]) && isSameValue(bin[key], was[key])) {
+        if (!isSameValue(bin[key], was[key])) {
+          if (isUndone) setByRedo.add(field);
+        } else if (!setByRedo.has(field)) {
           Object.assign(next, { [key]: now[key] });
         }
       }

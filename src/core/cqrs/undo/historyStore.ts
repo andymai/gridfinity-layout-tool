@@ -121,8 +121,9 @@ interface HistoryState {
   /**
    * Changes the layouts that the history holds from after `step`, for an effect
    * of that step that came late. A step that the limit trimmed is before them all.
+   * `amend` gets them in the order of their steps, first those that undo goes back to.
    */
-  amendAfter: (step: number, amend: (layout: Layout) => Layout) => void;
+  amendAfter: (step: number, amend: (layout: Layout, isUndone: boolean) => Layout) => void;
   /** The same for each layout that undo can go back to, for an undo that could not be kept. */
   amendPast: (amend: (layout: Layout) => Layout) => void;
   clear: () => void;
@@ -270,8 +271,12 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     const undone = future.findIndex((entry) => entry.step === step);
     // An entry of the past holds the layout from before its step, and one of the future from after it.
     set({
-      past: past.map((entry, i) => (i > done && undone < 0 ? amendEntry(entry, amend) : entry)),
-      future: future.map((entry, i) => (i >= undone ? amendEntry(entry, amend) : entry)),
+      past: past.map((entry, i) =>
+        i > done && undone < 0 ? amendEntry(entry, (layout) => amend(layout, false)) : entry
+      ),
+      future: future.map((entry, i) =>
+        i >= undone ? amendEntry(entry, (layout) => amend(layout, true)) : entry
+      ),
     });
   },
 

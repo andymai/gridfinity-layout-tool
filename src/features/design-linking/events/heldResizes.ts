@@ -16,6 +16,8 @@ export interface HeldResize {
 
 interface Held extends HeldResize {
   readonly design: LinkedSlantFacts | undefined;
+  /** The bin stood a quarter turn from its design before the resize. */
+  readonly turned: boolean;
 }
 
 // Outside React: the user can go to the designer and back before the listener's file is there.
@@ -35,7 +37,8 @@ export function holdResizes(): void {
   const offResized = onSyncEvent<BinResizedEvent>('bin-resized', (event) => {
     const { activeLayoutId: layoutId } = useLayoutStore.getState();
     const design = linkedDesignFacts(event.linkedDesignId);
-    held.push({ event, step: currentUndoStep(), layoutId, design });
+    const turned = standsTurned(event, layoutId, design);
+    held.push({ event, step: currentUndoStep(), layoutId, design, turned });
   });
   const offRestored = eventBus.subscribe('layout.restored', ({ payload }) => {
     if (payload.step === undefined) return;
@@ -54,17 +57,34 @@ export const isHeldUndone = ({ step }: HeldResize): boolean =>
 const heightOf = ({ height, itemHeight }: LinkedSlantFacts): number | undefined =>
   height ?? itemHeight;
 
+function standsTurned(
+  { binId, linkedDesignId, previousDimensions: from }: BinResizedEvent,
+  layoutId: LayoutId | null,
+  design: LinkedSlantFacts | undefined
+): boolean {
+  // The design does not have the size of an earlier held resize, so the turn goes on from that one.
+  const last = held
+    .filter(
+      (other) =>
+        other.event.binId === binId &&
+        other.event.linkedDesignId === linkedDesignId &&
+        other.layoutId === layoutId
+    )
+    .at(-1);
+  if (!last)
+    return isTurnedPlacement(from, { width: design?.width ?? 0, depth: design?.depth ?? 0 });
+  if (from.width === from.depth) return false;
+  return isTurnedPlacement(from, last.event.newDimensions) ? !last.turned : last.turned;
+}
+
 /** A side that the design got since, for example in the designer, wins over a held resize of it. */
-function isCurrent({ event, design }: Held): boolean {
+function isCurrent({ event, design, turned }: Held): boolean {
   // The registry can get to know a design after the resize.
   if (design === undefined) return true;
   const now = linkedDesignFacts(event.linkedDesignId);
   if (now === undefined) return false;
   const { previousDimensions: from, newDimensions: to } = event;
-  const { width = 0, depth = 0 } = design;
-  const [across, along] = isTurnedPlacement(from, { width, depth })
-    ? (['depth', 'width'] as const)
-    : (['width', 'depth'] as const);
+  const [across, along] = turned ? (['depth', 'width'] as const) : (['width', 'depth'] as const);
   return (
     (from.width === to.width || now[across] === design[across]) &&
     (from.depth === to.depth || now[along] === design[along]) &&

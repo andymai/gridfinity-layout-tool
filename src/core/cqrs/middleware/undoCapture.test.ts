@@ -540,4 +540,48 @@ describe('joinUndoStep', () => {
     expect(widthsOf(useHistoryStore.getState().future)).toEqual([[3, 3]]);
     expect(widthsOf(useHistoryStore.getState().past)).toEqual([[2, 2]]);
   });
+
+  it('completes a later step that is back on the value that the layout has now', () => {
+    useLayoutStore.setState({ layout: withBins(2, 2) });
+    undoCaptureMiddleware(createTestCommand(), setWidth('bin-0', 3));
+    const step = currentUndoStep();
+    undoCaptureMiddleware(createTestCommand(), setWidth('bin-1', 5));
+    undoCaptureMiddleware(createTestCommand(), setWidth('bin-1', 2));
+    undoCaptureMiddleware(createTestCommand(), setWidth('bin-0', 6));
+
+    joinUndoStep(step, () => {
+      undoCaptureMiddleware(createTestCommand(), setWidth('bin-1', 4));
+    });
+
+    expect(widthsOf(useHistoryStore.getState().past)).toEqual([
+      [2, 2],
+      [3, 4],
+      [3, 5],
+      [3, 4],
+    ]);
+  });
+
+  it('keeps a redo that sets the value from before its step again', () => {
+    useLayoutStore.setState({ layout: withBins(2, 2) });
+    const step = 1;
+    useHistoryStore.setState({
+      past: [],
+      future: [withBins(5, 2), withBins(5, 3), withBins(2, 3)].map((layout, i) => ({
+        layout,
+        step: step + i,
+        commandType: 'bin.update',
+      })),
+    });
+
+    joinUndoStep(step, () => {
+      undoCaptureMiddleware(createTestCommand(), setWidth('bin-0', 4));
+      undoCaptureMiddleware(createTestCommand(), setWidth('bin-1', 4));
+    });
+
+    expect(widthsOf(useHistoryStore.getState().future)).toEqual([
+      [5, 4],
+      [5, 3],
+      [2, 3],
+    ]);
+  });
 });
