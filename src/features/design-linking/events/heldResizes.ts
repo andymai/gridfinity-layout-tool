@@ -1,72 +1,24 @@
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import type { HistoryEntry } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
-import type { Bin, BinId, DesignId } from '@/core/types';
+import { binId } from '@/core/types';
 import { onSyncEvent } from '@/shared/events/syncEventBus';
 import type { BinResizedEvent } from '@/shared/events/syncEventBus';
-import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
 import type { LinkedSlantFacts } from '@/shared/utils/linkedDesignFacts';
-import { hasDesignSize } from '@/shared/utils/placementTurn';
 
-type Size = BinResizedEvent['newDimensions'];
-
-interface Wait {
-  readonly stop: () => void;
-  /** The open layout's bins when the wait began, or when that layout opened. */
-  bins: readonly Bin[];
-  /** The resizes in the open layout. */
-  resizes: readonly BinResizedEvent[];
-  /** What is left of the resizes in the layouts that closed. */
-  closed: readonly BinResizedEvent[];
-  /** Each design as it was at the newest resize of one of its bins. */
-  readonly designs: Map<DesignId, LinkedSlantFacts | undefined>;
+interface HeldResize {
+  event: BinResizedEvent;
+  /** Its undo step. None when the layout refused the resize. */
+  step: HistoryEntry | undefined;
+  undone: boolean;
+  /** The design as it was at the resize. */
+  readonly design: LinkedSlantFacts | undefined;
 }
 
-// Outside React: the user can go to the designer and back before the file is there.
-let wait: Wait | null = null;
-
-const sizeOf = ({ width, depth, height }: Size): Size => ({ width, depth, height });
-
-/**
- * One resize for each bin, from its first size to the one it has now. The
- * layout is asked, not the events, because an undo sends none.
- */
-function netResizes({ bins, resizes }: Wait, now: readonly Bin[]): readonly BinResizedEvent[] {
-  const before = new Map<BinId, Size>(bins.map((bin) => [bin.id, bin]));
-  const resized = new Set<BinId>();
-  for (const { binId, previousDimensions } of resizes) {
-    if (!resized.has(binId)) before.set(binId, previousDimensions);
-    // Last in the order of its newest resize, which wins over another bin's.
-    resized.delete(binId);
-    resized.add(binId);
-  }
-  const standing = new Map(now.map((bin) => [bin.id, bin]));
-  const net = (id: BinId, design: DesignId): BinResizedEvent[] => {
-    const bin = standing.get(id);
-    const first = before.get(id);
-    if (bin?.linkedDesignId !== design || !sizedByLinkedDesign(bin) || first === undefined)
-      return [];
-    if (hasDesignSize(bin, first)) return [];
-    // A bin that was turned since stands across the size that its design gets.
-    const asked = resizes.findLast(
-      ({ binId, newDimensions }) => binId === id && hasDesignSize(bin, newDimensions)
-    );
-    return [
-      {
-        type: 'bin-resized',
-        binId: id,
-        linkedDesignId: design,
-        newDimensions: asked?.newDimensions ?? sizeOf(bin),
-        previousDimensions: sizeOf(first),
-      },
-    ];
-  };
-  return [...new Set(resizes.map(({ linkedDesignId }) => linkedDesignId))].flatMap((design) => {
-    const named = [...resized].flatMap((id) => net(id, design));
-    if (named.length > 0) return named;
-    // A drag names only the first bin of its design, which the layout can refuse.
-    return now.flatMap(({ id }) => net(id, design)).slice(0, 1);
-  });
-}
+// Outside React: the user can go to the designer and back before the listener's file is there.
+let held: HeldResize[] = [];
+let stop: (() => void) | null = null;
 
 /**
  * Holds every resize until {@link takeHeldResizes}.
@@ -76,51 +28,80 @@ function netResizes({ bins, resizes }: Wait, now: readonly Bin[]): readonly BinR
  * the hold, an earlier resize would go back to the old size.
  */
 export function holdResizes(): void {
-  if (wait !== null) return;
-  const { bins } = useLayoutStore.getState().layout;
+  if (stop !== null) return;
+  // A resize sends its event and makes its undo step in one task, in either order.
+  let made: HistoryEntry | undefined;
+
   const offResized = onSyncEvent<BinResizedEvent>('bin-resized', (event) => {
-    holding.designs.set(event.linkedDesignId, linkedDesignFacts(event.linkedDesignId));
-    holding.resizes = [...holding.resizes, event];
+    const design = linkedDesignFacts(event.linkedDesignId);
+    const resize: HeldResize = { event, step: made, undone: false, design };
+    held.push(resize);
+    queueMicrotask(() => {
+      resize.step ??= made;
+    });
   });
-  const offLayout = useLayoutStore.subscribe((state, previous) => {
-    if (state.activeLayoutId === previous.activeLayoutId) return;
-    holding.closed = [...holding.closed, ...netResizes(holding, previous.layout.bins)];
-    holding.bins = state.layout.bins;
-    holding.resizes = [];
-  });
-  const holding: Wait = {
-    stop: () => {
-      offResized();
-      offLayout();
-    },
-    bins,
-    resizes: [],
-    closed: [],
-    designs: new Map(),
+
+  // Undo and redo each put a new entry in the place of the one they take.
+  const follow = (from: HistoryEntry | undefined, to: HistoryEntry, undone: boolean): void => {
+    for (const resize of held) {
+      if (resize.step === undefined || resize.step !== from) continue;
+      resize.step = to;
+      resize.undone = undone;
+    }
   };
-  wait = holding;
+  const offHistory = useHistoryStore.subscribe(({ past, future }, before) => {
+    const newest = past.at(-1);
+    if (future.length > before.future.length) {
+      follow(before.past.at(-1), future[0], true);
+    } else if (newest !== undefined && !before.past.includes(newest)) {
+      // Only the entry of a redo has the layout that is still on screen.
+      if (newest.layout === useLayoutStore.getState().layout) {
+        follow(before.future[0], newest, false);
+        return;
+      }
+      made = newest;
+      queueMicrotask(() => {
+        made = undefined;
+      });
+    }
+  });
+
+  // A copy of a layout has the same bin ids, and its bins did not get these sizes.
+  const offLayout = useLayoutStore.subscribe(({ activeLayoutId }, before) => {
+    if (activeLayoutId === before.activeLayoutId) return;
+    for (const resize of held) {
+      const closed = binId(`${before.activeLayoutId}:${resize.event.binId}`);
+      resize.event = { ...resize.event, binId: closed };
+    }
+  });
+
+  stop = () => {
+    offResized();
+    offHistory();
+    offLayout();
+  };
 }
 
-/** Leaves out a resize whose design got another size since, as in the designer. */
+/** Leaves out a resize that was undone, or whose design got another size since. */
 export function heldResizes(): readonly BinResizedEvent[] {
-  if (wait === null) return [];
-  const { closed, designs } = wait;
-  return [...closed, ...netResizes(wait, useLayoutStore.getState().layout.bins)].filter(
-    ({ linkedDesignId }) => {
-      const before = designs.get(linkedDesignId);
-      const now = linkedDesignFacts(linkedDesignId);
+  return held
+    .filter(({ event, step, undone, design }) => {
+      const now = linkedDesignFacts(event.linkedDesignId);
       return (
-        now?.width === before?.width &&
-        now?.depth === before?.depth &&
-        now?.height === before?.height
+        step !== undefined &&
+        !undone &&
+        now?.width === design?.width &&
+        now?.depth === design?.depth &&
+        now?.height === design?.height
       );
-    }
-  );
+    })
+    .map(({ event }) => event);
 }
 
 export function takeHeldResizes(): readonly BinResizedEvent[] {
   const resizes = heldResizes();
-  wait?.stop();
-  wait = null;
+  stop?.();
+  stop = null;
+  held = [];
   return resizes;
 }
