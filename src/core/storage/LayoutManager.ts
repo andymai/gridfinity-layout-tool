@@ -109,35 +109,6 @@ export interface DuplicateResult extends SaveResult {
 // Re-export computePreview from its own module (extracted to break
 // circular dependency with SnapshotService)
 export { computePreview } from './preview';
-/**
- * Save library to IndexedDB.
- * Use this from async callers that can await the result.
- */
-async function saveLibraryAsync(library: LayoutLibrary): Promise<Result<void, StorageError>> {
-  const result = await tryCatchAsync(
-    () => indexedDB.saveLibraryIndex(library),
-    (error) => classifyStorageError(error, 'indexedDB')
-  );
-
-  if (isErr(result)) return result;
-  notifyLibraryChanged();
-  return ok(undefined);
-}
-
-/**
- * Save library to IndexedDB in the background (fire-and-forget).
- * Use this from sync callers that cannot await. Falls back silently on error.
- */
-function saveLibraryFireAndForget(library: LayoutLibrary): void {
-  indexedDB
-    .saveLibraryIndex(library)
-    .then(() => {
-      notifyLibraryChanged();
-    })
-    .catch((error: unknown) => {
-      console.warn('[LayoutManager] Background library save failed:', error);
-    });
-}
 
 /**
  * Save layout to storage (IndexedDB + localStorage).
@@ -482,17 +453,17 @@ export async function deleteLayoutWithEntry(
     newActiveId = activeLayoutId;
   }
 
-  const updatedLibrary: LayoutLibrary = {
-    ...library,
-    activeLayoutId,
-    entries: remainingEntries,
-  };
-
   // Save the updated library BEFORE deleting the blob. If the library save
   // fails, the blob is still intact and the library still references it, so
   // the user can retry cleanly. The reverse ordering (blob first) leaves the
   // library pointing to a deleted blob if the library save fails.
-  const librarySaveResult = await saveLibraryAsync(updatedLibrary);
+  const librarySaveResult = await saveLibraryOverStored(
+    { ...library, activeLayoutId },
+    (current) => ({
+      ...current,
+      entries: current.entries.filter((e) => e.id !== layoutId),
+    })
+  );
   if (isErr(librarySaveResult)) {
     return librarySaveResult;
   }
@@ -518,7 +489,7 @@ export async function deleteLayoutWithEntry(
   });
 
   return ok({
-    library: updatedLibrary,
+    library: librarySaveResult.value,
     newActiveId,
   });
 }
@@ -648,28 +619,45 @@ export async function switchActiveLayout(
 }
 
 /**
- * Rename a layout entry atomically.
+ * Rename a layout entry on the stored index.
+ *
+ * An entry that another tab saved after `library` was read stays as it is. With
+ * the time of the rename on it, an older copy of the layout would pass the check
+ * of {@link saveLayoutWithMetadata} and undo that save.
+ *
+ * A failed write is logged and is no error: the result is then `library` with
+ * the new name, for a later save to store.
  *
  * @param layoutId - Layout ID to rename
  * @param newName - New name for the layout
  * @param library - Current library state
+ * @param modifiedAt - The time of the rename, for a caller that looks for it in the result
  */
-export function renameLayoutEntry(
+export async function renameLayoutEntry(
   layoutId: string,
   newName: string,
-  library: LayoutLibrary
-): Result<LayoutLibrary, StorageError> {
+  library: LayoutLibrary,
+  modifiedAt?: number
+): Promise<Result<LayoutLibrary, StorageError>> {
   const found = findLibraryEntry(library, layoutId);
   if (!found) {
     return err(storageNotFound(getLayoutStorageKey(layoutId)));
   }
 
-  const updatedLibrary = updateLibraryEntryAtIndex(library, found.index, {
+  const base = found.entry.modifiedAt;
+  const renamed = {
     name: newName.slice(0, CONSTRAINTS.NAME_MAX_LENGTH),
-    modifiedAt: stampAfter(found.entry.modifiedAt),
+    modifiedAt: modifiedAt ?? stampAfter(base),
+  };
+  const rename = (current: LayoutLibrary): LayoutLibrary => ({
+    ...current,
+    entries: current.entries.map((entry) =>
+      entry.id === layoutId && entry.modifiedAt === base ? { ...entry, ...renamed } : entry
+    ),
   });
 
-  saveLibraryFireAndForget(updatedLibrary);
-
-  return ok(updatedLibrary);
+  const written = await saveLibraryOverStored(library, rename);
+  if (isOk(written)) return written;
+  console.warn('[LayoutManager] Background library save failed:', written.error);
+  return ok(rename(library));
 }

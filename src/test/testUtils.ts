@@ -625,7 +625,7 @@ export function createStorageMock() {
           const updatedEntries = library.entries.map((e: { id: string; name: string }) =>
             e.id === layoutId ? { ...e, name: newName, modifiedAt: Date.now() } : e
           );
-          return { ok: true, value: { ...library, entries: updatedEntries } };
+          return Promise.resolve({ ok: true, value: { ...library, entries: updatedEntries } });
         }
       ),
     computePreview: vi.fn(() => mockPreview),

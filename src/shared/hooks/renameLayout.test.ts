@@ -8,15 +8,18 @@ import {
 } from '@/core/storage';
 import type * as Storage from '@/core/storage';
 import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
-import { clearAllData } from '@/core/storage/backends/indexedDB';
+import * as indexedDb from '@/core/storage/backends/indexedDB';
+import { saveOpenLayout } from '@/core/store';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { isErr, isOk } from '@/core/result';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
-import { expectOk, resetAllStores } from '@/test/testUtils';
+import { expectErr, expectOk, resetAllStores } from '@/test/testUtils';
 import { renameLibraryLayout } from './renameLayout';
+
+const { clearAllData } = indexedDb;
 
 const afterLoad: { run: (() => Promise<void>) | null } = { run: null };
 
@@ -167,5 +170,77 @@ describe('renameLibraryLayout', () => {
     await seed('Workbench drawer');
     const result = await renameLibraryLayout(toLayoutId('gone'), 'X', { setName: vi.fn() });
     expect(isErr(result)).toBe(true);
+  });
+
+  it('renames the open layout also when its entry cannot be stored', async () => {
+    const [open] = await seed('Workbench drawer');
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(indexedDb, 'updateLibraryIndex').mockRejectedValueOnce(new Error('Storage full'));
+    expect(expectOk(await renameLibraryLayout(open, 'Garage drawer', layoutCommands))).toBe(true);
+    vi.restoreAllMocks();
+    expect(entryName(open)).toBe('Garage drawer');
+    expect(useLayoutStore.getState().layout.name).toBe('Garage drawer');
+  });
+
+  describe('when another tab stored something that this tab has not read', () => {
+    let open: LayoutId;
+    let other: LayoutId;
+    /** What both tabs read last. */
+    let read: LayoutLibrary;
+    let changes: string[];
+    let stop: () => void;
+
+    beforeEach(async () => {
+      [open, other] = await seed('Workbench drawer', 'Desk');
+      read = useLibraryStore.getState().library;
+      changes = [];
+      stop = layoutAdapter.subscribe(({ kind, id }) => changes.push(`${kind} ${id}`));
+    });
+
+    afterEach(() => stop());
+
+    const names = (library: LayoutLibrary | null) => library?.entries.map(({ name }) => name);
+    const openEntry = () => useLibraryStore.getState().getEntry(open);
+
+    it('keeps its new layout, and shows the name of the open one at once', async () => {
+      expectOk(await createLayoutEntry(namedLayout('Shelf'), read));
+
+      const renaming = renameLibraryLayout(open, 'Garage drawer', layoutCommands);
+      expect(entryName(open)).toBe('Garage drawer');
+      expect(useLayoutStore.getState().layout.name).toBe('Garage drawer');
+      expectOk(await renaming);
+
+      const stored = await loadLibraryAsync();
+      expect(names(stored)).toEqual(['Garage drawer', 'Desk', 'Shelf']);
+      expect(useLibraryStore.getState().library).toEqual(stored);
+      expect(changes).toEqual([`put ${open}`]);
+    });
+
+    it('lets the save after a rename of the open layout through', async () => {
+      expectOk(await createLayoutEntry(namedLayout('Shelf'), read));
+      expectOk(await renameLibraryLayout(open, 'Garage drawer', layoutCommands));
+      expectOk(await saveOpenLayout());
+      expect((await loadLayoutAsync(open))?.name).toBe('Garage drawer');
+      expect(names(await loadLibraryAsync())).toEqual(['Garage drawer', 'Desk', 'Shelf']);
+    });
+
+    it.each([
+      ['the open layout', () => ({ renamed: open, sent: [] })],
+      ['another layout', () => ({ renamed: other, sent: [`put ${other}`] })],
+    ])('keeps its later save of the open layout after a rename of %s', async (_, layout) => {
+      const { renamed, sent } = layout();
+      const theirs = expectOk(
+        await saveLayoutWithMetadata(open, namedLayout('Edited there'), read)
+      );
+
+      expectOk(await renameLibraryLayout(renamed, 'Garage drawer', layoutCommands));
+      layoutCommands.setName('Edited here');
+
+      expect(expectErr(await saveOpenLayout()).code).toBe('STORAGE_NEWER_COPY');
+      expect((await loadLayoutAsync(open))?.name).toBe('Edited there');
+      expect((await loadLibraryAsync())?.entries[0]).toEqual(theirs.entry);
+      expect(openEntry()?.modifiedAt).not.toBe(theirs.entry.modifiedAt);
+      expect(changes).toEqual(sent);
+    });
   });
 });

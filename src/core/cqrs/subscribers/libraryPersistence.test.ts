@@ -4,23 +4,12 @@ import type { EventBus } from '../bus/eventBus';
 import type { DomainEvent } from '../events';
 import { eventId, correlationId, commandId } from '../types';
 import { useLibraryStore } from '@/core/store/library';
-import { layoutId, gridUnits, heightUnits } from '@/core/types';
-import type { LayoutLibrary, CloudShareInfo } from '@/core/types';
+import { layoutId } from '@/core/types';
+import type { CloudShareInfo, LayoutId, LayoutLibrary } from '@/core/types';
 import { connectLibraryPersistence } from './libraryPersistence';
-import { ok } from '@/core/result';
-import { resetLibraryStore } from '@/test/testUtils';
-
-import type * as StorageModule from '@/core/storage';
-
-vi.mock('@/core/storage', async () => {
-  const actual = await vi.importActual<typeof StorageModule>('@/core/storage');
-  return {
-    ...actual,
-    saveLibrary: vi.fn(() => Promise.resolve(ok(undefined))),
-  };
-});
-
-import { saveLibrary } from '@/core/storage';
+import { createLayoutEntry, loadLibraryAsync, saveLayoutWithMetadata } from '@/core/storage';
+import * as indexedDb from '@/core/storage/backends/indexedDB';
+import { createTestLayout, expectOk, resetLibraryStore } from '@/test/testUtils';
 
 function makeEvent<T extends DomainEvent['type']>(
   type: T,
@@ -50,116 +39,125 @@ function makeShareInfo(): CloudShareInfo {
   };
 }
 
-function seedLibraryWithEntry(entryId: string, withCloudShare = false): LayoutLibrary {
-  const library: LayoutLibrary = {
-    version: '1.0',
-    activeLayoutId: layoutId(entryId),
-    settings: {},
-    entries: [
-      {
-        id: layoutId(entryId),
-        name: 'Test',
-        createdAt: Date.now(),
-        modifiedAt: Date.now(),
-        preview: {
-          drawerWidth: gridUnits(10),
-          drawerDepth: gridUnits(8),
-          drawerHeight: heightUnits(12),
-          binCount: 0,
-          layerCount: 1,
-        },
-        ...(withCloudShare ? { cloudShare: makeShareInfo() } : {}),
-      },
-    ],
-  };
-  useLibraryStore.setState({ library, isLoaded: true });
-  return library;
-}
-
 describe('libraryPersistence subscriber', () => {
   let bus: EventBus;
   let unsubscribe: () => void;
+  let id: LayoutId;
+  /** What this tab read last: one layout. */
+  let read: LayoutLibrary;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     resetLibraryStore();
+    await indexedDb.clearAllData();
+    const { library } = useLibraryStore.getState();
+    const created = expectOk(
+      await createLayoutEntry(createTestLayout(), { ...library, entries: [] }, { activate: true })
+    );
+    id = layoutId(created.layoutId);
+    read = created.library;
+    useLibraryStore.setState({ library: read, isLoaded: true });
     bus = createEventBus();
     unsubscribe = connectLibraryPersistence(bus);
-    vi.mocked(saveLibrary).mockClear();
   });
 
   afterEach(() => {
     unsubscribe();
     bus.clear();
     resetLibraryStore();
+    vi.restoreAllMocks();
   });
 
-  it('persists library when library.cloudShareUpdated fires', () => {
-    seedLibraryWithEntry('layout-1', true);
+  /** As the command does: the store has the share before the event is published. */
+  function share(shareInfo: CloudShareInfo): void {
+    useLibraryStore.getState().setCloudShare(id, shareInfo);
+    bus.publish(makeEvent('library.cloudShareUpdated', { layoutId: id, shareInfo }));
+  }
 
-    bus.publish(
-      makeEvent('library.cloudShareUpdated', {
-        layoutId: layoutId('layout-1'),
-        shareInfo: makeShareInfo(),
-      })
-    );
+  function unshare(): void {
+    useLibraryStore.getState().clearCloudShare(id);
+    bus.publish(makeEvent('library.cloudShareCleared', { layoutId: id }));
+  }
 
-    expect(saveLibrary).toHaveBeenCalledTimes(1);
-    const snapshot = vi.mocked(saveLibrary).mock.calls[0][0];
-    expect(snapshot.entries[0].cloudShare).toBeDefined();
+  const storedEntry = async (of: string = id) =>
+    (await loadLibraryAsync())?.entries.find((entry) => entry.id === of);
+
+  it('stores the share when library.cloudShareUpdated fires', async () => {
+    const shareInfo = makeShareInfo();
+    share(shareInfo);
+    await vi.waitFor(async () => expect((await storedEntry())?.cloudShare).toEqual(shareInfo));
+    expect(await loadLibraryAsync()).toEqual(useLibraryStore.getState().library);
   });
 
-  it('persists library when library.cloudShareCleared fires', () => {
-    seedLibraryWithEntry('layout-1', false);
-
-    bus.publish(
-      makeEvent('library.cloudShareCleared', {
-        layoutId: layoutId('layout-1'),
-      })
-    );
-
-    expect(saveLibrary).toHaveBeenCalledTimes(1);
+  it('removes the stored share when library.cloudShareCleared fires', async () => {
+    share(makeShareInfo());
+    await vi.waitFor(async () => expect((await storedEntry())?.cloudShare).toBeDefined());
+    unshare();
+    await vi.waitFor(async () => expect((await storedEntry())?.cloudShare).toBeUndefined());
   });
 
-  it('does not persist for unrelated events', () => {
-    seedLibraryWithEntry('layout-1', false);
-
-    bus.publish(
-      makeEvent('library.entryCreated', {
-        layoutId: layoutId('layout-2'),
-        name: 'Another',
-      })
-    );
-
-    expect(saveLibrary).not.toHaveBeenCalled();
+  it('stores the last of two changes that come one after the other', async () => {
+    share(makeShareInfo());
+    unshare();
+    share({ ...makeShareInfo(), id: 'share-2' });
+    await vi.waitFor(async () => expect((await storedEntry())?.cloudShare?.id).toBe('share-2'));
   });
 
-  it('detaches via structuredClone before saving (no Immer proxy leak)', () => {
-    // Mutate the store after the subscriber fires; the snapshot passed to
-    // saveLibrary should reflect the state at the moment of the event, and
-    // must not be a live reference to the store.
-    seedLibraryWithEntry('layout-1', true);
+  it('keeps a layout that another tab made, with the share or without it', async () => {
+    const added = expectOk(await createLayoutEntry(createTestLayout({ name: 'Theirs' }), read));
 
-    bus.publish(
-      makeEvent('library.cloudShareUpdated', {
-        layoutId: layoutId('layout-1'),
-        shareInfo: makeShareInfo(),
-      })
-    );
+    share(makeShareInfo());
+    await vi.waitFor(async () => expect((await storedEntry())?.cloudShare).toBeDefined());
+    expect(await storedEntry(added.layoutId)).toEqual(added.entry);
 
-    const snapshot = vi.mocked(saveLibrary).mock.calls[0][0];
-    expect(snapshot).not.toBe(useLibraryStore.getState().library);
+    unshare();
+    await vi.waitFor(async () => expect((await storedEntry())?.cloudShare).toBeUndefined());
+    expect(await storedEntry(added.layoutId)).toEqual(added.entry);
   });
 
-  it('unsubscribe stops persisting', () => {
-    seedLibraryWithEntry('layout-1', false);
-    unsubscribe();
-
-    bus.publish(
-      makeEvent('library.cloudShareCleared', {
-        layoutId: layoutId('layout-1'),
-      })
+  it('puts the share on a later save of the layout in another tab', async () => {
+    const theirs = expectOk(
+      await saveLayoutWithMetadata(id, createTestLayout({ name: 'Theirs' }), read)
     );
+    const shareInfo = makeShareInfo();
 
-    expect(saveLibrary).not.toHaveBeenCalled();
+    share(shareInfo);
+
+    await vi.waitFor(async () =>
+      expect(await storedEntry()).toEqual({ ...theirs.entry, cloudShare: shareInfo })
+    );
+  });
+
+  it('warns when the share cannot be stored', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(indexedDb, 'updateLibraryIndex').mockRejectedValueOnce(new Error('closed'));
+
+    share(makeShareInfo());
+
+    await vi.waitFor(() =>
+      expect(warn).toHaveBeenCalledWith(
+        '[library] Background save failed:',
+        'STORAGE_UNAVAILABLE',
+        expect.any(String)
+      )
+    );
+  });
+
+  describe('writes nothing', () => {
+    const writes = () => vi.spyOn(indexedDb, 'updateLibraryIndex');
+
+    it('for unrelated events', () => {
+      const write = writes();
+      bus.publish(
+        makeEvent('library.entryCreated', { layoutId: layoutId('layout-2'), name: 'Another' })
+      );
+      expect(write).not.toHaveBeenCalled();
+    });
+
+    it('after it is disconnected', () => {
+      const write = writes();
+      unsubscribe();
+      share(makeShareInfo());
+      expect(write).not.toHaveBeenCalled();
+    });
   });
 });

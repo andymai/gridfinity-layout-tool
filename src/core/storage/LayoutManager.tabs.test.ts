@@ -1,6 +1,8 @@
 import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   createLayoutEntry,
+  deleteLayoutWithEntry,
+  renameLayoutEntry,
   savePulledLayout,
   saveLayoutWithMetadata,
   switchActiveLayout,
@@ -161,6 +163,112 @@ describe('two tabs that save one layout', () => {
 
     expect(second.entry.modifiedAt).toBeGreaterThan(first.entry.modifiedAt);
     expect((await loadLayoutAsync(id))?.name).toBe('Second');
+  });
+});
+
+describe('a rename or a delete in a tab with an older library', () => {
+  let x: string;
+  let y: string;
+  /** What tab A read last: layouts X and Y. */
+  let older: LayoutLibrary;
+
+  beforeEach(async () => {
+    await clearAllData();
+    const tabs = await twoTabsOn('X');
+    const second = expectOk(await createLayoutEntry(named('Y'), tabs.a.library));
+    x = tabs.id;
+    y = second.layoutId;
+    older = second.library;
+  });
+
+  const namesIn = (library: LayoutLibrary | null) => library?.entries.map((entry) => entry.name);
+  const entryOf = (library: LayoutLibrary | null, id: string) =>
+    library?.entries.find((entry) => entry.id === id);
+  const turn = (): Promise<void> => new Promise((done) => setImmediate(done));
+
+  it('renames a layout, and keeps the one that another tab made', async () => {
+    expectOk(await createLayoutEntry(named('Z'), older));
+
+    const renamed = expectOk(await renameLayoutEntry(x, 'X by A', older));
+
+    const stored = await loadLibraryAsync();
+    expect(namesIn(stored)).toEqual(['X by A', 'Y', 'Z']);
+    expect(stored).toEqual(renamed);
+  });
+
+  it('deletes a layout, and keeps the one that another tab made', async () => {
+    expectOk(await createLayoutEntry(named('Z'), older));
+
+    const deleted = expectOk(await deleteLayoutWithEntry(x, older));
+
+    const stored = await loadLibraryAsync();
+    expect(namesIn(stored)).toEqual(['Y', 'Z']);
+    expect(stored).toEqual(deleted.library);
+    expect(stored?.activeLayoutId).toBe(y);
+    expect(deleted.newActiveId).toBe(y);
+  });
+
+  // A turn is one step of the event loop, so the write meets the new layout of
+  // the other tab before, between and after its own steps.
+  describe.each([0, 1, 2, 3, 4, 5, 6])('%i turns after another tab starts a layout', (turns) => {
+    async function whileAnotherTabAdds(write: () => Promise<unknown>): Promise<void> {
+      const adding = createLayoutEntry(named('Z'), older);
+      for (let taken = 0; taken < turns; taken++) await turn();
+      await write();
+      expectOk(await adding);
+    }
+
+    it('a rename keeps that layout', async () => {
+      await whileAnotherTabAdds(() => renameLayoutEntry(x, 'X by A', older));
+      expect(namesIn(await loadLibraryAsync())).toEqual(['X by A', 'Y', 'Z']);
+    });
+
+    it('a delete keeps that layout', async () => {
+      await whileAnotherTabAdds(() => deleteLayoutWithEntry(y, older));
+      expect(namesIn(await loadLibraryAsync())).toContain('Z');
+    });
+  });
+
+  it('keeps the names that two tabs give to two layouts', async () => {
+    await Promise.all([
+      renameLayoutEntry(x, 'X by A', older),
+      renameLayoutEntry(y, 'Y by B', older),
+    ]);
+
+    expect(namesIn(await loadLibraryAsync())).toEqual(['X by A', 'Y by B']);
+  });
+
+  it('does not bring a deleted layout back when another tab saved it later', async () => {
+    expectOk(await saveLayoutWithMetadata(x, named('X by B'), older));
+
+    const deleted = expectOk(await deleteLayoutWithEntry(x, older));
+
+    expect(namesIn(await loadLibraryAsync())).toEqual(['Y']);
+    expect(namesIn(deleted.library)).toEqual(['Y']);
+    expect(await loadLayoutAsync(x)).toBeNull();
+  });
+
+  it('leaves the entry of a later save alone, so an older copy still cannot replace it', async () => {
+    const byB = expectOk(await saveLayoutWithMetadata(x, named('X by B'), older));
+
+    const renamed = expectOk(await renameLayoutEntry(x, 'X by A', older));
+
+    expect(entryOf(await loadLibraryAsync(), x)).toEqual(byB.entry);
+    const refused = expectErr(await saveLayoutWithMetadata(x, named('X by A'), older));
+    expect(refused.code).toBe('STORAGE_NEWER_COPY');
+    expect(entryOf(renamed, x)).toEqual(byB.entry);
+  });
+
+  it('keeps a folder that another tab made', async () => {
+    const inB = expectOk(createFolder(older, 'Garage'));
+    expectOk(await saveLibrary(inB.library));
+
+    expectOk(await renameLayoutEntry(x, 'X by A', older));
+    expectOk(await deleteLayoutWithEntry(y, older));
+
+    const stored = await loadLibraryAsync();
+    expect(stored?.folders).toEqual(inB.library.folders);
+    expect(namesIn(stored)).toEqual(['X by A']);
   });
 });
 

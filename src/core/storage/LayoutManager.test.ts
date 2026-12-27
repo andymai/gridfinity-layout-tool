@@ -574,7 +574,7 @@ describe('deleteLayoutWithEntry', () => {
       createTestEntry('layout-1', 'Layout 1'),
       createTestEntry('layout-2', 'Layout 2'),
     ]);
-    vi.mocked(indexedDBBackend.saveLibraryIndex).mockRejectedValueOnce(new Error('Storage full'));
+    vi.mocked(indexedDBBackend.updateLibraryIndex).mockRejectedValueOnce(new Error('Storage full'));
 
     const result = await deleteLayoutWithEntry('layout-2', library);
 
@@ -858,10 +858,10 @@ describe('renameLayoutEntry', () => {
     resetSaveAsyncMock();
   });
 
-  it('renames layout entry', () => {
+  it('renames layout entry', async () => {
     const library = createTestLibrary([createTestEntry('layout-1', 'Old Name')]);
 
-    const result = renameLayoutEntry('layout-1', 'New Name', library);
+    const result = await renameLayoutEntry('layout-1', 'New Name', library);
 
     const value = expectOk(result);
     expect(value.entries[0].name).toBe('New Name');
@@ -869,22 +869,22 @@ describe('renameLayoutEntry', () => {
 
   // A device whose clock runs fast can stamp a layout ahead of this clock. Sync
   // keeps the later stamp, so a rename here must still sort after it.
-  it('stamps a rename 1 ms after an entry stamped ahead of this clock', () => {
+  it('stamps a rename 1 ms after an entry stamped ahead of this clock', async () => {
     const library = createTestLibrary([createTestEntry('layout-1', 'Test')]);
     const ahead = Date.now() + 5 * 60 * 60 * 1000;
     library.entries[0].modifiedAt = ahead;
 
-    const value = expectOk(renameLayoutEntry('layout-1', 'New', library));
+    const value = expectOk(await renameLayoutEntry('layout-1', 'New', library));
 
     expect(value.entries[0].modifiedAt).toBe(ahead + 1);
   });
 
-  it('updates modifiedAt timestamp', () => {
+  it('updates modifiedAt timestamp', async () => {
     const library = createTestLibrary([createTestEntry('layout-1', 'Test')]);
     library.entries[0].modifiedAt = 1000;
 
     const before = Date.now();
-    const result = renameLayoutEntry('layout-1', 'New Name', library);
+    const result = await renameLayoutEntry('layout-1', 'New Name', library);
     const after = Date.now();
 
     const value = expectOk(result);
@@ -892,43 +892,45 @@ describe('renameLayoutEntry', () => {
     expect(value.entries[0].modifiedAt).toBeLessThanOrEqual(after);
   });
 
-  it('truncates long names to max length', () => {
+  it('truncates long names to max length', async () => {
     const library = createTestLibrary([createTestEntry('layout-1', 'Test')]);
     const longName = 'A'.repeat(200); // Longer than CONSTRAINTS.NAME_MAX_LENGTH
 
-    const result = renameLayoutEntry('layout-1', longName, library);
+    const result = await renameLayoutEntry('layout-1', longName, library);
 
     const value = expectOk(result);
     expect(value.entries[0].name.length).toBeLessThanOrEqual(100);
   });
 
-  it('returns error for non-existent layout', () => {
+  it('returns error for non-existent layout', async () => {
     const library = createTestLibrary([createTestEntry('other', 'Other')]);
 
-    const result = renameLayoutEntry('non-existent', 'New Name', library);
+    const result = await renameLayoutEntry('non-existent', 'New Name', library);
 
     expect(expectErr(result).code).toBe('STORAGE_NOT_FOUND');
   });
 
-  it('saves library after rename', () => {
+  it('saves library after rename', async () => {
     const library = createTestLibrary([createTestEntry('layout-1', 'Old')]);
 
-    renameLayoutEntry('layout-1', 'New', library);
+    await renameLayoutEntry('layout-1', 'New', library);
 
-    expect(indexedDBBackend.saveLibraryIndex).toHaveBeenCalledWith(
+    expect(indexedDBBackend.updateLibraryIndex).toHaveResolvedWith(
       expect.objectContaining({
-        entries: expect.arrayContaining([expect.objectContaining({ name: 'New' })]),
+        entries: [expect.objectContaining({ name: 'New' })],
       })
     );
   });
 
-  it('succeeds even when background library save would fail (fire-and-forget)', () => {
-    vi.mocked(indexedDBBackend.saveLibraryIndex).mockRejectedValueOnce(new Error('Storage full'));
+  it('gives the renamed library, and logs, when the library save fails', async () => {
+    vi.mocked(indexedDBBackend.updateLibraryIndex).mockRejectedValueOnce(new Error('Storage full'));
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const library = createTestLibrary([createTestEntry('layout-1', 'Old')]);
 
-    const result = renameLayoutEntry('layout-1', 'New', library);
+    const result = await renameLayoutEntry('layout-1', 'New', library);
 
-    // Fire-and-forget: sync caller always returns ok
-    expectOk(result);
+    expect(expectOk(result).entries[0].name).toBe('New');
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
   });
 });
