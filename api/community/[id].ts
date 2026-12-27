@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { waitUntil } from '@vercel/functions';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
@@ -6,17 +5,12 @@ import {
   communityDesignKey,
   communityLikesKey,
   communityReportReasonKey,
-  communityViewedKey,
 } from '../_lib/redisKeys.js';
 import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
 import { readOptionalSession } from '../_lib/session.js';
 import { logger } from '../_lib/logger.js';
 import { ErrorCode, methodNotAllowed, rateLimited, sendError } from '../_lib/shared.js';
-import {
-  COMMUNITY_DEDUPE_TTL_SECONDS,
-  communityDedupeBucket,
-  readCommunityDesignBlob,
-} from '../_lib/communityStore.js';
+import { readCommunityDesignBlob } from '../_lib/communityStore.js';
 import type { CommunityHiddenReason } from '../_lib/communityStore.js';
 import { COMMUNITY_REPORT_REASONS } from '../_lib/communityValidation.js';
 import type { CommunityReportReason } from '../_lib/communityValidation.js';
@@ -25,8 +19,8 @@ import {
   designNotFound,
   isPublishedBy,
   moderationStatusOf,
-  COMMUNITY_DEDUPE_MAX_MEMBERS,
 } from '../_lib/communityDesignShared.js';
+import { recordCommunityView } from '../_lib/communityViews.js';
 import { handlePost } from '../_lib/communityDesignActions.js';
 import { handlePut, handleDelete } from '../_lib/communityDesignMutations.js';
 
@@ -77,39 +71,6 @@ async function readTopReportReason(
   return top;
 }
 
-/**
- * Owner-only "views" counter, bumped on public detail GETs of live designs.
- * Dedupes on the hashed caller IP per weekly bucket (GET has no request body,
- * so there is no clientId to pair it with the way open/export do) and shares
- * their cardinality ceiling. Runs after the reply, so it never rejects.
- */
-async function recordCommunityView(redis: Redis, id: string, clientIP: string): Promise<void> {
-  try {
-    const dedupeKey = communityViewedKey(id, communityDedupeBucket(Date.now()));
-    if ((await redis.scard(dedupeKey)) >= COMMUNITY_DEDUPE_MAX_MEMBERS) return;
-    const ipAdded = await redis.sadd(
-      dedupeKey,
-      `ip:${createHash('sha256').update(clientIP).digest('hex').slice(0, 16)}`
-    );
-    if (ipAdded !== 1) return;
-    const pipeline = redis.pipeline();
-    pipeline.expire(dedupeKey, COMMUNITY_DEDUPE_TTL_SECONDS);
-    pipeline.hincrby(communityDesignKey(id), 'views', 1);
-    const results = await pipeline.exec();
-    if (results === null) {
-      throw new Error('Community view pipeline failed: redis connection lost');
-    }
-    for (const [pipelineError] of results) {
-      if (pipelineError) throw pipelineError;
-    }
-  } catch (error) {
-    logger.warn('Community view counter failed', {
-      id,
-      error: error instanceof Error ? error.message : String(error),
-    });
-  }
-}
-
 /** Everything the detail reply needs from the card hash, in one round trip. */
 async function readDetailCard(redis: Redis, id: string) {
   const [status, likes, remixes, exports, opens, views, hiddenReason, coverPhotoUrl] =
@@ -150,16 +111,14 @@ async function handleGet(req: VercelRequest, res: VercelResponse, id: string) {
 
     const redis = getRedis();
     const cardRead = redis && readAhead(readDetailCard(redis, id));
-    const [record, session] = await Promise.all([
-      readCommunityDesignBlob(id),
-      readOptionalSession(req),
-    ]);
+    const sessionRead = readAhead(readOptionalSession(req));
+    const record = await readCommunityDesignBlob(id);
     // Without Redis no status is readable, so every design counts as hidden.
     if (!record || !redis || !cardRead) {
       return designNotFound(res);
     }
 
-    const card = await cardRead;
+    const [card, session] = await Promise.all([cardRead, sessionRead]);
     const status = moderationStatusOf(card.status, record.status);
     // Ownership resolves on every GET (not only the hidden/removed branch) so
     // the detail view can render owner actions without a second request.

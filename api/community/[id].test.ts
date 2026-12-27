@@ -163,6 +163,7 @@ interface FakePipeline {
   sadd: ReturnType<typeof vi.fn>;
   expire: ReturnType<typeof vi.fn>;
   hincrby: ReturnType<typeof vi.fn>;
+  eval: ReturnType<typeof vi.fn>;
   exec: ReturnType<typeof vi.fn>;
 }
 
@@ -203,6 +204,7 @@ function createRedis(): { redis: FakeRedis; pipeline: FakePipeline; card: Map<st
     sadd: vi.fn(queue),
     expire: vi.fn(queue),
     hincrby: vi.fn(queue),
+    eval: vi.fn(queue),
     exec: vi.fn(async () => Array.from({ length: queuedOps }, () => [null, 1] as [null, unknown])),
   };
   const redis: FakeRedis = {
@@ -474,6 +476,9 @@ describe('community/[id]', () => {
       expect(redis.sismember).toHaveBeenCalledWith(communityLikesKey(VALID_ID), USER_ID);
     });
 
+    /** The cards whose view count went up. */
+    const countedViewOn = () => pipeline.eval.mock.calls.map(([, , cardKey]) => cardKey as string);
+
     it('returns 404 when the design does not exist', async () => {
       mocks.readCommunityDesignBlob.mockResolvedValue(null);
       const res = await handle('GET');
@@ -607,7 +612,7 @@ describe('community/[id]', () => {
       const viewedKey = communityViewedKey(VALID_ID, communityDedupeBucket(Date.now()));
       expect(redis.sadd).toHaveBeenCalledWith(viewedKey, expect.stringMatching(/^ip:/));
       expect(pipeline.expire).toHaveBeenCalledWith(viewedKey, COMMUNITY_DEDUPE_TTL_SECONDS);
-      expect(pipeline.hincrby).toHaveBeenCalledWith(communityDesignKey(VALID_ID), 'views', 1);
+      expect(countedViewOn()).toEqual([communityDesignKey(VALID_ID)]);
       expect(pipeline.exec).toHaveBeenCalledOnce();
     });
 
@@ -615,14 +620,14 @@ describe('community/[id]', () => {
       redis.sadd.mockResolvedValue(0);
       const res = await handle('GET');
       expect(res._status).toBe(200);
-      expect(pipeline.hincrby).not.toHaveBeenCalled();
+      expect(countedViewOn()).toEqual([]);
     });
 
     it('does not record a view for a lineage/publish-dialog fetch with ?view=0 (A15)', async () => {
       const res = await handle('GET', { query: { view: '0' } });
       expect(res._status).toBe(200);
       expect(redis.sadd).not.toHaveBeenCalled();
-      expect(pipeline.hincrby).not.toHaveBeenCalled();
+      expect(countedViewOn()).toEqual([]);
     });
 
     it('never counts the owner viewing their own design', async () => {
@@ -632,7 +637,7 @@ describe('community/[id]', () => {
       const res = await handle('GET');
       expect(res._status).toBe(200);
       expect(redis.sadd).not.toHaveBeenCalled();
-      expect(pipeline.hincrby).not.toHaveBeenCalled();
+      expect(countedViewOn()).toEqual([]);
     });
 
     it.each<[string, () => void]>([
@@ -653,7 +658,7 @@ describe('community/[id]', () => {
       redis.scard.mockResolvedValue(20_000);
       await handle('GET');
       expect(redis.sadd).not.toHaveBeenCalled();
-      expect(pipeline.hincrby).not.toHaveBeenCalled();
+      expect(countedViewOn()).toEqual([]);
     });
 
     it('replies while the view is still being counted', async () => {
@@ -822,6 +827,13 @@ describe('community/[id]', () => {
           expect(await reply()).toBe(missing);
         });
 
+        it('without waiting for the session lookup', async () => {
+          signIn();
+          mocks.readSession.mockReturnValue(new Promise(() => undefined));
+          mocks.readCommunityDesignBlob.mockResolvedValue(null);
+          expect(await reply()).toBe(missing);
+        });
+
         it('when the card lookup fails too', async () => {
           mocks.readCommunityDesignBlob.mockResolvedValue(null);
           failCard();
@@ -889,7 +901,7 @@ describe('community/[id]', () => {
       it('are three for a visitor: the limit, the reads, then the checks', async () => {
         signIn({ likes: true });
         expect(await waitsBeforeReply()).toBe(3);
-        expect(pipeline.hincrby).toHaveBeenCalledWith(communityDesignKey(VALID_ID), 'views', 1);
+        expect(countedViewOn()).toEqual([communityDesignKey(VALID_ID)]);
       });
 
       it('are three when signed out', async () => {
