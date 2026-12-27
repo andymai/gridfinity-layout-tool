@@ -483,13 +483,11 @@ export function useBinResizedListener(): void {
 
       // After a wait the bin has only its own change: the resize before left it
       // alone. With no room for both, it goes with the other bins below.
-      let hasSize = true;
-      if (now) {
-        joinUndoStep(step, () => {
-          const size = createBinSyncUpdate(inAxes(newDimensions));
-          hasSize = isOk(updateBinRef.current(binId, size));
-        });
-      }
+      const hasSize =
+        !now ||
+        joinUndoStep(step, () =>
+          isOk(updateBinRef.current(binId, createBinSyncUpdate(inAxes(newDimensions))))
+        );
       // It then stands on a footprint that the design never had, and its turn shows only there.
       if (!hasSize) noteFootprint(linkedDesignId, asked, newDimensions);
       const stoodOn = hasSize ? footprints : [asked, ...footprints];
