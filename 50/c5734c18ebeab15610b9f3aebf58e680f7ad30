@@ -1,0 +1,16 @@
+src/features/generation/worker/handlers/workerContext.test.ts
+  h_b755e1950659f4 553-557
+src/features/generation/worker/handlers/workerContext.ts
+  h_b755e1950659f4 177-178,233-234,236,239-241,249,702
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "50c5734c18ebeab15610b9f3aebf58e680f7ad30",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
