@@ -84,6 +84,10 @@ function markRecovered(): void {
   }
 }
 
+function isOffline(): boolean {
+  return typeof navigator !== 'undefined' && !navigator.onLine;
+}
+
 async function clearStaleCaches(dropWasmCache: boolean): Promise<void> {
   if (typeof caches === 'undefined') return;
   try {
@@ -121,10 +125,8 @@ interface RecoverOptions {
   /**
    * User-initiated recovery: skip the once-per-session guard and the
    * `navigator.onLine` check. A person clicking "reload" can't loop the way an
-   * automatic retry can, and an offline reload failing visibly is the outcome
-   * they asked for. Used by the ErrorBoundary's chunk-load "Reload" action,
-   * where the automatic guard is typically already spent. While the app still
-   * works, use {@link reloadApp}.
+   * automatic retry can. Offline, it reloads and drops nothing, since only the
+   * service worker can serve the app again.
    */
   readonly force?: boolean;
 }
@@ -151,7 +153,7 @@ export async function recoverStaleBundle(
   if (!options.force) {
     if (recoveryInFlight) return recoveryInFlight;
     if (guardHolds()) return false;
-    if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
+    if (isOffline()) return false;
   }
   const recovery = recover(reason, options);
   recoveryInFlight = recovery;
@@ -167,12 +169,10 @@ async function recover(
   reason: string,
   { dropWasmCache = false, force = false }: RecoverOptions
 ): Promise<boolean> {
-  if (force) {
-    await saveEditsOrAsk();
-  } else {
-    if (!(await saveEdits())) return false;
-    markRecovered();
-  }
+  if (!force && !(await saveEdits())) return false;
+  // Asked again, because the save can take seconds.
+  const keepsFiles = isOffline();
+  if (keepsFiles && !force) return false;
 
   try {
     getPosthogInstance()?.capture('pwa_stale_recovery', {
@@ -185,20 +185,25 @@ async function recover(
     // never let telemetry block recovery
   }
 
-  await clearStaleCaches(dropWasmCache);
-  await unregisterServiceWorkers();
+  if (!keepsFiles) {
+    await clearStaleCaches(dropWasmCache);
+    await unregisterServiceWorkers();
+  }
 
+  // The app was live until here, so an edit can have come in.
+  if (force) await saveEditsOrAsk();
+  else if (await saveEdits()) markRecovered();
+  else return false;
   window.location.reload();
   return true;
 }
 
-/**
- * The Reload button of a message over an app that still works. Offline, only the
- * service worker can serve the app again, so nothing it holds is dropped.
- */
-export function reloadApp(reason: string): void {
-  if (navigator.onLine) void recoverStaleBundle(reason, { force: true });
-  else void saveEditsOrAsk().then(() => window.location.reload());
+/** The Reload button of a message. */
+export function reloadApp(
+  reason: string,
+  options: Pick<RecoverOptions, 'dropWasmCache'> = {}
+): void {
+  void recoverStaleBundle(reason, { ...options, force: true });
 }
 
 export function __resetForTests(): void {

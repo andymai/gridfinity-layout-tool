@@ -9,13 +9,14 @@ import { resetAllStores, createTestLayout } from '@/test/testUtils';
 import {
   saveDesign,
   loadDesign,
+  deleteDesign,
   updateDesignParams,
   closeBaseplateDb,
 } from '@/features/baseplate/storage/BaseplateStorage';
 import type * as BaseplateStorageModule from '@/features/baseplate/storage/BaseplateStorage';
 import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
 import { clearPreviewCanvas, setPreviewCanvas } from '@/features/baseplate/utils/thumbnail';
-import { saveEdits } from '@/shared/pwa/saveBeforeReload';
+import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { useBaseplateAutoSave } from './useBaseplateAutoSave';
 
 vi.mock('@/features/baseplate/storage/BaseplateStorage', async (importOriginal) => {
@@ -84,6 +85,7 @@ describe('useBaseplateAutoSave', () => {
   beforeEach(async () => {
     resetAllStores();
     localStorage.clear();
+    _resetSaversForTests();
     await clearDb();
   });
 
@@ -124,6 +126,46 @@ describe('useBaseplateAutoSave', () => {
     } finally {
       unmount();
     }
+  });
+
+  it('has written an edit that React has not drawn yet when the app reloads itself', async () => {
+    const id = await linkedLayout();
+    const { unmount } = renderHook(() => useBaseplateAutoSave());
+    await act(async () => {
+      useLayoutStore.getState().setBaseplateParams(edited);
+      expect(await saveEdits()).toBe(true);
+    });
+    expect(await storedParams(id)).toEqual(edited);
+    unmount();
+  });
+
+  it('tells a reload about an edit that failed to save as the page closed', async () => {
+    await linkedLayout();
+    const page = renderHook(() => useBaseplateAutoSave());
+    const edit = (next: StoredBaseplateParams): void =>
+      act(() => useLayoutStore.getState().setBaseplateParams(next));
+    edit(edited);
+    vi.mocked(updateDesignParams).mockResolvedValueOnce(
+      err(storageUnavailable('indexedDB', new Error('quota')))
+    );
+    page.unmount();
+    expect(await saveEdits()).toBe(false);
+
+    const reopened = renderHook(() => useBaseplateAutoSave());
+    expect(await saveEdits()).toBe(false);
+    edit({ ...edited, paddingLeft: 7 as StoredBaseplateParams['paddingLeft'] });
+    expect(await act(() => saveEdits())).toBe(true);
+    reopened.unmount();
+  });
+
+  it('lets the app reload when the design of an edit was deleted', async () => {
+    const id = await linkedLayout();
+    const { unmount } = renderHook(() => useBaseplateAutoSave());
+    act(() => useLayoutStore.getState().setBaseplateParams(edited));
+    await deleteDesign(id);
+    expect(await act(() => saveEdits())).toBe(true);
+    unmount();
+    expect(await saveEdits()).toBe(true);
   });
 
   describe('when the app reloads itself during a write', () => {

@@ -82,7 +82,7 @@ export function usePlannerBaseplateWriteBack(): void {
           name: updated.value.name,
           updatedAt: updated.value.updatedAt,
         });
-      } else if (stillWanted(write)) {
+      } else if (updated.error.code !== 'STORAGE_NOT_FOUND' && stillWanted(write)) {
         failed.set(writeKey(write), write);
         return false;
       }
@@ -101,11 +101,13 @@ export function usePlannerBaseplateWriteBack(): void {
       failed.clear();
       if (pending !== null) writes.push(pending);
       pending = null;
-      const submitted = writes.filter(stillWanted).map(submit);
+      const submitted = writes.filter(stillWanted).map((write) => {
+        const stored = submit(write);
+        reloadAfter(`baseplate:${write.designId}`, stored);
+        return stored;
+      });
       if (submitted.length === 0) return null;
-      const stored = Promise.all(submitted).then((results) => results.every(Boolean));
-      reloadAfter(stored);
-      return stored;
+      return Promise.all(submitted).then((results) => results.every(Boolean));
     };
 
     const schedule = (): void => {

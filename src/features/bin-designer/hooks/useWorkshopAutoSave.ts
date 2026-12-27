@@ -53,7 +53,8 @@ async function persistExisting(
   thumbnail: string | null
 ): Promise<boolean> {
   const existing = await loadDesign(toDesignId(id));
-  if (!isOk(existing)) return false;
+  // A design deleted meanwhile has nowhere left to save to.
+  if (!isOk(existing)) return existing.error.code === 'STORAGE_NOT_FOUND';
   const result = await saveDesign({
     ...existing.value,
     ...(name ? { name } : {}),
@@ -108,7 +109,7 @@ export function useWorkshopAutoSave(): void {
         return;
       }
       if (creatingRef.current) return;
-      write.schedule(() => {
+      write.schedule('design:new-assembly', () => {
         creatingRef.current = true;
         const thumbnail =
           generationStatus === 'complete' ? assemblyThumbnail(envelope, structure) : null;
@@ -158,7 +159,7 @@ export function useWorkshopAutoSave(): void {
 
     const id = currentDesignId;
     const name = designName;
-    write.schedule(() => {
+    write.schedule(`design:${id}`, () => {
       lastSavedRef.current = { envelope, structure };
       const thumbnail =
         useDesignerStore.getState().generation.status === 'complete'

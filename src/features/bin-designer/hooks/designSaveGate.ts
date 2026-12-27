@@ -10,7 +10,7 @@
  * write.
  */
 
-import { saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
+import { reloadAfter, saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
 import type { BinParams, ExportFileNameConfig } from '../types';
 
 const MAX_SETTLE_ROUNDS = 5;
@@ -40,8 +40,10 @@ function flushOpenDesign(): void {
   for (const flush of openDesignFlushes) flush();
 }
 
-export function trackDesignWrite(write: Promise<boolean>): void {
+/** With `item`, a failure also stops a reload until a later write of that item is stored. */
+export function trackDesignWrite(write: Promise<boolean>, item?: string): void {
   pendingWrites.add(write);
+  if (item !== undefined) reloadAfter(item, write);
   saveBeforeReload(saveDesigns);
   const settled = () => pendingWrites.delete(write);
   void write.then(settled, settled);

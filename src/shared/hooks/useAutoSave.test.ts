@@ -1061,6 +1061,13 @@ describe('useAutoSave', () => {
       });
     }
 
+    /** Each round of saves is a task of its own, so the clock has to move for it. */
+    async function saveRounds(): Promise<boolean> {
+      const saved = saveEdits();
+      await vi.advanceTimersByTimeAsync(10);
+      return saved;
+    }
+
     function unloadIsBlocked(): boolean {
       const event = new Event('beforeunload', { cancelable: true });
       window.dispatchEvent(event);
@@ -1079,7 +1086,7 @@ describe('useAutoSave', () => {
       expect(unloadIsBlocked()).toBe(true);
 
       // No act(): the reload does not wait for React to draw the saved state.
-      await saveEdits();
+      await saveRounds();
       expect(save).toHaveBeenCalledTimes(1);
       expect(save.mock.calls[0][1].drawer.width).toBe(12);
       expect(unloadIsBlocked()).toBe(false);
@@ -1104,8 +1111,9 @@ describe('useAutoSave', () => {
       let ready = false;
       await act(async () => {
         void saveEdits().then(() => (ready = true));
+        await vi.advanceTimersByTimeAsync(1);
         finish[0]();
-        for (let i = 0; i < 20; i++) await Promise.resolve();
+        await vi.advanceTimersByTimeAsync(10);
       });
       expect(save).toHaveBeenCalledTimes(2);
       expect(save.mock.calls[1][1].drawer.width).toBe(14);
@@ -1113,7 +1121,7 @@ describe('useAutoSave', () => {
 
       await act(async () => {
         finish[1]();
-        for (let i = 0; i < 20; i++) await Promise.resolve();
+        await vi.advanceTimersByTimeAsync(10);
       });
       expect(ready).toBe(true);
     });
@@ -1127,11 +1135,13 @@ describe('useAutoSave', () => {
       renderHook(() => useAutoSave());
       widen(12);
       const saved = saveEdits();
+      await vi.advanceTimersByTimeAsync(1);
       widen(14);
       await act(async () => {
         finish[0]();
-        for (let i = 0; i < 30; i++) await Promise.resolve();
+        await vi.advanceTimersByTimeAsync(10);
         finish[1]?.();
+        await vi.advanceTimersByTimeAsync(10);
         await saved;
       });
 
@@ -1144,10 +1154,10 @@ describe('useAutoSave', () => {
       renderHook(() => useAutoSave());
       save.mockResolvedValueOnce(err(storageQuotaExceeded()));
       widen(12);
-      expect(await act(() => saveEdits())).toBe(false);
+      expect(await act(saveRounds)).toBe(false);
       expect(unloadIsBlocked()).toBe(true);
 
-      expect(await act(() => saveEdits())).toBe(true);
+      expect(await act(saveRounds)).toBe(true);
       expect(unloadIsBlocked()).toBe(false);
       widen(14);
       expect(unloadIsBlocked()).toBe(true);
@@ -1160,10 +1170,10 @@ describe('useAutoSave', () => {
         await Promise.resolve();
       });
       save.mockClear();
-      await act(() => saveEdits());
+      await act(saveRounds);
       widen(12);
       unmount();
-      await saveEdits();
+      await saveRounds();
       expect(save).not.toHaveBeenCalled();
     });
   });

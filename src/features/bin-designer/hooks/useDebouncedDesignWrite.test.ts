@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { saveEdits } from '@/shared/pwa/saveBeforeReload';
+import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '../utils/fileNaming';
 import { _resetDesignSaveGate, holdUnsavedEdit, settleDesignSaves } from './designSaveGate';
@@ -9,9 +9,16 @@ import { useDebouncedDesignWrite } from './useDebouncedDesignWrite';
 
 const write = (saved = true) => vi.fn(async () => saved);
 
+async function reloads(): Promise<boolean> {
+  const saved = saveEdits();
+  await vi.advanceTimersByTimeAsync(20);
+  return saved;
+}
+
 describe('useDebouncedDesignWrite', () => {
   beforeEach(() => {
     _resetDesignSaveGate();
+    _resetSaversForTests();
     vi.useFakeTimers();
   });
 
@@ -21,8 +28,8 @@ describe('useDebouncedDesignWrite', () => {
     const { result } = renderHook(() => useDebouncedDesignWrite(1000));
     const first = write();
     const second = write();
-    result.current.schedule(first);
-    result.current.schedule(second);
+    result.current.schedule('design:1', first);
+    result.current.schedule('design:1', second);
     await vi.advanceTimersByTimeAsync(999);
     expect(second).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
@@ -35,8 +42,8 @@ describe('useDebouncedDesignWrite', () => {
     const mesh = renderHook(() => useDebouncedDesignWrite(1000));
     const binWrite = write();
     const meshWrite = write(false);
-    bin.result.current.schedule(binWrite);
-    mesh.result.current.schedule(meshWrite);
+    bin.result.current.schedule('design:1', binWrite);
+    mesh.result.current.schedule('design:2', meshWrite);
 
     expect(await settleDesignSaves()).toBe(false);
     expect(binWrite).toHaveBeenCalledOnce();
@@ -48,25 +55,37 @@ describe('useDebouncedDesignWrite', () => {
   it('has written a waiting edit when the app reloads itself', async () => {
     const { result } = renderHook(() => useDebouncedDesignWrite(1000));
     const waiting = write();
-    result.current.schedule(waiting);
-    await saveEdits();
+    result.current.schedule('design:1', waiting);
+    await reloads();
     expect(waiting).toHaveBeenCalledOnce();
   });
 
   it('tells a reload about an edit that failed to save as the designer closed', async () => {
     renderHook(() => useDebouncedDesignWrite(1000));
-    expect(await saveEdits()).toBe(true);
+    expect(await reloads()).toBe(true);
     holdUnsavedEdit({
       designId: 'design-1',
       params: DEFAULT_BIN_PARAMS,
       config: DEFAULT_EXPORT_FILE_NAME_CONFIG,
     });
-    expect(await saveEdits()).toBe(false);
+    expect(await reloads()).toBe(false);
+  });
+
+  it('tells a reload about a failed write until a later one of that design is stored', async () => {
+    const { result, unmount } = renderHook(() => useDebouncedDesignWrite(1000));
+    result.current.schedule('design:1', write(false));
+    unmount();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await reloads()).toBe(false);
+
+    const reopened = renderHook(() => useDebouncedDesignWrite(1000));
+    reopened.result.current.schedule('design:1', write());
+    expect(await reloads()).toBe(true);
   });
 
   it('counts a write that throws as one that failed', async () => {
     const { result } = renderHook(() => useDebouncedDesignWrite(1000));
-    result.current.schedule(() => {
+    result.current.schedule('design:1', () => {
       throw new Error('quota');
     });
     expect(await settleDesignSaves()).toBe(false);
@@ -75,13 +94,13 @@ describe('useDebouncedDesignWrite', () => {
   it('drops a cancelled write, and writes a waiting one when it unmounts', async () => {
     const { result, unmount } = renderHook(() => useDebouncedDesignWrite(1000));
     const dropped = write();
-    result.current.schedule(dropped);
+    result.current.schedule('design:1', dropped);
     result.current.cancel();
     expect(await settleDesignSaves()).toBe(true);
     expect(dropped).not.toHaveBeenCalled();
 
     const kept = write();
-    result.current.schedule(kept);
+    result.current.schedule('design:1', kept);
     unmount();
     await vi.advanceTimersByTimeAsync(0);
     expect(kept).toHaveBeenCalledOnce();

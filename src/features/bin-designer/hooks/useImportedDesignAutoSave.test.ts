@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { ok } from '@/core/result';
+import { err, ok, storageNotFound, storageUnavailable } from '@/core/result';
 import { designId } from '@/core/types';
 import type { ImportedMeshStructure, ItemEnvelope } from '@/shared/types/item';
 import type { SavedDesign } from '../types';
@@ -107,6 +107,22 @@ describe('useImportedDesignAutoSave', () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(saveDesignMock).toHaveBeenCalledTimes(2);
     expect(saveDesignMock.mock.calls[1]?.[0]).toMatchObject({ structure: { heightUnits: 5 } });
+  });
+
+  it.each([
+    [
+      'holds the switch for a record that storage cannot read',
+      storageUnavailable('indexedDB'),
+      false,
+    ],
+    ['has nothing left to save once the design is deleted', storageNotFound('d1'), true],
+  ])('%s', async (_case, error, settled) => {
+    loadDesignMock.mockResolvedValue(err(error));
+    const { rerender } = renderHook(() => useImportedDesignAutoSave());
+    act(() => setStoreState({ structure: { ...structure, heightUnits: 4 } }));
+    rerender();
+    await act(async () => expect(await settleDesignSaves()).toBe(settled));
+    expect(saveDesignMock).not.toHaveBeenCalled();
   });
 
   it('debounce-saves a footprint edit, merging over the loaded record', async () => {

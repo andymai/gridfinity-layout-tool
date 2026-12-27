@@ -5,8 +5,8 @@ import { registerOpenDesignFlush, trackDesignWrite } from './designSaveGate';
 export type DesignWrite = () => Promise<boolean>;
 
 export interface DebouncedDesignWrite {
-  /** Takes the place of a write that has not started. */
-  readonly schedule: (write: DesignWrite) => void;
+  /** Takes the place of a write that has not started. `item` names what it stores. */
+  readonly schedule: (item: string, write: DesignWrite) => void;
   /** Drops the write that has not started. */
   readonly cancel: () => void;
   /** Starts the waiting write now. */
@@ -15,22 +15,22 @@ export interface DebouncedDesignWrite {
 
 export function createDebouncedDesignWrite(delayMs: number): DebouncedDesignWrite {
   let timer: ReturnType<typeof setTimeout> | null = null;
-  let waiting: DesignWrite | null = null;
+  let waiting: { readonly item: string; readonly write: DesignWrite } | null = null;
   const cancel = (): void => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
     waiting = null;
   };
   const flush = (): void => {
-    const write = waiting;
+    const next = waiting;
     cancel();
     // A write that throws counts as one that failed.
-    if (write) trackDesignWrite(Promise.resolve().then(write));
+    if (next) trackDesignWrite(Promise.resolve().then(next.write), next.item);
   };
   return {
-    schedule: (write) => {
+    schedule: (item, write) => {
       cancel();
-      waiting = write;
+      waiting = { item, write };
       timer = setTimeout(flush, delayMs);
     },
     cancel,

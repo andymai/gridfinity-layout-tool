@@ -29,6 +29,7 @@ describe('saveEdits', () => {
     saveBeforeReload(saverOf(1, hold));
     let done: boolean | null = null;
     const saved = saveEdits().then((isStored) => (done = isStored));
+    await nextTask();
 
     finish[0]();
     await nextTask();
@@ -99,13 +100,36 @@ describe('saveEdits', () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it.each([true, false])('waits for a write under way that ends with %s, once', async (stored) => {
+  it('sees an edit whose saver only learns of it a moment later', async () => {
+    let edits = 0;
+    const save = vi.fn<EditSaver>(() => (edits > 0 ? Promise.resolve(--edits === 0) : null));
+    saveBeforeReload(save);
+    void Promise.resolve().then(() => (edits = 1));
+
+    expect(await saveEdits()).toBe(true);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([true, false])('waits for a write under way that ends with %s', async (stored) => {
     let finish = (_isStored: boolean): void => undefined;
-    reloadAfter(new Promise((resolve) => (finish = resolve)));
+    reloadAfter('design:1', new Promise((resolve) => (finish = resolve)));
     const saved = saveEdits();
     finish(stored);
 
     expect(await saved).toBe(stored);
+  });
+
+  it('counts a failed write as unsaved until a later write of the same item is stored', async () => {
+    reloadAfter('design:1', Promise.reject(new Error('disk full')));
+    await nextTask();
+    expect(await saveEdits()).toBe(false);
+
+    reloadAfter('design:2', Promise.resolve(true));
+    await nextTask();
+    expect(await saveEdits()).toBe(false);
+
+    reloadAfter('design:1', Promise.resolve(true));
+    await nextTask();
     expect(await saveEdits()).toBe(true);
   });
 });

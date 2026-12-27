@@ -33,7 +33,8 @@ async function persistFootprint(
   structure: ItemStructure
 ): Promise<boolean> {
   const existing = await loadDesign(toDesignId(id));
-  if (!isOk(existing)) return false;
+  // A design deleted meanwhile has nowhere left to save to.
+  if (!isOk(existing)) return existing.error.code === 'STORAGE_NOT_FOUND';
   const result = await saveDesign({
     ...existing.value,
     kind: 'importedMesh',
@@ -90,7 +91,7 @@ export function useImportedDesignAutoSave(): void {
     }
 
     const id = currentDesignId;
-    footprintWrite.schedule(() => {
+    footprintWrite.schedule(`design:${id}`, () => {
       lastSavedRef.current = { envelope, structure };
       return persistFootprint(id, envelope, structure);
     });

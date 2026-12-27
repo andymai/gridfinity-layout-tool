@@ -9,6 +9,8 @@ const MAX_ROUNDS = 5;
 export type EditSaver = () => Promise<boolean> | null;
 
 const savers = new Set<EditSaver>();
+/** Items whose newest write did not reach storage. */
+const unsaved = new Set<string>();
 
 /**
  * Runs `save` before the app reloads itself. An autosave writes an edit a moment
@@ -21,10 +23,21 @@ export function saveBeforeReload(save: EditSaver): () => void {
   };
 }
 
-/** Makes a reload wait for a write under way, also when the page that started it has closed. */
-export function reloadAfter(write: Promise<boolean>): void {
+/**
+ * Makes a reload wait for a write of `item` under way, also when the page that
+ * started it has closed. After a failure `item` counts as unsaved until a later
+ * write of it is stored. The failed write itself is not repeated here: storage
+ * can hold newer data by then.
+ */
+export function reloadAfter(item: string, write: Promise<boolean>): void {
+  unsaved.delete(item);
   const forget = saveBeforeReload(() => write);
-  void write.then(forget, forget);
+  const settle = (isStored: boolean): void => {
+    forget();
+    if (isStored) unsaved.delete(item);
+    else unsaved.add(item);
+  };
+  void write.then(settle, () => settle(false));
 }
 
 /**
@@ -32,7 +45,7 @@ export function reloadAfter(write: Promise<boolean>): void {
  * stored or it took too long.
  */
 export async function saveEdits(): Promise<boolean> {
-  if (savers.size === 0) return true;
+  if (savers.size === 0) return unsaved.size === 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<boolean>((resolve) => {
     timer = setTimeout(() => resolve(false), SAVE_WAIT_MS);
@@ -45,12 +58,15 @@ export async function saveEdits(): Promise<boolean> {
 /**
  * The app stays live meanwhile, and one save can lead to another: a stored design
  * resizes its bins in the layout. So only a round with nothing to store ends it.
+ * Each round is a task of its own, because a saver knows of an edit only once
+ * React has run the effects that follow it.
  */
 async function saveInRounds(): Promise<boolean> {
   const failed = new Set<EditSaver>();
   for (let round = 0; round < MAX_ROUNDS; round++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
     const saves = [...savers].filter((save) => !failed.has(save)).flatMap((save) => run(save));
-    if (saves.length === 0) return failed.size === 0;
+    if (saves.length === 0) return failed.size === 0 && unsaved.size === 0;
     for (const { save, isStored } of await Promise.all(saves)) if (!isStored) failed.add(save);
   }
   return false;
@@ -78,4 +94,5 @@ export async function saveEditsOrAsk(): Promise<void> {
 /** @internal */
 export function _resetSaversForTests(): void {
   savers.clear();
+  unsaved.clear();
 }

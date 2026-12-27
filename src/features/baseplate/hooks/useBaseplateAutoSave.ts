@@ -104,7 +104,8 @@ export function useBaseplateAutoSave(): SaveStatus {
     const write = (async (): Promise<boolean> => {
       const result = await updateDesignParams(pending.designId, pending.params);
       const stillActive = useLayoutStore.getState().layout.activeBaseplateId === pending.designId;
-      if (!isOk(result)) {
+      const isGone = !isOk(result) && result.error.code === 'STORAGE_NOT_FOUND';
+      if (!isOk(result) && !isGone) {
         if (stillActive) setStatus('error');
         return false;
       }
@@ -112,7 +113,7 @@ export function useBaseplateAutoSave(): SaveStatus {
       if (stillActive) lastSavedParams.current = pending.params;
       return true;
     })();
-    reloadAfter(write);
+    reloadAfter(`baseplate:${pending.designId}`, write);
     return write;
   }, []);
 
@@ -133,7 +134,9 @@ export function useBaseplateAutoSave(): SaveStatus {
       // Not held for the thumbnail: the layout saves its own copy on this same
       // debounce, and a library copy left behind it is what
       // `useBaseplateLibraryInit` restores over the edit on the next load.
-      const result = await updateDesignParams(designId, paramsToSave);
+      const write = updateDesignParams(designId, paramsToSave);
+      reloadAfter(`baseplate:${designId}`, write.then(isOk));
+      const result = await write;
       if (superseded()) return;
       if (!isOk(result)) {
         // Surfaced in the header rather than swallowed — the edit is still in
