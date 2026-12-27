@@ -158,13 +158,17 @@ export async function pullServerChanges(): Promise<void> {
   }
 }
 
+/** What waits to be sent, with the changes that the outbox did not take. */
 export async function getPendingEntries(): Promise<OutboxEntry[]> {
-  return outboxGetAll();
+  const queued = await outboxGetAll();
+  const unstored = state?.unstored.entries() ?? [];
+  const isReplaced = ({ key }: OutboxEntry): boolean => unstored.some((entry) => entry.key === key);
+  return [...queued.filter((entry) => !isReplaced(entry)), ...unstored];
 }
 
 function queueLocalChange(s: EngineState, kind: SyncKind, change: AdapterChange): void {
   if (s.stopping) return;
-  s.localBatch.push({ kind, change, madeAt: Date.now() });
+  s.localBatch.push({ kind, change });
   if (s.localBatch.length > 1) return;
   queueMicrotask(() => {
     const batch = s.localBatch.splice(0);
@@ -222,7 +226,13 @@ async function sendDue(s: EngineState): Promise<void> {
   // Every push would meet the same challenge. The entries stay queued and
   // drain after the page reloads.
   if (s.stopping || firewallChallenged()) return;
-  await s.unstored.queue(() => stopped(s));
+  // A full store can refuse new entries and still give up the ones it has.
+  const refusal = await s.unstored
+    .queue(s.adapters, () => stopped(s))
+    .then(
+      () => null,
+      (error: unknown) => ({ error })
+    );
   const due = await outboxGetDue();
   // Held entries of a switched-off kind are not work in progress: they wait
   // without a request, and the status must still settle to idle.
@@ -232,6 +242,7 @@ async function sendDue(s: EngineState): Promise<void> {
       await outboxRescheduleWithoutAttempt(entry.kind, entry.id, UNSERVED_HOLD_MS);
     }
   }
+  if (stopped(s)) return;
   if (served.length > 0) {
     useSyncStatusStore.getState().beginSync();
     await Promise.all(served.map((entry) => pushOne(s, entry)));
@@ -244,6 +255,7 @@ async function sendDue(s: EngineState): Promise<void> {
     useSyncStatusStore.getState().settle();
   }
   await wakeForNextDue(s);
+  if (refusal && !stopped(s)) throw refusal.error;
 }
 
 // A backoff can put an entry further out than the drain its failure asked for,

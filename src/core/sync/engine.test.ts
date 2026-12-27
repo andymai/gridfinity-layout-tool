@@ -1033,6 +1033,50 @@ describe('push: uncaught rejections in fire-and-forget paths', () => {
       expect(sent()).toEqual([['PUT', '/api/sync/layouts/lay-1']]);
     });
 
+    it('still sends what is queued already, and looks again', async () => {
+      await edit({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+      await outboxEnqueue({ kind: 'layouts', id: 'lay-2', modifiedAt: 1000, op: 'delete' });
+      const put = refuseWrites();
+      await engine.flushNow();
+      expect(sent()).toEqual([['DELETE', '/api/sync/layouts/lay-2']]);
+      expect(useSyncStatusStore.getState().lastError).toMatch(/^drain: .*idb closed/);
+
+      put.mockRestore();
+      await engine.flushNow();
+      expect(sent()).toContainEqual(['PUT', '/api/sync/layouts/lay-1']);
+    });
+
+    it('counts as pending until it is sent, in place of the older entry of the item', async () => {
+      const pending = async () => (await engine.getPendingEntries()).map(({ id, op }) => [id, op]);
+      await outboxEnqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 900, op: 'put' });
+      await edit({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
+      expect(await pending()).toEqual([['lay-1', 'delete']]);
+      await engine.flushNow();
+      expect(await pending()).toEqual([]);
+    });
+
+    it('gives way to a newer edit of the item that the queue takes', async () => {
+      await edit({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
+      fetchMock.mockReturnValue(new Promise(() => undefined));
+      layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 2000 });
+      await vi.waitFor(() => expect(sent()).toHaveLength(1));
+      expect(await engine.getPendingEntries()).toMatchObject([{ id: 'lay-1', op: 'put' }]);
+    });
+
+    it('sends nothing with the next session when this one ends while the queue is read', async () => {
+      await edit({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
+      const { getAll } = IDBObjectStore.prototype;
+      vi.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementationOnce(function (
+        this: IDBObjectStore
+      ) {
+        void engine.stop();
+        return getAll.call(this);
+      });
+      await engine.flushNow();
+      expect(sent()).toEqual([]);
+      expect(useSyncStatusStore.getState().state).toBe('idle');
+    });
+
     it('leaves a newer change of the item alone', async () => {
       await edit({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
       layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 2000 });

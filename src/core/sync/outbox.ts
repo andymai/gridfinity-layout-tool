@@ -139,7 +139,25 @@ export async function enqueueUnlessNewer(input: EnqueueInput, listedAt: number):
   await tx.done;
 }
 
-function newEntry(input: EnqueueInput, now: number): OutboxEntry {
+/** Queue `input` in place of `found`, the entry that the caller saw. A change queued since stays. */
+export async function enqueueOver(
+  found: OutboxEntry | undefined,
+  input: EnqueueInput
+): Promise<void> {
+  const db = await outboxDb.get();
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  const queued = (await tx.store.get(entryKey(input.kind, input.id))) as OutboxEntry | undefined;
+  const isUnchanged = queued && found ? isSameEntry(queued, found) : queued === found;
+  if (isUnchanged) await tx.store.put(newEntry(input, Date.now()));
+  await tx.done;
+}
+
+export async function getEntry(kind: SyncKind, id: string): Promise<OutboxEntry | undefined> {
+  const db = await outboxDb.get();
+  return (await db.get(STORE_NAME, entryKey(kind, id))) as OutboxEntry | undefined;
+}
+
+export function newEntry(input: EnqueueInput, now: number): OutboxEntry {
   return {
     key: entryKey(input.kind, input.id),
     kind: input.kind,
