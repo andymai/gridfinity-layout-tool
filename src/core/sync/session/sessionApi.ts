@@ -1,3 +1,4 @@
+import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 import { apiFetch } from '../apiFetch';
 
 export type AuthProvider = 'google' | 'github';
@@ -54,7 +55,7 @@ const DELETE_ACCOUNT_LIMIT_MS = 90_000;
 export async function deleteAccount(): Promise<void> {
   const res = await apiFetch('/api/sync/account', {
     method: 'DELETE',
-    signal: AbortSignal.timeout(DELETE_ACCOUNT_LIMIT_MS),
+    signal: timeoutSignal(DELETE_ACCOUNT_LIMIT_MS),
   });
   if (!res.ok) {
     throw new Error(`/api/sync/account DELETE failed (${res.status})`);

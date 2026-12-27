@@ -95,6 +95,19 @@ describe('sessionApi', () => {
       await expect(answer).rejects.toThrow('timed out');
     });
 
+    it('sends the request in a browser without AbortSignal.timeout', async () => {
+      const native = Object.getOwnPropertyDescriptor(AbortSignal, 'timeout');
+      if (!native) throw new Error('jsdom has no AbortSignal.timeout to take away');
+      Reflect.deleteProperty(AbortSignal, 'timeout');
+      onTestFinished(() => void Object.defineProperty(AbortSignal, 'timeout', native));
+      vi.useFakeTimers();
+      onTestFinished(() => void vi.useRealTimers());
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+      await expect(deleteAccount()).resolves.toBeUndefined();
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
+
     it.each([401, 429, 500])(
       'throws on %i, because the account can still be there',
       async (status) => {
