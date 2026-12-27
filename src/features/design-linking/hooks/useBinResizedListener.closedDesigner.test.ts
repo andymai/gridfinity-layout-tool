@@ -124,6 +124,43 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
     leave();
   });
 
+  it.each([
+    { edit: 'a new height', to: { width: 1, depth: 3, height: 6 }, design: [3, 1, 6] },
+    { edit: 'a new depth', to: { width: 1, depth: 4, height: 3 }, design: [4, 1, 3] },
+  ])('keeps the design in its own axes when a turned bin gets $edit', async ({ to, design }) => {
+    const turned = { width: 1, depth: 3, height: 3 };
+    const params = { ...DEFAULT_BIN_PARAMS, width: 3, depth: 1, height: 3 };
+    expectOk(await DesignerStorage.updateDesignParams(id, params));
+    registerDesign(expectOk(await loadDesign(id)));
+    const asPlaced = ({ width, depth, height }: typeof turned) => ({
+      width: gridUnits(width),
+      depth: gridUnits(depth),
+      height: heightUnits(height),
+    });
+    useLayoutStore.setState((state) => ({
+      layout: {
+        ...state.layout,
+        bins: state.layout.bins.map((bin) => ({ ...bin, ...asPlaced(turned) })),
+      },
+    }));
+    const leave = openLayoutPage();
+    createCqrsMutations(commandBus).updateBin(binId('a'), asPlaced(to));
+    emitSyncEvent({
+      type: 'bin-resized',
+      binId: binId('a'),
+      linkedDesignId: id,
+      newDimensions: to,
+      previousDimensions: turned,
+    });
+    await settleDesignSaves();
+    leave();
+
+    const stored = expectOk(await loadDesign(id)).params;
+    expect([stored?.width, stored?.depth, stored?.height]).toEqual(design);
+    const { bins } = useLayoutStore.getState().layout;
+    expect(bins.map(({ width, depth, height }) => ({ width, depth, height }))).toEqual([to, to]);
+  });
+
   it('shows the name in the designer that the new size gave the design', async () => {
     const leave = openLayoutPage();
     resize(WIDER);

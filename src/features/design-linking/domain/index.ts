@@ -17,6 +17,7 @@ export {
 
 // Sync operations and transformations
 export {
+  acrossTurn,
   extractBinDimensions,
   extractDesignDimensions,
   createBinSyncUpdate,

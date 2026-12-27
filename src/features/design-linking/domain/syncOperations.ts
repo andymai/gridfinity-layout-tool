@@ -8,6 +8,7 @@
 import type { Bin } from '@/core/types';
 import { gridUnits, heightUnits } from '@/core/types';
 import { isBinLocked } from '@/shared/utils/binLocation';
+import { isTurnedPlacement } from '@/shared/utils/placementTurn';
 import type { BinParams } from '@/features/bin-designer';
 import type { SyncableDimensions } from '../types';
 
@@ -33,6 +34,19 @@ export function extractDesignDimensions(params: BinParams): SyncableDimensions {
     depth: params.depth,
     height: params.height,
   };
+}
+
+export type Footprint = { readonly width: number; readonly depth: number };
+
+/** `size` across the axes when `placed` stands a quarter turn from `design`. */
+export function acrossTurn(
+  size: SyncableDimensions,
+  placed: Footprint,
+  design: Footprint
+): SyncableDimensions {
+  return isTurnedPlacement(placed, design)
+    ? { ...size, width: size.depth, depth: size.width }
+    : size;
 }
 
 /**

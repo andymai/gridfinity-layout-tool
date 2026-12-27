@@ -30,6 +30,7 @@ import {
   extractDesignDimensions,
   checkBatchSyncEligibility,
   createBinSyncUpdate,
+  acrossTurn,
 } from '../domain';
 import type { BinId, DesignId, SyncResult } from '../types';
 import { isErr, isOk } from '@/core/result';
@@ -220,16 +221,16 @@ export function useBinLinking(): UseBinLinkingReturn {
       }
       const designDims = extractDesignDimensions(designResult.value.params);
       const eligibility = checkBatchSyncEligibility(bins, designDims, layout);
+      const placed = new Map(bins.map((bin) => [bin.id, bin]));
 
       const synced: BinId[] = [];
       const unlinked: BinId[] = [];
 
       batch(() => {
         for (const elig of eligibility) {
-          if (elig.canSync) {
-            // Sync dimensions
-            const syncUpdate = createBinSyncUpdate(designDims);
-            updateBin(elig.binId, syncUpdate);
+          const bin = placed.get(elig.binId);
+          if (elig.canSync && bin) {
+            updateBin(elig.binId, createBinSyncUpdate(acrossTurn(designDims, bin, designDims)));
             synced.push(elig.binId);
           } else {
             // Unlink bin that can't sync
