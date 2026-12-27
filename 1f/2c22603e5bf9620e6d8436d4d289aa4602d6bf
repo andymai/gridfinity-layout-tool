@@ -1,0 +1,61 @@
+src/features/ask-ai/components/AskAiNote/AskAiNote.test.tsx
+  s_92ac8ecdf864f5::t_01a6765b2eafbd 1-12
+src/features/ask-ai/components/AskAiNote/AskAiNote.tsx
+  s_92ac8ecdf864f5::t_42aff7683a76dd 1-26
+src/features/ask-ai/components/AskAiNote/index.ts
+  s_92ac8ecdf864f5::t_4aadeef098deab 1
+src/features/ask-ai/components/AskAiPlanCard/AskAiPlanCard.test.tsx
+  s_92ac8ecdf864f5::t_4fafc702d12386 1-2,4,19-26,28-51
+src/features/ask-ai/components/AskAiPlanCard/AskAiPlanCard.tsx
+  s_92ac8ecdf864f5::t_d317caf01e29ec 1,3,5,7,17-18,53-58,63,68-73
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.tsx
+  s_16e4c3aefa66e5::t_109747d6ce1450 16,214
+src/features/ask-ai/hooks/useOpenPlan.test.ts
+  s_bcf8548eff3923::t_807a6040f17481 16,38-39,88,145
+src/features/ask-ai/hooks/useOpenPlan.ts
+  s_bcf8548eff3923::t_d9d20ca6106d47 11,57
+src/features/ask-ai/store/askAiPrefs.test.ts
+  s_aa4b7d0016c241::t_fe456c2166fb5a 12,63,75-80
+src/features/ask-ai/store/askAiPrefs.ts
+  s_aa4b7d0016c241::t_cae0a0302d5a08 10,42-43,52,60,86-89,96-97,102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1f2c22603e5bf9620e6d8436d4d289aa4602d6bf",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
