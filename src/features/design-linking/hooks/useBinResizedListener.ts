@@ -37,7 +37,6 @@ import {
   writeDesignParams,
 } from '@/features/bin-designer';
 import { isErr, isOk } from '@/core/result';
-import type { DesignId } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { getPlacementErrorMessage } from '@/shared/utils/validation';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
@@ -49,7 +48,8 @@ import { importedResizer } from './importedFootprint';
 import { cascadeNotice, limitNotice, resizeWarnings } from '../domain/resizeWarnings';
 import type { ResizeNotice } from '../domain/resizeWarnings';
 import { putBackRefused } from './refusedResize';
-import { completeStep, resizeOf, restoreSizes } from './resizeStep';
+import { withOwnSizes } from './variantSizes';
+import { completeStep, resizeOf } from './resizeStep';
 import type { Resize } from './resizeStep';
 import { useBinLinking } from './useBinLinking';
 import type { SyncableDimensions } from '../types';
@@ -58,7 +58,7 @@ import {
   compareDimensions,
   extractBinDimensions,
   createBinSyncUpdate,
-  acrossResize,
+  acrossStored,
   extractDesignDimensions,
   forgetResize,
   holdStep,
@@ -279,11 +279,9 @@ export function useBinResizedListener(): void {
         return keepUnsaved();
       }
 
-      const newParams = !undone
-        ? paramsAtSize(base, newDimensions)
-        : restored.direction === 'undo'
-          ? acrossResize(base, undone.to, undone.from)
-          : acrossResize(base, undone.from, undone.to);
+      const takenBack =
+        undone && ((params: BinParams) => acrossStored(params, undone, restored.direction));
+      const newParams = takenBack ? takenBack(base) : paramsAtSize(base, newDimensions);
       // The undo of a parent can have brought its variant back already.
       if (restored && isSameValue(newParams, base)) return keepUnsaved();
       // Only the notice waits for it: its code can load slowly.
@@ -305,9 +303,10 @@ export function useBinResizedListener(): void {
         forget();
         return keepUnsaved();
       }
-      const { saved, variants, variantsBefore } = updateResult.value;
-      /** Variants whose old size was not known to an undo that came before this save. */
-      const late = new Set<DesignId>();
+      const { saved, variantsBefore } = updateResult.value;
+      const variants = restored
+        ? await withOwnSizes(updateResult.value.variants, restored)
+        : updateResult.value.variants;
       const keepStored = (): void => {
         if (step === undefined || !saved.params) return;
         if (!restored) {
@@ -316,7 +315,6 @@ export function useBinResizedListener(): void {
           for (const { id, params } of variants) {
             const before = variantsBefore.get(id);
             if (!params || !before) continue;
-            if (!resizesIn(step).has(id)) late.add(id);
             const bin = layoutRef.current.bins.find(
               (b) => b.linkedDesignId === id && sizedByLinkedDesign(b)
             );
@@ -343,7 +341,6 @@ export function useBinResizedListener(): void {
           }
           announceSavedDesign(variant, { step, restored: restored !== undefined || undoneSince });
         }
-        if (undoneSince && step !== undefined) restoreSizes(step, 'undo', late);
       };
 
       // Placement reads supports from the registry, which still holds the
@@ -375,7 +372,7 @@ export function useBinResizedListener(): void {
       registerDesign(saved);
       lastSizes.set(linkedDesignId, newDimensions);
       announceVariants();
-      const inDesigner = showInDesigner(saved, shownBefore);
+      const inDesigner = showInDesigner(saved, shownBefore, takenBack);
       if (!isNewest()) {
         replacedResize.current.set(linkedDesignId, {
           event,

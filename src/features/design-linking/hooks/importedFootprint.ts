@@ -6,6 +6,7 @@ import {
   DESIGNER_CONSTRAINTS,
   maxBinSide,
   loadDesign,
+  queueDesignWrite,
   saveDesign,
   useDesignerStore,
 } from '@/features/bin-designer';
@@ -176,19 +177,23 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
       for (let next: Resize | undefined = event; next;) {
         const resized: Resize = next;
         last = resized;
-        saved = await saveImportedFootprint(
-          id,
-          (before) => footprintAt(resized, designBefore ?? before) ?? before
-        );
+        const write = queueDesignWrite(async () => {
+          saved = await saveImportedFootprint(id, (before) => {
+            designBefore ??= before;
+            reached ??= before;
+            return footprintAt(resized, designBefore) ?? before;
+          });
+          return true;
+        });
+        await write;
         const later = waiting.splice(0);
         const newest = later.at(-1);
-        if (isOk(saved)) {
-          reach(resized, saved.value.footprint, reached ?? saved.value.before, newest);
-        } else if (resized.step !== undefined && !resized.restored) {
+        const isStored = saved !== undefined && isOk(saved);
+        if (!isStored && !newest && resized.step !== undefined && !resized.restored) {
           forgetResize(resized.step, id);
         }
-        // Never saved, but undo can stop at each of them.
-        for (const passed of later.slice(0, -1)) {
+        // Undo can stop at each of them, also at one that was never saved.
+        for (const passed of isStored || newest ? [resized, ...later.slice(0, -1)] : []) {
           if (!designBefore || !reached) break;
           const size = footprintAt(passed, designBefore);
           if (size) reach(passed, size, reached, newest);

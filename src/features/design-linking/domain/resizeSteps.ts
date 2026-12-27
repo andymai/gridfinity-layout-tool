@@ -141,6 +141,13 @@ export function acrossResize(params: BinParams, here: BinParams, there: BinParam
   return paramsAtSize({ ...resized, ...restored }, size);
 }
 
+export const acrossStored = (
+  params: BinParams,
+  { from, to }: NonNullable<DesignResize['stored']>,
+  direction: 'undo' | 'redo'
+): BinParams =>
+  direction === 'undo' ? acrossResize(params, to, from) : acrossResize(params, from, to);
+
 type Shape = Pick<BinParams, 'width' | 'depth' | 'cellMask'>;
 
 const shapedIn = new Map<DesignId, { readonly step: number; readonly shape: Shape }>();

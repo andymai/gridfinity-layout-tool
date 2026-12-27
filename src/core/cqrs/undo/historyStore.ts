@@ -55,8 +55,8 @@ let lastStep = 0;
 /** For a batch, which has its step before it has an entry. */
 export const newUndoStep = (): number => ++lastStep;
 
-/** The newest step that the limit took from the start of the history. */
-let lastTrimmed = 0;
+/** The steps that the limit took from the start of this history. */
+const trimmed = new Set<number>();
 
 /**
  * Whether the history holds the step or the limit trimmed it, so all that is held
@@ -65,7 +65,7 @@ let lastTrimmed = 0;
  */
 export function isInHistory(step: number): boolean {
   const { past, future } = useHistoryStore.getState();
-  return step <= lastTrimmed || [...past, ...future].some((entry) => entry.step === step);
+  return trimmed.has(step) || [...past, ...future].some((entry) => entry.step === step);
 }
 
 function entryForCurrentState(entry: HistoryEntry): HistoryEntry {
@@ -164,7 +164,8 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
       };
       const newPast = [...state.past, entry];
       if (newPast.length > CONSTRAINTS.UNDO_LIMIT) {
-        lastTrimmed = Math.max(lastTrimmed, newPast.shift()?.step ?? 0);
+        const step = newPast.shift()?.step;
+        if (step !== undefined) trimmed.add(step);
       }
       return {
         past: newPast,
@@ -278,7 +279,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     set(({ past }) => ({ past: past.map((entry) => amendEntry(entry, amend)) })),
 
   clear: () => {
-    lastTrimmed = 0;
+    trimmed.clear();
     set({ past: [], future: [], canUndo: false, canRedo: false });
   },
 }));

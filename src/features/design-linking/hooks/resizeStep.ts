@@ -137,14 +137,9 @@ export function completeStep(
   });
 }
 
-/** Tells the resize listener that undo or redo took the designs of a step the other way, all or `only` these. */
-export function restoreSizes(
-  step: number,
-  direction: 'undo' | 'redo',
-  only?: ReadonlySet<DesignId>
-): void {
+/** Tells the resize listener that undo or redo took the designs of a step the other way. */
+export function restoreSizes(step: number, direction: 'undo' | 'redo'): void {
   for (const [linkedDesignId, { binId, previous, next }] of [...resizesIn(step)]) {
-    if (only && !only.has(linkedDesignId)) continue;
     const [newDimensions, previousDimensions] =
       direction === 'undo' ? [previous, next] : [next, previous];
     emitSyncEvent({

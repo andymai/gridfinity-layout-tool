@@ -88,17 +88,18 @@ describe('undo and redo of a linked bin resize', () => {
     useDesignerStore.setState({ currentDesignId: null });
   });
 
-  function resize(bin: BinId, to: { width?: number; depth?: number }): void {
+  function resize(bin: BinId, to: { width?: number; depth?: number; height?: number }): void {
     const before = useLayoutStore.getState().layout.bins.find((b) => b.id === bin);
     if (!before) throw new Error('no such bin');
     const width = gridUnits(to.width ?? before.width);
     const depth = gridUnits(to.depth ?? before.depth);
-    expectOk(createCqrsMutations(commandBus).updateBin(bin, { width, depth }));
+    const height = heightUnits(to.height ?? before.height);
+    expectOk(createCqrsMutations(commandBus).updateBin(bin, { width, depth, height }));
     emitSyncEvent({
       type: 'bin-resized',
       binId: bin,
       linkedDesignId: id,
-      newDimensions: { width, depth, height: before.height },
+      newDimensions: { width, depth, height },
       previousDimensions: { width: before.width, depth: before.depth, height: before.height },
     });
   }
@@ -538,6 +539,22 @@ describe('undo and redo of a linked bin resize', () => {
     leave();
   });
 
+  it.each([
+    ['', () => undefined],
+    [' and the last one is undone first', undo],
+  ])('takes back two quick sizes that the designer cannot hold%s', async (_, then) => {
+    await open({ floorPattern: { ...DEFAULT_FLOOR_PATTERN_CONFIG, enabled: true } });
+    resize(FIRST, { width: 17, height: 4 });
+    resize(FIRST, { width: 18, height: 5 });
+    then();
+    for (const step of [() => undefined, undo, undo, redo, redo]) {
+      step();
+      expect(await stored()).toMatchObject({ width: 2, height: 3 });
+      expect(useLayoutStore.getState().layout.bins[0]).toMatchObject({ width: 2, height: 3 });
+    }
+    leave();
+  });
+
   it('keeps the size when the design cannot go back to the old one, also in the steps before', async () => {
     await open({ width: 17 }, [{ width: gridUnits(17) }]);
     expectOk(createCqrsMutations(commandBus).updateBin(FIRST, { y: gridUnits(3) }));
@@ -767,6 +784,25 @@ describe('undo and redo of a linked bin resize', () => {
     leave();
   });
 
+  it('brings the shape back into a designer that was edited while the undo was stored', async () => {
+    await open({ width: 3, cellMask: lShape(6, 4) }, [{ width: gridUnits(3) }]);
+    const { cellMask } = await stored();
+    resize(FIRST, { width: 2 });
+    await stored();
+    const design = expectOk(await loadDesign(id));
+    act(() => useDesignerStore.getState().loadDesign(design));
+
+    undo();
+    act(() => useDesignerStore.getState().setParams({ wallThickness: 2.4 }));
+    await stored();
+    expect(useDesignerStore.getState().params).toMatchObject({
+      width: 3,
+      wallThickness: 2.4,
+      cellMask,
+    });
+    leave();
+  });
+
   describe('of an imported model', () => {
     const openModel = (depth: number, bins: readonly Partial<Bin>[]): Promise<void> => {
       const envelope = createDefaultEnvelope(DEFAULT_BIN_PARAMS.featureColors);
@@ -869,6 +905,36 @@ describe('undo and redo of a linked bin resize', () => {
     undo();
     redo();
     await new Promise((done) => setTimeout(done, 20));
+    expect(await storedWidth()).toBe(2);
+    leave();
+  });
+
+  it('goes back through each quick size of an imported model when the first one was not stored', async () => {
+    await openKind('imported model', [{}, {}]);
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    resize(FIRST, { width: 3 });
+    resize(FIRST, { width: 4 });
+    resize(FIRST, { width: 5 });
+    await waitFor(async () => expect(await storedWidth()).toBe(5));
+    await waitFor(() => expect(sizes()).toEqual(['5x2', '5x2']));
+    expect(put.mock.results[0]?.type).toBe('throw');
+    put.mockRestore();
+
+    for (const width of [4, 3, 2]) {
+      undo();
+      expect(sizes()).toEqual([`${width}x2`, `${width}x2`]);
+      await waitFor(async () => expect(await storedWidth()).toBe(width));
+    }
+    leave();
+  });
+
+  it('makes the designer wait for the size of an imported model, also on undo', async () => {
+    await openKind('imported model', [{}]);
+    resize(FIRST, { width: 3 });
+    expect(await storedWidth()).toBe(3);
+    undo();
     expect(await storedWidth()).toBe(2);
     leave();
   });
@@ -1145,6 +1211,73 @@ describe('undo and redo of a linked bin resize', () => {
       undo();
       expect((await stored()).width).toBe(2);
       expect(await variantWidth()).toBe(4);
+      leave();
+    });
+
+    it('gives the variant its own size back when it was announced before its parent', async () => {
+      await giveVariantItsOwnWidth();
+      const { bins } = useLayoutStore.getState().layout;
+      batch(() => {
+        for (const bin of bins) {
+          expectOk(createCqrsMutations(commandBus).updateBin(bin.id, { width: gridUnits(3) }));
+        }
+      });
+      for (const { id: bin, linkedDesignId, width } of [...bins].reverse()) {
+        if (!linkedDesignId) throw new Error('not linked');
+        emitSyncEvent({
+          type: 'bin-resized',
+          binId: bin,
+          linkedDesignId,
+          newDimensions: { width: 3, depth: 2, height: 3 },
+          previousDimensions: { width, depth: 2, height: 3 },
+        });
+      }
+      expect((await stored()).width).toBe(3);
+      expect(await variantWidth()).toBe(3);
+
+      undo();
+      expect(sizes()).toEqual(['2x2', '4x2']);
+      expect((await stored()).width).toBe(2);
+      expect(await variantWidth()).toBe(4);
+      leave();
+    });
+
+    it('lets the variant follow a newer resize of its parent after a quick undo', async () => {
+      await giveVariantItsOwnWidth();
+      resize(FIRST, { width: 3 });
+      undo();
+      resize(FIRST, { width: 5 });
+      expect((await stored()).width).toBe(5);
+      await waitFor(() => expect(sizes()).toEqual(['5x2', '5x2']));
+      expect(await variantWidth()).toBe(5);
+
+      undo();
+      expect(sizes()).toEqual(['2x2', '4x2']);
+      expect((await stored()).width).toBe(2);
+      expect(await variantWidth()).toBe(4);
+      leave();
+    });
+
+    it('keeps a newer size of the variant after a quick undo of its parent', async () => {
+      await giveVariantItsOwnWidth();
+      resize(FIRST, { width: 3 });
+      undo();
+      const second = binId('bin-1');
+      expectOk(createCqrsMutations(commandBus).updateBin(second, { width: gridUnits(5) }));
+      emitSyncEvent({
+        type: 'bin-resized',
+        binId: second,
+        linkedDesignId: variantId,
+        newDimensions: { width: 5, depth: 2, height: 3 },
+        previousDimensions: { width: 4, depth: 2, height: 3 },
+      });
+      expect((await stored()).width).toBe(2);
+      expect(await variantWidth()).toBe(5);
+      expect(sizes()).toEqual(['2x2', '5x2']);
+
+      undo();
+      expect(await variantWidth()).toBe(4);
+      expect(sizes()).toEqual(['2x2', '4x2']);
       leave();
     });
 

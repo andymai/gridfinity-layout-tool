@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { connectHistory, useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { connectHistory, isInHistory, useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { createDefaultLayout, CONSTRAINTS } from '@/core/constants';
@@ -378,6 +378,41 @@ describe('history store', () => {
       // Redo to 2 bins
       redo();
       expect(useLayoutStore.getState().layout.bins).toHaveLength(2);
+    });
+  });
+
+  describe('isInHistory', () => {
+    const push = (): number => {
+      useHistoryStore.getState().push(createDefaultLayout());
+      const step = useHistoryStore.getState().past.at(-1)?.step;
+      if (step === undefined) throw new Error('no step');
+      return step;
+    };
+    const fill = (): void => {
+      for (let i = 0; i < CONSTRAINTS.UNDO_LIMIT; i++) push();
+    };
+
+    it('holds a step that the limit trimmed', () => {
+      const step = push();
+      fill();
+      expect(useHistoryStore.getState().past.some((entry) => entry.step === step)).toBe(false);
+      expect(isInHistory(step)).toBe(true);
+    });
+
+    it('does not hold a step of a layout that closed, also once this one is trimmed', () => {
+      const step = push();
+      useHistoryStore.getState().clear();
+      push();
+      fill();
+      expect(isInHistory(step)).toBe(false);
+    });
+
+    it('does not hold a step that an edit after its undo dropped, also once later ones are trimmed', () => {
+      const step = push();
+      useHistoryStore.getState().undo();
+      push();
+      fill();
+      expect(isInHistory(step)).toBe(false);
     });
   });
 
@@ -838,19 +873,14 @@ describe('history store', () => {
       expect(names(history().future)).toEqual(['C, late, late', 'D, late, late']);
     });
 
-    it('counts a step that it no longer holds as before all others', () => {
-      threeSteps();
-      history().undo();
-      history().amendAfter(-1, late);
-      expect(names(history().past)).toEqual(['A, late', 'B, late']);
-      expect(names(history().future)).toEqual(['D, late']);
-    });
-
-    it('counts a step that the limit trimmed as before all others', () => {
+    it('counts a step that the limit trimmed as before all others, also undone ones', () => {
       const [first] = threeSteps();
       for (let i = 0; i < CONSTRAINTS.UNDO_LIMIT; i++) history().push(createTestLayout());
+      history().undo();
       history().amendAfter(first, late);
-      expect(names(history().past).every((name) => name.endsWith(', late'))).toBe(true);
+      const all = names([...history().past, ...history().future]);
+      expect(all).toHaveLength(CONSTRAINTS.UNDO_LIMIT);
+      expect(all.every((name) => name.endsWith(', late'))).toBe(true);
     });
 
     it('changes nothing for a step that an edit after its undo dropped', () => {

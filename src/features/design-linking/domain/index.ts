@@ -33,7 +33,7 @@ export {
 export { cascaded, resizeBlockedBySupport, resizeOrder, supportBreaks } from './resizeSupport';
 
 export {
-  acrossResize,
+  acrossStored,
   forgetResize,
   holdStep,
   isUndone,

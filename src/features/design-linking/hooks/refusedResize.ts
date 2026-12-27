@@ -27,6 +27,15 @@ function sizeBefore(bin: SyncableDimensions, { from, to }: SizeChange): Placemen
   };
 }
 
+/** The layout that a step started from, as a refusal before it left it. */
+function layoutBefore(step: number): Layout | undefined {
+  const { past, future } = useHistoryStore.getState();
+  const done = past.find((entry) => entry.step === step);
+  if (done) return done.layout;
+  const undone = future.findIndex((entry) => entry.step === step);
+  return undone === 0 ? useLayoutStore.getState().layout : future[undone - 1]?.layout;
+}
+
 /**
  * Takes the bins back to the size that their design keeps, live and in the
  * steps that hold the refused one.
@@ -44,14 +53,19 @@ function putBackResized(event: Resize, isNewest: boolean, updateBin: UpdateBin):
   // have moved them on already.
   const taken = (bin: Bin): boolean =>
     bin.linkedDesignId === linkedDesignId && sizedByLinkedDesign(bin) && standsOn(bin, to);
+  const start = new Map(
+    (step === undefined ? undefined : layoutBefore(step))?.bins.map((bin) => [bin.id, bin])
+  );
   // The other bins of a multi-select keep a height of their own.
-  const before = (bin: Bin): Placement =>
-    sizeBefore(bin, { from, to: bin.id === binId ? to : { ...to, height: from.height } });
+  const before = (bin: Bin): Placement => {
+    const was = start.get(bin.id) ?? from;
+    return sizeBefore(bin, { from: bin.id === binId ? was : { ...was, height: to.height }, to });
+  };
   const refused = new Set<BinId>();
   joinUndoStep(step, () => {
     const { bins } = useLayoutStore.getState().layout;
     const back = new Map(bins.filter(taken).map((bin) => [bin.id, before(bin)]));
-    if (isNewest) back.set(binId, sizeBefore(to, { from, to }));
+    if (isNewest) back.set(binId, sizeBefore(to, { from: start.get(binId) ?? from, to }));
     for (const [id, size] of back) {
       if (!isOk(updateBin(id, size))) refused.add(id);
     }
