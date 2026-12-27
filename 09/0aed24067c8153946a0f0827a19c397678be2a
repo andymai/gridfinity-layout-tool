@@ -1,14 +1,17 @@
 src/features/generation/worker/generators/lidOrchestrator.ts
-  s_1656c38c3f3630::t_d58faead02eceb 12-17,20-25,271-381
+  s_1656c38c3f3630::t_d58faead02eceb 12-17,20-25,20,22,271-381,379
+  s_1656c38c3f3630::t_806bca51d700c8 23
+  s_37d1e98be2413d::t_cd7c72f4198a10 24,271-311,315-316,317-346,348-357,360-361,362-378,380-381
 src/features/bin-designer/utils/binDownloadHelpers.ts
-  s_1656c38c3f3630::t_c48aef75f3dc4c 126-128,132,150
+  s_1656c38c3f3630::t_c48aef75f3dc4c 126-128,127-128,132,150
+  s_16e4c3aefa66e5::t_5f9a1477e3c8c5 150
 src/shared/utils/lidBedSplit.ts
   s_1656c38c3f3630::t_d58faead02eceb 1-34
 apps/docs/concepts/print-bed-fit.md
   s_1656c38c3f3630::t_c9d26b3eb01907 12
   s_1656c38c3f3630::t_ff37033180d82c 71
 src/shell/layoutExport/planLayoutBinExport.ts
-  s_1656c38c3f3630::t_1721a71dee390f 165-172,492-494
+  s_1656c38c3f3630::t_1721a71dee390f 165-172,169,171-172,492-494
 src/features/generation/worker/generators/lidBedSplit.kernel.test.ts
   s_1656c38c3f3630::t_ab573668b35476 1-15,17-140,155-156
   s_1656c38c3f3630::t_f7dd01ce422794 16,141-154
@@ -16,16 +19,18 @@ src/shared/utils/lidBedSplit.test.ts
   s_1656c38c3f3630::t_0c4fa72c876ff8 1-3,5-41
   s_1656c38c3f3630::t_d12e674e8d2eb1 4
 apps/docs/designer/lids.md
-  s_1656c38c3f3630::t_ff37033180d82c 22,164,166-170
+  s_1656c38c3f3630::t_ff37033180d82c 22,164,166-170,166-167,169
 src/features/generation/worker/generators/flatPartSplit.ts
-  s_1656c38c3f3630::t_b1f9146519e99c 1-10,22-32,34-168,170-179,181-270,273-274,276,278,280-282,290-293,295-298
+  s_1656c38c3f3630::t_b1f9146519e99c 1-10,22-32,22-27,29-32,34-168,170-179,181-270,181-242,244-270,273-274,276,278,280-282,282,290-293,295-298
   s_1656c38c3f3630::t_f657ecf1c87585 11-21,169,180,271-272,275,277,279,283-289,294
   s_1656c38c3f3630::t_c48aef75f3dc4c 33
 src/shell/layoutExport/buildLayoutManifest.test.ts
   s_1656c38c3f3630::t_1721a71dee390f 88,93
   s_1656c38c3f3630::t_0c4fa72c876ff8 80
+  s_16e4c3aefa66e5::t_e3859f62c678f4 88,93
 src/features/generation/worker/handlers/exportHandler.ts
   s_1656c38c3f3630::t_d58faead02eceb 35-40,367-370,373-378,381,383
+  s_16e4c3aefa66e5::t_cd00f38eb1f482 383
 src/features/generation/worker/generators/flatPartSplit.test.ts
   s_1656c38c3f3630::t_0c4fa72c876ff8 1-25
 ---
@@ -40,6 +45,38 @@ src/features/generation/worker/generators/flatPartSplit.test.ts
         "tool": "claude",
         "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
         "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
