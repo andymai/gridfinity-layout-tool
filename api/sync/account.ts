@@ -437,11 +437,12 @@ async function purgeCommunityPrints(
 }
 
 /** The fields that the deletion of a design reads. */
-function isUsableRecord(record: CommunityDesignRecord): boolean {
-  const { thumbnails, meshUrl, authorPublicId, lineage }: Partial<Record<string, unknown>> = {
+function isUsableRecord(record: CommunityDesignRecord, designId: string): boolean {
+  const { id, thumbnails, meshUrl, authorPublicId, lineage }: Partial<Record<string, unknown>> = {
     ...record,
   };
   return (
+    id === designId &&
     Array.isArray(thumbnails) &&
     thumbnails.every((url) => typeof url === 'string') &&
     typeof meshUrl === 'string' &&
@@ -465,7 +466,7 @@ async function readCommunityDesignSafe(
 ): Promise<CommunityDesignRecord | null> {
   try {
     const record = await beforeDeadline(deadline, () => readCommunityDesignBlob(designId));
-    if (record !== null && !isUsableRecord(record)) throw new Error('damaged record');
+    if (record !== null && !isUsableRecord(record, designId)) throw new Error('damaged record');
     return record;
   } catch (error) {
     logger.error('account-delete: community record read failed', {

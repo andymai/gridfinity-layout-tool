@@ -800,6 +800,29 @@ describe('DELETE /api/sync/account', () => {
       expect(redisHashes.has('users:user-1:index:layouts')).toBe(false);
     });
 
+    it('trusts no record that names another design, or its author and parent', async () => {
+      seedCommunityDesign('cd-1', 'author-1');
+      setSet('community:published:user-1', ['cd-1']);
+      setSet('community:author:author-1', ['cd-1']);
+      setSet('community:author:author-2', ['cd-1']);
+      redisHashes.get('community:design:cd-1')?.set('authorPublicId', 'author-1');
+      seedCommunityDesign('cd-2', 'author-2');
+      setHash('community:design:parent', { id: 'parent', status: 'live', remixes: '3' });
+      setSet('community:children:parent', ['cd-1']);
+      Object.assign(blobStore.get(communityDesignBlobPath('cd-1')) as object, {
+        id: 'cd-2',
+        authorPublicId: 'author-2',
+        lineage: { parentId: 'parent', rootId: 'parent' },
+      });
+
+      expect((await deleteAccount())._status).toBe(204);
+      expect(blobStore.has(communityDesignBlobPath('cd-1'))).toBe(false);
+      expect(redisSets.has('community:author:author-1')).toBe(false);
+      expect(redisSets.get('community:author:author-2')).toEqual(new Set(['cd-1']));
+      expect(redisHashes.get('community:design:parent')?.get('remixes')).toBe('3');
+      expect(redisHashes.has('community:design:cd-2')).toBe(true);
+    });
+
     it('deletes a design that has no 3D file', async () => {
       seedCommunityDesign('cd-1', 'author-1');
       Object.assign(blobStore.get(communityDesignBlobPath('cd-1')) as object, { meshUrl: '' });
