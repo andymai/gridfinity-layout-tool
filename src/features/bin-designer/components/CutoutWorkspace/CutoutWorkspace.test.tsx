@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { ComponentType } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useToastStore } from '@/core/store/toast';
@@ -12,6 +12,8 @@ import type {
 import type * as PostHogModule from '@/shared/analytics/posthog';
 import { resetAllStores } from '@/test/testUtils';
 import type { CutoutCanvas3DProps } from '../panel/CutoutsSection/renderer';
+import type * as RendererModule from '@/features/bin-designer/components/panel/CutoutsSection/renderer';
+import { resetWebGLDetectionCacheForTests } from '@/shared/webgl/detectWebGL';
 import { CutoutWorkspace } from './CutoutWorkspace';
 import type * as InspectorDockModule from './InspectorDock';
 import type * as ShapeListModule from './ShapeList';
@@ -36,12 +38,18 @@ vi.mock('@/shared/analytics/posthog', async (load) => ({
   trackEvent,
 }));
 
-vi.mock('../panel/CutoutsSection/renderer', () => ({
-  CutoutCanvas3D: (props: CutoutCanvas3DProps) => {
-    board(props);
-    return <div data-testid="cutout-canvas" />;
-  },
-}));
+const realBoard = vi.hoisted(() => ({ on: false }));
+
+vi.mock('@/features/bin-designer/components/panel/CutoutsSection/renderer', async (load) => {
+  const real = await load<typeof RendererModule>();
+  return {
+    CutoutCanvas3D: (props: CutoutCanvas3DProps) => {
+      board(props);
+      if (realBoard.on) return <real.CutoutCanvas3D {...props} />;
+      return <div data-testid="cutout-canvas" />;
+    },
+  };
+});
 
 vi.mock('./ShapeList', async (load) => {
   const real = await load<typeof ShapeListModule>();
@@ -135,6 +143,33 @@ beforeEach(() => {
 });
 
 describe('CutoutWorkspace', () => {
+  describe('without WebGL', () => {
+    beforeEach(() => {
+      realBoard.on = true;
+      resetWebGLDetectionCacheForTests();
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 400, 300)
+      );
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      realBoard.on = false;
+      vi.restoreAllMocks();
+      resetWebGLDetectionCacheForTests();
+    });
+
+    it('keeps the button that closes the editor', async () => {
+      openWith([cutout('a')]);
+
+      expect(await screen.findByText("Your browser couldn't load 3D rendering")).toBeVisible();
+      fireEvent.click(headerButton('Done'));
+      expect(store().ui.cutoutEditorOpen).toBe(false);
+      expect(ids()).toEqual(['a']);
+    });
+  });
+
   it('shows the shapes of the bin on the board', () => {
     openWith(trio);
 
