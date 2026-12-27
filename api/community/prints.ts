@@ -36,10 +36,8 @@ import { resolveSupporterAuthors } from '../_lib/supporterLink.js';
 import {
   communityDenylistKey,
   communityDesignKey,
-  communityPrintKey,
   communityPrintReportedKey,
   communityPrintReportsKey,
-  communityPrintsKey,
 } from '../_lib/redisKeys.js';
 import { parseReportBody } from '../_lib/communityValidation.js';
 import {
@@ -54,7 +52,8 @@ import {
   communityPrintThumbBlobPath,
   countCommunityPrints,
   communityPrintAssetUrls,
-  deleteCommunityPrint,
+  deleteLiveCommunityPrint,
+  hideCommunityPrint,
   listCommunityPrinterIds,
   lockCommunityPrint,
   readCommunityPrint,
@@ -525,7 +524,7 @@ async function removePrint(
   // upsert path already refuses to edit a hidden print back into visibility,
   // but delete-then-repost reached the same place — the record is gone, so the
   // re-visibility check finds nothing and writes a fresh 'live' record.
-  if (existing.status !== 'live') {
+  if (!(await deleteLiveCommunityPrint(redis, designId, authorPublicId, session.userId))) {
     res.status(409).json({
       error: 'This print report is under moderation review and cannot be deleted.',
       code: 'UNDER_REVIEW',
@@ -533,7 +532,6 @@ async function removePrint(
     return;
   }
 
-  await deleteCommunityPrint(redis, designId, authorPublicId, session.userId);
   const count = await syncCommunityPrintCount(redis, designId);
   await clearCommunityCoverIfFromPhotos(redis, designId, existing.photos);
 
@@ -627,15 +625,7 @@ async function handleReport(
   const reports = await redis.scard(communityPrintReportsKey(designId, targetPublicId));
   let hidden = false;
   if (reports >= REPORT_THRESHOLD) {
-    // ZREM rather than delete: the hash survives so the reporter dedupe holds
-    // and the owner still sees their own record, while dropping out of the
-    // ZSET removes it from the list and from the distinct-printer count.
-    await redis.hset(communityPrintKey(designId, targetPublicId), {
-      status: 'hidden',
-      hiddenReason: 'reports',
-      hiddenReasonCategory: reason,
-    });
-    await redis.zrem(communityPrintsKey(designId), targetPublicId);
+    await hideCommunityPrint(redis, designId, targetPublicId, reason);
     await syncCommunityPrintCount(redis, designId);
     await clearCommunityCoverIfFromPhotos(redis, designId, existing.photos);
     hidden = true;

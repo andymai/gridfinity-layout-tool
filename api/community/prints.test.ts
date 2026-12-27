@@ -193,6 +193,35 @@ class FakeRedis {
     return status;
   }
 
+  // Emulate the hide and the owner's delete, in one step like the real scripts.
+  async communityPrintHide(
+    printKey: string,
+    printsKey: string,
+    author: string,
+    category: string
+  ): Promise<number> {
+    const print = this.hashes.get(printKey);
+    if (print?.get('status') !== 'live') return 0;
+    print.set('status', 'hidden').set('hiddenReason', 'reports');
+    print.set('hiddenReasonCategory', category);
+    this.zsets.get(printsKey)?.delete(author);
+    return 1;
+  }
+
+  async communityPrintDeleteLive(
+    printKey: string,
+    printsKey: string,
+    printedKey: string,
+    author: string,
+    designId: string
+  ): Promise<number> {
+    if (this.hashes.get(printKey)?.get('status') !== 'live') return 0;
+    this.hashes.delete(printKey);
+    this.zsets.get(printsKey)?.delete(author);
+    this.sets.get(printedKey)?.delete(designId);
+    return 1;
+  }
+
   pipeline() {
     const ops: Array<() => Promise<unknown>> = [];
     const pipe = {
@@ -1255,6 +1284,52 @@ describe('POST report', () => {
     // The hash survives so the dedupe holds, but it leaves the zset and count.
     expect(redis.zsets.get(communityPrintsKey(DESIGN_ID))?.has(target)).toBe(false);
     expect(redis.hashes.get(communityDesignKey(DESIGN_ID))?.get('prints')).toBe('0');
+  });
+
+  it('leaves nothing of a print that its owner deletes while a report comes in', async () => {
+    const target = await seedOtherUsersPrint([webpBase64()]);
+    seedReporters(target, REPORT_THRESHOLD - 1);
+    const count = redis.scard.bind(redis);
+    redis.scard = async (key) => {
+      redis.scard = count;
+      signedInAs(OTHER_USER_ID);
+      expect((await handle({ method: 'DELETE' }))._status).toBe(200);
+      return count(key);
+    };
+
+    const res = await handle({
+      method: 'POST',
+      body: { action: 'report', printer: target, reason: 'spam' },
+    });
+
+    expect(res._status).toBe(200);
+    expect(redis.hashes.has(communityPrintKey(DESIGN_ID, target))).toBe(false);
+    expect(redis.zsets.get(communityPrintsKey(DESIGN_ID))?.has(target)).toBe(false);
+  });
+
+  it('keeps a print that reports hide while its owner deletes it', async () => {
+    const stored = useBlobStore();
+    const target = await seedOtherUsersPrint([webpBase64()]);
+    seedReporters(target, REPORT_THRESHOLD - 1);
+    const before = [...stored];
+    const key = communityPrintKey(DESIGN_ID, target);
+    const read = redis.hgetall.bind(redis);
+    redis.hgetall = async (asked) => {
+      const print = await read(asked);
+      if (asked !== key) return print;
+      redis.hgetall = read;
+      signedInAs(USER_ID);
+      await handle({ method: 'POST', body: { action: 'report', printer: target, reason: 'spam' } });
+      return print;
+    };
+
+    signedInAs(OTHER_USER_ID);
+    const res = await handle({ method: 'DELETE' });
+
+    expect(res._status).toBe(409);
+    expect((res._body as { code: string }).code).toBe('UNDER_REVIEW');
+    expect(redis.hashes.get(key)?.get('status')).toBe('hidden');
+    expect([...stored]).toEqual(before);
   });
 
   it("drops the design cover when the promoted photo's print is hidden", async () => {

@@ -428,6 +428,91 @@ export async function deleteCommunityPrint(
   await execPrintPipeline(pipeline, 'Community print delete failed');
 }
 
+// Reports do not take the print lock, so an owner's delete can run between their
+// check and this write. Each of the two checks the status in its own step:
+// otherwise a hide would bring a deleted print back as a hash with only the
+// status in it, or a delete would remove a print that is under review.
+const HIDE_PRINT = `
+if redis.call('HGET', KEYS[1], 'status') ~= 'live' then
+  return 0
+end
+redis.call('HSET', KEYS[1], 'status', 'hidden', 'hiddenReason', 'reports', 'hiddenReasonCategory', ARGV[2])
+redis.call('ZREM', KEYS[2], ARGV[1])
+return 1`;
+
+const DELETE_LIVE_PRINT = `
+if redis.call('HGET', KEYS[1], 'status') ~= 'live' then
+  return 0
+end
+redis.call('DEL', KEYS[1])
+redis.call('ZREM', KEYS[2], ARGV[1])
+redis.call('SREM', KEYS[3], ARGV[2])
+return 1`;
+
+interface PrintStatusRedis extends Redis {
+  communityPrintHide(
+    printKey: string,
+    printsKey: string,
+    authorPublicId: string,
+    reasonCategory: string
+  ): Promise<number>;
+  communityPrintDeleteLive(
+    printKey: string,
+    printsKey: string,
+    printedKey: string,
+    authorPublicId: string,
+    designId: string
+  ): Promise<number>;
+}
+
+/**
+ * Hides a live print after reports, or gives false when it is not live any
+ * more. The hash stays, so the owner still sees their report and cannot post it
+ * again.
+ */
+export async function hideCommunityPrint(
+  redis: Redis,
+  designId: string,
+  authorPublicId: string,
+  reasonCategory: string
+): Promise<boolean> {
+  const client = redis as PrintStatusRedis;
+  if (typeof client.communityPrintHide !== 'function') {
+    client.defineCommand('communityPrintHide', { numberOfKeys: 2, lua: HIDE_PRINT });
+  }
+  const hidden = await client.communityPrintHide(
+    communityPrintKey(designId, authorPublicId),
+    communityPrintsKey(designId),
+    authorPublicId,
+    reasonCategory
+  );
+  return hidden === 1;
+}
+
+/**
+ * The owner's delete: like `deleteCommunityPrint`, but gives false and keeps a
+ * print that is not live. Account deletion removes a print in any status.
+ */
+export async function deleteLiveCommunityPrint(
+  redis: Redis,
+  designId: string,
+  authorPublicId: string,
+  userId: string
+): Promise<boolean> {
+  const client = redis as PrintStatusRedis;
+  if (typeof client.communityPrintDeleteLive !== 'function') {
+    client.defineCommand('communityPrintDeleteLive', { numberOfKeys: 3, lua: DELETE_LIVE_PRINT });
+  }
+  const deleted = await client.communityPrintDeleteLive(
+    communityPrintKey(designId, authorPublicId),
+    communityPrintsKey(designId),
+    communityPrintedKey(userId),
+    authorPublicId,
+    designId
+  );
+  return deleted === 1;
+}
+
 export interface CommunityPrintSummary {
   count: number;
   asDesigned: number;

@@ -8,6 +8,8 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { Redis } from 'ioredis';
 import {
+  deleteLiveCommunityPrint,
+  hideCommunityPrint,
   readCommunityPrint,
   saveCommunityPrint,
   syncCommunityPrintCount,
@@ -156,5 +158,40 @@ describe.skipIf(!REDIS_TEST_URL)('saveCommunityPrint (real Redis)', () => {
     await redis.del(sessionKey('tok'));
     expect(await saveCommunityPrint(redis, record, account)).toBe('signed-out');
     expect(await redis.keys('*')).toEqual([]);
+  });
+
+  it('hides a live print and takes it off the list', async () => {
+    await saveCommunityPrint(redis, record, account);
+    expect(await hideCommunityPrint(redis, DESIGN, AUTHOR, 'spam')).toBe(true);
+    expect(await redis.hgetall(communityPrintKey(DESIGN, AUTHOR))).toMatchObject({
+      note: 'snug',
+      status: 'hidden',
+      hiddenReason: 'reports',
+      hiddenReasonCategory: 'spam',
+    });
+    expect(await listed()).toBeNull();
+  });
+
+  it('keeps the first reason, and writes nothing for a print that is gone', async () => {
+    expect(await hideCommunityPrint(redis, DESIGN, AUTHOR, 'spam')).toBe(false);
+    expect(await redis.exists(communityPrintKey(DESIGN, AUTHOR))).toBe(0);
+
+    await saveCommunityPrint(redis, record, account);
+    await hideCommunityPrint(redis, DESIGN, AUTHOR, 'spam');
+    expect(await hideCommunityPrint(redis, DESIGN, AUTHOR, 'inappropriate')).toBe(false);
+    expect(await redis.hget(communityPrintKey(DESIGN, AUTHOR), 'hiddenReasonCategory')).toBe(
+      'spam'
+    );
+  });
+
+  it('deletes a live print with its places, and keeps a hidden one', async () => {
+    await saveCommunityPrint(redis, record, account);
+    expect(await deleteLiveCommunityPrint(redis, DESIGN, AUTHOR, 'user-1')).toBe(true);
+    expect(await redis.keys('community:*')).toEqual([]);
+
+    await saveCommunityPrint(redis, { ...record, status: 'hidden' }, account);
+    expect(await deleteLiveCommunityPrint(redis, DESIGN, AUTHOR, 'user-1')).toBe(false);
+    expect(await readCommunityPrint(redis, DESIGN, AUTHOR)).toMatchObject({ status: 'hidden' });
+    expect(await redis.smembers(communityPrintedKey('user-1'))).toEqual([DESIGN]);
   });
 });
