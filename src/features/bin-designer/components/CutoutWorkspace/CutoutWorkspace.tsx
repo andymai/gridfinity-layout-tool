@@ -11,24 +11,15 @@ import { loadPanelCollapsed } from '@/design-system';
  * Sub-modules in sibling files:
  *   - `useCutoutWorkspaceCamera`         — zoom/pan state + handleWheel
  *   - `useCutoutWorkspacePointer`        — background/move/up + marquee + pan
+ *   - `useCutoutRepeatActions`           — flatten, merge and start a repeat
  *   - `cutoutWorkspaceContextActions`    — right-click menu builder
  */
 
 import { useCallback, useState, useMemo, useRef, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import {
-  useCutoutSelection,
-  useDesignerStore,
-  remainingCutoutCapacity,
-} from '@/features/bin-designer/store';
-import { unitTag } from '@/features/bin-designer/utils/cutoutHierarchy';
+import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
 import { fullNotice } from '@/features/bin-designer/utils/clippedNotice';
-import {
-  MAX_LID_CUTOUTS,
-  MAX_RAISED_SHAPES,
-  RAISED_SHAPE_KINDS,
-  type Cutout,
-} from '@/features/bin-designer/types';
+import { RAISED_SHAPE_KINDS, type Cutout } from '@/features/bin-designer/types';
 import { cutoutInterior, cutoutTaperBand } from '@/shared/utils/binDimensions';
 import { lidCutoutHostFace, lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
 import { useCutoutInteraction } from '../panel/CutoutsSection/useCutoutInteraction';
@@ -61,16 +52,11 @@ import { useCutoutLibraryWorkspace } from '../CutoutLibrary/useCutoutLibraryWork
 import { ShapeList } from './ShapeList';
 import type { FitCue } from '../panel/CutoutsSection/cutoutSectionVisibility';
 import { showsEmptyBoardHint } from '../panel/CutoutsSection/cutoutSectionVisibility';
-import { applyFlattenArray, applyFlattenGroupArray } from '../panel/CutoutsSection/cutoutHelpers';
 import { CutoutContextMenu } from '../panel/CutoutsSection/CutoutContextMenu';
 import { TopRuler, LeftRuler, RulerCorner } from './Rulers';
 import { CutoutQuickstartOverlay } from './CutoutQuickstartOverlay';
 import { RepeatSuggestion } from './RepeatSuggestion';
-import { useRepeatSuggestion, applyRepeatMerge } from '../../hooks/useRepeatSuggestion';
-import { detectRepeatPattern, type RepeatDetection } from '@/shared/utils/cutoutRepeatDetect';
-import { arrayInstanceCount, canArray } from '@/shared/utils/cutoutArray';
-import { clampedDefaultConfig } from '../panel/CutoutsSection/repeatPresets';
-import { trackEvent } from '@/shared/analytics/posthog';
+import { useRepeatSuggestion } from '../../hooks/useRepeatSuggestion';
 import { useToastStore } from '@/core/store/toast';
 import { CutoutEmptyState } from '../panel/CutoutsSection/CutoutEmptyState';
 import { useCutoutQuickstart } from '../../hooks/useCutoutQuickstart';
@@ -80,6 +66,7 @@ import { useTranslation } from '@/i18n';
 import { useLoadedMeshAssets } from '@/shared/hooks/useMeshOutlines';
 import { useCutoutWorkspaceCamera } from './useCutoutWorkspaceCamera';
 import { useCutoutWorkspacePointer } from './useCutoutWorkspacePointer';
+import { useCutoutRepeatActions } from './useCutoutRepeatActions';
 import { useGhostPocketMarks } from './useGhostPocketMarks';
 import { usePhotoDropAndPaste, type PhotoArrival } from './usePhotoDropAndPaste';
 import { ScanToolIcon } from '@/design-system/Icon';
@@ -192,9 +179,9 @@ export function CutoutWorkspace() {
     () => (isLid ? { width: interior.innerW, depth: interior.innerD } : null),
     [isLid, interior.innerW, interior.innerD]
   );
-  // See CutoutEditor for rationale — separate X/Y cell sizes keep validator and
-  // polygon rendering aligned for non-square bins. Memoized so the off-board
-  // hooks below keep a stable dependency across renders.
+  // Separate X/Y cell sizes keep validator and polygon rendering aligned for
+  // non-square bins. Memoized so the off-board hooks below keep a stable
+  // dependency across renders.
   const maskCellSize = useMemo(
     () =>
       boardMask
@@ -315,7 +302,6 @@ export function CutoutWorkspace() {
 
   const [gridSize, setGridSize] = useState(0.5);
   const [fitCue, setFitCue] = useState<FitCue>(null);
-  const mergeCutoutsIntoArray = useDesignerStore((s) => s.mergeCutoutsIntoArray);
   const setCutoutSplit = useDesignerStore((s) => s.setCutoutSplit);
   const addToast = useToastStore((s) => s.addToast);
   const { groupContext, handleGroup, handleUngroup } = useGroupLevel({
@@ -341,102 +327,6 @@ export function CutoutWorkspace() {
       setCutoutSplit(id, split);
     },
     [cutouts, addToast, t, setCutoutSplit]
-  );
-
-  const handleFlattenGroupArray = useCallback(
-    (id: string) => {
-      const member = cutouts.find((c) => c.id === id);
-      // Read the config off the same unit the flatten will act on. Matching on
-      // `groupId` finds the first loose cutout with a repeat ANYWHERE once the
-      // member is a container's loose child, whose groupId is null.
-      const tag = member ? unitTag(member, groupContext) : null;
-      const config =
-        tag === null
-          ? undefined
-          : cutouts.find((c) => unitTag(c, groupContext) === tag && c.array !== undefined)?.array;
-      const capacity = remainingCutoutCapacity(cutoutTarget, params);
-      const outcome = applyFlattenGroupArray(
-        id,
-        cutouts,
-        updateCutout,
-        addCutout,
-        capacity,
-        { start: startTransaction, commit: commitTransaction },
-        groupContext
-      );
-      if (outcome === 'no-room') {
-        addToast(
-          cutoutTarget === 'raised'
-            ? t('toast.raisedFlattenNoRoom', { max: MAX_RAISED_SHAPES })
-            : t('toast.flattenNoRoom', { max: MAX_LID_CUTOUTS }),
-          'error'
-        );
-        return;
-      }
-      if (outcome === 'flattened' && config) {
-        trackEvent('cutout_repeat_flattened', {
-          mode: config.mode,
-          instances: arrayInstanceCount(config),
-        });
-      }
-    },
-    [
-      cutouts,
-      groupContext,
-      updateCutout,
-      addCutout,
-      cutoutTarget,
-      params,
-      addToast,
-      t,
-      startTransaction,
-      commitTransaction,
-    ]
-  );
-
-  const handleFlattenArray = useCallback(
-    (id: string) => {
-      const master = cutouts.find((c) => c.id === id);
-      const capacity = remainingCutoutCapacity(cutoutTarget, params);
-      const outcome = applyFlattenArray(id, cutouts, updateCutout, addCutout, capacity, {
-        start: startTransaction,
-        commit: commitTransaction,
-      });
-      if (outcome === 'no-room') {
-        addToast(
-          cutoutTarget === 'raised'
-            ? t('toast.raisedFlattenNoRoom', { max: MAX_RAISED_SHAPES })
-            : t('toast.flattenNoRoom', { max: MAX_LID_CUTOUTS }),
-          'error'
-        );
-        return;
-      }
-      // Tracked after the fact: a declined flatten is not a flatten, and the
-      // repeat it would have baked is still on the design.
-      if (outcome === 'flattened' && master?.array) {
-        trackEvent('cutout_repeat_flattened', {
-          mode: master.array.mode,
-          instances: arrayInstanceCount(master.array),
-        });
-      }
-    },
-    [
-      cutouts,
-      updateCutout,
-      addCutout,
-      cutoutTarget,
-      params,
-      addToast,
-      t,
-      startTransaction,
-      commitTransaction,
-    ]
-  );
-
-  const handleMergeIntoRepeat = useCallback(
-    (detection: RepeatDetection) =>
-      applyRepeatMerge(detection, { mergeCutoutsIntoArray, addToast, t }, 'context_menu'),
-    [mergeCutoutsIntoArray, addToast, t]
   );
 
   // Grow-to-fit companion to the clamp: a typed W/H past the board is kept
@@ -691,29 +581,8 @@ export function CutoutWorkspace() {
     [openContextMenu]
   );
 
-  // Ctrl+Shift+D. One cutout means "repeat this"; a detected pattern means
-  // "these are already a repeat, make it one". Both readings of the same
-  // intent, so the binding does not change meaning with the selection.
-  const handleMakeRepeat = useCallback(() => {
-    const selected = cutouts.filter((c) => selection.has(c.id));
-    if (selected.length === 1) {
-      const cutout = selected[0];
-      if (!canArray(cutout) || cutout.array) return;
-      const config = clampedDefaultConfig(cutout, binWidth, binDepth);
-      if (!config) return;
-      updateCutout(cutout.id, { array: config });
-      trackEvent('cutout_repeat_created', {
-        source: 'shortcut',
-        mode: config.mode,
-        instances: arrayInstanceCount(config),
-      });
-      return;
-    }
-    const detection = detectRepeatPattern(selected, binWidth, binDepth);
-    if (detection) {
-      applyRepeatMerge(detection, { mergeCutoutsIntoArray, addToast, t }, 'shortcut');
-    }
-  }, [cutouts, selection, binWidth, binDepth, updateCutout, mergeCutoutsIntoArray, addToast, t]);
+  const { handleFlattenArray, handleFlattenGroupArray, handleMergeIntoRepeat, handleMakeRepeat } =
+    useCutoutRepeatActions({ cutouts, selection, groupContext, binWidth, binDepth });
 
   useEffect(() => {
     makeRepeatRef.current = handleMakeRepeat;

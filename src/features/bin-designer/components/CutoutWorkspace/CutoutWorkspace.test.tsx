@@ -3,7 +3,13 @@ import type { ComponentType } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useToastStore } from '@/core/store/toast';
 import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
-import type { Cutout } from '@/features/bin-designer/types';
+import type {
+  Cutout,
+  CutoutArrayConfig,
+  CutoutTarget,
+  PathPoint,
+} from '@/features/bin-designer/types';
+import type * as PostHogModule from '@/shared/analytics/posthog';
 import { resetAllStores } from '@/test/testUtils';
 import type { CutoutCanvas3DProps } from '../panel/CutoutsSection/renderer';
 import { CutoutWorkspace } from './CutoutWorkspace';
@@ -19,6 +25,15 @@ const { shapeList, inspector, counted } = vi.hoisted(() => ({
       onRender();
       return <Real {...props} />;
     },
+}));
+
+const trackEvent = vi.hoisted(() =>
+  vi.fn<(name: string, properties?: Record<string, unknown>) => void>()
+);
+
+vi.mock('@/shared/analytics/posthog', async (load) => ({
+  ...(await load<typeof PostHogModule>()),
+  trackEvent,
 }));
 
 vi.mock('../panel/CutoutsSection/renderer', () => ({
@@ -53,6 +68,14 @@ const cutout = (id: string, overrides: Partial<Cutout> = {}): Cutout => ({
   ...overrides,
 });
 
+const outline = (width: number, depth: number): PathPoint[] =>
+  [
+    { x: 0, y: 0 },
+    { x: width, y: 0 },
+    { x: width, y: depth },
+    { x: 0, y: depth },
+  ].map((corner) => ({ ...corner, handleIn: null, handleOut: null, symmetric: false }));
+
 const store = () => useDesignerStore.getState();
 const cutouts = () => store().params.cutouts;
 const ids = () => cutouts().map((c) => c.id);
@@ -64,8 +87,8 @@ const boardProps = (): CutoutCanvas3DProps => {
   return props;
 };
 
-const openWith = (shapes: readonly Cutout[]) => {
-  store().setCutoutEditorOpen(true);
+const openWith = (shapes: readonly Cutout[], target: CutoutTarget = 'bin') => {
+  store().setCutoutEditorOpen(true, target);
   for (const shape of shapes) store().addCutout(shape);
   return render(<CutoutWorkspace />);
 };
@@ -89,6 +112,17 @@ const pickFromMenu = (name: string) => fireEvent.click(menuItem(name));
 const stackedX = () =>
   [...cutouts()].sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0)).map((c) => c.x);
 
+const events = (name: string) =>
+  trackEvent.mock.calls.filter(([event]) => event === name).map(([, properties]) => properties);
+
+const toasts = () =>
+  useToastStore.getState().toasts.map(({ message, type }) => ({ message, type }));
+
+const setLiddedBin = () => {
+  const { lid } = store().params;
+  store().setParams({ width: 2, depth: 2, lid: { ...lid, enabled: true } });
+};
+
 const trio = [cutout('a'), cutout('b', { x: 20 }), cutout('c', { x: 40 })];
 
 beforeEach(() => {
@@ -97,6 +131,7 @@ beforeEach(() => {
   useDesignerStore.setState(useDesignerStore.getInitialState());
   useCutoutSelection.setState(useCutoutSelection.getInitialState());
   board.mockClear();
+  trackEvent.mockClear();
 });
 
 describe('CutoutWorkspace', () => {
@@ -262,14 +297,7 @@ describe('CutoutWorkspace', () => {
   });
 
   describe('while the points of a path are open', () => {
-    const at = (x: number, y: number) => ({
-      x,
-      y,
-      handleIn: null,
-      handleOut: null,
-      symmetric: false,
-    });
-    const path = cutout('p', { shape: 'path', path: [at(0, 0), at(10, 0), at(10, 10), at(0, 10)] });
+    const path = cutout('p', { shape: 'path', path: outline(10, 10) });
     const openPoints = () => {
       act(() => boardProps().onDoubleClickCutout('p'));
       expect(boardProps().mode.type).toBe('vertex-editing');
@@ -369,5 +397,367 @@ describe('CutoutWorkspace', () => {
         expect(ids()).toEqual(['a', 'b', 'c']);
       }
     );
+  });
+
+  describe('the tools of the board', () => {
+    const shapeTools = ['Rectangle', 'Circle', 'Polygon', 'Slot', 'Trapezoid'];
+    const pocketTools = [...shapeTools, 'Knife slot', 'Pen', 'Text', 'Import SVG'];
+
+    const buttonNames = (root: HTMLElement) =>
+      within(root)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label') ?? button.textContent);
+
+    // The smallest part of the page that holds both ends of the strip.
+    const toolStrip = () => {
+      let part = headerButton('Select').parentElement;
+      while (part && !within(part).queryByRole('button', { name: 'Snap' })) {
+        part = part.parentElement;
+      }
+      if (!part) throw new Error('the tool strip has not rendered');
+      return part;
+    };
+
+    it.each<[CutoutTarget, string[]]>([
+      ['bin', [...pocketTools, 'Import STL', 'Scan a tool', 'Add a tool set']],
+      ['lid', pocketTools],
+      ['raised', [...shapeTools, 'Pen', 'Import SVG']],
+    ])('%s: the strip offers the shapes and the imports that it can take', (target, tools) => {
+      setLiddedBin();
+      openWith([], target);
+
+      expect(buttonNames(toolStrip())).toEqual(['Select', ...tools, 'Ruler', 'Snap', '0.5mm']);
+    });
+
+    it.each<[CutoutTarget, string, number, number]>([
+      // The strip, the header and the empty board each offer the scan.
+      ['bin', 'Cutout editor', 3, 1],
+      ['lid', 'Cutout editor', 0, 1],
+      ['raised', 'Raised shapes', 0, 0],
+    ])('%s: the header has its title, the scan and the help', (target, title, scans, help) => {
+      localStorage.setItem('gridfinity-cutout-quickstart-seen', 'true');
+      setLiddedBin();
+      openWith([], target);
+
+      expect(screen.getAllByText(title).length).toBeGreaterThan(0);
+      expect(screen.queryAllByRole('button', { name: 'Scan a tool' })).toHaveLength(scans);
+      expect(screen.queryAllByRole('button', { name: 'Show help' })).toHaveLength(help);
+    });
+
+    it.each<[CutoutTarget, string]>([
+      ['bin', 'knifeSlot'],
+      ['lid', 'knifeSlot'],
+      ['raised', 'rectangle'],
+    ])('%s: the knife slot key on an empty board makes the next shape a %s', (target, shape) => {
+      setLiddedBin();
+      openWith([], target);
+      expect(boardProps().mode).toMatchObject({ type: 'placing', shape: 'rectangle' });
+
+      press('k');
+
+      expect(boardProps().mode).toMatchObject({ type: 'placing', shape });
+    });
+
+    it.each<[CutoutTarget, boolean]>([
+      ['bin', true],
+      ['lid', false],
+      ['raised', false],
+    ])('%s: finger access and a split are on offer: %s', (target, offered) => {
+      setLiddedBin();
+      openWith([cutout('a', { x: 20, y: 20, width: 30, depth: 30 })], target);
+
+      select('a');
+
+      for (const name of ['Add finger access', 'Split into two depths']) {
+        expect(screen.queryAllByText(name)).toHaveLength(offered ? 1 : 0);
+      }
+    });
+  });
+
+  describe('a shape off the board', () => {
+    const warning = '1 cutout will be clipped';
+    const noGrow = "The bin can't grow far enough to fit these.";
+    const fixes = ['Grow bin to 3 × 2', 'Center in bin', 'Bring back in'];
+    const offered = () => fixes.filter((name) => screen.queryByRole('button', { name }));
+    const marked = () => [...(boardProps().offBoardIds ?? [])];
+    const middle = (span: number) => expect.closeTo(span / 2 - 5, 9);
+
+    beforeEach(setLiddedBin);
+
+    it('is marked, and shapes on the board are not', () => {
+      openWith([cutout('in'), cutout('out', { x: 100 })]);
+
+      expect(marked()).toEqual(['out']);
+      expect(screen.getByRole('alert')).toHaveTextContent(warning);
+      expect(offered()).toEqual(fixes);
+    });
+
+    it.each<[string, () => { x: number; width: number }]>([
+      ['Grow bin to 3 × 2', () => ({ x: 100, width: 3 })],
+      ['Center in bin', () => ({ x: middle(boardProps().binWidth), width: 2 })],
+      ['Bring back in', () => ({ x: expect.closeTo(boardProps().binWidth - 10, 9), width: 2 })],
+    ])('is cleared by "%s" in one undo step', (name, expected) => {
+      openWith([cutout('in'), cutout('out', { x: 100 })]);
+      const { x, width } = expected();
+      const before = { shapes: cutouts(), steps: undoSteps() };
+
+      fireEvent.click(headerButton(name));
+
+      expect(cutouts().map((c) => c.x)).toEqual([0, x]);
+      expect(store().params).toMatchObject({ width, depth: 2 });
+      expect(marked()).toEqual([]);
+      expect(screen.queryByText(warning)).not.toBeInTheDocument();
+      expect(undoSteps()).toBe(before.steps + 1);
+      press('z', { ctrlKey: true });
+      expect(cutouts()).toEqual(before.shapes);
+      expect(store().params).toMatchObject({ width: 2, depth: 2 });
+      expect(marked()).toEqual(['out']);
+    });
+
+    it('grows the bin by a half unit in half grid mode', () => {
+      store().toggleHalfGridMode();
+      openWith([cutout('out', { x: 85 })]);
+
+      fireEvent.click(headerButton('Grow bin to 2.5 × 2'));
+
+      expect(store().params).toMatchObject({ width: 2.5, depth: 2 });
+      expect(marked()).toEqual([]);
+    });
+
+    it('past the near edge says that the bin cannot grow to it', () => {
+      openWith([cutout('out', { x: -5 })]);
+
+      expect(screen.getByText(noGrow)).toBeInTheDocument();
+      expect(offered()).toEqual(['Center in bin', 'Bring back in']);
+    });
+
+    it('that is too large to fit anywhere offers no move', () => {
+      openWith([cutout('out', { shape: 'path', path: outline(100, 20), width: 100, depth: 20 })]);
+
+      expect(screen.getByRole('alert')).toHaveTextContent(warning);
+      expect(offered()).toEqual(['Grow bin to 3 × 2']);
+    });
+
+    it('of the lid moves the shape and never grows the bin', () => {
+      openWith([cutout('out', { x: 100, y: 30 })], 'lid');
+
+      expect(screen.getByRole('alert')).toHaveTextContent(warning);
+      expect(offered()).toEqual(['Center in bin', 'Bring back in']);
+      expect(screen.queryByText(noGrow)).not.toBeInTheDocument();
+      fireEvent.click(headerButton('Center in bin'));
+
+      const { binWidth, binDepth } = boardProps();
+      expect(boardProps().cutouts).toMatchObject([{ x: middle(binWidth), y: middle(binDepth) }]);
+      expect(marked()).toEqual([]);
+      expect(cutouts()).toEqual([]);
+    });
+  });
+
+  describe('a repeat', () => {
+    const repeat = (overrides: Partial<CutoutArrayConfig> = {}): CutoutArrayConfig => ({
+      mode: 'grid',
+      cols: 3,
+      rows: 1,
+      pitchX: 14,
+      pitchY: 14,
+      count: 6,
+      radius: 22,
+      startAngle: 0,
+      rotateToCenter: true,
+      ...overrides,
+    });
+    const filler = (count: number) =>
+      Array.from({ length: count }, (_, i) => cutout(`f${i}`, { width: 2, depth: 2, y: 60 }));
+    const placed = () => boardProps().cutouts;
+    const flattened = () => events('cutout_repeat_flattened');
+
+    const flattenFromInspector = () => fireEvent.click(headerButton('Flatten to cutouts'));
+    const loose = [cutout('m', { array: repeat() })];
+    const grouped = ['m', 'n'].map((id, i) =>
+      cutout(id, { x: i * 5, groupId: 'g', array: repeat({ cols: 2, pitchX: 20 }) })
+    );
+
+    // Each adds two shapes to the board.
+    const routes: [string, Cutout[], () => void, { copies: number; x: number[] }][] = [
+      ['the inspector', loose, flattenFromInspector, { copies: 3, x: [0, 14, 28] }],
+      ['the menu', loose, () => pickFromMenu('Flatten to cutouts'), { copies: 3, x: [0, 14, 28] }],
+      ['a whole group', grouped, flattenFromInspector, { copies: 2, x: [0, 5, 20, 25] }],
+    ];
+    const boards: [CutoutTarget, number, string][] = [
+      ['lid', 24, 'Not enough room to flatten this repeat. A lid holds at most 24.'],
+      [
+        'raised',
+        64,
+        'Not enough room to flatten this repeat. A bin holds at most 64 raised shapes.',
+      ],
+    ];
+
+    beforeEach(setLiddedBin);
+
+    describe.each(routes)('flattened from %s', (_name, shapes, flatten, { copies, x }) => {
+      it('becomes separate shapes in one undo step', () => {
+        openWith(shapes);
+        select('m');
+        const before = { shapes: cutouts(), steps: undoSteps() };
+
+        flatten();
+
+        expect(cutouts().map((c) => c.x)).toEqual(x);
+        expect(cutouts().filter((c) => c.array)).toEqual([]);
+        expect(flattened()).toEqual([{ mode: 'grid', instances: copies }]);
+        expect(toasts()).toEqual([]);
+        expect(undoSteps()).toBe(before.steps + 1);
+        press('z', { ctrlKey: true });
+        expect(cutouts()).toEqual(before.shapes);
+      });
+
+      it.each(boards)('fills the %s board to its limit of %i', (target, max) => {
+        openWith([...shapes, ...filler(max - shapes.length - 2)], target);
+        select('m');
+        const before = undoSteps();
+
+        flatten();
+
+        expect(placed()).toHaveLength(max);
+        expect(flattened()).toHaveLength(1);
+        expect(toasts()).toEqual([]);
+        expect(undoSteps()).toBe(before + 1);
+      });
+
+      it.each(boards)('is refused whole when the %s board has no room', (target, max, message) => {
+        openWith([...shapes, ...filler(max - shapes.length - 1)], target);
+        select('m');
+        const before = { shapes: placed(), steps: undoSteps() };
+
+        flatten();
+
+        expect(placed()).toEqual(before.shapes);
+        expect(toasts()).toEqual([{ message, type: 'error' }]);
+        expect(flattened()).toEqual([]);
+        expect(undoSteps()).toBe(before.steps);
+      });
+    });
+
+    it('of a container counts its own copies, not those of another loose shape', () => {
+      const parts = ['m', 'n'].map((id, i) =>
+        cutout(id, { x: i * 12, parentGroups: ['g'], array: repeat({ cols: 2, pitchX: 30 }) })
+      );
+      const ring = cutout('ring', { x: 60, y: 35, array: repeat({ mode: 'radial' }) });
+      openWith([ring, ...parts]);
+      select('m');
+      expect([...boardProps().selection]).toEqual(['m', 'n']);
+      const before = cutouts();
+
+      flattenFromInspector();
+
+      expect(flattened()).toEqual([{ mode: 'grid', instances: 2 }]);
+      expect(cutouts().filter((c) => c.array)).toEqual([before[0]]);
+      expect(cutouts()).toHaveLength(5);
+    });
+
+    it('of a group inside an open container leaves the rest of the container alone', () => {
+      const inner = grouped.map((c) => ({ ...c, parentGroups: ['box'] }));
+      const beside = cutout('beside', { y: 40, parentGroups: ['box'] });
+      openWith([...inner, beside]);
+      act(() => boardProps().onDoubleClickCutout('m'));
+      expect(useCutoutSelection.getState().groupContext).toEqual(['box']);
+      expect([...boardProps().selection]).toEqual(['m', 'n']);
+      const before = cutouts();
+
+      flattenFromInspector();
+
+      expect(flattened()).toEqual([{ mode: 'grid', instances: 2 }]);
+      expect(cutouts().filter((c) => c.y === 0)).toHaveLength(4);
+      expect(cutouts().filter((c) => c.y === 40)).toEqual([before[2]]);
+    });
+
+    describe('from Ctrl+Shift+D', () => {
+      const makeRepeat = () => press('D', { ctrlKey: true, shiftKey: true });
+      const created = () => events('cutout_repeat_created');
+      const merged = () => events('cutout_repeat_merged');
+      const row = [cutout('a'), cutout('b', { x: 30 }), cutout('c', { x: 60 })];
+      // Oblong, because a square board hides a width and a depth that are swapped.
+      const setBinSize = (width: number, depth: number) => store().setParams({ width, depth });
+
+      it('gives one shape the default repeat in one undo step', () => {
+        openWith([cutout('a')]);
+        select('a');
+        const before = { shapes: cutouts(), steps: undoSteps() };
+
+        makeRepeat();
+
+        expect(cutouts()[0].array).toEqual(repeat({ rows: 2 }));
+        expect(created()).toEqual([{ source: 'shortcut', mode: 'grid', instances: 6 }]);
+        expect(undoSteps()).toBe(before.steps + 1);
+        press('z', { ctrlKey: true });
+        expect(cutouts()).toEqual(before.shapes);
+      });
+
+      it('acts on the shapes that are selected and drawn now', () => {
+        openWith([cutout('a'), cutout('b', { y: 40 })]);
+        select('a');
+        select('b');
+        act(() => store().updateCutout('b', { width: 20 }));
+
+        makeRepeat();
+
+        expect(cutouts().map((c) => c.array?.pitchX)).toEqual([undefined, 24]);
+      });
+
+      it.each<CutoutTarget>(['bin', 'lid', 'raised'])(
+        'on the %s board keeps to the columns and the rows that fit',
+        (target) => {
+          setBinSize(1, 3);
+          openWith([], target);
+          const { binWidth } = boardProps();
+          act(() => void store().addCutout(cutout('a', { x: binWidth - 25, y: 60 })));
+          select('a');
+
+          makeRepeat();
+
+          expect(placed()[0].array).toMatchObject({ cols: 2, rows: 2 });
+          expect(created()).toEqual([{ source: 'shortcut', mode: 'grid', instances: 4 }]);
+        }
+      );
+
+      it.each<[string, Cutout[]]>([
+        ['already repeats', loose],
+        ['has no room for a second copy', [cutout('m', { width: 75, depth: 75 })]],
+        ['belongs to a group', [cutout('m', { groupId: 'g' })]],
+        ['is a set without a pattern', [row[0], row[1], cutout('m', { x: 50, y: 33 })]],
+      ])('changes nothing when the selection %s', (_name, shapes) => {
+        openWith(shapes);
+        select(...shapes.map((c) => c.id));
+        const before = { shapes: cutouts(), steps: undoSteps() };
+
+        makeRepeat();
+
+        expect(cutouts()).toEqual(before.shapes);
+        expect(undoSteps()).toBe(before.steps);
+        expect([...created(), ...merged()]).toEqual([]);
+        expect(toasts()).toEqual([]);
+      });
+
+      it.each<[string, () => void]>([
+        ['shortcut', makeRepeat],
+        ['context_menu', () => pickFromMenu('Make repeat')],
+      ])('or the menu merges a row of three in one undo step (%s)', (source, merge) => {
+        setBinSize(3, 1);
+        openWith(row);
+        select('a', 'b', 'c');
+        const before = { shapes: cutouts(), steps: undoSteps() };
+
+        merge();
+
+        expect(cutouts()).toMatchObject([{ id: 'a', array: { mode: 'grid', cols: 3, rows: 1 } }]);
+        expect(merged()).toEqual([{ source, mode: 'grid', count: 3, drift_mm: 0 }]);
+        expect(toasts()).toEqual([
+          { message: 'Merged 3 cutouts into one repeat', type: 'success' },
+        ]);
+        expect(undoSteps()).toBe(before.steps + 1);
+        press('z', { ctrlKey: true });
+        expect(cutouts()).toEqual(before.shapes);
+      });
+    });
   });
 });
