@@ -6768,6 +6768,7 @@
   "askAi.history.confirmClear": "Usunąć wszystkie zapisane czaty?",
   "askAi.history.confirmNote": "Tej operacji nie można cofnąć.",
   "askAi.history.failed": "Historia czatów się nie zmieniła. Spróbuj ponownie.",
+  "askAi.history.openFailed": "Nie udało się otworzyć tego czatu.",
   "askAi.command.plan": "Zaplanuj szufladę i otwórz ją jako podgląd",
   "askAi.command.planArgs": "<S>x<G> [co w niej będzie]",
   "askAi.command.planNeedsSize": "Podaj rozmiar szuflady po /plan, na przykład /plan 450x380 przyprawy.",

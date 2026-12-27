@@ -6565,6 +6565,7 @@
   "askAi.history.confirmClear": "Smazat všechny uložené chaty?",
   "askAi.history.confirmNote": "Tuto akci nelze vrátit zpět.",
   "askAi.history.failed": "Historie chatů se nezměnila. Zkuste to znovu.",
+  "askAi.history.openFailed": "Tento chat nejde otevřít.",
   "askAi.command.plan": "Naplánovat zásuvku a otevřít ji jako náhled",
   "askAi.command.planArgs": "<Š>x<H> [co v ní bude]",
   "askAi.command.planNeedsSize": "Po /plan zadej rozměr zásuvky, například /plan 450x380 koření.",

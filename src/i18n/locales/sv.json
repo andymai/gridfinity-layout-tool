@@ -6358,6 +6358,7 @@
   "askAi.history.confirmClear": "Radera alla sparade chattar?",
   "askAi.history.confirmNote": "Det går inte att ångra.",
   "askAi.history.failed": "Chatthistoriken ändrades inte. Försök igen.",
+  "askAi.history.openFailed": "Den här chatten kunde inte öppnas.",
   "askAi.command.plan": "Planera en låda och öppna den som förhandsvisning",
   "askAi.command.planArgs": "<B>x<D> [vad den ska rymma]",
   "askAi.command.planNeedsSize": "Ange lådans storlek efter /plan, till exempel /plan 450x380 kryddor.",

@@ -6153,6 +6153,7 @@
   "askAi.history.confirmClear": "保存したチャットをすべて削除しますか？",
   "askAi.history.confirmNote": "この操作は元に戻せません。",
   "askAi.history.failed": "チャット履歴は変更されませんでした。もう一度お試しください。",
+  "askAi.history.openFailed": "このチャットを開けませんでした。",
   "askAi.command.plan": "引き出しを計画してプレビューで開く",
   "askAi.command.planArgs": "<幅>x<奥行> [入れる物]",
   "askAi.command.planNeedsSize": "/plan の後に引き出しのサイズを入力してください。例: /plan 450x380 スパイス",

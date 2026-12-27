@@ -6358,6 +6358,7 @@
   "askAi.history.confirmClear": "¿Eliminar todos los chats guardados?",
   "askAi.history.confirmNote": "No se puede deshacer.",
   "askAi.history.failed": "El historial de chats no ha cambiado. Inténtalo de nuevo.",
+  "askAi.history.openFailed": "Este chat no se pudo abrir.",
   "askAi.command.plan": "Planificar un cajón y abrirlo como vista previa",
   "askAi.command.planArgs": "<An>x<Pr> [lo que guarda]",
   "askAi.command.planNeedsSize": "Indica el tamaño del cajón después de /plan, por ejemplo /plan 450x380 especias.",

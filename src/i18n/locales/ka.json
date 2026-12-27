@@ -6358,6 +6358,7 @@
   "askAi.history.confirmClear": "წაიშალოს ყველა შენახული ჩატი?",
   "askAi.history.confirmNote": "ამ მოქმედების გაუქმება შეუძლებელია.",
   "askAi.history.failed": "ჩატების ისტორია არ შეცვლილა. სცადეთ ხელახლა.",
+  "askAi.history.openFailed": "ამ ჩატის გახსნა ვერ მოხერხდა.",
   "askAi.command.plan": "უჯრის დაგეგმვა და გახსნა გადახედვით",
   "askAi.command.planArgs": "<სიგ>x<სიღ> [რას შეინახავს]",
   "askAi.command.planNeedsSize": "/plan-ის შემდეგ მიუთითეთ უჯრის ზომა, მაგალითად /plan 450x380 სანელებლები.",
