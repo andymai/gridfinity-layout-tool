@@ -122,6 +122,24 @@ describe('WorkerPool', () => {
     build.mockRestore();
   });
 
+  it('reports a failed preview piece at once, and starts no more pieces', async () => {
+    const init = vi.spyOn(GenerationBridge.prototype, 'init').mockResolvedValue(undefined);
+    const failure = new WorkerRequestError('no wire', 'EMPTY_GEOMETRY');
+    const stuck = new Promise<never>(() => {});
+    const build = vi
+      .spyOn(GenerationBridge.prototype, 'generateBaseplateImmediate')
+      .mockReturnValue(stuck)
+      .mockRejectedValueOnce(failure);
+    const pool = new WorkerPool(2);
+    const plate = {} as ResolvedBaseplateParams;
+
+    await expect(pool.generateBaseplates([plate, plate, plate, plate])).rejects.toBe(failure);
+    expect(build).toHaveBeenCalledTimes(2);
+    pool.destroy();
+    init.mockRestore();
+    build.mockRestore();
+  });
+
   it('rejects ensureWorkers after destroy', async () => {
     const pool = new WorkerPool();
     pool.destroy();

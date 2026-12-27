@@ -48,11 +48,13 @@ function distributeRoundRobin(itemCount: number, groupCount: number): number[][]
  * Run task groups in parallel across bridges.
  * Tasks within a bridge run sequentially (a bridge handles one request at a time),
  * but different bridges run concurrently. After a failure no group starts another
- * task, and it is thrown once no bridge has a job left.
+ * task. It is thrown at once, or with `drain` once no bridge has a job left, for a
+ * caller that releases the pool next.
  */
 async function runGrouped<T>(
   groups: Array<Array<() => Promise<T>>>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  { drain = false }: { drain?: boolean } = {}
 ): Promise<T[]> {
   const failures: unknown[] = [];
   const groupResults = await Promise.all(
@@ -66,6 +68,7 @@ async function runGrouped<T>(
         }
       } catch (error) {
         failures.push(error);
+        if (!drain) throw error;
       }
       return results;
     })
@@ -276,7 +279,7 @@ export class WorkerPool {
       });
     });
 
-    const allResults = await runGrouped(taskGroups, signal);
+    const allResults = await runGrouped(taskGroups, signal, { drain: true });
 
     allResults.sort((a, b) => a.index - b.index);
     return allResults;
