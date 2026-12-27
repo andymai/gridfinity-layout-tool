@@ -2,6 +2,9 @@ import { err, isErr, ok, storageCorrupted } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import type { DesignId } from '@/core/types';
 import {
+  designItem,
+  inDesignOrder,
+  isStoredOrGone,
   registerDesign,
   DESIGNER_CONSTRAINTS,
   maxBinSide,
@@ -13,6 +16,7 @@ import {
   MAX_IMPORTED_MESH_HEIGHT_UNITS,
   MAX_IMPORTED_MESH_SIDE_UNITS,
 } from '@/shared/items/importedMesh/descriptor';
+import { reloadAfter } from '@/shared/pwa/saveBeforeReload';
 import { isTurnedPlacement } from '@/shared/utils/placementTurn';
 
 interface Area {
@@ -37,19 +41,37 @@ export type Orientation =
   | { readonly previous: Footprint; readonly designBefore?: Area }
   | { readonly turned: boolean };
 
+interface StoredFootprint {
+  readonly footprint: Footprint;
+  readonly turned: boolean;
+  readonly before: Area;
+}
+
 /**
  * Keep a layout resize of a linked imported model as the design's footprint,
  * the same field the designer's footprint steppers edit; the mesh keeps its
- * size. Without it, the next mount reconciliation sizes the bin back.
+ * size. Without it, the next mount reconciliation sizes the bin back, so a
+ * reload waits for it.
  *
  * Returns the footprint as stored, in the design's own axes, and the turn it
  * used. The caller announces it with `design-saved`, which moves the siblings.
  */
-export async function saveImportedFootprint(
+export function saveImportedFootprint(
   id: DesignId,
   size: Footprint,
   orientation: Orientation
-): Promise<Result<{ footprint: Footprint; turned: boolean; before: Area }, StorageError>> {
+): Promise<Result<StoredFootprint, StorageError>> {
+  const item = designItem(id);
+  const write = inDesignOrder(item, () => storeFootprint(id, size, orientation));
+  reloadAfter(item, write.then(isStoredOrGone));
+  return write;
+}
+
+async function storeFootprint(
+  id: DesignId,
+  size: Footprint,
+  orientation: Orientation
+): Promise<Result<StoredFootprint, StorageError>> {
   const loaded = await loadDesign(id);
   if (isErr(loaded)) return loaded;
   const design = loaded.value;

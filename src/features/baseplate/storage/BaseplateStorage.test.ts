@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { reloadAfter, saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { openDB } from 'idb';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
@@ -200,6 +201,20 @@ describe('BaseplateStorage', () => {
   });
 
   describe('deleteDesign', () => {
+    it('lets the app reload past an edit of it that failed to save', async () => {
+      await saveDesign({
+        id: baseplateDesignId('delete-test'),
+        name: 'Delete Me',
+        params: DEFAULT_BASEPLATE_PARAMS,
+        thumbnail: null,
+      });
+      for (const item of ['baseplate:delete-test']) reloadAfter(item, Promise.resolve(false));
+      expect(await saveEdits()).toBe(false);
+
+      expectOk(await deleteDesign(baseplateDesignId('delete-test')));
+      expect(await saveEdits()).toBe(true);
+    });
+
     it('deletes an existing design', async () => {
       await saveDesign({
         id: baseplateDesignId('delete-test'),

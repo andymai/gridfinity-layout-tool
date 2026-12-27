@@ -83,6 +83,61 @@ describe('useDebouncedDesignWrite', () => {
     expect(await reloads()).toBe(true);
   });
 
+  it('starts a write only when the one before it for that design has ended', async () => {
+    const { result } = renderHook(() => useDebouncedDesignWrite(1000));
+    let endFirst: (saved: boolean) => void = () => {};
+    const newer = write();
+    const other = write();
+    result.current.schedule('design:1', () => new Promise((resolve) => (endFirst = resolve)));
+    for (const [item, next] of [
+      ['design:1', newer],
+      ['design:2', other],
+    ] as const) {
+      result.current.flush();
+      result.current.schedule(item, next);
+    }
+    result.current.flush();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(other).toHaveBeenCalledOnce();
+    expect(newer).not.toHaveBeenCalled();
+
+    endFirst(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(newer).toHaveBeenCalledOnce();
+  });
+
+  it('waits for the last write of a designer that closed', async () => {
+    let endFirst: (saved: boolean) => void = () => {};
+    const closed = renderHook(() => useDebouncedDesignWrite(1000));
+    closed.result.current.schedule('design:1', () => new Promise((end) => (endFirst = end)));
+    closed.unmount();
+
+    const reopened = renderHook(() => useDebouncedDesignWrite(1000));
+    const newer = write();
+    reopened.result.current.schedule('design:1', newer);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(newer).not.toHaveBeenCalled();
+
+    endFirst(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(newer).toHaveBeenCalledOnce();
+  });
+
+  it('says when an edit got its place, also while an earlier write still runs', async () => {
+    let endFirst: (saved: boolean) => void = () => {};
+    const { result } = renderHook(() => useDebouncedDesignWrite(1000));
+    result.current.schedule('design:1', () => new Promise((end) => (endFirst = end)));
+    result.current.flush();
+    const next = write();
+    const onQueued = vi.fn();
+    result.current.schedule('design:1', next, { onQueued });
+    expect(onQueued).not.toHaveBeenCalled();
+    result.current.flush();
+    expect(onQueued).toHaveBeenCalledOnce();
+    expect(next).not.toHaveBeenCalled();
+    endFirst(true);
+  });
+
   it('counts a write that throws as one that failed', async () => {
     const { result } = renderHook(() => useDebouncedDesignWrite(1000));
     result.current.schedule('design:1', () => {

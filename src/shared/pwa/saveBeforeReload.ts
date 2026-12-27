@@ -11,6 +11,8 @@ export type EditSaver = () => Promise<boolean> | null;
 const savers = new Set<EditSaver>();
 /** Items whose newest write did not reach storage. */
 const unsaved = new Set<string>();
+/** The newest write of each item. Only this one says whether the item is stored. */
+const newest = new Map<string, Promise<boolean>>();
 
 /**
  * Runs `save` before the app reloads itself. An autosave writes an edit a moment
@@ -27,17 +29,30 @@ export function saveBeforeReload(save: EditSaver): () => void {
  * Makes a reload wait for a write of `item` under way, also when the page that
  * started it has closed. After a failure `item` counts as unsaved until a later
  * write of it is stored. The failed write itself is not repeated here: storage
- * can hold newer data by then.
+ * can hold newer data by then. `item` is null when the page shows what storage
+ * holds after a failure, so nothing on screen would be lost.
  */
-export function reloadAfter(item: string, write: Promise<boolean>): void {
-  unsaved.delete(item);
+export function reloadAfter(item: string | null, write: Promise<boolean>): void {
+  if (item !== null) {
+    unsaved.delete(item);
+    newest.set(item, write);
+  }
   const forget = saveBeforeReload(() => write);
   const settle = (isStored: boolean): void => {
     forget();
-    if (isStored) unsaved.delete(item);
-    else unsaved.add(item);
+    if (item === null || newest.get(item) !== write) return;
+    newest.delete(item);
+    if (!isStored) unsaved.add(item);
   };
   void write.then(settle, () => settle(false));
+}
+
+/** For items that the person deleted: a write of them that failed, or fails later, loses nothing. */
+export function forgetUnsaved(...items: readonly string[]): void {
+  for (const item of items) {
+    unsaved.delete(item);
+    newest.delete(item);
+  }
 }
 
 /**
@@ -95,4 +110,5 @@ export async function saveEditsOrAsk(): Promise<void> {
 export function _resetSaversForTests(): void {
   savers.clear();
   unsaved.clear();
+  newest.clear();
 }

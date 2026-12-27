@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   _resetSaversForTests,
+  forgetUnsaved,
   reloadAfter,
   saveBeforeReload,
   saveEdits,
@@ -130,6 +131,50 @@ describe('saveEdits', () => {
 
     reloadAfter('design:1', Promise.resolve(true));
     await nextTask();
+    expect(await saveEdits()).toBe(true);
+  });
+
+  it('believes the newest write of an item, not an older one that ends after it', async () => {
+    let finishOlder = (_isStored: boolean): void => undefined;
+    const older = (): Promise<boolean> => new Promise((resolve) => (finishOlder = resolve));
+
+    reloadAfter('design:1', older());
+    reloadAfter('design:1', Promise.resolve(false));
+    await nextTask();
+    finishOlder(true);
+    await nextTask();
+    expect(await saveEdits()).toBe(false);
+
+    reloadAfter('design:1', older());
+    reloadAfter('design:1', Promise.resolve(true));
+    await nextTask();
+    finishOlder(false);
+    await nextTask();
+    expect(await saveEdits()).toBe(true);
+  });
+
+  it('forgets a deleted item, also when a write of it fails later', async () => {
+    let finish = (_isStored: boolean): void => undefined;
+    reloadAfter('design:1', Promise.resolve(false));
+    reloadAfter('design:2', new Promise((resolve) => (finish = resolve)));
+    await nextTask();
+
+    forgetUnsaved('design:1', 'design:2');
+    finish(false);
+    await nextTask();
+    expect(await saveEdits()).toBe(true);
+  });
+
+  it('waits for a write with no item, and forgets it once it has failed', async () => {
+    let finish = (_isStored: boolean): void => undefined;
+    reloadAfter(null, new Promise((resolve) => (finish = resolve)));
+    let done = false;
+    const saved = saveEdits().then(() => (done = true));
+    await nextTask();
+    expect(done).toBe(false);
+
+    finish(false);
+    await saved;
     expect(await saveEdits()).toBe(true);
   });
 });

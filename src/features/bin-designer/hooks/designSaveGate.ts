@@ -10,8 +10,12 @@
  * write.
  */
 
+import { isOk } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
 import { reloadAfter, saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
-import type { BinParams, ExportFileNameConfig } from '../types';
+import type { DesignId } from '@/core/types';
+import { updateDesignName } from '@/features/bin-designer/storage/DesignerStorage';
+import type { BinParams, ExportFileNameConfig, SavedDesign } from '../types';
 
 const MAX_SETTLE_ROUNDS = 5;
 
@@ -40,13 +44,50 @@ function flushOpenDesign(): void {
   for (const flush of openDesignFlushes) flush();
 }
 
-/** With `item`, a failure also stops a reload until a later write of that item is stored. */
-export function trackDesignWrite(write: Promise<boolean>, item?: string): void {
+/** A failure also stops a reload until a later write of each of the `items` is stored. */
+export function trackDesignWrite(write: Promise<boolean>, ...items: readonly string[]): void {
   pendingWrites.add(write);
-  if (item !== undefined) reloadAfter(item, write);
+  for (const item of items) reloadAfter(item, write);
   saveBeforeReload(saveDesigns);
   const settled = () => pendingWrites.delete(write);
   void write.then(settled, settled);
+}
+
+export const designItem = (id: string): string => `design:${id}`;
+export const designNameItem = (id: string): string => `design-name:${id}`;
+
+/** The end of the newest write of each item under way. */
+const running = new Map<string, Promise<void>>();
+
+/**
+ * Runs `write` once the writes of `item` that came before it have ended. A write reads the
+ * record before it stores it, so two at once could store the older edit last.
+ */
+export function inDesignOrder<T>(item: string, write: () => Promise<T>): Promise<T> {
+  const start = async (): Promise<T> => write();
+  const before = running.get(item);
+  const written = before ? before.then(start) : start();
+  const end = (): void => {
+    if (running.get(item) === ended) running.delete(item);
+  };
+  const ended = written.then(end, end);
+  running.set(item, ended);
+  return written;
+}
+
+/** Also true for a design deleted meanwhile, which has no edit left to lose. */
+export function isStoredOrGone(result: Result<unknown, StorageError>): boolean {
+  return isOk(result) || result.error.code === 'STORAGE_NOT_FOUND';
+}
+
+/** Renames the open design, which shows the new name already, so a reload waits for it. */
+export function renameOpenDesign(
+  id: DesignId,
+  name: string
+): Promise<Result<SavedDesign, StorageError>> {
+  const write = inDesignOrder(designItem(id), () => updateDesignName(id, name));
+  reloadAfter(designNameItem(id), write.then(isStoredOrGone));
+  return write;
 }
 
 /**
@@ -113,5 +154,6 @@ function saveDesigns(): Promise<boolean> | null {
 export function _resetDesignSaveGate(): void {
   pendingWrites.clear();
   openDesignFlushes.clear();
+  running.clear();
   heldEdit = null;
 }

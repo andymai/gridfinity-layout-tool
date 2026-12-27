@@ -6,6 +6,7 @@ import { useDesignerStore } from '../store/designer';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import { ok, err, storageNotFound, storageUnavailable } from '@/core/result';
 import { onSyncEvent } from '@/shared/events/syncEventBus';
+import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE } from '../constants/defaults';
 import { loadRegistry } from '../store/customBinRegistry';
 import type { SavedDesign } from '../types';
@@ -23,6 +24,7 @@ describe('useAutoSave', () => {
     vi.clearAllMocks();
     vi.mocked(DesignerStorage.updateDesignParams).mockReset();
     _resetDesignSaveGate();
+    _resetSaversForTests();
 
     // Reset store to clean state with generation complete (so thumbnail capture proceeds)
     useDesignerStore.setState({
@@ -100,6 +102,25 @@ describe('useAutoSave', () => {
     // 3. Flush remaining microtasks
     await act(async () => {});
   }
+
+  it('tells a reload about a failed edit of a bin that another design replaced', async () => {
+    mockUpdateDesignParams();
+    vi.mocked(DesignerStorage.updateDesignParams).mockResolvedValue(
+      err(storageUnavailable('indexedDB'))
+    );
+    useDesignerStore.setState({ currentDesignId: 'existing-id' });
+    const { unmount } = renderHook(() => useAutoSave());
+    act(() => useDesignerStore.getState().setParam('width', 4));
+    act(() => {
+      useDesignerStore.setState({ currentDesignId: 'other-id', params: { ...DEFAULT_BIN_PARAMS } });
+    });
+    await act(async () => {});
+    unmount();
+    _resetDesignSaveGate();
+
+    vi.useRealTimers();
+    expect(await saveEdits()).toBe(false);
+  });
 
   describe('a name that storage changed with the size', () => {
     const save = async (

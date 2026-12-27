@@ -158,6 +158,19 @@ describe('useBaseplateAutoSave', () => {
     reopened.unmount();
   });
 
+  it('lets the app reload when a deleted design is saved once more at the debounce', async () => {
+    const id = await linkedLayout();
+    const { unmount } = renderHook(() => useBaseplateAutoSave());
+    act(() => useLayoutStore.getState().setBaseplateParams(edited));
+    await deleteDesign(id);
+    vi.mocked(updateDesignParams).mockClear();
+    expect(await act(() => saveEdits())).toBe(true);
+    await waitFor(() => expect(updateDesignParams).toHaveBeenCalledTimes(2), { timeout: 3_000 });
+    await act(async () => void (await vi.mocked(updateDesignParams).mock.results[1].value));
+    expect(await saveEdits()).toBe(true);
+    unmount();
+  });
+
   it('lets the app reload when the design of an edit was deleted', async () => {
     const id = await linkedLayout();
     const { unmount } = renderHook(() => useBaseplateAutoSave());
