@@ -25,6 +25,7 @@ import { hashMask, isPartialMask } from '@/shared/utils/cellMask';
 import { bodyMask, withBodyMask } from '@/shared/utils/bodyShape';
 import { hasDividerLean } from '@/shared/utils/dividerOverrides';
 import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
+import { normalizeSlant } from '@/shared/utils/slantPlan';
 import {
   dividerGrooveDepth,
   resolveBinFloorMm,
@@ -536,12 +537,13 @@ export function createInitialContext(
   signal?: AbortSignal,
   perfCollector?: PerfCollector
 ): PipelineContext {
-  // The store keeps floored and through depths current, but a params object can
-  // reach the worker without passing through it; resolving here makes the mode,
-  // not the stored number, decide what gets cut.
-  const resolved = withBodyMask(withResolvedCutoutDepths(params));
+  // The store keeps a slant's lip and floored and through depths current, but a
+  // params object can reach the worker without passing through it; resolving here
+  // makes the mode, not the stored number, decide what gets cut.
+  const resolved = withBodyMask(withResolvedCutoutDepths(normalizeSlant(params)));
   return {
     params: resolved,
+    requestedParams: params,
     dimensions: deriveDimensions(resolved, forExport),
     forExport,
     signal,

@@ -26,7 +26,13 @@ import { planLabelTextOverflow } from '../generators/labelTextFit';
 import type { BinParams } from '@/shared/types/bin';
 import { isAbortError } from '../generators/utils/abort';
 import { prepareMeshImprints } from '../generators/meshImprint';
-import { runGeneration, runWarm, reportProgress, getActiveRequestId } from './workerContext';
+import {
+  runGeneration,
+  runWarm,
+  reportProgress,
+  getActiveRequestId,
+  respond,
+} from './workerContext';
 
 /**
  * Decode any referenced mesh imprint assets before the synchronous pipeline
@@ -42,12 +48,32 @@ async function prepareImprintsSafe(params: GenerateMessage['payload']['params'])
   }
 }
 
+let endWarmWait: (() => void) | null = null;
+
+/**
+ * End a warm that still waits for its fonts. The worker calls this for every
+ * request: a warm that built later would replace the last solid of a newer
+ * design, and no timeout ends a warm whose font never comes.
+ */
+export function giveUpWaitingWarm(): void {
+  endWarmWait?.();
+}
+
 /**
  * Speculative idle warm: build the export-quality (fused) shell so the next
  * export skips the deferred socket↔body fuse. Best-effort, no mesh returned.
  */
-export function handleWarm(message: WarmMessage): void {
+export async function handleWarm(message: WarmMessage): Promise<void> {
   const { params, requestId } = message.payload;
+  const givenUp = new Promise<false>((resolve) => {
+    endWarmWait = () => resolve(false);
+  });
+  // The next export takes the solid of this build as it is.
+  const hasFonts = await Promise.race([ensureDesignFonts(params).then(() => true), givenUp]);
+  if (!hasFonts) {
+    respond({ type: 'WARM_DONE', requestId });
+    return;
+  }
   runWarm(requestId, (signal) => {
     generateBin(params, undefined, true, signal);
   });
