@@ -1,0 +1,16 @@
+src/features/generation/worker/generators/scenarios/scoopMultiSide.ts
+  h_b755e1950659f4 47-49
+src/features/print-export/README.md
+  h_b755e1950659f4 28-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "68f40e6bde04b1ccdb18ed5c13d017a47d35c9d6",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
