@@ -116,11 +116,10 @@ export const insertCutsFeature: FeatureBuilder = {
   cacheKey: (ctx) =>
     compactKey(
       buildCacheKey(
-        // `v2`: insert-vs-tilted-divider skip means dividerOverrides
-        // affects which inserts render. Cache namespace bumped.
         'v2',
         ctx.dimensions.shellKey,
         stableSerialize(ctx.params.inserts),
+        // An insert that a tilted divider crosses is left out.
         stableSerialize(ctx.params.compartments.dividerOverrides ?? [])
       )
     ),
