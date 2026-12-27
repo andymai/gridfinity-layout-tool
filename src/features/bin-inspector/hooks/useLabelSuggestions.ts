@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Bin } from '@/core/types';
-import { computeGhost, getLabelSuggestions } from '@/features/bin-inspector/labelSuggest';
+import type { LabelSuggester } from './useLabelSuggester';
 import type {
   LabelGhost,
   LabelSuggestion,
@@ -16,9 +16,11 @@ export interface LabelSuggestionsResult {
  * Ranked label suggestions for a bin, derived from the current layout. The
  * live field text (`bin.label`) doubles as the query, so this recomputes as the
  * user types. On-device — no network. An optional trained model adds a learned
- * cross-user prior; heuristics alone run while it's null.
+ * cross-user prior; heuristics alone run while it's null. Without a suggester
+ * there are none.
  */
 export function useLabelSuggestions(
+  suggester: LabelSuggester | null,
   bin: Bin,
   bins: readonly Bin[],
   maxLength?: number,
@@ -26,11 +28,12 @@ export function useLabelSuggestions(
   locale?: string
 ): LabelSuggestionsResult {
   return useMemo(() => {
-    const suggestions = getLabelSuggestions(
+    if (!suggester) return { suggestions: [], ghost: null };
+    const suggestions = suggester.getLabelSuggestions(
       bin.label,
       { target: bin, bins },
       { maxLength, model, locale }
     );
-    return { suggestions, ghost: computeGhost(bin.label, suggestions) };
-  }, [bin, bins, maxLength, model, locale]);
+    return { suggestions, ghost: suggester.computeGhost(bin.label, suggestions) };
+  }, [suggester, bin, bins, maxLength, model, locale]);
 }

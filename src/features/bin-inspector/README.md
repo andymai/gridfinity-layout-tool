@@ -17,6 +17,7 @@ graph TB
 - `components/Inspector/BinLabelField.tsx` — smart label combobox (see below)
 - `components/Inspector/CustomPropertiesEditor.tsx` — custom key-value property editor
 - `labelSuggest/` — pure, on-device ranking engine for label suggestions
+- `hooks/useLabelSuggester.ts` — loads `labelSuggest/` after first paint (its vocabulary is large); until then the field takes any text
 - `hooks/useLabelSuggestions.ts` — memoized adapter feeding the engine from the active layout
 - `components/Inspector/SplitWarning.tsx` — print bed size warning indicator
 - `components/Inspector/EmptyState.tsx` — no selection state

@@ -667,6 +667,13 @@ export default defineConfig({
               priority: 60,
               test: /[\\/]src[\\/]shared[\\/]utils[\\/](?:splitOverrideShape|centerGrid|stashedBins)\.ts$/,
             },
+            // Telemetry loads after every start and needs the label vocabulary. The
+            // label suggester shares that file, so a label field makes no request.
+            {
+              name: 'labels',
+              priority: 60,
+              test: /[\\/]src[\\/](?:shared[\\/]analytics[\\/](?:mlTelemetry|labelVocabulary)|features[\\/]bin-inspector[\\/]labelSuggest)[\\/]/,
+            },
             // Liveblocks deliberately has NO group. Pinning it to a named chunk made
             // that chunk a static import of the entry, so index.html modulepreloaded
             // 240 kB of collaboration client on every first paint even though nothing
