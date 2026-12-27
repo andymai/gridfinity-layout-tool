@@ -67,6 +67,7 @@ const PRECACHED_LAZY_MODULES = [
   'src/features/design-linking/components/LinkedDesignSection/LinkedDesignSection.tsx',
   'src/features/design-linking/components/Dialogs/MakeBentoDialog/MakeBentoDialog.tsx',
   'src/shell/AskAi/AskAiMount/AskAiMount.tsx',
+  'src/features/bin-inspector/labelSuggest/index.ts',
   // Without it, an offline visit after an update shows raw keys.
   'src/i18n/locales/en.json',
 ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url)));
@@ -666,6 +667,13 @@ export default defineConfig({
               name: 'plate-shared',
               priority: 60,
               test: /[\\/]src[\\/]shared[\\/]utils[\\/](?:splitOverrideShape|centerGrid|stashedBins)\.ts$/,
+            },
+            // Helpers of a few lines that several precached surfaces share. Each would
+            // be a file of its own.
+            {
+              name: 'small-shared',
+              priority: 60,
+              test: /[\\/]src[\\/](?:shared[\\/](?:utils[\\/]shortcutKeys|printSettings[\\/]priceChange)|features[\\/]baseplate[\\/](?:helpEntries|utils[\\/]showBaseplateSettings))\.ts$/,
             },
             // Telemetry loads after every start and needs the label vocabulary. The
             // label suggester shares that file, so a label field makes no request.
