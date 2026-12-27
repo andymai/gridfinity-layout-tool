@@ -1,0 +1,117 @@
+.claude/skills/ask-ai/SKILL.md
+  s_16e4c3aefa66e5::t_f0da2e1a1262c8 36
+apps/docs/cutouts/print-checks.md
+  s_92ac8ecdf864f5::t_4a538162dd669e 54-55
+apps/docs/settings/labs.md
+  s_19c1e8547e0d4e::t_bc793c24662125 69
+src/agent/changes/layoutChecks.test.ts
+  s_92ac8ecdf864f5::t_e81e169db53e5f 3-4,8,52-147
+src/agent/changes/layoutChecks.ts
+  s_37d1e98be2413d::t_bfb60ac3753fbe 2-7,16-21,26,31-39,98-158
+src/agent/contract/checks.ts
+  s_aa4b7d0016c241::t_3f7b39191d983a 17-18,38-39,89-90,107-110,118,120,149-152,160,179-180
+src/features/bin-designer/components/panel/CutoutsSection/booleanGeometry.ts
+  s_92ac8ecdf864f5::t_977cb0210eb551 148-151
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSpacing.ts
+  s_92ac8ecdf864f5::t_ac40bc188ed1e1 8,14,16,158-161,163-168
+src/features/bin-designer/components/panel/CutoutsSection/placedCopies.ts
+  s_92ac8ecdf864f5::t_7f91cc106ec202 1,42-72
+src/features/bin-designer/components/panel/CutoutsSection/pocketChecks.test.ts
+  s_92ac8ecdf864f5::t_a09ab9d8859610 259-384,685-700
+src/features/bin-designer/components/panel/CutoutsSection/pocketChecks.ts
+  s_5d9e51522e6256::t_29a8cc9eb2d6ca 10-13,20,31,38,41,165-183,185-279,527,588-591,593-596,605-606,609-613,615
+src/features/bin-designer/components/panel/CutoutsSection/renderer/IssueFrames3D.tsx
+  s_37d1e98be2413d::t_018f0c884c82b5 5,23
+src/features/bin-designer/utils/pocketFindings.ts
+  s_37d1e98be2413d::t_0cc9b6adb37888 23,31-37,57-68,101,105
+src/features/grid-editor/components/Grid/Bin/useBinBedFit.ts
+  s_92ac8ecdf864f5::t_c7fea77fd9bb4a 3,5,8
+src/shared/hooks/useLinkedDesignKinds.ts
+  s_bcf8548eff3923::t_d84fbc2c2a2e9d 20-22,34
+src/shared/hooks/useLinkedDesignOverhangs.ts
+  s_bcf8548eff3923::t_ab016ac6050bd2 29-31,46
+src/shared/hooks/useLinkedDesignsKeptWhole.ts
+  s_37d1e98be2413d::t_1ba97f50b11849 41-42,47
+src/shared/utils/binSplitFit.ts
+  s_0cdb0d9d5c1db8::t_7a6f40ad1052f5 205-216
+src/shell/AskAi/adapters/index.ts
+  s_aa4b7d0016c241::t_12007a2ca9f5a5 25-26
+src/shell/AskAi/adapters/layoutCheck.test.ts
+  s_37d1e98be2413d::t_b342e83ef9fda9 1-89
+src/shell/AskAi/adapters/layoutCheck.ts
+  s_37d1e98be2413d::t_2aa95623471770 1-20
+src/shell/AskAi/adapters/pocketFindings.test.ts
+  s_37d1e98be2413d::t_eb640088823f3a 2,95-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5dd8eda3b05488bfddf207892ac18a296928d1d3",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_5d9e51522e6256": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91b1d82c-75d0-4510-87ad-47f25206dad7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
