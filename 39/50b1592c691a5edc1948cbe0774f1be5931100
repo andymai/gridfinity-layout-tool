@@ -1,27 +1,41 @@
 src/design-system/Dialog/Dialog.tsx
   s_16e4c3aefa66e5::t_73068a2c24e8da 8-14
+  s_16e4c3aefa66e5::t_beabcd4737597a 8-14
 src/design-system/Dialog/dialogStack.ts
   s_16e4c3aefa66e5::t_695a07b847c64c 47-51
+  s_16e4c3aefa66e5::t_20ca46edbc4668 47-51
 src/design-system/Dialog/index.ts
   s_16e4c3aefa66e5::t_8da74a2da3d586 10
+  s_16e4c3aefa66e5::t_3e4f66c3f2fb98 10
 src/design-system/index.ts
   s_16e4c3aefa66e5::t_bea83c974d6c67 198
+  s_16e4c3aefa66e5::t_0b503300454d3e 198
 src/features/bin-designer/components/BentoWorkspace/BentoQuickstartOverlay.test.tsx
   s_16e4c3aefa66e5::t_562a8641151ee6 3-4,36-53
+  s_16e4c3aefa66e5::t_38deb3aa75335f 3-4,36-53
 src/features/bin-designer/components/BentoWorkspace/BentoQuickstartOverlay.tsx
   s_16e4c3aefa66e5::t_17013a2cfc75f9 14,26,28
+  s_16e4c3aefa66e5::t_4b3e32bc2ef4bd 14,26,28
 src/features/bin-designer/components/CutoutWorkspace/CutoutQuickstartOverlay.test.tsx
   s_16e4c3aefa66e5::t_749da689bda653 2-3,43-60
+  s_16e4c3aefa66e5::t_a1b5e6b5ee997c 2-3,43-60
 src/features/bin-designer/components/CutoutWorkspace/CutoutQuickstartOverlay.tsx
   s_16e4c3aefa66e5::t_cae1cf55e18c3b 13,81,83
+  s_16e4c3aefa66e5::t_d02fd394782e2f 13,81,83
 src/shared/components/QuickstartCard/QuickstartCard.test.tsx
   s_16e4c3aefa66e5::t_c4edc129878e98 4-5,60-83
+  s_16e4c3aefa66e5::t_30704caa10bd43 4-5,60-83
 src/shared/components/QuickstartCard/QuickstartCard.tsx
   s_16e4c3aefa66e5::t_4194dcef7989a7 11,13,35
+  s_16e4c3aefa66e5::t_104be15a2fca54 11,13,35
 src/shared/hooks/README.hooks.md
   s_16e4c3aefa66e5::t_a57f5129e03ef6 32
+  s_16e4c3aefa66e5::t_e0aa2e2998a94f 32
 src/shared/hooks/useCardEscape.ts
   s_16e4c3aefa66e5::t_506f25ed89c939 1-20
+  s_16e4c3aefa66e5::t_ae935fe5855929 1-20
+src/shared/hooks/useCardEscape.test.ts
+  s_16e4c3aefa66e5::t_910b36703b4567 1-38
 ---
 {
   "schema_version": "authorship/3.0.0",
