@@ -7,7 +7,7 @@ import {
   dropUploads,
   getTaggedJson,
   headBlob,
-  holdsJson,
+  findHeldJson,
   putAllOrNone,
   putJsonIfMatch,
 } from './blobStore.js';
@@ -51,7 +51,11 @@ import {
 } from './communityStore.js';
 import type { CommunityDesignRecord } from './communityStore.js';
 import { removeCommunityDesignState } from './communityRemoval.js';
-import { MAX_COMMUNITY_THUMBNAILS, validateCommunityPublish } from './communityValidation.js';
+import {
+  COMMUNITY_FEATURE_REASONS,
+  MAX_COMMUNITY_THUMBNAILS,
+  validateCommunityPublish,
+} from './communityValidation.js';
 import { COMMUNITY_EXAMPLE_PARAM_HASHES } from './communityExampleParamHashes.js';
 import { designNotFound, readModerationStatus } from './communityDesignShared.js';
 
@@ -94,20 +98,29 @@ function replacedAssets(existing: CommunityDesignRecord, cardThumbnailUrl: strin
   ];
 }
 
+/** `record`, and all that `feature` and `unfeature` can make of it. */
+function withEachFlag(record: CommunityDesignRecord): CommunityDesignRecord[] {
+  return [
+    record,
+    { ...record, featured: false, featureReason: '' },
+    ...COMMUNITY_FEATURE_REASONS.map((featureReason) => ({
+      ...record,
+      featured: true,
+      featureReason,
+    })),
+  ];
+}
+
 /**
  * The stored record when it is `record`, or null when it is another one. A write
  * that failed can have landed: the blob client repeats a write whose answer got
  * lost, and the store then refuses the second one because the first one is there.
- * `feature` can have written its flag in between, and the card has that flag.
+ * `feature` can have written its flag in between, on the record before the card.
  */
-async function readOwnRecord(
-  redis: Redis,
-  record: CommunityDesignRecord
-): Promise<CommunityDesignRecord | null> {
+async function readOwnRecord(record: CommunityDesignRecord): Promise<CommunityDesignRecord | null> {
   const path = communityDesignBlobPath(record.id);
-  const { feature } = await readCurrentCard(redis, record);
-  const own = { ...record, ...feature };
-  if (await holdsJson(path, own)) return own;
+  const own = await findHeldJson(path, withEachFlag(record));
+  if (own) return own;
   // An older body that names the mesh proves nothing: another update can have
   // replaced that record since.
   const current = await getTaggedJson<CommunityDesignRecord>(path);
@@ -121,13 +134,12 @@ async function readOwnRecord(
  * the stored record can name them.
  */
 async function replaceRecord(
-  redis: Redis,
   record: CommunityDesignRecord,
   etag: string
 ): Promise<CommunityDesignRecord | null> {
   const write = putJsonIfMatch(communityDesignBlobPath(record.id), record, etag);
   if (await write.catch(() => false)) return record;
-  const own = await readOwnRecord(redis, record);
+  const own = await readOwnRecord(record);
   if (own) return own;
   await dropUploads([...record.thumbnails, record.meshUrl]);
   await write;
@@ -342,7 +354,7 @@ export async function handlePut(req: VercelRequest, res: VercelResponse, id: str
       updatedAt: Date.now(),
     };
 
-    const stored = await replaceRecord(redis, updated, current.etag);
+    const stored = await replaceRecord(updated, current.etag);
     if (!stored) {
       return res.status(409).json({
         error: 'Another update of this design is already in progress. Try again in a moment.',

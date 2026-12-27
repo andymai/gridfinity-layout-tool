@@ -1380,6 +1380,32 @@ describe('community/[id]', () => {
           expect(deletedFiles()).toEqual(previousFiles());
         });
 
+        it.each([
+          { command: 'feature', was: '0', featured: true, featureReason: 'versatile' },
+          { command: 'unfeature', was: '1', featured: false, featureReason: '' },
+        ])(
+          'keeps its files when $command has changed the record and not yet the card',
+          async ({ was, featured, featureReason }) => {
+            card.set('featured', was);
+            loseTheAnswer((record) => {
+              const read = JSON.parse(JSON.stringify(record)) as CommunityDesignRecord;
+              mocks.head.mockResolvedValue({
+                etag: md5Tag({ ...read, featured, featureReason }),
+              });
+            });
+
+            const res = await handle('PUT', { body: publishPayload() });
+
+            expect(res._status).toBe(200);
+            expect((res._body as { design: CommunityDesignRecord }).design).toMatchObject({
+              name: 'Updated bin',
+              featured,
+              featureReason,
+            });
+            expect(deletedFiles()).toEqual(previousFiles());
+          }
+        );
+
         it('keeps its files when only the current body tells, not the tag', async () => {
           loseTheAnswer((record) => {
             mocks.head.mockResolvedValue({ etag: '"not-an-md5"' });

@@ -114,15 +114,22 @@ export async function getTaggedJson<T>(path: string): Promise<TaggedJson<T> | nu
 }
 
 /**
- * Whether the blob is what {@link putJson} writes for `value`. It reads the tag
- * only, because a read of the body leaves it in the CDN, which then serves it
- * for up to a minute after the next overwrite. The tag is the MD5 of the body,
- * but nothing documents that, so false can also mean that the tag does not tell.
+ * The one of `values` that the blob holds, as {@link putJson} writes it. It reads
+ * the tag only, because a read of the body leaves it in the CDN, which then
+ * serves it for up to a minute after the next overwrite. The tag is the MD5 of
+ * the body, but nothing documents that, so undefined can also mean that the tag
+ * does not tell.
  */
-export async function holdsJson(path: string, value: unknown): Promise<boolean> {
-  const info = await headBlob(path);
-  if (info === null) return false;
-  return info.etag === `"${createHash('md5').update(JSON.stringify(value)).digest('hex')}"`;
+export async function findHeldJson<T>(path: string, values: readonly T[]): Promise<T | undefined> {
+  const tag = (await headBlob(path))?.etag;
+  return values.find(
+    (value) => tag === `"${createHash('md5').update(JSON.stringify(value)).digest('hex')}"`
+  );
+}
+
+/** {@link findHeldJson} for one value. */
+export async function holdsJson(path: string, value: object): Promise<boolean> {
+  return (await findHeldJson(path, [value])) !== undefined;
 }
 
 /** A JSON blob with the tag of the blob that the body came from. */
