@@ -1,35 +1,31 @@
-api/_lib/docsAsk/clientTools.test.ts
-  s_27143ce680660e::t_ec1992aa8b8463 279
-  s_27143ce680660e::t_28a629d29f46ed 265-278,280-287
 api/_lib/agent/index.ts
-  s_27143ce680660e::t_8992e910ad4e85 116
+  s_bcf8548eff3923::t_c605ba8c38c866 116
+api/_lib/docsAsk/clientTools.test.ts
+  s_16e4c3aefa66e5::t_91801a964e1100 265-287
 api/_lib/docsAsk/clientTools.ts
-  s_27143ce680660e::t_8992e910ad4e85 41
-  s_27143ce680660e::t_272f170191e5f1 356-357
-src/agent/reader/cutoutChanges.ts
-  s_27143ce680660e::t_2739e8f2e5a709 14,530
-src/agent/reader/cutoutChanges.test.ts
-  s_27143ce680660e::t_28c1cb0fbba59b 4-8,753,874-891,1393-1409
-  s_27143ce680660e::t_93e545206ab84b 1410-1411
-src/shell/AskAi/adapters/cutoutChanges.ts
-  s_27143ce680660e::t_272f170191e5f1 51-55,59-60,162,243-245,290
-src/agent/reader/cutoutArrange.ts
-  s_27143ce680660e::t_2739e8f2e5a709 472-481
-src/agent/reader/cutoutPrepared.ts
-  s_27143ce680660e::t_2739e8f2e5a709 25-26
-src/agent/contract/cutoutChanges.ts
-  s_27143ce680660e::t_a2cd8961dccbb3 544-545,567-580,584-585,589-591,593,600-602
-src/agent/contract/index.ts
-  s_27143ce680660e::t_8992e910ad4e85 212
-src/agent/server.ts
-  s_27143ce680660e::t_8992e910ad4e85 184
-api/_lib/docsAsk/prompt.ts
-  s_27143ce680660e::t_97881978db5752 208
-src/shell/AskAi/adapters/cutoutChanges.test.ts
-  s_27143ce680660e::t_6c8836ebd34e23 250-252,255-265
-  s_27143ce680660e::t_b44088847d627c 253-254
+  s_16e4c3aefa66e5::t_b2b7e22af32742 41,356-357
 api/_lib/docsAsk/prompt.test.ts
-  s_27143ce680660e::t_97881978db5752 364-365
+  s_16e4c3aefa66e5::t_cd74ce505a5ead 364-365
+api/_lib/docsAsk/prompt.ts
+  s_16e4c3aefa66e5::t_3df2636d9deae5 208
+src/agent/contract/cutoutChanges.ts
+  s_aa4b7d0016c241::t_0005f856b3b896 544-545,567-580,584-585,589-591,593,600-602
+src/agent/contract/index.ts
+  s_bcf8548eff3923::t_ae9b5c24721381 212
+src/agent/reader/cutoutArrange.ts
+  s_aa4b7d0016c241::t_52eee71ba744ed 472-481
+src/agent/reader/cutoutChanges.test.ts
+  s_aa4b7d0016c241::t_38ef51e08246e5 4-8,753,874-891,1393-1411
+src/agent/reader/cutoutChanges.ts
+  s_aa4b7d0016c241::t_c00fc078f61dbe 14,530
+src/agent/reader/cutoutPrepared.ts
+  s_aa4b7d0016c241::t_c9984d664cf095 25-26
+src/agent/server.ts
+  s_bcf8548eff3923::t_7cec5feac4369f 184
+src/shell/AskAi/adapters/cutoutChanges.test.ts
+  s_aa4b7d0016c241::t_1fa3624307b555 250-265
+src/shell/AskAi/adapters/cutoutChanges.ts
+  s_aa4b7d0016c241::t_4866ede416fd16 51-55,59-60,162,243-245,290
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -37,11 +33,27 @@ api/_lib/docsAsk/prompt.test.ts
   "base_commit_sha": "91804ad3e5b7cbb3c1b266c9e925ff78f39675dd",
   "prompts": {},
   "sessions": {
-    "s_27143ce680660e": {
+    "s_16e4c3aefa66e5": {
       "agent_id": {
         "tool": "claude",
-        "id": "28f431ac-6543-426d-9e03-a13758b40827",
-        "model": "claude-opus-5-5"
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
