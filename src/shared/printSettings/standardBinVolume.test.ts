@@ -13,13 +13,7 @@ import { DEFAULT_PRINT_SETTINGS, PLA_DENSITY } from '@/shared/printSettings';
  *
  * The analytical model is expected to reproduce these within ±10%.
  *
- * These numbers replace an earlier set that omitted the base socket entirely —
- * it recorded a 1×1×3u bin at 6241mm³ when a solid 1u foot alone is ~7300mm³,
- * so no bin standing on one could measure that little. The gap grew with cell
- * count (1.7× on a tall 1×1, 3.0× on a 3×3), which is the signature of a
- * missing per-cell term, and it is what `BASE_VOL_PER_CELL_AREA` was fitted to.
- *
- * Reproduce: `generateBin({ ...DEFAULT_BIN_PARAMS, forExport: true, width, depth, height })`
+ * Reproduce: `generateBin({ ...DEFAULT_BIN_PARAMS, width, depth, height }, undefined, true)`
  * and take `meshVolume` of the returned mesh (see `__kernel-tests__/meshAssertions`).
  */
 const OCCT_GROUND_TRUTH: ReadonlyArray<readonly [number, number, number, number]> = [

@@ -189,7 +189,8 @@ let exportQueue: Promise<unknown> = Promise.resolve();
 /**
  * One file at a time per instance: the STEP compound reads the bin back from
  * the module-level `getLastSolid` after an await, so an overlapping export
- * would put another design's bin beside this one's companions.
+ * would make it build the bin again. A trap also takes the kernel away from
+ * every file in progress.
  *
  * A trapped file is made once more: a warm instance has the heap of the files
  * before it, and the new kernel starts with an empty one.

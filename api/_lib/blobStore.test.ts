@@ -5,6 +5,7 @@ import type * as VercelBlobModule from '@vercel/blob';
 const mockPut = vi.fn();
 const mockHead = vi.fn();
 const mockDel = vi.fn();
+const mockList = vi.fn();
 
 // Use the real BlobNotFoundError class so `instanceof` checks behave the
 // same as in production. Only the SDK functions are mocked.
@@ -15,11 +16,18 @@ vi.mock('@vercel/blob', async () => {
     put: (...args: unknown[]) => mockPut(...args),
     head: (...args: unknown[]) => mockHead(...args),
     del: (...args: unknown[]) => mockDel(...args),
+    list: (...args: unknown[]) => mockList(...args),
   };
 });
 
+const mockWait = vi.fn(async (_ms: number, _value: unknown, _options: object) => undefined);
+vi.mock('node:timers/promises', () => ({
+  setTimeout: (ms: number, value: unknown, options: object) => mockWait(ms, value, options),
+}));
+
 import { BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import {
+  beforeDeadline,
   putJson,
   getJson,
   getJsonVersion,
@@ -29,6 +37,8 @@ import {
   headBlob,
   deleteBlob,
   deleteBlobIfMatch,
+  deleteBlobs,
+  listBlobPaths,
   putAllOrNone,
   putContentAddressed,
 } from './blobStore';
@@ -39,6 +49,8 @@ describe('blobStore', () => {
     mockPut.mockReset();
     mockHead.mockReset();
     mockDel.mockReset();
+    mockList.mockReset();
+    mockWait.mockClear();
     vi.stubGlobal('fetch', vi.fn());
   });
 
@@ -436,6 +448,15 @@ describe('blobStore', () => {
       ]);
     });
 
+    it('lets a repeated upload replace its own file only where the caller allows it', async () => {
+      mockPut.mockResolvedValue({ url: 'u' });
+      await putAllOrNone([{ ...upload('a.webp'), allowOverwrite: true }, upload('b.webp')]);
+      expect(mockPut.mock.calls.map((call) => call[2] as object)).toEqual([
+        expect.objectContaining({ allowOverwrite: true }),
+        expect.objectContaining({ allowOverwrite: false }),
+      ]);
+    });
+
     it('deletes the files that landed, also after the failure, and throws that failure', async () => {
       const failure = new Error('outage');
       mockPut
@@ -447,6 +468,22 @@ describe('blobStore', () => {
       await expect(putAllOrNone(FILES)).rejects.toBe(failure);
       expect(mockDel).toHaveBeenCalledTimes(1);
       expect(mockDel).toHaveBeenCalledWith(['u/a', 'u/c']);
+    });
+
+    it('deletes a file whose answer got lost too, where the path is the caller’s own', async () => {
+      const failure = new Error('outage');
+      mockPut.mockResolvedValueOnce({ url: 'u/a' }).mockRejectedValue(failure);
+      mockDel.mockResolvedValue(undefined);
+      const own = { allowOverwrite: true };
+      await expect(
+        putAllOrNone([
+          { ...upload('a.webp'), ...own },
+          { ...upload('b.webp'), ...own },
+          { ...upload('c.webp'), ...own, addRandomSuffix: true },
+          upload('d.webp'),
+        ])
+      ).rejects.toBe(failure);
+      expect(mockDel.mock.calls).toEqual([[['u/a', 'b.webp']]]);
     });
 
     it('deletes nothing when nothing landed', async () => {
@@ -502,6 +539,125 @@ describe('blobStore', () => {
     it('propagates errors from del()', async () => {
       mockDel.mockRejectedValue(new Error('blob storage down'));
       await expect(deleteBlob('x.json')).rejects.toThrow('blob storage down');
+    });
+  });
+
+  describe('beforeDeadline', () => {
+    it.each([
+      ['ends', async () => 'done'],
+      ['fails', async () => Promise.reject(new Error('refused'))],
+    ])('leaves no listener on the deadline when the work %s', async (_, work) => {
+      const { signal } = new AbortController();
+      const added = vi.spyOn(signal, 'addEventListener');
+      const removed = vi.spyOn(signal, 'removeEventListener');
+
+      await beforeDeadline<string>(signal, work).catch(() => undefined);
+
+      expect(added).toHaveBeenCalledTimes(1);
+      expect(removed).toHaveBeenCalledWith('abort', added.mock.calls[0][1]);
+    });
+
+    it('throws at the deadline although the work goes on', async () => {
+      const deadline = new AbortController();
+      const answer = beforeDeadline(deadline.signal, () => new Promise<never>(() => undefined));
+      deadline.abort(new Error('too late'));
+      await expect(answer).rejects.toThrow('too late');
+    });
+  });
+
+  describe('deleteBlobs', () => {
+    const NEVER = new AbortController().signal;
+    const paths = (count: number): string[] => Array.from({ length: count }, (_, i) => `p${i}`);
+    const batches = (): string[][] => mockDel.mock.calls.map((call) => call[0] as string[]);
+
+    beforeEach(() => {
+      vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    });
+
+    it('deletes in batches of 100, at most four at a time', async () => {
+      let running = 0;
+      let mostRunning = 0;
+      mockDel.mockImplementation(async () => {
+        running += 1;
+        mostRunning = Math.max(mostRunning, running);
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        running -= 1;
+      });
+
+      expect(await deleteBlobs(paths(950), NEVER)).toEqual([]);
+      expect(batches().map((batch) => batch.length)).toEqual([...Array<number>(9).fill(100), 50]);
+      expect(batches().flat()).toEqual(paths(950));
+      expect(mostRunning).toBe(4);
+      expect(mockWait).not.toHaveBeenCalled();
+    });
+
+    it('tries a failed batch once more after a pause, and gives nothing back when that works', async () => {
+      mockDel.mockRejectedValueOnce(new Error('busy')).mockResolvedValue(undefined);
+      mockWait.mockImplementationOnce(async () => {
+        expect(mockDel).toHaveBeenCalledTimes(1);
+        return undefined;
+      });
+      expect(await deleteBlobs(['a', 'b'], NEVER)).toEqual([]);
+      expect(mockWait).toHaveBeenCalledExactlyOnceWith(1000, undefined, { signal: NEVER });
+      expect(batches()).toEqual([
+        ['a', 'b'],
+        ['a', 'b'],
+      ]);
+    });
+
+    it('gives back the files of a batch that fails twice, and deletes the others', async () => {
+      mockDel.mockImplementation(async (batch: string[]) => {
+        if (batch.includes('p150')) throw new Error('refused');
+      });
+      expect(await deleteBlobs(paths(250), NEVER)).toEqual(paths(250).slice(100, 200));
+      expect(mockDel).toHaveBeenCalledTimes(4);
+    });
+
+    it('sends nothing for an empty list', async () => {
+      expect(await deleteBlobs([], NEVER)).toEqual([]);
+      expect(mockDel).not.toHaveBeenCalled();
+    });
+
+    it('gives back what is open at the deadline, and starts nothing after it', async () => {
+      const deadline = new AbortController();
+      mockDel.mockResolvedValueOnce(undefined).mockReturnValue(new Promise(() => undefined));
+      const left = deleteBlobs(paths(900), deadline.signal);
+      await vi.waitFor(() => expect(mockDel).toHaveBeenCalledTimes(5));
+      deadline.abort();
+
+      expect((await left).sort()).toEqual(paths(900).slice(100).sort());
+      expect(mockDel).toHaveBeenCalledTimes(5);
+    });
+  });
+
+  describe('listBlobPaths', () => {
+    const NEVER = new AbortController().signal;
+    const page = (pathname: string, cursor?: string) => ({
+      blobs: [{ pathname }],
+      hasMore: cursor !== undefined,
+      cursor,
+    });
+
+    it('reads every page', async () => {
+      mockList.mockResolvedValueOnce(page('u/a', 'next')).mockResolvedValueOnce(page('u/b'));
+      expect(await listBlobPaths('u/', NEVER)).toEqual(['u/a', 'u/b']);
+      expect(mockList.mock.calls.map((call) => call[0] as object)).toEqual([
+        expect.objectContaining({ prefix: 'u/', cursor: undefined }),
+        expect.objectContaining({ prefix: 'u/', cursor: 'next' }),
+      ]);
+    });
+
+    it('throws when a page fails, and at the deadline', async () => {
+      mockList
+        .mockResolvedValueOnce(page('u/a', 'next'))
+        .mockRejectedValueOnce(new Error('outage'));
+      await expect(listBlobPaths('u/', NEVER)).rejects.toThrow('outage');
+
+      const deadline = new AbortController();
+      mockList.mockReturnValue(new Promise(() => undefined));
+      const listing = listBlobPaths('u/', deadline.signal);
+      deadline.abort(new Error('too late'));
+      await expect(listing).rejects.toThrow('too late');
     });
   });
 });

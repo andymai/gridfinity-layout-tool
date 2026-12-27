@@ -6,10 +6,6 @@ import { useToastStore } from '@/core/store/toast';
 import { clearSharedLayoutFromURL } from '@/core/storage';
 import { recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 
-const { NEEDS_UPDATE } = vi.hoisted(() => ({
-  NEEDS_UPDATE: 'This plan link needs a newer version of the app.',
-}));
-
 // The importer reads the URL once at module load, so the plan link must be in
 // place before the module is imported. The decoder loads on demand.
 vi.mock('@/core/storage', () => ({
@@ -20,13 +16,12 @@ vi.mock('@/core/storage', () => ({
   getCloudShareIdFromURL: vi.fn(() => null),
   clearCloudShareFromURL: vi.fn(),
   restoreSharedDesigns: vi.fn(),
-  PLAN_LINK_NEEDS_UPDATE: NEEDS_UPDATE,
 }));
 
 vi.mock('@/shared/pwa/staleRecovery', () => ({ recoverStaleBundle: vi.fn() }));
 
 vi.mock('@/core/storage/planLinkImport', () => ({
-  importPlanLink: vi.fn(async () => ({ layout: null, errors: [NEEDS_UPDATE] })),
+  importPlanLink: vi.fn(async () => ({ layout: null, errors: [], problem: 'newer-version' })),
 }));
 
 vi.mock('@/i18n', () => ({

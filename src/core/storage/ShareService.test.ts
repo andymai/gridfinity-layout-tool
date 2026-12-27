@@ -112,6 +112,7 @@ describe('storage-share', () => {
       const result = decodeLayoutFromURL('invalid-base64-string!!!');
 
       expect(result.layout).toBeNull();
+      expect(result.problem).toBe('malformed');
       expect(result.errors.length).toBeGreaterThan(0);
     });
 
@@ -121,6 +122,7 @@ describe('storage-share', () => {
       const result = decodeLayoutFromURL(encoded);
 
       expect(result.layout).toBeNull();
+      expect(result.problem).toBe('malformed');
       expect(result.errors.length).toBeGreaterThan(0);
     });
 

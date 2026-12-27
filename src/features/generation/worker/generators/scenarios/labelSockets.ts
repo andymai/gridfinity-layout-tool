@@ -234,7 +234,6 @@ function removalHoleWall(
   };
 }
 
-/** The recess runs from the shelf top to exactly the pinned sink below the pocket floor. */
 function assertRemovalHole(result: MeshData, params: BinParams): void {
   const { count, minY, minZ, maxZ, shelfTopZ, tabEdgeY } = removalHoleWall(result, params);
   if (count < 16) {

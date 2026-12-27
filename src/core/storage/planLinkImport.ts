@@ -1,34 +1,22 @@
 import { getUserMessage, isOk } from '@/core/result';
-import type { BinId, Layout } from '@/core/types';
+import type { BinId } from '@/core/types';
 import { buildPlanLayout } from '@/shared/plan/buildPlanLayout';
 import { linkPlanDesigns, planDesigns, planNoLipBins } from '@/shared/plan/planDesignLinks';
 import { decodePlanLink } from '@/shared/plan/planLink';
 import { importLayoutJSON } from './ShareService';
-import { PLAN_LINK_NEEDS_UPDATE } from './shareUrl';
+import type { LayoutImport } from './ShareService';
 
-export async function importPlanLink(value: string): Promise<{
-  layout: Layout | null;
-  errors: string[];
-  unlinked: number;
-  noLipBins?: BinId[];
-}> {
+export interface PlanImport extends LayoutImport {
+  readonly unlinked: number;
+  readonly noLipBins?: BinId[];
+}
+
+export async function importPlanLink(value: string): Promise<PlanImport> {
   const decoded = await decodePlanLink(value);
   if (!isOk(decoded)) {
     const { error } = decoded;
-    if (error.kind === 'newer-version')
-      return { layout: null, errors: [PLAN_LINK_NEEDS_UPDATE], unlinked: 0 };
-    if (error.kind === 'unsupported') {
-      return {
-        layout: null,
-        errors: ['This browser cannot open plan links. Update the browser and try again.'],
-        unlinked: 0,
-      };
-    }
-    return {
-      layout: null,
-      errors: error.kind === 'invalid' ? [...error.issues] : ['The plan link is damaged.'],
-      unlinked: 0,
-    };
+    if (error.kind === 'invalid') return { layout: null, errors: [...error.issues], unlinked: 0 };
+    return { layout: null, errors: [], problem: error.kind, unlinked: 0 };
   }
   const built = buildPlanLayout(decoded.value.input, decoded.value.arrangement);
   if (!isOk(built)) return { layout: null, errors: [getUserMessage(built.error)], unlinked: 0 };

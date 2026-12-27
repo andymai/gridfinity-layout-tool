@@ -44,16 +44,20 @@ That is why `trayWidthUnits` is an ordinary number rather than something derived
 
 Each returns a typed `SlideRejection` so the panel can explain a bin that produces nothing:
 
-| rejection           | why                                                                                                                                                  |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `no-cavity`         | A solid bin has nowhere for a tray to sit.                                                                                                           |
-| `slot-conflict`     | `slotBuilder` cuts divider slots into the front/back walls, the rail's walls, and cuts apply after fuses, so the slots would notch the bearing face. |
-| `unsupported-shape` | Custom-shape (cellMask) bins have no polygon-edge mapping.                                                                                           |
-| `no-bearing`        | A shelf reaching in less than the clearance carries nothing; the tray passes it.                                                                     |
-| `rail-below-floor`  | The drop puts the ledge in the floor slab. A 3u bin cannot give the default 21mm drop.                                                               |
-| `bin-too-narrow`    | `trayWidth` at or under `MIN_TRAY_INTERIOR_MM`, or a bin narrower than its own corner radii (`xEnd <= 0`).                                           |
-| `bin-too-shallow`   | The tray's depth leaves no floor between the two ledges it overlaps.                                                                                 |
-| `tray-too-thin`     | Walls consume the whole width, so the "tray" is the un-hollowed outer solid: a printable block the resolver would otherwise report as a tray.        |
+| rejection            | why                                                                                                                                                  |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `no-cavity`          | A solid bin has nowhere for a tray to sit.                                                                                                           |
+| `slot-conflict`      | `slotBuilder` cuts divider slots into the front/back walls, the rail's walls, and cuts apply after fuses, so the slots would notch the bearing face. |
+| `unsupported-shape`  | Custom-shape (cellMask) bins have no polygon-edge mapping.                                                                                           |
+| `no-bearing`         | A shelf reaching in less than the clearance carries nothing; the tray passes it.                                                                     |
+| `rail-below-floor`   | The drop puts the ledge in the floor slab. A 3u bin cannot give the default 21mm drop.                                                               |
+| `bin-too-narrow`     | `trayWidth` at or under `MIN_TRAY_INTERIOR_MM`, or a bin narrower than its own corner radii (`xMax <= xMin`).                                        |
+| `bin-too-shallow`    | The tray's depth leaves no floor between the two ledges it overlaps.                                                                                 |
+| `tray-too-thin`      | Walls consume the whole width, so the "tray" is the un-hollowed outer solid: a printable block the resolver would otherwise report as a tray.        |
+| `tray-too-wide`      | `interior`: the tray, or a corner of it, runs into a side wall.                                                                                      |
+| `tray-meets-divider` | `interior`: a divider reaches up into the tray's place.                                                                                              |
+| `rim-too-low`        | `rim`: the bin has too little height for the gusset under the shelf. There is no drop to reduce, so only a taller bin helps.                         |
+| `wall-tapers`        | A tapered wall stands in the tray's way at the rails, or the shelf does not meet it.                                                                 |
 
 ---
 

@@ -108,6 +108,11 @@ export function communityPrintThumbBlobPath(
   return `community/prints/${designId}-${authorPublicId}-${secret}-${rev}-${index}-t.webp`;
 }
 
+/** What the path of every photo and thumbnail of a print report starts with. */
+export function communityPrintBlobPrefix(designId: string, authorPublicId: string): string {
+  return `community/prints/${designId}-${authorPublicId}-`;
+}
+
 function isMaterial(value: string): value is CommunityPrintMaterial {
   return (COMMUNITY_PRINT_MATERIALS as readonly string[]).includes(value);
 }
@@ -445,7 +450,16 @@ redis.call('ZREM', KEYS[2], ARGV[1])
 redis.call('SREM', KEYS[3], ARGV[2])
 return 1`;
 
+const WITHDRAW_PRINT = `
+if redis.call('EXISTS', KEYS[1]) == 1 then redis.call('HSET', KEYS[1], 'status', 'removed') end
+redis.call('ZREM', KEYS[2], ARGV[1])`;
+
 interface PrintStatusRedis extends Redis {
+  communityPrintWithdraw(
+    printKey: string,
+    printsKey: string,
+    authorPublicId: string
+  ): Promise<null>;
   communityPrintHide(
     printKey: string,
     printsKey: string,
@@ -483,6 +497,23 @@ export async function hideCommunityPrint(
     reasonCategory
   );
   return hidden === 1;
+}
+
+/** Ends the public view of a print in any status. The hash still names its photos. */
+export async function withdrawCommunityPrint(
+  redis: Redis,
+  designId: string,
+  authorPublicId: string
+): Promise<void> {
+  const client = redis as PrintStatusRedis;
+  if (typeof client.communityPrintWithdraw !== 'function') {
+    client.defineCommand('communityPrintWithdraw', { numberOfKeys: 2, lua: WITHDRAW_PRINT });
+  }
+  await client.communityPrintWithdraw(
+    communityPrintKey(designId, authorPublicId),
+    communityPrintsKey(designId),
+    authorPublicId
+  );
 }
 
 /**
@@ -581,6 +612,61 @@ export function summarizeCommunityPrints(
   };
 }
 
+// One script each. Whatever takes a print down clears the cover once, right
+// after: a cover set from an earlier look at the print would stay behind that,
+// and a clear from an earlier look at the cover would drop a newer choice.
+const SET_COVER = `
+if redis.call('EXISTS', KEYS[1]) == 0 or redis.call('HGET', KEYS[2], 'status') ~= 'live' then
+  return 0
+end
+for _, photo in ipairs(cjson.decode(redis.call('HGET', KEYS[2], 'photos') or '[]')) do
+  if photo == ARGV[1] then
+    redis.call('HSET', KEYS[1], 'coverPhotoUrl', ARGV[1], 'coverPhotoThumbUrl', ARGV[2])
+    return 1
+  end
+end
+return 0`;
+
+// Both fields go: the browsing copy is the one that the gallery card reads.
+const CLEAR_COVER = `
+local cover = redis.call('HGET', KEYS[1], 'coverPhotoUrl')
+if not cover or cover == '' then return 0 end
+local gone = ARGV[1] ~= '' and string.find(cover, ARGV[1], 1, true)
+for i = 2, #ARGV do gone = gone or cover == ARGV[i] end
+if not gone then return 0 end
+redis.call('HSET', KEYS[1], 'coverPhotoUrl', '', 'coverPhotoThumbUrl', '')
+return 1`;
+
+interface CoverRedis extends Redis {
+  communityCoverSet(
+    designKey: string,
+    printKey: string,
+    photoUrl: string,
+    thumbUrl: string
+  ): Promise<number>;
+  communityCoverClear(designKey: string, path: string, ...photos: string[]): Promise<number>;
+}
+
+/** Makes a photo of a print the cover of its design, or gives false when the print is not live or has no such photo. */
+export async function setCommunityCover(
+  redis: Redis,
+  print: Pick<CommunityPrintRecord, 'designId' | 'authorPublicId'>,
+  photoUrl: string,
+  thumbUrl: string
+): Promise<boolean> {
+  const client = redis as CoverRedis;
+  if (typeof client.communityCoverSet !== 'function') {
+    client.defineCommand('communityCoverSet', { numberOfKeys: 2, lua: SET_COVER });
+  }
+  const set = await client.communityCoverSet(
+    communityDesignKey(print.designId),
+    communityPrintKey(print.designId, print.authorPublicId),
+    photoUrl,
+    thumbUrl
+  );
+  return set === 1;
+}
+
 /**
  * Drop the design's promoted cover when it came from a print that is no longer
  * publicly visible.
@@ -597,13 +683,31 @@ export async function clearCommunityCoverIfFromPhotos(
   photos: readonly string[]
 ): Promise<void> {
   if (photos.length === 0) return;
-  const cover = await redis.hget(communityDesignKey(designId), 'coverPhotoUrl');
-  if (cover === null || cover === '' || !photos.includes(cover)) return;
-  // Both, or the card keeps rendering the deleted photo: the browsing copy is
-  // the field the gallery actually reads, so clearing only the full URL leaves
-  // the picture exactly where it was.
-  await redis.hset(communityDesignKey(designId), {
-    coverPhotoUrl: '',
-    coverPhotoThumbUrl: '',
-  });
+  await clearCommunityCover(redis, designId, '', photos);
+}
+
+/**
+ * The same for every photo that a person ever posted for the design. An edit
+ * that failed after its save can leave the cover on a photo that the report no
+ * longer names.
+ */
+export async function clearCommunityCoverIfFromPrint(
+  redis: Redis,
+  print: Pick<CommunityPrintRecord, 'designId' | 'authorPublicId' | 'photos'>
+): Promise<void> {
+  const path = `/${communityPrintBlobPrefix(print.designId, print.authorPublicId)}`;
+  await clearCommunityCover(redis, print.designId, path, print.photos);
+}
+
+async function clearCommunityCover(
+  redis: Redis,
+  designId: string,
+  path: string,
+  photos: readonly string[]
+): Promise<void> {
+  const client = redis as CoverRedis;
+  if (typeof client.communityCoverClear !== 'function') {
+    client.defineCommand('communityCoverClear', { numberOfKeys: 1, lua: CLEAR_COVER });
+  }
+  await client.communityCoverClear(communityDesignKey(designId), path, ...photos);
 }

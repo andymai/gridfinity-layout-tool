@@ -48,5 +48,12 @@ export type { ViewBox } from '@/shared/utils/svg';
 /** Maximum number of SVG shapes to import (guard against huge files). */
 export const MAX_SVG_SHAPES = 500;
 
+/**
+ * Maximum number of sub-paths of one path to nest: an outline and a hole for
+ * each shape that {@link MAX_SVG_SHAPES} permits. Sub-paths that cross need an
+ * edge test for each pair, so many more would stop the page for a long time.
+ */
+export const MAX_NESTED_SUBPATHS = 2 * MAX_SVG_SHAPES;
+
 /** Maximum SVG file size in bytes (5 MB). */
 export const MAX_SVG_FILE_SIZE = 5 * 1024 * 1024;

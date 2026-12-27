@@ -129,6 +129,38 @@ function getHardwareConcurrency(): number {
  */
 const fontLoads = new Map<TextFontFamily, Promise<void>>();
 
+/** Families whose last load failed, so a build may have gone on without them. */
+const missedFonts = new Set<TextFontFamily>();
+
+let onLateFont: (() => void) | null = null;
+
+/**
+ * Register what runs when a family arrives after a load of it failed. It runs
+ * before any build that waited for the family, and not on a first normal load.
+ */
+export function setLateFontHandler(handler: () => void): void {
+  onLateFont = handler;
+}
+
+/** The font has arrived even if the handler fails, so that must not end its load as a failure. */
+function noteLateFont(): void {
+  try {
+    onLateFont?.();
+  } catch (err) {
+    console.warn('Failed to clear what was built without a late font:', err);
+  }
+}
+
+/**
+ * The load is dropped rather than left resolved, or one flaky fetch would mark
+ * the family permanently in-flight and every later generation would silently
+ * build no text at all.
+ */
+function noteFontFailure(family: TextFontFamily): void {
+  fontLoads.delete(family);
+  missedFonts.add(family);
+}
+
 function loadFontFamily(family: TextFontFamily): Promise<void> {
   const existing = fontLoads.get(family);
   if (existing) return existing;
@@ -138,21 +170,20 @@ function loadFontFamily(family: TextFontFamily): Promise<void> {
       const response = await fetch(url);
       if (!response.ok) {
         console.warn(`Failed to fetch ${family} font asset: HTTP ${response.status}`);
-        fontLoads.delete(family);
+        noteFontFailure(family);
         return;
       }
       const buffer = await response.arrayBuffer();
       const result = await loadFont(buffer, family);
       if (isErr(result)) {
         console.warn(`Failed to register ${family} font:`, result.error.message);
-        fontLoads.delete(family);
+        noteFontFailure(family);
+        return;
       }
+      if (missedFonts.delete(family)) noteLateFont();
     } catch (err) {
       console.warn(`Failed to load ${family} font asset:`, err);
-      // Dropped rather than left resolved, or one flaky fetch would mark the
-      // family permanently in-flight and every later generation would silently
-      // build no text at all.
-      fontLoads.delete(family);
+      noteFontFailure(family);
     }
   })();
   fontLoads.set(family, load);

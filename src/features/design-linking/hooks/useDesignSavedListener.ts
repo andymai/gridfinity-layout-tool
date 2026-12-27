@@ -29,6 +29,7 @@ import { hasDesignFootprint } from '@/shared/utils/placementTurn';
 import { asAutomatic } from '../domain/automaticEdit';
 import { onSyncEvent } from '../events';
 import type { DesignSavedEvent } from '../events';
+import { heldDesigns } from '../events/heldResizes';
 import { useLinkingStore } from '../store';
 import {
   getLinkedDesignIds,
@@ -131,6 +132,8 @@ export function useDesignSavedListener(): void {
 
   useEffect(() => {
     function handleDesignSaved(event: Omit<DesignSavedEvent, 'type'>): void {
+      // useBinResizedListener is about to give the design the size of its bin.
+      if (heldDesigns().has(event.designId)) return;
       const layout = layoutRef.current;
       const { fromResize } = event;
       if (fromResize?.restored) return;

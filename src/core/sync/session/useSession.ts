@@ -110,7 +110,8 @@ interface SessionBroadcast {
   source: string;
 }
 
-const TAB_ID = generateUUID();
+let tabId: string | null = null;
+const thisTab = (): string => (tabId ??= generateUUID());
 
 let channel: BroadcastChannel | null = null;
 
@@ -121,7 +122,7 @@ function getChannel(): BroadcastChannel | null {
 }
 
 function broadcastSessionChange(type: SessionBroadcast['type']): void {
-  getChannel()?.postMessage({ type, source: TAB_ID } satisfies SessionBroadcast);
+  getChannel()?.postMessage({ type, source: thisTab() } satisfies SessionBroadcast);
 }
 
 /**
@@ -166,7 +167,7 @@ export function useSessionLifecycle(): void {
     };
     const onChannelMessage = (e: MessageEvent<SessionBroadcast | undefined>) => {
       const data = e.data;
-      if (!data || data.source === TAB_ID) return;
+      if (!data || data.source === thisTab()) return;
       // applyRemoteState mutates without re-broadcasting — prevents cross-tab
       // ping-pong where every tab keeps echoing the message it just received.
       void useSessionStore.getState().applyRemoteState(data.type);

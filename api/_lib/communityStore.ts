@@ -208,6 +208,20 @@ export function communityMeshBlobPath(designId: string, rev: number): string {
   return `community/meshes/${designId}-${communityPathSecret(designId, 'community-assets')}-${rev}.glb`;
 }
 
+/**
+ * What the paths of the files of a design start with. The salted segment is not
+ * part of it, so this finds files from before a change of TOKEN_SALT too.
+ */
+export function communityDesignBlobPrefixes(designId: string): {
+  readonly record: string;
+  readonly assets: readonly string[];
+} {
+  return {
+    record: `community/designs/${designId}-`,
+    assets: [`community/thumbs/${designId}-`, `community/meshes/${designId}-`],
+  };
+}
+
 export interface WriteCommunityDesignOptions {
   /**
    * First publish keeps the CAS default (false) so a racing duplicate publish

@@ -111,11 +111,7 @@ export function applySocket(
   }
 }
 
-/**
- * Tweezer recess at a click-in pocket's free edge, from above the shelf top
- * down to `LABEL_SOCKET_REMOVAL_HOLE_SINK_MM` below the pocket floor. Cut after
- * the ribs, so it also opens the rib on that wall.
- */
+/** Cut after the ribs, so it also opens the rib on that wall. */
 function cutRemovalHole(
   scope: DisposalScope,
   solid: Shape3D,

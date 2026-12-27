@@ -244,7 +244,13 @@ export interface BinDimensions {
 
 /** Immutable context threaded through pipeline stages. */
 export interface PipelineContext {
+  /** What the stages build: {@link requestedParams} with everything resolved. */
   readonly params: BinParams;
+  /**
+   * The params the caller gave, which name the finished solid. An exporter
+   * looks its design up by these, and {@link params} can differ from them.
+   */
+  readonly requestedParams: BinParams;
   readonly dimensions: BinDimensions;
   readonly forExport: boolean;
   readonly signal?: AbortSignal;

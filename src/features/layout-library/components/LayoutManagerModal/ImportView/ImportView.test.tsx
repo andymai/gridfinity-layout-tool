@@ -240,6 +240,22 @@ describe('ImportView', () => {
       expect(screen.getByText('Validation errors')).toBeInTheDocument();
       expect(screen.getByText('• Invalid share URL')).toBeInTheDocument();
     });
+
+    it('says that a share URL is damaged without the text of the parser', () => {
+      vi.mocked(storage.decodeLayoutFromURL).mockReturnValue({
+        layout: null,
+        errors: ['Parse error: Unterminated string in JSON at position 16'],
+        problem: 'malformed',
+      });
+
+      render(<ImportView onImport={mockOnImport} onCancel={mockOnCancel} />);
+      fireEvent.change(screen.getByLabelText('Layout JSON'), {
+        target: { value: '#share=invalid' },
+      });
+
+      expect(screen.getByText('• The link is damaged.')).toBeInTheDocument();
+      expect(screen.queryByText(/Parse error/)).not.toBeInTheDocument();
+    });
   });
 
   describe('file upload', () => {

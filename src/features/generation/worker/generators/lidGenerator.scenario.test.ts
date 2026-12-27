@@ -565,8 +565,7 @@ describe('lid generation and export scenarios', () => {
         for (let dy = -0.3; dy <= 0.3; dy += 0.15) m = Math.max(m, crestZ(mesh, x + dx, y + dy));
       return m;
     };
-    // Near-zero-area triangles are the sliver signature the dropped pocket growth
-    // used to fight; the land inset must keep them away on its own.
+    // Near-zero-area triangles are slivers on the lands between the pockets.
     const sliverCount = (mesh: { vertices: Float32Array; indices: Uint32Array }) => {
       const { vertices, indices } = mesh;
       let n = 0;
@@ -636,10 +635,9 @@ describe('lid generation and export scenarios', () => {
     });
 
     it('leaves no sliver triangles and a genuine hole per pocket (probe discriminates)', async () => {
-      // The standalone plate is only the grid, so this isolates its geometry.
-      // Dropping the pocket growth removed the sliver fix, so the land must keep
-      // slivers away on its own; and the crest probe must distinguish a solid land
-      // from an open pocket, or the flush assertions above would prove nothing.
+      // The standalone plate is only the grid, so this isolates its geometry. The
+      // crest probe must distinguish a solid land from an open pocket, or the
+      // flush assertions above would prove nothing.
       const { generateStackPlate } = await import('./lidOrchestrator');
       const plate = generateStackPlate(
         makeParams(
