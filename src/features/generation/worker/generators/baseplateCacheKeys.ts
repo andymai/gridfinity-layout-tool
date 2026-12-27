@@ -4,8 +4,9 @@
  * slabPocketsCacheKey covers slab+pocket-affecting params. It still includes
  * `magnetHoles` and `magnetDepth` because they affect slab height and whether
  * pockets are through-cut or floored. What it omits is the magnet-hole cutter
- * geometry (diameter/offsets) and all connector params — those are applied
- * after the cached intermediate, so toggling them reuses this cache.
+ * geometry (diameter/offsets), all connector params and the edge kinds — those
+ * are applied after the cached intermediate, so toggling them reuses this cache,
+ * and split pieces of equal size and padding share one slab.
  */
 
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
@@ -25,7 +26,6 @@ import { baseplateFloorDepth } from './generatorConstants';
  */
 export function slabPocketsCacheKey(
   params: ResolvedBaseplateParams,
-  forExport: boolean,
   screwHoles: readonly ResolvedScrewHole[],
   pocketMaskHash?: string
 ): string {
@@ -68,11 +68,6 @@ export function slabPocketsCacheKey(
     params.overTile === true && params.overTileHalfGrid === true
       ? (params.overTileHalfGridSolidLeftover ?? false)
       : false,
-    params.edges?.left ?? '',
-    params.edges?.right ?? '',
-    params.edges?.front ?? '',
-    params.edges?.back ?? '',
-    forExport,
     // Appended only when set, so every standard key stays byte-identical.
     ...(params.lowProfileBase === true ? ['lowprofile'] : [])
   );
