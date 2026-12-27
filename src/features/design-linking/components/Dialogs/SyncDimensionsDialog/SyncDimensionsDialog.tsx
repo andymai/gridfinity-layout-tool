@@ -37,11 +37,7 @@ export function SyncDimensionsDialog() {
     if (syncing || !pendingSync) return;
     setSyncing(true);
     try {
-      await executeSyncFromDesign(
-        pendingSync.binIds,
-        pendingSync.designId,
-        pendingSync.designBefore
-      );
+      await executeSyncFromDesign(pendingSync.binIds, pendingSync.designId);
     } finally {
       setSyncing(false);
     }

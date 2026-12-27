@@ -49,8 +49,7 @@ interface LinkingStoreState {
     designName: string,
     comparison: DimensionComparison,
     eligibility: SyncEligibility[],
-    binsHaveVaryingDimensions: boolean,
-    designBefore?: PendingSyncState['designBefore']
+    binsHaveVaryingDimensions: boolean
   ) => void;
   /**
    * Close the open prompt and show the next one. With `prompt`, only when that
@@ -110,8 +109,7 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
     designName,
     comparison,
     eligibility,
-    binsHaveVaryingDimensions,
-    designBefore
+    binsHaveVaryingDimensions
   ) =>
     set((state) => {
       const prompt = {
@@ -121,7 +119,6 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
         comparison,
         eligibility,
         binsHaveVaryingDimensions,
-        designBefore,
       };
       const others = state.queuedSyncs.filter((queued) => queued.designId !== designId);
       return state.pendingSync === null || state.pendingSync.designId === designId

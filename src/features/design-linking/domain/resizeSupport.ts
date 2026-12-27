@@ -12,14 +12,14 @@ import { changeOrder } from '@/shared/utils/changeOrder';
 import { getBinsLinkedToDesign } from './linkageQueries';
 import { planSiblingCascade } from './linkingRules';
 import { acrossTurn, createBinSyncUpdate } from './syncOperations';
-import type { Footprint } from './syncOperations';
+import type { Footprints } from './syncOperations';
 
 type Refusal = Extract<ValidationResult, { valid: false }>;
 
 type Size = { readonly width: number; readonly depth: number; readonly height: number };
 
 /** A placement as the cascade leaves it: resizing drops its explicit overhang, as `bin.update` does. */
-function resized(bin: Bin, size: Size, before: Footprint): Bin {
+function resized(bin: Bin, size: Size, before: Footprints): Bin {
   const { overhang: _dropped, ...rest } = bin;
   return { ...rest, ...createBinSyncUpdate(acrossTurn(size, bin, before)) };
 }
@@ -32,7 +32,7 @@ export function resizeOrder(
   bins: readonly Bin[],
   size: Size,
   layout: Layout,
-  before: Footprint = size
+  before: Footprints = [size]
 ): Bin[] {
   return changeOrder(
     bins.map((bin) => ({ bin, to: resized(bin, size, before) })),
@@ -62,7 +62,12 @@ function standings(layout: Layout, linkedDesignId: DesignId): Map<BinId, Standin
 }
 
 /** The layout as the cascade in `useBinResizedListener` leaves it. */
-function cascaded(layout: Layout, linkedDesignId: DesignId, size: Size, before: Footprint): Layout {
+function cascaded(
+  layout: Layout,
+  linkedDesignId: DesignId,
+  size: Size,
+  before: Footprints
+): Layout {
   const { syncable, allEligible } = planSiblingCascade(
     getBinsLinkedToDesign(layout.bins, linkedDesignId),
     size,
@@ -119,7 +124,7 @@ export function resizeBlockedBySupport(
   layout: Layout,
   linkedDesignId: DesignId,
   size: Size,
-  designBefore: Footprint = size
+  designBefore: Footprints = [size]
 ): { bin: Bin; result: Refusal } | null {
   const before = standings(layout, linkedDesignId);
   const after = withLinkedSlantFacts(

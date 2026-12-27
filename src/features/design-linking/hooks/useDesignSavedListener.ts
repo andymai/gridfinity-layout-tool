@@ -22,7 +22,7 @@ import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
 import { useLatestRef, useLayoutRef } from '@/shared/hooks';
 import { useTranslation } from '@/i18n';
-import { useCustomBins } from '@/features/bin-designer';
+import { earlierFootprints, useCustomBins } from '@/features/bin-designer';
 import type { BinCellMask, BinId, LayoutId } from '@/core/types';
 import { sameCellMask, wellFormedCellMask } from '@/shared/utils/binShape';
 import { hasDesignFootprint } from '@/shared/utils/placementTurn';
@@ -110,13 +110,14 @@ export function useDesignSavedListener(): void {
       const layout = layoutRef.current;
       const linkedBins = getBinsLinkedToDesign(layout.bins, event.designId);
       if (linkedBins.length === 0) return;
+      const footprints = [event.dimensions, ...earlierFootprints(event.designId)];
 
       const {
         syncable: binsNeedingSync,
         locked: lockedBins,
         eligibility,
         allEligible,
-      } = planSiblingCascade(linkedBins, event.dimensions, layout);
+      } = planSiblingCascade(linkedBins, event.dimensions, layout, footprints);
       if (binsNeedingSync.length === 0) {
         if (lockedBins.length > 0) {
           addToastRef.current({
@@ -133,8 +134,8 @@ export function useDesignSavedListener(): void {
       if (allEligible) {
         const updated: BinId[] = [];
         batch(() => {
-          for (const bin of resizeOrder(binsNeedingSync, event.dimensions, layout)) {
-            const size = acrossTurn(event.dimensions, bin, event.dimensions);
+          for (const bin of resizeOrder(binsNeedingSync, event.dimensions, layout, footprints)) {
+            const size = acrossTurn(event.dimensions, bin, footprints);
             if (isOk(updateBinRef.current(bin.id, createBinSyncUpdate(size)))) updated.push(bin.id);
           }
         });

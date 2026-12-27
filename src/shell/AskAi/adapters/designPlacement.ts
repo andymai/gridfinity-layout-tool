@@ -7,6 +7,7 @@ import {
 } from '@/features/bin-designer/store/customBinRegistry';
 import { resizeOrder } from '@/features/design-linking/domain/resizeSupport';
 import { acrossTurn, createBinSyncUpdate } from '@/features/design-linking/domain/syncOperations';
+import type { Footprints } from '@/features/design-linking/domain/syncOperations';
 import type { LinkedSlantFacts } from '@/shared/utils/placedSlant';
 import { canPlaceBin } from '@/shared/utils/validationPlacement';
 import type { Settings } from './designCallShared';
@@ -33,10 +34,15 @@ export const sizeOf = (params: Settings) => ({
 export type Size = ReturnType<typeof sizeOf>;
 
 /** What a linked bin gets when its design goes from `before` to `size`. A turned bin stays turned. */
-export const updateOf = (bin: Bin, size: Size, before: Size) =>
+export const updateOf = (bin: Bin, size: Size, before: Footprints) =>
   createBinSyncUpdate(acrossTurn(size, bin, before));
 
-export function placementPlan(syncable: readonly Bin[], size: Size, layout: Layout, before: Size) {
+export function placementPlan(
+  syncable: readonly Bin[],
+  size: Size,
+  layout: Layout,
+  before: Footprints
+) {
   let bins = layout.bins;
   const resize: Bin[] = [];
   const unlink: Bin[] = [];
