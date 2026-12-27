@@ -193,8 +193,8 @@ needs, and what `docker/nginx.conf` does in full:
 - Set the same security headers the container sets (they are listed in the
   config).
 
-The page loads Inter from Google Fonts at runtime with a silent fallback to a
-system font, so an air-gapped instance still renders.
+The app serves its own fonts. The content pages load theirs from Google Fonts,
+with a silent fallback to a system font on an air-gapped instance.
 
 The project is licensed under the AGPL: if you modify it and let others use
 your instance over a network, you must offer them your source. See
