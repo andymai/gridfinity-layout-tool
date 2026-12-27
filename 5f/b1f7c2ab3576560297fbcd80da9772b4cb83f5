@@ -1,0 +1,23 @@
+src/shared/components/ConfirmDialog/ConfirmDialog.test.tsx
+  s_37d1e98be2413d::t_22bba7259d1464 2-3,6,68-150
+src/shared/components/ConfirmDialog/ConfirmDialog.tsx
+  s_37d1e98be2413d::t_6ff48b1a4c7fbd 1,3,29-30,54-57,100-102
+src/shell/Modals/SettingsModal/tabs/StorageTab/StorageTab.tsx
+  s_37d1e98be2413d::t_f7f8a43bc35922 147,179-185
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5fb1f7c2ab3576560297fbcd80da9772b4cb83f5",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
