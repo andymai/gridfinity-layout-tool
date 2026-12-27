@@ -1,0 +1,37 @@
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.nestedChamfers.test.ts.snap
+  s_19c1e8547e0d4e::t_c5b6e65a131e0a 5,7
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.solidCutouts.test.ts.snap
+  s_19c1e8547e0d4e::t_942f5ff963a4e6 7
+src/features/generation/worker/generators/cutoutBuilder.test.ts
+  s_bcf8548eff3923::t_371192bff63c2a 11,20,223-303
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_bcf8548eff3923::t_8f3c4d5935bb47 19,37,212-215,366,400-402,467-490,503-505,516-525,732
+src/features/generation/worker/generators/cutoutEntryRound.manifold-kernel.test.ts
+  s_19c1e8547e0d4e::t_414e5d2817a1c1 1-72
+src/shared/generation/meshPersistence.ts
+  s_bcf8548eff3923::t_a30d458c07dd2a 103-104,213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4e7fd68934f9ddcdaa0b41478cfb4a191a78f7f3",
+  "prompts": {},
+  "sessions": {
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
