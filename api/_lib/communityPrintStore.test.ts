@@ -5,6 +5,7 @@ import {
   communityPrintPhotoBlobPath,
   countCommunityPrints,
   deleteCommunityPrint,
+  editCommunityPrint,
   listCommunityPrinterIds,
   readCommunityPrint,
   readCommunityPrints,
@@ -151,6 +152,22 @@ describe('writeCommunityPrint', () => {
       expect.any(String),
       expect.objectContaining({ filamentGrams: '' })
     );
+  });
+});
+
+describe('editCommunityPrint', () => {
+  it('leaves the status out, and gives the one that the print has', async () => {
+    const { redis, hset } = createRedis(createPipeline());
+    const hget = vi.fn(async () => 'hidden');
+    Object.assign(redis, { hget });
+
+    expect(await editCommunityPrint(redis, print({ note: 'snug' }))).toBe('hidden');
+
+    const [key, fields] = hset.mock.calls[0] as unknown as [string, Record<string, string>];
+    expect(key).toBe(`community:print:${DESIGN_ID}:${AUTHOR}`);
+    expect(fields).toMatchObject({ note: 'snug' });
+    expect(fields).not.toHaveProperty('status');
+    expect(hget).toHaveBeenCalledWith(key, 'status');
   });
 });
 

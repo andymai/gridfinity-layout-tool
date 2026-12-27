@@ -14,10 +14,12 @@ import type { ChainableCommander, Redis } from 'ioredis';
 import {
   communityDesignKey,
   communityPrintKey,
+  communityPrintLockKey,
   communityPrintedKey,
   communityPrintsIndexKey,
   communityPrintsKey,
 } from './redisKeys.js';
+import { acquireLock } from './redisLock.js';
 import type {
   CommunityPrintFitVerdict,
   CommunityPrintMaterial,
@@ -130,10 +132,14 @@ function writeOptionalNumber(value: number | null): string {
   return value === null ? '' : String(value);
 }
 
+function parseStatus(status: string | null | undefined): CommunityPrintStatus | null {
+  return status === 'live' || status === 'hidden' || status === 'removed' ? status : null;
+}
+
 function parsePrint(fields: Record<string, string | undefined>): CommunityPrintRecord | null {
   if (fields.designId === undefined || fields.authorPublicId === undefined) return null;
-  const status = fields.status;
-  if (status !== 'live' && status !== 'hidden' && status !== 'removed') return null;
+  const status = parseStatus(fields.status);
+  if (status === null) return null;
   const rawMaterial = fields.material ?? '';
   const fitVerdict = fields.fitVerdict ?? '';
   // A record whose enum fields no longer parse is malformed rather than
@@ -182,11 +188,33 @@ function parsePrint(fields: Record<string, string | undefined>): CommunityPrintR
   };
 }
 
-export async function writeCommunityPrint(
+/** Longer than the uploads of one report take. */
+const PRINT_LOCK_TTL_MS = 30_000;
+
+/**
+ * Runs `write` as the only writer of this report, or gives false while another
+ * one runs. Two at the same time would both start from the same record, and one
+ * could then delete a photo that the other one keeps.
+ */
+export async function lockCommunityPrint(
   redis: Redis,
-  record: CommunityPrintRecord
-): Promise<void> {
-  await redis.hset(communityPrintKey(record.designId, record.authorPublicId), {
+  designId: string,
+  authorPublicId: string,
+  write: () => Promise<void>
+): Promise<boolean> {
+  const lockKey = communityPrintLockKey(designId, authorPublicId);
+  const release = await acquireLock(redis, lockKey, PRINT_LOCK_TTL_MS);
+  if (release === null) return false;
+  try {
+    await write();
+  } finally {
+    await release();
+  }
+  return true;
+}
+
+function printFields(record: Omit<CommunityPrintRecord, 'status'>): Record<string, string> {
+  return {
     designId: record.designId,
     authorPublicId: record.authorPublicId,
     authorName: record.authorName,
@@ -204,8 +232,30 @@ export async function writeCommunityPrint(
     rev: String(record.rev),
     createdAt: String(record.createdAt),
     updatedAt: String(record.updatedAt),
+  };
+}
+
+export async function writeCommunityPrint(
+  redis: Redis,
+  record: CommunityPrintRecord
+): Promise<void> {
+  await redis.hset(communityPrintKey(record.designId, record.authorPublicId), {
+    ...printFields(record),
     status: record.status,
   });
+}
+
+/**
+ * Writes an edit and gives the status that the print has after it. An edit never
+ * writes one: reports can hide the print while its new photos upload.
+ */
+export async function editCommunityPrint(
+  redis: Redis,
+  record: Omit<CommunityPrintRecord, 'status'>
+): Promise<CommunityPrintStatus | null> {
+  const key = communityPrintKey(record.designId, record.authorPublicId);
+  await redis.hset(key, printFields(record));
+  return parseStatus(await redis.hget(key, 'status'));
 }
 
 export async function readCommunityPrint(

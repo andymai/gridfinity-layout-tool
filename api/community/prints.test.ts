@@ -45,6 +45,7 @@ import {
   communityDenylistKey,
   communityDesignKey,
   communityPrintKey,
+  communityPrintLockKey,
   communityPrintReportedKey,
   communityPrintReportsKey,
   communityPrintedKey,
@@ -62,6 +63,18 @@ class FakeRedis {
   hashes = new Map<string, Map<string, string>>();
   sets = new Map<string, Set<string>>();
   zsets = new Map<string, Map<string, number>>();
+  strings = new Map<string, string>();
+
+  async set(key: string, value: string, ...mode: unknown[]): Promise<'OK' | null> {
+    if (mode.includes('NX') && this.strings.has(key)) return null;
+    this.strings.set(key, value);
+    return 'OK';
+  }
+
+  /** The compare-and-delete of `acquireLock` only. */
+  async eval(_script: string, _keys: number, key: string, token: string): Promise<number> {
+    return this.strings.get(key) === token && this.strings.delete(key) ? 1 : 0;
+  }
 
   async hset(key: string, fields: Record<string, string | number>): Promise<number> {
     const hash = this.hashes.get(key) ?? new Map<string, string>();
@@ -759,6 +772,52 @@ describe('PUT (edit)', () => {
     expect(rolledBack.some((url) => url.includes('-t.webp'))).toBe(true);
   });
 
+  it('refuses an edit while another one runs, so that neither deletes what the other keeps', async () => {
+    const stored = useBlobStore();
+    await seedOwnPrint([webpBase64()]);
+    const photosNow = () =>
+      JSON.parse(
+        redis.hashes.get(communityPrintKey(DESIGN_ID, authorIdFor(USER_ID)))?.get('photos') ?? '[]'
+      ) as string[];
+    const [kept] = photosNow();
+
+    const answers = await Promise.all([
+      handle({ method: 'PUT', body: validPrintBody({ photos: [webpBase64(900, 700)] }) }),
+      handle({ method: 'PUT', body: validPrintBody({ photos: [kept, webpBase64(700, 900)] }) }),
+    ]);
+
+    expect(answers.map((res) => res._status).sort()).toEqual([200, 409]);
+    expect([...stored].sort()).toEqual([...photosNow()].sort());
+
+    // The one that was refused goes through afterwards.
+    const again = await handle({ method: 'PUT', body: validPrintBody({ photos: photosNow() }) });
+    expect(again._status).toBe(200);
+  });
+
+  it('leaves a print hidden when reports hide it during an edit', async () => {
+    const author = await seedOwnPrint([webpBase64()]);
+    const key = communityPrintKey(DESIGN_ID, author);
+    mocks.put.mockImplementationOnce(async (path: string) => {
+      await redis.hset(key, { status: 'hidden' });
+      await redis.zrem(communityPrintsKey(DESIGN_ID), author);
+      return { url: `https://blob.example/${path}` };
+    });
+
+    await handle({ method: 'PUT', body: validPrintBody({ photos: [webpBase64(900, 700)] }) });
+
+    expect(redis.hashes.get(key)?.get('status')).toBe('hidden');
+    expect(redis.zsets.get(communityPrintsKey(DESIGN_ID))?.has(author)).toBe(false);
+  });
+
+  it('uploads nothing when the reports on the print cannot be read', async () => {
+    redis.scard = vi.fn(async () => {
+      throw new Error('redis down');
+    });
+    const res = await handle({ method: 'PUT', body: validPrintBody({ photos: [webpBase64()] }) });
+    expect(res._status).toBe(500);
+    expect(mocks.put).not.toHaveBeenCalled();
+  });
+
   it('rejects a kept URL that does not belong to this print', async () => {
     await seedOwnPrint([webpBase64()]);
 
@@ -907,6 +966,19 @@ describe('DELETE', () => {
     // The CDN can still hold the old picture under the old address.
     expect(second.print.photos[0]).not.toBe(first.print.photos[0]);
     expect(second.print.photoThumbs[0]).not.toBe(first.print.photoThumbs[0]);
+  });
+
+  it('refuses a delete while an edit of the same print runs', async () => {
+    await handle({ method: 'PUT', body: validPrintBody({ photos: [webpBase64()] }) });
+    const lock = communityPrintLockKey(DESIGN_ID, authorIdFor(USER_ID));
+    redis.strings.set(lock, 'the edit');
+    mocks.del.mockClear();
+
+    expect((await handle({ method: 'DELETE' }))._status).toBe(409);
+    expect(mocks.del).not.toHaveBeenCalled();
+
+    redis.strings.delete(lock);
+    expect((await handle({ method: 'DELETE' }))._status).toBe(200);
   });
 
   it('drops the design cover when the promoted photo is deleted with the print', async () => {

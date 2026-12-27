@@ -47,6 +47,7 @@ import {
   hasPrintSubstance,
   validateCommunityPrint,
 } from '../_lib/communityPrintValidation.js';
+import type { CommunityPrintPayload } from '../_lib/communityPrintValidation.js';
 import {
   clearCommunityCoverIfFromPhotos,
   communityPrintPhotoBlobPath,
@@ -54,7 +55,9 @@ import {
   countCommunityPrints,
   communityPrintAssetUrls,
   deleteCommunityPrint,
+  editCommunityPrint,
   listCommunityPrinterIds,
+  lockCommunityPrint,
   readCommunityPrint,
   readCommunityPrints,
   summarizeCommunityPrints,
@@ -219,6 +222,8 @@ async function handleList(
   });
 }
 
+type Printer = { readonly session: SessionRecord; readonly authorPublicId: string };
+
 /**
  * Resolve the session plus its author id, rejecting deny-listed accounts. The
  * denial response is deliberately neutral: it must not reveal deny-listing.
@@ -227,7 +232,7 @@ async function requirePrinter(
   req: VercelRequest,
   res: VercelResponse,
   redis: Redis
-): Promise<{ session: SessionRecord; authorPublicId: string } | null> {
+): Promise<Printer | null> {
   const session = await requireSession(req, res);
   if (!session) return null;
 
@@ -243,6 +248,20 @@ async function requirePrinter(
     return null;
   }
   return { session, authorPublicId };
+}
+
+async function withPrintLock(
+  res: VercelResponse,
+  redis: Redis,
+  designId: string,
+  authorPublicId: string,
+  write: () => Promise<void>
+): Promise<void> {
+  if (await lockCommunityPrint(redis, designId, authorPublicId, write)) return;
+  res.status(409).json({
+    error: 'This print report is being saved already. Try again in a moment.',
+    code: 'PRINT_IN_PROGRESS',
+  });
 }
 
 async function handleUpsert(
@@ -276,8 +295,19 @@ async function handleUpsert(
     res.status(400).json({ error: validated.error.message, code: validated.error.code });
     return;
   }
-  const payload = validated.payload;
 
+  await withPrintLock(res, redis, designId, authorPublicId, () =>
+    storeUpsert(res, redis, designId, printer, validated.payload)
+  );
+}
+
+async function storeUpsert(
+  res: VercelResponse,
+  redis: Redis,
+  designId: string,
+  { session, authorPublicId }: Printer,
+  payload: CommunityPrintPayload
+): Promise<void> {
   const existing = await readCommunityPrint(redis, designId, authorPublicId);
   // A moderated print is not editable back into visibility: allowing an edit
   // would let a hidden report re-enter the list by rewriting itself.
@@ -329,6 +359,15 @@ async function handleUpsert(
     addRandomSuffix: true,
   });
 
+  // Reporter sets outlive the record they moderated (deleteCommunityPrint
+  // deliberately keeps them, so the per-account dedupe still holds). On a
+  // CREATE, consult them: if this (design, author) pair already crossed the
+  // threshold, the print comes back moderated rather than live. Belt to the
+  // delete guard's braces — recreation must never launder the status.
+  const priorReports =
+    existing === null ? await redis.scard(communityPrintReportsKey(designId, authorPublicId)) : 0;
+  const firstStatus: CommunityPrintStatus = priorReports >= REPORT_THRESHOLD ? 'hidden' : 'live';
+
   const uploadedUrls = await putAllOrNone(
     newPhotos.flatMap(({ base64, thumbBase64 }, index) => {
       const photo = webpUpload(
@@ -364,15 +403,6 @@ async function handleUpsert(
   const photos = rebuilt.map((entry) => entry.url);
   const photoThumbs = rebuilt.map((entry) => entry.thumbUrl);
 
-  // Reporter sets outlive the record they moderated (deleteCommunityPrint
-  // deliberately keeps them, so the per-account dedupe still holds). On a
-  // CREATE, consult them: if this (design, author) pair already crossed the
-  // threshold, the print comes back moderated rather than live. Belt to the
-  // delete guard's braces — recreation must never launder the status.
-  const priorReports =
-    existing === null ? await redis.scard(communityPrintReportsKey(designId, authorPublicId)) : 0;
-  const status: CommunityPrintStatus = priorReports >= REPORT_THRESHOLD ? 'hidden' : 'live';
-
   const record: CommunityPrintRecord = {
     designId,
     authorPublicId,
@@ -393,14 +423,15 @@ async function handleUpsert(
     // does not reshuffle every time someone fixes a typo.
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
-    status,
+    status: firstStatus,
   };
 
   try {
-    await writeCommunityPrint(redis, record);
+    if (existing === null) await writeCommunityPrint(redis, record);
+    else record.status = (await editCommunityPrint(redis, record)) ?? record.status;
     // Only a live print joins the public ZSET — that membership IS the list
     // and the distinct-printer count.
-    if (status === 'live') {
+    if (record.status === 'live') {
       await redis.zadd(communityPrintsKey(designId), record.createdAt, authorPublicId);
     }
     await redis.sadd(communityPrintedKey(session.userId), designId);
@@ -474,6 +505,17 @@ async function handleDelete(
     return;
   }
 
+  await withPrintLock(res, redis, designId, authorPublicId, () =>
+    removePrint(res, redis, designId, { session, authorPublicId })
+  );
+}
+
+async function removePrint(
+  res: VercelResponse,
+  redis: Redis,
+  designId: string,
+  { session, authorPublicId }: Printer
+): Promise<void> {
   const existing = await readCommunityPrint(redis, designId, authorPublicId);
   if (existing === null) {
     sendError(res, 404, ErrorCode.NOT_FOUND, 'Print report not found');
