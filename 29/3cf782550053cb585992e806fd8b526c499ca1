@@ -1,0 +1,107 @@
+package.json
+  s_bcf8548eff3923::t_d16961c39852f6 100
+src/features/grid-editor/components/Grid/Bin/Bin.test.tsx
+  s_16e4c3aefa66e5::t_f8e5af39910565 227-255
+src/features/grid-editor/components/Grid/Bin/Bin.tsx
+  s_16e4c3aefa66e5::t_69b6556b11d2be 22-24,178-184,196-200,204-214,238,240-241,260,264-265,270-271,273-274,390-502,510,527
+src/features/grid-editor/components/Grid/Bin/binPropsAreEqual.ts
+  s_aa4b7d0016c241::t_12afedad7e2d70 48
+src/features/grid-editor/components/Grid/Bin/binVisualStyles.test.ts
+  s_c6f74ba3ee2837::t_9937c529142b62 1-49
+src/features/grid-editor/components/Grid/Bin/binVisualStyles.ts
+  s_c6f74ba3ee2837::t_c45ad74d36d70f 1-79
+src/features/grid-editor/components/Grid/IsometricPreview/IsometricPreview.tsx
+  s_bcf8548eff3923::t_649d58b7c95077 10,178-186,189-197
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/SelectedBin.test.tsx
+  s_37d1e98be2413d::t_e07a461038f70d 5,69-85
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/SelectedBin.tsx
+  s_bcf8548eff3923::t_2867bcc9a4494e 5,23-37
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/index.ts
+  s_37d1e98be2413d::t_bf3d7fd1be3327 5
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.test.ts
+  s_bcf8548eff3923::t_bcf6ca62e62e7f 99-126
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.ts
+  s_bcf8548eff3923::t_fbd04da6ae6562 2-3,70,75-98
+src/features/grid-editor/components/Grid/Overlay/Overlay.test.tsx
+  s_c6f74ba3ee2837::t_e005a6631e6ca5 79-125
+src/features/grid-editor/components/Grid/Overlay/Overlay.tsx
+  s_c6f74ba3ee2837::t_8d57b1161ebbec 13-14,337,349,351,353-363,498,510,512,514-525
+src/shared/components/BinShapeFill/BinShapeFill.test.tsx
+  s_c6f74ba3ee2837::t_4839550ea25ad1 1-48
+src/shared/components/BinShapeFill/BinShapeFill.tsx
+  s_c6f74ba3ee2837::t_2ffb75a0672709 1-72
+src/shared/components/BinShapeFill/index.ts
+  s_c6f74ba3ee2837::t_663b687cef19f4 1
+src/shared/utils/binShape.test.ts
+  s_c6f74ba3ee2837::t_ec00934a02875d 4,145-156
+src/shared/utils/binShape.ts
+  s_c6f74ba3ee2837::t_76ac0d80e6b276 26,165-213
+src/shared/utils/binShapeOutline.test.ts
+  s_c6f74ba3ee2837::t_e9b26a457c7099 1-67
+src/shared/utils/binShapeOutline.ts
+  s_8b91d2dc8d6915::t_2a0361e31e79c5 1-68
+src/shared/utils/restingStack.test.ts
+  s_c6f74ba3ee2837::t_8f25308b44e6ea 523-538
+src/shared/utils/restingStack.ts
+  s_37d1e98be2413d::t_d7a63a94d6e5b6 16,393,399
+src/shell/DragPreview/DragPreview.test.tsx
+  s_16e4c3aefa66e5::t_30ae4dd8ed31fc 192-213
+src/shell/DragPreview/DragPreview.tsx
+  s_16e4c3aefa66e5::t_317f0fce9f97e8 7-8,100,111,113,117-125,138-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "293cf782550053cb585992e806fd8b526c499ca1",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_8b91d2dc8d6915": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0ab296c2-50b5-4065-96b2-1aa001d7e821",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_c6f74ba3ee2837": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "896235d1-7f29-4258-a927-cd20c4e16566",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
