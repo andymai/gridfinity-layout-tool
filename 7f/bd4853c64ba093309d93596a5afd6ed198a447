@@ -1,0 +1,95 @@
+apps/docs/printing/print-list-and-zip.md
+  s_bcf8548eff3923::t_034e15fedcf716 37
+apps/docs/printing/troubleshooting.md
+  s_bcf8548eff3923::t_ec2cb622fb8600 99,101
+src/core/storage/hasLocalStorage.ts
+  s_bcf8548eff3923::t_6cabb96f9b1239 1-13
+src/core/types/printList.ts
+  s_bcf8548eff3923::t_6f16b4f856bc20 49-50
+src/features/generation/worker/generators/labelPlateBuilder.ts
+  s_bcf8548eff3923::t_7258b0c47ba52a 37-38,105-106
+src/features/labels/README.md
+  s_bcf8548eff3923::t_aaa414618aed85 11,16
+src/features/labels/components/LabelListEditor/LabelListEditor.test.tsx
+  s_bcf8548eff3923::t_3797ddfdafd430 1,23-26,99-131
+src/features/labels/components/LabelListEditor/LabelListEditor.tsx
+  s_bcf8548eff3923::t_b5a67b7c9f25a0 13,30,76-81
+src/features/labels/store/labelListStore.test.ts
+  s_bcf8548eff3923::t_ea341b6412bb62 1,4,95-108
+src/features/labels/store/labelListStore.ts
+  s_bcf8548eff3923::t_1088ba98f8f46d 10,75-80,91-99,143
+src/features/print-export/hooks/usePrintList.labelFit.test.ts
+  s_bcf8548eff3923::t_9c89a0fa5ba438 1-99
+src/features/print-export/hooks/usePrintList.ts
+  s_bcf8548eff3923::t_e327dd751a94c5 216,218-220
+src/i18n/locales/cs.json
+  s_bcf8548eff3923::t_a7936bb500630a 6349
+src/i18n/locales/de.json
+  s_bcf8548eff3923::t_66a323d91aa979 6164
+src/i18n/locales/en.ts
+  s_bcf8548eff3923::t_21d2236dec9453 7812-7813
+src/i18n/locales/es.json
+  s_bcf8548eff3923::t_6c4b7d185835b4 6164
+src/i18n/locales/fr.json
+  s_bcf8548eff3923::t_76aea376eb9645 6164
+src/i18n/locales/it.json
+  s_bcf8548eff3923::t_87d78f18bd414f 6164
+src/i18n/locales/ja.json
+  s_bcf8548eff3923::t_6c40eed43a07ee 5981
+src/i18n/locales/ka.json
+  s_bcf8548eff3923::t_e08ea24c4794d8 6164
+src/i18n/locales/ko.json
+  s_bcf8548eff3923::t_ab7578dc572ff7 5981
+src/i18n/locales/nb.json
+  s_bcf8548eff3923::t_9ef6fc88f8fe7b 6164
+src/i18n/locales/nl.json
+  s_bcf8548eff3923::t_74dbb96d969b68 6164
+src/i18n/locales/pl.json
+  s_bcf8548eff3923::t_cccc0bae02ca4a 6530
+src/i18n/locales/pt-BR.json
+  s_bcf8548eff3923::t_a39dc40ffceebd 6164
+src/i18n/locales/sv.json
+  s_bcf8548eff3923::t_3967db570a5135 6164
+src/i18n/locales/uk.json
+  s_bcf8548eff3923::t_c9c82d3e340b8c 6530
+src/i18n/locales/zh-CN.json
+  s_bcf8548eff3923::t_e3c874c0a8b2b8 5981
+src/shared/constants/labelPlates.ts
+  s_bcf8548eff3923::t_8043f0cdcba8fe 109-113
+src/shared/fonts/typeFontRegistry.ts
+  s_bcf8548eff3923::t_9fc7ed1bb1a0e6 80-86
+src/shared/hooks/useLabelPlateCounts.test.ts
+  s_bcf8548eff3923::t_b22e958b63795a 10-11,20-23,25,437-479
+src/shared/hooks/useLabelPlateCounts.ts
+  s_bcf8548eff3923::t_4402c97e3ec312 28-30,49-50,73,83-89,94,99,101-102,129-132,134-137,159-181,184,200-202,224,226,229,241,254-255
+src/shared/spacemouse/catalogSettings.ts
+  s_bcf8548eff3923::t_0d3d5991b0b396 4,32,36-38
+src/shared/spacemouse/settingsStore.test.ts
+  s_bcf8548eff3923::t_b914d9d13eaad9 1-2,14-27,127-137
+src/shared/spacemouse/settingsStore.ts
+  s_bcf8548eff3923::t_df7a672a819a73 4,53-70,99
+src/shared/utils/placedCaptionFit.test.ts
+  s_bcf8548eff3923::t_999d6708c3b007 1-103
+src/shared/utils/placedCaptionFit.ts
+  s_bcf8548eff3923::t_613789c9c2a49d 1-84
+src/test/blockLocalStorage.ts
+  s_bcf8548eff3923::t_ff314a7c897537 1-13
+src/test/testTypeMeasurer.ts
+  s_bcf8548eff3923::t_041b2893229735 14-15,26-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7fbd4853c64ba093309d93596a5afd6ed198a447",
+  "prompts": {},
+  "sessions": {
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
