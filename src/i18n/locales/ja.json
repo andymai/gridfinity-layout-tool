@@ -4506,6 +4506,8 @@
   "layoutExport.nothingToExport": "エクスポートできるものがありませんでした。",
   "layoutExport.itemsFailed_other": "リンクされたデザイン{count}件のエクスポートに失敗し、アーカイブから除外されました。",
   "layoutExport.binsCrashed": "3Dエンジンがクラッシュしたため、ZIPに含まれていません：{names}",
+  "layoutExport.moreDesigns": "+{count}件",
+  "layoutExport.nothingCrashed": "3Dエンジンがクラッシュしたため、何もエクスポートできませんでした。",
   "layoutExport.progress.baseplate": "ベースプレートをエクスポート中（{current}/{total}）",
   "layoutExport.progress.bins": "ビンをエクスポート中（{current}/{total}）",
   "layoutExport.progress.labels": "ラベルプレートを書き出し中（{current}/{total}）",

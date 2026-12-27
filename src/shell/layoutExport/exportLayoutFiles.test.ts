@@ -454,6 +454,21 @@ describe('exportLayoutFiles', () => {
       expect(progress.at(-1)).toBe(4);
     });
 
+    it('counts only the bins in the ZIP in the totals', async () => {
+      const total = async (req: LayoutExportRequest): Promise<string | undefined> => {
+        const files = await zipFiles(await exportLayoutFiles(req));
+        return /Estimated total: .*/.exec(strFromU8(files['manifest.txt']))?.[0];
+      };
+      const both = { Box: {}, Tray: { width: 4 } };
+
+      const boxOnly = await total(designs({ Box: {} }));
+      const crashed = { bridge: bridge({ exportBin: crashing(4, 2, stl) }) };
+
+      expect(boxOnly).toMatch(/~[1-9]\d* g/);
+      expect(await total(designs(both, crashed))).toBe(boxOnly);
+      expect(await total(designs(both))).not.toBe(boxOnly);
+    });
+
     it('keeps two designs with one name apart, and counts the bins of each', async () => {
       const req = designs(
         { a: { width: 2 }, b: { width: 3 } },

@@ -52,6 +52,15 @@ export const INITIAL_TOAST_STATE = {
 } as const;
 
 /** Toast store — manages the notification queue displayed at the bottom of the screen. */
+/**
+ * How long a toast keeps its place when there are too many. One with no timeout
+ * waits on the user, and its action can hold work that nothing else keeps.
+ */
+function staying({ duration, action }: Toast): number {
+  if (duration !== 0) return 0;
+  return action ? 2 : 1;
+}
+
 export const useToastStore = create<ToastState>((set) => ({
   ...INITIAL_TOAST_STATE,
 
@@ -85,10 +94,9 @@ export const useToastStore = create<ToastState>((set) => ({
       ];
 
       while (updated.length > MAX_TOASTS) {
-        // A toast with an action and no timeout waits on the user, and its
-        // action can hold work that nothing else keeps.
-        const dropped = updated.findIndex((toast) => toast.duration !== 0 || !toast.action);
-        updated = updated.filter((_, index) => index !== Math.max(dropped, 0));
+        const lowest = Math.min(...updated.map(staying));
+        const dropped = updated.findIndex((toast) => staying(toast) === lowest);
+        updated = updated.filter((_, index) => index !== dropped);
       }
 
       return { toasts: updated };

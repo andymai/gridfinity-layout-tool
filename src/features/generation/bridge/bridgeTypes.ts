@@ -189,6 +189,12 @@ export class GenerationTimeoutError extends Error {
 export class WorkerResetError extends Error {}
 
 /**
+ * Rejection of an export whose worker died with no reply, which the browser
+ * reports as an `error` event. Its name stays `Error`, like the one above.
+ */
+export class WorkerCrashedError extends Error {}
+
+/**
  * Rejection built from a worker `ERROR` response. Carries the worker's
  * {@link ExportErrorCode} as `code`, the same field {@link ExportTimeoutError}
  * uses, so `getErrorCode()` reads both alike.

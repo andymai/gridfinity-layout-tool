@@ -4506,6 +4506,8 @@
   "layoutExport.nothingToExport": "내보낼 수 있는 항목이 없습니다.",
   "layoutExport.itemsFailed_other": "연결된 디자인 {count}개를 내보내지 못해 아카이브에서 제외되었습니다.",
   "layoutExport.binsCrashed": "3D 엔진이 중단되어 ZIP에서 제외됨: {names}",
+  "layoutExport.moreDesigns": "+{count}개 더",
+  "layoutExport.nothingCrashed": "3D 엔진이 중단되어 아무것도 내보내지 못했습니다.",
   "layoutExport.progress.baseplate": "베이스플레이트 내보내는 중 ({current}/{total})",
   "layoutExport.progress.bins": "수납통 내보내는 중 ({current}/{total})",
   "layoutExport.progress.labels": "라벨 플레이트 내보내는 중 ({current}/{total})",

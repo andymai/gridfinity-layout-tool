@@ -279,6 +279,48 @@ describe('useLayoutExport', () => {
       expect(shown()[0].message).toBe(`${LEFT_OUT} Tray (2×1×6), Tray (3×1×6), Box.`);
     });
 
+    it('gives the size also when the other design of that name is in the ZIP', async () => {
+      h.bridge.exportBin.mockRejectedValueOnce(crash).mockRejectedValueOnce(crash);
+      h.loadDesign.mockImplementation((id: string) =>
+        Promise.resolve(design(id, 'Tray', { width: id === 'd1' ? 2 : 3 }))
+      );
+      const { result } = renderHook(() => useLayoutExport());
+
+      await result.current.exportLayout('stl', 'z', CONFIG);
+
+      expect(shown()[0].message).toBe(`${LEFT_OUT} Tray (2×1×6).`);
+    });
+
+    it('names five designs at most', async () => {
+      h.bridge.exportBin.mockRejectedValue(crash);
+      const ids = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6'];
+      const bins = ids.map((id, i) =>
+        createTestBin({ x: gridUnits(i), linkedDesignId: designId(id) })
+      );
+      useLayoutStore.setState({ layout: createTestLayout({ name: 'L', bins }) });
+      h.loadDesign.mockImplementation((id: string) => Promise.resolve(design(id, `Box ${id}`)));
+      const { result } = renderHook(() => useLayoutExport());
+
+      await result.current.exportLayout('stl', 'z', CONFIG);
+
+      expect(shown()[0].message).toBe(
+        `${LEFT_OUT} Box d1, Box d2, Box d3, Box d4, Box d5, +1 more.`
+      );
+    });
+
+    it('does not talk about a ZIP when there is none', async () => {
+      h.bridge.exportBin.mockRejectedValue(crash);
+      h.buildBaseplateExportPieces.mockRejectedValue(crash);
+      const { result } = renderHook(() => useLayoutExport());
+
+      expect(await result.current.exportLayout('stl', 'z', CONFIG)).toBe('failed');
+
+      expect(h.triggerDownload).not.toHaveBeenCalled();
+      expect(shown().map(({ message }) => message)).toEqual([
+        'Nothing could be exported because the 3D engine crashed.',
+      ]);
+    });
+
     it('takes the message away when the next export starts', async () => {
       h.bridge.exportBin.mockRejectedValueOnce(crash).mockRejectedValueOnce(crash);
       const { result } = renderHook(() => useLayoutExport());

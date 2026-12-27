@@ -4854,6 +4854,8 @@
   "layoutExport.itemsFailed_many": "Nie udało się wyeksportować {count} połączonych projektów i pominięto je w archiwum.",
   "layoutExport.itemsFailed_other": "Nie udało się wyeksportować {count} połączonych projektów i pominięto je w archiwum.",
   "layoutExport.binsCrashed": "Brak w pliku ZIP, ponieważ silnik 3D uległ awarii: {names}.",
+  "layoutExport.moreDesigns": "+{count} więcej",
+  "layoutExport.nothingCrashed": "Nie udało się nic wyeksportować, ponieważ silnik 3D uległ awarii.",
   "layoutExport.progress.baseplate": "Eksportowanie płyty bazowej ({current}/{total})",
   "layoutExport.progress.bins": "Eksportowanie binów ({current}/{total})",
   "layoutExport.progress.labels": "Eksportowanie płytek etykiet ({current}/{total})",

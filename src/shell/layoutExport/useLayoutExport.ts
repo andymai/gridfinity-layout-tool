@@ -52,15 +52,19 @@ interface UseLayoutExportReturn {
 
 const CRASHED_TOAST_KEY = 'layout-export-crashed';
 
-/** The names of `designs`, each with its size when another one has the same name. */
-function crashedNames(designs: readonly CrashedDesign[]): string {
-  return designs
-    .map(({ designName, widthUnits, depthUnits, heightUnits }, i) =>
-      designs.some((d, j) => j !== i && d.designName === designName)
-        ? `${designName} (${widthUnits}×${depthUnits}×${heightUnits})`
-        : designName
-    )
-    .join(', ');
+/** The manifest lists every one, so the message need not cover the screen. */
+const MAX_CRASHED_NAMES = 5;
+
+/** Each name, with its size when another design of the layout has the same name. */
+function crashedNames(
+  designs: readonly CrashedDesign[],
+  loaded: readonly LoadedDesign[]
+): string[] {
+  return designs.map(({ designName, widthUnits, depthUnits, heightUnits }) =>
+    loaded.filter(({ design }) => design?.name === designName).length > 1
+      ? `${designName} (${widthUnits}×${depthUnits}×${heightUnits})`
+      : designName
+  );
 }
 
 export function useLayoutExport(): UseLayoutExportReturn {
@@ -145,18 +149,25 @@ export function useLayoutExport(): UseLayoutExportReturn {
           addToast(t('layoutExport.itemsFailed', { count: result.failedItems }), 'error');
         }
         const binsLeftOut = result.crashedDesigns.length > 0;
+        if (result.kind === 'nothing') {
+          addToast(
+            t(binsLeftOut ? 'layoutExport.nothingCrashed' : 'layoutExport.nothingToExport'),
+            'error'
+          );
+          return 'failed';
+        }
         if (binsLeftOut) {
+          const names = crashedNames(result.crashedDesigns, loaded);
+          const more = names.length - MAX_CRASHED_NAMES;
+          const shown = names.slice(0, MAX_CRASHED_NAMES);
+          if (more > 0) shown.push(t('layoutExport.moreDesigns', { count: more }));
           // Nothing else in the app says that the ZIP is not complete, so it stays.
           addToast({
-            message: t('layoutExport.binsCrashed', { names: crashedNames(result.crashedDesigns) }),
+            message: t('layoutExport.binsCrashed', { names: shown.join(', ') }),
             type: 'error',
             duration: 0,
             key: CRASHED_TOAST_KEY,
           });
-        }
-        if (result.kind === 'nothing') {
-          addToast(t('layoutExport.nothingToExport'), 'error');
-          return 'failed';
         }
 
         void deliverExport(result.zip, result.fileName);

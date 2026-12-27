@@ -94,6 +94,24 @@ describe('toast store', () => {
       ]);
     });
 
+    it('drops a toast that goes by itself before one that stays', () => {
+      const { addToast } = useToastStore.getState();
+      const action = { label: 'Try again', onClick: () => undefined };
+
+      addToast({ message: 'Stays', type: 'error', duration: 0 });
+      for (const message of ['Undid', 'Undid', 'Undid']) addToast(message, 'info');
+      const messages = () => useToastStore.getState().toasts.map((toast) => toast.message);
+      expect(messages()).toEqual(['Stays', 'Undid', 'Undid']);
+
+      for (const message of ['One', 'Two'])
+        addToast({ message, type: 'error', duration: 0, action });
+      addToast('Exported', 'success');
+      expect(messages()).toEqual(['Stays', 'One', 'Two']);
+
+      addToast({ message: 'Three', type: 'error', duration: 0, action });
+      expect(messages()).toEqual(['One', 'Two', 'Three']);
+    });
+
     it('drops the oldest toast when every toast waits on the user', () => {
       const { addToast } = useToastStore.getState();
       const action = { label: 'Try again', onClick: () => undefined };

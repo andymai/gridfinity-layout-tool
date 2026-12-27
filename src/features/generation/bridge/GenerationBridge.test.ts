@@ -1225,6 +1225,40 @@ describe('GenerationBridge', () => {
         expect(sent()).toBe(3);
       });
 
+      it.each([
+        { why: 'fails without a crash', code: 'BREP_BOOLEAN_FAILED', again: true },
+        {
+          why: 'crashes when no second try was asked for',
+          code: 'KERNEL_CRASHED',
+          again: undefined,
+        },
+      ] as const)('builds a part once when it $why', async ({ code, again }) => {
+        const { done } = await startCombined(undefined, again);
+        answerWith('bin', ['lid']);
+        await settle();
+        fail(code);
+
+        expect(await done).toMatchObject({ code });
+        await settle();
+        expect(sent()).toBe(2);
+      });
+
+      it('runs again after the worker itself died, only when it is asked to', async () => {
+        const { done } = await startCombined(undefined, true);
+        getWorker().simulateError('memory access out of bounds');
+        await settle();
+        answerWith('bin');
+        expect(((await done) as CombinedExportResult).pieces.map((p) => p.label)).toEqual(['bin']);
+        expect(sent()).toBe(2);
+
+        const alone = bridge.exportCombined(DEFAULT_BIN_PARAMS, 'stl').catch((e: unknown) => e);
+        await settle();
+        getWorker().simulateError('memory access out of bounds');
+        expect(await alone).toMatchObject({ message: 'memory access out of bounds' });
+        await settle();
+        expect(sent()).toBe(3);
+      });
+
       it('builds a part that crashed once more, and keeps the bin', async () => {
         const { done } = await startCombined(undefined, true);
         answerWith('bin', ['lid']);

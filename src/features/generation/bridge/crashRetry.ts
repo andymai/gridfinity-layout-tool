@@ -1,9 +1,9 @@
 /** One more try for an export whose worker crashed: the bridge has started a new one by then. */
 import { getErrorCode } from '@/shared/utils/errors';
-import { WorkerResetError } from './bridgeTypes';
+import { WorkerCrashedError, WorkerResetError } from './bridgeTypes';
 
 export function lostItsWorker(error: unknown): boolean {
-  if (error instanceof WorkerResetError) return true;
+  if (error instanceof WorkerResetError || error instanceof WorkerCrashedError) return true;
   const code = getErrorCode(error);
   return code === 'KERNEL_CRASHED' || code === 'OUT_OF_MEMORY';
 }
