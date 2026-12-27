@@ -49,6 +49,8 @@ const net = {
   clientReadsMark: true,
   /** What stops each upload: no network, or the status that the server answers. */
   uploadsFail: null as 'offline' | number | null,
+  /** The uploads that the tabs started, with the ones that failed. */
+  uploads: 0,
 };
 
 /** The tag that the blob store gives to a body from one upload. */
@@ -118,6 +120,7 @@ async function request(url: string, init: RequestInit): Promise<Response> {
     setHeader: (name: string, value: string) => (headers.set(name, value), res),
   };
   const method = init.method ?? 'GET';
+  if (method === 'PUT') net.uploads += 1;
   if (method === 'PUT' && net.uplinkMs > 0) {
     await new Promise((resolve) => setTimeout(resolve, net.uplinkMs));
   }
@@ -191,6 +194,8 @@ interface Tab {
   readonly status: () => Pick<SyncStatus, 'state' | 'pendingCount' | 'lastError'>;
   readonly events: EngineEvent[];
   readonly pending: () => Promise<number>;
+  /** Ends the tab as the browser does. What it queued stays in the outbox. */
+  readonly leave: () => Promise<void>;
   readonly close: () => Promise<void>;
 }
 
@@ -240,6 +245,7 @@ async function openTab(device: Device): Promise<Tab> {
     },
     events,
     pending: async () => (await outbox.getAll()).length,
+    leave: () => engine.stop(),
     close: async () => {
       offStatus();
       await engine.stop();
@@ -312,6 +318,7 @@ beforeEach(() => {
     cdnSendsTag: true,
     clientReadsMark: true,
     uploadsFail: null,
+    uploads: 0,
   });
   vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) =>
     input.startsWith(BLOB_ORIGIN)
@@ -358,20 +365,20 @@ describe('two tabs that upload the same save', () => {
   );
 });
 
+const SYNCED = { state: 'idle', pendingCount: 0, lastError: undefined };
+const WAITS = { state: 'syncing', pendingCount: 1 };
+
+async function editInOneOfTwo(device = newDevice()): Promise<[Tab, Tab]> {
+  const [saving, idle] = await openTabs(device, 2);
+  // Each engine looks for waiting uploads at its start. Here there are none.
+  await pass(100);
+  edit(device, { name: 'Garage' });
+  saving.report();
+  await pass(300);
+  return [saving, idle];
+}
+
 describe('the status of a tab while another one uploads', () => {
-  const SYNCED = { state: 'idle', pendingCount: 0, lastError: undefined };
-  const WAITS = { state: 'syncing', pendingCount: 1 };
-
-  async function editInOneOfTwo(device = newDevice()): Promise<[Tab, Tab]> {
-    const [saving, idle] = await openTabs(device, 2);
-    // Each engine looks for waiting uploads at its start. Here there are none.
-    await pass(100);
-    edit(device, { name: 'Garage' });
-    saving.report();
-    await pass(300);
-    return [saving, idle];
-  }
-
   it('is synced again after the upload, which stays the only one', async () => {
     net.uplinkMs = 1_000;
     const [saving, idle] = await editInOneOfTwo();
@@ -417,6 +424,91 @@ describe('the status of a tab while another one uploads', () => {
     expect(saving.status()).toEqual(full);
     expect(idle.status()).toEqual(full);
     expect(idle.events).toEqual([]);
+  });
+});
+
+describe('an upload that a closed tab left in the outbox', () => {
+  async function expectSentBy(idle: Tab): Promise<void> {
+    expect(idle.status()).toEqual(SYNCED);
+    expect(await idle.pending()).toBe(0);
+    expect(onServer().name).toBe('Garage');
+    expect(idle.events).toEqual([]);
+  }
+
+  it('is sent by the other tab when the first closed during the upload', async () => {
+    net.uplinkMs = 1_000;
+    const [saving, idle] = await editInOneOfTwo();
+    await saving.leave();
+    expect(idle.status()).toMatchObject(WAITS);
+
+    await pass(8_000);
+    await expectSentBy(idle);
+  });
+
+  it('is sent by the other tab when the first closed while the server was down', async () => {
+    net.uploadsFail = 503;
+    const [saving, idle] = await editInOneOfTwo();
+    await pass(1_700);
+    await saving.leave();
+    net.uploadsFail = null;
+    expect(replies).toEqual([]);
+
+    await pass(10_000);
+    await expectSentBy(idle);
+    expect(replies).toEqual(['PUT 200']);
+  });
+
+  it('is tried again by the other tab when the server is still down at first', async () => {
+    net.uploadsFail = 503;
+    const [saving, idle] = await editInOneOfTwo();
+    await saving.leave();
+    await pass(8_000);
+    expect(net.uploads).toBeGreaterThan(1);
+
+    net.uploadsFail = null;
+    await pass(8_000);
+    await expectSentBy(idle);
+  });
+
+  it.each([
+    ['with no message between the tabs', undefined],
+    ['after the network was gone', newDevice().channel],
+  ])('is sent after a pull that works, %s', async (_name, channel) => {
+    net.uploadsFail = 'offline';
+    const [saving, idle] = await editInOneOfTwo({ ...newDevice(), channel });
+    await saving.leave();
+    await pass(10_000);
+    expect(replies).toEqual([]);
+
+    net.uploadsFail = null;
+    await idle.pull();
+    await pass(6_000);
+    await expectSentBy(idle);
+    expect(replies).toEqual(['PUT 200']);
+  });
+});
+
+describe('an upload that fails while both tabs stay open', () => {
+  it('is tried again by the tab that saved only', async () => {
+    net.uploadsFail = 503;
+    const [saving, idle] = await editInOneOfTwo();
+    // After 1, 2, 4, 8 and 16 seconds.
+    await pass(35_000);
+    expect(net.uploads).toBe(6);
+
+    net.uploadsFail = null;
+    await pass(35_000);
+    expect(net.uploads).toBe(7);
+    expect(replies).toEqual(['PUT 200']);
+    expect(saving.status()).toEqual(SYNCED);
+    expect(idle.status()).toEqual(SYNCED);
+  });
+
+  it('is not tried over and over without a network', async () => {
+    net.uploadsFail = 'offline';
+    await editInOneOfTwo();
+    await pass(60_000);
+    expect(net.uploads).toBeLessThanOrEqual(2);
   });
 });
 

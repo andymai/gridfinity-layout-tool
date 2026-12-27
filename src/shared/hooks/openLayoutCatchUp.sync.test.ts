@@ -176,6 +176,7 @@ describe('a save in one of two open tabs', () => {
   });
 
   it('is sent by the other tab when its own tab closes with the upload still queued', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     isServerUp = false;
     await saving.rename('Edited');
     await vi.waitFor(async () => {
@@ -186,8 +187,11 @@ describe('a save in one of two open tabs', () => {
     isServerUp = true;
 
     await idle.catchUp();
-    vi.setSystemTime(Date.now() + 10_000);
-    await idle.flush();
+    // Nobody edits, pulls or flushes here.
+    for (let second = 0; second < 10; second++) {
+      await vi.advanceTimersByTimeAsync(1_000);
+      await new Promise((resolve) => setImmediate(resolve));
+    }
 
     expect(uploads()).toEqual(['Edited']);
     expect(await outbox.getAll()).toEqual([]);
