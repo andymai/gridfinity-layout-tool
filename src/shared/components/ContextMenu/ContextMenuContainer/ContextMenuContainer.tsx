@@ -96,7 +96,8 @@ export function ContextMenuContainer({
         role="menu"
         tabIndex={0}
         aria-label={t('contextMenu.contextMenu')}
-        className="fixed z-50 rounded-xl overflow-hidden shadow-xl bg-surface-elevated border border-stroke-subtle animate-fade-in"
+        // iOS selects text under the finger that still holds the menu open, and then drops the next tap.
+        className="fixed z-50 select-none rounded-xl overflow-hidden shadow-xl bg-surface-elevated border border-stroke-subtle animate-fade-in"
         style={{
           left: position.x,
           top: position.y,

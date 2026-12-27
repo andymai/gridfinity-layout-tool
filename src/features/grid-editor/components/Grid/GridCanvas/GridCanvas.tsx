@@ -19,6 +19,7 @@ import type { Bin as BinData, Coord, ResizeHandle, BinId, LayerId } from '@/core
 import { useTranslation } from '@/i18n';
 import { DrawerOutlineOverlay } from '../DrawerOutlineOverlay';
 import { SelectedBinAction } from '../SelectedBinAction';
+import { useBinDoubleTap } from './useBinDoubleTap';
 import { BackgroundMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
@@ -134,6 +135,7 @@ export function GridCanvas({
   );
 
   const { getGridCoords } = useGridCoords(gridRef);
+  const { onPointerDownCapture: watchForDoubleTap, ...doubleTapHandlers } = useBinDoubleTap();
 
   // Memoized: Filter bins for current layer
   const activeBins = useMemo(() => getLayerBins(bins, activeLayerId), [bins, activeLayerId]);
@@ -160,6 +162,7 @@ export function GridCanvas({
 
   // Capture phase handler for paint mode - runs before Bin components can stop propagation
   const handlePointerDownCapture = (e: PointerEvent<HTMLDivElement>) => {
+    watchForDoubleTap(e);
     if (e.button !== 0) return;
     // Ignore non-primary pointer (second finger) - allow two-finger pan
     if (!e.isPrimary) return;
@@ -309,6 +312,7 @@ export function GridCanvas({
       className="absolute inset-0"
       onPointerDownCapture={handlePointerDownCapture}
       onPointerDown={handlePointerDown}
+      {...doubleTapHandlers}
       style={{
         cursor: paintSize ? BRUSH_CURSOR : 'crosshair',
         // Always disable native touch actions on the grid canvas.

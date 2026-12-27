@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
+import * as i18n from '@/i18n';
 import { usePWAUpdate } from '@/shared/hooks';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useSelectionStore } from '@/core/store/selection';
@@ -8,7 +9,8 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
 import { usePWAUpdateStore } from '@/core/store/pwaUpdate';
 import { resetAllStores, setupFakeTimers } from '@/test/testUtils';
-import { STAGING_ID } from '@/core/constants';
+import { SHARED_PREVIEW_ID, STAGING_ID } from '@/core/constants';
+import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { saveEphemeralState, type EphemeralState } from '@/shared/utils/ephemeralState';
 import { resetActivityClock } from '@/shared/pwa/reloadSafety';
 import { binId, gridUnits, heightUnits } from '@/core/types';
@@ -730,6 +732,62 @@ describe('usePWAUpdate', () => {
       });
 
       expect(mockUpdateServiceWorker).toHaveBeenCalledWith(true);
+    });
+
+    it('keeps an edited shared layout: no reload by itself, and a click asks first', async () => {
+      mockNeedRefresh = true;
+      const opened = useLayoutStore.getState().layout;
+      useSharedPreviewStore.getState().setSharedLayoutPreview(opened, 'Workbench');
+      useLayoutStore.setState({
+        activeLayoutId: SHARED_PREVIEW_ID,
+        layout: { ...opened, name: 'Mine' },
+      });
+      renderHook(() => usePWAUpdate());
+      act(() => {
+        mockOnRegisteredSW?.('/sw.js', mockRegistration);
+      });
+
+      await advancePastSilentWindow();
+      await act(async () => {
+        timerUtils.advanceTime(LONG_IDLE_MS + IDLE_CHECK_INTERVAL_MS);
+        await Promise.resolve();
+      });
+      expect(mockUpdateServiceWorker).not.toHaveBeenCalled();
+
+      act(() => {
+        usePWAUpdateStore.getState().applyUpdate?.();
+      });
+      expect(mockUpdateServiceWorker).not.toHaveBeenCalled();
+      const question = useToastStore.getState().toasts[0];
+      expect(question?.message).toMatch(/changes that are not saved/);
+
+      act(() => {
+        void question?.action?.onClick();
+      });
+      expect(mockUpdateServiceWorker).toHaveBeenCalledWith(true);
+    });
+
+    it('still reloads after a change of the language, also from a question asked before it', async () => {
+      mockNeedRefresh = true;
+      const opened = useLayoutStore.getState().layout;
+      useSharedPreviewStore.getState().setSharedLayoutPreview(opened, 'Workbench');
+      useLayoutStore.setState({
+        activeLayoutId: SHARED_PREVIEW_ID,
+        layout: { ...opened, name: 'Mine' },
+      });
+      const { rerender } = renderHook(() => usePWAUpdate());
+      await advancePastSilentWindow();
+      act(() => usePWAUpdateStore.getState().applyUpdate?.());
+
+      vi.spyOn(i18n, 'useTranslation').mockReturnValue((key) => `de:${key}`);
+      rerender();
+      expect(usePWAUpdateStore.getState().updateReady).toBe(true);
+
+      act(() => void useToastStore.getState().toasts[0]?.action?.onClick());
+      expect(mockUpdateServiceWorker).toHaveBeenCalledWith(true);
+      expect(useToastStore.getState().toasts.map(({ message }) => message)).toContain(
+        'de:toast.updating'
+      );
     });
 
     it('auto-applies via the safety net once the user goes idle long enough', async () => {

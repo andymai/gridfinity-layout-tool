@@ -122,6 +122,7 @@
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { checkRateLimit, getClientIP, getRedis } from './_lib/rateLimit.js';
+import { execPipeline } from './_lib/redisPipeline.js';
 import { logger } from './_lib/logger.js';
 import type { Increments } from './_lib/mlTelemetry/aggregators.js';
 import { ML_AGGREGATE_TTL_SECONDS } from './_lib/mlTelemetry/retention.js';
@@ -347,7 +348,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     }
     pipe.expire('ml:meta:client_versions', ML_AGGREGATE_TTL_SECONDS);
 
-    await pipe.exec();
+    await execPipeline(pipe, 'ML telemetry write failed');
 
     res.status(200).json({ ok: true, processed: validCount, failed: failedCount });
   } catch (error) {

@@ -6,7 +6,7 @@
  * tests; this file pins the handler's entry behavior and its TTL policy.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, onTestFinished } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { ML_AGGREGATE_TTL_SECONDS, ML_LIFETIME_KEYS } from './_lib/mlTelemetry/retention.js';
 import { KNOWN_EVENT_TYPES } from './_lib/mlTelemetry/validators.constants.js';
@@ -17,10 +17,11 @@ interface Recorded {
 }
 
 const recorded: Recorded[] = [];
+let execResult: [Error | null, unknown][] | null = [];
 
 vi.mock('ioredis', () => {
   const makePipeline = (): Record<string, unknown> => {
-    const pipeline: Record<string, unknown> = { exec: async () => [] };
+    const pipeline: Record<string, unknown> = { exec: async () => execResult };
     for (const cmd of ['hincrby', 'expire', 'incrby', 'set', 'zadd', 'zremrangebyscore']) {
       pipeline[cmd] = (...args: unknown[]) => {
         recorded.push({ cmd, args });
@@ -106,6 +107,7 @@ describe('ml-telemetry', () => {
   beforeEach(() => {
     vi.resetModules();
     recorded.length = 0;
+    execResult = [];
     delete process.env.REDIS_URL;
     delete process.env.VERCEL_ENV;
   });
@@ -130,6 +132,35 @@ describe('ml-telemetry', () => {
     const res = await handle('POST', [{ v: 1 }]);
     expect(res._status).toBe(200);
     expect(res._body).toEqual({ ok: true, processed: 0 });
+  });
+
+  describe('lost writes', () => {
+    beforeEach(() => {
+      process.env.REDIS_URL = 'redis://localhost:6379';
+    });
+
+    it.each<[string, typeof execResult, string]>([
+      ['the connection is lost', null, 'redis connection lost'],
+      [
+        'Redis refuses one command',
+        [
+          [null, 1],
+          [new Error('OOM command not allowed'), undefined],
+        ],
+        'OOM command not allowed',
+      ],
+    ])('answers 200 with storage_error and logs it when %s', async (_case, result, reason) => {
+      execResult = result;
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      onTestFinished(() => void logged.mockRestore());
+
+      const res = await handle('POST', [BIN_PLACED]);
+
+      expect(res._status).toBe(200);
+      expect(res._body).toEqual({ ok: true, processed: 0, error: 'storage_error' });
+      expect(logged).toHaveBeenCalledWith(expect.stringContaining('ML telemetry Redis error'));
+      expect(logged).toHaveBeenCalledWith(expect.stringContaining(reason));
+    });
   });
 
   describe('retention', () => {

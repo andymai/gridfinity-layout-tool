@@ -169,12 +169,13 @@ Designer shares have their own limits (`MAX_PAYLOAD_BYTES` 100KB in `api/_lib/de
 On the shapes whose depth the user sets (`DEPTH_MODE_SHAPES`; not mesh,
 knifeSlot or text), `Cutout.depthMode` (`floor` or `through`, absent means
 fixed) makes `cutDepth` derived: `resolveCutoutDepth` (`src/shared/utils/cutoutDepth.ts`) recomputes it
-from the fill and the base, so every reader of `cutDepth` stays mode-blind. Four
-places re-derive: the store's composed `set` (`syncCutoutDepths`),
-`migrateParams`, `applyOverrides` and the worker's `createInitialContext`. A new
-path that builds params outside them needs `withResolvedCutoutDepths`. A
-`cutDepth` written without `depthMode` means fixed (`mergeCutoutUpdate`);
-otherwise the next sync overwrites the number the user typed.
+from the fill and the base, so every reader of `cutDepth` stays mode-blind. The
+store's composed `set`, `migrateParams` and `applyOverrides` derive it through
+`withStoreSyncs`, with every other value that follows (lid height, slant lip,
+wall flare); a new path that stores params needs it too. The worker's
+`createInitialContext` derives only the depths. A `cutDepth` written without
+`depthMode` means fixed (`mergeCutoutUpdate`); otherwise the next sync
+overwrites the number the user typed.
 
 `floorMm` is measured from the bin's underside. A standard socket counts toward
 it, so `floor` mode never cuts into one; flat, tray, lightweight and

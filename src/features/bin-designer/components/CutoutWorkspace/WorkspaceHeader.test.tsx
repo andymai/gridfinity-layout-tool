@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
+import { createStore } from 'zustand/vanilla';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import type { CursorPosition } from './useCutoutWorkspacePointer';
 import { WorkspaceHeader } from './WorkspaceHeader';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -36,6 +38,7 @@ const defaultProps = {
   onZoomIn: vi.fn(),
   onZoomOut: vi.fn(),
   onFitToView: vi.fn(),
+  cursor: createStore<CursorPosition | null>(() => null),
   cutouts: [],
   selection: new Set<string>(),
   binWidth: 40,
@@ -80,6 +83,13 @@ describe('WorkspaceHeader', () => {
   it('renders the workspace title', () => {
     render(<WorkspaceHeader {...defaultProps} />);
     expect(screen.getByText('binDesigner.cutoutEditor.title')).toBeInTheDocument();
+  });
+
+  it('shows the position of the pointer on the board', () => {
+    const cursor = createStore<CursorPosition | null>(() => null);
+    render(<WorkspaceHeader {...defaultProps} cursor={cursor} />);
+    act(() => cursor.setState({ x: 4, y: 5.25 }));
+    expect(screen.getByText(/^X: /)).toHaveTextContent('X: 4.0 Y: 5.3');
   });
 
   it('offers a labeled Scan a tool button when scanning is available', () => {

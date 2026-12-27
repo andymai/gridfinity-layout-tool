@@ -306,6 +306,20 @@ describe('readCommunityCards', () => {
     expect(cards[2]).toBeNull();
   });
 
+  it('keeps the cards after one whose read failed, each at its own index', async () => {
+    const card = (id: string) => ({ id, name: id, status: 'live' });
+    const pipeline = createPipeline([
+      [null, card('first0000000')],
+      [new Error('WRONGTYPE'), undefined],
+      [null, card('third0000000')],
+    ]);
+    const { redis } = createRedis(pipeline);
+
+    const cards = await readCommunityCards(redis, ['first0000000', 'errored00000', 'third0000000']);
+
+    expect(cards.map((entry) => entry?.id ?? null)).toEqual(['first0000000', null, 'third0000000']);
+  });
+
   it('rejects a hash with an unknown status', async () => {
     const pipeline = createPipeline([[null, { id: 'x', status: 'weird' }]]);
     const { redis } = createRedis(pipeline);
