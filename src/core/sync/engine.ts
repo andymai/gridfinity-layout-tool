@@ -9,15 +9,16 @@ import {
   rescheduleWithoutAttempt as outboxRescheduleWithoutAttempt,
   type OutboxEntry,
 } from './outbox';
-import { pullFresh } from './poller';
+import { pullFresh, waitsForBaseplate } from './poller';
 import { parseRetryAfter, rateLimitedBackoffMs } from './retryAfter';
-import { awaitedBaseplate, waitsForPull } from './localFailure';
 import { pullState } from './pullState';
 import { useSyncStatusStore } from './status';
 import { isKindServed } from './servedKinds';
 import { sharedRead } from './sharedRead';
 
 const UNSERVED_HOLD_MS = 60_000;
+/** Longer than the poll interval, so a pull can bring the baseplate meanwhile. */
+const BASEPLATE_HOLD_MS = 60_000;
 import type {
   AdapterChange,
   PushPlan,
@@ -404,22 +405,15 @@ async function handleConflict(
   if (stored && typeof stored.modifiedAt === 'number') {
     const payload = stored[PAYLOAD_KEY[kind]];
     if (payload !== undefined) {
-      // A pull brings this copy together with its baseplate.
-      let waits = await waitsForPull(s.adapters.baseplates, kind, payload);
+      const waits = await waitsForBaseplate(s.adapters, kind, payload);
       if (stopped(s)) return;
-      // But it skips a copy with the time of the one here, so this one can only
-      // take the baseplate from it.
+      // A later pull brings this copy together with its baseplate, but it skips
+      // a copy with the time of the one here. Only this entry can bring that one,
+      // so it must not run out of attempts.
       if (waits && Math.max(pushedModifiedAt, entry.modifiedAt) === stored.modifiedAt) {
-        const { status } = await pullFresh(s.adapters);
-        if (stopped(s)) return;
-        waits =
-          status === 'offline' ||
-          status === 'unauthorized' ||
-          awaitedBaseplate(kind, payload, pullState) !== undefined;
-        if (waits) {
-          await backOff(kind, entry, s, 'Baseplate not on this device');
-          return;
-        }
+        await outboxRescheduleWithoutAttempt(entry.kind, entry.id, BASEPLATE_HOLD_MS);
+        scheduleDrain(s, BASEPLATE_HOLD_MS);
+        return;
       }
       const kept = { local: waits };
       if (!waits) {

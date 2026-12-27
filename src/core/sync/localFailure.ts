@@ -3,8 +3,7 @@ import type { StorageError } from '@/core/result';
 import { createLogger } from '@/core/logger';
 import { isStorageQuotaError } from '@/core/storage/errorUtils';
 import { useSyncStatusStore } from './status';
-import { pullState } from './pullState';
-import type { SyncAdapter, SyncKind } from './adapters/types';
+import type { SyncKind } from './adapters/types';
 
 const log = createLogger('SyncStore');
 
@@ -37,7 +36,7 @@ export function openGaps(
   return { missingBaseplates: new Set(live.map(([id]) => id)) };
 }
 
-function namedBaseplate(kind: SyncKind, payload: unknown): string | undefined {
+export function namedBaseplate(kind: SyncKind, payload: unknown): string | undefined {
   if (kind !== 'layouts') return undefined;
   const named = (payload as Partial<Layout> | null)?.activeBaseplateId;
   return typeof named === 'string' ? named : undefined;
@@ -51,25 +50,6 @@ export function awaitedBaseplate(
 ): string | undefined {
   const named = namedBaseplate(kind, payload);
   return named !== undefined && gaps.missingBaseplates.has(named) ? named : undefined;
-}
-
-/**
- * Whether a copy that arrives outside a pull must wait for one. The account can
- * have got its baseplate after the last pull, so what this device holds counts too.
- */
-export async function waitsForPull(
-  baseplates: SyncAdapter,
-  kind: SyncKind,
-  payload: unknown
-): Promise<boolean> {
-  const named = namedBaseplate(kind, payload);
-  if (named === undefined) return false;
-  if (pullState.missingBaseplates.has(named)) return true;
-  try {
-    return !(await baseplates.list()).some((item) => item.id === named);
-  } catch {
-    return true;
-  }
 }
 
 export function countFailure(failuresInARow: number, error: unknown): number {

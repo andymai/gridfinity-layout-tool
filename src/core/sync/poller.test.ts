@@ -22,11 +22,11 @@ import type {
 } from './adapters/types';
 
 const fetchMock = vi.fn();
-const enqueueMock = vi.hoisted(() => vi.fn(async () => {}));
+const enqueueMock = vi.hoisted(() => vi.fn(async (_input: unknown) => {}));
 const outboxEntries = vi.hoisted(() => ({ list: [] as Array<{ kind: string; id: string }> }));
 
 vi.mock('./outbox', () => ({
-  enqueueUnlessNewer: enqueueMock,
+  enqueueUnlessNewer: (input: unknown) => enqueueMock(input),
   getAll: vi.fn(async () => outboxEntries.list),
 }));
 

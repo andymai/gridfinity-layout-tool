@@ -17,6 +17,7 @@ import {
   clearAll as clearOutbox,
   enqueue as outboxEnqueue,
   markFailure as outboxMarkFailure,
+  rescheduleWithoutAttempt as outboxReschedule,
   MAX_ATTEMPTS,
 } from './outbox';
 import type {
@@ -394,105 +395,167 @@ describe('push: 409 conflict', () => {
     expect(await outboxGetAll()).toEqual([]);
   });
 
-  // Opened without its baseplate, a layout loses the link, and that goes to the account.
+  // Opened without its baseplate, a layout loses the link, and with an old one it
+  // takes the old settings. Either goes to the account.
   describe('for a layout that names a baseplate', () => {
-    beforeEach(() => resetPulls());
+    beforeEach(() => {
+      resetPulls();
+      useSessionStore.setState({ status: 'authenticated' });
+    });
 
-    const conflict = async (): Promise<engine.EngineEvent[]> => {
-      const stored = { layout: { activeBaseplateId: 'bp-1' }, modifiedAt: 9000, schemaVersion: 1 };
-      fetchMock.mockResolvedValueOnce(Response.json({ stored }, { status: 409 }));
+    interface Account {
+      /** The baseplates of the manifest; null for a manifest that cannot be read. */
+      baseplates?: Record<string, object> | null;
+      layoutTime?: number;
+    }
+
+    const serve = ({ baseplates = {}, layoutTime = 9000 }: Account = {}): void => {
+      const layout = { activeBaseplateId: 'bp-1' };
+      fetchMock.mockImplementation(async (url: string) => {
+        if (url === '/api/sync/manifest') {
+          return baseplates === null
+            ? new Response(null, { status: 503 })
+            : Response.json({ baseplates, layouts: {}, indexUpdatedAt: 1000 });
+        }
+        return url.startsWith('/api/sync/baseplates/')
+          ? Response.json({ envelope: { baseplate: { v: 2 }, modifiedAt: 800, schemaVersion: 1 } })
+          : Response.json(
+              { stored: { layout, modifiedAt: layoutTime, schemaVersion: 1 } },
+              { status: 409 }
+            );
+      });
+    };
+    const conflict = async (account?: Account): Promise<engine.EngineEvent[]> => {
+      serve(account);
       engine.start(adapters);
       const events: engine.EngineEvent[] = [];
       engine.onEngineEvent((e) => events.push(e));
       layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+      await vi.waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(1));
       await flush();
       return events;
     };
     const holdBaseplate = () =>
-      baseplatesAdapter.applyRemote({ id: 'bp-1', payload: {}, modifiedAt: 500 });
+      baseplatesAdapter.applyRemote({ id: 'bp-1', payload: { v: 1 }, modifiedAt: 500 });
+    const cannotStore = () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      vi.mocked(baseplatesAdapter.applyRemote).mockRejectedValue(new Error('cannot store'));
+    };
+    const inAccount = { 'bp-1': { modifiedAt: 800 } };
+    const taken = [{ type: 'remote-replaced-local', id: 'lay-1' }];
+
+    it.each<{ baseplate: string; isHere: boolean; baseplates: Record<string, object> }>([
+      { baseplate: 'is current here', isHere: true, baseplates: { 'bp-1': { modifiedAt: 500 } } },
+      { baseplate: 'is not in the account either', isHere: false, baseplates: {} },
+    ])('takes the layout when the baseplate $baseplate', async ({ isHere, baseplates }) => {
+      if (isHere) await holdBaseplate();
+
+      expect(await conflict({ baseplates })).toMatchObject(taken);
+      expect(layoutsAdapter.applyRemote).toHaveBeenCalledOnce();
+    });
 
     it.each([
-      { why: 'is not on this device', arrange: async () => undefined },
+      { baseplate: 'is missing here', isHere: false },
+      { baseplate: 'is older here than in the account', isHere: true },
+    ])('first gets the baseplate when it $baseplate', async ({ isHere }) => {
+      if (isHere) await holdBaseplate();
+      const heldAtWrite: unknown[] = [];
+      vi.mocked(layoutsAdapter.applyRemote).mockImplementation(async () => {
+        heldAtWrite.push((await baseplatesAdapter.get('bp-1'))?.payload);
+      });
+
+      expect(await conflict({ baseplates: inAccount })).toMatchObject(taken);
+      expect(heldAtWrite).toEqual([{ v: 2 }]);
+      expect(await outboxGetAll()).toEqual([]);
+    });
+
+    const cannotBring = [
       {
-        why: 'is newer in the account',
-        arrange: async () => {
-          await holdBaseplate();
-          pullState.missingBaseplates = new Set(['bp-1']);
-        },
+        why: 'cannot be stored',
+        arrange: async () => cannotStore(),
+        account: { baseplates: inAccount },
       },
       {
         why: 'cannot be looked up',
         arrange: async () => {
-          await holdBaseplate();
+          vi.spyOn(console, 'warn').mockImplementation(() => undefined);
           vi.mocked(baseplatesAdapter.list).mockRejectedValue(new Error('read failed'));
         },
+        account: { baseplates: inAccount },
       },
-    ])('leaves the layout to the pull when the baseplate $why', async ({ arrange }) => {
-      await arrange();
+      {
+        why: 'may be newer in an account that cannot be read',
+        arrange: holdBaseplate,
+        account: { baseplates: null },
+      },
+    ];
 
-      expect(await conflict()).toEqual([]);
-      expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
-      expect(await outboxGetAll()).toEqual([]);
-    });
+    it.each(cannotBring)(
+      'leaves the layout to a later pull when the baseplate $why',
+      async ({ arrange, account }) => {
+        await arrange();
+
+        expect(await conflict(account)).toEqual([]);
+        expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
+        expect(await outboxGetAll()).toEqual([]);
+      }
+    );
 
     describe('with the time of the copy here, which a pull skips', () => {
-      const tie = async (baseplates: Record<string, object>): Promise<engine.EngineEvent[]> => {
-        useSessionStore.setState({ status: 'authenticated' });
-        const stored = {
-          layout: { activeBaseplateId: 'bp-1' },
-          modifiedAt: 1000,
-          schemaVersion: 1,
-        };
-        fetchMock.mockImplementation(async (url: string) => {
-          if (url === '/api/sync/manifest') {
-            return Response.json({ baseplates, layouts: {}, indexUpdatedAt: 1000 });
-          }
-          return url.startsWith('/api/sync/baseplates/')
-            ? Response.json({ envelope: { baseplate: {}, modifiedAt: 500, schemaVersion: 1 } })
-            : Response.json({ stored }, { status: 409 });
-        });
-        engine.start(adapters);
-        const events: engine.EngineEvent[] = [];
-        engine.onEngineEvent((e) => events.push(e));
-        layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
-        await vi.waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(1));
-        await flush();
-        return events;
-      };
+      it.each(cannotBring)(
+        'keeps the layout due when the baseplate $why',
+        async ({ arrange, account }) => {
+          await arrange();
 
-      it.each<{ baseplate: string; listed: Record<string, object> }>([
-        { baseplate: 'comes with the next pull', listed: { 'bp-1': { modifiedAt: 500 } } },
-        { baseplate: 'is not in the account either', listed: {} },
-      ])('is taken once the baseplate $baseplate', async ({ listed }) => {
-        expect(await tie(listed)).toMatchObject([{ type: 'remote-replaced-local', id: 'lay-1' }]);
-        expect((await layoutsAdapter.get('lay-1'))?.payload).toEqual({ activeBaseplateId: 'bp-1' });
+          expect(await conflict({ ...account, layoutTime: 1000 })).toEqual([]);
+          expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
+          expect(await outboxGetAll()).toMatchObject([{ id: 'lay-1', attempts: 0 }]);
+        }
+      );
+
+      it('takes the layout however often it had to wait, once the baseplate lands', async () => {
+        const store = vi.mocked(baseplatesAdapter.applyRemote).getMockImplementation();
+        cannotStore();
+        const events = await conflict({ baseplates: inAccount, layoutTime: 1000 });
+        for (let i = 0; i < MAX_ATTEMPTS; i++) {
+          await outboxReschedule('layouts', 'lay-1', 0);
+          await flush();
+        }
+        expect(events).toEqual([]);
+        expect(useSyncStatusStore.getState().lastError).toMatchObject({ kind: 'baseplates' });
+
+        if (store) vi.mocked(baseplatesAdapter.applyRemote).mockImplementation(store);
+        await outboxReschedule('layouts', 'lay-1', 0);
+        await flush();
+        expect(events).toMatchObject(taken);
         expect(await outboxGetAll()).toEqual([]);
       });
+    });
 
-      it('stays due while this device cannot store the baseplate', async () => {
-        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-        vi.mocked(baseplatesAdapter.applyRemote).mockRejectedValue(new Error('cannot store'));
-
-        expect(await tie({ 'bp-1': { modifiedAt: 500 } })).toEqual([]);
-        expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
-        expect(await outboxGetAll()).toMatchObject([{ id: 'lay-1', attempts: 1 }]);
+    it('keeps a delete that is made while a pull reads the list to queue', async () => {
+      serve();
+      pullState.unqueued.add('layouts');
+      // The item has its time from a device whose clock is ahead of this one.
+      const item = { id: 'lay-1', payload: {}, modifiedAt: 9000 };
+      vi.mocked(layoutsAdapter.list).mockImplementation(async () => {
+        await outboxEnqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 1000, op: 'delete' });
+        return [item];
       });
+
+      await pullNow(adapters);
+
+      expect(await outboxGetAll()).toMatchObject([{ id: 'lay-1', op: 'delete' }]);
     });
 
-    it('takes the layout when the baseplate is here', async () => {
-      await holdBaseplate();
+    it('goes back to what the pull could not store once the conflict is settled', async () => {
+      cannotStore();
 
-      expect(await conflict()).toMatchObject([{ type: 'remote-replaced-local', id: 'lay-1' }]);
-      expect(layoutsAdapter.applyRemote).toHaveBeenCalledOnce();
-    });
+      await conflict({ baseplates: inAccount });
 
-    it('goes back to what the last pull could not store once the conflict is settled', async () => {
-      const failure = { kind: 'baseplates', isDeviceFull: true } as const;
-      useSyncStatusStore.getState().reportError(failure);
-
-      await conflict();
-
-      expect(useSyncStatusStore.getState()).toMatchObject({ state: 'error', lastError: failure });
+      expect(useSyncStatusStore.getState()).toMatchObject({
+        state: 'error',
+        lastError: { kind: 'baseplates', isDeviceFull: false },
+      });
     });
   });
 

@@ -17,6 +17,7 @@ import {
   MAX_FAILURES_IN_A_ROW,
   awaitedBaseplate,
   countFailure,
+  namedBaseplate,
   openGaps,
   reportLocalFailure,
 } from './localFailure';
@@ -96,6 +97,21 @@ export async function pullFresh(adapters: SyncAdapters): Promise<PullResult> {
 }
 
 /**
+ * Whether a layout that arrives outside a pull must wait for its baseplate. Only
+ * the manifest tells if the account has a newer one than this device, so this
+ * pulls, and with no answer from the account the layout waits.
+ */
+export async function waitsForBaseplate(
+  adapters: SyncAdapters,
+  kind: SyncKind,
+  payload: unknown
+): Promise<boolean> {
+  if (namedBaseplate(kind, payload) === undefined) return false;
+  await pullFresh(adapters);
+  return !pullState.hasAnswer || awaitedBaseplate(kind, payload, pullState) !== undefined;
+}
+
+/**
  * End this account's pulls: the next pull starts over, and one in flight makes
  * no further local write. Settles once every write in progress has landed.
  */
@@ -124,6 +140,7 @@ export function __resetForTests(): void {
 }
 
 async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<PullResult> {
+  pullState.hasAnswer = false;
   // Beside a sign-in merge, a pull with an older manifest could put back what
   // the merge has replaced.
   if (pullState.claiming) {
@@ -160,6 +177,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   if (capturedGeneration !== pullState.generation) return { status: 'offline' };
 
   if (manifestRes.status === 304) {
+    pullState.hasAnswer = true;
     useSyncStatusStore.getState().succeed('pull');
     return { status: 'not-modified' };
   }
@@ -191,6 +209,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
 
   const retry: RetryFlag = { pending: false, ...openGaps(manifest.baseplates) };
   pullState.missingBaseplates = retry.missingBaseplates;
+  pullState.hasAnswer = true;
   let applied = 0;
   for (const kind of UNGATED_PULL_ORDER) {
     try {
@@ -413,6 +432,7 @@ async function queueUnsynced(
   if (!pullState.unqueued.has(kind)) return;
   const accountHasOthers = Object.values(remote).some((entry) => entry.deletedAt === undefined);
   let hasQueued = false;
+  const listedAt = Date.now();
   try {
     for (const item of await adapter.list()) {
       // A sign-out clears the outbox; an entry queued after it would push
@@ -427,7 +447,10 @@ async function queueUnsynced(
           : entry.deletedAt < item.modifiedAt);
       if (behind) {
         await trackWrite(
-          enqueueUnlessNewer({ kind, id: item.id, modifiedAt: item.modifiedAt, op: 'put' })
+          enqueueUnlessNewer(
+            { kind, id: item.id, modifiedAt: item.modifiedAt, op: 'put' },
+            listedAt
+          )
         );
         hasQueued = true;
       }

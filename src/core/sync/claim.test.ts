@@ -28,13 +28,17 @@ import type {
 const fetchMock = vi.fn();
 const enqueueMock = vi.fn();
 const clearOutboxMock = vi.fn();
+const listedAts: number[] = [];
 
 vi.mock('./apiFetch', () => ({
   apiFetch: (url: string, init?: RequestInit) => fetchMock(url, init),
 }));
 
 vi.mock('./outbox', () => ({
-  enqueueUnlessNewer: (input: unknown) => enqueueMock(input),
+  enqueueUnlessNewer: (input: unknown, listedAt: number) => {
+    listedAts.push(listedAt);
+    return enqueueMock(input);
+  },
   clearAll: () => clearOutboxMock(),
 }));
 
@@ -337,6 +341,25 @@ describe('runClaim — cancellation', () => {
 });
 
 describe('runClaim — gated kinds', () => {
+  it('queues with the time from before the list was read, so a later change stays', async () => {
+    const layouts = makeAdapter();
+    layouts.items.set('lay-1', { id: 'lay-1', payload: {}, modifiedAt: 1000 });
+    const reads: number[] = [];
+    vi.spyOn(layouts, 'list').mockImplementation(async () => {
+      reads.push(Date.now());
+      await new Promise((r) => setTimeout(r, 5));
+      return [...layouts.items.values()];
+    });
+    adapters = { ...adapters, layouts: layouts as unknown as SyncAdapters['layouts'] };
+    listedAts.length = 0;
+    fetchMock.mockResolvedValueOnce(manifestResponse({ layouts: {}, indexUpdatedAt: 0 }));
+
+    await runClaim(ctx());
+
+    expect(listedAts).toHaveLength(1);
+    expect(listedAts[0]).toBeLessThanOrEqual(reads[0]);
+  });
+
   it('claims the cutout library only when the manifest lists it', async () => {
     const library = makeAdapter();
     library.items.set('clib_1', { id: 'clib_1', payload: {}, modifiedAt: 1000 });

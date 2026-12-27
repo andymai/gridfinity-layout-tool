@@ -64,7 +64,7 @@ describe('enqueueUnlessNewer', () => {
     { waiting: 'a later save', entry: { ...put, modifiedAt: 2000 } },
   ])('leaves $waiting in place', async ({ entry }) => {
     await enqueue(entry);
-    await enqueueUnlessNewer(put);
+    await enqueueUnlessNewer(put, Date.now() + 1);
     expect(await getAll()).toMatchObject([{ op: entry.op, modifiedAt: entry.modifiedAt }]);
   });
 
@@ -74,14 +74,22 @@ describe('enqueueUnlessNewer', () => {
     { waiting: 'an earlier save', entry: { ...put, modifiedAt: 500 } },
   ])('queues the item over $waiting', async ({ entry }) => {
     if (entry) await enqueue(entry);
-    await enqueueUnlessNewer(put);
+    await enqueueUnlessNewer(put, Date.now() + 1);
     expect(await getAll()).toMatchObject([{ op: 'put', modifiedAt: 1000, attempts: 0 }]);
+  });
+
+  it('leaves a delete made after the list was read, whatever its time says', async () => {
+    const listedAt = Date.now();
+    // The item came from a device whose clock is ahead of this one.
+    await enqueue({ ...put, modifiedAt: 500, op: 'delete' });
+    await enqueueUnlessNewer(put, listedAt);
+    expect(await getAll()).toMatchObject([{ op: 'delete', modifiedAt: 500 }]);
   });
 
   it('makes the same save due now when it was held', async () => {
     await enqueue(put);
     await rescheduleWithoutAttempt('layouts', 'lay-1', 60_000);
-    await enqueueUnlessNewer(put);
+    await enqueueUnlessNewer(put, Date.now() + 1);
     expect(await getDue()).toHaveLength(1);
   });
 });

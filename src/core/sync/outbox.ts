@@ -121,16 +121,19 @@ export async function enqueueMany(inputs: readonly EnqueueInput[]): Promise<void
 }
 
 /**
- * Queue an item read from a list, which can be out of date by now: a later save
- * or a delete that is queued already stays.
+ * Queue an item from a list that was read at `listedAt`, and can be out of date
+ * by now: a later save or a delete that is queued already stays. So does each
+ * change queued since the read, whatever its `modifiedAt`: the item can have its
+ * time from a device whose clock is ahead of this one.
  */
-export async function enqueueUnlessNewer(input: EnqueueInput): Promise<void> {
+export async function enqueueUnlessNewer(input: EnqueueInput, listedAt: number): Promise<void> {
   const db = await outboxDb.get();
   const tx = db.transaction(STORE_NAME, 'readwrite');
   const queued = (await tx.store.get(entryKey(input.kind, input.id))) as OutboxEntry | undefined;
   const isNewer =
     queued !== undefined &&
-    (queued.modifiedAt > input.modifiedAt ||
+    (queued.enqueuedAt >= listedAt ||
+      queued.modifiedAt > input.modifiedAt ||
       (queued.op === 'delete' && queued.modifiedAt === input.modifiedAt));
   if (!isNewer) await tx.store.put(newEntry(input, Date.now()));
   await tx.done;

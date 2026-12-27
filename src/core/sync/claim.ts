@@ -199,6 +199,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
   const kinds: readonly SyncKind[] = [...UNGATED_PULL_ORDER, ...GATED_KINDS];
   const local = {} as Record<SyncKind, SyncableItem[]>;
   const unread = new Map<SyncKind, unknown>();
+  const listedAt = Date.now();
   for (const kind of kinds) {
     try {
       local[kind] = await ctx.adapters[kind].list();
@@ -274,7 +275,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
     const counts = await mergeKind(
       ctx.adapters[kind],
       kind,
-      local[kind],
+      { items: local[kind], listedAt },
       manifest[kind] ?? {},
       guard,
       gaps
@@ -316,13 +317,13 @@ interface MergeCounts {
 async function mergeKind(
   adapter: SyncAdapter,
   kind: SyncKind,
-  local: SyncableItem[],
+  local: { items: SyncableItem[]; listedAt: number },
   remote: Record<string, IndexEntry>,
   guard: ClaimGuard,
   gaps: Gaps
 ): Promise<MergeCounts> {
   const localById = new Map<string, SyncableItem>();
-  for (const item of local) localById.set(item.id, item);
+  for (const item of local.items) localById.set(item.id, item);
 
   let pulled = 0;
   let pushed = 0;
@@ -337,7 +338,10 @@ async function mergeKind(
   const push = async (item: SyncableItem): Promise<void> => {
     try {
       await guard.write(() =>
-        enqueueUnlessNewer({ kind, id: item.id, modifiedAt: item.modifiedAt, op: 'put' })
+        enqueueUnlessNewer(
+          { kind, id: item.id, modifiedAt: item.modifiedAt, op: 'put' },
+          local.listedAt
+        )
       );
       pushed++;
     } catch (error: unknown) {
@@ -432,7 +436,7 @@ async function mergeKind(
   }
 
   const accountHasOthers = Object.values(remote).some((entry) => entry.deletedAt === undefined);
-  for (const item of local) {
+  for (const item of local.items) {
     // hasOwn (not `in`) so an id like "constructor" or "toString" can't
     // be falsely treated as present via Object.prototype.
     if (Object.hasOwn(remote, item.id)) continue;
