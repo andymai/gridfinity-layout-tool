@@ -62,20 +62,26 @@ function setViewportWidth(width: number): void {
 }
 
 describe('App startup', () => {
+  const tray = {
+    id: designId('startup-tray'),
+    name: 'Tray',
+    width: 3,
+    depth: 1,
+    height: 4,
+    updatedAt: '2026-05-19T00:00:00.000Z',
+  };
+  beforeEach(() => {
+    resetAllStores();
+  });
+  afterEach(() => {
+    removeRegistryEntry(tray.id);
+  });
+
   it('knows the saved designs before the first render', () => {
-    const tray = {
-      id: designId('startup-tray'),
-      name: 'Tray',
-      width: 3,
-      depth: 1,
-      height: 4,
-      updatedAt: '2026-05-19T00:00:00.000Z',
-    };
     upsertRegistryEntry(tray);
 
     expect(linkedDesignFacts(tray.id)).toMatchObject({ width: 3, depth: 1, height: 4 });
     expect(getDesignStorePort()).not.toBeNull();
-    removeRegistryEntry(tray.id);
   });
 });
 

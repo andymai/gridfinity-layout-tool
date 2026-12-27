@@ -11,6 +11,7 @@ import { designId } from '@/core/types';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { bridgeManager } from '@/shared/generation/bridge';
+import { resetAllStores } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { listDesigns, loadDesign, updateDesignThumbnail } from '../storage/DesignerStorage';
 import { loadRegistry, registerDesign } from '../store/customBinRegistry';
@@ -68,6 +69,7 @@ function store(...designs: SavedDesign[]): void {
 describe('loading the thumbnail batch', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAllStores();
     localStorage.clear();
     __resetForTests();
     batchFile.missing = false;
