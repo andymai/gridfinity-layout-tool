@@ -86,7 +86,6 @@ export type {
   AppearanceChange,
   AppearanceSetting,
   CatalogPlace,
-  CatalogValues,
   HalfGridSetting,
   LabsSetting,
   PreviewableSetting,
