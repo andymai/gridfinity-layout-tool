@@ -3868,7 +3868,7 @@
   "designLinking.bento.preview.alt": "Вигляд згори обʼєднаного біна: {count} відділень на {width} x {depth} grid units.",
   "designLinking.bento.preview.gapCompartment": "Відділення з порожнього місця",
   "designLinking.bento.preview.unlabelled": "Відділення без підпису",
-  "designLinking.bento.replaceBins": "Замінити {count} бінів цим бенто",
+  "designLinking.bento.replaceBins": "Замінити біни ({count}) цим бенто",
   "designLinking.bento.scope.selection": "Обʼєднання {count} вибраних бінів.",
   "designLinking.bento.title": "Обʼєднати в бенто",
   "designLinking.bento.toast.created_one": "Бенто створено з {count} відділенням.",

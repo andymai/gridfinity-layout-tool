@@ -3868,7 +3868,7 @@
   "designLinking.bento.preview.alt": "Widok z góry scalonego bin: {count} przegród na {width} x {depth} grid units.",
   "designLinking.bento.preview.gapCompartment": "Przegroda z pustej przestrzeni",
   "designLinking.bento.preview.unlabelled": "Przegroda bez etykiety",
-  "designLinking.bento.replaceBins": "Zastąp {count} binów tym bento",
+  "designLinking.bento.replaceBins": "Zastąp biny ({count}) tym bento",
   "designLinking.bento.scope.selection": "Scalanie {count} zaznaczonych binów.",
   "designLinking.bento.title": "Scal w bento",
   "designLinking.bento.toast.created_one": "Utworzono bento z {count} przegrodą.",
