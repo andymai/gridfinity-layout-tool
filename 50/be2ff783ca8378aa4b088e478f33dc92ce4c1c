@@ -1,0 +1,51 @@
+.github/workflows/ci.yml
+  s_bcf8548eff3923::t_bbde70aaece519 327-329
+src/features/bin-designer/utils/thumbnailRegenerator.ts
+  s_16e4c3aefa66e5::t_c8ef6abad9535f 17,280-287
+src/features/grid-editor/components/Grid/IsometricPreview/Scene/Scene.tsx
+  s_0cdb0d9d5c1db8::t_ee7cb56d44d9b7 20,406-408
+src/shared/components/preview/SceneLighting.tsx
+  s_0cdb0d9d5c1db8::t_c2f3d85fbcef17 1,9-11
+src/shared/components/preview/previewLights.ts
+  s_37d1e98be2413d::t_877f8ff5f397f1 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "50be2ff783ca8378aa4b088e478f33dc92ce4c1c",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
