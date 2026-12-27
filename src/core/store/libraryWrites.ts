@@ -1,6 +1,7 @@
 import { isOk } from '@/core/result';
 import type { Result } from '@/core/result';
 import { loadLibraryAsync } from '@/core/storage';
+import { inFolderOf } from '@/core/storage/libraryFolders';
 import type { LayoutLibrary } from '@/core/types';
 import { useLayoutStore } from './layout';
 import { setStoredLibrary, useLibraryStore } from './library';
@@ -42,6 +43,7 @@ export function queueLibraryWrite<T>(
  * `library` with the open layout's entry as the store has it. A write
  * of another layout can return another tab's later entry for the open layout, and
  * only a catch-up moves that entry on, because it brings the open copy along.
+ * The entry's folder is no part of that copy, and `library` can lack the old one.
  */
 export function withOpenEntry(library: LayoutLibrary): LayoutLibrary {
   const { activeLayoutId } = useLayoutStore.getState();
@@ -51,7 +53,7 @@ export function withOpenEntry(library: LayoutLibrary): LayoutLibrary {
   if (!own) return library;
   return {
     ...library,
-    entries: library.entries.map((entry) => (entry.id === own.id ? own : entry)),
+    entries: library.entries.map((entry) => (entry.id === own.id ? inFolderOf(own, entry) : entry)),
   };
 }
 

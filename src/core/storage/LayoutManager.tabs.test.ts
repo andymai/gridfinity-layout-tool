@@ -10,7 +10,16 @@ import {
   loadLayoutAsync,
   loadLayoutSync,
   loadLibraryAsync,
+  saveLibrary,
 } from './LayoutService';
+import {
+  createFolder,
+  deleteFolder,
+  folderById,
+  liftContents,
+  moveFolder,
+  renameFolder,
+} from './libraryFolders';
 import { resetStorageBackendCache } from './backend';
 import { clearAllData, closeDatabase, loadLayout } from './backends/indexedDB';
 import { createDefaultLayout } from '@/core/constants';
@@ -152,6 +161,119 @@ describe('two tabs that save one layout', () => {
 
     expect(second.entry.modifiedAt).toBeGreaterThan(first.entry.modifiedAt);
     expect((await loadLayoutAsync(id))?.name).toBe('Second');
+  });
+});
+
+describe('folders, when a tab with an older library saves', () => {
+  beforeEach(async () => {
+    await clearAllData();
+  });
+
+  /** Two tabs with the folder Study, and layout Y in it. Tab A has layout X open. */
+  async function twoTabsWithFolder() {
+    const { id, a } = await twoTabsOn('X');
+    const { library: made, folder } = expectOk(createFolder(a.library, 'Study'));
+    const y = expectOk(await createLayoutEntry(named('Y'), made));
+    const library: LayoutLibrary = {
+      ...y.library,
+      folders: made.folders,
+      entries: y.library.entries.map((entry) =>
+        entry.id === y.layoutId ? { ...entry, folderId: folder.id } : entry
+      ),
+    };
+    expectOk(await saveLibrary(library));
+    return { x: id, y: y.layoutId, study: folder.id, layout: a.layout, library };
+  }
+
+  it('keeps a folder that another tab made', async () => {
+    const { x, layout, library } = await twoTabsWithFolder();
+    const inB = expectOk(createFolder(library, 'Garage'));
+    expectOk(await saveLibrary(inB.library));
+
+    const saved = expectOk(await saveLayoutWithMetadata(x, layout, library));
+
+    expect((await loadLibraryAsync())?.folders).toEqual(inB.library.folders);
+    expect(saved.library.folders).toEqual(inB.library.folders);
+  });
+
+  it('keeps the name that another tab gave a folder', async () => {
+    const { x, study, layout, library } = await twoTabsWithFolder();
+    expectOk(await saveLibrary(expectOk(renameFolder(library, study, 'Office'))));
+
+    const saved = expectOk(await saveLayoutWithMetadata(x, layout, library));
+
+    const stored = await loadLibraryAsync();
+    expect(stored?.folders?.map((folder) => folder.name)).toEqual(['Office']);
+    expect(saved.library.folders).toEqual(stored?.folders);
+  });
+
+  it('does not bring back a folder that another tab deleted', async () => {
+    const { x, y, study, layout, library } = await twoTabsWithFolder();
+    expectOk(await saveLibrary(expectOk(deleteFolder(library, study)).library));
+
+    const saved = expectOk(await saveLayoutWithMetadata(x, layout, library));
+
+    const stored = await loadLibraryAsync();
+    expect(stored?.folders).toEqual([]);
+    expect(stored?.entries.find((entry) => entry.id === y)?.folderId).toBeNull();
+    expect(saved.library.folders).toEqual([]);
+  });
+
+  /** Tab B pulled the delete of Study, which sat in House. The lift gives layout Y no new time. */
+  async function studyDeletedElsewhere() {
+    const tabs = await twoTabsWithFolder();
+    const { library: made, folder: house } = expectOk(createFolder(tabs.library, 'House'));
+    const library = expectOk(moveFolder(made, tabs.study, house.id));
+    expectOk(await saveLibrary(library));
+    const study = folderById(library, tabs.study);
+    if (!study) throw new Error('Study is not in the library');
+    const lifted = liftContents(library, study, null).library;
+    expectOk(await saveLibrary({ ...lifted, folders: [house] }));
+    return { ...tabs, library, house: house.id };
+  }
+
+  const placeOf = (library: LayoutLibrary | null, id: string) =>
+    library?.entries.find((entry) => entry.id === id)?.folderId;
+
+  it('leaves a layout in the parent of a folder that sync removed in another tab', async () => {
+    const { x, y, house, layout, library } = await studyDeletedElsewhere();
+
+    const saved = expectOk(await saveLayoutWithMetadata(x, layout, library));
+
+    expect(placeOf(await loadLibraryAsync(), y)).toBe(house);
+    expect(placeOf(saved.library, y)).toBe(house);
+  });
+
+  // A tab that made or switched a layout holds the stored folders beside its older open entry.
+  it.each([
+    ['still has', (library: LayoutLibrary) => library],
+    ['no longer has', (library: LayoutLibrary) => ({ ...library, folders: [] })],
+  ])('saves a layout into the parent of a removed folder that this tab %s', async (_, held) => {
+    const { y, house, library } = await studyDeletedElsewhere();
+
+    const saved = expectOk(await saveLayoutWithMetadata(y, named('Y, edited'), held(library)));
+
+    const stored = await loadLibraryAsync();
+    expect(stored?.entries.find((entry) => entry.id === y)).toEqual(saved.entry);
+    expect(saved.entry).toMatchObject({ name: 'Y, edited', folderId: house });
+    expect(placeOf(saved.library, y)).toBe(house);
+  });
+
+  it('writes the folders it was given when storage holds no library yet', async () => {
+    const { library } = expectOk(createFolder(EMPTY, 'Study'));
+
+    const created = expectOk(await createLayoutEntry(named('X'), library, { activate: true }));
+
+    expect((await loadLibraryAsync())?.folders).toEqual(library.folders);
+    expect(created.library.folders).toEqual(library.folders);
+  });
+
+  it('adds no folder list to a library that never had one', async () => {
+    const { id, a } = await twoTabsOn('X');
+
+    expectOk(await saveLayoutWithMetadata(id, a.layout, a.library));
+
+    expect(await loadLibraryAsync()).not.toHaveProperty('folders');
   });
 });
 

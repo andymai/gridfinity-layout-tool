@@ -1,7 +1,6 @@
 import type { BrowserCall, CallResult, PreparedCall } from '@/agent/client/sessionTypes';
 import { OPEN_COPY_SETTINGS, OPEN_EXPORT, SEND_REPORT } from '@/agent/contract';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import type { Layout } from '@/core/types';
 import { trackAskAiChange } from '@/shared/analytics/posthog/events';
 import type { AskAiChangeReason } from '@/shared/analytics/posthog/events';
 import { undoStepOf } from '../store/askAiDecisions';
@@ -22,10 +21,10 @@ interface Waiting {
 const waiting = new Map<string, Waiting>();
 const seen = new Set<string>();
 /**
- * The applied changes that an Undo can still revert, each with the layout that
- * its step restores. The decision rows drop theirs long before the history does.
+ * The applied changes that an Undo can still revert, each with its undo step.
+ * The decision rows drop theirs long before the history does.
  */
-const applied = new Map<string, { readonly tool: ChangeTool; readonly step?: Layout }>();
+const applied = new Map<string, { readonly tool: ChangeTool; readonly step?: number }>();
 // A design's Apply answers only after its build, and its row offers Undo before that.
 const undoneEarly = new Set<string>();
 
@@ -123,15 +122,14 @@ export function changeUndone(callId: string): void {
 useHistoryStore.subscribe((now, before) => {
   const reverted =
     now.past.length === before.past.length - 1 && now.future.length === before.future.length + 1
-      ? before.past.at(-1)?.layout
+      ? before.past.at(-1)?.step
       : undefined;
   if (reverted !== undefined) {
     for (const [callId, { step }] of applied) if (step === reverted) changeUndone(callId);
     for (const callId of waiting.keys()) if (undoStepOf(callId) === reverted) changeUndone(callId);
   }
-  // Each kept step holds a whole layout, so it goes when the history lets go of it.
   for (const [callId, { step }] of applied) {
-    if (step !== undefined && !now.past.some((entry) => entry.layout === step)) {
+    if (step !== undefined && !now.past.some((entry) => entry.step === step)) {
       applied.delete(callId);
     }
   }

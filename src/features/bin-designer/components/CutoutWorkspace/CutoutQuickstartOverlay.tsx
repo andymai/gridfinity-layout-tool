@@ -10,6 +10,7 @@ import { useEffect, useRef } from 'react';
 import { Button } from '@/design-system';
 import { ScanToolIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
+import { useCardEscape } from '@/shared/hooks/useCardEscape';
 
 interface CutoutQuickstartOverlayProps {
   readonly onDismiss: () => void;
@@ -77,16 +78,9 @@ export function CutoutQuickstartOverlay({
 
   useEffect(() => {
     dismissRef.current?.focus();
+  }, []);
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onDismiss();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown, true);
-    return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [onDismiss]);
+  useCardEscape(onDismiss);
 
   return (
     <div

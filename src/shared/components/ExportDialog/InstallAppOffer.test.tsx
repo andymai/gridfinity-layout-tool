@@ -18,11 +18,13 @@ const tracked = vi.hoisted(() => ({
 }));
 vi.mock('@/shared/analytics/posthog', () => tracked);
 
-function fireInstallAvailable(): ReturnType<typeof vi.fn> {
+function fireInstallAvailable(
+  outcome: 'accepted' | 'dismissed' = 'accepted'
+): ReturnType<typeof vi.fn> {
   const prompt = vi.fn().mockResolvedValue(undefined);
   const event = Object.assign(new Event('beforeinstallprompt'), {
     prompt,
-    userChoice: Promise.resolve({ outcome: 'accepted', platform: 'web' }),
+    userChoice: Promise.resolve({ outcome, platform: 'web' }),
   });
   window.dispatchEvent(event);
   return prompt;
@@ -77,7 +79,7 @@ describe('InstallAppOffer', () => {
   });
 
   it('stays hidden after a dismissal brings back the browser event', async () => {
-    fireInstallAvailable();
+    fireInstallAvailable('dismissed');
     render(<InstallAppOffer />);
 
     await act(async () => {

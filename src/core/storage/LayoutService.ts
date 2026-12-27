@@ -416,10 +416,9 @@ function loadLegacyLayout(): Layout | null {
  *     returns null so the next launch can retry cleanly.
  *   - Library save fails, and storage does not hold the library after all:
  *     roll back the just-written blob so no orphan accumulates across
- *     repeated retries, legacy key still authoritative, returns null. (Greptile flagged orphan accumulation if we returned
- *     success here; Copilot flagged that returning the in-memory library
- *     causes `initializeLayoutLibrary` to proceed with an activeLayoutId
- *     whose blob was never persisted. Returning null addresses both.)
+ *     repeated retries, legacy key still authoritative, returns null. The
+ *     in-memory library would make `initializeLayoutLibrary` proceed with an
+ *     activeLayoutId whose blob was never persisted.
  */
 export async function migrateFromLegacyStorage(): Promise<LayoutLibrary | null> {
   const legacyLayout = loadLegacyLayout();

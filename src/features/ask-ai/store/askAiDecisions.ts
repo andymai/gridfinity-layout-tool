@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import type { HistoryEntry } from '@/core/cqrs/undo/historyStore';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
-import type { Layout } from '@/core/types';
 import type { DesignRef } from '../adapter';
 import type { PreviewBin } from '../utils/changePreview';
 import type { SettingRowGroup } from '../utils/settingRows';
@@ -71,25 +70,23 @@ interface DecisionsState {
   readonly record: (callId: string, decision: Decision, undoStep?: HistoryEntry) => void;
 }
 
-// The layout before each applied set, in this page only: a reload clears Undo.
-// Undo and Redo rebuild the history entries, but each entry keeps this
-// snapshot, so the snapshot, not the entry, tells whether the set is on top.
-const undoSteps = new Map<string, Layout>();
+// In this page only: a reload clears Undo. Undo, Redo and a late effect of an
+// earlier edit rebuild the history entries, so the step tells whether the set is on top.
+const undoSteps = new Map<string, number>();
 
 export const useAskAiDecisions = create<DecisionsState>()((set, get) => ({
   decisions: typeof window === 'undefined' ? {} : readDecisions(),
   record: (callId, decision, undoStep) => {
-    if (undoStep) undoSteps.set(callId, undoStep.layout);
+    if (undoStep?.step !== undefined) undoSteps.set(callId, undoStep.step);
     const entries = Object.entries({ ...get().decisions, [callId]: decision });
     const decisions = Object.fromEntries(entries.slice(-MAX_DECISIONS));
-    // Each kept snapshot holds a whole layout, so it goes with its row.
     for (const id of undoSteps.keys()) if (!(id in decisions)) undoSteps.delete(id);
     keepDecisions(decisions);
     set({ decisions });
   },
 }));
 
-/** The layout before an applied set, which its undo step restores, while this page has it. */
-export function undoStepOf(callId: string): Layout | undefined {
+/** The undo step of an applied set, while this page has it. */
+export function undoStepOf(callId: string): number | undefined {
   return undoSteps.get(callId);
 }

@@ -224,7 +224,7 @@ body {
   color: var(--color-content);
 }
 
-.content-nav__lang-list a[aria-current='true'] {
+.content-nav__lang-list a[aria-current='page'] {
   color: var(--color-accent);
   font-weight: 600;
 }

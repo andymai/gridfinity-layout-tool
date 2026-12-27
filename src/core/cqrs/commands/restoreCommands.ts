@@ -32,6 +32,7 @@ export type RestoreLayoutCommand = BaseCommand<
   {
     readonly layout: Layout;
     readonly direction: 'undo' | 'redo';
+    readonly step?: number;
     readonly selection?: SelectionSnapshot;
     readonly halfGridMode?: boolean;
   }

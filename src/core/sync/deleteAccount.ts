@@ -1,4 +1,6 @@
-import { deleteAccount as apiDeleteAccount } from './session/sessionApi';
+import { deleteAccount as apiDeleteAccount, UnansweredDeletionError } from './session/sessionApi';
+import { isSameSession } from './session/pendingSignOut';
+import { useSessionStore } from './session/useSession';
 import { stop as stopEngine } from './engine';
 import { clearAll as clearOutbox } from './outbox';
 import { clearLastSignedInUserId } from './lastSignedInUser';
@@ -22,7 +24,12 @@ interface DeleteAccountContext {
 export type DeleteAccountResult =
   | { status: 'deleted' }
   | { status: 'cancelled' }
-  | { status: 'error'; message: string };
+  | {
+      status: 'error';
+      message: string;
+      /** Set without an answer of the server: until then, it can still be at work. */
+      mayRunUntil?: number;
+    };
 
 /**
  * Permanently delete the signed-in account. Cloud data (sessions,
@@ -38,23 +45,32 @@ export type DeleteAccountResult =
  * userId is permanently gone — silent re-claim has nothing to match.
  */
 export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<DeleteAccountResult> {
+  const { user } = useSessionStore.getState();
+  // Another tab can sign in as somebody else at any wait below.
+  const isStillTheirs = (): boolean => isSameSession(useSessionStore.getState().user, user);
+
   const localCount = await countLocalItems(ctx.adapters);
   const choice = await ctx.promptConfirm({ localCount });
-  if (choice !== 'confirm') return { status: 'cancelled' };
+  if (choice !== 'confirm' || !isStillTheirs()) return { status: 'cancelled' };
 
   await stopEngine();
+  if (!isStillTheirs()) return { status: 'error', message: 'Another sign-in came first' };
   await clearOutbox();
 
   try {
-    await apiDeleteAccount();
+    await apiDeleteAccount(user ?? undefined);
   } catch (error) {
     return {
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
+      ...(error instanceof UnansweredDeletionError && { mayRunUntil: error.mayRunUntil }),
     };
   }
 
-  clearLastSignedInUserId();
-  ctx.onAnonymous();
+  // Another tab can also have met the end of the session already.
+  if (useSessionStore.getState().user === null || isStillTheirs()) {
+    clearLastSignedInUserId();
+    ctx.onAnonymous();
+  }
   return { status: 'deleted' };
 }

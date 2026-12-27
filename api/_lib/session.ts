@@ -4,6 +4,7 @@ import { getRedis } from './rateLimit.js';
 import { ErrorCode, sendError, serviceUnavailable } from './shared.js';
 import { logger } from './logger.js';
 import { sessionKey, userSessionsKey } from './redisKeys.js';
+import { execPipeline } from './redisPipeline.js';
 import { readSessionCookie } from './cookies.js';
 import type { AuthProvider } from './userId.js';
 
@@ -54,16 +55,9 @@ export async function createSession(
   const pipeline = redis.pipeline();
   pipeline.set(sessionKey(token), JSON.stringify(record), 'EX', SESSION_TTL_SECONDS);
   pipeline.sadd(userSessionsKey(record.userId), token);
-  const results = await pipeline.exec();
-  // ioredis returns null on connection-level failure; throw so the caller
-  // (the OAuth callback handler) can surface a 503 instead of returning a
-  // session cookie that points to nothing.
-  if (results === null) {
-    throw new Error('Session pipeline failed: redis connection lost');
-  }
-  for (const [err] of results) {
-    if (err) throw err;
-  }
+  // The throw lets the OAuth callback handler surface a 503 instead of
+  // returning a session cookie that points to nothing.
+  await execPipeline(pipeline, 'Session pipeline failed');
 }
 
 /**
@@ -102,6 +96,26 @@ export async function readSession(redis: Redis, token: string): Promise<SessionR
   if (!parsed) return null;
   if (parsed.expiresAt < Date.now()) return null;
   return parsed;
+}
+
+interface NamedSession {
+  userId: string;
+  signedInAt?: number;
+}
+
+/** The session that a body `{ userId, signedInAt }` names. Null for a client that names none. */
+export function namedSession(body: unknown): NamedSession | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const { userId, signedInAt } = body as { userId?: unknown; signedInAt?: unknown };
+  if (typeof userId !== 'string') return null;
+  return typeof signedInAt === 'number' ? { userId, signedInAt } : { userId };
+}
+
+export function isSameSession(record: SessionRecord, named: NamedSession): boolean {
+  return (
+    record.userId === named.userId &&
+    (named.signedInAt === undefined || record.createdAt === named.signedInAt)
+  );
 }
 
 /** The session behind the request's cookie, or null when there is none or Redis is unavailable. */

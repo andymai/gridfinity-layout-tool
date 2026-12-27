@@ -1,21 +1,5 @@
 // @vitest-environment node
-/**
- * Enabling a lid must not reshape the bin's stacking lip.
- *
- * `lid.relieveInterior` cuts the lid's seating envelope out of the cavity as a
- * ring whose top is the wall top. The lip reaches its deepest exactly there —
- * `LIP_TAPER_WIDTH` in from the outer face, a small taper further than the
- * `LIP_BIG_TAPER` line it holds higher up — so a ring started on the shallower
- * plane cuts through the lip's angled support and leaves its underside a flat
- * annulus at the wall top: a 90° overhang no printer can bridge (#4146).
- *
- * Nothing else sees it. Both bins are watertight, identically sized, and their
- * triangle counts differ by the handful the ring's own faces contribute. So
- * this states the lip as a DELTA against the same bin with the lid off, where
- * the lid is the only variable and no threshold has to be chosen.
- *
- *   pnpm run test:run src/features/generation/worker/generators/lipSupportUnderLid.kernel
- */
+/** Enabling a lid must not reshape the bin's stacking lip: see `lipInsetAtWallTopMm` in `lidKeepout.ts`. */
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { BinParams } from '@/shared/types/bin';
@@ -72,10 +56,14 @@ function rimUnderside(mesh: MeshData, params: BinParams, radii: readonly number[
   });
 }
 
+/** How far the lip reaches into the cavity at the wall top, where it is deepest. */
+const LIP_REACH_MM =
+  GRIDFINITY_SPEC.LIP_SMALL_TAPER + GRIDFINITY_SPEC.LIP_BIG_TAPER - BIN.wallThickness;
+
 describe('stacking lip under a lid', () => {
-  // Spans the band between the two candidate lip planes (0.7mm and 1.4mm in),
+  // Spans the band between the two candidate lip planes, a small taper apart,
   // which is the material a ring on the shallower plane removes.
-  const RADII = [1.2, 1.0, 0.8] as const;
+  const RADII = [0.25, 0.5, 0.75].map((f) => LIP_REACH_MM - f * GRIDFINITY_SPEC.LIP_SMALL_TAPER);
 
   it('leaves the angled support identical to a bin with no lid', () => {
     const plain = rimUnderside(generateBin(BIN), BIN, RADII);
@@ -108,7 +96,7 @@ describe('stacking lip under a lid', () => {
     const ring = lidKeepoutRing(0, 0, params.wallThickness);
 
     // On the divider line, one ring width inboard of the wall: inside the band.
-    const y = innerHalfD - (1.4 + ring.width / 2);
+    const y = innerHalfD - (LIP_REACH_MM + ring.width / 2);
     const top = Math.max(...verticalSolidSpans(mesh, 0, y).map(([, hi]) => hi));
     expect(top).toBeLessThanOrEqual(wallTopZ - ring.depthBelowWallTop + 0.05);
 

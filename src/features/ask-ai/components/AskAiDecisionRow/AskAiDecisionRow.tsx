@@ -76,7 +76,7 @@ export function AskAiDecisionRow({
       ...(stored.decided === 'created' ? { created: true } : {}),
     });
   const step = undoStepOf(callId);
-  const layoutOnTop = useHistoryStore((s) => step !== undefined && s.past.at(-1)?.layout === step);
+  const layoutOnTop = useHistoryStore((s) => step !== undefined && s.past.at(-1)?.step === step);
   // A design change is on top of the designer's own history, in that design;
   // an appearance change, while the settings still hold what it wrote.
   const owner = decision?.tool === undefined ? undefined : changeOwnerOf(decision.tool);

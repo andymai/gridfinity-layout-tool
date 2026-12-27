@@ -27,6 +27,8 @@ export interface ContextMenuState {
 
 export type LayerViewMode = 'focus' | 'stack' | 'all';
 
+export type RightPanelTab = 'inspector' | 'history';
+
 interface ViewState {
   zoom: number;
 
@@ -54,6 +56,7 @@ interface ViewState {
   rightPanelYielded: boolean;
   /** The right panel shows beside the dock that holds its place. */
   rightPanelPeek: boolean;
+  rightPanelTab: RightPanelTab;
 
   contextMenu: ContextMenuState | null;
 
@@ -96,6 +99,9 @@ interface ViewActions {
   setLeftPanelRoom: (room: number | null) => void;
   /** A dock takes or gives back the right panel's place; either way the panel starts hidden beside it. */
   setRightPanelYielded: (yielded: boolean) => void;
+  setRightPanelTab: (tab: RightPanelTab) => void;
+  /** Shows the right panel, also beside a dock in its place, on its inspector tab. */
+  showInspector: () => void;
 
   // Context menu (backwards compatible - accepts single ID or array)
   showContextMenu: (
@@ -141,6 +147,7 @@ export const INITIAL_VIEW_STATE = {
   leftPanelRoom: null,
   rightPanelYielded: false,
   rightPanelPeek: false,
+  rightPanelTab: 'inspector' as RightPanelTab,
   contextMenu: null as ContextMenuState | null,
   highlightedCategoryId: null as CategoryId | null,
   highlightedRowLabel: null as number | null,
@@ -164,6 +171,16 @@ export const INITIAL_VIEW_STATE = {
 export const leftPanelHidden = (
   state: Pick<ViewState, 'leftPanelCollapsed' | 'leftPanelYielded' | 'leftPanelPeek'>
 ): boolean => (state.leftPanelYielded ? !state.leftPanelPeek : state.leftPanelCollapsed);
+
+/** The right panel does not show: by the reader's own setting, or for a dock in its place. */
+export const rightPanelHidden = (
+  state: Pick<ViewState, 'rightPanelCollapsed' | 'rightPanelYielded' | 'rightPanelPeek'>
+): boolean => (state.rightPanelYielded ? !state.rightPanelPeek : state.rightPanelCollapsed);
+
+/** The right panel does not show the inspector: it is hidden, or it shows the history. */
+export const inspectorHidden = (
+  state: Parameters<typeof rightPanelHidden>[0] & Pick<ViewState, 'rightPanelTab'>
+): boolean => rightPanelHidden(state) || state.rightPanelTab !== 'inspector';
 
 export const useViewStore = create<ViewStore>((set) => ({
   ...INITIAL_VIEW_STATE,
@@ -215,6 +232,14 @@ export const useViewStore = create<ViewStore>((set) => ({
   setLeftPanelRoom: (room) => set({ leftPanelRoom: room }),
 
   setRightPanelYielded: (yielded) => set({ rightPanelYielded: yielded, rightPanelPeek: false }),
+
+  setRightPanelTab: (tab) => set({ rightPanelTab: tab }),
+
+  showInspector: () =>
+    set((state) => ({
+      rightPanelTab: 'inspector',
+      ...(state.rightPanelYielded ? { rightPanelPeek: true } : { rightPanelCollapsed: false }),
+    })),
 
   // Context menu actions
   showContextMenu: (binIdsOrId, position, source = 'grid') => {

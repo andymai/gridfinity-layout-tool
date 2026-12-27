@@ -1,10 +1,15 @@
-import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { BinContextMenu } from './BinContextMenu';
 import { resetAllStores, createTestBin } from '@/test/testUtils';
 import { STAGING_ID } from '@/core/constants';
 import { gridUnits, heightUnits, layerId } from '@/core/types';
 import { useLayoutStore } from '@/core/store/layout';
+import { useMobileStore, useSelectionStore, useViewStore } from '@/core/store';
+
+const PHONE = 390;
+const TABLET = 800;
+const DESKTOP = 1280;
 
 const designSection = vi.hoisted(() => ({ loads: true }));
 
@@ -22,7 +27,11 @@ vi.mock('@/shared/components/ContextMenu', () => ({
   ContextMenuContainer: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="context-menu">{children}</div>
   ),
-  ContextMenuItem: ({ label }: { label: string }) => <div data-testid="menu-item">{label}</div>,
+  ContextMenuItem: ({ label, onClick }: { label: string; onClick: () => void }) => (
+    <button data-testid="menu-item" onClick={onClick}>
+      {label}
+    </button>
+  ),
   ContextMenuDivider: () => <div data-testid="divider" />,
 }));
 
@@ -30,8 +39,8 @@ vi.mock('@/shared/hooks/useContextMenu', () => ({
   useContextMenu: () => ({ menuRef: { current: null } }),
 }));
 
-vi.mock('@/shared/hooks', () => ({
-  useResponsive: () => ({ isDesktop: false, isMobile: true }),
+vi.mock('@/shared/hooks', async () => ({
+  ...(await vi.importActual<object>('@/shared/hooks/useResponsive')),
   useExpandToFit: () => ({ expandToFit: vi.fn(), expandBins: vi.fn(), canExpand: true }),
 }));
 
@@ -63,6 +72,11 @@ describe('BinContextMenu', () => {
   beforeEach(() => {
     resetAllStores();
     vi.clearAllMocks();
+    vi.stubGlobal('innerWidth', PHONE);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('shows a layer stored at a fraction to two places in the layer picker', () => {
@@ -168,6 +182,73 @@ describe('BinContextMenu', () => {
       render(<BinContextMenu bin={bin} position={{ x: 0, y: 0 }} onClose={vi.fn()} />);
       expect(screen.queryByText('mobile.binMenu.rotate')).not.toBeInTheDocument();
       expect(screen.queryByText('mobile.binMenu.expandToFit')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('edit properties', () => {
+    function editAt(width: number): void {
+      vi.stubGlobal('innerWidth', width);
+      const bin = createTestBin();
+      const onClose = vi.fn();
+      render(<BinContextMenu bin={bin} position={{ x: 0, y: 0 }} onClose={onClose} />);
+      fireEvent.click(screen.getByText('mobile.binMenu.editProperties'));
+      expect(useSelectionStore.getState().selectedBinIds).toEqual([bin.id]);
+      expect(onClose).toHaveBeenCalledOnce();
+    }
+
+    it('opens the inspector sheet on a phone', () => {
+      useViewStore.setState({ rightPanelCollapsed: true });
+      editAt(PHONE);
+      expect(useMobileStore.getState().activeMobilePanel).toBe('inspector');
+      expect(useViewStore.getState().rightPanelCollapsed).toBe(true);
+    });
+
+    it('keeps an open inspector sheet open on a phone', () => {
+      useMobileStore.setState({ activeMobilePanel: 'inspector' });
+      editAt(PHONE);
+      expect(useMobileStore.getState().activeMobilePanel).toBe('inspector');
+    });
+
+    it.each([TABLET, DESKTOP])('shows the hidden right panel at %i px', (width) => {
+      useViewStore.setState({ rightPanelCollapsed: true });
+      editAt(width);
+      expect(useViewStore.getState().rightPanelCollapsed).toBe(false);
+      expect(useMobileStore.getState().activeMobilePanel).toBeNull();
+    });
+
+    it.each([
+      { width: TABLET, hidden: true },
+      { width: TABLET, hidden: false },
+      { width: DESKTOP, hidden: true },
+      { width: DESKTOP, hidden: false },
+    ])('leaves the history tab at $width px (panel hidden: $hidden)', ({ width, hidden }) => {
+      useViewStore.setState({ rightPanelCollapsed: hidden, rightPanelTab: 'history' });
+      editAt(width);
+      expect(useViewStore.getState()).toMatchObject({
+        rightPanelCollapsed: false,
+        rightPanelTab: 'inspector',
+      });
+    });
+
+    it('is not offered on a desktop when the inspector already shows', () => {
+      vi.stubGlobal('innerWidth', DESKTOP);
+      render(<BinContextMenu bin={createTestBin()} position={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+      expect(screen.queryByText('mobile.binMenu.editProperties')).not.toBeInTheDocument();
+    });
+
+    it('keeps an open right panel open on a tablet', () => {
+      editAt(TABLET);
+      expect(useViewStore.getState().rightPanelCollapsed).toBe(false);
+      expect(useMobileStore.getState().activeMobilePanel).toBeNull();
+    });
+
+    it('shows the right panel beside a dock on a desktop', () => {
+      useViewStore.setState({ rightPanelCollapsed: true, rightPanelYielded: true });
+      editAt(DESKTOP);
+      expect(useViewStore.getState()).toMatchObject({
+        rightPanelCollapsed: true,
+        rightPanelPeek: true,
+      });
     });
   });
 });

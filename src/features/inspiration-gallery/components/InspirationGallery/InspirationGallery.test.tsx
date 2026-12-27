@@ -1,10 +1,14 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { InspirationGallery } from '.';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useMobileStore } from '@/core/store/mobile';
 import { useToastStore } from '@/core/store/toast';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { useLayoutStore } from '@/core/store/layout';
+import { useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { InspirationLayout } from '../../types';
 import { expectModalHoldsKeyboard } from '@/test/modalKeyboard';
 
@@ -486,6 +490,26 @@ describe('InspirationGallery', () => {
       });
     });
 
+    it('adds no copy to the library before it may leave an edited shared layout', async () => {
+      onTestFinished(resetAllStores);
+      const layout = createTestLayout({ name: 'Bench' });
+      useSharedPreviewStore.getState().setSharedLayoutPreview(layout, 'Bench');
+      const edited = { ...layout, name: 'Mine' };
+      useLayoutStore.setState({ activeLayoutId: SHARED_PREVIEW_ID, layout: edited });
+      const onClose = vi.fn();
+      render(<InspirationGallery isOpen onClose={onClose} />);
+      fireEvent.click(screen.getByTestId('layout-card-workshop-1'));
+
+      for (const leave of [false, true]) {
+        fireEvent.click(await screen.findByTestId('preview-use'));
+        const { leaveQuestion } = useSharedPreviewStore.getState();
+        expect(mockImportLayoutFromJSON).not.toHaveBeenCalled();
+        await act(async () => leaveQuestion?.(leave));
+        expect(onClose).toHaveBeenCalledTimes(leave ? 1 : 0);
+      }
+      expect(mockImportLayoutFromJSON).toHaveBeenCalledOnce();
+    });
+
     it('shows success toast on successful import', async () => {
       render(<InspirationGallery {...defaultProps} />);
 
@@ -607,7 +631,9 @@ describe('InspirationGallery', () => {
       // Click workshop filter
       fireEvent.click(screen.getByText('Workshop (2)'));
 
-      expect(mockTrackEvent).toHaveBeenCalledWith('ui.featureUsed', expect.any(Object));
+      expect(mockTrackEvent).toHaveBeenCalledWith('ui.featureUsed', {
+        feature: 'gallery_filter_workshop',
+      });
     });
 
     it('tracks template_preview when layout card is clicked', () => {
@@ -617,7 +643,9 @@ describe('InspirationGallery', () => {
       // Click a layout card to preview it
       fireEvent.click(screen.getByTestId('layout-card-workshop-1'));
 
-      expect(mockTrackEvent).toHaveBeenCalledWith('ui.featureUsed', expect.any(Object));
+      expect(mockTrackEvent).toHaveBeenCalledWith('ui.featureUsed', {
+        feature: 'template_preview_workshop-1',
+      });
     });
 
     it('tracks template_applied when layout is used', async () => {
@@ -632,7 +660,9 @@ describe('InspirationGallery', () => {
       fireEvent.click(useButton);
 
       await waitFor(() => {
-        expect(mockTrackEvent).toHaveBeenCalledWith('ui.templateApplied', expect.any(Object));
+        expect(mockTrackEvent).toHaveBeenCalledWith('ui.templateApplied', {
+          templateId: 'workshop-1',
+        });
       });
     });
   });

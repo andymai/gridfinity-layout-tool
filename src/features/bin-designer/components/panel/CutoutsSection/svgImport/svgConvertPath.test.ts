@@ -229,6 +229,25 @@ describe('convertPath subpaths and fill rules', () => {
     expect(specs?.length).toBeGreaterThan(0);
   });
 
+  it('nests many rings that are all inside each other quickly', () => {
+    const d = Array.from({ length: 1000 }, (_, i) => {
+      const r = 49 - i * 0.045;
+      return `M ${50 - r} 50 A ${r} ${r} 0 1 0 ${50 + r} 50 A ${r} ${r} 0 1 0 ${50 - r} 50 Z`;
+    }).join(' ');
+    const start = cpuTimeMs();
+    const specs = convertPath(withRule(d, 'evenodd'), IDENTITY, VIEW_BOX);
+    expect(cpuTimeMs() - start).toBeLessThan(timeBudget(3000));
+    expect(specs).toHaveLength(500);
+    expect(specs?.every((s) => s.holes?.length === 1)).toBe(true);
+  });
+
+  it('counts every ring around a subpath when two of them cross', () => {
+    const d = 'M 0 0 H 60 V 60 H 0 Z M 30 10 H 80 V 50 H 30 Z M 40 20 H 50 V 40 H 40 Z';
+    const specs = convertPath(withRule(d, 'evenodd'), IDENTITY, VIEW_BOX);
+    expect(specs).toHaveLength(3);
+    expect(specs?.every((s) => s.holes === undefined)).toBe(true);
+  });
+
   // Windings +, +, -, -: filled 1, 2, 1, then 0 in the middle.
   it('keeps the centre of nested rings whose winding comes back to zero', () => {
     const cw = (a: number, b: number) => `M ${a} ${a} L ${b} ${a} L ${b} ${b} L ${a} ${b} Z`;

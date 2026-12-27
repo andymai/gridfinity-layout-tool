@@ -86,12 +86,12 @@ export function offsetClosedPolygon(points: readonly Pt[], d: number): Pt[] {
   const n = points.length;
   if (n < 3 || d === 0) return points.map((p) => ({ x: p.x, y: p.y }));
 
-  const sign = signedArea(points) >= 0 ? 1 : -1;
-  const a0 = polygonArea(points);
+  const area = signedArea(points);
+  const sign = area >= 0 ? 1 : -1;
   const out = offsetWithSign(points, d, sign);
   // Safety net against coordinate-handedness surprises: if the chosen sign
   // shrank the polygon, redo with the opposite sign so the offset is outward.
-  if (polygonArea(out) < a0) return offsetWithSign(points, d, -sign);
+  if (polygonArea(out) < Math.abs(area)) return offsetWithSign(points, d, -sign);
   return out;
 }
 

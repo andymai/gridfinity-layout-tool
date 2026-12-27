@@ -687,8 +687,8 @@ export function BaseSection() {
         )}
         {/* Corner rounding is zeroed whenever an outline is active (the shape
             carries its own corners), so show the control only for an unshaped
-            plate — including while stacking, where a radius now shapes the
-            stacked tiles (#3113) rather than being stripped. */}
+            plate — including while stacking, where a radius shapes the
+            stacked tiles. */}
         {!outlineActive && (
           <div className="border-t border-stroke-subtle pt-3">
             <CornerRadiusControl

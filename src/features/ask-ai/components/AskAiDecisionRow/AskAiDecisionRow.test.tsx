@@ -103,11 +103,20 @@ describe('AskAiDecisionRow', () => {
     expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
   });
 
+  it('keeps Undo when a late effect of an earlier edit reaches the layout that it restores', () => {
+    useHistoryStore.getState().push(layout, 'layout.applyChangeSet');
+    useAskAiDecisions.getState().record('toolu_a', applied, useHistoryStore.getState().past.at(-1));
+    render(<AskAiDecisionRow callId="toolu_a" />);
+    act(() => useHistoryStore.getState().amendPast((before) => ({ ...before, name: 'Late' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(useLayoutStore.getState().layout.name).toBe('Late');
+  });
+
   it('lets go of the undo steps of the rows that it drops', () => {
     useHistoryStore.getState().push(layout, 'layout.applyChangeSet');
     const step = useHistoryStore.getState().past.at(-1);
     useAskAiDecisions.getState().record('toolu_first', applied, step);
-    expect(undoStepOf('toolu_first')).toBe(layout);
+    expect(undoStepOf('toolu_first')).toBe(step?.step);
     for (let i = 0; i < 40; i++) {
       useAskAiDecisions.getState().record(`toolu_${i}`, { outcome: 'declined', summary: 'x' });
     }

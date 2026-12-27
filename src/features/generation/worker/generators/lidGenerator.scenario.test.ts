@@ -13,6 +13,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import {
   assertStructurallyValid,
+  assertWatertight,
   boundingBox,
   meshVolume,
   verticalSolidSpans,
@@ -24,6 +25,7 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import {
   LID_FIT_CLEARANCE,
   LID_MAGNETIC_EXTRA_CLEARANCE,
+  LID_TOP_THICKNESS_MAX_MM,
   lidWallBottomZ,
   resolveLidCavityExtraMm,
 } from '@/shared/types/bin';
@@ -210,6 +212,24 @@ describe('lid generation and export scenarios', () => {
     expect(b.maxX - b.minX).toBeCloseTo(a.maxX - a.minX, 6);
   });
 
+  it('builds the thickest plate as one closed lid under the same top face', async () => {
+    const { generateLid } = await import('./lidOrchestrator');
+    const dims = { width: 2, depth: 2, height: 3 } as const;
+    const thin = generateLid(makeParams({ topThicknessMm: 0.8 }, dims));
+    const thickest = generateLid(makeParams({ topThicknessMm: LID_TOP_THICKNESS_MAX_MM }, dims));
+    if (!thin || !thickest) throw new Error('expected both lids to build');
+    assertStructurallyValid(thickest, 'lid with the thickest plate');
+    assertWatertight(thickest, 'lid with the thickest plate');
+
+    const a = boundingBox(thin.vertices);
+    const b = boundingBox(thickest.vertices);
+    expect(b.maxZ).toBeCloseTo(a.maxZ, 6);
+    expect(a.minZ - b.minZ).toBeCloseTo(LID_TOP_THICKNESS_MAX_MM - 0.8, 3);
+    const plate = verticalSolidSpans(thickest, 5.3, 3.7);
+    expect(plate).toHaveLength(1);
+    expect(plate[0][1] - plate[0][0]).toBeCloseTo(LID_TOP_THICKNESS_MAX_MM, 3);
+  });
+
   // The plate is built downward from the top face (Z ∈ [-plate, 0]) while the
   // bin's lip enters the cavity from below and tops out at `anchorZ`. If the
   // plate ever reaches past the anchor it fills the lip's space and the lid
@@ -394,7 +414,7 @@ describe('lid generation and export scenarios', () => {
       expect(l.maxZ).toBeCloseTo(LIP_EDGE_Z, 3);
     });
 
-    it('is a near-no-op at 1x1, where the grid is already a single pocket', async () => {
+    it('changes nothing at 1x1, where the grid is already a single pocket', async () => {
       const { generateLid } = await import('./lidOrchestrator');
       const one = { width: 1, depth: 1, height: 2 } as const;
       const grid = generateLid(makeParams({ stackableTop: true }, one));
@@ -411,6 +431,7 @@ describe('lid generation and export scenarios', () => {
       expect(l.minY).toBeCloseTo(g.minY, 1);
       expect(l.maxY).toBeCloseTo(g.maxY, 1);
       expect(l.maxZ).toBeCloseTo(g.maxZ, 0);
+      expect(meshVolume(lipOnly!)).toBeCloseTo(meshVolume(grid!), 2);
     });
 
     it('follows the polygon outline on a cellMask lid', async () => {
@@ -544,8 +565,7 @@ describe('lid generation and export scenarios', () => {
         for (let dy = -0.3; dy <= 0.3; dy += 0.15) m = Math.max(m, crestZ(mesh, x + dx, y + dy));
       return m;
     };
-    // Near-zero-area triangles are the sliver signature the dropped pocket growth
-    // used to fight; the land inset must keep them away on its own.
+    // Near-zero-area triangles are slivers on the lands between the pockets.
     const sliverCount = (mesh: { vertices: Float32Array; indices: Uint32Array }) => {
       const { vertices, indices } = mesh;
       let n = 0;
@@ -615,10 +635,9 @@ describe('lid generation and export scenarios', () => {
     });
 
     it('leaves no sliver triangles and a genuine hole per pocket (probe discriminates)', async () => {
-      // The standalone plate is only the grid, so this isolates its geometry.
-      // Dropping the pocket growth removed the sliver fix, so the land must keep
-      // slivers away on its own; and the crest probe must distinguish a solid land
-      // from an open pocket, or the flush assertions above would prove nothing.
+      // The standalone plate is only the grid, so this isolates its geometry. The
+      // crest probe must distinguish a solid land from an open pocket, or the
+      // flush assertions above would prove nothing.
       const { generateStackPlate } = await import('./lidOrchestrator');
       const plate = generateStackPlate(
         makeParams(

@@ -76,20 +76,22 @@ export const lipTip: ScenarioCase[] = [
       },
     })
   ),
-  defineScenario('lip-tip #4119', 'flat peak reaches an O-shape hole ring', {
-    assert: 'structural',
-    params: {
-      width: 3,
-      depth: 3,
-      height: HEIGHT,
-      cellMask: O_SHAPE_MASK,
-      base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true, lipTip: 'flat' },
-    },
-    customAssert: (result) => {
-      const bb = boundingBox(result.vertices);
-      const [min, max] = DROP_BANDS.flat;
-      expect(NOMINAL_PEAK_Z - bb.maxZ).toBeGreaterThan(min);
-      expect(NOMINAL_PEAK_Z - bb.maxZ).toBeLessThan(max);
-    },
-  }),
+  ...TIPS.map((tip) =>
+    defineScenario('lip-tip #4119', `${tip} peak reaches an O-shape hole ring`, {
+      assert: 'structural',
+      params: {
+        width: 3,
+        depth: 3,
+        height: HEIGHT,
+        cellMask: O_SHAPE_MASK,
+        base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true, lipTip: tip },
+      },
+      customAssert: (result) => {
+        const bb = boundingBox(result.vertices);
+        const [min, max] = DROP_BANDS[tip];
+        expect(NOMINAL_PEAK_Z - bb.maxZ).toBeGreaterThan(min);
+        expect(NOMINAL_PEAK_Z - bb.maxZ).toBeLessThan(max);
+      },
+    })
+  ),
 ];

@@ -431,11 +431,7 @@ describe('PlacementLayer', () => {
       const { container } = render(<Harness />);
       pointer('pointerMove', layer(container), { x: 3, y: 1 });
       pointer('pointerUp', layer(container), { x: 3, y: 1 });
-      const top = useHistoryStore.getState().past.at(-1);
-      if (top === undefined) throw new Error('the link made no history step');
-      useHistoryStore.setState((h) => ({
-        past: [...h.past, { ...top, layout: { ...useLayoutStore.getState().layout } }],
-      }));
+      useHistoryStore.getState().push(useLayoutStore.getState().layout);
       const steps = useHistoryStore.getState().past.length;
       act(() => void useToastStore.getState().toasts.at(-1)?.action?.onClick());
       expect(useHistoryStore.getState().past).toHaveLength(steps);

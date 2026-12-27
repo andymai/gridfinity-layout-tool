@@ -55,12 +55,36 @@ vi.mock('./tdx', () => {
   return { loadNavlib: (): Promise<unknown> => Promise.resolve(FakeNavlib) };
 });
 
-import { buildClient, guardCall, guardRead, startNavlib, stopNavlib } from './navlibClient';
+import {
+  buildClient,
+  guardCall,
+  guardRead,
+  probeDriver,
+  startNavlib,
+  stopNavlib,
+} from './navlibClient';
 
 type AnyFn = (arg?: unknown) => unknown;
 
 const reportedProperties = (): string[] =>
   captureException.mock.calls.map((call) => (call[1] as { property: string }).property).sort();
+
+describe('probeDriver', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('finds the driver in a browser without AbortSignal.timeout', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('AbortSignal', {});
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(Response.json({ port: 8181 })))
+    );
+    expect(await probeDriver()).toBe(true);
+  });
+});
 
 describe('navlib wire-boundary guards', () => {
   beforeEach(() => {

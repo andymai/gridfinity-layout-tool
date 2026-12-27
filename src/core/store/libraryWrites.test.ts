@@ -17,7 +17,7 @@ import * as indexedDb from '@/core/storage/backends/indexedDB';
 import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { layoutId } from '@/core/types';
-import type { LayoutEntry, LayoutLibrary } from '@/core/types';
+import type { LayoutEntry, LayoutFolder, LayoutLibrary } from '@/core/types';
 
 function withAuthor(library: LayoutLibrary, authorName: string): LayoutLibrary {
   return { ...library, settings: { ...library.settings, authorName } };
@@ -127,6 +127,35 @@ describe('writeLibrary', () => {
       ['closed', 2],
       ['copy', 2],
     ]);
+  });
+
+  it('moves the open layout to the folder that the written library has it in', async () => {
+    const folder = (id: string, parentId: string | null): LayoutFolder => ({
+      id,
+      name: id,
+      parentId,
+      createdAt: 1,
+      modifiedAt: 1,
+    });
+    const open: LayoutEntry = {
+      id: layoutId('open'),
+      name: 'open',
+      createdAt: 1,
+      modifiedAt: 1,
+      preview: computePreview(createTestLayout()),
+      folderId: 'study',
+    };
+    const { library, setLibrary } = useLibraryStore.getState();
+    const house = folder('house', null);
+    setLibrary({ ...library, entries: [open], folders: [house, folder('study', 'house')] });
+    useLayoutStore.setState({ activeLayoutId: open.id });
+
+    const lifted = { ...open, modifiedAt: 2, folderId: 'house' };
+    await writeLibrary((held) =>
+      Promise.resolve(ok({ library: { ...held, entries: [lifted], folders: [house] } }))
+    );
+
+    expect(useLibraryStore.getState().library.entries).toEqual([{ ...open, folderId: 'house' }]);
   });
 
   it('leaves the store as it is when the write fails', async () => {

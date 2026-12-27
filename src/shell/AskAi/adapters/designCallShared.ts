@@ -2,7 +2,6 @@ import { isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import { listDesigns, useDesignerStore } from '@/features/bin-designer';
-import type { Layout } from '@/core/types';
 
 // What the design and pocket changes share: the open design, its identity and the Undo records.
 
@@ -66,7 +65,7 @@ export interface DesignUndo {
   /** The design before the change, which the designer's top undo entry holds while it is on top. */
   readonly paramsBefore: unknown;
   /** The layout undo step of the linked-bin resize, when one ran. */
-  readonly layoutStep: Layout | null;
+  readonly layoutStep: number | null;
 }
 
 export const undos = new Map<string, DesignUndo>();

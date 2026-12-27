@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { err, OK } from '@/core/result';
 import { getStaticTranslation } from '@/i18n';
 import {
@@ -19,6 +19,7 @@ const target: UrlTarget = {
 };
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -157,6 +158,44 @@ describe('sendToUrl', () => {
 
     expect(await sendToUrl(new Blob(['x']), 'a.stl', target)).toEqual(err({ reason: 'timeout' }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  describe('in a browser without AbortSignal.timeout', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.stubGlobal('AbortSignal', {});
+    });
+
+    it('sends the file', async () => {
+      const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 200 })));
+      vi.stubGlobal('fetch', fetchMock);
+
+      expect(await sendToUrl(new Blob(['x']), 'a.stl', target)).toEqual(OK);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports a timeout, which it can only tell from the signal', async () => {
+      const fetchMock = vi.fn(
+        (_url: URL, { signal }: { signal: AbortSignal }) =>
+          new Promise<Response>((_resolve, reject) => {
+            signal.addEventListener('abort', () => reject(new DOMException('', 'AbortError')));
+          })
+      );
+      vi.stubGlobal('fetch', fetchMock);
+
+      const sent = sendToUrl(new Blob(['x']), 'a.stl', target);
+      await vi.runAllTimersAsync();
+      expect(await sent).toEqual(err({ reason: 'timeout' }));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('still probes a server that cannot be reached', async () => {
+      const fetchMock = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
+      vi.stubGlobal('fetch', fetchMock);
+
+      expect(await sendToUrl(new Blob(['x']), 'a.stl', target)).toEqual(err({ reason: 'network' }));
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('calls it CORS when the server answers a no-cors probe', async () => {

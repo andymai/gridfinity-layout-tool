@@ -203,7 +203,7 @@ export function usePlacementActions(): PlacementActions {
       if (!isOk(linked)) return false;
       endPlacement();
       useSelectionStore.getState().setSelectedBins([binId]);
-      const step = useHistoryStore.getState().past.at(-1)?.layout;
+      const step = useHistoryStore.getState().past.at(-1)?.step;
       // Other people edit a shared layout too, so its Undo stays with the keys.
       const undo =
         step === undefined || getCollabMode().isCollaborative
@@ -213,7 +213,7 @@ export function usePlacementActions(): PlacementActions {
                 label: t('common.undo'),
                 onClick: () => {
                   const history = useHistoryStore.getState();
-                  if (history.past.at(-1)?.layout === step) history.undo();
+                  if (history.past.at(-1)?.step === step) history.undo();
                 },
               },
             };

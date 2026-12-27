@@ -173,6 +173,13 @@ describe('change outcomes', () => {
       ]);
     });
 
+    it('counts an Undo of a step whose layout got a late effect of an earlier edit', () => {
+      applyLayout();
+      useHistoryStore.getState().amendPast((layout) => ({ ...layout, name: 'Late' }));
+      undoTop();
+      expect(sent().at(-1)).toMatchObject({ outcome: 'undone' });
+    });
+
     it('counts an Undo after the decision rows dropped the change', () => {
       const { call } = applyLayout();
       for (let i = 0; i < 40; i++) {

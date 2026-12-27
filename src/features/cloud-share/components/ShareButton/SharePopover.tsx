@@ -128,8 +128,8 @@ export function SharePopover({ buttonRef, cloudShare }: SharePopoverProps) {
   }, [onClose]);
 
   const handleShare = async () => {
-    const success = await share(localPermission);
-    if (success) setUrlCopied(true);
+    const linkCopied = await share(localPermission);
+    if (linkCopied) setUrlCopied(true);
   };
 
   const handleCopyUrl = async () => {

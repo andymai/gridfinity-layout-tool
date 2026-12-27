@@ -62,6 +62,7 @@ export const resource: SyncResourceConfig<LayoutEnvelope> = {
         error: validation.error.message,
         reason: validation.error.code,
         code: validation.error.code,
+        field: validation.error.field,
       };
     }
     const sizeBytes = Buffer.byteLength(JSON.stringify({ layout: validation.layout }), 'utf8');

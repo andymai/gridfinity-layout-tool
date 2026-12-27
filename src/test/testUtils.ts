@@ -42,6 +42,7 @@ import {
   useBinExampleGalleryStore,
   INITIAL_BIN_EXAMPLE_GALLERY_STATE,
 } from '@/core/store/binExampleGallery';
+import { resetUnfinishedDeletion } from '@/shell/sync/unfinishedDeletion';
 
 /**
  * Reset individual stores for tests that only need partial isolation.
@@ -142,6 +143,8 @@ export function resetAllStores(): void {
   useDrawerFitOfferStore.setState(INITIAL_DRAWER_FIT_OFFER_STATE);
 
   useBinExampleGalleryStore.setState(INITIAL_BIN_EXAMPLE_GALLERY_STATE);
+
+  resetUnfinishedDeletion();
 }
 
 /**

@@ -10,6 +10,7 @@ import {
   customShapeLock,
   dividerPatternLock,
   footLatticeLocks,
+  labelTabsLock,
   lidLock,
   raisedShapesLock,
   slideTrayLock,
@@ -109,10 +110,14 @@ describe('controlLocks', () => {
   });
 
   it('locks label tabs on a bin too short for one, before any engine reason', () => {
-    expect(locked(bin({ height: 1 }))['label.enabled']).toBe(
-      'binDesigner.labelTabsUnavailableMinHeight'
-    );
+    const tooShort = 'binDesigner.labelTabsUnavailableMinHeight';
+    expect(locked(bin({ height: 1 }))['label.enabled']).toBe(tooShort);
     expect(locked(bin({ height: 3 }))['label.enabled']).toBeUndefined();
+
+    const engineReason = labelTabsLock(bin({ style: 'slotted', height: 3 }), t);
+    expect(engineReason).toBeDefined();
+    expect(engineReason).not.toBe(tooShort);
+    expect(labelTabsLock(bin({ style: 'slotted', height: 1 }), t)).toBe(tooShort);
   });
 
   it('locks a pattern that is off on a bin too large for one, and keeps one that is on live', () => {

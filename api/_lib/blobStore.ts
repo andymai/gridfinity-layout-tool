@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { setTimeout as wait } from 'node:timers/promises';
 import { put, head, del, list, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import type { PutBlobResult, HeadBlobResult } from '@vercel/blob';
 import { logger } from './logger.js';
@@ -114,15 +115,22 @@ export async function getTaggedJson<T>(path: string): Promise<TaggedJson<T> | nu
 }
 
 /**
- * Whether the blob is what {@link putJson} writes for `value`. It reads the tag
- * only, because a read of the body leaves it in the CDN, which then serves it
- * for up to a minute after the next overwrite. The tag is the MD5 of the body,
- * but nothing documents that, so false can also mean that the tag does not tell.
+ * The one of `values` that the blob holds, as {@link putJson} writes it. It reads
+ * the tag only, because a read of the body leaves it in the CDN, which then
+ * serves it for up to a minute after the next overwrite. The tag is the MD5 of
+ * the body, but nothing documents that, so undefined can also mean that the tag
+ * does not tell.
  */
-export async function holdsJson(path: string, value: unknown): Promise<boolean> {
-  const info = await headBlob(path);
-  if (info === null) return false;
-  return info.etag === `"${createHash('md5').update(JSON.stringify(value)).digest('hex')}"`;
+export async function findHeldJson<T>(path: string, values: readonly T[]): Promise<T | undefined> {
+  const tag = (await headBlob(path))?.etag;
+  return values.find(
+    (value) => tag === `"${createHash('md5').update(JSON.stringify(value)).digest('hex')}"`
+  );
+}
+
+/** {@link findHeldJson} for one value. */
+export async function holdsJson(path: string, value: object): Promise<boolean> {
+  return (await findHeldJson(path, [value])) !== undefined;
 }
 
 /** A JSON blob with the tag of the blob that the body came from. */
@@ -227,6 +235,12 @@ export interface BlobUpload {
   readonly contentType: string;
   /** Default: false. A path that a retry can compute again needs it. */
   readonly addRandomSuffix?: boolean;
+  /**
+   * Default: false. The blob client repeats an upload whose answer got lost, and
+   * without this the store refuses the repeat. Only for a path that no other
+   * request can compute, because the caller may delete the file there.
+   */
+  readonly allowOverwrite?: boolean;
 }
 
 /**
@@ -237,8 +251,8 @@ export interface BlobUpload {
  */
 export async function putAllOrNone(uploads: readonly BlobUpload[]): Promise<string[]> {
   const results = await Promise.allSettled(
-    uploads.map(({ path, body, contentType, addRandomSuffix = false }) =>
-      put(path, body, { access: 'public', contentType, addRandomSuffix, allowOverwrite: false })
+    uploads.map(({ path, body, contentType, addRandomSuffix = false, allowOverwrite = false }) =>
+      put(path, body, { access: 'public', contentType, addRandomSuffix, allowOverwrite })
     )
   );
   const urls = results.flatMap((result) =>
@@ -247,7 +261,11 @@ export async function putAllOrNone(uploads: readonly BlobUpload[]): Promise<stri
   const failed = results.find((result) => result.status === 'rejected');
   if (failed === undefined) return urls;
 
-  await dropUploads(urls);
+  // An upload can fail after its file landed, when each answer gets lost.
+  const unanswered = uploads.flatMap(({ path, addRandomSuffix, allowOverwrite }, i) =>
+    results[i].status === 'rejected' && allowOverwrite && !addRandomSuffix ? [path] : []
+  );
+  await dropUploads([...urls, ...unanswered]);
   throw failed.reason;
 }
 
@@ -275,4 +293,90 @@ export async function firstBlobUrlUnder(prefix: string): Promise<string | null> 
  */
 export async function deleteBlob(path: string): Promise<void> {
   await del(path);
+}
+
+/**
+ * `work`, or a throw once `deadline` passes. The SDK repeats a request that got
+ * a server error for many minutes, and looks at its own abort signal only when
+ * it starts the next try.
+ */
+export async function beforeDeadline<T>(deadline: AbortSignal, work: () => Promise<T>): Promise<T> {
+  deadline.throwIfAborted();
+  const { promise: aborted, reject } = Promise.withResolvers<never>();
+  const onAbort = (): void => reject(deadline.reason as Error);
+  deadline.addEventListener('abort', onAbort, { once: true });
+  try {
+    return await Promise.race([work(), aborted]);
+  } finally {
+    deadline.removeEventListener('abort', onAbort);
+  }
+}
+
+const DELETE_BATCH_SIZE = 100;
+/** The store counts each file against its rate limit, not each request. */
+const DELETE_CONCURRENCY = 4;
+const DELETE_RETRY_PAUSE_MS = 1000;
+
+/** Runs `work` for each item, for as many at a time as the store takes deletes. */
+export async function fewAtOnce<T>(
+  items: readonly T[],
+  work: (item: T) => Promise<void>
+): Promise<void> {
+  // The workers share one iterator, so each takes the next item that is left.
+  const queue = items.values();
+  const worker = async (): Promise<void> => {
+    for (const item of queue) await work(item);
+  };
+  await Promise.all(Array.from({ length: DELETE_CONCURRENCY }, worker));
+}
+
+async function failedBatches(batches: string[][], deadline: AbortSignal): Promise<string[][]> {
+  const failed: string[][] = [];
+  await fewAtOnce(batches, async (batch) => {
+    try {
+      await beforeDeadline(deadline, () => del(batch, { abortSignal: deadline }));
+    } catch (error) {
+      logger.warn('Blob delete failed', {
+        files: batch.length,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      failed.push(batch);
+    }
+  });
+  return failed;
+}
+
+/**
+ * Deletes files by path or URL, and gives back the ones that may still be
+ * there. A batch that fails gets one more try, after a pause: the SDK repeats a
+ * server error by itself, but not a refusal for the rate limit. The store can
+ * delete a part of a batch before it fails, so its whole list comes back.
+ */
+export async function deleteBlobs(
+  targets: readonly string[],
+  deadline: AbortSignal
+): Promise<string[]> {
+  const batches: string[][] = [];
+  for (let start = 0; start < targets.length; start += DELETE_BATCH_SIZE) {
+    batches.push(targets.slice(start, start + DELETE_BATCH_SIZE));
+  }
+  const failed = await failedBatches(batches, deadline);
+  if (failed.length === 0) return [];
+  await wait(DELETE_RETRY_PAUSE_MS, undefined, { signal: deadline }).catch(() => undefined);
+  return (await failedBatches(failed, deadline)).flat();
+}
+
+/** The path of every blob whose path starts with `prefix`. */
+export async function listBlobPaths(prefix: string, deadline: AbortSignal): Promise<string[]> {
+  const paths: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const from = cursor;
+    const page = await beforeDeadline(deadline, () =>
+      list({ prefix, cursor: from, abortSignal: deadline })
+    );
+    paths.push(...page.blobs.map((blob) => blob.pathname));
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor !== undefined);
+  return paths;
 }

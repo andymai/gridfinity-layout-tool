@@ -154,11 +154,21 @@ export async function exportLayoutJSONWithDesigns(
   return ok(JSON.stringify(exportData, null, 2));
 }
 
+/** Why a link did not open, for the interface to say in the reader's language. */
+export type LinkProblem = 'malformed' | 'unsupported' | 'newer-version' | 'not-loaded';
+
+export interface LayoutImport {
+  readonly layout: Layout | null;
+  /** What the checks of the layout found, in English. */
+  readonly errors: string[];
+  readonly problem?: LinkProblem;
+}
+
 /**
  * Import layout from JSON string.
  * Regenerates all IDs to prevent collisions.
  */
-export function importLayoutJSON(json: string): { layout: Layout | null; errors: string[] } {
+export function importLayoutJSON(json: string): LayoutImport {
   try {
     const parsed = JSON.parse(json) as Record<string, unknown>;
 
@@ -203,7 +213,11 @@ export function importLayoutJSON(json: string): { layout: Layout | null; errors:
 
     return { layout, errors: [] };
   } catch (e) {
-    return { layout: null, errors: [`Parse error: ${(e as Error).message}`] };
+    return {
+      layout: null,
+      errors: [`Parse error: ${(e as Error).message}`],
+      problem: 'malformed',
+    };
   }
 }
 

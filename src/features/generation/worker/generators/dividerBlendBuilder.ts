@@ -375,7 +375,6 @@ export const dividerBlendFeature: FeatureBuilder = {
     const { dimensions: dim, params } = ctx;
     return compactKey(
       buildCacheKey(
-        // `v2`: with the paths on, the path cuts the dividers in the span.
         'v2',
         dim.shellKey,
         stableSerialize(params.walls),

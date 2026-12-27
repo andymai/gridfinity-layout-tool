@@ -87,7 +87,12 @@ export function LayoutQuickSwitch({ onManage }: LayoutQuickSwitchProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const closeMenu = useCallback(() => setOpen(false), []);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  // A dialog that opens next gives the focus back to what has it now.
+  const closeMenu = useCallback(() => {
+    triggerRef.current?.focus();
+    setOpen(false);
+  }, []);
   const onMenuKeyDown = useMenuKeyboardNav({ isOpen: open, menuRef, onClose: closeMenu });
 
   // In shared-preview / embed mode the active layout isn't a library entry, so
@@ -118,17 +123,17 @@ export function LayoutQuickSwitch({ onManage }: LayoutQuickSwitchProps) {
 
   const handleSwitch = useCallback(
     async (id: string) => {
-      setOpen(false);
+      closeMenu();
       if (id === activeLayoutId) return;
       await switchLayout(layoutId(id));
     },
-    [activeLayoutId, switchLayout]
+    [activeLayoutId, switchLayout, closeMenu]
   );
 
   const handleNew = useCallback(async () => {
-    setOpen(false);
+    closeMenu();
     await createNewLayout();
-  }, [createNewLayout]);
+  }, [createNewLayout, closeMenu]);
 
   // Grouped by folder path, unfiled layouts first, so a long library reads
   // the way the tree does. A library without folders is one unlabelled group.
@@ -153,6 +158,7 @@ export function LayoutQuickSwitch({ onManage }: LayoutQuickSwitchProps) {
   return (
     <div ref={containerRef} className="relative">
       <Button
+        ref={triggerRef}
         variant="ghost"
         onClick={() => setOpen((v) => !v)}
         className="h-8 gap-1.5 px-1.5 text-content-secondary hover:bg-surface-hover hover:text-content"

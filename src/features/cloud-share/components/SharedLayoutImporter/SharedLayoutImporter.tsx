@@ -10,10 +10,10 @@ import {
   computePreview,
   getCloudShareIdFromURL,
   clearCloudShareFromURL,
-  PLAN_LINK_NEEDS_UPDATE,
   getPlanLinkFromURL,
   getLayoutLinkFromURL,
 } from '@/core/storage';
+import type { LayoutImport, LinkProblem } from '@/core/storage';
 import { fetchShare } from '@/core/api/share';
 import { isOk, getUserMessage } from '@/core/result';
 import type { BinId, Layout, SharePermission, LayoutPreview } from '@/core/types';
@@ -163,31 +163,35 @@ export function SharedLayoutImporter() {
     if (hasProcessedUrlShare.current) return;
     hasProcessedUrlShare.current = true;
 
+    const fail = (problem: LinkProblem, detail?: string): void => {
+      dropLinkFromURL();
+      const error = detail ?? t(`share.problem.${problem}`);
+      addToast(t('toast.sharedLayoutFailed', { error }), 'error');
+    };
+
     const open = (
       {
         layout,
         errors,
+        problem,
         noLipBins,
-      }: { layout: Layout | null; errors: string[]; noLipBins?: readonly BinId[] },
+      }: LayoutImport & { readonly noLipBins?: readonly BinId[] },
       source?: 'plan'
     ): void => {
       if (errors.length > 0 || !layout) {
         // A plan link from a newer deploy: reload into the current bundle, which
         // reads the hash again. The recovery guard stops a reload loop.
-        if (errors[0] === PLAN_LINK_NEEDS_UPDATE) {
+        if (problem === 'newer-version') {
           void import('@/shared/pwa/staleRecovery')
             .then(({ recoverStaleBundle }) => recoverStaleBundle('plan_link_version'))
             .catch(() => false)
             .then((started) => {
-              if (started) return;
-              dropLinkFromURL();
-              addToast(t('toast.sharedLayoutFailed', { error: PLAN_LINK_NEEDS_UPDATE }), 'error');
+              if (!started) fail(problem);
             });
           return;
         }
-        dropLinkFromURL();
-        const errorMessage = errors.length > 0 ? errors[0] : 'Invalid share link';
-        addToast(t('toast.sharedLayoutFailed', { error: errorMessage }), 'error');
+        if (problem === undefined) fail('malformed', errors.at(0));
+        else fail(problem);
         return;
       }
       loadLayoutPreview(
@@ -211,16 +215,12 @@ export function SharedLayoutImporter() {
       if (layoutLink === null) return;
       void import('@/core/storage/layoutLinkImport')
         .then(async ({ importLayoutLink }) => open(await importLayoutLink(layoutLink)))
-        .catch(() =>
-          open({ layout: null, errors: ['The layout link could not load. Reload and try again.'] })
-        );
+        .catch(() => fail('not-loaded'));
       return;
     }
     void import('@/core/storage/planLinkImport')
       .then(async ({ importPlanLink }) => open(await importPlanLink(planLink), 'plan'))
-      .catch(() =>
-        open({ layout: null, errors: ['The plan link could not load. Reload and try again.'] })
-      );
+      .catch(() => fail('not-loaded'));
   }, [loadLayoutPreview, addToast, t]);
 
   // Track whether we've started processing a cloud share (persists through Strict Mode remounts)

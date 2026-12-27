@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Brepjs from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import type { LipTipStyle } from '@/shared/types/bin';
@@ -206,14 +206,8 @@ describe('buildTopShape', () => {
     expect(lipBounds.yMax - lipBounds.yMin).toBeGreaterThan(outerD - TOL);
   });
 
-  // Regression: — the lip extension must include an angled support
-  // face below the overhang so it can be FDM-printed without strings. The
-  // sweep version produced this naturally; the original loft only
-  // built sections at Z_EXT (-1.2) and above, leaving the underside of the
-  // overhang as a flat horizontal shelf with nothing below it. Verify that
-  // when stacking is enabled the lip reaches down to Z = -LIP_TAPER_WIDTH
-  // (-2.6mm) — at least 1mm deeper than the previous loft, which stopped
-  // at -1.2 (LIP_EXTENSION) and would not pass the lower bound below.
+  // The lip has to reach LIP_TAPER_WIDTH below the base plane, or its underside
+  // is a flat shelf with no support to print on.
   it('lip extends below Z_EXT with angled support (no flat overhang)', () => {
     const lipNoStack = buildTopShape(2, 2, false);
     const lipWithStack = buildTopShape(2, 2, true);
@@ -271,4 +265,55 @@ describe('buildTopShape', () => {
     const notched = buildTopShape(3, 2, true, 42, undefined, undefined, 'sharp', notches, depth);
     expect(solidFraction(notched, onGridLine)).toBeGreaterThan(0.99);
   }, 60000);
+});
+
+describe('buildTopShape when the lip loft fails', () => {
+  let brepjs: typeof Brepjs;
+
+  beforeAll(async () => {
+    brepjs = await import('brepjs');
+  });
+
+  beforeEach(() => clearAllCaches());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clearAllCaches();
+  });
+
+  function failFirstLoft(): ReturnType<typeof vi.spyOn> {
+    const kernel = brepjs.getKernel();
+    let failed = false;
+    for (const method of ['loft', 'loftAdvanced'] as const) {
+      const real = kernel[method].bind(kernel) as (...args: unknown[]) => never;
+      vi.spyOn(kernel, method).mockImplementation((...args: unknown[]) => {
+        if (failed) return real(...args);
+        failed = true;
+        throw new Error('no loft');
+      });
+    }
+    return vi.spyOn(console, 'warn').mockImplementation(() => {});
+  }
+
+  it('logs one warning and sweeps a plain lip', () => {
+    const warn = failFirstLoft();
+    const lip = buildTopShape(2, 2, true);
+    expect(meshShape(lip).triangles.length).toBeGreaterThan(0);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('falling back to a sweep'),
+      expect.objectContaining({ err: expect.stringContaining('LOFT_FAILED'), width: 2, depth: 2 })
+    );
+  });
+
+  it('logs one warning and drops the notches', () => {
+    const warn = failFirstLoft();
+    const notches = { fractionalEdgeX: 'end', fractionalEdgeY: 'end' } as const;
+    const lip = buildTopShape(2, 1, true, 42, undefined, undefined, 'sharp', notches);
+    expect(meshShape(lip).triangles.length).toBeGreaterThan(0);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('falling back to a plain lip'),
+      expect.objectContaining({ err: expect.stringContaining('LOFT_FAILED'), width: 2, depth: 1 })
+    );
+  });
 });

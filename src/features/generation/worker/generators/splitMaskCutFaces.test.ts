@@ -28,7 +28,6 @@ function yCut(position: number, widthUnits: number): CutFace {
 
 const BAR: (0 | 1)[] = [1, 1, 1, 1, 1, 1];
 const STEM: (0 | 1)[] = [0, 0, 1, 1, 0, 0];
-// 3×3: bar on top, stem below. Rows are 21mm; the bin spans y ±63.
 const T_MASK = maskFromRows([BAR, BAR, STEM, STEM, STEM, STEM]);
 
 describe('maskCutFaces', () => {
@@ -79,7 +78,6 @@ describe('maskCutFaces', () => {
   });
 
   it('leaves a wall beyond the piece to the neighbouring piece', () => {
-    // A perpendicular cut at x = 0 splits the stem; this piece spans x ≥ 0.
     const face: CutFace = { ...yCut(-30, 3), pieceEdgeLength: 62.75, pieceCenterOffset: 31.375 };
     const [run] = maskCutFaces([face], T_MASK, PITCH);
     expect(run.binEdgeMin).toBe(Number.NEGATIVE_INFINITY);

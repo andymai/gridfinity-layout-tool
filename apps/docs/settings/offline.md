@@ -73,6 +73,7 @@ A new version downloads in the background. The Layout Tool then waits for a paus
 - a dialog or a menu is open
 - you type in a field
 - a sync runs
+- a shared layout is open that you changed and didn't save
 
 If you take a short break during the first minute, the update applies then. If you don't stop, the version button at the bottom of the side panel changes to <Ui k="pwaUpdate.reload" />. The update then applies when you click that button, when you leave the tab, or after 5 minutes without input.
 

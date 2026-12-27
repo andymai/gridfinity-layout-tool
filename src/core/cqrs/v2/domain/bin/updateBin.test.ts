@@ -1,9 +1,9 @@
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { produce } from 'immer';
-import { isOk } from '@/core/result';
+import { isErr, isOk } from '@/core/result';
 import { STAGING_ID } from '@/core/constants';
 import { binId, designId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
-import { updateBin } from './updateBin';
+import { resizedCopy, updateBin } from './updateBin';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { makeLayout, makeBin } from './_testHelpers';
 
@@ -831,5 +831,23 @@ describe('v2 bin.update', () => {
     it.each([46, -1])('refuses a lean of %s degrees', (angleDeg) => {
       expect(marginTaper({ angleDeg })).toBe(false);
     });
+  });
+});
+
+describe('resizedCopy', () => {
+  const bin = makeBin('one', { width: gridUnits(2), printed: true });
+  const layout = makeLayout({ bins: [bin] });
+
+  it('resizes the bin with the effects of an edit, and leaves the layout alone', () => {
+    const after = resizedCopy(layout, bin.id, { width: gridUnits(3) });
+    if (!isOk(after)) throw new Error('refused');
+    expect(after.value.bins[0]).toMatchObject({ width: 3, depth: bin.depth });
+    expect(after.value.bins[0].printed).toBeUndefined();
+    expect(layout.bins[0]).toBe(bin);
+  });
+
+  it('refuses a size that an edit would refuse', () => {
+    const height = heightUnits(layout.drawer.height + 1);
+    expect(isErr(resizedCopy(layout, bin.id, { height }))).toBe(true);
   });
 });

@@ -15,6 +15,7 @@ import { fetchShare } from '@/core/api/share';
 import { computePreview } from '@/core/storage';
 import { isOk, getUserMessage } from '@/core/result';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
+import { leavingPreview, previewEdited } from '@/shared/utils/previewEdits';
 import { useTranslation } from '@/i18n';
 
 export type SharedWithMeStatus = 'idle' | 'loading' | 'error';
@@ -115,49 +116,53 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
         );
       }
 
-      // The same restore as opening the link, or custom bins show no model.
-      let layout = result.value.layout;
-      let designIds: Record<string, string> | undefined;
-      if (linkedDesigns && linkedDesigns.length > 0) {
-        try {
-          const { restoreSharedDesigns } = await import('@/core/storage');
-          const restored = await restoreSharedDesigns(entry.sourceShareId, layout, linkedDesigns);
-          layout = restored.layout;
-          designIds = restored.designIds;
-        } catch (e) {
-          console.error('Failed to restore shared bin designs:', e);
+      // It asks before the restore, which stores designs in the library.
+      const opened = await leavingPreview(async () => {
+        // The same restore as opening the link, or custom bins show no model.
+        let layout = result.value.layout;
+        let designIds: Record<string, string> | undefined;
+        if (linkedDesigns && linkedDesigns.length > 0) {
+          try {
+            const { restoreSharedDesigns } = await import('@/core/storage');
+            const restored = await restoreSharedDesigns(entry.sourceShareId, layout, linkedDesigns);
+            layout = restored.layout;
+            designIds = restored.designIds;
+          } catch (e) {
+            console.error('Failed to restore shared bin designs:', e);
+          }
+          if (!mountedRef.current) return false;
         }
-        // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TS keeps the check above across this await, but an unmount can clear the ref
-        if (!mountedRef.current) return false;
-      }
+        if (previewEdited()) return false;
 
-      // Update the entry with latest info
-      const preview = computePreview(layout);
-      updateSharedWithMe(entry.id, {
-        name: layout.name,
-        authorName: metadata.authorName,
-        permission,
-        preview,
-        lastAccessedAt: Date.now(),
-        status: 'available',
-      });
+        // Update the entry with latest info
+        const preview = computePreview(layout);
+        updateSharedWithMe(entry.id, {
+          name: layout.name,
+          authorName: metadata.authorName,
+          permission,
+          preview,
+          lastAccessedAt: Date.now(),
+          status: 'available',
+        });
 
-      // Load layout and reset UI state
-      activateLayout(layout, SHARED_PREVIEW_ID, t('share.history.opened', { name: layout.name }));
+        // Load layout and reset UI state
+        activateLayout(layout, SHARED_PREVIEW_ID, t('share.history.opened', { name: layout.name }));
 
-      // Set preview state so the banner shows
-      setSharedLayoutPreview(
-        layout,
-        layout.name,
-        metadata.authorName,
-        entry.sourceShareId,
-        permission,
-        metadata.lastUpdatedAt,
-        designIds
-      );
+        // Set preview state so the banner shows
+        setSharedLayoutPreview(
+          layout,
+          layout.name,
+          metadata.authorName,
+          entry.sourceShareId,
+          permission,
+          metadata.lastUpdatedAt,
+          designIds
+        );
+        return true;
+      }, false);
 
       setStatus('idle');
-      return true;
+      return opened;
     },
     [updateSharedWithMe, activateLayout, setSharedLayoutPreview, addToast, t]
   );
