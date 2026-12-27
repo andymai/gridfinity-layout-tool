@@ -20,7 +20,9 @@ async function replaceRecord(
   record: CommunityDesignRecord,
   etag: string
 ): Promise<boolean> {
-  return (await putJsonIfMatch(path, record, etag)) || holdsJson(path, record);
+  const write = putJsonIfMatch(path, record, etag);
+  if (await write.catch(() => false)) return true;
+  return (await holdsJson(path, record)) || write;
 }
 
 /**

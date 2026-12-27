@@ -260,7 +260,11 @@ export async function putAllOrNone(uploads: readonly BlobUpload[]): Promise<stri
   const failed = results.find((result) => result.status === 'rejected');
   if (failed === undefined) return urls;
 
-  await dropUploads(urls);
+  // An upload can fail after its file landed, when each answer gets lost.
+  const unanswered = uploads.flatMap(({ path, addRandomSuffix, allowOverwrite }, i) =>
+    results[i].status === 'rejected' && allowOverwrite && !addRandomSuffix ? [path] : []
+  );
+  await dropUploads([...urls, ...unanswered]);
   throw failed.reason;
 }
 

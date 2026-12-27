@@ -458,6 +458,22 @@ describe('blobStore', () => {
       expect(mockDel).toHaveBeenCalledWith(['u/a', 'u/c']);
     });
 
+    it('deletes a file whose answer got lost too, where the path is the caller’s own', async () => {
+      const failure = new Error('outage');
+      mockPut.mockResolvedValueOnce({ url: 'u/a' }).mockRejectedValue(failure);
+      mockDel.mockResolvedValue(undefined);
+      const own = { allowOverwrite: true };
+      await expect(
+        putAllOrNone([
+          { ...upload('a.webp'), ...own },
+          { ...upload('b.webp'), ...own },
+          { ...upload('c.webp'), ...own, addRandomSuffix: true },
+          upload('d.webp'),
+        ])
+      ).rejects.toBe(failure);
+      expect(mockDel.mock.calls).toEqual([[['u/a', 'b.webp']]]);
+    });
+
     it('deletes nothing when nothing landed', async () => {
       mockPut.mockRejectedValue(new Error('outage'));
       await expect(putAllOrNone(FILES)).rejects.toThrow('outage');

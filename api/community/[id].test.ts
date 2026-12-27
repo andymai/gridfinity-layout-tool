@@ -1483,10 +1483,14 @@ describe('community/[id]', () => {
       );
     });
 
-    it('removes the files that landed when another one does not', async () => {
+    it('removes the files that landed, and the one with no answer, when an upload fails', async () => {
       const landed: string[] = [];
+      let unanswered = '';
       mocks.put.mockImplementation(async (path: string) => {
-        if (path.endsWith('.glb')) throw new Error('store unavailable');
+        if (path.endsWith('.glb')) {
+          unanswered = path;
+          throw new Error('store unavailable');
+        }
         landed.push(`https://blob.example/${path}`);
         return { url: `https://blob.example/${path}` };
       });
@@ -1495,7 +1499,7 @@ describe('community/[id]', () => {
 
       expect(res._status).toBe(500);
       expect(landed).toHaveLength(2);
-      expect(mocks.del.mock.calls).toEqual([[landed]]);
+      expect(mocks.del.mock.calls).toEqual([[[...landed, unanswered]]]);
       expect(mocks.putJsonIfMatch).not.toHaveBeenCalled();
     });
 

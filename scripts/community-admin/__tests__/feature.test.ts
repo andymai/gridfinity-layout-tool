@@ -156,6 +156,30 @@ describe('feature/unfeature commands', () => {
     });
   });
 
+  it('writes the card when the write failed for good, but its record is there', async () => {
+    mocks.getJsonVersion.mockResolvedValue(stored());
+    mocks.putJsonIfMatch.mockRejectedValue(new Error('outage'));
+    mocks.holdsJson.mockResolvedValue(true);
+    const redis = createRedis();
+    mocks.connect.mockReturnValue(redis);
+
+    expect(await feature(baseArgs('feature', ['abc123DEF456'], 'clever'))).toBe(0);
+    expect(redis.hset).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports the failed write, and leaves the card, when its record is not there', async () => {
+    mocks.getJsonVersion.mockResolvedValue(stored());
+    mocks.putJsonIfMatch.mockRejectedValue(new Error('outage'));
+    const redis = createRedis();
+    mocks.connect.mockReturnValue(redis);
+
+    await expect(feature(baseArgs('feature', ['abc123DEF456'], 'clever'))).rejects.toThrow(
+      'outage'
+    );
+    expect(redis.hset).not.toHaveBeenCalled();
+    expect(redis.quit).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses to feature without a stated reason', async () => {
     // An unexplained star is the least legible signal in the gallery.
     expect(await feature(baseArgs('feature', ['abc123DEF456']))).toBe(2);
