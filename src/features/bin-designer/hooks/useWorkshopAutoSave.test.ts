@@ -24,7 +24,7 @@ vi.mock('../utils/thumbnail', () => ({
 }));
 
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
-import { settleDesignSaves } from './designSaveGate';
+import { designItem, inDesignOrder, settleDesignSaves } from './designSaveGate';
 import { useWorkshopAutoSave } from './useWorkshopAutoSave';
 
 const savedRow = (id: string): Record<string, unknown> => ({
@@ -272,6 +272,36 @@ describe('useWorkshopAutoSave', () => {
         await vi.advanceTimersByTimeAsync(2000);
       });
       expect(saveDesignMock.mock.calls.map(partCount)).toEqual([1, 2, 3, 2]);
+    });
+
+    it('stores the name that a rename in the design list gave the build meanwhile', async () => {
+      const renamed = inDesignOrder(designItem('design_1_abcdef'), async () => undefined).then(() =>
+        useDesignerStore.getState().setDesignName('Desk tray')
+      );
+      await addPart();
+      await act(async () => {
+        endEdit();
+        await renamed;
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(saveDesignMock.mock.calls.map(partCount)).toEqual([1, 2, 3]);
+      expect(saveDesignMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ name: 'Desk tray' })
+      );
+    });
+
+    it('stores the name that the build had, once another design is open', async () => {
+      act(() => useDesignerStore.getState().setDesignName('Desk tray'));
+      await addPart();
+      act(() => useDesignerStore.getState().newDesign('assembly'));
+      await act(async () => {
+        endEdit();
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(saveDesignMock.mock.calls.map(partCount)).toEqual([1, 2, 3]);
+      expect(saveDesignMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ name: 'Desk tray' })
+      );
     });
 
     it('still tells a reload about a rename that failed after the queued one', async () => {

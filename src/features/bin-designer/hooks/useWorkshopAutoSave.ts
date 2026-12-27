@@ -51,9 +51,12 @@ async function persistExisting(
 ): Promise<boolean> {
   const existing = await loadDesign(toDesignId(id));
   if (!isOk(existing)) return isStoredOrGone(existing);
+  // A rename in the design list or in Ask AI can have come between this edit and its turn.
+  const open = useDesignerStore.getState();
+  const shownName = open.currentDesignId === id ? open.designName : name;
   const result = await saveDesign({
     ...existing.value,
-    ...(name ? { name } : {}),
+    ...(shownName ? { name: shownName } : {}),
     kind: 'assembly',
     envelope,
     structure,
