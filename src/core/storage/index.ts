@@ -152,7 +152,6 @@ export {
   folderKind,
   folderPath,
   generateFolderId,
-  inFolderOf,
   isDescendantFolder,
   liftContents,
   moveFolder,

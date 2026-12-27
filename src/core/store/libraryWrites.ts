@@ -1,6 +1,6 @@
 import { isOk } from '@/core/result';
 import type { Result } from '@/core/result';
-import { inFolderOf } from '@/core/storage';
+import { inFolderOf } from '@/core/storage/libraryFolders';
 import type { LayoutLibrary } from '@/core/types';
 import { useLayoutStore } from './layout';
 import { useLibraryStore } from './library';
