@@ -403,8 +403,9 @@ describe('inverted margin seam (#5038)', () => {
     };
     const overlapWithSocket = (s: Shape3D): number => {
       const inter = intersect(s, socket);
-      const v = isOk(inter) ? vol(inter.value) : 0;
-      if (isOk(inter)) inter.value.delete();
+      if (!isOk(inter)) throw new Error('intersect failed');
+      const v = vol(inter.value);
+      inter.value.delete();
       return v;
     };
     const raw = toWorld(
