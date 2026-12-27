@@ -174,8 +174,8 @@ export function setKernelInitialized(kernel: KernelName, threaded: boolean, core
   kernelInitialized = true;
 }
 
-/** Previews between the arrival of their message and the end of their build. */
-const queuedPreviews = new Map<string, { cancelled: boolean }>();
+/** Cancels a preview, between the arrival of its message and the end of its work. */
+const queuedPreviews = new Map<string, () => void>();
 
 /** Test-only. */
 export function __queuedPreviewIdsForTests(): string[] {
@@ -193,10 +193,14 @@ const turns = new Set<Turn>();
 /**
  * Run `work` after the work that asked before it. A preview waits for exports
  * too, because it replaces the last solid, and an export awaits between its
- * steps. An export waits for previews, because a preview behind a long export
- * can time out, and the bridge then resets the worker under the export.
+ * steps. An export waits for previews, because they are short and on screen.
+ * The turn ends early when `leave` settles, so that nothing waits for it.
  */
-async function inTurn(kind: Turn['kind'], work: () => Promise<void>): Promise<void> {
+async function inTurn(
+  kind: Turn['kind'],
+  work: () => Promise<void>,
+  leave?: Promise<void>
+): Promise<void> {
   const ahead = [...turns].filter((turn) => kind === 'preview' || turn.kind === 'preview');
   let end = (): void => undefined;
   const ended = new Promise<void>((resolve) => {
@@ -205,7 +209,10 @@ async function inTurn(kind: Turn['kind'], work: () => Promise<void>): Promise<vo
   const turn: Turn = { kind, ended };
   turns.add(turn);
   try {
-    if (ahead.length > 0) await Promise.all(ahead.map((earlier) => earlier.ended));
+    if (ahead.length > 0) {
+      const cleared = Promise.all(ahead.map((earlier) => earlier.ended));
+      await (leave ? Promise.race([cleared, leave]) : cleared);
+    }
     await work();
   } finally {
     turns.delete(turn);
@@ -216,23 +223,37 @@ async function inTurn(kind: Turn['kind'], work: () => Promise<void>): Promise<vo
 /**
  * Prepare and build a preview, unless a CANCEL names it before the build
  * starts. Call it as soon as the message arrives: a CANCEL for an id that is
- * not known yet is lost.
+ * not known yet is lost, and an export that comes during `prepare` would go first.
  */
 export async function runPreview(
   requestId: string,
   build: () => void,
   prepare?: () => Promise<void>
 ): Promise<void> {
-  const queued = { cancelled: false };
-  queuedPreviews.set(requestId, queued);
-  try {
-    if (prepare) await prepare();
-    await inTurn('preview', async () => {
-      // No message is read during a build, so a CANCEL can still wait behind
-      // the one ahead. A timer lets the messages that wait go first.
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      if (!queued.cancelled) build();
+  let isCancelled = false;
+  const cancelled = new Promise<void>((resolve) => {
+    queuedPreviews.set(requestId, () => {
+      isCancelled = true;
+      resolve();
     });
+  });
+  const prepared = prepare?.() ?? Promise.resolve();
+  // It can fail before its turn comes, where nothing awaits it yet.
+  prepared.catch(() => undefined);
+  try {
+    await inTurn(
+      'preview',
+      async () => {
+        await Promise.race([prepared, cancelled]);
+        // No message is read during a build, so a CANCEL can still wait behind
+        // the one ahead. A timer lets the messages that wait go first.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (!isCancelled) build();
+      },
+      cancelled
+    );
+    // The mesh caches drop files once a request has ended, and this one still fills them.
+    await prepared;
   } finally {
     queuedPreviews.delete(requestId);
   }
@@ -680,8 +701,7 @@ export async function runExport<TPayload extends Record<string, unknown>>(
 
 /** Skip the preview if its build has not started, or abort the active request if it matches. */
 export function cancelRequest(requestId: string): void {
-  const queued = queuedPreviews.get(requestId);
-  if (queued) queued.cancelled = true;
+  queuedPreviews.get(requestId)?.();
   if (activeRequestId === requestId) {
     activeController?.abort();
     activeController = null;

@@ -2348,6 +2348,70 @@ describe('GenerationBridge', () => {
       expect(error.message).toContain('timed out');
     });
 
+    describe('of a preview and an export on the same worker', () => {
+      const requestIdOf = (type: string): string =>
+        (
+          getWorker().messages.findLast((m) => (m as { type: string }).type === type) as {
+            payload: { requestId: string };
+          }
+        ).payload.requestId;
+
+      async function sendExport(): Promise<{ answer: () => void; settled: Promise<unknown> }> {
+        const settled = bridge.exportBin(DEFAULT_BIN_PARAMS, 'stl').catch((e: unknown) => e);
+        await vi.advanceTimersByTimeAsync(10);
+        const requestId = requestIdOf('EXPORT');
+        const answer = (): void =>
+          getWorker().simulateResponse({
+            type: 'EXPORT_RESULT',
+            requestId,
+            data: new ArrayBuffer(8),
+            format: 'stl',
+            fileName: 'bin.stl',
+          });
+        return { answer, settled };
+      }
+
+      async function sendPreview(): Promise<Promise<unknown>> {
+        const settled = bridge.generateImmediate(DEFAULT_BIN_PARAMS).catch((e: unknown) => e);
+        await vi.advanceTimersByTimeAsync(10);
+        return settled;
+      }
+
+      it('does not count the time that a preview waits behind an export', async () => {
+        const sent = await sendExport();
+        const worker = getWorker();
+        const preview = sendPreview();
+        await vi.advanceTimersByTimeAsync(100_000);
+        expect(worker.terminated).toBe(false);
+
+        sent.answer();
+        expect(await sent.settled).toMatchObject({ format: 'stl' });
+        await vi.advanceTimersByTimeAsync(29_000);
+        expect(worker.terminated).toBe(false);
+
+        // Nothing is ahead of it any more, so a preview that never answers is stuck.
+        await vi.advanceTimersByTimeAsync(31_000);
+        expect(worker.terminated).toBe(true);
+        expect(await await preview).toMatchObject({
+          message: expect.stringContaining('timed out'),
+        });
+      });
+
+      it('resets a stuck preview on time when the export came after it', async () => {
+        const preview = sendPreview();
+        await vi.advanceTimersByTimeAsync(10);
+        const worker = getWorker();
+        const sent = await sendExport();
+        await vi.advanceTimersByTimeAsync(31_000);
+
+        expect(worker.terminated).toBe(true);
+        expect(await await preview).toMatchObject({
+          message: expect.stringContaining('timed out'),
+        });
+        expect(await sent.settled).toBeInstanceOf(Error);
+      });
+    });
+
     it('does not timeout when generation completes in time', async () => {
       const initPromise = bridge.init();
       await vi.advanceTimersByTimeAsync(10);

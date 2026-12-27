@@ -587,6 +587,49 @@ describe('the line of previews and exports', () => {
     ]);
   });
 
+  it('starts an export after a preview that still prepares', async () => {
+    let ready = (): void => undefined;
+    const waiting = preview('a', () => new Promise((resolve) => (ready = resolve)));
+    const { answered, finish } = startExport('export');
+    finish();
+    await tasks();
+    expect(order).toEqual([]);
+
+    ready();
+    await Promise.all([waiting, answered]);
+    expect(order).toEqual(['a: build', 'export: start', 'export: EXPORT_RESULT']);
+  });
+
+  it.each(['waits for its turn', 'prepares'])(
+    'lets an export pass a preview that is cancelled while it %s',
+    async (state) => {
+      const first = startExport('first');
+      let ready = (): void => undefined;
+      const prepare = (): Promise<void> => new Promise((resolve) => (ready = resolve));
+      const waiting = preview('a', state === 'prepares' ? prepare : undefined);
+      cancelRequest('a');
+      const second = startExport('second');
+      await tasks();
+      expect(order).toEqual(['first: start', 'second: start']);
+
+      ready();
+      first.finish();
+      second.finish();
+      await Promise.all([first.answered, second.answered, waiting]);
+    }
+  );
+
+  it('keeps a cancelled preview in progress until its preparation has ended', async () => {
+    let ready = (): void => undefined;
+    const waiting = preview('a', () => new Promise((resolve) => (ready = resolve)));
+    cancelRequest('a');
+    await tasks();
+    expect(__queuedPreviewIdsForTests()).toEqual(['a']);
+
+    ready();
+    await waiting;
+  });
+
   it('does not make one export wait for another', async () => {
     const first = startExport('first');
     const second = startExport('second');
