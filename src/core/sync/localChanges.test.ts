@@ -54,6 +54,14 @@ describe('unstoredSaves', () => {
     expect(saves.entries()).toMatchObject([{ id: 'a', op: 'put', modifiedAt: 4 }]);
   });
 
+  it('lets go of what the outbox took, but not of a save after it', () => {
+    const saves = unstoredSaves();
+    const release = saves.keep([change('a'), change('b')], 10);
+    saves.keep([change('b', 'put', 2)], 10);
+    release();
+    expect(saves.entries()).toMatchObject([{ id: 'b', modifiedAt: 2 }]);
+  });
+
   it('knows an entry by its item', () => {
     const saves = unstoredSaves();
     saves.keep([change('b')], 10);

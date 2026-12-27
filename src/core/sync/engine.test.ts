@@ -1020,6 +1020,14 @@ describe('push: uncaught rejections in fire-and-forget paths', () => {
       expect(sent()).toHaveLength(1);
     });
 
+    it('queues an edit once when the queue takes it at once', async () => {
+      const put = vi.spyOn(IDBObjectStore.prototype, 'put');
+      layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+      await vi.waitFor(() => expect(sent()).toHaveLength(1));
+      await flush();
+      expect(put).toHaveBeenCalledOnce();
+    });
+
     it('reports a deletion, and does not send it later', async () => {
       const nextLook = await edit({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
       expect(useSyncStatusStore.getState().lastError).toContain('idb closed');
