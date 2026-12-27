@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
-import type { BinParams, LidConfig } from '@/features/bin-designer/types';
+import type { BinParams, LidConfig, LidHingeConfig } from '@/features/bin-designer/types';
 import { hingePinLengths } from '@/shared/utils/hingeLidPlan';
 import { useLidHinge } from './useLidHinge';
 
@@ -20,6 +20,8 @@ function setup(lid: Partial<LidConfig> = {}, over: Partial<BinParams> = {}) {
   });
   return renderHook(() => useLidHinge()).result;
 }
+
+type HingeHook = ReturnType<typeof setup>['current'];
 
 const storedLid = () => useDesignerStore.getState().params.lid;
 const undoSteps = () => useDesignerStore.getState().history.past.length;
@@ -65,12 +67,17 @@ describe('useLidHinge', () => {
     expect(hook.current.hinge).toEqual(storedLid().hinge);
   });
 
-  it('keeps the other hinge settings on each edit', () => {
-    const hook = setup({ hinge: { side: 'left', catchMode: 'magnets', fitClearanceMm: 0.2 } });
-    act(() => hook.current.setCatch('none'));
-    act(() => hook.current.setFit(0.35));
-    act(() => hook.current.setSide('right'));
-    expect(storedLid().hinge).toEqual({ side: 'right', catchMode: 'none', fitClearanceMm: 0.35 });
+  // One edit per case: a later edit in a chain would cover a setting that an
+  // earlier one lost. No start value is the factory one, so a reset shows.
+  it.each<[string, (hook: HingeHook) => void, Partial<LidHingeConfig>]>([
+    ['wall', (h) => h.setSide('right'), { side: 'right' }],
+    ['catch', (h) => h.setCatch('none'), { catchMode: 'none' }],
+    ['fit', (h) => h.setFit(0.35), { fitClearanceMm: 0.35 }],
+  ])('keeps the other hinge settings on a new %s', (_, edit, changed) => {
+    const start: LidHingeConfig = { side: 'left', catchMode: 'magnets', fitClearanceMm: 0.2 };
+    const hook = setup({ hinge: start });
+    act(() => edit(hook.current));
+    expect(storedLid().hinge).toEqual({ ...start, ...changed });
   });
 
   it('undoes and redoes a wall change and the grip it moves as one step', () => {

@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { DEFAULT_LID_SLIDE_CONFIG } from '@/features/bin-designer/types/lid';
-import type { BinParams, LidConfig } from '@/features/bin-designer/types';
+import type { BinParams, LidConfig, LidSlideConfig } from '@/features/bin-designer/types';
 import { slideSagSafeThicknessMm } from '@/shared/utils/slideLidPlan';
 import { slideLidPlanForParams } from '@/shared/utils/slideLidPlanForParams';
 import { useLidSlide } from './useLidSlide';
@@ -61,28 +61,25 @@ describe('useLidSlide', () => {
     expect(storedSlide()?.clearanceMm).toBe(stored);
   });
 
-  it('keeps the other slide settings on each edit', () => {
-    const hook = setup({
-      slide: {
-        placement: 'flush',
-        entrySide: 'left',
-        clearanceMm: 0.4,
-        pull: 'tab',
-        detent: false,
-      },
-    });
-    act(() => hook.current.setPlacement('recessed'));
-    act(() => hook.current.setEntrySide('back'));
-    act(() => hook.current.setPull('groove'));
-    act(() => hook.current.toggleDetent());
-    act(() => hook.current.setClearance(0.35));
-    expect(storedSlide()).toEqual({
-      placement: 'recessed',
-      entrySide: 'back',
-      clearanceMm: 0.35,
-      pull: 'groove',
-      detent: true,
-    });
+  // One edit per case: a later edit in a chain would cover a setting that an
+  // earlier one lost. No start value is the factory one, so a reset shows.
+  it.each<[string, (hook: SlideHook) => void, Partial<LidSlideConfig>]>([
+    ['placement', (h) => h.setPlacement('recessed'), { placement: 'recessed' }],
+    ['entry wall', (h) => h.setEntrySide('back'), { entrySide: 'back' }],
+    ['pull', (h) => h.setPull('groove'), { pull: 'groove' }],
+    ['detent', (h) => h.toggleDetent(), { detent: true }],
+    ['clearance', (h) => h.setClearance(0.35), { clearanceMm: 0.35 }],
+  ])('keeps the other slide settings on a new %s', (_, edit, changed) => {
+    const start: LidSlideConfig = {
+      placement: 'flush',
+      entrySide: 'left',
+      clearanceMm: 0.4,
+      pull: 'tab',
+      detent: false,
+    };
+    const hook = setup({ slide: start });
+    act(() => edit(hook.current));
+    expect(storedSlide()).toEqual({ ...start, ...changed });
   });
 
   it.each<[string, (hook: SlideHook) => void, Partial<typeof DEFAULT_LID_SLIDE_CONFIG>]>([
