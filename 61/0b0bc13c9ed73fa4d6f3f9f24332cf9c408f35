@@ -1,0 +1,36 @@
+src/shared/utils/placedCaptionFit.ts
+  s_16e4c3aefa66e5::t_a37adbeb3c3e08 64-65,80-82
+src/shared/utils/placedCaptionFit.test.ts
+  s_16e4c3aefa66e5::t_a37adbeb3c3e08 101
+src/shared/hooks/useLabelPlateCounts.ts
+  s_16e4c3aefa66e5::t_a37adbeb3c3e08 85-91,96,101,103-104,131-133,136-139,162-174,177-183,186,240,253-254
+  s_16e4c3aefa66e5::t_59145680f334d7 175-176
+src/shared/hooks/useLabelPlateCounts.test.ts
+  s_16e4c3aefa66e5::t_a37adbeb3c3e08 12-13,35-38,40,452-492
+  s_16e4c3aefa66e5::t_6504fa1caa0267 493-494
+src/features/labels/components/LabelListEditor/LabelListEditor.tsx
+  s_16e4c3aefa66e5::t_a37adbeb3c3e08 76
+src/features/labels/components/LabelListEditor/LabelListEditor.test.tsx
+  s_16e4c3aefa66e5::t_59145680f334d7 119-131
+src/features/labels/store/labelListStore.test.ts
+  s_16e4c3aefa66e5::t_59145680f334d7 1,94-105
+  s_16e4c3aefa66e5::t_03c48c9c965236 106-109
+src/features/labels/store/labelListStore.ts
+  s_16e4c3aefa66e5::t_6c69932876bb5a 86-95,152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "610b0bc13c9ed73fa4d6f3f9f24332cf9c408f35",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
