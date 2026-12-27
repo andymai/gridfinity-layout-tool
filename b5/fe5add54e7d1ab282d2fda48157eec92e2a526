@@ -1,0 +1,2170 @@
+api/sync/designs/[id].test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 42-46
+.claude/skills/software-factory/SKILL.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 34-36,44,59,65
+api/_lib/docsAsk/summary.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 121,145,153,167,201
+api/sync/cutoutFolders/[id].test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 38-42
+apps/docs/cutouts/import-svg-stl.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 43-44
+api/_lib/redisLock.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-23
+api/sync/account.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 8-9,11-12,14-24,127-138,233-236,240,249-282,325,329-334,396-397,404-406,408-438,498-556,643-649,651-684,687-690,692-1126,1251-1261,1263,1396-1397,1429-1432,1439-1440,1454-1458
+api/sync/export.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 3,15-20,86,196-200,202-205,209-211
+.claude/skills/ask-ai/SKILL.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 34
+api/sync/settings/[id].test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 38-42
+api/_lib/blobStore.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-2,5,76-135,151-154,232-282,297-382
+api/.greptile/config.json
+  s_bcf8548eff3923::t_52f3b4d0e191de 2,6-7,11-12,16-17,21-22,26-27,31,36,41-42
+api/_lib/redisPipeline.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-18
+api/_lib/testing/coverScripts.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-29
+.release-please-manifest.json
+  s_bcf8548eff3923::t_52f3b4d0e191de 2
+.claude/skills/geometry-generation/SKILL.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 71,120
+api/_lib/docsAsk/resumeTurn.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-119
+api/sync/account.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 3,5-7,16,34,39,41,45-46,48,53,56-57,63-74,76,78,81-86,93-99,101-102,110-116,119-120,124-131,133-134,136,139-141,143-147,183-189,231,234-235,238-240,246-265,276-285,287-399,401,403-404,410-413,415,417-422,429-432,434-435,443,446,449,451-473,476,479-480,483-485
+api/mcp/account.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 10,17,28,59-69,124,188-190
+  s_bcf8548eff3923::t_9ee3cb1e42251f 191-192
+.claude/skills/mesh-storage/SKILL.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 66
+api/_lib/redisKeys.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 30,321-325,577-580
+  s_bcf8548eff3923::t_5cb89a6516265a 581
+.github/workflows/codeql.yml
+  s_bcf8548eff3923::t_52f3b4d0e191de 18-20
+api/_lib/session.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 7,58-60,101-119
+  s_bcf8548eff3923::t_3d1454afc211cc 120
+apps/docs/concepts/units.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 23
+apps/docs/designer/compartments.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 204
+api/ml-telemetry.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 125,351
+api/_lib/communityDesignMutations.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 2-3,6-14,41,55-59,63-68,70-71,73-162,253-261,317-344,355,369-370,374-388,395,411-417,420,430
+api/community.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1,83,94,721-748,911-970
+  s_bcf8548eff3923::t_df963d34ca4f2b 971
+api/README.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 104,112
+api/_lib/blobStore.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1,8,19,23-27,30,34-35,40-42,45,52-53,257-326,421-513,544-662
+apps/docs/introduction/your-data.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 112
+api/_lib/mcp/editTools.integration.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 160
+api/community/[id].test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 7-8,25,30,33,40,46,57-59,70,73-74,108-109,112-118,134-137,182-183,205,209-211,224-225,246,248-250,253-259,262,268-269,319-336,339-340,347,354,361-363,401-425,437,442,448-449,459,475,508-510,544,557,567,586,588,602,604,615,617,643-645,652,659,669,672-679,683-703,710,717,724,741-1032,1036-1044,1051,1062,1071,1081,1100,1118,1129,1150,1157,1159-1161,1165,1167-1168,1172-1176,1201-1591,1610,1635
+api/community/[id].ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1,13,21,23,74-94,96-97,99-101,112-114,116-117,121-122,125-128,135,138-144,146,149-152,154-164,166,169-175
+api/sync/layouts/[id].test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 6,14,44-48,469-492
+  s_bcf8548eff3923::t_a190f055f7b204 493
+api/_lib/docsAsk/compactTurn.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-111
+apps/docs/.vitepress/theme/components/PlanDrawerButton.vue
+  s_bcf8548eff3923::t_52f3b4d0e191de 50-52
+api/_lib/communityViews.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-51
+api/sync/export.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 4,200-227
+  s_bcf8548eff3923::t_f7c3565cdb0108 228-229
+api/report/[id].test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 12,18-19,37-38,122-124
+apps/docs/designer/size-and-shape.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 28
+.claude/skills/i18n-changes/SKILL.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 3,18,70,73
+.claude/skills/release-and-ci/SKILL.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 21,47
+.claude/skills/feature-slices/SKILL.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 21,36
+api/_lib/testing/syncRedis.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 77-83
+.claude/skills/state-and-cqrs/SKILL.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 50-52
+api/_lib/redisPipeline.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-42
+api/_lib/docsAsk/spend.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 18,20-27,35
+api/sync/folders/[id].test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 38-42
+api/_lib/communityDesignShared.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 31-38,43-44
+api/auth/logout.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 7-13
+api/_lib/communityStore.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 20,163-171,198,302-314
+  s_bcf8548eff3923::t_333cf87d97e4f8 315
+api/_lib/redisLock.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-46
+api/_lib/mcp/accountStore.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 31-35,43-59,119,122-125,180-182,185-196,241-243,301-318,1130-1139
+  s_bcf8548eff3923::t_ff9ad9cb2dbd8e 1140-1141
+api/_lib/docsAsk/spend.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 41,48,51,58,77,97,100
+api/_lib/docsAsk/streamTurn.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-223
+api/_lib/accountDeletion.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-79
+.claude/skills/geometry-debugging/SKILL.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 33-42
+api/oauth/versions.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 2,5,76-77
+api/_lib/communityPrintStore.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 13,17-18,22,24-26,111-115,144-147,150-151,200-208,210-226,244-311,429-540,615-669,686-710,712
+api/sync/_lib/resourceHandler.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 8,20-27,63-67,78,82,90,103-104,115-119,351-370,388-389,396,407-411,426-599,843-934
+apps/docs/designer/base.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 24
+.claude/skills/print-export/SKILL.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 108-111
+api/sync/layouts/[id].ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 65
+api/bin-files/[id].ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 146-152
+api/sync/_lib/resourceHandler.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 11-12,29,31,41-47,93-94,128-163,179,189-202,229,243,253-258,260,264-275,283,340,347,365,374,414
+api/_lib/communityPrintStore.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 4-5,7,13,17-21,68-69,105-114,134-144,146-148,152-162,166,168,549-582
+  s_bcf8548eff3923::t_6358a3af1cd602 583
+api/community/prints.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 2,48,54,58,68-79,176-229,326-343,381,525-572,714-732,832-934,1066-1097,1208-1226,1314-1358
+  s_bcf8548eff3923::t_a277346f3c68b6 1359
+api/sync/cutoutItems/[id].test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 38-42
+api/_lib/mcp/accountStore.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 15-16,31,122,126,155,413,417,440-445,513-518,521-522,524,530
+api/_lib/communityStore.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 13,24,157-158,211-222,225-226,228,419,428
+api/share/[id].test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 252,493
+.claude/skills/bin-designer/SKILL.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 31-32,40,172-178
+.github/workflows/factory-worker.yml
+  s_bcf8548eff3923::t_52f3b4d0e191de 13-17,62,68,72-73,75,78-79,84-85,91,99-100,111-112,116-133,139-140,145-146,162-163,173-174,195,204-205,227-228,230,247,249,253-254,257-268,271-284,287-292,294,296-303,306-316,327-359,361-375,378,398,415-421
+  s_bcf8548eff3923::t_077e39da65c34c 360
+api/docs-ask.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 3,5,7,9,11-17,20
+.github/workflows/osv-scan.yml
+  s_bcf8548eff3923::t_52f3b4d0e191de 20
+api/_lib/validation.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 8,126-140,146,157,159,165,171,173,176,179,182,185,188,192-196,206,208,218,220,227,229,236,238,247,260,275,277,308,310,358
+api/oauth/versions.integration.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 77,80,125
+CHANGELOG.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 3-152
+api/_lib/redisKeys.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 3,104-105
+  s_bcf8548eff3923::t_4f18b3df34285e 106-107
+.greptile/config.json
+  s_bcf8548eff3923::t_52f3b4d0e191de 2-3,8-9,13-14,18,23,28,33,38,43,48,53,58-59
+api/oauth/versions.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 9,21-24,66-69,82,145
+api/share/[id].ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 468
+api/sync/README.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 5,121,146,150,152-154,157,159,161-163,165,169
+api/_lib/userIndex.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 8,116
+api/kofi-webhook.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 58
+.oxlintrc.json
+  s_bcf8548eff3923::t_52f3b4d0e191de 1638-1656
+api/ml-telemetry.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 9,20,24,110,137-163
+  s_bcf8548eff3923::t_dcd6cc06518ad6 164-165
+api/_lib/communityPrintStore.integration.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 2-3,8,10-32,100-285
+  s_bcf8548eff3923::t_27619ef6e29de4 286
+api/.greptile/files.json
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-24
+.github/workflows/factory-intake.yml
+  s_bcf8548eff3923::t_52f3b4d0e191de 63-64,66-67,77-86,88-91,107-111
+  s_bcf8548eff3923::t_077e39da65c34c 87
+api/_lib/mcp/door.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 11,14,29,47,56-59,61,63,83-84,88
+.greptile/files.json
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-48
+api/sync/designVersions/[id].test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 42-46
+.gitignore
+  s_bcf8548eff3923::t_52f3b4d0e191de 40-41
+api/_lib/agent/index.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 4
+api/_lib/communityViews.integration.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-57
+apps/docs/designer/lids.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 10-12,91,125
+api/_lib/docsAsk/agent.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 18-24,186-188,275-279
+api/_lib/accountDeletion.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 1-142
+api/community/prints.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 14,17-18,23,48,55-56,58,61,65,223-224,233,251-264,279-283,302-313,351-354,358-363,365-367,369,371-373,386,388-393,400,422,424,426-430,433-437,460,494-504,515,616
+api/mcp.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 246-250,258,314-337
+  s_bcf8548eff3923::t_0233b3145cd95e 338
+api/_lib/communityRemoval.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 36-40,43-53
+api/_lib/communityPublish.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 3-6,13,133-135,245-246,323-326,328-333,335,354-355,383-386,414-418,453
+api/sync/baseplates/[id].test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 39-43
+api/_lib/docsAsk/agent.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 79-85,101-109,324,381,451,455,460-469,584-612
+  s_bcf8548eff3923::t_31617364753bc6 613
+.claude/skills/auth-and-sync/SKILL.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 23,26
+.github/workflows/ci.yml
+  s_bcf8548eff3923::t_52f3b4d0e191de 21-28,30,32-33,44,76-78,84,152-153,160-162,165,167,174-176,178,182-186,189,195,199,202,212,327,356,389,392,399,435-436,438-439,442-443,453,473
+apps/docs/concepts/saved-designs.md
+  s_bcf8548eff3923::t_52f3b4d0e191de 63-65
+api/bin-files/[id].test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 394-408
+.github/workflows/release.yml
+  s_bcf8548eff3923::t_52f3b4d0e191de 34-36,48
+api/_lib/communityDesignActions.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 15,30-34,115-119,124-135,137-147,149-155,259,329
+api/share.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 17,135,162,186,274-276
+api/_lib/communityRemoval.integration.test.ts
+  s_bcf8548eff3923::t_52f3b4d0e191de 10,199-224
+apps/docs/printing/print-list-and-zip.md
+  s_bcf8548eff3923::t_0c8eb2e0a36f88 37,135-136
+apps/docs/printing/troubleshooting.md
+  s_bcf8548eff3923::t_42e2e82baf1d39 99,101,120
+apps/docs/recipes/deep-tool-drawer.md
+  s_bcf8548eff3923::t_34f4091ca99030 124
+apps/docs/recipes/lidded-boxes.md
+  s_bcf8548eff3923::t_4e8c51ce3a7606 10
+apps/docs/reference/self-hosting.md
+  s_bcf8548eff3923::t_c223313aefabb2 106
+apps/docs/reference/shortcuts.md
+  s_bcf8548eff3923::t_8d881a86240002 17
+apps/docs/settings/keyboard-and-command-palette.md
+  s_bcf8548eff3923::t_cdc43f3ef97e67 92,94
+apps/docs/settings/offline.md
+  s_bcf8548eff3923::t_3f0e545dfdf771 76,92
+apps/docs/sharing/accounts-and-sync.md
+  s_bcf8548eff3923::t_29ff3080bc0f75 106,120-121
+apps/docs/sharing/share-links.md
+  s_bcf8548eff3923::t_1feb05ab47fa62 75-77
+content/gridfinity-ikea-alex.md
+  s_bcf8548eff3923::t_a463238bd9f45e 4,67
+content/gridfinity-milwaukee-packout.md
+  s_bcf8548eff3923::t_c11123919c53b5 4,71
+docker/nginx.conf
+  s_bcf8548eff3923::t_e7d340d6e90217 34-35
+docker/smoke.sh
+  s_bcf8548eff3923::t_5ca6886256b35c 94
+docs/design/sliding-tray.md
+  s_bcf8548eff3923::t_865b760bf44225 47-60
+docs/schemas/bin-design.md
+  s_bcf8548eff3923::t_34baa559f105b6 919-921,959
+docs/self-hosting.md
+  s_bcf8548eff3923::t_22f9f9afec6e66 145,182-184,196-197
+e2e/README.md
+  s_bcf8548eff3923::t_47e3b248936c1d 99
+e2e/bin-designer/label-tabs-tuck-under-visual.spec.ts
+  s_bcf8548eff3923::t_d5c77af34a643f 43,50-56,59,61,63,77,91,94-96,126,129
+e2e/first-load-text.spec.ts
+  s_bcf8548eff3923::t_dc825cc0d69262 1-40
+e2e/fixtures.ts
+  s_bcf8548eff3923::t_a59f27cb530e61 33
+e2e/layout-library.spec.ts
+  s_bcf8548eff3923::t_18a8082c1c2b21 262-285
+e2e/mobile-touch.spec.ts
+  s_bcf8548eff3923::t_a739b031ff3c3f 4,6-8,214-277
+e2e/staging.spec.ts
+  s_bcf8548eff3923::t_ecefebc735645c 18,340
+e2e/test-utils.ts
+  s_bcf8548eff3923::t_b23382f5c6f1a0 112-126
+index.html
+  s_bcf8548eff3923::t_91e55c0c05ad7d 69,77,90-110
+package.json
+  s_bcf8548eff3923::t_ac367ee781907f 4,28,84,103-105,110,254
+pnpm-lock.yaml
+  s_bcf8548eff3923::t_21a03e3e3a89bb 364-366,3388-3401,3406-3407,3412-3425,3430-3431,3436-3467,3472-3473,3476-3494,3496-3497,3500-3505,3508-3509,3511-3512,6670-6674,9819,9822,9825,9828,9831,9834,9837,9840-9880,13216-13239
+public/content.css
+  s_bcf8548eff3923::t_0453a41c98688f 227
+public/fonts/IBM-Plex-Mono-OFL.txt
+  s_bcf8548eff3923::t_e40c349ed3b869 1-93
+scripts/build-content.ts
+  s_bcf8548eff3923::t_bc21282f04f3a7 849
+scripts/check-app-fonts.test.ts
+  s_bcf8548eff3923::t_f653eb27dcc12c 1-90
+scripts/check-docker-parity.test.ts
+  s_bcf8548eff3923::t_66de111be736c1 154
+scripts/check-request-budget.test.ts
+  s_bcf8548eff3923::t_90edb6bfb7ca13 4,90-116
+scripts/check-request-budget.ts
+  s_bcf8548eff3923::t_d7e62665d49334 2-3,7,34-35,53-60,116-118,122,124-133,150-160
+scripts/check-startup-budget.test.ts
+  s_bcf8548eff3923::t_62a10d7679782f 2,10,17,33-52,54,56-59,63-65,68
+scripts/check-startup-budget.ts
+  s_bcf8548eff3923::t_a4abd6e7eebd29 5-6,22,25-32,37,50-58,68-72,85-91,95-105,109-110
+scripts/ci-invocations.test.ts
+  s_bcf8548eff3923::t_a29e9b431dde5d 1,13-15
+scripts/ci-unit-test-gate.test.ts
+  s_bcf8548eff3923::t_85122f6680bacf 8-10,15-21,24,29-46,48-50,53-54,57-82,93,102,120-121,124-129,135-136,142
+scripts/community-admin/__tests__/feature.test.ts
+  s_bcf8548eff3923::t_e84ea80a97521a 1,3,7-9,13-18,25,33-37,51-57,72,77,83,88-89,91,93,96-99,111,116,126-182,186,191,195
+scripts/community-admin/commands/feature.ts
+  s_bcf8548eff3923::t_63df5a5bec9b5c 7-9,14-27,59-61,65-67,72-86
+scripts/compare-kernel-parity.test.ts
+  s_bcf8548eff3923::t_19c94ce680cd4d 1-39,42-45,47,50-54,57-76,79-82,85-87,90-96,99-101,104-105,108-112,116-119,122-125,128-129,132-134,138-148,151-161,164,166-172,175-180,183-198,201-203
+scripts/compare-kernel-parity.ts
+  s_bcf8548eff3923::t_7e0c634169c02a 2-4,12-21,25-36,38-46,49-51,56-60,62-111,115-124,126,129-146,148-153,155-218,220-253
+scripts/doc-budget.json
+  s_bcf8548eff3923::t_8563ad84783b23 26
+scripts/docs-ask-eval/appFixtures.test.ts
+  s_bcf8548eff3923::t_43f968f057f44a 299-313,359-444
+scripts/docs-ask-eval/appFixtures.ts
+  s_bcf8548eff3923::t_84410f6a22362c 55,58-59,75-80,221-226,228,235-247,329-332,395-396,411,442-443,453-459,475-507,527-528,570-579
+scripts/docs-ask-eval/judge.test.ts
+  s_bcf8548eff3923::t_03007e5e774aaf 1-5,21-81
+scripts/docs-ask-eval/judge.ts
+  s_bcf8548eff3923::t_17ed65c258c80b 10,41-54,63,83,96-108
+scripts/docs-ask-eval/run.ts
+  s_bcf8548eff3923::t_fdf6d7157e48ff 7,447,509-510,518,549-551,660,831-840
+scripts/docs-capture/shots/designerBody.ts
+  s_bcf8548eff3923::t_e9add1c6cd0027 625-627
+scripts/docs-capture/shots/recipes.ts
+  s_bcf8548eff3923::t_a95ef7b5337c14 2198-2201
+scripts/factory/factory.ts
+  s_bcf8548eff3923::t_9854094b74c90a 11,24,33,42-44,93-94,120,217,345,366-387,397,459-461,492-493,497,510-514,575,579,635,669,808-818,868,882,895-902,909-915,959-970,993-995,998
+scripts/factory/gate.core.test.ts
+  s_bcf8548eff3923::t_7acad95be274fe 39-40,107-117,275,345
+scripts/factory/gate.core.ts
+  s_bcf8548eff3923::t_e201acd13fa3c4 1,26,52-57
+scripts/factory/gate.ts
+  s_bcf8548eff3923::t_3325cc354e02a6 43,273,296
+scripts/factory/github.test.ts
+  s_bcf8548eff3923::t_1b234fd107b50d 2-8,11-12,15-19,21-22,45-151
+scripts/factory/github.ts
+  s_bcf8548eff3923::t_a5cdd0eb4ce8d4 3-9,14,40,42,111-114,118,158-162,170-225
+scripts/factory/intake.core.test.ts
+  s_bcf8548eff3923::t_1b2f4db9d3d213 431-433
+scripts/factory/intake.core.ts
+  s_bcf8548eff3923::t_9dd56d9550c52c 284-285
+scripts/factory/intake.ts
+  s_bcf8548eff3923::t_3e1215a0ebc311 32,51,121-127,200
+scripts/factory/queue.core.test.ts
+  s_bcf8548eff3923::t_8f66e161c4945a 10,19,27-29,34,328-374,617-652
+scripts/factory/queue.core.ts
+  s_bcf8548eff3923::t_26fc4e05191447 10,221-226,258-286,535-550
+scripts/factory/report.ts
+  s_bcf8548eff3923::t_68a46d013a5fa2 30,41-42,104-108,110,114,130,145,147-151
+scripts/factory/wake.core.test.ts
+  s_bcf8548eff3923::t_9ef750a24ec63c 51,157-164
+scripts/factory/wake.core.ts
+  s_bcf8548eff3923::t_6d8bcc0a6c7198 8-14,75-76,84,108
+scripts/factory/workflows.test.ts
+  s_bcf8548eff3923::t_7241fbaf558e83 2-10,22-25,29-32,147-450
+scripts/generator-reach.test.ts
+  s_bcf8548eff3923::t_ace525296c4a3d 1-194
+scripts/generator-reach.ts
+  s_bcf8548eff3923::t_6c5097c3bea439 1-180
+scripts/no-init-time-imported-call.test.ts
+  s_bcf8548eff3923::t_ff2ab3a8ae7664 48-61
+scripts/schema/docs.test.ts
+  s_bcf8548eff3923::t_5eb614d8f3684c 67-84
+scripts/schema/genSchemaDocs.ts
+  s_bcf8548eff3923::t_2480dd3cf375ef 24,35-38,41-49
+scripts/vite-chunk-groups.test.ts
+  s_bcf8548eff3923::t_6951f9ea28d242 33-34,43,49,58-60,64-65,79-81,94-103,139
+scripts/vite-chunk-groups.ts
+  s_bcf8548eff3923::t_db84cbc1eeb8a8 11-16,22-23,27,117-121,123
+scripts/vite-precache.test.ts
+  s_bcf8548eff3923::t_b58e3115c366e1 1-105
+scripts/vite-precache.ts
+  s_bcf8548eff3923::t_fcf030e0677f94 1-32
+server.json
+  s_bcf8548eff3923::t_afbab9afbc665c 6
+src/App.test.tsx
+  s_bcf8548eff3923::t_1d234305af85b5 2,4-8,10,18-23,25,28,31-71,74-99,104-127,277-424
+src/App.tsx
+  s_bcf8548eff3923::t_95145994f7174e 5,8,20,63-66,96-97,106-108,195,235,277-284,290-294,296,302,324-332,385,431,447,491,509,515-516,522,524,527-530,532,535-537,540-543,545,548-551,554,558,561-565,567
+src/agent/changes/designChanges.test.ts
+  s_bcf8548eff3923::t_4f5508c8c3a7dd 401-405
+src/agent/changes/designChanges.ts
+  s_bcf8548eff3923::t_3ac75361bd40f8 71-72,159,163,440,509
+src/agent/client/session.test.ts
+  s_bcf8548eff3923::t_02ae2ffd1dedc9 187-205
+src/agent/client/session.ts
+  s_bcf8548eff3923::t_724698ca019d36 255
+src/agent/server.ts
+  s_bcf8548eff3923::t_e99907753b715f 1-3,29,42,53-54
+src/agent/tools/designBin.test.ts
+  s_bcf8548eff3923::t_efa067686f8cb0 611-621
+src/core/.greptile/config.json
+  s_bcf8548eff3923::t_de73cdd888f5cd 5-6,10,15,20,25,30
+src/core/.greptile/files.json
+  s_bcf8548eff3923::t_d8898bd29998a8 1-28
+src/core/constants.ts
+  s_bcf8548eff3923::t_c5787951e50ad6 535
+src/core/cqrs/README.md
+  s_bcf8548eff3923::t_184ccc13c411c0 255
+src/core/cqrs/commands/drawerCommands.ts
+  s_bcf8548eff3923::t_27001ea77cf60f 7,67
+src/core/cqrs/commands/restoreCommands.ts
+  s_bcf8548eff3923::t_f67aed7991a490 35
+src/core/cqrs/events/drawerEvents.ts
+  s_bcf8548eff3923::t_842b828c11a375 20-21,100
+src/core/cqrs/events/index.ts
+  s_bcf8548eff3923::t_1d8150ba13fb67 44
+src/core/cqrs/events/restoreEvents.ts
+  s_bcf8548eff3923::t_9b74cd91319b02 9-13
+src/core/cqrs/handlers/restoreHandlers.ts
+  s_bcf8548eff3923::t_ea1bb35965cde9 74,93
+src/core/cqrs/index.ts
+  s_bcf8548eff3923::t_f90b81a6c2e433 126,162-163
+src/core/cqrs/integration/mutationsAdapter.ts
+  s_bcf8548eff3923::t_6e60f03caddb09 32,218-219
+src/core/cqrs/middleware/index.ts
+  s_bcf8548eff3923::t_ed6671e0df219f 5-12
+src/core/cqrs/middleware/undoCapture.test.ts
+  s_bcf8548eff3923::t_1cbe1d83625d3c 6-13,19-20,428-567
+src/core/cqrs/middleware/undoCapture.ts
+  s_bcf8548eff3923::t_7353a9d3704c73 14-20,32,56,65,182-244,277
+src/core/cqrs/projection/replay.ts
+  s_bcf8548eff3923::t_4641db0dfe3a10 17,189,252,254-255,257-258
+src/core/cqrs/store/eventStore.test.ts
+  s_bcf8548eff3923::t_e0cebe7832d0ea 2,127-212
+src/core/cqrs/store/eventStore.ts
+  s_bcf8548eff3923::t_7b3681c19ff816 21-23,66-70,146,191,226-229,245,247-254,258
+src/core/cqrs/undo/historyStore.test.ts
+  s_bcf8548eff3923::t_fa19ce47367893 2,8,384-418,760-917,950-952
+src/core/cqrs/undo/historyStore.ts
+  s_bcf8548eff3923::t_2af6f07f70c2c9 34-35,49-69,97-99,115-132,136-140,163-169,172-173,204,241,256-289,291
+src/core/cqrs/v2/domain/bin/updateBin.test.ts
+  s_bcf8548eff3923::t_793d108153829e 3,6,836-853
+src/core/cqrs/v2/domain/bin/updateBin.ts
+  s_bcf8548eff3923::t_0df9120c242d9b 8,11,269-280
+src/core/cqrs/v2/domain/drawer/gridShift.test.ts
+  s_bcf8548eff3923::t_0d0275b3dfa0f1 2-4,6-10,13-30
+src/core/cqrs/v2/domain/drawer/gridShift.ts
+  s_bcf8548eff3923::t_2ecbce9fdd6e14 1-14
+src/core/cqrs/v2/domain/drawer/updateDrawer.ts
+  s_bcf8548eff3923::t_2d04a59c7bb30e 32,61-62,113,148-154,232
+src/core/cqrs/v2/domain/layout/setBaseplateParams.test.ts
+  s_bcf8548eff3923::t_41919b3d69de47 4-9,87-178
+src/core/cqrs/v2/domain/layout/setBaseplateParams.ts
+  s_bcf8548eff3923::t_1c87daa04644da 17-18,66-71,73-74,82,90,95,99,101-102
+src/core/cqrs/validation/schemas.ts
+  s_bcf8548eff3923::t_d2c1f6ae997ab2 485-488
+src/core/storage/LayoutManager.tabs.test.ts
+  s_bcf8548eff3923::t_e8440b655965be 1-24,166-361
+src/core/storage/LayoutManager.test.ts
+  s_bcf8548eff3923::t_855bd080839721 27,36-38,284-285,345-346,353,696-700,763,818-819
+src/core/storage/LayoutManager.ts
+  s_bcf8548eff3923::t_951f465feb5327 46,153-162,170-176,181,187-192,197-202,208-211,214-215,218,227-229,232,235,237,241-243,253-274,340-354,358
+src/core/storage/LayoutService.lostConnection.test.ts
+  s_bcf8548eff3923::t_c43151f4df09a1 1-135
+src/core/storage/LayoutService.reconcile.test.ts
+  s_bcf8548eff3923::t_d64f0e7ae1bcb0 2-9,13,16-17,52-124
+src/core/storage/LayoutService.scenario.errors.test.ts
+  s_bcf8548eff3923::t_d0526cf12bca77 22,352
+src/core/storage/LayoutService.scenario.library.test.ts
+  s_bcf8548eff3923::t_a7448442c0ce4a 8,16,19-28,379,448-478,509-513,526-825
+src/core/storage/LayoutService.test.ts
+  s_bcf8548eff3923::t_ab543d657ff0ea 258,353,365
+src/core/storage/LayoutService.ts
+  s_bcf8548eff3923::t_a1c899da09584c 36,43,259-265,267,271-272,277-285,287,289-294,296-297,328-396,405-406,417-421,437-439,443,448,474-475,480,484,509-515,522-536,566-568,575,581-589,596-598,619-629,633-636
+src/core/storage/ShareService.test.ts
+  s_bcf8548eff3923::t_9fdd222fd67fee 11,115,125,165,267,465-477
+src/core/storage/ShareService.ts
+  s_bcf8548eff3923::t_e56823af1232db 157-166,171,216-220,438,445,447,486
+src/core/storage/backend.test.ts
+  s_bcf8548eff3923::t_9ecb27584c2d36 226-232
+src/core/storage/backend.ts
+  s_bcf8548eff3923::t_e077eec574f56a 18,22-23,30-31,34,38-45,130-131
+src/core/storage/backends/indexedDB.test.ts
+  s_bcf8548eff3923::t_d4c7a48e5a1315 2-6,32-37,103-107,112-167
+src/core/storage/backends/indexedDB.ts
+  s_bcf8548eff3923::t_1f90e0077d2489 15,60-61,63-66,68-70,72-81,83,92-113
+src/core/storage/clearAppData.test.ts
+  s_bcf8548eff3923::t_cc1c2a6dafe370 26
+src/core/storage/clearAppData.ts
+  s_bcf8548eff3923::t_b8beafff27baf8 22
+src/core/storage/hasLocalStorage.ts
+  s_bcf8548eff3923::t_04ad2613afd952 1-13
+src/core/storage/index.ts
+  s_bcf8548eff3923::t_50c0657348874c 26,71-72,97
+src/core/storage/layoutLinkImport.test.ts
+  s_bcf8548eff3923::t_8de6ab201a5dd8 87-88,92-93,96
+src/core/storage/layoutLinkImport.ts
+  s_bcf8548eff3923::t_74b6df684b8608 3,8,48,67
+src/core/storage/libraryFolders.ts
+  s_bcf8548eff3923::t_c5583a440a071a 108-113
+src/core/storage/planLinkImport.test.ts
+  s_bcf8548eff3923::t_dd76e76cb2d694 98-99,106,110
+src/core/storage/planLinkImport.ts
+  s_bcf8548eff3923::t_0e4725623d77af 2,7,9-14,18-19
+src/core/storage/shareUrl.test.ts
+  s_bcf8548eff3923::t_321a814321f847 4-5,9,12,28-47
+src/core/storage/shareUrl.ts
+  s_bcf8548eff3923::t_57b12c0abbf968 10,54,66-70,76-77,81-82,107,109-114,116-118,127-128
+src/core/store/library.test.ts
+  s_bcf8548eff3923::t_2c220f56b6fc81 2-7,598-635
+src/core/store/library.ts
+  s_bcf8548eff3923::t_bded23d7ce1f05 225-252
+src/core/store/libraryWrites.test.ts
+  s_bcf8548eff3923::t_6a81f94b7a8614 1,6-17,20,132-160,171-257
+src/core/store/libraryWrites.ts
+  s_bcf8548eff3923::t_f464a8bb062f0e 3-4,7,46,56,60-79,87-93
+src/core/store/settings.loadSettings.test.ts
+  s_bcf8548eff3923::t_858c32a5f1b2cc 3-4,217-243
+src/core/store/settings.normalize.ts
+  s_bcf8548eff3923::t_d40dd527761854 25-32,44-45,47,70,107-108,113,172-181
+src/core/store/settings.test.ts
+  s_bcf8548eff3923::t_b7d238deb3a7de 14-15,257-499
+src/core/store/settings.ts
+  s_bcf8548eff3923::t_54a5a3f7d19ded 6,19,50-53,108-127,129-131,135,143-145,172-173,187-193,199
+src/core/store/sharedPreview.ts
+  s_bcf8548eff3923::t_685016751afe5c 39-40,71
+src/core/store/toast.test.ts
+  s_bcf8548eff3923::t_3556fb20193eac 97-126
+src/core/store/toast.ts
+  s_bcf8548eff3923::t_55778d8f1c44d2 54-62,97-101
+src/core/store/view.test.ts
+  s_bcf8548eff3923::t_e555341951e41c 2,148-172
+src/core/store/view.ts
+  s_bcf8548eff3923::t_697815a6868a5f 30-31,59,102-104,150,175-184,236-243
+src/core/sync/adapters/folderAdapter.test.ts
+  s_bcf8548eff3923::t_87806326011797 3,8,11-15,26-27,34-37,42-45,63-78,109-124,313-327
+src/core/sync/adapters/folderAdapter.ts
+  s_bcf8548eff3923::t_510cf6ded10b5e 2,5,14,19,72-80,89-95,146,154-157
+src/core/sync/adapters/keepLibrary.test.ts
+  s_bcf8548eff3923::t_681ef558146cc7 1-58
+src/core/sync/adapters/keepLibrary.ts
+  s_bcf8548eff3923::t_7577418d8c07ad 1-38
+src/core/sync/adapters/layoutAdapter.remoteDelete.test.ts
+  s_bcf8548eff3923::t_f08c974c62c4bf 19-24,59-61,96,98,104-114
+src/core/sync/adapters/layoutAdapter.storage.test.ts
+  s_bcf8548eff3923::t_8913a6ffd55700 1-238
+src/core/sync/adapters/layoutAdapter.test.ts
+  s_bcf8548eff3923::t_345383291d8220 10,14,20-22,56-58,114-150,179,302,341,392,446,540-567,680
+src/core/sync/adapters/layoutAdapter.ts
+  s_bcf8548eff3923::t_4fa4c7550c366f 10,12,22,25,236-249,258-259,267,269,280-281,285-286,288,290-302,311
+src/core/sync/adapters/persistError.test.ts
+  s_bcf8548eff3923::t_8725b7353cd3e7 2-3,19-32
+src/core/sync/adapters/persistError.ts
+  s_bcf8548eff3923::t_681e5216ab15bf 1-2,16-30
+src/core/sync/adapters/types.ts
+  s_bcf8548eff3923::t_672b0384797f92 76-79,117-119,121
+src/core/sync/apiFetch.test.ts
+  s_bcf8548eff3923::t_b4589965bf693d 6,43-50
+src/core/sync/apiFetch.ts
+  s_bcf8548eff3923::t_e542b5e58f70a6 18,47-49
+src/core/sync/claim.test.ts
+  s_bcf8548eff3923::t_f7a76778ef53b5 2,15,31,38-41,344-362,449,454,475,516-543,571-612,634,871-1089
+src/core/sync/claim.ts
+  s_bcf8548eff3923::t_cad6e83f2f5837 4-6,9-17,19,25-26,31-32,133,135,164-165,167-176,178-181,183-184,215-216,229-230,236-241,246,248-249,257-260,281-284,288,290-291,294,298,300-372,376-385,392,397-398,402-403,407,412
+src/core/sync/claimRuns.ts
+  s_bcf8548eff3923::t_e0ce29793f4c46 1-44
+src/core/sync/deleteAccount.test.ts
+  s_bcf8548eff3923::t_e9102921cb05a3 4-7,27-29,82,85-91,138-146,154-165,177,180,203-292
+src/core/sync/deleteAccount.ts
+  s_bcf8548eff3923::t_18c473ee56339b 1-4,13-14,28-33,43-46,49-52,55,58,61,66,70-81
+src/core/sync/dialogs/AccountMismatchDialog.test.tsx
+  s_bcf8548eff3923::t_1f2ef100335492 23-36
+src/core/sync/dialogs/AccountMismatchDialog.tsx
+  s_bcf8548eff3923::t_b4495598c09d5a 6-7,34-39
+src/core/sync/dialogs/DeleteAccountDialog.test.tsx
+  s_bcf8548eff3923::t_37ebdd0716a2b5 44-72
+src/core/sync/dialogs/DeleteAccountDialog.tsx
+  s_bcf8548eff3923::t_06248dad9f9a9a 1,7-13,26,31-37,39,45-51,53-55,59,62
+src/core/sync/dialogs/SignOutDialog.test.tsx
+  s_bcf8548eff3923::t_49deab57bf36b2 45-49
+src/core/sync/dialogs/SignOutDialog.tsx
+  s_bcf8548eff3923::t_99322f6b13d980 6-7,30-32
+src/core/sync/engine.test.ts
+  s_bcf8548eff3923::t_4617d9db526787 20,39,42-45,54,270-283,350-372,404-619,837,844,848-1316,1422,1432,1437
+src/core/sync/engine.ts
+  s_bcf8548eff3923::t_552fce6c1c464c 12-15,17,20-22,25-27,58-63,65,70-72,93,95-99,108-115,125-127,144-145,150,166,168-170,183-191,193-194,197-203,218,224-248,251,254-262,271,274-283,286-287,295,308,311-314,345-347,363-364,386,398,430-435,460,477-516,527-528,547,554-556,558-559,574-576,578-595,605,628-629,644-648
+src/core/sync/localChanges.test.ts
+  s_bcf8548eff3923::t_746f766887e16c 1-170
+src/core/sync/localChanges.ts
+  s_bcf8548eff3923::t_1ab90d36113bde 1-70
+src/core/sync/localFailure.test.ts
+  s_bcf8548eff3923::t_27dc2e31be3370 1-42
+src/core/sync/localFailure.ts
+  s_bcf8548eff3923::t_6ff079f85e6189 1-85
+src/core/sync/localItems.ts
+  s_bcf8548eff3923::t_0b61327a8a82a0 1,4-5,15-16,20-33
+src/core/sync/networkFailure.test.ts
+  s_bcf8548eff3923::t_98e2c91bc0b4ca 1-24
+src/core/sync/networkFailure.ts
+  s_bcf8548eff3923::t_3b15cacdefef0d 1-13
+src/core/sync/otherTabs.ts
+  s_bcf8548eff3923::t_7c7de5adcbc9cb 1-110
+src/core/sync/outbox.test.ts
+  s_bcf8548eff3923::t_b6160a91da9b20 12,18,58-96
+src/core/sync/outbox.ts
+  s_bcf8548eff3923::t_146ec56173cbbe 120-152
+src/core/sync/payloadKey.test.ts
+  s_bcf8548eff3923::t_6161e63b511b6f 15
+src/core/sync/pendingCount.ts
+  s_bcf8548eff3923::t_55ec59f548b383 1-18
+src/core/sync/poller.test.ts
+  s_bcf8548eff3923::t_eeaa3d0a54bdc7 2,4,8-11,21,25,29,149-185,573,598,797-952,985-1480
+src/core/sync/poller.ts
+  s_bcf8548eff3923::t_c1fbfd33a76818 8-25,27-29,43-47,67-71,81,103-117,142,147-153,166-167,184-186,209-214,216-218,221-232,237,242-249,251-252,256,276-279,285-303,312-313,327-334,336,342-349,352-355,357-373,375,380-441,443-445,453-477,479-481,493-501,507,516-517
+src/core/sync/pullState.ts
+  s_bcf8548eff3923::t_388735e6398d7c 1,21-40,47-53,64-67
+src/core/sync/servedKinds.ts
+  s_bcf8548eff3923::t_6169db2bc6feab 3-15
+src/core/sync/session/sessionApi.test.ts
+  s_bcf8548eff3923::t_306abd7f356a9d 1-2,79-141
+src/core/sync/session/sessionApi.ts
+  s_bcf8548eff3923::t_92a0c97d141895 1,30-37,43,49-62,66-69,71-80
+src/core/sync/session/useSession.test.ts
+  s_bcf8548eff3923::t_529b75e7c5788b 137
+src/core/sync/session/useSession.ts
+  s_bcf8548eff3923::t_26a5cdb621ec9a 5,113-114,125,170
+src/core/sync/signOut.test.ts
+  s_bcf8548eff3923::t_0149f386445cbc 14,19,47-48,174-183
+src/core/sync/signOut.ts
+  s_bcf8548eff3923::t_ce5dac5c96f83b 12,23-26
+src/core/sync/status.test.ts
+  s_bcf8548eff3923::t_156f4d13c7b604 40-59,70-131
+src/core/sync/status.ts
+  s_bcf8548eff3923::t_87ed147cbbdcb9 3,20-28,37-43,51-52,54-56,60-61,64,81,83-85,88-94,101,104-105,118
+src/core/sync/twoTabs.test.ts
+  s_bcf8548eff3923::t_dd142dc5c164a1 1-892
+src/core/sync/useSyncToasts.test.ts
+  s_bcf8548eff3923::t_6e618c91436598 123-144
+src/core/sync/useSyncToasts.ts
+  s_bcf8548eff3923::t_f84f0af41aca06 24-25,55-56,60
+src/core/types/printList.ts
+  s_bcf8548eff3923::t_314f1acac180a5 49-50
+src/design-system/Button/Button.test.tsx
+  s_bcf8548eff3923::t_d7e5c951a2ebf6 42-55
+src/design-system/Button/Button.tsx
+  s_bcf8548eff3923::t_b5763e45eeb2ea 130,144
+src/design-system/Dialog/Dialog.tsx
+  s_bcf8548eff3923::t_3b0ad628ac9d7c 8-14
+src/design-system/Dialog/dialogStack.ts
+  s_bcf8548eff3923::t_d5f7e982477637 47-51
+src/design-system/Dialog/index.ts
+  s_bcf8548eff3923::t_51497f546bfa83 10
+src/design-system/Tabs/Tabs.test.tsx
+  s_bcf8548eff3923::t_0a7c47f5be17fe 1-2,254-307
+src/design-system/Tabs/TabsPanel.tsx
+  s_bcf8548eff3923::t_f61b1612be85ee 68-70,82-85
+src/design-system/index.ts
+  s_bcf8548eff3923::t_31d13419e0617b 198
+src/features/.greptile/config.json
+  s_bcf8548eff3923::t_747f6dfe4a7dc4 5,10,15-16,20,25
+src/features/.greptile/files.json
+  s_bcf8548eff3923::t_343c366eb3bc51 1-12
+src/features/ask-ai/components/AskAiChangeSetDialog/AskAiChangeSetDialog.tsx
+  s_bcf8548eff3923::t_aa9aee2d6325aa 15
+src/features/ask-ai/components/AskAiChangesLink/AskAiChangesLink.test.tsx
+  s_bcf8548eff3923::t_5bb24388448f0e 9-10,145-158
+src/features/ask-ai/components/AskAiChangesLink/AskAiChangesLink.tsx
+  s_bcf8548eff3923::t_3202fae9422ea9 11-15,29,37-39
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.test.tsx
+  s_bcf8548eff3923::t_706762abf38c56 106-114,119
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.tsx
+  s_bcf8548eff3923::t_e7d5121fe87868 79
+src/features/ask-ai/components/AskAiProposalReview/AskAiProposalReview.test.tsx
+  s_bcf8548eff3923::t_b0d11d516692cd 2,5,11,113-121
+src/features/ask-ai/components/AskAiProposalReview/AskAiProposalReview.tsx
+  s_bcf8548eff3923::t_9620760185ca80 35-37,43
+src/features/ask-ai/components/AskAiSettingChanges/AskAiSettingChanges.test.tsx
+  s_bcf8548eff3923::t_d2d03a913e72b3 1-2,6-8,73-121
+src/features/ask-ai/components/AskAiSettingChanges/AskAiSettingChanges.tsx
+  s_bcf8548eff3923::t_3d48c842899281 7,149-150,156,166
+src/features/ask-ai/hooks/useAskAiChat.test.ts
+  s_bcf8548eff3923::t_37a7e28e8fd0d1 131,141,299-301
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_bcf8548eff3923::t_4772529e14836a 58
+src/features/ask-ai/hooks/useChatHistory.test.ts
+  s_bcf8548eff3923::t_012cb882b4be3f 6,61-66,97,289,293-309
+src/features/ask-ai/hooks/useChatHistory.ts
+  s_bcf8548eff3923::t_6af75fffb34221 3-4,53-54,108
+src/features/ask-ai/hooks/useOpenPlan.test.ts
+  s_bcf8548eff3923::t_1054d0675b700c 8,11,140-173,204-205
+src/features/ask-ai/hooks/useOpenPlan.ts
+  s_bcf8548eff3923::t_6acb1395be771a 7,13,59,63,67-71,87-88,93
+src/features/ask-ai/store/askAiDecisions.ts
+  s_bcf8548eff3923::t_415e3c8b2bc30f 73-75,80,89-90
+src/features/ask-ai/utils/baseplateCalls.test.ts
+  s_bcf8548eff3923::t_05293e76493ea2 1,3,6,10-11,15,17-23,157,159,186-192,198,205,257,259-265,272-361,391-450,477,479,507,519
+src/features/ask-ai/utils/baseplateCalls.ts
+  s_bcf8548eff3923::t_7ef4eebcc7b7e9 12,14,16,18,170,173-179,187,190,207,232-234,236-237,239-240,246,248
+src/features/ask-ai/utils/changeOutcomes.test.ts
+  s_bcf8548eff3923::t_7a8af06877262c 176-182
+src/features/ask-ai/utils/changeOutcomes.ts
+  s_bcf8548eff3923::t_5630b2d3af22a4 24-25,27,125,132
+src/features/ask-ai/utils/chatHistory.ts
+  s_bcf8548eff3923::t_252e17472cc01c 5
+src/features/ask-ai/utils/manageCalls.test.ts
+  s_bcf8548eff3923::t_3540639275e0d6 5,12-13,347-415
+src/features/ask-ai/utils/manageCalls.ts
+  s_bcf8548eff3923::t_c5bb5a72f08ada 21,173-174,176,187-189,217,235-245,247,249-254
+src/features/ask-ai/utils/offerUpdate.ts
+  s_bcf8548eff3923::t_bc4dfa9d3919ce 5,15-16,18,20,22
+src/features/ask-ai/utils/openChangeLink.ts
+  s_bcf8548eff3923::t_821d1a9b60930e 9,22-23,71-74
+src/features/baseplate/README.md
+  s_bcf8548eff3923::t_ed8621fd3bd6e3 29,31,39,41
+src/features/baseplate/components/BaseplatePage/BaseplatePage.test.tsx
+  s_bcf8548eff3923::t_3a0842ecfa1d0c 2,11,194-199,210-225
+src/features/baseplate/components/BaseplatePage/BaseplatePage.tsx
+  s_bcf8548eff3923::t_622d777ea196d8 13,34,484-488,493
+src/features/baseplate/components/BaseplatePanel/BaseSection.tsx
+  s_bcf8548eff3923::t_234f3e01472e38 690-691
+src/features/baseplate/components/BaseplatePreview/BaseplatePreviewError.test.tsx
+  s_bcf8548eff3923::t_c82e5cb9ae3403 4,7-8,35-42
+src/features/baseplate/components/BaseplatePreview/BaseplatePreviewError.tsx
+  s_bcf8548eff3923::t_3398396f2c41e4 1,4,14-18,31-39
+src/features/baseplate/components/BaseplatePreview/PlateEstimateLine.test.tsx
+  s_bcf8548eff3923::t_dc32a9f6e86a9c 3-5,8,10,95-123
+src/features/baseplate/components/BaseplatePreview/PlateEstimateLine.tsx
+  s_bcf8548eff3923::t_c2396a481330fd 11,27-28,49,71-73
+src/features/baseplate/hooks/generationTriggers.ts
+  s_bcf8548eff3923::t_1339d931f7e9f6 126-128
+src/features/baseplate/hooks/useBaseplateAutoSave.test.ts
+  s_bcf8548eff3923::t_4a387ee87eb66c 12,19,68-83,88,117-238
+src/features/baseplate/hooks/useBaseplateAutoSave.ts
+  s_bcf8548eff3923::t_5460993485e7e2 28,101,103-105,107-108,110,114-117,137-142,233,280,283,286-287
+src/features/baseplate/hooks/useBaseplateExport.test.ts
+  s_bcf8548eff3923::t_04304e309c278c 3,9-14,93-105
+src/features/baseplate/hooks/useBaseplateExport.ts
+  s_bcf8548eff3923::t_76fe6fc0ebc4e5 16,113-143
+src/features/baseplate/hooks/useBaseplateLibrary.test.ts
+  s_bcf8548eff3923::t_0a422eed6ede3e 18,51-63
+src/features/baseplate/hooks/useBaseplateLibrary.ts
+  s_bcf8548eff3923::t_e013dbe169a33c 12,124-126
+src/features/baseplate/hooks/useBaseplateLibraryInit.autoCreate.test.ts
+  s_bcf8548eff3923::t_e423a40d8b8b96 90-91
+src/features/baseplate/hooks/usePlannerBaseplateWriteBack.test.ts
+  s_bcf8548eff3923::t_c9291f7a9b7134 19,123,139-165
+src/features/baseplate/hooks/usePlannerBaseplateWriteBack.ts
+  s_bcf8548eff3923::t_3393365c5b39de 18,69,71,85,87,89,97,104-110,121,134,138,144,148,154
+src/features/baseplate/hooks/useShownPlateParams.ts
+  s_bcf8548eff3923::t_b8fdc7b1f47b50 9-13,21-22
+src/features/baseplate/storage/BaseplateStorage.test.ts
+  s_bcf8548eff3923::t_e2d588b32484fb 2,204-217
+src/features/baseplate/storage/BaseplateStorage.ts
+  s_bcf8548eff3923::t_978b258f4750b0 9,15,214
+src/features/baseplate/sync/baseplateAdapter.test.ts
+  s_bcf8548eff3923::t_f8fcfb654152fe 82,84,94-98
+src/features/baseplate/sync/baseplateAdapter.ts
+  s_bcf8548eff3923::t_2ad89f4dd397c8 24,100,109-110
+src/features/baseplate/utils/exportCache.ts
+  s_bcf8548eff3923::t_b4ae14ed4fa431 26
+src/features/baseplate/utils/pieceFingerprint.test.ts
+  s_bcf8548eff3923::t_a02493d5183c05 441-442
+src/features/baseplate/utils/splitPlanner.test.ts
+  s_bcf8548eff3923::t_899dfabb231578 1120,2473-2542
+src/features/baseplate/utils/splitPlanner.ts
+  s_bcf8548eff3923::t_4cd0947af23978 39,304-311,355-356,517-518,520
+src/features/baseplate/utils/splitTiling.ts
+  s_bcf8548eff3923::t_0c53fa98bafd78 288
+src/features/bin-designer/README.md
+  s_bcf8548eff3923::t_6e65587ad67524 57-58,141,517,625-627,772,880
+src/features/bin-designer/batchExport/exportBatchJob.ts
+  s_bcf8548eff3923::t_14a417a34f9cf6 5,50
+src/features/bin-designer/batchExport/sizeSet.test.ts
+  s_bcf8548eff3923::t_36078fb9c45bb8 8-9,56,142-145,151,165,167
+src/features/bin-designer/batchExport/sizeSet.ts
+  s_bcf8548eff3923::t_a092518e5bc766 22,289
+src/features/bin-designer/components/BentoWorkspace/BentoQuickstartOverlay.test.tsx
+  s_bcf8548eff3923::t_0c3718fcc98007 3-4,36-53
+src/features/bin-designer/components/BentoWorkspace/BentoQuickstartOverlay.tsx
+  s_bcf8548eff3923::t_9347aec798bab4 14,26,28
+src/features/bin-designer/components/CutoutLibrary/thumbnailQueue.test.ts
+  s_bcf8548eff3923::t_885b943b4391d1 6,41,157-176
+src/features/bin-designer/components/CutoutLibrary/thumbnailQueue.ts
+  s_bcf8548eff3923::t_7acc7e09822492 19,82-84
+src/features/bin-designer/components/CutoutWorkspace/CursorReadout.test.tsx
+  s_bcf8548eff3923::t_0d77902de0c1ca 1-24
+src/features/bin-designer/components/CutoutWorkspace/CursorReadout.tsx
+  s_bcf8548eff3923::t_46d56db73e495b 1-17
+src/features/bin-designer/components/CutoutWorkspace/CutoutQuickstartOverlay.test.tsx
+  s_bcf8548eff3923::t_e2edd9578e5cb5 2-3,5,44-77
+src/features/bin-designer/components/CutoutWorkspace/CutoutQuickstartOverlay.tsx
+  s_bcf8548eff3923::t_807f5efbc661bb 13,81,83
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.test.tsx
+  s_bcf8548eff3923::t_0555e836a79315 1-14,16-135,138-761
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
+  s_bcf8548eff3923::t_54a36d42a55f72 14,20,22,59,69,182-184,396,436,460,537,584-585,626,654,688,694-695,892
+src/features/bin-designer/components/CutoutWorkspace/InspectorContent.test.tsx
+  s_bcf8548eff3923::t_4f17263cba4b39 66-74,77-87,217-234
+src/features/bin-designer/components/CutoutWorkspace/InspectorDock.test.tsx
+  s_bcf8548eff3923::t_74c747b2ab0923 95-100
+src/features/bin-designer/components/CutoutWorkspace/InspectorDock.tsx
+  s_bcf8548eff3923::t_015f1517b72667 68
+src/features/bin-designer/components/CutoutWorkspace/WorkspaceHeader.test.tsx
+  s_bcf8548eff3923::t_4d0f8217a55c8b 2-3,5,41,47,57-72,88-94,183-213
+src/features/bin-designer/components/CutoutWorkspace/WorkspaceHeader.tsx
+  s_bcf8548eff3923::t_2eb3dd35d1e10d 13,262,269-271,295,301,431,434-435,546,622
+src/features/bin-designer/components/CutoutWorkspace/cutoutWorkspaceContextActions.test.ts
+  s_bcf8548eff3923::t_e1865e6ef5ffd0 32,62-71
+src/features/bin-designer/components/CutoutWorkspace/cutoutWorkspaceContextActions.ts
+  s_bcf8548eff3923::t_846dc13848020a 36-37,76,122
+src/features/bin-designer/components/CutoutWorkspace/useCutoutRepeatActions.test.ts
+  s_bcf8548eff3923::t_10f57ee1f832ed 1-155
+src/features/bin-designer/components/CutoutWorkspace/useCutoutRepeatActions.ts
+  s_bcf8548eff3923::t_233745a5a3eafd 1-183
+src/features/bin-designer/components/CutoutWorkspace/useCutoutWorkspacePointer.test.tsx
+  s_bcf8548eff3923::t_6bb236926be751 10-11,13-15,28-29,90-127
+src/features/bin-designer/components/CutoutWorkspace/useCutoutWorkspacePointer.ts
+  s_bcf8548eff3923::t_b5aa7ed3831817 16,51-56,60-61,87,144,179,234
+src/features/bin-designer/components/DesignListDialog/DesignListDialog.test.tsx
+  s_bcf8548eff3923::t_7af8e82647abd0 7,55-57,449-701
+src/features/bin-designer/components/DesignListDialog/DesignListDialog.tsx
+  s_bcf8548eff3923::t_ed1a0d9f7bb90f 9,41,54,74-75,174,183,189-210,338-340,466-471,477,486,490-492,494-496,498-506,519,527-528,534-545,694,725-736
+src/features/bin-designer/components/DesignerPage/DesignerHeader.test.tsx
+  s_bcf8548eff3923::t_578ae4ddb0db4a 134-138
+src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
+  s_bcf8548eff3923::t_05e3198b576411 180
+src/features/bin-designer/components/DesignerPage/useDesignNameEditor.test.ts
+  s_bcf8548eff3923::t_14fa187a0a9186 7,17-21,25-27,32,34,158,163-208
+src/features/bin-designer/components/DesignerPage/useDesignNameEditor.ts
+  s_bcf8548eff3923::t_16f017178e45c8 16,85,94
+src/features/bin-designer/components/DesignerPage/useShareLoading.test.ts
+  s_bcf8548eff3923::t_df8bf9d45fa817 1-83
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.test.tsx
+  s_bcf8548eff3923::t_7f91ee2e97cdf7 13-14,399-418
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_bcf8548eff3923::t_e309d0124f4e2f 160,276,294,554,707-708
+src/features/bin-designer/components/Workshop/WorkshopSceneBridges.test.tsx
+  s_bcf8548eff3923::t_aa47dfa6d00f30 2,111-125
+src/features/bin-designer/components/Workshop/WorkshopSceneBridges.tsx
+  s_bcf8548eff3923::t_72283f1223b6c8 9,142
+src/features/bin-designer/components/Workshop/useWorkshopInteraction.ts
+  s_bcf8548eff3923::t_c0081a5fa1fb79 35,218
+src/features/bin-designer/components/Workshop/useWorkshopKeyboard.test.ts
+  s_bcf8548eff3923::t_5804210e91f539 1-292
+src/features/bin-designer/components/Workshop/useWorkshopKeyboard.ts
+  s_bcf8548eff3923::t_b72447da9c6bd1 1-134
+src/features/bin-designer/components/panel/CutoutsSection/CutoutContextMenu.tsx
+  s_bcf8548eff3923::t_3d4ecc3386c973 43-46
+src/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers.test.ts
+  s_bcf8548eff3923::t_fce796074bc7e6 1,12,14-15,19-20,486-488,492,497,502-586
+src/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers.ts
+  s_bcf8548eff3923::t_8bdabd717976ab 3,7,23,28-29,41,89-131,134-146,149-160,162-189,199-202,211-212
+src/features/bin-designer/components/panel/CutoutsSection/cutoutInteractionTypes.ts
+  s_bcf8548eff3923::t_13f65e60615c0d 129-130
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutArrayMeshes.tsx
+  s_bcf8548eff3923::t_c17bcac9e51d53 26,59,81
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutCanvas3D.test.tsx
+  s_bcf8548eff3923::t_4b84d4291fa5e0 1-53,56-57,61-77
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutCanvas3D.tsx
+  s_bcf8548eff3923::t_e02bf7b73ad1fa 319-320
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutHandles3D.tsx
+  s_bcf8548eff3923::t_8a69f652d4b82a 25,54
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutShapeMesh.test.tsx
+  s_bcf8548eff3923::t_f2abad4b292017 1-6,9-57,59-85
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutShapeMesh.tsx
+  s_bcf8548eff3923::t_5ac6322cf7e1c3 49,143,166,250-252,267,278
+src/features/bin-designer/components/panel/CutoutsSection/renderer/FitCueOverlay3D.test.tsx
+  s_bcf8548eff3923::t_842fd87495a6f6 1-3,6-20,22-33
+src/features/bin-designer/components/panel/CutoutsSection/renderer/FitCueOverlay3D.tsx
+  s_bcf8548eff3923::t_3d2ee823746198 14,25
+src/features/bin-designer/components/panel/CutoutsSection/renderer/PathDrawingPreview3D.tsx
+  s_bcf8548eff3923::t_bfc27c20c166b5 25,43
+src/features/bin-designer/components/panel/CutoutsSection/renderer/PathEditOverlay3D.tsx
+  s_bcf8548eff3923::t_bca0df6ff22ccc 40,87
+src/features/bin-designer/components/panel/CutoutsSection/renderer/PolygonShapeMesh.tsx
+  s_bcf8548eff3923::t_5eaf4c9118f463 11,72-73,161-162
+src/features/bin-designer/components/panel/CutoutsSection/renderer/RotationHandle3D.tsx
+  s_bcf8548eff3923::t_2e46181579d5c1 18,23
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SceneContent.test.tsx
+  s_bcf8548eff3923::t_59586fbda08e9e 1-5,7-109,112-223
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SceneContent.tsx
+  s_bcf8548eff3923::t_940aaa7d23c277 113-115,119,121,156,204,221,272,294,331,397,417,438,443,462,469,512,531,553
+src/features/bin-designer/components/panel/CutoutsSection/renderer/fitCueRing.test.ts
+  s_bcf8548eff3923::t_b69e5a8ed1730c 1-131
+src/features/bin-designer/components/panel/CutoutsSection/renderer/fitCueRing.ts
+  s_bcf8548eff3923::t_134db59209c472 1-40
+src/features/bin-designer/components/panel/CutoutsSection/shadowBoard/shadowBoardPlan.test.ts
+  s_bcf8548eff3923::t_5ea64f9b581e50 5,155-202
+src/features/bin-designer/components/panel/CutoutsSection/shadowBoard/shadowBoardPlan.ts
+  s_bcf8548eff3923::t_a43b6b9f8013ea 21-27,31,41,304-319,359-363,366-367,372,374-377
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/svgConvertPath.test.ts
+  s_bcf8548eff3923::t_617bc776b0404b 1-2,7-10,232-250,291-544
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/svgConvertPath.ts
+  s_bcf8548eff3923::t_b2bfd380decf41 22,26-27,78-85,96-99,103,105-108,110-141,143-149,152,154,158,173,179-187,191-192,195-205
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/svgParser.test.ts
+  s_bcf8548eff3923::t_4b7aa5f09480f1 4,292-330
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/touchingIslands.test.ts
+  s_bcf8548eff3923::t_2e16ce22db7b8e 1-113
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/touchingIslands.ts
+  s_bcf8548eff3923::t_6ce0bac8a29594 1-352
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/types.ts
+  s_bcf8548eff3923::t_87cc2df4f34028 51-57
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutClipboard.test.ts
+  s_bcf8548eff3923::t_48c67f9087fff8 1,38,62-65,77-81,164-277,326-334,372-510
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutClipboard.ts
+  s_bcf8548eff3923::t_d5728c9113969c 15,19,21-27,63-64,85,105-174,203,205,234,236-246,260
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutInteraction.test.ts
+  s_bcf8548eff3923::t_c4911648ea40d7 222-237,460-473,856-882
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutInteraction.ts
+  s_bcf8548eff3923::t_78219789148bf0 49,232-249,259-260,294,296,353,518
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutTransformStarters.ts
+  s_bcf8548eff3923::t_0f77c5fdfcd144 29,48,96,121
+src/features/bin-designer/components/panel/HingeControls/HingeControls.test.tsx
+  s_bcf8548eff3923::t_66d03d55da05c3 9,22-26,37,70-100
+src/features/bin-designer/components/panel/LabelTabsSection/CompartmentTextInput.tsx
+  s_bcf8548eff3923::t_52defcbe0e28bd 212
+src/features/bin-designer/components/panel/LabelTabsSection/LabelTabShapeControls.test.tsx
+  s_bcf8548eff3923::t_054ad794fb085a 2,32,38-61
+src/features/bin-designer/components/panel/LabelTabsSection/LabelTabShapeControls.tsx
+  s_bcf8548eff3923::t_48ece39acc7080 4,46,48-55
+src/features/bin-designer/components/panel/LabelTabsSection/LabelTabsSection.test.tsx
+  s_bcf8548eff3923::t_5c0009d45e7748 2,6,90,95-96,128,155,164-253
+src/features/bin-designer/components/panel/LabelTabsSection/LabelTabsSection.tsx
+  s_bcf8548eff3923::t_bfa2af184af4bc 204,206-213,309,311-318,352,354-361
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.test.ts
+  s_bcf8548eff3923::t_cb685659fa873c 558-560,1042-1043
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.ts
+  s_bcf8548eff3923::t_d5b481374bd738 357
+src/features/bin-designer/components/panel/LidSection/useLidSection.helpers.test.ts
+  s_bcf8548eff3923::t_91a7d25b78c6c6 1-2,9-10,17,465-525
+src/features/bin-designer/components/panel/LidSection/useLidSection.helpers.ts
+  s_bcf8548eff3923::t_86c1cf8be85035 19,202
+src/features/bin-designer/components/panel/LidSection/useLidSection.ts
+  s_bcf8548eff3923::t_07c23cf7d38af6 48,59,121-124,257,584,618-621,639-647,649
+src/features/bin-designer/components/panel/ShapeSection/ShapeGrid.tsx
+  s_bcf8548eff3923::t_99da96126bb686 5,49,54
+src/features/bin-designer/components/preview/PreviewSkeleton/PreviewSkeleton.test.tsx
+  s_bcf8548eff3923::t_cf5baddbf00d0a 1,3,59-103
+src/features/bin-designer/components/preview/PreviewSkeleton/PreviewSkeleton.tsx
+  s_bcf8548eff3923::t_8173559d3da30d 16-20,25-27,42-43,51-54,68-72,148-150
+src/features/bin-designer/constants/__snapshots__/paramMigration.test.ts.snap
+  s_bcf8548eff3923::t_fe09c8cb26e113 1-364
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_bcf8548eff3923::t_30ee153c4d75e2 8,28-29,38-39,2791-3065
+src/features/bin-designer/constants/paramMigration.ts
+  s_bcf8548eff3923::t_701e8a891d7078 51,109-110,508,510-511,635
+src/features/bin-designer/constants/paramMigrationKeys.ts
+  s_bcf8548eff3923::t_2334f846294daa 1-83
+src/features/bin-designer/hooks/designSaveGate.test.ts
+  s_bcf8548eff3923::t_fd420f564c4a44 2,4-16,19-22
+src/features/bin-designer/hooks/designSaveGate.ts
+  s_bcf8548eff3923::t_c5577f32d6a74b 13-18,37,47-48,50-51,56-103,122-126,147-152,157
+src/features/bin-designer/hooks/openDesignSaveState.ts
+  s_bcf8548eff3923::t_efbcfcb4165f57 1-42
+src/features/bin-designer/hooks/showInDesigner.ts
+  s_bcf8548eff3923::t_128ec0fc6860cd 1-35
+src/features/bin-designer/hooks/thumbnailBatch.test.ts
+  s_bcf8548eff3923::t_559a0ca985ff7c 1-138
+src/features/bin-designer/hooks/thumbnailBatch.ts
+  s_bcf8548eff3923::t_6f569030778244 1-118
+src/features/bin-designer/hooks/useAutoSave.test.ts
+  s_bcf8548eff3923::t_b289932c5ea614 9,27,106-124
+src/features/bin-designer/hooks/useAutoSave.ts
+  s_bcf8548eff3923::t_03edfc3047e8c8 21,27-30,180,200,221-224,371-387,418
+src/features/bin-designer/hooks/useBackgroundThumbnailRegen.test.ts
+  s_bcf8548eff3923::t_3dbc76bb54a2d6 17,29,67-68,182-183,185-190,295-296,300-301,342-488
+src/features/bin-designer/hooks/useBackgroundThumbnailRegen.ts
+  s_bcf8548eff3923::t_8086683ce0c90f 14-19,36,48,66,115,187-192,197,199
+src/features/bin-designer/hooks/useCanvasPan.test.ts
+  s_bcf8548eff3923::t_fdf57bd93392ee 126-179
+src/features/bin-designer/hooks/useCanvasPan.ts
+  s_bcf8548eff3923::t_6ef66210dbb97f 8,27-29,48-60,63,72-73,78-79
+src/features/bin-designer/hooks/useDebouncedDesignWrite.test.ts
+  s_bcf8548eff3923::t_cd917b137fcf88 4-7,12-17,21,31-32,45-46,55-140,143,152,158
+src/features/bin-designer/hooks/useDebouncedDesignWrite.ts
+  s_bcf8548eff3923::t_9a857ac6918af1 2,7-16,18-20,22,28-32,39,41-45,48,50
+src/features/bin-designer/hooks/useExport.test.ts
+  s_bcf8548eff3923::t_3cdb98ce81e4fa 798-799,807,824,826-827,841
+src/features/bin-designer/hooks/useExport.ts
+  s_bcf8548eff3923::t_a772c82b8d0ffc 33,598,612,631-634
+src/features/bin-designer/hooks/useGeneration.test.ts
+  s_bcf8548eff3923::t_5d1869683d799a 271-289,1242-1246,1269
+src/features/bin-designer/hooks/useGeneration.ts
+  s_bcf8548eff3923::t_8b5b1e8a94852b 41,228,311-313,350-352
+src/features/bin-designer/hooks/useImportedDesignAutoSave.test.ts
+  s_bcf8548eff3923::t_b81f786534e0aa 4,92-132,153-168
+src/features/bin-designer/hooks/useImportedDesignAutoSave.ts
+  s_bcf8548eff3923::t_7f7914c7b7c51b 26,37-38,95-98
+src/features/bin-designer/hooks/useThumbnailRegeneration.test.ts
+  s_bcf8548eff3923::t_4a6d24639af5d0 5,9-11,16-19,32-34,39-40,42-155
+src/features/bin-designer/hooks/useThumbnailRegeneration.ts
+  s_bcf8548eff3923::t_ec3bca05242cb5 6-8,17,19,24-29,51,62-63,67-70,72-74,76-82,84-93,97-98,100,102-103,105-106
+src/features/bin-designer/hooks/useUnsavedWarning.test.ts
+  s_bcf8548eff3923::t_b7bb69f3cc4eaa 1-2,4-5,7-22,111-207
+src/features/bin-designer/hooks/useUnsavedWarning.ts
+  s_bcf8548eff3923::t_2813d3910c6e3f 2-5,8-11,13-14,16,18
+src/features/bin-designer/hooks/useWorkshopAutoSave.test.ts
+  s_bcf8548eff3923::t_083d562d5a2bee 1,3,6,27,43,120-199,227-318
+src/features/bin-designer/hooks/useWorkshopAutoSave.ts
+  s_bcf8548eff3923::t_48e3ca5245810c 20,24,53-56,59,72,111-113,163-177
+src/features/bin-designer/index.ts
+  s_bcf8548eff3923::t_e65bf5d2789dcd 23,62,66-67,79-80,84-92,105-106,117-121
+src/features/bin-designer/resizeClipApi.ts
+  s_bcf8548eff3923::t_75e17a50b247cb 1-17
+src/features/bin-designer/search/designerControlRegistry.test.ts
+  s_bcf8548eff3923::t_72dac0aa428564 37
+src/features/bin-designer/search/matcher.test.ts
+  s_bcf8548eff3923::t_7abe16fe67ad51 47-61
+src/features/bin-designer/search/matcher.ts
+  s_bcf8548eff3923::t_23465efbe20722 6-7,31-35,66-67,69-72
+src/features/bin-designer/search/searchCoverage.test.tsx
+  s_bcf8548eff3923::t_47d57c13d03b99 37,53,68-77
+src/features/bin-designer/storage/DesignerStorage.test.ts
+  s_bcf8548eff3923::t_aa270d9fda8424 2,23,678-693,848-872,930-970,988-1015
+src/features/bin-designer/storage/DesignerStorage.ts
+  s_bcf8548eff3923::t_e0aa3e44436697 41,122-123,125-128,131,177-178,182,184,190-192,194-209,211,231-232,245-248,252-257,604,687-688,694-699,701-709,720-728,733-736,738-744,757-764,773,776-777,779,781-782,805-806,817,821-823,876,892-902,940-942,946-947,949-955,957
+src/features/bin-designer/storage/announceDesign.ts
+  s_bcf8548eff3923::t_0944cda150578c 6,9,17
+src/features/bin-designer/storage/designVariants.derived.test.ts
+  s_bcf8548eff3923::t_83aa65f19b7322 1-63
+src/features/bin-designer/storage/designVariants.test.ts
+  s_bcf8548eff3923::t_0311e4e1af5eca 2,261-295
+src/features/bin-designer/storage/designerDb.ts
+  s_bcf8548eff3923::t_ff716a2dca182b 11
+src/features/bin-designer/storage/index.ts
+  s_bcf8548eff3923::t_3002cb5365c84a 10
+src/features/bin-designer/store/customBinRegistry.ts
+  s_bcf8548eff3923::t_ce85ec927a14f0 11,14,35-36,42-43,355
+src/features/bin-designer/store/customBinRegistryEntry.test.ts
+  s_bcf8548eff3923::t_41a2b24de343a1 1-194
+src/features/bin-designer/store/customBinRegistryEntry.ts
+  s_bcf8548eff3923::t_7e57ae2f9ab9fb 1-322
+src/features/bin-designer/store/designer.ts
+  s_bcf8548eff3923::t_4e868e8c957702 28,35
+src/features/bin-designer/store/earlierFootprints.test.ts
+  s_bcf8548eff3923::t_cfbeee878cffec 1-33
+src/features/bin-designer/store/earlierFootprints.ts
+  s_bcf8548eff3923::t_bc0497427d66ac 1-24
+src/features/bin-designer/store/helpers.ts
+  s_bcf8548eff3923::t_f2f1983d4e2bb5 34,103-108,110-115,118
+src/features/bin-designer/store/slices/cutoutSliceHelpers.ts
+  s_bcf8548eff3923::t_be6909c9a08000 283
+src/features/bin-designer/store/slices/paramSlice/coreParamActions.ts
+  s_bcf8548eff3923::t_25d33560bc7266 18,26
+src/features/bin-designer/sync/designAdapter.test.ts
+  s_bcf8548eff3923::t_01185c688fc0f9 75,77,98-105
+src/features/bin-designer/sync/designAdapter.ts
+  s_bcf8548eff3923::t_c7fdcefc24b698 33,269-274,286-288,299,311-312,314-315
+src/features/bin-designer/sync/designVersionAdapter.test.ts
+  s_bcf8548eff3923::t_c5ac1e6dfb0b03 2,47-50,52-72,226-261
+src/features/bin-designer/sync/designVersionAdapter.ts
+  s_bcf8548eff3923::t_2ca529fb24caf6 10,123,153-154,182-183,191-192
+src/features/bin-designer/types/generation.ts
+  s_bcf8548eff3923::t_aec44d347eb91f 48-49
+src/features/bin-designer/types/index.ts
+  s_bcf8548eff3923::t_2b81df46ddcd62 175
+src/features/bin-designer/types/lid.ts
+  s_bcf8548eff3923::t_db535f06543742 19-34,93-95
+src/features/bin-designer/types/lidBase.ts
+  s_bcf8548eff3923::t_d8c1f53a669bf2 1-135
+src/features/bin-designer/types/lidClickRail.ts
+  s_bcf8548eff3923::t_cf30e040b1720b 1-287
+src/features/bin-designer/types/lidHinge.ts
+  s_bcf8548eff3923::t_112ec10b4d3d35 1-344
+src/features/bin-designer/utils/binDownloadHelpers.ts
+  s_bcf8548eff3923::t_4fa94be986eaf9 36,38,375,380,531
+src/features/bin-designer/utils/binDownloadNaming.ts
+  s_bcf8548eff3923::t_513d4cb14a2002 2,14
+src/features/bin-designer/utils/binExportJobs.test.ts
+  s_bcf8548eff3923::t_5815c9a14c9e91 121,127,136
+src/features/bin-designer/utils/binExportJobs.ts
+  s_bcf8548eff3923::t_61652db14e9b7c 183
+src/features/bin-designer/utils/binParts.test.ts
+  s_bcf8548eff3923::t_d1d270f40b0bce 1,4,36-73
+src/features/bin-designer/utils/binParts.ts
+  s_bcf8548eff3923::t_f4f93880830cb9 39,55-58,61,65-66,68
+src/features/bin-designer/utils/binText.test.ts
+  s_bcf8548eff3923::t_d0aa5742f44285 89-96,136-150
+src/features/bin-designer/utils/binText.ts
+  s_bcf8548eff3923::t_8f73e629aa52d3 13,26-28
+src/features/bin-designer/utils/buildFeatures.ts
+  s_bcf8548eff3923::t_5dea8f6f414978 2,9
+src/features/bin-designer/utils/clippedNotice.ts
+  s_bcf8548eff3923::t_22f97a2f85cf1b 16-20
+src/features/bin-designer/utils/compartments.test.ts
+  s_bcf8548eff3923::t_41ccea6b938e21 1337-1345,1358
+src/features/bin-designer/utils/compartments.ts
+  s_bcf8548eff3923::t_28dee484dd3067 306-307
+src/features/bin-designer/utils/controlLocks.test.ts
+  s_bcf8548eff3923::t_8c049620952e81 13,113-114,116-120
+src/features/bin-designer/utils/designRules.ts
+  s_bcf8548eff3923::t_975210e25eb24a 6,18
+src/features/bin-designer/utils/editorIdle.ts
+  s_bcf8548eff3923::t_08df4ed50aaed3 13-18
+src/features/bin-designer/utils/exportTrial.test.ts
+  s_bcf8548eff3923::t_0e9ac96077dcbe 192
+src/features/bin-designer/utils/generationPayload.ts
+  s_bcf8548eff3923::t_85af4392ddb656 68,75
+src/features/bin-designer/utils/labelListExport.test.ts
+  s_bcf8548eff3923::t_597e1b4fbad598 171-211
+src/features/bin-designer/utils/labelListExport.ts
+  s_bcf8548eff3923::t_cefb33a5df6abf 4,106,205
+src/features/bin-designer/utils/multicolorRoundTrip.test.ts
+  s_bcf8548eff3923::t_fd8055dac3a442 526-529
+src/features/bin-designer/utils/newlyClippedCutouts.test.ts
+  s_bcf8548eff3923::t_c61c3b6c397eda 1-44
+src/features/bin-designer/utils/newlyClippedCutouts.ts
+  s_bcf8548eff3923::t_0c0db889b9fb11 1-30
+src/features/bin-designer/utils/paramWrite.test.ts
+  s_bcf8548eff3923::t_47b2144ab6e037 4-7,9-10,63-116
+src/features/bin-designer/utils/paramWrite.ts
+  s_bcf8548eff3923::t_185d23e9d5b432 4,58-63
+src/features/bin-designer/utils/saveFirstDesign.test.ts
+  s_bcf8548eff3923::t_9ce9db65e7ddae 5,18,39-49
+src/features/bin-designer/utils/saveFirstDesign.ts
+  s_bcf8548eff3923::t_4b0fa85b07d23d 7,36,42
+src/features/bin-designer/utils/settingsSync.ts
+  s_bcf8548eff3923::t_de9f0d686133e0 5
+src/features/bin-designer/utils/thumbnailRegenerator.test.ts
+  s_bcf8548eff3923::t_1e7af215dcec2a 17,79,81,272-340
+src/features/bin-designer/utils/thumbnailRegenerator.ts
+  s_bcf8548eff3923::t_86e964d664ad15 17,49-50,55,72,116,120,122-127
+src/features/bin-designer/utils/validation.test.ts
+  s_bcf8548eff3923::t_dc95cc568683db 402-428
+src/features/bin-inspector/README.md
+  s_bcf8548eff3923::t_9a80ef9e8aa8dc 20,31-32
+src/features/bin-inspector/components/Inspector/BinLabelField/BinLabelField.test.tsx
+  s_bcf8548eff3923::t_d1180d7d9587b3 1,7,14-16
+src/features/bin-inspector/components/Inspector/BinLabelField/BinLabelField.tsx
+  s_bcf8548eff3923::t_805feac9741026 7,38,40,68-69
+src/features/bin-inspector/components/Inspector/SingleBinInspector/SingleBinInspector.test.tsx
+  s_bcf8548eff3923::t_ebd997fec3c0e3 2,5,9,32-42,115,243-252,292-315
+src/features/bin-inspector/components/Inspector/SingleBinInspector/SingleBinInspector.tsx
+  s_bcf8548eff3923::t_793a9f445ee8e0 3,36,232,380,433,445
+src/features/bin-inspector/components/Inspector/SplitWarning/SplitWarning.test.tsx
+  s_bcf8548eff3923::t_8b6178f19692cc 16,225-257,313
+src/features/bin-inspector/components/Inspector/SplitWarning/SplitWarning.tsx
+  s_bcf8548eff3923::t_084ba48738791d 10,29,37,56,123,133,198
+src/features/bin-inspector/hooks/binInspectorTypes.ts
+  s_bcf8548eff3923::t_d475e3c9d8ecc8 2
+src/features/bin-inspector/hooks/useBinInspector.ts
+  s_bcf8548eff3923::t_fdda84e664363f 32,41-45
+src/features/bin-inspector/hooks/useBinInspectorMultiActions.ts
+  s_bcf8548eff3923::t_4601db60ae4dc1 26,128,133,136
+src/features/bin-inspector/hooks/useLabelSuggester.test.tsx
+  s_bcf8548eff3923::t_cb47ec17e45def 1-64
+src/features/bin-inspector/hooks/useLabelSuggester.ts
+  s_bcf8548eff3923::t_fe0c860483176f 1-38
+src/features/bin-inspector/hooks/useLabelSuggestions.test.tsx
+  s_bcf8548eff3923::t_7b082eea32be9a 5,17,23
+src/features/bin-inspector/hooks/useLabelSuggestions.ts
+  s_bcf8548eff3923::t_30d9bce5009539 3,19-20,23,31-32,37-38
+src/features/bin-inspector/labelSuggest/index.ts
+  s_bcf8548eff3923::t_2cc675954fccb3 2
+src/features/cloud-share/README.md
+  s_bcf8548eff3923::t_2d31f23dbfaa97 31,62
+src/features/cloud-share/components/ShareButton/SharePopover.test.tsx
+  s_bcf8548eff3923::t_5b56331ba87798 16,240-257
+src/features/cloud-share/components/ShareButton/SharePopover.tsx
+  s_bcf8548eff3923::t_009bba901adaf3 131-132
+src/features/cloud-share/components/ShareModal/ShareModal.test.tsx
+  s_bcf8548eff3923::t_e789396d84a931 172,232,265,459,462,467-469,472-474,477-479
+src/features/cloud-share/components/SharedLayoutBannerFallback/SharedLayoutBannerFallback.test.tsx
+  s_bcf8548eff3923::t_361ff921069554 1-14,17,20,23-24,27-30,32-35,37-39,41-43,46-51,53,55-63,66-71,73,75-78,81-86
+src/features/cloud-share/components/SharedLayoutBannerFallback/SharedLayoutBannerFallback.tsx
+  s_bcf8548eff3923::t_1b8a43372a1cbe 1-10,12-13,15,17,19-22,24-29,32-46,48-59
+src/features/cloud-share/components/SharedLayoutBannerFallback/index.ts
+  s_bcf8548eff3923::t_e5270581b533af 1
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.linkProblems.test.tsx
+  s_bcf8548eff3923::t_659a678dce4653 1-62
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.planLink.test.tsx
+  s_bcf8548eff3923::t_8b1451cbcdbae6 24
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.planLinkFallback.test.tsx
+  s_bcf8548eff3923::t_43571612a2bbc3 22,44
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.test.tsx
+  s_bcf8548eff3923::t_275eda0d865f0d 1,8-9,103-155
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.tsx
+  s_bcf8548eff3923::t_d707d477c68f25 4,16,23,30-40,166-171,176,178,184,189,193-194,218,223
+src/features/cloud-share/hooks/useCloudShare.test.ts
+  s_bcf8548eff3923::t_f3ea3681be6cb2 13-14,37-41,198-211,227-229
+src/features/cloud-share/hooks/useCloudShare.ts
+  s_bcf8548eff3923::t_871139adcd1889 59,164,181-185,203,297,300,328-329,333
+src/features/command-palette/components/CommandPalette/commandPaletteContextBoosts.test.ts
+  s_bcf8548eff3923::t_c8f3596ce2a5a1 1-47
+src/features/community/README.md
+  s_bcf8548eff3923::t_83df1c41822079 204
+src/features/community/components/CommunityGalleryTab/shelfData.ts
+  s_bcf8548eff3923::t_1526c600c32e5a 14
+src/features/design-linking/README.md
+  s_bcf8548eff3923::t_c05701a169574f 70,79-80,85-90
+src/features/design-linking/components/DesignLinkingDialogs/DesignLinkingDialogs.tsx
+  s_bcf8548eff3923::t_97bb45f06ffb30 17,26
+src/features/design-linking/components/DesignLinkingFallback/DesignLinkingFallback.test.tsx
+  s_bcf8548eff3923::t_4e27bac043cacd 1-51,55-56,58-61,63-66,69-70,73-77,79,82-89,91-92,95-100,102-103,106-113,116-125,127-178,180-181,184-190,193-197,199-203,205-206,209-215,217,219-220,222-225,229-248
+src/features/design-linking/components/DesignLinkingFallback/DesignLinkingFallback.tsx
+  s_bcf8548eff3923::t_a10c1b0660a499 1-114
+src/features/design-linking/components/DesignLinkingFallback/index.ts
+  s_bcf8548eff3923::t_c6995baf38fe90 1
+src/features/design-linking/components/DesignLinkingLoading/DesignLinkingLoading.test.tsx
+  s_bcf8548eff3923::t_0c9278ef9a1726 1-1188
+src/features/design-linking/components/DesignLinkingLoading/DesignLinkingLoading.tsx
+  s_bcf8548eff3923::t_1c688d21ee5ccb 1-12
+src/features/design-linking/components/DesignLinkingLoading/index.ts
+  s_bcf8548eff3923::t_6f17be2ccd13e9 1
+src/features/design-linking/components/Dialogs/DesignerUpdatedDialog/DesignerUpdatedDialog.test.tsx
+  s_bcf8548eff3923::t_36c85d9e4a79dc 44-69
+src/features/design-linking/components/Dialogs/DesignerUpdatedDialog/DesignerUpdatedDialog.tsx
+  s_bcf8548eff3923::t_6cf994416a8f42 10,13,32-33,49-58
+src/features/design-linking/components/Dialogs/SyncDimensionsDialog/SyncDimensionsDialog.queue.test.tsx
+  s_bcf8548eff3923::t_a4af3ff59c7065 58-70
+src/features/design-linking/components/Dialogs/SyncDimensionsDialog/SyncDimensionsDialog.tsx
+  s_bcf8548eff3923::t_7644064656dc08 17,20,47-48
+src/features/design-linking/domain/index.ts
+  s_bcf8548eff3923::t_b042b6e19161c8 16,20-24,34-51
+src/features/design-linking/domain/linkingRules.test.ts
+  s_bcf8548eff3923::t_c40d31ecbaf530 329-343,345-347,350-354,356-357,360-374,376
+src/features/design-linking/domain/linkingRules.ts
+  s_bcf8548eff3923::t_16c5cfd47fb11e 8,11-12,114-115,120-121,124-126,141-142,150
+src/features/design-linking/domain/resizeLimits.ts
+  s_bcf8548eff3923::t_41d3def6821f01 7
+src/features/design-linking/domain/resizeSteps.test.ts
+  s_bcf8548eff3923::t_0d91f9cbeac25f 1-104
+src/features/design-linking/domain/resizeSteps.ts
+  s_bcf8548eff3923::t_757b5836195b33 1-218
+src/features/design-linking/domain/resizeSupport.ts
+  s_bcf8548eff3923::t_f3618200008fbf 14-15,22,24,31-36,38,65-70,74-75,81,126-127,133
+src/features/design-linking/domain/resizeWarnings.test.ts
+  s_bcf8548eff3923::t_b747754c8b9a8b 1-36
+src/features/design-linking/domain/resizeWarnings.ts
+  s_bcf8548eff3923::t_07fb3513ac19d5 1-57
+src/features/design-linking/domain/syncDeclineKey.test.ts
+  s_bcf8548eff3923::t_ec4e1c42be553d 1-22
+src/features/design-linking/domain/syncDeclineKey.ts
+  s_bcf8548eff3923::t_ab18e48e95d10c 1-6
+src/features/design-linking/domain/syncOperations.test.ts
+  s_bcf8548eff3923::t_57ef70b95230f8 6-7,186-214
+src/features/design-linking/domain/syncOperations.ts
+  s_bcf8548eff3923::t_4625dad1a513cb 11,39-84
+src/features/design-linking/events/heldResizes.ts
+  s_bcf8548eff3923::t_bbf5bef57f660c 1-112
+src/features/design-linking/hooks/importedFootprint.ts
+  s_bcf8548eff3923::t_8e858b48bd7760 1,3,5-7,12-13,21-37,51-67,72-73,75,77,79-90,98-120,122,127-128,131-299,302
+src/features/design-linking/hooks/index.ts
+  s_bcf8548eff3923::t_0a0bcf709ee05a 10
+src/features/design-linking/hooks/onResize.ts
+  s_bcf8548eff3923::t_07a1a89ec0229e 1-62
+src/features/design-linking/hooks/refusedResize.test.ts
+  s_bcf8548eff3923::t_f1cb906851975c 1-184
+src/features/design-linking/hooks/refusedResize.ts
+  s_bcf8548eff3923::t_c90017df736185 1-143
+src/features/design-linking/hooks/resizeStep.test.ts
+  s_bcf8548eff3923::t_b334cd2edcd8ac 1-126
+src/features/design-linking/hooks/resizeStep.ts
+  s_bcf8548eff3923::t_07a3cfd6affa4f 1-190
+src/features/design-linking/hooks/useBinLinking.test.ts
+  s_bcf8548eff3923::t_d0a4532d72cb5a 15,558-582
+src/features/design-linking/hooks/useBinLinking.ts
+  s_bcf8548eff3923::t_b613a7e517d584 23,34,224-226,233-235
+src/features/design-linking/hooks/useBinResizedListener.closedDesigner.test.ts
+  s_bcf8548eff3923::t_6c53a7440dfa23 1-620
+src/features/design-linking/hooks/useBinResizedListener.test.ts
+  s_bcf8548eff3923::t_627039302f75d5 15-17,58-61,72-80,285-289,372-374,378,552-607,877-878
+src/features/design-linking/hooks/useBinResizedListener.ts
+  s_bcf8548eff3923::t_2f05cccb61dc87 5-8,11-12,18,24-33,43,45-46,48-57,63-70,75-80,82-108,116,125,128-130,133-137,139-159,161-163,166-183,185-188,190-191,193-199,202-214,216-226,228-234,250-255,257-259,263-269,271-280,283-288,290-320,322-331,333-390,392-421,423-441,448-473,475-479,481-497,499,501-514,516-530,532-535,537-589,591,600
+src/features/design-linking/hooks/useDesignSavedListener.test.ts
+  s_bcf8548eff3923::t_2b22c5e0f26d7a 497-510
+src/features/design-linking/hooks/useDesignSavedListener.ts
+  s_bcf8548eff3923::t_b6a9cd13f1edb1 21,25,32,42-45,51-56,84-89,91,98-100,102-104,106-109,112-122,135-137,139-140,143,150,166-169,171-178,233
+src/features/design-linking/hooks/useQuickExport.test.ts
+  s_bcf8548eff3923::t_9699cdfe60bab3 264,275
+src/features/design-linking/hooks/useRestoredSizes.test.ts
+  s_bcf8548eff3923::t_e8371f0de1f25d 1-2155
+src/features/design-linking/hooks/useRestoredSizes.ts
+  s_bcf8548eff3923::t_5ea8f881142baa 1-18
+src/features/design-linking/hooks/variantSizes.test.ts
+  s_bcf8548eff3923::t_f4e8fb4ab49398 1-129
+src/features/design-linking/hooks/variantSizes.ts
+  s_bcf8548eff3923::t_16e5766b0a60fc 1-85
+src/features/design-linking/store/linkingStore.ts
+  s_bcf8548eff3923::t_7d51619ab57d3d 14,20,60-61,79-80,84,131-136,174,176
+src/features/design-linking/types/index.ts
+  s_bcf8548eff3923::t_cfb2be613ea98a 108-115,117
+src/features/generation/README.md
+  s_bcf8548eff3923::t_642bdf6579f196 70,105,118,120,124-125,144-145,202-203,235,253
+src/features/generation/bridge/GenerationBridge.test.ts
+  s_bcf8548eff3923::t_91a789ad7fc48c 5,8-9,14-15,17,30-31,57-58,105-106,109,116,138,140,279,658-679,816-817,823,1164-1290,1809-1828,1880-1910,1997-2333,2351-2414
+src/features/generation/bridge/GenerationBridge.ts
+  s_bcf8548eff3923::t_3176aa55254210 90,116-117,125-126,128,132,134-135,186-189,200-228,238,246-247,292-296,299-301,306,309,311,319-320,393,398-405,420-422,426,428,433-434,436,442,465-468,476,496-497,517-518,530-535,602-603
+src/features/generation/bridge/WorkerPool.test.ts
+  s_bcf8548eff3923::t_b96d9241f26df4 2-3,51-142
+src/features/generation/bridge/WorkerPool.ts
+  s_bcf8548eff3923::t_0fca79cd96ec68 19,50-52,56-57,59,63-71,77,272-275,282,289-291,295-296
+src/features/generation/bridge/bridgeExports.ts
+  s_bcf8548eff3923::t_dfa64a8d565eef 22,40,54,91-92,123-126,182-183,196-197,201,223-227,229,231-232,236,238-242,244-249,262
+src/features/generation/bridge/bridgeGeneration.ts
+  s_bcf8548eff3923::t_55567fc3d9f518 23-24,45-46,239-241,274-277,282-283,291-296,305
+src/features/generation/bridge/bridgeMessageHandler.ts
+  s_bcf8548eff3923::t_6c7659cb71f085 25,34,91,125,312,374
+src/features/generation/bridge/bridgeTypes.ts
+  s_bcf8548eff3923::t_1a892f79aa8ea0 93-94,173-183,191-196
+src/features/generation/bridge/crashRetry.test.ts
+  s_bcf8548eff3923::t_d4e0278f12b470 1-91
+src/features/generation/bridge/crashRetry.ts
+  s_bcf8548eff3923::t_93cc128acc7b70 1-63
+src/features/generation/bridge/messages.ts
+  s_bcf8548eff3923::t_a48da4874874df 404-405,420-421,423
+src/features/generation/bridge/requestMetricsSink.test.ts
+  s_bcf8548eff3923::t_a3626ce3ce4e71 8,72-75,77-81,187
+src/features/generation/bridge/requestMetricsSink.ts
+  s_bcf8548eff3923::t_07590eff1b3bf1 29,146,165-167
+src/features/generation/bridge/responses.ts
+  s_bcf8548eff3923::t_6581f30dab6d9e 280
+src/features/generation/worker/generation.worker.test.ts
+  s_bcf8548eff3923::t_292f959b86b020 1-282
+src/features/generation/worker/generation.worker.ts
+  s_bcf8548eff3923::t_fb366792366582 11,23,25,36,67-68,97,125,137,141
+src/features/generation/worker/generators/__kernel-tests__/dualKernelInit.ts
+  s_bcf8548eff3923::t_d8bfb494bf5a97 8
+src/features/generation/worker/generators/__kernel-tests__/geometryExtraBins.ts
+  s_bcf8548eff3923::t_8042edae52db7d 1-413
+src/features/generation/worker/generators/__kernel-tests__/geometryRows.ts
+  s_bcf8548eff3923::t_df0ef488ccbd61 1-16,19-26,29-30,32,34-36,38-42,44,47-54,57-64,67-72,74-85,87-92,94,97-112,114-127,129-138,140-152,154,157-208
+src/features/generation/worker/generators/__kernel-tests__/geometrySnapshot.test.ts
+  s_bcf8548eff3923::t_6400945ee70b97 1-304
+src/features/generation/worker/generators/__kernel-tests__/geometrySnapshotSetup.ts
+  s_bcf8548eff3923::t_27c6d8b74895fa 1-11
+src/features/generation/worker/generators/__kernel-tests__/hingeSwing.ts
+  s_bcf8548eff3923::t_dd08edcd09a682 165,167-169
+src/features/generation/worker/generators/__kernel-tests__/kernelParityMatrix.test.ts
+  s_bcf8548eff3923::t_b4ac811d76b850 7
+src/features/generation/worker/generators/__kernel-tests__/slideLidSeating.ts
+  s_bcf8548eff3923::t_018ef88602868e 158,172-174,340,359,361,367,459,477,479,485
+src/features/generation/worker/generators/__kernel-tests__/testCases.ts
+  s_bcf8548eff3923::t_d656843c8c4e2a 1
+src/features/generation/worker/generators/baseplateCacheKeys.test.ts
+  s_bcf8548eff3923::t_62312047f1fc8d 1-2,5,7-8,31-33,38,44,62-115
+src/features/generation/worker/generators/baseplateCacheKeys.ts
+  s_bcf8548eff3923::t_1f99f7d1e98e12 7-9
+src/features/generation/worker/generators/baseplateCaches.sweep.test.ts
+  s_bcf8548eff3923::t_52ee804129bbb1 1-222
+src/features/generation/worker/generators/baseplateGenerator.scenario.split-stress.test.ts
+  s_bcf8548eff3923::t_68b79de287f354 166-167
+src/features/generation/worker/generators/baseplateGenerator.ts
+  s_bcf8548eff3923::t_f213ff9a32effd 272,393,825
+src/features/generation/worker/generators/baseplateMarginConnector.scenario.test.ts
+  s_bcf8548eff3923::t_371d33c60f7207 406-408
+src/features/generation/worker/generators/baseplateMarginKey.scenario.test.ts
+  s_bcf8548eff3923::t_2929bdda0c2080 157
+src/features/generation/worker/generators/binExporter.slideTray.test.ts
+  s_bcf8548eff3923::t_5ea97c5b5b3cbe 473
+src/features/generation/worker/generators/binExporter.trap.test.ts
+  s_bcf8548eff3923::t_9ecf856919fe70 25,52-71
+src/features/generation/worker/generators/binExporter.ts
+  s_bcf8548eff3923::t_095717cd8a07c2 20,177
+src/features/generation/worker/generators/binGenerator.scenario.split-export.test.ts
+  s_bcf8548eff3923::t_0ea75ff38ea5cc 231-233,280,283
+src/features/generation/worker/generators/binOrchestrator.ts
+  s_bcf8548eff3923::t_d2d9e247d93564 95
+src/features/generation/worker/generators/boxBuilder.test.ts
+  s_bcf8548eff3923::t_b6e6d967fd044c 2-3,6,9,23,54,109-142,209-210,269-319
+src/features/generation/worker/generators/boxBuilder.ts
+  s_bcf8548eff3923::t_4a1a07d6ec3d03 357-366,448,452,454,620-621,623
+src/features/generation/worker/generators/boxTopShape.ts
+  s_bcf8548eff3923::t_f172e30ea18170 49,59-60,628-633,650,652-656
+src/features/generation/worker/generators/cacheKeyUtils.test.ts
+  s_bcf8548eff3923::t_176b13045cee61 175-185
+src/features/generation/worker/generators/cacheKeyUtils.ts
+  s_bcf8548eff3923::t_9489552efebf58 62-64,73-76
+src/features/generation/worker/generators/combinedExport.test.ts
+  s_bcf8548eff3923::t_c0771cacdb8092 1-88
+src/features/generation/worker/generators/combinedExport.ts
+  s_bcf8548eff3923::t_5b649417e94584 16-17,19,21,61-65,145-149,154,228-251,258,265-271,283-285,287-288,294,306-308
+src/features/generation/worker/generators/connectorKeyFit.test.ts
+  s_bcf8548eff3923::t_6a20d87f7dac59 46,48-50
+src/features/generation/worker/generators/cutoutBuilder.test.ts
+  s_bcf8548eff3923::t_30e45b53855bcc 14
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_bcf8548eff3923::t_5e48c18b88d8c9 9-11,39-40,67,86-87,110-111
+src/features/generation/worker/generators/cutoutCaptions.test.ts
+  s_bcf8548eff3923::t_9afe41ebd3777a 1-74
+src/features/generation/worker/generators/cutoutCaptions.ts
+  s_bcf8548eff3923::t_7c84d9de756d34 1-349
+src/features/generation/worker/generators/detachableFeet.cache.test.ts
+  s_bcf8548eff3923::t_9793c2d775fcca 6,55-87
+src/features/generation/worker/generators/directMeshShapes.test.ts
+  s_bcf8548eff3923::t_8513925537ba4f 1-112
+src/features/generation/worker/generators/dividerSplit.test.ts
+  s_bcf8548eff3923::t_1392e418c9ca56 26-27,33,59-61
+src/features/generation/worker/generators/dovetailSocketInterference.test.ts
+  s_bcf8548eff3923::t_a020d38fee624a 90-92
+src/features/generation/worker/generators/geometryRows.test.ts
+  s_bcf8548eff3923::t_76d6a1d6b3028e 1-140
+src/features/generation/worker/generators/geometrySnapshotSetup.test.ts
+  s_bcf8548eff3923::t_62d82e891a73eb 1-42
+src/features/generation/worker/generators/hingeSwing.scenario.test.ts
+  s_bcf8548eff3923::t_2d8db098ba0bcd 530-562,1000,1055
+src/features/generation/worker/generators/insertBuilder.ts
+  s_bcf8548eff3923::t_ad222b5caab9d9 122
+src/features/generation/worker/generators/kernelTrap.scenario.test.ts
+  s_bcf8548eff3923::t_619b381302ae61 1-178
+src/features/generation/worker/generators/labelPlateBuilder.ts
+  s_bcf8548eff3923::t_d2b5cbff9c1efa 37-38,105-106
+src/features/generation/worker/generators/labelSocketCutter.ts
+  s_bcf8548eff3923::t_41f7bac0b471b5 114
+src/features/generation/worker/generators/labelTextFit.test.ts
+  s_bcf8548eff3923::t_46b8aa094d2ac6 16,406-417
+src/features/generation/worker/generators/labelTextFit.ts
+  s_bcf8548eff3923::t_745f9e50ef3fbf 34-42
+src/features/generation/worker/generators/lidClickRailRetention.test.ts
+  s_bcf8548eff3923::t_bf0f44d313bfc2 5-7,9-11
+src/features/generation/worker/generators/lidClickRailSeating.scenario.test.ts
+  s_bcf8548eff3923::t_22e971499c74e0 4-5,9-10,12-13
+src/features/generation/worker/generators/lidConstants.ts
+  s_bcf8548eff3923::t_487fca816ebe0a 28,53
+src/features/generation/worker/generators/lidGenerator.scenario.test.ts
+  s_bcf8548eff3923::t_b7fa4f4777ed2a 16,28,215-232,417,434,568,638-640
+src/features/generation/worker/generators/lidGripDip.scenario.test.ts
+  s_bcf8548eff3923::t_1748fa42a20d32 32,34,37,313-364
+src/features/generation/worker/generators/lidMagnetFlatBase.scenario.test.ts
+  s_bcf8548eff3923::t_b7ce2e111bab06 2-4,6-16,18-34,36-57,60-63,66-75,77-85,87-100,102-137,139-149,151-175
+src/features/generation/worker/generators/lidProfile.ts
+  s_bcf8548eff3923::t_38cc3f670d2431 121-123
+src/features/generation/worker/generators/lidSeatInterference.matrix.test.ts
+  s_bcf8548eff3923::t_efb0e809d79e44 69,74,77,82-85,348
+src/features/generation/worker/generators/lipSupportUnderLid.kernel.test.ts
+  s_bcf8548eff3923::t_09fa7b11217f9f 2,59-62,64,66,99
+src/features/generation/worker/generators/meshAssertions.test.ts
+  s_bcf8548eff3923::t_8316d684944662 18,87-121
+src/features/generation/worker/generators/pipeline/cacheKeySweep.ts
+  s_bcf8548eff3923::t_460dc45d138c22 1-385
+src/features/generation/worker/generators/pipeline/context.test.ts
+  s_bcf8548eff3923::t_b2fc64b9ae45e8 250-264
+src/features/generation/worker/generators/pipeline/context.ts
+  s_bcf8548eff3923::t_07db24a6cb9346 28,338-339,479-481,540-543,546,561
+src/features/generation/worker/generators/pipeline/featureCacheKeyDiscipline.test.ts
+  s_bcf8548eff3923::t_417d154c982c35 42-47,55,62-71
+src/features/generation/worker/generators/pipeline/runner.test.ts
+  s_bcf8548eff3923::t_bf34359b4e2a97 8,21
+src/features/generation/worker/generators/pipeline/stages/booleanStage.ts
+  s_bcf8548eff3923::t_fa11b527b102c4 194-197,200,204-206
+src/features/generation/worker/generators/pipeline/stages/lidGripDipStage.ts
+  s_bcf8548eff3923::t_c85a2e7c5dad87 40,79-81
+src/features/generation/worker/generators/pipeline/stages/lidHingeStage.ts
+  s_bcf8548eff3923::t_29c1f403e8977b 11-13
+src/features/generation/worker/generators/pipeline/stages/shellStage.test.ts
+  s_bcf8548eff3923::t_228c7bc0467186 1-7,9,28-100
+src/features/generation/worker/generators/pipeline/stages/shellStage.ts
+  s_bcf8548eff3923::t_0b5716aa6dd6bc 332-336,478,493,504
+src/features/generation/worker/generators/pipeline/stages/tessellateStage.ts
+  s_bcf8548eff3923::t_64991dcc451aed 197
+src/features/generation/worker/generators/pipeline/types.ts
+  s_bcf8548eff3923::t_1bb7c8303b0237 247,249-253,311-316,319-324
+src/features/generation/worker/generators/pipeline/wholeBinCacheKeys.test.ts
+  s_bcf8548eff3923::t_81ca24e6aa95d5 1-613
+src/features/generation/worker/generators/retentionMagnetPadMerge.test.ts
+  s_bcf8548eff3923::t_fca63b24027cc4 4,8-10
+src/features/generation/worker/generators/sagittaArcConvention.kernel.test.ts
+  s_bcf8548eff3923::t_dbf171cf4dbf41 56
+src/features/generation/worker/generators/scenarios/customShape.ts
+  s_bcf8548eff3923::t_56a890221f60ae 141-143,170-185
+src/features/generation/worker/generators/scenarios/lipTip.ts
+  s_bcf8548eff3923::t_8c74de9e5f0943 79-96
+src/features/generation/worker/generators/scenarios/scoopMultiSide.ts
+  s_bcf8548eff3923::t_55cbf04c2ad72d 6,9-13,15-17,19-23,27-36,39,48,62-64
+src/features/generation/worker/generators/slottedLipPocket.kernel.test.ts
+  s_bcf8548eff3923::t_a3864f9a5795e9 5,39-40,43-44,80-83,105,129-133
+src/features/generation/worker/generators/splitBinBuilder.ts
+  s_bcf8548eff3923::t_cfaac44bd316fd 210-212
+src/features/generation/worker/generators/splitConnectorBuilder.ts
+  s_bcf8548eff3923::t_ef99c6da74683a 4-5,12-17,61,64,67,70-75,205,248,250-251,392
+src/features/generation/worker/generators/wallPatternBuilder.ts
+  s_bcf8548eff3923::t_d5e6887734ff3e 304
+src/features/generation/worker/handlers/exportFonts.test.ts
+  s_bcf8548eff3923::t_7277af0f294287 2-5,7-9,11-20,24-29,33-36,50,52-58,62-64,67-88,124,150-389
+src/features/generation/worker/handlers/exportHandler.combined.test.ts
+  s_bcf8548eff3923::t_d0a7292f40c483 6,11,15,23-24,28,61-65,69,80,150-168,176-363
+src/features/generation/worker/handlers/exportHandler.ts
+  s_bcf8548eff3923::t_4c0976edf221e3 29,36,301-303,307,313-314
+src/features/generation/worker/handlers/generateHandler.ts
+  s_bcf8548eff3923::t_dc9a9d954ab8cf 29-36,52-62,67,69-77,83-98,261-265,294-296,300-307
+src/features/generation/worker/handlers/generateItemHandler.test.ts
+  s_bcf8548eff3923::t_0eeec19f7097f3 15,19,47-52,80-87
+src/features/generation/worker/handlers/generateItemHandler.ts
+  s_bcf8548eff3923::t_b991fc94bb1bd0 11,22-37,43-45
+src/features/generation/worker/handlers/splitHandler.test.ts
+  s_bcf8548eff3923::t_d0711b81c02ff3 1-70
+src/features/generation/worker/handlers/splitHandler.ts
+  s_bcf8548eff3923::t_cb88991e47acfa 24,110-114
+src/features/generation/worker/handlers/workerContext.test.ts
+  s_bcf8548eff3923::t_47b20514e7a809 4-5,33-41,230-666
+src/features/generation/worker/handlers/workerContext.ts
+  s_bcf8548eff3923::t_611bebd9dd42c5 15,128,139,177-259,279,554-555,598-600,659-661,669-670,672-673,675-697,700,702
+src/features/generation/worker/items/generatorRegistry.ts
+  s_bcf8548eff3923::t_d3849c1a566763 21-22
+src/features/generation/worker/items/importedMeshItem.test.ts
+  s_bcf8548eff3923::t_f4347a99a9c30a 10,19,21,30,34,97-125
+src/features/generation/worker/items/importedMeshItem.ts
+  s_bcf8548eff3923::t_2adcfdc79bc97c 17,28-42,47,57
+src/features/generation/worker/kernelTrapLatch.test.ts
+  s_bcf8548eff3923::t_caa2a27787f056 1-100
+src/features/generation/worker/kernelTrapLatch.ts
+  s_bcf8548eff3923::t_9f1110cccacf2f 1-83
+src/features/generation/worker/wasmInstantiator.test.ts
+  s_bcf8548eff3923::t_19f9f9e68a4596 30-38,123-163,271-345
+src/features/generation/worker/wasmInstantiator.ts
+  s_bcf8548eff3923::t_c234653e6cb3b8 16,132-163,173,180-181,183,186,364-365
+src/features/grid-editor/README.md
+  s_bcf8548eff3923::t_7ba9e3017e0b2a 24
+src/features/grid-editor/components/Grid/Bin/binConstants.ts
+  s_bcf8548eff3923::t_e37f5bb67450db 16-20
+src/features/grid-editor/components/Grid/Bin/useBinPointerInteraction.ts
+  s_bcf8548eff3923::t_2add96acea0cdf 4,9,32,41,107,148,153,163
+src/features/grid-editor/components/Grid/Grid.test.tsx
+  s_bcf8548eff3923::t_7a11ab5568e14f 1,6-7,24-25,77-86,155-166,499-529,546,567,571,583,586,592
+src/features/grid-editor/components/Grid/Grid.tsx
+  s_bcf8548eff3923::t_c4f9f0fe768f91 26,44,79,81,338,340,435-439,441,449,610
+src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.test.tsx
+  s_bcf8548eff3923::t_0ce6f725bc743a 1-2,4-5,30-47,812-816,1098-1119
+src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.tsx
+  s_bcf8548eff3923::t_f921a737c01115 2,22-23,138,165,315,489,491,496,498
+src/features/grid-editor/components/Grid/GridCanvas/useBinDoubleTap.test.tsx
+  s_bcf8548eff3923::t_de476d25e2fea2 1-421
+src/features/grid-editor/components/Grid/GridCanvas/useBinDoubleTap.ts
+  s_bcf8548eff3923::t_cb0991891be95a 1-136
+src/features/grid-editor/components/Grid/IsometricPreview/AnimatedBinMesh/AnimatedBinMesh.tsx
+  s_bcf8548eff3923::t_ee3577892eba7c 29
+src/features/grid-editor/components/Grid/IsometricPreview/BatchedCornerMarkers/cornerMarkerPositions.test.ts
+  s_bcf8548eff3923::t_15d69b5b4b9592 15-35
+src/features/grid-editor/components/Grid/IsometricPreview/BatchedCornerMarkers/cornerMarkerPositions.ts
+  s_bcf8548eff3923::t_45cc5eab64c43f 1,4,15,21-23,39,43,47,51,56,60,64,68
+src/features/grid-editor/components/Grid/IsometricPreview/BinMesh/BinMesh.tsx
+  s_bcf8548eff3923::t_84eb37baeb9d56 5-10,23,42,53
+src/features/grid-editor/components/Grid/IsometricPreview/BinOverlayGroup.test.tsx
+  s_bcf8548eff3923::t_7db575a1bec52d 53-69
+src/features/grid-editor/components/Grid/IsometricPreview/BinOverlayGroup.tsx
+  s_bcf8548eff3923::t_c11fa1d8f10ad1 15-16,23-24,29-33,53
+src/features/grid-editor/components/Grid/IsometricPreview/IsometricPreview.tsx
+  s_bcf8548eff3923::t_b31f73f09f723d 226
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/SelectedBin.tsx
+  s_bcf8548eff3923::t_575d86391a759f 48
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.test.ts
+  s_bcf8548eff3923::t_20861b8e3037d7 137-140,150-153
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.ts
+  s_bcf8548eff3923::t_d3aa93b0e046f9 4,93
+src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/useDesignGeometries.test.ts
+  s_bcf8548eff3923::t_bf39d34ae03bd4 153
+src/features/grid-editor/components/Grid/IsometricPreview/MergedBinMeshes/MergedBinMeshes.test.tsx
+  s_bcf8548eff3923::t_7f47096afe39fa 110
+src/features/grid-editor/components/Grid/IsometricPreview/MergedBinMeshes/MergedBinMeshes.tsx
+  s_bcf8548eff3923::t_8e64a632dc70ff 4,21,47-48
+src/features/grid-editor/components/Grid/IsometricPreview/MergedBinMeshes/geometryCache.test.ts
+  s_bcf8548eff3923::t_68c594a1c4c60c 17-35
+src/features/grid-editor/components/Grid/IsometricPreview/MergedBinMeshes/geometryCache.ts
+  s_bcf8548eff3923::t_64532e11b539a4 4,8,13,37-38,43,52-53,55,63
+src/features/grid-editor/components/Grid/IsometricPreview/SplitLineOverlay/SplitLineOverlay.test.tsx
+  s_bcf8548eff3923::t_be8b80241a1f7b 30,241-261
+src/features/grid-editor/components/Grid/IsometricPreview/SplitLineOverlay/SplitLineOverlay.tsx
+  s_bcf8548eff3923::t_d395d4814a6d50 5,19-20,47,75-76,94-95
+src/features/grid-editor/components/Grid/IsometricPreview/useBinsToRender.test.ts
+  s_bcf8548eff3923::t_74def7d8d685e5 44-58
+src/features/grid-editor/components/Grid/IsometricPreview/useBinsToRender.ts
+  s_bcf8548eff3923::t_3150ebd95dd410 9,41,86,125
+src/features/grid-editor/components/Grid/PlacementLayer/PlacementLayer.test.tsx
+  s_bcf8548eff3923::t_74ca1ea8a69109 434
+src/features/grid-editor/components/Grid/PlacementLoadFailure/PlacementLoadFailure.test.tsx
+  s_bcf8548eff3923::t_2f31ad44b53332 1-37
+src/features/grid-editor/components/Grid/PlacementLoadFailure/PlacementLoadFailure.tsx
+  s_bcf8548eff3923::t_31b0ab58d44f55 1-15
+src/features/grid-editor/components/Grid/PlacementLoadFailure/index.ts
+  s_bcf8548eff3923::t_ef3d53b2ca1de6 1
+src/features/grid-editor/components/Grid/SelectionToolbar/SelectionToolbar.test.tsx
+  s_bcf8548eff3923::t_ef3681f5d4a5af 46-53,56,75,78,82,98-160
+src/features/grid-editor/components/Grid/SelectionToolbar/SelectionToolbar.tsx
+  s_bcf8548eff3923::t_b1c3cc64ff25b1 10-11,20-21,37-38,40-48,54,56-57,59-63,66,68-73,78,88,103-126
+src/features/grid-editor/components/Grid/lazyPlacement.ts
+  s_bcf8548eff3923::t_7f79603672ca16 3-5,7,11
+src/features/grid-editor/components/Grid/placementParts.ts
+  s_bcf8548eff3923::t_ee34faaf1ae58d 1-2
+src/features/grid-editor/hooks/useInteraction.core.test.ts
+  s_bcf8548eff3923::t_08c496b96e0342 1-3,9-10,40,45,49,55-119
+src/features/grid-editor/hooks/useInteraction.drag.test.ts
+  s_bcf8548eff3923::t_dd1bff15f3c73c 1,392-662
+src/features/grid-editor/hooks/useInteraction.ts
+  s_bcf8548eff3923::t_dafa8f170fad8b 3,98,170,178,218-220,222,228-245,250-251,267-277,279-280,283-284,293,295,303-304,306-309,317,323-326,328-329,331,333,335,349-350,363-365,371,376,378-382,408-414
+src/features/grid-editor/hooks/usePlacementActions.ts
+  s_bcf8548eff3923::t_696568b6b6f5b0 206,216
+src/features/inspiration-gallery/components/InspirationGallery/InspirationGallery.test.tsx
+  s_bcf8548eff3923::t_fa5a914a2e66e0 1-2,8-11,493-512,634-636,646-648,663-665
+src/features/inspiration-gallery/components/InspirationGallery/InspirationGallery.tsx
+  s_bcf8548eff3923::t_31610c04143880 16,126-152,154
+src/features/labels/README.md
+  s_bcf8548eff3923::t_ce715bddbfa8e7 11,16
+src/features/labels/components/LabelListEditor/LabelListEditor.test.tsx
+  s_bcf8548eff3923::t_8279ebea60966f 1,23-26,99-131
+src/features/labels/components/LabelListEditor/LabelListEditor.tsx
+  s_bcf8548eff3923::t_8e868d47270d3b 13,30,76-81
+src/features/labels/store/labelListStore.test.ts
+  s_bcf8548eff3923::t_3bbdabfada7d42 1,4,95-108
+src/features/labels/store/labelListStore.ts
+  s_bcf8548eff3923::t_d5569fce39f0af 10,75-80,91-99,143
+src/features/layout-library/components/LayoutManagerModal/ImportView/ImportView.test.tsx
+  s_bcf8548eff3923::t_d675d944795a34 243-258
+src/features/layout-library/components/LayoutManagerModal/ImportView/ImportView.tsx
+  s_bcf8548eff3923::t_bb8a7717b8b173 12,15,74,161-168
+src/features/layout-library/components/LayoutManagerModal/LayoutManagerModal.importName.test.tsx
+  s_bcf8548eff3923::t_663caaa33eace3 3,7-9,11,24,30-31,63-89
+src/features/layout-library/components/LayoutQuickSwitch/LayoutQuickSwitch.test.tsx
+  s_bcf8548eff3923::t_9a1297a7c44ed5 141-156
+src/features/layout-library/components/LayoutQuickSwitch/LayoutQuickSwitch.tsx
+  s_bcf8548eff3923::t_d30f029ec06863 90-95,126,130,134,136,161
+src/features/layout-library/hooks/useLayoutRouting.scenario.cloudShare.test.ts
+  s_bcf8548eff3923::t_78d84649d74c6a 36
+src/features/layout-library/hooks/useLayoutRouting.test.ts
+  s_bcf8548eff3923::t_bd5f0df28ee2bd 16-17,234-243
+src/features/layout-library/hooks/useLayoutRouting.ts
+  s_bcf8548eff3923::t_c5cfb6c8094fc0 11,100,103
+src/features/print-export/README.md
+  s_bcf8548eff3923::t_771df29f850965 9-11,24,28-33
+src/features/print-export/components/PrintLayout/PrintLayout.test.tsx
+  s_bcf8548eff3923::t_37397bb627cf8d 5,7,24,29,185-202
+src/features/print-export/components/PrintLayout/PrintLayout.tsx
+  s_bcf8548eff3923::t_7e4e594992ed1e 3,423
+src/features/print-export/components/PrintedMark/PrintedMark.test.tsx
+  s_bcf8548eff3923::t_081e35de7b1171 30,34-48
+src/features/print-export/components/PrintedMark/PrintedMark.tsx
+  s_bcf8548eff3923::t_3547e66de4ec6f 29-31
+src/features/print-export/hooks/usePrintList.labelFit.test.ts
+  s_bcf8548eff3923::t_a0a10c72040d22 1-3,6-24,26-46,49-58,63-67,70,75-77,80-81,85-92,95-97
+src/features/print-export/hooks/usePrintList.ts
+  s_bcf8548eff3923::t_2857cb79fd9784 216,218-220
+src/features/print-export/utils/printLayout.test.ts
+  s_bcf8548eff3923::t_a0f7260b582e5b 158,164,169-174
+src/features/print-export/utils/printLayout.ts
+  s_bcf8548eff3923::t_af946383a91611 32-36,38
+src/i18n/context.test.tsx
+  s_bcf8548eff3923::t_1b81666204108a 16-17,33-40,351-462,829
+src/i18n/context.tsx
+  s_bcf8548eff3923::t_ea48af00006a39 5-7,223-266,277,280-282,284-285,291,302,304,306,323,327
+src/i18n/index.ts
+  s_bcf8548eff3923::t_31213a2aeb1ad1 19
+src/i18n/locales/cs.json
+  s_bcf8548eff3923::t_d3238b9c318b9f 55-56,73,76,601-603,2262,2626-2628,4718,4743-4745,5403,5439-5442,5676,5686,5688,5693,5735-5737,5786,6172,6248,6349,6577
+src/i18n/locales/de.json
+  s_bcf8548eff3923::t_0fc07f7c522f18 55-56,72,75,585-586,2219,2574-2575,4605,4627-4629,5257,5293-5296,5525,5535,5537,5542,5578-5580,5626,5988,6064,6164,6370
+src/i18n/locales/en.ts
+  s_bcf8548eff3923::t_30eee853cd210d 416-418,435-438,454-455,465-466,468-469,473-474,631-633,635,1059-1060,1069-1073,1844-1847,2055,2359,5511-5512,5608-5609,7312,7435-7436,7812-7813,7851
+src/i18n/locales/es.json
+  s_bcf8548eff3923::t_3f5dfd421d8932 55-56,72,75,585-586,2219,2574-2575,4605,4627-4629,5257,5293-5296,5525,5535,5537,5542,5578-5580,5626,5988,6064,6164,6370
+src/i18n/locales/fr.json
+  s_bcf8548eff3923::t_f01dc8e54a428f 55-56,72,75,585-586,2219,2574-2575,4605,4627-4629,5257,5293-5296,5525,5535,5537,5542,5578-5580,5626,5988,6064,6164,6370
+src/i18n/locales/it.json
+  s_bcf8548eff3923::t_98873b57dc790d 55-56,72,75,585-586,2219,2574-2575,4605,4627-4629,5257,5293-5296,5525,5535,5537,5542,5578-5580,5626,5988,6064,6164,6370
+src/i18n/locales/ja.json
+  s_bcf8548eff3923::t_91be46f4ae7131 55-56,71,74,569,2176,2522,4492,4511-4513,5112,5148-5151,5375,5385,5387,5392,5422-5424,5467,5806,5882,5981,6165
+src/i18n/locales/ka.json
+  s_bcf8548eff3923::t_d355205689816f 286,290,305-306,316,323,325,335,455-457,459,846,857-860,1460-1462,1640,4366-4367,4452-4453,5755,5836,6064,6164,6370
+src/i18n/locales/ko.json
+  s_bcf8548eff3923::t_9a116f9128bd14 42-43,46,51,55-56,71,74,85,89,298,300,427,429,436,438,453,463,474-475,480,482,569,676,731,741-742,800,926,933,1160-1161,1163,1215-1217,1239,1243,1298,1334-1335,1341-1342,1426-1427,1429,1431,1434,1442,1501,1508,1516-1517,1519,1598,1601,1606,1676,1739-1740,1743,1769-1770,1772,1804-1805,1807,1809,1813,1822,1828,1836,1838,1844,1851,1895,1897,1902,1904,1911,1913,2000,2014,2016,2052,2054-2055,2176,2373,2375,2378-2379,2389,2391-2393,2395,2397,2399,2428,2442,2445-2447,2452,2477,2522,2542-2543,2548-2553,2645,2769,2991-2993,3106,3513-3514,3621-3624,3632,3635-3636,3639-3640,3642-3643,3646-3648,3668,3672,3676,3679,3716-3717,3940-3941,4122,4153,4230,4274,4372,4376-4377,4492-4493,4511-4513,5098,5112,5148-5151,5166-5168,5249,5255,5257-5258,5375,5385,5387,5392,5422-5424,5444-5445,5467,5806,5848,5882,5895,5956,5981,6004,6006,6034,6165,6171,6471,6530,6637-6639,6662,6668,6678
+src/i18n/locales/localeStrings.test.ts
+  s_bcf8548eff3923::t_3d997d180ef4eb 5,21-31
+src/i18n/locales/nb.json
+  s_bcf8548eff3923::t_5f1bf60b591302 55-56,72,75,585-586,2219,2574-2575,4605,4627-4629,5257,5293-5296,5525,5535,5537,5542,5578-5580,5626,5988,6064,6164,6370
+src/i18n/locales/nl.json
+  s_bcf8548eff3923::t_c8511a62c1dfac 55-56,72,75,585-586,2219,2574-2575,4605,4627-4629,5257,5293-5296,5525,5535,5537,5542,5578-5580,5626,5988,6064,6164,6370
+src/i18n/locales/pl.json
+  s_bcf8548eff3923::t_bbd450bce987d0 42-43,46,51,55-56,74,77,91,95,319,321,451,453,462,477,487,494-496,498-499,504,617-620,736,804-805,869,1004,1011,1244-1245,1247,1299-1301,1424-1425,1431,1528,1530,1533,1607,1615-1616,1618,1697,1700,1705,1787,1865-1866,1895-1896,1898,1930-1931,1933,1935,1939,1948,1954,1962,1964,1970,1980,2024,2026,2031,2033,2040,2042,2143,2181,2183-2184,2191,2305,2520,2522,2525-2526,2536,2538-2540,2542,2544,2546,2584,2598,2602-2603,2608,2678-2681,2712,2928,3750-3751,3858-3859,3872-3873,3879-3880,3882-3886,3937,3940,3989-3990,4243-4244,4462,4583,4708,4831,4859-4861,5533,5547,5583-5586,5690,5696,5698-5699,5825,5835,5837,5842,5890-5892,5921-5922,5944,6352,6394,6428,6530,6553,6555,6780,6786,7116,7175,7306-7308,7331,7337,7347
+src/i18n/locales/pt-BR.json
+  s_bcf8548eff3923::t_7adc353738783e 55-56,72,75,585-586,2219,2574-2575,4605,4627-4629,5257,5293-5296,5525,5535,5537,5542,5578-5580,5626,5988,6064,6164,6370
+src/i18n/locales/sv.json
+  s_bcf8548eff3923::t_19fc33ff2b93d8 55-56,72,75,585-586,2219,2574-2575,4605,4627-4629,5257,5293-5296,5525,5535,5537,5542,5578-5580,5626,5988,6064,6164,6370
+src/i18n/locales/uk.json
+  s_bcf8548eff3923::t_b5b821b7776972 42-43,46,51,55-56,74,77,91,95,238,240,263-267,270-274,309,321,354,451,453,460,462,477,487,494-496,498-499,504,617-620,633,736,772,804-805,1004,1011,1013,1016,1033-1034,1132,1160,1212,1244-1245,1247,1299-1301,1323,1327,1368,1371,1385,1393,1395,1411-1412,1424-1425,1431-1432,1525-1526,1528,1530,1533,1541,1577,1591,1607,1615-1616,1618,1674,1680,1682-1683,1689,1691,1697,1700,1705,1728-1731,1762,1787,1847,1865-1866,1869,1873-1876,1895-1896,1898,1907-1908,1926,1930-1931,1933,1935,1939,1948,1954,1962,1964,1970,1980,2002-2003,2024,2026,2031,2033,2040,2042,2057,2113,2143,2145,2164-2165,2172,2181,2183-2184,2191,2305,2358,2365-2367,2369-2370,2422,2520,2522,2525-2526,2536,2538-2540,2542,2544,2546,2584,2598,2601,2633,2651,2678-2681,2701-2702,2712,2804,2920,2928,2956,2980-2981,2999-3000,3049,3227,3750-3751,3858-3861,3869,3872-3873,3879-3880,3882-3886,3929,3933,3937,3940,3989-3990,4243-4244,4441,4462,4583,4628,4664,4708,4728,4831-4832,4859-4861,5190,5225,5349,5351,5395,5397,5401,5516,5533,5547,5550-5552,5583-5586,5599,5601-5603,5633,5648,5690-5692,5696,5698-5699,5738,5745,5758,5761,5770,5775,5777,5785,5794,5796-5798,5800,5802-5803,5805,5807,5811,5825,5835,5837,5842,5890-5892,5921-5922,5944,6352,6394,6428,6444,6505,6530,6553,6555,6590,6780,6786,7116,7144,7175,7306-7308,7331,7337,7347
+src/i18n/locales/zh-CN.json
+  s_bcf8548eff3923::t_a22d31a9ba9c5a 55-56,71,74,569,2176,2522,4492,4511-4513,5112,5148-5151,5375,5385,5387,5392,5422-5424,5467,5806,5882,5981,6165
+src/main.tsx
+  s_bcf8548eff3923::t_408c8858f7171a 5,9-13,78,119,134-136,174
+src/server/binFiles.serial.test.ts
+  s_bcf8548eff3923::t_ee061afe3e552b 13-19,83,99-100,107-116
+src/server/binFiles.trap.test.ts
+  s_bcf8548eff3923::t_9aba9dbcd45c41 1-137
+src/server/binFiles.ts
+  s_bcf8548eff3923::t_be310ece46d354 40-45,63,77-81,108-109,166,169-186,192-196,201,203-209,295
+src/shared/.greptile/config.json
+  s_bcf8548eff3923::t_73b7f7df4f3042 5,10,15,20
+src/shared/.greptile/files.json
+  s_bcf8548eff3923::t_4420346468bc40 1-8
+src/shared/README.md
+  s_bcf8548eff3923::t_24c215cc42a54f 47
+src/shared/analytics/labelSizesCache.ts
+  s_bcf8548eff3923::t_b072e07b50002c 2,4-5,7,9,11-18,21-22,24-37,41,43-45,47-55,57-60,62-68
+src/shared/analytics/posthog/cspViolations.test.ts
+  s_bcf8548eff3923::t_efd99737c9ea89 1-138
+src/shared/analytics/posthog/cspViolations.ts
+  s_bcf8548eff3923::t_2ef8f68773e9dd 1-65
+src/shared/analytics/posthog/errorFilters.test.ts
+  s_bcf8548eff3923::t_96c185e370d2f1 1,728-785
+src/shared/analytics/posthog/errorFilters.ts
+  s_bcf8548eff3923::t_04aadf3e9292d1 247-248,324-343,360-361,399
+src/shared/analytics/posthog/eventsPerson.test.ts
+  s_bcf8548eff3923::t_fce641d0494649 41-42
+src/shared/analytics/posthog/identity.ts
+  s_bcf8548eff3923::t_ac55fffe979922 28-31,62-63
+src/shared/analytics/posthog/index.ts
+  s_bcf8548eff3923::t_6ca23e59dd875a 72
+src/shared/analytics/posthog/pwaEvents.test.ts
+  s_bcf8548eff3923::t_f4211fb0166da2 8,56-70
+src/shared/analytics/purposeInference.test.ts
+  s_bcf8548eff3923::t_234e45911a25d0 29-33
+src/shared/analytics/purposeInference.ts
+  s_bcf8548eff3923::t_d6e123b701b696 14,300
+src/shared/components/BackgroundMountBoundary/BackgroundMountBoundary.test.tsx
+  s_bcf8548eff3923::t_27c902ad104c24 2,4-6,16,93-138
+src/shared/components/BackgroundMountBoundary/BackgroundMountBoundary.tsx
+  s_bcf8548eff3923::t_0cbc7f5bc3a1ef 1,3,5-6,12-14,23,31-33,38-40,63-64,67-127
+src/shared/components/BackgroundMountBoundary/index.ts
+  s_bcf8548eff3923::t_9ed1e62cb9d4bb 1-5
+src/shared/components/ContextMenu/ContextMenuContainer/ContextMenuContainer.test.tsx
+  s_bcf8548eff3923::t_71952039565d5c 30-34
+src/shared/components/ContextMenu/ContextMenuContainer/ContextMenuContainer.tsx
+  s_bcf8548eff3923::t_c0bf349dc932dc 99-100
+src/shared/components/EditableDimensions/EditableDimensions.test.tsx
+  s_bcf8548eff3923::t_5b01507f326707 206-223
+src/shared/components/EditableDimensions/EditableDimensions.tsx
+  s_bcf8548eff3923::t_6630c8e0a5272b 60-61,162-167
+src/shared/components/ExportDialog/InstallAppOffer.test.tsx
+  s_bcf8548eff3923::t_5cc97825222c1b 21-23,27,82
+src/shared/components/LanguageSelector/LanguageSelector.test.tsx
+  s_bcf8548eff3923::t_42c0a2ca43aae9 47-48
+src/shared/components/LanguageSelector/LanguageSelector.tsx
+  s_bcf8548eff3923::t_7436dfe4f2e83a 74
+src/shared/components/UserDock/UserDock.test.tsx
+  s_bcf8548eff3923::t_f8c732d8fe9ab3 81-92
+src/shared/components/UserDock/useDockMenu.ts
+  s_bcf8548eff3923::t_c79553048b7a60 27-29
+src/shared/components/preview/measure/MeasureTool/MeasureTool.test.tsx
+  s_bcf8548eff3923::t_36dc4ebc0c8522 354,361,365
+src/shared/components/preview/measure/MeasureTool/MeasureTool.tsx
+  s_bcf8548eff3923::t_13c62683e6fa65 272
+src/shared/constants/bin.ts
+  s_bcf8548eff3923::t_8afbe9d2ec788a 18-19
+src/shared/constants/labelPlates.ts
+  s_bcf8548eff3923::t_ec8e3a54bc32e4 109-113
+src/shared/constants/lidKeepout.test.ts
+  s_bcf8548eff3923::t_5238d6768bff6e 29,37-44
+src/shared/contexts/MutationsContext.tsx
+  s_bcf8548eff3923::t_bdf62cbcd4e9fd 22,108
+src/shared/events/linkedBinResize.test.ts
+  s_bcf8548eff3923::t_5d190927fee7df 1-86
+src/shared/events/linkedBinResize.ts
+  s_bcf8548eff3923::t_73708878d3baf4 1-43
+src/shared/events/syncEventBus.ts
+  s_bcf8548eff3923::t_0d1ef1085ddbf8 23-29,34,44-45
+src/shared/exportDestination/sendToUrl.test.ts
+  s_bcf8548eff3923::t_f3804decaebc4e 1,22,163-200
+src/shared/exportDestination/sendToUrl.ts
+  s_bcf8548eff3923::t_10af1fc39f3534 5,90,99,104-105,115
+src/shared/fonts/typeFontRegistry.ts
+  s_bcf8548eff3923::t_e2674a16b8e13b 80-86
+src/shared/generation/bridge.ts
+  s_bcf8548eff3923::t_7c2e47f367012a 22
+src/shared/generation/exportUtils.ts
+  s_bcf8548eff3923::t_902a0ce9dc3bad 23-25
+src/shared/generation/meshCacheRevisions.ts
+  s_bcf8548eff3923::t_cd4e508d181135 2,4-6,9-12,14-15,17-18,20-29
+src/shared/generation/meshCloud.test.ts
+  s_bcf8548eff3923::t_9fa1f1b25da74e 1,123-137
+src/shared/generation/meshCloud.ts
+  s_bcf8548eff3923::t_0eb3d3463d0b54 8,137
+src/shared/generation/meshPersistence.test.ts
+  s_bcf8548eff3923::t_c4101182459c71 102-117
+src/shared/generation/meshPersistence.ts
+  s_bcf8548eff3923::t_d7fa0e66a4fc43 16,19,27-32,111,116
+src/shared/generation/meshStore.test.ts
+  s_bcf8548eff3923::t_4e7eeec8dbe7d0 2,10,97,100-130,260
+src/shared/generation/meshStore.ts
+  s_bcf8548eff3923::t_50876a0241c80c 21,57,61,154,187,245-246,254-263,265
+src/shared/generation/zipExport.ts
+  s_bcf8548eff3923::t_d68f1a5c28536e 34
+src/shared/hooks/README.hooks.md
+  s_bcf8548eff3923::t_fb9e6e26bd0337 32
+src/shared/hooks/index.ts
+  s_bcf8548eff3923::t_d905cc7c9f2e0f 4
+src/shared/hooks/interactions/types.ts
+  s_bcf8548eff3923::t_fe785170ae5655 60
+src/shared/hooks/interactions/useDragInteraction.test.ts
+  s_bcf8548eff3923::t_3c1b16b5318bbc 12-13,104-152
+src/shared/hooks/interactions/useDragInteraction.ts
+  s_bcf8548eff3923::t_baeb5959b6181d 12,18,106,112
+src/shared/hooks/interactions/useResizeInteraction.test.ts
+  s_bcf8548eff3923::t_4ad820e229afe6 10,50,62,82-96
+src/shared/hooks/interactions/useResizeInteraction.ts
+  s_bcf8548eff3923::t_8856dafbd016ea 2,260,266,272,302
+src/shared/hooks/openLayoutCatchUp.sync.test.ts
+  s_bcf8548eff3923::t_39c02c823d828e 1-199
+src/shared/hooks/openLayoutCatchUp.test.ts
+  s_bcf8548eff3923::t_d828b027eeaa9a 5,9,25,27,32,36,376-486
+src/shared/hooks/openLayoutCatchUp.ts
+  s_bcf8548eff3923::t_adc240699e247d 3,7,16,61-62,64-68,75-78,111,121-123,127,134,146,149,215,223-224
+src/shared/hooks/useAutoSave.sync.test.ts
+  s_bcf8548eff3923::t_208e93357df6e6 7-12,211-253
+src/shared/hooks/useAutoSave.test.ts
+  s_bcf8548eff3923::t_eb2f7aa2899d9c 25,1054-1179
+src/shared/hooks/useAutoSave.ts
+  s_bcf8548eff3923::t_f52e164cc15244 1,18,28-29,57-60,101-104,161,163-165,186,190-202,204,236-237,290,321-337,371-375,383,386
+src/shared/hooks/useBeforeUnloadGuard.test.ts
+  s_bcf8548eff3923::t_9f8493724b6a72 4,44-51
+src/shared/hooks/useBeforeUnloadGuard.ts
+  s_bcf8548eff3923::t_8405eb23f7d13d 4-16,21-23,25,27-30
+src/shared/hooks/useBinGeometry.test.ts
+  s_bcf8548eff3923::t_68a4218d22b4d0 8-165
+src/shared/hooks/useBinGeometry.ts
+  s_bcf8548eff3923::t_9219036b7d0afc 128-167,176,191,214-216,228-248,250-254,317-320,340-343,430-433,448-455,485,498,503
+src/shared/hooks/useCardEscape.test.ts
+  s_bcf8548eff3923::t_009852c4842d9f 1-51
+src/shared/hooks/useCardEscape.ts
+  s_bcf8548eff3923::t_ce56c4e39bac68 1-2,5-6,8,10,12-22,25-30
+src/shared/hooks/useDrawerCeiling.test.ts
+  s_bcf8548eff3923::t_365235b7d78cee 6-7,11
+src/shared/hooks/useDrawerCeiling.ts
+  s_bcf8548eff3923::t_10b86011c577d9 17-18
+src/shared/hooks/useExplodedLayerView.test.ts
+  s_bcf8548eff3923::t_6d37bfb1bb5630 95-110
+src/shared/hooks/useExplodedLayerView.ts
+  s_bcf8548eff3923::t_456a8d006b9513 6,8,48-49,94,148,183
+src/shared/hooks/useLabelPlateCounts.test.ts
+  s_bcf8548eff3923::t_0847da449e6913 10-21,25,437-479
+src/shared/hooks/useLabelPlateCounts.ts
+  s_bcf8548eff3923::t_074fa0d8e5300e 15-19,28-30,49-50,73,83-89,94,99,101-102,129-132,134-137,159-181,184,200-202,224,226,229,241,254-255
+src/shared/hooks/useLayoutSwitcher.test.ts
+  s_bcf8548eff3923::t_abcf38c0788cc8 6,31,39,563-698
+src/shared/hooks/useLayoutSwitcher.ts
+  s_bcf8548eff3923::t_2edf14c6d16094 29,35,57-64,138-139,170-173,190,220-230,244,257-261,269,281-282,316,338-339
+src/shared/hooks/useLinkedDesignKinds.ts
+  s_bcf8548eff3923::t_7d80cd0aa00c7f 12-13
+src/shared/hooks/useLinkedDesignMeshes.test.ts
+  s_bcf8548eff3923::t_907f4ac851542d 7,31-32,47,50,587,590,615-620,622-628,635-652,654,656,661-764
+src/shared/hooks/useLinkedDesignMeshes.ts
+  s_bcf8548eff3923::t_704acc36a3b694 23-24,34,58,65,264-265,277-284,286-287,291,408-412,492-498,503,508,514,524
+src/shared/hooks/useLinkedDesignOverhangs.ts
+  s_bcf8548eff3923::t_5fb2ea2d11a77e 18-19
+src/shared/hooks/useOpenInspector.test.ts
+  s_bcf8548eff3923::t_2fe775a924828f 1-78
+src/shared/hooks/useOpenInspector.ts
+  s_bcf8548eff3923::t_bccc58563ffe24 1-23
+src/shared/hooks/useOverhangRenderFields.test.ts
+  s_bcf8548eff3923::t_c638110ae099c2 1-64
+src/shared/hooks/useOverhangRenderFields.ts
+  s_bcf8548eff3923::t_7aed5f93e0da55 1-22
+src/shared/hooks/usePWAUpdate.test.ts
+  s_bcf8548eff3923::t_c341b30d52a202 3,12-13,737-792
+src/shared/hooks/usePWAUpdate.ts
+  s_bcf8548eff3923::t_f5b01583c5107d 32-33,109-112,391-392,587,668-670,687
+src/shared/hooks/usePrefersReducedMotion.ts
+  s_bcf8548eff3923::t_f7b25d6da39c1c 2,22
+src/shared/hooks/usePreviewEditsGuard.test.ts
+  s_bcf8548eff3923::t_1971f9b93106f4 1-41
+src/shared/hooks/usePreviewEditsGuard.ts
+  s_bcf8548eff3923::t_1e2007362efeee 1-24
+src/shared/hooks/useResponsive.test.ts
+  s_bcf8548eff3923::t_80902d11e77550 2-3,323-623
+src/shared/hooks/useResponsive.ts
+  s_bcf8548eff3923::t_2b05054da3aa00 1-2,4,31-33,35-39,41-45,47-48,50-56,58-62,64-69,71-77,79-102
+src/shared/hooks/useSelectionActions.test.ts
+  s_bcf8548eff3923::t_29c65b29c495c5 14,17-18,212-249,271-310
+src/shared/hooks/useSelectionActions.ts
+  s_bcf8548eff3923::t_ea56675511d5d1 12,16,170,173,176-177,180
+src/shared/hooks/useSharedWithMe.test.ts
+  s_bcf8548eff3923::t_8e513cbc3c362c 9,212-283
+src/shared/hooks/useSharedWithMe.ts
+  s_bcf8548eff3923::t_4a400fee3eab23 18,119-133,135-162,165
+src/shared/hooks/useStorageMigration.test.ts
+  s_bcf8548eff3923::t_a4247de6ac7f00 11
+src/shared/hooks/useStorageMigration.ts
+  s_bcf8548eff3923::t_1d202d16d3e4df 22
+src/shared/hooks/useThemeEffect.ts
+  s_bcf8548eff3923::t_c7e4024fc15544 4,10
+src/shared/printSettings/standardBinVolume.test.ts
+  s_bcf8548eff3923::t_c0549f18c6e0e8 16
+src/shared/pwa/displayMode.ts
+  s_bcf8548eff3923::t_c77774f7c18636 1-2,44,46
+src/shared/pwa/saveBeforeReload.test.ts
+  s_bcf8548eff3923::t_908c14166ca4cf 1-201
+src/shared/pwa/saveBeforeReload.ts
+  s_bcf8548eff3923::t_6be189bcb81c27 1-114
+src/shared/pwa/staleRecovery.test.ts
+  s_bcf8548eff3923::t_f52a45e597c2d7 7,11,27,124-222,319-320,337-390
+src/shared/pwa/staleRecovery.ts
+  s_bcf8548eff3923::t_153928040ff349 36,65,87-90,128-129,138-140,151,153-154,156,158-175,188-191,193-196,201-208,210
+src/shared/spacemouse/cameraCommands.test.ts
+  s_bcf8548eff3923::t_48f40388a5b43b 241-242,259,302-303,325-326
+src/shared/spacemouse/catalogSettings.ts
+  s_bcf8548eff3923::t_fdcb0a3be52e65 4,32,36-38
+src/shared/spacemouse/constants.ts
+  s_bcf8548eff3923::t_996ad80ef8e7da 43-45
+src/shared/spacemouse/navlib/navlibClient.test.ts
+  s_bcf8548eff3923::t_75b240742bc1d2 58-65,72-88
+src/shared/spacemouse/navlib/navlibClient.ts
+  s_bcf8548eff3923::t_2e748ceb9d6365 1,47
+src/shared/spacemouse/navlib/orbitControlsTouch.test.ts
+  s_bcf8548eff3923::t_11d391c0b9b255 1-52
+src/shared/spacemouse/settingsStore.test.ts
+  s_bcf8548eff3923::t_85f6e913a273e9 1-2,14-27,127-137
+src/shared/spacemouse/settingsStore.ts
+  s_bcf8548eff3923::t_855494615e61f6 4,53-70,99
+src/shared/sync/syncAdapters.test.ts
+  s_bcf8548eff3923::t_f83736b3cc55d9 8,19-20,205-300
+src/shared/sync/useSignOutFlow.tsx
+  s_bcf8548eff3923::t_f12f1181a92d87 22
+src/shared/types/bin.ts
+  s_bcf8548eff3923::t_a01c7ce717bbd9 226,464
+src/shared/utils/applyOverrides.test.ts
+  s_bcf8548eff3923::t_8d2a9785a92c9a 6,29-42,126-145
+src/shared/utils/applyOverrides.ts
+  s_bcf8548eff3923::t_084be3f2b68673 17,62,75,88
+src/shared/utils/derivedParams.test.ts
+  s_bcf8548eff3923::t_b5abad50945cb7 1,3-4,6-14,19-24,27-29,32-41,43,45-51,54-59,61-62
+src/shared/utils/derivedParams.ts
+  s_bcf8548eff3923::t_0617af62701080 2-5,7-18
+src/shared/utils/hingeLidPlan.ts
+  s_bcf8548eff3923::t_2a89f1672b2711 81-83,173
+src/shared/utils/lidCompatibility.test.ts
+  s_bcf8548eff3923::t_bd078d601ddcb8 4-8,19-23,1074-1137,1445-1558,1561-1562,1569
+src/shared/utils/lidCompatibility.ts
+  s_bcf8548eff3923::t_0db6922298be66 27,46-50,75-76,141,160-168,171-172,174-184,673,675-680,682,768
+src/shared/utils/lidInputs.ts
+  s_bcf8548eff3923::t_dcb3f138dddb6f 141-143,537
+src/shared/utils/lidIssueFacts.ts
+  s_bcf8548eff3923::t_22055b03b12be8 1-100
+src/shared/utils/linkedDesignFacts.ts
+  s_bcf8548eff3923::t_aeeb65b52bc034 14,16-17
+src/shared/utils/mediaQueryListener.test.ts
+  s_bcf8548eff3923::t_1f275365b655db 1-43
+src/shared/utils/mediaQueryListener.ts
+  s_bcf8548eff3923::t_cb4055b2bbee17 1-44
+src/shared/utils/outlineSegments.ts
+  s_bcf8548eff3923::t_2a4d67d9c8e887 411,413,429-438,453-454
+src/shared/utils/overhangRender.test.ts
+  s_bcf8548eff3923::t_bfb5760055c613 1-177
+src/shared/utils/overhangRender.ts
+  s_bcf8548eff3923::t_305c0d120d42a8 1-5,7-13,15-17,19-23,26-38,41-55,57-64,67-69,72-84,87-106
+src/shared/utils/overhangTrim.test.ts
+  s_bcf8548eff3923::t_96922560fb4e4b 4,181-245
+src/shared/utils/overhangTrim.ts
+  s_bcf8548eff3923::t_61cee88c619ce8 8,10-11,78-112,114-117,119-154,169
+src/shared/utils/placedCaptionFit.test.ts
+  s_bcf8548eff3923::t_083f675d399cbd 1-103
+src/shared/utils/placedCaptionFit.ts
+  s_bcf8548eff3923::t_fe8877bf99e168 1-84
+src/shared/utils/polygonOffset.ts
+  s_bcf8548eff3923::t_713617c676728e 89-90,94
+src/shared/utils/previewEdits.test.ts
+  s_bcf8548eff3923::t_eb229bc345879c 1-176
+src/shared/utils/previewEdits.ts
+  s_bcf8548eff3923::t_21c306c7c95c4b 2-5,7-14,20-26,29-102
+src/shared/utils/stashedBins.test.ts
+  s_bcf8548eff3923::t_5afe522ec2a309 4,7-8,43-71
+src/shared/utils/stashedBins.ts
+  s_bcf8548eff3923::t_08bcb39b93af42 3,9,11,16-20,22,24-25,27,42-64,76,83-84,87-94
+src/shell/AskAi/adapters/designCallShared.ts
+  s_bcf8548eff3923::t_e921f16ba26e83 68
+src/shell/AskAi/adapters/designPlacement.ts
+  s_bcf8548eff3923::t_fbd80fa9fd3f61 9-10,36-45,49-50
+src/shell/AskAi/adapters/designRename.ts
+  s_bcf8548eff3923::t_f5305416020592 5,16-18
+src/shell/AskAi/adapters/designerChanges.test.ts
+  s_bcf8548eff3923::t_0dc9f3f3939de1 853-861,885-904,923-924
+src/shell/AskAi/adapters/designerChanges.ts
+  s_bcf8548eff3923::t_45e55356b66dfa 45,48-49,72-79,98-99,102-104,398,410,595-601,610,658
+src/shell/Collab/CollabCursors/CollabCursors.test.tsx
+  s_bcf8548eff3923::t_1624d3c2798cf6 4-6,15-24,189-227
+src/shell/Collab/CollabCursors/CollabCursors.tsx
+  s_bcf8548eff3923::t_1b78b67d0aff82 15-16,46-47,51,56
+src/shell/Collab/CollabGhosts/CollabGhosts.test.tsx
+  s_bcf8548eff3923::t_1957341420dd54 4,6-14,33,254-356
+src/shell/Collab/CollabGhosts/CollabGhosts.tsx
+  s_bcf8548eff3923::t_07db6e5dd45239 17,21,37-38,43,63,85,94,104,108,150,165,174
+src/shell/Collab/CollabGridOverlay/CollabGridOverlay.test.tsx
+  s_bcf8548eff3923::t_2ddba1f7107ee9 1-2,8,10-13,27-46
+src/shell/Collab/CollabGridOverlay/CollabGridOverlay.tsx
+  s_bcf8548eff3923::t_bc20f678c51f40 1,19-29
+src/shell/Collab/CollabSelectionRings/CollabSelectionRings.test.tsx
+  s_bcf8548eff3923::t_45a7760694fb91 4,7-14,200-240
+src/shell/Collab/CollabSelectionRings/CollabSelectionRings.tsx
+  s_bcf8548eff3923::t_9147cd34863881 17-18,53-54,59,117
+src/shell/DragPreview/DragPreview.test.tsx
+  s_bcf8548eff3923::t_1cef56781ff34b 2,4-5,10-12,34-35,79,371-477
+src/shell/DragPreview/DragPreview.tsx
+  s_bcf8548eff3923::t_f156f7a89bf039 4-5,18,22-23,51,76,100,103,134-135,143
+src/shell/Header/Header.test.tsx
+  s_bcf8548eff3923::t_632c6fa66eaf77 1-2,13-21,24-26,38-46,62,81-83,95-103,200-208,211-243
+src/shell/Header/Header.tsx
+  s_bcf8548eff3923::t_5fe08993933c49 25-28,31-32,232,234,248-251,253-254,258-262,267,274,276-277,279-280,283-287,289
+src/shell/Header/LayoutsModal.test.tsx
+  s_bcf8548eff3923::t_af913c22013693 1-38
+src/shell/Header/LayoutsModal.tsx
+  s_bcf8548eff3923::t_d5f923d7b7cfd9 1-18
+src/shell/Mobile/BinContextMenu/BinContextMenu.test.tsx
+  s_bcf8548eff3923::t_b98af40e7caa16 1-2,8-14,30-34,42-43,64-70,75-79,100-113,187-253
+src/shell/Mobile/BinContextMenu/BinContextMenu.tsx
+  s_bcf8548eff3923::t_b311725c7bb8af 1,3-4,8,22,63,67-68,105,141-142,344,346
+src/shell/Mobile/BottomSheet/BottomSheet.test.tsx
+  s_bcf8548eff3923::t_8d3eacb18f2af2 5-6,382,390,395-398
+src/shell/Mobile/BottomSheet/BottomSheet.tsx
+  s_bcf8548eff3923::t_d6cec65a196da7 149,153-154
+src/shell/Mobile/MobileHeader/MobileHeader.test.tsx
+  s_bcf8548eff3923::t_46894755d2b2b3 1-2,30,32,35-38,52-64
+src/shell/Mobile/MobileHeader/MobileHeader.tsx
+  s_bcf8548eff3923::t_c8ecf24cd6fdc5 1,10,195,197
+src/shell/Mobile/MobileLayersPanel/ToolsTab/ToolsTab.tsx
+  s_bcf8548eff3923::t_5b58ec2283bf3e 9
+src/shell/Mobile/MobileLayoutsPanel/MobileCloudSharePanel.test.tsx
+  s_bcf8548eff3923::t_d445cffd43deb0 2,5-7,12-17,33,73-108
+src/shell/Mobile/MobileLayoutsPanel/MobileCloudSharePanel.tsx
+  s_bcf8548eff3923::t_896f5bbbf64acf 47,82,166-168,180-182
+src/shell/Mobile/MobilePrintList/MobilePrintList.test.tsx
+  s_bcf8548eff3923::t_4243a2928b1d87 2,5,67-118
+src/shell/Mobile/MobilePrintList/MobilePrintList.tsx
+  s_bcf8548eff3923::t_f620b03460c893 3,6,28,30,33,36-39
+src/shell/Mobile/MultiBinContextMenu/MultiBinContextMenu.test.tsx
+  s_bcf8548eff3923::t_2ffa348a8a2666 1,29,31-34,135-154
+src/shell/Mobile/MultiBinContextMenu/MultiBinContextMenu.tsx
+  s_bcf8548eff3923::t_ed4e391c621ccf 1,22,72-75,344-346
+src/shell/Modals/HelpModal/helpEntryAggregator.ts
+  s_bcf8548eff3923::t_d0cbcc62711531 9-10,23
+src/shell/Modals/PreviewLeaveDialog/PreviewLeaveDialog.test.tsx
+  s_bcf8548eff3923::t_22c9a164568467 1-26
+src/shell/Modals/PreviewLeaveDialog/PreviewLeaveDialog.tsx
+  s_bcf8548eff3923::t_b67fb9847f7375 1-23
+src/shell/Modals/PreviewLeaveDialog/index.ts
+  s_bcf8548eff3923::t_feee84d37de940 1
+src/shell/Modals/SettingsModal/GlobalSettingsModal.test.tsx
+  s_bcf8548eff3923::t_396d264e51e1d8 2,9,19-21,27-28,66-87
+src/shell/Modals/SettingsModal/GlobalSettingsModal.tsx
+  s_bcf8548eff3923::t_3e2906837a480d 1,6,45-48,50-56
+src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.test.tsx
+  s_bcf8548eff3923::t_1209c70acb69b6 7,9,21-24,28,31,212-226,273-398
+src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.tsx
+  s_bcf8548eff3923::t_8906533b7a225f 1,3,9-10,12,23-33,54-58,62-67,71-79,83-87,90-94,180,182,197,229-236
+src/shell/Modals/index.ts
+  s_bcf8548eff3923::t_d35fcc24cfa10b 3
+src/shell/README.md
+  s_bcf8548eff3923::t_99826c5addd45a 72
+src/shell/RightPanel/RightPanel.test.tsx
+  s_bcf8548eff3923::t_b89bc1a61dd2ef 6,8,12,92-94,97-98,293-317,712-728,733-735,744-759
+src/shell/RightPanel/RightPanel.tsx
+  s_bcf8548eff3923::t_ee103e1984b73f 1,3,5,7,24,56,58,61-62,66-67,255,258,261-264
+src/shell/Tablet/TabletPanelOverlay/TabletPanelOverlay.test.tsx
+  s_bcf8548eff3923::t_ace8083a4433c8 5,86-119
+src/shell/Tablet/TabletPanelOverlay/TabletPanelOverlay.tsx
+  s_bcf8548eff3923::t_28fff4268082dc 29,35,42-52
+src/shell/bootScanPage.ts
+  s_bcf8548eff3923::t_afb111aa1642e9 2-3
+src/shell/hooks/usePrefetchChunks.ts
+  s_bcf8548eff3923::t_f3921ca6c2eaf0 92
+src/shell/keyboard/handlers.ts
+  s_bcf8548eff3923::t_9d9b7639733325 123-125
+src/shell/keyboard/useKeyboard.test.ts
+  s_bcf8548eff3923::t_601aa7cc7ff016 565-581
+src/shell/layoutExport/LayoutExportDialog.test.tsx
+  s_bcf8548eff3923::t_4522f42fe59cab 10,17,24-26,41,62,272,284,286,306,316,326-338,340,346
+src/shell/layoutExport/LayoutExportDialog.tsx
+  s_bcf8548eff3923::t_4a029d4ab94e31 15,82-83,85-88
+src/shell/layoutExport/buildLayoutManifest.test.ts
+  s_bcf8548eff3923::t_95d82b25ed326c 189-209
+src/shell/layoutExport/buildLayoutManifest.ts
+  s_bcf8548eff3923::t_3754ff8dea7e06 63-68,77,79,89-90,177-181,367-368,380-382
+src/shell/layoutExport/exportLayoutFiles.test.ts
+  s_bcf8548eff3923::t_682e59e76096d2 6-8,110-111,225-230,298-608
+src/shell/layoutExport/exportLayoutFiles.ts
+  s_bcf8548eff3923::t_445123b785477c 12-13,19-20,47-48,51,85-96,98-99,109,119-134,136-138,198-212,214-229,231-247,255-259,283-286,288-290,309,341-342,351-356,358,370-374,376,470-475,540,562,588
+src/shell/layoutExport/layoutExportFiles.ts
+  s_bcf8548eff3923::t_e54e4392f30233 9,54
+src/shell/layoutExport/planLayoutBinExport.ts
+  s_bcf8548eff3923::t_20d367d5fa6923 52-55,114-117,133-136,138,234,242,251,310,334-336,356-357,365,379-381,475
+src/shell/layoutExport/useLayoutExport.test.ts
+  s_bcf8548eff3923::t_14b71a079d780c 11-16,59,124,126,159,161,172,174,185,187,196,198,220,222,229-408,424,429,452,454,491,493,531,533,544,546
+src/shell/layoutExport/useLayoutExport.ts
+  s_bcf8548eff3923::t_e5fc89f957d0d4 29,39-41,50-68,81,83-86,94,106,151-155,157,160,162-179,188-193,206,209
+src/shell/layouts/LayoutStrip.test.tsx
+  s_bcf8548eff3923::t_860ffcafdb72af 1,11-12,27,29-37,77-95
+src/shell/layouts/LayoutStrip.tsx
+  s_bcf8548eff3923::t_1bb656a5fda608 1,8,11,13,114-135,137
+src/shell/layouts/MobileLayout.test.tsx
+  s_bcf8548eff3923::t_04715e19c0489c 1-4,6-12,14-17,20-21,24-27,29-32
+src/shell/layouts/MobileLayout.tsx
+  s_bcf8548eff3923::t_290596d029280d 4,10-11,102,104
+src/shell/layouts/ShellGrid.test.tsx
+  s_bcf8548eff3923::t_63675f1e35d89f 1-2,35,37-40,62-75
+src/shell/layouts/ShellGrid.tsx
+  s_bcf8548eff3923::t_d306660fe15716 3,31,33
+src/shell/registrations/DesignStoreRegistration.test.tsx
+  s_bcf8548eff3923::t_e209b653a85376 13,15-16,19-22
+src/shell/registrations/DesignStoreRegistration.tsx
+  s_bcf8548eff3923::t_79a9b82b86f3eb 3-4
+src/shell/registrations/LinkedRiseRegistration.test.tsx
+  s_bcf8548eff3923::t_976d227ee94876 5,22,29-32,162-187
+src/shell/registrations/LinkedRiseRegistration.tsx
+  s_bcf8548eff3923::t_d7161c2c10bb3c 7-8,86
+src/shell/scanBoot.test.tsx
+  s_bcf8548eff3923::t_04314f5de8dff7 1-71
+src/shell/scanBoot.tsx
+  s_bcf8548eff3923::t_06b04672fe77c7 11,37-51
+src/shell/sync/SyncSessionMount.test.tsx
+  s_bcf8548eff3923::t_5a3e188f9d7b94 2,42,44,66,136-159
+src/shell/sync/SyncSessionMount.tsx
+  s_bcf8548eff3923::t_9ad29cc61981e4 15-16,35,38,44,109,116
+src/shell/sync/unfinishedDeletion.test.tsx
+  s_bcf8548eff3923::t_8670b6257be91e 1-208
+src/shell/sync/unfinishedDeletion.ts
+  s_bcf8548eff3923::t_3d275d69d2bb89 1-105
+src/shell/sync/useDeleteAccountFlow.test.tsx
+  s_bcf8548eff3923::t_c3c7bda91eff1b 1-231
+src/shell/sync/useDeleteAccountFlow.tsx
+  s_bcf8548eff3923::t_42542218886bf6 2,10,12-16,26-27,31-65,71,73
+src/shell/sync/useUnfinishedDeletionToast.ts
+  s_bcf8548eff3923::t_cb7e8969728ca6 1-32
+src/test/README.md
+  s_bcf8548eff3923::t_9748395f554c41 76
+src/test/blockLocalStorage.ts
+  s_bcf8548eff3923::t_ac6dd1cae98d25 1-13
+src/test/indexedDbFaults.ts
+  s_bcf8548eff3923::t_d1aa01efc10cd8 31-32,53-70,96,121-132
+src/test/mountScene.tsx
+  s_bcf8548eff3923::t_bbae4af8ea5794 1-3,5,7-23,25-51
+src/test/setup-dom.ts
+  s_bcf8548eff3923::t_080f9a1a409d6c 3
+src/test/setup.ts
+  s_bcf8548eff3923::t_b24a04584fa7d3 7,18-27
+src/test/testTypeMeasurer.ts
+  s_bcf8548eff3923::t_c3d0229d3ea0e0 14-15,26-41
+src/test/testUtils.ts
+  s_bcf8548eff3923::t_b0f0d605c6f20c 45,146-147
+vercel.json
+  s_bcf8548eff3923::t_049d04d0ead968 635-643
+vite.config.ts
+  s_bcf8548eff3923::t_811c02282b7ffa 27,49-54,70-72,78,80-83,91,107,116-146,149-151,159-167,221,327-329,331,666,670,683-697
+vitest.config.ts
+  s_bcf8548eff3923::t_78fa419e5d1643 61
+vitest.profile.config.ts
+  s_bcf8548eff3923::t_037728a6ffb07c 27-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b5fe5add54e7d1ab282d2fda48157eec92e2a526",
+  "prompts": {},
+  "sessions": {
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
