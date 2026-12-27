@@ -136,7 +136,6 @@ export function DesignerHeader({
     editNameValue,
     nameInputRef,
     setEditNameValue,
-    handleNameClick,
     handleNameSubmit,
     handleNameKeyDown,
     handleNameTouchStart,
@@ -178,7 +177,7 @@ export function DesignerHeader({
             ) : (
               <Button
                 variant="ghost"
-                onClick={handleNameClick}
+                onClick={startEditing}
                 disabled={firstSaveBlocked}
                 className="inline-block px-3 py-1.5 text-sm font-normal rounded-md transition-all hover:scale-[1.02] text-content-secondary bg-transparent hover:bg-surface-hover hover:text-content truncate max-w-[200px]"
                 title={firstSaveBlocked ? previewBlocked : t('binDesigner.clickToRename')}
