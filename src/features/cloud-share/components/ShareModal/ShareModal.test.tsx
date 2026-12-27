@@ -169,7 +169,7 @@ describe('ShareModal', () => {
       fireEvent.click(screen.getByText('Copy'));
 
       await waitFor(() => {
-        expect(mockTrackEvent).toHaveBeenCalledWith('ui.layoutExported', expect.any(Object));
+        expect(mockTrackEvent).toHaveBeenCalledWith('ui.layoutExported', { format: 'url' });
       });
     });
 
@@ -229,7 +229,7 @@ describe('ShareModal', () => {
       fireEvent.click(screen.getByText('Download'));
 
       await waitFor(() => {
-        expect(mockTrackEvent).toHaveBeenCalledWith('ui.layoutExported', expect.any(Object));
+        expect(mockTrackEvent).toHaveBeenCalledWith('ui.layoutExported', { format: 'json' });
       });
     });
   });
@@ -262,7 +262,7 @@ describe('ShareModal', () => {
       fireEvent.click(screen.getByText('Copy JSON'));
 
       await waitFor(() => {
-        expect(mockTrackEvent).toHaveBeenCalledWith('ui.layoutExported', expect.any(Object));
+        expect(mockTrackEvent).toHaveBeenCalledWith('ui.layoutExported', { format: 'json' });
       });
     });
 
@@ -456,30 +456,27 @@ describe('ShareModal', () => {
     it('dispatches ui.modalOpen on mount', () => {
       render(<ShareModal isOpen={true} onClose={mockOnClose} />);
 
-      expect(mockTrackEvent).toHaveBeenCalledWith('ui.modalOpen', expect.any(Object));
+      expect(mockTrackEvent).toHaveBeenCalledWith('ui.modalOpen', { modal: 'share' });
     });
 
-    it('dispatches ui.featureUsed when switching tabs', () => {
+    it('names the tab in ui.featureUsed when switching tabs', () => {
       render(<ShareModal isOpen={true} onClose={mockOnClose} />);
       mockTrackEvent.mockClear();
 
       fireEvent.click(screen.getByRole('tab', { name: 'File' }));
-
-      expect(mockTrackEvent).toHaveBeenCalledWith('ui.featureUsed', expect.any(Object));
-    });
-
-    it('dispatches ui.featureUsed for all tab types', () => {
-      render(<ShareModal isOpen={true} onClose={mockOnClose} />);
-      mockTrackEvent.mockClear();
-
-      fireEvent.click(screen.getByRole('tab', { name: 'File' }));
-      expect(mockTrackEvent).toHaveBeenCalledWith('ui.featureUsed', expect.any(Object));
+      expect(mockTrackEvent).toHaveBeenLastCalledWith('ui.featureUsed', {
+        feature: 'share_tab_file',
+      });
 
       fireEvent.click(screen.getByRole('tab', { name: 'JSON' }));
-      expect(mockTrackEvent).toHaveBeenCalledWith('ui.featureUsed', expect.any(Object));
+      expect(mockTrackEvent).toHaveBeenLastCalledWith('ui.featureUsed', {
+        feature: 'share_tab_json',
+      });
 
       fireEvent.click(screen.getByRole('tab', { name: 'Link' }));
-      expect(mockTrackEvent).toHaveBeenCalledWith('ui.featureUsed', expect.any(Object));
+      expect(mockTrackEvent).toHaveBeenLastCalledWith('ui.featureUsed', {
+        feature: 'share_tab_url',
+      });
     });
   });
 
