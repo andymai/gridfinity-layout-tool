@@ -5970,6 +5970,7 @@
   "whatsNew.action.openModal.labels": "打开标签",
   "labels.row.empty": "请为此标签添加文字。",
   "labels.row.unsupportedText": "标签字体缺少这段文字中部分字符的字形。请使用拉丁字母和数字。",
+  "labels.unsaved": "此浏览器无法保存列表。请在关闭此页面前下载标签。",
   "labels.fontsFailed": "无法加载标签字体。请检查网络连接。",
   "labels.skippedCount": "未包含在下载中：{count}",
   "seo.labels.title": "标签打印机用标签 | Gridfinity Layout Tool",

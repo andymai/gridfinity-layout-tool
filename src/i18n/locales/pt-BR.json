@@ -6153,6 +6153,7 @@
   "whatsNew.action.openModal.labels": "Abrir etiquetas",
   "labels.row.empty": "Adicione um texto a esta etiqueta.",
   "labels.row.unsupportedText": "A fonte da etiqueta não tem letras para parte deste texto. Use letras latinas e números.",
+  "labels.unsaved": "Este navegador não consegue salvar a lista. Baixe suas etiquetas antes de fechar esta página.",
   "labels.fontsFailed": "Não foi possível carregar as fontes das etiquetas. Verifique sua conexão.",
   "labels.skippedCount": "Fora do download: {count}",
   "seo.labels.title": "Etiquetas para rotuladora | Gridfinity Layout Tool",

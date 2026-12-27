@@ -6153,6 +6153,7 @@
   "whatsNew.action.openModal.labels": "Apri etichette",
   "labels.row.empty": "Aggiungi un testo a questa etichetta.",
   "labels.row.unsupportedText": "Il font delle etichette non ha lettere per parte di questo testo. Usa lettere latine e cifre.",
+  "labels.unsaved": "Questo browser non può salvare l'elenco. Scarica le etichette prima di chiudere questa pagina.",
   "labels.fontsFailed": "Impossibile caricare i font delle etichette. Controlla la connessione.",
   "labels.skippedCount": "Escluse dal download: {count}",
   "seo.labels.title": "Etichette per etichettatrice | Gridfinity Layout Tool",

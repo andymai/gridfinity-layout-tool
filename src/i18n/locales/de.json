@@ -6153,6 +6153,7 @@
   "whatsNew.action.openModal.labels": "Etiketten öffnen",
   "labels.row.empty": "Geben Sie einen Text für dieses Etikett ein.",
   "labels.row.unsupportedText": "Die Etikettenschrift hat für einen Teil dieses Textes keine Zeichen. Verwenden Sie lateinische Buchstaben und Ziffern.",
+  "labels.unsaved": "Dieser Browser kann die Liste nicht speichern. Laden Sie Ihre Etiketten herunter, bevor Sie diese Seite schließen.",
   "labels.fontsFailed": "Die Etikettenschriften konnten nicht geladen werden. Prüfen Sie Ihre Verbindung.",
   "labels.skippedCount": "Nicht im Download: {count}",
   "seo.labels.title": "Etiketten für Etikettendrucker | Gridfinity Layout Tool",

@@ -71,6 +71,12 @@ function sanitizeEntry(raw: unknown): LabelEntry | null {
   });
 }
 
+/**
+ * True while the last save failed, so the list is in this page only. Outside the
+ * list store, because each change of that store starts a save.
+ */
+export const useLabelListUnsaved = create<boolean>()(() => false);
+
 const noopStorage = {
   getItem: () => null,
   setItem: () => undefined,
@@ -81,7 +87,14 @@ const labelStorage = {
   getItem: (name: string) => localStorage.getItem(name),
   setItem: (name: string, value: string) => {
     // Every save writes the whole list, also the part that a wipe has removed.
-    if (!isAppDataCleared()) localStorage.setItem(name, value);
+    if (isAppDataCleared()) return;
+    let failed = false;
+    try {
+      localStorage.setItem(name, value);
+    } catch {
+      failed = true;
+    }
+    useLabelListUnsaved.setState(failed, true);
   },
   removeItem: (name: string) => localStorage.removeItem(name),
 };

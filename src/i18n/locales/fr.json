@@ -6153,6 +6153,7 @@
   "whatsNew.action.openModal.labels": "Ouvrir les étiquettes",
   "labels.row.empty": "Ajoutez un texte à cette étiquette.",
   "labels.row.unsupportedText": "La police des étiquettes n'a pas de lettres pour une partie de ce texte. Utilisez des lettres latines et des chiffres.",
+  "labels.unsaved": "Ce navigateur ne peut pas enregistrer la liste. Téléchargez vos étiquettes avant de fermer cette page.",
   "labels.fontsFailed": "Impossible de charger les polices des étiquettes. Vérifiez votre connexion.",
   "labels.skippedCount": "Exclues du téléchargement : {count}",
   "seo.labels.title": "Étiquettes pour étiqueteuse | Gridfinity Layout Tool",

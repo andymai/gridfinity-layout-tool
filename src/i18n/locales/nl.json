@@ -6153,6 +6153,7 @@
   "whatsNew.action.openModal.labels": "Etiketten openen",
   "labels.row.empty": "Voeg tekst toe aan dit label.",
   "labels.row.unsupportedText": "Het labellettertype heeft geen letters voor een deel van deze tekst. Gebruik Latijnse letters en cijfers.",
+  "labels.unsaved": "Deze browser kan de lijst niet opslaan. Download je labels voordat je deze pagina sluit.",
   "labels.fontsFailed": "De labellettertypen konden niet worden geladen. Controleer je verbinding.",
   "labels.skippedCount": "Niet in de download: {count}",
   "seo.labels.title": "Etiketten voor een labelprinter | Gridfinity Layout Tool",
