@@ -14,6 +14,7 @@ import {
 import { useToastStore } from '@/core/store/toast';
 import { isOk } from '@/core/result';
 import { updateDesignName } from '@/features/bin-designer/storage/DesignerStorage';
+import { isStoredOrGone, trackDesignName } from '@/features/bin-designer/hooks/designSaveGate';
 import { saveFirstDesign } from '@/features/bin-designer/utils/saveFirstDesign';
 import {
   registerDesign,
@@ -21,7 +22,6 @@ import {
 } from '@/features/bin-designer/store/customBinRegistry';
 import { designId } from '@/core/types';
 import { useTranslation } from '@/i18n';
-import { reloadAfter } from '@/shared/pwa/saveBeforeReload';
 import type { RefObject } from 'react';
 
 export interface DesignNameEditor {
@@ -91,7 +91,7 @@ export function useDesignNameEditor(): DesignNameEditor {
     if (itemKind !== 'bin') {
       if (currentDesignId) {
         const write = updateDesignName(designId(currentDesignId), name);
-        reloadAfter(`design-name:${currentDesignId}`, write.then(isOk));
+        trackDesignName(currentDesignId, write.then(isStoredOrGone));
         void write.then((result) => {
           if (isOk(result)) renameRegistryEntry(result.value.id, result.value.name);
         });
@@ -102,7 +102,7 @@ export function useDesignNameEditor(): DesignNameEditor {
     // Persist rename for existing designs
     if (currentDesignId) {
       const write = updateDesignName(designId(currentDesignId), name);
-      reloadAfter(`design-name:${currentDesignId}`, write.then(isOk));
+      trackDesignName(currentDesignId, write.then(isStoredOrGone));
       void write.then((result) => {
         if (isOk(result)) {
           registerDesign(result.value);

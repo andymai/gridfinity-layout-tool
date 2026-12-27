@@ -83,6 +83,29 @@ describe('useDebouncedDesignWrite', () => {
     expect(await reloads()).toBe(true);
   });
 
+  it('starts a write only when the one before it for that design has ended', async () => {
+    const { result } = renderHook(() => useDebouncedDesignWrite(1000));
+    let endFirst: (saved: boolean) => void = () => {};
+    const newer = write();
+    const other = write();
+    result.current.schedule('design:1', () => new Promise((resolve) => (endFirst = resolve)));
+    for (const [item, next] of [
+      ['design:1', newer],
+      ['design:2', other],
+    ] as const) {
+      result.current.flush();
+      result.current.schedule(item, next);
+    }
+    result.current.flush();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(other).toHaveBeenCalledOnce();
+    expect(newer).not.toHaveBeenCalled();
+
+    endFirst(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(newer).toHaveBeenCalledOnce();
+  });
+
   it('counts a write that throws as one that failed', async () => {
     const { result } = renderHook(() => useDebouncedDesignWrite(1000));
     result.current.schedule('design:1', () => {

@@ -17,7 +17,6 @@ import type { DesignId } from '@/core/types';
 import type { ItemEnvelope, ItemStructure } from '@/shared/types/item';
 import { assemblyHeightUnits } from '@/shared/types/assemblyPlacement';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import { reloadAfter } from '@/shared/pwa/saveBeforeReload';
 import {
   loadDesign,
   saveDesign,
@@ -26,6 +25,7 @@ import {
 import { useDesignerStore } from '../store';
 import { registerDesign, renameRegistryEntry } from '../store/customBinRegistry';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
+import { isStoredOrGone, trackDesignName } from './designSaveGate';
 import { useDebouncedDesignWrite } from './useDebouncedDesignWrite';
 
 const AUTO_SAVE_DELAY_MS = 1000;
@@ -54,8 +54,7 @@ async function persistExisting(
   thumbnail: string | null
 ): Promise<boolean> {
   const existing = await loadDesign(toDesignId(id));
-  // A design deleted meanwhile has nowhere left to save to.
-  if (!isOk(existing)) return existing.error.code === 'STORAGE_NOT_FOUND';
+  if (!isOk(existing)) return isStoredOrGone(existing);
   const result = await saveDesign({
     ...existing.value,
     ...(name ? { name } : {}),
@@ -72,7 +71,7 @@ async function persistExisting(
 
 async function persistName(id: DesignId, name: string): Promise<void> {
   const write = updateDesignName(id, name);
-  reloadAfter(`design-name:${id}`, write.then(isOk));
+  trackDesignName(id, write.then(isStoredOrGone));
   const result = await write;
   if (isOk(result)) renameRegistryEntry(result.value.id, result.value.name);
 }
@@ -170,7 +169,9 @@ export function useWorkshopAutoSave(): void {
         useDesignerStore.getState().generation.status === 'complete'
           ? assemblyThumbnail(envelope, structure)
           : null;
-      return persistExisting(id, name, envelope, structure, thumbnail);
+      const stored = persistExisting(id, name, envelope, structure, thumbnail);
+      if (name) trackDesignName(id, stored);
+      return stored;
     });
   }, [itemKind, envelope, structure, currentDesignId, designName, generationStatus, write]);
 }

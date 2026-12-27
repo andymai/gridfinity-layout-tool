@@ -16,6 +16,8 @@ export interface DebouncedDesignWrite {
 export function createDebouncedDesignWrite(delayMs: number): DebouncedDesignWrite {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let waiting: { readonly item: string; readonly write: DesignWrite } | null = null;
+  /** The end of the newest write of each item under way. */
+  const running = new Map<string, Promise<void>>();
   const cancel = (): void => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
@@ -24,8 +26,17 @@ export function createDebouncedDesignWrite(delayMs: number): DebouncedDesignWrit
   const flush = (): void => {
     const next = waiting;
     cancel();
+    if (next === null) return;
+    const { item, write } = next;
+    // A write reads the record before it stores it, so two at once could store the older edit last.
     // A write that throws counts as one that failed.
-    if (next) trackDesignWrite(Promise.resolve().then(next.write), next.item);
+    const stored = (running.get(item) ?? Promise.resolve()).then(write);
+    const end = (): void => {
+      if (running.get(item) === ended) running.delete(item);
+    };
+    const ended = stored.then(end, end);
+    running.set(item, ended);
+    trackDesignWrite(stored, item);
   };
   return {
     schedule: (item, write) => {

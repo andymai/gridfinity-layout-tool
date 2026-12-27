@@ -28,7 +28,9 @@ import { useDesignNameEditor } from './useDesignNameEditor';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import { useToastStore } from '@/core/store/toast';
+import { designId } from '@/core/types';
 import {
+  deleteDesign,
   closeDesignerDb,
   loadDesign,
   saveDesign,
@@ -157,13 +159,25 @@ describe('useDesignNameEditor', () => {
     useDesignerStore.setState(useDesignerStore.getInitialState());
   });
 
-  it.each([
+  const kinds = [
     ['bin', openPreviousBin],
     [
       'Workshop build',
       async () => useDesignerStore.getState().loadDesign(await saveWorkshopDesign()),
     ],
-  ])('tells a reload about a %s name until it is stored', async (_kind, open) => {
+  ] as const;
+
+  it.each(kinds)('lets a reload pass after a rename of a deleted %s', async (_kind, open) => {
+    await open();
+    const { currentDesignId } = useDesignerStore.getState();
+    if (currentDesignId === null) throw new Error('no open design');
+    expectOk(await deleteDesign(designId(currentDesignId)));
+    renameFromHeader('Pliers');
+    expect(await saveEdits()).toBe(true);
+    expect(await saveEdits()).toBe(true);
+  });
+
+  it.each(kinds)('tells a reload about a %s name until it is stored', async (_kind, open) => {
     await open();
     renameFails.next = true;
     renameFromHeader('Pliers');

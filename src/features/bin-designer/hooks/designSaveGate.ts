@@ -10,6 +10,8 @@
  * write.
  */
 
+import { isOk } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
 import { reloadAfter, saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
 import type { BinParams, ExportFileNameConfig } from '../types';
 
@@ -47,6 +49,16 @@ export function trackDesignWrite(write: Promise<boolean>, item?: string): void {
   saveBeforeReload(saveDesigns);
   const settled = () => pendingWrites.delete(write);
   void write.then(settled, settled);
+}
+
+/** Also true for a design deleted meanwhile, which has no edit left to lose. */
+export function isStoredOrGone(result: Result<unknown, StorageError>): boolean {
+  return isOk(result) || result.error.code === 'STORAGE_NOT_FOUND';
+}
+
+/** Makes a reload wait for a write that also stores the name of design `id`. */
+export function trackDesignName(id: string, write: Promise<boolean>): void {
+  reloadAfter(`design-name:${id}`, write);
 }
 
 /**

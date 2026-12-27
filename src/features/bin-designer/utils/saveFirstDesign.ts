@@ -4,6 +4,7 @@ import type { Result, StorageError } from '@/core/result';
 import { useToastStore } from '@/core/store/toast';
 import { binId } from '@/core/types';
 import type { TFunction } from '@/i18n';
+import { reloadAfter } from '@/shared/pwa/saveBeforeReload';
 import { holdUnsavedEdit } from '../hooks/designSaveGate';
 import {
   saveDesign,
@@ -32,11 +33,13 @@ export async function saveFirstDesign(name: string, t: TFunction): FirstSave {
     setDesignName(name);
     // Each rename waits for the one before it, so the last name asked for is stored last.
     running.save = renameAfter(running.save, name);
+    reloadAfter(null, running.save.then(isOk));
     return running.save;
   }
   const save = createRecord(name, t);
   const mine = { session: designSession, save };
   running = mine;
+  reloadAfter(null, save.then(isOk));
   try {
     return await save;
   } finally {

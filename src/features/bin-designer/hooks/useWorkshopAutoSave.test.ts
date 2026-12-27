@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { err, ok, storageUnavailable } from '@/core/result';
+import { err, ok, storageNotFound, storageUnavailable } from '@/core/result';
 import type * as DesignerStorageModule from '../storage/DesignerStorage';
 import { designId } from '@/core/types';
-import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
+import { _resetSaversForTests, reloadAfter, saveEdits } from '@/shared/pwa/saveBeforeReload';
 
 const saveDesignMock = vi.fn();
 const loadDesignMock = vi.fn();
@@ -132,6 +132,50 @@ describe('useWorkshopAutoSave', () => {
     vi.useRealTimers();
     expect(updateDesignNameMock).toHaveBeenCalledOnce();
     expect(await saveEdits()).toBe(false);
+  });
+
+  it.each([
+    ['stored', ok(savedRow('design_1_abcdef')), true],
+    ['not stored', err(storageUnavailable('indexedDB')), false],
+  ])(
+    'answers for a failed rename with the next edit of the build: %s',
+    async (_name, answer, saved) => {
+      saveDesignMock.mockResolvedValueOnce(ok(savedRow('design_1_abcdef')));
+      saveDesignMock.mockResolvedValueOnce(answer);
+      loadDesignMock.mockResolvedValue(ok(savedRow('design_1_abcdef')));
+      const { unmount } = renderHook(() => useWorkshopAutoSave());
+      act(() => useDesignerStore.getState().addAssemblyPart('post', null));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1100);
+      });
+      act(() => useDesignerStore.getState().setDesignName('Workbench'));
+      reloadAfter('design-name:design_1_abcdef', Promise.resolve(false));
+      act(() => useDesignerStore.getState().addAssemblyPart('post', null));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1100);
+      });
+      unmount();
+      vi.useRealTimers();
+      expect(saveDesignMock.mock.calls.at(-1)?.[0]).toMatchObject({ name: 'Workbench' });
+      expect(await saveEdits()).toBe(saved);
+    }
+  );
+
+  it('lets a reload pass after a rename of a build deleted during its first save', async () => {
+    let finishSave: (result: unknown) => void = () => {};
+    saveDesignMock.mockReturnValueOnce(new Promise((resolve) => (finishSave = resolve)));
+    updateDesignNameMock.mockResolvedValue(err(storageNotFound('design_1_abcdef')));
+    const { unmount } = renderHook(() => useWorkshopAutoSave());
+    act(() => useDesignerStore.getState().addAssemblyPart('post', null));
+    await act(async () => {
+      vi.advanceTimersByTime(1100);
+    });
+    act(() => useDesignerStore.getState().setDesignName('Workbench'));
+    await act(async () => finishSave(ok(savedRow('design_1_abcdef'))));
+    unmount();
+    vi.useRealTimers();
+    expect(updateDesignNameMock).toHaveBeenCalledOnce();
+    expect(await saveEdits()).toBe(true);
   });
 
   it('still tells a reload about an unsaved build after another build was created', async () => {
