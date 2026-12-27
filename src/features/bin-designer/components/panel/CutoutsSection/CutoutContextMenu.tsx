@@ -40,8 +40,10 @@ export function CutoutContextMenu({ x, y, actions, onClose }: CutoutContextMenuP
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    // In the capture phase, as a quickstart card or a dialog under the menu also
+    // takes Escape, on its way up to the window.
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [onClose]);
 
   const handleActionClick = useCallback(

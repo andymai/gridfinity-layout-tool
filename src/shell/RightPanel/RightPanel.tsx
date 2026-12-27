@@ -2,6 +2,7 @@ import React, { Suspense, useEffect, useState, useRef, useCallback, useMemo } fr
 import { useShallow } from 'zustand/react/shallow';
 import { rightPanelHidden, useViewStore } from '@/core/store/view';
 import { useSettingsStore } from '@/core/store/settings';
+import { useToastStore } from '@/core/store/toast';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
 import { effectiveGridUnitMmY } from '@/core/types';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
@@ -251,13 +252,16 @@ export function RightPanel() {
                       <IconButton
                         size="sm"
                         touchTarget={false}
-                        onClick={() => {
+                        onClick={async () => {
                           const tsv = exportPrintListTSV(printList.rows, {
                             gridUnitMm: layout.gridUnitMm,
                             gridUnitMmY: effectiveGridUnitMmY(layout),
                             categories: layout.categories,
                           });
-                          void copyToClipboard(tsv);
+                          if (!(await copyToClipboard(tsv))) {
+                            useToastStore.getState().addToast(t('toast.listCopyFailed'), 'error');
+                            return;
+                          }
                           setCopyFeedback(true);
                           trackEvent('ui.layoutExported', { format: 'tsv' });
                           setTimeout(() => setCopyFeedback(false), 2000);

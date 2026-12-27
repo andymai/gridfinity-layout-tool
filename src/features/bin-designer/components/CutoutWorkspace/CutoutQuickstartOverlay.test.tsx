@@ -1,5 +1,8 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Dialog } from '@/design-system';
 import { describe, it, expect, vi } from 'vitest';
+import { CutoutContextMenu } from '../panel/CutoutsSection/CutoutContextMenu';
 import { CutoutQuickstartOverlay } from './CutoutQuickstartOverlay';
 
 describe('CutoutQuickstartOverlay', () => {
@@ -36,6 +39,40 @@ describe('CutoutQuickstartOverlay', () => {
     render(<CutoutQuickstartOverlay onDismiss={onDismiss} />);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
+  it('leaves Escape to a dialog that is open over it', async () => {
+    const onDismiss = vi.fn();
+    const closeDialog = vi.fn();
+    render(
+      <>
+        <CutoutQuickstartOverlay onDismiss={onDismiss} />
+        <Dialog.Root open onClose={closeDialog}>
+          <Dialog.Header title="Settings" closeAriaLabel="Close Settings" />
+        </Dialog.Root>
+      </>
+    );
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(closeDialog).toHaveBeenCalledOnce();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('leaves Escape to a context menu that is open beside it', async () => {
+    const onDismiss = vi.fn();
+    const closeMenu = vi.fn();
+    render(
+      <>
+        <CutoutQuickstartOverlay onDismiss={onDismiss} />
+        <CutoutContextMenu x={0} y={0} actions={[]} onClose={closeMenu} />
+      </>
+    );
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(closeMenu).toHaveBeenCalledOnce();
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 
   it('has dialog role with aria-labelledby', () => {

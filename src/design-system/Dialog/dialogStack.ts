@@ -44,6 +44,11 @@ export function isTopmostDialog(id: string): boolean {
   return dialogStack.at(-1)?.id === id;
 }
 
+/** Whether any dialog is open. */
+export function isDialogOpen(): boolean {
+  return dialogStack.length > 0;
+}
+
 /**
  * The focus falls to the body when the focused element goes away, as a deleted
  * row does. A key pressed there goes to the dialog as if the focus had never

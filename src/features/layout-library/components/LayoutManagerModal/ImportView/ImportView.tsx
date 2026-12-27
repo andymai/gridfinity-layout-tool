@@ -70,7 +70,7 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
           });
           setValidLayout(result.layout);
         } else {
-          setErrors(result.errors);
+          setErrors(result.problem ? [t(`share.problem.${result.problem}`)] : result.errors);
         }
         return;
       }

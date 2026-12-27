@@ -4,7 +4,6 @@ import { isOk } from '@/core/result';
 import { encodePlanLink } from '@/shared/plan/planLink';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { importPlanLink } from './planLinkImport';
-import { PLAN_LINK_NEEDS_UPDATE } from './shareUrl';
 
 const plan = planInput.parse({
   title: 'Screw drawer',
@@ -96,19 +95,18 @@ describe('importPlanLink', () => {
   it('asks for an update when the link is from a newer app', async () => {
     expect(await importPlanLink(`v9.${link.slice(3)}`)).toEqual({
       layout: null,
-      errors: [PLAN_LINK_NEEDS_UPDATE],
+      errors: [],
+      problem: 'newer-version',
       unlinked: 0,
     });
   });
 
   it('asks for a browser update where plan links cannot inflate', async () => {
     vi.stubGlobal('DecompressionStream', undefined);
-    expect((await importPlanLink(link)).errors).toEqual([
-      'This browser cannot open plan links. Update the browser and try again.',
-    ]);
+    expect((await importPlanLink(link)).problem).toBe('unsupported');
   });
 
   it('reports a damaged link', async () => {
-    expect((await importPlanLink('v1.@@@')).errors).toEqual(['The plan link is damaged.']);
+    expect((await importPlanLink('v1.@@@')).problem).toBe('malformed');
   });
 });

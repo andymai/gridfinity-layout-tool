@@ -17,7 +17,6 @@ vi.mock('@/core/storage', () => ({
   getCloudShareIdFromURL: vi.fn(() => null),
   clearCloudShareFromURL: vi.fn(),
   restoreSharedDesigns: vi.fn(),
-  PLAN_LINK_NEEDS_UPDATE: 'needs update',
 }));
 
 vi.mock('@/core/storage/layoutLinkImport', () => ({ importLayoutLink }));

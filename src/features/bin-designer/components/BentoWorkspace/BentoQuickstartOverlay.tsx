@@ -11,6 +11,7 @@ import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { useCardEscape } from '@/shared/hooks/useCardEscape';
 
 interface BentoQuickstartOverlayProps {
   readonly onDismiss: () => void;
@@ -22,18 +23,9 @@ export function BentoQuickstartOverlay({ onDismiss }: BentoQuickstartOverlayProp
 
   useEffect(() => {
     dismissRef.current?.focus();
+  }, []);
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        // Capture-phase stop, so the first Escape dismisses the card rather
-        // than closing the whole workspace out from under it.
-        e.stopPropagation();
-        onDismiss();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown, true);
-    return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [onDismiss]);
+  useCardEscape(onDismiss);
 
   return (
     <div

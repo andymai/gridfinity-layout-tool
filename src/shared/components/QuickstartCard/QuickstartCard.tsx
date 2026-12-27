@@ -8,8 +8,9 @@
  */
 
 import type { ReactNode } from 'react';
-import { useEffect } from 'react';
+import { useCallback } from 'react';
 import { Button } from '@/design-system';
+import { useCardEscape } from '@/shared/hooks/useCardEscape';
 
 export interface QuickstartRow {
   readonly icon: ReactNode;
@@ -31,16 +32,7 @@ export function QuickstartCard({
   dismissLabel,
   onDismiss,
 }: QuickstartCardProps) {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onDismiss('escape');
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown, true);
-    return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [onDismiss]);
+  useCardEscape(useCallback(() => onDismiss('escape'), [onDismiss]));
 
   return (
     <div

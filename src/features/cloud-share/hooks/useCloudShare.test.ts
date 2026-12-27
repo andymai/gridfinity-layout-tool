@@ -195,6 +195,20 @@ describe('useCloudShare', () => {
       expect(storage.copyToClipboard).toHaveBeenCalledWith('https://example.com/s/new-share-id');
     });
 
+    it('announces the share without a copied link when the clipboard refuses it', async () => {
+      vi.mocked(storage.copyToClipboard).mockResolvedValueOnce(false);
+      vi.mocked(shareApi.createShare).mockResolvedValue(
+        ok({ id: 's1', url: 'https://example.com/l/s1', deleteToken: 'tok', permission: 'view' })
+      );
+      const { result } = renderHook(() => useCloudShare());
+
+      const linkCopied = await act(() => result.current.share('view'));
+
+      expect(result.current.status).toBe('success');
+      expect(linkCopied).toBe(false);
+      expect(mockAnnounce.mock.calls).toEqual([['Shared successfully!']]);
+    });
+
     it('handles share failure', async () => {
       vi.mocked(shareApi.createShare).mockResolvedValue(err(apiRateLimited(60)));
 
