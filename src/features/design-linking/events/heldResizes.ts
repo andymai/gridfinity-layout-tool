@@ -52,9 +52,11 @@ export const isHeldUndone = ({ step }: HeldResize): boolean =>
 
 /** A design that got another size since, for example in the designer, keeps that one. */
 function isCurrent({ event, design }: Held): boolean {
+  // The registry can get to know a design after the resize.
+  if (design === undefined) return true;
   const now = linkedDesignFacts(event.linkedDesignId);
   return (
-    now?.width === design?.width && now?.depth === design?.depth && now?.height === design?.height
+    now?.width === design.width && now?.depth === design.depth && now?.height === design.height
   );
 }
 

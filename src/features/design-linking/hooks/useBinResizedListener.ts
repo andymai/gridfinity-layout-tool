@@ -44,7 +44,6 @@ import { forgetUnsaved } from '@/shared/pwa/saveBeforeReload';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { isSameValue } from '@/shared/utils/isSameValue';
 import { emitSyncEvent } from '../events';
-import type { BinResizedEvent } from '../events';
 import { useLinkingStore } from '../store';
 import { importedResizer } from './importedFootprint';
 import { cascadeNotice, limitNotice, resizeWarnings } from '../domain/resizeWarnings';
@@ -131,7 +130,7 @@ export function useBinResizedListener(): void {
     const lastSizes = new Map<string, SyncableDimensions>();
     // Until a resize is saved, the registry has the size from before it, so the next
     // resize of the same bin takes its turn from here.
-    const turns = new Map<BinResizedEvent, boolean | undefined>();
+    const turns = new Map<Resize, boolean | undefined>();
     const off = onResize(
       (resize) => {
         useLinkingStore.getState().dropSyncDialogs(resize.linkedDesignId);
@@ -159,7 +158,12 @@ export function useBinResizedListener(): void {
       const last = lastSizes.get(linkedDesignId);
       const { previousDimensions: from } = event;
       const unsaved = [...turns]
-        .filter(([other]) => other.binId === event.binId && other.linkedDesignId === linkedDesignId)
+        .filter(
+          ([other]) =>
+            other.binId === event.binId &&
+            other.linkedDesignId === linkedDesignId &&
+            other.layoutId === event.layoutId
+        )
         .at(-1);
       // The bin can have been turned since then, and none stands turned on a square.
       const standsSince = (was: boolean, then: SyncableDimensions): boolean =>

@@ -4,9 +4,13 @@ import { queueDesignWrite } from '@/features/bin-designer';
 import { emitSyncEvent, onSyncEvent } from '../events';
 import type { BinResizedEvent } from '../events';
 import { heldDesigns, isHeldUndone, takeHeldResizes } from '../events/heldResizes';
+import type { HeldResize } from '../events/heldResizes';
 import type { SyncableDimensions } from '../types';
 import { resizeOf } from './resizeStep';
 import type { Resize } from './resizeStep';
+
+/** Resizes that were undone while they waited. The redo can come after a visit to the designer. */
+const undone = new Set<HeldResize>();
 
 /** Calls `take` for each resize, those from before this file was there included. */
 export function onResize(
@@ -20,8 +24,8 @@ export function onResize(
   const start = (): void => {
     if (left) return;
     const held = takeHeldResizes();
-    const undone = new Set(held.filter(isHeldUndone));
-    const made = held.filter((resize) => !undone.has(resize));
+    const made = held.filter((resize) => !isHeldUndone(resize));
+    for (const resize of held.filter(isHeldUndone)) undone.add(resize);
     offs.push(
       onSyncEvent<BinResizedEvent>('bin-resized', (event) => take(resizeOf(event))),
       // For the design, one that was undone while it waited happens at its redo.

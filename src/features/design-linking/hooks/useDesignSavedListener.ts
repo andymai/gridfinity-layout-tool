@@ -132,6 +132,8 @@ export function useDesignSavedListener(): void {
 
   useEffect(() => {
     function handleDesignSaved(event: Omit<DesignSavedEvent, 'type'>): void {
+      // useBinResizedListener is about to give the design the size of its bin.
+      if (heldDesigns().has(event.designId)) return;
       const layout = layoutRef.current;
       const { fromResize } = event;
       if (fromResize?.restored) return;
@@ -256,10 +258,7 @@ export function useDesignSavedListener(): void {
     // Safe to run after subscribing because handleDesignSaved is idempotent (fit guard).
     const layout = layoutRef.current;
     const designIds = getLinkedDesignIds(layout.bins);
-    // useBinResizedListener gives these designs the size of their bin.
-    const resized = heldDesigns();
     for (const designId of designIds) {
-      if (resized.has(designId)) continue;
       const ref = registryRef.current.find((r) => r.id === designId);
       if (ref) {
         handleDesignSaved({
