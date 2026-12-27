@@ -1,0 +1,75 @@
+apps/docs/getting-started/ask-ai.md
+  s_16e4c3aefa66e5::t_904b62e53e1f57 41
+apps/docs/getting-started/workspace-tour.md
+  s_5dc26f4f007d08::t_d850a0561f5671 38-39,42,44-47,51
+apps/docs/layouts/organizing-layouts.md
+  s_37d1e98be2413d::t_1f77678c94cc60 115
+src/features/baseplate/components/BaseplatePage/BaseplatePage.tsx
+  s_16e4c3aefa66e5::t_b6f809408c9e53 21,352-353,401
+src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
+  s_16e4c3aefa66e5::t_fc415855bd7a1a 12,149-150,236-237,285-289
+src/features/community/components/CommunityPage/CommunityPage.tsx
+  s_92ac8ecdf864f5::t_8c485a91fe4de1 26,170
+src/features/labels/components/LabelsPage/LabelsPage.tsx
+  s_92ac8ecdf864f5::t_a585101a2ffab7 5,20
+src/shared/README.md
+  s_16e4c3aefa66e5::t_8944f6239ab9f5 44
+src/shared/components/HeaderSupportLinks/HeaderSupportLinks.test.tsx
+  s_92ac8ecdf864f5::t_f4d38ecf6b5e9f 2,10-12,15-17,20-22,30-37,42,48,51-68,71-79,82-83,87-89,91-94,97-127,130-135,137-142,145,147,149-151,154-159,162-166,222-241
+src/shared/components/HeaderSupportLinks/HeaderSupportLinks.tsx
+  s_5dc26f4f007d08::t_fcafa823711c29 3-11,18,34-36,38-40,65,69-71,74-85,91,95-104,173-193,207-209,214-245,248,255,286-291,302,309,318-324,327-331,333-338,340-357,359-398,400-417,419-420
+src/shared/components/LanguageSelector/LanguageSelector.test.tsx
+  s_16e4c3aefa66e5::t_265dd1de8c721c 23-28
+src/shared/components/LanguageSelector/LanguageSelector.tsx
+  s_16e4c3aefa66e5::t_65f492bad6995b 37-42,109-128
+src/shared/components/SaveStatusIndicator/SaveStatusIndicator.test.tsx
+  s_92ac8ecdf864f5::t_5c6749b9ac28f5 26,28-54
+src/shared/components/SaveStatusIndicator/SaveStatusIndicator.tsx
+  s_92ac8ecdf864f5::t_99283e10973f1f 3,16-22,26,30-34,37-46,48-65,67-76,78,128-131
+src/shared/hooks/useHeaderFit.test.tsx
+  s_92ac8ecdf864f5::t_0a594782bc0355 1-187
+src/shared/hooks/useHeaderFit.ts
+  s_92ac8ecdf864f5::t_825c04ba5af999 1-101
+src/shell/Header/Header.tsx
+  s_16e4c3aefa66e5::t_ff49cce0570a29 9-10,128-129,188-189,240-244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3c64555950b22355635121e6cbe222a98c87a3e2",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
