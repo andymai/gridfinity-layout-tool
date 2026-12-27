@@ -7,6 +7,7 @@ import { ok } from '@/core/result';
 import { useLayoutStore, useSettingsStore, useToastStore } from '@/core/store';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { loadDesign, type BinParams, type SavedDesign } from '@/features/bin-designer';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import {
   bridgeManager,
@@ -34,6 +35,8 @@ vi.mock('@/features/bin-designer', async () => ({
     await vi.importActual<typeof Validation>('@/features/bin-designer/utils/validation')
   ).placedBuildProblem,
 }));
+
+vi.mock('@/shared/analytics/posthog/eventsErrors', { spy: true });
 
 vi.mock('@/shared/generation/bridge', () => ({
   bridgeManager: { acquire: vi.fn(), release: vi.fn() },
@@ -312,5 +315,52 @@ describe('useQuickExport', () => {
     expect(params).toMatchObject({ gridUnitMm: 50, heightUnitMm: 10, overhang: { left: 4 } });
     if (!saved.params) throw new Error('expected a parametric design');
     expect(params).toEqual(placedBinExport(createTestBin(bin), saved.params, layout).params);
+  });
+
+  describe('an export that fails', () => {
+    const FAILED = ['Failed to export bin design'];
+
+    beforeEach(() => {
+      vi.mocked(loadDesign).mockResolvedValue(ok(design()));
+    });
+
+    it('shows a toast and reports the error once', async () => {
+      const error = new Error('Combined export failed: boolean failed');
+      exportCombined.mockRejectedValueOnce(error);
+      await runExport();
+      expect(toastMessages()).toEqual(FAILED);
+      expect(vi.mocked(captureException).mock.calls).toEqual([
+        [error, { source: 'quick_export', export_format: 'stl' }],
+      ]);
+      expect(bridgeManager.release).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports an engine that does not start under its own source', async () => {
+      const error = new Error('Worker failed to initialize');
+      vi.mocked(bridgeManager.acquire).mockRejectedValue(error);
+      await runExport();
+      expect(toastMessages()).toEqual(FAILED);
+      expect(vi.mocked(captureException).mock.calls).toEqual([
+        [error, { source: 'quick_export_engine_start', export_format: 'stl' }],
+      ]);
+      expect(bridgeManager.release).not.toHaveBeenCalled();
+    });
+
+    it('does not blame the engine for an error before its start', async () => {
+      const error = new Error('Connection is closing');
+      vi.mocked(loadDesign).mockRejectedValue(error);
+      await runExport();
+      expect(toastMessages()).toEqual(FAILED);
+      expect(vi.mocked(captureException).mock.calls).toEqual([
+        [error, { source: 'quick_export', export_format: 'stl' }],
+      ]);
+    });
+
+    it('reports nothing when a newer export replaced it', async () => {
+      exportCombined.mockRejectedValueOnce(new Error('Export superseded'));
+      await runExport();
+      expect(toastMessages()).toEqual(FAILED);
+      expect(captureException).not.toHaveBeenCalled();
+    });
   });
 });
