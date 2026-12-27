@@ -1,0 +1,101 @@
+scripts/feature-tips/stage.ts
+  s_19c1e8547e0d4e::t_a27ce19e6a9379 144-145,205-213
+scripts/feature-tips/tipsBaseplate.ts
+  s_9f2edb2d0bf0ec::t_a0ef697d5dbb59 2-6,9,46-122,127-128
+src/features/baseplate/components/BaseplatePanel/BaseSection.tsx
+  s_16e4c3aefa66e5::t_27fa04698f3440 253
+src/features/baseplate/components/BaseplatePanel/ConnectorPicker.test.tsx
+  s_8b91d2dc8d6915::t_f7611f260bdd15 25-37
+src/features/baseplate/components/BaseplatePanel/ConnectorPicker.tsx
+  s_8b91d2dc8d6915::t_f7d08be05f7fe7 71-72,80,115-122
+src/features/baseplate/components/BaseplatePanel/StackPrintSection.test.tsx
+  s_8b91d2dc8d6915::t_8a017ed7310bc5 3,38-44
+src/features/baseplate/components/BaseplatePanel/StackPrintSection.tsx
+  s_8b91d2dc8d6915::t_b40d4e3569e41c 27,128
+src/features/baseplate/components/FeatureTip/FeatureTip.test.tsx
+  s_9f2edb2d0bf0ec::t_6043b688405b17 18-26
+src/features/baseplate/data/featureTips/index.ts
+  s_9f2edb2d0bf0ec::t_5e85cff16f678f 7-14,40,43-44,53-70
+src/features/baseplate/data/featureTips/timing.ts
+  s_9f2edb2d0bf0ec::t_2e57b66599195e 1-4
+src/i18n/locales/cs.json
+  s_bcf8548eff3923::t_d8940e1a871b46 330
+src/i18n/locales/de.json
+  s_bcf8548eff3923::t_d9b6b8367a2309 324
+src/i18n/locales/en.ts
+  s_bcf8548eff3923::t_3cb71e27837721 5431-5432
+src/i18n/locales/es.json
+  s_bcf8548eff3923::t_734561f23fe58d 324
+src/i18n/locales/fr.json
+  s_bcf8548eff3923::t_d4c9079dcd86b4 324
+src/i18n/locales/it.json
+  s_bcf8548eff3923::t_f0ca7350322700 324
+src/i18n/locales/ja.json
+  s_bcf8548eff3923::t_1a9eca1d1fe7df 318
+src/i18n/locales/ka.json
+  s_bcf8548eff3923::t_e64bf2677c60ec 4343
+src/i18n/locales/ko.json
+  s_bcf8548eff3923::t_30bd7d159a3fd2 318
+src/i18n/locales/nb.json
+  s_bcf8548eff3923::t_201058fb3531b4 324
+src/i18n/locales/nl.json
+  s_bcf8548eff3923::t_d94ac5036c5b07 324
+src/i18n/locales/pl.json
+  s_bcf8548eff3923::t_d461dc55317334 336
+src/i18n/locales/pt-BR.json
+  s_bcf8548eff3923::t_986003ac625011 324
+src/i18n/locales/sv.json
+  s_bcf8548eff3923::t_96aacc2ed186a2 324
+src/i18n/locales/uk.json
+  s_bcf8548eff3923::t_f58a8118eb9aee 336
+src/i18n/locales/zh-CN.json
+  s_bcf8548eff3923::t_04443f6bf5023c 318
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b328cdb2a42966b64aaef09728c5def3f22428c8",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_8b91d2dc8d6915": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0ab296c2-50b5-4065-96b2-1aa001d7e821",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
