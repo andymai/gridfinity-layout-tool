@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { MESH_URL_HEADER as API_MESH_URL_HEADER } from '../../../api/meshes/[hash].js';
 import {
   MESH_URL_HEADER,
@@ -118,6 +118,21 @@ describe('uploadMeshFiles', () => {
 
     expect(await uploadMeshFiles([hash])).toEqual({ status: 'missing', hash });
     expect(calls().map((c) => c.method)).toEqual(['HEAD']);
+  });
+
+  it('rejects when this device cannot read the file, and reads it again next time', async () => {
+    const file = await storedFile(8);
+    __resetMeshStoreForTests();
+    fetchMock.mockResolvedValue(new Response(null, { status: 404 }));
+    const read = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(() => {
+      throw new Error('idb closed');
+    });
+    onTestFinished(() => void read.mockRestore());
+    await expect(uploadMeshFiles([file.hash])).rejects.toThrow('idb closed');
+
+    read.mockRestore();
+    await uploadMeshFiles([file.hash]);
+    expect(calls().map((c) => c.method)).toEqual(['HEAD', 'HEAD', 'PUT']);
   });
 
   it('answers failed, and tries again next time, when an upload fails', async () => {

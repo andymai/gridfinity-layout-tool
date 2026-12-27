@@ -56,7 +56,10 @@ function isCurrent({ event, design }: Held): boolean {
   if (design === undefined) return true;
   const now = linkedDesignFacts(event.linkedDesignId);
   return (
-    now?.width === design.width && now?.depth === design.depth && now?.height === design.height
+    now?.width === design.width &&
+    now?.depth === design.depth &&
+    now?.height === design.height &&
+    now?.itemHeight === design.itemHeight
   );
 }
 

@@ -6161,6 +6161,7 @@
   "whatsNew.action.openModal.labels": "Åpne etiketter",
   "labels.row.empty": "Legg til tekst på denne etiketten.",
   "labels.row.unsupportedText": "Etikettskriften mangler bokstaver for deler av denne teksten. Bruk latinske bokstaver og sifre.",
+  "labels.unsaved": "Denne nettleseren kan ikke lagre listen. Last ned etikettene før du lukker denne siden.",
   "labels.fontsFailed": "Kunne ikke laste inn etikettskriftene. Sjekk tilkoblingen.",
   "labels.skippedCount": "Utelatt fra nedlastingen: {count}",
   "seo.labels.title": "Etiketter for etikettskriver | Gridfinity Layout Tool",

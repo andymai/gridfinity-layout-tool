@@ -83,6 +83,7 @@ registerLinkedSlantResolver((designId) => {
       kind: ref.kind,
       width: ref.width,
       depth: ref.depth,
+      itemHeight: ref.height,
       ...(ref.overhangMm ? { overhangMm: ref.overhangMm } : {}),
     };
   }

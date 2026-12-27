@@ -29,6 +29,12 @@ export interface SizeChange {
 export type Resize = BinResizedEvent & {
   readonly step: number | undefined;
   readonly layoutId: LayoutId | null;
+  /**
+   * The size of the bin before its first resize that waited for the listener. The
+   * bin can have been behind its design then, so only the sides that differ from
+   * this one are the user's.
+   */
+  readonly heldFrom?: SyncableDimensions;
   /** What an undo or redo did to the bins of the design. Each can have had a size of its own. */
   readonly moved?: ReadonlyMap<BinId, SizeChange>;
 };
@@ -58,7 +64,10 @@ function movedBy(
 }
 
 /** `at` is the moment of a resize that waited for the listener. */
-export function resizeOf(event: BinResizedEvent, at?: Pick<Resize, 'step' | 'layoutId'>): Resize {
+export function resizeOf(
+  event: BinResizedEvent,
+  at?: Pick<Resize, 'step' | 'layoutId' | 'heldFrom'>
+): Resize {
   const { restored } = event;
   const { layoutId } = at ?? { layoutId: useLayoutStore.getState().activeLayoutId };
   if (restored) {
@@ -76,7 +85,7 @@ export function resizeOf(event: BinResizedEvent, at?: Pick<Resize, 'step' | 'lay
       new Set([...past, ...future].map((entry) => entry.step))
     );
   }
-  return { ...event, layoutId, step };
+  return { ...event, layoutId, step, ...(at?.heldFrom ? { heldFrom: at.heldFrom } : {}) };
 }
 
 export const standsOn = (bin: Bin, size: SyncableDimensions): boolean =>

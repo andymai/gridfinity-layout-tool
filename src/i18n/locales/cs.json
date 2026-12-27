@@ -6346,6 +6346,7 @@
   "whatsNew.action.openModal.labels": "Otevřít štítky",
   "labels.row.empty": "Doplňte text štítku.",
   "labels.row.unsupportedText": "Písmo štítku nemá znaky pro část tohoto textu. Použijte latinku a číslice.",
+  "labels.unsaved": "Tento prohlížeč nemůže seznam uložit. Než stránku zavřete, stáhněte si štítky.",
   "labels.fontsFailed": "Písma štítků se nepodařilo načíst. Zkontrolujte připojení.",
   "labels.skippedCount": "Vynecháno ze stažení: {count}",
   "seo.labels.title": "Štítky pro tiskárnu štítků | Gridfinity Layout Tool",

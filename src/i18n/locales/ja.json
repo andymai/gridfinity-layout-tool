@@ -5978,6 +5978,7 @@
   "whatsNew.action.openModal.labels": "ラベルを開く",
   "labels.row.empty": "このラベルに文字を入力してください。",
   "labels.row.unsupportedText": "ラベルのフォントには、この文字の一部がありません。ラテン文字と数字を使ってください。",
+  "labels.unsaved": "このブラウザーではリストを保存できません。このページを閉じる前にラベルをダウンロードしてください。",
   "labels.fontsFailed": "ラベルのフォントを読み込めませんでした。接続を確認してください。",
   "labels.skippedCount": "ダウンロードから除外：{count}",
   "seo.labels.title": "ラベルプリンター用ラベル | Gridfinity Layout Tool",
