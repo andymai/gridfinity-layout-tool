@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { err, ok, storageNotFound, storageUnavailable } from '@/core/result';
 import type * as DesignerStorageModule from '../storage/DesignerStorage';
@@ -222,6 +222,68 @@ describe('useWorkshopAutoSave', () => {
     expect(saveDesignMock.mock.calls.length).toBeGreaterThanOrEqual(2);
     unmount();
     vi.useRealTimers();
+  });
+
+  describe('while an earlier edit is being stored', () => {
+    let endEdit: () => void;
+    let unmount: () => void;
+    const partCount = ([design]: unknown[]): number =>
+      (design as { structure: { parts: readonly unknown[] } }).structure.parts.length;
+
+    /** A stored build of one part, whose second part is being saved. */
+    beforeEach(async () => {
+      saveDesignMock.mockResolvedValue(ok(savedRow('design_1_abcdef')));
+      loadDesignMock.mockResolvedValue(ok(savedRow('design_1_abcdef')));
+      ({ unmount } = renderHook(() => useWorkshopAutoSave()));
+      await addPart();
+      saveDesignMock.mockImplementationOnce(
+        () => new Promise((end) => (endEdit = () => end(ok(savedRow('design_1_abcdef')))))
+      );
+      await addPart();
+    });
+
+    afterEach(() => {
+      unmount();
+      vi.useRealTimers();
+    });
+
+    async function addPart(): Promise<void> {
+      act(() => useDesignerStore.getState().addAssemblyPart('post', null));
+      await act(() => vi.advanceTimersByTimeAsync(1100));
+    }
+
+    it('writes nothing for an edit that is undone before its turn', async () => {
+      const { structure } = useDesignerStore.getState();
+      act(() => useDesignerStore.getState().addAssemblyPart('post', null));
+      act(() => useDesignerStore.setState({ structure }));
+      await act(async () => {
+        endEdit();
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(saveDesignMock.mock.calls.map(partCount)).toEqual([1, 2]);
+    });
+
+    it('stores an undo to that edit after the one that queued up', async () => {
+      const { structure } = useDesignerStore.getState();
+      await addPart();
+      act(() => useDesignerStore.setState({ structure }));
+      await act(async () => {
+        endEdit();
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(saveDesignMock.mock.calls.map(partCount)).toEqual([1, 2, 3, 2]);
+    });
+
+    it('still tells a reload about a rename that failed after the queued one', async () => {
+      await addPart();
+      reloadAfter('design-name:design_1_abcdef', Promise.resolve(false));
+      await act(async () => {
+        endEdit();
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      vi.useRealTimers();
+      expect(await saveEdits()).toBe(false);
+    });
   });
 
   it('does nothing for bins or empty builds', async () => {

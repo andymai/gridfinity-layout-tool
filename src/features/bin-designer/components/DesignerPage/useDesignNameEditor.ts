@@ -13,8 +13,7 @@ import {
 } from '@/features/bin-designer/store/designPreview';
 import { useToastStore } from '@/core/store/toast';
 import { isOk } from '@/core/result';
-import { updateDesignName } from '@/features/bin-designer/storage/DesignerStorage';
-import { isStoredOrGone, trackDesignName } from '@/features/bin-designer/hooks/designSaveGate';
+import { renameOpenDesign } from '@/features/bin-designer/hooks/designSaveGate';
 import { saveFirstDesign } from '@/features/bin-designer/utils/saveFirstDesign';
 import {
   registerDesign,
@@ -90,9 +89,7 @@ export function useDesignNameEditor(): DesignNameEditor {
     // keep the last bin's, and their own autosave creates their record.
     if (itemKind !== 'bin') {
       if (currentDesignId) {
-        const write = updateDesignName(designId(currentDesignId), name);
-        trackDesignName(currentDesignId, write.then(isStoredOrGone));
-        void write.then((result) => {
+        void renameOpenDesign(designId(currentDesignId), name).then((result) => {
           if (isOk(result)) renameRegistryEntry(result.value.id, result.value.name);
         });
       }
@@ -101,9 +98,7 @@ export function useDesignNameEditor(): DesignNameEditor {
 
     // Persist rename for existing designs
     if (currentDesignId) {
-      const write = updateDesignName(designId(currentDesignId), name);
-      trackDesignName(currentDesignId, write.then(isStoredOrGone));
-      void write.then((result) => {
+      void renameOpenDesign(designId(currentDesignId), name).then((result) => {
         if (isOk(result)) {
           registerDesign(result.value);
         }

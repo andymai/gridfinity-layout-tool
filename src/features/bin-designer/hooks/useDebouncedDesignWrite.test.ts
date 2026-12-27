@@ -106,6 +106,38 @@ describe('useDebouncedDesignWrite', () => {
     expect(newer).toHaveBeenCalledOnce();
   });
 
+  it('waits for the last write of a designer that closed', async () => {
+    let endFirst: (saved: boolean) => void = () => {};
+    const closed = renderHook(() => useDebouncedDesignWrite(1000));
+    closed.result.current.schedule('design:1', () => new Promise((end) => (endFirst = end)));
+    closed.unmount();
+
+    const reopened = renderHook(() => useDebouncedDesignWrite(1000));
+    const newer = write();
+    reopened.result.current.schedule('design:1', newer);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(newer).not.toHaveBeenCalled();
+
+    endFirst(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(newer).toHaveBeenCalledOnce();
+  });
+
+  it('says when an edit got its place, also while an earlier write still runs', async () => {
+    let endFirst: (saved: boolean) => void = () => {};
+    const { result } = renderHook(() => useDebouncedDesignWrite(1000));
+    result.current.schedule('design:1', () => new Promise((end) => (endFirst = end)));
+    result.current.flush();
+    const next = write();
+    const onQueued = vi.fn();
+    result.current.schedule('design:1', next, { onQueued });
+    expect(onQueued).not.toHaveBeenCalled();
+    result.current.flush();
+    expect(onQueued).toHaveBeenCalledOnce();
+    expect(next).not.toHaveBeenCalled();
+    endFirst(true);
+  });
+
   it('counts a write that throws as one that failed', async () => {
     const { result } = renderHook(() => useDebouncedDesignWrite(1000));
     result.current.schedule('design:1', () => {

@@ -21,6 +21,7 @@ import type { BinParams } from '@/features/bin-designer';
 import {
   announceSavedDesign,
   countNewlyClipped,
+  designItem,
   earlierFootprints,
   holdUnsavedEdit,
   noteFootprint,
@@ -336,7 +337,7 @@ export function useBinResizedListener(): void {
         });
         return keepUnsaved();
       }
-      if (unsaved) forgetUnsaved(`design:${linkedDesignId}`);
+      if (unsaved) forgetUnsaved(designItem(linkedDesignId));
       const { saved, variants } = updateResult.value;
 
       // Placement reads supports from the registry, which still holds the

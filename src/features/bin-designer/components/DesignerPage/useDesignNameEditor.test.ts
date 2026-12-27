@@ -24,6 +24,7 @@ vi.mock('@/features/bin-designer/storage/DesignerStorage', async (importOriginal
 
 import { err, storageUnavailable } from '@/core/result';
 import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
+import { designItem, inDesignOrder } from '@/features/bin-designer/hooks/designSaveGate';
 import { useDesignNameEditor } from './useDesignNameEditor';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
@@ -186,6 +187,23 @@ describe('useDesignNameEditor', () => {
 
     renameFromHeader('Pliers again');
     expect(await saveEdits()).toBe(true);
+  });
+
+  it('keeps the new name when a save that read the old one was under way', async () => {
+    const workshop = await saveWorkshopDesign();
+    useDesignerStore.getState().loadDesign(workshop);
+    let goOn: () => void = () => {};
+    const paused = new Promise<void>((resolve) => (goOn = resolve));
+    const saved = inDesignOrder(designItem(workshop.id), async () => {
+      const { name } = expectOk(await loadDesign(workshop.id));
+      await paused;
+      return saveDesign({ ...workshop, name });
+    });
+    renameFromHeader('Pliers');
+    goOn();
+    expectOk(await saved);
+    expect(await saveEdits()).toBe(true);
+    expect(expectOk(await loadDesign(workshop.id)).name).toBe('Pliers');
   });
 
   describe('renaming a design that is not a bin', () => {

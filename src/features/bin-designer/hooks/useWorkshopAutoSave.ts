@@ -17,15 +17,11 @@ import type { DesignId } from '@/core/types';
 import type { ItemEnvelope, ItemStructure } from '@/shared/types/item';
 import { assemblyHeightUnits } from '@/shared/types/assemblyPlacement';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import {
-  loadDesign,
-  saveDesign,
-  updateDesignName,
-} from '@/features/bin-designer/storage/DesignerStorage';
+import { loadDesign, saveDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '../store';
 import { registerDesign, renameRegistryEntry } from '../store/customBinRegistry';
 import { captureThumbnailAtPreset } from '../utils/thumbnail';
-import { isStoredOrGone, trackDesignName } from './designSaveGate';
+import { designItem, designNameItem, isStoredOrGone, renameOpenDesign } from './designSaveGate';
 import { useDebouncedDesignWrite } from './useDebouncedDesignWrite';
 
 const AUTO_SAVE_DELAY_MS = 1000;
@@ -70,9 +66,7 @@ async function persistExisting(
 }
 
 async function persistName(id: DesignId, name: string): Promise<void> {
-  const write = updateDesignName(id, name);
-  trackDesignName(id, write.then(isStoredOrGone));
-  const result = await write;
+  const result = await renameOpenDesign(id, name);
   if (isOk(result)) renameRegistryEntry(result.value.id, result.value.name);
 }
 
@@ -163,15 +157,20 @@ export function useWorkshopAutoSave(): void {
 
     const id = currentDesignId;
     const name = designName;
-    write.schedule(`design:${id}`, () => {
-      lastSavedRef.current = { envelope, structure };
-      const thumbnail =
-        useDesignerStore.getState().generation.status === 'complete'
-          ? assemblyThumbnail(envelope, structure)
-          : null;
-      const stored = persistExisting(id, name, envelope, structure, thumbnail);
-      if (name) trackDesignName(id, stored);
-      return stored;
-    });
+    let thumbnail: string | null = null;
+    write.schedule(
+      designItem(id),
+      () => persistExisting(id, name, envelope, structure, thumbnail),
+      {
+        ...(name ? { alsoStores: designNameItem(id) } : {}),
+        onQueued: () => {
+          lastSavedRef.current = { envelope, structure };
+          // Taken now: when the write starts, the canvas can show something else.
+          if (useDesignerStore.getState().generation.status === 'complete') {
+            thumbnail = assemblyThumbnail(envelope, structure);
+          }
+        },
+      }
+    );
   }, [itemKind, envelope, structure, currentDesignId, designName, generationStatus, write]);
 }

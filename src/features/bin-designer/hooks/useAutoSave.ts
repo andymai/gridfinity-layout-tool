@@ -18,6 +18,7 @@ import { captureThumbnailAtPreset } from '../utils/thumbnail';
 import { registerDesign } from '../store/customBinRegistry';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import {
+  designItem,
   holdUnsavedEdit,
   registerOpenDesignFlush,
   takeUnsavedEdit,
@@ -213,7 +214,7 @@ export function useAutoSave(): void {
       }
       trackDesignWrite(
         write.then((outcome) => outcome !== 'failed'),
-        `design:${designId}`
+        designItem(designId)
       );
       return write;
     },
