@@ -5,7 +5,8 @@ src/features/bin-designer/components/panel/CutoutsSection/geometry.ts
 apps/docs/cutouts/basics.md
   s_be889b4b0a110f::t_5806eb25160e1c 67
 src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
-  s_be889b4b0a110f::t_3f0f80bca50774 58-71,80-81,105,110-114,120-122,124-125,130-131,141-152
+  s_be889b4b0a110f::t_3f0f80bca50774 58-71,80-81,105,110-114,120-122,124-125,130-131,141-152,141,142-151
+  s_be889b4b0a110f::t_e30ed9dfc09a31 152
 src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.ts
   s_be889b4b0a110f::t_17eb88a9db32ca 5-6,10-18,21-28,46-47,68-86,90-91,103-104,108-109,121-127,133-142
   s_be889b4b0a110f::t_51ecb72c8855f8 128-132
@@ -14,6 +15,7 @@ src/features/bin-designer/components/panel/CutoutsSection/renderer/SceneContent.
 src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.test.ts
   s_be889b4b0a110f::t_7ffa10d1fb4abe 231
   s_be889b4b0a110f::t_e174edf37d1db2 6-12,45,54,61-62,91-92,125-126,136-230
+  s_be889b4b0a110f::t_b6dbfa3c9b9702 231
 ---
 {
   "schema_version": "authorship/3.0.0",
