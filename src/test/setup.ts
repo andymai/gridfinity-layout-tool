@@ -4,6 +4,7 @@
 import 'fake-indexeddb/auto';
 import { vi } from 'vitest';
 import type { TranslationVars } from '@/i18n/types';
+import { generateUUID } from '@/shared/utils/uuid';
 import { WAIT_TIMEOUT_MS } from '@/test/waitTimeout';
 
 // Vitest has no setting for this.
@@ -17,7 +18,7 @@ vi.waitFor = (callback, options) =>
 // The worker threads of one run hear each other's channels, as the tabs of one
 // browser do. Each test file is a browser of its own.
 const SharedChannel = globalThis.BroadcastChannel;
-const channelOwner = globalThis.crypto.randomUUID();
+const channelOwner = generateUUID();
 globalThis.BroadcastChannel = class extends SharedChannel {
   constructor(name: string) {
     super(`${channelOwner} ${name}`);
