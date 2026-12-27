@@ -163,6 +163,8 @@ const DESIGNER_CHUNK_RULE: DesignerChunkRule = {
   startRoots: [
     'src/features/design-linking/components/DesignLinkingDialogs/index.ts',
     'src/features/baseplate/components/BaseplateLibraryInitMount/index.ts',
+    // It waits for the server to say that Ask AI is on, which it is for most visitors.
+    'src/shell/AskAi/AskAiMount/AskAiMount.tsx',
   ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url))),
   shellRoots: [...PRECACHED_LAZY_MODULES, PHONE_SHELL],
   threeStack: THREE_STACK,
