@@ -69,6 +69,20 @@ describe('the runners of the workflows', () => {
   });
 });
 
+describe('the concurrency of ci.yml', () => {
+  const { concurrency } = load(readFileSync(join(WORKFLOWS, 'ci.yml'), 'utf8')) as {
+    concurrency: Record<string, unknown>;
+  };
+
+  it('puts the runs of one PR in one group, and the runs of main in one group', () => {
+    expect(concurrency.group).toBe('${{ github.workflow }}-${{ github.ref }}');
+  });
+
+  it('cancels a run in progress for a pull request, and not for main', () => {
+    expect(concurrency['cancel-in-progress']).toBe("${{ github.event_name == 'pull_request' }}");
+  });
+});
+
 describe('Unit Tests Complete gate', () => {
   const script = job('test-gate').steps?.[0]?.run ?? '';
 
