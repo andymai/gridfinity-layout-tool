@@ -6,7 +6,8 @@ import { migrateParams } from '@/features/bin-designer/constants/paramMigration'
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { applyOverrides } from '@/shared/utils/applyOverrides';
 import { regridCompartments } from '@/shared/utils/compartmentRemap';
-import { paramsAfterSet, paramsWithStyle, withStoreSyncs } from './paramWrite';
+import { withStoreSyncs } from '@/shared/utils/derivedParams';
+import { paramsAfterSet, paramsWithStyle } from './paramWrite';
 
 beforeEach(() => resetAllStores());
 
