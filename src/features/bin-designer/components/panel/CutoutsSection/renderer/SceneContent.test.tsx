@@ -146,6 +146,10 @@ describe('SceneContent', () => {
       { pathDrawingPreview: { points: triangle, cursorX: 5, cursorY: 5, canClose: true } },
     ],
     [
+      'the ends of an alignment guide',
+      { isDragging: true, activeGuides: [{ axis: 'x', position: 20, state: 'aligned' }] },
+    ],
+    [
       'the ruler line',
       {
         rulerMeasurement: {

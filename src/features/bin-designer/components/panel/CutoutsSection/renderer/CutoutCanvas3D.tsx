@@ -11,7 +11,6 @@ import { useCallback, useMemo, type ReactNode, type RefObject } from 'react';
 import { useCutoutSelection } from '@/features/bin-designer/store';
 import { Canvas } from '@react-three/fiber';
 import type { RootState } from '@react-three/fiber';
-import { WebGLContextLossGuard, WebGLErrorBoundary } from '@/shared/webgl';
 // Side-effect: must run before any <Text> mounts under this Canvas.
 import '@/shared/webgl/configureTroikaText';
 import type {
@@ -317,79 +316,78 @@ export function CutoutCanvas3D({
       cam.lookAt(binWidth / 2, binDepth / 2, 0);
       cam.updateProjectionMatrix();
       state.invalidate();
+      // The browser clears the board when it gives a lost context back.
+      state.gl.domElement.addEventListener('webglcontextrestored', () => state.invalidate());
     },
     [binWidth, binDepth]
   );
 
   return (
-    <WebGLErrorBoundary>
-      <Canvas
-        orthographic
-        frameloop="demand"
-        style={{ width: canvasWidth, height: canvasHeight, cursor: cursorStyle }}
-        camera={{
-          position: [binWidth / 2, binDepth / 2, 100],
-          zoom: defaultZoom,
-          near: 0.1,
-          far: 1000,
-        }}
-        gl={{ antialias: true, stencil: true }}
-        onCreated={handleCreated}
-        onContextMenu={(e) => e.preventDefault()}
-      >
-        <WebGLContextLossGuard />
-        <ShapeToneContext.Provider value={board === 'raised' ? 'raised' : 'cut'}>
-          <SceneContent
-            cutouts={cutouts}
-            binWidth={binWidth}
-            binDepth={binDepth}
-            cellMask={cellMask}
-            taperBand={taperBand}
-            depthFrame={depthFrame}
-            referenceOutline={referenceOutline}
-            lidWindow={lidWindow}
-            binColor={binColor}
-            groupContext={groupContext}
-            selection={selection}
-            offBoardIds={offBoardIds}
-            issueInstanceIds={issueInstanceIds}
-            preview={preview}
-            mode={mode}
-            isDragging={isDragging}
-            isInteracting={isInteracting}
-            memoizedDragStart={memoizedDragStart}
-            onLabelDragStart={memoizedLabelDragStart}
-            selectedCutout={selectedCutout}
-            tooltipInfo={tooltipInfo}
-            groupBounds={groupBounds}
-            drawingPreview={drawingPreview}
-            fitCue={fitCue}
-            pathDrawingPreview={pathDrawingPreview}
-            activeGuides={activeGuides}
-            marqueeWorld={marqueeWorld}
-            onBackgroundPointerDown={onBackgroundPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onSelectCutout={onSelectCutout}
-            onDoubleClickCutout={onDoubleClickCutout}
-            onResizeStart={onResizeStart}
-            onRotateStart={onRotateStart}
-            onGroupRotateStart={onGroupRotateStart}
-            onGroupScaleStart={onGroupScaleStart}
-            segmentHover={segmentHover}
-            onPathDrawingVertexDown={onPathDrawingVertexDown}
-            onVertexPointDown={onVertexPointDown}
-            onVertexHandleDown={onVertexHandleDown}
-            onVertexTransformDown={onVertexTransformDown}
-            externalZoom={externalZoom}
-            externalCameraCenter={externalCameraCenter}
-            rulerMeasurement={rulerMeasurement}
-            zoomRef={zoomRef}
-          />
-          <GhostPockets3D marks={ghostMarks} board={board} boardColour={binColor} />
-          {sceneOverlay}
-        </ShapeToneContext.Provider>
-      </Canvas>
-    </WebGLErrorBoundary>
+    <Canvas
+      orthographic
+      frameloop="demand"
+      style={{ width: canvasWidth, height: canvasHeight, cursor: cursorStyle }}
+      camera={{
+        position: [binWidth / 2, binDepth / 2, 100],
+        zoom: defaultZoom,
+        near: 0.1,
+        far: 1000,
+      }}
+      gl={{ antialias: true, stencil: true }}
+      onCreated={handleCreated}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <ShapeToneContext.Provider value={board === 'raised' ? 'raised' : 'cut'}>
+        <SceneContent
+          cutouts={cutouts}
+          binWidth={binWidth}
+          binDepth={binDepth}
+          cellMask={cellMask}
+          taperBand={taperBand}
+          depthFrame={depthFrame}
+          referenceOutline={referenceOutline}
+          lidWindow={lidWindow}
+          binColor={binColor}
+          groupContext={groupContext}
+          selection={selection}
+          offBoardIds={offBoardIds}
+          issueInstanceIds={issueInstanceIds}
+          preview={preview}
+          mode={mode}
+          isDragging={isDragging}
+          isInteracting={isInteracting}
+          memoizedDragStart={memoizedDragStart}
+          onLabelDragStart={memoizedLabelDragStart}
+          selectedCutout={selectedCutout}
+          tooltipInfo={tooltipInfo}
+          groupBounds={groupBounds}
+          drawingPreview={drawingPreview}
+          fitCue={fitCue}
+          pathDrawingPreview={pathDrawingPreview}
+          activeGuides={activeGuides}
+          marqueeWorld={marqueeWorld}
+          onBackgroundPointerDown={onBackgroundPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onSelectCutout={onSelectCutout}
+          onDoubleClickCutout={onDoubleClickCutout}
+          onResizeStart={onResizeStart}
+          onRotateStart={onRotateStart}
+          onGroupRotateStart={onGroupRotateStart}
+          onGroupScaleStart={onGroupScaleStart}
+          segmentHover={segmentHover}
+          onPathDrawingVertexDown={onPathDrawingVertexDown}
+          onVertexPointDown={onVertexPointDown}
+          onVertexHandleDown={onVertexHandleDown}
+          onVertexTransformDown={onVertexTransformDown}
+          externalZoom={externalZoom}
+          externalCameraCenter={externalCameraCenter}
+          rulerMeasurement={rulerMeasurement}
+          zoomRef={zoomRef}
+        />
+        <GhostPockets3D marks={ghostMarks} board={board} boardColour={binColor} />
+        {sceneOverlay}
+      </ShapeToneContext.Provider>
+    </Canvas>
   );
 }
