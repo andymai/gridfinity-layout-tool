@@ -163,6 +163,51 @@ describe('useDeleteAccountFlow', () => {
       expect(start).not.toHaveBeenCalled();
     });
 
+    describe('after the server refused because another session has the cookie', () => {
+      beforeEach(() => {
+        vi.mocked(runDeleteAccount).mockResolvedValue({
+          status: 'error',
+          message: 'failed (409)',
+          isOtherSession: true,
+          waiting: WAITING,
+        });
+      });
+
+      it('goes on when the server names the same person, who signed in again', async () => {
+        vi.mocked(getMe).mockResolvedValue({ ...USER, signedInAt: 99 });
+        const { result } = renderHook(() => useDeleteAccountFlow());
+        await act(() => result.current.deleteAccount());
+        await vi.waitFor(() => expect(start).toHaveBeenCalledOnce());
+        expect(putBack).toHaveBeenCalledExactlyOnceWith(WAITING);
+      });
+
+      it('queues nothing when nobody can say whose session it is', async () => {
+        vi.mocked(getMe).mockRejectedValue(new TypeError('Failed to fetch'));
+        const { result } = renderHook(() => useDeleteAccountFlow());
+        await act(() => result.current.deleteAccount());
+        await act(() => new Promise((resolve) => setTimeout(resolve)));
+        expect(putBack).not.toHaveBeenCalled();
+        expect(start).not.toHaveBeenCalled();
+      });
+
+      it('waits for an answer that takes longer than the dialog', async () => {
+        vi.useFakeTimers();
+        onTestFinished(() => void vi.useRealTimers());
+        const late = Promise.withResolvers<SessionUser | null>();
+        vi.mocked(getMe).mockReturnValue(late.promise);
+        const { result } = renderHook(() => useDeleteAccountFlow());
+        const done = act(() => result.current.deleteAccount());
+        await vi.advanceTimersByTimeAsync(10_000);
+        await done;
+        expect(start).not.toHaveBeenCalled();
+
+        late.resolve({ ...USER });
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        expect(putBack).toHaveBeenCalledExactlyOnceWith(WAITING);
+        expect(start).toHaveBeenCalledOnce();
+      });
+    });
+
     const OTHER: SessionUser = { ...USER, userId: 'u2' };
     const signInAsOther = (): void =>
       useSessionStore.setState({ status: 'authenticated', user: OTHER });

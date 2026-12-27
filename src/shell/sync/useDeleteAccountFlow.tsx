@@ -74,12 +74,22 @@ export function useDeleteAccountFlow(): DeleteAccountFlow {
       log.warn('Account deletion failed', { error: result.message });
       // A deletion that failed can have ended the session, so ask the server.
       const { user: userBefore, refresh } = useSessionStore.getState();
+      const checked = refresh();
       await Promise.race([
-        refresh(),
+        checked,
         new Promise<void>((resolve) => setTimeout(resolve, SESSION_CHECK_MS)),
       ]);
       noteFailedDeletion(userBefore, result.mayRunUntil);
-      await resumeSync(owner, result.waiting);
+      if (result.isOtherSession) {
+        // This tab can still show the owner while the cookie is somebody else's.
+        // Each answer of the server makes a new user object.
+        void checked.then(async () => {
+          if (useSessionStore.getState().user === userBefore) return;
+          await resumeSync(owner, result.waiting);
+        });
+      } else {
+        await resumeSync(owner, result.waiting);
+      }
     }
     releaseUnload();
     setPrompt(null);

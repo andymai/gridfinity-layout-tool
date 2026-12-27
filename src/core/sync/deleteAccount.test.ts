@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { runDeleteAccount, type DeleteAccountConfirmPrompt } from './deleteAccount';
-import { UnansweredDeletionError, type SessionUser } from './session/sessionApi';
+import { OtherSessionError, UnansweredDeletionError, type SessionUser } from './session/sessionApi';
 import { useSessionStore } from './session/useSession';
 import type * as SessionApi from './session/sessionApi';
 import type {
@@ -159,6 +159,15 @@ describe('runDeleteAccount', () => {
       status: 'error',
       message: 'failed (429)',
       waiting,
+    });
+  });
+
+  it('says that the server refused because another session has the cookie', async () => {
+    apiDeleteAccountMock.mockRejectedValueOnce(new OtherSessionError('failed (409)'));
+    expect(await runDeleteAccount({ adapters, promptConfirm, onAnonymous })).toEqual({
+      status: 'error',
+      message: 'failed (409)',
+      isOtherSession: true,
     });
   });
 

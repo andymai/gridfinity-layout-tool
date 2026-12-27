@@ -1,4 +1,8 @@
-import { deleteAccount as apiDeleteAccount, UnansweredDeletionError } from './session/sessionApi';
+import {
+  deleteAccount as apiDeleteAccount,
+  OtherSessionError,
+  UnansweredDeletionError,
+} from './session/sessionApi';
 import { isSameSession } from './session/pendingSignOut';
 import { useSessionStore } from './session/useSession';
 import { stop as stopEngine } from './engine';
@@ -29,6 +33,8 @@ export type DeleteAccountResult =
       message: string;
       /** Set without an answer of the server: until then, it can still be at work. */
       mayRunUntil?: number;
+      /** The cookie belongs to a later sign-in, of the same person or somebody else. */
+      isOtherSession?: true;
       /** What the outbox held. It has to go back there if the account still exists. */
       waiting?: readonly OutboxEntry[];
     };
@@ -67,6 +73,7 @@ export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<Delet
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
       ...(error instanceof UnansweredDeletionError && { mayRunUntil: error.mayRunUntil }),
+      ...(error instanceof OtherSessionError && { isOtherSession: true }),
       ...(waiting.length > 0 && { waiting }),
     };
   }
