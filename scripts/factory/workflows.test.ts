@@ -168,7 +168,7 @@ describe('the fallback account', () => {
       writeFileSync(file, JSON.stringify(messages));
       if (result) writeFileSync(join(dir, 'result.json'), result);
       const script = (run ?? 'exit 1')
-        .replace('/usr/lib/factory/node', process.execPath)
+        .replace('/usr/lib/factory/node', '"$NODE"')
         .replace('/usr/lib/factory/scripts/', 'scripts/factory/');
       const { status } = spawnSync('/bin/bash', ['-e', '-c', script], {
         cwd: ROOT,
@@ -178,6 +178,7 @@ describe('the fallback account', () => {
           GITHUB_OUTPUT: output,
           EXECUTION_FILE: file,
           FACTORY_DIR: dir,
+          NODE: process.execPath,
         },
         encoding: 'utf8',
       });
@@ -393,6 +394,18 @@ describe('the fallback account', () => {
     expect(first?.with?.claude_code_oauth_token).toBe(
       "${{ env.CLAUDE_ACCOUNT != 'fallback' && secrets.CLAUDE_CODE_OAUTH_TOKEN || secrets.CLAUDE_CODE_OAUTH_TOKEN_FALLBACK }}"
     );
+  });
+});
+
+describe('the token that opens a PR as a person', () => {
+  it('reaches only the step that opens the PR', () => {
+    const { publish, ...others } = workflow('factory-worker.yml').jobs;
+    expect(JSON.stringify(others)).not.toContain('FACTORY_PR_TOKEN');
+    const holders = (publish?.steps ?? []).filter((s) =>
+      JSON.stringify(s).includes('FACTORY_PR_TOKEN')
+    );
+    expect(holders.map((s) => s.name)).toEqual(['Open the PR and report on the issue']);
+    expect(holders[0]?.env?.FACTORY_PR_TOKEN).toBe('${{ secrets.FACTORY_PR_TOKEN }}');
   });
 });
 

@@ -410,6 +410,7 @@ jobs:
         run: node scripts/factory/factory.ts publish "$ISSUE"
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          FACTORY_PR_TOKEN: ${{ secrets.FACTORY_PR_TOKEN }}
           WORK_RESULT: ${{ needs.work.outputs.limited == 'true' && needs.work-fallback.result || needs.work.result }}
           FACTORY_START_SHA: ${{ needs.work-fallback.outputs.start_sha || needs.work.outputs.start_sha }}
           FACTORY_MERGED_MAIN: ${{ needs.work-fallback.outputs.merged_main || needs.work.outputs.merged_main }}

@@ -1,6 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
-import { failedOnMain, type MainJob, type PullSummary, type Review } from './gate.core.ts';
+import {
+  failedOnMain,
+  parseFactoryBranch,
+  type MainJob,
+  type PullSummary,
+  type Review,
+} from './gate.core.ts';
 import { errorFingerprint, intakeSource } from './intake.core.ts';
 import {
   LABEL,
@@ -30,8 +36,9 @@ export function parseJson(text: string, source: string): unknown {
   }
 }
 
-export function gh(args: readonly string[]): string {
+export function gh(args: readonly string[], token?: string): string {
   return execFileSync('gh', args, {
+    ...(token === undefined ? {} : { env: { ...process.env, GH_TOKEN: token } }),
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit'],
     maxBuffer: 64 * 1024 * 1024,
@@ -152,6 +159,62 @@ export function listReviews(pr: number): Review[] {
     `repos/${repo()}/pulls/${pr}/reviews?per_page=100`,
     '.[] | {id, author: (.user.login // ""), state, commitId: (.commit_id // ""), submittedAt: (.submitted_at // "")}'
   );
+}
+
+const PULL_SEARCH = `query($q: String!, $endCursor: String) {
+  search(query: $q, type: ISSUE, first: 100, after: $endCursor) {
+    nodes { ... on PullRequest { number headRefName isCrossRepository } }
+    pageInfo { hasNextPage endCursor }
+  }
+}`;
+
+/** The numbers of the agent PRs that match, by the rule of `isAgentPr`. */
+export function searchAgentPulls(query: string): number[] {
+  return gh([
+    ...['api', 'graphql', '--paginate', '-f', `query=${PULL_SEARCH}`],
+    ...['-f', `q=repo:${repo()} is:pr head:daiku/issue- ${query}`],
+    '--jq',
+    '.data.search.nodes[] | {number, headRef: .headRefName, fork: .isCrossRepository} | tojson',
+  ])
+    .split('\n')
+    .filter(Boolean)
+    .map(
+      (line) =>
+        parseJson(line, 'gh api search') as { number: number; headRef: string; fork: boolean }
+    )
+    .filter((pr) => !pr.fork && parseFactoryBranch(pr.headRef) !== null)
+    .map((pr) => pr.number);
+}
+
+export interface NewPull {
+  readonly title: string;
+  readonly head: string;
+  readonly base: string;
+  readonly body: string;
+}
+
+/** The owner of `FACTORY_PR_TOKEN` becomes the author. Without a token that works, the App does. */
+export function createPull(pull: NewPull): { number: number; node_id: string } {
+  const args = [
+    ...['api', '-X', 'POST', `repos/${repo()}/pulls`],
+    ...['-f', `title=${pull.title}`, '-f', `head=${pull.head}`],
+    ...['-f', `base=${pull.base}`, '-f', `body=${pull.body}`],
+  ];
+  const open = (token?: string): { number: number; node_id: string } =>
+    parseJson(gh(args, token), 'gh api pulls') as { number: number; node_id: string };
+  const personal = process.env.FACTORY_PR_TOKEN;
+  if (!personal) return open();
+  // Only a fine-grained token can be limited to this repository and to pull requests.
+  if (!personal.startsWith('github_pat_')) {
+    note('`FACTORY_PR_TOKEN` is not a fine-grained token, so the App opens the PR.');
+    return open();
+  }
+  try {
+    return open(personal);
+  } catch {
+    note('`FACTORY_PR_TOKEN` could not open the PR, so the App opens it.');
+    return open();
+  }
 }
 
 export interface PullDetail extends PullSummary {

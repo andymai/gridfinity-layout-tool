@@ -86,6 +86,7 @@ import {
   env,
   fetchDetail,
   fetchPull,
+  createPull,
   gh,
   ghJson,
   ghLines,
@@ -208,7 +209,7 @@ function settleClosedPulls(config: FactoryConfig): void {
   ].filter((t) => !t.isPullRequest);
   if (tasks.length === 0) return;
   const agentPulls = (state: 'open' | 'closed') =>
-    listPulls(state).filter((pr) => isAgentPr(pr, repo(), config));
+    listPulls(state).filter((pr) => isAgentPr(pr, repo()));
   const needsPulls = tasks.some((t) => t.state === 'open');
   const open = new Set(
     needsPulls ? agentPulls('open').map((pr) => parseFactoryBranch(pr.headRef)) : []
@@ -366,7 +367,7 @@ function startFixRound(config: FactoryConfig, taken: ReadonlySet<number>): numbe
     const pr = fetchPull(item.number);
     const issue = parseFactoryBranch(pr.headRef);
     if (issue !== null && taken.has(issue)) continue;
-    if (pr.state !== 'open' || issue === null || !isAgentPr(pr, repo(), config)) {
+    if (pr.state !== 'open' || issue === null || !isAgentPr(pr, repo())) {
       removeLabel(pr.number, LABEL.fix);
       note(`#${pr.number} is not an open agent PR, so its fix round is dropped.`);
       continue;
@@ -535,11 +536,11 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
 
 const fixPr = (): number => Number(process.env.FACTORY_PR ?? '0');
 
-function fixTarget(issue: number, pr: number, config: FactoryConfig): PullDetail {
+function fixTarget(issue: number, pr: number): PullDetail {
   const target = fetchPull(pr);
   if (
     target.state !== 'open' ||
-    !isAgentPr(target, repo(), config) ||
+    !isAgentPr(target, repo()) ||
     target.headRef !== env('FACTORY_BRANCH') ||
     parseFactoryBranch(target.headRef) !== issue
   ) {
@@ -595,7 +596,7 @@ async function writeFixBrief(
   if (detail.state !== 'open' || !isTrustedAuthor(detail.author, config)) {
     throw new Error(`#${issue} is not an open issue by a trusted author.`);
   }
-  const target = fixTarget(issue, pr, config);
+  const target = fixTarget(issue, pr);
   if (!target.labels.includes(LABEL.fixing)) {
     throw new Error(`PR #${pr} does not carry the ${LABEL.fixing} label.`);
   }
@@ -768,23 +769,17 @@ async function openPullRequest(
 
   git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
   const base = env('FACTORY_BASE_REF');
-  const pr = parseJson(
-    gh([
-      'api',
-      '-X',
-      'POST',
-      `repos/${repo()}/pulls`,
-      '-f',
-      `title=${choosePrTitle(issue.title, result.title)}`,
-      '-f',
-      `head=${branch}`,
-      '-f',
-      `base=${base}`,
-      '-f',
-      `body=${composePrBody(readIfExists(join(dir, 'pr-body.md')), issue.number, runUrl(), issue.intakeSource)}`,
-    ]),
-    'gh api pulls'
-  ) as { number: number; node_id: string };
+  const pr = createPull({
+    title: choosePrTitle(issue.title, result.title),
+    head: branch,
+    base,
+    body: composePrBody(
+      readIfExists(join(dir, 'pr-body.md')),
+      issue.number,
+      runUrl(),
+      issue.intakeSource
+    ),
+  });
   // The PR exists now. A failed outcome would let a reply queue the task again
   // and open a second PR.
   try {
@@ -834,7 +829,7 @@ function pushFix(dir: string, result: AgentResult | null): FixOutcome {
 }
 
 function publishFix(issue: number, pr: number, dir: string, config: FactoryConfig): void {
-  const target = fixTarget(issue, pr, config);
+  const target = fixTarget(issue, pr);
   const notes = readIfExists(join(dir, 'pr-body.md'))?.trim() || null;
   let outcome: FixOutcome;
   try {
