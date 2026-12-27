@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { ComponentType } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useToastStore } from '@/core/store/toast';
 import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
@@ -6,8 +7,19 @@ import type { Cutout } from '@/features/bin-designer/types';
 import { resetAllStores } from '@/test/testUtils';
 import type { CutoutCanvas3DProps } from '../panel/CutoutsSection/renderer';
 import { CutoutWorkspace } from './CutoutWorkspace';
+import type * as InspectorDockModule from './InspectorDock';
+import type * as ShapeListModule from './ShapeList';
 
 const board = vi.hoisted(() => vi.fn<(props: CutoutCanvas3DProps) => void>());
+const { shapeList, inspector, counted } = vi.hoisted(() => ({
+  shapeList: vi.fn(),
+  inspector: vi.fn(),
+  counted: <P extends object>(Real: ComponentType<P>, onRender: () => void) =>
+    function Counted(props: P) {
+      onRender();
+      return <Real {...props} />;
+    },
+}));
 
 vi.mock('../panel/CutoutsSection/renderer', () => ({
   CutoutCanvas3D: (props: CutoutCanvas3DProps) => {
@@ -15,6 +27,16 @@ vi.mock('../panel/CutoutsSection/renderer', () => ({
     return <div data-testid="cutout-canvas" />;
   },
 }));
+
+vi.mock('./ShapeList', async (load) => {
+  const real = await load<typeof ShapeListModule>();
+  return { ...real, ShapeList: counted(real.ShapeList, shapeList) };
+});
+
+vi.mock('./InspectorDock', async (load) => {
+  const real = await load<typeof InspectorDockModule>();
+  return { ...real, InspectorDock: counted(real.InspectorDock, inspector) };
+});
 
 const cutout = (id: string, overrides: Partial<Cutout> = {}): Cutout => ({
   id,
@@ -83,6 +105,24 @@ describe('CutoutWorkspace', () => {
 
     expect(screen.getByTestId('cutout-canvas')).toBeInTheDocument();
     expect(boardProps().cutouts.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('shows where the pointer is without drawing the rest of the editor again', () => {
+    openWith(trio);
+    const { onPointerMove } = boardProps();
+    const parts = [board, shapeList, inspector];
+    for (const part of parts) {
+      expect(part).toHaveBeenCalled();
+      part.mockClear();
+    }
+    expect(screen.queryByText(/^X: /)).not.toBeInTheDocument();
+
+    for (let i = 1; i <= 60; i++) {
+      act(() => onPointerMove(i, i / 2, new PointerEvent('pointermove')));
+    }
+
+    expect(screen.getByText(/^X: /).textContent).toBe('X: 60.0 \u00a0 Y: 30.0');
+    expect(parts.map((part) => part.mock.calls.length)).toEqual([0, 0, 0]);
   });
 
   it('takes one undo step to paste three shapes', () => {

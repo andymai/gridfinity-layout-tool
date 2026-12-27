@@ -7,10 +7,12 @@ function renderPointer(
   setCameraCenter = vi.fn(),
   deselectAll = vi.fn(),
   handlePointerMove = vi.fn(),
-  mode: InteractionMode = { type: 'idle' }
+  mode: InteractionMode = { type: 'idle' },
+  onRender = vi.fn()
 ) {
-  return renderHook(() =>
-    useCutoutWorkspacePointer({
+  return renderHook(() => {
+    onRender();
+    return useCutoutWorkspacePointer({
       mode,
       setMode: vi.fn(),
       cutouts: [],
@@ -23,8 +25,8 @@ function renderPointer(
       zoom: 2,
       setCameraCenter,
       fitToView: vi.fn(),
-    })
-  );
+    });
+  });
 }
 
 const MIDDLE_BUTTON = 1;
@@ -82,6 +84,44 @@ describe('useCutoutWorkspacePointer middle-drag pan', () => {
       result.current.handleCanvasPointerMove(6, 6, pointer({}));
     });
     expect(handlePointerMove).toHaveBeenCalledOnce();
+  });
+});
+
+describe('useCutoutWorkspacePointer cursor position', () => {
+  it('tells its readers each new position and never renders its owner for one', () => {
+    const onRender = vi.fn();
+    const { result } = renderPointer(vi.fn(), vi.fn(), vi.fn(), { type: 'idle' }, onRender);
+    const { cursor, handleCanvasPointerMove } = result.current;
+    const seen: unknown[] = [];
+    cursor.subscribe(() => seen.push(cursor.getState()));
+    expect(cursor.getState()).toBeNull();
+    onRender.mockClear();
+
+    act(() => handleCanvasPointerMove(1, 2, pointer({})));
+    act(() => handleCanvasPointerMove(3, 4, pointer({})));
+
+    expect(seen).toEqual([
+      { x: 1, y: 2 },
+      { x: 3, y: 4 },
+    ]);
+    expect(onRender).not.toHaveBeenCalled();
+  });
+
+  it('follows the pointer while a tool or a pan has it', () => {
+    const measuring = { type: 'measuring' as const, startX: 0, startY: 0, sticky: true };
+    const { result } = renderPointer(vi.fn(), vi.fn(), vi.fn(), measuring);
+    act(() => result.current.handleCanvasPointerMove(5, 6, pointer({ buttons: 1 })));
+    expect(result.current.cursor.getState()).toEqual({ x: 5, y: 6 });
+
+    act(() => {
+      result.current.handleBackgroundPointerDown(
+        0,
+        0,
+        pointer({ button: MIDDLE_BUTTON, buttons: MIDDLE_HELD })
+      );
+    });
+    act(() => result.current.handleCanvasPointerMove(7, 8, pointer({ buttons: MIDDLE_HELD })));
+    expect(result.current.cursor.getState()).toEqual({ x: 7, y: 8 });
   });
 });
 
