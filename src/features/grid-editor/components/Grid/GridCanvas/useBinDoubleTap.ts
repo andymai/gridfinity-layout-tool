@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
-import type { MouseEvent, PointerEvent, TouchEvent } from 'react';
+import type { MouseEvent, PointerEvent } from 'react';
 import { useResponsive } from '@/shared/hooks';
 import { useOpenInspector } from '@/shared/hooks/useOpenInspector';
 import { LONG_PRESS_MS, TAP_SLOP_PX } from '../Bin/binConstants';
 
 const DOUBLE_TAP_MS = 300;
 const ACTION = '[data-selected-bin-action]';
+/** What a browser sends after a tap. The mouse press would focus a field. */
+const AFTER_TAP = ['mousedown', 'click', 'dblclick'] as const;
 
 interface Press {
   readonly pointerId: number;
@@ -20,9 +22,7 @@ interface Press {
 
 export interface BinDoubleTapHandlers {
   readonly onPointerDownCapture: (e: PointerEvent) => void;
-  readonly onTouchEnd: (e: TouchEvent) => void;
   readonly onClickCapture: (e: MouseEvent) => void;
-  readonly onDoubleClickCapture: (e: MouseEvent) => void;
 }
 
 /** The bin whose box holds the press. A resize handle also reaches over the bins beside its own. */
@@ -79,11 +79,21 @@ export function useBinDoubleTap(): BinDoubleTapHandlers {
         openedUntilRef.current = now + DOUBLE_TAP_MS;
       }
     };
+    // The click of the opening tap goes to whatever the inspector put under the finger,
+    // such as the tablet backdrop, which closes the panel again. That is outside the
+    // canvas, and Safari sends the click also when the page prevents the touchend.
+    const stopOpeningTap = (e: Event): void => {
+      if (Date.now() >= openedUntilRef.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
+    for (const type of AFTER_TAP) window.addEventListener(type, stopOpeningTap, true);
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
+      for (const type of AFTER_TAP) window.removeEventListener(type, stopOpeningTap, true);
     };
   }, [isTouchDevice, openInspector]);
 
@@ -102,19 +112,10 @@ export function useBinDoubleTap(): BinDoubleTapHandlers {
         moved: false,
       };
     },
-    // Chrome sends the tap's click after this, to whatever is under the finger by
-    // then: the tablet backdrop, which closes the panel again, or a button.
-    onTouchEnd: (e) => {
-      if (Date.now() < openedUntilRef.current) e.preventDefault();
-    },
-    // The same late click would press the action button that the tap itself brought.
+    // The late click of a tap would press the action button that the tap itself brought.
     onClickCapture: (e) => {
       const onAction = (e.target as Element).closest(ACTION) !== null;
       if (onAction && Date.now() < actionBlockedUntilRef.current) e.stopPropagation();
-    },
-    // A pen sends no touchend, so its double-click still comes.
-    onDoubleClickCapture: (e) => {
-      if (Date.now() < openedUntilRef.current) e.stopPropagation();
     },
   };
 }
