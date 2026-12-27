@@ -11,7 +11,10 @@ export interface LinkedSlantFacts extends DesignSlantFacts {
   /** The design's own size, which a turned or not yet resynced placement can differ from. */
   readonly width?: number;
   readonly depth?: number;
+  /** For a parametric bin only: Ask AI links no bin to a design without it. */
   readonly height?: number;
+  /** The height of any other kind. */
+  readonly itemHeight?: number;
   /** The base has no socket, so the lean starts at the bed. */
   readonly flatBase?: boolean;
   readonly fractionalEdgeX?: FractionalEdge;
