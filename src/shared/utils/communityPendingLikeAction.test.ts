@@ -1,8 +1,5 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
-import {
-  loadPendingLikeAction,
-  savePendingLikeAction,
-} from '@/shared/utils/communityPendingLikeAction';
+import { loadPendingLikeAction, savePendingLikeAction } from './communityPendingLikeAction';
 
 const KEY = 'gridfinity-community-pending-like-v1';
 
