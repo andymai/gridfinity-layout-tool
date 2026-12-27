@@ -6,29 +6,14 @@ import { binId, designId, gridUnits, mm } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { ok, err } from '@/core/result';
 import type { StorageError } from '@/core/result';
-import type * as PlacedLabelPlates from '@/features/bin-designer/utils/placedLabelPlates';
-import type * as Validation from '@/features/bin-designer/utils/validation';
 import { useLabelPlateCounts, clearLabelPlateCountCache } from '@/shared/hooks/useLabelPlateCounts';
-import {
-  loadDesign,
-  useCustomBins,
-  type SavedDesign,
-  type CustomBinRef,
-  type BinParams,
-} from '@/features/bin-designer';
+import { useCustomBins } from '@/features/bin-designer/hooks/useCustomBins';
+import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
+import type { CustomBinRef } from '@/features/bin-designer/store/customBinRegistry';
+import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
 
-vi.mock('@/features/bin-designer', async () => ({
-  placedBuildProblem: (
-    await vi.importActual<typeof Validation>('@/features/bin-designer/utils/validation')
-  ).placedBuildProblem,
-  designLabelPlates: (
-    await vi.importActual<typeof PlacedLabelPlates>(
-      '@/features/bin-designer/utils/placedLabelPlates'
-    )
-  ).designLabelPlates,
-  loadDesign: vi.fn(),
-  useCustomBins: vi.fn(() => []),
-}));
+vi.mock('@/features/bin-designer/storage/DesignerStorage', () => ({ loadDesign: vi.fn() }));
+vi.mock('@/features/bin-designer/hooks/useCustomBins', () => ({ useCustomBins: vi.fn(() => []) }));
 
 const mockLoadDesign = vi.mocked(loadDesign);
 const mockUseCustomBins = vi.mocked(useCustomBins);

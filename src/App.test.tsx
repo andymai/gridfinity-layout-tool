@@ -15,6 +15,12 @@ import { commandBus, createCommand } from '@/core/cqrs';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLibraryStore } from '@/core/store/library';
 import { loadDesign, registerDesign, saveDesign } from '@/features/bin-designer';
+import {
+  removeRegistryEntry,
+  upsertRegistryEntry,
+} from '@/features/bin-designer/store/customBinRegistry';
+import { getDesignStorePort } from '@/core/storage/designStorePort';
+import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { BREAKPOINTS } from '@/core/constants';
@@ -54,6 +60,24 @@ const originalWidth = window.innerWidth;
 function setViewportWidth(width: number): void {
   Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width });
 }
+
+describe('App startup', () => {
+  it('knows the saved designs before the first render', () => {
+    const tray = {
+      id: designId('startup-tray'),
+      name: 'Tray',
+      width: 3,
+      depth: 1,
+      height: 4,
+      updatedAt: '2026-05-19T00:00:00.000Z',
+    };
+    upsertRegistryEntry(tray);
+
+    expect(linkedDesignFacts(tray.id)).toMatchObject({ width: 3, depth: 1, height: 4 });
+    expect(getDesignStorePort()).not.toBeNull();
+    removeRegistryEntry(tray.id);
+  });
+});
 
 describe('App live region', () => {
   beforeEach(() => {
