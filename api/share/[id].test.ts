@@ -38,7 +38,6 @@ const mocks = vi.hoisted(() => ({
   forgetSharePermission: vi.fn(),
   redisHmget: vi.fn(),
   validateShareLayout: vi.fn(),
-  isValidationError: vi.fn(),
   filterLayoutContent: vi.fn(),
   fetch: vi.fn(),
   resolveShareMeshFiles: vi.fn(),
@@ -64,7 +63,6 @@ vi.mock('@vercel/blob', async (importOriginal) => ({
 vi.mock('../_lib/validation.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Validation>()),
   validateShareLayout: mocks.validateShareLayout,
-  isValidationError: mocks.isValidationError,
 }));
 
 vi.mock('../_lib/contentFilter.js', async (importOriginal) => ({
@@ -251,8 +249,7 @@ describe('share/[id]', () => {
     mocks.redisDel.mockResolvedValue(1);
     mocks.put.mockResolvedValue({ url: 'blob://ok', etag: '"etag-written"' });
     mocks.del.mockResolvedValue(undefined);
-    mocks.validateShareLayout.mockReturnValue({ layout: { name: 'Updated' } });
-    mocks.isValidationError.mockReturnValue(false);
+    mocks.validateShareLayout.mockReturnValue({ valid: true, layout: { name: 'Updated' } });
     mocks.filterLayoutContent.mockReturnValue({ passed: true });
     mocks.resolveShareMeshFiles.mockResolvedValue({});
     mocks.holdShareMeshes.mockResolvedValue(undefined);
@@ -493,6 +490,7 @@ describe('share/[id]', () => {
       primeBlobFetch(shareBlob());
       mocks.redisGet.mockResolvedValue(correctHash);
       mocks.validateShareLayout.mockReturnValue({
+        valid: true,
         layout: { name: 'Updated', folderId: 'folder_1_abc' },
       });
       const res = await handle('PUT', {
