@@ -14,7 +14,7 @@
 import { del } from '@vercel/blob';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
-import { putAllOrNone } from '../_lib/blobStore.js';
+import { dropUploads, putAllOrNone } from '../_lib/blobStore.js';
 import type { BlobUpload } from '../_lib/blobStore.js';
 import { logger } from '../_lib/logger.js';
 import { checkRateLimit, getClientIP, getRedis } from '../_lib/rateLimit.js';
@@ -430,16 +430,6 @@ async function storeUpsert(
     status: firstStatus,
   };
 
-  const dropUploads = async (): Promise<void> => {
-    if (uploadedUrls.length === 0) return;
-    await del(uploadedUrls).catch((delErr: unknown) => {
-      logger.error('Rollback failed: orphan print photos left after write failure', {
-        designId,
-        error: delErr instanceof Error ? delErr.message : String(delErr),
-      });
-    });
-  };
-
   let saved: Awaited<ReturnType<typeof saveCommunityPrint>>;
   try {
     saved = await saveCommunityPrint(redis, record, { userId: session.userId, sessionToken });
@@ -448,11 +438,11 @@ async function storeUpsert(
     // strands CDN assets no record references. A lost answer also ends here, with
     // the report saved, so when that cannot be ruled out the photos stay.
     const stored = await readCommunityPrint(redis, designId, authorPublicId).catch(() => record);
-    if (!uploadedUrls.some((url) => stored?.photos.includes(url))) await dropUploads();
+    if (!uploadedUrls.some((url) => stored?.photos.includes(url))) await dropUploads(uploadedUrls);
     throw writeErr;
   }
   if (saved === 'signed-out') {
-    await dropUploads();
+    await dropUploads(uploadedUrls);
     sendError(res, 401, ErrorCode.UNAUTHORIZED, 'Session expired');
     return;
   }

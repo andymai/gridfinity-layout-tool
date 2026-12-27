@@ -247,15 +247,19 @@ export async function putAllOrNone(uploads: readonly BlobUpload[]): Promise<stri
   const failed = results.find((result) => result.status === 'rejected');
   if (failed === undefined) return urls;
 
-  if (urls.length > 0) {
-    await del(urls).catch((delErr: unknown) => {
-      logger.error('Rollback failed: orphan blobs left after a failed upload', {
-        files: urls.length,
-        error: delErr instanceof Error ? delErr.message : String(delErr),
-      });
-    });
-  }
+  await dropUploads(urls);
   throw failed.reason;
+}
+
+/** Deletes files that nothing refers to yet. A failure is logged, never thrown. */
+export async function dropUploads(urls: string[]): Promise<void> {
+  if (urls.length === 0) return;
+  await del(urls).catch((delErr: unknown) => {
+    logger.error('Rollback failed: orphan blobs left after a failed upload', {
+      files: urls.length,
+      error: delErr instanceof Error ? delErr.message : String(delErr),
+    });
+  });
 }
 
 /** The URL of a blob whose path starts with `prefix`, or null when there is none. */
