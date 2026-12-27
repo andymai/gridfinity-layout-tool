@@ -201,7 +201,7 @@ With interlocking pieces, <Ui k="binDesigner.slotPartialStyle" /> gives shorter 
 
 ### The dividers stop below the rim
 
-Turn off <Ui k="assembledHeight.stackingLip" /> in the <Ui k="binDesigner.group.base" /> group. Dividers at <Ui k="binDesigner.dividerAutoHeight" /> then reach the rim, but other bins can't stack on this one.
+Turn off <Ui k="assembledHeight.stackingLip" /> in the <Ui k="binDesigner.group.top" /> group. Dividers at <Ui k="binDesigner.dividerAutoHeight" /> then reach the rim, but other bins can't stack on this one.
 
 With the lip on, <Ui k="binDesigner.dividerAutoHeight" /> stops a little below the wall top, because a bin stacked on top puts its feet just above the dividers. To go higher, turn off <Ui k="binDesigner.dividerAutoHeight" /> and type a height. The field takes values up to the wall top. A taller divider can touch the feet of a stacked bin. See [Stacking](./stacking#turn-the-stacking-lip-on-or-off).
 
