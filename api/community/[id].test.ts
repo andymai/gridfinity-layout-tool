@@ -25,6 +25,7 @@ import {
   communityThumbBlobPath,
 } from '../_lib/communityStore.js';
 import type { CommunityDesignRecord } from '../_lib/communityStore.js';
+import { logger } from '../_lib/logger.js';
 import type { SessionRecord } from '../_lib/session.js';
 import {
   communityDenylistKey,
@@ -59,7 +60,10 @@ const mocks = vi.hoisted(() => ({
   toggleCommunityLike: vi.fn(),
   resolveHeldMeshFiles: vi.fn(),
   holdCommunityMeshes: vi.fn(),
+  waitUntil: vi.fn(),
 }));
+
+vi.mock('@vercel/functions', () => ({ waitUntil: mocks.waitUntil }));
 
 vi.mock('../_lib/shareMeshes.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -158,6 +162,8 @@ interface FakePipeline {
   srem: ReturnType<typeof vi.fn>;
   sadd: ReturnType<typeof vi.fn>;
   expire: ReturnType<typeof vi.fn>;
+  hincrby: ReturnType<typeof vi.fn>;
+  eval: ReturnType<typeof vi.fn>;
   exec: ReturnType<typeof vi.fn>;
 }
 
@@ -182,7 +188,9 @@ interface FakeRedis {
   pipeline: ReturnType<typeof vi.fn>;
 }
 
-function createRedis(): { redis: FakeRedis; pipeline: FakePipeline } {
+function createRedis(): { redis: FakeRedis; pipeline: FakePipeline; card: Map<string, string> } {
+  // The design's card hash, for the reads that name their fields.
+  const card = new Map([['status', 'live']]);
   // Default exec answers [err=null, result=1] per queued command, so a
   // pipelined SADD reads as "newly added" unless a test overrides exec.
   let queuedOps = 0;
@@ -195,6 +203,8 @@ function createRedis(): { redis: FakeRedis; pipeline: FakePipeline } {
     srem: vi.fn(queue),
     sadd: vi.fn(queue),
     expire: vi.fn(queue),
+    hincrby: vi.fn(queue),
+    eval: vi.fn(queue),
     exec: vi.fn(async () => Array.from({ length: queuedOps }, () => [null, 1] as [null, unknown])),
   };
   const redis: FakeRedis = {
@@ -215,14 +225,16 @@ function createRedis(): { redis: FakeRedis; pipeline: FakePipeline } {
     del: vi.fn(async () => 1),
     zadd: vi.fn(async () => 1),
     zrange: vi.fn(async () => [] as string[]),
-    hget: vi.fn(async (_key: string, field: string) => (field === 'status' ? 'live' : null)),
+    hget: vi.fn(async (_key: string, field: string) => card.get(field) ?? null),
     hgetall: vi.fn(async (): Promise<Record<string, string>> => ({})),
-    hmget: vi.fn(async () => [null, null, null] as (string | null)[]),
+    hmget: vi.fn(async (_key: string, ...fields: string[]) =>
+      fields.map((field) => card.get(field) ?? null)
+    ),
     hset: vi.fn(async () => 1),
     hincrby: vi.fn(async () => 1),
     pipeline: vi.fn(() => pipeline),
   };
-  return { redis, pipeline };
+  return { redis, pipeline, card };
 }
 
 const VALID_ID = 'AbCdEf123456';
@@ -277,39 +289,42 @@ function publishPayload(overrides: Record<string, unknown> = {}) {
   };
 }
 
-async function handle(
-  method: string,
-  over: {
-    id?: unknown;
-    body?: unknown;
-    headers?: Record<string, string>;
-    query?: Record<string, string>;
-  } = {}
-) {
+interface RequestOverrides {
+  id?: unknown;
+  body?: unknown;
+  headers?: Record<string, string>;
+  query?: Record<string, string>;
+}
+
+function createRequest(method: string, over: RequestOverrides = {}): VercelRequest {
+  return {
+    method,
+    query: { id: over.id ?? VALID_ID, ...over.query },
+    headers: over.headers ?? {},
+    body: over.body ?? {},
+  } as unknown as VercelRequest;
+}
+
+/** Runs the handler, and the work that it leaves for after the reply. */
+async function handle(method: string, over: RequestOverrides = {}) {
   const res = createResponse();
   const mod = await import('./[id].js');
-  await mod.default(
-    {
-      method,
-      query: { id: over.id ?? VALID_ID, ...over.query },
-      headers: over.headers ?? {},
-      body: over.body ?? {},
-    } as unknown as VercelRequest,
-    res
-  );
+  await mod.default(createRequest(method, over), res);
+  await Promise.all(mocks.waitUntil.mock.calls.map(([work]) => work as Promise<unknown>));
   return res;
 }
 
 describe('community/[id]', () => {
   let redis: FakeRedis;
   let pipeline: FakePipeline;
+  let card: Map<string, string>;
 
   beforeEach(() => {
     vi.clearAllMocks();
     delete process.env.COMMUNITY_ADMIN_TOKEN;
     process.env.COMMUNITY_PUBLISH_ENABLED = 'true';
     process.env.TOKEN_SALT = 'test-salt';
-    ({ redis, pipeline } = createRedis());
+    ({ redis, pipeline, card } = createRedis());
     mocks.getRedis.mockReturnValue(redis);
     mocks.checkRateLimit.mockResolvedValue({ allowed: true });
     mocks.requireSession.mockResolvedValue(session);
@@ -354,6 +369,31 @@ describe('community/[id]', () => {
   });
 
   describe('GET', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    const setCounters = () => {
+      for (const [field, value] of Object.entries({
+        likes: '4',
+        remixes: '2',
+        exports: '9',
+        opens: '7',
+        views: '31',
+      })) {
+        card.set(field, value);
+      }
+    };
+    const signIn = ({ owns = false, likes = false, likesFail = false } = {}) => {
+      mocks.readSessionCookie.mockReturnValue('session-token');
+      mocks.readSession.mockResolvedValue(session);
+      redis.sismember = vi.fn(async (key: string) => {
+        if (key === communityPublishedKey(USER_ID)) return owns ? 1 : 0;
+        if (likesFail) throw new Error('redis flaked');
+        return key === communityLikesKey(VALID_ID) && likes ? 1 : 0;
+      });
+    };
+
     it('returns the full record for a live design', async () => {
       const res = await handle('GET');
       expect(res._status).toBe(200);
@@ -365,11 +405,12 @@ describe('community/[id]', () => {
     it('ships card-hash counts and anonymous like-state with the detail', async () => {
       // The stats row must not depend on the capped browse index: a design
       // past the client's 2,000-card cap still needs counts and a heart.
-      redis.hmget.mockResolvedValue(['4', '2', '9', '7', '31', null]);
+      setCounters();
       const res = await handle('GET');
       expect(res._status).toBe(200);
       expect(redis.hmget).toHaveBeenCalledWith(
         communityDesignKey(VALID_ID),
+        'status',
         'likes',
         'remixes',
         'exports',
@@ -386,7 +427,7 @@ describe('community/[id]', () => {
     });
 
     it('includes owner-only opens/views counts for the owner', async () => {
-      redis.hmget.mockResolvedValue(['4', '2', '9', '7', '31', null]);
+      setCounters();
       mocks.readSessionCookie.mockReturnValue('session-token');
       mocks.readSession.mockResolvedValue(session);
       redis.sismember.mockResolvedValue(1);
@@ -402,7 +443,7 @@ describe('community/[id]', () => {
     });
 
     it('excludes opens/views for a signed-in non-owner', async () => {
-      redis.hmget.mockResolvedValue(['4', '2', '9', '7', '31', null]);
+      setCounters();
       mocks.readSessionCookie.mockReturnValue('session-token');
       mocks.readSession.mockResolvedValue(session);
       redis.sismember.mockResolvedValue(0);
@@ -434,6 +475,9 @@ describe('community/[id]', () => {
       expect((res._body as { likedByMe: boolean }).likedByMe).toBe(true);
       expect(redis.sismember).toHaveBeenCalledWith(communityLikesKey(VALID_ID), USER_ID);
     });
+
+    /** The cards whose view count went up. */
+    const countedViewOn = () => pipeline.eval.mock.calls.map(([, , cardKey]) => cardKey as string);
 
     it('returns 404 when the design does not exist', async () => {
       mocks.readCommunityDesignBlob.mockResolvedValue(null);
@@ -468,7 +512,7 @@ describe('community/[id]', () => {
     });
 
     it('makes a hidden design indistinguishable from not-found for a stranger', async () => {
-      redis.hget.mockResolvedValue('hidden');
+      card.set('status', 'hidden');
       mocks.readCommunityDesignBlob.mockResolvedValue(designRecord({ status: 'hidden' }));
       const hiddenRes = await handle('GET');
 
@@ -481,7 +525,7 @@ describe('community/[id]', () => {
     });
 
     it('hides a hidden design from a signed-in non-owner', async () => {
-      redis.hget.mockResolvedValue('hidden');
+      card.set('status', 'hidden');
       mocks.readCommunityDesignBlob.mockResolvedValue(designRecord({ status: 'hidden' }));
       mocks.readSessionCookie.mockReturnValue('session-token');
       mocks.readSession.mockResolvedValue(session);
@@ -491,7 +535,7 @@ describe('community/[id]', () => {
     });
 
     it('returns a hidden design to its owner', async () => {
-      redis.hget.mockResolvedValue('hidden');
+      card.set('status', 'hidden');
       mocks.readCommunityDesignBlob.mockResolvedValue(designRecord({ status: 'hidden' }));
       mocks.readSessionCookie.mockReturnValue('session-token');
       mocks.readSession.mockResolvedValue(session);
@@ -510,9 +554,9 @@ describe('community/[id]', () => {
     });
 
     it('explains a hidden design to its owner with the hide reason and dominant report category', async () => {
-      redis.hget.mockResolvedValue('hidden');
+      card.set('status', 'hidden');
       mocks.readCommunityDesignBlob.mockResolvedValue(designRecord({ status: 'hidden' }));
-      redis.hmget.mockResolvedValue(['0', '0', '0', '1', '2', 'reports']);
+      card.set('hiddenReason', 'reports');
       redis.hgetall.mockResolvedValue({ spam: '3', inappropriate: '1' });
       mocks.readSessionCookie.mockReturnValue('session-token');
       mocks.readSession.mockResolvedValue(session);
@@ -526,9 +570,9 @@ describe('community/[id]', () => {
     });
 
     it('surfaces a manual moderation hide distinctly for the owner', async () => {
-      redis.hget.mockResolvedValue('hidden');
+      card.set('status', 'hidden');
       mocks.readCommunityDesignBlob.mockResolvedValue(designRecord({ status: 'hidden' }));
-      redis.hmget.mockResolvedValue(['0', '0', '0', '0', '0', 'moderation']);
+      card.set('hiddenReason', 'moderation');
       mocks.readSessionCookie.mockReturnValue('session-token');
       mocks.readSession.mockResolvedValue(session);
       redis.sismember.mockResolvedValue(1);
@@ -539,9 +583,9 @@ describe('community/[id]', () => {
     });
 
     it('marks a deny-list hide distinctly for the owner, with no report category', async () => {
-      redis.hget.mockResolvedValue('hidden');
+      card.set('status', 'hidden');
       mocks.readCommunityDesignBlob.mockResolvedValue(designRecord({ status: 'hidden' }));
-      redis.hmget.mockResolvedValue(['0', '0', '0', '0', '0', 'denylist']);
+      card.set('hiddenReason', 'denylist');
       mocks.readSessionCookie.mockReturnValue('session-token');
       mocks.readSession.mockResolvedValue(session);
       redis.sismember.mockResolvedValue(1);
@@ -567,22 +611,23 @@ describe('community/[id]', () => {
       expect(res._status).toBe(200);
       const viewedKey = communityViewedKey(VALID_ID, communityDedupeBucket(Date.now()));
       expect(redis.sadd).toHaveBeenCalledWith(viewedKey, expect.stringMatching(/^ip:/));
-      expect(redis.expire).toHaveBeenCalledWith(viewedKey, COMMUNITY_DEDUPE_TTL_SECONDS);
-      expect(redis.hincrby).toHaveBeenCalledWith(communityDesignKey(VALID_ID), 'views', 1);
+      expect(pipeline.expire).toHaveBeenCalledWith(viewedKey, COMMUNITY_DEDUPE_TTL_SECONDS);
+      expect(countedViewOn()).toEqual([communityDesignKey(VALID_ID)]);
+      expect(pipeline.exec).toHaveBeenCalledOnce();
     });
 
     it('does not recount a repeat view from the same IP', async () => {
       redis.sadd.mockResolvedValue(0);
       const res = await handle('GET');
       expect(res._status).toBe(200);
-      expect(redis.hincrby).not.toHaveBeenCalled();
+      expect(countedViewOn()).toEqual([]);
     });
 
     it('does not record a view for a lineage/publish-dialog fetch with ?view=0 (A15)', async () => {
       const res = await handle('GET', { query: { view: '0' } });
       expect(res._status).toBe(200);
       expect(redis.sadd).not.toHaveBeenCalled();
-      expect(redis.hincrby).not.toHaveBeenCalled();
+      expect(countedViewOn()).toEqual([]);
     });
 
     it('never counts the owner viewing their own design', async () => {
@@ -592,36 +637,62 @@ describe('community/[id]', () => {
       const res = await handle('GET');
       expect(res._status).toBe(200);
       expect(redis.sadd).not.toHaveBeenCalled();
-      expect(redis.hincrby).not.toHaveBeenCalled();
+      expect(countedViewOn()).toEqual([]);
     });
 
-    it('still returns the detail when the view counter write fails', async () => {
-      redis.sadd.mockRejectedValue(new Error('redis flaked'));
+    it.each<[string, () => void]>([
+      ['size check', () => redis.scard.mockRejectedValue(new Error('redis flaked'))],
+      ['dedupe write', () => redis.sadd.mockRejectedValue(new Error('redis flaked'))],
+      ['counter write', () => pipeline.exec.mockResolvedValue([[null, 1], [new Error('flaked')]])],
+      ['connection', () => pipeline.exec.mockResolvedValue(null)],
+    ])('still returns the detail when the view counter fails at the %s', async (_step, fail) => {
+      fail();
+      const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
       const res = await handle('GET');
       expect(res._status).toBe(200);
       expect((res._body as { design: CommunityDesignRecord }).design.id).toBe(VALID_ID);
+      expect(warn).toHaveBeenCalledWith('Community view counter failed', expect.anything());
+    });
+
+    it('stops counting views at the ceiling of the dedupe set', async () => {
+      redis.scard.mockResolvedValue(20_000);
+      await handle('GET');
+      expect(redis.sadd).not.toHaveBeenCalled();
+      expect(countedViewOn()).toEqual([]);
+    });
+
+    it('replies while the view is still being counted', async () => {
+      redis.scard.mockReturnValue(new Promise(() => undefined));
+      const { default: handler } = await import('./[id].js');
+      const res = createResponse();
+      const outcome = await Promise.race([
+        Promise.resolve(handler(createRequest('GET'), res)).then(() => 'replied'),
+        new Promise((resolve) => setTimeout(() => resolve('still waiting'), 50)),
+      ]);
+      expect(outcome).toBe('replied');
+      expect(res._status).toBe(200);
+      expect(mocks.waitUntil).toHaveBeenCalledOnce();
     });
 
     it('hides a design whose card hash says hidden even when the blob still says live', async () => {
       // Moderation flips (setCommunityDesignStatus) write the card hash only,
       // so the blob keeps its publish-time 'live'. The gate must trust the hash.
       mocks.readCommunityDesignBlob.mockResolvedValue(designRecord({ status: 'live' }));
-      redis.hget.mockResolvedValue('hidden');
+      card.set('status', 'hidden');
       const res = await handle('GET');
       expect(res._status).toBe(404);
-      expect(redis.hget).toHaveBeenCalledWith(communityDesignKey(VALID_ID), 'status');
     });
 
     it('fails closed to hidden when the card hash has no readable status', async () => {
       mocks.readCommunityDesignBlob.mockResolvedValue(designRecord({ status: 'live' }));
-      redis.hget.mockResolvedValue(null);
+      card.delete('status');
       const res = await handle('GET');
       expect(res._status).toBe(404);
     });
 
     it('serves the hash-derived status to the owner of a card-hidden design', async () => {
       mocks.readCommunityDesignBlob.mockResolvedValue(designRecord({ status: 'live' }));
-      redis.hget.mockResolvedValue('hidden');
+      card.set('status', 'hidden');
       mocks.readSessionCookie.mockReturnValue('session-token');
       mocks.readSession.mockResolvedValue(session);
       redis.sismember.mockResolvedValue(1);
@@ -638,13 +709,222 @@ describe('community/[id]', () => {
       expect(res._status).toBe(500);
       expect((res._body as { code: string }).code).toBe('SERVER_ERROR');
     });
+
+    describe('the whole reply', () => {
+      /** The bytes, because a snapshot of the object sorts its keys. */
+      const reply = async (query?: Record<string, string>) => {
+        const res = await handle('GET', { query });
+        return `${res._status} ${JSON.stringify(res._body)}`;
+      };
+      const hideByReports = () => {
+        card.set('status', 'hidden');
+        card.set('hiddenReason', 'reports');
+        redis.hgetall.mockResolvedValue({ spam: '3', inappropriate: '1' });
+      };
+      const failCard = () => {
+        redis.hget.mockRejectedValue(new Error('redis flaked'));
+        redis.hmget.mockRejectedValue(new Error('redis flaked'));
+      };
+
+      beforeEach(() => {
+        setCounters();
+        card.set('coverPhotoUrl', 'https://blob.example/community/prints/cover.webp');
+        redis.smismember.mockResolvedValue([1]);
+      });
+
+      it('of a live design, signed out', async () => {
+        expect(await reply()).toMatchInlineSnapshot(
+          `"200 {"design":{"id":"AbCdEf123456","authorPublicId":"author-public-id","authorName":"Jo","name":"Screw bin","description":"A bin for screws","category":"tools","techniques":["scoop"],"params":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"metrics":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"lineage":null,"thumbnails":["https://blob.example/community/thumbs/AbCdEf123456-3-0.webp","https://blob.example/community/thumbs/AbCdEf123456-3-1.webp"],"meshUrl":"https://blob.example/community/meshes/AbCdEf123456-3.glb","photos":[],"featured":false,"createdAt":1000,"updatedAt":1000,"status":"live","coverPhotoUrl":"https://blob.example/community/prints/cover.webp"},"isOwner":false,"counts":{"likes":4,"remixes":2,"exports":9},"likedByMe":false,"authorIsSupporter":true}"`
+        );
+      });
+
+      it('of a live design, signed in and liked', async () => {
+        signIn({ likes: true });
+        expect(await reply()).toMatchInlineSnapshot(
+          `"200 {"design":{"id":"AbCdEf123456","authorPublicId":"author-public-id","authorName":"Jo","name":"Screw bin","description":"A bin for screws","category":"tools","techniques":["scoop"],"params":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"metrics":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"lineage":null,"thumbnails":["https://blob.example/community/thumbs/AbCdEf123456-3-0.webp","https://blob.example/community/thumbs/AbCdEf123456-3-1.webp"],"meshUrl":"https://blob.example/community/meshes/AbCdEf123456-3.glb","photos":[],"featured":false,"createdAt":1000,"updatedAt":1000,"status":"live","coverPhotoUrl":"https://blob.example/community/prints/cover.webp"},"isOwner":false,"counts":{"likes":4,"remixes":2,"exports":9},"likedByMe":true,"authorIsSupporter":true}"`
+        );
+      });
+
+      it('of a live design, to its owner', async () => {
+        signIn({ owns: true });
+        expect(await reply()).toMatchInlineSnapshot(
+          `"200 {"design":{"id":"AbCdEf123456","authorPublicId":"author-public-id","authorName":"Jo","name":"Screw bin","description":"A bin for screws","category":"tools","techniques":["scoop"],"params":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"metrics":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"lineage":null,"thumbnails":["https://blob.example/community/thumbs/AbCdEf123456-3-0.webp","https://blob.example/community/thumbs/AbCdEf123456-3-1.webp"],"meshUrl":"https://blob.example/community/meshes/AbCdEf123456-3.glb","photos":[],"featured":false,"createdAt":1000,"updatedAt":1000,"status":"live","coverPhotoUrl":"https://blob.example/community/prints/cover.webp"},"isOwner":true,"counts":{"likes":4,"remixes":2,"exports":9,"opens":7,"views":31},"likedByMe":false,"authorIsSupporter":true}"`
+        );
+      });
+
+      it('of a live design with an empty card, by an author without a badge', async () => {
+        for (const field of [...card.keys()]) if (field !== 'status') card.delete(field);
+        redis.smismember.mockResolvedValue([0]);
+        expect(await reply({ view: '0' })).toMatchInlineSnapshot(
+          `"200 {"design":{"id":"AbCdEf123456","authorPublicId":"author-public-id","authorName":"Jo","name":"Screw bin","description":"A bin for screws","category":"tools","techniques":["scoop"],"params":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"metrics":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"lineage":null,"thumbnails":["https://blob.example/community/thumbs/AbCdEf123456-3-0.webp","https://blob.example/community/thumbs/AbCdEf123456-3-1.webp"],"meshUrl":"https://blob.example/community/meshes/AbCdEf123456-3.glb","photos":[],"featured":false,"createdAt":1000,"updatedAt":1000,"status":"live"},"isOwner":false,"counts":{"likes":0,"remixes":0,"exports":0},"likedByMe":false,"authorIsSupporter":false}"`
+        );
+      });
+
+      it('of a hidden design, to its owner', async () => {
+        hideByReports();
+        signIn({ owns: true });
+        expect(await reply()).toMatchInlineSnapshot(
+          `"200 {"design":{"id":"AbCdEf123456","authorPublicId":"author-public-id","authorName":"Jo","name":"Screw bin","description":"A bin for screws","category":"tools","techniques":["scoop"],"params":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"metrics":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"lineage":null,"thumbnails":["https://blob.example/community/thumbs/AbCdEf123456-3-0.webp","https://blob.example/community/thumbs/AbCdEf123456-3-1.webp"],"meshUrl":"https://blob.example/community/meshes/AbCdEf123456-3.glb","photos":[],"featured":false,"createdAt":1000,"updatedAt":1000,"status":"hidden","coverPhotoUrl":"https://blob.example/community/prints/cover.webp"},"isOwner":true,"counts":{"likes":4,"remixes":2,"exports":9,"opens":7,"views":31},"likedByMe":false,"authorIsSupporter":true,"hiddenReason":"reports","hiddenReasonCategory":"spam"}"`
+        );
+      });
+
+      it('of a removed design, to its owner', async () => {
+        card.set('status', 'removed');
+        signIn({ owns: true });
+        expect(await reply()).toMatchInlineSnapshot(
+          `"200 {"design":{"id":"AbCdEf123456","authorPublicId":"author-public-id","authorName":"Jo","name":"Screw bin","description":"A bin for screws","category":"tools","techniques":["scoop"],"params":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"metrics":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"lineage":null,"thumbnails":["https://blob.example/community/thumbs/AbCdEf123456-3-0.webp","https://blob.example/community/thumbs/AbCdEf123456-3-1.webp"],"meshUrl":"https://blob.example/community/meshes/AbCdEf123456-3.glb","photos":[],"featured":false,"createdAt":1000,"updatedAt":1000,"status":"removed","coverPhotoUrl":"https://blob.example/community/prints/cover.webp"},"isOwner":true,"counts":{"likes":4,"remixes":2,"exports":9,"opens":7,"views":31},"likedByMe":false,"authorIsSupporter":true}"`
+        );
+      });
+
+      it('of a live record without a status, to its owner', async () => {
+        card.delete('status');
+        signIn({ owns: true });
+        expect(await reply()).toMatchInlineSnapshot(
+          `"200 {"design":{"id":"AbCdEf123456","authorPublicId":"author-public-id","authorName":"Jo","name":"Screw bin","description":"A bin for screws","category":"tools","techniques":["scoop"],"params":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"metrics":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"lineage":null,"thumbnails":["https://blob.example/community/thumbs/AbCdEf123456-3-0.webp","https://blob.example/community/thumbs/AbCdEf123456-3-1.webp"],"meshUrl":"https://blob.example/community/meshes/AbCdEf123456-3.glb","photos":[],"featured":false,"createdAt":1000,"updatedAt":1000,"status":"hidden","coverPhotoUrl":"https://blob.example/community/prints/cover.webp"},"isOwner":true,"counts":{"likes":4,"remixes":2,"exports":9,"opens":7,"views":31},"likedByMe":false,"authorIsSupporter":true,"hiddenReason":null,"hiddenReasonCategory":null}"`
+        );
+      });
+
+      it('of a live record with an unknown status, to its owner', async () => {
+        card.set('status', 'archived');
+        signIn({ owns: true });
+        expect(await reply()).toMatchInlineSnapshot(
+          `"200 {"design":{"id":"AbCdEf123456","authorPublicId":"author-public-id","authorName":"Jo","name":"Screw bin","description":"A bin for screws","category":"tools","techniques":["scoop"],"params":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"metrics":{"width":2,"depth":3,"height":6,"gridUnitMm":42},"lineage":null,"thumbnails":["https://blob.example/community/thumbs/AbCdEf123456-3-0.webp","https://blob.example/community/thumbs/AbCdEf123456-3-1.webp"],"meshUrl":"https://blob.example/community/meshes/AbCdEf123456-3.glb","photos":[],"featured":false,"createdAt":1000,"updatedAt":1000,"status":"hidden","coverPhotoUrl":"https://blob.example/community/prints/cover.webp"},"isOwner":true,"counts":{"likes":4,"remixes":2,"exports":9,"opens":7,"views":31},"likedByMe":false,"authorIsSupporter":true,"hiddenReason":null,"hiddenReasonCategory":null}"`
+        );
+      });
+
+      describe('is the same 404 as for a missing design', () => {
+        let missing: string;
+
+        beforeEach(async () => {
+          mocks.readCommunityDesignBlob.mockResolvedValue(null);
+          missing = await reply();
+          mocks.readCommunityDesignBlob.mockResolvedValue(designRecord());
+        });
+
+        it('which has this text', () => {
+          expect(missing).toMatchInlineSnapshot(
+            `"404 {"error":"Design not found","code":"NOT_FOUND"}"`
+          );
+        });
+
+        it.each<[string, () => void]>([
+          ['hidden', hideByReports],
+          ['removed', () => card.set('status', 'removed')],
+          ['without a status', () => card.delete('status')],
+          ['with an unknown status', () => card.set('status', 'archived')],
+          ['without Redis', () => mocks.getRedis.mockReturnValue(null)],
+        ])('for a design %s', async (_case, arrange) => {
+          arrange();
+          expect(await reply()).toBe(missing);
+          signIn({ likes: true });
+          expect(await reply()).toBe(missing);
+          expect(mocks.waitUntil).not.toHaveBeenCalled();
+        });
+
+        it('for a hidden design when the like lookup fails', async () => {
+          hideByReports();
+          signIn({ likesFail: true });
+          expect(await reply()).toBe(missing);
+        });
+
+        it('without waiting for the session lookup', async () => {
+          signIn();
+          mocks.readSession.mockReturnValue(new Promise(() => undefined));
+          mocks.readCommunityDesignBlob.mockResolvedValue(null);
+          expect(await reply()).toBe(missing);
+        });
+
+        it('when the card lookup fails too', async () => {
+          mocks.readCommunityDesignBlob.mockResolvedValue(null);
+          failCard();
+          expect(await reply()).toBe(missing);
+        });
+      });
+
+      it.each<[string, () => void]>([
+        ['card', failCard],
+        ['owner', () => redis.sismember.mockRejectedValue(new Error('redis flaked'))],
+        ['like', () => signIn({ likesFail: true })],
+      ])('of a live design is a 500 when the %s lookup fails', async (_lookup, fail) => {
+        vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+        signIn();
+        fail();
+        expect(await reply()).toBe('500 {"error":"Failed to fetch design","code":"SERVER_ERROR"}');
+      });
+    });
+
+    describe('waits in a row before the reply', () => {
+      const TRIP_MS = 1000;
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      type Answer = (...args: unknown[]) => unknown;
+      const overTheNetwork =
+        (answer: Answer) =>
+        async (...args: unknown[]) => {
+          await new Promise((resolve) => setTimeout(resolve, TRIP_MS));
+          return answer(...args);
+        };
+
+      /**
+       * Every network call takes one trip on a fake clock, the record read
+       * included, so the time to the reply counts the calls that wait for each other.
+       */
+      async function waitsBeforeReply(): Promise<number> {
+        const { default: handler } = await import('./[id].js');
+        for (const name of Object.keys(redis) as (keyof FakeRedis)[]) {
+          if (name !== 'pipeline') redis[name] = vi.fn(overTheNetwork(redis[name] as Answer));
+        }
+        pipeline.exec = vi.fn(overTheNetwork(pipeline.exec as Answer));
+        mocks.checkRateLimit.mockImplementation(overTheNetwork(() => ({ allowed: true })));
+        mocks.readSession.mockImplementation(overTheNetwork(() => session));
+        mocks.readCommunityDesignBlob.mockImplementation(overTheNetwork(() => designRecord()));
+
+        vi.useFakeTimers();
+        const startedAt = Date.now();
+        let repliedAt = Number.NaN;
+        const res = createResponse();
+        const { json } = res;
+        res.json = (body) => {
+          repliedAt = Date.now();
+          return json(body);
+        };
+        const handled = handler(createRequest('GET'), res);
+        await vi.runAllTimersAsync();
+        await handled;
+        expect(res._status).toBe(200);
+        return (repliedAt - startedAt) / TRIP_MS;
+      }
+
+      it('are three for a visitor: the limit, the reads, then the checks', async () => {
+        signIn({ likes: true });
+        expect(await waitsBeforeReply()).toBe(3);
+        expect(countedViewOn()).toEqual([communityDesignKey(VALID_ID)]);
+      });
+
+      it('are three when signed out', async () => {
+        expect(await waitsBeforeReply()).toBe(3);
+      });
+
+      it('leave every other read for after the rate limit', async () => {
+        mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });
+        signIn();
+        const res = await handle('GET');
+        expect(res._status).toBe(429);
+        expect(mocks.readCommunityDesignBlob).not.toHaveBeenCalled();
+        expect(mocks.readSession).not.toHaveBeenCalled();
+        expect(redis.hmget).not.toHaveBeenCalled();
+        expect(redis.hget).not.toHaveBeenCalled();
+      });
+    });
   });
 
   describe('cover photo', () => {
     const PRINTER = 'a'.repeat(32);
     const PHOTO = 'https://blob.example/community/prints/new.webp';
     const OLD_PHOTO = 'https://blob.example/community/prints/old.webp';
-    let card: Map<string, string>;
 
     const setCover = (photoUrl: string | null) =>
       handle('POST', { body: { action: 'setCover', photoUrl } });
@@ -659,11 +939,6 @@ describe('community/[id]', () => {
 
     beforeEach(() => {
       vi.stubEnv('COMMUNITY_PRINTS_ENABLED', 'true');
-      card = new Map([['status', 'live']]);
-      redis.hget = vi.fn(async (_key: string, field: string) => card.get(field) ?? null);
-      redis.hmget = vi.fn(async (_key: string, ...fields: string[]) =>
-        fields.map((field) => card.get(field) ?? null)
-      );
       redis.hset = vi.fn(async (_key: string, fields: Record<string, string>) => {
         for (const [field, value] of Object.entries(fields)) card.set(field, value);
         return 1;

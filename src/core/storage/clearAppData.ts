@@ -19,7 +19,7 @@
 
 import { clearAllData as clearIndexedDB } from './backends/indexedDB';
 import { clearEmailContact, pruneAnalyticsData } from '@/shared/analytics/posthog';
-import { clearLabelSizesCache } from '@/shared/analytics/purposeInference';
+import { clearLabelSizesCache } from '@/shared/analytics/labelSizesCache';
 import {
   SETTINGS_STORAGE_KEY,
   BASEPLATE_EXPORT_DB_NAME,

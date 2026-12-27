@@ -23,12 +23,14 @@ vi.mock('@/core/storage/backends/indexedDB', () => ({
 
 import {
   inferDrawerPurpose,
-  loadLabelSizes,
   recordLayoutLabelSizes,
   getLabelSizeConsistency,
-  initLabelSizesCache,
-  clearLabelSizesCache,
 } from '@/shared/analytics/purposeInference';
+import {
+  clearLabelSizesCache,
+  initLabelSizesCache,
+  loadLabelSizes,
+} from '@/shared/analytics/labelSizesCache';
 
 // Helper to create test layouts
 function createTestLayout(bins: BinSpec[], drawer?: Partial<Drawer>): Layout {
