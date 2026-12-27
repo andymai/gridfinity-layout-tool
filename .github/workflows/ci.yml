@@ -24,6 +24,8 @@ permissions:
 # every commit since the last run with a result, so any of them can cause a
 # failure. Do not cancel the main run in progress: pushes can arrive faster than
 # a run ends, and then no run on main gets a result.
+# A hung job holds the group and stops every newer run on main, so each job has a
+# timeout.
 #
 # Do not read the commit message here: the author of a PR controls it by the title.
 concurrency:
@@ -39,6 +41,7 @@ jobs:
     name: Build
     if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -78,6 +81,7 @@ jobs:
     name: Unit Tests (${{ matrix.name }})
     if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -157,6 +161,7 @@ jobs:
     name: Unit Tests (generators ${{ matrix.shard }})
     if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -185,6 +190,7 @@ jobs:
     name: Integration Tests
     if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       # A step and not a service container: a service takes one image, and each
       # public registry can refuse the shared hosted-runner addresses. The
@@ -328,6 +334,7 @@ jobs:
     needs: [test]
     if: ${{ github.ref == 'refs/heads/main' && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -363,6 +370,7 @@ jobs:
     needs: [test, test-generators, integration, test-merge, trace-service]
     if: ${{ always() && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Verify all unit-test shards passed
         env:
@@ -423,6 +431,7 @@ jobs:
     name: Trace service
     if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -442,6 +451,7 @@ jobs:
     name: Quality
     if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
