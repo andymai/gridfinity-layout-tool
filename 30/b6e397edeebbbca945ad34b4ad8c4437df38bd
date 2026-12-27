@@ -1,0 +1,93 @@
+src/features/bin-designer/components/FeatureTip/FeatureTip.test.tsx
+  s_9f2edb2d0bf0ec::t_bf93fa4b1e685a 1-2,8-9,13-14
+src/features/bin-designer/components/FeatureTip/FeatureTip.tsx
+  s_9f2edb2d0bf0ec::t_1b9e02d93ca3bf 2,4,13
+src/features/bin-designer/components/panel/InteriorSection/InteriorModes.test.tsx
+  s_0cdb0d9d5c1db8::t_3622989bb7885b 164,174
+src/features/bin-designer/components/panel/KnifeRestSection/KnifeRestSection.test.tsx
+  s_9f2edb2d0bf0ec::t_6be246018fe488 82
+src/features/bin-designer/components/panel/SlantSection/SlantSection.test.tsx
+  s_82fbee2b0a2dac::t_3a7526a6b18154 166
+src/features/bin-designer/data/featureTips/index.ts
+  s_9f2edb2d0bf0ec::t_cafd9692f116db 136,173
+src/i18n/locales/cs.json
+  s_bcf8548eff3923::t_4abc5af0f83c02 1901-1902
+src/i18n/locales/de.json
+  s_bcf8548eff3923::t_bcf2018a09639e 1869-1870
+src/i18n/locales/en.ts
+  s_bcf8548eff3923::t_0fb78e34f1c5ad 2743-2744
+src/i18n/locales/es.json
+  s_bcf8548eff3923::t_bf88ca6df806cc 1869-1870
+src/i18n/locales/fr.json
+  s_bcf8548eff3923::t_f0fd46892c5c27 1869-1870
+src/i18n/locales/it.json
+  s_bcf8548eff3923::t_6ef300e7ac02f4 1869-1870
+src/i18n/locales/ja.json
+  s_bcf8548eff3923::t_2945a668d2aceb 1837-1838
+src/i18n/locales/ka.json
+  s_bcf8548eff3923::t_28458a104882ab 2194-2195
+src/i18n/locales/ko.json
+  s_bcf8548eff3923::t_ced197e176bda5 1837-1838
+src/i18n/locales/nb.json
+  s_bcf8548eff3923::t_7039525cb89c4a 1869-1870
+src/i18n/locales/nl.json
+  s_bcf8548eff3923::t_2eef90753bddbc 1869-1870
+src/i18n/locales/pl.json
+  s_bcf8548eff3923::t_d10b6f43906e92 1933-1934
+src/i18n/locales/pt-BR.json
+  s_bcf8548eff3923::t_3a4eccb3271446 1869-1870
+src/i18n/locales/sv.json
+  s_bcf8548eff3923::t_acdf076032b4a4 1869-1870
+src/i18n/locales/uk.json
+  s_bcf8548eff3923::t_3cfa183aab83bc 1933-1934
+src/i18n/locales/zh-CN.json
+  s_bcf8548eff3923::t_6da72cc893e888 1837-1838
+src/shared/components/FeatureTip/FeatureTip.test.tsx
+  s_9f2edb2d0bf0ec::t_2d0c46089557e1 1-186
+src/shared/components/FeatureTip/FeatureTip.tsx
+  s_9f2edb2d0bf0ec::t_5c91c48a441f12 1-152
+src/shared/components/FeatureTip/index.ts
+  s_9f2edb2d0bf0ec::t_6181de1cd06e46 1-2
+src/shared/components/FeatureTip/types.ts
+  s_9f2edb2d0bf0ec::t_dcba69a5ee04d5 1-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "30b6e397edeebbbca945ad34b4ad8c4437df38bd",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_82fbee2b0a2dac": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55b4932c-fcec-49c2-9f5f-d1bd33ed0d94",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
