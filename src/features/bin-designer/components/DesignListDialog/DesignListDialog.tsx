@@ -6,7 +6,7 @@
  * Accessible from the header via the design name/selector.
  */
 
-import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { isOk } from '@/core/result';
 import {
@@ -38,7 +38,7 @@ import { groupByLineage, branchesOf } from './designLineage';
 import type { SortOption } from './designListSort';
 import { removeRegistryEntry, renameRegistryEntry } from '../../store/customBinRegistry';
 import { useDesignerStore } from '../../store';
-import { settleDesignSaves } from '../../hooks/designSaveGate';
+import { designItem, inDesignOrder, settleDesignSaves } from '../../hooks/designSaveGate';
 import type { ItemKind } from '@/shared/types/item';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { useToastStore } from '@/core/store/toast';
@@ -198,7 +198,8 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     setLoading(true);
     setLoadAttempt((n) => n + 1);
   }, []);
-  useEffect(() => {
+  // A layout effect, so the focus is never on the dialog while the new button shows.
+  useLayoutEffect(() => {
     const dialog = retryFocusRef.current;
     if (loading || !dialog) return;
     retryFocusRef.current = null;
@@ -334,7 +335,9 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
 
   const handleRename = useCallback(
     async (design: SavedDesign, newName: string) => {
-      const saved = await updateDesignName(design.id, newName);
+      const saved = await inDesignOrder(designItem(design.id), () =>
+        updateDesignName(design.id, newName)
+      );
       if (!isOk(saved)) {
         showErrorToast(saved.error);
         return;

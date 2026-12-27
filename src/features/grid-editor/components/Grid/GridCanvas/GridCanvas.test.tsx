@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { act, render, fireEvent, screen } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
+import { act, render, fireEvent, screen, waitFor } from '@testing-library/react';
 import { createRef } from 'react';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import type * as ProposedBinsModule from '../ProposedBins';
 import { GridCanvas } from '@/features/grid-editor/components/Grid/GridCanvas';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
@@ -25,6 +26,24 @@ vi.mock('@/shared/hooks/useResponsive', () => ({
     viewportWidth: 1200,
   }),
 }));
+
+const proposedParts = vi.hoisted(() => ({ load: true }));
+vi.mock('../ProposedBins', async (importOriginal) => {
+  const real = await importOriginal<typeof ProposedBinsModule>();
+  const missing = () => {
+    if (!proposedParts.load) throw new Error('Failed to fetch dynamically imported module');
+  };
+  return {
+    ProposedBins: (props: ComponentProps<typeof real.ProposedBins>) => {
+      missing();
+      return <real.ProposedBins {...props} />;
+    },
+    ProposedGrid: (props: ComponentProps<typeof real.ProposedGrid>) => {
+      missing();
+      return <real.ProposedGrid {...props} />;
+    },
+  };
+});
 
 // Create a mock getGridCoords function that can be controlled per test
 const mockGetGridCoords = vi.fn().mockReturnValue({ x: 0, y: 0 });
@@ -1069,6 +1088,28 @@ describe('GridCanvas', () => {
       expect(await findByText('M3')).toBeInTheDocument();
       expect(container.querySelector('[data-proposed-bin="new"]')).not.toBeNull();
       act(() => clearProposedBins());
+      expect(container.querySelector('[data-proposed-bin]')).toBeNull();
+    });
+
+    it('keeps the grid when the ghosts do not load', async () => {
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      proposedParts.load = false;
+      onTestFinished(() => {
+        proposedParts.load = true;
+        logged.mockRestore();
+      });
+      const { container } = renderGridCanvas();
+      const cells = container.childElementCount;
+      act(() =>
+        showProposedBins({
+          ...proposal,
+          bins: [{ ...proposal.bins[0], layerId: defaultLayout.layers[0].id }],
+          grid: { width: gridUnits(12), depth: gridUnits(9) },
+        })
+      );
+      await waitFor(() => expect(logged).toHaveBeenCalled());
+      expect(cells).toBeGreaterThan(0);
+      expect(container.childElementCount).toBe(cells);
       expect(container.querySelector('[data-proposed-bin]')).toBeNull();
     });
 

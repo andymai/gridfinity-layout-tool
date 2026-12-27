@@ -18,6 +18,7 @@ import { captureThumbnailAtPreset } from '../utils/thumbnail';
 import { registerDesign } from '../store/customBinRegistry';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import {
+  designItem,
   holdUnsavedEdit,
   registerOpenDesignFlush,
   takeUnsavedEdit,
@@ -211,7 +212,10 @@ export function useAutoSave(): void {
       if (isInFlight(paramsToSave, configToSave) && inFlight.current) {
         inFlight.current = { ...inFlight.current, write };
       }
-      trackDesignWrite(write.then((outcome) => outcome !== 'failed'));
+      trackDesignWrite(
+        write.then((outcome) => outcome !== 'failed'),
+        designItem(designId)
+      );
       return write;
     },
     []

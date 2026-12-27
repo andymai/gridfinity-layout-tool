@@ -7,7 +7,8 @@ import type { SyncAdapters } from './adapters/types';
 
 export type DeleteAccountConfirmResult = 'confirm' | 'cancel';
 export type DeleteAccountConfirmPrompt = (input: {
-  localCount: number;
+  /** Null when some of what is on this device could not be read. */
+  localCount: number | null;
 }) => Promise<DeleteAccountConfirmResult>;
 
 interface DeleteAccountContext {

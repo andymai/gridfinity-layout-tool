@@ -22,6 +22,7 @@ import type { BinParams } from '@/features/bin-designer';
 import {
   announceSavedDesign,
   countNewlyClipped,
+  designItem,
   earlierFootprints,
   holdUnsavedEdit,
   noteFootprint,
@@ -39,6 +40,7 @@ import {
 import { isErr, isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
 import { getPlacementErrorMessage } from '@/shared/utils/validation';
+import { forgetUnsaved } from '@/shared/pwa/saveBeforeReload';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { isSameValue } from '@/shared/utils/isSameValue';
 import { emitSyncEvent, onSyncEvent } from '../events';
@@ -312,6 +314,7 @@ export function useBinResizedListener(): void {
         forget();
         return keepUnsaved();
       }
+      if (unsaved) forgetUnsaved(designItem(linkedDesignId));
       const { saved, variantsBefore } = updateResult.value;
       const variants = restored
         ? await withOwnSizes(updateResult.value.variants, restored)

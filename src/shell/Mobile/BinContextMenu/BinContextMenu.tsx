@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 import { batch } from '@/core/cqrs';
 import {
   useLayoutStore,
@@ -23,6 +23,7 @@ import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { findBinById } from '@/shared/utils/entity';
 import { isErr, isOk, getUserMessage } from '@/core/result';
 import { useTranslation } from '@/i18n';
+import { BackgroundMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { Button } from '@/design-system';
 import type { Bin, LayerId } from '@/core/types';
@@ -355,9 +356,9 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
         <ContextMenuDivider />
 
         {/* Design Linking Actions */}
-        <Suspense fallback={null}>
+        <BackgroundMountBoundary mountName="BinContextMenuDesignSection">
           <BinContextMenuDesignSection bin={bin} onClose={onClose} />
-        </Suspense>
+        </BackgroundMountBoundary>
 
         <ContextMenuItem
           icon={

@@ -9,13 +9,16 @@ import {
   rescheduleWithoutAttempt as outboxRescheduleWithoutAttempt,
   type OutboxEntry,
 } from './outbox';
-import { pullFresh } from './poller';
+import { pullFresh, waitsForBaseplate } from './poller';
 import { parseRetryAfter, rateLimitedBackoffMs } from './retryAfter';
+import { pullState } from './pullState';
 import { useSyncStatusStore } from './status';
 import { isKindServed } from './servedKinds';
 import { sharedRead } from './sharedRead';
 
 const UNSERVED_HOLD_MS = 60_000;
+/** Longer than the poll interval, so a pull can bring the baseplate meanwhile. */
+const BASEPLATE_HOLD_MS = 60_000;
 import type {
   AdapterChange,
   PushPlan,
@@ -88,7 +91,11 @@ export function start(adapters: SyncAdapters): void {
     s.unsubscribers.push(adapter.subscribe((change) => queueLocalChange(s, kind, change)));
   }
 
-  rehydrate(s).catch((error: unknown) => reportUncaught('rehydrate', error));
+  const sendQueued = (): void => {
+    rehydrate(s).catch((error: unknown) => reportUncaught('rehydrate', error));
+  };
+  pullState.onQueued = sendQueued;
+  sendQueued();
 }
 
 /** Settles once a conflict write already under way has landed. */
@@ -98,6 +105,7 @@ export function stop(): Promise<void> {
     for (const off of state.unsubscribers) off();
     if (state.drainTimer !== null) clearTimeout(state.drainTimer);
     state.listeners.clear();
+    pullState.onQueued = null;
     state = null;
   }
   // Also with no engine: the sign-in claim marks the status syncing before the
@@ -324,7 +332,7 @@ async function sendOne(
     return;
   }
   if (res.status === 409) {
-    await handleConflict(adapter, kind, entry, res, s);
+    await handleConflict(adapter, kind, entry, latest.modifiedAt, res, s);
     return;
   }
   if (res.status === 410) {
@@ -380,6 +388,7 @@ async function handleConflict(
   adapter: SyncAdapter,
   kind: SyncKind,
   entry: OutboxEntry,
+  pushedModifiedAt: number,
   res: Response,
   s: EngineState
 ): Promise<void> {
@@ -396,22 +405,46 @@ async function handleConflict(
   if (stored && typeof stored.modifiedAt === 'number') {
     const payload = stored[PAYLOAD_KEY[kind]];
     if (payload !== undefined) {
-      const copy = {
-        id: entry.id,
-        payload,
-        modifiedAt: stored.modifiedAt,
-        ...(typeof stored.schemaVersion === 'number'
-          ? { schemaVersion: stored.schemaVersion }
-          : {}),
-      };
-      const kept = { local: false };
-      const write = adapter.applyRemote(copy, () => {
-        kept.local = true;
-      });
-      conflictWrites = Promise.all([conflictWrites, write.catch(() => undefined)]).then(
-        () => undefined
-      );
-      await write;
+      const waits = await waitsForBaseplate(s.adapters, kind, payload);
+      // It was here when the push read it, so it was deleted since: on this
+      // device, or by the pull that looked for the baseplate. Only a layout has
+      // that pull, and a design is also null when its mesh files are missing.
+      const here = kind === 'layouts' ? await adapter.get(entry.id) : undefined;
+      if (stopped(s)) return;
+      if (here === null) {
+        await markPushSucceeded(entry, entry.modifiedAt);
+        return;
+      }
+      const replacedAt = Math.max(pushedModifiedAt, entry.modifiedAt);
+      // A later pull brings this copy together with its baseplate, but it skips
+      // a copy with the time of the one here. Only this entry can bring that one,
+      // so it must not run out of attempts.
+      if (waits && replacedAt === stored.modifiedAt) {
+        await outboxRescheduleWithoutAttempt(entry.kind, entry.id, BASEPLATE_HOLD_MS);
+        scheduleDrain(s, BASEPLATE_HOLD_MS);
+        return;
+      }
+      // That pull can have written this copy too. An edit made since is not saved
+      // yet, so a second write would replace it.
+      const isPulled = here?.modifiedAt === stored.modifiedAt && replacedAt < stored.modifiedAt;
+      const kept = { local: waits && !isPulled };
+      if (!waits && !isPulled) {
+        const copy = {
+          id: entry.id,
+          payload,
+          modifiedAt: stored.modifiedAt,
+          ...(typeof stored.schemaVersion === 'number'
+            ? { schemaVersion: stored.schemaVersion }
+            : {}),
+        };
+        const write = adapter.applyRemote(copy, () => {
+          kept.local = true;
+        });
+        conflictWrites = Promise.all([conflictWrites, write.catch(() => undefined)]).then(
+          () => undefined
+        );
+        await write;
+      }
       if (!kept.local) {
         emitEngineEvent(s, { type: 'remote-replaced-local', kind, id: entry.id });
       } else if (entry.modifiedAt > stored.modifiedAt) {
@@ -422,7 +455,8 @@ async function handleConflict(
       }
     }
   }
-  await outboxMarkSuccess(entry, entry.modifiedAt);
+  if (stopped(s)) await outboxMarkSuccess(entry, entry.modifiedAt);
+  else await markPushSucceeded(entry, entry.modifiedAt);
 }
 
 async function handleFailure(
@@ -523,7 +557,7 @@ async function backOff(
 async function markPushSucceeded(entry: OutboxEntry, pushedModifiedAt: number): Promise<void> {
   await outboxMarkSuccess(entry, pushedModifiedAt);
   await syncStatusFromOutbox();
-  useSyncStatusStore.getState().succeed();
+  useSyncStatusStore.getState().succeed('push');
 }
 
 async function safeReadError(res: Response): Promise<string | undefined> {

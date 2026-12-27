@@ -16,10 +16,10 @@
  * 3. destroy() — terminate all workers
  */
 
+import { runAgainIfCrashed } from './crashRetry';
 import { GenerationBridge } from './GenerationBridge';
 import type { GenerationResult, SplitPreviewResult, SplitExportResult } from './GenerationBridge';
 import type { BinParams, ResolvedBaseplateParams, SplitConnectorConfig } from '@/shared/types/bin';
-import type { FaceGroupData } from '@/shared/types/generation';
 import type { ExportFormat, KernelName } from './types';
 
 /** Maximum number of pool workers (caps memory usage from parallel WASM instances) */
@@ -47,23 +47,34 @@ function distributeRoundRobin(itemCount: number, groupCount: number): number[][]
 /**
  * Run task groups in parallel across bridges.
  * Tasks within a bridge run sequentially (a bridge handles one request at a time),
- * but different bridges run concurrently.
+ * but different bridges run concurrently. After a failure no group starts another
+ * task. It is thrown at once, or with `drain` once no bridge has a job left, for a
+ * caller that releases the pool next.
  */
 async function runGrouped<T>(
   groups: Array<Array<() => Promise<T>>>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  { drain = false }: { drain?: boolean } = {}
 ): Promise<T[]> {
+  const failures: unknown[] = [];
   const groupResults = await Promise.all(
     groups.map(async (group) => {
       const results: T[] = [];
-      for (const task of group) {
-        if (signal?.aborted) throw new DOMException('Generation cancelled', 'AbortError');
-        results.push(await task());
+      try {
+        for (const task of group) {
+          if (failures.length > 0) break;
+          if (signal?.aborted) throw new DOMException('Generation cancelled', 'AbortError');
+          results.push(await task());
+        }
+      } catch (error) {
+        failures.push(error);
+        if (!drain) throw error;
       }
       return results;
     })
   );
 
+  if (failures.length > 0) throw failures[0];
   return groupResults.flat();
 }
 
@@ -258,58 +269,31 @@ export class WorkerPool {
       const bridge = this.bridges[bridgeIdx];
       return indices.map((pieceIdx) => async (): Promise<{ data: ArrayBuffer; index: number }> => {
         if (signal?.aborted) throw new DOMException('Export cancelled', 'AbortError');
-        const result = await bridge.exportBaseplate(pieces[pieceIdx], format);
+        const result = await runAgainIfCrashed(
+          () => bridge.exportBaseplate(pieces[pieceIdx], format),
+          bridge
+        );
         completed++;
         onProgress?.(completed, total);
         return { data: result.data, index: pieceIdx };
       });
     });
 
-    const allResults = await runGrouped(taskGroups, signal);
+    const allResults = await runGrouped(taskGroups, signal, { drain: true });
 
     allResults.sort((a, b) => a.index - b.index);
     return allResults;
   }
 
   /**
-   * Export multiple distinct bins in parallel across pool workers.
-   * Same round-robin dispatch as exportBaseplates; each bridge regenerates and
-   * exports its assigned bins independently.
+   * Runs `work` on every worker at the same time, so that they can all take from
+   * one queue. A failure waits for the other workers, so the caller can then
+   * release the pool with no job left on it.
    */
-  async exportBins(
-    bins: readonly BinParams[],
-    format: ExportFormat,
-    onProgress?: (completed: number, total: number) => void,
-    signal?: AbortSignal
-  ): Promise<Array<{ data: ArrayBuffer; faceGroups?: readonly FaceGroupData[]; index: number }>> {
-    await this.ensureWorkers();
-
-    const total = bins.length;
-    let completed = 0;
-
-    const indexGroups = distributeRoundRobin(total, this.bridges.length);
-
-    const taskGroups = indexGroups.map((indices, bridgeIdx) => {
-      const bridge = this.bridges[bridgeIdx];
-      return indices.map((binIdx) => async () => {
-        if (signal?.aborted) throw new DOMException('Export cancelled', 'AbortError');
-        const result = await bridge.exportBin(bins[binIdx], format);
-        completed++;
-        onProgress?.(completed, total);
-        return { data: result.data, faceGroups: result.faceGroups, index: binIdx };
-      });
-    });
-
-    const allResults = await runGrouped(taskGroups, signal);
-
-    allResults.sort((a, b) => a.index - b.index);
-    return allResults;
-  }
-
-  /** Runs `work` on every worker at the same time, so that they can all take from one queue. */
   async onEachWorker(work: (bridge: GenerationBridge) => Promise<void>): Promise<void> {
     await this.ensureWorkers();
-    await Promise.all(this.bridges.map(work));
+    const settled = await Promise.allSettled(this.bridges.map(work));
+    for (const one of settled) if (one.status === 'rejected') throw one.reason;
   }
 
   /** Number of active workers in the pool */

@@ -33,6 +33,7 @@ vi.mock('@/shared/utils/url', async () => {
 vi.mock('@/core/storage', () => ({
   getLayoutLinkFromURL: vi.fn(() => null),
   getPlanLinkFromURL: vi.fn(() => null),
+  getShareLinkFromURL: vi.fn(() => null),
   loadLayoutAsync: vi.fn(),
 }));
 

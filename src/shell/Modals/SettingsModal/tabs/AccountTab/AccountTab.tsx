@@ -6,7 +6,8 @@ import { useSettingsStore } from '@/core/store';
 import { setEmailConsentUserId, useEmailConsentUserId } from '@/shared/analytics/posthog';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { signInUrl } from '@/core/sync/session/sessionApi';
-import { useSyncStatusStore } from '@/core/sync/status';
+import { useSyncStatusStore, type DeviceFailure } from '@/core/sync/status';
+import type { SyncKind } from '@/core/sync/adapters/types';
 import { useSignOutFlow } from '@/shared/sync/useSignOutFlow';
 import { useDeleteAccountFlow } from '@/shell/sync/useDeleteAccountFlow';
 import { useToastStore } from '@/core/store';
@@ -17,6 +18,17 @@ const PROVIDER_LABEL_KEY = {
   google: 'auth.providerGoogle',
   github: 'auth.providerGithub',
 } as const;
+
+const KIND_LABEL_KEY = {
+  layouts: 'layouts.layouts',
+  designs: 'layouts.binDesigns',
+  baseplates: 'baseplate.library.baseplates',
+  designVersions: 'binDesigner.versions.title',
+  folders: 'layouts.folders.tree',
+  cutoutItems: 'binDesigner.variants.cutouts',
+  cutoutFolders: 'binDesigner.variants.cutouts',
+  settings: 'settings.title',
+} as const satisfies Record<SyncKind, string>;
 
 export function AccountTab() {
   const t = useTranslation();
@@ -143,9 +155,9 @@ export function AccountTab() {
       <section>
         <h3 className="text-base font-semibold text-content mb-3">{t('account.sync.heading')}</h3>
         <div className="rounded-md border border-stroke-subtle p-4 space-y-2 text-sm text-content-secondary">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <span>{t(`dock.syncStatus${capitalize(sync.state)}` as const)}</span>
-            <span className="text-xs text-content-tertiary">
+            <span className="text-right text-xs text-content-tertiary">
               {sync.lastSyncedAt
                 ? t('account.sync.lastSyncedAt', {
                     time: formatRelative(sync.lastSyncedAt, t),
@@ -160,7 +172,7 @@ export function AccountTab() {
           )}
           {sync.lastError && (
             <div className="text-xs text-error">
-              {t('account.sync.errorPrefix', { message: sync.lastError })}
+              {t('account.sync.errorPrefix', { message: errorText(sync.lastError, t) })}
             </div>
           )}
         </div>
@@ -190,6 +202,14 @@ export function AccountTab() {
       {deleteAccountDialog}
     </div>
   );
+}
+
+function errorText(error: string | DeviceFailure, t: ReturnType<typeof useTranslation>): string {
+  if (typeof error === 'string') return error;
+  const kind = t(KIND_LABEL_KEY[error.kind]);
+  return error.isDeviceFull
+    ? t('account.sync.deviceFull', { kind })
+    : t('account.sync.incomplete', { kind });
 }
 
 function goTo(url: string): void {

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
+import type { SyncKind } from './adapters/types';
 
 /**
  * High-level sync state for the UI.
@@ -16,6 +17,15 @@ import { immer } from 'zustand/middleware/immer';
  */
 export type SyncState = 'idle' | 'syncing' | 'offline' | 'error';
 
+/**
+ * A pull or a sign-in merge that this device could not finish. Kept as data,
+ * so that the Account tab can say it in the maker's language.
+ */
+export interface DeviceFailure {
+  readonly kind: SyncKind;
+  readonly isDeviceFull: boolean;
+}
+
 export interface SyncStatus {
   state: SyncState;
   /** Last successful manifest pull or successful push. */
@@ -24,8 +34,13 @@ export interface SyncStatus {
   lastPulledAt?: number;
   /** How many entries the outbox is currently holding. */
   pendingCount: number;
-  /** Most recent error message; cleared on next successful sync. */
-  lastError?: string;
+  /** Most recent error; cleared on next successful sync, unless `deviceFailure` remains. */
+  lastError?: string | DeviceFailure;
+  /**
+   * What the last pull or sign-in merge could not put on this device. Kept apart
+   * from `lastError`, which an upload clears: an upload brings no item here.
+   */
+  deviceFailure?: DeviceFailure;
 }
 
 interface SyncStatusActions {
@@ -33,16 +48,18 @@ interface SyncStatusActions {
   beginSync: () => void;
   /**
    * Engine signals success; updates `lastSyncedAt` and clears `lastError`.
-   * A pull also updates `lastPulledAt`.
+   * A pull also updates `lastPulledAt`. A push goes back to `deviceFailure`,
+   * and any other source clears it.
    */
-  succeed: (source?: 'pull') => void;
+  succeed: (source?: 'pull' | 'push') => void;
   /** Engine reports a network failure (timeout, offline, 5xx). */
   reportOffline: (message?: string) => void;
   /**
-   * Engine reports a non-network failure (quota, give-up, schema mismatch).
+   * Engine reports a non-network failure (quota, give-up, schema mismatch,
+   * storage on this device).
    * Distinct from offline so the UI can show different copy.
    */
-  reportError: (message: string) => void;
+  reportError: (error: string | DeviceFailure) => void;
   /** Outbox count changed (called by the drainer / on enqueue). */
   setPendingCount: (count: number) => void;
   /** Drop everything — used on sign-out. */
@@ -59,22 +76,25 @@ export const useSyncStatusStore = create<SyncStatus & SyncStatusActions>()(
       }),
     succeed: (source) =>
       set((draft) => {
+        if (source !== 'push') draft.deviceFailure = undefined;
         // Single coherent transition: stay 'syncing' while the outbox still
-        // has work, otherwise return to 'idle'. Avoids per-item flicker.
-        draft.state = draft.pendingCount > 0 ? 'syncing' : 'idle';
+        // has work, and only then settle. Avoids per-item flicker.
+        const settled = draft.deviceFailure ? 'error' : 'idle';
+        draft.state = draft.pendingCount > 0 ? 'syncing' : settled;
         draft.lastSyncedAt = Date.now();
         if (source === 'pull') draft.lastPulledAt = draft.lastSyncedAt;
-        draft.lastError = undefined;
+        draft.lastError = draft.deviceFailure;
       }),
     reportOffline: (message) =>
       set((draft) => {
         draft.state = 'offline';
         draft.lastError = message;
       }),
-    reportError: (message) =>
+    reportError: (error) =>
       set((draft) => {
         draft.state = 'error';
-        draft.lastError = message;
+        draft.lastError = error;
+        if (typeof error !== 'string') draft.deviceFailure = error;
       }),
     setPendingCount: (count) =>
       set((draft) => {
@@ -87,6 +107,7 @@ export const useSyncStatusStore = create<SyncStatus & SyncStatusActions>()(
         draft.lastSyncedAt = undefined;
         draft.lastPulledAt = undefined;
         draft.lastError = undefined;
+        draft.deviceFailure = undefined;
       }),
   }))
 );

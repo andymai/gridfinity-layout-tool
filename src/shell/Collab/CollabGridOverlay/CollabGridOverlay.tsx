@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { BackgroundMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 
 // Collab overlays pull the Liveblocks client; collaboration is opt-in, so they
@@ -16,10 +16,16 @@ const CollabSelectionRings = lazyWithRetry(() =>
 /** The grid-space collaboration overlays, handed to `Grid` through its `collabOverlay` slot. */
 export function CollabGridOverlay() {
   return (
-    <Suspense fallback={null}>
-      <CollabSelectionRings />
-      <CollabGhosts />
-      <CollabCursors />
-    </Suspense>
+    <>
+      <BackgroundMountBoundary mountName="CollabSelectionRings">
+        <CollabSelectionRings />
+      </BackgroundMountBoundary>
+      <BackgroundMountBoundary mountName="CollabGhosts">
+        <CollabGhosts />
+      </BackgroundMountBoundary>
+      <BackgroundMountBoundary mountName="CollabCursors">
+        <CollabCursors />
+      </BackgroundMountBoundary>
+    </>
   );
 }

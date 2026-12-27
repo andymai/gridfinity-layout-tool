@@ -17,7 +17,7 @@ import type {
   BinId,
   DesignId,
 } from '../types';
-import { syncDeclineKey } from '../domain/linkingRules';
+import { syncDeclineKey } from '../domain/syncDeclineKey';
 
 interface LinkingStoreState {
   // Dialog states

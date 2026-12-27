@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { ok } from '@/core/result';
+import { err, ok, storageNotFound, storageUnavailable } from '@/core/result';
 import { designId } from '@/core/types';
 import type { ImportedMeshStructure, ItemEnvelope } from '@/shared/types/item';
 import type { SavedDesign } from '../types';
@@ -89,6 +89,47 @@ describe('useImportedDesignAutoSave', () => {
     expect(saveDesignMock).not.toHaveBeenCalled();
   });
 
+  it('writes nothing for an edit that is undone before its turn', async () => {
+    const { rerender } = renderHook(() => useImportedDesignAutoSave());
+    const four = { ...structure, heightUnits: 4 };
+    for (const [shown, waitMs] of [
+      [four, 1000],
+      [{ ...structure, heightUnits: 5 }, 500],
+      [four, 2000],
+    ] as const) {
+      act(() => setStoreState({ structure: shown }));
+      rerender();
+      await act(() => vi.advanceTimersByTimeAsync(waitMs));
+    }
+    expect(saveDesignMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('stores an undo to the size that was being saved when the edit after it queued up', async () => {
+    let endFirst: () => void = () => {};
+    saveDesignMock.mockImplementationOnce(
+      () => new Promise((end) => (endFirst = () => end(ok(savedRecord))))
+    );
+    const { rerender } = renderHook(() => useImportedDesignAutoSave());
+    const show = (shown: ImportedMeshStructure): void => {
+      act(() => setStoreState({ structure: shown }));
+      rerender();
+    };
+    const four = { ...structure, heightUnits: 4 };
+    show(four);
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    show({ ...structure, heightUnits: 5 });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    show(four);
+    await act(async () => {
+      endFirst();
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    const heights = saveDesignMock.mock.calls.map(
+      ([design]) => (design as { structure: ImportedMeshStructure }).structure.heightUnits
+    );
+    expect(heights).toEqual([4, 5, 4]);
+  });
+
   it('lets the save gate write a waiting edit at once, and writes one on unmount', async () => {
     const { rerender, unmount } = renderHook(() => useImportedDesignAutoSave());
     act(() => setStoreState({ structure: { ...structure, heightUnits: 4 } }));
@@ -107,6 +148,22 @@ describe('useImportedDesignAutoSave', () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(saveDesignMock).toHaveBeenCalledTimes(2);
     expect(saveDesignMock.mock.calls[1]?.[0]).toMatchObject({ structure: { heightUnits: 5 } });
+  });
+
+  it.each([
+    [
+      'holds the switch for a record that storage cannot read',
+      storageUnavailable('indexedDB'),
+      false,
+    ],
+    ['has nothing left to save once the design is deleted', storageNotFound('d1'), true],
+  ])('%s', async (_case, error, settled) => {
+    loadDesignMock.mockResolvedValue(err(error));
+    const { rerender } = renderHook(() => useImportedDesignAutoSave());
+    act(() => setStoreState({ structure: { ...structure, heightUnits: 4 } }));
+    rerender();
+    await act(async () => expect(await settleDesignSaves()).toBe(settled));
+    expect(saveDesignMock).not.toHaveBeenCalled();
   });
 
   it('debounce-saves a footprint edit, merging over the loaded record', async () => {

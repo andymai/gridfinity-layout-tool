@@ -10,7 +10,7 @@
  * Reads layoutId from the URL query param to load the correct layout.
  */
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import { useViewStore } from '@/core/store/view';
@@ -31,6 +31,7 @@ import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { SaveStatusIndicator } from '@/shared/components/SaveStatusIndicator';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
+import { DialogMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
 import { useBaseplateGeneration } from '../../hooks/useBaseplateGeneration';
@@ -480,12 +481,16 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
       />
 
       {showBaseplateLibrary && (
-        <Suspense fallback={<LoadingFallback variant="overlay" />}>
+        <DialogMountBoundary
+          mountName="BaseplateLibraryModal"
+          loading={<LoadingFallback variant="overlay" />}
+          onClose={() => setShowBaseplateLibrary(false)}
+        >
           <BaseplateLibraryModal
             isOpen={showBaseplateLibrary}
             onClose={() => setShowBaseplateLibrary(false)}
           />
-        </Suspense>
+        </DialogMountBoundary>
       )}
     </div>
   );

@@ -47,6 +47,55 @@ describe('useSyncStatusStore', () => {
     expect(useSyncStatusStore.getState().lastPulledAt).toBeUndefined();
   });
 
+  describe('a failure on this device', () => {
+    const failure = { kind: 'baseplates', isDeviceFull: false } as const;
+    const store = () => useSyncStatusStore.getState();
+
+    beforeEach(() => {
+      store().reportError(failure);
+    });
+
+    it('stays after an upload, which still counts as a sync', () => {
+      store().beginSync();
+      store().succeed('push');
+      expect(store()).toMatchObject({ state: 'error', lastError: failure });
+      expect(store().lastSyncedAt).toBeDefined();
+      expect(store().lastPulledAt).toBeUndefined();
+    });
+
+    it('comes back once the uploads that wait are done', () => {
+      store().setPendingCount(1);
+      store().succeed('push');
+      expect(store().state).toBe('syncing');
+      store().setPendingCount(0);
+      store().succeed('push');
+      expect(store()).toMatchObject({ state: 'error', lastError: failure });
+    });
+
+    it.each([
+      ['a lost connection', () => store().reportOffline('fetch failed')],
+      ['an upload that failed', () => store().reportError('Quota exceeded')],
+    ])('comes back when an upload works again after %s', (_name, report) => {
+      report();
+      expect(store().lastError).toBeTypeOf('string');
+      store().succeed('push');
+      expect(store()).toMatchObject({ state: 'error', lastError: failure });
+    });
+
+    it.each([undefined, 'pull'] as const)('is gone after a merge or a pull (%s)', (source) => {
+      store().succeed(source);
+      expect(store()).toMatchObject({ state: 'idle', lastError: undefined });
+      store().succeed('push');
+      expect(store()).toMatchObject({ state: 'idle', lastError: undefined });
+    });
+
+    it('does not outlive a reset', () => {
+      store().reset();
+      store().succeed('push');
+      expect(store()).toMatchObject({ state: 'idle', lastError: undefined });
+    });
+  });
+
   it('succeed leaves state as syncing when items remain in the outbox', () => {
     useSyncStatusStore.getState().setPendingCount(3);
     useSyncStatusStore.getState().beginSync();

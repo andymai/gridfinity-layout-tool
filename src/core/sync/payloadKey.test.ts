@@ -12,8 +12,7 @@ import {
   PAYLOAD_KEY,
   syncPutBody,
 } from './payloadKey';
-import { UNGATED_PULL_ORDER } from './poller';
-import { GATED_KINDS } from './servedKinds';
+import { GATED_KINDS, UNGATED_PULL_ORDER } from './servedKinds';
 import type { SyncKind } from './adapters/types';
 
 import {

@@ -73,7 +73,10 @@ export type PushPlan<T> =
  * mutations.
  */
 export interface SyncAdapter<T = unknown> {
-  /** Read every live item. Used by the claim flow (PR 5) and audits. */
+  /**
+   * Read every live item. Rejects when storage cannot be read: an empty list
+   * would say that this device has none.
+   */
   list(): Promise<SyncableItem<T>[]>;
 
   /** Read one item by id. Returns `null` if absent. */
