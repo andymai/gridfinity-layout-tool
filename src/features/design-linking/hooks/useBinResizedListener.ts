@@ -23,6 +23,7 @@ import type { BinParams } from '@/features/bin-designer';
 import {
   announceSavedDesign,
   countNewlyClipped,
+  earlierFootprints,
   holdUnsavedEdit,
   paramsAtSize,
   queueDesignWrite,
@@ -41,7 +42,6 @@ import type { Bin } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { getPlacementErrorMessage } from '@/shared/utils/validation';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
-import { isTurnedPlacement } from '@/shared/utils/placementTurn';
 import { emitSyncEvent, onSyncEvent } from '../events';
 import type { BinResizedEvent } from '../events';
 import { useLinkingStore } from '../store';
@@ -49,7 +49,7 @@ import { saveImportedFootprint } from './importedFootprint';
 import { cascadeNotice, limitNotice, resizeWarnings } from '../domain/resizeWarnings';
 import type { ResizeNotice } from '../domain/resizeWarnings';
 import { useBinLinking } from './useBinLinking';
-import type { Footprints, SyncableDimensions } from '../types';
+import type { SyncableDimensions } from '../types';
 import {
   getBinsLinkedToDesign,
   compareDimensions,
@@ -70,7 +70,9 @@ import {
   acrossTurn,
   onTopOf,
   turnedSize,
+  standsTurned,
 } from '../domain';
+import type { Footprints } from '../domain/syncOperations';
 
 /** A resize with the undo step that it belongs to, read when it happens: later edits add steps. */
 type Resize = BinResizedEvent & { readonly step: number | undefined };
@@ -105,8 +107,6 @@ interface Replaced {
   readonly event: Resize;
   readonly turned: boolean;
   readonly size: SyncableDimensions;
-  /** The footprints that the other bins can still stand on. */
-  readonly before: Footprints;
 }
 
 export function useBinResizedListener(): void {
@@ -229,7 +229,8 @@ export function useBinResizedListener(): void {
         ? again.turned
         : unsaved
           ? unsaved[1]
-          : ref && isTurnedPlacement(event.previousDimensions, ref);
+          : ref &&
+            standsTurned(event.previousDimensions, [ref, ...earlierFootprints(linkedDesignId)]);
       turns.set(event, turned);
       try {
         await queueDesignWrite(() => {
@@ -353,7 +354,11 @@ export function useBinResizedListener(): void {
 
       if (restored && !undone) return keepUnsaved();
       // A turned bin's size goes back across the axes of its design, or the design would turn.
-      const swaps = turned ?? isTurnedPlacement(event.previousDimensions, base);
+      const footprints = [
+        { width: base.width, depth: base.depth },
+        ...earlierFootprints(linkedDesignId),
+      ];
+      const swaps = turned ?? standsTurned(event.previousDimensions, footprints);
       const inAxes = (size: SyncableDimensions): SyncableDimensions =>
         swaps ? turnedSize(size) : size;
       const asked = again?.size ?? inAxes(event.newDimensions);
@@ -362,13 +367,9 @@ export function useBinResizedListener(): void {
         : now
           ? onTopOf(now, inAxes(event.previousDimensions), asked)
           : asked;
-      // A replaced resize moved no other bin, so those can still stand on the size before it.
-      const footprint = { width: base.width, depth: base.depth };
-      const replaced = again ?? replacedResize.current.get(linkedDesignId);
-      const before: Footprints = replaced ? [replaced.before, footprint].flat() : footprint;
       if (
         refusedByLimits(base, designName, newDimensions) ||
-        refusedBySupport(newDimensions, before)
+        refusedBySupport(newDimensions, footprints)
       ) {
         forget();
         return keepUnsaved();
@@ -416,7 +417,7 @@ export function useBinResizedListener(): void {
       // old size, so the layout may have changed while the design saved.
       // Checked again in the same step as the registry write, nothing can
       // slip between them.
-      if (refusedBySupport(newDimensions, before)) {
+      if (refusedBySupport(newDimensions, footprints)) {
         const putBack = await writeDesignParams(linkedDesignId, base);
         if (isOk(putBack)) forget();
         else {
@@ -447,7 +448,6 @@ export function useBinResizedListener(): void {
           event,
           turned: swaps,
           size: newDimensions,
-          before,
         });
         return true;
       }
@@ -480,10 +480,13 @@ export function useBinResizedListener(): void {
         );
       };
 
+      // After a wait the bin has only its own change: the resize before left it
+      // alone. With no room for both, it goes with the other bins below.
+      let hasSize = true;
       if (now) {
-        // The bin has only its own change so far: the resize before left it alone.
         joinUndoStep(step, () => {
-          updateBinRef.current(binId, createBinSyncUpdate(inAxes(newDimensions)));
+          const size = createBinSyncUpdate(inAxes(newDimensions));
+          hasSize = isOk(updateBinRef.current(binId, size));
         });
       }
 
@@ -495,10 +498,12 @@ export function useBinResizedListener(): void {
         eligibility,
         allEligible,
       } = planSiblingCascade(
-        getBinsLinkedToDesign(layout.bins, linkedDesignId).filter((b) => b.id !== binId),
+        getBinsLinkedToDesign(layout.bins, linkedDesignId).filter(
+          (b) => b.id !== binId || !hasSize
+        ),
         newDimensions,
         layout,
-        before
+        footprints
       );
 
       if (siblingBins.length === 0) {
@@ -524,8 +529,8 @@ export function useBinResizedListener(): void {
       if (allEligible) {
         let refused = 0;
         joinUndoStep(step, () => {
-          for (const bin of resizeOrder(siblingBins, newDimensions, layout, before)) {
-            const size = acrossTurn(newDimensions, bin, before);
+          for (const bin of resizeOrder(siblingBins, newDimensions, layout, footprints)) {
+            const size = acrossTurn(newDimensions, bin, footprints);
             if (!isOk(updateBinRef.current(bin.id, createBinSyncUpdate(size)))) refused += 1;
           }
         });
@@ -557,8 +562,7 @@ export function useBinResizedListener(): void {
           saved.name,
           comparison,
           eligibility,
-          false,
-          before
+          false
         );
       }
       return true;

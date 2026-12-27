@@ -12,7 +12,7 @@ import { changeOrder } from '@/shared/utils/changeOrder';
 import { getBinsLinkedToDesign } from './linkageQueries';
 import { planSiblingCascade } from './linkingRules';
 import { acrossTurn, createBinSyncUpdate } from './syncOperations';
-import type { Footprints } from '../types';
+import type { Footprints } from './syncOperations';
 
 type Refusal = Extract<ValidationResult, { valid: false }>;
 
@@ -32,7 +32,7 @@ export function resizeOrder(
   bins: readonly Bin[],
   size: Size,
   layout: Layout,
-  before: Footprints = size
+  before: Footprints = [size]
 ): Bin[] {
   return changeOrder(
     bins.map((bin) => ({ bin, to: resized(bin, size, before) })),
@@ -124,7 +124,7 @@ export function resizeBlockedBySupport(
   layout: Layout,
   linkedDesignId: DesignId,
   size: Size,
-  designBefore: Footprints = size
+  designBefore: Footprints = [size]
 ): { bin: Bin; result: Refusal } | null {
   const before = standings(layout, linkedDesignId);
   const after = withLinkedSlantFacts(

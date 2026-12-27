@@ -8,9 +8,9 @@
 import type { Bin } from '@/core/types';
 import { gridUnits, heightUnits } from '@/core/types';
 import { isBinLocked } from '@/shared/utils/binLocation';
-import { isTurnedPlacement } from '@/shared/utils/placementTurn';
+import { hasDesignFootprint, isTurnedPlacement } from '@/shared/utils/placementTurn';
 import type { BinParams } from '@/features/bin-designer';
-import type { Footprint, Footprints, SyncableDimensions } from '../types';
+import type { SyncableDimensions } from '../types';
 
 // Dimension Extraction
 
@@ -36,20 +36,28 @@ export function extractDesignDimensions(params: BinParams): SyncableDimensions {
   };
 }
 
+export type Footprint = { readonly width: number; readonly depth: number };
+
+/** The footprints that a design has or had, the newest first. */
+export type Footprints = readonly Footprint[];
+
 export function turnedSize(size: SyncableDimensions): SyncableDimensions {
   return { ...size, width: size.depth, depth: size.width };
 }
 
-/** `size` across the axes when `placed` stands a quarter turn from `design`. */
+/** Whether a bin stands turned on the newest of a design's footprints that it stands on. */
+export function standsTurned(placed: Footprint, design: Footprints): boolean {
+  const standsOn = design.find((footprint) => hasDesignFootprint(placed, footprint));
+  return standsOn !== undefined && isTurnedPlacement(placed, standsOn);
+}
+
+/** `size` across the axes when `placed` stands a quarter turn from its design. */
 export function acrossTurn(
   size: SyncableDimensions,
   placed: Footprint,
   design: Footprints
 ): SyncableDimensions {
-  const isTurned = ([] as Footprint[])
-    .concat(design)
-    .some((footprint) => isTurnedPlacement(placed, footprint));
-  return isTurned ? turnedSize(size) : size;
+  return standsTurned(placed, design) ? turnedSize(size) : size;
 }
 
 /**

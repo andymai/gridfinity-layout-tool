@@ -75,11 +75,6 @@ export type LinkingEntryPoint = 'context-menu' | 'inspector' | 'custom-bins-pale
 
 // UI State Types
 
-export type Footprint = { readonly width: number; readonly depth: number };
-
-/** More than one while the bins of a design stand on different sizes of it. */
-export type Footprints = Footprint | readonly Footprint[];
-
 /** State for the sync dimensions dialog */
 export interface PendingSyncState {
   /** Bins to potentially sync */
@@ -94,8 +89,6 @@ export interface PendingSyncState {
   readonly eligibility: SyncEligibility[];
   /** True if selected bins have varying dimensions */
   readonly binsHaveVaryingDimensions: boolean;
-  /** The design's footprint before the resize that asks: it shows which bins stand turned. */
-  readonly designBefore?: Footprints;
 }
 
 /** State for the delete warning dialog */

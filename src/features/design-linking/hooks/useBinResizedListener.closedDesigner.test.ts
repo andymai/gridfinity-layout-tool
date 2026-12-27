@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { commandBus, createCqrsMutations } from '@/core/cqrs';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { binId, gridUnits, heightUnits } from '@/core/types';
-import type { DesignId } from '@/core/types';
+import type { Bin, DesignId } from '@/core/types';
 import {
   DEFAULT_BIN_PARAMS,
   DEFAULT_FLOOR_PATTERN_CONFIG,
@@ -26,6 +26,7 @@ import type { Cutout } from '@/shared/types/bin';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { SavedDesign } from '@/features/bin-designer/types';
 import { useLinkingStore } from '../store';
+import { useBinLinking } from './useBinLinking';
 import { useBinResizedListener } from './useBinResizedListener';
 import { useDesignSavedListener } from './useDesignSavedListener';
 
@@ -215,6 +216,121 @@ describe('a resize of a bin whose design the closed designer still holds', () =>
       { width, depth, height },
       { width: depth, depth: width, height },
     ]);
+  });
+
+  describe('a turned bin that missed a size of its design', () => {
+    const placed = (name: string, x: number, y: number, width: number, depth: number) =>
+      createTestBin({
+        id: binId(name),
+        x: gridUnits(x),
+        y: gridUnits(y),
+        width: gridUnits(width),
+        depth: gridUnits(depth),
+        height: heightUnits(3),
+        linkedDesignId: id,
+      });
+    const lay = (drawer: { width: number; depth: number }, bins: Bin[]): void =>
+      useLayoutStore.setState({
+        layout: createTestLayout({
+          drawer: {
+            width: gridUnits(drawer.width),
+            depth: gridUnits(drawer.depth),
+            height: heightUnits(20),
+          },
+          bins,
+        }),
+      });
+    const change = (name: string, from: typeof SIZE, to: Partial<typeof SIZE>): void => {
+      const next = { ...from, ...to };
+      const { updateBin } = createCqrsMutations(commandBus);
+      const { width, depth, height } = next;
+      const size = { width: gridUnits(width), depth: gridUnits(depth) };
+      expectOk(updateBin(binId(name), { ...size, height: heightUnits(height) }));
+      emitSyncEvent({
+        type: 'bin-resized',
+        binId: binId(name),
+        linkedDesignId: id,
+        newDimensions: next,
+        previousDimensions: from,
+      });
+    };
+    const footprints = () =>
+      useLayoutStore.getState().layout.bins.map((bin) => `${bin.width}x${bin.depth}`);
+    const prompt = () => useLinkingStore.getState().pendingSync;
+    const wide = { width: 3, depth: 1, height: 3 };
+
+    beforeEach(async () => {
+      expectOk(await DesignerStorage.updateDesignParams(id, { ...DEFAULT_BIN_PARAMS, ...wide }));
+      registerDesign(expectOk(await loadDesign(id)));
+      useDesignerStore.setState({ currentDesignId: null });
+    });
+
+    it('asks about it when it has no room for its own new height and the new side', async () => {
+      lay({ width: 8, depth: 3 }, [placed('a', 0, 0, 3, 1), placed('b', 6, 0, 1, 3)]);
+      const leave = openLayoutPage();
+
+      change('a', wide, { width: 4 });
+      change('b', { width: 1, depth: 3, height: 3 }, { height: 6 });
+      await settleDesignSaves();
+      await waitFor(() => expect(prompt()).not.toBeNull());
+
+      expect(expectOk(await loadDesign(id)).params).toMatchObject({ width: 4, height: 6 });
+      expect(prompt()?.eligibility).toEqual([
+        { binId: 'a', canSync: true },
+        { binId: 'b', canSync: false, blockReason: 'out_of_bounds' },
+      ]);
+      leave();
+    });
+
+    it('keeps its turn when a second resize comes before the prompt has an answer', async () => {
+      lay({ width: 8, depth: 6 }, [
+        placed('a', 0, 0, 3, 1),
+        placed('turned', 7, 0, 1, 3),
+        placed('edge', 4, 5, 3, 1),
+      ]);
+      const leave = openLayoutPage();
+
+      change('a', wide, { width: 4 });
+      createCqrsMutations(commandBus).updateBin(binId('edge'), { x: gridUnits(5) });
+      await waitFor(() => expect(prompt()?.comparison.design.width).toBe(4));
+      change('a', { ...wide, width: 4 }, { width: 5 });
+      await waitFor(() => expect(prompt()?.comparison.design.width).toBe(5));
+
+      expect(prompt()?.eligibility).toMatchObject([
+        { binId: 'turned', canSync: true },
+        { binId: 'edge', canSync: false },
+      ]);
+      const linking = renderHook(() => useBinLinking());
+      await act(() => linking.result.current.executeSyncFromDesign([binId('turned')], id));
+      expect(footprints()).toEqual(['5x1', '1x5', '3x1']);
+      linking.unmount();
+      leave();
+    });
+
+    it('keeps its turn when the design gets another side in the designer', async () => {
+      lay({ width: 8, depth: 8 }, [placed('upright', 0, 0, 3, 1), placed('turned', 7, 0, 1, 3)]);
+      openLayoutPage()();
+
+      const params = { ...DEFAULT_BIN_PARAMS, ...wide, width: 4 };
+      expectOk(await DesignerStorage.updateDesignParams(id, params));
+      registerDesign(expectOk(await loadDesign(id)));
+      const leave = openLayoutPage();
+
+      expect(footprints()).toEqual(['4x1', '1x4']);
+      leave();
+    });
+
+    it('does not turn an upright bin when both sides of the design change', async () => {
+      lay({ width: 8, depth: 8 }, [placed('upright', 0, 0, 3, 1)]);
+      const params = { ...DEFAULT_BIN_PARAMS, ...wide, width: 1, depth: 4 };
+      expectOk(await DesignerStorage.updateDesignParams(id, params));
+      registerDesign(expectOk(await loadDesign(id)));
+
+      const leave = openLayoutPage();
+
+      expect(footprints()).toEqual(['1x4']);
+      leave();
+    });
   });
 
   it('shows the name in the designer that the new size gave the design', async () => {
