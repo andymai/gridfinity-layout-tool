@@ -1,24 +1,40 @@
-apps/docs/concepts/print-bed-fit.md
-  s_1656c38c3f3630::t_7f2b27aca274a0 73-74
-src/features/whats-new/entries.ts
-  s_1656c38c3f3630::t_7f2b27aca274a0 23
-src/shell/layoutExport/buildLayoutManifest.ts
-  s_1656c38c3f3630::t_7f2b27aca274a0 37-38
 apps/docs/designer/special-bins.md
-  s_1656c38c3f3630::t_7f2b27aca274a0 27,72-73,115
-  s_1656c38c3f3630::t_19b4ccd73ffa32 116
+  s_37d1e98be2413d::t_03b44beac1bd9b 27,72-73,115
+  s_37d1e98be2413d::t_bd80f5a97557f5 116
+src/shell/layoutExport/buildLayoutManifest.ts
+  s_16e4c3aefa66e5::t_5b71d84a82c3da 37-38
+apps/docs/concepts/print-bed-fit.md
+  s_19c1e8547e0d4e::t_b60a144b6efea7 73-74
+src/features/whats-new/entries.ts
+  s_19c1e8547e0d4e::t_08166b5982d768 23
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.7",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "eb922a2fcf60cf7da8739138880baa228d0c2eb3",
   "prompts": {},
   "sessions": {
-    "s_1656c38c3f3630": {
+    "s_16e4c3aefa66e5": {
       "agent_id": {
         "tool": "claude",
-        "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
-        "model": "claude-fable-5-2"
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     }
