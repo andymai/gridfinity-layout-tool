@@ -73,6 +73,16 @@ describe('WebGLErrorBoundary', () => {
     expect(result.reason).toBe('context-failed');
   });
 
+  it('tells its owner when it falls back', () => {
+    const onFallback = vi.fn();
+    render(
+      <WebGLErrorBoundary onFallback={onFallback}>
+        <Thrower message="Error creating WebGL context." />
+      </WebGLErrorBoundary>
+    );
+    expect(onFallback).toHaveBeenCalled();
+  });
+
   it('captures the context error explicitly, since the boundary swallows it', () => {
     render(
       <WebGLErrorBoundary>

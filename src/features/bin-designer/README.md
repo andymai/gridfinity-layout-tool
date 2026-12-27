@@ -723,7 +723,11 @@ estimates), and the source file name.
     **no Retry** and flips `detectWebGL()` to unavailable so subsequent renders
     skip the canvas — re-mounting would just re-throw, which previously produced
     rapid error bursts. Recovery requires a page reload. Non-WebGL render errors
-    still bubble to `PanelErrorBoundary`'s generic retry UI.
+    still bubble to `PanelErrorBoundary`'s generic retry UI. `CutoutCanvas3D`
+    follows the same pattern: it renders `WebGLFallback` when `detectWebGL()`
+    is unavailable or its boundary catches a context error, and calls
+    `onWebGLUnavailable` so `CutoutWorkspace` hides the empty-board drawing
+    hint. The workspace header and close button stay usable.
 21. **Resizing can strand cutouts off-board** — the cutout workspace inspector
     now hosts the bin Width/Depth/Height controls (`BinSizeSection` wrapping the
     shared `DimensionsSection`), so the bin can be resized mid-edit. Cutouts are

@@ -7,6 +7,7 @@ import { WebGLFailureContext } from './webglFailureContext';
 
 interface Props {
   children: ReactNode;
+  onFallback?: () => void;
   fallback?: ReactNode;
 }
 
@@ -54,6 +55,7 @@ export class WebGLErrorBoundary extends Component<Props, State> {
       // captures once detection reads unavailable.
       captureException(error, { boundary: 'webgl' });
       markWebGLUnavailable(reason);
+      this.props.onFallback?.();
     }
   }
 

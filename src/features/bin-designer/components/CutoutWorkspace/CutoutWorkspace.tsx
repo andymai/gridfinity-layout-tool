@@ -58,6 +58,7 @@ import { CutoutQuickstartOverlay } from './CutoutQuickstartOverlay';
 import { RepeatSuggestion } from './RepeatSuggestion';
 import { useRepeatSuggestion } from '../../hooks/useRepeatSuggestion';
 import { useToastStore } from '@/core/store/toast';
+import { detectWebGL } from '@/shared/webgl';
 import { CutoutEmptyState } from '../panel/CutoutsSection/CutoutEmptyState';
 import { useCutoutQuickstart } from '../../hooks/useCutoutQuickstart';
 import { useGroupLevel } from '../../hooks/useGroupLevel';
@@ -302,6 +303,8 @@ export function CutoutWorkspace() {
 
   const [gridSize, setGridSize] = useState(0.5);
   const [fitCue, setFitCue] = useState<FitCue>(null);
+  const [webglAvailable, setWebglAvailable] = useState(() => detectWebGL().available);
+  const handleWebGLUnavailable = useCallback(() => setWebglAvailable(false), []);
   const setCutoutSplit = useDesignerStore((s) => s.setCutoutSplit);
   const addToast = useToastStore((s) => s.addToast);
   const { groupContext, handleGroup, handleUngroup } = useGroupLevel({
@@ -789,6 +792,7 @@ export function CutoutWorkspace() {
                 </div>
               )}
               {showsEmptyBoardHint(cutouts.length, mode) &&
+                webglAvailable &&
                 !photoDrop.dragging &&
                 !library.placing && (
                   <CutoutEmptyState
@@ -799,6 +803,7 @@ export function CutoutWorkspace() {
                 )}
               <ToolThicknessPrompt placement="chip" onFocusTools={(ids) => selectIds(ids, false)} />
               <CutoutCanvas3D
+                onWebGLUnavailable={handleWebGLUnavailable}
                 cutouts={cutouts}
                 binWidth={binWidth}
                 binDepth={binDepth}
