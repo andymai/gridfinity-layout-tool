@@ -10,6 +10,8 @@ import { createDefaultLayout, SHARED_PREVIEW_ID } from '@/core/constants';
 import * as shareApi from '@/core/api/share';
 import * as storage from '@/core/storage';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
+import { trackEvent } from '@/shared/analytics/posthog';
+import type * as PosthogModule from '@/shared/analytics/posthog';
 import { expectOk } from '@/test/testUtils';
 import type { LayoutLibrary, CloudShareInfo } from '@/core/types';
 import { gridUnits, heightUnits, layoutId } from '@/core/types';
@@ -30,6 +32,11 @@ vi.mock('@/core/api/share', () => ({
   deleteShare: vi.fn(),
   fetchShare: vi.fn(),
   reportShare: vi.fn(),
+}));
+
+vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
+  ...(await importOriginal<typeof PosthogModule>()),
+  trackEvent: vi.fn(),
 }));
 
 // Mock clipboard
@@ -203,6 +210,9 @@ describe('useCloudShare', () => {
       expect(result.current.error).not.toBeNull();
       expect(result.current.error?.code).toBe('API_RATE_LIMITED');
       expect(mockAnnounce).toHaveBeenCalledWith(expect.stringContaining('failed'));
+      expect(trackEvent).toHaveBeenCalledExactlyOnceWith('ui.shareFailed', {
+        error: expect.stringMatching(/^API_RATE_LIMITED: ./),
+      });
     });
 
     it('refuses a share whose linked design names a missing mesh file, saying why', async () => {

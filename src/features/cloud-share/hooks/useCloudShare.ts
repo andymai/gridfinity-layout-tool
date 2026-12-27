@@ -197,7 +197,7 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
   const handleError = useCallback(
     (err: ApiError | StorageError) => {
       const message = shareErrorMessage(err, t);
-      trackEvent('ui.shareFailed', { layoutId: '', error: `${err.code}: ${message}` });
+      trackEvent('ui.shareFailed', { error: `${err.code}: ${message}` });
       showError(message, err.code, 'retryAfter' in err ? err.retryAfter : undefined);
     },
     [showError, t]
