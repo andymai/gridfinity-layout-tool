@@ -1,9 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { ComponentProps } from 'react';
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import type { Cutout } from '@/features/bin-designer/types';
 import { mountScene, type MountedScene } from '@/test/mountScene';
 import { SceneContent } from './SceneContent';
+import {
+  STROKE_WIDTH_DEFAULT_PX,
+  STROKE_WIDTH_GROUPED_PX,
+  STROKE_WIDTH_SELECTED_PX,
+} from './constants';
 
 type SceneProps = ComponentProps<typeof SceneContent>;
 
@@ -70,6 +75,37 @@ const sizes = ({ state }: MountedScene): number[][] => {
     if (box) found.push([...box.min.toArray(), ...box.max.toArray()]);
   });
   return found;
+};
+
+/** The thickness of the outline of each shape, in mm on the board. */
+const outlines = ({ state }: MountedScene): unknown[] => {
+  const found: unknown[] = [];
+  state().scene.traverse((object) => {
+    const { material } = object as Partial<THREE.Mesh>;
+    if (!(material instanceof THREE.ShaderMaterial)) return;
+    if ('u_strokeWidth' in material.uniforms) found.push(material.uniforms.u_strokeWidth.value);
+  });
+  return found;
+};
+
+const group = (groupOp: Cutout['groupOp']): Cutout[] => [
+  { ...rectangle, groupId: 'g', groupOp },
+  { ...rectangle, id: 'b', shape: 'circle', x: 40, width: 30, groupId: 'g', groupOp },
+];
+const repeated: Cutout = {
+  ...rectangle,
+  width: 10,
+  array: {
+    mode: 'grid',
+    cols: 2,
+    rows: 1,
+    pitchX: 15,
+    pitchY: 15,
+    count: 1,
+    radius: 10,
+    startAngle: 0,
+    rotateToCenter: false,
+  },
 };
 
 describe('SceneContent', () => {
@@ -139,6 +175,37 @@ describe('SceneContent', () => {
       expect(sizes(mounted)).toEqual(after);
     });
   });
+
+  // A union member is a fill and a stroke. A subtract member is a stroke only.
+  it.each<[string, Cutout[], number, number]>([
+    ['a loose shape', [rectangle], 1, STROKE_WIDTH_DEFAULT_PX],
+    ['a repeated shape', [repeated], 2, STROKE_WIDTH_DEFAULT_PX],
+    ['a union group', group('union'), 4, STROKE_WIDTH_GROUPED_PX],
+    ['a subtract group', group('subtract'), 2, STROKE_WIDTH_GROUPED_PX],
+  ])(
+    'keeps the outline of %s as thick on the screen after a change of zoom',
+    async (_shape, cutouts, count, px) => {
+      const at = (externalZoom: number, selection: ReadonlySet<string> = new Set()) => (
+        <SceneContent
+          {...empty}
+          cutouts={cutouts}
+          selection={selection}
+          externalZoom={externalZoom}
+        />
+      );
+      const thick = (mm: number) => Array<number>(count).fill(mm);
+      const mounted = await mountScene(at(2));
+      expect(outlines(mounted)).toEqual(thick(px / 2));
+
+      await mounted.render(at(8));
+      expect(outlines(mounted)).toEqual(thick(px / 8));
+
+      const all = new Set(cutouts.map((cutout) => cutout.id));
+      await mounted.render(at(8, all));
+      await mounted.render(at(2, all));
+      expect(outlines(mounted)).toEqual(thick(STROKE_WIDTH_SELECTED_PX / 2));
+    }
+  );
 
   it('hands a new zoom to the snapping at once', async () => {
     const zoomRef = { current: 0 };

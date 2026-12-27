@@ -46,6 +46,7 @@ interface CutoutShapeMeshProps {
   readonly isDragging: boolean;
   readonly previewOverrides?: Partial<Cutout>;
   readonly binColor: string;
+  readonly zoom: number;
   readonly renderMode?: ShapeRenderMode;
   readonly onSelect: (id: string, additive: boolean) => void;
   readonly onDoubleClick?: (id: string) => void;
@@ -139,6 +140,7 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
   isDragging,
   previewOverrides,
   binColor,
+  zoom,
   renderMode = 'normal',
   onSelect,
   onDoubleClick,
@@ -161,8 +163,7 @@ const SDFShapeMesh = memo(function SDFShapeMesh({
     onDragStart,
     onDoubleClick,
   });
-  const { camera, invalidate } = useThree();
-  const zoom = camera.zoom;
+  const invalidate = useThree((state) => state.invalidate);
 
   // Merge preview overrides for live feedback during drag/resize
   const effective = useMemo(

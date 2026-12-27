@@ -201,6 +201,7 @@ export function SceneContent({
                 isDragging={isDragging && selection.has(cutout.id)}
                 previewOverride={preview.get(cutout.id)}
                 binColor={surfaceColorFor(cutout)}
+                zoom={zoom}
                 onSelect={onSelectCutout}
                 onDoubleClick={onDoubleClickCutout}
                 onDragStart={memoizedDragStart}
@@ -217,6 +218,7 @@ export function SceneContent({
               isDragging={isDragging && selection.has(cutout.id)}
               previewOverrides={preview.get(cutout.id)}
               binColor={surfaceColorFor(cutout)}
+              zoom={zoom}
               onSelect={onSelectCutout}
               onDoubleClick={onDoubleClickCutout}
               onDragStart={memoizedDragStart}
@@ -267,6 +269,7 @@ export function SceneContent({
                   isGrouped={true}
                   isDragging={isDragging && selection.has(cutout.id)}
                   binColor={surfaceColorFor(cutout)}
+                  zoom={zoom}
                   renderMode="fill"
                   onSelect={(_id, additive) => onSelectCutout(cutout.id, additive)}
                   onDoubleClick={() => onDoubleClickCutout(cutout.id)}
@@ -288,6 +291,7 @@ export function SceneContent({
                   isGrouped={true}
                   isDragging={isDragging && selection.has(cutout.id)}
                   binColor={surfaceColorFor(cutout)}
+                  zoom={zoom}
                   renderMode="stroke"
                   onSelect={(_id, additive) => onSelectCutout(cutout.id, additive)}
                   onDoubleClick={() => onDoubleClickCutout(cutout.id)}
@@ -324,6 +328,7 @@ export function SceneContent({
                   isGrouped={true}
                   isDragging={isDragging && selection.has(cutout.id)}
                   binColor={surfaceColorFor(cutout)}
+                  zoom={zoom}
                   renderMode="stroke"
                   onSelect={(_id, additive) => onSelectCutout(cutout.id, additive)}
                   onDoubleClick={() => onDoubleClickCutout(cutout.id)}

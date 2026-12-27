@@ -27,6 +27,7 @@ const shapeMesh = (shape: Cutout['shape'], isDragging = false) => (
     isGrouped={false}
     isDragging={isDragging}
     binColor="#d4d8dc"
+    zoom={1}
     onSelect={vi.fn()}
   />
 );
