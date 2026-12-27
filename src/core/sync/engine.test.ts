@@ -406,16 +406,17 @@ describe('push: 409 conflict', () => {
     interface Account {
       /** The baseplates of the manifest; null for a manifest that cannot be read. */
       baseplates?: Record<string, object> | null;
+      layouts?: Record<string, object>;
       layoutTime?: number;
     }
 
-    const serve = ({ baseplates = {}, layoutTime = 9000 }: Account = {}): void => {
+    const serve = ({ baseplates = {}, layouts = {}, layoutTime = 9000 }: Account = {}): void => {
       const layout = { activeBaseplateId: 'bp-1' };
       fetchMock.mockImplementation(async (url: string) => {
         if (url === '/api/sync/manifest') {
           return baseplates === null
             ? new Response(null, { status: 503 })
-            : Response.json({ baseplates, layouts: {}, indexUpdatedAt: 1000 });
+            : Response.json({ baseplates, layouts, indexUpdatedAt: 1000 });
         }
         return url.startsWith('/api/sync/baseplates/')
           ? Response.json({ envelope: { baseplate: { v: 2 }, modifiedAt: 800, schemaVersion: 1 } })
@@ -452,6 +453,15 @@ describe('push: 409 conflict', () => {
 
       expect(await conflict({ baseplates })).toMatchObject(taken);
       expect(layoutsAdapter.applyRemote).toHaveBeenCalledOnce();
+    });
+
+    it('does not bring back a layout that was deleted after the copy of the answer', async () => {
+      const layouts = { 'lay-1': { modifiedAt: 9500, deletedAt: 9500 } };
+
+      expect(await conflict({ layouts })).toEqual([]);
+      expect(layoutsAdapter.applyRemoteDelete).toHaveBeenCalledOnce();
+      expect(await layoutsAdapter.get('lay-1')).toBeNull();
+      expect(await outboxGetAll()).toEqual([]);
     });
 
     it.each([
@@ -557,6 +567,22 @@ describe('push: 409 conflict', () => {
         lastError: { kind: 'baseplates', isDeviceFull: false },
       });
     });
+  });
+
+  it('does not bring back an item that is deleted here during the push', async () => {
+    const stored = { layout: { v: 99 }, modifiedAt: 2000, schemaVersion: 1 };
+    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+      if (init.method === 'DELETE') return new Response(null, { status: 200 });
+      layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 3000 });
+      return Response.json({ stored }, { status: 409 });
+    });
+    engine.start(adapters);
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await flush();
+    expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
+    expect(await outboxGetAll()).toEqual([]);
   });
 
   it('keeps the entry of a later save that the push did not carry, and sends it again', async () => {

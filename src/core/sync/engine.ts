@@ -406,7 +406,14 @@ async function handleConflict(
     const payload = stored[PAYLOAD_KEY[kind]];
     if (payload !== undefined) {
       const waits = await waitsForBaseplate(s.adapters, kind, payload);
+      // It was here when the push read it, so it was deleted since: on this
+      // device, or by the pull that looked for the baseplate.
+      const isDeleted = (await adapter.get(entry.id)) === null;
       if (stopped(s)) return;
+      if (isDeleted) {
+        await markPushSucceeded(entry, entry.modifiedAt);
+        return;
+      }
       // A later pull brings this copy together with its baseplate, but it skips
       // a copy with the time of the one here. Only this entry can bring that one,
       // so it must not run out of attempts.
