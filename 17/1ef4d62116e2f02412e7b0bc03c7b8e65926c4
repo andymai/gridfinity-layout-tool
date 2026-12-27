@@ -1,0 +1,87 @@
+.claude/skills/feature-slices/SKILL.md
+  s_16e4c3aefa66e5::t_32b9060d4cf644 21,36
+.claude/skills/i18n-changes/SKILL.md
+  s_16e4c3aefa66e5::t_1a327392e27bfb 3,18
+.gitignore
+  s_16e4c3aefa66e5::t_c6477c2e0fb1d2 40-41
+docs/design/sliding-tray.md
+  s_16e4c3aefa66e5::t_76fff3fbf782d5 47-60
+src/features/baseplate/README.md
+  s_16e4c3aefa66e5::t_e68f39b7ea7f9e 39
+src/features/baseplate/components/BaseplatePanel/BaseSection.tsx
+  s_16e4c3aefa66e5::t_0b6259c9f2813e 690-691
+src/features/baseplate/hooks/generationTriggers.ts
+  s_16e4c3aefa66e5::t_485dd5d361b77b 126-128
+src/features/baseplate/utils/splitPlanner.test.ts
+  s_16e4c3aefa66e5::t_d615c528cd40dd 1120
+src/features/bin-inspector/README.md
+  s_16e4c3aefa66e5::t_160c40d4d918f5 31-32
+src/features/community/README.md
+  s_16e4c3aefa66e5::t_10a0cb44a8cd6d 204
+src/features/community/components/CommunityGalleryTab/shelfData.ts
+  s_16e4c3aefa66e5::t_a7a449e45ce4c3 14
+src/features/generation/worker/generators/binGenerator.scenario.split-export.test.ts
+  s_16e4c3aefa66e5::t_d355f9e0e53818 231-233,280,283
+src/features/generation/worker/generators/boxBuilder.test.ts
+  s_16e4c3aefa66e5::t_51d5a0681bc4af 209-210
+src/features/generation/worker/generators/insertBuilder.ts
+  s_16e4c3aefa66e5::t_ddaf0811be9478 122
+src/features/generation/worker/generators/labelSocketCutter.ts
+  s_16e4c3aefa66e5::t_ed2ca2dfc94b35 114
+src/features/generation/worker/generators/lidGenerator.scenario.test.ts
+  s_16e4c3aefa66e5::t_fa343555602995 568,638-640
+src/features/generation/worker/generators/lidProfile.ts
+  s_16e4c3aefa66e5::t_2f6dca6294e842 121-123
+src/features/generation/worker/generators/lipSupportUnderLid.kernel.test.ts
+  s_16e4c3aefa66e5::t_0afd175c335ab9 2
+src/features/generation/worker/generators/retentionMagnetPadMerge.test.ts
+  s_16e4c3aefa66e5::t_cba4bd48a94f9d 4,8-10
+src/features/generation/worker/generators/scenarios/scoopMultiSide.ts
+  s_16e4c3aefa66e5::t_02db94d2e6d00a 9-13,15-17,62-64
+src/features/generation/worker/generators/slottedLipPocket.kernel.test.ts
+  s_16e4c3aefa66e5::t_c3651ef123f0ab 5
+src/features/generation/worker/generators/splitBinBuilder.ts
+  s_16e4c3aefa66e5::t_1935d35200a0e1 210-212
+src/features/print-export/README.md
+  s_16e4c3aefa66e5::t_b09434e903d98e 9-11,24,28-33
+src/shared/analytics/posthog/errorFilters.ts
+  s_bcf8548eff3923::t_96f4410a891fe7 247-248
+src/shared/constants/lidKeepout.test.ts
+  s_16e4c3aefa66e5::t_661d159d10c308 29
+src/shared/printSettings/standardBinVolume.test.ts
+  s_16e4c3aefa66e5::t_cd75e93c08032c 16
+src/shared/spacemouse/cameraCommands.test.ts
+  s_16e4c3aefa66e5::t_a23c82dba0d8ba 241-242,259,302-303,325-326
+src/shared/spacemouse/constants.ts
+  s_16e4c3aefa66e5::t_213c50e9b9000a 43-45
+src/shared/types/bin.ts
+  s_16e4c3aefa66e5::t_70b9245f60da03 464
+src/shared/utils/lidInputs.ts
+  s_16e4c3aefa66e5::t_36afeed852d161 141-143,537
+src/test/README.md
+  s_16e4c3aefa66e5::t_7b6e2fd4b0ddca 76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "171ef4d62116e2f02412e7b0bc03c7b8e65926c4",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
