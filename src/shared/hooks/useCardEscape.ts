@@ -14,7 +14,18 @@ export function useCardEscape(onEscape: () => void): void {
       e.stopPropagation();
       onEscape();
     };
+    // Listeners on one target run in the order they were added, so a panel that
+    // opened after the card would get the key after it.
+    const goLast = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      document.removeEventListener('keydown', handleKeyDown);
+      document.addEventListener('keydown', handleKeyDown);
+    };
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', goLast, true);
+    return () => {
+      window.removeEventListener('keydown', goLast, true);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [onEscape]);
 }
