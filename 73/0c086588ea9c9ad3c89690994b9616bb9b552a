@@ -35,6 +35,8 @@ src/features/bin-designer/components/panel/CutoutsSection/roundDilation.test.ts
   s_be889b4b0a110f::t_ee29c4ef8cabb0 1-37,47-78,80-125,137-138
 apps/docs/cutouts/basics.md
   s_be889b4b0a110f::t_6ab95d89990a9a 91-92
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SmartGuides3D.tsx
+  s_0cdb0d9d5c1db8::t_1714678692e5e3 27
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -42,6 +44,38 @@ apps/docs/cutouts/basics.md
   "base_commit_sha": "730c086588ea9c9ad3c89690994b9616bb9b552a",
   "prompts": {},
   "sessions": {
+    "s_044f3da04bc450": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_be889b4b0a110f": {
       "agent_id": {
         "tool": "claude",
