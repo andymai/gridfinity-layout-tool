@@ -3,7 +3,7 @@ import type { CutoutLibraryItem } from '@/features/bin-designer/library/libraryT
 
 const mocks = vi.hoisted(() => ({
   stored: new Map<string, string>(),
-  renders: [] as Array<{ resolve: (url: string) => void; id: string }>,
+  renders: [] as Array<{ resolve: (outcome: string | symbol | null) => void; id: string }>,
   files: new Set<string>(),
   arrive: null as null | ((hash: string) => void),
   status: 'idle',
@@ -38,7 +38,7 @@ vi.mock('@/features/bin-designer/library/CutoutLibraryService', () => ({
 }));
 vi.mock('@/features/bin-designer/utils/thumbnailRegenerator', () => ({
   regenerateThumbnail: (params: { cutouts: Array<{ label: string }> }) =>
-    new Promise<string>((resolve) => mocks.renders.push({ resolve, id: params.cutouts[0].label })),
+    new Promise((resolve) => mocks.renders.push({ resolve, id: params.cutouts[0].label })),
 }));
 
 const item = (id: string): CutoutLibraryItem => ({
@@ -152,6 +152,26 @@ describe('requestThumbnail', () => {
     expect(readyA).toHaveBeenCalledWith('data:a');
     expect(mocks.renders.map((r) => r.id)).toEqual(['a', 'c']);
     expect(mocks.stored.get('a')).toBe('data:a');
+  });
+
+  it('draws an item again when the editor stopped it, but not when it cannot be drawn', async () => {
+    const { requestThumbnail } = await import('./thumbnailQueue');
+    const { PREEMPTED_BY_EDITOR } = await import('@/features/bin-designer/utils/editorIdle');
+    const onReady = vi.fn();
+    requestThumbnail(item('a'), onReady);
+    await settle();
+    mocks.renders[0].resolve(PREEMPTED_BY_EDITOR);
+    await settle();
+    expect(mocks.renders.map((r) => r.id)).toEqual(['a', 'a']);
+
+    mocks.status = 'generating';
+    mocks.renders[1].resolve(null);
+    await settle();
+    mocks.status = 'idle';
+    for (const listener of mocks.statusListeners) listener({ generation: { status: 'idle' } });
+    await settle();
+    expect(mocks.renders).toHaveLength(2);
+    expect(onReady).not.toHaveBeenCalled();
   });
 
   it('drops a job nothing waits for any more', async () => {

@@ -52,6 +52,9 @@ describe('DesignListDialog', () => {
     // Set up the mock for listDesigns
     const DesignerStorage = await import('@/features/bin-designer/storage/DesignerStorage');
     vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(ok(mockDesigns));
+    vi.mocked(DesignerStorage.loadDesign).mockImplementation((id) =>
+      Promise.resolve(ok({ ...mockDesigns[0], id }))
+    );
     vi.mocked(DesignerStorage.deleteDesign).mockResolvedValue(ok(undefined));
     vi.mocked(DesignerStorage.duplicateDesign).mockResolvedValue(
       ok({ ...mockDesigns[0], id: designId('design-3'), name: 'Copy of Tool Holder' })

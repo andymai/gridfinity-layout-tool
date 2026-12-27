@@ -878,6 +878,25 @@ describe('POST /api/community (publish)', () => {
     );
   });
 
+  it('removes the thumbnails when the mesh upload fails', async () => {
+    mocks.put.mockImplementation(async (path: string) => {
+      if (path.startsWith('community/meshes/')) throw new Error('blob store down');
+      return { url: `https://blob.test/${path}` };
+    });
+
+    const res = await handle({ body: publishBody({ thumbnails: [webpBase64(), webpBase64()] }) });
+
+    expect(res._status).toBe(500);
+    const thumbUrls = mocks.put.mock.calls
+      .map((call) => call[0] as string)
+      .filter((path) => path.startsWith('community/thumbs/'))
+      .map((path) => `https://blob.test/${path}`);
+    expect(thumbUrls).toHaveLength(2);
+    expect(mocks.del.mock.calls.flat(2)).toEqual(thumbUrls);
+    expect(designBlobCalls()).toEqual([]);
+    expect(await fake.smembers(communityPublishedKey('user-1'))).toEqual([]);
+  });
+
   it('rolls back uploaded assets when the record blob write itself fails', async () => {
     mocks.put.mockImplementation(async (path: string) => {
       if (path.startsWith('community/designs/')) throw new Error('blob store down');
