@@ -154,7 +154,8 @@ interface SavedEntry {
   readonly id: string;
   /**
    * `library` when the save brings a folder of its own, as a pulled layout
-   * does. That folder can be one that has not arrived yet.
+   * does. That folder can be one that has not arrived yet. When storage already
+   * holds that save, another tab pulled it first, and its folder counts.
    */
   readonly folderFrom: 'stored' | 'library';
 }
@@ -184,11 +185,12 @@ function withStoredEntries(
   const entries = library.entries.map((entry) => {
     const storedEntry = storedById.get(entry.id);
     if (!storedEntry) return entry;
-    if (entry.id === saved?.id) {
-      return saved.folderFrom === 'stored' ? inFolderOf(entry, storedEntry) : entry;
-    }
-    if (storedEntry.modifiedAt > entry.modifiedAt) return storedEntry;
-    return storedEntry.modifiedAt === entry.modifiedAt ? inFolderOf(entry, storedEntry) : entry;
+    const own = entry.id === saved?.id;
+    if (!own && storedEntry.modifiedAt > entry.modifiedAt) return storedEntry;
+    const sameSave = storedEntry.modifiedAt === entry.modifiedAt;
+    return sameSave || (own && saved.folderFrom === 'stored')
+      ? inFolderOf(entry, storedEntry)
+      : entry;
   });
   const known = new Set(library.entries.map((entry) => entry.id));
   const onlyStored = stored.entries.filter((entry) => !known.has(entry.id));

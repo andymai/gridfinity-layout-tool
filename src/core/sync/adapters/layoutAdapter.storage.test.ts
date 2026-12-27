@@ -183,6 +183,29 @@ describe('layoutAdapter beside a save in another tab', () => {
     }
   });
 
+  it('leaves a layout in the parent folder when the other tab pulled the same save first', async () => {
+    await fileInNestedFolder();
+    const pulled = createdAt() + 1000;
+    const inOtherTab: LayoutLibrary = {
+      ...library,
+      folders: [folder('folder_1_a', null)],
+      entries: library.entries.map((entry) =>
+        entry.id === other ? { ...entry, modifiedAt: pulled, folderId: 'folder_1_a' } : entry
+      ),
+    };
+    expectOk(await saveLibrary(inOtherTab));
+
+    await layoutAdapter.applyRemote({
+      id: other,
+      payload: { ...named('Shelf'), folderId: 'folder_2_b' },
+      modifiedAt: pulled,
+      schemaVersion: LAYOUT_SCHEMA_VERSION,
+    });
+
+    expect(entryIn(await loadLibraryAsync(), other)?.folderId).toBe('folder_1_a');
+    expect(entryIn(useLibraryStore.getState().library, other)?.folderId).toBe('folder_1_a');
+  });
+
   it('keeps the folder that a pulled layout names before that folder arrives', async () => {
     await fileInNestedFolder();
 
