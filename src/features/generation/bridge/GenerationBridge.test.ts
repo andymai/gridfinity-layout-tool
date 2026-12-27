@@ -2081,7 +2081,10 @@ describe('GenerationBridge', () => {
       const preview = bridge.generateImmediate(EDITED).catch((e: unknown) => e);
       await vi.advanceTimersByTimeAsync(200_000);
 
-      expect(await preview).toMatchObject({ message: expect.stringContaining('timed out') });
+      expect(await preview).toMatchObject({
+        code: 'TIMEOUT',
+        message: expect.stringContaining('timed out'),
+      });
       expect(workersCreated).toBe(2);
       expect(requests(getWorker(), 'GENERATE')).toHaveLength(0);
     });

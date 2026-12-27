@@ -125,9 +125,6 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
         if (response.requestId === ctx.warmRequestId) ctx.warmRequestId = null;
         break;
 
-      case 'CLEANUP_DONE':
-        break;
-
       case 'ESTIMATE_RESULT':
         ctx.pendingEstimates.get(response.requestId)?.(response.predictedMs);
         break;

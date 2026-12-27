@@ -59,7 +59,9 @@ export function compactKey(key: string): string {
 /**
  * Build a versioned, pipe-delimited cache key.
  *
- * Numbers are quantized to avoid float drift; all segments are stringified.
+ * Numbers are quantized to avoid float drift; all segments are stringified. A
+ * pipe inside a segment is escaped, since a segment can be a key itself: two
+ * different lists of segments never give the same key.
  *
  * @example
  * buildCacheKey('v1', 'socket', 2, 3, true) → 'v1|socket|2|3|true'
@@ -68,8 +70,8 @@ export function buildCacheKey(
   version: string,
   ...segments: Array<string | number | boolean>
 ): string {
-  return [
-    version,
-    ...segments.map((s) => (typeof s === 'number' ? String(quantize(s)) : String(s))),
-  ].join('|');
+  return [version, ...segments]
+    .map((s) => (typeof s === 'number' ? String(quantize(s)) : String(s)))
+    .map((s) => s.replace(/[\\|]/g, '\\$&'))
+    .join('|');
 }

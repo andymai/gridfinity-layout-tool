@@ -1,1 +1,1 @@
-export { BackgroundMountBoundary } from './BackgroundMountBoundary';
+export { BackgroundMountBoundary, DialogMountBoundary } from './BackgroundMountBoundary';

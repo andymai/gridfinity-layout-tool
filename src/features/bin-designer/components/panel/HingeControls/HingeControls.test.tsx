@@ -6,7 +6,7 @@ import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
-import type { BinParams, LidHingeConfig } from '@/features/bin-designer/types';
+import type { BinParams, LidGripConfig, LidHingeConfig } from '@/features/bin-designer/types';
 
 /**
  * Rendered against the REAL hook rather than a hand-built props object, for the
@@ -19,7 +19,11 @@ import type { BinParams, LidHingeConfig } from '@/features/bin-designer/types';
  * never used a hinge actually carries (see `LidConfig.hinge`), so the component
  * has to render from the resolved fallback rather than a stored object.
  */
-function renderControls(hinge?: Partial<LidHingeConfig>, over: Partial<BinParams> = {}) {
+function renderControls(
+  hinge?: Partial<LidHingeConfig>,
+  over: Partial<BinParams> = {},
+  grip: Partial<LidGripConfig> = {}
+) {
   useDesignerStore.setState({
     params: {
       ...DEFAULT_BIN_PARAMS,
@@ -30,6 +34,7 @@ function renderControls(hinge?: Partial<LidHingeConfig>, over: Partial<BinParams
         ...DEFAULT_BIN_PARAMS.lid,
         enabled: true,
         attachment: 'hinge',
+        grip: { ...DEFAULT_BIN_PARAMS.lid.grip, ...grip },
         ...(hinge ? { hinge: { ...DEFAULT_LID_HINGE_CONFIG, ...hinge } } : {}),
       },
     },
@@ -60,6 +65,37 @@ describe('HingeControls', () => {
     renderControls();
     fireEvent.click(screen.getByRole('radio', { name: 'Left' }));
     expect(useDesignerStore.getState().params.lid.hinge?.side).toBe('left');
+  });
+
+  it('moves a grip that sits only on the free edge along with the hinge', () => {
+    const lift = { front: true, back: false, left: false, right: false };
+    renderControls(
+      { side: 'back' },
+      {},
+      { mode: 'scallop', binDip: true, coverage: 70, sides: lift }
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Front' }));
+    const { lid } = useDesignerStore.getState().params;
+    expect(lid.hinge?.side).toBe('front');
+    expect(lid.grip).toEqual({
+      ...DEFAULT_BIN_PARAMS.lid.grip,
+      mode: 'scallop',
+      binDip: true,
+      coverage: 70,
+      sides: { front: false, back: true, left: false, right: false },
+    });
+  });
+
+  it.each([
+    ['more walls than the free edge', { front: true, back: false, left: true, right: false }],
+    ['a wall beside the hinge', { front: false, back: false, left: true, right: false }],
+    ['no wall', { front: false, back: false, left: false, right: false }],
+  ])('leaves a grip on %s where the user put it', (_, sides) => {
+    renderControls({ side: 'back' }, {}, { mode: 'chamfer', sides });
+    fireEvent.click(screen.getByRole('radio', { name: 'Front' }));
+    const { lid } = useDesignerStore.getState().params;
+    expect(lid.hinge?.side).toBe('front');
+    expect(lid.grip.sides).toEqual(sides);
   });
 
   it('writes the chosen catch through to the design', () => {
