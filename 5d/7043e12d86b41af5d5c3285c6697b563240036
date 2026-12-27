@@ -1,0 +1,25 @@
+src/features/bin-designer/storage/DesignerStorage.test.ts
+  s_16e4c3aefa66e5::t_d04a1ea66220c7 40-41,720-752
+src/features/bin-designer/storage/DesignerStorage.ts
+  s_16e4c3aefa66e5::t_2b148d9c07b5ff 41,340-358,398-419
+src/features/bin-designer/storage/announceDesign.ts
+  s_16e4c3aefa66e5::t_17626b9ad83080 1-2,7,19-30
+src/features/bin-designer/storage/branchFromVersion.test.ts
+  s_16e4c3aefa66e5::t_c1030e71340f0b 9,61-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5d7043e12d86b41af5d5c3285c6697b563240036",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
