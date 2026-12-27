@@ -1,0 +1,26 @@
+src/features/generation/bridge/bridgeGeneration.ts
+  s_bcf8548eff3923::t_79070a80dcf956 24,45-46,274-277,282-283,291-296
+src/features/generation/worker/handlers/workerContext.ts
+  s_bcf8548eff3923::t_79070a80dcf956 177-178,196-197,199-203,212-215,226,233-237,239-256,704
+src/features/generation/bridge/GenerationBridge.test.ts
+  s_bcf8548eff3923::t_79070a80dcf956 2395-2410
+  s_bcf8548eff3923::t_bcc219af11072a 2351-2394,2411-2414
+src/features/generation/worker/handlers/workerContext.test.ts
+  s_bcf8548eff3923::t_0f7dd6178b56b8 590-632
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9b809401d423271f9022ec3a7231dfeb8fa750f4",
+  "prompts": {},
+  "sessions": {
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
