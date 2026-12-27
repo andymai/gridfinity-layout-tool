@@ -39,256 +39,41 @@
  *    feature inherits this sweep the moment it has a scenario.
  *
  * Scope is `BIN_FEATURE_BUILDERS` — the keys reachable through the builder
- * protocol. The caches that key themselves outside it (the shell, the socket,
- * the two pattern compounds, the text solids, the baseplate) are NOT covered
- * here and still need their own tests; `wallPatternBuilder.cache.test.ts` is
- * the example to follow.
+ * protocol. Three caches that key themselves outside it have their own sweep:
+ * the shell and the socket in `wholeBinCacheKeys.test.ts` (on main only, so run
+ * it by hand after a change to either key), and the baseplate slab in
+ * `baseplateCaches.sweep.test.ts`. The two pattern compounds and the text
+ * solids are NOT covered and still need their own tests;
+ * `wallPatternBuilder.cache.test.ts` is the example to follow.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { box, mesh } from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import { IMPLICATION_RULES } from '@/shared/constraints';
 import { loadTestFonts } from '@/test/loadTestFonts';
 import type { BinParams } from '@/shared/types/bin';
-import { initBrepjs, getGenerateBin } from '../__kernel-tests__/wasmInit';
-import { meshVolume } from '../__kernel-tests__/meshAssertions';
+import { initBrepjs } from '../__kernel-tests__/wasmInit';
 import { clearAllCaches } from '../shapeCache';
 import { ALL_SCENARIOS } from '../scenarios';
 import { createInitialContext } from './context';
 import { BIN_FEATURE_BUILDERS } from './featureComposition';
 import type { FeatureBuilder } from './featureBuilder';
 import { FeatureTag } from '../featureTags';
+import {
+  binVolume,
+  getAt,
+  leafPaths,
+  perturbationFor,
+  recordingProxy,
+  servesStaleBin,
+  setAt,
+  settle,
+} from './cacheKeySweep';
 
 /** Scenarios swept per builder. Two is enough to reach both branches of the
  *  gates that vary by bin (lipped/lipless, rectangular/polygon) without paying
  *  for all 515. */
 const FIXTURES_PER_BUILDER = 2;
-
-// ─── Perturbations ───────────────────────────────────────────────────────────
-
-/**
- * How to move each parameter to a different, still-valid value.
- *
- * Booleans, numbers and nulls are handled generically. Everything else needs
- * an entry, keyed by dotted path: a union member has no derivable alternative,
- * and guessing one fabricates a state the designer cannot produce.
- *
- * `false` means "this leaf cannot change generated geometry" — colours,
- * authoring-only bookkeeping — and skips it. A function receives the current
- * value, which is how arrays are moved without hard-coding a length.
- */
-/** Union-typed numbers inside an array element, which an increment invalidates. */
-const CONSTRAINED_ELEMENT_FIELDS = new Set(['rotation']);
-
-/**
- * Move every dimension of an array's first element at once.
- *
- * `leafPaths` stops at arrays, so a path inside an element is never a candidate
- * of its own and a per-field perturbation would only ever move the one field
- * someone hard-coded. Moving all of them means a key that serializes a SUBSET
- * of an element's fields is still caught the moment the build reads one it left
- * out — at the cost of naming the array rather than the field.
- */
-function bumpEveryNumber(list: unknown): unknown {
-  const items = list as Array<Record<string, unknown>>;
-  const first = items[0];
-  if (!first) return items;
-  const bumped: Record<string, unknown> = { ...first };
-  for (const [key, value] of Object.entries(first)) {
-    if (typeof value === 'number' && !CONSTRAINED_ELEMENT_FIELDS.has(key)) bumped[key] = value + 2;
-  }
-  return [bumped, ...items.slice(1)];
-}
-
-const PERTURBATIONS: Record<string, unknown> = {
-  // Merging the last cell into the first group is the smallest edit that
-  // repartitions the grid; a group-id permutation would normalize straight
-  // back to the same layout and test nothing.
-  'compartments.cells': (cells: unknown) => {
-    const list = cells as number[];
-    if (list.length < 2) return list;
-    return list.map((cell, i) => (i === list.length - 1 ? list[0] : cell));
-  },
-  // An override's ids name an adjacent pair, so only its angle may move.
-  'compartments.dividerOverrides': (list: unknown) => {
-    const [first, ...rest] = list as Array<Record<string, unknown>>;
-    if (!first) return [];
-    return [{ ...first, offsetEnd: Number(first.offsetEnd ?? 0) + 3 }, ...rest];
-  },
-  inserts: bumpEveryNumber,
-  cutouts: bumpEveryNumber,
-  raisedShapes: bumpEveryNumber,
-  fractionalEdgeX: 'start',
-  fractionalEdgeY: 'start',
-  style: 'slotted',
-  'base.style': 'flat',
-  'base.lightweightMode': 'underside',
-  'base.footLatticeX': 'half',
-  'base.footLatticeY': 'half',
-  'base.feet': 'detachable',
-  'scoop.radius': 6,
-  'scoop.style': 'chamfer',
-  'scoop.side': 'back',
-  'label.support': 'none',
-  'label.alignment': 'right',
-  'label.edges': 'front',
-  'label.mode': 'socket',
-  'label.socketStyle': 'flush',
-  'walls.shape': 'rectangle',
-  'walls.front.alignment': 'left',
-  'walls.back.alignment': 'left',
-  'walls.left.alignment': 'left',
-  'walls.right.alignment': 'left',
-  'walls.interior.alignment': 'left',
-  'handles.shape': 'oval',
-  'pullTab.wall': (wall: unknown) => (wall === 'width' ? 'depth' : 'width'),
-  'pullTab.walls': (walls: unknown) =>
-    Array.isArray(walls) && walls.length > 1 ? walls.slice(1) : ['back', 'left'],
-  'pullTab.widthMode': (mode: unknown) => (mode === 'mm' ? 'percent' : 'mm'),
-  'pullTab.centerAxis': (axis: unknown) => (axis === 'depth' ? 'width' : 'depth'),
-  'slotConfig.crossStyle': 'notch',
-  'slotConfig.longAxis': 'x',
-  'slotConfig.partialStyle': 'partial',
-  'slotConfig.layout': 'edge',
-  'dividerPieces.height': 12,
-  'compartments.dividerHeight': 12,
-  'compartments.floorRaises': [6],
-  'compartments.labelTabsOff': [true],
-  'wallPattern.pattern': 'grid',
-  'floorPattern.pattern': 'grid',
-  'lid.attachment': 'magnets',
-  'lid.grip.mode': 'dip',
-  'slide.railMount': 'exterior',
-  'surfaceText.wallAlign': 'top',
-  'surfaceText.walls.front': 'WORLD',
-  'surfaceText.walls.back': 'WORLD',
-  'surfaceText.walls.left': 'WORLD',
-  'surfaceText.walls.right': 'WORLD',
-  'surfaceText.lidText': 'WORLD',
-  'surfaceText.floorText': 'WORLD',
-  'textDefaults.font': 'jetbrains-mono',
-  'textDefaults.mode': 'emboss',
-  'textDefaults.anchor': 'top-right',
-  'textDefaults.sizeMode': 'fit',
-  'textDefaults.textCase': 'none',
-  'textDefaults.cutProfile': 'straight',
-  'knifeRest.style': 'scallop',
-  'knifeRest.color': false,
-  'featureColors.body': false,
-  'featureColors.lip': false,
-  'featureColors.labelTab': false,
-  'featureColors.base': false,
-  'featureColors.scoop': false,
-  'featureColors.dividers': false,
-  'featureColors.text': false,
-  'featureColors.lid': false,
-  'featureColors.lidLip': false,
-  'featureColors.topAccent.color': false,
-  'featureColors.bottomAccent.color': false,
-  'compartments.compartmentColors': false,
-  'compartments.compartmentColorScopes': false,
-  'compartments.stash': false,
-  'compartments.drawnUnitCells': false,
-};
-
-type Perturbation = { readonly kind: 'value'; readonly next: unknown } | { readonly kind: 'skip' };
-
-function perturbationFor(path: string, current: unknown): Perturbation | null {
-  const declared = PERTURBATIONS[path];
-  if (declared === false) return { kind: 'skip' };
-  if (typeof declared === 'function')
-    return { kind: 'value', next: (declared as (v: unknown) => unknown)(current) };
-  if (declared !== undefined) return { kind: 'value', next: declared };
-  // `null` on an override field means "inherit the shared value"; a concrete
-  // number is what makes the feature diverge from it.
-  if (current === null) return { kind: 'value', next: 8 };
-  if (typeof current === 'boolean') return { kind: 'value', next: !current };
-  if (typeof current === 'number') {
-    if (Number.isInteger(current) && Math.abs(current) < 12)
-      return { kind: 'value', next: current + 1 };
-    if (current > 0 && current <= 1) return { kind: 'value', next: current * 0.5 };
-    return { kind: 'value', next: current + Math.max(0.3, Math.abs(current) * 0.15) };
-  }
-  return null;
-}
-
-// ─── Params traversal ────────────────────────────────────────────────────────
-
-function leafPaths(value: unknown, prefix = ''): string[] {
-  if (value === undefined) return [];
-  if (value === null || typeof value !== 'object') return prefix ? [prefix] : [];
-  if (Array.isArray(value)) return prefix ? [prefix] : [];
-  return Object.entries(value as Record<string, unknown>).flatMap(([k, v]) =>
-    leafPaths(v, prefix ? `${prefix}.${k}` : k)
-  );
-}
-
-function getAt(source: unknown, path: string): unknown {
-  return path
-    .split('.')
-    .reduce<unknown>((acc, key) => (acc as Record<string, unknown> | undefined)?.[key], source);
-}
-
-function setAt(source: unknown, path: string, value: unknown): unknown {
-  const [head, ...rest] = path.split('.');
-  if (head === undefined) return value;
-  const record = (source ?? {}) as Record<string, unknown>;
-  const copy: Record<string, unknown> = { ...record };
-  copy[head] = rest.length === 0 ? value : setAt(record[head], rest.join('.'), value);
-  return copy;
-}
-
-function deepMerge(base: unknown, patch: unknown): unknown {
-  if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) return patch;
-  const out: Record<string, unknown> = { ...(base as Record<string, unknown> | undefined) };
-  for (const [k, v] of Object.entries(patch as Record<string, unknown>)) {
-    out[k] = deepMerge((base as Record<string, unknown> | undefined)?.[k], v);
-  }
-  return out;
-}
-
-/**
- * Settle params onto the implication rules' fixpoint.
- *
- * Moving one half of a coupled pair fabricates a state the designer never
- * emits — `style: 'solid'` without `base.solid` is the one that bites, because
- * `shellKey` tracks the base flag and would look defective for ignoring the
- * other. Settling first means the sweep only ever asserts over reachable bins.
- */
-function settle(params: BinParams): BinParams {
-  let settled = params;
-  for (let i = 0; i < 10; i++) {
-    let changed = false;
-    for (const rule of IMPLICATION_RULES) {
-      if (!rule.when(settled)) continue;
-      settled = deepMerge(settled, rule.apply(settled)) as BinParams;
-      changed = true;
-    }
-    if (!changed) break;
-  }
-  return settled;
-}
-
-// ─── Recording proxy ─────────────────────────────────────────────────────────
-
-/** Deep read-recording proxy: collects every property path the callee touches. */
-function recordingProxy<T extends object>(target: T, sink: Set<string>, prefix = ''): T {
-  return new Proxy(target, {
-    get(obj, prop, receiver): unknown {
-      if (typeof prop === 'symbol') return Reflect.get(obj, prop, receiver);
-      const value: unknown = Reflect.get(obj, prop, receiver);
-      // An array index read is a read of the array; per-index paths would
-      // explode the candidate set without naming a different input.
-      const isIndex = Array.isArray(obj) && /^\d+$/.test(prop);
-      const path = isIndex ? prefix : prefix ? `${prefix}.${prop}` : prop;
-      if (!isIndex) sink.add(path);
-      return value !== null && typeof value === 'object'
-        ? recordingProxy(value, sink, isIndex ? prefix : path)
-        : value;
-    },
-  });
-}
 
 // ─── Geometry comparison ─────────────────────────────────────────────────────
 
@@ -320,24 +105,6 @@ function buildFingerprint(builder: FeatureBuilder, params: BinParams): string {
   const printed = fingerprintShapes(shapes);
   if (shapes) for (const shape of shapes) shape.delete();
   return printed;
-}
-
-function binVolume(params: BinParams): number {
-  return meshVolume(getGenerateBin()(params));
-}
-
-/**
- * Whether generating `b` with caches warmed by `a` differs from generating `b`
- * cold — the only statement of the defect a user would ever see.
- */
-function servesStaleBin(a: BinParams, b: BinParams): boolean {
-  clearAllCaches();
-  const cold = binVolume(b);
-  clearAllCaches();
-  binVolume(a);
-  const warm = binVolume(b);
-  clearAllCaches();
-  return Math.abs(warm - cold) > 1e-6;
 }
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
