@@ -1,0 +1,51 @@
+.env.example
+  s_6730eb4d5ad4dc::t_cafdd804de4f97 22-23
+apps/docs/introduction/your-data.md
+  s_16e4c3aefa66e5::t_c539ad2cec1954 137,139
+content/privacy.md
+  s_16e4c3aefa66e5::t_00013611cb2c4f 55,61
+docs/self-hosting.md
+  s_bcf8548eff3923::t_eaaffa92c815f7 171-172
+public/privacy/index.html
+  s_4f1597b9e0dd54::t_031d915ccd611b 124,129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1a7088e75e2bd7cd6f7fb7d1e7e7e3dfd42ff423",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_4f1597b9e0dd54": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cb2e09d9-f61d-4a63-9a47-e403de1cc293",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_6730eb4d5ad4dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97ecf1d2-4286-4721-9420-e6b9efe74252",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
