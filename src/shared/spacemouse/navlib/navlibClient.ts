@@ -1,3 +1,4 @@
+import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 import { useSpaceMouseStore } from '../settingsStore';
 import { spaceMouseBus } from '../spaceMouseBus';
 import { buildCommandTree } from './commands';
@@ -43,7 +44,7 @@ export async function probeDriver(): Promise<boolean> {
     const res = await fetch(NLPROXY_URL, {
       method: 'GET',
       headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(1500),
+      signal: timeoutSignal(1500),
     });
     if (!res.ok) return false;
     const data = (await res.json()) as { port?: number };

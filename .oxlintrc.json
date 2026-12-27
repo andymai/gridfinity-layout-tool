@@ -1635,6 +1635,25 @@
       "rules": {
         "react/rules-of-hooks": "off"
       }
+    },
+    // Browser code only: the functions and scripts run on Node, which has it.
+    {
+      "files": ["src/**/*.{ts,tsx}"],
+      "excludeFiles": [
+        "src/**/*.test.{ts,tsx}",
+        "src/test/**",
+        "src/shared/utils/timeoutSignal.ts"
+      ],
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "AbortSignal",
+            "property": "timeout",
+            "message": "Safari 15 does not have it, and the build targets it. Use timeoutSignal() from '@/shared/utils/timeoutSignal'."
+          }
+        ]
+      }
     }
   ]
 }
