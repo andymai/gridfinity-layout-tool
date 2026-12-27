@@ -741,47 +741,53 @@ describe('undo and redo of a linked bin resize', () => {
     leave();
   });
 
-  it('gives a variant its old size back when it was resized together with its parent', async () => {
-    await open({}, [{}, {}]);
-    const variant = expectOk(await createVariant(id, 'Pens, tall', {}));
-    registerDesign(variant);
-    act(() => {
+  it.each([
+    ['after', true],
+    ['before', false],
+  ])(
+    'gives a variant its parent took along its old size back, %s both are saved',
+    async (_when, saved) => {
+      await open({}, [{}, {}]);
+      const variant = expectOk(await createVariant(id, 'Pens, tall', {}));
+      registerDesign(variant);
+      act(() => {
+        const { layout } = useLayoutStore.getState();
+        const [first, second] = layout.bins;
+        useLayoutStore.setState({
+          layout: { ...layout, bins: [first, { ...second, linkedDesignId: variant.id }] },
+        });
+      });
+      const variantWidth = async (): Promise<number | undefined> => {
+        await settleDesignSaves();
+        return expectOk(await loadDesign(variant.id)).params?.width;
+      };
       const { layout } = useLayoutStore.getState();
-      const [first, second] = layout.bins;
-      useLayoutStore.setState({
-        layout: { ...layout, bins: [first, { ...second, linkedDesignId: variant.id }] },
+      batch(() => {
+        for (const bin of layout.bins) {
+          expectOk(createCqrsMutations(commandBus).updateBin(bin.id, { width: gridUnits(3) }));
+        }
       });
-    });
-    const variantWidth = async (): Promise<number | undefined> => {
-      await settleDesignSaves();
-      return expectOk(await loadDesign(variant.id)).params?.width;
-    };
-    const { layout } = useLayoutStore.getState();
-    batch(() => {
-      for (const bin of layout.bins) {
-        expectOk(createCqrsMutations(commandBus).updateBin(bin.id, { width: gridUnits(3) }));
+      for (const [bin, linkedDesignId] of [
+        [FIRST, id],
+        [binId('bin-1'), variant.id],
+      ] as const) {
+        emitSyncEvent({
+          type: 'bin-resized',
+          binId: bin,
+          linkedDesignId,
+          newDimensions: { width: 3, depth: 2, height: 3 },
+          previousDimensions: { width: 2, depth: 2, height: 3 },
+        });
       }
-    });
-    for (const [bin, linkedDesignId] of [
-      [FIRST, id],
-      [binId('bin-1'), variant.id],
-    ] as const) {
-      emitSyncEvent({
-        type: 'bin-resized',
-        binId: bin,
-        linkedDesignId,
-        newDimensions: { width: 3, depth: 2, height: 3 },
-        previousDimensions: { width: 2, depth: 2, height: 3 },
-      });
-    }
-    await waitFor(async () => expect(await variantWidth()).toBe(3));
+      if (saved) await waitFor(async () => expect(await variantWidth()).toBe(3));
 
-    undo();
-    expect((await stored()).width).toBe(2);
-    expect(await variantWidth()).toBe(2);
-    expect(sizes()).toEqual(['2x2', '2x2']);
-    leave();
-  });
+      undo();
+      expect((await stored()).width).toBe(2);
+      expect(await variantWidth()).toBe(2);
+      expect(sizes()).toEqual(['2x2', '2x2']);
+      leave();
+    }
+  );
 
   it.each([
     ['its parent first', [0, 1], 4],

@@ -175,8 +175,10 @@ export function useBinResizedListener(): void {
       }
       const replaced = replacedResize.current.get(linkedDesignId);
       if (!replaced || newestResize.current.get(linkedDesignId) !== event) return;
-      // This size was refused, so the design keeps the one before it, which the other bins still need
       replacedResize.current.delete(linkedDesignId);
+      // An undo or redo has every bin in place, also when it found nothing left to write.
+      if (event.restored) return;
+      // This size was refused, so the design keeps the one before it, which the other bins still need
       await handleBinResized(replaced.event, replaced);
     }
 
