@@ -50,4 +50,15 @@ describe('withStoreSyncs', () => {
     expect(synced.cutouts[0].cutDepth).toBe(37.25);
     expect(withStoreSyncs(synced)).toBe(synced);
   });
+
+  // The other order keeps a lip that a load has always taken away.
+  it('lets a slant read the flare as it was stored, before the lean is derived', () => {
+    const synced = withStoreSyncs({
+      ...DEFAULT_BIN_PARAMS,
+      overhang: LEANING,
+      slant: { angleDeg: 20, side: 'back' },
+    });
+    expect(synced.overhang?.right).toBeGreaterThan(0);
+    expect(synced.base.stackingLip).toBe(false);
+  });
 });

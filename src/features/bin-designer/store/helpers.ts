@@ -31,10 +31,7 @@ import { heldCutoutFillMm, reanchorCutoutFill } from '@/shared/utils/cutoutFill'
 import { hasHalfBinDetail, isPartialMask } from '@/shared/utils/cellMask';
 import { trackToolActivated } from '@/shared/analytics/posthog/conversionEvents';
 import { findAssemblyPart } from '@/features/bin-designer/utils/assemblyTree';
-import { normalizeSlant } from '@/shared/utils/slantPlan';
-import { withSyncedLidHeight } from '@/shared/utils/lidHeightUnits';
-import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
-import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
+import { withStoreSyncs } from '@/shared/utils/derivedParams';
 
 function withRetentionClearance(magnet: LidMagnetConfig): LidMagnetConfig {
   const next = holeWithRememberedClearance(
@@ -102,42 +99,23 @@ export function paramsNeedHalfGridMode(params: BinParams): boolean {
   return false;
 }
 
+/**
+ * Runs `withStoreSyncs` after every store write, because a derived value moves
+ * with settings nowhere near its own control. It replaces each branch that
+ * changes and never writes into it: an action can merge in a value held from an
+ * earlier state (settings a body-type switch gives back), and immer leaves that
+ * value frozen. A branch that `withStoreSyncs` learns to change is lost here
+ * until it has a line of its own.
+ */
+export function syncDerivedParams({ params }: Draft<DesignerState>): void {
+  const synced = withStoreSyncs(params);
+  if (synced.lid !== params.lid) params.lid = castDraft(synced.lid);
+  if (synced.base !== params.base) params.base = castDraft(synced.base);
+  if (synced.overhang !== params.overhang) params.overhang = castDraft(synced.overhang);
+  if (synced.cutouts !== params.cutouts) params.cutouts = castDraft(synced.cutouts);
+}
+
 /** Get the current pending mesh cache. */
-/**
- * Re-derive `lid.extraHeightMm` from `lid.heightUnits`. Runs after every store
- * write, because a lid's rise moves with settings nowhere near the lid's height
- * control: the stack grid, the plate, the hinge, the height unit.
- */
-export function syncLidHeightUnits(state: Draft<DesignerState>): void {
-  const synced = withSyncedLidHeight(state.params);
-  if (synced !== state.params) state.params.lid = castDraft(synced.lid);
-}
-
-/**
- * A slanted bin has no stacking lip. Runs after every store write, like the lid
- * height sync, so an edit that clears a slant's blocker drops the lip too.
- */
-export function syncSlantLip(state: Draft<DesignerState>): void {
-  const synced = normalizeSlant(state.params);
-  if (synced !== state.params) state.params.base = castDraft(synced.base);
-}
-
-/** A draft keeps its angle when the wall height moves, so its mm flare is re-derived. */
-export function syncWallDraft(state: Draft<DesignerState>): void {
-  const synced = withSyncedWallDraft(state.params);
-  if (synced !== state.params) state.params.overhang = castDraft(synced.overhang);
-}
-
-/**
- * Re-derive the depth of every cutout held to its floor or cut through. Runs
- * after every store write, like the lid height sync: the fill these depths
- * follow moves with the height, the base, the height unit and the top offset.
- */
-export function syncCutoutDepths(state: Draft<DesignerState>): void {
-  const synced = withResolvedCutoutDepths(state.params);
-  if (synced !== state.params) state.params.cutouts = castDraft(synced.cutouts);
-}
-
 export function getPendingMeshCache(
   state: Pick<DesignerState, 'transactionDepth' | 'transactionSteps'>
 ): CachedMesh | null {
