@@ -50,6 +50,7 @@ const GOLDEN: { query: string; expect: string[] }[] = [
   { query: 'grid unit', expect: ['Grid unit'] },
   { query: 'split', expect: ['Alignment connectors', 'Split to fit the print bed'] },
   { query: 'slicer', expect: ['Split to fit the print bed'] },
+  { query: 'prit', expect: ['Split to fit the print bed'] },
 ];
 
 describe('designer search coverage (golden set)', () => {

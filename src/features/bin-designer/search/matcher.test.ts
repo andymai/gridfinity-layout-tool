@@ -55,4 +55,9 @@ describe('matchRecords', () => {
     const records = [rec('spread', 'Finger recess, raised wall, shoulder, four tabs, middle')];
     expect(matchRecords('foam', records)).toEqual([]);
   });
+
+  it('finds a word with a letter left out behind an earlier word that has its first letter', () => {
+    const records = [rec('split', 'Split to fit the print bed')];
+    expect(orderedIds('prit', records)).toEqual(['split']);
+  });
 });

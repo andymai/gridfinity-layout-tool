@@ -63,10 +63,12 @@ function subsequenceCompactness(needle: string, hay: string): number {
 function scoreText(needle: string, text: string): number {
   if (text === needle) return 100;
   if (text.startsWith(needle)) return 90;
-  if (text.split(/\s+/).some((word) => word.startsWith(needle))) return 80;
+  const words = text.split(/\s+/);
+  if (words.some((word) => word.startsWith(needle))) return 80;
   if (text.includes(needle)) return 60;
   if (needle.length < MIN_GAPPED_LETTERS) return 0;
-  const compact = subsequenceCompactness(needle, text);
+  // An earlier word can hold the first letter of the match, so each word also counts alone.
+  const compact = Math.max(...[text, ...words].map((part) => subsequenceCompactness(needle, part)));
   return compact >= MIN_COMPACTNESS ? 40 * compact : 0;
 }
 
