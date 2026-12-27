@@ -1,0 +1,89 @@
+apps/docs/cutouts/basics.md
+  s_0cdb0d9d5c1db8::t_f9319bbe1679c7 91-92
+apps/docs/cutouts/print-checks.md
+  s_92ac8ecdf864f5::t_37b6ee109c9266 111
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
+  s_16e4c3aefa66e5::t_a30935fb9f6a13 179,906
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutCanvas3D.tsx
+  s_16e4c3aefa66e5::t_35c9ac83a06b1e 77-78,170,364
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SceneContent.tsx
+  s_16e4c3aefa66e5::t_c422a922a7c776 23,56,387
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SurfaceOpenings3D.test.tsx
+  s_be889b4b0a110f::t_7c26cf52931ca8 3,5,7,11-12
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SurfaceOpenings3D.tsx
+  s_be889b4b0a110f::t_49ab0e9776ff92 2,4-5,8-9,11,17-18,20-21,26,33
+src/features/bin-designer/components/panel/CutoutsSection/renderer/constants.test.ts
+  s_0cdb0d9d5c1db8::t_db33f870138663 44
+src/features/bin-designer/components/panel/CutoutsSection/renderer/constants.ts
+  s_19c1e8547e0d4e::t_cfaa851f7186e8 18-19,93
+src/features/bin-designer/components/panel/CutoutsSection/renderer/openingLine.test.ts
+  s_be889b4b0a110f::t_8db0cd88b79e28 1-37
+src/features/bin-designer/components/panel/CutoutsSection/renderer/openingLine.ts
+  s_be889b4b0a110f::t_f2f105f4f49e04 1-21
+src/features/bin-designer/components/panel/CutoutsSection/renderer/sceneContentTypes.ts
+  s_37d1e98be2413d::t_faefee277e4764 63-64
+src/features/bin-designer/components/panel/CutoutsSection/roundDilation.test.ts
+  s_be889b4b0a110f::t_7218c1f68a58f9 1-151
+src/features/bin-designer/components/panel/CutoutsSection/roundDilation.ts
+  s_37d1e98be2413d::t_42b7c6219b0006 1-108
+src/features/bin-designer/components/panel/CutoutsSection/surfaceOpenings.test.ts
+  s_be889b4b0a110f::t_c8d8907ec33a1a 3,5,25-26,28-40,42-49,53,55,72,78,84,88,92-249
+src/features/bin-designer/components/panel/CutoutsSection/surfaceOpenings.ts
+  s_be889b4b0a110f::t_93a99fc3271df5 4-5,8-10,14,21,26-72,74-79,81,84-96,100,103-115,117,128,132-133,136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fbd13ef90514cf30eae77427f406ef675a491efb",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
