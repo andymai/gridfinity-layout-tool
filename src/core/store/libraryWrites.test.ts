@@ -183,6 +183,12 @@ describe('what sync hears about a write that finds a later save of another tab',
     expect(changes).toEqual([`delete ${theirsId}`]);
   });
 
+  it('is the layout that this tab deletes, and not the later save that its list lacks', async () => {
+    expectOk(await writeLibrary((library) => deleteLayoutWithEntry(mineId, library)));
+
+    expect(changes).toEqual([`delete ${mineId}`]);
+  });
+
   it('is a delete and its undo', async () => {
     const own = expectOk(
       await writeLibrary((library) => createLayoutEntry(createTestLayout(), library))
