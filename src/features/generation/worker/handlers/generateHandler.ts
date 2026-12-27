@@ -46,8 +46,10 @@ async function prepareImprintsSafe(params: GenerateMessage['payload']['params'])
  * Speculative idle warm: build the export-quality (fused) shell so the next
  * export skips the deferred socket↔body fuse. Best-effort, no mesh returned.
  */
-export function handleWarm(message: WarmMessage): void {
+export async function handleWarm(message: WarmMessage): Promise<void> {
   const { params, requestId } = message.payload;
+  // The next export takes the solid of this build as it is.
+  await ensureDesignFonts(params);
   runWarm(requestId, (signal) => {
     generateBin(params, undefined, true, signal);
   });

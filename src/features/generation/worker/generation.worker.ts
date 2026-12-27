@@ -20,8 +20,9 @@ import type { KernelName } from '../bridge/types';
 import { mapBinParams } from '../bridge/binParamsMessages';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import type { WasmLoadResult } from './wasmInstantiator';
-import { loadBrepkit, loadManifold, loadOcctWasm } from './wasmInstantiator';
+import { loadBrepkit, loadManifold, loadOcctWasm, setLateFontHandler } from './wasmInstantiator';
 import { estimateBinGeneration } from './generators/estimateBin';
+import { clearCachesForLateFont } from './generators/shapeCache';
 import {
   respond,
   formatError,
@@ -62,6 +63,7 @@ import { beginMeshRequest, dropMeshFile, receiveMeshFile } from './meshFiles';
 
 /** Initialize the geometry kernel selected by the INIT message. */
 async function initKernel(kernel: KernelName = 'occt-wasm'): Promise<void> {
+  setLateFontHandler(clearCachesForLateFont);
   let result: WasmLoadResult;
   switch (kernel) {
     case 'brepkit':
@@ -117,7 +119,7 @@ self.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
         break;
 
       case 'WARM':
-        handleWarm(message);
+        await handleWarm(message);
         break;
 
       case 'ESTIMATE':

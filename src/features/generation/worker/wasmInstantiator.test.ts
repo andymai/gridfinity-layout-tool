@@ -268,6 +268,66 @@ describe('wasmInstantiator', () => {
     });
   });
 
+  describe('setLateFontHandler', () => {
+    const fontResponse = (): Response => new Response(new Uint8Array([1, 2, 3]));
+
+    async function fonts() {
+      const { loadFont } = await import('brepjs');
+      const { ensureFontsLoaded, setLateFontHandler } = await import('./wasmInstantiator');
+      vi.mocked(loadFont)
+        .mockReset()
+        .mockResolvedValue({ ok: true, value: undefined } as never);
+      vi.mocked(fetch).mockImplementation(async () => fontResponse());
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const onLateFont = vi.fn();
+      setLateFontHandler(onLateFont);
+      return { loadFont: vi.mocked(loadFont), ensureFontsLoaded, onLateFont };
+    }
+
+    it('does not run when a family loads the first time it is asked for', async () => {
+      const { ensureFontsLoaded, onLateFont } = await fonts();
+
+      await ensureFontsLoaded(['poppins', 'atkinson-bold']);
+      await ensureFontsLoaded(['poppins']);
+
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(onLateFont).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        'the network fails',
+        () => vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Failed to fetch')),
+      ],
+      [
+        'the server refuses the file',
+        () => vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 })),
+      ],
+      [
+        'brepjs refuses the file',
+        async () =>
+          vi
+            .mocked((await import('brepjs')).loadFont)
+            .mockResolvedValueOnce({ ok: false, error: new Error('not a font') } as never),
+      ],
+    ])('runs once, before the builds that waited, after %s', async (_name, failOnce) => {
+      const { ensureFontsLoaded, onLateFont } = await fonts();
+      await failOnce();
+      await ensureFontsLoaded(['poppins']);
+      expect(onLateFont).not.toHaveBeenCalled();
+
+      // A family that never failed says nothing about the shapes without 'poppins'.
+      await ensureFontsLoaded(['atkinson-bold']);
+      expect(onLateFont).not.toHaveBeenCalled();
+
+      await ensureFontsLoaded(['poppins']);
+      expect(onLateFont).toHaveBeenCalledTimes(1);
+
+      await ensureFontsLoaded(['poppins', 'atkinson-bold']);
+      expect(onLateFont).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('loadManifold', () => {
     it('validates the WASM, inits the factory with the binary, and pins draft quality', async () => {
       const { initFromManifold, getKernel } = await import('brepjs');
