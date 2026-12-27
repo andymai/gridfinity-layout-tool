@@ -110,6 +110,21 @@ export async function waitForAutoSave(page: Page, timeout = 5000): Promise<void>
 }
 
 /**
+ * Wait until a reload would lose no edit. The app's own leave guard tells: on a
+ * busy machine a save waits a few seconds for an idle moment, and Playwright
+ * answers "Leave site?" with yes.
+ */
+export async function waitForNothingUnsaved(page: Page, timeout = 10_000): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))),
+      { timeout, intervals: [200] }
+    )
+    .toBe(true);
+}
+
+/**
  * Wait until the saved library entry of the open layout matches what the test
  * just did. Unlike `waitForAutoSave`, this sees the latest edit land, so it is
  * the one to use before a reload.
