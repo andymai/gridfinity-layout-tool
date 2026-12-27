@@ -23,6 +23,8 @@ interface PreviewSkeletonProps {
   generationStatus: GenerationStatus;
   errorMessage?: string | null;
   errorCode?: string;
+  /** Off for the other items, which do not have the settings that the bin advice names. */
+  isBin?: boolean;
   onRetry?: () => void;
   /** Callback to revert to last known working state (undo) */
   onRevert?: () => void;
@@ -38,6 +40,7 @@ export function PreviewSkeleton({
   generationStatus,
   errorMessage,
   errorCode,
+  isBin = true,
   onRetry,
   onRevert,
   canRevert = false,
@@ -46,6 +49,9 @@ export function PreviewSkeleton({
 }: PreviewSkeletonProps) {
   const t = useTranslation();
   const timedOut = errorCode === 'TIMEOUT';
+  const timeoutAdvice = timedOut && isBin ? t('binDesigner.preview.generationTimeout') : null;
+  // The engine's own text for a timeout is in English and names bin settings.
+  const engineError = timedOut ? null : errorMessage;
   const getMessage = () => {
     if (wasmStatus === 'loading') return t('binDesigner.preview.initializingEngine');
     if (wasmStatus === 'unsupported') return t('binDesigner.preview.engineUnsupported');
@@ -59,10 +65,10 @@ export function PreviewSkeleton({
     if (wasmStatus === 'unsupported') return t('binDesigner.preview.engineUnsupportedHelpText');
     if (wasmStatus === 'error') return t('binDesigner.preview.engineLoadHelpText');
     if (generationStatus === 'error') {
-      if (timedOut) return t('binDesigner.preview.generationTimeout');
-      return errorMessage
+      if (timeoutAdvice) return timeoutAdvice;
+      return engineError
         ? t('binDesigner.preview.generationHelpTextWithError', {
-            error: withoutFullStop(errorMessage),
+            error: withoutFullStop(engineError),
           })
         : t('binDesigner.preview.generationHelpText');
     }
@@ -139,7 +145,7 @@ export function PreviewSkeleton({
       )}
     </>
   );
-  const reason = timedOut ? t('binDesigner.preview.generationTimeout') : errorMessage;
+  const reason = timeoutAdvice ?? engineError;
   const question = reason
     ? t('askAi.problem.binBuildError', { error: withoutFullStop(reason).slice(0, ERROR_CHARS) })
     : t('askAi.problem.binBuild');

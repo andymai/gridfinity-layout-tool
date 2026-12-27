@@ -704,6 +704,7 @@ function BinPreviewCanvas({
             generationStatus={generationStatus}
             errorMessage={meshError}
             errorCode={meshErrorCode}
+            isBin={isBinKind}
             onRetry={handleRetry}
             onRevert={handleRevert}
             canRevert={canRevert}
