@@ -9,7 +9,7 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { baseplateDesignId, layoutId } from '@/core/types';
-import { previewEdited } from '@/shared/utils/previewEdits';
+import { PREVIEW_KEPT, previewEdited } from '@/shared/utils/previewEdits';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { registerItemManager } from '../adapter';
 import type { ItemManager } from '../adapter';
@@ -366,6 +366,51 @@ describe('manage_item calls', () => {
     await run({ action: 'open', kind: 'layout', id: 'garage' });
     // The preview is still open, so its edits count again.
     expect(previewEdited()).toBe(true);
+  });
+
+  it('still asks about an edit made while the layout editor comes on screen', async () => {
+    const layout = createTestLayout();
+    useSharedPreviewStore.getState().setSharedLayoutPreview(layout, 'Bench');
+    const edit = (): void =>
+      useLayoutStore.setState((state) => ({
+        layout: { ...state.layout, bins: [...state.layout.bins, createTestBin()] },
+      }));
+    useLayoutStore.setState({ activeLayoutId: SHARED_PREVIEW_ID, layout });
+    edit();
+    window.history.replaceState(null, '', '/baseplate');
+    showLayouts.mockImplementationOnce(() => {
+      edit();
+      return Promise.resolve();
+    });
+    const edited: boolean[] = [];
+    layouts.switchLayout.mockImplementation(() => {
+      edited.push(previewEdited());
+      return Promise.resolve(ok(undefined));
+    });
+    await run({ action: 'open', kind: 'layout', id: 'garage' });
+    expect(edited).toEqual([true]);
+  });
+
+  it('says why the open layout stayed, and whether a new one was made', async () => {
+    layouts.switchLayout.mockResolvedValue(err(PREVIEW_KEPT));
+    expect(await run({ action: 'open', kind: 'layout', id: 'garage' })).toEqual({
+      outcome: 'refused',
+      reason: expect.stringMatching(/kept the open layout.*Nothing was made or opened/),
+    });
+
+    const input = { action: 'new', kind: 'layout', name: 'Bench' };
+    layouts.createNewLayout.mockResolvedValue(err(PREVIEW_KEPT));
+    expect(await run(input)).toMatchObject({
+      reason: expect.stringContaining('Nothing was made or opened'),
+    });
+    layouts.createNewLayout.mockImplementation(() => {
+      entries('Desk', 'Garage', 'Bench');
+      return Promise.resolve(err(PREVIEW_KEPT));
+    });
+    expect(await run(input)).toEqual({
+      outcome: 'refused',
+      reason: expect.stringMatching(/made the new layout.*Do not make it again/),
+    });
   });
 
   it('refuses a baseplate that now moves other bins, or whose layout closed meanwhile', async () => {

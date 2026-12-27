@@ -254,16 +254,19 @@ export function useLayoutSwitcher() {
           // from another tab still stops it.
           const base = library.entries.find((entry) => entry.id === openId);
           const start = withEntry(created.value.library, base);
-          const left = previewEdited()
-            ? kept()
-            : await leaveWithinWrite(start, (written) => {
-                clearSharedLayoutPreview();
-                // `opened` is the copy that this tab wrote. A late save can merge a newer
-                // entry for it from another tab, which would hide that tab's edits.
-                const own = created.value.library.entries.find((entry) => entry.id === openedId);
-                setLibrary(written === start ? created.value.library : withEntry(written, own));
-                activateLayout(opened, layoutId(openedId));
-              });
+          const preview = { isKept: false };
+          const saved = await leaveWithinWrite(start, (written) => {
+            // Asked here, as a preview can open during the save of a late edit.
+            preview.isKept = previewEdited();
+            if (preview.isKept) return;
+            clearSharedLayoutPreview();
+            // `opened` is the copy that this tab wrote. A late save can merge a newer
+            // entry for it from another tab, which would hide that tab's edits.
+            const own = created.value.library.entries.find((entry) => entry.id === openedId);
+            setLibrary(written === start ? created.value.library : withEntry(written, own));
+            activateLayout(opened, layoutId(openedId));
+          });
+          const left = preview.isKept ? kept() : saved;
           if (!isErr(left)) return created;
           // Storage holds the new layout, so the list shows it although it did not open.
           const { library: shown } = useLibraryStore.getState();

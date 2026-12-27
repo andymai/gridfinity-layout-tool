@@ -50,18 +50,21 @@ export const PREVIEW_KEPT = layoutInvalidOperation(
   'The reader kept the open layout, because it has changes that are not saved.'
 );
 
-/** The person agreed to lose the edits made so far, so the browser need not ask again. A later edit counts. */
-export function dropPreviewEdits(): void {
-  dropped = useLayoutStore.getState().layout;
+/**
+ * The person agreed to lose the edits in `layout`, so the browser need not ask again.
+ * A later edit counts.
+ */
+export function dropPreviewEdits(layout: Layout = useLayoutStore.getState().layout): void {
+  dropped = layout;
 }
 
 /**
- * Runs `leave`, which opens another layout. The edits made so far count as dropped
+ * Runs `leave`, which opens another layout. The edits in `layout` count as dropped
  * only while it runs, so a later edit still asks, and so does the next way out after
- * a failure.
+ * a failure. Pass the layout that the person agreed about when work came in between.
  */
-export async function withEditsDropped<T>(leave: () => Promise<T>): Promise<T> {
-  dropPreviewEdits();
+export async function withEditsDropped<T>(leave: () => Promise<T>, layout?: Layout): Promise<T> {
+  dropPreviewEdits(layout);
   try {
     return await leave();
   } finally {

@@ -643,6 +643,33 @@ describe('useLayoutSwitcher', () => {
         expect(useLayoutStore.getState().layout.name).toBe('Later');
       });
 
+      it('keeps a preview that opened, with an edit, during the last save of the other layout', async () => {
+        const preview = useLayoutStore.getState();
+        const open = createTestLayout('Open');
+        useLayoutStore.setState({ activeLayoutId: TEST_LAYOUT_ID, layout: open });
+        const save = vi.mocked<(...args: never[]) => unknown>(storage.saveLayoutWithMetadata);
+        const saves = save.getMockImplementation();
+        const { result } = renderHook(() => useLayoutSwitcher());
+        const create = vi.mocked<(...args: never[]) => unknown>(storage.createLayoutEntry);
+        const creates = create.getMockImplementation();
+        create.mockImplementationOnce((...args) => {
+          useLayoutStore.setState({ layout: { ...open, name: 'Late edit' } });
+          save.mockImplementationOnce((...saved) => {
+            useLayoutStore.setState({
+              activeLayoutId: preview.activeLayoutId,
+              layout: preview.layout,
+            });
+            return saves?.(...saved);
+          });
+          return creates?.(...args);
+        });
+        await act(async () => {
+          expect(await result.current.createNewLayout()).toEqual(err(PREVIEW_KEPT));
+        });
+        expect(useLayoutStore.getState().layout.name).toBe('Edited');
+        expect(useSharedPreviewStore.getState().sharedPreview).not.toBeNull();
+      });
+
       it('asks again after a switch that failed', async () => {
         vi.mocked(storage.switchActiveLayout).mockResolvedValueOnce(err(storageNotSaved()));
         const { result } = renderHook(() => useLayoutSwitcher());
