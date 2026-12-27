@@ -252,7 +252,7 @@ jobs:
         name: Report the session
         if: always() && steps.agent.outputs.execution_file != ''
         continue-on-error: true
-        shell: &system-bash /usr/bin/bash -p --noprofile --norc -eo pipefail {0}
+        shell: &system-bash /usr/bin/bash --noprofile --norc -p -eo pipefail {0}
         run: |
           /usr/bin/env -i \
             GITHUB_REPOSITORY_OWNER="$GITHUB_REPOSITORY_OWNER" GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" \
