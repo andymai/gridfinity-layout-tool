@@ -12,6 +12,7 @@ import type { BinResizedEvent } from '@/shared/events/syncEventBus';
 import { useLatestRef } from '@/shared/hooks';
 import { reloadApp } from '@/shared/pwa/staleRecovery';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
+import { takeHeldResizes } from '../../events/heldResizes';
 import { useLinkingStore } from '../../store';
 
 const RELOAD_REASON = 'design_linking_chunk_load';
@@ -57,6 +58,21 @@ export function DesignLinkingFallback() {
   const drawn = useInteractionStore((s) => s.newDesignBinId !== null);
 
   useEffect(() => {
+    const sayNotUpdated = (): void => {
+      useToastStore.getState().addToast({
+        key: 'design-linking-fallback',
+        message: tRef.current('designLinking.toast.designUpdateFailed'),
+        type: 'error',
+        duration: 8000,
+        action: {
+          label: tRef.current('pwaUpdate.reload'),
+          onClick: () => reloadApp(RELOAD_REASON),
+        },
+      });
+    };
+    // Other edits can have followed these, so there may be no undo step to take back.
+    if (takeHeldResizes(useLayoutStore.getState().layout.bins).length > 0) sayNotUpdated();
+
     const designs = new Set<string>();
     let step: HistoryEntry | undefined;
     // A resize sends its events and makes its undo step in one task, in either
@@ -76,17 +92,7 @@ export function DesignLinkingFallback() {
         const taken = takeBack(step, designs);
         designs.clear();
         step = undefined;
-        if (!taken) return;
-        useToastStore.getState().addToast({
-          key: 'design-linking-fallback',
-          message: tRef.current('designLinking.toast.designUpdateFailed'),
-          type: 'error',
-          duration: 8000,
-          action: {
-            label: tRef.current('pwaUpdate.reload'),
-            onClick: () => reloadApp(RELOAD_REASON),
-          },
-        });
+        if (taken) sayNotUpdated();
       });
     });
     return () => {

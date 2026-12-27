@@ -43,6 +43,7 @@ import { getPlacementErrorMessage } from '@/shared/utils/validation';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 import { emitSyncEvent, onSyncEvent } from '../events';
 import type { BinResizedEvent } from '../events';
+import { takeHeldResizes } from '../events/heldResizes';
 import { useLinkingStore } from '../store';
 import { saveImportedFootprint } from './importedFootprint';
 import { resizeWarnings } from '../domain/resizeWarnings';
@@ -110,6 +111,7 @@ export function useBinResizedListener(): void {
     const off = onSyncEvent<BinResizedEvent>('bin-resized', (event) => {
       void handleBinResized(event);
     });
+    for (const event of takeHeldResizes(layoutRef.current.bins)) void handleBinResized(event);
     return () => {
       left = true;
       off();

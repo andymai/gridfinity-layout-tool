@@ -103,6 +103,7 @@ import { usePlacesFindResults } from '@/shell/hooks/usePlacesFindResults';
 import { useBinDeepLink } from '@/features/places/hooks/useBinDeepLink';
 import { useDesignMargins } from '@/features/design-linking/hooks/useDesignMargins';
 import { DesignLinkingFallback } from '@/features/design-linking/components/DesignLinkingFallback';
+import { DesignLinkingLoading } from '@/features/design-linking/components/DesignLinkingLoading';
 import { SharedLayoutBannerFallback } from '@/features/cloud-share/components/SharedLayoutBannerFallback';
 
 let hasRenderedInitialLayout = false;
@@ -286,6 +287,7 @@ export default function App() {
         <HalfGridModeBlockedHost />
         <BackgroundMountBoundary
           mountName="DesignLinkingDialogs"
+          loading={<DesignLinkingLoading />}
           fallback={<DesignLinkingFallback />}
         >
           <DesignLinkingDialogs />

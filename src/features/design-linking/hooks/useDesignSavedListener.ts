@@ -29,6 +29,7 @@ import { hasDesignFootprint } from '@/shared/utils/placementTurn';
 import { asAutomatic } from '../domain/automaticEdit';
 import { onSyncEvent } from '../events';
 import type { DesignSavedEvent } from '../events';
+import { heldResizes } from '../events/heldResizes';
 import { useLinkingStore } from '../store';
 import {
   getLinkedDesignIds,
@@ -227,7 +228,11 @@ export function useDesignSavedListener(): void {
     // Safe to run after subscribing because handleDesignSaved is idempotent (fit guard).
     const layout = layoutRef.current;
     const designIds = getLinkedDesignIds(layout.bins);
+    // The effect of useBinResizedListener, which runs after this one, gives these designs the size
+    // of their bin.
+    const resized = new Set(heldResizes(layout.bins).map((event) => event.linkedDesignId));
     for (const designId of designIds) {
+      if (resized.has(designId)) continue;
       const ref = registryRef.current.find((r) => r.id === designId);
       if (ref) {
         handleDesignSaved({
