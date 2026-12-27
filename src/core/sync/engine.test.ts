@@ -585,6 +585,20 @@ describe('push: 409 conflict', () => {
     expect(await outboxGetAll()).toEqual([]);
   });
 
+  it('takes the copy of the account for a design whose mesh files are missing here', async () => {
+    const mine = { id: 'des-1', payload: { v: 1 }, modifiedAt: 1000 };
+    // The push sends references to files that the server has. To read the design, this device needs them.
+    designsAdapter.preparePush = async () => ({ status: 'send', item: mine });
+    vi.mocked(designsAdapter.get).mockResolvedValue(null);
+    const stored = { design: { v: 99 }, modifiedAt: 2000, schemaVersion: 1 };
+    fetchMock.mockResolvedValueOnce(Response.json({ stored }, { status: 409 }));
+    engine.start(adapters);
+    designsAdapter.triggerChange({ kind: 'put', id: 'des-1', modifiedAt: 1000 });
+
+    await vi.waitFor(() => expect(designsAdapter.applyRemote).toHaveBeenCalledOnce());
+    await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]));
+  });
+
   it('keeps the entry of a later save that the push did not carry, and sends it again', async () => {
     const stored = { layout: { v: 99 }, modifiedAt: 2000, schemaVersion: 1 };
     fetchMock.mockResolvedValueOnce(Response.json({ stored }, { status: 409 }));

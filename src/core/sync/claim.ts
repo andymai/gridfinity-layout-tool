@@ -246,6 +246,8 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
   if (manifest === null) {
     persistLastSignedInUserId(ctx.userId);
     useSyncStatusStore.getState().reportOffline('manifest fetch failed during claim');
+    // Nothing was queued, and only the next start claims again.
+    for (const kind of kinds) pullState.unqueued.add(kind);
     return { status: 'error', message: 'manifest fetch failed' };
   }
   if (manifest === 'unauthorized') {

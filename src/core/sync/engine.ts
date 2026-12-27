@@ -407,8 +407,9 @@ async function handleConflict(
     if (payload !== undefined) {
       const waits = await waitsForBaseplate(s.adapters, kind, payload);
       // It was here when the push read it, so it was deleted since: on this
-      // device, or by the pull that looked for the baseplate.
-      const isDeleted = (await adapter.get(entry.id)) === null;
+      // device, or by the pull that looked for the baseplate. Only a layout has
+      // that pull, and a design is also null when its mesh files are missing.
+      const isDeleted = kind === 'layouts' && (await adapter.get(entry.id)) === null;
       if (stopped(s)) return;
       if (isDeleted) {
         await markPushSucceeded(entry, entry.modifiedAt);

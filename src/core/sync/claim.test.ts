@@ -971,6 +971,14 @@ describe('runClaim — an item that this device cannot store', () => {
     expect([...pullState.unqueued]).toEqual(['layouts']);
   });
 
+  it('leaves every kind to the next pull when the account does not answer', async () => {
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    vi.mocked(designs.list).mockRejectedValueOnce(new Error('read failed'));
+
+    expect((await runClaim(ctx())).status).toBe('error');
+    expect([...pullState.unqueued].sort()).toEqual(Object.keys(ctx().adapters).sort());
+  });
+
   it('asks about another account when it cannot read whether anything is here', async () => {
     serve({ layouts: [] });
     localStorage.setItem('gflt-last-signed-in-user', 'user-0');
