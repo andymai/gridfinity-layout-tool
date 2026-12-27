@@ -91,6 +91,7 @@ import {
   communityPublishedKey,
   communityPublishLockKey,
 } from './_lib/redisKeys.js';
+import { logger } from './_lib/logger.js';
 
 class FakeRedis {
   hashes = new Map<string, Map<string, string>>();
@@ -714,6 +715,34 @@ describe('POST /api/community (publish)', () => {
     expect(fake.zsets.get(communityIndexKey('newest'))?.size ?? 0).toBe(0);
     const hashKeys = [...fake.hashes.keys()].filter((key) => key.startsWith('community:design:'));
     expect(hashKeys).toEqual([]);
+  });
+
+  it('logs a rollback that Redis refused, and still takes the design out of the gallery', async () => {
+    const originalSadd = fake.sadd.bind(fake);
+    fake.sadd = async (key: string, member: string): Promise<number> => {
+      if (key.startsWith('community:author:')) throw new Error('redis write failed');
+      return originalSadd(key, member);
+    };
+    const openPipeline = fake.pipeline.bind(fake);
+    fake.pipeline = () => {
+      const pipe = openPipeline();
+      const del = () => {
+        pipe.exec = async () => [[new Error('READONLY replica'), undefined]];
+        return pipe;
+      };
+      return Object.assign(pipe, { del });
+    };
+    const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+
+    const res = await handle({ body: publishBody() });
+
+    expect(res._status).toBe(500);
+    expect(logged).toHaveBeenCalledWith(
+      'Rollback failed: orphan community redis entries left after publish failure',
+      expect.objectContaining({ error: expect.stringContaining('READONLY replica') })
+    );
+    expect(fake.zsets.get(communityIndexKey('newest'))?.size ?? 0).toBe(0);
+    logged.mockRestore();
   });
 
   it('republishing identical content returns the existing id with 200', async () => {
