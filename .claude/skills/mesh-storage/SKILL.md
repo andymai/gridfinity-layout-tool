@@ -63,7 +63,7 @@ description: 'Imported STL meshes stored once as content-addressed files (src/sh
 
 ## Cache keys
 
-- `binMeshCacheKey` and `paramsFingerprint` hash the ref, so there is one key per mesh file. A key built from refs never names geometry a key built from the inline asset did not, so refs alone need no `MESH_CACHE_VERSION` bump; a geometry change still does.
+- `binMeshCacheKey` and `paramsFingerprint` hash the ref, so there is one key per mesh file. A key built from refs never names geometry a key built from the inline asset did not, so refs alone raise no version in `src/shared/generation/meshCacheRevisions.ts`; a geometry change still does.
 
 ## Gotchas
 

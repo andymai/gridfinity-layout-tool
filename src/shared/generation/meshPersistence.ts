@@ -13,8 +13,7 @@
  *
  * This is a fast pre-paint only — never a source of truth. Exports always
  * regenerate (they need the watertight fused shell), so a stale entry can never
- * corrupt an exported model; the worst case is a momentary wrong preview that
- * the background regeneration immediately replaces.
+ * corrupt an exported model; the worst case is a wrong preview.
  */
 
 import { createDbAccessor } from '@/core/storage';
@@ -25,6 +24,12 @@ import type { GridfinityItem } from '@/shared/types/item';
 import type { KernelName } from '@/shared/generation/bridge';
 import type { MeshData } from '@/shared/types/generation';
 import { meshDataByteSize } from './meshBytes';
+import {
+  BIN_MESH_REVISION,
+  ITEM_MESH_REVISION,
+  KERNEL_MESH_REVISION,
+  MESH_CACHE_VERSION,
+} from './meshCacheRevisions';
 import { recordMeshCache } from './meshCacheMetric';
 import { createLogger } from '@/core/logger';
 import { djb2 } from '@/shared/utils/djb2';
@@ -38,39 +43,6 @@ const BIN_MESHES_STORE = 'binMeshes';
 // Size/timestamp metadata lives in its own store so eviction can walk it
 // without deserializing the (large) mesh buffers from `binMeshes`.
 const META_STORE = 'binMeshMeta';
-
-/**
- * Bumped whenever the generated mesh bytes can change for the same params on
- * EVERY kernel — a tessellation-tolerance change, or a geometry fix in the
- * kernel-independent pipeline. A bump changes every key, so old entries never
- * match again and are evicted by the LRU budget. For a change that only moves
- * one kernel's output, bump that kernel's {@link KERNEL_MESH_REVISION} entry
- * instead, so the other kernel's users keep their warm cache; for one that
- * only moves bins, bump {@link BIN_MESH_REVISION}.
- */
-const MESH_CACHE_VERSION = 'v32';
-
-/**
- * Bumped when only BIN output moves for unchanged params, so the persisted
- * assembly-item previews (their own `item` segment) stay warm. The mirror of
- * {@link itemMeshCacheKey}'s segment.
- */
-const BIN_MESH_REVISION = 'bin68';
-
-/**
- * Per-kernel revision, bumped when only THAT kernel's output moves for
- * unchanged params — a brepkit-wasm or occt-wasm upgrade, or a fix in a
- * kernel-specific code path. Bumping one leaves the other kernel's namespace
- * (and its warm entries) untouched.
- *
- * `manifold` is the draft-preview kernel; its meshes are never persisted, but
- * the map is total so a future caller cannot fall through to `undefined`.
- */
-const KERNEL_MESH_REVISION: Record<KernelName, string> = {
-  'occt-wasm': 'r7',
-  brepkit: 'r6',
-  manifold: 'r1',
-};
 
 /** Evict oldest entries once the total stored mesh bytes exceed this budget. */
 let maxCacheBytes = 64 * 1024 * 1024;
@@ -136,14 +108,12 @@ export function binMeshCacheKey(params: BinParams, kernel: KernelName): string {
 /**
  * Content-addressed cache key for a non-bin item's preview mesh (envelope +
  * discriminated structure). Same kernel-namespacing contract as
- * {@link binMeshCacheKey}; the `item:` segment keeps the two content spaces
+ * {@link binMeshCacheKey}; the item revision keeps the two content spaces
  * from ever colliding on a hash.
  */
 export function itemMeshCacheKey(item: GridfinityItem, kernel: KernelName): string {
   const revision = KERNEL_MESH_REVISION[kernel];
-  // Raise the `item` number when an item builds other geometry from the same
-  // structure: unlike the revision above, it leaves the cached bins valid.
-  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:item4:${djb2(stableJson(item))}`;
+  return `${MESH_CACHE_VERSION}:${kernel}-${revision}:${ITEM_MESH_REVISION}:${djb2(stableJson(item))}`;
 }
 
 /**
