@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { useShallow } from 'zustand/react/shallow';
+import { hasLocalStorage } from '@/core/storage/hasLocalStorage';
 import { LABS_STORAGE_KEY } from '@/core/store/labs';
 import { DEFAULT_SETTINGS, SPACEMOUSE_SETTINGS_STORAGE_KEY } from './constants';
 import type {
@@ -95,9 +96,7 @@ export const useSpaceMouseStore = create<SpaceMouseState>()(
     }),
     {
       name: SPACEMOUSE_SETTINGS_STORAGE_KEY,
-      storage: createJSONStorage(() =>
-        typeof localStorage !== 'undefined' ? settingsStorage : noopStorage
-      ),
+      storage: createJSONStorage(() => (hasLocalStorage() ? settingsStorage : noopStorage)),
       // Connection state is per-session; only the opt-in and tuning are durable.
       partialize: (s) => ({ enabled: s.enabled, settings: s.settings }),
       merge: (persisted, current) => {

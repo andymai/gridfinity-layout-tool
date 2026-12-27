@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { blockLocalStorage } from '@/test/blockLocalStorage';
 import { DEFAULT_SETTINGS, SPACEMOUSE_SETTINGS_STORAGE_KEY } from './constants';
 import { useSpaceMouseStore } from './settingsStore';
 
@@ -8,6 +9,20 @@ beforeEach(() => {
     status: 'idle',
     deviceName: null,
   });
+});
+
+it('keeps the error of a save when the browser blocks storage', async () => {
+  const unblock = blockLocalStorage();
+  try {
+    vi.resetModules();
+    const store = await import('./settingsStore');
+    store.useSpaceMouseStore.getState().setSensitivity(2);
+
+    expect(store.useSpaceMouseStore.getState().settings.sensitivity).toBe(2);
+    expect(store.spaceMouseSaveError()).toBeInstanceOf(DOMException);
+  } finally {
+    unblock();
+  }
 });
 
 describe('the SpaceMouse opt-in', () => {

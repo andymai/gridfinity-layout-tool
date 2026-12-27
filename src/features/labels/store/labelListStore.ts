@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { generateId } from '@/core/constants';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
+import { hasLocalStorage } from '@/core/storage/hasLocalStorage';
 import { LABEL_LIST_STORAGE_KEY } from '@/core/storage/storageKeys';
 import { isLabelPrinterId, isTapeLength } from '../utils/labelMedia';
 import type { LabelPrinterId, TapeLength } from '../utils/labelMedia';
@@ -83,16 +84,6 @@ const noopStorage = {
   removeItem: () => undefined,
 };
 
-function hasStorage(): boolean {
-  try {
-    return typeof localStorage !== 'undefined';
-  } catch {
-    // A browser that blocks storage throws here. Its saves then fail, and the
-    // labels page tells the person.
-    return true;
-  }
-}
-
 const labelStorage = {
   getItem: (name: string) => localStorage.getItem(name),
   setItem: (name: string, value: string) => {
@@ -149,7 +140,7 @@ export const useLabelListStore = create<LabelListState>()(
     }),
     {
       name: LABEL_LIST_STORAGE_KEY,
-      storage: createJSONStorage(() => (hasStorage() ? labelStorage : noopStorage)),
+      storage: createJSONStorage(() => (hasLocalStorage() ? labelStorage : noopStorage)),
       partialize: (state) => ({
         entries: state.entries,
         printerId: state.printerId,

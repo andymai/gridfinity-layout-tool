@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { LABEL_LIST_STORAGE_KEY } from '@/core/storage/storageKeys';
+import { blockLocalStorage } from '@/test/blockLocalStorage';
 import {
   LABEL_COPIES_MAX,
   LABEL_DETAIL_MAX_LENGTH,
@@ -92,9 +93,7 @@ describe('useLabelListStore', () => {
   });
 
   it('reports an unsaved list when the browser blocks storage', async () => {
-    const blocked = vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
-      throw new DOMException('denied', 'SecurityError');
-    });
+    const unblock = blockLocalStorage();
     try {
       vi.resetModules();
       const store = await import('./labelListStore');
@@ -103,7 +102,7 @@ describe('useLabelListStore', () => {
       expect(store.useLabelListStore.getState().entries).toHaveLength(1);
       expect(store.useLabelListUnsaved.getState()).toBe(true);
     } finally {
-      blocked.mockRestore();
+      unblock();
     }
   });
 
