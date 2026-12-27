@@ -1,7 +1,9 @@
 src/shared/components/BinShapeFill/BinShapeFill.test.tsx
   s_c6f74ba3ee2837::t_52b36ba945cd5e 1-48
+  s_c6f74ba3ee2837::t_d7ad9b9529065e 1-3,5-48
 src/shared/components/BinShapeFill/BinShapeFill.tsx
   s_c6f74ba3ee2837::t_52b36ba945cd5e 1-72
+  s_c6f74ba3ee2837::t_f941371972b5f6 1-2,4-7,9-12,14-30,32-65,67-72
 src/features/grid-editor/components/Grid/Overlay/Overlay.tsx
   s_c6f74ba3ee2837::t_cefeca5820c6d1 13-14,337,349,351,353-363,498,510,512,514-525
 src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placement.ts
@@ -9,6 +11,8 @@ src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placem
   s_c6f74ba3ee2837::t_538dcabd1d64e6 2-3,70,75-95
 src/shared/utils/binShapeOutline.test.ts
   s_c6f74ba3ee2837::t_8343ad6516e01a 1-53
+  s_c6f74ba3ee2837::t_5d179daaf4381b 1-34,43-53
+  s_c6f74ba3ee2837::t_033e6eb91634d6 35
 src/features/grid-editor/components/Grid/Bin/binPropsAreEqual.ts
   s_c6f74ba3ee2837::t_532fc8163d0e30 48
 src/features/grid-editor/components/Grid/Bin/binVisualStyles.ts
@@ -20,6 +24,7 @@ src/shared/utils/binShapeOutline.ts
   s_c6f74ba3ee2837::t_52b36ba945cd5e 1-16,25-26,29-32,35-49,57-59,67-68,71
   s_c6f74ba3ee2837::t_c49d40508e7747 17-24,50-55,60-66
   s_c6f74ba3ee2837::t_cefeca5820c6d1 27-28,33-34,56,69-70
+  s_c6f74ba3ee2837::t_d87f8326e69a78 3-16,25-26,29-32,35-49,57-59,67-68,71
 src/shared/components/BinShapeFill/index.ts
   s_c6f74ba3ee2837::t_52b36ba945cd5e 1
 src/features/grid-editor/components/Grid/Bin/binVisualStyles.test.ts
@@ -36,7 +41,7 @@ src/features/grid-editor/components/Grid/Bin/Bin.test.tsx
   s_c6f74ba3ee2837::t_5d179daaf4381b 227-241,243-244,254-255
   s_c6f74ba3ee2837::t_033e6eb91634d6 242
 src/features/grid-editor/components/Grid/Bin/Bin.tsx
-  s_c6f74ba3ee2837::t_412cf05535f1d6 273-274,390-496,498-502,510,527
+  s_c6f74ba3ee2837::t_412cf05535f1d6 272-274,273-274,390-496,498-502,510,527
   s_c6f74ba3ee2837::t_aa2889db358f00 260,264-265,270
   s_c6f74ba3ee2837::t_51e1909139ebf3 178-180,184,196-200,204-214,238,240-241
   s_c6f74ba3ee2837::t_b59ff554b2f55e 23,271
@@ -57,6 +62,22 @@ src/features/grid-editor/components/Grid/IsometricPreview/LinkedBinMeshes/placem
   "base_commit_sha": "7b1b8388148cf9c16e9edfb0f67ccb3275da0474",
   "prompts": {},
   "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_c6f74ba3ee2837": {
       "agent_id": {
         "tool": "claude",
