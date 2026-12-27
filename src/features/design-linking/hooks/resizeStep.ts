@@ -57,15 +57,16 @@ function movedBy(
   );
 }
 
-export function resizeOf(event: BinResizedEvent): Resize {
+/** `at` is the moment of a resize that waited for the listener. */
+export function resizeOf(event: BinResizedEvent, at?: Pick<Resize, 'step' | 'layoutId'>): Resize {
   const { restored } = event;
-  const { activeLayoutId: layoutId } = useLayoutStore.getState();
+  const { layoutId } = at ?? { layoutId: useLayoutStore.getState().activeLayoutId };
   if (restored) {
     noteRestored(restored.step, restored.direction);
     const moved = movedBy(restored, event.linkedDesignId);
     return { ...event, layoutId, step: restored.step, moved };
   }
-  const step = currentUndoStep();
+  const step = at ? at.step : currentUndoStep();
   if (step !== undefined) {
     const { past, future } = useHistoryStore.getState();
     noteResize(

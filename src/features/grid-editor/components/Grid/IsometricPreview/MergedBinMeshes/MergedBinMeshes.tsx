@@ -1,7 +1,7 @@
 import { useMemo, useEffect, useDeferredValue, useRef } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { BinDividersSpec, BinShear } from '@/shared/hooks/useBinGeometry';
+import type { BinDividersSpec, BinShear, BoxOverhang } from '@/shared/hooks/useBinGeometry';
 import { clearGeometryCache, getCachedGeometry } from './geometryCache';
 
 interface BinData {
@@ -18,6 +18,7 @@ interface BinData {
   opacity: number;
   dividers?: BinDividersSpec;
   shear?: BinShear;
+  overhang?: BoxOverhang;
 }
 
 interface MergedBinMeshesProps {
@@ -43,7 +44,8 @@ function buildMergedGeometry(bins: BinData[]): THREE.BufferGeometry | null {
       binData.height,
       binData.color,
       binData.dividers,
-      binData.shear
+      binData.shear,
+      binData.overhang
     );
 
     // Clone the cached geometry so we can translate it without affecting the cache
