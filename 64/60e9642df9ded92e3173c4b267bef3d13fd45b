@@ -1,10 +1,9 @@
 src/features/generation/worker/generators/captionHosts.test.ts
-  s_37d1e98be2413d::t_beef94a5dd5ce9 4-9,14-18,29
-  s_37d1e98be2413d::t_86a0353c941ab3 1-3,10-13,19-28,30-105
+  s_37d1e98be2413d::t_d8d053fc572891 1-105
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.7",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "6460e9642df9ded92e3173c4b267bef3d13fd45b",
   "prompts": {},
   "sessions": {
