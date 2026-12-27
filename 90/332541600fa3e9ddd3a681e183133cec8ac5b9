@@ -1,0 +1,63 @@
+api/_lib/agent/index.ts
+  s_bcf8548eff3923::t_4755ec5b9a2849 153,236
+src/agent/server.ts
+  s_bcf8548eff3923::t_9b29d9d7129749 8-9
+api/_lib/mcp/__snapshots__/server.test.ts.snap
+  s_0cdb0d9d5c1db8::t_41dd96ba37fdfe 286-289,796-799
+api/_lib/mcp/accountWriteTools.test.ts
+  s_0cdb0d9d5c1db8::t_b47868e165c08b 12-22,132-331
+api/_lib/mcp/accountWriteTools.ts
+  s_0cdb0d9d5c1db8::t_dc4f22ad851c35 7,16,19-20,52-101,113,119,123-140,142-145,147-162,166,169-174
+api/_lib/mcp/prompts.ts
+  s_0cdb0d9d5c1db8::t_fd3b455435d215 39-40
+api/_lib/mcp/server.ts
+  s_0cdb0d9d5c1db8::t_372e8126d9b6fb 77
+apps/docs/reference/ai-assistants.md
+  s_0cdb0d9d5c1db8::t_ac8e03100f9034 57-58
+skills/gridfinity-layout-tool/SKILL.md
+  s_0cdb0d9d5c1db8::t_740b5c187c34d3 24
+skills/gridfinity-layout-tool/references/tools.md
+  s_0cdb0d9d5c1db8::t_d5b59e9b253fea 135-166,172-201
+src/agent/contract/results.ts
+  s_0cdb0d9d5c1db8::t_ab3227fc8eecc4 129-148
+src/agent/contract/tool.ts
+  s_0cdb0d9d5c1db8::t_cc3f2c85b88c43 7-8
+src/agent/tools/planDrawers.test.ts
+  s_0cdb0d9d5c1db8::t_b39fdbb6d6db3d 55-83
+src/agent/tools/planDrawers.ts
+  s_0cdb0d9d5c1db8::t_4d6e2caa64dbc6 14,207-213
+src/agent/tools/planLayout.test.ts
+  s_0cdb0d9d5c1db8::t_909a1a9c192e85 118-129
+src/agent/tools/planLayout.ts
+  s_0cdb0d9d5c1db8::t_db7bf6003e2fa8 7,104-132,243
+src/agent/tools/saveLayout.ts
+  s_0cdb0d9d5c1db8::t_e717ba118d4394 1,3-5,7,9,13-20,24-76,81-94
+src/shared/plan/planInput.test.ts
+  s_0cdb0d9d5c1db8::t_d62744b96b5b52 75,79
+src/shared/plan/planInput.ts
+  s_0cdb0d9d5c1db8::t_eb94d737d9652b 243,251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "90332541600fa3e9ddd3a681e183133cec8ac5b9",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
