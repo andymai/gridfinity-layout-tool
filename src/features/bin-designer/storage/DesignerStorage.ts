@@ -205,7 +205,8 @@ function syncedFields(design: SaveDesignInput & Partial<SavedDesign>): Partial<S
  * over a newer one from another device. With an announcement, it would upload
  * the same content at the same time, which the server can refuse as a conflict.
  * So this does neither. Another tab can save after `current` was read, so only
- * the fields that differ from it are written.
+ * the fields that differ from it are written, and no picture of params that the
+ * other tab replaced.
  */
 async function writeUnsyncedFields(
   current: SavedDesign,
@@ -218,11 +219,19 @@ async function writeUnsyncedFields(
     await runOnDb(async (db) => {
       const tx = db.transaction(DESIGNS_STORE, 'readwrite');
       const stored = (await tx.store.get(id)) as SavedDesign | undefined;
+      // The time first: params that an older version of the app stored differ
+      // from the ones that a load migrated.
+      const isOutdated =
+        stored?.updatedAt !== current.updatedAt && !sameJson(stored?.params, current.params);
       const next = stored && {
         ...stored,
-        ...(thumbnail !== current.thumbnail ? { thumbnail } : {}),
         ...(exportFileNameConfig !== current.exportFileNameConfig ? { exportFileNameConfig } : {}),
-        thumbnailVersion: thumbnailVersionFor(design, stored),
+        ...(isOutdated
+          ? {}
+          : {
+              ...(thumbnail !== current.thumbnail ? { thumbnail } : {}),
+              thumbnailVersion: thumbnailVersionFor(design, stored),
+            }),
       };
       await Promise.all([next && tx.store.put(next), tx.done]);
     });

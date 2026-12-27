@@ -926,6 +926,21 @@ describe('DesignerStorage', () => {
       });
     });
 
+    it('writes no picture of params that another tab replaces while it is written', async () => {
+      const before = expectOk(await createNewDesign('Bin'));
+      const params = { ...DEFAULT_BIN_PARAMS, width: 4 };
+      const db = await getDb();
+
+      const drawing = updateDesignThumbnail(before.id, 'data:image/png;base64,old', before.params);
+      // Turns of the microtask queue: the design is being read, not yet written.
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+      await db.put('designs', { ...before, params, updatedAt: '2099-01-01' });
+
+      const drawn = expectOk(await drawing);
+      expect(drawn).toMatchObject({ params: { width: 4 }, thumbnail: null });
+      expect(drawn.thumbnailVersion).toBeUndefined();
+    });
+
     it('stamps a thumbnail passed with the params as current', async () => {
       await saveDesign({
         id: designId('thumb-test'),
