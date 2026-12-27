@@ -1,4 +1,3 @@
-import type { Layout } from '@/core/types';
 import type { SyncKind } from './adapters/types';
 import type { PullResult } from './poller';
 import { resetServedKinds } from './servedKinds';
@@ -29,6 +28,10 @@ export const pullState: {
    * not have, so that a pull need not download the layout to learn that again.
    */
   readonly waitingLayouts: Map<string, { modifiedAt: number; baseplate: string }>;
+  /** `missingBaseplates` of the last pull or sign-in merge, kept current while it runs. */
+  missingBaseplates: ReadonlySet<string>;
+  /** Set by the engine while it runs: it sends what a pull put in the outbox. */
+  onQueued: (() => void) | null;
 } = {
   lastIndexUpdatedAt: 0,
   inFlight: null,
@@ -37,15 +40,9 @@ export const pullState: {
   held: false,
   unqueued: new Set(),
   waitingLayouts: new Map(),
+  missingBaseplates: new Set(),
+  onQueued: null,
 };
-
-/** Whether a pull holds this layout back for the baseplate that `payload` names. */
-export function waitsForBaseplate(id: string, payload: unknown): boolean {
-  const baseplate = pullState.waitingLayouts.get(id)?.baseplate;
-  return (
-    baseplate !== undefined && (payload as Partial<Layout> | null)?.activeBaseplateId === baseplate
-  );
-}
 
 // Reset on sign-out: without this the next user's first poll would send
 // the prior user's `lastIndexUpdatedAt` as `If-Modified-Since`. Bumping
@@ -57,5 +54,6 @@ export function resetPullState(): void {
   pullState.generation++;
   pullState.unqueued.clear();
   pullState.waitingLayouts.clear();
+  pullState.missingBaseplates = new Set();
   resetServedKinds();
 }

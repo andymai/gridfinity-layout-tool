@@ -253,6 +253,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
   let pulled = 0;
   let pushed = 0;
   const gaps = openGaps(manifest.baseplates);
+  pullState.missingBaseplates = gaps.missingBaseplates;
   noteServedKinds(manifest);
   for (const kind of kinds) {
     // A gated kind the manifest leaves out is switched off on the server: the

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { __resetForTests, endPulls, holdPulls, pullFresh, pullNow } from './poller';
-import { pullState, resetPullState, waitsForBaseplate } from './pullState';
+import { pullState, resetPullState } from './pullState';
 import { useSessionStore } from './session/useSession';
 import { useSyncStatusStore } from './status';
 import { __resetForTests as resetFirewallChallenge } from './firewallChallenge';
@@ -1211,13 +1211,13 @@ describe('a failure on this device', () => {
       serve({ baseplates: ['bad'], layouts: ['lay-1'] }, { 'lay-1': plate('bad') });
       failWrites(baseplates, badItem);
       await pullNow(adapters);
-      expect(waitsForBaseplate('lay-1', plate('bad'))).toBe(true);
-      expect(waitsForBaseplate('lay-1', plate('other'))).toBe(false);
-      expect(waitsForBaseplate('lay-1', {})).toBe(false);
+      expect(pullState.waitingLayouts.get('lay-1')?.baseplate).toBe('bad');
+      expect([...pullState.missingBaseplates]).toEqual(['bad']);
 
       failWrites(baseplates, () => undefined);
       await pullNow(adapters);
-      expect(waitsForBaseplate('lay-1', plate('bad'))).toBe(false);
+      expect(pullState.waitingLayouts.size).toBe(0);
+      expect(pullState.missingBaseplates.size).toBe(0);
     });
 
     it.each(['download', 'write'])(
@@ -1239,7 +1239,7 @@ describe('a failure on this device', () => {
         }
 
         await pullNow(adapters);
-        expect(waitsForBaseplate('lay-1', plate('bad'))).toBe(true);
+        expect(pullState.waitingLayouts.get('lay-1')?.baseplate).toBe('bad');
       }
     );
 

@@ -183,6 +183,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   }
 
   const retry: RetryFlag = { pending: false, ...openGaps(manifest.baseplates) };
+  pullState.missingBaseplates = retry.missingBaseplates;
   let applied = 0;
   for (const kind of UNGATED_PULL_ORDER) {
     try {
@@ -404,6 +405,7 @@ async function queueUnsynced(
 ): Promise<void> {
   if (!pullState.unqueued.has(kind)) return;
   const accountHasOthers = Object.values(remote).some((entry) => entry.deletedAt === undefined);
+  let hasQueued = false;
   for (const item of await adapter.list()) {
     // A sign-out clears the outbox; an entry queued after it would push
     // under the next account.
@@ -419,9 +421,12 @@ async function queueUnsynced(
       await trackWrite(
         outboxEnqueue({ kind, id: item.id, modifiedAt: item.modifiedAt, op: 'put' })
       );
+      hasQueued = true;
     }
   }
-  if (generation === pullState.generation) pullState.unqueued.delete(kind);
+  if (generation !== pullState.generation) return;
+  pullState.unqueued.delete(kind);
+  if (hasQueued) pullState.onQueued?.();
 }
 
 function trackWrite(write: Promise<void>): Promise<void> {

@@ -11,7 +11,8 @@ import {
 } from './outbox';
 import { pullFresh } from './poller';
 import { parseRetryAfter, rateLimitedBackoffMs } from './retryAfter';
-import { waitsForBaseplate } from './pullState';
+import { waitsForPull } from './localFailure';
+import { pullState } from './pullState';
 import { useSyncStatusStore } from './status';
 import { isKindServed } from './servedKinds';
 import { sharedRead } from './sharedRead';
@@ -89,7 +90,11 @@ export function start(adapters: SyncAdapters): void {
     s.unsubscribers.push(adapter.subscribe((change) => queueLocalChange(s, kind, change)));
   }
 
-  rehydrate(s).catch((error: unknown) => reportUncaught('rehydrate', error));
+  const sendQueued = (): void => {
+    rehydrate(s).catch((error: unknown) => reportUncaught('rehydrate', error));
+  };
+  pullState.onQueued = sendQueued;
+  sendQueued();
 }
 
 /** Settles once a conflict write already under way has landed. */
@@ -99,6 +104,7 @@ export function stop(): Promise<void> {
     for (const off of state.unsubscribers) off();
     if (state.drainTimer !== null) clearTimeout(state.drainTimer);
     state.listeners.clear();
+    pullState.onQueued = null;
     state = null;
   }
   // Also with no engine: the sign-in claim marks the status syncing before the
@@ -398,7 +404,8 @@ async function handleConflict(
     const payload = stored[PAYLOAD_KEY[kind]];
     if (payload !== undefined) {
       // A pull brings this copy together with its baseplate.
-      const waits = kind === 'layouts' && waitsForBaseplate(entry.id, payload);
+      const waits = await waitsForPull(s.adapters.baseplates, kind, payload);
+      if (stopped(s)) return;
       const kept = { local: waits };
       if (!waits) {
         const copy = {
@@ -427,7 +434,8 @@ async function handleConflict(
       }
     }
   }
-  await outboxMarkSuccess(entry, entry.modifiedAt);
+  if (stopped(s)) await outboxMarkSuccess(entry, entry.modifiedAt);
+  else await markPushSucceeded(entry, entry.modifiedAt);
 }
 
 async function handleFailure(

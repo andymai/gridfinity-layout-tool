@@ -342,6 +342,27 @@ describe('push: DELETE', () => {
   });
 });
 
+describe('items that a pull queues', () => {
+  it('go out at once, with no edit to start them', async () => {
+    useSessionStore.setState({ status: 'authenticated' });
+    await layoutsAdapter.applyRemote({ id: 'mine', payload: { v: 1 }, modifiedAt: 1000 });
+    engine.start(adapters);
+    await flush();
+    pullState.unqueued.add('layouts');
+    fetchMock.mockImplementation(async (url: string) =>
+      url === '/api/sync/manifest'
+        ? Response.json({ layouts: {}, indexUpdatedAt: 1000 })
+        : Response.json({})
+    );
+
+    expect((await pullNow(adapters)).status).toBe('applied');
+
+    await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]));
+    expect(fetchMock).toHaveBeenCalledWith('/api/sync/layouts/mine', expect.anything());
+    expect(useSyncStatusStore.getState()).toMatchObject({ state: 'idle', pendingCount: 0 });
+  });
+});
+
 describe('push: 409 conflict', () => {
   it('pulls the stored envelope, applies via adapter, and emits remote-replaced-local', async () => {
     fetchMock.mockResolvedValueOnce(
@@ -374,20 +395,61 @@ describe('push: 409 conflict', () => {
   });
 
   // Opened without its baseplate, a layout loses the link, and that goes to the account.
-  it('leaves a layout that waits for its baseplate to the pull', async () => {
-    pullState.waitingLayouts.set('lay-1', { modifiedAt: 9000, baseplate: 'bp-1' });
-    const stored = { layout: { activeBaseplateId: 'bp-1' }, modifiedAt: 9000, schemaVersion: 1 };
-    fetchMock.mockResolvedValueOnce(Response.json({ stored }, { status: 409 }));
-    engine.start(adapters);
-    const events: engine.EngineEvent[] = [];
-    engine.onEngineEvent((e) => events.push(e));
+  describe('for a layout that names a baseplate', () => {
+    beforeEach(() => resetPulls());
 
-    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
-    await flush();
+    const conflict = async (): Promise<engine.EngineEvent[]> => {
+      const stored = { layout: { activeBaseplateId: 'bp-1' }, modifiedAt: 9000, schemaVersion: 1 };
+      fetchMock.mockResolvedValueOnce(Response.json({ stored }, { status: 409 }));
+      engine.start(adapters);
+      const events: engine.EngineEvent[] = [];
+      engine.onEngineEvent((e) => events.push(e));
+      layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+      await flush();
+      return events;
+    };
+    const holdBaseplate = () =>
+      baseplatesAdapter.applyRemote({ id: 'bp-1', payload: {}, modifiedAt: 500 });
 
-    expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
-    expect(events).toEqual([]);
-    expect(await outboxGetAll()).toEqual([]);
+    it.each([
+      { why: 'is not on this device', arrange: async () => undefined },
+      {
+        why: 'is newer in the account',
+        arrange: async () => {
+          await holdBaseplate();
+          pullState.missingBaseplates = new Set(['bp-1']);
+        },
+      },
+      {
+        why: 'cannot be looked up',
+        arrange: async () => {
+          await holdBaseplate();
+          vi.mocked(baseplatesAdapter.list).mockRejectedValue(new Error('read failed'));
+        },
+      },
+    ])('leaves the layout to the pull when the baseplate $why', async ({ arrange }) => {
+      await arrange();
+
+      expect(await conflict()).toEqual([]);
+      expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
+      expect(await outboxGetAll()).toEqual([]);
+    });
+
+    it('takes the layout when the baseplate is here', async () => {
+      await holdBaseplate();
+
+      expect(await conflict()).toMatchObject([{ type: 'remote-replaced-local', id: 'lay-1' }]);
+      expect(layoutsAdapter.applyRemote).toHaveBeenCalledOnce();
+    });
+
+    it('goes back to what the last pull could not store once the conflict is settled', async () => {
+      const failure = { kind: 'baseplates', isDeviceFull: true } as const;
+      useSyncStatusStore.getState().reportError(failure);
+
+      await conflict();
+
+      expect(useSyncStatusStore.getState()).toMatchObject({ state: 'error', lastError: failure });
+    });
   });
 
   it('keeps the entry of a later save that the push did not carry, and sends it again', async () => {

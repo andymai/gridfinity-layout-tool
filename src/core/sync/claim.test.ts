@@ -12,7 +12,7 @@ import { _resetAppDataCleared, beginDataClear, isPageLeaving } from '@/core/stor
 import { isWipePending } from '@/core/storage/pendingWipe';
 import { queueLibraryWrite } from '@/core/store';
 import { useSyncStatusStore } from './status';
-import { pullState, resetPullState, waitsForBaseplate } from './pullState';
+import { pullState, resetPullState } from './pullState';
 import { resetServedKinds } from './servedKinds';
 import type {
   SyncAdapter,
@@ -981,8 +981,7 @@ describe('runClaim — an item that this device cannot store', () => {
     expect((await runClaim(ctx())).status).toBe('error');
     expect([...layouts.items.keys()]).toEqual(['on-good']);
     // A push of an older copy that conflicts must not bring it either.
-    expect(waitsForBaseplate('on-bad', { activeBaseplateId: 'bad' })).toBe(true);
-    expect(waitsForBaseplate('on-good', { activeBaseplateId: 'good' })).toBe(false);
+    expect([...pullState.missingBaseplates]).toEqual(['bad']);
   });
 
   it('holds back no layout for an older copy, which can name another baseplate', async () => {
