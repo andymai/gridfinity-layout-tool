@@ -10,6 +10,12 @@ import {
   useDesignPreviewStore,
 } from '@/features/bin-designer/store/designPreview';
 
+/**
+ * A background render's outcome when the editor or a design preview kept the
+ * bridge from it. The design itself is fine, so the caller asks again.
+ */
+export const PREEMPTED_BY_EDITOR = Symbol('preempted by the editor');
+
 export function editorBuilding(): boolean {
   return useDesignerStore.getState().generation.status === 'generating' || previewBuilding();
 }

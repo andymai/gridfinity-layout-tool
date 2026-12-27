@@ -33,6 +33,7 @@ import { BinSlantSection } from '../BinSlantSection';
 import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { BackgroundMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 
 const BinSizeSuggestion = lazyWithRetry(() =>
@@ -429,7 +430,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
             onChange={(value) => updateField('label', value)}
             variant={variant}
           />
-          <Suspense fallback={null}>
+          <BackgroundMountBoundary mountName="BinSizeSuggestion">
             <BinSizeSuggestion
               label={bin.label}
               drawer={{
@@ -441,7 +442,7 @@ export function SingleBinInspector({ inspector, variant, onClose }: SingleBinIns
               onApply={applySuggestedSize}
               canFit={canApplySuggestedSize}
             />
-          </Suspense>
+          </BackgroundMountBoundary>
         </div>
 
         {placesEnabled && (

@@ -34,6 +34,7 @@ import { isPartialMask } from '@/shared/utils/cellMask';
 import { wellFormedCellMask } from '@/shared/utils/binShape';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { BinParams, SavedDesign } from '../types';
+import { noteFootprint } from './earlierFootprints';
 import { isSocketlessBase, resolveTrayBottomConfig } from '../types/base';
 import { isHingeLid, resolveLidPlateThickness } from '../types/lid';
 import { migrateParams } from '../constants/paramMigration';
@@ -695,6 +696,7 @@ export function upsertRegistryEntry(ref: CustomBinRef): Result<void, StorageErro
   const refs = loadRegistry();
   const idx = refs.findIndex((r) => r.id === ref.id);
   if (idx >= 0) {
+    noteFootprint(ref.id, refs[idx], ref);
     refs[idx] = ref;
   } else {
     refs.push(ref);

@@ -42,10 +42,11 @@ import type { BinParams } from '@/features/bin-designer/types';
 import { deriveInteriorCard, hasMovedWalls } from '@/features/bin-designer/types/interior';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { registerDesign, loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
+import { earlierFootprints } from '@/features/bin-designer/store/earlierFootprints';
 import { planSiblingCascade } from '@/features/design-linking/domain/linkingRules';
 import { supportBreaks } from '@/features/design-linking/domain/resizeSupport';
-import { createBinSyncUpdate } from '@/features/design-linking/domain/syncOperations';
-import { factsOf, placementPlan, sizeOf } from './designPlacement';
+import type { Footprints } from '@/features/design-linking/domain/syncOperations';
+import { factsOf, placementPlan, sizeOf, updateOf } from './designPlacement';
 import type { Size } from './designPlacement';
 import { getEnglishText } from '@/i18n';
 import type { Mutations } from '@/shared/contexts';
@@ -94,15 +95,13 @@ function linkedPlan(id: string | null, before: Settings, after: Settings, varian
   // A save of the design rewrites its variants whatever the change, so their bins always count.
   const plan: DesignPlan = { resize: 0, locked: 0, unlink: 0, variantBins, collab: false };
   const size = sizeOf(after);
-  const same =
-    size.width === Number(before.width) &&
-    size.depth === Number(before.depth) &&
-    size.height === Number(before.height);
-  if (id === null || same) return { plan, resize: [], unlink: [] };
+  const was = sizeOf(before);
+  if (id === null || sameJson(size, was)) return { plan, resize: [], unlink: [] };
   const { layout } = useLayoutStore.getState();
   const linked = layout.bins.filter((bin) => bin.linkedDesignId === id);
-  const cascade = planSiblingCascade(linked, size, layout);
-  const placed = placementPlan(cascade.syncable, size, layout);
+  const footprints = [was, ...earlierFootprints(id)];
+  const cascade = planSiblingCascade(linked, size, layout, footprints);
+  const placed = placementPlan(cascade.syncable, size, layout, footprints);
   // Each support reads the design, so the changed design's facts after the
   // resize are compared with the saved facts before it.
   const facts = factsOf(after);
@@ -396,19 +395,19 @@ export function clearDesignCallPreview(): void {
 function resizeLinked(
   mutations: Mutations,
   size: Size,
+  before: Footprints,
   resize: readonly Bin[],
   unlink: readonly Bin[]
 ): { resized: number; unlinked: number } {
   let resized = 0;
   let unlinked = 0;
-  const update = createBinSyncUpdate(size);
   const unlinkBin = (bin: Bin): void => {
     if (isOk(mutations.updateBin(bin.id, { linkedDesignId: null }))) unlinked += 1;
   };
   batch(() => {
     for (const bin of resize) {
       // A bin that the layout refuses at its new size does not keep a link to a size it lacks.
-      if (isOk(mutations.updateBin(bin.id, update))) resized += 1;
+      if (isOk(mutations.updateBin(bin.id, updateOf(bin, size, before)))) resized += 1;
       else unlinkBin(bin);
     }
     for (const bin of unlink) unlinkBin(bin);
@@ -593,7 +592,13 @@ async function writeOpen(
   // The card's decisions stand: the bins resize and unlink as its plan says.
   const moved = planned.plan.collab
     ? { resized: 0, unlinked: 0 }
-    : resizeLinked(mutations, sizeOf(shown), planned.resize, planned.unlink);
+    : resizeLinked(
+        mutations,
+        sizeOf(shown),
+        [sizeOf(open.params), ...(open.id === null ? [] : earlierFootprints(open.id))],
+        planned.resize,
+        planned.unlink
+      );
   if (open.id !== null) {
     refreshRegistry(open.id, useDesignerStore.getState().params as unknown as Settings);
   }

@@ -29,10 +29,12 @@ import {
   meshVolume,
 } from './__kernel-tests__/meshAssertions';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
 import { LIP_HEIGHT, LIP_TAPER_WIDTH } from './generatorConstants';
+import { getLastExportShellCount } from './shapeCache';
 import { resolveLidGripSpanMm } from '@/shared/types/bin';
 import { resolveLidInputs } from '@/shared/utils/lidInputs';
-import type { BinParams, LidGripConfig } from '@/features/bin-designer/types';
+import type { BinParams, LidGripConfig, LidRailSide } from '@/features/bin-designer/types';
 import type { MeshData } from '@/features/generation/bridge/types';
 import type { CellMask } from '@/shared/utils/cellMask';
 
@@ -306,6 +308,58 @@ describe('bin lip dip across base styles', () => {
       expect(verticesInBox(dipped, wall)).toBe(verticesInBox(undipped, wall));
     });
   }
+});
+
+describe('bin lip dip on a hinged lid', () => {
+  const NO_SIDES = { front: false, back: false, left: false, right: false };
+
+  const hinged = (
+    side: LidRailSide,
+    dipped: readonly LidRailSide[],
+    extraHeightMm = 0
+  ): BinParams => {
+    const base = makeParams({
+      mode: 'scallop',
+      binDip: true,
+      sides: { ...NO_SIDES, ...Object.fromEntries(dipped.map((wall) => [wall, true])) },
+    });
+    return {
+      ...base,
+      lid: {
+        ...base.lid,
+        attachment: 'hinge',
+        extraHeightMm,
+        hinge: { ...DEFAULT_LID_HINGE_CONFIG, side },
+      },
+    };
+  };
+
+  it.each([
+    ['back', 0],
+    ['front', 0],
+    ['left', 0],
+    ['right', 0],
+    ['back', 20],
+  ] as const)(
+    'keeps every knuckle in the export with a dip on the %s hinge wall, %dmm extra height',
+    async (side, extraHeightMm) => {
+      const { generateBin } = await import('./binOrchestrator');
+      const dipped = generateBin(hinged(side, [side], extraHeightMm), undefined, true);
+      expect(getLastExportShellCount()).toBe(1);
+      const plain = generateBin(hinged(side, [], extraHeightMm), undefined, true);
+      expect(meshVolume(dipped)).toBeCloseTo(meshVolume(plain), 3);
+    }
+  );
+
+  it('still dips the walls that open', async () => {
+    const { generateBin } = await import('./binOrchestrator');
+    const all = generateBin(hinged('back', ['back', 'front', 'left', 'right']), undefined, true);
+    expect(getLastExportShellCount()).toBe(1);
+    const open = generateBin(hinged('back', ['front', 'left', 'right']), undefined, true);
+    expect(meshVolume(all)).toBeCloseTo(meshVolume(open), 3);
+    const plain = generateBin(hinged('back', []), undefined, true);
+    expect(meshVolume(all)).toBeLessThan(meshVolume(plain));
+  });
 });
 
 describe('bin lip dip on other lid variants', () => {

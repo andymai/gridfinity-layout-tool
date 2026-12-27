@@ -8,15 +8,19 @@
 export {
   dimensionsFitAllowingRotation,
   footprintFitsAllowingRotation,
-  syncDeclineKey,
   compareDimensions,
   checkSyncEligibility,
   checkBatchSyncEligibility,
   planSiblingCascade,
 } from './linkingRules';
+export { syncDeclineKey } from './syncDeclineKey';
 
 // Sync operations and transformations
 export {
+  acrossTurn,
+  standsTurned,
+  onTopOf,
+  turnedSize,
   extractBinDimensions,
   extractDesignDimensions,
   createBinSyncUpdate,

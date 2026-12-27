@@ -231,9 +231,6 @@ test('diagnose: does repairMeshWinding actually flip triangles for these configs
   console.log('  Raw mesh() vs repairMeshWinding output');
   console.log('========================================================================');
   for (const cfg of CONFIGS) {
-    // Match the production export pipeline: forExport=false uses the
-    // simplified pocket cutter (the multi-section loft that forExport=true
-    // builds doesn't reliably tessellate or export — see exportBaseplate).
     const solid = buildBaseplateSolid(cfg.params, false);
     try {
       const m = mesh(solid, { tolerance: 0.01, angularTolerance: 5 });
@@ -293,7 +290,6 @@ test('diagnose buildBaseplateSolid winding step-by-step', () => {
       steps.push(measureStep(label, shape));
     };
     try {
-      // Match the production export pipeline (forExport=false).
       const solid = buildBaseplateSolid(cfg.params, false, undefined, probe);
       solid.delete();
     } catch (e) {

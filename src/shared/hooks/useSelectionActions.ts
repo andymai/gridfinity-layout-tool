@@ -9,10 +9,11 @@ import { useMutations } from '@/shared/contexts';
 import { canPlaceBin } from '@/shared/utils/validation';
 import { isBinLocked } from '@/shared/utils/binLocation';
 import { quarterTurnCandidate, quarterTurnUpdates } from '@/shared/utils/rotation';
+import { emitLinkedBinHeights } from '@/shared/events/linkedBinResize';
 import { expandPairIds } from '@/shared/utils/binPairs';
 import { planLayerMove } from '@/shared/utils/layerMove';
 import { STAGING_ID } from '@/core/constants';
-import type { CategoryId, LayerId, HeightUnits } from '@/core/types';
+import type { Bin, CategoryId, LayerId, HeightUnits } from '@/core/types';
 import { batch } from '@/core/cqrs';
 
 /**
@@ -166,16 +167,17 @@ export function useSelectionActions() {
 
     // Counted for the same reason as rotateAll: a raised bin can lift a
     // selected bin above it past the drawer.
-    let raised = 0;
+    const raised: { bin: Bin; height: HeightUnits }[] = [];
     batch(() => {
       for (const bin of updatable) {
-        if (isOk(updateBin(bin.id, { height: maxHeight }))) raised += 1;
+        if (isOk(updateBin(bin.id, { height: maxHeight }))) raised.push({ bin, height: maxHeight });
       }
     });
-    if (raised === 0) return;
+    if (raised.length === 0) return;
+    emitLinkedBinHeights(raised);
 
     addToast({
-      message: t('toast.matchHeightComplete', { count: raised, height: maxHeight }),
+      message: t('toast.matchHeightComplete', { count: raised.length, height: maxHeight }),
       type: 'success',
       duration: 2000,
     });

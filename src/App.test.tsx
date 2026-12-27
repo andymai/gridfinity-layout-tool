@@ -1,7 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from './App';
+import type * as LazyComponents from './App.lazyComponents';
+import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
+import { useCommunityPublishStore } from '@/core/store/communityPublish';
+import { useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { useViewStore } from '@/core/store/view';
 import { useInteractionStore } from '@/core/store/interaction';
+import { useSelectionStore } from '@/core/store/selection';
 import { useLayoutConflictStore } from '@/core/store/layoutConflict';
 import { useLayoutStore } from '@/core/store/layout';
 import { binId, designId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
@@ -10,10 +16,38 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLibraryStore } from '@/core/store/library';
 import { loadDesign, registerDesign, saveDesign } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
-import { createTestBin, createTestLayout, expectOk } from '@/test/testUtils';
+import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { BREAKPOINTS } from '@/core/constants';
 import { useLinkingStore } from '@/features/design-linking/store';
+import { captureException } from '@/shared/analytics/posthog';
 import en from '@/i18n/locales/en';
+
+const chunks = vi.hoisted(() => ({
+  missing: '',
+  load: () =>
+    Promise.reject(new Error('Failed to fetch dynamically imported module: /assets/x.js')),
+}));
+vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  recoverStaleBundle: vi.fn().mockResolvedValue(false),
+}));
+vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  captureException: vi.fn(),
+}));
+vi.mock('./App.lazyComponents', async (importOriginal) => {
+  const { routePage, ...components } = await importOriginal<typeof LazyComponents>();
+  const { createElement } = await import('react');
+  const { lazyWithRetry } = await import('@/shared/utils/lazyWithRetry');
+  const withMissingChunk = Object.entries(components).map(([name, Component]) => {
+    const Missing = lazyWithRetry<typeof Component>(chunks.load, 0);
+    return [
+      name,
+      (props: object) => createElement(name === chunks.missing ? Missing : Component, props),
+    ];
+  });
+  return { routePage, ...Object.fromEntries(withMissingChunk) };
+});
 
 const originalWidth = window.innerWidth;
 
@@ -168,5 +202,148 @@ describe('App drawer margin', () => {
         expect(expectOk(await loadDesign(tray.id)).params?.overhang).toMatchObject({ left: 11 }),
       { timeout: 15_000 }
     );
+  }, 30_000);
+});
+
+describe('App with a chunk that does not load', () => {
+  // These are the whole screen, so the root boundary is the right place for their failure.
+  const SCREENS = [
+    'DesignerRoute',
+    'BaseplateRoute',
+    'LabelsPage',
+    'SupportersPage',
+    'Your2026Page',
+    'ConnectPage',
+    'CommunityPage',
+    'DevThumbnailRoute',
+    'MobileLayout',
+    'CollabProvider',
+  ];
+  const BACKGROUND = [
+    'LazySyncSessionMount',
+    'DesignLinkingDialogs',
+    'BaseplateLibraryInitMount',
+    'SharedLayoutImporter',
+  ];
+  const OPENED: Readonly<Record<string, () => void>> = {
+    DesignGalleryModal: () => useBinExampleGalleryStore.getState().open(),
+    WhatsNewModal: () => useViewStore.getState().setWhatsNewOpen(true),
+    LabelsDialog: () => useViewStore.getState().setLabelsOpen(true),
+    CommunityPublishDialog: () => useCommunityPublishStore.setState({ isOpen: true }),
+    CommandPalette: () =>
+      window.dispatchEvent(new CustomEvent('open-command-palette', { detail: {} })),
+    HelpModal: () => window.dispatchEvent(new CustomEvent('open-help-modal')),
+  };
+
+  beforeEach(() => {
+    resetAllStores();
+    useCommunityPublishStore.getState().close();
+    vi.mocked(captureException).mockClear();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    chunks.missing = '';
+    setViewportWidth(originalWidth);
+    window.history.replaceState(null, '', '/');
+    vi.restoreAllMocks();
+  });
+
+  it('has a case here for every lazy part of the app', async () => {
+    const { routePage: _, ...components } = await import('./App.lazyComponents');
+    expect(
+      [...SCREENS, ...BACKGROUND, ...Object.keys(OPENED), 'SharedLayoutBanner'].sort()
+    ).toEqual(Object.keys(components).sort());
+  });
+
+  it.each(BACKGROUND)(
+    'shows the grid and no message without %s',
+    async (name) => {
+      window.history.replaceState(null, '', '/#share=x');
+      chunks.missing = name;
+      render(<App />);
+      await waitFor(() =>
+        expect(captureException).toHaveBeenCalledWith(
+          expect.any(Error),
+          expect.objectContaining({ boundary: 'background-mount' })
+        )
+      );
+      expect(screen.getByRole('application')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: en['errorBoundary.heading'] })).toBeNull();
+    },
+    30_000
+  );
+
+  it.each(Object.entries(OPENED))(
+    'offers a reload over the grid when someone opens %s, until they close it',
+    async (name, open) => {
+      chunks.missing = name;
+      render(<App />);
+      act(open);
+      const message = await screen.findByRole('dialog', { name: en['errorBoundary.heading'] });
+      expect(within(message).getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+
+      fireEvent.click(within(message).getByRole('button', { name: 'Cancel' }));
+      expect(message).not.toBeInTheDocument();
+      expect(screen.getByRole('application')).toBeInTheDocument();
+    },
+    30_000
+  );
+
+  it.each([
+    ['tablet', BREAKPOINTS.MD],
+    ['desktop', BREAKPOINTS.LG],
+  ])(
+    'says on %s that a shared preview is open, for as long as it is, without its banner',
+    async (_shell, width) => {
+      setViewportWidth(width);
+      chunks.missing = 'SharedLayoutBanner';
+      render(<App />);
+      act(() =>
+        useSharedPreviewStore.getState().setSharedLayoutPreview(createTestLayout(), 'Shared drawer')
+      );
+      expect(await screen.findByText('Viewing "Shared drawer"')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+      expect(screen.getByRole('application')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).toBeNull();
+
+      act(() => useSharedPreviewStore.getState().clearSharedLayoutPreview());
+      expect(screen.queryByText('Viewing "Shared drawer"')).toBeNull();
+    },
+    30_000
+  );
+
+  it('takes back a resize of a linked bin that cannot reach its design, and says so', async () => {
+    chunks.missing = 'DesignLinkingDialogs';
+    const tray = expectOk(
+      await saveDesign({
+        name: 'Tray',
+        params: { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 3 },
+        thumbnail: null,
+        exportFileNameConfig: null,
+      })
+    );
+    registerDesign(tray);
+    const bin = createTestBin({
+      width: gridUnits(2),
+      depth: gridUnits(2),
+      height: heightUnits(3),
+      linkedDesignId: tray.id,
+    });
+    const width = (): number | undefined =>
+      useLayoutStore.getState().layout.bins.find((b) => b.id === bin.id)?.width;
+    render(<App />);
+    await waitFor(() => expect(captureException).toHaveBeenCalled());
+    act(() => useLayoutStore.setState({ layout: createTestLayout({ bins: [bin] }) }));
+    // The new layout's first layer becomes active, which clears the selection.
+    act(() => useSelectionStore.getState().setSelectedBin(bin.id));
+
+    fireEvent.click(await screen.findByRole('button', { name: /^increase width/i }));
+
+    expect(await screen.findByText('Failed to update linked design')).toBeInTheDocument();
+    expect(width()).toBe(2);
+    expect(screen.getByRole('spinbutton', { name: 'Width' })).toHaveValue(2);
+    expect(expectOk(await loadDesign(tray.id)).params?.width).toBe(2);
   }, 30_000);
 });

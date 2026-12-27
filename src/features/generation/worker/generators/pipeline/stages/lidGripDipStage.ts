@@ -37,6 +37,7 @@ import { draw, rotate, translate, unwrap, cutAll } from 'brepjs';
 import type { Shape3D, ValidSolid } from 'brepjs';
 import type { PipelineContext, PipelineStage } from '../types';
 import { hasBinLipDip, LID_GRIP_MIN_WALL_MM } from '@/shared/types/bin';
+import { planHingeLid } from '@/shared/utils/hingeLidPlan';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import { checkCancelled } from '../../utils/abort';
 import { LIP_HEIGHT, LIP_TAPER_WIDTH } from '../../generatorConstants';
@@ -75,7 +76,9 @@ export const lidGripDipStage: PipelineStage = {
 
     const { params, dimensions: dim } = ctx;
     const inputs = resolveLidInputs(params);
-    const placements = gripPlacements(inputs);
+    // The hinge's knuckles weld to the lip the dip removes.
+    const hingeSide = planHingeLid(params).geometry?.side;
+    const placements = gripPlacements(inputs).filter((place) => place.side !== hingeSide);
     if (placements.length === 0) return ctx;
 
     // The flare, and no more. Guarded against a hypothetical wall so thin that

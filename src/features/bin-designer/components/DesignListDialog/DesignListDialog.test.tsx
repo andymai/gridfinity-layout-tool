@@ -52,6 +52,9 @@ describe('DesignListDialog', () => {
     // Set up the mock for listDesigns
     const DesignerStorage = await import('@/features/bin-designer/storage/DesignerStorage');
     vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(ok(mockDesigns));
+    vi.mocked(DesignerStorage.loadDesign).mockImplementation((id) =>
+      Promise.resolve(ok({ ...mockDesigns[0], id }))
+    );
     vi.mocked(DesignerStorage.deleteDesign).mockResolvedValue(ok(undefined));
     vi.mocked(DesignerStorage.duplicateDesign).mockResolvedValue(
       ok({ ...mockDesigns[0], id: designId('design-3'), name: 'Copy of Tool Holder' })
@@ -502,6 +505,22 @@ describe('DesignListDialog', () => {
           await screen.findByText(LOAD_FAILED);
           expect(tryAgain()).toHaveFocus();
         }
+      });
+
+      it('is back on Try again in the moment that the message shows', async () => {
+        await failFirstLoad();
+        pressTryAgain();
+        // An observer runs right after the change, before any effect that React defers.
+        const focused = await new Promise<Element | null>((resolve) => {
+          const observer = new MutationObserver(() => {
+            if (!screen.queryByText(LOAD_FAILED)) return;
+            observer.disconnect();
+            resolve(document.activeElement);
+          });
+          observer.observe(document.body, { childList: true, subtree: true });
+        });
+
+        expect(focused).toBe(tryAgain());
       });
 
       it('moves to the first design when the read succeeds', async () => {

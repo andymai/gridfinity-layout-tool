@@ -50,7 +50,6 @@ async function decodeCached(asset: MeshAssetEntry): Promise<DecodedMeshData> {
   return decoded.value;
 }
 
-/** Drop decoded assets (worker CLEANUP path). Plain arrays — no WASM handles. */
 export function clearImportedMeshCache(): void {
   decodedAssets.clear();
 }

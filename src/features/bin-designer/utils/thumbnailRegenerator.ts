@@ -14,6 +14,7 @@ import { bridgeManager } from '@/shared/generation/bridge';
 import type { BinParams } from '@/features/bin-designer/types';
 import { LID_FIT_CLEARANCE, resolveLidCavityExtraMm } from '@/features/bin-designer/types';
 import { ISOMETRIC_DIRECTION, calculateIdealDistance } from './cameraFraming';
+import { PREEMPTED_BY_EDITOR } from './editorIdle';
 import { FILL_LIGHT, KEY_LIGHT, SKY_LIGHT } from '@/shared/components/preview/previewLights';
 import { edgeColorOn, glowOf } from '@/shared/components/preview/modelLook';
 import { THREE_COLORS } from '@/shared/hooks/useThreeColors';
@@ -45,12 +46,13 @@ interface RegenerateOptions {
  *
  * @param params - Bin parameters to generate and render
  * @param options - Optional abort signal and preview color override
- * @returns WebP data URL string, or null on failure
+ * @returns WebP data URL string, `PREEMPTED_BY_EDITOR` when the editor kept the
+ *   bridge from this render, or null on failure
  */
 export function regenerateThumbnail(
   params: BinParams,
   options: RegenerateOptions = {}
-): Promise<string | null> {
+): Promise<string | typeof PREEMPTED_BY_EDITOR | null> {
   // One render at a time across every caller: a new bridge request cancels the
   // one before it, so the saved-design pass and the cutout library would
   // otherwise cancel each other's pictures.
@@ -67,7 +69,7 @@ const EDITOR_IDLE_MAX_WAIT_MS = 15_000;
 async function renderThumbnail(
   params: BinParams,
   options: RegenerateOptions
-): Promise<string | null> {
+): Promise<string | typeof PREEMPTED_BY_EDITOR | null> {
   const { signal, color = DEFAULT_PREVIEW_COLOR } = options;
   // three is loaded on demand: this offscreen renderer only runs during background
   // thumbnail regeneration (idle time), so three core stays out of the eager bundle.
@@ -111,12 +113,18 @@ async function renderThumbnail(
     // Loaded here, like three: background renders run only at idle time.
     const { acquireBridgeLease, liveGenerating } = await import('./bridgeLease');
     const lease = await acquireBridgeLease('background', signal, EDITOR_IDLE_MAX_WAIT_MS);
-    if (!lease) return null;
+    if (!lease) return signal?.aborted ? null : PREEMPTED_BY_EDITOR;
     let result: Awaited<ReturnType<typeof bridge.generateImmediate>>;
     try {
       // A live build that started in the tick since the grant must not be cancelled.
-      if (liveGenerating()) return null;
+      if (liveGenerating()) return PREEMPTED_BY_EDITOR;
       result = await bridge.generateImmediate(params);
+    } catch (error) {
+      // The layout's own builds cancel with the same error, but they take no
+      // lease: a caller that asked again after one would cancel it in turn.
+      const cancelled = error instanceof Error && error.message === 'Generation cancelled';
+      if (cancelled && liveGenerating()) return PREEMPTED_BY_EDITOR;
+      throw error;
     } finally {
       lease.release();
     }

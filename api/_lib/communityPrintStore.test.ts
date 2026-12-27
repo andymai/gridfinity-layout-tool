@@ -8,8 +8,8 @@ import {
   listCommunityPrinterIds,
   readCommunityPrint,
   readCommunityPrints,
+  saveCommunityPrint,
   summarizeCommunityPrints,
-  writeCommunityPrint,
   type CommunityPrintRecord,
 } from './communityPrintStore.js';
 import { communityDesignKey } from './redisKeys.js';
@@ -59,12 +59,11 @@ function createPipeline(execResults: Array<[Error | null, unknown]> = []) {
 }
 
 function createRedis(pipeline: ReturnType<typeof createPipeline>) {
-  const hset = vi.fn(async () => 1);
   const hgetall = vi.fn(async (): Promise<Record<string, string>> => ({}));
   const zcard = vi.fn(async () => 0);
   const zrevrange = vi.fn(async () => [] as string[]);
-  const redis = { hset, hgetall, zcard, zrevrange, pipeline: vi.fn(() => pipeline) };
-  return { redis: redis as unknown as Redis, hset, hgetall, zcard, zrevrange };
+  const redis = { hgetall, zcard, zrevrange, pipeline: vi.fn(() => pipeline) };
+  return { redis: redis as unknown as Redis, hgetall, zcard, zrevrange };
 }
 
 function print(overrides: Partial<CommunityPrintRecord> = {}): CommunityPrintRecord {
@@ -119,38 +118,41 @@ describe('communityPrintPhotoBlobPath', () => {
   });
 });
 
-describe('writeCommunityPrint', () => {
-  it('serializes every field onto the print hash', async () => {
-    const { redis, hset } = createRedis(createPipeline());
+/** What the save script gets, with its field list as an object. */
+async function saved(record: CommunityPrintRecord): Promise<[string, Record<string, string>]> {
+  const communityPrintSave = vi.fn(async (..._args: unknown[]) => 'live');
+  await saveCommunityPrint({ communityPrintSave } as unknown as Redis, record, {
+    userId: 'user-1',
+    sessionToken: 'tok',
+  });
+  const [key, , , , , , , , , ...flat] = communityPrintSave.mock.calls[0] as string[];
+  const fields = flat.flatMap((name, i) => (i % 2 === 0 ? [[name, flat[i + 1]]] : []));
+  return [key, Object.fromEntries(fields) as Record<string, string>];
+}
 
-    await writeCommunityPrint(
-      redis,
+describe('saveCommunityPrint', () => {
+  it('serializes every field onto the print hash', async () => {
+    const [key, fields] = await saved(
       print({ photos: ['https://blob.example/p0.webp'], filamentGrams: 18.5, note: 'snug' })
     );
 
-    expect(hset).toHaveBeenCalledWith(
-      `community:print:${DESIGN_ID}:${AUTHOR}`,
-      expect.objectContaining({
-        designId: DESIGN_ID,
-        authorPublicId: AUTHOR,
-        photos: '["https://blob.example/p0.webp"]',
-        material: 'pla',
-        filamentGrams: '18.5',
-        note: 'snug',
-        status: 'live',
-      })
-    );
+    expect(key).toBe(`community:print:${DESIGN_ID}:${AUTHOR}`);
+    expect(fields).toMatchObject({
+      designId: DESIGN_ID,
+      authorPublicId: AUTHOR,
+      photos: '["https://blob.example/p0.webp"]',
+      material: 'pla',
+      filamentGrams: '18.5',
+      note: 'snug',
+    });
+    // The script gives it to a new print only.
+    expect(fields).not.toHaveProperty('status');
   });
 
   it('writes an absent filament reading as empty, not "null"', async () => {
-    const { redis, hset } = createRedis(createPipeline());
+    const [, fields] = await saved(print({ filamentGrams: null }));
 
-    await writeCommunityPrint(redis, print({ filamentGrams: null }));
-
-    expect(hset).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({ filamentGrams: '' })
-    );
+    expect(fields).toHaveProperty('filamentGrams', '');
   });
 });
 

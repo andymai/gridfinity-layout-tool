@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, onTestFinished, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
 import { binId } from '@/core/types';
 import { createTestBin } from '@/test/testUtils';
 import type { ComponentProps } from 'react';
@@ -32,10 +32,12 @@ vi.mock('@/features/design-linking/components/DesignsTrayButton', () => ({
     <div data-testid="designs-button" data-narrow={String(narrow)} />
   ),
 }));
+const designButton = vi.hoisted(() => ({ loads: true }));
 vi.mock('@/features/design-linking/components/BinDesignButton', () => ({
-  BinDesignButton: ({ bin }: { bin: { id: string } }) => (
-    <div data-testid="design-button">{bin.id}</div>
-  ),
+  BinDesignButton: ({ bin }: { bin: { id: string } }) => {
+    if (!designButton.loads) throw new Error('Failed to fetch dynamically imported module');
+    return <div data-testid="design-button">{bin.id}</div>;
+  },
 }));
 vi.mock('@/shell/Collab/CollabGridOverlay', () => ({
   CollabGridOverlay: () => <div data-testid="collab-grid-overlay" />,
@@ -55,6 +57,20 @@ describe('ShellGrid', () => {
     render(<ShellGrid shouldShowDrawTutorial={false} />);
 
     expect((await screen.findByTestId('design-button')).textContent).toBe('bin-1');
+  });
+
+  it('keeps the grid when the design button does not load', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    designButton.loads = false;
+    onTestFinished(() => {
+      designButton.loads = true;
+      logged.mockRestore();
+    });
+    render(<ShellGrid shouldShowDrawTutorial={false} />);
+
+    await waitFor(() => expect(logged).toHaveBeenCalled());
+    expect(screen.getByTestId('grid')).toBeInTheDocument();
+    expect(screen.queryByTestId('design-button')).not.toBeInTheDocument();
   });
 
   it('puts the Designs button in the toolbar, with the toolbar narrow state', () => {

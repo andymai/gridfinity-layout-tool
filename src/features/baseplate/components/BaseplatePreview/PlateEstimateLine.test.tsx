@@ -1,8 +1,13 @@
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, expect, it } from 'vitest';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { gridUnits, mm } from '@/core/types';
+import { useLayoutStore } from '@/core/store/layout';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { resetAllStores } from '@/test/testUtils';
+import { storedGenerationInput } from '../../hooks/storedGenerationInput';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import { screwHolesWith } from '../../utils/plateSwitches';
 import type { StackPreviewTower } from '../../utils/stackPreview';
 import { PlateEstimateLine } from './PlateEstimateLine';
 
@@ -85,6 +90,35 @@ it('takes all pieces for one print when the plate is not to be split', () => {
   show({ splitExport: false });
   expect(grams()).toBe(apartGrams);
   expect(minutes()).toBeLessThan(apartMinutes - 10);
+});
+
+it.each([
+  ['hides the weight of pieces with a screw floor that the plate in one piece has not', 6, false],
+  ['keeps the weight where the pieces and the plate in one piece have the same floor', 8, true],
+])('%s', (_, headMm, shown) => {
+  useLayoutStore.setState(({ layout }) => ({
+    layout: {
+      ...layout,
+      drawer: { ...layout.drawer, width: gridUnits(7), depth: gridUnits(7) },
+      printBedSize: mm(256),
+      baseplateParams: {
+        ...DEFAULT_BASEPLATE_PARAMS,
+        magnetHoles: false,
+        screwHoles: screwHolesWith(undefined, { headDiameter: mm(headMm) }),
+      },
+    },
+  }));
+  const { params } = storedGenerationInput();
+  expect(params.screwPadThicknessMm).toBeGreaterThan(0);
+
+  show({
+    tiling: { isSplit: true, pieces: [], margins: [] },
+    pieceMeshes: [{ mesh: solid(60) }, { mesh: solid(60) }],
+  });
+  render(<PlateEstimateLine params={params} />);
+  expect(grams()).toBeGreaterThan(0);
+  show({ splitExport: false });
+  expect(screen.queryByText(/to print/) !== null).toBe(shown);
 });
 
 it('waits for every rail', () => {

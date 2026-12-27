@@ -89,7 +89,7 @@ export function usePrefetchChunks(enabled = true): void {
         // click apart, so none of them should be the one that isn't ready.
         scheduleNext(() => {
           prefetch(() => import('@/features/print-export/components/PrintModal'));
-          prefetch(() => import('@/features/layout-library/components/LayoutManagerModal'));
+          prefetch(() => import('@/shell/Header/LayoutsModal'));
           prefetch(() => import('@/features/bin-designer/components/DesignerPage'));
           prefetch(() => import('@/features/baseplate'));
           prefetch(() => import('@/shell/Modals/SettingsModal'));

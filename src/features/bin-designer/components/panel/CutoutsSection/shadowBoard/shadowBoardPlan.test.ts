@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { DEFAULT_KNIFE_SPEC } from '@/features/bin-designer/types';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
-import { cutoutInterior } from '@/shared/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { fitTestFootprintBox } from '@/shared/utils/fitTestPlan';
 import { planShadowBoard, type Pt, type ShadowBoardPlan } from './shadowBoardPlan';
 
@@ -150,6 +150,54 @@ describe('planShadowBoard openings', () => {
     const taper = { enabled: true, profile: 'chamfer' as const, bandHeight: 8, ...sides };
     const reach = cornerReach(bin(inCorner, { overhang: { ...sides, taper } }));
     expect(reach).toBeCloseTo((3.75 - DEFAULT_BIN_PARAMS.wallThickness) * (2 - Math.SQRT2), 1);
+  });
+
+  describe('under a tapered wall', () => {
+    const sides = { left: 4, right: 0, front: 0, back: 2 };
+    const wide = [cut('a', { x: -5, y: -5, width: 200, depth: 200 })];
+    const tapered = (
+      taper: Pick<NonNullable<NonNullable<BinParams['overhang']>['taper']>, 'profile'> & {
+        readonly bandHeight: number;
+      },
+      overrides: Partial<BinParams> = {}
+    ): BinParams =>
+      bin(wide, { height: 6, overhang: { ...sides, taper: { ...taper, ...sides } }, ...overrides });
+
+    const inwards = (params: BinParams) => {
+      const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
+      const [[outer]] = plan(params).openings;
+      const b = box(outer);
+      return {
+        left: b.minX - (offsetX - innerW / 2),
+        right: offsetX + innerW / 2 - b.maxX,
+        front: b.minY - (offsetY - innerD / 2),
+        back: offsetY + innerD / 2 - b.maxY,
+      };
+    };
+    const expectInwards = (params: BinParams, share: number): void => {
+      const got = inwards(params);
+      expect(got.left).toBeCloseTo(sides.left * share, 6);
+      expect(got.right).toBeCloseTo(0, 6);
+      expect(got.front).toBeCloseTo(0, 6);
+      expect(got.back).toBeCloseTo(sides.back * share, 6);
+    };
+
+    it('ends a pocket where the wall stands at the fill surface', () => {
+      const params = tapered(
+        { profile: 'draft', bandHeight: 8 },
+        { cutoutConfig: { ...DEFAULT_BIN_PARAMS.cutoutConfig, topOffset: 7 } }
+      );
+      expectInwards(params, 7 / binDimensions(params).wallHeight);
+    });
+
+    it('ends a pocket at the rim when the taper stops below the fill surface', () => {
+      expectInwards(tapered({ profile: 'chamfer', bandHeight: 8 }), 0);
+    });
+
+    it('counts the wall that rises past the fill surface', () => {
+      const params = tapered({ profile: 'draft', bandHeight: 8 }, { extraWallHeightMm: 10 });
+      expectInwards(params, 10 / (binDimensions(params).wallHeight + 10));
+    });
   });
 
   it("runs an open side's channel out to the footprint's edge", () => {
