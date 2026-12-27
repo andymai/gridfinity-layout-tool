@@ -18,6 +18,9 @@ import { isAppDataCleared } from '@/core/storage/dataCleared';
 
 const MAX_EVENTS_PER_AGGREGATE = 10_000;
 
+/** A trim reads every event of the layout, so it makes room for the next 1,000. */
+const EVENTS_KEPT_BY_TRIM = 9_000;
+
 export interface EventStoreQuery {
   after?: number;
   before?: number;
@@ -58,6 +61,11 @@ function eventsMatch(a: DomainEvent, b: DomainEvent): boolean {
   if (a.meta.aggregateId !== b.meta.aggregateId) return false;
   if (a.meta.version !== b.meta.version) return false;
   return JSON.stringify(a.payload) === JSON.stringify(b.payload);
+}
+
+/** `version` starts again on each page load, so it only breaks a tie. */
+function byTime(a: DomainEvent, b: DomainEvent): number {
+  return a.meta.timestamp - b.meta.timestamp || a.meta.version - b.meta.version;
 }
 
 function createEventStore(): EventStore {
@@ -135,8 +143,7 @@ function createEventStore(): EventStore {
         filtered = filtered.filter((e) => e.meta.timestamp < before);
       }
 
-      // Sort by version ascending
-      filtered.sort((a, b) => a.meta.version - b.meta.version);
+      filtered.sort(byTime);
 
       if (query.limit !== undefined) {
         filtered = filtered.slice(0, query.limit);
@@ -181,8 +188,7 @@ function createEventStore(): EventStore {
 
         if (allEvents.length <= keepCount) return 0;
 
-        // Sort by version ascending, evict oldest
-        allEvents.sort((a, b) => a.meta.version - b.meta.version);
+        allEvents.sort(byTime);
         const toEvict = allEvents.slice(0, allEvents.length - keepCount);
 
         // Batch the deletes in one Promise.all so the transaction stays alive —
@@ -217,6 +223,10 @@ const log = createLogger('EventStore');
 export function connectEventStoreToBus(): () => void {
   setRetryEventStore(eventStore);
 
+  // One trim at a time for each layout: the counts of a burst of edits all
+  // pass the limit before the first trim deletes anything.
+  const trimming = new Set<LayoutId>();
+
   return eventBus.subscribeAll((event) => {
     void (async () => {
       try {
@@ -232,14 +242,20 @@ export function connectEventStoreToBus(): () => void {
       }
 
       // Eviction errors are non-critical — log but don't retry the event
+      const { aggregateId } = event.meta;
       try {
-        const count = await eventStore.count(event.meta.aggregateId);
-        if (count > MAX_EVENTS_PER_AGGREGATE) {
-          await eventStore.evict(event.meta.aggregateId);
+        const count = await eventStore.count(aggregateId);
+        if (count > MAX_EVENTS_PER_AGGREGATE && !trimming.has(aggregateId)) {
+          trimming.add(aggregateId);
+          try {
+            await eventStore.evict(aggregateId, EVENTS_KEPT_BY_TRIM);
+          } finally {
+            trimming.delete(aggregateId);
+          }
         }
       } catch (evictionError: unknown) {
         log.warn('Event eviction check failed (non-critical)', {
-          aggregateId: event.meta.aggregateId,
+          aggregateId,
           error: evictionError instanceof Error ? evictionError.message : String(evictionError),
         });
       }

@@ -82,6 +82,15 @@ describe('sessionApi', () => {
       await expect(deleteAccount()).resolves.toBeUndefined();
     });
 
+    it('names the account, because the cookie can belong to another one by now', async () => {
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+      await deleteAccount({ userId: 'u1', provider: 'google', email: 'a@x', signedInAt: 5 });
+      expect(fetchMock.mock.calls[0][1]).toMatchObject({
+        method: 'DELETE',
+        body: JSON.stringify({ userId: 'u1', signedInAt: 5 }),
+      });
+    });
+
     it('gives up when no answer comes, because the dialog cannot be closed meanwhile', async () => {
       const limit = new AbortController();
       const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);

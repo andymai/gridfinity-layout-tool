@@ -15,8 +15,8 @@
 
 import type { DesignId } from '@/core/types';
 import type { OverhangConfig } from '@/shared/types/bin';
-import { useCustomBins } from '@/features/bin-designer';
-import type { CustomBinRef } from '@/features/bin-designer';
+import { useCustomBins } from '@/features/bin-designer/hooks/useCustomBins';
+import type { CustomBinRef } from '@/features/bin-designer/store/customBinRegistry';
 
 // Keyed by the registry snapshot, which `useCustomBins` keeps referentially
 // stable until the registry changes: the 2D grid calls this once per bin, and

@@ -3,11 +3,12 @@ import { renderHook } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store/layout';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { binId, designId, heightUnits, layerId, mm } from '@/core/types';
-import { useCustomBins, type CustomBinRef } from '@/features/bin-designer';
+import { useCustomBins } from '@/features/bin-designer/hooks/useCustomBins';
+import type { CustomBinRef } from '@/features/bin-designer/store/customBinRegistry';
 import { useDrawerCeiling } from './useDrawerCeiling';
 import { LIP_PROTRUSION_MM } from '@/shared/utils/heightUnits';
 
-vi.mock('@/features/bin-designer', () => ({
+vi.mock('@/features/bin-designer/hooks/useCustomBins', () => ({
   useCustomBins: vi.fn(() => []),
 }));
 

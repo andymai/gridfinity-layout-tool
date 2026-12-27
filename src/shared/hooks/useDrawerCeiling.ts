@@ -14,8 +14,8 @@ import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { useCustomBins } from '@/features/bin-designer';
-import type { CustomBinRef } from '@/features/bin-designer';
+import { useCustomBins } from '@/features/bin-designer/hooks/useCustomBins';
+import type { CustomBinRef } from '@/features/bin-designer/store/customBinRegistry';
 import type { Bin, Layout } from '@/core/types';
 import { LIP_PROTRUSION_MM } from '@/shared/utils/heightUnits';
 import {

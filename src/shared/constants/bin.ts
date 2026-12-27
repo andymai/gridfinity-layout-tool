@@ -15,5 +15,7 @@ export {
   GRIDFINITY,
   DESIGNER_CONSTRAINTS,
   fitsFootprint,
+  fitsPatternSize,
+  hasPatternSizeLimit,
   maxBinSide,
 } from '@/features/bin-designer/constants/gridfinity';
