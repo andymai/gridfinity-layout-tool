@@ -1,0 +1,145 @@
+apps/docs/designer/size-and-shape.md
+  s_bcf8548eff3923::t_437505a497f74e 42-43
+apps/docs/media/printing-file-formats-several-sizes.json
+  s_dceabde8cd345f::t_f56373231214e8 1-5
+apps/docs/printing/file-formats.md
+  s_0cdb0d9d5c1db8::t_592f3dd6ad7596 14,65,112-131
+scripts/docs-capture/shots/designerDetails.ts
+  s_19c1e8547e0d4e::t_b2895af560a030 2032-2055,2137
+src/features/bin-designer/batchExport/designEntries.ts
+  s_dceabde8cd345f::t_c843308ddd81d7 2,46-67
+src/features/bin-designer/batchExport/sizeSet.test.ts
+  s_16e4c3aefa66e5::t_104d226d34f519 71,125,317-319,332,368,370,377
+src/features/bin-designer/batchExport/sizeSet.ts
+  s_16e4c3aefa66e5::t_70d64ca45f52bc 60-69,93-94,253-273,298-304,306,308,312-313,316-317,320,324,327,331-335
+src/features/bin-designer/components/BatchExportDialog/BatchExportOptions.tsx
+  s_dceabde8cd345f::t_2b222251f4ed07 39-41,51-52,69-72,81-85
+src/features/bin-designer/components/BatchExportDialog/index.ts
+  s_dceabde8cd345f::t_ea0825a31b2c1a 2-4
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_aa4b7d0016c241::t_5ae72a20fedc0e 2,121,522,533,1071-1129
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_aa4b7d0016c241::t_9c5f7143ccdc32 25,80,82,91,93,125,138,142-153,505
+src/features/bin-designer/components/SizeSetExport/FootprintGrid.test.tsx
+  s_dceabde8cd345f::t_233e5cbb7b40b1 1-60
+src/features/bin-designer/components/SizeSetExport/FootprintGrid.tsx
+  s_dceabde8cd345f::t_5b6837a9af1ff8 1-103
+src/features/bin-designer/components/SizeSetExport/SizeRangeFields.test.tsx
+  s_dceabde8cd345f::t_f3b1b927a6fcb5 1-62
+src/features/bin-designer/components/SizeSetExport/SizeRangeFields.tsx
+  s_dceabde8cd345f::t_9622c160977239 1-88
+src/features/bin-designer/components/SizeSetExport/SizeSetExport.test.tsx
+  s_5dc26f4f007d08::t_bef5160a082aa5 1-146
+src/features/bin-designer/components/SizeSetExport/SizeSetExport.tsx
+  s_5dc26f4f007d08::t_00923a80071eb2 1-237
+src/features/bin-designer/components/SizeSetExport/index.ts
+  s_dceabde8cd345f::t_700a1506ee6456 1
+src/features/bin-designer/components/SizeSetExport/sizeChoice.ts
+  s_dceabde8cd345f::t_b5c76f6aef632e 1-23
+src/features/bin-designer/components/SizeSetExport/useSizeSetScope.tsx
+  s_dceabde8cd345f::t_55fd555dc6bd0f 1-64
+src/features/whats-new/entries.ts
+  s_19c1e8547e0d4e::t_5797d0d515924d 16-26
+src/features/whats-new/latest.ts
+  s_19c1e8547e0d4e::t_e73d3e6d58ed02 17
+src/i18n/locales/cs.json
+  s_bcf8548eff3923::t_6c86e3220d8f33 2312,2314-2339
+src/i18n/locales/de.json
+  s_bcf8548eff3923::t_459cbcf684e1a2 2272,2274-2296
+src/i18n/locales/en.ts
+  s_bcf8548eff3923::t_3144f7888c92a1 5459,5461-5485
+src/i18n/locales/es.json
+  s_bcf8548eff3923::t_2f7f5d0b839ad5 2272,2274-2296
+src/i18n/locales/fr.json
+  s_bcf8548eff3923::t_16813339ac7b6c 2272,2274-2296
+src/i18n/locales/it.json
+  s_bcf8548eff3923::t_5603ecd23a4a2c 2272,2274-2296
+src/i18n/locales/ja.json
+  s_bcf8548eff3923::t_aa888c902027ac 2232,2234-2253
+src/i18n/locales/ka.json
+  s_bcf8548eff3923::t_aab8a9136a0285 4330,4332-4354
+src/i18n/locales/ko.json
+  s_bcf8548eff3923::t_884d141c34cde1 2232,2234-2253
+src/i18n/locales/nb.json
+  s_bcf8548eff3923::t_32891cb47a98b4 2272,2274-2296
+src/i18n/locales/nl.json
+  s_bcf8548eff3923::t_2a7574e77da35b 2272,2274-2296
+src/i18n/locales/pl.json
+  s_bcf8548eff3923::t_4496347f45a5d3 2352,2354-2382
+src/i18n/locales/pt-BR.json
+  s_bcf8548eff3923::t_e496b557570c5e 2272,2274-2296
+src/i18n/locales/sv.json
+  s_bcf8548eff3923::t_60d958d98af2c5 2272,2274-2296
+src/i18n/locales/uk.json
+  s_bcf8548eff3923::t_80a764f8522798 2352,2354-2382
+src/i18n/locales/zh-CN.json
+  s_bcf8548eff3923::t_603229ac1c9281 2232,2234-2253
+src/shared/components/ExportDialog/ExportDialog.test.tsx
+  s_aa4b7d0016c241::t_04608624cafafc 275-303
+src/shared/components/ExportDialog/ExportDialog.tsx
+  s_aa4b7d0016c241::t_25ffd2c69ece08 137-143,174,229-245,248
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3a1610a04156f2301cd24a2004df76411336d6d6",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_5dc26f4f007d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8b9550e-96e5-4d17-bbab-1f63499cd28f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_aa4b7d0016c241": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
