@@ -52,6 +52,15 @@ describe('WebGLErrorBoundary', () => {
     expect(screen.queryByText('Retry')).not.toBeInTheDocument();
   });
 
+  it('renders a custom fallback on a context-creation error', () => {
+    render(
+      <WebGLErrorBoundary fallback={<div>custom-fallback</div>}>
+        <Thrower message="Error creating WebGL context." />
+      </WebGLErrorBoundary>
+    );
+    expect(screen.getByText('custom-fallback')).toBeInTheDocument();
+  });
+
   it('flips detectWebGL() to unavailable so the next render skips the canvas', () => {
     expect(detectWebGL().available).toBe(true);
     render(

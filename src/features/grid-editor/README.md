@@ -61,3 +61,4 @@ Uses `canPlaceBin` from `@/shared/utils/validation`:
 2. **Half-bin mode** - doubles visual grid (`HALF_BIN_SCALE = 2`)
 3. **Multi-select drag** - entire group stops if one bin blocked
 4. **Ghost bins** - lower-layer bins shown semi-transparent
+5. **No WebGL** - `IsometricPreview` swaps its canvas and overlays for `WebGLFallback` plus a close button; `WebGLErrorBoundary` does the same on a failed GL context, with no retry
