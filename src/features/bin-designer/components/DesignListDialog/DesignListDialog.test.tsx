@@ -504,6 +504,22 @@ describe('DesignListDialog', () => {
         }
       });
 
+      it('is back on Try again in the moment that the message shows', async () => {
+        await failFirstLoad();
+        pressTryAgain();
+        // An observer runs right after the change, before any effect that React defers.
+        const focused = await new Promise<Element | null>((resolve) => {
+          const observer = new MutationObserver(() => {
+            if (!screen.queryByText(LOAD_FAILED)) return;
+            observer.disconnect();
+            resolve(document.activeElement);
+          });
+          observer.observe(document.body, { childList: true, subtree: true });
+        });
+
+        expect(focused).toBe(tryAgain());
+      });
+
       it('moves to the first design when the read succeeds', async () => {
         await failFirstLoad();
         // The newest design is a branch, which its collapsed parent hides.
