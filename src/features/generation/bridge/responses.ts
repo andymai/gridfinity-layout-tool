@@ -43,16 +43,6 @@ export type WorkerResponse =
   | WarmDoneResponse
   | ErrorResponse;
 
-/** Per-cache statistics snapshot from the worker. */
-export interface WorkerCacheStats {
-  readonly name: string;
-  readonly hits: number;
-  readonly misses: number;
-  readonly evictions: number;
-  readonly size: number;
-  readonly maxSize: number;
-}
-
 export interface WarmDoneResponse {
   readonly type: 'WARM_DONE';
   readonly requestId: string;

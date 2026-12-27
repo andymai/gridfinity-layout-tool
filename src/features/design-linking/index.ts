@@ -19,15 +19,11 @@ export type {
   BinId,
   SyncableDimensions,
   DimensionComparison,
-  SyncDirection,
   SyncEligibility,
   SyncResult,
-  LinkingOperationType,
-  LinkingEntryPoint,
   PendingSyncState,
   PendingDeleteWarningState,
   PendingLinkDesignState,
-  DesignLinkedBinsSummary,
 } from './types';
 
 // Domain (pure functions)

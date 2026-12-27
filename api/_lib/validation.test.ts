@@ -6,7 +6,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   validateShareLayout,
-  validateExpiration,
   validateSharedDesigns,
   sharedDesignMeshHashes,
   withoutLibraryPlacement,
@@ -677,37 +676,6 @@ describe('validateShareLayout', () => {
         expect(result.layout.heightUnitMm).toBe(7);
       }
     });
-  });
-});
-
-describe('validateExpiration', () => {
-  it('accepts 30 days', () => {
-    expect(validateExpiration(30)).toBe(true);
-  });
-
-  it('accepts 60 days', () => {
-    expect(validateExpiration(60)).toBe(true);
-  });
-
-  it('accepts 90 days', () => {
-    expect(validateExpiration(90)).toBe(true);
-  });
-
-  it('accepts 365 days', () => {
-    expect(validateExpiration(365)).toBe(true);
-  });
-
-  it('rejects invalid numbers', () => {
-    expect(validateExpiration(7)).toBe(false);
-    expect(validateExpiration(14)).toBe(false);
-    expect(validateExpiration(45)).toBe(false);
-    expect(validateExpiration(100)).toBe(false);
-  });
-
-  it('rejects non-numbers', () => {
-    expect(validateExpiration('30')).toBe(false);
-    expect(validateExpiration(null)).toBe(false);
-    expect(validateExpiration(undefined)).toBe(false);
   });
 });
 

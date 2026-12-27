@@ -461,8 +461,5 @@ function collectLabelListText(params: unknown): string[] | null {
   return out;
 }
 
-/**
- * Increment report count for a share.
- * If threshold exceeded, content should be reviewed/removed.
- */
+/** This many distinct reporters hide a published design or a print. */
 export const REPORT_THRESHOLD = 5;

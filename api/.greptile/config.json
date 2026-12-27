@@ -8,7 +8,7 @@
     },
     {
       "id": "api-rate-limiting",
-      "rule": "All endpoints must call checkRateLimit() with the correct action tier. CRUD: 100/min, report: 10/hr, telemetry: 100/min. Rate limit failures must return 429 with retryAfter.",
+      "rule": "All endpoints must call checkRateLimit() with the correct action tier. CRUD: 100/min, telemetry: 100/min. Rate limit failures must return 429 with retryAfter.",
       "severity": "high"
     },
     {
