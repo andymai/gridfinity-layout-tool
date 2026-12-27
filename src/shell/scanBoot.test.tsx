@@ -1,11 +1,26 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { waitFor } from '@testing-library/react';
+import type * as ReactDomClient from 'react-dom/client';
+import type { Root } from 'react-dom/client';
 import { useSettingsStore } from '@/core/store/settings';
 import { _resetActiveTranslations, _setLoadedEn, useTranslation } from '@/i18n/context';
 import { runScanBoot } from '@/shell/scanBoot';
 
 const seen = vi.hoisted((): string[] => []);
+const roots = vi.hoisted((): Root[] => []);
+
+vi.mock('react-dom/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof ReactDomClient>();
+  return {
+    ...actual,
+    createRoot: (...args: Parameters<typeof actual.createRoot>): Root => {
+      const root = actual.createRoot(...args);
+      roots.push(root);
+      return root;
+    },
+  };
+});
 
 vi.mock('@/features/scan-capture', () => ({
   getScanToken: () => 'token',
@@ -27,7 +42,11 @@ describe('runScanBoot', () => {
     document.body.innerHTML = '<div id="root"></div>';
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    for (const root of roots.splice(0)) root.unmount();
+    // React's scheduler reads `window` once more after a commit. It queues that with
+    // setImmediate, so this one runs after it and before the test environment goes.
+    await new Promise((settled) => setImmediate(settled));
     vi.doUnmock('@/i18n/locales/de.json');
     useSettingsStore.getState().updateSetting('locale', 'auto');
   });
