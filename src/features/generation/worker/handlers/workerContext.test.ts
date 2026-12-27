@@ -551,6 +551,11 @@ describe('the line of previews and exports', () => {
     const failed = new Error('no');
     await expect(preview('a', () => Promise.reject(failed))).rejects.toBe(failed);
     await expect(
+      preview('a', () => {
+        throw failed;
+      })
+    ).rejects.toBe(failed);
+    await expect(
       runPreview('b', () => {
         throw failed;
       })

@@ -174,8 +174,8 @@ export function setKernelInitialized(kernel: KernelName, threaded: boolean, core
   kernelInitialized = true;
 }
 
-/** Cancels a preview, between the arrival of its message and the end of its work. */
-const queuedPreviews = new Map<string, () => void>();
+/** Previews between the arrival of their message and the end of their work. */
+const queuedPreviews = new Map<string, AbortController>();
 
 /** Test-only. */
 export function __queuedPreviewIdsForTests(): string[] {
@@ -230,17 +230,15 @@ export async function runPreview(
   build: () => void,
   prepare?: () => Promise<void>
 ): Promise<void> {
-  let isCancelled = false;
+  const queued = new AbortController();
+  queuedPreviews.set(requestId, queued);
   const cancelled = new Promise<void>((resolve) => {
-    queuedPreviews.set(requestId, () => {
-      isCancelled = true;
-      resolve();
-    });
+    queued.signal.addEventListener('abort', () => resolve());
   });
-  const prepared = prepare?.() ?? Promise.resolve();
-  // It can fail before its turn comes, where nothing awaits it yet.
-  prepared.catch(() => undefined);
   try {
+    const prepared = prepare?.() ?? Promise.resolve();
+    // It can fail before its turn comes, where nothing awaits it yet.
+    prepared.catch(() => undefined);
     await inTurn(
       'preview',
       async () => {
@@ -248,7 +246,7 @@ export async function runPreview(
         // No message is read during a build, so a CANCEL can still wait behind
         // the one ahead. A timer lets the messages that wait go first.
         await new Promise((resolve) => setTimeout(resolve, 0));
-        if (!isCancelled) build();
+        if (!queued.signal.aborted) build();
       },
       cancelled
     );
@@ -701,7 +699,7 @@ export async function runExport<TPayload extends Record<string, unknown>>(
 
 /** Skip the preview if its build has not started, or abort the active request if it matches. */
 export function cancelRequest(requestId: string): void {
-  queuedPreviews.get(requestId)?.();
+  queuedPreviews.get(requestId)?.abort();
   if (activeRequestId === requestId) {
     activeController?.abort();
     activeController = null;
