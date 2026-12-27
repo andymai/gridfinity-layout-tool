@@ -2,11 +2,7 @@
 /**
  * A divider must be able to reach its slot past the stacking lip.
  *
- * The wall pocket stops at the interior ceiling and the lip-zone cutter only
- * took the lip's inward jut, so everything OUTBOARD of the inner wall face
- * stayed: the wall's own top stub and then the lip body above it, roofing the
- * pocket over for the whole lip band. The slot's width and depth are correct
- * everywhere they are measured, which is why nothing caught it (#4148).
+ * Neither the wall's top stub nor the lip body above it may roof the pocket over.
  *
  * Measured as a boolean volume, never by column crossings: a slotted bin is
  * built from box cutters, and the coincident faces those leave break the

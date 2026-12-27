@@ -26,10 +26,7 @@ describe('lidKeepoutRing', () => {
   const ring = lidKeepoutRing(INNER, INNER, 1.2);
 
   it('starts at the lip’s inner face on the ring’s own top plane', () => {
-    // The lip reaches deepest at the wall top, which is where the ring's top
-    // sits: 1.4mm into the cavity at the default wall, not the 0.7mm it holds
-    // a small taper higher up. Taking the shallower plane puts the cutter over
-    // the lip's angled support and shears it into a 90° overhang (#4146).
+    // The ring's top is at the wall top, where the lip reaches deepest.
     expect(ring.outerHalfX).toBeCloseTo(INNER / 2 - 1.4, 6);
     expect(ring.outerHalfX).toBeCloseTo(
       INNER / 2 + 1.2 - (GRIDFINITY_SPEC.LIP_SMALL_TAPER + GRIDFINITY_SPEC.LIP_BIG_TAPER),

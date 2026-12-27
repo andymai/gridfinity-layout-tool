@@ -206,14 +206,8 @@ describe('buildTopShape', () => {
     expect(lipBounds.yMax - lipBounds.yMin).toBeGreaterThan(outerD - TOL);
   });
 
-  // Regression: — the lip extension must include an angled support
-  // face below the overhang so it can be FDM-printed without strings. The
-  // sweep version produced this naturally; the original loft only
-  // built sections at Z_EXT (-1.2) and above, leaving the underside of the
-  // overhang as a flat horizontal shelf with nothing below it. Verify that
-  // when stacking is enabled the lip reaches down to Z = -LIP_TAPER_WIDTH
-  // (-2.6mm) — at least 1mm deeper than the previous loft, which stopped
-  // at -1.2 (LIP_EXTENSION) and would not pass the lower bound below.
+  // The lip has to reach LIP_TAPER_WIDTH below the base plane, or its underside
+  // is a flat shelf with no support to print on.
   it('lip extends below Z_EXT with angled support (no flat overhang)', () => {
     const lipNoStack = buildTopShape(2, 2, false);
     const lipWithStack = buildTopShape(2, 2, true);
