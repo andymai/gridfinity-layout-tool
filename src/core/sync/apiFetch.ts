@@ -15,6 +15,7 @@
 
 import { accountGeneration } from './accountGeneration';
 import { noteFirewallChallenge } from './firewallChallenge';
+import { noteNetworkFailure } from './networkFailure';
 
 export const FORCED_SIGN_OUT_EVENT = 'gflt:forced-sign-out';
 
@@ -43,6 +44,9 @@ export async function apiFetch(input: string, init: ApiFetchOptions = {}): Promi
     ...rest,
     credentials: 'include',
     headers: merged,
+  }).catch((error: unknown) => {
+    noteNetworkFailure(error);
+    throw error;
   });
 
   // A suppressed call must not touch the `forcedSignOutDispatched` latch

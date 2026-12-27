@@ -10,6 +10,7 @@ import {
   type OutboxEntry,
 } from './outbox';
 import { pullFresh, waitsForBaseplate } from './poller';
+import { isNetworkFailure } from './networkFailure';
 import { parseRetryAfter, rateLimitedBackoffMs } from './retryAfter';
 import { pullState } from './pullState';
 import { useSyncStatusStore } from './status';
@@ -19,6 +20,7 @@ import { sharedRead } from './sharedRead';
 const UNSERVED_HOLD_MS = 60_000;
 /** Longer than the poll interval, so a pull can bring the baseplate meanwhile. */
 const BASEPLATE_HOLD_MS = 60_000;
+const OUTBOX_RETRY_MS = 30_000;
 import type {
   AdapterChange,
   PushPlan,
@@ -205,6 +207,17 @@ async function rehydrate(s: EngineState): Promise<void> {
 }
 
 async function drain(s: EngineState): Promise<void> {
+  try {
+    await sendDue(s);
+  } catch (error: unknown) {
+    // The outbox could not be read or written, so its entries still wait, and
+    // nothing in it says when to look again.
+    scheduleDrain(s, OUTBOX_RETRY_MS);
+    throw error;
+  }
+}
+
+async function sendDue(s: EngineState): Promise<void> {
   // Every push would meet the same challenge. The entries stay queued and
   // drain after the page reloads.
   if (s.stopping || firewallChallenged()) return;
@@ -222,7 +235,10 @@ async function drain(s: EngineState): Promise<void> {
     await Promise.all(served.map((entry) => pushOne(s, entry)));
   }
   await syncStatusFromOutbox();
-  if (served.length > 0 && !stopped(s)) useSyncStatusStore.getState().settle();
+  // A pull under way sets the status itself when it ends.
+  if (served.length > 0 && !stopped(s) && pullState.inFlight === null) {
+    useSyncStatusStore.getState().settle();
+  }
   await wakeForNextDue(s);
 }
 
@@ -244,9 +260,12 @@ async function pushOne(s: EngineState, entry: OutboxEntry): Promise<void> {
   const promise = (async () => {
     const kind: SyncKind = entry.kind;
     const adapter = s.adapters[kind];
+    const unspent = s.unspentRetries.get(key);
     try {
       await sendOne(adapter, kind, entry, s);
     } catch (error: unknown) {
+      // The server's answer cleared the count, but this device could not use it.
+      if (unspent !== undefined) s.unspentRetries.set(key, unspent);
       if (!stopped(s)) await waitOutRejection(entry, s, error);
     } finally {
       s.inFlight.delete(key);
@@ -519,11 +538,6 @@ async function waitOutRejection(entry: OutboxEntry, s: EngineState, error: unkno
   const message = messageOf(error);
   if (isNetworkFailure(error)) useSyncStatusStore.getState().reportOffline(message);
   else useSyncStatusStore.getState().reportError(`Push failed: ${message}`);
-}
-
-/** What `fetch` rejects with: a `TypeError` without a network, an `AbortError` after a timeout. */
-function isNetworkFailure(error: unknown): boolean {
-  return error instanceof TypeError || (error instanceof Error && error.name === 'AbortError');
 }
 
 /** Tries the entry again later, and spends no attempt of it. */

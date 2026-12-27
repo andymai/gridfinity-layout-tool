@@ -56,6 +56,20 @@ describe('designVersionAdapter', () => {
       await expect(designVersionAdapter.list()).rejects.toThrow('listAllDesignVersions failed');
     });
 
+    it.each(['get', 'preparePush'] as const)(
+      '%s rejects when storage cannot be read, so that the version stays queued',
+      async (read) => {
+        const saved = await seedVersion();
+        closeDesignerDb();
+        vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+          throw new DOMException('denied', 'SecurityError');
+        });
+        await expect(designVersionAdapter[read]?.(saved.id)).rejects.toThrow(
+          `getDesignVersionRecord failed for ${saved.id}`
+        );
+      }
+    );
+
     it('exposes a stored version with its content decompressed', async () => {
       const saved = await seedVersion('0.2 mm');
 

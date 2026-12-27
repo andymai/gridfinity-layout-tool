@@ -36,9 +36,13 @@ const fetchMock = vi.fn();
 
 vi.mock('./apiFetch', async () => {
   const { noteFirewallChallenge } = await import('./firewallChallenge');
+  const { noteNetworkFailure } = await import('./networkFailure');
   return {
     apiFetch: async (url: string, init?: RequestInit) => {
-      const res: unknown = await fetchMock(url, init);
+      const res: unknown = await fetchMock(url, init).catch((error: unknown) => {
+        noteNetworkFailure(error);
+        throw error;
+      });
       if (res instanceof Response) noteFirewallChallenge(res);
       return res;
     },
@@ -847,12 +851,12 @@ describe('push: uncaught rejections in fire-and-forget paths', () => {
       layoutsAdapter.triggerChange({ kind: op, id: 'lay-1', modifiedAt: 1000 });
       await vi.waitFor(() => expect(useSyncStatusStore.getState().state).toBe('offline'));
 
-      await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]), {
+      await vi.waitFor(() => expect(useSyncStatusStore.getState().state).toBe('idle'), {
         timeout: 4_000,
         interval: 50,
       });
+      expect(await outboxGetAll()).toEqual([]);
       expect(fetchMock).toHaveBeenCalledTimes(2);
-      expect(useSyncStatusStore.getState().state).toBe('idle');
     },
     10_000
   );
@@ -896,12 +900,99 @@ describe('push: uncaught rejections in fire-and-forget paths', () => {
     await flush();
     expect((await outboxGetAll()).map((entry) => entry.id)).toEqual(['des-1']);
 
-    await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]), {
+    await vi.waitFor(() => expect(useSyncStatusStore.getState().state).toBe('idle'), {
       timeout: 4_000,
       interval: 50,
     });
-    expect(useSyncStatusStore.getState().state).toBe('idle');
+    expect(await outboxGetAll()).toEqual([]);
   }, 10_000);
+
+  it.each([
+    new TypeError("Cannot read properties of undefined (reading 'cells')"),
+    new DOMException('The transaction was aborted', 'AbortError'),
+  ])('does not call a failure on this device offline: %s', async (failure) => {
+    vi.mocked(designsAdapter.get).mockRejectedValueOnce(failure);
+    engine.start(adapters);
+    designsAdapter.triggerChange({ kind: 'put', id: 'des-1', modifiedAt: 1000 });
+
+    await vi.waitFor(() =>
+      expect(useSyncStatusStore.getState()).toMatchObject({
+        state: 'error',
+        lastError: expect.stringMatching(
+          `^Push failed: .*${failure.name === 'TypeError' ? 'cells' : 'aborted'}`
+        ),
+      })
+    );
+  });
+
+  it('waits longer each time for a copy of the account that this device cannot store', async () => {
+    fetchMock.mockImplementation(async () =>
+      Response.json({ stored: { layout: { v: 99 }, modifiedAt: 9000 } }, { status: 409 })
+    );
+    engine.start(adapters);
+    await flush();
+    await layoutsAdapter.applyRemote({ id: 'lay-1', payload: { v: 1 }, modifiedAt: 1000 });
+    vi.mocked(layoutsAdapter.applyRemote).mockRejectedValue(new Error('device full'));
+    await outboxEnqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 1000, op: 'put' });
+
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const waits: number[] = [];
+    try {
+      for (let i = 0; i < 4; i++) {
+        await engine.flushNow();
+        const [entry] = await outboxGetAll();
+        waits.push(entry.nextAttemptAt - Date.now());
+        vi.setSystemTime(entry.nextAttemptAt);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(waits[3]).toBeGreaterThan(waits[0] * 4);
+  });
+
+  it('sends an edit by itself after the queue could not be written', async () => {
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put');
+    fetchMock.mockImplementation(async () => {
+      put.mockImplementation(() => {
+        throw new Error('idb closed');
+      });
+      throw new TypeError('Failed to fetch');
+    });
+    engine.start(adapters);
+    const timers = vi.spyOn(globalThis, 'setTimeout');
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    await vi.waitFor(() => expect(useSyncStatusStore.getState().lastError).toContain('idb closed'));
+    expect(await outboxGetAll()).toHaveLength(1);
+
+    put.mockRestore();
+    fetchMock.mockImplementation(async () => new Response(null, { status: 200 }));
+    const nextLook = timers.mock.calls.find(([, wait]) => Number(wait) >= 1_000)?.[0];
+    timers.mockRestore();
+    nextLook?.();
+    await vi.waitFor(async () => expect(await outboxGetAll()).toEqual([]));
+  });
+
+  it('leaves the status to a pull that is still under way', async () => {
+    useSessionStore.setState({ status: 'authenticated' });
+    let answer: (res: Response) => void = () => undefined;
+    fetchMock.mockImplementation((url: string) =>
+      url === '/api/sync/manifest'
+        ? new Promise((resolve) => (answer = resolve))
+        : Promise.resolve(new Response('{}', { status: 400 }))
+    );
+    engine.start(adapters);
+    const pull = pullNow(adapters);
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await flush();
+    expect(await outboxGetAll()).toEqual([]);
+    expect(useSyncStatusStore.getState().state).toBe('syncing');
+
+    answer(new Response(null, { status: 304 }));
+    await pull;
+    expect(useSyncStatusStore.getState().state).toBe('idle');
+  });
 
   it('leaves the status and the queue alone when a request fails after the session ended', async () => {
     let lose: (error: Error) => void = () => undefined;
