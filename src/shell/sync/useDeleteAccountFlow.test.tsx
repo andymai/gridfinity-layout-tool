@@ -1,5 +1,5 @@
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type * as SessionApi from '@/core/sync/session/sessionApi';
 import { Button } from '@/design-system';
 
@@ -12,6 +12,7 @@ vi.mock('@/core/sync/session/sessionApi', async (importOriginal) => ({
 import { runDeleteAccount, type DeleteAccountResult } from '@/core/sync/deleteAccount';
 import { getMe, type SessionUser } from '@/core/sync/session/sessionApi';
 import { useSessionStore } from '@/core/sync/session/useSession';
+import { useUnfinishedDeletion } from './unfinishedDeletion';
 import { useDeleteAccountFlow } from './useDeleteAccountFlow';
 
 const USER: SessionUser = { userId: 'u1', provider: 'google', email: 'a@x' };
@@ -19,6 +20,7 @@ const USER: SessionUser = { userId: 'u1', provider: 'google', email: 'a@x' };
 beforeEach(() => {
   vi.clearAllMocks();
   useSessionStore.setState({ status: 'authenticated', user: USER });
+  useUnfinishedDeletion.setState({ isUnfinished: false });
 });
 
 describe('useDeleteAccountFlow', () => {
@@ -30,9 +32,9 @@ describe('useDeleteAccountFlow', () => {
     expect(await act(() => result.current.deleteAccount())).toEqual({
       status: 'error',
       message: 'failed (500)',
-      userBefore: USER,
     });
     expect(useSessionStore.getState().status).toBe('anonymous');
+    expect(useUnfinishedDeletion.getState().isUnfinished).toBe(true);
   });
 
   it('keeps the person signed in when the request never reached the server', async () => {
@@ -40,9 +42,27 @@ describe('useDeleteAccountFlow', () => {
     vi.mocked(getMe).mockResolvedValue(USER);
     const { result } = renderHook(() => useDeleteAccountFlow());
 
+    vi.mocked(getMe).mockImplementation(async () => ({ ...USER }));
     await act(() => result.current.deleteAccount());
     expect(getMe).toHaveBeenCalledTimes(1);
     expect(useSessionStore.getState().status).toBe('authenticated');
+    expect(useUnfinishedDeletion.getState().isUnfinished).toBe(false);
+  });
+
+  it('forgets an unfinished deletion once a repeat has finished it', async () => {
+    vi.mocked(getMe).mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.mocked(runDeleteAccount).mockResolvedValueOnce({ status: 'error', message: 'offline' });
+    vi.mocked(runDeleteAccount).mockResolvedValueOnce({ status: 'cancelled' });
+    vi.mocked(runDeleteAccount).mockResolvedValueOnce({ status: 'deleted' });
+    const { result } = renderHook(() => useDeleteAccountFlow());
+    const isUnfinishedAfterNext = async (): Promise<boolean> => {
+      await act(() => result.current.deleteAccount());
+      return useUnfinishedDeletion.getState().isUnfinished;
+    };
+
+    expect(await isUnfinishedAfterNext()).toBe(true);
+    expect(await isUnfinishedAfterNext()).toBe(true);
+    expect(await isUnfinishedAfterNext()).toBe(false);
   });
 
   it.each(['deleted', 'cancelled'] as const)('does not ask again after "%s"', async (status) => {
@@ -117,8 +137,45 @@ describe('useDeleteAccountFlow', () => {
       expect(await results[0]).toEqual({
         status: 'error',
         message: 'no IndexedDB',
-        userBefore: USER,
       });
+    });
+
+    it('holds a reload also when the page that started the deletion is gone', async () => {
+      const deletion = Promise.withResolvers<DeleteAccountResult>();
+      vi.mocked(runDeleteAccount).mockImplementation(async ({ promptConfirm }) => {
+        await promptConfirm({ localCount: 0 });
+        return deletion.promise;
+      });
+
+      await confirmDeletion();
+      cleanup();
+      expect(reloadIsHeld()).toBe(true);
+
+      await act(async () => deletion.resolve({ status: 'deleted' }));
+      expect(reloadIsHeld()).toBe(false);
+    });
+
+    it('closes when the session check gets no answer, and still takes a late one', async () => {
+      vi.useFakeTimers();
+      onTestFinished(() => void vi.useRealTimers());
+      const session = Promise.withResolvers<SessionUser | null>();
+      vi.mocked(getMe).mockReturnValue(session.promise);
+      vi.mocked(runDeleteAccount).mockImplementation(async ({ promptConfirm }) => {
+        await promptConfirm({ localCount: 0 });
+        return { status: 'error', message: 'failed (500)' };
+      });
+
+      await confirmDeletion();
+      expect(screen.getByText(/^Deleting your account/)).toBeTruthy();
+
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(reloadIsHeld()).toBe(false);
+      expect(useSessionStore.getState().status).toBe('authenticated');
+
+      await act(async () => session.resolve(null));
+      expect(useSessionStore.getState().status).toBe('anonymous');
+      expect(useUnfinishedDeletion.getState().isUnfinished).toBe(true);
     });
 
     it('closes without a deletion on Cancel', async () => {

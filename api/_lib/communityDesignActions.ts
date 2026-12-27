@@ -26,7 +26,11 @@ import {
   toggleCommunityLike,
 } from './communityStore.js';
 import { parseReportBody } from './communityValidation.js';
-import { readCommunityPrints } from './communityPrintStore.js';
+import {
+  clearCommunityCoverIfFromPhotos,
+  readCommunityPrints,
+  type CommunityPrintRecord,
+} from './communityPrintStore.js';
 import { communityPrintsEnabled } from './communityPrintValidation.js';
 import { isObject, isString } from './validationUtils.js';
 import {
@@ -113,19 +117,8 @@ async function handleSetCoverAction(
   // 1200px original.
   let coverPhotoThumbUrl = '';
   if (photoUrl !== null) {
-    const printerIds = await redis.zrange(communityPrintsKey(id), 0, '-1');
-    const prints = await readCommunityPrints(redis, id, printerIds);
-    const owner = prints.find(
-      (print) => print !== null && print.status === 'live' && print.photos.includes(photoUrl)
-    );
-    if (!owner) {
-      return sendError(
-        res,
-        400,
-        ErrorCode.VALIDATION_ERROR,
-        'photoUrl must be a photo from a live print of this design'
-      );
-    }
+    const owner = await livePrintWithPhoto(redis, id, photoUrl);
+    if (!owner) return photoNotPromotable(res);
     // Read as optional: a record that reached here without going through
     // parsePrint has no normalised array, and a missing browsing copy must
     // cost the optimisation, not 500 the promote.
@@ -138,7 +131,35 @@ async function handleSetCoverAction(
     coverPhotoThumbUrl,
   });
 
+  // Whatever takes the print down clears the cover right after, and only once.
+  // A print that went between the check and the write above has missed that.
+  if (photoUrl !== null && !(await livePrintWithPhoto(redis, id, photoUrl))) {
+    await clearCommunityCoverIfFromPhotos(redis, id, [photoUrl]);
+    return photoNotPromotable(res);
+  }
+
   return res.status(200).json({ coverPhotoUrl: photoUrl ?? '' });
+}
+
+async function livePrintWithPhoto(
+  redis: Redis,
+  id: string,
+  photoUrl: string
+): Promise<CommunityPrintRecord | null> {
+  const printerIds = await redis.zrange(communityPrintsKey(id), 0, '-1');
+  const prints = await readCommunityPrints(redis, id, printerIds);
+  return (
+    prints.find((print) => print?.status === 'live' && print.photos.includes(photoUrl)) ?? null
+  );
+}
+
+function photoNotPromotable(res: VercelResponse) {
+  return sendError(
+    res,
+    400,
+    ErrorCode.VALIDATION_ERROR,
+    'photoUrl must be a photo from a live print of this design'
+  );
 }
 
 async function handleLikeAction(

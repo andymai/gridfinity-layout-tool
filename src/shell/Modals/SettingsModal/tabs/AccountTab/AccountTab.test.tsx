@@ -25,6 +25,7 @@ vi.mock('@/core/sync/session/sessionApi', async (importOriginal) => ({
 vi.mock('@/core/sync/adapters/layoutAdapter', () => ({ layoutAdapter: {} }));
 vi.mock('@/features/bin-designer/sync/designAdapter', () => ({ designAdapter: {} }));
 
+import { useUnfinishedDeletion } from '@/shell/sync/unfinishedDeletion';
 import { runSignOut } from '@/core/sync/signOut';
 import { runDeleteAccount } from '@/core/sync/deleteAccount';
 import { getMe, type SessionUser } from '@/core/sync/session/sessionApi';
@@ -293,6 +294,7 @@ describe('AccountTab', () => {
 
     beforeEach(() => {
       useSessionStore.setState({ status: 'authenticated', user: USER });
+      useUnfinishedDeletion.setState({ isUnfinished: false });
       vi.mocked(getMe).mockResolvedValue(null);
     });
 
@@ -310,6 +312,30 @@ describe('AccountTab', () => {
       expect(notice).toHaveFocus();
       expect(screen.getByRole('button', { name: /sign in with google/i })).toBeTruthy();
       expect(useToastStore.getState().toasts).toEqual([]);
+    });
+
+    it('shows an unfinished one again when the tab opens again, and leaves the focus', async () => {
+      vi.mocked(runDeleteAccount).mockResolvedValueOnce(FAILED);
+      render(<AccountTab />);
+      await deleteAccount();
+      cleanup();
+
+      render(<AccountTab />);
+      expect(screen.getByRole('alert')).toHaveTextContent(UNFINISHED);
+      expect(document.body).toHaveFocus();
+    });
+
+    it('shows no unfinished one after a new sign-in, also with the tab closed meanwhile', async () => {
+      vi.mocked(runDeleteAccount).mockResolvedValueOnce(FAILED);
+      render(<AccountTab />);
+      await deleteAccount();
+      cleanup();
+      act(() => useSessionStore.getState().setAuthenticated({ ...USER }));
+      act(() => useSessionStore.getState().setAnonymous());
+
+      render(<AccountTab />);
+      expect(screen.getByRole('button', { name: /sign in with google/i })).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
     });
 
     it('keeps the person signed in, with a plain message, when the server does not answer', async () => {

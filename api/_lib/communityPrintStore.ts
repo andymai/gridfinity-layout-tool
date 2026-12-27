@@ -639,8 +639,33 @@ export async function clearCommunityCoverIfFromPhotos(
   photos: readonly string[]
 ): Promise<void> {
   if (photos.length === 0) return;
+  await clearCommunityCoverIf(redis, designId, (cover) => photos.includes(cover));
+}
+
+/**
+ * The same for every photo that a person ever posted for the design. An edit
+ * that failed after its save can leave the cover on a photo that the report no
+ * longer names.
+ */
+export async function clearCommunityCoverIfFromPrint(
+  redis: Redis,
+  print: Pick<CommunityPrintRecord, 'designId' | 'authorPublicId' | 'photos'>
+): Promise<void> {
+  const path = `/${communityPrintBlobPrefix(print.designId, print.authorPublicId)}`;
+  await clearCommunityCoverIf(
+    redis,
+    print.designId,
+    (cover) => print.photos.includes(cover) || cover.includes(path)
+  );
+}
+
+async function clearCommunityCoverIf(
+  redis: Redis,
+  designId: string,
+  isGone: (cover: string) => boolean
+): Promise<void> {
   const cover = await redis.hget(communityDesignKey(designId), 'coverPhotoUrl');
-  if (cover === null || cover === '' || !photos.includes(cover)) return;
+  if (cover === null || cover === '' || !isGone(cover)) return;
   // Both, or the card keeps rendering the deleted photo: the browsing copy is
   // the field the gallery actually reads, so clearing only the full URL leaves
   // the picture exactly where it was.

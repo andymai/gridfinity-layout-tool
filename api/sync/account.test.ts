@@ -751,6 +751,26 @@ describe('DELETE /api/sync/account', () => {
       });
     });
 
+    it.each([
+      ['an empty object', {}],
+      ['a picture that is no text', { thumbnails: [null], meshUrl: '' }],
+      ['no 3D file field', { thumbnails: [], authorPublicId: 'author-1' }],
+    ])('deletes a design whose record is damaged: %s', async (_, record) => {
+      seedCommunityDesign('cd-1', 'author-1');
+      setSet('community:published:user-1', ['cd-1']);
+      setSet('community:author:author-1', ['cd-1']);
+      redisHashes.get('community:design:cd-1')?.set('authorPublicId', 'author-1');
+      blobStore.set(communityDesignBlobPath('cd-1'), record);
+      blobStore.set('community/thumbs/cd-1-1-0.webp', {});
+      setHash('users:user-1:index:layouts', { 'lay-1': '{}' });
+
+      expect((await deleteAccount())._status).toBe(204);
+      expect([...blobStore.keys()]).toEqual([]);
+      expect(redisHashes.has('community:design:cd-1')).toBe(false);
+      expect(redisSets.has('community:author:author-1')).toBe(false);
+      expect(redisHashes.has('users:user-1:index:layouts')).toBe(false);
+    });
+
     it('deletes a design that has no 3D file', async () => {
       seedCommunityDesign('cd-1', 'author-1');
       Object.assign(blobStore.get(communityDesignBlobPath('cd-1')) as object, { meshUrl: '' });
@@ -832,6 +852,39 @@ describe('DELETE /api/sync/account', () => {
 
         acceptAll();
         await expectRepeatToFinish();
+      });
+
+      it('gives up a cover that an edit of the report no longer names', async () => {
+        const [, , , author] = printKey.split(':');
+        const replaced = `community/prints/design-a-${author}-secret-1-0.webp`;
+        blobStore.set(replaced, {});
+        redisHashes.get(DESIGN_KEY)?.set('coverPhotoUrl', `https://blob.example/${replaced}`);
+
+        expect((await deleteAccount())._status).toBe(204);
+        expect(blobStore.has(replaced)).toBe(false);
+        expect(redisHashes.get(DESIGN_KEY)?.get('coverPhotoUrl')).toBe('');
+        expect(redisHashes.get(DESIGN_KEY)?.get('coverPhotoThumbUrl')).toBe('');
+      });
+
+      it('leaves the cover of the design when another person posted that photo', async () => {
+        const other = 'https://blob.example/community/prints/design-a-someone-secret-1-0.webp';
+        redisHashes.get(DESIGN_KEY)?.set('coverPhotoUrl', other);
+
+        expect((await deleteAccount())._status).toBe(204);
+        expect(redisHashes.get(DESIGN_KEY)?.get('coverPhotoUrl')).toBe(other);
+      });
+
+      it('is out of public view before the store is asked for its files', async () => {
+        const statuses: unknown[] = [];
+        listMock.mockImplementation(async (options) => {
+          if (options.prefix.startsWith('community/prints/')) {
+            statuses.push(redisHashes.get(printKey)?.get('status'));
+          }
+          return listStored(options);
+        });
+
+        expect((await deleteAccount())._status).toBe(204);
+        expect(statuses).toEqual(['removed']);
       });
 
       it('leaves the public list at once, and the count of the design with it', async () => {

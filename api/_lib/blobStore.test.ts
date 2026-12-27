@@ -27,6 +27,7 @@ vi.mock('node:timers/promises', () => ({
 
 import { BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import {
+  beforeDeadline,
   putJson,
   getJson,
   getJsonVersion,
@@ -513,6 +514,29 @@ describe('blobStore', () => {
     it('propagates errors from del()', async () => {
       mockDel.mockRejectedValue(new Error('blob storage down'));
       await expect(deleteBlob('x.json')).rejects.toThrow('blob storage down');
+    });
+  });
+
+  describe('beforeDeadline', () => {
+    it.each([
+      ['ends', async () => 'done'],
+      ['fails', async () => Promise.reject(new Error('refused'))],
+    ])('leaves no listener on the deadline when the work %s', async (_, work) => {
+      const { signal } = new AbortController();
+      const added = vi.spyOn(signal, 'addEventListener');
+      const removed = vi.spyOn(signal, 'removeEventListener');
+
+      await beforeDeadline<string>(signal, work).catch(() => undefined);
+
+      expect(added).toHaveBeenCalledTimes(1);
+      expect(removed).toHaveBeenCalledWith('abort', added.mock.calls[0][1]);
+    });
+
+    it('throws at the deadline although the work goes on', async () => {
+      const deadline = new AbortController();
+      const answer = beforeDeadline(deadline.signal, () => new Promise<never>(() => undefined));
+      deadline.abort(new Error('too late'));
+      await expect(answer).rejects.toThrow('too late');
     });
   });
 

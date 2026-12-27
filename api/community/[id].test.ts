@@ -116,7 +116,10 @@ vi.mock('../_lib/communityQuota.js', () => ({
 }));
 
 const printStoreMocks = vi.hoisted(() => ({ readCommunityPrints: vi.fn() }));
-vi.mock('../_lib/communityPrintStore.js', () => printStoreMocks);
+vi.mock('../_lib/communityPrintStore.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  ...printStoreMocks,
+}));
 
 vi.mock('../_lib/communityRemoval.js', () => ({
   removeCommunityDesignState: mocks.removeCommunityDesignState,
@@ -953,6 +956,23 @@ describe('community/[id]', () => {
       expect((await setCover(PHOTO))._status).toBe(200);
 
       expect((await fetchedDesign()).coverPhotoUrl).toBe(PHOTO);
+    });
+
+    it.each([
+      ['is withdrawn', [{ status: 'removed', photos: [PHOTO] }]],
+      ['no longer has the photo', [{ status: 'live', photos: [OLD_PHOTO] }]],
+      ['is gone', [null]],
+    ])('is refused when the print %s before the cover is set', async (_, after) => {
+      redis.hset = vi.fn(async (_key: string, fields: Record<string, string>) => {
+        for (const [field, value] of Object.entries(fields)) card.set(field, value);
+        printStoreMocks.readCommunityPrints.mockResolvedValue(after);
+        return 1;
+      });
+
+      expect((await setCover(PHOTO))._status).toBe(400);
+
+      expect(card.get('coverPhotoUrl')).toBe('');
+      expect(card.get('coverPhotoThumbUrl')).toBe('');
     });
 
     it('is gone from the next fetch although the record still names it', async () => {

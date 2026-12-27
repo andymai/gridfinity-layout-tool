@@ -285,12 +285,14 @@ export async function deleteBlob(path: string): Promise<void> {
  */
 export async function beforeDeadline<T>(deadline: AbortSignal, work: () => Promise<T>): Promise<T> {
   deadline.throwIfAborted();
-  return Promise.race([
-    work(),
-    new Promise<never>((_, reject) => {
-      deadline.addEventListener('abort', () => reject(deadline.reason as Error), { once: true });
-    }),
-  ]);
+  const { promise: aborted, reject } = Promise.withResolvers<never>();
+  const onAbort = (): void => reject(deadline.reason as Error);
+  deadline.addEventListener('abort', onAbort, { once: true });
+  try {
+    return await Promise.race([work(), aborted]);
+  } finally {
+    deadline.removeEventListener('abort', onAbort);
+  }
 }
 
 const DELETE_BATCH_SIZE = 100;

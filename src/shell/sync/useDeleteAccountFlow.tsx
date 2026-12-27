@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
 import { createLogger } from '@/core/logger';
-import type { SessionUser } from '@/core/sync/session/sessionApi';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import {
   runDeleteAccount,
@@ -8,18 +7,16 @@ import {
   type DeleteAccountResult,
 } from '@/core/sync/deleteAccount';
 import { DeleteAccountDialog } from '@/core/sync/dialogs/DeleteAccountDialog';
-import { useBeforeUnloadGuard } from '@/shared/hooks/useBeforeUnloadGuard';
+import { holdUnload } from '@/shared/hooks/useBeforeUnloadGuard';
 import { syncAdapters } from '@/shared/sync/syncAdapters';
+import { forgetUnfinishedDeletion, noteFailedDeletion } from './unfinishedDeletion';
 
 const log = createLogger('DeleteAccount');
 
-/** `userBefore` is the session user from before the server was asked again. */
-type DeleteAccountFlowResult =
-  | Exclude<DeleteAccountResult, { status: 'error' }>
-  | (Extract<DeleteAccountResult, { status: 'error' }> & { userBefore: SessionUser | null });
+const SESSION_CHECK_MS = 10_000;
 
 interface DeleteAccountFlow {
-  deleteAccount: () => Promise<DeleteAccountFlowResult>;
+  deleteAccount: () => Promise<DeleteAccountResult>;
   dialog: React.ReactNode;
 }
 
@@ -31,32 +28,39 @@ export function useDeleteAccountFlow(): DeleteAccountFlow {
     resolve: (choice: DeleteAccountConfirmResult) => void;
   } | null>(null);
 
-  // The server ends the session first, so after a reload the app would show the
-  // person signed out, and nothing would say whether the deletion finished.
-  useBeforeUnloadGuard(prompt?.isDeleting === true);
-
-  const deleteAccount = useCallback(async (): Promise<DeleteAccountFlowResult> => {
+  const deleteAccount = useCallback(async (): Promise<DeleteAccountResult> => {
+    let releaseUnload = (): void => {};
     const result = await runDeleteAccount({
       adapters: syncAdapters,
-      promptConfirm: ({ localCount }) =>
-        new Promise<DeleteAccountConfirmResult>((resolve) => {
+      promptConfirm: async ({ localCount }) => {
+        const choice = await new Promise<DeleteAccountConfirmResult>((resolve) => {
           setPrompt({ localCount, isDeleting: false, resolve });
-        }),
+        });
+        // The server ends the session first, so after a reload the app would show
+        // the person signed out, and nothing would say whether the deletion
+        // finished. Turning a phone unmounts this hook, so an effect is no guard.
+        if (choice === 'confirm') releaseUnload = holdUnload();
+        return choice;
+      },
       onAnonymous: setAnonymous,
     }).catch((error: unknown): DeleteAccountResult => ({
       status: 'error',
       message: error instanceof Error ? error.message : String(error),
     }));
-    if (result.status !== 'error') {
-      setPrompt(null);
-      return result;
+    if (result.status === 'deleted') forgetUnfinishedDeletion();
+    if (result.status === 'error') {
+      log.warn('Account deletion failed', { error: result.message });
+      // A deletion that failed can have ended the session, so ask the server.
+      const { user: userBefore, refresh } = useSessionStore.getState();
+      await Promise.race([
+        refresh(),
+        new Promise<void>((resolve) => setTimeout(resolve, SESSION_CHECK_MS)),
+      ]);
+      noteFailedDeletion(userBefore);
     }
-    log.warn('Account deletion failed', { error: result.message });
-    // A deletion that failed can have ended the session, so ask the server.
-    const { user: userBefore, refresh } = useSessionStore.getState();
-    await refresh();
+    releaseUnload();
     setPrompt(null);
-    return { ...result, userBefore };
+    return result;
   }, [setAnonymous]);
 
   const dialog = prompt ? (

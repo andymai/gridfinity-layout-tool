@@ -36,7 +36,7 @@ import {
   type CommunityDesignRecord,
 } from '../_lib/communityStore.js';
 import {
-  clearCommunityCoverIfFromPhotos,
+  clearCommunityCoverIfFromPrint,
   communityPrintAssetUrls,
   communityPrintBlobPrefix,
   deleteCommunityPrint,
@@ -388,7 +388,7 @@ async function purgeCommunityPrints(
     // The cover of the design can be one of these photos. It goes first: a
     // delete that fails, or that ends after the deadline, can still have
     // removed the photo that the gallery card shows.
-    await clearCommunityCoverIfFromPhotos(redis, designId, print.photos);
+    await clearCommunityCoverIfFromPrint(redis, { ...print, designId, authorPublicId });
 
     const prefix = communityPrintBlobPrefix(designId, authorPublicId);
     if (!(await deleteFiles(communityPrintAssetUrls(print), [prefix], deadline))) {
@@ -415,6 +415,17 @@ async function purgeCommunityPrints(
   return { purged: !photosLeft, photosLeft };
 }
 
+/** The fields that the deletion of a design reads. */
+function isUsableRecord(record: CommunityDesignRecord): boolean {
+  const { thumbnails, meshUrl, authorPublicId }: Partial<Record<string, unknown>> = { ...record };
+  return (
+    Array.isArray(thumbnails) &&
+    thumbnails.every((url) => typeof url === 'string') &&
+    typeof meshUrl === 'string' &&
+    typeof authorPublicId === 'string'
+  );
+}
+
 /** Null when an earlier try deleted the record, or when it cannot be read. */
 async function readCommunityDesignSafe(
   designId: string,
@@ -422,7 +433,9 @@ async function readCommunityDesignSafe(
   deadline: AbortSignal
 ): Promise<CommunityDesignRecord | null> {
   try {
-    return await beforeDeadline(deadline, () => readCommunityDesignBlob(designId));
+    const record = await beforeDeadline(deadline, () => readCommunityDesignBlob(designId));
+    if (record !== null && !isUsableRecord(record)) throw new Error('damaged record');
+    return record;
   } catch (error) {
     logger.error('account-delete: community record read failed', {
       userId,

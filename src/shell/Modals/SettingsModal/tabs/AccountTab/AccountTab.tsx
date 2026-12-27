@@ -5,10 +5,11 @@ import { useTranslation } from '@/i18n';
 import { useSettingsStore } from '@/core/store';
 import { setEmailConsentUserId, useEmailConsentUserId } from '@/shared/analytics/posthog';
 import { useSessionStore } from '@/core/sync/session/useSession';
-import { signInUrl, type SessionUser } from '@/core/sync/session/sessionApi';
+import { signInUrl } from '@/core/sync/session/sessionApi';
 import { useSyncStatusStore, type DeviceFailure } from '@/core/sync/status';
 import type { SyncKind } from '@/core/sync/adapters/types';
 import { useSignOutFlow } from '@/shared/sync/useSignOutFlow';
+import { useUnfinishedDeletion } from '@/shell/sync/unfinishedDeletion';
 import { useDeleteAccountFlow } from '@/shell/sync/useDeleteAccountFlow';
 import { useToastStore } from '@/core/store';
 import { useLibraryStore } from '@/core/store/library';
@@ -50,10 +51,8 @@ export function AccountTab() {
   const { deleteAccount, dialog: deleteAccountDialog } = useDeleteAccountFlow();
   const addToast = useToastStore((s) => s.addToast);
 
-  const [lastDeletion, setLastDeletion] = useState<{
-    status: 'deleted' | 'error';
-    userBefore: SessionUser | null;
-  } | null>(null);
+  const [lastDeletion, setLastDeletion] = useState<'deleted' | 'error' | null>(null);
+  const isUnfinished = useUnfinishedDeletion((s) => s.isUnfinished) && status === 'anonymous';
   const rootRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const unfinishedRef = useRef<HTMLDivElement>(null);
@@ -62,10 +61,7 @@ export function AccountTab() {
     const deletedUserId = user?.userId;
     const result = await deleteAccount();
     if (result.status === 'cancelled') return;
-    setLastDeletion({
-      status: result.status,
-      userBefore: result.status === 'error' ? result.userBefore : null,
-    });
+    setLastDeletion(result.status);
     if (result.status === 'deleted') {
       if (deletedUserId === emailConsentUserId) setEmailConsentUserId('');
     } else if (useSessionStore.getState().status === 'authenticated') {
@@ -76,13 +72,9 @@ export function AccountTab() {
     }
   };
 
-  // A deletion ends the session first, and each answer of the server makes a new
-  // user object. So a new one here means that the deletion did not start, and a
-  // sign-out from now on has nothing to do with it.
-  if (lastDeletion && user && user !== lastDeletion.userBefore) setLastDeletion(null);
-
   // The button that had the focus goes away with the session.
-  const signedOutByDeletion = lastDeletion !== null && status === 'anonymous';
+  const signedOutByDeletion =
+    lastDeletion === 'error' ? isUnfinished : lastDeletion !== null && status === 'anonymous';
   useEffect(() => {
     if (signedOutByDeletion) (unfinishedRef.current ?? headingRef.current)?.focus();
   }, [signedOutByDeletion]);
@@ -97,7 +89,7 @@ export function AccountTab() {
         >
           {t('account.identity.heading')}
         </h3>
-        {signedOutByDeletion && lastDeletion.status === 'error' && (
+        {isUnfinished && (
           <Alert ref={unfinishedRef} tabIndex={-1} intent="error" size="md" className="mb-3">
             {t('account.deleteAccount.unfinished')}
           </Alert>
