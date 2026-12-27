@@ -79,7 +79,11 @@ export function AccountTab() {
   return (
     <div id="account" ref={rootRef} className="space-y-8">
       <section>
-        <h3 ref={headingRef} tabIndex={-1} className="text-base font-semibold text-content mb-3">
+        <h3
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-base font-semibold text-content mb-3 outline-none!"
+        >
           {t('account.identity.heading')}
         </h3>
         {signedOutByDeletion && lastDeletion === 'error' && (

@@ -43,7 +43,7 @@ export function DeleteAccountDialog({
       />
       <Dialog.Body>
         {isDeleting ? (
-          <p ref={progressRef} tabIndex={-1} className="text-sm text-content">
+          <p ref={progressRef} tabIndex={-1} className="text-sm text-content outline-none!">
             {t('syncDialog.deleteAccount.deleting')}
           </p>
         ) : (
