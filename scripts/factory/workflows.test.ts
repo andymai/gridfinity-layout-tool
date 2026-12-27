@@ -279,9 +279,27 @@ describe('the fallback account', () => {
         });
         if (s.run === undefined) continue;
         // -p also drops the options and the functions that the environment sets.
-        expect(s.shell, s.name).toBe('/usr/bin/bash -p --noprofile --norc -eo pipefail {0}');
+        expect(s.shell, s.name).toBe('/usr/bin/bash --noprofile --norc -p -eo pipefail {0}');
         if (s.run.trim() !== 'exit 1') expect(s.run).toContain('/usr/bin/env -i ');
       }
+    }
+  });
+
+  it('declares a shell that bash can start', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'factory-shell-'));
+    try {
+      const script = join(dir, 'step.sh');
+      writeFileSync(script, 'echo ran\n');
+      const shell = step(work?.steps ?? [], 'Bundle the commits')?.shell ?? '';
+      const options = shell.replace('{0}', script).split(' ').slice(1);
+      // macOS has no /usr/bin/bash.
+      const { status, stdout, stderr } = spawnSync('/bin/bash', options, {
+        env: {},
+        encoding: 'utf8',
+      });
+      expect({ status, stdout, stderr }).toEqual({ status: 0, stdout: 'ran\n', stderr: '' });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 
