@@ -12,6 +12,7 @@ import { clearAllCaches } from '../generators/shapeCache';
 import { clearBaseplateCaches } from '../generators/baseplateGenerator';
 import { clearMeshImprintCache } from '../generators/meshImprint';
 import { recoverBrepkitKernel, getLastBrepkitPanic, getKernelHeapBytes } from '../wasmInstantiator';
+import { clearLatchedTrap, latchedTrap, throwLatchedTrap, trapBehind } from '../kernelTrapLatch';
 import { isAbortError } from '../generators/utils/abort';
 import { isWasmTrap } from '@/shared/generation/wasmTrap';
 import { PerfCollector } from '../generators/pipeline/perfCollector';
@@ -121,10 +122,13 @@ function noteKernelCrash(e: unknown): KernelCrashCode | null {
 
 /**
  * Latch `e` as {@link noteKernelCrash} does, for a handler that answers the
- * request itself, and tell whether the kernel ran out of memory.
+ * request itself, and tell whether the kernel ran out of memory. If it did, the
+ * handler's answer goes out, so it must hold only what was built before the trap.
  */
 export function latchOutOfMemory(e: unknown): boolean {
-  return noteKernelCrash(e) === 'OUT_OF_MEMORY';
+  if (noteKernelCrash(trapBehind(e)) !== 'OUT_OF_MEMORY') return false;
+  clearLatchedTrap();
+  return true;
 }
 
 function describeCrash(code: KernelCrashCode, e: unknown): string {
@@ -135,7 +139,7 @@ function describeCrash(code: KernelCrashCode, e: unknown): string {
 
 /** Check kernel init state, responding with error if not ready. */
 function requireKernel(requestId: string): boolean {
-  if (kernelCrashed) {
+  if (kernelCrashed || latchedTrap()) {
     respond({
       type: 'ERROR',
       requestId,
@@ -192,6 +196,7 @@ export function runGeneration(
 
   try {
     const meshData = generator(signal, perfCollector);
+    throwLatchedTrap();
 
     if (activeRequestId !== requestId) return;
 
@@ -466,7 +471,8 @@ export function runGeneration(
     }
     const nonEmptyTransfer = transfer.filter((b) => b.byteLength > 0);
     self.postMessage(response, { transfer: nonEmptyTransfer });
-  } catch (e) {
+  } catch (raised) {
+    const e = trapBehind(raised);
     if (isAbortError(e)) return;
     const errorMsg = formatError(e);
     // Recreate the kernel if this failure stranded brepkit's borrow flag, so the
@@ -509,7 +515,9 @@ export function runWarm(requestId: string, generator: (signal: AbortSignal) => v
   activeController = new AbortController();
   try {
     generator(activeController.signal);
-  } catch (e) {
+    throwLatchedTrap();
+  } catch (raised) {
+    const e = trapBehind(raised);
     const crash = noteKernelCrash(e);
     if (crash) {
       // The warm has no caller waiting, but the trap still poisoned the
@@ -581,9 +589,11 @@ export async function runExport<TPayload extends Record<string, unknown>>(
 
   try {
     const payload = await exportFn();
+    throwLatchedTrap();
     const response = { type: responseType, requestId, ...payload, ...heapReading() };
     self.postMessage(response, { transfer: transferFn(payload) });
-  } catch (e) {
+  } catch (raised) {
+    const e = trapBehind(raised);
     // Recreate the kernel if this export stranded brepkit's borrow flag, so the
     // next request isn't cascaded into "recursive use".
     maybeRecoverPoisonedKernel(formatError(e));

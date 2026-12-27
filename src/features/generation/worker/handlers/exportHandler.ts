@@ -33,6 +33,7 @@ import { exportSlideFitSample } from '../generators/slideFitSample';
 import { exportDividerFitSample } from '../generators/dividerFitSample';
 import { exportFitTestSlice } from '../generators/fitTestSlice';
 import { exportFitTestOutline } from '../generators/fitTestOutline';
+import { throwLatchedTrap } from '../kernelTrapLatch';
 import { ensureDesignFonts, ensureFontsLoaded } from '../wasmInstantiator';
 import {
   runExport,
@@ -300,6 +301,7 @@ export async function handleExportCombined(message: ExportCombinedMessage): Prom
       const result = await exportCombinedPieces(input, {
         onProgress: (p) => reportProgress(requestId, 'merge', p),
         canResumeAfter: latchOutOfMemory,
+        throwHiddenTrap: throwLatchedTrap,
       });
       const labelTextOverflow = input.only ? [] : exportLabelTextOverflow(input.params);
       return labelTextOverflow.length > 0 ? { ...result, labelTextOverflow } : result;

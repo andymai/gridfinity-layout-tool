@@ -55,6 +55,11 @@ export interface CombinedExportOptions {
    * parts still to build. Without it, every error throws.
    */
   readonly canResumeAfter?: (error: unknown) => boolean;
+  /**
+   * Throws a kernel trap that a builder caught. Runs after each part, so that
+   * a part from a broken kernel is never returned with the good ones.
+   */
+  readonly throwHiddenTrap?: () => void;
 }
 
 /** The parts a combined export builds after the bin, in the order it builds them. */
@@ -225,7 +230,7 @@ export async function exportCombinedPieces(
   options: CombinedExportOptions = {}
 ): Promise<CombinedExportPieces> {
   const { params, format, separatePieces, only } = input;
-  const { onProgress, canResumeAfter } = options;
+  const { onProgress, canResumeAfter, throwHiddenTrap } = options;
 
   if (only) {
     const part = await exportCompanion(only, input);
@@ -237,6 +242,7 @@ export async function exportCombinedPieces(
   // reach only the companions. The bin is the bulk of the work, so it maps to
   // 0–95% of the progress.
   const binResult = await exportBin(params, format, (p) => onProgress?.(p * 0.95));
+  throwHiddenTrap?.();
 
   // Read from the same list the piece loop below walks, so a part added
   // there cannot take the bin-only return and drop out of the export.
@@ -262,6 +268,7 @@ export async function exportCombinedPieces(
   for (const [index, companion] of COMPANIONS.entries()) {
     try {
       const part = await exportCompanion(companion, input);
+      throwHiddenTrap?.();
       pieces.push(...part.pieces);
       lidFaceGroups ??= part.lidFaceGroups;
     } catch (e) {

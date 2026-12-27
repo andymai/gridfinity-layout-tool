@@ -13,6 +13,7 @@ import { registerKernel, BrepkitAdapter, loadFont, initFromManifold, getKernel }
 import { DRAFT_MIN_CIRCULAR_ANGLE_DEG } from '@/shared/constants/tessellation';
 import { getManifoldModule } from './manifoldRuntime';
 import { copyOnMove } from './copyOnMove';
+import { latchTraps } from './kernelTrapLatch';
 import { TEXT_FONT_URLS } from '@/shared/fonts/fontAssets';
 import type { BinParams, TextFontFamily } from '@/shared/types/bin';
 import { collectTextFontFamilies } from '@/shared/utils/textFonts';
@@ -329,7 +330,11 @@ export async function loadOcctWasm(onDownloadProgress?: () => void): Promise<Was
   occtModule = kernel.getRawModule();
   // fromKernel retains the wrapper for the worker's lifetime, so no manual GC
   // pin is needed (worker.terminate() frees the whole WASM heap).
-  registerKernel('occt-wasm', copyOnMove(OcctWasmAdapter.fromKernel(kernel)));
+  //
+  // Both layers latch: the adapter catches some errors of the raw kernel itself
+  // (in `distance`, for one), and also calls Embind vectors, which can trap too.
+  latchTraps(kernel.getRawKernel());
+  registerKernel('occt-wasm', latchTraps(copyOnMove(OcctWasmAdapter.fromKernel(kernel))));
 
   // Engraved-text APIs are kernel-agnostic at brepjs's surface but use
   // OCCT primitives under the hood; occt-wasm satisfies them, so font
