@@ -117,6 +117,8 @@ The deletion removes these items from the server:
 - every synced layout, design, baseplate, version and folder
 - your published designs in the community gallery, your likes and your print reports
 
+If a message says that your account couldn't be deleted, some of your files can still be on the server. Sign in again if you are signed out, and repeat the steps.
+
 Share links aren't part of your account, so the deletion leaves them in place. Delete each link from the share button first, because only the browser that made a link can delete it. See [Share a layout](./share-links#change-or-delete-a-link).
 
 The local copies on this device stay too. <Ui k="settings.storage.clearAllData" /> on the <Ui k="settings.tabs.storage" /> tab removes your layouts, but it keeps your saved bin designs, your saved baseplates and your settings. To remove everything, clear the browser data for this site.
