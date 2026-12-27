@@ -1,0 +1,109 @@
+api/_lib/docsAsk/prompt.test.ts
+  s_16e4c3aefa66e5::t_1b0eeb815a1ef9 222,224-227
+api/_lib/docsAsk/prompt.ts
+  s_16e4c3aefa66e5::t_f213231a78cf42 198
+api/docs-ask.stream.test.ts
+  s_0cdb0d9d5c1db8::t_77a5e51580cd91 685
+apps/docs/getting-started/ask-ai.md
+  s_16e4c3aefa66e5::t_cfed28e7bffaf1 149-150
+src/core/storage/index.ts
+  s_16e4c3aefa66e5::t_1e1735db685185 165-167
+src/core/storage/planLinkImport.test.ts
+  s_16e4c3aefa66e5::t_32831ea70f314b 60-79
+src/core/storage/planLinkImport.ts
+  s_16e4c3aefa66e5::t_e539463928ecbb 2,4,9-14,36-43
+src/core/storage/planNoLipDesigns.test.ts
+  s_0cdb0d9d5c1db8::t_6adcaa910280ee 1-128
+src/core/storage/planNoLipDesigns.ts
+  s_0cdb0d9d5c1db8::t_8150f6a7f5facb 1-114
+src/core/store/sharedPreview.test.ts
+  s_0cdb0d9d5c1db8::t_f0db8d0ecbcfc0 4,69-77
+src/core/store/sharedPreview.ts
+  s_bcf8548eff3923::t_b00a34a15c9d6f 2,33,54-55,82-83,96
+src/features/ask-ai/hooks/useOpenPlan.ts
+  s_bcf8548eff3923::t_fef9716a066937 65-67,86-87
+src/features/cloud-share/components/SharedLayoutBanner/SharedLayoutBanner.noLip.test.tsx
+  s_0cdb0d9d5c1db8::t_1fd1c7eaacc20e 1-285
+src/features/cloud-share/components/SharedLayoutBanner/SharedLayoutBanner.tsx
+  s_0cdb0d9d5c1db8::t_98dee343234186 11,31,80-110,113,121,124-128,134-135,201,209
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.tsx
+  s_16e4c3aefa66e5::t_a06b792e13edf8 18,121-122,133-134,156-160,184-193
+src/i18n/locales/cs.json
+  s_bcf8548eff3923::t_4160d4307198ce 5347-5349
+src/i18n/locales/de.json
+  s_bcf8548eff3923::t_6b5fd0e9896ac5 5210-5212
+src/i18n/locales/en.ts
+  s_bcf8548eff3923::t_2f72848fe0ad24 1005-1009
+src/i18n/locales/es.json
+  s_bcf8548eff3923::t_6baa21f224efda 5210-5212
+src/i18n/locales/fr.json
+  s_bcf8548eff3923::t_d93f80656995ad 5210-5212
+src/i18n/locales/it.json
+  s_bcf8548eff3923::t_b35bd97d38c7ac 5210-5212
+src/i18n/locales/ja.json
+  s_bcf8548eff3923::t_e4107651098518 5074-5076
+src/i18n/locales/ka.json
+  s_bcf8548eff3923::t_9b8bbc1614083b 805-807
+src/i18n/locales/ko.json
+  s_bcf8548eff3923::t_f3198f53132399 5074-5076
+src/i18n/locales/nb.json
+  s_bcf8548eff3923::t_e29dc65f34db82 5210-5212
+src/i18n/locales/nl.json
+  s_bcf8548eff3923::t_9531a1b9d52542 5210-5212
+src/i18n/locales/pl.json
+  s_bcf8548eff3923::t_a1d67af9cb3fa4 5482-5484
+src/i18n/locales/pt-BR.json
+  s_bcf8548eff3923::t_1c9c5e43ba603a 5210-5212
+src/i18n/locales/sv.json
+  s_bcf8548eff3923::t_efb06f5c0d952a 5210-5212
+src/i18n/locales/uk.json
+  s_bcf8548eff3923::t_3d969d97f3ef19 5482-5484
+src/i18n/locales/zh-CN.json
+  s_bcf8548eff3923::t_758007f7722294 5074-5076
+src/shared/plan/planDesignLinks.ts
+  s_0cdb0d9d5c1db8::t_de54068cd768e7 24-31
+src/shared/plan/planLink.test.ts
+  s_0cdb0d9d5c1db8::t_f993ca2f252037 85-101,103-104
+src/shared/plan/planLink.ts
+  s_0cdb0d9d5c1db8::t_67f0155b03da2e 8-9,47,49-55
+src/agent/tools/planLayout.test.ts
+  s_0cdb0d9d5c1db8::t_3ae69917680c7f 99-117
+src/agent/tools/planLayout.ts
+  s_0cdb0d9d5c1db8::t_41c772ea9aa67b 214-223
+src/shared/plan/planInput.test.ts
+  s_0cdb0d9d5c1db8::t_62ba0c94ba0f1a 2,75-121
+src/shared/plan/planInput.ts
+  s_0cdb0d9d5c1db8::t_fc7300d0ffd311 71-81,84,172-173,225-239,246
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "369dfc4e7f96cf31eb2a26887788b50754874d06",
+  "prompts": {},
+  "sessions": {
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
