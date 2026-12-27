@@ -268,6 +268,25 @@ describe('useGeneration', () => {
     const state = useDesignerStore.getState();
     expect(state.generation.status).toBe('error');
     expect(state.generation.mesh?.error).toBe('Generation failed');
+    expect(state.generation.mesh?.errorCode).toBeUndefined();
+  });
+
+  it('keeps the code of a build that ran out of time', async () => {
+    (mockBridge.generate as ReturnType<typeof vi.fn>).mockRejectedValue(
+      Object.assign(new Error('Generation timed out'), { code: 'TIMEOUT' })
+    );
+
+    renderHook(() => useGeneration());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(201);
+    });
+
+    const { generation } = useDesignerStore.getState();
+    expect(generation.status).toBe('error');
+    expect(generation.mesh?.errorCode).toBe('TIMEOUT');
   });
 
   it('renders the draft first, then the exact result supersedes it', async () => {
@@ -1220,7 +1239,11 @@ describe('useGeneration', () => {
     });
 
     it('records an error, not a finished mesh, when the draft-only build fails', async () => {
-      const previewGenerate = vi.fn().mockRejectedValue(new Error('draft kernel failed'));
+      const previewGenerate = vi
+        .fn()
+        .mockRejectedValue(
+          Object.assign(new Error('draft kernel failed'), { code: 'KERNEL_CRASHED' })
+        );
       mockAcquirePreview.mockResolvedValue({
         isDestroyed: false,
         generateImmediate: previewGenerate,
@@ -1243,6 +1266,7 @@ describe('useGeneration', () => {
       const { generation } = useDesignerStore.getState();
       expect(generation.status).toBe('error');
       expect(generation.mesh?.error).toBe('draft kernel failed');
+      expect(generation.mesh?.errorCode).toBe('KERNEL_CRASHED');
       expect(generation.builtEpoch).toBe(3);
     });
 

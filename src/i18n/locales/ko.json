@@ -2170,6 +2170,7 @@
   "binDesigner.preview.generationFailed": "생성에 실패했습니다",
   "binDesigner.preview.generationHelpText": "메시 생성 중 오류가 발생했습니다. 매개변수를 조정하거나 다시 시도하세요.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. 매개변수를 조정하거나 다시 시도하세요.",
+  "binDesigner.preview.generationTimeout": "미리보기 시간이 초과되었습니다. 이 디자인이 너무 복잡할 수 있습니다. 수납통을 작게 하거나 벽 패턴을 끈 다음 다시 시도하세요.",
   "binDesigner.preview.lastGoodShown": "마지막으로 생성된 수납통을 표시합니다. 변경 내용은 설정에 그대로 있습니다.",
   "binDesigner.preview.initializingEngine": "엔진 초기화 중...",
   "binDesigner.preview.knifeRestApart": "분리됨",

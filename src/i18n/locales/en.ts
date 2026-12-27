@@ -7406,6 +7406,8 @@ const en: Record<string, string> = {
   'binDesigner.preview.generationHelpText':
     'Mesh generation encountered an error. Try adjusting parameters or retry.',
   'binDesigner.preview.generationHelpTextWithError': '{error}. Try adjusting parameters or retry.',
+  'binDesigner.preview.generationTimeout':
+    'The preview timed out: this design may be too complex. Make the bin smaller or turn off the wall pattern, then try again.',
   'binDesigner.preview.lastGoodShown':
     'You see the last bin that worked. Your change is still in the settings.',
 

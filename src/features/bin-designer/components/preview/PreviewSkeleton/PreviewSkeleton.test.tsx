@@ -1,5 +1,6 @@
-import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import en from '@/i18n/locales/en';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { PreviewSkeleton } from './PreviewSkeleton';
 
@@ -53,6 +54,51 @@ describe('PreviewSkeleton', () => {
   it('shows generation error message', () => {
     render(<PreviewSkeleton wasmStatus="ready" generationStatus="error" />);
     expect(screen.getByText('Generation failed')).toBeInTheDocument();
+  });
+
+  it('gives its own advice for a build that ran out of time', () => {
+    render(
+      <PreviewSkeleton
+        wasmStatus="ready"
+        generationStatus="error"
+        errorMessage="Generation timed out: raw text."
+        errorCode="TIMEOUT"
+      />
+    );
+    expect(screen.queryByText(/raw text/)).not.toBeInTheDocument();
+    expect(screen.getByText(en['binDesigner.preview.generationTimeout'])).toBeInTheDocument();
+  });
+
+  it('gives an item that is not a bin no advice on bin settings when it runs out of time', () => {
+    const ask = vi.fn();
+    onTestFinished(() => useAskAiEntry.setState({ ask: null }));
+    useAskAiEntry.setState({ ask });
+    render(
+      <PreviewSkeleton
+        wasmStatus="ready"
+        generationStatus="error"
+        errorMessage="Generation timed out: raw text."
+        errorCode="TIMEOUT"
+        isBin={false}
+      />
+    );
+    expect(screen.queryByText(/raw text/)).not.toBeInTheDocument();
+    expect(screen.getByText(en['binDesigner.preview.generationHelpText'])).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask AI' }));
+    expect(ask).toHaveBeenCalledWith({ way: 'warning', text: en['askAi.problem.binBuild'] });
+  });
+
+  it('ends an error that already ends in a period with one period', () => {
+    render(
+      <PreviewSkeleton
+        wasmStatus="ready"
+        generationStatus="error"
+        errorMessage="The cut left nothing."
+      />
+    );
+    expect(
+      screen.getByText('The cut left nothing. Try adjusting parameters or retry.')
+    ).toBeInTheDocument();
   });
 
   it('says which bin is behind a failure, but not while the next one builds', () => {

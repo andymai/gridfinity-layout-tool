@@ -38,6 +38,7 @@ import { buildsDraftOnly, draftBridgeFor, exactTimeoutFloorMs } from '../utils/b
 import { hostBuilds } from '../utils/buildHost';
 import type { BinParams } from '../types';
 import type { GridfinityItem } from '@/shared/types/item';
+import { getErrorCode } from '@/shared/utils/errors';
 
 /**
  * Manages the GenerationBridge lifecycle and epoch-based auto-regeneration.
@@ -224,7 +225,7 @@ export function useGeneration(): void {
         if (token !== genTokenRef.current || outcome === 'dropped') return;
         finalizedTokenRef.current = token;
         if (outcome instanceof Error) {
-          setGenerationResult(errorPayload(outcome.message));
+          setGenerationResult(errorPayload(outcome.message, getErrorCode(outcome)));
           setGenerationStatus('error');
           setBuiltEpoch(epoch);
           return;
@@ -307,7 +308,9 @@ export function useGeneration(): void {
         }
         if (token !== genTokenRef.current) return;
 
-        setGenerationResult(errorPayload(e instanceof Error ? e.message : String(e)));
+        setGenerationResult(
+          errorPayload(e instanceof Error ? e.message : String(e), getErrorCode(e))
+        );
         setGenerationStatus('error');
         setBuiltEpoch(epoch);
       }
@@ -344,7 +347,9 @@ export function useGeneration(): void {
       } catch (e) {
         if (e instanceof Error && e.message === 'Generation cancelled') return;
         if (token !== genTokenRef.current) return;
-        setGenerationResult(errorPayload(e instanceof Error ? e.message : String(e)));
+        setGenerationResult(
+          errorPayload(e instanceof Error ? e.message : String(e), getErrorCode(e))
+        );
         setGenerationStatus('error');
         setBuiltEpoch(epoch);
       }

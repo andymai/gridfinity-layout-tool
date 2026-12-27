@@ -2213,6 +2213,7 @@
   "binDesigner.preview.generationFailed": "Generering mislyktes",
   "binDesigner.preview.generationHelpText": "Mesh-generering støtte på en feil. Juster parametere eller prøv igjen.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. Juster parametere eller prøv igjen.",
+  "binDesigner.preview.generationTimeout": "Tidsavbrudd for forhåndsvisningen: denne utformingen kan være for kompleks. Gjør binen mindre eller slå av veggmønsteret, og prøv igjen.",
   "binDesigner.preview.lastGoodShown": "Du ser den siste binen som fungerte. Endringen din er fortsatt i innstillingene.",
   "binDesigner.preview.initializingEngine": "Initialiserer motor...",
   "binDesigner.preview.knifeRestApart": "Fra hverandre",

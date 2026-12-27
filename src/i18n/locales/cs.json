@@ -2256,6 +2256,7 @@
   "binDesigner.preview.generationFailed": "Generování selhalo",
   "binDesigner.preview.generationHelpText": "Při generování sítě nastala chyba. Zkus upravit parametry nebo to zopakuj.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. Zkus upravit parametry nebo to zopakuj.",
+  "binDesigner.preview.generationTimeout": "Náhled vypršel: tento návrh může být příliš složitý. Zmenši bin nebo vypni vzor stěny a zkus to znovu.",
   "binDesigner.preview.lastGoodShown": "Vidíš poslední bin, který fungoval. Tvoje změna zůstala v nastavení.",
   "binDesigner.preview.initializingEngine": "Inicializuji engine…",
   "binDesigner.preview.knifeRestApart": "Odděleno",

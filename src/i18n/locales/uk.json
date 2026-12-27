@@ -2299,6 +2299,7 @@
   "binDesigner.preview.generationFailed": "Не вдалося створити",
   "binDesigner.preview.generationHelpText": "Під час створення меша сталася помилка. Скоригуйте параметри або повторіть спробу.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. Скоригуйте параметри або повторіть спробу.",
+  "binDesigner.preview.generationTimeout": "Час попереднього перегляду вичерпано: цей дизайн може бути надто складним. Зменште бін або вимкніть візерунок стінки, а потім спробуйте ще раз.",
   "binDesigner.preview.lastGoodShown": "Ви бачите останній бін, який вдалося створити. Ваша зміна залишилася в налаштуваннях.",
   "binDesigner.preview.initializingEngine": "Ініціалізація рушія...",
   "binDesigner.preview.knifeRestApart": "Роз’єднано",

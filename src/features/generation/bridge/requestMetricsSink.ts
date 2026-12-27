@@ -26,7 +26,7 @@ import type {
   GenerationTags,
 } from '@/shared/generation/generationMetrics';
 import type { KernelName, WorkerMessage } from './types';
-import { ExportTimeoutError, WorkerRequestError } from './bridgeTypes';
+import { ExportTimeoutError, GenerationTimeoutError, WorkerRequestError } from './bridgeTypes';
 import { MeshUnavailableError } from './meshDelivery';
 
 const CANCELLED_MESSAGES = new Set([
@@ -35,7 +35,6 @@ const CANCELLED_MESSAGES = new Set([
   'Bridge destroyed',
   'Bridge has been destroyed',
 ]);
-const GENERATION_TIMEOUT = /^Generation timed out/;
 // brepjs's *_EXPORT_UNSERIALIZABLE probe failure.
 const UNSERIALIZABLE = /cannot serialize|bounding-box evaluation failed|_EXPORT_UNSERIALIZABLE/i;
 
@@ -144,7 +143,7 @@ export function classifyFailure(error: unknown, posted: boolean): FailureClassif
 
   if (CANCELLED_MESSAGES.has(message)) return { outcome: 'cancelled', errorClass: null };
   const code = getErrorCode(error);
-  if (code === 'TIMEOUT' || GENERATION_TIMEOUT.test(message)) {
+  if (code === 'TIMEOUT') {
     return { outcome: 'timeout', errorClass: 'timeout' };
   }
   if (code === 'OUT_OF_MEMORY') return { outcome: 'oom', errorClass: 'oom' };
@@ -163,7 +162,9 @@ export function classifyFailure(error: unknown, posted: boolean): FailureClassif
 
 /** Only the bridge's own errors: their codes come from a fixed set, where any other error's could hold anything. */
 function bridgeErrorCode(error: unknown): string | undefined {
-  return error instanceof WorkerRequestError || error instanceof ExportTimeoutError
+  return error instanceof WorkerRequestError ||
+    error instanceof ExportTimeoutError ||
+    error instanceof GenerationTimeoutError
     ? error.code
     : undefined;
 }

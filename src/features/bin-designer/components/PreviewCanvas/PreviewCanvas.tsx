@@ -272,6 +272,7 @@ function BinPreviewCanvas({
     isDraft,
     hasMesh,
     meshError,
+    meshErrorCode,
     params,
     envelope,
     structure,
@@ -289,6 +290,7 @@ function BinPreviewCanvas({
       isDraft: s.generation.isDraft,
       hasMesh: s.generation.mesh !== null && s.generation.mesh.vertices !== null,
       meshError: s.generation.mesh?.error ?? null,
+      meshErrorCode: s.generation.mesh?.errorCode,
       params: s.params,
       envelope: s.envelope,
       structure: s.structure,
@@ -701,6 +703,8 @@ function BinPreviewCanvas({
             wasmStatus={wasmStatus}
             generationStatus={generationStatus}
             errorMessage={meshError}
+            errorCode={meshErrorCode}
+            isBin={isBinKind}
             onRetry={handleRetry}
             onRevert={handleRevert}
             canRevert={canRevert}

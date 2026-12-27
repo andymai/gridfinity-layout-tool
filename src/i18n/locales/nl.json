@@ -2213,6 +2213,7 @@
   "binDesigner.preview.generationFailed": "Generatie mislukt",
   "binDesigner.preview.generationHelpText": "Bij het genereren van de mesh is een fout opgetreden. Pas parameters aan of probeer opnieuw.",
   "binDesigner.preview.generationHelpTextWithError": "{error}. Pas parameters aan of probeer opnieuw.",
+  "binDesigner.preview.generationTimeout": "Voorbeeld verlopen: dit ontwerp is mogelijk te complex. Maak de bin kleiner of schakel het wandpatroon uit en probeer het opnieuw.",
   "binDesigner.preview.lastGoodShown": "Je ziet de laatste bin die lukte. Je wijziging staat nog in de instellingen.",
   "binDesigner.preview.initializingEngine": "Engine wordt geïnitialiseerd...",
   "binDesigner.preview.knifeRestApart": "Uit elkaar",
