@@ -66,20 +66,23 @@ import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types
 const TOLERANCE_MM = 0.05;
 
 /**
- * How many scooped cases read a flush fill — {@link RAIL_FLUSH_FILL_MM}, or
+ * The scooped cases that read a flush fill — {@link RAIL_FLUSH_FILL_MM}, or
  * {@link RAIL_FLUSH_FILL_NARROW_MM} on the one-cell-wide footprint.
  *
  * A ramp's lip filler or a relieved bin's perimeter tongue only lies under a
  * rail on some pairings; the rest read clean.
- * Pinned as a count so both directions fail: a case that stops carrying it, and
+ * Pinned by name so both directions fail: a case that stops carrying it, and
  * a new one that starts.
  */
-// Two, both relieved bins. A ramp takes a lip filler only when it rises into
+// Both are relieved bins. A ramp takes a lip filler only when it rises into
 // the lip's support (`resolveScoopLipOffset`), and the typed ramp of the 3x2
 // one-compartment case stops below it. The 1x2 footprint reads clean because
 // `columnCrossings` counts a column on a shared triangle edge, on the
 // reference kernel as on brepkit.
-const SCOOP_CASES_AT_FLUSH_FILL = 2;
+const SCOOP_CASES_AT_FLUSH_FILL = [
+  'footprint=2x3,compartments=2x2,label=off,scoop=typed,attachment=clickRails,grip=scallopDip,collar=0,overhang=asym,coverage=100,cutouts=front,handles=off,relieve=on',
+  'footprint=3x2,compartments=3x2,label=off,scoop=auto,attachment=clickRails,grip=none,collar=0,overhang=asym,coverage=50,cutouts=front,handles=front,relieve=on',
+];
 
 const grid = (cols: number, rows: number): CompartmentConfig => ({
   cols,
@@ -342,6 +345,6 @@ describe('nothing intrudes into the lid seating volume', () => {
     // between: that quantisation is what makes this one finding rather than a
     // spread the tolerance happens to cover.
     expect(scooped.filter((i) => i.mm >= TOLERANCE_MM && !atFlushFill.includes(i))).toEqual([]);
-    expect(atFlushFill).toHaveLength(SCOOP_CASES_AT_FLUSH_FILL);
+    expect(atFlushFill.map((i) => i.case).sort()).toEqual(SCOOP_CASES_AT_FLUSH_FILL);
   }, 900000);
 });

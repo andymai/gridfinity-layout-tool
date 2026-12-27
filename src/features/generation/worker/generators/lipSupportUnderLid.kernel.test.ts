@@ -72,10 +72,14 @@ function rimUnderside(mesh: MeshData, params: BinParams, radii: readonly number[
   });
 }
 
+/** How far the lip reaches into the cavity at the wall top, where it is deepest. */
+const LIP_REACH_MM =
+  GRIDFINITY_SPEC.LIP_SMALL_TAPER + GRIDFINITY_SPEC.LIP_BIG_TAPER - BIN.wallThickness;
+
 describe('stacking lip under a lid', () => {
-  // Spans the band between the two candidate lip planes (0.7mm and 1.4mm in),
+  // Spans the band between the two candidate lip planes, a small taper apart,
   // which is the material a ring on the shallower plane removes.
-  const RADII = [1.2, 1.0, 0.8] as const;
+  const RADII = [0.25, 0.5, 0.75].map((f) => LIP_REACH_MM - f * GRIDFINITY_SPEC.LIP_SMALL_TAPER);
 
   it('leaves the angled support identical to a bin with no lid', () => {
     const plain = rimUnderside(generateBin(BIN), BIN, RADII);
@@ -108,7 +112,7 @@ describe('stacking lip under a lid', () => {
     const ring = lidKeepoutRing(0, 0, params.wallThickness);
 
     // On the divider line, one ring width inboard of the wall: inside the band.
-    const y = innerHalfD - (1.4 + ring.width / 2);
+    const y = innerHalfD - (LIP_REACH_MM + ring.width / 2);
     const top = Math.max(...verticalSolidSpans(mesh, 0, y).map(([, hi]) => hi));
     expect(top).toBeLessThanOrEqual(wallTopZ - ring.depthBelowWallTop + 0.05);
 
