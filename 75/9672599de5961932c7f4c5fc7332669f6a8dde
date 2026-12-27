@@ -1,0 +1,99 @@
+apps/docs/cutouts/basics.md
+  s_0cdb0d9d5c1db8::t_3ed7efd9ff727a 83-85,191
+apps/docs/recipes/hand-tool-pockets.md
+  s_9f2edb2d0bf0ec::t_74f1a2f133c9ec 66,70
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
+  s_16e4c3aefa66e5::t_bce0c698fb6a03 26,37,157-159,162,229,233
+src/features/bin-designer/components/CutoutWorkspace/SingleCutoutInspector.tsx
+  s_044f3da04bc450::t_8f4e97925f248b 120-121
+src/features/bin-designer/components/PhoneToolList/PhoneToolList.tsx
+  s_0cdb0d9d5c1db8::t_815d3ddc91041b 14,38
+src/features/bin-designer/components/panel/CutoutsSection/ToolThicknessPrompt.test.tsx
+  s_9f2edb2d0bf0ec::t_239aae0623aabd 42-43,93,104,106
+src/features/bin-designer/components/panel/CutoutsSection/ToolThicknessPrompt.tsx
+  s_9f2edb2d0bf0ec::t_98599d9d10491e 20,87
+src/features/bin-designer/utils/heightForCutDepth.test.ts
+  s_9f2edb2d0bf0ec::t_cb0c763a15cadd 5-6,8,10-11,16-17
+src/features/bin-designer/utils/heightForCutDepth.ts
+  s_9f2edb2d0bf0ec::t_43e3416c8d4d15 3,6,13
+src/features/bin-designer/utils/pocketFindings.ts
+  s_37d1e98be2413d::t_cd1e102bf6311a 8-9,85,87
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.trapezoidCutouts.test.ts.snap
+  s_9f2edb2d0bf0ec::t_3d66ac915f3adc 3
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_bcf8548eff3923::t_d7fe5f409484e2 119-124,1738,1898-1899,1927-1935,1937,1971-1972,2049,2153,2209,2248-2249,2262-2263,2266-2270,2294-2302,2545-2546,2579-2581,2620-2621
+src/features/generation/worker/generators/scenarios/cutoutDepthModes.ts
+  s_37d1e98be2413d::t_fac84b8cbe5b27 3,51-61,202-235
+src/shared/generation/meshPersistence.ts
+  s_bcf8548eff3923::t_ff4f6d75c8b297 99-100,192
+src/shared/utils/cutoutDepth.test.ts
+  s_9f2edb2d0bf0ec::t_a77dd15cfc3138 13-14,121-139
+src/shared/utils/cutoutDepth.ts
+  s_dceabde8cd345f::t_6f9d56b4f427bb 94-109,203
+src/shell/AskAi/adapters/pocketFindings.test.ts
+  s_37d1e98be2413d::t_e77e7fc3a8aac6 184-198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "759672599de5961932c7f4c5fc7332669f6a8dde",
+  "prompts": {},
+  "sessions": {
+    "s_044f3da04bc450": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_0cdb0d9d5c1db8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
