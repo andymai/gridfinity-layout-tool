@@ -1,0 +1,71 @@
+docs/self-hosting.md
+  s_16e4c3aefa66e5::t_c11001f8208029 145
+src/features/cloud-share/components/ShareButton/SharePopover.test.tsx
+  s_16e4c3aefa66e5::t_e45bac49becab1 16,240-257
+src/features/cloud-share/components/ShareButton/SharePopover.tsx
+  s_16e4c3aefa66e5::t_64c7f1d8d6bee6 131-132
+src/features/cloud-share/hooks/useCloudShare.test.ts
+  s_16e4c3aefa66e5::t_560bf0922253e9 191-204
+src/features/cloud-share/hooks/useCloudShare.ts
+  s_16e4c3aefa66e5::t_a5e49221b2f23f 59,164,181-185,297,300,328-329,333
+src/i18n/locales/cs.json
+  s_16e4c3aefa66e5::t_b963386fdf6840 5779
+src/i18n/locales/de.json
+  s_16e4c3aefa66e5::t_9bbe472be627a9 5619
+src/i18n/locales/en.ts
+  s_16e4c3aefa66e5::t_c513a2c949619c 2043
+src/i18n/locales/es.json
+  s_16e4c3aefa66e5::t_b60d2ad07c0743 5619
+src/i18n/locales/fr.json
+  s_16e4c3aefa66e5::t_b9467dfcadebe7 5619
+src/i18n/locales/it.json
+  s_16e4c3aefa66e5::t_0f716c61837d5a 5619
+src/i18n/locales/ja.json
+  s_16e4c3aefa66e5::t_1495105c0f6536 5460
+src/i18n/locales/ka.json
+  s_16e4c3aefa66e5::t_8d91c49f795321 1633
+src/i18n/locales/ko.json
+  s_16e4c3aefa66e5::t_2ffee219f4a8db 5460
+src/i18n/locales/nb.json
+  s_16e4c3aefa66e5::t_c3a2f7ce726371 5619
+src/i18n/locales/nl.json
+  s_16e4c3aefa66e5::t_adba36dc1416be 5619
+src/i18n/locales/pl.json
+  s_16e4c3aefa66e5::t_a1aa741386fe80 5937
+src/i18n/locales/pt-BR.json
+  s_16e4c3aefa66e5::t_72faf0a537114b 5619
+src/i18n/locales/sv.json
+  s_16e4c3aefa66e5::t_1be0d68a955501 5619
+src/i18n/locales/uk.json
+  s_16e4c3aefa66e5::t_bc202c197307e2 5937
+src/i18n/locales/zh-CN.json
+  s_16e4c3aefa66e5::t_a547ddd03df969 5460
+src/shell/Mobile/MobileLayoutsPanel/MobileCloudSharePanel.test.tsx
+  s_16e4c3aefa66e5::t_49f5e771e3c6f1 2,5-7,12-17,33,73-108
+src/shell/Mobile/MobileLayoutsPanel/MobileCloudSharePanel.tsx
+  s_16e4c3aefa66e5::t_8282c52a741771 47,82,166-168,180-182
+src/shell/Mobile/MobilePrintList/MobilePrintList.test.tsx
+  s_16e4c3aefa66e5::t_5758ae850f900b 2,5,88-118
+src/shell/Mobile/MobilePrintList/MobilePrintList.tsx
+  s_16e4c3aefa66e5::t_861f99991ec585 6,30,36-39
+src/shell/RightPanel/RightPanel.test.tsx
+  s_16e4c3aefa66e5::t_c418a305d96e88 6,12,708-710,719-734
+src/shell/RightPanel/RightPanel.tsx
+  s_16e4c3aefa66e5::t_7c2933a5cfaeab 5,255,261-264
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "640ddbf457ef79ca33cfe6863cf119ba54211547",
+  "prompts": {},
+  "sessions": {
+    "s_16e4c3aefa66e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
