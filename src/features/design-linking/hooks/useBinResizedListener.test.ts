@@ -282,7 +282,11 @@ describe('useBinResizedListener', () => {
       params: DEFAULT_BIN_PARAMS,
     };
     vi.mocked(writeDesignParams).mockResolvedValue(
-      ok({ saved: { id: DESIGN, name: 'Long', updatedAt: '' }, variants: [variant] }) as never
+      ok({
+        saved: { id: DESIGN, name: 'Long', updatedAt: '' },
+        variantsBefore: new Map(),
+        variants: [variant],
+      }) as never
     );
     const seen: DesignSavedEvent[] = [];
     const off = onSyncEvent<DesignSavedEvent>('design-saved', (event) => seen.push(event));
@@ -365,9 +369,13 @@ describe('useBinResizedListener', () => {
       const seen: DesignSavedEvent[] = [];
       const off = onSyncEvent<DesignSavedEvent>('design-saved', (event) => seen.push(event));
       const tall = { ...params, height: 12 };
+      vi.mocked(loadDesign).mockResolvedValue(
+        ok({ id: DESIGN, name: 'Pens', updatedAt: 'now', params: tall }) as never
+      );
       finishSave(
         ok({
           saved: { id: DESIGN, name: 'Pens', updatedAt: 'now', params: tall },
+          variantsBefore: new Map(),
           variants: [{ id: 'variant', name: 'Pens short', updatedAt: 'now', params: tall }],
         })
       );
@@ -866,7 +874,8 @@ describe('useBinResizedListener', () => {
       await vi.waitFor(() => expect(events).toHaveLength(1));
       expect(envelopes).toEqual([
         { width: 4, depth: 3 },
-        { width: 2, depth: 3 },
+        // The width of the first bin stays: this one changed its height only.
+        { width: 4, depth: 3 },
       ]);
       off();
       unmount();

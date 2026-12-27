@@ -607,7 +607,7 @@ async function writeOpen(
     paramsBefore: before,
     layoutStep:
       moved.resized + moved.unlinked > 0
-        ? (useHistoryStore.getState().past.at(-1)?.layout ?? null)
+        ? (useHistoryStore.getState().past.at(-1)?.step ?? null)
         : null,
   });
   const checks = await changeChecksOf(useDesignerStore.getState().params, before);
@@ -655,7 +655,7 @@ export const designOwner: ChangeOwner = {
       (record.designId === null || state.currentDesignId === record.designId) &&
       state.history.past.at(-1)?.params === record.paramsBefore &&
       (record.layoutStep === null ||
-        useHistoryStore.getState().past.at(-1)?.layout === record.layoutStep)
+        useHistoryStore.getState().past.at(-1)?.step === record.layoutStep)
     );
   },
   undo(callId: string): boolean {

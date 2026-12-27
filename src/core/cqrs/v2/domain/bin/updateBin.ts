@@ -5,9 +5,10 @@
  * direction.
  */
 
+import { produce } from 'immer';
 import type { z } from 'zod';
 import type { Result, ValidationError, LayoutError } from '@/core/result';
-import { ok, err } from '@/core/result';
+import { ok, err, isErr } from '@/core/result';
 import { STAGING_ID } from '@/core/constants';
 import { canPlaceBin } from '@/shared/utils/validation';
 import { sanitizeBinItems } from '@/shared/utils/binItems';
@@ -265,3 +266,15 @@ export const updateBin = defineCommand({
     if (bin) Object.assign(bin, event.payload.changes);
   },
 });
+
+/** A resize on a copy of a layout, such as one of the undo history, with the checks and effects of an edit. */
+export function resizedCopy(
+  layout: Layout,
+  id: BinId,
+  size: Partial<Pick<Bin, 'width' | 'depth' | 'height'>>
+): Result<Layout, ValidationError | LayoutError> {
+  const handled = updateBin.handle({ id, updates: size }, { aggregate: layout });
+  if (isErr(handled)) return handled;
+  const event = { type: updateBin.emitted, payload: handled.value.event.payload };
+  return ok(produce(layout, (draft) => updateBin.apply(event, draft)));
+}

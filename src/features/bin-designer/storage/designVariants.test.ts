@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest';
 
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: () => {} }));
 
@@ -256,6 +256,41 @@ describe('design variants', () => {
 
       expect(updated.params?.cutouts?.[0].width).toBe(8);
       expect(updated.params?.height).toBe(9);
+    });
+
+    // Another tab has a save order of its own, so its resize can land inside this write.
+    it.each([
+      ['the parent', { rebuilt: false }],
+      ['the parent and this variant', { rebuilt: true }],
+    ])('takes the size that another tab gives %s meanwhile', async (_, { rebuilt }) => {
+      const parent = await seedParent();
+      const variant = expectOk(await createVariant(PARENT, 'own', { dimensions: { width: 2 } }));
+      const { get } = IDBObjectStore.prototype;
+      let reads = 0;
+      const read = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (
+        this: IDBObjectStore,
+        key: IDBValidKey | IDBKeyRange
+      ) {
+        const request = get.call(this, key);
+        if (key === PARENT && ++reads === 1) {
+          request.addEventListener('success', () => {
+            const store = request.transaction?.db
+              .transaction(this.name, 'readwrite')
+              .objectStore(this.name);
+            const resized = { params: parentParams({ width: 3 }), updatedAt: '2099-01-01' };
+            store?.put({ ...parent, ...resized });
+            if (rebuilt) store?.put({ ...variant, name: 'Renamed', updatedAt: '2099-01-01' });
+          });
+        }
+        return request;
+      });
+      onTestFinished(() => void read.mockRestore());
+
+      expectOk(await updateVariantOverrides(variant.id, { dimensions: { height: 12 } }));
+
+      const stored = expectOk(await loadDesign(variant.id));
+      expect(stored.params).toMatchObject({ width: 3, height: 12 });
+      expect(stored.name).toBe(rebuilt ? 'Renamed' : 'own');
     });
 
     it('refuses a design that is not a variant', async () => {

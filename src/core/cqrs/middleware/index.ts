@@ -2,7 +2,14 @@
  * Middleware barrel
  */
 
-export { undoCaptureMiddleware, batch, batchFrom, captureUndoStart } from './undoCapture';
+export {
+  undoCaptureMiddleware,
+  batch,
+  batchFrom,
+  captureUndoStart,
+  currentUndoStep,
+  joinUndoStep,
+} from './undoCapture';
 export type { UndoStart } from './undoCapture';
 /** @internal Test-only — reset the undo capture state */
 export { _resetUndoCaptureState } from './undoCapture';

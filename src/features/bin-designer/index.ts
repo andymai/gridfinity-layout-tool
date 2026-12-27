@@ -59,6 +59,7 @@ export {
   listDesigns,
   updateDesignParams,
   writeDesignParams,
+  replaceDesignParams,
   saveDesign,
 } from './storage';
 export { isEditedInDesigner, writeOverDesign } from './designWriteApi';

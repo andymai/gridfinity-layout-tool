@@ -7,6 +7,7 @@ import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtil
 import { binId, designId, gridUnits, layerId } from '@/core/types';
 import type { Bin, BinId, Coord, Layout, Rect } from '@/core/types';
 import type { InteractionContext } from '@/shared/hooks/interactions/types';
+import { err, ok, validationCollision } from '@/core/result';
 
 vi.mock('@/shared/analytics/useMLTracking', () => ({
   mlTracking: { trackResize: vi.fn(), trackQuickCorrect: vi.fn() },
@@ -46,7 +47,7 @@ function rect(bin: Bin, width = bin.width): Rect {
   return { x: bin.x, y: bin.y, width, depth: bin.depth };
 }
 
-function resizeWider(bins: Bin[]): void {
+function resizeWider(bins: Bin[], over: Partial<InteractionContext> = {}): void {
   const layout = createTestLayout({ bins });
   useInteractionStore.setState({
     interaction: {
@@ -58,7 +59,7 @@ function resizeWider(bins: Bin[]): void {
       valid: true,
     },
   });
-  const { result } = renderHook(() => useResizeInteraction(context(layout)));
+  const { result } = renderHook(() => useResizeInteraction({ ...context(layout), ...over }));
   result.current.handleUp();
 }
 
@@ -75,6 +76,21 @@ describe('useResizeInteraction linked resize', () => {
 
     expect(emitSyncEvent).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'bin-resized', binId: 'bin', linkedDesignId: 'design-1' })
+    );
+  });
+
+  it('announces the resize of the bin that took it, and nothing when none did', () => {
+    const bins = ['stuck', 'free'].map((id) =>
+      createTestBin({ id: binId(id), linkedDesignId: designId('design-1') })
+    );
+    const refused = err(validationCollision());
+
+    resizeWider(bins, { updateBin: vi.fn(() => refused) });
+    expect(emitSyncEvent).not.toHaveBeenCalled();
+
+    resizeWider(bins, { updateBin: vi.fn((id) => (id === 'stuck' ? refused : ok(undefined))) });
+    expect(emitSyncEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: 'bin-resized', binId: 'free' })
     );
   });
 

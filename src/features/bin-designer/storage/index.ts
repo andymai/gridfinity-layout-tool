@@ -7,6 +7,7 @@ export {
   updateDesignName,
   updateDesignParams,
   writeDesignParams,
+  replaceDesignParams,
 } from './DesignerStorage';
 export { announceSavedDesign } from './announceDesign';
 export { closeDesignerDb } from './designerDb';

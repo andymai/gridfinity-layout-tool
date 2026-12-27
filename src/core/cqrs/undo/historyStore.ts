@@ -31,6 +31,8 @@ function describeEntry(commandType: CommandType | 'unknown', commandCount = 1): 
 
 export interface HistoryEntry {
   layout: Layout;
+  /** Names the step on either stack, so what an edit did outside the layout can follow its undo and redo. */
+  step?: number;
   commandType: CommandType | 'unknown';
   /** How many `commandType` commands in a batch changed the layout. A mixed batch counts as one. */
   commandCount?: number;
@@ -44,7 +46,27 @@ export interface HistoryEntry {
   halfGridMode?: boolean;
 }
 
-export type HistoryEntryDetails = Pick<HistoryEntry, 'commandCount' | 'halfGridMode'>;
+export type HistoryEntryDetails = Partial<
+  Pick<HistoryEntry, 'step' | 'commandCount' | 'halfGridMode'>
+>;
+
+let lastStep = 0;
+
+/** For a batch, which has its step before it has an entry. */
+export const newUndoStep = (): number => ++lastStep;
+
+/** The steps that the limit took from the start of this history. */
+const trimmed = new Set<number>();
+
+/**
+ * Whether the history holds the step or the limit trimmed it, so all that is held
+ * comes after it. False for a step that an edit after its undo dropped, or that
+ * belongs to a layout that is not open any more.
+ */
+export function isInHistory(step: number): boolean {
+  const { past, future } = useHistoryStore.getState();
+  return trimmed.has(step) || [...past, ...future].some((entry) => entry.step === step);
+}
 
 function entryForCurrentState(entry: HistoryEntry): HistoryEntry {
   return {
@@ -96,7 +118,19 @@ interface HistoryState {
    * shows no toast. The caller reports the failure.
    */
   rollBack: (mark: HistoryMark) => void;
+  /**
+   * Changes the layouts that the history holds from after `step`, for an effect
+   * of that step that came late. A step that the limit trimmed is before them all.
+   */
+  amendAfter: (step: number, amend: (layout: Layout) => Layout) => void;
+  /** The same for each layout that undo can go back to, for an undo that could not be kept. */
+  amendPast: (amend: (layout: Layout) => Layout) => void;
   clear: () => void;
+}
+
+function amendEntry(entry: HistoryEntry, amend: (layout: Layout) => Layout): HistoryEntry {
+  const layout = amend(entry.layout);
+  return layout === entry.layout ? entry : { ...entry, layout };
 }
 
 /**
@@ -121,10 +155,17 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
 
   push: (layout, commandType = 'unknown', selection, details) => {
     set((state) => {
-      const entry: HistoryEntry = { layout, commandType, selection, ...details };
+      const entry: HistoryEntry = {
+        layout,
+        step: newUndoStep(),
+        commandType,
+        selection,
+        ...details,
+      };
       const newPast = [...state.past, entry];
       if (newPast.length > CONSTRAINTS.UNDO_LIMIT) {
-        newPast.shift();
+        const step = newPast.shift()?.step;
+        if (step !== undefined) trimmed.add(step);
       }
       return {
         past: newPast,
@@ -155,6 +196,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     restore({
       layout: previous,
       direction: 'undo',
+      step: previousEntry.step,
       selection: previousEntry.selection,
       halfGridMode: previousEntry.halfGridMode,
     });
@@ -191,6 +233,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     restore({
       layout: next,
       direction: 'redo',
+      step: nextEntry.step,
       selection: nextEntry.selection,
       halfGridMode: nextEntry.halfGridMode,
     });
@@ -220,7 +263,23 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     });
   },
 
+  amendAfter: (step, amend) => {
+    if (!isInHistory(step)) return;
+    const { past, future } = get();
+    const done = past.findIndex((entry) => entry.step === step);
+    const undone = future.findIndex((entry) => entry.step === step);
+    // An entry of the past holds the layout from before its step, and one of the future from after it.
+    set({
+      past: past.map((entry, i) => (i > done && undone < 0 ? amendEntry(entry, amend) : entry)),
+      future: future.map((entry, i) => (i >= undone ? amendEntry(entry, amend) : entry)),
+    });
+  },
+
+  amendPast: (amend) =>
+    set(({ past }) => ({ past: past.map((entry) => amendEntry(entry, amend)) })),
+
   clear: () => {
+    trimmed.clear();
     set({ past: [], future: [], canUndo: false, canRedo: false });
   },
 }));
