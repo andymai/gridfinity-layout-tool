@@ -45,6 +45,20 @@ tester.run('no-init-time-imported-call', rule, {
         export const Outer = forwardRef(Inner);
       `,
     },
+    {
+      code: `
+        import { lazy } from 'react';
+        import { loadPanel } from './loadPanel';
+        export const Panel = lazy(loadPanel);
+      `,
+    },
+    {
+      code: `
+        import { createContext } from 'react';
+        import { useStore } from './store';
+        export const StoreContext = createContext(useStore);
+      `,
+    },
   ],
   invalid: [
     // The exact pattern that broke.
