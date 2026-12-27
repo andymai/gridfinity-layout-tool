@@ -675,7 +675,7 @@ export default defineConfig({
               priority: 60,
               test: /[\\/]src[\\/](?:shared[\\/](?:utils[\\/]shortcutKeys|printSettings[\\/]priceChange)|features[\\/]baseplate[\\/](?:helpEntries|utils[\\/]showBaseplateSettings))\.ts$/,
             },
-            // Telemetry loads after every start and needs the label vocabulary. The
+            // Telemetry loads at every start and needs the label vocabulary. The
             // label suggester shares that file, so a label field makes no request.
             {
               name: 'labels',

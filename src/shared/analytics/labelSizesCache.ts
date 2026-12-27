@@ -2,7 +2,7 @@
  * The sizes that each label (by hash) had across layouts, for ML telemetry.
  *
  * Startup reads and clears these, so this file must not import the label
- * vocabulary, which loads after first paint.
+ * vocabulary, which is not part of the startup JS.
  */
 import { saveMlData, loadMlData } from '@/core/storage/backends/indexedDB';
 
