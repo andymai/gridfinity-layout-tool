@@ -1,17 +1,32 @@
 apps/docs/cutouts/basics.md
   s_0cdb0d9d5c1db8::t_e7025bf6ff5cdf 67
+  s_0cdb0d9d5c1db8::t_260583a0a0beec 67
+  s_be889b4b0a110f::t_5806eb25160e1c 67
 src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
   s_be889b4b0a110f::t_dd9de62ac2d8dc 58-71,80-81,105,110,128-130,132-133,138-139,149-160
+  s_be889b4b0a110f::t_3f0f80bca50774 58-71,59,64,71,80-81,105,110,110,128,128-130,132-133,138,138-139,149-156,149-160,149,150-159
+  s_be889b4b0a110f::t_54d6af63a8ba9e 58,60-63,65-70,80-81,105,129-130,132-133,139,157-160
+  s_be889b4b0a110f::t_e30ed9dfc09a31 160
+  s_be889b4b0a110f::t_01010f5a0d7d80 111-122
 src/features/bin-designer/components/panel/CutoutsSection/geometry.ts
   s_37d1e98be2413d::t_0eadf6ea50de69 54-55
+  s_be889b4b0a110f::t_3b2d7c1d05a538 54-55
 src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.test.ts
-  s_be889b4b0a110f::t_6836a30ade1fb5 6-12,45,54,61-62,91-92,125-126,136-229
+  s_be889b4b0a110f::t_6836a30ade1fb5 6-12,45,54,61-62,91-92,125-126,136-229,136-137,138-145,146-229
+  s_be889b4b0a110f::t_e174edf37d1db2 6-12,45,54,61-62,91-92,125-126,136-137,138-145,146-228
+  s_be889b4b0a110f::t_7077aa4f8aba36 229
+  s_be889b4b0a110f::t_7ffa10d1fb4abe 229
+  s_be889b4b0a110f::t_b6dbfa3c9b9702 229
 src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.ts
-  s_be889b4b0a110f::t_22232a9d42700e 5-6,10-18,21-28,46-47,68-86,90-91,103-104,108-109,121-141
+  s_be889b4b0a110f::t_22232a9d42700e 5-6,10-18,21-28,46-47,68-86,90-91,103-104,108-109,121-141,121-125,126-141
+  s_be889b4b0a110f::t_17eb88a9db32ca 5-6,10-18,21-28,46-47,68-86,90-91,103-104,108-109,121-125,126,132-141
+  s_be889b4b0a110f::t_51ecb72c8855f8 127-131
 src/features/bin-designer/components/panel/CutoutsSection/renderer/SceneContent.tsx
   s_16e4c3aefa66e5::t_04f8317a985089 388
+  s_be889b4b0a110f::t_a3bb56d6c28091 388
 src/features/bin-designer/components/panel/CutoutsSection/useCutoutPointerHandlers.ts
   s_044f3da04bc450::t_706ce662585275 173-182
+  s_be889b4b0a110f::t_7c5e70ca66be09 173-182
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -43,11 +58,27 @@ src/features/bin-designer/components/panel/CutoutsSection/useCutoutPointerHandle
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
+    "s_19c1e8547e0d4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_37d1e98be2413d": {
       "agent_id": {
         "tool": "claude",
         "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
         "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_3c59e95a981c35": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87706eda-7f4c-4ea0-a363-e2f39753aa3e",
+        "model": "claude-fable-5-2"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
