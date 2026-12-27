@@ -59,11 +59,20 @@ import {
 import { COMMUNITY_EXAMPLE_PARAM_HASHES } from './communityExampleParamHashes.js';
 import { designNotFound, readModerationStatus } from './communityDesignShared.js';
 
+interface CurrentCard {
+  readonly feature: Pick<CommunityDesignRecord, 'featured' | 'featureReason'>;
+  /** '' when the card names none. */
+  readonly thumbnailUrl: string;
+}
+
 /**
  * What the card knows about the stored record. The card is current, while the
  * CDN can serve a record from before the last update or the last `feature`.
  */
-async function readCurrentCard(redis: Redis, existing: CommunityDesignRecord) {
+async function readCurrentCard(
+  redis: Redis,
+  existing: CommunityDesignRecord
+): Promise<CurrentCard> {
   const [featured, featureReason, thumbnailUrl] = await redis.hmget(
     communityDesignKey(existing.id),
     'featured',
