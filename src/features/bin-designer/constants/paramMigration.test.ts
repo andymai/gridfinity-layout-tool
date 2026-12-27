@@ -24,6 +24,8 @@ import { DEFAULT_SLIDE_CONFIG } from '../types/slide';
 import { MAX_RAISED_SHAPES } from '../types/raisedShape';
 import { DEFAULT_DETACHABLE_PIN_DIAMETER_MM, DEFAULT_TRAY_BOTTOM } from '../types/base';
 import { expectOk } from '@/test/testUtils';
+import { EXAMPLE_DESIGNS } from '../data/examples';
+import { communityParamsFingerprint } from '../../../../api/_lib/communityStore';
 import {
   resolveFloorTextStyle,
   resolveLidTextStyle,
@@ -31,6 +33,8 @@ import {
   resolveWallTextStyle,
 } from '../types/text';
 import type { BinParams, CutoutArrayConfig } from '../types';
+
+type MigrateInput = Parameters<typeof migrateParams>[0];
 
 const defaults = DEFAULT_BIN_PARAMS.walls;
 
@@ -2781,5 +2785,258 @@ describe('raised shapes migration', () => {
 
   it('is per-design geometry, not a style default', () => {
     expect(STYLE_DEFAULT_OMIT_KEYS).toContain('raisedShapes');
+  });
+});
+
+/** Designs as older versions, other devices and hand-written files hold them. */
+const OLD_DESIGNS: Record<string, Record<string, unknown>> = {
+  'the first saved format': {
+    width: 2,
+    depth: 3,
+    height: 4,
+    base: { style: 'magnet', solid: true },
+    scoop: true,
+    dividers: { x: 2, y: 1, thickness: 1.5 },
+    walls: { front: 80, back: 0, left: 50, right: 0 },
+    eco: { honeycombWall: { mode: 'light' } },
+  },
+  'objects from before their later fields': {
+    base: { style: 'magnet', magnetDiameter: 6.5, magnetDepth: 2 },
+    scoop: { enabled: true, radius: 10, allRows: true },
+    label: { enabled: true, depth: 15 },
+    walls: { front: { width: 80 } },
+    handles: {
+      enabled: true,
+      shape: 'u-shape',
+      depth: 9,
+      filletRadius: 2,
+      left: { enabled: true },
+    },
+    slide: { enabled: true },
+    slotConfig: { x: { pitch: 15 } },
+    dividerPieces: { thickness: 2 },
+    compartments: { cols: 2, rows: 1, cells: [0, 1], compartmentTexts: ['Nuts', ''] },
+    cutoutConfig: { topOffset: 2 },
+    wallPattern: { enabled: true, pattern: 'honeycomb', scale: 0.5 },
+    floorPattern: { enabled: true },
+    splitConnectors: { enabled: false },
+    textDefaults: { depth: 0.6 },
+  },
+  'an old lid': {
+    lid: {
+      enabled: true,
+      fit: 'tight',
+      wallThickness: 1.2,
+      topThickness: 1,
+      clickRails: true,
+      extraHeightMm: 4,
+      retentionMagnet: { diameter: 6, depth: 2 },
+      tray: { enabled: true },
+    },
+  },
+  'a lid with every later switch': {
+    lid: {
+      enabled: true,
+      clickRails: { front: true, back: false, left: false, right: false },
+      heightUnits: 2.4,
+      topThicknessMm: 1.6,
+      relieveInterior: true,
+      fill: true,
+      grip: { mode: 'scallop' },
+      slide: { clearanceMm: 0.3 },
+      hinge: { catchMode: 'none' },
+      mateClearanceMm: 0.2,
+    },
+  },
+  'a lid base with a sliding joint': {
+    base: { style: 'lid', trayBottom: { attachment: 'slide', extraHeightMm: 2 } },
+  },
+  'old colours': {
+    height: 3,
+    featureColors: {
+      enabled: true,
+      body: 'slot1',
+      lip: { frontLeft: '#3b82f6', frontRight: '#22c55e' },
+      labelTab: 'slot3',
+      topAccent: { enabled: true, heightMm: 500, color: 'slot4' },
+    },
+  },
+  'old text on the outside': {
+    surfaceText: {
+      walls: { front: ' Front ', diagonal: 'x' },
+      lidText: 'Lid',
+      wallAlign: 'top',
+      style: { mode: 'emboss', font: 'comic-sans' },
+    },
+    wallLabelSlots: { enabled: true, sides: { front: true } },
+  },
+  'old cutouts': {
+    style: 'solid',
+    cutouts: [
+      { id: 'scoop', shape: 'rectangle', x: 4, y: 4, width: 20, depth: 10, scoopRadius: 3 },
+      {
+        id: 'repeat',
+        shape: 'circle',
+        x: 30,
+        y: 4,
+        width: 8,
+        depth: 8,
+        cutDepth: 5,
+        groupId: 'g1',
+        groupOp: 'union',
+        array: {
+          mode: 'grid',
+          cols: 3,
+          rows: 1,
+          pitchX: 12,
+          pitchY: 12,
+          count: 3,
+          radius: 20,
+          startAngle: 0,
+          rotateToCenter: false,
+        },
+      },
+      { id: 'joined', shape: 'circle', x: 30, y: 8, width: 8, depth: 8, groupId: 'g1' },
+      {
+        id: 'knife',
+        shape: 'knifeSlot',
+        x: 4,
+        y: 20,
+        width: 60,
+        depth: 4,
+        cutDepth: 20,
+        knife: { bladeLengthMm: 60, handleDiameterMm: 24 },
+      },
+      { id: 'lost', shape: 'mesh', meshId: 'gone', x: 0, y: 0, width: 5, depth: 5 },
+    ],
+    meshAssets: { stray: { name: 'wrench', data: 'AAAA', triangleCount: 12 } },
+    cutoutGroupNames: { g1: ' Bits ', g9: 'Nobody' },
+    cutoutToolSets: { g9: { kind: 'sockets' } },
+    knifeRest: { enabled: true, mode: 'companion' },
+    raisedShapes: [{ id: 'peg', shape: 'circle', x: 9, y: 9, width: 8, depth: 8, cutDepth: 20 }],
+  },
+  'optional settings that are on': {
+    height: 6,
+    interiorFilletMm: 3,
+    splitToFitBed: false,
+    splitMode: 'gridLines',
+    labelList: [['M3', 'M4'], ['M5']],
+    slant: { angleDeg: 10, side: 'left' },
+    pullTab: { enabled: true, wall: 'width' },
+    extraWallHeightMm: 5,
+    dividerPieces: { pieceFit: 0.15 },
+    wallPattern: { enabled: true, pattern: 'slots', webThickness: 1.6, sides: { left: false } },
+    base: { style: 'standard', lowProfile: true, lipNotches: true, feetPinDiameter: 5 },
+  },
+  'optional settings at the value that stores nothing': {
+    interiorFilletMm: 0,
+    splitToFitBed: true,
+    labelList: [],
+    slant: { angleDeg: 0, side: 'left' },
+    raisedShapes: [],
+    meshAssets: {},
+    surfaceText: { lidText: '  ' },
+    base: { tile: false, lowProfile: false, lipNotches: false, cornerHolesOnly: false },
+    lid: { fill: false },
+  },
+  'fields that are kept as they are stored': {
+    width: 99,
+    depth: '2',
+    height: 5,
+    fractionalEdgeX: 'middle',
+    fractionalEdgeManualX: true,
+    gridUnitMm: 50,
+    gridUnitMmY: 22,
+    magnetAnchor: 'center',
+    nozzleSizeMm: 0.6,
+    heightUnitMm: 5,
+    wallThickness: -1,
+    cellMask: { cols: 2, rows: 2, cells: [1, 1, 1, 0] },
+    settingFromLater: { on: true },
+  },
+  'a lean that is too steep': {
+    height: 3,
+    overhang: {
+      left: 5,
+      right: 0,
+      front: 0,
+      back: 0,
+      taper: {
+        profile: 'draft',
+        left: 5,
+        right: 0,
+        front: 0,
+        back: 0,
+        angleDeg: { left: 89, right: 0, front: 0, back: 0 },
+      },
+    },
+  },
+  'damaged values': {
+    base: { style: 'lid', magnetClearance: 'x', trayBottom: 7 },
+    interiorFilletMm: 'round',
+    splitToFitBed: 'no',
+    splitMode: 'diagonal',
+    labelList: 'M3',
+    slant: { angleDeg: 'steep', side: 'up' },
+    extraWallHeightMm: 9999,
+    handles: { shape: 'star' },
+    slide: { railMount: 'roof' },
+    dividerPieces: { pieceFit: 'loose' },
+    cutoutConfig: { topOffset: '3', fillReference: 'moon' },
+    wallPattern: { enabled: 1, pattern: 'gone', scale: 7, webThickness: 99, dividers: 'yes' },
+    floorPattern: { enabled: 'yes', pattern: 'gone', scale: -1 },
+    featureColors: { enabled: true, topAccent: 4 },
+    surfaceText: 'label',
+    wallLabelSlots: 'front',
+    knifeRest: 3,
+    lid: { clickRails: 9, clickRailCoverage: 'all', extraHeightMm: 'tall', topThicknessMm: 99 },
+  },
+};
+
+/**
+ * A changed line here is a stored design that loads as another design. A new
+ * fingerprint also hides a published design from the duplicate guard of the
+ * community, so an optional setting that nobody used must stay an absent key.
+ */
+describe('migrateParams - recorded output', () => {
+  /** Shows a key that is present but undefined, which JSON would leave out. */
+  const sorted = (_key: string, value: unknown): unknown => {
+    if (value === undefined) return '(undefined)';
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)));
+  };
+  const load = (stored: unknown): Record<string, string> => {
+    const migrated = migrateParams(JSON.parse(JSON.stringify(stored)) as MigrateInput);
+    return {
+      ...Object.fromEntries(
+        Object.entries(migrated).map(([key, value]) => [key, JSON.stringify(value, sorted)])
+      ),
+      '(fingerprint)': communityParamsFingerprint({ ...migrated }),
+    };
+  };
+  const EMPTY = load({});
+  /** What a design has that an empty one does not, and the keys that it lacks. */
+  const differences = (stored: unknown): Record<string, string> => {
+    const loaded = load(stored);
+    return Object.fromEntries(
+      [...new Set([...Object.keys(EMPTY), ...Object.keys(loaded)])]
+        .filter((key) => loaded[key] !== EMPTY[key])
+        .map((key) => [key, loaded[key] ?? '(absent)'])
+    );
+  };
+
+  it('completes an empty design', () => {
+    expect(EMPTY).toMatchSnapshot();
+  });
+
+  it.each(EXAMPLE_DESIGNS.map(({ id, params }) => [id, params] as const))(
+    'loads the example %s',
+    (_id, params) => {
+      expect(differences(params)).toMatchSnapshot();
+    }
+  );
+
+  it.each(Object.entries(OLD_DESIGNS))('loads %s', (_name, stored) => {
+    expect(differences(stored)).toMatchSnapshot();
   });
 });

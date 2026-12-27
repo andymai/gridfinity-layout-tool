@@ -1,0 +1,364 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`migrateParams - recorded output > completes an empty design 1`] = `
+{
+  "(fingerprint)": "23b9ad696b578e1dd95a9d332cea38b3",
+  "base": "{"halfSockets":false,"lightweight":false,"magnetDepth":2,"magnetDiameter":6.5,"screwDiameter":3,"solid":false,"spacer":false,"stackingLip":true,"style":"standard"}",
+  "compartments": "{"cells":[0],"cols":1,"rows":1,"thickness":1.2}",
+  "cutoutConfig": "{"fillReference":"rim","topOffset":0}",
+  "cutoutGroupNames": ""(undefined)"",
+  "cutoutToolSets": ""(undefined)"",
+  "cutouts": "[]",
+  "depth": "2",
+  "dividerPieces": "{"clearance":0.25,"floorGroove":true,"height":"auto","thickness":1.6}",
+  "extraWallHeightMm": "0",
+  "featureColors": "{"base":"#d4d8dc","body":"#d4d8dc","dividers":"#d4d8dc","enabled":false,"labelTab":"#d4d8dc","lid":"#d4d8dc","lip":{"bands":1,"cells":{"lip:backLeft:0":"#d4d8dc","lip:backLeft:1":"#d4d8dc","lip:backLeft:2":"#d4d8dc","lip:backLeft:3":"#d4d8dc","lip:backRight:0":"#d4d8dc","lip:backRight:1":"#d4d8dc","lip:backRight:2":"#d4d8dc","lip:backRight:3":"#d4d8dc","lip:frontLeft:0":"#d4d8dc","lip:frontLeft:1":"#d4d8dc","lip:frontLeft:2":"#d4d8dc","lip:frontLeft:3":"#d4d8dc","lip:frontRight:0":"#d4d8dc","lip:frontRight:1":"#d4d8dc","lip:frontRight:2":"#d4d8dc","lip:frontRight:3":"#d4d8dc"},"corners":1},"scoop":"#d4d8dc","text":"#d4d8dc","topAccent":{"color":"#d4d8dc","enabled":false,"heightMm":2}}",
+  "floorPattern": "{"enabled":false,"pattern":"round","scale":0.5}",
+  "fractionalEdgeManualX": "false",
+  "fractionalEdgeManualY": "false",
+  "fractionalEdgeX": ""end"",
+  "fractionalEdgeY": ""end"",
+  "gridUnitMm": "42",
+  "handles": "{"back":{"cornerRadius":null,"enabled":false,"height":null,"width":null},"chamfer":false,"cornerRadius":10,"count":1,"enabled":false,"front":{"cornerRadius":null,"enabled":true,"height":null,"width":null},"height":15,"interior":false,"left":{"cornerRadius":null,"enabled":true,"height":null,"width":null},"right":{"cornerRadius":null,"enabled":true,"height":null,"width":null},"shape":"rectangle","verticalPosition":0.7,"width":50}",
+  "height": "3",
+  "heightUnitMm": "7",
+  "inserts": "[]",
+  "knifeRest": ""(undefined)"",
+  "label": "{"alignment":"left","depth":12,"edges":"back","enabled":false,"inset":0,"support":"bracket","width":100}",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":false,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "meshAssets": ""(undefined)"",
+  "overhang": "{"back":0,"feet":false,"front":0,"left":0,"right":0}",
+  "pullTab": ""(undefined)"",
+  "raisedShapes": ""(undefined)"",
+  "scoop": "{"autoMaxHeight":25,"enabled":false,"radius":"auto","style":"curved"}",
+  "slant": ""(undefined)"",
+  "slide": "{"clearanceMm":0.25,"enabled":false,"railDropMm":21,"railMount":"interior","railProtrusionMm":2,"railThicknessMm":2,"trayDepthMm":20,"trayWallMm":1.2,"trayWidthUnits":1}",
+  "slotConfig": "{"crossStyle":"lap","depth":1,"layout":"even","longAxis":"y","partialStyle":"full","width":2,"x":{"enabled":true,"pitch":20},"y":{"enabled":false,"pitch":20}}",
+  "style": ""standard"",
+  "surfaceText": ""(undefined)"",
+  "textDefaults": "{"anchor":"center","autoTracking":false,"cutProfile":"straight","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson","lineGap":0.3,"lineScale":1,"margin":1.5,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"auto","snapToScale":false,"textCase":"as-typed","tracking":0,"uniformAcrossWalls":false}",
+  "wallLabelSlots": ""(undefined)"",
+  "wallPattern": "{"dividers":false,"enabled":false,"pattern":"honeycomb","scale":0.5,"sides":{"back":true,"front":true,"left":true,"right":true}}",
+  "wallThickness": "1.2",
+  "walls": "{"back":{"alignment":"center","depth":0,"enabled":false,"offset":0,"width":0,"widthMm":null},"depth":0,"enabled":false,"front":{"alignment":"center","depth":0,"enabled":false,"offset":0,"width":0,"widthMm":null},"interior":{"alignment":"center","depth":0,"enabled":false,"offset":0,"width":0,"widthMm":null},"left":{"alignment":"center","depth":50,"enabled":true,"offset":0,"width":70,"widthMm":null},"right":{"alignment":"center","depth":50,"enabled":true,"offset":0,"width":70,"widthMm":null},"shape":"u-shape","width":0}",
+  "width": "2",
+}
+`;
+
+exports[`migrateParams - recorded output > loads a lean that is too steep 1`] = `
+{
+  "(fingerprint)": "0117056b94626afddd2d808f4d0533fd",
+  "overhang": "{"back":0,"front":0,"left":16.25,"right":0,"taper":{"angleDeg":{"back":0,"front":0,"left":45,"right":0},"back":0,"front":0,"left":16.25,"profile":"draft","right":0}}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads a lid base with a sliding joint 1`] = `
+{
+  "(fingerprint)": "c245b2bd24a19bf6a9f2b58fd1434395",
+  "base": "{"halfSockets":false,"lightweight":false,"magnetDepth":2,"magnetDiameter":6.5,"screwDiameter":3,"solid":false,"spacer":false,"stackingLip":true,"style":"lid","trayBottom":{"attachment":"friction","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"extraHeightMm":2,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0}}}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads a lid with every later switch 1`] = `
+{
+  "(fingerprint)": "a1ae059d8fb8ab28db438ad120a8f309",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":false,"front":true,"left":false,"right":false},"cutouts":"(undefined)","enabled":true,"extraHeightMm":11.107106781186548,"fill":true,"grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"scallop","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":2,"hinge":{"catchMode":"none","fitClearanceMm":0.25,"side":"back"},"magnetHoles":false,"mateClearanceMm":0.2,"relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":{"clearanceMm":0.3,"detent":true,"entrySide":"front","placement":"recessed","pull":"notch"},"stackLipOnly":false,"stackableTop":false,"topThicknessMm":1.6,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads an old lid 1`] = `
+{
+  "(fingerprint)": "b776480b4606081f9df3a1713230799c",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":true,"extraHeightMm":4,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":false,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":true,"wallMm":2}}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads damaged values 1`] = `
+{
+  "(fingerprint)": "fc2ef0e3654ce83c161581acd1c58492",
+  "base": "{"halfSockets":false,"lightweight":false,"magnetClearance":0,"magnetDepth":2,"magnetDiameter":6.5,"screwDiameter":3,"solid":false,"spacer":false,"stackingLip":true,"style":"lid","trayBottom":{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"extraHeightMm":0,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0}}}",
+  "extraWallHeightMm": "100",
+  "featureColors": "{"base":"#d4d8dc","body":"#d4d8dc","dividers":"#d4d8dc","enabled":true,"labelTab":"#d4d8dc","lid":"#d4d8dc","lip":{"bands":1,"cells":{"lip:backLeft:0":"#d4d8dc","lip:backLeft:1":"#d4d8dc","lip:backLeft:2":"#d4d8dc","lip:backLeft:3":"#d4d8dc","lip:backRight:0":"#d4d8dc","lip:backRight:1":"#d4d8dc","lip:backRight:2":"#d4d8dc","lip:backRight:3":"#d4d8dc","lip:frontLeft:0":"#d4d8dc","lip:frontLeft:1":"#d4d8dc","lip:frontLeft:2":"#d4d8dc","lip:frontLeft:3":"#d4d8dc","lip:frontRight:0":"#d4d8dc","lip:frontRight:1":"#d4d8dc","lip:frontRight:2":"#d4d8dc","lip:frontRight:3":"#d4d8dc"},"corners":1},"scoop":"#d4d8dc","text":"#d4d8dc","topAccent":{"color":"#d4d8dc","enabled":false,"heightMm":2}}",
+  "floorPattern": "{"enabled":false,"pattern":"round","scale":0}",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":false,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":10,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "wallPattern": "{"dividers":false,"enabled":1,"pattern":"honeycomb","scale":1,"sides":{"back":true,"front":true,"left":true,"right":true},"webThickness":2.4}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads fields that are kept as they are stored 1`] = `
+{
+  "(fingerprint)": "b253c1f0fcba9ee9beb2cd6d2b62d09b",
+  "cellMask": "{"cells":[1,1,1,0],"cols":2,"rows":2}",
+  "depth": ""2"",
+  "fractionalEdgeManualX": "true",
+  "fractionalEdgeX": ""middle"",
+  "gridUnitMm": "50",
+  "gridUnitMmY": "22",
+  "height": "5",
+  "heightUnitMm": "5",
+  "magnetAnchor": ""center"",
+  "nozzleSizeMm": "0.6",
+  "settingFromLater": "{"on":true}",
+  "wallThickness": "-1",
+  "width": "99",
+}
+`;
+
+exports[`migrateParams - recorded output > loads objects from before their later fields 1`] = `
+{
+  "(fingerprint)": "1402987328da3e8265cf894ad3f1f18c",
+  "base": "{"halfSockets":false,"lightweight":false,"magnetDepth":2,"magnetDiameter":6.5,"screwDiameter":3,"solid":false,"spacer":false,"stackingLip":true,"style":"magnet"}",
+  "compartments": "{"cells":[0,1],"cols":2,"compartmentTexts":["Nuts",""],"rows":1,"thickness":1.2}",
+  "cutoutConfig": "{"fillReference":"rim","topOffset":2}",
+  "dividerPieces": "{"clearance":0.25,"floorGroove":true,"height":"auto","thickness":2}",
+  "floorPattern": "{"enabled":true,"pattern":"round","scale":0.5}",
+  "handles": "{"back":{"cornerRadius":null,"enabled":false,"height":null,"width":null},"chamfer":false,"cornerRadius":10,"count":1,"enabled":true,"front":{"cornerRadius":null,"enabled":true,"height":null,"width":null},"height":15,"interior":false,"left":{"cornerRadius":null,"enabled":true,"height":null,"width":null},"right":{"cornerRadius":null,"enabled":true,"height":null,"width":null},"shape":"rectangle","verticalPosition":0.7,"width":50}",
+  "label": "{"alignment":"left","depth":15,"edges":"back","enabled":true,"inset":0,"support":"bracket","width":100}",
+  "scoop": "{"autoMaxHeight":25,"enabled":true,"radius":10,"style":"curved"}",
+  "slide": "{"clearanceMm":0.25,"enabled":true,"railDropMm":21,"railMount":"interior","railProtrusionMm":2,"railThicknessMm":2,"trayDepthMm":20,"trayWallMm":1.2,"trayWidthUnits":1}",
+  "slotConfig": "{"crossStyle":"lap","depth":1,"layout":"even","longAxis":"y","partialStyle":"full","width":2,"x":{"enabled":true,"pitch":15},"y":{"enabled":false,"pitch":20}}",
+  "splitConnectors": "{"clearance":0.15,"enabled":false,"ridgeHeightFraction":0.85,"ridgeWidthFraction":0.35,"tongueProtrusion":3,"tongueThickness":2.4,"wallConnector":"none"}",
+  "textDefaults": "{"anchor":"center","autoTracking":false,"cutProfile":"straight","depth":0.6,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson","lineGap":0.3,"lineScale":1,"margin":1.5,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"auto","snapToScale":false,"textCase":"as-typed","tracking":0,"uniformAcrossWalls":false}",
+  "wallPattern": "{"dividers":false,"enabled":true,"pattern":"honeycomb","scale":0.5,"sides":{"back":true,"front":true,"left":true,"right":true}}",
+  "walls": "{"back":{"alignment":"center","depth":0,"enabled":false,"offset":0,"width":0,"widthMm":null},"depth":0,"enabled":true,"front":{"alignment":"center","depth":0,"enabled":true,"offset":0,"width":80,"widthMm":null},"interior":{"alignment":"center","depth":0,"enabled":false,"offset":0,"width":0,"widthMm":null},"left":{"alignment":"center","depth":50,"enabled":true,"offset":0,"width":70,"widthMm":null},"right":{"alignment":"center","depth":50,"enabled":true,"offset":0,"width":70,"widthMm":null},"shape":"u-shape","width":0}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads old colours 1`] = `
+{
+  "(fingerprint)": "20c9c89c084d4067706f75c03393b135",
+  "featureColors": "{"base":"#d4d8dc","body":"#d4d8dc","dividers":"#d4d8dc","enabled":true,"labelTab":"#22c55e","lid":"#d4d8dc","lip":{"bands":1,"cells":{"lip:backLeft:0":"#3b82f6","lip:backLeft:1":"#3b82f6","lip:backLeft:2":"#3b82f6","lip:backLeft:3":"#3b82f6","lip:backRight:0":"#3b82f6","lip:backRight:1":"#3b82f6","lip:backRight:2":"#3b82f6","lip:backRight:3":"#3b82f6","lip:frontLeft:0":"#3b82f6","lip:frontLeft:1":"#3b82f6","lip:frontLeft:2":"#3b82f6","lip:frontLeft:3":"#3b82f6","lip:frontRight:0":"#3b82f6","lip:frontRight:1":"#3b82f6","lip:frontRight:2":"#3b82f6","lip:frontRight:3":"#3b82f6"},"corners":1},"scoop":"#d4d8dc","text":"#22c55e","topAccent":{"color":"#ef4444","enabled":true,"heightMm":21}}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads old cutouts 1`] = `
+{
+  "(fingerprint)": "a19f610ca46a08b1c050dc3c89ff4c89",
+  "cutoutGroupNames": "{"g1":"Bits"}",
+  "cutouts": "[{"cornerRadius":0,"depth":10,"groupId":null,"id":"scoop","label":"","rotation":0,"scoopRadiusD":3,"scoopRadiusW":3,"shape":"rectangle","width":20,"x":4,"y":4},{"array":{"cols":3,"count":3,"mode":"grid","pitchX":12,"pitchY":12,"radius":20,"rotateToCenter":false,"rows":1,"startAngle":0},"cornerRadius":0,"cutDepth":5,"depth":8,"groupId":"g1","groupOp":"union","id":"repeat","label":"","rotation":0,"shape":"circle","width":8,"x":30,"y":4},{"array":{"cols":3,"count":3,"mode":"grid","pitchX":12,"pitchY":12,"radius":20,"rotateToCenter":false,"rows":1,"startAngle":0},"cornerRadius":0,"depth":8,"groupId":"g1","id":"joined","label":"","rotation":0,"shape":"circle","width":8,"x":30,"y":8},{"cornerRadius":0,"cutDepth":20,"depth":4,"groupId":null,"id":"knife","knife":{"bladeLengthMm":60,"handleHeightMm":24,"handleWidthMm":24},"label":"","rotation":0,"shape":"knifeSlot","width":60,"x":4,"y":20}]",
+  "knifeRest": "{"enabled":true}",
+  "raisedShapes": "[{"cornerRadius":0,"cutDepth":20,"depth":8,"groupId":null,"id":"peg","label":"","rotation":0,"shape":"circle","width":8,"x":9,"y":9}]",
+  "style": ""solid"",
+}
+`;
+
+exports[`migrateParams - recorded output > loads old text on the outside 1`] = `
+{
+  "(fingerprint)": "994034ea09b506dcf7f65d4b551aa044",
+  "surfaceText": "{"allWallsStyle":{"anchor":"top","mode":"emboss"},"lidStyle":{"anchor":"top","mode":"emboss"},"lidText":"Lid","walls":{"front":"Front"}}",
+  "wallLabelSlots": "{"enabled":true,"everyCells":1,"sides":{"back":false,"front":true,"left":false,"right":false}}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads optional settings at the value that stores nothing 1`] = `{}`;
+
+exports[`migrateParams - recorded output > loads optional settings that are on 1`] = `
+{
+  "(fingerprint)": "961ef9c68bcdbb3c4e84e3ec2a9b72e7",
+  "base": "{"feetPinDiameter":2.8,"halfSockets":false,"lightweight":false,"lipNotches":true,"lowProfile":true,"magnetDepth":2,"magnetDiameter":6.5,"screwDiameter":3,"solid":false,"spacer":false,"stackingLip":true,"style":"standard"}",
+  "dividerPieces": "{"clearance":0.25,"floorGroove":true,"height":"auto","pieceFit":0.15,"thickness":1.6}",
+  "extraWallHeightMm": "5",
+  "height": "6",
+  "interiorFilletMm": "3",
+  "labelList": "[["M3","M4"],["M5"]]",
+  "pullTab": "{"backRecess":false,"enabled":true,"height":12,"recessBorder":1.2,"recessDepth":1,"recessEdgeRadius":0.4,"recessHeight":7,"recessInsideRadius":0.4,"recessRadius":2,"rootRadius":4,"thickness":3,"topRadius":4,"wall":"width","width":50,"widthMode":"mm","widthPercent":75}",
+  "slant": "{"angleDeg":10,"side":"left"}",
+  "splitMode": ""gridLines"",
+  "splitToFitBed": "false",
+  "wallPattern": "{"dividers":false,"enabled":true,"pattern":"slots","scale":0.5,"sides":{"back":true,"front":true,"left":false,"right":true},"webThickness":1.6}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example corner-index-block 1`] = `
+{
+  "(fingerprint)": "4dae8e40b2a17410cd01bc2ba4d3c944",
+  "base": "{"halfSockets":false,"lightweight":false,"magnetDepth":2,"magnetDiameter":6.5,"screwDiameter":3,"solid":true,"spacer":false,"stackingLip":true,"style":"standard"}",
+  "cellMask": "{"cells":[1,1,0,0,1,1,0,0,1,1,1,1,1,1,1,1],"cols":4,"rows":4}",
+  "cutouts": "[{"cornerRadius":1,"cutDepth":6,"depth":38.7,"groupId":null,"id":"body","label":"","openSides":[{"side":"right"}],"rotation":0,"shape":"rectangle","width":74.55,"x":6.55,"y":42},{"cornerRadius":1,"cutDepth":6,"depth":74.55,"groupId":null,"id":"tongue","label":"","openSides":[{"side":"front"}],"rotation":0,"shape":"rectangle","width":26,"x":6.55,"y":0}]",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "style": ""solid"",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example custom-l-shape 1`] = `
+{
+  "(fingerprint)": "900d788de514e3323cbe5fcbc4324f20",
+  "cellMask": "{"cells":[1,1,1,1,1,1,1,1,1,1,0,0,1,1,0,0],"cols":4,"rows":4}",
+  "height": "4",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example fillet-2x2-bowls 1`] = `
+{
+  "(fingerprint)": "27649291ed13f3ad91901de00ec00b53",
+  "compartments": "{"cells":[0,1,2,3,4,5,6,7,8],"cols":3,"rows":3,"thickness":1.2}",
+  "interiorFilletMm": "12",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example hero-engraved-tray 1`] = `
+{
+  "(fingerprint)": "38a8db1e14fdef5b61085945201c8c73",
+  "compartments": "{"cells":[0,1,2,3],"cols":1,"compartmentTexts":["1","2","3","4"],"rows":4,"thickness":1.2}",
+  "depth": "4",
+  "featureColors": "{"base":"#c2c7cd","body":"#c2c7cd","dividers":"#c2c7cd","enabled":true,"labelTab":"#e0a82e","lid":"#c2c7cd","lip":{"bands":1,"cells":{"lip:backLeft:0":"#c2c7cd","lip:backLeft:1":"#c2c7cd","lip:backLeft:2":"#c2c7cd","lip:backLeft:3":"#c2c7cd","lip:backRight:0":"#c2c7cd","lip:backRight:1":"#c2c7cd","lip:backRight:2":"#c2c7cd","lip:backRight:3":"#c2c7cd","lip:frontLeft:0":"#c2c7cd","lip:frontLeft:1":"#c2c7cd","lip:frontLeft:2":"#c2c7cd","lip:frontLeft:3":"#c2c7cd","lip:frontRight:0":"#c2c7cd","lip:frontRight:1":"#c2c7cd","lip:frontRight:2":"#c2c7cd","lip:frontRight:3":"#c2c7cd"},"corners":1},"scoop":"#c2c7cd","text":"#e0a82e","topAccent":{"color":"#d4d8dc","enabled":false,"heightMm":2}}",
+  "label": "{"alignment":"center","depth":12,"edges":"back","enabled":true,"inset":0,"support":"bracket","width":100}",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+  "width": "1",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example hero-handled-tote 1`] = `
+{
+  "(fingerprint)": "8a0e633aa7c992200b0905bef142bf85",
+  "featureColors": "{"base":"#c2c7cd","body":"#c2c7cd","dividers":"#c2c7cd","enabled":true,"labelTab":"#c2c7cd","lid":"#c2c7cd","lip":{"bands":1,"cells":{"lip:backLeft:0":"#c2c7cd","lip:backLeft:1":"#c2c7cd","lip:backLeft:2":"#c2c7cd","lip:backLeft:3":"#c2c7cd","lip:backRight:0":"#c2c7cd","lip:backRight:1":"#c2c7cd","lip:backRight:2":"#c2c7cd","lip:backRight:3":"#c2c7cd","lip:frontLeft:0":"#c2c7cd","lip:frontLeft:1":"#c2c7cd","lip:frontLeft:2":"#c2c7cd","lip:frontLeft:3":"#c2c7cd","lip:frontRight:0":"#c2c7cd","lip:frontRight:1":"#c2c7cd","lip:frontRight:2":"#c2c7cd","lip:frontRight:3":"#c2c7cd"},"corners":1},"scoop":"#c2c7cd","text":"#c2c7cd","topAccent":{"color":"#d4d8dc","enabled":false,"heightMm":2}}",
+  "handles": "{"back":{"cornerRadius":null,"enabled":true,"height":null,"width":null},"chamfer":false,"cornerRadius":8,"count":1,"enabled":true,"front":{"cornerRadius":null,"enabled":true,"height":null,"width":null},"height":18,"interior":false,"left":{"cornerRadius":null,"enabled":false,"height":null,"width":null},"right":{"cornerRadius":null,"enabled":false,"height":null,"width":null},"shape":"rectangle","verticalPosition":0.8,"width":50}",
+  "height": "10",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+  "width": "3",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example hero-honeycomb-caddy 1`] = `
+{
+  "(fingerprint)": "7c4c41fd1f93fa84e444882e9a2c3e96",
+  "depth": "3",
+  "featureColors": "{"base":"#c2c7cd","body":"#c2c7cd","dividers":"#c2c7cd","enabled":true,"labelTab":"#c2c7cd","lid":"#c2c7cd","lip":{"bands":1,"cells":{"lip:backLeft:0":"#c2c7cd","lip:backLeft:1":"#c2c7cd","lip:backLeft:2":"#c2c7cd","lip:backLeft:3":"#c2c7cd","lip:backRight:0":"#c2c7cd","lip:backRight:1":"#c2c7cd","lip:backRight:2":"#c2c7cd","lip:backRight:3":"#c2c7cd","lip:frontLeft:0":"#c2c7cd","lip:frontLeft:1":"#c2c7cd","lip:frontLeft:2":"#c2c7cd","lip:frontLeft:3":"#c2c7cd","lip:frontRight:0":"#c2c7cd","lip:frontRight:1":"#c2c7cd","lip:frontRight:2":"#c2c7cd","lip:frontRight:3":"#c2c7cd"},"corners":1},"scoop":"#2ea3a3","text":"#c2c7cd","topAccent":{"color":"#d4d8dc","enabled":false,"heightMm":2}}",
+  "height": "5",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "scoop": "{"autoMaxHeight":25,"enabled":true,"radius":"auto","style":"curved"}",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+  "wallPattern": "{"dividers":false,"enabled":true,"pattern":"honeycomb","scale":0.5,"sides":{"back":true,"front":true,"left":true,"right":true}}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example hero-multicolor-organizer 1`] = `
+{
+  "(fingerprint)": "24ce0d7e9aa4742df40d6e61a3a7bfb0",
+  "compartments": "{"cells":[0,1,2,3,4,5],"cols":3,"rows":2,"thickness":1.2}",
+  "featureColors": "{"base":"#c2c7cd","body":"#c2c7cd","dividers":"#c2c7cd","enabled":true,"labelTab":"#e0a82e","lid":"#c2c7cd","lip":{"bands":1,"cells":{"lip:backLeft:0":"#e0a82e","lip:backLeft:1":"#e0a82e","lip:backLeft:2":"#e0a82e","lip:backLeft:3":"#e0a82e","lip:backRight:0":"#e0a82e","lip:backRight:1":"#e0a82e","lip:backRight:2":"#e0a82e","lip:backRight:3":"#e0a82e","lip:frontLeft:0":"#e0a82e","lip:frontLeft:1":"#e0a82e","lip:frontLeft:2":"#e0a82e","lip:frontLeft:3":"#e0a82e","lip:frontRight:0":"#e0a82e","lip:frontRight:1":"#e0a82e","lip:frontRight:2":"#e0a82e","lip:frontRight:3":"#e0a82e"},"corners":1},"scoop":"#e0552e","text":"#c2c7cd","topAccent":{"color":"#d4d8dc","enabled":false,"heightMm":2}}",
+  "height": "4",
+  "label": "{"alignment":"left","depth":12,"edges":"back","enabled":true,"inset":0,"support":"bracket","width":100}",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "scoop": "{"autoMaxHeight":25,"enabled":true,"radius":"auto","style":"curved"}",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+  "width": "3",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example hero-u-shape 1`] = `
+{
+  "(fingerprint)": "ec76cbe231d32caf89bd7a93b481414d",
+  "cellMask": "{"cells":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,0,0,1,1],"cols":6,"rows":4}",
+  "featureColors": "{"base":"#c2c7cd","body":"#c2c7cd","dividers":"#c2c7cd","enabled":true,"labelTab":"#c2c7cd","lid":"#c2c7cd","lip":{"bands":1,"cells":{"lip:backLeft:0":"#c2c7cd","lip:backLeft:1":"#c2c7cd","lip:backLeft:2":"#c2c7cd","lip:backLeft:3":"#c2c7cd","lip:backRight:0":"#c2c7cd","lip:backRight:1":"#c2c7cd","lip:backRight:2":"#c2c7cd","lip:backRight:3":"#c2c7cd","lip:frontLeft:0":"#c2c7cd","lip:frontLeft:1":"#c2c7cd","lip:frontLeft:2":"#c2c7cd","lip:frontLeft:3":"#c2c7cd","lip:frontRight:0":"#c2c7cd","lip:frontRight:1":"#c2c7cd","lip:frontRight:2":"#c2c7cd","lip:frontRight:3":"#c2c7cd"},"corners":1},"scoop":"#2ea3a3","text":"#c2c7cd","topAccent":{"color":"#d4d8dc","enabled":false,"heightMm":2}}",
+  "height": "4",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "scoop": "{"autoMaxHeight":25,"enabled":true,"radius":"auto","style":"curved"}",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+  "width": "3",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example keyhole-tool-block 1`] = `
+{
+  "(fingerprint)": "49bd06331966fa9e652ae3fac2aa9c25",
+  "base": "{"halfSockets":false,"lightweight":false,"magnetDepth":2,"magnetDiameter":6.5,"screwDiameter":3,"solid":true,"spacer":false,"stackingLip":true,"style":"standard"}",
+  "cutouts": "[{"chamferWidth":1,"cornerRadius":0,"cutDepth":20,"depth":30,"groupId":null,"id":"handle","label":"","openSides":[{"side":"right","widthMm":9}],"rotation":0,"shape":"slot","width":100,"x":6,"y":4.55}]",
+  "depth": "1",
+  "height": "5",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "style": ""solid"",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+  "width": "3",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example knife-block-chef-trio 1`] = `
+{
+  "(fingerprint)": "1bc39a70293acd7a5cbf305f31fd7bf9",
+  "base": "{"halfSockets":false,"lightweight":false,"magnetDepth":2,"magnetDiameter":6.5,"screwDiameter":3,"solid":true,"spacer":false,"stackingLip":true,"style":"standard"}",
+  "cutouts": "[{"chamferWidth":1.2,"cornerRadius":0,"cutDepth":51,"depth":3.8,"groupId":null,"id":"knife-chef","knife":{"bladeLengthMm":205,"handleHeightMm":22,"handleWidthMm":26,"heelHeightMm":47,"openEnd":"end","presetId":"chef8","spineThicknessMm":2.3},"label":"","rotation":0,"shape":"knifeSlot","width":215,"x":31,"y":11.65},{"chamferWidth":1.2,"cornerRadius":0,"cutDepth":50,"depth":3.5,"groupId":null,"id":"knife-santoku","knife":{"bladeLengthMm":180,"handleHeightMm":21,"handleWidthMm":24,"heelHeightMm":46,"openEnd":"end","presetId":"santoku7","spineThicknessMm":2},"label":"","rotation":0,"shape":"knifeSlot","width":190,"x":56,"y":38.8},{"chamferWidth":1.2,"cornerRadius":0,"cutDepth":24,"depth":3.3,"groupId":null,"id":"knife-paring","knife":{"bladeLengthMm":90,"handleHeightMm":17,"handleWidthMm":20,"heelHeightMm":20,"openEnd":"end","presetId":"paring","spineThicknessMm":1.8},"label":"","rotation":0,"shape":"knifeSlot","width":100,"x":146,"y":65.9}]",
+  "height": "8",
+  "knifeRest": "{"enabled":true}",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "style": ""solid"",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+  "width": "6",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example lid-2x2 1`] = `
+{
+  "(fingerprint)": "1a55cb77087292769399e256353ae97c",
+  "featureColors": "{"base":"#c2c7cd","body":"#c2c7cd","dividers":"#c2c7cd","enabled":true,"labelTab":"#c2c7cd","lid":"#e0a82e","lip":{"bands":1,"cells":{"lip:backLeft:0":"#c2c7cd","lip:backLeft:1":"#c2c7cd","lip:backLeft:2":"#c2c7cd","lip:backLeft:3":"#c2c7cd","lip:backRight:0":"#c2c7cd","lip:backRight:1":"#c2c7cd","lip:backRight:2":"#c2c7cd","lip:backRight:3":"#c2c7cd","lip:frontLeft:0":"#c2c7cd","lip:frontLeft:1":"#c2c7cd","lip:frontLeft:2":"#c2c7cd","lip:frontLeft:3":"#c2c7cd","lip:frontRight:0":"#c2c7cd","lip:frontRight:1":"#c2c7cd","lip:frontRight:2":"#c2c7cd","lip:frontRight:3":"#c2c7cd"},"corners":1},"scoop":"#c2c7cd","text":"#c2c7cd","topAccent":{"color":"#d4d8dc","enabled":false,"heightMm":2}}",
+  "height": "4",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":true,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example scoop-2x3-ramp 1`] = `
+{
+  "(fingerprint)": "0008f09ccc0b0acde989db7b8a95d14e",
+  "depth": "3",
+  "featureColors": "{"base":"#c2c7cd","body":"#c2c7cd","dividers":"#c2c7cd","enabled":true,"labelTab":"#c2c7cd","lid":"#c2c7cd","lip":{"bands":1,"cells":{"lip:backLeft:0":"#c2c7cd","lip:backLeft:1":"#c2c7cd","lip:backLeft:2":"#c2c7cd","lip:backLeft:3":"#c2c7cd","lip:backRight:0":"#c2c7cd","lip:backRight:1":"#c2c7cd","lip:backRight:2":"#c2c7cd","lip:backRight:3":"#c2c7cd","lip:frontLeft:0":"#c2c7cd","lip:frontLeft:1":"#c2c7cd","lip:frontLeft:2":"#c2c7cd","lip:frontLeft:3":"#c2c7cd","lip:frontRight:0":"#c2c7cd","lip:frontRight:1":"#c2c7cd","lip:frontRight:2":"#c2c7cd","lip:frontRight:3":"#c2c7cd"},"corners":1},"scoop":"#2ea3a3","text":"#c2c7cd","topAccent":{"color":"#d4d8dc","enabled":false,"heightMm":2}}",
+  "height": "4",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "scoop": "{"autoMaxHeight":25,"enabled":true,"radius":"auto","style":"curved"}",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example slotted-2x2 1`] = `
+{
+  "(fingerprint)": "e6f321a5fb2ffd8d2290602f5e7cfbb8",
+  "height": "4",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "style": ""slotted"",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example toothpick-holder 1`] = `
+{
+  "(fingerprint)": "38a9330be1fe01a2eb8d5e03e4591576",
+  "depth": "1",
+  "featureColors": "{"base":"#c2c7cd","body":"#c2c7cd","dividers":"#c2c7cd","enabled":true,"labelTab":"#c2c7cd","lid":"#e0a82e","lip":{"bands":1,"cells":{"lip:backLeft:0":"#c2c7cd","lip:backLeft:1":"#c2c7cd","lip:backLeft:2":"#c2c7cd","lip:backLeft:3":"#c2c7cd","lip:backRight:0":"#c2c7cd","lip:backRight:1":"#c2c7cd","lip:backRight:2":"#c2c7cd","lip:backRight:3":"#c2c7cd","lip:frontLeft:0":"#c2c7cd","lip:frontLeft:1":"#c2c7cd","lip:frontLeft:2":"#c2c7cd","lip:frontLeft:3":"#c2c7cd","lip:frontRight:0":"#c2c7cd","lip:frontRight:1":"#c2c7cd","lip:frontRight:2":"#c2c7cd","lip:frontRight:3":"#c2c7cd"},"corners":1},"scoop":"#c2c7cd","text":"#c2c7cd","topAccent":{"color":"#d4d8dc","enabled":false,"heightMm":2}}",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":true,"extraHeightMm":45,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+  "width": "1",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the example wall-cutout-2x4-cable 1`] = `
+{
+  "(fingerprint)": "ec322a83dfe6c38f4c32b508f4192aa9",
+  "depth": "4",
+  "featureColors": "{"base":"#c2c7cd","body":"#c2c7cd","dividers":"#c2c7cd","enabled":true,"labelTab":"#c2c7cd","lid":"#c2c7cd","lip":{"bands":1,"cells":{"lip:backLeft:0":"#e0a82e","lip:backLeft:1":"#e0a82e","lip:backLeft:2":"#e0a82e","lip:backLeft:3":"#e0a82e","lip:backRight:0":"#e0a82e","lip:backRight:1":"#e0a82e","lip:backRight:2":"#e0a82e","lip:backRight:3":"#e0a82e","lip:frontLeft:0":"#e0a82e","lip:frontLeft:1":"#e0a82e","lip:frontLeft:2":"#e0a82e","lip:frontLeft:3":"#e0a82e","lip:frontRight:0":"#e0a82e","lip:frontRight:1":"#e0a82e","lip:frontRight:2":"#e0a82e","lip:frontRight:3":"#e0a82e"},"corners":1},"scoop":"#c2c7cd","text":"#c2c7cd","topAccent":{"color":"#d4d8dc","enabled":false,"heightMm":2}}",
+  "height": "4",
+  "lid": "{"attachment":"clickRails","clickRailCoverage":50,"clickRails":{"back":true,"front":true,"left":true,"right":true},"cutouts":"(undefined)","enabled":false,"extraHeightMm":0,"fill":"(undefined)","grip":{"binDip":false,"coverage":50,"heightMm":null,"mode":"none","sides":{"back":true,"front":true,"left":false,"right":false}},"heightUnits":"(undefined)","hinge":"(undefined)","magnetHoles":false,"mateClearanceMm":"(undefined)","relieveInterior":true,"retentionMagnet":{"clearance":0.5,"depth":2,"diameter":6.5,"edgeMagnets":0},"separateStackPlate":false,"slide":"(undefined)","stackLipOnly":false,"stackableTop":false,"topThicknessMm":0.8,"tray":{"depthMm":4,"enabled":false,"wallMm":2}}",
+  "textDefaults": "{"anchor":"bottom-left","autoTracking":true,"cutProfile":"drafted","depth":0.4,"draftAngleDeg":12,"fixedSize":6,"font":"atkinson-bold","lineGap":0.3,"lineScale":0.6,"margin":3,"maxFontSize":20,"minFontSize":3,"mode":"engrave","offset":{"x":0,"y":0},"sizeMode":"fixed","snapToScale":false,"textCase":"upper","tracking":0.08,"uniformAcrossWalls":true}",
+  "walls": "{"back":{"alignment":"center","depth":0,"enabled":false,"offset":0,"width":0,"widthMm":null},"depth":0,"enabled":true,"front":{"alignment":"center","depth":70,"enabled":true,"offset":0,"width":60,"widthMm":null},"interior":{"alignment":"center","depth":0,"enabled":false,"offset":0,"width":0,"widthMm":null},"left":{"alignment":"center","depth":0,"enabled":false,"offset":0,"width":0,"widthMm":null},"right":{"alignment":"center","depth":0,"enabled":false,"offset":0,"width":0,"widthMm":null},"shape":"u-shape","width":0}",
+}
+`;
+
+exports[`migrateParams - recorded output > loads the first saved format 1`] = `
+{
+  "(fingerprint)": "f2ac60ec6d88b51f895c0af56457d0a4",
+  "base": "{"halfSockets":false,"lightweight":false,"magnetDepth":2,"magnetDiameter":6.5,"screwDiameter":3,"solid":true,"spacer":false,"stackingLip":true,"style":"magnet"}",
+  "compartments": "{"cells":[0,1,2,3,4,5],"cols":3,"rows":2,"thickness":1.5}",
+  "depth": "3",
+  "height": "4",
+  "scoop": "{"autoMaxHeight":25,"enabled":true,"radius":"auto","style":"curved"}",
+  "style": ""solid"",
+  "wallPattern": "{"dividers":false,"enabled":true,"pattern":"honeycomb","scale":0.5,"sides":{"back":true,"front":true,"left":true,"right":true}}",
+  "walls": "{"back":{"alignment":"center","depth":0,"enabled":false,"offset":0,"width":0,"widthMm":null},"depth":0,"enabled":true,"front":{"alignment":"center","depth":100,"enabled":true,"offset":0,"width":80,"widthMm":null},"interior":{"alignment":"center","depth":0,"enabled":false,"offset":0,"width":0,"widthMm":null},"left":{"alignment":"center","depth":100,"enabled":true,"offset":0,"width":50,"widthMm":null},"right":{"alignment":"center","depth":0,"enabled":false,"offset":0,"width":0,"widthMm":null},"shape":"u-shape","width":0}",
+}
+`;
