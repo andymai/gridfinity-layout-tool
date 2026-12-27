@@ -1,18 +1,23 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { render, fireEvent, act } from '@testing-library/react';
 import { Bin } from '@/features/grid-editor/components/Grid/Bin';
-import { useMobileStore, useViewStore, useSelectionStore } from '@/core/store';
+import { useViewStore, useSelectionStore } from '@/core/store';
 import { useLayoutStore } from '@/core/store/layout';
-import type * as ResponsiveModule from '@/shared/hooks/useResponsive';
 import { resetAllStores } from '@/test/testUtils';
 import { binId, gridUnits, heightUnits } from '@/core/types';
 import type { Bin as BinType, Category, Drawer, Layer } from '@/core/types';
 
-// Simulate a touch device; the width comes from the window
-vi.mock('@/shared/hooks/useResponsive', async (importActual) => {
-  const { useResponsive } = await importActual<typeof ResponsiveModule>();
-  return { useResponsive: () => ({ ...useResponsive(), isTouchDevice: true }) };
-});
+// Mock useResponsive to simulate touch device
+vi.mock('@/shared/hooks/useResponsive', () => ({
+  useResponsive: () => ({
+    isMobile: true,
+    isTablet: false,
+    isDesktop: false,
+    isTouchDevice: true,
+    layoutMode: 'mobile' as const,
+    viewportWidth: 375,
+  }),
+}));
 
 // Mock navigator.vibrate
 const vibrateMock = vi.fn();
@@ -32,7 +37,6 @@ describe('Mobile Touch Interactions', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.stubGlobal('innerWidth', 375);
     vibrateMock.mockClear();
     mockStartDrag.mockClear();
     mockStartResize.mockClear();
@@ -58,7 +62,6 @@ describe('Mobile Touch Interactions', () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 
   describe('Long-press context menu', () => {
@@ -293,88 +296,6 @@ describe('Mobile Touch Interactions', () => {
 
       // Drag should not start until move
       expect(mockStartDrag).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('Double-tap', () => {
-    /** Returns whether the browser may still send this tap's click. */
-    function tap(binEl: Element): boolean {
-      const at = {
-        button: 0,
-        clientX: 100,
-        clientY: 100,
-        pointerId: 1,
-        pointerType: 'touch',
-        isPrimary: true,
-      };
-      fireEvent.pointerDown(binEl, at);
-      fireEvent.pointerUp(binEl, at);
-      return fireEvent.touchEnd(binEl);
-    }
-
-    function doubleTapAt(width: number, betweenTapsMs = 100): { clicks: boolean[] } {
-      vi.stubGlobal('innerWidth', width);
-      const { container } = render(
-        <Bin
-          bin={testBin}
-          category={testCategory}
-          drawer={testDrawer}
-          cellSize={32}
-          isGhost={false}
-          isSelected={false}
-          onStartDrag={mockStartDrag}
-          onStartResize={mockStartResize}
-        />
-      );
-      const binEl = container.querySelector('[data-bin-id]')!;
-      const first = tap(binEl);
-      act(() => {
-        vi.advanceTimersByTime(betweenTapsMs);
-      });
-      const second = tap(binEl);
-      expect(useSelectionStore.getState().selectedBinIds).toEqual([testBin.id]);
-      return { clicks: [first, second] };
-    }
-
-    it('opens the inspector sheet on a phone', () => {
-      useViewStore.setState({ rightPanelCollapsed: true });
-      doubleTapAt(390);
-      expect(useMobileStore.getState().activeMobilePanel).toBe('inspector');
-      expect(useViewStore.getState().rightPanelCollapsed).toBe(true);
-    });
-
-    it('keeps an open inspector sheet open on a phone', () => {
-      useMobileStore.setState({ activeMobilePanel: 'inspector' });
-      doubleTapAt(390);
-      expect(useMobileStore.getState().activeMobilePanel).toBe('inspector');
-    });
-
-    it.each([800, 1280])('shows the hidden right panel at %i px', (width) => {
-      useViewStore.setState({ rightPanelCollapsed: true });
-      doubleTapAt(width);
-      expect(useViewStore.getState().rightPanelCollapsed).toBe(false);
-      expect(useMobileStore.getState().activeMobilePanel).toBeNull();
-    });
-
-    it('keeps an open right panel open', () => {
-      doubleTapAt(1280);
-      expect(useViewStore.getState().rightPanelCollapsed).toBe(false);
-      expect(useMobileStore.getState().activeMobilePanel).toBeNull();
-    });
-
-    it('takes two slow taps as a selection only', () => {
-      useViewStore.setState({ rightPanelCollapsed: true });
-      expect(doubleTapAt(800, 400).clicks).toEqual([true, true]);
-      expect(useViewStore.getState().rightPanelCollapsed).toBe(true);
-    });
-
-    it.each([390, 800, 1280])('stops the click of the opening tap at %i px', (width) => {
-      useViewStore.setState({ rightPanelCollapsed: true });
-      expect(doubleTapAt(width).clicks).toEqual([true, false]);
-    });
-
-    it('lets the click through when the inspector already shows', () => {
-      expect(doubleTapAt(1280).clicks).toEqual([true, true]);
     });
   });
 

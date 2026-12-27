@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { useMobileStore, useViewStore } from '@/core/store';
 import { resetAllStores } from '@/test/testUtils';
 import { useOpenInspector } from './useOpenInspector';
@@ -39,6 +39,15 @@ describe('useOpenInspector', () => {
       expect(useViewStore.getState().rightPanelCollapsed).toBe(false);
     });
 
+    it.each([true, false])('leaves the history tab (panel hidden: %s)', (rightPanelCollapsed) => {
+      useViewStore.setState({ rightPanelCollapsed, rightPanelTab: 'history' });
+      expect(openInspector(false)).toBe(true);
+      expect(useViewStore.getState()).toMatchObject({
+        rightPanelCollapsed: false,
+        rightPanelTab: 'inspector',
+      });
+    });
+
     it('shows the panel beside a dock and keeps the collapse setting', () => {
       useViewStore.setState({ rightPanelCollapsed: true, rightPanelYielded: true });
       expect(openInspector(false)).toBe(true);
@@ -61,8 +70,8 @@ describe('useOpenInspector', () => {
       renders += 1;
       return useOpenInspector(false);
     });
-    useViewStore.setState({ rightPanelCollapsed: true });
-    result.current();
+    act(() => useViewStore.setState({ rightPanelCollapsed: true }));
+    act(() => void result.current());
     expect(useViewStore.getState().rightPanelCollapsed).toBe(false);
     expect(renders).toBe(1);
   });

@@ -1,10 +1,11 @@
 import { Suspense, useState } from 'react';
 import { batch } from '@/core/cqrs';
 import { useLayoutStore, useSelectionStore, useViewStore, useToastStore } from '@/core/store';
+import { inspectorHidden } from '@/core/store/view';
 import { useMutations } from '@/shared/contexts';
 import { useResponsive, useExpandToFit } from '@/shared/hooks';
 import { useContextMenu } from '@/shared/hooks/useContextMenu';
-import { rightPanelHidden, useOpenInspector } from '@/shared/hooks/useOpenInspector';
+import { useOpenInspector } from '@/shared/hooks/useOpenInspector';
 import { copySources } from '@/shared/utils/binCopy';
 import { getBinLocationContext, isBinLocked } from '@/shared/utils/binLocation';
 import { expandPairIds } from '@/shared/utils/binPairs';
@@ -58,7 +59,7 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   const { deleteBins, moveBinsToStaging, moveBinFromStaging, duplicateBin, updateBin } =
     useMutations();
   const setSelectedBins = useSelectionStore((state) => state.setSelectedBins);
-  const inspectorHidden = useViewStore(rightPanelHidden);
+  const isInspectorHidden = useViewStore(inspectorHidden);
   const addToast = useToastStore((state) => state.addToast);
   const { expandBins } = useExpandToFit();
 
@@ -136,8 +137,8 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
     onClose();
   };
 
-  // On desktop, only show Edit Properties when right panel is collapsed
-  const showEditOption = !isDesktop || inspectorHidden;
+  // On desktop, only show Edit Properties when the inspector does not show already
+  const showEditOption = !isDesktop || isInspectorHidden;
 
   const locationContext = getBinLocationContext(bin);
   const locked = isBinLocked(bin);

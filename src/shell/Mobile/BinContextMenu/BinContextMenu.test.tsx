@@ -193,6 +193,26 @@ describe('BinContextMenu', () => {
       expect(useMobileStore.getState().activeMobilePanel).toBeNull();
     });
 
+    it.each([
+      { width: TABLET, hidden: true },
+      { width: TABLET, hidden: false },
+      { width: DESKTOP, hidden: true },
+      { width: DESKTOP, hidden: false },
+    ])('leaves the history tab at $width px (panel hidden: $hidden)', ({ width, hidden }) => {
+      useViewStore.setState({ rightPanelCollapsed: hidden, rightPanelTab: 'history' });
+      editAt(width);
+      expect(useViewStore.getState()).toMatchObject({
+        rightPanelCollapsed: false,
+        rightPanelTab: 'inspector',
+      });
+    });
+
+    it('is not offered on a desktop when the inspector already shows', () => {
+      vi.stubGlobal('innerWidth', DESKTOP);
+      render(<BinContextMenu bin={createTestBin()} position={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+      expect(screen.queryByText('mobile.binMenu.editProperties')).not.toBeInTheDocument();
+    });
+
     it('keeps an open right panel open on a tablet', () => {
       editAt(TABLET);
       expect(useViewStore.getState().rightPanelCollapsed).toBe(false);
