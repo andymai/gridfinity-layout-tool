@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, SPACEMOUSE_SETTINGS_STORAGE_KEY } from './constants';
 import { useSpaceMouseStore } from './settingsStore';
 
@@ -108,5 +108,16 @@ describe('useSpaceMouseStore', () => {
     // Passing null clears it.
     useSpaceMouseStore.getState().setConnection('idle', null);
     expect(useSpaceMouseStore.getState().deviceName).toBeNull();
+  });
+
+  it('tracks the connection while the browser cannot save the settings', () => {
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+
+    expect(() => useSpaceMouseStore.getState().setConnection('connecting')).not.toThrow();
+
+    full.mockRestore();
+    expect(useSpaceMouseStore.getState().status).toBe('connecting');
   });
 });

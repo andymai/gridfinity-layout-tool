@@ -49,6 +49,18 @@ const noopStorage = {
   removeItem: () => undefined,
 };
 
+const settingsStorage = {
+  getItem: (name: string) => localStorage.getItem(name),
+  setItem: (name: string, value: string) => {
+    try {
+      localStorage.setItem(name, value);
+    } catch {
+      /* private mode / quota: the settings live for this page only */
+    }
+  },
+  removeItem: (name: string) => localStorage.removeItem(name),
+};
+
 export const useSpaceMouseStore = create<SpaceMouseState>()(
   persist(
     (set) => ({
@@ -78,7 +90,7 @@ export const useSpaceMouseStore = create<SpaceMouseState>()(
     {
       name: SPACEMOUSE_SETTINGS_STORAGE_KEY,
       storage: createJSONStorage(() =>
-        typeof localStorage !== 'undefined' ? localStorage : noopStorage
+        typeof localStorage !== 'undefined' ? settingsStorage : noopStorage
       ),
       // Connection state is per-session; only the opt-in and tuning are durable.
       partialize: (s) => ({ enabled: s.enabled, settings: s.settings }),
