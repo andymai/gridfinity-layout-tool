@@ -189,7 +189,7 @@ function publish(issue: number, config: FactoryConfig): void {
       finish(
         issue,
         LABEL.noise,
-        `I close this error as noise, because no change to the app can stop it.\n\n${result.reason}`
+        `I close this error report, because it shows no fault that a change to the app can fix.\n\n${result.reason}`
       );
       note(`Closed #${issue} as noise.`);
       return;
