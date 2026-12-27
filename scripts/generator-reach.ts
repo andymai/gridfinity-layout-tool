@@ -12,10 +12,8 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
 import { join, posix } from 'node:path';
 
-const SELF = 'scripts/generator-reach.ts';
 const EN_JSON = 'src/i18n/locales/en.json';
 const EN_JSON_MAKER = 'scripts/build-en-locale.ts';
-const CONFIG = 'vitest.config.ts';
 
 // generator-reach.test.ts fails when these three differ from vitest.config.ts.
 export const TESTS = 'src/features/generation/worker/generators/**/*.test.ts';
@@ -28,9 +26,9 @@ export const ALIASES: Readonly<Record<string, string>> = {
   'virtual:pwa-register/react': 'src/test/mocks/pwa-register.ts',
 };
 
-// Any other file runs the tests: a font, a snapshot, a config, a new folder.
+// Any other file runs the tests: a font, a snapshot, a config, a new folder, this script.
 const CAN_BE_OUT_OF_REACH =
-  /^(?!.*__mocks__\/)(?:(?:src|api|scripts|e2e|apps\/docs)\/.+\.(?:tsx?|md)|(?:docs|content|\.claude|skills)\/.+\.md|[^/]+\.md)$/;
+  /^(?!.*__mocks__\/|scripts\/generator-reach\.ts$)(?:(?:src|api|scripts|e2e|apps\/docs)\/.+\.(?:tsx?|md)|(?:docs|content|\.claude|skills)\/.+\.md|[^/]+\.md)$/;
 
 const CODE = /\.[cm]?[jt]sx?$/;
 const EXTENSIONS = ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'];
@@ -45,6 +43,7 @@ const CANNOT_FOLLOW =
 // `${__dirname}/` ends a text too, so that the path behind it counts.
 const QUOTE = /['"`\n]|\$\{[^{}]*\}\//;
 const NEXT_PART = /['"`]\s*,\s*['"`]/g;
+const TEST_CODE = /\.test\.ts$|^src\/test\/|\/__kernel-tests__\//;
 const READS_DISK =
   /['"](?:node:)?fs(?:\/promises)?['"]|\b__dirname\b|\bimport\.meta\.(?:dirname|filename|url|glob)\b|\bprocess\.cwd\b/;
 
@@ -95,7 +94,7 @@ export function reach(root: string): ReadonlySet<string> {
 
   const queue = [...files].filter((file) => posix.matchesGlob(file, TESTS));
   if (queue.length === 0) throw new Error(`No test matches ${TESTS}`);
-  queue.push(SETUP, CONFIG, EN_JSON_MAKER);
+  queue.push(SETUP, 'vitest.config.ts', EN_JSON_MAKER);
 
   const traced = new Set<string>();
   const named = new Set<string>();
@@ -122,7 +121,7 @@ export function reach(root: string): ReadonlySet<string> {
 
     // Code in the root folder is config: its strings are settings, and no test reads them.
     const isConfig = !file.includes('/');
-    const readsDisk = file.startsWith('src/') && READS_DISK.test(code);
+    const readsDisk = file.startsWith('src/') && (TEST_CODE.test(file) || READS_DISK.test(code));
     // The second text turns `'..', 'fonts'` into `'../fonts'`, so a path can come in parts.
     const parts = code.split(QUOTE).filter((text) => text !== '..');
     const paths = code.replace(NEXT_PART, '/').split(QUOTE);
@@ -157,7 +156,7 @@ export function reasonToRun(root: string, base?: string): string | null {
     const [status, file = ''] = fields.slice(i, i + 2);
     const name = JSON.stringify(file);
     if (status !== 'A' && status !== 'M') return `${name} has the git status ${status}`;
-    if (file === SELF || !CAN_BE_OUT_OF_REACH.test(file)) return `${name} can change any test`;
+    if (!CAN_BE_OUT_OF_REACH.test(file)) return `${name} can change any test`;
     changed.push(file);
   }
   if (changed.length === 0) return 'the diff names no file';

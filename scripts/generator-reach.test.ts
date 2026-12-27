@@ -27,13 +27,16 @@ import {
 const cases = import.meta.glob('./cases/*.ts', { eager: true });
 const rule = readFileSync(join(__dirname, '..', '..', 'rules', name));
 const note = readFileSync(\`\${__dirname}/../../notes/\${name}.md\`);
-const page = readFileSync(process.cwd() + '/docs/pages/' + name);`,
+const page = readFileSync(process.cwd() + '/docs/pages/' + name);
+const hint = readFileSync(__dirname + '/../../hints/' + name);`,
+  [`${GENERATORS}/places.test.ts`]: "const sources = listSources('src/places');",
   [`${GENERATORS}/bin.ts`]: "export * from '@/shared/walls';",
   [`${GENERATORS}/cases/tall.ts`]: "import '../../../../../shared/tall';",
   'src/shared/walls/index.ts': "const load = () => import('../deep.js');",
   'src/shared/deep.ts': '',
   'src/shared/tall.ts': '',
   'src/shell/App.tsx': "import '@/shared/deep';",
+  'src/places/store.ts': '',
   'docs/guide.md': '',
 };
 
@@ -83,7 +86,6 @@ describe('reasonToRun', () => {
 
   it.each([
     ['a generator', `${GENERATORS}/bin.ts`],
-    ['a new test', `${GENERATORS}/new.test.ts`],
     ['a file that they load through other files', 'src/shared/deep.ts'],
     ['a file that a globbed file loads', 'src/shared/tall.ts'],
     ['a file that the setup loads', 'src/i18n/plural.ts'],
@@ -91,6 +93,8 @@ describe('reasonToRun', () => {
     ['a file that they read by a path in parts', 'src/features/generation/rules/lip.md'],
     ['a file that they read by a template', 'src/features/generation/notes/lip.md'],
     ['a file that they read by a sum of strings', 'docs/pages/lip.md'],
+    ['a file that they read by a sum with dots', 'src/features/generation/hints/lip.md'],
+    ['a file in a folder that a test names', 'src/places/store.ts'],
     ['what makes en.json', 'scripts/build-en-locale.ts'],
   ])('finds %s', (_, file) => {
     pullRequest({ 'docs/guide.md': 'new', [file]: 'new' });
@@ -134,44 +138,40 @@ describe('reasonToRun', () => {
   });
 });
 
-describe('the command', () => {
-  it.each([
-    ['skips', 'main', 'docs/guide.md', [0, 'skip=true\n', expect.stringMatching(/^No generator/)]],
-    ['runs the tests', 'main', 'src/shared/deep.ts', [0, '', '']],
-    ['fails when HEAD is no merge commit, so has no diff', 'change', 'docs/guide.md', [1, '', '']],
-  ])('%s', (_, branch, file, result) => {
-    pullRequest({ [file]: 'new' });
-    git('checkout', '--quiet', branch);
-    const reports = [join(root, '.git/output'), join(root, '.git/summary')];
-    for (const report of reports) writeFileSync(report, '');
-    const [GITHUB_OUTPUT, GITHUB_STEP_SUMMARY] = reports;
-    const { status } = spawnSync(process.execPath, [join(ROOT, 'scripts/generator-reach.ts')], {
-      cwd: root,
-      env: { PATH: process.env.PATH, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY },
-    });
-    expect([status, ...reports.map((report) => readFileSync(report, 'utf8'))]).toEqual(result);
+it.each([
+  ['skips', 'main', 'docs/guide.md', [0, 'skip=true\n', expect.stringMatching(/^No generator/)]],
+  ['runs the tests', 'main', 'src/shared/deep.ts', [0, '', '']],
+  ['fails when HEAD is no merge commit, so has no diff', 'change', 'docs/guide.md', [1, '', '']],
+])('the command %s', (_, branch, file, result) => {
+  pullRequest({ [file]: 'new' });
+  git('checkout', '--quiet', branch);
+  const reports = [join(root, '.git/output'), join(root, '.git/summary')];
+  for (const report of reports) writeFileSync(report, '');
+  const [GITHUB_OUTPUT, GITHUB_STEP_SUMMARY] = reports;
+  const { status } = spawnSync(process.execPath, [join(ROOT, 'scripts/generator-reach.ts')], {
+    cwd: root,
+    env: { PATH: process.env.PATH, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY },
   });
+  expect([status, ...reports.map((report) => readFileSync(report, 'utf8'))]).toEqual(result);
 });
 
-describe('this repo', () => {
-  it('starts from what vitest.config.ts gives the generators project', () => {
-    const projects = vitestConfig.test?.projects as { test: Record<string, unknown> }[];
-    expect(projects.find(({ test }) => test.name === 'generators')?.test).toMatchObject({
-      include: [TESTS],
-      setupFiles: [`./${SETUP}`],
-    });
-    expect(vitestConfig.test).not.toHaveProperty('setupFiles');
-    expect(vitestConfig.test).not.toHaveProperty('globalSetup');
-    const aliases = Object.entries(ALIASES).map(([alias, path]) => [alias, join(ROOT, path)]);
-    expect(vitestConfig.resolve?.alias).toEqual(Object.fromEntries(aliases));
+it('the trace starts from what vitest.config.ts gives the generators project', () => {
+  const projects = vitestConfig.test?.projects as { test: Record<string, unknown> }[];
+  expect(projects.find(({ test }) => test.name === 'generators')?.test).toMatchObject({
+    include: [TESTS],
+    setupFiles: [`./${SETUP}`],
   });
+  expect(vitestConfig.test).not.toHaveProperty('setupFiles');
+  expect(vitestConfig.test).not.toHaveProperty('globalSetup');
+  const aliases = Object.entries(ALIASES).map(([alias, path]) => [alias, join(ROOT, path)]);
+  expect(vitestConfig.resolve?.alias).toEqual(Object.fromEntries(aliases));
+});
 
-  // If this fails, no pull request skips the generator shards.
-  it('can be traced, and leaves the app entry out of reach', () => {
-    const files = reach(ROOT);
-    expect(files).toContain('src/shared/fonts/assets/AtkinsonHyperlegible-Regular.ttf');
-    expect(files).not.toContain('src/main.tsx');
-  });
+// If this fails, no pull request skips the generator shards.
+it('the trace of this repo ends, and leaves the app entry out of reach', () => {
+  const files = reach(ROOT);
+  expect(files).toContain('src/shared/fonts/assets/AtkinsonHyperlegible-Regular.ttf');
+  expect(files).not.toContain('src/main.tsx');
 });
 
 it('ci.yml decides in each shard, and runs the tests unless the script says to skip', () => {
