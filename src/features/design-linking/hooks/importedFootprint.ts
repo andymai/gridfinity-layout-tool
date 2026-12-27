@@ -28,6 +28,7 @@ import {
   resizesIn,
   sizeAcross,
   standsTurned,
+  turnedSize,
 } from '../domain';
 import type { Footprints } from '../domain/syncOperations';
 import type { ResizeNotice } from '../domain/resizeWarnings';
@@ -216,9 +217,12 @@ export function importedResizer({ t, addToast, updateBin }: ResizerDeps): {
       const was = footprintOf(previousDimensions, turned);
       standsOn.set(binId, asked);
       // Another bin can have changed the other side in this run, or the design has it from
-      // before a resize that waited for the listener.
-      if (resized !== event || resized.heldFrom)
-        return footprintOf(onTopOf(now, was, asked), false);
+      // before a resize that waited for the listener. Within the limits of the design, two
+      // sizes of the bin can be the same, so the bin's own sizes show what changed.
+      if (resized !== event || resized.heldFrom) {
+        const inAxes = (size: Footprint): Footprint => (turned ? turnedSize(size) : size);
+        return footprintOf(onTopOf(now, inAxes(previousDimensions), inAxes(newDimensions)), false);
+      }
       // A side that the design got since stays. Without one, the bin can have a size of its own.
       const side = (of: keyof Footprint): number =>
         asked[of] === was[of] && now[of] !== shown[of] ? now[of] : asked[of];
