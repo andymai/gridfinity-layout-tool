@@ -1,0 +1,55 @@
+src/features/bin-designer/components/panel/CutoutsSection/CutoutDepthControl.test.tsx
+  s_9f2edb2d0bf0ec::t_5611396024038b 78-82
+src/features/bin-designer/components/panel/CutoutsSection/CutoutDepthControl.tsx
+  s_9f2edb2d0bf0ec::t_c73bee3804d4ab 25,68
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_bcf8548eff3923::t_fb3aa43cb84618 1854-1855,1862
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.trapezoidCutouts.test.ts.snap
+  s_9f2edb2d0bf0ec::t_57e01ef2546278 17
+src/features/generation/worker/generators/scenarios/cutoutDepthModes.ts
+  s_37d1e98be2413d::t_b4767023bd54bf 41-62,178-189
+src/shared/utils/cutoutDepth.test.ts
+  s_9f2edb2d0bf0ec::t_9ca7ef82451b8d 104-107,128-129,143-145
+src/shared/utils/cutoutDepth.ts
+  s_dceabde8cd345f::t_db5e35f6ea97f6 95-97,102,163-167,175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8acb15a0e15b424ceb7712247229ac0852b07aad",
+  "prompts": {},
+  "sessions": {
+    "s_37d1e98be2413d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9f2edb2d0bf0ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6559678c-7dcd-4384-b576-0f2788a3af65",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_dceabde8cd345f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c5e87eb-0669-417a-902f-861dcaae8794",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
