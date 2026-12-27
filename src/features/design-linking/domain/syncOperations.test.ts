@@ -3,6 +3,8 @@ import {
   extractBinDimensions,
   extractDesignDimensions,
   createBinSyncUpdate,
+  onTopOf,
+  standsTurned,
   partitionSyncableByLock,
   formatDimensions,
 } from './syncOperations';
@@ -179,5 +181,34 @@ describe('syncOperations', () => {
       expect(result.syncable).toHaveLength(2);
       expect(result.locked).toHaveLength(0);
     });
+  });
+});
+
+describe('onTopOf', () => {
+  const from = { width: 3, depth: 1, height: 3 };
+  const now = { width: 4, depth: 1, height: 5 };
+
+  it('keeps what the other resize did to the sides that this one leaves alone', () => {
+    expect(onTopOf(now, from, { ...from, depth: 2 })).toEqual({ width: 4, depth: 2, height: 5 });
+  });
+
+  it('takes its own size for a side that both change', () => {
+    expect(onTopOf(now, from, { ...from, width: 6 })).toEqual({ width: 6, depth: 1, height: 5 });
+  });
+});
+
+describe('standsTurned', () => {
+  const now = { width: 4, depth: 1 };
+  const upright = { width: 3, depth: 1 };
+  const across = { width: 1, depth: 3 };
+
+  it.each([
+    { name: 'a turn of the size now', placed: { width: 1, depth: 4 }, had: [], turned: true },
+    { name: 'a size that nobody knows', placed: across, had: [], turned: false },
+    { name: 'a turn of an earlier size', placed: across, had: [upright], turned: true },
+    { name: 'an earlier size as designed', placed: upright, had: [upright], turned: false },
+    { name: 'the newest of two fits', placed: across, had: [across, upright], turned: false },
+  ])('reads $name', ({ placed, had, turned }) => {
+    expect(standsTurned(placed, [now, ...had])).toBe(turned);
   });
 });

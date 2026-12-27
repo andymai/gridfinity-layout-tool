@@ -29,6 +29,7 @@ import { expandPairIds } from '@/shared/utils/binPairs';
 import { planLayerMove } from '@/shared/utils/layerMove';
 import { turnBin } from '@/shared/utils/turnBin';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
+import { emitLinkedBinResize } from '@/shared/events/linkedBinResize';
 import type { GridUnits, HeightUnits, BinItem, LayerId, ValidationReason } from '@/core/types';
 import {
   layerId as toLayerId,
@@ -37,12 +38,11 @@ import {
   HEIGHT_UNIT_STEP,
 } from '@/core/types';
 import { useTranslation } from '@/i18n';
-import {
-  emitLinkedBinResize,
-  type BinConstraints,
-  type BinField,
-  type ConfirmDeleteState,
-  type UseBinInspectorReturn,
+import type {
+  BinConstraints,
+  BinField,
+  ConfirmDeleteState,
+  UseBinInspectorReturn,
 } from './binInspectorTypes';
 import { useBinInspectorMultiActions } from './useBinInspectorMultiActions';
 

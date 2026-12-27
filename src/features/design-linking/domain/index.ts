@@ -17,6 +17,10 @@ export {
 
 // Sync operations and transformations
 export {
+  acrossTurn,
+  standsTurned,
+  onTopOf,
+  turnedSize,
   extractBinDimensions,
   extractDesignDimensions,
   createBinSyncUpdate,
