@@ -11,6 +11,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createSyncRedis } from '../../_lib/testing/syncRedis.js';
+import { logger } from '../../_lib/logger.js';
 
 const blobStore = new Map<string, unknown>();
 
@@ -464,6 +465,31 @@ describe('PUT — LWW + tombstone', () => {
       res as unknown as VercelResponse
     );
     expect(res._status).toBe(400);
+  });
+
+  it.each([
+    ['a bad layer', { layers: [{ id: 'layer-1' }] }, 'layers'],
+    ['a bad bin', { bins: [{ id: 'bin-1' }] }, 'bins'],
+    ['a bad category', { categories: [{ id: 'cat-1' }] }, 'categories'],
+    ['a drawer out of range', { drawer: { width: 500, depth: 5, height: 3 } }, 'drawer'],
+    ['two missing fields', { version: '', name: '' }, 'version,name'],
+  ])('logs which part of the layout it rejected for %s', async (_label, change, field) => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    const { default: handler } = await import('./[id]');
+    const res = makeRes();
+    await handler(
+      makeReq({
+        method: 'PUT',
+        body: { layout: { ...VALID_LAYOUT, ...change }, modifiedAt: 1000 },
+      }),
+      res as unknown as VercelResponse
+    );
+    expect(res._status).toBe(400);
+    expect(warn).toHaveBeenCalledWith(
+      'sync/layouts rejected the payload',
+      expect.objectContaining({ field })
+    );
+    warn.mockRestore();
   });
 });
 
