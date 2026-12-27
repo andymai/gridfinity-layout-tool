@@ -7,6 +7,7 @@ questions:
   - 'Can my parts boxes nest in a tower with no lids at all?'
 sources:
   - src/features/bin-designer/types/lid.ts
+  - src/features/bin-designer/types/lidBase.ts
   - src/features/bin-designer/components/panel/LidSection/
   - src/shared/utils/lidCompatibility.ts
   - src/features/generation/worker/generators/lidBuilder.ts

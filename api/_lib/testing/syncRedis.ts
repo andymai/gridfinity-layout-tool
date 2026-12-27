@@ -74,6 +74,13 @@ export function createSyncRedis() {
       Promise.resolve(fields.map((one) => hget(key, one)))
     ),
     hgetall: vi.fn((key: string) => Promise.resolve(Object.fromEntries(hashes.get(key) ?? []))),
+    hdel: vi.fn((key: string, field: string) => {
+      const removed = hashes.get(key)?.delete(field) === true;
+      if (hashes.get(key)?.size === 0) hashes.delete(key);
+      return Promise.resolve(removed ? 1 : 0);
+    }),
+    del: vi.fn((key: string) => Promise.resolve(store.delete(key) || hashes.delete(key) ? 1 : 0)),
+    exists: vi.fn((key: string) => Promise.resolve(store.has(key) || hashes.has(key) ? 1 : 0)),
     pipeline: vi.fn(pipeline),
   };
 }

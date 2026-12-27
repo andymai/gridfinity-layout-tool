@@ -30,7 +30,7 @@ import {
 import { clearAllTagAppearances } from '@/features/bin-designer/store/tagAppearance';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { normalizeTags } from '@/features/bin-designer/utils/tags';
-import { syncPersistError } from '@/core/sync/adapters/persistError';
+import { readableOrNull, syncPersistError } from '@/core/sync/adapters/persistError';
 import { DESIGN_SCHEMA_VERSION } from '@/core/sync/payloadKey';
 import { holderMeshHashes, inlineHolderMeshes } from '@/shared/generation/meshRefs';
 import {
@@ -266,6 +266,12 @@ function toItem(d: SavedDesign): SyncableItem<DesignSyncPayload> {
   return { id: d.id, payload: buildPayload(d), modifiedAt: toMs(d.updatedAt) };
 }
 
+/** Null for a design that the account cannot hold, too. */
+async function readDesign(id: string): Promise<SavedDesign | null> {
+  const design = readableOrNull('loadDesign', id, await loadDesign(designId(id)));
+  return design && isSyncableDesign(design) ? design : null;
+}
+
 /**
  * The design with its meshes inline (only those naming a hash in `only`, when
  * given). Non-syncable kinds answer null, which makes the engine drop the
@@ -277,9 +283,9 @@ async function inlineDesign(
   id: string,
   only?: ReadonlySet<string>
 ): Promise<SyncableItem<DesignSyncPayload> | null> {
-  const result = await loadDesign(designId(id));
-  if (!isOk(result) || !isSyncableDesign(result.value)) return null;
-  const inline = await inlineHolderMeshes(result.value, only);
+  const design = await readDesign(id);
+  if (!design) return null;
+  const inline = await inlineHolderMeshes(design, only);
   if (!isOk(inline)) {
     missingMeshPushes.skip(inline.error.hash, id);
     return null;
@@ -302,11 +308,11 @@ export const designAdapter: DesignAdapter = {
 
   async preparePush(id: string): Promise<PushPlan<DesignSyncPayload>> {
     const session = meshCloudSession();
-    const result = await loadDesign(designId(id));
-    if (!isOk(result) || !isSyncableDesign(result.value)) return { status: 'skip' };
+    const design = await readDesign(id);
+    if (!design) return { status: 'skip' };
     return planMeshPush(
-      toItem(result.value),
-      result.value,
+      toItem(design),
+      design,
       (only) => inlineDesign(id, only),
       missingMeshPushes,
       session

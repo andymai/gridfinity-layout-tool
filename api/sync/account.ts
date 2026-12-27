@@ -2,7 +2,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
 import { ErrorCode, sendError, serverError } from '../_lib/shared.js';
 import { logger } from '../_lib/logger.js';
-import { clearSessionCookie } from '../_lib/cookies.js';
+import { endAccountSessions, markAccountDeletion } from '../_lib/accountDeletion.js';
+import { clearSessionCookie, readSessionCookie } from '../_lib/cookies.js';
 import { beforeDeadline, deleteBlobs, fewAtOnce, listBlobPaths } from '../_lib/blobStore.js';
 import {
   legacyTombstoneSweptAtKey,
@@ -18,7 +19,6 @@ import {
   communityPublishedKey,
   communityReportedKey,
   communityReportsKey,
-  sessionKey,
   SYNC_ITEM_KINDS,
   syncItemBlobPath,
   userIndexKey,
@@ -27,7 +27,6 @@ import {
   userMeshUsageKey,
   userProfileKey,
   userProposalsKey,
-  userSessionsKey,
   userTombstoneSweepKey,
 } from '../_lib/redisKeys.js';
 import { releaseAllAccountMeshes } from '../_lib/meshIndex.js';
@@ -61,8 +60,10 @@ const FILES_DEADLINE_MS = 40_000;
  *
  * Hard-delete the signed-in user's account. The cascade order matters:
  *
- *   1. Sessions   : DEL session:{token} for every token in the user's set
- *                   (so other tabs/devices flip to anonymous on next sync)
+ *   1. Sessions   : mark the account as deleted, then DEL session:{token} for every
+ *                   token in the user's set and for the one of this request (so other
+ *                   tabs/devices flip to anonymous on next sync). A request that is
+ *                   under way reads the mark after its writes and takes them back.
  *   2. Blobs      : del() every synced item of each kind, then whatever is left
  *                   under users/{userId}/
  *   3. Community  : delete each published design (thumbnail/mesh blobs, then the
@@ -72,9 +73,9 @@ const FILES_DEADLINE_MS = 40_000;
  *                   un-like everything in the reverse liked set, un-report
  *                   everything in the reverse reported set
  *   3c. Meshes    : leave every stored mesh file's holder set
- *   4. KV keys    : drop indexes, profile, sessions set, indexUpdatedAt,
+ *   4. KV keys    : drop indexes, profile, indexUpdatedAt,
  *                   tombstone sweeps, held meshes, liked/published/reported
- *                   sets, author set
+ *                   sets, author set. Then end the sessions that began meanwhile
  *   4b. Assistants: end every OAuth grant, so each connected assistant loses access,
  *                   and drop the copies kept before the writes of assistants
  *   5. Cookie     : clear the session cookie on the responding device, unless the body
@@ -115,10 +116,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const deadline = AbortSignal.timeout(FILES_DEADLINE_MS);
   try {
     // 1. Cascade-delete every active session for this user.
-    const tokens = await redis.smembers(userSessionsKey(userId));
-    if (tokens.length > 0) {
-      await redis.del(...tokens.map((t) => sessionKey(t)));
-    }
+    await markAccountDeletion(redis, userId);
+    await endAccountSessions(redis, userId, readSessionCookie(req));
     // An error in a later step must not leave an assistant with access.
     await revokeAllGrants(redis, userId);
 
@@ -223,7 +222,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       ...SYNC_ITEM_KINDS.map((kind) => userIndexKey(userId, kind)),
       userIndexUpdatedAtKey(userId),
       userProfileKey(userId),
-      userSessionsKey(userId),
       legacyTombstoneSweptAtKey(userId),
       ...SYNC_ITEM_KINDS.map((kind) => userTombstoneSweepKey(userId, kind)),
       userMeshesKey(userId),
@@ -236,6 +234,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       ...(prints.purged ? [communityPrintedKey(userId)] : []),
       ...(designsLeft > 0 || authorPublicId === null ? [] : [communityAuthorKey(authorPublicId)])
     );
+
+    // The profile of a sign-in that came since step 1 is gone now.
+    await endAccountSessions(redis, userId, null);
 
     // 4b. This must stay after step 4: a pending authorization code makes a grant only
     //     while the profile exists, so no grant comes into being behind this.

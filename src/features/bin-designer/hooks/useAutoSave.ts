@@ -24,6 +24,10 @@ import {
   takeUnsavedEdit,
   trackDesignWrite,
 } from './designSaveGate';
+import {
+  refreshOpenDesignSaveState,
+  registerOpenDesignStoredCheck,
+} from '@/features/bin-designer/hooks/openDesignSaveState';
 import { designId as toDesignId } from '@/core/types';
 import type { BinParams, ExportFileNameConfig, GenerationStatus } from '../types';
 
@@ -173,6 +177,7 @@ export function useAutoSave(): void {
           if (writeSession === session.current.id) {
             lastSavedParams.current = paramsToSave;
             lastSavedConfig.current = configToSave;
+            refreshOpenDesignSaveState();
           }
           return 'gone';
         }
@@ -192,6 +197,7 @@ export function useAutoSave(): void {
           lastSavedConfig.current = configToSave;
           // Track active design for session restoration
           setActiveDesignId(result.value.id);
+          refreshOpenDesignSaveState();
         }
         // Sync lightweight ref to registry for Layout Planner
         registerDesign(result.value);
@@ -362,6 +368,23 @@ export function useAutoSave(): void {
     };
   }, [itemKind, params, exportFileNameConfig, currentDesignId, performSave, flushUnsaved]);
 
+  useEffect(
+    () =>
+      registerOpenDesignStoredCheck(() => {
+        const state = useDesignerStore.getState();
+        if (!state.currentDesignId || state.itemKind !== 'bin') return true;
+        return (
+          lastSavedParams.current === state.params &&
+          lastSavedConfig.current === state.exportFileNameConfig
+        );
+      }),
+    []
+  );
+
+  useEffect(() => {
+    refreshOpenDesignSaveState();
+  }, [itemKind, params, exportFileNameConfig, currentDesignId]);
+
   // Leaving the designer (route change) unmounts this hook, which aborts both
   // the debounce and any save still waiting on generation — a window of up to
   // ~6s in which the user's last edits were silently dropped while the
@@ -392,6 +415,7 @@ export function useAutoSave(): void {
           // A closing flush can fail after this designer opened on its edit.
           if (takesHeldEdit(id, state.params, state.exportFileNameConfig)) {
             lastSavedParams.current = null;
+            refreshOpenDesignSaveState();
           }
           void flushUnsaved(state.params, state.exportFileNameConfig, id, session.current.id);
         }
