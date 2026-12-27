@@ -1,0 +1,25 @@
+.github/workflows/factory-intake.yml
+  s_bcf8548eff3923::t_464d6bc2e8c30a 67
+scripts/factory/workflows.test.ts
+  s_bcf8548eff3923::t_464d6bc2e8c30a 394
+scripts/factory/queue.core.test.ts
+  s_bcf8548eff3923::t_01dbed7122b8b2 579,593
+scripts/factory/queue.core.ts
+  s_bcf8548eff3923::t_27534410553ed7 509,512
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "25cb8bb772f22308e6983b143ce87c25ad298df9",
+  "prompts": {},
+  "sessions": {
+    "s_bcf8548eff3923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31ae82de-5645-411f-a202-568d3b7bba7a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
