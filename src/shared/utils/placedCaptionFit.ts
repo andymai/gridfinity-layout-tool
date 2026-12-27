@@ -61,7 +61,8 @@ async function tabHosts(params: BinParams): Promise<CaptionHosts> {
 /**
  * The test of a layout label against the design's one blank caption: true when at
  * least one tab or plate prints it. Null when there is nothing to test against: no
- * such caption, no tab or plate for it, or a font that did not load.
+ * such caption, or no tab or plate for it. Rejects when the font did not load, and
+ * the next call loads it again.
  */
 export async function loadCaptionFit(
   params: BinParams,
@@ -76,7 +77,8 @@ export async function loadCaptionFit(
     import('./typePlan'),
     import('@/shared/fonts/typeFontRegistry'),
   ]);
-  const measurer = await loadTypeMeasurer(resolveEffectiveFont(style.font, style.mode));
-  if (measurer === null) return null;
+  const font = resolveEffectiveFont(style.font, style.mode);
+  const measurer = await loadTypeMeasurer(font);
+  if (measurer === null) throw new Error(`The font ${font} did not load`);
   return (text) => boxes.some((host) => planTypeBlock({ text, style, host }, measurer) !== null);
 }

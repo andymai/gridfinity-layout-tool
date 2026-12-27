@@ -73,7 +73,7 @@ export function LabelListEditor({ plans, measurer }: LabelListEditorProps) {
         </div>
       </div>
 
-      {unsaved && entries.length > 0 && (
+      {unsaved && (
         <p role="status" className="text-xs text-warning">
           {t('labels.unsaved')}
         </p>

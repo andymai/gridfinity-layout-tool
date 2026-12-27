@@ -83,6 +83,16 @@ const noopStorage = {
   removeItem: () => undefined,
 };
 
+function hasStorage(): boolean {
+  try {
+    return typeof localStorage !== 'undefined';
+  } catch {
+    // A browser that blocks storage throws here. Its saves then fail, and the
+    // labels page tells the person.
+    return true;
+  }
+}
+
 const labelStorage = {
   getItem: (name: string) => localStorage.getItem(name),
   setItem: (name: string, value: string) => {
@@ -139,9 +149,7 @@ export const useLabelListStore = create<LabelListState>()(
     }),
     {
       name: LABEL_LIST_STORAGE_KEY,
-      storage: createJSONStorage(() =>
-        typeof localStorage !== 'undefined' ? labelStorage : noopStorage
-      ),
+      storage: createJSONStorage(() => (hasStorage() ? labelStorage : noopStorage)),
       partialize: (state) => ({
         entries: state.entries,
         printerId: state.printerId,

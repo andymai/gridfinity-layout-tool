@@ -116,4 +116,17 @@ describe('LabelListEditor', () => {
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
+
+  it('warns when the browser cannot save that the last label is gone', async () => {
+    useLabelListStore.getState().addEntries([{ name: 'Nuts', detail: '' }]);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    render(<LabelListEditor plans={new Map()} measurer={null} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove label' }));
+
+    expect(useLabelListStore.getState().entries).toEqual([]);
+    expect(screen.getByRole('status')).toHaveTextContent("This browser can't save the list.");
+  });
 });

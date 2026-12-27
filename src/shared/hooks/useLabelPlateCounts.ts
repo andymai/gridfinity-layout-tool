@@ -82,20 +82,26 @@ interface LabelRequest {
 // load.
 interface CacheEntry {
   readonly updatedAt: string;
-  readonly infos: Map<string, DesignLabelInfo>;
+  readonly infos: Map<string, CachedInfo>;
+}
+
+interface CachedInfo {
+  readonly info: DesignLabelInfo;
+  /** False until the label fit is known, so the next request loads a failed font again. */
+  readonly isComplete: boolean;
 }
 const labelInfoCache = new Map<DesignId, CacheEntry>();
 const inFlight = new Map<string, Set<() => void>>();
 
-function cachedInfo({ id, updatedAt }: LabelRequest, key: string): DesignLabelInfo | undefined {
+function cachedInfo({ id, updatedAt }: LabelRequest, key: string): CachedInfo | undefined {
   const entry = labelInfoCache.get(id);
   return entry?.updatedAt === updatedAt ? entry.infos.get(key) : undefined;
 }
 
-function cacheInfo({ id, updatedAt }: LabelRequest, key: string, info: DesignLabelInfo): void {
+function cacheInfo({ id, updatedAt }: LabelRequest, key: string, cached: CachedInfo): void {
   const entry = labelInfoCache.get(id);
-  if (entry?.updatedAt === updatedAt) entry.infos.set(key, info);
-  else labelInfoCache.set(id, { updatedAt, infos: new Map([[key, info]]) });
+  if (entry?.updatedAt === updatedAt) entry.infos.set(key, cached);
+  else labelInfoCache.set(id, { updatedAt, infos: new Map([[key, cached]]) });
 }
 
 /** Reset module state. @internal — for tests only. */
@@ -122,27 +128,24 @@ function printedLabelTexts(
     : (params.compartments.compartmentTexts ?? []);
 }
 
-async function computeLabelInfo(
-  design: SavedDesign,
-  { bin, layout, nozzleSizeMm, isLabelled }: LabelRequest
-): Promise<DesignLabelInfo> {
-  if (!design.params) return INERT_INFO;
+/** The design as it is built at the bin's place, or null when it is not built there. */
+function placedParams(design: SavedDesign, { bin, layout }: LabelRequest): BinParams | null {
+  if (!design.params) return null;
   // Without the label, as bins with different labels share this entry.
   const { params } = placedBinExport({ ...bin, label: '' }, design.params, layout);
-  if (placedBuildProblem(params) !== null) return INERT_INFO;
+  return placedBuildProblem(params) === null ? params : null;
+}
+
+function computeLabelInfo(params: BinParams, nozzleSizeMm: number): DesignLabelInfo {
   const planned = designLabelPlates(params, nozzleSizeMm);
   const tabsWithoutText =
     params.label.enabled && !printedLabelTexts(params, planned).some((t) => t.trim() !== '');
   const plateSet =
     planned.length === 0 ? null : { perBin: planned.length, widthsU: planned.map((p) => p.widthU) };
-  const binLabelFits = isLabelled
-    ? await loadCaptionFit(params, nozzleSizeMm).catch(() => null)
-    : null;
   return {
     plateSet,
     tabsWithoutText,
     blankCaptionTakesBinLabel: blankCaptionSlot(params, nozzleSizeMm) !== null,
-    ...(binLabelFits ? { binLabelFits } : {}),
   };
 }
 
@@ -156,11 +159,31 @@ function enqueueLoad(request: LabelRequest, key: string, onSettled: () => void):
   inFlight.set(key, settled);
   void loadDesign(request.id)
     .then(async (result) => {
-      const info = isOk(result) ? await computeLabelInfo(result.value, request) : INERT_INFO;
-      cacheInfo(request, key, info);
+      const params = isOk(result) ? placedParams(result.value, request) : null;
+      if (params === null) {
+        cacheInfo(request, key, { info: INERT_INFO, isComplete: true });
+        return;
+      }
+      const info = computeLabelInfo(params, request.nozzleSizeMm);
+      cacheInfo(request, key, { info, isComplete: !request.isLabelled });
+      if (!request.isLabelled) return;
+
+      // The plate counts do not wait for a font.
+      settled.forEach((notify) => notify());
+      try {
+        const binLabelFits = await loadCaptionFit(params, request.nozzleSizeMm);
+        // A slow font can come after a newer version of the design.
+        if (cachedInfo(request, key)?.info !== info) return;
+        cacheInfo(request, key, {
+          info: binLabelFits ? { ...info, binLabelFits } : info,
+          isComplete: true,
+        });
+      } catch {
+        // The entry stays incomplete, and the print list gives no warning about the fit.
+      }
     })
     .catch(() => {
-      cacheInfo(request, key, INERT_INFO);
+      cacheInfo(request, key, { info: INERT_INFO, isComplete: true });
     })
     .finally(() => {
       inFlight.delete(key);
@@ -214,7 +237,7 @@ export function useLabelPlateCounts(bins: Bin[]): ReadonlyMap<BinId, DesignLabel
       if (!cancelled) setLoadTick((tick) => tick + 1);
     };
     for (const [key, request] of requests) {
-      if (cachedInfo(request, key) === undefined) enqueueLoad(request, key, onSettled);
+      if (!cachedInfo(request, key)?.isComplete) enqueueLoad(request, key, onSettled);
     }
     return () => {
       cancelled = true;
@@ -227,8 +250,8 @@ export function useLabelPlateCounts(bins: Bin[]): ReadonlyMap<BinId, DesignLabel
     const infos = new Map<BinId, DesignLabelInfo>();
     for (const [id, key] of keyByBin) {
       const request = requests.get(key);
-      const info = request && cachedInfo(request, key);
-      if (info) infos.set(id, info);
+      const cached = request && cachedInfo(request, key);
+      if (cached) infos.set(id, cached.info);
     }
     return infos;
   }, [requests, keyByBin, loadTick]);

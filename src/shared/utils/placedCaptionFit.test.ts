@@ -98,6 +98,6 @@ describe('loadCaptionFit', () => {
   it('gives no answer when the font does not load', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
 
-    expect(await loadCaptionFit(bin(), NOZZLE_MM)).toBeNull();
+    await expect(loadCaptionFit(bin(), NOZZLE_MM)).rejects.toThrow('did not load');
   });
 });

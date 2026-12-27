@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { LABEL_LIST_STORAGE_KEY } from '@/core/storage/storageKeys';
 import {
@@ -89,6 +89,22 @@ describe('useLabelListStore', () => {
     expect(state.printerId).toBe('brother-pt');
     expect(state.mediaId).toBe('12x40');
     expect(state.tapeLength).toBe('fit');
+  });
+
+  it('reports an unsaved list when the browser blocks storage', async () => {
+    const blocked = vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+    try {
+      vi.resetModules();
+      const store = await import('./labelListStore');
+      store.useLabelListStore.getState().addEntries([{ name: 'Nuts', detail: '' }]);
+
+      expect(store.useLabelListStore.getState().entries).toHaveLength(1);
+      expect(store.useLabelListUnsaved.getState()).toBe(true);
+    } finally {
+      blocked.mockRestore();
+    }
   });
 
   it('does not write the list back after a wipe', () => {
