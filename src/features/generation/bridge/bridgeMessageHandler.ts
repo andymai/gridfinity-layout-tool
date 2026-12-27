@@ -31,7 +31,7 @@ export interface MessageHandlerContext {
   initPromise: Promise<void> | null;
   threadingInfo: ThreadingInfo | null;
   currentRequestId: string | null;
-  isWarming: boolean;
+  warmRequestId: string | null;
   pendingResolve: ((result: GenerationResult) => void) | null;
   pendingReject: ((error: Error) => void) | null;
   onProgress: ProgressCallback | null;
@@ -122,7 +122,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
         break;
 
       case 'WARM_DONE':
-        ctx.isWarming = false;
+        if (response.requestId === ctx.warmRequestId) ctx.warmRequestId = null;
         break;
 
       case 'CLEANUP_DONE':
@@ -312,6 +312,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
 
       case 'ERROR': {
         const error = new WorkerRequestError(response.error, response.errorCode, response.causes);
+        if (response.requestId === ctx.warmRequestId) ctx.warmRequestId = null;
         if (response.requestId === ctx.currentRequestId && ctx.pendingReject) {
           const reject = ctx.pendingReject;
           ctx.clearPending();

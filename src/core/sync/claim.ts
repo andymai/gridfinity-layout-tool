@@ -339,29 +339,45 @@ async function mergeKind(
     const payload = fetched && envelopePayload(kind, fetched);
     if (!fetched || payload === undefined) return false;
     if (awaitedBaseplate(kind, payload, gaps) !== undefined) return false;
+    const kept = { local: false };
     await guard.write(() =>
-      adapter.applyRemote({
-        id,
-        payload,
-        modifiedAt: fetched.envelope.modifiedAt,
-        schemaVersion: fetched.envelope.schemaVersion,
-      })
+      adapter.applyRemote(
+        {
+          id,
+          payload,
+          modifiedAt: fetched.envelope.modifiedAt,
+          schemaVersion: fetched.envelope.schemaVersion,
+        },
+        () => {
+          kept.local = true;
+        }
+      )
     );
+    const save = kept.local ? await adapter.get(id) : null;
     // The server can still send the version from before an overwrite.
-    if (kind === 'baseplates' && fetched.envelope.modifiedAt >= listedAt) {
-      gaps.missingBaseplates.delete(id);
+    const here = save?.modifiedAt ?? fetched.envelope.modifiedAt;
+    if (kind === 'baseplates' && here >= listedAt) gaps.missingBaseplates.delete(id);
+    if (save) {
+      await push(save);
+      return false;
     }
     return true;
   };
 
+  // The engine listens only once the claim is over, so a save from another tab
+  // that an adapter keeps is sent from here.
   for (const [id, entry] of deletesLast(remote)) {
     const localItem = localById.get(id);
 
-    if (entry.deletedAt !== undefined) {
-      if (localItem && localItem.modifiedAt < entry.deletedAt) {
+    const { deletedAt } = entry;
+    if (deletedAt !== undefined) {
+      if (localItem && localItem.modifiedAt < deletedAt) {
         await pull(id, async () => {
-          await guard.write(() => adapter.applyRemoteDelete(id));
-          return true;
+          await guard.write(() => adapter.applyRemoteDelete(id, deletedAt));
+          const save = await adapter.get(id);
+          if (!save || save.modifiedAt < deletedAt) return true;
+          await push(save);
+          return false;
         });
       } else if (localItem) {
         // Local edit is newer than a remote tombstone — the user

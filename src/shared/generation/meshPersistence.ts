@@ -100,6 +100,8 @@ const MESH_CACHE_VERSION = 'v32';
  * assembly-item previews (their own `item` segment) stay warm. The mirror of
  * {@link itemMeshCacheKey}'s segment.
  *
+ * `bin66`: a bin with detachable feet and a label tab, scoop or other feature
+ * keeps the pin or screw holes in its floor after a switch from integral feet.
  * `bin65`: a round pocket with an entry edge is a true circle, where it was a
  * polygon of 64 sides.
  * `bin61`: a cutout or raised shape in a corner takes the cavity's curve, and its scoop
@@ -210,7 +212,7 @@ const MESH_CACHE_VERSION = 'v32';
  * `bin1`: a lipless bin's sliding-lid entry window no longer ramps through the
  * rim, so its entry corners keep their full wall height.
  */
-const BIN_MESH_REVISION = 'bin65';
+const BIN_MESH_REVISION = 'bin66';
 
 /**
  * Per-kernel revision, bumped when only THAT kernel's output moves for

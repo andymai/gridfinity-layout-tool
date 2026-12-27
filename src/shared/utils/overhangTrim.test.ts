@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { STAGING_ID } from '@/core/constants';
+import { hasSupportOutside } from '@/core/cqrs/v2/domain/drawer/displacement';
 import { err, layoutInvalidOperation, ok } from '@/core/result';
 import { binId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import type { Bin, Layout, OverhangConfig } from '@/core/types';
@@ -176,6 +177,71 @@ describe('fitBinsToPlate', () => {
       expect(stashed([leaning('right'), neighbor], held)).toEqual(toStash);
       expect(stashed([leaning('right')], held)).toEqual([]);
     });
+
+    it('stashes a bin that leaned there before, when the low base moves its support outside', () => {
+      const bins = [
+        createTestBin({
+          ...leaning('right', 2),
+          height: heightUnits(7),
+          extendToMargin: undefined,
+          slant: { angleDeg: 43, side: 'right', endSupport: true },
+        }),
+      ];
+      const before = layoutOf(bins, { left: 0, right: 0 });
+      const moveBinToStaging = done();
+      const writes = { updateBin: done(), moveBinToStaging };
+      expect(hasSupportOutside(bins[0], before)).toBe(false);
+      fitBinsToPlate(before, () => before, writes);
+      expect(moveBinToStaging).not.toHaveBeenCalled();
+      fitBinsToPlate(before, () => ({ ...before, lowProfileBase: true }), writes);
+      expect(moveBinToStaging.mock.calls).toEqual(toStash);
+    });
+
+    it('stashes a bin that leaned there before, when the low base moves its support onto a bin', () => {
+      const long = createTestBin({
+        ...leaning('left', 2),
+        height: heightUnits(7),
+        extendToMargin: undefined,
+        slant: { angleDeg: 43, side: 'left', endSupport: true },
+      });
+      const under = { ...neighbor, x: gridUnits(0) };
+      const before = layoutOf([long, under], { left: 0, right: 0 });
+      const moveBinToStaging = done();
+      const writes = { updateBin: done(), moveBinToStaging };
+      fitBinsToPlate(before, () => ({ ...before, lowProfileBase: true }), writes);
+      expect(moveBinToStaging.mock.calls).toEqual(toStash);
+      const low: Layout = { ...before, lowProfileBase: true };
+      moveBinToStaging.mockClear();
+      fitBinsToPlate(low, () => ({ ...low }), writes);
+      expect(moveBinToStaging).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['first', false],
+      ['last', true],
+    ])(
+      'stashes the bin whose own support reaches the other, when both grow and it is %s',
+      (_place, last) => {
+        const lean = (id: string, x: number): Bin =>
+          createTestBin({
+            ...leaning('left', x),
+            id: binId(id),
+            height: heightUnits(7),
+            extendToMargin: undefined,
+            slant: { angleDeg: 43, side: 'left', endSupport: true },
+          });
+        const bins = [lean('reaching', 4), lean('reached', 2)];
+        const plate = layoutOf(last ? bins.reverse() : bins, { left: 0, right: 0 });
+        const before: Layout = {
+          ...plate,
+          drawer: { ...plate.drawer, width: gridUnits(6), depth: gridUnits(1) },
+        };
+        const after: Layout = { ...before, lowProfileBase: true };
+        const moveBinToStaging = done();
+        fitBinsToPlate(before, () => after, { updateBin: done(), moveBinToStaging });
+        expect(moveBinToStaging.mock.calls).toEqual([['reaching']]);
+      }
+    );
 
     it('leaves a bin that leaned there before', () => {
       expect(stashed([leaning('left')], { left: 0, right: 20 })).toEqual([]);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   chunkImports,
+  filesMissingOffline,
   largestLazyLoad,
   precacheFiles,
   requestBudgetErrors,
@@ -83,6 +84,33 @@ describe('precacheFiles', () => {
       'assets/main-abc.js',
       'index.html',
     ]);
+  });
+});
+
+describe('filesMissingOffline', () => {
+  const html =
+    '<link rel="canonical" href="https://example.com/">' +
+    '<link rel="alternate" href="/feed.xml">' +
+    '<link rel="stylesheet" href="https://example.com/assets/font.css">' +
+    '<link rel="preload" href="/fonts/inter.woff2" as="font" crossorigin>' +
+    '<script type="module" crossorigin src="/assets/main-abc.js"></script>' +
+    '<link rel="stylesheet" crossorigin href="/assets/index-def.css">' +
+    '<link rel="modulepreload" fetchpriority="low" crossorigin href="/assets/en-ghi.js">' +
+    '<a href="/assets/guide.pdf">Guide</a>';
+  const LOADED = [
+    'fonts/inter.woff2',
+    'assets/main-abc.js',
+    'assets/index-def.css',
+    'assets/en-ghi.js',
+  ];
+
+  it('passes when the precache holds each file that the page loads', () => {
+    expect(filesMissingOffline(html, [...LOADED, 'index.html'])).toEqual([]);
+  });
+
+  it.each(LOADED)('reports %s when the precache does not hold it', (file) => {
+    const precache = LOADED.filter((name) => name !== file);
+    expect(filesMissingOffline(html, precache)).toEqual([file]);
   });
 });
 

@@ -55,4 +55,17 @@ describe('SyncDimensionsDialog with prompts for several designs', () => {
     expect(useLinkingStore.getState().pendingSync?.designId).toBe('variant');
     expect(useLinkingStore.getState().declinedSyncs).toEqual({});
   });
+
+  it('waits until the notice about the design is closed', () => {
+    useLinkingStore
+      .getState()
+      .showDesignerUpdatedDialog(binId('resized'), designId('parent'), 'parent', {});
+    ask('parent');
+    render(<SyncDimensionsDialog />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    act(() => useLinkingStore.getState().hideDesignerUpdatedDialog());
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
 });

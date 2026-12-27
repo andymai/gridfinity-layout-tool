@@ -15,7 +15,7 @@ import { FOLDER_SCHEMA_VERSION } from '../payloadKey';
 
 /**
  * `FolderAdapter` over the library store's folder tree. Same shape as the
- * layout adapter: the store is the local source of truth, `saveLibrary`
+ * layout adapter: the store is the local source of truth, `saveLibraryOverStored`
  * persists it, and remote applies are suppressed from the change listener so
  * they cannot echo back to the cloud.
  */
@@ -68,8 +68,15 @@ function commit(
     if (!nextLibrary) return;
     suppress(id);
     useLibraryStore.getState().setLibrary(nextLibrary);
-    const takenBack = { to: library, suppress: () => suppress(id) };
-    await keepLibrary(nextLibrary, takenBack, 'saveLibrary', `folder ${id}`);
+    await keepLibrary(
+      nextLibrary,
+      {
+        from: library,
+        change: (current) => change(current) ?? current,
+        suppress: () => suppress(id),
+      },
+      `folder ${id}`
+    );
   });
 }
 

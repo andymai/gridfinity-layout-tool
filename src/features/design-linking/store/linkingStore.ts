@@ -10,14 +10,13 @@ import type {
   PendingSyncState,
   PendingDeleteWarningState,
   PendingLinkDesignState,
-  PendingBlockedResizeState,
   PendingDesignerUpdatedState,
+  ResizeEffects,
   DimensionComparison,
   SyncEligibility,
   BinId,
   DesignId,
 } from '../types';
-import type { ComplexityReason } from '../domain/complexGeometry';
 import { syncDeclineKey } from '../domain/linkingRules';
 
 interface LinkingStoreState {
@@ -31,7 +30,6 @@ interface LinkingStoreState {
   queuedSyncs: PendingSyncState[];
   pendingDeleteWarning: PendingDeleteWarningState | null;
   pendingLinkDesign: PendingLinkDesignState | null;
-  pendingBlockedResize: PendingBlockedResizeState | null;
   pendingDesignerUpdated: PendingDesignerUpdatedState | null;
 
   /**
@@ -76,17 +74,13 @@ interface LinkingStoreState {
   showLinkDesignDialog: (binId: BinId, width: number, depth: number, height: number) => void;
   hideLinkDesignDialog: () => void;
 
-  // Blocked resize dialog actions
-  showBlockedResizeDialog: (
+  // Designer-updated dialog actions
+  showDesignerUpdatedDialog: (
     binId: BinId,
     designId: DesignId,
     designName: string,
-    reasons: ComplexityReason[]
+    effects: ResizeEffects
   ) => void;
-  hideBlockedResizeDialog: () => void;
-
-  // Designer-updated dialog actions
-  showDesignerUpdatedDialog: (binId: BinId, designId: DesignId, designName: string) => void;
   hideDesignerUpdatedDialog: () => void;
 }
 
@@ -106,7 +100,6 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
   queuedSyncs: [],
   pendingDeleteWarning: null,
   pendingLinkDesign: null,
-  pendingBlockedResize: null,
   pendingDesignerUpdated: null,
   declinedSyncs: {},
 
@@ -170,20 +163,9 @@ export const useLinkingStore = create<LinkingStoreState>()((set) => ({
     }),
   hideLinkDesignDialog: () => set({ pendingLinkDesign: null }),
 
-  showBlockedResizeDialog: (binId, designId, designName, reasons) =>
+  showDesignerUpdatedDialog: (binId, designId, designName, effects) =>
     set({
-      pendingBlockedResize: {
-        binId,
-        designId,
-        designName,
-        reasons,
-      },
-    }),
-  hideBlockedResizeDialog: () => set({ pendingBlockedResize: null }),
-
-  showDesignerUpdatedDialog: (binId, designId, designName) =>
-    set({
-      pendingDesignerUpdated: { binId, designId, designName },
+      pendingDesignerUpdated: { binId, designId, designName, ...effects },
     }),
   hideDesignerUpdatedDialog: () => set({ pendingDesignerUpdated: null }),
 }));

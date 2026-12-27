@@ -10,15 +10,15 @@ import { queueLibraryWrite, useLibraryStore } from '@/core/store';
 import type { LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 
 const loadLayoutAsyncMock = vi.fn();
-const saveLayoutAsyncMock = vi.fn();
-const saveLibraryMock = vi.fn();
+const savePulledLayoutMock = vi.fn();
 const loadLibraryAsyncMock = vi.fn();
 const computePreviewMock = vi.fn();
 
 vi.mock('@/core/storage', () => ({
   loadLayoutAsync: (id: string) => loadLayoutAsyncMock(id),
-  saveLayoutAsync: (id: string, layout: unknown) => saveLayoutAsyncMock(id, layout),
-  saveLibrary: (lib: unknown) => saveLibraryMock(lib),
+  savePulledLayout: (...args: unknown[]) => savePulledLayoutMock(...args),
+  saveLibraryOverStored: (library: unknown, change: (current: unknown) => unknown) =>
+    Promise.resolve({ ok: true, value: change(library) }),
   loadLibraryAsync: () => loadLibraryAsyncMock(),
   computePreview: (layout: unknown) => computePreviewMock(layout),
 }));
@@ -52,6 +52,9 @@ function entry(id: string, modifiedAt: number, name = 'L'): LayoutEntry {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  savePulledLayoutMock.mockImplementation((_id, _layout, library) =>
+    Promise.resolve({ ok: true, value: library })
+  );
   setLibrary([entry('lay-1', 1000)]);
 });
 
@@ -95,8 +98,6 @@ describe('layoutAdapter placement', () => {
 
   it('files a pulled layout by its wire folder and keeps the folder off the document', async () => {
     computePreviewMock.mockReturnValue({ binCount: 0 });
-    saveLayoutAsyncMock.mockResolvedValue({ ok: true });
-    saveLibraryMock.mockResolvedValue({ ok: true });
     await layoutAdapter.applyRemote({
       id: 'lay-1',
       payload: {
@@ -109,11 +110,11 @@ describe('layoutAdapter placement', () => {
     });
     const saved = useLibraryStore.getState().library.entries.find((e) => e.id === 'lay-1');
     expect(saved?.folderId).toBe('folder_1_abc');
-    expect(saveLayoutAsyncMock.mock.calls[0][1]).not.toHaveProperty('folderId');
+    expect(savePulledLayoutMock.mock.calls[0][1]).not.toHaveProperty('folderId');
   });
 });
 
-describe('layoutAdapter.applyRemote — when the library cannot be saved', () => {
+describe('layoutAdapter.applyRemote — when the copy cannot be stored', () => {
   const remote = {
     id: 'lay-1',
     payload: { ...minimalLayout('Renamed'), bins: [] } as unknown as Layout,
@@ -123,15 +124,14 @@ describe('layoutAdapter.applyRemote — when the library cannot be saved', () =>
 
   beforeEach(() => {
     computePreviewMock.mockReturnValue({ binCount: 0 });
-    saveLayoutAsyncMock.mockResolvedValue({ ok: true });
-    saveLibraryMock.mockResolvedValue({ ok: false, error: { code: 'STORAGE_UNAVAILABLE' } });
+    savePulledLayoutMock.mockResolvedValue({ ok: false, error: { code: 'STORAGE_UNAVAILABLE' } });
   });
 
   // A pull compares the times in memory, so without this it would not try again.
-  it('takes the entry back, and sends nothing', async () => {
+  it('leaves the entry as it was, and sends nothing', async () => {
     const changes: AdapterChange[] = [];
     const stop = layoutAdapter.subscribe((change) => changes.push(change));
-    await expect(layoutAdapter.applyRemote(remote)).rejects.toThrow('saveLibrary');
+    await expect(layoutAdapter.applyRemote(remote)).rejects.toThrow('savePulledLayout');
     await expect(layoutAdapter.applyRemote({ ...remote, id: 'new' })).rejects.toThrow();
     stop();
 
@@ -141,11 +141,11 @@ describe('layoutAdapter.applyRemote — when the library cannot be saved', () =>
 
   it('keeps a change that landed during the save', async () => {
     const renamed = entry('lay-1', 3000, 'Edited here');
-    saveLibraryMock.mockImplementation(async () => {
+    savePulledLayoutMock.mockImplementation(async () => {
       setLibrary([renamed]);
       return { ok: false, error: { code: 'STORAGE_UNAVAILABLE' } };
     });
-    await expect(layoutAdapter.applyRemote(remote)).rejects.toThrow('saveLibrary');
+    await expect(layoutAdapter.applyRemote(remote)).rejects.toThrow('savePulledLayout');
     expect(useLibraryStore.getState().library.entries).toEqual([renamed]);
   });
 });
@@ -172,12 +172,10 @@ describe('layoutAdapter.applyRemote — copies the server stored before schema 2
 
   beforeEach(() => {
     computePreviewMock.mockReturnValue({ binCount: 0 });
-    saveLayoutAsyncMock.mockResolvedValue({ ok: true });
-    saveLibraryMock.mockResolvedValue({ ok: true });
   });
 
   const savedLayout = (): Record<string, unknown> =>
-    saveLayoutAsyncMock.mock.calls[0][1] as Record<string, unknown>;
+    savePulledLayoutMock.mock.calls[0][1] as Record<string, unknown>;
 
   it('keeps this device’s measurement, plate settings and link that an older copy lost', async () => {
     loadLayoutAsyncMock.mockResolvedValue(local);
@@ -292,8 +290,6 @@ describe('layoutAdapter.applyRemote — copies the server stored before schema 3
 
   beforeEach(() => {
     computePreviewMock.mockReturnValue({ binCount: 2 });
-    saveLayoutAsyncMock.mockResolvedValue({ ok: true });
-    saveLibraryMock.mockResolvedValue({ ok: true });
     loadLayoutAsyncMock.mockResolvedValue(local);
   });
 
@@ -302,7 +298,7 @@ describe('layoutAdapter.applyRemote — copies the server stored before schema 3
   });
 
   const savedBins = (): Record<string, unknown>[] =>
-    (saveLayoutAsyncMock.mock.calls[0][1] as { bins: Record<string, unknown>[] }).bins;
+    (savePulledLayoutMock.mock.calls[0][1] as { bins: Record<string, unknown>[] }).bins;
 
   const pull = (bins: Bin[], schemaVersion: number, drawer: object = local.drawer): Promise<void> =>
     layoutAdapter.applyRemote({
@@ -341,7 +337,7 @@ describe('layoutAdapter.applyRemote — copies the server stored before schema 3
 
   it('restores both drawer and bin fields from a schema-1 copy', async () => {
     await pull([bin('a', 0)], 1, { width: 12, depth: 12, height: 12 });
-    const saved = saveLayoutAsyncMock.mock.calls[0][1] as { drawer: Record<string, unknown> };
+    const saved = savePulledLayoutMock.mock.calls[0][1] as { drawer: Record<string, unknown> };
     expect(saved.drawer).toHaveProperty('measuredMm');
     expect(savedBins()[0]).toMatchObject(fit);
   });
@@ -376,8 +372,6 @@ describe('layoutAdapter.applyRemote — copies the server stored before schema 4
 
   beforeEach(() => {
     computePreviewMock.mockReturnValue({ binCount: 1 });
-    saveLayoutAsyncMock.mockResolvedValue({ ok: true });
-    saveLibraryMock.mockResolvedValue({ ok: true });
     loadLayoutAsyncMock.mockResolvedValue(local);
   });
 
@@ -394,7 +388,7 @@ describe('layoutAdapter.applyRemote — copies the server stored before schema 4
     });
 
   const savedBin = (): Record<string, unknown> =>
-    (saveLayoutAsyncMock.mock.calls[0][1] as { bins: Record<string, unknown>[] }).bins[0];
+    (savePulledLayoutMock.mock.calls[0][1] as { bins: Record<string, unknown>[] }).bins[0];
 
   it('keeps this device’s items that a schema-3 copy lost, and nothing else', async () => {
     await pull([bin('a')], 3);
@@ -432,8 +426,6 @@ describe('layoutAdapter.applyRemote — copies the server stored before schema 5
 
   beforeEach(() => {
     computePreviewMock.mockReturnValue({ binCount: 1 });
-    saveLayoutAsyncMock.mockResolvedValue({ ok: true });
-    saveLibraryMock.mockResolvedValue({ ok: true });
     loadLayoutAsyncMock.mockResolvedValue(local);
   });
 
@@ -450,7 +442,7 @@ describe('layoutAdapter.applyRemote — copies the server stored before schema 5
     });
 
   const savedBin = (): Record<string, unknown> =>
-    (saveLayoutAsyncMock.mock.calls[0][1] as { bins: Record<string, unknown>[] }).bins[0];
+    (savePulledLayoutMock.mock.calls[0][1] as { bins: Record<string, unknown>[] }).bins[0];
 
   it('keeps this device’s slant that a schema-4 copy lost, but not the items it carried', async () => {
     await pull([bin('a')], 4);
@@ -549,8 +541,6 @@ describe('layoutAdapter.subscribe', () => {
 describe('layoutAdapter.applyRemote — echo suppression', () => {
   it('does not emit a listener event for the id being remote-applied', async () => {
     setLibrary([entry('echo-1', 1000)]);
-    saveLayoutAsyncMock.mockResolvedValue({ ok: true, value: undefined });
-    saveLibraryMock.mockResolvedValue({ ok: true, value: undefined });
     computePreviewMock.mockReturnValue({ binCount: 0 });
 
     const events: AdapterChange[] = [];
@@ -568,7 +558,6 @@ describe('layoutAdapter.applyRemote — echo suppression', () => {
 
   it('does not emit a listener event for applyRemoteDelete', async () => {
     setLibrary([entry('echo-2', 1000)]);
-    saveLibraryMock.mockResolvedValue({ ok: true, value: undefined });
 
     const events: AdapterChange[] = [];
     const unsubscribe = layoutAdapter.subscribe((c) => events.push(c));
@@ -600,8 +589,6 @@ describe('layoutAdapter while a library write is in flight', () => {
   const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
   beforeEach(() => {
-    saveLayoutAsyncMock.mockResolvedValue({ ok: true, value: undefined });
-    saveLibraryMock.mockResolvedValue({ ok: true, value: undefined });
     computePreviewMock.mockReturnValue({ binCount: 0 });
   });
 
@@ -641,8 +628,6 @@ describe('layoutAdapter.applyRemote beside a local save', () => {
     ['keeps the local copy when it is newer', 2001, true],
     ['takes a remote copy with the same time', 2000, false],
   ])('%s, as it is when the queue reaches the pull', async (_label, savedAt, kept) => {
-    saveLayoutAsyncMock.mockResolvedValue({ ok: true, value: undefined });
-    saveLibraryMock.mockResolvedValue({ ok: true, value: undefined });
     computePreviewMock.mockReturnValue({ binCount: 0 });
     loadLayoutAsyncMock.mockResolvedValue(minimalLayout('Local'));
     const saving = queueLibraryWrite(async () => {
@@ -663,7 +648,7 @@ describe('layoutAdapter.applyRemote beside a local save', () => {
 
     const [held] = useLibraryStore.getState().library.entries;
     expect([held.name, held.modifiedAt]).toEqual([kept ? 'Local' : 'Remote', savedAt]);
-    expect(saveLayoutAsyncMock).toHaveBeenCalledTimes(kept ? 0 : 1);
+    expect(savePulledLayoutMock).toHaveBeenCalledTimes(kept ? 0 : 1);
     expect(onKeptLocal).toHaveBeenCalledTimes(kept ? 1 : 0);
   });
 });

@@ -6,7 +6,10 @@ import type * as Storage from '@/core/storage';
 const saveLibraryMock = vi.fn();
 vi.mock('@/core/storage', async (importOriginal) => ({
   ...(await importOriginal<typeof Storage>()),
-  saveLibrary: (lib: unknown) => saveLibraryMock(lib),
+  saveLibraryOverStored: (
+    library: LayoutLibrary,
+    change: (current: LayoutLibrary) => LayoutLibrary
+  ) => saveLibraryMock(change(library)),
 }));
 
 import { folderAdapter } from './folderAdapter';
@@ -30,7 +33,9 @@ function setFolders(folders: LayoutFolder[] | undefined): void {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  saveLibraryMock.mockResolvedValue({ ok: true });
+  saveLibraryMock.mockImplementation((value: LayoutLibrary) =>
+    Promise.resolve({ ok: true, value })
+  );
   setFolders([folder('folder_1_a', 1000, { name: 'Study' })]);
 });
 

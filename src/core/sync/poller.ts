@@ -295,7 +295,7 @@ async function diffKind(
     try {
       if (entry.deletedAt !== undefined) {
         if (localMtime !== undefined && localMtime < entry.deletedAt) {
-          await trackWrite(adapter.applyRemoteDelete(id));
+          await trackWrite(adapter.applyRemoteDelete(id, entry.deletedAt));
           applied++;
           failuresInARow = 0;
         }
