@@ -252,7 +252,7 @@ jobs:
         name: Report the session
         if: always() && steps.agent.outputs.execution_file != ''
         continue-on-error: true
-        shell: &system-bash /usr/bin/bash --noprofile --norc -eo pipefail {0}
+        shell: &system-bash /usr/bin/bash -p --noprofile --norc -eo pipefail {0}
         run: |
           /usr/bin/env -i \
             GITHUB_REPOSITORY_OWNER="$GITHUB_REPOSITORY_OWNER" GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" \
@@ -262,6 +262,8 @@ jobs:
           LD_AUDIT: ''
           LD_LIBRARY_PATH: ''
           LD_PRELOAD: ''
+          NODE_EXTRA_CA_CERTS: ''
+          OPENSSL_CONF: ''
           EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
 
       - &check-limit
@@ -284,12 +286,19 @@ jobs:
           LD_AUDIT: ''
           LD_LIBRARY_PATH: ''
           LD_PRELOAD: ''
+          NODE_EXTRA_CA_CERTS: ''
+          OPENSSL_CONF: ''
           START_SHA: ${{ steps.start.outputs.sha }}
+        shell: *system-bash
         run: |
-          mkdir -p "$FACTORY_DIR"
-          if git rev-parse --verify --quiet "refs/heads/$FACTORY_BRANCH" >/dev/null &&
-            [ "$(git rev-list --count "$START_SHA..refs/heads/$FACTORY_BRANCH")" -gt 0 ]; then
-            git bundle create "$FACTORY_DIR/work.bundle" "$START_SHA..refs/heads/$FACTORY_BRANCH"
+          clean_git() {
+            /usr/bin/env -i PATH=/usr/bin:/bin HOME=/nonexistent GIT_CONFIG_NOSYSTEM=1 \
+              GIT_CONFIG_GLOBAL=/dev/null GIT_NO_LAZY_FETCH=1 /usr/bin/git "$@"
+          }
+          /usr/bin/mkdir -p "$FACTORY_DIR"
+          if clean_git rev-parse --verify --quiet "refs/heads/$FACTORY_BRANCH" >/dev/null &&
+            [ "$(clean_git rev-list --count "$START_SHA..refs/heads/$FACTORY_BRANCH")" -gt 0 ]; then
+            clean_git bundle create "$FACTORY_DIR/work.bundle" "$START_SHA..refs/heads/$FACTORY_BRANCH"
           fi
 
       # Two jobs of one run cannot upload the same name.
@@ -301,6 +310,8 @@ jobs:
           LD_AUDIT: ''
           LD_LIBRARY_PATH: ''
           LD_PRELOAD: ''
+          NODE_EXTRA_CA_CERTS: ''
+          OPENSSL_CONF: ''
         with:
           name: factory-work
           path: |
@@ -315,6 +326,7 @@ jobs:
         name: Fail when the agent failed
         if: steps.agent.outcome == 'failure' && steps.limit.outputs.limited != 'true'
         env: *clean-env
+        shell: *system-bash
         run: exit 1
 
   work-fallback:

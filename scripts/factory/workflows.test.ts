@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { load } from 'js-yaml';
@@ -227,7 +235,6 @@ describe('the fallback account', () => {
       expect(names.indexOf(KEEP)).toBeGreaterThan(setup);
       expect(names.indexOf(KEEP)).toBeLessThan(names.indexOf('Start the work branch'));
       for (const name of ['Report the session', 'Check for a usage limit']) {
-        expect(step(steps, name)?.shell).toMatch(/^\/usr\/bin\/bash /);
         expect(step(steps, name)?.run).toMatch(
           /\s\/usr\/lib\/factory\/node \/usr\/lib\/factory\/scripts\/factory\.ts (session|limit) /
         );
@@ -245,11 +252,56 @@ describe('the fallback account', () => {
           LD_AUDIT: '',
           LD_LIBRARY_PATH: '',
           LD_PRELOAD: '',
+          NODE_EXTRA_CA_CERTS: '',
+          OPENSSL_CONF: '',
         });
+        if (s.run === undefined) continue;
+        // -p also drops the options and the functions that the environment sets.
+        expect(s.shell, s.name).toBe('/usr/bin/bash -p --noprofile --norc -eo pipefail {0}');
+        if (s.run.trim() !== 'exit 1') expect(s.run).toContain('/usr/bin/env -i ');
       }
-      for (const name of ['Report the session', 'Check for a usage limit']) {
-        expect(step(steps, name)?.run).toMatch(/^\/usr\/bin\/env -i /);
-      }
+    }
+  });
+
+  it('bundles the new commits', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'factory-bundle-'));
+    const git = (...args: string[]): string =>
+      spawnSync(
+        'git',
+        [
+          '-c',
+          'user.name=t',
+          '-c',
+          'user.email=t@example.com',
+          '-c',
+          'commit.gpgsign=false',
+          ...args,
+        ],
+        { cwd: dir, encoding: 'utf8' }
+      ).stdout.trim();
+    const bundle = (start: string): { status: number | null; exists: boolean } => {
+      const { status } = spawnSync(
+        '/bin/bash',
+        ['-e', '-c', step(work?.steps ?? [], 'Bundle the commits')?.run ?? 'exit 1'],
+        {
+          cwd: dir,
+          env: { FACTORY_DIR: join(dir, 'out'), FACTORY_BRANCH: 'work', START_SHA: start },
+        }
+      );
+      return { status, exists: existsSync(join(dir, 'out/work.bundle')) };
+    };
+    try {
+      git('init', '--quiet', '--initial-branch=work');
+      git('commit', '--quiet', '--allow-empty', '-m', 'start');
+      const start = git('rev-parse', 'HEAD');
+      expect(bundle(start)).toEqual({ status: 0, exists: false });
+      git('commit', '--quiet', '--allow-empty', '-m', 'work');
+      expect(bundle(start)).toEqual({ status: 0, exists: true });
+      expect(git('bundle', 'list-heads', 'out/work.bundle')).toBe(
+        `${git('rev-parse', 'HEAD')} refs/heads/work`
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 
