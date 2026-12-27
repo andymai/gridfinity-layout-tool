@@ -1,12 +1,11 @@
-src/shared/utils/binShape.ts
-  s_c6f74ba3ee2837::t_e7e90a463b42d2 52,58-60,62,69
-  s_c6f74ba3ee2837::t_976e2bf411fb6c 56-57,63-68,108-111
 src/shared/utils/binShape.test.ts
-  s_c6f74ba3ee2837::t_7345dc20992d75 145-159
+  s_c6f74ba3ee2837::t_4f9dc27af30b59 145-159
+src/shared/utils/binShape.ts
+  s_c6f74ba3ee2837::t_1371b5e523df82 52,56-60,62-69,108-111
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.7.7",
+  "git_ai_version": "1.7.8",
   "base_commit_sha": "70ec79081de937875a418b954e5f1d13ddc0b95d",
   "prompts": {},
   "sessions": {
