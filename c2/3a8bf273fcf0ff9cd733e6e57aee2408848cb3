@@ -1,0 +1,23 @@
+src/shared/hooks/openLayoutCatchUp.ts
+  s_9c6ed041e0e91b::t_f104163032de29 31-39,205-209
+src/shared/hooks/useSharedWithMe.leave.test.ts
+  s_9c6ed041e0e91b::t_6ec38068ef7b1d 10-11,14,19,21,52-63,124-170
+src/shared/hooks/useSharedWithMe.ts
+  s_9c6ed041e0e91b::t_ec21aec8752b87 139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c23a8bf273fcf0ff9cd733e6e57aee2408848cb3",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
