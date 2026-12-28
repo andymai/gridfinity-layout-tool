@@ -2,11 +2,11 @@ import Anthropic from '@anthropic-ai/sdk';
 import { CLIENT_TOOLS, OVER_LIMIT_CONTENT, overClientLimit } from './clientTools.js';
 import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
-import { LAST_ROUND_NOTE, MAX_ROUNDS, SYSTEM_PROMPT, feedsLastRound } from './prompt.js';
+import { LAST_ROUND_NOTE, MAX_ROUNDS, feedsLastRound, stablePrompt } from './prompt.js';
 import { estimateTokens, requestTokens } from './size.js';
 import { backAt, costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
-import type { StepKind, ToolName, ToolRunner } from './tools.js';
+import type { Door, StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation, ToolCall } from './traces.js';
 import type { PlanView } from '../agent/index.js';
 
@@ -72,6 +72,8 @@ type StepEvent = Extract<AgentEvent, { type: 'step' }>;
 export interface AgentOptions {
   readonly client: Anthropic;
   readonly corpus: AskCorpus;
+  /** The panel that asks: it picks the stable prompt. */
+  readonly door: Door;
   readonly tools: ToolUnion[];
   readonly messages: MessageParam[];
   readonly locale: string;
@@ -172,6 +174,7 @@ function answerOf(content: readonly ContentBlock[]): string {
 
 export function requestParams(
   corpus: AskCorpus,
+  door: Door,
   tools: ToolUnion[],
   messages: MessageParam[],
   lastRound: boolean,
@@ -195,12 +198,14 @@ export function requestParams(
     },
     output_config: { effort },
     cache_control: { type: 'ephemeral' },
-    system: [
-      { type: 'text', text: SYSTEM_PROMPT },
-      // Every reader shares this block, and questions often come more than
-      // 5 minutes apart, so it outlives the default lifetime.
-      { type: 'text', text: corpus.map, cache_control: { type: 'ephemeral', ttl: '1h' } },
-    ],
+    // Every reader of the door shares these blocks, and questions often come
+    // more than 5 minutes apart, so they outlive the default lifetime. The
+    // first block needs no breakpoint: the page map's covers it.
+    system: stablePrompt(corpus, door).map((text, i) => ({
+      type: 'text' as const,
+      text,
+      ...(i === 0 ? {} : { cache_control: { type: 'ephemeral' as const, ttl: '1h' as const } }),
+    })),
     tools,
     ...(lastRound ? { tool_choice: { type: 'none' as const } } : {}),
     messages,
@@ -251,6 +256,7 @@ async function streamRound(
   const stream = options.client.beta.messages.stream(
     requestParams(
       options.corpus,
+      options.door,
       options.tools,
       messages,
       lastRound,
@@ -373,7 +379,10 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
   // the estimate alone can count a chat lower than the API does.
   let floor = options.sizeFloor ?? 0;
   for (let round = options.firstRound ?? 0; round < MAX_ROUNDS; round++) {
-    const size = Math.max(floor, requestTokens(options.corpus, options.tools, messages));
+    const size = Math.max(
+      floor,
+      requestTokens(options.corpus, options.door, options.tools, messages)
+    );
     if (options.sizeBudget !== undefined && size > options.sizeBudget) {
       options.send({ type: 'notice', code: 'tooLong' });
       break;

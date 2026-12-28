@@ -100,6 +100,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     result = await runAgent({
       client: new Anthropic(),
       corpus: source.corpus,
+      door: turn.door,
       tools,
       messages: turn.messages,
       locale: turn.locale,

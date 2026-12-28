@@ -134,7 +134,10 @@ export async function prepareChat(input: ChatInput): Promise<PreparedChat> {
     run,
     tools,
     history,
-    tokens: Math.max(signedTokens(turns, summary), requestTokens(source.corpus, tools, history)),
+    tokens: Math.max(
+      signedTokens(turns, summary),
+      requestTokens(source.corpus, door, tools, history)
+    ),
     head: chainHead(sessionId, input.summary, input.turns, dropped),
     dropped,
   };
@@ -175,6 +178,6 @@ export function sizeAfter(
     clientToolsFor(door),
     door
   );
-  const counted = requestTokens(chat.source.corpus, chat.tools, [...chat.history, ...next]);
+  const counted = requestTokens(chat.source.corpus, door, chat.tools, [...chat.history, ...next]);
   return chatSize(Math.max(tokens ?? 0, counted));
 }

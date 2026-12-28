@@ -142,6 +142,7 @@ function options(
   return {
     client,
     corpus,
+    door: 'docs',
     tools: toolDefinitions(corpus),
     messages: [{ role: 'user', content: 'How do layers work?' }],
     locale: 'en',
@@ -364,7 +365,7 @@ describe('runAgent', () => {
   it('stops a turn before a round that would pass the size budget', async () => {
     const { client, calls } = scripted([toolRound, answerRound]);
     const events: AgentEvent[] = [];
-    const first = requestTokens(corpus, toolDefinitions(corpus), [
+    const first = requestTokens(corpus, 'docs', toolDefinitions(corpus), [
       { role: 'user', content: 'How do layers work?' },
     ]);
     const result = await runAgent({ ...options(client, events), sizeBudget: first + 50 });
@@ -650,7 +651,7 @@ describe('runAgent', () => {
   // What a first round of `options` can cost: its input and every output token it may write.
   const firstRoundEstimate = (): number =>
     costUsd(MODEL, {
-      input_tokens: requestTokens(corpus, toolDefinitions(corpus), [
+      input_tokens: requestTokens(corpus, 'docs', toolDefinitions(corpus), [
         { role: 'user', content: 'How do layers work?' },
       ]),
       output_tokens: 16_000,

@@ -3,7 +3,8 @@ import { PICTURES_PER_QUESTION, jpegSize } from '../agent/index.js';
 import type { AskCorpus } from './corpus.js';
 import { MAX_PHOTO_TOKENS, photoTokens } from './photo.js';
 import { MAX_PICTURE_BASE64_CHARS } from './picture.js';
-import { SYSTEM_PROMPT } from './prompt.js';
+import { stablePrompt } from './prompt.js';
+import type { Door } from './tools.js';
 import type { Generation } from './traces.js';
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
@@ -123,11 +124,12 @@ export function messageTokens(messages: readonly MessageParam[]): number {
 /** The estimate for a request, which the spend reserve also takes. */
 export function requestTokens(
   corpus: AskCorpus,
+  door: Door,
   tools: readonly ToolUnion[],
   messages: readonly MessageParam[]
 ): number {
   const { messages: text, images } = counted(messages);
-  return estimateTokens({ system: [SYSTEM_PROMPT, corpus.map], tools, messages: text }) + images;
+  return estimateTokens({ system: stablePrompt(corpus, door), tools, messages: text }) + images;
 }
 
 /**

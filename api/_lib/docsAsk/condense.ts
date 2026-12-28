@@ -111,7 +111,7 @@ export function keptTurns(
       clientToolsFor(door),
       door
     );
-    const tokens = requestTokens(corpus, tools, rebuilt);
+    const tokens = requestTokens(corpus, door, tools, rebuilt);
     const bytes = Buffer.byteLength(JSON.stringify(signed));
     if (tokens <= SIZE_BUDGET_TOKENS * KEPT_SHARE && bytes <= MAX_BODY_BYTES * KEPT_SHARE) {
       return keep;
@@ -156,7 +156,7 @@ export async function condenseChat(input: CondenseInput): Promise<CondenseResult
     await input.budget.release();
   }
   const copies = turns.slice(cut).map((turn) => keptCopy(turn, door, run));
-  const used = requestTokens(corpus, input.tools, [
+  const used = requestTokens(corpus, door, input.tools, [
     ...summaryMessages({ text: written.text, signature: '' }),
     ...rebuild(copies.map((copy) => ({ ...copy, signature: '' })) as StoredTurn[]),
   ]);
