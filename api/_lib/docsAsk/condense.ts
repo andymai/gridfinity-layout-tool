@@ -29,6 +29,8 @@ export interface CondenseInput {
   readonly tools: readonly Anthropic.Beta.BetaToolUnion[];
   /** The door that signed the chat, whose tools and context rebuild it. */
   readonly door: Door;
+  /** The door of the condensed chat, whose head its size counts: another one for a carry. */
+  readonly to: Door;
   /** The verified chat, with more turns than it keeps. */
   readonly turns: readonly StoredTurn[];
   /** The last turns, kept word for word: KEEP_TURNS in place, none for a carry. */
@@ -156,7 +158,7 @@ export async function condenseChat(input: CondenseInput): Promise<CondenseResult
     await input.budget.release();
   }
   const copies = turns.slice(cut).map((turn) => keptCopy(turn, door, run));
-  const used = requestTokens(corpus, door, input.tools, [
+  const used = requestTokens(corpus, input.to, input.tools, [
     ...summaryMessages({ text: written.text, signature: '' }),
     ...rebuild(copies.map((copy) => ({ ...copy, signature: '' })) as StoredTurn[]),
   ]);

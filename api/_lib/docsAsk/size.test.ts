@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { jpegFile } from '../../../src/shared/photo/testing/photoFixtures.js';
 import type { AskCorpus } from './corpus.js';
 import { MAX_PHOTO_TOKENS, photoTokens } from './photo.js';
-import { SYSTEM_PROMPT } from './prompt.js';
+import { SYSTEM_PROMPT, stablePrompt } from './prompt.js';
 import {
   MAX_BODY_BYTES,
   SIZE_BUDGET_TOKENS,
@@ -26,6 +26,13 @@ describe('the chat size', () => {
     expect(bare).toBeGreaterThan(SYSTEM_PROMPT.length / 3);
     const messages = [{ role: 'user' as const, content: 'x'.repeat(3000) }];
     expect(requestTokens(corpus, 'docs', [], messages)).toBeGreaterThan(bare + 999);
+  });
+
+  it('counts the fixed rules of the app', () => {
+    const rules = estimateTokens(stablePrompt(corpus, 'app').slice(2));
+    const more = requestTokens(corpus, 'app', [], []) - requestTokens(corpus, 'docs', [], []);
+    expect(rules).toBeGreaterThan(5000);
+    expect(Math.abs(more - rules)).toBeLessThan(3);
   });
 
   it('leaves out the signatures of thinking blocks, which are opaque data and not text', () => {
