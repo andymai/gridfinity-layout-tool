@@ -7335,9 +7335,6 @@ const en: Record<string, string> = {
   'settings.spacemouseHint':
     'Fly the 3D previews with a 3Dconnexion SpaceMouse: push, tilt and twist the puck to pan, zoom and orbit. Uses the 3Dconnexion driver when it is installed, in any browser. Without the driver, it connects directly in Chrome, Edge or Opera.',
 
-  // Engagement Nudges
-  'engagement.feedbackNudge': 'Have ideas for the tool? Your feedback shapes what gets built next.',
-  'engagement.giveFeedback': 'Share feedback',
   'engagement.support': 'Support on Ko-fi',
   'engagement.feedbackThankYou':
     'Thanks for the feedback! If the tool saves you time, a tip on Ko-fi keeps it free and ad-free.',
