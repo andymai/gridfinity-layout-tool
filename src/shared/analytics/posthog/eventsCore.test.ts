@@ -18,6 +18,7 @@ import {
   trackDrawerShapeApplied,
   trackDrawerShapeEditorOpened,
   trackDrawerShapeReset,
+  trackDrawerSizePrompt,
 } from './eventsCore';
 import { ANALYTICS_STORAGE_KEY, pruneAnalyticsData } from './identity';
 
@@ -119,6 +120,20 @@ describe('trackDrawerMeasurementCleared', () => {
     trackDrawerMeasurementCleared();
 
     expect(trackEventMock).toHaveBeenCalledWith('drawer_measurement_cleared', {});
+  });
+});
+
+describe('trackDrawerSizePrompt', () => {
+  const sent = (): unknown[] =>
+    trackEventMock.mock.calls.filter(([name]) => name === 'drawer_size_prompt').map(([, p]) => p);
+
+  it('sends each action at most once', () => {
+    trackDrawerSizePrompt('shown');
+    trackDrawerSizePrompt('shown');
+    trackDrawerSizePrompt('set');
+    trackDrawerSizePrompt('set');
+
+    expect(sent()).toEqual([{ action: 'shown' }, { action: 'set' }]);
   });
 });
 

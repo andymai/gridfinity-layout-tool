@@ -47,6 +47,8 @@ import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { useCollabPresence } from '@/shared/hooks/useCollabPresence';
 import { useTranslation } from '@/i18n';
+import { trackDrawerSizePrompt } from '@/shared/analytics/posthog';
+import { LazyDrawerSizeAsk } from '@/features/grid-editor/components/Grid/lazyDrawerSizeAsk';
 
 /**
  * Main grid container with zoom controls, layer indicator, and row/column numbering.
@@ -90,7 +92,15 @@ export function Grid({
     (state) => state.placement !== null && state.placement.request.layoutId === activeLayoutId
   );
   const newDesignDraw = useInteractionStore((state) => state.newDesignDraw);
-  const { arm: drawerSizeArm } = useDrawerSizePrompt(shouldShowDrawTutorial);
+  const { arm: drawerSizeArm, markPromptDone } = useDrawerSizePrompt(shouldShowDrawTutorial);
+  const drawerSizeAskedRef = useRef<{ layoutId: typeof activeLayoutId } | null>(null);
+  const handleDrawerSizeShown = useCallback(() => {
+    drawerSizeAskedRef.current = { layoutId: useLayoutStore.getState().activeLayoutId };
+  }, []);
+  const handleDrawerSizeDone = useCallback(() => {
+    drawerSizeAskedRef.current = null;
+    markPromptDone();
+  }, [markPromptDone]);
 
   // View store - 3D preview state
   const showIsometricPreview = useViewStore((state) => state.showIsometricPreview);
@@ -257,6 +267,16 @@ export function Grid({
   const layerBins = useMemo(() => getLayerBins(bins, activeLayerId), [bins, activeLayerId]);
   const isEmpty = layerBins.length === 0;
   const isFirstLayer = layers.length > 0 && activeLayerId === layers[0].id;
+
+  const hasAnyBin = bins.length > 0;
+  useEffect(() => {
+    const asked = drawerSizeAskedRef.current;
+    if (asked === null || (asked.layoutId === activeLayoutId && !hasAnyBin)) return;
+    drawerSizeAskedRef.current = null;
+    if (asked.layoutId !== activeLayoutId) return;
+    trackDrawerSizePrompt('drew');
+    markPromptDone();
+  }, [hasAnyBin, activeLayoutId, markPromptDone]);
 
   // Layers that don't contain any selected bins (for "move to layer" dropdown)
   const otherLayers = useMemo(() => {
@@ -454,80 +474,88 @@ export function Grid({
                     drawer.width * cellSize > 200 &&
                     drawer.depth * cellSize > 150 && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-[5]">
-                        <div
-                          className="flex flex-col items-center p-6 rounded-xl max-w-xs text-center bg-surface"
-                          style={{ opacity: 0.95, backdropFilter: 'blur(4px)' }}
-                        >
-                          {isFirstLayer && shouldShowDrawTutorial ? (
-                            <>
-                              {/* Animated draw gesture */}
-                              <div
-                                className="mb-3 relative"
-                                style={{ width: 104, height: 80 }}
-                                aria-hidden="true"
-                              >
+                        {drawerSizeArm === 'ask' ? (
+                          <Suspense fallback={null}>
+                            <LazyDrawerSizeAsk
+                              key={activeLayoutId}
+                              onShown={handleDrawerSizeShown}
+                              onDone={handleDrawerSizeDone}
+                            />
+                          </Suspense>
+                        ) : (
+                          <div
+                            className="flex flex-col items-center p-6 rounded-xl max-w-xs text-center bg-surface"
+                            style={{ opacity: 0.95, backdropFilter: 'blur(4px)' }}
+                          >
+                            {isFirstLayer && shouldShowDrawTutorial ? (
+                              <>
+                                {/* Animated draw gesture */}
                                 <div
-                                  className="absolute rounded-full border-2 border-accent animate-draw-hint-click"
-                                  style={{ width: 36, height: 36, top: -14, left: -14 }}
-                                />
-                                <div className="absolute top-0 left-0 border-2 border-dashed border-accent/60 bg-accent/10 rounded-sm animate-draw-hint-rect" />
-                                <div
-                                  className="absolute top-0 left-0 animate-draw-hint-cursor"
-                                  style={{ filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.25))' }}
-                                >
-                                  {isMobile ? (
-                                    /* Touch circle for mobile */
-                                    <div className="w-6 h-6 rounded-full bg-white/90 border-2 border-gray-700" />
-                                  ) : (
-                                    /* Mouse cursor for desktop */
-                                    <svg width="20" height="24" viewBox="0 0 18 22" fill="none">
-                                      <path
-                                        d="M2 1 L2 17 L6.2 13 L9.5 20 L12.2 18.8 L9 12.5 L14 12.5 Z"
-                                        fill="white"
-                                        stroke="#222"
-                                        strokeWidth="1.5"
-                                        strokeLinejoin="round"
-                                      />
-                                    </svg>
-                                  )}
-                                </div>
-                              </div>
-                              <p className="font-medium mb-1 text-sm text-content-secondary">
-                                {t('onboarding.drawTutorial.hint')}
-                              </p>
-                            </>
-                          ) : (
-                            <>
-                              {/* Static icon for empty layers */}
-                              <div className="w-12 h-12 mb-4 flex items-center justify-center rounded-lg bg-surface-hover">
-                                <svg
-                                  className="w-6 h-6 text-content-tertiary"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
+                                  className="mb-3 relative"
+                                  style={{ width: 104, height: 80 }}
                                   aria-hidden="true"
                                 >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={1.5}
-                                    d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"
+                                  <div
+                                    className="absolute rounded-full border-2 border-accent animate-draw-hint-click"
+                                    style={{ width: 36, height: 36, top: -14, left: -14 }}
                                   />
-                                </svg>
-                              </div>
-                              <p className="font-medium mb-1 text-sm text-content-secondary">
-                                {isMobile
-                                  ? t('grid.emptyHint.tapToDraw')
-                                  : t('grid.emptyHint.clickToDraw')}
-                              </p>
-                              {!isFirstLayer && (
-                                <p className="text-xs text-content-tertiary">
-                                  {t('grid.emptyHint.stripedBlocked')}
+                                  <div className="absolute top-0 left-0 border-2 border-dashed border-accent/60 bg-accent/10 rounded-sm animate-draw-hint-rect" />
+                                  <div
+                                    className="absolute top-0 left-0 animate-draw-hint-cursor"
+                                    style={{ filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.25))' }}
+                                  >
+                                    {isMobile ? (
+                                      <div className="w-6 h-6 rounded-full bg-white/90 border-2 border-gray-700" />
+                                    ) : (
+                                      <svg width="20" height="24" viewBox="0 0 18 22" fill="none">
+                                        <path
+                                          d="M2 1 L2 17 L6.2 13 L9.5 20 L12.2 18.8 L9 12.5 L14 12.5 Z"
+                                          fill="white"
+                                          stroke="#222"
+                                          strokeWidth="1.5"
+                                          strokeLinejoin="round"
+                                        />
+                                      </svg>
+                                    )}
+                                  </div>
+                                </div>
+                                <p className="font-medium mb-1 text-sm text-content-secondary">
+                                  {t('onboarding.drawTutorial.hint')}
                                 </p>
-                              )}
-                            </>
-                          )}
-                        </div>
+                              </>
+                            ) : (
+                              <>
+                                {/* Static icon for empty layers */}
+                                <div className="w-12 h-12 mb-4 flex items-center justify-center rounded-lg bg-surface-hover">
+                                  <svg
+                                    className="w-6 h-6 text-content-tertiary"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                    aria-hidden="true"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={1.5}
+                                      d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"
+                                    />
+                                  </svg>
+                                </div>
+                                <p className="font-medium mb-1 text-sm text-content-secondary">
+                                  {isMobile
+                                    ? t('grid.emptyHint.tapToDraw')
+                                    : t('grid.emptyHint.clickToDraw')}
+                                </p>
+                                {!isFirstLayer && (
+                                  <p className="text-xs text-content-tertiary">
+                                    {t('grid.emptyHint.stripedBlocked')}
+                                  </p>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                 </div>

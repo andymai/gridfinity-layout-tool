@@ -22,6 +22,7 @@ graph TB
 
 - `components/Grid/ResizeHandles.tsx` + `ResizeHandle.tsx` — bin resize handles
 - `components/Grid/SelectionToolbar/` — actions over the selected bins, also while scrolling
+- `components/Grid/DrawerSizeCard/` — the `ask` arm's drawer size question, in place of the draw hint; the area around it still draws
 
 ### Hooks
 

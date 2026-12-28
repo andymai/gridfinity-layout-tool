@@ -666,4 +666,96 @@ describe('useDrawerSettings', () => {
       expect(result.current.drawerFitSuggestion).toBeNull();
     });
   });
+
+  describe('fitDrawerToMeasurement', () => {
+    it('sizes a 330 × 500 mm drawer to 7 × 11 units, and one undo takes it back', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.fitDrawerToMeasurement(330, 500));
+
+      expect(result.current.drawer.width).toBe(7);
+      expect(result.current.drawer.depth).toBe(11);
+      expect(result.current.measuredMm).toEqual({ width: 330, depth: 500 });
+
+      act(() => useHistoryStore.getState().undo());
+
+      expect(result.current.drawer.width).toBe(10);
+      expect(result.current.drawer.depth).toBe(8);
+      expect(result.current.measuredMm).toBeUndefined();
+    });
+
+    it('offers the tighter half-unit fit after the whole-unit one lands', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.fitDrawerToMeasurement(400, 300));
+
+      expect(result.current.drawer.width).toBe(9);
+      expect(result.current.drawer.depth).toBe(7);
+      expect(result.current.halfGridMode).toBe(false);
+      expect(result.current.drawerFitSuggestion).toEqual(
+        expect.objectContaining({ width: 9.5, depth: 7, isHalf: true })
+      );
+    });
+
+    it('offers the tighter fit to the settings that did not set the size', () => {
+      const card = renderHook(() => useDrawerSettings());
+      const sidebar = renderHook(() => useDrawerSettings());
+
+      act(() => card.result.current.fitDrawerToMeasurement(400, 300));
+      card.unmount();
+
+      expect(sidebar.result.current.drawerFitSuggestion).toEqual(
+        expect.objectContaining({ width: 9.5, depth: 7, isHalf: true })
+      );
+    });
+
+    it('turns half-grid off again on undo when the fit turned it on', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.fitDrawerToMeasurement(30, 300));
+      expect(result.current.halfGridMode).toBe(true);
+
+      act(() => useHistoryStore.getState().undo());
+
+      expect(result.current.halfGridMode).toBe(false);
+      expect(result.current.drawer.width).toBe(10);
+    });
+
+    it('says so when a custom shape holds the grid above the measured size', () => {
+      const { layout } = useLayoutStore.getState();
+      useLayoutStore.setState({
+        layout: {
+          ...layout,
+          drawer: {
+            ...layout.drawer,
+            outline: {
+              vertices: [
+                { x: 0, y: 0 },
+                { x: 10 * 42, y: 0 },
+                { x: 10 * 42, y: 8 * 42 },
+                { x: 0, y: 8 * 42 },
+              ],
+            },
+          },
+        },
+      });
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.fitDrawerToMeasurement(200, 200));
+
+      expect(result.current.drawer.width).toBe(10);
+      expect(useToastStore.getState().toasts).toHaveLength(1);
+      expect(result.current.drawerFitSuggestion).toBeNull();
+    });
+
+    it('leaves the grid and stores nothing for a drawer under the smallest grid', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.fitDrawerToMeasurement(20, 300));
+
+      expect(result.current.drawer.width).toBe(10);
+      expect(result.current.drawer.depth).toBe(8);
+      expect(result.current.measuredMm).toBeUndefined();
+    });
+  });
 });

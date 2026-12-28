@@ -50,6 +50,7 @@ export interface UseDrawerSettingsReturn {
   drawerFitSuggestion: DrawerFitSuggestion | null;
   drawerNoFit: DrawerNoFit | null;
   handleMeasuredCommit: (widthMm: number, depthMm: number, heightMm?: number) => void;
+  fitDrawerToMeasurement: (widthMm: number, depthMm: number) => boolean;
   acceptDrawerFitSuggestion: () => void;
   dismissDrawerFitSuggestion: () => void;
   clearMeasurement: () => void;
@@ -216,6 +217,7 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     drawerFitSuggestion,
     drawerNoFit,
     handleMeasuredCommit,
+    fitDrawerToMeasurement,
     acceptDrawerFitSuggestion,
     dismissDrawerFitSuggestion,
     clearMeasurement,
@@ -401,6 +403,7 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     drawerFitSuggestion,
     drawerNoFit,
     handleMeasuredCommit,
+    fitDrawerToMeasurement,
     acceptDrawerFitSuggestion,
     dismissDrawerFitSuggestion,
     clearMeasurement,

@@ -245,5 +245,7 @@
     "workshop.repeat.dy",
     "your2026.empty.sample"
   ],
-  "exempt": {}
+  "exempt": {
+    "drawerSizePrompt.set": "Only the ask arm of the drawer-size-first experiment shows it; document it if the arm launches"
+  }
 }

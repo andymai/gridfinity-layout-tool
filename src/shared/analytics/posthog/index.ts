@@ -55,6 +55,7 @@ export {
   trackDrawerMeasuredCommitted,
   trackDrawerHalfFitSuggestion,
   trackDrawerMeasurementCleared,
+  trackDrawerSizePrompt,
   markFeatureUsed,
   captureException,
   trackLayoutSaveFailure,
