@@ -11,6 +11,7 @@ import { err, isErr, OK, storageNotSaved } from '@/core/result';
 import type { Result, StorageMeshMissingError, StorageNotSavedError } from '@/core/result';
 import { validateImportedBinParams } from './importedParams';
 import { toStorable } from './storableParams';
+import { withImportedTypes } from '@/features/bin-designer/utils/importedSettings';
 import { withoutLowProfileBase } from '@/shared/generation/lowProfileBase';
 import { inlineParamsMeshes } from '@/shared/generation/meshRefs';
 import { sanitizeFileName } from './fileNaming';
@@ -180,7 +181,7 @@ export function parseDesignJSON(json: string, t: TFunction): ParseDesignResult {
     return { design: null, errors };
   }
 
-  const stored = toStorable(data.params);
+  const stored = toStorable(withImportedTypes(data.params as object));
   if (stored === null) {
     return { design: null, errors: [t('binDesigner.designJson.error.missingParams')] };
   }
