@@ -29,6 +29,7 @@ import {
 import {
   countRounds,
   env,
+  findAgentPulls,
   gh,
   ghJson,
   ghLines,
@@ -101,7 +102,8 @@ function gather(config: FactoryConfig, now: Date): ReportData {
   const inWindow = (at: string): boolean => Date.parse(at) >= from.getTime();
   const by = `author:app/${config.bot.replace(/\[bot\]$/, '')}`;
 
-  const merged: MergedPr[] = searchAgentPulls(`is:merged merged:${range}`).map((pr) => ({
+  const found = findAgentPulls(`is:merged merged:${range}`);
+  const merged: MergedPr[] = found.map(({ number: pr, changedLines }) => ({
     number: pr,
     files: ghLines<string>(`repos/${repo()}/pulls/${pr}/files?per_page=100`, '.[].filename'),
     fixRounds: countRounds(pr, LABEL.fixing),
@@ -110,11 +112,7 @@ function gather(config: FactoryConfig, now: Date): ReportData {
       `repos/${repo()}/pulls/${pr}/commits?per_page=100`,
       '.[].author.login // ""'
     ).some((login) => normalizeLogin(login) !== config.bot),
-    changedLines: ghJson([
-      `repos/${repo()}/pulls/${pr}`,
-      '--jq',
-      '.additions + .deletions',
-    ]) as number,
+    changedLines,
   }));
   const touched = searchAgentPulls(`updated:${range}`);
   const countLabeled = (label: string): number =>
