@@ -122,7 +122,7 @@ export function compactFailure(body: unknown): CompactEnd {
   if (kind === 'busy') return 'busy';
   if (code === 'RATE_LIMITED') return 'limited';
   if (kind === 'unavailable' || code === 'SERVICE_UNAVAILABLE') return 'unavailable';
-  return typeof code === 'string' ? 'serverFailed' : 'failed';
+  return 'serverFailed';
 }
 
 /**

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHmac } from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
+import { logger } from './_lib/logger.js';
 import type { AskCommand } from './_lib/agent/index.js';
 import {
   checkChain,
@@ -563,6 +564,7 @@ describe('compaction in place', () => {
     [500, 'api_error', 'failed'],
   ])('sends an API error %i %s of the summary as %s, without its text', async (...row) => {
     const [status, type, kind] = row;
+    const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
     const body = { type: 'error', error: { type, message: 'Your credit balance is too low' } };
     mocks.writeSummary.mockRejectedValueOnce(
       Anthropic.APIError.generate(status, body, undefined, new Headers())
@@ -571,5 +573,7 @@ describe('compaction in place', () => {
     expect(res.statusCode).toBe(502);
     const error = 'Ask AI could not condense the chat.';
     expect(res.body).toEqual({ error, code: 'SERVER_ERROR', kind });
+    expect(logged.mock.lastCall?.[1]).toEqual({ error: `API error ${status} ${type}` });
+    logged.mockRestore();
   });
 });

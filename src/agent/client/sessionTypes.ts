@@ -267,8 +267,8 @@ export interface SessionHost {
  */
 /**
  * How a compaction ended. `none`: the chat had nothing to condense. `ended`: Stop, New chat, a
- * restart or a resting server ended it, and the panel shows that by itself. `failed`: nothing
- * else tells the reader, so the panel must.
+ * restart or a resting server ended it, and the panel shows that by itself. After any other end
+ * but `done`, nothing else tells the reader, so the panel must.
  */
 export type CompactEnd =
   | 'done'

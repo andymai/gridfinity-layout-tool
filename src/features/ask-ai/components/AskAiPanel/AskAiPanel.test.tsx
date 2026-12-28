@@ -1350,14 +1350,14 @@ describe('AskAiPanel', () => {
       fireEvent.keyDown(field, { key: 'Enter' });
       expect(field).toHaveValue('');
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Ask AI could not condense this chat. Make sure that you are online, then try again.'
+        'Ask AI could not condense this chat. Try again.'
       );
       expect(field).toHaveValue('/compact the drawer size');
       expect(screen.queryByText('Earlier messages condensed')).not.toBeInTheDocument();
 
       fireEvent.change(field, { target: { value: '' } });
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-      fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502 }));
+      fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
       fireEvent.click(screen.getByRole('button', { name: 'Chat 60% full' }));
       fireEvent.click(await screen.findByRole('button', { name: 'Compact now' }));
       expect(await screen.findByRole('alert')).toHaveTextContent(

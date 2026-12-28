@@ -3,7 +3,6 @@ import Anthropic from '@anthropic-ai/sdk';
 export type FailureCode = 'busy' | 'unavailable' | 'failed';
 
 const BUSY_TYPES: ReadonlySet<string> = new Set(['rate_limit_error', 'overloaded_error']);
-const BUSY_STATUSES: ReadonlySet<number> = new Set([429, 529]);
 const REFUSED_TYPES: ReadonlySet<string> = new Set([
   'invalid_request_error',
   'authentication_error',
@@ -16,16 +15,10 @@ const REFUSED_TYPES: ReadonlySet<string> = new Set([
 export function failureCode(caught: unknown): FailureCode {
   if (caught instanceof Anthropic.CredentialsError) return 'unavailable';
   if (!(caught instanceof Anthropic.APIError)) return 'failed';
-  const status: number | undefined = (caught as Anthropic.APIError).status;
-  const type: string | null = (caught as Anthropic.APIError).type;
-  if (
-    (status !== undefined && BUSY_STATUSES.has(status)) ||
-    (type !== null && BUSY_TYPES.has(type))
-  )
-    return 'busy';
-  if (type !== null && REFUSED_TYPES.has(type)) return 'unavailable';
-  if (status !== undefined && status >= 400 && status < 500 && status !== 408) return 'unavailable';
-  return 'failed';
+  const { status = 0, type } = caught as { status?: number; type: string | null };
+  if (status === 429 || status === 529 || BUSY_TYPES.has(type ?? '')) return 'busy';
+  if (REFUSED_TYPES.has(type ?? '')) return 'unavailable';
+  return status >= 400 && status < 500 && status !== 408 ? 'unavailable' : 'failed';
 }
 
 export function failureDetail(caught: unknown): string {

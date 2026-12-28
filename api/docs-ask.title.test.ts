@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHmac } from 'crypto';
+import { APIError } from '@anthropic-ai/sdk';
 import type * as Sdk from '@anthropic-ai/sdk';
 import { turnSignature } from './_lib/docsAsk/history.js';
 import type { StoredTurn } from './_lib/docsAsk/history.js';
 import type * as Pace from './_lib/docsAsk/pace.js';
 import { titleCeilingUsd } from './_lib/docsAsk/title.js';
+import { logger } from './_lib/logger.js';
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -254,6 +256,15 @@ describe('the title of a chat', () => {
     const again = await title({ turn });
     expect(again.body).toMatchObject({ code: 'TITLED' });
     expect(mocks.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs a call that the API refused without its text', async () => {
+    const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const body = { type: 'error', error: { type: 'billing_error', message: 'Low credit' } };
+    mocks.create.mockRejectedValueOnce(new APIError(402, body, undefined, new Headers()));
+    expect((await title({ turn: signed('Q?') })).statusCode).toBe(502);
+    expect(logged.mock.lastCall?.[1]).toEqual({ error: 'API error 402 billing_error' });
+    logged.mockRestore();
   });
 
   it('answers 502 when the model gives no title, with the call charged', async () => {

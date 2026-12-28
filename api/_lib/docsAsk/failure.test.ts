@@ -21,17 +21,20 @@ describe('failureCode', () => {
     [403, 'permission_error', 'unavailable'],
     [404, 'not_found_error', 'unavailable'],
     [413, 'request_too_large', 'unavailable'],
+    [422, 'a_new_type', 'unavailable'],
     [undefined, 'invalid_request_error', 'unavailable'],
     [429, 'rate_limit_error', 'busy'],
     [529, 'overloaded_error', 'busy'],
     [undefined, 'overloaded_error', 'busy'],
+    [408, 'a_new_type', 'failed'],
     [500, 'api_error', 'failed'],
     [undefined, 'api_error', 'failed'],
   ])('names an API error %s %s as %s', (status, type, code) => {
     expect(failureCode(apiError(status, type))).toBe(code);
   });
 
-  it('names a timeout and an error of our own as failed', () => {
+  it('names an error with no response by its cause', () => {
+    expect(failureCode(new Anthropic.CredentialsError('No key'))).toBe('unavailable');
     expect(failureCode(new Anthropic.APIConnectionTimeoutError())).toBe('failed');
     expect(failureCode(new Error('No key to sign a pending turn'))).toBe('failed');
   });

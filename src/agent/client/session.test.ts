@@ -1585,10 +1585,10 @@ describe('the chat size', () => {
   it('says that a compaction failed when nothing else tells the reader', async () => {
     await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
     const json = { headers: { 'content-type': 'application/json' } };
-    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502, ...json }));
-    expect(await session.compact()).toBe('failed');
+    fetchMock.mockResolvedValueOnce(new Response('Gateway timeout', { status: 504 }));
+    expect(await session.compact()).toBe('serverFailed');
     fetchMock.mockResolvedValueOnce(new Response('{"summary":"not signed"}', json));
-    expect(await session.compact()).toBe('failed');
+    expect(await session.compact()).toBe('serverFailed');
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     expect(await session.compact('the drawer')).toBe('failed');
     expect(state).toMatchObject({ compacting: false, resting: false, earlier: [] });
@@ -2046,7 +2046,7 @@ describe('the app door', () => {
       await applyThenFail(503);
       expect(state.exchanges.at(-1)).toMatchObject({ notice: 'appliedRetry' });
       fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502 }));
-      expect(await session.compact()).toBe('failed');
+      expect(await session.compact()).toBe('serverFailed');
       expect(bodyOf(2).op).toBe('compact');
       expect(state.exchanges.at(-1)).toMatchObject({ applied: true, notice: 'appliedNoAnswer' });
       await session.retry('app/layout');
