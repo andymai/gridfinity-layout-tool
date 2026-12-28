@@ -68,22 +68,22 @@ const read = (from: unknown, keys: readonly string[]): unknown =>
 
 /** The path of each optional field with a value that its readers cannot use. */
 export function badOptionalFields(from: unknown, checks = LAYOUT_CHECKS): string[] {
-  return Object.keys(checks).filter((path) => {
+  const bad = Object.keys(checks).filter((path) => {
     const value = read(from, path.split('.'));
     return value !== undefined && !checks[path](value);
   });
+  return bad.filter((path) => !bad.some((outer) => path.startsWith(`${outer}.`)));
 }
 
-export function withoutFields<T>(from: T, paths: readonly string[]): T {
-  if (paths.length === 0) return from;
-  const copy = structuredClone(from);
-  for (const path of paths) {
-    const keys = path.split('.');
-    const parent = read(copy, keys.slice(0, -1));
-    if (isRecord(parent)) Reflect.deleteProperty(parent, keys[keys.length - 1]);
-  }
-  return copy;
+function withoutField(from: unknown, [key, ...inner]: readonly string[]): unknown {
+  if (!isRecord(from)) return from;
+  if (inner.length > 0) return { ...from, [key]: withoutField(from[key], inner) };
+  const { [key]: _, ...rest } = from;
+  return rest;
 }
+
+export const withoutFields = <T>(from: T, paths: readonly string[]): T =>
+  paths.reduce<unknown>((kept, path) => withoutField(kept, path.split('.')), from) as T;
 
 export const withoutBadBinFields = (bin: unknown): unknown =>
   withoutFields(bin, badOptionalFields(bin, BIN_CHECKS));

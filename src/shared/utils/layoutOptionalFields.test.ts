@@ -63,7 +63,7 @@ describe('the optional fields of a layout', () => {
     ['drawer.fractionalEdgeY', [null, 'middle', 1]],
     ['drawer.gridShiftX', [null, 'abc', {}]],
     ['drawer.gridShiftY', [null, 'abc', {}]],
-    ['drawer.measuredMm', [null, 'abc', {}, { width: 400 }, { width: 400, depth: 1e300 }]],
+    ['drawer.measuredMm', [null, 'abc', {}, { width: 400 }, { depth: 1e300, height: null }]],
     ['drawer.measuredMm.height', [null, 'abc', 1e300]],
   ])('are checked, and a damaged one is left out alone: %s', (path, values) => {
     for (const value of values) {
@@ -79,6 +79,13 @@ describe('the optional fields of a layout', () => {
         (salvageImport(withValue(path, undefined)) as typeof result).layout
       );
     }
+  });
+
+  it('are left out also when the damaged value has many levels', () => {
+    let deep: Json = {};
+    for (let level = 0; level < 20_000; level++) deep = { deep };
+    const result = salvageImport({ ...FULL, purpose: deep });
+    expect(result.valid && result.salvaged).toEqual(['purpose is not valid and was removed']);
   });
 
   it('gives the default bed for a bed size that no printer has', () => {
