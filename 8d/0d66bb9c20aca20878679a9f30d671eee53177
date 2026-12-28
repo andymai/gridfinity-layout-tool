@@ -1,0 +1,27 @@
+scripts/factory/review.core.test.ts
+  s_ecda02a1067198::t_f8981a9bdcaea3 1-104,107-108
+  s_ecda02a1067198::t_edc039276a5fa6 105-106
+scripts/factory/review.core.ts
+  s_ecda02a1067198::t_b5a05ae72e6ceb 1,4-5,7-60,71-135,139-151,156-157,189
+  s_ecda02a1067198::t_f47daf1b5d041a 136-138
+  s_ecda02a1067198::t_82b07bcf33f483 63
+  s_ecda02a1067198::t_edc039276a5fa6 2-3,6
+  s_ecda02a1067198::t_c96b95f0749a51 61,64-70,152-155,158-188
+  s_ecda02a1067198::t_9eea6fc335b8b0 62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8d0d66bb9c20aca20878679a9f30d671eee53177",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
