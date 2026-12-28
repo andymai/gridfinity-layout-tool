@@ -15,7 +15,7 @@ import { layoutId as toLayoutId } from '@/core/types';
 import { validateLayoutIntegrity } from '@/shared/utils/validation';
 import { createDefaultLabsPreferences } from '@/core/labs';
 import type { LabsPreferences } from '@/core/labs';
-import type { Layout } from '@/core/types';
+import type { Layout, LayoutId } from '@/core/types';
 import { keepClosedCopyAside, queueCatchUp } from './openLayoutCatchUp';
 
 function catchUp(): void {
@@ -26,7 +26,7 @@ function catchUp(): void {
 
 // Browser Back and Forward switch layouts under the open conflict dialog. The
 // edits that waited on it go to a snapshot, since no save writes them now.
-function leaveConflict(id: string, layout: Layout): void {
+function leaveConflict(id: LayoutId, layout: Layout): void {
   const conflict = useLayoutConflictStore.getState();
   if (conflict.layoutId !== id) return;
   conflict.clear();

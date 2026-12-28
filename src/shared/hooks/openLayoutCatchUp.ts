@@ -242,7 +242,7 @@ function dismissFailureToast(layout: Layout): void {
 
 /** Keeps a copy of layout `id` that no save can write any more in a snapshot. */
 export async function keepInHistory(
-  id: string,
+  id: LayoutId,
   layout: Layout
 ): Promise<Result<Unit, StorageError>> {
   if (storedCopyOf(id) !== layout) {
@@ -263,7 +263,7 @@ export async function keepInHistory(
  * tab saved the layout before this copy could be. When the snapshot fails, an
  * error toast holds the copy and offers to try again.
  */
-export async function keepClosedCopyAside(id: string, layout: Layout): Promise<void> {
+export async function keepClosedCopyAside(id: LayoutId, layout: Layout): Promise<void> {
   if (isOk(await keepInHistory(id, layout))) return;
   const key = failureToastKeys.get(layout) ?? `layout-kept-aside-failed:${generateUUID()}`;
   failureToastKeys.set(layout, key);
