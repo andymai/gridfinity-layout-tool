@@ -1,5 +1,6 @@
 import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import {
+  changeStoredLibrary,
   createLayoutEntry,
   deleteLayoutWithEntry,
   renameLayoutEntry,
@@ -383,6 +384,20 @@ describe('folders, when a tab with an older library saves', () => {
     expectOk(await saveLayoutWithMetadata(id, a.layout, a.library));
 
     expect(await loadLibraryAsync()).not.toHaveProperty('folders');
+  });
+
+  it('gives back the error of a change that the stored list refuses, and writes nothing', async () => {
+    const { study, library } = await twoTabsWithFolder();
+    const inB = expectOk(deleteFolder(library, study));
+    expectOk(await saveLibrary(inB.library));
+    const before = await loadLibraryAsync();
+
+    const refused = expectErr(
+      await changeStoredLibrary(library, (current) => renameFolder(current, study, 'Office'))
+    );
+
+    expect(refused.kind).toBe('LayoutError');
+    expect(await loadLibraryAsync()).toEqual(before);
   });
 });
 

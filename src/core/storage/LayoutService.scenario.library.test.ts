@@ -759,7 +759,9 @@ describe('storage-library', () => {
         vi.spyOn(backend, 'loadAsync').mockResolvedValue(null);
         const update = indexedDBBackend.updateLibraryIndex;
         vi.spyOn(indexedDBBackend, 'updateLibraryIndex').mockImplementationOnce(async (next) => {
-          const { activeLayoutId, ...index } = await update(next);
+          const written = await update(next);
+          if (!written) throw new Error('the start wrote no index');
+          const { activeLayoutId, ...index } = written;
           const entries = index.entries.map((entry) =>
             entry.id === activeLayoutId ? { ...entry, modifiedAt: entry.modifiedAt + 1000 } : entry
           );
