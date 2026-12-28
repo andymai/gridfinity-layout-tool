@@ -2793,6 +2793,7 @@
   "binDesigner.type.stemMeasured": "Zmierzono {stem} mm przy piśmie {size} mm; potrzeba około {min} mm.",
   "binDesigner.type.stemWarning": "Przy tym rozmiarze kreski są cieńsze, niż dysza wydrukuje czysto, więc litery się zleją.",
   "binDesigner.type.stemWarningShort": "Te kreski są zbyt cienkie, by wydrukować je czysto.",
+  "binDesigner.type.missingGlyphs": "Czcionka {font} nie ma kształtu dla {chars}. Pojemnik nie pokaże tych znaków tak, jak zostały wpisane.",
   "binDesigner.type.tracking": "Odstępy między literami",
   "binDesigner.type.uniformAcrossWalls": "Jeden rozmiar na wszystkich ściankach",
   "binDesigner.variants.claim": "Przejmij",

@@ -171,6 +171,16 @@ export function TypeSection() {
         <TextFinishGrid modes={TEXT_MODE_OPTIONS} value={style.mode} onChange={handlers.setMode} />
       </Field>
       {state.stencilSubstituted && <Hint>{t('binDesigner.textMode.throughCutStencilNote')}</Hint>}
+      {state.missingGlyphs.map(({ font, chars }) => (
+        <Alert key={font} intent="warning">
+          <p className="text-label leading-relaxed">
+            {t('binDesigner.type.missingGlyphs', {
+              font: t(`binDesigner.type.font.${font}`),
+              chars: chars.join(' '),
+            })}
+          </p>
+        </Alert>
+      ))}
       <TextColorControl flat={style.mode === 'flat'} />
 
       {state.stemWarning && (
