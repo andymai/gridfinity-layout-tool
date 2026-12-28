@@ -1,0 +1,25 @@
+scripts/factory/publish.test.ts
+  s_26195a82ea0c2a::t_a0440a8cf84b73 1-133
+scripts/factory/factory.ts
+  s_26195a82ea0c2a::t_a0440a8cf84b73 43,47,837-846,848,877-881,884,935-940
+.claude/skills/software-factory/SKILL.md
+  s_26195a82ea0c2a::t_a0440a8cf84b73 37
+scripts/factory/queue.core.ts
+  s_26195a82ea0c2a::t_a0440a8cf84b73 326-334
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "511788f89cd50e945e506b3f745068cadc652178",
+  "prompts": {},
+  "sessions": {
+    "s_26195a82ea0c2a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51d2c24e-9da6-49a6-91bb-1b985376068c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
