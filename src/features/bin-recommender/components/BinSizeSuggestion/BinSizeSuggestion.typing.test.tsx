@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { gridUnits, heightUnits } from '@/core/types';
 import { setupFakeTimers } from '@/test/testUtils';
 import { trackEvent } from '@/shared/analytics/posthog';
-import { BinSizeSuggestion } from './BinSizeSuggestion';
+import { BinSizeSuggestion } from '@/features/bin-recommender/components/BinSizeSuggestion';
 
-vi.mock('../../loadModel', async () => {
-  const model = await import('../../model.json');
+vi.mock('@/features/bin-recommender/loadModel', async () => {
+  const model = await import('@/features/bin-recommender/model.json');
   return { loadBinRecommenderModel: () => Promise.resolve(model.default) };
 });
 vi.mock('@/shared/analytics/posthog', () => ({
