@@ -164,7 +164,7 @@ describe('designerChunks', () => {
   });
 });
 
-describe('the files that precached surfaces share', () => {
+describe('sharedFile and the designer roots', () => {
   const pathOf = (module: string): string =>
     fileURLToPath(new URL(`../${module}`, import.meta.url));
 
@@ -175,6 +175,10 @@ describe('the files that precached surfaces share', () => {
     ['src/shared/utils/folderKinds.ts', 'settings-shared'],
   ])('keeps %s in %s', (module, file) => {
     expect(sharedFile(pathOf(module))).toBe(file);
+  });
+
+  it('finds a module by a Windows path too', () => {
+    expect(sharedFile('C:\\repo\\src\\shared\\hooks\\useLayoutFolders.ts')).toBe('settings-shared');
   });
 
   it('leaves a module out of them that is not in a list', () => {

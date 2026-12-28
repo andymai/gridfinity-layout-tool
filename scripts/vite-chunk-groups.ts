@@ -142,10 +142,11 @@ export const DESIGNER_ROOTS = [
 ] as const;
 
 /**
- * Small modules that several precached surfaces share, by the file that holds them. The
- * bundler also puts what they import in that file. Add a module only where no surface
- * then loads one more file. Every start loads `small-shared`, and the startup limit does
- * not count it, so a module that a start does not need goes in the other file.
+ * Small modules that a precached surface shares with other lazy surfaces, by the file
+ * that holds them. The bundler also puts what they import in that file. Add a module only
+ * where no surface then loads one more file. Every start loads `small-shared`, and the
+ * startup limit does not count it, so a module that a start does not need goes in the
+ * other file.
  */
 export const SHARED_FILES = {
   'small-shared': [
@@ -165,8 +166,9 @@ export const SHARED_FILES = {
 } as const;
 
 export function sharedFile(id: string): string | null {
+  const path = id.replaceAll('\\', '/');
   for (const [file, modules] of Object.entries(SHARED_FILES)) {
-    if (modules.some((module) => id.endsWith(`/${module}`))) return file;
+    if (modules.some((module) => path.endsWith(`/${module}`))) return file;
   }
   return null;
 }
