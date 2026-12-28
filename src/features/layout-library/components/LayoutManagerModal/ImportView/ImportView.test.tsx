@@ -5,6 +5,8 @@ import { gridUnits, heightUnits, mm, binId, layerId, categoryId } from '@/core/t
 import { ImportView } from '@/features/layout-library/components/LayoutManagerModal/ImportView';
 import * as validation from '@/shared/utils/validation';
 import * as storage from '@/core/storage';
+import { ok } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import { portWithLateCheck } from '@/test/mocks/designStorePort';
 
@@ -422,6 +424,28 @@ describe('ImportView', () => {
 
       fireEvent.click(screen.getByText('Import layout'));
       await waitFor(() => expect(mockOnImport).toHaveBeenCalledTimes(1));
+      resetDesignStorePort();
+    });
+
+    it('imports nothing after the person cancels while the check of a design loads', async () => {
+      const check = Promise.withResolvers<Result<void, StorageError>>();
+      const loadBinParamsCheck = vi.fn(() => check.promise);
+      registerDesignStorePort({ ...portWithLateCheck(), loadBinParamsCheck });
+      const { unmount } = render(<ImportView onImport={mockOnImport} onCancel={mockOnCancel} />);
+      const file = { ...validLayout, linkedDesigns: [{ id: 'd1', name: 'Tray', params: {} }] };
+      fireEvent.change(screen.getByLabelText('Layout JSON'), {
+        target: { value: JSON.stringify(file) },
+      });
+      fireEvent.click(screen.getByText('Import layout'));
+      await waitFor(() => expect(loadBinParamsCheck).toHaveBeenCalled());
+
+      unmount();
+      check.resolve(ok(undefined));
+      await check.promise;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(storage.restoreEmbeddedDesigns).not.toHaveBeenCalled();
+      expect(mockOnImport).not.toHaveBeenCalled();
       resetDesignStorePort();
     });
 
