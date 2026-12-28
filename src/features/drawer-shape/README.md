@@ -77,7 +77,7 @@ the stored outline is never mutated by the frame (#3149).
   can close a loop in two vertices (a circle is two half-arcs), below the
   model's floor, so `ensureMinVertices` subdivides arcs until it clears.
   `PenShapeDialog` imports from this folder statically, so both parsers are in
-  the dialogs file, and an import works offline.
+  the dialogs file.
 - `utils/traceBinFootprint.ts` — bins → editor grid (all layers, staging
   excluded).
 
