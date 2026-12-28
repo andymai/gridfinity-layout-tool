@@ -26,6 +26,40 @@ export function isObj(raw: unknown): raw is Record<string, unknown> {
   return typeof raw === 'object' && raw !== null;
 }
 
+function isPlainObject(raw: unknown): raw is Record<string, unknown> {
+  return isObj(raw) && !Array.isArray(raw);
+}
+
+function hasWrongType(value: unknown, fallback: unknown): boolean {
+  if (value === null) return true;
+  if (typeof fallback === 'number') return typeof value === 'string';
+  if (fallback === 'auto') return typeof value === 'string' && value !== 'auto';
+  return false;
+}
+
+export function withDefaultsForWrongTypes<T>(raw: T, defaults: unknown, optional?: unknown): T {
+  if (!isPlainObject(raw)) return raw;
+  const known = isPlainObject(defaults) ? defaults : {};
+  const kinds = isPlainObject(optional) ? optional : {};
+  let changed = false;
+  const entries: [string, unknown][] = [];
+  for (const [key, value] of Object.entries(raw)) {
+    const fallback = known[key] ?? undefined;
+    const kind = kinds[key];
+    let next: unknown;
+    if (fallback !== undefined && hasWrongType(value, fallback)) {
+      next = isObj(fallback) ? undefined : fallback;
+    } else if (fallback === undefined && kind !== undefined && hasWrongType(value, kind)) {
+      next = undefined;
+    } else {
+      next = withDefaultsForWrongTypes(value, fallback, kind);
+    }
+    if (next !== value) changed = true;
+    if (next !== undefined || value === undefined) entries.push([key, next]);
+  }
+  return (changed ? Object.fromEntries(entries) : raw) as T;
+}
+
 /**
  * A spacing with a boolean switch, a gap in range and a known edge. Anything
  * that is not an object drops the field, so the bin keeps no cutout apart. A

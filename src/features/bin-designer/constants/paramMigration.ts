@@ -23,6 +23,7 @@ import type {
   HandleCutoutShape,
   OverhangConfig,
   WallConfig,
+  WallTaperConfig,
 } from '../types';
 import {
   CUTOUT_FILL_REFERENCES,
@@ -64,7 +65,7 @@ import {
   VALID_HANDLE_SHAPES,
 } from './defaults';
 import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
-import { clampNumber, withCutoutSpacing } from './paramMigrationHelpers';
+import { clampNumber, withCutoutSpacing, withDefaultsForWrongTypes } from './paramMigrationHelpers';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
 import {
   migrateWalls,
@@ -107,6 +108,7 @@ import {
   migrateStaleCompartmentData,
   migrateInteriorFilletMm,
 } from './paramMigrationCompartments';
+import { HANDLED_KEYS } from './paramMigrationKeys';
 import { migrateSlant } from '@/shared/utils/slantPlan';
 import { withClampedDraftAngles } from '@/shared/utils/wallDraft';
 import { isSplitMode } from '@/shared/utils/splitPositions';
@@ -178,7 +180,31 @@ type MigrateParamsInput = Omit<Partial<BinParams>, 'wallPattern' | 'featureColor
  * @param params - Partial bin parameters to migrate; any fields not provided will be filled from `DEFAULT_BIN_PARAMS`.
  * @returns A complete `BinParams` object with unspecified fields taken from `DEFAULT_BIN_PARAMS`.
  */
-export function migrateParams(params: MigrateParamsInput): BinParams {
+const TAPER_FALLBACK: WallTaperConfig = {
+  profile: 'chamfer',
+  bandHeight: 0,
+  left: 0,
+  right: 0,
+  front: 0,
+  back: 0,
+};
+
+const DEFAULTS_BY_SETTING = {
+  ...Object.fromEntries(HANDLED_KEYS.map((key) => [key, DEFAULT_BIN_PARAMS[key]])),
+  splitConnectors: DEFAULT_SPLIT_CONNECTOR_CONFIG,
+  overhang: { ...DEFAULT_BIN_PARAMS.overhang, taper: TAPER_FALLBACK },
+};
+
+const OPTIONAL_SETTING_KINDS = {
+  base: { footLatticeX: '', footLatticeY: '', lightweightMode: '', feet: '' },
+  compartments: { dividerHeight: 'auto' },
+  scoop: { side: '', run: 0 },
+  label: { mode: '', lip: false, lipHeight: 0 },
+  overhang: { enabled: false, taper: { enabled: false } },
+};
+
+export function migrateParams(input: MigrateParamsInput): BinParams {
+  const params = withDefaultsForWrongTypes(input, DEFAULTS_BY_SETTING, OPTIONAL_SETTING_KINDS);
   // Migrate old boolean scoop format to ScoopConfig
   let scoopConfig = DEFAULT_BIN_PARAMS.scoop;
   if (params.scoop !== undefined) {
@@ -611,10 +637,9 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     ...(params.splitConnectors !== undefined
       ? { splitConnectors: { ...DEFAULT_SPLIT_CONNECTOR_CONFIG, ...params.splitConnectors } }
       : {}),
-    textDefaults: {
-      ...DEFAULT_TEXT_STYLE_DEFAULTS,
-      ...((params as { textDefaults?: Partial<TextStyleDefaults> }).textDefaults ?? {}),
-    },
+    textDefaults: migrateTextDefaults(
+      (params as { textDefaults?: Partial<TextStyleDefaults> }).textDefaults
+    ),
     // `...rest` carried the raw value through; this overrides it with the
     // normalized form (or strips it entirely when empty/invalid).
     surfaceText: migrateSurfaceText(params.surfaceText),
@@ -635,6 +660,17 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     ...optionalLabelList(rawLabelList),
   });
   return withStoreSyncs(migrated);
+}
+
+function migrateTextDefaults(raw: Partial<TextStyleDefaults> | undefined): TextStyleDefaults {
+  const stored = raw ?? {};
+  return {
+    ...DEFAULT_TEXT_STYLE_DEFAULTS,
+    ...stored,
+    ...(stored.offset !== undefined && {
+      offset: { ...DEFAULT_TEXT_STYLE_DEFAULTS.offset, ...stored.offset },
+    }),
+  };
 }
 
 function migrateOverhang(raw: unknown): OverhangConfig | undefined {
