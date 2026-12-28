@@ -1,0 +1,61 @@
+src/features/bin-designer/backgroundBuildApi.test.ts
+  s_8bf48a4c137344::t_2890d88e1cd5b3 1-43
+src/features/bin-designer/backgroundBuildApi.ts
+  s_e48a65a6413a44::t_243c3d9947adfe 1-21
+src/features/bin-designer/hooks/thumbnailBatch.linkedMeshes.test.ts
+  s_537211833f6b8a::t_08c34265ca0ab9 1-141
+src/features/bin-designer/hooks/thumbnailBatch.test.ts
+  s_537211833f6b8a::t_a2bd93d486e6d3 43-44
+src/features/bin-designer/hooks/thumbnailBatch.ts
+  s_8bf48a4c137344::t_6a0fef458928c4 7,12,38-49,64
+src/features/bin-designer/hooks/useBackgroundThumbnailRegen.test.ts
+  s_537211833f6b8a::t_3aa6320ff0764f 42-43
+src/features/bin-designer/hooks/useBackgroundThumbnailRegen.ts
+  s_8bf48a4c137344::t_e8d4e4d3e14493 18
+src/features/bin-designer/index.ts
+  s_8bf48a4c137344::t_c2eb603ba1f32f 67
+src/features/bin-designer/utils/bridgeLease.ts
+  s_537211833f6b8a::t_62f7bd68c696a2 6-9
+src/features/bin-designer/utils/thumbnailRegenerator.ts
+  s_8bf48a4c137344::t_14c9de0b10c889 126-127
+src/features/generation/bridge/bridgeGeneration.ts
+  s_8bf48a4c137344::t_e046bc977619c3 171
+src/shared/generation/bridge.ts
+  s_8bf48a4c137344::t_59a7caf9621353 23,25
+src/shared/hooks/useLinkedDesignMeshes.test.ts
+  s_8bf48a4c137344::t_f6051da923afbc 23,39,62-64,189,603-622
+src/shared/hooks/useLinkedDesignMeshes.ts
+  s_8bf48a4c137344::t_369e8a67e94212 17-21,38-44,54-59,111-112,115-132,141,143,173,189,191-192,337-338,345-347,382,385,413,416,443-448,451,454-459,461,466,468,481-483,492-493
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4a6b4ba1bf4dbb69caf8f24c3fc0ece6843698b9",
+  "prompts": {},
+  "sessions": {
+    "s_537211833f6b8a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a5ae83f-87d2-458a-9d22-f2ba1d1fdb4d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_8bf48a4c137344": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73c23323-cb9c-47ef-9de2-fa9262ef105a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_e48a65a6413a44": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e53665dd-12d0-4269-a52b-6769cdcfcfbe",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
