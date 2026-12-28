@@ -2,8 +2,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnalyticsData } from './identity';
 
+const analytics = vi.hoisted(() => ({ active: true }));
+const setPersonPropertiesForFlags = vi.hoisted(() => vi.fn());
+
 vi.mock('./init', () => ({
-  getPosthogInstance: () => ({}),
+  getPosthogInstance: () => ({ setPersonPropertiesForFlags }),
+  isAnalyticsActive: () => analytics.active,
 }));
 
 vi.mock('./trackEvent', () => ({
@@ -55,6 +59,8 @@ function send(
 beforeEach(() => {
   // Takes what an earlier test left waiting.
   send();
+  analytics.active = true;
+  setPersonPropertiesForFlags.mockClear();
   record = {
     userId: 'u1',
     firstSeen: '2026-01-01T00:00:00.000Z',
@@ -125,6 +131,24 @@ describe('person properties on outgoing events', () => {
       send('$pageview', { properties: { $process_person_profile: false } })
     ).not.toHaveProperty('$set');
     expect(send('$identify')).toHaveProperty('$set');
+  });
+
+  it('do not wait while analytics is off', () => {
+    analytics.active = false;
+    updatePersonProperties();
+
+    expect(send()).not.toHaveProperty('$set');
+  });
+
+  it('reach the flag requests of this browser when they change', () => {
+    updatePersonProperties();
+    send();
+    updatePersonProperties();
+
+    expect(setPersonPropertiesForFlags).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ designs_created: 0 }),
+      false
+    );
   });
 
   it('keep the values that the event already carries', () => {

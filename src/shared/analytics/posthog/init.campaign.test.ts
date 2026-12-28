@@ -126,10 +126,12 @@ describe('campaign tags of a landing', () => {
     pruneAnalyticsData();
     sent.length = 0;
     optInAnalytics();
-    trackEvent('after_opt_in');
+    await vi.waitFor(() => {
+      trackEvent('after_opt_in');
+      expect(sent.map((e) => e.$set?.designs_created)).toContain(0);
+    });
 
-    await event('after_opt_in');
-    expect(sent.filter((e) => e.$set?.designs_created === 1)).toEqual([]);
+    expect(sent.map((e) => e.$set?.designs_created)).not.toContain(1);
   });
 
   it('are off the address again as soon as posthog-js has started', async () => {

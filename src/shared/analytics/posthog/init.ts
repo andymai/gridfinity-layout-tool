@@ -193,8 +193,11 @@ export function optInAnalytics(): void {
     // load would, so the email contact lands on the person that stays.
     posthogInstance.identify(getStableUserId());
     void import('./emailContact').then(({ resyncEmailContact }) => resyncEmailContact());
-    // A launch from the installed app while analytics was off went unrecorded.
-    void import('./events').then(({ noteCurrentDisplayMode }) => noteCurrentDisplayMode());
+    void import('./events').then(({ noteCurrentDisplayMode, updatePersonProperties }) => {
+      updatePersonProperties();
+      // A launch from the installed app while analytics was off went unrecorded.
+      noteCurrentDisplayMode();
+    });
   } else {
     // Not started yet: a start still waiting goes on and checks the switch
     // again before it initializes, and one that failed or stopped cleared

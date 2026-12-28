@@ -20,7 +20,7 @@ import {
   getFirstSeenDate,
   waitingProperties,
 } from './identity';
-import { getPosthogInstance } from './init';
+import { getPosthogInstance, isAnalyticsActive } from './init';
 import { computeLayoutMetrics } from './metrics';
 import { getDeviceType } from './trackEvent';
 
@@ -101,7 +101,8 @@ export function attachPersonProperties(event: OutgoingEvent): void {
  * Nothing waits when no value differs from what this browser sent last.
  */
 export function updatePersonProperties(): void {
-  if (!getPosthogInstance()) return;
+  // Off, nothing may wait: an opt-in would give it to the next person.
+  if (!isAnalyticsActive()) return;
 
   try {
     // Get library data for usage metrics
@@ -158,6 +159,10 @@ export function updatePersonProperties(): void {
     const serialized = JSON.stringify(setProps);
     waitingProperties.set =
       serialized === data.lastSetPayload ? null : { serialized, props: setProps };
+    if (waitingProperties.set) {
+      // Flag requests send this browser's own copy, which outranks the stored person.
+      getPosthogInstance()?.setPersonPropertiesForFlags(setProps, false);
+    }
 
     // `document.referrer` can change between navigations, so these go out as
     // $set_once, one time per browser.
