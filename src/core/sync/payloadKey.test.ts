@@ -5,11 +5,13 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  ACCOUNT_MISMATCH_CODE,
   DESIGN_SCHEMA_VERSION,
   FOLDER_SCHEMA_VERSION,
   LAYOUT_SCHEMA_VERSION,
   MISSING_DEPENDENCY_STATUS,
   PAYLOAD_KEY,
+  SYNC_ACCOUNT_HEADER,
   syncPutBody,
 } from './payloadKey';
 import { GATED_KINDS, UNGATED_PULL_ORDER } from './servedKinds';
@@ -35,7 +37,11 @@ import { PAYLOAD_KEY as API_CUTOUT_FOLDERS_PAYLOAD_KEY } from '../../../api/sync
 import { PAYLOAD_KEY as API_SETTINGS_PAYLOAD_KEY } from '../../../api/sync/settings/[id].js';
 import { FOLDER_KINDS } from '@/core/types';
 import { SYNC_ITEM_KINDS } from '../../../api/_lib/redisKeys.js';
-import { MESH_MISSING_STATUS } from '../../../api/_lib/shared.js';
+import {
+  ErrorCode,
+  MESH_MISSING_STATUS,
+  SYNC_ACCOUNT_HEADER as API_SYNC_ACCOUNT_HEADER,
+} from '../../../api/_lib/shared.js';
 
 const API_PAYLOAD_KEY: Record<SyncKind, string> = {
   layouts: API_LAYOUTS_PAYLOAD_KEY,
@@ -110,5 +116,12 @@ describe('syncPutBody', () => {
 describe('MISSING_DEPENDENCY_STATUS', () => {
   it('is the status the server refuses a write naming a mesh file it lacks with', () => {
     expect(MISSING_DEPENDENCY_STATUS).toBe(MESH_MISSING_STATUS);
+  });
+});
+
+describe('the account a write names', () => {
+  it('travels in the header and comes back in the code that the server uses', () => {
+    expect(SYNC_ACCOUNT_HEADER).toBe(API_SYNC_ACCOUNT_HEADER);
+    expect(ACCOUNT_MISMATCH_CODE).toBe(ErrorCode.ACCOUNT_MISMATCH);
   });
 });

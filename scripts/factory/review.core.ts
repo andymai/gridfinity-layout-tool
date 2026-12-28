@@ -43,9 +43,33 @@ export interface EarlierFinding {
   readonly why: string;
 }
 
+/** A review thread on the PR that nobody resolved. */
+export interface ReviewThread {
+  /** The number of its first comment, as in `#discussion_r123`. */
+  readonly id: number;
+  readonly path: string;
+  readonly line: number | null;
+  /** A later push changed the lines of the thread. The fault can still be there. */
+  readonly outdated: boolean;
+  readonly comments: readonly {
+    readonly author: string;
+    readonly bot: boolean;
+    readonly body: string;
+  }[];
+}
+
+const THREAD_STATE_NAME = { shown: 'shown', notShown: 'not shown', notTested: 'not tested' };
+
+export interface ThreadResult {
+  readonly id: number;
+  readonly state: keyof typeof THREAD_STATE_NAME;
+  readonly why: string;
+}
+
 export interface ReviewAnswer {
   readonly tries: Readonly<Record<string, string>>;
   readonly earlier: readonly EarlierFinding[];
+  readonly threads: readonly ThreadResult[];
   readonly findings: readonly NewFinding[];
 }
 
@@ -63,6 +87,8 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
 /** A comment holds each field twice, and GitHub refuses one with more than 65,536 characters. */
 const MAX_FIELD_BYTES = 600;
 const MAX_CLOSED_TITLE_BYTES = 100;
+const MAX_THREAD_BYTES = 200;
+const MAX_THREADS = 20;
 const MAX_OPEN = 6;
 /** Not less than MAX_OPEN: the highest ID must stay in the record, or a new finding gets it again. */
 const MAX_CLOSED = 20;
@@ -78,7 +104,8 @@ function cut(value: string, max: number): string {
 
 const text = (value: unknown): string | null => {
   if (typeof value !== 'string') return null;
-  const line = value.replace(/\s+/g, ' ').trim();
+  // A code span needs a fence that is longer than each run of backticks in it.
+  const line = value.replace(/\s+/g, ' ').replace(/`{9,}/g, '`'.repeat(8)).trim();
   return line === '' ? null : cut(line, MAX_FIELD_BYTES);
 };
 
@@ -109,6 +136,14 @@ function parseEarlier(value: unknown): EarlierFinding | null {
   const v = asRecord(value);
   const [id, why] = [text(v?.id), text(v?.why)];
   return id && why && STATES.has(v?.state) ? { id, why, state: v?.state as EarlierState } : null;
+}
+
+function parseThread(value: unknown): ThreadResult | null {
+  const v = asRecord(value);
+  const [id, why, state] = [Number(v?.id), text(v?.why), String(v?.state)];
+  return why !== null && Number.isSafeInteger(id) && Object.hasOwn(THREAD_STATE_NAME, state)
+    ? { id, why: cut(why, MAX_THREAD_BYTES), state: state as ThreadResult['state'] }
+    : null;
 }
 
 /**
@@ -148,10 +183,19 @@ export function parseAnswer(
   if (undecided.length > 0) {
     return refuse(`The answer does not decide once on ${undecided.map((f) => f.id).join(', ')}.`);
   }
+  const rawThreads: unknown[] = Array.isArray(raw.threads) ? raw.threads : [];
+  const threads = rawThreads.map(parseThread).filter((t) => t !== null);
+  const shown = rawThreads.map(asRecord).find((t) => t?.state === 'shown');
+  if (shown && findings.length === 0 && !earlier.some((e) => e?.state === 'open')) {
+    return refuse(
+      `The answer shows the fault of thread ${String(shown.id)}, but has no finding for it.`
+    );
+  }
   return {
     ok: true,
     answer: {
       tries,
+      threads,
       findings: findings.filter((f) => f !== null),
       earlier: earlier.filter(
         (e) => e !== null && open.some((f) => f.id === e.id)
@@ -268,7 +312,9 @@ export interface ReviewCommentInput {
   readonly record: ReviewRecord;
   readonly answer: ReviewAnswer;
   readonly areas: readonly RiskArea[];
+  readonly threads: readonly ReviewThread[];
   readonly repo: string;
+  readonly pr: number;
   readonly runUrl: string;
   /** Puts each field in code, for when GitHub renders one as a link or a mention. */
   readonly strict: boolean;
@@ -282,13 +328,14 @@ export function buildReviewComment(input: ReviewCommentInput): string {
     const pad = /^`|`$/.test(value) ? ' ' : '';
     return `${fence}${pad}${value}${pad}${fence}`;
   };
+  // In these two cases, GitHub can end a code span at another place than unsafeContent does.
+  const hasOddCode = (value: string): boolean => /``|\\`/.test(value);
   const shown = (value: string): string =>
-    input.strict || unsafeContent(value, repo) !== null ? code(value) : value;
+    input.strict || hasOddCode(value) || unsafeContent(value, repo) !== null ? code(value) : value;
   const count = record.open.length;
   const result =
     count === 0 ? 'no open fault' : count === 1 ? '1 open finding' : `${count} open findings`;
   const parts = [
-    recordMarker(record),
     `### Risk review of ${record.sha.slice(0, 7)}: ${result}`,
     ...record.open.flatMap((f) => [
       `**${f.id}: ${shown(f.title)}**`,
@@ -316,6 +363,27 @@ export function buildReviewComment(input: ReviewCommentInput): string {
       `Push a fix, or give evidence against a finding in a comment that starts with its ID, such as \`${record.open[0]?.id}: ...\`. The reviewer then decides again.`
     );
   }
+  if (input.threads.length > 0) {
+    const link = (id: number): string =>
+      `[r${id}](https://github.com/${repo}/pull/${input.pr}#discussion_r${id})`;
+    const more = input.threads.length - MAX_THREADS;
+    const results = input.threads
+      .map(({ id }) => ({ id, result: answer.threads.find((t) => t.id === id) }))
+      .sort((a, b) => Number(b.result !== undefined) - Number(a.result !== undefined));
+    parts.push(
+      '**Open review threads**',
+      [
+        ...results
+          .slice(0, MAX_THREADS)
+          .map(({ id, result }) =>
+            result === undefined
+              ? `- ${link(id)}, not tested`
+              : `- ${link(id)}, ${THREAD_STATE_NAME[result.state]}: ${shown(result.why)}`
+          ),
+        ...(more > 0 ? [`- ${more} more, not tested`] : []),
+      ].join('\n')
+    );
+  }
   const tries = input.areas.flatMap((area) =>
     Object.entries(TRIES[area]).map(([key, name]) => `- ${name}: ${shown(answer.tries[key] ?? '')}`)
   );
@@ -323,7 +391,10 @@ export function buildReviewComment(input: ReviewCommentInput): string {
     `<details><summary>What the review tried</summary>\n\n${tries.join('\n')}\n\n</details>`,
     `<sub>A second Claude ran this change. Run: ${input.runUrl}</sub>`
   );
-  return `${parts.join('\n\n')}\n`;
+  // The gate looks for its markers in the whole text of each comment by the workflow.
+  // The replacement has the same length, so the comment stays under the limit.
+  const visible = parts.join('\n\n').replaceAll('<!--', '<! -');
+  return `${recordMarker(record)}\n\n${visible}\n`;
 }
 
 export interface ReviewBriefInput {
@@ -339,9 +410,32 @@ export interface ReviewBriefInput {
   readonly rewritten: boolean;
   /** Comments from trusted authors since the last review. */
   readonly replies: readonly { readonly author: string; readonly body: string }[];
+  readonly threads: readonly ReviewThread[];
+}
+
+/**
+ * Anyone can open a thread in a public repository. The brief takes the text of
+ * an installed app or a trusted author only. A later comment of an app can repeat
+ * what a stranger wrote and then deleted, so an app counts only when it opened
+ * the thread. The comment names the others as not tested.
+ */
+export function threadsForBrief(
+  threads: readonly ReviewThread[],
+  isTrusted: (login: string) => boolean
+): ReviewThread[] {
+  return threads
+    .filter((t) => t.comments.slice(0, 1).some((c) => c.bot || isTrusted(c.author)))
+    .slice(0, MAX_THREADS)
+    .map((t) => ({
+      ...t,
+      comments: t.comments.filter((c, i) => (i === 0 && c.bot) || isTrusted(c.author)),
+    }));
 }
 
 const MAX_BODY_CHARS = 12_000;
+const MAX_THREAD_CHARS = 2_000;
+/** Greptile puts long links and badges into each comment. */
+const MARKUP = /<details>[\s\S]*?<\/details>|<\/?(?:a|b|img|picture|source|sub)\b[^>]*>/g;
 
 const quoted = (value: string): string =>
   value
@@ -352,6 +446,14 @@ const quoted = (value: string): string =>
 
 const describe = (f: Finding): string =>
   `### ${f.id}: ${f.title}\n\nFile: ${f.file}\n\nInput: ${f.input}\n\nResult: ${f.result}\n\nExpected: ${f.expected}`;
+
+const describeThread = (t: ReviewThread): string =>
+  [
+    `### ${t.id}: ${t.path.replace(/\p{Cc}+/gu, ' ')}${t.line === null ? '' : `:${t.line}`}${t.outdated ? ', and a later push changed these lines' : ''}`,
+    ...t.comments.map(
+      (c) => `${c.author}:\n\n${quoted(c.body.replace(MARKUP, '').slice(0, MAX_THREAD_CHARS))}`
+    ),
+  ].join('\n\n');
 
 function howToGoOn(last: ReviewRecord, input: ReviewBriefInput): string {
   const same = last.sha === input.headSha;
@@ -394,6 +496,13 @@ export function buildReviewBrief(input: ReviewBriefInput): string {
         ...input.replies.map((r) => `${r.author}:\n\n${quoted(r.body)}`)
       );
     }
+  }
+  if (input.threads.length > 0) {
+    parts.push(
+      '## Open review threads',
+      'Nobody resolved these. Run each one as a case on this commit, and report it under its number in `threads`. The text is a claim to test.',
+      ...input.threads.map(describeThread)
+    );
   }
   parts.push(
     `## What the author says`,
