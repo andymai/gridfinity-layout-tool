@@ -33,6 +33,9 @@ the stored outline is never mutated by the frame (#3149).
   the plate is out of sync. The shell's `BaseplateRoute` hands it to
   `BaseplatePage` as `shapeEditor`, because the baseplate slice cannot import
   this one.
+- `components/LazyDrawerDialog`: loads the cell, corner and pen dialogs from one
+  precached lazy file (`drawerDialogs.ts`) on the first open, behind an overlay.
+  A dialog then stays mounted.
 - `@/shared/components/GridAlignmentControls` — grid↔perimeter alignment:
   X/Y mm steppers writing `drawer.gridShiftX/Y` through `drawer.update`
   (undoable, displaces newly-outside bins), a reset, and a hint reporting the
@@ -73,9 +76,8 @@ the stored outline is never mutated by the frame (#3149).
   trivially distinguishable and a renamed drawing is still what it is. Curves
   can close a loop in two vertices (a circle is two half-arcs), below the
   model's floor, so `ensureMinVertices` subdivides arcs until it clears.
-  Loaded through a dynamic `import()` from `useOutlineImport` —
-  `DrawerShapeSection` is eager, so a static import would put both parsers in
-  the eager bundle.
+  `PenShapeDialog` imports from this folder statically, so both parsers are in
+  the dialogs file.
 - `utils/traceBinFootprint.ts` — bins → editor grid (all layers, staging
   excluded).
 
@@ -118,3 +120,5 @@ the stored outline is never mutated by the frame (#3149).
    rectangle (issue #2612). `cornersToOutline` is a thin wrapper that adds
    the `authoring` echo; that echo is only trusted downstream after
    `cornerCutsMatchVertices` proves it reproduces the stored vertices.
+8. A dialog that fails shows a message with Reload and Cancel
+   (`DialogMountBoundary`). Cancel lets the next open mount it again.
