@@ -5,6 +5,7 @@ import { useAutoSave } from '@/shared/hooks/useAutoSave';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { queueLibraryWrite } from '@/core/store/libraryWrites';
+import { noteStoredCopy } from '@/core/store/openLayoutSaves';
 import { createLayoutEntry, loadLayoutAsync, loadLibraryAsync } from '@/core/storage';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
 import { createDefaultLayout } from '@/core/constants';
@@ -149,7 +150,11 @@ describe('useLayoutRouting while a library write is in flight', () => {
   }
 
   it('opens the app on the layout that a link opened last, without a save of that layout', async () => {
-    const [, b] = await seed('A', 'B');
+    const [a, b] = await seed('A', 'B');
+    const storedA = await loadLayoutAsync(a);
+    if (!storedA) throw new Error('A not stored');
+    useLayoutStore.getState().importLayout(storedA, a, 'init');
+    noteStoredCopy(a, useLayoutStore.getState().layout);
     const before = await loadLibraryAsync();
     const { result } = renderHook(() => useLayoutRouting());
 
