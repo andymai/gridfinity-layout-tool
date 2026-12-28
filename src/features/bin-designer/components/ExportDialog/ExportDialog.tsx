@@ -126,7 +126,7 @@ export function ExportDialog() {
     downloadSplit,
     findCause,
     meshFault,
-    acceptMeshFault,
+    downloadAnyway,
   } = useExport();
   // Plates print apart from the bin, so the bin's download never carries them;
   // offering them here is what keeps a design's plates from going unnoticed.
@@ -438,11 +438,6 @@ export function ExportDialog() {
     t,
   ]);
 
-  const downloadAnyway = useCallback(() => {
-    acceptMeshFault();
-    void handleDownload();
-  }, [acceptMeshFault, handleDownload]);
-
   let downloadLabel: string;
   if (isExportingBin) {
     downloadLabel = t('binDesigner.exporting');
@@ -537,9 +532,15 @@ export function ExportDialog() {
         listLines > 0 ? (
           <>
             {showMeshFault && (
-              <Alert intent="warning" size="md" className="mb-4">
+              <Alert role="alert" intent="warning" size="md" className="mb-4">
                 <p>{t('binDesigner.export.meshFault.body')}</p>
-                <Button variant="secondary" size="sm" className="mt-2" onClick={downloadAnyway}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => downloadAnyway(handleDownload)}
+                  disabled={!canExport || isExportingPlates}
+                >
                   {t('export.downloadAnyway')}
                 </Button>
               </Alert>

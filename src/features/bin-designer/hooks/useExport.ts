@@ -93,8 +93,8 @@ interface UseExportReturn {
    * Download bin (and dividers if present) in the specified format.
    *
    * Resolves to `true` when a file was triggered for download, `false` if the
-   * export was queued for engine warmup, held back (see `meshFault`) or failed
-   * (an error toast has already been shown). Callers should gate
+   * export was queued for engine warmup or failed (in which case an error toast
+   * has already been shown via the hook's own error path). Callers should gate
    * any post-success UX (success toast, dialog close) on the boolean result —
    * **never** assume resolution implies success, since errors are caught
    * internally to fire telemetry + the Retry/Report-issue toast.
@@ -133,10 +133,10 @@ interface UseExportReturn {
   readonly cancelExport: () => void;
   /** Set while the worker refused the last export of the settings that are live now. */
   readonly findCause: ExportCauseSearch | null;
-  /** The last download of this design was held back, because its mesh has a fault. */
+  /** The last download of this design gave `false` and no file, because its mesh has a fault. */
   readonly meshFault: boolean;
-  /** Lets the next download of this design go ahead with its fault. */
-  readonly acceptMeshFault: () => void;
+  /** Starts a download of this design that the mesh check does not hold back. */
+  readonly downloadAnyway: (download: () => unknown) => void;
 }
 
 export interface ExportCauseSearch {
@@ -185,9 +185,14 @@ export function useExport(): UseExportReturn {
   const [failedExport, setFailedExport] = useState<FailedExport | null>(null);
   const [faultyParams, setFaultyParams] = useState<typeof params | null>(null);
   const acceptedParams = useRef<typeof params | null>(null);
-  const acceptMeshFault = useCallback(() => {
-    acceptedParams.current = params;
-  }, [params]);
+  const downloadAnyway = useCallback(
+    (download: () => unknown): void => {
+      acceptedParams.current = params;
+      void download();
+      acceptedParams.current = null;
+    },
+    [params]
+  );
 
   // Track engine readiness via bridgeManager subscription. `subscribe()` fires
   // synchronously with the current state, so the initial value is correct.
@@ -385,23 +390,21 @@ export function useExport(): UseExportReturn {
     ): boolean => {
       if (format === 'step' || !pieces.some(({ data }) => hasMeshFault(data))) return false;
       setFaultyParams(params);
-      if (!useDesignerStore.getState().ui.exportDialogOpen) {
+      const live = useDesignerStore.getState();
+      if (!live.ui.exportDialogOpen || live.params !== params) {
         addToast({
           message: t('binDesigner.export.meshFault.body'),
           type: 'error',
           duration: 8000,
           action: {
             label: t('export.downloadAnyway'),
-            onClick: () => {
-              acceptMeshFault();
-              downloadAgain();
-            },
+            onClick: () => downloadAnyway(downloadAgain),
           },
         });
       }
       return true;
     },
-    [params, acceptMeshFault, addToast, t]
+    [params, downloadAnyway, addToast, t]
   );
 
   /**
@@ -455,7 +458,6 @@ export function useExport(): UseExportReturn {
       setFailedExport(null);
       setFaultyParams(null);
       const accepted = acceptedParams.current === params;
-      acceptedParams.current = null;
       const startTime = performance.now();
       let retryCount = 0;
       let restartCount = 0;
@@ -622,7 +624,6 @@ export function useExport(): UseExportReturn {
       setFailedExport(null);
       setFaultyParams(null);
       const accepted = acceptedParams.current === params;
-      acceptedParams.current = null;
       const startTime = performance.now();
       let retryCount = 0;
       let restartCount = 0;
@@ -770,6 +771,6 @@ export function useExport(): UseExportReturn {
     cancelExport,
     findCause,
     meshFault: faultyParams === params,
-    acceptMeshFault,
+    downloadAnyway,
   };
 }

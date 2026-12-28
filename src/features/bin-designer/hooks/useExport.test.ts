@@ -1132,7 +1132,7 @@ describe('useExport', () => {
   });
 
   describe('a mesh with a fault', () => {
-    const CONFIG = { style: 'descriptive', customName: '' } as const;
+    const CONFIG = { style: 'descriptive', customName: '', format: 'stl' } as const;
     const LID = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
     const partsOf = (stls: Record<string, 'open' | 'closed'>) => ({
       pieces: Object.entries(stls).map(([label, mesh]) => ({
@@ -1145,17 +1145,17 @@ describe('useExport', () => {
 
     beforeEach(() => setWindowOpen(true));
 
-    async function download(
-      { current }: { current: ReturnType<typeof useExport> },
+    const downloadNow = (
+      { downloadSplit, downloadBin }: ReturnType<typeof useExport>,
       kind: 'whole' | 'split' = 'whole',
       format: ExportFileFormat = 'stl'
+    ) => (kind === 'split' ? downloadSplit : downloadBin)(format, { ...CONFIG, format });
+
+    async function download(
+      { current }: { current: ReturnType<typeof useExport> },
+      ...options: [kind?: 'whole' | 'split', format?: ExportFileFormat]
     ): Promise<boolean> {
-      let succeeded = false;
-      await act(async () => {
-        succeeded = await (kind === 'split'
-          ? current.downloadSplit(format, { ...CONFIG, format })
-          : current.downloadBin(format, { ...CONFIG, format }));
-      });
+      const succeeded = await act(() => downloadNow(current, ...options));
       expect(mockCreateObjectURL).toHaveBeenCalledTimes(succeeded ? 1 : 0);
       mockCreateObjectURL.mockClear();
       return succeeded;
@@ -1187,37 +1187,30 @@ describe('useExport', () => {
       const { result } = renderHook(() => useExport());
       expect(await download(result, kind)).toBe(false);
 
-      act(() => result.current.acceptMeshFault());
-
-      expect(await download(result, kind)).toBe(true);
+      await act(async () => result.current.downloadAnyway(() => downloadNow(result.current, kind)));
+      expect(mockCreateObjectURL).toHaveBeenCalledTimes(1);
       expect(result.current.meshFault).toBe(false);
+      mockCreateObjectURL.mockClear();
+      expect(await download(result, kind)).toBe(false);
+
+      act(() => result.current.downloadAnyway(() => undefined));
       expect(await download(result, kind)).toBe(false);
     });
 
-    it('tests a bin after the accepted download of its label list', async () => {
-      const label = { ...DEFAULT_BIN_PARAMS.label, enabled: true };
-      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, label, labelList: [['M3']] } });
-      mockExportCombined.mockResolvedValue(partsOf({ bin: 'open' }));
+    it('shows the toast also when the open window shows a changed design', async () => {
       const { result } = renderHook(() => useExport());
-      act(() => result.current.acceptMeshFault());
-      expect(await download(result)).toBe(true);
-
-      const stl = { ...CONFIG, format: 'stl' } as const;
-      await act(() => result.current.downloadBin('stl', stl, 'Box', { labelList: false }));
-
-      expect(result.current.meshFault).toBe(true);
+      mockExportCombined.mockImplementation(async () => {
+        useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, height: 4 } });
+        return partsOf({ bin: 'open' });
+      });
+      await download(result);
+      expect(useToastStore.getState().toasts.at(-1)?.action?.label).toBe('Download anyway');
     });
 
     it('tests only the part that the person chose', async () => {
       mockExportCombined.mockResolvedValue(partsOf({ bin: 'closed', lid: 'open' }));
       const { result } = renderHook(() => useExport());
-
-      await act(async () => {
-        await result.current.downloadBin('stl', { ...CONFIG, format: 'stl' }, 'Box', {
-          parts: 'bin',
-        });
-      });
-
+      await act(() => result.current.downloadBin('stl', CONFIG, 'Box', { parts: 'bin' }));
       expect(result.current.meshFault).toBe(false);
     });
 

@@ -326,9 +326,7 @@ export function runExportIntegrity(scenarios: readonly ScenarioCase[]): void {
             }
 
             // 8. Only a self-contact makes the app warn before the download.
-            expect(hasMeshFault(result.data), `${scenario.name}: mesh fault`).toBe(
-              measureZeroSelfContact
-            );
+            expect(hasMeshFault(result.data)).toBe(measureZeroSelfContact);
           } catch (e) {
             // Flag borrow-flag poison so beforeEach recreates the kernel before
             // the next scenario — stops one stranding from cascading into ~0ms

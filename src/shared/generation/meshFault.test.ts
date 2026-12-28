@@ -24,6 +24,9 @@ const movedX = (t: Triangle, mm: number): Triangle => t.map((v, i) => (i % 3 ===
 const box = closedBox();
 const [first, ...others] = box;
 const boxOfNaN = box.map((t) => t.map((v, i) => (i % 3 === 0 && v === 0 ? NaN : v)));
+const collapsed = [...first.slice(0, 6), ...first.slice(3, 6)];
+const gap = [movedX(first, 0.00018), ...others];
+const boxBeside = box.map((t) => t.map((v, i) => v + [0.00009, 20, 20][i % 3]));
 const boxOnEdge = box.map((t) => t.map((v, i) => (i % 3 === 2 ? v : v + 10)));
 
 describe('hasMeshFault', () => {
@@ -35,12 +38,10 @@ describe('hasMeshFault', () => {
     ['two boxes that share one edge', [...box, ...boxOnEdge], true],
     ['a box with coordinates that are not a number', boxOfNaN, true],
     ['a triangle 0.00009 mm from its place', [movedX(first, 0.00009), ...others], false],
+    ['a triangle -0.00009 mm from its place', [movedX(first, -0.00009), ...others], false],
     ['a triangle 0.0002 mm from its place', [movedX(first, 0.0002), ...others], true],
-    [
-      'a triangle with two equal points',
-      [...box, [...first.slice(0, 6), ...first.slice(3, 6)]],
-      false,
-    ],
+    ['a gap, with a second box at a value between', [...gap, ...boxBeside], true],
+    ['a triangle with two equal points', [...box, collapsed], false],
   ])('%s', (_name, triangles, fault) => {
     expect(hasMeshFault(stlOf(triangles))).toBe(fault);
   });

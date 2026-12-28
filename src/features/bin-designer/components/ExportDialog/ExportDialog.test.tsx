@@ -36,7 +36,8 @@ let mockSplitState = {
 const mockDownloadPlates = vi.fn(async () => true);
 let mockFindCause: ExportCauseSearch | null = null;
 let mockMeshFault = false;
-const mockAcceptMeshFault = vi.fn();
+const mockDownloadAnyway = vi.fn((download: () => void) => download());
+let mockExportingPlates = false;
 let mockPlates: { widthU: number; text: string }[] = [];
 
 vi.mock('@/core/store/toast', async (importOriginal) => {
@@ -85,7 +86,7 @@ vi.mock('@/features/bin-designer/utils/designJson', () => ({
 vi.mock('@/features/bin-designer/hooks/useLabelPlateExport', () => ({
   useLabelPlateExport: () => ({
     plates: mockPlates,
-    isExporting: false,
+    isExporting: mockExportingPlates,
     canExport: true,
     downloadPlates: mockDownloadPlates,
     fetchPreviewStl: vi.fn(),
@@ -115,7 +116,7 @@ vi.mock('@/features/bin-designer/hooks/useExport', () => ({
     maxGridUnits: 6,
     findCause: mockFindCause,
     meshFault: mockMeshFault,
-    acceptMeshFault: mockAcceptMeshFault,
+    downloadAnyway: mockDownloadAnyway,
   }),
 }));
 
@@ -175,15 +176,22 @@ describe('ExportDialog', () => {
 
     it('warns first, and downloads the file anyway', async () => {
       render(<ExportDialog />);
-      expect(screen.getByRole('status')).toHaveTextContent(/has a fault.*gap\.Download anyway$/);
+      expect(screen.getByRole('alert')).toHaveTextContent(/has a fault.*gap\.Download anyway$/);
 
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Download anyway' }));
       });
 
-      expect(mockAcceptMeshFault).toHaveBeenCalledBefore(mockDownloadBin);
+      expect(mockDownloadAnyway).toHaveBeenCalledBefore(mockDownloadBin);
       expect(mockDownloadBin).toHaveBeenCalledOnce();
       expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+    });
+
+    it('waits for the label plates', () => {
+      mockExportingPlates = true;
+      render(<ExportDialog />);
+      mockExportingPlates = false;
+      expect(screen.getByRole('button', { name: 'Download anyway' })).toBeDisabled();
     });
   });
 

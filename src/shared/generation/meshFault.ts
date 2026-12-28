@@ -2,6 +2,7 @@ import { isErr } from '@/core/result';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
 
 const TOLERANCE_MM = 0.0001;
+const CELL_MM = 0.01;
 
 /**
  * True when an edge of a binary STL does not have exactly one opposite edge, or
@@ -33,31 +34,30 @@ export function hasMeshFault(stl: ArrayBuffer): boolean {
   return !(sixVolumes > 0);
 }
 
-/** One number for each corner. Corners at the same point have the same number. */
-function pointIds(vertices: Float32Array): Float64Array {
-  const count = vertices.length / 3;
-  const ids = new Float64Array(count);
-  for (let axis = 0; axis < 3; axis++) {
-    const groups = groupNearValues(vertices.filter((_, i) => i % 3 === axis));
-    const seen = new Map<number, number>();
-    for (let i = 0; i < count; i++) {
-      const key = ids[i] * count + (groups.get(vertices[i * 3 + axis]) ?? 0);
-      const id = seen.get(key) ?? seen.size;
-      seen.set(key, id);
-      ids[i] = id;
-    }
+/**
+ * One number for each corner. A corner has the number of an earlier corner that
+ * is within the tolerance. A cell lists the points in it or just outside of it.
+ */
+function pointIds(vertices: Float32Array): number[] {
+  const cells = new Map<string, number[]>();
+  const ids: number[] = [];
+  for (let i = 0; i < vertices.length; i += 3) {
+    const [x, y, z] = vertices.subarray(i, i + 3);
+    const isNear = (p: number): boolean =>
+      [x, y, z].every((mm, axis) => Math.abs(vertices[p * 3 + axis] - mm) <= TOLERANCE_MM);
+    const id = cells.get(`${cellOf(x)},${cellOf(y)},${cellOf(z)}`)?.find(isNear);
+    ids.push(id ?? i / 3);
+    if (id !== undefined) continue;
+    for (const cellX of cellsNear(x))
+      for (const cellY of cellsNear(y))
+        for (const cellZ of cellsNear(z)) {
+          const cell = `${cellX},${cellY},${cellZ}`;
+          cells.set(cell, [...(cells.get(cell) ?? []), i / 3]);
+        }
   }
   return ids;
 }
 
-// A group ends only at a gap that is wider than the tolerance. A grid would
-// part two near values that lie on the two sides of a grid line.
-function groupNearValues(values: Float32Array): Map<number, number> {
-  const groups = new Map<number, number>();
-  let group = 0;
-  values.sort().forEach((value, i, sorted) => {
-    if (i > 0 && value - sorted[i - 1] > TOLERANCE_MM) group++;
-    groups.set(value, group);
-  });
-  return groups;
-}
+const cellOf = (mm: number): number => Math.floor(mm / CELL_MM);
+const cellsNear = (mm: number): Set<number> =>
+  new Set([cellOf(mm - TOLERANCE_MM), cellOf(mm + TOLERANCE_MM)]);
