@@ -3,9 +3,8 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { measureVolume, unwrap } from 'brepjs';
 import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import { fusePlugs } from '@/features/generation/worker/generators/pipeline/floorPlugs';
-import { deriveDimensions } from '@/features/generation/worker/generators/pipeline/context';
 import { clearAllCaches, getLastSolid } from '@/features/generation/worker/generators/shapeCache';
-import { outlinesAt } from './__kernel-tests__/holeProbes';
+import { floorHoles } from './__kernel-tests__/holeProbes';
 import { meshTopologyStats } from './__kernel-tests__/meshAssertions';
 import { buildParams } from './__kernel-tests__/scenarioTypes';
 import { getGenerateBin, getGenerateSplitPreview, initBrepjs } from './__kernel-tests__/wasmInit';
@@ -20,9 +19,6 @@ const floorPatterned = (units: number) =>
     depth: units,
     floorPattern: { enabled: true, pattern: 'round', scale: 0.5 },
   });
-
-const { baseOffsetZ, floorThickness } = deriveDimensions(floorPatterned(1), true);
-const FLOOR_Z = baseOffsetZ + floorThickness;
 
 function expectExport(units: number, volume: number): void {
   const mesh = getGenerateBin()(floorPatterned(units), undefined, true);
@@ -65,13 +61,13 @@ describe('exact model of a bin with the default floor pattern', () => {
 
   it('draws only the holes on the floor of the pieces of a split bin', () => {
     const { pieces } = getGenerateSplitPreview()(floorPatterned(2), [0], []);
-    expect(pieces.map((piece) => outlinesAt(piece, FLOOR_Z) - 1)).toEqual([134, 134]);
+    expect(pieces.map((piece) => floorHoles(piece))).toEqual([134, 134]);
   });
 
   it('draws only the holes on the floor of a 5 x 5 bin, in less than 30 s', () => {
     const start = cpuTimeMs();
     const mesh = getGenerateBin()(floorPatterned(5));
     expect(cpuTimeMs() - start).toBeLessThan(timeBudget(30_000));
-    expect(outlinesAt(mesh, FLOOR_Z) - 1).toBe(25 * HOLES_PER_CELL);
+    expect(floorHoles(mesh)).toBe(25 * HOLES_PER_CELL);
   });
 });

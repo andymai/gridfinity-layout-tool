@@ -77,11 +77,11 @@ function orPlainCut<T>(build: () => T): T | null {
  * Carve the deferred base socket with the tools that must pass through it (the
  * floor pattern's drainage holes —).
  *
- * Runs while the tools are still alive; the body pass owns them and disposes
- * them at the end. A failure here degrades to an uncarved socket — the holes
- * then stop at the socket's top face instead of draining — rather than failing
- * the whole generation. With a plug in `cuts` it throws instead, and leaves
- * `ctx.deferredSolid` alive, because the body then has an opening to fill.
+ * Runs while the tools are still alive, because the body pass owns
+ * them and disposes them at the end. A failure here degrades to an uncarved
+ * socket — the holes then stop at the socket's top face instead of draining —
+ * rather than failing the whole generation. With a plug in `cuts` it throws, and
+ * leaves `ctx.deferredSolid` alive: the body then has an opening to fill.
  */
 function cutDeferredSolid(
   ctx: PipelineContext,

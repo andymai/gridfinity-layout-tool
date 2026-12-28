@@ -5,7 +5,9 @@
  * break ray parity.
  */
 import type { MeshData } from '@/features/generation/bridge/types';
+import { deriveDimensions } from '@/features/generation/worker/generators/pipeline/context';
 import { columnCrossings } from './meshAssertions';
+import { buildParams } from './scenarioTypes';
 
 function lowestZ(mesh: MeshData): number {
   let minZ = Infinity;
@@ -135,10 +137,12 @@ export function outerFaceMm(
 }
 
 /**
- * How many outlines the edge lines draw on the plane `z`: on the floor of a bin, one
- * for each hole and one for the wall around it. Throws when an outline is not closed.
+ * How many holes the edge lines draw on the floor of a bin with the default base: each
+ * outline but the one of the wall. Throws when an outline is not closed.
  */
-export function outlinesAt({ edgeVertices: e }: Pick<MeshData, 'edgeVertices'>, z: number): number {
+export function floorHoles({ edgeVertices: e }: Pick<MeshData, 'edgeVertices'>): number {
+  const { baseOffsetZ, floorThickness } = deriveDimensions(buildParams({}), true);
+  const z = baseOffsetZ + floorThickness;
   const next = new Map<string, string[]>();
   for (let i = 0; i < e.length; i += 6) {
     if (Math.abs(e[i + 2] - z) > 0.005 || Math.abs(e[i + 5] - z) > 0.005) continue;
@@ -146,14 +150,12 @@ export function outlinesAt({ edgeVertices: e }: Pick<MeshData, 'edgeVertices'>, 
     ends.forEach((end, k) => next.set(end, [...(next.get(end) ?? []), ends[1 - k]]));
   }
   if ([...next.values()].some((ends) => ends.length !== 2)) throw new Error('an open outline');
-  let count = 0;
-  for (const start of next.keys()) {
-    count++;
-    const open = [start];
-    for (const key of open) {
-      open.push(...(next.get(key) ?? []));
-      next.delete(key);
-    }
+  const left = new Set(next.keys());
+  let outlines = 0;
+  for (const start of left) {
+    outlines++;
+    let at: string | undefined = start;
+    while (at && left.delete(at)) at = next.get(at)?.find((end) => left.has(end));
   }
-  return count;
+  return outlines - 1;
 }
