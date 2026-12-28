@@ -5259,6 +5259,8 @@
   "share.banner.discardConfirm": "Supprimer",
   "share.banner.keepViewing": "Continuer à consulter",
   "layouts.copyName": "{name} (copie)",
+  "layouts.designsLeftOut_one": "{count} modèle n'a pas pu être importé : {names}",
+  "layouts.designsLeftOut_other": "{count} modèles n'ont pas pu être importés : {names}",
   "layouts.importedName": "{name} (importé)",
   "share.banner.discardMessage": "Toutes les modifications seront perdues. Vous reviendrez à votre layout précédent.",
   "share.banner.leaveMessage": "Vos modifications de \"{name}\" ne sont pas enregistrées. Elles seront perdues si vous ouvrez un autre layout.",

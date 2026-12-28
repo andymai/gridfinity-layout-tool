@@ -5259,6 +5259,8 @@
   "share.banner.discardConfirm": "Descartar",
   "share.banner.keepViewing": "Seguir viendo",
   "layouts.copyName": "{name} (copia)",
+  "layouts.designsLeftOut_one": "No se pudo importar {count} diseño: {names}",
+  "layouts.designsLeftOut_other": "No se pudieron importar {count} diseños: {names}",
   "layouts.importedName": "{name} (importado)",
   "share.banner.discardMessage": "Se perderán los cambios realizados. Volverás a tu diseño anterior.",
   "share.banner.leaveMessage": "Tus cambios en \"{name}\" no están guardados. Se perderán al abrir otro diseño.",

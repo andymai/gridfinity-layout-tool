@@ -5259,6 +5259,8 @@
   "share.banner.discardConfirm": "Verwijderen",
   "share.banner.keepViewing": "Blijven bekijken",
   "layouts.copyName": "{name} (kopie)",
+  "layouts.designsLeftOut_one": "{count} ontwerp kon niet worden geïmporteerd: {names}",
+  "layouts.designsLeftOut_other": "{count} ontwerpen konden niet worden geïmporteerd: {names}",
   "layouts.importedName": "{name} (geïmporteerd)",
   "share.banner.discardMessage": "Alle wijzigingen gaan verloren. Je keert terug naar je vorige layout.",
   "share.banner.leaveMessage": "Je wijzigingen in \"{name}\" zijn niet opgeslagen. Ze gaan verloren als je een andere layout opent.",

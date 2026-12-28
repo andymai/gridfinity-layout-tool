@@ -169,6 +169,8 @@ export interface LayoutImport {
   /** What the checks of the layout found, in English. */
   readonly errors: string[];
   readonly problem?: LinkProblem;
+  /** The names of the designs that were not stored. */
+  readonly leftOut?: readonly string[];
 }
 
 /**

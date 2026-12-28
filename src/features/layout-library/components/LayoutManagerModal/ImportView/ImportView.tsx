@@ -4,13 +4,14 @@ import { validateImport } from '@/shared/utils/validation';
 import { isErr } from '@/core/result';
 import { decodeLayoutFromURL, isArchiveFormat } from '@/core/storage';
 import { canStoreDesigns } from '@/core/storage/designStorePort';
-import type { Layout } from '@/core/types';
+import type { DesignId, Layout } from '@/core/types';
 import type { LayoutArchive } from '@/core/storage';
 import { useTranslation } from '@/i18n';
 import { Button } from '@/design-system';
 import { ImportDropZone } from '@/shared/components/ImportDropZone';
 import { ImportValidationErrors } from '@/shared/components/ImportValidationErrors';
 import { ImportPreviewPanel } from '@/shared/components/ImportPreviewPanel';
+import { namesLeftOut, sayDesignsLeftOut } from '@/shared/utils/designsLeftOut';
 import { leavingPreview } from '@/shared/utils/previewEdits';
 
 interface ImportViewProps {
@@ -24,7 +25,7 @@ interface ImportPreview {
   drawerSize: string;
   layerCount: number;
   binCount: number;
-  linkedDesignCount?: number;
+  linkedDesigns: readonly unknown[];
 }
 
 interface ArchivePreview {
@@ -77,6 +78,7 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
             drawerSize: `${result.layout.drawer.width}×${result.layout.drawer.depth}×${result.layout.drawer.height}`,
             layerCount: result.layout.layers.length,
             binCount: result.layout.bins.length,
+            linkedDesigns: [],
           });
           setValidLayout(result.layout);
         } else {
@@ -104,16 +106,12 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
         if (validation.valid) {
           const { layout } = validation;
           const raw = data as Record<string, unknown>;
-          const linkedDesignCount =
-            Array.isArray(raw.linkedDesigns) && raw.linkedDesigns.length > 0
-              ? raw.linkedDesigns.length
-              : undefined;
           setPreview({
             name: layout.name,
             drawerSize: `${layout.drawer.width}×${layout.drawer.depth}×${layout.drawer.height}`,
             layerCount: layout.layers.length,
             binCount: layout.bins.length,
-            linkedDesignCount,
+            linkedDesigns: Array.isArray(raw.linkedDesigns) ? raw.linkedDesigns : [],
           });
           setValidLayout(layout);
         } else {
@@ -167,7 +165,7 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
 
   const handleImport = useCallback(async () => {
     if (!validLayout) return;
-    const canStore = await canStoreDesigns(preview?.linkedDesignCount);
+    const canStore = await canStoreDesigns(preview?.linkedDesigns);
     if (!isOpen.current) return;
     if (isErr(canStore)) {
       setErrors([t('layoutExport.designsFailed')]);
@@ -177,9 +175,11 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
     await leavingPreview(async () => {
       // Restore embedded designs if present in the raw JSON
       const { restoreEmbeddedDesigns } = await import('@/core/storage');
-      const { layout: updatedLayout } = await restoreEmbeddedDesigns(jsonText, validLayout);
+      const stored = new Map<string, DesignId>();
+      const { layout } = await restoreEmbeddedDesigns(jsonText, validLayout, stored);
 
-      await onImport(updatedLayout);
+      await onImport(layout);
+      sayDesignsLeftOut(namesLeftOut(preview?.linkedDesigns, new Set(stored.keys())), t);
     }, undefined);
   }, [validLayout, preview, jsonText, onImport, t]);
 
@@ -258,8 +258,8 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
             { label: t('layouts.drawerSize'), value: preview.drawerSize },
             { label: t('layouts.layers'), value: preview.layerCount },
             { label: t('layouts.bins'), value: preview.binCount },
-            ...(preview.linkedDesignCount !== undefined && preview.linkedDesignCount > 0
-              ? [{ label: t('layouts.binDesigns'), value: preview.linkedDesignCount }]
+            ...(preview.linkedDesigns.length > 0
+              ? [{ label: t('layouts.binDesigns'), value: preview.linkedDesigns.length }]
               : []),
           ]}
         />

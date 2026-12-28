@@ -5259,6 +5259,8 @@
   "share.banner.discardConfirm": "Verwerfen",
   "share.banner.keepViewing": "Weiter ansehen",
   "layouts.copyName": "{name} (Kopie)",
+  "layouts.designsLeftOut_one": "{count} Design konnte nicht importiert werden: {names}",
+  "layouts.designsLeftOut_other": "{count} Designs konnten nicht importiert werden: {names}",
   "layouts.importedName": "{name} (importiert)",
   "share.banner.discardMessage": "Alle Änderungen gehen verloren. Sie kehren zu Ihrem vorherigen Layout zurück.",
   "share.banner.leaveMessage": "Ihre Änderungen an \"{name}\" sind nicht gespeichert. Sie gehen verloren, wenn Sie ein anderes Layout öffnen.",

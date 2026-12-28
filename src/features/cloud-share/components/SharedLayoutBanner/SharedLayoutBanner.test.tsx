@@ -204,6 +204,31 @@ describe('SharedLayoutBanner', () => {
     });
   });
 
+  it('keeps the toasts of a phone below it while it shows', () => {
+    const resize: (() => void)[] = [];
+    class Observer {
+      constructor(measure: () => void) {
+        resize.push(measure);
+      }
+      observe = vi.fn();
+      disconnect = vi.fn();
+    }
+    vi.stubGlobal('ResizeObserver', Observer);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      bottom: 76,
+    } as DOMRect);
+    const room = () => document.documentElement.style.getPropertyValue('--preview-bar');
+    useSharedPreviewStore.getState().setSharedLayoutPreview(mockLayout, 'Original Name');
+
+    const { unmount } = render(<SharedLayoutBanner />);
+    resize.forEach((measure) => measure());
+    expect(room()).toBe('76px');
+
+    unmount();
+    expect(room()).toBe('');
+    vi.unstubAllGlobals();
+  });
+
   describe('content', () => {
     beforeEach(() => {
       useSharedPreviewStore.getState().setSharedLayoutPreview(mockLayout, 'Original Name');

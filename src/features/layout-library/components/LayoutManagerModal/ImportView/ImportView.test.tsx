@@ -8,6 +8,7 @@ import * as storage from '@/core/storage';
 import { ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
+import { useToastStore } from '@/core/store/toast';
 import { portWithLateCheck } from '@/test/mocks/designStorePort';
 
 // Mock the modules
@@ -424,6 +425,11 @@ describe('ImportView', () => {
 
       fireEvent.click(screen.getByText('Import layout'));
       await waitFor(() => expect(mockOnImport).toHaveBeenCalledTimes(1));
+      await waitFor(() =>
+        expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
+          '1 design could not be imported: Tray'
+        )
+      );
       resetDesignStorePort();
     });
 

@@ -30,7 +30,7 @@ export async function importPlanLink(value: string): Promise<PlanImport> {
     return noLip.has(bin.id) && id !== undefined ? [id] : [];
   });
   // The Save button of the preview makes a design for each of these bins.
-  if (isErr(await canStoreDesigns(noLipBins.length))) {
+  if (isErr(await canStoreDesigns(noLipBins))) {
     return { layout: null, errors: [], problem: 'not-loaded', unlinked: 0 };
   }
   return { ...imported, unlinked: linked.unlinked, noLipBins };

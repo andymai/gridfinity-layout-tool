@@ -13,6 +13,7 @@ import { FolderBreadcrumb } from './FolderBreadcrumb';
 import { MoveToFolderDialog } from './MoveToFolderDialog';
 import { useLayoutFolders } from '@/shared/hooks/useLayoutFolders';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
+import { sayDesignsLeftOut } from '@/shared/utils/designsLeftOut';
 import { childFolders, entriesInFolder, entryFolderId, folderPath } from '@/core/storage';
 import type { ViewMode } from './ViewModeToggle';
 import type { Layout } from '@/core/types';
@@ -221,6 +222,7 @@ function LayoutManagerModalContent({
             }),
             'success'
           );
+          sayDesignsLeftOut(result.leftOut, t);
           announceToScreenReader(t('layouts.announce.importedCount', { count: result.imported }));
           onClose();
         } else {

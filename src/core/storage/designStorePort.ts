@@ -149,11 +149,15 @@ export function getDesignStorePort(): DesignStorePort | null {
 }
 
 /**
- * Whether this number of designs from outside can be stored now. An import asks
- * before it stores anything, so that no layout is stored without its designs.
+ * Whether these designs from outside can be stored now. An import asks before it
+ * stores anything, so that no layout is stored without its designs.
  */
-export async function canStoreDesigns(count = 0): Promise<Result<void, StorageError>> {
-  if (count === 0) return ok(undefined);
+export async function canStoreDesigns(
+  designs: readonly unknown[] = []
+): Promise<Result<void, StorageError>> {
+  const isBin = (design: unknown): boolean =>
+    (design as { readonly kind?: unknown } | null)?.kind !== 'assembly';
+  if (!designs.some(isBin)) return ok(undefined);
   return (await port?.loadBinParamsCheck?.()) ?? ok(undefined);
 }
 
