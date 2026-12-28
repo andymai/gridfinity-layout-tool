@@ -9,7 +9,6 @@ import { toStorable } from './storableParams';
 
 type Json = Record<string, unknown>;
 type Store = ReturnType<typeof useDesignerStore.getState>;
-
 const DEFS = designSchema.$defs as unknown as Record<string, Json>;
 const SIDES = ['front', 'back', 'left', 'right'] as const;
 const SHAPES = [

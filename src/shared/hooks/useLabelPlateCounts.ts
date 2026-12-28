@@ -15,7 +15,7 @@ import { isOk } from '@/core/result';
 import { useCustomBins } from '@/features/bin-designer/hooks/useCustomBins';
 import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import type { SavedDesign } from '@/features/bin-designer/types';
-import { canPlanPlates, designLabelPlates } from '@/features/bin-designer/utils/placedLabelPlates';
+import { canPlanPlates, designLabelPlates } from '@/features/bin-designer';
 import { placedBuildProblem } from '@/features/bin-designer/utils/validation';
 import type { LabelPlateWidthU } from '@/shared/constants/labelPlates';
 import { useLayoutUnits } from '@/shared/hooks/useLayoutUnits';
