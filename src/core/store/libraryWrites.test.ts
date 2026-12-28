@@ -6,13 +6,12 @@ import { err, ok, storageUnavailable } from '@/core/result';
 import {
   computePreview,
   createLayoutEntry,
-  deleteLayoutToRestore,
   deleteLayoutWithEntry,
   duplicateLayoutEntry,
   loadLibraryAsync,
-  restoreLayout,
   saveLayoutWithMetadata,
 } from '@/core/storage';
+import { deleteLayoutToRestore, restoreLayout } from '@/core/storage/deletedLayout';
 import * as indexedDb from '@/core/storage/backends/indexedDB';
 import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';

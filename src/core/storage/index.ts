@@ -39,7 +39,7 @@ export type {
   RenameResult,
 } from './LayoutManager';
 
-export { holdShare, _resetHeldShares } from '@/core/storage/heldShares';
+export { holdShare } from '@/core/storage/heldShares';
 
 // Consider using atomic operations above instead for automatic library sync.
 export { saveLayoutAsync, loadLayoutAsync } from './LayoutService';
@@ -125,9 +125,6 @@ export {
   deleteSnapshotsForLayout,
   updateSnapshotLabel,
 } from './SnapshotService';
-
-export { deleteLayoutToRestore, restoreLayout } from './deletedLayout';
-export type { LayoutCopy } from './deletedLayout';
 
 export { runLocalStorageMigrations } from './localStorageMigrations';
 

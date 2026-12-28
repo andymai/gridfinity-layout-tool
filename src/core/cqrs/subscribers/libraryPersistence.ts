@@ -16,10 +16,14 @@ import type { EventBus } from '../bus/eventBus';
 import { useLibraryStore } from '@/core/store/library';
 import { holdShare, saveLibraryOverStored } from '@/core/storage';
 import { isErr } from '@/core/result';
-import type { CloudShareInfo, LayoutId } from '@/core/types';
+import type { CloudShareInfo, LayoutId, LayoutLibrary } from '@/core/types';
 
-function persistShare(id: LayoutId, cloudShare: CloudShareInfo | undefined): void {
-  holdShare(id, cloudShare);
+function persistShare(
+  id: LayoutId,
+  cloudShare: CloudShareInfo | undefined,
+  before: LayoutLibrary
+): void {
+  holdShare(id, cloudShare, before.entries.find((entry) => entry.id === id)?.cloudShare);
   void saveLibraryOverStored(useLibraryStore.getState().library).then((result) => {
     if (isErr(result)) {
       console.warn('[library] Background save failed:', result.error.code, result.error.message);
@@ -33,15 +37,22 @@ function persistShare(id: LayoutId, cloudShare: CloudShareInfo | undefined): voi
  */
 export function connectLibraryPersistence(bus: EventBus): UnsubscribeFn {
   const unsubscribers: UnsubscribeFn[] = [];
+  // A command changes the store in one step and then publishes its event.
+  let before = useLibraryStore.getState().library;
+  unsubscribers.push(
+    useLibraryStore.subscribe((_state, previous) => {
+      before = previous.library;
+    })
+  );
 
   unsubscribers.push(
     bus.subscribe('library.cloudShareUpdated', ({ payload }) =>
-      persistShare(payload.layoutId, payload.shareInfo)
+      persistShare(payload.layoutId, payload.shareInfo, before)
     )
   );
   unsubscribers.push(
     bus.subscribe('library.cloudShareCleared', ({ payload }) =>
-      persistShare(payload.layoutId, undefined)
+      persistShare(payload.layoutId, undefined, before)
     )
   );
 

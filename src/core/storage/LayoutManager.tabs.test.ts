@@ -403,12 +403,7 @@ describe('folders, when a tab with an older library saves', () => {
 });
 
 describe('a share link, when a tab with an older library saves', () => {
-  const link: CloudShareInfo = {
-    id: 'share-1',
-    deleteToken: 'token-1',
-    permission: 'view',
-    sharedAt: 1,
-  };
+  const link: CloudShareInfo = { id: 'share', deleteToken: 't', permission: 'view', sharedAt: 1 };
 
   beforeEach(async () => {
     await clearAllData();
@@ -420,38 +415,24 @@ describe('a share link, when a tab with an older library saves', () => {
       entries: current.entries.map((entry) => (entry.id === id ? { ...entry, cloudShare } : entry)),
     }));
 
-  async function saveBothInB(x: string, layout: Layout, older: LayoutLibrary, y: string) {
-    const yLayout = await loadLayoutAsync(y);
-    if (!yLayout) throw new Error('layout Y is not in storage');
-    expectOk(await saveLayoutWithMetadata(y, { ...yLayout, name: 'Y by B' }, older));
-    return expectOk(await saveLayoutWithMetadata(x, { ...layout, name: 'X by B' }, older));
-  }
-
   const shareOf = (library: LayoutLibrary | null, id: string) =>
     library?.entries.find((entry) => entry.id === id)?.cloudShare;
 
-  it('does not bring back a link that another tab removed', async () => {
+  it.each([
+    ['does not bring back a link that another tab removed', link, undefined],
+    ['keeps a link that another tab made', undefined, link],
+  ])('%s', async (_, before, after) => {
     const { id: x, a } = await twoTabsOn('X');
     const y = expectOk(await createLayoutEntry(named('Y'), a.library));
-    const older = expectOk(await storeShare(y.library, x, link));
-    expectOk(await storeShare(older, x, undefined));
+    const older = expectOk(await storeShare(y.library, x, before));
+    expectOk(await storeShare(older, x, after));
 
-    const saved = await saveBothInB(x, a.layout, older, y.layoutId);
+    expectOk(await saveLayoutWithMetadata(y.layoutId, named('Y by B'), older));
+    expect(shareOf(await loadLibraryAsync(), x)).toEqual(after);
 
-    expect(shareOf(await loadLibraryAsync(), x)).toBeUndefined();
-    expect(shareOf(saved.library, x)).toBeUndefined();
-  });
-
-  it('keeps a link that another tab made', async () => {
-    const { id: x, a } = await twoTabsOn('X');
-    const y = expectOk(await createLayoutEntry(named('Y'), a.library));
-    const older = y.library;
-    expectOk(await storeShare(older, x, link));
-
-    const saved = await saveBothInB(x, a.layout, older, y.layoutId);
-
-    expect(shareOf(await loadLibraryAsync(), x)).toEqual(link);
-    expect(saved.entry.cloudShare).toEqual(link);
+    const saved = expectOk(await saveLayoutWithMetadata(x, named('X by B'), older));
+    expect(shareOf(await loadLibraryAsync(), x)).toEqual(after);
+    expect(saved.entry.cloudShare).toEqual(after);
   });
 });
 

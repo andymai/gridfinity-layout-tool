@@ -10,7 +10,7 @@ import {
   saveLayoutWithMetadata,
 } from '@/core/storage';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
-import * as storage from '@/core/storage';
+import * as deleted from '@/core/storage/deletedLayout';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import type { AdapterChange } from '@/core/sync/adapters/types';
@@ -233,7 +233,7 @@ describe('delete from an Ask AI card', () => {
     const garage = await layout('Garage');
     const vice = await design('Vice');
     await applied(await card({ kind: 'layout', id: garage, more: [{ kind: 'design', id: vice }] }));
-    const restore = vi.spyOn(storage, 'restoreLayout').mockRejectedValueOnce(new Error('full'));
+    const restore = vi.spyOn(deleted, 'restoreLayout').mockRejectedValueOnce(new Error('full'));
     expect(await undo()).toBe(false);
     expect(restore).toHaveBeenCalledOnce();
     expect(isOk(await loadDesign(designId(vice)))).toBe(true);

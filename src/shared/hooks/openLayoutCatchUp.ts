@@ -63,9 +63,10 @@ function sameLayout(a: Layout, b: Layout): boolean {
  * this tab can have saved itself.
  */
 function takeLibrary(
-  stored: LayoutLibrary,
+  read: LayoutLibrary,
   { keep, mine }: { keep?: LayoutEntry; mine?: LayoutId } = {}
 ): void {
+  const stored = withHeldShares(read);
   const { library } = useLibraryStore.getState();
   let entries = stored.entries;
   if (keep) {
@@ -74,7 +75,7 @@ function takeLibrary(
       : [...stored.entries, keep];
   }
   setStoredLibrary(
-    withHeldShares({ ...stored, entries, activeLayoutId: library.activeLayoutId }),
+    { ...stored, entries, activeLayoutId: library.activeLayoutId },
     (id) => id === mine
   );
 }
