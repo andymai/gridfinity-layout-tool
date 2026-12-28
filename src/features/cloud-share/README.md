@@ -65,9 +65,9 @@ Delete token: random secret, hashed server-side, required for mutations.
    `keepShareLayout` cancels the retry, and it sends only while the upload's `current()`
    holds, so a layout that a local or remote change replaced never goes out late.
 8. **Every link saves the open layout first** - the importer, a link's decoder and a
-   share's fetch load on demand, and the person can edit meanwhile. The importer opens the preview through
-   `leaveOpenLayout`, so the autosave's last second is stored. A failed save keeps the
-   layout open and the link in the address, so a reload tries again.
+   share's fetch load on demand, and the person can edit meanwhile. `leaveAfterCatchUp`
+   stores the autosave's last second. A failed save keeps the layout open and the link in
+   the address, so a reload tries again. A save or delete in another tab does not stop the link.
 
 ## Limits
 

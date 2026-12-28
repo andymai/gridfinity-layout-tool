@@ -17,11 +17,11 @@ import type { LayoutImport, LinkProblem } from '@/core/storage';
 import { canStoreDesigns } from '@/core/storage/designStorePort';
 import { fetchShare } from '@/core/api/share';
 import { isErr, isOk, getUserMessage } from '@/core/result';
-import { leaveOpenLayout } from '@/core/store/openLayoutSaves';
+import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import type { BinId, Layout, SharePermission, LayoutPreview } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useTranslation } from '@/i18n';
-import { queueCatchUp } from '@/shared/hooks/openLayoutCatchUp';
+import { leaveAfterCatchUp } from '@/shared/hooks/openLayoutCatchUp';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
 import { setLayoutURL } from '@/shared/utils/url';
@@ -155,16 +155,13 @@ export function SharedLayoutImporter() {
 
   const openAfterSave = useCallback(
     async (show: () => void): Promise<void> => {
-      const leave = () =>
-        leaveOpenLayout(() => {
-          if (!previewEdited()) show();
-        });
-      const left = await withEditsDropped(async () => {
-        const first = await leave();
-        if (isOk(first) || first.error.code !== 'STORAGE_NEWER_COPY') return first;
-        await queueCatchUp().catch(() => undefined);
-        return leave();
-      });
+      const left = await withEditsDropped(() =>
+        queueLibraryWrite((library) =>
+          leaveAfterCatchUp(library, () => {
+            if (!previewEdited()) show();
+          })
+        )
+      );
       if (isErr(left)) {
         addToast(t('toast.sharedLayoutFailed', { error: getUserMessage(left.error) }), 'error');
       }
@@ -373,16 +370,15 @@ export function SharedLayoutImporter() {
         return;
       }
 
-      // Auto-track this share in "Shared with me" (unless it's the owner's own)
-      try {
-        const preview = computePreview(layout);
-        trackSharedLayout(initialCloudShareId, layout, metadata.authorName, permission, preview);
-      } catch (e) {
-        console.error('Failed to track shared layout:', e);
-      }
-
       await openAfterSave(() => {
         if (!isMounted()) return;
+        // Auto-track this share in "Shared with me" (unless it's the owner's own)
+        try {
+          const preview = computePreview(layout);
+          trackSharedLayout(initialCloudShareId, layout, metadata.authorName, permission, preview);
+        } catch (e) {
+          console.error('Failed to track shared layout:', e);
+        }
         loadLayoutPreview(
           layout,
           metadata.authorName,
