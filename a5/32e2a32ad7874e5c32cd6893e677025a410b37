@@ -1,0 +1,61 @@
+scripts/factory/riskGate.core.ts
+  s_ecda02a1067198::t_10e397dc354004 222-228
+  s_ecda02a1067198::t_79d33d334add56 219-221
+  s_ecda02a1067198::t_cb35e5f1f688af 229-231
+  s_ecda02a1067198::t_2937820a7c14dc 11-28,38,48-66,69-70,81-89,81-82,83-89,96-105,96-101,105,107-129,119,120-122,132-137,142,146-150,149-150
+  s_ecda02a1067198::t_eb0d22bc21accf 151
+  s_ecda02a1067198::t_e391dcded348ca 7
+  s_ecda02a1067198::t_ec0568beeebbb9 11-28,38,48-66,69-70,81-82,83-89,96-101,105,119,120-122,149-150
+  s_ecda02a1067198::t_153a03a1c80e1a 151
+scripts/factory/riskGate.core.test.ts
+  s_ecda02a1067198::t_10e397dc354004 95,107,117,124,141,158,162-171,173
+  s_ecda02a1067198::t_66ddf18aa2f970 92-94
+  s_ecda02a1067198::t_ec691663b39dca 96,98,104-106
+  s_ecda02a1067198::t_e36db5e76fbafb 108-110,114-116
+  s_ecda02a1067198::t_ced34095a9308a 118-123
+  s_ecda02a1067198::t_1c522e4cc62341 125-127
+  s_ecda02a1067198::t_6849245eb0794b 135-136,138-140
+  s_ecda02a1067198::t_4e7e75acdbc1e5 142-144,155-157
+  s_ecda02a1067198::t_27546fd54a8f57 159-161
+  s_ecda02a1067198::t_cd6d5aabccb983 172
+  s_ecda02a1067198::t_2937820a7c14dc 7-8,10-14,10,12-14,174-198,201-230,201-220,224,238-247,250-264,253-264
+  s_ecda02a1067198::t_81ca5fe181ecf3 5
+  s_ecda02a1067198::t_ec0568beeebbb9 7-8,10,12-14,174-198,201-220,224,253-264
+scripts/factory/gate.ts
+  s_ecda02a1067198::t_2937820a7c14dc 35,67,69-70,73-74,85-90,122,152,260
+  s_ecda02a1067198::t_ec0568beeebbb9 73-74,85-90,122,152,260
+scripts/factory/gate.core.ts
+  s_ecda02a1067198::t_2937820a7c14dc 301-302
+  s_ecda02a1067198::t_ec0568beeebbb9 301-302
+scripts/factory/report.core.ts
+  s_ecda02a1067198::t_2937820a7c14dc 61,129
+  s_ecda02a1067198::t_ec0568beeebbb9 61,129
+scripts/factory/report.core.test.ts
+  s_ecda02a1067198::t_2937820a7c14dc 19
+  s_ecda02a1067198::t_ec0568beeebbb9 19
+scripts/factory/report.ts
+  s_ecda02a1067198::t_2937820a7c14dc 29,123-125,127,146-147
+  s_ecda02a1067198::t_ec0568beeebbb9 29,123-125,127,146-147
+scripts/factory/factory.ts
+  s_ecda02a1067198::t_e5ac30eb2bc2ec 34,524
+scripts/factory/queue.core.test.ts
+  s_ecda02a1067198::t_6feddb4a47003a 326-332
+scripts/factory/queue.core.ts
+  s_ecda02a1067198::t_08b242580c93c2 295-301,309,329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a532e2a32ad7874e5c32cd6893e677025a410b37",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": null
+    }
+  }
+}
