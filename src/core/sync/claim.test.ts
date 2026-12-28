@@ -28,6 +28,8 @@ import type {
 const fetchMock = vi.fn();
 const enqueueMock = vi.fn();
 const clearOutboxMock = vi.fn();
+const discardDeletesMock = vi.fn();
+const listenMock = vi.fn();
 const listedAts: number[] = [];
 const outboxEntries: { list: { kind: string; id: string; op: string }[] } = { list: [] };
 const outboxReadError: { current: Error | null } = { current: null };
@@ -42,11 +44,15 @@ vi.mock('./outbox', () => ({
     return enqueueMock(input);
   },
   clearAll: () => clearOutboxMock(),
+  discardDeletes: () => discardDeletesMock(),
   getAll: async () => {
     if (outboxReadError.current) throw outboxReadError.current;
     return outboxEntries.list;
   },
+  isDeleteQueued: async () => false,
 }));
+
+vi.mock('./engine', () => ({ listen: (heard: SyncAdapters) => listenMock(heard) }));
 
 interface MockAdapter extends SyncAdapter {
   items: Map<string, SyncableItem>;
@@ -832,6 +838,48 @@ describe('runClaim — account-mismatch guard', () => {
     });
     const result = await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
     expect(result.status).toBe('discard-failed');
+  });
+});
+
+describe('runClaim — the changes that wait', () => {
+  it('hears a change at once, also while it waits for the clear of an earlier claim', () => {
+    void cancelClaims(() => new Promise(() => undefined));
+    void runClaim(ctx());
+    expect(listenMock).toHaveBeenCalledWith(adapters);
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-1');
+  });
+
+  it('drops the deletes of an earlier account that left nothing here to ask about', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    fetchMock.mockResolvedValueOnce(manifestResponse({ layouts: {}, indexUpdatedAt: 0 }));
+
+    expect((await runClaim(ctx())).status).toBe('merged');
+    expect(promptMergeMock).not.toHaveBeenCalled();
+    expect(discardDeletesMock.mock.invocationCallOrder[0]).toBeLessThan(
+      listenMock.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('leaves the device to the earlier account when it is cancelled before it has it', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    discardDeletesMock.mockImplementationOnce(async () => {
+      void cancelClaims();
+    });
+
+    expect((await runClaim(ctx())).status).toBe('cancelled');
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-other');
+    expect(listenMock).not.toHaveBeenCalled();
+  });
+
+  it('asks again when it cannot drop the deletes of the earlier account', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
+    discardDeletesMock.mockRejectedValueOnce(new Error('no database'));
+
+    expect((await runClaim(ctx())).status).toBe('discard-failed');
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-other');
+    expect(listenMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

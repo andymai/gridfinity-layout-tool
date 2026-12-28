@@ -52,7 +52,6 @@ vi.mock('./apiFetch', async () => {
 import * as engine from './engine';
 import { __resetForTests as resetPulls, pullNow } from './poller';
 import { pullState } from './pullState';
-import { __resetForTests as resetClaims, runClaim } from '@/core/sync/claim';
 import { useSessionStore } from './session/useSession';
 import { DESIGN_SCHEMA_VERSION, LAYOUT_SCHEMA_VERSION } from './payloadKey';
 import { layoutAdapter } from './adapters/layoutAdapter';
@@ -345,89 +344,6 @@ describe('push: DELETE', () => {
       expect.objectContaining({ method: 'DELETE' })
     );
     expect(await outboxGetAll()).toEqual([]);
-  });
-});
-
-describe('a delete while the sign-in merge runs', () => {
-  afterEach(() => {
-    resetClaims();
-    resetPulls();
-    localStorage.clear();
-  });
-
-  it('goes to the account', async () => {
-    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 500 });
-    let answer = (): void => undefined;
-    const held = new Promise<void>((resolve) => {
-      answer = resolve;
-    });
-    fetchMock.mockImplementation(async (url: string) => {
-      if (url !== '/api/sync/manifest') return new Response(null, { status: 204 });
-      await held;
-      return Response.json({
-        layouts: { 'lay-1': { modifiedAt: 500, sizeBytes: 10 } },
-        indexUpdatedAt: 500,
-      });
-    });
-
-    const claim = runClaim({
-      adapters,
-      userId: 'user-1',
-      newAccountLabel: 'a@example.com',
-      promptAccountMismatch: async () => 'merge',
-    });
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 600 });
-    answer();
-    await claim;
-    engine.start(adapters);
-    await flush();
-
-    const deleted = fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE');
-    expect(deleted.map(([url]) => url)).toEqual(['/api/sync/layouts/lay-1']);
-  });
-
-  it('does not hold back a layout that names the deleted baseplate', async () => {
-    const plates = makeMockAdapter();
-    plates.triggerChange({ kind: 'put', id: 'bp-1', modifiedAt: 400 });
-    let answer = (): void => undefined;
-    const held = new Promise<void>((resolve) => {
-      answer = resolve;
-    });
-    fetchMock.mockImplementation(async (url: string) => {
-      if (url === '/api/sync/layouts/lay-1') {
-        return Response.json({
-          envelope: {
-            layout: { id: 'lay-1', activeBaseplateId: 'bp-1' },
-            modifiedAt: 500,
-            schemaVersion: LAYOUT_SCHEMA_VERSION,
-          },
-        });
-      }
-      if (url !== '/api/sync/manifest') return new Response(null, { status: 204 });
-      await held;
-      return Response.json({
-        baseplates: { 'bp-1': { modifiedAt: 500, sizeBytes: 10 } },
-        layouts: { 'lay-1': { modifiedAt: 500, sizeBytes: 10 } },
-        indexUpdatedAt: 500,
-      });
-    });
-
-    const claim = runClaim({
-      adapters: { ...adapters, baseplates: plates as BaseplateAdapter },
-      userId: 'user-1',
-      newAccountLabel: 'a@example.com',
-      promptAccountMismatch: async () => 'merge',
-    });
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    plates.triggerChange({ kind: 'delete', id: 'bp-1', modifiedAt: 600 });
-    answer();
-    await claim;
-
-    expect(layoutsAdapter.applyRemote).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'lay-1' }),
-      expect.any(Function)
-    );
   });
 });
 

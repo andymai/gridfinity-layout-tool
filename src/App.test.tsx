@@ -13,7 +13,9 @@ import { useLayoutStore } from '@/core/store/layout';
 import { binId, designId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import { commandBus, createCommand } from '@/core/cqrs';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { createLayoutEntry } from '@/core/storage';
 import { useLibraryStore } from '@/core/store/library';
+import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { loadDesign, registerDesign, saveDesign } from '@/features/bin-designer';
 import {
   removeRegistryEntry,
@@ -22,7 +24,13 @@ import {
 import { getDesignStorePort } from '@/core/storage/designStorePort';
 import { linkedDesignFacts } from '@/shared/utils/linkedDesignFacts';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
-import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
+import {
+  createTestBin,
+  createTestLayout,
+  createTestLibrary,
+  expectOk,
+  resetAllStores,
+} from '@/test/testUtils';
 import { BREAKPOINTS } from '@/core/constants';
 import { useLinkingStore } from '@/features/design-linking/store';
 import { captureException } from '@/shared/analytics/posthog';
@@ -123,6 +131,28 @@ describe('App startup', () => {
     expect(linkedDesignFacts(tray.id)).toMatchObject({ width: 3, depth: 1, height: 4 });
     expect(getDesignStorePort()).not.toBeNull();
   });
+});
+
+describe('App with a layout that storage lost', () => {
+  it('takes it out of the library, and does not delete it from the account', async () => {
+    const lost = createTestLibrary(layoutId('lost'));
+    const { library } = expectOk(
+      await createLayoutEntry(createTestLayout(), lost, { activate: true })
+    );
+    useLibraryStore.getState().setLibrary(library);
+    const deleted: string[] = [];
+    const unsubscribe = layoutAdapter.subscribe(({ kind, id }) => {
+      if (kind === 'delete') deleted.push(id);
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    render(<App />);
+    const ids = (): string[] => useLibraryStore.getState().library.entries.map(({ id }) => id);
+    await waitFor(() => expect(ids()).not.toContain('lost'), { timeout: 15_000 });
+    unsubscribe();
+    warn.mockRestore();
+    expect(deleted).toEqual([]);
+  }, 30_000);
 });
 
 describe('App live region', () => {

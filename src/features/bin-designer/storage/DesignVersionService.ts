@@ -251,14 +251,15 @@ export async function settleAutomaticCopy(
  * would still occupy the store.
  */
 export async function deleteVersionsForDesign(
-  designId: DesignId
+  designId: DesignId,
+  { keepQuiet = false } = {}
 ): Promise<Result<number, StorageError>> {
   try {
     const db = await getDb();
     const existing = await readAll(designId);
     for (const version of existing) {
       await db.delete(DESIGN_VERSIONS_STORE, version.id);
-      announce({ type: 'delete', id: version.id, deletedAt: Date.now() });
+      if (!keepQuiet) announce({ type: 'delete', id: version.id, deletedAt: Date.now() });
     }
     return ok(existing.length);
   } catch (e) {

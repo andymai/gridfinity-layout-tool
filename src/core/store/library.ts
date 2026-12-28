@@ -226,6 +226,7 @@ export const useLibraryStore = create<LibraryState>()(
 type OwnChange = (id: string) => boolean;
 
 let ownInStored: OwnChange | null = null;
+let dropsLost = false;
 
 /**
  * Puts a library that storage returned in the store. It can hold changes of
@@ -243,10 +244,26 @@ export function setStoredLibrary(library: LayoutLibrary, isOwn: OwnChange = () =
 }
 
 /**
- * For a subscriber of the library store: whether the change it hears of is a save
- * that came from storage. Not so for a deletion, which each tab sends: one that
- * got lost with its tab would bring the item back from the account.
+ * Puts a library in the store without the entries whose layout is lost here.
+ * Nobody deleted those, so sync must not take them out of the account, which
+ * can bring them back.
+ */
+export function setLibraryWithoutLost(library: LayoutLibrary): void {
+  dropsLost = true;
+  try {
+    useLibraryStore.getState().setLibrary(library);
+  } finally {
+    dropsLost = false;
+  }
+}
+
+/**
+ * For a subscriber of the library store: whether the change it hears of is one that
+ * sync leaves out. It is for a save that came from storage, and for an entry whose
+ * layout is lost. It is not for a deletion that came from storage, which each tab
+ * sends: one that got lost with its tab would bring the item back from the account.
  */
 export function isStoredSave({ kind, id }: { kind: 'put' | 'delete'; id: string }): boolean {
-  return kind === 'put' && ownInStored !== null && !ownInStored(id);
+  if (kind === 'delete') return dropsLost;
+  return ownInStored !== null && !ownInStored(id);
 }

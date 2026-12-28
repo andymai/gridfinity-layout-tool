@@ -161,6 +161,13 @@ export async function getAll(): Promise<OutboxEntry[]> {
   return (await db.getAll(STORE_NAME)) as OutboxEntry[];
 }
 
+/** Whether a delete of the item waits here now. */
+export async function isDeleteQueued(kind: SyncKind, id: string): Promise<boolean> {
+  const db = await outboxDb.get();
+  const queued = (await db.get(STORE_NAME, entryKey(kind, id))) as OutboxEntry | undefined;
+  return queued?.op === 'delete';
+}
+
 /**
  * Read entries whose `nextAttemptAt` has passed — i.e. entries the
  * drainer should attempt right now. Returned in oldest-first order
@@ -176,8 +183,8 @@ export async function getDue(now: number = Date.now()): Promise<OutboxEntry[]> {
  * sending, which carried the item's state as of send time.
  *
  * That covers `drained` whatever its mtime. An entry queued before a change
- * the engine never heard (a save during the sign-in claim, before it
- * subscribes) is older than what gets pushed, and matching on mtime alone
+ * the engine never heard (a save before the app knows who is signed
+ * in) is older than what gets pushed, and matching on mtime alone
  * would leave it due forever, re-sent back to back.
  *
  * An entry that replaced `drained` during the push stays unless it is the
@@ -271,6 +278,15 @@ export async function discard(kind: SyncKind, id: string): Promise<void> {
   const db = await outboxDb.get();
   const tx = db.transaction(STORE_NAME, 'readwrite');
   await Promise.all([tx.store.delete(entryKey(kind, id)), tx.done]);
+}
+
+/** Drop each delete that waits. */
+export async function discardDeletes(): Promise<void> {
+  const db = await outboxDb.get();
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  const queued = (await tx.store.getAll()) as OutboxEntry[];
+  const deletes = queued.filter((entry) => entry.op === 'delete');
+  await Promise.all([...deletes.map((entry) => tx.store.delete(entry.key)), tx.done]);
 }
 
 /**

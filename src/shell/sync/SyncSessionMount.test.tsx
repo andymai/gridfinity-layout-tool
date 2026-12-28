@@ -114,6 +114,17 @@ describe('SyncSessionMount', () => {
     }
   );
 
+  it.each(['unauthorized', 'cancelled'] as const)(
+    'sends nothing of what waits when the claim ends as %s',
+    async (status) => {
+      const settleClaim = claimSettlingLater();
+      render(<SyncSessionMount />);
+      await act(async () => settleClaim({ status }));
+
+      expect(start).not.toHaveBeenCalled();
+    }
+  );
+
   it('leaves the page after a discard that a sign-out cancelled', async () => {
     const settleClaim = claimSettlingLater();
     render(<SyncSessionMount />);

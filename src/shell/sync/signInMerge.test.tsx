@@ -1,0 +1,343 @@
+// The real mount, session, merge, engine, outbox, adapters and storage. Only the server is faked.
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: vi.fn() }));
+vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
+  ...(await importOriginal<typeof DataCleared>()),
+  restartApp: vi.fn(),
+}));
+
+import { _resetAppDataCleared, restartApp } from '@/core/storage/dataCleared';
+import type * as DataCleared from '@/core/storage/dataCleared';
+import { setStoredLibrary } from '@/core/store/library';
+import { flushNow, stop } from '@/core/sync/engine';
+import { clearAll, discard, enqueue, getAll } from '@/core/sync/outbox';
+import { pullState, resetPullState } from '@/core/sync/pullState';
+import { useSessionStore } from '@/core/sync/session/useSession';
+import { runSignOut } from '@/core/sync/signOut';
+import { designId } from '@/core/types';
+import { deleteDesign, saveDesign } from '@/features/bin-designer/storage/DesignerStorage';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { uploadMeshFiles } from '@/shared/generation/meshCloud';
+import { syncAdapters } from '@/shared/sync/syncAdapters';
+import { createTestLibrary, expectOk } from '@/test/testUtils';
+import { SyncSessionMount } from './SyncSessionMount';
+
+type Kind = 'designs' | 'layouts';
+type Account = Record<Kind, Map<string, number>>;
+
+const TRAY = designId('design_tray');
+const LAST_USER = 'gflt-last-signed-in-user';
+const BOX = {
+  name: 'Box',
+  params: DEFAULT_BIN_PARAMS,
+  thumbnail: null,
+  exportFileNameConfig: null,
+};
+
+let accounts: Record<'ann' | 'ben', Account>;
+/** Whom the cookie names. */
+let cookie: 'ann' | 'ben';
+/** What the server got, as `ann DELETE designs/design_tray`. */
+let received: string[];
+/** Holds a request, or answers it in place of the account. */
+let onRequest: (path: string) => Promise<Response | undefined> | undefined;
+
+const has = (user: 'ann' | 'ben', kind: Kind = 'designs', id: string = TRAY): boolean =>
+  accounts[user][kind].has(id);
+const deletes = (): string[] => received.filter((line) => line.includes('DELETE'));
+const waiting = async (): Promise<string[]> =>
+  (await getAll()).map(({ op, kind, id }) => `${op} ${kind}/${id}`);
+
+async function serve(url: string, init: RequestInit = {}): Promise<Response> {
+  const user = cookie;
+  if (url === '/api/auth/me') {
+    const who = { userId: user, provider: 'google', email: `${user}@example.com`, signedInAt: 1 };
+    return Response.json({ authenticated: true, user: who });
+  }
+  const path = url.replace('/api/sync/', '');
+  const early = await onRequest(path);
+  if (early) return early;
+  if (path === 'manifest') {
+    const list = (kind: Kind): object =>
+      Object.fromEntries([...accounts[user][kind]].map(([id, modifiedAt]) => [id, { modifiedAt }]));
+    return Response.json({
+      designs: list('designs'),
+      layouts: list('layouts'),
+      indexUpdatedAt: Date.now(),
+    });
+  }
+  const [kind, id] = path.split('/') as [Kind, string];
+  const method = init.method ?? 'GET';
+  const items = accounts[user][kind] as Map<string, number> | undefined;
+  received.push(`${user} ${method} ${path}`);
+  if (method === 'DELETE') items?.delete(id);
+  if (method === 'PUT') items?.set(id, JSON.parse(init.body as string).modifiedAt as number);
+  if (method !== 'GET') return new Response(null, { status: 204 });
+  const envelope = {
+    design: { name: 'Tray', params: DEFAULT_BIN_PARAMS },
+    modifiedAt: items?.get(id),
+    schemaVersion: 1,
+  };
+  return kind === 'designs' ? Response.json({ envelope }) : new Response(null, { status: 404 });
+}
+
+/** Holds what `path` asks for until the function that it gives is called. */
+function hold(path: string): { asked: () => Promise<void>; answer: (early?: Response) => void } {
+  let answer: (early?: Response) => void = () => undefined;
+  let isAsked = false;
+  const held = new Promise<Response | undefined>((resolve) => {
+    answer = resolve;
+  });
+  onRequest = async (asked) => {
+    if (asked !== path) return undefined;
+    isAsked = true;
+    return held;
+  };
+  return { asked: () => vi.waitFor(() => expect(isAsked).toBe(true)), answer };
+}
+
+function openPage(user: 'ann' | 'ben'): void {
+  cookie = user;
+  useSessionStore.setState({ status: 'unknown', user: null });
+  render(<SyncSessionMount />);
+}
+/** The mount ends here. A page that closes ends what it runs too, and keeps its storage. */
+function closePage(): void {
+  cleanup();
+  onRequest = () => undefined;
+}
+async function signInHere(user: 'ann' | 'ben'): Promise<void> {
+  cookie = user;
+  onRequest = () => undefined;
+  await act(() => useSessionStore.getState().refresh());
+}
+const synced = async (): Promise<void> => {
+  await vi.waitFor(() => expect(pullState.onQueued).not.toBeNull());
+  await flushNow();
+};
+const choose = async (name: RegExp): Promise<void> =>
+  void fireEvent.click(await screen.findByRole('button', { name }));
+const ADD = /^add to/i;
+const DISCARD = /discard/i;
+
+beforeEach(async () => {
+  _resetAppDataCleared();
+  localStorage.clear();
+  await clearAll();
+  accounts = {
+    ann: { designs: new Map(), layouts: new Map() },
+    ben: { designs: new Map(), layouts: new Map() },
+  };
+  received = [];
+  onRequest = () => undefined;
+  vi.stubGlobal('fetch', serve);
+  vi.mocked(restartApp).mockClear();
+  // The device and both accounts have the tray, and the device is of ann.
+  const { updatedAt } = expectOk(await saveDesign({ ...BOX, id: TRAY, name: 'Tray' }));
+  for (const { designs } of Object.values(accounts)) designs.set(TRAY, Date.parse(updatedAt));
+  localStorage.setItem(LAST_USER, 'ann');
+});
+
+afterEach(async () => {
+  closePage();
+  await stop();
+  resetPullState();
+  await deleteDesign(TRAY);
+  useSessionStore.setState({ status: 'anonymous', user: null });
+  vi.unstubAllGlobals();
+});
+
+describe('a delete while the sign-in merge runs', () => {
+  it('waits in the outbox, and goes to the account only once the merge is over', async () => {
+    const manifest = hold('manifest');
+    openPage('ann');
+    await manifest.asked();
+    expectOk(await deleteDesign(TRAY));
+    await vi.waitFor(async () => expect(await waiting()).toEqual([`delete designs/${TRAY}`]));
+    await flushNow();
+    expect(deletes()).toEqual([]);
+
+    manifest.answer();
+    await synced();
+    expect(deletes()).toEqual([`ann DELETE designs/${TRAY}`]);
+  });
+
+  it('goes to the account on the next page, when this one closes first', async () => {
+    const manifest = hold('manifest');
+    openPage('ann');
+    await manifest.asked();
+    expectOk(await deleteDesign(TRAY));
+    await vi.waitFor(async () => expect(await waiting()).toHaveLength(1));
+    closePage();
+    expect(has('ann')).toBe(true);
+
+    openPage('ann');
+    await synced();
+    expect(has('ann')).toBe(false);
+  });
+
+  it('goes to the account after a merge that ends with an error', async () => {
+    const manifest = hold('manifest');
+    openPage('ann');
+    await manifest.asked();
+    expectOk(await deleteDesign(TRAY));
+    manifest.answer(new Response(null, { status: 500 }));
+
+    await synced();
+    expect(has('ann')).toBe(false);
+  });
+
+  it('goes to nobody after a session that ended', async () => {
+    const manifest = hold('manifest');
+    openPage('ann');
+    await manifest.asked();
+    expectOk(await deleteDesign(TRAY));
+    await vi.waitFor(async () => expect(await waiting()).toHaveLength(1));
+    manifest.answer(new Response(null, { status: 401 }));
+    await vi.waitFor(() => expect(useSessionStore.getState().status).toBe('anonymous'));
+
+    await vi.waitFor(async () => expect(await waiting()).toEqual([]));
+    await signInHere('ben');
+    await synced();
+    expect(deletes()).toEqual([]);
+  });
+
+  it('is not undone by a newer copy that downloads meanwhile', async () => {
+    accounts.ann.designs.set(TRAY, Date.now() + 1000);
+    const download = hold(`designs/${TRAY}`);
+    openPage('ann');
+    await download.asked();
+    expectOk(await deleteDesign(TRAY));
+    await vi.waitFor(async () => expect(await waiting()).toHaveLength(1));
+    download.answer();
+
+    await synced();
+    expect(await syncAdapters.designs.get(TRAY)).toBeNull();
+    expect(has('ann')).toBe(false);
+  });
+
+  it('does not take away a layout that another tab restored', async () => {
+    const library = createTestLibrary();
+    const [{ id, modifiedAt }] = library.entries;
+    setStoredLibrary(library);
+    accounts.ann.layouts.set(id, modifiedAt);
+    const manifest = hold('manifest');
+    openPage('ann');
+    await manifest.asked();
+    setStoredLibrary({ ...library, entries: [] });
+    await vi.waitFor(async () => expect(await waiting()).toEqual([`delete layouts/${id}`]));
+    await enqueue({ kind: 'layouts', id, op: 'put', modifiedAt: modifiedAt + 1 });
+    setStoredLibrary(library);
+    manifest.answer();
+
+    await synced();
+    expect(has('ann', 'layouts', id)).toBe(true);
+  });
+
+  it('does not take away a design that another tab saved again and sent', async () => {
+    const manifest = hold('manifest');
+    openPage('ann');
+    await manifest.asked();
+    expectOk(await deleteDesign(TRAY));
+    await vi.waitFor(async () => expect(await waiting()).toHaveLength(1));
+    const modifiedAt = Date.now() + 1000;
+    await enqueue({ kind: 'designs', id: TRAY, op: 'put', modifiedAt });
+    accounts.ann.designs.set(TRAY, modifiedAt);
+    await discard('designs', TRAY);
+    manifest.answer();
+
+    await synced();
+    expect(has('ann')).toBe(true);
+  });
+});
+
+describe('another account signs in', () => {
+  it('keeps a delete from before the answer out of both accounts', async () => {
+    openPage('ben');
+    await screen.findByRole('button', { name: ADD });
+    expectOk(await deleteDesign(TRAY));
+    await signInHere('ann');
+
+    await synced();
+    expect(deletes()).toEqual([]);
+  });
+
+  it.each([ADD, DISCARD])(
+    'gets no delete from the unfinished merge before it: %s',
+    async (label) => {
+      localStorage.removeItem(LAST_USER);
+      const manifest = hold('manifest');
+      openPage('ann');
+      await manifest.asked();
+      expectOk(await deleteDesign(TRAY));
+      expectOk(await saveDesign(BOX));
+      await vi.waitFor(async () => expect(await waiting()).toContain(`delete designs/${TRAY}`));
+      await signInHere('ben');
+      await choose(label);
+
+      if (label === DISCARD) {
+        await vi.waitFor(() => expect(restartApp).toHaveBeenCalled());
+        closePage();
+        _resetAppDataCleared();
+        openPage('ben');
+      }
+      await synced();
+      expect(deletes()).toEqual([]);
+      const puts = received.filter((line) => line.startsWith('ben PUT designs'));
+      expect(puts).toHaveLength(label === ADD ? 1 : 0);
+    }
+  );
+
+  it('uploads mesh files, also when the merge before it ends late', async () => {
+    const manifest = hold('manifest');
+    openPage('ann');
+    await manifest.asked();
+    await signInHere('ben');
+    await choose(ADD);
+    await synced();
+    manifest.answer();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    await expect(uploadMeshFiles([])).resolves.toEqual({ status: 'held' });
+  });
+});
+
+describe('a sign-out while the sign-in merge runs', () => {
+  const signOut = (choice: 'keep' | 'wipe') =>
+    runSignOut({
+      adapters: syncAdapters,
+      promptKeepLocal: async () => choice,
+      onAnonymous: () => act(() => useSessionStore.getState().setAnonymous()),
+    });
+
+  it('keeps a delete for the next sign-in to the account', async () => {
+    const manifest = hold('manifest');
+    openPage('ann');
+    await manifest.asked();
+    expectOk(await deleteDesign(TRAY));
+    await vi.waitFor(async () => expect(await waiting()).toHaveLength(1));
+    expect(await signOut('keep')).toEqual({ status: 'kept' });
+    expect(deletes()).toEqual([]);
+
+    await signInHere('ann');
+    await synced();
+    expect(has('ann')).toBe(false);
+  });
+
+  it('leaves nothing to send when it removes the data', async () => {
+    const manifest = hold('manifest');
+    openPage('ann');
+    await manifest.asked();
+    expectOk(await saveDesign(BOX));
+    expectOk(await deleteDesign(TRAY));
+    await vi.waitFor(async () => expect(await waiting()).toHaveLength(2));
+    expect(await signOut('wipe')).toEqual({ status: 'wiped' });
+
+    _resetAppDataCleared();
+    expect(await syncAdapters.designs.list()).toEqual([]);
+    expect(await waiting()).toEqual([]);
+    expect(deletes()).toEqual([]);
+  });
+});
