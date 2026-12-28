@@ -64,6 +64,7 @@ import { extractThreadingInfo } from './bridgeHelpers';
 import { GenerationResultCache } from './resultCache';
 import { installMessageHandler } from './bridgeMessageHandler';
 import { MeshDelivery, prepareMeshes } from './meshDelivery';
+import { workerTurn } from './workerTurn';
 import type { PreparedMeshes } from './meshDelivery';
 import { isOk } from '@/core/result';
 import type { Result, StorageMeshMissingError } from '@/core/result';
@@ -243,6 +244,7 @@ export class GenerationBridge {
           timer = null;
         }
         this.abortInit = null;
+        turn.end();
         worker?.removeEventListener('message', onInitMessage);
         worker?.removeEventListener('error', onInitError);
       };
@@ -281,6 +283,7 @@ export class GenerationBridge {
       };
 
       const onInitMessage = (event: MessageEvent<WorkerResponse>): void => {
+        turn.end();
         if (event.data.type === 'INIT_PROGRESS') {
           if (timer !== null) armTimeout();
         } else if (event.data.type === 'INIT_READY') {
@@ -302,28 +305,31 @@ export class GenerationBridge {
         }
       };
 
-      try {
-        worker = new Worker(new URL('../worker/generation.worker.ts', import.meta.url), {
-          type: 'module',
-        });
-        this.worker = worker;
-        this.meshDelivery.reset();
-        this.warmRequestId = null;
+      const turn = workerTurn(() => {
+        try {
+          worker = new Worker(new URL('../worker/generation.worker.ts', import.meta.url), {
+            type: 'module',
+          });
+          this.worker = worker;
+          this.meshDelivery.reset();
+          this.warmRequestId = null;
 
-        // A worker that loads but then stalls inside WASM init emits neither a
-        // message nor an error event, so without this the promise never settles:
-        // wasmStatus stays 'loading' and the preview sits on a bare spinner with
-        // no error text and no retry affordance.
-        armTimeout();
+          // A worker that loads but then stalls inside WASM init emits neither a
+          // message nor an error event, so without this the promise never settles:
+          // wasmStatus stays 'loading' and the preview sits on a bare spinner with
+          // no error text and no retry affordance.
+          armTimeout();
 
-        worker.addEventListener('message', onInitMessage);
-        worker.addEventListener('error', onInitError);
+          worker.addEventListener('message', onInitMessage);
+          worker.addEventListener('error', onInitError);
 
-        this.postMessage({ type: 'INIT', kernel: this.kernel });
-      } catch (e) {
-        teardown();
-        reject(e instanceof Error ? e : new Error(String(e)));
-      }
+          this.postMessage({ type: 'INIT', kernel: this.kernel });
+        } catch (e) {
+          teardown();
+          reject(e instanceof Error ? e : new Error(String(e)));
+        }
+      });
+      turn.take();
     });
   }
 

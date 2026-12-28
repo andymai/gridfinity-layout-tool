@@ -20,6 +20,7 @@ vi.mock('./meshFiles', { spy: true });
 
 const worker = new MessageChannel();
 let replies: WorkerResponse[] = [];
+let repliesBeforeDownload: string[] | undefined;
 
 const post = (...messages: WorkerMessage[]): void => {
   for (const message of messages) worker.port1.postMessage(message);
@@ -124,10 +125,10 @@ beforeAll(async () => {
       replies.push(reply);
     },
   });
-  vi.stubGlobal(
-    'fetch',
-    async (url: string) => new Response(readFileSync(join(process.cwd(), url)))
-  );
+  vi.stubGlobal('fetch', async (url: string) => {
+    repliesBeforeDownload ??= replies.map((reply) => reply.type);
+    return new Response(readFileSync(join(process.cwd(), url)));
+  });
   await import('./generation.worker');
   post({ type: 'INIT' });
   await vi.waitFor(() => expect(replies.some((reply) => reply.type === 'INIT_READY')).toBe(true), {
@@ -143,6 +144,10 @@ beforeEach(() => {
 afterAll(() => {
   worker.port1.close();
   vi.unstubAllGlobals();
+});
+
+it('reports that it has loaded before it downloads the kernel', () => {
+  expect(repliesBeforeDownload).toEqual(['INIT_PROGRESS']);
 });
 
 describe('previews that a newer edit has replaced', { timeout: 120_000 }, () => {

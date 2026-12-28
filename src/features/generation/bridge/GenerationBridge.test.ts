@@ -280,6 +280,102 @@ describe('GenerationBridge', () => {
     });
   });
 
+  describe('init of two bridges at once', () => {
+    let second: GenerationBridge;
+
+    function controlPage(controller: object | null): void {
+      Object.defineProperty(navigator, 'serviceWorker', {
+        configurable: true,
+        value: { controller },
+      });
+    }
+
+    function startBoth(): { first: Promise<string>; second: Promise<string> } {
+      const outcome = (start: Promise<void>): Promise<string> =>
+        start.then(
+          () => 'ready',
+          (error: unknown) => String(error)
+        );
+      return { first: outcome(bridge.init()), second: outcome(second.init()) };
+    }
+
+    beforeEach(() => {
+      stallInit = true;
+      second = new GenerationBridge('manifold');
+      controlPage({});
+    });
+
+    afterEach(() => {
+      second.destroy();
+      Reflect.deleteProperty(navigator, 'serviceWorker');
+    });
+
+    it('loads the second worker after the first one reports, under a service worker', () => {
+      void startBoth();
+      expect(workersCreated).toBe(1);
+
+      allWorkers[0].simulateResponse({ type: 'INIT_PROGRESS' });
+
+      expect(workersCreated).toBe(2);
+      expect(allWorkers[1].messages).toEqual([{ type: 'INIT', kernel: 'manifold' }]);
+    });
+
+    it('loads both workers at once without a service worker', () => {
+      controlPage(null);
+      void startBoth();
+      expect(workersCreated).toBe(2);
+    });
+
+    it('puts the retry of a failed load behind the worker that waits', async () => {
+      void startBoth();
+
+      allWorkers[0].simulateError('');
+      await vi.advanceTimersByTimeAsync(10);
+      expect(allWorkers.map((worker) => worker.messages[0])).toEqual([
+        { type: 'INIT', kernel: 'occt-wasm' },
+        { type: 'INIT', kernel: 'manifold' },
+      ]);
+
+      allWorkers[1].simulateResponse({ type: 'INIT_PROGRESS' });
+      expect(workersCreated).toBe(3);
+      expect(allWorkers[2].messages).toEqual([{ type: 'INIT', kernel: 'occt-wasm' }]);
+    });
+
+    it('waits at most 5 seconds for a worker that does not report', async () => {
+      void startBoth();
+      await vi.advanceTimersByTimeAsync(4_999);
+      expect(workersCreated).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(workersCreated).toBe(2);
+    });
+
+    it('creates no worker for a bridge that is destroyed while it waits', async () => {
+      const starts = startBoth();
+      second.destroy();
+      await expect(starts.second).resolves.toMatch('Bridge destroyed');
+
+      allWorkers[0].simulateResponse({ type: 'INIT_PROGRESS' });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(workersCreated).toBe(1);
+    });
+
+    it('creates one worker for a bridge that is reset while it waits', async () => {
+      void startBoth();
+      second.hardResetWorker();
+      expect(workersCreated).toBe(1);
+
+      allWorkers[0].simulateResponse({ type: 'INIT_PROGRESS' });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(workersCreated).toBe(2);
+    });
+
+    it('lets the next worker load when the one that loads is destroyed', () => {
+      void startBoth();
+      bridge.destroy();
+      expect(workersCreated).toBe(2);
+    });
+  });
+
   describe('generate', () => {
     it('sends GENERATE message after debounce', async () => {
       const initPromise = bridge.init();
