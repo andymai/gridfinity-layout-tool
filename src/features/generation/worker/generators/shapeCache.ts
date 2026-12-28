@@ -17,7 +17,7 @@
  */
 
 import { clone, translate, unwrap } from 'brepjs';
-import type { Shape3D } from 'brepjs';
+import type { Bounds3D, Shape3D } from 'brepjs';
 import type { CacheStats } from './lruCache';
 import { LRUCache, runEach } from './lruCache';
 import { buildCacheKey, quantize, compactKey } from './cacheKeyUtils';
@@ -64,6 +64,12 @@ function createCloningAccessors(cache: LRUCache<Shape3D>): {
   };
 }
 
+/** A body, with the floor that it leaves to the socket for each deferred cut. */
+interface BinBody {
+  readonly body: Shape3D;
+  readonly plugs: readonly (Bounds3D | undefined)[];
+}
+
 /** LRU shape caches — sized for iterative design workflows (3-4x previous sizes) */
 const socketCache = new LRUCache<Shape3D>('socket', 20, disposeShape);
 const lipCache = new LRUCache<Shape3D>('lip', 20, disposeShape);
@@ -74,7 +80,7 @@ const shellCache = new LRUCache<Shape3D>('shell', 15, disposeShape);
 // booleaned body and skip the whole boolean stage — mirrors the baseplate's
 // slabWithPocketsCache resume. Like shellCache it holds BASE/LIP/feature
 // face-origin tags, so reads must preserve metadata (see getBinBodyCache).
-const binBodyCache = new LRUCache<Shape3D>('bin-body', 12, disposeShape);
+const binBodyCache = new LRUCache<BinBody>('bin-body', 12, (_key, { body }) => body.delete());
 // Detachable-feet body with its floor holes cut, keyed on the shell key plus the
 // hole inputs. Separate from shellCache so a feet design does not take two of
 // its entries. Same face-origin handling as shellCache.
@@ -161,7 +167,7 @@ function getOrCreateFeatureCache(name: string): LRUCache<Shape3D> {
   return cache;
 }
 
-const staticLruCaches: readonly LRUCache<Shape3D>[] = [
+const staticLruCaches: readonly (LRUCache<Shape3D> | LRUCache<BinBody>)[] = [
   socketCache,
   lipCache,
   boxCache,
@@ -295,14 +301,14 @@ export function setFeetHoledBodyCache(key: string, shape: Shape3D): void {
  * `clone()` would drop (which would collapse the multi-color preview/export).
  * Returns null on miss. The cache owns the stored shape; callers own the clone.
  */
-export function getBinBodyCache(key: string): Shape3D | null {
+export function getBinBodyCache(key: string): BinBody | null {
   const cached = binBodyCache.get(key);
   if (cached === undefined) return null;
-  return translate(cached, [0, 0, 0]);
+  return { ...cached, body: translate(cached.body, [0, 0, 0]) };
 }
 
-export function setBinBodyCache(key: string, shape: Shape3D): void {
-  binBodyCache.set(key, shape);
+export function setBinBodyCache(key: string, value: BinBody): void {
+  binBodyCache.set(key, value);
 }
 
 /** Carved-socket cache, read as a metadata-preserving clone like getBinBodyCache. */
