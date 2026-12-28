@@ -169,28 +169,35 @@ export function listReviews(pr: number): Review[] {
 
 const PULL_SEARCH = `query($q: String!, $endCursor: String) {
   search(query: $q, type: ISSUE, first: 100, after: $endCursor) {
-    nodes { ... on PullRequest { number headRefName isCrossRepository } }
+    nodes { ... on PullRequest { number headRefName isCrossRepository additions deletions } }
     pageInfo { hasNextPage endCursor }
   }
 }`;
 
-/** The numbers of the agent PRs that match, by the rule of `isAgentPr`. */
-export function searchAgentPulls(query: string): number[] {
+export interface FoundPull {
+  readonly number: number;
+  readonly changedLines: number;
+}
+
+/** The agent PRs that match, by the rule of `isAgentPr`. */
+export function findAgentPulls(query: string): FoundPull[] {
   return gh([
     ...['api', 'graphql', '--paginate', '-f', `query=${PULL_SEARCH}`],
     ...['-f', `q=repo:${repo()} is:pr head:daiku/issue- ${query}`],
     '--jq',
-    '.data.search.nodes[] | {number, headRef: .headRefName, fork: .isCrossRepository} | tojson',
+    '.data.search.nodes[] | {number, headRef: .headRefName, fork: .isCrossRepository, changedLines: (.additions + .deletions)} | tojson',
   ])
     .split('\n')
     .filter(Boolean)
     .map(
-      (line) =>
-        parseJson(line, 'gh api search') as { number: number; headRef: string; fork: boolean }
+      (line) => parseJson(line, 'gh api search') as FoundPull & { headRef: string; fork: boolean }
     )
     .filter((pr) => !pr.fork && parseFactoryBranch(pr.headRef) !== null)
-    .map((pr) => pr.number);
+    .map(({ number, changedLines }) => ({ number, changedLines }));
 }
+
+export const searchAgentPulls = (query: string): number[] =>
+  findAgentPulls(query).map((pr) => pr.number);
 
 export interface NewPull {
   readonly title: string;
