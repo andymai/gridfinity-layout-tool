@@ -160,10 +160,13 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
           // The save can bring the entry of a later save of this layout from another tab.
           // With that entry on `loadedLayout`, the next save here would undo the other one.
           const { library: saved } = useLibraryStore.getState();
+          const isListed = saved.entries.some((other) => other.id === layoutId);
           setStoredLibrary({
             ...saved,
             activeLayoutId: layoutId,
-            entries: saved.entries.map((other) => (other.id === layoutId ? entry : other)),
+            entries: isListed
+              ? saved.entries.map((other) => (other.id === layoutId ? entry : other))
+              : [...saved.entries, entry],
           });
           clearSelection();
           setActiveLayer(loadedLayout.layers[0]?.id ?? toLayerId(''));

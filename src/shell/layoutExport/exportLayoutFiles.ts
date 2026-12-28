@@ -13,6 +13,7 @@ import type { DesignId, Layout } from '@/core/types';
 import { expandPairIds } from '@/shared/utils/binPairs';
 import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import type { ExportFormat, GenerationBridge, WorkerPool } from '@/shared/generation/bridge';
+import { hasMeshFault } from '@/shared/generation/meshFault';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 // Deep imports (not the barrels): this code runs in the lazy layout-export
 // chunk and on the server, and the barrels pull in stores and the bridge stack.
@@ -73,6 +74,8 @@ export interface LayoutExportRequest {
   readonly format: ExportFileFormat;
   readonly zipBaseName: string;
   readonly fileNameConfig: ExportFileNameConfig;
+  /** Makes no ZIP when the mesh of a bin has a fault. */
+  readonly stopAtFault?: boolean;
   readonly bridge: LayoutExportBridge;
   readonly pool: WorkerPool | null;
   /** The mesh of an imported-mesh design, or null when its stored file is gone. */
@@ -82,8 +85,8 @@ export interface LayoutExportRequest {
   ) => void;
 }
 
-/** A design on which the engine crashed twice, with the bins that are not in the ZIP. */
-export interface CrashedDesign extends ManifestSkippedBins {
+/** A design whose bins crashed the engine twice or have a fault, with those bins. */
+export interface FailedDesign extends ManifestSkippedBins {
   readonly widthUnits: number;
   readonly depthUnits: number;
   readonly heightUnits: number;
@@ -91,10 +94,11 @@ export interface CrashedDesign extends ManifestSkippedBins {
 
 interface LeftOut {
   readonly failedItems: number;
-  readonly crashedDesigns: readonly CrashedDesign[];
+  readonly crashedDesigns: readonly FailedDesign[];
 }
 
 export type LayoutExportResult =
+  | { readonly kind: 'meshFault'; readonly designs: readonly FailedDesign[] }
   | ({ readonly kind: 'nothing'; readonly engineCrashed: boolean } & LeftOut)
   | ({
       readonly kind: 'zip';
@@ -117,9 +121,9 @@ function prefixedObjects<T extends { readonly name?: string }>(
 }
 
 /** By design, not by name: two designs can share one. */
-function crashedDesigns(crashed: readonly LayoutExportable[]): CrashedDesign[] {
+function failedDesigns(failed: readonly LayoutExportable[]): FailedDesign[] {
   const byDesign = new Map<DesignId, LayoutExportable[]>();
-  for (const e of crashed) byDesign.set(e.designId, [...(byDesign.get(e.designId) ?? []), e]);
+  for (const e of failed) byDesign.set(e.designId, [...(byDesign.get(e.designId) ?? []), e]);
   return [...byDesign.values()].map((files) => {
     const [{ designName, params }] = files;
     return {
@@ -213,6 +217,15 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     }
   };
 
+  const faultyFiles = new Set<LayoutExportable>();
+  const testMesh = (
+    e: LayoutExportable,
+    pieces: readonly { readonly data: ZipBinaryFile['data'] }[]
+  ): void => {
+    if (!request.stopAtFault || workerFormat !== 'stl') return;
+    if (pieces.some(({ data }) => hasMeshFault(data))) faultyFiles.add(e);
+  };
+
   const bodies = new Map<LayoutExportable, ExportResult>();
   const queue = [...simple];
   const exportBodies = async (worker: LayoutExportBridge): Promise<void> => {
@@ -222,7 +235,10 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
       const params = withSocketNozzle(e.params, printSettings.nozzleSizeMm);
       try {
         const body = await exportUnlessCrashed(e, () => worker.exportBin(params, workerFormat));
-        if (body) bodies.set(e, body);
+        if (body) {
+          bodies.set(e, body);
+          testMesh(e, [body]);
+        }
       } catch (error) {
         // The export is lost, so the other workers take no more bins.
         queue.length = 0;
@@ -257,6 +273,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     );
     binProgress(done);
     if (!result) continue;
+    testMesh(e, result.pieces);
     if (projectMode) {
       // Each companion is its own print, so they enter the packer as
       // independent parts rather than as one pre-arranged assembly.
@@ -288,6 +305,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     binProgress(done);
     if (!result) continue;
     const { files, parts } = result;
+    testMesh(e, files);
     if (projectMode) {
       projectParts.addObjects(
         prefixedObjects(
@@ -300,6 +318,10 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     } else {
       binFiles.push(...files);
     }
+  }
+  if (faultyFiles.size > 0) {
+    const faulty = plan.exportable.filter((e) => faultyFiles.has(e));
+    return { kind: 'meshFault', designs: failedDesigns(faulty) };
   }
 
   // Failed per-design exports (corrupt mesh asset, worker item failure)
@@ -352,7 +374,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   const failedPaths = new Set([...failedItemPaths, ...crashed.map((e) => e.path)]);
   const leftOut: LeftOut = {
     failedItems: failedItemPaths.size,
-    crashedDesigns: crashedDesigns(crashed),
+    crashedDesigns: failedDesigns(crashed),
   };
   const adjustedTotals = plan.manifestBins
     .filter((b) => failedPaths.has(b.path))

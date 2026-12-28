@@ -22,6 +22,7 @@ import { getErrorMessage } from '@/shared/utils/errors';
 import { getUserMessage, isErr } from '@/core/result';
 import { trackToolConverted } from '@/shared/analytics/posthog';
 import { FORMAT_MIME_TYPES, FORMAT_EXTENSIONS } from '@/shared/generation/exportUtils';
+import { hasMeshFault } from '@/shared/generation/meshFault';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { buildLabelPlates3MF } from '@/features/bin-designer/utils/labelPlateColors';
@@ -71,7 +72,11 @@ export function useLabelPlateExport(): UseLabelPlateExportReturn {
   }, [plates, textDefaults]);
 
   const downloadPlates = useCallback(
-    async (format: ExportFileFormat, baseName: string = LABEL_PLATES_BASE_NAME) => {
+    async function download(
+      format: ExportFileFormat,
+      baseName: string = LABEL_PLATES_BASE_NAME,
+      acceptFault = false
+    ): Promise<boolean> {
       primeExportFolder();
       const bridge = getActiveBridge();
       if (!bridge || plates.length === 0) return false;
@@ -87,10 +92,21 @@ export function useLabelPlateExport(): UseLabelPlateExportReturn {
             if (!liveBridge) throw new Error('Bridge not available');
             return liveBridge.exportLabelPlates(specs, options, fmt);
           });
-          return result;
+          if (acceptFault || fmt === 'step' || !hasMeshFault(result.data)) return result;
+          useToastStore.getState().addToast({
+            message: t('binDesigner.plates.meshFault'),
+            type: 'error',
+            duration: 8000,
+            action: {
+              label: t('export.downloadAnyway'),
+              onClick: async () => void (await download(format, baseName, true)),
+            },
+          });
+          return null;
         };
         if (format === '3mf') {
           const stlResult = await runExport('stl');
+          if (!stlResult) return false;
           const printSettings = useSettingsStore.getState().settings.printSettings;
           const built = buildLabelPlates3MF(
             stlResult,
@@ -106,6 +122,7 @@ export function useLabelPlateExport(): UseLabelPlateExportReturn {
             return false;
         } else {
           const result = await runExport(format);
+          if (!result) return false;
           const blob = new Blob([result.data], { type: FORMAT_MIME_TYPES[format] });
           if (!(await deliverExport(blob, `${baseName}${FORMAT_EXTENSIONS[format]}`))) return false;
         }

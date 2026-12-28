@@ -28,6 +28,8 @@ import { resetStorageBackendCache } from './backend';
 import { clearAllData, closeDatabase, loadLayout } from './backends/indexedDB';
 import { createDefaultLayout } from '@/core/constants';
 import { expectErr, expectOk } from '@/test/testUtils';
+import { layoutId as toLayoutId } from '@/core/types';
+import type { Result } from '@/core/result';
 import type { CloudShareInfo, Layout, LayoutLibrary } from '@/core/types';
 
 const EMPTY: LayoutLibrary = {
@@ -272,6 +274,111 @@ describe('a rename or a delete in a tab with an older library', () => {
     const stored = await loadLibraryAsync();
     expect(stored?.folders).toEqual(inB.library.folders);
     expect(namesIn(stored)).toEqual(['X by A']);
+  });
+});
+
+describe('a layout that another tab deleted, when a tab with an older library writes', () => {
+  let x: string;
+  let y: string;
+  let z: string;
+  let older: LayoutLibrary;
+
+  beforeEach(async () => {
+    await clearAllData();
+    const tabs = await twoTabsOn('X');
+    const second = expectOk(await createLayoutEntry(named('Y'), tabs.a.library));
+    const third = expectOk(await createLayoutEntry(named('Z'), second.library));
+    x = tabs.id;
+    y = second.layoutId;
+    z = third.layoutId;
+    older = third.library;
+  });
+
+  const storedNames = async () => (await loadLibraryAsync())?.entries.map(({ name }) => name);
+  const opening = (id: string): LayoutLibrary => ({ ...older, activeLayoutId: toLayoutId(id) });
+
+  it.each<[string, () => Promise<Result<unknown, unknown>>, string[]]>([
+    ['a save', () => saveLayoutWithMetadata(x, named('X'), older), ['X', 'Z']],
+    ['a rename', () => renameLayoutEntry(x, 'X by A', older), ['X by A', 'Z']],
+    ['a rename of that layout', () => renameLayoutEntry(y, 'Y by A', older), ['X', 'Z']],
+    ['a switch', () => switchActiveLayout(null, z, older), ['X', 'Z']],
+    ['a new layout', () => createLayoutEntry(named('W'), older), ['X', 'Z', 'W']],
+    ['a delete', () => deleteLayoutWithEntry(z, older), ['X']],
+  ])('stays gone after %s', async (_, write, left) => {
+    expectOk(await deleteLayoutWithEntry(y, older));
+
+    expectOk(await write());
+
+    expect(await storedNames()).toEqual(left);
+  });
+
+  it('does not change which entry a save returns', async () => {
+    expectOk(await deleteLayoutWithEntry(x, older));
+
+    const saved = expectOk(await saveLayoutWithMetadata(z, named('Z by A'), opening(z)));
+
+    expect(saved.entry).toMatchObject({ id: z, name: 'Z by A' });
+  });
+
+  it('is not the one that opens when this tab deletes its open layout', async () => {
+    expectOk(await deleteLayoutWithEntry(y, older));
+
+    const deleted = expectOk(await deleteLayoutWithEntry(x, older));
+
+    expect(deleted.newActiveId).toBe(z);
+    expect(await storedNames()).toEqual(['Z']);
+    expect((await loadLibraryAsync())?.activeLayoutId).toBe(z);
+  });
+
+  it('counts as gone when this tab deletes the last one', async () => {
+    const withoutY = expectOk(await deleteLayoutWithEntry(y, older)).library;
+    expectOk(await deleteLayoutWithEntry(z, withoutY));
+
+    expectErr(await deleteLayoutWithEntry(x, older));
+
+    expect(await storedNames()).toEqual(['X']);
+    expect(await loadLayoutAsync(x)).not.toBeNull();
+  });
+
+  it('does not stand in for the last one when it is open here', async () => {
+    const withoutY = expectOk(await deleteLayoutWithEntry(y, older)).library;
+    expectOk(await deleteLayoutWithEntry(x, withoutY));
+
+    expectErr(await deleteLayoutWithEntry(z, older));
+
+    expect(await storedNames()).toEqual(['Z']);
+    expect(await loadLayoutAsync(z)).not.toBeNull();
+  });
+
+  it('keeps its entry while it is open here, so its edits can be saved', async () => {
+    expectOk(await deleteLayoutWithEntry(y, older));
+
+    const written = expectOk(await saveLibraryOverStored(opening(y)));
+    expectOk(await saveLayoutWithMetadata(y, named('Y by A'), written));
+
+    expect(await storedNames()).toEqual(['X', 'Y by A', 'Z']);
+    expect((await loadLayoutAsync(y))?.name).toBe('Y by A');
+  });
+
+  it('keeps its entry when a switch that saves edits first opens it', async () => {
+    // A delete that sync pulls takes only the entry out, so the document still opens.
+    const withoutZ = older.entries.filter(({ id }) => id !== z);
+    expectOk(await saveLibraryOverStored(older, (now) => ({ ...now, entries: withoutZ })));
+
+    const edited = { id: x, layout: named('X by A') };
+    const { library } = expectOk(await switchActiveLayout(edited, z, older));
+    expectOk(await saveLayoutWithMetadata(z, named('Z by A'), library));
+
+    expect(await storedNames()).toEqual(['X by A', 'Y', 'Z by A']);
+  });
+
+  it('keeps every entry when storage holds another list', async () => {
+    const lost = { ...older, listId: 'new', entries: older.entries.slice(0, 1) };
+    expectOk(await saveLibrary(lost));
+
+    expectOk(await saveLibraryOverStored({ ...older, listId: 'old' }));
+
+    expect(await storedNames()).toEqual(['X', 'Y', 'Z']);
   });
 });
 
