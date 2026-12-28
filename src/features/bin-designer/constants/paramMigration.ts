@@ -65,7 +65,11 @@ import {
   VALID_HANDLE_SHAPES,
 } from './defaults';
 import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
-import { clampNumber, withCutoutSpacing, withDefaultsForWrongTypes } from './paramMigrationHelpers';
+import {
+  clampNumber,
+  withCutoutSpacing,
+  withDefaultsForWrongTypes,
+} from '@/features/bin-designer/constants/paramMigrationHelpers';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
 import {
   migrateWalls,
@@ -108,7 +112,7 @@ import {
   migrateStaleCompartmentData,
   migrateInteriorFilletMm,
 } from './paramMigrationCompartments';
-import { HANDLED_KEYS } from './paramMigrationKeys';
+import { HANDLED_KEYS } from '@/features/bin-designer/constants/paramMigrationKeys';
 import { migrateSlant } from '@/shared/utils/slantPlan';
 import { withClampedDraftAngles } from '@/shared/utils/wallDraft';
 import { isSplitMode } from '@/shared/utils/splitPositions';
@@ -171,15 +175,6 @@ type MigrateParamsInput = Omit<Partial<BinParams>, 'wallPattern' | 'featureColor
     featureColors?: FeatureColorConfig | LegacyFeatureColorInput;
   };
 
-/**
- * Populate missing bin parameters with default values.
- * Handles backward compatibility for old designs:
- * - scoop was boolean in earlier versions
- * - dividers (DividerConfig) migrates to compartments (CompartmentConfig)
- *
- * @param params - Partial bin parameters to migrate; any fields not provided will be filled from `DEFAULT_BIN_PARAMS`.
- * @returns A complete `BinParams` object with unspecified fields taken from `DEFAULT_BIN_PARAMS`.
- */
 const TAPER_FALLBACK: WallTaperConfig = {
   profile: 'chamfer',
   bandHeight: 0,
@@ -203,6 +198,15 @@ const OPTIONAL_SETTING_KINDS = {
   overhang: { enabled: false, taper: { enabled: false } },
 };
 
+/**
+ * Populate missing bin parameters with default values.
+ * Handles backward compatibility for old designs:
+ * - scoop was boolean in earlier versions
+ * - dividers (DividerConfig) migrates to compartments (CompartmentConfig)
+ *
+ * @param params - Partial bin parameters to migrate; any fields not provided will be filled from `DEFAULT_BIN_PARAMS`.
+ * @returns A complete `BinParams` object with unspecified fields taken from `DEFAULT_BIN_PARAMS`.
+ */
 export function migrateParams(input: MigrateParamsInput): BinParams {
   const params = withDefaultsForWrongTypes(input, DEFAULTS_BY_SETTING, OPTIONAL_SETTING_KINDS);
   // Migrate old boolean scoop format to ScoopConfig
