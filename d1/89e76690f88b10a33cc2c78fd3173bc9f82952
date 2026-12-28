@@ -1,0 +1,35 @@
+src/features/drawer-shape/components/DrawerShapeSection/DrawerShapeSection.test.tsx
+  s_ae18da17b55df3::t_e2dfeedc259abd 113-116
+src/features/drawer-shape/components/LazyDrawerDialog/LazyDrawerDialog.test.tsx
+  s_ae18da17b55df3::t_337976fa6e04aa 10,29-37,40,54,57-58,61,64-66,68-72
+src/features/drawer-shape/components/LazyDrawerDialog/LazyDrawerDialog.tsx
+  s_ae18da17b55df3::t_0172b9b84f1bf3 1-2,29-36
+src/shared/spacemouse/components/SpaceMouseSettings/SpaceMouseSettings.test.tsx
+  s_ae18da17b55df3::t_b71854b67846d9 7,9,25,29,39
+src/shared/spacemouse/components/SpaceMouseSettings/SpaceMouseSettings.tsx
+  s_ae18da17b55df3::t_df85681765c52c 11-15,33,66-67
+src/shared/spacemouse/deviceManager.ts
+  s_ae18da17b55df3::t_7b23c3bd516037 29
+src/shared/spacemouse/useSpaceMouseDevice.test.ts
+  s_ae18da17b55df3::t_fcb82c7904951e 4,15-25,43,45,75,91-104
+src/shared/spacemouse/useSpaceMouseDevice.ts
+  s_ae18da17b55df3::t_b0b50fe9117d0d 2,24,26-27
+vite.config.ts
+  s_ae18da17b55df3::t_216e1ebf41b594 69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d189e76690f88b10a33cc2c78fd3173bc9f82952",
+  "prompts": {},
+  "sessions": {
+    "s_ae18da17b55df3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f3371eb-7864-4c76-9523-261453f00064",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
