@@ -1,0 +1,219 @@
+.claude/skills/analytics-and-labs/SKILL.md
+  s_8fd8980d8a6e43::t_b9c8719e5bb36e 23,42-43
+.claude/skills/auth-and-sync/SKILL.md
+  s_8fd8980d8a6e43::t_c4f07ff0d44d39 14,22-23,25-26,34,69,79
+.claude/skills/software-factory/SKILL.md
+  s_8fd8980d8a6e43::t_b997d86687c1a9 52-63
+.github/workflows/factory-risk.yml
+  s_8fd8980d8a6e43::t_a8dde829c2708e 1-75
+.github/workflows/factory-timer.yml
+  s_8fd8980d8a6e43::t_9bafcf5e7d2a6b 19
+apps/docs/printing/file-formats.md
+  s_8fd8980d8a6e43::t_26ac411d0618c7 90
+scripts/doc-budget.json
+  s_8fd8980d8a6e43::t_f7d61e37af322e 7,26
+scripts/factory/checkRun.ts
+  s_8fd8980d8a6e43::t_5804293db8bb4b 1-55
+scripts/factory/factory.ts
+  s_8fd8980d8a6e43::t_2ff2c9add2f7d8 36,92,547,1085-1087,1090
+scripts/factory/gate.core.ts
+  s_8fd8980d8a6e43::t_e593b86490cd0a 301-302
+scripts/factory/gate.ts
+  s_8fd8980d8a6e43::t_5ebd91717dd656 36,54,103
+scripts/factory/github.ts
+  s_8fd8980d8a6e43::t_626641957e6428 22,24,193-207,209-211,215,219-232,401-404,418
+scripts/factory/queue.core.test.ts
+  s_8fd8980d8a6e43::t_76f6968f759be5 329-335
+scripts/factory/queue.core.ts
+  s_8fd8980d8a6e43::t_8e42bcf54aaa0b 308-314,322,342
+scripts/factory/report.core.test.ts
+  s_8fd8980d8a6e43::t_8c70a7ce9a562e 19
+scripts/factory/report.core.ts
+  s_8fd8980d8a6e43::t_a20e287bd76540 61,129
+scripts/factory/report.ts
+  s_8fd8980d8a6e43::t_ce310b516af3bd 29,31,124-126,128,147-148
+scripts/factory/review.core.test.ts
+  s_8fd8980d8a6e43::t_ccdd5fd3e38ff2 37-44,50,202,343,345,347-348,354-364,371
+scripts/factory/review.core.ts
+  s_8fd8980d8a6e43::t_17db2659e69d72 58-59,320,366-368,421-424,427-430,437,441
+scripts/factory/review.test.ts
+  s_8fd8980d8a6e43::t_a730e7fc6c4666 35-37,78-83,87,104-113,115,119,158-166
+scripts/factory/review.ts
+  s_8fd8980d8a6e43::t_7450d41711cceb 17,19,73,155-158
+scripts/factory/riskGate.core.test.ts
+  s_8fd8980d8a6e43::t_fb5fa268e4cf1c 4,7-10,12-17,35-36,101-119,206-327
+scripts/factory/riskGate.core.ts
+  s_8fd8980d8a6e43::t_720798b4f59cde 7,13-15,20-25,35-38,50-67,70-78,89-100,103-112,120-153,160-179,261-265,269-270,280,304-306,320-323
+scripts/factory/riskGate.test.ts
+  s_8fd8980d8a6e43::t_2536b7d579b90b 1-139
+scripts/factory/riskGate.ts
+  s_8fd8980d8a6e43::t_9106f4c081f2a5 1-206
+scripts/factory/riskState.test.ts
+  s_8fd8980d8a6e43::t_04a1cd3a1ba9a9 1-134
+scripts/factory/riskState.ts
+  s_8fd8980d8a6e43::t_4a4e843fbddcb0 1-199
+scripts/factory/wake.core.ts
+  s_8fd8980d8a6e43::t_42bae8f3d7fce6 19
+scripts/factory/workflows.test.ts
+  s_8fd8980d8a6e43::t_0eb16bd14ffa52 51,79-87
+src/agent/changes/designChanges.ts
+  s_8fd8980d8a6e43::t_774d1085bcd72b 42-49,557
+src/agent/tools/designBin.test.ts
+  s_8fd8980d8a6e43::t_1825ad632c128f 611-635
+src/core/storage/ShareService.test.ts
+  s_8fd8980d8a6e43::t_75f89c6d99e707 975-991
+src/core/storage/ShareService.ts
+  s_8fd8980d8a6e43::t_46b189ff12685f 28,31-36,59-66,68-69
+src/features/bin-designer/README.md
+  s_8fd8980d8a6e43::t_d62cefc9f2a9bd 40,161,887
+src/features/bin-designer/components/DesignerPage/useShareLoading.stored.test.ts
+  s_8fd8980d8a6e43::t_c62d57de8ac48f 1-249
+src/features/bin-designer/components/DesignerPage/useShareLoading.test.ts
+  s_8fd8980d8a6e43::t_fa3b9c53046cd8 13,28,37,45-46,59,70
+src/features/bin-designer/components/DesignerPage/useShareLoading.ts
+  s_8fd8980d8a6e43::t_7a120463e6fc7a 4-5,9,12-15,19,22,28-49,63-67,69,73-75
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_8fd8980d8a6e43::t_72100c7cce37f9 119,180
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_8fd8980d8a6e43::t_7ff998e30473e0 129,537
+src/features/bin-designer/domain.test.ts
+  s_8fd8980d8a6e43::t_ffa03723879f64 41-56
+src/features/bin-designer/hooks/useCreateFromBin.stored.test.ts
+  s_8fd8980d8a6e43::t_202429c2a7ee93 1-105
+src/features/bin-designer/hooks/useCreateFromBin.ts
+  s_8fd8980d8a6e43::t_209c3332578452 22-23,30,48,87-96,135-139
+src/features/bin-designer/hooks/useDesignerInit.ts
+  s_8fd8980d8a6e43::t_3adedc97d14ef1 10,38,120-121
+src/features/bin-designer/hooks/useExport.test.ts
+  s_8fd8980d8a6e43::t_3addccf6b4b942 1210-1241
+src/features/bin-designer/hooks/useExport.ts
+  s_8fd8980d8a6e43::t_4a14de253877de 77,139,198-201,390-407,416,419,490,499-502,604,792
+src/features/bin-designer/index.ts
+  s_8fd8980d8a6e43::t_526ac8ec96f673 113
+src/features/bin-designer/utils/binExportJobs.ts
+  s_8fd8980d8a6e43::t_56bc148445bd9c 71
+src/features/bin-designer/utils/completeParts.test.ts
+  s_8fd8980d8a6e43::t_3fb6892b474d55 4,6,84-222
+src/features/bin-designer/utils/completeParts.ts
+  s_8fd8980d8a6e43::t_67d5ffcf202501 1,11-12,67-129,132-133,144
+src/features/bin-designer/utils/designRules.ts
+  s_8fd8980d8a6e43::t_6135fad150d60a 17,20,86-101,419-420
+src/features/bin-designer/utils/labelListExport.test.ts
+  s_8fd8980d8a6e43::t_ff5440a0167361 6,144-182
+src/features/bin-designer/utils/labelListExport.ts
+  s_8fd8980d8a6e43::t_db05e00d4fbf28 5,40-41,53,159,171-174,186,216,255-257,302
+src/features/bin-designer/utils/openDesignLink.ts
+  s_8fd8980d8a6e43::t_115eed267511fb 12,14,19-24,36,57-62,64-66,68-69,75,79-80,83,87,98,101,106-127,132-146
+src/features/bin-designer/utils/placedLabelPlates.ts
+  s_8fd8980d8a6e43::t_3b01bf5980cd2b 2,32-37,49
+src/features/bin-designer/utils/storableParams.actions.test.ts
+  s_8fd8980d8a6e43::t_d8b23e8aad848a 1-220
+src/features/bin-designer/utils/storableParams.test.ts
+  s_8fd8980d8a6e43::t_b1feca1850895e 3,11,160-195
+src/features/bin-designer/utils/storableParams.ts
+  s_8fd8980d8a6e43::t_f98d03f7c4f218 184-188
+src/features/bin-designer/utils/thumbnailRegenerator.test.ts
+  s_8fd8980d8a6e43::t_4599ed3f6df01e 141-149
+src/features/bin-designer/utils/thumbnailRegenerator.ts
+  s_8fd8980d8a6e43::t_44c124394191d4 18,71,74-75
+src/features/bin-recommender/components/BinSizeSuggestion/BinSizeSuggestion.test.tsx
+  s_8fd8980d8a6e43::t_2bc45d240eca00 7-11,78-97
+src/features/bin-recommender/components/BinSizeSuggestion/BinSizeSuggestion.tsx
+  s_8fd8980d8a6e43::t_31738aed4f11e9 1,5,24-29,58-60
+src/features/generation/worker/generators/meshFault.scenario.test.ts
+  s_8fd8980d8a6e43::t_3a4e6ed0f6ebb8 1-43
+src/features/onboarding/hooks/useOnboarding.test.ts
+  s_8fd8980d8a6e43::t_e6da8c6826829b 146-171
+src/features/onboarding/hooks/useOnboarding.ts
+  s_8fd8980d8a6e43::t_01e45bcfc5ed6a 50-52,75-76,92,100-104,107,113
+src/i18n/locales/cs.json
+  s_8fd8980d8a6e43::t_26764a9f1fc9c2 1538
+src/i18n/locales/de.json
+  s_8fd8980d8a6e43::t_43b9c765f01de9 1505
+src/i18n/locales/en.ts
+  s_8fd8980d8a6e43::t_a4478a7bf0a219 3782
+src/i18n/locales/es.json
+  s_8fd8980d8a6e43::t_c1ac086da15eb4 1505
+src/i18n/locales/fr.json
+  s_8fd8980d8a6e43::t_ffed1609cd9d63 1505
+src/i18n/locales/it.json
+  s_8fd8980d8a6e43::t_995329a19de7df 1505
+src/i18n/locales/ja.json
+  s_8fd8980d8a6e43::t_6970df1aa909bd 1472
+src/i18n/locales/ka.json
+  s_8fd8980d8a6e43::t_6c4dca50332905 3030
+src/i18n/locales/ko.json
+  s_8fd8980d8a6e43::t_a97ccb1333db74 1472
+src/i18n/locales/nb.json
+  s_8fd8980d8a6e43::t_d7d670887de142 1505
+src/i18n/locales/nl.json
+  s_8fd8980d8a6e43::t_35a2d2bd47c1bc 1505
+src/i18n/locales/pl.json
+  s_8fd8980d8a6e43::t_dc6642ee8aff49 1571
+src/i18n/locales/pt-BR.json
+  s_8fd8980d8a6e43::t_1721f310d0ad74 1505
+src/i18n/locales/sv.json
+  s_8fd8980d8a6e43::t_44780e0b085818 1505
+src/i18n/locales/uk.json
+  s_8fd8980d8a6e43::t_b4d1b5d0b85a81 1571
+src/i18n/locales/zh-CN.json
+  s_8fd8980d8a6e43::t_794e6ae1a16219 1472
+src/shared/analytics/posthog/cspViolations.test.ts
+  s_8fd8980d8a6e43::t_1e7b50962fb939 123-137
+src/shared/analytics/posthog/cspViolations.ts
+  s_8fd8980d8a6e43::t_50d802f8e727b5 7-14,39,44,52
+src/shared/analytics/posthog/editorEvents.test.ts
+  s_8fd8980d8a6e43::t_35d83d45fcf87c 75,79,81-82,84,86-97,105,109,113,115-118,121,131,136,140,146,159
+src/shared/analytics/posthog/editorEvents.ts
+  s_8fd8980d8a6e43::t_5a241b45382dc0 68,71-72,74,77-78,81,83-88,92-96,98-106,109-110,113-117,120-122,124-136,138-142
+src/shared/analytics/posthog/events.ts
+  s_8fd8980d8a6e43::t_31878110b394a2 21,47-52,88,90-91
+src/shared/analytics/posthog/eventsPerson.test.ts
+  s_8fd8980d8a6e43::t_324663a2503658 5-6,9-10,28,31-57,60-63,79-81,83-91,93-95,98-100,103,105-106,108,111,114-117,119,122-168,171,174,177,180,190,193,195-212
+src/shared/analytics/posthog/eventsPerson.ts
+  s_8fd8980d8a6e43::t_afb5211221d56c 16-23,27-34,57-96,98,101,104-105,157-158,160-164,167-168,170-174,192
+src/shared/analytics/posthog/identity.ts
+  s_8fd8980d8a6e43::t_df59aceef4134d 21,36-43,108-110
+src/shared/analytics/posthog/index.ts
+  s_8fd8980d8a6e43::t_7e2ab7dff687bf 16
+src/shared/analytics/posthog/init.campaign.test.ts
+  s_8fd8980d8a6e43::t_863f051b3d614a 8,98-134
+src/shared/analytics/posthog/init.test.ts
+  s_8fd8980d8a6e43::t_a9c9f9c1f8836a 22
+src/shared/analytics/posthog/init.ts
+  s_8fd8980d8a6e43::t_3a196007e1b9aa 66,68-69,103,113,116,124-126,131-134,147-149,196-200
+src/shared/analytics/posthog/pwaEvents.test.ts
+  s_8fd8980d8a6e43::t_fd5e6ba296dbae 80,90,94,96,98-99
+src/shared/analytics/posthog/pwaEvents.ts
+  s_8fd8980d8a6e43::t_2c9efa7bb0c79e 30-34,37-38,46-47
+src/shared/hooks/useLabelPlateCounts.test.ts
+  s_8fd8980d8a6e43::t_27fc49dcb109db 95-106
+src/shared/hooks/useLabelPlateCounts.ts
+  s_8fd8980d8a6e43::t_fd8febc25a8ae5 18,131
+src/shared/hooks/useLinkedDesignDividers.test.ts
+  s_8fd8980d8a6e43::t_fbd2281ea2894f 2,20-21,112-123
+src/shared/hooks/useLinkedDesignDividers.ts
+  s_8fd8980d8a6e43::t_58770b41d792d7 21,62
+src/shared/hooks/useLinkedDesignMeshes.test.ts
+  s_8fd8980d8a6e43::t_2513d47bd87e81 36-37,570-597
+src/shared/hooks/useLinkedDesignMeshes.ts
+  s_8fd8980d8a6e43::t_521b188e74b143 37,276-281,421
+src/shell/layoutExport/planLabelPlateExport.test.ts
+  s_8fd8980d8a6e43::t_074c179301570a 62-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6e58a6065b43745129cd955294f4f0ba3dacd86a",
+  "prompts": {},
+  "sessions": {
+    "s_8fd8980d8a6e43": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcf05384-00cb-43a2-a0d9-d73cd6f5c366",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
