@@ -19,7 +19,7 @@ import {
   type ThreadComment,
 } from './queue.core.ts';
 import type { ReviewThread } from './review.core.ts';
-import type { ChangedFile } from './risk.core.ts';
+import { riskAreas, type ChangedFile, type RiskArea } from './risk.core.ts';
 import { TIMER_WORKFLOW, parseTimer, planWake, timerAt, type Timer } from './wake.core.ts';
 import { runsToday, type NamedRun } from './riskGate.core.ts';
 
@@ -206,11 +206,28 @@ export function recentRuns(workflow: string, now: Date): NamedRun[] {
 }
 
 /** A renamed file counts under its old path too, and one that only moved has an empty patch. */
+const FILE_FIELDS =
+  '(.patch // (if .changes == 0 then "" else null end)) as $patch | (.filename, (.previous_filename // empty)) | {path: ., patch: $patch}';
+
 export function listFiles(pr: number): ChangedFile[] {
   return ghLines<ChangedFile>(
     `repos/${repo()}/pulls/${pr}/files?per_page=100`,
-    '.[] | (.patch // (if .changes == 0 then "" else null end)) as $patch | (.filename, (.previous_filename // empty)) | {path: ., patch: $patch}'
+    `.[] | ${FILE_FIELDS}`
   );
+}
+
+/** GitHub names at most this many files of a commit, so a larger change counts as risky. */
+const MAX_COMPARED_FILES = 300;
+
+/** The areas of a commit and not of its PR, because a push between two requests changes a PR. */
+export function areasOf(sha: string): ReadonlyMap<RiskArea, readonly string[]> {
+  const files = ghJson([
+    `repos/${repo()}/compare/${env('FACTORY_BASE_REF')}...${sha}?per_page=1`,
+    ...['--jq', `[.files[] | ${FILE_FIELDS}]`],
+  ]) as ChangedFile[];
+  if (files.length < MAX_COMPARED_FILES) return riskAreas(files);
+  const all: RiskArea[] = ['savedData', 'ci'];
+  return new Map(all.map((area) => [area, [`${MAX_COMPARED_FILES} files or more`]]));
 }
 
 const PULL_SEARCH = `query($q: String!, $endCursor: String) {

@@ -32,11 +32,11 @@ vi.mock('node:child_process', () => ({
     }
     if (call.includes('/comments?')) return state.comment;
     if (call.includes('.behind_by')) return String(state.behind);
+    if (call.includes('.files[]')) {
+      return JSON.stringify(state.files.map((path) => ({ path, patch: '' })));
+    }
     if (call.includes('/compare/')) return JSON.stringify('c'.repeat(40));
     if (call.includes('/actions/runs/')) return JSON.stringify('2026-12-27T10:00:00Z');
-    if (call.includes('/files?')) {
-      return state.files.map((path) => JSON.stringify({ path, patch: '' })).join('\n');
-    }
     return JSON.stringify({ title: 'ci: x', body: 'Faster.', author: 'andymai', ...state.pull });
   },
 }));
