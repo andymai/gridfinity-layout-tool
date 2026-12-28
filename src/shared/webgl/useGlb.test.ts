@@ -45,14 +45,12 @@ describe('useGlb', () => {
   });
 
   it('gives the loader a Draco decoder on the self-hosted /draco/ path', () => {
-    const setDecoderPath = vi.spyOn(DRACOLoader.prototype, 'setDecoderPath');
     useGlb('/models/a.glb');
     const loader = new GLTFLoader();
     extendFromCall(0)(loader);
 
     expect(loader.dracoLoader).toBeInstanceOf(DRACOLoader);
-    expect(setDecoderPath).toHaveBeenCalledWith('/draco/');
-    expect(setDecoderPath).not.toHaveBeenCalledWith(expect.stringContaining('gstatic'));
+    expect(loader.dracoLoader).toHaveProperty('decoderPath', '/draco/');
   });
 
   it('shares one Draco decoder between two loads', () => {
