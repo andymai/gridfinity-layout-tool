@@ -17,8 +17,7 @@ const PITCH = range(units.GRID_PITCH_MM_MIN, units.GRID_PITCH_MM_MAX);
 const SIDE = range(C.MIN_DIMENSION, C.MAX_DIMENSION);
 const RIM = range(0, C.MAX_OVERHANG + C.MAX_TAPER);
 const CELLS = range(1, C.MAX_COMPARTMENT_GRID, 'integer');
-// The app numbers the compartments of a grid from 0, without a gap.
-const CELL_IDS: Json = { type: 'array', items: { type: 'integer', maximum: 9_999 } };
+const CELL_IDS: Json = { type: 'array', items: { type: 'integer', maximum: C.MAX_COMPARTMENT_ID } };
 const LONGEST_MM = C.MAX_DIMENSION * units.GRID_PITCH_MM_MAX;
 const ALONG_WALL = range(-LONGEST_MM, LONGEST_MM);
 const UP_WALL = range(0, C.MAX_HEIGHT * units.HEIGHT_UNIT_MM_MAX + C.MAX_EXTRA_WALL_HEIGHT);
