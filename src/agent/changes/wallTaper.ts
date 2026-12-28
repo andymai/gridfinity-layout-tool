@@ -30,11 +30,37 @@ const turnsOff = (set: readonly Change[], params: Settings, target: string): boo
 
 const isChamfer = (taper: Settings): boolean => isSet(taper.bandHeight) && anySide(taper);
 
-function leans(params: Settings): boolean {
+function holdsTaper(params: Settings): boolean {
   const taper = valueAt(params, TAPER);
-  if (!isPlain(taper) || taper.enabled === false) return false;
-  if (valueAt(params, 'overhang.enabled') === false) return false;
-  return taper.profile === 'draft' ? anySide(taper.angleDeg) : isChamfer(taper);
+  return isPlain(taper) && (isSet(taper.bandHeight) || anySide(taper) || anySide(taper.angleDeg));
+}
+
+function setsAngle(change: Change): boolean {
+  const value = change.path.startsWith(`${ANGLES}.`) ? change.value : valueFor(change, ANGLES);
+  return typeof value === 'number' ? value !== 0 : anySide(value);
+}
+
+function restatesChamfer(set: readonly Change[], before: Settings, taper: Settings): boolean {
+  return (
+    names(set, `${TAPER}.profile`) &&
+    isChamfer(taper) &&
+    !set.some(({ path }) => path.startsWith(`${ANGLES}.`)) &&
+    sameJson(taper.angleDeg, valueAt(before, ANGLES))
+  );
+}
+
+function filledTaper(before: Settings, taper: Settings): Settings {
+  const filled = { ...EMPTY_WALL_TAPER, ...taper };
+  const old = valueAt(before, TAPER);
+  if (filled.profile !== 'draft' || !isPlain(old) || old.enabled === false) return filled;
+  const flare = (side: string): unknown => (isSet(taper[side]) ? taper[side] : (old[side] ?? 0));
+  return {
+    ...filled,
+    left: flare('left'),
+    right: flare('right'),
+    front: flare('front'),
+    back: flare('back'),
+  };
 }
 
 const allZero = (sides: unknown): boolean => SIDES.every((side) => valueAt(sides, side) === 0);
@@ -82,26 +108,29 @@ export function withWallTaper(
     return ok(params);
   }
   const asked = inTaper.length > 0 ? inTaper : [change];
-  if (asked.every(isZero) && leans(before)) return ok(params);
-  const profile = taper.profile ?? EMPTY_WALL_TAPER.profile;
-  if (!WALL_TAPER_PROFILES.some((known) => known === profile)) return ok(params);
+  const filled = withValueAt(params, TAPER, filledTaper(before, taper));
+  if (asked.every(isZero) && holdsTaper(before)) return ok(filled);
+  const asksFor = taper.profile ?? EMPTY_WALL_TAPER.profile;
+  const profile = WALL_TAPER_PROFILES.find((known) => known === asksFor);
+  if (profile === undefined) return ok(params);
 
-  const asksAngle = names(set, ANGLES) && anySide(taper.angleDeg);
-  const asksChamfer = names(set, `${TAPER}.profile`) && isChamfer(taper);
-  const isDraft = profile === 'draft' || (asksAngle && !asksChamfer);
+  const asksAngle = set.some(setsAngle) && anySide(taper.angleDeg);
+  const isDraft = profile === 'draft' || (asksAngle && !restatesChamfer(set, before, taper));
   const gaps = [
     ...(valueAt(params, 'overhang.enabled') === false ? ['overhang.enabled = true'] : []),
     ...(taper.enabled === false ? [`${TAPER}.enabled = true`] : []),
     ...(isDraft ? draftGaps(set, taper) : chamferGaps(taper)),
   ];
-  if (gaps.length === 0) {
-    return ok(withValueAt(params, TAPER, { ...EMPTY_WALL_TAPER, ...taper }));
-  }
+  if (gaps.length === 0) return ok(filled);
+  const cause =
+    isDraft && profile !== 'draft' && isChamfer(taper)
+      ? `A ${profile} takes no angles. Leave ${ANGLES} out, or set these in the same change:`
+      : 'This does not taper the wall, because settings are missing. Set these in the same change:';
   const rim = isDraft
     ? ''
     : ' A side tapers only inside its overhang, so make overhang.<side> at least as large.';
   return err({
     path: change.path,
-    reason: `This does not taper the wall, because settings are missing. Set these in the same change: ${gaps.join('; ')}.${rim}`,
+    reason: `${cause} ${gaps.join('; ')}.${rim}`,
   });
 }
