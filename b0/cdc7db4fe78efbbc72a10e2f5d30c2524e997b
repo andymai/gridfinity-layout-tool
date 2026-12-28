@@ -1,0 +1,25 @@
+scripts/factory/queue.core.ts
+  s_ecda02a1067198::t_7879374a9dc880 295-301,309,329
+scripts/factory/factory.ts
+  s_ecda02a1067198::t_7879374a9dc880 34,524
+scripts/factory/riskGate.core.ts
+  s_ecda02a1067198::t_7879374a9dc880 7
+scripts/factory/queue.core.test.ts
+  s_ecda02a1067198::t_7879374a9dc880 326-332
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b0cdc7db4fe78efbbc72a10e2f5d30c2524e997b",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
