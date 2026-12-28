@@ -16,12 +16,14 @@ import { normalizeDrawerOutline } from '@/shared/utils/drawerOutline';
 import { parseLayoutFromURL, setLayoutURL } from '@/shared/utils/url';
 import {
   computePreview,
+  forgetUnmadeDelete,
+  isUnmadeDelete,
   isUntouchedStartingLayout,
   loadLayoutAsync,
   loadLibraryAsync,
+  noteUnmadeDelete,
   savePulledLayout,
 } from '@/core/storage';
-import { isUnmadeDelete, noteUnmadeDelete } from '@/core/storage/unmadeDeletes';
 import type { AdapterChange, AdapterChangeListener, LayoutAdapter, SyncableItem } from './types';
 import { keepLibrary } from './keepLibrary';
 import { syncPersistError } from './persistError';
@@ -249,6 +251,7 @@ export const layoutAdapter: LayoutAdapter = {
         onKeptLocal?.();
         return;
       }
+      forgetUnmadeDelete(item.id, item.modifiedAt);
 
       // If the user is viewing this layout right now, replace what the
       // store has so the UI re-renders. `source: 'remote'` flags the

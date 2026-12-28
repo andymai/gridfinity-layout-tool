@@ -9,13 +9,19 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { queueLibraryWrite, useLibraryStore } from '@/core/store';
 import { setLibraryWithoutLost, setStoredLibrary } from '@/core/store/library';
 import type { LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
+import type * as Storage from '@/core/storage';
 
 const loadLayoutAsyncMock = vi.fn();
 const savePulledLayoutMock = vi.fn();
 const loadLibraryAsyncMock = vi.fn();
 const computePreviewMock = vi.fn();
 
-vi.mock('@/core/storage', () => ({
+vi.mock('@/core/storage', async (importOriginal) => ({
+  ...(({ forgetUnmadeDelete, isUnmadeDelete, noteUnmadeDelete }: typeof Storage) => ({
+    forgetUnmadeDelete,
+    isUnmadeDelete,
+    noteUnmadeDelete,
+  }))(await importOriginal<typeof Storage>()),
   loadLayoutAsync: (id: string) => loadLayoutAsyncMock(id),
   savePulledLayout: (...args: unknown[]) => savePulledLayoutMock(...args),
   saveLibraryOverStored: (library: unknown, change: (current: unknown) => unknown) =>

@@ -13,6 +13,7 @@ import { createDefaultLayout } from '@/core/constants';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutFolder, LayoutLibrary } from '@/core/types';
 import { map } from '@/core/result';
+import { FOLDER_SCHEMA_VERSION, LAYOUT_SCHEMA_VERSION } from '@/core/sync/payloadKey';
 import { expectOk } from '@/test/testUtils';
 
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: vi.fn() }));
@@ -219,6 +220,48 @@ describe('a delete that a person makes in a tab that closes before it queues the
     await readList(b);
 
     expect(await deletesIn(b)).toEqual([`delete folders/${FOLDER.id}`, `delete layouts/${desk}`]);
+  });
+});
+
+describe('a delete that a person makes of an item that came back with the time it had when it left', () => {
+  it('is sent', async () => {
+    const a = await openTab({ listens: true });
+    const layout = await a.storage.loadLayoutAsync(desk);
+    const entry = a.store.useLibraryStore.getState().library.entries.find(({ id }) => id === desk);
+    if (!layout || !entry) throw new Error('the layout is not stored');
+    const deletedAt = Date.now() + 1_000;
+    await a.adapters.layouts.applyRemoteDelete(desk, deletedAt);
+    await a.adapters.folders.applyRemoteDelete(FOLDER.id, deletedAt);
+    await a.adapters.layouts.applyRemote({
+      id: desk,
+      payload: layout,
+      modifiedAt: entry.modifiedAt,
+      schemaVersion: LAYOUT_SCHEMA_VERSION,
+    });
+    await a.adapters.folders.applyRemote({
+      id: FOLDER.id,
+      payload: { name: FOLDER.name, parentId: null, createdAt: FOLDER.createdAt },
+      modifiedAt: FOLDER.modifiedAt,
+      schemaVersion: FOLDER_SCHEMA_VERSION,
+    });
+    expect(await queued(a)).toEqual([]);
+
+    expectOk(
+      await a.store.writeLibrary((library) => a.storage.deleteLayoutWithEntry(desk, library))
+    );
+    expectOk(
+      await a.store.writeLibrary(async (library) =>
+        map(
+          await a.storage.saveLibraryOverStored(
+            library,
+            (current) => expectOk(a.storage.deleteFolder(current, FOLDER.id)).library
+          ),
+          (saved) => ({ library: saved })
+        )
+      )
+    );
+
+    expect(await deletesIn(a)).toEqual([`delete folders/${FOLDER.id}`, `delete layouts/${desk}`]);
   });
 });
 

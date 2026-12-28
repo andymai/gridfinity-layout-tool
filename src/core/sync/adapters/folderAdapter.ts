@@ -2,8 +2,14 @@ import { queueLibraryWrite, useLibraryStore } from '@/core/store';
 import { isStoredSave } from '@/core/store/library';
 import { FOLDER_KINDS } from '@/core/types';
 import type { FolderKind, LayoutFolder, LayoutLibrary } from '@/core/types';
-import { liftContents, loadLibraryAsync, wouldLoop } from '@/core/storage';
-import { isUnmadeDelete, noteUnmadeDelete } from '@/core/storage/unmadeDeletes';
+import {
+  forgetUnmadeDelete,
+  isUnmadeDelete,
+  liftContents,
+  loadLibraryAsync,
+  noteUnmadeDelete,
+  wouldLoop,
+} from '@/core/storage';
 import { CONSTRAINTS } from '@/core/constants';
 import type {
   AdapterChange,
@@ -125,6 +131,7 @@ export const folderAdapter: FolderAdapter = {
         : [...folders, folder];
       return { ...library, folders: nextFolders };
     });
+    forgetUnmadeDelete(item.id, item.modifiedAt);
   },
 
   // The deleting device lifted the folder's layouts and subfolders to its

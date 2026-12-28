@@ -30,6 +30,18 @@ export function noteUnmadeDelete(id: string, modifiedAt: number): void {
   }
 }
 
+export function forgetUnmadeDelete(id: string, modifiedAt: number): void {
+  const removals = read();
+  const at = removals[id];
+  if (typeof at !== 'number' || modifiedAt > at) return;
+  const { [id]: _forgotten, ...kept } = removals;
+  try {
+    localStorage.setItem(UNMADE_DELETES_KEY, JSON.stringify(kept));
+  } catch {
+    return;
+  }
+}
+
 export function isUnmadeDelete(id: string, modifiedAt: number | undefined): boolean {
   const at = read()[id];
   return typeof at === 'number' && modifiedAt !== undefined && modifiedAt <= at;

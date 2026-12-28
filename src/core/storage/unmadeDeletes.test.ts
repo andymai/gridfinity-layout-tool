@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { UNMADE_DELETES_KEY } from '@/core/storage/storageKeys';
-import { isUnmadeDelete, noteUnmadeDelete } from '@/core/storage/unmadeDeletes';
+import { forgetUnmadeDelete, isUnmadeDelete, noteUnmadeDelete } from '@/core/storage/unmadeDeletes';
 
 describe('unmadeDeletes', () => {
   beforeEach(() => {
@@ -22,6 +22,18 @@ describe('unmadeDeletes', () => {
     noteUnmadeDelete('a', 1_000);
 
     expect(isUnmadeDelete('a', 2_000)).toBe(true);
+  });
+
+  it('forgets an item that comes back as it was, and not for a newer copy', () => {
+    noteUnmadeDelete('a', 2_000);
+    forgetUnmadeDelete('a', 3_000);
+    expect(isUnmadeDelete('a', 2_000)).toBe(true);
+
+    noteUnmadeDelete('b', 1_000);
+    forgetUnmadeDelete('a', 2_000);
+    forgetUnmadeDelete('c', 2_000);
+    expect(isUnmadeDelete('a', 2_000)).toBe(false);
+    expect(isUnmadeDelete('b', 1_000)).toBe(true);
   });
 
   it('forgets the oldest items past 500', () => {
