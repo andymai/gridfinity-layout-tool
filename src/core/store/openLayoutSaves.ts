@@ -32,6 +32,7 @@ interface PulledCopy {
 let reads = 0;
 const newestSavedRead = new Map<string, number>();
 const newestPull = new Map<string, PulledCopy>();
+const keptEntryTimes = new Map<string, Map<number, { kept: number; afterRead: number }>>();
 // The copy of each layout that storage holds, as far as this tab knows: the
 // copy it opened, the newest copy it saved, or a copy another writer saved.
 const storedCopies = new Map<string, Layout>();
@@ -122,12 +123,22 @@ export function noteReloadedCopy(id: string, layout: Layout): void {
 /**
  * The `modifiedAt` of the stored save that a write of `read` goes over: the
  * save it read, or a copy that sync pulled after it, which `savedLaterCopy`
- * weighs against the read by sync's rule.
+ * weighs against the read by sync's rule. A folder change shows its own time
+ * until its write ends, so a read before that end gets the time that the store
+ * kept after it.
  */
 export function baseOf(read: OpenLayoutRead): number | null {
   if (read.id === null) return read.base;
   const pull = newestPull.get(read.id);
-  return pull && read.readAt <= pull.afterRead ? pull.modifiedAt : read.base;
+  if (pull && read.readAt <= pull.afterRead) return pull.modifiedAt;
+  const kept = read.base === null ? undefined : keptEntryTimes.get(read.id)?.get(read.base);
+  return kept && read.readAt <= kept.afterRead ? kept.kept : read.base;
+}
+
+export function noteEntryTimeKept(id: string, shown: number, kept: number): void {
+  const times = keptEntryTimes.get(id) ?? new Map<number, { kept: number; afterRead: number }>();
+  times.set(shown, { kept, afterRead: reads });
+  keptEntryTimes.set(id, times);
 }
 
 /**
@@ -218,6 +229,7 @@ export async function leaveWithinWrite(
 export function _resetOpenLayoutSaves(): void {
   newestSavedRead.clear();
   newestPull.clear();
+  keptEntryTimes.clear();
   storedCopies.clear();
   unsettled.clear();
   roomLayoutId = null;

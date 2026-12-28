@@ -9,6 +9,8 @@
  *   node scripts/factory/factory.ts publish <issue>    (FACTORY_PR set: a fix round)
  *   node scripts/factory/factory.ts session <execution-file>
  *   node scripts/factory/factory.ts limit <execution-file>
+ *   node scripts/factory/factory.ts answer <execution-file>   (after a review)
+ *   node scripts/factory/factory.ts review <pr>
  */
 
 import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -28,6 +30,7 @@ import {
   isStaleRunning,
   freeWorkerSlots,
   heldTargets,
+  holdingLabel,
   isHeld,
   isLive,
   isTrustedAuthor,
@@ -45,6 +48,7 @@ import {
   runnerNoticeDue,
   shouldAutoQueue,
   startOfUtcDay,
+  takeoverReason,
   hasDeployMarker,
   protectedPaths,
   type AgentResult,
@@ -83,6 +87,7 @@ import {
   type Reaction,
 } from './intake.core.ts';
 import { REPORT_WORKFLOW, reportDue } from './report.core.ts';
+import { postReview, writeAnswer, writeReviewBrief } from './review.ts';
 import { DISPATCH_WORKFLOW, dispatchWakeAt } from './wake.core.ts';
 import {
   addLabels,
@@ -401,6 +406,22 @@ function startFixRound(config: FactoryConfig, taken: ReadonlySet<number>): numbe
       note(`#${pr.number} is not an open agent PR, so its fix round is dropped.`);
       continue;
     }
+    let task: IssueDetail;
+    try {
+      task = fetchDetail(issue, config);
+    } catch (error) {
+      process.exitCode = 1;
+      note(
+        `PR #${pr.number} waits, because its task #${issue} could not be read: ${error instanceof Error ? error.message : String(error)}`
+      );
+      continue;
+    }
+    // The round of a closed task ends in a hand-off. A wait would tell nobody.
+    const held = task.state === 'open' ? holdingLabel(task.labels) : null;
+    if (held !== null) {
+      note(`PR #${pr.number} waits, because its task #${issue} has the ${held} label.`);
+      continue;
+    }
     // A label that is still there gives no new event, and countRounds reads the events.
     if (item.labels.includes(LABEL.fixing)) removeLabel(item.number, LABEL.fixing);
     swapLabel(pr.number, LABEL.fix, LABEL.fixing);
@@ -636,6 +657,8 @@ async function writeFixBrief(
   if (detail.state !== 'open' || !isTrustedAuthor(detail.author, config)) {
     throw new Error(`#${issue} is not an open issue by a trusted author.`);
   }
+  const held = holdingLabel(detail.labels);
+  if (held !== null) throw new Error(`#${issue} has the ${held} label.`);
   const target = fixTarget(issue, pr);
   if (!target.labels.includes(LABEL.fixing)) {
     throw new Error(`PR #${pr} does not carry the ${LABEL.fixing} label.`);
@@ -694,15 +717,22 @@ async function brief(issue: number, dir: string, config: FactoryConfig): Promise
   // A result.json that is already here would decide the run without the agent.
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
+  if (process.env.FACTORY_REVIEW) {
+    writeReviewBrief(issue, process.env.FACTORY_REVIEW, dir, config);
+    return;
+  }
   if (fixPr() > 0) {
     await writeFixBrief(issue, fixPr(), dir, config);
     return;
   }
   const detail = fetchDetail(issue, config);
   if (!isEligibleForWork(detail, config)) {
-    throw new Error(
-      `#${issue} is not eligible: it needs an open issue by a trusted author, with the ${LABEL.running} label and no ${LABEL.optOut} label.`
-    );
+    const held = holdingLabel(detail.labels);
+    const reason =
+      held === null
+        ? `it needs an open issue by a trusted author, with the ${LABEL.running} label`
+        : `it has the ${held} label`;
+    throw new Error(`#${issue} is not eligible: ${reason}.`);
   }
   writeFileSync(join(dir, 'brief.md'), buildBrief(detail, config));
   note(`Wrote the brief for #${issue}.`);
@@ -836,8 +866,8 @@ type FixOutcome =
   | { readonly status: 'pushed'; readonly sha: string }
   | { readonly status: 'handoff'; readonly reason: string };
 
-const noResult = (what: string): string =>
-  `${what} ended with status \`${process.env.WORK_RESULT ?? 'unknown'}\` and wrote no valid result.`;
+const noResult = (what: string, takenOver: string | null = null): string =>
+  `${what} ended with status \`${process.env.WORK_RESULT ?? 'unknown'}\` and wrote no valid result${takenOver === null ? '' : `, and ${takenOver}`}.`;
 
 /** GitHub also cancels a job at its time limit, so a run that ended there does not start again either. */
 const mayRestart = (labels: readonly string[]): boolean =>
@@ -858,19 +888,19 @@ const KEPT = 'For 7 days, the commits are in the `factory-work` artifact of the 
 
 /** A person takes a PR over with `factory:handoff`, or by removing `factory:fixing`. */
 const isTakenOver = (task: IssueDetail, onPull: readonly string[]): boolean =>
-  task.state !== 'open' ||
-  task.labels.includes(LABEL.optOut) ||
-  onPull.includes(LABEL.handoff) ||
-  !onPull.includes(LABEL.fixing);
+  takeoverReason(task, onPull) !== null;
 
 function pushFix(
-  issue: number,
-  pr: number,
+  task: IssueDetail,
+  target: PullDetail,
   dir: string,
   result: AgentResult | null,
   config: FactoryConfig
 ): FixOutcome {
-  if (result === null) return { status: 'handoff', reason: noResult('The fix round') };
+  if (result === null) {
+    const takenOver = takeoverReason(task, target.labels);
+    return { status: 'handoff', reason: noResult('The fix round', takenOver) };
+  }
   if (result.status === 'blocked') {
     return { status: 'handoff', reason: `The fix round needs an answer. ${result.question}` };
   }
@@ -892,10 +922,11 @@ function pushFix(
   const mergedMain = process.env.FACTORY_MERGED_MAIN === 'true' ? env('FACTORY_BASE_SHA') : null;
   const refused = refusal(start, branch, mergedMain);
   if (refused !== null) return { status: 'handoff', reason: refused };
-  if (isTakenOver(fetchDetail(issue, config), fetchLabels(pr))) {
+  const takenOver = takeoverReason(fetchDetail(task.number, config), fetchLabels(target.number));
+  if (takenOver !== null) {
     return {
       status: 'handoff',
-      reason: `The fix is ready, but I did not push it, because a person took this PR over, or its task is closed or needs a design. ${KEPT}`,
+      reason: `The fix is ready, but I did not push it, because ${takenOver}. ${KEPT}`,
     };
   }
   git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
@@ -914,7 +945,7 @@ function publishFix(task: IssueDetail, pr: number, dir: string, config: FactoryC
   }
   let outcome: FixOutcome;
   try {
-    outcome = pushFix(task.number, pr, dir, result, config);
+    outcome = pushFix(task, target, dir, result, config);
   } catch (error) {
     process.stderr.write(
       `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
@@ -1043,9 +1074,15 @@ switch (command) {
   case 'limit':
     limit(arg);
     break;
+  case 'answer':
+    writeAnswer(arg);
+    break;
+  case 'review':
+    postReview(issueArg(arg), env('FACTORY_REVIEW'));
+    break;
   default:
     process.stderr.write(
-      'Usage: factory.ts dispatch | brief <issue> | publish <issue> | session <file> | limit <file>\n'
+      'Usage: factory.ts dispatch | brief <issue> | publish <issue> | session <file> | limit <file> | answer <file> | review <pr>\n'
     );
     process.exit(2);
 }

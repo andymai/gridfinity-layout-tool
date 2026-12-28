@@ -10,6 +10,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import { setStoredLibrary, useLibraryStore } from '@/core/store/library';
 import { queueLibraryWrite } from '@/core/store/libraryWrites';
+import { noteEntryTimeKept } from '@/core/store/openLayoutSaves';
 import { inFolderOf } from '@/core/storage/libraryFolders';
 import { useToastStore } from '@/core/store/toast';
 import type { FolderKind, LayoutFolder, LayoutId, LayoutLibrary } from '@/core/types';
@@ -83,6 +84,12 @@ export function useLayoutFolders() {
         const { activeLayoutId } = useLayoutStore.getState();
         const timeOfOpen = (library: LayoutLibrary): number | undefined =>
           library.entries.find((entry) => entry.id === activeLayoutId)?.modifiedAt;
+        const shown = timeOfOpen(next);
+        const noteKept = (): void => {
+          const kept = timeOfOpen(useLibraryStore.getState().library);
+          if (activeLayoutId === null || shown === undefined || kept === undefined) return;
+          if (kept !== shown) noteEntryTimeKept(activeLayoutId, shown, kept);
+        };
         const run: { applied?: Applied<T> } = {};
         const saved = await changeStoredLibrary(previous, (current) => {
           const first = run.applied && pick(run.applied.value);
@@ -98,6 +105,7 @@ export function useLayoutFolders() {
         const { applied } = run;
         if (isErr(saved) || !applied) {
           if (useLibraryStore.getState().library === next) setLibrary(previous);
+          noteKept();
           const refused = isErr(saved) && saved.error.kind === 'LayoutError';
           addToast(
             refused ? getUserMessage(saved.error) : t('layouts.folders.saveFailed'),
@@ -118,6 +126,7 @@ export function useLayoutFolders() {
               },
           (id) => before.get(id) !== written.get(id)
         );
+        noteKept();
         return applied.value;
       }),
     [addToast, setLibrary, t]

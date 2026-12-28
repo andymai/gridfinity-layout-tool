@@ -23,7 +23,14 @@ export const LABEL = {
  */
 export const RESTARTED = 'factory:restarted';
 
-const STATE_LABELS: ReadonlySet<string> = new Set(Object.values(LABEL));
+export const HOLD_LABELS: readonly string[] = [LABEL.optOut, 'backlog', 'feature'];
+
+export const holdingLabel = (labels: readonly string[]): string | null =>
+  HOLD_LABELS.find((l) => labels.includes(l)) ?? null;
+
+const isHeldBack = (issue: IssueSummary): boolean => holdingLabel(issue.labels) !== null;
+
+const STATE_LABELS: ReadonlySet<string> = new Set([...Object.values(LABEL), ...HOLD_LABELS]);
 
 export const hasFactoryLabel = (labels: readonly string[]): boolean =>
   labels.some((l) => STATE_LABELS.has(l));
@@ -158,7 +165,7 @@ export function isAwaitingReply(issue: IssueSummary, config: FactoryConfig): boo
     !issue.isPullRequest &&
     isTrustedAuthor(issue.author, config) &&
     (issue.labels.includes(LABEL.blocked) || issue.labels.includes(LABEL.failed)) &&
-    !issue.labels.includes(LABEL.optOut)
+    !isHeldBack(issue)
   );
 }
 
@@ -180,7 +187,7 @@ function isReady(issue: IssueSummary, config: FactoryConfig): boolean {
     !issue.isPullRequest &&
     isTrustedAuthor(issue.author, config) &&
     issue.labels.includes(LABEL.queued) &&
-    !issue.labels.includes(LABEL.optOut)
+    !isHeldBack(issue)
   );
 }
 
@@ -335,8 +342,18 @@ export function isEligibleForWork(issue: IssueSummary, config: FactoryConfig): b
     !issue.isPullRequest &&
     isTrustedAuthor(issue.author, config) &&
     issue.labels.includes(LABEL.running) &&
-    !issue.labels.includes(LABEL.optOut)
+    !isHeldBack(issue)
   );
+}
+
+export function takeoverReason(task: IssueSummary, onPull: readonly string[]): string | null {
+  if (task.state !== 'open') return 'its task is closed';
+  const held = holdingLabel(task.labels);
+  if (held !== null) return `its task has the ${held} label`;
+  if (onPull.includes(LABEL.handoff) || !onPull.includes(LABEL.fixing)) {
+    return 'a person took this PR over';
+  }
+  return null;
 }
 
 /**

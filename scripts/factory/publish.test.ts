@@ -168,6 +168,16 @@ describe('a run that ends without a result', () => {
     expect(calls).toContain('@andymai I am handing this PR to you');
     expect(calls).not.toContain('labels[]=factory:fix ');
   });
+
+  it('names the label when the label stopped the fix round before it started', () => {
+    const calls = publish(
+      { labels: ['factory:pr-open', 'backlog'] },
+      { labels: ['factory:fixing'] }
+    ).join('\n');
+    expect(calls).toContain(
+      'The fix round ended with status `failure` and wrote no valid result, and its task has the backlog label.'
+    );
+  });
 });
 
 describe('a fix round that ends with a fix', () => {
