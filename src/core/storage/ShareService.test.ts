@@ -974,11 +974,13 @@ describe('storage-share', () => {
 
     it.each([
       ['width', 51],
+      ['footprint', { width: 40, depth: 40 }],
       ['depth', 0],
       ['gridUnitMm', 1e300],
       ['heightUnitMm', null],
     ])('skips an assembly entry whose %s is outside the limits', async (key, value) => {
-      const envelope = { ...assemblyEnvelope(), [key]: value };
+      const change = typeof value === 'object' && value ? value : { [key]: value };
+      const envelope = { ...assemblyEnvelope(), ...change };
       const structure = assemblyStructure();
       await restoreSharedDesigns(SHARE_ID, layoutLinkedTo('remote-asm-1'), [
         { id: 'remote-asm-1', name: 'Rack', kind: 'assembly', envelope, structure },

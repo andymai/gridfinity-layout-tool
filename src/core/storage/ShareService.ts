@@ -18,7 +18,7 @@ import { ok, err, isOk } from '@/core/result';
 import { getDesignStorePort } from './designStorePort';
 import type { BinParams } from '@/shared/types/bin';
 import type { AssemblyStructure } from '@/shared/types/assembly';
-import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
+import { DESIGNER_CONSTRAINTS, fitsFootprint } from '@/shared/constants/bin';
 import { hasOversizedMeshAsset } from '@/shared/generation/meshAsset';
 import { djb2 } from '@/shared/utils/djb2';
 import {
@@ -57,7 +57,10 @@ function isAssemblyEnvelope(value: unknown): value is AssemblyEnvelopeShape {
     [heightUnitMm, HEIGHT_UNIT_MM_MIN, HEIGHT_UNIT_MM_MAX],
     [gridUnitMm, GRID_PITCH_MM_MIN, GRID_PITCH_MM_MAX],
   ];
-  return limits.every(([v, min, max]) => typeof v === 'number' && v >= min && v <= max);
+  return (
+    limits.every(([v, min, max]) => typeof v === 'number' && v >= min && v <= max) &&
+    fitsFootprint(width as number, depth as number)
+  );
 }
 
 function isAssemblyStructureShape(value: unknown): value is AssemblyStructure {
