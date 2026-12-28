@@ -84,6 +84,12 @@ async function openApp(address: string) {
   render(<App />);
   return {
     preview: () => useSharedPreviewStore.getState().sharedPreview?.originalName,
+    edit: () =>
+      act(async () =>
+        useLayoutStore
+          .getState()
+          .importLayout({ ...activeLayout, name: 'Edited' }, library.activeLayoutId, 'local')
+      ),
     closePreview: () =>
       act(async () => {
         useSharedPreviewStore.getState().clearSharedLayoutPreview();
@@ -138,6 +144,18 @@ it('opens a share link once when the person left before the importer loaded', as
   await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 300))));
   expect(app.preview()).toBeUndefined();
   expect(fetchShare).toHaveBeenCalledTimes(1);
+}, 30_000);
+
+it('keeps a share link in the address when the save before it fails, so that a reload tries again', async () => {
+  const app = await leaveBeforeImporterLoads(`/l/${SHARE_ID}/workbench`);
+  const db = await import('@/core/storage/backends/indexedDB');
+  const save = vi.spyOn(db, 'saveLayoutAndIndex').mockRejectedValue(new Error('refused'));
+  await app.edit();
+  await go('/');
+  await waitFor(() => expect(app.toasts().join()).toMatch(/shared layout/i), { timeout: 5000 });
+  save.mockRestore();
+  expect(app.preview()).toBeUndefined();
+  expect(window.location.pathname).toBe(`/l/${SHARE_ID}/workbench`);
 }, 30_000);
 
 it('says that a link needs a newer app when a reload would lose the link', async () => {

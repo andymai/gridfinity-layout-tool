@@ -371,6 +371,9 @@ export function SharedLayoutImporter() {
         return;
       }
 
+      if (getCloudShareIdFromURL() !== initialCloudShareId) {
+        setLayoutURL(initialCloudShareId, layout.name);
+      }
       await openAfterSave(() => {
         if (!isMounted()) return;
         hasAnsweredCloudShare = true;
@@ -389,9 +392,6 @@ export function SharedLayoutImporter() {
           metadata.lastUpdatedAt,
           designIds
         );
-        if (getCloudShareIdFromURL() !== initialCloudShareId) {
-          setLayoutURL(initialCloudShareId, layout.name);
-        }
       });
     };
 
