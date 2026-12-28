@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AskCommand, OnScreen } from '@/agent/contract';
 import type { Conversation } from '@/agent/client/history';
 import { createSession, isWorking } from './session';
@@ -261,6 +261,10 @@ describe('createSession', () => {
   });
 
   describe('a turn that ends with no answer', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
     const broken = (): Response => {
       const encoder = new TextEncoder();
       let sent = false;
@@ -295,6 +299,20 @@ describe('createSession', () => {
       expect(state.exchanges[0]).toMatchObject({ status: 'error', stored: false });
       expect(lost).toHaveBeenCalledTimes(1);
       expect(lost.mock.calls[0]?.[0]).toBeInstanceOf(Error);
+    });
+
+    it.each([
+      { onLine: false, notice: 'failed' },
+      { onLine: true, notice: 'serverFailed' },
+    ])('gives $notice for a cut stream when onLine is $onLine', async ({ onLine, notice }) => {
+      vi.stubGlobal('navigator', { onLine });
+      fetchMock.mockResolvedValueOnce(
+        sse([['start', { traceId: '00000000-0000-4000-8000-000000000003' }]])
+      );
+
+      await session.ask('Q?', '/');
+
+      expect(state.exchanges[0]).toMatchObject({ status: 'error', notice });
     });
 
     it('tells the host when the stream breaks', async () => {

@@ -116,6 +116,11 @@ export function errorNotice(status: number, code: unknown): NoticeCode {
   return 'failed';
 }
 
+export function cutStreamNotice(): NoticeCode {
+  const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+  return errorNotice(offline ? 0 : 500, null);
+}
+
 export function compactFailure(body: unknown): CompactEnd {
   const code = (body as { code?: unknown } | null)?.code;
   if (code === 'busy' || code === 'unavailable') return code;

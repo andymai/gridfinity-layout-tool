@@ -30,6 +30,7 @@ import {
   compactFailure,
   dropLoading,
   dropRequest,
+  cutStreamNotice,
   errorNotice,
   exchange,
   markAnswered,
@@ -305,7 +306,7 @@ export function createSession(host: SessionHost): Session {
     }
     if (current.status === 'streaming') {
       current.status = 'error';
-      current.notice = errorNotice(500, null);
+      current.notice = cutStreamNotice();
       host.lost?.(new Error('The answer stream ended with no done event'));
       changed();
     }
