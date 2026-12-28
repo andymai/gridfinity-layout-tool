@@ -1,17 +1,17 @@
 src/core/storage/preview.test.ts
-  s_37d1e98be2413d::t_ef9bb1656686eb 48,70-71,73-74
+  s_37d1e98be2413d::t_42898a1efcd799 48,70-71,73-74
 src/core/storage/preview.ts
-  s_c6f74ba3ee2837::t_4adaabaca342c2 10,27-37
+  s_c6f74ba3ee2837::t_9a5336582de227 10,27-37
 src/core/types/preview.ts
-  s_c6f74ba3ee2837::t_57363ed067ad36 13-14
+  s_c6f74ba3ee2837::t_895aff623dff4a 13-14
 src/features/staging/components/Staging/StagingBin.test.tsx
-  s_c6f74ba3ee2837::t_1c60b2857d6660 449-469
+  s_c6f74ba3ee2837::t_c489073e8de47b 449-469
 src/features/staging/components/Staging/StagingBin.tsx
-  s_c6f74ba3ee2837::t_2b79d7e30a2441 157-163,165,168,173,196
+  s_c6f74ba3ee2837::t_e970c905620614 157-163,165,168,173,196
 src/shared/components/LayoutThumbnail/LayoutThumbnail.test.tsx
-  s_c6f74ba3ee2837::t_193ef61cc9df82 154-191
+  s_c6f74ba3ee2837::t_fa9b0788ae2b1c 154-191
 src/shared/components/LayoutThumbnail/LayoutThumbnail.tsx
-  s_c6f74ba3ee2837::t_9ee6061f8d9e8a 1,3-5,120-121,126-140,146-168,207-222
+  s_c6f74ba3ee2837::t_331600e6184ffc 1,3-5,120-121,126-140,146-168,207-222
 ---
 {
   "schema_version": "authorship/3.0.0",
