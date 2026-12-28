@@ -7,7 +7,12 @@ import type { PostHog } from 'posthog-js';
 import { useSettingsStore } from '@/core/store/settings';
 import { getDisplayMode } from '@/shared/pwa/displayMode';
 import { readCampaignParams, showCampaignParams } from './campaignParams';
-import { getStableUserId, syncAnalyticsDataAcrossWindows } from './identity';
+import {
+  getStableUserId,
+  loadAnalyticsData,
+  saveAnalyticsData,
+  syncAnalyticsDataAcrossWindows,
+} from '@/shared/analytics/posthog/identity';
 import { filterExceptionForPosthog } from './errorFilters';
 import { stripUrlFragments, whenLinkContentCleared } from './linkHash';
 
@@ -126,8 +131,9 @@ export function initAnalytics(): void {
           return outgoing;
         },
       });
-      const hasStoredOptOut = posthog.has_opted_out_capturing();
-      if (hasStoredOptOut) {
+      const endsStoredOptOut =
+        posthog.has_opted_out_capturing() && loadAnalyticsData().turnedOnByUser;
+      if (endsStoredOptOut) {
         posthog.reset(true);
         posthog.opt_in_capturing({ captureEventName: false });
       }
@@ -137,7 +143,7 @@ export function initAnalytics(): void {
       // browser, `$identify` for a new one.
       events.updatePersonProperties();
 
-      if (hasStoredOptOut) posthog.identify(getStableUserId());
+      if (endsStoredOptOut) posthog.identify(getStableUserId());
 
       // Fire a single pageview on app load
       posthog.capture('$pageview');
@@ -206,6 +212,7 @@ export function optInAnalytics(): void {
       noteCurrentDisplayMode();
     });
   } else {
+    saveAnalyticsData({ ...loadAnalyticsData(), turnedOnByUser: true });
     // Not started yet: a start still waiting goes on and checks the switch
     // again before it initializes, and one that failed or stopped cleared
     // initPromise, so this starts it again.

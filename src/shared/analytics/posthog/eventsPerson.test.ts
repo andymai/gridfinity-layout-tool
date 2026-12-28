@@ -74,6 +74,7 @@ beforeEach(() => {
     cspViolationsDay: '',
     cspViolations: [],
     landingVariant: '',
+    turnedOnByUser: false,
   };
 });
 

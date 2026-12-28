@@ -128,6 +128,36 @@ describe('analytics turned on again after a reload', () => {
     expect(new Set(sent.map((e) => e.properties.distinct_id))).toEqual(new Set([newId]));
   });
 
+  it('sends events after a reload when posthog-js failed to start at the opt-in', async () => {
+    await turnOffAndReload();
+    vi.doMock('posthog-js', () => ({
+      default: {
+        init: () => {
+          throw new Error('blocked');
+        },
+      },
+    }));
+    const { optInAnalytics, whenPosthogReady } = await start();
+    await setAnalyticsEnabled(true);
+    optInAnalytics();
+    await expect(whenPosthogReady()).resolves.toBeNull();
+    loadPage();
+    await start();
+
+    expect((await event('$pageview')).properties.distinct_id).toBe(storedUserId());
+  });
+
+  it('sends nothing when a reset of all settings turned the switch on', async () => {
+    await turnOffAndReload();
+    const { useSettingsStore } = await import('@/core/store/settings');
+    useSettingsStore.getState().resetSettings();
+    loadPage();
+    const { whenPosthogReady } = await start();
+
+    await expect(whenPosthogReady()).resolves.not.toBeNull();
+    expect(sent).toEqual([]);
+  });
+
   it('sends nothing while analytics stays off', async () => {
     await turnOffAndReload();
     await start();
