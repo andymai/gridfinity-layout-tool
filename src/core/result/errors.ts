@@ -29,15 +29,12 @@ export type ErrorCode =
   | 'STORAGE_NOT_FOUND'
   | 'STORAGE_CORRUPTED'
   | 'STORAGE_UNAVAILABLE'
-  | 'STORAGE_NETWORK_ERROR'
   | 'STORAGE_MESH_MISSING'
   | 'STORAGE_NOT_SAVED'
   | 'STORAGE_NEWER_COPY'
   | 'VALIDATION_OUT_OF_BOUNDS'
   | 'VALIDATION_COLLISION'
   | 'VALIDATION_INVALID_LAYER'
-  | 'VALIDATION_HEIGHT_EXCEEDED'
-  | 'VALIDATION_BLOCKED_ZONE'
   | 'VALIDATION_IMPORT_FAILED'
   | 'LAYOUT_LAYER_LIMIT'
   | 'LAYOUT_CATEGORY_LIMIT'
@@ -141,15 +138,6 @@ export interface StorageUnavailableError extends AppError {
 }
 
 /**
- * Error during network-related storage operations.
- * Primarily for IndexedDB which can have async issues.
- */
-export interface StorageNetworkError extends AppError {
-  readonly kind: 'StorageError';
-  readonly code: 'STORAGE_NETWORK_ERROR';
-}
-
-/**
  * A design names a mesh file (by content hash) that is not on this device.
  * Anything built from the design without it would silently drop the mesh.
  */
@@ -186,7 +174,6 @@ export type StorageError =
   | StorageNotFoundError
   | StorageCorruptedError
   | StorageUnavailableError
-  | StorageNetworkError
   | StorageMeshMissingError
   | StorageNotSavedError
   | StorageNewerCopyError;
@@ -231,28 +218,6 @@ export interface ValidationInvalidLayerError extends AppError {
 }
 
 /**
- * Error when bin height exceeds available space.
- */
-export interface ValidationHeightExceededError extends AppError {
-  readonly kind: 'ValidationError';
-  readonly code: 'VALIDATION_HEIGHT_EXCEEDED';
-  /** Requested height */
-  readonly requested: number;
-  /** Maximum allowed height */
-  readonly max: number;
-}
-
-/**
- * Error when placement is blocked by clearance zone from tall bins.
- */
-export interface ValidationBlockedZoneError extends AppError {
-  readonly kind: 'ValidationError';
-  readonly code: 'VALIDATION_BLOCKED_ZONE';
-  /** IDs of bins creating the blocked zone */
-  readonly blockingBinIds?: string[];
-}
-
-/**
  * Error when imported layout fails validation.
  */
 export interface ValidationImportError extends AppError {
@@ -269,8 +234,6 @@ export type ValidationError =
   | ValidationOutOfBoundsError
   | ValidationCollisionError
   | ValidationInvalidLayerError
-  | ValidationHeightExceededError
-  | ValidationBlockedZoneError
   | ValidationImportError;
 
 // Layout Operation Errors

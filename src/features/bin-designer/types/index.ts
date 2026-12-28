@@ -343,7 +343,6 @@ export {
   knifeRestStyle,
   knifeRestGrooveWidthMm,
   knifeRestSaddleZMm,
-  knifeRestBodyTopZMm,
   knifeBlockTopZMm,
   knifeSlotAxis,
   snapKnifeRotation,

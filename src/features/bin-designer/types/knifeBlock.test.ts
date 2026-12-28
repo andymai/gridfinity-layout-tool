@@ -4,7 +4,6 @@ import { DEFAULT_KNIFE_SPEC } from './cutout';
 import {
   knifeSlotDimensions,
   knifeRestSaddleZMm,
-  knifeRestBodyTopZMm,
   knifeRestGrooveWidthMm,
   knifeRestStyle,
   knifeSlotAxis,
@@ -12,7 +11,6 @@ import {
   KNIFE_SLOT_MIN_WIDTH,
   KNIFE_SLOT_EDGE_FLOAT,
   KNIFE_REST_HANDLE_DROP_MM,
-  KNIFE_REST_GROOVE_DEPTH_MM,
   KNIFE_REST_GROOVE_EXTRA_WIDTH_MM,
 } from './knifeBlock';
 
@@ -59,16 +57,6 @@ describe('handle rest derivation', () => {
     // Saddle drop tilts handle-down, which can only RAISE the edge further.
     const edgeAtLevelLie = slotFloor + KNIFE_SLOT_EDGE_FLOAT;
     expect(edgeAtLevelLie).toBeGreaterThan(slotFloor);
-  });
-
-  it('sizes a shared rest off the widest handle: every knife reaches its saddle', () => {
-    const blockTop = 61;
-    const top = knifeRestBodyTopZMm(blockTop, [CHEF, PARING], KNIFE_REST_GROOVE_DEPTH_MM);
-    // Paring's larger saddle height defines the top (smaller handle = higher saddle).
-    const paringSaddle = knifeRestSaddleZMm(blockTop, PARING);
-    expect(top).toBe(paringSaddle + KNIFE_REST_GROOVE_DEPTH_MM);
-    // Chef's groove must cut deeper than the nominal depth to reach its saddle.
-    expect(top - knifeRestSaddleZMm(blockTop, CHEF)).toBeGreaterThan(KNIFE_REST_GROOVE_DEPTH_MM);
   });
 
   it('grooves wider than the handle so any section settles', () => {

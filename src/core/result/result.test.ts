@@ -27,7 +27,6 @@ import {
   storageUnavailable,
   validationCollision,
   validationOutOfBounds,
-  validationHeightExceeded,
   layoutLayerLimit,
   layoutCategoryLimit,
   layoutLibraryLimit,
@@ -364,14 +363,6 @@ describe('Error constructors', () => {
       expect(error.code).toBe('VALIDATION_OUT_OF_BOUNDS');
       expect(error.reason).toBe('exceeds_width');
       expect(error.binData).toEqual({ x: 5, y: 0, width: 10, depth: 2 });
-    });
-
-    it('creates validationHeightExceeded with metadata', () => {
-      const error = validationHeightExceeded(15, 10);
-      expect(error.code).toBe('VALIDATION_HEIGHT_EXCEEDED');
-      expect(error.requested).toBe(15);
-      expect(error.max).toBe(10);
-      expect(error.metadata).toEqual({ requested: 15, max: 10 });
     });
   });
 
