@@ -3,6 +3,12 @@ import { LAST_SIGNED_IN_USER_KEY } from '@/core/storage/storageKeys';
 
 /** The account that storage did not take. The older note that it kept names another one. */
 let refused: string | null = null;
+let ofThisPage: string | null = null;
+
+/** The account that this page works for. Another tab can note a later one in the storage. */
+export function accountOfPage(): string | null {
+  return ofThisPage ?? readLastSignedInUserId();
+}
 
 export function readLastSignedInUserId(): string | null {
   if (refused !== null) return refused;
@@ -15,6 +21,7 @@ export function readLastSignedInUserId(): string | null {
 }
 
 export function persistLastSignedInUserId(userId: string): void {
+  ofThisPage = userId;
   if (typeof localStorage === 'undefined' || isAppDataCleared()) return;
   try {
     localStorage.setItem(LAST_SIGNED_IN_USER_KEY, userId);
@@ -28,6 +35,7 @@ export function persistLastSignedInUserId(userId: string): void {
 
 export function clearLastSignedInUserId(): void {
   refused = null;
+  ofThisPage = null;
   if (typeof localStorage === 'undefined') return;
   try {
     localStorage.removeItem(LAST_SIGNED_IN_USER_KEY);

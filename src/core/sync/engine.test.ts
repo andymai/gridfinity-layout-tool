@@ -53,7 +53,13 @@ import * as engine from './engine';
 import { __resetForTests as resetPulls, pullNow } from './poller';
 import { pullState } from './pullState';
 import { useSessionStore } from './session/useSession';
-import { DESIGN_SCHEMA_VERSION, LAYOUT_SCHEMA_VERSION } from './payloadKey';
+import { clearLastSignedInUserId, persistLastSignedInUserId } from './lastSignedInUser';
+import {
+  ACCOUNT_MISMATCH_CODE,
+  DESIGN_SCHEMA_VERSION,
+  LAYOUT_SCHEMA_VERSION,
+  SYNC_ACCOUNT_HEADER,
+} from '@/core/sync/payloadKey';
 import { layoutAdapter } from './adapters/layoutAdapter';
 import { createDefaultLayout } from '@/core/constants';
 import {
@@ -1989,5 +1995,133 @@ describe('pullServerChanges', () => {
 
     await expect(engine.pullServerChanges()).resolves.toBeUndefined();
     expect(useSyncStatusStore.getState().state).toBe('offline');
+  });
+});
+
+describe('push: the account of the page', () => {
+  const refresh = vi.fn(async () => {});
+  const originalRefresh = useSessionStore.getState().refresh;
+
+  beforeEach(() => {
+    persistLastSignedInUserId('user-a');
+    useSessionStore.setState({ refresh });
+  });
+
+  afterEach(() => {
+    clearLastSignedInUserId();
+    useSessionStore.setState({ refresh: originalRefresh });
+  });
+
+  const mismatch = (): Response =>
+    new Response(
+      JSON.stringify({ error: 'Another account is signed in now.', code: ACCOUNT_MISMATCH_CODE }),
+      { status: 409, headers: { 'Content-Type': 'application/json' } }
+    );
+
+  const accountOf = (init: unknown): string | null =>
+    new Headers((init as RequestInit | undefined)?.headers).get(SYNC_ACCOUNT_HEADER);
+
+  const puts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT');
+
+  it('names the account in each PUT and DELETE', async () => {
+    engine.start(adapters);
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    designsAdapter.triggerChange({ kind: 'delete', id: 'des-1', modifiedAt: 1000 });
+    await flush();
+
+    const writes = fetchMock.mock.calls.filter(
+      ([, init]) => init?.method === 'PUT' || init?.method === 'DELETE'
+    );
+    expect(writes).toHaveLength(2);
+    expect(writes.map(([, init]) => accountOf(init))).toEqual(['user-a', 'user-a']);
+  });
+
+  it('keeps a refused PUT in the outbox, spends no attempt, and asks who is signed in', async () => {
+    fetchMock.mockResolvedValueOnce(mismatch());
+    engine.start(adapters);
+    const events: engine.EngineEvent[] = [];
+    engine.onEngineEvent((e) => events.push(e));
+
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    await flush();
+
+    const entries = await outboxGetAll();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ id: 'lay-1', op: 'put', attempts: 0 });
+    expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
+    expect(events).toEqual([]);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('keeps a refused DELETE in the outbox and asks who is signed in', async () => {
+    fetchMock.mockResolvedValueOnce(mismatch());
+    engine.start(adapters);
+    const events: engine.EngineEvent[] = [];
+    engine.onEngineEvent((e) => events.push(e));
+
+    layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
+    await flush();
+
+    const entries = await outboxGetAll();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ id: 'lay-1', op: 'delete', attempts: 0 });
+    expect(events).toEqual([]);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('shows the upload as waiting after a refusal', async () => {
+    fetchMock.mockResolvedValueOnce(mismatch());
+    engine.start(adapters);
+
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    await flush();
+
+    expect(useSyncStatusStore.getState().state).toBe('offline');
+  });
+
+  it('asks who is signed in once for the refusals that come together', async () => {
+    refresh.mockImplementation(() => new Promise<void>((r) => setTimeout(r, 50)));
+    fetchMock.mockImplementation(async () => mismatch());
+    engine.start(adapters);
+
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-2', modifiedAt: 1000 });
+    layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-3', modifiedAt: 1000 });
+    await flush();
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('names its own account after another tab noted a later one', async () => {
+    engine.start(adapters);
+    localStorage.setItem('gflt-last-signed-in-user', 'user-b');
+
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    await flush();
+
+    expect(puts().map(([, init]) => accountOf(init))).toEqual(['user-a']);
+  });
+
+  it('keeps a refused save away from the next account, until the first one is back', async () => {
+    fetchMock.mockResolvedValueOnce(mismatch());
+    engine.start(adapters);
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    await flush();
+    await engine.stop();
+    await outboxReschedule('layouts', 'lay-1', 0);
+    fetchMock.mockClear();
+
+    persistLastSignedInUserId('user-b');
+    engine.start(adapters);
+    await flush();
+    expect(puts()).toEqual([]);
+    expect(useSyncStatusStore.getState()).toMatchObject({ state: 'idle', pendingCount: 0 });
+    await engine.stop();
+
+    persistLastSignedInUserId('user-a');
+    engine.start(adapters);
+    await flush();
+    expect(puts().map(([, init]) => accountOf(init))).toEqual(['user-a']);
   });
 });

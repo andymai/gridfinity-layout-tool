@@ -2,6 +2,7 @@ import designSchema from '../../../../public/schema/bin-design.schema.json';
 import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
 import { migrateParams } from '../constants/paramMigration';
 import type { BinParams } from '../types';
+import { withCompleteParts } from './completeParts';
 import * as units from '@/shared/utils/drawerOutline';
 import { isRecord } from '@/shared/utils/isRecord';
 
@@ -174,7 +175,7 @@ export function toStorable(raw: unknown): { readonly params: BinParams } | null 
   const hasGrid = raw.compartments !== undefined;
   try {
     if (!hasGrid && dividers && !(isInGrid(dividers.x) && isInGrid(dividers.y))) return null;
-    const params = migrateParams(raw);
+    const params = migrateParams(withCompleteParts(raw));
     return isStorable(params) ? { params } : null;
   } catch {
     return null;

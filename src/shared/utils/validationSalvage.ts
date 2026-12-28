@@ -180,7 +180,8 @@ export function salvageImport(data: unknown): SalvageResult {
       pairRole: bin.pairRole,
     };
 
-    // Staging bins pass through
+    // Staging bins pass through, also one over the size limit that an import
+    // refuses. The first app versions took any size, so it can be a person's work.
     if (bin.layerId === STAGING_ID) {
       resultBins.push(typedBin);
       return;

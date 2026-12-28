@@ -16,6 +16,13 @@ import { designId as toDesignId } from '@/core/types';
 import type { Result, StorageMeshMissingError } from '@/core/result';
 import { ok, err, isOk } from '@/core/result';
 import { getDesignStorePort } from './designStorePort';
+import type {
+  DesignStorePort,
+  LoadedDesignData,
+  SaveDesignInput,
+} from '@/core/storage/designStorePort';
+import { lastRestored, noteRestored } from '@/core/storage/restoredDesigns';
+import { sameJson } from '@/shared/utils/stableJson';
 import type { BinParams } from '@/shared/types/bin';
 import type { AssemblyStructure } from '@/shared/types/assembly';
 import { hasOversizedMeshAsset } from '@/shared/generation/meshAsset';
@@ -329,6 +336,46 @@ function sharedDesignLocalId(shareId: string, sourceDesignId: string): DesignId 
   return toDesignId(`design_shared_${djb2(`${shareId}:${sourceDesignId}`)}`);
 }
 
+function sentContent({
+  name,
+  params,
+  kind,
+  envelope,
+  structure,
+}: SaveDesignInput | LoadedDesignData) {
+  return { name, params, kind, envelope, structure };
+}
+
+/**
+ * Writes over the design of the last open only while the person did not change
+ * it. A changed one stays, also a changed copy, and the next copy takes its place.
+ */
+async function saveRestoredDesign(
+  port: DesignStorePort,
+  input: SaveDesignInput & { readonly id: DesignId }
+): Promise<DesignId | null> {
+  const last = lastRestored(input.id);
+  for (let copy = last?.copy ?? 0; ; copy += 1) {
+    const found = { isChanged: false };
+    const result = await port.saveDesign({
+      ...input,
+      id: copy === 0 ? input.id : toDesignId(`${input.id}_sent${copy === 1 ? '' : copy}`),
+      mayReplace: (stored) => {
+        const isAsRestored = copy === last?.copy && stored.updatedAt === last.updatedAt;
+        // A new export file name does not move `updatedAt`.
+        found.isChanged =
+          Boolean(stored.exportFileNameConfig) ||
+          !(isAsRestored || sameJson(sentContent(stored), sentContent(input)));
+        return !found.isChanged;
+      },
+    });
+    if (!isOk(result)) return null;
+    if (found.isChanged) continue;
+    noteRestored(input.id, { copy, updatedAt: result.value.updatedAt });
+    return result.value.id;
+  }
+}
+
 /**
  * Persist the designs that travelled with a cloud share and repoint the
  * layout's bins at the local copies.
@@ -373,39 +420,35 @@ export async function restoreSharedDesigns(
   const idMap = new Map<string, DesignId>();
   for (const design of designs) {
     if ((localIdCounts.get(localIdOf(design.id)) ?? 0) > 1) continue;
+    const id = localIdOf(design.id);
+    let input: SaveDesignInput & { readonly id: DesignId };
     if (
       design.kind === 'assembly' &&
       isAssemblyEnvelope(design.envelope) &&
       isAssemblyStructureShape(design.structure)
     ) {
-      const envelope = design.envelope;
-      const structure = design.structure;
-      const result = await port.saveDesign({
-        id: localIdOf(design.id),
+      input = {
+        id,
         name: design.name,
         kind: 'assembly',
-        envelope,
-        structure,
+        envelope: design.envelope,
+        structure: design.structure,
         thumbnail: null,
         exportFileNameConfig: null,
-      });
-      if (!isOk(result)) continue;
-      idMap.set(design.id, result.value.id);
-      continue;
+      };
+    } else {
+      const prepared = await port.prepareBinParams(design.params);
+      if (!prepared) continue;
+      input = {
+        id,
+        name: design.name,
+        params: prepared.params,
+        thumbnail: null,
+        exportFileNameConfig: null,
+      };
     }
-    const prepared = await port.prepareBinParams(design.params);
-    if (!prepared) continue;
-
-    const result = await port.saveDesign({
-      id: localIdOf(design.id),
-      name: design.name,
-      params: prepared.params,
-      thumbnail: null,
-      exportFileNameConfig: null,
-    });
-    if (!isOk(result)) continue;
-
-    idMap.set(design.id, result.value.id);
+    const savedId = await saveRestoredDesign(port, input);
+    if (savedId !== null) idMap.set(design.id, savedId);
   }
 
   if (idMap.size === 0) return { layout, designIds: {} };

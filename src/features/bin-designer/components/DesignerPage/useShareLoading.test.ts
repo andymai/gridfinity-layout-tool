@@ -66,6 +66,17 @@ describe('useShareLoading', () => {
     ]);
   });
 
+  it('keeps the open design when a setting of the share has the wrong type', async () => {
+    answer(200, { layout: { type: 'designer', params: { label: { edges: 'x' } } } });
+    const { result } = renderHook(() => useShareLoading());
+    await waitFor(() => expect(result.current).toBe(false));
+
+    expect(setParams).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([
+      { message: 'binDesigner.toast.sharedDesignLoadFailed', type: 'error' },
+    ]);
+  });
+
   it('takes only the share parameter out of the address, before the answer comes', () => {
     fetchSpy.mockReturnValue(new Promise(() => {}));
     renderHook(() => useShareLoading());

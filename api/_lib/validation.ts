@@ -150,8 +150,14 @@ export function isValidationError(result: ValidationResult): result is LayoutRej
 /**
  * Validate a layout for cloud sharing.
  * Returns sanitized layout on success.
+ * Sync passes no limit for `maxBinSide`: the first app versions took a bin of
+ * any size, and a refused layout would never reach the account again.
  */
-export function validateShareLayout(data: unknown, jsonSize: number): ValidationResult {
+export function validateShareLayout(
+  data: unknown,
+  jsonSize: number,
+  maxBinSide: number = SHARE_CONSTRAINTS.GRID_MAX
+): ValidationResult {
   // Size check first
   if (jsonSize > SHARE_CONSTRAINTS.MAX_SIZE_BYTES) {
     return rejectLayout(
@@ -256,7 +262,7 @@ export function validateShareLayout(data: unknown, jsonSize: number): Validation
   // Validate each bin
   const validatedBins: BinShape[] = [];
   for (const bin of bins) {
-    if (!isValidBin(bin)) {
+    if (!isValidBin(bin, maxBinSide)) {
       return rejectLayout('VALIDATION_ERROR', 'bins', 'Invalid bin structure');
     }
 
@@ -413,7 +419,7 @@ function isValidLayer(value: unknown): value is LayerShape {
   );
 }
 
-function isValidBin(value: unknown): value is BinShape {
+function isValidBin(value: unknown, maxSide: number): value is BinShape {
   if (!isObject(value)) return false;
   // `category`/`label`/`notes` must be string-or-absent before they reach
   // `sanitizeString`, which calls `.replace` and throws on non-strings.
@@ -428,6 +434,8 @@ function isValidBin(value: unknown): value is BinShape {
     isNumber(value.height) &&
     value.width > 0 &&
     value.depth > 0 &&
+    value.width <= maxSide &&
+    value.depth <= maxSide &&
     inRange(value.height, SHARE_CONSTRAINTS.HEIGHT_MIN, SHARE_CONSTRAINTS.GRID_MAX) &&
     optString(value.category) &&
     optString(value.label) &&

@@ -362,6 +362,22 @@ describe('validateShareLayout', () => {
       }
     });
 
+    it.each([
+      [1, 1_000_000],
+      [1_000_000, 1],
+      [51, 1],
+    ])('rejects a stash bin %d x %d, over the grid limit', (width, depth) => {
+      const layout = createValidLayout();
+      layout.bins[0] = { ...layout.bins[0], layerId: '__staging__', width, depth };
+      expect(validateShareLayout(layout, 1000).valid).toBe(false);
+    });
+
+    it('accepts a stash bin 50 x 50', () => {
+      const layout = createValidLayout();
+      layout.bins[0] = { ...layout.bins[0], layerId: '__staging__', width: 50, depth: 50 };
+      expect(validateShareLayout(layout, 1000).valid).toBe(true);
+    });
+
     it('accepts layouts with exactly 2500 bins', () => {
       const layout = createValidLayout();
       layout.bins = Array.from({ length: 2500 }, (_, i) => ({

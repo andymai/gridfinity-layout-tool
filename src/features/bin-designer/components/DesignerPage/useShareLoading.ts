@@ -10,7 +10,7 @@ import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useToastStore } from '@/core/store/toast';
 import { isOk } from '@/core/result';
 import { fetchDesignerShare } from '@/features/bin-designer/utils/designerShare';
-import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
+import { toStorable } from '@/features/bin-designer/utils/storableParams';
 import { useTranslation } from '@/i18n';
 
 export function useShareLoading(): boolean {
@@ -39,8 +39,9 @@ export function useShareLoading(): boolean {
 
     // Load shared design
     void fetchDesignerShare(shareId).then((result) => {
-      if (isOk(result)) {
-        setParams(migrateParams(result.value), { loaded: true });
+      const design = isOk(result) ? toStorable(result.value) : null;
+      if (design) {
+        setParams(design.params, { loaded: true });
         addToast({
           message: t('binDesigner.toast.sharedDesignLoaded'),
           type: 'success',

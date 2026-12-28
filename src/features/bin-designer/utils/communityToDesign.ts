@@ -3,7 +3,8 @@ import { assemblyDescriptor } from '@/shared/items/assembly/descriptor';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import type { SavedDesign } from '@/features/bin-designer/types';
 import { remixHintId } from '@/features/bin-designer/utils/remixHintId';
-import { isOk } from '@/core/result';
+import { toStorable } from '@/features/bin-designer/utils/storableParams';
+import { err, isOk, storageCorrupted } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { useSettingsStore } from '@/core/store';
 import { recordCommunityOpen } from '@/shared/api/communityAttribution';
@@ -37,6 +38,9 @@ export async function communityToDesign(
   design: CommunityDesign,
   options?: { ownDuplicate?: boolean }
 ): Promise<Result<SavedDesign, StorageError>> {
+  const isAssembly = design.kind === 'assembly' && design.envelope && design.structure;
+  const stored = isAssembly ? null : toStorable(design.params);
+  if (!isAssembly && !stored) return err(storageCorrupted(design.id, ['Invalid params']));
   const result = await saveDesign({
     name: design.name,
     ...(design.kind === 'assembly' && design.envelope && design.structure
@@ -47,7 +51,7 @@ export async function communityToDesign(
           // in the sync adapter — the server validated shape, this clamps.
           structure: assemblyDescriptor.migrate(design.structure, design.envelope),
         }
-      : { params: design.params }),
+      : { params: stored?.params }),
     thumbnail: null,
     exportFileNameConfig: null,
     lineage: lineageFromParent(design),

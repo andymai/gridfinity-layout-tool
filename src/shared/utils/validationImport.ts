@@ -154,6 +154,10 @@ export function validateImport(data: unknown): ImportValidationResult {
       errors.push(`Bin ${i} references invalid layer: ${bin.layerId}`);
       return;
     }
+    if (isOversized(bin)) {
+      errors.push(`Bin ${i} is larger than ${CONSTRAINTS.GRID_MAX} grid units`);
+      return;
+    }
 
     // For non-staging bins, check the footprint (bounds, drawer shape,
     // same-layer collisions). Stacks past the drawer top load and show as
@@ -268,6 +272,10 @@ export function validateImport(data: unknown): ImportValidationResult {
       bins: [...dropOrphanedPairs<Bin>(typedLayout.bins.map(withTextFields).map(withCheckedShape))],
     }),
   };
+}
+
+function isOversized(bin: BinShape): boolean {
+  return bin.width > CONSTRAINTS.GRID_MAX || bin.depth > CONSTRAINTS.GRID_MAX;
 }
 
 /** A malformed shape reads as the bin's rectangle, as placement checked it. */

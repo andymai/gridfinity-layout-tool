@@ -7,7 +7,6 @@
  * bin, migrated, then validated, so one set of rules reads both files.
  */
 
-import type { BinParams } from '@/features/bin-designer/types';
 import {
   MAX_MESH_TRIANGLES_PER_DESIGN,
   decodeMeshData,
@@ -19,9 +18,9 @@ import type { TFunction } from '@/i18n';
 import type { Result, StorageMeshMissingError, StorageNotSavedError } from '@/core/result';
 import { err, isErr, isOk, OK, ok, storageNotSaved } from '@/core/result';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
-import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { validateImportedBinParams } from '@/features/bin-designer/utils/importedParams';
 import { sanitizeFileName } from '@/features/bin-designer/utils/fileNaming';
+import { toStorable } from '@/features/bin-designer/utils/storableParams';
 import { inlineHolderMeshes } from '@/shared/generation/meshRefs';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
@@ -310,14 +309,9 @@ function parseLibraryParams(params: unknown, t: TFunction): CutoutLibraryContent
     ...(meshAssets === undefined ? {} : { meshAssets }),
   };
   if (!validateImportedBinParams(wrapped, t).valid) return null;
-  let migrated: BinParams;
-  try {
-    migrated = migrateParams(wrapped);
-  } catch {
-    // A hand-written cutout can still be the wrong shape inside.
-    return null;
-  }
-  if (migrated.cutouts.length === 0) return null;
+  // A hand-written cutout can still be the wrong shape inside.
+  const migrated = toStorable(wrapped)?.params;
+  if (!migrated || migrated.cutouts.length === 0) return null;
   if (
     migrated.meshAssets &&
     meshTrianglesTotal(migrated.meshAssets) > MAX_MESH_TRIANGLES_PER_DESIGN

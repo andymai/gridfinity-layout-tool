@@ -19,7 +19,6 @@ import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import type { ToolSetNames } from '@/shared/toolSets/generateToolSet';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
-import { migrateParams } from './constants/paramMigration';
 import type { BinParams } from './types';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { binDrawingSvg } from './utils/binDrawing';
@@ -28,7 +27,9 @@ import { cutoutRules } from './utils/cutoutRules';
 import { checkBinDesignMembers, pocketCopies } from './utils/binDesignChecks';
 import { designRules } from './utils/designRules';
 import { colorSafeFormat } from './utils/multiColorDesign';
+import { withImportedTypes } from './utils/importedSettings';
 import { linkedParams } from './utils/linkedParams';
+import { toStorable } from './utils/storableParams';
 import { toolSetStep } from './utils/toolSetStep';
 import { validateImportedBinParams } from './utils/importedParams';
 import { placedBuildProblem } from './utils/validation';
@@ -559,13 +560,14 @@ export function linkedDesignsForFiles(linkedDesigns: unknown, layout: Layout): L
 /** Settings from outside the designer, as it loads them. Null for settings that it refuses. */
 export function loadBinDesign(params: unknown): Settings | null {
   if (!validateImportedBinParams(params, plain).valid) return null;
-  let migrated: BinParams;
+  let stored: ReturnType<typeof toStorable>;
   try {
-    migrated = migrateParams(params as Partial<BinParams>);
+    // As the designer reads a file or a link.
+    stored = toStorable(withImportedTypes(params as object));
   } catch {
     return null;
   }
-  const linked = linkedParams(migrated);
+  const linked = stored && linkedParams(stored.params);
   if (linked === null || RULES.limits(linked as unknown as Settings) !== null) return null;
   return linked as unknown as Settings;
 }
