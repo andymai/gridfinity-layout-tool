@@ -1,0 +1,38 @@
+scripts/check-toolchain-advisories.ts
+  s_0108287fd16c69::t_1fc8bcbfdea814 30,112,327-328,352,368,377,383
+  s_0108287fd16c69::t_750b2b8ba457db 4-5,31,113,121-123,371,374,385-386
+  s_0108287fd16c69::t_8ef839d2d55dd0 296,387
+scripts/check-toolchain-advisories.core.ts
+  s_0108287fd16c69::t_7391c1f0f74aed 398,427-428
+  s_0108287fd16c69::t_34e13dc3680e56 432,441,513
+  s_0108287fd16c69::t_750b2b8ba457db 395,399,423-424,467-469,473-475,482-484,486-492,494,500-501,515
+  s_0108287fd16c69::t_f32dd34b8ca48d 430
+  s_0108287fd16c69::t_3b8e1f8e601bd2 414,435-436,439-440,442-450,496-499,512
+  s_0108287fd16c69::t_2e1449415804b8 400-405,456,470-472,485,503,506-507
+  s_0108287fd16c69::t_1fc8bcbfdea814 268,396-397,406-413,415-420,422,425-426,433,438,451-453,455,457,465-466,476-480,502,504-505,508,510-511,514,516-520
+  s_0108287fd16c69::t_6fb3eb5577c550 16,421,429,431,434,437,454,458-464,481,493,495,509
+.github/workflows/toolchain-advisories.yml
+  s_0108287fd16c69::t_1fc8bcbfdea814 46-48
+scripts/check-toolchain-advisories.core.test.ts
+  s_0108287fd16c69::t_3b8e1f8e601bd2 3,15,17,19-20,356-366,399,406,411-420,434-435,437-441
+  s_0108287fd16c69::t_2e1449415804b8 368-373,424-425
+  s_0108287fd16c69::t_f32dd34b8ca48d 432-433
+  s_0108287fd16c69::t_bcb2b4175ad9f8 377,403,407,436
+  s_0108287fd16c69::t_24ca733c714ffe 367,374-376,378-398,400-402,404-405,408-410,421-423,426-431,442-444
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7bb2d6cb3ebf55678431ddc83ae9c29d2f923ffe",
+  "prompts": {},
+  "sessions": {
+    "s_0108287fd16c69": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a298b4e1-cd51-41dd-b41f-6ebed0b80448",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
