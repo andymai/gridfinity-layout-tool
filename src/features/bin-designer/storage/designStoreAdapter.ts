@@ -72,7 +72,7 @@ async function registerSaved(design: SavedDesign): Promise<void> {
   }
 }
 
-const loadMigration = () => import('@/features/bin-designer/constants/paramMigration');
+const loadCheck = () => import('@/features/bin-designer/utils/storableParams');
 
 export const designStoreAdapter: DesignStorePort = {
   async loadDesign(
@@ -95,23 +95,13 @@ export const designStoreAdapter: DesignStorePort = {
   },
 
   async prepareBinParams(params: unknown): Promise<PreparedBinParams | null> {
-    if (typeof params !== 'object' || params === null || Array.isArray(params)) return null;
-    const { migrateParams } = await loadMigration();
-    let migrated: BinParams;
-    try {
-      migrated = migrateParams(params);
-    } catch {
-      return null;
-    }
-    const { width, depth, height } = migrated;
-    const size = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
-    if (!size(width) || !size(depth) || !size(height)) return null;
-    return { params: migrated };
+    const { toStorable } = await loadCheck();
+    return toStorable(params);
   },
 
   async loadBinParamsCheck(): Promise<Result<void, StorageError>> {
     try {
-      await loadMigration();
+      await loadCheck();
       return ok(undefined);
     } catch (error) {
       return err(storageUnavailable('indexedDB', error));
