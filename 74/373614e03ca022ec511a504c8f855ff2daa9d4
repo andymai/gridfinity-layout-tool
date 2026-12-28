@@ -1,0 +1,53 @@
+src/agent/changes/designChanges.ts
+  s_1c7c1647a75cf4::t_fff05abb8e955b 145-146,485-488
+src/agent/tools/designBin.test.ts
+  s_1c7c1647a75cf4::t_f22bcd04525ac0 64-73,75-78
+src/features/bin-designer/components/DesignerPage/useShareLoading.test.ts
+  s_1c7c1647a75cf4::t_28e046e1aadf90 70
+src/features/bin-designer/constants/completeParts.ts
+  s_1c7c1647a75cf4::t_81cce702786638 1-69
+src/features/bin-designer/constants/paramMigration.storedDesign.test.ts
+  s_1c7c1647a75cf4::t_f986b0e662fc19 77-78,89-92,99-105,113-117,120,123
+src/features/bin-designer/constants/paramMigration.ts
+  s_1c7c1647a75cf4::t_00bb443010e6a7 67-68,264,520,637,656,662
+src/features/bin-designer/constants/paramMigrationLid.ts
+  s_1c7c1647a75cf4::t_5949060fcf24eb 54
+src/features/bin-designer/utils/communityToDesign.test.ts
+  s_1c7c1647a75cf4::t_00a6e78b3ba78d 117
+src/features/bin-designer/utils/communityToDesign.ts
+  s_1c7c1647a75cf4::t_085715c4170547 41,47,50,53
+src/features/bin-designer/utils/designJson.test.ts
+  s_1c7c1647a75cf4::t_010c7ca0818614 273,287-294
+src/features/bin-designer/utils/designJson.ts
+  s_6a5699bf0514e5::t_969cba371f9e3c 184-189
+src/features/bin-designer/utils/designRules.ts
+  s_1c7c1647a75cf4::t_6c076fd35e25c7 5,407-408
+src/features/bin-designer/utils/linkedParams.test.ts
+  s_1c7c1647a75cf4::t_2b5faae3b30070 48-49
+src/features/bin-designer/utils/openDesignLink.test.ts
+  s_1c7c1647a75cf4::t_4bfc9428c9fe59 80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "74373614e03ca022ec511a504c8f855ff2daa9d4",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_6a5699bf0514e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "67f0126d-5332-42a7-aa0d-9ee0bd420bb1",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
