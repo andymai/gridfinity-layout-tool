@@ -60,7 +60,7 @@ export function withoutWrongTypes<T>(
   raw: T,
   defaults: unknown,
   kinds: unknown,
-  only?: ReadonlySet<string>
+  checks?: (key: string) => boolean
 ): T {
   if (!isPlainObject(raw)) return raw;
   const known = isPlainObject(defaults) ? defaults : {};
@@ -69,7 +69,7 @@ export function withoutWrongTypes<T>(
   const entries: [string, unknown][] = [];
   for (const [key, value] of Object.entries(raw)) {
     let next: unknown = value;
-    if (only === undefined || only.has(key)) {
+    if (checks === undefined || checks(key)) {
       next = hasWrongType(key, value, known[key], kindOf[key])
         ? undefined
         : withoutWrongTypes(value, known[key], kindOf[key]);

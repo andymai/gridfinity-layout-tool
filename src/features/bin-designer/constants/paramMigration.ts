@@ -114,7 +114,7 @@ import {
   migrateStaleCompartmentData,
   migrateInteriorFilletMm,
 } from './paramMigrationCompartments';
-import { HANDLED_KEYS } from '@/features/bin-designer/constants/paramMigrationKeys';
+import { isStoredAsIs } from '@/features/bin-designer/constants/paramMigrationKeys';
 import { migrateSlant } from '@/shared/utils/slantPlan';
 import { withClampedDraftAngles } from '@/shared/utils/wallDraft';
 import { isSplitMode } from '@/shared/utils/splitPositions';
@@ -187,7 +187,7 @@ const TAPER_FALLBACK: WallTaperConfig = {
 };
 
 const DEFAULTS_BY_SETTING = {
-  ...Object.fromEntries(HANDLED_KEYS.map((key) => [key, DEFAULT_BIN_PARAMS[key]])),
+  ...DEFAULT_BIN_PARAMS,
   splitConnectors: DEFAULT_SPLIT_CONNECTOR_CONFIG,
 };
 
@@ -214,7 +214,7 @@ const NUMBER_SETTINGS_WITHOUT_DEFAULT = {
   },
 };
 
-const HANDLED_KEY_SET: ReadonlySet<string> = new Set(HANDLED_KEYS);
+const isMigrated = (key: string): boolean => !isStoredAsIs(key);
 
 /**
  * Populate missing bin parameters with default values.
@@ -230,7 +230,7 @@ export function migrateParams(input: MigrateParamsInput): BinParams {
     withTaperFallbacks(input),
     DEFAULTS_BY_SETTING,
     NUMBER_SETTINGS_WITHOUT_DEFAULT,
-    HANDLED_KEY_SET
+    isMigrated
   );
   // Migrate old boolean scoop format to ScoopConfig
   let scoopConfig = DEFAULT_BIN_PARAMS.scoop;

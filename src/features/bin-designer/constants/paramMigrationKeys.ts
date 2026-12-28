@@ -70,6 +70,12 @@ export const STORED_AS_IS = [
   'cellMask',
 ] as const;
 
+const STORED_AS_IS_KEYS: ReadonlySet<string> = new Set(STORED_AS_IS);
+
+export function isStoredAsIs(key: string): boolean {
+  return STORED_AS_IS_KEYS.has(key);
+}
+
 type HandledKey = (typeof HANDLED_KEYS)[number];
 type StoredAsIsKey = (typeof STORED_AS_IS)[number];
 
