@@ -1,0 +1,21 @@
+src/features/bin-designer/index.ts
+  s_2081e8468b72cd::t_ca561547e01ce6 126
+src/shared/hooks/useLabelPlateCounts.ts
+  s_2081e8468b72cd::t_abe6677ab95849 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "77c3cea545bbc1008cabfe2d8be0bf34611e2832",
+  "prompts": {},
+  "sessions": {
+    "s_2081e8468b72cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
