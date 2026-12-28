@@ -131,7 +131,7 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
       sectionDescription={t('layoutExport.description')}
       extras={
         <div className="mb-4 space-y-3">
-          {faultyDesigns !== null && (
+          {faultyDesigns !== null && format !== 'step' && (
             <Alert role="alert" intent="warning" size="md">
               <p>{t('layoutExport.meshFault', { names: faultyDesigns })}</p>
               <Button

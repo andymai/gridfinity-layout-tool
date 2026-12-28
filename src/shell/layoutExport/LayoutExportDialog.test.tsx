@@ -369,6 +369,16 @@ describe('LayoutExportDialog', () => {
     expect(shouldPromptSupport).not.toHaveBeenCalled();
   });
 
+  it('hides the warning of a mesh fault for STEP, which has no mesh', () => {
+    faultyDesigns.current = 'Box';
+    render(<LayoutExportDialog open onClose={vi.fn()} />);
+    const changeConfig = lastProps().onFileNameConfigChange as (config: object) => void;
+    act(() => changeConfig({ style: 'descriptive', customName: '', format: 'step' }));
+    render(lastProps().extras as ReactElement);
+    faultyDesigns.current = null;
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   describe('label sheets option', () => {
     const plated = {
       plateSet: { perBin: 2, widthsU: [1, 1] },

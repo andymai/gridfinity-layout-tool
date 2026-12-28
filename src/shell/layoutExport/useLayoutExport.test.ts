@@ -571,4 +571,18 @@ describe('useLayoutExport', () => {
     act(() => useLayoutStore.setState({ layout: createTestLayout({ name: 'L', bins }) }));
     expect(result.current.faultyDesigns).toBeNull();
   });
+
+  it('names the designs in a message when the layout changed during the export', async () => {
+    h.bridge.exportBin.mockImplementation(async () => {
+      useLayoutStore.setState(({ layout }) => ({ layout: { ...layout } }));
+      return { data: boxStl({ open: true }), fileName: 'x', format: 'stl' };
+    });
+    const { result } = renderHook(() => useLayoutExport());
+
+    expect(await act(() => result.current.exportLayout('stl', 'z', CONFIG))).toBe('meshFault');
+    expect(result.current.faultyDesigns).toBeNull();
+    expect(useToastStore.getState().toasts).toEqual([
+      expect.objectContaining({ message: expect.stringMatching(/has a fault.*: Box, Tray\. /) }),
+    ]);
+  });
 });

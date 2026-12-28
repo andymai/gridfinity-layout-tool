@@ -156,11 +156,13 @@ export function useLayoutExport(): UseLayoutExportReturn {
             ),
         });
 
+        const addToast = useToastStore.getState().addToast;
         if (result.kind === 'meshFault') {
-          setFault({ layout, names: designNames(result.designs, loaded).join(', ') });
+          const names = designNames(result.designs, loaded).join(', ');
+          if (useLayoutStore.getState().layout === layout) setFault({ layout, names });
+          else addToast(t('layoutExport.meshFault', { names }), 'error');
           return 'meshFault';
         }
-        const addToast = useToastStore.getState().addToast;
         if (result.kind === 'nothing' && result.engineCrashed) {
           addToast(t('layoutExport.nothingCrashed'), 'error');
           return 'failed';
