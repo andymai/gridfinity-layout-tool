@@ -44,8 +44,8 @@ import {
 } from '@/core/result';
 import { classifyStorageError } from './errorUtils';
 import { inFolderOf } from './libraryFolders';
-import { isAppDataCleared } from './dataCleared';
-import { holdsShareOf, releaseShares, withHeldShares } from './heldShares';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
+import { holdsShareOf, releaseShares, withHeldShares } from '@/core/storage/heldShares';
 import type { HeldShares } from './heldShares';
 import { findLibraryEntry, updateLibraryEntryAtIndex } from './libraryUtils';
 import { notifyLibraryChanged } from './librarySync';
