@@ -1,63 +1,63 @@
 scripts/doc-budget.json
-  s_bcf8548eff3923::t_df3b398af4f85e 61
+  s_bcf8548eff3923::t_bc88320921f967 61
 src/core/sync/engine.test.ts
-  s_bcf8548eff3923::t_7110631dee8aca 48-49,996-1052
+  s_bcf8548eff3923::t_f32537d5b10868 48-49,996-1052
 src/core/sync/engine.ts
-  s_bcf8548eff3923::t_f538b9b6369d8c 12,133-145
+  s_bcf8548eff3923::t_7d997188a3d604 12,133-145
 src/core/sync/poller.test.ts
-  s_bcf8548eff3923::t_1417c07c19e74a 3,715-742
+  s_bcf8548eff3923::t_5e7b837395493d 3,715-742
 src/core/sync/poller.ts
-  s_bcf8548eff3923::t_cc287baa039aee 65-73
+  s_bcf8548eff3923::t_9a64a12c2c838d 65-73
 src/features/connect/README.md
-  s_bc85724adbd064::t_b9e2e52d2d4d3e 9
+  s_bc85724adbd064::t_bc2012cc8a0cd8 9
 src/features/connect/components/AssistantChanges/AssistantChanges.test.tsx
-  s_bc85724adbd064::t_b2f3c3e22c6e00 1-233
+  s_bc85724adbd064::t_f56b727c9a88d7 1-233
 src/features/connect/components/AssistantChanges/AssistantChanges.tsx
-  s_bc85724adbd064::t_b6e51833730c64 1-127
+  s_bc85724adbd064::t_ddb76ab5e697a5 1-127
 src/features/connect/components/AssistantChanges/index.ts
-  s_bc85724adbd064::t_b332af4dc0d0de 1
+  s_bc85724adbd064::t_94aa5ade5d8f6a 1
 src/features/connect/index.ts
-  s_bc85724adbd064::t_3d250c21d5ff24 4
+  s_bc85724adbd064::t_e5b10154d54c29 4
 src/features/connect/utils/versionsApi.test.ts
-  s_bc85724adbd064::t_c70cdc5d7b5ad9 1-191
+  s_bc85724adbd064::t_def107338878ac 1-191
 src/features/connect/utils/versionsApi.ts
-  s_bc85724adbd064::t_1085ea42f07948 1-88
+  s_bc85724adbd064::t_4a206cb2721a40 1-88
 src/i18n/locales/cs.json
-  s_bcf8548eff3923::t_93ff3b10b466ed 6409-6425
+  s_bcf8548eff3923::t_8eedbea165bfa9 6409-6425
 src/i18n/locales/de.json
-  s_bcf8548eff3923::t_f0149df9cf63f6 6234-6250
+  s_bcf8548eff3923::t_94604562f87e1b 6234-6250
 src/i18n/locales/en.ts
-  s_bcf8548eff3923::t_bc035d0e1b66e0 5624-5643
+  s_bcf8548eff3923::t_02c2a51f62b6d6 5624-5643
 src/i18n/locales/es.json
-  s_bcf8548eff3923::t_4eae0ee7458004 6234-6250
+  s_bcf8548eff3923::t_c318be521731c7 6234-6250
 src/i18n/locales/fr.json
-  s_bcf8548eff3923::t_0468bc7eb55f4e 6234-6250
+  s_bcf8548eff3923::t_a04f430c2a8316 6234-6250
 src/i18n/locales/it.json
-  s_bcf8548eff3923::t_57b682edca3d08 6234-6250
+  s_bcf8548eff3923::t_2fd9cce6dc0e6e 6234-6250
 src/i18n/locales/ja.json
-  s_bcf8548eff3923::t_ed9f683999d50b 6061-6077
+  s_bcf8548eff3923::t_86b433b4f254f1 6061-6077
 src/i18n/locales/ka.json
-  s_bcf8548eff3923::t_8f46dba9ccf711 6234-6250
+  s_bcf8548eff3923::t_de7a5a9cc4b14b 6234-6250
 src/i18n/locales/ko.json
-  s_bcf8548eff3923::t_28b3e85cfda28a 6061-6077
+  s_bcf8548eff3923::t_fbaec38a1e41bb 6061-6077
 src/i18n/locales/nb.json
-  s_bcf8548eff3923::t_aa5841530acd72 6234-6250
+  s_bcf8548eff3923::t_688bfe8f1938b6 6234-6250
 src/i18n/locales/nl.json
-  s_bcf8548eff3923::t_be494513ca0da9 6234-6250
+  s_bcf8548eff3923::t_a47ada788e2e10 6234-6250
 src/i18n/locales/pl.json
-  s_bcf8548eff3923::t_cff594eab9114b 6580-6596
+  s_bcf8548eff3923::t_9f71db2967d102 6580-6596
 src/i18n/locales/pt-BR.json
-  s_bcf8548eff3923::t_416309e6aa2f9f 6234-6250
+  s_bcf8548eff3923::t_a95f914384c872 6234-6250
 src/i18n/locales/sv.json
-  s_bcf8548eff3923::t_9550263ffec2bb 6234-6250
+  s_bcf8548eff3923::t_bdf3c43aa6f506 6234-6250
 src/i18n/locales/uk.json
-  s_bcf8548eff3923::t_fa90a86a24d0f5 6580-6596
+  s_bcf8548eff3923::t_115d8e2ff1f83c 6580-6596
 src/i18n/locales/zh-CN.json
-  s_bcf8548eff3923::t_925b12652d6337 6061-6077
+  s_bcf8548eff3923::t_4b5a64422f5487 6061-6077
 src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.test.tsx
-  s_16e4c3aefa66e5::t_83c8c177c18e56 49,68-87,89-90,92-93,104,115-116
+  s_16e4c3aefa66e5::t_d6d359dcfd6c63 49,68-87,89-90,92-93,104,115-116
 src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.tsx
-  s_16e4c3aefa66e5::t_acef357d6e4462 14,138
+  s_16e4c3aefa66e5::t_9496ac35e53b63 14,138
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -75,14 +75,6 @@ src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.tsx
         "tool": "claude",
         "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
         "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_92ac8ecdf864f5": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
-        "model": "claude-fable-5-2"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
