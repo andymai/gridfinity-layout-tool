@@ -304,6 +304,20 @@ describe('libraryPersistence subscriber', () => {
       });
     });
 
+    it('does not bring back a layout that another tab deletes during a catch-up', async () => {
+      const gone = await addOther();
+      await theirs.catchUp();
+      await mine.refused(link(1));
+      const read = expectOk(await mine.storage.changeStoredLibrary(theirs.library(), ok));
+      await mine.refused(link(1, 5));
+      expectOk(await theirs.storage.deleteLayoutToRestore(gone, theirs.library(), () => true));
+
+      await mine.storage.storeHeldShares(read);
+
+      expect(await storedLink()).toEqual(link(1, 5));
+      expect(await storedEntry(gone)).toBeUndefined();
+    });
+
     it('writes once in a catch-up, and nothing for a layout that is gone', async () => {
       await addOther();
       const write = vi.spyOn(mine.db, 'updateLibraryIndex');

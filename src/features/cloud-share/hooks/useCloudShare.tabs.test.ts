@@ -90,10 +90,12 @@ describe('a layout that two tabs share', () => {
   const share = (tab: Tab, permission: SharePermission = 'view') =>
     act(() => tab.hook.current.share(permission));
 
-  async function shareInBoth(): Promise<{ a: Tab; b: Tab; first: string; second: string }> {
+  async function shareInBoth(
+    permission?: SharePermission
+  ): Promise<{ a: Tab; b: Tab; first: string; second: string }> {
     const [a, b] = [await openTab(), await openTab()];
     const refused = a.refuseWrites();
-    await share(a);
+    await share(a, permission);
     refused.mockRestore();
     now += 1000;
     await share(b);
@@ -176,15 +178,38 @@ describe('a layout that two tabs share', () => {
     expect(server.deletes).toEqual([]);
   });
 
-  it('leaves the shown permission as it was when the other link refuses the change', async () => {
-    const { b, first, second } = await shareInBoth();
-    server.failing.add(first);
+  it.each(['shown', 'other'] as const)(
+    'takes back the edit access that a failure of the %s link left',
+    async (which) => {
+      const { b, first, second } = await shareInBoth();
+      const [refuses, changes] = which === 'shown' ? [second, first] : [first, second];
+      server.failing.add(refuses);
 
-    expect(await act(() => b.hook.current.updatePermission('edit'))).toBe(false);
+      expect(await act(() => b.hook.current.updatePermission('edit'))).toBe(false);
+      expect(b.hook.current.status).toBe('error');
+      expect(server.shares.get(changes)?.permission).toBe('edit');
+      expect(b.hook.current.existingShare).toMatchObject({ id: second, permission: 'edit' });
 
-    expect(b.hook.current.status).toBe('error');
-    expect(b.hook.current.existingShare).toMatchObject({ id: second, permission: 'view' });
-  });
+      server.failing.clear();
+      expect(await act(() => b.hook.current.updatePermission('view'))).toBe(true);
+      expect([...server.shares.values()].map((one) => one.permission)).toEqual(['view', 'view']);
+      expect(b.hook.current.existingShare?.permission).toBe('view');
+    }
+  );
+
+  it.each(['updatePermission', 'share'] as const)(
+    'shows edit access while any link has it, and %s takes it from all',
+    async (action) => {
+      const { b, second } = await shareInBoth('edit');
+      expect(server.shares.get(second)?.permission).toBe('view');
+      expect(b.hook.current.existingShare).toMatchObject({ id: second, permission: 'edit' });
+
+      await act(() => b.hook.current[action]('view'));
+
+      expect([...server.shares.values()].map((one) => one.permission)).toEqual(['view', 'view']);
+      expect(b.hook.current.existingShare?.permission).toBe('view');
+    }
+  );
 
   it.each(['shown', 'other'] as const)(
     'drops the %s link when the server no longer has it, and changes the one that is left',

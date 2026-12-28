@@ -137,7 +137,12 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
     () => entries.find((e) => e.id === targetLayoutId),
     [entries, targetLayoutId]
   );
-  const existingShare = targetEntry?.cloudShare ?? null;
+  const existingShare = useMemo(() => {
+    const shown = targetEntry?.cloudShare;
+    if (!shown) return null;
+    const canEdit = shown.others?.some(({ permission }) => permission === 'edit');
+    return canEdit ? { ...shown, permission: 'edit' as const } : shown;
+  }, [targetEntry]);
   const targetName = openLayoutId === targetLayoutId ? openLayoutName : (targetEntry?.name ?? '');
 
   // Shares are now permanent, so active share is simply whether one exists
@@ -219,7 +224,8 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
     async (held: CloudShareInfo, permission: SharePermission): Promise<boolean> => {
       const writes: Promise<void>[] = [];
       let changed: CloudShareResult | null = null;
-      let failure: ApiError | null = null;
+      let lost: ApiError | null = null;
+      let refused: ApiError | null = null;
       const shownLast = linksOf(held).reverse();
       for (const link of shownLast) {
         const { id, deleteToken } = link;
@@ -235,20 +241,21 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
           );
           continue;
         }
-        failure = result.error;
-        if (!['API_NOT_FOUND', 'API_UNAUTHORIZED'].includes(failure.code)) {
-          changed = null;
-          break;
+        if (['API_NOT_FOUND', 'API_UNAUTHORIZED'].includes(result.error.code)) {
+          lost = result.error;
+          writes.push(clearCloudShare(targetLayoutId, [deleteToken]));
+        } else {
+          refused = result.error;
         }
-        writes.push(clearCloudShare(targetLayoutId, [deleteToken]));
       }
+      const failure = refused ?? (changed ? null : lost);
       const saved = Promise.all(writes);
       if (!mountedRef.current) {
         await saved;
         return false;
       }
 
-      if (changed || !failure) {
+      if (!failure) {
         finish({ status: 'success', result: changed });
         announceToScreenReader(
           permission === 'edit'
@@ -298,7 +305,7 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
       return queueShareRequest(targetLayoutId, async () => {
         // A panel that closed during its upload made the share already.
         const held = currentEntry(targetLayoutId)?.cloudShare;
-        if (held && held.permission !== permission) {
+        if (held && linksOf(held).some((link) => link.permission !== permission)) {
           const changed = await changePermission(held, permission);
           const shown = currentEntry(targetLayoutId)?.cloudShare ?? held;
           return changed && (await copyToClipboard(shareUrl(shown.id)));

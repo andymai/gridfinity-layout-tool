@@ -44,7 +44,6 @@ import {
 } from '@/core/result';
 import { classifyStorageError } from './errorUtils';
 import { inFolderOf } from './libraryFolders';
-import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { holdsShareOf, releaseShares, withHeldShares } from '@/core/storage/heldShares';
 import type { HeldShares } from './heldShares';
 import { findLibraryEntry, updateLibraryEntryAtIndex } from './libraryUtils';
@@ -226,7 +225,15 @@ export async function saveLibraryOverStored(
 }
 
 export async function storeHeldShares(stored: LayoutLibrary): Promise<void> {
-  if (holdsShareOf(stored) && !isAppDataCleared()) await saveLibraryOverStored(stored);
+  if (!holdsShareOf(stored)) return;
+  const used: HeldShares = new Map();
+  const written = await tryCatchAsync(
+    () => indexedDB.updateLibraryIndex((current) => current && withHeldShares(current, used)),
+    (error) => classifyStorageError(error, 'indexedDB')
+  );
+  if (isErr(written) || !written.value) return;
+  releaseShares(used);
+  notifyLibraryChanged();
 }
 
 export async function changeStoredLibrary<E>(
