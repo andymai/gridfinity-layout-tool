@@ -856,7 +856,7 @@ describe('LayoutManagerModal folders', () => {
     vi.mocked(storage.changeStoredLibrary).mockImplementationOnce(
       (library, change) =>
         new Promise((resolve) => {
-          finish = () => resolve(change(library));
+          finish = () => resolve(change(library, library));
         })
     );
     render(<LayoutManagerModal isOpen onClose={() => {}} />);
