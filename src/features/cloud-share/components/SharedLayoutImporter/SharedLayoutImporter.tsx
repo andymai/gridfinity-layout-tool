@@ -15,7 +15,8 @@ import {
 } from '@/core/storage';
 import type { LayoutImport, LinkProblem } from '@/core/storage';
 import { fetchShare } from '@/core/api/share';
-import { isOk, getUserMessage } from '@/core/result';
+import { isErr, isOk, getUserMessage } from '@/core/result';
+import { leaveOpenLayout } from '@/core/store/openLayoutSaves';
 import type { BinId, Layout, SharePermission, LayoutPreview } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useTranslation } from '@/i18n';
@@ -166,7 +167,7 @@ export function SharedLayoutImporter() {
       addToast(t('toast.sharedLayoutFailed', { error }), 'error');
     };
 
-    const open = (
+    const opener = (
       {
         layout,
         errors,
@@ -174,7 +175,7 @@ export function SharedLayoutImporter() {
         noLipBins,
       }: LayoutImport & { readonly noLipBins?: readonly BinId[] },
       source?: 'plan'
-    ): void => {
+    ): (() => void) | null => {
       if (errors.length > 0 || !layout) {
         // A plan link from a newer deploy: reload into the current bundle, which
         // reads the hash again. The recovery guard stops a reload loop.
@@ -185,38 +186,52 @@ export function SharedLayoutImporter() {
             .then((started) => {
               if (!started) fail(problem);
             });
-          return;
+          return null;
         }
         if (problem === undefined) fail('malformed', errors.at(0));
         else fail(problem);
-        return;
+        return null;
       }
-      loadLayoutPreview(
-        layout,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        source,
-        noLipBins
-      );
-      clearSharedLayoutFromURL();
+      return () => {
+        loadLayoutPreview(
+          layout,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          source,
+          noLipBins
+        );
+        clearSharedLayoutFromURL();
+      };
+    };
+
+    const openAfterSave = async (
+      imported: Parameters<typeof opener>[0],
+      source?: 'plan'
+    ): Promise<void> => {
+      const show = opener(imported, source);
+      if (show === null) return;
+      if (isErr(await leaveOpenLayout(show))) {
+        dropLinkFromURL();
+        addToast(t('toast.layoutSaveFailed'), 'error');
+      }
     };
 
     if (initialShareResult) {
-      open(initialShareResult);
+      opener(initialShareResult)?.();
       return;
     }
     if (planLink === null) {
       if (layoutLink === null) return;
       void import('@/core/storage/layoutLinkImport')
-        .then(async ({ importLayoutLink }) => open(await importLayoutLink(layoutLink)))
+        .then(async ({ importLayoutLink }) => openAfterSave(await importLayoutLink(layoutLink)))
         .catch(() => fail('not-loaded'));
       return;
     }
     void import('@/core/storage/planLinkImport')
-      .then(async ({ importPlanLink }) => open(await importPlanLink(planLink), 'plan'))
+      .then(async ({ importPlanLink }) => openAfterSave(await importPlanLink(planLink), 'plan'))
       .catch(() => fail('not-loaded'));
   }, [loadLayoutPreview, addToast, t]);
 
