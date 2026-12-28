@@ -1,0 +1,21 @@
+src/features/bin-designer/constants/paramMigration.storedDesign.test.ts
+  s_c1caa1584aa85c::t_0b92a2c54589fc 1-66
+src/features/bin-designer/constants/paramMigration.ts
+  s_c1caa1584aa85c::t_041f1b5b0645e1 67,614-616,639-650
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d7c04c8c438d2b2c6cffef0266a5ee6cef19b610",
+  "prompts": {},
+  "sessions": {
+    "s_c1caa1584aa85c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "957996d5-7d00-489b-86c7-5e652a1fecb5",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
