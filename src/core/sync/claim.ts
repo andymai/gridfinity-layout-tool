@@ -3,6 +3,7 @@ import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
 import { cancelClaims, inFlightByUser } from './claimRuns';
 import { listen } from './engine';
+import { setLinkDesignsAside } from '@/core/sync/linkDesigns';
 import {
   discardDeletesOfNoAccount,
   enqueueUnlessNewer,
@@ -25,6 +26,7 @@ import { pullState } from './pullState';
 import { createLogger } from '@/core/logger';
 import { extractErrorMessage } from '@/core/storage/errorUtils';
 import { ClearRefusedError } from '@/core/storage/dataCleared';
+import { unsyncedRestores } from '@/core/storage/restoredDesigns';
 import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
 import { runWipe } from './wipeLocal';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
@@ -291,12 +293,37 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       pullState.unqueued.add(kind);
       continue;
     }
+    let items = local[kind];
+    let waiting: ReadonlySet<string> = new Set();
+    if (kind === 'designs' && unsyncedRestores().length > 0) {
+      try {
+        waiting = await setLinkDesignsAside({
+          adapter: ctx.adapters.designs,
+          account: manifest,
+          download: async (id) => (await fetchEnvelope(kind, id)) ?? 'retry',
+          write: guard.write,
+          onFailure: (id, error) => {
+            if (guard.cancelled) throw error;
+            gaps.failure ??= { kind, id, error };
+          },
+        });
+        items = await ctx.adapters.designs.list();
+      } catch (error: unknown) {
+        if (guard.cancelled) throw error;
+        gaps.failure ??= { kind, error };
+        pullState.unqueued.add(kind);
+        continue;
+      }
+      if (waiting.size > 0) pullState.unqueued.add(kind);
+    }
+    const isReady = (id: string): boolean => !waiting.has(id);
     // `?? {}` covers a manifest predating this kind's key (schema skew).
+    const remote = Object.entries(manifest[kind] ?? {}).filter(([id]) => isReady(id));
     const counts = await mergeKind(
       ctx.adapters[kind],
       kind,
-      { items: local[kind], listedAt },
-      manifest[kind] ?? {},
+      { items: items.filter(({ id }) => isReady(id)), listedAt },
+      Object.fromEntries(remote),
       deletes[kind] ?? new Set(),
       guard,
       gaps

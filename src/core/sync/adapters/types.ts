@@ -88,6 +88,14 @@ export interface SyncAdapter<T = unknown> {
    */
   isUntouched?(item: SyncableItem<T>): boolean;
 
+  holdsSame?(id: string, payload: unknown, schemaVersion: number): Promise<boolean>;
+
+  copyTo?(
+    id: string,
+    newId: string,
+    isVersionOfAccount: (versionId: string) => boolean
+  ): Promise<number | null>;
+
   /** Settle what a push of `id` sends. Without it a push sends `get(id)`. */
   preparePush?(id: string): Promise<PushPlan<T>>;
 

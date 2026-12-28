@@ -21,7 +21,14 @@ import type {
   LoadedDesignData,
   SaveDesignInput,
 } from '@/core/storage/designStorePort';
-import { lastRestored, noteRestored } from '@/core/storage/restoredDesigns';
+import {
+  forgetUnsynced,
+  lastRestored,
+  linkCopyId,
+  noteRestored,
+  noteUnsynced,
+  unsyncedRestores,
+} from '@/core/storage/restoredDesigns';
 import { sameJson } from '@/shared/utils/stableJson';
 import type { BinParams } from '@/shared/types/bin';
 import type { AssemblyStructure } from '@/shared/types/assembly';
@@ -369,10 +376,14 @@ async function saveRestoredDesign(
   const last = lastRestored(input.id);
   for (let copy = last?.copy ?? 0; ; copy += 1) {
     const found = { isChanged: false };
+    const id = linkCopyId(input.id, copy);
+    const wasUnsynced = unsyncedRestores().includes(id);
+    noteUnsynced(id);
     const result = await port.saveDesign({
       ...input,
-      id: copy === 0 ? input.id : toDesignId(`${input.id}_sent${copy === 1 ? '' : copy}`),
+      id,
       mayReplace: (stored) => {
+        if (!wasUnsynced) forgetUnsynced(id);
         const isAsRestored = copy === last?.copy && stored.updatedAt === last.updatedAt;
         // A new export file name does not move `updatedAt`.
         found.isChanged =
@@ -381,7 +392,10 @@ async function saveRestoredDesign(
         return !found.isChanged;
       },
     });
-    if (!isOk(result)) return null;
+    if (!isOk(result)) {
+      if (!wasUnsynced) forgetUnsynced(id);
+      return null;
+    }
     if (found.isChanged) continue;
     noteRestored(input.id, { copy, updatedAt: result.value.updatedAt });
     return result.value.id;

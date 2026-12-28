@@ -1,6 +1,7 @@
 import { pullState, resetPullState } from './pullState';
 import { PAYLOAD_KEY } from './payloadKey';
 import { deletesLast } from './deletesLast';
+import { setLinkDesignsAside } from '@/core/sync/linkDesigns';
 import { apiFetch } from './apiFetch';
 import { firewallChallenged, isFirewallChallenge } from './firewallChallenge';
 import { useSessionStore } from './session/useSession';
@@ -229,8 +230,22 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
           .map((entry) => entry.id)
       );
       if (Object.keys(remote).some((id) => deleting.has(id))) skippedHeld = true;
-      applied += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, deleting);
-      await queueUnsynced(adapters[kind], kind, remote, capturedGeneration);
+      const waiting =
+        kind === 'designs'
+          ? await setLinkDesignsAside({
+              adapter: adapters.designs,
+              account: manifest,
+              download: (id) => fetchEnvelope(kind, id),
+              write: async (op) => {
+                if (capturedGeneration === pullState.generation) await trackWrite(op());
+              },
+              onFailure: (id, error) => noteFailure(retry, { kind, id, error }),
+            })
+          : new Set<string>();
+      if (waiting.size > 0) retry.pending = true;
+      const skip = new Set([...deleting, ...waiting]);
+      applied += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, skip);
+      await queueUnsynced(adapters[kind], kind, remote, capturedGeneration, waiting);
     } catch (error: unknown) {
       noteFailure(retry, { kind, error });
     }
@@ -452,7 +467,8 @@ async function queueUnsynced(
   adapter: SyncAdapter,
   kind: SyncKind,
   remote: Record<string, IndexEntry>,
-  generation: number
+  generation: number,
+  waiting: ReadonlySet<string> = new Set()
 ): Promise<void> {
   if (!pullState.unqueued.has(kind)) return;
   await dropOutdatedDeletes({ [kind]: remote }, async (write) => {
@@ -466,6 +482,7 @@ async function queueUnsynced(
       // A sign-out clears the outbox; an entry queued after it would push
       // under the next account.
       if (generation !== pullState.generation) return;
+      if (waiting.has(item.id)) continue;
       const entry = remote[item.id] as IndexEntry | undefined;
       if (!entry && accountHasOthers && adapter.isUntouched?.(item)) continue;
       const behind =
@@ -483,7 +500,7 @@ async function queueUnsynced(
         hasQueued = true;
       }
     }
-    if (generation === pullState.generation) pullState.unqueued.delete(kind);
+    if (generation === pullState.generation && waiting.size === 0) pullState.unqueued.delete(kind);
   } finally {
     if (hasQueued && generation === pullState.generation) pullState.onQueued?.();
   }

@@ -16,11 +16,17 @@ import { importedMeshSchema } from '@/shared/items/importedMesh/descriptor';
 import {
   clearDesigns,
   deleteDesign,
+  getActiveDesignId,
   listDesigns,
   loadDesign,
+  saveDesign,
   savePulledDesign,
   setActiveDesignId,
 } from '@/features/bin-designer/storage/DesignerStorage';
+import { moveDesignVersions } from '@/features/bin-designer/storage/DesignVersionService';
+import { THUMBNAIL_VERSION } from '@/features/bin-designer/types';
+import { forgetUnsynced } from '@/core/storage/restoredDesigns';
+import { sameJson } from '@/shared/utils/stableJson';
 import { isBinDesign, isSyncableDesign } from '@/features/bin-designer/utils/designKind';
 import {
   rebuildRegistry,
@@ -262,6 +268,15 @@ function buildPayload(d: SavedDesign): DesignSyncPayload {
   };
 }
 
+function comparable(payload: DesignSyncPayload): DesignSyncPayload {
+  return {
+    ...payload,
+    tags: normalizeTags(payload.tags),
+    publishedId: payload.publishedId ?? null,
+    lineage: payload.lineage ?? null,
+  };
+}
+
 function toItem(d: SavedDesign): SyncableItem<DesignSyncPayload> {
   return { id: d.id, payload: buildPayload(d), modifiedAt: toMs(d.updatedAt) };
 }
@@ -310,13 +325,71 @@ export const designAdapter: DesignAdapter = {
     const session = meshCloudSession();
     const design = await readDesign(id);
     if (!design) return { status: 'skip' };
-    return planMeshPush(
+    const plan = await planMeshPush(
       toItem(design),
       design,
       (only) => inlineDesign(id, only),
       missingMeshPushes,
       session
     );
+    if (plan.status === 'send') forgetUnsynced(design.id);
+    return plan;
+  },
+
+  async holdsSame(id: string, payload: unknown, schemaVersion: number): Promise<boolean> {
+    const stored = await readDesign(id);
+    const pulled = unwrap(payload);
+    const parts = pulled.invalid ? null : pulledContent(pulled);
+    if (!stored || !parts) return false;
+    const { params, ...content } = keepStrippedOverhang(parts, stored, schemaVersion);
+    const { parentDesignId, parentVersionId, parentVersionName, variantOf, overrides } =
+      payload as Partial<DesignSyncPayload>;
+    return sameJson(comparable(buildPayload(stored)), {
+      ...comparable({
+        ...content,
+        name: pulled.name ?? stored.name,
+        params: params && migrateParams(params),
+        tags: pulled.tags,
+        publishedId: pulled.publishedId,
+        lineage: pulled.lineage,
+      }),
+      parentDesignId,
+      parentVersionId,
+      parentVersionName,
+      variantOf,
+      overrides,
+    });
+  },
+
+  async copyTo(
+    id: string,
+    newId: string,
+    isVersionOfAccount: (versionId: string) => boolean
+  ): Promise<number | null> {
+    const isActive = getActiveDesignId() === id;
+    if (isActive) {
+      const { settleDesignSaves } = await import('@/features/bin-designer/hooks/designSaveGate');
+      if (!(await settleDesignSaves())) throw new Error(`The open design ${id} is not saved`);
+    }
+    const stored = await readDesign(id);
+    if (!stored) return null;
+    const { createdAt: _createdAt, updatedAt: _updatedAt, thumbnailVersion, ...design } = stored;
+    const saved = await saveDesign({
+      ...design,
+      id: designId(newId),
+      thumbnailState: thumbnailVersion === THUMBNAIL_VERSION ? 'fresh' : 'outdated',
+    });
+    if (!isOk(saved)) throw syncPersistError('saveDesign', newId, saved.error);
+    registerDesign(saved.value);
+    const moved = await moveDesignVersions(stored.id, saved.value.id, isVersionOfAccount);
+    if (!isOk(moved)) throw syncPersistError('moveDesignVersions', id, moved.error);
+    if (isActive) {
+      const { useDesignerStore } = await import('@/features/bin-designer/store/designer');
+      setActiveDesignId(saved.value.id);
+      const { currentDesignId, setCurrentDesignId } = useDesignerStore.getState();
+      if (currentDesignId === id) setCurrentDesignId(newId);
+    }
+    return toMs(saved.value.updatedAt);
   },
 
   onMissing: forgetHeldMeshes,
@@ -408,6 +481,7 @@ export const designAdapter: DesignAdapter = {
         throw syncPersistError('saveDesign', item.id, result.error);
       }
       if (result.value === null) return;
+      forgetUnsynced(result.value.id);
       void fetchMeshFiles(holderMeshHashes(result.value), session);
       // saveDesign never registers, and the startup pass that backfills
       // entries runs once per page load, so a Workshop design pulled
@@ -430,6 +504,7 @@ export const designAdapter: DesignAdapter = {
         throw syncPersistError('deleteDesign', id, result.error);
       }
       removeRegistryEntry(id);
+      forgetUnsynced(designId(id));
     } finally {
       suppressed.delete(id);
     }

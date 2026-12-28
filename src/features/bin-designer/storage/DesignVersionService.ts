@@ -267,6 +267,25 @@ export async function deleteVersionsForDesign(
   }
 }
 
+export async function moveDesignVersions(
+  from: DesignId,
+  to: DesignId,
+  stays: (versionId: string) => boolean
+): Promise<Result<void, StorageError>> {
+  try {
+    const db = await getDb();
+    for (const version of await readAll(from)) {
+      if (stays(version.id)) continue;
+      const updatedAt = isoStampAfter(version.updatedAt ?? version.createdAt);
+      await db.put(DESIGN_VERSIONS_STORE, { ...version, designId: to, updatedAt });
+      announce({ type: 'put', id: version.id, modifiedAt: Date.parse(updatedAt) });
+    }
+    return ok(undefined);
+  } catch (e) {
+    return err(storageUnavailable('indexedDB', e));
+  }
+}
+
 // Sync-facing surface. The engine needs whole records across every design,
 // and writes that do NOT re-announce (an applied pull must not echo back).
 
