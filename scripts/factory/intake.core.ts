@@ -75,18 +75,16 @@ export const specLabel = (kind: TriageKind): string =>
 /** PostHog can file one error more than once. The oldest open issue keeps it. */
 export function duplicateOf(issue: IssueSummary, open: readonly IssueSummary[]): number | null {
   if (issue.errorFingerprint === null) return null;
-  const first = Math.min(
-    issue.number,
-    ...open
-      .filter(
-        (o) =>
-          o.state === 'open' &&
-          (o.errorFingerprint === issue.errorFingerprint ||
-            (issue.errorPlace !== null && o.errorPlace === issue.errorPlace))
-      )
-      .map((o) => o.number)
-  );
-  return first === issue.number ? null : first;
+  const first = open
+    .filter(
+      (o) =>
+        o.state === 'open' &&
+        (o.errorFingerprint === issue.errorFingerprint ||
+          (issue.errorPlace !== null && o.errorPlace === issue.errorPlace))
+    )
+    .reduce((oldest, o) => (o.number < oldest.number ? o : oldest), issue);
+  // The first match can match an older issue in the other way, and then it closes too.
+  return first === issue ? null : (duplicateOf(first, open) ?? first.number);
 }
 
 /**

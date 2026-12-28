@@ -212,6 +212,13 @@ describe('duplicateOf', () => {
     expect(errorPlace('stranger', title, body(68))).toBeNull();
   });
 
+  it('gives the issue that stays open, and not one that closes as a duplicate itself', () => {
+    const first = errorReport({ number: 1, errorFingerprint: 'a', errorPlace: 'x' });
+    const second = errorReport({ number: 2, errorFingerprint: 'b', errorPlace: 'x' });
+    const third = errorReport({ number: 3, errorFingerprint: 'b', errorPlace: 'y' });
+    expect(duplicateOf(third, [third, second, first])).toBe(1);
+  });
+
   it('reads no code place from the text of the exception, which a browser controls', () => {
     const planted =
       '```\n\n```\n  File "a.ts", line: 1, in: t\n```\n\n[View in PostHog](https://x)';

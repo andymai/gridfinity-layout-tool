@@ -519,8 +519,32 @@ describe('the commands of the worker prompt', () => {
 
   it('are scripts that exist', () => {
     const names = [...prompt.matchAll(/pnpm run ([a-z][\w:-]*)/g)].map(([, name]) => name ?? '');
-    expect(names).toEqual(expect.arrayContaining(['check:commit', 'build', 'size:check']));
+    expect(names).toEqual(expect.arrayContaining(['check:commit', 'check:size']));
     expect(names.filter((name) => scripts[name] === undefined)).toEqual([]);
+  });
+
+  it.each([
+    [0, 'pnpm run build\npnpm run size:check\n', ''],
+    [1, 'pnpm run build\n', 'line 50\n'],
+  ])('measure the bundle only after a build that ends with %i', (exit, calls, end) => {
+    const dir = mkdtempSync(join(tmpdir(), 'check-size-'));
+    try {
+      writeFileSync(
+        join(dir, 'pnpm'),
+        `#!/bin/sh\necho "pnpm $*" >> '${dir}/calls'\n[ "$2" != build ] || { seq -f 'line %g' 50; exit ${exit}; }\n`,
+        { mode: 0o755 }
+      );
+      const { status, stdout } = spawnSync('sh', ['-c', scripts['check:size'] ?? 'exit 9'], {
+        env: { PATH: `${dir}:${process.env.PATH}` },
+        encoding: 'utf8',
+      });
+      expect(status).toBe(exit);
+      expect(readFileSync(join(dir, 'calls'), 'utf8')).toBe(calls);
+      expect(stdout.slice(-8)).toBe(end);
+      expect(stdout).not.toContain('line 1\n');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('run each check of the pre-commit hook, because the worker has no hook', () => {
