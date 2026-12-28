@@ -497,6 +497,7 @@ describe('the worker prompt', () => {
     expect(prompt).toContain(
       "`git diff main...HEAD -- 'src/*.ts' 'src/*.tsx' | rg \"^\\+.*(from |import |import\\()'\\.{1,2}/\"`"
     );
+    expect(prompt).toContain('`src/shared/utils` is the exception');
   });
 });
 
