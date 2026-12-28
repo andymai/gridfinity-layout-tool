@@ -1,0 +1,29 @@
+src/shared/hooks/openLayoutCatchUp.ts
+  s_9c6ed041e0e91b::t_f51e011de35962 245,266
+src/shared/hooks/useCrossTabSync.ts
+  s_a2ad56680413db::t_5768f64c3fea3d 18,29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9b5f041a53377bc0224bd0b4bb09f8a77d01132f",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_a2ad56680413db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e039e31a-4aed-4def-99a4-89ca768c6905",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
