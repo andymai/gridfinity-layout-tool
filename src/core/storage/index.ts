@@ -128,12 +128,7 @@ export {
 
 export { deleteLayoutToRestore, restoreLayout } from './deletedLayout';
 export type { LayoutCopy } from './deletedLayout';
-export {
-  forgetUnmadeDelete,
-  isUnmadeDelete,
-  noteUnmadeDelete,
-  startsNewList,
-} from '@/core/storage/unmadeDeletes';
+export { forgetUnmadeDelete, isUnmadeDelete, noteUnmadeDelete } from '@/core/storage/unmadeDeletes';
 
 export { runLocalStorageMigrations } from './localStorageMigrations';
 

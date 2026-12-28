@@ -460,8 +460,9 @@ describe('storage-library', () => {
 
       const result = await initializeLayoutLibrary();
 
-      expect(result.library).toEqual(library);
-      expect(await indexedDBBackend.loadLibraryIndex()).toEqual(library);
+      const moved = { ...library, listId: expect.any(String) };
+      expect(result.library).toEqual(moved);
+      expect(await indexedDBBackend.loadLibraryIndex()).toEqual(moved);
       expect(localStorage.getItem(LIBRARY_STORAGE_KEY)).toBeNull();
     });
 

@@ -24,8 +24,6 @@ export const LAST_SIGNED_IN_USER_KEY = 'gflt-last-signed-in-user';
 
 export const UNMADE_DELETES_KEY = 'gflt-unmade-deletes';
 
-export const STARTED_LIST_KEY = 'gflt-started-list';
-
 /** Tells the other tabs that a wipe of this browser runs, or has ended. */
 export const DATA_CLEAR_KEY = 'gridfinity-data-cleared';
 

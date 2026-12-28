@@ -17,16 +17,10 @@ const loadLibraryAsyncMock = vi.fn();
 const computePreviewMock = vi.fn();
 
 vi.mock('@/core/storage', async (importOriginal) => ({
-  ...(({
+  ...(({ forgetUnmadeDelete, isUnmadeDelete, noteUnmadeDelete }: typeof Storage) => ({
     forgetUnmadeDelete,
     isUnmadeDelete,
     noteUnmadeDelete,
-    startsNewList,
-  }: typeof Storage) => ({
-    forgetUnmadeDelete,
-    isUnmadeDelete,
-    noteUnmadeDelete,
-    startsNewList,
   }))(await importOriginal<typeof Storage>()),
   loadLayoutAsync: (id: string) => loadLayoutAsyncMock(id),
   savePulledLayout: (...args: unknown[]) => savePulledLayoutMock(...args),

@@ -8,7 +8,6 @@ import {
   liftContents,
   loadLibraryAsync,
   noteUnmadeDelete,
-  startsNewList,
   wouldLoop,
 } from '@/core/storage';
 import { CONSTRAINTS } from '@/core/constants';
@@ -152,7 +151,7 @@ export const folderAdapter: FolderAdapter = {
     let prev = snapshot(useLibraryStore.getState().library);
     return useLibraryStore.subscribe((state, previous) => {
       const next = snapshot(state.library);
-      const isNewList = startsNewList(previous.library, state.library);
+      const isNewList = previous.library.listId !== state.library.listId;
       for (const change of diff(prev, next)) {
         if (suppressed.has(change.id) || isStoredSave(change)) continue;
         if (

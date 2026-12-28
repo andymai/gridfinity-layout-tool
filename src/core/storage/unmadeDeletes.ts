@@ -1,5 +1,4 @@
-import { STARTED_LIST_KEY, UNMADE_DELETES_KEY } from '@/core/storage/storageKeys';
-import type { LayoutLibrary } from '@/core/types';
+import { UNMADE_DELETES_KEY } from '@/core/storage/storageKeys';
 
 const MAX_KEPT = 500;
 
@@ -39,27 +38,6 @@ export function forgetUnmadeDelete(id: string, modifiedAt = -Infinity): void {
   if (typeof at !== 'number' || modifiedAt > at) return;
   const { [id]: _forgotten, ...kept } = removals;
   write(kept);
-}
-
-export function noteStartedList(startedAt: number): void {
-  try {
-    localStorage.setItem(STARTED_LIST_KEY, String(startedAt));
-  } catch {
-    return;
-  }
-}
-
-export function startsNewList(before: LayoutLibrary, after: LayoutLibrary): boolean {
-  let startedAt: number;
-  try {
-    startedAt = Number(localStorage.getItem(STARTED_LIST_KEY) ?? NaN);
-  } catch {
-    return false;
-  }
-  if (Number.isNaN(startedAt)) return false;
-  const listsOlder = (library: LayoutLibrary): boolean =>
-    library.entries.some((entry) => entry.createdAt < startedAt);
-  return listsOlder(before) && !listsOlder(after);
 }
 
 export function isUnmadeDelete(id: string, modifiedAt: number | undefined): boolean {

@@ -55,4 +55,9 @@ export interface LayoutLibrary {
   entries: LayoutEntry[]; // All layout entries (metadata only)
   /** Folder tree the entries are filed into; absent on libraries that never made one. */
   folders?: LayoutFolder[];
+  /**
+   * Names the list itself. When the browser loses the list, the app starts a new
+   * one, and nobody deleted what is not in it. Absent on a list from before this field.
+   */
+  listId?: string;
 }

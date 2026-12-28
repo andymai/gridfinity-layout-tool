@@ -28,7 +28,7 @@ import { CONSTRAINTS } from '@/core/constants';
 import { computePreview } from './preview';
 import { layoutId } from '@/core/types';
 import { stampAfter } from '@/shared/utils/editStamp';
-import type { Layout, LayoutEntry, LayoutLibrary, LayoutPreview } from '@/core/types';
+import type { Layout, LayoutEntry, LayoutFolder, LayoutLibrary, LayoutPreview } from '@/core/types';
 import type { Err, Result, StorageError, LayoutLibraryLimitError } from '@/core/result';
 import {
   ok,
@@ -144,6 +144,15 @@ interface SavedEntry {
   readonly folderFrom: 'stored' | 'library';
 }
 
+/** Storage never had the folders of `own` when it holds a list that another tab started. */
+function withOwnFolders(
+  stored: readonly LayoutFolder[] = [],
+  own: readonly LayoutFolder[] = []
+): LayoutFolder[] {
+  const known = new Set(stored.map(({ id }) => id));
+  return [...stored, ...own.filter(({ id }) => !known.has(id))];
+}
+
 /**
  * `library` with the entries of the other layouts brought up to `stored`: an
  * entry that another tab saved later stays as stored, and an entry that only
@@ -178,11 +187,13 @@ function withStoredEntries(
   });
   const known = new Set(library.entries.map((entry) => entry.id));
   const onlyStored = stored.entries.filter((entry) => !known.has(entry.id));
-  const { folders: _older, ...rest } = library;
+  const { folders: ownFolders, ...rest } = library;
+  const folders =
+    stored.listId === library.listId ? stored.folders : withOwnFolders(stored.folders, ownFolders);
   return {
     ...rest,
     entries: [...entries, ...onlyStored],
-    ...(stored.folders ? { folders: stored.folders } : {}),
+    ...(folders ? { folders } : {}),
   };
 }
 

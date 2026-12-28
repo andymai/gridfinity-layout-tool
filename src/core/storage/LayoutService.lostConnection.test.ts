@@ -129,7 +129,7 @@ describe('a start that writes the library index and does not hear of the commit'
     loseNextCommit(LAYOUT_DB_NAME, LIBRARY_STORE);
 
     expect(await start()).toEqual({ listed: ['Kitchen', 'Garage'], opened: 'Kitchen' });
-    expect(await loadLibraryIndex()).toEqual(library);
+    expect(await loadLibraryIndex()).toEqual({ ...library, listId: expect.any(String) });
     expect(localStorage.getItem(LIBRARY_STORAGE_KEY)).toBeNull();
   });
 });
