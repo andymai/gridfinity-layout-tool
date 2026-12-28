@@ -1,0 +1,25 @@
+src/shared/analytics/posthog/editorEvents.hidden.test.ts
+  s_e48a65a6413a44::t_c566939998bc49 1-21
+src/shared/analytics/posthog/editorEvents.ts
+  s_e48a65a6413a44::t_d3b3c9f628eee3 87,122-124
+src/shared/analytics/posthog/eventsPerson.test.ts
+  s_e48a65a6413a44::t_ba4e716a3d59e2 154-182
+src/shared/analytics/posthog/eventsPerson.ts
+  s_e48a65a6413a44::t_0e13cbbb28b4c9 77,82-84,162,165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2b0728b623cb16f3d23957cee13edf5396f1305a",
+  "prompts": {},
+  "sessions": {
+    "s_e48a65a6413a44": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e53665dd-12d0-4269-a52b-6769cdcfcfbe",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
