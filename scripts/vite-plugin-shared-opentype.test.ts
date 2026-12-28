@@ -29,7 +29,11 @@ async function buildApp(): Promise<Rolldown.OutputBundle[string][]> {
     configFile: false,
     logLevel: 'silent',
     root: resolve('.'),
-    build: { write: false, rolldownOptions: { input: '/app/main.js' } },
+    build: {
+      write: false,
+      target: ['es2020', 'firefox78'],
+      rolldownOptions: { input: '/app/main.js' },
+    },
     worker: { format: 'es', plugins: () => [files(), sharedOpentype()] },
     plugins: [files(), sharedOpentype()],
   });
@@ -56,6 +60,13 @@ describe('sharedOpentype', () => {
     const worker = outputs.find((file) => file.fileName.startsWith('assets/worker-'));
     expect(page && text(page)).toContain(name);
     expect(worker && text(worker)).toContain(name);
+  }, 60_000);
+
+  it('writes no syntax newer than the build target', async () => {
+    const outputs = await buildApp();
+    const shared = outputs.find((file) => /^assets\/opentype-/.test(file.fileName));
+    if (!shared) throw new Error('no opentype file');
+    expect(text(shared)).not.toMatch(/\|\|=|&&=|\?\?=/);
   }, 60_000);
 
   it('writes a file with parse as a named export and on the default export', async () => {
