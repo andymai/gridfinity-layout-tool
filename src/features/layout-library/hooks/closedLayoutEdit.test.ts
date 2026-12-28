@@ -509,6 +509,78 @@ describe('an edit of a layout that closes', () => {
       expect(await keptNames(open)).toEqual(['Other device', 'Edited here']);
     });
 
+    it('waits for storage when sync pulled a copy and the version history refuses it', async () => {
+      const status = await startAutoSave();
+      await failSaveOf('Edited here');
+      act(openPreview);
+      await act(() =>
+        layoutAdapter.applyRemote({
+          id: open,
+          payload: named('Other device'),
+          modifiedAt: Date.now() + 60_000,
+          schemaVersion: LAYOUT_SCHEMA_VERSION,
+        })
+      );
+      const refuse = vi.spyOn(indexedDb, 'saveSnapshot').mockRejectedValue(full());
+      expect(await flush()).toBe(false);
+      expect(status()).toBe('error');
+      expect(asksBeforeUnload()).toBe(true);
+
+      refuse.mockRestore();
+      expect(await flush()).toBe(true);
+      expect(await keptNames(open)).toEqual(['Other device', 'Edited here']);
+      expect(asksBeforeUnload()).toBe(false);
+    });
+
+    it('has its own message for each copy of one layout that the version history refuses', async () => {
+      await startAutoSave();
+      const refuse = vi.spyOn(indexedDb, 'saveSnapshot').mockRejectedValue(full());
+      const retries = (): (() => unknown)[] =>
+        useToastStore.getState().toasts.flatMap(({ action }) => (action ? [action.onClick] : []));
+      for (const [index, name] of ['First edit', 'Last edit'].entries()) {
+        await openStored(open);
+        await flush();
+        act(() => layoutCommands.setName(name));
+        const library = await loadLibraryAsync();
+        if (!library) throw new Error('not stored');
+        expectOk(await saveLayoutWithMetadata(open, named(`Other tab ${index}`), library));
+        await flush();
+        expect(useLayoutConflictStore.getState().layoutId).toBe(open);
+        act(openPreview);
+        await act(() => vi.waitFor(() => expect(retries()).toHaveLength(index + 1)));
+      }
+
+      refuse.mockRestore();
+      for (const retry of retries()) {
+        await act(async () => {
+          await retry();
+        });
+      }
+      expect(await keptNames(open)).toEqual(
+        expect.arrayContaining(['Other tab 1', 'First edit', 'Last edit'])
+      );
+      expect(retries()).toEqual([]);
+    });
+
+    it('is stored when its layout opened during the retry of another one, and closes during its own save', async () => {
+      await startAutoSave();
+      await failSaveOf('Edited here');
+      act(openPreview);
+      const desk = await loadLayoutAsync(other);
+      if (!desk) throw new Error('not stored');
+      const end = await holdSave('lands');
+      act(() => useLayoutStore.getState().importLayout(desk, other, 'init'));
+      act(() => layoutCommands.setName('Desk edited'));
+      vi.spyOn(indexedDb, 'saveLayoutAndIndex').mockImplementationOnce(() => {
+        openPreview();
+        return Promise.reject(full());
+      });
+      await end();
+      await flush();
+      expect((await loadLayoutAsync(open))?.name).toBe('Edited here');
+      expect((await loadLayoutAsync(other))?.name).toBe('Desk edited');
+    });
+
     it('stores the next closed layout while storage refuses only the first one', async () => {
       await startAutoSave();
       await failSaveOf('Edited here');
