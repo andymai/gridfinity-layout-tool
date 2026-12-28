@@ -1,0 +1,340 @@
+apps/docs/printing/file-formats.md
+  s_9c6ed041e0e91b::t_0a611dd40eb5cd 91
+  s_537211833f6b8a::t_52ffa4f96870e7 90
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_9c6ed041e0e91b::t_9a1a6c8a9ab09d 38,118,166,170-179,181-185,187-189,197-198,360,363
+  s_9c6ed041e0e91b::t_2f1a994d8e6ee4 39-40,89,120,186,190-196
+  s_9c6ed041e0e91b::t_1e7eebc34e35aa 119,180
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_2081e8468b72cd::t_ba3c8f953f96d0 48,128,457,528-533,535,545-548
+  s_1c7c1647a75cf4::t_c4b287cae20d42 130,536,538-544
+  s_9c6ed041e0e91b::t_e03e684e0dbf5f 129,537
+src/features/bin-designer/hooks/useExport.test.ts
+  s_9c6ed041e0e91b::t_9b73fb4d78214e 11,15,1133-1134,1136-1147,1150-1151,1157,1159-1189,1192,1197-1199,1201,1209,1214,1219,1264-1286
+  s_9c6ed041e0e91b::t_5db90d99ceb345 1201,1209,1219,1222,1258-1259
+  s_2081e8468b72cd::t_4da2e648c87d2d 1135,1148-1149,1152-1156,1158,1190-1191,1193-1196,1200,1202-1207,1263
+  s_9c6ed041e0e91b::t_d70ace589eaeb4 1210-1233,1257-1259
+  s_537211833f6b8a::t_26e4908a8dfc90 19,1234-1256
+src/features/bin-designer/hooks/useExport.ts
+  s_9c6ed041e0e91b::t_1f57cbf4cb661a 39,127,139,189-190,410-415,418-419,421-422,466-468,472,542,582,604,639-641,644,729,750,792
+  s_c1caa1584aa85c::t_1e656644eb369d 409,416,473,543,645,686-687,704
+  s_9c6ed041e0e91b::t_db544134547617 98-99,138,141-142,191-198,794
+  s_9c6ed041e0e91b::t_a3564c6760be6f 78,140,200-202,391-408,417,420,491,500-503,605,793
+  s_537211833f6b8a::t_8179f03967778b 46,199
+src/features/generation/worker/generators/__kernel-tests__/exportIntegrityRunner.ts
+  s_9c6ed041e0e91b::t_b695b1a8aa1bce 35,327-328
+  s_9c6ed041e0e91b::t_ea535b6ee175b7 329
+src/i18n/locales/cs.json
+  s_9c6ed041e0e91b::t_f52fcb05a8976a 1537,4057
+  s_9c6ed041e0e91b::t_772790f3a58498 1538
+  s_2081e8468b72cd::t_775920eec503b8 4754
+  s_537211833f6b8a::t_983372a9424e8c 2247
+src/i18n/locales/de.json
+  s_9c6ed041e0e91b::t_1fbbf2efa767e1 1504,3959
+  s_9c6ed041e0e91b::t_e55d4b25dc8ebd 1505
+  s_2081e8468b72cd::t_de8eec6d26862c 4638
+  s_537211833f6b8a::t_6efef151db42e3 2204
+src/i18n/locales/en.ts
+  s_9c6ed041e0e91b::t_34644457ebcb3a 2271,3786-3787
+  s_9c6ed041e0e91b::t_3817878edd053e 3788
+  s_2081e8468b72cd::t_eb3506455d8fa8 633-634
+  s_537211833f6b8a::t_bdf605f60e77ff 2687-2688
+src/i18n/locales/es.json
+  s_9c6ed041e0e91b::t_1fccf61c5e7ab4 1504,3959
+  s_9c6ed041e0e91b::t_5066dea873f8f9 1505
+  s_2081e8468b72cd::t_b829cb535e80e5 4638
+  s_537211833f6b8a::t_7f6707b0183403 2204
+src/i18n/locales/fr.json
+  s_9c6ed041e0e91b::t_df33ae10250409 1504,3959
+  s_9c6ed041e0e91b::t_fb46601a0216e1 1505
+  s_2081e8468b72cd::t_e1a5dc32c7f3c1 4638
+  s_537211833f6b8a::t_5fbe563e76910d 2204
+src/i18n/locales/it.json
+  s_9c6ed041e0e91b::t_ea425f0febff97 1504,3959
+  s_9c6ed041e0e91b::t_448a40d1dbc3fb 1505
+  s_2081e8468b72cd::t_b2a73f2004e32b 4638
+  s_537211833f6b8a::t_27eeb9a44037a6 2204
+src/i18n/locales/ja.json
+  s_9c6ed041e0e91b::t_63d8a98e714556 1471,3861
+  s_9c6ed041e0e91b::t_8ac45e0916f695 1472
+  s_2081e8468b72cd::t_253bd471a6a6c0 4522
+  s_537211833f6b8a::t_8b814562314199 2161
+src/i18n/locales/ka.json
+  s_9c6ed041e0e91b::t_725ce9b36287ba 1831,3031
+  s_9c6ed041e0e91b::t_a3161889b544fa 3032
+  s_2081e8468b72cd::t_9d81de9978346d 457
+  s_537211833f6b8a::t_520d1e858cc5a1 2122
+src/i18n/locales/ko.json
+  s_9c6ed041e0e91b::t_1eecad1f061395 1471,3861
+  s_9c6ed041e0e91b::t_229d06923d0b65 1472
+  s_2081e8468b72cd::t_076a75587a3bb7 4522
+  s_537211833f6b8a::t_f8a5e9cc097807 2161
+src/i18n/locales/nb.json
+  s_9c6ed041e0e91b::t_056eefe1fa9767 3959
+  s_8faf7eb14d9d7b::t_63835694c256c7 1504
+  s_ecda02a1067198::t_de8939b61fdaa2 1505
+  s_2081e8468b72cd::t_3187863c49ff2c 4638
+  s_537211833f6b8a::t_d4d66ea002ec8a 2204
+src/i18n/locales/nl.json
+  s_9c6ed041e0e91b::t_17e58a4da99008 1504,3959
+  s_9c6ed041e0e91b::t_4d7975e7c3bbfc 1505
+  s_2081e8468b72cd::t_583c00091b386c 4638
+  s_537211833f6b8a::t_9a01bfbe558671 2204
+src/i18n/locales/pl.json
+  s_9c6ed041e0e91b::t_993c14ddd82c7e 1570,4155
+  s_9c6ed041e0e91b::t_f89a826ccb3ee0 1571
+  s_2081e8468b72cd::t_bcf82385eaf34b 4870
+  s_537211833f6b8a::t_f79efe51abf088 2290
+src/i18n/locales/pt-BR.json
+  s_9c6ed041e0e91b::t_f4b509e95a092f 1504,3959
+  s_9c6ed041e0e91b::t_a89785d0bc3c38 1505
+  s_2081e8468b72cd::t_f75e2ce42f46cf 4638
+  s_537211833f6b8a::t_dd33a7d847dd44 2204
+src/i18n/locales/sv.json
+  s_9c6ed041e0e91b::t_2a1ebb698cad5e 1504,3959
+  s_9c6ed041e0e91b::t_8fc81ea8a4c897 1505
+  s_2081e8468b72cd::t_eb2b012aec22d1 4638
+  s_537211833f6b8a::t_abf8fa2f3fcf5c 2204
+src/i18n/locales/uk.json
+  s_9c6ed041e0e91b::t_a7e7d8426210e6 1570,4155
+  s_9c6ed041e0e91b::t_a2934357b30e8a 1571
+  s_2081e8468b72cd::t_1bacfb382ae9bf 4870
+  s_537211833f6b8a::t_9367aa8a40b5d9 2290
+src/i18n/locales/zh-CN.json
+  s_9c6ed041e0e91b::t_ccca173aac5cde 1471,3861
+  s_9c6ed041e0e91b::t_da67f4337d89fd 1472
+  s_2081e8468b72cd::t_f4704083df11c8 4522
+  s_537211833f6b8a::t_027ac7b761ceac 2161
+src/shared/generation/meshFault.test.ts
+  s_9c6ed041e0e91b::t_7904314b18386c 1-26,30-40,42,45-52
+  s_9c6ed041e0e91b::t_e8dc082e6b4fb6 27-29,41,43-44
+src/shared/generation/meshFault.ts
+  s_9c6ed041e0e91b::t_bf95d8cc1b3469 1-4,6-36,57-60
+  s_9c6ed041e0e91b::t_6cb4ea061b077b 5,37-56,61-63
+src/test/meshFixtures.ts
+  s_9c6ed041e0e91b::t_de953fb6ef1f8c 3,29-35
+src/features/bin-designer/utils/binExportJobs.ts
+  s_9c6ed041e0e91b::t_1ac1e103e90e99 71
+src/features/bin-designer/utils/labelListExport.test.ts
+  s_9c6ed041e0e91b::t_50e4674198432e 6,144-164,182-199
+  s_537211833f6b8a::t_2fe2d56988649c 165-181
+src/features/bin-designer/utils/labelListExport.ts
+  s_9c6ed041e0e91b::t_87f04d0377d92f 5,40-41,53,159,263-265,311
+  s_537211833f6b8a::t_90f57788d7250d 162-173,194,224,290
+src/features/generation/worker/generators/meshFault.scenario.test.ts
+  s_9c6ed041e0e91b::t_7440e031ab6c6b 1-43
+src/shell/layoutExport/LayoutExportDialog.tsx
+  s_2081e8468b72cd::t_ab3bd88c5d5632 18,40,81-97,127,135-147
+  s_9c6ed041e0e91b::t_3d09136e63ed4a 134
+src/shell/layoutExport/exportLayoutFiles.test.ts
+  s_2081e8468b72cd::t_0985d9183b1dfe 11,300-331
+src/shell/layoutExport/useLayoutExport.test.ts
+  s_2081e8468b72cd::t_85d45d61d59ba9 2,62,469,510-511,543-573
+  s_9c6ed041e0e91b::t_d6fb364b86e3c1 574-587
+  s_9c6ed041e0e91b::t_c84933f2b405cc 588-602
+src/server/binFiles.ts
+  s_2081e8468b72cd::t_e051bd2dc958f3 299
+src/shell/layoutExport/LayoutExportDialog.test.tsx
+  s_2081e8468b72cd::t_759242955e886e 41-42,47,353-371
+  s_9c6ed041e0e91b::t_711d6a0e6a9f06 372-381
+src/shell/layoutExport/exportLayoutFiles.ts
+  s_19e0a98654abb2::t_537d2c7d6c80aa 16,77-78,88-89,97,101,124,126,220-228,276,308,322-325,377
+  s_9c6ed041e0e91b::t_5623092af8966b 238-241
+src/shell/layoutExport/useLayoutExport.ts
+  s_8bf48a4c137344::t_bbb76164bbf419 16,30,40-44,49-50,55-56,67,79-80,87-88,107,165,169-170,186,240-241
+  s_9c6ed041e0e91b::t_9eada9bc2a566c 164,166-168
+  s_9c6ed041e0e91b::t_f7cc276b0f81a8 11,81,132-135,148
+.claude/skills/auth-and-sync/SKILL.md
+  s_9c6ed041e0e91b::t_aac37568aad24e 14,25-26,69,79
+.claude/skills/software-factory/SKILL.md
+  s_9c6ed041e0e91b::t_836158405c1d38 52-63
+.github/workflows/factory-intake.yml
+  s_9c6ed041e0e91b::t_c466b8f040ff8a 65,73,87
+.github/workflows/factory-risk.yml
+  s_9c6ed041e0e91b::t_8da3699faead6c 1-75
+.github/workflows/factory-timer.yml
+  s_9c6ed041e0e91b::t_8520daadceb094 19
+.github/workflows/factory-worker.yml
+  s_9c6ed041e0e91b::t_5d326820045651 264,283-284,408
+scripts/doc-budget.json
+  s_9c6ed041e0e91b::t_128bd633287b3b 26
+scripts/factory/checkRun.ts
+  s_9c6ed041e0e91b::t_af816cc704d9d3 1-55
+scripts/factory/factory.ts
+  s_9c6ed041e0e91b::t_3b61886c261854 36,92,547,1085-1087,1090
+scripts/factory/gate.core.ts
+  s_9c6ed041e0e91b::t_e74a8b93600d89 301-302
+scripts/factory/gate.ts
+  s_9c6ed041e0e91b::t_c55f28c1ce0573 36,54,103
+scripts/factory/github.ts
+  s_9c6ed041e0e91b::t_d81ce503ab4c40 22,24,193-207,209-211,215,219-232,401-404,418
+scripts/factory/queue.core.test.ts
+  s_9c6ed041e0e91b::t_699188bd94ea23 329-335
+scripts/factory/queue.core.ts
+  s_9c6ed041e0e91b::t_9cccb47fc16707 308-314,322,342
+scripts/factory/report.core.test.ts
+  s_9c6ed041e0e91b::t_eee62b789650f0 19
+scripts/factory/report.core.ts
+  s_9c6ed041e0e91b::t_2d1a82352e8d9c 61,129
+scripts/factory/report.ts
+  s_9c6ed041e0e91b::t_b59fe712b256ed 29,31,124-126,128,147-148
+scripts/factory/review.core.test.ts
+  s_9c6ed041e0e91b::t_ca0adbf3a2d7a0 37-44,50,202,343,345,347-348,354-364,371
+scripts/factory/review.core.ts
+  s_9c6ed041e0e91b::t_c05ba82abca2f5 58-59,320,366-368,421-424,427-430,437,441
+scripts/factory/review.test.ts
+  s_9c6ed041e0e91b::t_7865db953c22c5 35-37,78-83,87,104-113,115,119,158-166
+scripts/factory/review.ts
+  s_9c6ed041e0e91b::t_1f00d6571eb1a4 17,19,73,155-158
+scripts/factory/riskGate.core.test.ts
+  s_9c6ed041e0e91b::t_e8f0e5e269eb1d 4,7-10,12-17,35-36,101-105,110,111-121,208-327,329-330
+scripts/factory/riskGate.core.ts
+  s_9c6ed041e0e91b::t_a209cb6653e16c 7,13-15,20-25,35-38,52-58,60-69,72-80,91-102,105-114,122-155,162-181,263-267,271-272,282,306-308,322-325
+scripts/factory/riskGate.test.ts
+  s_9c6ed041e0e91b::t_5db0bf499267b4 1-139
+scripts/factory/riskGate.ts
+  s_9c6ed041e0e91b::t_0cbdd56b1ff04a 1-206
+scripts/factory/riskState.test.ts
+  s_9c6ed041e0e91b::t_eb1ffe2d23f72d 1-104,107-134
+scripts/factory/riskState.ts
+  s_9c6ed041e0e91b::t_53a3ba3014d27e 1-143,145-165,167-190,196
+scripts/factory/wake.core.ts
+  s_9c6ed041e0e91b::t_884cb9eab098fd 19
+scripts/factory/workflows.test.ts
+  s_9c6ed041e0e91b::t_ef9f11cdd58a25 51,79-87
+src/agent/changes/designChanges.ts
+  s_9c6ed041e0e91b::t_b6d7c748618d7f 42-49,557
+src/agent/tools/designBin.test.ts
+  s_9c6ed041e0e91b::t_69ca0968f35e6a 611-635
+src/core/storage/ShareService.test.ts
+  s_9c6ed041e0e91b::t_655af5d8dde639 975-991
+src/core/storage/ShareService.ts
+  s_9c6ed041e0e91b::t_2b0e97499d6207 28,31-36,59-66,68-69
+src/features/bin-designer/README.md
+  s_9c6ed041e0e91b::t_09eb9141a2b767 161,887
+  s_537211833f6b8a::t_6738434abd2864 40
+src/features/bin-designer/components/DesignerPage/useShareLoading.stored.test.ts
+  s_9c6ed041e0e91b::t_6d9e2035b7b4cf 1-249
+src/features/bin-designer/components/DesignerPage/useShareLoading.test.ts
+  s_9c6ed041e0e91b::t_b1e72d527184dc 13,28,37,45-46,59,70
+src/features/bin-designer/components/DesignerPage/useShareLoading.ts
+  s_9c6ed041e0e91b::t_86b8c90a08c385 4-5,9,12-15,19,22,28-49,63-67,69,73-75
+src/features/bin-designer/domain.test.ts
+  s_9c6ed041e0e91b::t_f0326e87061af2 41-56
+src/features/bin-designer/index.ts
+  s_9c6ed041e0e91b::t_365d9121114879 113
+src/features/bin-designer/utils/designRules.ts
+  s_9c6ed041e0e91b::t_4152c068163b60 17,20,86-101,419-420
+src/features/bin-designer/utils/openDesignLink.ts
+  s_9c6ed041e0e91b::t_615b122641637a 12,14,19-24,36,57-62,64-66,68-69,75,79-80,83,87,98,101,106-127,132-146
+src/features/bin-designer/utils/placedLabelPlates.ts
+  s_9c6ed041e0e91b::t_4d3d030cb84505 2,32-37,49
+src/features/bin-designer/utils/storableParams.actions.test.ts
+  s_9c6ed041e0e91b::t_68b35748222e7b 1-220
+src/features/bin-designer/utils/storableParams.test.ts
+  s_9c6ed041e0e91b::t_3abae74b2ea552 3,11,160-195
+src/features/bin-designer/utils/storableParams.ts
+  s_9c6ed041e0e91b::t_33e3f70f0c70ee 184-188
+src/features/bin-designer/utils/thumbnailRegenerator.test.ts
+  s_9c6ed041e0e91b::t_04c1596d2c4ed2 141-149
+src/features/bin-designer/utils/thumbnailRegenerator.ts
+  s_9c6ed041e0e91b::t_f53c052e9ded1b 18,71,74-75
+src/shared/hooks/useLabelPlateCounts.test.ts
+  s_9c6ed041e0e91b::t_5d65c068a39e96 95-106
+src/shared/hooks/useLabelPlateCounts.ts
+  s_9c6ed041e0e91b::t_9ae45b5da000fb 18,131
+src/shared/hooks/useLinkedDesignDividers.test.ts
+  s_9c6ed041e0e91b::t_7a38d8d7c4719b 2,20-21,112-123
+src/shared/hooks/useLinkedDesignDividers.ts
+  s_9c6ed041e0e91b::t_4b1bdaa701629d 21,62
+src/shared/hooks/useLinkedDesignMeshes.test.ts
+  s_9c6ed041e0e91b::t_83b59ee3a45459 36-37,570-597
+src/shared/hooks/useLinkedDesignMeshes.ts
+  s_9c6ed041e0e91b::t_3d81c76c593b8d 37,276-281,421
+src/shell/layoutExport/planLabelPlateExport.test.ts
+  s_9c6ed041e0e91b::t_b6375bd8ecbfe1 62-69
+src/features/bin-designer/hooks/useLabelPlateExport.test.ts
+  s_537211833f6b8a::t_a1c53e9ff1d604 1-3,6-8,11-14,108-154
+src/features/bin-designer/hooks/useLabelPlateExport.ts
+  s_537211833f6b8a::t_31f5f8a15e0631 25,75-79,95-105,109,125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3eccb1ecd1f5c792aaba4b2cae4198639a7e5798",
+  "prompts": {},
+  "sessions": {
+    "s_19e0a98654abb2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3d82c573-9ac1-4dc8-90ba-71489bf811e9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_2081e8468b72cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_537211833f6b8a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a5ae83f-87d2-458a-9d22-f2ba1d1fdb4d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_8bf48a4c137344": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73c23323-cb9c-47ef-9de2-fa9262ef105a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_8faf7eb14d9d7b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8a1037ca-eed1-411f-b357-a0bd00f45040",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_c1caa1584aa85c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "957996d5-7d00-489b-86c7-5e652a1fecb5",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
