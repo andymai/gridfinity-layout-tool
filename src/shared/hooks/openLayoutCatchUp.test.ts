@@ -5,6 +5,7 @@ import {
   noteOpenLayoutWrite,
   noteRoomLayout,
   noteStoredCopy,
+  queueLibraryWrite,
   readOpenLayout,
   saveOpenLayout,
   useLayoutConflictStore,
@@ -21,6 +22,7 @@ import {
   loadLayoutAsync,
   loadLibraryAsync,
   loadSnapshots,
+  renameLayoutEntry,
   restoreSnapshot,
   saveLayoutAsync,
   saveLayoutWithMetadata,
@@ -33,7 +35,12 @@ import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { binId, layoutId as toLayoutId } from '@/core/types';
 import type { Bin, Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { createTestBin, expectErr, expectOk, resetAllStores } from '@/test/testUtils';
-import { catchUpOpenLayout, queueCatchUp, resolveLayoutConflict } from './openLayoutCatchUp';
+import {
+  catchUpOpenLayout,
+  queueCatchUp,
+  resolveLayoutConflict,
+  saveAfterCatchUp,
+} from '@/shared/hooks/openLayoutCatchUp';
 import { useCrossTabSync } from './useCrossTabSync';
 import { layoutCommands } from '@/test/layoutCommands';
 
@@ -234,6 +241,120 @@ describe('catching up to another tab that saved the open layout', () => {
 
       expect(await queueCatchUp()).toBe('conflict');
       expect(useLayoutStore.getState().layout.name).toBe('Mine');
+    });
+  });
+
+  describe('when a rename is only in the list', () => {
+    const addCategory = (name: string): void => {
+      layoutCommands.addCategory({ name, color: '#123456' });
+    };
+    const categoryNames = (layout: Layout | null | undefined) =>
+      layout?.categories.map(({ name }) => name);
+
+    async function otherTabRenames(tab: OpenTab, name: string): Promise<void> {
+      const stored = await loadLibraryAsync();
+      if (!stored) throw new Error('no library in storage');
+      expectOk(await renameLayoutEntry(tab.id, name, stored));
+    }
+
+    it('shows the new name in a tab with no unsaved edits', async () => {
+      const tab = await openStored();
+      await otherTabRenames(tab, 'Renamed');
+
+      expect(await queueCatchUp()).toBe('reloaded');
+
+      expect(useLayoutStore.getState().layout.name).toBe('Renamed');
+      expect(isStoredCopy(readOpenLayout())).toBe(true);
+    });
+
+    it('saves the new name with an edit that was made before the tab read the list', async () => {
+      const tab = await openStored();
+      addCategory('Screws');
+      await otherTabRenames(tab, 'Renamed');
+
+      expectOk(
+        await queueLibraryWrite(() =>
+          saveAfterCatchUp(() =>
+            saveLayoutWithMetadata(
+              tab.id,
+              useLayoutStore.getState().layout,
+              useLibraryStore.getState().library
+            )
+          )
+        )
+      );
+
+      const stored = await loadLayoutAsync(tab.id);
+      expect(stored?.name).toBe('Renamed');
+      expect(categoryNames(stored)).toContain('Screws');
+      expect((await loadLibraryAsync())?.entries[0].name).toBe('Renamed');
+    });
+
+    it('follows a second rename, and an undo of the edit keeps the name', async () => {
+      const tab = await openStored();
+      addCategory('Screws');
+      await otherTabRenames(tab, 'Renamed');
+      await queueCatchUp();
+      await otherTabRenames(tab, 'Renamed again');
+
+      expect(await queueCatchUp()).toBe('adopted');
+      expect(useLayoutStore.getState().layout.name).toBe('Renamed again');
+
+      useHistoryStore.getState().undo();
+      const { layout } = useLayoutStore.getState();
+      expect(categoryNames(layout)).not.toContain('Screws');
+      expect(layout.name).toBe('Renamed again');
+    });
+
+    it('keeps an unsaved name of this tab', async () => {
+      const tab = await openStored();
+      layoutCommands.setName('Mine');
+      await otherTabRenames(tab, 'Renamed');
+
+      expect(await queueCatchUp()).toBe('adopted');
+      expect(useLayoutStore.getState().layout.name).toBe('Mine');
+    });
+
+    it('still writes the document when the list has the unsaved name already', async () => {
+      const tab = await openStored();
+      layoutCommands.setName('Renamed');
+      await otherTabRenames(tab, 'Renamed');
+
+      expect(await queueCatchUp()).toBe('adopted');
+      expectOk(await saveOpenLayout());
+
+      expect((await loadLayoutAsync(tab.id))?.name).toBe('Renamed');
+    });
+
+    it('takes the edit of the other tab with no question when that save has the new name', async () => {
+      const tab = await openStored();
+      layoutCommands.setName('Renamed');
+      await otherTabSaves(tab, (l) => ({
+        ...l,
+        name: 'Renamed',
+        bins: [binIn(l, 'theirs', 0)],
+      }));
+
+      expect(await queueCatchUp()).toBe('reloaded');
+
+      const { layout } = useLayoutStore.getState();
+      expect(layout.name).toBe('Renamed');
+      expect(layout.bins.map(({ id }) => id)).toEqual(['theirs']);
+      expect(useLayoutConflictStore.getState().layoutId).toBeNull();
+    });
+
+    it('opens the other copy with the new name when it wins a conflict', async () => {
+      const tab = await openStored();
+      addCategory('Screws');
+      await otherTabSaves(tab, (l) => ({ ...l, bins: [binIn(l, 'theirs', 0)] }));
+      await otherTabRenames(tab, 'Renamed');
+      expect(await queueCatchUp()).toBe('conflict');
+
+      expectOk(await resolveLayoutConflict('theirs', 'Kept aside'));
+
+      const { layout } = useLayoutStore.getState();
+      expect(layout.name).toBe('Renamed');
+      expect(layout.bins.map(({ id }) => id)).toEqual(['theirs']);
     });
   });
 
