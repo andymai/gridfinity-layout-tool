@@ -19,12 +19,15 @@ import { isOk } from '@/core/result';
 import { binId } from '@/core/types';
 import type { OverhangConfig } from '@/core/types';
 import { saveDesign, setActiveDesignId } from '@/features/bin-designer/storage/DesignerStorage';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { registerDesign } from '@/features/bin-designer/store/customBinRegistry';
 import { useLayoutStore } from '@/core/store/layout';
 import { useMutations } from '@/shared/contexts';
 import { claimDesignOrigin } from '@/core/store/designOrigin';
 import { defaultsForNewDesign, setPendingMeshCache } from '@/features/bin-designer/store/helpers';
 import { overhangForBin, paramsForBin } from '@/features/bin-designer/utils/paramsForBin';
+import { isStorable } from '@/features/bin-designer/utils/storableParams';
 import { explicitBinOverhang, resolveBinOverhang } from '@/shared/utils/drawerMargin';
 import { noteLentMargin } from '@/shared/utils/marginLedger';
 
@@ -42,10 +45,7 @@ interface CreateFromBinParams {
   fractionalEdgeY?: 'start' | 'end';
 }
 
-/**
- * Parse and validate URL parameters for creating a design from a bin.
- * Returns null if params are missing or invalid.
- */
+/** The design that a `createFrom=bin` address asks for, or null when a parameter is absent. */
 function parseCreateFromBinParams(): CreateFromBinParams | null {
   const urlParams = new URLSearchParams(window.location.search);
 
@@ -69,18 +69,6 @@ function parseCreateFromBinParams(): CreateFromBinParams | null {
   const depth = parseFloat(depthStr);
   const height = parseFloat(heightStr);
 
-  // Validate numeric values
-  if (
-    Number.isNaN(width) ||
-    Number.isNaN(depth) ||
-    Number.isNaN(height) ||
-    width < 0.5 ||
-    depth < 0.5 ||
-    height < 1
-  ) {
-    return null;
-  }
-
   const parseEdge = (value: string | null): 'start' | 'end' | undefined =>
     value === 'start' || value === 'end' ? value : undefined;
 
@@ -94,6 +82,16 @@ function parseCreateFromBinParams(): CreateFromBinParams | null {
     fractionalEdgeX: parseEdge(urlParams.get('fractionalEdgeX')),
     fractionalEdgeY: parseEdge(urlParams.get('fractionalEdgeY')),
   };
+}
+
+const isDesignerSize = ({ width, depth, height }: CreateFromBinParams): boolean =>
+  height >= DESIGNER_CONSTRAINTS.MIN_SPACER_HEIGHT &&
+  isStorable({ ...DEFAULT_BIN_PARAMS, width, depth, height });
+
+/** Whether `useCreateFromBin` opens a design for this address. If not, the start is a normal one. */
+export function opensDesignFromBin(): boolean {
+  const asked = parseCreateFromBinParams();
+  return asked !== null && isDesignerSize(asked);
 }
 
 /**
@@ -133,6 +131,11 @@ export function useCreateFromBin(): void {
     url.searchParams.delete('fractionalEdgeX');
     url.searchParams.delete('fractionalEdgeY');
     window.history.replaceState({}, '', url.pathname + url.search);
+
+    if (!isDesignerSize(urlParams)) {
+      addToast({ message: t('binDesigner.designCreateFailed'), type: 'error', duration: 5000 });
+      return;
+    }
 
     // Signal useDesignerInit to skip initialization
     // We set pendingBinLink temporarily to prevent race conditions
