@@ -1,0 +1,75 @@
+apps/docs/printing/file-formats.md
+  s_9c6ed041e0e91b::t_0a611dd40eb5cd 90-91
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_9c6ed041e0e91b::t_9a1a6c8a9ab09d 38-39,117-118,164,168-189,351,354
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_2081e8468b72cd::t_ba3c8f953f96d0 48,128-129,441-445,461,532-537,539-546
+src/features/bin-designer/hooks/useExport.test.ts
+  s_9c6ed041e0e91b::t_9b73fb4d78214e 11,15,19,1133-1229
+src/features/bin-designer/hooks/useExport.ts
+  s_9c6ed041e0e91b::t_1f57cbf4cb661a 39,96-97,125,136-139,186-190,379-410,454-456,460,524-525,564,586,620-622,625,666,711,732,774-775
+src/features/generation/worker/generators/__kernel-tests__/exportIntegrityRunner.ts
+  s_9c6ed041e0e91b::t_b695b1a8aa1bce 35,327-331
+src/i18n/locales/cs.json
+  s_9c6ed041e0e91b::t_f52fcb05a8976a 1537,4055
+src/i18n/locales/de.json
+  s_9c6ed041e0e91b::t_1fbbf2efa767e1 1504,3957
+src/i18n/locales/en.ts
+  s_9c6ed041e0e91b::t_34644457ebcb3a 2267,3780-3781
+src/i18n/locales/es.json
+  s_9c6ed041e0e91b::t_1fccf61c5e7ab4 1504,3957
+src/i18n/locales/fr.json
+  s_9c6ed041e0e91b::t_df33ae10250409 1504,3957
+src/i18n/locales/it.json
+  s_9c6ed041e0e91b::t_ea425f0febff97 1504,3957
+src/i18n/locales/ja.json
+  s_9c6ed041e0e91b::t_63d8a98e714556 1471,3859
+src/i18n/locales/ka.json
+  s_9c6ed041e0e91b::t_725ce9b36287ba 1830,3029
+src/i18n/locales/ko.json
+  s_9c6ed041e0e91b::t_1eecad1f061395 1471,3859
+src/i18n/locales/nb.json
+  s_9c6ed041e0e91b::t_056eefe1fa9767 1504,3957
+src/i18n/locales/nl.json
+  s_9c6ed041e0e91b::t_17e58a4da99008 1504,3957
+src/i18n/locales/pl.json
+  s_9c6ed041e0e91b::t_993c14ddd82c7e 1570,4153
+src/i18n/locales/pt-BR.json
+  s_9c6ed041e0e91b::t_f4b509e95a092f 1504,3957
+src/i18n/locales/sv.json
+  s_9c6ed041e0e91b::t_2a1ebb698cad5e 1504,3957
+src/i18n/locales/uk.json
+  s_9c6ed041e0e91b::t_a7e7d8426210e6 1570,4153
+src/i18n/locales/zh-CN.json
+  s_9c6ed041e0e91b::t_ccca173aac5cde 1471,3859
+src/shared/generation/meshFault.test.ts
+  s_9c6ed041e0e91b::t_7904314b18386c 1-51
+src/shared/generation/meshFault.ts
+  s_9c6ed041e0e91b::t_bf95d8cc1b3469 1-63
+src/test/meshFixtures.ts
+  s_9c6ed041e0e91b::t_de953fb6ef1f8c 3,29-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "64229229869bb1ae9cce3723f156c8636129062d",
+  "prompts": {},
+  "sessions": {
+    "s_2081e8468b72cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
