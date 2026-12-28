@@ -3,6 +3,7 @@ import {
   DEFAULT_SPLIT_CONNECTOR_CONFIG,
 } from '@/features/bin-designer/constants/defaults';
 import { isObj } from '@/features/bin-designer/constants/paramMigrationHelpers';
+import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/features/bin-designer/types/text';
 
 const isPlainObject = (raw: unknown): raw is Record<string, unknown> =>
   isObj(raw) && !Array.isArray(raw);
@@ -35,6 +36,19 @@ export function withoutWrongTypes<T>(raw: T, defaults: unknown, kinds: unknown):
 const settings = (keys: string, sample: unknown = true): Record<string, unknown> =>
   Object.fromEntries(keys.split(' ').map((key) => [key, sample]));
 
+const TEXT_STYLE = { ...DEFAULT_TEXT_STYLE_DEFAULTS, sizeMode: true, fontSizeOverride: 0 };
+
+const CUTOUT_NUMBERS = { x: 0, y: 0, width: 20, depth: 20, cutDepth: 5 };
+
+const CUTOUT = {
+  ...settings('scoopRadiusW scoopRadiusD zIndex sides taper clearance chamferWidth leanDeg', 0),
+  ...settings('textAngle labelPlateWidthU', 0),
+  ...settings('name depthMode groupOp scoopEdges locked hidden path array engraveLabel'),
+  ...settings('textSide textAnchor color colorScope labelMode labelIcon meshId libraryItemId'),
+  textOffset: settings('x y', 0),
+  textStyle: TEXT_STYLE,
+};
+
 const TAPER = { profile: 'chamfer', bandHeight: 0, left: 0, right: 0, front: 0, back: 0 };
 
 const DEFAULTS = { ...DEFAULT_BIN_PARAMS, splitConnectors: DEFAULT_SPLIT_CONNECTOR_CONFIG };
@@ -63,6 +77,7 @@ const SAMPLES = {
   label: {
     ...settings('mode lip socketStyle removalHole followsExtraWallHeight span rowTexts'),
     ...settings('lipHeight plateFitOffset height', 0),
+    textStyle: TEXT_STYLE,
   },
   walls: settings('front back left right interior', settings('widthMm depthMm', 0)),
   handles: settings('front back left right', settings('width height cornerRadius', 0)),
@@ -75,6 +90,21 @@ const SAMPLES = {
   },
 };
 
+const isPoint = (raw: unknown): boolean =>
+  isObj(raw) && typeof raw.x === 'number' && typeof raw.y === 'number';
+
+const isGrid = (raw: unknown): boolean =>
+  isObj(raw) &&
+  typeof raw.cols === 'number' &&
+  typeof raw.rows === 'number' &&
+  Array.isArray(raw.cells);
+
+function dropUnless(isWhole: (raw: unknown) => boolean, holder: unknown, key: string): unknown {
+  if (!isObj(holder) || holder[key] === undefined || isWhole(holder[key])) return holder;
+  const { [key]: _broken, ...rest } = holder;
+  return rest;
+}
+
 const change = (holder: unknown, key: string, to: (raw: unknown) => unknown): unknown =>
   isObj(holder) && holder[key] !== undefined ? { ...holder, [key]: to(holder[key]) } : holder;
 
@@ -84,6 +114,17 @@ function filled(raw: unknown, required: object): unknown {
   return { ...raw, ...Object.fromEntries(lost) };
 }
 
+const importedStyle = (raw: unknown): unknown => dropUnless(isPoint, raw, 'offset');
+
+function importedCutout(raw: unknown): unknown {
+  if (!isObj(raw)) return raw;
+  const whole = filled(withoutWrongTypes(raw, CUTOUT_NUMBERS, CUTOUT), CUTOUT_NUMBERS);
+  return dropUnless(isPoint, change(whole, 'textStyle', importedStyle), 'textOffset');
+}
+
+const importedCutouts = (raw: unknown): unknown =>
+  Array.isArray(raw) ? raw.map(importedCutout) : raw;
+
 /**
  * Drops each `null` and each text that a setting cannot take, so that
  * `migrateParams` reads the setting as absent. For a file only: a newer version
@@ -91,7 +132,11 @@ function filled(raw: unknown, required: object): unknown {
  * setting that this version does not know stays as it is here too.
  */
 export function withImportedTypes(params: object): object {
-  const known = withoutWrongTypes(params, DEFAULTS, SAMPLES);
-  const withTaper = (sides: unknown) => change(sides, 'taper', (raw) => filled(raw, TAPER));
-  return change(known, 'overhang', withTaper) as object;
+  let next = dropUnless(isGrid, withoutWrongTypes(params, DEFAULTS, SAMPLES), 'cellMask');
+  next = change(next, 'slotConfig', (slots) => dropUnless(isGrid, slots, 'customGrid'));
+  next = change(next, 'label', (label) => change(label, 'textStyle', importedStyle));
+  next = change(next, 'overhang', (sides) => change(sides, 'taper', (raw) => filled(raw, TAPER)));
+  next = change(next, 'lid', (lid) => change(lid, 'cutouts', importedCutouts));
+  next = change(change(next, 'cutouts', importedCutouts), 'raisedShapes', importedCutouts);
+  return next as object;
 }

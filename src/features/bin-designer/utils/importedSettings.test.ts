@@ -17,6 +17,8 @@ const example = JSON.parse(
   readFileSync(join(process.cwd(), 'docs/schemas/examples/bin-design-full.json'), 'utf8')
 ) as { params: Json };
 
+const POCKET = { id: 'a', shape: 'rectangle', x: 1, y: 2, width: 10, depth: 12, cutDepth: 4 };
+
 function load(changes: Json): Json {
   const params = { ...example.params, ...changes };
   const { design } = parseDesignJSON(JSON.stringify({ ...example, params }), t);
@@ -37,7 +39,13 @@ function withNull(path: readonly string[], changes: Json): Json {
 
 describe('withImportedTypes', () => {
   it('leaves a valid design as it is', () => {
-    const { params } = example;
+    const textStyle = { sizeMode: 'fixed', fixedSize: 5, offset: { x: 1, y: 2 } };
+    const params = {
+      ...example.params,
+      label: { ...(example.params.label as Json), textStyle },
+      cutouts: [{ ...POCKET, groupId: null, textStyle, textOffset: { x: 1, y: 2 } }],
+      cellMask: { cols: 2, rows: 1, cells: [1, 0] },
+    };
     expect(JSON.stringify(withImportedTypes(params))).toBe(JSON.stringify(params));
   });
 
@@ -47,10 +55,12 @@ describe('withImportedTypes', () => {
       ...example.params,
       next,
       base: { ...(example.params.base as Json), next: null },
+      cutouts: [{ ...POCKET, next }],
     };
     const loaded = load(params);
     expect(loaded.next).toEqual(next);
     expect((loaded.base as Json).next).toBeNull();
+    expect((loaded.cutouts as Json[])[0].next).toEqual(next);
   });
 
   it('leaves no null in a setting of the schema that does not permit it', () => {
@@ -72,9 +82,43 @@ describe('withImportedTypes', () => {
         return kept === true ? [at] : [];
       })
     );
-    // The import does not check a text style or the inside of a custom grid.
-    const unchecked = ['label.textStyle', 'slotConfig.customGrid.'];
-    expect(found.filter((at) => !unchecked.some((path) => at.startsWith(path)))).toEqual([]);
+    expect(found).toEqual([]);
+  });
+
+  it.each([null, 'abc'])('gives a cutout number of %j a usable value', (value) => {
+    for (const key of ['x', 'y', 'width', 'depth', 'cutDepth'] as const) {
+      const cutouts = [{ ...POCKET, [key]: value }];
+      const loaded = load({ cutouts, lid: { ...(example.params.lid as Json), cutouts } });
+      const lists = [loaded.cutouts, (loaded.lid as Json).cutouts] as Json[][];
+      for (const [cutout] of lists) {
+        expect(cutout[key]).toEqual(expect.any(Number));
+        expect(cutout).toMatchObject({ ...POCKET, [key]: cutout[key] });
+      }
+    }
+  });
+
+  it('leaves no null in a cutout setting that does not permit it', () => {
+    const optional = BIN_SCHEMA_KEYS.Cutout.filter(
+      (key) => !['id', 'shape', 'knife'].includes(key)
+    );
+    const kept = optional.filter((key) => {
+      const [cutout] = load({ cutouts: [{ ...POCKET, [key]: null }] }).cutouts as Json[];
+      return cutout[key] === null;
+    });
+    expect(kept).toEqual(['groupId']);
+  });
+
+  it('drops a text in each optional number of a cutout', () => {
+    const numbers = [
+      ...['scoopRadiusW', 'scoopRadiusD', 'zIndex', 'sides', 'taper', 'clearance'],
+      ...['chamferWidth', 'leanDeg', 'textAngle', 'labelPlateWidthU'],
+    ];
+    const texts = Object.fromEntries(numbers.map((key) => [key, 'abc']));
+    const cutouts = [{ ...POCKET, ...texts }];
+    const loaded = load({ cutouts, raisedShapes: cutouts });
+    for (const [cutout] of [loaded.cutouts, loaded.raisedShapes] as Json[][]) {
+      expect(Object.values(cutout)).not.toContain('abc');
+    }
   });
 
   it.each([null, 'abc'])('drops a label size of %j', (value) => {
@@ -97,6 +141,29 @@ describe('withImportedTypes', () => {
     const loaded = load({ walls, handles: { ...(example.params.handles as Json), ...sides } });
     expect(JSON.stringify([loaded.walls, loaded.handles])).not.toContain('abc');
     expect((loaded.walls as Json).interior).toMatchObject({ widthMm: null });
+  });
+
+  it('drops a half text offset and keeps the rest of the style', () => {
+    const textStyle = { depth: 'abc', margin: 2, offset: { x: 3, y: null } };
+    const label = { ...(example.params.label as Json), textStyle };
+    const loaded = load({ label, cutouts: [{ ...POCKET, textStyle, textOffset: { x: 3 } }] });
+    expect((loaded.label as Json).textStyle).toEqual({ margin: 2 });
+    const [cutout] = loaded.cutouts as Json[];
+    expect(cutout.textStyle).toEqual({ margin: 2 });
+    expect(cutout).not.toHaveProperty('textOffset');
+  });
+
+  it.each([{ cols: 6, rows: 4, cells: null }, { cols: null, rows: 1, cells: [1] }, 'abc'])(
+    'drops the custom shape %j',
+    (cellMask) => {
+      expect(load({ cellMask })).not.toHaveProperty('cellMask');
+    }
+  );
+
+  it('drops a custom slot grid with no cells', () => {
+    const customGrid = { cols: 2, rows: 1, cells: null };
+    const slotConfig = { ...(example.params.slotConfig as Json), customGrid };
+    expect(load({ slotConfig }).slotConfig).not.toHaveProperty('customGrid');
   });
 
   it('drops a wall draft that is text', () => {
