@@ -466,6 +466,26 @@ describe('storage-library', () => {
       expect(localStorage.getItem(LIBRARY_STORAGE_KEY)).toBeNull();
     });
 
+    it('removes the index from localStorage when the database already holds the same one', async () => {
+      const library = createTestLibrary(1);
+      saveLayoutSync(library.entries[0].id, createTestLayout('Layout 1'));
+      await indexedDBBackend.saveLibraryIndex({ ...library, listId: 'moved-before' });
+      localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(library));
+      closeDatabase();
+      resetStorageBackendCache();
+      const open = vi.spyOn(indexedDB, 'open');
+      for (let i = 0; i < 2; i++) {
+        open.mockImplementationOnce(() => {
+          throw new Error('Internal error opening backing store');
+        });
+      }
+
+      await initializeLayoutLibrary();
+
+      expect(await indexedDBBackend.loadLibraryIndex()).toMatchObject({ listId: 'moved-before' });
+      expect(localStorage.getItem(LIBRARY_STORAGE_KEY)).toBeNull();
+    });
+
     it('migrates from legacy storage over a stored index with no entries', async () => {
       const empty = { ...createTestLibrary(1), entries: [] };
       await indexedDBBackend.saveLibraryIndex(empty);

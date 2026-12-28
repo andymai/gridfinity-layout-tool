@@ -393,7 +393,8 @@ async function migrateLocalLibrary(local: LayoutLibrary): Promise<LayoutLibrary 
   const moved: LayoutLibrary = { ...local, listId: generateLayoutId() };
   const written = await updateStoredLibrary((stored) => stored ?? moved);
   if (isErr(written)) return null;
-  if (written.value.listId === moved.listId) {
+  const contentOf = (library: LayoutLibrary): string => JSON.stringify({ ...library, listId: '' });
+  if (contentOf(written.value) === contentOf(moved)) {
     try {
       window.localStorage.removeItem(LIBRARY_STORAGE_KEY);
     } catch {
