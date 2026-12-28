@@ -105,6 +105,7 @@ export function Staging({ tabs }: StagingProps = {}) {
   const [containerWidth, setContainerWidth] = useState<number | null>(null);
 
   const stagingBins = useMemo(() => getStagingBins(layout.bins), [layout.bins]);
+  const hasBins = stagingBins.length > 0;
 
   // Observe container width for responsive stash (desktop fills available space)
   useEffect(() => {
@@ -118,18 +119,19 @@ export function Staging({ tabs }: StagingProps = {}) {
 
     observer.observe(container);
     return () => observer.disconnect();
-  }, []);
+  }, [hasBins]);
 
   const cellSize = Math.round(BASE_CELL_SIZE * zoom);
   const gap = 1;
   const padding = 32; // px-4 = 16px each side
   const drawerWidth = layout.drawer.width;
+  const widestBin = stagingBins.reduce((widest, bin) => Math.max(widest, bin.width), 0);
 
   // Calculate how many columns fit in the container (responsive width)
   const availableCols = containerWidth
     ? Math.floor((containerWidth - padding - gap) / (cellSize + gap))
     : drawerWidth;
-  const gridWidth = Math.max(drawerWidth, availableCols);
+  const gridWidth = Math.max(drawerWidth, availableCols, widestBin);
   const integerWidth = Math.floor(gridWidth);
   const hasFractionalWidth = gridWidth % 1 !== 0;
   const fractionalWidthPart = gridWidth - integerWidth;
@@ -392,7 +394,6 @@ export function Staging({ tabs }: StagingProps = {}) {
 
   // --- Render ---
 
-  const hasBins = stagingBins.length > 0;
   if (!hasBins && !showAsDropTarget && tabs !== undefined) {
     return (
       <div
