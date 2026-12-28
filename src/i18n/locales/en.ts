@@ -630,6 +630,8 @@ const en: Record<string, string> = {
     '{count} holder designs failed to export and were left out of the archive.',
   'layoutExport.binsCrashed': 'Left out of the ZIP because the 3D engine crashed: {names}.',
   'layoutExport.moreDesigns': '+{count} more',
+  'layoutExport.meshFault':
+    'The shape of these designs has a fault, so their files can print wrong: {names}. Change the designs, or download the ZIP anyway: a slicer can repair a small gap.',
   'layoutExport.nothingCrashed': 'Nothing could be exported because the 3D engine crashed.',
   'layoutExport.baseplateOnly': 'Exported the baseplate only — no bin designs could be loaded.',
   'layoutExport.baseplateOnlyFailed': 'Exported the baseplate only.',
@@ -2682,6 +2684,8 @@ const en: Record<string, string> = {
   'binDesigner.plates.downloadFormat': 'Download label plates ({format})',
   'binDesigner.plates.exportComplete': 'Label plates exported',
   'binDesigner.plates.exportFailed': 'Label plate export failed',
+  'binDesigner.plates.meshFault':
+    'The shape of a label plate has a fault, so the file can print wrong. The text or the icon of the plate can be the cause. Change the label, or download the file anyway: a slicer can repair a small gap.',
   'binDesigner.plates.dialogTitle': 'Export label plates',
   'binDesigner.plates.dialogDescription':
     'One printable file with a plate for each socket, carrying its compartment label text. Text depth snaps to whole layers, so a single filament swap prints two-color labels.',

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { ok } from '@/core/result';
 import { designId, gridUnits } from '@/core/types';
 import type { Bin } from '@/core/types';
@@ -59,15 +59,7 @@ import { BaseplateBedOverageError } from '@/features/baseplate/utils/buildBasepl
 import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
 import { useToastStore } from '@/core/store/toast';
 import type { ThreeMFObject } from '@/shared/generation/export';
-
-function oneTriangleStl(): ArrayBuffer {
-  const buf = new ArrayBuffer(84 + 50);
-  const view = new DataView(buf);
-  view.setUint32(80, 1, true);
-  const coords = [0, 0, 0, 10, 0, 0, 0, 10, 0];
-  coords.forEach((c, i) => view.setFloat32(84 + 12 + i * 4, c, true));
-  return buf;
-}
+import { boxStl } from '@/test/meshFixtures';
 
 function design(id: string, name: string, params: Partial<typeof DEFAULT_BIN_PARAMS> = {}) {
   return ok({
@@ -474,7 +466,7 @@ describe('useLayoutExport', () => {
       )
     );
     h.bridge.exportBin.mockResolvedValue({
-      data: oneTriangleStl(),
+      data: boxStl(),
       fileName: 'x',
       format: 'stl',
       faceGroups: [{ tag: 0, start: 0, count: 1 }],
@@ -515,8 +507,8 @@ describe('useLayoutExport', () => {
     const socket = [{ tag: 3, start: 0, count: 3 }];
     h.bridge.exportSplitBin.mockResolvedValue({
       pieces: [
-        { data: oneTriangleStl(), label: 'A1', col: 1, row: 1, faceGroups: socket },
-        { data: oneTriangleStl(), label: 'B1', col: 2, row: 1, faceGroups: socket },
+        { data: boxStl(), label: 'A1', col: 1, row: 1, faceGroups: socket },
+        { data: boxStl(), label: 'B1', col: 2, row: 1, faceGroups: socket },
       ],
     });
     h.buildLayoutProjectFile.mockResolvedValue(null);
@@ -547,5 +539,65 @@ describe('useLayoutExport', () => {
     expect(h.bridgeRelease).not.toHaveBeenCalled();
     expect(h.poolRelease).not.toHaveBeenCalled();
     expect(h.triggerDownload).not.toHaveBeenCalled();
+  });
+
+  it('holds back the ZIP, names each design with a fault, and downloads it when accepted', async () => {
+    h.loadDesign.mockImplementation((id: string) =>
+      Promise.resolve(design(id, id, { width: id === 'd2' ? 2 : 1 }))
+    );
+    h.bridge.exportBin.mockImplementation(async ({ width }: { width: number }) => ({
+      data: boxStl({ open: width !== 2 }),
+      fileName: 'x',
+      format: 'stl',
+    }));
+    const bins = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'].map((id, i) =>
+      createTestBin({ x: gridUnits(i), linkedDesignId: designId(id) })
+    );
+    useLayoutStore.setState({ layout: createTestLayout({ name: 'L', bins }) });
+    const { result } = renderHook(() => useLayoutExport());
+    const download = (acceptFaults?: boolean) =>
+      act(() => result.current.exportLayout('stl', 'z', CONFIG, acceptFaults));
+
+    expect(await download()).toBe('meshFault');
+    expect(result.current.faultyDesigns).toBe('d1, d3, d4, d5, d6, d7');
+    expect(h.triggerDownload).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toasts).toEqual([]);
+
+    expect(await download(true)).toBe('delivered');
+    expect(result.current.faultyDesigns).toBeNull();
+    expect(h.triggerDownload).toHaveBeenCalledTimes(1);
+
+    expect(await download()).toBe('meshFault');
+    act(() => useLayoutStore.setState({ layout: createTestLayout({ name: 'L', bins }) }));
+    expect(result.current.faultyDesigns).toBeNull();
+  });
+
+  it('names the designs in a message when the layout changed during the export', async () => {
+    h.bridge.exportBin.mockImplementation(async () => {
+      useLayoutStore.setState(({ layout }) => ({ layout: { ...layout } }));
+      return { data: boxStl({ open: true }), fileName: 'x', format: 'stl' };
+    });
+    const { result } = renderHook(() => useLayoutExport());
+
+    expect(await act(() => result.current.exportLayout('stl', 'z', CONFIG))).toBe('meshFault');
+    expect(result.current.faultyDesigns).toBeNull();
+    expect(useToastStore.getState().toasts).toEqual([
+      expect.objectContaining({ message: expect.stringMatching(/has a fault.*: Box, Tray\. /) }),
+    ]);
+  });
+
+  it('tests a design that changed after the warning', async () => {
+    h.bridge.exportBin.mockResolvedValue({ data: boxStl({ open: true }), format: 'stl' });
+    const { result } = renderHook(() => useLayoutExport());
+    const download = (accept: boolean) =>
+      act(() => result.current.exportLayout('stl', 'z', CONFIG, accept));
+    expect(await download(false)).toBe('meshFault');
+
+    h.loadDesign.mockImplementation(async (id: string) =>
+      ok({ ...design(id, `New ${id}`).value, updatedAt: '2026-01-02T00:00:00Z' })
+    );
+    expect(await download(true)).toBe('meshFault');
+    expect(result.current.faultyDesigns).toBe('New d1, New d2');
+    expect(await download(true)).toBe('delivered');
   });
 });
