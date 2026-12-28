@@ -27,6 +27,7 @@ import type { AskCommand } from '@/agent/contract/commands';
 import type { FeedbackDetail } from '@/agent/contract/feedback';
 import {
   STREAM_NOTICES,
+  compactFailure,
   dropLoading,
   dropRequest,
   errorNotice,
@@ -176,7 +177,7 @@ export function createSession(host: SessionHost): Session {
         return 'ended';
       }
       const next = response.ok ? condensedOf(body) : null;
-      if (next === null) return state.resting ? 'ended' : 'failed';
+      if (next === null) return state.resting ? 'ended' : compactFailure(body);
       const lost = (body as { dropped?: unknown }).dropped;
       if (typeof lost === 'number' && lost > 0) host.dropped?.(lost);
       moveEarlier(state, before.turns.length - next.turns.length);

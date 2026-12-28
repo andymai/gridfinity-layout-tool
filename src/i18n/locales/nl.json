@@ -6362,6 +6362,7 @@
   "askAi.command.compactArgs": "[onderwerp]",
   "askAi.command.compactNothing": "Er is nog niets om samen te vatten.",
   "askAi.command.compactFailed": "Ask AI kon deze chat niet samenvatten. Controleer of je online bent en probeer het opnieuw.",
+  "askAi.command.compactServerFailed": "Ask AI kon deze chat niet samenvatten. Probeer het opnieuw.",
   "askAi.command.history": "Je opgeslagen chats tonen",
   "askAi.command.historyNothing": "Er zijn nog geen opgeslagen chats.",
   "askAi.history.title": "Je chats",

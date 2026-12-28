@@ -6362,6 +6362,7 @@
   "askAi.command.compactArgs": "[Schwerpunkt]",
   "askAi.command.compactNothing": "Es gibt noch nichts zusammenzufassen.",
   "askAi.command.compactFailed": "Ask AI konnte diesen Chat nicht zusammenfassen. Prüfe, ob du online bist, und versuche es erneut.",
+  "askAi.command.compactServerFailed": "Ask AI konnte diesen Chat nicht zusammenfassen. Versuche es erneut.",
   "askAi.command.history": "Gespeicherte Chats anzeigen",
   "askAi.command.historyNothing": "Es gibt noch keine gespeicherten Chats.",
   "askAi.history.title": "Deine Chats",

@@ -1366,6 +1366,23 @@ describe('AskAiPanel', () => {
       expect(field).toHaveValue('');
     });
 
+    it('says that Ask AI is not available when the API refuses a compaction', async () => {
+      render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+      await chatOf(5);
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fetchMock.mockResolvedValueOnce(
+        new Response('{"code":"unavailable"}', {
+          status: 502,
+          headers: { 'content-type': 'application/json' },
+        })
+      );
+      fireEvent.change(field, { target: { value: '/compact the drawer size' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Ask AI is not available now. Try again later.'
+      );
+    });
+
     it('keeps what the reader typed during a compaction that fails', async () => {
       render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
       await chatOf(5);

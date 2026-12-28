@@ -7,6 +7,7 @@ import {
   askAi,
   canCompact,
   compact,
+  compactErrorText,
   newChat,
   noticeText,
   useAskAiHost,
@@ -166,6 +167,15 @@ describe('reads of the reader data', () => {
     if (current) await answerRequest(current, { reads: true });
     expect(askAi.exchanges[0]).toMatchObject({ status: 'error', request: null });
     expect(noticeText(askAi.exchanges[0]?.notice ?? null)).toContain('waited too long');
+  });
+
+  it('words a compaction that failed by its kind', () => {
+    expect(compactErrorText('failed')).toContain('Make sure that you are online');
+    expect(compactErrorText('unavailable')).toBe('Ask AI is not available now. Try again later.');
+    expect(compactErrorText('busy')).toBe('Ask AI is busy. Try again in a minute.');
+    expect(compactErrorText('serverFailed')).not.toContain('online');
+    expect(compactErrorText('done')).toBeNull();
+    expect(compactErrorText('ended')).toBeNull();
   });
 
   it('says that Ask AI is not available when the API refuses the call', async () => {

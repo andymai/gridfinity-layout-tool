@@ -1582,6 +1582,21 @@ describe('the chat size', () => {
     expect(session.canCompact()).toBe(true);
   });
 
+  it('gives the kind of a compaction that the server could not finish', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    const failure = (code: string): Response =>
+      new Response(JSON.stringify({ code }), {
+        status: 502,
+        headers: { 'content-type': 'application/json' },
+      });
+    fetchMock.mockResolvedValueOnce(failure('unavailable'));
+    expect(await session.compact()).toBe('unavailable');
+    fetchMock.mockResolvedValueOnce(failure('busy'));
+    expect(await session.compact()).toBe('busy');
+    fetchMock.mockResolvedValueOnce(failure('failed'));
+    expect(await session.compact()).toBe('serverFailed');
+  });
+
   it('ends a compaction with no failure when New chat comes during it', async () => {
     await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
     let answer: (response: Response) => void = () => undefined;

@@ -46,6 +46,18 @@ const NOTICES: Readonly<Record<NoticeCode, string>> = {
 export const noticeText = (code: NoticeCode | null): string | null =>
   code === null ? null : NOTICES[code];
 
+const COMPACT_ERRORS: Readonly<Record<CompactEnd, string | null>> = {
+  done: null,
+  none: null,
+  ended: null,
+  failed: 'Ask AI could not condense this chat. Make sure that you are online, then try again.',
+  busy: NOTICES.busy,
+  unavailable: NOTICES.unavailable,
+  serverFailed: 'Ask AI could not condense this chat. Try again.',
+};
+
+export const compactErrorText = (end: CompactEnd): string | null => COMPACT_ERRORS[end];
+
 export const askAi = reactive({
   /** Below the dock width only: the full-screen view is showing. */
   open: false,

@@ -21,6 +21,7 @@ import type {
   CallResult,
   AskPhoto,
   AskedPart,
+  CompactEnd,
   Door,
   Exchange,
   NoticeCode,
@@ -113,6 +114,12 @@ export function errorNotice(status: number, code: unknown): NoticeCode {
   if ((status >= 400 && status < 500) || status === 503) return 'unavailable';
   if (status >= 500) return 'serverFailed';
   return 'failed';
+}
+
+export function compactFailure(body: unknown): CompactEnd {
+  const code = (body as { code?: unknown } | null)?.code;
+  if (code === 'busy' || code === 'unavailable') return code;
+  return code === 'failed' ? 'serverFailed' : 'failed';
 }
 
 /**

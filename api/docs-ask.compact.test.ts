@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHmac } from 'crypto';
+import Anthropic from '@anthropic-ai/sdk';
 import type { AskCommand } from './_lib/agent/index.js';
 import {
   checkChain,
@@ -554,5 +555,26 @@ describe('compaction in place', () => {
     mocks.writeSummary.mockRejectedValueOnce(new Error('overloaded'));
     expect((await compact({ turns })).statusCode).toBe(502);
     expect(mocks.releaseAskSpend).toHaveBeenCalled();
+  });
+
+  it('sends the kind of a summary call that the API refused, without its text', async () => {
+    const turns = chat(5);
+    const secret = 'Your credit balance is too low';
+    const refused = (status: number, type: string): Anthropic.APIError =>
+      Anthropic.APIError.generate(
+        status,
+        { type: 'error', error: { type, message: secret } },
+        undefined,
+        new Headers()
+      );
+    mocks.writeSummary.mockRejectedValueOnce(refused(400, 'invalid_request_error'));
+    const unavailable = await compact({ turns });
+    expect(unavailable.statusCode).toBe(502);
+    expect(unavailable.body).toMatchObject({ code: 'unavailable' });
+    expect(JSON.stringify(unavailable.body)).not.toContain(secret);
+    mocks.writeSummary.mockRejectedValueOnce(refused(529, 'overloaded_error'));
+    expect((await compact({ turns })).body).toMatchObject({ code: 'busy' });
+    mocks.writeSummary.mockRejectedValueOnce(new Error('broken'));
+    expect((await compact({ turns })).body).toMatchObject({ code: 'failed' });
   });
 });

@@ -6362,6 +6362,7 @@
   "askAi.command.compactArgs": "[sujet]",
   "askAi.command.compactNothing": "Il n'y a encore rien à résumer.",
   "askAi.command.compactFailed": "Ask AI n'a pas pu résumer cette discussion. Vérifiez que vous êtes en ligne, puis réessayez.",
+  "askAi.command.compactServerFailed": "Ask AI n'a pas pu résumer cette discussion. Réessayez.",
   "askAi.command.history": "Afficher vos discussions enregistrées",
   "askAi.command.historyNothing": "Il n'y a pas encore de discussion enregistrée.",
   "askAi.history.title": "Vos discussions",

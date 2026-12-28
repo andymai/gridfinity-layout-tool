@@ -4,7 +4,8 @@ import type { RoundBudget } from './agent.js';
 import { clientToolsFor } from './clientTools.js';
 import { KEEP_TURNS, compactTurn, withoutThinking } from './compact.js';
 import type { AskCorpus } from './corpus.js';
-import { failureDetail } from './failure.js';
+import { failureCode, failureDetail } from './failure.js';
+import type { FailureCode } from './failure.js';
 import {
   TURN_VERSION,
   rebuildMessages,
@@ -52,7 +53,8 @@ export type CondenseResult =
       readonly condensed: number;
       readonly generation: Generation;
     }
-  | { readonly ok: false; readonly reason: 'resting' | 'failed' };
+  | { readonly ok: false; readonly reason: 'resting' }
+  | { readonly ok: false; readonly reason: 'failed'; readonly code: FailureCode };
 
 /**
  * A kept turn now follows the summary. Its thinking was bound to the turns
@@ -152,7 +154,7 @@ export async function condenseChat(input: CondenseInput): Promise<CondenseResult
     logger.error('Docs ask compaction failed', {
       error: failureDetail(caught),
     });
-    return { ok: false, reason: 'failed' };
+    return { ok: false, reason: 'failed', code: failureCode(caught) };
   } finally {
     await input.budget.release();
   }

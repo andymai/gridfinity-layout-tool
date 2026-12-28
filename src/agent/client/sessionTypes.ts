@@ -270,7 +270,14 @@ export interface SessionHost {
  * restart or a resting server ended it, and the panel shows that by itself. `failed`: nothing
  * else tells the reader, so the panel must.
  */
-export type CompactEnd = 'done' | 'none' | 'ended' | 'failed';
+export type CompactEnd =
+  | 'done'
+  | 'none'
+  | 'ended'
+  | 'failed'
+  | 'busy'
+  | 'unavailable'
+  | 'serverFailed';
 
 export interface RequestAnswer {
   /** Allow: send the reads that the panel showed. */

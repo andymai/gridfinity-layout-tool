@@ -89,7 +89,9 @@ export async function handleCompact(
   });
   if (!result.ok) {
     if (result.reason === 'resting') return rests(res);
-    return sendError(res, 502, ErrorCode.SERVER_ERROR, 'Ask AI could not condense the chat.');
+    return res
+      .status(502)
+      .json({ error: 'Ask AI could not condense the chat.', code: result.code });
   }
   if (body.data.analytics) {
     sendCompactionTrace({

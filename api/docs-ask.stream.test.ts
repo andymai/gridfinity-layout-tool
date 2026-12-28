@@ -6,6 +6,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash, createHmac } from 'crypto';
+import Anthropic from '@anthropic-ai/sdk';
+import { logger } from './_lib/logger.js';
 import { EFFORT } from './_lib/docsAsk/agent.js';
 import type * as AgentModule from './_lib/docsAsk/agent.js';
 import type { AgentOptions, AgentResult } from './_lib/docsAsk/agent.js';
@@ -625,6 +627,42 @@ describe('docs-ask streaming', () => {
     const events = await ask();
     expect(events.map((e) => e.event)).toEqual(['start', 'error']);
     expect(events[1]?.data).toEqual({ code: 'failed' });
+  });
+
+  it('names a call that the API refused as not available, with no API text in the log or trace', async () => {
+    const secret = 'Your credit balance is too low';
+    const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    mocks.runAgent.mockRejectedValue(
+      Anthropic.APIError.generate(
+        400,
+        { type: 'error', error: { type: 'invalid_request_error', message: secret } },
+        undefined,
+        new Headers()
+      )
+    );
+    try {
+      const events = await ask(true);
+      expect(events.map((e) => e.event)).toEqual(['start', 'error']);
+      expect(events[1]?.data).toEqual({ code: 'unavailable' });
+      expect(JSON.stringify(events)).not.toContain(secret);
+      expect(JSON.stringify(logged.mock.calls)).not.toContain(secret);
+      expect(JSON.stringify(mocks.sendAskTrace.mock.calls)).not.toContain(secret);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it('names a call that the API refused as busy for an overload', async () => {
+    mocks.runAgent.mockRejectedValue(
+      Anthropic.APIError.generate(
+        529,
+        { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } },
+        undefined,
+        new Headers()
+      )
+    );
+    const events = await ask();
+    expect(events[1]?.data).toEqual({ code: 'busy' });
   });
 
   it('sends a trace with the pages read only when the reader allows analytics', async () => {

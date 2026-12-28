@@ -6772,6 +6772,7 @@
   "askAi.command.compactArgs": "[temat]",
   "askAi.command.compactNothing": "Nie ma jeszcze czego streszczać.",
   "askAi.command.compactFailed": "Ask AI nie mogło streścić tego czatu. Upewnij się, że masz połączenie, i spróbuj ponownie.",
+  "askAi.command.compactServerFailed": "Ask AI nie mogło streścić tego czatu. Spróbuj ponownie.",
   "askAi.command.history": "Pokaż zapisane czaty",
   "askAi.command.historyNothing": "Nie ma jeszcze zapisanych czatów.",
   "askAi.history.title": "Twoje czaty",

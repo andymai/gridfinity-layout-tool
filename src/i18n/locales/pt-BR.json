@@ -6362,6 +6362,7 @@
   "askAi.command.compactArgs": "[foco]",
   "askAi.command.compactNothing": "Ainda não há nada para resumir.",
   "askAi.command.compactFailed": "O Ask AI não conseguiu resumir esta conversa. Verifique se você está online e tente de novo.",
+  "askAi.command.compactServerFailed": "O Ask AI não conseguiu resumir esta conversa. Tente de novo.",
   "askAi.command.history": "Mostrar suas conversas salvas",
   "askAi.command.historyNothing": "Ainda não há conversas salvas.",
   "askAi.history.title": "Suas conversas",
