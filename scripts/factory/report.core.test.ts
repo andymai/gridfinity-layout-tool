@@ -7,6 +7,7 @@ import {
   tierOf,
   type ReportData,
 } from './report.core.ts';
+import type { ChangedFile } from './risk.core.ts';
 
 const NOW = new Date('2026-12-14T06:00:00Z');
 
@@ -27,28 +28,31 @@ function data(overrides: Partial<ReportData> = {}): ReportData {
   };
 }
 
+const files = (...paths: string[]): ChangedFile[] => paths.map((path) => ({ path, patch: '' }));
+
 describe('tierOf', () => {
   it('puts docs and tests in the dark tier', () => {
-    expect(tierOf(['src/features/baseplate/utils/stackMeshRotation.test.ts'])).toBe('dark');
-    expect(tierOf(['docs/guide.md', 'e2e/layout.spec.ts'])).toBe('dark');
+    expect(tierOf(files('src/features/baseplate/utils/stackMeshRotation.test.ts'))).toBe('dark');
+    expect(tierOf(files('docs/guide.md', 'e2e/layout.spec.ts'))).toBe('dark');
+    expect(tierOf(files('api/_lib/mcp/__snapshots__/tools.test.ts.snap'))).toBe('dark');
   });
 
   it('puts feature, shell, and design-system code in the lit tier', () => {
     expect(
-      tierOf(['src/features/grid-editor/useDrag.ts', 'src/features/grid-editor/useDrag.test.ts'])
+      tierOf(
+        files('src/features/grid-editor/useDrag.ts', 'src/features/grid-editor/useDrag.test.ts')
+      )
     ).toBe('lit');
-    expect(tierOf(['src/design-system/Button/Button.tsx'])).toBe('lit');
+    expect(tierOf(files('src/design-system/Button/Button.tsx'))).toBe('lit');
   });
 
-  it('puts a PR with any plan path in the lit + plan tier, tests and snapshots too', () => {
-    expect(tierOf(['src/features/grid-editor/a.ts', 'src/core/cqrs/registry.ts'])).toBe('litPlan');
-    expect(tierOf(['src/features/generation/worker/binGenerator.test.ts'])).toBe('litPlan');
-    expect(tierOf(['api/_lib/mcp/__snapshots__/tools.test.ts.snap'])).toBe('litPlan');
-    expect(tierOf(['scripts/doc-budget.json'])).toBe('litPlan');
+  it('puts a PR with any file of the risk list in the risky tier', () => {
+    expect(tierOf(files('src/features/grid-editor/a.ts', 'src/core/sync/engine.ts'))).toBe('risky');
+    expect(tierOf(files('scripts/factory/queue.core.ts', 'src/features/a.test.ts'))).toBe('risky');
   });
 
   it('puts other code in the other tier', () => {
-    expect(tierOf(['scripts/factory/queue.core.ts', 'src/features/a.test.ts'])).toBe('other');
+    expect(tierOf(files('scripts/doc-budget.json', 'src/features/a.test.ts'))).toBe('other');
   });
 });
 
@@ -111,7 +115,7 @@ describe('renderReport', () => {
         merged: [
           {
             number: 1,
-            files: ['src/a.test.ts'],
+            files: files('src/a.test.ts'),
             fixRounds: 0,
             handedOff: false,
             outsideCommit: true,
@@ -119,7 +123,7 @@ describe('renderReport', () => {
           },
           {
             number: 2,
-            files: ['src/features/x/y.ts'],
+            files: files('src/features/x/y.ts'),
             fixRounds: 1,
             handedOff: true,
             outsideCommit: false,

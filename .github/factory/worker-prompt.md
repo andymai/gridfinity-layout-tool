@@ -20,10 +20,16 @@ Your task is in .factory/brief.md: a GitHub issue and its comments from trusted 
     - Run `git diff main...HEAD -- 'src/*.ts' 'src/*.tsx' | rg "^\+.*(from |import |import\()'\.{1,2}/"` to list each relative import that you added under src, also a side-effect import and a dynamic import. Change each one to the `@/` path alias, as CLAUDE.md requires. `src/shared/utils` is the exception: there, import a file of the same folder as `./name`, also in a test.
     - Compare the diff with the rules in CLAUDE.md and with the checklist of each skill that you read.
     - Make sure that each test resets the state that it changes, and imports only public modules of other features. A test that changes a store calls resetAllStores() from @/test/testUtils in beforeEach.
+15. When all of step 14 is committed, get one review from a second Claude. Skip this step in a fix round (the brief starts with "Fix round").
+    - Run `git diff main...HEAD --output=.factory/change.diff`. The reviewer cannot run a command, so it reads the diff from this file.
+    - Call the Agent tool one time, with subagent_type "factory-reviewer", run_in_background false, and exactly this prompt: "Review the change on this branch." Do not add your reasons, a summary, or an opinion. The reviewer must judge the change from the brief, the diff, and the rules only.
+    - Each finding is a claim, and some are wrong. Open the code that the finding names, and follow its input step by step. Correct each finding that is right and in the scope of the brief. Leave a finding when the code shows that it is wrong, when the brief asks for what the finding calls a fault, when the fault was there before your change, or when the brief puts it out of scope.
+    - For each corrected fault in behavior, write a test that fails first, as in step 4. Then do step 6 and the two lists of step 14 again, and commit.
+    - Do not start a second review, and do not continue one with SendMessage. When the Agent tool gives an error, no answer, or a note that the reviewer stopped at its turn limit, go on without a review.
 
 End with exactly one result in .factory/result.json, also when you stop early. Write it before you end your turn:
 
-- {"status": "ready"} when the work is committed. Also write the PR body to .factory/pr-body.md, with the headings of .github/pull_request_template.md. If the issue title is not a conventional commit, add "title" with one. In a fix round (the brief starts with "Fix round"), .factory/pr-body.md is instead a short comment for the PR: for each finding, what you changed, or why you left it.
+- {"status": "ready"} when the work is committed. Also write the PR body to .factory/pr-body.md, with the headings of .github/pull_request_template.md. End it with the line "Review before this PR: <n> findings, <m> corrected." and one sentence with the reason for each finding of step 15 that you left. When step 15 gave no review, end it with "Review before this PR: none." and the error. If the issue title is not a conventional commit, add "title" with one. In a fix round (the brief starts with "Fix round"), .factory/pr-body.md is instead a short comment for the PR, with no line about a review: for each finding, what you changed, or why you left it.
 - {"status": "blocked", "question": "..."} when the brief leaves open a decision that the code, the docs, and a sensible default cannot settle. Ask one specific question.
 - {"status": "failed", "reason": "..."} when you cannot finish for another reason. Give the reason in one or two sentences.
 

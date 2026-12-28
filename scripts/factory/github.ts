@@ -10,6 +10,7 @@ import {
 import { errorFingerprint, intakeSource } from './intake.core.ts';
 import {
   LABEL,
+  RESTARTED,
   parseDependsOn,
   workedRounds,
   type FactoryConfig,
@@ -17,6 +18,7 @@ import {
   type IssueSummary,
   type ThreadComment,
 } from './queue.core.ts';
+import type { ChangedFile } from './risk.core.ts';
 import { TIMER_WORKFLOW, parseTimer, planWake, timerAt, type Timer } from './wake.core.ts';
 
 export function env(name: string): string {
@@ -156,7 +158,10 @@ export function labeledTimes(issue: number, label: string): string[] {
 }
 
 export const roundTimes = (item: number, label: string): string[] =>
-  workedRounds(labeledTimes(item, label), labeledTimes(item, LABEL.waiting));
+  workedRounds(labeledTimes(item, label), [
+    ...labeledTimes(item, LABEL.waiting),
+    ...labeledTimes(item, RESTARTED),
+  ]);
 
 export const countRounds = (item: number, label: string): number => roundTimes(item, label).length;
 
@@ -164,6 +169,14 @@ export function listReviews(pr: number): Review[] {
   return ghLines<Review>(
     `repos/${repo()}/pulls/${pr}/reviews?per_page=100`,
     '.[] | {id, author: (.user.login // ""), state, commitId: (.commit_id // ""), submittedAt: (.submitted_at // "")}'
+  );
+}
+
+/** A renamed file counts under its old path too, and one that only moved has an empty patch. */
+export function listFiles(pr: number): ChangedFile[] {
+  return ghLines<ChangedFile>(
+    `repos/${repo()}/pulls/${pr}/files?per_page=100`,
+    '.[] | (.patch // (if .changes == 0 then "" else null end)) as $patch | (.filename, (.previous_filename // empty)) | {path: ., patch: $patch}'
   );
 }
 
