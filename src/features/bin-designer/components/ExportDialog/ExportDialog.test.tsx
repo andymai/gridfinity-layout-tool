@@ -1339,12 +1339,16 @@ describe('ExportDialog', () => {
       );
     });
 
-    it('closes as before for a design that cannot go in a layout', async () => {
+    it('keeps the offer for later when the design cannot go in a layout', async () => {
       mockAddToLayout = { ...mockAddToLayout, placeable: false };
       render(<ExportDialog />);
       await click(/download stl/i);
-
       expect(isOpen()).toBe(false);
+
+      mockAddToLayout = { ...mockAddToLayout, placeable: true };
+      reopen();
+      await click(/download stl/i);
+      expect(screen.getByText(CARD)).toBeInTheDocument();
     });
 
     it('closes the window and places the bin under its own name', async () => {

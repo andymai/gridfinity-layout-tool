@@ -100,7 +100,7 @@ Not sure? Keep STL.
 Print this one bin before you print a drawer full. It tells you if the fit and your print settings are right, and a test print costs little.
 :::
 
-After the export, if your layout has no bins yet, the Export window shows <Ui k="binDesigner.exportBridge.action" />. Click it to open the layout editor with this bin, and choose its place in the drawer. The button shows one time, until you load the page again.
+After the export, if your layout has no bins yet, the Export window shows <Ui k="binDesigner.exportBridge.action" />. Click it to open the layout editor with this bin, and choose its place in the drawer. The button shows only one time. It does not show again until you load the page again.
 
 ## Next steps
 
