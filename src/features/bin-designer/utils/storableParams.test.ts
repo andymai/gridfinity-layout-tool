@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import designSchema from '../../../../public/schema/bin-design.schema.json';
 import { createValidators } from '../../../../scripts/schema/loadSchemas';
 import { createDefaultCutout } from '../components/panel/CutoutsSection/cutoutHelpers';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
@@ -7,6 +8,7 @@ import { migrateParams } from '../constants/paramMigration';
 import { EXAMPLE_DESIGNS } from '../data/examples';
 import { designStoreAdapter } from '../storage/designStoreAdapter';
 import type { BinParams } from '../types';
+import { isStorable } from './storableParams';
 
 type Json = Record<string, unknown>;
 type Path = readonly (string | number)[];
@@ -155,4 +157,40 @@ describe('a design that the app made', () => {
     const params = { ...DEFAULT_BIN_PARAMS, ...change };
     expect(await stored(params)).toEqual(migrateParams(sent(params) as Partial<BinParams>));
   });
+
+  it('keeps the units, the heights and the mesh files that only the app writes', () => {
+    const { data: _data, outlines: _outlines, ...facts } = MESH;
+    const params = {
+      ...DEFAULT_BIN_PARAMS,
+      height: 4.37,
+      gridUnitMm: 10,
+      heightUnitMm: 1.5,
+      meshAssets: { pliers: { ...facts, hash: 'a'.repeat(64), bytes: 900 } },
+    };
+    expect(isStorable(params)).toBe(true);
+    const badFile = { ...params.meshAssets.pliers, triangleCount: 'many' as unknown as number };
+    expect(isStorable({ ...params, meshAssets: { pliers: badFile } })).toBe(false);
+  });
+});
+
+it('knows each keyword of the schema, so that a new one gets a decision', () => {
+  const counted =
+    '$ref type const enum anyOf oneOf minimum exclusiveMinimum maximum maxLength maxItems pattern ' +
+    'items required propertyNames properties additionalProperties';
+  const notCounted =
+    'description default format x-constant multipleOf minLength minItems uniqueItems';
+  const found = new Set<string>();
+  const walk = (schema: unknown): void => {
+    if (typeof schema !== 'object' || schema === null) return;
+    for (const [keyword, rule] of Object.entries(schema)) {
+      found.add(keyword);
+      if (keyword === 'properties') Object.values(rule as Json).forEach(walk);
+      else if (/^(anyOf|oneOf|items|propertyNames|additionalProperties)$/.test(keyword)) {
+        [rule].flat().forEach(walk);
+      }
+    }
+  };
+  Object.values(designSchema.$defs).forEach(walk);
+  const known = `${counted} ${notCounted}`.split(' ');
+  expect([...found].filter((keyword) => !known.includes(keyword))).toEqual([]);
 });

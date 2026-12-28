@@ -33,7 +33,8 @@ import { placedBinExport } from '@/shared/utils/placedBinExport';
 
 let mockActiveKernel: KernelName = 'occt-wasm';
 
-vi.mock('@/features/bin-designer', () => ({
+vi.mock('@/features/bin-designer', async () => ({
+  ...(await vi.importActual('@/features/bin-designer/utils/storableParams')),
   loadDesign: vi.fn(),
   useCustomBins: vi.fn(() => []),
 }));
@@ -564,6 +565,34 @@ describe('useLinkedDesignMeshes', () => {
 
     rerender();
     expect(mockLoadDesign).toHaveBeenCalledTimes(1);
+  });
+
+  it('builds no mesh for a design with a setting of the wrong type', async () => {
+    mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+    mockLoadDesign.mockResolvedValue(ok(makeBinDesign({ wallThickness: 'abc' as never })));
+
+    const bins = [createTestBin({ id: B1, linkedDesignId: D1 })];
+    const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+
+    await waitFor(() => expect(mockLoadDesign).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(mockAcquire).not.toHaveBeenCalled();
+    expect(result.current.size).toBe(0);
+  });
+
+  it('builds a design with a setting missing, with that part complete', async () => {
+    const base = { ...DEFAULT_BIN_PARAMS.base, trayBottom: { attachment: 'friction' } as never };
+    mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+    mockLoadDesign.mockResolvedValue(ok(makeBinDesign({ base })));
+    const generateImmediate = vi.fn(async (_params: BinParams) => ({ mesh: makeMesh() }));
+    mockAcquire.mockResolvedValue({ generateImmediate } as never);
+
+    const bins = [createTestBin({ id: B1, linkedDesignId: D1 })];
+    const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+
+    await waitFor(() => expect(result.current.has(B1)).toBe(true));
+    const { trayBottom } = generateImmediate.mock.calls[0][0].base;
+    expect(trayBottom).toMatchObject({ attachment: 'friction', extraHeightMm: 0 });
   });
 
   it('releases the bridge when generation throws and caches the miss', async () => {
