@@ -155,7 +155,6 @@ export function SharedLayoutImporter() {
 
   const openAfterSave = useCallback(
     async (show: () => void): Promise<void> => {
-      // Another preview can open and get edits while the save waits. It then stays open.
       const leave = () =>
         leaveOpenLayout(() => {
           if (!previewEdited()) show();
@@ -163,7 +162,6 @@ export function SharedLayoutImporter() {
       const left = await withEditsDropped(async () => {
         const first = await leave();
         if (isOk(first) || first.error.code !== 'STORAGE_NEWER_COPY') return first;
-        // A move in another tab changes the entry only. The save goes through after a catch-up.
         await queueCatchUp().catch(() => undefined);
         return leave();
       });
