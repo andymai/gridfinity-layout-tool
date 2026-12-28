@@ -15,6 +15,7 @@ import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'no
 import { join } from 'node:path';
 import {
   LABEL,
+  RESTARTED,
   buildBrief,
   hasMaintainerReplyAfter,
   isAwaitingReply,
@@ -40,11 +41,9 @@ import {
   planFinish,
   settlePrOpen,
   RUNNER_NOTICE,
-  restartComment,
   resumeLabel,
   runnerNoticeDue,
   shouldAutoQueue,
-  startedAgain,
   startOfUtcDay,
   hasDeployMarker,
   protectedPaths,
@@ -837,10 +836,14 @@ type FixOutcome =
 const noResult = (what: string): string =>
   `${what} ended with status \`${process.env.WORK_RESULT ?? 'unknown'}\` and wrote no valid result.`;
 
-/** The comment goes first: without its marker, an item could start again without an end. */
+/** One request sets both labels, so no item goes back to its queue without the mark that stops the next one. */
 function startAgain(item: number, reason: string, from: string, to: string): void {
-  postComment(item, restartComment(reason, runUrl()));
-  swapLabel(item, from, to);
+  addLabels(item, [to, RESTARTED]);
+  removeLabel(item, from);
+  postComment(
+    item,
+    `${reason} I start again by myself. If this happens again, I stop and ask you.\n\nRun log: ${runUrl()}`
+  );
   note(`#${item} starts again: ${reason}`);
 }
 
@@ -871,11 +874,12 @@ function pushFix(dir: string, result: AgentResult | null): FixOutcome {
   return { status: 'pushed', sha: git(['rev-parse', branch]).trim() };
 }
 
-function publishFix(issue: number, pr: number, dir: string, config: FactoryConfig): void {
-  const target = fixTarget(issue, pr);
+function publishFix(task: IssueDetail, pr: number, dir: string, config: FactoryConfig): void {
+  const target = fixTarget(task.number, pr);
   const notes = readIfExists(join(dir, 'pr-body.md'))?.trim() || null;
   const result = parseResult(readIfExists(join(dir, 'result.json')));
-  if (result === null && !startedAgain(listComments(pr), config)) {
+  const held = task.state !== 'open' || task.labels.includes(LABEL.optOut);
+  if (result === null && !held && !target.labels.includes(RESTARTED)) {
     startAgain(pr, noResult('The fix round'), LABEL.fixing, LABEL.fix);
     return;
   }
@@ -926,14 +930,14 @@ async function publish(issue: number, dir: string, config: FactoryConfig): Promi
     return;
   }
   if (fixPr() > 0) {
-    publishFix(issue, fixPr(), dir, config);
+    publishFix(detail, fixPr(), dir, config);
     return;
   }
 
   let outcome: Outcome;
   if (result === null) {
     const reason = noResult('The worker job');
-    if (isEligibleForWork(detail, config) && !startedAgain(detail.comments, config)) {
+    if (isEligibleForWork(detail, config) && !detail.labels.includes(RESTARTED)) {
       startAgain(issue, reason, LABEL.running, LABEL.queued);
       return;
     }
