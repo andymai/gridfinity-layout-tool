@@ -144,8 +144,8 @@ Non-bin item kinds (`toolRack`, `importedMesh`) generate via `GENERATE_ITEM` /
   and throws for STEP (a mesh has no BREP solid). Only a lone request drops old
   assets.
 - **GOTCHA — descriptors in the worker**: `registerDescriptors()` never runs
-  in the worker bundle (it is a main-thread module). Worker code must import
-  descriptors directly (e.g. `importedMeshDescriptor`), never via
+  in the worker bundle (it is a main-thread module). Worker code takes file
+  names from `@/shared/items/exportFileNames`, never a descriptor (zod) or
   `getItemDescriptor()` — the registry lookup throws at runtime, and a unit
   test that imports `@/shared/items/registerDescriptors` will mask it.
 
