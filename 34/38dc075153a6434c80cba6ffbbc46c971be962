@@ -1,11 +1,11 @@
 api/_lib/docsAsk/agent.test.ts
-  s_16e4c3aefa66e5::t_67fc235e39e73c 8,431-433
+  s_16e4c3aefa66e5::t_4a242e338e11f3 8,431-433
 api/_lib/docsAsk/agent.ts
-  s_16e4c3aefa66e5::t_5994d998b627b5 11,22-24,26,75
+  s_16e4c3aefa66e5::t_fa8c0613028f83 11,22-24,26,75
 api/docs-ask.stream.test.ts
-  s_0cdb0d9d5c1db8::t_c0d7fbaabc587f 719,722-738,740,744-751,753
+  s_0cdb0d9d5c1db8::t_faea18ba540993 719,722-738,740,744-751,753
 api/docs-ask.ts
-  s_bcf8548eff3923::t_e584f9cf2341da 7,203
+  s_bcf8548eff3923::t_c59782d13cdc46 7,203
 ---
 {
   "schema_version": "authorship/3.0.0",
