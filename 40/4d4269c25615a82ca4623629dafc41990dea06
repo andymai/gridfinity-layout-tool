@@ -1,0 +1,86 @@
+src/features/generation/worker/generators/binGenerator.floorPatternSpeed.test.ts
+  s_112b83d7111f98::t_14d3b5b4287954 1,1,3,3,7,7,9-12,9-12,15-42,15-42,44-48,44-46,50-51,51,63,63,77,77
+  s_112b83d7111f98::t_99c27b99c3fd6b 65-68,72-73
+  s_112b83d7111f98::t_ca897ed2fe1d9a 49
+  s_112b83d7111f98::t_32de436a45d793 2,4-6,8,13-14,43,52-62,64,69-71,74-76
+src/features/generation/worker/generators/pipeline/stages/tessellateStage.ts
+  s_112b83d7111f98::t_94c3ad7ac8f000 32,35,169-190
+  s_112b83d7111f98::t_b00da880c20379 37,236,275-277,279
+  s_112b83d7111f98::t_8e5d3e376eac7a 239,278
+src/features/generation/worker/generators/pipeline/carveByCell.ts
+  s_112b83d7111f98::t_03f79882daf1b6 83,118,120,127-129,132,136
+  s_112b83d7111f98::t_94c3ad7ac8f000 1-15,17-31,34,41,46-68,72-82,85-93,97-109,112,114-117,119,126,130-131,133-135,137-138
+  s_112b83d7111f98::t_b00da880c20379 16,32-33,35-40,42-45,69-71,84,94-96,110-111,113,121,123-124
+  s_112b83d7111f98::t_8e5d3e376eac7a 122
+  s_112b83d7111f98::t_12a46d1dd9ca0e 125
+src/features/generation/worker/generators/socketPreviewMesh.ts
+  s_112b83d7111f98::t_94c3ad7ac8f000 243-244
+src/features/generation/README.md
+  s_112b83d7111f98::t_8e6c5fdef5b676 82
+  s_112b83d7111f98::t_3bef28d3c3882f 79
+src/features/generation/worker/generators/pipeline/stages/booleanStage.ts
+  s_112b83d7111f98::t_606b8b5972897d 36-41,160,214
+  s_112b83d7111f98::t_b1977919350e5f 124
+  s_112b83d7111f98::t_fb19d18a8a45e7 155-159,186-192,194-200,202-203
+  s_112b83d7111f98::t_94c3ad7ac8f000 17,21,30,32,118-119
+  s_112b83d7111f98::t_b00da880c20379 16,18,31,56-75,80-84,86-94,102,117,120-123,181-185,193,204-213,237-254,256,274
+  s_112b83d7111f98::t_8e5d3e376eac7a 270
+src/features/generation/worker/generators/pipeline/carveByCell.test.ts
+  s_112b83d7111f98::t_9c7de4181fa4eb 1-72,74-77,79-92
+  s_112b83d7111f98::t_b1977919350e5f 73
+  s_112b83d7111f98::t_79ee6df6842cd3 78
+src/features/generation/worker/generators/pipeline/stages/booleanStage.test.ts
+  s_112b83d7111f98::t_8c239ce7877089 42
+  s_112b83d7111f98::t_ca65d1aa2583c8 127-128
+  s_112b83d7111f98::t_79ee6df6842cd3 106-107,110-118,120-126
+  s_112b83d7111f98::t_9c7de4181fa4eb 70,103-105,108-109,119
+src/features/generation/worker/generators/pipeline/stages/trayBottomStage.ts
+  s_112b83d7111f98::t_b1977919350e5f 66
+src/features/generation/worker/generators/pipeline/stages/featuresStage.ts
+  s_112b83d7111f98::t_94c3ad7ac8f000 114,139,141,185
+src/features/generation/worker/generators/floorPatternBuilder.ts
+  s_112b83d7111f98::t_94c3ad7ac8f000 22,42,49,51,56,91,101-104,107,117,120,124-125
+  s_112b83d7111f98::t_8e6c5fdef5b676 121
+src/features/generation/worker/generators/pipeline/types.ts
+  s_112b83d7111f98::t_94c3ad7ac8f000 21-28,31-32,312,316
+  s_112b83d7111f98::t_b00da880c20379 12,29-30,317-318
+src/shared/generation/meshCacheRevisions.ts
+  s_112b83d7111f98::t_b00da880c20379 15
+src/features/generation/worker/generators/binGenerator.floorPatternLarge.test.ts
+  s_112b83d7111f98::t_99c27b99c3fd6b 1-13,16,19-28
+  s_112b83d7111f98::t_ca897ed2fe1d9a 14-15,17-18
+src/features/generation/worker/generators/pipeline/runner.test.ts
+  s_112b83d7111f98::t_b00da880c20379 20
+src/features/generation/worker/generators/__kernel-tests__/holeProbes.ts
+  s_112b83d7111f98::t_32de436a45d793 136-159
+src/features/generation/worker/generators/pipeline/context.ts
+  s_112b83d7111f98::t_b00da880c20379 560
+vitest.config.ts
+  s_112b83d7111f98::t_99c27b99c3fd6b 62
+src/features/generation/worker/generators/pipeline/floorPlugs.ts
+  s_112b83d7111f98::t_8e5d3e376eac7a 126-127,132,141-148
+  s_112b83d7111f98::t_03f79882daf1b6 131
+  s_112b83d7111f98::t_ef2e0f8c258e81 1-125,128-130,133-140,149-152
+src/features/generation/worker/generators/shapeCache.ts
+  s_112b83d7111f98::t_8e5d3e376eac7a 304,307,310-311
+  s_112b83d7111f98::t_76abc0e37b2e60 67-72,83,170
+  s_112b83d7111f98::t_b00da880c20379 20
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.floorPatterns.test.ts.snap
+  s_112b83d7111f98::t_257b0e25e19aed 3,5,7,13,15,17,19,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "404d4269c25615a82ca4623629dafc41990dea06",
+  "prompts": {},
+  "sessions": {
+    "s_112b83d7111f98": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6ce819e1-83f1-4cdc-9e92-96f8744b4ead",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": null
+    }
+  }
+}
