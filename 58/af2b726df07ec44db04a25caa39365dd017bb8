@@ -1,0 +1,47 @@
+.claude/skills/software-factory/SKILL.md
+  s_c26302deffad7d::t_755f9376aced79 52-63
+.github/workflows/factory-risk.yml
+  s_c26302deffad7d::t_c0727c67047c4b 1-75
+.github/workflows/factory-timer.yml
+  s_c26302deffad7d::t_36709cb554f8bf 19
+scripts/doc-budget.json
+  s_8bf48a4c137344::t_028c022ef15ae8 26
+scripts/factory/factory.ts
+  s_8bf48a4c137344::t_bb879ea1b7f2b7 92,1085-1087,1090
+scripts/factory/gate.ts
+  s_8bf48a4c137344::t_9b202eac5a8c45 36,54,103
+scripts/factory/review.core.test.ts
+  s_8bf48a4c137344::t_05c2265d85603f 194
+scripts/factory/review.core.ts
+  s_8bf48a4c137344::t_b9d3d5c7ea97ef 318,364-366
+scripts/factory/review.test.ts
+  s_8bf48a4c137344::t_7f86a383c0ce95 144-152
+scripts/factory/review.ts
+  s_8bf48a4c137344::t_6ae1564b5ed8e2 155-158
+scripts/factory/workflows.test.ts
+  s_8bf48a4c137344::t_7f9620c008799e 79-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "58af2b726df07ec44db04a25caa39365dd017bb8",
+  "prompts": {},
+  "sessions": {
+    "s_8bf48a4c137344": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73c23323-cb9c-47ef-9de2-fa9262ef105a",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_c26302deffad7d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e5c0c021-41c0-485d-8faf-24ed3a75babc",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
