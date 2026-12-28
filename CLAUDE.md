@@ -8,17 +8,16 @@ Gridfinity Layout Tool: React + TypeScript web app for 3D-printed drawer organiz
 - Pre-commit **blocks** on: lint-staged, module boundaries, design system, i18n (4 checks), exhaustiveness, component structure, doc drift
 - Pre-commit **warns only**: missing tests, readme reminders. `test:affected` is commented out of the hook, so **no tests run at commit time** — CI is the gate
 
+## Small bugs
+
+In Andy's own sessions, not factory runs: do not fix a small bug, even an assigned one. Write a spec issue with `/queue`. Small: a clear expected result, up to 150 changed lines, no design decision. Keep features, design work, bugs from your open change, and fixes in `.github/`, `.claude/`, or Vercel config (the factory cannot publish them). `/bugfix` is for bugs that you keep.
+
 ## Docs
 
-Internal docs are agent context, so they are budgeted. `pnpm run check:doc-drift`
-(pre-commit on any staged `.md`, and in CI) blocks two things: a backticked
-reference to code that no longer exists, and growth past a doc's recorded size.
-
-The budget in `scripts/doc-budget.json` is a **ratchet**: it lowers by itself when
-a doc shrinks, so trimming never needs a config edit, but growth has to be
-justified by raising the number in the same commit. To add detail, prefer moving
-it into the matching `.claude/skills/*/SKILL.md`, which loads only for relevant
-tasks, over CLAUDE.md or a README, which are read far more often.
+`pnpm run check:doc-drift` blocks backticked references to missing code, and growth
+past a doc's size in `scripts/doc-budget.json`. That number lowers by itself. Growth
+needs a higher one in the same commit. Put detail in the matching
+`.claude/skills/*/SKILL.md` (loads on demand).
 
 The two hand-authorable JSON formats (layouts, bin designs) live in
 `docs/schemas/`; validate one with `pnpm run validate:json`.
@@ -94,7 +93,7 @@ See `src/core/cqrs/README.md` for architecture details, adding new commands/even
   pnpm run test:run src/features/generation/worker/generators/binGenerator.scenario
   ```
 - **Coordinate transforms** — grid units ↔ mm conversions use `gridUnitMm` (42mm). Height units use `heightUnitMm` (7mm). Never mix unit systems.
-- **Common traps**: stale closures in hooks (missing deps), `useShallow` omitted on multi-select, `layers[0]` = bottom (UI reverses display).
+- **Common traps**: stale closures in hooks (missing deps), `useShallow` omitted on multi-select.
 
 ## Environment Variables
 
