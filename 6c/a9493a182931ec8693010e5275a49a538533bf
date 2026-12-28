@@ -1,0 +1,21 @@
+src/App.sharedLink.test.tsx
+  s_9c6ed041e0e91b::t_1b56046a268f9d 93-106,175-202
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.tsx
+  s_9c6ed041e0e91b::t_fa6765e6ae8e65 26,236-241,352-354
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6ca9493a182931ec8693010e5275a49a538533bf",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
