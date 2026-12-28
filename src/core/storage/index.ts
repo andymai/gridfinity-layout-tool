@@ -38,7 +38,7 @@ export type {
   RenameResult,
 } from './LayoutManager';
 
-export { holdShare, _resetHeldShares } from './heldShares';
+export { holdShare, _resetHeldShares } from '@/core/storage/heldShares';
 
 // Consider using atomic operations above instead for automatic library sync.
 export { saveLayoutAsync, loadLayoutAsync } from './LayoutService';

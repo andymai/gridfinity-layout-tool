@@ -44,8 +44,8 @@ import {
 } from '@/core/result';
 import { classifyStorageError } from './errorUtils';
 import { inFolderOf } from './libraryFolders';
-import type { HeldShares } from './heldShares';
-import { heldShares, releaseShares, withHeldShares, withShare } from './heldShares';
+import type { HeldShares } from '@/core/storage/heldShares';
+import { heldShares, releaseShares, withHeldShares, withShare } from '@/core/storage/heldShares';
 import { findLibraryEntry, updateLibraryEntryAtIndex } from './libraryUtils';
 import { notifyLibraryChanged } from './librarySync';
 import { getLayoutStorageKey, loadLayoutResult } from './LayoutService';
