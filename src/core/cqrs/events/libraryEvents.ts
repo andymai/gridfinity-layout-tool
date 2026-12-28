@@ -55,7 +55,7 @@ export type LibraryCloudShareUpdatedEvent = BaseDomainEvent<
 
 export type LibraryCloudShareClearedEvent = BaseDomainEvent<
   'library.cloudShareCleared',
-  { readonly layoutId: LayoutId }
+  { readonly layoutId: LayoutId; readonly left?: CloudShareInfo }
 >;
 
 export type LibraryEntryRenamedEvent = BaseDomainEvent<

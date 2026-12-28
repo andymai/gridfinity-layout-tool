@@ -36,4 +36,29 @@ describe('v2 library.clearCloudShare', () => {
     });
     expect(applied.entries[0].cloudShare).toBeUndefined();
   });
+
+  it.each([
+    ['the shown link', ['token'], 'other'],
+    ['the other link', ['other-token'], 'share_abc'],
+  ])('keeps the link whose token it does not name: %s', (_case, deleteTokens, left) => {
+    const entry = makeEntry('layout_1');
+    const other = { ...sampleShare, id: 'other', deleteToken: 'other-token', sharedAt: 500 };
+    entry.cloudShare = { ...sampleShare, others: [other] };
+    const library = makeLibrary({ entries: [entry] });
+
+    const result = clearCloudShare.handle(
+      { layoutId: 'layout_1', deleteTokens },
+      { aggregate: library }
+    );
+    if (!isOk(result)) throw new Error('handle failed');
+
+    const applied = produce(library, (draft) => {
+      clearCloudShare.apply(
+        { type: 'library.cloudShareCleared', payload: result.value.event.payload },
+        draft
+      );
+    });
+    expect(applied.entries[0].cloudShare?.id).toBe(left);
+    expect(applied.entries[0].cloudShare?.others).toBeUndefined();
+  });
 });

@@ -1,15 +1,18 @@
-import type { CloudShareInfo, LayoutLibrary } from '@/core/types';
+import { joinLinks, linksOf } from '@/core/shareLinks';
+import type { CloudShareInfo, LayoutLibrary, ShareLink } from '@/core/types';
 
 interface HeldShare {
-  readonly cloudShare: CloudShareInfo | undefined;
-  // The delete tokens of the stored links that this change may replace, and undefined for
-  // no link. Not the share ids: a layout that is shared again gets the id of its old share.
-  replaces: ReadonlySet<string | undefined>;
+  readonly links: readonly ShareLink[];
+  readonly added: Set<string>;
+  readonly removed: ReadonlySet<string>;
 }
 
 export type HeldShares = Map<string, HeldShare>;
 
 const held: HeldShares = new Map();
+
+const tokensOf = (share: CloudShareInfo | undefined): Set<string> =>
+  new Set(linksOf(share).map(({ deleteToken }) => deleteToken));
 
 /** @param replaced - The link that the change was made to */
 export function holdShare(
@@ -17,20 +20,34 @@ export function holdShare(
   cloudShare: CloudShareInfo | undefined,
   replaced: CloudShareInfo | undefined
 ): void {
-  const earlier = held.get(id)?.replaces ?? [];
-  held.set(id, { cloudShare, replaces: new Set([...earlier, replaced?.deleteToken]) });
+  const earlier = held.get(id);
+  const [before, after] = [tokensOf(replaced), tokensOf(cloudShare)];
+  held.set(id, {
+    links: linksOf(cloudShare),
+    added: new Set([...after].filter((token) => !before.has(token) || earlier?.added.has(token))),
+    removed: new Set([
+      ...(earlier?.removed ?? []),
+      ...[...before].filter((token) => !after.has(token)),
+    ]),
+  });
 }
 
-function resolveShare(share: HeldShare, stored?: CloudShareInfo): CloudShareInfo | undefined {
-  const { cloudShare } = share;
-  if (!cloudShare || !stored) return share.replaces.has(stored?.deleteToken) ? cloudShare : stored;
-  if (stored.deleteToken !== cloudShare.deleteToken) {
-    return stored.sharedAt <= cloudShare.sharedAt ? cloudShare : stored;
-  }
-  // Storage has this link now, so a later list without it means that a tab removed it.
-  share.replaces = new Set();
-  return (stored.lastUpdatedAt ?? 0) <= (cloudShare.lastUpdatedAt ?? 0) ? cloudShare : stored;
+function resolveShare(
+  { links, added, removed }: HeldShare,
+  stored?: CloudShareInfo
+): CloudShareInfo | undefined {
+  const kept = linksOf(stored).flatMap((link) => {
+    const { deleteToken, lastUpdatedAt = 0 } = link;
+    added.delete(deleteToken);
+    if (removed.has(deleteToken)) return [];
+    const own = links.find((one) => one.deleteToken === deleteToken);
+    return own && lastUpdatedAt <= (own.lastUpdatedAt ?? 0) ? own : link;
+  });
+  return joinLinks([...links.filter(({ deleteToken }) => added.has(deleteToken)), ...kept]);
 }
+
+export const holdsShareOf = ({ entries }: LayoutLibrary): boolean =>
+  entries.some(({ id }) => held.has(id));
 
 /**
  * The library that storage holds, with the share changes that it refused. A write can read

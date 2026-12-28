@@ -49,7 +49,7 @@ export type SetCloudShareCommand = BaseCommand<
 
 export type ClearCloudShareCommand = BaseCommand<
   'library.clearCloudShare',
-  { readonly layoutId: LayoutId }
+  { readonly layoutId: LayoutId; readonly deleteTokens?: string[] }
 >;
 
 export type RenameEntryCommand = BaseCommand<

@@ -10,6 +10,7 @@ import { useInteractionStore } from '@/core/store/interaction';
 import type { SharePermission, CloudShareInfo, LayoutId, LayoutEntry } from '@/core/types';
 import { layoutId as toLayoutId } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { linksOf } from '@/core/shareLinks';
 import {
   createShare,
   updatePermission as updateSharePermission,
@@ -216,34 +217,39 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
   // ends this hook.
   const changePermission = useCallback(
     async (held: CloudShareInfo, permission: SharePermission): Promise<boolean> => {
-      const result = await updateSharePermission(held.id, held.deleteToken, permission);
-      const isLost =
-        !isOk(result) && ['API_NOT_FOUND', 'API_UNAUTHORIZED'].includes(result.error.code);
-
-      const saved = isOk(result)
-        ? setCloudShare(targetLayoutId, {
-            ...held,
-            permission: result.value.permission,
-            lastUpdatedAt: Date.now(),
-          })
-        : isLost
-          ? clearCloudShare(targetLayoutId)
-          : undefined;
+      const writes: Promise<void>[] = [];
+      let changed: CloudShareResult | null = null;
+      let failure: ApiError | null = null;
+      const shownLast = linksOf(held).reverse();
+      for (const link of shownLast) {
+        const { id, deleteToken } = link;
+        const result = await updateSharePermission(id, deleteToken, permission);
+        if (isOk(result)) {
+          changed = { ...result.value, deleteToken };
+          writes.push(
+            setCloudShare(targetLayoutId, {
+              ...link,
+              permission: result.value.permission,
+              lastUpdatedAt: Date.now(),
+            })
+          );
+          continue;
+        }
+        failure = result.error;
+        if (!['API_NOT_FOUND', 'API_UNAUTHORIZED'].includes(failure.code)) {
+          changed = null;
+          break;
+        }
+        writes.push(clearCloudShare(targetLayoutId, [deleteToken]));
+      }
+      const saved = Promise.all(writes);
       if (!mountedRef.current) {
         await saved;
         return false;
       }
 
-      if (isOk(result)) {
-        finish({
-          status: 'success',
-          result: {
-            id: result.value.id,
-            url: result.value.url,
-            deleteToken: held.deleteToken,
-            permission: result.value.permission,
-          },
-        });
+      if (changed || !failure) {
+        finish({ status: 'success', result: changed });
         announceToScreenReader(
           permission === 'edit'
             ? t('cloudShare.announce.shareUpdatedEdit')
@@ -253,12 +259,12 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
         return true;
       }
 
-      if (result.error.code === 'API_NOT_FOUND') {
-        showError(t('cloudShare.error.shareWasDeleted'), result.error.code);
-      } else if (result.error.code === 'API_UNAUTHORIZED') {
-        showError(t('cloudShare.error.unableToUpdate'), result.error.code);
+      if (failure.code === 'API_NOT_FOUND') {
+        showError(t('cloudShare.error.shareWasDeleted'), failure.code);
+      } else if (failure.code === 'API_UNAUTHORIZED') {
+        showError(t('cloudShare.error.unableToUpdate'), failure.code);
       } else {
-        handleError(result.error);
+        handleError(failure);
       }
       await saved;
       return false;
@@ -294,7 +300,8 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
         const held = currentEntry(targetLayoutId)?.cloudShare;
         if (held && held.permission !== permission) {
           const changed = await changePermission(held, permission);
-          return changed && (await copyToClipboard(shareUrl(held.id)));
+          const shown = currentEntry(targetLayoutId)?.cloudShare ?? held;
+          return changed && (await copyToClipboard(shareUrl(shown.id)));
         }
         if (held) {
           return mountedRef.current && (await handleSuccess({ ...held, url: shareUrl(held.id) }));
@@ -384,23 +391,25 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
     start('deleting');
 
     return queueShareRequest(targetLayoutId, async () => {
-      const held = currentEntry(targetLayoutId)?.cloudShare;
-      const result = held ? await deleteShare(held.id, held.deleteToken) : null;
-      const failure =
-        result !== null && !isOk(result) && result.error.code !== 'API_NOT_FOUND'
-          ? result.error
-          : null;
+      const links = linksOf(currentEntry(targetLayoutId)?.cloudShare);
+      const results = await Promise.all(
+        links.map((link) => deleteShare(link.id, link.deleteToken))
+      );
+      const errors = results.map((result) =>
+        isOk(result) || result.error.code === 'API_NOT_FOUND' ? null : result.error
+      );
+      const gone = links.filter((_, i) => errors[i] === null).map((link) => link.deleteToken);
+      const failure = errors.find((error) => error !== null);
       const isShown = mountedRef.current;
+      const saved = gone.length > 0 ? clearCloudShare(targetLayoutId, gone) : undefined;
       if (failure) {
         if (isShown) handleError(failure);
+        await saved;
         return false;
       }
-      const saved = held && clearCloudShare(targetLayoutId);
       if (isShown) {
         finish(IDLE);
-        if (result !== null && isOk(result)) {
-          announceToScreenReader(t('cloudShare.announce.deleted'));
-        }
+        if (results.some(isOk)) announceToScreenReader(t('cloudShare.announce.deleted'));
       }
       await saved;
       return isShown;

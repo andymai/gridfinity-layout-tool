@@ -273,6 +273,54 @@ describe('libraryPersistence subscriber', () => {
       expect(await storedLink()).toEqual(link(2));
     });
 
+    const elsewhere = (n: number): CloudShareInfo => ({ ...link(n), id: `share-${n}` });
+
+    it.each([
+      ['later', 2, 1],
+      ['earlier', 1, 2],
+    ])('meets a %s link with another id, and both stay', async (_kind, stored, refused) => {
+      await theirs.change(elsewhere(stored));
+      await mine.refused(elsewhere(refused));
+
+      await mine.catchUp();
+      await theirs.catchUp();
+
+      const both = { ...elsewhere(2), others: [elsewhere(1)] };
+      expect(await storedLink()).toEqual(both);
+      expect(theirs.link()).toEqual(both);
+    });
+
+    it('does not bring back the other link when another tab removed it', async () => {
+      const both = { ...elsewhere(2), others: [elsewhere(1)] };
+      await bothHave(both);
+      await mine.refused({ ...both, permission: 'edit', lastUpdatedAt: 5 });
+      await theirs.change(elsewhere(2));
+
+      await mine.catchUp();
+      expect(await storedLink()).toEqual({
+        ...elsewhere(2),
+        permission: 'edit',
+        lastUpdatedAt: 5,
+      });
+    });
+
+    it('writes once in a catch-up, and nothing for a layout that is gone', async () => {
+      await addOther();
+      const write = vi.spyOn(mine.db, 'updateLibraryIndex');
+      await mine.refused(link(1));
+      write.mockClear();
+      await mine.catchUp();
+      await mine.catchUp();
+      expect(write).toHaveBeenCalledTimes(1);
+
+      await mine.refused(link(1, 5));
+      write.mockClear();
+      await theirs.catchUp();
+      expectOk(await theirs.storage.deleteLayoutToRestore(id, theirs.library(), () => true));
+      await mine.catchUp();
+      expect(write).not.toHaveBeenCalled();
+    });
+
     const addOther = async () =>
       expectOk(await createLayoutEntry(createTestLayout(), read)).layoutId;
 

@@ -25,6 +25,7 @@ export {
   saveLibraryOverStored,
   changeStoredLibrary,
   savePulledLayout,
+  storeHeldShares,
   renameLayoutEntry,
   computePreview,
 } from './LayoutManager';

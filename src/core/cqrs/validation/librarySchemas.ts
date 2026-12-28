@@ -44,7 +44,10 @@ export const librarySetCloudShareSchema = z.object({
   shareInfo: cloudShareInfoSchema,
 });
 
-export const libraryClearCloudShareSchema = z.object({ layoutId: layoutIdSchema });
+export const libraryClearCloudShareSchema = z.object({
+  layoutId: layoutIdSchema,
+  deleteTokens: z.array(z.string()).optional(),
+});
 
 export const libraryRenameEntrySchema = z.object({
   layoutId: layoutIdSchema,

@@ -389,7 +389,7 @@ describe('useCloudShare', () => {
 
       expect(success).toBe(true);
       expect(result.current.status).toBe('idle');
-      expect(clearCloudShareSpy).toHaveBeenCalledWith(TEST_LAYOUT_ID);
+      expect(clearCloudShareSpy).toHaveBeenCalledWith(TEST_LAYOUT_ID, ['delete-token']);
       expect(mockAnnounce).toHaveBeenCalledWith(expect.stringContaining('deleted'));
     });
 
@@ -547,7 +547,7 @@ describe('useCloudShare', () => {
       expect(success).toBe(false);
       expect(state.status).toBe('error');
       expect(state.error).toMatchObject({ code: error.code, message });
-      expect(clearCloudShareSpy).toHaveBeenCalledWith(TEST_LAYOUT_ID);
+      expect(clearCloudShareSpy).toHaveBeenCalledWith(TEST_LAYOUT_ID, ['update-token']);
       expect(mockAnnounce).toHaveBeenCalledWith(`Share failed: ${message}`);
     });
 
@@ -734,7 +734,7 @@ describe('useCloudShare', () => {
         () => server.resolve(ok({ success: true, message: '' }))
       );
 
-      expect(clearCloudShareSpy).toHaveBeenCalledWith(TEST_LAYOUT_ID);
+      expect(clearCloudShareSpy).toHaveBeenCalledWith(TEST_LAYOUT_ID, ['tok']);
     });
   });
 

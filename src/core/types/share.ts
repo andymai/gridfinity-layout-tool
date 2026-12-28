@@ -8,7 +8,11 @@ export type SharePermission = 'view' | 'edit';
  * Cloud share metadata stored locally for re-sharing.
  * Shares are permanent (no expiration) as of collaborative editing update.
  */
-export interface CloudShareInfo {
+export interface CloudShareInfo extends ShareLink {
+  others?: ShareLink[];
+}
+
+export interface ShareLink {
   id: string; // 12-char share ID
   deleteToken: string; // 32-char hex token (stored locally only)
   sharedAt: number; // Unix timestamp

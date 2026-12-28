@@ -110,7 +110,7 @@ export interface Mutations {
 
   // Library cloud-share operations. They wait for the library writes before them.
   setCloudShare: (layoutId: LayoutId, share: CloudShareInfo) => Promise<void>;
-  clearCloudShare: (layoutId: LayoutId) => Promise<void>;
+  clearCloudShare: (layoutId: LayoutId, deleteTokens: string[]) => Promise<void>;
 }
 
 const MutationsContext = createContext<Mutations | null>(null);

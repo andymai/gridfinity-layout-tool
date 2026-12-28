@@ -7,6 +7,7 @@
  */
 
 import { ok } from '@/core/result';
+import { joinLinks, linksOf } from '@/core/shareLinks';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { CloudShareInfo } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
@@ -20,9 +21,14 @@ export const setCloudShare = defineCommand({
   emitted: 'library.cloudShareUpdated',
   schemaVersion: 1,
   middleware: { undoCapture: false, validate: true, analytics: true },
-  handle: (payload) => {
+  handle: (payload, { aggregate }) => {
     const layoutId = toLayoutId(payload.layoutId);
-    const shareInfo: CloudShareInfo = payload.shareInfo;
+    const entry = aggregate.entries.find((e) => e.id === layoutId);
+    const [changed] = linksOf(payload.shareInfo);
+    const others = linksOf(entry?.cloudShare).filter(
+      (link) => link.deleteToken !== changed.deleteToken
+    );
+    const shareInfo: CloudShareInfo = joinLinks([changed, ...others]) ?? changed;
     return ok({
       value: undefined,
       event: { payload: { layoutId, shareInfo } },

@@ -52,7 +52,7 @@ export function connectLibraryPersistence(bus: EventBus): UnsubscribeFn {
   );
   unsubscribers.push(
     bus.subscribe('library.cloudShareCleared', ({ payload }) =>
-      persistShare(payload.layoutId, before)
+      persistShare(payload.layoutId, before, payload.left)
     )
   );
 

@@ -25,6 +25,7 @@ import {
   loadLayoutAsync,
   loadLibraryAsync,
   loadSnapshots,
+  storeHeldShares,
   withHeldShares,
 } from '@/core/storage';
 import { isRealLayoutId } from '@/core/constants';
@@ -155,7 +156,12 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
 
 /** Loads the stored library in a library queue turn and catches up to it. */
 export function queueCatchUp(): Promise<CatchUp> {
-  return queueLibraryWrite(async () => catchUpOpenLayout(await loadLibraryAsync()));
+  return queueLibraryWrite(async () => {
+    const stored = await loadLibraryAsync();
+    const caught = await catchUpOpenLayout(stored);
+    if (stored) await storeHeldShares(stored);
+    return caught;
+  });
 }
 
 /**

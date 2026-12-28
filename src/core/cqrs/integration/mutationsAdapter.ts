@@ -229,9 +229,9 @@ export function createCqrsMutations(bus: CommandBus): Mutations {
       });
     },
 
-    clearCloudShare(layoutId: LayoutId): Promise<void> {
+    clearCloudShare(layoutId: LayoutId, deleteTokens: string[]): Promise<void> {
       return queueLibraryWrite(() => {
-        bus.dispatch(createCommand('library.clearCloudShare', { layoutId }));
+        bus.dispatch(createCommand('library.clearCloudShare', { layoutId, deleteTokens }));
       });
     },
   };

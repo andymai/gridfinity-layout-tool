@@ -47,7 +47,9 @@ Delete token: random secret, hashed server-side, required for mutations.
 ## Gotchas
 
 1. **Share ID starts as the layout's ID** - a create that 409s re-shares under a fresh ID, kept in `entry.cloudShare.id`
-2. **Shares are permanent** - no expiration, only explicit delete
+2. **Shares are permanent** - no expiration, only explicit delete. When two tabs share one
+   layout, the later link shows and `cloudShare.others` holds the rest. Delete and permission
+   changes go to all
 3. **Staging bins never sync** - filtered from fingerprint
 4. **Owner can't see own share in "Shared with me"**
 5. **Bin designs travel with the layout** - `bin.linkedDesignId` names a design in the

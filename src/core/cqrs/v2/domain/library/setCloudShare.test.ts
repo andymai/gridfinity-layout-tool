@@ -41,6 +41,18 @@ describe('v2 library.setCloudShare', () => {
     expect(applied.entries[0].cloudShare?.id).toBe('share_abc');
   });
 
+  it('keeps the links that the entry has', () => {
+    const entry = makeEntry('layout_1');
+    const earlier = { ...sampleShare, id: 'earlier', deleteToken: 'earlier-token', sharedAt: 500 };
+    entry.cloudShare = earlier;
+    const result = setCloudShare.handle(
+      { layoutId: 'layout_1', shareInfo: sampleShare },
+      { aggregate: makeLibrary({ entries: [entry] }) }
+    );
+    if (!isOk(result)) throw new Error('handle failed');
+    expect(result.value.event.payload.shareInfo).toEqual({ ...sampleShare, others: [earlier] });
+  });
+
   it('apply() no-ops when the layoutId is unknown', () => {
     const library = makeLibrary();
     const result = setCloudShare.handle(
