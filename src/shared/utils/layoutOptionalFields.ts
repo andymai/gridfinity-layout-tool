@@ -1,5 +1,4 @@
 import { CONSTRAINTS } from '@/core/constants';
-import { drawerOutlineSchema } from '@/core/cqrs/validation/outlineSchema';
 import { isNonNegative } from './binFit';
 import { isRecord } from './isRecord';
 
@@ -35,12 +34,25 @@ const LAYOUT_CHECKS: Checks = {
   'drawer.gridShiftX': Number.isFinite,
   'drawer.gridShiftY': Number.isFinite,
   'drawer.measuredMm': (value) =>
-    isRecord(value) &&
-    isMeasure(value.width) &&
-    isMeasure(value.depth) &&
-    (value.height === undefined || isMeasure(value.height)),
+    isRecord(value) && isMeasure(value.width) && isMeasure(value.depth),
+  'drawer.measuredMm.height': isMeasure,
+};
+
+const CUT_SIZES = new Map<unknown, readonly string[]>([
+  ['none', []],
+  ['chamfer', ['size']],
+  ['radius', ['r']],
+  ['notch', ['w', 'd']],
+]);
+const isCut = (cut: unknown): boolean =>
+  isRecord(cut) && (CUT_SIZES.get(cut.kind)?.every((size) => isNonNegative(cut[size])) ?? false);
+
+/** Which editor drew the outline, and with which cuts. The outline is complete without them. */
+const OUTLINE_NOTE_CHECKS: Checks = {
   'drawer.outline.authoring': (value) =>
-    drawerOutlineSchema.shape.authoring.safeParse(value).success,
+    isRecord(value) && oneOf('cells', 'corners', 'trace', 'pen')(value.kind),
+  'drawer.outline.authoring.corners': (value) =>
+    isRecord(value) && ['tl', 'tr', 'bl', 'br'].every((corner) => isCut(value[corner])),
 };
 
 const BIN_CHECKS: Checks = {
@@ -63,6 +75,7 @@ export function badOptionalFields(from: unknown, checks = LAYOUT_CHECKS): string
 }
 
 export function withoutFields<T>(from: T, paths: readonly string[]): T {
+  if (paths.length === 0) return from;
   const copy = structuredClone(from);
   for (const path of paths) {
     const keys = path.split('.');
@@ -72,7 +85,8 @@ export function withoutFields<T>(from: T, paths: readonly string[]): T {
   return copy;
 }
 
-export function withoutBadBinFields(bin: unknown): unknown {
-  const bad = badOptionalFields(bin, BIN_CHECKS);
-  return bad.length > 0 ? withoutFields(bin, bad) : bin;
-}
+export const withoutBadBinFields = (bin: unknown): unknown =>
+  withoutFields(bin, badOptionalFields(bin, BIN_CHECKS));
+
+export const withoutBadOutlineNotes = <T>(layout: T): T =>
+  withoutFields(layout, badOptionalFields(layout, OUTLINE_NOTE_CHECKS));

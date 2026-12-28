@@ -1,11 +1,11 @@
 import { CONSTRAINTS } from '@/core/constants';
 import { withSanitizedFit } from './binFit';
 import { withSanitizedItems } from './binItems';
-import { withoutBadBinFields } from './layoutOptionalFields';
+import { withoutBadBinFields, withoutBadOutlineNotes } from './layoutOptionalFields';
 import { migrateSlant } from './slantPlan';
 
 export function migrateLayoutFields(data: Record<string, unknown>): unknown {
-  const { maxPrintSize, ...migrated } = data;
+  const { maxPrintSize, ...migrated } = withoutBadOutlineNotes(data);
   const gridUnitMm =
     typeof data.gridUnitMm === 'number' ? data.gridUnitMm : CONSTRAINTS.GRID_UNIT_MM_DEFAULT;
   migrated.gridUnitMm = gridUnitMm;

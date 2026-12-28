@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import fullExample from '../../../docs/schemas/examples/layout-full.json';
+import type { Layout } from '@/core/types';
 import { salvageImport } from './validationSalvage';
 import { validateImport } from './validationImport';
 
@@ -8,6 +9,9 @@ type Json = Record<string, unknown>;
 const CORNER = { kind: 'notch', w: 42, d: 42 };
 const NO_CUT = { kind: 'none' };
 
+const fullExample = JSON.parse(
+  readFileSync('docs/schemas/examples/layout-full.json', 'utf8')
+) as Layout;
 const { drawer } = fullExample;
 
 /** The full example, with the optional fields that it leaves out. */
@@ -60,9 +64,7 @@ describe('the optional fields of a layout', () => {
     ['drawer.gridShiftX', [null, 'abc', {}]],
     ['drawer.gridShiftY', [null, 'abc', {}]],
     ['drawer.measuredMm', [null, 'abc', {}, { width: 400 }, { width: 400, depth: 1e300 }]],
-    ['drawer.measuredMm', [{ width: 400, depth: 300, height: null }]],
-    ['drawer.outline.authoring', [null, 'pen', {}, { kind: 'corners', corners: null }]],
-    ['drawer.outline.authoring', [{ kind: 'corners', corners: { tl: CORNER } }]],
+    ['drawer.measuredMm.height', [null, 'abc', 1e300]],
   ])('are checked, and a damaged one is left out alone: %s', (path, values) => {
     for (const value of values) {
       const damaged = withValue(path, value);
@@ -82,6 +84,25 @@ describe('the optional fields of a layout', () => {
   it('gives the default bed for a bed size that no printer has', () => {
     const result = validateImport({ ...FULL, printBedSize: 1e9 });
     expect(result.valid && result.layout.printBedSize).toBe(256);
+  });
+
+  it('leaves out only the notes of the outline that an editor cannot read', () => {
+    const authoringOf = (path: string, value: unknown): unknown => {
+      const result = validateImport(withValue(path, value));
+      if (!result.valid) throw new Error('expected a valid layout');
+      expect(result.layout.drawer.outline?.vertices).toEqual(drawer.outline?.vertices);
+      return result.layout.drawer.outline?.authoring;
+    };
+    for (const value of [null, 'pen', {}, { kind: 'brush' }]) {
+      expect(authoringOf('drawer.outline.authoring', value)).toBeUndefined();
+    }
+    const path = 'drawer.outline.authoring.corners';
+    const cuts = { tl: NO_CUT, tr: CORNER, bl: { kind: 'radius', r: 600 } };
+    for (const value of [null, cuts, { ...cuts, br: {} }, { ...cuts, br: { kind: 'chamfer' } }]) {
+      expect(authoringOf(path, value)).toEqual({ kind: 'corners' });
+    }
+    const corners = { ...cuts, br: { kind: 'chamfer', size: 600 } };
+    expect(authoringOf(path, corners)).toEqual({ kind: 'corners', corners });
   });
 
   it('leaves out a damaged mark or clearance of a bin', () => {
