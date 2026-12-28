@@ -1,0 +1,42 @@
+scripts/factory/factory.ts
+  s_ecda02a1067198::t_d4ca6a4198c357 1004,1007
+  s_ecda02a1067198::t_094cdcf863f79c 12-13,87,696-699,1003,1005-1006,1008,1011
+scripts/factory/gate.ts
+  s_ecda02a1067198::t_094cdcf863f79c 46
+scripts/factory/review.test.ts
+  s_ecda02a1067198::t_10e397dc354004 10,19-20,31-32,56-57,82-83,85-94,110-112,119
+  s_ecda02a1067198::t_5c24298aaf6c0a 60
+  s_ecda02a1067198::t_1e67cc277a8753 1-9,11-15,17-18,21-30,33-52,54-55,58-59,61-81,98,100,104-108,121,123-132,139-145,154-158,162-167
+  s_ecda02a1067198::t_d4ca6a4198c357 84,109,113-118,122
+  s_f6fba24a350320::t_a3cdf7640c0a9c 120
+scripts/factory/github.ts
+  s_ecda02a1067198::t_094cdcf863f79c 131-146
+scripts/factory/review.ts
+  s_ecda02a1067198::t_10e397dc354004 14,18,42-50,88
+  s_ecda02a1067198::t_a3999fd311ade7 1-13,15-17,19-38,40-41,51-59,61-65,71-87,89-95,98-99,103,105,118-123,125-128,133,136-137,139-142,144-146,148-156
+  s_ecda02a1067198::t_d4ca6a4198c357 96,100-102,104,106-107,124,134-135,138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c2cdec2d28ed734806e8dd2228d3ebcf62f28e8a",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": null
+    },
+    "s_f6fba24a350320": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7adf017c-c607-4577-a7ef-23f61ee8dbb5",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
