@@ -53,6 +53,8 @@ export interface OutboxEntry {
    * has none, and goes to whoever is signed in.
    */
   userId?: string;
+  /** What must come before any tab may send a delete that a page queued with no session. */
+  waitsFor?: 'answer' | 'comparison';
 }
 
 const BASE_DELAY_MS = 1_000;
@@ -152,6 +154,42 @@ export async function enqueueUnlessNewer(input: EnqueueInput, listedAt: number):
   await tx.done;
 }
 
+export async function noteProvisional(
+  inputs: readonly EnqueueInput[],
+  userId: string
+): Promise<void> {
+  const db = await outboxDb.get();
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  for (const input of inputs) {
+    const key = entryKey(input.kind, input.id);
+    const queued = (await tx.store.get(key)) as OutboxEntry | undefined;
+    if (queued !== undefined && !isOfAccount(queued, userId)) continue;
+    const isDeleteWaiting = queued?.op === 'delete';
+    if (input.op === 'delete') {
+      const waitsFor = isDeleteWaiting && queued.waitsFor !== 'answer' ? 'comparison' : 'answer';
+      await tx.store.put({ ...newEntry(input, Date.now(), userId), waitsFor });
+    } else if (isDeleteWaiting) {
+      await tx.store.delete(key);
+    }
+  }
+  await tx.done;
+}
+
+/** In one transaction, puts back what `settle` gives for each entry that waits, or takes it out. */
+export async function settleProvisional(
+  settle: (entry: OutboxEntry) => OutboxEntry | null
+): Promise<void> {
+  const db = await outboxDb.get();
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  for (const entry of (await tx.store.getAll()) as OutboxEntry[]) {
+    if (entry.waitsFor === undefined) continue;
+    const settled = settle(entry);
+    if (settled === null) await tx.store.delete(entry.key);
+    else await tx.store.put(settled);
+  }
+  await tx.done;
+}
+
 export function newEntry(
   input: EnqueueInput,
   now: number,
@@ -199,7 +237,9 @@ export async function isDeleteQueued(kind: SyncKind, id: string): Promise<boolea
  */
 export async function getDue(now: number = Date.now()): Promise<OutboxEntry[]> {
   const all = await getAll();
-  return all.filter((e) => e.nextAttemptAt <= now).sort((a, b) => a.enqueuedAt - b.enqueuedAt);
+  return all
+    .filter((e) => e.nextAttemptAt <= now && !e.waitsFor)
+    .sort((a, b) => a.enqueuedAt - b.enqueuedAt);
 }
 
 /**

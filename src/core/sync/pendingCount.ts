@@ -7,7 +7,7 @@ async function readPendingCount(): Promise<void> {
   const all = await getAll();
   useSyncStatusStore
     .getState()
-    .setPendingCount(all.filter((entry) => isKindServed(entry.kind)).length);
+    .setPendingCount(all.filter((e) => !e.waitsFor && isKindServed(e.kind)).length);
 }
 
 /**

@@ -135,6 +135,7 @@ export interface SyncAdapter<T = unknown> {
    * The engine installs exactly one listener per adapter at startup.
    */
   subscribe(listener: AdapterChangeListener): () => void;
+  subscribeSignedOut?(listener: AdapterChangeListener): () => void;
 }
 
 /**

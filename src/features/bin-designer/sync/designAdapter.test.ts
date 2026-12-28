@@ -26,6 +26,7 @@ import { DESIGN_SCHEMA_VERSION } from '@/core/sync/payloadKey';
 import { __resetForTests, emit } from './designerEvents';
 import { loadRegistry, upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { meshCloudSession } from '@/shared/generation/meshCloud';
 
 const sampleParams = (): BinParams => ({}) as BinParams;
 const samplePayload = (name = 'D'): { name: string; params: BinParams } => ({
@@ -869,6 +870,17 @@ describe('designAdapter.subscribe', () => {
     loadDesignMock.mockResolvedValueOnce(ok(savedDesign('d1', '2026-05-03T00:00:00.000Z')));
     await expect(designAdapter.preparePush?.('d1')).resolves.toMatchObject({ status: 'send' });
     off();
+  });
+
+  it('hears a delete with no session, and opens none', () => {
+    const events: AdapterChange[] = [];
+    const session = meshCloudSession();
+    const off = designAdapter.subscribeSignedOut?.((c) => events.push(c));
+    emit({ type: 'delete', id: designId('d1'), deletedAt: '2026-05-02T00:00:00.000Z' });
+    off?.();
+
+    expect(events).toMatchObject([{ kind: 'delete', id: 'd1' }]);
+    expect(meshCloudSession()).toBe(session);
   });
 
   it('unsubscribe stops further events', () => {

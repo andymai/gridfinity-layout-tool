@@ -30,6 +30,7 @@ const outboxEntries = vi.hoisted(() => ({
 vi.mock('./outbox', () => ({
   enqueueUnlessNewer: (input: unknown) => enqueueMock(input),
   getAll: vi.fn(async () => outboxEntries.list),
+  settleProvisional: async () => undefined,
 }));
 
 vi.mock('./apiFetch', async () => {
