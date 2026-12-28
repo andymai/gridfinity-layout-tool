@@ -29,7 +29,7 @@ import { computePreview } from './preview';
 import { layoutId } from '@/core/types';
 import { stampAfter } from '@/shared/utils/editStamp';
 import type { Layout, LayoutEntry, LayoutLibrary, LayoutPreview } from '@/core/types';
-import type { Result, StorageError, LayoutLibraryLimitError } from '@/core/result';
+import type { Err, Result, StorageError, LayoutLibraryLimitError } from '@/core/result';
 import {
   ok,
   err,
@@ -201,17 +201,29 @@ export async function saveLibraryOverStored(
   library: LayoutLibrary,
   change: (current: LayoutLibrary) => LayoutLibrary = (current) => current
 ): Promise<Result<LayoutLibrary, StorageError>> {
+  return changeStoredLibrary(library, (current) => ok(change(current)));
+}
+
+export async function changeStoredLibrary<E>(
+  library: LayoutLibrary,
+  change: (current: LayoutLibrary) => Result<LayoutLibrary, E>
+): Promise<Result<LayoutLibrary, StorageError | E>> {
   const shares = heldShares();
+  const run: { refused?: Err<E> } = {};
   const written = await tryCatchAsync(
     () =>
-      indexedDB.updateLibraryIndex((stored) => change(withStoredEntries(library, stored, shares))),
+      indexedDB.updateLibraryIndex((stored) => {
+        const changed = change(withStoredEntries(library, stored, shares));
+        run.refused = isErr(changed) ? changed : undefined;
+        return isOk(changed) ? changed.value : null;
+      }),
     (error) => classifyStorageError(error, 'indexedDB')
   );
-  if (isOk(written)) {
-    releaseShares(shares);
-    notifyLibraryChanged();
-  }
-  return written;
+  if (isErr(written)) return written;
+  if (!written.value) return run.refused ?? err(storageUnavailable('indexedDB'));
+  releaseShares(shares);
+  notifyLibraryChanged();
+  return ok(written.value);
 }
 
 /**
