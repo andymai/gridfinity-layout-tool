@@ -151,6 +151,35 @@ describe('person properties on outgoing events', () => {
     );
   });
 
+  it('leave the newer values that another tab sent', () => {
+    updatePersonProperties();
+    send();
+    record.designsCreated = 1;
+    updatePersonProperties();
+    const other = JSON.parse(record.lastSetPayload) as Record<string, unknown>;
+    record = {
+      ...record,
+      designsCreated: 4,
+      lastSetPayload: JSON.stringify({ ...other, designs_created: 4, engagement_tier: 'active' }),
+    };
+
+    expect(send('$pageleave')).not.toHaveProperty('$set');
+  });
+
+  it('go back in the flag requests when a value goes back', () => {
+    updatePersonProperties();
+    send();
+    record.designsCreated = 1;
+    updatePersonProperties();
+    record.designsCreated = 0;
+    updatePersonProperties();
+
+    expect(setPersonPropertiesForFlags).toHaveBeenLastCalledWith(
+      expect.objectContaining({ designs_created: 0 }),
+      false
+    );
+  });
+
   it('keep the values that the event already carries', () => {
     updatePersonProperties();
     queueOnceProperties({ utm_source: 'reddit' });
