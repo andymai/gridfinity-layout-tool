@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/features/bin-designer/types/text';
 
-type MigrateInput = Parameters<typeof migrateParams>[0];
 type Json = Record<string, unknown>;
 
 const { params } = JSON.parse(
