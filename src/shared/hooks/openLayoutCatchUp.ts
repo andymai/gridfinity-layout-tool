@@ -24,8 +24,8 @@ import {
   loadLayoutAsync,
   loadLibraryAsync,
   loadSnapshots,
+  withHeldShares,
 } from '@/core/storage';
-import { withHeldShares } from '@/core/storage/heldShares';
 import { isRealLayoutId } from '@/core/constants';
 import { err, isOk, OK, storageNotFound, storageUnavailable } from '@/core/result';
 import type { Result, StorageError, Unit } from '@/core/result';

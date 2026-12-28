@@ -5,9 +5,13 @@ import { prepareDelete } from '@/agent/reader/deleteItems';
 import type { DeletableItem, DeletableKind, PlannedDelete } from '@/agent/reader/deleteItems';
 import { err, isErr, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result } from '@/core/result';
-import { loadLayoutResult, loadLibraryAsync } from '@/core/storage';
-import { deleteLayoutToRestore, restoreLayout } from '@/core/storage/deletedLayout';
-import type { LayoutCopy } from '@/core/storage/deletedLayout';
+import {
+  deleteLayoutToRestore,
+  loadLayoutResult,
+  loadLibraryAsync,
+  restoreLayout,
+} from '@/core/storage';
+import type { LayoutCopy } from '@/core/storage';
 import { useLayoutStore, useLibraryStore, writeLibrary } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
 import type { Layout, LayoutLibrary } from '@/core/types';

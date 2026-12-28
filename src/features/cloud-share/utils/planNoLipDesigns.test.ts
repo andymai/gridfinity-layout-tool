@@ -6,7 +6,7 @@ import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { listNoDesignSummaries, prepareBinParamsAsIs } from '@/test/mocks/designStorePort';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import type { DesignStorePort } from '@/core/storage/designStorePort';
-import { linkNoLipDesigns } from '@/core/storage/planNoLipDesigns';
+import { linkNoLipDesigns } from '@/features/cloud-share/utils/planNoLipDesigns';
 
 const nameOf = ({ width, depth, height }: { width: number; depth: number; height: number }) =>
   `${width}x${depth}x${height}`;

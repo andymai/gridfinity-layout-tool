@@ -160,7 +160,6 @@ describe('libraryPersistence subscriber', () => {
       const storage = await import('@/core/storage');
       const db = await import('@/core/storage/backends/indexedDB');
       const clear = await import('@/core/storage/dataCleared');
-      const deleted = await import('@/core/storage/deletedLayout');
       const { queueCatchUp: catchUp } = await import('@/shared/hooks/openLayoutCatchUp');
       const { connectLibraryPersistence: connect } = await import('./libraryPersistence');
       const tabBus = createEventBus();
@@ -168,6 +167,7 @@ describe('libraryPersistence subscriber', () => {
       store.setState({ library: read, isLoaded: true });
       const write = vi.spyOn(storage, 'saveLibraryOverStored');
       const library = () => store.getState().library;
+      const show = (next: LayoutLibrary) => store.setState({ library: next });
 
       async function change(to: CloudShareInfo | undefined): Promise<void> {
         if (to) store.getState().setCloudShare(id, to);
@@ -181,7 +181,7 @@ describe('libraryPersistence subscriber', () => {
       }
 
       return {
-        ...{ storage, db, clear, deleted, catchUp, library, change },
+        ...{ storage, db, clear, catchUp, library, show, change },
         refused: (to: CloudShareInfo | undefined): Promise<void> => {
           vi.spyOn(db, 'updateLibraryIndex').mockImplementationOnce(async (next) => {
             next(await db.loadLibraryIndex());
@@ -192,7 +192,7 @@ describe('libraryPersistence subscriber', () => {
         link: () => library().entries.find((entry) => entry.id === id)?.cloudShare,
         save: async (): Promise<void> => {
           const saved = await storage.saveLayoutWithMetadata(id, createTestLayout(), library());
-          store.setState({ library: expectOk(saved).library });
+          show(expectOk(saved).library);
         },
       };
     }
@@ -279,9 +279,10 @@ describe('libraryPersistence subscriber', () => {
       expectOk(await createLayoutEntry(createTestLayout(), read)).layoutId;
 
     async function take(of: string) {
-      const { deleted, library } = mine;
-      const taken = expectOk(await deleted.deleteLayoutToRestore(of, library(), () => true));
+      const { storage, library } = mine;
+      const taken = expectOk(await storage.deleteLayoutToRestore(of, library(), () => true));
       if (!taken) throw new Error('kept');
+      mine.show(taken.library);
       return taken;
     }
 
@@ -291,7 +292,7 @@ describe('libraryPersistence subscriber', () => {
       ['save', () => mine.save()],
       ['folder change', () => mine.storage.changeStoredLibrary(mine.library(), ok)],
       ['delete', async () => take(await addOther())],
-      ['restore', () => mine.deleted.restoreLayout(gone.copy, gone.library)],
+      ['restore', () => mine.storage.restoreLayout(gone.copy, gone.library)],
     ])('goes to storage with a %s, and does not come back later', async (_kind, write) => {
       gone = await take(await addOther());
       await mine.refused(link(1));
@@ -308,6 +309,16 @@ describe('libraryPersistence subscriber', () => {
       await addOther();
       await mine.refused(link(1));
       expect((await take(id)).copy.entry.cloudShare).toEqual(link(1));
+    });
+
+    it('does not come to a layout that was deleted before it', async () => {
+      await addOther();
+      const { copy, library } = await take(id);
+      await mine.change(link(1));
+      mine.show(expectOk(await mine.storage.restoreLayout(copy, library)));
+
+      await mine.save();
+      expect(await storedLink()).toBeUndefined();
     });
 
     it('does not come back with a write that reads storage after its removal', async () => {

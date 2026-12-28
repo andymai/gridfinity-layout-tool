@@ -7,7 +7,7 @@ import * as backend from './backend';
 import { putBackLayoutAndIndex, takeLayoutAndIndex } from './backends/indexedDB';
 import type { StoredLayout } from './backends/indexedDB';
 import { classifyStorageError } from './errorUtils';
-import { sharesForWrite } from './heldShares';
+import { releaseShares, withHeldShares } from './heldShares';
 import { getLayoutStorageKey } from './LayoutService';
 import { notifyLibraryChanged } from './librarySync';
 
@@ -44,12 +44,12 @@ export async function deleteLayoutToRestore(
   stays: (entry: LayoutEntry) => boolean
 ): Promise<Result<{ library: LayoutLibrary; copy: LayoutCopy } | null, StorageError>> {
   const key = getLayoutStorageKey(id);
-  const shares = sharesForWrite();
+  const used = new Map();
   let entry: LayoutEntry | undefined;
   const gone = await tryCatchAsync(
     () =>
       takeLayoutAndIndex(key, id, backend.loadSync(key), (read) => {
-        const stored = shares.on(read);
+        const stored = read && withHeldShares(read, used);
         entry = stored?.entries.find((one) => one.id === id);
         if (stored === null || entry === undefined || !stays(entry)) return null;
         const entries = otherEntries(library, stored, id);
@@ -59,7 +59,7 @@ export async function deleteLayoutToRestore(
   );
   if (isErr(gone)) return gone;
   if (gone.value === null || entry === undefined) return ok(null);
-  shares.release();
+  releaseShares(used);
   // A load falls back to a copy in localStorage.
   backend.deleteSync(key);
   notifyLibraryChanged();
@@ -77,12 +77,12 @@ export async function restoreLayout(
   { entry, ...taken }: LayoutCopy,
   library: LayoutLibrary
 ): Promise<Result<LayoutLibrary, StorageError | LayoutLibraryLimitError>> {
-  const shares = sharesForWrite();
+  const used = new Map();
   let shown = library;
   const written = await tryCatchAsync(
     () =>
       putBackLayoutAndIndex(getLayoutStorageKey(entry.id), taken, (read) => {
-        const stored = shares.on(read);
+        const stored = read && withHeldShares(read, used);
         const entries = otherEntries(library, stored, entry.id);
         const held = stored?.entries.find((one) => one.id === entry.id);
         if (held !== undefined && held.modifiedAt > entry.modifiedAt) {
@@ -100,7 +100,7 @@ export async function restoreLayout(
     return err(layoutLibraryLimit(CONSTRAINTS.LAYOUTS_MAX, CONSTRAINTS.LAYOUTS_MAX));
   }
   if (written.value === 'held') return ok(shown);
-  shares.release();
+  releaseShares(used);
   notifyLibraryChanged();
   return ok(written.value);
 }

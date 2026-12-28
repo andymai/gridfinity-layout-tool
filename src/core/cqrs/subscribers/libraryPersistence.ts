@@ -18,13 +18,13 @@ import { holdShare, saveLibraryOverStored } from '@/core/storage';
 import { isErr } from '@/core/result';
 import type { CloudShareInfo, LayoutId, LayoutLibrary } from '@/core/types';
 
-function persistShare(
-  id: LayoutId,
-  cloudShare: CloudShareInfo | undefined,
-  before: LayoutLibrary
-): void {
-  holdShare(id, cloudShare, before.entries.find((entry) => entry.id === id)?.cloudShare);
-  void saveLibraryOverStored(useLibraryStore.getState().library).then((result) => {
+function persistShare(id: LayoutId, before: LayoutLibrary, cloudShare?: CloudShareInfo): void {
+  const { library } = useLibraryStore.getState();
+  const linkIn = ({ entries }: LayoutLibrary) => entries.find((entry) => entry.id === id);
+  // The answer to a share can come after a delete of the layout.
+  if (!linkIn(library)) return;
+  holdShare(id, cloudShare, linkIn(before)?.cloudShare);
+  void saveLibraryOverStored(library).then((result) => {
     if (isErr(result)) {
       console.warn('[library] Background save failed:', result.error.code, result.error.message);
     }
@@ -47,12 +47,12 @@ export function connectLibraryPersistence(bus: EventBus): UnsubscribeFn {
 
   unsubscribers.push(
     bus.subscribe('library.cloudShareUpdated', ({ payload }) =>
-      persistShare(payload.layoutId, payload.shareInfo, before)
+      persistShare(payload.layoutId, before, payload.shareInfo)
     )
   );
   unsubscribers.push(
     bus.subscribe('library.cloudShareCleared', ({ payload }) =>
-      persistShare(payload.layoutId, undefined, before)
+      persistShare(payload.layoutId, before)
     )
   );
 

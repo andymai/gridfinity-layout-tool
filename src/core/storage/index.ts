@@ -39,7 +39,7 @@ export type {
   RenameResult,
 } from './LayoutManager';
 
-export { holdShare } from '@/core/storage/heldShares';
+export { holdShare, withHeldShares } from './heldShares';
 
 // Consider using atomic operations above instead for automatic library sync.
 export { saveLayoutAsync, loadLayoutAsync } from './LayoutService';
@@ -126,6 +126,9 @@ export {
   updateSnapshotLabel,
 } from './SnapshotService';
 
+export { deleteLayoutToRestore, restoreLayout } from './deletedLayout';
+export type { LayoutCopy } from './deletedLayout';
+
 export { runLocalStorageMigrations } from './localStorageMigrations';
 
 export {
@@ -166,6 +169,3 @@ export {
 // Reads for pages outside the app, such as the docs. They never write.
 export { printerSettingsFrom, readLayout, readLibraryIndex, readPrinterSettings } from './readOnly';
 export type { PrinterSettings } from './readOnly';
-
-export { linkNoLipDesigns } from '@/core/storage/planNoLipDesigns';
-export type { BinSize } from '@/core/storage/planNoLipDesigns';
