@@ -144,6 +144,23 @@ const preloadEnglishText = (): PluginOption => ({
   },
 });
 
+const DESIGN_SCHEMA = fileURLToPath(
+  new URL('./public/schema/bin-design.schema.json', import.meta.url)
+);
+
+// The app checks designs with the published schema. Two thirds of that file are
+// descriptions for the people who write such files.
+const schemaWithoutDescriptions = (): PluginOption => ({
+  name: 'schema-without-descriptions',
+  enforce: 'pre',
+  transform(code, id) {
+    if (id !== DESIGN_SCHEMA) return null;
+    const keep = (key: string, value: unknown): unknown =>
+      key === 'description' && typeof value === 'string' ? undefined : value;
+    return { code: JSON.stringify(JSON.parse(code, keep)), map: null };
+  },
+});
+
 const APP_ENTRY = fileURLToPath(new URL('./index.html', import.meta.url));
 const PHONE_SHELL = fileURLToPath(new URL('./src/shell/layouts/MobileLayout.tsx', import.meta.url));
 // Two class names that the phone shell and the designer share. In a file with
@@ -218,6 +235,7 @@ export default defineConfig({
     contentRoutesPlugin(),
     mediapipeAssetsPlugin(),
     minifyJsonAssets(),
+    schemaWithoutDescriptions(),
     preloadEnglishText(),
     collectPrecachedChunks(),
     workerOnlyPackages(),
@@ -687,6 +705,18 @@ export default defineConfig({
               name: 'small-shared',
               priority: 78,
               test: /[\\/]src[\\/](?:shared[\\/](?:utils[\\/]shortcutKeys|printSettings[\\/]priceChange)|features[\\/](?:bin-designer[\\/]helpEntries|baseplate[\\/](?:helpEntries|utils[\\/]showBaseplateSettings)|design-linking[\\/]domain[\\/]resizeSupport))\.ts$/,
+            },
+            // The limits of a design, for the app and for the Ask AI cards.
+            {
+              name: 'design-rules',
+              priority: 60,
+              test: /[\\/]src[\\/](?:agent[\\/]changes[\\/](?:settingsPatch|magnetClearance)|shared[\\/]schema[\\/]bin\w+Keys|features[\\/]bin-designer[\\/]utils[\\/]designRules)\.ts$/,
+            },
+            // What opens a layout link, and the check of the designs in it.
+            {
+              name: 'design-import',
+              priority: 60,
+              test: /[\\/]src[\\/](?:shared[\\/]plan[\\/]layoutLink|core[\\/]storage[\\/]layoutLinkImport|features[\\/]bin-designer[\\/]utils[\\/]storableParams)\.ts$|bin-design\.schema\.json$/,
             },
             // Telemetry loads at every start and needs the label vocabulary. The
             // label suggester shares that file, so a label field makes no request.

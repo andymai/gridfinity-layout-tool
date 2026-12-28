@@ -353,6 +353,8 @@ async function resolveDesignMesh(
 
   const params = design.params;
   if (!params) return null;
+  const { isStorable } = await import('@/features/bin-designer/utils/storableParams');
+  if (!isStorable(params)) return null;
   const genParams = previewParams(params, request, nozzleSizeMm);
   // Kernel-namespaced: this reader returns a hit and stops, with no regeneration
   // behind it, so a cross-engine hit would survive until LRU eviction.
@@ -420,6 +422,7 @@ function enqueueResolve(
       missedArrival = waitingFor.some((hash) => arrived.has(hash));
       const params = design?.params;
       takesCaption =
+        entry !== null &&
         request.caption === undefined &&
         params !== undefined &&
         takesPlacedTabCaption(previewParams(params, request, nozzleSizeMm));

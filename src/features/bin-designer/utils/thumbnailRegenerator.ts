@@ -71,6 +71,8 @@ async function renderThumbnail(
   options: RegenerateOptions
 ): Promise<string | typeof PREEMPTED_BY_EDITOR | null> {
   const { signal, color = DEFAULT_PREVIEW_COLOR } = options;
+  const { isStorable } = await import('./storableParams');
+  if (!isStorable(params)) return null;
   // three is loaded on demand: this offscreen renderer only runs during background
   // thumbnail regeneration (idle time), so three core stays out of the eager bundle.
   const THREE = await import('three');

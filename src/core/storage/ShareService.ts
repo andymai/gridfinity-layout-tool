@@ -18,8 +18,15 @@ import { ok, err, isOk } from '@/core/result';
 import { getDesignStorePort } from './designStorePort';
 import type { BinParams } from '@/shared/types/bin';
 import type { AssemblyStructure } from '@/shared/types/assembly';
+import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { hasOversizedMeshAsset } from '@/shared/generation/meshAsset';
 import { djb2 } from '@/shared/utils/djb2';
+import {
+  GRID_PITCH_MM_MAX,
+  GRID_PITCH_MM_MIN,
+  HEIGHT_UNIT_MM_MAX,
+  HEIGHT_UNIT_MM_MIN,
+} from '@/shared/utils/drawerOutline';
 
 /** A design travelling with a layout: bin params, or an assembly's
  *  envelope + structure. Exactly one of the two shapes is populated. */
@@ -42,13 +49,15 @@ interface AssemblyEnvelopeShape {
 
 function isAssemblyEnvelope(value: unknown): value is AssemblyEnvelopeShape {
   if (typeof value !== 'object' || value === null) return false;
-  const v = value as Record<string, unknown>;
-  return (
-    typeof v.width === 'number' &&
-    typeof v.depth === 'number' &&
-    typeof v.heightUnitMm === 'number' &&
-    typeof v.gridUnitMm === 'number'
-  );
+  const { width, depth, heightUnitMm, gridUnitMm } = value as Record<string, unknown>;
+  const { MIN_DIMENSION, MAX_DIMENSION } = DESIGNER_CONSTRAINTS;
+  const limits: readonly [unknown, number, number][] = [
+    [width, MIN_DIMENSION, MAX_DIMENSION],
+    [depth, MIN_DIMENSION, MAX_DIMENSION],
+    [heightUnitMm, HEIGHT_UNIT_MM_MIN, HEIGHT_UNIT_MM_MAX],
+    [gridUnitMm, GRID_PITCH_MM_MIN, GRID_PITCH_MM_MAX],
+  ];
+  return limits.every(([v, min, max]) => typeof v === 'number' && v >= min && v <= max);
 }
 
 function isAssemblyStructureShape(value: unknown): value is AssemblyStructure {
