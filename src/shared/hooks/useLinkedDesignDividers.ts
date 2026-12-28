@@ -18,6 +18,7 @@ import {
   loadDesign,
   useCustomBins,
   deriveWallSegments,
+  toBuildable,
   type SavedDesign,
 } from '@/features/bin-designer';
 import type { BinDividersSpec } from '@/shared/hooks/useBinGeometry';
@@ -58,7 +59,7 @@ function buildDividersSpec(
   sig: string,
   gridUnitMm: number
 ): BinDividersSpec | null {
-  const params = design.params;
+  const params = design.params && toBuildable(design.params);
   if (!params) return null;
 
   const compartments = params.compartments;

@@ -33,7 +33,8 @@ import { placedBinExport } from '@/shared/utils/placedBinExport';
 
 let mockActiveKernel: KernelName = 'occt-wasm';
 
-vi.mock('@/features/bin-designer', () => ({
+vi.mock('@/features/bin-designer', async () => ({
+  ...(await vi.importActual('@/features/bin-designer/utils/storableParams')),
   loadDesign: vi.fn(),
   useCustomBins: vi.fn(() => []),
 }));

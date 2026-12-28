@@ -40,8 +40,6 @@ function makeRegistryRef(overrides: Partial<CustomBinRef> = {}): CustomBinRef {
   };
 }
 
-const THIRTEEN = Array.from({ length: 13 }, (_, id) => id);
-
 function makeSocketDesign(params: Partial<Record<string, unknown>> = {}): SavedDesign {
   return {
     id: D1,
@@ -96,7 +94,7 @@ describe('useLabelPlateCounts', () => {
 
   it.each<Partial<BinParams>>([
     { width: 51 },
-    { width: 20, compartments: { cols: 13, rows: 1, cells: THIRTEEN, thickness: 1.2 } },
+    { width: 20, compartments: { cols: 13, rows: 1, cells: [...Array(13).keys()], thickness: 1 } },
   ])('counts no plates for a design larger than the designer allows: %j', async (size) => {
     mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
     mockLoadDesign.mockResolvedValue(ok(makeSocketDesign(size)));

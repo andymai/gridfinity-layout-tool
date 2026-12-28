@@ -1,4 +1,5 @@
 import type { Bin } from '@/core/types';
+import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
 import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
 import type { BinParams } from '@/shared/types/bin';
@@ -28,6 +29,12 @@ export function designLabelPlates(params: BinParams, nozzleSizeMm: number): Labe
   });
 }
 
+/** The plan goes over each grid unit and each cell. Not a number compares as false. */
+export function canPlanPlates({ width, depth, compartments: { cols, rows } }: BinParams): boolean {
+  const { MAX_DIMENSION, MAX_COMPARTMENT_GRID } = DESIGNER_CONSTRAINTS;
+  return Math.max(width, depth) <= MAX_DIMENSION && Math.max(cols, rows) <= MAX_COMPARTMENT_GRID;
+}
+
 /**
  * The label plates of a design's bins in a layout, before the bed-fit check: for each bin, the
  * plates of the sockets that it gets where it stands, with its own caption.
@@ -39,6 +46,7 @@ export function layoutLabelPlates(
   layout: PlacementLayout,
   nozzleSizeMm: number
 ): PlacedPlate[] {
+  if (!canPlanPlates(params)) return [];
   const byPlacement = new Map<string, { placed: BinParams; labels: string[] }>();
   for (const bin of bins) {
     const { key, params: placed } = placedBinExport(bin, params, layout);
