@@ -1,0 +1,23 @@
+.github/workflows/factory-gate.yml
+  s_26195a82ea0c2a::t_b92d5529d60917 26,41-42,44,51,54
+scripts/factory/riskGate.test.ts
+  s_26195a82ea0c2a::t_fc976c75542dae 34-36,52,124-125,127-130,133-137,150
+scripts/factory/riskGate.ts
+  s_26195a82ea0c2a::t_811643aa423416 26,29,51,53,56,76-81,129-131,142,170-175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "edd840275c1dca92c30863eb3579f6f03e9c4903",
+  "prompts": {},
+  "sessions": {
+    "s_26195a82ea0c2a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51d2c24e-9da6-49a6-91bb-1b985376068c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
