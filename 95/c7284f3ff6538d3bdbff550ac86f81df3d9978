@@ -1,0 +1,35 @@
+src/core/storage/LayoutManager.ts
+  s_9c6ed041e0e91b::t_3eda5f9b428da7 52,494-497
+src/core/storage/clearAppData.test.ts
+  s_9c6ed041e0e91b::t_603ae42a39e260 434-441
+src/core/storage/clearAppData.ts
+  s_9c6ed041e0e91b::t_419d813fb836c6 36,184
+src/core/storage/deletedLayout.ts
+  s_9c6ed041e0e91b::t_e4c7adaf60bf9c 14,58-60
+src/core/storage/unmadeDeletes.test.ts
+  s_9c6ed041e0e91b::t_7362759b12a954 27-33
+src/core/storage/unmadeDeletes.ts
+  s_9c6ed041e0e91b::t_5cb26fad6a0bdf 13,18-25,32,35,40
+src/core/sync/deletesOfOtherTabs.test.ts
+  s_9c6ed041e0e91b::t_c138990b0887c6 268-305
+src/shared/hooks/useLayoutFolders.test.ts
+  s_9c6ed041e0e91b::t_47b127947db1ea 118-126
+src/shared/hooks/useLayoutFolders.ts
+  s_9c6ed041e0e91b::t_b9a4148ffe830a 23,178-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "95c7284f3ff6538d3bdbff550ac86f81df3d9978",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
