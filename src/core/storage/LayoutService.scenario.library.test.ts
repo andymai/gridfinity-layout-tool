@@ -462,8 +462,22 @@ describe('storage-library', () => {
 
       const moved = { ...library, listId: expect.any(String) };
       expect(result.library).toEqual(moved);
-      expect(await indexedDBBackend.loadLibraryIndex()).toEqual(moved);
+      expect(await indexedDBBackend.loadLibraryIndex()).toEqual(result.library);
       expect(localStorage.getItem(LIBRARY_STORAGE_KEY)).toBeNull();
+    });
+
+    it('names each list that it moves out of localStorage anew', async () => {
+      const library = createTestLibrary(1);
+      saveLayoutSync(library.entries[0].id, createTestLayout('Layout 1'));
+      const names: unknown[] = [];
+      for (let start = 0; start < 2; start++) {
+        await indexedDBBackend.clearAllData();
+        localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(library));
+        names.push((await initializeLayoutLibrary()).library.listId);
+      }
+
+      expect(names).toEqual([expect.any(String), expect.any(String)]);
+      expect(names[0]).not.toBe(names[1]);
     });
 
     it('removes the index from localStorage when the database already holds the same one', async () => {
