@@ -8,12 +8,15 @@ import { useToastStore } from '@/core/store/toast';
 import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { mm } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
+import { boxStl } from '@/test/meshFixtures';
 import {
   DEFAULT_BIN_PARAMS,
   DEFAULT_GENERATION_STATE,
+  DEFAULT_UI_STATE,
 } from '@/features/bin-designer/constants/defaults';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { recordCommunityExport } from '@/shared/api/communityAttribution';
+import type { ExportFileFormat } from '@/shared/types/bin';
 import type { CommunityDesignLineage } from '@/shared/types/community';
 import type * as PosthogModule from '@/shared/analytics/posthog';
 import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
@@ -1125,6 +1128,103 @@ describe('useExport', () => {
         failure: { error, kernel: 'occt-wasm', stage: 'split' },
       });
       expect(mockExportSplitBin).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('a mesh with a fault', () => {
+    const CONFIG = { style: 'descriptive', customName: '' } as const;
+    const LID = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
+    const partsOf = (stls: Record<string, 'open' | 'closed'>) => ({
+      pieces: Object.entries(stls).map(([label, mesh]) => ({
+        data: boxStl({ open: mesh === 'open' }),
+        label,
+      })),
+    });
+    const setWindowOpen = (exportDialogOpen: boolean): void =>
+      useDesignerStore.setState({ ui: { ...DEFAULT_UI_STATE, exportDialogOpen } });
+
+    beforeEach(() => setWindowOpen(true));
+
+    async function download(
+      { current }: { current: ReturnType<typeof useExport> },
+      kind: 'whole' | 'split' = 'whole',
+      format: ExportFileFormat = 'stl'
+    ): Promise<boolean> {
+      let succeeded = false;
+      await act(async () => {
+        succeeded = await (kind === 'split'
+          ? current.downloadSplit(format, { ...CONFIG, format })
+          : current.downloadBin(format, { ...CONFIG, format }));
+      });
+      expect(mockCreateObjectURL).toHaveBeenCalledTimes(succeeded ? 1 : 0);
+      mockCreateObjectURL.mockClear();
+      return succeeded;
+    }
+
+    it.each([
+      ['whole', 'stl', 'closed', 'closed', true],
+      ['whole', 'stl', 'open', 'closed', false],
+      ['whole', '3mf', 'closed', 'open', false],
+      ['whole', 'step', 'open', 'open', true],
+      ['split', 'stl', 'closed', 'closed', true],
+      ['split', 'stl', 'open', 'closed', false],
+      ['split', '3mf', 'closed', 'open', false],
+    ] as const)('%s as %s, with a bin %s and a lid %s', async (kind, format, bin, lid, passes) => {
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 8, lid: LID } });
+      mockExportSplitBin.mockResolvedValue(partsOf({ 'piece-1x1': 'closed', 'piece-2x1': bin }));
+      mockExportCombined.mockResolvedValue(partsOf(kind === 'whole' ? { bin, lid } : { lid }));
+      const { result } = renderHook(() => useExport());
+
+      expect(await download(result, kind, format)).toBe(passes);
+      expect(result.current.meshFault).toBe(!passes);
+      expect(useToastStore.getState().toasts.filter(({ type }) => type === 'error')).toEqual([]);
+    });
+
+    it.each(['whole', 'split'] as const)('lets one %s download go ahead', async (kind) => {
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 8 } });
+      mockExportSplitBin.mockResolvedValue(partsOf({ 'piece-1x1': 'open' }));
+      mockExportCombined.mockResolvedValue(partsOf({ bin: 'open' }));
+      const { result } = renderHook(() => useExport());
+      expect(await download(result, kind)).toBe(false);
+
+      act(() => result.current.acceptMeshFault());
+
+      expect(await download(result, kind)).toBe(true);
+      expect(result.current.meshFault).toBe(false);
+      expect(await download(result, kind)).toBe(false);
+    });
+
+    it('tests only the part that the person chose', async () => {
+      mockExportCombined.mockResolvedValue(partsOf({ bin: 'closed', lid: 'open' }));
+      const { result } = renderHook(() => useExport());
+
+      await act(async () => {
+        await result.current.downloadBin('stl', { ...CONFIG, format: 'stl' }, 'Box', {
+          parts: 'bin',
+        });
+      });
+
+      expect(result.current.meshFault).toBe(false);
+    });
+
+    it('shows a toast when the window closed, and tests a design that changed after it', async () => {
+      setWindowOpen(false);
+      mockExportCombined.mockResolvedValue(partsOf({ bin: 'open' }));
+      const { result } = renderHook(() => useExport());
+      await download(result);
+      const downloadAnyway = useToastStore.getState().toasts.at(-1)?.action;
+      expect(downloadAnyway?.label).toBe('Download anyway');
+
+      await act(async () => downloadAnyway?.onClick());
+      expect(mockCreateObjectURL).toHaveBeenCalledTimes(1);
+
+      act(() => useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, height: 4 } }));
+      await act(async () => downloadAnyway?.onClick());
+      expect(mockCreateObjectURL).toHaveBeenCalledTimes(1);
+      expect(result.current.meshFault).toBe(true);
+
+      act(() => useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, height: 5 } }));
+      expect(result.current.meshFault).toBe(false);
     });
   });
 });

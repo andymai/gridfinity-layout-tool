@@ -35,6 +35,8 @@ let mockSplitState = {
 };
 const mockDownloadPlates = vi.fn(async () => true);
 let mockFindCause: ExportCauseSearch | null = null;
+let mockMeshFault = false;
+const mockAcceptMeshFault = vi.fn();
 let mockPlates: { widthU: number; text: string }[] = [];
 
 vi.mock('@/core/store/toast', async (importOriginal) => {
@@ -112,6 +114,8 @@ vi.mock('@/features/bin-designer/hooks/useExport', () => ({
     splitPieceCount: mockSplitState.splitPieceCount,
     maxGridUnits: 6,
     findCause: mockFindCause,
+    meshFault: mockMeshFault,
+    acceptMeshFault: mockAcceptMeshFault,
   }),
 }));
 
@@ -157,7 +161,30 @@ describe('ExportDialog', () => {
     };
     mockPlates = [];
     mockFindCause = null;
+    mockMeshFault = false;
     setupStore();
+  });
+
+  describe('a bin whose mesh has a fault', () => {
+    beforeEach(() => {
+      mockMeshFault = true;
+      mockShouldPromptSupport = false;
+      mockDownloadBin.mockResolvedValue(true);
+      mockLoadDesign.mockResolvedValue(ok({ publishedId: 'Pub123456789' }));
+    });
+
+    it('warns first, and downloads the file anyway', async () => {
+      render(<ExportDialog />);
+      expect(screen.getByRole('status')).toHaveTextContent(/has a fault.*gap\.Download anyway$/);
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Download anyway' }));
+      });
+
+      expect(mockAcceptMeshFault).toHaveBeenCalledBefore(mockDownloadBin);
+      expect(mockDownloadBin).toHaveBeenCalledOnce();
+      expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+    });
   });
 
   describe('the snow in the preview', () => {
@@ -321,8 +348,10 @@ describe('ExportDialog', () => {
         splitPieceMeshes: [],
       },
     });
+    mockMeshFault = true;
     render(<ExportDialog />);
 
+    expect(screen.queryByRole('button', { name: 'Download anyway' })).toBeNull();
     expect(screen.getByRole('button', { name: /download stl/i })).toBeDisabled();
     expect(screen.getByText('Apply or discard the preview first')).toBeInTheDocument();
     useDesignPreviewStore.setState({ session: null });
