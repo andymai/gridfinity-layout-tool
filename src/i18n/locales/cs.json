@@ -4582,7 +4582,6 @@
   "inspector.sizeSuggestion": "Většina lidí to dělá jako {size}",
   "inspector.sizeSuggestionApply": "Použít",
   "inspector.sizeSuggestionDismiss": "Zavřít návrh",
-  "inspector.sizeSuggestionNoFit": "Sem se nevejde",
   "inspector.someSizesLocked": "{count} z {total} vybraných binů má zamčenou velikost",
   "inspector.markPrinted": "Označit jako vytištěné",
   "inspector.printed": "Vytištěno",

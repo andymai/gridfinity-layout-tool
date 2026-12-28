@@ -4478,7 +4478,6 @@
   "inspector.sizeSuggestion": "De flesta väljer {size}",
   "inspector.sizeSuggestionApply": "Använd",
   "inspector.sizeSuggestionDismiss": "Avfärda förslag",
-  "inspector.sizeSuggestionNoFit": "Får inte plats här",
   "inspector.someSizesLocked": "{count} av {total} markerade fack har låst storlek",
   "inspector.markPrinted": "Markera som utskrivet",
   "inspector.printed": "Utskrivet",

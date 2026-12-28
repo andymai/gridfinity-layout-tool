@@ -103,7 +103,15 @@ Know what goes in the bin, but not how big the bin must be? The inspector can su
 
 The suggestion gives the width, the depth and the height in units.
 
-The line shows only when the label matches a known size, and when that size is different from the current size. If the size does not fit where the bin is, the line shows <Ui k="inspector.sizeSuggestionNoFit" /> and has no apply button. A bin with a locked size cannot take the size. Click <Ui k="inspector.sizeSuggestionDismiss" /> (the X) to hide the line for that label.
+The line shows about a second after you stop typing, and only when all of these are true:
+
+- The app knows a size for that exact label.
+- That size is different from the current size.
+- That size fits where the bin is. If you make room for it, the line shows.
+- The size of the bin is not locked.
+- The bin is on the grid, not in the stash.
+
+Click <Ui k="inspector.sizeSuggestionDismiss" /> (the X) to hide the line for that label.
 
 The Layout Tool finds the size on your device. Your label stays in your browser for this suggestion.
 
@@ -268,10 +276,6 @@ Look in the stash below the grid, and drag the copy to an open spot. A copy need
 Read the message that shows. If it says <Ui k="toast.binSizeLocked" />, click <Ui k="inspector.unlockSize" /> in the inspector, and press <kbd>R</kbd> again.
 
 If the message says that the bin can't rotate, the turned bin has no room. It doesn't fit where it stands, or anywhere within 3 cells of it. Drag the bin to an open area first, then turn it.
-
-### The size suggestion says it won't fit here
-
-<Ui k="inspector.sizeSuggestionNoFit" /> means the suggested size has no room where the bin stands. Move the bin to an open spot, or move its neighbors, and <Ui k="inspector.sizeSuggestionApply" /> comes back. A bin with a locked size shows the same note, so click <Ui k="inspector.unlockSize" /> first.
 
 ### Expand to fit leaves the gaps
 

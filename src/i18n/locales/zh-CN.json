@@ -4374,7 +4374,6 @@
   "inspector.sizeSuggestion": "大多数人会做成 {size}",
   "inspector.sizeSuggestionApply": "应用",
   "inspector.sizeSuggestionDismiss": "忽略建议",
-  "inspector.sizeSuggestionNoFit": "这里放不下",
   "inspector.someSizesLocked": "所选 {total} 个收纳盒中有 {count} 个已锁定尺寸",
   "inspector.markPrinted": "标记为已打印",
   "inspector.printed": "已打印",

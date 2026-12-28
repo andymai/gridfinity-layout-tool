@@ -4374,7 +4374,6 @@
   "inspector.sizeSuggestion": "대부분 이 크기를 {size}(으)로 만듭니다",
   "inspector.sizeSuggestionApply": "적용",
   "inspector.sizeSuggestionDismiss": "제안 닫기",
-  "inspector.sizeSuggestionNoFit": "여기에 맞지 않습니다",
   "inspector.someSizesLocked": "선택한 {total}개 중 {count}개의 크기가 잠겨 있습니다",
   "inspector.markPrinted": "출력 완료로 표시",
   "inspector.printed": "출력 완료",

@@ -4478,7 +4478,6 @@
   "inspector.sizeSuggestion": "De meeste mensen kiezen {size}",
   "inspector.sizeSuggestionApply": "Toepassen",
   "inspector.sizeSuggestionDismiss": "Suggestie sluiten",
-  "inspector.sizeSuggestionNoFit": "Past hier niet",
   "inspector.someSizesLocked": "{count} van {total} geselecteerde bins hebben vergrendelde afmetingen",
   "inspector.markPrinted": "Markeren als geprint",
   "inspector.printed": "Geprint",

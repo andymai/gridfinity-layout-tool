@@ -4374,7 +4374,6 @@
   "inspector.sizeSuggestion": "多くの人は{size}にしています",
   "inspector.sizeSuggestionApply": "適用",
   "inspector.sizeSuggestionDismiss": "提案を閉じる",
-  "inspector.sizeSuggestionNoFit": "ここには収まりません",
   "inspector.someSizesLocked": "選択した{total}個のうち{count}個のビンがサイズをロック中です",
   "inspector.markPrinted": "印刷済みにする",
   "inspector.printed": "印刷済み",

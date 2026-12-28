@@ -4478,7 +4478,6 @@
   "inspector.sizeSuggestion": "La mayoría elige {size}",
   "inspector.sizeSuggestionApply": "Aplicar",
   "inspector.sizeSuggestionDismiss": "Descartar sugerencia",
-  "inspector.sizeSuggestionNoFit": "No cabe aquí",
   "inspector.someSizesLocked": "{count} de {total} bins seleccionados tienen el tamaño bloqueado",
   "inspector.markPrinted": "Marcar como impreso",
   "inspector.printed": "Impreso",

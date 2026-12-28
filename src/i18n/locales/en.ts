@@ -710,7 +710,6 @@ const en: Record<string, string> = {
   'inspector.labelSuggest.reason.catalog': 'catalog',
   'inspector.sizeSuggestion': 'Most people make this {size}',
   'inspector.sizeSuggestionApply': 'Apply',
-  'inspector.sizeSuggestionNoFit': "Won't fit here",
   'inspector.sizeSuggestionDismiss': 'Dismiss suggestion',
   'inspector.notesPlaceholder': 'e.g., 2 dividers, PLA, contents',
   'inspector.toStash': 'To stash',

@@ -4,7 +4,7 @@ Static lookup table that predicts a bin's `WxDxH` size from its user-entered lab
 
 ## UI
 
-`useBinSizeSuggestion(label, drawer, current)` fetches `model.json` via `loadModel.ts` and returns a prediction — suppressing the drawer-prior tier (dominated by the trivial `1x1x3` default) so only label/embed matches surface. The `BinSizeSuggestion` component renders the passive hint; the bin-inspector lazy-loads it and supplies `canFit` (via `canPlaceBin`) so the one-tap **Apply** shows only when the suggested size fits — otherwise the row stays informational ("Won't fit here").
+`useBinSizeSuggestion(label, drawer, current)` fetches `model.json` via `loadModel.ts` and returns a prediction only from the `label` tier, and only after the label did not change for 800 ms. The bin-inspector lazy-loads `BinSizeSuggestion` and supplies `canFit` (via `canPlaceBin`). The hint shows only while the size fits and the bin is not locked, and it comes back when the size fits again. The agent tools use `suggestBinSize` in `domain.ts`, which also returns `embed` matches.
 
 ## Contract
 
