@@ -136,7 +136,7 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
         }
         let shown = false;
         const show = (): void => {
-          if (previewEdited()) return;
+          if (!mountedRef.current || previewEdited()) return;
           updateSharedWithMe(entry.id, {
             name: layout.name,
             authorName: metadata.authorName,

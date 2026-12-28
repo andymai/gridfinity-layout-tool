@@ -28,7 +28,15 @@ import {
   withHeldShares,
 } from '@/core/storage';
 import { isRealLayoutId } from '@/core/constants';
-import { err, isOk, OK, storageNotFound, storageUnavailable } from '@/core/result';
+import {
+  err,
+  isErr,
+  isOk,
+  OK,
+  storageNotFound,
+  storageUnavailable,
+  tryCatchAsync,
+} from '@/core/result';
 import type { Result, StorageError, Unit } from '@/core/result';
 import type { Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import { generateUUID } from '@/shared/utils/uuid';
@@ -194,7 +202,11 @@ export async function leaveAfterCatchUp(
   }
   const left = await leaveWithinWrite(library, leave);
   if (isOk(left) || left.error.code !== 'STORAGE_NEWER_COPY') return left;
-  await catchUpOpenLayout(await loadLibraryAsync());
+  const caught = await tryCatchAsync(
+    async () => catchUpOpenLayout(await loadLibraryAsync()),
+    () => left.error
+  );
+  if (isErr(caught)) return caught;
   const caughtUp = useLibraryStore.getState().library;
   if (hasNothingToSave(caughtUp)) {
     leave();
