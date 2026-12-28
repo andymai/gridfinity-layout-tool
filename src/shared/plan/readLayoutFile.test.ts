@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useLayoutStore } from '@/core/store/layout';
 import type { Layout } from '@/core/types';
+import { validateImport } from '@/shared/utils/validationImport';
+import type { ImportValidationResult } from '@/shared/utils/validationImport';
 import { resetAllStores } from '@/test/testUtils';
 import { readLayoutFile } from './readLayoutFile';
 
@@ -34,8 +36,7 @@ const withPart = (name: Part, without?: string): Json => {
   return { ...EXAMPLE, baseplateParams: plate };
 };
 
-function read(raw: Json): Layout {
-  const checked = readLayoutFile(raw);
+function layoutOf(checked: ImportValidationResult): Layout {
   if (!checked.valid) throw new Error(checked.errors.join(' '));
   return checked.layout;
 }
@@ -48,7 +49,7 @@ describe('readLayoutFile', () => {
   });
 
   it.each(Object.keys(PARTS) as Part[])('keeps a complete part of the baseplate: %s', (name) => {
-    expect(read(withPart(name)).baseplateParams?.[name]).toEqual(PARTS[name]);
+    expect(layoutOf(readLayoutFile(withPart(name))).baseplateParams?.[name]).toEqual(PARTS[name]);
   });
 
   it.each<[Part, string]>([
@@ -57,8 +58,8 @@ describe('readLayoutFile', () => {
     ['splitOverride', 'rows'],
     ['cornerRadii', 'br'],
   ])('gives the baseplate as the app opens it, when a file has %s with no %s', (name, key) => {
-    const layout = read(withPart(name, key));
-    useLayoutStore.getState().importLayout(layout);
-    expect(layout).toEqual(useLayoutStore.getState().layout);
+    const raw = withPart(name, key);
+    useLayoutStore.getState().importLayout(layoutOf(validateImport(raw)));
+    expect(layoutOf(readLayoutFile(raw))).toEqual(useLayoutStore.getState().layout);
   });
 });
