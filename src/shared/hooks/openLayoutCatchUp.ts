@@ -32,6 +32,9 @@ import { err, isOk, OK, storageNotFound, storageUnavailable } from '@/core/resul
 import type { Result, StorageError, Unit } from '@/core/result';
 import type { Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import { generateUUID } from '@/shared/utils/uuid';
+import { isAppDataCleared } from '@/core/storage/dataCleared';
+import { holdUnload } from '@/shared/hooks/useBeforeUnloadGuard';
+import { forgetUnsaved, reloadAfter } from '@/shared/pwa/saveBeforeReload';
 import { getStaticTranslation } from '@/i18n';
 
 /**
@@ -264,14 +267,42 @@ export function resolveLayoutConflict(
 
 // A layout that closes during a save or a conflict can bring one copy here twice.
 const copiesInHistory = new WeakMap<Layout, Promise<Result<Unit, StorageError>>>();
-// By copy and not by layout: two copies of one layout can wait at once.
-const failureToastKeys = new WeakMap<Layout, string>();
+
+interface HeldCopy {
+  readonly toastKey: string;
+  attempts: number;
+  releaseIfGone: () => void;
+}
+
+const heldCopies = new WeakMap<Layout, HeldCopy>();
+
+function holdCopy(layout: Layout): HeldCopy {
+  const earlier = heldCopies.get(layout);
+  if (earlier) return earlier;
+  const toastKey = `layout-kept-aside-failed:${generateUUID()}`;
+  const releaseUnload = holdUnload(isAppDataCleared);
+  const held: HeldCopy = {
+    toastKey,
+    attempts: 0,
+    releaseIfGone: () => {
+      const isShown = useToastStore.getState().toasts.some(({ key }) => key === toastKey);
+      if (held.attempts > 0 || isShown) return;
+      stopWatching();
+      releaseUnload();
+      forgetUnsaved(toastKey);
+      heldCopies.delete(layout);
+    },
+  };
+  const stopWatching = useToastStore.subscribe(held.releaseIfGone);
+  heldCopies.set(layout, held);
+  return held;
+}
 
 function dismissFailureToast(layout: Layout): void {
-  const key = failureToastKeys.get(layout);
-  if (key === undefined) return;
+  const toastKey = heldCopies.get(layout)?.toastKey;
+  if (toastKey === undefined) return;
   const { toasts, removeToast } = useToastStore.getState();
-  for (const toast of toasts) if (toast.key === key) removeToast(toast.id);
+  for (const toast of toasts) if (toast.key === toastKey) removeToast(toast.id);
 }
 
 /** Keeps a copy of layout `id` that no save can write any more in a snapshot. */
@@ -303,17 +334,24 @@ export async function keepPulledOverEdit(
 }
 
 export async function keepClosedCopyAside(id: LayoutId, layout: Layout): Promise<void> {
-  if (isOk(await keepInHistory(id, layout))) return;
-  const key = failureToastKeys.get(layout) ?? `layout-kept-aside-failed:${generateUUID()}`;
-  failureToastKeys.set(layout, key);
-  useToastStore.getState().addToast({
-    message: getStaticTranslation('layoutConflict.keptAsideFailed', { name: layout.name }),
-    type: 'error',
-    duration: 0,
-    key,
-    action: {
-      label: getStaticTranslation('error.tryAgain'),
-      onClick: () => keepClosedCopyAside(id, layout),
-    },
-  });
+  const held = holdCopy(layout);
+  held.attempts += 1;
+  const keeping = keepInHistory(id, layout).then(isOk);
+  reloadAfter(held.toastKey, keeping);
+  try {
+    if (await keeping) return;
+    useToastStore.getState().addToast({
+      message: getStaticTranslation('layoutConflict.keptAsideFailed', { name: layout.name }),
+      type: 'error',
+      duration: 0,
+      key: held.toastKey,
+      action: {
+        label: getStaticTranslation('error.tryAgain'),
+        onClick: () => keepClosedCopyAside(id, layout),
+      },
+    });
+  } finally {
+    held.attempts -= 1;
+    held.releaseIfGone();
+  }
 }

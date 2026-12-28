@@ -17,6 +17,7 @@ import {
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import {
   createLayoutEntry,
+  createSnapshot,
   deleteLayoutWithEntry,
   loadLayoutAsync,
   loadLibraryAsync,
@@ -33,7 +34,15 @@ import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { binId, layoutId as toLayoutId } from '@/core/types';
 import type { Bin, Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { createTestBin, expectErr, expectOk, resetAllStores } from '@/test/testUtils';
-import { catchUpOpenLayout, queueCatchUp, resolveLayoutConflict } from './openLayoutCatchUp';
+import * as dataCleared from '@/core/storage/dataCleared';
+import type { Toast } from '@/core/store/toast';
+import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
+import {
+  catchUpOpenLayout,
+  keepClosedCopyAside,
+  queueCatchUp,
+  resolveLayoutConflict,
+} from './openLayoutCatchUp';
 import { useCrossTabSync } from './useCrossTabSync';
 import { layoutCommands } from '@/test/layoutCommands';
 
@@ -102,11 +111,14 @@ function openEntry(id: LayoutId) {
 describe('catching up to another tab that saved the open layout', () => {
   beforeEach(async () => {
     resetAllStores();
+    _resetSaversForTests();
+    vi.mocked(createSnapshot).mockClear();
     await clearAllData();
     snapshotFailures.left = 0;
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     noteRoomLayout(null);
   });
 
@@ -371,6 +383,84 @@ describe('catching up to another tab that saved the open layout', () => {
         )
       );
       expect((await loadLayoutAsync(tab.id))?.name).toBe('Mine');
+    });
+  });
+
+  describe('a copy that only a message holds', () => {
+    const asksBeforeUnload = (): boolean => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    async function failToKeep(name: string): Promise<{ id: LayoutId; toast: Toast }> {
+      const { id } = await openStored();
+      snapshotFailures.left = 1;
+      await keepClosedCopyAside(id, { ...createDefaultLayout(), name });
+      const toast = useToastStore.getState().toasts.at(-1);
+      if (!toast) throw new Error('no message shows');
+      expect(asksBeforeUnload()).toBe(true);
+      expect(await saveEdits()).toBe(false);
+      return { id, toast };
+    }
+
+    it('lets the page go once the person dismisses the message', async () => {
+      const { toast } = await failToKeep('Mine');
+
+      useToastStore.getState().removeToast(toast.id);
+
+      expect(asksBeforeUnload()).toBe(false);
+      expect(await saveEdits()).toBe(true);
+    });
+
+    it('lets the page go once a retry stored the copy', async () => {
+      const { id, toast } = await failToKeep('Mine');
+
+      await toast.action?.onClick();
+
+      expect(await loadSnapshots(id)).toHaveLength(1);
+      expect(asksBeforeUnload()).toBe(false);
+      expect(await saveEdits()).toBe(true);
+    });
+
+    it('still asks when the message closes during a retry that then fails', async () => {
+      const { toast } = await failToKeep('Mine');
+      let fail = (): void => undefined;
+      vi.mocked(createSnapshot).mockImplementationOnce(
+        () => new Promise((_, reject) => (fail = () => reject(new Error('full'))))
+      );
+
+      const retry = toast.action?.onClick();
+      await vi.waitFor(() => expect(createSnapshot).toHaveBeenCalledTimes(2));
+      useToastStore.getState().removeToast(toast.id);
+      expect(asksBeforeUnload()).toBe(true);
+
+      fail();
+      await retry;
+      expect(useToastStore.getState().toasts).toHaveLength(1);
+      expect(asksBeforeUnload()).toBe(true);
+      expect(await saveEdits()).toBe(false);
+    });
+
+    it('asks until the last of two copies is dismissed', async () => {
+      const first = await failToKeep('First');
+      const second = await failToKeep('Second');
+
+      useToastStore.getState().removeToast(first.toast.id);
+      expect(asksBeforeUnload()).toBe(true);
+      expect(await saveEdits()).toBe(false);
+
+      useToastStore.getState().removeToast(second.toast.id);
+      expect(asksBeforeUnload()).toBe(false);
+      expect(await saveEdits()).toBe(true);
+    });
+
+    it('does not ask after the data of the app was cleared', async () => {
+      const isCleared = vi.spyOn(dataCleared, 'isAppDataCleared').mockReturnValue(false);
+      await failToKeep('Mine');
+      isCleared.mockReturnValue(true);
+
+      expect(asksBeforeUnload()).toBe(false);
     });
   });
 

@@ -23,12 +23,14 @@ import {
   saveLayoutWithMetadata,
 } from '@/core/storage';
 import { clearAllData, getAllLayoutIds } from '@/core/storage/backends/indexedDB';
+import * as indexedDb from '@/core/storage/backends/indexedDB';
 import {
   _resetAppDataCleared,
   followClearsInOtherTabs,
   isAppDataCleared,
 } from '@/core/storage/dataCleared';
-import { createDefaultLayout } from '@/core/constants';
+import { createDefaultLayout, SHARED_PREVIEW_ID } from '@/core/constants';
+import { saveEdits } from '@/shared/pwa/saveBeforeReload';
 import type { SaveStatus } from '@/shared/types/saveStatus';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 import { layoutId as toLayoutId } from '@/core/types';
@@ -89,6 +91,7 @@ describe('useAutoSave beside another tab on the same layout', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('shows the other save in a tab with no unsaved edits, and does not write it back', async () => {
@@ -284,5 +287,33 @@ describe('useAutoSave beside another tab on the same layout', () => {
 
     expect((await loadLayoutAsync(id))?.name).toBe('Theirs');
     expect(useLayoutConflictStore.getState().layoutId).toBe(id);
+  });
+
+  it('asks before an unload while only a message holds a copy', async () => {
+    vi.useRealTimers();
+    const id = await openSeeded('Drawer');
+    renderHook(() => useAutoSave());
+    renderHook(() => useCrossTabSync());
+    act(() => layoutCommands.setName('Mine'));
+    await otherTabSaves(id, (layout) => ({ ...layout, name: 'Theirs' }));
+    await act(async () => {
+      await saveEdits();
+    });
+    expect(useLayoutConflictStore.getState().layoutId).toBe(id);
+
+    vi.spyOn(indexedDb, 'saveSnapshot').mockRejectedValue(
+      new DOMException('full', 'QuotaExceededError')
+    );
+    act(() =>
+      useLayoutStore.getState().importLayout(createDefaultLayout(), SHARED_PREVIEW_ID, 'init')
+    );
+    await act(() =>
+      vi.waitFor(() => expect(useToastStore.getState().toasts.length).toBeGreaterThan(0))
+    );
+
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(await saveEdits()).toBe(false);
   });
 });
