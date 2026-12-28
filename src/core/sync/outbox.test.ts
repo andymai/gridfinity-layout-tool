@@ -28,15 +28,27 @@ const OUTBOX_DB = 'gridfinity-sync-outbox-db';
 
 const LAST_USER = 'gflt-last-signed-in-user';
 
-describe('the account of a delete', () => {
-  it('is the account that the device is of when the delete is queued', async () => {
+describe('the account of a change', () => {
+  it('is the account that the page is of when the change is queued', async () => {
     localStorage.setItem(LAST_USER, 'ann');
     await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'delete' });
     await enqueue({ kind: 'layouts', id: 'b', modifiedAt: 1000, op: 'put' });
     expect((await getAll()).map(({ id, userId }) => ({ id, userId }))).toEqual([
       { id: 'a', userId: 'ann' },
-      { id: 'b', userId: undefined },
+      { id: 'b', userId: 'ann' },
     ]);
+  });
+
+  it('stays the one that made the change while the outbox opens', async () => {
+    __resetForTests();
+    localStorage.setItem(LAST_USER, 'ann');
+    const queued = [
+      enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' }),
+      enqueueUnlessNewer({ kind: 'layouts', id: 'b', modifiedAt: 1000, op: 'put' }, Date.now()),
+    ];
+    localStorage.setItem(LAST_USER, 'ben');
+    await Promise.all(queued);
+    expect(await getAll()).toEqual([]);
   });
 
   it('keeps the delete away from another account, until the first one is back', async () => {
