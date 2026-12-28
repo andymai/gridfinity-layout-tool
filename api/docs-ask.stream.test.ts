@@ -629,40 +629,24 @@ describe('docs-ask streaming', () => {
     expect(events[1]?.data).toEqual({ code: 'failed' });
   });
 
-  it('names a call that the API refused as not available, with no API text in the log or trace', async () => {
+  it.each([
+    [400, 'invalid_request_error', 'unavailable'],
+    [529, 'overloaded_error', 'busy'],
+  ])('sends an API error %i %s as %s, and its text nowhere', async (status, type, code) => {
     const secret = 'Your credit balance is too low';
     const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const body = { type: 'error', error: { type, message: secret } };
     mocks.runAgent.mockRejectedValue(
-      Anthropic.APIError.generate(
-        400,
-        { type: 'error', error: { type: 'invalid_request_error', message: secret } },
-        undefined,
-        new Headers()
-      )
+      Anthropic.APIError.generate(status, body, undefined, new Headers())
     );
-    try {
-      const events = await ask(true);
-      expect(events.map((e) => e.event)).toEqual(['start', 'error']);
-      expect(events[1]?.data).toEqual({ code: 'unavailable' });
-      expect(JSON.stringify(events)).not.toContain(secret);
-      expect(JSON.stringify(logged.mock.calls)).not.toContain(secret);
-      expect(JSON.stringify(mocks.sendAskTrace.mock.calls)).not.toContain(secret);
-    } finally {
-      logged.mockRestore();
-    }
-  });
-
-  it('names a call that the API refused as busy for an overload', async () => {
-    mocks.runAgent.mockRejectedValue(
-      Anthropic.APIError.generate(
-        529,
-        { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } },
-        undefined,
-        new Headers()
-      )
-    );
-    const events = await ask();
-    expect(events[1]?.data).toEqual({ code: 'busy' });
+    const events = await ask(true);
+    expect(events.map((e) => e.event)).toEqual(['start', 'error']);
+    expect(events[1]?.data).toEqual({ code });
+    const sent = [events, logged.mock.calls, mocks.sendAskTrace.mock.calls];
+    logged.mockRestore();
+    expect(sent[1]).toHaveLength(1);
+    expect(sent[2]).toHaveLength(1);
+    expect(JSON.stringify(sent)).not.toContain(secret);
   });
 
   it('sends a trace with the pages read only when the reader allows analytics', async () => {

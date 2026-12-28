@@ -443,13 +443,9 @@ describe('createSession', () => {
     await session.ask('Fourth?', '/');
     expect(state.exchanges[3]).toMatchObject({ status: 'error', notice: 'busy' });
 
-    fetchMock.mockResolvedValueOnce(sse([['error', { code: 'unavailable' }]]));
-    await session.ask('Fifth?', '/');
-    expect(state.exchanges[4]).toMatchObject({ status: 'error', notice: 'unavailable' });
-
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-    await session.ask('Sixth?', '/');
-    expect(state.exchanges[5]).toMatchObject({ status: 'error', notice: 'failed' });
+    await session.ask('Fifth?', '/');
+    expect(state.exchanges[4]).toMatchObject({ status: 'error', notice: 'failed' });
   });
 
   it('restores the kept chat once, with links to this site only after a turn that shared data', () => {
@@ -1600,21 +1596,17 @@ describe('the chat size', () => {
     expect(session.canCompact()).toBe(true);
   });
 
-  it('gives the kind of a compaction that the server could not finish', async () => {
+  it.each([
+    [502, 'busy', 'busy'],
+    [502, 'unavailable', 'unavailable'],
+    [502, 'failed', 'serverFailed'],
+    [500, 'SERVER_ERROR', 'serverFailed'],
+    [429, 'RATE_LIMITED', 'unavailable'],
+    [503, 'SERVICE_UNAVAILABLE', 'unavailable'],
+  ])('ends a compaction that the server refuses with %i %s as %s', async (status, code, end) => {
     await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
-    const failure = (code: string): Response =>
-      new Response(JSON.stringify({ code }), {
-        status: 502,
-        headers: { 'content-type': 'application/json' },
-      });
-    fetchMock.mockResolvedValueOnce(failure('unavailable'));
-    expect(await session.compact()).toBe('unavailable');
-    fetchMock.mockResolvedValueOnce(failure('busy'));
-    expect(await session.compact()).toBe('busy');
-    fetchMock.mockResolvedValueOnce(failure('failed'));
-    expect(await session.compact()).toBe('serverFailed');
-    fetchMock.mockResolvedValueOnce(failure('SERVER_ERROR'));
-    expect(await session.compact()).toBe('serverFailed');
+    fetchMock.mockResolvedValueOnce(Response.json({ code }, { status }));
+    expect(await session.compact()).toBe(end);
   });
 
   it('ends a compaction with no failure when New chat comes during it', async () => {

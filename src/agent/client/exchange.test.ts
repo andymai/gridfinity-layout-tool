@@ -90,25 +90,18 @@ describe('isNetworkFailure', () => {
 });
 
 describe('errorNotice', () => {
-  it('names the kind that the server sends in the stream', () => {
-    expect(errorNotice(500, 'busy')).toBe('busy');
-    expect(errorNotice(500, 'unavailable')).toBe('unavailable');
-    expect(errorNotice(500, 'failed')).toBe('serverFailed');
-  });
-
-  it('keeps the connection notice for a server that the browser did not reach', () => {
-    expect(errorNotice(0, null)).toBe('failed');
-  });
-
-  it('names a refusal of the server that Retry cannot correct as not available', () => {
-    expect(errorNotice(400, 'VALIDATION_ERROR')).toBe('unavailable');
-    expect(errorNotice(403, 'UNAUTHORIZED')).toBe('unavailable');
-    expect(errorNotice(503, 'SERVICE_UNAVAILABLE')).toBe('unavailable');
-  });
-
-  it('names another error of the server as a failed answer', () => {
-    expect(errorNotice(500, 'SERVER_ERROR')).toBe('serverFailed');
-    expect(errorNotice(502, null)).toBe('serverFailed');
+  it.each([
+    [500, 'busy', 'busy'],
+    [500, 'unavailable', 'unavailable'],
+    [500, 'failed', 'serverFailed'],
+    [500, 'SERVER_ERROR', 'serverFailed'],
+    [502, null, 'serverFailed'],
+    [400, 'VALIDATION_ERROR', 'unavailable'],
+    [403, 'UNAUTHORIZED', 'unavailable'],
+    [503, 'SERVICE_UNAVAILABLE', 'unavailable'],
+    [0, null, 'failed'],
+  ])('words the status %i with the code %s as %s', (status, code, notice) => {
+    expect(errorNotice(status, code)).toBe(notice);
   });
 });
 

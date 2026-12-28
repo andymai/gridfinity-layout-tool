@@ -110,20 +110,23 @@ export function errorNotice(status: number, code: unknown): NoticeCode {
   if (status === 413) return 'tooLong';
   if (code === 'busy') return 'busy';
   if (code === 'unavailable') return 'unavailable';
-  if (status === 0) return 'failed';
   if ((status >= 400 && status < 500) || status === 503) return 'unavailable';
-  if (status >= 500) return 'serverFailed';
-  return 'failed';
+  return status >= 500 ? 'serverFailed' : 'failed';
 }
 
-export function cutStreamNotice(): NoticeCode {
-  const offline = typeof navigator !== 'undefined' && !navigator.onLine;
-  return errorNotice(offline ? 0 : 500, null);
-}
+export const cutStreamNotice = (): NoticeCode =>
+  typeof navigator !== 'undefined' && !navigator.onLine ? 'failed' : 'serverFailed';
+
+const COMPACT_REFUSALS: ReadonlySet<unknown> = new Set([
+  'unavailable',
+  'RATE_LIMITED',
+  'SERVICE_UNAVAILABLE',
+]);
 
 export function compactFailure(body: unknown): CompactEnd {
   const code = (body as { code?: unknown } | null)?.code;
-  if (code === 'busy' || code === 'unavailable') return code;
+  if (code === 'busy') return 'busy';
+  if (COMPACT_REFUSALS.has(code)) return 'unavailable';
   return typeof code === 'string' ? 'serverFailed' : 'failed';
 }
 

@@ -557,24 +557,18 @@ describe('compaction in place', () => {
     expect(mocks.releaseAskSpend).toHaveBeenCalled();
   });
 
-  it('sends the kind of a summary call that the API refused, without its text', async () => {
-    const turns = chat(5);
-    const secret = 'Your credit balance is too low';
-    const refused = (status: number, type: string): Anthropic.APIError =>
-      Anthropic.APIError.generate(
-        status,
-        { type: 'error', error: { type, message: secret } },
-        undefined,
-        new Headers()
-      );
-    mocks.writeSummary.mockRejectedValueOnce(refused(400, 'invalid_request_error'));
-    const unavailable = await compact({ turns });
-    expect(unavailable.statusCode).toBe(502);
-    expect(unavailable.body).toMatchObject({ code: 'unavailable' });
-    expect(JSON.stringify(unavailable.body)).not.toContain(secret);
-    mocks.writeSummary.mockRejectedValueOnce(refused(529, 'overloaded_error'));
-    expect((await compact({ turns })).body).toMatchObject({ code: 'busy' });
-    mocks.writeSummary.mockRejectedValueOnce(new Error('broken'));
-    expect((await compact({ turns })).body).toMatchObject({ code: 'failed' });
+  it.each([
+    [400, 'invalid_request_error', 'unavailable'],
+    [529, 'overloaded_error', 'busy'],
+    [500, 'api_error', 'failed'],
+  ])('sends an API error %i %s of the summary as %s, without its text', async (...row) => {
+    const [status, type, code] = row;
+    const body = { type: 'error', error: { type, message: 'Your credit balance is too low' } };
+    mocks.writeSummary.mockRejectedValueOnce(
+      Anthropic.APIError.generate(status, body, undefined, new Headers())
+    );
+    const res = await compact({ turns: chat(5) });
+    expect(res.statusCode).toBe(502);
+    expect(res.body).toEqual({ error: 'Ask AI could not condense the chat.', code });
   });
 });
