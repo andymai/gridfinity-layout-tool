@@ -18,8 +18,7 @@ export interface AnalyticsData {
    *  a design does not undo having made it. */
   designsCreated: number;
   /** Serialized last `$set` payload sent to PostHog. Persisted because the
-   *  dedupe must survive reloads: `setPersonProperties` bills per call, not
-   *  per change (see eventsPerson.ts). */
+   *  dedupe must survive reloads (see eventsPerson.ts). */
   lastSetPayload: string;
   /** Whether the `$set_once` traits have ever been sent from this browser. */
   onceTraitsSent: boolean;

@@ -120,6 +120,21 @@ describe('listenForCspViolations', () => {
     expect(trackEvent).toHaveBeenCalledTimes(10);
   });
 
+  it('sends a violation once a day across two builds of the same file', () => {
+    violate('connect-src', 'data:x', `${window.location.origin}/assets/main-AbC_12-x.js`);
+    violate('connect-src', 'data:x', `${window.location.origin}/assets/main-ZyX_98-w.js`);
+
+    expect(trackEvent).toHaveBeenCalledOnce();
+  });
+
+  it('ignores the probe that zod makes, and no other eval', () => {
+    violate('script-src', 'eval', `${window.location.origin}/assets/startup-vendor-AbC_12-x.js`);
+    expect(trackEvent).not.toHaveBeenCalled();
+
+    violate('script-src', 'eval', `${window.location.origin}/assets/main-AbC_12-x.js`);
+    expect(trackEvent).toHaveBeenCalledOnce();
+  });
+
   it.each([
     ['chrome-extension', ''],
     ['inline', 'moz-extension://1234/content.js'],

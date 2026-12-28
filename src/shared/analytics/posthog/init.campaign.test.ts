@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type Sent = {
   event: string;
   properties: Record<string, unknown>;
+  $set?: Record<string, unknown>;
   $set_once?: Record<string, unknown>;
 };
 
@@ -94,9 +95,23 @@ describe('campaign tags of a landing', () => {
     initAnalytics();
     openLayout();
 
-    expect((await event('utm_captured')).properties).toMatchObject(TAGS);
-    const firstTouch = sent.filter((e) => e.event === '$set').map((e) => e.properties.$set_once);
-    expect(firstTouch).toContainEqual(expect.objectContaining({ utm_source: 'reddit' }));
+    const captured = await event('utm_captured');
+    expect(captured.properties).toMatchObject(TAGS);
+    expect(captured.$set_once).toMatchObject({ utm_source: 'reddit' });
+  });
+
+  it('come with the person properties on events that go out anyway', async () => {
+    window.history.replaceState(null, '', `/?${LANDING}`);
+    const { initAnalytics } = await import('./init');
+    initAnalytics();
+    openLayout();
+    await event('utm_captured');
+
+    expect(await event('$pageview')).not.toHaveProperty('$set');
+    const identify = await event('$identify');
+    expect(identify.$set).toMatchObject({ designs_created: 0 });
+    expect(identify.$set_once).toHaveProperty('first_seen');
+    expect(sent.map((e) => e.event)).not.toContain('$set');
   });
 
   it('are off the address again as soon as posthog-js has started', async () => {

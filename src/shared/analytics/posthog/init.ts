@@ -17,14 +17,6 @@ let posthogInstance: PostHog | null = null;
 let initPromise: Promise<void> | null = null;
 let readyPromise: Promise<PostHog | null> = Promise.resolve(null);
 let eventQueue: Array<{ name: string; properties: Record<string, unknown> }> = [];
-/**
- * Supplies layout context to natively-captured exceptions.
- *
- * Assigned once `./events` has loaded. Held as a reference rather than imported
- * because `eventsErrors` imports `getPosthogInstance` from this module, and a
- * static import back would close that cycle.
- */
-let getExceptionContext: (() => Record<string, unknown>) | null = null;
 
 /**
  * Get the PostHog instance (for modules that need direct access).
@@ -71,9 +63,10 @@ export function initAnalytics(): void {
 
   // Lazy load posthog-js, once a share or plan link's content has left the
   // address bar: the first pageview and session replay record the address.
+  // `./events` imports this module, so a static import of it would close a cycle.
   initPromise = whenLinkContentCleared()
-    .then(() => import('posthog-js'))
-    .then(async ({ default: posthog }) => {
+    .then(() => Promise.all([import('posthog-js'), import('./events')]))
+    .then(([{ default: posthog }, events]) => {
       // The reader can turn analytics off while the start waits, and an
       // opt-out finds no instance to stop then. A later opt-in starts again.
       if (!useSettingsStore.getState().settings.analyticsEnabled) {
@@ -107,7 +100,7 @@ export function initAnalytics(): void {
         // per-recording and cannot be sampled independently of it.
         capture_performance: {
           network_timing: true,
-          web_vitals: Math.random() < 0.25,
+          web_vitals: Math.random() < 0.1,
         },
 
         // The single place exceptions are filtered and enriched. Every capture
@@ -117,10 +110,10 @@ export function initAnalytics(): void {
         before_send: (event) => {
           const kept = filterExceptionForPosthog(stripUrlFragments(event));
           if (!kept) return null;
-          if (kept.event === '$exception' && getExceptionContext) {
+          if (kept.event === '$exception') {
             // Explicit context wins: `captureException` callers pass details
             // about the specific failure that the ambient layout can't know.
-            kept.properties = { ...getExceptionContext(), ...kept.properties };
+            kept.properties = { ...events.getLayoutContext(), ...kept.properties };
           }
           // Per event, not `register_for_session`: PostHog clears session
           // properties when its session rotates after 30 idle minutes, and an
@@ -128,10 +121,16 @@ export function initAnalytics(): void {
           // either: a tab and the app window share its localStorage. Set last,
           // so it beats a stale value an older build registered in this tab.
           kept.properties = { ...kept.properties, display_mode: getDisplayMode() };
-          return kept as typeof event;
+          const outgoing = kept as typeof event;
+          events.attachPersonProperties(outgoing);
+          return outgoing;
         },
       });
       posthogInstance = posthog;
+
+      // Before the first event, which carries them: the page view for a known
+      // browser, `$identify` for a new one.
+      events.updatePersonProperties();
 
       // Fire a single pageview on app load
       posthog.capture('$pageview');
@@ -145,22 +144,9 @@ export function initAnalytics(): void {
       restoreAddress();
       markReady(posthog);
 
-      // Set person properties (these persist across sessions)
-      // Deferred import to avoid circular dependency: events.ts imports capture from init.ts.
-      const {
-        updatePersonProperties,
-        getLayoutContext,
-        listenForPwaInstall,
-        listenForDisplayModeChanges,
-        captureUtmParameters,
-      } = await import('./events');
-      // Exceptions thrown before this resolves are still captured, just without
-      // the layout context `before_send` attaches once this is set.
-      getExceptionContext = getLayoutContext;
-      updatePersonProperties();
-      captureUtmParameters(campaign);
-      listenForPwaInstall();
-      listenForDisplayModeChanges();
+      events.captureUtmParameters(campaign);
+      events.listenForPwaInstall();
+      events.listenForDisplayModeChanges();
       // Not awaited: a failure here must not stop the queued events below.
       void import('./emailContact')
         .then(({ startEmailContactSync }) => startEmailContactSync(posthog))

@@ -77,7 +77,7 @@ describe('listenForPwaInstallAvailability', () => {
     vi.useRealTimers();
   });
 
-  it('sends one pwa_install_available event per day', () => {
+  it('sends one pwa_install_available event for many loads', () => {
     fireInstallAvailable();
     fireInstallAvailable();
 
@@ -87,13 +87,16 @@ describe('listenForPwaInstallAvailability', () => {
     });
   });
 
-  it('sends again on the next day', () => {
+  it('sends again after 30 days, and not before', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-10T12:00:00Z'));
     fireInstallAvailable();
-    vi.setSystemTime(new Date('2026-11-11T12:00:00Z'));
+    vi.setSystemTime(new Date('2026-12-09T12:00:00Z'));
     fireInstallAvailable();
+    expect(trackEvent).toHaveBeenCalledTimes(1);
 
+    vi.setSystemTime(new Date('2026-12-10T12:00:00Z'));
+    fireInstallAvailable();
     expect(trackEvent).toHaveBeenCalledTimes(2);
   });
 

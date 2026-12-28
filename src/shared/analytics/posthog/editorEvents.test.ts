@@ -72,17 +72,29 @@ describe('editorEvents', () => {
     ]);
   });
 
-  it('sums a run of size edits into one event', async () => {
+  it('sums the size edits of a page into one event, and counts the runs', async () => {
     const { trackSizeEdit } = await load();
     trackSizeEdit('designer', 'width', 'by_button');
+    vi.advanceTimersByTime(4000);
     trackSizeEdit('designer', 'width', 'by_button');
-    vi.advanceTimersByTime(4000);
     trackSizeEdit('designer', 'depth', 'in_field');
-    vi.advanceTimersByTime(4000);
+    vi.advanceTimersByTime(60_000);
+    trackSizeEdit('designer', 'height', 'in_field');
     expect(sent).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1000);
+    hidePage();
     expect(sent.mock.calls).toEqual([
-      ['size_edited', { surface: 'designer', fields: 'depth,width', in_field: 1, by_button: 2 }],
+      [
+        'size_edited',
+        {
+          surface: 'designer',
+          fields: 'depth,height,width',
+          fields_in_field: 'depth,height',
+          fields_by_button: 'width',
+          in_field: 2,
+          by_button: 2,
+          runs: 2,
+        },
+      ],
     ]);
   });
 
@@ -90,20 +102,23 @@ describe('editorEvents', () => {
     const { trackSizeEdit } = await load();
     trackSizeEdit('designer', 'height', 'in_field');
     trackSizeEdit('baseplate', 'padding', 'in_field');
-    vi.advanceTimersByTime(5000);
+    hidePage();
     expect(sent.mock.calls.map(([, props]) => props?.surface)).toEqual(['designer', 'baseplate']);
   });
 
-  it('sends a pending run when the page is hidden, and only once', async () => {
+  it('sends the edits once, and starts again after the page was hidden', async () => {
     const { trackSizeEdit } = await load();
     trackSizeEdit('baseplate', 'padding', 'by_button');
     hidePage();
+    hidePage();
     expect(sent).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(5000);
-    expect(sent).toHaveBeenCalledTimes(1);
+    trackSizeEdit('baseplate', 'padding', 'by_button');
+    closeTab();
+    expect(sent).toHaveBeenCalledTimes(2);
+    expect(sent.mock.lastCall?.[1]).toMatchObject({ by_button: 1, runs: 1 });
   });
 
-  it('sends a pending run before PostHog empties its queue on close', async () => {
+  it('sends waiting edits before PostHog empties its queue on close', async () => {
     const { trackSizeEdit } = await load();
     trackSizeEdit('designer', 'width', 'in_field');
     expect(window.addEventListener).toHaveBeenCalledWith('pagehide', expect.any(Function), {
@@ -113,22 +128,22 @@ describe('editorEvents', () => {
     expect(sent).toHaveBeenCalledTimes(1);
   });
 
-  it('drops a waiting run when analytics is turned off before it is sent', async () => {
+  it('drops waiting edits when analytics is turned off before they are sent', async () => {
     const { trackSizeEdit } = await load();
     const setAnalytics = await analyticsSwitch();
     trackSizeEdit('designer', 'width', 'in_field');
     setAnalytics(false);
-    vi.advanceTimersByTime(5000);
+    hidePage();
     expect(sent).not.toHaveBeenCalled();
   });
 
-  it('drops a waiting run for good, even when analytics comes back on before it is sent', async () => {
+  it('drops waiting edits for good, even when analytics comes back on before they are sent', async () => {
     const { trackSizeEdit } = await load();
     const setAnalytics = await analyticsSwitch();
     trackSizeEdit('designer', 'width', 'in_field');
     setAnalytics(false);
     setAnalytics(true);
-    vi.advanceTimersByTime(60_000);
+    hidePage();
     expect(sent).not.toHaveBeenCalled();
   });
 
@@ -141,7 +156,7 @@ describe('editorEvents', () => {
     trackViewToolUsed('designer', 'xray');
     trackPanelView('one', 'scroll');
     setAnalytics(true);
-    vi.advanceTimersByTime(5000);
+    hidePage();
     expect(sent).not.toHaveBeenCalled();
 
     trackViewToolUsed('designer', 'xray');

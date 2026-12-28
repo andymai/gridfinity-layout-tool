@@ -73,6 +73,21 @@ describe('BinSizeSuggestion', () => {
     });
   });
 
+  it('counts a hint once per page, however often it mounts', () => {
+    const shown = () =>
+      vi.mocked(trackEvent).mock.calls.filter(([name]) => name === 'bin_suggestion_shown');
+    useSuggestion.mockReturnValue({
+      ...suggestion,
+      size: { ...suggestion.size, width: gridUnits(5) },
+    });
+    renderComponent({ fits: true }).unmount();
+    renderComponent({ fits: true }).unmount();
+    expect(shown()).toHaveLength(1);
+
+    renderComponent({ fits: false });
+    expect(shown()).toHaveLength(2);
+  });
+
   it('does not track bin_suggestion_applied when the resize fails', () => {
     useSuggestion.mockReturnValue(suggestion);
     renderComponent({ fits: true, onApply: vi.fn(() => false) });

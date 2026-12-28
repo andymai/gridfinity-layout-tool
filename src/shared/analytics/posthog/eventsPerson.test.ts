@@ -2,10 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnalyticsData } from './identity';
 
-const setPersonProperties = vi.fn();
-
 vi.mock('./init', () => ({
-  getPosthogInstance: () => ({ setPersonProperties }),
+  getPosthogInstance: () => ({}),
 }));
 
 vi.mock('./trackEvent', () => ({
@@ -25,10 +23,37 @@ vi.mock('./identity', () => ({
   getFirstSeenDate: () => '2026-01-01T00:00:00.000Z',
 }));
 
-import { computeEngagementTier, updatePersonProperties } from './eventsPerson';
+import {
+  attachPersonProperties,
+  computeEngagementTier,
+  queueOnceProperties,
+  updatePersonProperties,
+} from './eventsPerson';
+
+interface Outgoing {
+  event: string;
+  properties: Record<string, unknown>;
+  $set?: Record<string, unknown>;
+  $set_once?: Record<string, unknown>;
+}
+
+function send(
+  event = 'bin_created',
+  fields: Partial<Outgoing> = {},
+  attach = attachPersonProperties
+): Outgoing {
+  const outgoing: Outgoing = {
+    event,
+    properties: { $process_person_profile: true },
+    ...fields,
+  };
+  attach(outgoing);
+  return outgoing;
+}
 
 beforeEach(() => {
-  setPersonProperties.mockReset();
+  // Takes what an earlier test left waiting.
+  send();
   record = {
     userId: 'u1',
     firstSeen: '2026-01-01T00:00:00.000Z',
@@ -44,45 +69,90 @@ beforeEach(() => {
   };
 });
 
-/** Calls that carry a non-empty first argument are `$set`; the rest are `$set_once`. */
-const setCalls = (): unknown[][] =>
-  setPersonProperties.mock.calls.filter((call) => Object.keys(call[0] ?? {}).length > 0);
-
-const setOnceCalls = (): unknown[][] =>
-  setPersonProperties.mock.calls.filter((call) => Object.keys(call[0] ?? {}).length === 0);
-
-describe('updatePersonProperties', () => {
-  it('sends the profile on the first call', () => {
+describe('person properties on outgoing events', () => {
+  it('go out with the next event, and only that one', () => {
     updatePersonProperties();
 
-    expect(setCalls()).toHaveLength(1);
-    expect(setOnceCalls()).toHaveLength(1);
+    const first = send();
+    expect(first.$set).toMatchObject({ designs_created: 0, primary_device: 'desktop' });
+    expect(first.$set_once).toMatchObject({
+      first_seen: '2026-01-01T00:00:00.000Z',
+      initial_device: 'desktop',
+    });
+    expect(send()).not.toHaveProperty('$set');
+    expect(send()).not.toHaveProperty('$set_once');
   });
 
-  it('does not resend an unchanged profile', () => {
+  it('stay home while nothing changed', () => {
     updatePersonProperties();
-    updatePersonProperties();
+    send();
     updatePersonProperties();
 
-    expect(setCalls()).toHaveLength(1);
+    const next = send();
+    expect(next).not.toHaveProperty('$set');
+    expect(next).not.toHaveProperty('$set_once');
   });
 
-  it('sends the once-only traits a single time per browser', () => {
+  it('go out as the latest values when several changes came before an event', () => {
     updatePersonProperties();
+    send();
+    record.designsCreated = 1;
+    updatePersonProperties();
+    record.designsCreated = 2;
     updatePersonProperties();
 
-    expect(setOnceCalls()).toHaveLength(1);
+    expect(send().$set).toMatchObject({ designs_created: 2 });
   });
 
-  it('omits last_active so an unchanged profile stays byte-identical', () => {
+  it('do not go out when a value is back where it was', () => {
+    updatePersonProperties();
+    send();
+    record.designsCreated = 1;
+    updatePersonProperties();
+    record.designsCreated = 0;
     updatePersonProperties();
 
-    expect(setCalls()[0][0]).not.toHaveProperty('last_active');
+    expect(send()).not.toHaveProperty('$set');
   });
 
-  it('resends once a tracked value actually changes', async () => {
+  it('wait for an event that PostHog reads them from', () => {
+    updatePersonProperties();
+
+    expect(send('$exception')).not.toHaveProperty('$set');
+    expect(send('$snapshot')).not.toHaveProperty('$set');
+    expect(
+      send('$pageview', { properties: { $process_person_profile: false } })
+    ).not.toHaveProperty('$set');
+    expect(send('$identify')).toHaveProperty('$set');
+  });
+
+  it('keep the values that the event already carries', () => {
+    updatePersonProperties();
+    queueOnceProperties({ utm_source: 'reddit' });
+
+    const sent = send('$identify', {
+      $set: { email: 'a@example.com' },
+      $set_once: { $initial_referrer: 'https://example.com' },
+    });
+
+    expect(sent.$set).toMatchObject({ email: 'a@example.com', designs_created: 0 });
+    expect(sent.$set_once).toMatchObject({
+      $initial_referrer: 'https://example.com',
+      utm_source: 'reddit',
+      first_seen: '2026-01-01T00:00:00.000Z',
+    });
+  });
+
+  it('omit last_active, so an unchanged profile stays byte-identical', () => {
+    updatePersonProperties();
+
+    expect(send().$set).not.toHaveProperty('last_active');
+  });
+
+  it('go out after a library change', async () => {
     const { useLibraryStore } = await import('@/core/store/library');
     updatePersonProperties();
+    send();
 
     useLibraryStore.setState((state) => ({
       library: {
@@ -92,26 +162,29 @@ describe('updatePersonProperties', () => {
     }));
     updatePersonProperties();
 
-    expect(setCalls()).toHaveLength(2);
+    expect(send().$set).toHaveProperty('layout_count');
   });
 
-  // Last in the file: vi.resetModules() re-creates the store modules, so any
+  // Last in the group: vi.resetModules() re-creates the store modules, so any
   // test running after it would read different store instances than the
-  // statically imported updatePersonProperties above.
-  it('does not resend after a reload when nothing changed', async () => {
-    vi.resetModules();
-    const firstLoad = await import('./eventsPerson');
-    firstLoad.updatePersonProperties();
-    expect(setCalls()).toHaveLength(1);
-    expect(setOnceCalls()).toHaveLength(1);
+  // statically imported functions above.
+  it('go out after a reload only when no event took them before it', async () => {
+    const reload = async () => {
+      vi.resetModules();
+      const page = await import('./eventsPerson');
+      page.updatePersonProperties();
+      return () => send('$pageview', {}, page.attachPersonProperties);
+    };
 
-    // A reload discards module state but keeps the persisted record.
-    vi.resetModules();
-    const secondLoad = await import('./eventsPerson');
-    secondLoad.updatePersonProperties();
+    await reload();
+    const secondLoad = await reload();
+    const pageview = secondLoad();
+    expect(pageview).toHaveProperty('$set');
+    expect(pageview).toHaveProperty('$set_once');
 
-    expect(setCalls()).toHaveLength(1);
-    expect(setOnceCalls()).toHaveLength(1);
+    const thirdLoad = await reload();
+    expect(thirdLoad()).not.toHaveProperty('$set');
+    expect(thirdLoad()).not.toHaveProperty('$set_once');
   });
 });
 

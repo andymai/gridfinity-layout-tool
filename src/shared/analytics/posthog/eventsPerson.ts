@@ -18,6 +18,16 @@ import { getPosthogInstance } from './init';
 import { computeLayoutMetrics } from './metrics';
 import { getDeviceType } from './trackEvent';
 
+type Properties = Record<string, unknown>;
+
+/** The part of posthog-js's `CaptureResult` that carries person properties. */
+interface OutgoingEvent {
+  readonly event: string;
+  readonly properties: Properties;
+  $set?: Properties;
+  $set_once?: Properties;
+}
+
 /**
  * Coarse person tier for cohorting.
  *
@@ -40,15 +50,56 @@ export function computeEngagementTier(
   return 'new';
 }
 
+let pendingSet: { readonly serialized: string; readonly props: Properties } | null = null;
+let pendingOnce: Properties | null = null;
+
+/** Adds first-touch properties to the ones that the next event carries. */
+export function queueOnceProperties(props: Properties): void {
+  pendingOnce = { ...props, ...pendingOnce };
+}
+
+/** PostHog takes these in apart from product events, and may not read person properties off them. */
+const EVENTS_WITHOUT_PROFILE = new Set([
+  '$exception',
+  '$feature_flag_called',
+  '$snapshot',
+  '$$heatmap',
+]);
+
 /**
- * Update person properties in PostHog.
+ * Puts the waiting person properties on an event that is about to go out. A
+ * `$set` event of its own bills like any other, and the next event carries the
+ * same properties for free. They count as sent only here, so a tab that closes
+ * first sends them with the next page view.
+ */
+export function attachPersonProperties(event: OutgoingEvent): void {
+  if (!pendingSet && !pendingOnce) return;
+  // False until `identify` ran for a new browser: PostHog keeps no person then.
+  if (event.properties.$process_person_profile !== true) return;
+  if (EVENTS_WITHOUT_PROFILE.has(event.event)) return;
+
+  const data = loadAnalyticsData();
+  if (pendingSet) {
+    event.$set = { ...pendingSet.props, ...event.$set };
+    data.lastSetPayload = pendingSet.serialized;
+  }
+  if (pendingOnce) {
+    event.$set_once = { ...pendingOnce, ...event.$set_once };
+    if ('first_seen' in pendingOnce) data.onceTraitsSent = true;
+  }
+  pendingSet = null;
+  pendingOnce = null;
+  saveAnalyticsData(data);
+}
+
+/**
+ * Refresh the person properties that the next event carries.
  * Call this after significant actions to keep user profile up-to-date.
  *
- * No-ops when nothing has changed since the last call.
+ * Nothing waits when no value differs from what this browser sent last.
  */
 export function updatePersonProperties(): void {
-  const posthogInstance = getPosthogInstance();
-  if (!posthogInstance) return;
+  if (!getPosthogInstance()) return;
 
   try {
     // Get library data for usage metrics
@@ -100,40 +151,19 @@ export function updatePersonProperties(): void {
       primary_device: getDeviceType(),
     };
 
-    // `setPersonProperties` does not diff: every call emits a billable `$set`
-    // whether or not a value changed, and this runs after any significant
-    // action. The guard lives in the persisted analytics record because it
-    // has to survive reloads — held in module memory it reset on every
-    // pageload, which made `$set` volume scale with pageviews (a full resend
-    // plus the `$set_once` block per load) instead of with profile changes.
+    // The last payload lives in the persisted analytics record: held in module
+    // memory it resets on every page load, and each load would send it again.
     const serialized = JSON.stringify(setProps);
-    let identityChanged = false;
-    if (serialized !== data.lastSetPayload) {
-      data.lastSetPayload = serialized;
-      identityChanged = true;
-      posthogInstance.setPersonProperties(setProps);
-    }
+    pendingSet = serialized === data.lastSetPayload ? null : { serialized, props: setProps };
 
-    // Properties set only once ($set_once) — immutable user traits.
-    // Use the two-arg `setPersonProperties({}, onceProps)` form so PostHog
-    // treats them as $set_once. `setPersonPropertiesForFlags` is for flag
-    // evaluation context, not once-only persistence, and would let
-    // `document.referrer` (which can change between navigations) overwrite
-    // the original initial_referrer.
-    //
-    // $set_once is server-side idempotent, so resending only costs events;
-    // the persisted marker makes it one send per browser.
+    // `document.referrer` can change between navigations, so these go out as
+    // $set_once, one time per browser.
     if (!data.onceTraitsSent) {
-      data.onceTraitsSent = true;
-      identityChanged = true;
-      posthogInstance.setPersonProperties(
-        {},
-        {
-          first_seen: getFirstSeenDate(),
-          initial_referrer: document.referrer || 'direct',
-          initial_device: getDeviceType(),
-        }
-      );
+      queueOnceProperties({
+        first_seen: getFirstSeenDate(),
+        initial_referrer: document.referrer || 'direct',
+        initial_device: getDeviceType(),
+      });
     }
 
     // Track feature adoption in consolidated storage for persistence
@@ -151,7 +181,7 @@ export function updatePersonProperties(): void {
         flagsChanged = true;
       }
     }
-    if (identityChanged || flagsChanged) {
+    if (flagsChanged) {
       saveAnalyticsData(data);
     }
   } catch {

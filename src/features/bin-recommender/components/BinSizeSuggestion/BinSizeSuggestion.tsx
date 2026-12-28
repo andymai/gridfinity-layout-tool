@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, IconButton, XIcon } from '@/design-system';
 import { SparklesIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
@@ -20,6 +20,12 @@ interface BinSizeSuggestionProps {
    */
   canFit: (size: BinSize) => boolean;
 }
+
+/**
+ * Impressions sent since the page loaded, by the properties that they carry.
+ * The hint mounts again for each bin selected, and changes with each letter typed.
+ */
+const sentImpressions = new Set<string>();
 
 const fmt = (n: number) => (n % 1 === 0 ? String(n) : n.toFixed(1));
 
@@ -47,13 +53,11 @@ export function BinSizeSuggestion({
     : null;
   const fits = suggestion ? canFit(suggestion.size) : false;
 
-  // One impression per distinct (label, size, fits) triple surfaced.
-  const shownRef = useRef<string | null>(null);
   useEffect(() => {
     if (!suggestion || !sizeKey || dismissedFor === labelKey) return;
-    const impression = `${labelKey}:${sizeKey}:${fits}`;
-    if (shownRef.current === impression) return;
-    shownRef.current = impression;
+    const impression = `${suggestion.source}:${sizeKey}:${fits}`;
+    if (sentImpressions.has(impression)) return;
+    sentImpressions.add(impression);
     trackEvent('bin_suggestion_shown', { source: suggestion.source, size: sizeKey, fits });
   }, [suggestion, sizeKey, labelKey, fits, dismissedFor]);
 
