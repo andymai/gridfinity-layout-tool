@@ -406,6 +406,11 @@ function startFixRound(config: FactoryConfig, taken: ReadonlySet<number>): numbe
       note(`#${pr.number} is not an open agent PR, so its fix round is dropped.`);
       continue;
     }
+    const held = holdingLabel(fetchDetail(issue, config).labels);
+    if (held !== null) {
+      note(`PR #${pr.number} waits, because its task #${issue} has the ${held} label.`);
+      continue;
+    }
     // A label that is still there gives no new event, and countRounds reads the events.
     if (item.labels.includes(LABEL.fixing)) removeLabel(item.number, LABEL.fixing);
     swapLabel(pr.number, LABEL.fix, LABEL.fixing);
@@ -641,6 +646,8 @@ async function writeFixBrief(
   if (detail.state !== 'open' || !isTrustedAuthor(detail.author, config)) {
     throw new Error(`#${issue} is not an open issue by a trusted author.`);
   }
+  const held = holdingLabel(detail.labels);
+  if (held !== null) throw new Error(`#${issue} has the ${held} label.`);
   const target = fixTarget(issue, pr);
   if (!target.labels.includes(LABEL.fixing)) {
     throw new Error(`PR #${pr} does not carry the ${LABEL.fixing} label.`);
