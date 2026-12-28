@@ -1,0 +1,24 @@
+scripts/check-request-budget.test.ts
+  s_dc0425be955c45::t_4931166d7e0b9a 1-4,10,12,124-131,133-153
+  s_dc0425be955c45::t_f2fc72018a0cf3 132
+  s_dc0425be955c45::t_ecd6b342779b9c 154
+scripts/check-request-budget.ts
+  s_dc0425be955c45::t_f2fc72018a0cf3 105
+  s_dc0425be955c45::t_4931166d7e0b9a 2-6,103-104,106-125,169,178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "68ddf095b32132997c847e50b3754bdfae04470c",
+  "prompts": {},
+  "sessions": {
+    "s_dc0425be955c45": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "56f3d408-2256-4b3b-b016-fd85095ff3de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
