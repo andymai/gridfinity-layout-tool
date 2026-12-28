@@ -13,26 +13,20 @@ export const HIDDEN_VERSION_KEEP_MS = 31 * 24 * 60 * 60 * 1_000;
 const READS_AT_ONCE = 25;
 const SETTLE_LOCK_MS = 60_000;
 
-function designOf(designId: string, designs: Index): IndexEntry | undefined {
-  return Object.hasOwn(designs, designId) ? designs[designId] : undefined;
-}
-
-function hasLiveDesign(designId: string | undefined, designs: Index): boolean {
-  if (designId === undefined) return true;
-  const design = designOf(designId, designs);
-  return design !== undefined && design.deletedAt === undefined;
+function designDeletedAt(designId: string | undefined, designs: Index): number | undefined {
+  return designId !== undefined && Object.hasOwn(designs, designId)
+    ? designs[designId].deletedAt
+    : undefined;
 }
 
 export function versionsWithDesign(versions: Index, designs: Index): Index {
   const listed: Index = {};
   for (const [id, { designId, ...entry }] of Object.entries(versions)) {
-    if (entry.deletedAt !== undefined || hasLiveDesign(designId, designs)) {
+    const deletedAt = designDeletedAt(designId, designs);
+    if (entry.deletedAt !== undefined || deletedAt === undefined) {
       listed[id] = entry;
-      continue;
-    }
-    const design = designId === undefined ? undefined : designOf(designId, designs);
-    if (design?.deletedAt !== undefined && entry.modifiedAt <= design.deletedAt) {
-      listed[id] = { modifiedAt: design.deletedAt, sizeBytes: 0, deletedAt: design.deletedAt };
+    } else if (entry.modifiedAt <= deletedAt) {
+      listed[id] = { modifiedAt: deletedAt, sizeBytes: 0, deletedAt };
     }
   }
   return listed;
@@ -49,9 +43,9 @@ export async function checkVersionQuota(
       'designs',
       'designVersions',
     ]);
-    const isLive = hasLiveDesign(designId, designs);
+    const isHidden = (id?: string): boolean => designDeletedAt(id, designs) !== undefined;
     const sameGroup = Object.entries(designVersions).filter(
-      ([, entry]) => hasLiveDesign(entry.designId, designs) === isLive
+      ([, entry]) => isHidden(entry.designId) === isHidden(designId)
     );
     return checkQuota(redis, userId, 'designVersions', intent, Object.fromEntries(sameGroup));
   };
@@ -113,15 +107,24 @@ async function settleVersion(
   const path = syncItemBlobPath(userId, 'designVersions', id);
   const designId = entry.designId ?? (await readDesignId(path));
   if (designId === undefined) return;
-  const deletedAt = designOf(designId, designs)?.deletedAt;
-  if (deletedAt !== undefined && Date.now() - deletedAt > HIDDEN_VERSION_KEEP_MS) {
+  const remove = async (deletedAt: number): Promise<void> => {
     const gone = { modifiedAt: deletedAt, sizeBytes: 0, deletedAt };
     if (await upsertEntryIf(redis, userId, 'designVersions', id, entry, gone)) {
       await deleteBlob(path);
     }
+  };
+  const isNamed = entry.designId !== undefined;
+  if (!isNamed && (await getEntry(redis, userId, 'designs', designId)) === null) {
+    const stillUploadableAt = entry.modifiedAt - 1;
+    await remove(stillUploadableAt);
     return;
   }
-  if (entry.designId === undefined) {
+  const deletedAt = designDeletedAt(designId, designs);
+  if (deletedAt !== undefined && Date.now() - deletedAt > HIDDEN_VERSION_KEEP_MS) {
+    await remove(deletedAt);
+    return;
+  }
+  if (!isNamed) {
     await upsertEntryIf(redis, userId, 'designVersions', id, entry, { ...entry, designId });
   }
 }

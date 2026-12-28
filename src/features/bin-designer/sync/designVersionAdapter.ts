@@ -17,6 +17,7 @@ import {
   putRemoteDesignVersion,
   deleteRemoteDesignVersion,
 } from '@/features/bin-designer/storage/DesignVersionService';
+import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { isSyncableDesign } from '@/features/bin-designer/utils/designKind';
 import {
   holderMeshHashes,
@@ -166,6 +167,9 @@ export const designVersionAdapter: DesignVersionAdapter = {
     const session = meshCloudSession();
     const read = await readVersion(id);
     if (!read) return { status: 'skip' };
+    const { designId: owner } = read.version;
+    const design = await loadDesign(owner);
+    if (!isOk(design) && design.error.code === 'STORAGE_NOT_FOUND') return { status: 'skip' };
     return planMeshPush(
       toItem(read.version, read.content),
       read.content,

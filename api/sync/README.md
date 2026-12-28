@@ -109,9 +109,10 @@ deleted, the manifest gives the version as deleted too, and the export and the
 quota leave it out (`api/_lib/designVersionIndex.ts`). The file stays, so an undo
 of the design delete brings the version back. A later design delete, or a version
 that meets the limit, removes the file 31 days after the design went, and names
-the design in entries from before `designId`. A version can arrive before its
-design: the manifest leaves it out until the design is there. Versions without a
-live design have the same limit, counted apart.
+the design in entries from before `designId`. When the index has no trace of that
+design, it removes the version at once. A named version without a design entry
+came before its design, so it stays listed and counts. Versions of deleted
+designs have the same limit, counted apart.
 
 ### Cutout library
 

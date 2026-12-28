@@ -106,6 +106,22 @@ describe('designVersionAdapter', () => {
     });
   });
 
+  it('sends a version only while this device has its design', async () => {
+    const saved = await seedVersion();
+    expect(await designVersionAdapter.preparePush?.(saved.id)).toEqual({ status: 'skip' });
+
+    expectOk(
+      await saveDesign({
+        id: DESIGN,
+        name: 'Tray',
+        params: DEFAULT_BIN_PARAMS,
+        thumbnail: null,
+        exportFileNameConfig: null,
+      })
+    );
+    expect(await designVersionAdapter.preparePush?.(saved.id)).toMatchObject({ status: 'send' });
+  });
+
   describe('design kinds', () => {
     const envelope = { width: 2, depth: 2, gridUnitMm: 42, heightUnitMm: 7 };
 

@@ -523,6 +523,7 @@ describe('pushes through the mesh store', () => {
 
   it("send a version's refs once the account holds its files", async () => {
     const params = await inlineParams();
+    await writeRaw(rawDesign(DEFAULT_BIN_PARAMS));
     await (
       await getDb()
     ).put(DESIGN_VERSIONS_STORE, {
@@ -798,6 +799,7 @@ describe('whole-bin STL designs', () => {
 
   it("send a version's mesh by ref, and store and fetch a pulled version's", async () => {
     const asset = await makeAsset('versioned_bin', 66);
+    await writeRaw(rawDesign(DEFAULT_BIN_PARAMS));
     await (
       await getDb()
     ).put(DESIGN_VERSIONS_STORE, {

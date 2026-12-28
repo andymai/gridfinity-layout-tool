@@ -62,9 +62,13 @@ describe('versionsWithDesign', () => {
     expect(view({ modifiedAt: 2, sizeBytes: 3, designId: 'gone' })).toEqual({ v: designs.gone });
   });
 
-  it('leaves out a version that waits for its design', () => {
+  it('leaves out a version that is newer than the delete of its design', () => {
     expect(view({ modifiedAt: 6000, sizeBytes: 3, designId: 'gone' })).toEqual({});
-    expect(view({ modifiedAt: 2, sizeBytes: 3, designId: 'constructor' })).toEqual({});
+  });
+
+  it('lists a version that came before its design', () => {
+    const entry = { modifiedAt: 2, sizeBytes: 3 };
+    expect(view({ ...entry, designId: 'constructor' })).toEqual({ v: entry });
   });
 
   it('keeps the tombstone of a version', () => {
@@ -100,9 +104,21 @@ describe('checkVersionQuota', () => {
     expect(await check('kept')).toMatchObject({ ok: false, error: { reason: 'count' } });
   });
 
-  it('limits the versions without a design too', async () => {
-    fill('absent', true);
-    expect(await check('absent')).toMatchObject({ ok: false, error: { reason: 'count' } });
+  it('takes a version that came before its design into an account full of old orphans', async () => {
+    fill('swept', false);
+    await settleVersions(redis, USER);
+    expect(await check('new')).toEqual({ ok: true });
+  });
+
+  it('counts a version that came before its design', async () => {
+    fill('kept', true);
+    expect(await check('new')).toMatchObject({ ok: false, error: { reason: 'count' } });
+  });
+
+  it('limits the versions of deleted designs apart', async () => {
+    fill('gone', true);
+    await tombstone(redis, USER, 'designs', 'gone', Date.now());
+    expect(await check('gone')).toMatchObject({ ok: false, error: { reason: 'count' } });
   });
 });
 
@@ -114,6 +130,32 @@ describe('settleVersions', () => {
     await settleVersions(redis, USER);
     expect(await versionEntry('v1')).toEqual({ modifiedAt: 1000, sizeBytes: 10, designId: 'kept' });
     expect(await versionEntry('v2')).toEqual({ modifiedAt: 1000, sizeBytes: 10 });
+  });
+
+  it('removes an old version whose design left no trace, and no version that waits', async () => {
+    seedVersion('orphan', 'swept', { named: false });
+    seedVersion('waiting', 'new', { named: true });
+    await settleVersions(redis, USER);
+    expect([...blobs.keys()]).toEqual([pathOf('waiting')]);
+    const deletedAt = 999;
+    expect(await versionEntry('orphan')).toEqual({
+      modifiedAt: deletedAt,
+      sizeBytes: 0,
+      deletedAt,
+    });
+    expect(await versionEntry('waiting')).toMatchObject({ designId: 'new' });
+  });
+
+  it('keeps an old version whose design comes while it is read', async () => {
+    seedVersion('v1', 'late', { named: false });
+    const { getJson } = await import('./blobStore.js');
+    vi.mocked(getJson).mockImplementationOnce(async (path) => {
+      await upsertEntry(redis, USER, 'designs', 'late', { modifiedAt: 1, sizeBytes: 1 });
+      return blobs.get(path) ?? null;
+    });
+    await settleVersions(redis, USER);
+    expect(await versionEntry('v1')).toMatchObject({ designId: 'late' });
+    expect(blobs.has(pathOf('v1'))).toBe(true);
   });
 
   it('deletes a version only when its design is long gone', async () => {
