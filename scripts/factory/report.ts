@@ -110,6 +110,11 @@ function gather(config: FactoryConfig, now: Date): ReportData {
       `repos/${repo()}/pulls/${pr}/commits?per_page=100`,
       '.[].author.login // ""'
     ).some((login) => normalizeLogin(login) !== config.bot),
+    changedLines: ghJson([
+      `repos/${repo()}/pulls/${pr}`,
+      '--jq',
+      '.additions + .deletions',
+    ]) as number,
   }));
   const touched = searchAgentPulls(`updated:${range}`);
   const countLabeled = (label: string): number =>

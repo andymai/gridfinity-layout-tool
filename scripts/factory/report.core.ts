@@ -57,7 +57,15 @@ export interface MergedPr {
   readonly handedOff: boolean;
   /** A commit that the factory App did not author, a commit with no linked account included. */
   readonly outsideCommit: boolean;
+  readonly changedLines: number;
 }
+
+/** The aim for a task is below 150 changed lines, and 400 is its maximum. */
+const SIZES: readonly { readonly name: string; readonly holds: (lines: number) => boolean }[] = [
+  { name: 'Below 150', holds: (lines) => lines < 150 },
+  { name: '150 to 400', holds: (lines) => lines >= 150 && lines <= 400 },
+  { name: 'Above 400', holds: (lines) => lines > 400 },
+];
 
 export type Waiting = 'handoff' | 'blocked' | 'failed' | 'decision' | 'stopped' | 'approval';
 
@@ -113,6 +121,12 @@ export function renderReport(d: ReportData): { title: string; body: string } {
     const prs = d.merged.filter((pr) => tierOf(pr.files) === tier);
     return `| ${TIER_NAME[tier]} | ${prs.length} | ${prs.filter((pr) => pr.fixRounds === 0).length} | ${prs.filter((pr) => pr.outsideCommit).length} | ${prs.filter((pr) => pr.handedOff).length} |`;
   });
+  const sizes = SIZES.map(({ name, holds }) => {
+    const prs = d.merged.filter((pr) => holds(pr.changedLines));
+    const first = prs.filter((pr) => pr.fixRounds === 0).length;
+    const share = prs.length === 0 ? '-' : `${Math.round((100 * first) / prs.length)}%`;
+    return `| ${name} | ${prs.length} | ${first} | ${share} | ${prs.filter((pr) => pr.outsideCommit).length} |`;
+  });
   const lines = [
     `Factory activity from ${day(d.from)} to ${day(d.to)} (UTC). The next report closes this issue.`,
     '',
@@ -138,6 +152,12 @@ export function renderReport(d: ReportData): { title: string; body: string } {
     ...(d.reverted.length === 0
       ? []
       : ['', `Reverted: ${d.reverted.map((n) => `#${n}`).join(', ')}.`]),
+    '',
+    '### Merged agent PRs by size',
+    '',
+    '| Changed lines | Merged | No fix round | Share | Outside commit |',
+    '| --- | ---: | ---: | ---: | ---: |',
+    ...sizes,
     '',
     '### Merged agent PRs by tier',
     '',
