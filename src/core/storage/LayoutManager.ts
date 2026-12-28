@@ -239,14 +239,15 @@ export async function saveLibraryOverStored(
 
 export async function changeStoredLibrary<E>(
   library: LayoutLibrary,
-  change: (current: LayoutLibrary) => Result<LayoutLibrary, E>
+  change: (current: LayoutLibrary, stored: LayoutLibrary | null) => Result<LayoutLibrary, E>
 ): Promise<Result<LayoutLibrary, StorageError | E>> {
   const used: HeldShares = new Map();
   const run: { refused?: Err<E> } = {};
   const written = await tryCatchAsync(
     () =>
       indexedDB.updateLibraryIndex((stored) => {
-        const changed = change(withStoredEntries(library, stored && withHeldShares(stored, used)));
+        const merged = withStoredEntries(library, stored && withHeldShares(stored, used));
+        const changed = change(merged, stored);
         run.refused = isErr(changed) ? changed : undefined;
         return isOk(changed) ? changed.value : null;
       }),
@@ -517,13 +518,15 @@ export async function deleteLayoutWithEntry(
   // fails, the blob is still intact and the library still references it, so
   // the user can retry cleanly. The reverse ordering (blob first) leaves the
   // library pointing to a deleted blob if the library save fails.
-  const librarySaveResult = await changeStoredLibrary<StorageError>(library, (current) => {
+  const librarySaveResult = await changeStoredLibrary<StorageError>(library, (current, stored) => {
     const entries = current.entries.filter((e) => e.id !== layoutId);
-    if (entries.length === 0) {
+    // An entry that only this tab has can be of a layout with no document.
+    const next = entries.find(({ id }) => !stored || findLibraryEntry(stored, id));
+    if (!next) {
       return err(storageCorrupted('library', ['Cannot delete the last layout']));
     }
     forgetUnmadeDelete(layoutId);
-    const activeLayoutId = isActive ? entries[0].id : current.activeLayoutId;
+    const activeLayoutId = isActive ? next.id : current.activeLayoutId;
     return ok({ ...current, activeLayoutId, entries });
   });
   if (isErr(librarySaveResult)) {

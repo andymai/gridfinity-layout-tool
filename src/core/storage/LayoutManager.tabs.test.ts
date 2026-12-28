@@ -340,6 +340,16 @@ describe('a layout that another tab deleted, when a tab with an older library wr
     expect(await loadLayoutAsync(x)).not.toBeNull();
   });
 
+  it('does not stand in for the last one when it is open here', async () => {
+    const withoutY = expectOk(await deleteLayoutWithEntry(y, older)).library;
+    expectOk(await deleteLayoutWithEntry(x, withoutY));
+
+    expectErr(await deleteLayoutWithEntry(z, older));
+
+    expect(await storedNames()).toEqual(['Z']);
+    expect(await loadLayoutAsync(z)).not.toBeNull();
+  });
+
   it('keeps its entry while it is open here, so its edits can be saved', async () => {
     expectOk(await deleteLayoutWithEntry(y, older));
 
