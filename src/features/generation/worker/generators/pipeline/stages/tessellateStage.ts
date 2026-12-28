@@ -164,12 +164,6 @@ function fuseSocketForExport(rawBody: Shape3D, socket: Shape3D): Shape3D {
   return both;
 }
 
-/**
- * Mesh a multi-solid socket one solid at a time and join the pieces. occt-wasm
- * meshing the whole compound of a floor-patterned socket grows its heap by
- * gigabytes and traps from 5 x 5 on, while each solid alone meshes in a few
- * megabytes.
- */
 function meshBySolid(
   shape: Shape3D,
   tolerance: number,

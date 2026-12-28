@@ -309,12 +309,6 @@ export interface PipelineContext {
    * the carved socket, so the carve and its mesh can be cached.
    */
   readonly deferredCutKey: string | null;
-  /**
-   * The floor pattern's windows, one per tool in {@link deferredCutTargets},
-   * with each tool's placement and its identity relative to that placement.
-   * Two windows with the same `localKey` hold the same holes, so the boolean
-   * stage carves one and copies it. Empty outside the floor pattern.
-   */
   readonly floorCuts: readonly FloorCut[];
   /**
    * Geometry-identity key for what the shell stage cut into the body after its

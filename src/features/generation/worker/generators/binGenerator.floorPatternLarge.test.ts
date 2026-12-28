@@ -17,9 +17,9 @@ describe('floor pattern: large bins', () => {
     clearAllCaches();
   });
 
-  it.each([8, 10])(
-    'builds the exact model of a %i x %i bin with the default floor pattern',
-    (units) => {
+  it.each([{ units: 8 }, { units: 10 }])(
+    'builds the exact model of a $units x $units bin with the default floor pattern',
+    ({ units }) => {
       const mesh = getGenerateBin()({
         ...DEFAULT_BIN_PARAMS,
         width: units,

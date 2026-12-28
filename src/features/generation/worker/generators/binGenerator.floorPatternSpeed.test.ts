@@ -63,8 +63,8 @@ describe('floor pattern: exact model build time', () => {
   );
 
   it.each([
-    { units: 2, volume: 0, holes: 0 },
-    { units: 3, volume: 0, holes: 0 },
+    { units: 2, volume: 36885.119, holes: 268 },
+    { units: 3, volume: 76991.566, holes: 603 },
   ])(
     'keeps the volume and the holes of a $units x $units bin',
     ({ units, volume, holes }) => {

@@ -54,13 +54,6 @@ function applyCutPass(
   return { shape, dropped: telemetry.failedInputs.length };
 }
 
-/**
- * Cuts each solid of `socket` with only the tools whose bounds touch it, and
- * gathers the results into a compound. A cut distributes over the cells' union,
- * so this is the whole cut, but each boolean sees one cell and its own hole
- * instead of every hole in the floor. A one-solid socket takes the whole cut.
- * The plugs of `plan` join the cells they sit on.
- */
 function carveByCell(
   socket: Shape3D,
   tools: readonly Shape3D[],
@@ -121,10 +114,6 @@ function hasSocket(ctx: PipelineContext): boolean {
   return ctx.deferredSolid !== null || ctx.deferredSocketPreview !== null;
 }
 
-/**
- * Open the body's floor where a plug can go. Returns the opened body and the
- * plan, or null when no window can take a plug.
- */
 function plugFloor(
   bin: Shape3D,
   ctx: PipelineContext,
@@ -140,19 +129,6 @@ function plugFloor(
   return body ? { body, plan } : null;
 }
 
-/**
- * Carve the deferred base socket with the tools that must pass through it (the
- * floor pattern's drainage holes —).
- *
- * Runs while the tools are still alive; the body pass owns them and disposes
- * them at the end. A failure here degrades to an uncarved socket — the holes
- * then stop at the socket's top face instead of draining — rather than failing
- * the whole generation.
- *
- * `plan` names the windows whose holes the body left to a plug; the socket
- * carries those plugs. Returns null, having consumed nothing, when there is no
- * socket to carry them.
- */
 function cutDeferredSolid(
   ctx: PipelineContext,
   plan: FloorPlugPlan | null,
@@ -196,9 +172,6 @@ function cutDeferredSolid(
   try {
     carved = carveByCell(deferredSolid, deferredCutTargets, ctx.floorCuts, plan, opts);
   } catch {
-    // The cut produced no shape, so this is the original socket untouched — its
-    // key still describes it, and dropping it would only cost a re-tessellation.
-    // The body's openings still need their plugs, so those stand beside it.
     if (!plan) return { solid: deferredSolid, key: deferredSolidKey, preview: null };
     const plugs = buildFloorPlugs(ctx.floorCuts, plan, opts) ?? [];
     const both = withPlugs([deferredSolid], plugs, [deferredSolid]);
@@ -232,10 +205,6 @@ export const booleanStage: PipelineStage = {
 
     checkCancelled(signal);
 
-    // `signal` threads cancellation through the fuse and cut passes. No
-    // `simplify`: merging same-domain faces folds flat label text into the
-    // tab top it sits flush with, dropping its colour, and opens the exported
-    // mesh of some kumiko patterns.
     const boolOpts = { signal } as BooleanOpts;
 
     const allTargets = [...ctx.fuseTargets, ...ctx.cutTargets, ...ctx.patternCutTargets];
@@ -258,8 +227,6 @@ export const booleanStage: PipelineStage = {
           )
         : null;
 
-    // A cached body was opened for the plugs its plan names, so it resumes only
-    // while that plan is still known and the socket can carry them.
     const cachedPlan =
       resumeKey === null ? undefined : ctx.floorCuts.length > 0 ? plugPlans.get(resumeKey) : null;
     const cached =
@@ -267,10 +234,6 @@ export const booleanStage: PipelineStage = {
     const resumed = cached ? cutDeferredSolid(ctx, cachedPlan ?? null, boolOpts) : null;
     if (cached && !resumed) cached.delete();
     if (cached && resumed) {
-      // The cached body already has features fused/cut in and carries their
-      // face-origin tags (preserved by the metadata clone). Drop the shell
-      // and the now-unused feature tools; the socket from the carve above
-      // flows through as-is.
       originalSolid.delete();
       for (const t of allTargets) t.delete();
       return {

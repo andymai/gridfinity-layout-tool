@@ -112,8 +112,6 @@ export function buildFloorPattern(ctx: PipelineContext): FloorPatternResult {
         quantize(centerZ)
       )
     );
-    // Identity of this placed cut: the factory's local-panel key plus the
-    // window's placement (its x/y already fold in the interior offset).
     keyParts.push(compactKey(buildCacheKey(localKey, quantize(window.x), quantize(window.y))));
 
     // Stand the panel down onto the floor: (x, y, z) -> (x, z, -y), so the

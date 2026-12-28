@@ -1,18 +1,3 @@
-/**
- * The floor pattern without one boolean over every hole in the floor.
- *
- * OCCT's cost for a cut grows faster than its count of holes, and a 5 x 5 bin
- * carries more than a thousand. The body therefore takes each window's slab as
- * one plain opening, and a perforated plug that fills the opening rides with the
- * base socket. `body - holes = (body - slab) + (body & slab - holes)`, so the
- * model is the same; only the plug's seam is new. Windows that share a
- * `localKey` hold the same holes, so one plug is carved and the rest are copies.
- *
- * A window takes a plug only when the body inside its slab is a plain box of
- * floor. Anything else there (a divider root, floor text, a fillet) keeps the
- * old cut for that window.
- */
-
 import {
   box,
   compound,
@@ -53,7 +38,6 @@ export interface PlugBox {
   readonly zMax: number;
 }
 
-/** One entry per floor cut: the plug that replaces its holes in the body, or null. */
 export type FloorPlugPlan = readonly (PlugBox | null)[];
 
 function slabFor(cut: FloorCut, local: Map<string, Bounds3D>): Bounds3D {
@@ -114,7 +98,6 @@ function isPlainFloor(piece: Shape3D, slab: Bounds3D, floor: FloorSpan): PlugBox
   return plug;
 }
 
-/** The body's floor slab, bottom and top, in the frame of the floor cuts. */
 export interface FloorSpan {
   readonly zMin: number;
   readonly zMax: number;
@@ -126,10 +109,6 @@ function contains(slab: Bounds3D, b: Bounds3D): boolean {
   return cx > slab.xMin && cx < slab.xMax && cy > slab.yMin && cy < slab.yMax;
 }
 
-/**
- * Which windows of `body` can take a plug. Every window gets null when the
- * check itself fails, which keeps the old cut for all of them.
- */
 export function planFloorPlugs(
   body: Shape3D,
   cuts: readonly FloorCut[],
@@ -159,7 +138,6 @@ export function planFloorPlugs(
   }
 }
 
-/** A key for the plan, so a cache of the carved socket can tell plans apart. */
 export function floorPlugPlanKey(plan: FloorPlugPlan): string {
   return plan
     .map((p) =>
@@ -168,7 +146,6 @@ export function floorPlugPlanKey(plan: FloorPlugPlan): string {
     .join(',');
 }
 
-/** The body with a plain opening where each plug goes. Leaves `body` alive. */
 export function openFloorWindows(
   body: Shape3D,
   cuts: readonly FloorCut[],
@@ -205,10 +182,6 @@ function relativeKey(cut: FloorCut, p: PlugBox): string {
   ].join('|');
 }
 
-/**
- * The perforated plugs of `plan`, owned by the caller, or null when a carve
- * dropped a hole: the openings are then wrong, and the caller has to fall back.
- */
 export function buildFloorPlugs(
   cuts: readonly FloorCut[],
   plan: FloorPlugPlan,
@@ -287,12 +260,6 @@ function plugsOver(
   return found;
 }
 
-/**
- * The cell with its plugs fused on top, or the cell itself when it has none.
- * A plug has to join its cell before the export fuse: solids inside one
- * argument of a boolean are never intersected with each other, so a plug
- * beside its cell in the socket compound would keep their shared faces.
- */
 function withPlugsFused(
   cell: Shape3D,
   plugs: readonly { plug: PlugBox }[],
@@ -313,14 +280,6 @@ function withPlugsFused(
   return joined;
 }
 
-/**
- * Cut each cell with the floor cuts over it, carving a cell once when another
- * with the same shape and the same cuts in the same places came before. A cell
- * under a window of `plan` takes that window's plug first, so one cut carves
- * both. Cells with a tool that is not a floor cut are carved on their own.
- * Returns the carved cells in order, whether every carve kept all of its
- * tools, and the plan without the plugs that went into a cell.
- */
 export function carveCellsOnce(
   cells: readonly Shape3D[],
   tools: readonly Shape3D[],
@@ -368,7 +327,7 @@ export function carveCellsOnce(
       parts.push(copy);
       continue;
     }
-    copyFaceOrigins(cell, [socket]);
+    if (cell !== socket) copyFaceOrigins(cell, [socket]);
     const base = withPlugsFused(cell, plugs, opts);
     const { shape, telemetry } = unwrap(
       cutAllBisect(base as ValidSolid, over as ValidSolid[], opts)
