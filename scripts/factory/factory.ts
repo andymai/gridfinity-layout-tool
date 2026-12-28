@@ -40,9 +40,11 @@ import {
   planFinish,
   settlePrOpen,
   RUNNER_NOTICE,
+  restartComment,
   resumeLabel,
   runnerNoticeDue,
   shouldAutoQueue,
+  startedAgain,
   startOfUtcDay,
   hasDeployMarker,
   protectedPaths,
@@ -832,13 +834,18 @@ type FixOutcome =
   | { readonly status: 'pushed'; readonly sha: string }
   | { readonly status: 'handoff'; readonly reason: string };
 
+const noResult = (what: string): string =>
+  `${what} ended with status \`${process.env.WORK_RESULT ?? 'unknown'}\` and wrote no valid result.`;
+
+/** The comment goes first: without its marker, an item could start again without an end. */
+function startAgain(item: number, reason: string, from: string, to: string): void {
+  postComment(item, restartComment(reason, runUrl()));
+  swapLabel(item, from, to);
+  note(`#${item} starts again: ${reason}`);
+}
+
 function pushFix(dir: string, result: AgentResult | null): FixOutcome {
-  if (result === null) {
-    return {
-      status: 'handoff',
-      reason: `The fix round ended with status \`${process.env.WORK_RESULT ?? 'unknown'}\` and wrote no valid result.`,
-    };
-  }
+  if (result === null) return { status: 'handoff', reason: noResult('The fix round') };
   if (result.status === 'blocked') {
     return { status: 'handoff', reason: `The fix round needs an answer. ${result.question}` };
   }
@@ -867,9 +874,14 @@ function pushFix(dir: string, result: AgentResult | null): FixOutcome {
 function publishFix(issue: number, pr: number, dir: string, config: FactoryConfig): void {
   const target = fixTarget(issue, pr);
   const notes = readIfExists(join(dir, 'pr-body.md'))?.trim() || null;
+  const result = parseResult(readIfExists(join(dir, 'result.json')));
+  if (result === null && !startedAgain(listComments(pr), config)) {
+    startAgain(pr, noResult('The fix round'), LABEL.fixing, LABEL.fix);
+    return;
+  }
   let outcome: FixOutcome;
   try {
-    outcome = pushFix(dir, parseResult(readIfExists(join(dir, 'result.json'))));
+    outcome = pushFix(dir, result);
   } catch (error) {
     process.stderr.write(
       `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
@@ -920,10 +932,12 @@ async function publish(issue: number, dir: string, config: FactoryConfig): Promi
 
   let outcome: Outcome;
   if (result === null) {
-    outcome = {
-      status: 'failed',
-      reason: `The worker job ended with status \`${process.env.WORK_RESULT ?? 'unknown'}\` and wrote no valid result.`,
-    };
+    const reason = noResult('The worker job');
+    if (isEligibleForWork(detail, config) && !startedAgain(detail.comments, config)) {
+      startAgain(issue, reason, LABEL.running, LABEL.queued);
+      return;
+    }
+    outcome = { status: 'failed', reason };
   } else if (result.status === 'ready') {
     try {
       outcome = await openPullRequest(detail, dir, result, config);

@@ -323,6 +323,15 @@ export function freeWorkerSlots(
   );
 }
 
+const RESTART_MARKER = '<!-- factory-restart -->';
+
+/** A run with no result starts again one time. The marker stays in the thread, so the second one stops. */
+export const startedAgain = (comments: readonly ThreadComment[], config: FactoryConfig): boolean =>
+  comments.some((c) => normalizeLogin(c.author) === config.bot && c.body.includes(RESTART_MARKER));
+
+export const restartComment = (reason: string, runUrl: string): string =>
+  `${reason} I start again by myself. If this happens again, I stop and ask you.\n\nRun log: ${runUrl}\n\n${RESTART_MARKER}`;
+
 export function isEligibleForWork(issue: IssueSummary, config: FactoryConfig): boolean {
   return (
     issue.state === 'open' &&
