@@ -66,7 +66,7 @@ const PRECACHED_LAZY_MODULES = [
   'src/features/drawer-shape/components/CornerCutsDialog/CornerCutsDialog.tsx',
   'src/features/drawer-shape/components/PenShapeDialog/PenShapeDialog.tsx',
   'src/features/drawer-shape/components/ShapeEditorDialog/ShapeEditorDialog.tsx',
-  // Settings opens the pairing dialog of the device, so it must work offline.
+  // Loads at startup while the SpaceMouse option is on, and that start can be offline.
   'src/shared/spacemouse/deviceManager.ts',
   'src/features/design-linking/components/LinkedDesignSection/LinkedDesignSection.tsx',
   'src/features/design-linking/components/Dialogs/MakeBentoDialog/MakeBentoDialog.tsx',

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as StaleRecovery from '@/shared/pwa/staleRecovery';
 import { SPACEMOUSE_SETTINGS_STORAGE_KEY } from './constants';
 import { useSpaceMouseStore } from './settingsStore';
 import { useSpaceMouseDevice } from './useSpaceMouseDevice';
@@ -10,6 +11,17 @@ vi.mock('./deviceManager', () => ({
   startSpaceMouse: device.start,
   stopSpaceMouse: device.stop,
 }));
+
+const recoverStaleBundle = vi.hoisted(() => vi.fn(() => Promise.resolve(false)));
+vi.mock('@/shared/pwa/staleRecovery', async (original) => ({
+  ...(await original<typeof StaleRecovery>()),
+  recoverStaleBundle,
+}));
+
+async function deviceCodeSettles(): Promise<void> {
+  await vi.dynamicImportSettled();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
 
 function otherTabStores(enabled: boolean): Promise<void> {
   localStorage.setItem(
@@ -28,8 +40,9 @@ describe('useSpaceMouseDevice', () => {
     vi.clearAllMocks();
   });
 
-  it('does not touch the device while the option is off', () => {
+  it('does not touch the device while the option is off', async () => {
     renderHook(() => useSpaceMouseDevice());
+    await deviceCodeSettles();
     expect(device.start).not.toHaveBeenCalled();
   });
 
@@ -59,8 +72,7 @@ describe('useSpaceMouseDevice', () => {
     act(() => useSpaceMouseStore.getState().setEnabled(true));
     act(() => useSpaceMouseStore.getState().setEnabled(false));
 
-    await import('./deviceManager');
-    await Promise.resolve();
+    await deviceCodeSettles();
 
     expect(device.start).not.toHaveBeenCalled();
   });
@@ -76,6 +88,20 @@ describe('useSpaceMouseDevice', () => {
 
     act(() => useSpaceMouseStore.getState().setEnabled(false));
     expect(device.stop).toHaveBeenCalledTimes(1);
+    expect(recoverStaleBundle).not.toHaveBeenCalled();
+  });
+
+  it('recovers onto the current build when the device code does not load', async () => {
+    device.start.mockImplementationOnce(() => {
+      throw new TypeError('Failed to fetch dynamically imported module: /assets/deviceManager.js');
+    });
+    renderHook(() => useSpaceMouseDevice());
+
+    act(() => useSpaceMouseStore.getState().setEnabled(true));
+    await vi.waitFor(() =>
+      expect(recoverStaleBundle).toHaveBeenCalledExactlyOnceWith('spacemouse_chunk_load')
+    );
+    expect(useSpaceMouseStore.getState().status).toBe('error');
   });
 
   it('ignores storage changes to other keys', async () => {

@@ -1,6 +1,6 @@
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
+import { DialogMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
-import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 
 // One file for the three dialogs, so the first open of any of them loads all.
@@ -26,10 +26,13 @@ export function LazyDrawerDialog({ dialog, open, onClose }: LazyDrawerDialogProp
   if (!mounted) return null;
   const Dialog = DIALOGS[dialog];
   return (
-    <PanelErrorBoundary panelName="Drawer shape">
-      <Suspense fallback={<LoadingFallback variant="overlay" />}>
-        <Dialog open={open} onClose={onClose} />
-      </Suspense>
-    </PanelErrorBoundary>
+    <DialogMountBoundary
+      mountName={`LazyDrawerDialog:${dialog}`}
+      loading={<LoadingFallback variant="overlay" />}
+      isOpen={open}
+      onClose={onClose}
+    >
+      <Dialog open={open} onClose={onClose} />
+    </DialogMountBoundary>
   );
 }

@@ -7,7 +7,7 @@ import { LazyDrawerDialog } from './LazyDrawerDialog';
 const pen = vi.hoisted(() => ({ fails: false, renders: 0 }));
 
 vi.mock('../drawerDialogs', () => ({
-  CornerCutsDialog: () => null,
+  CornerCutsDialog: () => <p>corners</p>,
   ShapeEditorDialog: () => null,
   PenShapeDialog: ({ open }: { open: boolean }) => {
     const [points, setPoints] = useState(0);
@@ -26,11 +26,18 @@ describe('LazyDrawerDialog', () => {
   });
 
   it('mounts the dialog on its first open', async () => {
-    const { rerender } = render(dialog(false));
-    await import('../drawerDialogs');
+    // The open dialog is from the same file, so a mounted pen dialog renders before it.
+    const dialogs = (penOpen: boolean) => (
+      <>
+        {dialog(penOpen)}
+        <LazyDrawerDialog dialog="corners" open onClose={vi.fn()} />
+      </>
+    );
+    const { rerender } = render(dialogs(false));
+    await screen.findByText('corners');
     expect(pen.renders).toBe(0);
 
-    rerender(dialog(true));
+    rerender(dialogs(true));
     expect(await screen.findByText('points: 0')).toBeInTheDocument();
   });
 
@@ -44,16 +51,24 @@ describe('LazyDrawerDialog', () => {
     expect(screen.getByText('points: 1')).toBeInTheDocument();
   });
 
-  it('keeps the rest of the panel when the dialog fails', async () => {
+  it('shows a message that closes when the dialog fails, and keeps the panel', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     pen.fails = true;
-    render(
+    const onClose = vi.fn();
+    const panel = (open: boolean) => (
       <>
         <p>panel</p>
-        {dialog(true)}
+        <LazyDrawerDialog dialog="pen" open={open} onClose={onClose} />
       </>
     );
-    await vi.waitFor(() => expect(pen.renders).toBeGreaterThan(0));
+    const { rerender } = render(panel(true));
+
+    expect(await screen.findByText('Something went wrong')).toBeInTheDocument();
     expect(screen.getByText('panel')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    rerender(panel(false));
+    expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
   });
 });

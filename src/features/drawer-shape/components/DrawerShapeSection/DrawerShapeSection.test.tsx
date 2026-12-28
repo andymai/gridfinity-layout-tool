@@ -110,7 +110,10 @@ describe('DrawerShapeSection', () => {
     render(<DrawerShapeSection />);
     fireEvent.click(screen.getByRole('button', { name: 'drawerShape.actions' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'drawerShape.penOpen' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('errorBoundary.panelDescription');
+    const message = await screen.findByRole('dialog', { name: 'errorBoundary.heading' });
+    expect(message).toHaveTextContent('errorBoundary.panelDescription');
+    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'drawerShape.toggle' })).toBeInTheDocument();
     vi.mocked(console.error).mockRestore();
   });

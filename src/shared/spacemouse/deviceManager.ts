@@ -26,7 +26,7 @@ function setTransport(transport: SpaceMouseTransport | null): void {
   useSpaceMouseStore.getState().setTransport(transport);
 }
 
-export function isWebHidSupported(): boolean {
+function isWebHidSupported(): boolean {
   return typeof navigator !== 'undefined' && 'hid' in navigator;
 }
 

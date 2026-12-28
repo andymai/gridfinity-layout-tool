@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isChunkLoadError, recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 import { SPACEMOUSE_SETTINGS_STORAGE_KEY } from './constants';
 import { useSpaceMouseStore } from './settingsStore';
 
@@ -20,8 +21,10 @@ export function useSpaceMouseDevice(): void {
         stop = device.stopSpaceMouse;
         device.startSpaceMouse();
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (active) useSpaceMouseStore.getState().setConnection('error');
+        // The browser can remember a failed import, so the option cannot retry it.
+        if (isChunkLoadError(error)) void recoverStaleBundle('spacemouse_chunk_load');
       });
     return () => {
       active = false;
