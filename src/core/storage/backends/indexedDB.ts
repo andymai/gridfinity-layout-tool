@@ -327,13 +327,26 @@ export async function clearAllData(): Promise<void> {
     await Promise.all([...stores.map((store) => tx.objectStore(store).clear()), tx.done]);
   });
 }
-/**
- * Save a snapshot to IndexedDB.
- */
-export async function saveSnapshot(snapshot: CompressedSnapshot): Promise<void> {
-  const db = await openLayoutDatabase();
-  if (isAppDataCleared()) return;
-  await db.put(SNAPSHOTS_STORE, snapshot);
+export async function saveSnapshot(
+  snapshot: CompressedSnapshot,
+  maxUnlabeled: number
+): Promise<void> {
+  await layoutDb.run(async (db) => {
+    if (isAppDataCleared()) return;
+    const tx = db.transaction(SNAPSHOTS_STORE, 'readwrite');
+    const stored = snapshot.label
+      ? []
+      : ((await tx.store.index('byLayoutId').getAll(snapshot.layoutId)) as CompressedSnapshot[]);
+    const unlabeled = stored
+      .filter(({ id, label }) => !label && id !== snapshot.id)
+      .sort((a, b) => a.timestamp - b.timestamp);
+    const evicted = unlabeled.slice(0, Math.max(0, unlabeled.length + 1 - maxUnlabeled));
+    await Promise.all([
+      ...evicted.map(({ id }) => tx.store.delete(id)),
+      tx.store.put(snapshot),
+      tx.done,
+    ]);
+  });
 }
 
 /**

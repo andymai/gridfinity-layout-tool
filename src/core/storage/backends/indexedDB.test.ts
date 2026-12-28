@@ -60,19 +60,22 @@ describe('indexedDB backend', () => {
 
   it('puts no snapshot back while a data clear runs', async () => {
     beginDataClear(false);
-    await saveSnapshot({
-      id: 'a-1',
-      layoutId: 'a',
-      timestamp: 1,
-      preview: {
-        binCount: 0,
-        layerCount: 1,
-        drawerWidth: gridUnits(1),
-        drawerDepth: gridUnits(1),
-        drawerHeight: heightUnits(1),
+    await saveSnapshot(
+      {
+        id: 'a-1',
+        layoutId: 'a',
+        timestamp: 1,
+        preview: {
+          binCount: 0,
+          layerCount: 1,
+          drawerWidth: gridUnits(1),
+          drawerDepth: gridUnits(1),
+          drawerHeight: heightUnits(1),
+        },
+        compressedLayout: '',
       },
-      compressedLayout: '',
-    });
+      10
+    );
     _resetAppDataCleared();
     expect(await getSnapshotsByLayoutId('a')).toEqual([]);
   });

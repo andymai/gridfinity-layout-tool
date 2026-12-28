@@ -6,7 +6,6 @@ import {
   deleteSnapshot,
   deleteSnapshotsForLayout,
   updateSnapshotLabel,
-  MAX_UNLABELED_SNAPSHOTS,
 } from './SnapshotService';
 import * as indexedDB from './backends/indexedDB';
 import { createTestLayout } from '@/test/testUtils';
@@ -84,62 +83,6 @@ describe('SnapshotService', () => {
       const decompressed = decompressLayout(saved.compressedLayout);
       expect(decompressed).not.toBeNull();
       expect(decompressed?.name).toBe(layout.name);
-    });
-
-    it('evicts oldest unlabeled snapshots when at max', async () => {
-      const existingSnapshots = Array.from({ length: MAX_UNLABELED_SNAPSHOTS }, (_, i) =>
-        makeCompressedSnapshot({
-          id: `layout-1-${i + 1}`,
-          timestamp: i + 1,
-        })
-      );
-      // Sorted newest-first (as getSnapshotsByLayoutId returns)
-      mockIndexedDB.getSnapshotsByLayoutId.mockResolvedValue([...existingSnapshots].reverse());
-
-      const layout = createTestLayout();
-      await createSnapshot('layout-1', layout);
-
-      // Should delete the oldest unlabeled snapshot
-      expect(mockIndexedDB.deleteSnapshot).toHaveBeenCalledWith('layout-1-1');
-      // Should save the new one
-      expect(mockIndexedDB.saveSnapshot).toHaveBeenCalledTimes(1);
-    });
-
-    it('does not evict labeled snapshots', async () => {
-      // Create MAX+1 snapshots: oldest is labeled, rest are unlabeled
-      // This means MAX unlabeled exist, so adding one more should evict the oldest unlabeled
-      const existingSnapshots = Array.from({ length: MAX_UNLABELED_SNAPSHOTS + 1 }, (_, i) =>
-        makeCompressedSnapshot({
-          id: `layout-1-${i + 1}`,
-          timestamp: i + 1,
-          label: i === 0 ? 'Important' : undefined, // Oldest has a label
-        })
-      );
-      mockIndexedDB.getSnapshotsByLayoutId.mockResolvedValue([...existingSnapshots].reverse());
-
-      const layout = createTestLayout();
-      await createSnapshot('layout-1', layout);
-
-      // Should delete the oldest UNLABELED (id 2), not the labeled one (id 1)
-      expect(mockIndexedDB.deleteSnapshot).toHaveBeenCalledWith('layout-1-2');
-      expect(mockIndexedDB.deleteSnapshot).not.toHaveBeenCalledWith('layout-1-1');
-    });
-
-    it('does not evict when labeled snapshots push count over max', async () => {
-      // All labeled — none should be evicted even if over max
-      const existingSnapshots = Array.from({ length: MAX_UNLABELED_SNAPSHOTS + 3 }, (_, i) =>
-        makeCompressedSnapshot({
-          id: `layout-1-${i + 1}`,
-          timestamp: i + 1,
-          label: `Label ${i}`,
-        })
-      );
-      mockIndexedDB.getSnapshotsByLayoutId.mockResolvedValue([...existingSnapshots].reverse());
-
-      const layout = createTestLayout();
-      await createSnapshot('layout-1', layout);
-
-      expect(mockIndexedDB.deleteSnapshot).not.toHaveBeenCalled();
     });
   });
 
