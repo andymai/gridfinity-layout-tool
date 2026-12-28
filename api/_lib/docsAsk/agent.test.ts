@@ -5,7 +5,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
-import { EFFORT, MODEL, doorEffort, runAgent, withDelta } from './agent.js';
+import { runAgent, withDelta } from './agent.js';
 import type {
   AgentEvent,
   AgentOptions,
@@ -14,6 +14,7 @@ import type {
   RoundBudget,
 } from './agent.js';
 import type { AskCorpus } from './corpus.js';
+import { HAIKU, SONNET, modelNamed } from './model.js';
 import { LAST_ROUND_NOTE, SYSTEM_PROMPT } from './prompt.js';
 import { requestTokens } from './size.js';
 import { costUsd } from './spend.js';
@@ -82,7 +83,7 @@ interface Dropped {
   readonly dropped: Error;
 }
 
-function scripted(rounds: (Round | Dropped | Error)[]) {
+function scripted(rounds: (Round | Dropped | Error)[], model: string = SONNET.id) {
   const calls: Anthropic.Beta.MessageCreateParamsStreaming[] = [];
   let next = 0;
   const stream = vi.fn((params: Anthropic.Beta.MessageCreateParamsStreaming) => {
@@ -114,7 +115,7 @@ function scripted(rounds: (Round | Dropped | Error)[]) {
       finalMessage: () =>
         Promise.resolve({
           id: `msg_${next}`,
-          model: MODEL,
+          model,
           usage: round.usage ?? usage,
           content: round.content,
           stop_reason: round.stopReason,
@@ -150,6 +151,8 @@ function options(
     budget: roundBudget,
     progress,
     signal: new AbortController().signal,
+    model: SONNET,
+    effort: 'medium',
   };
 }
 
@@ -321,7 +324,7 @@ describe('runAgent', () => {
       content: [
         { type: 'thinking', thinking: 'first model', signature: 'sig' },
         declined,
-        { type: 'fallback', from: { model: MODEL }, to: { model: 'claude-sonnet-5-5' } },
+        { type: 'fallback', from: { model: SONNET.id }, to: { model: 'claude-sonnet-5-5' } },
         readCall,
       ],
       stopReason: 'tool_use',
@@ -377,7 +380,7 @@ describe('runAgent', () => {
     const { client, calls } = scripted([answerRound]);
     await runAgent(options(client, []));
     expect(calls[0]).toMatchObject({
-      model: MODEL,
+      model: SONNET.id,
       fallbacks: [{ model: 'claude-sonnet-5-5' }],
       cache_control: { type: 'ephemeral' },
       thinking: {
@@ -400,7 +403,7 @@ describe('runAgent', () => {
       'server-side-fallback-2026-07-01',
     ]);
     expect(calls[0]?.tool_choice).toBeUndefined();
-    expect(calls[0]?.output_config).toEqual({ effort: EFFORT });
+    expect(calls[0]?.output_config).toEqual({ effort: 'medium' });
   });
 
   // Text before a tool call is the model's narration, not its answer.
@@ -443,18 +446,23 @@ describe('runAgent', () => {
     expect(texts).toEqual(halves);
   });
 
-  it('thinks harder at the app door, where changes get decided', () => {
-    expect(doorEffort('docs')).toBe(EFFORT);
-    expect(doorEffort('app')).toBe('high');
+  // The API answers a list of fallbacks for Haiku 5.5 with a 400. A turn that
+  // goes on from Sonnet can hold a fallback block, which needs the beta.
+  it('asks Haiku 5.5 with no fallback, and keeps the fallback beta', async () => {
+    const { client, calls } = scripted([answerRound]);
+    await runAgent({ ...options(client, []), model: HAIKU });
+    expect(calls[0]?.model).toBe('claude-haiku-5-5');
+    expect(calls[0]).not.toHaveProperty('fallbacks');
+    expect(calls[0]?.betas).toContain('server-side-fallback-2026-07-01');
   });
 
-  it('asks Sonnet 5.6 at medium effort when no caller sets them', async () => {
-    const { client, calls } = scripted([answerRound]);
-    await runAgent(options(client, []));
-    expect(calls[0]).toMatchObject({
-      model: 'claude-sonnet-5-6',
-      output_config: { effort: 'medium' },
-    });
+  it('charges a Haiku 5.5 prompt of more than 100,000 tokens at its higher price', async () => {
+    const held = budget();
+    const long = { ...usage, input_tokens: 1000, cache_read_input_tokens: 99_001 };
+    const { client } = scripted([{ ...answerRound, usage: long }], HAIKU.id);
+    await runAgent({ ...options(client, [], held), model: HAIKU });
+    const usd = (1000 * 0.5 + 99_001 * 0.05 + 100 * 2.5) / 1_000_000;
+    expect(held.charge.mock.calls[0]?.[0]).toBeCloseTo(usd, 9);
   });
 
   // The API refuses a request whose list names a model that the asked model may not fall back to.
@@ -462,14 +470,14 @@ describe('runAgent', () => {
     'leaves the fallback of %s to the API when the eval asks it',
     async (model) => {
       const { client, calls } = scripted([answerRound]);
-      await runAgent({ ...options(client, []), model });
+      await runAgent({ ...options(client, []), model: modelNamed(model) });
       expect(calls[0]?.fallbacks).toBe('default');
     }
   );
 
   it('asks on the model and effort that a caller sets', async () => {
     const { client, calls } = scripted([answerRound]);
-    await runAgent({ ...options(client, []), model: 'claude-opus-5-5', effort: 'low' });
+    await runAgent({ ...options(client, []), model: modelNamed('claude-opus-5-5'), effort: 'low' });
     expect(calls[0]).toMatchObject({
       model: 'claude-opus-5-5',
       output_config: { effort: 'low' },
@@ -649,7 +657,7 @@ describe('runAgent', () => {
 
   // What a first round of `options` can cost: its input and every output token it may write.
   const firstRoundEstimate = (): number =>
-    costUsd(MODEL, {
+    costUsd(SONNET.id, {
       input_tokens: requestTokens(corpus, toolDefinitions(corpus), [
         { role: 'user', content: 'How do layers work?' },
       ]),
@@ -693,7 +701,7 @@ describe('runAgent', () => {
   it('charges at least the estimate for a round that fails after the stream started', async () => {
     const started = {
       type: 'message_start',
-      message: { model: MODEL, usage: { ...usage, output_tokens: 0 } },
+      message: { model: SONNET.id, usage: { ...usage, output_tokens: 0 } },
     };
     const delta = {
       type: 'message_delta',
@@ -779,7 +787,7 @@ describe('withDelta', () => {
   it('keeps the cache write split of message_start, which a delta does not carry', () => {
     const split = { ephemeral_1h_input_tokens: 27_000, ephemeral_5m_input_tokens: 2_000 };
     const start: PartialUsage = {
-      model: MODEL,
+      model: SONNET.id,
       input_tokens: 10,
       output_tokens: 1,
       cache_read_input_tokens: 0,
@@ -805,8 +813,8 @@ describe('withDelta', () => {
     });
     expect(merged?.cache_creation).toEqual(split);
     expect(merged?.input_tokens).toBe(12);
-    expect(costUsd(MODEL, merged ?? start)).toBeCloseTo(
-      costUsd(MODEL, { ...start, input_tokens: 12 })
+    expect(costUsd(SONNET.id, merged ?? start)).toBeCloseTo(
+      costUsd(SONNET.id, { ...start, input_tokens: 12 })
     );
   });
 });

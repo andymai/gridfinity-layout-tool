@@ -9,6 +9,7 @@ import { condenseChat, keptTurns } from './condense.js';
 import { rests } from './dayLimits.js';
 import { MAX_CHAT_TURNS, checkChain, compactRequestSchema } from './history.js';
 import { turnKey } from './keys.js';
+import { askModel } from './model.js';
 import { toolRunner } from './prepare.js';
 import { repeated, tooLong } from './replies.js';
 import { chatSize } from './size.js';
@@ -73,6 +74,7 @@ export async function handleCompact(
   }
   const result = await condenseChat({
     client: new Anthropic(),
+    model: askModel(),
     key,
     door: origin.door,
     sessionId,

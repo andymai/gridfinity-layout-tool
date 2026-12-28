@@ -14,6 +14,7 @@ import {
   turnSignature,
 } from './_lib/docsAsk/history.js';
 import type { ChatSummary, StoredTurn } from './_lib/docsAsk/history.js';
+import { HAIKU, SONNET } from './_lib/docsAsk/model.js';
 import { photoNoteText } from './_lib/docsAsk/photo.js';
 import { MAX_COMPACT_BODY_BYTES, SIZE_BUDGET_TOKENS } from './_lib/docsAsk/size.js';
 import type * as Pace from './_lib/docsAsk/pace.js';
@@ -218,7 +219,10 @@ describe('compaction in place', () => {
       generation,
     });
   });
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
 
   it('condenses all but the last four turns into one signed summary turn and a new chain', async () => {
     const turns = chat(7);
@@ -237,7 +241,7 @@ describe('compaction in place', () => {
     // One signed count covers the summary and the kept turns.
     expect(body.summary.tokens).toBe(body.size.used);
     // The model reads the first three turns, and the reader's focus with them.
-    const [, transcript, focus] = mocks.writeSummary.mock.calls[0] as [unknown, string, string];
+    const [, , transcript, focus] = mocks.writeSummary.mock.calls[0] as unknown[];
     expect(transcript).toContain('Reader: Q0: is my drawer 412 x 318 mm?');
     expect(transcript).toContain('Ask AI: Answer 2.');
     expect(transcript).not.toContain('Answer 3.');
@@ -245,6 +249,15 @@ describe('compaction in place', () => {
     expect(body.size).toMatchObject({ budget: SIZE_BUDGET_TOKENS, bodyLimit: 512 * 1024 });
     expect(body.size.used).toBeGreaterThan(0);
     expect(mocks.sendCompactionTrace).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['2027-01-11T23:59:59.999Z', HAIKU],
+    ['2027-01-12T00:00:00.000Z', SONNET],
+  ])('at %s condenses with $id', async (at, model) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(at) });
+    expect((await compact({ turns: chat(6) })).statusCode).toBe(200);
+    expect(mocks.writeSummary.mock.calls[0]?.[1]).toBe(model);
   });
 
   it('records that a chat was condensed, only when the reader allows analytics', async () => {
@@ -303,7 +316,7 @@ describe('compaction in place', () => {
     const signature = summarySignature(DOCS_KEY, fields, SESSION);
     const turns = chat(5, DOCS_KEY, signature);
     expect((await compact({ turns, summary: { ...fields, signature } })).statusCode).toBe(200);
-    expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain(fields.text);
+    expect(mocks.writeSummary.mock.calls[0]?.[2]).toContain(fields.text);
     // The turns chain from the forged summary, so none of the chat verifies.
     const forged = { ...fields, text: `${fields.text} And 3 colors.`, signature };
     const without = await compact({ turns, summary: forged });
@@ -322,7 +335,7 @@ describe('compaction in place', () => {
     expect(body.dropped).toBe(4);
     // The kept turns would no longer line up with the panel's, so none stay.
     expect(body.turns).toEqual([]);
-    const transcript = mocks.writeSummary.mock.calls[0]?.[1] as string;
+    const transcript = mocks.writeSummary.mock.calls[0]?.[2] as string;
     expect(transcript).toContain('Answer 1.');
     expect(transcript).not.toContain('Answer 3.');
     expect(transcript).not.toContain('Edited?');
@@ -350,7 +363,7 @@ describe('compaction in place', () => {
     };
     const res = await compact({ door: 'app', turns: chat(6, APP_KEY, SESSION, command) });
     expect(res.statusCode).toBe(200);
-    const transcript = mocks.writeSummary.mock.calls[0]?.[1] as string;
+    const transcript = mocks.writeSummary.mock.calls[0]?.[2] as string;
     expect(transcript.split('\n\n').slice(0, 2)).toEqual([
       'Reader: Q0: is my drawer 412 x 318 mm?',
       `The reader ran /check in layout mode. The app's findings, as data: ${JSON.stringify(command.findings)}`,
@@ -372,7 +385,7 @@ describe('compaction in place', () => {
     const body = (await compact({ door: 'app', turns })).body as Compacted;
     expect(body.turns.at(-1)?.photo).toEqual(note);
     expect(checkChain(APP_KEY, SESSION, body.summary, body.turns)).toMatchObject({ dropped: 0 });
-    expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain(photoNoteText(note));
+    expect(mocks.writeSummary.mock.calls[0]?.[2]).toContain(photoNoteText(note));
   });
 
   it('keeps the screen hint of a kept turn, signed again with it, and gives a condensed one to the summary', async () => {
@@ -390,7 +403,7 @@ describe('compaction in place', () => {
     const body = (await compact({ door: 'app', turns })).body as Compacted;
     expect(body.turns.at(-1)?.onScreen).toBe('failedBuild');
     expect(checkChain(APP_KEY, SESSION, body.summary, body.turns)).toMatchObject({ dropped: 0 });
-    expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain(
+    expect(mocks.writeSummary.mock.calls[0]?.[2]).toContain(
       'When the reader asked, the tool on screen showed warnings.'
     );
   });
@@ -403,13 +416,13 @@ describe('compaction in place', () => {
       'Q1: is my drawer 412 x 318 mm?',
       'Q-last?',
     ]);
-    expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain('Answer 0.');
+    expect(mocks.writeSummary.mock.calls[0]?.[2]).toContain('Answer 0.');
     // The next question counts from the new signed count, not the old one.
     expect(body.summary.tokens).toBeLessThan(SIZE_BUDGET_TOKENS / 2);
     const one = await compact({ turns: withCount([], 140_000) });
     expect(one.statusCode).toBe(200);
     expect((one.body as Compacted).turns).toEqual([]);
-    expect(mocks.writeSummary.mock.calls[1]?.[1]).toContain('Last answer.');
+    expect(mocks.writeSummary.mock.calls[1]?.[2]).toContain('Last answer.');
   });
 
   it('condenses a chat past the size budget, which only the questions must stay under', async () => {
@@ -439,7 +452,7 @@ describe('compaction in place', () => {
     expect(body.turns).toEqual([]);
     expect(summarySigned(APP_KEY, body.summary, NEW_SESSION)).toBe(true);
     expect(summarySigned(DOCS_KEY, body.summary, SESSION)).toBe(false);
-    expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain('Answer 2.');
+    expect(mocks.writeSummary.mock.calls[0]?.[2]).toContain('Answer 2.');
     expect(mocks.checkRateLimit).toHaveBeenLastCalledWith('203.0.113.1', 'app.compact');
     // The source chat verifies only with its own door's key and its own root.
     const wrongDoor = await compact({
@@ -484,7 +497,7 @@ describe('compaction in place', () => {
       turns,
     });
     expect(res.statusCode).toBe(200);
-    const transcript = String(mocks.writeSummary.mock.calls.at(-1)?.[1]);
+    const transcript = String(mocks.writeSummary.mock.calls.at(-1)?.[2]);
     expect(transcript).toContain('on a 4 x 3 unit grid');
     expect(transcript).not.toContain('Unrecognized key');
   });
@@ -507,7 +520,7 @@ describe('compaction in place', () => {
     expect(summarySigned(DOCS_KEY, body.summary, SESSION)).toBe(true);
     // Far under the 90% at which the panel condenses again.
     expect(body.size.used).toBeLessThan(SIZE_BUDGET_TOKENS * 0.1);
-    expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain('Answer 1.');
+    expect(mocks.writeSummary.mock.calls[0]?.[2]).toContain('Answer 1.');
     // A short chat with room still has nothing to condense.
     expect((await compact({ turns: chatOf([10, 10]) })).body).toMatchObject({
       code: 'NOTHING_TO_CONDENSE',
@@ -529,7 +542,7 @@ describe('compaction in place', () => {
   it('finishes the summary call when the reader leaves, so it charges what the call used', async () => {
     let signal: AbortSignal | undefined;
     mocks.writeSummary.mockImplementationOnce(
-      (_client: unknown, _transcript: string, _focus: unknown, given: AbortSignal) => {
+      (...[, , , , given]: [unknown, unknown, string, unknown, AbortSignal]) => {
         signal = given;
         closeResponse();
         return Promise.resolve({ text: 'Drawer 412 x 318 mm.', costUsd: 0.2, generation });

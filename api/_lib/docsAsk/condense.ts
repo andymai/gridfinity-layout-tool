@@ -12,6 +12,7 @@ import {
   turnSignature,
 } from './history.js';
 import type { ChatSummary, StoredTurn, TurnFields } from './history.js';
+import type { AskModel } from './model.js';
 import { signedTokens } from './prepare.js';
 import { MAX_BODY_BYTES, SIZE_BUDGET_TOKENS, estimateTokens, requestTokens } from './size.js';
 import { transcriptOf, writeSummary } from './summary.js';
@@ -20,6 +21,7 @@ import type { Door, ToolRunner } from './tools.js';
 
 export interface CondenseInput {
   readonly client: Anthropic;
+  readonly model: AskModel;
   /** The key and the chat that the summary and the kept turns are signed for. */
   readonly key: string;
   readonly sessionId: string;
@@ -143,7 +145,7 @@ export async function condenseChat(input: CondenseInput): Promise<CondenseResult
     return { ok: false, reason: 'resting' };
   let written: Awaited<ReturnType<typeof writeSummary>>;
   try {
-    written = await writeSummary(input.client, transcript, input.focus, input.signal);
+    written = await writeSummary(input.client, input.model, transcript, input.focus, input.signal);
     await input.budget.charge(written.costUsd);
   } catch (caught) {
     const spent = (caught as { costUsd?: unknown }).costUsd;

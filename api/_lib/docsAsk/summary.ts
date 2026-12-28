@@ -1,8 +1,9 @@
 import { randomUUID } from 'crypto';
 import type Anthropic from '@anthropic-ai/sdk';
 import type { AskCommand, OnScreen } from '../agent/index.js';
-import { EFFORT, MODEL, withDelta } from './agent.js';
+import { withDelta } from './agent.js';
 import type { PartialUsage } from './agent.js';
+import type { AskModel } from './model.js';
 import { estimateTokens } from './size.js';
 import { costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
 import type { Generation } from './traces.js';
@@ -103,6 +104,7 @@ export interface WrittenSummary {
  */
 export async function writeSummary(
   client: Anthropic,
+  model: AskModel,
   transcript: string,
   focus?: string,
   signal?: AbortSignal
@@ -113,12 +115,13 @@ export async function writeSummary(
   const started = performance.now();
   const stream = client.beta.messages.stream(
     {
-      model: MODEL,
+      model: model.id,
       max_tokens: MAX_TOKENS,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      ...(model.fallbacks.summary === undefined
+        ? {}
+        : { betas: ['server-side-fallback-2026-07-01'], fallbacks: model.fallbacks.summary }),
       thinking: { type: 'adaptive' },
-      output_config: { effort: EFFORT },
+      output_config: { effort: model.effort.docs },
       system: SUMMARY_PROMPT,
       messages: [{ role: 'user', content: ask }],
     },
@@ -145,7 +148,7 @@ export async function writeSummary(
       output_tokens: Math.max(outputTokens, partial.output_tokens),
     };
     const input = estimateTokens([SUMMARY_PROMPT, ask]);
-    const usd = unfinishedCostUsd(partial?.model ?? MODEL, input, MAX_TOKENS, counted);
+    const usd = unfinishedCostUsd(partial?.model ?? model.id, input, MAX_TOKENS, counted);
     throw Object.assign(error, { costUsd: usd });
   }
   const cost = costUsd(message.model, message.usage);

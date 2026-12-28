@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { VercelResponse } from '@vercel/node';
 import type { AskCommand, OnScreen } from '../agent/index.js';
 import { logger } from '../logger.js';
-import { doorEffort, runAgent } from './agent.js';
+import { runAgent } from './agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './agent.js';
 import { roundBudget } from './budget.js';
 import { clientToolsFor, photoScaleOf, type ClientResult } from './clientTools.js';
@@ -11,6 +11,7 @@ import { signedCopy } from './copies.js';
 import { TURN_VERSION, turnSignature } from './history.js';
 import type { PendingTurn, StoredTurn } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
+import { askModel } from './model.js';
 import { nextTrace, pendingSignature } from './pending.js';
 import { noteOf } from './photo.js';
 import type { SentPhoto } from './photo.js';
@@ -72,6 +73,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   const sent: unknown[] = [...turn.earlier.messages];
   const traceId = turn.earlier.trace?.id ?? randomUUID();
   const started = performance.now();
+  const model = askModel();
   const abort = new AbortController();
   // The request ended when its body was read; only the response closes when the reader leaves.
   res.on('close', () => {
@@ -112,7 +114,8 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       progress,
       signal: abort.signal,
       clientTools: clientToolsFor(turn.door),
-      effort: doorEffort(turn.door),
+      model,
+      effort: model.effort[turn.door],
       firstRound: turn.earlier.rounds,
       clientResults: turn.earlier.results.length,
       sizeBudget: SIZE_BUDGET_TOKENS,

@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { CLIENT_TOOLS, OVER_LIMIT_CONTENT, overClientLimit } from './clientTools.js';
 import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
+import type { AskModel, Effort } from './model.js';
 import { LAST_ROUND_NOTE, MAX_ROUNDS, SYSTEM_PROMPT, feedsLastRound } from './prompt.js';
 import { estimateTokens, requestTokens } from './size.js';
 import { backAt, costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
@@ -13,23 +14,6 @@ import type { PlanView } from '../agent/index.js';
 type MessageParam = Anthropic.Beta.BetaMessageParam;
 type ToolUnion = Anthropic.Beta.BetaToolUnion;
 type ContentBlock = Anthropic.Beta.BetaContentBlock;
-export type Effort = NonNullable<Anthropic.Beta.BetaOutputConfig['effort']>;
-
-export const MODEL = 'claude-sonnet-5-6';
-/**
- * Answers a question that MODEL's safety classifiers decline. The API's own
- * choice can be Sonnet 5, which takes no system message inside the chat, and
- * each question carries one.
- */
-const FALLBACK_MODEL = 'claude-sonnet-5-5';
-export const EFFORT: Effort = 'medium';
-
-/**
- * The app door decides changes, so it thinks harder. Each request of a door
- * keeps one level: a new level starts a new messages cache, so a resume at
- * another level than its ask writes the whole chat again.
- */
-export const doorEffort = (door: 'app' | 'docs'): Effort => (door === 'app' ? 'high' : EFFORT);
 
 /**
  * How much of a round's text waits before it streams: text that a tool call
@@ -39,6 +23,8 @@ export const doorEffort = (door: 'app' | 'docs'): Effort => (door === 'app' ? 'h
 const HELD_CHARS = 280;
 const MAX_TOKENS = 16_000;
 const MAX_RETRIES = 2;
+// A model with no fallback needs the fallback beta too: a waiting turn can hold
+// a fallback block from another model, and the API takes the block only with it.
 const BETAS: Anthropic.Beta.AnthropicBeta[] = [
   'thinking-binding-controls-2026-08-01',
   'server-side-fallback-2026-07-01',
@@ -81,9 +67,8 @@ export interface AgentOptions {
   /** Filled as rounds finish, so a failed answer still reports what it spent. */
   readonly progress: AgentProgress;
   readonly signal: AbortSignal;
-  /** The eval compares models and effort levels; production uses MODEL and doorEffort. */
-  readonly model?: string;
-  readonly effort?: Effort;
+  readonly model: AskModel;
+  readonly effort: Effort;
   /** Tools that the reader's browser runs. A call to one ends the request until the reader answers. */
   readonly clientTools?: ClientTools;
   /** Rounds that the turn used before a resume; the cap counts across resumes. */
@@ -175,17 +160,15 @@ export function requestParams(
   tools: ToolUnion[],
   messages: MessageParam[],
   lastRound: boolean,
-  model: string = MODEL,
-  effort: Effort = EFFORT
+  model: AskModel,
+  effort: Effort
 ): Anthropic.Beta.MessageCreateParamsStreaming {
   return {
-    model,
+    model: model.id,
     max_tokens: MAX_TOKENS,
     stream: true,
     betas: BETAS,
-    // The API checks the list against the asked model before it runs, so the
-    // list holds only for MODEL, not for the models that the eval compares.
-    fallbacks: model === MODEL ? [{ model: FALLBACK_MODEL }] : 'default',
+    ...(model.fallbacks.chat === undefined ? {} : { fallbacks: model.fallbacks.chat }),
     thinking: {
       type: 'adaptive',
       display: 'summarized',
@@ -304,7 +287,7 @@ async function streamRound(
         ...partial,
         output_tokens: Math.max(outputTokens, partial.output_tokens),
       };
-      const model = partial?.model ?? options.model ?? MODEL;
+      const model = partial?.model ?? options.model.id;
       const usd = unfinishedCostUsd(model, inputTokens, MAX_TOKENS, counted);
       await options.budget.charge(usd).catch(() => undefined);
     }

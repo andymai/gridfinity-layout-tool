@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
 import { estimateTokens } from './size.js';
+import { HAIKU, SONNET } from './model.js';
 import { costUsd } from './spend.js';
 import { SUMMARY_PROMPT, transcriptOf, writeSummary } from './summary.js';
 
@@ -144,13 +145,14 @@ describe('writeSummary', () => {
 
   it('asks Sonnet 5.6 with the summary prompt and the focus, and prices the call', async () => {
     const { stream, client: fake } = client({});
-    const written = await writeSummary(fake, 'Reader: Hi?', 'the drawer');
+    const written = await writeSummary(fake, SONNET, 'Reader: Hi?', 'the drawer');
     expect(written.text).toBe('Drawer 412 x 318 mm.');
     expect(written.costUsd).toBeCloseTo((1000 * 2 + 200 * 10) / 1_000_000);
     expect(written.generation).toMatchObject({ inputTokens: 1000, outputTokens: 200, text: '' });
     expect(stream.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
         model: 'claude-sonnet-5-6',
+        fallbacks: 'default',
         system: SUMMARY_PROMPT,
         messages: [
           {
@@ -163,6 +165,16 @@ describe('writeSummary', () => {
     );
   });
 
+  it('asks Haiku 5.5 with no fallback, and prices its long transcript at the higher price', async () => {
+    const usage = { input_tokens: 100_001, output_tokens: 200 } as Anthropic.Beta.BetaUsage;
+    const { stream, client: fake } = client({ model: 'claude-haiku-5-5', usage });
+    const written = await writeSummary(fake, HAIKU, 'Reader: Hi?');
+    expect(stream.mock.calls[0]?.[0]).toMatchObject({ model: 'claude-haiku-5-5' });
+    expect(stream.mock.calls[0]?.[0]).not.toHaveProperty('fallbacks');
+    expect(written.costUsd).toBeCloseTo((100_001 * 0.5 + 200 * 2.5) / 1_000_000, 9);
+    expect(written.generation.model).toBe('claude-haiku-5-5');
+  });
+
   // The input the call reads and every output token it may write, at the model's price.
   const estimate = costUsd('claude-sonnet-5-6', {
     input_tokens: estimateTokens([SUMMARY_PROMPT, 'Reader: Hi?']),
@@ -171,9 +183,13 @@ describe('writeSummary', () => {
   const failure = async (at: FailAt, fail = new Error('Request was aborted.')) => {
     const fake = client({}, fail, at);
     const abort = new AbortController();
-    const error = (await writeSummary(fake.client, 'Reader: Hi?', undefined, abort.signal).catch(
-      (caught: unknown) => caught
-    )) as { costUsd?: number };
+    const error = (await writeSummary(
+      fake.client,
+      SONNET,
+      'Reader: Hi?',
+      undefined,
+      abort.signal
+    ).catch((caught: unknown) => caught)) as { costUsd?: number };
     expect(fake.stream.mock.calls[0]?.[1]).toEqual({ signal: abort.signal });
     return error.costUsd;
   };
@@ -195,7 +211,7 @@ describe('writeSummary', () => {
   it('charges the input that a delta revised, for a stream that fails after it', async () => {
     const revised = { input_tokens: 400_000, cache_read_input_tokens: 50_000 };
     const fake = client({}, new Error('stream ended without message_stop'), 'final', revised);
-    const error = (await writeSummary(fake.client, 'Reader: Hi?').catch(
+    const error = (await writeSummary(fake.client, SONNET, 'Reader: Hi?').catch(
       (caught: unknown) => caught
     )) as { costUsd?: number };
     const owed = costUsd('claude-sonnet-5-6', { ...revised, output_tokens: 8000 });
@@ -215,19 +231,19 @@ describe('writeSummary', () => {
 
   it('fails on a summary cut at max_tokens, or one past the cap, with the cost of the call', async () => {
     const cut = client({ stop_reason: 'max_tokens' });
-    await expect(writeSummary(cut.client, 'Reader: Hi?')).rejects.toMatchObject({
+    await expect(writeSummary(cut.client, SONNET, 'Reader: Hi?')).rejects.toMatchObject({
       costUsd: expect.any(Number),
     });
     const long = client({ content: [{ type: 'text', text: 'x'.repeat(40_001) }] as never });
-    await expect(writeSummary(long.client, 'Reader: Hi?')).rejects.toThrow('No summary');
+    await expect(writeSummary(long.client, SONNET, 'Reader: Hi?')).rejects.toThrow('No summary');
   });
 
   it('fails on a refusal or an empty summary, with the cost of the call', async () => {
     const refused = client({ stop_reason: 'refusal', content: [] });
-    await expect(writeSummary(refused.client, 'Reader: Hi?')).rejects.toMatchObject({
+    await expect(writeSummary(refused.client, SONNET, 'Reader: Hi?')).rejects.toMatchObject({
       costUsd: expect.any(Number),
     });
     const empty = client({ content: [{ type: 'text', text: ' ' }] as never });
-    await expect(writeSummary(empty.client, 'Reader: Hi?')).rejects.toThrow('No summary');
+    await expect(writeSummary(empty.client, SONNET, 'Reader: Hi?')).rejects.toThrow('No summary');
   });
 });

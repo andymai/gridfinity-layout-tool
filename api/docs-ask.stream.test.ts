@@ -6,7 +6,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash, createHmac } from 'crypto';
-import { EFFORT } from './_lib/docsAsk/agent.js';
 import type * as AgentModule from './_lib/docsAsk/agent.js';
 import type { AgentOptions, AgentResult } from './_lib/docsAsk/agent.js';
 import { checkChain, summarySignature, turnSignature, turnSigned } from './_lib/docsAsk/history.js';
@@ -879,7 +878,7 @@ describe('docs-ask streaming', () => {
         turns: [],
       });
       await post({ ...questionFor('app'), op: 'ask', command: { name: 'smooth' } });
-      expect(efforts).toEqual([EFFORT, 'high', 'high', 'high']);
+      expect(efforts).toEqual(['medium', 'high', 'high', 'high']);
     });
 
     it('lists propose_changes, runs the browser tools, and signs with its own keys', async () => {

@@ -12,12 +12,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import Anthropic from '@anthropic-ai/sdk';
-import { EFFORT, MODEL, runAgent } from '../../api/_lib/docsAsk/agent.js';
+import { runAgent } from '../../api/_lib/docsAsk/agent.js';
 import type {
   AgentProgress,
   AgentResult,
   BrowserCall,
-  Effort,
   RoundBudget,
 } from '../../api/_lib/docsAsk/agent.js';
 import {
@@ -46,6 +45,8 @@ import {
   userTurn,
 } from '../../api/_lib/docsAsk/history.js';
 import type { ChatSummary, PendingTurn, StoredTurn } from '../../api/_lib/docsAsk/history.js';
+import { askModel, modelNamed } from '../../api/_lib/docsAsk/model.js';
+import type { Effort } from '../../api/_lib/docsAsk/model.js';
 import { SIZE_BUDGET_TOKENS, estimateTokens, roundTokens } from '../../api/_lib/docsAsk/size.js';
 import { docsSource } from '../../api/_lib/docsAsk/source.js';
 import { roundReserveUsd } from '../../api/_lib/docsAsk/spend.js';
@@ -67,8 +68,8 @@ const PRODUCTION_ORIGIN = 'https://gridfinitylayouttool.com';
 
 const { values: args } = parseArgs({
   options: {
-    model: { type: 'string', default: MODEL },
-    effort: { type: 'string', default: EFFORT },
+    model: { type: 'string', default: askModel().id },
+    effort: { type: 'string' },
     only: { type: 'string' },
     group: { type: 'string' },
     suggestions: { type: 'boolean', default: false },
@@ -84,8 +85,9 @@ const maxUsd = Number(args['max-usd']);
 if (!Number.isFinite(maxUsd) || maxUsd < 0) {
   throw new Error(`--max-usd must be a number of dollars, such as 15, not ${args['max-usd']}`);
 }
-const model = args.model;
-const effort = args.effort as Effort;
+const model = modelNamed(args.model);
+// Without the flag, each door asks at its own effort, as production does.
+const effort = args.effort as Effort | undefined;
 
 interface TurnResult extends JudgedTurn {
   readonly reads: readonly string[];
@@ -594,7 +596,7 @@ async function condense(
   if (!(await budget.reserve(estimateTokens(transcript))))
     throw new Error('cap reached before compaction');
   try {
-    const written = await writeSummary(client, transcript).catch(async (caught: unknown) => {
+    const written = await writeSummary(client, model, transcript).catch(async (caught: unknown) => {
       const usd = (caught as { costUsd?: unknown }).costUsd;
       if (typeof usd === 'number') await budget.charge(usd);
       throw caught;
@@ -691,7 +693,7 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
           progress,
           signal: new AbortController().signal,
           model,
-          effort,
+          effort: effort ?? model.effort[door],
           clientTools,
           firstRound,
           clientResults: shared.length,
@@ -906,8 +908,8 @@ const planProblems = results.flatMap((r) => r.planProblems.map((p) => `${r.id} $
 const seconds = results.flatMap((r) => r.turns.map((t) => t.seconds)).sort((a, b) => a - b);
 
 const summary = {
-  model,
-  effort,
+  model: model.id,
+  effort: effort ?? model.effort,
   corpus: corpus.version,
   cases: results.length,
   judged: judged.length,
@@ -984,7 +986,7 @@ const summary = {
 fs.mkdirSync(args.out, { recursive: true });
 const file = path.join(
   args.out,
-  `${new Date().toISOString().replace(/[:.]/g, '-')}-${model}-${effort}.json`
+  `${new Date().toISOString().replace(/[:.]/g, '-')}-${model.id}-${effort ?? 'door'}.json`
 );
 fs.writeFileSync(file, JSON.stringify({ summary, results }, null, 2));
 console.log(JSON.stringify(summary, null, 2));
