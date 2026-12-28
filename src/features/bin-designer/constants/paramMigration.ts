@@ -64,7 +64,7 @@ import {
   VALID_HANDLE_SHAPES,
 } from './defaults';
 import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
-import { clampNumber, withCutoutSpacing } from './paramMigrationHelpers';
+import { clampNumber, isObj, withCutoutSpacing } from './paramMigrationHelpers';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
 import {
   migrateWalls,
@@ -611,10 +611,9 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     ...(params.splitConnectors !== undefined
       ? { splitConnectors: { ...DEFAULT_SPLIT_CONNECTOR_CONFIG, ...params.splitConnectors } }
       : {}),
-    textDefaults: {
-      ...DEFAULT_TEXT_STYLE_DEFAULTS,
-      ...((params as { textDefaults?: Partial<TextStyleDefaults> }).textDefaults ?? {}),
-    },
+    textDefaults: migrateTextDefaults(
+      (params as { textDefaults?: Partial<TextStyleDefaults> }).textDefaults
+    ),
     // `...rest` carried the raw value through; this overrides it with the
     // normalized form (or strips it entirely when empty/invalid).
     surfaceText: migrateSurfaceText(params.surfaceText),
@@ -635,6 +634,18 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     ...optionalLabelList(rawLabelList),
   });
   return withStoreSyncs(migrated);
+}
+
+function migrateTextDefaults(raw: Partial<TextStyleDefaults> | undefined): TextStyleDefaults {
+  const offset: unknown = raw?.offset;
+  return {
+    ...DEFAULT_TEXT_STYLE_DEFAULTS,
+    ...raw,
+    offset: {
+      ...DEFAULT_TEXT_STYLE_DEFAULTS.offset,
+      ...(isObj(offset) && !Array.isArray(offset) && offset),
+    },
+  };
 }
 
 function migrateOverhang(raw: unknown): OverhangConfig | undefined {
