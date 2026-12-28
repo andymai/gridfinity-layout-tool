@@ -1,5 +1,10 @@
 export type RiskArea = 'savedData' | 'ci';
 
+export const RISK_AREA_NAME: Readonly<Record<RiskArea, string>> = {
+  savedData: 'saved data',
+  ci: 'CI and factory',
+};
+
 /**
  * The files that make a pull request risky: code that saves, syncs, shares, or
  * deletes what a person made, code that decides who may do that, and files that
