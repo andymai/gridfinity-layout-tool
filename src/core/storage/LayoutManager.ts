@@ -184,7 +184,11 @@ function withStoredEntries(
 ): LayoutLibrary {
   if (!stored) return library;
   const storedById = new Map(stored.entries.map((entry) => [entry.id, entry]));
-  const entries = library.entries.map((entry) => {
+  const isSameList = stored.listId === library.listId;
+  const isDeletedElsewhere = ({ id }: LayoutEntry): boolean =>
+    isSameList && !storedById.has(id) && id !== saved?.id && id !== library.activeLayoutId;
+  const listed = library.entries.filter((entry) => !isDeletedElsewhere(entry));
+  const entries = listed.map((entry) => {
     const storedEntry = storedById.get(entry.id);
     if (!storedEntry) return entry;
     const own = entry.id === saved?.id;
@@ -197,8 +201,7 @@ function withStoredEntries(
   const known = new Set(library.entries.map((entry) => entry.id));
   const onlyStored = stored.entries.filter((entry) => !known.has(entry.id));
   const { folders: ownFolders, ...rest } = library;
-  const folders =
-    stored.listId === library.listId ? stored.folders : withOwnFolders(stored.folders, ownFolders);
+  const folders = isSameList ? stored.folders : withOwnFolders(stored.folders, ownFolders);
   return {
     ...rest,
     // A third tab that still holds the list of `library` would take each item
@@ -381,7 +384,7 @@ export async function saveLayoutWithMetadata(
 
   return ok({
     layoutId,
-    entry: saved.value.entries[found.index],
+    entry: findLibraryEntry(saved.value, layoutId)?.entry ?? updatedLibrary.entries[found.index],
     library: saved.value,
   });
 }
@@ -441,13 +444,13 @@ export async function createLayoutEntry(
     entry.forkedFrom = options.forkedFrom;
   }
 
-  const updatedLibrary: LayoutLibrary = {
-    ...library,
-    entries: [...library.entries, entry],
-    ...(options.activate ? { activeLayoutId: layoutId } : {}),
-  };
-
-  const librarySaveResult = await saveLibraryOverStored(updatedLibrary);
+  const librarySaveResult = await saveLibraryOverStored(
+    { ...library, ...(options.activate ? { activeLayoutId: layoutId } : {}) },
+    (current) => ({
+      ...current,
+      entries: [...current.entries.filter(({ id }) => id !== layoutId), entry],
+    })
+  );
   if (isErr(librarySaveResult)) {
     // Rollback: delete the layout we just saved
     await deleteLayoutInternal(layoutId).catch(() => {
@@ -498,27 +501,21 @@ export async function deleteLayoutWithEntry(
     return err(storageNotFound(getLayoutStorageKey(layoutId)));
   }
 
-  const remainingEntries = library.entries.filter((e) => e.id !== layoutId);
-  let newActiveId: string | undefined;
-
-  // If deleting active layout, switch to first remaining
-  let activeLayoutId = library.activeLayoutId;
-  if (activeLayoutId === layoutId) {
-    activeLayoutId = remainingEntries[0].id;
-    newActiveId = activeLayoutId;
-  }
+  const isActive = library.activeLayoutId === layoutId;
 
   // Save the updated library BEFORE deleting the blob. If the library save
   // fails, the blob is still intact and the library still references it, so
   // the user can retry cleanly. The reverse ordering (blob first) leaves the
   // library pointing to a deleted blob if the library save fails.
-  const librarySaveResult = await saveLibraryOverStored(
-    { ...library, activeLayoutId },
-    (current) => {
-      forgetUnmadeDelete(layoutId);
-      return { ...current, entries: current.entries.filter((e) => e.id !== layoutId) };
+  const librarySaveResult = await changeStoredLibrary<StorageError>(library, (current) => {
+    const entries = current.entries.filter((e) => e.id !== layoutId);
+    if (entries.length === 0) {
+      return err(storageCorrupted('library', ['Cannot delete the last layout']));
     }
-  );
+    forgetUnmadeDelete(layoutId);
+    const activeLayoutId = isActive ? entries[0].id : current.activeLayoutId;
+    return ok({ ...current, activeLayoutId, entries });
+  });
   if (isErr(librarySaveResult)) {
     return librarySaveResult;
   }
@@ -545,7 +542,7 @@ export async function deleteLayoutWithEntry(
 
   return ok({
     library: librarySaveResult.value,
-    newActiveId,
+    newActiveId: isActive ? librarySaveResult.value.activeLayoutId : undefined,
   });
 }
 

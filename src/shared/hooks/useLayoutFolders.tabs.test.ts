@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { createDefaultLayout } from '@/core/constants';
 import {
   createLayoutEntry,
+  deleteLayoutWithEntry,
   holdShare,
   loadLayoutAsync,
   loadLibraryAsync,
@@ -102,6 +103,21 @@ describe('useLayoutFolders, when another tab stored something that this tab has 
 
     expect(names(await loadLibraryAsync())).toContain('New');
     expect(names(useLibraryStore.getState().library)).toContain('New');
+  });
+
+  it('does not bring back a layout that another tab deleted', async () => {
+    const desk = read.entries.find(({ name }) => name === 'Desk');
+    if (!desk) throw new Error('the seed has no second layout');
+    expectOk(await deleteLayoutWithEntry(desk.id, read));
+    const { result } = renderHook(() => useLayoutFolders());
+
+    await act(async () => {
+      await result.current.createFolder('Garage');
+    });
+
+    expect(await loadLayoutAsync(desk.id)).toBeNull();
+    expect(names(await loadLibraryAsync())).toEqual(['Drawer']);
+    expect(names(useLibraryStore.getState().library)).toEqual(['Drawer']);
   });
 
   const widerThere = async (): Promise<void> => {
