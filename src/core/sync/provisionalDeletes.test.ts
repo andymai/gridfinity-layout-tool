@@ -12,6 +12,7 @@ import {
   clearAllButDeletesOfAccounts,
   enqueue,
   getAll,
+  getDue,
 } from '@/core/sync/outbox';
 import { queueProvisionalDeletes, settleProvisionalDeletes } from '@/core/sync/provisionalDeletes';
 import { failNextTransaction, installIndexedDbFaults } from '@/test/indexedDbFaults';
@@ -19,8 +20,9 @@ import { failNextTransaction, installIndexedDbFaults } from '@/test/indexedDbFau
 const LAST_USER = 'gflt-last-signed-in-user';
 const gone: AdapterChange = { kind: 'delete', id: 'study', modifiedAt: 2000 };
 const back: AdapterChange = { kind: 'put', id: 'study', modifiedAt: 3000 };
+const noteBen = (): void => localStorage.setItem(LAST_USER, 'ben');
 
-function hear(...changes: AdapterChange[]): AdapterChangeListener {
+function hear(...changes: (AdapterChange | (() => void))[]): AdapterChangeListener {
   const listeners = new Set<AdapterChangeListener>();
   const layouts = {
     subscribe: (listener: AdapterChangeListener) => {
@@ -30,7 +32,7 @@ function hear(...changes: AdapterChange[]): AdapterChangeListener {
   };
   const tell: AdapterChangeListener = (change) => listeners.forEach((listener) => listener(change));
   const stop = queueProvisionalDeletes({ layouts } as unknown as SyncAdapters);
-  changes.forEach(tell);
+  changes.forEach((change) => (typeof change === 'function' ? change() : tell(change)));
   stop();
   return tell;
 }
@@ -76,6 +78,27 @@ describe('provisional deletes', () => {
     await settleProvisionalDeletes(null);
     await clearAllButDeletesOfAccounts();
     expect(await getAll()).toMatchObject([{ op: 'delete', modifiedAt: 2000 }]);
+  });
+
+  it('are not for the drain of another tab before the answer', async () => {
+    hear(gone);
+    expect(await getDue()).toEqual([]);
+    await settleProvisionalDeletes('ann');
+    expect(await getDue()).toHaveLength(1);
+  });
+
+  it('are not for an account that another tab notes later', async () => {
+    hear(noteBen, gone);
+    expect(await waiting()).toEqual([]);
+  });
+
+  it('leave the delete of another account in place', async () => {
+    await enqueue({ kind: 'layouts', id: 'study', op: 'delete', modifiedAt: 1000 });
+    noteBen();
+    hear(gone);
+    await settleProvisionalDeletes(null);
+    localStorage.setItem(LAST_USER, 'ann');
+    expect(await waiting()).toEqual(['delete study']);
   });
 
   it('end with the listener', async () => {

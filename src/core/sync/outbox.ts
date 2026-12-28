@@ -153,18 +153,17 @@ export async function enqueueUnlessNewer(input: EnqueueInput, listedAt: number):
   await tx.done;
 }
 
-export interface ProvisionalChange {
-  readonly input: EnqueueInput;
-  readonly userId: string;
-}
-
-export async function noteProvisional(changes: readonly ProvisionalChange[]): Promise<void> {
+export async function noteProvisional(
+  inputs: readonly EnqueueInput[],
+  userId: string
+): Promise<void> {
   const db = await outboxDb.get();
   const tx = db.transaction(STORE_NAME, 'readwrite');
-  for (const { input, userId } of changes) {
+  for (const input of inputs) {
     const key = entryKey(input.kind, input.id);
     const queued = (await tx.store.get(key)) as OutboxEntry | undefined;
-    const waiting = queued?.op === 'delete' && isOfAccount(queued, userId) ? queued : null;
+    if (queued !== undefined && !isOfAccount(queued, userId)) continue;
+    const waiting = queued?.op === 'delete' ? queued : null;
     if (input.op === 'delete') {
       const isConfirmed = waiting !== null && waiting.isProvisional !== true;
       await tx.store.put({
@@ -237,7 +236,10 @@ export async function isDeleteQueued(kind: SyncKind, id: string): Promise<boolea
  */
 export async function getDue(now: number = Date.now()): Promise<OutboxEntry[]> {
   const all = await getAll();
-  return all.filter((e) => e.nextAttemptAt <= now).sort((a, b) => a.enqueuedAt - b.enqueuedAt);
+  // The claim first compares a provisional delete with the copy of the account.
+  return all
+    .filter((e) => e.nextAttemptAt <= now && !e.isProvisional)
+    .sort((a, b) => a.enqueuedAt - b.enqueuedAt);
 }
 
 /**

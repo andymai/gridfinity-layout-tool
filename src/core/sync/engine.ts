@@ -317,7 +317,7 @@ async function sendDue(s: EngineState): Promise<boolean> {
 // leaving them to the next edit, or to a pending timer set for a later one.
 async function wakeForNextDue(s: EngineState): Promise<void> {
   if (s.stopping) return;
-  const waiting = (await outboxGetAll()).filter((entry) => !isSuperseded(s, entry));
+  const waiting = (await outboxGetAll()).filter((e) => !e.isProvisional && !isSuperseded(s, e));
   if (waiting.length === 0) return;
   scheduleDrain(s, Math.min(...waiting.map((entry) => entry.nextAttemptAt)) - Date.now());
 }
