@@ -1,11 +1,11 @@
 src/features/bin-designer/components/panel/CutoutsSection/equalGaps.test.ts
-  s_be889b4b0a110f::t_3a39a5797a0f25 85-90,119-139
+  s_be889b4b0a110f::t_f70b76178ea595 85-90,119-139
 src/features/bin-designer/components/panel/CutoutsSection/equalGaps.ts
-  s_be889b4b0a110f::t_05cb6e58b14fac 43-44,79-83,92-93,97-99,102-108,112-122,136,145,155-156,164
+  s_be889b4b0a110f::t_710e886fd47779 43-44,79-83,92-93,97-99,102-108,112-122,136,145,155-156,164
 src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.test.ts
-  s_be889b4b0a110f::t_f326c5139e5fd6 75-84,111-115
+  s_be889b4b0a110f::t_41662e8505aa2d 75-84,111-115
 src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.ts
-  s_0cdb0d9d5c1db8::t_d9ac64826dc98f 84-85,170-171
+  s_0cdb0d9d5c1db8::t_90fab1df8fa035 84-85,170-171
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -18,30 +18,6 @@ src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLin
         "tool": "claude",
         "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
         "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_16e4c3aefa66e5": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
-        "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_19c1e8547e0d4e": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "07a86b04-e28f-4896-aaba-04237ebdaaee",
-        "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_37d1e98be2413d": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "bb3fa7e0-3de5-4e84-9e43-0de86cb34c68",
-        "model": "claude-opus-5-5"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
