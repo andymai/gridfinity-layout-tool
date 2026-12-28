@@ -1,0 +1,19 @@
+scripts/factory/riskGate.core.ts
+  s_ecda02a1067198::t_89a3cf7013fefa 10-15,57-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aafb005ee5f04827a9ffa196862ae0d7d31d2cbf",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
