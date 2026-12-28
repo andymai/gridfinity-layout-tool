@@ -14,10 +14,11 @@
  *   design the user has opened); on a miss the mesh is generated via
  *   the shared generation bridge and persisted back for next time.
  *
- * Designs resolve sequentially through a module-level queue (the worker is
- * single-flight anyway) and results are cached module-wide keyed by design
- * id + updatedAt, so design edits invalidate stale meshes. Failures cache as
- * null — bins fall back to the stylized box (+ divider) rendering.
+ * Designs are looked up one at a time through a module-level queue. A mesh that
+ * is not stored then waits for its build turn, the lowest time limit first.
+ * Results are cached module-wide keyed by design id + updatedAt, so design edits
+ * invalidate stale meshes. Failures cache as null — bins fall back to the
+ * stylized box (+ divider) rendering.
  *
  * Export prints a placement's resolved overhang IN PLACE OF the design's own,
  * so a bin whose placement resolves one gets a variant of the design built with
@@ -34,7 +35,13 @@ import { useShallow } from 'zustand/react/shallow';
 import type { Bin, BinId, DesignId, OverhangConfig, SlantConfig } from '@/core/types';
 import type { BinParams } from '@/shared/types/bin';
 import { isOk } from '@/core/result';
-import { loadDesign, toBuildable, useCustomBins, type SavedDesign } from '@/features/bin-designer';
+import {
+  buildInBackground,
+  loadDesign,
+  toBuildable,
+  useCustomBins,
+  type SavedDesign,
+} from '@/features/bin-designer';
 import { decodeMeshData } from '@/shared/generation/meshAsset';
 import { holderMeshHashes, resolveMeshAsset } from '@/shared/generation/meshRefs';
 import { subscribeMeshFileArrivals } from '@/shared/generation/meshStore';
@@ -44,7 +51,12 @@ import {
   loadPersistedBinMesh,
   savePersistedBinMesh,
 } from '@/shared/generation/meshPersistence';
-import { bridgeManager, getActiveKernel } from '@/shared/generation/bridge';
+import {
+  bridgeManager,
+  computeGenerationTimeoutMs,
+  computeItemTimeoutMs,
+  getActiveKernel,
+} from '@/shared/generation/bridge';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import {
   layoutUnitsKey,
@@ -96,9 +108,27 @@ const pinnedKeys = new Map<string, number>();
 // never hear back, since the effect that started it was cleaned up.
 const inFlight = new Map<string, Set<() => void>>();
 
-// Sequential resolution queue: one design at a time, so a layout with many
-// uncached linked designs doesn't stampede the (single-flight) worker.
+// Sequential lookup queue: one design at a time, up to its build. No lookup waits
+// for a build, so a stored mesh shows at once.
 let resolveChain: Promise<void> = Promise.resolve();
+
+// One build at a time, because the worker is single-flight.
+let buildChain: Promise<void> = Promise.resolve();
+const waitingBuilds: { readonly limitMs: number; readonly start: (end: () => void) => void }[] = [];
+
+/** Resolves with the call that ends the turn. The lowest time limit goes first. */
+function buildTurn(limitMs: number): Promise<() => void> {
+  return new Promise((start) => {
+    waitingBuilds.push({ limitMs, start });
+    waitingBuilds.sort((a, b) => a.limitMs - b.limitMs);
+    buildChain = buildChain.then(async () => {
+      // A design that is still being looked up can have a lower limit.
+      await resolveChain;
+      const next = waitingBuilds.shift();
+      if (next) await new Promise<void>((end) => next.start(end));
+    });
+  });
+}
 
 // An entry built while a mesh file was not on this device (its pocket uncut,
 // or no mesh at all) is shown but never final. It waits on those files; when
@@ -108,9 +138,9 @@ const waitingKeys = new Map<string, ReadonlySet<string>>();
 const staleKeys = new Set<string>();
 const staleListeners = new Set<() => void>();
 let stopHearingArrivals: (() => void) | null = null;
-// Files that arrived during the resolution in progress: one it found missing
+// Files that arrived during each resolution in progress: one it found missing
 // can land before its entry starts waiting, and would otherwise go unheard.
-let arrivedWhileResolving: Set<string> | null = null;
+const arrivedWhileResolving = new Set<Set<string>>();
 
 // Request keys whose design takes a labeled placement's layout label as its tab
 // caption, per design and only for its current save. Kept apart from the mesh
@@ -140,7 +170,7 @@ function markStale(keys: readonly string[]): void {
 }
 
 function onMeshFileArrived(hash: string): void {
-  arrivedWhileResolving?.add(hash);
+  for (const arrived of arrivedWhileResolving) arrived.add(hash);
   const staled: string[] = [];
   for (const [key, hashes] of waitingKeys) if (hashes.has(hash)) staled.push(key);
   markStale(staled);
@@ -156,8 +186,10 @@ export function clearLinkedDesignMeshCache(): void {
   tabCaptionKeys.clear();
   stopHearingArrivals?.();
   stopHearingArrivals = null;
-  arrivedWhileResolving = null;
+  arrivedWhileResolving.clear();
   resolveChain = Promise.resolve();
+  buildChain = Promise.resolve();
+  waitingBuilds.length = 0;
 }
 
 function pinKey(key: string): void {
@@ -302,15 +334,17 @@ function previewParams(params: BinParams, request: MeshRequest, nozzleSizeMm: nu
 
 /**
  * `waitingFor` collects the mesh files a result was built without, which makes
- * the result provisional.
+ * the result provisional. `takeTurn` waits for the turn of a build, and says
+ * whether anyone still wants it; without that, the result is undefined.
  */
 async function resolveDesignMesh(
   design: SavedDesign,
   sig: string,
   request: MeshRequest,
   nozzleSizeMm: number,
-  waitingFor: string[]
-): Promise<LinkedDesignMesh | null> {
+  waitingFor: string[],
+  takeTurn: (limitMs: number) => Promise<boolean>
+): Promise<LinkedDesignMesh | null | undefined> {
   const structure = design.structure;
   if (structure?.kind === 'importedMesh' && design.envelope) {
     const asset = await resolveMeshAsset(structure.asset);
@@ -345,9 +379,10 @@ async function resolveDesignMesh(
     if (persisted) {
       return { sig, mesh: persisted, width: design.envelope.width, depth: design.envelope.depth };
     }
+    if (!(await takeTurn(computeItemTimeoutMs(item)))) return undefined;
     const bridge = await bridgeManager.acquire();
     try {
-      const result = await bridge.generateItemImmediate(item);
+      const result = await buildInBackground(() => bridge.generateItemImmediate(item));
       if (result.mesh.vertices.length === 0) return null;
       const mesh = stripLabelPlates(result.mesh);
       savePersistedBinMesh(persistKey, mesh);
@@ -375,9 +410,10 @@ async function resolveDesignMesh(
 
   // Cold path: generate the exact preview mesh in the worker (same flow as
   // background thumbnail regeneration) and persist it for future sessions.
+  if (!(await takeTurn(computeGenerationTimeoutMs(genParams)))) return undefined;
   const bridge = await bridgeManager.acquire();
   try {
-    const result = await bridge.generateImmediate(genParams);
+    const result = await buildInBackground(() => bridge.generateImmediate(genParams));
     if (result.mesh.vertices.length === 0) return null;
     // Label plates are a bin-designer preview affordance and are not requested
     // here, but the bridge's params cache is shared across callers — so a
@@ -404,24 +440,32 @@ function enqueueResolve(
     return;
   }
   inFlight.set(key, new Set([onSettled]));
-  resolveChain = resolveChain.then(async () => {
+  // The inspector rewrites a bin's label on every keystroke, and typing a
+  // drawer margin moves each bin along it, so most of these variants have
+  // no viewer left by the time their turn comes.
+  const oneOfMany = request.caption !== undefined || request.overhang !== undefined;
+  const wanted = (): boolean => !oneOfMany || pinnedKeys.has(key);
+  const resolve = async (lookedUp: () => void): Promise<void> => {
     stopHearingArrivals ??= subscribeMeshFileArrivals(onMeshFileArrived);
     const arrived = new Set<string>();
-    arrivedWhileResolving = arrived;
+    arrivedWhileResolving.add(arrived);
     let missedArrival = false;
     let takesCaption = false;
+    let endTurn = (): void => undefined;
+    const takeTurn = async (limitMs: number): Promise<boolean> => {
+      lookedUp();
+      endTurn = await buildTurn(limitMs);
+      return wanted();
+    };
     try {
-      // The inspector rewrites a bin's label on every keystroke, and typing a
-      // drawer margin moves each bin along it, so most of these variants have
-      // no viewer left by the time their turn comes.
-      const oneOfMany = request.caption !== undefined || request.overhang !== undefined;
-      if (oneOfMany && !pinnedKeys.has(key)) return;
+      if (!wanted()) return;
       const designResult = await loadDesign(request.id);
       const waitingFor: string[] = [];
       const design = isOk(designResult) ? asBuilt(designResult.value) : null;
       const entry = design
-        ? await resolveDesignMesh(design, key, request, nozzleSizeMm, waitingFor)
+        ? await resolveDesignMesh(design, key, request, nozzleSizeMm, waitingFor, takeTurn)
         : null;
+      if (entry === undefined) return;
       setCachedMesh(key, entry, waitingFor);
       missedArrival = waitingFor.some((hash) => arrived.has(hash));
       const params = design?.params;
@@ -434,7 +478,9 @@ function enqueueResolve(
       // every render; a design re-save (new updatedAt) retries naturally.
       setCachedMesh(key, null);
     } finally {
-      arrivedWhileResolving = null;
+      arrivedWhileResolving.delete(arrived);
+      endTurn();
+      lookedUp();
       const settled = inFlight.get(key);
       inFlight.delete(key);
       for (const waiter of settled ?? []) waiter();
@@ -443,7 +489,8 @@ function enqueueResolve(
       // variant can show this one while that builds.
       if (takesCaption) noteTabCaption(request, key);
     }
-  });
+  };
+  resolveChain = resolveChain.then(() => new Promise((lookedUp) => void resolve(lookedUp)));
 }
 
 /**

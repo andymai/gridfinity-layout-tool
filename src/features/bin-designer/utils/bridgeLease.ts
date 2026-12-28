@@ -3,10 +3,10 @@
  *
  * A new request on the bridge cancels the one in flight, and a cancelled live
  * build leaves the designer's status at `generating`. So a preview build or a
- * background render sends only while the live design is idle, only while it
- * holds this lease, and only after it checks `liveBuilding()` again in the
- * same tick as the send. Waiters are served in the order preview, then
- * background, and in arrival order within each kind.
+ * background build (a picture, or a 3D model of the planner) sends only while
+ * the live design is idle, only while it holds this lease, and only after it
+ * checks `liveBuilding()` again in the same tick as the send. Waiters are served
+ * in the order preview, then background, and in arrival order within each kind.
  *
  * The live build takes no lease. It always wins, and its request cancels a
  * holder's; the holder then releases and asks again.

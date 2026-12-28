@@ -15,6 +15,7 @@
  *    design preview builds, the next thumbnail tick yields and resumes when it
  *    ends. A build that takes the bridge from a render sends that design back to
  *    the end of the queue.
+ *  - **Order**: lowest time limit first, so a slow design holds up no other.
  *  - **Saves**: a design can change while it waits or renders, so each try reads
  *    it from storage, which takes a picture only of the params it still holds.
  *  - **Tab hidden**: paused. `requestIdleCallback` already deprioritises hidden

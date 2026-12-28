@@ -20,6 +20,7 @@ import {
   type CustomBinRef,
   type BinParams,
 } from '@/features/bin-designer';
+import { _resetBridgeLease } from '@/features/bin-designer/utils/bridgeLease';
 import { decodeMeshData } from '@/shared/generation/meshAsset';
 import { meshAssetFile, storeMeshAsset } from '@/shared/generation/meshRefs';
 import { putMeshFile } from '@/shared/generation/meshStore';
@@ -35,6 +36,7 @@ let mockActiveKernel: KernelName = 'occt-wasm';
 
 vi.mock('@/features/bin-designer', async () => ({
   ...(await vi.importActual('@/features/bin-designer/utils/storableParams')),
+  ...(await vi.importActual('@/features/bin-designer/backgroundBuildApi')),
   loadDesign: vi.fn(),
   useCustomBins: vi.fn(() => []),
 }));
@@ -57,7 +59,9 @@ vi.mock('@/shared/generation/meshPersistence', () => ({
   savePersistedBinMesh: vi.fn(),
 }));
 
-vi.mock('@/shared/generation/bridge', () => ({
+vi.mock('@/shared/generation/bridge', async () => ({
+  ...(await vi.importActual('@/features/generation/bridge/generationTimeout')),
+  computeItemTimeoutMs: () => 20_000,
   bridgeManager: { acquire: vi.fn(), release: vi.fn() },
   getActiveKernel: () => mockActiveKernel,
 }));
@@ -182,6 +186,7 @@ describe('useLinkedDesignMeshes', () => {
     vi.clearAllMocks();
     resetAllStores();
     clearLinkedDesignMeshCache();
+    _resetBridgeLease();
     mockActiveKernel = 'occt-wasm';
     mockUseCustomBins.mockReturnValue([]);
     mockLoadPersistedBinMesh.mockResolvedValue(null);
@@ -593,6 +598,26 @@ describe('useLinkedDesignMeshes', () => {
     await waitFor(() => expect(result.current.has(B1)).toBe(true));
     const { trayBottom } = generateImmediate.mock.calls[0][0].base;
     expect(trayBottom).toMatchObject({ attachment: 'friction', extraHeightMm: 0 });
+  });
+
+  it('shows a stored mesh while the mesh of another design is built', async () => {
+    const stored = { id: designId('stored'), updatedAt: '2026-01-02T00:00:00.000Z' };
+    const mesh = makeMesh();
+    mockUseCustomBins.mockReturnValue([makeRegistryRef(), makeRegistryRef(stored)]);
+    mockLoadDesign.mockImplementation(async (id) => ok({ ...makeBinDesign(), id }));
+    mockLoadPersistedBinMesh.mockResolvedValueOnce(null).mockResolvedValueOnce(mesh);
+    const generateImmediate = vi.fn(() => new Promise(() => undefined));
+    mockAcquire.mockResolvedValue({ generateImmediate } as never);
+
+    const bins = [
+      createTestBin({ id: B1, linkedDesignId: D1 }),
+      createTestBin({ id: binId('bin-2'), linkedDesignId: stored.id }),
+    ];
+    const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+
+    await waitFor(() => expect(generateImmediate).toHaveBeenCalledTimes(1));
+    expect(result.current.get(binId('bin-2'))?.mesh).toBe(mesh);
+    expect(result.current.has(B1)).toBe(false);
   });
 
   it('releases the bridge when generation throws and caches the miss', async () => {
