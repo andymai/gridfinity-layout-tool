@@ -144,9 +144,9 @@ export const DESIGNER_ROOTS = [
 /**
  * Small modules that a precached surface shares with other lazy surfaces, by the file
  * that holds them. The bundler also puts what they import in that file. Add a module only
- * where no surface then loads one more file. Every start loads `small-shared`, and the
- * startup limit does not count it, so a module that a start does not need goes in the
- * other file.
+ * where no surface then loads one more file. Every start of the app loads `small-shared`
+ * (the scan page does not), and the startup limit does not count it. So a module that a
+ * start does not need goes in the other file.
  */
 export const SHARED_FILES = {
   'small-shared': [

@@ -707,9 +707,9 @@ export default defineConfig({
               test: /[\\/]src[\\/]shared[\\/]utils[\\/](?:splitOverrideShape|centerGrid|stashedBins)\.ts$/,
             },
             // Small modules that a precached surface shares with other lazy surfaces (see
-            // SHARED_FILES). Without this group, they would be files of their own. Their priority
-            // is above the designer's files, because the first text on a phone waits for the
-            // help entries.
+            // SHARED_FILES). Without this group, most of them would be files of their own. Their
+            // priority is above the designer's files, because the first text on a phone waits for
+            // the help entries.
             {
               name: sharedFile,
               priority: 78,
