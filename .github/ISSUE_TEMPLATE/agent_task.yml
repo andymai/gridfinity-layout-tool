@@ -5,6 +5,7 @@ body:
     attributes:
       value: |
         The worker reads this issue as its whole brief. Describe the result, not the steps.
+        Aim for 150 changed lines, tests included, and never more than 400. Divide larger work into issues that each work alone, and write `Depends on #N` in Context.
         Use a conventional commit subject as the title, for example `fix(grid-editor): keep the selection after undo`.
   - type: textarea
     id: goal

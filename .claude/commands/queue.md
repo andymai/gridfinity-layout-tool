@@ -10,8 +10,13 @@ Turn the request above into one or more factory task issues. The factory worker 
 
 ## 2. Size the work
 
-- One issue is one PR that a reviewer can read in one sitting: one area, under about 400 changed lines, tests included.
-- Split a larger request into issues that each ship alone. Order them, and write `Depends on #N` in Context.
+- One issue is one PR in one area. Aim for 150 changed lines, tests included. The maximum is 400.
+- Estimate the lines from the files that you read: the source, its tests, and one line in each locale file for each new text.
+- If the estimate is above 150, divide the request into issues that each ship alone. After each one merges, the app works, every check passes, and no new code waits for a later issue.
+  - Good: the export option in the bin designer, then the same option in the layout export.
+  - Bad: a new setting in one issue, and the code that reads it in the next.
+- Do not divide a task when one half does not work without the other. Keep it as one issue, and give the reason and the estimate in Context. If it needs more than 400 lines, ask Andy how to make it smaller.
+- Order the issues, and write `Depends on #N` in the Context of each one that needs an earlier one.
 
 ## 3. Write the spec
 
@@ -40,7 +45,7 @@ Use exactly these headings, in this order. They match `.github/ISSUE_TEMPLATE/ag
 
 ## 4. Create the issue
 
-- Write the body to a file in the scratchpad, then run `gh issue create --title "<title>" --body-file <file>`.
+- Write the body to a file in the scratchpad, then run `gh issue create --title "<title>" --body-file <file>`. Create ordered issues in their order, so that `Depends on #N` has the number of the earlier one.
 - For an issue that Andy wrote, replace its body with `gh issue edit <n> --body-file <file>`.
 - For an issue by another author, open a new issue and link the old one in Context. Do not copy its text.
 - Print each issue URL.

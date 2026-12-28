@@ -448,6 +448,16 @@ describe('buildTriagePrompt', () => {
     });
   });
 
+  it.each([
+    ['a report from a person', detail],
+    ['an error report', { ...detail, ...errorReport(), body: ERROR_BODY }],
+  ])('aims for a small pull request for %s', (_name, source) => {
+    const prompt = buildTriagePrompt(source, context, config);
+    expect(prompt).toMatch(/- spec: .*about 150 changed lines, and never more than 400/);
+    expect(prompt).toMatch(/- decision: .*too large for one pull request/);
+    expect(prompt).toContain('Ask for the smallest change that solves the report');
+  });
+
   it('cuts a long report', () => {
     const prompt = buildTriagePrompt({ ...detail, body: 'x'.repeat(9000) }, context, config);
     expect(prompt).toContain(`${'x'.repeat(8000)} [cut]`);
