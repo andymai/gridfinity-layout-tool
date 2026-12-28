@@ -240,7 +240,8 @@ interface MeshParts {
   readonly edgeLines: ArrayLike<number>;
 }
 
-function placeCopies(
+/** Joins meshes into one, each part once per center. */
+export function placeCopies(
   parts: ReadonlyArray<{ part: MeshParts; centers: ReadonlyArray<readonly [number, number]> }>,
   zOffset: number
 ): CachedSocketMesh {

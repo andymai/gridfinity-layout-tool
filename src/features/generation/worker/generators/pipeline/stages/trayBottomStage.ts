@@ -63,7 +63,7 @@ export const trayBottomStage: PipelineStage = {
         }
         // These tools use the same lid-local frame as the lowered floor and
         // keep solid material under dividers and around retention bosses.
-        for (const tool of buildFloorPattern(ctx).shapes) {
+        for (const { tool } of buildFloorPattern(ctx).cuts) {
           scope.register(tool);
           checkCancelled(ctx.signal);
           skirt = scope.register(unwrap(cut(skirt as ValidSolid, tool as ValidSolid)));
