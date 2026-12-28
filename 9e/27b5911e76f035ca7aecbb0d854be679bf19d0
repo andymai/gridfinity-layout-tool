@@ -1,23 +1,23 @@
 src/features/generation/worker/generators/captionHosts.ts
-  s_37d1e98be2413d::t_89febc634d1b53 1-147
+  s_37d1e98be2413d::t_b349c0fed6a1d5 1-147
 src/features/generation/worker/generators/captionRooms.test.ts
-  s_37d1e98be2413d::t_c4aa94437f925a 1-168
+  s_37d1e98be2413d::t_1f2eb691651776 1-168
 src/features/generation/worker/generators/captionRooms.ts
-  s_37d1e98be2413d::t_622ed193711520 1-83
+  s_37d1e98be2413d::t_93d2d9a5ac8a36 1-83
 src/features/generation/worker/generators/cutoutBuilder.ts
-  s_bcf8548eff3923::t_0923365d0f5711 41,87-88,1853-1886,2497-2500,2504,2511,2522-2525,2532
+  s_bcf8548eff3923::t_008763d552ead9 41,87-88,1853-1886,2497-2500,2504,2511,2522-2525,2532
 src/features/generation/worker/generators/floorTextLayout.ts
-  s_19c1e8547e0d4e::t_4eddc987d3cc9e 39,270-280,320-348,351
+  s_19c1e8547e0d4e::t_27af9bfd9ca3be 39,270-280,320-348,351
 src/features/generation/worker/generators/labelPlateBuilder.ts
-  s_bcf8548eff3923::t_05de891bd9ec89 57-62,168-178
+  s_bcf8548eff3923::t_a931d52f184375 57-62,168-178
 src/features/generation/worker/generators/labelTextFit.ts
-  s_16e4c3aefa66e5::t_521329054ff14b 21,25-34,50
+  s_16e4c3aefa66e5::t_f38eabaaf46ec2 21,25-34,50
 src/features/generation/worker/generators/lidCutoutBuilder.ts
-  s_dceabde8cd345f::t_c1284c6041cef5 31,257,260,263-292,294-298
+  s_dceabde8cd345f::t_ce97375838cc3a 31,257,260,263-292,294-298
 src/features/generation/worker/generators/lidTextBuilder.ts
-  s_37d1e98be2413d::t_204eadc1801c2d 24,98-115,129-130,132,141-144
+  s_37d1e98be2413d::t_1ab8302b35f307 24,98-115,129-130,132,141-144
 src/features/generation/worker/generators/typeStemGuard.ts
-  s_37d1e98be2413d::t_feae87da512d65 13,33,107-108
+  s_37d1e98be2413d::t_1896ea07b16f6b 13,33,107-108
 ---
 {
   "schema_version": "authorship/3.0.0",
