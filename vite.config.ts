@@ -68,6 +68,7 @@ const PRECACHED_LAZY_MODULES = [
   'src/features/design-linking/components/Dialogs/MakeBentoDialog/MakeBentoDialog.tsx',
   'src/shell/AskAi/AskAiMount/AskAiMount.tsx',
   'src/features/bin-inspector/labelSuggest/index.ts',
+  'src/features/bin-designer/utils/storableParams.ts',
   // Without it, an offline visit after an update shows raw keys.
   'src/i18n/locales/en.json',
 ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url)));
@@ -141,6 +142,23 @@ const preloadEnglishText = (): PluginOption => ({
         },
       ];
     },
+  },
+});
+
+// The app checks designs with the published schema. Two thirds of that file are
+// descriptions for the people who write such files.
+const schemaWithoutDescriptions = (): PluginOption => ({
+  name: 'schema-without-descriptions',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!id.endsWith('/public/schema/bin-design.schema.json')) return null;
+    const keep = (key: string, value: unknown): unknown =>
+      key === 'description' && typeof value === 'string' ? undefined : value;
+    try {
+      return { code: JSON.stringify(JSON.parse(code, keep)), map: null };
+    } catch (error) {
+      return this.error(`${id} is not JSON: ${String(error)}`);
+    }
   },
 });
 
@@ -218,6 +236,7 @@ export default defineConfig({
     contentRoutesPlugin(),
     mediapipeAssetsPlugin(),
     minifyJsonAssets(),
+    schemaWithoutDescriptions(),
     preloadEnglishText(),
     collectPrecachedChunks(),
     workerOnlyPackages(),

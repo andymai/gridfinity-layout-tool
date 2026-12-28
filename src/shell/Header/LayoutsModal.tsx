@@ -1,6 +1,8 @@
 import { LayoutManagerModal } from '@/features/layout-library/components/LayoutManagerModal';
 import type { ShareModalRenderProps } from '@/features/layout-library/components/LayoutManagerModal';
 import { ShareModal } from '@/features/cloud-share/components/ShareModal';
+// An import in this window checks its designs with it, also without a connection.
+import '@/features/bin-designer/utils/storableParams';
 
 /**
  * The layouts window with the share dialog that only it opens, so both arrive
