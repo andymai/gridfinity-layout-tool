@@ -1,0 +1,29 @@
+.github/workflows/release.yml
+  s_e48a65a6413a44::t_158e4a524c6133 7-10
+scripts/skew-protection.test.ts
+  s_e48a65a6413a44::t_3c20fe52d2db10 2-11
+scripts/skew-protection.ts
+  s_e48a65a6413a44::t_79512dccc0e15b 6-11
+src/shared/hooks/usePWAUpdate.test.ts
+  s_e48a65a6413a44::t_c76e7c2fb8276e 745-758
+src/shared/hooks/usePWAUpdate.ts
+  s_e48a65a6413a44::t_3e8ae0ae80cd1b 614,636-649,727
+vite.config.ts
+  s_e48a65a6413a44::t_dd5443596e16ad 31,410,416
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "97db7c133b79743390be497b4b8ab4a1460054cb",
+  "prompts": {},
+  "sessions": {
+    "s_e48a65a6413a44": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e53665dd-12d0-4269-a52b-6769cdcfcfbe",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
