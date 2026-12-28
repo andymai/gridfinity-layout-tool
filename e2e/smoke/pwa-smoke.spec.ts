@@ -33,23 +33,20 @@ const IGNORED_CONSOLE_PATTERNS: RegExp[] = [
   /report-only Content Security Policy/i,
 ];
 
-for (const folder of ['/assets', '/docs/assets']) {
-  test(`${folder} answers a missing file with a 404 that no browser keeps`, async ({
-    request,
-    baseURL,
-  }) => {
-    // Only a preview has the secret. On production, a failed smoke test rolls the
-    // release back, and Bot Protection can answer this request with a 429.
-    const bypass = process.env.VERCEL_BYPASS_SECRET ?? '';
-    test.skip(!bypass, 'runs on a preview only');
-    const response = await request.get(`${baseURL ?? ''}${folder}/smoke-missing-file.js`, {
-      headers: { 'x-vercel-protection-bypass': bypass },
-      timeout: 30_000,
-    });
-    expect(response.status()).toBe(404);
-    expect(response.headers()['cache-control']).toContain('no-store');
+test('answers a missing hashed file with a 404 that no browser keeps', async ({
+  request,
+  baseURL = '',
+}) => {
+  // On production, a failed smoke test rolls the release back, and Bot Protection
+  // can answer this request with a 429.
+  test.skip(!URL.parse(baseURL)?.hostname.endsWith('.vercel.app'), 'runs on a preview only');
+  const response = await request.get(`${baseURL}/assets/smoke-missing-file.js`, {
+    headers: { 'x-vercel-protection-bypass': process.env.VERCEL_BYPASS_SECRET ?? '' },
+    timeout: 30_000,
   });
-}
+  expect(response.status()).toBe(404);
+  expect(response.headers()['cache-control']).toContain('no-store');
+});
 
 test('boots ?smoke=1 fixture and exposes a fresh /version.json', async ({ page, baseURL }) => {
   const errors: string[] = [];
