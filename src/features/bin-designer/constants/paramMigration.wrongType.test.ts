@@ -157,4 +157,11 @@ describe('a design with a setting of the wrong type', () => {
     expect(migrated.textDefaults.offset[axis]).toBe(DEFAULT_TEXT_STYLE_DEFAULTS.offset[axis]);
     expect(migrated.textDefaults.offset[axis === 'x' ? 'y' : 'x']).toBe(2);
   });
+
+  it.each(['abc', null, [1, 2], 5])('gives a textDefaults.offset of %j the default', (offset) => {
+    const migrated = migrateParams({
+      textDefaults: { ...DEFAULT_TEXT_STYLE_DEFAULTS, offset },
+    } as unknown as MigrateInput);
+    expect(migrated.textDefaults.offset).toEqual(DEFAULT_TEXT_STYLE_DEFAULTS.offset);
+  });
 });

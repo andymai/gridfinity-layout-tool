@@ -196,7 +196,7 @@ function withTaperFallbacks(input: MigrateParamsInput): MigrateParamsInput {
   if (!isObj(overhang) || !isObj(overhang.taper)) return input;
   const taper = withFallbacksForWrongTypes(overhang.taper, TAPER_FALLBACK);
   if (taper === overhang.taper) return input;
-  return { ...input, overhang: { ...overhang, taper } as unknown as OverhangConfig };
+  return Object.assign({}, input, { overhang: Object.assign({}, overhang, { taper }) });
 }
 
 const HANDLE_SIDE_NUMBERS = { width: 0, height: 0, cornerRadius: 0 };
@@ -691,12 +691,14 @@ export function migrateParams(input: MigrateParamsInput): BinParams {
 
 function migrateTextDefaults(raw: Partial<TextStyleDefaults> | undefined): TextStyleDefaults {
   const stored = raw ?? {};
+  const offset: unknown = stored.offset;
   return {
     ...DEFAULT_TEXT_STYLE_DEFAULTS,
     ...stored,
-    ...(stored.offset !== undefined && {
-      offset: { ...DEFAULT_TEXT_STYLE_DEFAULTS.offset, ...stored.offset },
-    }),
+    offset:
+      isObj(offset) && !Array.isArray(offset)
+        ? { ...DEFAULT_TEXT_STYLE_DEFAULTS.offset, ...offset }
+        : DEFAULT_TEXT_STYLE_DEFAULTS.offset,
   };
 }
 
