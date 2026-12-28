@@ -1,11 +1,11 @@
 .claude/skills/ask-ai/SKILL.md
-  s_16e4c3aefa66e5::t_ec125187947664 60
+  s_16e4c3aefa66e5::t_d635136136ab9d 60
 apps/docs/getting-started/ask-ai.md
-  s_16e4c3aefa66e5::t_5a3407e95241d6 112
+  s_16e4c3aefa66e5::t_6e5c8fe256ff5f 112
 apps/docs/introduction/your-data.md
-  s_16e4c3aefa66e5::t_3bc53d181a6ce5 192
+  s_16e4c3aefa66e5::t_93d3848dae5b97 192
 scripts/doc-budget.json
-  s_bcf8548eff3923::t_5677fbd8424f06 6
+  s_bcf8548eff3923::t_4c27be87cc9a91 6
 ---
 {
   "schema_version": "authorship/3.0.0",
