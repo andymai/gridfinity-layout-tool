@@ -24,7 +24,14 @@ import {
   noteUnmadeDelete,
   savePulledLayout,
 } from '@/core/storage';
-import type { AdapterChange, AdapterChangeListener, LayoutAdapter, SyncableItem } from './types';
+import { LINK_DESIGN_WAIT_MS, waitingRestores } from '@/core/storage/restoredDesigns';
+import type {
+  AdapterChange,
+  AdapterChangeListener,
+  LayoutAdapter,
+  PushPlan,
+  SyncableItem,
+} from '@/core/sync/adapters/types';
 import { keepLibrary } from './keepLibrary';
 import { syncPersistError } from './persistError';
 import { LAYOUT_SCHEMA_VERSION } from '../payloadKey';
@@ -183,6 +190,18 @@ export const layoutAdapter: LayoutAdapter = {
   },
 
   isUntouched: (item) => isUntouchedStartingLayout(item.payload),
+
+  async preparePush(id: string): Promise<PushPlan<Layout>> {
+    const item = await layoutAdapter.get(id);
+    if (!item) return { status: 'skip' };
+    const waiting = waitingRestores();
+    const isWaiting = item.payload.bins.some(
+      ({ linkedDesignId }) => linkedDesignId !== undefined && waiting.has(linkedDesignId)
+    );
+    return isWaiting
+      ? { status: 'throttle', retryAfterMs: LINK_DESIGN_WAIT_MS }
+      : { status: 'send', item };
+  },
 
   // One queue turn covers the read of the local copy through the store
   // refresh. A local write in between could delete or overwrite the remote

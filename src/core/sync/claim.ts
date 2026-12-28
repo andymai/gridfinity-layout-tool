@@ -3,7 +3,7 @@ import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
 import { cancelClaims, inFlightByUser } from './claimRuns';
 import { listen } from './engine';
-import { setLinkDesignsAside } from '@/core/sync/linkDesigns';
+import { hasLinkDesigns, holdLinkDesigns, setLinkDesignsAside } from '@/core/sync/linkDesigns';
 import {
   discardDeletesOfNoAccount,
   enqueueUnlessNewer,
@@ -26,7 +26,6 @@ import { pullState } from './pullState';
 import { createLogger } from '@/core/logger';
 import { extractErrorMessage } from '@/core/storage/errorUtils';
 import { ClearRefusedError } from '@/core/storage/dataCleared';
-import { unsyncedRestores } from '@/core/storage/restoredDesigns';
 import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
 import { runWipe } from './wipeLocal';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
@@ -260,6 +259,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
     useSyncStatusStore.getState().reportOffline('manifest fetch failed during claim');
     // This claim queued nothing, and only the next start claims again.
     for (const kind of kinds) pullState.unqueued.add(kind);
+    holdLinkDesigns();
     await holdDeletes(listedAt, guard.write);
     return { status: 'error', message: 'manifest fetch failed' };
   }
@@ -295,12 +295,16 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
     }
     let items = local[kind];
     let waiting: ReadonlySet<string> = new Set();
-    if (kind === 'designs' && unsyncedRestores().length > 0) {
+    if (kind === 'designs' && hasLinkDesigns()) {
       try {
         waiting = await setLinkDesignsAside({
           adapter: ctx.adapters.designs,
           account: manifest,
-          download: async (id) => (await fetchEnvelope(kind, id)) ?? 'retry',
+          isMerge: true,
+          download: async (id, listedAt) => {
+            const fetched = await fetchEnvelope(kind, id);
+            return fetched && fetched.envelope.modifiedAt >= listedAt ? fetched : 'retry';
+          },
           write: guard.write,
           onFailure: (id, error) => {
             if (guard.cancelled) throw error;

@@ -93,8 +93,8 @@ export interface SyncAdapter<T = unknown> {
   copyTo?(
     id: string,
     newId: string,
-    isVersionOfAccount: (versionId: string) => boolean
-  ): Promise<number | null>;
+    isOfAccount: (kind: 'designs' | 'designVersions', id: string) => boolean
+  ): Promise<{ readonly from: number; readonly to: number } | null>;
 
   /** Settle what a push of `id` sends. Without it a push sends `get(id)`. */
   preparePush?(id: string): Promise<PushPlan<T>>;

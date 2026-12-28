@@ -235,7 +235,13 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
           ? await setLinkDesignsAside({
               adapter: adapters.designs,
               account: manifest,
-              download: (id) => fetchEnvelope(kind, id),
+              isMerge: pullState.unqueued.has(kind),
+              download: async (id, listedAt) => {
+                const fetched = await fetchEnvelope(kind, id);
+                if (!fetched || fetched === 'retry') return fetched;
+                const isOutdated = fetched.isStale && fetched.envelope.modifiedAt < listedAt;
+                return isOutdated ? 'retry' : fetched;
+              },
               write: async (op) => {
                 if (capturedGeneration === pullState.generation) await trackWrite(op());
               },

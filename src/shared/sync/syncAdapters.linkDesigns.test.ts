@@ -6,6 +6,8 @@ vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: vi.fn() }));
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { createLayoutEntry, loadLayoutAsync, restoreSharedDesigns } from '@/core/storage';
 import { registerDesignStorePort } from '@/core/storage/designStorePort';
+import { UNSYNCED_RESTORES_KEY } from '@/core/storage/storageKeys';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore, useLibraryStore, useSharedPreviewStore } from '@/core/store';
 import { runClaim } from '@/core/sync/claim';
 import type { ClaimResult } from '@/core/sync/claim';
@@ -47,6 +49,9 @@ const sent = [{ id: 'cup', name: 'Cup', params: DEFAULT_BIN_PARAMS }];
 
 let account: Partial<Record<SyncKind, Record<string, Held>>>;
 let downloadsFail: boolean;
+let manifestFails: boolean;
+let isStale: boolean;
+let duringDownload: (() => Promise<void>) | null;
 
 const designOf = (layout: Layout | null): DesignId => {
   const id = layout?.bins[0].linkedDesignId;
@@ -103,8 +108,12 @@ beforeEach(async () => {
   registerDesignStorePort(designStoreAdapter);
   account = {};
   downloadsFail = false;
+  manifestFails = false;
+  isStale = false;
+  duringDownload = null;
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     if (url === '/api/sync/manifest') {
+      if (manifestFails) return new Response(null, { status: 503 });
       const kinds = Object.entries(account).map(([kind, items]) => [
         kind,
         Object.fromEntries(
@@ -127,7 +136,15 @@ beforeEach(async () => {
       return Response.json({});
     }
     if (downloadsFail) return new Response(null, { status: 503 });
+    await duringDownload?.();
     const { payload, modifiedAt } = items[id];
+    if (isStale) {
+      const [{ name, params }] = sent;
+      return Response.json(
+        { envelope: { design: { name, params }, modifiedAt: modifiedAt - DAY, schemaVersion: 99 } },
+        { headers: { 'X-Sync-Stale': '1' } }
+      );
+    }
     return Response.json({
       envelope: { [PAYLOAD_KEY[kind]]: payload, modifiedAt, schemaVersion: 99 },
     });
@@ -278,11 +295,12 @@ it('waits for the design of the account when it does not download', async () => 
   downloadsFail = true;
 
   await signIn();
-  await sendAll();
+  engine.start(syncAdapters);
+  await engine.flushNow();
   expect(accountNames()).toEqual({ [id]: EDITED });
   expect(await deviceNames()).toEqual({ [id]: 'Cup' });
   await pullNow(syncAdapters);
-  await sendAll();
+  await engine.flushNow();
   expect(accountNames()).toEqual({ [id]: EDITED });
 
   downloadsFail = false;
@@ -293,6 +311,117 @@ it('waits for the design of the account when it does not download', async () => 
   expect(copy).not.toBe(id);
   expect(accountNames()).toEqual({ [id]: EDITED, [copy]: 'Cup' });
   expect(await deviceNames()).toEqual({ [id]: EDITED, [copy]: 'Cup' });
+});
+
+it('sends no edit over a design of the account that did not download', async () => {
+  const opened = await openLink();
+  const id = designOf(opened);
+  hold(id, EDITED, Date.now() - DAY);
+  downloadsFail = true;
+  await signIn();
+  engine.start(syncAdapters);
+
+  expectOk(await designs.updateDesignName(id, 'Edited here'));
+  const kept = await keepLayout(opened);
+  await vi.waitFor(async () => expect((await outboxGetAll()).length).toBeGreaterThan(1));
+  await engine.flushNow();
+  expect(accountNames()).toEqual({ [id]: EDITED });
+
+  downloadsFail = false;
+  await pullNow(syncAdapters);
+
+  const copy = designOf(await loadLayoutAsync(kept));
+  expect(copy).not.toBe(id);
+  await vi.waitFor(async () => {
+    await engine.flushNow();
+    expect(accountNames()).toEqual({ [id]: EDITED, [copy]: 'Edited here' });
+    expect(designOf(account.layouts?.[kept].payload as unknown as Layout)).toBe(copy);
+  });
+});
+
+it('sends no design over the account when the list of the account did not load', async () => {
+  const id = designOf(await openLink());
+  hold(id, EDITED, Date.now() - DAY);
+  manifestFails = true;
+  await signIn();
+  engine.start(syncAdapters);
+  expectOk(await designs.updateDesignName(id, 'Edited here'));
+  await vi.waitFor(async () => expect(await outboxGetAll()).toHaveLength(1));
+  await engine.flushNow();
+  expect(accountNames()).toEqual({ [id]: EDITED });
+
+  manifestFails = false;
+  await pullNow(syncAdapters);
+
+  expect(Object.values(await deviceNames()).sort()).toEqual(['Edited here', EDITED]);
+});
+
+it('waits when the server still has the design from before the change', async () => {
+  const id = designOf(await openLink());
+  hold(id, EDITED, Date.now() - DAY);
+  isStale = true;
+
+  await signIn();
+  await pullNow(syncAdapters);
+  engine.start(syncAdapters);
+  await engine.flushNow();
+  expect(accountNames()).toEqual({ [id]: EDITED });
+
+  isStale = false;
+  await pullNow(syncAdapters);
+  expect(Object.values(await deviceNames()).sort()).toEqual(['Cup', EDITED]);
+});
+
+it('keeps an edit made during the download when the link opens again', async () => {
+  const id = designOf(await openLink());
+  hold(id, EDITED, Date.now() - DAY);
+  duringDownload = async () => {
+    duringDownload = null;
+    expectOk(await designs.updateDesignName(id, 'Edited here'));
+  };
+
+  await signIn();
+  await openLink();
+
+  expect(Object.values(await deviceNames()).sort()).toEqual(['Cup', 'Edited here', EDITED]);
+});
+
+it('keeps a variant of the design of the link on the copy', async () => {
+  const opened = await openLink();
+  const id = designOf(opened);
+  const kept = await keepLayout(opened);
+  const variant = expectOk(await designs.createVariant(id, 'Variant', {}));
+  hold(id, EDITED, Date.now() - DAY);
+
+  await signIn();
+
+  const copy = designOf(await loadLayoutAsync(kept));
+  const stored = expectOk(await designs.loadDesign(variant.id));
+  expect([stored.variantOf, stored.parentDesignId]).toEqual([copy, copy]);
+});
+
+it('points the undo steps of the open layout to the copy', async () => {
+  const opened = await openLink();
+  const id = designOf(opened);
+  useLayoutStore.getState().importLayout(opened, await keepLayout(opened));
+  useHistoryStore.getState().push(opened);
+  hold(id, EDITED, Date.now() - DAY);
+
+  await signIn();
+
+  const copy = designOf(useLayoutStore.getState().layout);
+  expect(copy).not.toBe(id);
+  expect(designOf(useHistoryStore.getState().past[0].layout)).toBe(copy);
+});
+
+it('keeps the design of the account when an older version of the app opened the link', async () => {
+  const id = designOf(await openLink());
+  localStorage.removeItem(UNSYNCED_RESTORES_KEY);
+  hold(id, EDITED, Date.now() - DAY);
+
+  await signIn();
+
+  expect(Object.values(await deviceNames()).sort()).toEqual(['Cup', EDITED]);
 });
 
 it('sends a later change of a design that the account already has from here', async () => {

@@ -1,4 +1,6 @@
 import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import type { HistoryEntry } from '@/core/cqrs/undo/historyStore';
 import { isErr } from '@/core/result';
 import {
   notePulledCopy,
@@ -32,6 +34,17 @@ function repointPreview(from: DesignId, to: DesignId, repoint: Repoint): void {
       }),
     },
   });
+}
+
+function repointHistory(repoint: Repoint): void {
+  const amended = (entry: HistoryEntry): HistoryEntry => ({
+    ...entry,
+    layout: repoint(entry.layout),
+  });
+  useHistoryStore.setState(({ past, future }) => ({
+    past: past.map(amended),
+    future: future.map(amended),
+  }));
 }
 
 async function repointStored(id: LayoutId, repoint: Repoint): Promise<void> {
@@ -75,6 +88,7 @@ export async function repointLayouts(
     const { activeLayoutId: openId, layout, importLayout } = useLayoutStore.getState();
     const repointed = repoint(layout);
     const isRepointed = openId !== null && repointed !== layout && !isOfAccount(openId);
+    if (openId !== null && !isOfAccount(openId)) repointHistory(repoint);
     if (isRepointed) importLayout(repointed, openId, 'remote');
     for (const { id } of entries) {
       if (id !== openId && !isOfAccount(id)) await repointStored(id, repoint);

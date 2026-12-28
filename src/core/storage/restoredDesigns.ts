@@ -3,6 +3,8 @@ import type { DesignId } from '@/core/types';
 import { RESTORED_DESIGNS_KEY, UNSYNCED_RESTORES_KEY } from '@/core/storage/storageKeys';
 import { isRecord } from '@/shared/utils/isRecord';
 
+export const LINK_DESIGN_WAIT_MS = 30_000;
+
 const MAX_KEPT = 500;
 
 /** What the last open of a link wrote for one of its designs. */
@@ -72,16 +74,21 @@ function keepUnsynced(unsynced: ReadonlyMap<string, unknown>): void {
 
 export const unsyncedRestores = (): DesignId[] => [...readUnsynced().keys()].map(toDesignId);
 
-export function layoutsFromHere(id: DesignId): string[] {
-  const layoutIds = readUnsynced().get(id);
-  return Array.isArray(layoutIds)
-    ? layoutIds.filter((layoutId: unknown) => typeof layoutId === 'string')
-    : [];
+export function waitingRestores(): ReadonlySet<string> {
+  const unsynced = [...readUnsynced()];
+  return new Set(unsynced.filter(([, isWaiting]) => isWaiting === true).map(([id]) => id));
 }
 
-export function noteUnsynced(id: DesignId, layoutIds: readonly string[] = []): void {
-  const all = new Set([...layoutsFromHere(id), ...layoutIds]);
-  keepUnsynced(readUnsynced().set(id, [...all]));
+export function noteUnsynced(id: DesignId, isWaiting = waitingRestores().has(id)): void {
+  keepUnsynced(readUnsynced().set(id, isWaiting));
+}
+
+export function restoredCopies(): { id: DesignId; updatedAt: string }[] {
+  return Object.keys(read()).flatMap((key) => {
+    const linkId = toDesignId(key);
+    const last = lastRestored(linkId);
+    return last ? [{ id: linkCopyId(linkId, last.copy), updatedAt: last.updatedAt }] : [];
+  });
 }
 
 export function forgetUnsynced(id: DesignId): void {

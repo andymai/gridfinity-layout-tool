@@ -8,6 +8,7 @@ import type {
   SyncableItem,
 } from '@/core/sync/adapters/types';
 import { designId } from '@/core/types';
+import type { DesignId } from '@/core/types';
 import type { CommunityDesignLineage } from '@/shared/types/community';
 import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
 import type { ItemEnvelope } from '@/shared/types/item';
@@ -25,7 +26,11 @@ import {
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { moveDesignVersions } from '@/features/bin-designer/storage/DesignVersionService';
 import { THUMBNAIL_VERSION } from '@/features/bin-designer/types';
-import { forgetUnsynced } from '@/core/storage/restoredDesigns';
+import {
+  forgetUnsynced,
+  LINK_DESIGN_WAIT_MS,
+  waitingRestores,
+} from '@/core/storage/restoredDesigns';
 import { sameJson } from '@/shared/utils/stableJson';
 import { isBinDesign, isSyncableDesign } from '@/features/bin-designer/utils/designKind';
 import {
@@ -277,6 +282,25 @@ function comparable(payload: DesignSyncPayload): DesignSyncPayload {
   };
 }
 
+async function moveBranches(
+  from: DesignId,
+  to: DesignId,
+  stays: (id: string) => boolean
+): Promise<void> {
+  const listed = await listDesigns();
+  if (!isOk(listed)) throw syncPersistError('listDesigns', from, listed.error);
+  for (const design of listed.value) {
+    const { id, parentDesignId, variantOf } = design;
+    if (stays(id) || (parentDesignId !== from && variantOf !== from)) continue;
+    const saved = await saveDesign({
+      ...design,
+      ...(parentDesignId === from ? { parentDesignId: to } : {}),
+      ...(variantOf === from ? { variantOf: to } : {}),
+    });
+    if (!isOk(saved)) throw syncPersistError('saveDesign', id, saved.error);
+  }
+}
+
 function toItem(d: SavedDesign): SyncableItem<DesignSyncPayload> {
   return { id: d.id, payload: buildPayload(d), modifiedAt: toMs(d.updatedAt) };
 }
@@ -325,6 +349,7 @@ export const designAdapter: DesignAdapter = {
     const session = meshCloudSession();
     const design = await readDesign(id);
     if (!design) return { status: 'skip' };
+    if (waitingRestores().has(id)) return { status: 'throttle', retryAfterMs: LINK_DESIGN_WAIT_MS };
     const plan = await planMeshPush(
       toItem(design),
       design,
@@ -364,8 +389,8 @@ export const designAdapter: DesignAdapter = {
   async copyTo(
     id: string,
     newId: string,
-    isVersionOfAccount: (versionId: string) => boolean
-  ): Promise<number | null> {
+    isOfAccount: (kind: 'designs' | 'designVersions', id: string) => boolean
+  ): Promise<{ from: number; to: number } | null> {
     const isActive = getActiveDesignId() === id;
     if (isActive) {
       const { settleDesignSaves } = await import('@/features/bin-designer/hooks/designSaveGate');
@@ -381,15 +406,18 @@ export const designAdapter: DesignAdapter = {
     });
     if (!isOk(saved)) throw syncPersistError('saveDesign', newId, saved.error);
     registerDesign(saved.value);
-    const moved = await moveDesignVersions(stored.id, saved.value.id, isVersionOfAccount);
+    const moved = await moveDesignVersions(stored.id, saved.value.id, (versionId) =>
+      isOfAccount('designVersions', versionId)
+    );
     if (!isOk(moved)) throw syncPersistError('moveDesignVersions', id, moved.error);
+    await moveBranches(stored.id, saved.value.id, (branchId) => isOfAccount('designs', branchId));
     if (isActive) {
       const { useDesignerStore } = await import('@/features/bin-designer/store/designer');
       setActiveDesignId(saved.value.id);
       const { currentDesignId, setCurrentDesignId } = useDesignerStore.getState();
       if (currentDesignId === id) setCurrentDesignId(newId);
     }
-    return toMs(saved.value.updatedAt);
+    return { from: toMs(stored.updatedAt), to: toMs(saved.value.updatedAt) };
   },
 
   onMissing: forgetHeldMeshes,
