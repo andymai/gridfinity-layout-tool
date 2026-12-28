@@ -1,0 +1,105 @@
+apps/docs/reference/layout-file.md
+  s_1c7c1647a75cf4::t_cd3bd11d2852a4 137
+src/features/bin-designer/storage/designStoreAdapter.ts
+  s_1c7c1647a75cf4::t_11671d90484117 75-76,98,102
+  s_1c7c1647a75cf4::t_e4551a3e1bb610 103
+src/shared/hooks/useLinkedDesignMeshes.ts
+  s_1c7c1647a75cf4::t_48e83dc0363825 356
+  s_1c7c1647a75cf4::t_11671d90484117 38
+src/core/storage/BulkArchiveService.test.ts
+  s_1c7c1647a75cf4::t_dacdeabbc9cef5 27-31,358-374
+  s_1c7c1647a75cf4::t_fb6b455b128e12 375-376
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.tsx
+  s_1c7c1647a75cf4::t_22d31519ecc175 335
+  s_1c7c1647a75cf4::t_c17e6fac5b5401 17,336-339
+src/core/storage/layoutLinkImport.test.ts
+  s_1c7c1647a75cf4::t_dacdeabbc9cef5 6-10,67-75
+  s_1c7c1647a75cf4::t_2c19c670dcba80 76-77
+src/features/layout-library/components/LayoutManagerModal/ImportView/ImportView.tsx
+  s_1c7c1647a75cf4::t_c17e6fac5b5401 5,163-165
+  s_1c7c1647a75cf4::t_22d31519ecc175 162,174
+src/shared/hooks/useLinkedDesignMeshes.test.ts
+  s_1c7c1647a75cf4::t_11671d90484117 576-577
+vite.config.ts
+  s_1c7c1647a75cf4::t_22d31519ecc175 71
+src/core/storage/designStorePort.ts
+  s_1c7c1647a75cf4::t_11671d90484117 118-119,144,147,150-155
+  s_1c7c1647a75cf4::t_22d31519ecc175 145-146,148-149
+  s_1c7c1647a75cf4::t_7b859fb2da741b 156-157
+src/core/storage/BulkArchiveService.ts
+  s_1c7c1647a75cf4::t_22d31519ecc175 253-254
+  s_1c7c1647a75cf4::t_c17e6fac5b5401 24,255-256
+  s_1c7c1647a75cf4::t_42c6d0c42aa265 257
+src/features/bin-designer/utils/storableParams.actions.test.ts
+  s_1c7c1647a75cf4::t_7d75eec73f25b6 93-99
+  s_1c7c1647a75cf4::t_1fb955cecb7d65 2-4,6,8-14,25-60,63-75,81,83-92,101-128,136-151,157-161,163-178,180-182,184,189-203,205-208,210-215,218,220-221
+  s_1c7c1647a75cf4::t_020791b3de66f3 1,204
+  s_1c7c1647a75cf4::t_2784053d90e2cd 76-80,82
+  s_1c7c1647a75cf4::t_cd386ec2ae435b 152-156
+  s_1c7c1647a75cf4::t_584de22b73b0b7 179
+  s_1c7c1647a75cf4::t_85b45672139cfe 129-135,185-188,216,219
+  s_1c7c1647a75cf4::t_e06280ea40bd11 61-62,162
+  s_1c7c1647a75cf4::t_2e7f0ab00d935a 183
+  s_1c7c1647a75cf4::t_a2772ff72cc15d 5,15-24,100,209,217
+  s_1c7c1647a75cf4::t_553db35b9dfbab 7
+src/shared/hooks/useLabelPlateCounts.ts
+  s_1c7c1647a75cf4::t_48e83dc0363825 166,190
+  s_1c7c1647a75cf4::t_11671d90484117 20,133-137
+src/core/storage/planLinkImport.test.ts
+  s_1c7c1647a75cf4::t_dacdeabbc9cef5 6-7,73-77,79
+src/features/bin-designer/utils/thumbnailRegenerator.ts
+  s_1c7c1647a75cf4::t_11671d90484117 18
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.test.tsx
+  s_1c7c1647a75cf4::t_dacdeabbc9cef5 11,281-306
+  s_1c7c1647a75cf4::t_720515f7b50e36 307
+src/features/layout-library/components/LayoutManagerModal/ImportView/ImportView.test.tsx
+  s_1c7c1647a75cf4::t_dacdeabbc9cef5 8-9,410-425
+  s_1c7c1647a75cf4::t_f0bdf8f5ef939b 426-427
+src/features/bin-designer/utils/storableParams.ts
+  s_1c7c1647a75cf4::t_48e83dc0363825 10,18-20,60,162
+  s_1c7c1647a75cf4::t_97a36bdf81de55 11,13,17,31,36-38,42-44,48-51,62-63,66,85-87,91-95,110-112
+  s_1c7c1647a75cf4::t_f8aaa8cb846185 2,5,12,14-16,24-30,32-35,39-41,45-47,52-54,61,67-74,113-117,148,151-153
+  s_1c7c1647a75cf4::t_2446be8e69903a 21-23,55-59,64-65
+src/shared/hooks/useSharedWithMe.test.ts
+  s_1c7c1647a75cf4::t_29886ba49f6c1c 222
+  s_1c7c1647a75cf4::t_dacdeabbc9cef5 13-14,214-221,223-236
+  s_1c7c1647a75cf4::t_f19d34ba494040 237-238
+src/features/bin-designer/utils/designRules.ts
+  s_1c7c1647a75cf4::t_f8aaa8cb846185 120
+src/core/storage/layoutLinkImport.ts
+  s_1c7c1647a75cf4::t_c17e6fac5b5401 7,54,56-57
+  s_1c7c1647a75cf4::t_22d31519ecc175 55
+src/core/storage/planLinkImport.ts
+  s_1c7c1647a75cf4::t_22d31519ecc175 33
+  s_1c7c1647a75cf4::t_c17e6fac5b5401 6,32,34-35
+src/test/mocks/designStorePort.ts
+  s_1c7c1647a75cf4::t_dacdeabbc9cef5 1,4-8,23-32
+  s_1c7c1647a75cf4::t_7ce0a685be4a28 33
+src/features/bin-designer/utils/storableParams.test.ts
+  s_1c7c1647a75cf4::t_92eeae54b6b2c1 3,5,46-52,101-104,129-144,159-163,166-179
+  s_1c7c1647a75cf4::t_7ac9172d9d317f 164-165
+  s_1c7c1647a75cf4::t_17f2801d73ec0c 180
+src/shared/hooks/useLabelPlateCounts.test.ts
+  s_1c7c1647a75cf4::t_11671d90484117 95-98,100
+src/shared/hooks/useSharedWithMe.ts
+  s_1c7c1647a75cf4::t_c17e6fac5b5401 16,114-117
+  s_1c7c1647a75cf4::t_22d31519ecc175 113
+src/shell/Header/LayoutsModal.tsx
+  s_1c7c1647a75cf4::t_22d31519ecc175 4-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "894edea6fca2b05ddf85b9299a73fa58d24742a3",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
