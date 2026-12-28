@@ -35,7 +35,7 @@ the stored outline is never mutated by the frame (#3149).
   this one.
 - `components/LazyDrawerDialog`: loads the cell, corner and pen dialogs from one
   precached lazy file (`drawerDialogs.ts`) on the first open, behind an overlay.
-  A dialog then stays mounted and keeps its state.
+  A dialog then stays mounted.
 - `@/shared/components/GridAlignmentControls` — grid↔perimeter alignment:
   X/Y mm steppers writing `drawer.gridShiftX/Y` through `drawer.update`
   (undoable, displaces newly-outside bins), a reset, and a hint reporting the
@@ -76,8 +76,8 @@ the stored outline is never mutated by the frame (#3149).
   trivially distinguishable and a renamed drawing is still what it is. Curves
   can close a loop in two vertices (a circle is two half-arcs), below the
   model's floor, so `ensureMinVertices` subdivides arcs until it clears.
-  `useOutlineImport` loads them with a dynamic `import()`, which keeps both
-  parsers out of the dialogs file.
+  `PenShapeDialog` imports from this folder statically, so both parsers are in
+  the dialogs file, and an import works offline.
 - `utils/traceBinFootprint.ts` — bins → editor grid (all layers, staging
   excluded).
 
