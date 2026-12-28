@@ -1,0 +1,23 @@
+apps/docs/settings/offline.md
+  s_e48a65a6413a44::t_a5298c7ccac745 92
+src/shared/pwa/staleRecovery.test.ts
+  s_e48a65a6413a44::t_22d8e3591de848 24-26,28-30,110-128,361-369
+src/shared/pwa/staleRecovery.ts
+  s_e48a65a6413a44::t_a1e78aadee4f04 36,93-97,144-146,156-157,160-161,163,190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "54bd0e712106b03fa1ad5894b144a0fc7a17eeb4",
+  "prompts": {},
+  "sessions": {
+    "s_e48a65a6413a44": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e53665dd-12d0-4269-a52b-6769cdcfcfbe",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
