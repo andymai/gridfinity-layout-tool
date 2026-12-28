@@ -55,7 +55,7 @@ const RISK_PATHS: Readonly<Record<RiskArea, readonly RegExp[]>> = {
   ci: [
     /^\.github\/(?!ISSUE_TEMPLATE\/)/,
     /^scripts\/factory\//,
-    /^scripts\/(check-|vercel-|generator-reach\.ts$|release-window\.sh$)/,
+    /^scripts\/(check-|vercel-|(core|generator)-reach\.ts$|release-window\.sh$)/,
     /^\.husky\//,
     /^\.claude\/(agents|hooks)\//,
     /^\.claude\/settings[^/]*\.json$/,

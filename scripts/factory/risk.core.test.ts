@@ -38,6 +38,7 @@ describe('riskAreas', () => {
     '.github/factory/review-prompt.md',
     'scripts/factory/gate.ts',
     'scripts/check-doc-drift.ts',
+    'scripts/core-reach.ts',
     'scripts/generator-reach.ts',
     '.husky/pre-commit',
     '.claude/agents/i18n-reviewer.md',
