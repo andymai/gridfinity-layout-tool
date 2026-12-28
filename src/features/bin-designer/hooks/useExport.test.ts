@@ -1207,6 +1207,38 @@ describe('useExport', () => {
       expect(useToastStore.getState().toasts.at(-1)?.action?.label).toBe('Download anyway');
     });
 
+    it('stops a label list at its first bin with a fault, and names the text', async () => {
+      const label = { ...DEFAULT_BIN_PARAMS.label, enabled: true };
+      useDesignerStore.setState({
+        params: { ...DEFAULT_BIN_PARAMS, label, labelList: [['M3'], ['Å'], ['M5']] },
+      });
+      mockExportCombined
+        .mockResolvedValueOnce(partsOf({ bin: 'closed' }))
+        .mockResolvedValue(partsOf({ bin: 'open' }));
+      const { result } = renderHook(() => useExport());
+
+      expect(await download(result)).toBe(false);
+      expect(mockExportCombined).toHaveBeenCalledTimes(2);
+      expect(result.current.meshFault).toBe(true);
+      expect(result.current.meshFaultMessage).toMatch(
+        /gap\. The text on the bin can be the cause\.$/
+      );
+
+      await act(async () => result.current.downloadAnyway(() => downloadNow(result.current)));
+      await vi.waitFor(() => expect(mockCreateObjectURL).toHaveBeenCalledTimes(1));
+      expect(mockExportCombined).toHaveBeenCalledTimes(5);
+      mockCreateObjectURL.mockClear();
+      expect(await download(result)).toBe(false);
+    });
+
+    it.each([
+      [undefined, /small gap\.$/],
+      [{ walls: { front: 'Å' } }, /can be the cause\.$/],
+    ])('names the text only when the design has one: %o', (surfaceText, message) => {
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, surfaceText } });
+      expect(renderHook(() => useExport()).result.current.meshFaultMessage).toMatch(message);
+    });
+
     it('tests only the part that the person chose', async () => {
       mockExportCombined.mockResolvedValue(partsOf({ bin: 'closed', lid: 'open' }));
       const { result } = renderHook(() => useExport());

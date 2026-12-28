@@ -3779,6 +3779,7 @@ const en: Record<string, string> = {
     "{format} doesn't preserve color data. Use 3MF to keep your multi-color zones.",
   'binDesigner.export.meshFault.body':
     'The shape of this bin has a fault, so the file can print wrong. Change the design, or download the file anyway: a slicer can repair a small gap.',
+  'binDesigner.export.meshFault.text': 'The text on the bin can be the cause.',
   'binDesigner.export.meshImprint.stepDisabled':
     'STEP has no way to carry an imported-mesh imprint. Use STL or 3MF.',
 

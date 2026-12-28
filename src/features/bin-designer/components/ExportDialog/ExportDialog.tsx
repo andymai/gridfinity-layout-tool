@@ -126,6 +126,7 @@ export function ExportDialog() {
     downloadSplit,
     findCause,
     meshFault,
+    meshFaultMessage,
     downloadAnyway,
   } = useExport();
   // Plates print apart from the bin, so the bin's download never carries them;
@@ -533,7 +534,7 @@ export function ExportDialog() {
           <>
             {showMeshFault && (
               <Alert role="alert" intent="warning" size="md" className="mb-4">
-                <p>{t('binDesigner.export.meshFault.body')}</p>
+                <p>{meshFaultMessage}</p>
                 <Button
                   variant="secondary"
                   size="sm"
