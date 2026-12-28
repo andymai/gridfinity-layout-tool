@@ -1,0 +1,23 @@
+scripts/factory/checkRun.ts
+  s_537211833f6b8a::t_5ae44abc146d59 1-55
+scripts/factory/riskState.test.ts
+  s_537211833f6b8a::t_3347d4d0833e19 1-134
+scripts/factory/riskState.ts
+  s_537211833f6b8a::t_5d2a6c12ff2104 1-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2759e1812b095988b3d865617b552086760df96e",
+  "prompts": {},
+  "sessions": {
+    "s_537211833f6b8a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a5ae83f-87d2-458a-9d22-f2ba1d1fdb4d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
