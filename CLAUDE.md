@@ -8,16 +8,16 @@ Gridfinity Layout Tool: React + TypeScript web app for 3D-printed drawer organiz
 - Pre-commit **blocks** on: lint-staged, module boundaries, design system, i18n (4 checks), exhaustiveness, component structure, doc drift
 - Pre-commit **warns only**: missing tests, readme reminders. `test:affected` is commented out of the hook, so **no tests run at commit time** — CI is the gate
 
-## Small bugs go to the factory
+## Small bugs
 
-In Andy's own sessions, not factory runs: do not fix a small bug, also when it is your task. Write a spec issue with `/queue`. Small means a clear expected result, about 150 changed lines or fewer, and no design decision. Keep features, design work, and bugs that your own open change caused.
+In Andy's own sessions, not factory runs: do not fix a small bug, even an assigned one. Write a spec issue with `/queue`. Small: a clear expected result, up to 150 changed lines, no design decision. Keep features, design work, bugs from your open change, and fixes in `.github/`, `.claude/`, or Vercel config (the factory cannot publish them). `/bugfix` is for bugs that you keep.
 
 ## Docs
 
-`pnpm run check:doc-drift` blocks a backticked reference to code that no longer
-exists, and growth past a doc's size in `scripts/doc-budget.json`. That number
-lowers by itself. Growth needs a higher one in the same commit. Put detail in the
-matching `.claude/skills/*/SKILL.md`, which loads only for relevant tasks.
+`pnpm run check:doc-drift` blocks backticked references to missing code, and growth
+past a doc's size in `scripts/doc-budget.json`. That number lowers by itself. Growth
+needs a higher one in the same commit. Put detail in the matching
+`.claude/skills/*/SKILL.md` (loads on demand).
 
 The two hand-authorable JSON formats (layouts, bin designs) live in
 `docs/schemas/`; validate one with `pnpm run validate:json`.
