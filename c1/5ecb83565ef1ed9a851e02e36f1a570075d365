@@ -1,0 +1,29 @@
+scripts/factory/gate.core.ts
+  s_ecda02a1067198::t_8d511458ce1431 301-302
+scripts/factory/queue.core.test.ts
+  s_ecda02a1067198::t_2f37e572d3c07e 326-332
+scripts/factory/queue.core.ts
+  s_ecda02a1067198::t_00fb78a18705b9 301-307,315,335
+scripts/factory/report.core.test.ts
+  s_ecda02a1067198::t_17b61cf048bea5 19
+scripts/factory/report.core.ts
+  s_ecda02a1067198::t_b57cf8ee86cbd9 61,129
+scripts/factory/report.ts
+  s_ecda02a1067198::t_1954aa8e7e40de 29,31,124-126,128,147-148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c15ecb83565ef1ed9a851e02e36f1a570075d365",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}

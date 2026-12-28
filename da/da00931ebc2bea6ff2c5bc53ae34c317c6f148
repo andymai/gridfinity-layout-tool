@@ -1,0 +1,20 @@
+scripts/factory/gate.ts
+  h_b755e1950659f4 51-52,55,104
+scripts/factory/github.ts
+  h_b755e1950659f4 22,207-255
+scripts/factory/riskState.test.ts
+  h_b755e1950659f4 1-117
+scripts/factory/riskState.ts
+  h_b755e1950659f4 1-175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dada00931ebc2bea6ff2c5bc53ae34c317c6f148",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
