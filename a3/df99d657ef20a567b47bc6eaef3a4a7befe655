@@ -1,0 +1,22 @@
+scripts/factory/risk.core.ts
+  s_ecda02a1067198::t_dc8eb77a0c1cb3 20,30-31,33-35,54,84-85,99-101,109
+scripts/factory/risk.core.test.ts
+  s_ecda02a1067198::t_dc8eb77a0c1cb3 24-27,38,88-96
+  s_ecda02a1067198::t_3bfa682b3e3559 97-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a3df99d657ef20a567b47bc6eaef3a4a7befe655",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
