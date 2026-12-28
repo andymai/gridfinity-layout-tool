@@ -162,10 +162,14 @@ function inListOf(library: LayoutLibrary, written: LayoutLibrary): LayoutLibrary
   return { ...written, listId: library.listId };
 }
 
+function withEntry(library: LayoutLibrary, entry: LayoutEntry): LayoutLibrary {
+  if (findLibraryEntry(library, entry.id)) return library;
+  return { ...library, entries: [...library.entries, entry] };
+}
+
 function withClosingEntry(library: LayoutLibrary, written: LayoutLibrary): LayoutLibrary {
   const closing = findLibraryEntry(library, library.activeLayoutId)?.entry;
-  if (!closing || findLibraryEntry(written, closing.id)) return written;
-  return { ...written, entries: [...written.entries, closing] };
+  return closing ? withEntry(written, closing) : written;
 }
 
 /**
@@ -654,8 +658,9 @@ export async function switchActiveLayout(
   let target = await loadLayoutResult(toId);
   if (isErr(target)) return target;
 
+  // The save above drops an entry that another tab took out, but this layout opens now.
   const written = await saveLibraryOverStored({
-    ...updatedLibrary,
+    ...withEntry(updatedLibrary, targetEntry),
     activeLayoutId: layoutId(toId),
   });
   if (isErr(written)) return written;

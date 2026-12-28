@@ -350,6 +350,18 @@ describe('a layout that another tab deleted, when a tab with an older library wr
     expect((await loadLayoutAsync(y))?.name).toBe('Y by A');
   });
 
+  it('keeps its entry when a switch that saves edits first opens it', async () => {
+    // A delete that sync pulls takes only the entry out, so the document still opens.
+    const withoutZ = older.entries.filter(({ id }) => id !== z);
+    expectOk(await saveLibraryOverStored(older, (now) => ({ ...now, entries: withoutZ })));
+
+    const edited = { id: x, layout: named('X by A') };
+    const { library } = expectOk(await switchActiveLayout(edited, z, older));
+    expectOk(await saveLayoutWithMetadata(z, named('Z by A'), library));
+
+    expect(await storedNames()).toEqual(['X by A', 'Y', 'Z by A']);
+  });
+
   it('keeps every entry when storage holds another list', async () => {
     const lost = { ...older, listId: 'new', entries: older.entries.slice(0, 1) };
     expectOk(await saveLibrary(lost));
