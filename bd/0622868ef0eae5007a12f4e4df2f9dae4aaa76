@@ -1,0 +1,23 @@
+src/features/drawer-shape/README.md
+  s_ae18da17b55df3::t_fae00b064edc3b 36-38,79-80,123-124
+src/features/drawer-shape/components/PenShapeDialog/useOutlineImport.ts
+  s_ae18da17b55df3::t_e03a71012fb4b2 4-6
+src/shared/README.md
+  s_ae18da17b55df3::t_f18a94477ef691 109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bd0622868ef0eae5007a12f4e4df2f9dae4aaa76",
+  "prompts": {},
+  "sessions": {
+    "s_ae18da17b55df3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f3371eb-7864-4c76-9523-261453f00064",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
