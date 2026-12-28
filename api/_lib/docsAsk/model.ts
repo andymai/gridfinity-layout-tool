@@ -37,9 +37,12 @@ export const SONNET_FROM = new Date('2027-01-12T00:00:00Z');
 
 /**
  * The one choice of the model. A request makes it once and keeps it for each
- * of its rounds, because another model starts a new prompt cache.
+ * of its rounds, because another model starts a new prompt cache. The docs
+ * door stays on Sonnet, which answers docs questions clearly better.
  */
-export const askModel = (now: Date = new Date()): AskModel => (now < SONNET_FROM ? HAIKU : SONNET);
+export function askModel(door: Door, now: Date = new Date()): AskModel {
+  return door === 'app' && now < SONNET_FROM ? HAIKU : SONNET;
+}
 
 /** The eval compares models that production does not ask. */
 export function modelNamed(id: string): AskModel {

@@ -252,11 +252,13 @@ describe('compaction in place', () => {
   });
 
   it.each([
-    ['2027-01-11T23:59:59.999Z', HAIKU],
-    ['2027-01-12T00:00:00.000Z', SONNET],
-  ])('at %s condenses with $id', async (at, model) => {
+    ['app', '2027-01-11T23:59:59.999Z', HAIKU],
+    ['app', '2027-01-12T00:00:00.000Z', SONNET],
+    ['docs', '2027-01-11T23:59:59.999Z', SONNET],
+  ] as const)('condenses a chat of the %s door at %s with $id', async (door, at, model) => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(at) });
-    expect((await compact({ turns: chat(6) })).statusCode).toBe(200);
+    const turns = chat(6, door === 'app' ? APP_KEY : DOCS_KEY);
+    expect((await compact({ door, turns })).statusCode).toBe(200);
     expect(mocks.writeSummary.mock.calls[0]?.[1]).toBe(model);
   });
 

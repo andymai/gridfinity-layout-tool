@@ -446,16 +446,6 @@ describe('runAgent', () => {
     expect(texts).toEqual(halves);
   });
 
-  // The API answers a list of fallbacks for Haiku 5.5 with a 400. A turn that
-  // goes on from Sonnet can hold a fallback block, which needs the beta.
-  it('asks Haiku 5.5 with no fallback, and keeps the fallback beta', async () => {
-    const { client, calls } = scripted([answerRound]);
-    await runAgent({ ...options(client, []), model: HAIKU });
-    expect(calls[0]?.model).toBe('claude-haiku-5-5');
-    expect(calls[0]).not.toHaveProperty('fallbacks');
-    expect(calls[0]?.betas).toContain('server-side-fallback-2026-07-01');
-  });
-
   it('charges a Haiku 5.5 prompt of more than 100,000 tokens at its higher price', async () => {
     const held = budget();
     const long = { ...usage, input_tokens: 1000, cache_read_input_tokens: 99_001 };

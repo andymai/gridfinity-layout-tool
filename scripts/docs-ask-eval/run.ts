@@ -45,7 +45,7 @@ import {
   userTurn,
 } from '../../api/_lib/docsAsk/history.js';
 import type { ChatSummary, PendingTurn, StoredTurn } from '../../api/_lib/docsAsk/history.js';
-import { askModel, modelNamed } from '../../api/_lib/docsAsk/model.js';
+import { SONNET, modelNamed } from '../../api/_lib/docsAsk/model.js';
 import type { Effort } from '../../api/_lib/docsAsk/model.js';
 import { SIZE_BUDGET_TOKENS, estimateTokens, roundTokens } from '../../api/_lib/docsAsk/size.js';
 import { docsSource } from '../../api/_lib/docsAsk/source.js';
@@ -68,7 +68,7 @@ const PRODUCTION_ORIGIN = 'https://gridfinitylayouttool.com';
 
 const { values: args } = parseArgs({
   options: {
-    model: { type: 'string', default: askModel().id },
+    model: { type: 'string', default: SONNET.id },
     effort: { type: 'string' },
     only: { type: 'string' },
     group: { type: 'string' },

@@ -73,7 +73,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   const sent: unknown[] = [...turn.earlier.messages];
   const traceId = turn.earlier.trace?.id ?? randomUUID();
   const started = performance.now();
-  const model = askModel();
+  const model = askModel(turn.door);
   const abort = new AbortController();
   // The request ended when its body was read; only the response closes when the reader leaves.
   res.on('close', () => {

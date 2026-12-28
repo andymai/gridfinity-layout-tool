@@ -74,7 +74,7 @@ export async function handleCompact(
   }
   const result = await condenseChat({
     client: new Anthropic(),
-    model: askModel(),
+    model: askModel(door),
     key,
     door: origin.door,
     sessionId,

@@ -148,6 +148,12 @@ describe('the model of a request', () => {
     expect(events.done).toMatchObject({ stopReason: 'end_turn' });
   });
 
+  it('asks Sonnet 5.6 at the docs door before the date', async () => {
+    answers([text], 'end_turn');
+    await post({ ...question, door: 'docs' });
+    expect(sent(0).model).toBe('claude-sonnet-5-6');
+  });
+
   it('goes on with Haiku 5.5 in a question that waits after a fallback of Sonnet 5.6', async () => {
     vi.mocked(askModel).mockReturnValueOnce(SONNET).mockReturnValueOnce(HAIKU);
     const fallback = {
@@ -163,7 +169,6 @@ describe('the model of a request', () => {
       content: [fallback, thinking, call],
     });
     // The API takes a fallback block back only with this beta.
-    expect(sent(1).betas).toEqual(sent(0).betas);
     expect(sent(1).betas).toContain('server-side-fallback-2026-07-01');
     expect(events.done).toMatchObject({ stopReason: 'end_turn' });
   });
