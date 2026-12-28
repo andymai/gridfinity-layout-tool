@@ -1,0 +1,19 @@
+CLAUDE.md
+  s_26195a82ea0c2a::t_c85ba2414ad0d8 13,17-20,96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "40be771754efddb87a857d0ca074a4a1c93683b7",
+  "prompts": {},
+  "sessions": {
+    "s_26195a82ea0c2a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51d2c24e-9da6-49a6-91bb-1b985376068c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
