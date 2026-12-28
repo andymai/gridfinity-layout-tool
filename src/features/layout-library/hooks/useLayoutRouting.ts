@@ -1,9 +1,16 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useLayoutStore, useLibraryStore, useToastStore } from '@/core/store';
+import {
+  useLayoutConflictStore,
+  useLayoutStore,
+  useLibraryStore,
+  useToastStore,
+} from '@/core/store';
 import { queueLibraryWrite } from '@/core/store/libraryWrites';
-import { leaveWithinWrite, noteStoredCopy } from '@/core/store/openLayoutSaves';
-import { isErr } from '@/core/result';
+import { leaveWithinWrite } from '@/core/store/openLayoutSaves';
+import { isErr, isOk, OK } from '@/core/result';
+import type { Result, StorageError, Unit } from '@/core/result';
+import { catchUpOpenLayout } from '@/shared/hooks/openLayoutCatchUp';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useSelectionStore } from '@/core/store/selection';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
@@ -12,6 +19,7 @@ import {
   getPlanLinkFromURL,
   getShareLinkFromURL,
   loadLayoutAsync,
+  loadLibraryAsync,
   saveLibraryOverStored,
 } from '@/core/storage';
 import { changeLinkInAddressBar } from '@/shared/changes/changeLinkFragment';
@@ -29,10 +37,37 @@ import {
   layerId as toLayerId,
   categoryId as toCategoryId,
 } from '@/core/types';
-import type { LayoutId } from '@/core/types';
+import type { LayoutId, LayoutLibrary } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 
 type UrlOpen = 'opened' | 'missing' | 'not-saved';
+
+const hasNothingToSave = (library: LayoutLibrary): boolean => {
+  const { activeLayoutId } = useLayoutStore.getState();
+  return (
+    useLayoutConflictStore.getState().layoutId === activeLayoutId ||
+    !library.entries.some((entry) => entry.id === activeLayoutId)
+  );
+};
+
+async function leaveFromUrl(
+  library: LayoutLibrary,
+  leave: () => void
+): Promise<Result<Unit, StorageError>> {
+  if (hasNothingToSave(library)) {
+    leave();
+    return OK;
+  }
+  const left = await leaveWithinWrite(library, leave);
+  if (isOk(left) || left.error.code !== 'STORAGE_NEWER_COPY') return left;
+  await catchUpOpenLayout(await loadLibraryAsync());
+  const caughtUp = useLibraryStore.getState().library;
+  if (hasNothingToSave(caughtUp)) {
+    leave();
+    return OK;
+  }
+  return leaveWithinWrite(caughtUp, leave);
+}
 
 /**
  * Hook that synchronizes the URL with the active layout.
@@ -152,9 +187,8 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
           return 'missing';
         }
 
-        const left = await leaveWithinWrite(library, () => {
+        const left = await leaveFromUrl(library, () => {
           importLayout(loadedLayout, layoutId, 'init');
-          noteStoredCopy(layoutId, useLayoutStore.getState().layout);
           setActiveLayoutId(layoutId);
           clearSelection();
           setActiveLayer(loadedLayout.layers[0]?.id ?? toLayerId(''));
@@ -286,7 +320,7 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
               t(opened === 'not-saved' ? 'toast.layoutSwitchFailed' : 'toast.layoutNotFound'),
               'error'
             );
-            syncUrlToActiveLayout(false);
+            syncUrlToActiveLayout(opened === 'not-saved');
           }
         })
         .catch(() => {

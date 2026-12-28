@@ -1,18 +1,34 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createDefaultLayout } from '@/core/constants';
-import { createLayoutEntry, loadLayoutAsync } from '@/core/storage';
+import {
+  createLayoutEntry,
+  deleteLayoutWithEntry,
+  loadLayoutAsync,
+  loadLibraryAsync,
+  loadSnapshots,
+  restoreSnapshot,
+  saveLayoutWithMetadata,
+} from '@/core/storage';
 import * as indexedDb from '@/core/storage/backends/indexedDB';
 import { useLayoutStore, useLibraryStore, useToastStore } from '@/core/store';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { useAutoSave } from '@/shared/hooks/useAutoSave';
+import { useCrossTabSync } from '@/shared/hooks/useCrossTabSync';
+import { queueCatchUp } from '@/shared/hooks/openLayoutCatchUp';
 import { saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { layoutCommands } from '@/test/layoutCommands';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 import { useLayoutRouting } from '@/features/layout-library/hooks/useLayoutRouting';
 
 const named = (name: string): Layout => ({ ...createDefaultLayout(), name });
+
+async function keptNames(id: LayoutId): Promise<(string | undefined)[]> {
+  const snapshots = await loadSnapshots(id);
+  const copies = await Promise.all(snapshots.map((snapshot) => restoreSnapshot(snapshot.id)));
+  return copies.map((layout) => layout?.name);
+}
 
 describe('an edit of a layout that closes', () => {
   let open: LayoutId;
@@ -56,24 +72,45 @@ describe('an edit of a layout that closes', () => {
     expect((await loadLayoutAsync(open))?.name).toBe('Edited here');
   });
 
-  it('does not save a layout that Back opened and nobody edited when Forward leaves it', async () => {
-    const { result } = renderHook(() => useLayoutRouting());
+  it('opens the other layout and keeps the edit in the version history when another tab saved the layout', async () => {
+    renderHook(() => useCrossTabSync());
+    renderHook(() => useLayoutRouting());
+    act(() => layoutCommands.setName('Edited here'));
+    const stored = await loadLibraryAsync();
+    if (!stored) throw new Error('not stored');
+    expectOk(await saveLayoutWithMetadata(open, named('Other tab'), stored));
     await act(async () => {
-      expect(await result.current.navigateToLayout(other)).toBe(true);
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { layoutId: other } }));
+      await vi.waitFor(() => expect(useLayoutStore.getState().activeLayoutId).toBe(other));
     });
-    const before = useLibraryStore.getState().getEntry(other)?.modifiedAt;
+    await vi.waitFor(async () => expect(await keptNames(open)).toContain('Edited here'));
+    expect((await loadLayoutAsync(open))?.name).toBe('Other tab');
+  });
+
+  it('opens the other layout when another tab deleted the edited layout', async () => {
+    renderHook(() => useCrossTabSync());
+    renderHook(() => useLayoutRouting());
+    const stored = await loadLibraryAsync();
+    if (!stored) throw new Error('not stored');
+    expectOk(await deleteLayoutWithEntry(open, stored));
     await act(async () => {
-      expect(await result.current.navigateToLayout(open)).toBe(true);
+      await queueCatchUp();
     });
-    expect(useLibraryStore.getState().getEntry(other)?.modifiedAt).toBe(before);
+    act(() => layoutCommands.setName('Edited here'));
+    await act(async () => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { layoutId: other } }));
+      await vi.waitFor(() => expect(useLayoutStore.getState().activeLayoutId).toBe(other));
+    });
   });
 
   it('keeps the edited layout open when its save fails', async () => {
     vi.spyOn(indexedDb, 'saveLayoutAndIndex').mockRejectedValue(
       new DOMException('full', 'QuotaExceededError')
     );
+    const push = vi.spyOn(window.history, 'pushState');
     renderHook(() => useLayoutRouting());
     act(() => layoutCommands.setName('Edited here'));
+    window.history.replaceState({ layoutId: other }, '', `/l/${other}/desk`);
     await act(async () => {
       window.dispatchEvent(new PopStateEvent('popstate', { state: { layoutId: other } }));
       await vi.waitFor(() =>
@@ -84,5 +121,10 @@ describe('an edit of a layout that closes', () => {
     });
     expect(useLayoutStore.getState().activeLayoutId).toBe(open);
     expect(useLayoutStore.getState().layout.name).toBe('Edited here');
+    expect(push).toHaveBeenCalledWith(
+      expect.objectContaining({ layoutId: open }),
+      '',
+      expect.stringContaining(open)
+    );
   });
 });
