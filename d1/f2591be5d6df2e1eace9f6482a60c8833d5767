@@ -1,0 +1,21 @@
+src/features/layout-library/hooks/closedLayoutEdit.test.ts
+  s_9c6ed041e0e91b::t_76bf36970bbec5 447-475
+src/shared/hooks/openLayoutCatchUp.ts
+  s_9c6ed041e0e91b::t_86fb028fd971bd 33,233-241,248-258,267-269,274
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d1f2591be5d6df2e1eace9f6482a60c8833d5767",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
