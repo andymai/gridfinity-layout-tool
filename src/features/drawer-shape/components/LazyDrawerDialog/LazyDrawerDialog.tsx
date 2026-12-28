@@ -25,12 +25,17 @@ export function LazyDrawerDialog({ dialog, open, onClose }: LazyDrawerDialogProp
   if (open && !mounted) setMounted(true);
   if (!mounted) return null;
   const Dialog = DIALOGS[dialog];
+  // The boundary keeps its error, so the next open needs a new one.
+  const closeFailure = () => {
+    setMounted(false);
+    onClose();
+  };
   return (
     <DialogMountBoundary
       mountName={`LazyDrawerDialog:${dialog}`}
       loading={<LoadingFallback variant="overlay" />}
       isOpen={open}
-      onClose={onClose}
+      onClose={closeFailure}
     >
       <Dialog open={open} onClose={onClose} />
     </DialogMountBoundary>

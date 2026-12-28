@@ -22,7 +22,8 @@ export function useSpaceMouseDevice(): void {
         device.startSpaceMouse();
       })
       .catch((error: unknown) => {
-        if (active) useSpaceMouseStore.getState().setConnection('error');
+        if (!active) return;
+        useSpaceMouseStore.getState().setConnection('error');
         // The browser can remember a failed import, so the option cannot retry it.
         if (isChunkLoadError(error)) void recoverStaleBundle('spacemouse_chunk_load');
       });

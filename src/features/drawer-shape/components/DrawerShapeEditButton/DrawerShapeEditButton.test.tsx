@@ -101,13 +101,12 @@ describe('DrawerShapeEditButton', () => {
   // The button edits the layout's drawer, so a notch has to stash the bins it
   // cuts off and tell the user, and one undo has to take both back: the same
   // flow the Layout tab runs.
-  it('stashes the bins a notch cuts off, says so, and undoes as one step', () => {
+  it('stashes the bins a notch cuts off, says so, and undoes as one step', async () => {
     render(<DrawerShapeEditButton />);
     openMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: 'drawerShape.corners.open' }));
-    fireEvent.change(screen.getByRole('combobox', { name: 'drawerShape.corners.frontLeft' }), {
-      target: { value: 'notch' },
-    });
+    const corner = await screen.findByRole('combobox', { name: 'drawerShape.corners.frontLeft' });
+    fireEvent.change(corner, { target: { value: 'notch' } });
     fireEvent.click(screen.getByRole('button', { name: 'drawerShape.editor.apply' }));
 
     const outline = useLayoutStore.getState().layout.drawer.outline;

@@ -51,24 +51,27 @@ describe('LazyDrawerDialog', () => {
     expect(screen.getByText('points: 1')).toBeInTheDocument();
   });
 
-  it('shows a message that closes when the dialog fails, and keeps the panel', async () => {
+  it('shows a message that closes when the dialog fails, and opens the dialog again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     pen.fails = true;
-    const onClose = vi.fn();
-    const panel = (open: boolean) => (
-      <>
-        <p>panel</p>
-        <LazyDrawerDialog dialog="pen" open={open} onClose={onClose} />
-      </>
-    );
-    const { rerender } = render(panel(true));
-
+    function Panel() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>open</button>
+          <LazyDrawerDialog dialog="pen" open={open} onClose={() => setOpen(false)} />
+        </>
+      );
+    }
+    render(<Panel />);
+    fireEvent.click(screen.getByText('open'));
     expect(await screen.findByText('Something went wrong')).toBeInTheDocument();
-    expect(screen.getByText('panel')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(onClose).toHaveBeenCalledTimes(1);
 
-    rerender(panel(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
+
+    pen.fails = false;
+    fireEvent.click(screen.getByText('open'));
+    expect(await screen.findByText('points: 0')).toBeInTheDocument();
   });
 });

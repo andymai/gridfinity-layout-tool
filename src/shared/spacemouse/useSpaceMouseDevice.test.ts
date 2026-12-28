@@ -104,6 +104,20 @@ describe('useSpaceMouseDevice', () => {
     expect(useSpaceMouseStore.getState().status).toBe('error');
   });
 
+  it('does not recover when the option goes off before the device code fails', async () => {
+    device.start.mockImplementationOnce(() => {
+      act(() => useSpaceMouseStore.getState().setEnabled(false));
+      throw new TypeError('Failed to fetch dynamically imported module: /assets/deviceManager.js');
+    });
+    renderHook(() => useSpaceMouseDevice());
+
+    act(() => useSpaceMouseStore.getState().setEnabled(true));
+    await deviceCodeSettles();
+
+    expect(recoverStaleBundle).not.toHaveBeenCalled();
+    expect(useSpaceMouseStore.getState().status).toBe('idle');
+  });
+
   it('ignores storage changes to other keys', async () => {
     act(() => useSpaceMouseStore.getState().setEnabled(true));
     renderHook(() => useSpaceMouseDevice());
