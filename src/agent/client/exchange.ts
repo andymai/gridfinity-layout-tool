@@ -124,7 +124,7 @@ export function cutStreamNotice(): NoticeCode {
 export function compactFailure(body: unknown): CompactEnd {
   const code = (body as { code?: unknown } | null)?.code;
   if (code === 'busy' || code === 'unavailable') return code;
-  return code === 'failed' ? 'serverFailed' : 'failed';
+  return typeof code === 'string' ? 'serverFailed' : 'failed';
 }
 
 /**

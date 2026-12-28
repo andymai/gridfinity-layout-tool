@@ -1613,6 +1613,8 @@ describe('the chat size', () => {
     expect(await session.compact()).toBe('busy');
     fetchMock.mockResolvedValueOnce(failure('failed'));
     expect(await session.compact()).toBe('serverFailed');
+    fetchMock.mockResolvedValueOnce(failure('SERVER_ERROR'));
+    expect(await session.compact()).toBe('serverFailed');
   });
 
   it('ends a compaction with no failure when New chat comes during it', async () => {
