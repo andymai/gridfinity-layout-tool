@@ -813,21 +813,30 @@ describe('salvageImport', () => {
     expect(stagedBins).toHaveLength(2);
   });
 
-  it('leaves out a stash bin over the size limit and lists it', () => {
+  it.each([
+    ['the stash', STAGING_ID],
+    ['a layer', undefined],
+  ])('keeps a stored bin on %s that is over the size limit, in the stash', (_where, on) => {
     const layout = createTestLayout();
     layout.bins = [
       createTestBin({ id: binId('kept'), x: gridUnits(0), y: gridUnits(0) }),
       createTestBin({
         id: binId('huge'),
-        layerId: STAGING_ID,
-        width: gridUnits(1),
-        depth: gridUnits(1_000_000),
+        ...(on ? { layerId: on } : {}),
+        width: gridUnits(1_000_000),
+        depth: gridUnits(1),
+        label: 'Long tray',
       }),
     ];
     const result = salvageImport(layout);
     if (!result.valid) throw new Error('expected the salvage to succeed');
-    expect(result.layout.bins.map((b) => b.id)).toEqual(['kept']);
-    expect(result.salvaged).toEqual([expect.stringContaining('Bin 1')]);
+    expect(result.layout.bins.map((b) => b.id)).toEqual(['kept', 'huge']);
+    expect(result.layout.bins[1]).toMatchObject({
+      layerId: STAGING_ID,
+      width: 1_000_000,
+      depth: 1,
+      label: 'Long tray',
+    });
   });
 
   it('leaves staging bins untouched', () => {

@@ -32,7 +32,7 @@ import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { isValidDrawer, isValidLayer, isValidBin, isValidCategory } from './validationGuards';
 import { canPlaceFootprint } from './validationPlacement';
 import { wellFormedCellMask } from './binShape';
-import { validateImport, isOversized, PLACEMENT_REASON_MESSAGE } from './validationImport';
+import { validateImport, PLACEMENT_REASON_MESSAGE } from './validationImport';
 import { migrateSlant } from './slantPlan';
 
 export type SalvageSuccess = { valid: true; layout: Layout; salvaged: string[] };
@@ -158,10 +158,6 @@ export function salvageImport(data: unknown): SalvageResult {
       salvaged.push(`Bin ${i} is structurally invalid and was removed`);
       return;
     }
-    if (isOversized(bin)) {
-      salvaged.push(`Bin ${i} is larger than ${CONSTRAINTS.GRID_MAX} grid units and was removed`);
-      return;
-    }
 
     // Spread first, as the strict path keeps each bin whole: a fixed field list
     // here strips every field it does not name from all the healthy bins.
@@ -184,7 +180,8 @@ export function salvageImport(data: unknown): SalvageResult {
       pairRole: bin.pairRole,
     };
 
-    // Staging bins pass through
+    // Staging bins pass through, also one over the size limit that an import
+    // refuses. The first app versions took any size, so it can be a person's work.
     if (bin.layerId === STAGING_ID) {
       resultBins.push(typedBin);
       return;

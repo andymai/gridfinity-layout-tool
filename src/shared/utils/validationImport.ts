@@ -274,7 +274,7 @@ export function validateImport(data: unknown): ImportValidationResult {
   };
 }
 
-export function isOversized(bin: BinShape): boolean {
+function isOversized(bin: BinShape): boolean {
   return bin.width > CONSTRAINTS.GRID_MAX || bin.depth > CONSTRAINTS.GRID_MAX;
 }
 
