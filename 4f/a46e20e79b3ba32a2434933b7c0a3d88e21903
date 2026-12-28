@@ -1,35 +1,35 @@
 api/_lib/agent/index.ts
-  s_bcf8548eff3923::t_c6105bd598add6 130-131,234-235
+  s_bcf8548eff3923::t_c70f09f934caf9 130-131,234-235
 api/_lib/docsAsk/clientTools.ts
-  s_16e4c3aefa66e5::t_4b805c4538c584 53,65,70,82,210-211,220-221
+  s_16e4c3aefa66e5::t_6ac32ae0d33f82 53,65,70,82,210-211,220-221
 apps/docs/introduction/your-data.md
-  s_16e4c3aefa66e5::t_d77b7cf5571be8 180
+  s_16e4c3aefa66e5::t_fa06627d19a96e 180
 src/agent/changes/designSummary.ts
-  s_27143ce680660e::t_3054c5016a8db6 1-2,94-141
+  s_27143ce680660e::t_7a0e91cafcc6e4 1-2,94-141
 src/agent/contract/designReader.ts
-  s_19c1e8547e0d4e::t_6543564b256cf1 113-133,184-204,310-349,365,374,380,383
+  s_19c1e8547e0d4e::t_5d640249b71747 113-133,184-204,310-349,365,374,380,383
 src/agent/contract/index.ts
-  s_bcf8548eff3923::t_4b78f33885ec7a 31-32,46-47
+  s_bcf8548eff3923::t_26e165773055ae 31-32,46-47
 src/agent/reader/designs.test.ts
-  s_0cdb0d9d5c1db8::t_c292700ec842a8 14-16,92-93,289-424
+  s_0cdb0d9d5c1db8::t_3bf6c56641f6f5 14-16,92-93,289-424
 src/agent/reader/designs.ts
-  s_5dc26f4f007d08::t_bf87eaf110ea1e 19-26,30-31,46-49,73-75,153,159-182,187-188,205-216,220,224,239
+  s_5dc26f4f007d08::t_b79a53977cacb6 19-26,30-31,46-49,73-75,153,159-182,187-188,205-216,220,224,239
 src/agent/server.ts
-  s_bcf8548eff3923::t_cc57f531325e12 81-82,96-97
+  s_bcf8548eff3923::t_faebf45a94f1a1 81-82,96-97
 src/core/storage/designStorePort.ts
-  s_27143ce680660e::t_3c2d6567dcb0d5 69-72
+  s_27143ce680660e::t_3d062fe4b6026b 69-72
 src/features/ask-ai/utils/browserCalls.test.ts
-  s_aa4b7d0016c241::t_40dc6f1436b910 519-528,641-651
+  s_aa4b7d0016c241::t_b6ce494d1dea16 519-528,641-651
 src/features/ask-ai/utils/browserCalls.ts
-  s_16e4c3aefa66e5::t_3cba134b58e677 31,164-166,190
+  s_16e4c3aefa66e5::t_17fc2d8cd73c50 31,164-166,190
 src/features/bin-designer/storage/designStoreAdapter.test.ts
-  s_27143ce680660e::t_916de3210e3431 8-9,263-289
+  s_27143ce680660e::t_8921fe4832a405 8-9,263-289
 src/features/bin-designer/storage/designStoreAdapter.ts
-  s_8b91d2dc8d6915::t_0c7907f0c039a5 141-143
+  s_8b91d2dc8d6915::t_7dc0b522c312fb 141-143
 src/shell/AskAi/adapters/designerAdapter.test.ts
-  s_aa4b7d0016c241::t_46c1b57783f813 9-11,105-155
+  s_aa4b7d0016c241::t_fc89d9fe4c1726 9-11,105-155
 src/shell/AskAi/adapters/designerAdapter.ts
-  s_aa4b7d0016c241::t_7f0b6c860b8c3b 164-172
+  s_aa4b7d0016c241::t_b06b82bc616b22 164-172
 ---
 {
   "schema_version": "authorship/3.0.0",
