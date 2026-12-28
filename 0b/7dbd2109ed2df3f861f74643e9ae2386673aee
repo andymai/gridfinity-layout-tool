@@ -7,7 +7,7 @@ src/features/bin-designer/components/panel/CutoutsSection/renderer/SmartGuides3D
   s_0cdb0d9d5c1db8::t_209523af79ef0d 12,28
   s_0cdb0d9d5c1db8::t_018c905fa14e34 4-5,10,21,27,32-33
   s_0cdb0d9d5c1db8::t_c0085b788a0028 12,28
-  s_0cdb0d9d5c1db8::t_b43194d5bbd3bd 4-5,10,27,32-33
+  s_0cdb0d9d5c1db8::t_b43194d5bbd3bd 4-5,10,21,27,32-33
 src/i18n/locales/zh-CN.json
   s_be889b4b0a110f::t_b455ab3ba9cc2e 1222-1223
 src/features/bin-designer/components/panel/CutoutsSection/renderer/SceneContent.tsx
@@ -89,7 +89,7 @@ src/features/bin-designer/components/panel/CutoutsSection/handlers/types.ts
   s_be889b4b0a110f::t_10bf49cc2cd142 53
   s_be889b4b0a110f::t_65e4b253fece99 24-25,46-52,46-53,47-49,51-52,51-53
   s_be889b4b0a110f::t_93f9c317abf2bc 53
-  s_be889b4b0a110f::t_003c7411d976ef 24-25,46-52
+  s_be889b4b0a110f::t_003c7411d976ef 24-25,46-52,46-53
   s_be889b4b0a110f::t_47f3998ad2a11a 53
 src/i18n/locales/pl.json
   s_be889b4b0a110f::t_b455ab3ba9cc2e 1294-1295
@@ -158,7 +158,7 @@ src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
   s_be889b4b0a110f::t_befcddde7d0357 129
   s_be889b4b0a110f::t_54d6af63a8ba9e 59,70-71,94,100-103,110-111,113-114,120,133-134
   s_be889b4b0a110f::t_abaa1ae96cfc2f 130-131,135-142
-  s_be889b4b0a110f::t_3089da4a5511a7 1-69,72-93,95-98,104-108,112,115-118,121-128,130,132
+  s_be889b4b0a110f::t_3089da4a5511a7 1-69,1-142,72-93,95-98,104-108,112,115-118,121-128,130,132
   s_be889b4b0a110f::t_684be0c0f102b1 133-141
 src/i18n/locales/sv.json
   s_be889b4b0a110f::t_b455ab3ba9cc2e 1246-1247
