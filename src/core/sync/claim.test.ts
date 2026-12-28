@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
 import {
   __resetForTests,
   cancelClaims,
@@ -871,15 +871,46 @@ describe('runClaim — the changes that wait', () => {
     expect(listenMock).not.toHaveBeenCalled();
   });
 
-  it('asks again when it cannot drop the deletes of the earlier account', async () => {
+  it('sends nothing until it could drop the deletes of the earlier account', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
     localStorage.setItem('gflt-last-signed-in-user', 'user-other');
-    layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt: 1000 });
     discardDeletesMock.mockRejectedValueOnce(new Error('no database'));
+    fetchMock.mockResolvedValueOnce(manifestResponse({ layouts: {}, indexUpdatedAt: 0 }));
 
-    expect((await runClaim(ctx())).status).toBe('discard-failed');
+    const claim = runClaim(ctx());
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(useSyncStatusStore.getState()).toMatchObject({
+      state: 'error',
+      lastError: 'no database',
+    });
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-other');
     expect(listenMock).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect((await claim).status).toBe('merged');
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-1');
+    expect(listenMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops the tries when the person signs out', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+      discardDeletesMock.mockReset();
+    });
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    discardDeletesMock.mockRejectedValue(new Error('no database'));
+
+    const claim = runClaim(ctx());
+    await vi.advanceTimersByTimeAsync(1_000);
+    await cancelClaims();
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect((await claim).status).toBe('cancelled');
+    expect(discardDeletesMock).toHaveBeenCalledTimes(1);
+    expect(listenMock).not.toHaveBeenCalled();
   });
 });
 

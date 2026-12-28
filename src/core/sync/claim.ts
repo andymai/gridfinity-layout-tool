@@ -27,6 +27,8 @@ export { __resetForTests, cancelClaims } from './claimRuns';
 
 const log = createLogger('SyncClaim');
 
+const DROP_RETRY_MS = 5_000;
+
 export type AccountMismatchChoice = 'merge' | 'discard';
 export type AccountMismatchPrompt = (input: {
   /** Null when a counted kind could not be read. */
@@ -160,6 +162,23 @@ function listenAs(ctx: ClaimContext): void {
   listen(ctx.adapters);
 }
 
+/**
+ * Both accounts can have the item, and nobody deleted it from this one. Tries
+ * until it can, while the pulls wait for this claim: after a restart, the next
+ * page would ask the person again and could meet the same error.
+ */
+async function dropDeletesOfEarlierAccount(guard: ClaimGuard): Promise<void> {
+  for (;;) {
+    try {
+      return await guard.write(discardDeletes);
+    } catch (error: unknown) {
+      guard.check();
+      useSyncStatusStore.getState().reportError(extractErrorMessage(error));
+      await new Promise((resolve) => setTimeout(resolve, DROP_RETRY_MS));
+    }
+  }
+}
+
 async function execute(ctx: ClaimContext, guard: ClaimGuard): Promise<ClaimResult> {
   const status = useSyncStatusStore.getState();
   try {
@@ -221,16 +240,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       return { status: 'discarded' };
     }
   }
-  if (isOfAnotherAccount(ctx.userId)) {
-    // Both accounts can have the item, and nobody deleted it from this one.
-    try {
-      await guard.write(discardDeletes);
-    } catch (error: unknown) {
-      if (error instanceof ClaimCancelled) throw error;
-      log.warn('The discard failed', { error: String(error) });
-      return { status: 'discard-failed' };
-    }
-  }
+  if (isOfAnotherAccount(ctx.userId)) await dropDeletesOfEarlierAccount(guard);
   guard.check();
   listenAs(ctx);
 
