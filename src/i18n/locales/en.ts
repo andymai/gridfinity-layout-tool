@@ -2264,6 +2264,7 @@ const en: Record<string, string> = {
   'export.nameStyle.compact': 'Compact',
   'export.nameStyle.custom': 'Custom',
   'export.downloadFormat': 'Download {format}',
+  'export.downloadAnyway': 'Download anyway',
   'export.exporting': 'Exporting...',
   'export.noMeshWarning': 'Generate a mesh first to enable export',
   'export.progressLabel': 'Exporting piece {current} of {total}',
@@ -3776,6 +3777,8 @@ const en: Record<string, string> = {
   'binDesigner.colors.zone.bottomAccent': 'Bottom accent',
   'binDesigner.export.multiColor.formatDisabled':
     "{format} doesn't preserve color data. Use 3MF to keep your multi-color zones.",
+  'binDesigner.export.meshFault.body':
+    'The shape of this bin has a fault, so the file can print wrong. Change the design, or download the file anyway: a slicer can repair a small gap.',
   'binDesigner.export.meshImprint.stepDisabled':
     'STEP has no way to carry an imported-mesh imprint. Use STL or 3MF.',
 
