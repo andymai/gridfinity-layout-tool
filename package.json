@@ -221,7 +221,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "@types/w3c-web-hid": "^1.0.7",
-    "@vercel/node": "^37.0.0",
+    "@vercel/node": "^40.0.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/ui": "^5.1.2",
