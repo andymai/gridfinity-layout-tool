@@ -48,28 +48,34 @@ scripts/factory/gate.core.ts
   s_ecda02a1067198::t_2937820a7c14dc 301-302
   s_ecda02a1067198::t_ec0568beeebbb9 301-302
   s_ecda02a1067198::t_6d389a9baab569 301-302
+  s_ecda02a1067198::t_8d511458ce1431 301-302
 scripts/factory/report.core.ts
   s_ecda02a1067198::t_2937820a7c14dc 61,129
   s_ecda02a1067198::t_ec0568beeebbb9 61,129
   s_ecda02a1067198::t_cc14466b039c2d 61,129
+  s_ecda02a1067198::t_b57cf8ee86cbd9 61,129
 scripts/factory/report.core.test.ts
   s_ecda02a1067198::t_2937820a7c14dc 19
   s_ecda02a1067198::t_ec0568beeebbb9 19
   s_ecda02a1067198::t_cc14466b039c2d 19
+  s_ecda02a1067198::t_17b61cf048bea5 19
 scripts/factory/report.ts
   s_ecda02a1067198::t_2937820a7c14dc 29,124-125,128,147-148
   s_ecda02a1067198::t_ec0568beeebbb9 29,124-125,128,147-148
   s_ecda02a1067198::t_cc14466b039c2d 29,124-125,128,147-148
   s_ecda02a1067198::t_93bb01a52ddc7f 31,126
+  s_ecda02a1067198::t_1954aa8e7e40de 29,31,124-126,128,147-148
 scripts/factory/factory.ts
   s_ecda02a1067198::t_e5ac30eb2bc2ec 35,528
   s_ecda02a1067198::t_cc14466b039c2d 35,528
 scripts/factory/queue.core.test.ts
   s_ecda02a1067198::t_6feddb4a47003a 326-332
   s_ecda02a1067198::t_cc14466b039c2d 326-332
+  s_ecda02a1067198::t_2f37e572d3c07e 326-332
 scripts/factory/queue.core.ts
   s_ecda02a1067198::t_08b242580c93c2 301-307,315,335
   s_ecda02a1067198::t_cc14466b039c2d 301-307,315,335
+  s_ecda02a1067198::t_00fb78a18705b9 301-307,315,335
 .github/workflows/factory-worker.yml
   s_ecda02a1067198::t_f6630c7e985a36 60-65,193-194
   s_ecda02a1067198::t_3d51d9704c026f 204,210,474,506-507,509
