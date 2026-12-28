@@ -121,6 +121,62 @@ describe('read_page', () => {
   });
 });
 
+describe('read_page with sections', () => {
+  const link = '/baseplates/splitting';
+  const filler = 'Words about the plate. '.repeat(100);
+  const long: AskCorpus = {
+    ...corpus,
+    pages: {
+      [link]: {
+        group: 'Baseplates',
+        title: 'Split for your print bed',
+        url: 'https://gridfinitylayouttool.com/docs/baseplates/splitting',
+        markdown: `# Split {#split}\n\nClick [[ui:Split plate]].\n\n## Lock {#lock}\n\nTurn on [[ui:Keys]]. ${filler}\n\n## Print {#print}\n\nSee [[ui:Export]]. ${filler}`,
+        labels: ['split', 'keys', 'export'],
+      },
+    },
+  };
+  const en: AskLabels = { split: 'Split plate', keys: 'Keys', export: 'Export' };
+  const de: AskLabels = { split: 'Platte teilen', keys: 'Verbinder', export: 'Exportieren' };
+  const at = (door: 'docs' | 'app') =>
+    createToolRunner(long, (locale) => (locale === 'de' ? de : en), en, 'https://x.test', door);
+  const page = long.pages[link]?.markdown;
+
+  it('takes sections at the app door only', () => {
+    const fields = (door: 'docs' | 'app') => {
+      const [tool] = toolDefinitions(long, true, door);
+      return Object.keys(
+        (tool as { input_schema: { properties: object } }).input_schema.properties
+      );
+    };
+    expect(fields('app')).toEqual(['link', 'sections']);
+    expect(fields('docs')).toEqual(['link']);
+    expect(at('docs')('read_page', { link, sections: ['#lock'] }, 'en').isError).toBe(true);
+  });
+
+  it('opens the asked section, and names the one that it leaves out', () => {
+    const { content, isError } = at('app')('read_page', { link, sections: ['#lock'] }, 'en');
+    expect(isError).toBe(false);
+    expect(content).toContain('## Lock {#lock}');
+    expect(content).not.toContain('## Print');
+    expect(content).toContain('Sections left out: #print.');
+  });
+
+  it('gives the full page without sections, and for a list that does not parse', () => {
+    for (const input of [{ link }, { link, sections: [] }, { link, sections: '#lock' }])
+      expect(at('app')('read_page', input, 'en').content).toBe(page);
+  });
+
+  it('lists the labels of the text that it returns, and all of them for the full page', () => {
+    const part = at('app')('read_page', { link, sections: ['#lock'] }, 'de').content;
+    expect(part).toContain('- Platte teilen | Split plate\n- Verbinder | Keys');
+    expect(part).not.toContain('Exportieren');
+    expect(at('app')('read_page', { link }, 'de').content).toBe(
+      at('docs')('read_page', { link }, 'de').content
+    );
+  });
+});
+
 describe('search_docs', () => {
   it('lists the matching sections with their URL and anchor', () => {
     const result = run('search_docs', { query: 'connector keys' }, 'en');
