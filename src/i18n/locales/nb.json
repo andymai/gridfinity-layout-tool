@@ -1501,7 +1501,7 @@
   "binDesigner.export.error.retry": "Prøv igjen",
   "binDesigner.export.error.timeout": "Eksport tidsavbrudd — denne utformingen kan være for kompleks. Prøv å redusere høyden eller slå av veggmønsteret, og eksporter på nytt.",
   "binDesigner.export.jsonHint": "Det redigerbare designet, for ny import eller deling. Ikke en utskrivbar modell.",
-  "binDesigner.export.meshFault.body": "Formen på denne binnen har en feil, så filen kan skrives ut feil. Endre designet, eller last ned filen likevel: en slicer kan reparere en liten åpning.",
+  "binDesigner.export.meshFault.body": "Formen på denne bin-en har en feil, så filen kan skrives ut feil. Endre designet, eller last ned filen likevel: en slicer kan reparere en liten åpning.",
   "binDesigner.export.meshImprint.stepDisabled": "STEP kan ikke bære avtrykket av en importert mesh. Bruk STL eller 3MF.",
   "binDesigner.export.multiColor.formatDisabled": "{format} bevarer ikke fargedata. Bruk 3MF for å beholde de flerfargede sonene.",
   "binDesigner.exportBinAsStl": "Eksporter bin som STL",
