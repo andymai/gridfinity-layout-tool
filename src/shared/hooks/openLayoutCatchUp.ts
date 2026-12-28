@@ -65,13 +65,16 @@ function withListedName(document: Layout, { name }: LayoutEntry): Layout {
   return isListed || !name ? document : withName(document, name);
 }
 
-function renameOpenCopies(from: string, to: string): void {
+function renameOpenCopies(from: string, to: string, isUnedited: boolean): void {
   const rename = (layout: Layout): Layout => (layout.name === from ? withName(layout, to) : layout);
   const renameStep = (step: HistoryEntry): HistoryEntry => ({
     ...step,
     layout: rename(step.layout),
   });
-  useLayoutStore.setState(({ layout }) => ({ layout: rename(layout) }));
+  useLayoutStore.setState(({ layout, lastEditSource }) => ({
+    layout: rename(layout),
+    lastEditSource: isUnedited ? 'remote' : lastEditSource,
+  }));
   useHistoryStore.setState(({ past, future }) => ({
     past: past.map(renameStep),
     future: future.map(renameStep),
@@ -168,17 +171,18 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
     return 'adopted';
   }
   const renamedBase = base && withName(base, saved.name);
+  if (isListRename && base && renamedBase && sameLayout(renamedBase, saved)) {
+    const isUnedited = open === base;
+    renameOpenCopies(base.name, saved.name, isUnedited);
+    noteStoredCopy(id, isUnedited ? useLayoutStore.getState().layout : renamedBase);
+    takeLibrary(stored, { mine: isUnedited ? mine : undefined });
+    if (conflict.layoutId === id) conflict.clear();
+    return 'adopted';
+  }
   if (open === base || (renamedBase && sameLayout(open, renamedBase))) {
     reloadOpenLayout(id, saved);
     takeLibrary(stored, { mine });
     return 'reloaded';
-  }
-  if (isListRename && base && renamedBase && sameLayout(renamedBase, saved)) {
-    if (open.name === base.name) renameOpenCopies(base.name, saved.name);
-    noteStoredCopy(id, renamedBase);
-    takeLibrary(stored);
-    if (conflict.layoutId === id) conflict.clear();
-    return 'adopted';
   }
   takeLibrary(stored, { keep: own });
   conflict.raise(id);

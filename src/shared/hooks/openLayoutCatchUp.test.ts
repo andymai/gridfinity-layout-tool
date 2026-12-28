@@ -257,14 +257,22 @@ describe('catching up to another tab that saved the open layout', () => {
       expectOk(await renameLayoutEntry(tab.id, name, stored));
     }
 
-    it('shows the new name in a tab with no unsaved edits', async () => {
+    it('shows the new name in a tab with no unsaved edits, and keeps its undo history', async () => {
       const tab = await openStored();
+      addCategory('Screws');
+      expectOk(await saveOpenLayout());
       await otherTabRenames(tab, 'Renamed');
 
-      expect(await queueCatchUp()).toBe('reloaded');
+      expect(await queueCatchUp()).toBe('adopted');
 
       expect(useLayoutStore.getState().layout.name).toBe('Renamed');
+      expect(useLayoutStore.getState().lastEditSource).toBe('remote');
       expect(isStoredCopy(readOpenLayout())).toBe(true);
+
+      useHistoryStore.getState().undo();
+      const { layout } = useLayoutStore.getState();
+      expect(categoryNames(layout)).not.toContain('Screws');
+      expect(layout.name).toBe('Renamed');
     });
 
     it('saves the new name with an edit that was made before the tab read the list', async () => {
@@ -306,13 +314,16 @@ describe('catching up to another tab that saved the open layout', () => {
       expect(layout.name).toBe('Renamed again');
     });
 
-    it('keeps an unsaved name of this tab', async () => {
+    it('keeps an unsaved name of this tab, and its undo goes back to the new name', async () => {
       const tab = await openStored();
       layoutCommands.setName('Mine');
       await otherTabRenames(tab, 'Renamed');
 
       expect(await queueCatchUp()).toBe('adopted');
       expect(useLayoutStore.getState().layout.name).toBe('Mine');
+
+      useHistoryStore.getState().undo();
+      expect(useLayoutStore.getState().layout.name).toBe('Renamed');
     });
 
     it('still writes the document when the list has the unsaved name already', async () => {
