@@ -4634,6 +4634,7 @@
   "layoutExport.itemsFailed_other": "{count} gekoppelde ontwerpen konden niet worden geëxporteerd en zijn uit het archief weggelaten.",
   "layoutExport.binsCrashed": "Niet in de ZIP, omdat de 3D-engine is gecrasht: {names}.",
   "layoutExport.moreDesigns": "+{count} meer",
+  "layoutExport.meshFault": "De vorm van deze ontwerpen heeft een fout, dus hun bestanden kunnen verkeerd printen: {names}. Pas de ontwerpen aan, of download de ZIP toch: een slicer kan een kleine opening herstellen.",
   "layoutExport.nothingCrashed": "Er kon niets worden geëxporteerd, omdat de 3D-engine is gecrasht.",
   "layoutExport.progress.baseplate": "Basisplaat exporteren ({current}/{total})",
   "layoutExport.progress.bins": "Bins exporteren ({current}/{total})",

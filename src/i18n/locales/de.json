@@ -4634,6 +4634,7 @@
   "layoutExport.itemsFailed_other": "{count} verknüpfte Designs konnten nicht exportiert werden und fehlen im Archiv.",
   "layoutExport.binsCrashed": "Nicht in der ZIP-Datei, weil die 3D-Engine abgestürzt ist: {names}.",
   "layoutExport.moreDesigns": "+{count} mehr",
+  "layoutExport.meshFault": "Die Form dieser Designs hat einen Fehler, daher können ihre Dateien falsch gedruckt werden: {names}. Ändere die Designs oder lade die ZIP-Datei trotzdem herunter: Ein Slicer kann eine kleine Lücke reparieren.",
   "layoutExport.nothingCrashed": "Es konnte nichts exportiert werden, weil die 3D-Engine abgestürzt ist.",
   "layoutExport.progress.baseplate": "Grundplatte wird exportiert ({current}/{total})",
   "layoutExport.progress.bins": "Bins werden exportiert ({current}/{total})",

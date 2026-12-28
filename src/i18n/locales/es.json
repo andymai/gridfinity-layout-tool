@@ -4634,6 +4634,7 @@
   "layoutExport.itemsFailed_other": "{count} diseños vinculados no se pudieron exportar y quedaron fuera del archivo.",
   "layoutExport.binsCrashed": "Fuera del ZIP porque el motor 3D falló: {names}.",
   "layoutExport.moreDesigns": "+{count} más",
+  "layoutExport.meshFault": "La forma de estos diseños tiene un fallo, así que sus archivos pueden imprimirse mal: {names}. Cambia los diseños o descarga el ZIP de todos modos: un laminador puede reparar un hueco pequeño.",
   "layoutExport.nothingCrashed": "No se pudo exportar nada porque el motor 3D falló.",
   "layoutExport.progress.baseplate": "Exportando placa base ({current}/{total})",
   "layoutExport.progress.bins": "Exportando bins ({current}/{total})",

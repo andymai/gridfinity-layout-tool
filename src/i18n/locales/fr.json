@@ -4634,6 +4634,7 @@
   "layoutExport.itemsFailed_other": "{count} modèles liés n'ont pas pu être exportés et ont été exclus de l'archive.",
   "layoutExport.binsCrashed": "Non inclus dans le ZIP, car le moteur 3D a planté : {names}.",
   "layoutExport.moreDesigns": "+{count} de plus",
+  "layoutExport.meshFault": "La forme de ces modèles a un défaut, leurs fichiers peuvent donc mal s'imprimer : {names}. Modifiez les modèles, ou téléchargez quand même le ZIP : un slicer peut réparer un petit trou.",
   "layoutExport.nothingCrashed": "Rien n'a pu être exporté, car le moteur 3D a planté.",
   "layoutExport.progress.baseplate": "Exportation de la plaque de base ({current}/{total})",
   "layoutExport.progress.bins": "Exportation des bacs ({current}/{total})",

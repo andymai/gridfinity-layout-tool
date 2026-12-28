@@ -630,6 +630,8 @@ const en: Record<string, string> = {
     '{count} holder designs failed to export and were left out of the archive.',
   'layoutExport.binsCrashed': 'Left out of the ZIP because the 3D engine crashed: {names}.',
   'layoutExport.moreDesigns': '+{count} more',
+  'layoutExport.meshFault':
+    'The shape of these designs has a fault, so their files can print wrong: {names}. Change the designs, or download the ZIP anyway: a slicer can repair a small gap.',
   'layoutExport.nothingCrashed': 'Nothing could be exported because the 3D engine crashed.',
   'layoutExport.baseplateOnly': 'Exported the baseplate only — no bin designs could be loaded.',
   'layoutExport.baseplateOnlyFailed': 'Exported the baseplate only.',

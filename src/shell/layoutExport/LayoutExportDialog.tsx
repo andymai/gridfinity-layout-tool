@@ -15,6 +15,7 @@ import {
   recordExport,
   recordExportAndShouldPromptSupport,
 } from '@/shared/components/ExportDialog';
+import { Alert, Button } from '@/design-system';
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
 import { getLinkedBins } from '@/features/design-linking';
 import { trackExportOpened } from '@/shared/analytics/posthog';
@@ -36,7 +37,7 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
   const { bins, layoutName } = useLayoutStore(
     useShallow((s) => ({ bins: s.layout.bins, layoutName: s.layout.name }))
   );
-  const { isExporting, exportProgress, exportLayout } = useLayoutExport();
+  const { isExporting, exportProgress, faultyDesigns, exportLayout } = useLayoutExport();
   const { isCreating, canCreate, createMissing } = useMissingDesigns(open);
 
   // The window mounts as it opens, so the format of Ask AI's card holds from the first render.
@@ -77,20 +78,23 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
     onClose();
   }, [onClose]);
 
-  const handleDownload = useCallback(async () => {
-    const fileName = `${zipBaseName}.zip`;
-    const outcome = await exportLayout(format, zipBaseName, config);
-    if (outcome === 'failed') return;
-    // The hook has already toasted the result.
-    if (outcome === 'binsLeftOut') {
-      // The success view would hide that bins are missing.
-      recordExport();
-    } else if (recordExportAndShouldPromptSupport()) {
-      setExportedFileName(fileName);
-      return;
-    }
-    closeDialog();
-  }, [exportLayout, format, zipBaseName, config, closeDialog]);
+  const download = useCallback(
+    async (acceptFaults: boolean) => {
+      const fileName = `${zipBaseName}.zip`;
+      const outcome = await exportLayout(format, zipBaseName, config, acceptFaults);
+      if (outcome === 'failed' || outcome === 'meshFault') return;
+      // The hook has already toasted the result.
+      if (outcome === 'binsLeftOut') {
+        // The success view would hide that bins are missing.
+        recordExport();
+      } else if (recordExportAndShouldPromptSupport()) {
+        setExportedFileName(fileName);
+        return;
+      }
+      closeDialog();
+    },
+    [exportLayout, format, zipBaseName, config, closeDialog]
+  );
 
   // Don't let the dialog close mid-export — the work would finish and download
   // a file the user appeared to cancel.
@@ -120,13 +124,27 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
       displayExtension=".zip"
       canExport={linkedCount > 0 && !isBusy}
       isExporting={isExporting}
-      onDownload={handleDownload}
+      onDownload={() => download(false)}
       downloadLabel={t('layoutExport.download')}
       exportProgress={exportProgress}
       sectionTitle={t('layoutExport.title')}
       sectionDescription={t('layoutExport.description')}
       extras={
         <div className="mb-4 space-y-3">
+          {faultyDesigns !== null && (
+            <Alert role="alert" intent="warning" size="md">
+              <p>{t('layoutExport.meshFault', { names: faultyDesigns })}</p>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mt-2"
+                onClick={() => void download(true)}
+                disabled={isBusy}
+              >
+                {t('export.downloadAnyway')}
+              </Button>
+            </Alert>
+          )}
           <AppSplitModeControl />
           {format === '3mf' && <SplitLipColorOption />}
           {platedDesigns > 1 && <LabelSheetsOption />}

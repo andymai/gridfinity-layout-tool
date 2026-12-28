@@ -38,11 +38,13 @@ vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
   trackExportOpened,
 }));
 
-const exportLayout = vi.fn<() => Promise<LayoutExportOutcome>>();
+const exportLayout = vi.fn<(...args: unknown[]) => Promise<LayoutExportOutcome>>();
+const faultyDesigns = vi.hoisted(() => ({ current: null as string | null }));
 vi.mock('./useLayoutExport', () => ({
   useLayoutExport: () => ({
     isExporting: false,
     exportProgress: null,
+    faultyDesigns: faultyDesigns.current,
     exportLayout,
   }),
 }));
@@ -346,6 +348,25 @@ describe('LayoutExportDialog', () => {
       expect(recordExport).not.toHaveBeenCalled();
       expect(onClose).not.toHaveBeenCalled();
     });
+  });
+
+  it('warns of a mesh fault, stays open, and accepts it only on Download anyway', async () => {
+    faultyDesigns.current = 'Box, Tray';
+    exportLayout.mockResolvedValue('meshFault');
+    const onClose = vi.fn();
+    render(<LayoutExportDialog open onClose={onClose} />);
+    render(lastProps().extras as ReactElement);
+    faultyDesigns.current = null;
+    expect(screen.getByText(/has a fault.*: Box, Tray\. /)).toBeInTheDocument();
+
+    const clickDownload = lastProps().onDownload as (event: unknown) => Promise<void>;
+    await act(() => clickDownload({ type: 'click' }));
+    expect(exportLayout.mock.lastCall?.[3]).toBe(false);
+
+    await act(async () => screen.getByRole('button', { name: 'Download anyway' }).click());
+    expect(exportLayout.mock.lastCall?.[3]).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(shouldPromptSupport).not.toHaveBeenCalled();
   });
 
   describe('label sheets option', () => {

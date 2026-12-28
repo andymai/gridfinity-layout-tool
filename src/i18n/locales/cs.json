@@ -4750,6 +4750,7 @@
   "layoutExport.itemsFailed_other": "{count} propojených designů se nepodařilo exportovat a byly z archivu vynechány.",
   "layoutExport.binsCrashed": "V ZIPu chybí, protože 3D engine selhal: {names}.",
   "layoutExport.moreDesigns": "+{count} dalších",
+  "layoutExport.meshFault": "Tvar těchto návrhů má vadu, takže se jejich soubory mohou vytisknout špatně: {names}. Upravte návrhy, nebo ZIP přesto stáhněte: slicer dokáže opravit malou mezeru.",
   "layoutExport.nothingCrashed": "Nic se neexportovalo, protože 3D engine selhal.",
   "layoutExport.progress.baseplate": "Exportuji základní desku ({current}/{total})",
   "layoutExport.progress.bins": "Exportuji biny ({current}/{total})",

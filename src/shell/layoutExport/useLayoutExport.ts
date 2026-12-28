@@ -13,6 +13,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import { useToastStore } from '@/core/store/toast';
 import { isOk } from '@/core/result';
+import type { Layout } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { trackEvent, trackToolConverted } from '@/shared/analytics/posthog';
 import { getErrorMessage } from '@/shared/utils/errors';
@@ -26,7 +27,7 @@ import { loadDesign } from '@/features/bin-designer';
 import { getLinkedDesignIds } from '@/features/design-linking';
 import type { LoadedDesign } from './planLayoutBinExport';
 import { exportLayoutFiles } from './exportLayoutFiles';
-import type { CrashedDesign, LayoutExportPhase } from './exportLayoutFiles';
+import type { FailedDesign, LayoutExportPhase } from './exportLayoutFiles';
 
 const PROGRESS_KEYS: Record<LayoutExportPhase, string> = {
   bins: 'layoutExport.progress.bins',
@@ -36,17 +37,23 @@ const PROGRESS_KEYS: Record<LayoutExportPhase, string> = {
 
 type Progress = { current: number; total: number; label?: string } | null;
 
-/** `binsLeftOut`: the ZIP downloaded without the bins that the engine crashed on. */
-export type LayoutExportOutcome = 'failed' | 'delivered' | 'binsLeftOut';
+/**
+ * `binsLeftOut`: the ZIP downloaded without the bins that the engine crashed on.
+ * `meshFault`: no ZIP downloaded, because the mesh of a bin has a fault.
+ */
+export type LayoutExportOutcome = 'failed' | 'delivered' | 'binsLeftOut' | 'meshFault';
 
 interface UseLayoutExportReturn {
   readonly isExporting: boolean;
   readonly exportProgress: Progress;
+  /** The names of the designs with a fault that held back the ZIP of this layout. */
+  readonly faultyDesigns: string | null;
   /** Export the active layout's linked bins + baseplate as a ZIP named `${zipBaseName}.zip`. */
   readonly exportLayout: (
     format: ExportFileFormat,
     zipBaseName: string,
-    fileNameConfig: ExportFileNameConfig
+    fileNameConfig: ExportFileNameConfig,
+    acceptFaults?: boolean
   ) => Promise<LayoutExportOutcome>;
 }
 
@@ -57,10 +64,7 @@ const LEFT_OUT_TOAST_KEY = 'layout-export-left-out';
 const MAX_CRASHED_NAMES = 5;
 
 /** Each name, with its size when another design of the layout has the same name. */
-function crashedNames(
-  designs: readonly CrashedDesign[],
-  loaded: readonly LoadedDesign[]
-): string[] {
+function designNames(designs: readonly FailedDesign[], loaded: readonly LoadedDesign[]): string[] {
   return designs.map(({ designName, widthUnits, depthUnits, heightUnits }) =>
     loaded.filter(({ design }) => design?.name === designName).length > 1
       ? `${designName} (${widthUnits}×${depthUnits}×${heightUnits})`
@@ -72,12 +76,15 @@ export function useLayoutExport(): UseLayoutExportReturn {
   const t = useTranslation();
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState<Progress>(null);
+  const currentLayout = useLayoutStore((s) => s.layout);
+  const [fault, setFault] = useState<{ layout: Layout; names: string } | null>(null);
 
   const exportLayout = useCallback(
     async (
       format: ExportFileFormat,
       zipBaseName: string,
-      fileNameConfig: ExportFileNameConfig
+      fileNameConfig: ExportFileNameConfig,
+      acceptFaults = false
     ): Promise<LayoutExportOutcome> => {
       primeExportFolder();
       const { toasts, removeToast } = useToastStore.getState();
@@ -96,6 +103,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
 
       setIsExporting(true);
       setExportProgress(null);
+      setFault(null);
 
       let bridge;
       try {
@@ -132,6 +140,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
           format,
           zipBaseName,
           fileNameConfig,
+          stopAtFault: !acceptFaults,
           bridge,
           pool,
           resolveMeshAsset,
@@ -147,6 +156,10 @@ export function useLayoutExport(): UseLayoutExportReturn {
             ),
         });
 
+        if (result.kind === 'meshFault') {
+          setFault({ layout, names: designNames(result.designs, loaded).join(', ') });
+          return 'meshFault';
+        }
         const addToast = useToastStore.getState().addToast;
         if (result.kind === 'nothing' && result.engineCrashed) {
           addToast(t('layoutExport.nothingCrashed'), 'error');
@@ -163,7 +176,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
         }
         const binsLeftOut = result.crashedDesigns.length > 0;
         if (binsLeftOut) {
-          const names = crashedNames(result.crashedDesigns, loaded);
+          const names = designNames(result.crashedDesigns, loaded);
           const more = names.length - MAX_CRASHED_NAMES;
           const shown = names.slice(0, MAX_CRASHED_NAMES);
           if (more > 0) shown.push(t('layoutExport.moreDesigns', { count: more }));
@@ -217,5 +230,6 @@ export function useLayoutExport(): UseLayoutExportReturn {
     [t]
   );
 
-  return { isExporting, exportProgress, exportLayout };
+  const faultyDesigns = fault?.layout === currentLayout ? fault.names : null;
+  return { isExporting, exportProgress, faultyDesigns, exportLayout };
 }
