@@ -2,7 +2,7 @@ import { PAYLOAD_KEY } from './payloadKey';
 import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
 import { cancelClaims, inFlightByUser } from './claimRuns';
-import { enqueueUnlessNewer } from './outbox';
+import { enqueueUnlessNewer, getAll } from '@/core/sync/outbox';
 import { GATED_KINDS, UNGATED_PULL_ORDER, isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
@@ -226,7 +226,16 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
 
   let pulled = 0;
   let pushed = 0;
+  let deletes: WaitingDeletes = {};
+  try {
+    deletes = await waitingDeletes();
+  } catch (error: unknown) {
+    // Any item that is not here can be one whose delete waits.
+    for (const kind of kinds) if (!unread.has(kind)) unread.set(kind, error);
+  }
+  guard.check();
   const gaps = openGaps(manifest.baseplates);
+  for (const id of deletes.baseplates ?? []) gaps.missingBaseplates.delete(id);
   pullState.missingBaseplates = gaps.missingBaseplates;
   noteServedKinds(manifest);
   for (const kind of kinds) {
@@ -245,6 +254,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       kind,
       { items: local[kind], listedAt },
       manifest[kind] ?? {},
+      deletes[kind] ?? new Set(),
       guard,
       gaps
     );
@@ -269,6 +279,16 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
   };
 }
 
+type WaitingDeletes = Partial<Record<SyncKind, Set<string>>>;
+
+async function waitingDeletes(): Promise<WaitingDeletes> {
+  const byKind: WaitingDeletes = {};
+  for (const entry of await getAll()) {
+    if (entry.op === 'delete') (byKind[entry.kind] ??= new Set()).add(entry.id);
+  }
+  return byKind;
+}
+
 function envelopePayload(kind: SyncKind, fetched: ItemFetchResponse): unknown {
   return fetched.envelope[PAYLOAD_KEY[kind]];
 }
@@ -287,6 +307,7 @@ async function mergeKind(
   kind: SyncKind,
   local: { items: SyncableItem[]; listedAt: number },
   remote: Record<string, IndexEntry>,
+  deleting: ReadonlySet<string>,
   guard: ClaimGuard,
   gaps: Gaps
 ): Promise<MergeCounts> {
@@ -395,7 +416,8 @@ async function mergeKind(
     }
 
     if (!localItem || localItem.modifiedAt < entry.modifiedAt) {
-      await pull(id, () => download(id, entry.modifiedAt));
+      // The local list can be older than a delete from another tab.
+      if (!deleting.has(id)) await pull(id, () => download(id, entry.modifiedAt));
       continue;
     }
 
@@ -403,7 +425,9 @@ async function mergeKind(
     if (localItem.modifiedAt > entry.modifiedAt) await push(localItem);
   }
 
-  const accountHasOthers = Object.values(remote).some((entry) => entry.deletedAt === undefined);
+  const accountHasOthers = Object.entries(remote).some(
+    ([id, entry]) => entry.deletedAt === undefined && !deleting.has(id)
+  );
   for (const item of local.items) {
     // hasOwn (not `in`) so an id like "constructor" or "toString" can't
     // be falsely treated as present via Object.prototype.

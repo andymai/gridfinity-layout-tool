@@ -29,6 +29,8 @@ const fetchMock = vi.fn();
 const enqueueMock = vi.fn();
 const clearOutboxMock = vi.fn();
 const listedAts: number[] = [];
+const outboxEntries: { list: { kind: string; id: string; op: string }[] } = { list: [] };
+const outboxReadError: { current: Error | null } = { current: null };
 
 vi.mock('./apiFetch', () => ({
   apiFetch: (url: string, init?: RequestInit) => fetchMock(url, init),
@@ -40,6 +42,10 @@ vi.mock('./outbox', () => ({
     return enqueueMock(input);
   },
   clearAll: () => clearOutboxMock(),
+  getAll: async () => {
+    if (outboxReadError.current) throw outboxReadError.current;
+    return outboxEntries.list;
+  },
 }));
 
 interface MockAdapter extends SyncAdapter {
@@ -1084,6 +1090,126 @@ describe('runClaim — an item that this device cannot store', () => {
 
     expect((await runClaim(ctx())).status).toBe('error');
     expect([...versions.items.keys()]).toEqual(['good-1', 'good-2']);
+  });
+});
+
+describe('runClaim — a delete that waits in the outbox', () => {
+  afterEach(() => {
+    outboxEntries.list = [];
+    outboxReadError.current = null;
+    resetPullState();
+  });
+
+  it.each(['layouts', 'folders'] as const)('does not bring the item back (%s)', async (kind) => {
+    outboxEntries.list = [{ kind, id: 'deleted-1', op: 'delete' }];
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        [kind]: { 'deleted-1': { modifiedAt: 500, sizeBytes: 10 } },
+        indexUpdatedAt: 500,
+      })
+    );
+    fetchMock.mockResolvedValueOnce(
+      envelopeResponse({ layout: {}, folder: { name: 'Study' }, modifiedAt: 500, schemaVersion: 2 })
+    );
+
+    const result = await runClaim(ctx());
+
+    expect(result.status).toBe('merged');
+    expect(adapters[kind].applyRemote).not.toHaveBeenCalled();
+  });
+
+  it('queues no save for an item that is here while its delete waits', async () => {
+    layouts.items.set('deleted-1', { id: 'deleted-1', payload: {}, modifiedAt: 500 });
+    outboxEntries.list = [{ kind: 'layouts', id: 'deleted-1', op: 'delete' }];
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        layouts: { 'deleted-1': { modifiedAt: 500, sizeBytes: 10 } },
+        indexUpdatedAt: 500,
+      })
+    );
+
+    expect((await runClaim(ctx())).status).toBe('merged');
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
+  it('brings no newer copy of an item that another tab deleted after the local list', async () => {
+    layouts.items.set('deleted-1', { id: 'deleted-1', payload: {}, modifiedAt: 500 });
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url !== '/api/sync/manifest') return envelopeResponse({ layout: {}, modifiedAt: 900 });
+      outboxEntries.list = [{ kind: 'layouts', id: 'deleted-1', op: 'delete' }];
+      return manifestResponse({
+        layouts: { 'deleted-1': { modifiedAt: 900, sizeBytes: 10 } },
+        indexUpdatedAt: 900,
+      });
+    });
+
+    expect((await runClaim(ctx())).status).toBe('merged');
+    expect(layouts.applyRemote).not.toHaveBeenCalled();
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
+  it('brings a newer copy of an item whose save waits', async () => {
+    layouts.items.set('saved-1', { id: 'saved-1', payload: {}, modifiedAt: 500 });
+    outboxEntries.list = [{ kind: 'layouts', id: 'saved-1', op: 'put' }];
+    fetchMock.mockImplementation(async (url: string) =>
+      url === '/api/sync/manifest'
+        ? manifestResponse({
+            layouts: { 'saved-1': { modifiedAt: 900, sizeBytes: 10 } },
+            indexUpdatedAt: 900,
+          })
+        : envelopeResponse({ layout: {}, modifiedAt: 900 })
+    );
+
+    await runClaim(ctx());
+
+    expect(layouts.items.get('saved-1')?.modifiedAt).toBe(900);
+  });
+
+  it('sends an untouched layout when the only one in the account waits to be deleted', async () => {
+    layouts.items.set('blank', { id: 'blank', payload: 'untouched', modifiedAt: 1000 });
+    layouts.isUntouched = (item) => item.payload === 'untouched';
+    outboxEntries.list = [{ kind: 'layouts', id: 'deleted-1', op: 'delete' }];
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        layouts: { 'deleted-1': { modifiedAt: 500, sizeBytes: 10 } },
+        indexUpdatedAt: 500,
+      })
+    );
+
+    await runClaim(ctx());
+
+    expect(enqueueMock).toHaveBeenCalledTimes(1);
+    expect(enqueueMock).toHaveBeenCalledWith(expect.objectContaining({ id: 'blank', op: 'put' }));
+  });
+
+  it('brings a layout that names a baseplate whose delete waits', async () => {
+    outboxEntries.list = [{ kind: 'baseplates', id: 'bp-1', op: 'delete' }];
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/sync/manifest') {
+        return manifestResponse({
+          baseplates: { 'bp-1': { modifiedAt: 500, sizeBytes: 10 } },
+          layouts: { 'lay-1': { modifiedAt: 500, sizeBytes: 10 } },
+          indexUpdatedAt: 500,
+        });
+      }
+      return envelopeResponse({ layout: { activeBaseplateId: 'bp-1' }, modifiedAt: 500 });
+    });
+
+    expect((await runClaim(ctx())).status).toBe('merged');
+    expect(baseplates.applyRemote).not.toHaveBeenCalled();
+    expect([...layouts.items.keys()]).toEqual(['lay-1']);
+    expect(pullState.waitingLayouts.size).toBe(0);
+  });
+
+  it('brings nothing and leaves each kind to a later pull while the outbox cannot be read', async () => {
+    outboxReadError.current = new Error('no database');
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({ layouts: { a: { modifiedAt: 500, sizeBytes: 10 } }, indexUpdatedAt: 500 })
+    );
+
+    expect((await runClaim(ctx())).status).toBe('error');
+    expect(layouts.applyRemote).not.toHaveBeenCalled();
+    expect(pullState.unqueued.has('layouts')).toBe(true);
   });
 });
 
