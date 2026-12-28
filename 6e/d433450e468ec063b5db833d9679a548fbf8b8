@@ -1,32 +1,32 @@
-api/lib/mcp/editTools.test.ts
-  s_bc85724adbd064::t_fda0add848e0f0 233-235
-  s_bc85724adbd064::t_1835d10e46b441 6,9,45-49,119-120,128,142-144,146-148,259,269,571-640,650-657
-  s_bc85724adbd064::t_c9ff9e63d50e0c 658-659
-  s_bc85724adbd064::t_a908723d7ad5a7 114-115,145,641-649
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_fda0add848e0f0 80
+  s_bc85724adbd064::t_5ee3567662ffa7 22-23,164
 src/agent/server.ts
+  s_bcf8548eff3923::t_376472c94d57e8 40
   s_bc85724adbd064::t_5ee3567662ffa7 41,172-173
-  s_bcf8548eff3923::t_08c456e1bf3e57 40
+api/lib/mcp/editTools.integration.test.ts
+  s_bc85724adbd064::t_1835d10e46b441 51-52,78,83,160-161,695-752
+  s_bc85724adbd064::t_fac6698eeb8720 753-754
+api/lib/mcp/door.ts
+  s_bc85724adbd064::t_5ee3567662ffa7 50
 api/lib/mcp/accountInstructions.ts
   s_bc85724adbd064::t_5ee3567662ffa7 21
 api/lib/mcp/editTools.ts
-  s_bc85724adbd064::t_7003f1a9ee5f8b 315-317
   s_bc85724adbd064::t_5ee3567662ffa7 6,13-14,25,31,39,94-95,252-263,272-297,303-314
   s_bc85724adbd064::t_a908723d7ad5a7 27,264-271
-  s_bc85724adbd064::t_fda0add848e0f0 7
+  s_bc85724adbd064::t_3519e1b5a1ae0c 315-317
   s_bc85724adbd064::t_1835d10e46b441 298-302
-  s_bc85724adbd064::t_8e8198a27b6067 318
+  s_bc85724adbd064::t_fda0add848e0f0 7
+  s_bc85724adbd064::t_2554e66c2c3ff5 318
+api/lib/mcp/editTools.test.ts
+  s_bc85724adbd064::t_915ed6abf64447 658-659
+  s_bc85724adbd064::t_1835d10e46b441 6,9,45-49,119-120,128,142-144,146-148,259,269,571-640,650-657
+  s_bc85724adbd064::t_fda0add848e0f0 233-235
+  s_bc85724adbd064::t_a908723d7ad5a7 114-115,145,641-649
 src/agent/contract/edits.ts
   s_bc85724adbd064::t_1835d10e46b441 44-46
   s_bc85724adbd064::t_5ee3567662ffa7 2,36-43,47-56
-  s_bc85724adbd064::t_355c0d20a728d5 57
-api/lib/mcp/editTools.integration.test.ts
-  s_bc85724adbd064::t_6bc4ba071967ae 753-754
-  s_bc85724adbd064::t_1835d10e46b441 51-52,78,83,160-161,695-752
-api/lib/agent/index.ts
-  s_bc85724adbd064::t_5ee3567662ffa7 22-23,164
-  s_bc85724adbd064::t_fda0add848e0f0 80
-api/lib/mcp/door.ts
-  s_bc85724adbd064::t_5ee3567662ffa7 50
+  s_bc85724adbd064::t_0690c70360f4d3 57
 ---
 {
   "schema_version": "authorship/3.0.0",
