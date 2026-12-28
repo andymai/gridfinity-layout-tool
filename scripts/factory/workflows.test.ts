@@ -523,6 +523,12 @@ describe('the review before the PR opens', () => {
   it('gives the reviewer only tools that read', () => {
     expect(head.tools?.split(', ').sort()).toEqual(['Glob', 'Grep', 'Read']);
   });
+
+  it('stops a reviewer that never ends, and does not start it again', () => {
+    expect(Number(head.maxTurns)).toBeGreaterThan(0);
+    expect(prompt).toContain('do not continue one with SendMessage');
+    expect(prompt).toContain('stopped at its turn limit, go on without a review');
+  });
 });
 
 describe("the agent's allow list", () => {
