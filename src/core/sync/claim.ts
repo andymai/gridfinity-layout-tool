@@ -167,8 +167,9 @@ function listenAs(ctx: ClaimContext): void {
  * until it can, while the pulls wait for this claim: after a restart, the next
  * page would ask the person again and could meet the same error.
  */
-async function dropDeletesOfEarlierAccount(guard: ClaimGuard): Promise<void> {
-  for (;;) {
+async function dropDeletesOfEarlierAccount(userId: string, guard: ClaimGuard): Promise<void> {
+  // Another tab can take the device over meanwhile, and what waits is then of this account.
+  while (isOfAnotherAccount(userId)) {
     try {
       return await guard.write(discardDeletes);
     } catch (error: unknown) {
@@ -240,7 +241,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       return { status: 'discarded' };
     }
   }
-  if (isOfAnotherAccount(ctx.userId)) await dropDeletesOfEarlierAccount(guard);
+  await dropDeletesOfEarlierAccount(ctx.userId, guard);
   guard.check();
   listenAs(ctx);
 

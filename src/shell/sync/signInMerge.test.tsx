@@ -290,6 +290,19 @@ describe('another account signs in', () => {
     }
   );
 
+  it('gets a delete that is made after the answer, while its merge runs', async () => {
+    const manifest = hold('manifest');
+    openPage('ben');
+    await choose(ADD);
+    await manifest.asked();
+    expectOk(await deleteDesign(TRAY));
+    manifest.answer();
+
+    await synced();
+    expect(deletes()).toEqual([`ben DELETE designs/${TRAY}`]);
+    expect(has('ann')).toBe(true);
+  });
+
   it('uploads mesh files, also when the merge before it ends late', async () => {
     const manifest = hold('manifest');
     openPage('ann');
@@ -324,6 +337,17 @@ describe('a sign-out while the sign-in merge runs', () => {
     await signInHere('ann');
     await synced();
     expect(has('ann')).toBe(false);
+  });
+
+  it('queues no delete that comes after it', async () => {
+    const manifest = hold('manifest');
+    openPage('ann');
+    await manifest.asked();
+    expect(await signOut('keep')).toEqual({ status: 'kept' });
+    expectOk(await deleteDesign(TRAY));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(await waiting()).toEqual([]);
   });
 
   it('leaves nothing to send when it removes the data', async () => {

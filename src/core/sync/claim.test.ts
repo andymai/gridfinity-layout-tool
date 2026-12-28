@@ -894,6 +894,22 @@ describe('runClaim — the changes that wait', () => {
     expect(listenMock).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves the deletes that wait when another tab took the device over between two tries', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    discardDeletesMock.mockRejectedValueOnce(new Error('no database'));
+    fetchMock.mockResolvedValueOnce(manifestResponse({ layouts: {}, indexUpdatedAt: 0 }));
+
+    const claim = runClaim(ctx());
+    await vi.advanceTimersByTimeAsync(1_000);
+    localStorage.setItem('gflt-last-signed-in-user', 'user-1');
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect((await claim).status).toBe('merged');
+    expect(discardDeletesMock).toHaveBeenCalledTimes(1);
+  });
+
   it('stops the tries when the person signs out', async () => {
     vi.useFakeTimers();
     onTestFinished(() => {
