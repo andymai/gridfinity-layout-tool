@@ -1,0 +1,19 @@
+src/features/bin-designer/utils/compartmentSizePlan.test.ts
+  s_1c7c1647a75cf4::t_e8904fd7640c8a 215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3d8dfea117c6b983ad4dd6f4ae2964e63164757c",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
