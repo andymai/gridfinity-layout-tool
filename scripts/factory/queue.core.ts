@@ -17,6 +17,12 @@ export const LABEL = {
   report: 'factory:report',
 } as const;
 
+/**
+ * Marks an item whose run left no result and started again by itself, which happens one time.
+ * It is not a state: an item with only this label is free.
+ */
+export const RESTARTED = 'factory:restarted';
+
 const STATE_LABELS: ReadonlySet<string> = new Set(Object.values(LABEL));
 
 export const hasFactoryLabel = (labels: readonly string[]): boolean =>
@@ -267,11 +273,11 @@ export function resumeLabel(item: IssueSummary, config: FactoryConfig): string |
   return isTrustedAuthor(item.author, config) ? LABEL.queued : null;
 }
 
-/** A round that ended in a wait did no work. The times are in order, as GitHub lists them. */
-export const workedRounds = (started: readonly string[], waited: readonly string[]): string[] =>
+/** A round that ended in a wait or left no result did no work. The times are in order, as GitHub lists them. */
+export const workedRounds = (started: readonly string[], lost: readonly string[]): string[] =>
   started.filter((at, i) => {
     const next = started.at(i + 1);
-    return !waited.some((w) => w >= at && (next === undefined || w < next));
+    return !lost.some((w) => w >= at && (next === undefined || w < next));
   });
 
 /** Only a person can update factory/runner, so a task that waits for it says so. */

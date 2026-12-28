@@ -15,6 +15,7 @@ import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'no
 import { join } from 'node:path';
 import {
   LABEL,
+  RESTARTED,
   buildBrief,
   hasMaintainerReplyAfter,
   isAwaitingReply,
@@ -89,6 +90,7 @@ import {
   closeIssue,
   env,
   fetchDetail,
+  fetchLabels,
   fetchPull,
   countRounds,
   createPull,
@@ -399,6 +401,8 @@ function startFixRound(config: FactoryConfig, taken: ReadonlySet<number>): numbe
       note(`#${pr.number} is not an open agent PR, so its fix round is dropped.`);
       continue;
     }
+    // A label that is still there gives no new event, and countRounds reads the events.
+    if (item.labels.includes(LABEL.fixing)) removeLabel(item.number, LABEL.fixing);
     swapLabel(pr.number, LABEL.fix, LABEL.fixing);
     try {
       startWorker(issue, pr);
@@ -832,13 +836,41 @@ type FixOutcome =
   | { readonly status: 'pushed'; readonly sha: string }
   | { readonly status: 'handoff'; readonly reason: string };
 
-function pushFix(dir: string, result: AgentResult | null): FixOutcome {
-  if (result === null) {
-    return {
-      status: 'handoff',
-      reason: `The fix round ended with status \`${process.env.WORK_RESULT ?? 'unknown'}\` and wrote no valid result.`,
-    };
-  }
+const noResult = (what: string): string =>
+  `${what} ended with status \`${process.env.WORK_RESULT ?? 'unknown'}\` and wrote no valid result.`;
+
+/** GitHub also cancels a job at its time limit, so a run that ended there does not start again either. */
+const mayRestart = (labels: readonly string[]): boolean =>
+  process.env.WORK_RESULT !== 'cancelled' && !labels.includes(RESTARTED);
+
+/** One request sets both labels, so no item goes back to its queue without the mark that stops the next one. */
+function startAgain(item: number, reason: string, from: string, to: string): void {
+  addLabels(item, [to, RESTARTED]);
+  removeLabel(item, from);
+  postComment(
+    item,
+    `${reason} I start again by myself. If this happens again, I stop and ask you.\n\nRun log: ${runUrl()}`
+  );
+  note(`#${item} starts again: ${reason}`);
+}
+
+const KEPT = 'For 7 days, the commits are in the `factory-work` artifact of the run.';
+
+/** A person takes a PR over with `factory:handoff`, or by removing `factory:fixing`. */
+const isTakenOver = (task: IssueDetail, onPull: readonly string[]): boolean =>
+  task.state !== 'open' ||
+  task.labels.includes(LABEL.optOut) ||
+  onPull.includes(LABEL.handoff) ||
+  !onPull.includes(LABEL.fixing);
+
+function pushFix(
+  issue: number,
+  pr: number,
+  dir: string,
+  result: AgentResult | null,
+  config: FactoryConfig
+): FixOutcome {
+  if (result === null) return { status: 'handoff', reason: noResult('The fix round') };
   if (result.status === 'blocked') {
     return { status: 'handoff', reason: `The fix round needs an answer. ${result.question}` };
   }
@@ -860,21 +892,37 @@ function pushFix(dir: string, result: AgentResult | null): FixOutcome {
   const mergedMain = process.env.FACTORY_MERGED_MAIN === 'true' ? env('FACTORY_BASE_SHA') : null;
   const refused = refusal(start, branch, mergedMain);
   if (refused !== null) return { status: 'handoff', reason: refused };
+  if (isTakenOver(fetchDetail(issue, config), fetchLabels(pr))) {
+    return {
+      status: 'handoff',
+      reason: `The fix is ready, but I did not push it, because a person took this PR over, or its task is closed or needs a design. ${KEPT}`,
+    };
+  }
   git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
   return { status: 'pushed', sha: git(['rev-parse', branch]).trim() };
 }
 
-function publishFix(issue: number, pr: number, dir: string, config: FactoryConfig): void {
-  const target = fixTarget(issue, pr);
+function publishFix(task: IssueDetail, pr: number, dir: string, config: FactoryConfig): void {
+  const target = fixTarget(task.number, pr);
   const notes = readIfExists(join(dir, 'pr-body.md'))?.trim() || null;
+  const result = parseResult(readIfExists(join(dir, 'result.json')));
+  const mayStart =
+    !isTakenOver(task, target.labels) && mayRestart([...task.labels, ...target.labels]);
+  if (result === null && mayStart) {
+    startAgain(pr, noResult('The fix round'), LABEL.fixing, LABEL.fix);
+    return;
+  }
   let outcome: FixOutcome;
   try {
-    outcome = pushFix(dir, parseResult(readIfExists(join(dir, 'result.json'))));
+    outcome = pushFix(task.number, pr, dir, result, config);
   } catch (error) {
     process.stderr.write(
       `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
     );
-    outcome = { status: 'handoff', reason: 'The fix was ready, but the push failed.' };
+    outcome = {
+      status: 'handoff',
+      reason: `The fix was ready, but the push or a step before it failed. ${KEPT}`,
+    };
   }
 
   if (outcome.status === 'pushed') removeLabel(target.number, LABEL.fixing);
@@ -914,16 +962,18 @@ async function publish(issue: number, dir: string, config: FactoryConfig): Promi
     return;
   }
   if (fixPr() > 0) {
-    publishFix(issue, fixPr(), dir, config);
+    publishFix(detail, fixPr(), dir, config);
     return;
   }
 
   let outcome: Outcome;
   if (result === null) {
-    outcome = {
-      status: 'failed',
-      reason: `The worker job ended with status \`${process.env.WORK_RESULT ?? 'unknown'}\` and wrote no valid result.`,
-    };
+    const reason = noResult('The worker job');
+    if (isEligibleForWork(detail, config) && mayRestart(detail.labels)) {
+      startAgain(issue, reason, LABEL.running, LABEL.queued);
+      return;
+    }
+    outcome = { status: 'failed', reason };
   } else if (result.status === 'ready') {
     try {
       outcome = await openPullRequest(detail, dir, result, config);

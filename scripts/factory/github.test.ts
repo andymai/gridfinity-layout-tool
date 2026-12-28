@@ -50,11 +50,15 @@ describe('countRounds', () => {
     reply.mockReset();
   });
 
-  it('leaves out a round that ended in a wait', () => {
+  it('leaves out a round that ended in a wait or left no result', () => {
     vi.stubEnv('GITHUB_REPOSITORY', 'owner/repo');
     reply.mockImplementation((args) => {
-      const waiting = args.some((arg) => arg.includes('factory:waiting'));
-      const hours = waiting ? ['12'] : ['11', '13', '15'];
+      const asks = (label: string): boolean => args.some((arg) => arg.includes(label));
+      const hours = asks('factory:waiting')
+        ? ['12']
+        : asks('factory:restarted')
+          ? ['16']
+          : ['11', '13', '15', '17'];
       return hours.map((hour) => JSON.stringify(`2026-12-27T${hour}:00:00Z`)).join('\n');
     });
     expect(countRounds(7, 'factory:fixing')).toBe(2);

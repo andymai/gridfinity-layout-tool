@@ -10,6 +10,7 @@ import {
 import { errorFingerprint, intakeSource } from './intake.core.ts';
 import {
   LABEL,
+  RESTARTED,
   parseDependsOn,
   workedRounds,
   type FactoryConfig,
@@ -156,7 +157,10 @@ export function labeledTimes(issue: number, label: string): string[] {
 }
 
 export const roundTimes = (item: number, label: string): string[] =>
-  workedRounds(labeledTimes(item, label), labeledTimes(item, LABEL.waiting));
+  workedRounds(labeledTimes(item, label), [
+    ...labeledTimes(item, LABEL.waiting),
+    ...labeledTimes(item, RESTARTED),
+  ]);
 
 export const countRounds = (item: number, label: string): number => roundTimes(item, label).length;
 
