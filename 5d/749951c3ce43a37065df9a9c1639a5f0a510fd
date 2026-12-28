@@ -1,0 +1,19 @@
+src/i18n/locales/nb.json
+  s_8faf7eb14d9d7b::t_63835694c256c7 1504
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5d749951c3ce43a37065df9a9c1639a5f0a510fd",
+  "prompts": {},
+  "sessions": {
+    "s_8faf7eb14d9d7b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8a1037ca-eed1-411f-b357-a0bd00f45040",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
