@@ -1,5 +1,26 @@
 # Changelog
 
+## [4.607.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.606.4...gridfinity-layout-tool-v4.607.0) (2026-12-28)
+
+
+### Features
+
+* **factory:** report the share of PRs with no fix round by size ([#6796](https://github.com/andymai/gridfinity-layout-tool/issues/6796)) ([b891a8b](https://github.com/andymai/gridfinity-layout-tool/commit/b891a8bd74bbc81a87995029987d99f8045dac2f))
+* **factory:** review each change with a second Claude before its PR opens ([#6807](https://github.com/andymai/gridfinity-layout-tool/issues/6807)) ([7a6edc8](https://github.com/andymai/gridfinity-layout-tool/commit/7a6edc8bcdca013914b30e52d62172b821f7ce93))
+* **factory:** start a task again one time when its run leaves no result ([#6794](https://github.com/andymai/gridfinity-layout-tool/issues/6794)) ([c3964af](https://github.com/andymai/gridfinity-layout-tool/commit/c3964af9e3c929753d5422b169acff85332cbba0))
+* **layout:** ask for the drawer size before the first bin ([#6810](https://github.com/andymai/gridfinity-layout-tool/issues/6810)) ([3419426](https://github.com/andymai/gridfinity-layout-tool/commit/3419426ccf753ad1964b8ef6174073a9a7a33344))
+* **layout:** pick a drawer-size-first arm for new planner users ([#6788](https://github.com/andymai/gridfinity-layout-tool/issues/6788)) ([1b1b34e](https://github.com/andymai/gridfinity-layout-tool/commit/1b1b34eb0279ecf7cb2a15b025f1b5b57f95dc16))
+
+
+### Bug Fixes
+
+* **cloud-share:** keep share links right with two tabs open and after a refused write ([#6785](https://github.com/andymai/gridfinity-layout-tool/issues/6785)) ([1b54f5c](https://github.com/andymai/gridfinity-layout-tool/commit/1b54f5c05fc6a6bb8628431fc874138a3504b7f9))
+* **cloud-share:** open a #share= link only once, so later edits are not lost ([#6793](https://github.com/andymai/gridfinity-layout-tool/issues/6793)) ([b310454](https://github.com/andymai/gridfinity-layout-tool/commit/b31045415f2e7c86f078e3ac79af60d6d5c78263))
+* **factory:** keep same-folder imports relative in src/shared/utils ([#6806](https://github.com/andymai/gridfinity-layout-tool/issues/6806)) ([7cc105b](https://github.com/andymai/gridfinity-layout-tool/commit/7cc105b5d7272eeb6a553a2fea3dc989f0e53e1b))
+* **library:** keep the saves of another tab when a person changes a folder ([#6783](https://github.com/andymai/gridfinity-layout-tool/issues/6783)) ([3586f80](https://github.com/andymai/gridfinity-layout-tool/commit/3586f805943c5ed3e09897684e5d1fdd9ce25af9))
+* **sync:** do not bring back a deleted item when the page starts before the app sends the delete ([#6812](https://github.com/andymai/gridfinity-layout-tool/issues/6812)) ([823afc2](https://github.com/andymai/gridfinity-layout-tool/commit/823afc2d6629157f6b3f064c0752f9f8d111b70f)), refs [#6811](https://github.com/andymai/gridfinity-layout-tool/issues/6811)
+* **sync:** do not pull back a folder or a layout whose delete still waits in the outbox ([#6805](https://github.com/andymai/gridfinity-layout-tool/issues/6805)) ([beec4fd](https://github.com/andymai/gridfinity-layout-tool/commit/beec4fd6fd2cdf767a8012043cfd2658b761c338))
+
 ## [4.606.4](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.606.3...gridfinity-layout-tool-v4.606.4) (2026-12-28)
 
 
