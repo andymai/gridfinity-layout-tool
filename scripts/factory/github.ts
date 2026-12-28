@@ -381,7 +381,10 @@ const OPEN_THREADS = `query($owner: String!, $name: String!, $pr: Int!, $endCurs
       reviewThreads(first: 100, after: $endCursor) {
         nodes {
           isResolved isOutdated path line originalLine
-          comments(first: 20) { nodes { fullDatabaseId body author { __typename login } } }
+          comments(first: 20) { nodes {
+            fullDatabaseId body author { __typename login }
+            pullRequestReview { body comments { totalCount } }
+          } }
         }
         pageInfo { hasNextPage endCursor }
       }
@@ -395,7 +398,7 @@ export function listOpenThreads(pr: number): ReviewThread[] {
     ...['api', 'graphql', '--paginate', '-f', `query=${OPEN_THREADS}`],
     ...['-f', `owner=${owner}`, '-f', `name=${name}`, '-F', `pr=${pr}`],
     '--jq',
-    '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not) | {id: (.comments.nodes[0].fullDatabaseId | tonumber), path, line: (.line // .originalLine), outdated: .isOutdated, comments: [.comments.nodes[] | {author: (.author.login // ""), bot: (.author.__typename == "Bot"), body}]} | tojson',
+    '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not) | {id: (.comments.nodes[0].fullDatabaseId | tonumber), path, line: (.line // .originalLine), outdated: .isOutdated, comments: [.comments.nodes[] | {author: (.author.login // ""), bot: (.author.__typename == "Bot"), body, review: (.pullRequestReview | if . then {body, comments: .comments.totalCount} else null end)}]} | tojson',
   ])
     .split('\n')
     .filter(Boolean)
