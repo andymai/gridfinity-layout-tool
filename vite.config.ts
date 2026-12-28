@@ -68,6 +68,7 @@ const PRECACHED_LAZY_MODULES = [
   'src/features/design-linking/components/Dialogs/MakeBentoDialog/MakeBentoDialog.tsx',
   'src/shell/AskAi/AskAiMount/AskAiMount.tsx',
   'src/features/bin-inspector/labelSuggest/index.ts',
+  'src/features/bin-designer/utils/storableParams.ts',
   // Without it, an offline visit after an update shows raw keys.
   'src/i18n/locales/en.json',
 ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url)));
@@ -705,18 +706,6 @@ export default defineConfig({
               name: 'small-shared',
               priority: 78,
               test: /[\\/]src[\\/](?:shared[\\/](?:utils[\\/]shortcutKeys|printSettings[\\/]priceChange)|features[\\/](?:bin-designer[\\/]helpEntries|baseplate[\\/](?:helpEntries|utils[\\/]showBaseplateSettings)|design-linking[\\/]domain[\\/]resizeSupport))\.ts$/,
-            },
-            // The limits of a design, for the app and for the Ask AI cards.
-            {
-              name: 'design-rules',
-              priority: 60,
-              test: /[\\/]src[\\/](?:agent[\\/]changes[\\/](?:settingsPatch|magnetClearance)|shared[\\/]schema[\\/]bin\w+Keys|features[\\/]bin-designer[\\/]utils[\\/]designRules)\.ts$/,
-            },
-            // What opens a layout link, and the check of the designs in it.
-            {
-              name: 'design-import',
-              priority: 60,
-              test: /[\\/]src[\\/](?:shared[\\/]plan[\\/]layoutLink|core[\\/]storage[\\/]layoutLinkImport|features[\\/]bin-designer[\\/]utils[\\/]storableParams)\.ts$|bin-design\.schema\.json$/,
             },
             // Telemetry loads at every start and needs the label vocabulary. The
             // label suggester shares that file, so a label field makes no request.

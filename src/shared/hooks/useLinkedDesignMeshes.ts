@@ -35,6 +35,7 @@ import type { Bin, BinId, DesignId, OverhangConfig, SlantConfig } from '@/core/t
 import type { BinParams } from '@/shared/types/bin';
 import { isOk } from '@/core/result';
 import { loadDesign, useCustomBins, type SavedDesign } from '@/features/bin-designer';
+import { isStorable } from '@/features/bin-designer/utils/storableParams';
 import { decodeMeshData } from '@/shared/generation/meshAsset';
 import { holderMeshHashes, resolveMeshAsset } from '@/shared/generation/meshRefs';
 import { subscribeMeshFileArrivals } from '@/shared/generation/meshStore';
@@ -352,9 +353,7 @@ async function resolveDesignMesh(
   }
 
   const params = design.params;
-  if (!params) return null;
-  const { isStorable } = await import('@/features/bin-designer/utils/storableParams');
-  if (!isStorable(params)) return null;
+  if (!params || !isStorable(params)) return null;
   const genParams = previewParams(params, request, nozzleSizeMm);
   // Kernel-namespaced: this reader returns a hit and stops, with no regeneration
   // behind it, so a cross-engine hit would survive until LRU eviction.

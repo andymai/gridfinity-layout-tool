@@ -573,8 +573,8 @@ describe('useLinkedDesignMeshes', () => {
     const bins = [createTestBin({ id: B1, linkedDesignId: D1 })];
     const { result } = renderHook(() => useLinkedDesignMeshes(bins));
 
-    await act(() => vi.dynamicImportSettled());
-    expect(mockLoadDesign).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockLoadDesign).toHaveBeenCalledTimes(1));
+    await act(async () => {});
     expect(mockAcquire).not.toHaveBeenCalled();
     expect(result.current.size).toBe(0);
   });

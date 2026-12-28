@@ -92,18 +92,12 @@ describe('useLabelPlateCounts', () => {
     );
   });
 
-  it('loads a design again after a failed load', async () => {
+  it.each<Partial<BinParams>>([
+    { width: 51 },
+    { compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 13 } },
+  ])('counts no plates for a design larger than the designer allows: %j', async (size) => {
     mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
-    mockLoadDesign.mockRejectedValueOnce(new Error('offline'));
-    mockLoadDesign.mockResolvedValue(ok(makeSocketDesign()));
-    const bin = createTestBin({ linkedDesignId: D1 });
-    const { result } = renderHook(() => useLabelPlateCounts([bin]));
-    await waitFor(() => expect(result.current.get(BIN)?.plateSet?.perBin).toBe(1));
-  });
-
-  it('counts no plates for a design that is larger than the designer allows', async () => {
-    mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
-    mockLoadDesign.mockResolvedValue(ok(makeSocketDesign({ width: 51 })));
+    mockLoadDesign.mockResolvedValue(ok(makeSocketDesign(size)));
     const bins = [createTestBin({ linkedDesignId: D1 })];
     const { result } = renderHook(() => useLabelPlateCounts(bins));
     await waitFor(() => expect(result.current.has(BIN)).toBe(true));

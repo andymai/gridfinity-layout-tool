@@ -117,7 +117,7 @@ const RANGES: readonly (readonly [string, number, number, 'mm' | 'whole'])[] = [
  * follow, and the compartment grid. Checked before the write, so an untrusted
  * number never sizes an allocation.
  */
-export function checkLimits(params: BinParams): { path: string; reason: string } | null {
+function checkLimits(params: BinParams): { path: string; reason: string } | null {
   const { MIN_DIMENSION, MAX_DIMENSION, MAX_HEIGHT, MAX_COMPARTMENT_GRID } = DESIGNER_CONSTRAINTS;
   for (const key of ['width', 'depth'] as const) {
     if (!within(params[key], MIN_DIMENSION, MAX_DIMENSION, false)) {

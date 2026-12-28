@@ -15,6 +15,7 @@ import type { BinParams } from '@/features/bin-designer/types';
 import { LID_FIT_CLEARANCE, resolveLidCavityExtraMm } from '@/features/bin-designer/types';
 import { ISOMETRIC_DIRECTION, calculateIdealDistance } from './cameraFraming';
 import { PREEMPTED_BY_EDITOR } from './editorIdle';
+import { isStorable } from './storableParams';
 import { FILL_LIGHT, KEY_LIGHT, SKY_LIGHT } from '@/shared/components/preview/previewLights';
 import { edgeColorOn, glowOf } from '@/shared/components/preview/modelLook';
 import { THREE_COLORS } from '@/shared/hooks/useThreeColors';
@@ -103,7 +104,6 @@ async function renderThumbnail(
   let bridgeAcquired = false;
 
   try {
-    const { isStorable } = await import('./storableParams');
     if (!isStorable(params)) return null;
     const bridge = await bridgeManager.acquire();
     bridgeAcquired = true;

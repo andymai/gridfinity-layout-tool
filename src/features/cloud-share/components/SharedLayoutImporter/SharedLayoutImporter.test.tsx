@@ -8,6 +8,7 @@ import { getCloudShareIdFromURL, getSharedLayoutFromURL } from '@/core/storage';
 import { layoutId } from '@/core/types';
 import type { LayoutEntry } from '@/core/types';
 import type * as Storage from '@/core/storage';
+import { portWithLateCheck } from '@/test/mocks/designStorePort';
 
 // Mock storage functions
 vi.mock('@/core/storage', async (importOriginal) => ({
@@ -276,5 +277,32 @@ describe('SharedLayoutImporter opening a cloud share', () => {
       expect.anything(),
       linkedDesigns
     );
+  });
+
+  it('opens nothing when the designs of the share cannot be checked', async () => {
+    vi.resetModules();
+    const storage = await import('@/core/storage');
+    vi.mocked(storage.getCloudShareIdFromURL).mockReturnValue('abc123xyz789');
+    const { registerDesignStorePort } = await import('@/core/storage/designStorePort');
+    registerDesignStorePort(portWithLateCheck());
+    (await import('@/core/store/library')).useLibraryStore.setState({ isLoaded: true });
+    (await import('@/core/store/sharedWithMe')).useSharedWithMeStore.setState({ isLoaded: true });
+    const { ok } = await import('@/core/result');
+    vi.mocked((await import('@/core/api/share')).fetchShare).mockResolvedValue(
+      ok({
+        layout: createTestLayout({ name: 'Shared' }),
+        linkedDesigns: [{ id: 'owner-design', name: 'Tray', params: {} as never }],
+        metadata: { createdAt: '2026-01-01T00:00:00.000Z', permission: 'view' },
+      })
+    );
+    const { useToastStore } = await import('@/core/store/toast');
+    const { SharedLayoutImporter: Importer } = await import('./SharedLayoutImporter');
+
+    render(<Importer />);
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.at(-1)?.message).toContain('not-loaded')
+    );
+    expect(storage.restoreSharedDesigns).not.toHaveBeenCalled();
   });
 });

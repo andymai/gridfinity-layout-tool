@@ -134,7 +134,7 @@ The schema can't see how the parts fit together, so the importer applies a few m
 - a bin `category` names no category in the file
 - a bin is outside the drawer, is taller than the drawer, or covers another bin on the same layer
 
-The importer leaves out a design with a setting that does not match the schema. It also leaves out a design when a compartment or cell list in it does not have one entry for each column and row. The rest of the layout opens.
+The importer leaves out a design with a setting that the app cannot use, such as a text in the place of a number, or a number over its limit. It also leaves out a design when a compartment or cell list in it does not have one entry for each column and row. The rest of the layout opens.
 
 Build up a file one bin at a time, and import it after each change. A collision shows on the second bin of the two, which is often not the bin that you edited.
 

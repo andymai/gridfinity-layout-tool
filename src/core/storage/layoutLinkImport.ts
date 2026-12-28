@@ -4,6 +4,7 @@ import type { DesignId } from '@/core/types';
 import { hasOversizedMeshAsset } from '@/shared/generation/meshAsset';
 import { sha256Hex } from '@/shared/generation/sha256';
 import { decodeLayoutLink } from '@/shared/plan/layoutLink';
+import { canStoreDesigns } from './designStorePort';
 import { importLayoutJSON, restoreSharedDesigns } from './ShareService';
 import type { LayoutImport } from './ShareService';
 
@@ -50,8 +51,11 @@ export async function importLayoutLink(value: string): Promise<LayoutImport> {
   if (isOk(decoded)) {
     const imported = importLayoutJSON(decoded.value);
     if (imported.layout === null) return imported;
+    const designs = linkedDesignsOf(decoded.value);
+    if (!(await canStoreDesigns(designs.length))) {
+      return { layout: null, errors: [], problem: 'not-loaded' };
+    }
     try {
-      const designs = linkedDesignsOf(decoded.value);
       const ids = await linkDesignIds(value, designs);
       const restored = await restoreSharedDesigns(
         'link',

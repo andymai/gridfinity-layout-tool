@@ -72,6 +72,8 @@ async function registerSaved(design: SavedDesign): Promise<void> {
   }
 }
 
+const loadCheck = () => import('@/features/bin-designer/utils/storableParams');
+
 export const designStoreAdapter: DesignStorePort = {
   async loadDesign(
     id: DesignId,
@@ -93,9 +95,11 @@ export const designStoreAdapter: DesignStorePort = {
   },
 
   async prepareBinParams(params: unknown): Promise<PreparedBinParams | null> {
-    const { toStorable } = await import('@/features/bin-designer/utils/storableParams');
+    const { toStorable } = await loadCheck();
     return toStorable(params);
   },
+
+  loadBinParamsCheck: loadCheck,
 
   async listDesignSummaries(
     options: { readonly thumbnails?: boolean } = {}

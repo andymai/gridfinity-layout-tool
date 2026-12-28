@@ -13,6 +13,7 @@ import type { SharedWithMeEntry } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { fetchShare } from '@/core/api/share';
 import { computePreview } from '@/core/storage';
+import { canStoreDesigns } from '@/core/storage/designStorePort';
 import { isOk, getUserMessage } from '@/core/result';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { leavingPreview, previewEdited } from '@/shared/utils/previewEdits';
@@ -109,6 +110,11 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
       }
 
       const { metadata, linkedDesigns, meshFiles } = result.value;
+      if (!(await canStoreDesigns(linkedDesigns?.length))) {
+        setStatus('error');
+        addToast(t('layouts.openSharedFailed'), 'error');
+        return false;
+      }
       const permission = metadata.permission;
       if (meshFiles) {
         void import('@/shared/generation/meshCloud').then(({ fetchSharedMeshFiles }) =>

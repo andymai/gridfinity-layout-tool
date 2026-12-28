@@ -5,6 +5,8 @@ import { gridUnits, heightUnits, mm, binId, layerId, categoryId } from '@/core/t
 import { ImportView } from '@/features/layout-library/components/LayoutManagerModal/ImportView';
 import * as validation from '@/shared/utils/validation';
 import * as storage from '@/core/storage';
+import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
+import { portWithLateCheck } from '@/test/mocks/designStorePort';
 
 // Mock the modules
 vi.mock('@/shared/utils/validation', () => ({
@@ -403,6 +405,24 @@ describe('ImportView', () => {
       await waitFor(() => {
         expect(mockOnImport).toHaveBeenCalledWith(validLayout);
       });
+    });
+
+    it('stores nothing when the designs cannot be checked, and imports on the next try', async () => {
+      registerDesignStorePort(portWithLateCheck());
+      render(<ImportView onImport={mockOnImport} onCancel={mockOnCancel} />);
+      const file = { ...validLayout, linkedDesigns: [{ id: 'd1', name: 'Tray', params: {} }] };
+      fireEvent.change(screen.getByLabelText('Layout JSON'), {
+        target: { value: JSON.stringify(file) },
+      });
+
+      fireEvent.click(screen.getByText('Import layout'));
+      expect(await screen.findByText(/Could not save the designs/)).toBeInTheDocument();
+      expect(storage.restoreEmbeddedDesigns).not.toHaveBeenCalled();
+      expect(mockOnImport).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByText('Import layout'));
+      await waitFor(() => expect(mockOnImport).toHaveBeenCalledTimes(1));
+      resetDesignStorePort();
     });
 
     it('does not call onImport when no valid layout', () => {
