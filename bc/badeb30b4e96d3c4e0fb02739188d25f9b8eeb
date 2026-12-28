@@ -1,29 +1,29 @@
-api/lib/mcp/accountInstructions.ts
-  s_bc85724adbd064::t_5ee3567662ffa7 21
+api/lib/mcp/editTools.ts
+  s_bc85724adbd064::t_fda0add848e0f0 7
+  s_bc85724adbd064::t_1835d10e46b441 290-294
+  s_bc85724adbd064::t_5ee3567662ffa7 6,13-14,25,30,38,93-94,251-289,295-306
+  s_bc85724adbd064::t_18afcca2a0e77b 307-309
 api/lib/mcp/editTools.test.ts
   s_bc85724adbd064::t_fda0add848e0f0 232-234
   s_bc85724adbd064::t_1835d10e46b441 6,9,45-49,114-115,119-120,128,142-147,258,268,570-652
-  s_bc85724adbd064::t_6d9d65c5c4bc76 653-654
-api/lib/mcp/door.ts
-  s_bc85724adbd064::t_5ee3567662ffa7 50
+  s_bc85724adbd064::t_cabac8c210aa51 653-654
 src/agent/contract/edits.ts
   s_bc85724adbd064::t_1835d10e46b441 44-46
   s_bc85724adbd064::t_5ee3567662ffa7 2,36-43,47-56
-  s_bc85724adbd064::t_f7b19fa25f4b1b 57
+  s_bc85724adbd064::t_4b5c8b5fe4037f 57
 api/lib/mcp/editTools.integration.test.ts
   s_bc85724adbd064::t_1835d10e46b441 51-52,78,83,160-161,695-752
-  s_bc85724adbd064::t_d57770ea44dc33 753-754
+  s_bc85724adbd064::t_bd3470f3e22fb8 753-754
 src/agent/server.ts
   s_bc85724adbd064::t_fda0add848e0f0 40
   s_bc85724adbd064::t_5ee3567662ffa7 41,172-173
-api/lib/mcp/editTools.ts
-  s_bc85724adbd064::t_1835d10e46b441 290-294
-  s_bc85724adbd064::t_5ee3567662ffa7 6,13-14,25,30,38,93-94,251-289,295-306
-  s_bc85724adbd064::t_fda0add848e0f0 7
-  s_bc85724adbd064::t_1072bfcc382bc9 307-309
 api/lib/agent/index.ts
-  s_bc85724adbd064::t_5ee3567662ffa7 22-23,164
   s_bc85724adbd064::t_fda0add848e0f0 80
+  s_bc85724adbd064::t_5ee3567662ffa7 22-23,164
+api/lib/mcp/door.ts
+  s_bc85724adbd064::t_5ee3567662ffa7 50
+api/lib/mcp/accountInstructions.ts
+  s_bc85724adbd064::t_5ee3567662ffa7 21
 ---
 {
   "schema_version": "authorship/3.0.0",
