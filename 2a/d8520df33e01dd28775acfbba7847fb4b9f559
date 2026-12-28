@@ -1,0 +1,55 @@
+src/App.test.tsx
+  s_9c6ed041e0e91b::t_c4459f273dd489 16,18,27-33,136-157
+src/App.tsx
+  s_9c6ed041e0e91b::t_cf76d85d8beac2 13,195
+src/core/store/library.ts
+  s_9c6ed041e0e91b::t_ba8b355b8575d5 229,247-264,267-268
+src/core/sync/adapters/layoutAdapter.test.ts
+  s_9c6ed041e0e91b::t_613ef7a9f1ede8 10,555-567
+src/core/sync/claim.test.ts
+  s_9c6ed041e0e91b::t_d99962f054f785 31-32,47,52,55-56,844-885
+src/core/sync/claim.ts
+  s_9c6ed041e0e91b::t_d33153e569d65a 5-6,130,148-151,154-163,168,179,200,224-235,241,280,332,389-390,416-417
+src/core/sync/engine.ts
+  s_9c6ed041e0e91b::t_ef266c72f41210 57-58,84-89,99,114-121,269
+src/core/sync/outbox.test.ts
+  s_9c6ed041e0e91b::t_2a3e30b36f3000 10,354-361
+src/core/sync/outbox.ts
+  s_2081e8468b72cd::t_9a63331af8ccc0 164-170,186-187,283-291
+src/features/bin-designer/storage/DesignVersionService.ts
+  s_2081e8468b72cd::t_c037825b2fdfcb 254-255,262
+src/features/bin-designer/storage/DesignerStorage.ts
+  s_9c6ed041e0e91b::t_88e38d00dee05b 592-593,595-598,613
+src/features/bin-designer/sync/designAdapter.ts
+  s_2081e8468b72cd::t_191163e1bc64fa 428
+src/features/bin-designer/sync/designVersionAdapter.test.ts
+  s_9c6ed041e0e91b::t_e71f210087c362 6,17,382-402
+src/shell/sync/SyncSessionMount.test.tsx
+  s_9c6ed041e0e91b::t_30892587d4bbb8 117-127
+src/shell/sync/signInMerge.test.tsx
+  s_9c6ed041e0e91b::t_7cc36dd9cdbccb 1-343
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2ad8520df33e01dd28775acfbba7847fb4b9f559",
+  "prompts": {},
+  "sessions": {
+    "s_2081e8468b72cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
