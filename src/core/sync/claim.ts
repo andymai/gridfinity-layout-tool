@@ -2,9 +2,9 @@ import { PAYLOAD_KEY } from './payloadKey';
 import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
 import { cancelClaims, inFlightByUser } from './claimRuns';
-import { enqueueMany, enqueueUnlessNewer, getAll } from '@/core/sync/outbox';
-import { queueEntry } from '@/core/sync/localChanges';
-import type { LocalChange } from '@/core/sync/localChanges';
+import { enqueueUnlessNewer, getAll } from '@/core/sync/outbox';
+import { hearDeletes, queueHeardDeletes } from '@/core/sync/heardDeletes';
+import type { HeardDeletes } from '@/core/sync/heardDeletes';
 import { GATED_KINDS, UNGATED_PULL_ORDER, isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
@@ -178,48 +178,6 @@ async function merge(
   }
 }
 
-interface HeardDeletes {
-  has(kind: SyncKind, id: string): boolean;
-  take(): LocalChange[];
-  stop(): void;
-}
-
-function hearDeletes(adapters: SyncAdapters): HeardDeletes {
-  const deleted = new Map<string, LocalChange>();
-  const unsubscribers = (Object.keys(adapters) as SyncKind[]).map((kind) =>
-    adapters[kind].subscribe((change) => {
-      const key = `${kind}:${change.id}`;
-      if (change.kind === 'delete') deleted.set(key, { kind, change });
-      else deleted.delete(key);
-    })
-  );
-  return {
-    has: (kind, id) => deleted.has(`${kind}:${id}`),
-    take: () => {
-      const changes = [...deleted.values()];
-      deleted.clear();
-      return changes;
-    },
-    stop: () => {
-      for (const off of unsubscribers) off();
-    },
-  };
-}
-
-async function queueHeardDeletes(heard: HeardDeletes, guard: ClaimGuard): Promise<void> {
-  for (let batch = heard.take(); batch.length > 0; batch = heard.take()) {
-    const entries = batch.map(queueEntry);
-    try {
-      await guard.write(() => enqueueMany(entries));
-    } catch (error: unknown) {
-      if (!guard.cancelled) {
-        log.warn('A delete made during the claim was not queued', { error: String(error) });
-      }
-      return;
-    }
-  }
-}
-
 async function executeInner(
   ctx: ClaimContext,
   guard: ClaimGuard,
@@ -307,6 +265,9 @@ async function executeInner(
     // A gated kind the manifest leaves out is switched off on the server: the
     // poller claims it once the manifest lists it.
     if (!isKindServed(kind)) continue;
+    for (const id of gaps.missingBaseplates) {
+      if (heard.has('baseplates', id)) gaps.missingBaseplates.delete(id);
+    }
     // Merged as if it were empty, its items would never reach the account.
     if (unread.has(kind)) {
       gaps.failure ??= { kind, error: unread.get(kind) };
@@ -319,7 +280,10 @@ async function executeInner(
       kind,
       { items: local[kind], listedAt },
       manifest[kind] ?? {},
-      { has: (id) => deletes[kind]?.has(id) === true || heard.has(kind, id) },
+      {
+        has: (id) => deletes[kind]?.has(id) === true || heard.has(kind, id),
+        heard: (id) => heard.has(kind, id),
+      },
       guard,
       gaps
     );
@@ -372,7 +336,7 @@ async function mergeKind(
   kind: SyncKind,
   local: { items: SyncableItem[]; listedAt: number },
   remote: Record<string, IndexEntry>,
-  deleting: { has(id: string): boolean },
+  deleting: { has(id: string): boolean; heard(id: string): boolean },
   guard: ClaimGuard,
   gaps: Gaps
 ): Promise<MergeCounts> {
@@ -390,6 +354,7 @@ async function mergeKind(
   };
 
   const push = async (item: SyncableItem): Promise<void> => {
+    if (deleting.heard(item.id)) return;
     try {
       await guard.write(() =>
         enqueueUnlessNewer(
