@@ -1,0 +1,23 @@
+src/core/sync/claim.test.ts
+  s_9c6ed041e0e91b::t_2e552542bc757f 897-912
+src/core/sync/claim.ts
+  s_9c6ed041e0e91b::t_89acd4acd2d514 170-172,244
+src/shell/sync/signInMerge.test.tsx
+  s_9c6ed041e0e91b::t_8c535ee807a746 293-305,342-352
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "05dad203eeb26a488c96c175ca129b1d8aeb5146",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
