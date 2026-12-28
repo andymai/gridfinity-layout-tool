@@ -8,6 +8,7 @@ import { fileURLToPath, URL } from 'node:url';
 import { versionPlugin } from './scripts/vite-plugin-version';
 import { contentRoutesPlugin } from './scripts/vite-plugin-content-routes';
 import { mediapipeAssetsPlugin } from './scripts/vite-plugin-mediapipe-assets';
+import { dropZodJsonSchemaFromPage } from './scripts/vite-plugin-drop-zod-json-schema';
 import { minifyJsonAssets } from './scripts/vite-plugin-minify-json-assets';
 import { posthogSourcemaps } from './scripts/vite-plugin-posthog-sourcemaps';
 import { workerOnlyPackages } from './scripts/vite-plugin-worker-only';
@@ -222,6 +223,7 @@ export default defineConfig({
     contentRoutesPlugin(),
     mediapipeAssetsPlugin(),
     minifyJsonAssets(),
+    dropZodJsonSchemaFromPage(),
     preloadEnglishText(),
     collectPrecachedChunks(),
     workerOnlyPackages(),
