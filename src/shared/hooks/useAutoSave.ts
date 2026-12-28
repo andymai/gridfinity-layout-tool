@@ -17,6 +17,7 @@ import {
 } from '@/core/store';
 import type { OpenLayoutRead } from '@/core/store';
 import { setStoredLibrary } from '@/core/store/library';
+import { noteEntryTimeKept } from '@/core/store/openLayoutSaves';
 import { saveLayoutWithMetadata } from '@/core/storage';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { isRealLayoutId } from '@/core/constants';
@@ -111,6 +112,10 @@ async function writeNewest(
     return saved;
   }
   noteOpenLayoutSaved(newest);
+  // A copy that closed during this save still names the save before it as its base.
+  if (newest.base !== null && useLayoutStore.getState().activeLayoutId !== savingLayoutId) {
+    noteEntryTimeKept(savingLayoutId, newest.base, saved.value.entry.modifiedAt);
+  }
   setStoredLibrary(
     closed ? withOpenEntry(saved.value.library) : saved.value.library,
     (id) => id === savingLayoutId

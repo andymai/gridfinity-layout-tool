@@ -309,14 +309,14 @@ describe('an edit of a layout that closes', () => {
       expect((await loadLayoutAsync(open))?.name).toBe('Last edit');
     });
 
-    it('is kept when it was made during a retry that lands, and the error ends', async () => {
+    it('is stored when it was made during a retry that lands, and the error ends', async () => {
       const status = await startAutoSave();
       await failSaveOf('First edit');
       const end = await holdSave('lands');
       act(() => layoutCommands.setName('Last edit'));
       act(openPreview);
       await end();
-      expect(await keptNames(open)).toEqual(expect.arrayContaining(['First edit', 'Last edit']));
+      expect(await keptNames(open)).toEqual(['Last edit']);
       expect(status()).toBe('idle');
       expect(asksBeforeUnload()).toBe(false);
     });
@@ -641,6 +641,21 @@ describe('an edit of a layout that closes', () => {
         vi.waitFor(async () => expect(await keptNames(open)).toEqual(['Other tab', 'Edited here']))
       );
       expect(status()).toBe('idle');
+    });
+
+    it('goes into the version history when another tab saves after the save that it was made during', async () => {
+      renderHook(() => useAutoSave());
+      act(() => layoutCommands.setName('First edit'));
+      const endSave = await holdSave('lands');
+      act(() => layoutCommands.setName('Last edit'));
+      act(openPreview);
+      vi.spyOn(indexedDb, 'saveLayoutAndIndex').mockRejectedValueOnce(full());
+      await endSave();
+      const stored = await loadLibraryAsync();
+      if (!stored) throw new Error('not stored');
+      expectOk(await saveLayoutWithMetadata(open, named('Other tab'), stored));
+      await flush();
+      expect(await keptNames(open)).toEqual(['Other tab', 'Last edit']);
     });
 
     it('blocks a reload of a preview until the save under way and the one behind it end', async () => {
