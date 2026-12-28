@@ -147,6 +147,23 @@ describe('analytics turned on again after a reload', () => {
     expect((await event('$pageview')).properties.distinct_id).toBe(storedUserId());
   });
 
+  it('keeps an opt-in from another window when this one saved a design before and after', async () => {
+    await turnOffAndReload();
+    await start();
+    const { trackDesignCreated } = await import('@/shared/analytics/posthog/events');
+    trackDesignCreated();
+    const key = 'gridfinity-analytics-v1';
+    const stored = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>;
+    localStorage.setItem(key, JSON.stringify({ ...stored, turnedOnByUser: true }));
+    window.dispatchEvent(new StorageEvent('storage', { key }));
+    trackDesignCreated();
+    await setAnalyticsEnabled(true);
+    loadPage();
+    await start();
+
+    expect((await event('$pageview')).properties.distinct_id).toBe(storedUserId());
+  });
+
   it('sends nothing when a reset of all settings turned the switch on', async () => {
     await turnOffAndReload();
     const { useSettingsStore } = await import('@/core/store/settings');

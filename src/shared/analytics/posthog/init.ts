@@ -44,6 +44,8 @@ export function initAnalytics(): void {
   if (typeof window === 'undefined') return;
   if (import.meta.env.DEV) return; // Skip in development
 
+  syncAnalyticsDataAcrossWindows();
+
   const { analyticsEnabled } = useSettingsStore.getState().settings;
   if (!analyticsEnabled) return;
 
@@ -56,7 +58,6 @@ export function initAnalytics(): void {
     return;
   }
 
-  syncAnalyticsDataAcrossWindows();
   // Before the routes replace the landing address.
   const campaign = readCampaignParams();
   let restoreAddress: () => void = () => {};
