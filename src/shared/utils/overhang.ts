@@ -81,6 +81,7 @@ function resolveTaper(
   // A band past any wall clamps to the whole wall at build, so a stored band
   // left over from a chamfer never shortens a draft.
   const bandHeight = draft ? DESIGNER_CONSTRAINTS.MAX_TAPER_BAND : Math.max(0, taper.bandHeight);
+  if (![left, right, front, back, bandHeight].every(Number.isFinite)) return null;
   const noInset = left <= 1e-6 && right <= 1e-6 && front <= 1e-6 && back <= 1e-6;
   if (bandHeight <= 1e-6 || noInset) return null;
   return { profile: draft ? 'chamfer' : taper.profile, bandHeight, left, right, front, back };

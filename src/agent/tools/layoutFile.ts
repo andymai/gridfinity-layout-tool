@@ -4,7 +4,7 @@ import type { DesignId, Layout } from '@/core/types';
 import type { BinParams } from '@/shared/types/bin';
 import { LAYOUT_LINK_MAX_CHARS, layoutLinkUrl } from '@/shared/plan/layoutLink';
 import type { PlanMapSource } from '@/shared/plan/planMapView';
-import { validateImport } from '@/shared/utils/validationImport';
+import { readLayoutFile } from '@/shared/plan/readLayoutFile';
 import { formatCheckFinding } from '../contract/checks';
 import { CHECK_LAYOUT_LIMITS } from '../contract/layoutFile';
 import type { CheckLayoutData, CheckLayoutInput } from '../contract/layoutFile';
@@ -88,11 +88,21 @@ async function layoutFileLink(
   };
 }
 
+/** The layout as its links carry it: JSON writes a number out of its range as null. */
+function asCarried(layout: CheckLayoutInput['layout']): CheckLayoutInput['layout'] {
+  try {
+    return JSON.parse(JSON.stringify(layout)) as CheckLayoutInput['layout'];
+  } catch {
+    return {};
+  }
+}
+
 export async function runCheckLayout(
   input: CheckLayoutInput,
   context: ToolContext
 ): Promise<CheckLayoutOutput> {
-  const checked = validateImport(input.layout);
+  const file = asCarried(input.layout);
+  const checked = readLayoutFile(file);
   if (!checked.valid) {
     const shown = checked.errors.slice(0, CHECK_LAYOUT_LIMITS.ERRORS);
     const more = checked.errors.length - shown.length;
@@ -105,7 +115,7 @@ export async function runCheckLayout(
       ].join('\n')
     );
   }
-  const url = layoutLinkUrl(context.origin, input.layout);
+  const url = layoutLinkUrl(context.origin, file);
   if (!isOk(url)) {
     return refused(
       `The layout is too large for a link (${url.error.chars} of ${LAYOUT_LINK_MAX_CHARS} characters). Shorten the labels and notes, or leave the bin designs out.`
@@ -134,7 +144,7 @@ export async function runCheckLayout(
     .slice(0, CHECK_LAYOUT_LIMITS.STASHED)
     .map((bin) => bin.label);
   const findings = checkLayout(layout);
-  const designs = designCounts(input.layout);
+  const designs = designCounts(file);
   const grid: PlanMapSource['grid'] = {
     width: layout.drawer.width,
     depth: layout.drawer.depth,
@@ -162,7 +172,7 @@ export async function runCheckLayout(
   lines.push(
     'The link opens the layout as a preview. The app keeps it only when the reader saves it.'
   );
-  const printFiles = await layoutFileLink(layout, input, context);
+  const printFiles = await layoutFileLink(layout, { ...input, layout: file }, context);
   lines.push(...printFiles.lines);
   const fileLink = printFiles.link;
   return {

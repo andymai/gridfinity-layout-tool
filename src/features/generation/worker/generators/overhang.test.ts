@@ -116,6 +116,14 @@ describe('resolveOverhang taper (#2933)', () => {
         .taper
     ).toBeNull();
   });
+
+  it.each(['left', 'right', 'front', 'back', 'bandHeight'])(
+    'is null when its %s is not a number',
+    (key) => {
+      const taper = { ...TAPER, [key]: Number.NaN };
+      expect(resolveOverhang({ left: 8, right: 8, front: 8, back: 8, taper }).taper).toBeNull();
+    }
+  );
 });
 
 describe('hasOverhang', () => {

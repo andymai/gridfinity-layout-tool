@@ -239,6 +239,13 @@ describe('layoutForFiles', () => {
     expect(empty.ok).toBe(false);
     if (!empty.ok) expect(empty.error.reason).toContain('Missing version');
   });
+
+  it('completes the baseplate settings of a file as the app does', () => {
+    const baseplateParams = { paddingLeft: 0, stackPrint: { enabled: true, copies: 2 } };
+    const layout = layoutForFiles(JSON.stringify({ ...createTestLayout(), baseplateParams }));
+    const stackPrint = layout.ok ? layout.value.baseplateParams?.stackPrint : undefined;
+    expect(stackPrint).toEqual({ enabled: true, copies: 2, gapMm: expect.any(Number) });
+  });
 });
 
 /** A layout file as "export with designs" writes it: two bins of one design and a bin of none. */

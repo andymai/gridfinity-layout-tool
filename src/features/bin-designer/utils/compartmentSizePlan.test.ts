@@ -212,7 +212,7 @@ describe('planCompartmentSizes', () => {
       right: 0,
       front: 0,
       back: 0,
-      taper: { profile: 'chamfer', bandHeight: 10 },
+      taper: { profile: 'chamfer', bandHeight: 10, left: 5, right: 0, front: 0, back: 0 },
     } as BinParams['overhang'];
     expect(refusal(bin({ base: { ...base, tile: true } }), sizes)?.reason).toContain('base.tile');
     expect(refusal(bin({ overhang: tapered }), sizes)?.reason).toContain('taper');

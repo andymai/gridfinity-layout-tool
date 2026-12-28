@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { readFileSync } from 'node:fs';
 import { STAGING_ID } from '@/core/constants';
@@ -258,6 +259,30 @@ describe('runCheckLayout', () => {
       expect(result.content).toContain(
         `The layout export makes ${count} bin files, and one print file link makes ${LAYOUT_FILE_BIN_FILES_MAX} at most.`
       );
+    });
+
+    it('counts the files of the layout that the link carries', async () => {
+      // The last two bins have one caption, so they make one file, or two when a margin widens one of them.
+      const count = LAYOUT_FILE_BIN_FILES_MAX + 1;
+      const layout = {
+        ...file(),
+        drawer: { width: count, depth: 2, height: 6 },
+        baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, paddingRight: 5, paddingLeft: Infinity },
+        bins: Array.from({ length: count }, (_, x) =>
+          bin(`b${x}`, 'base', x, 0, {
+            label: `Drawer ${Math.min(x, count - 2)}`,
+            linkedDesignId: 'd1',
+            ...(x === count - 1 ? { extendToMargin: true } : {}),
+          })
+        ),
+        linkedDesigns: [{ id: 'd1', name: 'Tagged', params: CAPTIONED }],
+      };
+      const result = await withFile(layout, 'stl');
+      expect(result.content).not.toContain('one print file link makes');
+      expect(result.data?.fileLink).toBeDefined();
+      const padded = { ...layout.baseplateParams, paddingLeft: 0 };
+      const over = await withFile({ ...layout, baseplateParams: padded }, 'stl');
+      expect(over.data?.fileLink).toBeUndefined();
     });
 
     it('asks for no file when the label plates pass the limit of one link', async () => {
