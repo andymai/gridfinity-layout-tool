@@ -126,11 +126,18 @@ export function initAnalytics(): void {
           return outgoing;
         },
       });
+      const hasStoredOptOut = posthog.has_opted_out_capturing();
+      if (hasStoredOptOut) {
+        posthog.reset(true);
+        posthog.opt_in_capturing({ captureEventName: false });
+      }
       posthogInstance = posthog;
 
       // Before the first event, which carries them: the page view for a known
       // browser, `$identify` for a new one.
       events.updatePersonProperties();
+
+      if (hasStoredOptOut) posthog.identify(getStableUserId());
 
       // Fire a single pageview on app load
       posthog.capture('$pageview');

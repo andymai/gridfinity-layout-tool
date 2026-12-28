@@ -44,29 +44,103 @@ const openLayout = (): void => {
   window.history.replaceState({ layoutId: 'abc123xyz789' }, '', LAYOUT_ADDRESS);
 };
 
+const loadPage = (): void => {
+  vi.resetModules();
+  sent.length = 0;
+  vi.doMock('posthog-js', async (importOriginal) => {
+    const { PostHog } = await importOriginal<typeof PostHogJs>();
+    return { default: new PostHog() };
+  });
+};
+
+const setUp = (): void => {
+  loadPage();
+  localStorage.clear();
+  sessionStorage.clear();
+  vi.stubEnv('DEV', false);
+  vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', `phc_test_${++keys}`);
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response('{}')))
+  );
+};
+
+const tearDown = (): void => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, '', '/');
+};
+
+describe('analytics turned on again after a reload', () => {
+  beforeEach(setUp);
+  afterEach(tearDown);
+
+  const storedUserId = (): string =>
+    (JSON.parse(localStorage.getItem('gridfinity-analytics-v1') ?? '{}') as { userId: string })
+      .userId;
+
+  const start = async () => {
+    const init = await import('@/shared/analytics/posthog/init');
+    init.initAnalytics();
+    await init.whenPosthogReady();
+    return init;
+  };
+
+  const setAnalyticsEnabled = async (enabled: boolean): Promise<void> => {
+    const { useSettingsStore } = await import('@/core/store/settings');
+    useSettingsStore.getState().updateSetting('analyticsEnabled', enabled);
+  };
+
+  const turnOffAndReload = async (): Promise<string> => {
+    const { optOutAnalytics } = await start();
+    const { trackDesignCreated } = await import('@/shared/analytics/posthog/events');
+    const { pruneAnalyticsData } = await import('@/shared/analytics/posthog/identity');
+    trackDesignCreated();
+    const oldId = storedUserId();
+    await setAnalyticsEnabled(false);
+    optOutAnalytics();
+    pruneAnalyticsData();
+    loadPage();
+    return oldId;
+  };
+
+  it('sends events for the new person only, also after the next reload', async () => {
+    const oldId = await turnOffAndReload();
+    const { optInAnalytics, whenPosthogReady } = await start();
+    await setAnalyticsEnabled(true);
+    optInAnalytics();
+    await whenPosthogReady();
+    const { trackEvent } = await import('@/shared/analytics/posthog/events');
+    trackEvent('after_opt_in');
+    await event('after_opt_in');
+
+    const newId = storedUserId();
+    expect(newId).not.toBe(oldId);
+    expect(sent.map((e) => e.event)).toContain('$pageview');
+    expect(new Set(sent.map((e) => e.properties.distinct_id))).toEqual(new Set([newId]));
+    expect(sent.flatMap((e) => e.$set?.designs_created ?? [])).toEqual([0]);
+    expect(JSON.stringify(sent)).not.toContain(oldId);
+
+    loadPage();
+    await start();
+
+    expect((await event('$pageview')).properties.distinct_id).toBe(newId);
+    expect(new Set(sent.map((e) => e.properties.distinct_id))).toEqual(new Set([newId]));
+  });
+
+  it('sends nothing while analytics stays off', async () => {
+    await turnOffAndReload();
+    await start();
+    const { trackEvent } = await import('@/shared/analytics/posthog/events');
+    trackEvent('while_off');
+
+    expect(sent).toEqual([]);
+  });
+});
+
 describe('campaign tags of a landing', () => {
-  beforeEach(() => {
-    vi.resetModules();
-    sent.length = 0;
-    localStorage.clear();
-    sessionStorage.clear();
-    vi.stubEnv('DEV', false);
-    // Its own key and instance: posthog-js is a singleton that a module reset keeps.
-    vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', `phc_test_${++keys}`);
-    vi.doMock('posthog-js', async (importOriginal) => {
-      const { PostHog } = await importOriginal<typeof PostHogJs>();
-      return { default: new PostHog() };
-    });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(new Response('{}')))
-    );
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
-    window.history.replaceState(null, '', '/');
-  });
+  beforeEach(setUp);
+  afterEach(tearDown);
 
   it('reach the page view, the person and the session after the planner changed the address', async () => {
     window.history.replaceState(null, '', `/?tool=layout&${LANDING}`);
