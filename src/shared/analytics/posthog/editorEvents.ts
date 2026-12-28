@@ -84,7 +84,7 @@ function takeEdits(): SizeEdits | null {
   const taken = edits;
   edits = null;
   taken?.stopWatchingConsent();
-  document.removeEventListener('visibilitychange', sendEditsWhenHidden);
+  document.removeEventListener('visibilitychange', sendEditsWhenHidden, { capture: true });
   window.removeEventListener('pagehide', sendEdits, { capture: true });
   return taken;
 }
@@ -119,9 +119,9 @@ export function trackSizeEdit(surface: EditorSurface, field: SizeField, input: S
   if (!mayRecord()) return;
   if (edits && edits.surface !== surface) sendEdits();
   if (!edits) {
-    document.addEventListener('visibilitychange', sendEditsWhenHidden);
-    // A closing tab fires this first, and PostHog empties its queue on it.
-    // Capture puts the edits into that queue in time.
+    // PostHog empties its queue on both of these events, and a phone can end a
+    // hidden page before the next time. Capture puts the edits into that queue first.
+    document.addEventListener('visibilitychange', sendEditsWhenHidden, { capture: true });
     window.addEventListener('pagehide', sendEdits, { capture: true });
     edits = {
       surface,

@@ -128,6 +128,7 @@ describe('the prompt of a request', () => {
     for (const { content } of contexts) expect(content).toMatch(/^Reader context: /);
     const rules = (system as Anthropic.Beta.BetaTextBlockParam[])[2];
     expect(rules?.cache_control).toEqual({ type: 'ephemeral', ttl: '1h' });
+    expect(rules?.text).toMatch(/^# Rules for the app\n/);
     for (const start of ['Sizes to print from:', 'In the app: you run', 'How to sound:']) {
       expect(rules?.text.split(start)).toHaveLength(2);
       expect(JSON.stringify(messages)).not.toContain(start);

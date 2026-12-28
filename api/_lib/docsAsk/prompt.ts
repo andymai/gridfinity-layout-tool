@@ -254,7 +254,8 @@ function appPlace(page: string): string {
 export function stablePrompt(corpus: AskCorpus, door: Door): readonly string[] {
   const shared = [SYSTEM_PROMPT, corpus.map];
   if (door !== 'app') return shared;
-  return [...shared, [CARE_RULES, APP_RULES, VOICE_RULES].join('\n\n')];
+  // Without a heading, the rules read as the end of the page map.
+  return [...shared, ['# Rules for the app', CARE_RULES, APP_RULES, VOICE_RULES].join('\n\n')];
 }
 
 /**

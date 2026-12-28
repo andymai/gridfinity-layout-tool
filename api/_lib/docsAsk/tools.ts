@@ -46,6 +46,7 @@ import {
   splitPlanInput,
 } from '../agent/index.js';
 import type { PlanView } from '../agent/index.js';
+import { pageExcerpt } from './pageExcerpt.js';
 import { localeName } from './prompt.js';
 import { createSearch, pageSections } from './search.js';
 
@@ -162,6 +163,13 @@ export const OPEN_DRAWER_HINT =
   'So the reader can open this drawer in the app: pick the one grid that you recommend, whole or half units. A limit that the reader gave earlier in the chat comes first, such as a largest grid, whole units only or a bin height. Call plan_layout with this drawer as the reader measured it (width, depth, the height if they gave one, and their unit), a bin for each kind of thing that the chat names for this drawer, in this message or an earlier one (bins: [] only when it names none), and halfGrid: true only for the half-unit grid. With a drawer, plan_layout fits the largest grid that the drawer holds. So when the largest grid that the reader allows is smaller, give grid with that size and no drawer. With grid, give the drawer height as whole height units of 7 mm, rounded down, or leave it out. In the answer, say plainly which grid you recommend and name its size, then end with the [[plan:…]] line. Write no other link to the app.';
 
 const readPageInput = z.object({ link: z.string().max(200) }).strict();
+// A list that does not parse opens the full page: a refusal would use up a round.
+const readSectionsInput = readPageInput.extend({
+  sections: z.array(z.string()).optional().catch(undefined),
+});
+const READ_PAGE_INPUTS: Readonly<
+  Record<Door, z.ZodType<{ link: string; sections?: string[] | undefined }>>
+> = { docs: readPageInput, app: readSectionsInput };
 const searchInput = z.object({ query: z.string().min(1).max(200) }).strict();
 
 // Listed last, after the tools that the MCP door also lists.
@@ -300,20 +308,32 @@ export function toolDefinitions(
   return door === 'app' ? [...listed, ...APP_ONLY_TOOLS] : listed;
 }
 
+function readPageTool(corpus: AskCorpus, door: Door): Anthropic.Beta.BetaTool {
+  const link = { type: 'string', enum: Object.keys(corpus.pages) };
+  const sections = {
+    type: 'array',
+    items: { type: 'string' },
+    description: 'Anchors from the page map, such as #start-with-these-rules.',
+  };
+  return {
+    name: 'read_page',
+    description:
+      door === 'app'
+        ? 'Open the sections of one docs page that the answer needs: their text with the anchor on each heading, their captures as [[capture:id]], and their control labels as [[ui:Label]]. For a reader who is not reading English, it also lists each label in their language. Pass the link from the page map, and in sections the anchors that the map lists for that page. Name each section that the answer needs in one call: for a bin for pliers, /concepts/choose-a-bin with #start-with-these-rules and #hand-tools. The result has the introduction of the page, those sections, and the anchors of the sections that it leaves out. Open a section that it leaves out before you say that the docs do not have a fact. Without sections it opens the full page, for a question about all of it.'
+        : 'Open one docs page in full: its text with the anchor on each heading, its captures as [[capture:id]], and its control labels as [[ui:Label]]. For a reader who is not reading English, it also lists each label in their language. Pass the link from the page map, such as /baseplates/splitting.',
+    input_schema: {
+      type: 'object',
+      properties: door === 'app' ? { link, sections } : { link },
+      required: ['link'],
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  };
+}
+
 function listedTools(corpus: AskCorpus, door: Door): Anthropic.Beta.BetaToolUnion[] {
   return [
-    {
-      name: 'read_page',
-      description:
-        'Open one docs page in full: its text with the anchor on each heading, its captures as [[capture:id]], and its control labels as [[ui:Label]]. For a reader who is not reading English, it also lists each label in their language. Pass the link from the page map, such as /baseplates/splitting.',
-      input_schema: {
-        type: 'object',
-        properties: { link: { type: 'string', enum: Object.keys(corpus.pages) } },
-        required: ['link'],
-        additionalProperties: false,
-      },
-      eager_input_streaming: true,
-    },
+    readPageTool(corpus, door),
     {
       name: 'search_docs',
       description:
@@ -387,9 +407,16 @@ function listedTools(corpus: AskCorpus, door: Door): Anthropic.Beta.BetaToolUnio
   ];
 }
 
-function labelTable(page: AskPage, locale: string, labels: AskLabels, english: AskLabels): string {
+function labelTable(
+  page: AskPage,
+  text: string,
+  locale: string,
+  labels: AskLabels,
+  english: AskLabels
+): string {
   if (locale === 'en') return '';
   const rows = page.labels
+    .filter((key) => text === page.markdown || text.includes(`[[ui:${english[key]}]]`))
     .map((key) => [labels[key], english[key]] as const)
     .filter((row): row is readonly [string, string] => Boolean(row[0] && row[1]));
   if (rows.length === 0) return '';
@@ -422,7 +449,7 @@ export function createToolRunner(
   const search = searchFor(corpus);
   return (name, input, locale) => {
     if (name === 'read_page') {
-      const parsed = readPageInput.safeParse(input);
+      const parsed = READ_PAGE_INPUTS[door].safeParse(input);
       const page = parsed.success ? pageAt(corpus, parsed.data.link) : undefined;
       if (!parsed.success || !page) {
         return {
@@ -432,12 +459,13 @@ export function createToolRunner(
           content: 'Unknown page. Pass a link from the page map.',
         };
       }
+      const text = pageExcerpt(page.markdown, parsed.data.sections);
       return {
         isError: false,
         label: `Reading ${page.group} › ${page.title}`,
         step: { key: 'readPage', vars: { group: page.group, title: page.title } },
         link: parsed.data.link,
-        content: `${page.markdown}${labelTable(page, locale, labelsFor(locale), english)}`,
+        content: `${text}${labelTable(page, text, locale, labelsFor(locale), english)}`,
       };
     }
     if (name === 'search_docs') {

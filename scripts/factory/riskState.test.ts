@@ -102,8 +102,8 @@ describe('readRiskState', () => {
   it('adds the PRs that merged in the last hours', () => {
     github.pull = pull([]);
     const ago = (hours: number) => new Date(Date.now() - hours * 60 * 60_000).toISOString();
-    const open = [check(3, 'Risk review', null, 'waits')];
-    const ended = [check(3, 'Risk review', 'NEUTRAL', 'waits')];
+    const open = [check(3, 'Risk review', 'NEUTRAL', 'waits')];
+    const ended = [...open, check(4, 'Risk review', 'NEUTRAL', 'ended')];
     github.merged = [[], [], open, ended].map((checks, i) => ({
       ...{ ...pull(checks), number: 8 + i, mergedAt: ago(5 + i) },
     }));

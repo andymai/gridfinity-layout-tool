@@ -304,6 +304,60 @@ function longChat(count: number): StoredTurn[] {
   return turns;
 }
 
+describe('an earlier turn that opened some sections of a page', () => {
+  const link = '/layouts/layers';
+  const long = {
+    ...corpus,
+    pages: { [link]: { ...corpus.pages[link], markdown: `${PAGE}\n\n${'More. '.repeat(400)}` } },
+  } as AskCorpus;
+  const app = createToolRunner(long, () => ({}), {}, 'https://x.test', 'app');
+  const results = (input: object, compact: boolean): unknown[] => {
+    const messages = [[{ ...readPage, input }], [answer('Click plus.')]];
+    const turn = { question: 'q', page: null, locale: 'en', messages } as unknown as StoredTurn;
+    const stored = (compact ? { ...turn, ...compactTurn(turn, app) } : turn) as StoredTurn;
+    return rebuildMessages(
+      long,
+      [stored],
+      app,
+      () => 'en',
+      () => true,
+      CLIENT_TOOLS,
+      'app'
+    ).flatMap(({ content }) =>
+      Array.isArray(content)
+        ? content.flatMap((block) => (block.type === 'tool_result' ? [block.content] : []))
+        : []
+    );
+  };
+
+  it('keeps the headings of the full page, as a full read does', () => {
+    const [part] = results({ link, sections: ['#move'] }, true);
+    expect(part).toContain('## Add a layer {#add-a-layer}');
+    expect(part).not.toContain('Drag it.');
+    expect([part]).toEqual(results({ link }, true));
+  });
+
+  it('runs each call one time more only for the full page of a call with sections', () => {
+    const runs = (name: string, input: object): number => {
+      let count = 0;
+      const messages = [[{ type: 'tool_use', id: 'toolu_1', name, input }], [answer('Done.')]];
+      compactTurn({ locale: 'en', messages }, (...call) => {
+        count += 1;
+        return app(...call);
+      });
+      return count;
+    };
+    expect(runs('plan_layout', { grid: { width: 4, depth: 4 }, bins: [] })).toBe(1);
+    expect(runs('read_page', { link })).toBe(1);
+    expect(runs('read_page', { link, sections: ['#move'] })).toBe(2);
+  });
+
+  it('rebuilds a call from before sections to the full page', () => {
+    expect(results({ link }, false)).toEqual([long.pages[link]?.markdown]);
+    expect(results({ link, sections: ['#move'] }, false)[0]).toContain('Sections left out: #add-a');
+  });
+});
+
 describe('a long chat of compact turns', () => {
   const turns = longChat(30);
   const tools = toolDefinitions(corpus);

@@ -5115,6 +5115,7 @@
   "share.banner.discardConfirm": "丢弃",
   "share.banner.keepViewing": "继续查看",
   "layouts.copyName": "{name}（副本）",
+  "layouts.designsLeftOut_other": "{count} 个设计无法导入：{names}",
   "layouts.importedName": "{name}（已导入）",
   "share.banner.discardMessage": "你所做的任何更改都会丢失。你将回到之前的布局。",
   "share.banner.leaveMessage": "你对“{name}”的更改尚未保存。打开其他布局后，这些更改会丢失。",

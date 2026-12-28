@@ -103,9 +103,11 @@ describe('planReview', () => {
     const shownTitle = 'Waiting: other reviews run now';
     expect(verdict({ ...expired, shownTitle })).toMatchObject({
       ...{ is: 'failure', start: false },
-      title: 'No review in the 6 hours after the merge',
+      ...{ title: 'No review in the 6 hours after the merge', mark: 'ended' },
     });
-    expect(verdict({ ...expired, runs: [run({ status: 'queued' })] }).is).toBeNull();
+    expect(verdict({ ...expired, runs: [run({ status: 'queued' })] })).toMatchObject({
+      ...{ is: null, mark: 'waits' },
+    });
     expect(verdict({ ...expired, records: [record(HEAD, 9, 0)] }).is).toBe('success');
   });
 
@@ -159,7 +161,7 @@ describe('planReview', () => {
     expect(verdict({ records, repliedAt: at(10) })).toEqual({
       is: 'failure',
       title: 'The approach needs a new look',
-      mark: 'waits',
+      mark: 'ended',
       start: false,
     });
     expect(verdict({ records, againAt: at(10) })).toMatchObject({ is: null, start: true });
@@ -323,5 +325,6 @@ describe('isSettled', () => {
     expect(isSettled('waits', pull())).toBe(false);
     expect(isSettled('findings', pull({ merged: true }))).toBe(true);
     expect(isSettled('waits', pull({ merged: true }))).toBe(false);
+    expect(isSettled('ended', pull({ merged: true }))).toBe(false);
   });
 });

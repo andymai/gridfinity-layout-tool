@@ -141,13 +141,7 @@ function checksOf(pull: PullNode): Check[] {
 
 /** A job gets an external ID from GitHub, so a job with the name of the check has no mark. */
 const isMark = (value: unknown): value is RiskMark =>
-  ['none', 'clean', 'findings', 'waits'].some((mark) => mark === value);
-
-/** A review can end after the last hour in which one can start, and its result still counts. */
-const isUndecided = (pull: PullNode): boolean =>
-  (pull.commits.nodes.at(0)?.commit.statusCheckRollup?.contexts.nodes ?? []).some(
-    (node) => node.externalId === 'waits' && node.status !== 'COMPLETED'
-  );
+  ['none', 'clean', 'findings', 'waits', 'ended'].some((mark) => mark === value);
 
 export function readRiskState(): RiskState {
   const [owner, name] = repo().split('/');
@@ -169,8 +163,7 @@ export function readRiskState(): RiskState {
   const since = REVIEW_MODE === 'watch' ? Date.now() - MERGED_REVIEW_MS : Infinity;
   const isExpired = ({ mergedAt }: PullNode): boolean =>
     mergedAt !== null && Date.parse(mergedAt) <= since;
-  const late = merged.nodes.filter((pull) => !isExpired(pull) || isUndecided(pull));
-  const pulls = [...open.nodes, ...late].map((pull): PullState => {
+  const pulls = [...open.nodes, ...merged.nodes].map((pull): PullState => {
     // A commit can have more than one run of a check, and the newest one counts.
     const checks = checksOf(pull).sort((a, b) => b.id - a.id);
     const shown = checks.find(
@@ -195,5 +188,9 @@ export function readRiskState(): RiskState {
       ...(isMark(shown?.externalId) ? { shown: { ...shown, mark: shown.externalId } } : {}),
     };
   });
-  return { pulls, runnerCurrent: mainFile !== null && mainFile.oid === runnerFile?.oid };
+  return {
+    // A review can end after the last hour in which one can start, and its result still counts.
+    pulls: pulls.filter((pull) => !pull.expired || pull.shown?.mark === 'waits'),
+    runnerCurrent: mainFile !== null && mainFile.oid === runnerFile?.oid,
+  };
 }

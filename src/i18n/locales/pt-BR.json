@@ -5260,6 +5260,8 @@
   "share.banner.discardConfirm": "Descartar",
   "share.banner.keepViewing": "Continuar visualizando",
   "layouts.copyName": "{name} (cópia)",
+  "layouts.designsLeftOut_one": "Não foi possível importar {count} design: {names}",
+  "layouts.designsLeftOut_other": "Não foi possível importar {count} designs: {names}",
   "layouts.importedName": "{name} (importado)",
   "share.banner.discardMessage": "Todas as alterações serão perdidas. Você voltará ao seu layout anterior.",
   "share.banner.leaveMessage": "Suas alterações em \"{name}\" não foram salvas. Elas serão perdidas quando você abrir outro layout.",

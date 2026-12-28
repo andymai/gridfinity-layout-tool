@@ -5,10 +5,11 @@ import { LocaleProvider } from '@/i18n';
 import { _resetActiveTranslations } from '@/i18n/context';
 import de from '@/i18n/locales/de.json';
 import { createDefaultLayout, SHARED_PREVIEW_ID } from '@/core/constants';
-import { createLayoutEntry, restoreEmbeddedDesigns } from '@/core/storage';
+import { createLayoutEntry, importArchive, restoreEmbeddedDesigns } from '@/core/storage';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { useToastStore } from '@/core/store/toast';
 import { createTestLibrary, resetAllStores } from '@/test/testUtils';
 import { LayoutManagerModal } from './LayoutManagerModal';
 
@@ -22,6 +23,7 @@ vi.mock('@/core/storage', async (importOriginal) => {
     ...actual,
     createLayoutEntry: vi.fn().mockResolvedValue(err(storageQuotaExceeded())),
     restoreEmbeddedDesigns: vi.fn(actual.restoreEmbeddedDesigns),
+    importArchive: vi.fn(),
   };
 });
 
@@ -57,6 +59,33 @@ describe('LayoutManagerModal import name, through the real translator', () => {
         expect.objectContaining({ name: 'Werkbank (importiert)' }),
         expect.anything(),
         expect.objectContaining({ name: 'Werkbank (importiert)' })
+      )
+    );
+  });
+
+  it('names the designs that the import of an archive leaves out', async () => {
+    const layouts = [{ name: 'Mine', layout: createDefaultLayout() }];
+    const _archive = {
+      version: '1.0',
+      exportedFrom: 'x',
+      exportedAt: '2026-01-01',
+      layoutCount: 1,
+    };
+    const result = { imported: 1, skipped: 0, errors: [], leftOut: ['Tray', 'Rack'] };
+    vi.mocked(importArchive).mockResolvedValue({ result, library: createTestLibrary() });
+    render(
+      <LocaleProvider initialLocale="en">
+        <LayoutManagerModal isOpen onClose={vi.fn()} />
+      </LocaleProvider>
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+    fireEvent.change(screen.getByLabelText('Layout JSON'), {
+      target: { value: JSON.stringify({ _archive, layouts }) },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Import All (1 layout)' }));
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
+        '2 designs could not be imported: Tray, Rack'
       )
     );
   });

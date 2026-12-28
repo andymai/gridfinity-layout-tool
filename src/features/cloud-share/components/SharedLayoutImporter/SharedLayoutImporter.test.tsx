@@ -287,7 +287,9 @@ describe('SharedLayoutImporter opening a cloud share', () => {
     vi.resetModules();
     const storage = await import('@/core/storage');
     vi.mocked(storage.getCloudShareIdFromURL).mockReturnValue('abc123xyz789');
-    vi.mocked(storage.restoreSharedDesigns).mockClear();
+    vi.mocked(storage.restoreSharedDesigns)
+      .mockClear()
+      .mockImplementation((_shareId, layout) => Promise.resolve({ layout, designIds: {} }));
     const { registerDesignStorePort } = await import('@/core/storage/designStorePort');
     registerDesignStorePort(port);
     (await import('@/core/store/library')).useLibraryStore.setState({ isLoaded: true });
@@ -310,6 +312,16 @@ describe('SharedLayoutImporter opening a cloud share', () => {
 
     await waitFor(() => expect(toasts().at(-1)?.message).toContain('not-loaded'));
     expect(storage.restoreSharedDesigns).not.toHaveBeenCalled();
+  });
+
+  it('says when it does not store a design of the share', async () => {
+    const { toasts } = await renderShareWithDesign({
+      ...portWithLateCheck(),
+      loadBinParamsCheck: undefined,
+    });
+
+    await waitFor(() => expect(toasts()).toHaveLength(1));
+    expect(toasts()[0].message).toContain('layouts.designsLeftOut');
   });
 
   it('stores nothing for a person who left while the check of a design loaded', async () => {
