@@ -1,0 +1,19 @@
+api/_lib/docsAsk/pageExcerpt.ts
+  s_112b83d7111f98::t_3d2cd7e75437b4 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "187491fab038483b88c15b247fb457c439b03d2c",
+  "prompts": {},
+  "sessions": {
+    "s_112b83d7111f98": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6ce819e1-83f1-4cdc-9e92-96f8744b4ead",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
