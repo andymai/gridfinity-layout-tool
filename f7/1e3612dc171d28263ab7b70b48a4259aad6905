@@ -1,21 +1,21 @@
 apps/docs/getting-started/ask-ai.md
-  s_16e4c3aefa66e5::t_dec037e9961b2b 133
+  s_16e4c3aefa66e5::t_e123700697e59b 133
 src/agent/client/exchange.ts
-  s_16e4c3aefa66e5::t_2fec95f3683747 82-89
+  s_16e4c3aefa66e5::t_8739b6dff7a851 82-89
 src/agent/client/session.test.ts
-  s_16e4c3aefa66e5::t_e91d5450071a1e 412-454
+  s_16e4c3aefa66e5::t_99fa67f51f7d39 412-454
 src/agent/client/session.ts
-  s_16e4c3aefa66e5::t_6b4fa4572cb67d 48,220,501-504,515-516,519
+  s_16e4c3aefa66e5::t_40720107ab1566 48,220,501-504,515-516,519
 src/agent/client/sessionTypes.ts
-  s_16e4c3aefa66e5::t_83013c89d89032 208-214
+  s_16e4c3aefa66e5::t_ab07d11fe36fec 208-214
 src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
-  s_aa4b7d0016c241::t_1552ce5a90c827 557-624
+  s_aa4b7d0016c241::t_f5fba5c6bf804d 557-624
 src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
-  s_aa4b7d0016c241::t_46fcaf7501f3b4 26,285-291,297-310,469
+  s_aa4b7d0016c241::t_bd60e673e4fba0 26,285-291,297-310,469
 src/features/ask-ai/utils/askCheck.test.ts
-  s_aa4b7d0016c241::t_5bf13771d04a42 1-49
+  s_aa4b7d0016c241::t_fd179a89cb6958 1-49
 src/features/ask-ai/utils/askCheck.ts
-  s_aa4b7d0016c241::t_9b7e90ed6c20a5 1-39
+  s_aa4b7d0016c241::t_6589304432339a 1-39
 ---
 {
   "schema_version": "authorship/3.0.0",
