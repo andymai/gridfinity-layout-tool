@@ -203,6 +203,21 @@ function waitForSafeReload(timeoutMs: number, signal?: AbortSignal): Promise<boo
   });
 }
 
+/** Runs `then` once `worker` has left the waiting state, or now when it already did. */
+function onceApplied(worker: ServiceWorker, then: () => void): void {
+  const isApplied = (): boolean => worker.state === 'activated' || worker.state === 'redundant';
+  if (isApplied()) {
+    then();
+    return;
+  }
+  const check = (): void => {
+    if (!isApplied()) return;
+    worker.removeEventListener('statechange', check);
+    then();
+  };
+  worker.addEventListener('statechange', check);
+}
+
 type AutoApplyTrigger = 'idle' | 'hidden' | 'aborted';
 
 /**
@@ -392,6 +407,7 @@ export function usePWAUpdate(): void {
   const tRef = useLatestRef(t);
   const addToast = useToastStore((state) => state.addToast);
   const hasTriggeredReload = useRef(false);
+  const isReloading = useRef(false);
   const intervalRef = useRef<number | undefined>(undefined);
   const lastCheckRef = useRef<number>(0);
   const registrationRef = useRef<ServiceWorkerRegistration | undefined>(undefined);
@@ -435,11 +451,18 @@ export function usePWAUpdate(): void {
   // iframe registered would persist beyond the smoke run.
   const skipRegistration = isSmokeMode();
 
+  const reloadOnce = useCallback(() => {
+    if (isReloading.current) return;
+    isReloading.current = true;
+    window.location.reload();
+  }, []);
+
   const {
     needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW({
     immediate: !skipRegistration,
+    onNeedReload: reloadOnce,
     onRegisteredSW(_swUrl, registration) {
       if (skipRegistration) return;
       // Store reference for update checks
@@ -565,6 +588,7 @@ export function usePWAUpdate(): void {
     const abortController = new AbortController();
     const { signal } = abortController;
     let reloaded = false;
+    let foundWorker: ServiceWorker | null | undefined;
 
     // Apply the update now: persist UI state, then SKIP_WAITING + reload. Shared
     // by the silent path, the long-idle/hidden safety net, and the explicit
@@ -586,15 +610,20 @@ export function usePWAUpdate(): void {
 
       addToast(tRef.current('toast.updating'), 'info', UPDATE_TOAST_MS);
 
-      // updateServiceWorker(true) sends SKIP_WAITING + reloads. In the gated
-      // path the new SW is already 'activated', so SKIP_WAITING is a no-op
-      // and only the reload runs.
       void updateServiceWorker(true);
+      // Workbox asks for the reload only in a page that had a service worker when
+      // it registered. A first visit would stay on the old version, whose files
+      // the host no longer serves. Without a worker that waited, a reload could
+      // land on the same version and ask for the update again.
+      const nextWorker = registrationRef.current?.waiting ?? foundWorker;
+      if (nextWorker) onceApplied(nextWorker, reloadOnce);
     };
 
     const gatedUpdate = async (): Promise<void> => {
       const registration = registrationRef.current;
       const flagEnabled = await getSmokeGateFlag();
+      // Once another tab applies the update, the registration has no waiting worker.
+      foundWorker = registrationRef.current?.waiting;
       const useGate = flagEnabled && !isIosStandalonePwa() && Boolean(registration?.waiting);
 
       if (useGate && registration) {
@@ -684,7 +713,7 @@ export function usePWAUpdate(): void {
       // offering a Reload would give it a control that silently does nothing.
       usePWAUpdateStore.getState().clearUpdate();
     };
-  }, [needRefresh, addToast, updateServiceWorker, tRef]);
+  }, [needRefresh, addToast, updateServiceWorker, tRef, reloadOnce]);
 
   // Restore ephemeral state on mount (after PWA update reload)
   useEffect(() => {

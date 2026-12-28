@@ -30,10 +30,10 @@ function awaitReload(error: unknown): Promise<never> {
  * name the lazy chunk's hash; the chunk itself is deliberately left out of the
  * manifest (see `manifestTransforms` in vite.config.ts). So a stale precache
  * points at a hash the CDN no longer serves, and because the service worker
- * ships with `skipWaiting: false` / `clientsClaim: false` it keeps serving that
- * same precached pair across a reload, which comes back to the identical dead
- * hash. Dropping the precache and unregistering the worker first is what makes
- * the reload land on the current build.
+ * ships with `skipWaiting: false` it keeps serving that same precached pair
+ * across a reload, which comes back to the identical dead hash. Dropping the
+ * precache and unregistering the worker first is what makes the reload land on
+ * the current build.
  *
  * Note: Uses `ComponentType<never>` as the constraint because TypeScript's
  * type inference for lazy-loaded components requires the most permissive type.

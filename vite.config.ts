@@ -367,10 +367,11 @@ export default defineConfig({
         // Don't auto-skip-waiting — the smoke gate sends SKIP_WAITING manually
         // after a hidden-iframe smoke against the new bundle passes.
         skipWaiting: false,
-        // Don't claim existing tabs on activation — keep them on the old SW until they
-        // reload, so an in-flight session is unaffected by a brand-new (potentially
-        // broken) bundle's runtime caching strategy.
-        clientsClaim: false,
+        // A first visit has no service worker, so its requests do not name their
+        // deployment (skewProtectionFetchOptions), and a release takes away each file
+        // that it did not load yet. Tabs that have a service worker move to the new
+        // one at activation with either value.
+        clientsClaim: true,
         // Clean up old caches from previous versions
         cleanupOutdatedCaches: true,
         // SPA navigation fallback - serve index.html for all navigation requests
