@@ -6,13 +6,15 @@ import {
   __resetForTests,
   backoffDelayMs,
   clearAll,
+  clearAllButDeletesOfAccounts,
   discard,
-  discardDeletes,
+  discardDeletesOfNoAccount,
   enqueue,
   enqueueMany,
   enqueueUnlessNewer,
   getAll,
   getDue,
+  isDeleteQueued,
   markFailure,
   markSuccess,
   MAX_ATTEMPTS,
@@ -24,7 +26,44 @@ vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi
 
 const OUTBOX_DB = 'gridfinity-sync-outbox-db';
 
+const LAST_USER = 'gflt-last-signed-in-user';
+
+describe('the account of a delete', () => {
+  it('is the account that the device is of when the delete is queued', async () => {
+    localStorage.setItem(LAST_USER, 'ann');
+    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'delete' });
+    await enqueue({ kind: 'layouts', id: 'b', modifiedAt: 1000, op: 'put' });
+    expect((await getAll()).map(({ id, userId }) => ({ id, userId }))).toEqual([
+      { id: 'a', userId: 'ann' },
+      { id: 'b', userId: undefined },
+    ]);
+  });
+
+  it('keeps the delete away from another account, until the first one is back', async () => {
+    localStorage.setItem(LAST_USER, 'ann');
+    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'delete' });
+    localStorage.setItem(LAST_USER, 'ben');
+    expect(await getAll()).toEqual([]);
+    expect(await getDue(Date.now() + 1)).toEqual([]);
+    expect(await isDeleteQueued('layouts', 'a')).toBe(false);
+
+    localStorage.setItem(LAST_USER, 'ann');
+    expect((await getDue(Date.now() + 1)).map(({ id }) => id)).toEqual(['a']);
+    expect(await isDeleteQueued('layouts', 'a')).toBe(true);
+  });
+
+  it('is gone after clearAll, whoever it was for', async () => {
+    localStorage.setItem(LAST_USER, 'ann');
+    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'delete' });
+    localStorage.setItem(LAST_USER, 'ben');
+    await clearAll();
+    localStorage.setItem(LAST_USER, 'ann');
+    expect(await getAll()).toEqual([]);
+  });
+});
+
 beforeEach(async () => {
+  localStorage.clear();
   __resetForTests();
   // Drop any indexedDB residue between tests so each test starts from
   // a clean slate. fake-indexeddb persists across tests in the same file.
@@ -351,12 +390,27 @@ describe('discard / clearAll', () => {
     expect(await getAll()).toEqual([]);
   });
 
-  it('discardDeletes keeps each save', async () => {
+  it('discardDeletesOfNoAccount keeps each save', async () => {
     await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'delete' });
     await enqueue({ kind: 'layouts', id: 'b', modifiedAt: 1000, op: 'put' });
     await enqueue({ kind: 'designs', id: 'a', modifiedAt: 1000, op: 'delete' });
-    await discardDeletes();
+    await discardDeletesOfNoAccount();
     expect((await getAll()).map(({ key }) => key)).toEqual(['layouts:b']);
+  });
+
+  it('discardDeletesOfNoAccount keeps each delete that names its account', async () => {
+    localStorage.setItem(LAST_USER, 'ann');
+    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'delete' });
+    await discardDeletesOfNoAccount();
+    expect((await getAll()).map(({ key }) => key)).toEqual(['layouts:a']);
+  });
+  it('clearAllButDeletesOfAccounts keeps only the deletes that name an account', async () => {
+    await enqueue({ kind: 'layouts', id: 'old', modifiedAt: 1000, op: 'delete' });
+    localStorage.setItem(LAST_USER, 'ann');
+    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'delete' });
+    await enqueue({ kind: 'layouts', id: 'b', modifiedAt: 1000, op: 'put' });
+    await clearAllButDeletesOfAccounts();
+    expect((await getAll()).map(({ key }) => key)).toEqual(['layouts:a']);
   });
 
   it('discard also removes an entry whose enqueue started before it', async () => {

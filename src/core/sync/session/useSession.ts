@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { FORCED_SIGN_OUT_EVENT } from '../apiFetch';
 import { onAccountChanged } from '../accountGeneration';
 import { cancelClaims } from '../claimRuns';
-import { clearAll as clearOutbox } from '../outbox';
+import { clearAllButDeletesOfAccounts } from '@/core/sync/outbox';
 import { resetPullState } from '../pullState';
 import { unlessSignedOut } from './pendingSignOut';
 import { getMe, type SessionUser } from './sessionApi';
@@ -159,7 +159,7 @@ export function useSessionLifecycle(): void {
       // lands before the clear, so nothing it queued survives it. The next
       // account's claim waits for the clear, so it cannot erase that claim's
       // pushes.
-      void cancelClaims(clearOutbox).catch(() => {
+      void cancelClaims(clearAllButDeletesOfAccounts).catch(() => {
         /* IDB failure is non-blocking; setAnonymous below still flips UI */
       });
       resetPullState();

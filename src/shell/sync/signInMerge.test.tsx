@@ -16,12 +16,14 @@ import { clearAll, discard, enqueue, getAll } from '@/core/sync/outbox';
 import { pullState, resetPullState } from '@/core/sync/pullState';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { runSignOut } from '@/core/sync/signOut';
+import { runDeleteAccount } from '@/core/sync/deleteAccount';
+import { useSyncStatusStore } from '@/core/sync/status';
 import { designId } from '@/core/types';
 import { deleteDesign, saveDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { uploadMeshFiles } from '@/shared/generation/meshCloud';
 import { syncAdapters } from '@/shared/sync/syncAdapters';
-import { createTestLibrary, expectOk } from '@/test/testUtils';
+import { createTestLibrary, expectOk, resetAllStores } from '@/test/testUtils';
 import { SyncSessionMount } from './SyncSessionMount';
 
 type Kind = 'designs' | 'layouts';
@@ -189,7 +191,7 @@ describe('a delete while the sign-in merge runs', () => {
     expect(has('ann')).toBe(false);
   });
 
-  it('goes to nobody after a session that ended', async () => {
+  it('goes to no other account after a session that ended', async () => {
     const manifest = hold('manifest');
     openPage('ann');
     await manifest.asked();
@@ -198,7 +200,7 @@ describe('a delete while the sign-in merge runs', () => {
     manifest.answer(new Response(null, { status: 401 }));
     await vi.waitFor(() => expect(useSessionStore.getState().status).toBe('anonymous'));
 
-    await vi.waitFor(async () => expect(await waiting()).toEqual([]));
+    expect(await waiting()).toEqual([`delete designs/${TRAY}`]);
     await signInHere('ben');
     await synced();
     expect(deletes()).toEqual([]);
@@ -314,6 +316,84 @@ describe('another account signs in', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     await expect(uploadMeshFiles([])).resolves.toEqual({ status: 'held' });
+  });
+});
+
+describe('a delete after the session ended', () => {
+  let layout: string;
+
+  beforeEach(() => {
+    resetAllStores();
+  });
+
+  async function deleteBothAfterTheEnd(): Promise<void> {
+    const library = createTestLibrary();
+    const [{ id, modifiedAt }] = library.entries;
+    layout = id;
+    setStoredLibrary(library);
+    accounts.ann.layouts.set(id, modifiedAt);
+    openPage('ann');
+    await synced();
+    onRequest = async () => new Response(null, { status: 401 });
+    setStoredLibrary({ ...library, entries: [] });
+    expectOk(await deleteDesign(TRAY));
+    await vi.waitFor(() => expect(useSessionStore.getState().status).toBe('anonymous'));
+    await vi.waitFor(async () =>
+      expect((await waiting()).sort()).toEqual([`delete designs/${TRAY}`, `delete layouts/${id}`])
+    );
+  }
+  const deletesOfAnn = (): string[] =>
+    [`ann DELETE designs/${TRAY}`, `ann DELETE layouts/${layout}`].sort();
+
+  it('goes to the account at its next sign-in', async () => {
+    await deleteBothAfterTheEnd();
+    expect(deletes()).toEqual([]);
+
+    await signInHere('ann');
+    await synced();
+    expect(deletes().sort()).toEqual(deletesOfAnn());
+    expect(has('ann')).toBe(false);
+    expect(has('ann', 'layouts', layout)).toBe(false);
+  });
+
+  it('goes to no other account, and to the first one when it signs in again', async () => {
+    accounts.ben.designs.clear();
+    await deleteBothAfterTheEnd();
+    await signInHere('ben');
+    await synced();
+    expect(deletes()).toEqual([]);
+    expect(useSyncStatusStore.getState().pendingCount).toBe(0);
+
+    await signInHere('ann');
+    await synced();
+    expect(deletes().sort()).toEqual(deletesOfAnn());
+  });
+
+  it.each(['discard', 'delete account'])('is gone after a %s', async (action) => {
+    accounts.ben.designs.clear();
+    await deleteBothAfterTheEnd();
+    await signInHere('ben');
+    await synced();
+    const onAnonymous = (): void => act(() => useSessionStore.getState().setAnonymous());
+    if (action === 'discard') {
+      const result = await runSignOut({
+        adapters: syncAdapters,
+        promptKeepLocal: async () => 'wipe',
+        onAnonymous,
+      });
+      expect(result).toEqual({ status: 'wiped' });
+      _resetAppDataCleared();
+    } else {
+      const result = await runDeleteAccount({
+        adapters: syncAdapters,
+        promptConfirm: async () => 'confirm',
+        onAnonymous,
+      });
+      expect(result).toEqual({ status: 'deleted' });
+    }
+
+    localStorage.setItem(LAST_USER, 'ann');
+    expect(await waiting()).toEqual([]);
   });
 });
 

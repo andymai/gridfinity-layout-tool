@@ -44,7 +44,7 @@ vi.mock('./outbox', () => ({
     return enqueueMock(input);
   },
   clearAll: () => clearOutboxMock(),
-  discardDeletes: () => discardDeletesMock(),
+  discardDeletesOfNoAccount: () => discardDeletesMock(),
   getAll: async () => {
     if (outboxReadError.current) throw outboxReadError.current;
     return outboxEntries.list;

@@ -3,7 +3,12 @@ import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
 import { cancelClaims, inFlightByUser } from './claimRuns';
 import { listen } from './engine';
-import { discardDeletes, enqueueUnlessNewer, getAll, isDeleteQueued } from '@/core/sync/outbox';
+import {
+  discardDeletesOfNoAccount,
+  enqueueUnlessNewer,
+  getAll,
+  isDeleteQueued,
+} from '@/core/sync/outbox';
 import { GATED_KINDS, UNGATED_PULL_ORDER, isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
@@ -171,7 +176,7 @@ async function dropDeletesOfEarlierAccount(userId: string, guard: ClaimGuard): P
   // Another tab can take the device over meanwhile, and what waits is then of this account.
   while (isOfAnotherAccount(userId)) {
     try {
-      return await guard.write(discardDeletes);
+      return await guard.write(discardDeletesOfNoAccount);
     } catch (error: unknown) {
       guard.check();
       useSyncStatusStore.getState().reportError(extractErrorMessage(error));

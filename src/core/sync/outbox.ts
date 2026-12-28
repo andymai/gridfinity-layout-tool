@@ -17,6 +17,7 @@
 
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
 import type { SyncKind } from './adapters/types';
+import { readLastSignedInUserId } from '@/core/sync/lastSignedInUser';
 
 export type { SyncKind };
 
@@ -47,6 +48,7 @@ export interface OutboxEntry {
   nextAttemptAt: number;
   /** When the entry was first added (for telemetry / debugging). */
   enqueuedAt: number;
+  userId?: string;
 }
 
 const BASE_DELAY_MS = 1_000;
@@ -140,6 +142,7 @@ export async function enqueueUnlessNewer(input: EnqueueInput, listedAt: number):
 }
 
 export function newEntry(input: EnqueueInput, now: number): OutboxEntry {
+  const userId = input.op === 'delete' ? readLastSignedInUserId() : null;
   return {
     key: entryKey(input.kind, input.id),
     kind: input.kind,
@@ -149,7 +152,12 @@ export function newEntry(input: EnqueueInput, now: number): OutboxEntry {
     attempts: 0,
     nextAttemptAt: now,
     enqueuedAt: now,
+    ...(userId !== null && { userId }),
   };
+}
+
+function isOfThisAccount(entry: OutboxEntry): boolean {
+  return entry.userId === undefined || entry.userId === readLastSignedInUserId();
 }
 
 /**
@@ -158,14 +166,14 @@ export function newEntry(input: EnqueueInput, now: number): OutboxEntry {
  */
 export async function getAll(): Promise<OutboxEntry[]> {
   const db = await outboxDb.get();
-  return (await db.getAll(STORE_NAME)) as OutboxEntry[];
+  return ((await db.getAll(STORE_NAME)) as OutboxEntry[]).filter(isOfThisAccount);
 }
 
 /** Whether a delete of the item waits here now. */
 export async function isDeleteQueued(kind: SyncKind, id: string): Promise<boolean> {
   const db = await outboxDb.get();
   const queued = (await db.get(STORE_NAME, entryKey(kind, id))) as OutboxEntry | undefined;
-  return queued?.op === 'delete';
+  return queued?.op === 'delete' && isOfThisAccount(queued);
 }
 
 /**
@@ -280,13 +288,20 @@ export async function discard(kind: SyncKind, id: string): Promise<void> {
   await Promise.all([tx.store.delete(entryKey(kind, id)), tx.done]);
 }
 
-/** Drop each delete that waits. */
-export async function discardDeletes(): Promise<void> {
+export async function discardDeletesOfNoAccount(): Promise<void> {
+  await discardWhere((entry) => entry.op === 'delete' && entry.userId === undefined);
+}
+
+export async function clearAllButDeletesOfAccounts(): Promise<void> {
+  await discardWhere((entry) => entry.op !== 'delete' || entry.userId === undefined);
+}
+
+async function discardWhere(isDropped: (entry: OutboxEntry) => boolean): Promise<void> {
   const db = await outboxDb.get();
+  if (!((await db.getAll(STORE_NAME)) as OutboxEntry[]).some(isDropped)) return;
   const tx = db.transaction(STORE_NAME, 'readwrite');
-  const queued = (await tx.store.getAll()) as OutboxEntry[];
-  const deletes = queued.filter((entry) => entry.op === 'delete');
-  await Promise.all([...deletes.map((entry) => tx.store.delete(entry.key)), tx.done]);
+  const dropped = ((await tx.store.getAll()) as OutboxEntry[]).filter(isDropped);
+  await Promise.all([...dropped.map((entry) => tx.store.delete(entry.key)), tx.done]);
 }
 
 /**
