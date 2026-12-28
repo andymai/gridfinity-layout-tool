@@ -4,14 +4,13 @@ import {
   getBounds,
   getFaces,
   getSolids,
-  measureVolume,
+  pointOnSurface,
   translate,
   unwrap,
 } from 'brepjs';
 import type { Bounds3D, Shape3D, ValidSolid } from 'brepjs';
 import type { BooleanOpts } from '@/features/generation/worker/generators/meshUtils';
 import type { DeferredCut } from '@/features/generation/worker/generators/pipeline/types';
-import { quantize } from '@/features/generation/worker/generators/cacheKeyUtils';
 import { copyFaceOrigins } from '@/features/generation/worker/generators/pipeline/collectOrigins';
 import { fusePlugs, isOver } from '@/features/generation/worker/generators/pipeline/floorPlugs';
 
@@ -26,36 +25,34 @@ function boundsTouch(a: Bounds3D, b: Bounds3D): boolean {
   );
 }
 
+/** In 0.01 mm. The shift keeps a length of half a step, as 1.075, from a round up in one cell only. */
+const steps = (mm: number): number => Math.round(mm * 100 + 0.123);
+
 const isHeld = (cell: Bounds3D, { plug }: DeferredCut): boolean =>
   plug !== undefined && isOver(cell, plug);
 
 /**
- * Equal for two cells that the cuts turn into the same shape: the volume and the
- * bounds of every face, and the key and place of every cut, all measured from
+ * Equal for two cells that the cuts turn into the same shape: the bounds and the
+ * middle of every face, and the key and place of every cut, all measured from
  * the cell's own corner. Null when a cut has no key to compare.
  */
 function carveKind(cell: Shape3D, at: Bounds3D, over: readonly DeferredCut[]): string | null {
   const cuts: string[] = [];
   for (const cut of over) {
     if (cut.localKey === null) return null;
-    const place = `${quantize(cut.x - at.xMin)},${quantize(cut.y - at.yMin)}`;
+    const place = `${steps(cut.x - at.xMin)},${steps(cut.y - at.yMin)}`;
     cuts.push(`${cut.localKey}@${place}${isHeld(at, cut) ? '+plug' : ''}`);
   }
   const faces = getFaces(cell).map((face) => {
     const b = getBounds(face);
+    const [x, y, z] = pointOnSurface(face, 0.5, 0.5);
     return [
-      b.xMin - at.xMin,
-      b.xMax - at.xMin,
-      b.yMin - at.yMin,
-      b.yMax - at.yMin,
-      b.zMin - at.zMin,
-      b.zMax - at.zMin,
-    ]
-      .map(quantize)
-      .join(':');
+      ...[b.xMin, b.xMax, x].map((v) => steps(v - at.xMin)),
+      ...[b.yMin, b.yMax, y].map((v) => steps(v - at.yMin)),
+      ...[b.zMin, b.zMax, z].map((v) => steps(v - at.zMin)),
+    ].join(':');
   });
-  const volume = quantize(unwrap(measureVolume(cell)));
-  return JSON.stringify([volume, faces.sort(), cuts.sort()]);
+  return JSON.stringify([faces.sort(), cuts.sort()]);
 }
 
 /**

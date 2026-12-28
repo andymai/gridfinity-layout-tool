@@ -39,7 +39,9 @@ function carve(
 ): { cells: { x: number; volume: number }[]; kernelCuts: number } {
   const kernel = getKernel();
   const spies = [vi.spyOn(kernel, 'cutWithHistory'), vi.spyOn(kernel, 'cutAllWithHistory')];
+  const volume = vi.spyOn(kernel, 'volume');
   const { shape, complete } = carveByCell(compound(cells), cuts, {});
+  expect(volume, 'takes seconds on a cell with ribbed magnet holes').not.toHaveBeenCalled();
   expect(complete).toBe(true);
   return {
     cells: getSolids(shape).map((s) => ({
@@ -61,7 +63,7 @@ describe('carveByCell', () => {
     const at = [0, 1, 2, 3].map((i) => i * PITCH);
     const { cells, kernelCuts } = carve(
       at.map(cellAt),
-      at.map((x) => holeAt(x + 3))
+      at.map((x) => holeAt(x + 3.005))
     );
     expect(kernelCuts).toBe(1);
     expect(cells.map((c) => c.x)).toEqual(at.map((x) => expect.closeTo(x, 5)));

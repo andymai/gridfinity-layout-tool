@@ -104,7 +104,7 @@ describe('booleanStage failed carve', () => {
   afterEach(() => vi.restoreAllMocks());
 
   const failWith = (error: Error): void => {
-    vi.spyOn(brepjs.getKernel(), 'volume').mockImplementationOnce(() => {
+    vi.spyOn(brepjs.getKernel(), 'pointOnSurface').mockImplementationOnce(() => {
       throw error;
     });
   };
@@ -119,7 +119,7 @@ describe('booleanStage failed carve', () => {
 
   it('keeps the whole socket after another error, and reports it', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    failWith(new Error('no volume'));
+    failWith(new Error('no point'));
     const { measureVolume, unwrap } = brepjs;
     expect(unwrap(measureVolume(carveCells()))).toBeCloseTo(3 * 8 * 8 * SOCKET_HEIGHT, 3);
     expect(warn.mock.calls.flat().map(String).join(' ')).toContain('without its floor holes');
