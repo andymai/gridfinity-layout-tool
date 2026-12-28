@@ -1,0 +1,43 @@
+src/features/bin-designer/storage/designStoreAdapter.test.ts
+  s_1c7c1647a75cf4::t_c191ac8b8ef374 348-357
+  s_1c7c1647a75cf4::t_df7c7dddce72ab 345-347,358-360
+src/shared/hooks/useSharedWithMe.ts
+  s_1c7c1647a75cf4::t_c191ac8b8ef374 92-93
+  s_1c7c1647a75cf4::t_157cb914d829a3 17,115
+src/core/storage/BulkArchiveService.ts
+  s_1c7c1647a75cf4::t_549ef585a1939e 254
+src/core/storage/designStorePort.ts
+  s_1c7c1647a75cf4::t_30e000aea14306 18,119-120,149-151
+src/core/storage/layoutLinkImport.ts
+  s_1c7c1647a75cf4::t_779a6fe0434a3f 1,55
+src/core/storage/planLinkImport.ts
+  s_1c7c1647a75cf4::t_7576839bbd7dc9 1,33
+src/features/bin-designer/storage/designStoreAdapter.ts
+  s_1c7c1647a75cf4::t_a0a8d197d807b0 28,112-119
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.test.tsx
+  s_1c7c1647a75cf4::t_3df6238da0ca20 10-11,316,325
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.tsx
+  s_1c7c1647a75cf4::t_61ba900d0e9253 337
+src/features/layout-library/components/LayoutManagerModal/ImportView/ImportView.tsx
+  s_1c7c1647a75cf4::t_d2870b17a91aee 4,163
+src/shared/hooks/useSharedWithMe.test.ts
+  s_1c7c1647a75cf4::t_5547b4321b6c17 12-13,242,261
+src/test/mocks/designStorePort.ts
+  s_1c7c1647a75cf4::t_ca19e4ed399f49 2,30-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9d2bd0193fabccf2f0e7b018782d8d60854cfeed",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
