@@ -1,0 +1,21 @@
+src/features/bin-designer/utils/completeParts.test.ts
+  s_2081e8468b72cd::t_f3c4394c9ade8d 136-145,203-213,215
+src/features/bin-designer/utils/completeParts.ts
+  s_2081e8468b72cd::t_c269c5fc367f93 100-103,107-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aa405dfe630d51b2b590041eb99ded2ba5a20f71",
+  "prompts": {},
+  "sessions": {
+    "s_2081e8468b72cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
