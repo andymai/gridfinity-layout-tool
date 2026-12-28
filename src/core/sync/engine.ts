@@ -475,6 +475,7 @@ async function isForOtherAccount(res: Response): Promise<boolean> {
     const { code } = (await res.clone().json()) as { code?: unknown };
     return code === ACCOUNT_MISMATCH_CODE;
   } catch {
+    // A 409 without a JSON body is not this refusal, so the caller handles it.
     return false;
   }
 }
