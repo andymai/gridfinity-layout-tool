@@ -41,6 +41,14 @@ beforeAll(async () => {
     'atkinson'
   );
   if (isErr(result)) throw new Error(`Font load failed: ${result.error.message}`);
+  const stencil = readFileSync(
+    resolve(__dirname, '../../../../shared/fonts/assets/AllertaStencil-Regular.ttf')
+  );
+  const stencilResult = await loadFont(
+    stencil.buffer.slice(stencil.byteOffset, stencil.byteOffset + stencil.byteLength),
+    'allerta-stencil'
+  );
+  if (isErr(stencilResult)) throw new Error(`Font load failed: ${stencilResult.error.message}`);
   clearTextMetricsMemo();
 }, 60_000);
 
@@ -71,5 +79,38 @@ describe('Manifold draft: text solids', () => {
 
   it('builds a tracked caption of one glyph', () => {
     expect(meshVertexCount('S', 0.08)).toBeGreaterThan(0);
+  });
+
+  it('builds the 8 of a through-cut Ø8, whose Ø the stencil font has no form for', () => {
+    const throughCut = (text: string, tracking: number): { width: number; vertices: number } =>
+      withScope((scope: DisposalScope) => {
+        const built = buildTextSolid(scope, {
+          ...baseOptions,
+          text,
+          style: {
+            ...baseOptions.style,
+            mode: 'through-cut',
+            sizeMode: 'fixed',
+            fixedSize: 6,
+            tracking,
+          },
+        });
+        if (!built) return { width: 0, vertices: 0 };
+        const v = mesh(built.solid, MESH_OPTS).vertices;
+        let minX = Infinity;
+        let maxX = -Infinity;
+        for (let i = 0; i < v.length; i += 3) {
+          minX = Math.min(minX, v[i]);
+          maxX = Math.max(maxX, v[i]);
+        }
+        return { width: maxX - minX, vertices: v.length };
+      });
+    for (const tracking of [0, 0.08]) {
+      const withSign = throughCut('Ø8', tracking);
+      const digit = throughCut('8', tracking);
+      expect(withSign.vertices).toBeGreaterThan(0);
+      expect(withSign.width).toBeCloseTo(digit.width, 1);
+      expect(throughCut('ØØ', tracking).vertices).toBe(0);
+    }
   });
 });

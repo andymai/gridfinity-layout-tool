@@ -3815,6 +3815,7 @@
   "binDesigner.type.sharedLookHint": "წარწერები საკუთარი სტილის გარეშე ამ იერსახეს იყენებს.",
   "binDesigner.type.stemWarning": "ამ ზომაზე შტრიხები საქშენის მიერ სუფთად დასაბეჭდად ზედმეტად თხელია, ამიტომ ასოები ერთმანეთს შეერწყმება.",
   "binDesigner.type.stemWarningShort": "ეს შტრიხები სუფთად დასაბეჭდად ზედმეტად თხელია.",
+  "binDesigner.type.missingGlyphs": "{font}-ს არ აქვს ფორმა სიმბოლოებისთვის: {chars}. ყუთი ამ სიმბოლოებს ისე არ აჩვენებს, როგორც დაწერილია.",
   "binDesigner.type.stemMeasured": "გაზომილია {stem}mm {size}mm შრიფტზე; საჭიროა დაახლოებით {min}mm.",
   "binDesigner.type.stemFix.bold": "მსხვილი ვარიანტის გამოყენება",
   "binDesigner.type.stemFix.tracking": "დაშორების გაზრდა",

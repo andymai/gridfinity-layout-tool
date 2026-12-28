@@ -19,6 +19,8 @@ import { STEM_FIX_GROWTH, minPrintableStemMm, sizeLimitFor } from '@/shared/util
 import { tabDepthPatch } from '@/shared/utils/labelTabDepth';
 import { labelShelfCeilingMm } from '@/shared/constants/labelPlates';
 import { binDimensions } from '@/shared/utils/binDimensions';
+import { useTypeMeasurer } from '@/shared/hooks/useTypeMeasurer';
+import { captionFaces, findMissingGlyphs } from '@/features/bin-designer/utils/missingGlyphs';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import {
   matchTextPreset,
@@ -120,6 +122,14 @@ export function useTypeSection() {
     ].find((text) => (text?.trim() ?? '') !== '');
     return own?.trim() ?? SPECIMEN_SAMPLE;
   }, [surfaceText, compartmentTexts]);
+
+  const params = useDesignerStore((s) => s.params);
+  const faces = useMemo(() => captionFaces(params, nozzleSizeMm), [params, nozzleSizeMm]);
+  const faceMeasurer = useTypeMeasurer([...new Set(faces.map((f) => f.font))]);
+  const missingGlyphs = useMemo(
+    () => (faceMeasurer ? findMissingGlyphs(faces, faceMeasurer) : []),
+    [faces, faceMeasurer]
+  );
 
   const activePreset = useMemo(() => matchTextPreset(textDefaults), [textDefaults]);
 
@@ -237,6 +247,7 @@ export function useTypeSection() {
     t,
     state: {
       stemWarning,
+      missingGlyphs,
       // Named so the button can say what it will do. "Fix it" leaves the user
       // to discover after the fact that their typeface changed.
       stemFixAction,

@@ -2634,6 +2634,7 @@
   "binDesigner.type.stemMeasured": "在 {size}mm 字号下实测 {stem}mm，大约需要 {min}mm。",
   "binDesigner.type.stemWarning": "在这个字号下，笔画比喷嘴能干净打印的最细线还细，字母会糊在一起。",
   "binDesigner.type.stemWarningShort": "这些笔画太细，无法干净打印。",
+  "binDesigner.type.missingGlyphs": "{font} 没有 {chars} 的字形。盒子不会按所写的样子显示这些字符。",
   "binDesigner.type.tracking": "字间距",
   "binDesigner.type.uniformAcrossWalls": "四面统一字号",
   "binDesigner.variants.claim": "接管",
