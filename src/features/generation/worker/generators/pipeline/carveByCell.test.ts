@@ -5,6 +5,7 @@ import {
   compound,
   cut,
   cylinder,
+  fuse,
   getBounds,
   getKernel,
   getSolids,
@@ -15,6 +16,7 @@ import {
 import type { Shape3D, ValidSolid } from 'brepjs';
 import { initBrepjs } from '@/features/generation/worker/generators/__kernel-tests__/wasmInit';
 import { carveByCell } from '@/features/generation/worker/generators/pipeline/carveByCell';
+import { openFloorWindows } from '@/features/generation/worker/generators/pipeline/floorPlugs';
 import type { DeferredCut } from '@/features/generation/worker/generators/pipeline/types';
 
 const CELL = 8;
@@ -90,5 +92,25 @@ describe('carveByCell', () => {
       [holeAt(3, null), holeAt(PITCH + 3, null)]
     );
     expect(kernelCuts).toBe(2);
+  });
+
+  it('cuts a cell with a plug by itself, and throws when not exactly one cell carries it', () => {
+    const plug = { xMin: 2, xMax: 4, yMin: 3, yMax: 5, zMin: HEIGHT, zMax: HEIGHT + 1 };
+    const plugged = { ...holeAt(3), plug };
+    const { cells, kernelCuts } = carve([cellAt(0), cellAt(PITCH)], [plugged, holeAt(PITCH + 3)]);
+    expect(kernelCuts).toBe(2);
+    expect(cells[0].volume - cells[1].volume).toBeCloseTo(4 - HOLE / HEIGHT, 4);
+    for (const at of [[PITCH], [0, 0]]) {
+      expect(() => carveByCell(compound(at.map(cellAt)), [plugged], {})).toThrow('cannot carry');
+    }
+  });
+
+  it('opens the floor only where no wall stands in the window and no text is cut in it', () => {
+    const wall = translate(box(1, CELL, 3), [PITCH + 3, 0, HEIGHT]);
+    const text = translate(box(1, 1, 1), [2 * PITCH + 3, 4, HEIGHT - 1]);
+    const floor = unwrap(cut(unwrap(fuse(box(3 * PITCH, CELL, HEIGHT), wall)), text));
+    const cuts = [holeAt(3), holeAt(PITCH + 3), holeAt(2 * PITCH + 3)];
+    const opened = openFloorWindows(floor, cuts, HEIGHT, {});
+    expect(opened?.cuts.map((c) => c.plug !== undefined)).toEqual([true, false, false]);
   });
 });

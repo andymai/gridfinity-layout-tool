@@ -135,17 +135,17 @@ export function outerFaceMm(
 }
 
 /**
- * How many outlines the edge lines draw on the plane `z`. On the floor of a bin
- * that is one for each hole and one for the wall around it.
+ * How many outlines the edge lines draw on the plane `z`: on the floor of a bin, one
+ * for each hole and one for the wall around it. Throws when an outline is not closed.
  */
 export function outlinesAt({ edgeVertices: e }: Pick<MeshData, 'edgeVertices'>, z: number): number {
   const next = new Map<string, string[]>();
   for (let i = 0; i < e.length; i += 6) {
     if (Math.abs(e[i + 2] - z) > 0.005 || Math.abs(e[i + 5] - z) > 0.005) continue;
-    const [a, b] = [i, i + 3].map((k) => `${e[k].toFixed(2)},${e[k + 1].toFixed(2)}`);
-    next.set(a, [...(next.get(a) ?? []), b]);
-    next.set(b, [...(next.get(b) ?? []), a]);
+    const ends = [i, i + 3].map((k) => `${e[k].toFixed(2)},${e[k + 1].toFixed(2)}`);
+    ends.forEach((end, k) => next.set(end, [...(next.get(end) ?? []), ends[1 - k]]));
   }
+  if ([...next.values()].some((ends) => ends.length !== 2)) throw new Error('an open outline');
   let count = 0;
   for (const start of next.keys()) {
     count++;

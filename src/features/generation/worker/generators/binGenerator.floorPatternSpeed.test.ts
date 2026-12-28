@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { measureVolume, unwrap } from 'brepjs';
-import { timeBudget } from '@/test/timeBudget';
 import { fusePlugs } from '@/features/generation/worker/generators/pipeline/floorPlugs';
 import { deriveDimensions } from '@/features/generation/worker/generators/pipeline/context';
 import { clearAllCaches, getLastSolid } from '@/features/generation/worker/generators/shapeCache';
@@ -49,7 +48,7 @@ describe('exact model of a bin with the default floor pattern', () => {
     { units: 3, volume: 76991.566 },
   ])('keeps the volume and the holes at $units x $units', ({ units, volume }) => {
     expectExport(units, volume);
-    expect(fusePlugs).toHaveBeenCalled();
+    expect(vi.mocked(fusePlugs).mock.calls.some(([, plugs]) => plugs.length > 0)).toBe(true);
   });
 
   it('falls back to the plain cut when the socket cannot carry the floor', () => {
@@ -68,14 +67,5 @@ describe('exact model of a bin with the default floor pattern', () => {
     const { pieces } = getGenerateSplitPreview()(params, [0], []);
     const outlines = pieces.map((piece) => outlinesAt(piece, baseOffsetZ + floorThickness));
     expect(outlines).toEqual([2 * HOLES_PER_CELL + 1, 2 * HOLES_PER_CELL + 1]);
-  });
-
-  it('draws each hole and no other line on the floor of a 5 x 5 bin, in less than 30 s', () => {
-    const params = floorPatterned(5);
-    const { baseOffsetZ, floorThickness } = deriveDimensions(params, false);
-    const start = performance.now();
-    const mesh = getGenerateBin()(params);
-    expect(performance.now() - start).toBeLessThan(timeBudget(30_000));
-    expect(outlinesAt(mesh, baseOffsetZ + floorThickness)).toBe(HOLES_PER_CELL * 25 + 1);
   });
 });

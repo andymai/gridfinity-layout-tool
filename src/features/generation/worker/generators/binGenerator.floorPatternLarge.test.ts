@@ -1,28 +1,27 @@
 // @vitest-environment node
 import { beforeAll, expect, it } from 'vitest';
-import { timeBudget } from '@/test/timeBudget';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import { deriveDimensions } from '@/features/generation/worker/generators/pipeline/context';
 import { outlinesAt } from './__kernel-tests__/holeProbes';
 import { buildParams } from './__kernel-tests__/scenarioTypes';
 import { getGenerateBin, initBrepjs } from './__kernel-tests__/wasmInit';
 
-beforeAll(async () => {
-  await initBrepjs();
-});
+beforeAll(() => initBrepjs());
 
 it.each([
-  { units: 8, holes: 4288 },
-  { units: 10, holes: 6700 },
+  { units: 5, holes: 1675, seconds: 30 },
+  { units: 8, holes: 4288, seconds: 90 },
+  { units: 10, holes: 6700, seconds: 150 },
 ])(
-  'builds the exact model of a $units x $units bin with its $holes floor holes',
-  ({ units, holes }) => {
-    const params = buildParams({
-      width: units,
-      depth: units,
-      floorPattern: { enabled: true, pattern: 'round', scale: 0.5 },
-    });
+  'draws only the $holes holes on the floor of a $units x $units bin, in less than $seconds s',
+  ({ units, holes, seconds }) => {
+    const floorPattern = { enabled: true, pattern: 'round', scale: 0.5 } as const;
+    const params = buildParams({ width: units, depth: units, floorPattern });
     const { baseOffsetZ, floorThickness } = deriveDimensions(params, false);
-    expect(outlinesAt(getGenerateBin()(params), baseOffsetZ + floorThickness)).toBe(holes + 1);
+    const start = cpuTimeMs();
+    const mesh = getGenerateBin()(params);
+    expect(cpuTimeMs() - start).toBeLessThan(timeBudget(seconds * 1000));
+    expect(outlinesAt(mesh, baseOffsetZ + floorThickness)).toBe(holes + 1);
   },
   timeBudget(180_000)
 );
