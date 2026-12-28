@@ -126,8 +126,6 @@ export function useFitTestExport(): UseFitTestExportReturn {
               : t('binDesigner.cutouts.fitTest.warnSeamThroughCutout');
           useToastStore.getState().addToast(message, 'info', 8000);
         }
-        // A fit-test card is a printable file, which is what the conversion
-        // funnel (and the feedback nudge's session gate) count.
         trackToolConverted('designer', {
           format,
           split: pieces.length > 1,

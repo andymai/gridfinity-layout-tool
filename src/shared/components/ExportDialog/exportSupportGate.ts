@@ -3,9 +3,6 @@
  * the point: never on a user's FIRST export (they haven't printed the result
  * yet — too early to ask), from the 2nd export on, and at most once per cooldown
  * so frequent exporters are never nagged.
- *
- * Self-contained (its own localStorage key) so it stays out of the engagement
- * feature and both export paths can use it without a cross-feature import.
  */
 
 import { claimKofiAsk } from '@/shared/support/kofiAsk';

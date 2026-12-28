@@ -18,7 +18,6 @@
       "./connect": "src/features/connect/index.ts",
       "./design-linking": "src/features/design-linking/index.ts",
       "./drawer-shape": "src/features/drawer-shape/index.ts",
-      "./engagement": "src/features/engagement/index.ts",
       "./generation": "src/features/generation/index.ts",
       "./grid-editor": "src/features/grid-editor/index.ts",
       "./inspiration-gallery": "src/features/inspiration-gallery/index.ts",
