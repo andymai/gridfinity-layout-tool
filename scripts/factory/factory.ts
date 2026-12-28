@@ -9,6 +9,8 @@
  *   node scripts/factory/factory.ts publish <issue>    (FACTORY_PR set: a fix round)
  *   node scripts/factory/factory.ts session <execution-file>
  *   node scripts/factory/factory.ts limit <execution-file>
+ *   node scripts/factory/factory.ts answer <execution-file>   (after a review)
+ *   node scripts/factory/factory.ts review <pr>
  */
 
 import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -83,6 +85,7 @@ import {
   type Reaction,
 } from './intake.core.ts';
 import { REPORT_WORKFLOW, reportDue } from './report.core.ts';
+import { postReview, writeAnswer, writeReviewBrief } from './review.ts';
 import { DISPATCH_WORKFLOW, dispatchWakeAt } from './wake.core.ts';
 import {
   addLabels,
@@ -694,6 +697,10 @@ async function brief(issue: number, dir: string, config: FactoryConfig): Promise
   // A result.json that is already here would decide the run without the agent.
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
+  if (process.env.FACTORY_REVIEW) {
+    writeReviewBrief(issue, process.env.FACTORY_REVIEW, dir, config);
+    return;
+  }
   if (fixPr() > 0) {
     await writeFixBrief(issue, fixPr(), dir, config);
     return;
@@ -1043,9 +1050,15 @@ switch (command) {
   case 'limit':
     limit(arg);
     break;
+  case 'answer':
+    writeAnswer(arg);
+    break;
+  case 'review':
+    postReview(issueArg(arg), env('FACTORY_REVIEW'));
+    break;
   default:
     process.stderr.write(
-      'Usage: factory.ts dispatch | brief <issue> | publish <issue> | session <file> | limit <file>\n'
+      'Usage: factory.ts dispatch | brief <issue> | publish <issue> | session <file> | limit <file> | answer <file> | review <pr>\n'
     );
     process.exit(2);
 }
