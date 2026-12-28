@@ -35,6 +35,14 @@ src/features/whats-new/latest.ts
   "base_commit_sha": "c46708a5795a8c73ae32b9e8036d7ddd9a3395af",
   "prompts": {},
   "sessions": {
+    "s_044f3da04bc450": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ccd4b66-cc61-4cfc-8c24-3ddd33783597",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_0cdb0d9d5c1db8": {
       "agent_id": {
         "tool": "claude",
