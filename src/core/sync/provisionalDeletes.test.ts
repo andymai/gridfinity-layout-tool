@@ -5,6 +5,7 @@ import type {
   AdapterChangeListener,
   SyncAdapters,
 } from '@/core/sync/adapters/types';
+import { getPendingEntries } from '@/core/sync/engine';
 import { clearLastSignedInUserId } from '@/core/sync/lastSignedInUser';
 import {
   __resetForTests,
@@ -80,9 +81,10 @@ describe('provisional deletes', () => {
     expect(await getAll()).toMatchObject([{ op: 'delete', modifiedAt: 2000 }]);
   });
 
-  it('are not for the drain of another tab before the answer', async () => {
+  it('are not for the drain or a restore of another tab before the answer', async () => {
     hear(gone);
     expect(await getDue()).toEqual([]);
+    expect(await getPendingEntries()).toEqual([]);
     await settleProvisionalDeletes('ann');
     expect(await getDue()).toHaveLength(1);
   });

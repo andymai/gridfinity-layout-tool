@@ -190,7 +190,7 @@ export async function pullServerChanges(): Promise<void> {
 
 /** What waits to be sent, with the changes that the outbox did not take. */
 export async function getPendingEntries(): Promise<OutboxEntry[]> {
-  const queued = await outboxGetAll();
+  const queued = (await outboxGetAll()).filter((entry) => !entry.isProvisional);
   const unstored = state?.unstored.entries() ?? [];
   return [...queued.filter((entry) => state?.unstored.has(entry) !== true), ...unstored];
 }
