@@ -1,0 +1,29 @@
+src/features/bin-designer/hooks/useExport.test.ts
+  s_9c6ed041e0e91b::t_5db90d99ceb345 1197-1210
+src/features/bin-designer/hooks/useExport.ts
+  s_c1caa1584aa85c::t_1e656644eb369d 379,386,457-458,523,624-625,666-667,684
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "62ebec2f681779ba73a53f4416804457fd0af2be",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_c1caa1584aa85c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "957996d5-7d00-489b-86c7-5e652a1fecb5",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
