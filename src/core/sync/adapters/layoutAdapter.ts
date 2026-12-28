@@ -21,6 +21,7 @@ import {
   loadLibraryAsync,
   savePulledLayout,
 } from '@/core/storage';
+import { isUnmadeDelete, noteUnmadeDelete } from '@/core/storage/unmadeDeletes';
 import type { AdapterChange, AdapterChangeListener, LayoutAdapter, SyncableItem } from './types';
 import { keepLibrary } from './keepLibrary';
 import { syncPersistError } from './persistError';
@@ -284,6 +285,7 @@ export const layoutAdapter: LayoutAdapter = {
       if (replaces && useLayoutStore.getState().layout !== open.layout) return;
       const opened: LayoutLibrary = next ? { ...library, activeLayoutId: next.entry.id } : library;
       const shown: LayoutLibrary = { ...opened, entries };
+      noteUnmadeDelete(id, latest?.modifiedAt ?? 0);
       suppress(id);
       useLibraryStore.getState().setLibrary(shown);
       if (next) openInPlaceOf(id, next);
@@ -292,7 +294,7 @@ export const layoutAdapter: LayoutAdapter = {
         {
           from: opened,
           change: (current) => ({
-            ...current,
+            ...withDeleteNoted(current, id, deletedAt),
             // A save that landed since the check above keeps the layout.
             entries: current.entries.filter((e) => e.id !== id || e.modifiedAt >= deletedAt),
           }),
@@ -309,6 +311,8 @@ export const layoutAdapter: LayoutAdapter = {
       const next = snapshot(state.library);
       for (const change of diffSnapshots(prev, next)) {
         if (suppressed.has(change.id) || isStoredSave(change)) continue;
+        if (change.kind === 'delete' && isUnmadeDelete(change.id, prev.get(change.id)?.modifiedAt))
+          continue;
         listener(change);
       }
       prev = next;
@@ -319,6 +323,12 @@ export const layoutAdapter: LayoutAdapter = {
 /** The entry's folder is authoritative; the stored document may carry a stale one. */
 function withPlacement(payload: Layout, entry: LayoutEntry): Layout {
   return { ...payload, folderId: entry.folderId ?? null };
+}
+
+function withDeleteNoted(library: LayoutLibrary, id: string, deletedAt: number): LayoutLibrary {
+  const gone = findEntry(library, id);
+  if (gone && gone.modifiedAt < deletedAt) noteUnmadeDelete(id, gone.modifiedAt);
+  return library;
 }
 
 function findEntry(library: LayoutLibrary, id: string): LayoutEntry | null {
