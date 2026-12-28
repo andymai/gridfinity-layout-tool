@@ -72,8 +72,8 @@ describe('withImportedTypes', () => {
       })
     );
     // The tray of a lid base has its own migration, which runs only for that base.
-    // The import does not check a text style.
-    const unchecked = ['base.trayBottom.', 'label.textStyle'];
+    // The import does not check a text style or the inside of a custom grid.
+    const unchecked = ['base.trayBottom.', 'label.textStyle', 'slotConfig.customGrid.'];
     expect(found.filter((at) => !unchecked.some((path) => at.startsWith(path)))).toEqual([]);
   });
 
