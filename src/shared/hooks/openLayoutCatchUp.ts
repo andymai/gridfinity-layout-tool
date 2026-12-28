@@ -171,7 +171,12 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
     return 'adopted';
   }
   const renamedBase = base && withName(base, saved.name);
-  if (isListRename && base && renamedBase && sameLayout(renamedBase, saved)) {
+  const isNamedHere = open.name !== base?.name;
+  // Without the list, it can be a return to the name that the document still has.
+  const takesName = isListRename
+    ? !isNamedHere || conflict.layoutId !== id
+    : !isNamedHere && open !== base;
+  if (takesName && base && renamedBase && sameLayout(renamedBase, saved)) {
     const isUnedited = open === base;
     renameOpenCopies(base.name, saved.name, isUnedited);
     noteStoredCopy(id, isUnedited ? useLayoutStore.getState().layout : renamedBase);

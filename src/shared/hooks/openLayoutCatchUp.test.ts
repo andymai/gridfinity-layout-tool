@@ -354,6 +354,42 @@ describe('catching up to another tab that saved the open layout', () => {
       expect(useLayoutConflictStore.getState().layoutId).toBeNull();
     });
 
+    it('keeps the question open when both tabs gave the layout a name', async () => {
+      const tab = await openStored();
+      layoutCommands.setName('Mine');
+      await otherTabSaves(tab, (l) => ({ ...l, name: 'Theirs' }));
+      expect(await queueCatchUp()).toBe('conflict');
+      await otherTabRenames(tab, 'Theirs again');
+
+      expect(await queueCatchUp()).toBe('conflict');
+      expect(useLayoutConflictStore.getState().layoutId).toBe(tab.id);
+    });
+
+    it.each(['list', 'document'])(
+      'takes a return to the old name in the %s with no question, and keeps the edit',
+      async (written) => {
+        const tab = await openStored();
+        const { name } = tab.other.layout;
+        await otherTabRenames(tab, 'Renamed');
+        await queueCatchUp();
+        addCategory('Screws');
+        await otherTabRenames(tab, name);
+        if (written === 'document') {
+          const library = await loadLibraryAsync();
+          if (!library) throw new Error('no library in storage');
+          await otherTabSaves({ ...tab, other: { ...tab.other, library } }, (l) => l);
+        }
+
+        expect(await queueCatchUp()).toBe('adopted');
+
+        const { layout } = useLayoutStore.getState();
+        expect(layout.name).toBe(name);
+        expect(categoryNames(layout)).toContain('Screws');
+        expect(useHistoryStore.getState().canUndo).toBe(true);
+        expect(useLayoutConflictStore.getState().layoutId).toBeNull();
+      }
+    );
+
     it('opens the other copy with the new name when it wins a conflict', async () => {
       const tab = await openStored();
       addCategory('Screws');
