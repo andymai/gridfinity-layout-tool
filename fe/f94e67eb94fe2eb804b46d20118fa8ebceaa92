@@ -1,27 +1,27 @@
 src/features/drawer-shape/components/DrawerShapeEditButton/DrawerShapeEditButton.test.tsx
-  s_ae18da17b55df3::t_2969bd26762f03 74,79-81
+  s_ae18da17b55df3::t_11bfd04307363f 74,79-81
 src/features/drawer-shape/components/DrawerShapeEditButton/DrawerShapeEditButton.tsx
-  s_ae18da17b55df3::t_17d7fa70c1fd2f 1,6,87-88
+  s_ae18da17b55df3::t_1fce636bf90e55 1,6,87-88
 src/features/drawer-shape/components/DrawerShapeSection/DrawerShapeSection.test.tsx
-  s_ae18da17b55df3::t_06be20285cfeec 55,58,92,96
+  s_ae18da17b55df3::t_8d31383e0aed74 55,58,92,96
 src/features/drawer-shape/components/DrawerShapeSection/DrawerShapeSection.tsx
-  s_ae18da17b55df3::t_7492fd1c99d21a 1,10,85-87
+  s_ae18da17b55df3::t_a83343945b568a 1,10,85-87
 src/features/drawer-shape/components/LazyDrawerDialog/LazyDrawerDialog.test.tsx
-  s_ae18da17b55df3::t_fe8882905c3bbb 1-59
+  s_ae18da17b55df3::t_de31dd526ce584 1-59
 src/features/drawer-shape/components/LazyDrawerDialog/LazyDrawerDialog.tsx
-  s_ae18da17b55df3::t_08478de59f5ff9 1-3,6-35
+  s_ae18da17b55df3::t_af1080c53f4c06 1-3,6-35
 src/features/drawer-shape/components/drawerDialogs.ts
-  s_ae18da17b55df3::t_91fd6c011f0450 1-3
+  s_ae18da17b55df3::t_44238779c7b6ab 1-3
 src/shared/spacemouse/deviceManager.ts
-  s_ae18da17b55df3::t_34c45e584e6f53 2,179
+  s_ae18da17b55df3::t_a85e19650a056d 2,179
 src/shared/spacemouse/useSpaceMouseDevice.test.ts
-  s_ae18da17b55df3::t_70fd38ef8e862f 26,36,40,49,57-80
+  s_ae18da17b55df3::t_8ddb81430d6a76 26,36,40,49,57-80
 src/shared/spacemouse/useSpaceMouseDevice.ts
-  s_5a5a1c717cccdf::t_d5318b87504563 15-29
+  s_5a5a1c717cccdf::t_a0ce4208fcec06 15-29
 src/shell/Modals/SettingsModal/GlobalSettingsModal.tsx
-  s_ae18da17b55df3::t_b28027f8532084 9
+  s_ae18da17b55df3::t_5236b77262fca1 9
 vite.config.ts
-  s_ae18da17b55df3::t_2ad907154b6ae9 65-66,68-70
+  s_ae18da17b55df3::t_77dfa984f1a748 65-66,68-70
 ---
 {
   "schema_version": "authorship/3.0.0",
