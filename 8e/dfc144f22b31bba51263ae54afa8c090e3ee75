@@ -1,29 +1,29 @@
-api/lib/mcp/door.ts
-  s_bc85724adbd064::t_5ee3567662ffa7 50
-api/lib/mcp/accountInstructions.ts
-  s_bc85724adbd064::t_5ee3567662ffa7 21
-api/lib/mcp/editTools.ts
-  s_bc85724adbd064::t_5ee3567662ffa7 6,13-14,25,30,38,93-94,251-289,295-306
-  s_bc85724adbd064::t_1835d10e46b441 290-294
-  s_bc85724adbd064::t_fda0add848e0f0 7
-  s_bc85724adbd064::t_7003f1a9ee5f8b 307-309
-src/agent/contract/edits.ts
-  s_bc85724adbd064::t_1835d10e46b441 44-46
-  s_bc85724adbd064::t_5ee3567662ffa7 2,36-43,47-56
-  s_bc85724adbd064::t_355c0d20a728d5 57
-api/lib/mcp/editTools.integration.test.ts
-  s_bc85724adbd064::t_1835d10e46b441 51-52,78,83,160-161,695-752
-  s_bc85724adbd064::t_6bc4ba071967ae 753-754
-api/lib/mcp/editTools.test.ts
-  s_bc85724adbd064::t_1835d10e46b441 6,9,45-49,114-115,119-120,128,142-147,258,268,570-652
-  s_bc85724adbd064::t_fda0add848e0f0 232-234
-  s_bc85724adbd064::t_c9ff9e63d50e0c 653-654
 src/agent/server.ts
   s_bc85724adbd064::t_5ee3567662ffa7 41,172-173
-  s_bcf8548eff3923::t_08c456e1bf3e57 40
+  s_bcf8548eff3923::t_376472c94d57e8 40
 api/lib/agent/index.ts
-  s_bc85724adbd064::t_5ee3567662ffa7 22-23,164
   s_bc85724adbd064::t_fda0add848e0f0 80
+  s_bc85724adbd064::t_5ee3567662ffa7 22-23,164
+api/lib/mcp/editTools.test.ts
+  s_bc85724adbd064::t_fda0add848e0f0 232-234
+  s_bc85724adbd064::t_1835d10e46b441 6,9,45-49,114-115,119-120,128,142-147,258,268,570-652
+  s_bc85724adbd064::t_915ed6abf64447 653-654
+api/lib/mcp/editTools.integration.test.ts
+  s_bc85724adbd064::t_1835d10e46b441 51-52,78,83,160-161,695-752
+  s_bc85724adbd064::t_fac6698eeb8720 753-754
+api/lib/mcp/accountInstructions.ts
+  s_bc85724adbd064::t_5ee3567662ffa7 21
+api/lib/mcp/door.ts
+  s_bc85724adbd064::t_5ee3567662ffa7 50
+src/agent/contract/edits.ts
+  s_bc85724adbd064::t_5ee3567662ffa7 2,36-43,47-56
+  s_bc85724adbd064::t_1835d10e46b441 44-46
+  s_bc85724adbd064::t_0690c70360f4d3 57
+api/lib/mcp/editTools.ts
+  s_bc85724adbd064::t_5ee3567662ffa7 6,13-14,25,30,38,93-94,251-289,295-306
+  s_bc85724adbd064::t_fda0add848e0f0 7
+  s_bc85724adbd064::t_1835d10e46b441 290-294
+  s_bc85724adbd064::t_3519e1b5a1ae0c 307-309
 ---
 {
   "schema_version": "authorship/3.0.0",
