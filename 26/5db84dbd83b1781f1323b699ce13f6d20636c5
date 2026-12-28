@@ -1,0 +1,23 @@
+src/features/cloud-share/README.md
+  s_9c6ed041e0e91b::t_c1198c4f160ea9 68-70
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.shareLastEdit.test.tsx
+  s_9c6ed041e0e91b::t_ba05850c836824 3-4,9-14,26-79,82-86,88-98,100-127
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.tsx
+  s_9c6ed041e0e91b::t_787ed1833372e7 20,24,158-164,375-381
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "265db84dbd83b1781f1323b699ce13f6d20636c5",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
