@@ -138,7 +138,7 @@ export function outerFaceMm(
  * How many outlines the edge lines draw on the plane `z`. On the floor of a bin
  * that is one for each hole and one for the wall around it.
  */
-export function outlinesAt({ edgeVertices: e }: MeshData, z: number): number {
+export function outlinesAt({ edgeVertices: e }: Pick<MeshData, 'edgeVertices'>, z: number): number {
   const next = new Map<string, string[]>();
   for (let i = 0; i < e.length; i += 6) {
     if (Math.abs(e[i + 2] - z) > 0.005 || Math.abs(e[i + 5] - z) > 0.005) continue;

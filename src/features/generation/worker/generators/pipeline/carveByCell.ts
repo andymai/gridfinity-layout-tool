@@ -26,23 +26,20 @@ function boundsTouch(a: Bounds3D, b: Bounds3D): boolean {
   );
 }
 
+const isHeld = (cell: Bounds3D, { plug }: DeferredCut): boolean =>
+  plug !== undefined && isOver(cell, plug);
+
 /**
  * Equal for two cells that the cuts turn into the same shape: the volume and the
  * bounds of every face, and the key and place of every cut, all measured from
- * the cell's own corner. Null when a cut has no key to compare. `held` are the
- * cuts whose plug the cell carries.
+ * the cell's own corner. Null when a cut has no key to compare.
  */
-function carveKind(
-  cell: Shape3D,
-  at: Bounds3D,
-  over: readonly DeferredCut[],
-  held: readonly DeferredCut[]
-): string | null {
+function carveKind(cell: Shape3D, at: Bounds3D, over: readonly DeferredCut[]): string | null {
   const cuts: string[] = [];
   for (const cut of over) {
     if (cut.localKey === null) return null;
     const place = `${quantize(cut.x - at.xMin)},${quantize(cut.y - at.yMin)}`;
-    cuts.push(`${cut.localKey}@${place}${held.includes(cut) ? '+plug' : ''}`);
+    cuts.push(`${cut.localKey}@${place}${isHeld(at, cut) ? '+plug' : ''}`);
   }
   const faces = getFaces(cell).map((face) => {
     const b = getBounds(face);
@@ -91,9 +88,9 @@ export function carveByCell(
         parts.push(cell);
         continue;
       }
-      const held = over.filter((c) => c.plug && isOver(at, c.plug));
+      const held = over.filter((c) => isHeld(at, c));
       carried.push(...held);
-      const kind = cells.length > 1 ? carveKind(cell, at, over, held) : null;
+      const kind = cells.length > 1 ? carveKind(cell, at, over) : null;
       const twin = kind === null ? undefined : kinds.get(kind);
       let shape: Shape3D;
       if (twin) {

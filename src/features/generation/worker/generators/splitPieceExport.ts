@@ -6,7 +6,7 @@
  */
 
 import { translate, mesh, meshEdges, exportSTEP, getKernelCapabilities } from 'brepjs';
-import type { Shape3D } from 'brepjs';
+import type { Bounds3D, Shape3D } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
 import type { ExportFormat, FaceGroupData } from '../../bridge/types';
 
@@ -19,6 +19,7 @@ import { PREVIEW_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
 import { hasMeshImprints, imprintPieceArrays } from './meshImprint';
 import { unwrapExportBlob } from './utils/exportUnwrap';
+import { dropPlugSeams } from './pipeline/floorPlugs';
 import { deriveDimensions } from './pipeline/context';
 
 /** Result of a split export: array of piece buffers with grid labels */
@@ -57,6 +58,7 @@ const PREVIEW_TOLERANCE = 0.1;
 /** Metadata for a single split piece within the grid */
 export interface SplitPieceInfo {
   readonly solid: Shape3D;
+  readonly floorPlugs: readonly Bounds3D[];
   readonly label: string;
   readonly col: number;
   readonly row: number;
@@ -213,6 +215,7 @@ export function tessellatePiece(
     yMinFromOrigin,
   } = piece;
 
+  const { baseOffsetZ } = deriveDimensions(params, true);
   const pieceCenterX = xMinFromOrigin - outerW / 2 + widthMm / 2;
   const pieceCenterY = yMinFromOrigin - outerD / 2 + depthMm / 2;
 
@@ -241,7 +244,8 @@ export function tessellatePiece(
             tolerance: PREVIEW_TOLERANCE,
             angularTolerance: EDGE_ANGULAR_TOLERANCE_RAD,
           }).lines;
-      meshData = toIndexedMeshData(shapeMesh, edgeLines);
+      const at = [-pieceCenterX, -pieceCenterY, baseOffsetZ] as const;
+      meshData = toIndexedMeshData(shapeMesh, dropPlugSeams(edgeLines, piece.floorPlugs, at));
     } finally {
       centeredPiece.delete();
     }

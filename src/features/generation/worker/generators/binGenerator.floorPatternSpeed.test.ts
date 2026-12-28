@@ -8,7 +8,7 @@ import { clearAllCaches, getLastSolid } from '@/features/generation/worker/gener
 import { outlinesAt } from './__kernel-tests__/holeProbes';
 import { meshTopologyStats } from './__kernel-tests__/meshAssertions';
 import { buildParams } from './__kernel-tests__/scenarioTypes';
-import { getGenerateBin, initBrepjs } from './__kernel-tests__/wasmInit';
+import { getGenerateBin, getGenerateSplitPreview, initBrepjs } from './__kernel-tests__/wasmInit';
 
 vi.mock('@/features/generation/worker/generators/pipeline/floorPlugs', { spy: true });
 
@@ -62,16 +62,20 @@ describe('exact model of a bin with the default floor pattern', () => {
     warn.mockRestore();
   });
 
-  it(
-    'draws each hole and no other line on the floor of a 5 x 5 bin, in less than 30 s',
-    () => {
-      const params = floorPatterned(5);
-      const { baseOffsetZ, floorThickness } = deriveDimensions(params, false);
-      const start = performance.now();
-      const mesh = getGenerateBin()(params);
-      expect(performance.now() - start).toBeLessThan(timeBudget(30_000));
-      expect(outlinesAt(mesh, baseOffsetZ + floorThickness)).toBe(HOLES_PER_CELL * 25 + 1);
-    },
-    timeBudget(300_000)
-  );
+  it('draws only the holes on the floor of the pieces of a split bin', () => {
+    const params = floorPatterned(2);
+    const { baseOffsetZ, floorThickness } = deriveDimensions(params, true);
+    const { pieces } = getGenerateSplitPreview()(params, [0], []);
+    const outlines = pieces.map((piece) => outlinesAt(piece, baseOffsetZ + floorThickness));
+    expect(outlines).toEqual([2 * HOLES_PER_CELL + 1, 2 * HOLES_PER_CELL + 1]);
+  });
+
+  it('draws each hole and no other line on the floor of a 5 x 5 bin, in less than 30 s', () => {
+    const params = floorPatterned(5);
+    const { baseOffsetZ, floorThickness } = deriveDimensions(params, false);
+    const start = performance.now();
+    const mesh = getGenerateBin()(params);
+    expect(performance.now() - start).toBeLessThan(timeBudget(30_000));
+    expect(outlinesAt(mesh, baseOffsetZ + floorThickness)).toBe(HOLES_PER_CELL * 25 + 1);
+  });
 });

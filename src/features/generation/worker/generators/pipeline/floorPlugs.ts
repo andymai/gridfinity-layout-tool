@@ -122,31 +122,35 @@ export function fusePlugs(
   return joined;
 }
 
+/** The plugs in an export solid, for the lines of the pieces that a split cuts from it. */
+export const plugsInExport = new WeakMap<Shape3D, readonly Bounds3D[]>();
+
 /**
- * Drops the edge lines on the sides of the plugs, which stand at `baseZ`. A plug is
+ * Drops the edge lines on the sides of the plugs, which stand at `origin`. A plug is
  * flush with the floor around it, so its outline would draw a joint on a flat floor.
  */
 export function dropPlugSeams(
   lines: ArrayLike<number>,
   plugs: readonly Bounds3D[],
-  baseZ: number
+  [ox, oy, oz]: readonly [number, number, number]
 ): ArrayLike<number> {
   if (plugs.length === 0) return lines;
-  const at = (a: number, b: number): boolean => Math.abs(a - b) <= SEAM_FIT_MM;
-  const within = (v: number, lo: number, hi: number): boolean =>
-    v >= lo - SEAM_FIT_MM && v <= hi + SEAM_FIT_MM;
+  const within = (lo: number, hi: number, a: number, b: number): boolean =>
+    Math.min(a, b) >= lo - SEAM_FIT_MM && Math.max(a, b) <= hi + SEAM_FIT_MM;
+  const on = (side: number, a: number, b: number): boolean => within(side, side, a, b);
   const kept: number[] = [];
   for (let i = 0; i < lines.length; i += 6) {
-    const [x0, y0, z0, x1, y1, z1] = [0, 1, 2, 3, 4, 5].map((k) => lines[i + k]);
+    const line = [0, 1, 2, 3, 4, 5].map((k) => lines[i + k]);
+    const [x0, x1] = [line[0] - ox, line[3] - ox];
+    const [y0, y1] = [line[1] - oy, line[4] - oy];
     const isSeam = plugs.some(
       (p) =>
-        [z0, z1].every((z) => within(z - baseZ, p.zMin, p.zMax)) &&
-        [x0, x1].every((x) => within(x, p.xMin, p.xMax)) &&
-        [y0, y1].every((y) => within(y, p.yMin, p.yMax)) &&
-        ([p.xMin, p.xMax].some((x) => at(x0, x) && at(x1, x)) ||
-          [p.yMin, p.yMax].some((y) => at(y0, y) && at(y1, y)))
+        within(p.zMin, p.zMax, line[2] - oz, line[5] - oz) &&
+        within(p.xMin, p.xMax, x0, x1) &&
+        within(p.yMin, p.yMax, y0, y1) &&
+        (on(p.xMin, x0, x1) || on(p.xMax, x0, x1) || on(p.yMin, y0, y1) || on(p.yMax, y0, y1))
     );
-    if (!isSeam) kept.push(x0, y0, z0, x1, y1, z1);
+    if (!isSeam) kept.push(...line);
   }
   return kept;
 }

@@ -34,7 +34,7 @@ import { keepOuterShell } from '../../utils/outerShell';
 import { splitFloorBetweenFeet } from '../../utils/floorSplit';
 import { buildSocketPreviewMesh, placeCopies } from '../../socketPreviewMesh';
 import { copyFaceOrigins } from '../collectOrigins';
-import { dropPlugSeams } from '@/features/generation/worker/generators/pipeline/floorPlugs';
+import { dropPlugSeams, plugsInExport } from '../floorPlugs';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
 import { isWasmTrap } from '@/shared/generation/wasmTrap';
 
@@ -219,6 +219,7 @@ export const tessellateStage: PipelineStage = {
     // behind by a different design on the same worker (GH). Only meaningful
     // for export passes — a preview solid is regenerated regardless.
     setLastSolid(solid, forExport, forExport ? paramsFingerprint(ctx.requestedParams) : null);
+    plugsInExport.set(solid, ctx.floorPlugs);
 
     const { tolerance, angularToleranceRad } = computeTessellationTolerances(
       forExport,
@@ -236,7 +237,7 @@ export const tessellateStage: PipelineStage = {
     const allEdges: ArrayLike<number> = buildTime
       ? creaseEdges(shapeMesh)
       : meshEdges(solid, { tolerance, angularTolerance: EDGE_ANGULAR_TOLERANCE_RAD }).lines;
-    const edgeLines = dropPlugSeams(allEdges, ctx.floorPlugs, dim.baseOffsetZ);
+    const edgeLines = dropPlugSeams(allEdges, ctx.floorPlugs, [0, 0, dim.baseOffsetZ]);
 
     // Socket still deferred — the preview path (which skips the expensive
     // socket↔body fuse) or an export whose fuse failed above. Tessellate it
@@ -275,7 +276,7 @@ export const tessellateStage: PipelineStage = {
           const whole = meshBySolid(deferredSolid, tolerance, angularToleranceRad, buildTime);
           cached = {
             ...whole,
-            edgeLines: dropPlugSeams(whole.edgeLines, ctx.floorPlugs, dim.baseOffsetZ),
+            edgeLines: dropPlugSeams(whole.edgeLines, ctx.floorPlugs, [0, 0, dim.baseOffsetZ]),
           };
           if (cacheKey) setSocketMesh(cacheKey, cached);
         }
