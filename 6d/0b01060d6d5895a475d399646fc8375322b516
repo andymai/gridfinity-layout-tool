@@ -1,0 +1,28 @@
+scripts/factory/riskGate.core.test.ts
+  s_ecda02a1067198::t_7a560c5add07dc 164,328
+  s_ecda02a1067198::t_4ab096cf1deb88 106-109
+scripts/factory/riskGate.core.ts
+  s_ecda02a1067198::t_750807af996a6c 45-46,48,59,237,292
+scripts/factory/riskState.ts
+  s_ecda02a1067198::t_4ab096cf1deb88 166,191-195
+  s_ecda02a1067198::t_750807af996a6c 144
+scripts/factory/riskState.test.ts
+  s_ecda02a1067198::t_4ab096cf1deb88 106
+  s_ecda02a1067198::t_7a560c5add07dc 105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6d0b01060d6d5895a475d399646fc8375322b516",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
