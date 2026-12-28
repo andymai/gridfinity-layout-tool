@@ -162,6 +162,7 @@ describe('libraryPersistence subscriber', () => {
       const clear = await import('@/core/storage/dataCleared');
       const { queueCatchUp: catchUp } = await import('@/shared/hooks/openLayoutCatchUp');
       const api = await import('@/core/api/share');
+      const core = await import('@/core/store');
       const tabBus = createEventBus();
       (await import('./libraryPersistence')).connectLibraryPersistence(tabBus);
       store.setState({ library: read, isLoaded: true });
@@ -193,6 +194,18 @@ describe('libraryPersistence subscriber', () => {
         save: async (): Promise<void> => {
           const saved = await storage.saveLayoutWithMetadata(id, createTestLayout(), library());
           show(expectOk(saved).library);
+        },
+        saveAs: async (name: string): Promise<void> => {
+          const layout = createTestLayout({ name });
+          show(expectOk(await storage.saveLayoutWithMetadata(id, layout, library())).library);
+        },
+        editOpenLayout: async (): Promise<void> => {
+          const stored = await storage.loadLayoutAsync(id);
+          if (!stored) throw new Error('the layout is not in storage');
+          core.useLayoutStore.getState().importLayout(stored, id, 'init');
+          const { layout } = core.useLayoutStore.getState();
+          core.noteStoredCopy(id, layout);
+          core.useLayoutStore.setState({ layout: { ...layout, name: 'Mine' } });
         },
       };
     }
@@ -358,10 +371,15 @@ describe('libraryPersistence subscriber', () => {
     describe('with a server that gives a taken id a new one', () => {
       type Tab = typeof mine;
       let server: Map<string, string>;
+      let refusesDeletes: boolean;
 
       beforeEach(() => {
         server = new Map();
+        refusesDeletes = false;
         vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+          if (refusesDeletes && init?.method === 'DELETE') {
+            return Response.json({ error: 'Down', code: 'INTERNAL_ERROR' }, { status: 500 });
+          }
           const shareId = (typeof input === 'string' ? input : '').split('/').at(-1) ?? '';
           if (init?.method === 'POST' && typeof init.body === 'string') {
             const body = JSON.parse(init.body) as { layoutId: string };
@@ -404,6 +422,34 @@ describe('libraryPersistence subscriber', () => {
         await remove(theirs);
         await vi.waitFor(() => expect([...server.keys()]).toEqual([]));
         expect(await storedLink()).toBeUndefined();
+      });
+
+      it('shows the later share in a tab that keeps unsaved edits', async () => {
+        await mine.editOpenLayout();
+        await mine.refused(await upload(mine, 1));
+        await theirs.saveAs('Theirs');
+        await theirs.change(await upload(theirs, 2));
+
+        expect(await mine.catchUp()).toBe('conflict');
+        expect(mine.link()).toEqual(theirs.link());
+
+        await remove(theirs);
+        await vi.waitFor(() => expect([...server.keys()]).toEqual([]));
+      });
+
+      it('warns when the server does not remove a replaced share', async () => {
+        await mine.refused(await upload(mine, 1));
+        await theirs.change(await upload(theirs, 2));
+        refusesDeletes = true;
+
+        await mine.catchUp();
+        await vi.waitFor(() =>
+          expect(console.warn).toHaveBeenCalledWith(
+            '[share] Could not remove a replaced share:',
+            expect.any(String),
+            expect.any(String)
+          )
+        );
       });
 
       it.each([

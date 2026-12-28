@@ -71,7 +71,9 @@ function takeLibrary(
   let entries = stored.entries;
   if (keep) {
     entries = stored.entries.some((entry) => entry.id === keep.id)
-      ? stored.entries.map((entry) => (entry.id === keep.id ? keep : entry))
+      ? stored.entries.map((entry) =>
+          entry.id === keep.id ? { ...keep, cloudShare: entry.cloudShare } : entry
+        )
       : [...stored.entries, keep];
   }
   setStoredLibrary(

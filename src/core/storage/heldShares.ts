@@ -1,3 +1,4 @@
+import { isErr } from '@/core/result';
 import type { CloudShareInfo, LayoutLibrary } from '@/core/types';
 
 interface HeldShare {
@@ -16,8 +17,17 @@ export type HeldShares = Map<string, UsedShare>;
 
 const held = new Map<string, HeldShare>();
 
+const REMOVE_FAILED = '[share] Could not remove a replaced share:';
+
 function removeFromServer({ id, deleteToken }: CloudShareInfo): void {
-  void import('@/core/api/share').then(({ deleteShare }) => deleteShare(id, deleteToken));
+  import('@/core/api/share')
+    .then(({ deleteShare }) => deleteShare(id, deleteToken))
+    .then((result) => {
+      if (isErr(result)) console.warn(REMOVE_FAILED, result.error.code, result.error.message);
+    })
+    .catch((error: unknown) => {
+      console.warn(REMOVE_FAILED, 'IMPORT_FAILED', String(error));
+    });
 }
 
 /** @param replaced - The link that the change was made to */
