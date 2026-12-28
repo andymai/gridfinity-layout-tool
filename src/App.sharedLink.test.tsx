@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
-import type * as LazyComponents from './App.lazyComponents';
+import type * as LazyComponents from '@/App.lazyComponents';
 import { ok } from '@/core/result';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 
@@ -18,7 +18,7 @@ vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
 }));
 
 function mockLazyFiles() {
-  vi.doMock('./App.lazyComponents', async (importOriginal) => {
+  vi.doMock('@/App.lazyComponents', async (importOriginal) => {
     const { routePage, ...components } = await importOriginal<typeof LazyComponents>();
     const { lazyWithRetry } = await import('@/shared/utils/lazyWithRetry');
     const Nothing = () => null;
@@ -80,7 +80,7 @@ async function openApp(address: string) {
   useLibraryStore.getState().initLibrary(library);
   useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');
   useSharedWithMeStore.getState().init([]);
-  const { default: App } = await import('./App');
+  const { default: App } = await import('@/App');
   render(<App />);
   return {
     preview: () => useSharedPreviewStore.getState().sharedPreview?.originalName,
