@@ -34,6 +34,7 @@ export {
   trackDrawerMeasuredCommitted,
   trackDrawerHalfFitSuggestion,
   trackDrawerMeasurementCleared,
+  trackDrawerSizePrompt,
   MILESTONE_THRESHOLDS,
   trackDesignCreated,
   type AnalyticsTrigger,

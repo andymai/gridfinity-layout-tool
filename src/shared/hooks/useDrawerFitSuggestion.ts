@@ -9,8 +9,8 @@ import { batch } from '@/core/cqrs';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { useDrawerFitOfferStore } from '@/core/store/drawerFitOffer';
 import type { Mutations } from '@/shared/contexts';
-import { CONSTRAINTS } from '@/core/constants';
-import { fitsDrawer, measuredHeightUnits, tightestFit } from '@/shared/utils/drawerFit';
+import { CONSTRAINTS, isFractional } from '@/core/constants';
+import { axisFits, fitsDrawer, measuredHeightUnits, tightestFit } from '@/shared/utils/drawerFit';
 import type { TightestFit } from '@/shared/utils/drawerFit';
 import { fitPaddingToDrawer, plateDrawerOverflow } from '@/shared/utils/fitPaddingToDrawer';
 import {
@@ -253,6 +253,61 @@ export function useDrawerFitSuggestion({
     ]
   );
 
+  const fitDrawerToMeasurement = useCallback(
+    (widthMm: number, depthMm: number): boolean => {
+      const measured: MeasuredDrawerMm = { width: widthMm, depth: depthMm };
+      const fit = tightestFit(measured, gridUnitMm, gridUnitMmY, halfGridMode);
+      if (!fitsDrawer(fit)) return false;
+
+      const width = axisFits(fit.plainWidth) ? fit.plainWidth : fit.width;
+      const depth = axisFits(fit.plainDepth) ? fit.plainDepth : fit.depth;
+      const needsHalf = isFractional(width.units) || isFractional(depth.units);
+      if (needsHalf && !halfGridMode) setHalfGridMode(true);
+      batch(() =>
+        updateDrawer({
+          width: gridUnits(width.units),
+          depth: gridUnits(depth.units),
+          measuredMm: measured,
+        })
+      );
+
+      const suggestion = suggestionFor(fit, width.units, depth.units);
+      clearLinkOffer();
+      setDismissedFit(null);
+      setHalfFit(
+        suggestion === null
+          ? null
+          : {
+              suggestion,
+              layoutId: activeLayoutId,
+              baseWidth: width.units,
+              baseDepth: depth.units,
+              basePitchX: gridUnitMm,
+              basePitchY: gridUnitMmY,
+              measuredWidthMm: widthMm,
+              measuredDepthMm: depthMm,
+            }
+      );
+
+      trackDrawerMeasuredCommitted({
+        slack_width_mm: width.slackMm,
+        slack_depth_mm: depth.slackMm,
+        half_fit_offered: suggestion !== null && fit.isHalf,
+        has_height: false,
+      });
+      return true;
+    },
+    [
+      gridUnitMm,
+      gridUnitMmY,
+      halfGridMode,
+      setHalfGridMode,
+      updateDrawer,
+      activeLayoutId,
+      clearLinkOffer,
+    ]
+  );
+
   const acceptDrawerFitSuggestion = useCallback(() => {
     if (drawerFitSuggestion === null) return;
     if (drawerFitSuggestion.isHalf) setHalfGridMode(true);
@@ -305,6 +360,7 @@ export function useDrawerFitSuggestion({
     drawerFitSuggestion,
     drawerNoFit,
     handleMeasuredCommit,
+    fitDrawerToMeasurement,
     acceptDrawerFitSuggestion,
     dismissDrawerFitSuggestion,
     clearMeasurement,

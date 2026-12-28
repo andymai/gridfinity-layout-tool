@@ -182,6 +182,21 @@ export function trackDrawerMeasurementCleared(): void {
   trackEvent('drawer_measurement_cleared', {});
 }
 
+export type DrawerSizePromptAction = 'shown' | 'set' | 'skipped' | 'drew';
+
+export function trackDrawerSizePrompt(action: DrawerSizePromptAction): void {
+  try {
+    const data = loadAnalyticsData();
+    const key = `drawer_size_prompt_${action}`;
+    if (data.milestones[key]) return;
+    data.milestones[key] = new Date().toISOString();
+    saveAnalyticsData(data);
+    trackEvent('drawer_size_prompt', { action });
+  } catch {
+    // Analytics should never break the app
+  }
+}
+
 export const MILESTONE_THRESHOLDS: Array<{
   key: 'first_bin' | 'engaged';
   min: number;
