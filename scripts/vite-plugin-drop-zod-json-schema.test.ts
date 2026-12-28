@@ -16,10 +16,14 @@ describe('dropZodJsonSchema', () => {
     expect(out.split('\n')).toHaveLength(schemas.split('\n').length);
   });
 
-  it('fails on a zod that it does not know', () => {
-    expect(() => dropZodJsonSchema('import x from "../core/to-json-schema.js";')).toThrow(
-      'update dropZodJsonSchema'
-    );
+  it.each([
+    ['another import path', schemas.replace('../core/to-json-schema.js', '../core/json-schema.js')],
+    ['one more import of the output', `${schemas}\nimport x from "../core/to-json-schema.js";`],
+    ['no processors', schemas.replaceAll('processJSONSchema', 'writeJSONSchema')],
+    ['a processor in another form', `${schemas}\nconst { processJSONSchema } = inst._zod;`],
+  ])('fails on a zod with %s', (_, code) => {
+    expect(code).not.toBe(schemas);
+    expect(() => dropZodJsonSchema(code)).toThrow('update dropZodJsonSchema');
   });
 
   it('has no reader in the page', () => {

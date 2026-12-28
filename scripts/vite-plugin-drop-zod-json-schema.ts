@@ -9,8 +9,9 @@ const PROCESSOR = /^ *inst\._zod\.processJSONSchema = [^\n]+;$/gm;
 
 /** Removes the JSON Schema output from the text of zod's `classic/schemas.js`. */
 export function dropZodJsonSchema(code: string): string {
+  const known = code.includes(MAKERS) && code.search(PROCESSOR) >= 0;
   const out = code.replace(MAKERS, NO_MAKERS).replace(PROCESSOR, '');
-  if (out.includes('to-json-schema.js') || out.includes('processJSONSchema')) {
+  if (!known || out.includes('to-json-schema.js') || out.includes('processJSONSchema')) {
     throw new Error('zod changed how a schema makes a JSON Schema: update dropZodJsonSchema');
   }
   return out;
