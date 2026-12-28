@@ -14,7 +14,7 @@ import { useLibraryStore } from '@/core/store';
 import { setStoredLibrary } from '@/core/store/library';
 import { cancelClaims } from '@/core/sync/claimRuns';
 import { flushNow, stop } from '@/core/sync/engine';
-import { clearAll, discard, enqueue, getAll } from '@/core/sync/outbox';
+import { clearAll, discard, enqueue, getAll, getDue } from '@/core/sync/outbox';
 import { pullNow } from '@/core/sync/poller';
 import { pullState, resetPullState } from '@/core/sync/pullState';
 import { useSessionStore } from '@/core/sync/session/useSession';
@@ -510,27 +510,24 @@ describe('a delete before the app knows who is signed in', () => {
     await signInHere(user);
   }
 
-  it('goes to the account once, and the item does not come back', async () => {
-    await deleteBothOffline();
-    await goOnline('open');
-    await synced();
-    await pullNow(syncAdapters);
+  it.each(['this', 'the next'])(
+    'goes to the account once from %s page, and stays',
+    async (page) => {
+      await deleteBothOffline();
+      if (page === 'the next') closePage();
+      session = 'open';
+      if (page === 'the next') openPage('ann');
+      else await signInHere('ann');
+      await synced();
+      await pullNow(syncAdapters);
 
-    expect(deletes().sort()).toEqual([`ann DELETE designs/${TRAY}`, `ann DELETE layouts/${STUDY}`]);
-    expect(layoutsHere()).toEqual([]);
-    expect(await syncAdapters.designs.get(TRAY)).toBeNull();
-  });
-
-  it('goes to the account on the next page, when this one closes first', async () => {
-    await deleteBothOffline();
-    closePage();
-    session = 'open';
-    openPage('ann');
-    await synced();
-
-    expect(deletes()).toHaveLength(2);
-    expect(layoutsHere()).toEqual([]);
-  });
+      expect(deletes().sort()).toEqual(
+        both.map((change) => change.replace('delete', 'ann DELETE'))
+      );
+      expect(layoutsHere()).toEqual([]);
+      expect(await syncAdapters.designs.get(TRAY)).toBeNull();
+    }
+  );
 
   it('goes to no other account, and does not wait for the first one', async () => {
     await deleteBothOffline();
@@ -559,18 +556,12 @@ describe('a delete before the app knows who is signed in', () => {
     expect(has('ann', 'layouts', STUDY)).toBe(true);
   });
 
-  it('does not wait when nobody is signed in', async () => {
+  it.each([both, []])('does not wait with no session, after %s', async (...first) => {
+    if (first.length === 0) clearLastSignedInUserId();
     await deleteBothOffline();
-    expect((await waiting()).sort()).toEqual(both);
+    expect((await waiting()).sort()).toEqual(first);
     await goOnline('ended');
-
     await vi.waitFor(async () => expect(await waiting()).toEqual([]));
-  });
-
-  it('does not wait on a device that no account has used', async () => {
-    clearLastSignedInUserId();
-    await deleteBothOffline();
-    expect(await waiting()).toEqual([]);
   });
 
   it('is not sent when the item came back before the answer', async () => {
@@ -583,6 +574,27 @@ describe('a delete before the app knows who is signed in', () => {
 
     expect(deletes()).toEqual([]);
     expect(has('ann', 'layouts', STUDY)).toBe(true);
+    expect(has('ann')).toBe(true);
+  });
+
+  it.each([200, 500])('is for no other tab before a merge that gets %i', async (status) => {
+    const sendable = async (): Promise<string[]> =>
+      (await getDue(Infinity)).filter(({ op }) => op === 'delete').map(({ id }) => id);
+    await deleteBothOffline();
+    accounts.ann.designs.set(TRAY, Date.now() + 60_000);
+    const manifest = hold('manifest');
+    session = 'open';
+    await signInHere('ann', onRequest);
+    await manifest.asked();
+    expect(await sendable()).toEqual([]);
+
+    manifest.answer(status === 500 ? new Response(null, { status }) : undefined);
+    await synced();
+    expect(await sendable()).toEqual([]);
+    onRequest = () => undefined;
+    await pullNow(syncAdapters);
+    const [sent, due] = status === 200 ? [[`ann DELETE layouts/${STUDY}`], []] : [[], [STUDY]];
+    expect([deletes(), await sendable()]).toEqual([sent, due]);
     expect(has('ann')).toBe(true);
   });
 

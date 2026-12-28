@@ -190,7 +190,7 @@ export async function pullServerChanges(): Promise<void> {
 
 /** What waits to be sent, with the changes that the outbox did not take. */
 export async function getPendingEntries(): Promise<OutboxEntry[]> {
-  const queued = (await outboxGetAll()).filter((entry) => !entry.isProvisional);
+  const queued = (await outboxGetAll()).filter((entry) => !entry.waitsFor);
   const unstored = state?.unstored.entries() ?? [];
   return [...queued.filter((entry) => state?.unstored.has(entry) !== true), ...unstored];
 }
@@ -317,7 +317,7 @@ async function sendDue(s: EngineState): Promise<boolean> {
 // leaving them to the next edit, or to a pending timer set for a later one.
 async function wakeForNextDue(s: EngineState): Promise<void> {
   if (s.stopping) return;
-  const waiting = (await outboxGetAll()).filter((e) => !e.isProvisional && !isSuperseded(s, e));
+  const waiting = (await outboxGetAll()).filter((e) => !e.waitsFor && !isSuperseded(s, e));
   if (waiting.length === 0) return;
   scheduleDrain(s, Math.min(...waiting.map((entry) => entry.nextAttemptAt)) - Date.now());
 }

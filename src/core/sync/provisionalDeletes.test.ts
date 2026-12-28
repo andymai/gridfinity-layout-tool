@@ -1,131 +1,105 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import type {
-  AdapterChange,
-  AdapterChangeListener,
-  SyncAdapters,
-} from '@/core/sync/adapters/types';
+import type { AdapterChange, SyncAdapters } from '@/core/sync/adapters/types';
 import { getPendingEntries } from '@/core/sync/engine';
 import { clearLastSignedInUserId } from '@/core/sync/lastSignedInUser';
-import {
-  __resetForTests,
-  clearAll,
-  clearAllButDeletesOfAccounts,
-  enqueue,
-  getAll,
-  getDue,
-} from '@/core/sync/outbox';
+import { dropOutdatedDeletes } from '@/core/sync/outdatedDeletes';
+import * as outbox from '@/core/sync/outbox';
 import { queueProvisionalDeletes, settleProvisionalDeletes } from '@/core/sync/provisionalDeletes';
 import { failNextTransaction, installIndexedDbFaults } from '@/test/indexedDbFaults';
 
-const LAST_USER = 'gflt-last-signed-in-user';
+type Step = AdapterChange | (() => unknown);
 const gone: AdapterChange = { kind: 'delete', id: 'study', modifiedAt: 2000 };
 const back: AdapterChange = { kind: 'put', id: 'study', modifiedAt: 3000 };
-const noteBen = (): void => localStorage.setItem(LAST_USER, 'ben');
+const note = (user: string) => (): void => localStorage.setItem('gflt-last-signed-in-user', user);
+const answer = (userId: string | null) => () => settleProvisionalDeletes(userId);
+const queue = (op: 'put' | 'delete') => () =>
+  outbox.enqueue({ kind: 'layouts', id: 'study', op, modifiedAt: 1000 });
 
-function hear(...changes: (AdapterChange | (() => void))[]): AdapterChangeListener {
-  const listeners = new Set<AdapterChangeListener>();
-  const layouts = {
-    subscribe: (listener: AdapterChangeListener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-  const tell: AdapterChangeListener = (change) => listeners.forEach((listener) => listener(change));
-  const stop = queueProvisionalDeletes({ layouts } as unknown as SyncAdapters);
-  changes.forEach((change) => (typeof change === 'function' ? change() : tell(change)));
+const listeners = new Set<(change: AdapterChange) => void>();
+const subscribe = (listener: (change: AdapterChange) => void): (() => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+let stop = (): void => undefined;
+
+async function hear(...steps: Step[]): Promise<void> {
+  stop = queueProvisionalDeletes({ layouts: { subscribe } } as unknown as SyncAdapters);
+  for (const step of steps) {
+    if (typeof step !== 'function') listeners.forEach((listener) => listener(step));
+    // The changes before this step get to the outbox first.
+    else await Promise.resolve().then(step);
+  }
   stop();
-  return tell;
 }
-const waiting = async (): Promise<string[]> => (await getAll()).map(({ op, id }) => `${op} ${id}`);
+const waiting = async (): Promise<string[]> =>
+  (await outbox.getAll()).map(({ op, modifiedAt, userId }) => `${op} ${modifiedAt} ${userId}`);
 
 beforeEach(async () => {
   clearLastSignedInUserId();
-  localStorage.setItem(LAST_USER, 'ann');
-  await clearAll();
+  note('ann')();
+  await outbox.clearAll();
 });
 
 describe('provisional deletes', () => {
-  it('stay for the account that signs in', async () => {
-    hear(gone);
-    await settleProvisionalDeletes('ann');
-    await settleProvisionalDeletes(null);
-    expect(await getAll()).toMatchObject([{ op: 'delete', userId: 'ann', modifiedAt: 2000 }]);
+  it.each<[string, Step[], string[]]>([
+    ['wait for the answer', [gone], ['delete 2000 ann']],
+    [
+      'stay for the account that signs in',
+      [gone, answer('ann'), answer(null)],
+      ['delete 2000 ann'],
+    ],
+    ['go when nobody is signed in', [gone, answer(null)], []],
+    ['go when another account signs in', [gone, answer('ben')], []],
+    ['queue no save', [{ ...back, id: 'other' }, answer('ann')], []],
+    ['drop a delete whose item is back', [gone, back, answer('ann')], []],
+    ['leave a save that waits', [queue('put'), back, answer(null)], ['put 1000 ann']],
+    [
+      'keep what a signed-in session queued, when nobody is signed in',
+      [queue('delete'), gone, answer(null), outbox.clearAllButDeletesOfAccounts],
+      ['delete 2000 ann'],
+    ],
+    ['are not for an account that another tab notes later', [note('ben'), gone], []],
+    [
+      'leave the delete of another account in place',
+      [note('ben'), queue('delete'), note('ann'), gone, answer(null), note('ben')],
+      ['delete 1000 ben'],
+    ],
+    ['end with the listener', [() => stop(), gone, answer('ann')], []],
+  ])('%s', async (_, steps, expected) => {
+    await hear(...steps);
+    expect(await waiting()).toEqual(expected);
   });
 
-  it.each([null, 'ben'])('go when the answer is %s', async (userId) => {
-    hear(gone);
-    expect(await waiting()).toEqual(['delete study']);
-    await settleProvisionalDeletes(userId);
-    expect(await waiting()).toEqual([]);
-  });
-
-  it('queue no save, and drop a delete whose item is back', async () => {
-    hear({ ...back, id: 'other' }, gone, back);
-    await settleProvisionalDeletes('ann');
-    expect(await waiting()).toEqual([]);
-  });
-
-  it('leave a save that waits in place', async () => {
-    await enqueue({ kind: 'layouts', id: 'study', op: 'put', modifiedAt: 1000 });
-    hear(back);
-    await settleProvisionalDeletes(null);
-    expect(await waiting()).toEqual(['put study']);
-  });
-
-  it('keep what a signed-in session queued, when nobody is signed in', async () => {
-    await enqueue({ kind: 'layouts', id: 'study', op: 'delete', modifiedAt: 1000 });
-    hear(gone);
-    await settleProvisionalDeletes(null);
-    await clearAllButDeletesOfAccounts();
-    expect(await getAll()).toMatchObject([{ op: 'delete', modifiedAt: 2000 }]);
-  });
-
-  it('are not for the drain or a restore of another tab before the answer', async () => {
-    hear(gone);
-    expect(await getDue()).toEqual([]);
-    expect(await getPendingEntries()).toEqual([]);
-    await settleProvisionalDeletes('ann');
-    expect(await getDue()).toHaveLength(1);
-  });
-
-  it('are not for an account that another tab notes later', async () => {
-    hear(noteBen, gone);
-    expect(await waiting()).toEqual([]);
-  });
-
-  it('leave the delete of another account in place', async () => {
-    await enqueue({ kind: 'layouts', id: 'study', op: 'delete', modifiedAt: 1000 });
-    noteBen();
-    hear(gone);
-    await settleProvisionalDeletes(null);
-    localStorage.setItem(LAST_USER, 'ann');
-    expect(await waiting()).toEqual(['delete study']);
-  });
-
-  it('end with the listener', async () => {
-    const tell = hear();
-    tell(gone);
-    await settleProvisionalDeletes('ann');
-    expect(await waiting()).toEqual([]);
-  });
+  it.each([2000, 2001])(
+    'go out only after the comparison with a copy of %i',
+    async (modifiedAt) => {
+      const compare = async (kind: 'layouts' | 'designs'): Promise<number[]> => {
+        await dropOutdatedDeletes({ [kind]: { study: { modifiedAt } } }, (write) => write());
+        return [(await outbox.getDue(Infinity)).length, (await getPendingEntries()).length];
+      };
+      await hear(gone);
+      expect(await compare('layouts')).toEqual([0, 0]);
+      await settleProvisionalDeletes('ann');
+      expect(await compare('designs')).toEqual([0, 0]);
+      expect(await compare('layouts')).toEqual(modifiedAt > 2000 ? [0, 0] : [1, 1]);
+    }
+  );
 
   it('go on after a write that failed', async () => {
-    __resetForTests();
+    outbox.__resetForTests();
     const uninstall = installIndexedDbFaults();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     onTestFinished(() => {
       uninstall();
       warn.mockRestore();
-      __resetForTests();
+      outbox.__resetForTests();
     });
     failNextTransaction('gridfinity-sync-outbox-db');
-    hear(gone);
-    await settleProvisionalDeletes('ann');
+    await hear(gone, answer('ann'));
     expect(await waiting()).toEqual([]);
 
-    hear(gone);
-    await settleProvisionalDeletes('ann');
-    expect(await waiting()).toEqual(['delete study']);
+    await hear(gone, answer('ann'));
+    expect(await waiting()).toEqual(['delete 2000 ann']);
   });
 });

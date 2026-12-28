@@ -9,13 +9,10 @@ import type { EnqueueInput } from '@/core/sync/outbox';
 
 const log = createLogger('ProvisionalDeletes');
 
-async function warnOnFailure(write: Promise<void>): Promise<void> {
-  try {
-    await write;
-  } catch (error: unknown) {
+const warnOnFailure = (write: Promise<void>): Promise<void> =>
+  write.catch((error: unknown) => {
     log.warn('The outbox did not take a change', { error: String(error) });
-  }
-}
+  });
 
 export function queueProvisionalDeletes(adapters: SyncAdapters): () => void {
   // Another tab can note a later account while this page shows the data of this one.
@@ -44,5 +41,10 @@ export function queueProvisionalDeletes(adapters: SyncAdapters): () => void {
 }
 
 export function settleProvisionalDeletes(userId: string | null): Promise<void> {
-  return warnOnFailure(settleProvisional(userId));
+  return warnOnFailure(
+    settleProvisional((entry) => {
+      if (entry.waitsFor === 'comparison') return entry;
+      return entry.userId === userId ? { ...entry, waitsFor: 'comparison' } : null;
+    })
+  );
 }
