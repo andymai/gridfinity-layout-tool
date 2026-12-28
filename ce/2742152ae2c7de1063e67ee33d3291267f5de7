@@ -1,0 +1,25 @@
+src/core/storage/LayoutManager.tabs.test.ts
+  s_9c6ed041e0e91b::t_4a261aa35656ef 353-364
+src/core/storage/LayoutManager.ts
+  s_9c6ed041e0e91b::t_9c757eebeda2bf 165-169,172,661,663
+src/features/layout-library/hooks/useLayoutRouting.leave.test.ts
+  s_9c6ed041e0e91b::t_794066f0c8906c 13,19,188-205
+src/features/layout-library/hooks/useLayoutRouting.ts
+  s_9c6ed041e0e91b::t_83df5f6c35a37a 163,167-169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ce2742152ae2c7de1063e67ee33d3291267f5de7",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
