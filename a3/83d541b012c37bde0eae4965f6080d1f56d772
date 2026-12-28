@@ -1,0 +1,24 @@
+src/features/generation/worker/generators/binGenerator.floorPatternSpeed.test.ts
+  s_112b83d7111f98::t_a3692abf3a8886 4,24-26,67,69-75
+  s_112b83d7111f98::t_22095f5f236602 60
+  s_112b83d7111f98::t_548793f22c57ba 68
+src/features/generation/worker/generators/binGenerator.floorPatternLarge.test.ts
+  s_112b83d7111f98::t_a3692abf3a8886 3,11-13
+  s_112b83d7111f98::t_548793f22c57ba 16-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a383d541b012c37bde0eae4965f6080d1f56d772",
+  "prompts": {},
+  "sessions": {
+    "s_112b83d7111f98": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6ce819e1-83f1-4cdc-9e92-96f8744b4ead",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
