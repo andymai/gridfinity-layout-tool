@@ -14,15 +14,13 @@
 import type { UnsubscribeFn } from '../types';
 import type { EventBus } from '../bus/eventBus';
 import { useLibraryStore } from '@/core/store/library';
-import { saveLibraryOverStored } from '@/core/storage';
+import { holdShare, saveLibraryOverStored } from '@/core/storage';
 import { isErr } from '@/core/result';
 import type { CloudShareInfo, LayoutId } from '@/core/types';
 
 function persistShare(id: LayoutId, cloudShare: CloudShareInfo | undefined): void {
-  void saveLibraryOverStored(useLibraryStore.getState().library, (current) => ({
-    ...current,
-    entries: current.entries.map((entry) => (entry.id === id ? { ...entry, cloudShare } : entry)),
-  })).then((result) => {
+  holdShare(id, cloudShare);
+  void saveLibraryOverStored(useLibraryStore.getState().library).then((result) => {
     if (isErr(result)) {
       console.warn('[library] Background save failed:', result.error.code, result.error.message);
     }

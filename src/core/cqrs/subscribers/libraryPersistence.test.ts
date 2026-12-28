@@ -7,9 +7,15 @@ import { useLibraryStore } from '@/core/store/library';
 import { layoutId } from '@/core/types';
 import type { CloudShareInfo, LayoutId, LayoutLibrary } from '@/core/types';
 import { connectLibraryPersistence } from './libraryPersistence';
-import { createLayoutEntry, loadLibraryAsync, saveLayoutWithMetadata } from '@/core/storage';
+import {
+  _resetHeldShares,
+  createLayoutEntry,
+  loadLibraryAsync,
+  saveLayoutWithMetadata,
+} from '@/core/storage';
 import * as indexedDb from '@/core/storage/backends/indexedDB';
-import { createTestLayout, expectOk, resetLibraryStore } from '@/test/testUtils';
+import { queueCatchUp } from '@/shared/hooks/openLayoutCatchUp';
+import { createTestLayout, expectOk, resetLayoutStore, resetLibraryStore } from '@/test/testUtils';
 
 function makeEvent<T extends DomainEvent['type']>(
   type: T,
@@ -140,6 +146,94 @@ describe('libraryPersistence subscriber', () => {
         expect.any(String)
       )
     );
+  });
+
+  describe('a change that storage refuses', () => {
+    let warn: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      resetLayoutStore();
+      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      _resetHeldShares();
+    });
+
+    async function refused(change: () => void): Promise<void> {
+      const calls = warn.mock.calls.length;
+      vi.spyOn(indexedDb, 'updateLibraryIndex').mockRejectedValueOnce(new Error('closed'));
+      change();
+      await vi.waitFor(() => expect(warn.mock.calls.length).toBe(calls + 1));
+    }
+
+    async function anotherTabSavesThenCatchUp(): Promise<void> {
+      expectOk(await createLayoutEntry(createTestLayout({ name: 'Shelf' }), read));
+      await queueCatchUp();
+      expect(useLibraryStore.getState().library.entries.map((entry) => entry.name)).toContain(
+        'Shelf'
+      );
+    }
+
+    const shareInStore = () =>
+      useLibraryStore.getState().library.entries.find((entry) => entry.id === id)?.cloudShare;
+
+    async function nextWrite(): Promise<void> {
+      expectOk(
+        await saveLayoutWithMetadata(
+          id,
+          createTestLayout({ name: 'Mine' }),
+          useLibraryStore.getState().library
+        )
+      );
+    }
+
+    it('keeps a refused share in the store, and the next write stores it', async () => {
+      const shareInfo = makeShareInfo();
+      await refused(() => share(shareInfo));
+
+      await anotherTabSavesThenCatchUp();
+      expect(shareInStore()).toEqual(shareInfo);
+
+      await nextWrite();
+      expect((await storedEntry())?.cloudShare).toEqual(shareInfo);
+    });
+
+    it('keeps a refused removal, and the next write removes the stored link', async () => {
+      share(makeShareInfo());
+      await vi.waitFor(async () => expect((await storedEntry())?.cloudShare).toBeDefined());
+      await refused(unshare);
+
+      await anotherTabSavesThenCatchUp();
+      expect(shareInStore()).toBeUndefined();
+
+      await nextWrite();
+      expect((await storedEntry())?.cloudShare).toBeUndefined();
+    });
+
+    it('lets a newer refused share replace the refused one', async () => {
+      await refused(() => share(makeShareInfo()));
+      const newer = { ...makeShareInfo(), id: 'share-2', deleteToken: 'token-2' };
+      await refused(() => share(newer));
+
+      await anotherTabSavesThenCatchUp();
+      expect(shareInStore()).toEqual(newer);
+
+      await nextWrite();
+      expect((await storedEntry())?.cloudShare).toEqual(newer);
+    });
+
+    it('lets a stored removal replace a refused share', async () => {
+      await refused(() => share(makeShareInfo()));
+      unshare();
+      await vi.waitFor(() => expect(indexedDb.updateLibraryIndex).toHaveBeenCalledTimes(2));
+
+      await anotherTabSavesThenCatchUp();
+      expect(shareInStore()).toBeUndefined();
+
+      await nextWrite();
+      expect((await storedEntry())?.cloudShare).toBeUndefined();
+    });
   });
 
   describe('writes nothing', () => {

@@ -25,6 +25,7 @@ import {
   loadLibraryAsync,
   loadSnapshots,
 } from '@/core/storage';
+import { withHeldShares } from '@/core/storage/heldShares';
 import { isRealLayoutId } from '@/core/constants';
 import { err, isOk, OK, storageNotFound, storageUnavailable } from '@/core/result';
 import type { Result, StorageError, Unit } from '@/core/result';
@@ -73,7 +74,7 @@ function takeLibrary(
       : [...stored.entries, keep];
   }
   setStoredLibrary(
-    { ...stored, entries, activeLayoutId: library.activeLayoutId },
+    withHeldShares({ ...stored, entries, activeLayoutId: library.activeLayoutId }),
     (id) => id === mine
   );
 }
