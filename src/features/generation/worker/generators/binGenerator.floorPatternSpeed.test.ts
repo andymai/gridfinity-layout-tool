@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { measureVolume, unwrap } from 'brepjs';
+import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import { fusePlugs } from '@/features/generation/worker/generators/pipeline/floorPlugs';
 import { deriveDimensions } from '@/features/generation/worker/generators/pipeline/context';
 import { clearAllCaches, getLastSolid } from '@/features/generation/worker/generators/shapeCache';
@@ -19,6 +20,9 @@ const floorPatterned = (units: number) =>
     depth: units,
     floorPattern: { enabled: true, pattern: 'round', scale: 0.5 },
   });
+
+const { baseOffsetZ, floorThickness } = deriveDimensions(floorPatterned(1), true);
+const FLOOR_Z = baseOffsetZ + floorThickness;
 
 function expectExport(units: number, volume: number): void {
   const mesh = getGenerateBin()(floorPatterned(units), undefined, true);
@@ -53,19 +57,21 @@ describe('exact model of a bin with the default floor pattern', () => {
 
   it('falls back to the plain cut when the socket cannot carry the floor', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    vi.mocked(fusePlugs).mockImplementationOnce(() => {
-      throw new Error('no fuse');
-    });
+    vi.mocked(fusePlugs).mockThrowOnce(new Error('no fuse'));
     expectExport(1, 11094.379);
     expect(warn.mock.calls.flat().map(String).join(' ')).toContain('takes the plain cut');
     warn.mockRestore();
   });
 
   it('draws only the holes on the floor of the pieces of a split bin', () => {
-    const params = floorPatterned(2);
-    const { baseOffsetZ, floorThickness } = deriveDimensions(params, true);
-    const { pieces } = getGenerateSplitPreview()(params, [0], []);
-    const outlines = pieces.map((piece) => outlinesAt(piece, baseOffsetZ + floorThickness));
-    expect(outlines).toEqual([2 * HOLES_PER_CELL + 1, 2 * HOLES_PER_CELL + 1]);
+    const { pieces } = getGenerateSplitPreview()(floorPatterned(2), [0], []);
+    expect(pieces.map((piece) => outlinesAt(piece, FLOOR_Z) - 1)).toEqual([134, 134]);
+  });
+
+  it('draws only the holes on the floor of a 5 x 5 bin, in less than 30 s', () => {
+    const start = cpuTimeMs();
+    const mesh = getGenerateBin()(floorPatterned(5));
+    expect(cpuTimeMs() - start).toBeLessThan(timeBudget(30_000));
+    expect(outlinesAt(mesh, FLOOR_Z) - 1).toBe(25 * HOLES_PER_CELL);
   });
 });
