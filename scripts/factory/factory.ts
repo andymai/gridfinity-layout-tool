@@ -873,9 +873,10 @@ async function openPullRequest(
         `The work is on the branch [\`${branch}\`](${env('GITHUB_SERVER_URL')}/${repo()}/tree/${branch}).`,
       () => `The push of the branch failed. ${KEPT}`
     );
+    const text = readIfExists(join(dir, 'pr-body.md'))?.trim();
     return {
       status: 'failed',
-      reason: `The change adds ${added} lines, and a PR of the factory must add fewer than ${MAX_ADDED_LINES}. Tests count, and deleted lines and generated files do not. ${place} In a reply, say which part I must do first.`,
+      reason: `The change adds ${added} lines, and a PR of the factory must add fewer than ${MAX_ADDED_LINES}. Tests count, and deleted lines and generated files do not. ${place} In a reply, say which part I must do first.${text ? `\n\n${text}` : ''}`,
     };
   }
   await pushBranch(branch);

@@ -7,7 +7,7 @@ The change must add fewer than 400 lines, and the factory opens no pull request 
 - After you read the code and before you change a file, make a plan and estimate its added lines, tests included.
 - When the estimate is 400 or more, make the smallest version that corrects the fault of the brief, or, for a feature, the smallest version that is useful alone. It must not cause a new fault. Do not save lines with fewer tests for the code that stays, or with dense code. In the PR body, name each part that you left out and what a user sees without it.
 - When no such version exists, change nothing and report blocked. The question gives the estimate, why no smaller version works, and a proposal for parts in their order. Each part is one pull request below the limit that works alone. Give its goal, its files, and its estimated lines.
-- Count again after your last commit. At 400 or more, make the change smaller by the same rules. When you cannot, report ready: the factory then opens no pull request, but it keeps your branch and gives the count and a link on the issue.
+- Count again after your last commit. At 400 or more, make the change smaller by the same rules. When you cannot, report ready, and start the PR body with the proposal for parts. The factory then opens no pull request. It keeps your branch, and it posts the count, a link, and the PR body on the issue.
 
 1. Read CLAUDE.md, the software-factory skill, and each skill in .claude/skills that matches the task.
 2. Work on the current branch, which the run made for this task. Do not fetch, merge, rebase, or push, and do not open a pull request. A later job publishes your commits.

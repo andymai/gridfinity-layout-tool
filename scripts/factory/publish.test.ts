@@ -67,6 +67,7 @@ function publish(task: Item, pull: Item | null = null, run: Run = {}): string[] 
   writeFileSync(join(dir, 'log'), '');
   if (run.ready) {
     writeFileSync(join(dir, 'result.json'), '{"status":"ready"}');
+    writeFileSync(join(dir, 'pr-body.md'), 'Part 1 is the store.\n');
     writeFileSync(join(dir, 'work.bundle'), '');
   }
   writeFileSync(
@@ -234,6 +235,7 @@ describe('a task that ends with work', () => {
   it('gives the count of a larger change also when no push works', () => {
     const calls = work({ failedPushes: 9, added: 967 }).join('\n');
     expect(calls).toContain('The change adds 967 lines');
+    expect(calls).toContain('Part 1 is the store.');
     expect(calls).toContain('`factory-work` artifact');
     expect(calls).not.toContain('/tree/');
   });
