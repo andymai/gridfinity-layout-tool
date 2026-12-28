@@ -40,6 +40,8 @@ let hasAnsweredCloudShare = false;
 /** A link that did not open leaves the visitor on their own layout, which the routing does not name again. */
 function dropLinkFromURL(): void {
   clearSharedLayoutFromURL();
+  // The person can be on another page now, and its address stays.
+  if (window.location.pathname !== '/') return;
   const id = useLayoutStore.getState().activeLayoutId;
   const own = id === null ? undefined : useLibraryStore.getState().getEntry(id);
   if (own) setLayoutURL(own.id, own.name);
@@ -382,12 +384,18 @@ export function SharedLayoutImporter() {
         return;
       }
 
-      if (getCloudShareIdFromURL() !== initialCloudShareId) {
-        setLayoutURL(initialCloudShareId, layout.name);
-      }
+      const nameShareInURL = (): void => {
+        if (getCloudShareIdFromURL() !== initialCloudShareId) {
+          setLayoutURL(initialCloudShareId, layout.name);
+        }
+      };
+      // Before the save, so that a failed save leaves a link to try again.
+      nameShareInURL();
       await openAfterSave(() => {
         if (!isMounted()) return;
         hasAnsweredCloudShare = true;
+        // A layout switch ahead in the queue can change the address.
+        nameShareInURL();
         // Auto-track this share in "Shared with me" (unless it's the owner's own)
         try {
           const preview = computePreview(layout);

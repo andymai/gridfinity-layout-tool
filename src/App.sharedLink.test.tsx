@@ -200,9 +200,38 @@ it('opens a late link when the person gives up the edits of the open preview', a
   expect(window.location.pathname).toBe(`/l/${SHARE_ID}/workbench`);
 }, 30_000);
 
+it('names the share after a layout switch that was ahead of it in the queue', async () => {
+  const app = await leaveBeforeImporterLoads(`/l/${SHARE_ID}/workbench`);
+  const { queueLibraryWrite } = await import('@/core/store/libraryWrites');
+  const { setLayoutURL } = await import('@/shared/utils/url');
+  const load = Promise.withResolvers<undefined>();
+  void queueLibraryWrite(async () => {
+    await load.promise;
+    setLayoutURL('Zz1234567890', 'Mine');
+  });
+  await go('/');
+  await waitFor(() => expect(window.location.pathname).toContain(SHARE_ID), { timeout: 5000 });
+  load.resolve(undefined);
+  await waitFor(() => expect(app.preview()).toBe('Workbench'), { timeout: 5000 });
+  expect(window.location.pathname).toBe(`/l/${SHARE_ID}/workbench`);
+}, 30_000);
+
 it('says that a link needs a newer app when a reload would lose the link', async () => {
   const app = await openApp('/designer#plan=v99.abc');
   await go('/');
   await waitFor(() => expect(app.toasts().join()).toMatch(/newer version/), { timeout: 5000 });
   expect(recoverStaleBundle).not.toHaveBeenCalled();
+}, 30_000);
+
+it('keeps the address of another page when a link does not open there', async () => {
+  const link = Promise.withResolvers<object>();
+  const importPlanLink = vi.fn(() => link.promise);
+  vi.doMock('@/core/storage/planLinkImport', () => ({ importPlanLink }));
+  const app = await openApp('/#plan=v4.bad');
+  await waitFor(() => expect(importPlanLink).toHaveBeenCalled(), { timeout: 5000 });
+  await go('/designer');
+  await act(async () => link.resolve({ layout: null, errors: ['bad'], problem: 'malformed' }));
+  vi.doUnmock('@/core/storage/planLinkImport');
+  expect(app.toasts().join()).toMatch(/damaged/);
+  expect(window.location.pathname).toBe('/designer');
 }, 30_000);
