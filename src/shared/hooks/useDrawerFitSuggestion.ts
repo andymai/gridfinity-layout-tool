@@ -262,32 +262,23 @@ export function useDrawerFitSuggestion({
       const width = axisFits(fit.plainWidth) ? fit.plainWidth : fit.width;
       const depth = axisFits(fit.plainDepth) ? fit.plainDepth : fit.depth;
       const needsHalf = isFractional(width.units) || isFractional(depth.units);
-      if (needsHalf && !halfGridMode) setHalfGridMode(true);
-      batch(() =>
+      batch(() => {
+        if (needsHalf && !halfGridMode) setHalfGridMode(true);
         updateDrawer({
           width: gridUnits(width.units),
           depth: gridUnits(depth.units),
           measuredMm: measured,
-        })
-      );
+        });
+      });
 
-      const suggestion = suggestionFor(fit, width.units, depth.units);
-      clearLinkOffer();
+      const landed = useLayoutStore.getState().layout;
+      if (landed.drawer.width !== width.units || landed.drawer.depth !== depth.units) {
+        addToast(t('toast.drawerSizeLimitedByShape'), 'info');
+      }
+      const suggestion = suggestionFor(fit, landed.drawer.width, landed.drawer.depth);
+      setHalfFit(null);
       setDismissedFit(null);
-      setHalfFit(
-        suggestion === null
-          ? null
-          : {
-              suggestion,
-              layoutId: activeLayoutId,
-              baseWidth: width.units,
-              baseDepth: depth.units,
-              basePitchX: gridUnitMm,
-              basePitchY: gridUnitMmY,
-              measuredWidthMm: widthMm,
-              measuredDepthMm: depthMm,
-            }
-      );
+      useDrawerFitOfferStore.getState().offerFor(activeLayoutId, landed);
 
       trackDrawerMeasuredCommitted({
         slack_width_mm: width.slackMm,
@@ -304,7 +295,8 @@ export function useDrawerFitSuggestion({
       setHalfGridMode,
       updateDrawer,
       activeLayoutId,
-      clearLinkOffer,
+      addToast,
+      t,
     ]
   );
 

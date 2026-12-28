@@ -47,30 +47,8 @@ import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { useCollabPresence } from '@/shared/hooks/useCollabPresence';
 import { useTranslation } from '@/i18n';
-import { useDrawerSettings } from '@/shared/hooks/useDrawerSettings';
 import { trackDrawerSizePrompt } from '@/shared/analytics/posthog';
-import { DrawerSizeCard } from '@/features/grid-editor/components/Grid/DrawerSizeCard';
-
-function DrawerSizeAsk({
-  onShown,
-  onDone,
-}: {
-  onShown: () => void;
-  onDone: (action: 'set' | 'skipped') => void;
-}) {
-  const { fitDrawerToMeasurement } = useDrawerSettings();
-  useEffect(() => {
-    onShown();
-  }, [onShown]);
-  const handleSet = useCallback(
-    (widthMm: number, depthMm: number) => {
-      if (fitDrawerToMeasurement(widthMm, depthMm)) onDone('set');
-    },
-    [fitDrawerToMeasurement, onDone]
-  );
-  const handleSkip = useCallback(() => onDone('skipped'), [onDone]);
-  return <DrawerSizeCard onSet={handleSet} onSkip={handleSkip} />;
-}
+import { LazyDrawerSizeAsk } from '@/features/grid-editor/components/Grid/lazyDrawerSizeAsk';
 
 /**
  * Main grid container with zoom controls, layer indicator, and row/column numbering.
@@ -115,19 +93,14 @@ export function Grid({
   );
   const newDesignDraw = useInteractionStore((state) => state.newDesignDraw);
   const { arm: drawerSizeArm, markPromptDone } = useDrawerSizePrompt(shouldShowDrawTutorial);
-  const drawerSizeAskedRef = useRef(false);
+  const drawerSizeAskedRef = useRef<{ layoutId: typeof activeLayoutId } | null>(null);
   const handleDrawerSizeShown = useCallback(() => {
-    drawerSizeAskedRef.current = true;
-    trackDrawerSizePrompt('shown');
+    drawerSizeAskedRef.current = { layoutId: useLayoutStore.getState().activeLayoutId };
   }, []);
-  const handleDrawerSizeDone = useCallback(
-    (action: 'set' | 'skipped') => {
-      drawerSizeAskedRef.current = false;
-      trackDrawerSizePrompt(action);
-      markPromptDone();
-    },
-    [markPromptDone]
-  );
+  const handleDrawerSizeDone = useCallback(() => {
+    drawerSizeAskedRef.current = null;
+    markPromptDone();
+  }, [markPromptDone]);
 
   // View store - 3D preview state
   const showIsometricPreview = useViewStore((state) => state.showIsometricPreview);
@@ -297,11 +270,13 @@ export function Grid({
 
   const hasAnyBin = bins.length > 0;
   useEffect(() => {
-    if (!hasAnyBin || !drawerSizeAskedRef.current) return;
-    drawerSizeAskedRef.current = false;
+    const asked = drawerSizeAskedRef.current;
+    if (asked === null || (asked.layoutId === activeLayoutId && !hasAnyBin)) return;
+    drawerSizeAskedRef.current = null;
+    if (asked.layoutId !== activeLayoutId) return;
     trackDrawerSizePrompt('drew');
     markPromptDone();
-  }, [hasAnyBin, markPromptDone]);
+  }, [hasAnyBin, activeLayoutId, markPromptDone]);
 
   // Layers that don't contain any selected bins (for "move to layer" dropdown)
   const otherLayers = useMemo(() => {
@@ -500,10 +475,12 @@ export function Grid({
                     drawer.depth * cellSize > 150 && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-[5]">
                         {drawerSizeArm === 'ask' ? (
-                          <DrawerSizeAsk
-                            onShown={handleDrawerSizeShown}
-                            onDone={handleDrawerSizeDone}
-                          />
+                          <Suspense fallback={null}>
+                            <LazyDrawerSizeAsk
+                              onShown={handleDrawerSizeShown}
+                              onDone={handleDrawerSizeDone}
+                            />
+                          </Suspense>
                         ) : (
                           <div
                             className="flex flex-col items-center p-6 rounded-xl max-w-xs text-center bg-surface"

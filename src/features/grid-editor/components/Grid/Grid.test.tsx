@@ -442,7 +442,7 @@ describe('Grid', () => {
       expect(useLayoutStore.getState().layout.bins).toHaveLength(1);
     });
 
-    it('asks for the drawer size in place of the draw hint in the ask arm', () => {
+    it('asks for the drawer size in place of the draw hint in the ask arm', async () => {
       sizePrompt.arm = 'ask';
       onTestFinished(() => {
         sizePrompt.arm = 'control';
@@ -451,7 +451,7 @@ describe('Grid', () => {
 
       render(<Grid shouldShowDrawTutorial={true} />);
 
-      expect(screen.getByText('How big is your drawer?')).toBeInTheDocument();
+      expect(await screen.findByText('How big is your drawer?')).toBeInTheDocument();
       expect(screen.queryByText('Drag to draw your first bin')).not.toBeInTheDocument();
       expect(trackPrompt).toHaveBeenCalledWith('shown');
     });
@@ -466,7 +466,7 @@ describe('Grid', () => {
       expect(trackPrompt).not.toHaveBeenCalled();
     });
 
-    it('skips the drawer size card', () => {
+    it('skips the drawer size card', async () => {
       sizePrompt.arm = 'ask';
       onTestFinished(() => {
         sizePrompt.arm = 'control';
@@ -474,13 +474,13 @@ describe('Grid', () => {
       useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
 
       render(<Grid shouldShowDrawTutorial={true} />);
-      fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Skip' }));
 
       expect(trackPrompt).toHaveBeenCalledWith('skipped');
       expect(sizePrompt.markPromptDone).toHaveBeenCalledOnce();
     });
 
-    it('sizes the grid from the drawer size card', () => {
+    it('sizes the grid from the drawer size card', async () => {
       sizePrompt.arm = 'ask';
       onTestFinished(() => {
         sizePrompt.arm = 'control';
@@ -488,7 +488,7 @@ describe('Grid', () => {
       useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
 
       render(<Grid shouldShowDrawTutorial={true} />);
-      fireEvent.change(screen.getByLabelText(/width/i), { target: { value: '330' } });
+      fireEvent.change(await screen.findByLabelText(/width/i), { target: { value: '330' } });
       fireEvent.change(screen.getByLabelText(/depth/i), { target: { value: '500' } });
       fireEvent.click(screen.getByRole('button', { name: 'Set size' }));
 
@@ -498,7 +498,7 @@ describe('Grid', () => {
       expect(sizePrompt.markPromptDone).toHaveBeenCalledOnce();
     });
 
-    it('hides the drawer size card on a small grid', () => {
+    it('hides the drawer size card on a small grid', async () => {
       sizePrompt.arm = 'ask';
       onTestFinished(() => {
         sizePrompt.arm = 'control';
@@ -511,11 +511,38 @@ describe('Grid', () => {
       });
 
       render(<Grid shouldShowDrawTutorial={true} />);
+      await act(async () => {
+        await import('@/features/grid-editor/components/Grid/DrawerSizeCard');
+      });
 
       expect(screen.queryByText('How big is your drawer?')).not.toBeInTheDocument();
+      expect(trackPrompt).not.toHaveBeenCalled();
     });
 
-    it('sends drew for a bin drawn beside the drawer size card', () => {
+    it('does not send drew when a switch opens a layout that has bins', async () => {
+      sizePrompt.arm = 'ask';
+      onTestFinished(() => {
+        sizePrompt.arm = 'control';
+      });
+      useLayoutStore.setState({
+        layout: createTestLayout({ bins: [] }),
+        activeLayoutId: layoutId('empty'),
+      });
+
+      render(<Grid shouldShowDrawTutorial={true} />);
+      await screen.findByText('How big is your drawer?');
+      act(() => {
+        useLayoutStore.setState({
+          layout: createTestLayout({ bins: [createTestBin({ id: binId('saved') })] }),
+          activeLayoutId: layoutId('saved'),
+        });
+      });
+
+      expect(trackPrompt).not.toHaveBeenCalledWith('drew');
+      expect(sizePrompt.markPromptDone).not.toHaveBeenCalled();
+    });
+
+    it('sends drew for a bin drawn beside the drawer size card', async () => {
       sizePrompt.arm = 'ask';
       dragParts.real = true;
       onTestFinished(() => {
@@ -530,7 +557,7 @@ describe('Grid', () => {
       });
 
       const { container } = render(<Grid shouldShowDrawTutorial={true} />);
-      const card = screen.getByText('How big is your drawer?').closest('form');
+      const card = (await screen.findByText('How big is your drawer?')).closest('form');
       expect(card).toHaveClass('pointer-events-auto');
       expect(card?.parentElement).toHaveClass('pointer-events-none');
       const canvas = container.querySelector('[style*="touch-action: none"]');

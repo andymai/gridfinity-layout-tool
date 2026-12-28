@@ -67,24 +67,29 @@ export function DrawerSizeCard({ onSet, onSkip }: DrawerSizeCardProps) {
         <p className="text-xs text-content-secondary">{t('drawerSizePrompt.help')}</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <Input
-          aria-label={withUnit(t('drawerDims.widthLabel'))}
-          inputMode="decimal"
-          value={widthText}
-          onChange={(event) => {
-            setWidthText(event.target.value);
-            setNoFit(false);
-          }}
-        />
-        <Input
-          aria-label={withUnit(t('drawerDims.depthLabel'))}
-          inputMode="decimal"
-          value={depthText}
-          onChange={(event) => {
-            setDepthText(event.target.value);
-            setNoFit(false);
-          }}
-        />
+        {[
+          { label: t('drawerDims.widthLabel'), text: widthText, mm: widthMm, set: setWidthText },
+          { label: t('drawerDims.depthLabel'), text: depthText, mm: depthMm, set: setDepthText },
+        ].map((field) => (
+          <label key={field.label} className="flex flex-col gap-1">
+            <span className="text-xs text-content-secondary">{field.label}</span>
+            <Input
+              aria-label={withUnit(field.label)}
+              inputMode="decimal"
+              value={field.text}
+              error={field.text.trim() !== '' && !inRange(field.mm)}
+              rightIcon={
+                <span className="pr-3 text-xs text-content-tertiary" aria-hidden="true">
+                  {symbol}
+                </span>
+              }
+              onChange={(event) => {
+                field.set(event.target.value);
+                setNoFit(false);
+              }}
+            />
+          </label>
+        ))}
       </div>
       {noFit && (
         <p className="text-micro text-warning tabular-nums" role="status">

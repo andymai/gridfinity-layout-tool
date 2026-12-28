@@ -79,6 +79,26 @@ describe('DrawerSizeCard', () => {
     expect(depth).toBeCloseTo(495.3);
   });
 
+  it('shows the name and the unit of each field', () => {
+    useSettingsStore.getState().updateSettings({ measureUnit: 'in' });
+    render(<DrawerSizeCard onSet={vi.fn()} onSkip={vi.fn()} />);
+
+    expect(screen.getByText('Measured width')).toBeVisible();
+    expect(screen.getByText('Measured depth')).toBeVisible();
+    expect(screen.getAllByText('in')).toHaveLength(2);
+  });
+
+  it('marks a size outside the limits as invalid', () => {
+    useSettingsStore.getState().updateSettings({ measureUnit: 'in' });
+    render(<DrawerSizeCard onSet={vi.fn()} onSkip={vi.fn()} />);
+
+    type(/width/i, '330');
+    type(/depth/i, '19');
+
+    expect(screen.getByLabelText(/width/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/depth/i)).not.toHaveAttribute('aria-invalid');
+  });
+
   it('skips', () => {
     const onSkip = vi.fn();
     render(<DrawerSizeCard onSet={vi.fn()} onSkip={onSkip} />);
