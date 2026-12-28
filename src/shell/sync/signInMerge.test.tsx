@@ -75,6 +75,9 @@ async function serve(url: string, init: RequestInit = {}): Promise<Response> {
   }
   const [kind, id] = path.split('/') as [Kind, string];
   const method = init.method ?? 'GET';
+  if ((new Headers(init.headers).get('X-Sync-Account') ?? user) !== user) {
+    return Response.json({ code: 'ACCOUNT_MISMATCH' }, { status: 409 });
+  }
   const items = accounts[user][kind] as Map<string, number> | undefined;
   received.push(`${user} ${method} ${path}`);
   if (method === 'DELETE') items?.delete(id);
@@ -320,6 +323,27 @@ describe('another account signs in', () => {
 
     await expect(uploadMeshFiles([])).resolves.toEqual({ status: 'held' });
   });
+});
+
+it('sends nothing to an account that the page did not hear of, and asks the person', async () => {
+  openPage('ann');
+  await synced();
+  const box = expectOk(await saveDesign(BOX)).id;
+  await vi.waitFor(() => expect(has('ann', 'designs', box)).toBe(true));
+  received = [];
+  cookie = 'ben';
+  expectOk(await saveDesign({ ...BOX, id: TRAY }));
+  expectOk(await deleteDesign(box));
+  await screen.findByRole('button', { name: ADD });
+  expect(received).toEqual([]);
+
+  await choose(ADD);
+  await synced();
+  expect(received).toEqual([`ben PUT designs/${TRAY}`]);
+  await signInHere('ann');
+  await choose(ADD);
+  // The refused delete is due some time after the refusal.
+  await vi.waitFor(() => expect(deletes()).toEqual([`ann DELETE designs/${box}`]));
 });
 
 describe('a delete after the session ended', () => {

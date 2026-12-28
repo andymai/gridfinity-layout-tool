@@ -87,6 +87,8 @@ A saved bin design puts its own name in front of the size, for example `Screwdri
 
 For a multi-color bin, the dialog picks 3MF for you and turns off STL and STEP, because those formats lose the colors. For a bin with an imported mesh cutout, the dialog turns off STEP.
 
+The dialog tests the shape of a bin before it downloads the bin as STL or 3MF. When the shape has a fault, such as a gap, you get a warning and no file. Change the design, or click <Ui k="export.downloadAnyway" />, because a slicer can repair a small gap.
+
 <Screenshot id="printing-formats-dialog" alt="The export dialog of the bin designer with 3MF selected and the print estimates below." spec="Bin designer with a 2 by 3 by 6 bin with magnet holes. Export dialog open, 3MF selected, Descriptive name style. Show the format chips, the file name, the estimates and the download button. Crop to the dialog." />
 
 ## Export several designs at once
