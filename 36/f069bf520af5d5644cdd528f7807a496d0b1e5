@@ -1,0 +1,23 @@
+src/shell/layoutExport/exportLayoutFiles.ts
+  s_9c6ed041e0e91b::t_5623092af8966b 238-241
+src/shell/layoutExport/useLayoutExport.test.ts
+  s_9c6ed041e0e91b::t_c84933f2b405cc 588-602
+src/shell/layoutExport/useLayoutExport.ts
+  s_9c6ed041e0e91b::t_f7cc276b0f81a8 11,81,132-135,148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "36f069bf520af5d5644cdd528f7807a496d0b1e5",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
