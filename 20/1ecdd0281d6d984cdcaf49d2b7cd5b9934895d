@@ -1,19 +1,19 @@
 .claude/skills/ask-ai/SKILL.md
-  s_16e4c3aefa66e5::t_7ff825810ebbd4 60
+  s_16e4c3aefa66e5::t_2a83cccb00f063 60
 src/shell/AskAi/adapters/cutoutChanges.test.ts
-  s_aa4b7d0016c241::t_c482c0c2602be6 124
+  s_aa4b7d0016c241::t_581829d99f6af8 124
 src/shell/AskAi/adapters/cutoutChanges.ts
-  s_aa4b7d0016c241::t_5f354a5f2213e2 212-216,257
+  s_aa4b7d0016c241::t_a5440a46dea92a 212-216,257
 src/shell/AskAi/adapters/designerAdapter.test.ts
-  s_aa4b7d0016c241::t_324c55360d8c0a 2-4,365-413
+  s_aa4b7d0016c241::t_11be8dd190eb51 2-4,365-413
 src/shell/AskAi/adapters/designerAdapter.ts
-  s_aa4b7d0016c241::t_0b6a2d377f2e0a 117,120-121
+  s_aa4b7d0016c241::t_8572f9361a976e 117,120-121
 src/shell/AskAi/adapters/designerChanges.test.ts
-  s_16e4c3aefa66e5::t_cb5e0539916f60 299,309,316,319,321-329
+  s_16e4c3aefa66e5::t_15b0d0416da57e 299,309,316,319,321-329
 src/shell/AskAi/adapters/designerChanges.ts
-  s_16e4c3aefa66e5::t_06c96c2d3ef282 324,328-329,353,393
+  s_16e4c3aefa66e5::t_edc0e3715e8919 324,328-329,353,393
 src/shell/AskAi/adapters/hostileProposals.test.ts
-  s_16e4c3aefa66e5::t_80daf65761bfb2 824
+  s_16e4c3aefa66e5::t_00375d5efa3dd1 824
 ---
 {
   "schema_version": "authorship/3.0.0",
