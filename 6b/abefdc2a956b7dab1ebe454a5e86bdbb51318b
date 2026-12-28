@@ -1,0 +1,23 @@
+scripts/vite-plugin-drop-zod-json-schema.ts
+  s_1c7c1647a75cf4::t_404df3aeda7d8a 1-34
+vite.config.ts
+  s_1c7c1647a75cf4::t_404df3aeda7d8a 11,245
+scripts/vite-plugin-drop-zod-json-schema.test.ts
+  s_1c7c1647a75cf4::t_404df3aeda7d8a 1-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6babefdc2a956b7dab1ebe454a5e86bdbb51318b",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
