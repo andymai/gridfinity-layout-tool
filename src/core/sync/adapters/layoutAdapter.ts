@@ -12,6 +12,7 @@ import {
 import { isStoredSave } from '@/core/store/library';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { Bin, Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
+import { keepPulledOverEdit } from '@/shared/hooks/openLayoutCatchUp';
 import { normalizeDrawerOutline } from '@/shared/utils/drawerOutline';
 import { parseLayoutFromURL, setLayoutURL } from '@/shared/utils/url';
 import {
@@ -257,12 +258,14 @@ export const layoutAdapter: LayoutAdapter = {
       // store has so the UI re-renders. `source: 'remote'` flags the
       // store's `lastEditSource` so other subscribers can distinguish
       // remote-applied changes from user edits.
-      const { activeLayoutId, importLayout } = useLayoutStore.getState();
+      const { activeLayoutId, importLayout, layout: shown } = useLayoutStore.getState();
       const open = activeLayoutId === item.id;
+      const base = storedCopyOf(item.id);
       suppress(item.id);
       useLibraryStore.getState().setLibrary(open ? saved.value : withOpenEntry(saved.value));
       if (open) importLayout(layout, item.id as LayoutId, 'remote');
       notePulledCopy(item.id, item.modifiedAt, open ? useLayoutStore.getState().layout : null);
+      if (open) await keepPulledOverEdit(item.id as LayoutId, shown, base, layout);
     });
   },
 
