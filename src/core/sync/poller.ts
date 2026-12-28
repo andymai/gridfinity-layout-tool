@@ -273,8 +273,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   // that passes clears the timestamp: a manifest can answer 200 at an unchanged
   // timestamp (a newly served kind), so keeping the old one is not enough to
   // make the next pull read the manifest again and fetch the item.
-  if (retry.pending) pullState.lastIndexUpdatedAt = 0;
-  else if (!skippedHeld) pullState.lastIndexUpdatedAt = manifest.indexUpdatedAt;
+  pullState.lastIndexUpdatedAt = retry.pending || skippedHeld ? 0 : manifest.indexUpdatedAt;
   if (retry.failure) {
     reportLocalFailure(retry.failure);
     return { status: 'error' };

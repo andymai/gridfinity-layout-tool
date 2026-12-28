@@ -339,6 +339,28 @@ describe('a delete that waits in the outbox', () => {
     const headers = (fetchMock.mock.calls.at(-1)?.[1] as RequestInit | undefined)?.headers;
     expect(headers).not.toHaveProperty('If-Modified-Since', '3');
   });
+
+  it('reads the full manifest on the next pull when the skip came at a timestamp it already had', async () => {
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({ layouts: {}, designs: {}, indexUpdatedAt: 3 })
+    );
+    await pullNow(adapters);
+
+    outboxEntries.list = [{ kind: 'layouts', id: 'deleted-1', op: 'delete' }];
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        layouts: { 'deleted-1': { modifiedAt: 500, sizeBytes: 10 } },
+        designs: {},
+        indexUpdatedAt: 3,
+      })
+    );
+    await pullNow(adapters);
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 304 }));
+    await pullNow(adapters);
+    const headers = (fetchMock.mock.calls.at(-1)?.[1] as RequestInit | undefined)?.headers;
+    expect(headers).not.toHaveProperty('If-Modified-Since', '3');
+  });
 });
 
 describe('gated kinds: the cutout library', () => {
