@@ -390,6 +390,22 @@ describe('catching up to another tab that saved the open layout', () => {
       }
     );
 
+    it('shows a name that the other tab saved, and stores a later name with no question', async () => {
+      const tab = await openStored();
+      addCategory('Screws');
+      await otherTabSaves(tab, (l) => ({ ...l, name: 'Theirs' }));
+      expect(await queueCatchUp()).toBe('adopted');
+      expect(useLayoutStore.getState().layout.name).toBe('Theirs');
+
+      layoutCommands.setName('Mine');
+      expectOk(await saveOpenLayout());
+
+      const stored = await loadLayoutAsync(tab.id);
+      expect(stored?.name).toBe('Mine');
+      expect(categoryNames(stored)).toContain('Screws');
+      expect(useLayoutConflictStore.getState().layoutId).toBeNull();
+    });
+
     it('opens the other copy with the new name when it wins a conflict', async () => {
       const tab = await openStored();
       addCategory('Screws');

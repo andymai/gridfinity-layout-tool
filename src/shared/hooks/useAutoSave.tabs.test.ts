@@ -31,7 +31,7 @@ import {
 import { createDefaultLayout } from '@/core/constants';
 import type { SaveStatus } from '@/shared/types/saveStatus';
 import { expectOk, resetAllStores } from '@/test/testUtils';
-import { layoutId as toLayoutId } from '@/core/types';
+import { gridUnits, layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
 
@@ -270,11 +270,18 @@ describe('useAutoSave beside another tab on the same layout', () => {
     if (!first) throw new Error('the first layout is not in storage');
     act(() => {
       useLayoutStore.getState().importLayout(first, id, 'init');
+      noteStoredCopy(id, useLayoutStore.getState().layout);
     });
-    await otherTabSaves(id, (layout) => ({ ...layout, name: 'Theirs' }));
+    // The new name alone would come into this tab, so the drawer changes too.
+    await otherTabSaves(id, ({ drawer, ...layout }) => ({
+      ...layout,
+      name: 'Theirs',
+      drawer: { ...drawer, width: gridUnits(drawer.width + 2) },
+    }));
     release();
     await settle(() => autosave.result.current);
     expect((await loadLayoutAsync(closedId))?.name).toBe('Second, edited');
+    expect(useLayoutConflictStore.getState().layoutId).toBeNull();
 
     // This tab edits the first layout, which still holds the older copy.
     act(() => {
@@ -282,7 +289,9 @@ describe('useAutoSave beside another tab on the same layout', () => {
     });
     await settle(() => autosave.result.current);
 
-    expect((await loadLayoutAsync(id))?.name).toBe('Theirs');
+    const stored = await loadLayoutAsync(id);
+    expect(stored?.name).toBe('Theirs');
+    expect(stored?.drawer.width).toBe(first.drawer.width + 2);
     expect(useLayoutConflictStore.getState().layoutId).toBe(id);
   });
 });
