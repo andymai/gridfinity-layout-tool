@@ -13,29 +13,13 @@ interface BinSizeSuggestionProps {
   current: BinSize;
   /** Apply the suggested size. Returns whether the resize actually succeeded. */
   onApply: (size: BinSize) => boolean;
-  /**
-   * Whether the suggested size can actually be placed at the bin's current
-   * position (no collision/overflow). When false, the hint is shown as plain
-   * information without an Apply button — never a dead button.
-   */
   canFit: (size: BinSize) => boolean;
 }
 
-/**
- * Impressions sent since the page loaded, by the properties that they carry.
- * The hint mounts again for each bin selected, and changes with each letter typed.
- */
 const sentImpressions = new Set<string>();
 
 const fmt = (n: number) => (n % 1 === 0 ? String(n) : n.toFixed(1));
 
-/**
- * Passive, opt-in size hint shown under the label field. Renders nothing unless
- * a confident label/embed-tier match exists that differs from the current size.
- * Applying is a single click; nothing changes until the user accepts. If the
- * suggested size would not fit where the bin sits, the row stays informational
- * (no Apply) so the button never silently no-ops.
- */
 export function BinSizeSuggestion({
   label,
   drawer,
@@ -54,14 +38,14 @@ export function BinSizeSuggestion({
   const fits = suggestion ? canFit(suggestion.size) : false;
 
   useEffect(() => {
-    if (!suggestion || !sizeKey || dismissedFor === labelKey) return;
-    const impression = `${suggestion.source}:${sizeKey}:${fits}`;
+    if (!suggestion || !sizeKey || !fits || dismissedFor === labelKey) return;
+    const impression = `${suggestion.source}:${sizeKey}`;
     if (!isAnalyticsActive() || sentImpressions.has(impression)) return;
     sentImpressions.add(impression);
     trackEvent('bin_suggestion_shown', { source: suggestion.source, size: sizeKey, fits });
   }, [suggestion, sizeKey, labelKey, fits, dismissedFor]);
 
-  if (!suggestion || !sizeKey || dismissedFor === labelKey) return null;
+  if (!suggestion || !sizeKey || !fits || dismissedFor === labelKey) return null;
 
   const sizeText = `${fmt(suggestion.size.width)}×${fmt(suggestion.size.depth)}×${fmt(suggestion.size.height)}`;
 
@@ -84,15 +68,9 @@ export function BinSizeSuggestion({
       <span className="flex-1 text-xs text-content-secondary">
         {t('inspector.sizeSuggestion', { size: sizeText })}
       </span>
-      {fits ? (
-        <Button size="sm" variant="secondary" type="button" onClick={handleApply}>
-          {t('inspector.sizeSuggestionApply')}
-        </Button>
-      ) : (
-        <span className="text-label text-content-tertiary whitespace-nowrap">
-          {t('inspector.sizeSuggestionNoFit')}
-        </span>
-      )}
+      <Button size="sm" variant="secondary" type="button" onClick={handleApply}>
+        {t('inspector.sizeSuggestionApply')}
+      </Button>
       <IconButton
         size="sm"
         variant="ghost"

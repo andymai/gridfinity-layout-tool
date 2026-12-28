@@ -4685,7 +4685,6 @@
   "inspector.sizeSuggestion": "Większość robi to jako {size}",
   "inspector.sizeSuggestionApply": "Zastosuj",
   "inspector.sizeSuggestionDismiss": "Odrzuć sugestię",
-  "inspector.sizeSuggestionNoFit": "Nie zmieści się tutaj",
   "inspector.someSizesLocked": "{count} z {total} zaznaczonych binów ma zablokowany rozmiar",
   "inspector.markPrinted": "Oznacz jako wydrukowany",
   "inspector.printed": "Wydrukowany",

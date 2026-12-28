@@ -92,9 +92,22 @@ describe('BinSizeSuggestion', () => {
     renderComponent({ fits: true }).unmount();
     renderComponent({ fits: true }).unmount();
     expect(shown()).toHaveLength(1);
+  });
 
-    renderComponent({ fits: false });
-    expect(shown()).toHaveLength(2);
+  it('does not count a hint that does not fit, and counts it when it fits', () => {
+    useSuggestion.mockReturnValue({
+      ...suggestion,
+      size: { ...suggestion.size, width: gridUnits(6) },
+    });
+    renderComponent({ fits: false }).unmount();
+    expect(trackEvent).not.toHaveBeenCalled();
+
+    renderComponent({ fits: true });
+    expect(trackEvent).toHaveBeenCalledWith('bin_suggestion_shown', {
+      source: 'label',
+      size: '6x2x3',
+      fits: true,
+    });
   });
 
   it('does not track bin_suggestion_applied when the resize fails', () => {
@@ -104,12 +117,28 @@ describe('BinSizeSuggestion', () => {
     expect(trackEvent).not.toHaveBeenCalledWith('bin_suggestion_applied', expect.anything());
   });
 
-  it('shows "Won\'t fit here" and no Apply button when it does not fit', () => {
+  it('renders nothing when the size does not fit', () => {
     useSuggestion.mockReturnValue(suggestion);
-    renderComponent({ fits: false });
-    expect(screen.getByText(/2×2×3/)).toBeInTheDocument();
-    expect(screen.getByText(/Won't fit here/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+    const { container } = renderComponent({ fits: false });
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('comes back when the size fits after a layout change, with the same label', () => {
+    useSuggestion.mockReturnValue(suggestion);
+    const hint = (fits: boolean) => (
+      <BinSizeSuggestion
+        label="screws"
+        drawer={drawer}
+        current={current}
+        onApply={() => true}
+        canFit={() => fits}
+      />
+    );
+    const { container, rerender } = render(hint(true));
+    rerender(hint(false));
+    expect(container).toBeEmptyDOMElement();
+    rerender(hint(true));
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument();
   });
 
   it('hides after dismissal', () => {
@@ -117,5 +146,10 @@ describe('BinSizeSuggestion', () => {
     renderComponent({ fits: true });
     fireEvent.click(screen.getByRole('button', { name: /Dismiss/i }));
     expect(screen.queryByText(/2×2×3/)).not.toBeInTheDocument();
+    expect(trackEvent).toHaveBeenCalledWith('bin_suggestion_dismissed', {
+      source: 'label',
+      size: '2x2x3',
+      fits: true,
+    });
   });
 });

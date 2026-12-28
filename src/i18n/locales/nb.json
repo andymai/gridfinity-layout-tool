@@ -4477,7 +4477,6 @@
   "inspector.sizeSuggestion": "De fleste velger {size}",
   "inspector.sizeSuggestionApply": "Bruk",
   "inspector.sizeSuggestionDismiss": "Avvis forslag",
-  "inspector.sizeSuggestionNoFit": "Får ikke plass her",
   "inspector.someSizesLocked": "{count} av {total} valgte beholdere har låst størrelse",
   "inspector.markPrinted": "Merk som skrevet ut",
   "inspector.printed": "Skrevet ut",

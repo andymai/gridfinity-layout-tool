@@ -4685,7 +4685,6 @@
   "inspector.sizeSuggestion": "Більшість обирає {size}",
   "inspector.sizeSuggestionApply": "Застосувати",
   "inspector.sizeSuggestionDismiss": "Відхилити пропозицію",
-  "inspector.sizeSuggestionNoFit": "Не поміститься тут",
   "inspector.someSizesLocked": "{count} з {total} вибраних бінів мають заблокований розмір",
   "inspector.markPrinted": "Позначити надрукованим",
   "inspector.printed": "Надруковано",

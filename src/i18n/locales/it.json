@@ -4477,7 +4477,6 @@
   "inspector.sizeSuggestion": "La maggior parte lo fa {size}",
   "inspector.sizeSuggestionApply": "Applica",
   "inspector.sizeSuggestionDismiss": "Ignora suggerimento",
-  "inspector.sizeSuggestionNoFit": "Non entra qui",
   "inspector.someSizesLocked": "{count} bin su {total} selezionati hanno dimensioni bloccate",
   "inspector.markPrinted": "Segna come stampato",
   "inspector.printed": "Stampato",

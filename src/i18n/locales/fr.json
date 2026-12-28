@@ -4477,7 +4477,6 @@
   "inspector.sizeSuggestion": "La plupart choisissent {size}",
   "inspector.sizeSuggestionApply": "Appliquer",
   "inspector.sizeSuggestionDismiss": "Ignorer la suggestion",
-  "inspector.sizeSuggestionNoFit": "Ne rentre pas ici",
   "inspector.someSizesLocked": "{count} bacs sur {total} sélectionnés ont une taille verrouillée",
   "inspector.markPrinted": "Marquer comme imprimé",
   "inspector.printed": "Imprimé",

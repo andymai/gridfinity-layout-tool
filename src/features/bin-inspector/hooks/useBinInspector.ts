@@ -478,9 +478,6 @@ export function useBinInspector(): UseBinInspectorReturn {
     [bin, layout.drawer.width, layout.drawer.depth, constraints.minHeight, constraints.maxHeight]
   );
 
-  // Whether a suggested size can be placed at the bin's current position, using
-  // the exact rect `applySuggestedSize` would write (so the "Won't fit here"
-  // gate matches the actual mutation).
   const canApplySuggestedSize = useCallback(
     (size: { width: number; depth: number; height: number }): boolean => {
       if (!bin || isBinLocked(bin)) return false;
