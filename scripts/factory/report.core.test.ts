@@ -16,6 +16,7 @@ function data(overrides: Partial<ReportData> = {}): ReportData {
     from: new Date('2026-12-07T06:00:00Z'),
     to: NOW,
     workerRuns: 4,
+    reviewRuns: 2,
     opened: 3,
     merged: [],
     closedUnmerged: 0,

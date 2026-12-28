@@ -15,7 +15,7 @@ import { isOk } from '@/core/result';
 import { useCustomBins } from '@/features/bin-designer/hooks/useCustomBins';
 import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import type { SavedDesign } from '@/features/bin-designer/types';
-import { designLabelPlates } from '@/features/bin-designer/utils/placedLabelPlates';
+import { canPlanPlates, designLabelPlates } from '@/features/bin-designer/utils/placedLabelPlates';
 import { placedBuildProblem } from '@/features/bin-designer/utils/validation';
 import type { LabelPlateWidthU } from '@/shared/constants/labelPlates';
 import { useLayoutUnits } from '@/shared/hooks/useLayoutUnits';
@@ -128,7 +128,7 @@ function printedLabelTexts(
 
 /** The design as it is built at the bin's place, or null when it is not built there. */
 function placedParams(design: SavedDesign, { bin, layout }: LabelRequest): BinParams | null {
-  if (!design.params) return null;
+  if (!design.params || !canPlanPlates(design.params)) return null;
   // Without the label, as bins with different labels share this entry.
   const { params } = placedBinExport({ ...bin, label: '' }, design.params, layout);
   return placedBuildProblem(params) === null ? params : null;

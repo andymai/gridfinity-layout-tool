@@ -33,6 +33,7 @@ import {
   holdingLabel,
   isHeld,
   isLive,
+  isLiveTask,
   isTrustedAuthor,
   isWaitOver,
   normalizeLogin,
@@ -88,6 +89,7 @@ import {
 } from './intake.core.ts';
 import { REPORT_WORKFLOW, reportDue } from './report.core.ts';
 import { postReview, writeAnswer, writeReviewBrief } from './review.ts';
+import { riskSweep } from './riskGate.ts';
 import { DISPATCH_WORKFLOW, dispatchWakeAt } from './wake.core.ts';
 import {
   addLabels,
@@ -542,7 +544,7 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
     note(
       runsSince(runs, startOfUtcDay(now)) >= config.dailyCap
         ? `The daily cap of ${config.dailyCap} worker runs is reached. The queue waits for the next UTC day.`
-        : `${runs.filter(isLive).length} worker runs are live, the most at one time, so nothing new starts.`
+        : `${runs.filter(isLiveTask).length} worker runs are live, the most at one time, so nothing new starts.`
     );
     return;
   }
@@ -1080,9 +1082,12 @@ switch (command) {
   case 'review':
     postReview(issueArg(arg), env('FACTORY_REVIEW'));
     break;
+  case 'risk':
+    await riskSweep(config);
+    break;
   default:
     process.stderr.write(
-      'Usage: factory.ts dispatch | brief <issue> | publish <issue> | session <file> | limit <file> | answer <file> | review <pr>\n'
+      'Usage: factory.ts dispatch | brief <issue> | publish <issue> | session <file> | limit <file> | answer <file> | review <pr> | risk\n'
     );
     process.exit(2);
 }

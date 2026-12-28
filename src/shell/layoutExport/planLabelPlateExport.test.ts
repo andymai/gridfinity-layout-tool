@@ -59,6 +59,14 @@ describe('planLabelPlateExport', () => {
     expect(plan.totalPlates).toBe(0);
   });
 
+  it('makes no plates for a design with more columns than the designer allows', () => {
+    const grid = { ...DEFAULT_BIN_PARAMS.compartments, cols: 13, cells: [...Array(13).keys()] };
+    const design = socketDesign('d1', 'Wide', { width: 20, compartments: grid });
+    const layout = layoutOf([linkedBin('d1')]);
+    const plan = planLabelPlateExport(layout, [{ id: design.id, design }], 0.4, MIXED);
+    expect(plan).toEqual({ groups: [], totalPlates: 0 });
+  });
+
   it('keeps plates with the same text but different icons distinct in the manifest', () => {
     const loaded: LoadedDesign[] = [
       {

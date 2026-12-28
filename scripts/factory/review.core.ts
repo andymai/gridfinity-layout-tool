@@ -55,6 +55,8 @@ export interface ReviewThread {
     readonly author: string;
     readonly bot: boolean;
     readonly body: string;
+    /** The review that holds this comment, or null when GitHub did not give it. */
+    readonly review: { readonly body: string; readonly comments: number } | null;
   }[];
 }
 
@@ -315,6 +317,7 @@ export interface ReviewCommentInput {
   readonly threads: readonly ReviewThread[];
   readonly repo: string;
   readonly pr: number;
+  readonly merged: boolean;
   readonly runUrl: string;
   /** Puts each field in code, for when GitHub renders one as a link or a mention. */
   readonly strict: boolean;
@@ -360,7 +363,9 @@ export function buildReviewComment(input: ReviewCommentInput): string {
   }
   if (count > 0) {
     parts.push(
-      `Push a fix, or give evidence against a finding in a comment that starts with its ID, such as \`${record.open[0]?.id}: ...\`. The reviewer then decides again.`
+      input.merged
+        ? 'This PR merged before the review ended. Put a fix in a new PR.'
+        : `Push a fix, or give evidence against a finding in a comment that starts with its ID, such as \`${record.open[0]?.id}: ...\`. The reviewer then decides again.`
     );
   }
   if (input.threads.length > 0) {
@@ -413,22 +418,27 @@ export interface ReviewBriefInput {
   readonly threads: readonly ReviewThread[];
 }
 
+/** GitHub puts each answer into a review of its own, with one comment and no text. */
+const isAppStart = ({ bot, review }: ReviewThread['comments'][number]): boolean =>
+  bot && review !== null && (review.body.trim() !== '' || review.comments > 1);
+
 /**
  * Anyone can open a thread in a public repository. The brief takes the text of
- * an installed app or a trusted author only. A later comment of an app can repeat
- * what a stranger wrote and then deleted, so an app counts only when it opened
- * the thread. The comment names the others as not tested.
+ * a trusted author, or of an installed app that opened the thread, because an
+ * answer of an app can repeat what a stranger wrote. GitHub makes the first
+ * answer the start of a thread when its first comment is deleted, so only the
+ * review shows who opened it. The comment names the others as not tested.
  */
 export function threadsForBrief(
   threads: readonly ReviewThread[],
   isTrusted: (login: string) => boolean
 ): ReviewThread[] {
   return threads
-    .filter((t) => t.comments.slice(0, 1).some((c) => c.bot || isTrusted(c.author)))
+    .filter((t) => t.comments.slice(0, 1).some((c) => isAppStart(c) || isTrusted(c.author)))
     .slice(0, MAX_THREADS)
     .map((t) => ({
       ...t,
-      comments: t.comments.filter((c, i) => (i === 0 && c.bot) || isTrusted(c.author)),
+      comments: t.comments.filter((c, i) => (i === 0 && isAppStart(c)) || isTrusted(c.author)),
     }));
 }
 

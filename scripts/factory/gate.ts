@@ -33,6 +33,7 @@ import {
   type PullSummary,
 } from './gate.core.ts';
 import { DISPATCH_WORKFLOW, GATE_WORKFLOW } from './wake.core.ts';
+import { upsertCheck, type OwnCheck } from './checkRun.ts';
 import {
   addLabels,
   env,
@@ -50,11 +51,7 @@ import {
   scheduleWake,
 } from './github.ts';
 
-interface GateRun {
-  readonly id: number;
-  readonly status: string;
-  readonly conclusion: string | null;
-  readonly title: string | null;
+interface GateRun extends OwnCheck {
   readonly startedAt: string;
 }
 
@@ -80,49 +77,6 @@ function gateRuns(sha: string): GateRun[] {
   ).sort((a, b) => b.id - a.id);
 }
 
-/**
- * The gate updates its own check in place. A second run with the same name
- * would leave the ruleset to choose between two answers for one commit.
- */
-function upsertCheck(sha: string, latest: GateRun | undefined, check: GateCheck): void {
-  const status = check.conclusion === null ? 'in_progress' : 'completed';
-  if (
-    latest?.status === status &&
-    latest.conclusion === check.conclusion &&
-    latest.title === check.title
-  ) {
-    return;
-  }
-  const fields = [
-    '-f',
-    `status=${status}`,
-    ...(check.conclusion === null ? [] : ['-f', `conclusion=${check.conclusion}`]),
-    '-f',
-    `output[title]=${check.title}`,
-    '-f',
-    `output[summary]=${check.summary}`,
-  ];
-  if (latest !== undefined) {
-    try {
-      gh(['api', '-X', 'PATCH', `repos/${repo()}/check-runs/${latest.id}`, ...fields]);
-      return;
-    } catch {
-      note(`Could not update check run ${latest.id}, so the gate adds a new one.`);
-    }
-  }
-  gh([
-    'api',
-    '-X',
-    'POST',
-    `repos/${repo()}/check-runs`,
-    '-f',
-    `name=${GATE_CHECK}`,
-    '-f',
-    `head_sha=${sha}`,
-    ...fields,
-  ]);
-}
-
 function upsertStatus(sha: string, check: GateCheck): void {
   const next = gateStatus(check);
   const current = ghLines<GateStatus>(
@@ -146,7 +100,7 @@ function upsertStatus(sha: string, check: GateCheck): void {
 
 /** When a check and a status share a required name, both must pass, so they always agree. */
 function publishGate(sha: string, latest: GateRun | undefined, check: GateCheck): void {
-  upsertCheck(sha, latest, check);
+  upsertCheck(GATE_CHECK, sha, latest, check);
   upsertStatus(sha, check);
 }
 
