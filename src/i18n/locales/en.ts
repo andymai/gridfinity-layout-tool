@@ -1151,6 +1151,8 @@ const en: Record<string, string> = {
   'layouts.archiveImported_one': 'Imported {count} layout ({skipped} skipped)',
   'layouts.archiveImported_other': 'Imported {count} layouts ({skipped} skipped)',
   'layouts.archiveImportFailed': 'Failed to import archive',
+  'layouts.designsLeftOut_one': '{count} design could not be imported: {names}',
+  'layouts.designsLeftOut_other': '{count} designs could not be imported: {names}',
   'layouts.exportAll': 'Export all',
   'layouts.exportedAll_one': 'Exported {count} layout',
   'layouts.exportedAll_other': 'Exported {count} layouts',

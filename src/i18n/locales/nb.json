@@ -5260,6 +5260,8 @@
   "share.banner.discardConfirm": "Forkast",
   "share.banner.keepViewing": "Fortsett å se",
   "layouts.copyName": "{name} (kopi)",
+  "layouts.designsLeftOut_one": "Kunne ikke importere {count} design: {names}",
+  "layouts.designsLeftOut_other": "Kunne ikke importere {count} design: {names}",
   "layouts.importedName": "{name} (importert)",
   "share.banner.discardMessage": "Alle endringer du gjorde vil bli tapt. Du vil returnere til din forrige layout.",
   "share.banner.leaveMessage": "Endringene dine i \"{name}\" er ikke lagret. De går tapt når du åpner en annen layout.",

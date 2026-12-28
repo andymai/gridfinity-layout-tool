@@ -22,6 +22,7 @@ import { loadLayoutAsync } from './LayoutService';
 import { createLayoutEntry } from './LayoutManager';
 import { importLayoutJSON, restoreEmbeddedDesigns } from './ShareService';
 import { canStoreDesigns, getDesignStorePort } from './designStorePort';
+import { namesLeftOut } from '@/shared/utils/designsLeftOut';
 import { createLogger } from '@/core/logger';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
@@ -68,6 +69,8 @@ export interface ImportArchiveResult {
   imported: number;
   skipped: number;
   errors: string[];
+  /** The names of the designs that were not stored. */
+  leftOut?: readonly string[];
 }
 /**
  * Check if parsed JSON is a bulk archive (vs. a single layout).
@@ -237,6 +240,7 @@ export async function importArchive(
   const errors: string[] = [];
   let currentLibrary = library;
   const storedDesigns = new Map<string, DesignId>();
+  const triedDesigns: (readonly unknown[])[] = [];
 
   // Pre-check: how many slots are available?
   const availableSlots = CONSTRAINTS.LAYOUTS_MAX - currentLibrary.entries.length;
@@ -251,7 +255,7 @@ export async function importArchive(
     };
   }
   const designs = archive.layouts.flatMap((entry) => entry.linkedDesigns ?? []);
-  if (isErr(await canStoreDesigns(designs.length))) {
+  if (isErr(await canStoreDesigns(designs))) {
     const errors = ['The designs of the archive could not be stored now'];
     return { result: { imported: 0, skipped: total, errors }, library };
   }
@@ -281,6 +285,7 @@ export async function importArchive(
     // to those. A layout whose designs cannot be stored is still worth having.
     let layout = importedLayout;
     if (archiveEntry.linkedDesigns && archiveEntry.linkedDesigns.length > 0) {
+      triedDesigns.push(archiveEntry.linkedDesigns);
       const designsJson = JSON.stringify({ linkedDesigns: archiveEntry.linkedDesigns });
       try {
         ({ layout } = await restoreEmbeddedDesigns(designsJson, importedLayout, storedDesigns));
@@ -307,8 +312,9 @@ export async function importArchive(
     imported++;
   }
 
+  const leftOut = namesLeftOut(triedDesigns.flat(), new Set(storedDesigns.keys()));
   return {
-    result: { imported, skipped, errors },
+    result: { imported, skipped, errors, leftOut },
     library: currentLibrary,
   };
 }

@@ -5115,6 +5115,7 @@
   "share.banner.discardConfirm": "破棄",
   "share.banner.keepViewing": "表示を続ける",
   "layouts.copyName": "{name}(コピー)",
+  "layouts.designsLeftOut_other": "{count}件のデザインをインポートできませんでした：{names}",
   "layouts.importedName": "{name}(インポート)",
   "share.banner.discardMessage": "行った変更は失われます。元のレイアウトに戻ります。",
   "share.banner.leaveMessage": "「{name}」への変更は保存されていません。別のレイアウトを開くと失われます。",

@@ -235,6 +235,8 @@ describe('useSharedWithMe', () => {
       await act(async () => {
         expect(await result.current.openSharedLayout(entry)).toBe(true);
       });
+      const toast = useToastStore.getState().toasts.at(-1);
+      expect(toast?.message).toBe('1 design could not be imported: Tray');
       resetDesignStorePort();
     });
 

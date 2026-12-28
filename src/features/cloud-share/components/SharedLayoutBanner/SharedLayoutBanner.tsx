@@ -19,6 +19,20 @@ import { useTranslation } from '@/i18n';
 import { trackPlanLinkSaved } from '@/shared/analytics/posthog';
 import { linkNoLipDesigns } from '@/features/cloud-share/utils/planNoLipDesigns';
 
+/** The toasts of a phone start at the top of the screen, where this bar is. */
+function keepToastsBelow(bar: HTMLDivElement | null): (() => void) | undefined {
+  if (!bar || typeof ResizeObserver === 'undefined') return undefined;
+  const { style } = document.documentElement;
+  const observer = new ResizeObserver(() => {
+    style.setProperty('--preview-bar', `${bar.getBoundingClientRect().bottom}px`);
+  });
+  observer.observe(bar);
+  return () => {
+    observer.disconnect();
+    style.removeProperty('--preview-bar');
+  };
+}
+
 /**
  * Banner shown when viewing a shared layout in view-only mode.
  * Provides options to save to library or discard and return to previous layout.
@@ -172,6 +186,7 @@ export function SharedLayoutBanner() {
 
   return (
     <div
+      ref={keepToastsBelow}
       className="flex items-center justify-between px-4 py-2 bg-accent text-on-accent"
       role="alert"
       aria-live="polite"

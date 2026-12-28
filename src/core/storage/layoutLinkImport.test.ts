@@ -53,6 +53,7 @@ describe('importLayoutLink', () => {
     expect(savedId).toMatch(/^design_link_[0-9a-f]{40}$/);
     expect(first.layout?.bins[0].linkedDesignId).toBe(savedId);
     expect(second.layout?.bins[0].linkedDesignId).toBe(savedId);
+    expect(first.leftOut).toEqual(['No id', 'Rack']);
   });
 
   it('opens the layout when the designs cannot be saved', async () => {
@@ -61,7 +62,9 @@ describe('importLayoutLink', () => {
     const encoded = expectOk(
       encodeLayoutLink({ ...layout, linkedDesigns: [{ id: 'pens', name: 'Pen tray', params: {} }] })
     );
-    expect((await importLayoutLink(encoded)).layout?.name).toBe('Bit drawer');
+    const imported = await importLayoutLink(encoded);
+    expect(imported.layout?.name).toBe('Bit drawer');
+    expect(imported.leftOut).toEqual(['Pen tray']);
   });
 
   it('stores nothing when the designs cannot be checked, and opens on the next try', async () => {

@@ -5936,6 +5936,8 @@
   "layouts.announce.imported": "იმპორტირდა: {name}",
   "layouts.announce.importedCount_one": "იმპორტირდა {count} განლაგება",
   "layouts.announce.importedCount_other": "იმპორტირდა {count} განლაგება",
+  "layouts.designsLeftOut_one": "{count} დიზაინის იმპორტი ვერ მოხერხდა: {names}",
+  "layouts.designsLeftOut_other": "{count} დიზაინის იმპორტი ვერ მოხერხდა: {names}",
   "colors.category.coral": "მარჯნისფერი",
   "colors.category.orange": "ნარინჯისფერი",
   "colors.category.amber": "ქარვისფერი",

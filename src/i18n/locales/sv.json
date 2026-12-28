@@ -5260,6 +5260,8 @@
   "share.banner.discardConfirm": "Släng",
   "share.banner.keepViewing": "Fortsätt visa",
   "layouts.copyName": "{name} (kopia)",
+  "layouts.designsLeftOut_one": "Det gick inte att importera {count} design: {names}",
+  "layouts.designsLeftOut_other": "Det gick inte att importera {count} designer: {names}",
   "layouts.importedName": "{name} (importerad)",
   "share.banner.discardMessage": "Eventuella ändringar du gjort går förlorade. Du återgår till din tidigare layout.",
   "share.banner.leaveMessage": "Dina ändringar i \"{name}\" är inte sparade. De går förlorade när du öppnar en annan layout.",
