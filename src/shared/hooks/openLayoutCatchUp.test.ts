@@ -455,6 +455,22 @@ describe('catching up to another tab that saved the open layout', () => {
       expect(await saveEdits()).toBe(true);
     });
 
+    it('keeps the message and the question when later messages arrive', async () => {
+      const { toast } = await failToKeep('Mine');
+      for (const message of ['a', 'b', 'c', 'd']) {
+        useToastStore.getState().addToast({
+          message,
+          type: 'info',
+          duration: 0,
+          action: { label: 'Reload', onClick: () => undefined },
+        });
+      }
+
+      expect(useToastStore.getState().toasts).toContainEqual(toast);
+      expect(asksBeforeUnload()).toBe(true);
+      expect(await saveEdits()).toBe(false);
+    });
+
     it('does not ask after the data of the app was cleared', async () => {
       const isCleared = vi.spyOn(dataCleared, 'isAppDataCleared').mockReturnValue(false);
       await failToKeep('Mine');

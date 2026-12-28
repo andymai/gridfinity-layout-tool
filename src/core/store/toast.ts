@@ -22,6 +22,7 @@ export interface Toast {
   secondaryAction?: ToastAction;
   /** A new toast with the same key replaces this one instead of stacking. */
   key?: string;
+  holdsOnlyCopy?: boolean;
 }
 
 interface AddToastOptions {
@@ -31,6 +32,7 @@ interface AddToastOptions {
   action?: ToastAction;
   secondaryAction?: ToastAction;
   key?: string;
+  holdsOnlyCopy?: boolean;
 }
 
 interface ToastState {
@@ -85,6 +87,7 @@ export const useToastStore = create<ToastState>((set) => ({
       action: options.action,
       secondaryAction: options.secondaryAction,
       key: options.key,
+      holdsOnlyCopy: options.holdsOnlyCopy,
     };
 
     set((state) => {
@@ -94,8 +97,12 @@ export const useToastStore = create<ToastState>((set) => ({
       ];
 
       while (updated.length > MAX_TOASTS) {
-        const lowest = Math.min(...updated.map(staying));
-        const dropped = updated.findIndex((toast) => staying(toast) === lowest);
+        const droppable = updated.filter((toast) => !toast.holdsOnlyCopy);
+        if (droppable.every((toast) => toast === newToast)) break;
+        const lowest = Math.min(...droppable.map(staying));
+        const dropped = updated.findIndex(
+          (toast) => !toast.holdsOnlyCopy && staying(toast) === lowest
+        );
         // Nobody has read the newest yet, so it shows beside three that stay.
         if (dropped === MAX_TOASTS && updated.length === MAX_TOASTS + 1) break;
         updated = updated.filter((_, index) => index !== dropped);

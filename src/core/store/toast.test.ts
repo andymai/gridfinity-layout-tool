@@ -139,6 +139,20 @@ describe('toast store', () => {
       ]);
     });
 
+    it('never drops a toast that holds the only copy of an edit, and still shows the newest', () => {
+      const { addToast } = useToastStore.getState();
+      const action = { label: 'Try again', onClick: () => undefined };
+      const messages = () => useToastStore.getState().toasts.map((toast) => toast.message);
+      for (const message of ['One', 'Two', 'Three', 'Four'])
+        addToast({ message, type: 'error', duration: 0, action, holdsOnlyCopy: true });
+      expect(messages()).toEqual(['One', 'Two', 'Three', 'Four']);
+
+      addToast('Saved', 'success');
+      expect(messages()).toEqual(['One', 'Two', 'Three', 'Four', 'Saved']);
+      addToast({ message: 'Reload', type: 'info', duration: 0, action });
+      expect(messages()).toEqual(['One', 'Two', 'Three', 'Four', 'Reload']);
+    });
+
     it('replaces a showing toast that has the same key', () => {
       const { addToast } = useToastStore.getState();
 

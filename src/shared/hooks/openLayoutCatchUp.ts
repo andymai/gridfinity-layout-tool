@@ -345,6 +345,7 @@ export async function keepClosedCopyAside(id: LayoutId, layout: Layout): Promise
       type: 'error',
       duration: 0,
       key: held.toastKey,
+      holdsOnlyCopy: true,
       action: {
         label: getStaticTranslation('error.tryAgain'),
         onClick: () => keepClosedCopyAside(id, layout),
