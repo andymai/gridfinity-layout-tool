@@ -8,6 +8,7 @@ import { binId, designId, heightUnits } from '@/core/types';
 import { useLibraryStore, useToastStore } from '@/core/store';
 import type { BinDesignsOutcome } from './createBinDesigns';
 import type { LayoutExportOutcome, LayoutMeshFault } from '@/shell/layoutExport/useLayoutExport';
+import type { ExportFileNameConfig } from '@/shared/types/bin';
 import { LayoutExportDialog } from './LayoutExportDialog';
 
 // Capture what the shared dialog is asked to render rather than asserting on
@@ -368,11 +369,19 @@ describe('LayoutExportDialog', () => {
         expect(onClose).not.toHaveBeenCalled();
       });
 
-      it('names the designs, and Download anyway finishes the export', () => {
-        meshFault.current = { format: 'stl', names: 'Box, Tray' };
+      async function heldAfterDownload(names: string): Promise<void> {
+        exportLayout.mockImplementation(async (...args: unknown[]) => {
+          meshFault.current = { format: 'stl', names, config: args[2] as ExportFileNameConfig };
+          return 'meshFault';
+        });
+        await download();
+      }
+
+      it('names the designs, and Download anyway finishes the export', async () => {
         downloadAnyway.mockReturnValue('delivered');
         shouldPromptSupport.mockReturnValue(false);
         const onClose = renderLinked();
+        await heldAfterDownload('Box, Tray');
 
         const banner = lastProps().warningBanner as {
           message: string;
@@ -388,9 +397,18 @@ describe('LayoutExportDialog', () => {
         expect(dismissMeshFault).toHaveBeenCalled();
       });
 
-      it('says nothing about a ZIP of another format', () => {
-        meshFault.current = { format: '3mf', names: 'Box' };
+      it('says nothing about a ZIP of another name', async () => {
         renderLinked();
+        await heldAfterDownload('Box');
+        expect(lastProps().warningBanner).not.toBeNull();
+
+        act(() => {
+          (lastProps().onFileNameConfigChange as (c: ExportFileNameConfig) => void)({
+            style: 'custom',
+            customName: 'renamed',
+            format: 'stl',
+          });
+        });
 
         expect(lastProps().warningBanner).toBeNull();
       });

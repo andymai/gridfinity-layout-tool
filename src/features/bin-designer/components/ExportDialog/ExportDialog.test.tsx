@@ -169,6 +169,7 @@ describe('ExportDialog', () => {
 
   describe('a file whose mesh has a fault', () => {
     const FAULT = 'The shape of this bin has a fault';
+    const exportConfig = () => useDesignerStore.getState().exportFileNameConfig;
 
     beforeEach(() => {
       mockShouldPromptSupport = false;
@@ -176,7 +177,7 @@ describe('ExportDialog', () => {
     });
 
     it('warns and offers Download anyway, which finishes the export', () => {
-      mockMeshFault = { format: 'stl', split: false, parts: 'all' };
+      mockMeshFault = { format: 'stl', split: false, parts: 'all', config: exportConfig() };
       render(<ExportDialog />);
 
       expect(screen.getByText(new RegExp(FAULT))).toBeInTheDocument();
@@ -193,14 +194,26 @@ describe('ExportDialog', () => {
       setupStore({
         params: { ...DEFAULT_BIN_PARAMS, surfaceText: { walls: { front: 'Å' } } },
       });
-      mockMeshFault = { format: 'stl', split: false, parts: 'all' };
+      mockMeshFault = { format: 'stl', split: false, parts: 'all', config: exportConfig() };
       render(<ExportDialog />);
 
       expect(screen.getByText(/text on the bin can be the cause/)).toBeInTheDocument();
     });
 
+    it('says nothing once the file name changed', () => {
+      mockMeshFault = {
+        format: 'stl',
+        split: false,
+        parts: 'all',
+        config: { ...DEFAULT_EXPORT_FILE_NAME_CONFIG, customName: 'older' },
+      };
+      render(<ExportDialog />);
+
+      expect(screen.queryByRole('button', { name: 'Download anyway' })).toBeNull();
+    });
+
     it('says nothing while the dialog would send another export', () => {
-      mockMeshFault = { format: '3mf', split: false, parts: 'all' };
+      mockMeshFault = { format: '3mf', split: false, parts: 'all', config: exportConfig() };
       render(<ExportDialog />);
 
       expect(screen.queryByText(new RegExp(FAULT))).toBeNull();

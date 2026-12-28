@@ -232,6 +232,7 @@ export function ExportDialog() {
     meshFault?.format === activeFormat &&
     meshFault.split === useSplitExport &&
     meshFault.parts === parts &&
+    meshFault.config === exportFileNameConfig &&
     !listExport;
   // A slanted bin can't be split, so this one is a reminder with no choice to offer.
   const slantFitsDiagonally = useMemo(

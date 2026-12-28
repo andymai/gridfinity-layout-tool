@@ -11,6 +11,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
+import type { UserSettings } from '@/core/store/settings';
+import type { Layout } from '@/core/types';
 import { useToastStore } from '@/core/store/toast';
 import { isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
@@ -46,6 +48,7 @@ export type LayoutExportOutcome = 'failed' | 'delivered' | 'binsLeftOut' | 'mesh
 export interface LayoutMeshFault {
   readonly format: ExportFileFormat;
   readonly names: string;
+  readonly config: ExportFileNameConfig;
 }
 
 interface UseLayoutExportReturn {
@@ -66,6 +69,9 @@ interface HeldZip {
   readonly result: Extract<LayoutExportResult, { kind: 'zip' }>;
   readonly loaded: readonly LoadedDesign[];
   readonly format: ExportFileFormat;
+  readonly layout: Layout;
+  readonly settings: UserSettings;
+  readonly config: ExportFileNameConfig;
 }
 
 // Nothing else in the app says that a ZIP is not complete, so this message stays.
@@ -153,14 +159,14 @@ export function useLayoutExport(): UseLayoutExportReturn {
           loaded.push({ id, design: isOk(res) ? res.value : null });
         }
 
+        const settings = useSettingsStore.getState().settings;
         const result = await exportLayoutFiles({
           layout,
           loaded,
           printSettings,
-          splitMode: useSettingsStore.getState().settings.splitMode,
-          labelSheets: useSettingsStore.getState().settings.labelSheets,
-          extendLipColorAcrossSplits:
-            useSettingsStore.getState().settings.extendLipColorAcrossSplits,
+          splitMode: settings.splitMode,
+          labelSheets: settings.labelSheets,
+          extendLipColorAcrossSplits: settings.extendLipColorAcrossSplits,
           format,
           zipBaseName,
           fileNameConfig,
@@ -192,7 +198,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
           return 'failed';
         }
         if (result.faultyDesigns.length > 0) {
-          setHeld({ result, loaded, format });
+          setHeld({ result, loaded, format, layout, settings, config: fileNameConfig });
           return 'meshFault';
         }
         return deliverLayoutZip({ result, loaded, format }, t);
@@ -209,19 +215,27 @@ export function useLayoutExport(): UseLayoutExportReturn {
     [t]
   );
 
+  const liveLayout = useLayoutStore((s) => s.layout);
+  const liveSettings = useSettingsStore((s) => s.settings);
+  const liveHeld = held?.layout === liveLayout && held.settings === liveSettings ? held : null;
+
   const meshFault = useMemo(
     (): LayoutMeshFault | null =>
-      held
-        ? { format: held.format, names: shownNames(held.result.faultyDesigns, held.loaded, t) }
+      liveHeld
+        ? {
+            format: liveHeld.format,
+            names: shownNames(liveHeld.result.faultyDesigns, liveHeld.loaded, t),
+            config: liveHeld.config,
+          }
         : null,
-    [held, t]
+    [liveHeld, t]
   );
 
   const downloadAnyway = useCallback((): LayoutExportOutcome => {
-    if (!held) return 'failed';
+    if (!liveHeld) return 'failed';
     setHeld(null);
-    return deliverLayoutZip(held, t);
-  }, [held, t]);
+    return deliverLayoutZip(liveHeld, t);
+  }, [liveHeld, t]);
 
   const dismissMeshFault = useCallback(() => setHeld(null), []);
 
@@ -229,7 +243,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
 }
 
 function deliverLayoutZip(
-  { result, loaded, format }: HeldZip,
+  { result, loaded, format }: Pick<HeldZip, 'result' | 'loaded' | 'format'>,
   t: TFunction
 ): Exclude<LayoutExportOutcome, 'failed' | 'meshFault'> {
   const addToast = useToastStore.getState().addToast;

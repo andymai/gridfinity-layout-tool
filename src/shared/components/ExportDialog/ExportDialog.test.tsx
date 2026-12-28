@@ -22,6 +22,13 @@ describe('ExportDialog', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  it('puts a warning that appears later in a live region', () => {
+    const { rerender } = render(<ExportDialog {...defaultProps} />);
+    rerender(<ExportDialog {...defaultProps} warningBanner={{ message: 'Held back' }} />);
+
+    expect(screen.getByText('Held back').closest('[aria-live="polite"]')).not.toBeNull();
+  });
+
   it('names the dialog Export when no title is given', () => {
     render(<ExportDialog {...defaultProps} />);
     expect(screen.getByRole('dialog', { name: 'Export' })).toBeInTheDocument();

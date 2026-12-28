@@ -11,6 +11,7 @@ import { resetAllStores } from '@/test/testUtils';
 import {
   DEFAULT_BIN_PARAMS,
   DEFAULT_GENERATION_STATE,
+  DEFAULT_UI_STATE,
 } from '@/features/bin-designer/constants/defaults';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { recordCommunityExport } from '@/shared/api/communityAttribution';
@@ -1163,7 +1164,56 @@ describe('useExport', () => {
 
       expect(succeeded).toBe(false);
       expect(mockDeliverExport).not.toHaveBeenCalled();
-      expect(result.current.meshFault).toEqual({ format: 'stl', split: false, parts: 'all' });
+      expect(result.current.meshFault).toEqual({
+        format: 'stl',
+        split: false,
+        parts: 'all',
+        config: CONFIG,
+      });
+    });
+
+    it('drops the fault when the lip color option of a split changes', async () => {
+      combinedWith(boxStl({ open: true }));
+      const { result } = renderHook(() => useExport());
+      await act(async () => {
+        await result.current.downloadBin('stl', CONFIG);
+      });
+
+      act(() => {
+        useSettingsStore.getState().updateSettings({
+          extendLipColorAcrossSplits:
+            !useSettingsStore.getState().settings.extendLipColorAcrossSplits,
+        });
+      });
+
+      expect(result.current.meshFault).toBeNull();
+    });
+
+    it('says so in a toast, with Download anyway, when the window closed during the export', async () => {
+      useDesignerStore.setState({ ui: { ...DEFAULT_UI_STATE, exportDialogOpen: false } });
+      combinedWith(boxStl({ open: true }));
+      const { result } = renderHook(() => useExport());
+      await act(async () => {
+        await result.current.downloadBin('stl', CONFIG);
+      });
+
+      const toast = useToastStore.getState().toasts.at(-1);
+      expect(toast?.message).toMatch(/shape of this bin has a fault/);
+      expect(toast?.action?.label).toBe('Download anyway');
+      act(() => toast?.action?.onClick());
+      expect(mockDeliverExport).toHaveBeenCalledTimes(1);
+      expect(result.current.meshFault).toBeNull();
+    });
+
+    it('shows no toast while the window is open', async () => {
+      useDesignerStore.setState({ ui: { ...DEFAULT_UI_STATE, exportDialogOpen: true } });
+      combinedWith(boxStl({ open: true }));
+      const { result } = renderHook(() => useExport());
+      await act(async () => {
+        await result.current.downloadBin('stl', CONFIG);
+      });
+
+      expect(useToastStore.getState().toasts).toEqual([]);
     });
 
     it('holds back a 3MF when one of its parts is open', async () => {
@@ -1248,7 +1298,12 @@ describe('useExport', () => {
 
       expect(succeeded).toBe(false);
       expect(mockDeliverExport).not.toHaveBeenCalled();
-      expect(result.current.meshFault).toEqual({ format: 'stl', split: true, parts: 'all' });
+      expect(result.current.meshFault).toEqual({
+        format: 'stl',
+        split: true,
+        parts: 'all',
+        config: CONFIG,
+      });
 
       act(() => {
         result.current.downloadAnyway();

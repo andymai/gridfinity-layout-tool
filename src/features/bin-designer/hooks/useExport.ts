@@ -146,10 +146,12 @@ export interface HeldMeshFault {
   readonly format: ExportFileFormat;
   readonly split: boolean;
   readonly parts: BinExportParts;
+  readonly config: ExportFileNameConfig;
 }
 
 interface HeldExport extends HeldMeshFault {
   readonly params: BinParams;
+  readonly extendLipColorAcrossSplits: boolean;
   readonly blob: Blob;
   readonly fileName: string;
   readonly telemetry: ExportTelemetry;
@@ -199,6 +201,7 @@ export function useExport(): UseExportReturn {
   );
 
   const printSettings = useSettingsStore((s) => s.settings.printSettings);
+  const extendLipColorAcrossSplits = useSettingsStore((s) => s.settings.extendLipColorAcrossSplits);
   const { printBedSize, printBedDepth } = useLayoutPrintBed();
 
   const addToast = useToastStore((s) => s.addToast);
@@ -412,6 +415,34 @@ export function useExport(): UseExportReturn {
     [lineage]
   );
 
+  const deliverHeld = useCallback(
+    (held: HeldExport) => {
+      setHeldExport(null);
+      void deliverExport(held.blob, held.fileName);
+      trackBinExportSucceeded(held.telemetry);
+      attributeExport(held.split);
+      offerPlannerBridge();
+    },
+    [attributeExport, offerPlannerBridge]
+  );
+
+  const holdExport = useCallback(
+    (held: HeldExport) => {
+      setHeldExport(held);
+      if (useDesignerStore.getState().ui.exportDialogOpen) return;
+      addToast({
+        message: t('binDesigner.export.meshFault.body'),
+        type: 'error',
+        duration: 10000,
+        action: {
+          label: t('binDesigner.export.meshFault.downloadAnyway'),
+          onClick: () => deliverHeld(held),
+        },
+      });
+    },
+    [addToast, deliverHeld, t]
+  );
+
   /**
    * Download bin + dividers (if present) in the specified format.
    *
@@ -535,11 +566,13 @@ export function useExport(): UseExportReturn {
           false
         );
         if (hasMeshFault(format, selectBinParts(exportResult.result.pieces, parts))) {
-          setHeldExport({
+          holdExport({
             params,
+            extendLipColorAcrossSplits,
             format,
             split: false,
             parts,
+            config,
             blob,
             fileName: downloadName,
             telemetry,
@@ -580,6 +613,8 @@ export function useExport(): UseExportReturn {
       handleExportError,
       attributeExport,
       offerPlannerBridge,
+      holdExport,
+      extendLipColorAcrossSplits,
     ]
   );
 
@@ -657,6 +692,7 @@ export function useExport(): UseExportReturn {
           lidFaceGroups = combined.result.lidFaceGroups;
         }
 
+        const extendLip = useSettingsStore.getState().settings.extendLipColorAcrossSplits;
         let zip: Blob;
         if (format === '3mf') {
           const convertedPieces = await buildSplit3MFPieces(
@@ -664,10 +700,7 @@ export function useExport(): UseExportReturn {
             params,
             baseName,
             currentThreeMFPrintSettings(params),
-            {
-              extendLipColorAcrossCuts:
-                useSettingsStore.getState().settings.extendLipColorAcrossSplits,
-            }
+            { extendLipColorAcrossCuts: extendLip }
           );
 
           zip = packagePiecesAsZip(convertedPieces, baseName, '.3mf');
@@ -687,11 +720,13 @@ export function useExport(): UseExportReturn {
           true
         );
         if (hasMeshFault(format, [...result.pieces, ...companionPieces])) {
-          setHeldExport({
+          holdExport({
             params,
+            extendLipColorAcrossSplits: extendLip,
             format,
             split: true,
             parts,
+            config,
             blob: zip,
             fileName: zipName,
             telemetry,
@@ -731,6 +766,7 @@ export function useExport(): UseExportReturn {
       handleExportError,
       attributeExport,
       offerPlannerBridge,
+      holdExport,
     ]
   );
 
@@ -756,22 +792,29 @@ export function useExport(): UseExportReturn {
     [failedExport, params, printBedSize, printBedDepth]
   );
 
-  const liveHeld = heldExport?.params === params ? heldExport : null;
+  const liveHeld =
+    heldExport?.params === params &&
+    heldExport.extendLipColorAcrossSplits === extendLipColorAcrossSplits
+      ? heldExport
+      : null;
   const meshFault = useMemo(
     (): HeldMeshFault | null =>
-      liveHeld ? { format: liveHeld.format, split: liveHeld.split, parts: liveHeld.parts } : null,
+      liveHeld
+        ? {
+            format: liveHeld.format,
+            split: liveHeld.split,
+            parts: liveHeld.parts,
+            config: liveHeld.config,
+          }
+        : null,
     [liveHeld]
   );
 
   const downloadAnyway = useCallback((): boolean => {
     if (!liveHeld) return false;
-    setHeldExport(null);
-    void deliverExport(liveHeld.blob, liveHeld.fileName);
-    trackBinExportSucceeded(liveHeld.telemetry);
-    attributeExport(liveHeld.split);
-    offerPlannerBridge();
+    deliverHeld(liveHeld);
     return true;
-  }, [liveHeld, attributeExport, offerPlannerBridge]);
+  }, [liveHeld, deliverHeld]);
 
   const dismissMeshFault = useCallback(() => setHeldExport(null), []);
 

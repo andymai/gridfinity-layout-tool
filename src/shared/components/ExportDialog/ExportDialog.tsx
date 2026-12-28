@@ -341,28 +341,30 @@ export function ExportDialog({
               </div>
             )}
 
-            {warningBanner && (
-              <div className="mb-4 rounded-lg border border-warning bg-warning-muted p-3">
-                <p className="text-xs text-warning">{warningBanner.message}</p>
-                {warningBanner.action && (
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={warningBanner.action.onClick}
-                      loading={warningBanner.action.busy}
-                    >
-                      {warningBanner.action.label}
-                    </Button>
-                    {warningBanner.action.hint && (
-                      <span className="text-xs text-content-secondary">
-                        {warningBanner.action.hint}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+            <div aria-live="polite">
+              {warningBanner && (
+                <div className="mb-4 rounded-lg border border-warning bg-warning-muted p-3">
+                  <p className="text-xs text-warning">{warningBanner.message}</p>
+                  {warningBanner.action && (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={warningBanner.action.onClick}
+                        loading={warningBanner.action.busy}
+                      >
+                        {warningBanner.action.label}
+                      </Button>
+                      {warningBanner.action.hint && (
+                        <span className="text-xs text-content-secondary">
+                          {warningBanner.action.hint}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
             {extras}
 

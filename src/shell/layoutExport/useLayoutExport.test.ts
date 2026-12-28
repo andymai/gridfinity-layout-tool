@@ -4,6 +4,7 @@ import { ok } from '@/core/result';
 import { designId, gridUnits } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { useLayoutStore } from '@/core/store/layout';
+import { useSettingsStore } from '@/core/store/settings';
 import { createTestLayout, createTestBin, resetAllStores } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 
@@ -570,7 +571,36 @@ describe('useLayoutExport', () => {
 
       expect(h.triggerDownload).not.toHaveBeenCalled();
       expect(toasts()).toEqual([]);
-      expect(result.current.meshFault).toEqual({ format: 'stl', names: 'Box' });
+      expect(result.current.meshFault).toEqual({ format: 'stl', names: 'Box', config: CONFIG });
+    });
+
+    it('drops the ZIP when an export setting changes', async () => {
+      const { result } = renderHook(() => useLayoutExport());
+      await exportWithFault(result);
+
+      act(() => {
+        useSettingsStore.getState().updateSettings({
+          splitMode:
+            useSettingsStore.getState().settings.splitMode === 'equal' ? 'gridLines' : 'equal',
+        });
+      });
+
+      expect(result.current.meshFault).toBeNull();
+      act(() => {
+        result.current.downloadAnyway();
+      });
+      expect(h.triggerDownload).not.toHaveBeenCalled();
+    });
+
+    it('drops the ZIP when the layout changes', async () => {
+      const { result } = renderHook(() => useLayoutExport());
+      await exportWithFault(result);
+
+      act(() => {
+        useLayoutStore.setState({ layout: createTestLayout({ name: 'Other' }) });
+      });
+
+      expect(result.current.meshFault).toBeNull();
     });
 
     it('gives the ZIP on Download anyway, with the messages of a delivered export', async () => {

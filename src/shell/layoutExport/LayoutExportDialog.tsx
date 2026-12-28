@@ -148,7 +148,7 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
         </div>
       }
       warningBanner={
-        meshFault?.format === format && !isExporting
+        meshFault?.config === config && !isExporting
           ? {
               message: t('layoutExport.meshFault', { names: meshFault.names }),
               action: {
