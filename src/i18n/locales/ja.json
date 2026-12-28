@@ -2158,6 +2158,7 @@
   "binDesigner.plates.export": "プレートを書き出す",
   "binDesigner.plates.exportComplete": "ラベルプレートを書き出しました",
   "binDesigner.plates.exportFailed": "ラベルプレートの書き出しに失敗しました",
+  "binDesigner.plates.meshFault": "ラベルプレートの形状に不具合があるため、ファイルが正しく印刷されないことがあります。プレートのテキストまたはアイコンが原因の可能性があります。ラベルを変更するか、そのままファイルをダウンロードしてください。小さな隙間はスライサーで修復できます。",
   "binDesigner.plates.preview": "プレートをプレビュー",
   "binDesigner.plates.previewLoading": "プレビューを生成中…",
   "binDesigner.plates.showInPreview": "3Dプレビューに表示",

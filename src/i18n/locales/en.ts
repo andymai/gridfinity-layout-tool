@@ -2682,6 +2682,8 @@ const en: Record<string, string> = {
   'binDesigner.plates.downloadFormat': 'Download label plates ({format})',
   'binDesigner.plates.exportComplete': 'Label plates exported',
   'binDesigner.plates.exportFailed': 'Label plate export failed',
+  'binDesigner.plates.meshFault':
+    'The shape of a label plate has a fault, so the file can print wrong. The text or the icon of the plate can be the cause. Change the label, or download the file anyway: a slicer can repair a small gap.',
   'binDesigner.plates.dialogTitle': 'Export label plates',
   'binDesigner.plates.dialogDescription':
     'One printable file with a plate for each socket, carrying its compartment label text. Text depth snaps to whole layers, so a single filament swap prints two-color labels.',

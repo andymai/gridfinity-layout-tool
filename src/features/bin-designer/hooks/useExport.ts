@@ -43,6 +43,7 @@ import type { ExportFileNameConfig, ExportFileFormat } from '@/features/bin-desi
 import type { PrintEstimate } from '@/shared/printSettings';
 import type { FaceGroupData } from '@/shared/types/generation';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
+import { buildsLabelTabs } from '@/shared/utils/placedCaption';
 import { slottedHasDividers } from '@/shared/utils/slotMath';
 import { exportWithResilience } from '@/features/bin-designer/utils/exportWithResilience';
 import {
@@ -195,7 +196,7 @@ export function useExport(): UseExportReturn {
     },
     [params]
   );
-  const hasText = useDesignHasText() || hasLabelList(params);
+  const hasText = useDesignHasText() || (hasLabelList(params) && buildsLabelTabs(params));
   const meshFaultMessage = hasText
     ? `${t('binDesigner.export.meshFault.body')} ${t('binDesigner.export.meshFault.text')}`
     : t('binDesigner.export.meshFault.body');

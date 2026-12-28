@@ -2287,6 +2287,7 @@
   "binDesigner.plates.export": "Eksportuj płytki",
   "binDesigner.plates.exportComplete": "Płytki etykiet wyeksportowane",
   "binDesigner.plates.exportFailed": "Eksport płytek etykiet nieudany",
+  "binDesigner.plates.meshFault": "Kształt płytki etykiety ma wadę, więc plik może wydrukować się źle. Przyczyną może być tekst lub ikona na płytce. Zmień etykietę albo mimo to pobierz plik: slicer potrafi naprawić małą szczelinę.",
   "binDesigner.plates.preview": "Podgląd płytek",
   "binDesigner.plates.previewLoading": "Generowanie podglądu…",
   "binDesigner.plates.showInPreview": "Pokaż w podglądzie 3D",

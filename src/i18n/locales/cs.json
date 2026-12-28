@@ -2244,6 +2244,7 @@
   "binDesigner.plates.export": "Exportovat destičky",
   "binDesigner.plates.exportComplete": "Štítkové destičky exportovány",
   "binDesigner.plates.exportFailed": "Export štítkové destičky selhal",
+  "binDesigner.plates.meshFault": "Tvar jedné ze štítkových destiček má vadu, takže se soubor může vytisknout špatně. Příčinou může být text nebo ikona na destičce. Upravte štítek, nebo soubor přesto stáhněte: slicer dokáže opravit malou mezeru.",
   "binDesigner.plates.preview": "Náhled destiček",
   "binDesigner.plates.previewLoading": "Generuji náhled…",
   "binDesigner.plates.showInPreview": "Zobrazit ve 3D náhledu",

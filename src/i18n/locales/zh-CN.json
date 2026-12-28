@@ -2158,6 +2158,7 @@
   "binDesigner.plates.export": "导出标签板",
   "binDesigner.plates.exportComplete": "标签板已导出",
   "binDesigner.plates.exportFailed": "标签板导出失败",
+  "binDesigner.plates.meshFault": "标签板的形状有缺陷，文件可能打印出错。标签板上的文字或图标可能是原因。请修改标签，或仍然下载文件：切片软件可以修复小的缝隙。",
   "binDesigner.plates.preview": "预览标签板",
   "binDesigner.plates.previewLoading": "正在生成预览…",
   "binDesigner.plates.showInPreview": "在 3D 预览中显示",

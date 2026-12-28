@@ -2201,6 +2201,7 @@
   "binDesigner.plates.export": "Platten exportieren",
   "binDesigner.plates.exportComplete": "Etikettenplatten exportiert",
   "binDesigner.plates.exportFailed": "Export der Etikettenplatten fehlgeschlagen",
+  "binDesigner.plates.meshFault": "Die Form einer Etikettenplatte hat einen Fehler, daher kann die Datei falsch gedruckt werden. Der Text oder das Symbol auf der Platte kann die Ursache sein. Ändere das Etikett oder lade die Datei trotzdem herunter: Ein Slicer kann eine kleine Lücke reparieren.",
   "binDesigner.plates.preview": "Platten-Vorschau",
   "binDesigner.plates.previewLoading": "Vorschau wird erstellt…",
   "binDesigner.plates.showInPreview": "In der 3D-Vorschau zeigen",

@@ -2201,6 +2201,7 @@
   "binDesigner.plates.export": "Exporter les plaques",
   "binDesigner.plates.exportComplete": "Plaques d'étiquette exportées",
   "binDesigner.plates.exportFailed": "Échec de l'export des plaques d'étiquette",
+  "binDesigner.plates.meshFault": "La forme d'une plaque d'étiquette a un défaut, le fichier peut donc mal s'imprimer. Le texte ou l'icône de la plaque peut en être la cause. Modifiez l'étiquette, ou téléchargez quand même le fichier : un slicer peut réparer un petit trou.",
   "binDesigner.plates.preview": "Aperçu des plaques",
   "binDesigner.plates.previewLoading": "Génération de l'aperçu…",
   "binDesigner.plates.showInPreview": "Afficher dans l'aperçu 3D",

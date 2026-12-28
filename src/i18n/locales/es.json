@@ -2201,6 +2201,7 @@
   "binDesigner.plates.export": "Exportar placas",
   "binDesigner.plates.exportComplete": "Placas de etiqueta exportadas",
   "binDesigner.plates.exportFailed": "Error al exportar las placas de etiqueta",
+  "binDesigner.plates.meshFault": "La forma de una placa de etiqueta tiene un fallo, así que el archivo puede imprimirse mal. El texto o el icono de la placa puede ser la causa. Cambia la etiqueta o descarga el archivo de todos modos: un laminador puede reparar un hueco pequeño.",
   "binDesigner.plates.preview": "Vista previa de placas",
   "binDesigner.plates.previewLoading": "Generando vista previa…",
   "binDesigner.plates.showInPreview": "Mostrar en la vista 3D",

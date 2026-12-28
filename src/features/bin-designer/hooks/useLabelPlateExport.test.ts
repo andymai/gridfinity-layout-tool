@@ -1,8 +1,16 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { useToastStore } from '@/core/store/toast';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { deliverExport } from '@/shared/exportDestination/deliverExport';
+import { bridgeManager } from '@/shared/generation/bridge';
+import { boxStl } from '@/test/meshFixtures';
 import { useLabelPlateExport, snapTextDepthToLayers } from './useLabelPlateExport';
+
+vi.mock('@/shared/exportDestination/deliverExport', () => ({
+  deliverExport: vi.fn(async () => true),
+}));
 
 describe('snapTextDepthToLayers', () => {
   it('snaps to whole layer multiples within the 1-layer..0.4mm band', () => {
@@ -96,5 +104,52 @@ describe('useLabelPlateExport', () => {
   it('cannot export without an active bridge', () => {
     const { result } = renderHook(() => useLabelPlateExport());
     expect(result.current.canExport).toBe(false);
+  });
+
+  describe('downloads the plates', () => {
+    beforeEach(() => {
+      vi.mocked(deliverExport).mockClear();
+      useToastStore.setState({ toasts: [] });
+      const label = {
+        ...DEFAULT_BIN_PARAMS.label,
+        enabled: true,
+        mode: 'socket',
+        depth: 14,
+      } as const;
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, label } });
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    function renderWithPlates(data: ArrayBuffer) {
+      const exportLabelPlates = async () => ({ data, faceGroups: [] });
+      vi.spyOn(bridgeManager, 'get').mockReturnValue({ exportLabelPlates } as never);
+      return renderHook(() => useLabelPlateExport()).result;
+    }
+
+    it.each(['stl', '3mf'] as const)('as %s with a fault only when accepted', async (format) => {
+      const result = renderWithPlates(boxStl({ open: true }));
+      expect(await act(() => result.current.downloadPlates(format, 'p'))).toBe(false);
+      expect(deliverExport).not.toHaveBeenCalled();
+      const [{ message, action }] = useToastStore.getState().toasts;
+      expect(message).toMatch(/label plate has a fault/);
+
+      await act(async () => action?.onClick());
+      expect(vi.mocked(deliverExport).mock.calls).toEqual([[expect.any(Blob), `p.${format}`]]);
+
+      expect(await act(() => result.current.downloadPlates(format, 'p'))).toBe(false);
+    });
+
+    it.each([
+      ['stl', false],
+      ['3mf', false],
+      ['step', true],
+    ] as const)('as %s with no warning (open mesh: %s)', async (format, open) => {
+      const result = renderWithPlates(boxStl({ open }));
+      expect(await act(() => result.current.downloadPlates(format))).toBe(true);
+      expect(deliverExport).toHaveBeenCalledTimes(1);
+      expect(useToastStore.getState().toasts).toEqual([]);
+    });
   });
 });

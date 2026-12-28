@@ -2201,6 +2201,7 @@
   "binDesigner.plates.export": "Exportera plattor",
   "binDesigner.plates.exportComplete": "Etikettplattor exporterade",
   "binDesigner.plates.exportFailed": "Export av etikettplattor misslyckades",
+  "binDesigner.plates.meshFault": "Formen på en etikettplatta har ett fel, så filen kan skrivas ut fel. Texten eller ikonen på plattan kan vara orsaken. Ändra etiketten, eller ladda ner filen ändå: en slicer kan laga en liten glipa.",
   "binDesigner.plates.preview": "Förhandsgranska plattor",
   "binDesigner.plates.previewLoading": "Genererar förhandsgranskning…",
   "binDesigner.plates.showInPreview": "Visa i 3D-förhandsgranskningen",
