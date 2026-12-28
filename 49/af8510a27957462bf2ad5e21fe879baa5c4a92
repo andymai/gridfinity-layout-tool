@@ -1,0 +1,34 @@
+.claude/skills/software-factory/SKILL.md
+  h_b755e1950659f4 52-63
+.github/workflows/factory-risk.yml
+  h_b755e1950659f4 1-75
+.github/workflows/factory-timer.yml
+  h_b755e1950659f4 19
+scripts/doc-budget.json
+  h_b755e1950659f4 26
+scripts/factory/factory.ts
+  h_b755e1950659f4 92,1085-1087,1090
+scripts/factory/gate.ts
+  h_b755e1950659f4 36,54,103
+scripts/factory/review.core.test.ts
+  h_b755e1950659f4 194
+scripts/factory/review.core.ts
+  h_b755e1950659f4 318,364-366
+scripts/factory/review.test.ts
+  h_b755e1950659f4 144-152
+scripts/factory/review.ts
+  h_b755e1950659f4 155-158
+scripts/factory/workflows.test.ts
+  h_b755e1950659f4 79-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "49af8510a27957462bf2ad5e21fe879baa5c4a92",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
