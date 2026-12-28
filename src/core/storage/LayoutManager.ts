@@ -154,6 +154,15 @@ function withOwnFolders(
 }
 
 /**
+ * What the store takes after a write of `library`. Sync sends no delete when the
+ * store goes to another list, and this write can hold a delete by a person. The
+ * catch-up that the write starts brings the stored list.
+ */
+function inListOf(library: LayoutLibrary, written: LayoutLibrary): LayoutLibrary {
+  return { ...written, listId: library.listId };
+}
+
+/**
  * `library` with the entries of the other layouts brought up to `stored`: an
  * entry that another tab saved later stays as stored, and an entry that only
  * storage holds stays in the index. A save then never moves another layout
@@ -192,6 +201,9 @@ function withStoredEntries(
     stored.listId === library.listId ? stored.folders : withOwnFolders(stored.folders, ownFolders);
   return {
     ...rest,
+    // A third tab that still holds the list of `library` would take each item
+    // that `library` lacks for a deleted one.
+    listId: stored.listId ?? library.listId,
     entries: [...entries, ...onlyStored],
     ...(folders ? { folders } : {}),
   };
@@ -231,7 +243,7 @@ export async function changeStoredLibrary<E>(
   if (!written.value) return run.refused ?? err(storageUnavailable('indexedDB'));
   releaseShares(used);
   notifyLibraryChanged();
-  return ok(written.value);
+  return ok(inListOf(library, written.value));
 }
 
 /**
@@ -261,7 +273,7 @@ async function saveLayoutAndLibrary(
   if (!written.value) return err(storageNewerCopy(key));
   releaseShares(used);
   notifyLibraryChanged();
-  return ok(written.value);
+  return ok(inListOf(library, written.value));
 }
 
 /**
