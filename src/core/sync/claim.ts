@@ -3,7 +3,13 @@ import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
 import { cancelClaims, inFlightByUser } from './claimRuns';
 import { listen } from './engine';
-import { discardDeletes, enqueueUnlessNewer, getAll, isDeleteQueued } from '@/core/sync/outbox';
+import {
+  discardDeletesOfNoAccount,
+  enqueueUnlessNewer,
+  getAll,
+  isDeleteQueued,
+} from '@/core/sync/outbox';
+import { dropOutdatedDeletes, holdDeletes } from './outdatedDeletes';
 import { GATED_KINDS, UNGATED_PULL_ORDER, isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
@@ -95,7 +101,7 @@ class ClaimCancelled extends Error {}
 interface ClaimGuard {
   readonly cancelled: boolean;
   check(): void;
-  write<T>(op: () => Promise<T>): Promise<T>;
+  readonly write: <T>(op: () => Promise<T>) => Promise<T>;
 }
 
 /**
@@ -147,15 +153,16 @@ export async function runClaim(ctx: ClaimContext): Promise<ClaimResult> {
   return promise;
 }
 
-/** Whether the data here, and what waits in the outbox, is of another account. */
+/** Whether the data here, and each entry in the outbox that names no account, is of another account. */
 function isOfAnotherAccount(userId: string): boolean {
   const lastUserId = readLastSignedInUserId();
   return lastUserId !== null && lastUserId !== userId;
 }
 
 /**
- * An outbox entry does not name its account, so the account is noted before the
- * first one. A page that closes from here on leaves the entries to that account.
+ * A save in the outbox does not name its account, and a delete gets the noted one,
+ * so the account is noted before the first entry. A page that closes from here on
+ * leaves the entries to that account.
  */
 function listenAs(ctx: ClaimContext): void {
   persistLastSignedInUserId(ctx.userId);
@@ -163,15 +170,16 @@ function listenAs(ctx: ClaimContext): void {
 }
 
 /**
- * Both accounts can have the item, and nobody deleted it from this one. Tries
- * until it can, while the pulls wait for this claim: after a restart, the next
- * page would ask the person again and could meet the same error.
+ * A delete that a version before `OutboxEntry.userId` queued. Both accounts can
+ * have the item, and nobody deleted it from this one. Tries until it can, while
+ * the pulls wait for this claim: after a restart, the next page would ask the
+ * person again and could meet the same error.
  */
-async function dropDeletesOfEarlierAccount(userId: string, guard: ClaimGuard): Promise<void> {
+async function dropDeletesOfNoAccount(userId: string, guard: ClaimGuard): Promise<void> {
   // Another tab can take the device over meanwhile, and what waits is then of this account.
   while (isOfAnotherAccount(userId)) {
     try {
-      return await guard.write(discardDeletes);
+      return await guard.write(discardDeletesOfNoAccount);
     } catch (error: unknown) {
       guard.check();
       useSyncStatusStore.getState().reportError(extractErrorMessage(error));
@@ -241,7 +249,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       return { status: 'discarded' };
     }
   }
-  await dropDeletesOfEarlierAccount(ctx.userId, guard);
+  await dropDeletesOfNoAccount(ctx.userId, guard);
   guard.check();
   listenAs(ctx);
 
@@ -251,6 +259,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
     useSyncStatusStore.getState().reportOffline('manifest fetch failed during claim');
     // This claim queued nothing, and only the next start claims again.
     for (const kind of kinds) pullState.unqueued.add(kind);
+    await holdDeletes(listedAt, guard.write);
     return { status: 'error', message: 'manifest fetch failed' };
   }
   if (manifest === 'unauthorized') {
@@ -262,6 +271,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
   let pushed = 0;
   let deletes: WaitingDeletes = {};
   try {
+    await dropOutdatedDeletes(manifest, guard.write);
     deletes = await waitingDeletes();
   } catch (error: unknown) {
     // Any item that is not here can be one whose delete waits.

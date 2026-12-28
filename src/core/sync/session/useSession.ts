@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { FORCED_SIGN_OUT_EVENT } from '../apiFetch';
 import { onAccountChanged } from '../accountGeneration';
 import { cancelClaims } from '../claimRuns';
-import { clearAll as clearOutbox } from '../outbox';
+import { clearAllButDeletesOfAccounts } from '@/core/sync/outbox';
 import { resetPullState } from '../pullState';
 import { unlessSignedOut } from './pendingSignOut';
 import { getMe, type SessionUser } from './sessionApi';
@@ -149,17 +149,17 @@ export function useSessionLifecycle(): void {
       }
     };
     const onForcedSignOut = () => {
-      // Cookie is already invalid — any pending push will 401 too. Wipe
-      // the outbox and reset the manifest high-water mark so a later
+      // Cookie is already invalid — any pending push will 401 too. Clear
+      // the queued saves and reset the manifest high-water mark so a later
       // sign-in (especially as a different user via the mismatch flow's
       // 'merge' path) can't drain the prior user's queued PUTs under
-      // the new account. Pending edits since the last successful push
-      // are sacrificed; cross-account leakage would be worse. A sign-in
-      // claim still running is cancelled first, and any push it was queueing
-      // lands before the clear, so nothing it queued survives it. The next
+      // the new account. The sign-in merge finds a newer item here and sends
+      // it, but nothing here tells it of a delete, so a delete that names its
+      // account stays. A sign-in claim still running is cancelled first, and
+      // any push it was queueing lands before the clear. The next
       // account's claim waits for the clear, so it cannot erase that claim's
       // pushes.
-      void cancelClaims(clearOutbox).catch(() => {
+      void cancelClaims(clearAllButDeletesOfAccounts).catch(() => {
         /* IDB failure is non-blocking; setAnonymous below still flips UI */
       });
       resetPullState();
