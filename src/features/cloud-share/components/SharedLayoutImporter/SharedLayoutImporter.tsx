@@ -354,6 +354,7 @@ export function SharedLayoutImporter() {
       // Before the restore, which stores designs.
       if (previewEdited() && !(await mayLeavePreview())) return;
       if (!isMounted()) return;
+      const asked = useLayoutStore.getState().layout;
       const permission = metadata.permission;
       // The designs name their meshes by file; each pocket shows as pending
       // until its file arrives.
@@ -383,6 +384,11 @@ export function SharedLayoutImporter() {
       if (!isMounted()) {
         return;
       }
+
+      // The open preview takes edits during the restore, and the answer was not about those.
+      const isEditedAgain = previewEdited() && useLayoutStore.getState().layout !== asked;
+      if (isEditedAgain && !(await mayLeavePreview())) return;
+      if (!isMounted()) return;
 
       const nameShareInURL = (): void => {
         if (getCloudShareIdFromURL() !== initialCloudShareId) {

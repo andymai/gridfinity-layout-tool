@@ -101,6 +101,11 @@ async function openApp(address: string) {
           .getState()
           .importLayout({ ...other, name: 'Other, edited' }, SHARED_PREVIEW_ID, 'local');
       }),
+    renamePreview: (name: string) =>
+      act(async () => {
+        const { layout, activeLayoutId, importLayout } = useLayoutStore.getState();
+        importLayout({ ...layout, name }, activeLayoutId ?? undefined, 'local');
+      }),
     mayLeave: (leave: boolean) =>
       act(async () => useSharedPreviewStore.getState().leaveQuestion?.(leave)),
     isAsked: () => useSharedPreviewStore.getState().leaveQuestion !== null,
@@ -198,6 +203,30 @@ it('opens a late link when the person gives up the edits of the open preview', a
   await app.mayLeave(true);
   await waitFor(() => expect(app.openName()).toBe('Workbench'), { timeout: 5000 });
   expect(window.location.pathname).toBe(`/l/${SHARE_ID}/workbench`);
+}, 30_000);
+
+it('asks again about an edit that comes in while the designs of a late share are stored', async () => {
+  const linkedDesigns = [{ id: 'owner-design', name: 'Tray', params: {} }];
+  const share = { layout: shared, linkedDesigns, metadata: { permission: 'view' } };
+  fetchShare.mockResolvedValue(ok(share));
+  const app = await leaveBeforeImporterLoads(`/l/${SHARE_ID}/workbench`);
+  const port = await import('@/core/storage/designStorePort');
+  vi.spyOn(port, 'canStoreDesigns').mockResolvedValue(ok(undefined));
+  const service = await import('@/core/storage/ShareService');
+  type Restored = Awaited<ReturnType<typeof service.restoreSharedDesigns>>;
+  const stored = Promise.withResolvers<Restored>();
+  const restore = vi.spyOn(service, 'restoreSharedDesigns').mockReturnValue(stored.promise);
+  await app.openEditedPreview();
+  await go('/');
+  await waitFor(() => expect(app.isAsked()).toBe(true), { timeout: 5000 });
+  await app.mayLeave(true);
+  await waitFor(() => expect(restore).toHaveBeenCalled(), { timeout: 5000 });
+  await app.renamePreview('Other, edited again');
+  await act(async () => stored.resolve({ layout: shared, designIds: {} }));
+  await waitFor(() => expect(app.isAsked()).toBe(true), { timeout: 5000 });
+  expect(app.openName()).toBe('Other, edited again');
+  await app.mayLeave(true);
+  await waitFor(() => expect(app.openName()).toBe('Workbench'), { timeout: 5000 });
 }, 30_000);
 
 it('names the share after a layout switch that was ahead of it in the queue', async () => {
