@@ -71,7 +71,9 @@ graph TB
   top through `surfaceText.lidStyle` / `surfaceText.insideStyle` / `surfaceText.wallStyles`. The active preset is DERIVED from
   the fields (`matchTextPreset`), never stored, so the chip cannot claim a look the geometry does
   not have. New designs start on `TEXT_PRESETS.engineering` while `migrateParams` backfills the
-  NEUTRAL defaults, so a design saved before the type system renders as it always did.
+  NEUTRAL defaults, so a design saved before the type system renders as it always did. A warning
+  names each character that a printed caption's font has no form for (`utils/missingGlyphs.ts`),
+  tested in the face that the build cuts with, so a through-cut checks Allerta Stencil.
 - `components/panel/ShapeSection/` — "Custom shape" toggle + paint-style half-bin grid editor
   (L/T/U presets, reset-to-rectangle link, O-shape-capable cellMask painting)
 - `components/panel/WallsSection/` — wall thickness, pattern picker + scale, the "Patterned walls"

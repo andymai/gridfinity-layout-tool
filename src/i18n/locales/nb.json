@@ -2687,6 +2687,7 @@
   "binDesigner.type.stemMeasured": "Målt {stem} mm ved {size} mm skrift; det trengs omtrent {min} mm.",
   "binDesigner.type.stemWarning": "I denne størrelsen er strekene tynnere enn dysen kan skrive ut rent, så bokstavene flyter sammen.",
   "binDesigner.type.stemWarningShort": "Disse strekene er for tynne til å skrives ut rent.",
+  "binDesigner.type.missingGlyphs": "{font} har ingen form for {chars}. Boksen viser ikke disse tegnene slik de er skrevet.",
   "binDesigner.type.tracking": "Bokstavavstand",
   "binDesigner.type.uniformAcrossWalls": "Én størrelse på alle vegger",
   "binDesigner.variants.claim": "Overta",

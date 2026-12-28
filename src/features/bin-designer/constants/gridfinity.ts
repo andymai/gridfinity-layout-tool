@@ -81,7 +81,6 @@ export const DESIGNER_CONSTRAINTS = {
   MAX_STASH_ENTRIES: 36,
   MIN_COMPARTMENT_THICKNESS: 0.4, // mm divider wall thickness
   MAX_COMPARTMENT_THICKNESS: 2.6, // mm divider wall thickness
-  COMPARTMENT_THICKNESS_STEP: 0.1, // mm (legacy — use WALL_THICKNESS_OPTIONS)
   MIN_COMPARTMENT_SIZE: 5, // mm (minimum viable compartment dimension)
   // Label tabs
   MIN_LABEL_TAB_DEPTH: 8, // mm
@@ -119,7 +118,6 @@ export const DESIGNER_CONSTRAINTS = {
   MAX_HISTORY: 100, // undo/redo states
   MIN_WALL_THICKNESS: 0.4, // mm (1-wall for 0.4mm nozzle)
   MAX_WALL_THICKNESS: 2.6, // mm
-  WALL_THICKNESS_STEP: 0.1, // mm (legacy — use WALL_THICKNESS_OPTIONS)
   // Magnet holes (diameter in UI and store). The diameter step is the shared
   // MAGNET_DIAMETER_STEP_MM, which the baseplate and the lid also use.
   MIN_MAGNET_DIAMETER: 4.0, // mm
@@ -137,10 +135,8 @@ export const DESIGNER_CONSTRAINTS = {
   SLOT_PITCH_STEP: 1, // mm
   MIN_SLOT_WIDTH: 1.8, // mm slot opening
   MAX_SLOT_WIDTH: 3.0, // mm
-  SLOT_WIDTH_STEP: 0.1, // mm
   MIN_SLOT_DEPTH: 0.5, // mm cut depth into wall
   MAX_SLOT_DEPTH: 2.0, // mm
-  SLOT_DEPTH_STEP: 0.1, // mm
   // Divider piece configuration
   MIN_DIVIDER_THICKNESS: 0.8, // mm
   MAX_DIVIDER_THICKNESS: 2.4, // mm

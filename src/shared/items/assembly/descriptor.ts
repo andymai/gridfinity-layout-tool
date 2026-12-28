@@ -3,6 +3,7 @@
  * worker- and UI-safe half of this item kind. No React, no OCCT.
  */
 import { z } from 'zod';
+import { assemblyFileName } from '@/shared/items/exportFileNames';
 import type { ItemTypeDescriptor } from '@/shared/items/registry';
 import type { ItemEnvelope } from '@/shared/types/item';
 import type {
@@ -533,5 +534,5 @@ export const assemblyDescriptor: ItemTypeDescriptor<AssemblyStructure> = {
   migrate: (raw: unknown, _envelope: ItemEnvelope) => migrateAssembly(raw),
   labelKey: 'binDesigner.itemKind.assembly',
   descriptionKey: 'binDesigner.itemKind.assembly.description',
-  exportFileName: (envelope) => `workshop_${envelope.width}x${envelope.depth}`,
+  exportFileName: assemblyFileName,
 };

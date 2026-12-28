@@ -342,3 +342,19 @@ describe('designStoreAdapter.listDesignSummaries', () => {
     expect(summaries.find((summary) => summary.id === copy.id)?.remixed).toBe(false);
   });
 });
+
+describe('designStoreAdapter.loadBinParamsCheck', () => {
+  it('gives an error, not a rejection, when the code does not load', async () => {
+    expect(await designStoreAdapter.loadBinParamsCheck?.()).toEqual({ ok: true });
+
+    vi.resetModules();
+    vi.doMock('@/features/bin-designer/constants/paramMigration', () => {
+      throw new Error('offline');
+    });
+    const { designStoreAdapter: offline } = await import('./designStoreAdapter');
+    expect(await offline.loadBinParamsCheck?.()).toMatchObject({
+      error: { code: 'STORAGE_UNAVAILABLE' },
+    });
+    vi.doUnmock('@/features/bin-designer/constants/paramMigration');
+  });
+});

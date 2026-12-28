@@ -4,18 +4,11 @@ import { DEFAULT_SETTINGS } from '../../constants';
 import { useSpaceMouseStore } from '../../settingsStore';
 import { SpaceMouseSettings } from './SpaceMouseSettings';
 
-const h = vi.hoisted(() => ({
-  supported: true,
-  requestPairing: vi.fn(),
-}));
+const h = vi.hoisted(() => ({ requestPairing: vi.fn() }));
 
-vi.mock('../../deviceManager', () => ({
-  isWebHidSupported: () => h.supported,
-  requestSpaceMousePairing: h.requestPairing,
-}));
+vi.mock('../../deviceManager', () => ({ requestSpaceMousePairing: h.requestPairing }));
 
 beforeEach(() => {
-  h.supported = true;
   useSpaceMouseStore.setState({
     settings: DEFAULT_SETTINGS,
     status: 'idle',
@@ -29,11 +22,11 @@ afterEach(() => {
 });
 
 describe('SpaceMouseSettings', () => {
-  it('shows the idle status and a Connect button, and pairs on click', () => {
+  it('shows the idle status and a Connect button, and pairs on click', async () => {
     render(<SpaceMouseSettings />);
     expect(screen.getByText('No device connected')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
-    expect(h.requestPairing).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(h.requestPairing).toHaveBeenCalledTimes(1));
   });
 
   it('shows the connected device name', () => {
@@ -43,7 +36,7 @@ describe('SpaceMouseSettings', () => {
   });
 
   it('hides the Connect button on unsupported browsers', () => {
-    h.supported = false;
+    useSpaceMouseStore.setState({ status: 'unsupported' });
     render(<SpaceMouseSettings />);
     expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
   });

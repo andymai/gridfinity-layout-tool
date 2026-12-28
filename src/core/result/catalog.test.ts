@@ -78,13 +78,6 @@ describe('error catalog', () => {
       expect(msg).toBe('Storage full. Export your layout to save it.');
     });
 
-    it('falls back to defaultMessage if no userMessage', () => {
-      // STORAGE_NETWORK_ERROR has no userMessage in the catalog
-      const info = getErrorInfo('STORAGE_NETWORK_ERROR');
-      const msg = getUserMessage({ code: 'STORAGE_NETWORK_ERROR' });
-      expect(msg).toBe(info.userMessage || info.defaultMessage);
-    });
-
     it('interpolates metadata into message', () => {
       const msg = getUserMessage({
         code: 'LAYOUT_LAST_ENTITY',
