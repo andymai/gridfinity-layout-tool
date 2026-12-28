@@ -20,6 +20,12 @@ Your task is in .factory/brief.md: a GitHub issue and its comments from trusted 
     - Run `git diff main...HEAD -- 'src/*.ts' 'src/*.tsx' | rg "^\+.*(from |import |import\()'\.{1,2}/"` to list each relative import that you added under src, also a side-effect import and a dynamic import. Change each one to the `@/` path alias, as CLAUDE.md requires.
     - Compare the diff with the rules in CLAUDE.md and with the checklist of each skill that you read.
     - Make sure that each test resets the state that it changes, and imports only public modules of other features. A test that changes a store calls resetAllStores() from @/test/testUtils in beforeEach.
+15. When all of step 14 is committed, get one review from a second Claude. Skip this step in a fix round (the brief starts with "Fix round").
+    - Call the Agent tool one time, with subagent_type "factory-reviewer", run_in_background false, and exactly this prompt: "Review the change on this branch." Do not add your reasons, a summary, or an opinion. The reviewer must judge the change from the brief, the diff, and the rules only.
+    - Each finding is a claim, and some are wrong. Open the code that the finding names, and follow its input step by step. Correct each finding that is right and in the scope of the brief. Leave a finding when the code shows that it is wrong, when the brief asks for what the finding calls a fault, when the fault was there before your change, or when the brief puts it out of scope.
+    - For each corrected fault in behavior, write a test that fails first, as in step 4. Then do step 6 and the two lists of step 14 again, and commit.
+    - Do not start a second review. When the Agent tool gives an error or no answer, go on without a review.
+    - End .factory/pr-body.md with one line: "Review before this PR: <n> findings, <m> corrected." Below it, give each finding that you left, with the reason in one sentence. When there was no review, write "Review before this PR: none." and the error.
 
 End with exactly one result in .factory/result.json, also when you stop early. Write it before you end your turn:
 

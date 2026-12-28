@@ -500,6 +500,25 @@ describe('the worker prompt', () => {
   });
 });
 
+describe('the review before the PR opens', () => {
+  const ROOT = join(import.meta.dirname, '../..');
+  const file = readFileSync(join(ROOT, '.claude/agents/factory-reviewer.md'), 'utf8');
+  const head = load(/^---\n([\s\S]*?)\n---\n/.exec(file)?.[1] ?? '') as Record<string, string>;
+  const prompt = readFileSync(join(ROOT, '.github/factory/worker-prompt.md'), 'utf8');
+
+  it('is one call to the reviewer, in the foreground, with a fixed prompt', () => {
+    expect(head.name).toBe('factory-reviewer');
+    expect(prompt.match(/Call the Agent tool/g)).toHaveLength(1);
+    expect(prompt).toContain(
+      `Call the Agent tool one time, with subagent_type "${head.name}", run_in_background false, and exactly this prompt: "Review the change on this branch."`
+    );
+  });
+
+  it('gives the reviewer no tool that edits a file or starts an agent', () => {
+    expect(head.tools?.split(', ').sort()).toEqual(['Bash', 'Glob', 'Grep', 'Read']);
+  });
+});
+
 describe("the agent's allow list", () => {
   const agent = Object.values(workflow('factory-worker.yml').jobs)
     .flatMap((job) => job.steps ?? [])
