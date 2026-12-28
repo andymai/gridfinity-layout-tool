@@ -2,7 +2,8 @@ import { PAYLOAD_KEY } from './payloadKey';
 import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
 import { cancelClaims, inFlightByUser } from './claimRuns';
-import { enqueueUnlessNewer } from './outbox';
+import { enqueueUnlessNewer, getAll } from '@/core/sync/outbox';
+import type { OutboxEntry } from '@/core/sync/outbox';
 import { GATED_KINDS, UNGATED_PULL_ORDER, isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
@@ -226,7 +227,12 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
 
   let pulled = 0;
   let pushed = 0;
+  const deletes = await waitingDeletes();
+  guard.check();
   const gaps = openGaps(manifest.baseplates);
+  if (!(deletes instanceof Error)) {
+    for (const id of deletes.baseplates ?? []) gaps.missingBaseplates.delete(id);
+  }
   pullState.missingBaseplates = gaps.missingBaseplates;
   noteServedKinds(manifest);
   for (const kind of kinds) {
@@ -239,12 +245,17 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       pullState.unqueued.add(kind);
       continue;
     }
+    if (deletes instanceof Error) {
+      gaps.failure ??= { kind, error: deletes };
+      pullState.unqueued.add(kind);
+      continue;
+    }
     // `?? {}` covers a manifest predating this kind's key (schema skew).
     const counts = await mergeKind(
       ctx.adapters[kind],
       kind,
       { items: local[kind], listedAt },
-      manifest[kind] ?? {},
+      withoutIds(manifest[kind] ?? {}, deletes[kind]),
       guard,
       gaps
     );
@@ -267,6 +278,29 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
     pulled,
     pushed,
   };
+}
+
+async function waitingDeletes(): Promise<Partial<Record<SyncKind, Set<string>>> | Error> {
+  let entries: OutboxEntry[];
+  try {
+    entries = await getAll();
+  } catch (error: unknown) {
+    return error instanceof Error ? error : new Error(String(error));
+  }
+  const byKind: Partial<Record<SyncKind, Set<string>>> = {};
+  for (const entry of entries) {
+    if (entry.op !== 'delete') continue;
+    (byKind[entry.kind] ??= new Set()).add(entry.id);
+  }
+  return byKind;
+}
+
+function withoutIds(
+  remote: Record<string, IndexEntry>,
+  ids: ReadonlySet<string> | undefined
+): Record<string, IndexEntry> {
+  if (!ids || ids.size === 0) return remote;
+  return Object.fromEntries(Object.entries(remote).filter(([id]) => !ids.has(id)));
 }
 
 function envelopePayload(kind: SyncKind, fetched: ItemFetchResponse): unknown {
