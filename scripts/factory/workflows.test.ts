@@ -501,6 +501,37 @@ describe('the worker prompt', () => {
   });
 });
 
+describe('the review before the PR opens', () => {
+  const ROOT = join(import.meta.dirname, '../..');
+  const file = readFileSync(join(ROOT, '.claude/agents/factory-reviewer.md'), 'utf8');
+  const head = load(/^---\n([\s\S]*?)\n---\n/.exec(file)?.[1] ?? '') as Record<string, string>;
+  const prompt = readFileSync(join(ROOT, '.github/factory/worker-prompt.md'), 'utf8');
+
+  it('is one call to the reviewer, in the foreground, with a fixed prompt', () => {
+    expect(head.name).toBe('factory-reviewer');
+    expect(prompt.match(/Call the Agent tool/g)).toHaveLength(1);
+    expect(prompt).toContain(
+      `Call the Agent tool one time, with subagent_type "${head.name}", run_in_background false, and exactly this prompt: "Review the change on this branch."`
+    );
+  });
+
+  it('gives the reviewer the diff in the file that it reads', () => {
+    const output = /git diff main\.\.\.HEAD --output=(\S+)`/.exec(prompt)?.[1];
+    expect(output).toBeDefined();
+    expect(file).toContain(`\`${output}\``);
+  });
+
+  it('gives the reviewer only tools that read', () => {
+    expect(head.tools?.split(', ').sort()).toEqual(['Glob', 'Grep', 'Read']);
+  });
+
+  it('stops a reviewer that never ends, and does not start it again', () => {
+    expect(Number(head.maxTurns)).toBeGreaterThan(0);
+    expect(prompt).toContain('do not continue one with SendMessage');
+    expect(prompt).toContain('stopped at its turn limit, go on without a review');
+  });
+});
+
 describe("the agent's allow list", () => {
   const agent = Object.values(workflow('factory-worker.yml').jobs)
     .flatMap((job) => job.steps ?? [])
