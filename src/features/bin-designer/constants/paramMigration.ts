@@ -69,7 +69,6 @@ import {
   clampNumber,
   withCutoutSpacing,
   isObj,
-  withFallbacksForWrongTypes,
   withoutWrongTypes,
 } from '@/features/bin-designer/constants/paramMigrationHelpers';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
@@ -191,14 +190,6 @@ const DEFAULTS_BY_SETTING = {
   splitConnectors: DEFAULT_SPLIT_CONNECTOR_CONFIG,
 };
 
-function withTaperFallbacks(input: MigrateParamsInput): MigrateParamsInput {
-  const overhang: unknown = input.overhang;
-  if (!isObj(overhang) || !isObj(overhang.taper)) return input;
-  const taper = withFallbacksForWrongTypes(overhang.taper, TAPER_FALLBACK);
-  if (taper === overhang.taper) return input;
-  return Object.assign({}, input, { overhang: Object.assign({}, overhang, { taper }) });
-}
-
 const HANDLE_SIDE_NUMBERS = { width: 0, height: 0, cornerRadius: 0 };
 
 const NUMBER_SETTINGS_WITHOUT_DEFAULT = {
@@ -208,6 +199,7 @@ const NUMBER_SETTINGS_WITHOUT_DEFAULT = {
   compartments: { dividerHeight: 'auto' },
   scoop: { run: 0 },
   label: { lipHeight: 0 },
+  overhang: { taper: TAPER_FALLBACK },
   handles: {
     front: HANDLE_SIDE_NUMBERS,
     back: HANDLE_SIDE_NUMBERS,
@@ -229,7 +221,7 @@ const isMigrated = (key: string): boolean => !isStoredAsIs(key);
  */
 export function migrateParams(input: MigrateParamsInput, imported = false): BinParams {
   const params = withoutWrongTypes(
-    withTaperFallbacks(input),
+    input,
     DEFAULTS_BY_SETTING,
     NUMBER_SETTINGS_WITHOUT_DEFAULT,
     imported ? undefined : isMigrated
@@ -685,7 +677,7 @@ export function migrateParams(input: MigrateParamsInput, imported = false): BinP
     ...(rawSplitToFitBed === false ? { splitToFitBed: false } : {}),
     ...(isSplitMode(rawSplitMode) ? { splitMode: rawSplitMode } : {}),
     slant: migrateSlant((rest as Record<string, unknown>).slant),
-    overhang: migrateOverhang(rest.overhang),
+    overhang: migrateOverhang(rest.overhang, rest.overhang !== input.overhang),
     ...optionalLabelList(rawLabelList),
   });
   return withStoreSyncs(migrated);
@@ -704,7 +696,7 @@ function migrateTextDefaults(raw: Partial<TextStyleDefaults> | undefined): TextS
   };
 }
 
-function migrateOverhang(raw: unknown): OverhangConfig | undefined {
+function migrateOverhang(raw: unknown, repaired: boolean): OverhangConfig | undefined {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     return DEFAULT_BIN_PARAMS.overhang;
   }
@@ -715,6 +707,7 @@ function migrateOverhang(raw: unknown): OverhangConfig | undefined {
   };
   return {
     ...(stored as Partial<OverhangConfig>),
+    ...(repaired && isObj(stored.taper) && { taper: { ...TAPER_FALLBACK, ...stored.taper } }),
     left: side('left'),
     right: side('right'),
     front: side('front'),

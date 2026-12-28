@@ -158,6 +158,13 @@ describe('a design with a setting of the wrong type', () => {
     expect(migrated.textDefaults.offset[axis === 'x' ? 'y' : 'x']).toBe(2);
   });
 
+  it.each(['abc', null])('gives a taper side of %j the fallback 0', (left) => {
+    const overhang = example.params.overhang as Json;
+    const taper = { ...(overhang.taper as Json), left };
+    const loaded = load({ ...example.params, overhang: { ...overhang, taper } }).overhang;
+    expect(loaded?.taper).toEqual({ ...(overhang.taper as Json), left: 0 });
+  });
+
   it.each(['abc', null, [1, 2], 5])('gives a textDefaults.offset of %j the default', (offset) => {
     const migrated = migrateParams({
       textDefaults: { ...DEFAULT_TEXT_STYLE_DEFAULTS, offset },

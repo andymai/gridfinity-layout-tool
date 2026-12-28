@@ -46,16 +46,6 @@ function hasWrongType(key: string, value: unknown, fallback: unknown, kind: unkn
   return sample === 'auto' && value !== 'auto';
 }
 
-export function withFallbacksForWrongTypes(
-  raw: Record<string, unknown>,
-  fallbacks: object
-): Record<string, unknown> {
-  const wrong = Object.entries(fallbacks).filter(
-    ([key, fallback]) => key in raw && hasWrongType(key, raw[key], fallback, undefined)
-  );
-  return wrong.length === 0 ? raw : { ...raw, ...Object.fromEntries(wrong) };
-}
-
 export function withoutWrongTypes<T>(
   raw: T,
   defaults: unknown,
