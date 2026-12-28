@@ -16,8 +16,11 @@
 import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  COUNTED_PATHS,
   LABEL,
+  MAX_ADDED_LINES,
   RESTARTED,
+  addedLines,
   buildBrief,
   hasMaintainerReplyAfter,
   isAwaitingReply,
@@ -822,6 +825,22 @@ async function enableAutoMerge(
   );
 }
 
+const PUSH_ATTEMPTS = 3;
+
+/** GitHub can answer a push with an error, such as HTTP 408, and take the same push seconds later. */
+async function pushBranch(branch: string): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
+      return;
+    } catch (error) {
+      if (attempt === PUSH_ATTEMPTS) throw error;
+      note(`Push ${attempt} of ${PUSH_ATTEMPTS} failed, so the factory tries again.`);
+      await sleep(attempt * 10_000);
+    }
+  }
+}
+
 async function openPullRequest(
   issue: IssueDetail,
   dir: string,
@@ -839,7 +858,14 @@ async function openPullRequest(
   const refused = refusal(start, branch);
   if (refused !== null) return { status: 'failed', reason: refused };
 
-  git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
+  const added = addedLines(git(['diff', '--shortstat', start, branch, '--', ...COUNTED_PATHS]));
+  await pushBranch(branch);
+  if (added >= MAX_ADDED_LINES) {
+    return {
+      status: 'failed',
+      reason: `The change adds ${added} lines, and a PR of the factory must add fewer than ${MAX_ADDED_LINES}. Tests count, and deleted lines and generated files do not. The work is on the branch [\`${branch}\`](${env('GITHUB_SERVER_URL')}/${repo()}/tree/${branch}). In a reply, say which part I must do first.`,
+    };
+  }
   const base = env('FACTORY_BASE_REF');
   const pr = createPull({
     title: choosePrTitle(issue.title, result.title),
@@ -892,13 +918,13 @@ const KEPT = 'For 7 days, the commits are in the `factory-work` artifact of the 
 const isTakenOver = (task: IssueDetail, onPull: readonly string[]): boolean =>
   takeoverReason(task, onPull) !== null;
 
-function pushFix(
+async function pushFix(
   task: IssueDetail,
   target: PullDetail,
   dir: string,
   result: AgentResult | null,
   config: FactoryConfig
-): FixOutcome {
+): Promise<FixOutcome> {
   if (result === null) {
     const takenOver = takeoverReason(task, target.labels);
     return { status: 'handoff', reason: noResult('The fix round', takenOver) };
@@ -931,11 +957,16 @@ function pushFix(
       reason: `The fix is ready, but I did not push it, because ${takenOver}. ${KEPT}`,
     };
   }
-  git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
+  await pushBranch(branch);
   return { status: 'pushed', sha: git(['rev-parse', branch]).trim() };
 }
 
-function publishFix(task: IssueDetail, pr: number, dir: string, config: FactoryConfig): void {
+async function publishFix(
+  task: IssueDetail,
+  pr: number,
+  dir: string,
+  config: FactoryConfig
+): Promise<void> {
   const target = fixTarget(task.number, pr);
   const notes = readIfExists(join(dir, 'pr-body.md'))?.trim() || null;
   const result = parseResult(readIfExists(join(dir, 'result.json')));
@@ -947,7 +978,7 @@ function publishFix(task: IssueDetail, pr: number, dir: string, config: FactoryC
   }
   let outcome: FixOutcome;
   try {
-    outcome = pushFix(task, target, dir, result, config);
+    outcome = await pushFix(task, target, dir, result, config);
   } catch (error) {
     process.stderr.write(
       `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
@@ -995,7 +1026,7 @@ async function publish(issue: number, dir: string, config: FactoryConfig): Promi
     return;
   }
   if (fixPr() > 0) {
-    publishFix(detail, fixPr(), dir, config);
+    await publishFix(detail, fixPr(), dir, config);
     return;
   }
 
@@ -1016,7 +1047,7 @@ async function publish(issue: number, dir: string, config: FactoryConfig): Promi
       );
       outcome = {
         status: 'failed',
-        reason: 'The work was ready, but the push or the PR request failed.',
+        reason: `The work was ready, but the push or the PR request failed. ${KEPT}`,
       };
     }
   } else {
