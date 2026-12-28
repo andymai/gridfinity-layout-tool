@@ -14,8 +14,12 @@ describe('namesLeftOut', () => {
       { id: 'd', name: ' ' },
       { name: 'No id' },
       null,
+      null,
+      { id: 7, name: 'Clips' },
+      { id: 7, name: 'Bits' },
     ];
-    expect(namesLeftOut(designs, new Set(['a']))).toEqual(['Tray', 'Tray', '?', 'No id', '?']);
+    const names = ['Tray', 'Tray', '?', 'No id', '?', '?', 'Clips', 'Bits'];
+    expect(namesLeftOut(designs, new Set(['a']))).toEqual(names);
     expect(namesLeftOut(undefined, new Set())).toEqual([]);
   });
 });

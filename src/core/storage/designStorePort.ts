@@ -148,6 +148,37 @@ export function getDesignStorePort(): DesignStorePort | null {
   return port;
 }
 
+/** Checks the envelope fields that the restore paths read. */
+function isAssemblyEnvelope(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.width === 'number' &&
+    typeof v.depth === 'number' &&
+    typeof v.heightUnitMm === 'number' &&
+    typeof v.gridUnitMm === 'number'
+  );
+}
+
+function isAssemblyStructureShape(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  const base = v.base as Record<string, unknown> | null | undefined;
+  return (
+    v.kind === 'assembly' &&
+    Array.isArray(v.parts) &&
+    typeof base === 'object' &&
+    base !== null &&
+    typeof base.floorThickness === 'number'
+  );
+}
+
+/** Whether a design from outside is stored as an assembly. Each other one is stored as a bin. */
+export function isAssemblyDesign(design: unknown): boolean {
+  const { kind, envelope, structure } = (design ?? {}) as Partial<LoadedDesignData>;
+  return kind === 'assembly' && isAssemblyEnvelope(envelope) && isAssemblyStructureShape(structure);
+}
+
 /**
  * Whether these designs from outside can be stored now. An import asks before it
  * stores anything, so that no layout is stored without its designs.
@@ -155,9 +186,7 @@ export function getDesignStorePort(): DesignStorePort | null {
 export async function canStoreDesigns(
   designs: readonly unknown[] = []
 ): Promise<Result<void, StorageError>> {
-  const isBin = (design: unknown): boolean =>
-    (design as { readonly kind?: unknown } | null)?.kind !== 'assembly';
-  if (!designs.some(isBin)) return ok(undefined);
+  if (designs.every(isAssemblyDesign)) return ok(undefined);
   return (await port?.loadBinParamsCheck?.()) ?? ok(undefined);
 }
 

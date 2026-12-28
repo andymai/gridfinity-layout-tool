@@ -379,12 +379,34 @@ describe('importArchive', () => {
     registerDesignStorePort(portWithLateCheck());
     mockImportLayoutJSON.mockReturnValue({ layout: makeLayout('Pens'), errors: [] });
     mockCreateLayoutEntry.mockResolvedValue(ok({ library: makeLibrary([]), layoutId: 'new-id' }));
-    const linkedDesigns = [{ id: designId('d1'), name: 'Rack', kind: 'assembly' as const }];
+    const linkedDesigns = [
+      {
+        id: designId('d1'),
+        name: 'Rack',
+        kind: 'assembly' as const,
+        envelope: { width: 2, depth: 2, gridUnitMm: 42, heightUnitMm: 7 },
+        structure: { kind: 'assembly', base: { floorThickness: 2 }, parts: [] },
+      },
+    ];
     const archive = {
       _archive: { version: '1.0' as const, exportedFrom: 'x', exportedAt: 'now', layoutCount: 1 },
       layouts: [{ name: 'Pens', layout: makeLayout('Pens'), linkedDesigns }],
     };
     expect((await importArchive(archive as never, makeLibrary([]))).result.imported).toBe(1);
+    resetDesignStorePort();
+  });
+
+  it('waits for the check when an assembly has no content, because it is stored as a bin', async () => {
+    registerDesignStorePort(portWithLateCheck());
+    mockImportLayoutJSON.mockReturnValue({ layout: makeLayout('Pens'), errors: [] });
+    const linkedDesigns = [{ id: designId('d1'), name: 'Rack', kind: 'assembly' as const }];
+    const archive = {
+      _archive: { version: '1.0' as const, exportedFrom: 'x', exportedAt: 'now', layoutCount: 1 },
+      layouts: [{ name: 'Pens', layout: makeLayout('Pens'), linkedDesigns }],
+    };
+    const { result } = await importArchive(archive, makeLibrary([]));
+    expect(result).toMatchObject({ imported: 0, skipped: 1 });
+    expect(mockCreateLayoutEntry).not.toHaveBeenCalled();
     resetDesignStorePort();
   });
 

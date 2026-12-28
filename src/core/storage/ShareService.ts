@@ -15,7 +15,7 @@ import type { Layout, LayerId, CategoryId, DesignId } from '@/core/types';
 import { designId as toDesignId } from '@/core/types';
 import type { Result, StorageMeshMissingError } from '@/core/result';
 import { ok, err, isOk } from '@/core/result';
-import { getDesignStorePort } from './designStorePort';
+import { getDesignStorePort, isAssemblyDesign } from './designStorePort';
 import type {
   DesignStorePort,
   LoadedDesignData,
@@ -24,7 +24,6 @@ import type {
 import { lastRestored, noteRestored } from '@/core/storage/restoredDesigns';
 import { sameJson } from '@/shared/utils/stableJson';
 import type { BinParams } from '@/shared/types/bin';
-import type { AssemblyStructure } from '@/shared/types/assembly';
 import { hasOversizedMeshAsset } from '@/shared/generation/meshAsset';
 import { djb2 } from '@/shared/utils/djb2';
 
@@ -37,38 +36,6 @@ export interface LinkedDesignExport {
   readonly kind?: 'assembly';
   readonly envelope?: unknown;
   readonly structure?: unknown;
-}
-
-/** Assembly envelope fields the restore paths actually read. */
-interface AssemblyEnvelopeShape {
-  readonly width: number;
-  readonly depth: number;
-  readonly heightUnitMm: number;
-  readonly gridUnitMm: number;
-}
-
-function isAssemblyEnvelope(value: unknown): value is AssemblyEnvelopeShape {
-  if (typeof value !== 'object' || value === null) return false;
-  const v = value as Record<string, unknown>;
-  return (
-    typeof v.width === 'number' &&
-    typeof v.depth === 'number' &&
-    typeof v.heightUnitMm === 'number' &&
-    typeof v.gridUnitMm === 'number'
-  );
-}
-
-function isAssemblyStructureShape(value: unknown): value is AssemblyStructure {
-  if (typeof value !== 'object' || value === null) return false;
-  const v = value as Record<string, unknown>;
-  const base = v.base as Record<string, unknown> | null | undefined;
-  return (
-    v.kind === 'assembly' &&
-    Array.isArray(v.parts) &&
-    typeof base === 'object' &&
-    base !== null &&
-    typeof base.floorThickness === 'number'
-  );
 }
 
 /**
@@ -275,10 +242,7 @@ export async function restoreEmbeddedDesigns(
       continue;
     }
     if (designIdMap.has(linkedDesign.id)) continue;
-    const isAssembly =
-      linkedDesign.kind === 'assembly' &&
-      isAssemblyEnvelope(linkedDesign.envelope) &&
-      isAssemblyStructureShape(linkedDesign.structure);
+    const isAssembly = isAssemblyDesign(linkedDesign);
     // The cloud paths bound each asset server-side; a locally-imported file
     // reaches storage with its meshAssets verbatim, so this is where an
     // over-budget asset would otherwise get in and be handed to the decoder
@@ -424,11 +388,7 @@ export async function restoreSharedDesigns(
     if ((localIdCounts.get(localIdOf(design.id)) ?? 0) > 1) continue;
     const id = localIdOf(design.id);
     let input: SaveDesignInput & { readonly id: DesignId };
-    if (
-      design.kind === 'assembly' &&
-      isAssemblyEnvelope(design.envelope) &&
-      isAssemblyStructureShape(design.structure)
-    ) {
+    if (isAssemblyDesign(design)) {
       input = {
         id,
         name: design.name,

@@ -13,11 +13,14 @@ export function namesLeftOut(
   designs: readonly unknown[] = [],
   stored: ReadonlySet<string>
 ): string[] {
-  const names = new Map<unknown, string>();
+  const names = new Map<string | number, string>();
   for (const design of designs) {
     const { id, name } = (design ?? {}) as { readonly id?: unknown; readonly name?: unknown };
     if (typeof id === 'string' && stored.has(id)) continue;
-    names.set(id ?? design, typeof name === 'string' && name.trim() !== '' ? name : '?');
+    names.set(
+      typeof id === 'string' ? id : names.size,
+      typeof name === 'string' && name.trim() !== '' ? name : '?'
+    );
   }
   return [...names.values()];
 }
