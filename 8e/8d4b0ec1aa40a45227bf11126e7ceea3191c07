@@ -1,0 +1,77 @@
+apps/docs/printing/file-formats.md
+  s_9c6ed041e0e91b::t_68ade06828f739 90
+src/features/bin-designer/README.md
+  s_9c6ed041e0e91b::t_dda1ef7772c4a9 40
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_9c6ed041e0e91b::t_1e7eebc34e35aa 119,180
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_9c6ed041e0e91b::t_e03e684e0dbf5f 129,537
+src/features/bin-designer/hooks/useExport.test.ts
+  s_9c6ed041e0e91b::t_d70ace589eaeb4 1210-1241
+src/features/bin-designer/hooks/useExport.ts
+  s_9c6ed041e0e91b::t_a3564c6760be6f 77,139,198-201,390-407,416,419,490,499-502,604,792
+src/features/bin-designer/utils/binExportJobs.ts
+  s_9c6ed041e0e91b::t_1ac1e103e90e99 71
+src/features/bin-designer/utils/labelListExport.test.ts
+  s_9c6ed041e0e91b::t_50e4674198432e 6,144-182
+src/features/bin-designer/utils/labelListExport.ts
+  s_9c6ed041e0e91b::t_87f04d0377d92f 5,40-41,53,159,171-174,186,216,255-257,302
+src/features/generation/worker/generators/meshFault.scenario.test.ts
+  s_9c6ed041e0e91b::t_7440e031ab6c6b 1-43
+src/i18n/locales/cs.json
+  s_9c6ed041e0e91b::t_772790f3a58498 1538
+src/i18n/locales/de.json
+  s_9c6ed041e0e91b::t_e55d4b25dc8ebd 1505
+src/i18n/locales/en.ts
+  s_9c6ed041e0e91b::t_3817878edd053e 3782
+src/i18n/locales/es.json
+  s_9c6ed041e0e91b::t_5066dea873f8f9 1505
+src/i18n/locales/fr.json
+  s_9c6ed041e0e91b::t_fb46601a0216e1 1505
+src/i18n/locales/it.json
+  s_9c6ed041e0e91b::t_448a40d1dbc3fb 1505
+src/i18n/locales/ja.json
+  s_9c6ed041e0e91b::t_8ac45e0916f695 1472
+src/i18n/locales/ka.json
+  s_9c6ed041e0e91b::t_a3161889b544fa 3030
+src/i18n/locales/ko.json
+  s_9c6ed041e0e91b::t_229d06923d0b65 1472
+src/i18n/locales/nb.json
+  s_ecda02a1067198::t_de8939b61fdaa2 1505
+src/i18n/locales/nl.json
+  s_9c6ed041e0e91b::t_4d7975e7c3bbfc 1505
+src/i18n/locales/pl.json
+  s_9c6ed041e0e91b::t_f89a826ccb3ee0 1571
+src/i18n/locales/pt-BR.json
+  s_9c6ed041e0e91b::t_a89785d0bc3c38 1505
+src/i18n/locales/sv.json
+  s_9c6ed041e0e91b::t_8fc81ea8a4c897 1505
+src/i18n/locales/uk.json
+  s_9c6ed041e0e91b::t_a2934357b30e8a 1571
+src/i18n/locales/zh-CN.json
+  s_9c6ed041e0e91b::t_da67f4337d89fd 1472
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8e8d4b0ec1aa40a45227bf11126e7ceea3191c07",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
