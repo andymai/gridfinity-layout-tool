@@ -78,6 +78,14 @@ src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.tsx
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_bc85724adbd064": {
       "agent_id": {
         "tool": "claude",
