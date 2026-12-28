@@ -161,9 +161,8 @@ describe('libraryPersistence subscriber', () => {
       const db = await import('@/core/storage/backends/indexedDB');
       const clear = await import('@/core/storage/dataCleared');
       const { queueCatchUp: catchUp } = await import('@/shared/hooks/openLayoutCatchUp');
-      const { connectLibraryPersistence: connect } = await import('./libraryPersistence');
       const tabBus = createEventBus();
-      connect(tabBus);
+      (await import('./libraryPersistence')).connectLibraryPersistence(tabBus);
       store.setState({ library: read, isLoaded: true });
       const write = vi.spyOn(storage, 'saveLibraryOverStored');
       const library = () => store.getState().library;
@@ -197,9 +196,8 @@ describe('libraryPersistence subscriber', () => {
       };
     }
 
-    type Tab = Awaited<ReturnType<typeof openTab>>;
-    let mine: Tab;
-    let theirs: Tab;
+    let mine: Awaited<ReturnType<typeof openTab>>;
+    let theirs: typeof mine;
 
     beforeEach(async () => {
       vi.spyOn(console, 'warn').mockImplementation(() => undefined);

@@ -7,7 +7,7 @@ interface HeldShare {
   replaces: ReadonlySet<string | undefined>;
 }
 
-type HeldShares = Map<string, HeldShare>;
+export type HeldShares = Map<string, HeldShare>;
 
 const held: HeldShares = new Map();
 

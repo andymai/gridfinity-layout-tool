@@ -44,7 +44,8 @@ import {
 } from '@/core/result';
 import { classifyStorageError } from './errorUtils';
 import { inFolderOf } from './libraryFolders';
-import { releaseShares, withHeldShares } from '@/core/storage/heldShares';
+import { releaseShares, withHeldShares } from './heldShares';
+import type { HeldShares } from './heldShares';
 import { findLibraryEntry, updateLibraryEntryAtIndex } from './libraryUtils';
 import { notifyLibraryChanged } from './librarySync';
 import { getLayoutStorageKey, loadLayoutResult } from './LayoutService';
@@ -203,7 +204,7 @@ export async function changeStoredLibrary<E>(
   library: LayoutLibrary,
   change: (current: LayoutLibrary) => Result<LayoutLibrary, E>
 ): Promise<Result<LayoutLibrary, StorageError | E>> {
-  const used = new Map();
+  const used: HeldShares = new Map();
   const run: { refused?: Err<E> } = {};
   const written = await tryCatchAsync(
     () =>
@@ -234,7 +235,7 @@ async function saveLayoutAndLibrary(
   undoes: (storedEntry: LayoutEntry) => boolean
 ): Promise<Result<LayoutLibrary, StorageError>> {
   const key = getLayoutStorageKey(saved.id);
-  const used = new Map();
+  const used: HeldShares = new Map();
   const written = await tryCatchAsync(
     () =>
       indexedDB.saveLayoutAndIndex(key, layout, (stored) => {

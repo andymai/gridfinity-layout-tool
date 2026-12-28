@@ -8,6 +8,7 @@ import { putBackLayoutAndIndex, takeLayoutAndIndex } from './backends/indexedDB'
 import type { StoredLayout } from './backends/indexedDB';
 import { classifyStorageError } from './errorUtils';
 import { releaseShares, withHeldShares } from './heldShares';
+import type { HeldShares } from './heldShares';
 import { getLayoutStorageKey } from './LayoutService';
 import { notifyLibraryChanged } from './librarySync';
 
@@ -44,7 +45,7 @@ export async function deleteLayoutToRestore(
   stays: (entry: LayoutEntry) => boolean
 ): Promise<Result<{ library: LayoutLibrary; copy: LayoutCopy } | null, StorageError>> {
   const key = getLayoutStorageKey(id);
-  const used = new Map();
+  const used: HeldShares = new Map();
   let entry: LayoutEntry | undefined;
   const gone = await tryCatchAsync(
     () =>
@@ -77,7 +78,7 @@ export async function restoreLayout(
   { entry, ...taken }: LayoutCopy,
   library: LayoutLibrary
 ): Promise<Result<LayoutLibrary, StorageError | LayoutLibraryLimitError>> {
-  const used = new Map();
+  const used: HeldShares = new Map();
   let shown = library;
   const written = await tryCatchAsync(
     () =>
