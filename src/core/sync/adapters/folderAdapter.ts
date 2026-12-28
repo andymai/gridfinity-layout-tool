@@ -1,5 +1,5 @@
 import { queueLibraryWrite, useLibraryStore } from '@/core/store';
-import { isStoredSave } from '@/core/store/library';
+import { isStoredSave, isUnsavedChange } from '@/core/store/library';
 import { FOLDER_KINDS } from '@/core/types';
 import type { FolderKind, LayoutFolder, LayoutLibrary } from '@/core/types';
 import { liftContents, loadLibraryAsync, wouldLoop } from '@/core/storage';
@@ -141,6 +141,7 @@ export const folderAdapter: FolderAdapter = {
   subscribe(listener: AdapterChangeListener): () => void {
     let prev = snapshot(useLibraryStore.getState().library);
     return useLibraryStore.subscribe((state) => {
+      if (isUnsavedChange()) return;
       const next = snapshot(state.library);
       for (const change of diff(prev, next)) {
         if (suppressed.has(change.id) || isStoredSave(change)) continue;

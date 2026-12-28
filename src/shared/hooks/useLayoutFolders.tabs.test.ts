@@ -18,6 +18,9 @@ import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
 import { expectErr, expectOk, resetAllStores } from '@/test/testUtils';
 import { useLayoutFolders } from '@/shared/hooks/useLayoutFolders';
+import { folderAdapter } from '@/core/sync/adapters/folderAdapter';
+import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
+import type { AdapterChange } from '@/core/sync/adapters/types';
 
 vi.mock('@/shared/analytics/useMLTracking', () => ({
   mlTracking: {
@@ -267,5 +270,66 @@ describe('useLayoutFolders, when another tab stored something that this tab has 
     const toasts = useToastStore.getState().toasts.map((toast) => toast.message);
     expect(toasts).toHaveLength(1);
     expect(toasts).not.toContain(getEnglishText('layouts.folders.saveFailed'));
+  });
+
+  it('gives sync nothing to send when the stored list refuses the change', async () => {
+    const stored = await loadLibraryAsync();
+    if (!stored) throw new Error('the seed is not stored');
+    await indexedDb.updateLibraryIndex(() => ({ ...stored, folders: [] }));
+    const sent: AdapterChange[] = [];
+    const stop = folderAdapter.subscribe((change) => sent.push(change));
+    const { result } = renderHook(() => useLayoutFolders());
+
+    await act(async () => {
+      expect(await result.current.renameFolder('study', 'Office')).toBeNull();
+    });
+    stop();
+
+    expect(sent).toEqual([]);
+  });
+
+  it('gives sync nothing to send when the write fails', async () => {
+    vi.spyOn(indexedDb, 'updateLibraryIndex').mockRejectedValueOnce(new Error('Storage full'));
+    const sent: AdapterChange[] = [];
+    const stops = [folderAdapter, layoutAdapter].map((adapter) =>
+      adapter.subscribe((change) => sent.push(change))
+    );
+    const { result } = renderHook(() => useLayoutFolders());
+
+    await act(async () => {
+      expect(await result.current.deleteFolder('study')).toBeNull();
+    });
+    stops.forEach((stop) => stop());
+
+    expect(sent).toEqual([]);
+  });
+
+  it.each([
+    ['renames a folder', (f: Folders) => f.renameFolder('study', 'Office'), 'put'],
+    ['deletes a folder', (f: Folders) => f.deleteFolder('study'), 'delete'],
+  ])('gives sync the change once when it %s', async (_, run, kind) => {
+    const sent: AdapterChange[] = [];
+    const stop = folderAdapter.subscribe((change) => sent.push(change));
+    const { result } = renderHook(() => useLayoutFolders());
+
+    await act(async () => {
+      expect(await run(result.current)).not.toBeNull();
+    });
+    stop();
+
+    expect(sent.map((change) => [change.kind, change.id])).toEqual([[kind, 'study']]);
+  });
+
+  it('gives sync the move of a layout once', async () => {
+    const sent: AdapterChange[] = [];
+    const stop = layoutAdapter.subscribe((change) => sent.push(change));
+    const { result } = renderHook(() => useLayoutFolders());
+
+    await act(async () => {
+      expect(await result.current.moveLayout(open, 'study')).not.toBeNull();
+    });
+    stop();
+
+    expect(sent.map((change) => [change.kind, change.id])).toEqual([['put', open]]);
   });
 });

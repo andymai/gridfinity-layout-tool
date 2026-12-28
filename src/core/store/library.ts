@@ -250,3 +250,18 @@ export function setStoredLibrary(library: LayoutLibrary, isOwn: OwnChange = () =
 export function isStoredSave({ kind, id }: { kind: 'put' | 'delete'; id: string }): boolean {
   return kind === 'put' && ownInStored !== null && !ownInStored(id);
 }
+
+let unsaved = false;
+
+export function setUnsavedLibrary(library: LayoutLibrary): void {
+  unsaved = true;
+  try {
+    useLibraryStore.getState().setLibrary(library);
+  } finally {
+    unsaved = false;
+  }
+}
+
+export function isUnsavedChange(): boolean {
+  return unsaved;
+}

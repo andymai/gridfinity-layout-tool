@@ -8,7 +8,7 @@
 import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
-import { setStoredLibrary, useLibraryStore } from '@/core/store/library';
+import { setStoredLibrary, setUnsavedLibrary, useLibraryStore } from '@/core/store/library';
 import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import { inFolderOf } from '@/core/storage/libraryFolders';
 import { useToastStore } from '@/core/store/toast';
@@ -79,7 +79,7 @@ export function useLayoutFolders() {
           return null;
         }
         const next = pick(result.value);
-        setLibrary(next);
+        setUnsavedLibrary(next);
         const { activeLayoutId } = useLayoutStore.getState();
         const timeOfOpen = (library: LayoutLibrary): number | undefined =>
           library.entries.find((entry) => entry.id === activeLayoutId)?.modifiedAt;

@@ -9,7 +9,7 @@ import {
   useSelectionStore,
   withOpenEntry,
 } from '@/core/store';
-import { isStoredSave } from '@/core/store/library';
+import { isStoredSave, isUnsavedChange } from '@/core/store/library';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { Bin, Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import { normalizeDrawerOutline } from '@/shared/utils/drawerOutline';
@@ -306,6 +306,7 @@ export const layoutAdapter: LayoutAdapter = {
   subscribe(listener: AdapterChangeListener): () => void {
     let prev = snapshot(useLibraryStore.getState().library);
     return useLibraryStore.subscribe((state) => {
+      if (isUnsavedChange()) return;
       const next = snapshot(state.library);
       for (const change of diffSnapshots(prev, next)) {
         if (suppressed.has(change.id) || isStoredSave(change)) continue;
