@@ -1,0 +1,30 @@
+src/features/bin-designer/utils/storableParams.ts
+  s_1c7c1647a75cf4::t_29ad60efe02d4d 1-174
+src/shell/Header/LayoutsModal.tsx
+  s_1c7c1647a75cf4::t_29ad60efe02d4d 4-5
+vite.config.ts
+  s_1c7c1647a75cf4::t_29ad60efe02d4d 71,148-153,155-156,162-164,239
+  s_1c7c1647a75cf4::t_48449774284d74 154,157-161
+apps/docs/reference/layout-file.md
+  s_1c7c1647a75cf4::t_29ad60efe02d4d 136-137
+src/features/bin-designer/storage/designStoreAdapter.ts
+  s_1c7c1647a75cf4::t_29ad60efe02d4d 75,98-99,102
+src/features/bin-designer/utils/storableParams.test.ts
+  s_1c7c1647a75cf4::t_29ad60efe02d4d 1-178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "01fa85ac21b32cbe5b99a83dfe83bcce6953f2f3",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
