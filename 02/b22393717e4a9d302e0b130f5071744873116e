@@ -1,0 +1,49 @@
+src/features/bin-designer/README.md
+  s_9c6ed041e0e91b::t_31166f867fafd7 40
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_9c6ed041e0e91b::t_2f1a994d8e6ee4 39-40,89,119,179,185,189-195
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_1c7c1647a75cf4::t_c4b287cae20d42 129,535,537-543
+src/features/bin-designer/hooks/useExport.test.ts
+  s_2081e8468b72cd::t_4da2e648c87d2d 1135,1148-1149,1152-1156,1158,1190-1191,1193-1196,1200,1202-1207,1213
+src/features/bin-designer/hooks/useExport.ts
+  s_9c6ed041e0e91b::t_db544134547617 96-97,136,138-139,188-195,393-394,401,407,774
+src/features/generation/worker/generators/__kernel-tests__/exportIntegrityRunner.ts
+  s_9c6ed041e0e91b::t_ea535b6ee175b7 329
+src/shared/generation/meshFault.test.ts
+  s_9c6ed041e0e91b::t_e8dc082e6b4fb6 27-29,41,43-44
+src/shared/generation/meshFault.ts
+  s_9c6ed041e0e91b::t_6cb4ea061b077b 5,37-56,61-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02b22393717e4a9d302e0b130f5071744873116e",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_2081e8468b72cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
