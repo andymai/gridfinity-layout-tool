@@ -1,0 +1,27 @@
+src/core/storage/SnapshotService.ts
+  s_9c6ed041e0e91b::t_0b71f1149d8e14 43-52,66
+src/core/store/index.ts
+  s_9c6ed041e0e91b::t_aa818b51d06562 17
+src/core/store/openLayoutSaves.ts
+  s_9c6ed041e0e91b::t_a268321b61bd5c 138-147
+src/features/layout-library/hooks/closedLayoutEdit.test.ts
+  s_9c6ed041e0e91b::t_70dfb428c3b4ee 26-27,478-573
+src/shared/hooks/useAutoSave.ts
+  s_9c6ed041e0e91b::t_3ee6ca497306b8 8,87-91,199-200,259-262,273
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3447cfb47ca4dc4aa9cf3229f8e5ac7229481191",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
