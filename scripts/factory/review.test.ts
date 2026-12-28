@@ -18,12 +18,14 @@ const state = vi.hoisted(() => ({
   html: '<p>ok</p>',
   comment: '',
   behind: 0,
+  thread: '',
 }));
 
 vi.mock('node:child_process', () => ({
   execFileSync: (_command: string, args: readonly string[]): string => {
     const call = args.join(' ');
     if (args[3] === 'markdown') return state.html;
+    if (args[1] === 'graphql') return state.thread;
     if (call.includes('-X POST')) {
       state.posted.push((args.at(-1) ?? '').replace(/^body=/, ''));
       return '';
@@ -55,6 +57,7 @@ beforeEach(() => {
     html: '<p>ok</p>',
     comment: '',
     behind: 0,
+    thread: '',
   });
   vi.stubEnv('GITHUB_REPOSITORY', 'owner/repo');
   vi.stubEnv('GITHUB_SERVER_URL', 'https://github.com');
@@ -90,6 +93,16 @@ describe('writeReviewBrief', () => {
     state.behind = 2;
     write();
     expect(brief()).toContain('look for faults in the whole change');
+  });
+
+  it('gives the open threads to the reviewer, and names each one in the comment', () => {
+    const comments = [{ author: 'greptile-apps', bot: true, body: 'It skips the scan.' }];
+    state.thread = JSON.stringify({ id: 5, path: 'a.yml', line: 3, outdated: true, comments });
+    write();
+    expect(readFileSync(join(dir, 'brief.md'), 'utf8')).toContain('> It skips the scan.');
+    session(MESSAGE);
+    postReview(7, HEAD);
+    expect(state.posted[0]).toContain('/pull/7#discussion_r5), not tested');
   });
 
   it('stops for a fork, an old commit, another base, and a change that is not risky', () => {

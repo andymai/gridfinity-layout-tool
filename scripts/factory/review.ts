@@ -11,6 +11,7 @@ import {
   parseAnswer,
   repliesTo,
   reviewRecords,
+  threadsForBrief,
   type ReviewRecord,
 } from './review.core.ts';
 import { riskAreas, type RiskArea } from './risk.core.ts';
@@ -20,6 +21,7 @@ import {
   ghJson,
   listComments,
   listFiles,
+  listOpenThreads,
   mergeBase,
   note,
   parseJson,
@@ -74,6 +76,7 @@ export function writeReviewBrief(
   if (baseSha === null) throw new Error(`GitHub did not name the merge base of ${sha}.`);
   const comments = listComments(pr);
   const last = reviewRecords(comments).at(-1) ?? null;
+  const isTrusted = (login: string): boolean => isTrustedAuthor(login, config);
   writeFileSync(
     join(dir, 'brief.md'),
     buildReviewBrief({
@@ -86,7 +89,8 @@ export function writeReviewBrief(
       areas,
       last,
       rewritten: isRewritten(last, sha),
-      replies: repliesTo(last, comments, (login) => isTrustedAuthor(login, config)),
+      replies: repliesTo(last, comments, isTrusted),
+      threads: threadsForBrief(listOpenThreads(pr), isTrusted),
     })
   );
   appendFileSync(env('GITHUB_OUTPUT'), `areas=${[...areas.keys()].join(',')}\n`);
@@ -148,8 +152,9 @@ export function postReview(pr: number, sha: string): void {
   ]) as string;
   const { answer } = parsed;
   const record = nextRecord(last, answer, sha, startedAt);
+  const about = { record, answer, areas, threads: listOpenThreads(pr) };
   const comment = (strict: boolean): string =>
-    buildReviewComment({ record, answer, areas, repo: repo(), runUrl: runUrl(), strict });
+    buildReviewComment({ ...about, repo: repo(), pr, runUrl: runUrl(), strict });
   const plain = comment(false);
   postComment(pr, renderedProblem(renderMarkdown(plain), repo()) === null ? plain : comment(true));
   note(`Posted the review of PR #${pr} at ${sha}: ${record.open.length} open.`);
