@@ -36,6 +36,7 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 - At the usage limit of `CLAUDE_CODE_OAUTH_TOKEN`, a run starts over with `CLAUDE_CODE_OAUTH_TOKEN_FALLBACK`: the worker in a second job, intake in a second step. When that fails at a limit too, or when `factory/runner` is old, the item gets `factory:waiting` and starts again after an hour. Until then, nothing new starts. A wait does not count as a fix round or a triage.
 - A run ends with `factory:pr-open`, `agent-blocked` and a question, or `factory:failed` and a reason. A maintainer's reply queues the task again. A run with no valid result starts again once per task (`factory:restarted`), unless it was cancelled or timed out. The lost round does not count.
 - To stop the factory, set the `FACTORY_ENABLED` variable to any value but `true`.
+- A run with the `review` input reviews a PR: the agent runs the change and tries to break it. It uses the same jobs, with `review-prompt.md` and a 30-minute limit. It pushes nothing. The `post-review` job posts the answer as a comment, by the rules in `review.core.ts`. The skills and each `CLAUDE.md` come from `main`, so a PR cannot set the rules of its own review.
 
 ## Gate
 
