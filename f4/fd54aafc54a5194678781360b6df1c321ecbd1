@@ -1,0 +1,47 @@
+src/agent/tools/designBin.test.ts
+  s_1c7c1647a75cf4::t_bc5b57c22405e7 357
+src/features/bin-designer/README.md
+  s_1c7c1647a75cf4::t_1766458b0c2bb6 160
+src/features/bin-designer/constants/__snapshots__/paramMigration.test.ts.snap
+  s_1c7c1647a75cf4::t_0783d41681a193 50-51
+src/features/bin-designer/constants/paramMigration.ts
+  s_1c7c1647a75cf4::t_27dc4103b91309 636
+src/features/bin-designer/domain.test.ts
+  s_1c7c1647a75cf4::t_1cabab38eb31f0 9-15,26-40
+src/features/bin-designer/domain.ts
+  s_1c7c1647a75cf4::t_0d846177a92c00 30,563-569
+src/features/bin-designer/hooks/useDesignerInit.test.ts
+  s_1c7c1647a75cf4::t_398c502bdd046d 11-12,84-112
+src/features/bin-designer/hooks/useDesignerInit.ts
+  s_1c7c1647a75cf4::t_96abb2d2f9f87f 35,47-56,164-165,169
+src/features/bin-designer/utils/communityToDesign.test.ts
+  s_1c7c1647a75cf4::t_530add19df9de0 26,109,117-124
+src/features/bin-designer/utils/communityToDesign.ts
+  s_1c7c1647a75cf4::t_63d38806070dda 42-43,54
+src/features/bin-designer/utils/completeParts.test.ts
+  s_1c7c1647a75cf4::t_09c8ad01472e51 1-82
+src/features/bin-designer/utils/completeParts.ts
+  s_1c7c1647a75cf4::t_45715b26701cc7 11,16-21,26,33-36,38-42,44-52,55-57,59-80
+src/features/bin-designer/utils/designRules.ts
+  s_1c7c1647a75cf4::t_7c9e90abea59a9 76-81,398
+src/features/bin-designer/utils/storableParams.ts
+  s_1c7c1647a75cf4::t_429b2edc9ff05b 5,111,157-158,160-166,178
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_1c7c1647a75cf4::t_ab2666cb5c350b 95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f4fd54aafc54a5194678781360b6df1c321ecbd1",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
