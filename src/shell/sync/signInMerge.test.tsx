@@ -500,7 +500,7 @@ describe('a delete before the app knows who is signed in', () => {
   async function deleteBothOffline(): Promise<void> {
     session = 'offline';
     openPage('ann');
-    setStoredLibrary({ ...library, entries: [] });
+    useLibraryStore.getState().setLibrary({ ...library, entries: [] });
     expectOk(await deleteDesign(TRAY));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(useSessionStore.getState().status).toBe('unknown');
@@ -544,6 +544,19 @@ describe('a delete before the app knows who is signed in', () => {
     await choose(ADD);
     await synced();
     expect(deletes()).toEqual([]);
+  });
+
+  it('is only for a layout that this page deleted, not for one that another tab took out', async () => {
+    session = 'offline';
+    openPage('ann');
+    setStoredLibrary({ ...library, entries: [] });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(await waiting()).toEqual([]);
+    await goOnline('open');
+    await synced();
+
+    expect(deletes()).toEqual([]);
+    expect(has('ann', 'layouts', STUDY)).toBe(true);
   });
 
   it('does not wait when nobody is signed in', async () => {

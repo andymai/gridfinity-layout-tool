@@ -1,4 +1,5 @@
 import { createLogger } from '@/core/logger';
+import { isOfOtherTab } from '@/core/store/library';
 import type { SyncAdapter, SyncAdapters, SyncKind } from '@/core/sync/adapters/types';
 import { accountOfPage } from '@/core/sync/lastSignedInUser';
 import { queueEntry } from '@/core/sync/localChanges';
@@ -23,7 +24,9 @@ export function queueProvisionalDeletes(adapters: SyncAdapters): () => void {
   };
   const queue = (local: LocalChange): void => {
     const userId = accountOfPage();
-    if (userId === null) return;
+    // The tab that deleted the item queues that itself. A layout that is lost goes
+    // from the list of each tab too, and nobody deleted it.
+    if (userId === null || isOfOtherTab(local.change.id)) return;
     batch.push({ input: queueEntry(local), userId });
     if (batch.length === 1) queueMicrotask(flush);
   };
