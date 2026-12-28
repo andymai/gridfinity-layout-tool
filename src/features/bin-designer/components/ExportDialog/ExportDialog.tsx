@@ -45,7 +45,7 @@ import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
 import { hasMeshImprints } from '@/shared/generation/meshAsset';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
-import { Checkbox, SegmentedControl } from '@/design-system';
+import { Alert, Button, Checkbox, SegmentedControl } from '@/design-system';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import type { BinExportParts } from '@/features/bin-designer/utils/binExportParts';
 import { withLabelListLine } from '@/shared/utils/labelList';
@@ -125,6 +125,8 @@ export function ExportDialog() {
     splitPieceCount,
     downloadSplit,
     findCause,
+    meshFault,
+    downloadAnyway,
   } = useExport();
   // Plates print apart from the bin, so the bin's download never carries them;
   // offering them here is what keeps a design's plates from going unnoticed.
@@ -451,6 +453,7 @@ export function ExportDialog() {
     downloadLabel = t('binDesigner.downloadFormat', { format: activeFormat.toUpperCase() });
   }
 
+  const showMeshFault = meshFault && !previewActive;
   const showHandoff = isMultiColor && activeFormat === '3mf';
   // Every offcut this design needs, longest first. Empty for any lid that is
   // not hinged, so the row simply does not appear.
@@ -521,8 +524,27 @@ export function ExportDialog() {
               : null
       }
       extras={
-        offerParts || showHandoff || hingePins.length > 0 || findCauseTrial || listLines > 0 ? (
+        showMeshFault ||
+        offerParts ||
+        showHandoff ||
+        hingePins.length > 0 ||
+        findCauseTrial ||
+        listLines > 0 ? (
           <>
+            {showMeshFault && (
+              <Alert role="alert" intent="warning" size="md" className="mb-4">
+                <p>{t('binDesigner.export.meshFault.body')}</p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => downloadAnyway(handleDownload)}
+                  disabled={!canExport || isExportingPlates}
+                >
+                  {t('export.downloadAnyway')}
+                </Button>
+              </Alert>
+            )}
             {offerParts && (
               <SegmentedControl
                 value={chosenParts}

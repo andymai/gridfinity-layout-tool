@@ -160,9 +160,8 @@ function isOfAnotherAccount(userId: string): boolean {
 }
 
 /**
- * A save in the outbox does not name its account, and a delete gets the noted one,
- * so the account is noted before the first entry. A page that closes from here on
- * leaves the entries to that account.
+ * An entry in the outbox gets the noted account, so that is noted before the first
+ * one. A page that closes from here on leaves the entries to that account.
  */
 function listenAs(ctx: ClaimContext): void {
   persistLastSignedInUserId(ctx.userId);

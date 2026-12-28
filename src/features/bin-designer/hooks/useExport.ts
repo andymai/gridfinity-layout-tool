@@ -36,6 +36,7 @@ import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import { getErrorCauses, getErrorCode } from '@/shared/utils/errors';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
+import { hasMeshFault } from '@/shared/generation/meshFault';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import type { ExportFileNameConfig, ExportFileFormat } from '@/features/bin-designer/types';
@@ -121,7 +122,7 @@ interface UseExportReturn {
    * Trigger split export download as ZIP via worker bridge.
    *
    * Same boolean contract as {@link downloadBin}: `true` on completed download,
-   * `false` on queue-for-warmup, format mismatch, or caught failure.
+   * `false` on queue-for-warmup, format mismatch, mesh fault, or caught failure.
    */
   readonly downloadSplit: (
     format: ExportFileFormat,
@@ -132,6 +133,10 @@ interface UseExportReturn {
   readonly cancelExport: () => void;
   /** Set while the worker refused the last export of the settings that are live now. */
   readonly findCause: ExportCauseSearch | null;
+  /** The last download of this design gave `false` and no file, because its mesh has a fault. */
+  readonly meshFault: boolean;
+  /** Starts a download of this design that the mesh check does not hold back. */
+  readonly downloadAnyway: (download: () => unknown) => void;
 }
 
 export interface ExportCauseSearch {
@@ -178,6 +183,16 @@ export function useExport(): UseExportReturn {
   // 0–1 export progress for the determinate progress bar (worker-reported).
   const [exportProgress, setExportProgress] = useState(0);
   const [failedExport, setFailedExport] = useState<FailedExport | null>(null);
+  const [faultyParams, setFaultyParams] = useState<typeof params | null>(null);
+  const acceptedParams = useRef<typeof params | null>(null);
+  const downloadAnyway = useCallback(
+    (download: () => unknown): void => {
+      acceptedParams.current = params;
+      void download();
+      acceptedParams.current = null;
+    },
+    [params]
+  );
 
   // Track engine readiness via bridgeManager subscription. `subscribe()` fires
   // synchronously with the current state, so the initial value is correct.
@@ -366,6 +381,32 @@ export function useExport(): UseExportReturn {
     [buildExportTelemetry, params, addToast, t]
   );
 
+  /** Holds back a file whose mesh has a fault. */
+  const holdsBack = useCallback(
+    (
+      format: ExportFileFormat,
+      pieces: readonly { readonly data: ArrayBuffer }[],
+      downloadAgain: () => void
+    ): boolean => {
+      if (format === 'step' || !pieces.some(({ data }) => hasMeshFault(data))) return false;
+      setFaultyParams(params);
+      const live = useDesignerStore.getState();
+      if (!live.ui.exportDialogOpen || live.params !== params) {
+        addToast({
+          message: t('binDesigner.export.meshFault.body'),
+          type: 'error',
+          duration: 8000,
+          action: {
+            label: t('export.downloadAnyway'),
+            onClick: () => downloadAnyway(downloadAgain),
+          },
+        });
+      }
+      return true;
+    },
+    [params, downloadAnyway, addToast, t]
+  );
+
   /**
    * Credit the community parent of a remixed design after a completed export.
    * Attributes to the immediate parent only: the server walks that design's
@@ -409,9 +450,14 @@ export function useExport(): UseExportReturn {
         return false;
       }
 
+      const downloadAgain = (): void => {
+        void downloadBinRef.current?.(format, config, designName, options);
+      };
       setIsExportingBin(true);
       setExportProgress(0);
       setFailedExport(null);
+      setFaultyParams(null);
+      const accepted = acceptedParams.current === params;
       const startTime = performance.now();
       let retryCount = 0;
       let restartCount = 0;
@@ -475,6 +521,8 @@ export function useExport(): UseExportReturn {
         );
         retryCount = exportResult.retryCount;
         restartCount = exportResult.restartCount;
+        const pieces = selectBinParts(exportResult.result.pieces, parts);
+        if (!accepted && holdsBack(format, pieces, downloadAgain)) return false;
 
         let threeMFContext: {
           modelName: string;
@@ -513,9 +561,7 @@ export function useExport(): UseExportReturn {
         handleExportError(
           err,
           format,
-          () => {
-            void downloadBinRef.current?.(format, config, designName, options);
-          },
+          downloadAgain,
           performance.now() - startTime,
           retryCount,
           restartCount,
@@ -537,6 +583,7 @@ export function useExport(): UseExportReturn {
       handleExportError,
       attributeExport,
       offerPlannerBridge,
+      holdsBack,
     ]
   );
 
@@ -570,8 +617,13 @@ export function useExport(): UseExportReturn {
         return false;
       }
 
+      const downloadAgain = (): void => {
+        void downloadSplitRef.current?.(format, config, designName, parts);
+      };
       setIsExportingBin(true);
       setFailedExport(null);
+      setFaultyParams(null);
+      const accepted = acceptedParams.current === params;
       const startTime = performance.now();
       let retryCount = 0;
       let restartCount = 0;
@@ -612,6 +664,8 @@ export function useExport(): UseExportReturn {
           companionPieces = selectBinParts(combined.result.pieces, parts);
           lidFaceGroups = combined.result.lidFaceGroups;
         }
+        const pieces = [...result.pieces, ...companionPieces];
+        if (!accepted && holdsBack(format, pieces, downloadAgain)) return false;
 
         if (format === '3mf') {
           const convertedPieces = await buildSplit3MFPieces(
@@ -628,10 +682,7 @@ export function useExport(): UseExportReturn {
           const zip = packagePiecesAsZip(convertedPieces, baseName, '.3mf');
           void deliverExport(zip, `${baseName}_split.zip`);
         } else {
-          const allPieces = [...result.pieces, ...companionPieces].map((p) => ({
-            data: p.data,
-            label: p.label,
-          }));
+          const allPieces = pieces.map((p) => ({ data: p.data, label: p.label }));
           const blob = packagePiecesAsZip(
             allPieces,
             baseName,
@@ -656,9 +707,7 @@ export function useExport(): UseExportReturn {
         handleExportError(
           err,
           format,
-          () => {
-            void downloadSplitRef.current?.(format, config, designName, parts);
-          },
+          downloadAgain,
           performance.now() - startTime,
           retryCount,
           restartCount,
@@ -679,6 +728,7 @@ export function useExport(): UseExportReturn {
       handleExportError,
       attributeExport,
       offerPlannerBridge,
+      holdsBack,
     ]
   );
 
@@ -720,5 +770,7 @@ export function useExport(): UseExportReturn {
     downloadSplit,
     cancelExport,
     findCause,
+    meshFault: faultyParams === params,
+    downloadAnyway,
   };
 }

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
 import {
+  accountOfPage,
   clearLastSignedInUserId,
   persistLastSignedInUserId,
   readLastSignedInUserId,
@@ -39,6 +40,7 @@ describe('persistLastSignedInUserId', () => {
     persistInFullStorage('u1');
     clearLastSignedInUserId();
     expect(readLastSignedInUserId()).toBeNull();
+    expect(accountOfPage()).toBeNull();
   });
 
   it('does not put the account back on a page whose data was cleared', () => {

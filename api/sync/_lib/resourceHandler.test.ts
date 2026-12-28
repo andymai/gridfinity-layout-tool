@@ -12,7 +12,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { ErrorCode } from '../../_lib/shared';
+import { ErrorCode, SYNC_ACCOUNT_HEADER } from '../../_lib/shared';
 import { logger } from '../../_lib/logger';
 import { createSyncResourceHandler, type SyncResourceConfig } from './resourceHandler';
 import type * as ServerEvents from '../../_lib/serverEvents';
@@ -107,7 +107,12 @@ function makeRes(): MockRes {
   };
 }
 
-function makeReq(opts: { method?: string; id?: string; body?: unknown }): VercelRequest {
+function makeReq(opts: {
+  method?: string;
+  id?: string;
+  body?: unknown;
+  account?: string;
+}): VercelRequest {
   return {
     method: opts.method ?? 'GET',
     query: { id: opts.id ?? 'fake-item-1' },
@@ -116,6 +121,7 @@ function makeReq(opts: { method?: string; id?: string; body?: unknown }): Vercel
       'sec-fetch-site': 'same-origin',
       'x-requested-with': 'gflt',
       cookie: `${getSessionCookieName()}=tok`,
+      ...(opts.account === undefined ? {} : { [SYNC_ACCOUNT_HEADER.toLowerCase()]: opts.account }),
     },
   } as unknown as VercelRequest;
 }
@@ -774,6 +780,60 @@ describe('PUT — blob write failure', () => {
     expect(body.envelope.value).toBe('original');
     expect(body.envelope.modifiedAt).toBe(1000);
     expect(body.indexEntry.modifiedAt).toBe(1000);
+  });
+});
+
+describe('a request that names the account of its page', () => {
+  const asRes = (res: MockRes) => res as unknown as VercelResponse;
+
+  it('refuses a PUT for another account, and writes nothing', async () => {
+    const res = makeRes();
+    await handler(
+      makeReq({
+        method: 'PUT',
+        account: 'user-2',
+        body: { thing: { value: 'v1' }, modifiedAt: 1000 },
+      }),
+      asRes(res)
+    );
+
+    expect(res._status).toBe(409);
+    expect(res._body).toMatchObject({ code: ErrorCode.ACCOUNT_MISMATCH });
+    expect(putJson).not.toHaveBeenCalled();
+    expect(await mockRedis.hgetall(userIndexKey('user-1', 'layouts'))).toEqual({});
+    expect(recordSyncCommit).not.toHaveBeenCalled();
+  });
+
+  it('refuses a DELETE for another account, and keeps the item', async () => {
+    await handler(putReq({ value: 'v1', modifiedAt: 1000 }), asRes(makeRes()));
+    vi.clearAllMocks();
+
+    const res = makeRes();
+    await handler(makeReq({ method: 'DELETE', account: 'user-2' }), asRes(res));
+
+    expect(res._status).toBe(409);
+    expect(res._body).toMatchObject({ code: ErrorCode.ACCOUNT_MISMATCH });
+    expect(deleteBlob).not.toHaveBeenCalled();
+    const getRes = makeRes();
+    await handler(makeReq({ method: 'GET' }), asRes(getRes));
+    expect(getRes._status).toBe(200);
+  });
+
+  it('takes a PUT and a DELETE that name the account of the session', async () => {
+    const put = makeRes();
+    await handler(
+      makeReq({
+        method: 'PUT',
+        account: 'user-1',
+        body: { thing: { value: 'v1' }, modifiedAt: 1000 },
+      }),
+      asRes(put)
+    );
+    const del = makeRes();
+    await handler(makeReq({ method: 'DELETE', account: 'user-1' }), asRes(del));
+
+    expect(put._status).toBe(200);
+    expect(del._status).toBe(204);
   });
 });
 

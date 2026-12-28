@@ -32,6 +32,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { measureVolume, unwrap } from 'brepjs';
 import { isOk } from '@/core/result';
+import { hasMeshFault } from '@/shared/generation/meshFault';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
 import { buildParams } from './scenarioTypes';
 import type { ScenarioCase } from './scenarioTypes';
@@ -323,6 +324,9 @@ export function runExportIntegrity(scenarios: readonly ScenarioCase[]): void {
                 `${scenario.name}: mesh volume ${stats.volume.toFixed(1)} vs BREP ${brepVolume.toFixed(1)}`
               ).toBeLessThan(MAX_VOLUME_DRIFT);
             }
+
+            // 8. Only a self-contact makes the app warn before the download.
+            expect(hasMeshFault(result.data)).toBe(measureZeroSelfContact);
           } catch (e) {
             // Flag borrow-flag poison so beforeEach recreates the kernel before
             // the next scenario — stops one stranding from cascading into ~0ms
