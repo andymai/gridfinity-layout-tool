@@ -5,7 +5,6 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { useSharedWithMeStore } from '@/core/store/sharedWithMe';
 import {
-  getSharedLayoutFromURL,
   clearSharedLayoutFromURL,
   computePreview,
   getCloudShareIdFromURL,
@@ -26,15 +25,16 @@ import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
 import { setLayoutURL } from '@/shared/utils/url';
 import { isOwnedShare } from '@/features/cloud-share/utils';
+import { linkAtStart } from '@/features/cloud-share/utils/linkAtStart';
 
-// Check for shared layout once at module load time (URL-encoded shares)
-const initialShareResult = getSharedLayoutFromURL();
-const initialPlanLink = getPlanLinkFromURL();
-const initialLayoutLink = getLayoutLinkFromURL();
-// Check for cloud share ID at module load time. A link that holds the layout can name the
-// layout that the sender had open in its path.
-const initialCloudShareId = initialShareResult ? null : getCloudShareIdFromURL();
+const {
+  shareResult: initialShareResult,
+  planLink: initialPlanLink,
+  layoutLink: initialLayoutLink,
+  cloudShareId: initialCloudShareId,
+} = linkAtStart();
 let hasProcessedUrlShare = false;
+let hasAnsweredCloudShare = false;
 
 /** A link that did not open leaves the visitor on their own layout, which the routing does not name again. */
 function dropLinkFromURL(): void {
@@ -196,9 +196,8 @@ export function SharedLayoutImporter() {
       source?: 'plan'
     ): (() => void) | null => {
       if (errors.length > 0 || !layout) {
-        // A plan link from a newer deploy: reload into the current bundle, which
-        // reads the hash again. The recovery guard stops a reload loop.
-        if (problem === 'newer-version') {
+        const reloadKeepsLink = getPlanLinkFromURL() !== null || getLayoutLinkFromURL() !== null;
+        if (problem === 'newer-version' && reloadKeepsLink) {
           void import('@/shared/pwa/staleRecovery')
             .then(({ recoverStaleBundle }) => recoverStaleBundle('plan_link_version'))
             .catch(() => false)
@@ -284,6 +283,7 @@ export function SharedLayoutImporter() {
       (entry) => entry.id === initialCloudShareId || entry.cloudShare?.id === initialCloudShareId
     );
     if (isLocalLayout) {
+      hasAnsweredCloudShare = true;
       return;
     }
 
@@ -292,9 +292,7 @@ export function SharedLayoutImporter() {
       return;
     }
 
-    // Check if URL still has the share ID
-    const currentShareId = getCloudShareIdFromURL();
-    if (!currentShareId) {
+    if (hasAnsweredCloudShare && getCloudShareIdFromURL() !== initialCloudShareId) {
       return;
     }
 
@@ -326,7 +324,10 @@ export function SharedLayoutImporter() {
         // On 404, clear the stale share URL so the address bar reflects the
         // user's actual layout (e.g. owner returning to a bookmark after the
         // share was deleted, or anyone opening a deleted/expired link).
-        if (result.error.code === 'API_NOT_FOUND') {
+        if (
+          result.error.code === 'API_NOT_FOUND' &&
+          getCloudShareIdFromURL() === initialCloudShareId
+        ) {
           clearCloudShareFromURL();
         }
         return;
@@ -372,6 +373,7 @@ export function SharedLayoutImporter() {
 
       await openAfterSave(() => {
         if (!isMounted()) return;
+        hasAnsweredCloudShare = true;
         // Auto-track this share in "Shared with me" (unless it's the owner's own)
         try {
           const preview = computePreview(layout);
@@ -387,10 +389,15 @@ export function SharedLayoutImporter() {
           metadata.lastUpdatedAt,
           designIds
         );
+        if (getCloudShareIdFromURL() !== initialCloudShareId) {
+          setLayoutURL(initialCloudShareId, layout.name);
+        }
       });
     };
 
-    void loadCloudShare();
+    void loadCloudShare().then(() => {
+      if (isMounted()) hasAnsweredCloudShare = true;
+    });
     // No cleanup needed - isMountedRef is managed by the separate mount/unmount effect
   }, [
     loadLayoutPreview,
