@@ -35,6 +35,9 @@ let mockSplitState = {
 };
 const mockDownloadPlates = vi.fn(async () => true);
 let mockFindCause: ExportCauseSearch | null = null;
+let mockMeshFault = false;
+const mockDownloadAnyway = vi.fn((download: () => void) => download());
+let mockExportingPlates = false;
 let mockPlates: { widthU: number; text: string }[] = [];
 
 vi.mock('@/core/store/toast', async (importOriginal) => {
@@ -83,7 +86,7 @@ vi.mock('@/features/bin-designer/utils/designJson', () => ({
 vi.mock('@/features/bin-designer/hooks/useLabelPlateExport', () => ({
   useLabelPlateExport: () => ({
     plates: mockPlates,
-    isExporting: false,
+    isExporting: mockExportingPlates,
     canExport: true,
     downloadPlates: mockDownloadPlates,
     fetchPreviewStl: vi.fn(),
@@ -112,6 +115,8 @@ vi.mock('@/features/bin-designer/hooks/useExport', () => ({
     splitPieceCount: mockSplitState.splitPieceCount,
     maxGridUnits: 6,
     findCause: mockFindCause,
+    meshFault: mockMeshFault,
+    downloadAnyway: mockDownloadAnyway,
   }),
 }));
 
@@ -157,7 +162,37 @@ describe('ExportDialog', () => {
     };
     mockPlates = [];
     mockFindCause = null;
+    mockMeshFault = false;
     setupStore();
+  });
+
+  describe('a bin whose mesh has a fault', () => {
+    beforeEach(() => {
+      mockMeshFault = true;
+      mockShouldPromptSupport = false;
+      mockDownloadBin.mockResolvedValue(true);
+      mockLoadDesign.mockResolvedValue(ok({ publishedId: 'Pub123456789' }));
+    });
+
+    it('warns first, and downloads the file anyway', async () => {
+      render(<ExportDialog />);
+      expect(screen.getByRole('alert')).toHaveTextContent(/has a fault.*gap\.Download anyway$/);
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Download anyway' }));
+      });
+
+      expect(mockDownloadAnyway).toHaveBeenCalledBefore(mockDownloadBin);
+      expect(mockDownloadBin).toHaveBeenCalledOnce();
+      expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+    });
+
+    it('waits for the label plates', () => {
+      mockExportingPlates = true;
+      render(<ExportDialog />);
+      mockExportingPlates = false;
+      expect(screen.getByRole('button', { name: 'Download anyway' })).toBeDisabled();
+    });
   });
 
   describe('the snow in the preview', () => {
@@ -321,8 +356,10 @@ describe('ExportDialog', () => {
         splitPieceMeshes: [],
       },
     });
+    mockMeshFault = true;
     render(<ExportDialog />);
 
+    expect(screen.queryByRole('button', { name: 'Download anyway' })).toBeNull();
     expect(screen.getByRole('button', { name: /download stl/i })).toBeDisabled();
     expect(screen.getByText('Apply or discard the preview first')).toBeInTheDocument();
     useDesignPreviewStore.setState({ session: null });
