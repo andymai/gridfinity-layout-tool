@@ -400,6 +400,8 @@ function startFixRound(config: FactoryConfig, taken: ReadonlySet<number>): numbe
       note(`#${pr.number} is not an open agent PR, so its fix round is dropped.`);
       continue;
     }
+    // A label that is still there gives no new event, and countRounds reads the events.
+    if (item.labels.includes(LABEL.fixing)) removeLabel(item.number, LABEL.fixing);
     swapLabel(pr.number, LABEL.fix, LABEL.fixing);
     try {
       startWorker(issue, pr);
@@ -836,6 +838,10 @@ type FixOutcome =
 const noResult = (what: string): string =>
   `${what} ended with status \`${process.env.WORK_RESULT ?? 'unknown'}\` and wrote no valid result.`;
 
+/** GitHub also cancels a job at its time limit, so a run that ended there does not start again either. */
+const mayRestart = (labels: readonly string[]): boolean =>
+  process.env.WORK_RESULT !== 'cancelled' && !labels.includes(RESTARTED);
+
 /** One request sets both labels, so no item goes back to its queue without the mark that stops the next one. */
 function startAgain(item: number, reason: string, from: string, to: string): void {
   addLabels(item, [to, RESTARTED]);
@@ -878,9 +884,12 @@ function publishFix(task: IssueDetail, pr: number, dir: string, config: FactoryC
   const target = fixTarget(task.number, pr);
   const notes = readIfExists(join(dir, 'pr-body.md'))?.trim() || null;
   const result = parseResult(readIfExists(join(dir, 'result.json')));
-  const held = task.state !== 'open' || task.labels.includes(LABEL.optOut);
-  const restarted = [...task.labels, ...target.labels].includes(RESTARTED);
-  if (result === null && !held && !restarted) {
+  const held =
+    task.state !== 'open' ||
+    task.labels.includes(LABEL.optOut) ||
+    target.labels.includes(LABEL.handoff) ||
+    !target.labels.includes(LABEL.fixing);
+  if (result === null && !held && mayRestart([...task.labels, ...target.labels])) {
     startAgain(pr, noResult('The fix round'), LABEL.fixing, LABEL.fix);
     return;
   }
@@ -938,7 +947,7 @@ async function publish(issue: number, dir: string, config: FactoryConfig): Promi
   let outcome: Outcome;
   if (result === null) {
     const reason = noResult('The worker job');
-    if (isEligibleForWork(detail, config) && !detail.labels.includes(RESTARTED)) {
+    if (isEligibleForWork(detail, config) && mayRestart(detail.labels)) {
       startAgain(issue, reason, LABEL.running, LABEL.queued);
       return;
     }

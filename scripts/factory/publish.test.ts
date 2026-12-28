@@ -18,7 +18,7 @@ interface Item {
 }
 
 /** Runs the publish step after a run that left no result, with a stand-in for gh that logs each write. */
-function publish(task: Item, pull: Item | null = null): string[] {
+function publish(task: Item, pull: Item | null = null, workResult = 'failure'): string[] {
   const pr = pull === null ? 0 : 9;
   const dir = mkdtempSync(join(tmpdir(), 'factory-publish-'));
   dirs.push(dir);
@@ -70,7 +70,7 @@ esac
         FACTORY_BRANCH: BRANCH,
         FACTORY_DIR: dir,
         FACTORY_PR: String(pr),
-        WORK_RESULT: 'failure',
+        WORK_RESULT: workResult,
       },
       encoding: 'utf8',
     }
@@ -102,6 +102,14 @@ describe('a run that ends without a result', () => {
     expect(calls).not.toContain('factory:queued');
   });
 
+  it('stops a task whose run a person cancelled', () => {
+    const calls = publish({ labels: ['factory:running'] }, null, 'cancelled').join('\n');
+    expect(calls).toContain('labels[]=factory:failed');
+    expect(calls).toContain('status `cancelled` and wrote no valid result');
+    expect(calls).not.toContain('factory:queued');
+    expect(calls).not.toContain('factory:restarted');
+  });
+
   it('starts a fix round again', () => {
     const [add, remove, comment] = publish(
       { labels: ['factory:pr-open'] },
@@ -113,13 +121,17 @@ describe('a run that ends without a result', () => {
   });
 
   it.each([
-    ['started again before', [], ['factory:restarted']],
-    ['has a task that started again before', ['factory:restarted'], []],
-    ['has a task that needs a design', ['needs-design'], []],
-  ])('hands a PR over when it %s', (_name, onTask, onPull) => {
+    ['started again before', [], ['factory:fixing', 'factory:restarted'], 'failure'],
+    ['has a task that started again before', ['factory:restarted'], ['factory:fixing'], 'failure'],
+    ['has a task that needs a design', ['needs-design'], ['factory:fixing'], 'failure'],
+    ['had its fix round cancelled', [], ['factory:fixing'], 'cancelled'],
+    ['is already with a person', [], ['factory:fixing', 'factory:handoff'], 'failure'],
+    ['lost its fixing label to a person', [], [], 'failure'],
+  ])('hands a PR over when it %s', (_name, onTask, onPull, workResult) => {
     const calls = publish(
       { labels: ['factory:pr-open', ...onTask] },
-      { labels: ['factory:fixing', ...onPull] }
+      { labels: onPull },
+      workResult
     ).join('\n');
     expect(calls).toContain('labels[]=factory:handoff');
     expect(calls).toContain('@andymai I am handing this PR to you');
