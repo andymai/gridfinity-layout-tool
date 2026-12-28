@@ -23,7 +23,9 @@ import type {
 
 const fetchMock = vi.fn();
 const enqueueMock = vi.hoisted(() => vi.fn(async (_input: unknown) => {}));
-const outboxEntries = vi.hoisted(() => ({ list: [] as Array<{ kind: string; id: string }> }));
+const outboxEntries = vi.hoisted(() => ({
+  list: [] as Array<{ kind: string; id: string; op?: string }>,
+}));
 
 vi.mock('./outbox', () => ({
   enqueueUnlessNewer: (input: unknown) => enqueueMock(input),
@@ -263,6 +265,79 @@ describe('diff: only-remote (live)', () => {
       modifiedAt: 5000,
       schemaVersion: 1,
     });
+  });
+});
+
+describe('a delete that waits in the outbox', () => {
+  afterEach(() => {
+    outboxEntries.list = [];
+    fetchMock.mockReset();
+  });
+
+  it.each(['layouts', 'folders'] as const)('does not pull the item back (%s)', async (kind) => {
+    outboxEntries.list = [{ kind, id: 'deleted-1', op: 'delete' }];
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        layouts: {},
+        designs: {},
+        [kind]: { 'deleted-1': { modifiedAt: 500, sizeBytes: 10 } },
+        indexUpdatedAt: 3,
+      })
+    );
+    fetchMock.mockResolvedValueOnce(
+      envelopeResponse(
+        { layout: {}, folder: { name: 'Study' }, modifiedAt: 500, schemaVersion: 2 },
+        { modifiedAt: 500, sizeBytes: 10 }
+      )
+    );
+
+    await pullNow(adapters);
+
+    expect(adapters[kind].applyRemote).not.toHaveBeenCalled();
+  });
+
+  it('still pulls an item whose waiting change is a put', async () => {
+    outboxEntries.list = [{ kind: 'layouts', id: 'lay-1', op: 'put' }];
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        layouts: { 'lay-1': { modifiedAt: 500, sizeBytes: 10 } },
+        designs: {},
+        indexUpdatedAt: 3,
+      })
+    );
+    fetchMock.mockResolvedValueOnce(
+      envelopeResponse(
+        { layout: {}, modifiedAt: 500, schemaVersion: 2 },
+        { modifiedAt: 500, sizeBytes: 10 }
+      )
+    );
+
+    await pullNow(adapters);
+
+    expect(layouts.applyRemote).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the full manifest on the next pull', async () => {
+    outboxEntries.list = [{ kind: 'layouts', id: 'deleted-1', op: 'delete' }];
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        layouts: { 'deleted-1': { modifiedAt: 500, sizeBytes: 10 } },
+        designs: {},
+        indexUpdatedAt: 3,
+      })
+    );
+    fetchMock.mockResolvedValueOnce(
+      envelopeResponse(
+        { layout: {}, modifiedAt: 500, schemaVersion: 2 },
+        { modifiedAt: 500, sizeBytes: 10 }
+      )
+    );
+    await pullNow(adapters);
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 304 }));
+    await pullNow(adapters);
+    const headers = (fetchMock.mock.calls.at(-1)?.[1] as RequestInit | undefined)?.headers;
+    expect(headers).not.toHaveProperty('If-Modified-Since', '3');
   });
 });
 
@@ -1406,7 +1481,9 @@ describe('a failure on this device', () => {
     });
 
     it('pulls nothing of a kind whose waiting changes cannot be read', async () => {
-      vi.mocked(outboxGetAll).mockRejectedValueOnce(new Error('outbox read failed'));
+      vi.mocked(outboxGetAll)
+        .mockResolvedValueOnce([])
+        .mockRejectedValueOnce(new Error('outbox read failed'));
 
       expectFailedPull(await pullNow(adapters), 'cutoutItems');
       expect(items.applyRemote).not.toHaveBeenCalled();
