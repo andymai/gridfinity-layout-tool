@@ -71,12 +71,14 @@ describe('DrawerShapeEditButton', () => {
     ]);
   });
 
-  it('opens the corner cuts dialog from the menu', () => {
+  it('opens the corner cuts dialog from the menu', async () => {
     render(<DrawerShapeEditButton />);
     openMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: 'drawerShape.corners.open' }));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: 'drawerShape.corners.title' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('dialog', { name: 'drawerShape.corners.title' })
+    ).toBeInTheDocument();
   });
 
   it('opens the pen dialog from the menu', async () => {

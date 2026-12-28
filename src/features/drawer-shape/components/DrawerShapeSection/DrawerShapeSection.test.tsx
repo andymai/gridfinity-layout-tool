@@ -52,10 +52,10 @@ describe('DrawerShapeSection', () => {
     expect(screen.getByRole('switch', { name: 'drawerShape.toggle' })).not.toBeChecked();
   });
 
-  it('opens the editor when toggling on', () => {
+  it('opens the editor when toggling on', async () => {
     render(<DrawerShapeSection />);
     fireEvent.click(screen.getByRole('switch', { name: 'drawerShape.toggle' }));
-    expect(screen.getByText('drawerShape.editor.title')).toBeInTheDocument();
+    expect(await screen.findByText('drawerShape.editor.title')).toBeInTheDocument();
   });
 
   it('offers corner cuts even with no outline drawn', () => {
@@ -89,11 +89,11 @@ describe('DrawerShapeSection', () => {
     }
   });
 
-  it('opens the corner cuts dialog from the menu', () => {
+  it('opens the corner cuts dialog from the menu', async () => {
     render(<DrawerShapeSection />);
     fireEvent.click(screen.getByRole('button', { name: 'drawerShape.actions' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'drawerShape.corners.open' }));
-    expect(screen.getByText('drawerShape.corners.title')).toBeInTheDocument();
+    expect(await screen.findByText('drawerShape.corners.title')).toBeInTheDocument();
   });
 
   it('opens the pen dialog from the menu', async () => {

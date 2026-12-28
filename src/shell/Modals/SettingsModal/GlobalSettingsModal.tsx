@@ -6,9 +6,7 @@ import { LoadingFallback } from '@/shared/components/LoadingFallback';
 import { DialogMountBoundary } from '@/shared/components/BackgroundMountBoundary';
 import type { SettingsTabId } from './types';
 
-const SettingsModal = lazyWithRetry(() =>
-  import('./SettingsModal').then(namedExport('SettingsModal'))
-);
+const SettingsModal = lazyWithRetry(() => import('./index').then(namedExport('SettingsModal')));
 
 /**
  * Global host for the app-wide settings modal. Mounted once at the app root so

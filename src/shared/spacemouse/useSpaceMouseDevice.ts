@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { SPACEMOUSE_SETTINGS_STORAGE_KEY } from './constants';
-import { startSpaceMouse, stopSpaceMouse } from './deviceManager';
 import { useSpaceMouseStore } from './settingsStore';
 
 /**
@@ -13,8 +12,21 @@ export function useSpaceMouseDevice(): void {
 
   useEffect(() => {
     if (!enabled) return;
-    startSpaceMouse();
-    return () => stopSpaceMouse();
+    let active = true;
+    let stop: (() => void) | undefined;
+    import('./deviceManager')
+      .then((device) => {
+        if (!active) return;
+        stop = device.stopSpaceMouse;
+        device.startSpaceMouse();
+      })
+      .catch(() => {
+        if (active) useSpaceMouseStore.getState().setConnection('error');
+      });
+    return () => {
+      active = false;
+      stop?.();
+    };
   }, [enabled]);
 
   // Another tab's change has to land here too: this tab would keep probing, and
