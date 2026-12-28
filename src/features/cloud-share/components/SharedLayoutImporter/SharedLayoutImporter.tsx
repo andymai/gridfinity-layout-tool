@@ -15,11 +15,14 @@ import {
 } from '@/core/storage';
 import type { LayoutImport, LinkProblem } from '@/core/storage';
 import { fetchShare } from '@/core/api/share';
-import { isOk, getUserMessage } from '@/core/result';
+import { isErr, isOk, getUserMessage } from '@/core/result';
+import { leaveOpenLayout } from '@/core/store/openLayoutSaves';
 import type { BinId, Layout, SharePermission, LayoutPreview } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useTranslation } from '@/i18n';
+import { queueCatchUp } from '@/shared/hooks/openLayoutCatchUp';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
+import { previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
 import { setLayoutURL } from '@/shared/utils/url';
 import { isOwnedShare } from '@/features/cloud-share/utils';
 
@@ -166,7 +169,7 @@ export function SharedLayoutImporter() {
       addToast(t('toast.sharedLayoutFailed', { error }), 'error');
     };
 
-    const open = (
+    const opener = (
       {
         layout,
         errors,
@@ -174,7 +177,7 @@ export function SharedLayoutImporter() {
         noLipBins,
       }: LayoutImport & { readonly noLipBins?: readonly BinId[] },
       source?: 'plan'
-    ): void => {
+    ): (() => void) | null => {
       if (errors.length > 0 || !layout) {
         // A plan link from a newer deploy: reload into the current bundle, which
         // reads the hash again. The recovery guard stops a reload loop.
@@ -185,38 +188,63 @@ export function SharedLayoutImporter() {
             .then((started) => {
               if (!started) fail(problem);
             });
-          return;
+          return null;
         }
         if (problem === undefined) fail('malformed', errors.at(0));
         else fail(problem);
-        return;
+        return null;
       }
-      loadLayoutPreview(
-        layout,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        source,
-        noLipBins
-      );
-      clearSharedLayoutFromURL();
+      return () => {
+        loadLayoutPreview(
+          layout,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          source,
+          noLipBins
+        );
+        clearSharedLayoutFromURL();
+      };
+    };
+
+    const openAfterSave = async (
+      imported: Parameters<typeof opener>[0],
+      source?: 'plan'
+    ): Promise<void> => {
+      const show = opener(imported, source);
+      if (show === null) return;
+      // Another preview can open and get edits while the save waits. It then stays open.
+      const leave = () =>
+        leaveOpenLayout(() => {
+          if (!previewEdited()) show();
+        });
+      const left = await withEditsDropped(async () => {
+        const first = await leave();
+        if (isOk(first) || first.error.code !== 'STORAGE_NEWER_COPY') return first;
+        // A move in another tab changes the entry only. The save goes through after a catch-up.
+        await queueCatchUp().catch(() => undefined);
+        return leave();
+      });
+      if (isErr(left)) {
+        addToast(t('toast.sharedLayoutFailed', { error: getUserMessage(left.error) }), 'error');
+      }
     };
 
     if (initialShareResult) {
-      open(initialShareResult);
+      opener(initialShareResult)?.();
       return;
     }
     if (planLink === null) {
       if (layoutLink === null) return;
       void import('@/core/storage/layoutLinkImport')
-        .then(async ({ importLayoutLink }) => open(await importLayoutLink(layoutLink)))
+        .then(async ({ importLayoutLink }) => openAfterSave(await importLayoutLink(layoutLink)))
         .catch(() => fail('not-loaded'));
       return;
     }
     void import('@/core/storage/planLinkImport')
-      .then(async ({ importPlanLink }) => open(await importPlanLink(planLink), 'plan'))
+      .then(async ({ importPlanLink }) => openAfterSave(await importPlanLink(planLink), 'plan'))
       .catch(() => fail('not-loaded'));
   }, [loadLayoutPreview, addToast, t]);
 
