@@ -387,6 +387,14 @@ describe('folders, when a tab with an older library saves', () => {
     expect(await loadLibraryAsync()).not.toHaveProperty('folders');
   });
 
+  it('keeps the name of its list when it saves over a list without one', async () => {
+    const { id, a } = await twoTabsOn('X');
+
+    expectOk(await saveLayoutWithMetadata(id, a.layout, { ...a.library, listId: 'named' }));
+
+    expect(await loadLibraryAsync()).toMatchObject({ listId: 'named' });
+  });
+
   it('gives back the error of a change that the stored list refuses, and writes nothing', async () => {
     const { study, library } = await twoTabsWithFolder();
     const inB = expectOk(deleteFolder(library, study));

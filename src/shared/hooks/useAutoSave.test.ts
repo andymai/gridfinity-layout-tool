@@ -920,10 +920,12 @@ describe('useAutoSave', () => {
         window.dispatchEvent(new Event('focus'));
       });
       await settle();
-      expect(save).toHaveBeenCalledTimes(2);
+      expect(save).toHaveBeenCalledTimes(3);
+      expect(save.mock.calls[1][0]).toBe(TEST_LAYOUT_ID);
+      expect(save.mock.calls[1][1]).toBe(layoutA);
 
       await advance(120_000);
-      for (const [id, layout] of save.mock.calls.slice(1)) {
+      for (const [id, layout] of save.mock.calls.slice(2)) {
         expect(id).toBe(idB);
         expect(layout).toBe(useLayoutStore.getState().layout);
         expect(layout.name).toBe('Layout B');

@@ -127,9 +127,11 @@ describe('a start that writes the library index and does not hear of the commit'
     for (const { id } of library.entries) saveLayoutSync(id, named(id));
     localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(library));
     loseNextCommit(LAYOUT_DB_NAME, LIBRARY_STORE);
+    const listId = 'aaaaaaaaaaaa';
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((zeros) => zeros);
 
     expect(await start()).toEqual({ listed: ['Kitchen', 'Garage'], opened: 'Kitchen' });
-    expect(await loadLibraryIndex()).toEqual(library);
+    expect(await loadLibraryIndex()).toEqual({ ...library, listId });
     expect(localStorage.getItem(LIBRARY_STORAGE_KEY)).toBeNull();
   });
 });

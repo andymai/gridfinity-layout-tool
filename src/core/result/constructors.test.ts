@@ -4,13 +4,10 @@ import {
   storageNotFound,
   storageCorrupted,
   storageUnavailable,
-  storageNetworkError,
   validationOutOfBounds,
   validationCollision,
   toPlacementError,
   validationInvalidLayer,
-  validationHeightExceeded,
-  validationBlockedZone,
   validationImportFailed,
   layoutLayerLimit,
   layoutCategoryLimit,
@@ -42,12 +39,9 @@ describe('error constructors', () => {
         storageNotFound('key'),
         storageCorrupted('key'),
         storageUnavailable('localStorage'),
-        storageNetworkError(),
         validationOutOfBounds('out_of_bounds'),
         validationCollision(),
         validationInvalidLayer('layer-1'),
-        validationHeightExceeded(10, 5),
-        validationBlockedZone(),
         validationImportFailed(['error']),
         layoutLayerLimit(10, 10),
         layoutCategoryLimit(20, 20),
@@ -99,12 +93,6 @@ describe('error constructors', () => {
   });
 
   describe('validation errors', () => {
-    it('validationHeightExceeded includes requested and max', () => {
-      const error = validationHeightExceeded(15, 12);
-      expect(error.requested).toBe(15);
-      expect(error.max).toBe(12);
-    });
-
     it('validationCollision includes colliding bin IDs', () => {
       const error = validationCollision(['bin-1', 'bin-2']);
       expect(error.collidingBinIds).toEqual(['bin-1', 'bin-2']);
