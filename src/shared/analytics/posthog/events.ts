@@ -18,6 +18,7 @@ import type { AskAiWay } from '@/shared/askAi/askAiEntry';
 import { isFirstSession } from './identity';
 import { UTM_KEYS, readCampaignParams } from './campaignParams';
 import { getPosthogInstance } from './init';
+import { queueOnceProperties } from './eventsPerson';
 import { trackEvent, getDeviceType } from './trackEvent';
 
 // Re-export so callers using the barrel keep working
@@ -43,7 +44,12 @@ export {
   type DrawerShapeAppliedProperties,
   type DrawerShapeEditor,
 } from './eventsCore';
-export { computeEngagementTier, updatePersonProperties, markFeatureUsed } from './eventsPerson';
+export {
+  attachPersonProperties,
+  computeEngagementTier,
+  updatePersonProperties,
+  markFeatureUsed,
+} from './eventsPerson';
 export {
   captureException,
   getLayoutContext,
@@ -79,12 +85,10 @@ export function captureUtmParameters(campaign = readCampaignParams()): void {
 
     if (Object.keys(params).length === 0) return;
 
-    const posthogInstance = getPosthogInstance();
-    if (!posthogInstance) return;
+    if (!getPosthogInstance()) return;
 
-    posthogInstance.setPersonProperties({}, params);
-
-    // Also fire a discrete event so UTMs appear in the event stream
+    // The event carries the once-only person properties.
+    queueOnceProperties(params);
     trackEvent('utm_captured', params);
 
     // Clean UTM params from URL to avoid double-counting on refresh
