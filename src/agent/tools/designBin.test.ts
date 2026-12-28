@@ -62,12 +62,12 @@ describe('runDesignBin', () => {
   });
 
   it('names the setting that a part of a design also needs, and then takes it', async () => {
-    const set = [{ path: 'textDefaults.offset', value: { x: 1 } }];
+    const set = [{ path: 'label.textStyle.offset', value: { x: 1 } }];
     const refused = await runDesignBin({ name: 'Case bin', set }, context);
     expect(refused.isError).toBe(true);
-    expect(refused.content).toContain('The design also needs textDefaults.offset.y.');
+    expect(refused.content).toContain('The design also needs label.textStyle.offset.y.');
 
-    const both = [{ path: 'textDefaults.offset', value: { x: 1, y: 0 } }];
+    const both = [{ path: 'label.textStyle.offset', value: { x: 1, y: 0 } }];
     const taken = await runDesignBin({ name: 'Case bin', set: both }, context);
     expect(taken.isError).toBe(false);
   });
