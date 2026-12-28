@@ -17,6 +17,9 @@ const RISK_PATHS: Readonly<Record<RiskArea, readonly RegExp[]>> = {
     /^api\/_lib\/mcp\/(account|proposal|scopeGate|version)[^/]*$/,
     /^src\/core\/(storage|sync)\//,
     /^src\/core\/cqrs\/(store\/|subscribers\/libraryPersistence\.ts$)/,
+    // Undo and a change of the drawer move bins, and a wrong move loses their places.
+    /^src\/core\/cqrs\/(undo|v2\/domain\/drawer)\//,
+    /^src\/shared\/utils\/(overhangTrim|stashedBins)\.ts$/,
     /^src\/core\/cqrs\/handlers\/restoreHandlers\.ts$/,
     /^src\/core\/store\/(layoutConflict|library|libraryWrites|openLayoutSaves|settings|settings\.normalize|sharedWithMe|snapshots|syncedSettings)\.ts$/,
     /^src\/core\/api\/share\.ts$/,
@@ -39,6 +42,7 @@ const RISK_PATHS: Readonly<Record<RiskArea, readonly RegExp[]>> = {
     /^src\/features\/ask-ai\/utils\/(chatHistory|deleteCalls|renameCalls)\.ts$/,
     /^src\/features\/bin-designer\/store\/(versionStore|slices\/persistenceSlice)\.ts$/,
     /^src\/features\/connect\/utils\//,
+    /^src\/features\/design-linking\/(domain|events|hooks|store)\//,
     /^src\/features\/labels\/store\/labelListStore\.ts$/,
     /^scripts\/(community-admin|sync-admin)\//,
     /^scripts\/(restore-supporter-messages|seed-supporters)\.ts$/,
@@ -54,6 +58,7 @@ const RISK_PATHS: Readonly<Record<RiskArea, readonly RegExp[]>> = {
     /^(\.mcp|\.oxlintrc|knip|release-please-config|vercel)\.json$/,
     /^(eslint|playwright|vitest)[\w.-]*\.config\.[jt]s$/,
     /^eslint-rules\//,
+    /^(\.npmrc|Dockerfile|pnpm-workspace\.yaml)$/,
   ],
 };
 
@@ -76,8 +81,9 @@ export const isDoc = (path: string): boolean =>
  */
 const WRITE_CALL =
   /\bmigrate[A-Z]\w*\(|\b(?:branch|clear|copy|create|delete|detach|duplicate|import|move|persist|put|queue|remove|rename|replace|restore|save|store|switch|update|wipe|write)(?:Active|New|Open|Pulled|Remote|Shared|Stored)?(?:ActiveLayout|AllAppData|Archive|Design|Folder|Layout|Library|SharedWithMe|Snapshot|Variant)\w*\(/;
-/** A script and not a version: CI runs most checks by the name of their script. */
-const PACKAGE_SCRIPT = /^[+-]\s*"[\w:-]+": "(?![\^~<>=*\d]|(?:workspace|npm|catalog|link|file):)/m;
+/** A script and not a version: CI runs most checks by the name of their script. Or a limit of size-limit. */
+const PACKAGE_CHECK =
+  /^[+-]\s*(?:"limit": |"[\w:-]+": "(?![\^~<>=*\d]|(?:workspace|npm|catalog|link|file):))/m;
 const COMMENT_LINE = /^[+ -]?\s*(?:\*|\/\/|\/\*)/;
 
 export interface ChangedFile {
@@ -91,8 +97,8 @@ const writesSavedData = ({ path, patch }: ChangedFile): boolean =>
   (patch === null ||
     patch.split('\n').some((line) => !COMMENT_LINE.test(line) && WRITE_CALL.test(line)));
 
-const changesScripts = ({ path, patch }: ChangedFile): boolean =>
-  path === 'package.json' && (patch === null || PACKAGE_SCRIPT.test(patch));
+const changesChecks = ({ path, patch }: ChangedFile): boolean =>
+  path === 'package.json' && (patch === null || PACKAGE_CHECK.test(patch));
 
 /** The areas that a change touches, with the files that put it there. Empty when it is not risky. */
 export function riskAreas(files: readonly ChangedFile[]): ReadonlyMap<RiskArea, readonly string[]> {
@@ -101,7 +107,7 @@ export function riskAreas(files: readonly ChangedFile[]): ReadonlyMap<RiskArea, 
     RISK_PATHS[area].some((r) => r.test(path));
   const hits: readonly [RiskArea, readonly ChangedFile[]][] = [
     ['savedData', code.filter((f) => listed('savedData', f.path) || writesSavedData(f))],
-    ['ci', code.filter((f) => listed('ci', f.path) || changesScripts(f))],
+    ['ci', code.filter((f) => listed('ci', f.path) || changesChecks(f))],
   ];
   return new Map(
     hits.flatMap(([area, found]) => (found.length === 0 ? [] : [[area, found.map((f) => f.path)]]))

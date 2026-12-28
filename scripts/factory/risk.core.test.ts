@@ -16,6 +16,9 @@ describe('riskAreas', () => {
     'src/shell/sync/useDeleteAccountFlow.tsx',
     'src/features/cloud-share/components/ShareButton/SharePopover.tsx',
     'src/features/bin-designer/storage/DesignerStorage.ts',
+    'src/features/design-linking/hooks/useKnifeRestPairing.ts',
+    'src/core/cqrs/undo/historyStore.ts',
+    'src/shared/utils/stashedBins.ts',
     'api/sync/[kind]/[id].ts',
     'api/share/[id].ts',
     'api/oauth/token.ts',
@@ -42,6 +45,8 @@ describe('riskAreas', () => {
     'api/.greptile/rules.md',
     'vitest.config.ts',
     'playwright.smoke.config.ts',
+    'pnpm-workspace.yaml',
+    'Dockerfile',
   ])('puts %s in CI and factory', (path) => {
     expect(areasOf(path)).toEqual(['ci']);
   });
@@ -56,6 +61,7 @@ describe('riskAreas', () => {
     '.github/ISSUE_TEMPLATE/agent_task.yml',
     'src/features/generation/worker/generators/binGenerator.ts',
     'src/features/grid-editor/components/Bin/Bin.tsx',
+    'src/features/design-linking/components/DesignsTray/DesignsTray.tsx',
     'src/i18n/locales/en.ts',
   ])('leaves %s out', (path) => {
     expect(areasOf(path)).toEqual([]);
@@ -85,7 +91,7 @@ describe('riskAreas', () => {
     expect(risky('@@ -1 +1 @@\n+// saveDesign(design) runs later')).toBe(false);
   });
 
-  it('takes package.json as a CI file when a script changes', () => {
+  it('takes package.json as a CI file when a script or a size limit changes', () => {
     const areas = (patch: string | null) => [
       ...riskAreas([{ path: 'package.json', patch }]).keys(),
     ];
@@ -93,6 +99,7 @@ describe('riskAreas', () => {
       areas('@@ -9 +9 @@\n-    "check:i18n": "tsx scripts/check.ts",\n+    "check:i18n": "true",')
     ).toEqual(['ci']);
     expect(areas(null)).toEqual(['ci']);
+    expect(areas('@@ -9 +9 @@\n-      "limit": "10 kB"\n+      "limit": "20 kB"')).toEqual(['ci']);
     expect(areas('@@ -9 +9 @@\n     "lint": "oxlint",\n+    "three": "^0.180.0",')).toEqual([]);
   });
 
