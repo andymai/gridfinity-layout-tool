@@ -1,0 +1,35 @@
+src/core/storage/ShareService.ts
+  s_9c6ed041e0e91b::t_1366d918e53ac3 19-25,339-346,349-352,357-375
+src/core/storage/designStorePort.ts
+  s_9c6ed041e0e91b::t_8b812ff6824302 60-64
+src/core/storage/layoutLinkImport.test.ts
+  s_9c6ed041e0e91b::t_fb25fa456f8b07 20
+src/core/storage/restoredDesigns.ts
+  s_9c6ed041e0e91b::t_585c0235358114 3,7-12,15,17-18,24-28,31-34,36-39,41
+src/features/bin-designer/storage/DesignerStorage.ts
+  s_9c6ed041e0e91b::t_b11c7b00a754be 199-212
+src/features/bin-designer/storage/designStoreAdapter.ts
+  s_9c6ed041e0e91b::t_95e6fcbdcbf341 38-43
+src/features/bin-designer/storage/sharedDesignReopen.test.ts
+  s_9c6ed041e0e91b::t_ebfb8431532730 1,13,19,94-151
+src/features/cloud-share/README.md
+  s_9c6ed041e0e91b::t_b91d593f64d795 62-64
+src/test/mocks/designStorePort.ts
+  s_9c6ed041e0e91b::t_cabe06e012d66f 2,27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c50101787d4946b30fd8decd5ec81168a37efcfb",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
