@@ -1,0 +1,23 @@
+scripts/factory/checkRun.ts
+  s_8bf48a4c137344::t_c7b67a73de9bab 1-55
+scripts/factory/riskState.test.ts
+  s_8bf48a4c137344::t_5df99294a0c3f2 1-134
+scripts/factory/riskState.ts
+  s_8bf48a4c137344::t_87e2fd23083c9d 1-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3463313b1e684ac061945ec2afff01b1e18d4fe7",
+  "prompts": {},
+  "sessions": {
+    "s_8bf48a4c137344": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73c23323-cb9c-47ef-9de2-fa9262ef105a",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
