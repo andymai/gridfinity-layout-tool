@@ -610,13 +610,20 @@ export function usePWAUpdate(): void {
     const abortController = new AbortController();
     const { signal } = abortController;
     let reloaded = false;
+    let isAsked = false;
+    let isApplied = false;
 
     // Apply the update now: persist UI state, then SKIP_WAITING + reload. Shared
     // by the silent path, the long-idle/hidden safety net, and the explicit
     // toast click — the click deliberately bypasses isSafeToReload(), since
     // clicking "Reload" is unambiguous intent that overrides the blocking checks.
-    const performReload = (isAsked = false): void => {
-      if (reloaded || signal.aborted) return;
+    const performReload = (isClick = false): void => {
+      if (signal.aborted) return;
+      isAsked ||= isClick;
+      if (reloaded) {
+        if (isClick && isApplied) reloadOnce();
+        return;
+      }
       reloaded = true;
 
       try {
@@ -639,6 +646,7 @@ export function usePWAUpdate(): void {
       const nextWorker = registrationRef.current?.waiting ?? foundWorkerRef.current;
       if (!nextWorker) return;
       onceApplied(nextWorker, registrationRef.current, () => {
+        isApplied = true;
         if (isAsked) {
           reloadOnce();
           return;

@@ -775,6 +775,35 @@ describe('usePWAUpdate', () => {
         expect(reload).toHaveBeenCalledTimes(1);
       });
 
+      it.each(['before', 'after'])(
+        'reloads at once when the person clicks Reload %s the late start of the new worker',
+        async (moment: string) => {
+          const setState = setWaiting('installed');
+          mockNeedRefresh = true;
+          setActiveInteraction();
+          renderHook(() => usePWAUpdate());
+          act(() => mockOnRegisteredSW?.('/sw.js', mockRegistration));
+          await advancePastSilentWindow();
+          useInteractionStore.setState({ interaction: null });
+          act(() => timerUtils.advanceTime(IDLE_CHECK_INTERVAL_MS));
+          act(() => timerUtils.advanceTime(LONG_IDLE_MS));
+          await settle();
+          expect(mockUpdateServiceWorker).toHaveBeenCalledTimes(1);
+
+          setActiveInteraction();
+          const click = () => act(() => usePWAUpdateStore.getState().applyUpdate?.());
+          if (moment === 'before') click();
+          act(() => setState('activated'));
+          await settle();
+          if (moment === 'after') {
+            expect(reload).not.toHaveBeenCalled();
+            click();
+            await settle();
+          }
+          expect(reload).toHaveBeenCalledTimes(1);
+        }
+      );
+
       it('stores an edit that the autosave did not write yet before it reloads', async () => {
         const setState = setWaiting('installed');
         await applyWhenIdle();
