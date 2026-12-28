@@ -482,6 +482,9 @@ export function useBinInspector(): UseBinInspectorReturn {
     (size: { width: number; depth: number; height: number }): boolean => {
       if (!bin || isBinLocked(bin)) return false;
       const rect = resolveSuggestedRect(size);
+      const clamped =
+        rect.width !== size.width || rect.depth !== size.depth || rect.height !== size.height;
+      if (clamped) return false;
       return canPlaceBin(
         { x: bin.x, y: bin.y, linkedDesignId: bin.linkedDesignId, ...rect },
         bin.layerId,

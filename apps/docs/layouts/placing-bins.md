@@ -109,6 +109,7 @@ The line shows about a second after you stop typing, and only when all of these 
 - That size is different from the current size.
 - That size fits where the bin is. If you make room for it, the line shows.
 - The size of the bin is not locked.
+- The bin is on the grid, not in the stash.
 
 Click <Ui k="inspector.sizeSuggestionDismiss" /> (the X) to hide the line for that label.
 
