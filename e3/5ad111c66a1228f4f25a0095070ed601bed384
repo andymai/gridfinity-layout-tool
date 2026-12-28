@@ -1,0 +1,67 @@
+src/agent/tools/designBin.test.ts
+  s_754d3c5741c8fa::t_2058e2dd1e61d1 357
+src/features/bin-designer/README.md
+  s_754d3c5741c8fa::t_741d742e8eaec7 160
+src/features/bin-designer/constants/__snapshots__/paramMigration.test.ts.snap
+  s_754d3c5741c8fa::t_591cf5a5115832 50-51
+src/features/bin-designer/constants/paramMigration.ts
+  s_754d3c5741c8fa::t_c6b9492efa929b 636
+src/features/bin-designer/domain.test.ts
+  s_754d3c5741c8fa::t_befc9dc02ee509 9-15,26-40
+src/features/bin-designer/domain.ts
+  s_754d3c5741c8fa::t_e2e008f6e52fe6 30,563-569
+src/features/bin-designer/hooks/useDesignerInit.test.ts
+  s_754d3c5741c8fa::t_ab5aebf566ba56 11-12,84-112
+src/features/bin-designer/hooks/useDesignerInit.ts
+  s_754d3c5741c8fa::t_a51d7857b0698d 35,47-56,164-165,169
+src/features/bin-designer/utils/communityToDesign.test.ts
+  s_754d3c5741c8fa::t_f730f48b573685 26,109,117-124
+src/features/bin-designer/utils/communityToDesign.ts
+  s_754d3c5741c8fa::t_8b933420b4531c 42-43,54
+src/features/bin-designer/utils/completeParts.test.ts
+  s_754d3c5741c8fa::t_e2b24b37c22663 1-82
+src/features/bin-designer/utils/completeParts.ts
+  s_754d3c5741c8fa::t_cd9a340325e787 11,16-21,26,33-36,38-42,44-52,55-57,59-80
+src/features/bin-designer/utils/designRules.ts
+  s_754d3c5741c8fa::t_482b3df38e3644 76-81,398
+src/features/bin-designer/utils/storableParams.test.ts
+  s_1c7c1647a75cf4::t_4f4c87f57b2d02 11
+src/features/bin-designer/utils/storableParams.ts
+  s_1c7c1647a75cf4::t_ad6a071b39c0dd 5,111,157-158,160-166,178,184-188
+src/features/bin-designer/utils/thumbnailRegenerator.test.ts
+  s_1c7c1647a75cf4::t_9476fc0d097ec2 141-149
+src/features/bin-designer/utils/thumbnailRegenerator.ts
+  s_1c7c1647a75cf4::t_3d91db81949aba 18,71,74-75
+src/shared/hooks/useLabelPlateCounts.test.ts
+  s_1c7c1647a75cf4::t_775c75f32cfe93 43-44,99
+src/shared/hooks/useLinkedDesignMeshes.test.ts
+  s_1c7c1647a75cf4::t_8325b8cfa2be7a 582-596
+src/shared/hooks/useLinkedDesignMeshes.ts
+  s_1c7c1647a75cf4::t_01c4c8ce4a0e10 38,277-282,362,422
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_754d3c5741c8fa::t_0b1e3de3af2869 95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e35ad111c66a1228f4f25a0095070ed601bed384",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_754d3c5741c8fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1932eb96-e368-4609-b0cf-d87aae744bb2",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
