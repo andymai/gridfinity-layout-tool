@@ -2067,4 +2067,60 @@ describe('push: the account of the page', () => {
     expect(events).toEqual([]);
     expect(refresh).toHaveBeenCalled();
   });
+
+  it('shows the upload as waiting after a refusal', async () => {
+    fetchMock.mockResolvedValueOnce(mismatch());
+    engine.start(adapters);
+
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    await flush();
+
+    expect(useSyncStatusStore.getState().state).toBe('offline');
+  });
+
+  it('asks who is signed in once for the refusals that come together', async () => {
+    refresh.mockImplementation(() => new Promise<void>((r) => setTimeout(r, 50)));
+    fetchMock.mockImplementation(async () => mismatch());
+    engine.start(adapters);
+
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-2', modifiedAt: 1000 });
+    layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-3', modifiedAt: 1000 });
+    await flush();
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('names the account that the engine began with after the store names another', async () => {
+    engine.start(adapters);
+    useSessionStore.setState({
+      user: { userId: 'user-b', email: 'b@example.com', provider: 'google' },
+    });
+
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    await flush();
+
+    const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
+    expect(accountOf(put?.[1])).toBe('user-a');
+  });
+
+  it('names the account that a change was made for when the engine of another account sends it', async () => {
+    fetchMock.mockResolvedValueOnce(mismatch());
+    engine.start(adapters);
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    await flush();
+    await engine.stop();
+
+    useSessionStore.setState({
+      user: { userId: 'user-b', email: 'b@example.com', provider: 'google' },
+    });
+    await outboxReschedule('layouts', 'lay-1', 0);
+    fetchMock.mockClear();
+    engine.start(adapters);
+    await flush();
+
+    const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
+    expect(accountOf(put?.[1])).toBe('user-a');
+  });
 });

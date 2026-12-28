@@ -79,7 +79,8 @@ interface EngineState {
   localBatch: LocalChange[];
   unstored: UnstoredSaves;
   otherTabs: OtherTabs;
-  account: string | null;
+  account: string | undefined;
+  askingForAccount: Promise<void> | null;
 }
 
 let state: EngineState | null = null;
@@ -112,7 +113,8 @@ export function listen(adapters: SyncAdapters): void {
       () => drainAndTell(s),
       (error) => reportUncaught('outbox', error)
     ),
-    account: useSessionStore.getState().user?.userId ?? null,
+    account: useSessionStore.getState().user?.userId,
+    askingForAccount: null,
   };
   state = s;
 
@@ -196,7 +198,7 @@ export async function getPendingEntries(): Promise<OutboxEntry[]> {
 
 function queueLocalChange(s: EngineState, kind: SyncKind, change: AdapterChange): void {
   if (s.stopping) return;
-  s.localBatch.push({ kind, change });
+  s.localBatch.push({ kind, change, ...(s.account === undefined ? {} : { account: s.account }) });
   if (s.localBatch.length > 1) return;
   queueMicrotask(() => {
     const batch = s.localBatch.splice(0);
@@ -457,7 +459,8 @@ async function request(
   init: RequestInit
 ): Promise<Response | null> {
   const headers = new Headers(init.headers);
-  if (s.account !== null) headers.set(SYNC_ACCOUNT_HEADER, s.account);
+  const account = entry.account ?? s.account;
+  if (account !== undefined) headers.set(SYNC_ACCOUNT_HEADER, account);
   const res = await apiFetch(`/api/sync/${entry.kind}/${entry.id}`, { ...init, headers });
   if (await isForOtherAccount(res)) {
     if (!stopped(s)) await waitForAccount(entry, s);
@@ -480,7 +483,15 @@ async function isForOtherAccount(res: Response): Promise<boolean> {
 async function waitForAccount(entry: OutboxEntry, s: EngineState): Promise<void> {
   await retryUnspent(entry, s);
   if (stopped(s)) return;
-  void useSessionStore.getState().refresh();
+  useSyncStatusStore.getState().reportOffline('Another account is signed in');
+  if (s.askingForAccount !== null) return;
+  s.askingForAccount = useSessionStore
+    .getState()
+    .refresh()
+    .catch(() => undefined)
+    .finally(() => {
+      s.askingForAccount = null;
+    });
 }
 
 /** Read through a call: an await can flip it, which narrowing cannot see. */

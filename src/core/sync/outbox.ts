@@ -47,6 +47,7 @@ export interface OutboxEntry {
   nextAttemptAt: number;
   /** When the entry was first added (for telemetry / debugging). */
   enqueuedAt: number;
+  account?: string;
 }
 
 const BASE_DELAY_MS = 1_000;
@@ -100,6 +101,7 @@ export interface EnqueueInput {
   id: string;
   modifiedAt: number;
   op: 'put' | 'delete';
+  account?: string;
 }
 
 export async function enqueue(input: EnqueueInput): Promise<void> {
@@ -149,6 +151,7 @@ export function newEntry(input: EnqueueInput, now: number): OutboxEntry {
     attempts: 0,
     nextAttemptAt: now,
     enqueuedAt: now,
+    ...(input.account === undefined ? {} : { account: input.account }),
   };
 }
 
