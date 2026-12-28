@@ -1,0 +1,29 @@
+src/features/generation/bridge/GenerationBridge.ts
+  s_8fd8980d8a6e43::t_f67c39d347fd2c 67,247,286,308-315,317-321,323-324,326-332
+src/features/generation/worker/generation.worker.test.ts
+  s_8fd8980d8a6e43::t_ceb35bf2589ba8 23
+  s_8fd8980d8a6e43::t_858ab4002a9d8c 128-131,149-150
+  s_8fd8980d8a6e43::t_4f6d908bf9820a 151-152
+src/features/generation/bridge/workerTurn.ts
+  s_8fd8980d8a6e43::t_f67c39d347fd2c 1-59
+src/features/generation/worker/generation.worker.ts
+  s_8fd8980d8a6e43::t_f67c39d347fd2c 102-103
+src/features/generation/bridge/GenerationBridge.test.ts
+  s_8fd8980d8a6e43::t_858ab4002a9d8c 283-378
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ac00f26c6cc460a5044235803d77d4eda6daa303",
+  "prompts": {},
+  "sessions": {
+    "s_8fd8980d8a6e43": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcf05384-00cb-43a2-a0d9-d73cd6f5c366",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
