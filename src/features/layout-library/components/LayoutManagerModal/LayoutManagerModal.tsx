@@ -199,6 +199,7 @@ function LayoutManagerModalContent({
         announceToScreenReader(t('layouts.announce.imported', { name: layout.name }));
         onClose();
       }
+      return isOk(result);
     },
     [importLayoutFromJSON, switchLayout, announceToScreenReader, onClose, t]
   );

@@ -25,7 +25,7 @@ vi.mock('@/core/storage', () => ({
 }));
 
 describe('ImportView', () => {
-  const mockOnImport = vi.fn();
+  const mockOnImport = vi.fn(async (_layout: Layout) => true);
   const mockOnCancel = vi.fn();
 
   const validLayout: Layout = {
@@ -430,6 +430,13 @@ describe('ImportView', () => {
           '1 design could not be imported: Tray'
         )
       );
+
+      useToastStore.setState({ toasts: [] });
+      mockOnImport.mockResolvedValueOnce(false);
+      fireEvent.click(screen.getByText('Import layout'));
+      await waitFor(() => expect(mockOnImport).toHaveBeenCalledTimes(2));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(useToastStore.getState().toasts).toEqual([]);
       resetDesignStorePort();
     });
 

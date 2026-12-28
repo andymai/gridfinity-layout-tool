@@ -15,7 +15,8 @@ import { namesLeftOut, sayDesignsLeftOut } from '@/shared/utils/designsLeftOut';
 import { leavingPreview } from '@/shared/utils/previewEdits';
 
 interface ImportViewProps {
-  onImport: (layout: Layout) => void | Promise<void>;
+  /** Resolves to whether the layout is in the library now. */
+  onImport: (layout: Layout) => Promise<boolean>;
   onImportArchive?: (archive: LayoutArchive) => void;
   onCancel: () => void;
 }
@@ -178,7 +179,7 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
       const stored = new Map<string, DesignId>();
       const { layout } = await restoreEmbeddedDesigns(jsonText, validLayout, stored);
 
-      await onImport(layout);
+      if (!(await onImport(layout))) return;
       sayDesignsLeftOut(namesLeftOut(preview?.linkedDesigns, new Set(stored.keys())), t);
     }, undefined);
   }, [validLayout, preview, jsonText, onImport, t]);
