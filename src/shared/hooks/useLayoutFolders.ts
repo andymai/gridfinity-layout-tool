@@ -85,6 +85,9 @@ export function useLayoutFolders() {
           library.entries.find((entry) => entry.id === activeLayoutId)?.modifiedAt;
         const run: { applied?: Applied<T> } = {};
         const saved = await changeStoredLibrary(previous, (current) => {
+          const first = run.applied && pick(run.applied.value);
+          // The connection can be lost after the commit, and the write then runs again.
+          if (first && JSON.stringify(current) === JSON.stringify(first)) return ok(first);
           run.applied = undefined;
           const changed = change(current);
           if (isErr(changed)) return changed;
@@ -162,7 +165,10 @@ export function useLayoutFolders() {
     (id: string) => {
       const now = Date.now();
       return commit(
-        (library) => deleteFolderIn(library, id, now),
+        (library) =>
+          folderById(library, id)
+            ? deleteFolderIn(library, id, now)
+            : ok({ library, movedLayoutIds: [] }),
         (v) => v.library
       );
     },

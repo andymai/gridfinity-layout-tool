@@ -137,12 +137,87 @@ describe('useLayoutFolders, when another tab stored something that this tab has 
     expect(stored?.folderId).toBe('study');
   });
 
-  it('gives a new folder one ID, and adds it once when the write runs again', async () => {
+  /** What the app does when the connection is lost after the commit. */
+  const runNextWriteTwice = (between?: () => Promise<unknown>): void => {
     const update = indexedDb.updateLibraryIndex;
     vi.spyOn(indexedDb, 'updateLibraryIndex').mockImplementationOnce(async (next) => {
       await update(next);
+      await between?.();
       return update(next);
     });
+  };
+
+  it.each(operations)(
+    'shows what it stored when the write runs again and it %s',
+    async (_, run) => {
+      runNextWriteTwice();
+      const { result } = renderHook(() => useLayoutFolders());
+
+      await act(async () => {
+        expect(await run(result.current, { open })).not.toBeNull();
+      });
+
+      const stored = await loadLibraryAsync();
+      const shown = useLibraryStore.getState().library;
+      expect(useToastStore.getState().toasts).toEqual([]);
+      expect(shown.folders).toEqual(stored?.folders);
+      expect(shown.entries).toEqual(stored?.entries);
+    }
+  );
+
+  it.each([
+    ['at once', undefined],
+    ['after a save of another tab', () => createLayoutEntry(named('New'), read)],
+  ])('deletes a folder, with no message, when the write runs again %s', async (_, between) => {
+    runNextWriteTwice(between);
+    const { result } = renderHook(() => useLayoutFolders());
+
+    await act(async () => {
+      expect(await result.current.deleteFolder('study')).not.toBeNull();
+    });
+
+    expect((await loadLibraryAsync())?.folders).toEqual([]);
+    expect(result.current.folders).toEqual([]);
+    expect(useToastStore.getState().toasts).toEqual([]);
+  });
+
+  it('deletes a folder, with no message, when another tab deleted it first', async () => {
+    const stored = await loadLibraryAsync();
+    if (!stored) throw new Error('the seed is not stored');
+    await indexedDb.updateLibraryIndex(() => ({ ...stored, folders: [] }));
+    const { result } = renderHook(() => useLayoutFolders());
+
+    await act(async () => {
+      expect(await result.current.deleteFolder('study')).not.toBeNull();
+    });
+
+    expect(result.current.folders).toEqual([]);
+    expect(useToastStore.getState().toasts).toEqual([]);
+  });
+
+  it.each([
+    ['moves the open layout out of a folder', (f: Folders) => f.moveLayout(open, null)],
+    ['deletes the folder of the open layout', (f: Folders) => f.deleteFolder('study')],
+  ])(
+    'takes the next save of the open layout when the write runs again and it %s',
+    async (_, run) => {
+      const { result } = renderHook(() => useLayoutFolders());
+      await act(async () => {
+        await result.current.moveLayout(open, 'study');
+      });
+      runNextWriteTwice();
+
+      await act(async () => {
+        expect(await run(result.current)).not.toBeNull();
+      });
+      layoutCommands.setName('Edited here');
+
+      expectOk(await saveOpenLayout());
+    }
+  );
+
+  it('gives a new folder one ID, and adds it once when the write runs again', async () => {
+    runNextWriteTwice();
     const { result } = renderHook(() => useLayoutFolders());
 
     let created: Awaited<ReturnType<Folders['createFolder']>> = null;
