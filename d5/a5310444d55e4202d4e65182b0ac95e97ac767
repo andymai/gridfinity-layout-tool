@@ -1,99 +1,99 @@
 api/_lib/docsAsk/prompt.test.ts
-  s_16e4c3aefa66e5::t_b652e8e146d5aa 116-120
+  s_16e4c3aefa66e5::t_d0bde30fd9daac 116-120
 api/_lib/docsAsk/prompt.ts
-  s_16e4c3aefa66e5::t_042b6fa5d5d428 125-148,153-155
+  s_16e4c3aefa66e5::t_d643f8bcb0f600 125-148,153-155
 apps/docs/introduction/your-data.md
-  s_16e4c3aefa66e5::t_fdb70405135b02 170,180
+  s_16e4c3aefa66e5::t_e7cb2f30cbec49 170,180
 src/agent/contract/baseplateScreen.test.ts
-  s_8b91d2dc8d6915::t_048cb097cd5183 1-111
+  s_8b91d2dc8d6915::t_a4440f1db14b5a 1-111
 src/agent/contract/baseplateScreen.ts
-  s_37d1e98be2413d::t_f81608451a78e7 1-56
+  s_37d1e98be2413d::t_39f9b2dc6ed651 1-56
 src/agent/contract/checks.ts
-  s_aa4b7d0016c241::t_669b465f995714 26-30,126-143,177-188,246-247
+  s_aa4b7d0016c241::t_4768baee9fe4ef 26-30,126-143,177-188,246-247
 src/agent/contract/designReader.ts
-  s_19c1e8547e0d4e::t_9d697664938403 12,249-250,420
+  s_19c1e8547e0d4e::t_3b78978083a542 12,249-250,420
 src/agent/reader/designs.test.ts
-  s_0cdb0d9d5c1db8::t_73e4cc0fc25328 1,450-498
+  s_0cdb0d9d5c1db8::t_cb827d1213be7d 1,450-498
 src/agent/reader/designs.ts
-  s_5dc26f4f007d08::t_41b7569021995f 12,69-70,75-76,83-87
+  s_5dc26f4f007d08::t_bba3b12553b110 12,69-70,75-76,83-87
 src/features/ask-ai/adapter.ts
-  s_aa4b7d0016c241::t_1dbff59627fcc4 10,19-20,69-70
+  s_aa4b7d0016c241::t_746764206756a4 10,19-20,69-70
 src/features/ask-ai/hooks/useAskAiChat.ts
-  s_16e4c3aefa66e5::t_043f11a0c3b1b9 80-81
+  s_16e4c3aefa66e5::t_d42d398977a26e 80-81
 src/features/ask-ai/utils/baseplateCalls.test.ts
-  s_16e4c3aefa66e5::t_3f9cba3e389256 65-70,77-82,205-210,354-365
+  s_16e4c3aefa66e5::t_f225ac46cb5ff4 65-70,77-82,205-210,354-365
 src/features/ask-ai/utils/baseplateCalls.ts
-  s_16e4c3aefa66e5::t_fb216276049a2d 48,133-137
+  s_16e4c3aefa66e5::t_c0777f4a589674 48,133-137
 src/features/ask-ai/utils/browserCalls.test.ts
-  s_aa4b7d0016c241::t_49335e9c1134a9 507-520
+  s_aa4b7d0016c241::t_8b7df988753fc2 507-520
 src/features/ask-ai/utils/browserCalls.ts
-  s_16e4c3aefa66e5::t_a936095ade2cb0 48,118-121,145,327-328,380,402-403,449-450
+  s_16e4c3aefa66e5::t_b4ce5ea84529b2 48,118-121,145,327-328,380,402-403,449-450
 src/features/ask-ai/utils/findingRows.ts
-  s_37d1e98be2413d::t_642f513ae8aa5f 18-22
+  s_37d1e98be2413d::t_7d0de8f19010fb 18-22
 src/features/baseplate/components/BaseplatePanel/BaseSection.tsx
-  s_16e4c3aefa66e5::t_22467adf426e1b 62,64-67,216-224,350-354,647
+  s_16e4c3aefa66e5::t_37980fed9ab981 62,64-67,216-224,350-354,647
 src/features/baseplate/components/BaseplatePanel/DimensionsSection.tsx
-  s_16e4c3aefa66e5::t_7b6da09480b1de 36,142-149
+  s_16e4c3aefa66e5::t_67690f4a08b177 36,142-149
 src/features/baseplate/components/BaseplatePanel/panelState.ts
-  s_16e4c3aefa66e5::t_2d6ff26d46af6c 23,235-242,246
+  s_16e4c3aefa66e5::t_ce571fdd6c4e88 23,235-242,246
 src/features/baseplate/hooks/useBaseplateGeneration.ts
-  s_0cdb0d9d5c1db8::t_90b201eebda8b7 448
+  s_0cdb0d9d5c1db8::t_0b8eda6bae79ff 448
 src/features/baseplate/hooks/useStackPrintStatus.ts
-  s_37d1e98be2413d::t_df1e573fb2b307 14-15,26-37,42-53,56-59,61-65
+  s_37d1e98be2413d::t_d2347a59b40934 14-15,26-37,42-53,56-59,61-65
 src/features/baseplate/store/baseplatePageStore.test.ts
-  s_0cdb0d9d5c1db8::t_8f6235485b6bfa 17,77-90
+  s_0cdb0d9d5c1db8::t_b3516f1f6f3b70 17,77-90
 src/features/baseplate/store/baseplatePageStore.ts
-  s_16e4c3aefa66e5::t_a9f767439cdaf8 140-145,149-150,213,220,233-239
+  s_16e4c3aefa66e5::t_4db2fc51aba499 140-145,149-150,213,220,233-239
 src/features/baseplate/utils/plateWarnings.test.ts
-  s_37d1e98be2413d::t_ac6385aae569da 1-122
+  s_37d1e98be2413d::t_d273bf7c24d871 1-122
 src/features/baseplate/utils/plateWarnings.ts
-  s_b065107671e0fb::t_c32b65f4ae7925 1-235
+  s_b065107671e0fb::t_9c621744b70629 1-235
 src/i18n/locales/cs.json
-  s_bcf8548eff3923::t_852ce9cdcf08ca 6516-6520
+  s_bcf8548eff3923::t_fc3a338beee3ec 6516-6520
 src/i18n/locales/de.json
-  s_bcf8548eff3923::t_67360313dc2982 6345-6349
+  s_bcf8548eff3923::t_85b153925addcd 6345-6349
 src/i18n/locales/en.ts
-  s_bcf8548eff3923::t_5295fedd473c10 7748-7752
+  s_bcf8548eff3923::t_fe916342700b96 7748-7752
 src/i18n/locales/es.json
-  s_bcf8548eff3923::t_03efd156a0b1cf 6345-6349
+  s_bcf8548eff3923::t_9f5597191a6cf0 6345-6349
 src/i18n/locales/fr.json
-  s_bcf8548eff3923::t_4224211b5498fd 6345-6349
+  s_bcf8548eff3923::t_d94f28789658bf 6345-6349
 src/i18n/locales/it.json
-  s_bcf8548eff3923::t_f21e3e8a3b5d53 6345-6349
+  s_bcf8548eff3923::t_093853d97b5122 6345-6349
 src/i18n/locales/ja.json
-  s_bcf8548eff3923::t_d4dbaadc85c492 6176-6180
+  s_bcf8548eff3923::t_770733c5628ceb 6176-6180
 src/i18n/locales/ka.json
-  s_bcf8548eff3923::t_b6606b161fc92a 6345-6349
+  s_bcf8548eff3923::t_a16d1227fbdee0 6345-6349
 src/i18n/locales/ko.json
-  s_bcf8548eff3923::t_97087059e76c4b 6176-6180
+  s_bcf8548eff3923::t_98424b6c205fed 6176-6180
 src/i18n/locales/nb.json
-  s_bcf8548eff3923::t_e4a46874181d2a 6345-6349
+  s_bcf8548eff3923::t_42bf18883c6026 6345-6349
 src/i18n/locales/nl.json
-  s_bcf8548eff3923::t_b0f60d57958026 6345-6349
+  s_bcf8548eff3923::t_a7341d9192df40 6345-6349
 src/i18n/locales/pl.json
-  s_bcf8548eff3923::t_c331e483ae7f76 6683-6687
+  s_bcf8548eff3923::t_0d3ab7620e2ab5 6683-6687
 src/i18n/locales/pt-BR.json
-  s_bcf8548eff3923::t_b61d1dad53f494 6345-6349
+  s_bcf8548eff3923::t_7a9d46ab02f54f 6345-6349
 src/i18n/locales/sv.json
-  s_bcf8548eff3923::t_e78defb2bb303e 6345-6349
+  s_bcf8548eff3923::t_ce20bf03de8566 6345-6349
 src/i18n/locales/uk.json
-  s_bcf8548eff3923::t_13382c8746ea48 6683-6687
+  s_bcf8548eff3923::t_0add3b6c7a2456 6683-6687
 src/i18n/locales/zh-CN.json
-  s_bcf8548eff3923::t_91770a9bcbace1 6176-6180
+  s_bcf8548eff3923::t_03edcfec7c365e 6176-6180
 src/shell/AskAi/adapters/baseplateAdapter.test.ts
-  s_16e4c3aefa66e5::t_3dad3a06ba0807 3,37,40,197-278
+  s_16e4c3aefa66e5::t_53aa298978c1f7 3,37,40,197-278
 src/shell/AskAi/adapters/baseplateAdapter.ts
-  s_16e4c3aefa66e5::t_8ff73f354855da 25-27,36-38,42-43,45,51-52,59,66-70,93-102,106-118,138-139,150,152-155
+  s_16e4c3aefa66e5::t_647490aaf22f2d 25-27,36-38,42-43,45,51-52,59,66-70,93-102,106-118,138-139,150,152-155
 src/shell/AskAi/adapters/baseplateScreen.test.ts
-  s_37d1e98be2413d::t_00e89feee42a34 1-144
+  s_37d1e98be2413d::t_2fe385839fcc5d 1-144
 src/shell/AskAi/adapters/baseplateScreen.ts
-  s_37d1e98be2413d::t_c595faccefef49 1-97
+  s_37d1e98be2413d::t_f61a1ac8165b93 1-97
 src/shell/AskAi/adapters/lazyAdapter.test.ts
-  s_aa4b7d0016c241::t_9ad1bd688f5436 59-71
+  s_aa4b7d0016c241::t_e2ab79c13c37f7 59-71
 src/shell/AskAi/adapters/lazyAdapter.ts
-  s_aa4b7d0016c241::t_606a5f0580644b 39
+  s_aa4b7d0016c241::t_f6798dff6c9262 39
 api/_lib/mcp/__snapshots__/server.test.ts.snap
-  s_0cdb0d9d5c1db8::t_a5b026420e3038 1214-1218,2387-2391,3325-3329
+  s_0cdb0d9d5c1db8::t_34aed2bf6fb322 1214-1218,2387-2391,3325-3329
 ---
 {
   "schema_version": "authorship/3.0.0",
