@@ -1,0 +1,21 @@
+scripts/factory/factory.ts
+  s_9c6ed041e0e91b::t_38b7251343807a 857-858,898,922-925
+scripts/factory/publish.test.ts
+  s_9c6ed041e0e91b::t_4c45cf85d16bc7 23-24,53-55,104-107,206-217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b5c7f7a4a6524d367c43611f812a03d4c5a1883f",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
