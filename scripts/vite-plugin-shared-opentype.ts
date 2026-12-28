@@ -13,16 +13,21 @@ type Target = string | string[] | undefined;
 
 const files = new Map<string, SharedFile>();
 
-function sharedFile(target: Target): SharedFile {
-  const key = JSON.stringify(target ?? null);
+function libraryPath(): string {
+  const require = createRequire(import.meta.url);
+  return join(dirname(require.resolve('opentype.js/package.json')), 'dist/opentype.module.js');
+}
+
+function sharedFile(path: string, target: Target): SharedFile {
+  const source = readFileSync(path, 'utf-8');
+  const key = JSON.stringify([
+    path,
+    target ?? null,
+    createHash('sha256').update(source).digest('hex'),
+  ]);
   const cached = files.get(key);
   if (cached) return cached;
-  const require = createRequire(import.meta.url);
-  const path = join(
-    dirname(require.resolve('opentype.js/package.json')),
-    'dist/opentype.module.js'
-  );
-  const { code, errors } = minifySync(path, readFileSync(path, 'utf-8'), {
+  const { code, errors } = minifySync(path, source, {
     compress: target === undefined ? true : { target },
     codegen: { legalComments: 'inline' },
   });
@@ -33,7 +38,7 @@ function sharedFile(target: Target): SharedFile {
   return file;
 }
 
-export function sharedOpentype(): Plugin {
+export function sharedOpentype({ source = libraryPath() }: { source?: string } = {}): Plugin {
   let target: Target;
   return {
     name: 'shared-opentype',
@@ -45,10 +50,10 @@ export function sharedOpentype(): Plugin {
     },
     resolveId(id) {
       if (id !== 'opentype.js') return null;
-      return { id: `./${sharedFile(target).name}`, external: true };
+      return { id: `./${sharedFile(source, target).name}`, external: true };
     },
     generateBundle() {
-      const { name, code } = sharedFile(target);
+      const { name, code } = sharedFile(source, target);
       this.emitFile({ type: 'asset', fileName: `assets/${name}`, source: code });
     },
   };

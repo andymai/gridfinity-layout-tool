@@ -88,4 +88,41 @@ describe('sharedOpentype', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 60_000);
+
+  it('rereads the library when its file changes between builds', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'shared-opentype-source-'));
+    const source = join(dir, 'opentype.module.js');
+    const emit = async (code: string): Promise<{ name: string; code: string }> => {
+      writeFileSync(source, code);
+      const plugin = sharedOpentype({ source });
+      const emitted: { name: string; code: string }[] = [];
+      const call = (
+        hook: 'configResolved' | 'resolveId' | 'generateBundle',
+        context: unknown,
+        ...args: unknown[]
+      ): unknown => {
+        const handler = plugin[hook];
+        const fn = typeof handler === 'function' ? handler : handler?.handler;
+        return (fn as ((...a: unknown[]) => unknown) | undefined)?.apply(context, args);
+      };
+      call('configResolved', {}, { build: { target: ['es2020'] } });
+      call('resolveId', {}, 'opentype.js');
+      call('generateBundle', {
+        emitFile: (file: { fileName: string; source: string }) =>
+          emitted.push({ name: file.fileName, code: file.source }),
+      });
+      const [file] = emitted;
+      if (!file) throw new Error('no opentype file');
+      return file;
+    };
+
+    try {
+      const first = await emit('export const version = "one";');
+      const second = await emit('export const version = "two";');
+      expect(second.code).toContain('two');
+      expect(second.name).not.toBe(first.name);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
