@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest';
+import { prepareBinDesign } from '@/features/bin-designer/domain';
+import type { OverhangConfig } from '@/core/types';
+import { resolveOverhang } from '@/shared/utils/overhang';
+
+type Settings = Record<string, unknown>;
+type Change = { readonly path: string; readonly value: unknown };
+
+const at = (field: string, value: unknown): Change => ({ path: `overhang.taper.${field}`, value });
+const whole = (value: object): Change => ({ path: 'overhang.taper', value });
+const flat = { left: 0, right: 0, front: 0, back: 0 };
+const rim = { path: 'overhang.left', value: 6 };
+
+const run = (set: readonly Change[], open: Settings | null = null) =>
+  prepareBinDesign(open, {
+    summary: 'Taper',
+    target: open === null ? 'new' : 'open',
+    name: 'Taper',
+    set,
+  });
+
+function refusal(set: readonly Change[], open: Settings | null = null) {
+  const prepared = run(set, open);
+  if (prepared.kind !== 'refused' || prepared.data.outcome !== 'refused') {
+    throw new Error(`not refused: ${JSON.stringify(prepared)}`);
+  }
+  return prepared.data;
+}
+
+function made(set: readonly Change[], open: Settings | null = null): Settings {
+  const prepared = run(set, open);
+  if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+  return prepared.params;
+}
+
+const overhangOf = (params: Settings) => params.overhang as OverhangConfig;
+const taperOf = (params: Settings) => resolveOverhang(overhangOf(params)).taper;
+
+const BAND = 'overhang.taper.bandHeight';
+const SIDES = 'overhang.taper.left, right, front or back';
+const DRAFT = 'overhang.taper.profile = "draft"';
+
+const chamfer = [
+  rim,
+  whole({ enabled: true, profile: 'chamfer', bandHeight: 10, ...flat, left: 6 }),
+];
+const draft = [whole({ profile: 'draft', angleDeg: { ...flat, right: 3 } })];
+
+describe('a request with a part of a wall taper', () => {
+  const parts: [string, unknown, string[], string[]][] = [
+    ['enabled', true, [BAND, SIDES], [DRAFT]],
+    ['profile', 'chamfer', [BAND, SIDES], [DRAFT]],
+    ['profile', 'fillet', [BAND, SIDES], [DRAFT]],
+    ['profile', 'draft', ['overhang.taper.angleDeg'], [BAND, SIDES, DRAFT]],
+    ['bandHeight', 10, [SIDES], [BAND, DRAFT]],
+    ...['left', 'right', 'front', 'back'].flatMap((side): typeof parts => [
+      [side, 6, [BAND], [SIDES, DRAFT]],
+      [`angleDeg.${side}`, 3, [DRAFT], [BAND, SIDES]],
+    ]),
+    ['angleDeg', { ...flat, left: 3 }, [DRAFT], [BAND, SIDES, 'angleDeg.right']],
+  ];
+
+  it.each(parts)('refuses %s = %j alone and names what is missing', (field, value, has, lacks) => {
+    const nested = field.startsWith('angleDeg.')
+      ? { angleDeg: { ...flat, [field.slice(9)]: value } }
+      : { [field]: value };
+    const forms = [
+      at(field, value),
+      whole(nested),
+      { path: 'overhang', value: { ...flat, taper: nested } },
+    ];
+    for (const change of forms) {
+      const { path, reason } = refusal([change]);
+      expect(path).toBe(change.path);
+      for (const name of has) expect(reason).toContain(name);
+      for (const name of lacks) expect(reason).not.toContain(name);
+    }
+  });
+
+  it('names the other angles when angleDeg holds one side', () => {
+    const one = refusal([at('angleDeg', { left: 3 })]);
+    expect(one.reason).toContain(DRAFT);
+    expect(one.reason).toContain('overhang.taper.angleDeg.right, front, back');
+    const profiled = refusal([whole({ profile: 'draft', angleDeg: { left: 3 } })]);
+    expect(profiled.reason).toContain('overhang.taper.angleDeg.right, front, back');
+    expect(profiled.reason).not.toContain(DRAFT);
+  });
+
+  it('names the switch of a taper that is off in the design', () => {
+    const off = made([at('enabled', false)], made(chamfer));
+    expect(refusal([at('bandHeight', 12)], off).reason).toContain('overhang.taper.enabled = true');
+    const all = made([{ path: 'overhang.enabled', value: false }], made(chamfer));
+    expect(refusal([at('bandHeight', 12)], all).reason).toContain('overhang.enabled = true');
+    expect(taperOf(made([at('bandHeight', 12), at('enabled', true)], off))).not.toBeNull();
+  });
+
+  it('refuses an angle on a chamfer, and a draft in place of a chamfer with no angles', () => {
+    const open = made(chamfer);
+    expect(refusal([at('angleDeg.left', 3)], open).reason).toContain(DRAFT);
+    expect(refusal([at('profile', 'draft')], open).reason).toContain('overhang.taper.angleDeg');
+  });
+
+  it('keeps the longest reason whole', () => {
+    const open = made([
+      { path: 'overhang.enabled', value: false },
+      whole({ enabled: false, profile: 'chamfer', bandHeight: 0, ...flat }),
+    ]);
+    expect(refusal([at('profile', 'fillet')], open).reason).toMatch(/at least as large\.$/);
+  });
+});
+
+describe('a request with a whole wall taper', () => {
+  it('makes a chamfer from a band height and some sides, with the other sides 0', () => {
+    const params = made([rim, whole({ profile: 'chamfer', bandHeight: 10, left: 6 })]);
+    expect(overhangOf(params).taper).toMatchObject({ ...flat, left: 6 });
+    expect(taperOf(params)).toMatchObject({ profile: 'chamfer', bandHeight: 10, ...flat, left: 6 });
+    const byPath = made([rim, at('bandHeight', 10), at('left', 6)]);
+    expect(taperOf(byPath)).toMatchObject({ profile: 'chamfer', bandHeight: 10, ...flat, left: 6 });
+  });
+
+  it('makes a draft from the profile and the angles, with a rim of real numbers', () => {
+    const angles = { ...flat, right: 3 };
+    for (const set of [
+      draft,
+      [at('profile', 'draft'), at('angleDeg', angles)],
+      [at('profile', 'draft'), at('angleDeg.right', 3)],
+    ]) {
+      const params = made(set);
+      expect(taperOf(params)?.right).toBeGreaterThan(0);
+      expect(overhangOf(params)).toMatchObject({ left: 0, front: 0, back: 0 });
+      expect(overhangOf(params).taper?.angleDeg).toEqual(angles);
+    }
+  });
+
+  it('keeps a taper that the request turns off or takes away', () => {
+    for (const set of [
+      [at('enabled', false)],
+      [at('enabled', false), at('profile', 'draft')],
+      [whole({ enabled: false, profile: 'chamfer', bandHeight: 10 })],
+      [{ path: 'overhang.enabled', value: false }, at('bandHeight', 10)],
+      [{ path: 'overhang.taper', value: null }],
+    ]) {
+      expect(taperOf(made(set))).toBeNull();
+      expect(taperOf(made(set, made(chamfer)))).toBeNull();
+    }
+  });
+
+  it('takes zeros that straighten a wall with a taper', () => {
+    expect(taperOf(made([at('left', 0)], made(chamfer)))).toBeNull();
+    expect(taperOf(made([at('angleDeg', flat)], made(draft)))).toBeNull();
+  });
+
+  it('leaves a taper that the request does not name', () => {
+    const off = made([at('enabled', false)], made(chamfer));
+    const overhang = { ...overhangOf(off), right: 4 };
+    expect(overhangOf(made([{ path: 'overhang', value: overhang }], off))).toEqual(overhang);
+    expect(made([{ path: 'width', value: 3 }], off).overhang).toEqual(off.overhang);
+  });
+});

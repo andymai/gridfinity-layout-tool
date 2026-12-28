@@ -5,6 +5,8 @@ import type { CompartmentSizesInput, ProposeDesignChangesData, RoomChange } from
 import { issueRefusal, pathFits, valueAt, withValueAt } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
 import { loneClearance } from '@/agent/changes/magnetClearance';
+import { withWallTaper } from '@/agent/changes/wallTaper';
+import { isErr } from '@/core/result';
 
 type Settings = Record<string, unknown>;
 
@@ -472,6 +474,9 @@ function prepare(
   }
   const lone = loneClearance(set, base);
   if (lone !== null) return refused(lone.path, lone.reason);
+  const tapered = withWallTaper(set, base, params);
+  if (isErr(tapered)) return refused(tapered.error.path, tapered.error.reason);
+  params = tapered.value;
   let cleaned: Settings;
   try {
     // The intent stays the raw settings, so a named value that a control overwrites is refused.
