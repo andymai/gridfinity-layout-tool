@@ -1,33 +1,31 @@
 api/_lib/agent/index.ts
-  s_bcf8548eff3923::t_3c9eea9df066a1 116
+  s_bcf8548eff3923::t_d75a7b625f59a7 116
 api/_lib/docsAsk/clientTools.test.ts
-  s_16e4c3aefa66e5::t_a2cf22f7269470 265-287
+  s_16e4c3aefa66e5::t_e35f8633e360cd 265-287
 api/_lib/docsAsk/clientTools.ts
-  s_16e4c3aefa66e5::t_fba6b97d8e24d6 41,356-357
+  s_16e4c3aefa66e5::t_4ac4d83b0a7a36 41,356-357
 api/_lib/docsAsk/prompt.test.ts
-  s_16e4c3aefa66e5::t_9fbd2afb5e4e3c 364-365
+  s_16e4c3aefa66e5::t_791e31be889039 364-365
 api/_lib/docsAsk/prompt.ts
-  s_16e4c3aefa66e5::t_f74ac84a21d309 208
+  s_16e4c3aefa66e5::t_eaa3a5fd15c18c 208
 src/agent/contract/cutoutChanges.ts
-  s_aa4b7d0016c241::t_781f866578cb82 544-545,567-580,584-585,589-591,593,600-602
+  s_aa4b7d0016c241::t_65877f71117c3c 544-545,567-580,584-585,589-591,593,600-602
 src/agent/contract/index.ts
-  s_bcf8548eff3923::t_8009ccac853ffc 212
+  s_bcf8548eff3923::t_2a4f8c5db62a67 212
 src/agent/reader/cutoutArrange.ts
-  s_aa4b7d0016c241::t_c0adb6fa676ce4 472-481
+  s_aa4b7d0016c241::t_4455519b2abfc1 472-481
 src/agent/reader/cutoutChanges.test.ts
-  s_aa4b7d0016c241::t_3cdaf09061c99d 4-8,753,874-891,1393-1411
+  s_aa4b7d0016c241::t_7af33cfbddc533 4-8,753,874-891,1393-1411
 src/agent/reader/cutoutChanges.ts
-  s_aa4b7d0016c241::t_a55ac46fe36513 14,530
+  s_aa4b7d0016c241::t_62c8e707d373a3 14,530
 src/agent/reader/cutoutPrepared.ts
-  s_aa4b7d0016c241::t_57923f7d45d48f 25-26
+  s_aa4b7d0016c241::t_cccd38087bf204 25-26
 src/agent/server.ts
-  s_bcf8548eff3923::t_56e7235c7b01bc 184
+  s_bcf8548eff3923::t_f980802c1f9ce3 184
 src/shell/AskAi/adapters/cutoutChanges.test.ts
-  s_aa4b7d0016c241::t_44df3214b56acd 250-265
+  s_aa4b7d0016c241::t_f64457c2e12218 250-265
 src/shell/AskAi/adapters/cutoutChanges.ts
-  s_aa4b7d0016c241::t_2b51d9180c52cd 51-55,59-60,162,243-245,290
-src/features/ask-ai/utils/changePreview.ts
-  s_27143ce680660e::t_6f3b6ff384e83d 337
+  s_aa4b7d0016c241::t_0e228a9b0226cd 51-55,59-60,162,243-245,290
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -35,27 +33,11 @@ src/features/ask-ai/utils/changePreview.ts
   "base_commit_sha": "91804ad3e5b7cbb3c1b266c9e925ff78f39675dd",
   "prompts": {},
   "sessions": {
-    "s_0cdb0d9d5c1db8": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "b345a5e6-99ab-409c-8fe9-794d7b5045ac",
-        "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
     "s_16e4c3aefa66e5": {
       "agent_id": {
         "tool": "claude",
         "id": "d1e0bb5d-a6d5-415e-99cf-262d4d8a7573",
         "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_27143ce680660e": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "28f431ac-6543-426d-9e03-a13758b40827",
-        "model": "claude-opus-5-5"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
