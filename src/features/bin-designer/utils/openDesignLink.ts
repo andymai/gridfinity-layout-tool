@@ -57,9 +57,9 @@ function toast(message: string, type: 'success' | 'error'): void {
  * Opens a design from an address as a new saved design. The design that was
  * open stays as it is, with its last edit. The link leaves the address either
  * way, so a reload does not make the design a second time. When `isCurrent`
- * turns false, the designer closed or the address changed, so the rest of the
- * work changes neither the editor nor the address. Resolves true when the
- * design is open.
+ * turns false, the designer closed or the person went to another design or
+ * link, so the rest of the work changes neither the editor nor the address.
+ * Resolves true when the design is open.
  */
 async function openAsNewDesign(
   design: NewDesign | null,
