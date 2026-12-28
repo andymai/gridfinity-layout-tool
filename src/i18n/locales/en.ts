@@ -630,6 +630,9 @@ const en: Record<string, string> = {
     '{count} holder designs failed to export and were left out of the archive.',
   'layoutExport.binsCrashed': 'Left out of the ZIP because the 3D engine crashed: {names}.',
   'layoutExport.moreDesigns': '+{count} more',
+  'layoutExport.meshFault':
+    'The shape of these designs has a fault, so their files can print wrong: {names}. Change the designs, or download the ZIP anyway: a slicer can repair a small gap.',
+  'layoutExport.downloadAnyway': 'Download anyway',
   'layoutExport.nothingCrashed': 'Nothing could be exported because the 3D engine crashed.',
   'layoutExport.baseplateOnly': 'Exported the baseplate only — no bin designs could be loaded.',
   'layoutExport.baseplateOnlyFailed': 'Exported the baseplate only.',
@@ -3778,6 +3781,10 @@ const en: Record<string, string> = {
     "{format} doesn't preserve color data. Use 3MF to keep your multi-color zones.",
   'binDesigner.export.meshImprint.stepDisabled':
     'STEP has no way to carry an imported-mesh imprint. Use STL or 3MF.',
+  'binDesigner.export.meshFault.body':
+    'The shape of this bin has a fault, so the file can print wrong. Change the design, or download the file anyway: a slicer can repair a small gap.',
+  'binDesigner.export.meshFault.text': 'The text on the bin can be the cause.',
+  'binDesigner.export.meshFault.downloadAnyway': 'Download anyway',
 
   'binDesigner.shape.customShape': 'Custom shape',
   'binDesigner.shape.gridHelp': 'Click to toggle grid cells',

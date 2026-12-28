@@ -23,6 +23,7 @@ import { decodeMeshData } from '@/shared/generation/meshAsset';
 import type { MeshAsset, MeshAssetEntry } from '@/shared/generation/meshAsset';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
 import { buildSTLBufferFromIndexed } from '@/features/generation/export/stlExporter';
+import { findMeshFault } from '@/features/generation/export/meshFault';
 import { packageFilesAsZip } from '@/shared/generation/zipExport';
 import type { ZipBinaryFile, ZipTextFile } from '@/shared/generation/zipExport';
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
@@ -106,6 +107,8 @@ export type LayoutExportResult =
       readonly baseplate: boolean;
       /** Why the baseplate is missing, when it failed. */
       readonly baseplateError: unknown;
+      /** Designs with a bin file whose mesh is open or has no volume. */
+      readonly faultyDesigns: readonly CrashedDesign[];
     } & LeftOut);
 
 function prefixedObjects<T extends { readonly name?: string }>(
@@ -213,6 +216,13 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     }
   };
 
+  const faultyFiles = new Set<LayoutExportable>();
+  const checkMeshes = (e: LayoutExportable, meshes: readonly { readonly data: ArrayBuffer }[]) => {
+    if (workerFormat === 'stl' && meshes.some(({ data }) => findMeshFault(data) !== null)) {
+      faultyFiles.add(e);
+    }
+  };
+
   const bodies = new Map<LayoutExportable, ExportResult>();
   const queue = [...simple];
   const exportBodies = async (worker: LayoutExportBridge): Promise<void> => {
@@ -239,6 +249,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   for (const e of simple) {
     const body = bodies.get(e);
     if (!body) continue;
+    checkMeshes(e, [body]);
     if (projectMode) {
       projectParts.addObjects([
         buildSinglePiece3MFObject(body.data, body.faceGroups, e.params, baseNameOf(e.path), true),
@@ -257,6 +268,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     );
     binProgress(done);
     if (!result) continue;
+    checkMeshes(e, result.pieces);
     if (projectMode) {
       // Each companion is its own print, so they enter the packer as
       // independent parts rather than as one pre-arranged assembly.
@@ -288,6 +300,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     binProgress(done);
     if (!result) continue;
     const { files, parts } = result;
+    checkMeshes(e, [...parts.binPieces, ...parts.companionPieces]);
     if (projectMode) {
       projectParts.addObjects(
         prefixedObjects(
@@ -588,5 +601,6 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     ...leftOut,
     baseplate: bp !== null,
     baseplateError,
+    faultyDesigns: crashedDesigns(plan.exportable.filter((e) => faultyFiles.has(e))),
   };
 }

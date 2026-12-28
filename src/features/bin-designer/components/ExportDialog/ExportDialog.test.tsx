@@ -17,7 +17,7 @@ import type * as ToastStore from '@/core/store/toast';
 import type * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import type * as SharedExportDialog from '@/shared/components/ExportDialog';
 import type { TryBuild } from '@/features/bin-designer/utils/findBuildCause';
-import type { ExportCauseSearch } from '@/features/bin-designer/hooks/useExport';
+import type { ExportCauseSearch, HeldMeshFault } from '@/features/bin-designer/hooks/useExport';
 
 const mockDownloadBin = vi.fn().mockResolvedValue(undefined);
 const mockDownloadSplit = vi.fn().mockResolvedValue(undefined);
@@ -35,6 +35,9 @@ let mockSplitState = {
 };
 const mockDownloadPlates = vi.fn(async () => true);
 let mockFindCause: ExportCauseSearch | null = null;
+let mockMeshFault: HeldMeshFault | null = null;
+const mockDownloadAnyway = vi.fn(() => true);
+const mockDismissMeshFault = vi.fn();
 let mockPlates: { widthU: number; text: string }[] = [];
 
 vi.mock('@/core/store/toast', async (importOriginal) => {
@@ -112,6 +115,9 @@ vi.mock('@/features/bin-designer/hooks/useExport', () => ({
     splitPieceCount: mockSplitState.splitPieceCount,
     maxGridUnits: 6,
     findCause: mockFindCause,
+    meshFault: mockMeshFault,
+    downloadAnyway: mockDownloadAnyway,
+    dismissMeshFault: mockDismissMeshFault,
   }),
 }));
 
@@ -157,7 +163,49 @@ describe('ExportDialog', () => {
     };
     mockPlates = [];
     mockFindCause = null;
+    mockMeshFault = null;
     setupStore();
+  });
+
+  describe('a file whose mesh has a fault', () => {
+    const FAULT = 'The shape of this bin has a fault';
+
+    beforeEach(() => {
+      mockShouldPromptSupport = false;
+      mockLoadDesign.mockResolvedValue(ok({ publishedId: 'Pub123456789' }));
+    });
+
+    it('warns and offers Download anyway, which finishes the export', () => {
+      mockMeshFault = { format: 'stl', split: false, parts: 'all' };
+      render(<ExportDialog />);
+
+      expect(screen.getByText(new RegExp(FAULT))).toBeInTheDocument();
+      expect(screen.queryByText(/text on the bin can be the cause/)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Download anyway' }));
+
+      expect(mockDownloadAnyway).toHaveBeenCalledOnce();
+      expect(mockRecordExport).toHaveBeenCalledOnce();
+      expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+      expect(mockDismissMeshFault).toHaveBeenCalled();
+    });
+
+    it('names the text as a cause when the design has a text', () => {
+      setupStore({
+        params: { ...DEFAULT_BIN_PARAMS, surfaceText: { walls: { front: 'Å' } } },
+      });
+      mockMeshFault = { format: 'stl', split: false, parts: 'all' };
+      render(<ExportDialog />);
+
+      expect(screen.getByText(/text on the bin can be the cause/)).toBeInTheDocument();
+    });
+
+    it('says nothing while the dialog would send another export', () => {
+      mockMeshFault = { format: '3mf', split: false, parts: 'all' };
+      render(<ExportDialog />);
+
+      expect(screen.queryByText(new RegExp(FAULT))).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Download anyway' })).toBeNull();
+    });
   });
 
   describe('the snow in the preview', () => {

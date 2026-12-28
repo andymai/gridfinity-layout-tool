@@ -14,6 +14,7 @@ import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useSettingsStore } from '@/core/store';
 import { useExport } from '@/features/bin-designer/hooks/useExport';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
+import { useDesignHasText } from '@/features/bin-designer/hooks/useDesignHasText';
 import { slantedBinFitsOnlyDiagonally } from '@/shared/utils/slantPlan';
 import { useLabelPlateExport } from '@/features/bin-designer/hooks/useLabelPlateExport';
 import { computeActiveZones } from '@/features/bin-designer/types/featureColors';
@@ -125,7 +126,11 @@ export function ExportDialog() {
     splitPieceCount,
     downloadSplit,
     findCause,
+    meshFault,
+    downloadAnyway,
+    dismissMeshFault,
   } = useExport();
+  const hasText = useDesignHasText();
   // Plates print apart from the bin, so the bin's download never carries them;
   // offering them here is what keeps a design's plates from going unnoticed.
   const { plates, isExporting: isExportingPlates, downloadPlates } = useLabelPlateExport();
@@ -162,8 +167,9 @@ export function ExportDialog() {
     setJustExported(false);
     setSeveralSizes(false);
     setChosenParts('all');
+    dismissMeshFault();
     setExportDialogOpen(false);
-  }, [setExportDialogOpen]);
+  }, [setExportDialogOpen, dismissMeshFault]);
 
   const sizeSetScope = useSizeSetScope({
     params,
@@ -222,6 +228,11 @@ export function ExportDialog() {
     findCause.parts === parts
       ? findCause.trial
       : null;
+  const showMeshFault =
+    meshFault?.format === activeFormat &&
+    meshFault.split === useSplitExport &&
+    meshFault.parts === parts &&
+    !listExport;
   // A slanted bin can't be split, so this one is a reminder with no choice to offer.
   const slantFitsDiagonally = useMemo(
     () => slantedBinFitsOnlyDiagonally(params, printBedSize, printBedDepth),
@@ -373,6 +384,42 @@ export function ExportDialog() {
     });
   }, [downloadPlates, activeFormat, addToast, t, finishExport, shakeForExport]);
 
+  const afterBinDownload = useCallback(
+    (started: number) => {
+      recordExport();
+      shakeForExport();
+      if (started !== session.current) return;
+
+      // Split exports always surface their piece count, support view or not.
+      if (useSplitExport && !listExport) {
+        addToast({
+          message: t('binDesigner.splitExport.success', { count: splitPieceCount }),
+          type: 'success',
+          duration: 3000,
+        });
+      }
+
+      taken.current.bin = true;
+      if (!listExport && plates.length > 0 && !taken.current.plates) {
+        if (!useSplitExport) {
+          addToast({ message: t('export.complete'), type: 'success', duration: 3000 });
+        }
+        return;
+      }
+      finishExport(!useSplitExport || listExport);
+    },
+    [
+      useSplitExport,
+      listExport,
+      splitPieceCount,
+      addToast,
+      plates.length,
+      finishExport,
+      shakeForExport,
+      t,
+    ]
+  );
+
   const handleDownload = useCallback(async () => {
     // The hook owns error handling end-to-end (telemetry + Retry/Report
     // toast + captureException with rich bin context). We gate the success
@@ -396,28 +443,7 @@ export function ExportDialog() {
             })
           : await downloadBin(activeFormat, exportFileNameConfig, designName);
 
-    if (!succeeded) return;
-    recordExport();
-    shakeForExport();
-    if (started !== session.current) return;
-
-    // Split exports always surface their piece count, support view or not.
-    if (useSplitExport && !listExport) {
-      addToast({
-        message: t('binDesigner.splitExport.success', { count: splitPieceCount }),
-        type: 'success',
-        duration: 3000,
-      });
-    }
-
-    taken.current.bin = true;
-    if (!listExport && plates.length > 0 && !taken.current.plates) {
-      if (!useSplitExport) {
-        addToast({ message: t('export.complete'), type: 'success', duration: 3000 });
-      }
-      return;
-    }
-    finishExport(!useSplitExport || listExport);
+    if (succeeded) afterBinDownload(started);
   }, [
     useSplitExport,
     downloadSplit,
@@ -425,16 +451,16 @@ export function ExportDialog() {
     activeFormat,
     exportFileNameConfig,
     designName,
-    splitPieceCount,
-    addToast,
     listExport,
     params.labelList,
-    plates.length,
-    finishExport,
-    shakeForExport,
     parts,
-    t,
+    afterBinDownload,
   ]);
+
+  const handleDownloadAnyway = useCallback(() => {
+    const started = session.current;
+    if (downloadAnyway()) afterBinDownload(started);
+  }, [downloadAnyway, afterBinDownload]);
 
   let downloadLabel: string;
   if (isExportingBin) {
@@ -504,21 +530,31 @@ export function ExportDialog() {
       warningBanner={
         previewActive
           ? { message: t('binDesigner.preview.applyOrDiscardFirst') }
-          : keptWhole
+          : showMeshFault
             ? {
-                message: t('binDesigner.printFit.keptWhole', {
-                  width: printBedSize,
-                  depth: printBedDepth ?? printBedSize,
-                }),
+                message: hasText
+                  ? `${t('binDesigner.export.meshFault.body')} ${t('binDesigner.export.meshFault.text')}`
+                  : t('binDesigner.export.meshFault.body'),
+                action: {
+                  label: t('binDesigner.export.meshFault.downloadAnyway'),
+                  onClick: handleDownloadAnyway,
+                },
               }
-            : slantFitsDiagonally || (fitsDiagonally && !offerSplit)
+            : keptWhole
               ? {
-                  message: t('binDesigner.printFit.fitsDiagonally', {
+                  message: t('binDesigner.printFit.keptWhole', {
                     width: printBedSize,
                     depth: printBedDepth ?? printBedSize,
                   }),
                 }
-              : null
+              : slantFitsDiagonally || (fitsDiagonally && !offerSplit)
+                ? {
+                    message: t('binDesigner.printFit.fitsDiagonally', {
+                      width: printBedSize,
+                      depth: printBedDepth ?? printBedSize,
+                    }),
+                  }
+                : null
       }
       extras={
         offerParts || showHandoff || hingePins.length > 0 || findCauseTrial || listLines > 0 ? (

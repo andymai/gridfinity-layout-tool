@@ -38,7 +38,11 @@ import { getErrorCauses, getErrorCode } from '@/shared/utils/errors';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
-import type { ExportFileNameConfig, ExportFileFormat } from '@/features/bin-designer/types';
+import type {
+  BinParams,
+  ExportFileNameConfig,
+  ExportFileFormat,
+} from '@/features/bin-designer/types';
 import type { PrintEstimate } from '@/shared/printSettings';
 import type { FaceGroupData } from '@/shared/types/generation';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
@@ -62,6 +66,7 @@ import type { FailedExport } from '@/features/bin-designer/utils/exportTrial';
 import type { TryBuild } from '@/features/bin-designer/utils/findBuildCause';
 import { currentThreeMFPrintSettings } from '@/features/bin-designer/utils/currentThreeMFPrintSettings';
 import type { ThreeMFPrintSettings } from '@/shared/generation/export';
+import { findMeshFault } from '@/shared/generation/export';
 import {
   trackBinExportFailure,
   trackBinExportSucceeded,
@@ -132,6 +137,33 @@ interface UseExportReturn {
   readonly cancelExport: () => void;
   /** Set while the worker refused the last export of the settings that are live now. */
   readonly findCause: ExportCauseSearch | null;
+  /** Set while a file of the settings that are live now waits because its mesh has a fault. */
+  readonly meshFault: HeldMeshFault | null;
+  /** Gives the held file. `false` when no file waits. */
+  readonly downloadAnyway: () => boolean;
+  readonly dismissMeshFault: () => void;
+}
+
+export interface HeldMeshFault {
+  readonly format: ExportFileFormat;
+  readonly split: boolean;
+  readonly parts: BinExportParts;
+}
+
+interface HeldExport extends HeldMeshFault {
+  readonly params: BinParams;
+  readonly blob: Blob;
+  readonly fileName: string;
+  readonly telemetry: ExportTelemetry;
+}
+
+type ExportTelemetry = Parameters<typeof trackBinExportSucceeded>[0];
+
+function hasMeshFault(
+  format: ExportFileFormat,
+  pieces: readonly { readonly data: ArrayBuffer }[]
+): boolean {
+  return format !== 'step' && pieces.some(({ data }) => findMeshFault(data) !== null);
 }
 
 export interface ExportCauseSearch {
@@ -178,6 +210,7 @@ export function useExport(): UseExportReturn {
   // 0–1 export progress for the determinate progress bar (worker-reported).
   const [exportProgress, setExportProgress] = useState(0);
   const [failedExport, setFailedExport] = useState<FailedExport | null>(null);
+  const [heldExport, setHeldExport] = useState<HeldExport | null>(null);
 
   // Track engine readiness via bridgeManager subscription. `subscribe()` fires
   // synchronously with the current state, so the initial value is correct.
@@ -412,6 +445,7 @@ export function useExport(): UseExportReturn {
       setIsExportingBin(true);
       setExportProgress(0);
       setFailedExport(null);
+      setHeldExport(null);
       const startTime = performance.now();
       let retryCount = 0;
       let restartCount = 0;
@@ -495,17 +529,28 @@ export function useExport(): UseExportReturn {
           threeMFContext,
           parts
         );
+        const telemetry = buildExportTelemetry(
+          format,
+          performance.now() - startTime,
+          retryCount,
+          restartCount,
+          false
+        );
+        if (hasMeshFault(format, selectBinParts(exportResult.result.pieces, parts))) {
+          setHeldExport({
+            params,
+            format,
+            split: false,
+            parts,
+            blob,
+            fileName: downloadName,
+            telemetry,
+          });
+          return false;
+        }
         void deliverExport(blob, downloadName);
 
-        trackBinExportSucceeded(
-          buildExportTelemetry(
-            format,
-            performance.now() - startTime,
-            retryCount,
-            restartCount,
-            false
-          )
-        );
+        trackBinExportSucceeded(telemetry);
         attributeExport(false);
         offerPlannerBridge();
         return true;
@@ -572,6 +617,7 @@ export function useExport(): UseExportReturn {
 
       setIsExportingBin(true);
       setFailedExport(null);
+      setHeldExport(null);
       const startTime = performance.now();
       let retryCount = 0;
       let restartCount = 0;
@@ -613,6 +659,7 @@ export function useExport(): UseExportReturn {
           lidFaceGroups = combined.result.lidFaceGroups;
         }
 
+        let zip: Blob;
         if (format === '3mf') {
           const convertedPieces = await buildSplit3MFPieces(
             { binPieces: result.pieces, companionPieces, lidFaceGroups },
@@ -625,30 +672,37 @@ export function useExport(): UseExportReturn {
             }
           );
 
-          const zip = packagePiecesAsZip(convertedPieces, baseName, '.3mf');
-          void deliverExport(zip, `${baseName}_split.zip`);
+          zip = packagePiecesAsZip(convertedPieces, baseName, '.3mf');
         } else {
           const allPieces = [...result.pieces, ...companionPieces].map((p) => ({
             data: p.data,
             label: p.label,
           }));
-          const blob = packagePiecesAsZip(
-            allPieces,
-            baseName,
-            format === 'step' ? '.step' : '.stl'
-          );
-          void deliverExport(blob, `${baseName}_split.zip`);
+          zip = packagePiecesAsZip(allPieces, baseName, format === 'step' ? '.step' : '.stl');
         }
-
-        trackBinExportSucceeded(
-          buildExportTelemetry(
-            format,
-            performance.now() - startTime,
-            retryCount,
-            restartCount,
-            true
-          )
+        const zipName = `${baseName}_split.zip`;
+        const telemetry = buildExportTelemetry(
+          format,
+          performance.now() - startTime,
+          retryCount,
+          restartCount,
+          true
         );
+        if (hasMeshFault(format, [...result.pieces, ...companionPieces])) {
+          setHeldExport({
+            params,
+            format,
+            split: true,
+            parts,
+            blob: zip,
+            fileName: zipName,
+            telemetry,
+          });
+          return false;
+        }
+        void deliverExport(zip, zipName);
+
+        trackBinExportSucceeded(telemetry);
         attributeExport(true);
         offerPlannerBridge();
         return true;
@@ -704,6 +758,25 @@ export function useExport(): UseExportReturn {
     [failedExport, params, printBedSize, printBedDepth]
   );
 
+  const liveHeld = heldExport?.params === params ? heldExport : null;
+  const meshFault = useMemo(
+    (): HeldMeshFault | null =>
+      liveHeld ? { format: liveHeld.format, split: liveHeld.split, parts: liveHeld.parts } : null,
+    [liveHeld]
+  );
+
+  const downloadAnyway = useCallback((): boolean => {
+    if (!liveHeld) return false;
+    setHeldExport(null);
+    void deliverExport(liveHeld.blob, liveHeld.fileName);
+    trackBinExportSucceeded(liveHeld.telemetry);
+    attributeExport(liveHeld.split);
+    offerPlannerBridge();
+    return true;
+  }, [liveHeld, attributeExport, offerPlannerBridge]);
+
+  const dismissMeshFault = useCallback(() => setHeldExport(null), []);
+
   return {
     isExporting,
     isExportingBin,
@@ -720,5 +793,8 @@ export function useExport(): UseExportReturn {
     downloadSplit,
     cancelExport,
     findCause,
+    meshFault,
+    downloadAnyway,
+    dismissMeshFault,
   };
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { ok } from '@/core/result';
 import { designId, gridUnits } from '@/core/types';
 import type { Bin } from '@/core/types';
@@ -59,15 +59,7 @@ import { BaseplateBedOverageError } from '@/features/baseplate/utils/buildBasepl
 import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
 import { useToastStore } from '@/core/store/toast';
 import type { ThreeMFObject } from '@/shared/generation/export';
-
-function oneTriangleStl(): ArrayBuffer {
-  const buf = new ArrayBuffer(84 + 50);
-  const view = new DataView(buf);
-  view.setUint32(80, 1, true);
-  const coords = [0, 0, 0, 10, 0, 0, 0, 10, 0];
-  coords.forEach((c, i) => view.setFloat32(84 + 12 + i * 4, c, true));
-  return buf;
-}
+import { boxStl } from '@/test/meshFixtures';
 
 function design(id: string, name: string, params: Partial<typeof DEFAULT_BIN_PARAMS> = {}) {
   return ok({
@@ -474,7 +466,7 @@ describe('useLayoutExport', () => {
       )
     );
     h.bridge.exportBin.mockResolvedValue({
-      data: oneTriangleStl(),
+      data: boxStl(),
       fileName: 'x',
       format: 'stl',
       faceGroups: [{ tag: 0, start: 0, count: 1 }],
@@ -515,8 +507,8 @@ describe('useLayoutExport', () => {
     const socket = [{ tag: 3, start: 0, count: 3 }];
     h.bridge.exportSplitBin.mockResolvedValue({
       pieces: [
-        { data: oneTriangleStl(), label: 'A1', col: 1, row: 1, faceGroups: socket },
-        { data: oneTriangleStl(), label: 'B1', col: 2, row: 1, faceGroups: socket },
+        { data: boxStl(), label: 'A1', col: 1, row: 1, faceGroups: socket },
+        { data: boxStl(), label: 'B1', col: 2, row: 1, faceGroups: socket },
       ],
     });
     h.buildLayoutProjectFile.mockResolvedValue(null);
@@ -547,5 +539,80 @@ describe('useLayoutExport', () => {
     expect(h.bridgeRelease).not.toHaveBeenCalled();
     expect(h.poolRelease).not.toHaveBeenCalled();
     expect(h.triggerDownload).not.toHaveBeenCalled();
+  });
+
+  describe('a bin whose mesh has a fault', () => {
+    const toasts = () => useToastStore.getState().toasts.map(({ message }) => message);
+
+    beforeEach(() => {
+      h.loadDesign.mockImplementation((id: string) =>
+        Promise.resolve(id === 'd2' ? design(id, 'Tray', { width: 2 }) : design(id, 'Box'))
+      );
+      h.bridge.exportBin.mockImplementation(async (params: { width: number }) => ({
+        data: boxStl({ open: params.width === 1 }),
+        fileName: 'x',
+        format: 'stl',
+      }));
+    });
+
+    async function exportWithFault(result: { current: ReturnType<typeof useLayoutExport> }) {
+      let outcome = '';
+      await act(async () => {
+        outcome = await result.current.exportLayout('stl', 'z', CONFIG);
+      });
+      return outcome;
+    }
+
+    it('holds back the ZIP and names the design', async () => {
+      const { result } = renderHook(() => useLayoutExport());
+
+      expect(await exportWithFault(result)).toBe('meshFault');
+
+      expect(h.triggerDownload).not.toHaveBeenCalled();
+      expect(toasts()).toEqual([]);
+      expect(result.current.meshFault).toEqual({ format: 'stl', names: 'Box' });
+    });
+
+    it('gives the ZIP on Download anyway, with the messages of a delivered export', async () => {
+      const { result } = renderHook(() => useLayoutExport());
+      await exportWithFault(result);
+
+      let outcome = '';
+      act(() => {
+        outcome = result.current.downloadAnyway();
+      });
+
+      expect(outcome).toBe('delivered');
+      expect(h.triggerDownload).toHaveBeenCalledWith(expect.any(Blob), 'z.zip');
+      expect(toasts()).toEqual(['Layout exported.']);
+      expect(result.current.meshFault).toBeNull();
+    });
+
+    it('gives nothing once the fault is dismissed', async () => {
+      const { result } = renderHook(() => useLayoutExport());
+      await exportWithFault(result);
+
+      act(() => result.current.dismissMeshFault());
+
+      expect(result.current.meshFault).toBeNull();
+      let outcome = '';
+      act(() => {
+        outcome = result.current.downloadAnyway();
+      });
+      expect(outcome).toBe('failed');
+      expect(h.triggerDownload).not.toHaveBeenCalled();
+    });
+
+    it('delivers at once when every mesh is closed', async () => {
+      h.bridge.exportBin.mockImplementation(async () => ({
+        data: boxStl(),
+        fileName: 'x',
+        format: 'stl',
+      }));
+      const { result } = renderHook(() => useLayoutExport());
+
+      expect(await exportWithFault(result)).toBe('delivered');
+      expect(result.current.meshFault).toBeNull();
+    });
   });
 });

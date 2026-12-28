@@ -15,6 +15,8 @@ export {
   export3MFMultiObject,
   estimate3MFFileSize,
 } from '@/features/generation/export/threemfExporter';
+export { findMeshFault } from '@/features/generation/export/meshFault';
+export type { MeshFault } from '@/features/generation/export/meshFault';
 export { TooManyColorsError } from '@/features/generation/export/threemfColor';
 export type {
   ThreeMFColorConfig,

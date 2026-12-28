@@ -9,6 +9,7 @@ import type { BinParams } from '@/shared/types/bin';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { clearExportCache } from '@/features/baseplate/utils/exportCache';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
+import { boxStl } from '@/test/meshFixtures';
 import { exportLayoutFiles } from './exportLayoutFiles';
 import type { LayoutExportBridge, LayoutExportRequest } from './exportLayoutFiles';
 
@@ -604,6 +605,97 @@ describe('exportLayoutFiles', () => {
 
       await expect(exportLayoutFiles(designs(bins, { pool }))).rejects.toBe(failure);
       expect(exportBin).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('a bin whose mesh has a fault', () => {
+    const sizes: Readonly<Record<string, Partial<BinParams>>> = {
+      Box: {},
+      Tray: { width: 2 },
+      Shelf: { width: 3, lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } },
+      Wide: { width: 11 },
+    };
+
+    function layoutOf(overrides: Partial<LayoutExportRequest>): LayoutExportRequest {
+      const base = request(designId('Box'), overrides);
+      const { design } = base.loaded[0];
+      if (!design?.params) throw new Error('No design');
+      const { params } = design;
+      const names = Object.keys(sizes);
+      return {
+        ...base,
+        layout: createTestLayout({
+          name: 'Desk',
+          bins: names.map((name, i) =>
+            createTestBin({ id: toBinId(name), linkedDesignId: designId(name), x: gridUnits(i) })
+          ),
+        }),
+        loaded: names.map((name) => ({
+          id: designId(name),
+          design: {
+            ...design,
+            id: designId(name),
+            name,
+            params: { ...params, ...sizes[name] },
+          },
+        })),
+      };
+    }
+
+    function bridgeWithOpen(open: ReadonlySet<number>): LayoutExportBridge {
+      const mesh = (params: BinParams): ArrayBuffer => boxStl({ open: open.has(params.width) });
+      return bridge({
+        exportBin: vi.fn(async (params: BinParams) => ({
+          data: mesh(params),
+          fileName: 'x.stl',
+          format: 'stl' as const,
+        })),
+        exportCombined: vi.fn(async (params: BinParams) => ({
+          pieces: [
+            { label: 'bin', data: boxStl(), fileName: 'bin.stl' },
+            { label: 'lid', data: mesh(params), fileName: 'lid.stl' },
+          ],
+          format: 'stl' as const,
+        })),
+        exportSplitBin: vi.fn(async (params: BinParams) => ({
+          pieces: ['A1', 'B1'].map((label, col) => ({
+            label,
+            data: col === 1 ? mesh(params) : boxStl(),
+            col,
+            row: 0,
+          })),
+        })),
+      });
+    }
+
+    it('names each design whose bin, companion or piece is open', async () => {
+      const result = await exportLayoutFiles(
+        layoutOf({ bridge: bridgeWithOpen(new Set([2, 3, 11])) })
+      );
+
+      expect(result.kind).toBe('zip');
+      if (result.kind !== 'zip') return;
+      expect(result.faultyDesigns.map((d) => d.designName)).toEqual(['Tray', 'Shelf', 'Wide']);
+    });
+
+    it('names none when every mesh is closed', async () => {
+      const result = await exportLayoutFiles(layoutOf({ bridge: bridgeWithOpen(new Set()) }));
+
+      expect(result.kind === 'zip' && result.faultyDesigns).toEqual([]);
+    });
+
+    it('tests the parts of a 3MF project too', async () => {
+      const result = await exportLayoutFiles(
+        layoutOf({
+          bridge: bridgeWithOpen(new Set([2])),
+          format: '3mf',
+          fileNameConfig: { style: 'descriptive', customName: '', format: '3mf' },
+        })
+      );
+
+      expect(result.kind === 'zip' && result.faultyDesigns.map((d) => d.designName)).toEqual([
+        'Tray',
+      ]);
     });
   });
 });

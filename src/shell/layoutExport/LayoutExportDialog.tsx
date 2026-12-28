@@ -19,6 +19,7 @@ import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin'
 import { getLinkedBins } from '@/features/design-linking';
 import { trackExportOpened } from '@/shared/analytics/posthog';
 import { useLayoutExport } from './useLayoutExport';
+import type { LayoutExportOutcome } from './useLayoutExport';
 import { useMissingDesigns } from './useMissingDesigns';
 import { layoutZipBaseName } from './layoutExportFiles';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
@@ -36,7 +37,8 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
   const { bins, layoutName } = useLayoutStore(
     useShallow((s) => ({ bins: s.layout.bins, layoutName: s.layout.name }))
   );
-  const { isExporting, exportProgress, exportLayout } = useLayoutExport();
+  const { isExporting, exportProgress, exportLayout, meshFault, downloadAnyway, dismissMeshFault } =
+    useLayoutExport();
   const { isCreating, canCreate, createMissing } = useMissingDesigns(open);
 
   // The window mounts as it opens, so the format of Ask AI's card holds from the first render.
@@ -74,23 +76,38 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
 
   const closeDialog = useCallback(() => {
     setExportedFileName(null);
+    dismissMeshFault();
     onClose();
-  }, [onClose]);
+  }, [onClose, dismissMeshFault]);
+
+  const [heldFileName, setHeldFileName] = useState<string | null>(null);
+
+  const afterExport = useCallback(
+    (outcome: LayoutExportOutcome, fileName: string) => {
+      if (outcome === 'failed' || outcome === 'meshFault') return;
+      // The hook has already toasted the result.
+      if (outcome === 'binsLeftOut') {
+        // The success view would hide that bins are missing.
+        recordExport();
+      } else if (recordExportAndShouldPromptSupport()) {
+        setExportedFileName(fileName);
+        return;
+      }
+      closeDialog();
+    },
+    [closeDialog]
+  );
 
   const handleDownload = useCallback(async () => {
     const fileName = `${zipBaseName}.zip`;
     const outcome = await exportLayout(format, zipBaseName, config);
-    if (outcome === 'failed') return;
-    // The hook has already toasted the result.
-    if (outcome === 'binsLeftOut') {
-      // The success view would hide that bins are missing.
-      recordExport();
-    } else if (recordExportAndShouldPromptSupport()) {
-      setExportedFileName(fileName);
-      return;
-    }
-    closeDialog();
-  }, [exportLayout, format, zipBaseName, config, closeDialog]);
+    if (outcome === 'meshFault') setHeldFileName(fileName);
+    afterExport(outcome, fileName);
+  }, [exportLayout, format, zipBaseName, config, afterExport]);
+
+  const handleDownloadAnyway = useCallback(() => {
+    afterExport(downloadAnyway(), heldFileName ?? `${zipBaseName}.zip`);
+  }, [afterExport, downloadAnyway, heldFileName, zipBaseName]);
 
   // Don't let the dialog close mid-export — the work would finish and download
   // a file the user appeared to cancel.
@@ -133,21 +150,29 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
         </div>
       }
       warningBanner={
-        skipped > 0
+        meshFault?.format === format && !isExporting
           ? {
-              message: t('layoutExport.skippedNotice', { total: totalCount, skipped }),
-              ...(canCreate && !isExporting
-                ? {
-                    action: {
-                      label: t('layoutExport.createDesigns'),
-                      hint: t('layoutExport.createDesignsHint'),
-                      onClick: () => void createMissing(),
-                      busy: isCreating,
-                    },
-                  }
-                : {}),
+              message: t('layoutExport.meshFault', { names: meshFault.names }),
+              action: {
+                label: t('layoutExport.downloadAnyway'),
+                onClick: handleDownloadAnyway,
+              },
             }
-          : null
+          : skipped > 0
+            ? {
+                message: t('layoutExport.skippedNotice', { total: totalCount, skipped }),
+                ...(canCreate && !isExporting
+                  ? {
+                      action: {
+                        label: t('layoutExport.createDesigns'),
+                        hint: t('layoutExport.createDesignsHint'),
+                        onClick: () => void createMissing(),
+                        busy: isCreating,
+                      },
+                    }
+                  : {}),
+              }
+            : null
       }
       noMeshWarning={
         linkedCount > 0

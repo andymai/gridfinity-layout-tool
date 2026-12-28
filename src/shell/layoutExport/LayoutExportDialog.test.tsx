@@ -7,7 +7,7 @@ import { createTestLayout, createTestBin, resetAllStores } from '@/test/testUtil
 import { binId, designId, heightUnits } from '@/core/types';
 import { useLibraryStore, useToastStore } from '@/core/store';
 import type { BinDesignsOutcome } from './createBinDesigns';
-import type { LayoutExportOutcome } from './useLayoutExport';
+import type { LayoutExportOutcome, LayoutMeshFault } from './useLayoutExport';
 import { LayoutExportDialog } from './LayoutExportDialog';
 
 // Capture what the shared dialog is asked to render rather than asserting on
@@ -39,11 +39,17 @@ vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
 }));
 
 const exportLayout = vi.fn<() => Promise<LayoutExportOutcome>>();
+const downloadAnyway = vi.fn<() => LayoutExportOutcome>();
+const dismissMeshFault = vi.fn();
+const meshFault = vi.hoisted(() => ({ current: null as LayoutMeshFault | null }));
 vi.mock('./useLayoutExport', () => ({
   useLayoutExport: () => ({
     isExporting: false,
     exportProgress: null,
     exportLayout,
+    meshFault: meshFault.current,
+    downloadAnyway,
+    dismissMeshFault,
   }),
 }));
 
@@ -345,6 +351,49 @@ describe('LayoutExportDialog', () => {
       expect(shouldPromptSupport).not.toHaveBeenCalled();
       expect(recordExport).not.toHaveBeenCalled();
       expect(onClose).not.toHaveBeenCalled();
+    });
+
+    describe('when the mesh of a bin has a fault', () => {
+      afterEach(() => {
+        meshFault.current = null;
+      });
+
+      it('stays open and neither counts the export', async () => {
+        exportLayout.mockResolvedValue('meshFault');
+        const onClose = renderLinked();
+
+        await download();
+
+        expect(recordExport).not.toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
+      });
+
+      it('names the designs, and Download anyway finishes the export', () => {
+        meshFault.current = { format: 'stl', names: 'Box, Tray' };
+        downloadAnyway.mockReturnValue('delivered');
+        shouldPromptSupport.mockReturnValue(false);
+        const onClose = renderLinked();
+
+        const banner = lastProps().warningBanner as {
+          message: string;
+          action: { label: string; onClick: () => void };
+        };
+        expect(banner.message).toContain('Box, Tray');
+        expect(banner.message).toContain('has a fault');
+        expect(banner.action.label).toBe('Download anyway');
+        act(() => banner.action.onClick());
+
+        expect(downloadAnyway).toHaveBeenCalledOnce();
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(dismissMeshFault).toHaveBeenCalled();
+      });
+
+      it('says nothing about a ZIP of another format', () => {
+        meshFault.current = { format: '3mf', names: 'Box' };
+        renderLinked();
+
+        expect(lastProps().warningBanner).toBeNull();
+      });
     });
   });
 

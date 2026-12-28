@@ -1,5 +1,6 @@
 import { unwrap } from '@/core/result';
 import { encodeMeshData, type MeshAsset } from '@/shared/generation/meshAsset';
+import { buildSTLBufferFromIndexed } from '@/shared/generation/export';
 
 /**
  * A closed block whose square bottom (`bottom` wide, at z 0) and square top
@@ -23,6 +24,16 @@ export function squareFrustum(
     4, 3, 4, 7,
   ]);
   return { positions, indices };
+}
+
+export function boxStl({ open = false }: { readonly open?: boolean } = {}): ArrayBuffer {
+  const { positions, indices } = squareFrustum(10, 10, 10);
+  return buildSTLBufferFromIndexed(
+    positions,
+    new Float32Array(0),
+    open ? indices.subarray(3) : indices,
+    'box'
+  );
 }
 
 /** {@link squareFrustum} as an inline asset, its silhouette the wider square. */

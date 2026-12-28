@@ -18,6 +18,20 @@ import type { CommunityDesignLineage } from '@/shared/types/community';
 import type * as PosthogModule from '@/shared/analytics/posthog';
 import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
 import type * as BridgeTypes from '@/features/generation/bridge/bridgeTypes';
+import type * as DeliverExportModule from '@/shared/exportDestination/deliverExport';
+import { boxStl } from '@/test/meshFixtures';
+
+const mockDeliverExport = vi.fn();
+vi.mock('@/shared/exportDestination/deliverExport', async (importOriginal) => {
+  const actual = await importOriginal<typeof DeliverExportModule>();
+  return {
+    ...actual,
+    deliverExport: (...args: Parameters<typeof actual.deliverExport>) => {
+      mockDeliverExport(...args);
+      return actual.deliverExport(...args);
+    },
+  };
+});
 
 vi.mock('@/shared/api/communityAttribution', () => ({
   recordCommunityExport: vi.fn().mockResolvedValue(undefined),
@@ -1125,6 +1139,158 @@ describe('useExport', () => {
         failure: { error, kernel: 'occt-wasm', stage: 'split' },
       });
       expect(mockExportSplitBin).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('a mesh with a fault', () => {
+    const CONFIG = { style: 'descriptive', customName: '', format: 'stl' } as const;
+
+    function combinedWith(...stls: ArrayBuffer[]): void {
+      mockExportCombined.mockResolvedValue({
+        pieces: stls.map((data, i) => ({ data, label: i === 0 ? 'bin' : `divider-${i}` })),
+        format: 'stl',
+      });
+    }
+
+    it('holds back an STL whose mesh is open', async () => {
+      combinedWith(boxStl({ open: true }));
+      const { result } = renderHook(() => useExport());
+
+      let succeeded = true;
+      await act(async () => {
+        succeeded = await result.current.downloadBin('stl', CONFIG);
+      });
+
+      expect(succeeded).toBe(false);
+      expect(mockDeliverExport).not.toHaveBeenCalled();
+      expect(result.current.meshFault).toEqual({ format: 'stl', split: false, parts: 'all' });
+    });
+
+    it('holds back a 3MF when one of its parts is open', async () => {
+      combinedWith(boxStl(), boxStl({ open: true }));
+      const { result } = renderHook(() => useExport());
+
+      let succeeded = true;
+      await act(async () => {
+        succeeded = await result.current.downloadBin('3mf', { ...CONFIG, format: '3mf' });
+      });
+
+      expect(succeeded).toBe(false);
+      expect(mockDeliverExport).not.toHaveBeenCalled();
+      expect(result.current.meshFault).toMatchObject({ format: '3mf' });
+    });
+
+    it('gives the held file on Download anyway', async () => {
+      combinedWith(boxStl({ open: true }));
+      const { result } = renderHook(() => useExport());
+      await act(async () => {
+        await result.current.downloadBin('stl', CONFIG);
+      });
+
+      let given = false;
+      act(() => {
+        given = result.current.downloadAnyway();
+      });
+
+      expect(given).toBe(true);
+      expect(mockDeliverExport).toHaveBeenCalledTimes(1);
+      expect(mockDeliverExport).toHaveBeenCalledWith(
+        expect.any(Blob),
+        expect.stringMatching(/\.stl$/)
+      );
+      expect(result.current.meshFault).toBeNull();
+    });
+
+    it('downloads a closed mesh at once', async () => {
+      combinedWith(boxStl());
+      const { result } = renderHook(() => useExport());
+
+      let succeeded = false;
+      await act(async () => {
+        succeeded = await result.current.downloadBin('stl', CONFIG);
+      });
+
+      expect(succeeded).toBe(true);
+      expect(mockDeliverExport).toHaveBeenCalledTimes(1);
+      expect(result.current.meshFault).toBeNull();
+    });
+
+    it('does not test a STEP file', async () => {
+      mockExportCombined.mockResolvedValue({
+        pieces: [{ data: boxStl({ open: true }), label: 'assembly' }],
+        format: 'step',
+      });
+      const { result } = renderHook(() => useExport());
+
+      let succeeded = false;
+      await act(async () => {
+        succeeded = await result.current.downloadBin('step', { ...CONFIG, format: 'step' });
+      });
+
+      expect(succeeded).toBe(true);
+      expect(result.current.meshFault).toBeNull();
+    });
+
+    it('holds back a split ZIP when one piece is open', async () => {
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 8, depth: 3 } });
+      mockExportSplitBin.mockResolvedValue({
+        pieces: [
+          { data: boxStl(), label: 'piece-1x1', col: 1, row: 1 },
+          { data: boxStl({ open: true }), label: 'piece-2x1', col: 2, row: 1 },
+        ],
+      });
+      const { result } = renderHook(() => useExport());
+
+      let succeeded = true;
+      await act(async () => {
+        succeeded = await result.current.downloadSplit('stl', CONFIG);
+      });
+
+      expect(succeeded).toBe(false);
+      expect(mockDeliverExport).not.toHaveBeenCalled();
+      expect(result.current.meshFault).toEqual({ format: 'stl', split: true, parts: 'all' });
+
+      act(() => {
+        result.current.downloadAnyway();
+      });
+      expect(mockDeliverExport).toHaveBeenCalledWith(
+        expect.any(Blob),
+        expect.stringMatching(/_split\.zip$/)
+      );
+    });
+
+    it('drops the fault when the settings change', async () => {
+      combinedWith(boxStl({ open: true }));
+      const { result } = renderHook(() => useExport());
+      await act(async () => {
+        await result.current.downloadBin('stl', CONFIG);
+      });
+
+      act(() => {
+        useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, height: 4 } });
+      });
+
+      expect(result.current.meshFault).toBeNull();
+      let given = true;
+      act(() => {
+        given = result.current.downloadAnyway();
+      });
+      expect(given).toBe(false);
+      expect(mockDeliverExport).not.toHaveBeenCalled();
+    });
+
+    it('drops the fault when it is dismissed', async () => {
+      combinedWith(boxStl({ open: true }));
+      const { result } = renderHook(() => useExport());
+      await act(async () => {
+        await result.current.downloadBin('stl', CONFIG);
+      });
+
+      act(() => {
+        result.current.dismissMeshFault();
+      });
+
+      expect(result.current.meshFault).toBeNull();
     });
   });
 });
