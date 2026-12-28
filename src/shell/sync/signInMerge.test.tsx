@@ -1,6 +1,6 @@
 // The real mount, session, merge, engine, outbox, adapters and storage. Only the server is faked.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: vi.fn() }));
 vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
@@ -11,17 +11,22 @@ vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
 import { _resetAppDataCleared, restartApp } from '@/core/storage/dataCleared';
 import type * as DataCleared from '@/core/storage/dataCleared';
 import { setStoredLibrary } from '@/core/store/library';
+import { cancelClaims } from '@/core/sync/claimRuns';
 import { flushNow, stop } from '@/core/sync/engine';
 import { clearAll, discard, enqueue, getAll } from '@/core/sync/outbox';
+import { pullNow } from '@/core/sync/poller';
 import { pullState, resetPullState } from '@/core/sync/pullState';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { runSignOut } from '@/core/sync/signOut';
+import { runDeleteAccount } from '@/core/sync/deleteAccount';
+import { clearLastSignedInUserId } from '@/core/sync/lastSignedInUser';
+import { useSyncStatusStore } from '@/core/sync/status';
 import { designId } from '@/core/types';
 import { deleteDesign, saveDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { uploadMeshFiles } from '@/shared/generation/meshCloud';
 import { syncAdapters } from '@/shared/sync/syncAdapters';
-import { createTestLibrary, expectOk } from '@/test/testUtils';
+import { createTestLibrary, expectOk, resetAllStores } from '@/test/testUtils';
 import { SyncSessionMount } from './SyncSessionMount';
 
 type Kind = 'designs' | 'layouts';
@@ -70,6 +75,9 @@ async function serve(url: string, init: RequestInit = {}): Promise<Response> {
   }
   const [kind, id] = path.split('/') as [Kind, string];
   const method = init.method ?? 'GET';
+  if ((new Headers(init.headers).get('X-Sync-Account') ?? user) !== user) {
+    return Response.json({ code: 'ACCOUNT_MISMATCH' }, { status: 409 });
+  }
   const items = accounts[user][kind] as Map<string, number> | undefined;
   received.push(`${user} ${method} ${path}`);
   if (method === 'DELETE') items?.delete(id);
@@ -108,9 +116,9 @@ function closePage(): void {
   cleanup();
   onRequest = () => undefined;
 }
-async function signInHere(user: 'ann' | 'ben'): Promise<void> {
+async function signInHere(user: 'ann' | 'ben', answer: typeof onRequest = () => undefined) {
   cookie = user;
-  onRequest = () => undefined;
+  onRequest = answer;
   await act(() => useSessionStore.getState().refresh());
 }
 const synced = async (): Promise<void> => {
@@ -189,7 +197,7 @@ describe('a delete while the sign-in merge runs', () => {
     expect(has('ann')).toBe(false);
   });
 
-  it('goes to nobody after a session that ended', async () => {
+  it('goes to no other account after a session that ended', async () => {
     const manifest = hold('manifest');
     openPage('ann');
     await manifest.asked();
@@ -198,7 +206,7 @@ describe('a delete while the sign-in merge runs', () => {
     manifest.answer(new Response(null, { status: 401 }));
     await vi.waitFor(() => expect(useSessionStore.getState().status).toBe('anonymous'));
 
-    await vi.waitFor(async () => expect(await waiting()).toEqual([]));
+    expect(await waiting()).toEqual([`delete designs/${TRAY}`]);
     await signInHere('ben');
     await synced();
     expect(deletes()).toEqual([]);
@@ -314,6 +322,157 @@ describe('another account signs in', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     await expect(uploadMeshFiles([])).resolves.toEqual({ status: 'held' });
+  });
+});
+
+it('sends nothing to an account that the page did not hear of, and asks the person', async () => {
+  openPage('ann');
+  await synced();
+  const box = expectOk(await saveDesign(BOX)).id;
+  await vi.waitFor(() => expect(has('ann', 'designs', box)).toBe(true));
+  received = [];
+  cookie = 'ben';
+  expectOk(await saveDesign({ ...BOX, id: TRAY }));
+  expectOk(await deleteDesign(box));
+  await screen.findByRole('button', { name: ADD });
+  expect(received).toEqual([]);
+
+  await choose(ADD);
+  await synced();
+  expect(received).toEqual([`ben PUT designs/${TRAY}`]);
+  await signInHere('ann');
+  await choose(ADD);
+  // The refused delete is due some time after the refusal.
+  await vi.waitFor(() => expect(deletes()).toEqual([`ann DELETE designs/${box}`]));
+});
+
+describe('a delete after the session ended', () => {
+  let layout: string;
+
+  beforeEach(() => {
+    resetAllStores();
+  });
+
+  async function deleteBothAfterTheEnd(): Promise<void> {
+    const library = createTestLibrary();
+    const [{ id, modifiedAt }] = library.entries;
+    layout = id;
+    setStoredLibrary(library);
+    accounts.ann.layouts.set(id, modifiedAt);
+    openPage('ann');
+    await synced();
+    // The first 401 ends the engine, and it must have heard of both deletes by then.
+    let answer = (): void => undefined;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    onRequest = async () => {
+      await held;
+      return new Response(null, { status: 401 });
+    };
+    setStoredLibrary({ ...library, entries: [] });
+    expectOk(await deleteDesign(TRAY));
+    const both = [`delete designs/${TRAY}`, `delete layouts/${id}`];
+    await vi.waitFor(async () => expect((await waiting()).sort()).toEqual(both));
+    answer();
+    await vi.waitFor(() => expect(useSessionStore.getState().status).toBe('anonymous'));
+    await cancelClaims();
+    expect((await waiting()).sort()).toEqual(both);
+  }
+  const deletesOfAnn = (): string[] =>
+    [`ann DELETE designs/${TRAY}`, `ann DELETE layouts/${layout}`].sort();
+
+  it('goes to the account at its next sign-in', async () => {
+    await deleteBothAfterTheEnd();
+    expect(deletes()).toEqual([]);
+
+    await signInHere('ann');
+    await synced();
+    expect(deletes().sort()).toEqual(deletesOfAnn());
+    expect(has('ann')).toBe(false);
+    expect(has('ann', 'layouts', layout)).toBe(false);
+  });
+
+  it('goes to no other account, and to the first one when it signs in again', async () => {
+    accounts.ben.designs.clear();
+    await deleteBothAfterTheEnd();
+    await signInHere('ben');
+    await synced();
+    expect(deletes()).toEqual([]);
+    expect(useSyncStatusStore.getState().pendingCount).toBe(0);
+
+    await signInHere('ann');
+    await synced();
+    expect(deletes().sort()).toEqual(deletesOfAnn());
+  });
+
+  it('does not take away an edit that another device made since', async () => {
+    await deleteBothAfterTheEnd();
+    const at = Object.fromEntries((await getAll()).map((entry) => [entry.kind, entry.modifiedAt]));
+    accounts.ann.designs.set(TRAY, at.designs + 1);
+    accounts.ann.layouts.set(layout, at.layouts);
+
+    await signInHere('ann');
+    await synced();
+    expect(deletes()).toEqual([`ann DELETE layouts/${layout}`]);
+    expect((await syncAdapters.designs.get(TRAY))?.modifiedAt).toBe(at.designs + 1);
+  });
+
+  it('takes away no later edit when the merge gets no manifest', async () => {
+    await deleteBothAfterTheEnd();
+    accounts.ann.designs.set(TRAY, Date.now() + 1);
+    let failures = 1;
+    await signInHere('ann', async (path) =>
+      path === 'manifest' && failures-- > 0 ? new Response(null, { status: 500 }) : undefined
+    );
+
+    await synced();
+    await pullNow(syncAdapters);
+    await pullNow(syncAdapters);
+    expect(await waiting()).toEqual([`delete layouts/${layout}`]);
+    expect(deletes()).toEqual([]);
+    expect(await syncAdapters.designs.get(TRAY)).not.toBeNull();
+  });
+
+  it('goes to no other account when localStorage does not take the new one', async () => {
+    await deleteBothAfterTheEnd();
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    onTestFinished(() => {
+      setItem.mockRestore();
+      clearLastSignedInUserId();
+    });
+
+    await signInHere('ben');
+    await synced();
+    expect(deletes()).toEqual([]);
+    expect(has('ben')).toBe(true);
+  });
+
+  it.each(['discard', 'delete account'])('is gone after a %s', async (action) => {
+    accounts.ben.designs.clear();
+    await deleteBothAfterTheEnd();
+    await signInHere('ben');
+    await synced();
+    const onAnonymous = (): void => act(() => useSessionStore.getState().setAnonymous());
+    if (action === 'discard') {
+      const result = await runSignOut({
+        adapters: syncAdapters,
+        promptKeepLocal: async () => 'wipe',
+        onAnonymous,
+      });
+      expect(result).toEqual({ status: 'wiped' });
+      _resetAppDataCleared();
+    } else {
+      const result = await runDeleteAccount({
+        adapters: syncAdapters,
+        promptConfirm: async () => 'confirm',
+        onAnonymous,
+      });
+      expect(result).toEqual({ status: 'deleted' });
+    }
+
+    localStorage.setItem(LAST_USER, 'ann');
+    expect(await waiting()).toEqual([]);
   });
 });
 

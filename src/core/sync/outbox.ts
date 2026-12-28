@@ -17,6 +17,7 @@
 
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
 import type { SyncKind } from './adapters/types';
+import { accountOfPage } from '@/core/sync/lastSignedInUser';
 
 export type { SyncKind };
 
@@ -47,7 +48,11 @@ export interface OutboxEntry {
   nextAttemptAt: number;
   /** When the entry was first added (for telemetry / debugging). */
   enqueuedAt: number;
-  account?: string;
+  /**
+   * The only account that the change may go to. An entry from an older version
+   * has none, and goes to whoever is signed in.
+   */
+  userId?: string;
 }
 
 const BASE_DELAY_MS = 1_000;
@@ -101,7 +106,6 @@ export interface EnqueueInput {
   id: string;
   modifiedAt: number;
   op: 'put' | 'delete';
-  account?: string;
 }
 
 export async function enqueue(input: EnqueueInput): Promise<void> {
@@ -116,10 +120,15 @@ export async function enqueue(input: EnqueueInput): Promise<void> {
  */
 export async function enqueueMany(inputs: readonly EnqueueInput[]): Promise<void> {
   if (inputs.length === 0) return;
+  // Before the wait: another account can sign in on this page meanwhile.
+  const userId = accountOfPage();
   const db = await outboxDb.get();
   const now = Date.now();
   const tx = db.transaction(STORE_NAME, 'readwrite');
-  await Promise.all([...inputs.map((input) => tx.store.put(newEntry(input, now))), tx.done]);
+  await Promise.all([
+    ...inputs.map((input) => tx.store.put(newEntry(input, now, userId))),
+    tx.done,
+  ]);
 }
 
 /**
@@ -129,19 +138,25 @@ export async function enqueueMany(inputs: readonly EnqueueInput[]): Promise<void
  * time from a device whose clock is ahead of this one.
  */
 export async function enqueueUnlessNewer(input: EnqueueInput, listedAt: number): Promise<void> {
+  const userId = accountOfPage();
   const db = await outboxDb.get();
   const tx = db.transaction(STORE_NAME, 'readwrite');
   const queued = (await tx.store.get(entryKey(input.kind, input.id))) as OutboxEntry | undefined;
   const isNewer =
     queued !== undefined &&
+    isOfAccount(queued, userId) &&
     (queued.enqueuedAt >= listedAt ||
       queued.modifiedAt > input.modifiedAt ||
       (queued.op === 'delete' && queued.modifiedAt === input.modifiedAt));
-  if (!isNewer) await tx.store.put(newEntry(input, Date.now()));
+  if (!isNewer) await tx.store.put(newEntry(input, Date.now(), userId));
   await tx.done;
 }
 
-export function newEntry(input: EnqueueInput, now: number): OutboxEntry {
+export function newEntry(
+  input: EnqueueInput,
+  now: number,
+  userId: string | null = accountOfPage()
+): OutboxEntry {
   return {
     key: entryKey(input.kind, input.id),
     kind: input.kind,
@@ -151,24 +166,30 @@ export function newEntry(input: EnqueueInput, now: number): OutboxEntry {
     attempts: 0,
     nextAttemptAt: now,
     enqueuedAt: now,
-    ...(input.account === undefined ? {} : { account: input.account }),
+    ...(userId !== null && { userId }),
   };
 }
 
+function isOfAccount(entry: OutboxEntry, userId: string | null): boolean {
+  return entry.userId === undefined || entry.userId === userId;
+}
+
 /**
- * Read every outbox entry. Used by the engine's drainer and by the
- * pending-count selector for the status indicator.
+ * Read each entry that may go to the account of this page. A change of another
+ * account stays stored and does not show here.
  */
 export async function getAll(): Promise<OutboxEntry[]> {
   const db = await outboxDb.get();
-  return (await db.getAll(STORE_NAME)) as OutboxEntry[];
+  const entries = (await db.getAll(STORE_NAME)) as OutboxEntry[];
+  const userId = accountOfPage();
+  return entries.filter((entry) => isOfAccount(entry, userId));
 }
 
 /** Whether a delete of the item waits here now. */
 export async function isDeleteQueued(kind: SyncKind, id: string): Promise<boolean> {
   const db = await outboxDb.get();
   const queued = (await db.get(STORE_NAME, entryKey(kind, id))) as OutboxEntry | undefined;
-  return queued?.op === 'delete';
+  return queued?.op === 'delete' && isOfAccount(queued, accountOfPage());
 }
 
 /**
@@ -283,13 +304,20 @@ export async function discard(kind: SyncKind, id: string): Promise<void> {
   await Promise.all([tx.store.delete(entryKey(kind, id)), tx.done]);
 }
 
-/** Drop each delete that waits. */
-export async function discardDeletes(): Promise<void> {
+export async function discardDeletesOfNoAccount(): Promise<void> {
+  await discardWhere((entry) => entry.op === 'delete' && entry.userId === undefined);
+}
+
+export async function clearAllButDeletesOfAccounts(): Promise<void> {
+  await discardWhere((entry) => entry.op !== 'delete' || entry.userId === undefined);
+}
+
+async function discardWhere(isDropped: (entry: OutboxEntry) => boolean): Promise<void> {
   const db = await outboxDb.get();
+  if (!((await db.getAll(STORE_NAME)) as OutboxEntry[]).some(isDropped)) return;
   const tx = db.transaction(STORE_NAME, 'readwrite');
-  const queued = (await tx.store.getAll()) as OutboxEntry[];
-  const deletes = queued.filter((entry) => entry.op === 'delete');
-  await Promise.all([...deletes.map((entry) => tx.store.delete(entry.key)), tx.done]);
+  const dropped = ((await tx.store.getAll()) as OutboxEntry[]).filter(isDropped);
+  await Promise.all([...dropped.map((entry) => tx.store.delete(entry.key)), tx.done]);
 }
 
 /**

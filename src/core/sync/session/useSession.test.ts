@@ -142,9 +142,11 @@ describe('useSessionLifecycle', () => {
         order.push('cancel');
         await cleanup?.();
       });
-    const clearAllSpy = vi.spyOn(outboxModule, 'clearAll').mockImplementation(async () => {
-      order.push('clear');
-    });
+    const clearAllSpy = vi
+      .spyOn(outboxModule, 'clearAllButDeletesOfAccounts')
+      .mockImplementation(async () => {
+        order.push('clear');
+      });
     const resetPullStateSpy = vi.spyOn(pollerModule, 'resetPullState').mockImplementation(() => {});
 
     fetchMock.mockResolvedValueOnce(

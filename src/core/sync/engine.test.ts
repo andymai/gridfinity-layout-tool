@@ -53,6 +53,7 @@ import * as engine from './engine';
 import { __resetForTests as resetPulls, pullNow } from './poller';
 import { pullState } from './pullState';
 import { useSessionStore } from './session/useSession';
+import { clearLastSignedInUserId, persistLastSignedInUserId } from './lastSignedInUser';
 import {
   ACCOUNT_MISMATCH_CODE,
   DESIGN_SCHEMA_VERSION,
@@ -2002,15 +2003,13 @@ describe('push: the account of the page', () => {
   const originalRefresh = useSessionStore.getState().refresh;
 
   beforeEach(() => {
-    useSessionStore.setState({
-      status: 'authenticated',
-      user: { userId: 'user-a', email: 'a@example.com', provider: 'google' },
-      refresh,
-    });
+    persistLastSignedInUserId('user-a');
+    useSessionStore.setState({ refresh });
   });
 
   afterEach(() => {
-    useSessionStore.setState({ status: 'unknown', user: null, refresh: originalRefresh });
+    clearLastSignedInUserId();
+    useSessionStore.setState({ refresh: originalRefresh });
   });
 
   const mismatch = (): Response =>
@@ -2021,6 +2020,8 @@ describe('push: the account of the page', () => {
 
   const accountOf = (init: unknown): string | null =>
     new Headers((init as RequestInit | undefined)?.headers).get(SYNC_ACCOUNT_HEADER);
+
+  const puts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT');
 
   it('names the account in each PUT and DELETE', async () => {
     engine.start(adapters);
@@ -2092,35 +2093,35 @@ describe('push: the account of the page', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('names the account that the engine began with after the store names another', async () => {
+  it('names its own account after another tab noted a later one', async () => {
     engine.start(adapters);
-    useSessionStore.setState({
-      user: { userId: 'user-b', email: 'b@example.com', provider: 'google' },
-    });
+    localStorage.setItem('gflt-last-signed-in-user', 'user-b');
 
     layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
     await flush();
 
-    const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
-    expect(accountOf(put?.[1])).toBe('user-a');
+    expect(puts().map(([, init]) => accountOf(init))).toEqual(['user-a']);
   });
 
-  it('names the account that a change was made for when the engine of another account sends it', async () => {
+  it('keeps a refused save away from the next account, until the first one is back', async () => {
     fetchMock.mockResolvedValueOnce(mismatch());
     engine.start(adapters);
     layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
     await flush();
     await engine.stop();
-
-    useSessionStore.setState({
-      user: { userId: 'user-b', email: 'b@example.com', provider: 'google' },
-    });
     await outboxReschedule('layouts', 'lay-1', 0);
     fetchMock.mockClear();
+
+    persistLastSignedInUserId('user-b');
     engine.start(adapters);
     await flush();
+    expect(puts()).toEqual([]);
+    expect(useSyncStatusStore.getState()).toMatchObject({ state: 'idle', pendingCount: 0 });
+    await engine.stop();
 
-    const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
-    expect(accountOf(put?.[1])).toBe('user-a');
+    persistLastSignedInUserId('user-a');
+    engine.start(adapters);
+    await flush();
+    expect(puts().map(([, init]) => accountOf(init))).toEqual(['user-a']);
   });
 });

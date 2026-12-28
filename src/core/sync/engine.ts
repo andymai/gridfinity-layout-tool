@@ -40,6 +40,7 @@ import {
   syncPutBody,
 } from '@/core/sync/payloadKey';
 import { useSessionStore } from '@/core/sync/session/useSession';
+import { accountOfPage } from '@/core/sync/lastSignedInUser';
 
 type ConflictReason = 'remote-newer' | 'deleted-elsewhere' | 'quota' | 'gave-up';
 
@@ -79,7 +80,6 @@ interface EngineState {
   localBatch: LocalChange[];
   unstored: UnstoredSaves;
   otherTabs: OtherTabs;
-  account: string | undefined;
   askingForAccount: Promise<void> | null;
 }
 
@@ -113,7 +113,6 @@ export function listen(adapters: SyncAdapters): void {
       () => drainAndTell(s),
       (error) => reportUncaught('outbox', error)
     ),
-    account: useSessionStore.getState().user?.userId,
     askingForAccount: null,
   };
   state = s;
@@ -198,7 +197,7 @@ export async function getPendingEntries(): Promise<OutboxEntry[]> {
 
 function queueLocalChange(s: EngineState, kind: SyncKind, change: AdapterChange): void {
   if (s.stopping) return;
-  s.localBatch.push({ kind, change, ...(s.account === undefined ? {} : { account: s.account }) });
+  s.localBatch.push({ kind, change });
   if (s.localBatch.length > 1) return;
   queueMicrotask(() => {
     const batch = s.localBatch.splice(0);
@@ -459,8 +458,8 @@ async function request(
   init: RequestInit
 ): Promise<Response | null> {
   const headers = new Headers(init.headers);
-  const account = entry.account ?? s.account;
-  if (account !== undefined) headers.set(SYNC_ACCOUNT_HEADER, account);
+  const account = entry.userId ?? accountOfPage();
+  if (account !== null) headers.set(SYNC_ACCOUNT_HEADER, account);
   const res = await apiFetch(`/api/sync/${entry.kind}/${entry.id}`, { ...init, headers });
   if (await isForOtherAccount(res)) {
     if (!stopped(s)) await waitForAccount(entry, s);

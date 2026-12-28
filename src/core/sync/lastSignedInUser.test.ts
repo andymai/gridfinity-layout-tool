@@ -1,6 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { _resetAppDataCleared, beginDataClear, endDataClear } from '@/core/storage/dataCleared';
-import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
+import {
+  accountOfPage,
+  clearLastSignedInUserId,
+  persistLastSignedInUserId,
+  readLastSignedInUserId,
+} from './lastSignedInUser';
 
 describe('persistLastSignedInUserId', () => {
   beforeEach(() => {
@@ -11,6 +16,31 @@ describe('persistLastSignedInUserId', () => {
   it('keeps the account', () => {
     persistLastSignedInUserId('u1');
     expect(readLastSignedInUserId()).toBe('u1');
+  });
+
+  function persistInFullStorage(userId: string): void {
+    const setItem = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    persistLastSignedInUserId(userId);
+    setItem.mockRestore();
+  }
+
+  it('names the account also while storage keeps the one before it', () => {
+    persistLastSignedInUserId('u1');
+    persistInFullStorage('u2');
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('u1');
+    expect(readLastSignedInUserId()).toBe('u2');
+
+    persistLastSignedInUserId('u3');
+    expect(readLastSignedInUserId()).toBe('u3');
+  });
+
+  it('names nobody after a clear, also when storage did not take the account', () => {
+    persistInFullStorage('u1');
+    clearLastSignedInUserId();
+    expect(readLastSignedInUserId()).toBeNull();
+    expect(accountOfPage()).toBeNull();
   });
 
   it('does not put the account back on a page whose data was cleared', () => {

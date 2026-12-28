@@ -5,15 +5,13 @@ import type { EnqueueInput, OutboxEntry } from './outbox';
 export interface LocalChange {
   readonly kind: SyncKind;
   readonly change: AdapterChange;
-  readonly account?: string;
 }
 
-export const queueEntry = ({ kind, change, account }: LocalChange): EnqueueInput => ({
+export const queueEntry = ({ kind, change }: LocalChange): EnqueueInput => ({
   kind,
   id: change.id,
   modifiedAt: change.modifiedAt,
   op: change.kind,
-  ...(account === undefined ? {} : { account }),
 });
 
 /** The saves of a session that the outbox could not store, one for each item. */
