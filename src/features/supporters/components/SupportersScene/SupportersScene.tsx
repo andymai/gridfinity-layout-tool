@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, useGLTF } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
 import { Plane, Vector3 } from 'three';
 import type { CreditsClock } from '../../utils/creditsClock';
 import type { CreditsPlan } from '../../utils/creditsPlan';
@@ -22,9 +22,7 @@ import { CreditsCamera } from './supportersSceneCamera';
 import type { StageFrame } from './supportersSceneStage';
 import { VacantSocket } from './supportersSceneVacant';
 import { PostCreditsScene } from './supportersScenePostCredits';
-
-// Self-hosted Draco decoder (public/draco/): CSP forbids the default CDN.
-useGLTF.setDecoderPath('/draco/');
+import { useGlb } from '@/shared/webgl/useGlb';
 
 interface SceneProps {
   bins: SupporterBin[];
@@ -82,8 +80,8 @@ export function SupportersScene({
   endTagRef,
   onVacantSelect,
 }: SceneProps) {
-  const binGltf = useGLTF(BIN_MESH_URL, true);
-  const plateGltf = useGLTF(PLATE_CELL_MESH_URL, true);
+  const binGltf = useGlb(BIN_MESH_URL);
+  const plateGltf = useGlb(PLATE_CELL_MESH_URL);
   const binGeometry = useMemo(() => extractGeometry(binGltf.scene), [binGltf]);
   const plateGeometry = useMemo(() => extractGeometry(plateGltf.scene), [plateGltf]);
   const palette = useMemo(() => getSupportersPalette(theme, accent), [theme, accent]);

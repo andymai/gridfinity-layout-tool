@@ -9,14 +9,12 @@ import { GlbViewer } from './GlbViewer';
 interface GltfTestState {
   impl: () => { scene: Object3D };
   calls: string[];
-  decoderPaths: string[];
   orbitProps: Record<string, unknown>;
 }
 
 const gltfState = vi.hoisted((): GltfTestState => ({
   impl: () => ({ scene: new Group() }),
   calls: [],
-  decoderPaths: [],
   orbitProps: {},
 }));
 
@@ -31,18 +29,15 @@ vi.mock('@react-three/fiber', () => ({
   useFrame: () => {},
 }));
 
+vi.mock('@/shared/webgl/useGlb', () => ({
+  useGlb: (url: string) => {
+    gltfState.calls.push(url);
+    return gltfState.impl();
+  },
+  clearGlb: () => {},
+}));
+
 vi.mock('@react-three/drei', () => ({
-  useGLTF: Object.assign(
-    (url: string) => {
-      gltfState.calls.push(url);
-      return gltfState.impl();
-    },
-    {
-      setDecoderPath: (path: string) => {
-        gltfState.decoderPaths.push(path);
-      },
-    }
-  ),
   Bounds: ({ children }: { children?: ReactNode }) => <>{children}</>,
   Center: ({ children }: { children?: ReactNode }) => <>{children}</>,
   OrbitControls: (props: Record<string, unknown>) => {
@@ -84,10 +79,6 @@ describe('GlbViewer', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-  });
-
-  it('registers the self-hosted draco decoder path once at module scope', () => {
-    expect(gltfState.decoderPaths).toEqual(['/draco/']);
   });
 
   it('shows the poster at full opacity with loading progress before the model resolves', () => {
