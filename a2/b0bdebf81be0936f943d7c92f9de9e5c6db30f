@@ -1,0 +1,87 @@
+apps/docs/reference/layout-file.md
+  s_1c7c1647a75cf4::t_7dd7d558b4b142 137
+src/core/storage/BulkArchiveService.test.ts
+  s_1c7c1647a75cf4::t_73ccc8337739e6 373-387
+src/core/storage/BulkArchiveService.ts
+  s_1c7c1647a75cf4::t_30e2c82484f2af 25,72-73,243,258,288,315,317
+src/core/storage/ShareService.ts
+  s_1c7c1647a75cf4::t_8f0012437c1e4a 165-166
+src/core/storage/designStorePort.ts
+  s_1c7c1647a75cf4::t_6b7be0060e769a 146-147,149-154
+src/core/storage/layoutLinkImport.test.ts
+  s_1c7c1647a75cf4::t_d952234f68cc15 56,65-67
+src/core/storage/layoutLinkImport.ts
+  s_1c7c1647a75cf4::t_0a4877a4558d10 7,17-18,53-56,67-68,70
+src/core/storage/planLinkImport.ts
+  s_1c7c1647a75cf4::t_8fdd2ba6f509f0 33
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.layoutLink.test.tsx
+  s_1c7c1647a75cf4::t_9aab56ae3d8008 6,39,48
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.test.tsx
+  s_1c7c1647a75cf4::t_95ecdd033fad12 290-292,317-326
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.tsx
+  s_1c7c1647a75cf4::t_2888eddd7cc76e 26,180,211,338,391
+src/features/layout-library/components/LayoutManagerModal/ImportView/ImportView.test.tsx
+  s_1c7c1647a75cf4::t_ca477619a50efb 11,428-432
+src/features/layout-library/components/LayoutManagerModal/ImportView/ImportView.tsx
+  s_1c7c1647a75cf4::t_a87e1cb1b18ad7 7,14,28,81,114,168,178-179,181-182,261-262
+src/features/layout-library/components/LayoutManagerModal/LayoutManagerModal.importName.test.tsx
+  s_1c7c1647a75cf4::t_e34a1c09b15d98 8,12,26,66-92
+src/features/layout-library/components/LayoutManagerModal/LayoutManagerModal.tsx
+  s_1c7c1647a75cf4::t_dee8a7d6a2685d 16,225
+src/i18n/locales/cs.json
+  s_1c7c1647a75cf4::t_6b0165dafc5a92 5406-5408
+src/i18n/locales/de.json
+  s_1c7c1647a75cf4::t_5607c61a46b810 5260-5261
+src/i18n/locales/en.ts
+  s_1c7c1647a75cf4::t_aabd02eb06ab2d 1154-1155
+src/i18n/locales/es.json
+  s_1c7c1647a75cf4::t_52b7feead308c6 5260-5261
+src/i18n/locales/fr.json
+  s_1c7c1647a75cf4::t_e3004c8f188bb2 5260-5261
+src/i18n/locales/it.json
+  s_1c7c1647a75cf4::t_ff022973642edb 5260-5261
+src/i18n/locales/ja.json
+  s_1c7c1647a75cf4::t_38b5f2895656f7 5115
+src/i18n/locales/ka.json
+  s_1c7c1647a75cf4::t_19b52c22ae52de 5936-5937
+src/i18n/locales/ko.json
+  s_1c7c1647a75cf4::t_1a17dc74fa8e78 5115
+src/i18n/locales/nb.json
+  s_1c7c1647a75cf4::t_9f4ee9edb3dd47 5260-5261
+src/i18n/locales/nl.json
+  s_1c7c1647a75cf4::t_65f59ef06a1436 5260-5261
+src/i18n/locales/pl.json
+  s_1c7c1647a75cf4::t_92b0f0d5774913 5550-5553
+src/i18n/locales/pt-BR.json
+  s_1c7c1647a75cf4::t_bb5d23e417e099 5260-5261
+src/i18n/locales/sv.json
+  s_1c7c1647a75cf4::t_5364607bb3fdcf 5260-5261
+src/i18n/locales/uk.json
+  s_1c7c1647a75cf4::t_c2afaed6d8b38e 5550-5553
+src/i18n/locales/zh-CN.json
+  s_1c7c1647a75cf4::t_aa19321a0090ca 5115
+src/shared/hooks/useSharedWithMe.test.ts
+  s_1c7c1647a75cf4::t_296e6f98cf6dd1 238-239
+src/shared/hooks/useSharedWithMe.ts
+  s_1c7c1647a75cf4::t_f3ca40c81a7efe 19,93,159
+src/shared/utils/designsLeftOut.test.ts
+  s_1c7c1647a75cf4::t_661f88fdcedfff 1-43
+src/shared/utils/designsLeftOut.ts
+  s_1c7c1647a75cf4::t_57a84938e861f2 1-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a2b0bdebf81be0936f943d7c92f9de9e5c6db30f",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
