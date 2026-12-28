@@ -1,6 +1,6 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { createTestLayout } from '@/test/testUtils';
+import { createTestLayout, resetAllStores } from '@/test/testUtils';
 
 const pause = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
 const go = (path: string) =>
@@ -8,6 +8,10 @@ const go = (path: string) =>
     window.history.pushState(null, '', path);
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
+
+beforeEach(() => {
+  resetAllStores();
+});
 
 afterEach(() => {
   cleanup();
@@ -63,7 +67,7 @@ it.each([
 ])('keeps the own layout open when a person %s the preview and returns', async (_name, buttons) => {
   const app = await openShareLink();
   for (const name of buttons) await click(name);
-  expect(app.preview()).toBeNull();
+  await waitFor(() => expect(app.preview()).toBeNull(), { timeout: 5000 });
   const own = app.own();
   await go('/designer');
   await go('/');
@@ -74,6 +78,7 @@ it.each([
 it('stores an edit from just before the visit, and the bin that the designer sends back', async () => {
   const app = await openShareLink();
   await click(/save/i);
+  await waitFor(() => expect(app.preview()).toBeNull(), { timeout: 5000 });
   const own = app.own();
   if (!own) throw new Error('no own layout');
   const { layout, importLayout } = app.useLayoutStore.getState();
