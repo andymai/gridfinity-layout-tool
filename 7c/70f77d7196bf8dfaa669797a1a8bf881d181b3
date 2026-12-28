@@ -3,18 +3,22 @@ src/features/bin-designer/components/panel/CutoutsSection/renderer/shapeGeometry
   s_be889b4b0a110f::t_2b46643e505444 6-7,29-39
   s_37d1e98be2413d::t_6f11a77e588015 6-7,29-34,36-42
   s_37d1e98be2413d::t_f59290f6a84765 6-7,29-34,36-42
+  s_37d1e98be2413d::t_1b6d90f6538b9b 6-7,29-34,36-42
 src/features/bin-designer/components/panel/CutoutsSection/renderer/shapeGeometry.ts
   s_be889b4b0a110f::t_d5c581c1b66795 19-27,39-40,60,93-94,114,138-139,159
   s_044f3da04bc450::t_204114e6a72e29 19-20,22-27,39-40,60,93-94,114,138-139,159
   s_044f3da04bc450::t_404c6b24b9906f 19-20,22-27,39-40,60,93-94,114,138-139,159
+  s_044f3da04bc450::t_52286572b24951 19-20,22-27,39-40,60,93-94,114,138-139,159
 src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
   s_be889b4b0a110f::t_01010f5a0d7d80 102-113
   s_be889b4b0a110f::t_664a4edfc34eaf 102-113
+  s_be889b4b0a110f::t_2b5657cce950c8 102-113
 apps/docs/cutouts/basics.md
   s_0cdb0d9d5c1db8::t_f17536136b15f5 68
   s_0cdb0d9d5c1db8::t_01ccde074a4570 68
   s_0cdb0d9d5c1db8::t_c809f70fb8f9da 68
   s_0cdb0d9d5c1db8::t_9849fdf334b426 68
+  s_0cdb0d9d5c1db8::t_28ae713c5ba09c 68
 ---
 {
   "schema_version": "authorship/3.0.0",
