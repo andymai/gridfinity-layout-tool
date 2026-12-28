@@ -1,0 +1,27 @@
+src/features/layout-library/hooks/useLayoutRouting.leave.test.ts
+  s_9c6ed041e0e91b::t_9b818fe3990581 3,14-15,28-42,146-193
+src/features/layout-library/hooks/useLayoutRouting.ts
+  s_9c6ed041e0e91b::t_5d2ef31046d797 3-4,6-7,33,36,58,68,132,137,156-158,160-167,177,184,198-200,202,208,273-274,284,287,289,299,307
+src/shared/hooks/openLayoutCatchUp.ts
+  s_9c6ed041e0e91b::t_053f5761ceaccf 4,174-205
+src/shared/hooks/useSharedWithMe.leave.test.ts
+  s_9c6ed041e0e91b::t_893521926eda66 5-10,15,17,19,33,44-53,66-83
+src/shared/hooks/useSharedWithMe.ts
+  s_9c6ed041e0e91b::t_98da4b6d6b3c4f 17-18,138,163-164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6a65554fb57ca309bb1cc253c63e85102476f681",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
