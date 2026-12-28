@@ -30,6 +30,7 @@ const initialLayoutLink = getLayoutLinkFromURL();
 // Check for cloud share ID at module load time. A link that holds the layout can name the
 // layout that the sender had open in its path.
 const initialCloudShareId = initialShareResult ? null : getCloudShareIdFromURL();
+let hasProcessedUrlShare = false;
 
 /** A link that did not open leaves the visitor on their own layout, which the routing does not name again. */
 function dropLinkFromURL(): void {
@@ -148,9 +149,6 @@ export function SharedLayoutImporter() {
     [activateLayout, setSharedLayoutPreview]
   );
 
-  // Track whether we've processed the URL share (persists through Strict Mode remounts)
-  const hasProcessedUrlShare = useRef(false);
-
   // Handle layouts carried in the URL: `#share=`, and `#plan=` links from the
   // agent tools, whose decoder loads only when one opens.
   useEffect(() => {
@@ -159,9 +157,8 @@ export function SharedLayoutImporter() {
     const planLink = initialPlanLink;
     const layoutLink = initialLayoutLink;
     if (!initialShareResult && planLink === null && layoutLink === null) return;
-    // Only process once per session
-    if (hasProcessedUrlShare.current) return;
-    hasProcessedUrlShare.current = true;
+    if (hasProcessedUrlShare) return;
+    hasProcessedUrlShare = true;
 
     const fail = (problem: LinkProblem, detail?: string): void => {
       dropLinkFromURL();
