@@ -20,8 +20,8 @@ import { saveLayoutWithMetadata } from '@/core/storage';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { isRealLayoutId } from '@/core/constants';
 import { scheduleIdleCallback, cancelIdleCallback } from '@/shared/utils';
-import { err, isErr, ok, getUserMessage, isRetryable, storageUnavailable } from '@/core/result';
-import type { Result, StorageError } from '@/core/result';
+import { err, isErr, ok, OK, getUserMessage, isRetryable, storageUnavailable } from '@/core/result';
+import type { Result, StorageError, Unit } from '@/core/result';
 import type { Layout, LayoutId } from '@/core/types';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { captureException, trackLayoutSaveFailure } from '@/shared/analytics/posthog';
@@ -29,7 +29,7 @@ import { saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
 import type { EditSaver } from '@/shared/pwa/saveBeforeReload';
 import type { SaveStatus } from '@/shared/types/saveStatus';
 import { useBeforeUnloadGuard } from './useBeforeUnloadGuard';
-import { keepClosedCopyAside, saveAfterCatchUp } from './openLayoutCatchUp';
+import { keepInHistory, saveAfterCatchUp } from './openLayoutCatchUp';
 
 export type { SaveStatus };
 
@@ -47,6 +47,13 @@ type SaveTrigger = 'edit' | 'retry';
 interface SavedLayout {
   readonly id: LayoutId | null;
   readonly layout: Layout;
+}
+
+/** The last copy of a layout that closed before storage took it. */
+interface ClosedCopy extends OpenLayoutRead {
+  readonly id: LayoutId;
+  /** Set once the stored copy is on screen again: a save would now undo the edits made there. */
+  openedAgain: boolean;
 }
 
 interface LayoutSaver {
@@ -92,8 +99,8 @@ async function writeNewest(
     // Another tab saved a layout that this tab no longer shows, so this copy
     // cannot be written and nobody is here to choose between the two.
     if (saved.error.code === 'STORAGE_NEWER_COPY' && closed) {
-      await keepClosedCopyAside(savingLayoutId, newest.layout);
-      return ok(null);
+      const kept = await keepInHistory(savingLayoutId, newest.layout);
+      return isErr(kept) ? kept : ok(null);
     }
     return saved;
   }
@@ -161,10 +168,9 @@ function createLayoutSaver(
   let running: Promise<void> | null = null;
   let queued: SaveTrigger | null = null;
   let lastSaved: SavedLayout | null = null;
-  let failedRead: OpenLayoutRead | null = null;
-  let writing: OpenLayoutRead | null = null;
-  let closedWhileWriting: Layout | null = null;
-  const closedCopies = new Map<LayoutId, OpenLayoutRead>();
+  // The open layout, while a save of it runs or is failed.
+  let unsavedId: LayoutId | null = null;
+  const closedCopies = new Set<ClosedCopy>();
   // An edit restarts the debounce in an effect, so a flush can come before that.
   let lastSeen: Layout | null = null;
   let failureCount = 0;
@@ -175,17 +181,17 @@ function createLayoutSaver(
   // TypeScript keeps `disposed` narrowed to false across an await; a call
   // reads the live value.
   const isDisposed = (): boolean => disposed;
-  const lastLayoutOf = (read: OpenLayoutRead): Layout => closedWhileWriting ?? read.layout;
 
-  const stopWatching = useLayoutStore.subscribe((state, previous) => {
+  const stopWatching = useLayoutStore.subscribe(({ activeLayoutId }, previous) => {
     const closedId = previous.activeLayoutId;
-    if (state.activeLayoutId === closedId || closedId === null) return;
-    if (failedRead?.id === closedId) {
-      closedCopies.set(closedId, { ...failedRead, layout: previous.layout });
-      failedRead = null;
-    } else if (writing?.id === closedId) {
-      closedWhileWriting = previous.layout;
-    }
+    if (activeLayoutId === closedId) return;
+    for (const copy of closedCopies) if (copy.id === activeLayoutId) copy.openedAgain = true;
+    if (closedId === null || closedId !== unsavedId) return;
+    unsavedId = null;
+    const { readAt, readTime } = readOpenLayout();
+    const base = useLibraryStore.getState().getEntry(closedId)?.modifiedAt ?? null;
+    const { layout } = previous;
+    closedCopies.add({ id: closedId, layout, readAt, readTime, base, openedAgain: false });
   });
 
   function cancelPendingSave(): void {
@@ -217,64 +223,67 @@ function createLayoutSaver(
     running = null;
   }
 
-  async function saveClosedCopies(): Promise<StorageError | null> {
-    let failure: StorageError | null = null;
-    for (const [id, copy] of [...closedCopies]) {
-      if (useLayoutStore.getState().activeLayoutId === id) {
-        closedCopies.delete(id);
-        await keepClosedCopyAside(id, copy.layout);
-        continue;
-      }
-      const result = await writeLayout(id, copy);
-      if (isDisposed()) return null;
-      if (isErr(result)) failure = result.error;
-      else closedCopies.delete(id);
+  async function saveClosedCopy(copy: ClosedCopy): Promise<Result<unknown, StorageError>> {
+    const isOpenedAgain = (): boolean => copy.openedAgain;
+    if (!isOpenedAgain()) {
+      const written = await writeLayout(copy.id, copy);
+      // A layout that opens while the write waits for its turn is written as it is open.
+      if (isErr(written) || !isOpenedAgain()) return written;
     }
-    return failure;
+    return queueLibraryWrite(({ entries }) =>
+      entries.some(({ id }) => id === copy.id) ? keepInHistory(copy.id, copy.layout) : OK
+    );
+  }
+
+  async function saveClosedCopies(): Promise<Result<Unit, StorageError>> {
+    let outcome: Result<Unit, StorageError> = OK;
+    // A layout that closes meanwhile joins the set, and this loop reaches it too.
+    for (const copy of closedCopies) {
+      const saved = await saveClosedCopy(copy);
+      if (isDisposed()) return OK;
+      if (isErr(saved)) outcome = saved;
+      else closedCopies.delete(copy);
+    }
+    return outcome;
   }
 
   async function attempt(trigger: SaveTrigger): Promise<void> {
-    const saveOpen = isRealLayoutId(useLayoutStore.getState().activeLayoutId);
-    if (!saveOpen && closedCopies.size === 0) return;
+    const { activeLayoutId } = useLayoutStore.getState();
+    unsavedId = isRealLayoutId(activeLayoutId) ? activeLayoutId : null;
+    if (unsavedId === null && closedCopies.size === 0) return;
 
     window.clearTimeout(retryTimer);
     retryTimer = undefined;
-    const closedFailure = await saveClosedCopies();
+    const closed = await saveClosedCopies();
     if (isDisposed()) return;
 
     const read = readOpenLayout();
     const savingLayoutId = read.id;
     if (!isRealLayoutId(savingLayoutId)) {
-      if (closedFailure) handleFailure(closedFailure, trigger);
+      if (isErr(closed)) handleFailure(closed.error, trigger);
       else handleNothingToSave();
       return;
     }
 
-    writing = read;
-    closedWhileWriting = null;
+    unsavedId = savingLayoutId;
     const result = await writeLayout(savingLayoutId, read);
-    writing = null;
     if (isDisposed()) return;
 
-    if (isErr(result) && isConflict(result.error, savingLayoutId)) {
-      failedRead = null;
-      handleConflict();
-      return;
-    }
-    if (isErr(result)) {
-      if (useLayoutStore.getState().activeLayoutId === savingLayoutId) {
-        failedRead = read;
-      } else {
-        closedCopies.set(savingLayoutId, { ...read, layout: lastLayoutOf(read) });
-      }
+    if (isErr(result) && !isConflict(result.error, savingLayoutId)) {
       handleFailure(result.error, trigger);
       return;
     }
-    failedRead = null;
+    unsavedId = null;
 
-    if (closedFailure) {
-      handleFailure(closedFailure, trigger);
-    } else if (result.value === null) {
+    if (isErr(result)) {
+      handleConflict();
+      return;
+    }
+    if (isErr(closed)) {
+      handleFailure(closed.error, trigger);
+      return;
+    }
+    if (result.value === null) {
       handleNothingToSave();
     } else if (useLayoutStore.getState().activeLayoutId === savingLayoutId) {
       handleSuccess(savingLayoutId, result.value);
@@ -282,6 +291,8 @@ function createLayoutSaver(
       // The user switched layouts during the save. The status follows the open layout.
       onStatus('idle');
     }
+    // The layout closed during its save, maybe with a later edit.
+    if (closedCopies.size > 0) queued ??= 'retry';
   }
 
   function handleSuccess(savingLayoutId: LayoutId, layout: Layout): void {
@@ -391,9 +402,9 @@ function createLayoutSaver(
 
     isSaved(): boolean {
       const { layout, activeLayoutId } = useLayoutStore.getState();
-      return (
-        closedCopies.size === 0 && lastSaved?.layout === layout && lastSaved.id === activeLayoutId
-      );
+      if (closedCopies.size > 0) return false;
+      if (!isRealLayoutId(activeLayoutId)) return true;
+      return lastSaved?.layout === layout && lastSaved.id === activeLayoutId;
     },
 
     dispose(): void {

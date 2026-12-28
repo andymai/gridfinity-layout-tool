@@ -229,15 +229,30 @@ export function resolveLayoutConflict(
   });
 }
 
+// A layout that closes during a save or a conflict can bring one copy here twice.
+const copiesInHistory = new WeakMap<Layout, Promise<Result<Unit, StorageError>>>();
+
+/** Keeps a copy of layout `id` that no save can write any more in a snapshot. */
+export async function keepInHistory(
+  id: string,
+  layout: Layout
+): Promise<Result<Unit, StorageError>> {
+  if (storedCopyOf(id) === layout) return OK;
+  const earlier = copiesInHistory.get(layout);
+  if (earlier && isOk(await earlier)) return OK;
+  const keeping = keepAside(id, layout, getStaticTranslation('layoutConflict.snapshotLabel'));
+  copiesInHistory.set(layout, keeping);
+  return keeping;
+}
+
 /**
  * Keeps a copy of a layout that is no longer open in a snapshot, when another
  * tab saved the layout before this copy could be. When the snapshot fails, an
  * error toast holds the copy and offers to try again.
  */
 export async function keepClosedCopyAside(id: string, layout: Layout): Promise<void> {
-  if (storedCopyOf(id) === layout) return;
   const key = `${KEPT_ASIDE_FAILED_TOAST_KEY}:${id}`;
-  const kept = await keepAside(id, layout, getStaticTranslation('layoutConflict.snapshotLabel'));
+  const kept = await keepInHistory(id, layout);
   const { toasts, addToast, removeToast } = useToastStore.getState();
   if (isOk(kept)) {
     for (const toast of toasts) if (toast.key === key) removeToast(toast.id);
