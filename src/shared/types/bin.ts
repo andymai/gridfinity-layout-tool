@@ -140,7 +140,6 @@ export {
   knifeRestStyle,
   knifeRestGrooveWidthMm,
   knifeRestSaddleZMm,
-  knifeRestBodyTopZMm,
   KNIFE_SLOT_EDGE_FLOAT,
   KNIFE_REST_DEFAULT_GAP_MM,
   KNIFE_REST_GROOVE_DEPTH_MM,

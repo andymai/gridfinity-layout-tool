@@ -55,9 +55,6 @@ export const GRIDFINITY_SPEC = {
   MAGNET_DIAMETER: 6.5, // mm (6mm magnet + tolerance)
   MAGNET_DEPTH: 2.4, // mm (MAGNET_HEIGHT + 2*LAYER_HEIGHT)
 
-  // Screw holes (spec defaults; configurable via BinParams.base)
-  SCREW_DIAMETER: 3, // mm (M3)
-
   // Walls
   WALL_THICKNESS: 0.95, // mm (d_wall from spec: outer_fillet - inner_fillet)
 

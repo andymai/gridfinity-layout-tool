@@ -59,11 +59,15 @@ const precachedFiles = new Set<string>();
 // imports does that silently.
 const PRECACHED_LAZY_MODULES = [
   'src/features/command-palette/components/CommandPalette/index.ts',
-  'src/shell/Modals/SettingsModal/index.ts',
   'src/shell/Modals/SettingsModal/SettingsModal.tsx',
   'src/features/layout-library/components/LayoutManagerModal/index.tsx',
   'src/features/print-export/components/PrintModal/PrintModal.tsx',
+  'src/features/drawer-shape/components/drawerDialogs.ts',
+  'src/features/drawer-shape/components/CornerCutsDialog/CornerCutsDialog.tsx',
   'src/features/drawer-shape/components/PenShapeDialog/PenShapeDialog.tsx',
+  'src/features/drawer-shape/components/ShapeEditorDialog/ShapeEditorDialog.tsx',
+  // Loads at startup while the SpaceMouse option is on, and that start can be offline.
+  'src/shared/spacemouse/deviceManager.ts',
   'src/features/design-linking/components/LinkedDesignSection/LinkedDesignSection.tsx',
   'src/features/design-linking/components/Dialogs/MakeBentoDialog/MakeBentoDialog.tsx',
   'src/shell/AskAi/AskAiMount/AskAiMount.tsx',
@@ -145,20 +149,20 @@ const preloadEnglishText = (): PluginOption => ({
   },
 });
 
-const DESIGN_SCHEMA = fileURLToPath(
-  new URL('./public/schema/bin-design.schema.json', import.meta.url)
-);
-
 // The app checks designs with the published schema. Two thirds of that file are
 // descriptions for the people who write such files.
 const schemaWithoutDescriptions = (): PluginOption => ({
   name: 'schema-without-descriptions',
   enforce: 'pre',
   transform(code, id) {
-    if (id !== DESIGN_SCHEMA) return null;
+    if (!id.endsWith('/public/schema/bin-design.schema.json')) return null;
     const keep = (key: string, value: unknown): unknown =>
       key === 'description' && typeof value === 'string' ? undefined : value;
-    return { code: JSON.stringify(JSON.parse(code, keep)), map: null };
+    try {
+      return { code: JSON.stringify(JSON.parse(code, keep)), map: null };
+    } catch (error) {
+      return this.error(`${id} is not JSON: ${String(error)}`);
+    }
   },
 });
 

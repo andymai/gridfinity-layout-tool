@@ -23,7 +23,7 @@ const LONGEST_MM = C.MAX_DIMENSION * units.GRID_PITCH_MM_MAX;
 const ALONG_WALL = range(-LONGEST_MM, LONGEST_MM);
 const UP_WALL = range(0, C.MAX_HEIGHT * units.HEIGHT_UNIT_MM_MAX + C.MAX_EXTRA_WALL_HEIGHT);
 
-const { MeshAsset } = designSchema.$defs;
+const { MeshAsset, LabelTabConfig } = designSchema.$defs;
 const MESH_FILE: Json = {
   ...MeshAsset,
   required: ['name', 'hash', 'bytes', 'triangleCount', 'sizeMm'],
@@ -57,7 +57,7 @@ const LIMITS: Readonly<Record<string, Json>> = {
   OverhangConfig: { left: RIM, right: RIM, front: RIM, back: RIM },
   TextOffset: { x: ALONG_WALL, y: ALONG_WALL },
   DividerOverride: { offsetStart: ALONG_WALL, offsetEnd: ALONG_WALL },
-  LabelTabConfig: { height: UP_WALL },
+  LabelTabConfig: { height: UP_WALL, width: { type: 'number' }, depth: { type: 'number' } },
   WallTaperConfig: { bandHeight: UP_WALL },
   AccentBandConfig: { heightMm: UP_WALL },
   AxisSlotConfig: { pitch: range(C.MIN_SLOT_PITCH, C.MAX_SLOT_PITCH) },
@@ -76,6 +76,14 @@ const DEFS: Readonly<Record<string, Json>> = Object.fromEntries(
     { ...def, properties: { ...(def.properties as Json), ...LIMITS[name] } },
   ])
 );
+
+/** The app checks these sizes of a label only while the label is on. */
+const LABEL_SIZE: Json = {
+  properties: {
+    width: LabelTabConfig.properties.width,
+    depth: LabelTabConfig.properties.depth,
+  },
+};
 
 function hasType(value: unknown, type: unknown): boolean {
   if (type === 'object') return isRecord(value);
@@ -153,6 +161,7 @@ const isFullGrid = (grid: BinParams['slotConfig']['customGrid']): boolean =>
 export function isStorable(params: BinParams): boolean {
   return (
     matches(params, DEFS.BinParams) &&
+    (!params.label.enabled || matches(params.label, LABEL_SIZE)) &&
     [params.compartments, params.cellMask, params.slotConfig.customGrid].every(isFullGrid)
   );
 }

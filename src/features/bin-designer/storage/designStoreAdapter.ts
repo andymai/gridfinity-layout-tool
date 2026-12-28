@@ -25,7 +25,7 @@ import type {
   SavedDesignData,
 } from '@/core/storage/designStorePort';
 import { createLogger } from '@/core/logger';
-import { isErr, isOk, ok } from '@/core/result';
+import { err, isErr, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import type { DesignId } from '@/core/types';
 import { isUntouchedDefault } from '@/features/bin-designer/utils/untouchedDesign';
@@ -99,7 +99,14 @@ export const designStoreAdapter: DesignStorePort = {
     return toStorable(params);
   },
 
-  loadBinParamsCheck: loadCheck,
+  async loadBinParamsCheck(): Promise<Result<void, StorageError>> {
+    try {
+      await loadCheck();
+      return ok(undefined);
+    } catch (error) {
+      return err(storageUnavailable('indexedDB', error));
+    }
+  },
 
   async listDesignSummaries(
     options: { readonly thumbnails?: boolean } = {}

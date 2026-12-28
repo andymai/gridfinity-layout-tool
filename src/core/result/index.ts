@@ -100,7 +100,6 @@ export type {
   StorageNotFoundError,
   StorageCorruptedError,
   StorageUnavailableError,
-  StorageNetworkError,
   StorageMeshMissingError,
   StorageNotSavedError,
   StorageNewerCopyError,
@@ -110,8 +109,6 @@ export type {
   ValidationOutOfBoundsError,
   ValidationCollisionError,
   ValidationInvalidLayerError,
-  ValidationHeightExceededError,
-  ValidationBlockedZoneError,
   ValidationImportError,
 
   // Layout errors
@@ -152,7 +149,6 @@ export {
   storageNotFound,
   storageCorrupted,
   storageUnavailable,
-  storageNetworkError,
   storageMeshMissing,
   storageNotSaved,
   storageNewerCopy,
@@ -162,8 +158,6 @@ export {
   validationCollision,
   toPlacementError,
   validationInvalidLayer,
-  validationHeightExceeded,
-  validationBlockedZone,
   validationImportFailed,
 
   // Layout errors

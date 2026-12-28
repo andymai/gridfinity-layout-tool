@@ -27,15 +27,12 @@ import type {
   StorageNotFoundError,
   StorageCorruptedError,
   StorageUnavailableError,
-  StorageNetworkError,
   StorageMeshMissingError,
   StorageNotSavedError,
   StorageNewerCopyError,
   ValidationOutOfBoundsError,
   ValidationCollisionError,
   ValidationInvalidLayerError,
-  ValidationHeightExceededError,
-  ValidationBlockedZoneError,
   ValidationImportError,
   LayoutLayerLimitError,
   LayoutCategoryLimitError,
@@ -130,11 +127,6 @@ export function storageUnavailable(
   });
 }
 
-/** Create a storage network error. */
-export function storageNetworkError(cause?: unknown): StorageNetworkError {
-  return createError('StorageError', 'STORAGE_NETWORK_ERROR', { cause });
-}
-
 export function storageMeshMissing(hash: string): StorageMeshMissingError {
   return createError('StorageError', 'STORAGE_MESH_MISSING', { hash });
 }
@@ -174,23 +166,6 @@ export function toPlacementError(
 /** Create a validation invalid layer error. */
 export function validationInvalidLayer(layerId: string): ValidationInvalidLayerError {
   return createError('ValidationError', 'VALIDATION_INVALID_LAYER', { layerId });
-}
-
-/** Create a validation height exceeded error. */
-export function validationHeightExceeded(
-  requested: number,
-  max: number
-): ValidationHeightExceededError {
-  return createError('ValidationError', 'VALIDATION_HEIGHT_EXCEEDED', {
-    requested,
-    max,
-    metadata: buildMetadata({ requested, max }),
-  });
-}
-
-/** Create a validation blocked zone error. */
-export function validationBlockedZone(blockingBinIds?: string[]): ValidationBlockedZoneError {
-  return createError('ValidationError', 'VALIDATION_BLOCKED_ZONE', { blockingBinIds });
 }
 
 /** Create a validation import failed error. */

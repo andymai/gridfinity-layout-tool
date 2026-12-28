@@ -1,4 +1,4 @@
-import { isOk } from '@/core/result';
+import { isErr, isOk } from '@/core/result';
 import { designId as toDesignId } from '@/core/types';
 import type { DesignId } from '@/core/types';
 import { hasOversizedMeshAsset } from '@/shared/generation/meshAsset';
@@ -52,7 +52,7 @@ export async function importLayoutLink(value: string): Promise<LayoutImport> {
     const imported = importLayoutJSON(decoded.value);
     if (imported.layout === null) return imported;
     const designs = linkedDesignsOf(decoded.value);
-    if (!(await canStoreDesigns(designs.length))) {
+    if (isErr(await canStoreDesigns(designs.length))) {
       return { layout: null, errors: [], problem: 'not-loaded' };
     }
     try {

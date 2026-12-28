@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
+import { isChunkLoadError, recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 import { SPACEMOUSE_SETTINGS_STORAGE_KEY } from './constants';
-import { startSpaceMouse, stopSpaceMouse } from './deviceManager';
 import { useSpaceMouseStore } from './settingsStore';
 
 /**
@@ -13,8 +13,24 @@ export function useSpaceMouseDevice(): void {
 
   useEffect(() => {
     if (!enabled) return;
-    startSpaceMouse();
-    return () => stopSpaceMouse();
+    let active = true;
+    let stop: (() => void) | undefined;
+    import('./deviceManager')
+      .then((device) => {
+        if (!active) return;
+        stop = device.stopSpaceMouse;
+        device.startSpaceMouse();
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        useSpaceMouseStore.getState().setConnection('error');
+        // The browser can remember a failed import, so the option cannot retry it.
+        if (isChunkLoadError(error)) void recoverStaleBundle('spacemouse_chunk_load');
+      });
+    return () => {
+      active = false;
+      stop?.();
+    };
   }, [enabled]);
 
   // Another tab's change has to land here too: this tab would keep probing, and

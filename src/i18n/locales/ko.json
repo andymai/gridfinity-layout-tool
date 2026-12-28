@@ -2634,6 +2634,7 @@
   "binDesigner.type.stemMeasured": "{size}mm 글자에서 {stem}mm로 측정되었습니다. 약 {min}mm가 필요합니다.",
   "binDesigner.type.stemWarning": "이 크기에서는 획이 노즐이 깨끗하게 뽑을 수 있는 굵기보다 얇아 글자가 붙습니다.",
   "binDesigner.type.stemWarningShort": "획이 너무 얇아 깨끗하게 인쇄되지 않습니다.",
+  "binDesigner.type.missingGlyphs": "{font}에는 {chars}의 글자 모양이 없습니다. 빈에 이 문자들이 쓴 대로 나오지 않습니다.",
   "binDesigner.type.tracking": "자간",
   "binDesigner.type.uniformAcrossWalls": "모든 벽면에 같은 크기",
   "binDesigner.variants.claim": "지정",

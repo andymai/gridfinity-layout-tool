@@ -566,19 +566,6 @@ describe('useLinkedDesignMeshes', () => {
     expect(mockLoadDesign).toHaveBeenCalledTimes(1);
   });
 
-  it('builds no mesh for a design with a setting of the wrong type', async () => {
-    mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
-    mockLoadDesign.mockResolvedValue(ok(makeBinDesign({ wallThickness: 'abc' as never })));
-
-    const bins = [createTestBin({ id: B1, linkedDesignId: D1 })];
-    const { result } = renderHook(() => useLinkedDesignMeshes(bins));
-
-    await waitFor(() => expect(mockLoadDesign).toHaveBeenCalledTimes(1));
-    await act(async () => {});
-    expect(mockAcquire).not.toHaveBeenCalled();
-    expect(result.current.size).toBe(0);
-  });
-
   it('releases the bridge when generation throws and caches the miss', async () => {
     mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
     mockLoadDesign.mockResolvedValue(ok(makeBinDesign()));

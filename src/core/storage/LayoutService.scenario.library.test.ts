@@ -458,10 +458,47 @@ describe('storage-library', () => {
         });
       }
 
+      const listId = 'aaaaaaaaaaaa';
+      vi.spyOn(crypto, 'getRandomValues').mockImplementation((zeros) => zeros);
+
       const result = await initializeLayoutLibrary();
 
-      expect(result.library).toEqual(library);
-      expect(await indexedDBBackend.loadLibraryIndex()).toEqual(library);
+      expect(result.library).toEqual({ ...library, listId });
+      expect(await indexedDBBackend.loadLibraryIndex()).toEqual({ ...library, listId });
+      expect(localStorage.getItem(LIBRARY_STORAGE_KEY)).toBeNull();
+    });
+
+    it('names each list that it moves out of localStorage anew', async () => {
+      const library = createTestLibrary(1);
+      saveLayoutSync(library.entries[0].id, createTestLayout('Layout 1'));
+      const names: unknown[] = [];
+      for (let start = 0; start < 2; start++) {
+        await indexedDBBackend.clearAllData();
+        localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(library));
+        names.push((await initializeLayoutLibrary()).library.listId);
+      }
+
+      expect(names).toEqual([expect.any(String), expect.any(String)]);
+      expect(names[0]).not.toBe(names[1]);
+    });
+
+    it('removes the index from localStorage when the database already holds the same one', async () => {
+      const library = createTestLibrary(1);
+      saveLayoutSync(library.entries[0].id, createTestLayout('Layout 1'));
+      await indexedDBBackend.saveLibraryIndex({ ...library, listId: 'moved-before' });
+      localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(library));
+      closeDatabase();
+      resetStorageBackendCache();
+      const open = vi.spyOn(indexedDB, 'open');
+      for (let i = 0; i < 2; i++) {
+        open.mockImplementationOnce(() => {
+          throw new Error('Internal error opening backing store');
+        });
+      }
+
+      await initializeLayoutLibrary();
+
+      expect(await indexedDBBackend.loadLibraryIndex()).toMatchObject({ listId: 'moved-before' });
       expect(localStorage.getItem(LIBRARY_STORAGE_KEY)).toBeNull();
     });
 

@@ -12,7 +12,6 @@ export const CONSTRAINTS = {
   ZOOM_MIN: 0.25,
   ZOOM_MAX: 4.0,
   ZOOM_STEP: 0.1,
-  MIN_VIEWPORT: 1024,
   LABEL_MAX_LENGTH: 24,
   NOTES_MAX_LENGTH: 256,
   ITEMS_PER_BIN_MAX: 100,
@@ -23,10 +22,8 @@ export const CONSTRAINTS = {
   FOLDER_NAME_MAX_LENGTH: 32,
   FOLDERS_MAX: 200,
   QUICK_FILL_MAX_BINS: 2500,
-  QUICK_FILL_CONFIRM_THRESHOLD: 100,
   MIN_BIN_HEIGHT: 2, // Minimum bin height in units (1U = base only, no usable cavity)
   MIN_LAYER_HEIGHT: 2, // Minimum layer height in units (1U = socket base only)
-  PRINT_GAP_MM: 10, // Gap between bins on print bed
   // Physical unit bounds. Standard Gridfinity is 42mm grid / 7mm height; the
   // range here covers half-pitch (21mm) and mini-Gridfinity (25mm) variants
   // with a small buffer, while rejecting obviously-wrong values like "300".
@@ -54,7 +51,6 @@ export const CONSTRAINTS = {
   // Layout library constraints
   LAYOUTS_MAX: 500, // Max layouts in library (IndexedDB storage)
   LAYOUTS_WARNING_THRESHOLD: 450, // Show warning at this count
-  RECENT_LAYOUTS_COUNT: 5, // Number of recent layouts to show
   // Custom properties constraints
   CUSTOM_PROPERTY_MAX_COUNT: 50, // Max custom properties per bin
   CUSTOM_PROPERTY_KEY_MAX_LENGTH: 32, // Max length of property key

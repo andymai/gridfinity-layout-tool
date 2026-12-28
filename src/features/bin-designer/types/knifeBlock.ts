@@ -166,17 +166,3 @@ export function knifeRestGrooveWidthMm(knife: KnifeSpec): number {
 export function knifeRestSaddleZMm(blockTopZMm: number, knife: KnifeSpec): number {
   return blockTopZMm - knife.handleHeightMm - KNIFE_REST_HANDLE_DROP_MM;
 }
-
-/**
- * Rest body top for a set of knives sharing one rest: tall enough that every
- * knife's groove reaches its own saddle depth. Grooves for smaller handles cut
- * deeper than `grooveDepthMm`; the widest-handled knife's groove defines the top.
- */
-export function knifeRestBodyTopZMm(
-  blockTopZMm: number,
-  knives: readonly KnifeSpec[],
-  grooveDepthMm: number
-): number {
-  const highest = Math.max(...knives.map((k) => knifeRestSaddleZMm(blockTopZMm, k)));
-  return highest + grooveDepthMm;
-}

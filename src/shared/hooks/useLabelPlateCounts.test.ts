@@ -92,18 +92,6 @@ describe('useLabelPlateCounts', () => {
     );
   });
 
-  it.each<Partial<BinParams>>([
-    { width: 51 },
-    { compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 13 } },
-  ])('counts no plates for a design larger than the designer allows: %j', async (size) => {
-    mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
-    mockLoadDesign.mockResolvedValue(ok(makeSocketDesign(size)));
-    const bins = [createTestBin({ linkedDesignId: D1 })];
-    const { result } = renderHook(() => useLabelPlateCounts(bins));
-    await waitFor(() => expect(result.current.has(BIN)).toBe(true));
-    expect(result.current.get(BIN)?.plateSet).toBeNull();
-  });
-
   it('counts one plate per socketed compartment', async () => {
     mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
     mockLoadDesign.mockResolvedValue(

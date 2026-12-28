@@ -2687,6 +2687,7 @@
   "binDesigner.type.stemMeasured": "Gemeten {stem} mm bij {size} mm tekst; er is ongeveer {min} mm nodig.",
   "binDesigner.type.stemWarning": "Bij deze grootte zijn de stokken dunner dan de nozzle netjes kan printen, waardoor de letters aan elkaar lopen.",
   "binDesigner.type.stemWarningShort": "Deze stokken zijn te dun om netjes te printen.",
+  "binDesigner.type.missingGlyphs": "{font} heeft geen vorm voor {chars}. De bak toont deze tekens niet zoals ze geschreven zijn.",
   "binDesigner.type.tracking": "Letterafstand",
   "binDesigner.type.uniformAcrossWalls": "Eén grootte op alle wanden",
   "binDesigner.variants.claim": "Claimen",

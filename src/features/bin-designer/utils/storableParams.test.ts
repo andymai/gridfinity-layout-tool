@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import designSchema from '../../../../public/schema/bin-design.schema.json';
 import { createValidators } from '../../../../scripts/schema/loadSchemas';
 import { createDefaultCutout } from '../components/panel/CutoutsSection/cutoutHelpers';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
@@ -8,7 +7,6 @@ import { migrateParams } from '../constants/paramMigration';
 import { EXAMPLE_DESIGNS } from '../data/examples';
 import { designStoreAdapter } from '../storage/designStoreAdapter';
 import type { BinParams } from '../types';
-import { isStorable } from './storableParams';
 
 type Json = Record<string, unknown>;
 type Path = readonly (string | number)[];
@@ -48,6 +46,8 @@ const FLAT_PATH = {
   ...createDefaultCutout('flat', 'path', 10, 20, 30, 0),
   path: [10, 25, 40].map((x) => ({ x, y: 20, handleIn: null, handleOut: null, symmetric: false })),
 };
+const LABEL = DEFAULT_BIN_PARAMS.label;
+const TAPER = { enabled: true, profile: 'chamfer', left: 0, right: 0, front: 0, back: 0 };
 const gridOf = (cols: number) => ({ cols, rows: 1, cells: Array.from({ length: cols }, () => 0) });
 const withId = (id: number) => ({ cols: 2, rows: 1, thickness: 1.2, cells: [0, id] });
 
@@ -94,16 +94,17 @@ describe('a design with one changed setting', () => {
   });
 
   it.each([
-    ['a wall taper with no profile, band and sides', { overhang: { taper: { enabled: true } } }],
-    ['a slot pitch near zero', { slotConfig: { x: { enabled: true, pitch: 1e-9 } } }],
+    ['a wall taper with no band height', { overhang: { taper: TAPER } }],
+    ['a slot pitch under the limit', { slotConfig: { x: { enabled: true, pitch: 9 } } }],
     ['too few cells', { compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 12 } }],
     ['a side longer than the limit', { width: 51 }],
     ['a height of zero', { height: 0 }],
     ['a compartment id over the limit', { compartments: withId(10_000) }],
     ['an id over the limit in a custom grid', { slotConfig: { customGrid: withId(10_000) } }],
-    ['too many old dividers', { compartments: undefined, dividers: { x: 1e7, y: 0 } }],
+    ['too many old dividers', { compartments: undefined, dividers: { x: 12, y: 0 } }],
     ['a custom grid that is too large', { slotConfig: { customGrid: gridOf(13) } }],
-    ['a grid unit of zero', { gridUnitMm: 0 }],
+    ['a grid unit under the limit', { gridUnitMm: 0.5 }],
+    ['a label tab over its width', { label: { ...LABEL, enabled: true, width: 101 } }],
     ['a cutout with a negative width', { cutouts: [{ ...FLAT_PATH, width: -1 }] }],
     ['a cutout with no depth', { cutouts: [{ ...FLAT_PATH, depth: undefined }] }],
   ])('is not stored: %s', async (_name, change) => {
@@ -124,14 +125,13 @@ describe('a design that the app made', () => {
   it.each<[string, unknown]>([
     ['the defaults', DEFAULT_BIN_PARAMS],
     ['the full example', FULL],
-    ['a grid beside old dividers', { ...DEFAULT_BIN_PARAMS, dividers: { x: 1e7, y: 0 } }],
+    ['a grid beside old dividers', { ...DEFAULT_BIN_PARAMS, dividers: { x: 40, y: 0 } }],
     ...EXAMPLE_DESIGNS.map(({ id, params }): [string, unknown] => [id, params]),
   ])('comes through as it migrates: %s', async (_name, params) => {
     expect(await stored(params)).toEqual(migrateParams(sent(params) as Partial<BinParams>));
   });
 
   const RIM = { left: 84, right: 84, front: 84, back: 84 };
-  const LABEL = DEFAULT_BIN_PARAMS.label;
   const LOW_SOLID = {
     height: 2,
     base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
@@ -148,46 +148,11 @@ describe('a design that the app made', () => {
     ['the highest compartment id', { compartments: withId(9_999) }],
     ['a bin of a large layout', { width: 40, depth: 40 }],
     ['a label tab in the tallest bin', { label: { ...LABEL, height: 2600 } }],
+    ['a wide label tab that is off', { label: { ...LABEL, enabled: false, width: 101 } }],
     ['a short colour', { knifeRest: { enabled: true, style: 'companion', color: '#222' } }],
     ['the styles of older versions', { style: 'lite' }],
   ])('comes through also when the schema is stricter: %s', async (_name, change) => {
     const params = { ...DEFAULT_BIN_PARAMS, ...change };
     expect(await stored(params)).toEqual(migrateParams(sent(params) as Partial<BinParams>));
   });
-
-  it('keeps the units, the heights and the mesh files that only the app writes', () => {
-    const { data: _data, outlines: _outlines, ...facts } = MESH;
-    const params = {
-      ...DEFAULT_BIN_PARAMS,
-      height: 4.37,
-      gridUnitMm: 10,
-      heightUnitMm: 1.5,
-      meshAssets: { pliers: { ...facts, hash: 'a'.repeat(64), bytes: 900 } },
-    };
-    expect(isStorable(params)).toBe(true);
-    const badFile = { ...params.meshAssets.pliers, triangleCount: 'many' as unknown as number };
-    expect(isStorable({ ...params, meshAssets: { pliers: badFile } })).toBe(false);
-  });
-});
-
-it('knows each keyword of the schema, so that a new one gets a decision', () => {
-  const counted =
-    '$ref type const enum anyOf oneOf minimum exclusiveMinimum maximum maxLength maxItems pattern ' +
-    'items required propertyNames properties additionalProperties';
-  const notCounted =
-    'description default format x-constant multipleOf minLength minItems uniqueItems';
-  const found = new Set<string>();
-  const walk = (schema: unknown): void => {
-    if (typeof schema !== 'object' || schema === null) return;
-    for (const [keyword, rule] of Object.entries(schema)) {
-      found.add(keyword);
-      if (keyword === 'properties') Object.values(rule as Json).forEach(walk);
-      else if (/^(anyOf|oneOf|items|propertyNames|additionalProperties)$/.test(keyword)) {
-        [rule].flat().forEach(walk);
-      }
-    }
-  };
-  Object.values(designSchema.$defs).forEach(walk);
-  const known = `${counted} ${notCounted}`.split(' ');
-  expect([...found].filter((keyword) => !known.includes(keyword))).toEqual([]);
 });

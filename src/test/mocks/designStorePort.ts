@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { ok } from '@/core/result';
+import { err, ok, storageUnavailable } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import type {
   DesignStorePort,
@@ -27,7 +27,9 @@ export function portWithLateCheck() {
     loadDesign: vi.fn<DesignStorePort['loadDesign']>(),
     saveDesign: vi.fn<DesignStorePort['saveDesign']>(async (design) => ok(design as never)),
     prepareBinParams: prepareBinParamsAsIs,
-    loadBinParamsCheck: vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({}),
+    loadBinParamsCheck: vi
+      .fn(async (): Promise<Result<void, StorageError>> => ok(undefined))
+      .mockResolvedValueOnce(err(storageUnavailable('indexedDB'))),
     listDesignSummaries: listNoDesignSummaries,
   };
 }

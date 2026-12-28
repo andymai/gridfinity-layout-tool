@@ -1,6 +1,7 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import type { ChangeEvent } from 'react';
 import { validateImport } from '@/shared/utils/validation';
+import { isErr } from '@/core/result';
 import { decodeLayoutFromURL, isArchiveFormat } from '@/core/storage';
 import { canStoreDesigns } from '@/core/storage/designStorePort';
 import type { Layout } from '@/core/types';
@@ -46,6 +47,13 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
   const [validArchive, setValidArchive] = useState<LayoutArchive | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
 
   const processInput = useCallback(
     (text: string) => {
@@ -159,7 +167,9 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
 
   const handleImport = useCallback(async () => {
     if (!validLayout) return;
-    if (!(await canStoreDesigns(preview?.linkedDesignCount))) {
+    const canStore = await canStoreDesigns(preview?.linkedDesignCount);
+    if (!isOpen.current) return;
+    if (isErr(canStore)) {
       setErrors([t('layoutExport.designsFailed')]);
       return;
     }
