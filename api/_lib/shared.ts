@@ -99,6 +99,7 @@ export const ErrorCode = {
   EXPIRED: 'EXPIRED',
   INVALID_PERMISSION: 'INVALID_PERMISSION',
   MESH_MISSING: 'MESH_MISSING',
+  ACCOUNT_MISMATCH: 'ACCOUNT_MISMATCH',
 
   // Server errors (5xx)
   SERVER_ERROR: 'SERVER_ERROR',
@@ -228,6 +229,13 @@ export function sendError(
  * files are up. MIRROR: `MISSING_DEPENDENCY_STATUS` in `src/core/sync/payloadKey.ts`.
  */
 export const MESH_MISSING_STATUS = 424;
+
+/**
+ * The account that a sync write was made for. A page that missed a sign-in in
+ * another tab still sends its writes, now with the cookie of the next account.
+ * MIRROR: `SYNC_ACCOUNT_HEADER` in `src/core/sync/payloadKey.ts`.
+ */
+export const SYNC_ACCOUNT_HEADER = 'X-Sync-Account';
 
 export function sendJson(res: VercelResponse, status: number, body: unknown): VercelResponse {
   return res.status(status).json(body);

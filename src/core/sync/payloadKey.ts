@@ -16,6 +16,12 @@ export const DESIGN_SCHEMA_VERSION = 2;
  */
 export const MISSING_DEPENDENCY_STATUS = 424;
 
+/** Mirrors `SYNC_ACCOUNT_HEADER` in api/_lib/shared.ts. */
+export const SYNC_ACCOUNT_HEADER = 'X-Sync-Account';
+
+/** The `code` of a 409 to a write made for another account. Mirrors `ErrorCode.ACCOUNT_MISMATCH` in api/_lib/shared.ts. */
+export const ACCOUNT_MISMATCH_CODE = 'ACCOUNT_MISMATCH';
+
 /**
  * The key each kind's payload travels under, in both directions: the `PUT` body
  * a client sends and the envelope field the server returns.

@@ -53,7 +53,12 @@ import * as engine from './engine';
 import { __resetForTests as resetPulls, pullNow } from './poller';
 import { pullState } from './pullState';
 import { useSessionStore } from './session/useSession';
-import { DESIGN_SCHEMA_VERSION, LAYOUT_SCHEMA_VERSION } from './payloadKey';
+import {
+  ACCOUNT_MISMATCH_CODE,
+  DESIGN_SCHEMA_VERSION,
+  LAYOUT_SCHEMA_VERSION,
+  SYNC_ACCOUNT_HEADER,
+} from './payloadKey';
 import { layoutAdapter } from './adapters/layoutAdapter';
 import { createDefaultLayout } from '@/core/constants';
 import {
@@ -1989,5 +1994,77 @@ describe('pullServerChanges', () => {
 
     await expect(engine.pullServerChanges()).resolves.toBeUndefined();
     expect(useSyncStatusStore.getState().state).toBe('offline');
+  });
+});
+
+describe('push: the account of the page', () => {
+  const refresh = vi.fn(async () => {});
+  const originalRefresh = useSessionStore.getState().refresh;
+
+  beforeEach(() => {
+    useSessionStore.setState({
+      status: 'authenticated',
+      user: { userId: 'user-a', email: 'a@example.com', provider: 'google' },
+      refresh,
+    });
+  });
+
+  afterEach(() => {
+    useSessionStore.setState({ status: 'unknown', user: null, refresh: originalRefresh });
+  });
+
+  const mismatch = (): Response =>
+    new Response(
+      JSON.stringify({ error: 'Another account is signed in now.', code: ACCOUNT_MISMATCH_CODE }),
+      { status: 409, headers: { 'Content-Type': 'application/json' } }
+    );
+
+  const accountOf = (init: unknown): string | null =>
+    new Headers((init as RequestInit | undefined)?.headers).get(SYNC_ACCOUNT_HEADER);
+
+  it('names the account in each PUT and DELETE', async () => {
+    engine.start(adapters);
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    designsAdapter.triggerChange({ kind: 'delete', id: 'des-1', modifiedAt: 1000 });
+    await flush();
+
+    const writes = fetchMock.mock.calls.filter(
+      ([, init]) => init?.method === 'PUT' || init?.method === 'DELETE'
+    );
+    expect(writes).toHaveLength(2);
+    expect(writes.map(([, init]) => accountOf(init))).toEqual(['user-a', 'user-a']);
+  });
+
+  it('keeps a refused PUT in the outbox, spends no attempt, and asks who is signed in', async () => {
+    fetchMock.mockResolvedValueOnce(mismatch());
+    engine.start(adapters);
+    const events: engine.EngineEvent[] = [];
+    engine.onEngineEvent((e) => events.push(e));
+
+    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    await flush();
+
+    const entries = await outboxGetAll();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ id: 'lay-1', op: 'put', attempts: 0 });
+    expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
+    expect(events).toEqual([]);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('keeps a refused DELETE in the outbox and asks who is signed in', async () => {
+    fetchMock.mockResolvedValueOnce(mismatch());
+    engine.start(adapters);
+    const events: engine.EngineEvent[] = [];
+    engine.onEngineEvent((e) => events.push(e));
+
+    layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 1000 });
+    await flush();
+
+    const entries = await outboxGetAll();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ id: 'lay-1', op: 'delete', attempts: 0 });
+    expect(events).toEqual([]);
+    expect(refresh).toHaveBeenCalled();
   });
 });

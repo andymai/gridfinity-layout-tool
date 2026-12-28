@@ -32,7 +32,14 @@ import type {
   SyncAdapters,
   SyncKind,
 } from './adapters/types';
-import { MISSING_DEPENDENCY_STATUS, PAYLOAD_KEY, syncPutBody } from './payloadKey';
+import {
+  ACCOUNT_MISMATCH_CODE,
+  MISSING_DEPENDENCY_STATUS,
+  PAYLOAD_KEY,
+  SYNC_ACCOUNT_HEADER,
+  syncPutBody,
+} from './payloadKey';
+import { useSessionStore } from './session/useSession';
 
 type ConflictReason = 'remote-newer' | 'deleted-elsewhere' | 'quota' | 'gave-up';
 
@@ -72,6 +79,8 @@ interface EngineState {
   localBatch: LocalChange[];
   unstored: UnstoredSaves;
   otherTabs: OtherTabs;
+  /** The account signed in when this engine began, which every write names. */
+  account: string | null;
 }
 
 let state: EngineState | null = null;
@@ -104,6 +113,7 @@ export function listen(adapters: SyncAdapters): void {
       () => drainAndTell(s),
       (error) => reportUncaught('outbox', error)
     ),
+    account: useSessionStore.getState().user?.userId ?? null,
   };
   state = s;
 
@@ -361,7 +371,7 @@ async function sendOne(
     if (isSuperseded(s, entry)) return;
     const res = await request(entry, s, { method: 'DELETE' });
     // A reply landing after the stop belongs to no running session.
-    if (stopped(s)) return;
+    if (res === null || stopped(s)) return;
     if (res.ok || res.status === 404 || res.status === 410) {
       await markPushSucceeded(entry, entry.modifiedAt);
       return;
@@ -403,7 +413,7 @@ async function sendOne(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (stopped(s)) return;
+  if (res === null || stopped(s)) return;
 
   if (res.ok) {
     await markPushSucceeded(entry, latest.modifiedAt);
@@ -442,10 +452,37 @@ async function sendOne(
   await handleFailure(res, kind, entry, s);
 }
 
-async function request(entry: OutboxEntry, s: EngineState, init: RequestInit): Promise<Response> {
-  const res = await apiFetch(`/api/sync/${entry.kind}/${entry.id}`, init);
+/** Null when the server took the request for another account, and the entry waits. */
+async function request(
+  entry: OutboxEntry,
+  s: EngineState,
+  init: RequestInit
+): Promise<Response | null> {
+  const headers = new Headers(init.headers);
+  if (s.account !== null) headers.set(SYNC_ACCOUNT_HEADER, s.account);
+  const res = await apiFetch(`/api/sync/${entry.kind}/${entry.id}`, { ...init, headers });
+  if (await isForOtherAccount(res)) {
+    if (!stopped(s)) await waitForAccount(entry, s);
+    return null;
+  }
   if (res.status !== 429) s.unspentRetries.delete(entry.key);
   return res;
+}
+
+async function isForOtherAccount(res: Response): Promise<boolean> {
+  if (res.status !== 409) return false;
+  try {
+    const { code } = (await res.clone().json()) as { code?: unknown };
+    return code === ACCOUNT_MISMATCH_CODE;
+  } catch {
+    return false;
+  }
+}
+
+async function waitForAccount(entry: OutboxEntry, s: EngineState): Promise<void> {
+  await retryUnspent(entry, s);
+  if (stopped(s)) return;
+  void useSessionStore.getState().refresh();
 }
 
 /** Read through a call: an await can flip it, which narrowing cannot see. */
