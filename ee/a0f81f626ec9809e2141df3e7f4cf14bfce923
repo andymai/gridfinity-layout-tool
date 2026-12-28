@@ -1,0 +1,21 @@
+src/shared/hooks/usePWAUpdate.test.ts
+  s_e48a65a6413a44::t_d9504c47130d2f 31,51,57,104,686-689,695,709,745,756-785
+src/shared/hooks/usePWAUpdate.ts
+  s_e48a65a6413a44::t_eeaa3d0de3c9f2 206-214,216,218-227,230,426,479-482,631-635
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eea0f81f626ec9809e2141df3e7f4cf14bfce923",
+  "prompts": {},
+  "sessions": {
+    "s_e48a65a6413a44": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e53665dd-12d0-4269-a52b-6769cdcfcfbe",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
