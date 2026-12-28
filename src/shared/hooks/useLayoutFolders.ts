@@ -7,8 +7,10 @@
 
 import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useLibraryStore } from '@/core/store/library';
+import { useLayoutStore } from '@/core/store/layout';
+import { setStoredLibrary, useLibraryStore } from '@/core/store/library';
 import { queueLibraryWrite } from '@/core/store/libraryWrites';
+import { inFolderOf } from '@/core/storage/libraryFolders';
 import { useToastStore } from '@/core/store/toast';
 import type { FolderKind, LayoutFolder, LayoutId, LayoutLibrary } from '@/core/types';
 import { getUserMessage, isErr, ok } from '@/core/result';
@@ -16,9 +18,11 @@ import type { LayoutError, Result } from '@/core/result';
 import {
   createFolder as createFolderIn,
   deleteFolder as deleteFolderIn,
+  folderById,
+  generateFolderId,
   moveFolder as moveFolderIn,
   renameFolder as renameFolderIn,
-  saveLibrary,
+  saveLibraryOverStored,
   setEntryFolder,
   setFolderKind as setFolderKindIn,
 } from '@/core/storage';
@@ -32,13 +36,28 @@ function createKinded(
   library: LayoutLibrary,
   name: string,
   parentId: string | null,
-  kind: FolderKind | undefined
+  kind: FolderKind | undefined,
+  now: number,
+  id: string
 ): Result<Created, LayoutError> {
-  const created = createFolderIn(library, name, parentId);
+  const made = folderById(library, id);
+  if (made) return ok({ library, folder: made });
+  const created = createFolderIn(library, name, parentId, now, id);
   if (kind === undefined || isErr(created)) return created;
   const { folder } = created.value;
   const kinded = setFolderKindIn(created.value.library, folder.id, kind, folder.createdAt);
   return isErr(kinded) ? kinded : ok({ library: kinded.value, folder: { ...folder, kind } });
+}
+
+function timesIn(library: LayoutLibrary): ReadonlyMap<string, number> {
+  const items = [...library.entries, ...(library.folders ?? [])];
+  return new Map(items.map(({ id, modifiedAt }) => [id, modifiedAt]));
+}
+
+interface Applied<T> {
+  value: T;
+  before: LayoutLibrary;
+  openKept: boolean;
 }
 
 export function useLayoutFolders() {
@@ -61,15 +80,42 @@ export function useLayoutFolders() {
         }
         const next = pick(result.value);
         setLibrary(next);
-        const saved = await saveLibrary(next);
-        if (isErr(saved)) {
-          // What the store shows must be what a reload will show, unless a
-          // newer library landed meanwhile; that one saves itself.
+        const { activeLayoutId } = useLayoutStore.getState();
+        const timeOfOpen = (library: LayoutLibrary): number | undefined =>
+          library.entries.find((entry) => entry.id === activeLayoutId)?.modifiedAt;
+        const run: { applied?: Applied<T>; refused?: LayoutError } = {};
+        const saved = await saveLibraryOverStored(previous, (current) => {
+          run.applied = undefined;
+          run.refused = undefined;
+          const changed = change(current);
+          if (isErr(changed)) {
+            run.refused = changed.error;
+            throw new Error(changed.error.message);
+          }
+          const openKept = timeOfOpen(current) === timeOfOpen(previous);
+          run.applied = { value: changed.value, before: current, openKept };
+          return pick(changed.value);
+        });
+        const { applied, refused } = run;
+        if (isErr(saved) || !applied) {
           if (useLibraryStore.getState().library === next) setLibrary(previous);
-          addToast(t('layouts.folders.saveFailed'), 'error');
+          addToast(refused ? getUserMessage(refused) : t('layouts.folders.saveFailed'), 'error');
           return null;
         }
-        return result.value;
+        const [before, written] = [timesIn(applied.before), timesIn(saved.value)];
+        const ownOpen = previous.entries.find((entry) => entry.id === activeLayoutId);
+        setStoredLibrary(
+          applied.openKept || !ownOpen
+            ? saved.value
+            : {
+                ...saved.value,
+                entries: saved.value.entries.map((entry) =>
+                  entry.id === ownOpen.id ? inFolderOf(ownOpen, entry) : entry
+                ),
+              },
+          (id) => before.get(id) !== written.get(id)
+        );
+        return applied.value;
       }),
     [addToast, setLibrary, t]
   );
@@ -80,8 +126,9 @@ export function useLayoutFolders() {
       parentId: string | null = null,
       kind?: FolderKind
     ): Promise<LayoutFolder | null> => {
+      const [now, id] = [Date.now(), generateFolderId()];
       const created = await commit(
-        (library) => createKinded(library, name, parentId, kind),
+        (library) => createKinded(library, name, parentId, kind, now, id),
         (v) => v.library
       );
       return created?.folder ?? null;
@@ -90,47 +137,57 @@ export function useLayoutFolders() {
   );
 
   const renameFolder = useCallback(
-    (id: string, name: string) =>
-      commit(
-        (library) => renameFolderIn(library, id, name),
+    (id: string, name: string) => {
+      const now = Date.now();
+      return commit(
+        (library) => renameFolderIn(library, id, name, now),
         (v) => v
-      ),
+      );
+    },
     [commit]
   );
 
   const moveFolder = useCallback(
-    (id: string, parentId: string | null) =>
-      commit(
-        (library) => moveFolderIn(library, id, parentId),
+    (id: string, parentId: string | null) => {
+      const now = Date.now();
+      return commit(
+        (library) => moveFolderIn(library, id, parentId, now),
         (v) => v
-      ),
+      );
+    },
     [commit]
   );
 
   const deleteFolder = useCallback(
-    (id: string) =>
-      commit(
-        (library) => deleteFolderIn(library, id),
+    (id: string) => {
+      const now = Date.now();
+      return commit(
+        (library) => deleteFolderIn(library, id, now),
         (v) => v.library
-      ),
+      );
+    },
     [commit]
   );
 
   const moveLayout = useCallback(
-    (layoutId: LayoutId, folderId: string | null) =>
-      commit(
-        (library) => setEntryFolder(library, layoutId, folderId),
+    (layoutId: LayoutId, folderId: string | null) => {
+      const now = Date.now();
+      return commit(
+        (library) => setEntryFolder(library, layoutId, folderId, now),
         (v) => v
-      ),
+      );
+    },
     [commit]
   );
 
   const setFolderKind = useCallback(
-    (id: string, kind: FolderKind) =>
-      commit(
-        (library) => setFolderKindIn(library, id, kind),
+    (id: string, kind: FolderKind) => {
+      const now = Date.now();
+      return commit(
+        (library) => setFolderKindIn(library, id, kind, now),
         (v) => v
-      ),
+      );
+    },
     [commit]
   );
 

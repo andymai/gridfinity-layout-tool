@@ -57,6 +57,10 @@ vi.mock('@/core/storage', async (importOriginal) => {
     loadLayoutAsync: vi.fn(),
     deleteLayoutSync: vi.fn(),
     saveLibrary: vi.fn().mockResolvedValue({ ok: true, value: undefined }),
+    saveLibraryOverStored: vi.fn(
+      (library: LayoutLibrary, change: (current: LayoutLibrary) => LayoutLibrary = (c) => c) =>
+        Promise.resolve({ ok: true, value: change(library) })
+    ),
     computeLayoutPreview: vi.fn(() => mockPreview),
     getLayoutStorageKey: vi.fn((id: string) => `gridfinity-layout-${id}`),
     downloadLayoutAsFile: vi.fn(),
@@ -809,7 +813,7 @@ describe('LayoutManagerModal folders', () => {
       const moved = useLibraryStore.getState().library.entries.find((e) => e.id === 'layout-1');
       expect(moved?.folderId).toBe(desk.id);
     });
-    expect(storage.saveLibrary).toHaveBeenCalled();
+    expect(storage.saveLibraryOverStored).toHaveBeenCalled();
   });
 
   it('stays open while a destination is picked and the move is made', async () => {
@@ -845,10 +849,10 @@ describe('LayoutManagerModal folders', () => {
 
   it('keeps the move dialog inert until the move has saved', async () => {
     let finish: (() => void) | undefined;
-    vi.mocked(storage.saveLibrary).mockImplementationOnce(
-      () =>
+    vi.mocked(storage.saveLibraryOverStored).mockImplementationOnce(
+      (library, change = (c) => c) =>
         new Promise((resolve) => {
-          finish = () => resolve({ ok: true, value: undefined });
+          finish = () => resolve({ ok: true, value: change(library) });
         })
     );
     render(<LayoutManagerModal isOpen onClose={() => {}} />);
@@ -861,7 +865,7 @@ describe('LayoutManagerModal folders', () => {
     expect(move).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     fireEvent.click(move);
-    expect(storage.saveLibrary).toHaveBeenCalledTimes(1);
+    expect(storage.saveLibraryOverStored).toHaveBeenCalledTimes(1);
     await act(async () => {
       finish?.();
     });

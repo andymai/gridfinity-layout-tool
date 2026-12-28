@@ -11,7 +11,13 @@ import { useLayoutFolders } from './useLayoutFolders';
 
 vi.mock('@/core/storage', async (orig) => {
   const actual = await orig<typeof Storage>();
-  return { ...actual, saveLibrary: vi.fn().mockResolvedValue({ ok: true, value: undefined }) };
+  return {
+    ...actual,
+    saveLibraryOverStored: vi.fn(
+      (library: LayoutLibrary, change: (current: LayoutLibrary) => LayoutLibrary = (c) => c) =>
+        Promise.resolve({ ok: true, value: change(library) })
+    ),
+  };
 });
 
 function entry(id: string, folderId: string | null = null): LayoutEntry {
@@ -54,7 +60,7 @@ describe('useLayoutFolders', () => {
     });
     expect(created).toMatchObject({ name: 'Desk', parentId: 'study' });
     expect(result.current.folders.map((f) => f.name)).toEqual(['Study', 'Desk']);
-    expect(storage.saveLibrary).toHaveBeenCalledTimes(1);
+    expect(storage.saveLibraryOverStored).toHaveBeenCalledTimes(1);
   });
 
   it('creates a place at the top and changes a folder’s kind', async () => {
@@ -110,7 +116,7 @@ describe('useLayoutFolders', () => {
   });
 
   it('reports a failed save as a failure, after toasting', async () => {
-    vi.mocked(storage.saveLibrary).mockResolvedValueOnce({
+    vi.mocked(storage.saveLibraryOverStored).mockResolvedValueOnce({
       ok: false,
       error: { kind: 'StorageError', code: 'STORAGE_UNAVAILABLE', message: 'x', timestamp: 0 },
     } as never);
@@ -126,7 +132,7 @@ describe('useLayoutFolders', () => {
 
   it('keeps a library that changed while the failed save was in flight', async () => {
     let arrived: LayoutLibrary | null = null;
-    vi.mocked(storage.saveLibrary).mockImplementationOnce(() => {
+    vi.mocked(storage.saveLibraryOverStored).mockImplementationOnce(() => {
       const { library } = useLibraryStore.getState();
       arrived = {
         ...library,
@@ -154,6 +160,6 @@ describe('useLayoutFolders', () => {
       await result.current.moveFolder('study', 'study');
     });
     expect(useToastStore.getState().toasts.some((t) => t.type === 'error')).toBe(true);
-    expect(storage.saveLibrary).not.toHaveBeenCalled();
+    expect(storage.saveLibraryOverStored).not.toHaveBeenCalled();
   });
 });
