@@ -1,0 +1,29 @@
+src/features/bin-designer/utils/importedSettings.test.ts
+  s_9c6ed041e0e91b::t_1f6e7e50a8aeb9 27-28,58,63,76,107-112
+src/features/bin-designer/utils/importedSettings.ts
+  s_19e0a98654abb2::t_0dd6e71e895103 49-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "94bfcbf72a9370459ab241df1f898a8c436094b1",
+  "prompts": {},
+  "sessions": {
+    "s_19e0a98654abb2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3d82c573-9ac1-4dc8-90ba-71489bf811e9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
