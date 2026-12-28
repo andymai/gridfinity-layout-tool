@@ -157,7 +157,7 @@
     "@react-three/fiber": "^9.8.2",
     "@resvg/resvg-js": "2.6.2",
     "@vercel/blob": "^2.9.0",
-    "@vercel/functions": "^3.13.0",
+    "@vercel/functions": "^4.0.0",
     "arctic": "^3.7.0",
     "brepjs": "20.32.2",
     "brepkit-wasm": "4.11.19",
