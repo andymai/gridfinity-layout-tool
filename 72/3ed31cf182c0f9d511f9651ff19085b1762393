@@ -1,0 +1,16 @@
+scripts/factory/review.core.test.ts
+  h_b755e1950659f4 77-79
+scripts/factory/review.core.ts
+  h_b755e1950659f4 144-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "723ed31cf182c0f9d511f9651ff19085b1762393",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
