@@ -458,11 +458,13 @@ describe('storage-library', () => {
         });
       }
 
+      const listId = 'aaaaaaaaaaaa';
+      vi.spyOn(crypto, 'getRandomValues').mockImplementation((zeros) => zeros);
+
       const result = await initializeLayoutLibrary();
 
-      const moved = { ...library, listId: expect.any(String) };
-      expect(result.library).toEqual(moved);
-      expect(await indexedDBBackend.loadLibraryIndex()).toEqual(result.library);
+      expect(result.library).toEqual({ ...library, listId });
+      expect(await indexedDBBackend.loadLibraryIndex()).toEqual({ ...library, listId });
       expect(localStorage.getItem(LIBRARY_STORAGE_KEY)).toBeNull();
     });
 
