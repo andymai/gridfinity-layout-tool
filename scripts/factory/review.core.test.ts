@@ -191,6 +191,7 @@ describe('the review comment', () => {
       threads,
       repo: 'owner/repo',
       pr: 7,
+      merged: false,
       runUrl: 'https://github.com/owner/repo/actions/runs/1',
       strict,
     });

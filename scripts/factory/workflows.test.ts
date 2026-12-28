@@ -76,6 +76,15 @@ describe('the worker runs that heldTargets reads', () => {
   });
 });
 
+describe('the risk workflow', () => {
+  it('lets a run that sweeps nothing replace no run that waits', () => {
+    const { concurrency, jobs } = workflow('factory-risk.yml');
+    expect(concurrency?.group).toBe(
+      `\${{ (${jobs.sweep.if}) && 'factory-risk' || github.run_id }}`
+    );
+  });
+});
+
 describe('the worker step that installs subprocess isolation', () => {
   const run = Object.values(workflow('factory-worker.yml').jobs)
     .flatMap((job) => job.steps ?? [])
