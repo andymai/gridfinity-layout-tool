@@ -1,0 +1,28 @@
+src/features/generation/worker/generators/binGenerator.floorPatternSpeed.test.ts
+  s_112b83d7111f98::t_08b78b0ad02072 51
+src/features/generation/worker/generators/binGenerator.floorPatternLarge.test.ts
+  s_112b83d7111f98::t_32ce9c8b2d5f1c 9,18-19
+  s_112b83d7111f98::t_bf5fc551ff7b9c 3,12-14,16-17,21-24
+src/features/generation/worker/generators/__kernel-tests__/holeProbes.ts
+  s_112b83d7111f98::t_32ce9c8b2d5f1c 138-139,145-146
+  s_112b83d7111f98::t_08b78b0ad02072 148
+src/features/generation/worker/generators/pipeline/carveByCell.test.ts
+  s_112b83d7111f98::t_32ce9c8b2d5f1c 98-100,104
+  s_112b83d7111f98::t_bf5fc551ff7b9c 8,19,96-97,101-103,105-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f353608e0ef6bf9e4f1dc34366c1fddf4d71aa9e",
+  "prompts": {},
+  "sessions": {
+    "s_112b83d7111f98": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6ce819e1-83f1-4cdc-9e92-96f8744b4ead",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
