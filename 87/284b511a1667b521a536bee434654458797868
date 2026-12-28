@@ -1,7 +1,7 @@
-src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.test.tsx
-  s_16e4c3aefa66e5::t_18824d912cbce3 2,11,278-286,655-674
 src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
   s_16e4c3aefa66e5::t_75059f8162f780 617-618
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.test.tsx
+  s_16e4c3aefa66e5::t_18824d912cbce3 2,11,278-286,655-674
 ---
 {
   "schema_version": "authorship/3.0.0",
