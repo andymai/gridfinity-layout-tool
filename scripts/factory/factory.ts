@@ -866,8 +866,8 @@ type FixOutcome =
   | { readonly status: 'pushed'; readonly sha: string }
   | { readonly status: 'handoff'; readonly reason: string };
 
-const noResult = (what: string): string =>
-  `${what} ended with status \`${process.env.WORK_RESULT ?? 'unknown'}\` and wrote no valid result.`;
+const noResult = (what: string, takenOver: string | null = null): string =>
+  `${what} ended with status \`${process.env.WORK_RESULT ?? 'unknown'}\` and wrote no valid result${takenOver === null ? '' : `, and ${takenOver}`}.`;
 
 /** GitHub also cancels a job at its time limit, so a run that ended there does not start again either. */
 const mayRestart = (labels: readonly string[]): boolean =>
@@ -891,13 +891,16 @@ const isTakenOver = (task: IssueDetail, onPull: readonly string[]): boolean =>
   takeoverReason(task, onPull) !== null;
 
 function pushFix(
-  issue: number,
-  pr: number,
+  task: IssueDetail,
+  target: PullDetail,
   dir: string,
   result: AgentResult | null,
   config: FactoryConfig
 ): FixOutcome {
-  if (result === null) return { status: 'handoff', reason: noResult('The fix round') };
+  if (result === null) {
+    const takenOver = takeoverReason(task, target.labels);
+    return { status: 'handoff', reason: noResult('The fix round', takenOver) };
+  }
   if (result.status === 'blocked') {
     return { status: 'handoff', reason: `The fix round needs an answer. ${result.question}` };
   }
@@ -919,7 +922,7 @@ function pushFix(
   const mergedMain = process.env.FACTORY_MERGED_MAIN === 'true' ? env('FACTORY_BASE_SHA') : null;
   const refused = refusal(start, branch, mergedMain);
   if (refused !== null) return { status: 'handoff', reason: refused };
-  const takenOver = takeoverReason(fetchDetail(issue, config), fetchLabels(pr));
+  const takenOver = takeoverReason(fetchDetail(task.number, config), fetchLabels(target.number));
   if (takenOver !== null) {
     return {
       status: 'handoff',
@@ -942,7 +945,7 @@ function publishFix(task: IssueDetail, pr: number, dir: string, config: FactoryC
   }
   let outcome: FixOutcome;
   try {
-    outcome = pushFix(task.number, pr, dir, result, config);
+    outcome = pushFix(task, target, dir, result, config);
   } catch (error) {
     process.stderr.write(
       `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
