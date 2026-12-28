@@ -174,6 +174,7 @@ const PHONE_SHELL = fileURLToPath(new URL('./src/shell/layouts/MobileLayout.tsx'
 // Two class names that the phone shell and the designer share. In a file with
 // designer code, the phone's first text would wait for that code.
 const PHONE_HEADER = fileURLToPath(new URL('./src/shared/utils/phoneHeader.ts', import.meta.url));
+const USE_GLB = fileURLToPath(new URL('./src/shared/webgl/useGlb.ts', import.meta.url));
 const THREE_STACK =
   /[\\/]node_modules[\\/](?:three[\\/]|@react-three[\\/]|three-stdlib[\\/]|troika-[^\\/]+[\\/]|bidi-js[\\/]|webgl-sdf-generator[\\/]|maath[\\/]|meshline[\\/]|camera-controls[\\/]|stats\.js[\\/]|stats-gl[\\/]|suspend-react[\\/]|its-fine[\\/]|react-use-measure[\\/]|tunnel-rat[\\/]|@use-gesture[\\/]|potpack[\\/])/;
 const DESIGNER_CHUNK_RULE: DesignerChunkRule = {
@@ -679,7 +680,7 @@ export default defineConfig({
             {
               name: 'three-render',
               priority: 90,
-              test: THREE_STACK,
+              test: (id: string) => THREE_STACK.test(id) || id === USE_GLB,
             },
             // The rest of the startup code (see startupModules), as two files:
             // libraries, whose hash survives most releases, and app code.

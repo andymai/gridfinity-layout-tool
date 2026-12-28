@@ -5,8 +5,9 @@
  */
 import { Component, Suspense } from 'react';
 import type { ReactNode } from 'react';
-import { useGLTF, Text, Clone } from '@react-three/drei';
+import { Text, Clone } from '@react-three/drei';
 import { useTranslation } from '@/i18n';
+import { clearGlb, useGlb } from '@/shared/webgl/useGlb';
 import { useThreeColors } from '@/shared/hooks/useThreeColors';
 
 const TEXT_OPACITY = 0.6;
@@ -40,7 +41,7 @@ class BananaErrorBoundary extends Component<{ children: ReactNode }, BananaError
   }
 
   componentDidCatch(): void {
-    useGLTF.clear(BANANA_MODEL_URL);
+    clearGlb(BANANA_MODEL_URL);
   }
 
   render(): ReactNode {
@@ -52,7 +53,7 @@ class BananaErrorBoundary extends Component<{ children: ReactNode }, BananaError
 function BananaModel({ drawerDepth, gridUnitMm }: BananaScaleProps) {
   const t = useTranslation();
   const colors = useThreeColors();
-  const { scene } = useGLTF(BANANA_MODEL_URL);
+  const { scene } = useGlb(BANANA_MODEL_URL);
 
   // Target length in grid-unit space
   const bananaGridUnits = BANANA_LENGTH_MM / gridUnitMm;

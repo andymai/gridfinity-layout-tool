@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
-import { useGLTF } from '@react-three/drei';
+import { clearGlb, useGlb } from '@/shared/webgl/useGlb';
 import { resetAllStores } from '@/test/testUtils';
 import type { ReactNode } from 'react';
 import { BananaScale } from './BananaScale';
@@ -42,10 +42,11 @@ vi.mock('@react-three/drei', () => ({
   Clone: ({ object }: { object: unknown }) => (
     <div data-testid="clone" data-object={String(object)} />
   ),
-  useGLTF: Object.assign(
-    vi.fn(() => ({ scene: { name: 'banana' }, nodes: {}, materials: {} })),
-    { preload: vi.fn(), clear: vi.fn() }
-  ),
+}));
+
+vi.mock('@/shared/webgl/useGlb', () => ({
+  useGlb: vi.fn(() => ({ scene: { name: 'banana' }, nodes: {}, materials: {} })),
+  clearGlb: vi.fn(),
 }));
 
 // Mock Three.js
@@ -160,12 +161,12 @@ describe('BananaScale', () => {
 
   it('does not preload the banana model when the module is imported', async () => {
     vi.resetModules();
-    const drei = await import('@react-three/drei');
-    vi.mocked(drei.useGLTF.preload).mockClear();
+    const glb = await import('@/shared/webgl/useGlb');
+    vi.mocked(glb.useGlb).mockClear();
 
     await import('@/features/grid-editor/components/Grid/IsometricPreview/BananaScale/BananaScale');
 
-    expect(drei.useGLTF.preload).not.toHaveBeenCalled();
+    expect(glb.useGlb).not.toHaveBeenCalled();
   });
 
   describe('when the model is unavailable', () => {
@@ -177,17 +178,17 @@ describe('BananaScale', () => {
 
     afterEach(() => {
       consoleError.mockRestore();
-      vi.mocked(useGLTF).mockReset();
-      vi.mocked(useGLTF).mockImplementation(
+      vi.mocked(useGlb).mockReset();
+      vi.mocked(useGlb).mockImplementation(
         () =>
           ({ scene: { name: 'banana' }, nodes: {}, materials: {} }) as unknown as ReturnType<
-            typeof useGLTF
+            typeof useGlb
           >
       );
     });
 
-    it('keeps a sibling on screen when useGLTF throws an error', () => {
-      vi.mocked(useGLTF).mockImplementation(() => {
+    it('keeps a sibling on screen when useGlb throws an error', () => {
+      vi.mocked(useGlb).mockImplementation(() => {
         throw new Error('network down');
       });
 
@@ -204,7 +205,7 @@ describe('BananaScale', () => {
     });
 
     it('keeps a sibling on screen while the model loads', () => {
-      vi.mocked(useGLTF).mockImplementation(() => {
+      vi.mocked(useGlb).mockImplementation(() => {
         // oxlint-disable-next-line @typescript-eslint/only-throw-error -- Suspense suspends on a thrown promise
         throw new Promise<never>(() => undefined);
       });
@@ -221,18 +222,18 @@ describe('BananaScale', () => {
     });
 
     it('clears the failed load so turning the banana on again requests it again', () => {
-      vi.mocked(useGLTF).mockImplementation(() => {
+      vi.mocked(useGlb).mockImplementation(() => {
         throw new Error('network down');
       });
       const first = render(<BananaScale drawerDepth={8} gridUnitMm={42} />);
 
-      expect(useGLTF.clear).toHaveBeenCalledWith('/models/banana.glb');
+      expect(clearGlb).toHaveBeenCalledWith('/models/banana.glb');
       first.unmount();
 
-      vi.mocked(useGLTF).mockImplementation(
+      vi.mocked(useGlb).mockImplementation(
         () =>
           ({ scene: { name: 'banana' }, nodes: {}, materials: {} }) as unknown as ReturnType<
-            typeof useGLTF
+            typeof useGlb
           >
       );
       const { getByTestId } = render(<BananaScale drawerDepth={8} gridUnitMm={42} />);
