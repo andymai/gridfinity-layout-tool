@@ -16,8 +16,13 @@ import { designId as toDesignId } from '@/core/types';
 import type { Result, StorageMeshMissingError } from '@/core/result';
 import { ok, err, isOk } from '@/core/result';
 import { getDesignStorePort } from './designStorePort';
-import type { DesignStorePort, SaveDesignInput } from '@/core/storage/designStorePort';
-import { isRestoredAsIs, noteRestoredDesign } from '@/core/storage/restoredDesigns';
+import type {
+  DesignStorePort,
+  LoadedDesignData,
+  SaveDesignInput,
+} from '@/core/storage/designStorePort';
+import { lastRestored, noteRestored } from '@/core/storage/restoredDesigns';
+import { sameJson } from '@/shared/utils/stableJson';
 import type { BinParams } from '@/shared/types/bin';
 import type { AssemblyStructure } from '@/shared/types/assembly';
 import { hasOversizedMeshAsset } from '@/shared/generation/meshAsset';
@@ -331,26 +336,44 @@ function sharedDesignLocalId(shareId: string, sourceDesignId: string): DesignId 
   return toDesignId(`design_shared_${djb2(`${shareId}:${sourceDesignId}`)}`);
 }
 
-function sentCopyId(id: DesignId): DesignId {
-  return toDesignId(`${id}_sent`);
+function sentContent({
+  name,
+  params,
+  kind,
+  envelope,
+  structure,
+}: SaveDesignInput | LoadedDesignData) {
+  return { name, params, kind, envelope, structure };
 }
 
+/**
+ * Writes over the design of the last open only while the person did not change
+ * it. A changed one stays, also a changed copy, and the next copy takes its place.
+ */
 async function saveRestoredDesign(
   port: DesignStorePort,
   input: SaveDesignInput & { readonly id: DesignId }
 ): Promise<DesignId | null> {
-  const stored = await port.loadDesign(input.id, { meshRefs: true });
-  const id =
-    isOk(stored) && !isRestoredAsIs(input.id, stored.value, input)
-      ? sentCopyId(input.id)
-      : input.id;
-  const result = await port.saveDesign({ ...input, id });
-  if (!isOk(result)) return null;
-  if (id === input.id) {
-    const saved = await port.loadDesign(id, { meshRefs: true });
-    if (isOk(saved)) noteRestoredDesign(id, saved.value);
+  const last = lastRestored(input.id);
+  for (let copy = last?.copy ?? 0; ; copy += 1) {
+    const found = { isChanged: false };
+    const result = await port.saveDesign({
+      ...input,
+      id: copy === 0 ? input.id : toDesignId(`${input.id}_sent${copy === 1 ? '' : copy}`),
+      mayReplace: (stored) => {
+        const isAsRestored = copy === last?.copy && stored.updatedAt === last.updatedAt;
+        // A new export file name does not move `updatedAt`.
+        found.isChanged =
+          Boolean(stored.exportFileNameConfig) ||
+          !(isAsRestored || sameJson(sentContent(stored), sentContent(input)));
+        return !found.isChanged;
+      },
+    });
+    if (!isOk(result)) return null;
+    if (found.isChanged) continue;
+    noteRestored(input.id, { copy, updatedAt: result.value.updatedAt });
+    return result.value.id;
   }
-  return result.value.id;
 }
 
 /**

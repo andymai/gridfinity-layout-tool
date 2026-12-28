@@ -1,4 +1,4 @@
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
 import { registerDesignStorePort } from '@/core/storage/designStorePort';
 import { importLayoutLink } from '@/core/storage/layoutLinkImport';
@@ -10,11 +10,13 @@ import { encodeLayoutLink } from '@/shared/plan/layoutLink';
 import { createTestBin, createTestLayout, expectOk } from '@/test/testUtils';
 import {
   clearDesigns,
+  deleteDesign,
   listDesigns,
   loadDesign,
   saveDesign,
   updateDesignName,
 } from '@/features/bin-designer/storage/DesignerStorage';
+import { DESIGNS_STORE, getDb } from '@/features/bin-designer/storage/designerDb';
 import { designStoreAdapter } from '@/features/bin-designer/storage/designStoreAdapter';
 
 const base = createTestLayout();
@@ -88,4 +90,62 @@ it('stores the design of the share beside a changed design, once', async () => {
   expect(third).toBe(second);
   expect(expectOk(await loadDesign(second)).name).toBe('Pot');
   expect(await allDesigns()).toEqual(['My cup', 'Pot']);
+});
+
+it('keeps a changed copy beside a changed design', async () => {
+  const id = designOf((await share(designs)).layout);
+  expectOk(await updateDesignName(id, 'My cup'));
+  const second = designOf((await share(designs)).layout);
+  expectOk(await updateDesignName(second, 'My mug'));
+
+  const third = designOf((await share(designs)).layout);
+  await share(designs);
+
+  expect(expectOk(await loadDesign(third)).name).toBe('Cup');
+  expect(await allDesigns()).toEqual(['Cup', 'My cup', 'My mug']);
+});
+
+it('keeps a change that is still on its way to storage', async () => {
+  const id = designOf((await share(designs)).layout);
+  const change = updateDesignName(id, 'My cup');
+
+  await share(designs);
+
+  expectOk(await change);
+  expect(expectOk(await loadDesign(id)).name).toBe('My cup');
+});
+
+it('writes nothing over a design that cannot be read now', async () => {
+  const id = designOf((await share(designs)).layout);
+  expectOk(await updateDesignName(id, 'My cup'));
+  const get = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(() => {
+    throw new Error('no connection');
+  });
+
+  await share(designs);
+
+  expect(get).toHaveBeenCalled();
+  get.mockRestore();
+  expect(await allDesigns()).toEqual(['My cup']);
+});
+
+it('updates the copy that is left after the changed design was deleted', async () => {
+  const id = designOf((await share(designs)).layout);
+  expectOk(await updateDesignName(id, 'My cup'));
+  const copy = designOf((await share(designs)).layout);
+  expectOk(await deleteDesign(id));
+
+  expect(designOf((await share([{ ...designs[0], name: 'Mug' }])).layout)).toBe(copy);
+  expect(await allDesigns()).toEqual(['Mug']);
+});
+
+it('gives the update to a design that only the app rewrote', async () => {
+  const id = designOf((await share(designs)).layout);
+  const db = await getDb();
+  const migrated = { ...DEFAULT_BIN_PARAMS, wallThickness: 1.6 };
+  await db.put(DESIGNS_STORE, { ...(await db.get(DESIGNS_STORE, id)), params: migrated });
+
+  await share([{ ...designs[0], name: 'Mug' }]);
+
+  expect(await allDesigns()).toEqual(['Mug']);
 });

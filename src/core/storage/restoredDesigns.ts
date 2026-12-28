@@ -1,58 +1,43 @@
 import type { DesignId } from '@/core/types';
 import { RESTORED_DESIGNS_KEY } from '@/core/storage/storageKeys';
-import { djb2 } from '@/shared/utils/djb2';
+import { isRecord } from '@/shared/utils/isRecord';
 
 const MAX_KEPT = 500;
 
-interface DesignContent {
-  readonly name: string;
-  readonly params?: unknown;
-  readonly kind?: string;
-  readonly envelope?: unknown;
-  readonly structure?: unknown;
-  readonly exportFileNameConfig?: unknown;
+/** What the last open of a link wrote for one of its designs. */
+interface RestoredDesign {
+  /** 0 for the id made from the link, more for a copy beside a changed design. */
+  readonly copy: number;
+  /** Each edit that syncs moves it, and a migration or a new thumbnail does not. */
+  readonly updatedAt: string;
 }
 
-function read(): Record<string, string> {
+function read(): Record<string, unknown> {
   try {
-    const raw = localStorage.getItem(RESTORED_DESIGNS_KEY);
-    const parsed: unknown = raw === null ? null : JSON.parse(raw);
-    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-      ? (parsed as Record<string, string>)
-      : {};
+    const parsed: unknown = JSON.parse(localStorage.getItem(RESTORED_DESIGNS_KEY) ?? '{}');
+    return isRecord(parsed) ? parsed : {};
   } catch {
     return {};
   }
 }
 
-function fingerprint(design: DesignContent): string {
-  const { name, params, kind, envelope, structure, exportFileNameConfig } = design;
-  return djb2(
-    JSON.stringify([name, params, kind, envelope, structure, exportFileNameConfig ?? null])
-  );
+export function lastRestored(id: DesignId): RestoredDesign | null {
+  const noted = read()[id];
+  if (!isRecord(noted)) return null;
+  const { copy, updatedAt } = noted;
+  return typeof copy === 'number' && typeof updatedAt === 'string' ? { copy, updatedAt } : null;
 }
 
-function write(fingerprints: Record<string, string>): boolean {
-  try {
-    localStorage.setItem(RESTORED_DESIGNS_KEY, JSON.stringify(fingerprints));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function noteRestoredDesign(id: DesignId, design: DesignContent): boolean {
+export function noteRestored(id: DesignId, restored: RestoredDesign): void {
   const kept = Object.entries(read())
     .filter(([key]) => key !== id)
-    .slice(-(MAX_KEPT - 1));
-  return write(Object.fromEntries([...kept, [id, fingerprint(design)]]));
-}
-
-export function isRestoredAsIs(
-  id: DesignId,
-  stored: DesignContent,
-  incoming: DesignContent
-): boolean {
-  const current = fingerprint(stored);
-  return current === read()[id] || current === fingerprint(incoming);
+    .slice(1 - MAX_KEPT);
+  try {
+    localStorage.setItem(
+      RESTORED_DESIGNS_KEY,
+      JSON.stringify(Object.fromEntries([...kept, [id, restored]]))
+    );
+  } catch {
+    // Without the note, the design counts as changed, so nothing is lost.
+  }
 }

@@ -3,7 +3,6 @@ import { encodeLayoutLink } from '@/shared/plan/layoutLink';
 import { createTestBin, createTestLayout, expectOk } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { designId } from '@/core/types';
-import { err, storageNotFound } from '@/core/result';
 import {
   listNoDesignSummaries,
   portWithLateCheck,
@@ -18,7 +17,7 @@ const link = expectOk(encodeLayoutLink(layout));
 
 const saveDesign = vi.fn();
 const port: DesignStorePort = {
-  loadDesign: async (id) => err(storageNotFound(id)),
+  loadDesign: vi.fn(),
   saveDesign,
   prepareBinParams: prepareBinParamsAsIs,
   listDesignSummaries: listNoDesignSummaries,

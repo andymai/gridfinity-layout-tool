@@ -901,7 +901,6 @@ describe('storage-share', () => {
 
     beforeEach(() => {
       vi.clearAllMocks();
-      mockLoadDesign.mockResolvedValue(err(storageNotFound('none')));
       registerDesignStorePort(fakePort);
     });
 

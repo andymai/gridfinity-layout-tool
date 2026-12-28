@@ -57,6 +57,11 @@ export interface SaveDesignInput {
   readonly structure?: unknown;
   readonly thumbnail: string | null;
   readonly exportFileNameConfig: null;
+  /**
+   * Asked about the stored design with this id, with no other save between the
+   * answer and the write. On false the stored design stays, and is the result.
+   */
+  readonly mayReplace?: (stored: LoadedDesignData) => boolean;
 }
 
 /** One saved design, as a year in review reads it. */
