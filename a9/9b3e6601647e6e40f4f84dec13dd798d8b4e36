@@ -4,6 +4,7 @@ scripts/factory/risk.core.ts
   s_ecda02a1067198::t_e73d9611ce925b 64-69,71,73-76,103,112,114-115
   s_ecda02a1067198::t_51c607f2062f36 1-14,16-18,23,25-27,30,34,36-37,42,44,46-52,54-58,60,62-63
   s_ecda02a1067198::t_f65bda7e27402d 35,77-78,81-82,87-99,105-109,111,113
+  s_ecda02a1067198::t_65ed16390b2937 20-22,45,61,84-86,100-101,110
 scripts/factory/report.ts
   s_ecda02a1067198::t_391264e3dac074 109
   s_ecda02a1067198::t_e201f1248d918b 39
@@ -16,6 +17,7 @@ scripts/factory/report.core.ts
 scripts/factory/risk.core.test.ts
   s_ecda02a1067198::t_e201f1248d918b 127
   s_ecda02a1067198::t_f47daf1b5d041a 1-16,18,22-26,31-40,42,44-46,50-63,65-87,91-93,106-126,128-157
+  s_ecda02a1067198::t_65ed16390b2937 19-21,48-49,64,94,102
 scripts/doc-budget.json
   s_ecda02a1067198::t_6e09f2293bee5a 31
 scripts/factory/report.core.test.ts
