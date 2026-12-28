@@ -1,38 +1,38 @@
-src/agent/client/session.test.ts
-  s_16e4c3aefa66e5::t_79a34115a0bf9d 377-409,411
-  s_16e4c3aefa66e5::t_6b5d8493c70477 410,412-414
-src/agent/server.ts
-  s_bcf8548eff3923::t_9fee7b5e9cbcb0 243-244
-api/_lib/docsAsk/history.test.ts
-  s_aa4b7d0016c241::t_7568efe1dd0a48 266-291
-api/_lib/docsAsk/traces.test.ts
-  s_16e4c3aefa66e5::t_95d6879f4891b0 280-300
-  s_16e4c3aefa66e5::t_e936ed057db08e 301
-src/agent/client/sessionTypes.ts
-  s_16e4c3aefa66e5::t_cfabd276786f36 120-121
-api/_lib/docsAsk/prepare.ts
-  s_37d1e98be2413d::t_ee161ed46482d0 10,85-98
-api/_lib/agent/index.ts
-  s_bcf8548eff3923::t_15e2ee6569476c 74,235
-src/agent/client/session.ts
-  s_16e4c3aefa66e5::t_5a205b0463d7a2 41,54,104-106,332-333,344,372,446,502,513
 api/_lib/docsAsk/traces.ts
-  s_16e4c3aefa66e5::t_039509eb01f15c 2,53-54,160,164-170
-  s_16e4c3aefa66e5::t_1cdec4dd8f9efb 171
-api/docs-ask.ts
-  s_bcf8548eff3923::t_c6246bf4f9e6ae 34-35,106,289,349,427
-api/docs-ask.stream.test.ts
-  s_0cdb0d9d5c1db8::t_a8695d23458460 641-663
-src/agent/client/askFacts.ts
-  s_aa4b7d0016c241::t_fffe7d21b3068b 1-32
-  s_aa4b7d0016c241::t_f74d8ee2711e28 33
-src/agent/client/exchange.ts
-  s_16e4c3aefa66e5::t_8ffe16b494b671 11,21-35
+  s_16e4c3aefa66e5::t_d3323b079dab3e 2,53-54,160,164-170
+  s_16e4c3aefa66e5::t_c0ea261049a800 171
+src/agent/server.ts
+  s_bcf8548eff3923::t_fe31b55b064aa2 243-244
 api/_lib/docsAsk/history.ts
-  s_37d1e98be2413d::t_83b4523a08f6c7 13,142-144,161,175
+  s_37d1e98be2413d::t_7934a29cc450cf 13,142-144,161,175
+src/agent/client/session.test.ts
+  s_16e4c3aefa66e5::t_bb41718359e0b1 377-409,411
+  s_16e4c3aefa66e5::t_4339fa3384c433 410,412-414
+api/_lib/docsAsk/traces.test.ts
+  s_16e4c3aefa66e5::t_0637d280d5e076 280-300
+  s_16e4c3aefa66e5::t_72817ef23f11fa 301
+src/agent/client/sessionTypes.ts
+  s_16e4c3aefa66e5::t_9febdd056b3a34 120-121
+src/agent/client/exchange.ts
+  s_16e4c3aefa66e5::t_d7e1dc10198655 11,21-35
+api/_lib/docsAsk/history.test.ts
+  s_aa4b7d0016c241::t_346f846665ef60 266-291
+api/docs-ask.ts
+  s_bcf8548eff3923::t_3d0a0b7debe933 34-35,106,289,349,427
+src/agent/client/askFacts.ts
+  s_aa4b7d0016c241::t_65c571a6eaa9bc 1-32
+  s_aa4b7d0016c241::t_7fd722aa32f3fb 33
+api/_lib/docsAsk/prepare.ts
+  s_37d1e98be2413d::t_74afc6bbbbd5df 10,85-98
+src/agent/client/session.ts
+  s_16e4c3aefa66e5::t_b4532565160777 41,54,104-106,332-333,344,372,446,502,513
+api/_lib/agent/index.ts
+  s_bcf8548eff3923::t_0e2d2349284d8e 74,235
 src/agent/contract/askFacts.ts
-  s_aa4b7d0016c241::t_625c980e34c949 1-20
-  s_aa4b7d0016c241::t_1468ba9a308db9 21-22
+  s_aa4b7d0016c241::t_c90ce250f355fc 1-20
+  s_aa4b7d0016c241::t_974fe5070aaa75 21-22
+api/docs-ask.stream.test.ts
+  s_0cdb0d9d5c1db8::t_b461cdd09efe4c 641-663
 ---
 {
   "schema_version": "authorship/3.0.0",
