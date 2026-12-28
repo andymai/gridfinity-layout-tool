@@ -13,7 +13,9 @@ import type { SharedWithMeEntry } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { fetchShare } from '@/core/api/share';
 import { computePreview } from '@/core/storage';
-import { isOk, getUserMessage } from '@/core/result';
+import { isErr, isOk, getUserMessage } from '@/core/result';
+import { queueLibraryWrite } from '@/core/store/libraryWrites';
+import { leaveAfterCatchUp } from '@/shared/hooks/openLayoutCatchUp';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { leavingPreview, previewEdited } from '@/shared/utils/previewEdits';
 import { useTranslation } from '@/i18n';
@@ -132,33 +134,38 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
           }
           if (!mountedRef.current) return false;
         }
-        if (previewEdited()) return false;
-
-        // Update the entry with latest info
-        const preview = computePreview(layout);
-        updateSharedWithMe(entry.id, {
-          name: layout.name,
-          authorName: metadata.authorName,
-          permission,
-          preview,
-          lastAccessedAt: Date.now(),
-          status: 'available',
-        });
-
-        // Load layout and reset UI state
-        activateLayout(layout, SHARED_PREVIEW_ID, t('share.history.opened', { name: layout.name }));
-
-        // Set preview state so the banner shows
-        setSharedLayoutPreview(
-          layout,
-          layout.name,
-          metadata.authorName,
-          entry.sourceShareId,
-          permission,
-          metadata.lastUpdatedAt,
-          designIds
-        );
-        return true;
+        let shown = false;
+        const show = (): void => {
+          if (previewEdited()) return;
+          updateSharedWithMe(entry.id, {
+            name: layout.name,
+            authorName: metadata.authorName,
+            permission,
+            preview: computePreview(layout),
+            lastAccessedAt: Date.now(),
+            status: 'available',
+          });
+          activateLayout(
+            layout,
+            SHARED_PREVIEW_ID,
+            t('share.history.opened', { name: layout.name })
+          );
+          setSharedLayoutPreview(
+            layout,
+            layout.name,
+            metadata.authorName,
+            entry.sourceShareId,
+            permission,
+            metadata.lastUpdatedAt,
+            designIds
+          );
+          shown = true;
+        };
+        const left = await queueLibraryWrite((library) => leaveAfterCatchUp(library, show));
+        if (isErr(left)) {
+          addToast(t('share.toast.openFailed', { message: getUserMessage(left.error) }), 'error');
+        }
+        return shown;
       }, false);
 
       setStatus('idle');
