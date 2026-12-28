@@ -1,8 +1,8 @@
 src/features/bin-designer/hooks/usePlaceBinInLayout.test.ts
   s_c6f74ba3ee2837::t_a7e98183d67a95 270-301
 src/features/bin-designer/hooks/usePlaceBinInLayout.ts
-  s_c6f74ba3ee2837::t_df69880daa1665 163,217
   s_c6f74ba3ee2837::t_188ead2ecac243 42-45
+  s_c6f74ba3ee2837::t_df69880daa1665 163,217
 ---
 {
   "schema_version": "authorship/3.0.0",
