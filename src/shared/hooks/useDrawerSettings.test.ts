@@ -745,6 +745,7 @@ describe('useDrawerSettings', () => {
 
       expect(result.current.drawer.width).toBe(10);
       expect(useToastStore.getState().toasts).toHaveLength(1);
+      expect(result.current.drawerFitSuggestion).toBeNull();
     });
 
     it('leaves the grid and stores nothing for a drawer under the smallest grid', () => {

@@ -477,6 +477,7 @@ export function Grid({
                         {drawerSizeArm === 'ask' ? (
                           <Suspense fallback={null}>
                             <LazyDrawerSizeAsk
+                              key={activeLayoutId}
                               onShown={handleDrawerSizeShown}
                               onDone={handleDrawerSizeDone}
                             />

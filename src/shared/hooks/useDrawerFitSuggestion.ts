@@ -272,13 +272,17 @@ export function useDrawerFitSuggestion({
       });
 
       const landed = useLayoutStore.getState().layout;
-      if (landed.drawer.width !== width.units || landed.drawer.depth !== depth.units) {
-        addToast(t('toast.drawerSizeLimitedByShape'), 'info');
-      }
-      const suggestion = suggestionFor(fit, landed.drawer.width, landed.drawer.depth);
+      const clamped = landed.drawer.width !== width.units || landed.drawer.depth !== depth.units;
       setHalfFit(null);
       setDismissedFit(null);
-      useDrawerFitOfferStore.getState().offerFor(activeLayoutId, landed);
+      let suggestion: DrawerFitSuggestion | null = null;
+      if (clamped) {
+        addToast(t('toast.drawerSizeLimitedByShape'), 'info');
+        clearLinkOffer();
+      } else {
+        suggestion = suggestionFor(fit, landed.drawer.width, landed.drawer.depth);
+        useDrawerFitOfferStore.getState().offerFor(activeLayoutId, landed);
+      }
 
       trackDrawerMeasuredCommitted({
         slack_width_mm: width.slackMm,
@@ -297,6 +301,7 @@ export function useDrawerFitSuggestion({
       activeLayoutId,
       addToast,
       t,
+      clearLinkOffer,
     ]
   );
 

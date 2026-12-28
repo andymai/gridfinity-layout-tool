@@ -542,6 +542,39 @@ describe('Grid', () => {
       expect(sizePrompt.markPromptDone).not.toHaveBeenCalled();
     });
 
+    it('sends drew for a bin drawn after a switch to another empty layout', async () => {
+      sizePrompt.arm = 'ask';
+      dragParts.real = true;
+      onTestFinished(() => {
+        sizePrompt.arm = 'control';
+        dragParts.real = false;
+      });
+      const emptyLayout = () =>
+        createTestLayout({
+          drawer: { width: gridUnits(10), depth: gridUnits(8), height: heightUnits(12) },
+          bins: [],
+        });
+      useLayoutStore.setState({ layout: emptyLayout(), activeLayoutId: layoutId('first') });
+
+      const { container } = render(<Grid shouldShowDrawTutorial={true} />);
+      await screen.findByText('How big is your drawer?');
+      act(() => {
+        useLayoutStore.setState({ layout: emptyLayout(), activeLayoutId: layoutId('second') });
+      });
+      await screen.findByText('How big is your drawer?');
+      const canvas = container.querySelector('[style*="touch-action: none"]');
+      if (canvas === null) throw new Error('the grid canvas did not render');
+      const at = { button: 0, isPrimary: true, pointerId: 1, clientX: 10, clientY: 10 };
+
+      fireEvent.pointerDown(canvas, at);
+      fireEvent.pointerMove(document, { ...at, clientX: 80, clientY: 80 });
+      fireEvent.pointerUp(document, { ...at, clientX: 80, clientY: 80 });
+
+      expect(useLayoutStore.getState().layout.bins).toHaveLength(1);
+      expect(trackPrompt).toHaveBeenCalledWith('drew');
+      expect(sizePrompt.markPromptDone).toHaveBeenCalledOnce();
+    });
+
     it('sends drew for a bin drawn beside the drawer size card', async () => {
       sizePrompt.arm = 'ask';
       dragParts.real = true;
