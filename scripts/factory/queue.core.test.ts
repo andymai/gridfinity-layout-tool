@@ -32,6 +32,7 @@ import {
   settlePrOpen,
   shouldAutoQueue,
   startOfUtcDay,
+  takeoverReason,
   withJustQueued,
   workedRounds,
   hasDeployMarker,
@@ -403,6 +404,19 @@ describe('labels that hold a task', () => {
     expect(pickNext([held], NOW, config)).toEqual({ next: null, waitMs: null });
     expect(isEligibleForWork(issue({ labels: [LABEL.running, label] }), config)).toBe(false);
     expect(isAwaitingReply(issue({ labels: [LABEL.blocked, label] }), config)).toBe(false);
+  });
+
+  it('names why a fix round must not push', () => {
+    const fixing = [LABEL.fixing];
+    expect(takeoverReason(issue({ labels: [LABEL.prOpen] }), fixing)).toBeNull();
+    expect(takeoverReason(issue({ state: 'closed' }), fixing)).toBe('its task is closed');
+    expect(takeoverReason(issue({ labels: [LABEL.prOpen, 'backlog'] }), fixing)).toBe(
+      'its task has the backlog label'
+    );
+    expect(takeoverReason(issue(), [LABEL.fixing, LABEL.handoff])).toBe(
+      'a person took this PR over'
+    );
+    expect(takeoverReason(issue(), [])).toBe('a person took this PR over');
   });
 
   it('queues the issue once the label that held it goes away', () => {

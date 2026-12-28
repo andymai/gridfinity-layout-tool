@@ -346,6 +346,16 @@ export function isEligibleForWork(issue: IssueSummary, config: FactoryConfig): b
   );
 }
 
+export function takeoverReason(task: IssueSummary, onPull: readonly string[]): string | null {
+  if (task.state !== 'open') return 'its task is closed';
+  const held = holdingLabel(task.labels);
+  if (held !== null) return `its task has the ${held} label`;
+  if (onPull.includes(LABEL.handoff) || !onPull.includes(LABEL.fixing)) {
+    return 'a person took this PR over';
+  }
+  return null;
+}
+
 /**
  * The worker's whole brief. Comments from untrusted authors are left out: on a
  * public repo, anyone can comment, and their text must not steer the worker.

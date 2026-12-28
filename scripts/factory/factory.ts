@@ -46,6 +46,7 @@ import {
   runnerNoticeDue,
   shouldAutoQueue,
   startOfUtcDay,
+  takeoverReason,
   hasDeployMarker,
   protectedPaths,
   type AgentResult,
@@ -862,10 +863,7 @@ const KEPT = 'For 7 days, the commits are in the `factory-work` artifact of the 
 
 /** A person takes a PR over with `factory:handoff`, or by removing `factory:fixing`. */
 const isTakenOver = (task: IssueDetail, onPull: readonly string[]): boolean =>
-  task.state !== 'open' ||
-  holdingLabel(task.labels) !== null ||
-  onPull.includes(LABEL.handoff) ||
-  !onPull.includes(LABEL.fixing);
+  takeoverReason(task, onPull) !== null;
 
 function pushFix(
   issue: number,
@@ -896,10 +894,11 @@ function pushFix(
   const mergedMain = process.env.FACTORY_MERGED_MAIN === 'true' ? env('FACTORY_BASE_SHA') : null;
   const refused = refusal(start, branch, mergedMain);
   if (refused !== null) return { status: 'handoff', reason: refused };
-  if (isTakenOver(fetchDetail(issue, config), fetchLabels(pr))) {
+  const takenOver = takeoverReason(fetchDetail(issue, config), fetchLabels(pr));
+  if (takenOver !== null) {
     return {
       status: 'handoff',
-      reason: `The fix is ready, but I did not push it, because a person took this PR over, or its task is closed or needs a design. ${KEPT}`,
+      reason: `The fix is ready, but I did not push it, because ${takenOver}. ${KEPT}`,
     };
   }
   git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
