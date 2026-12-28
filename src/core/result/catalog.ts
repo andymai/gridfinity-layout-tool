@@ -80,15 +80,6 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorCatalogEntry> = {
     severity: 'error',
   },
 
-  STORAGE_NETWORK_ERROR: {
-    code: 'STORAGE_NETWORK_ERROR',
-    defaultMessage: 'Network error during storage operation',
-    userMessage: 'Network error',
-    recoveryHint: 'Check your internet connection and retry',
-    retryable: true,
-    severity: 'error',
-  },
-
   STORAGE_MESH_MISSING: {
     code: 'STORAGE_MESH_MISSING',
     defaultMessage: 'A mesh file a design names is not on this device',
@@ -141,24 +132,6 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorCatalogEntry> = {
     recoveryHint: 'Select a different layer',
     retryable: false,
     severity: 'error',
-  },
-
-  VALIDATION_HEIGHT_EXCEEDED: {
-    code: 'VALIDATION_HEIGHT_EXCEEDED',
-    defaultMessage: 'Bin height exceeds drawer height',
-    userMessage: 'Bin is too tall',
-    recoveryHint: 'Reduce bin height or increase drawer height',
-    retryable: false,
-    severity: 'warning',
-  },
-
-  VALIDATION_BLOCKED_ZONE: {
-    code: 'VALIDATION_BLOCKED_ZONE',
-    defaultMessage: 'Bin placement blocked by clearance zone',
-    userMessage: 'Space blocked by tall bin above',
-    recoveryHint: 'Move bin or reduce clearance height of blocking bin',
-    retryable: false,
-    severity: 'warning',
   },
 
   VALIDATION_IMPORT_FAILED: {
