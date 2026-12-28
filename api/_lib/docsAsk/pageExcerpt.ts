@@ -1,6 +1,6 @@
 import { HEADING } from './search.js';
 
-// About 1,500 tokens: under this, a second call costs more than the full page.
+// Under this, a second call for another section costs more than the full page.
 export const SHORT_PAGE_CHARS = 4_200;
 
 interface PagePart {
