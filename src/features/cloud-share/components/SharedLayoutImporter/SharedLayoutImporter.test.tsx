@@ -7,6 +7,8 @@ import { useSharedWithMeStore } from '@/core/store/sharedWithMe';
 import { getCloudShareIdFromURL, getSharedLayoutFromURL } from '@/core/storage';
 import { layoutId } from '@/core/types';
 import type { LayoutEntry } from '@/core/types';
+import { ok } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
 import type * as Storage from '@/core/storage';
 import type { DesignStorePort } from '@/core/storage/designStorePort';
 import { portWithLateCheck } from '@/test/mocks/designStorePort';
@@ -311,7 +313,7 @@ describe('SharedLayoutImporter opening a cloud share', () => {
   });
 
   it('stores nothing for a person who left while the check of a design loaded', async () => {
-    const check = Promise.withResolvers<unknown>();
+    const check = Promise.withResolvers<Result<void, StorageError>>();
     const loadBinParamsCheck = vi.fn(() => check.promise);
     const { storage, toasts, unmount } = await renderShareWithDesign({
       ...portWithLateCheck(),
@@ -320,7 +322,7 @@ describe('SharedLayoutImporter opening a cloud share', () => {
 
     await waitFor(() => expect(loadBinParamsCheck).toHaveBeenCalled());
     unmount();
-    check.resolve({});
+    check.resolve(ok(undefined));
     await check.promise;
     await new Promise((resolve) => setTimeout(resolve, 0));
 

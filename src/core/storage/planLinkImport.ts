@@ -1,4 +1,4 @@
-import { getUserMessage, isOk } from '@/core/result';
+import { getUserMessage, isErr, isOk } from '@/core/result';
 import type { BinId } from '@/core/types';
 import { buildPlanLayout } from '@/shared/plan/buildPlanLayout';
 import { linkPlanDesigns, planDesigns, planNoLipBins } from '@/shared/plan/planDesignLinks';
@@ -30,7 +30,7 @@ export async function importPlanLink(value: string): Promise<PlanImport> {
     return noLip.has(bin.id) && id !== undefined ? [id] : [];
   });
   // The Save button of the preview makes a design for each of these bins.
-  if (!(await canStoreDesigns(noLipBins.length))) {
+  if (isErr(await canStoreDesigns(noLipBins.length))) {
     return { layout: null, errors: [], problem: 'not-loaded', unlinked: 0 };
   }
   return { ...imported, unlinked: linked.unlinked, noLipBins };

@@ -251,7 +251,7 @@ export async function importArchive(
     };
   }
   const designs = archive.layouts.flatMap((entry) => entry.linkedDesigns ?? []);
-  if (!(await canStoreDesigns(designs.length))) {
+  if (isErr(await canStoreDesigns(designs.length))) {
     const errors = ['The designs of the archive could not be stored now'];
     return { result: { imported: 0, skipped: total, errors }, library };
   }

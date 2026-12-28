@@ -9,6 +9,8 @@ import { useToastStore } from '@/core/store/toast';
 import { createDefaultLayout, SHARED_PREVIEW_ID } from '@/core/constants';
 import type { SharedWithMeEntry, Layout } from '@/core/types';
 import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { ok } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
 import type * as Storage from '@/core/storage';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import { portWithLateCheck } from '@/test/mocks/designStorePort';
@@ -237,7 +239,7 @@ describe('useSharedWithMe', () => {
     });
 
     it('stores nothing for a person who left while the check of a design loaded', async () => {
-      const check = Promise.withResolvers<unknown>();
+      const check = Promise.withResolvers<Result<void, StorageError>>();
       const loadBinParamsCheck = vi.fn(() => check.promise);
       registerDesignStorePort({ ...portWithLateCheck(), loadBinParamsCheck });
       const entry = createTestEntry();
@@ -256,7 +258,7 @@ describe('useSharedWithMe', () => {
       const opening = result.current.openSharedLayout(entry);
       await vi.waitFor(() => expect(loadBinParamsCheck).toHaveBeenCalled());
       unmount();
-      check.resolve({});
+      check.resolve(ok(undefined));
 
       expect(await opening).toBe(false);
       expect(restoreSharedDesigns).not.toHaveBeenCalled();

@@ -334,7 +334,7 @@ export function SharedLayoutImporter() {
       const { metadata, linkedDesigns, meshFiles } = result.value;
       const canStore = await canStoreDesigns(linkedDesigns?.length);
       if (!isMounted()) return;
-      if (!canStore) {
+      if (isErr(canStore)) {
         const error = t('share.problem.not-loaded');
         addToast(t('toast.sharedLayoutFailed', { error }), 'error');
         return;

@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback } from 'react';
 import type { ChangeEvent } from 'react';
 import { validateImport } from '@/shared/utils/validation';
+import { isErr } from '@/core/result';
 import { decodeLayoutFromURL, isArchiveFormat } from '@/core/storage';
 import { canStoreDesigns } from '@/core/storage/designStorePort';
 import type { Layout } from '@/core/types';
@@ -159,7 +160,7 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
 
   const handleImport = useCallback(async () => {
     if (!validLayout) return;
-    if (!(await canStoreDesigns(preview?.linkedDesignCount))) {
+    if (isErr(await canStoreDesigns(preview?.linkedDesignCount))) {
       setErrors([t('layoutExport.designsFailed')]);
       return;
     }

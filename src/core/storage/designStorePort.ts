@@ -15,6 +15,7 @@
  * as `DesignSyncPayload.params` in `@/core/sync/adapters/types`).
  */
 
+import { ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import type { DesignId } from '@/core/types';
 
@@ -115,8 +116,8 @@ export interface DesignStorePort {
    * every later read of the design.
    */
   prepareBinParams(params: unknown): Promise<PreparedBinParams | null>;
-  /** Loads what `prepareBinParams` needs, and rejects when it does not load. */
-  loadBinParamsCheck?(): Promise<unknown>;
+  /** Loads what `prepareBinParams` needs, or gives the error when it does not load. */
+  loadBinParamsCheck?(): Promise<Result<void, StorageError>>;
   /**
    * Every saved design with its version dates. `thumbnails: false` drops the
    * thumbnails, for a caller that only needs dates.
@@ -145,14 +146,9 @@ export function getDesignStorePort(): DesignStorePort | null {
  * Whether this number of designs from outside can be stored now. An import asks
  * before it stores anything, so that no layout is stored without its designs.
  */
-export async function canStoreDesigns(count = 0): Promise<boolean> {
-  if (count === 0) return true;
-  try {
-    await port?.loadBinParamsCheck?.();
-    return true;
-  } catch {
-    return false;
-  }
+export async function canStoreDesigns(count = 0): Promise<Result<void, StorageError>> {
+  if (count === 0) return ok(undefined);
+  return (await port?.loadBinParamsCheck?.()) ?? ok(undefined);
 }
 
 /** Clear the installed port. For test teardown; not used in production. */
