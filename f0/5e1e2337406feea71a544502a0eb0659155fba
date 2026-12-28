@@ -1,43 +1,43 @@
 src/agent/contract/reader.ts
-  s_0cdb0d9d5c1db8::t_57742f00ae4859 182,184,227-228,230,236-238
+  s_0cdb0d9d5c1db8::t_031f9ee9e3bb91 182,184,227-228,230,236-238
 src/agent/reader/readers.test.ts
-  s_37d1e98be2413d::t_2caf4320451288 218-219,226
+  s_37d1e98be2413d::t_83938b961bd105 218-219,226
 src/features/ask-ai/utils/browserCalls.test.ts
-  s_aa4b7d0016c241::t_a02ce347dda9d9 136
+  s_aa4b7d0016c241::t_b69256e2e216ad 136
 src/features/ask-ai/utils/browserCalls.ts
-  s_16e4c3aefa66e5::t_049294e8cac049 131-133
+  s_16e4c3aefa66e5::t_1a2df2c45769f1 131-133
 src/i18n/locales/cs.json
-  s_bcf8548eff3923::t_adbd89d75993ac 6290
+  s_bcf8548eff3923::t_799591de8dd23d 6290
 src/i18n/locales/de.json
-  s_bcf8548eff3923::t_e23608a79a57c7 6122
+  s_bcf8548eff3923::t_430e9f3cdf8ecc 6122
 src/i18n/locales/en.ts
-  s_bcf8548eff3923::t_f04c52b5625d7b 7479
+  s_bcf8548eff3923::t_5451aaf1f17db3 7479
 src/i18n/locales/es.json
-  s_bcf8548eff3923::t_da5ef0efc4a1dc 6122
+  s_bcf8548eff3923::t_edcfe8bd7a0f40 6122
 src/i18n/locales/fr.json
-  s_bcf8548eff3923::t_f56c41097493ef 6122
+  s_bcf8548eff3923::t_68e623bf927487 6122
 src/i18n/locales/it.json
-  s_bcf8548eff3923::t_7f0836a21a8ad5 6122
+  s_bcf8548eff3923::t_e05b884da30e43 6122
 src/i18n/locales/ja.json
-  s_bcf8548eff3923::t_37309ac5fa9f82 5956
+  s_bcf8548eff3923::t_af5fdb397b2e5a 5956
 src/i18n/locales/ka.json
-  s_bcf8548eff3923::t_d7cc4a78303845 6122
+  s_bcf8548eff3923::t_9663925d784dc0 6122
 src/i18n/locales/ko.json
-  s_bcf8548eff3923::t_f9c39dec6b5982 5956
+  s_bcf8548eff3923::t_80952227cfbf98 5956
 src/i18n/locales/nb.json
-  s_bcf8548eff3923::t_409596cd149bf0 6122
+  s_bcf8548eff3923::t_880d119ea56dfd 6122
 src/i18n/locales/nl.json
-  s_bcf8548eff3923::t_006cb6d53683a5 6122
+  s_bcf8548eff3923::t_452fea2f61abee 6122
 src/i18n/locales/pl.json
-  s_bcf8548eff3923::t_dc17ae75c9def4 6454
+  s_bcf8548eff3923::t_e5d48dc68f5498 6454
 src/i18n/locales/pt-BR.json
-  s_bcf8548eff3923::t_fedb7b78b20463 6122
+  s_bcf8548eff3923::t_c0ae19e38d1aec 6122
 src/i18n/locales/sv.json
-  s_bcf8548eff3923::t_e57574df4dec9c 6122
+  s_bcf8548eff3923::t_eb72b86727ab22 6122
 src/i18n/locales/uk.json
-  s_bcf8548eff3923::t_2c1889e8a8ee1b 6454
+  s_bcf8548eff3923::t_ec79db055451e2 6454
 src/i18n/locales/zh-CN.json
-  s_bcf8548eff3923::t_5e74af691e768b 5956
+  s_bcf8548eff3923::t_58ab98ddae33a0 5956
 ---
 {
   "schema_version": "authorship/3.0.0",
