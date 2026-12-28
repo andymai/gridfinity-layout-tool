@@ -11,7 +11,11 @@ import {
 import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
 import { makeUniformLipCells } from '@/features/bin-designer/types/featureColors';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '@/features/bin-designer/utils/fileNaming';
+import { resetPlaceBinOfferForTests } from '@/features/bin-designer/utils/placeBinOffer';
 import { ok } from '@/core/result';
+import { useLayoutStore } from '@/core/store/layout';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import type { AddToLayout } from '@/features/bin-designer/hooks/useAddToLayout';
 import { onShakeSnow } from '@/shared/components/preview/Snow/shakeSnow';
 import type * as ToastStore from '@/core/store/toast';
 import type * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
@@ -47,7 +51,10 @@ vi.mock('@/core/store/toast', async (importOriginal) => {
     useToastStore: Object.assign(
       (selector: (s: { addToast: typeof mockAddToast }) => unknown) =>
         selector({ addToast: mockAddToast }),
-      { getState: () => ({ addToast: mockAddToast }) }
+      {
+        getState: () => ({ addToast: mockAddToast }),
+        setState: actual.useToastStore.setState,
+      }
     ),
   };
 });
@@ -74,9 +81,22 @@ vi.mock('@/shared/components/ExportDialog', async (importOriginal) => {
 });
 
 const mockTrackExportOpened = vi.hoisted(() => vi.fn());
+const mockTrackEvent = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   trackExportOpened: mockTrackExportOpened,
+  trackEvent: mockTrackEvent,
+}));
+
+const mockAdd = vi.fn(async () => undefined);
+let mockAddToLayout: Pick<AddToLayout, 'placeable' | 'needsName' | 'suggestedName' | 'add'> = {
+  placeable: true,
+  needsName: false,
+  suggestedName: 'Pen cup',
+  add: mockAdd,
+};
+vi.mock('@/features/bin-designer/hooks/useAddToLayout', () => ({
+  useAddToLayout: () => mockAddToLayout,
 }));
 
 vi.mock('@/features/bin-designer/utils/designJson', () => ({
@@ -155,6 +175,10 @@ function setupStore(overrides: Record<string, unknown> = {}) {
 describe('ExportDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAllStores();
+    resetPlaceBinOfferForTests();
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [createTestBin()] }) });
+    mockAddToLayout = { placeable: true, needsName: false, suggestedName: 'Pen cup', add: mockAdd };
     mockSplitState = {
       needsSplit: false,
       fitsDiagonally: false,
@@ -1264,6 +1288,143 @@ describe('ExportDialog', () => {
       expect(mockAddToast).not.toHaveBeenCalledWith(
         expect.objectContaining({ message: 'Nice bin. Share it with the community?' })
       );
+    });
+  });
+
+  describe('the offer to place the bin', () => {
+    const CARD = 'Planning a whole drawer? Put this bin in your layout and choose its place.';
+    const PLACE = 'Place this bin in a layout';
+    const SHARE = expect.objectContaining({ message: 'Nice bin. Share it with the community?' });
+
+    beforeEach(() => {
+      localStorage.clear();
+      mockShouldPromptSupport = false;
+      mockDownloadBin.mockResolvedValue(true);
+      mockLoadDesign.mockResolvedValue(ok({ publishedId: undefined }));
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
+      useDesignerStore.setState({ currentDesignId: 'design-1' });
+    });
+
+    const click = async (name: string | RegExp): Promise<void> => {
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name }));
+      });
+    };
+    const isOpen = (): boolean => useDesignerStore.getState().ui.exportDialogOpen;
+    const reopen = (): void => act(() => useDesignerStore.getState().setExportDialogOpen(true));
+
+    it('stays open with the card on a layout with no bins, and records it once', async () => {
+      const { rerender } = render(<ExportDialog />);
+      await click(/download stl/i);
+      rerender(<ExportDialog />);
+
+      expect(isOpen()).toBe(true);
+      expect(screen.getByText(CARD)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: PLACE })).toBeInTheDocument();
+      expect(screen.queryByText('Support me on Ko-fi')).toBeNull();
+      expect(mockTrackEvent.mock.calls).toEqual([
+        ['designer_planner_bridge', { action: 'shown', surface: 'success_view' }],
+      ]);
+    });
+
+    it('closes as before on a layout with a bin', async () => {
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [createTestBin()] }) });
+      render(<ExportDialog />);
+      await click(/download stl/i);
+
+      expect(isOpen()).toBe(false);
+      expect(mockTrackEvent).not.toHaveBeenCalled();
+      expect(mockAddToast).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'Export complete' })
+      );
+    });
+
+    it('closes as before for a design that cannot go in a layout', async () => {
+      mockAddToLayout = { ...mockAddToLayout, placeable: false };
+      render(<ExportDialog />);
+      await click(/download stl/i);
+
+      expect(isOpen()).toBe(false);
+    });
+
+    it('closes the window and places the bin under its own name', async () => {
+      render(<ExportDialog />);
+      await click(/download stl/i);
+      await click(PLACE);
+
+      expect(isOpen()).toBe(false);
+      expect(mockAdd.mock.calls).toEqual([[{ kind: 'open' }]]);
+      expect(mockTrackEvent).toHaveBeenLastCalledWith('designer_planner_bridge', {
+        action: 'clicked',
+        surface: 'success_view',
+      });
+      expect(mockAddToast).not.toHaveBeenCalledWith(SHARE);
+    });
+
+    it('gives a design with no name the suggested one', async () => {
+      mockAddToLayout = { ...mockAddToLayout, needsName: true, suggestedName: '2×3 bin' };
+      render(<ExportDialog />);
+      await click(/download stl/i);
+      await click(PLACE);
+
+      expect(mockAdd.mock.calls).toEqual([[{ kind: 'open' }, '2×3 bin']]);
+    });
+
+    it('puts the card above the support ask when both are due', async () => {
+      mockShouldPromptSupport = true;
+      render(<ExportDialog />);
+      await click(/download stl/i);
+
+      const support = screen.getByText('Support me on Ko-fi');
+      expect(
+        screen.getByText(CARD).compareDocumentPosition(support) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+
+      await click('Done');
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(mockAddToast).not.toHaveBeenCalledWith(SHARE);
+    });
+
+    it.each(['Done', 'Close dialog'])(
+      'offers to share after %s, and shows no second card',
+      async (closeWith) => {
+        render(<ExportDialog />);
+        await click(/download stl/i);
+        await click(closeWith);
+
+        expect(isOpen()).toBe(false);
+        await vi.waitFor(() => expect(mockAddToast).toHaveBeenCalledWith(SHARE));
+
+        reopen();
+        await click(/download stl/i);
+        expect(isOpen()).toBe(false);
+        expect(mockTrackEvent).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it('leaves the card out of a later support view', async () => {
+      render(<ExportDialog />);
+      await click(/download stl/i);
+      await click('Done');
+
+      mockShouldPromptSupport = true;
+      reopen();
+      await click(/download stl/i);
+      expect(screen.getByText('Support me on Ko-fi')).toBeInTheDocument();
+      expect(screen.queryByText(CARD)).toBeNull();
+    });
+
+    it('waits for both files of a design with label plates', async () => {
+      mockPlates = [{ widthU: 1, text: 'M3' }];
+      render(<ExportDialog />);
+
+      await click(/download stl/i);
+      expect(screen.queryByText(CARD)).toBeNull();
+      expect(mockTrackEvent).not.toHaveBeenCalled();
+
+      await click('Download label plates (STL)');
+      expect(screen.getByText(CARD)).toBeInTheDocument();
+      expect(isOpen()).toBe(true);
     });
   });
 });

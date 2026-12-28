@@ -72,7 +72,6 @@ import {
 import { recordCommunityExport } from '@/shared/api/communityAttribution';
 import { isMultiColorDesign } from '@/features/bin-designer/utils/multiColorDesign';
 import { useTranslation } from '@/i18n';
-import { usePlannerBridge } from './usePlannerBridge';
 import { useLayoutPrintBed } from './useLayoutPrintBed';
 import { useDesignHasText } from './useDesignHasText';
 import { blockedByDesignPreview } from '../store/designPreview';
@@ -166,7 +165,6 @@ interface QueuedExport {
 
 export function useExport(): UseExportReturn {
   const t = useTranslation();
-  const offerPlannerBridge = usePlannerBridge();
   const { params, mesh, lineage } = useDesignerStore(
     useShallow((state) => ({
       params: state.params,
@@ -512,7 +510,6 @@ export function useExport(): UseExportReturn {
             )
           );
           attributeExport(options?.split === true);
-          offerPlannerBridge();
           return true;
         }
         const parts = options?.parts ?? 'all';
@@ -572,7 +569,6 @@ export function useExport(): UseExportReturn {
           )
         );
         attributeExport(false);
-        offerPlannerBridge();
         return true;
       } catch (err) {
         handleExportError(
@@ -599,7 +595,6 @@ export function useExport(): UseExportReturn {
       buildExportTelemetry,
       handleExportError,
       attributeExport,
-      offerPlannerBridge,
       holdsBack,
       warnOfFault,
     ]
@@ -719,7 +714,6 @@ export function useExport(): UseExportReturn {
           )
         );
         attributeExport(true);
-        offerPlannerBridge();
         return true;
       } catch (err) {
         handleExportError(
@@ -745,7 +739,6 @@ export function useExport(): UseExportReturn {
       buildExportTelemetry,
       handleExportError,
       attributeExport,
-      offerPlannerBridge,
       holdsBack,
     ]
   );

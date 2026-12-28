@@ -12,6 +12,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useSettingsStore } from '@/core/store';
+import { useLayoutStore } from '@/core/store/layout';
+import { BinExportBridge } from '@/features/bin-designer/components/BinExportBridge';
+import { useAddToLayout } from '@/features/bin-designer/hooks/useAddToLayout';
+import { claimPlaceBinOffer } from '@/features/bin-designer/utils/placeBinOffer';
 import { useExport } from '@/features/bin-designer/hooks/useExport';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import { slantedBinFitsOnlyDiagonally } from '@/shared/utils/slantPlan';
@@ -50,7 +54,7 @@ import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
 import type { BinExportParts } from '@/features/bin-designer/utils/binExportParts';
 import { withLabelListLine } from '@/shared/utils/labelList';
 import { designLabelPlates } from '@/shared/utils/labelSocketPlan';
-import { trackExportOpened } from '@/shared/analytics/posthog';
+import { trackEvent, trackExportOpened } from '@/shared/analytics/posthog';
 import { useCostFormat } from '@/shared/hooks/useCostFormat';
 import {
   ExportDialog as SharedExportDialog,
@@ -135,7 +139,11 @@ export function ExportDialog() {
   // Without a tick, a bin that only fits lying diagonally prints whole. A
   // choice that opened the dialog (Ask AI) holds until the box is touched.
   const splitEnabled = exportSplit ?? splitChoice ?? !fitsDiagonally;
-  const [justExported, setJustExported] = useState(false);
+  const { placeable, needsName, suggestedName, add: addToLayout } = useAddToLayout();
+  const [exportSuccess, setExportSuccess] = useState<{
+    readonly placeBin: boolean;
+    readonly support: boolean;
+  } | null>(null);
   const [severalSizes, setSeveralSizes] = useState(false);
   const [exportList, setExportList] = useState(true);
   const [chosenParts, setChosenParts] = useState<BinExportParts>('all');
@@ -162,7 +170,7 @@ export function ExportDialog() {
   const closeDialog = useCallback(() => {
     session.current++;
     taken.current = { bin: false, plates: false };
-    setJustExported(false);
+    setExportSuccess(null);
     setSeveralSizes(false);
     setChosenParts('all');
     setExportDialogOpen(false);
@@ -252,7 +260,7 @@ export function ExportDialog() {
     if (!justOpened) return;
     session.current++;
     taken.current = { bin: false, plates: false };
-    setJustExported(false);
+    setExportSuccess(null);
     const format = exportFileNameConfig.format;
     if (isMultiColor && (format === 'stl' || format === 'step')) {
       setExportFileNameConfig({ ...exportFileNameConfig, format: '3mf' });
@@ -338,14 +346,16 @@ export function ExportDialog() {
     });
   }, [canPublish, addToast, openPublish, t]);
 
-  // The support view is reserved for returning makers (2nd+ export), at most
-  // once per cooldown; everyone else just gets the low-friction auto-close.
   const finishExport = useCallback(
     (toastComplete: boolean) => {
-      // Finished: closing the support view after this offers nothing more.
       taken.current = { bin: false, plates: false };
-      if (claimSupportPrompt()) {
-        setJustExported(true);
+      const support = claimSupportPrompt();
+      const placeBin = placeable && claimPlaceBinOffer(useLayoutStore.getState().layout);
+      if (placeBin) {
+        trackEvent('designer_planner_bridge', { action: 'shown', surface: 'success_view' });
+      }
+      if (placeBin || support) {
+        setExportSuccess({ placeBin, support });
         return;
       }
       if (toastComplete) {
@@ -354,14 +364,22 @@ export function ExportDialog() {
       closeDialog();
       void offerPublish();
     },
-    [addToast, closeDialog, offerPublish, t]
+    [addToast, closeDialog, offerPublish, placeable, t]
   );
 
   const dismissDialog = useCallback(() => {
     const binOnly = taken.current.bin && !taken.current.plates;
+    const placeOnly = exportSuccess !== null && !exportSuccess.support;
     closeDialog();
-    if (binOnly) void offerPublish();
-  }, [closeDialog, offerPublish]);
+    if (binOnly || placeOnly) void offerPublish();
+  }, [closeDialog, exportSuccess, offerPublish]);
+
+  const placeBinInLayout = useCallback(() => {
+    trackEvent('designer_planner_bridge', { action: 'clicked', surface: 'success_view' });
+    closeDialog();
+    if (needsName) void addToLayout({ kind: 'open' }, suggestedName);
+    else void addToLayout({ kind: 'open' });
+  }, [addToLayout, closeDialog, needsName, suggestedName]);
 
   const handleDownloadPlates = useCallback(() => {
     if (blockedByDesignPreview()) return;
@@ -626,12 +644,16 @@ export function ExportDialog() {
       sectionTitle={t('binDesigner.threeDModel')}
       sectionDescription={t('binDesigner.threeDModelDescription')}
       scope={isBin ? sizeSetScope : null}
-      exported={justExported}
+      exported={exportSuccess !== null}
       successContent={
         <ExportSupportPrompt
           fileName={`${fileName.replace(/\.[^/.]+$/, '')}${displayExtension}`}
-          onDone={closeDialog}
+          onDone={dismissDialog}
           source="bin_designer_export"
+          showSupport={exportSuccess?.support ?? false}
+          nextStep={
+            exportSuccess?.placeBin ? <BinExportBridge onPlaceBin={placeBinInLayout} /> : null
+          }
         />
       }
     />

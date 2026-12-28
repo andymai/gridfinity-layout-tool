@@ -3,7 +3,6 @@ import { renderHook, act } from '@testing-library/react';
 import { useExport } from '@/features/bin-designer/hooks/useExport';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
-import { syncDesignerFirstRunFlags } from '@/features/bin-designer/hooks/useDesignerFirstRun';
 import { useToastStore } from '@/core/store/toast';
 import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { mm } from '@/core/types';
@@ -340,7 +339,6 @@ describe('useExport', () => {
 
     beforeEach(() => {
       localStorage.clear();
-      syncDesignerFirstRunFlags();
       useDesignerStore.setState({ params: listParams });
       const originalCreateElement = document.createElement.bind(document);
       vi.spyOn(document, 'createElement').mockImplementation((tag: string) =>
@@ -354,25 +352,23 @@ describe('useExport', () => {
 
     afterEach(() => {
       localStorage.clear();
-      syncDesignerFirstRunFlags();
     });
 
-    it('offers the planner after the export', async () => {
+    it('reports success after the export', async () => {
       mockExportCombined.mockResolvedValue({
         pieces: [{ data: new ArrayBuffer(100), label: 'bin' }],
         format: 'stl',
       });
       const { result } = renderHook(() => useExport());
+      let succeeded = false;
       await act(async () => {
-        await result.current.downloadBin('stl', {
+        succeeded = await result.current.downloadBin('stl', {
           style: 'compact',
           customName: '',
           format: 'stl',
         });
       });
-      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain(
-        'Bin exported! Organizing a whole drawer?'
-      );
+      expect(succeeded).toBe(true);
     });
 
     it('reports the worker restarts of every line when the export fails', async () => {

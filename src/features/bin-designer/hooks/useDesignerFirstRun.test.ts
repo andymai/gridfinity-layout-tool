@@ -49,14 +49,4 @@ describe('useDesignerFirstRun', () => {
     const { result } = renderHook(() => useDesignerFirstRun());
     expect(result.current.shouldShowQuickstart).toBe(false);
   });
-
-  it('offers the planner bridge until marked seen', () => {
-    const { result } = renderHook(() => useDesignerFirstRun());
-    expect(result.current.shouldOfferPlannerBridge).toBe(true);
-
-    act(() => result.current.markPlannerBridgeSeen());
-
-    expect(result.current.shouldOfferPlannerBridge).toBe(false);
-    expect(localStorage.getItem('gridfinity-designer-planner-bridge-seen')).toBe('true');
-  });
 });

@@ -31,8 +31,9 @@ graph TB
   calls `navigateToDesign(id, binId)` so `usePlacementOverhang` still applies.
 - `components/DesignerPage/DesignerQuickstartCard.tsx` — one-time orientation card for first-visit
   /designer landers (desktop/tablet only). Dismissed by "Got it", Escape, or the first edit;
-  state in `hooks/useDesignerFirstRun.ts`. `hooks/usePlannerBridge.ts` shows the one-time
-  post-export toast pointing at the layout editor.
+  state in `hooks/useDesignerFirstRun.ts`.
+- `components/BinExportBridge/` — the export window's offer to place the bin in the open layout,
+  while `utils/placeBinOffer.ts` allows it.
 - `utils/binExportParts.ts` — the export dialog's bin / lid / both choice, shown only when
   `shouldGenerateLid`. Lid only is never split and names the file `_lid`; bin only drops the
   lid pieces and keeps the other parts, so a STEP with more than one part comes as a ZIP of
