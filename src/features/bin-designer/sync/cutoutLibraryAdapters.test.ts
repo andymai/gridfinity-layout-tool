@@ -89,6 +89,36 @@ describe('cutout library sync adapters', () => {
     expect((await getItem('clib_remote'))?.updatedAt).toBe('2026-11-22T12:00:00.000Z');
   });
 
+  it.each([
+    ['an earlier', -1, 'Here', 1],
+    ['an equally late', 0, 'Pulled', 0],
+    ['a later', 1, 'Pulled', 0],
+  ])('settles %s pulled copy against the one here', async (_when, laterBy, name, calls) => {
+    const item = expectOk(await createItem({ name: 'Here', folderId: null, content }));
+    const folder = expectOk(await createFolder('Here', null));
+    const [onItemKept, onFolderKept] = [vi.fn(), vi.fn()];
+    await cutoutItemAdapter.applyRemote(
+      {
+        id: item.id,
+        modifiedAt: Date.parse(item.updatedAt) + laterBy,
+        payload: { name: 'Pulled', folderId: null, createdAt: item.createdAt, content },
+      },
+      onItemKept
+    );
+    await cutoutFolderAdapter.applyRemote(
+      {
+        id: folder.id,
+        modifiedAt: Date.parse(folder.updatedAt) + laterBy,
+        payload: { name: 'Pulled', parentId: null, createdAt: folder.createdAt },
+      },
+      onFolderKept
+    );
+    expect((await getItem(item.id))?.name).toBe(name);
+    expect((await listFolders())[0].name).toBe(name);
+    expect(onItemKept).toHaveBeenCalledTimes(calls);
+    expect(onFolderKept).toHaveBeenCalledTimes(calls);
+  });
+
   it('ignores a pulled item without cutouts', async () => {
     await cutoutItemAdapter.applyRemote({
       id: 'clib_bad',
