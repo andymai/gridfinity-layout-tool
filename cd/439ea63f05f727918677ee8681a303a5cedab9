@@ -1,0 +1,21 @@
+src/features/bin-designer/storage/DesignerStorage.test.ts
+  s_8bf48a4c137344::t_b7c413ef5c68b4 39,42,679-705
+src/features/bin-designer/storage/DesignerStorage.ts
+  s_8bf48a4c137344::t_521309a92ef47c 33,399-401,428,459
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cd439ea63f05f727918677ee8681a303a5cedab9",
+  "prompts": {},
+  "sessions": {
+    "s_8bf48a4c137344": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73c23323-cb9c-47ef-9de2-fa9262ef105a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
