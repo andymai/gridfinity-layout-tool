@@ -14,6 +14,8 @@ import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { saveEphemeralState, type EphemeralState } from '@/shared/utils/ephemeralState';
 import { resetActivityClock } from '@/shared/pwa/reloadSafety';
 import { saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
+import { getSmokeGateFlag } from '@/shared/pwa/featureFlag';
+import { runUpdateSmokeTest } from '@/shared/pwa/smokeGate';
 import { binId, gridUnits, heightUnits } from '@/core/types';
 
 // Constants from usePWAUpdate (mirrored for testing)
@@ -716,6 +718,7 @@ describe('usePWAUpdate', () => {
         });
       });
       afterEach(() => {
+        Reflect.deleteProperty(navigator, 'serviceWorker');
         Object.defineProperty(window, 'location', { configurable: true, value: realLocation });
       });
 
@@ -740,6 +743,22 @@ describe('usePWAUpdate', () => {
         act(() => setState('activated'));
         await settle();
         expect(reload).toHaveBeenCalledTimes(1);
+      });
+
+      it('reloads for a later release after the person declined the reload for an earlier one', async () => {
+        const container = { controller: {} };
+        Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: container });
+        renderHook(() => usePWAUpdate());
+
+        act(() => mockOnNeedReload?.());
+        act(() => mockOnNeedReload?.());
+        await settle();
+        expect(reload).toHaveBeenCalledTimes(1);
+
+        container.controller = {};
+        act(() => mockOnNeedReload?.());
+        await settle();
+        expect(reload).toHaveBeenCalledTimes(2);
       });
 
       it('waits for the next pause when the person is back before the new worker is active', async () => {
@@ -803,6 +822,26 @@ describe('usePWAUpdate', () => {
           setState('activated');
           Object.assign(mockRegistration, { waiting: null });
         });
+        await settle();
+        expect(reload).toHaveBeenCalledTimes(1);
+      });
+
+      it('reloads for a worker that waited before the page loaded and that the smoke gate activated', async () => {
+        const setState = setWaiting('installed');
+        vi.mocked(getSmokeGateFlag).mockResolvedValueOnce(true);
+        vi.mocked(runUpdateSmokeTest).mockImplementationOnce(() => {
+          setState('activated');
+          Object.assign(mockRegistration, { waiting: null });
+          return Promise.resolve({ ok: true, durationMs: 1, retries: 0 });
+        });
+        const { rerender } = renderHook(() => usePWAUpdate());
+        act(() => {
+          mockOnNeedRefresh?.();
+          mockOnRegisteredSW?.('/sw.js', mockRegistration);
+        });
+        mockNeedRefresh = true;
+        rerender();
+        await settle();
         await settle();
         expect(reload).toHaveBeenCalledTimes(1);
       });

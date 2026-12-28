@@ -420,7 +420,7 @@ export function usePWAUpdate(): void {
   const tRef = useLatestRef(t);
   const addToast = useToastStore((state) => state.addToast);
   const hasTriggeredReload = useRef(false);
-  const isReloading = useRef(false);
+  const reloadedForRef = useRef<ServiceWorker | null | undefined>(undefined);
   const intervalRef = useRef<number | undefined>(undefined);
   const lastCheckRef = useRef<number>(0);
   const registrationRef = useRef<ServiceWorkerRegistration | undefined>(undefined);
@@ -465,9 +465,13 @@ export function usePWAUpdate(): void {
   // iframe registered would persist beyond the smoke run.
   const skipRegistration = isSmokeMode();
 
+  // Two signals can ask for the reload into one release. The person can decline that
+  // reload in the browser's question, so a later release must be able to ask again.
   const reloadOnce = useCallback(() => {
-    if (isReloading.current) return;
-    isReloading.current = true;
+    const swContainer = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+    const worker = swContainer?.controller ?? null;
+    if (reloadedForRef.current === worker) return;
+    reloadedForRef.current = worker;
     void saveEditsOrAsk().then(() => window.location.reload());
   }, []);
 
@@ -651,6 +655,8 @@ export function usePWAUpdate(): void {
 
     const gatedUpdate = async (): Promise<void> => {
       const registration = registrationRef.current;
+      // A worker that waited before the page loaded is announced before the registration is known.
+      foundWorkerRef.current ??= registration?.waiting ?? null;
       const flagEnabled = await getSmokeGateFlag();
       const useGate = flagEnabled && !isIosStandalonePwa() && Boolean(registration?.waiting);
 
