@@ -1,0 +1,32 @@
+scripts/factory/riskGate.core.ts
+  s_ecda02a1067198::t_10e397dc354004 95-101
+  s_ecda02a1067198::t_79d33d334add56 92-94
+  s_ecda02a1067198::t_cb35e5f1f688af 102-104
+scripts/factory/riskGate.core.test.ts
+  s_ecda02a1067198::t_10e397dc354004 79,91,101,108,120,128,139,143-152,154
+  s_ecda02a1067198::t_66ddf18aa2f970 76-78
+  s_ecda02a1067198::t_ec691663b39dca 80-82,88-90
+  s_ecda02a1067198::t_e36db5e76fbafb 92-94,98-100
+  s_ecda02a1067198::t_ced34095a9308a 102-107
+  s_ecda02a1067198::t_1c522e4cc62341 109-111,117-119
+  s_ecda02a1067198::t_6849245eb0794b 121-123,125-127
+  s_ecda02a1067198::t_4e7e75acdbc1e5 129-131,136-138
+  s_ecda02a1067198::t_27546fd54a8f57 140-142
+  s_ecda02a1067198::t_cd6d5aabccb983 153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2f8d066a5b7979ea7219997d9dd60d80c4a3f105",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": null
+    }
+  }
+}
