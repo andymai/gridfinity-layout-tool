@@ -1,9 +1,9 @@
 apps/docs/designer/walls.md
-  s_aa4b7d0016c241::t_c2aaee3423552a 109-110
+  s_aa4b7d0016c241::t_844cdab30335af 109-110
 apps/docs/printing/slicers.md
-  s_dceabde8cd345f::t_3a083da8361b56 28-36
+  s_dceabde8cd345f::t_ae26aeb0e9fe67 28-36
 apps/docs/reference/faq.md
-  s_82fbee2b0a2dac::t_93bf4dcbe6ab0d 152-155
+  s_82fbee2b0a2dac::t_fffba3e54148d8 152-155
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -24,14 +24,6 @@ apps/docs/reference/faq.md
         "tool": "claude",
         "id": "74f89b5f-0cad-4956-a5dc-2f937ea6fe01",
         "model": "claude-opus-5-6"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_bc85724adbd064": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
-        "model": "claude-fable-5-2"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
