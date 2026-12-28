@@ -52,10 +52,38 @@ describe('findMissingGlyphs', () => {
         floorText: 'Д',
         lidText: 'Ф',
       },
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true },
       label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
       compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: ['Щ'] },
     };
     expect(missing(params)).toEqual([{ font: 'atkinson', chars: ['Ж', 'Д', 'Ф', 'Щ'] }]);
+  });
+
+  it('skips the lid text while the lid is off', () => {
+    const params: BinParams = {
+      ...wallParams('8', 'through-cut'),
+      surfaceText: { lidText: 'Ø' },
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: false },
+    };
+    expect(missing(params)).toEqual([]);
+  });
+
+  it('checks only the tab captions that the tabs print', () => {
+    const params: BinParams = {
+      ...wallParams('8', 'through-cut'),
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, span: true, rowTexts: ['8'] },
+      compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: ['Ø8'] },
+    };
+    expect(missing(params)).toEqual([]);
+  });
+
+  it('checks socket plate text in the engrave font, since a plate is never cut through', () => {
+    const params: BinParams = {
+      ...wallParams('8', 'through-cut'),
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, mode: 'socket' },
+      compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: ['Ø8'] },
+    };
+    expect(missing(params)).toEqual([]);
   });
 
   it('checks the floor in the font it engraves with, since a floor cannot be cut through', () => {

@@ -123,10 +123,8 @@ export function useTypeSection() {
     return own?.trim() ?? SPECIMEN_SAMPLE;
   }, [surfaceText, compartmentTexts]);
 
-  const faces = useMemo(
-    () => captionFaces({ textDefaults, surfaceText, label, compartments: { compartmentTexts } }),
-    [textDefaults, surfaceText, label, compartmentTexts]
-  );
+  const params = useDesignerStore((s) => s.params);
+  const faces = useMemo(() => captionFaces(params, nozzleSizeMm), [params, nozzleSizeMm]);
   const faceMeasurer = useTypeMeasurer([...new Set(faces.map((f) => f.font))]);
   const missingGlyphs = useMemo(
     () => (faceMeasurer ? findMissingGlyphs(faces, faceMeasurer) : []),

@@ -1,7 +1,11 @@
 import { resolveEffectiveFont } from '@/shared/utils/typePlan';
 import type { TypeMeasurer } from '@/shared/utils/typePlan';
+import { engravedCaptions } from '@/shared/utils/placedCaption';
+import { isPartialMask } from '@/shared/utils/cellMask';
+import { labelPlateTextMode } from '@/shared/constants/labelPlates';
 import {
   applyTextCase,
+  isSlideLid,
   resolveFloorTextStyle,
   resolveLidTextStyle,
   resolveTextStyle,
@@ -28,26 +32,30 @@ function face(text: string | undefined, style: TextStyleDefaults): CaptionFace |
   };
 }
 
-export type CaptionSources = Pick<BinParams, 'textDefaults' | 'surfaceText' | 'label'> & {
-  readonly compartments: Pick<BinParams['compartments'], 'compartmentTexts'>;
-};
+function lidPrintsText(params: BinParams): boolean {
+  const { lid } = params;
+  const stackGridOwnsTop = lid.stackableTop && !lid.stackLipOnly && !isSlideLid(lid);
+  return lid.enabled && !stackGridOwnsTop && !isPartialMask(params.cellMask);
+}
 
-export function captionFaces(params: CaptionSources): CaptionFace[] {
+function tabStyle(params: BinParams): TextStyleDefaults {
+  const { textDefaults, label } = params;
+  if ((label.mode ?? 'text') !== 'socket') return resolveTextStyle(textDefaults, label.textStyle);
+  const mode = labelPlateTextMode(textDefaults.mode);
+  return { ...textDefaults, mode: mode === 'deboss' ? 'engrave' : mode };
+}
+
+export function captionFaces(params: BinParams, nozzleSizeMm?: number): CaptionFace[] {
   const { textDefaults, surfaceText } = params;
   const faces: (CaptionFace | null)[] = WALL_TEXT_SIDES.map((side) =>
     face(surfaceText?.walls?.[side], resolveWallTextStyle(textDefaults, surfaceText, side))
   );
   faces.push(face(surfaceText?.floorText, resolveFloorTextStyle(textDefaults, surfaceText)));
-  faces.push(face(surfaceText?.lidText, resolveLidTextStyle(textDefaults, surfaceText)));
-  if (params.label.enabled) {
-    const tabStyle = resolveTextStyle(textDefaults, params.label.textStyle);
-    for (const text of [
-      ...(params.compartments.compartmentTexts ?? []),
-      ...(params.label.rowTexts ?? []),
-    ]) {
-      faces.push(face(text, tabStyle));
-    }
+  if (lidPrintsText(params)) {
+    faces.push(face(surfaceText?.lidText, resolveLidTextStyle(textDefaults, surfaceText)));
   }
+  const tab = tabStyle(params);
+  for (const text of engravedCaptions(params, nozzleSizeMm)) faces.push(face(text, tab));
   return faces.filter((f): f is CaptionFace => f !== null);
 }
 
