@@ -1,0 +1,23 @@
+src/features/bin-designer/components/DesignerPage/useShareLoading.stored.test.ts
+  s_8bf48a4c137344::t_1ea2f71c503506 6,18,29,32,57,59-65,69-75,133-189
+src/features/bin-designer/components/DesignerPage/useShareLoading.ts
+  s_8bf48a4c137344::t_e4e6a4e90b89b0 12,22,28-29,31-42,44-46,64,67
+src/features/bin-designer/utils/openDesignLink.ts
+  s_8bf48a4c137344::t_6fd5baeeda68cd 60-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1f6bddfa953589a7d86c951024fa9c8a11c76080",
+  "prompts": {},
+  "sessions": {
+    "s_8bf48a4c137344": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73c23323-cb9c-47ef-9de2-fa9262ef105a",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
