@@ -59,11 +59,15 @@ const precachedFiles = new Set<string>();
 // imports does that silently.
 const PRECACHED_LAZY_MODULES = [
   'src/features/command-palette/components/CommandPalette/index.ts',
-  'src/shell/Modals/SettingsModal/index.ts',
   'src/shell/Modals/SettingsModal/SettingsModal.tsx',
   'src/features/layout-library/components/LayoutManagerModal/index.tsx',
   'src/features/print-export/components/PrintModal/PrintModal.tsx',
+  'src/features/drawer-shape/components/drawerDialogs.ts',
+  'src/features/drawer-shape/components/CornerCutsDialog/CornerCutsDialog.tsx',
   'src/features/drawer-shape/components/PenShapeDialog/PenShapeDialog.tsx',
+  'src/features/drawer-shape/components/ShapeEditorDialog/ShapeEditorDialog.tsx',
+  // Loads at startup while the SpaceMouse option is on, and that start can be offline.
+  'src/shared/spacemouse/deviceManager.ts',
   'src/features/design-linking/components/LinkedDesignSection/LinkedDesignSection.tsx',
   'src/features/design-linking/components/Dialogs/MakeBentoDialog/MakeBentoDialog.tsx',
   'src/shell/AskAi/AskAiMount/AskAiMount.tsx',

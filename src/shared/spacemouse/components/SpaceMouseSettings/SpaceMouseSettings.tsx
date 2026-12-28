@@ -1,13 +1,17 @@
 import { Button, SliderInput, Switch } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { SENSITIVITY_RANGE, SPEED_RANGE } from '../../constants';
-import { isWebHidSupported, requestSpaceMousePairing } from '../../deviceManager';
 import {
   useSpaceMouseConnection,
   useSpaceMouseSettings,
   useSpaceMouseStore,
 } from '../../settingsStore';
 import type { SpaceMouseInvert } from '../../types';
+
+// Not a static import: Settings must open when the device code does not load.
+// The button shows only while that code runs, so the click needs no download.
+const pair = () =>
+  import('../../deviceManager').then((device) => device.requestSpaceMousePairing());
 
 /**
  * Settings panel for SpaceMouse: connection status + pair button, sensitivity
@@ -26,7 +30,7 @@ export function SpaceMouseSettings(): React.ReactElement {
   const setRotateSpeed = useSpaceMouseStore((s) => s.setRotateSpeed);
   const toggleInvert = useSpaceMouseStore((s) => s.toggleInvert);
   const resetSettings = useSpaceMouseStore((s) => s.resetSettings);
-  const supported = isWebHidSupported();
+  const canPair = transport === 'webhid' && status !== 'connecting' && status !== 'unsupported';
 
   let statusText: string;
   switch (status) {
@@ -59,8 +63,8 @@ export function SpaceMouseSettings(): React.ReactElement {
     <div className="mt-3 flex flex-col gap-3 border-t border-stroke-subtle pt-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-content-secondary">{statusText}</span>
-        {supported && transport === 'webhid' && status !== 'connecting' && (
-          <Button variant="secondary" size="sm" onClick={() => void requestSpaceMousePairing()}>
+        {canPair && (
+          <Button variant="secondary" size="sm" onClick={() => void pair()}>
             {t('spacemouse.connect')}
           </Button>
         )}

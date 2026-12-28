@@ -390,9 +390,11 @@ function withEntryOf(opened: LayoutLibrary, index: LayoutLibrary): LayoutLibrary
  * Resolves to the index that the database then holds, or to null when it is closed.
  */
 async function migrateLocalLibrary(local: LayoutLibrary): Promise<LayoutLibrary | null> {
-  const written = await updateStoredLibrary((stored) => stored ?? local);
+  const moved: LayoutLibrary = { ...local, listId: generateLayoutId() };
+  const written = await updateStoredLibrary((stored) => stored ?? moved);
   if (isErr(written)) return null;
-  if (JSON.stringify(written.value) === JSON.stringify(local)) {
+  const contentOf = (library: LayoutLibrary): string => JSON.stringify({ ...library, listId: '' });
+  if (contentOf(written.value) === contentOf(moved)) {
     try {
       window.localStorage.removeItem(LIBRARY_STORAGE_KEY);
     } catch {
@@ -473,6 +475,7 @@ function createLibraryWithLayout(layoutId: LayoutId, layout: Layout): LayoutLibr
     activeLayoutId: layoutId,
     settings: {},
     entries: [createLibraryEntry(layoutId, layout)],
+    listId: layoutId,
   };
 }
 
