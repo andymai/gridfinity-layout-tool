@@ -23,7 +23,6 @@ import type {
   HandleCutoutShape,
   OverhangConfig,
   WallConfig,
-  WallTaperConfig,
 } from '../types';
 import {
   CUTOUT_FILL_REFERENCES,
@@ -65,12 +64,7 @@ import {
   VALID_HANDLE_SHAPES,
 } from './defaults';
 import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
-import {
-  clampNumber,
-  withCutoutSpacing,
-  isObj,
-  withoutWrongTypes,
-} from '@/features/bin-designer/constants/paramMigrationHelpers';
+import { clampNumber, isObj, withCutoutSpacing } from './paramMigrationHelpers';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
 import {
   migrateWalls,
@@ -113,7 +107,6 @@ import {
   migrateStaleCompartmentData,
   migrateInteriorFilletMm,
 } from './paramMigrationCompartments';
-import { isStoredAsIs } from '@/features/bin-designer/constants/paramMigrationKeys';
 import { migrateSlant } from '@/shared/utils/slantPlan';
 import { withClampedDraftAngles } from '@/shared/utils/wallDraft';
 import { isSplitMode } from '@/shared/utils/splitPositions';
@@ -176,40 +169,6 @@ type MigrateParamsInput = Omit<Partial<BinParams>, 'wallPattern' | 'featureColor
     featureColors?: FeatureColorConfig | LegacyFeatureColorInput;
   };
 
-const TAPER_FALLBACK: WallTaperConfig = {
-  profile: 'chamfer',
-  bandHeight: 0,
-  left: 0,
-  right: 0,
-  front: 0,
-  back: 0,
-};
-
-const DEFAULTS_BY_SETTING = {
-  ...DEFAULT_BIN_PARAMS,
-  splitConnectors: DEFAULT_SPLIT_CONNECTOR_CONFIG,
-};
-
-const HANDLE_SIDE_NUMBERS = { width: 0, height: 0, cornerRadius: 0 };
-
-const NUMBER_SETTINGS_WITHOUT_DEFAULT = {
-  gridUnitMmY: 0,
-  nozzleSizeMm: 0,
-  base: { rimFilletRadius: 0 },
-  compartments: { dividerHeight: 'auto' },
-  scoop: { run: 0 },
-  label: { lipHeight: 0 },
-  overhang: { taper: TAPER_FALLBACK },
-  handles: {
-    front: HANDLE_SIDE_NUMBERS,
-    back: HANDLE_SIDE_NUMBERS,
-    left: HANDLE_SIDE_NUMBERS,
-    right: HANDLE_SIDE_NUMBERS,
-  },
-};
-
-const isMigrated = (key: string): boolean => !isStoredAsIs(key);
-
 /**
  * Populate missing bin parameters with default values.
  * Handles backward compatibility for old designs:
@@ -219,13 +178,7 @@ const isMigrated = (key: string): boolean => !isStoredAsIs(key);
  * @param params - Partial bin parameters to migrate; any fields not provided will be filled from `DEFAULT_BIN_PARAMS`.
  * @returns A complete `BinParams` object with unspecified fields taken from `DEFAULT_BIN_PARAMS`.
  */
-export function migrateParams(input: MigrateParamsInput, imported = false): BinParams {
-  const params = withoutWrongTypes(
-    input,
-    DEFAULTS_BY_SETTING,
-    NUMBER_SETTINGS_WITHOUT_DEFAULT,
-    imported ? undefined : isMigrated
-  );
+export function migrateParams(params: MigrateParamsInput): BinParams {
   // Migrate old boolean scoop format to ScoopConfig
   let scoopConfig = DEFAULT_BIN_PARAMS.scoop;
   if (params.scoop !== undefined) {
@@ -677,26 +630,25 @@ export function migrateParams(input: MigrateParamsInput, imported = false): BinP
     ...(rawSplitToFitBed === false ? { splitToFitBed: false } : {}),
     ...(isSplitMode(rawSplitMode) ? { splitMode: rawSplitMode } : {}),
     slant: migrateSlant((rest as Record<string, unknown>).slant),
-    overhang: migrateOverhang(rest.overhang, rest.overhang !== input.overhang),
+    overhang: migrateOverhang(rest.overhang),
     ...optionalLabelList(rawLabelList),
   });
   return withStoreSyncs(migrated);
 }
 
 function migrateTextDefaults(raw: Partial<TextStyleDefaults> | undefined): TextStyleDefaults {
-  const stored = raw ?? {};
-  const offset: unknown = stored.offset;
+  const offset: unknown = raw?.offset;
   return {
     ...DEFAULT_TEXT_STYLE_DEFAULTS,
-    ...stored,
-    offset:
-      isObj(offset) && !Array.isArray(offset)
-        ? { ...DEFAULT_TEXT_STYLE_DEFAULTS.offset, ...offset }
-        : DEFAULT_TEXT_STYLE_DEFAULTS.offset,
+    ...raw,
+    offset: {
+      ...DEFAULT_TEXT_STYLE_DEFAULTS.offset,
+      ...(isObj(offset) && !Array.isArray(offset) && offset),
+    },
   };
 }
 
-function migrateOverhang(raw: unknown, repaired: boolean): OverhangConfig | undefined {
+function migrateOverhang(raw: unknown): OverhangConfig | undefined {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     return DEFAULT_BIN_PARAMS.overhang;
   }
@@ -707,7 +659,6 @@ function migrateOverhang(raw: unknown, repaired: boolean): OverhangConfig | unde
   };
   return {
     ...(stored as Partial<OverhangConfig>),
-    ...(repaired && isObj(stored.taper) && { taper: { ...TAPER_FALLBACK, ...stored.taper } }),
     left: side('left'),
     right: side('right'),
     front: side('front'),

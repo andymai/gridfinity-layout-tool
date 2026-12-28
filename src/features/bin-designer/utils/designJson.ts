@@ -11,6 +11,7 @@ import { err, isErr, OK, storageNotSaved } from '@/core/result';
 import type { Result, StorageMeshMissingError, StorageNotSavedError } from '@/core/result';
 import { migrateParams } from '../constants/paramMigration';
 import { validateImportedBinParams } from './importedParams';
+import { withImportedTypes } from '@/features/bin-designer/utils/importedSettings';
 import { withoutLowProfileBase } from '@/shared/generation/lowProfileBase';
 import { inlineParamsMeshes } from '@/shared/generation/meshRefs';
 import { sanitizeFileName } from './fileNaming';
@@ -182,7 +183,7 @@ export function parseDesignJSON(json: string, t: TFunction): ParseDesignResult {
 
   let migratedParams: BinParams;
   try {
-    migratedParams = migrateParams(data.params as Partial<BinParams>, true);
+    migratedParams = migrateParams(withImportedTypes(data.params as object));
   } catch {
     return { design: null, errors: [t('binDesigner.designJson.error.missingParams')] };
   }

@@ -26,50 +26,6 @@ export function isObj(raw: unknown): raw is Record<string, unknown> {
   return typeof raw === 'object' && raw !== null;
 }
 
-function isPlainObject(raw: unknown): raw is Record<string, unknown> {
-  return isObj(raw) && !Array.isArray(raw);
-}
-
-const NULLABLE_SETTINGS: ReadonlySet<string> = new Set([
-  'widthMm',
-  'depthMm',
-  'cornerRadiusTop',
-  'cornerRadiusBottom',
-  'heightMm',
-]);
-
-function hasWrongType(key: string, value: unknown, fallback: unknown, kind: unknown): boolean {
-  if (value === null) return fallback !== null && !NULLABLE_SETTINGS.has(key);
-  if (typeof value !== 'string') return false;
-  const sample = fallback ?? kind;
-  if (typeof sample === 'number') return true;
-  return sample === 'auto' && value !== 'auto';
-}
-
-export function withoutWrongTypes<T>(
-  raw: T,
-  defaults: unknown,
-  kinds: unknown,
-  checks?: (key: string) => boolean
-): T {
-  if (!isPlainObject(raw)) return raw;
-  const known = isPlainObject(defaults) ? defaults : {};
-  const kindOf = isPlainObject(kinds) ? kinds : {};
-  let changed = false;
-  const entries: [string, unknown][] = [];
-  for (const [key, value] of Object.entries(raw)) {
-    let next: unknown = value;
-    if (checks === undefined || checks(key)) {
-      next = hasWrongType(key, value, known[key], kindOf[key])
-        ? undefined
-        : withoutWrongTypes(value, known[key], kindOf[key]);
-    }
-    if (next !== value) changed = true;
-    if (next !== undefined || value === undefined) entries.push([key, next]);
-  }
-  return (changed ? Object.fromEntries(entries) : raw) as T;
-}
-
 /**
  * A spacing with a boolean switch, a gap in range and a known edge. Anything
  * that is not an object drops the field, so the bin keeps no cutout apart. A
