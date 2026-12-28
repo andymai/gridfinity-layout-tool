@@ -1,0 +1,25 @@
+vite.config.ts
+  s_a62645ac7555ce::t_278f80d8059093 709-712
+scripts/vite-chunk-groups.ts
+  s_a62645ac7555ce::t_48ea46ad6a4761 145-149
+  s_a62645ac7555ce::t_f14da167e0fd2e 169,171
+scripts/vite-chunk-groups.test.ts
+  s_a62645ac7555ce::t_f14da167e0fd2e 180-183
+  s_a62645ac7555ce::t_278f80d8059093 167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "10c3e43e1002988ca7d2792661bc8c3bbac19ab5",
+  "prompts": {},
+  "sessions": {
+    "s_a62645ac7555ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "78b6bd68-fe86-4fdc-a91e-6a236bc67f15",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
