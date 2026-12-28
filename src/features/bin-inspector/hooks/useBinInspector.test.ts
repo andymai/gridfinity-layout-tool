@@ -1286,6 +1286,28 @@ describe('useBinInspector', () => {
       expect(bin.height + (bin.clearanceHeight ?? 0)).toBe(6);
     });
 
+    it.each([
+      ['wider than the drawer', { width: 5, depth: 1, height: 3 }],
+      ['deeper than the drawer', { width: 1, depth: 5, height: 3 }],
+      ['higher than the drawer', { width: 1, depth: 1, height: 6 }],
+    ])('reports no fit for a size that is %s', (_name, size) => {
+      const layout = useLayoutStore.getState().layout;
+      layout.drawer = {
+        ...layout.drawer,
+        width: gridUnits(4),
+        depth: gridUnits(4),
+        height: heightUnits(4),
+      };
+      layout.bins = [createBin('bin1', 'layer1', 0, 0, 1, 1)];
+      useLayoutStore.setState({ layout });
+      useSelectionStore.setState({ selectedBinIds: [binId('bin1')] });
+
+      const { result } = renderHook(() => useBinInspector());
+
+      expect(result.current.canApplySuggestedSize({ width: 4, depth: 4, height: 4 })).toBe(true);
+      expect(result.current.canApplySuggestedSize(size)).toBe(false);
+    });
+
     it('does not resize when the target size would collide with a neighbor', () => {
       const layout = useLayoutStore.getState().layout;
       layout.bins = [

@@ -4,6 +4,7 @@ import type { DesignId } from '@/core/types';
 import { hasOversizedMeshAsset } from '@/shared/generation/meshAsset';
 import { sha256Hex } from '@/shared/generation/sha256';
 import { decodeLayoutLink } from '@/shared/plan/layoutLink';
+import { namesLeftOut } from '@/shared/utils/designsLeftOut';
 import { canStoreDesigns } from './designStorePort';
 import { importLayoutJSON, restoreSharedDesigns } from './ShareService';
 import type { LayoutImport } from './ShareService';
@@ -13,10 +14,8 @@ type LinkedDesign = Parameters<typeof restoreSharedDesigns>[2][number];
 // No server checks the designs of a link, as one does for a cloud share: a
 // model over the size limit and an assembly, whose structure the restore
 // reads as checked, stay out.
-function linkedDesignsOf(json: string): LinkedDesign[] {
-  const file = JSON.parse(json) as { linkedDesigns?: unknown };
-  if (!Array.isArray(file.linkedDesigns)) return [];
-  return file.linkedDesigns.filter(
+function restorable(designs: readonly unknown[]): LinkedDesign[] {
+  return designs.filter(
     (design: unknown): design is LinkedDesign =>
       typeof design === 'object' &&
       design !== null &&
@@ -51,8 +50,10 @@ export async function importLayoutLink(value: string): Promise<LayoutImport> {
   if (isOk(decoded)) {
     const imported = importLayoutJSON(decoded.value);
     if (imported.layout === null) return imported;
-    const designs = linkedDesignsOf(decoded.value);
-    if (isErr(await canStoreDesigns(designs.length))) {
+    const { linkedDesigns } = JSON.parse(decoded.value) as { linkedDesigns?: unknown };
+    const inFile: readonly unknown[] = Array.isArray(linkedDesigns) ? linkedDesigns : [];
+    const designs = restorable(inFile);
+    if (isErr(await canStoreDesigns(designs))) {
       return { layout: null, errors: [], problem: 'not-loaded' };
     }
     try {
@@ -63,9 +64,10 @@ export async function importLayoutLink(value: string): Promise<LayoutImport> {
         designs.filter((design) => ids.has(design.id)),
         (id) => ids.get(id) ?? toDesignId(id)
       );
-      return { layout: restored.layout, errors: imported.errors };
+      const leftOut = namesLeftOut(inFile, new Set(Object.keys(restored.designIds)));
+      return { layout: restored.layout, errors: imported.errors, leftOut };
     } catch {
-      return imported;
+      return { ...imported, leftOut: namesLeftOut(inFile, new Set()) };
     }
   }
   return { layout: null, errors: [], problem: decoded.error.kind };

@@ -13,21 +13,12 @@
  * for simpler fuse→cut chains where bisect's recovery would be wasted.
  */
 
-import {
-  unwrap,
-  fuse,
-  cutAllBisect,
-  translate,
-  isErr,
-  compound,
-  getBounds,
-  getSolids,
-} from 'brepjs';
-import type { Bounds3D, Shape3D, ValidSolid } from 'brepjs';
-import type { PipelineContext, PipelineStage } from '../types';
+import { unwrap, fuse, cutAllBisect, translate, isErr, getKernelCapabilities } from 'brepjs';
+import type { Shape3D, ValidSolid } from 'brepjs';
+import type { DeferredCut, PipelineContext, PipelineStage } from '../types';
 import type { BooleanOpts } from '../../meshUtils';
 import { createLogger } from '@/core/logger';
-import { checkCancelled } from '../../utils/abort';
+import { checkCancelled, isAbortError } from '../../utils/abort';
 import {
   getBinBodyCache,
   getCarvedSocketCache,
@@ -36,9 +27,17 @@ import {
 } from '../../shapeCache';
 import { compactKey } from '../../cacheKeyUtils';
 import { materializeSocketPreview, type DeferredSocketPreview } from '../../socketPreviewMesh';
-import { copyFaceOrigins } from '@/features/generation/worker/generators/pipeline/collectOrigins';
+import { carveByCell } from '@/features/generation/worker/generators/pipeline/carveByCell';
+import { openFloorWindows } from '@/features/generation/worker/generators/pipeline/floorPlugs';
+import { isWasmTrap } from '@/shared/generation/wasmTrap';
 
 const logger = createLogger('BooleanStage');
+
+type DeferredSocket = {
+  solid: Shape3D | null;
+  key: string | null;
+  preview: DeferredSocketPreview | null;
+};
 
 function applyCutPass(
   bin: Shape3D,
@@ -54,63 +53,23 @@ function applyCutPass(
   return { shape, dropped: telemetry.failedInputs.length };
 }
 
-function boundsTouch(a: Bounds3D, b: Bounds3D): boolean {
-  return (
-    a.xMin <= b.xMax &&
-    b.xMin <= a.xMax &&
-    a.yMin <= b.yMax &&
-    b.yMin <= a.yMax &&
-    a.zMin <= b.zMax &&
-    b.zMin <= a.zMax
-  );
-}
+const hasSocket = (ctx: PipelineContext): boolean =>
+  ctx.deferredSolid !== null || ctx.deferredSocketPreview !== null;
 
-/**
- * Cuts each solid of `socket` with only the tools whose bounds touch it, and
- * gathers the results into a compound. A cut distributes over the cells' union,
- * so this is the whole cut, but each boolean sees one cell and its own hole
- * instead of every hole in the floor. A one-solid socket takes the whole cut.
- */
-function carveByCell(
-  socket: Shape3D,
-  tools: readonly Shape3D[],
-  opts: BooleanOpts
-): { shape: Shape3D; complete: boolean } {
-  const cells = getSolids(socket);
-  if (cells.length < 2) {
-    const { shape, telemetry } = unwrap(
-      cutAllBisect(socket as ValidSolid, [...tools] as ValidSolid[], opts)
-    );
-    return { shape, complete: telemetry.failedInputs.length === 0 };
-  }
-  const toolBounds = tools.map((t) => getBounds(t));
-  const parts: Shape3D[] = [];
-  const carved: Shape3D[] = [];
-  let complete = true;
+/** The draft kernel has no faces to probe, and its cut does not slow down per hole. */
+const canPlugFloor = (ctx: PipelineContext): boolean =>
+  hasSocket(ctx) &&
+  !ctx.dimensions.solid &&
+  getKernelCapabilities().tessellationModel !== 'build-time';
+
+/** What `build` returns, or null after an error that the plain floor cut can make good. */
+function orPlainCut<T>(build: () => T): T | null {
   try {
-    for (const cell of cells) {
-      const bounds = getBounds(cell);
-      const over = tools.filter((_, i) => boundsTouch(bounds, toolBounds[i]));
-      if (over.length === 0) {
-        parts.push(cell);
-        continue;
-      }
-      // The cell is a borrowed sub-shape with no origins of its own; give it
-      // the socket's so the cut carries them onto the carved faces.
-      copyFaceOrigins(cell, [socket]);
-      const { shape, telemetry } = unwrap(
-        cutAllBisect(cell as ValidSolid, over as ValidSolid[], opts)
-      );
-      if (shape !== cell) carved.push(shape);
-      if (telemetry.failedInputs.length > 0) complete = false;
-      parts.push(shape);
-    }
-    const whole = compound(parts);
-    copyFaceOrigins(whole, [...carved, socket]);
-    return { shape: whole, complete };
-  } finally {
-    // The compound holds its own references to the carved solids.
-    for (const s of carved) s.delete();
+    return build();
+  } catch (e) {
+    if (isWasmTrap(e) || isAbortError(e)) throw e;
+    logger.warn('[booleanStage] floor pattern takes the plain cut', { error: e });
+    return null;
   }
 }
 
@@ -118,18 +77,21 @@ function carveByCell(
  * Carve the deferred base socket with the tools that must pass through it (the
  * floor pattern's drainage holes —).
  *
- * Runs before the body pass so the tools are still alive; the body pass owns
+ * Runs while the tools are still alive, because the body pass owns
  * them and disposes them at the end. A failure here degrades to an uncarved
  * socket — the holes then stop at the socket's top face instead of draining —
- * rather than failing the whole generation.
+ * rather than failing the whole generation. With a plug in `cuts` it throws, and
+ * leaves `ctx.deferredSolid` alive: the body then has an opening to fill.
  */
-function cutDeferredSolid(ctx: PipelineContext): {
-  solid: Shape3D | null;
-  key: string | null;
-  preview: DeferredSocketPreview | null;
-} {
-  const { deferredCutTargets, deferredSocketPreview, deferredCutKey, signal } = ctx;
-  if (deferredCutTargets.length === 0 || (!ctx.deferredSolid && !deferredSocketPreview)) {
+function cutDeferredSolid(
+  ctx: PipelineContext,
+  cuts: readonly DeferredCut[],
+  opts: BooleanOpts
+): DeferredSocket {
+  const { deferredSocketPreview, deferredCutKey } = ctx;
+  const plugged = cuts.map((c) => c.plug !== undefined);
+  if (cuts.length === 0 || !hasSocket(ctx)) {
+    if (plugged.includes(true)) throw new Error('no socket to carry the floor');
     return { solid: ctx.deferredSolid, key: ctx.deferredSolidKey, preview: deferredSocketPreview };
   }
   const deferredSolidKey = ctx.deferredSolid
@@ -137,7 +99,7 @@ function cutDeferredSolid(ctx: PipelineContext): {
     : (deferredSocketPreview?.key ?? null);
   const carveKey =
     deferredSolidKey !== null && deferredCutKey !== null
-      ? compactKey(JSON.stringify(['carved-socket-v1', deferredSolidKey, deferredCutKey]))
+      ? compactKey(JSON.stringify(['carved-socket-v2', deferredSolidKey, deferredCutKey, plugged]))
       : null;
   if (carveKey !== null) {
     const cached = getCarvedSocketCache(carveKey);
@@ -152,8 +114,14 @@ function cutDeferredSolid(ctx: PipelineContext): {
   if (!deferredSolid) return { solid: null, key: null, preview: null };
   let carved: { shape: Shape3D; complete: boolean };
   try {
-    carved = carveByCell(deferredSolid, deferredCutTargets, { signal });
-  } catch {
+    carved = carveByCell(deferredSolid, cuts, opts);
+  } catch (e) {
+    if (isWasmTrap(e) || isAbortError(e)) throw e;
+    if (plugged.includes(true)) {
+      if (deferredSolid !== ctx.deferredSolid) deferredSolid.delete();
+      throw e;
+    }
+    logger.warn('[booleanStage] base socket kept without its floor holes', { error: e });
     // The cut produced no shape, so this is the original socket untouched — its
     // key still describes it, and dropping it would only cost a re-tessellation.
     return { solid: deferredSolid, key: deferredSolidKey, preview: null };
@@ -184,7 +152,11 @@ export const booleanStage: PipelineStage = {
 
     checkCancelled(signal);
 
-    const deferred = cutDeferredSolid(ctx);
+    // `signal` threads cancellation through the fuse and cut passes. No
+    // `simplify`: merging same-domain faces folds flat label text into the
+    // tab top it sits flush with, dropping its colour, and opens the exported
+    // mesh of some kumiko patterns.
+    const boolOpts = { signal } as BooleanOpts;
 
     const allTargets = [...ctx.fuseTargets, ...ctx.cutTargets, ...ctx.patternCutTargets];
 
@@ -206,35 +178,40 @@ export const booleanStage: PipelineStage = {
           )
         : null;
 
-    if (resumeKey !== null) {
-      const cached = getBinBodyCache(resumeKey);
-      if (cached) {
+    const finish = (
+      solid: Shape3D,
+      cuts: readonly DeferredCut[],
+      deferred: DeferredSocket
+    ): PipelineContext => {
+      for (const t of allTargets) t.delete();
+      return {
+        ...ctx,
+        solid,
+        deferredSolid: deferred.solid,
+        deferredSolidKey: deferred.key,
+        deferredSocketPreview: deferred.preview,
+        floorPlugs: cuts.flatMap((c) => c.plug ?? []),
+        fuseTargets: [],
+        cutTargets: [],
+        patternCutTargets: [],
+        deferredCutTargets: [],
+        deferredCutKey: null,
+      };
+    };
+
+    const cached = resumeKey !== null ? getBinBodyCache(resumeKey) : null;
+    if (cached) {
+      const cuts = ctx.deferredCutTargets.map((cut, i) => ({ ...cut, plug: cached.plugs[i] }));
+      const deferred = orPlainCut(() => cutDeferredSolid(ctx, cuts, boolOpts));
+      if (deferred) {
         // The cached body already has features fused/cut in and carries their
         // face-origin tags (preserved by the metadata clone). Drop the shell
-        // and the now-unused feature tools; the socket from the carve above
-        // flows through as-is.
+        // and the now-unused feature tools.
         originalSolid.delete();
-        for (const t of allTargets) t.delete();
-        return {
-          ...ctx,
-          solid: cached,
-          deferredSolid: deferred.solid,
-          deferredSolidKey: deferred.key,
-          deferredSocketPreview: deferred.preview,
-          fuseTargets: [],
-          cutTargets: [],
-          patternCutTargets: [],
-          deferredCutTargets: [],
-          deferredCutKey: null,
-        };
+        return finish(cached.body, cuts, deferred);
       }
+      cached.body.delete();
     }
-
-    // `signal` threads cancellation through the fuse and cut passes. No
-    // `simplify`: merging same-domain faces folds flat label text into the
-    // tab top it sits flush with, dropping its colour, and opens the exported
-    // mesh of some kumiko patterns.
-    const boolOpts = { signal } as BooleanOpts;
 
     const dropped = { fuses: 0, cuts: 0, patternCuts: 0 };
 
@@ -257,9 +234,26 @@ export const booleanStage: PipelineStage = {
       dropped.cuts = pass.dropped;
     }
 
-    if (ctx.patternCutTargets.length > 0) {
+    checkCancelled(signal);
+    const { floorThickness } = ctx.dimensions;
+    const opened = canPlugFloor(ctx)
+      ? orPlainCut(() => openFloorWindows(bin, ctx.deferredCutTargets, floorThickness, boolOpts))
+      : null;
+    const carried = opened && orPlainCut(() => cutDeferredSolid(ctx, opened.cuts, boolOpts));
+    const cuts = opened && carried ? opened.cuts : ctx.deferredCutTargets;
+    const deferred = carried ?? cutDeferredSolid(ctx, cuts, boolOpts);
+    if (opened && carried) {
+      if (bin !== originalSolid) bin.delete();
+      bin = opened.body;
+    } else {
+      opened?.body.delete();
+    }
+
+    const plugged = new Set(cuts.flatMap((c) => (c.plug ? [c.tool] : [])));
+    const patternTargets = ctx.patternCutTargets.filter((tool) => !plugged.has(tool));
+    if (patternTargets.length > 0) {
       checkCancelled(signal);
-      const pass = applyCutPass(bin, originalSolid, ctx.patternCutTargets, boolOpts);
+      const pass = applyCutPass(bin, originalSolid, patternTargets, boolOpts);
       bin = pass.shape;
       dropped.patternCuts = pass.dropped;
     }
@@ -268,27 +262,15 @@ export const booleanStage: PipelineStage = {
     if (!complete) logger.warn('[booleanStage] body built without some of its features', dropped);
 
     if (bin !== originalSolid) originalSolid.delete();
-    for (const t of allTargets) t.delete();
 
     // Populate the resume cache and hand the pipeline a metadata-preserving
     // clone — the cache owns `bin`, exactly like shellStage/getShellCache. An
     // incomplete body is not what the key describes, so the next run tries again.
     if (resumeKey !== null && complete) {
-      setBinBodyCache(resumeKey, bin);
+      setBinBodyCache(resumeKey, { body: bin, plugs: cuts.map((c) => c.plug) });
       bin = translate(bin, [0, 0, 0]);
     }
 
-    return {
-      ...ctx,
-      solid: bin,
-      deferredSolid: deferred.solid,
-      deferredSolidKey: deferred.key,
-      deferredSocketPreview: deferred.preview,
-      fuseTargets: [],
-      cutTargets: [],
-      patternCutTargets: [],
-      deferredCutTargets: [],
-      deferredCutKey: null,
-    };
+    return finish(bin, cuts, deferred);
   },
 };

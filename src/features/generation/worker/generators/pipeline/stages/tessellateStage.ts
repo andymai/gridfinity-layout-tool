@@ -29,10 +29,12 @@ import { computeTessellationTolerances } from '../../utils/tolerances';
 import { setLastExportShellCount, setLastSolid } from '../../shapeCache';
 import { paramsFingerprint } from '@/shared/generation/paramsFingerprint';
 import { getSocketMesh, setSocketMesh, socketMeshKey } from '../../socketMeshCache';
+import type { CachedSocketMesh } from '../../socketMeshCache';
 import { keepOuterShell } from '../../utils/outerShell';
 import { splitFloorBetweenFeet } from '../../utils/floorSplit';
-import { buildSocketPreviewMesh } from '../../socketPreviewMesh';
+import { buildSocketPreviewMesh, placeCopies } from '../../socketPreviewMesh';
 import { copyFaceOrigins } from '../collectOrigins';
+import { dropPlugSeams, plugsInExport } from '../floorPlugs';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
 import { isWasmTrap } from '@/shared/generation/wasmTrap';
 
@@ -164,6 +166,28 @@ function fuseSocketForExport(rawBody: Shape3D, socket: Shape3D): Shape3D {
   return both;
 }
 
+/**
+ * Meshes each solid of `shape` by itself. One call for a compound of patterned
+ * cells takes the WASM heap to its 4 GB limit, and the kernel traps.
+ */
+function meshBySolid(
+  shape: Shape3D,
+  tolerance: number,
+  angularTolerance: number,
+  buildTime: boolean
+): CachedSocketMesh {
+  const solids = getSolids(shape);
+  const parts = (solids.length < 2 ? [shape] : solids).map((solid) => {
+    if (solid !== shape) copyFaceOrigins(solid, [shape]);
+    const solidMesh = mesh(solid, { tolerance, angularTolerance });
+    const edgeLines = buildTime
+      ? creaseEdges(solidMesh)
+      : meshEdges(solid, { tolerance, angularTolerance: EDGE_ANGULAR_TOLERANCE_RAD }).lines;
+    return { part: { mesh: solidMesh, edgeLines }, centers: [[0, 0] as const] };
+  });
+  return placeCopies(parts, 0);
+}
+
 export const tessellateStage: PipelineStage = {
   name: 'merge',
   progressValue: 0.9,
@@ -195,6 +219,7 @@ export const tessellateStage: PipelineStage = {
     // behind by a different design on the same worker (GH). Only meaningful
     // for export passes — a preview solid is regenerated regardless.
     setLastSolid(solid, forExport, forExport ? paramsFingerprint(ctx.requestedParams) : null);
+    plugsInExport.set(solid, ctx.floorPlugs);
 
     const { tolerance, angularToleranceRad } = computeTessellationTolerances(
       forExport,
@@ -209,9 +234,10 @@ export const tessellateStage: PipelineStage = {
     // edges from the mesh via dihedral crease detection. Extract-time kernels
     // (occt) keep their native analytic edge extractor.
     const buildTime = getKernelCapabilities().tessellationModel === 'build-time';
-    const edgeLines: ArrayLike<number> = buildTime
+    const allEdges: ArrayLike<number> = buildTime
       ? creaseEdges(shapeMesh)
       : meshEdges(solid, { tolerance, angularTolerance: EDGE_ANGULAR_TOLERANCE_RAD }).lines;
+    const edgeLines = dropPlugSeams(allEdges, ctx.floorPlugs, [0, 0, dim.baseOffsetZ]);
 
     // Socket still deferred — the preview path (which skips the expensive
     // socket↔body fuse) or an export whose fuse failed above. Tessellate it
@@ -247,15 +273,11 @@ export const tessellateStage: PipelineStage = {
           : null;
         let cached = cacheKey ? getSocketMesh(cacheKey) : null;
         if (!cached) {
-          const socketMesh = mesh(deferredSolid, {
-            tolerance,
-            angularTolerance: angularToleranceRad,
-          });
-          const socketEdges = buildTime
-            ? creaseEdges(socketMesh)
-            : meshEdges(deferredSolid, { tolerance, angularTolerance: EDGE_ANGULAR_TOLERANCE_RAD })
-                .lines;
-          cached = { mesh: socketMesh, edgeLines: socketEdges };
+          const whole = meshBySolid(deferredSolid, tolerance, angularToleranceRad, buildTime);
+          cached = {
+            ...whole,
+            edgeLines: dropPlugSeams(whole.edgeLines, ctx.floorPlugs, [0, 0, dim.baseOffsetZ]),
+          };
           if (cacheKey) setSocketMesh(cacheKey, cached);
         }
         deferredMesh = toIndexedMeshData(cached.mesh, cached.edgeLines, ctx.originToTag);

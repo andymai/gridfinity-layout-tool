@@ -19,6 +19,7 @@ import { maskCutFaces } from './splitMaskCutFaces';
 import type { BinGeometryContext } from './splitConnectorBuilder';
 import { isPartialMask, regionHasFilledCell } from '@/shared/utils/cellMask';
 import { deriveDimensions } from './pipeline/context';
+import { plugsInExport } from './pipeline/floorPlugs';
 import { splitConnectorsSuppressedByBase } from '@/shared/generation/splitUtils';
 import { EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 import { exportPiece, assertStepExportable, tessellatePiece } from './splitPieceExport';
@@ -402,6 +403,7 @@ function splitSolidIntoPieces(
 
         pieces.push({
           solid: piece,
+          floorPlugs: plugsInExport.get(bodySolid) ?? [],
           label: `${colLabel}${row + 1}`,
           col: col + 1,
           row: row + 1,

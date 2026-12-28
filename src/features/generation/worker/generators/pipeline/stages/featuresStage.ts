@@ -111,7 +111,7 @@ export const featuresStage: PipelineStage = {
         ...ctx,
         cutTargets: [...cutoutTools, ...openings, ...wallText.cutTargets],
         fuseTargets: [...embossTools, ...wallText.fuseTargets],
-        deferredCutTargets: openings,
+        deferredCutTargets: openings.map((tool) => ({ tool, x: 0, y: 0, localKey: null })),
         // Empty for the two wall-text builders, and passed on anyway so a
         // builder added to the solid set later cannot leak its shapes here.
         patternCutTargets: wallText.patternCutTargets,
@@ -136,9 +136,9 @@ export const featuresStage: PipelineStage = {
     // Nesting replaces the floor after translation. Cut its pattern there so
     // adding the bed-supported slab cannot refill the drainage holes.
     const floorPattern = isNestingBase(params.base)
-      ? { shapes: [], key: '' }
+      ? { cuts: [], key: '' }
       : buildFloorPattern(ctx);
-    targets.patternCutTargets.push(...floorPattern.shapes);
+    targets.patternCutTargets.push(...floorPattern.cuts.map((c) => c.tool));
 
     // Wall patterns: special case with per-wall caching + cutout clipping.
     // Polygon bins enumerate outer polygon edges (see wallPatterns.ts) and
@@ -182,7 +182,7 @@ export const featuresStage: PipelineStage = {
       fuseTargets: targets.fuseTargets,
       cutTargets: targets.cutTargets,
       patternCutTargets: targets.patternCutTargets,
-      deferredCutTargets: floorPattern.shapes,
+      deferredCutTargets: floorPattern.cuts,
       deferredCutKey: floorPattern.key || null,
       // Pattern cuts ride in `featuresKey` via the same per-shape identity the
       // pattern caches trust, so any patterned bin can resume the post-boolean

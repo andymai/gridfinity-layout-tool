@@ -334,11 +334,16 @@ export async function keepInHistory(
   return OK;
 }
 
-/**
- * Keeps a copy of a layout that is no longer open in a snapshot, when another
- * tab saved the layout before this copy could be. When the snapshot fails, an
- * error toast holds the copy and offers to try again.
- */
+export async function keepPulledOverEdit(
+  id: LayoutId,
+  shown: Layout,
+  base: Layout | undefined,
+  pulled: Layout
+): Promise<void> {
+  if (!base || shown === base || sameLayout(shown, base) || sameLayout(shown, pulled)) return;
+  await keepClosedCopyAside(id, shown);
+}
+
 export async function keepClosedCopyAside(id: LayoutId, layout: Layout): Promise<void> {
   if (isOk(await keepInHistory(id, layout))) return;
   const key = failureToastKeys.get(layout) ?? `layout-kept-aside-failed:${generateUUID()}`;

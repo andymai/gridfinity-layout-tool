@@ -39,7 +39,7 @@ function carve(size: number, socketKey: string): { volume: number; key: string |
     deferredSolid: box(size, size, SOCKET_HEIGHT),
     deferredSolidKey: socketKey,
     patternCutTargets: [hole],
-    deferredCutTargets: [hole],
+    deferredCutTargets: [{ tool: hole, x: 1, y: 1, localKey: null }],
     deferredCutKey: 'floor-honeycomb',
   });
   if (!out.solid || !out.deferredSolid) throw new Error('expected a body and a socket');
@@ -67,7 +67,7 @@ function carveCells(): Shape3D {
     deferredSolid: socket,
     deferredSolidKey: 'cells',
     patternCutTargets: holes,
-    deferredCutTargets: holes,
+    deferredCutTargets: holes.map((tool, i) => ({ tool, x: 4 + 10 * i, y: 4, localKey: 'hole' })),
     deferredCutKey: 'floor-honeycomb',
   });
   if (!out.solid || !out.deferredSolid) throw new Error('expected a body and a socket');
@@ -97,6 +97,32 @@ describe('booleanStage per-cell carve', () => {
     );
     carved.delete();
     expect([...origins].sort()).toEqual([SOCKET_ORIGIN, HOLE_ORIGIN]);
+  });
+});
+
+describe('booleanStage failed carve', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const failWith = (error: Error): void => {
+    vi.spyOn(brepjs.getKernel(), 'pointOnSurface').mockImplementationOnce(() => {
+      throw error;
+    });
+  };
+
+  it.each([
+    ['a kernel trap', new WebAssembly.RuntimeError('memory access out of bounds')],
+    ['a cancel', new DOMException('Generation cancelled', 'AbortError')],
+  ])('hands %s to the caller', (_, error) => {
+    failWith(error);
+    expect(() => carveCells()).toThrow(error);
+  });
+
+  it('keeps the whole socket after another error, and reports it', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    failWith(new Error('no point'));
+    const { measureVolume, unwrap } = brepjs;
+    expect(unwrap(measureVolume(carveCells()))).toBeCloseTo(3 * 8 * 8 * SOCKET_HEIGHT, 3);
+    expect(warn.mock.calls.flat().map(String).join(' ')).toContain('without its floor holes');
   });
 });
 

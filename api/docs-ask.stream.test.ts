@@ -6,6 +6,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash, createHmac } from 'crypto';
+import Anthropic from '@anthropic-ai/sdk';
+import { logger } from './_lib/logger.js';
 import { EFFORT } from './_lib/docsAsk/agent.js';
 import type * as AgentModule from './_lib/docsAsk/agent.js';
 import type { AgentOptions, AgentResult } from './_lib/docsAsk/agent.js';
@@ -625,6 +627,26 @@ describe('docs-ask streaming', () => {
     const events = await ask();
     expect(events.map((e) => e.event)).toEqual(['start', 'error']);
     expect(events[1]?.data).toEqual({ code: 'failed' });
+  });
+
+  it.each([
+    [400, 'invalid_request_error', 'unavailable'],
+    [529, 'overloaded_error', 'busy'],
+  ])('sends an API error %i %s as %s, and its text nowhere', async (status, type, code) => {
+    const secret = 'Your credit balance is too low';
+    const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const body = { type: 'error', error: { type, message: secret } };
+    mocks.runAgent.mockRejectedValue(
+      Anthropic.APIError.generate(status, body, undefined, new Headers())
+    );
+    const events = await ask(true);
+    expect(events.map((e) => e.event)).toEqual(['start', 'error']);
+    expect(events[1]?.data).toEqual({ code });
+    const sent = [events, logged.mock.calls, mocks.sendAskTrace.mock.calls];
+    logged.mockRestore();
+    expect(sent[1]).toHaveLength(1);
+    expect(sent[2]).toHaveLength(1);
+    expect(JSON.stringify(sent)).not.toContain(secret);
   });
 
   it('sends a trace with the pages read only when the reader allows analytics', async () => {

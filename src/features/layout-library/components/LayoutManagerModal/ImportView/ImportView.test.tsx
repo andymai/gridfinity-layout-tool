@@ -8,6 +8,7 @@ import * as storage from '@/core/storage';
 import { ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
+import { useToastStore } from '@/core/store/toast';
 import { portWithLateCheck } from '@/test/mocks/designStorePort';
 
 // Mock the modules
@@ -24,7 +25,7 @@ vi.mock('@/core/storage', () => ({
 }));
 
 describe('ImportView', () => {
-  const mockOnImport = vi.fn();
+  const mockOnImport = vi.fn(async (_layout: Layout) => true);
   const mockOnCancel = vi.fn();
 
   const validLayout: Layout = {
@@ -424,6 +425,18 @@ describe('ImportView', () => {
 
       fireEvent.click(screen.getByText('Import layout'));
       await waitFor(() => expect(mockOnImport).toHaveBeenCalledTimes(1));
+      await waitFor(() =>
+        expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
+          '1 design could not be imported: Tray'
+        )
+      );
+
+      useToastStore.setState({ toasts: [] });
+      mockOnImport.mockResolvedValueOnce(false);
+      fireEvent.click(screen.getByText('Import layout'));
+      await waitFor(() => expect(mockOnImport).toHaveBeenCalledTimes(2));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(useToastStore.getState().toasts).toEqual([]);
       resetDesignStorePort();
     });
 

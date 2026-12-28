@@ -3,6 +3,7 @@ import { render, waitFor } from '@testing-library/react';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useLibraryStore } from '@/core/store/library';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { useToastStore } from '@/core/store/toast';
 
 const importLayoutLink = vi.hoisted(() => vi.fn());
 const clearSharedLayoutFromURL = vi.hoisted(() => vi.fn());
@@ -35,6 +36,7 @@ describe('SharedLayoutImporter with a layout link', () => {
     importLayoutLink.mockResolvedValue({
       layout: createTestLayout({ name: 'Bit drawer' }),
       errors: [],
+      leftOut: ['Tray'],
     });
     render(<SharedLayoutImporter />);
     await waitFor(() =>
@@ -43,5 +45,6 @@ describe('SharedLayoutImporter with a layout link', () => {
     expect(importLayoutLink).toHaveBeenCalledWith('v1.abc');
     expect(useSharedPreviewStore.getState().sharedPreview?.source).toBeUndefined();
     expect(clearSharedLayoutFromURL).toHaveBeenCalled();
+    expect(useToastStore.getState().toasts.at(-1)?.message).toBe('layouts.designsLeftOut');
   });
 });

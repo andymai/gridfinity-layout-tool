@@ -8,6 +8,7 @@ import { doorOf } from './access.js';
 import type { RoundBudget } from './agent.js';
 import { resting, roundBudget } from './budget.js';
 import { rests } from './dayLimits.js';
+import { failureDetail } from './failure.js';
 import { TURN_VERSION, checkChain, titleRequestSchema } from './history.js';
 import type { StoredTurn } from './history.js';
 import { turnKey } from './keys.js';
@@ -106,7 +107,7 @@ export async function writeTitle(
     // A call that ended with no answer from the API may still be billed.
     if (!refusedBeforeStart(caught, false)) await budget.charge(titleCeilingUsd(inputTokens));
     logger.error('Docs ask title failed', {
-      error: caught instanceof Error ? caught.message : String(caught),
+      error: failureDetail(caught),
     });
     return { ok: false, reason: 'failed' };
   } finally {

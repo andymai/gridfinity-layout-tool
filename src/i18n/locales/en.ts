@@ -630,6 +630,8 @@ const en: Record<string, string> = {
     '{count} holder designs failed to export and were left out of the archive.',
   'layoutExport.binsCrashed': 'Left out of the ZIP because the 3D engine crashed: {names}.',
   'layoutExport.moreDesigns': '+{count} more',
+  'layoutExport.meshFault':
+    'The shape of these designs has a fault, so their files can print wrong: {names}. Change the designs, or download the ZIP anyway: a slicer can repair a small gap.',
   'layoutExport.nothingCrashed': 'Nothing could be exported because the 3D engine crashed.',
   'layoutExport.baseplateOnly': 'Exported the baseplate only — no bin designs could be loaded.',
   'layoutExport.baseplateOnlyFailed': 'Exported the baseplate only.',
@@ -708,7 +710,6 @@ const en: Record<string, string> = {
   'inspector.labelSuggest.reason.catalog': 'catalog',
   'inspector.sizeSuggestion': 'Most people make this {size}',
   'inspector.sizeSuggestionApply': 'Apply',
-  'inspector.sizeSuggestionNoFit': "Won't fit here",
   'inspector.sizeSuggestionDismiss': 'Dismiss suggestion',
   'inspector.notesPlaceholder': 'e.g., 2 dividers, PLA, contents',
   'inspector.toStash': 'To stash',
@@ -1151,6 +1152,8 @@ const en: Record<string, string> = {
   'layouts.archiveImported_one': 'Imported {count} layout ({skipped} skipped)',
   'layouts.archiveImported_other': 'Imported {count} layouts ({skipped} skipped)',
   'layouts.archiveImportFailed': 'Failed to import archive',
+  'layouts.designsLeftOut_one': '{count} design could not be imported: {names}',
+  'layouts.designsLeftOut_other': '{count} designs could not be imported: {names}',
   'layouts.exportAll': 'Export all',
   'layouts.exportedAll_one': 'Exported {count} layout',
   'layouts.exportedAll_other': 'Exported {count} layouts',
@@ -2680,6 +2683,8 @@ const en: Record<string, string> = {
   'binDesigner.plates.downloadFormat': 'Download label plates ({format})',
   'binDesigner.plates.exportComplete': 'Label plates exported',
   'binDesigner.plates.exportFailed': 'Label plate export failed',
+  'binDesigner.plates.meshFault':
+    'The shape of a label plate has a fault, so the file can print wrong. The text or the icon of the plate can be the cause. Change the label, or download the file anyway: a slicer can repair a small gap.',
   'binDesigner.plates.dialogTitle': 'Export label plates',
   'binDesigner.plates.dialogDescription':
     'One printable file with a plate for each socket, carrying its compartment label text. Text depth snaps to whole layers, so a single filament swap prints two-color labels.',
@@ -7848,6 +7853,9 @@ const en: Record<string, string> = {
   'askAi.command.compactNothing': 'There is nothing to condense yet.',
   'askAi.command.compactFailed':
     'Ask AI could not condense this chat. Make sure that you are online, then try again.',
+  'askAi.command.compactServerFailed': 'Ask AI could not condense this chat. Try again.',
+  'askAi.command.compactLimited':
+    'You condensed chats many times in the last hour. Wait a few minutes, then try again.',
   'askAi.command.history': 'Show your saved chats',
   'askAi.command.historyNothing': 'There are no saved chats yet.',
   'askAi.history.title': 'Your chats',
@@ -8001,6 +8009,8 @@ const en: Record<string, string> = {
   'askAi.notice.expired': 'This request waited too long. Ask your question again.',
   'askAi.notice.offline': 'You are offline. Connect to the internet, then press Retry.',
   'askAi.notice.failed': 'Ask AI did not answer. Make sure that you are online, then press Retry.',
+  'askAi.notice.unavailable': 'Ask AI is not available now. Try again later.',
+  'askAi.notice.serverFailed': 'Ask AI did not answer. Press Retry.',
   'askAi.notice.appliedRetry':
     'Ask AI applied the changes, but its answer did not arrive. Retry gets the answer without changing the layout again.',
   'askAi.notice.appliedNoAnswer':

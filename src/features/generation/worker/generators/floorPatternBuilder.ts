@@ -19,8 +19,7 @@
  */
 
 import { rotate, translate } from 'brepjs';
-import type { Shape3D } from 'brepjs';
-import type { PipelineContext } from './pipeline/types';
+import type { DeferredCut, PipelineContext } from './pipeline/types';
 import { resolvePanelFactory } from './dividerPatternBuilder';
 import { buildCacheKey, compactKey, quantize } from './cacheKeyUtils';
 import { planFloorPattern } from './floorPatterns';
@@ -40,21 +39,21 @@ import { collectOrigins } from './pipeline/collectOrigins';
  * and for caching the carved socket.
  */
 export interface FloorPatternResult {
-  readonly shapes: Shape3D[];
+  readonly cuts: DeferredCut[];
   readonly key: string;
 }
 
 /**
  * Build the floor-pattern cut targets for a bin.
  *
- * `shapes` is empty (and `key` blank) whenever the feature is off, unavailable
+ * `cuts` is empty (and `key` blank) whenever the feature is off, unavailable
  * for this bin, or no window is large enough for a single element. Each returned
- * shape is owned by the caller and must be cut from BOTH the body and the
+ * tool is owned by the caller and must be cut from BOTH the body and the
  * deferred socket.
  */
 export function buildFloorPattern(ctx: PipelineContext): FloorPatternResult {
   const { params, dimensions: dim, signal, originToTag, perfCollector } = ctx;
-  const NONE: FloorPatternResult = { shapes: [], key: '' };
+  const NONE: FloorPatternResult = { cuts: [], key: '' };
 
   const floorPattern = params.floorPattern;
   if (floorPattern?.enabled !== true) return NONE;
@@ -89,7 +88,7 @@ export function buildFloorPattern(ctx: PipelineContext): FloorPatternResult {
   const centerZ = (plan.cutZ0 + plan.cutZ1) / 2;
 
   const start = perfCollector ? performance.now() : 0;
-  const shapes: Shape3D[] = [];
+  const cuts: DeferredCut[] = [];
   const keyParts: string[] = [];
   for (const window of plan.windows) {
     checkCancelled(signal);
@@ -99,16 +98,13 @@ export function buildFloorPattern(ctx: PipelineContext): FloorPatternResult {
 
     // Identity of this placed cut: the factory's local-panel key plus the
     // window's placement (its x/y already fold in the interior offset).
-    keyParts.push(
-      compactKey(
-        buildCacheKey(
-          factory.keyFor(window, bandZ0, window.patternDepth, cutDepth),
-          quantize(window.x),
-          quantize(window.y),
-          quantize(centerZ)
-        )
+    const localKey = compactKey(
+      buildCacheKey(
+        factory.keyFor(window, bandZ0, window.patternDepth, cutDepth),
+        quantize(centerZ)
       )
     );
+    keyParts.push(buildCacheKey(localKey, quantize(window.x), quantize(window.y)));
 
     // Stand the panel down onto the floor: (x, y, z) -> (x, z, -y), so the
     // factory's band axis becomes Y and its thickness axis becomes Z.
@@ -118,17 +114,13 @@ export function buildFloorPattern(ctx: PipelineContext): FloorPatternResult {
     laid.delete();
 
     collectOrigins(placed, FeatureTag.BASE, originToTag);
-    shapes.push(placed);
+    cuts.push({ tool: placed, x: window.x, y: window.y, localKey });
   }
 
-  if (perfCollector && shapes.length > 0) {
-    perfCollector.recordWallPatternSubstep(
-      'floor_panels',
-      performance.now() - start,
-      shapes.length
-    );
+  if (perfCollector && cuts.length > 0) {
+    perfCollector.recordWallPatternSubstep('floor_panels', performance.now() - start, cuts.length);
   }
 
-  if (shapes.length === 0) return NONE;
-  return { shapes, key: compactKey(buildCacheKey('floor-v1', ...keyParts)) };
+  if (cuts.length === 0) return NONE;
+  return { cuts, key: compactKey(buildCacheKey('floor-v2', ...keyParts)) };
 }

@@ -1219,7 +1219,7 @@ const deleteSubject: HostileSubject = {
     const both = { ...listed, entries: [...listed.entries, garage] };
     if (
       !isOk(await saveLayoutAsync('garage', layout)) ||
-      !isOk(await saveLibraryOverStored(both))
+      !isOk(await saveLibraryOverStored(listed, () => both))
     ) {
       throw new Error('no saved layout');
     }

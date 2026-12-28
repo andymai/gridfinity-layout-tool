@@ -5,6 +5,7 @@ import { askStatus, rests, takeQuestion } from './_lib/docsAsk/dayLimits.js';
 import { resting } from './_lib/docsAsk/budget.js';
 import { closedTurn } from './_lib/docsAsk/close.js';
 import { handleCompact } from './_lib/docsAsk/compactTurn.js';
+import { failureDetail } from './_lib/docsAsk/failure.js';
 import { handleFeedback, handleReport } from './_lib/docsAsk/feedback.js';
 import { MAX_CHAT_TURNS, askRequestSchema, userTurn } from './_lib/docsAsk/history.js';
 import { originAllowed } from './_lib/docsAsk/origin.js';
@@ -127,7 +128,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return await handleAsk(req, res, who);
   } catch (error) {
     logger.error('Docs ask handler error', {
-      error: error instanceof Error ? error.message : String(error),
+      error: failureDetail(error),
     });
     if (!res.headersSent) return sendError(res, 500, ErrorCode.SERVER_ERROR, 'Ask AI failed');
     res.end();

@@ -4,12 +4,20 @@ import { loadBinRecommenderModel } from './loadModel';
 import { recommendBinSize, type DrawerDims } from './recommender';
 import type { BinRecommenderModel, BinSize, BinSizePrediction } from './types';
 
-/**
- * Suggest a bin size for a typed label, or `null` when there is nothing worth
- * showing. Only label/embed-tier hits surface — the drawer-prior fallback is
- * dominated by the trivial 1x1x3 default and would nag, so it is suppressed.
- * A suggestion that already matches the current size is also dropped.
- */
+const LABEL_SETTLE_MS = 800;
+
+function useLabelSettled(label: string): boolean {
+  const [seen, setSeen] = useState({ label, settled: false });
+  if (seen.label !== label) setSeen({ label, settled: false });
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSeen({ label, settled: true }), LABEL_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [label]);
+
+  return seen.settled && seen.label === label;
+}
+
 export function useBinSizeSuggestion(
   label: string,
   drawer: DrawerDims,
@@ -39,19 +47,20 @@ export function useBinSizeSuggestion(
     };
   }, [attempt]);
 
+  const settled = useLabelSettled(label);
   const trimmed = label.trim();
   const { width: dw, depth: dd, height: dh } = drawer;
   const { width: cw, depth: cd, height: ch } = current;
 
   return useMemo(() => {
-    if (!model || !trimmed) return null;
+    if (!model || !settled || !trimmed) return null;
 
     const prediction = recommendBinSize({
       label: trimmed,
       drawer: { width: dw, depth: dd, height: dh },
       model,
     });
-    if (!prediction || prediction.source === 'drawer') return null;
+    if (prediction?.source !== 'label') return null;
 
     if (
       prediction.size.width === cw &&
@@ -61,5 +70,5 @@ export function useBinSizeSuggestion(
       return null;
     }
     return prediction;
-  }, [model, trimmed, dw, dd, dh, cw, cd, ch]);
+  }, [model, settled, trimmed, dw, dd, dh, cw, cd, ch]);
 }

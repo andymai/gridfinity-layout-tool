@@ -59,6 +59,7 @@ const heavyGeneratorIncludes = [
   'src/features/generation/worker/generators/labelPlateBuilder.test.ts',
   'src/features/generation/worker/generators/wallCutoutSweep.kernel.test.ts',
   'src/features/generation/worker/generators/pipeline/wholeBinCacheKeys.test.ts',
+  'src/features/generation/worker/generators/binGenerator.floorPatternLarge.test.ts',
 ];
 
 const GENERATOR_TEST_TIMEOUT_MS = 120_000;

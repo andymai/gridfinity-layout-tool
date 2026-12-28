@@ -10,11 +10,13 @@ import {
   renameLayoutEntry,
   restoreSnapshot,
   saveLayoutWithMetadata,
+  saveLibraryOverStored,
 } from '@/core/storage';
 import * as indexedDb from '@/core/storage/backends/indexedDB';
 import {
   noteStoredCopy,
   queueLibraryWrite,
+  saveOpenLayout,
   useLayoutStore,
   useLibraryStore,
   useToastStore,
@@ -181,6 +183,24 @@ describe('an edit of a layout that closes', () => {
       await queueCatchUp();
     });
     expect(useLayoutStore.getState().layout.name).toBe('Other tab');
+  });
+
+  it('saves edits of the layout it opens when another tab took its entry out during the switch', async () => {
+    renderHook(() => useLayoutRouting());
+    act(() => layoutCommands.setName('Edited here'));
+    beforeNextSave(async () => {
+      const stored = await loadLibraryAsync();
+      if (!stored) throw new Error('not stored');
+      const left = stored.entries.filter(({ id }) => id !== other);
+      expectOk(await saveLibraryOverStored(stored, (now) => ({ ...now, entries: left })));
+    });
+    await act(async () => {
+      press(other);
+      await vi.waitFor(() => expect(useLayoutStore.getState().activeLayoutId).toBe(other));
+      layoutCommands.setName('Edited after');
+      expectOk(await saveOpenLayout());
+    });
+    expect((await loadLayoutAsync(other))?.name).toBe('Edited after');
   });
 
   it('stays on the layout that the last press asks for', async () => {

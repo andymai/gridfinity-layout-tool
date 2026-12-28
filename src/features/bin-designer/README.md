@@ -37,7 +37,7 @@ graph TB
   `shouldGenerateLid`. Lid only is never split and names the file `_lid`; bin only drops the
   lid pieces and keeps the other parts, so a STEP with more than one part comes as a ZIP of
   separate files.
-- `@/shared/generation/meshFault.ts` — `useExport` gives no STL or 3MF whose mesh has an open edge or no volume. The ZIP of a label list ends at its first such bin. The hook sets `meshFault` for the warning, and `downloadAnyway` starts one download without the check. The acceptance ends when that call returns, so no later export skips the check.
+- `@/shared/generation/meshFault.ts` — `useExport` gives no STL or 3MF whose mesh has an open edge or no volume. The ZIP of a label list ends at its first such bin or plate. `useLabelPlateExport` holds back the plates of one bin too, and its message has the button. The hook sets `meshFault` for the warning, and `downloadAnyway` starts one download without the check. The acceptance ends when that call returns, so no later export skips the check.
 - **Cutout editor targets** (#3542) — one editor serves the bin's floor, the lid's plate and
   the raised shapes. `ui.cutoutTarget` (`'bin' | 'lid' | 'raised'`) lives while the editor is
   open; every `cutoutSlice` action resolves its array through `cutoutOwner`, which returns the

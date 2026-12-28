@@ -370,7 +370,22 @@ describe('importArchive', () => {
     const first = await importArchive(archive, library);
     expect(first).toMatchObject({ result: { imported: 0, skipped: 1 }, library });
     expect(mockCreateLayoutEntry).not.toHaveBeenCalled();
-    expect((await importArchive(archive, library)).result.imported).toBe(1);
+    const { result } = await importArchive(archive, library);
+    expect(result).toMatchObject({ imported: 1, leftOut: ['Tray'] });
+    resetDesignStorePort();
+  });
+
+  it('waits for the check also when the archive has only assemblies', async () => {
+    registerDesignStorePort(portWithLateCheck());
+    mockImportLayoutJSON.mockReturnValue({ layout: makeLayout('Pens'), errors: [] });
+    const linkedDesigns = [{ id: designId('d1'), name: 'Rack', kind: 'assembly' as const }];
+    const archive = {
+      _archive: { version: '1.0' as const, exportedFrom: 'x', exportedAt: 'now', layoutCount: 1 },
+      layouts: [{ name: 'Pens', layout: makeLayout('Pens'), linkedDesigns }],
+    };
+    const { result } = await importArchive(archive, makeLibrary([]));
+    expect(result).toMatchObject({ imported: 0, skipped: 1 });
+    expect(mockCreateLayoutEntry).not.toHaveBeenCalled();
     resetDesignStorePort();
   });
 
