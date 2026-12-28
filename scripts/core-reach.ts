@@ -1,7 +1,8 @@
 /**
  * Gives a core shard of a pull request its share of the `unit` and `dom` test files
  * that can load or read a changed file. ci.yml gives this list to Vitest. A shard
- * without a list runs its sixth of all files, so an error runs them all.
+ * without a list runs its sixth of all files. An unexpected error must end the shard,
+ * because the lists of the other shards leave out its files.
  *
  * Usage: node scripts/core-reach.ts <shard, such as 2/6> <file for the list> [base]
  */
@@ -25,21 +26,21 @@ const CAN_BE_OUT_OF_REACH =
 const TOOL =
   /(?:^|[@/-])(?:vite|vitepress|rolldown|rollup|eslint|typescript|oxfmt|oxlint|tailwindcss|playwright|gltf-pipeline|resvg-js)(?![a-z])|\/node$/;
 // Its path is a string, so the trace follows it.
-const MODULE_URL = /\bnew URL\(\s*'[^'\n]+',\s*import\.meta\.url\s*\)/g;
+const MODULE_URL = /\bnew URL\(\s*'\.\.?\/[^'\n]+',\s*import\.meta\.url\s*\)/g;
 const SNAPSHOT = /__snapshots__\/([^/]+\.test\.tsx?)\.(?:.+\.)?snap$/;
 
-interface Selection {
-  tests: string[];
-  selected: string[];
-}
+/** Why all tests must run. Each shard finds the same reason, so together they run all files. */
+class RunAll extends Error {}
+
+type Selection = Record<'tests' | 'selected', string[]>;
 
 /** All core tests, and those that `changes` can affect. Throws the reason when all must run. */
 export function select(root: string, changes: ReturnType<typeof changesOf>): Selection {
-  if (changes.length === 0) throw new Error('the diff names no file');
+  if (changes.length === 0) throw new RunAll('the diff names no file');
   for (const [status, file] of changes) {
     const name = JSON.stringify(file);
-    if (!/^[AMD]$/.test(status)) throw new Error(`${name} has the git status ${status}`);
-    if (!CAN_BE_OUT_OF_REACH.test(file)) throw new Error(`${name} can change any test`);
+    if (!/^[AMD]$/.test(status)) throw new RunAll(`${name} has the git status ${status}`);
+    if (!CAN_BE_OUT_OF_REACH.test(file)) throw new RunAll(`${name} can change any test`);
   }
 
   // The trace also finds a file that still names a deleted one.
@@ -68,8 +69,8 @@ export function select(root: string, changes: ReturnType<typeof changesOf>): Sel
   for (const file of affected) for (const user of loadedBy.get(file) ?? []) affected.add(user);
 
   const selected = tests.filter((file) => affected.has(file));
-  if (selected.length === 0) throw new Error('the trace found no test that always runs');
-  if (selected.length === tests.length) throw new Error('each test can load a changed file');
+  if (selected.length === 0) throw new RunAll('the trace found no test that always runs');
+  if (selected.length === tests.length) throw new RunAll('each test can load a changed file');
   return { tests, selected };
 }
 
@@ -82,10 +83,8 @@ const weigh = (files: readonly string[]): number =>
  * each other down, so one shard more keeps each shard below its time in a full run.
  */
 export function split({ tests, selected }: Selection, shards: number): string[][] {
-  const needed = Math.ceil((weigh(selected) / weigh(tests)) * shards + 1);
-  const lists = Array.from({ length: Math.min(needed, shards) }, (): string[] => []);
-  selected.forEach((file, i) => lists[i % lists.length]?.push(file));
-  return lists;
+  const length = Math.min(shards, Math.ceil((weigh(selected) / weigh(tests)) * shards + 1));
+  return Array.from({ length }, (_, list) => selected.filter((_file, i) => i % length === list));
 }
 
 function main([shard = '', list = '', base]: string[]): void {
@@ -102,8 +101,8 @@ function main([shard = '', list = '', base]: string[]): void {
     appendFileSync(GITHUB_OUTPUT, files.length > 0 ? `list=${list}\n` : 'skip=true\n');
     report = `Core shard ${shard} runs ${files.length} of the ${selection.tests.length} core test files. This pull request can affect ${selection.selected.length} files, and ${lists.length} of the ${shards} shards run them.`;
   } catch (error) {
-    const [reason] = String(error instanceof Error ? error.message : error).split('\n');
-    report = `Core shard ${shard} runs its share of all core test files: ${reason}.`;
+    if (!(error instanceof RunAll)) throw error;
+    report = `Core shard ${shard} runs its share of all core test files: ${error.message}.`;
   }
   console.log(report);
   appendFileSync(GITHUB_STEP_SUMMARY, `${report}\n`);

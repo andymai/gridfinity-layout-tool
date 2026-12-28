@@ -77,7 +77,7 @@ jobs:
   #   by hashing the file path, not by duration, so mixed in with core they
   #   would cluster onto one shard and dominate wall time.
   #   The shards run only the test files that can load or read a changed file.
-  #   When that is not certain, all six run all files.
+  #   When that is not certain, or the base is not main, all six run all files.
   # Main: Full test suite (all projects) with coverage thresholds, eight shards.
   test:
     name: Unit Tests (${{ matrix.name }})
@@ -94,19 +94,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # On a PR, the merge commit and its parents, for core-reach.ts.
-          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+          # On a PR to main, the merge commit and its parents, for core-reach.ts.
+          fetch-depth: ${{ github.base_ref == 'main' && 2 || 1 }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: github.event_name == 'pull_request'
+        if: github.base_ref == 'main'
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      # An error here gives no output, and then the shard runs its share of all files.
+      # A stacked PR keeps its checks when its base changes to main, so it runs all files.
+      # An error must fail the shard, because the other lists leave out its files.
       - name: Select the tests that can load a changed file
         id: reach
-        if: github.event_name == 'pull_request'
-        continue-on-error: true
+        if: github.base_ref == 'main'
         env:
           SHARD: ${{ matrix.shard }}
         run: node scripts/core-reach.ts "$SHARD" "$RUNNER_TEMP/core-tests"
@@ -152,7 +152,7 @@ jobs:
             pnpm vitest run --coverage --reporter=blob --shard="$SHARD" --coverage.thresholds.lines 0 --coverage.thresholds.functions 0 --coverage.thresholds.branches 0 --coverage.thresholds.statements 0 --project=unit --project=dom --project=generators --project=generators-heavy
           elif [ -s "$LIST" ]; then
             # The author of a PR controls these names, so they never become shell text.
-            mapfile -d '' -t files < "$LIST"
+            while IFS= read -r -d '' file || [ -n "$file" ]; do files+=("$file"); done < "$LIST"
             echo "Running ${#files[@]} selected test files (shard $SHARD)"
             pnpm vitest run --project=unit --project=dom "${files[@]}"
           else

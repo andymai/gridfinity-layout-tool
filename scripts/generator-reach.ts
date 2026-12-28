@@ -40,7 +40,7 @@ const COMMENT = /^\s*(?:\*|\/\/)(?!.*\*\/).*$|\/\*\*? [^*'"`\n]*\*\//gm;
 const IMPORT =
   /(?:^import\s+|^(?:import|export|\})[^'"\n]*\sfrom\s+|\b(?:import|require)\s*\(\s*)['"`]([^'"`\n]+)['"`]/gm;
 const CANNOT_FOLLOW =
-  /\b(?:import|require)\s*\((?!\s*(['"`])[^'"`\n]+\1\s*[,)])|['"](?:node:)?(?:child_process|worker_threads)['"]/;
+  /\b(?:import(?:Actual|Mock)?|require)(?:<[^>]*>+)?\s*\((?!\s*(?:\)|(['"`])[^'"`\n]+\1\s*[,)]))|['"](?:node:)?(?:child_process|worker_threads)['"]/;
 // `${__dirname}/` ends a text too, so that the path behind it counts.
 const QUOTE = /['"`\n]|\$\{[^{}]*\}\//;
 const NEXT_PART = /['"`]\s*,\s*['"`]/g;

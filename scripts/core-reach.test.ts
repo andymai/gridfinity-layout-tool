@@ -11,6 +11,7 @@ const ROOT = join(import.meta.dirname, '..');
 type Files = Readonly<Record<string, string | null>>;
 
 const ALWAYS: Files = {
+  'src/always/actual.test.ts': "const deep = vi.importActual<typeof Deep>('./' + 'deep');",
   'src/always/computed.test.ts': 'const load = (path) => import(path);',
   'src/always/glob.test.ts': "const pages = import.meta.glob('./pages/*.md');",
   'src/always/helped.test.ts': "import { pages } from '../helper';",
@@ -18,6 +19,7 @@ const ALWAYS: Files = {
   'src/always/template.test.ts': 'const load = (name) => import(`./pages/${name}.ts`);',
   'src/always/tool.test.ts': "import { build } from 'vite';",
   'src/always/unknown.test.ts': "import './not-in-git';",
+  'src/always/url.test.ts': "new Worker(new URL('deep.ts', import.meta.url));",
 };
 const BASE: Files = {
   ...ALWAYS,
@@ -38,9 +40,9 @@ const BASE: Files = {
 let root = '';
 
 function git(...args: string[]): void {
-  const identity = ['-c', 'user.name=t', '-c', 'user.email=t@example.com'];
+  const options = '-c user.name=t -c user.email=t@example.com -c maintenance.auto=false'.split(' ');
   const env = { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: '/dev/null' };
-  execFileSync('git', [...identity, ...args], { cwd: root, env, stdio: 'ignore' });
+  execFileSync('git', [...options, ...args], { cwd: root, env, stdio: 'ignore' });
 }
 
 function write(files: Files): void {
@@ -107,11 +109,12 @@ it.each([
 });
 
 it.each([
-  ['1/9', 'main', 'list=LIST\n', 1, 'runs 1 of the 10 core test files.'],
-  ['9/9', 'main', 'skip=true\n', 0, 'runs 0 of the 10 core test files.'],
-  ['1/6', 'change', '', 0, 'runs its share of all core test files: Command failed: git rev-parse'],
-  ['', 'main', '', 0, 'runs its share of all core test files: "" is not a shard.'],
-])('the command for shard "%s" on %s writes "%s"', (shard, branch, output, count, report) => {
+  ['1/9', 'main', 0, 'list=LIST\n', 2, 'runs 2 of the 12 core test files.'],
+  ['9/9', 'main', 0, 'skip=true\n', 0, 'runs 0 of the 12 core test files.'],
+  ['1/6 HEAD', 'main', 0, '', 0, 'runs its share of all core test files: the diff names no file.'],
+  ['1/6', 'change', 1, '', 0, 'Command failed: git rev-parse'],
+  ['', 'main', 1, '', 0, '"" is not a shard'],
+])('the command for "%s" on %s ends with %i', (args, branch, exit, output, count, report) => {
   git('commit', '--quiet', '--message', 'base');
   git('checkout', '--quiet', '-b', 'change');
   write({ 'src/lone.test.ts': '1' });
@@ -122,14 +125,14 @@ it.each([
   const paths = ['list', 'output', 'summary'].map((name) => join(root, '.git', name));
   for (const path of paths) fs.writeFileSync(path, '');
   const [list = '', GITHUB_OUTPUT, GITHUB_STEP_SUMMARY] = paths;
-  const { status } = spawnSync('node', [join(ROOT, 'scripts/core-reach.ts'), shard, list], {
-    cwd: root,
-    env: { PATH: process.env.PATH, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY },
-  });
+  const [shard = '', ...base] = args.split(' ');
+  const command = [join(ROOT, 'scripts/core-reach.ts'), shard, list, ...base];
+  const env = { PATH: process.env.PATH, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY };
+  const { status, stderr } = spawnSync('node', command, { cwd: root, env });
   const [files = '', written, summary] = paths.map((path) => fs.readFileSync(path, 'utf8'));
-  expect([status, written?.replace(list, 'LIST')]).toEqual([0, output]);
+  expect([status, written?.replace(list, 'LIST')]).toEqual([exit, output]);
   expect(files.split('\0').filter(Boolean)).toHaveLength(count);
-  expect(summary).toContain(report);
+  expect(exit === 0 ? summary : `${stderr}`).toContain(report);
 });
 
 it('this repo has the core tests and the setup files that vitest.config.ts names', () => {
@@ -140,8 +143,7 @@ it('this repo has the core tests and the setup files that vitest.config.ts names
   const setups = new Set(projects.flatMap(({ setupFiles }) => setupFiles));
   expect([...setups]).toEqual(SETUPS.map((file) => `./${file}`));
   const files = execFileSync('git', ['ls-files', '*.test.*'], { cwd: ROOT, encoding: 'utf8' });
-  const isIn = (file: string, globs: string[]): boolean =>
-    globs.some((glob) => matchesGlob(file, glob));
+  const isIn = (file: string, globs: string[]) => globs.some((glob) => matchesGlob(file, glob));
   const isNamed = (file: string): boolean =>
     projects.some(({ include, exclude }) => isIn(file, include) && !isIn(file, exclude));
   expect(files.split('\n').filter(isCoreTest)).toEqual(files.split('\n').filter(isNamed));
@@ -160,11 +162,12 @@ describe('the core shards of ci.yml', () => {
   const { test } = (load(workflow) as { jobs: { test: { needs?: unknown; steps: Step[] } } }).jobs;
   const [checkout, , reach, install, artifacts, run] = test.steps;
 
-  it('select their tests before the install, and only on a pull request', () => {
-    const isPull = "github.event_name == 'pull_request'";
+  it('select their tests before the install, and only if the base is main', () => {
+    const isToMain = "github.base_ref == 'main'";
     expect(test.needs).toBeUndefined();
-    expect(checkout?.with).toEqual({ 'fetch-depth': `\${{ ${isPull} && 2 || 1 }}` });
-    expect(reach).toMatchObject({ id: 'reach', if: isPull, 'continue-on-error': true });
+    expect(checkout?.with).toEqual({ 'fetch-depth': `\${{ ${isToMain} && 2 || 1 }}` });
+    expect(reach).toMatchObject({ id: 'reach', if: isToMain });
+    expect(reach).not.toHaveProperty('continue-on-error');
     expect(reach?.run).toBe('node scripts/core-reach.ts "$SHARD" "$RUNNER_TEMP/core-tests"');
     const conditions = [install, artifacts, run].map((step) => step?.if);
     expect(conditions).toEqual(Array(3).fill("steps.reach.outputs.skip != 'true'"));
@@ -178,8 +181,7 @@ describe('the core shards of ci.yml', () => {
     const LIST = join(root, 'list');
     fs.writeFileSync(LIST, content);
     fs.writeFileSync(join(root, 'pnpm'), '#!/bin/sh\nprintf "%s\\n" "$@">args\n', { mode: 0o755 });
-    const PATH = `${root}:${process.env.PATH}`;
-    const env = { PATH, LIST, SHARD: '2/6', GIT_REF: 'refs/pull/1/merge' };
+    const env = { PATH: `${root}:${process.env.PATH}`, LIST, SHARD: '2/6', GIT_REF: 'refs/pull' };
     execFileSync('bash', ['-e', '-c', run?.run ?? ''], { cwd: root, env, stdio: 'ignore' });
     const given = fs.readFileSync(join(root, 'args'), 'utf8').trim().split('\n');
     expect(given).toEqual(['vitest', 'run', '--project=unit', '--project=dom', ...args]);
