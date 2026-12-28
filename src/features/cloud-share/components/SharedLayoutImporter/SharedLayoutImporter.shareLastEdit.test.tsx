@@ -19,6 +19,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.doUnmock('@/core/api/share');
   window.history.replaceState(null, '', '/');
 });
@@ -100,6 +101,22 @@ it('lists a share only when it opens', async () => {
   const opened = await openLinkAfterEdit(address);
   expect(opened.shares()).toEqual(['AbCdEf123456']);
 }, 20_000);
+
+it.each(LINKS)(
+  'says that a %s did not open when the save of another tab cannot be read',
+  async (_name, address) => {
+    const app = await openAfterEdit(address, async (tab, id) => {
+      const library = await tab.loadLibraryAsync();
+      const db = await import('@/core/storage/backends/indexedDB');
+      vi.spyOn(db, 'loadLayout').mockRejectedValue(new Error('refused'));
+      if (library) await tab.saveLayoutWithMetadata(id, { ...linked, name: 'Other tab' }, library);
+    });
+    await waitFor(() => expect(app.toasts().join()).toMatch(/shared layout/i));
+    expect(app.preview()).toBeUndefined();
+    expect(window.location.pathname + window.location.hash).toBe(address);
+  },
+  20_000
+);
 
 it.each(LINKS)(
   'opens a %s when another tab deleted the edited layout',

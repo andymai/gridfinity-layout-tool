@@ -16,7 +16,7 @@ import {
 import type { LayoutImport, LinkProblem } from '@/core/storage';
 import { canStoreDesigns } from '@/core/storage/designStorePort';
 import { fetchShare } from '@/core/api/share';
-import { isErr, isOk, getUserMessage } from '@/core/result';
+import { err, isErr, isOk, getUserMessage, storageUnavailable } from '@/core/result';
 import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import type { BinId, Layout, SharePermission, LayoutPreview } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
@@ -161,7 +161,7 @@ export function SharedLayoutImporter() {
             if (!previewEdited()) show();
           })
         )
-      );
+      ).catch((error: unknown) => err(storageUnavailable('indexedDB', error)));
       if (isErr(left)) {
         addToast(t('toast.sharedLayoutFailed', { error: getUserMessage(left.error) }), 'error');
       }
