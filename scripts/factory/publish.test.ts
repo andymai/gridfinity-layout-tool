@@ -17,8 +17,15 @@ interface Item {
   readonly state?: string;
 }
 
-/** Runs the publish step after a run that left no result, with a stand-in for gh that logs each write. */
-function publish(task: Item, pull: Item | null = null, workResult = 'failure'): string[] {
+interface Run {
+  readonly workResult?: string;
+  readonly ready?: boolean;
+  /** The PR's labels just before the push. */
+  readonly lateLabels?: readonly string[];
+}
+
+/** Runs the publish step with stand-ins for gh and git that log each write. */
+function publish(task: Item, pull: Item | null = null, run: Run = {}): string[] {
   const pr = pull === null ? 0 : 9;
   const dir = mkdtempSync(join(tmpdir(), 'factory-publish-'));
   dirs.push(dir);
@@ -43,7 +50,12 @@ function publish(task: Item, pull: Item | null = null, workResult = 'failure'): 
   };
   writeFileSync(join(dir, 'issue'), JSON.stringify(issue));
   writeFileSync(join(dir, 'pull'), JSON.stringify(target));
+  writeFileSync(join(dir, 'late'), JSON.stringify(run.lateLabels ?? target.labels));
   writeFileSync(join(dir, 'log'), '');
+  if (run.ready) {
+    writeFileSync(join(dir, 'result.json'), '{"status":"ready"}');
+    writeFileSync(join(dir, 'work.bundle'), '');
+  }
   writeFileSync(
     join(dir, 'gh'),
     `#!/bin/bash
@@ -52,10 +64,21 @@ case "$*" in
   *comments*|*/events*) ;;
   *pulls/9*) cat '${dir}/pull' ;;
   *issues/5*) cat '${dir}/issue' ;;
+  *issues/9*) cat '${dir}/late' ;;
 esac
 `
   );
-  chmodSync(join(dir, 'gh'), 0o755);
+  writeFileSync(
+    join(dir, 'git'),
+    `#!/bin/bash
+case "$*" in
+  push*) printf 'git %s\\0' "$*" >> '${dir}/log' ;;
+  'rev-parse FETCH_HEAD') echo a ;;
+  rev-parse*) echo bbbbbbbbb ;;
+esac
+`
+  );
+  for (const name of ['gh', 'git']) chmodSync(join(dir, name), 0o755);
   const { status, stderr } = spawnSync(
     process.execPath,
     ['scripts/factory/factory.ts', 'publish', '5'],
@@ -70,7 +93,8 @@ esac
         FACTORY_BRANCH: BRANCH,
         FACTORY_DIR: dir,
         FACTORY_PR: String(pr),
-        WORK_RESULT: workResult,
+        FACTORY_START_SHA: 'a',
+        WORK_RESULT: run.workResult ?? 'failure',
       },
       encoding: 'utf8',
     }
@@ -103,7 +127,9 @@ describe('a run that ends without a result', () => {
   });
 
   it('stops a task whose run a person cancelled', () => {
-    const calls = publish({ labels: ['factory:running'] }, null, 'cancelled').join('\n');
+    const calls = publish({ labels: ['factory:running'] }, null, {
+      workResult: 'cancelled',
+    }).join('\n');
     expect(calls).toContain('labels[]=factory:failed');
     expect(calls).toContain('status `cancelled` and wrote no valid result');
     expect(calls).not.toContain('factory:queued');
@@ -131,10 +157,45 @@ describe('a run that ends without a result', () => {
     const calls = publish(
       { labels: ['factory:pr-open', ...onTask] },
       { labels: onPull },
-      workResult
+      { workResult }
     ).join('\n');
     expect(calls).toContain('labels[]=factory:handoff');
     expect(calls).toContain('@andymai I am handing this PR to you');
     expect(calls).not.toContain('labels[]=factory:fix ');
+  });
+});
+
+describe('a fix round that ends with a fix', () => {
+  const FIXING = ['factory:fixing'];
+  const PUSH = `git push --quiet origin refs/heads/${BRANCH}:refs/heads/${BRANCH}`;
+
+  it('pushes the fix', () => {
+    const [push, remove, comment, ...rest] = publish(
+      { labels: ['factory:pr-open'] },
+      { labels: FIXING },
+      { ready: true, workResult: 'success' }
+    );
+    expect(push).toBe(PUSH);
+    expect(remove).toContain('labels/factory%3Afixing');
+    expect(comment).toContain('pushed bbbbbbb.');
+    expect(rest).toEqual([]);
+  });
+
+  it.each<[string, Item, readonly string[]]>([
+    ['a person took the PR over', { labels: [] }, [...FIXING, 'factory:handoff']],
+    ['a person removed the fixing label', { labels: [] }, []],
+    ['the task is closed', { labels: [], state: 'closed' }, FIXING],
+    ['the task needs a design', { labels: ['needs-design'] }, FIXING],
+  ])('does not push when %s, and says where the fix is', (_name, task, lateLabels) => {
+    const calls = publish(
+      task,
+      { labels: FIXING },
+      { ready: true, workResult: 'success', lateLabels }
+    ).join('\n');
+    expect(calls).not.toContain('git push');
+    expect(calls).toContain('labels[]=factory:handoff');
+    expect(calls).toContain('The fix is ready, but I did not push it');
+    expect(calls).toContain('`factory-work` artifact');
+    expect(calls).toContain('https://github.com/o/r/actions/runs/1');
   });
 });

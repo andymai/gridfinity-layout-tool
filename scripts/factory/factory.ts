@@ -90,6 +90,7 @@ import {
   closeIssue,
   env,
   fetchDetail,
+  fetchLabels,
   fetchPull,
   countRounds,
   createPull,
@@ -853,7 +854,20 @@ function startAgain(item: number, reason: string, from: string, to: string): voi
   note(`#${item} starts again: ${reason}`);
 }
 
-function pushFix(dir: string, result: AgentResult | null): FixOutcome {
+/** A person takes a PR over with `factory:handoff`, or by removing `factory:fixing`. */
+const isTakenOver = (task: IssueDetail, onPull: readonly string[]): boolean =>
+  task.state !== 'open' ||
+  task.labels.includes(LABEL.optOut) ||
+  onPull.includes(LABEL.handoff) ||
+  !onPull.includes(LABEL.fixing);
+
+function pushFix(
+  issue: number,
+  pr: number,
+  dir: string,
+  result: AgentResult | null,
+  config: FactoryConfig
+): FixOutcome {
   if (result === null) return { status: 'handoff', reason: noResult('The fix round') };
   if (result.status === 'blocked') {
     return { status: 'handoff', reason: `The fix round needs an answer. ${result.question}` };
@@ -876,6 +890,13 @@ function pushFix(dir: string, result: AgentResult | null): FixOutcome {
   const mergedMain = process.env.FACTORY_MERGED_MAIN === 'true' ? env('FACTORY_BASE_SHA') : null;
   const refused = refusal(start, branch, mergedMain);
   if (refused !== null) return { status: 'handoff', reason: refused };
+  if (isTakenOver(fetchDetail(issue, config), fetchLabels(pr))) {
+    return {
+      status: 'handoff',
+      reason:
+        'The fix is ready, but I did not push it, because a person took this PR over, or its task is closed or needs a design. For 7 days, the commits are in the `factory-work` artifact of the run.',
+    };
+  }
   git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
   return { status: 'pushed', sha: git(['rev-parse', branch]).trim() };
 }
@@ -884,18 +905,15 @@ function publishFix(task: IssueDetail, pr: number, dir: string, config: FactoryC
   const target = fixTarget(task.number, pr);
   const notes = readIfExists(join(dir, 'pr-body.md'))?.trim() || null;
   const result = parseResult(readIfExists(join(dir, 'result.json')));
-  const held =
-    task.state !== 'open' ||
-    task.labels.includes(LABEL.optOut) ||
-    target.labels.includes(LABEL.handoff) ||
-    !target.labels.includes(LABEL.fixing);
-  if (result === null && !held && mayRestart([...task.labels, ...target.labels])) {
+  const mayStart =
+    !isTakenOver(task, target.labels) && mayRestart([...task.labels, ...target.labels]);
+  if (result === null && mayStart) {
     startAgain(pr, noResult('The fix round'), LABEL.fixing, LABEL.fix);
     return;
   }
   let outcome: FixOutcome;
   try {
-    outcome = pushFix(dir, result);
+    outcome = pushFix(task.number, pr, dir, result, config);
   } catch (error) {
     process.stderr.write(
       `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
