@@ -406,7 +406,16 @@ function startFixRound(config: FactoryConfig, taken: ReadonlySet<number>): numbe
       note(`#${pr.number} is not an open agent PR, so its fix round is dropped.`);
       continue;
     }
-    const task = fetchDetail(issue, config);
+    let task: IssueDetail;
+    try {
+      task = fetchDetail(issue, config);
+    } catch (error) {
+      process.exitCode = 1;
+      note(
+        `PR #${pr.number} waits, because its task #${issue} could not be read: ${error instanceof Error ? error.message : String(error)}`
+      );
+      continue;
+    }
     // The round of a closed task ends in a hand-off. A wait would tell nobody.
     const held = task.state === 'open' ? holdingLabel(task.labels) : null;
     if (held !== null) {
