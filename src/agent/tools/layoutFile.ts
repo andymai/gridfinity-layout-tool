@@ -4,7 +4,7 @@ import type { DesignId, Layout } from '@/core/types';
 import type { BinParams } from '@/shared/types/bin';
 import { LAYOUT_LINK_MAX_CHARS, layoutLinkUrl } from '@/shared/plan/layoutLink';
 import type { PlanMapSource } from '@/shared/plan/planMapView';
-import { validateImport } from '@/shared/utils/validationImport';
+import { readLayoutFile } from '@/shared/plan/readLayoutFile';
 import { formatCheckFinding } from '../contract/checks';
 import { CHECK_LAYOUT_LIMITS } from '../contract/layoutFile';
 import type { CheckLayoutData, CheckLayoutInput } from '../contract/layoutFile';
@@ -92,7 +92,7 @@ export async function runCheckLayout(
   input: CheckLayoutInput,
   context: ToolContext
 ): Promise<CheckLayoutOutput> {
-  const checked = validateImport(input.layout);
+  const checked = readLayoutFile(input.layout);
   if (!checked.valid) {
     const shown = checked.errors.slice(0, CHECK_LAYOUT_LIMITS.ERRORS);
     const more = checked.errors.length - shown.length;

@@ -55,7 +55,7 @@ import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import type { BinParams, TextFontFamily } from '@/shared/types/bin';
 import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import { collectTextFontFamilies } from '@/shared/utils/textFonts';
-import { validateImport } from '@/shared/utils/validationImport';
+import { readLayoutFile } from '@/shared/plan/readLayoutFile';
 import { exportLayoutFiles } from '@/shell/layoutExport/exportLayoutFiles';
 import { layoutZipBaseName } from '@/shell/layoutExport/layoutExportFiles';
 import type { LoadedDesign } from '@/shell/layoutExport/planLayoutBinExport';
@@ -226,7 +226,7 @@ export function layoutForFiles(json: string): Result<Layout, { readonly reason: 
   } catch {
     return err({ reason: 'The layout file is not JSON.' });
   }
-  const checked = validateImport(raw);
+  const checked = readLayoutFile(raw);
   return checked.valid ? ok(checked.layout) : err({ reason: checked.errors.join(' ') });
 }
 
