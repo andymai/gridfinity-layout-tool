@@ -7,7 +7,7 @@
  *
  * Flow:
  * 1. If URL has ?id=, let useDesignerUrlSync handle loading
- * 2. If URL has ?createFrom=bin, let useCreateFromBin handle it
+ * 2. If URL has ?createFrom=bin with a size that the designer takes, let useCreateFromBin handle it
  * 3. If no URL param and no currentDesignId, initialize:
  *    - Try to load previously active design from storage
  *    - If it can never open, create a new "Untitled Bin" design
@@ -35,14 +35,7 @@ import { isBinDesign } from '../utils/designKind';
 import { toStorable } from '../utils/storableParams';
 import { designerStartupEnded, designerStartupReset } from '../utils/designerStartup';
 import type { SavedDesign } from '../types';
-
-/**
- * Check if URL has createFrom=bin params (handled by useCreateFromBin).
- */
-function hasCreateFromBinParams(): boolean {
-  const urlParams = new URLSearchParams(window.location.search);
-  return urlParams.get('createFrom') === 'bin';
-}
+import { opensDesignFromBin } from './useCreateFromBin';
 
 /**
  * The design that opens at the start, with each part complete. Null for one that the
@@ -124,8 +117,8 @@ export function useDesignerInit(): DesignerInit {
       return;
     }
 
-    // Skip if URL has createFrom=bin params - useCreateFromBin will handle it
-    if (hasCreateFromBinParams()) {
+    // Skip if the URL makes a design from a bin - useCreateFromBin will handle it
+    if (opensDesignFromBin()) {
       hasInitialized.current = true;
       return;
     }

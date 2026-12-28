@@ -30,8 +30,10 @@ const NOTICES: Readonly<Record<NoticeCode, string>> = {
   rateLimited: 'You asked many questions in the last hour. Try again later.',
   tooLong: 'This chat is too long. Start a new chat.',
   busy: 'Ask AI is busy. Try again in a minute.',
+  unavailable: 'Ask AI is not available now. Try again later.',
   expired: 'This request waited too long. Ask your question again.',
   failed: 'Ask AI did not answer. Try again.',
+  serverFailed: 'Ask AI did not answer. Try again.',
   // The docs only open changes in the app, where the reader applies them.
   appliedRetry:
     'The changes opened in the Layout Tool, but the answer did not arrive. Retry gets the answer without opening them again.',
@@ -43,6 +45,19 @@ const NOTICES: Readonly<Record<NoticeCode, string>> = {
 
 export const noticeText = (code: NoticeCode | null): string | null =>
   code === null ? null : NOTICES[code];
+
+const COMPACT_ERRORS: Readonly<Record<CompactEnd, string | null>> = {
+  done: null,
+  none: null,
+  ended: null,
+  failed: 'Ask AI could not condense this chat. Make sure that you are online, then try again.',
+  busy: NOTICES.busy,
+  limited: 'You condensed chats many times in the last hour. Wait a few minutes, then try again.',
+  unavailable: NOTICES.unavailable,
+  serverFailed: 'Ask AI could not condense this chat. Try again.',
+};
+
+export const compactErrorText = (end: CompactEnd): string | null => COMPACT_ERRORS[end];
 
 export const askAi = reactive({
   /** Below the dock width only: the full-screen view is showing. */

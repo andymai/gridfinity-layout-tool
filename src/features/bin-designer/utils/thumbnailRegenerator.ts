@@ -15,7 +15,7 @@ import type { BinParams } from '@/features/bin-designer/types';
 import { LID_FIT_CLEARANCE, resolveLidCavityExtraMm } from '@/features/bin-designer/types';
 import { ISOMETRIC_DIRECTION, calculateIdealDistance } from './cameraFraming';
 import { PREEMPTED_BY_EDITOR } from './editorIdle';
-import { isStorable } from './storableParams';
+import { toBuildable } from './storableParams';
 import { FILL_LIGHT, KEY_LIGHT, SKY_LIGHT } from '@/shared/components/preview/previewLights';
 import { edgeColorOn, glowOf } from '@/shared/components/preview/modelLook';
 import { THREE_COLORS } from '@/shared/hooks/useThreeColors';
@@ -68,9 +68,11 @@ let renderTail: Promise<unknown> = Promise.resolve();
 const EDITOR_IDLE_MAX_WAIT_MS = 15_000;
 
 async function renderThumbnail(
-  params: BinParams,
+  settings: BinParams,
   options: RegenerateOptions
 ): Promise<string | typeof PREEMPTED_BY_EDITOR | null> {
+  const params = toBuildable(settings);
+  if (!params) return null;
   const { signal, color = DEFAULT_PREVIEW_COLOR } = options;
   // three is loaded on demand: this offscreen renderer only runs during background
   // thumbnail regeneration (idle time), so three core stays out of the eager bundle.
@@ -104,7 +106,6 @@ async function renderThumbnail(
   let bridgeAcquired = false;
 
   try {
-    if (!isStorable(params)) return null;
     const bridge = await bridgeManager.acquire();
     bridgeAcquired = true;
 

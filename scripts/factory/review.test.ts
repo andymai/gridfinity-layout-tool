@@ -32,11 +32,11 @@ vi.mock('node:child_process', () => ({
     }
     if (call.includes('/comments?')) return state.comment;
     if (call.includes('.behind_by')) return String(state.behind);
+    if (call.includes('.files[]')) {
+      return JSON.stringify(state.files.map((path) => ({ path, patch: '' })));
+    }
     if (call.includes('/compare/')) return JSON.stringify('c'.repeat(40));
     if (call.includes('/actions/runs/')) return JSON.stringify('2026-12-27T10:00:00Z');
-    if (call.includes('/files?')) {
-      return state.files.map((path) => JSON.stringify({ path, patch: '' })).join('\n');
-    }
     return JSON.stringify({ title: 'ci: x', body: 'Faster.', author: 'andymai', ...state.pull });
   },
 }));
@@ -75,10 +75,16 @@ afterEach(() => {
 
 describe('writeReviewBrief', () => {
   const write = (): void => writeReviewBrief(7, HEAD, dir, parseConfig({}, 'andymai'));
+  const brief = (): string => readFileSync(join(dir, 'brief.md'), 'utf8');
+  const appThread = (commentsInReview: number): string => {
+    const app = { author: 'greptile-apps', bot: true, body: 'It skips the scan.' };
+    const comments = [{ ...app, review: { body: '', comments: commentsInReview } }];
+    return JSON.stringify({ id: 5, path: 'a.yml', line: 3, outdated: true, comments });
+  };
 
   it('writes the brief, and names the areas for the job that posts', () => {
     write();
-    expect(readFileSync(join(dir, 'brief.md'), 'utf8')).toContain(`git diff ${BASE}...${HEAD}`);
+    expect(brief()).toContain(`git diff ${BASE}...${HEAD}`);
     expect(readFileSync(join(dir, 'output'), 'utf8')).toBe('areas=ci\n');
   });
 
@@ -88,7 +94,6 @@ describe('writeReviewBrief', () => {
     const user = { login: 'github-actions[bot]' };
     state.comment = JSON.stringify({ user, body: state.posted[0], created_at: '' });
     write();
-    const brief = (): string => readFileSync(join(dir, 'brief.md'), 'utf8');
     expect(brief()).toContain(`--not ${OLD} ${BASE}`);
     state.behind = 2;
     write();
@@ -96,13 +101,22 @@ describe('writeReviewBrief', () => {
   });
 
   it('gives the open threads to the reviewer, and names each one in the comment', () => {
-    const comments = [{ author: 'greptile-apps', bot: true, body: 'It skips the scan.' }];
-    state.thread = JSON.stringify({ id: 5, path: 'a.yml', line: 3, outdated: true, comments });
+    state.thread = appThread(2);
     write();
-    expect(readFileSync(join(dir, 'brief.md'), 'utf8')).toContain('> It skips the scan.');
+    expect(brief()).toContain('> It skips the scan.');
     session(MESSAGE);
     postReview(7, HEAD);
     expect(state.posted[0]).toContain('/pull/7#discussion_r5), not tested');
+  });
+
+  it('leaves out a thread that starts with an answer of an app, and names it as not tested', () => {
+    state.thread = appThread(1);
+    write();
+    expect(brief()).not.toContain('It skips the scan.');
+    session(MESSAGE);
+    postReview(7, HEAD);
+    expect(state.posted[0]).toContain('/pull/7#discussion_r5), not tested');
+    expect(state.posted[0]).not.toContain('It skips the scan.');
   });
 
   it('stops for a fork, an old commit, another base, and a change that is not risky', () => {
@@ -141,6 +155,15 @@ describe('postReview', () => {
     const comment = { author: 'github-actions[bot]', body, createdAt: '' };
     expect(reviewRecords([comment])).toMatchObject([{ sha: HEAD, open: [{ id: 'R1' }] }]);
     expect(body).toContain('**R1: It passes.**');
+    expect(body).toContain('Push a fix, or');
+  });
+
+  it('asks for a new PR when the PR merged before the review ended', () => {
+    Object.assign(state.pull, { merged: true });
+    session(MESSAGE);
+    post();
+    expect(state.posted[0]).toContain('Put a fix in a new PR.');
+    expect(state.posted[0]).not.toContain('Push a fix');
   });
 
   it('reads the answer at the end of a long message', () => {

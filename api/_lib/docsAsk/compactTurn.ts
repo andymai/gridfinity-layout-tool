@@ -75,6 +75,7 @@ export async function handleCompact(
     client: new Anthropic(),
     key,
     door: origin.door,
+    to: door,
     sessionId,
     corpus: source.corpus,
     run,
@@ -89,7 +90,11 @@ export async function handleCompact(
   });
   if (!result.ok) {
     if (result.reason === 'resting') return rests(res);
-    return sendError(res, 502, ErrorCode.SERVER_ERROR, 'Ask AI could not condense the chat.');
+    return res.status(502).json({
+      error: 'Ask AI could not condense the chat.',
+      code: ErrorCode.SERVER_ERROR,
+      kind: result.code,
+    });
   }
   if (body.data.analytics) {
     sendCompactionTrace({

@@ -59,6 +59,7 @@ const TOOL_NAMES: Record<AskAiMode, string> = {
 
 const RETRY_IN_NOTICE: ReadonlySet<string> = new Set([
   'failed',
+  'serverFailed',
   'offline',
   'busy',
   'expired',

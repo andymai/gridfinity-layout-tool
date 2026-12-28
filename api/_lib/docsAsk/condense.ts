@@ -4,6 +4,8 @@ import type { RoundBudget } from './agent.js';
 import { clientToolsFor } from './clientTools.js';
 import { KEEP_TURNS, compactTurn, withoutThinking } from './compact.js';
 import type { AskCorpus } from './corpus.js';
+import { failureCode, failureDetail } from './failure.js';
+import type { FailureCode } from './failure.js';
 import {
   TURN_VERSION,
   rebuildMessages,
@@ -29,6 +31,8 @@ export interface CondenseInput {
   readonly tools: readonly Anthropic.Beta.BetaToolUnion[];
   /** The door that signed the chat, whose tools and context rebuild it. */
   readonly door: Door;
+  /** The door of the condensed chat, whose head its size counts: another one for a carry. */
+  readonly to: Door;
   /** The verified chat, with more turns than it keeps. */
   readonly turns: readonly StoredTurn[];
   /** The last turns, kept word for word: KEEP_TURNS in place, none for a carry. */
@@ -51,7 +55,8 @@ export type CondenseResult =
       readonly condensed: number;
       readonly generation: Generation;
     }
-  | { readonly ok: false; readonly reason: 'resting' | 'failed' };
+  | { readonly ok: false; readonly reason: 'resting' }
+  | { readonly ok: false; readonly reason: 'failed'; readonly code: FailureCode };
 
 /**
  * A kept turn now follows the summary. Its thinking was bound to the turns
@@ -111,7 +116,7 @@ export function keptTurns(
       clientToolsFor(door),
       door
     );
-    const tokens = requestTokens(corpus, tools, rebuilt);
+    const tokens = requestTokens(corpus, door, tools, rebuilt);
     const bytes = Buffer.byteLength(JSON.stringify(signed));
     if (tokens <= SIZE_BUDGET_TOKENS * KEPT_SHARE && bytes <= MAX_BODY_BYTES * KEPT_SHARE) {
       return keep;
@@ -149,14 +154,14 @@ export async function condenseChat(input: CondenseInput): Promise<CondenseResult
     const spent = (caught as { costUsd?: unknown }).costUsd;
     if (typeof spent === 'number') await input.budget.charge(spent);
     logger.error('Docs ask compaction failed', {
-      error: caught instanceof Error ? caught.message : String(caught),
+      error: failureDetail(caught),
     });
-    return { ok: false, reason: 'failed' };
+    return { ok: false, reason: 'failed', code: failureCode(caught) };
   } finally {
     await input.budget.release();
   }
   const copies = turns.slice(cut).map((turn) => keptCopy(turn, door, run));
-  const used = requestTokens(corpus, input.tools, [
+  const used = requestTokens(corpus, input.to, input.tools, [
     ...summaryMessages({ text: written.text, signature: '' }),
     ...rebuild(copies.map((copy) => ({ ...copy, signature: '' })) as StoredTurn[]),
   ]);

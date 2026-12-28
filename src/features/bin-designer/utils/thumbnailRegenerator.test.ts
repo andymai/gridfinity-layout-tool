@@ -138,6 +138,15 @@ describe('regenerateThumbnail', () => {
     expect(generateImmediate).not.toHaveBeenCalled();
   });
 
+  it('draws a design with a setting missing, with that part complete', async () => {
+    generateImmediate.mockResolvedValue({ mesh: makeMesh() });
+    const base = { ...DEFAULT_BIN_PARAMS.base, trayBottom: { attachment: 'friction' } as never };
+
+    expect(await regenerateThumbnail({ ...makeParams(), base })).not.toBeNull();
+    const { trayBottom } = (generateImmediate.mock.calls[0][0] as BinParams).base;
+    expect(trayBottom).toMatchObject({ attachment: 'friction', extraHeightMm: 0 });
+  });
+
   it("draws a slanted bin's end support beside it, and only when the design asks for one", async () => {
     const addSpy = vi.spyOn(THREE.Object3D.prototype, 'add');
     const meshesAdded = (): number =>

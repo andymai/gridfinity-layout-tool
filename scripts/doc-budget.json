@@ -4,7 +4,7 @@
   "words": {
     ".claude/skills/analytics-and-labs/SKILL.md": 1244,
     ".claude/skills/ask-ai/SKILL.md": 3043,
-    ".claude/skills/auth-and-sync/SKILL.md": 1320,
+    ".claude/skills/auth-and-sync/SKILL.md": 1534,
     ".claude/skills/bin-designer/SKILL.md": 3106,
     ".claude/skills/content-and-seo/SKILL.md": 1339,
     ".claude/skills/debugging-playbook/SKILL.md": 1032,
@@ -23,7 +23,7 @@
     ".claude/skills/release-and-ci/SKILL.md": 1610,
     ".claude/skills/share-api-collab/SKILL.md": 1838,
     ".claude/skills/slant/SKILL.md": 807,
-    ".claude/skills/software-factory/SKILL.md": 1891,
+    ".claude/skills/software-factory/SKILL.md": 2219,
     ".claude/skills/state-and-cqrs/SKILL.md": 1482,
     ".claude/skills/testing/SKILL.md": 1662,
     ".claude/skills/three-preview/SKILL.md": 2004,

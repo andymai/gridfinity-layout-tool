@@ -20,7 +20,7 @@ description: 'PostHog event conventions (trackEvent, snake_case names, #1466 imp
 4. **One flag resolver.** `resolveFeatureEnabled` in `src/core/store/labs.ts` answers whether a flag is on: the stored preference (`gridfinity-labs-v1`), else off. `useFeatureFlag`, `isFeatureEnabled` and the store's write paths all go through it.
 5. **Fire-once state lives in localStorage `gridfinity-analytics-v1`** (`posthog/identity.ts`): userId, milestones, `designsCreated`, feature-adoption flags (`markFeatureUsed` in `eventsPerson.ts`). Clearing it re-fires milestones and skews funnels; the module-level cache means tests must reset it (`pruneAnalyticsData`). Two milestone ladders in `eventsCore.ts`: `first_bin`/`engaged` on bins drawn, and `first_design`/`designs_4`/`designs_8` on distinct designs created, counted from the create branch of `saveDesign`. Bin counts above five do not separate outcomes, which is why the old `substantial`/`power_user` rungs were retired rather than rethresholded — reusing their names would have left a redefined metric still answering.
 6. **Privacy:** ML telemetry never sends raw bin labels — only 8-char non-reversible hashes via `processLabel` (`src/shared/analytics/labelVocabulary/normalize.ts`). New trackers touching user text must hash or truncate (see `sanitizeQuery` in `posthog/events.ts`). Both pipelines respect `settings.analyticsEnabled` (`isEnabled()` in `mlTelemetry/trackersHelpers.ts`).
-7. **PWA install measurement** lives in `posthog/pwaEvents.ts`. Every event carries a `display_mode` property (`standalone` is the installed app), set per event in `before_send` (`init.ts`). Not `register_for_session`: PostHog clears it when its session rotates after 30 idle minutes. Not `register`: a tab and the app window share localStorage. The funnel is `pwa_install_available` (once a day per browser), then `pwa_installed`. The `uses_installed_app` person property marks browsers that launched the installed app. Compare installers with non-installers only before and after the install, because installers self-select.
+7. **PWA install measurement** lives in `posthog/pwaEvents.ts`. Every event carries a `display_mode` property (`standalone` is the installed app), set per event in `before_send` (`init.ts`). Not `register_for_session`: PostHog clears it when its session rotates after 30 idle minutes. Not `register`: a tab and the app window share localStorage. The funnel is `pwa_install_available` (once in 30 days per browser), then `pwa_installed`. The `uses_installed_app` person property marks browsers that launched the installed app. Compare installers with non-installers only before and after the install, because installers self-select.
 
 ## Recipes
 
@@ -39,9 +39,8 @@ nothing on its own; every event is an explicit `trackXxx()` call in
 - Re-export from `posthog/events.ts` and `posthog/index.ts` **and wire the call
   site in the same PR**: knip in `pnpm run quality` fails on an
   exported-but-uncalled tracker.
-- Once-only person properties need the two-arg form
-  `setPersonProperties({}, onceProps)`. The one-arg form lets mutable values
-  overwrite first-touch attribution.
+- PostHog bills each event, `setPersonProperties` too. Person properties ride on
+  the next event: `updatePersonProperties`, or `queueOnceProperties` for first touch.
 
 Naming: snake_case, past-tense or noun_action (`bin_created`,
 `labs_feature_toggle`), with a domain prefix for families (`labs_*`, `help_*`,

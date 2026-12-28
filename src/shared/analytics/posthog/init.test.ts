@@ -19,6 +19,7 @@ vi.mock('@/core/store/settings', () => ({
 vi.mock('@/shared/pwa/displayMode', () => ({ getDisplayMode: () => displayMode.current }));
 vi.mock('./events', () => ({
   updatePersonProperties: vi.fn(),
+  attachPersonProperties: vi.fn(),
   getLayoutContext: () => ({}),
   listenForPwaInstall: vi.fn(),
   listenForDisplayModeChanges: vi.fn(),

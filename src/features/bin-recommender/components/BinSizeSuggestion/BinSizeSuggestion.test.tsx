@@ -4,7 +4,11 @@ import { gridUnits, heightUnits } from '@/core/types';
 import type { BinSizePrediction, BinSize } from '../../types';
 
 vi.mock('../../useBinSizeSuggestion', () => ({ useBinSizeSuggestion: vi.fn() }));
-vi.mock('@/shared/analytics/posthog', () => ({ trackEvent: vi.fn() }));
+const analytics = vi.hoisted(() => ({ active: true }));
+vi.mock('@/shared/analytics/posthog', () => ({
+  trackEvent: vi.fn(),
+  isAnalyticsActive: () => analytics.active,
+}));
 
 import { useBinSizeSuggestion } from '../../useBinSizeSuggestion';
 import { trackEvent } from '@/shared/analytics/posthog';
@@ -71,6 +75,26 @@ describe('BinSizeSuggestion', () => {
       size: '2x2x3',
       fits: true,
     });
+  });
+
+  it('counts a hint once per page, however often it mounts', () => {
+    const shown = () =>
+      vi.mocked(trackEvent).mock.calls.filter(([name]) => name === 'bin_suggestion_shown');
+    useSuggestion.mockReturnValue({
+      ...suggestion,
+      size: { ...suggestion.size, width: gridUnits(5) },
+    });
+    analytics.active = false;
+    renderComponent({ fits: true }).unmount();
+    expect(shown()).toHaveLength(0);
+
+    analytics.active = true;
+    renderComponent({ fits: true }).unmount();
+    renderComponent({ fits: true }).unmount();
+    expect(shown()).toHaveLength(1);
+
+    renderComponent({ fits: false });
+    expect(shown()).toHaveLength(2);
   });
 
   it('does not track bin_suggestion_applied when the resize fails', () => {

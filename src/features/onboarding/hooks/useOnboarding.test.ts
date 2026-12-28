@@ -143,6 +143,32 @@ describe('useOnboarding', () => {
       });
     });
 
+    it('sends each onboarding event once when several components use the hook', () => {
+      renderHook(() => [useOnboarding(), useOnboarding()]);
+      renderHook(() => useOnboarding());
+      const layout = useLayoutStore.getState().layout;
+      for (let i = 0; i < 3; i++) {
+        act(() => {
+          layoutCommands.addBin({
+            x: gridUnits(i),
+            y: gridUnits(0),
+            width: gridUnits(1),
+            depth: gridUnits(1),
+            height: layout.layers[0].height,
+            layerId: layout.layers[0].id,
+            category: layout.categories[0].id,
+            label: '',
+            notes: '',
+          });
+        });
+      }
+
+      expect(vi.mocked(trackEvent).mock.calls.map(([name]) => name)).toEqual([
+        'onboarding_draw_tutorial_completed',
+        'onboarding_sidebar_pulse_dismissed',
+      ]);
+    });
+
     it('sets the flag without a completion event for users who arrive with bins', () => {
       initStoresWithBins(2);
       renderHook(() => useOnboarding());

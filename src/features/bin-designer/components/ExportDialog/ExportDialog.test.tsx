@@ -116,6 +116,7 @@ vi.mock('@/features/bin-designer/hooks/useExport', () => ({
     maxGridUnits: 6,
     findCause: mockFindCause,
     meshFault: mockMeshFault,
+    meshFaultMessage: 'The shape has a fault.',
     downloadAnyway: mockDownloadAnyway,
   }),
 }));
@@ -176,7 +177,7 @@ describe('ExportDialog', () => {
 
     it('warns first, and downloads the file anyway', async () => {
       render(<ExportDialog />);
-      expect(screen.getByRole('alert')).toHaveTextContent(/has a fault.*gap\.Download anyway$/);
+      expect(screen.getByRole('alert')).toHaveTextContent('The shape has a fault.Download anyway');
 
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Download anyway' }));

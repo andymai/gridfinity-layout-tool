@@ -6,6 +6,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHmac } from 'crypto';
+import Anthropic from '@anthropic-ai/sdk';
+import { logger } from './_lib/logger.js';
 import type { AskCommand } from './_lib/agent/index.js';
 import {
   checkChain,
@@ -15,6 +17,7 @@ import {
 } from './_lib/docsAsk/history.js';
 import type { ChatSummary, StoredTurn } from './_lib/docsAsk/history.js';
 import { photoNoteText } from './_lib/docsAsk/photo.js';
+import { prepareFor } from './_lib/docsAsk/prepare.js';
 import { MAX_COMPACT_BODY_BYTES, SIZE_BUDGET_TOKENS } from './_lib/docsAsk/size.js';
 import type * as Pace from './_lib/docsAsk/pace.js';
 import type * as Summary from './_lib/docsAsk/summary.js';
@@ -458,6 +461,28 @@ describe('compaction in place', () => {
     expect(wrongRoot.body).toMatchObject({ code: 'UNVERIFIED' });
   });
 
+  // With no signed count, the next question counts the chat itself.
+  it.each([
+    ['docs', 'app', DOCS_KEY, APP_KEY],
+    ['app', 'docs', APP_KEY, DOCS_KEY],
+  ] as const)(
+    'sizes a chat from the %s for the %s, where it goes on',
+    async (from, door, old, next) => {
+      const sessionId = 'new12345-tab';
+      const res = await compact({
+        door,
+        sessionId,
+        from: { door: from, sessionId: SESSION },
+        turns: chat(2, old),
+      });
+      const { summary, size } = res.body as Compacted;
+      const { text } = summary;
+      const bare = { text, signature: summarySignature(next, { text }, sessionId) };
+      const chatThere = await prepareFor(door, sessionId, bare, [], 'en');
+      expect(chatThere.ok && chatThere.dropped === 0 && chatThere.tokens).toBe(size.used);
+    }
+  );
+
   // The source chat's tool rounds run again under its own door's rules.
   it('rebuilds a plan of the app chat that names a design when it carries to the docs', async () => {
     const plan = {
@@ -554,5 +579,24 @@ describe('compaction in place', () => {
     mocks.writeSummary.mockRejectedValueOnce(new Error('overloaded'));
     expect((await compact({ turns })).statusCode).toBe(502);
     expect(mocks.releaseAskSpend).toHaveBeenCalled();
+  });
+
+  it.each([
+    [400, 'invalid_request_error', 'unavailable'],
+    [529, 'overloaded_error', 'busy'],
+    [500, 'api_error', 'failed'],
+  ])('sends an API error %i %s of the summary as %s, without its text', async (...row) => {
+    const [status, type, kind] = row;
+    const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const body = { type: 'error', error: { type, message: 'Your credit balance is too low' } };
+    mocks.writeSummary.mockRejectedValueOnce(
+      Anthropic.APIError.generate(status, body, undefined, new Headers())
+    );
+    const res = await compact({ turns: chat(5) });
+    expect(res.statusCode).toBe(502);
+    const error = 'Ask AI could not condense the chat.';
+    expect(res.body).toEqual({ error, code: 'SERVER_ERROR', kind });
+    expect(logged.mock.lastCall?.[1]).toEqual({ error: `API error ${status} ${type}` });
+    logged.mockRestore();
   });
 });

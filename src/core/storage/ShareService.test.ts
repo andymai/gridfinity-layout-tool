@@ -972,6 +972,23 @@ describe('storage-share', () => {
       expect(result.layout.bins[0].linkedDesignId).toBe('remote-asm-1');
     });
 
+    it.each([
+      ['width', 51],
+      ['footprint', { width: 40, depth: 40 }],
+      ['depth', 0],
+      ['gridUnitMm', 1e300],
+      ['heightUnitMm', null],
+    ])('skips an assembly entry whose %s is outside the limits', async (key, value) => {
+      const change = typeof value === 'object' && value ? value : { [key]: value };
+      const envelope = { ...assemblyEnvelope(), ...change };
+      const structure = assemblyStructure();
+      await restoreSharedDesigns(SHARE_ID, layoutLinkedTo('remote-asm-1'), [
+        { id: 'remote-asm-1', name: 'Rack', kind: 'assembly', envelope, structure },
+      ]);
+
+      expect(mockSaveDesign).not.toHaveBeenCalled();
+    });
+
     it('returns the layout untouched when no designs travelled with it', async () => {
       const layout = createTestLayout();
       const result = await restoreSharedDesigns(SHARE_ID, layout, []);
