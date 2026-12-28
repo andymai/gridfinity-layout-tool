@@ -72,6 +72,8 @@ async function registerSaved(design: SavedDesign): Promise<void> {
   }
 }
 
+const loadMigration = () => import('@/features/bin-designer/constants/paramMigration');
+
 export const designStoreAdapter: DesignStorePort = {
   async loadDesign(
     id: DesignId,
@@ -94,7 +96,7 @@ export const designStoreAdapter: DesignStorePort = {
 
   async prepareBinParams(params: unknown): Promise<PreparedBinParams | null> {
     if (typeof params !== 'object' || params === null || Array.isArray(params)) return null;
-    const { migrateParams } = await import('@/features/bin-designer/constants/paramMigration');
+    const { migrateParams } = await loadMigration();
     let migrated: BinParams;
     try {
       migrated = migrateParams(params);
@@ -106,6 +108,8 @@ export const designStoreAdapter: DesignStorePort = {
     if (!size(width) || !size(depth) || !size(height)) return null;
     return { params: migrated };
   },
+
+  loadBinParamsCheck: loadMigration,
 
   async listDesignSummaries(
     options: { readonly thumbnails?: boolean } = {}

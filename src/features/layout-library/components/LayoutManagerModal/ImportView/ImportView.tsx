@@ -2,6 +2,7 @@ import { useState, useRef, useCallback } from 'react';
 import type { ChangeEvent } from 'react';
 import { validateImport } from '@/shared/utils/validation';
 import { decodeLayoutFromURL, isArchiveFormat } from '@/core/storage';
+import { canStoreDesigns } from '@/core/storage/designStorePort';
 import type { Layout } from '@/core/types';
 import type { LayoutArchive } from '@/core/storage';
 import { useTranslation } from '@/i18n';
@@ -158,6 +159,10 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
 
   const handleImport = useCallback(async () => {
     if (!validLayout) return;
+    if (!(await canStoreDesigns(preview?.linkedDesignCount))) {
+      setErrors([t('layoutExport.designsFailed')]);
+      return;
+    }
     // It asks before the designs, which go to the library at once.
     await leavingPreview(async () => {
       // Restore embedded designs if present in the raw JSON
@@ -166,7 +171,7 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
 
       await onImport(updatedLayout);
     }, undefined);
-  }, [validLayout, jsonText, onImport]);
+  }, [validLayout, preview, jsonText, onImport, t]);
 
   const handleImportArchive = useCallback(() => {
     if (!validArchive || !onImportArchive) return;

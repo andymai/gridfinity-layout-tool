@@ -3,6 +3,7 @@ import type { BinId } from '@/core/types';
 import { buildPlanLayout } from '@/shared/plan/buildPlanLayout';
 import { linkPlanDesigns, planDesigns, planNoLipBins } from '@/shared/plan/planDesignLinks';
 import { decodePlanLink } from '@/shared/plan/planLink';
+import { canStoreDesigns } from './designStorePort';
 import { importLayoutJSON } from './ShareService';
 import type { LayoutImport } from './ShareService';
 
@@ -28,5 +29,9 @@ export async function importPlanLink(value: string): Promise<PlanImport> {
     const id = fresh.at(index)?.id;
     return noLip.has(bin.id) && id !== undefined ? [id] : [];
   });
+  // The Save button of the preview makes a design for each of these bins.
+  if (!(await canStoreDesigns(noLipBins.length))) {
+    return { layout: null, errors: [], problem: 'not-loaded', unlinked: 0 };
+  }
   return { ...imported, unlinked: linked.unlinked, noLipBins };
 }

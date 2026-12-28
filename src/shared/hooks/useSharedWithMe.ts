@@ -13,6 +13,7 @@ import type { SharedWithMeEntry } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { fetchShare } from '@/core/api/share';
 import { computePreview } from '@/core/storage';
+import { canStoreDesigns } from '@/core/storage/designStorePort';
 import { isOk, getUserMessage } from '@/core/result';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { leavingPreview, previewEdited } from '@/shared/utils/previewEdits';
@@ -88,6 +89,7 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
       setError(null);
 
       const result = await fetchShare(entry.sourceShareId);
+      const canStore = isOk(result) && (await canStoreDesigns(result.value.linkedDesigns?.length));
 
       // Prevent state updates if component unmounted during async operation
       if (!mountedRef.current) return false;
@@ -109,6 +111,11 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
       }
 
       const { metadata, linkedDesigns, meshFiles } = result.value;
+      if (!canStore) {
+        setStatus('error');
+        addToast(t('layouts.openSharedFailed'), 'error');
+        return false;
+      }
       const permission = metadata.permission;
       if (meshFiles) {
         void import('@/shared/generation/meshCloud').then(({ fetchSharedMeshFiles }) =>
