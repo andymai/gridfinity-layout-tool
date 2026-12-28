@@ -155,6 +155,15 @@ describe('postReview', () => {
     const comment = { author: 'github-actions[bot]', body, createdAt: '' };
     expect(reviewRecords([comment])).toMatchObject([{ sha: HEAD, open: [{ id: 'R1' }] }]);
     expect(body).toContain('**R1: It passes.**');
+    expect(body).toContain('Push a fix, or');
+  });
+
+  it('asks for a new PR when the PR merged before the review ended', () => {
+    Object.assign(state.pull, { merged: true });
+    session(MESSAGE);
+    post();
+    expect(state.posted[0]).toContain('Put a fix in a new PR.');
+    expect(state.posted[0]).not.toContain('Push a fix');
   });
 
   it('reads the answer at the end of a long message', () => {

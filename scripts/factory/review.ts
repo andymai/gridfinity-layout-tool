@@ -152,7 +152,10 @@ export function postReview(pr: number, sha: string): void {
   ]) as string;
   const { answer } = parsed;
   const record = nextRecord(last, answer, sha, startedAt);
-  const about = { record, answer, areas, threads: listOpenThreads(pr) };
+  const { merged } = ghJson([`repos/${repo()}/pulls/${pr}`, '--jq', '{merged}']) as {
+    readonly merged: boolean;
+  };
+  const about = { record, answer, areas, merged, threads: listOpenThreads(pr) };
   const comment = (strict: boolean): string =>
     buildReviewComment({ ...about, repo: repo(), pr, runUrl: runUrl(), strict });
   const plain = comment(false);

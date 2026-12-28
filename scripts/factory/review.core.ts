@@ -317,6 +317,7 @@ export interface ReviewCommentInput {
   readonly threads: readonly ReviewThread[];
   readonly repo: string;
   readonly pr: number;
+  readonly merged: boolean;
   readonly runUrl: string;
   /** Puts each field in code, for when GitHub renders one as a link or a mention. */
   readonly strict: boolean;
@@ -362,7 +363,9 @@ export function buildReviewComment(input: ReviewCommentInput): string {
   }
   if (count > 0) {
     parts.push(
-      `Push a fix, or give evidence against a finding in a comment that starts with its ID, such as \`${record.open[0]?.id}: ...\`. The reviewer then decides again.`
+      input.merged
+        ? 'This PR merged before the review ended. Put a fix in a new PR.'
+        : `Push a fix, or give evidence against a finding in a comment that starts with its ID, such as \`${record.open[0]?.id}: ...\`. The reviewer then decides again.`
     );
   }
   if (input.threads.length > 0) {
