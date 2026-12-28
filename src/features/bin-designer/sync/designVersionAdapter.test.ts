@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: () => {} }));
 
+import { designAdapter } from './designAdapter';
 import { designVersionAdapter } from './designVersionAdapter';
 import { __resetForTests as resetVersionEvents } from './designVersionEvents';
 import { closeDesignerDb } from '@/features/bin-designer/storage/designerDb';
@@ -13,6 +14,7 @@ import {
   renameDesignVersion,
   readDesignVersion,
 } from '@/features/bin-designer/storage/DesignVersionService';
+import { deleteDesign, saveDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { expectOk } from '@/test/testUtils';
 import { designId } from '@/core/types';
@@ -377,5 +379,26 @@ describe('designVersionAdapter', () => {
 
       expect(changes).toEqual([]);
     });
+
+    // The other device can still undo its delete, and the design then needs its versions.
+    it.each([
+      ['another device', () => designAdapter.applyRemoteDelete(DESIGN), 0],
+      ['this tab', () => deleteDesign(DESIGN), 1],
+    ] as const)(
+      'removes the versions with a design that %s deleted',
+      async (_who, remove, told) => {
+        const design = { id: DESIGN, name: 'Holder', params: DEFAULT_BIN_PARAMS };
+        expectOk(await saveDesign({ ...design, thumbnail: null, exportFileNameConfig: null }));
+        await seedVersion();
+        const changes: AdapterChange[] = [];
+        const unsubscribe = designVersionAdapter.subscribe((c) => changes.push(c));
+
+        await remove();
+        unsubscribe();
+
+        expect(expectOk(await listDesignVersions(DESIGN))).toEqual([]);
+        expect(changes).toHaveLength(told);
+      }
+    );
   });
 });

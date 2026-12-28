@@ -22,6 +22,8 @@ export const PENDING_WIPE_KEY_PREFIX = 'gflt-pending-wipe:';
 /** Names the account that the synced items on this device belong to. */
 export const LAST_SIGNED_IN_USER_KEY = 'gflt-last-signed-in-user';
 
+export const UNMADE_DELETES_KEY = 'gflt-unmade-deletes';
+
 /** Tells the other tabs that a wipe of this browser runs, or has ended. */
 export const DATA_CLEAR_KEY = 'gridfinity-data-cleared';
 

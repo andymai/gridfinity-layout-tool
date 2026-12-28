@@ -722,6 +722,96 @@ describe('Staging', () => {
       expect(gridContainer).toBeInTheDocument();
     });
 
+    function withSilentResizeObserver(run: (reportWidth: (width: number) => void) => void) {
+      let report: ((width: number) => void) | null = null;
+      const original = window.ResizeObserver;
+      class SilentResizeObserver implements ResizeObserver {
+        private readonly callback: ResizeObserverCallback;
+        constructor(callback: ResizeObserverCallback) {
+          this.callback = callback;
+        }
+        observe(): void {
+          report = (width: number) => {
+            const contentRect = new DOMRectReadOnly(0, 0, width, 0);
+            this.callback(
+              [
+                {
+                  contentRect,
+                  target: document.body,
+                  borderBoxSize: [],
+                  contentBoxSize: [],
+                  devicePixelContentBoxSize: [],
+                },
+              ],
+              this
+            );
+          };
+        }
+        unobserve(): void {}
+        disconnect(): void {
+          report = null;
+        }
+      }
+      window.ResizeObserver = SilentResizeObserver;
+      try {
+        run((width) => {
+          expect(report).not.toBeNull();
+          act(() => report?.(width));
+        });
+      } finally {
+        window.ResizeObserver = original;
+      }
+    }
+
+    const gridColumnCount = (): number =>
+      Number(
+        screen.getByTestId('staging-grid').style.gridTemplateColumns.match(/repeat\((\d+),/)?.[1]
+      );
+
+    it('shows a stashed bin that is wider than the drawer', () => {
+      withSilentResizeObserver(() => {
+        layoutCommands.updateDrawer({ width: gridUnits(5) });
+        addStagedBins([
+          { label: 'Wide', width: gridUnits(8), depth: gridUnits(1) },
+          { label: 'Small', width: gridUnits(2), depth: gridUnits(2) },
+        ]);
+
+        render(<Staging />);
+
+        expect(document.querySelectorAll('[data-staging-bin-id]')).toHaveLength(2);
+        expect(gridColumnCount()).toBeGreaterThanOrEqual(8);
+      });
+    });
+
+    it('keeps a whole bin out of the half column that a half-width bin adds', () => {
+      withSilentResizeObserver(() => {
+        layoutCommands.updateDrawer({ width: gridUnits(5) });
+        addStagedBins([
+          { width: gridUnits(10.5), depth: gridUnits(1) },
+          ...Array.from({ length: 11 }, () => ({ width: gridUnits(1), depth: gridUnits(1) })),
+        ]);
+
+        render(<Staging />);
+
+        const bins = [...document.querySelectorAll<HTMLElement>('[data-staging-bin-id]')];
+        expect(bins).toHaveLength(12);
+        const startColumns = bins.map((bin) => Number(bin.style.gridColumn.split(' ')[0]));
+        expect(Math.max(...startColumns)).toBeLessThanOrEqual(10);
+      });
+    });
+
+    it('measures the panel width when the stash was empty at the first render', () => {
+      withSilentResizeObserver((reportWidth) => {
+        layoutCommands.updateDrawer({ width: gridUnits(5) });
+        render(<Staging />);
+
+        act(() => addStagedBins([{}]));
+        reportWidth(864);
+
+        expect(gridColumnCount()).toBeGreaterThan(5);
+      });
+    });
+
     it('handles fractional drawer width', () => {
       addStagedBins([{}]);
       layoutCommands.updateDrawer({ width: gridUnits(8.5) });

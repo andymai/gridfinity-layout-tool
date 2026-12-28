@@ -96,9 +96,10 @@ export function packBins(bins: PackedBin[], gridWidth: number): PackedBin[] {
 
   for (const bin of sortedBins) {
     let placed = false;
+    const maxX = Math.max(0, gridWidth - bin.width);
     // Try to place at each position, scanning left-to-right, bottom-to-top
     for (let y = 0; y < maxRows && !placed; y++) {
-      for (let x = 0; x <= gridWidth - bin.width && !placed; x++) {
+      for (let x = 0; x <= maxX && !placed; x++) {
         if (!isOccupied(x, y, bin.width, bin.depth)) {
           packed.push({ ...bin, x, y });
           occupy(x, y, bin.width, bin.depth);

@@ -2,7 +2,8 @@ import { PAYLOAD_KEY } from './payloadKey';
 import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
 import { cancelClaims, inFlightByUser } from './claimRuns';
-import { enqueueUnlessNewer, getAll } from '@/core/sync/outbox';
+import { listen } from './engine';
+import { discardDeletes, enqueueUnlessNewer, getAll, isDeleteQueued } from '@/core/sync/outbox';
 import { GATED_KINDS, UNGATED_PULL_ORDER, isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
@@ -25,6 +26,8 @@ import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapte
 export { __resetForTests, cancelClaims } from './claimRuns';
 
 const log = createLogger('SyncClaim');
+
+const DROP_RETRY_MS = 5_000;
 
 export type AccountMismatchChoice = 'merge' | 'discard';
 export type AccountMismatchPrompt = (input: {
@@ -126,6 +129,7 @@ export async function runClaim(ctx: ClaimContext): Promise<ClaimResult> {
       return pending;
     },
   };
+  if (!isOfAnotherAccount(ctx.userId)) listenAs(ctx);
   const promise = earlier
     .then(() => execute(ctx, guard))
     .finally(() => {
@@ -141,6 +145,39 @@ export async function runClaim(ctx: ClaimContext): Promise<ClaimResult> {
     },
   });
   return promise;
+}
+
+/** Whether the data here, and what waits in the outbox, is of another account. */
+function isOfAnotherAccount(userId: string): boolean {
+  const lastUserId = readLastSignedInUserId();
+  return lastUserId !== null && lastUserId !== userId;
+}
+
+/**
+ * An outbox entry does not name its account, so the account is noted before the
+ * first one. A page that closes from here on leaves the entries to that account.
+ */
+function listenAs(ctx: ClaimContext): void {
+  persistLastSignedInUserId(ctx.userId);
+  listen(ctx.adapters);
+}
+
+/**
+ * Both accounts can have the item, and nobody deleted it from this one. Tries
+ * until it can, while the pulls wait for this claim: after a restart, the next
+ * page would ask the person again and could meet the same error.
+ */
+async function dropDeletesOfEarlierAccount(userId: string, guard: ClaimGuard): Promise<void> {
+  // Another tab can take the device over meanwhile, and what waits is then of this account.
+  while (isOfAnotherAccount(userId)) {
+    try {
+      return await guard.write(discardDeletes);
+    } catch (error: unknown) {
+      guard.check();
+      useSyncStatusStore.getState().reportError(extractErrorMessage(error));
+      await new Promise((resolve) => setTimeout(resolve, DROP_RETRY_MS));
+    }
+  }
 }
 
 async function execute(ctx: ClaimContext, guard: ClaimGuard): Promise<ClaimResult> {
@@ -179,10 +216,8 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
   const localCount = counted.some((kind) => unread.has(kind))
     ? null
     : counted.reduce((total, kind) => total + local[kind].length, 0);
-  const lastUserId = readLastSignedInUserId();
   // A later pull sends what cannot be read now, so that needs the answer too.
-  const accountMismatch = lastUserId !== null && lastUserId !== ctx.userId && localCount !== 0;
-  if (accountMismatch) {
+  if (isOfAnotherAccount(ctx.userId) && localCount !== 0) {
     guard.check();
     const choice = await ctx.promptAccountMismatch({
       localCount,
@@ -206,20 +241,19 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       return { status: 'discarded' };
     }
   }
+  await dropDeletesOfEarlierAccount(ctx.userId, guard);
+  guard.check();
+  listenAs(ctx);
 
   const manifest = await fetchManifest();
   guard.check();
   if (manifest === null) {
-    persistLastSignedInUserId(ctx.userId);
     useSyncStatusStore.getState().reportOffline('manifest fetch failed during claim');
-    // Nothing was queued, and only the next start claims again.
+    // This claim queued nothing, and only the next start claims again.
     for (const kind of kinds) pullState.unqueued.add(kind);
     return { status: 'error', message: 'manifest fetch failed' };
   }
   if (manifest === 'unauthorized') {
-    // Persist on 401 too: a transient cookie-propagation race shouldn't
-    // make the next retry re-prompt the same user as a "different account".
-    persistLastSignedInUserId(ctx.userId);
     useSyncStatusStore.getState().reportError('unauthorized during claim');
     return { status: 'unauthorized' };
   }
@@ -263,7 +297,6 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
   }
 
   guard.check();
-  persistLastSignedInUserId(ctx.userId);
   if (gaps.failure) {
     reportLocalFailure(gaps.failure);
     return { status: 'error', message: extractErrorMessage(gaps.failure.error) };
@@ -364,6 +397,8 @@ async function mergeKind(
       }
       return false;
     }
+    // The item can be deleted while its download runs.
+    if (await isDeleteQueued(kind, id)) return false;
     const kept = { local: false };
     await guard.write(() =>
       adapter.applyRemote(
@@ -389,8 +424,8 @@ async function mergeKind(
     return true;
   };
 
-  // The engine listens only once the claim is over, so a save from another tab
-  // that an adapter keeps is sent from here.
+  // The engine of this tab does not hear of a save from another tab, so one that
+  // an adapter keeps is sent from here.
   for (const [id, entry] of deletesLast(remote)) {
     const localItem = localById.get(id);
 

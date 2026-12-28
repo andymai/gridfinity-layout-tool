@@ -425,7 +425,7 @@ export const designAdapter: DesignAdapter = {
   async applyRemoteDelete(id: string): Promise<void> {
     suppressed.add(id);
     try {
-      const result = await deleteDesign(designId(id));
+      const result = await deleteDesign(designId(id), { keepQuiet: true });
       if (!isOk(result) && result.error.code !== 'STORAGE_NOT_FOUND') {
         throw syncPersistError('deleteDesign', id, result.error);
       }

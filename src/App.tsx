@@ -7,10 +7,10 @@ import {
   queueLibraryWrite,
   withOpenEntry,
   useLayoutStore,
-  useLibraryStore,
   useSelectionStore,
   useViewStore,
 } from '@/core/store';
+import { setLibraryWithoutLost } from '@/core/store/library';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
 import { useCommunityPublishStore } from '@/core/store/communityPublish';
@@ -192,7 +192,7 @@ export default function App() {
   useEffect(() => {
     void queueLibraryWrite(async (library) => {
       const cleaned = await reconcileLibraryAsync(library);
-      if (cleaned) useLibraryStore.getState().setLibrary(withOpenEntry(cleaned));
+      if (cleaned) setLibraryWithoutLost(withOpenEntry(cleaned));
     }).catch(() => {});
   }, []);
 

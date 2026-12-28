@@ -11,6 +11,7 @@ import { releaseShares, withHeldShares } from './heldShares';
 import type { HeldShares } from './heldShares';
 import { getLayoutStorageKey } from './LayoutService';
 import { notifyLibraryChanged } from './librarySync';
+import { forgetUnmadeDelete } from './unmadeDeletes';
 
 /** All that a delete of a layout removes from this device. */
 export interface LayoutCopy extends StoredLayout {
@@ -54,7 +55,9 @@ export async function deleteLayoutToRestore(
         entry = stored?.entries.find((one) => one.id === id);
         if (stored === null || entry === undefined || !stays(entry)) return null;
         const entries = otherEntries(library, stored, id);
-        return entries.length === 0 ? null : { ...library, entries };
+        if (entries.length === 0) return null;
+        forgetUnmadeDelete(id);
+        return { ...library, entries };
       }),
     (error) => classifyStorageError(error, 'indexedDB')
   );

@@ -2634,6 +2634,7 @@
   "binDesigner.type.stemMeasured": "文字サイズ{size}mmで{stem}mmでした。約{min}mm必要です。",
   "binDesigner.type.stemWarning": "このサイズでは線幅がノズルの限界より細く、文字がつぶれてつながります。",
   "binDesigner.type.stemWarningShort": "この線は細すぎてきれいに印刷できません。",
+  "binDesigner.type.missingGlyphs": "{font} には {chars} の字形がありません。ビンには、これらの文字が書いたとおりに出ません。",
   "binDesigner.type.tracking": "字間",
   "binDesigner.type.uniformAcrossWalls": "全側面で同じサイズ",
   "binDesigner.variants.claim": "指定する",

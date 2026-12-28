@@ -2687,6 +2687,7 @@
   "binDesigner.type.stemMeasured": "Mesuré {stem} mm pour un corps de {size} mm ; il en faut environ {min} mm.",
   "binDesigner.type.stemWarning": "À cette taille, les traits sont plus fins que ce que la buse peut imprimer proprement : les lettres vont se rejoindre.",
   "binDesigner.type.stemWarningShort": "Ces traits sont trop fins pour s'imprimer proprement.",
+  "binDesigner.type.missingGlyphs": "{font} n'a pas de forme pour {chars}. Le bac n'affichera pas ces caractères tels qu'ils sont écrits.",
   "binDesigner.type.tracking": "Interlettrage",
   "binDesigner.type.uniformAcrossWalls": "Une taille sur toutes les parois",
   "binDesigner.variants.claim": "Reprendre",

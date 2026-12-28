@@ -7,15 +7,21 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { queueLibraryWrite, useLibraryStore } from '@/core/store';
-import { setStoredLibrary } from '@/core/store/library';
+import { setLibraryWithoutLost, setStoredLibrary } from '@/core/store/library';
 import type { LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
+import type * as Storage from '@/core/storage';
 
 const loadLayoutAsyncMock = vi.fn();
 const savePulledLayoutMock = vi.fn();
 const loadLibraryAsyncMock = vi.fn();
 const computePreviewMock = vi.fn();
 
-vi.mock('@/core/storage', () => ({
+vi.mock('@/core/storage', async (importOriginal) => ({
+  ...(({ forgetUnmadeDelete, isUnmadeDelete, noteUnmadeDelete }: typeof Storage) => ({
+    forgetUnmadeDelete,
+    isUnmadeDelete,
+    noteUnmadeDelete,
+  }))(await importOriginal<typeof Storage>()),
   loadLayoutAsync: (id: string) => loadLayoutAsyncMock(id),
   savePulledLayout: (...args: unknown[]) => savePulledLayoutMock(...args),
   saveLibraryOverStored: (library: unknown, change: (current: unknown) => unknown) =>
@@ -549,6 +555,19 @@ describe('layoutAdapter.subscribe', () => {
 
     setLibrary([entry('lay-2', 2000), entry('lay-3', 4000)]);
     expect(events.slice(1)).toEqual([{ kind: 'put', id: 'lay-3', modifiedAt: 4000 }]);
+    unsubscribe();
+  });
+
+  it('does not report a layout that got lost here as deleted', () => {
+    const events: AdapterChange[] = [];
+    const unsubscribe = layoutAdapter.subscribe((c) => events.push(c));
+    const { library } = useLibraryStore.getState();
+
+    setLibraryWithoutLost({ ...library, entries: [entry('lay-2', 2000)] });
+    expect(events).toEqual([{ kind: 'put', id: 'lay-2', modifiedAt: 2000 }]);
+
+    setLibrary([]);
+    expect(events.slice(1)).toEqual([expect.objectContaining({ kind: 'delete', id: 'lay-2' })]);
     unsubscribe();
   });
 

@@ -2687,6 +2687,7 @@
   "binDesigner.type.stemMeasured": "Medido {stem} mm com texto de {size} mm; são necessários cerca de {min} mm.",
   "binDesigner.type.stemWarning": "Neste tamanho os traços são mais finos do que o bico imprime com nitidez, então as letras vão se juntar.",
   "binDesigner.type.stemWarningShort": "Esses traços são finos demais para imprimir com nitidez.",
+  "binDesigner.type.missingGlyphs": "{font} não tem forma para {chars}. A caixa não mostrará esses caracteres como foram escritos.",
   "binDesigner.type.tracking": "Espaçamento entre letras",
   "binDesigner.type.uniformAcrossWalls": "Um tamanho em todas as paredes",
   "binDesigner.variants.claim": "Reivindicar",

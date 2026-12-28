@@ -7,6 +7,7 @@ import {
   backoffDelayMs,
   clearAll,
   discard,
+  discardDeletes,
   enqueue,
   enqueueMany,
   enqueueUnlessNewer,
@@ -348,6 +349,14 @@ describe('discard / clearAll', () => {
     ];
     await Promise.all([...started, clearAll()]);
     expect(await getAll()).toEqual([]);
+  });
+
+  it('discardDeletes keeps each save', async () => {
+    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'delete' });
+    await enqueue({ kind: 'layouts', id: 'b', modifiedAt: 1000, op: 'put' });
+    await enqueue({ kind: 'designs', id: 'a', modifiedAt: 1000, op: 'delete' });
+    await discardDeletes();
+    expect((await getAll()).map(({ key }) => key)).toEqual(['layouts:b']);
   });
 
   it('discard also removes an entry whose enqueue started before it', async () => {
