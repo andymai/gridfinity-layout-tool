@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useLayoutRouting } from '@/features/layout-library/hooks/useLayoutRouting';
 import { useLayoutStore, useLibraryStore, useToastStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
+import { noteStoredCopy } from '@/core/store/openLayoutSaves';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { resetAllStores } from '@/test/testUtils';
 import * as storage from '@/core/storage';
@@ -94,6 +95,7 @@ describe('useLayoutRouting', () => {
       layout: mockLayout,
       activeLayoutId: layoutId('layout123test'),
     });
+    noteStoredCopy('layout123test', useLayoutStore.getState().layout);
 
     useSelectionStore.setState({
       activeLayerId: layerId('layer1'),
