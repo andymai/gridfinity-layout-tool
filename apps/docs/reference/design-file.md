@@ -110,7 +110,7 @@ The importer applies more rules than the schema. It rejects a file when:
 - the width, the depth, the height or a unit size is not a number above zero
 - `style` is not one of the three styles
 - `cols` or `rows` is not a whole number from 1 to 12
-- a setting holds a value that the app cannot use, such as a text in the place of a number, or a number over its limit
+- a setting holds a value that the app cannot use, such as a number over its limit
 
 The importer lists each problem that it finds. Until you correct them, the import button stays off, so a file with problems never reaches your saved designs.
 
