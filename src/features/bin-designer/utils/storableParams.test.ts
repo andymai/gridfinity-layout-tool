@@ -1,6 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createValidators } from '../../../../scripts/schema/loadSchemas';
-import fullExample from '../../../../docs/schemas/examples/bin-design-full.json';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { migrateParams } from '../constants/paramMigration';
 import { EXAMPLE_DESIGNS } from '../data/examples';
@@ -12,6 +12,7 @@ type Json = Record<string, unknown>;
 type Path = readonly (string | number)[];
 
 const { binParams: matchesSchema } = createValidators();
+const EXAMPLE = 'docs/schemas/examples/bin-design-full.json';
 
 const MESH = {
   name: 'pliers',
@@ -23,7 +24,7 @@ const MESH = {
 
 /** The full example, with the optional parts that it leaves out. */
 const FULL: Json = {
-  ...fullExample.params,
+  ...(JSON.parse(readFileSync(EXAMPLE, 'utf8')) as { params: Json }).params,
   gridUnitMmY: 40,
   nozzleSizeMm: 0.4,
   interiorFilletMm: 2,
