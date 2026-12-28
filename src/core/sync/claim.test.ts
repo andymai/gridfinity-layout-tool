@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
 import {
   __resetForTests,
   cancelClaims,
@@ -28,6 +28,8 @@ import type {
 const fetchMock = vi.fn();
 const enqueueMock = vi.fn();
 const clearOutboxMock = vi.fn();
+const discardDeletesMock = vi.fn();
+const listenMock = vi.fn();
 const listedAts: number[] = [];
 const outboxEntries: { list: { kind: string; id: string; op: string }[] } = { list: [] };
 const outboxReadError: { current: Error | null } = { current: null };
@@ -42,11 +44,15 @@ vi.mock('./outbox', () => ({
     return enqueueMock(input);
   },
   clearAll: () => clearOutboxMock(),
+  discardDeletes: () => discardDeletesMock(),
   getAll: async () => {
     if (outboxReadError.current) throw outboxReadError.current;
     return outboxEntries.list;
   },
+  isDeleteQueued: async () => false,
 }));
+
+vi.mock('./engine', () => ({ listen: (heard: SyncAdapters) => listenMock(heard) }));
 
 interface MockAdapter extends SyncAdapter {
   items: Map<string, SyncableItem>;
@@ -832,6 +838,95 @@ describe('runClaim — account-mismatch guard', () => {
     });
     const result = await runClaim(ctx({ promptAccountMismatch: promptDiscardMock }));
     expect(result.status).toBe('discard-failed');
+  });
+});
+
+describe('runClaim — the changes that wait', () => {
+  it('hears a change at once, also while it waits for the clear of an earlier claim', () => {
+    void cancelClaims(() => new Promise(() => undefined));
+    void runClaim(ctx());
+    expect(listenMock).toHaveBeenCalledWith(adapters);
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-1');
+  });
+
+  it('drops the deletes of an earlier account that left nothing here to ask about', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    fetchMock.mockResolvedValueOnce(manifestResponse({ layouts: {}, indexUpdatedAt: 0 }));
+
+    expect((await runClaim(ctx())).status).toBe('merged');
+    expect(promptMergeMock).not.toHaveBeenCalled();
+    expect(discardDeletesMock.mock.invocationCallOrder[0]).toBeLessThan(
+      listenMock.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('leaves the device to the earlier account when it is cancelled before it has it', async () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    discardDeletesMock.mockImplementationOnce(async () => {
+      void cancelClaims();
+    });
+
+    expect((await runClaim(ctx())).status).toBe('cancelled');
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-other');
+    expect(listenMock).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing until it could drop the deletes of the earlier account', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    discardDeletesMock.mockRejectedValueOnce(new Error('no database'));
+    fetchMock.mockResolvedValueOnce(manifestResponse({ layouts: {}, indexUpdatedAt: 0 }));
+
+    const claim = runClaim(ctx());
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(useSyncStatusStore.getState()).toMatchObject({
+      state: 'error',
+      lastError: 'no database',
+    });
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-other');
+    expect(listenMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect((await claim).status).toBe('merged');
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('user-1');
+    expect(listenMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the deletes that wait when another tab took the device over between two tries', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    discardDeletesMock.mockRejectedValueOnce(new Error('no database'));
+    fetchMock.mockResolvedValueOnce(manifestResponse({ layouts: {}, indexUpdatedAt: 0 }));
+
+    const claim = runClaim(ctx());
+    await vi.advanceTimersByTimeAsync(1_000);
+    localStorage.setItem('gflt-last-signed-in-user', 'user-1');
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect((await claim).status).toBe('merged');
+    expect(discardDeletesMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops the tries when the person signs out', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+      discardDeletesMock.mockReset();
+    });
+    localStorage.setItem('gflt-last-signed-in-user', 'user-other');
+    discardDeletesMock.mockRejectedValue(new Error('no database'));
+
+    const claim = runClaim(ctx());
+    await vi.advanceTimersByTimeAsync(1_000);
+    await cancelClaims();
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect((await claim).status).toBe('cancelled');
+    expect(discardDeletesMock).toHaveBeenCalledTimes(1);
+    expect(listenMock).not.toHaveBeenCalled();
   });
 });
 

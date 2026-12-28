@@ -54,6 +54,8 @@ interface EngineState {
   drainDueAt: number;
   /** Set to true while `stop()` is tearing down — drainer skips its tail. */
   stopping: boolean;
+  /** False from `listen()` to `start()`. */
+  sending: boolean;
   /**
    * Per-(kind, id) count of consecutive tries that spent no attempt: a 429
    * without a Retry-After, a push that never reached the server, and an item or
@@ -79,8 +81,12 @@ let state: EngineState | null = null;
  */
 let conflictWrites: Promise<unknown> = Promise.resolve();
 
-/** Idempotent. Boot site (PR 4d) calls this on sign-in, `stop()` on sign-out. */
-export function start(adapters: SyncAdapters): void {
+/**
+ * Queue each change from now on, and send nothing before {@link start}: the
+ * sign-in merge works on the same items in between. Not while the data here can
+ * be of another account, or this one gets the deletes of that one.
+ */
+export function listen(adapters: SyncAdapters): void {
   if (state !== null) return;
   const s: EngineState = {
     adapters,
@@ -90,6 +96,7 @@ export function start(adapters: SyncAdapters): void {
     drainTimer: null,
     drainDueAt: 0,
     stopping: false,
+    sending: false,
     unspentRetries: new Map(),
     localBatch: [],
     unstored: unstoredSaves(),
@@ -104,6 +111,14 @@ export function start(adapters: SyncAdapters): void {
     const adapter = adapters[kind];
     s.unsubscribers.push(adapter.subscribe((change) => queueLocalChange(s, kind, change)));
   }
+}
+
+/** Idempotent. Boot site (PR 4d) calls this on sign-in, `stop()` on sign-out. */
+export function start(adapters: SyncAdapters): void {
+  listen(adapters);
+  const s = state;
+  if (s === null || s.sending) return;
+  s.sending = true;
 
   const sendQueued = (): void => {
     rehydrate(s).catch((error: unknown) => reportUncaught('rehydrate', error));
@@ -251,7 +266,7 @@ async function drain(s: EngineState): Promise<boolean> {
 async function sendDue(s: EngineState): Promise<boolean> {
   // Every push would meet the same challenge. The entries stay queued and
   // drain after the page reloads.
-  if (s.stopping || firewallChallenged()) return false;
+  if (s.stopping || !s.sending || firewallChallenged()) return false;
   // A full store can refuse new entries and still give up the ones it has.
   const refusal = await s.unstored
     .queue(() => stopped(s))

@@ -589,9 +589,13 @@ export function clearDesignPublishedId(id: DesignId): Promise<Result<SavedDesign
 }
 
 /**
- * Delete a design by ID.
+ * Delete a design by ID. With `keepQuiet`, for a design that the account no longer
+ * has, sync does not hear that its versions go too: each has its own entry there.
  */
-export async function deleteDesign(id: DesignId): Promise<Result<void, StorageError>> {
+export async function deleteDesign(
+  id: DesignId,
+  { keepQuiet = false } = {}
+): Promise<Result<void, StorageError>> {
   try {
     const db = await getDb();
     const exists: unknown = await db.get(DESIGNS_STORE, id);
@@ -606,7 +610,7 @@ export async function deleteDesign(id: DesignId): Promise<Result<void, StorageEr
     // still occupy the store. Failure here must not fail the delete — the design
     // is already gone, and reporting an error would invite a retry that then
     // reports "not found".
-    await deleteVersionsForDesign(id);
+    await deleteVersionsForDesign(id, { keepQuiet });
     emitDesignerEvent({ type: 'delete', id, deletedAt: new Date().toISOString() });
     return ok(undefined);
   } catch (e) {
