@@ -119,7 +119,7 @@ export function withSyncedWallDraft<T extends DraftInputs>(params: T): T {
   const overhang = params.overhang;
   const taper = overhang?.taper;
   if (!overhang || !taper || taper.profile !== 'draft' || taper.enabled === false) return params;
-  // With no flare on a side, the rim below would become NaN and hide which setting is missing.
+  // The steps below would replace a wrong flare, so that a check of the design no longer sees it.
   if (!SIDES.every((side) => Number.isFinite(taper[side]))) return params;
   const flare = draftFlareSides(taper.angleDeg ?? NO_LEAN, taperWallHeightMm(params));
   if (SIDES.every((side) => Math.abs(taper[side] - flare[side]) < 1e-9)) return params;

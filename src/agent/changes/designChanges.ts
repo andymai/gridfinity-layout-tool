@@ -486,6 +486,8 @@ function prepare(
     const intended = valueAt(derived, path);
     const kept = valueAt(cleaned, path);
     if (intended !== undefined && !sameJson(kept, intended)) {
+      const needs = kept === undefined ? settingProblem(rules, params) : null;
+      if (needs !== null) return needs;
       return refused(
         path,
         `The designer would store ${JSON.stringify(kept ?? null)} instead, so the value is out of range or does not fit the other settings.`

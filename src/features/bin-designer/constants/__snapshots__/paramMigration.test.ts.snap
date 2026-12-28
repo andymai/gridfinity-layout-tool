@@ -47,8 +47,8 @@ exports[`migrateParams - recorded output > completes an empty design 1`] = `
 
 exports[`migrateParams - recorded output > loads a lean that is too steep 1`] = `
 {
-  "(fingerprint)": "0117056b94626afddd2d808f4d0533fd",
-  "overhang": "{"back":0,"front":0,"left":16.25,"right":0,"taper":{"angleDeg":{"back":0,"front":0,"left":45,"right":0},"back":0,"front":0,"left":16.25,"profile":"draft","right":0}}",
+  "(fingerprint)": "53560a0ab03b3b7c90e6f58ff0d9ffdf",
+  "overhang": "{"back":0,"front":0,"left":16.25,"right":0,"taper":{"angleDeg":{"back":0,"front":0,"left":45,"right":0},"back":0,"bandHeight":0,"front":0,"left":16.25,"profile":"draft","right":0}}",
 }
 `;
 

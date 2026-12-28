@@ -95,7 +95,7 @@ describe('a design with one changed setting', () => {
   });
 
   it.each([
-    ['a wall taper with no band height', { overhang: { taper: TAPER } }],
+    ['a wall taper with a text', { overhang: { taper: { ...TAPER, bandHeight: '8' } } }],
     ['a slot pitch under the limit', { slotConfig: { x: { enabled: true, pitch: 9 } } }],
     ['too few cells', { compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 12 } }],
     ['a side longer than the limit', { width: 51 }],

@@ -56,8 +56,6 @@ function badTexts(params: BinParams): string | null {
   return bad?.[0] ?? null;
 }
 
-const MOST_NAMED = 12;
-
 function checkDesign(params: BinParams, t: Translate): Problem {
   const imported = validateImportedBinParams(params, t);
   if (!imported.valid) return { path: null, reason: imported.errors.join(' ') };
@@ -88,7 +86,7 @@ function checkDesign(params: BinParams, t: Translate): Problem {
   if (missing.length > 0) {
     return {
       path: missing[0],
-      reason: `The design also needs ${missing.slice(0, MOST_NAMED).join(', ')}. Set each one in the same change.`,
+      reason: `The design also needs ${missing.join(', ')}. Set each one in the same change.`,
     };
   }
   return {

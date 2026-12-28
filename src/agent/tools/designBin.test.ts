@@ -62,13 +62,14 @@ describe('runDesignBin', () => {
   });
 
   it('names the setting that a part of a design also needs, and then takes it', async () => {
-    const set = [{ path: 'label.textStyle.offset', value: { x: 1 } }];
+    const taper = { profile: 'fillet', left: 0, right: 2, front: 0, back: 0 };
+    const set = [{ path: 'overhang.taper', value: taper }];
     const refused = await runDesignBin({ name: 'Case bin', set }, context);
     expect(refused.isError).toBe(true);
-    expect(refused.content).toContain('The design also needs label.textStyle.offset.y.');
+    expect(refused.content).toContain('The design also needs overhang.taper.bandHeight.');
 
-    const both = [{ path: 'label.textStyle.offset', value: { x: 1, y: 0 } }];
-    const taken = await runDesignBin({ name: 'Case bin', set: both }, context);
+    const whole = [{ path: 'overhang.taper', value: { ...taper, bandHeight: 8 } }];
+    const taken = await runDesignBin({ name: 'Case bin', set: whole }, context);
     expect(taken.isError).toBe(false);
   });
 

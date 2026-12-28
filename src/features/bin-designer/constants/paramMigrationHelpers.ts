@@ -7,6 +7,7 @@ import {
   MAX_CUTOUT_GAP_MM,
   MIN_CUTOUT_GAP_MM,
 } from '../types';
+import { isRecord } from '@/shared/utils/isRecord';
 
 /** Clamp a number into [min, max], falling back to `fallback` when non-finite. */
 export function clampNumber(raw: unknown, min: number, max: number, fallback: number): number {
@@ -24,6 +25,27 @@ export function clampNumber(raw: unknown, min: number, max: number, fallback: nu
  */
 export function isObj(raw: unknown): raw is Record<string, unknown> {
   return typeof raw === 'object' && raw !== null;
+}
+
+/** The part with a default for each absent setting. A wrong value stays, so that a later check sees it. */
+export function withAbsent<T>(stored: T, defaults: unknown): T {
+  if (stored === undefined) return defaults as T;
+  if (!isRecord(stored) || !isRecord(defaults)) return stored;
+  const keys = [...new Set([...Object.keys(stored), ...Object.keys(defaults)])];
+  return Object.fromEntries(keys.map((key) => [key, withAbsent(stored[key], defaults[key])])) as T;
+}
+
+/** The part, or undefined when a setting of the sample is absent and each other one has the right type. */
+export function whenComplete<T>(
+  stored: T,
+  sample: Readonly<Record<string, unknown>>
+): T | undefined {
+  if (!isRecord(stored)) return stored;
+  const kindOf = (value: unknown): string =>
+    `${typeof value} ${Array.isArray(value)} ${Number.isFinite(value)}`;
+  const there = Object.keys(sample).filter((key) => stored[key] !== undefined);
+  const isRight = there.every((key) => kindOf(stored[key]) === kindOf(sample[key]));
+  return isRight && there.length < Object.keys(sample).length ? undefined : stored;
 }
 
 /**
