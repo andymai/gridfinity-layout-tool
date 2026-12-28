@@ -59,7 +59,9 @@ Delete token: random secret, hashed server-side, required for mutations.
    A signed-in sharer's designs name their meshes by file, and `meshFiles` gives each file's
    CDN URL; otherwise the meshes travel inline, inside the 512KB.
 6. **Restored design ids are derived, not generated** - hashed from (share id, source design
-   id) so re-opening a link updates those records.
+   id) so re-opening a link updates those records, unless the person changed one since the
+   link wrote it (`src/core/storage/restoredDesigns.ts` keeps what each restore wrote). A changed design stays,
+   and the link's design goes to the id with `_sent` after it, which the preview then uses.
 7. **A failed auto-sync upload retries** - `utils/shareUploads.ts` sends it again after
    `UPLOAD_RETRY_DELAYS_MS` when `isRetryable` allows the error. A newer upload or
    `keepShareLayout` cancels the retry, and it sends only while the upload's `current()`

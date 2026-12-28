@@ -16,6 +16,8 @@ import { designId as toDesignId } from '@/core/types';
 import type { Result, StorageMeshMissingError } from '@/core/result';
 import { ok, err, isOk } from '@/core/result';
 import { getDesignStorePort } from './designStorePort';
+import type { DesignStorePort, SaveDesignInput } from '@/core/storage/designStorePort';
+import { isRestoredAsIs, noteRestoredDesign } from '@/core/storage/restoredDesigns';
 import type { BinParams } from '@/shared/types/bin';
 import type { AssemblyStructure } from '@/shared/types/assembly';
 import { hasOversizedMeshAsset } from '@/shared/generation/meshAsset';
@@ -329,6 +331,28 @@ function sharedDesignLocalId(shareId: string, sourceDesignId: string): DesignId 
   return toDesignId(`design_shared_${djb2(`${shareId}:${sourceDesignId}`)}`);
 }
 
+function sentCopyId(id: DesignId): DesignId {
+  return toDesignId(`${id}_sent`);
+}
+
+async function saveRestoredDesign(
+  port: DesignStorePort,
+  input: SaveDesignInput & { readonly id: DesignId }
+): Promise<DesignId | null> {
+  const stored = await port.loadDesign(input.id, { meshRefs: true });
+  const id =
+    isOk(stored) && !isRestoredAsIs(input.id, stored.value, input)
+      ? sentCopyId(input.id)
+      : input.id;
+  const result = await port.saveDesign({ ...input, id });
+  if (!isOk(result)) return null;
+  if (id === input.id) {
+    const saved = await port.loadDesign(id, { meshRefs: true });
+    if (isOk(saved)) noteRestoredDesign(id, saved.value);
+  }
+  return result.value.id;
+}
+
 /**
  * Persist the designs that travelled with a cloud share and repoint the
  * layout's bins at the local copies.
@@ -373,39 +397,35 @@ export async function restoreSharedDesigns(
   const idMap = new Map<string, DesignId>();
   for (const design of designs) {
     if ((localIdCounts.get(localIdOf(design.id)) ?? 0) > 1) continue;
+    const id = localIdOf(design.id);
+    let input: SaveDesignInput & { readonly id: DesignId };
     if (
       design.kind === 'assembly' &&
       isAssemblyEnvelope(design.envelope) &&
       isAssemblyStructureShape(design.structure)
     ) {
-      const envelope = design.envelope;
-      const structure = design.structure;
-      const result = await port.saveDesign({
-        id: localIdOf(design.id),
+      input = {
+        id,
         name: design.name,
         kind: 'assembly',
-        envelope,
-        structure,
+        envelope: design.envelope,
+        structure: design.structure,
         thumbnail: null,
         exportFileNameConfig: null,
-      });
-      if (!isOk(result)) continue;
-      idMap.set(design.id, result.value.id);
-      continue;
+      };
+    } else {
+      const prepared = await port.prepareBinParams(design.params);
+      if (!prepared) continue;
+      input = {
+        id,
+        name: design.name,
+        params: prepared.params,
+        thumbnail: null,
+        exportFileNameConfig: null,
+      };
     }
-    const prepared = await port.prepareBinParams(design.params);
-    if (!prepared) continue;
-
-    const result = await port.saveDesign({
-      id: localIdOf(design.id),
-      name: design.name,
-      params: prepared.params,
-      thumbnail: null,
-      exportFileNameConfig: null,
-    });
-    if (!isOk(result)) continue;
-
-    idMap.set(design.id, result.value.id);
+    const savedId = await saveRestoredDesign(port, input);
+    if (savedId !== null) idMap.set(design.id, savedId);
   }
 
   if (idMap.size === 0) return { layout, designIds: {} };

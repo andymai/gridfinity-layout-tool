@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { err, ok, storageUnavailable } from '@/core/result';
+import { err, ok, storageNotFound, storageUnavailable } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import type {
   DesignStorePort,
@@ -24,7 +24,7 @@ export async function listNoDesignSummaries(): Promise<Result<DesignSummary[], S
 /** A fake port that loads the check of a design on the second try, as after a lost connection. */
 export function portWithLateCheck() {
   return {
-    loadDesign: vi.fn<DesignStorePort['loadDesign']>(),
+    loadDesign: vi.fn<DesignStorePort['loadDesign']>(async (id) => err(storageNotFound(id))),
     saveDesign: vi.fn<DesignStorePort['saveDesign']>(async (design) => ok(design as never)),
     prepareBinParams: prepareBinParamsAsIs,
     loadBinParamsCheck: vi
