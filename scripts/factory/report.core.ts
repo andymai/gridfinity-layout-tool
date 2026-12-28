@@ -1,33 +1,18 @@
+import { isDoc, isTest, riskAreas, type ChangedFile } from './risk.core.ts';
+
 export const REPORT_WORKFLOW = 'factory-report.yml';
 const DAY_MS = 24 * 60 * 60_000;
 export const REPORT_WINDOW_MS = 7 * DAY_MS;
 /** The Monday cron and the dispatcher both start the report, so either one may run first. */
 export const REPORT_MIN_GAP_MS = REPORT_WINDOW_MS - DAY_MS / 2;
 
-export type Tier = 'dark' | 'lit' | 'litPlan' | 'other';
+export type Tier = 'dark' | 'lit' | 'risky' | 'other';
 
-const PLAN_PATHS: readonly RegExp[] = [
-  /^api\/auth\//,
-  /^api\/oauth\//,
-  /^api\/sync\//,
-  /^api\/share/,
-  /^api\/kofi-webhook/,
-  /^src\/core\/cqrs\//,
-  /^src\/core\/storage\//,
-  /^src\/features\/generation\//,
-  /^\.github\//,
-  /^\.claude\//,
-  /^scripts\/doc-budget\.json$/,
-  /(^|\/)__snapshots__\//,
-  /\.snap$/,
-];
 const LIT_PATHS: readonly RegExp[] = [/^src\/features\//, /^src\/shell\//, /^src\/design-system\//];
-const isTest = (path: string): boolean => /\.test\.tsx?$/.test(path) || path.startsWith('e2e/');
-const isDoc = (path: string): boolean => path.endsWith('.md') || path.startsWith('docs/');
 
-export function tierOf(files: readonly string[]): Tier {
-  if (files.some((f) => PLAN_PATHS.some((r) => r.test(f)))) return 'litPlan';
-  const code = files.filter((f) => !isTest(f) && !isDoc(f));
+export function tierOf(files: readonly ChangedFile[]): Tier {
+  if (riskAreas(files).size > 0) return 'risky';
+  const code = files.map((f) => f.path).filter((f) => !isTest(f) && !isDoc(f));
   if (code.some((f) => LIT_PATHS.some((r) => r.test(f)))) return 'lit';
   return code.length === 0 ? 'dark' : 'other';
 }
@@ -52,7 +37,7 @@ export function revertedPrs(subjects: readonly string[], agentPrs: ReadonlySet<n
 
 export interface MergedPr {
   readonly number: number;
-  readonly files: readonly string[];
+  readonly files: readonly ChangedFile[];
   readonly fixRounds: number;
   readonly handedOff: boolean;
   /** A commit that the factory App did not author, a commit with no linked account included. */
@@ -102,7 +87,7 @@ const WHY: Readonly<Record<Waiting, string>> = {
 const TIER_NAME: Readonly<Record<Tier, string>> = {
   dark: 'Dark',
   lit: 'Lit',
-  litPlan: 'Lit + plan',
+  risky: 'Risky',
   other: 'Other',
 };
 
@@ -117,7 +102,7 @@ const table = (rows: readonly (readonly [string, string | number])[]): string[] 
 export function renderReport(d: ReportData): { title: string; body: string } {
   const firstPass = d.merged.filter((pr) => pr.fixRounds === 0).length;
   const factoryOnly = d.merged.filter((pr) => !pr.outsideCommit).length;
-  const tiers = (['dark', 'lit', 'litPlan', 'other'] as const).map((tier) => {
+  const tiers = (['dark', 'lit', 'risky', 'other'] as const).map((tier) => {
     const prs = d.merged.filter((pr) => tierOf(pr.files) === tier);
     return `| ${TIER_NAME[tier]} | ${prs.length} | ${prs.filter((pr) => pr.fixRounds === 0).length} | ${prs.filter((pr) => pr.outsideCommit).length} | ${prs.filter((pr) => pr.handedOff).length} |`;
   });
@@ -165,7 +150,7 @@ export function renderReport(d: ReportData): { title: string; body: string } {
     '| --- | ---: | ---: | ---: | ---: |',
     ...tiers,
     '',
-    'Dark: docs and tests only. Lit: `src/features`, `src/shell`, and `src/design-system`. Lit + plan: auth, sync, share, Ko-fi, CQRS, storage, generation, `.github`, `.claude`, the doc budget, and snapshots. A PR takes the highest tier of its files. A test or doc file outside the lit + plan paths is dark. An outside commit is one that the factory did not author.',
+    'Dark: only tests, and docs that no agent runs. Lit: `src/features`, `src/shell`, and `src/design-system`. Risky: saved data, CI, and factory files, by the list in `scripts/factory/risk.core.ts`. A PR takes the highest tier of its files. Prompts, agent definitions, and Greptile rules are not docs. An outside commit is one that the factory did not author.',
     ...(d.merged.length === 0
       ? []
       : [

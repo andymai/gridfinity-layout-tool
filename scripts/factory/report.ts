@@ -36,6 +36,7 @@ import {
   labeledTimes,
   lastReportAt,
   listComments,
+  listFiles,
   listIssues,
   note,
   repo,
@@ -105,7 +106,7 @@ function gather(config: FactoryConfig, now: Date): ReportData {
   const found = findAgentPulls(`is:merged merged:${range}`);
   const merged: MergedPr[] = found.map(({ number: pr, changedLines }) => ({
     number: pr,
-    files: ghLines<string>(`repos/${repo()}/pulls/${pr}/files?per_page=100`, '.[].filename'),
+    files: listFiles(pr),
     fixRounds: countRounds(pr, LABEL.fixing),
     handedOff: labeledTimes(pr, LABEL.handoff).length > 0,
     outsideCommit: ghLines<string>(
