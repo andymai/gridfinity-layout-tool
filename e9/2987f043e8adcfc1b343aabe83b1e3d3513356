@@ -1,0 +1,50 @@
+scripts/factory/review.core.ts
+  s_ecda02a1067198::t_faad44b1bf4681 318,364-366
+scripts/factory/riskState.test.ts
+  s_ecda02a1067198::t_faad44b1bf4681 7,20,39,64,102-115
+  s_ecda02a1067198::t_4809ff294c40ba 116-117
+scripts/doc-budget.json
+  s_ecda02a1067198::t_faad44b1bf4681 26
+.github/workflows/factory-risk.yml
+  s_ecda02a1067198::t_faad44b1bf4681 1-75
+scripts/factory/riskState.ts
+  s_ecda02a1067198::t_faad44b1bf4681 2-3,10-17,26-36,38-41,80,93-94,145-150,166-172,186-187
+.github/workflows/factory-timer.yml
+  s_ecda02a1067198::t_faad44b1bf4681 19
+scripts/factory/riskGate.test.ts
+  s_ecda02a1067198::t_faad44b1bf4681 51
+scripts/factory/riskGate.core.ts
+  s_ecda02a1067198::t_faad44b1bf4681 38-39,51-59,262-266,270-271,281,305-307,321-324
+scripts/factory/review.test.ts
+  s_ecda02a1067198::t_faad44b1bf4681 144-152
+scripts/factory/review.core.test.ts
+  s_ecda02a1067198::t_faad44b1bf4681 194
+scripts/factory/riskGate.ts
+  s_ecda02a1067198::t_faad44b1bf4681 2,94,162
+scripts/factory/riskGate.core.test.ts
+  s_ecda02a1067198::t_faad44b1bf4681 35-36,101-119,318-325
+scripts/factory/review.ts
+  s_ecda02a1067198::t_faad44b1bf4681 155-158
+scripts/factory/workflows.test.ts
+  s_ecda02a1067198::t_faad44b1bf4681 79-87
+scripts/factory/factory.ts
+  s_ecda02a1067198::t_faad44b1bf4681 92,1085-1087,1090
+.claude/skills/software-factory/SKILL.md
+  s_ecda02a1067198::t_faad44b1bf4681 52-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e92987f043e8adcfc1b343aabe83b1e3d3513356",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
