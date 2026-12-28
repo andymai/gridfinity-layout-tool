@@ -1,0 +1,55 @@
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.tsx
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 17,335-341
+src/core/storage/BulkArchiveService.ts
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 24,253-256
+  s_1c7c1647a75cf4::t_b4f5849c7aa17e 257
+src/shared/hooks/useSharedWithMe.ts
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 16,92,114-118
+src/core/storage/planLinkImport.ts
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 6,32-35
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.test.tsx
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 11-12,282-329
+src/core/storage/BulkArchiveService.test.ts
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 27-31,358-374
+  s_1c7c1647a75cf4::t_f46fe41ebea20c 375-376
+src/core/storage/layoutLinkImport.test.ts
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 6-10,67-75
+  s_1c7c1647a75cf4::t_6f357bfa6b594e 76-77
+src/core/storage/layoutLinkImport.ts
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 7,54-57
+src/core/storage/planLinkImport.test.ts
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 6-7,73-77,79
+src/core/storage/designStorePort.ts
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 118-119,144-155
+  s_1c7c1647a75cf4::t_8c0bd9f885f110 156-157
+src/features/layout-library/components/LayoutManagerModal/ImportView/ImportView.test.tsx
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 8-9,410-425
+  s_1c7c1647a75cf4::t_1fad6b4dfa1717 426-427
+src/features/layout-library/components/LayoutManagerModal/ImportView/ImportView.tsx
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 5,162-165,174
+src/shared/hooks/useSharedWithMe.test.ts
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 13-14,214-264
+  s_1c7c1647a75cf4::t_d35ff5fff0533f 265
+src/test/mocks/designStorePort.ts
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 1,4-8,23-32
+  s_1c7c1647a75cf4::t_799336ffa9ed51 33
+src/features/bin-designer/storage/designStoreAdapter.ts
+  s_1c7c1647a75cf4::t_f67f771f3bdda7 75-76,99,112
+  s_1c7c1647a75cf4::t_7a9e18d454e533 113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8fbba5fa95cbe7557de2cc07318d9044bac0a7b7",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
