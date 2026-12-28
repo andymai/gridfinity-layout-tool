@@ -6,6 +6,8 @@ import {
   holdShare,
   loadLayoutAsync,
   loadLibraryAsync,
+  loadSnapshots,
+  restoreSnapshot,
   saveLayoutWithMetadata,
   saveLibraryOverStored,
 } from '@/core/storage';
@@ -109,17 +111,17 @@ describe('useLayoutFolders, when another tab stored something that this tab has 
     expectOk(await saveLayoutWithMetadata(open, wider, read));
   };
 
-  it('keeps the save of another tab when a preview opens during a move of the open layout', async () => {
-    await widerThere();
-    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+  /** Opens a preview after the autosave read the store, and before the write of the move ends. */
+  const previewDuringMove = async (isRefused: boolean): Promise<void> => {
     renderHook(() => useAutoSave());
     const { result } = renderHook(() => useLayoutFolders());
     act(() => layoutCommands.setName('Edited here'));
     const write = indexedDb.updateLibraryIndex;
-    let startWrite = (): void => undefined;
-    const held = new Promise<void>((resolve) => (startWrite = resolve));
+    let endWrite = (): void => undefined;
+    const held = new Promise<void>((resolve) => (endWrite = resolve));
     vi.spyOn(indexedDb, 'updateLibraryIndex').mockImplementationOnce(async (change) => {
       await held;
+      if (isRefused) throw new Error('Storage full');
       return write(change);
     });
 
@@ -133,11 +135,42 @@ describe('useLayoutFolders, when another tab stored something that this tab has 
       useLayoutStore
         .getState()
         .importLayout(named('Shared'), toLayoutId('__shared_preview__'), 'init');
-      startWrite();
+      endWrite();
       await Promise.all([moving, saving]);
     });
+  };
 
-    expect((await loadLayoutAsync(open))?.drawer.width).toBe(9);
+  const namesAside = async (): Promise<(string | undefined)[]> => {
+    const snapshots = await loadSnapshots(open);
+    return Promise.all(snapshots.map(async ({ id }) => (await restoreSnapshot(id))?.name));
+  };
+
+  // A refused move leaves the time of the other save in storage, so only the same time can hide it.
+  it.each([
+    ['takes', false, 0],
+    ['refuses', true, 1000],
+  ])(
+    'keeps the save of another tab when a preview opens during a move that storage %s',
+    async (_, isRefused, theirs) => {
+      const now = Date.now();
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now + theirs);
+      await widerThere();
+      clock.mockReturnValue(now + 1000);
+
+      await previewDuringMove(isRefused);
+
+      expect((await loadLayoutAsync(open))?.drawer.width).toBe(9);
+      expect(await namesAside()).toEqual(['Edited here']);
+    }
+  );
+
+  it('stores the edit when a preview opens during a move that storage refuses', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+
+    await previewDuringMove(true);
+
+    expect((await loadLayoutAsync(open))?.name).toBe('Edited here');
+    expect(await namesAside()).toEqual([]);
   });
 
   it.each([

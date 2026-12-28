@@ -123,7 +123,9 @@ export function noteReloadedCopy(id: string, layout: Layout): void {
 /**
  * The `modifiedAt` of the stored save that a write of `read` goes over: the
  * save it read, or a copy that sync pulled after it, which `savedLaterCopy`
- * weighs against the read by sync's rule.
+ * weighs against the read by sync's rule. A folder change shows its own time
+ * until its write ends, so a read before that end gets the time that the store
+ * kept after it.
  */
 export function baseOf(read: OpenLayoutRead): number | null {
   if (read.id === null) return read.base;
