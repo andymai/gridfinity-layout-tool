@@ -1,0 +1,30 @@
+.github/workflows/factory-worker.yml
+  s_ecda02a1067198::t_f6630c7e985a36 60-65,193-194
+  s_ecda02a1067198::t_3d51d9704c026f 204,210,474,506-507,509
+scripts/factory/reviewRun.test.ts
+  s_ecda02a1067198::t_59e94ea1ec1866 97,99,154,200
+  s_ecda02a1067198::t_f6630c7e985a36 34,167-169
+  s_ecda02a1067198::t_bbfb1d4ca2cc11 122,130-134,137
+  s_ecda02a1067198::t_5ab734361e5a43 135-136,159,162,172
+  s_ecda02a1067198::t_1757d10457c6ba 158,163
+  s_ecda02a1067198::t_a00d4f6e76b130 164
+  s_ecda02a1067198::t_0e60276f5d2ac0 173-174
+  s_ecda02a1067198::t_80e068380bb620 160-161,165-166,170-171
+  s_ecda02a1067198::t_1f8131933a3efe 66-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1152de2e88c7c2f2b38b5fedf0453ea0ae098483",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": null
+    }
+  }
+}
