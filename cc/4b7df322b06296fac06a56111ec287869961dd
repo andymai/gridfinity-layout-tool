@@ -1,0 +1,24 @@
+scripts/factory/reviewRun.test.ts
+  s_ecda02a1067198::t_1757d10457c6ba 164,168-169
+  s_ecda02a1067198::t_5ab734361e5a43 137-138,165-167,170-171
+  s_ecda02a1067198::t_bbfb1d4ca2cc11 124,132-136,139
+  s_ecda02a1067198::t_0e60276f5d2ac0 172-173
+.github/workflows/factory-worker.yml
+  s_ecda02a1067198::t_3d51d9704c026f 188-189,199,205,469,501-502,504
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cc4b7df322b06296fac06a56111ec287869961dd",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
