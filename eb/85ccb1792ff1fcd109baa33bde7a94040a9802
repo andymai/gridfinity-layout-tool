@@ -1,7 +1,7 @@
-src/agent/contract/edits.ts
-  s_bc85724adbd064::t_e4e23adf74ec46 117-121,143,158,174
 src/agent/contract/edits.test.ts
   s_bc85724adbd064::t_c5805747a7e0c4 56-66
+src/agent/contract/edits.ts
+  s_bc85724adbd064::t_e4e23adf74ec46 117-121,143,158,174
 ---
 {
   "schema_version": "authorship/3.0.0",
