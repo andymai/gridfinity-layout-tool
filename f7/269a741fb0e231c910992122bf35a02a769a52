@@ -1,0 +1,21 @@
+src/core/storage/LayoutManager.ts
+  s_9c6ed041e0e91b::t_ff8cb22c85abfb 156-164,204-206,246,276
+src/core/sync/deletesOfOtherTabs.test.ts
+  s_9c6ed041e0e91b::t_54219209f73023 365-410
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f7269a741fb0e231c910992122bf35a02a769a52",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
