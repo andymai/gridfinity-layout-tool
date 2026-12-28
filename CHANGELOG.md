@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.606.4](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.606.3...gridfinity-layout-tool-v4.606.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bin-designer:** accept 2.6 mm walls and dividers in the server and the schema ([#6780](https://github.com/andymai/gridfinity-layout-tool/issues/6780)) ([5d0e11d](https://github.com/andymai/gridfinity-layout-tool/commit/5d0e11d8829638c2ccf99ef84ac07fd280338e93)), refs [#6777](https://github.com/andymai/gridfinity-layout-tool/issues/6777)
+* **bin-designer:** keep the app open when an imported design has a broken field ([#6776](https://github.com/andymai/gridfinity-layout-tool/issues/6776)) ([f0075f1](https://github.com/andymai/gridfinity-layout-tool/commit/f0075f12c3c6175c8d1cf698bbccf108fea3edd6))
+* **bin-designer:** show the 3D rendering message in the cut editor without webgl ([#6774](https://github.com/andymai/gridfinity-layout-tool/issues/6774)) ([0c613ca](https://github.com/andymai/gridfinity-layout-tool/commit/0c613ca50a9792f1db2490f2acc32bfdf71a0fd8))
+* **export:** report why a Workshop, STL or quick export failed ([#6760](https://github.com/andymai/gridfinity-layout-tool/issues/6760)) ([fdc6650](https://github.com/andymai/gridfinity-layout-tool/commit/fdc66507c9510d967d5d6b8607aba1ae340e0c6c))
+* **factory:** close an error report that names no fault ([#6756](https://github.com/andymai/gridfinity-layout-tool/issues/6756)) ([5b21a02](https://github.com/andymai/gridfinity-layout-tool/commit/5b21a0276b2ea92989d8b94cb22353d5d813ee4c))
+* **factory:** start bash with its long options first ([#6765](https://github.com/andymai/gridfinity-layout-tool/issues/6765)) ([c210d27](https://github.com/andymai/gridfinity-layout-tool/commit/c210d27e4529ffb6d8e80c1aaf433d80dcc9a0fc))
+* **grid-editor:** show the 3D rendering message in the planner 3D view without webgl ([#6775](https://github.com/andymai/gridfinity-layout-tool/issues/6775)) ([2d72719](https://github.com/andymai/gridfinity-layout-tool/commit/2d72719db2512db8a62f611c9fdbba8154f49b47))
+* **library:** keep layouts from another tab after a rename, delete or share ([#6762](https://github.com/andymai/gridfinity-layout-tool/issues/6762)) ([c90367b](https://github.com/andymai/gridfinity-layout-tool/commit/c90367b613514f8b4adebed210726cbe70c7243f))
+* **review:** permit both forms of create in the greptile store rule ([#6767](https://github.com/andymai/gridfinity-layout-tool/issues/6767)) ([33c99fc](https://github.com/andymai/gridfinity-layout-tool/commit/33c99fc74a1b22e734064b880d991e81474a5cb0))
+* **review:** write the greptile config in the format that greptile reads ([#6752](https://github.com/andymai/gridfinity-layout-tool/issues/6752)) ([0cc0011](https://github.com/andymai/gridfinity-layout-tool/commit/0cc001152bfeec8d37172d09b6f9a4e6618d6717))
+
 ## [4.606.3](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.606.2...gridfinity-layout-tool-v4.606.3) (2026-12-27)
 
 
