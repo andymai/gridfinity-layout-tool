@@ -1,10 +1,9 @@
 /**
  * File import for the pen editor: SVG or DXF measured in CAD → a sketch.
  *
- * The parsers load through a dynamic `import()` rather than a static one.
- * `DrawerShapeSection` is pulled in eagerly by both the sidebar and the mobile
- * settings sheet, so a static import would put an SVG path parser and a DXF
- * reader in the eager bundle for every visitor who never imports a file.
+ * The parsers load through a dynamic `import()` rather than a static one, which
+ * would put an SVG path parser and a DXF reader in the file that every drawer
+ * shape dialog loads.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
