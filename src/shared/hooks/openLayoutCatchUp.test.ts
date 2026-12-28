@@ -26,6 +26,7 @@ import {
   restoreSnapshot,
   saveLayoutAsync,
   saveLayoutWithMetadata,
+  saveLibraryOverStored,
   switchActiveLayout,
 } from '@/core/storage';
 import type * as Storage from '@/core/storage';
@@ -41,6 +42,7 @@ import {
   resolveLayoutConflict,
   saveAfterCatchUp,
 } from '@/shared/hooks/openLayoutCatchUp';
+import { renameLibraryLayout } from './renameLayout';
 import { useCrossTabSync } from './useCrossTabSync';
 import { layoutCommands } from '@/test/layoutCommands';
 
@@ -323,6 +325,39 @@ describe('catching up to another tab that saved the open layout', () => {
       expect(useLayoutStore.getState().layout.name).toBe('Mine');
 
       useHistoryStore.getState().undo();
+      expect(useLayoutStore.getState().layout.name).toBe('Renamed');
+    });
+
+    async function otherTabMovesEntry(): Promise<void> {
+      const stored = await loadLibraryAsync();
+      if (!stored) throw new Error('no library in storage');
+      const moved = stored.entries.map((e) => ({ ...e, modifiedAt: e.modifiedAt + 1 }));
+      expectOk(await saveLibraryOverStored(stored, (now) => ({ ...now, entries: moved })));
+    }
+
+    it('keeps the undo of its own rename when the other tab moves the layout', async () => {
+      const tab = await openStored((layout) => ({ ...layout, name: 'Old' }));
+      expectOk(await renameLibraryLayout(tab.id, 'Renamed', layoutCommands));
+      useHistoryStore.getState().undo();
+      expect(useLayoutStore.getState().layout.name).toBe('Old');
+      await otherTabMovesEntry();
+
+      expect(await queueCatchUp()).toBe('adopted');
+      expect(useLayoutStore.getState().layout.name).toBe('Old');
+
+      addCategory('Screws');
+      expectOk(await saveOpenLayout());
+      expect((await loadLayoutAsync(tab.id))?.name).toBe('Old');
+    });
+
+    it('keeps the new name when the other tab moves the layout before it writes the document', async () => {
+      const tab = await openStored();
+      await otherTabRenames(tab, 'Renamed');
+      await queueCatchUp();
+      addCategory('Screws');
+      await otherTabMovesEntry();
+
+      expect(await queueCatchUp()).toBe('adopted');
       expect(useLayoutStore.getState().layout.name).toBe('Renamed');
     });
 

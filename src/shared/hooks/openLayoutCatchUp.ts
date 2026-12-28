@@ -155,9 +155,11 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
     return 'current';
   }
 
-  const saved = document && withListedName(document, theirs);
-  const isListRename = saved !== document;
   const base = storedCopyOf(id) ?? (document && sameLayout(open, document) ? open : undefined);
+  // This tab named the entry itself, and an undo can have taken that name back since.
+  const isOwnName = own.name === theirs.name && base !== undefined && base.name !== theirs.name;
+  const saved = document && (isOwnName ? document : withListedName(document, theirs));
+  const isListRename = saved !== document;
   if (saved && sameLayout(open, saved)) {
     if (!isListRename) noteStoredCopy(id, open);
     takeLibrary(stored, { mine });
