@@ -31,7 +31,7 @@ import {
 import type { DisposalScope, Edge, Shape3D, ValidSolid } from 'brepjs';
 import type { AssemblyPartNode, AssemblyStructure } from '@/shared/types/assembly';
 import type { ItemEnvelope } from '@/shared/types/item';
-import { assemblyDescriptor } from '@/shared/items/assembly/descriptor';
+import { assemblyFileName } from '@/shared/items/exportFileNames';
 import { resolvePlacedParts, type PlacedPart } from '@/shared/types/assemblyPlacement';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
 import type { ExportFormat, MeshData } from '../../bridge/types';
@@ -360,7 +360,7 @@ export async function exportAssembly(
   angularTolerance = EXPORT_ANGULAR_TOLERANCE_RAD
 ): Promise<AssemblyExportResult> {
   const solid = buildAssemblySolid(structure, envelope, true);
-  const name = assemblyDescriptor.exportFileName(envelope, structure);
+  const name = assemblyFileName(envelope);
   try {
     if (format === 'step') {
       const blob = unwrapExportBlob(exportSTEP(solid), 'STEP');

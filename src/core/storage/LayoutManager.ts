@@ -28,7 +28,7 @@ import { CONSTRAINTS } from '@/core/constants';
 import { computePreview } from './preview';
 import { layoutId } from '@/core/types';
 import { stampAfter } from '@/shared/utils/editStamp';
-import type { Layout, LayoutEntry, LayoutLibrary, LayoutPreview } from '@/core/types';
+import type { Layout, LayoutEntry, LayoutFolder, LayoutLibrary, LayoutPreview } from '@/core/types';
 import type { Err, Result, StorageError, LayoutLibraryLimitError } from '@/core/result';
 import {
   ok,
@@ -144,6 +144,24 @@ interface SavedEntry {
   readonly folderFrom: 'stored' | 'library';
 }
 
+/** Storage never had the folders of `own` when it holds a list that another tab started. */
+function withOwnFolders(
+  stored: readonly LayoutFolder[] = [],
+  own: readonly LayoutFolder[] = []
+): LayoutFolder[] {
+  const known = new Set(stored.map(({ id }) => id));
+  return [...stored, ...own.filter(({ id }) => !known.has(id))];
+}
+
+/**
+ * What the store takes after a write of `library`. Sync sends no delete when the
+ * store goes to another list, and this write can hold a delete by a person. The
+ * catch-up that the write starts brings the stored list.
+ */
+function inListOf(library: LayoutLibrary, written: LayoutLibrary): LayoutLibrary {
+  return { ...written, listId: library.listId };
+}
+
 /**
  * `library` with the entries of the other layouts brought up to `stored`: an
  * entry that another tab saved later stays as stored, and an entry that only
@@ -178,11 +196,16 @@ function withStoredEntries(
   });
   const known = new Set(library.entries.map((entry) => entry.id));
   const onlyStored = stored.entries.filter((entry) => !known.has(entry.id));
-  const { folders: _older, ...rest } = library;
+  const { folders: ownFolders, ...rest } = library;
+  const folders =
+    stored.listId === library.listId ? stored.folders : withOwnFolders(stored.folders, ownFolders);
   return {
     ...rest,
+    // A third tab that still holds the list of `library` would take each item
+    // that `library` lacks for a deleted one.
+    listId: stored.listId ?? library.listId,
     entries: [...entries, ...onlyStored],
-    ...(stored.folders ? { folders: stored.folders } : {}),
+    ...(folders ? { folders } : {}),
   };
 }
 
@@ -220,7 +243,7 @@ export async function changeStoredLibrary<E>(
   if (!written.value) return run.refused ?? err(storageUnavailable('indexedDB'));
   releaseShares(used);
   notifyLibraryChanged();
-  return ok(written.value);
+  return ok(inListOf(library, written.value));
 }
 
 /**
@@ -250,7 +273,7 @@ async function saveLayoutAndLibrary(
   if (!written.value) return err(storageNewerCopy(key));
   releaseShares(used);
   notifyLibraryChanged();
-  return ok(written.value);
+  return ok(inListOf(library, written.value));
 }
 
 /**

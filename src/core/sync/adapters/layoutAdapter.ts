@@ -310,11 +310,15 @@ export const layoutAdapter: LayoutAdapter = {
 
   subscribe(listener: AdapterChangeListener): () => void {
     let prev = snapshot(useLibraryStore.getState().library);
-    return useLibraryStore.subscribe((state) => {
+    return useLibraryStore.subscribe((state, previous) => {
       const next = snapshot(state.library);
+      const isNewList = previous.library.listId !== state.library.listId;
       for (const change of diffSnapshots(prev, next)) {
         if (suppressed.has(change.id) || isStoredSave(change)) continue;
-        if (change.kind === 'delete' && isUnmadeDelete(change.id, prev.get(change.id)?.modifiedAt))
+        if (
+          change.kind === 'delete' &&
+          (isNewList || isUnmadeDelete(change.id, prev.get(change.id)?.modifiedAt))
+        )
           continue;
         listener(change);
       }

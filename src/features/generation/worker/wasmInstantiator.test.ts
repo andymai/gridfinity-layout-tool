@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { DRAFT_MIN_CIRCULAR_ANGLE_DEG } from '@/shared/constants/tessellation';
@@ -429,5 +431,35 @@ describe('wasmInstantiator', () => {
       mockLastPanicMessage.mockReturnValue('capacity overflow');
       expect(getLastBrepkitPanic()).toBe('capacity overflow');
     });
+  });
+});
+
+const DYNAMIC_BREPJS_IMPORT = /import\(\s*['"]brepjs['"]\s*\)/;
+
+function shippedSourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      return name === '__kernel-tests__' || path === join('src', 'test')
+        ? []
+        : shippedSourceFiles(path);
+    }
+    return /\.tsx?$/.test(name) && !/\.(test|testUtils|visual)\.tsx?$/.test(name) ? [path] : [];
+  });
+}
+
+describe('brepjs import shape', () => {
+  it('has no dynamic brepjs import in shipped code', () => {
+    const offenders = shippedSourceFiles('src').filter((path) =>
+      DYNAMIC_BREPJS_IMPORT.test(readFileSync(path, 'utf8'))
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it('recognises a dynamic brepjs import', () => {
+    expect(DYNAMIC_BREPJS_IMPORT.test("await import('brepjs')")).toBe(true);
+    expect(DYNAMIC_BREPJS_IMPORT.test('import("brepjs")')).toBe(true);
+    expect(DYNAMIC_BREPJS_IMPORT.test("import('brepjs-extra')")).toBe(false);
+    expect(DYNAMIC_BREPJS_IMPORT.test("import { box } from 'brepjs';")).toBe(false);
   });
 });
