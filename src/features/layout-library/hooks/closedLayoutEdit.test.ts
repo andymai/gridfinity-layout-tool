@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createDefaultLayout, SHARED_PREVIEW_ID } from '@/core/constants';
-import { createLayoutEntry, loadLayoutAsync } from '@/core/storage';
+import { createLayoutEntry, loadLayoutAsync, loadSnapshots, restoreSnapshot } from '@/core/storage';
 import * as indexedDb from '@/core/storage/backends/indexedDB';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { layoutId as toLayoutId } from '@/core/types';
@@ -96,5 +96,104 @@ describe('an edit of a layout that closes', () => {
     });
     expect((await loadLayoutAsync(open))?.name).toBe('Edited here');
     expect((await loadLayoutAsync(other))?.name).toBe('Desk edited');
+  });
+
+  it('is stored after storage refused it several times', async () => {
+    renderHook(() => useAutoSave());
+    act(() => layoutCommands.setName('Edited here'));
+    vi.spyOn(indexedDb, 'saveLayoutAndIndex')
+      .mockRejectedValueOnce(new DOMException('full', 'QuotaExceededError'))
+      .mockRejectedValueOnce(new DOMException('full', 'QuotaExceededError'))
+      .mockRejectedValueOnce(new DOMException('full', 'QuotaExceededError'));
+    await act(async () => {
+      await saveEdits();
+    });
+    act(openPreview);
+    for (let tries = 0; tries < 3; tries += 1) {
+      await act(async () => {
+        await saveEdits();
+      });
+    }
+    expect((await loadLayoutAsync(open))?.name).toBe('Edited here');
+  });
+
+  it('stores the last edit made before the layout closed', async () => {
+    renderHook(() => useAutoSave());
+    act(() => layoutCommands.setName('First edit'));
+    vi.spyOn(indexedDb, 'saveLayoutAndIndex').mockRejectedValueOnce(
+      new DOMException('full', 'QuotaExceededError')
+    );
+    await act(async () => {
+      await saveEdits();
+    });
+    act(() => layoutCommands.setName('Last edit'));
+    act(openPreview);
+    await act(async () => {
+      await saveEdits();
+    });
+    expect((await loadLayoutAsync(open))?.name).toBe('Last edit');
+  });
+
+  it('stores the edit of each closed layout while storage refuses the first one', async () => {
+    renderHook(() => useAutoSave());
+    act(() => layoutCommands.setName('Edited here'));
+    const refuse = vi
+      .spyOn(indexedDb, 'saveLayoutAndIndex')
+      .mockRejectedValue(new DOMException('full', 'QuotaExceededError'));
+    await act(async () => {
+      await saveEdits();
+    });
+    const desk = await loadLayoutAsync(other);
+    if (!desk) throw new Error('not stored');
+    act(() => useLayoutStore.getState().importLayout(desk, other, 'init'));
+    act(() => layoutCommands.setName('Desk edited'));
+    await act(async () => {
+      await saveEdits();
+    });
+    act(openPreview);
+    refuse.mockRestore();
+    await act(async () => {
+      await saveEdits();
+    });
+    expect((await loadLayoutAsync(open))?.name).toBe('Edited here');
+    expect((await loadLayoutAsync(other))?.name).toBe('Desk edited');
+  });
+
+  it('keeps the edit in the version history when the layout opens again before a save lands', async () => {
+    renderHook(() => useAutoSave());
+    act(() => layoutCommands.setName('Edited here'));
+    vi.spyOn(indexedDb, 'saveLayoutAndIndex').mockRejectedValueOnce(
+      new DOMException('full', 'QuotaExceededError')
+    );
+    await act(async () => {
+      await saveEdits();
+    });
+    act(openPreview);
+    const stored = await loadLayoutAsync(open);
+    if (!stored) throw new Error('not stored');
+    act(() => useLayoutStore.getState().importLayout(stored, open, 'init'));
+    await act(async () => {
+      await saveEdits();
+    });
+    const snapshots = await loadSnapshots(open);
+    const names = await Promise.all(
+      snapshots.map(async (snapshot) => (await restoreSnapshot(snapshot.id))?.name)
+    );
+    expect(names).toContain('Edited here');
+  });
+
+  it('blocks a reload while the edit of a closed layout is not stored', async () => {
+    renderHook(() => useAutoSave());
+    act(() => layoutCommands.setName('Edited here'));
+    vi.spyOn(indexedDb, 'saveLayoutAndIndex').mockRejectedValueOnce(
+      new DOMException('full', 'QuotaExceededError')
+    );
+    await act(async () => {
+      await saveEdits();
+    });
+    act(openPreview);
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
   });
 });
