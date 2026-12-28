@@ -350,14 +350,14 @@ describe('a long chat of compact turns', () => {
       'app'
     );
     // The system prompt and the tools are the same in both, and grow with each tool.
-    const tools0 = requestTokens(corpus, tools, []);
+    const tools0 = requestTokens(corpus, 'app', tools, []);
     const contexts = fullMessages.filter((message) => (message.role as string) === 'system');
     expect(rebuilt.filter((message) => (message.role as string) === 'system')).toEqual(contexts);
-    const fixed = requestTokens(corpus, tools, contexts);
+    const fixed = requestTokens(corpus, 'app', tools, contexts);
     expect(contexts).toHaveLength(turns.length);
     expect(fixed).toBeGreaterThan(tools0);
-    expect(requestTokens(corpus, tools, rebuilt) - fixed).toBeLessThan(
-      (requestTokens(corpus, tools, fullMessages) - fixed) * 0.7
+    expect(requestTokens(corpus, 'app', tools, rebuilt) - fixed).toBeLessThan(
+      (requestTokens(corpus, 'app', tools, fullMessages) - fixed) * 0.7
     );
   });
 

@@ -679,6 +679,7 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
           client,
           sizeBudget: SIZE_BUDGET_TOKENS,
           corpus,
+          door,
           tools: toolDefinitions(corpus, true, door),
           messages,
           locale,

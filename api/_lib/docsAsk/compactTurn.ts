@@ -75,6 +75,7 @@ export async function handleCompact(
     client: new Anthropic(),
     key,
     door: origin.door,
+    to: door,
     sessionId,
     corpus: source.corpus,
     run,
