@@ -97,11 +97,16 @@ function withCompleteCut(raw: Part): Part {
   return box;
 }
 
-/** The ids are the same in each read of a design, so two reads of a stored design are equal. */
+/**
+ * The ids are the same in each read of a design, so two reads of a stored design are equal.
+ * A shape with the name of a group as its id gets the color of that group.
+ */
 function withCompleteShapes(raw: Part): Part {
   const lid = isRecord(raw.lid) ? raw.lid : {};
   const all = [raw.cutouts, raw.raisedShapes, raw.inserts, lid.cutouts].flat();
-  const taken = new Set(all.map((one) => (isRecord(one) ? one.id : undefined)));
+  const taken = new Set(
+    all.flatMap((one) => (isRecord(one) ? [one.id, one.groupId, one.parentGroups].flat() : []))
+  );
   let last = 0;
   const newId = (): string => {
     do last += 1;

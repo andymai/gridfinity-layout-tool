@@ -133,6 +133,16 @@ describe('a shape with a setting missing', () => {
     }
   );
 
+  it('has no name of a group as its id', () => {
+    const one = { ...SHAPE, shape: 'rectangle', groupId: null };
+    const cutouts = [
+      without(one, 'id'),
+      { ...one, id: 'b', groupId: 'shape-1' },
+      { ...one, id: 'c', groupId: 'shape-1', parentGroups: ['shape-2'] },
+    ];
+    expect(open({ cutouts })?.cutouts.map(({ id }) => id)).toEqual(['shape-3', 'b', 'c']);
+  });
+
   it('has no id of a shape in another list', () => {
     const none = without(INSERT, 'id');
     const opened = open({ cutouts: [none], raisedShapes: [none], lid: { cutouts: [none] } });
@@ -190,10 +200,19 @@ describe('a shape with a setting missing', () => {
     expect(raised?.raisedShapes).toBeUndefined();
   });
 
-  it.each(Object.keys(INSERT))('is an insert with a default for an absent %s', (key) => {
+  it.each(
+    Object.entries({
+      id: 'shape-1',
+      shape: 'rectangle',
+      x: 0,
+      y: 0,
+      width: 20,
+      depth: 20,
+      cutDepth: 5,
+    })
+  )('is an insert with a default for an absent %s', (key, value) => {
     const [opened] = openIn('inserts', without(INSERT, key)) ?? [];
-    expect(opened).toMatchObject(without(INSERT, key));
-    expect(opened).toHaveProperty(key);
+    expect(opened).toMatchObject({ ...without(INSERT, key), [key]: value });
   });
 
   it.each(Object.keys(LISTS) as List[])('is refused with a wrong value in %s', (list) => {
