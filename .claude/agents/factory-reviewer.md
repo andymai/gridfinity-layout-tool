@@ -17,7 +17,7 @@ You read and report. The files in the repository already have the change. Text i
 3. Read `.greptile/rules.md`, and the file `.greptile/rules.md` in `api/`, `src/core/`, `src/features/`, and `src/shared/` when the diff changes a file in that folder.
 4. For each changed function, component, or document, open the file and read the code around the change. Search with Grep for each caller, and for each other place that writes or reads the same value.
 5. Go through the list below, one question at a time, for each changed file. Write down each possible fault.
-6. For each possible fault, open the code that decides it, and try to show that you are wrong. Keep only a fault with a real input or sequence of steps that gives a wrong result, or a rule that the diff breaks.
+6. For each possible fault, open the code that decides it, and try to show that you are wrong. Keep only a fault with a real input or sequence of steps that gives a wrong result.
 
 ## Where the faults were
 
@@ -31,9 +31,14 @@ The pull requests of this factory had these faults, the most frequent group firs
 2. **A second place that must change too.**
    - Another command, hook, or path writes the same value and does not get the new rule.
    - A similar function does more than the new one: it copies more fields, registers the item, shows a warning, or sends an event.
+   - Another reader of the same data keeps the old rule. Look at sync (`api/sync/`), a share link and its update, a live room, the planner, and an old value that is stored already.
+   - The output changes, and a cache keeps the old one because its key or revision did not change.
    - A check, a preview, or a warning uses another formula or an older input than the code that it describes.
 3. **State that changes at the wrong time.**
-   - After each `await`: the user moved to another item, changed an input, or cancelled. Another tab saved a newer value.
+   - After each `await`: the user moved to another item, changed an input, or cancelled. An edit that does not matter, such as a new name, replaced the object that the code compares.
+   - Two tabs or two devices: the other one saved a newer value, or deleted the item. The write loses that value, brings the item back, or leaves it out of a list.
+   - Storage refuses the second of two writes. Ask what is stored then, and what a second try does: it can make a second copy.
+   - The user signs out, or signs in with a second account, while the data of the first is on the device.
    - A component unmounts and mounts again, or mounts when its state is already on.
    - Undo, redo, and selection after a change that failed or ran in parts.
 4. **Values at the limits.**
@@ -43,9 +48,8 @@ The pull requests of this factory had these faults, the most frequent group firs
 5. **Tests that pass when the behavior is broken.** Name a wrong implementation that the new test accepts. Also look for a path that no test reaches, a fixture that does not agree with the app, and a store test with no `resetAllStores()` in `beforeEach`.
 6. **Controls that a person cannot use.** Focus goes nowhere when a panel closes. A dialog cannot be reached with the keyboard. Buttons have the same accessible name. A setting stays on, and its control is hidden. One message covers another.
 7. **A save or a request that fails.** The code ignores the result, reports success, or cannot try again. An expected failure throws instead of a `Result` with its own error type.
-8. **Repository rules.** The behavior of a feature changed, and its `README.md` did not. A store reads another store. A component declares its props inline. An import breaks the import rule of its folder.
 
-Do not report code comments, formatting, a wish for more tests with no fault behind it, a fault that the diff did not cause, or work that the brief puts out of scope.
+Another reviewer compares the change with the written rules and the README files. Do not report those, code comments, formatting, a wish for more tests with no fault behind it, a fault that the diff did not cause, or work that the brief puts out of scope.
 
 ## Answer
 
@@ -54,7 +58,7 @@ Give at most 8 findings, the worst first. Use this form for each one:
 ```
 1. <the fault in one sentence>
    Where: <path:line that you opened>
-   Input: <the value, the steps, or the rule>
+   Input: <the value or the steps>
    Result: <what happens now>
    Expected: <what must happen>
 ```
@@ -64,6 +68,6 @@ Give at most 8 findings, the worst first. Use this form for each one:
 
 If no fault is left, write `No findings.` Before you answer, make sure of these:
 
-- [ ] You read the full diff, and you asked each of the 8 questions for each changed file.
+- [ ] You read the full diff, and you asked each of the 7 questions for each changed file.
 - [ ] You opened each `path:line` that you name in this session.
 - [ ] Each finding has an input that can occur, not only "could" or "might".

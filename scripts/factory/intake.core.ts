@@ -47,6 +47,21 @@ export function errorFingerprint(author: string, body: string): string | null {
   return link === undefined ? null : decodeURIComponent(link);
 }
 
+// The stack block that PostHog puts directly before its link. An equal block in
+// the exception text does not count, for the reason above.
+const STACK_BLOCK = /```\n((?: {2}File .+\n)+)```\n\n$/;
+
+/**
+ * The title and each code line of an error report. PostHog gives one error a new
+ * fingerprint for each browser. A title alone, such as "TypeError", has many causes.
+ */
+export function errorPlace(author: string, title: string, body: string): string | null {
+  if (normalizeLogin(author) !== ERROR_TRACKER) return null;
+  const stack = STACK_BLOCK.exec(body.slice(0, body.lastIndexOf('[View in PostHog](')))?.[1];
+  const lines = stack?.match(/^ {2}File "[^"\n]+", line: \d+/gm) ?? [];
+  return lines.length === 0 ? null : [title, ...lines].join('\n');
+}
+
 export type TriageKind = 'report' | 'error';
 
 export const triageKind = (issue: IssueSummary): TriageKind =>
@@ -63,7 +78,12 @@ export function duplicateOf(issue: IssueSummary, open: readonly IssueSummary[]):
   const first = Math.min(
     issue.number,
     ...open
-      .filter((o) => o.state === 'open' && o.errorFingerprint === issue.errorFingerprint)
+      .filter(
+        (o) =>
+          o.state === 'open' &&
+          (o.errorFingerprint === issue.errorFingerprint ||
+            (issue.errorPlace !== null && o.errorPlace === issue.errorPlace))
+      )
       .map((o) => o.number)
   );
   return first === issue.number ? null : first;

@@ -511,17 +511,37 @@ describe('the worker prompt', () => {
   });
 });
 
-describe('the review before the PR opens', () => {
+describe('the commands of the worker prompt', () => {
   const ROOT = join(import.meta.dirname, '../..');
-  const file = readFileSync(join(ROOT, '.claude/agents/factory-reviewer.md'), 'utf8');
+  const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
+  const prompt = read('.github/factory/worker-prompt.md');
+  const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+
+  it('are scripts that exist', () => {
+    const names = [...prompt.matchAll(/pnpm run ([a-z][\w:-]*)/g)].map(([, name]) => name ?? '');
+    expect(names).toEqual(expect.arrayContaining(['check:commit', 'build', 'size:check']));
+    expect(names.filter((name) => scripts[name] === undefined)).toEqual([]);
+  });
+
+  it('run each check of the pre-commit hook, because the worker has no hook', () => {
+    expect(scripts['check:commit']).toBe('LINT_STAGED_FLAGS=--no-stash sh -e .husky/pre-commit');
+    expect(read('.husky/pre-commit')).toMatch(/^pnpm exec lint-staged \$LINT_STAGED_FLAGS$/m);
+    expect(read('.husky/pre-commit')).toContain('pnpm run check:code-ratchet:staged');
+    expect(read('pnpm-workspace.yaml')).toMatch(/^ignoreScripts: true$/m);
+  });
+});
+
+describe.each(['factory-reviewer', 'factory-rule-reviewer'])('the review by %s', (name) => {
+  const ROOT = join(import.meta.dirname, '../..');
+  const file = readFileSync(join(ROOT, `.claude/agents/${name}.md`), 'utf8');
   const head = load(/^---\n([\s\S]*?)\n---\n/.exec(file)?.[1] ?? '') as Record<string, string>;
   const prompt = readFileSync(join(ROOT, '.github/factory/worker-prompt.md'), 'utf8');
 
-  it('is one call to the reviewer, in the foreground, with a fixed prompt', () => {
-    expect(head.name).toBe('factory-reviewer');
+  it('is one call in the foreground, beside the other one, with a fixed prompt', () => {
+    expect(head.name).toBe(name);
     expect(prompt.match(/Call the Agent tool/g)).toHaveLength(1);
     expect(prompt).toContain(
-      `Call the Agent tool one time, with subagent_type "${head.name}", run_in_background false, and exactly this prompt: "Review the change on this branch."`
+      'Call the Agent tool two times in one message, with subagent_type "factory-reviewer" and "factory-rule-reviewer". In each call, set run_in_background false, and use exactly this prompt: "Review the change on this branch."'
     );
   });
 
@@ -538,7 +558,10 @@ describe('the review before the PR opens', () => {
   it('stops a reviewer that never ends, and does not start it again', () => {
     expect(Number(head.maxTurns)).toBeGreaterThan(0);
     expect(prompt).toContain('do not continue one with SendMessage');
-    expect(prompt).toContain('stopped at its turn limit, go on without a review');
+    expect(prompt).toContain('stopped at its turn limit, go on without that review');
+    expect(prompt).toContain(
+      'In a fix round (the brief starts with "Fix round"), call only the "factory-rule-reviewer".'
+    );
   });
 });
 
@@ -555,6 +578,18 @@ describe("the agent's allow list", () => {
   it('holds only workspace edits and command prefixes', () => {
     expect(commands.length).toBeGreaterThan(0);
     expect(rules.filter((rule) => rule !== 'Edit(./**)' && !BASH_RULE.test(rule))).toEqual([]);
+  });
+
+  it('permits each command of the worker prompt, also after a pipe', () => {
+    const prompt = readFileSync(
+      join(import.meta.dirname, '../../.github/factory/worker-prompt.md'),
+      'utf8'
+    );
+    const parts = [...prompt.matchAll(/`((?:pnpm|git) [^`]+)`/g)].flatMap(([, command = '']) =>
+      command.split(/ \| (?=[a-z])/)
+    );
+    expect(parts).toContain("rg '^\\+\\s*(//|/\\*|\\*)'");
+    expect(parts.filter((part) => !commands.some((c) => part.startsWith(`${c} `)))).toEqual([]);
   });
 
   it('keeps git local', () => {

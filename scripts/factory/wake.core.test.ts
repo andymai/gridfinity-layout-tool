@@ -38,6 +38,7 @@ function issue(overrides: Partial<IssueSummary> = {}): IssueSummary {
     isPullRequest: false,
     intakeSource: null,
     errorFingerprint: null,
+    errorPlace: null,
     dependsOn: [],
     ...overrides,
   };
