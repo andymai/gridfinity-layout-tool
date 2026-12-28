@@ -433,7 +433,7 @@ describe('a database that cannot be deleted', () => {
 describe('clearStoredLayouts', () => {
   it('removes the notes about layouts and folders that went without a person', async () => {
     localStorage.setItem('gflt-unmade-deletes', '{"a":1}');
-    localStorage.setItem('gflt-started-list', 's');
+    localStorage.setItem('gflt-started-list', '1');
 
     await clearStoredLayouts();
 

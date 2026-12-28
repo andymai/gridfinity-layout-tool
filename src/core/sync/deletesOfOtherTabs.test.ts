@@ -255,6 +255,33 @@ describe('a tab that hears that another tab started a new list after the browser
     expect(await deletesIn(b)).toEqual([]);
   });
 
+  it('sends no delete when the starting layout left the new list before the tab read it', async () => {
+    const b = await openTab({ listens: true });
+    await (await b.indexedDb.openLayoutDatabase()).delete('library', 'index');
+    const a = await openTabAfterLoss();
+    const starting = a.store.useLibraryStore.getState().library.activeLayoutId;
+    expectOk(
+      await a.store.writeLibrary((library) =>
+        a.storage.createLayoutEntry(named('Shelf'), library, { activate: true })
+      )
+    );
+    expectOk(
+      await a.store.writeLibrary((library) => a.storage.deleteLayoutWithEntry(starting, library))
+    );
+    await settle();
+    expect((await queued(a)).filter((line) => line.startsWith('delete'))).toEqual([
+      `delete layouts/${starting}`,
+    ]);
+    await a.outbox.clearAll();
+
+    await readList(b);
+
+    expect(b.store.useLibraryStore.getState().library.entries.map(({ id }) => id)).not.toContain(
+      desk
+    );
+    expect(await deletesIn(b)).toEqual([]);
+  });
+
   it('gets the layouts and the folders back with the next pull', async () => {
     const b = await openTab({ listens: true });
     const saved = new Map<string, Layout>();

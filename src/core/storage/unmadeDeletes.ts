@@ -41,24 +41,25 @@ export function forgetUnmadeDelete(id: string, modifiedAt = -Infinity): void {
   write(kept);
 }
 
-export function noteStartedList(layoutId: string): void {
+export function noteStartedList(startedAt: number): void {
   try {
-    localStorage.setItem(STARTED_LIST_KEY, layoutId);
+    localStorage.setItem(STARTED_LIST_KEY, String(startedAt));
   } catch {
     return;
   }
 }
 
 export function startsNewList(before: LayoutLibrary, after: LayoutLibrary): boolean {
-  let started: string | null;
+  let startedAt: number;
   try {
-    started = localStorage.getItem(STARTED_LIST_KEY);
+    startedAt = Number(localStorage.getItem(STARTED_LIST_KEY) ?? NaN);
   } catch {
     return false;
   }
-  const lists = (library: LayoutLibrary): boolean =>
-    library.entries.some((entry) => entry.id === started);
-  return started !== null && !lists(before) && lists(after);
+  if (Number.isNaN(startedAt)) return false;
+  const listsOlder = (library: LayoutLibrary): boolean =>
+    library.entries.some((entry) => entry.createdAt < startedAt);
+  return listsOlder(before) && !listsOlder(after);
 }
 
 export function isUnmadeDelete(id: string, modifiedAt: number | undefined): boolean {

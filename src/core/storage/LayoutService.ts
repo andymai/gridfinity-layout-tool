@@ -504,7 +504,7 @@ async function storeStartingLibrary(
   library: LayoutLibrary
 ): Promise<LayoutLibrary> {
   const started = (): LayoutLibrary => {
-    noteStartedList(layoutId);
+    noteStartedList(Math.min(...library.entries.map((entry) => entry.createdAt)));
     return library;
   };
   const written = await tryCatchAsync(

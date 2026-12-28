@@ -61,27 +61,27 @@ describe('unmadeDeletes', () => {
     expect(isUnmadeDelete('item-500', 1)).toBe(true);
   });
 
-  it('names the change that first brings the started layout into a list', () => {
-    const listing = (...ids: string[]): LayoutLibrary => ({
+  it('names the change from a list with layouts older than the start to one without', () => {
+    const listing = (...times: number[]): LayoutLibrary => ({
       version: '1.0',
-      activeLayoutId: layoutId(ids[0] ?? ''),
+      activeLayoutId: layoutId(`at-${times[0] ?? 0}`),
       settings: {},
-      entries: ids.map((id) => ({
-        id: layoutId(id),
-        name: id,
-        createdAt: 1,
-        modifiedAt: 1,
+      entries: times.map((createdAt) => ({
+        id: layoutId(`at-${createdAt}`),
+        name: String(createdAt),
+        createdAt,
+        modifiedAt: createdAt,
         preview: computePreview(createDefaultLayout()),
       })),
     });
-    expect(startsNewList(listing('a', 'b'), listing('s'))).toBe(false);
+    expect(startsNewList(listing(1, 2), listing(10))).toBe(false);
 
-    noteStartedList('s');
+    noteStartedList(10);
 
-    expect(startsNewList(listing('a', 'b'), listing('s'))).toBe(true);
-    expect(startsNewList(listing('a', 'b'), listing('s', 'c'))).toBe(true);
-    expect(startsNewList(listing('s', 'c'), listing('s'))).toBe(false);
-    expect(startsNewList(listing('a', 'b'), listing('a'))).toBe(false);
+    expect(startsNewList(listing(1, 2), listing(10))).toBe(true);
+    expect(startsNewList(listing(1, 2), listing(11, 12))).toBe(true);
+    expect(startsNewList(listing(10, 11), listing(10))).toBe(false);
+    expect(startsNewList(listing(1, 2), listing(1, 10))).toBe(false);
   });
 
   it('names nothing when what is stored cannot be read', () => {
