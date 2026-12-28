@@ -585,4 +585,19 @@ describe('useLayoutExport', () => {
       expect.objectContaining({ message: expect.stringMatching(/has a fault.*: Box, Tray\. /) }),
     ]);
   });
+
+  it('tests a design that changed after the warning', async () => {
+    h.bridge.exportBin.mockResolvedValue({ data: boxStl({ open: true }), format: 'stl' });
+    const { result } = renderHook(() => useLayoutExport());
+    const download = (accept: boolean) =>
+      act(() => result.current.exportLayout('stl', 'z', CONFIG, accept));
+    expect(await download(false)).toBe('meshFault');
+
+    h.loadDesign.mockImplementation(async (id: string) =>
+      ok({ ...design(id, `New ${id}`).value, updatedAt: '2026-01-02T00:00:00Z' })
+    );
+    expect(await download(true)).toBe('meshFault');
+    expect(result.current.faultyDesigns).toBe('New d1, New d2');
+    expect(await download(true)).toBe('delivered');
+  });
 });

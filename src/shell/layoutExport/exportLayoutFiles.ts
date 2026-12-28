@@ -235,7 +235,10 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
       const params = withSocketNozzle(e.params, printSettings.nozzleSizeMm);
       try {
         const body = await exportUnlessCrashed(e, () => worker.exportBin(params, workerFormat));
-        if (body) bodies.set(e, body);
+        if (body) {
+          bodies.set(e, body);
+          testMesh(e, [body]);
+        }
       } catch (error) {
         // The export is lost, so the other workers take no more bins.
         queue.length = 0;
@@ -252,7 +255,6 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   for (const e of simple) {
     const body = bodies.get(e);
     if (!body) continue;
-    testMesh(e, [body]);
     if (projectMode) {
       projectParts.addObjects([
         buildSinglePiece3MFObject(body.data, body.faceGroups, e.params, baseNameOf(e.path), true),

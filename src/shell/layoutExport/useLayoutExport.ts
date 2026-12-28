@@ -8,7 +8,7 @@
  * import.
  */
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import { useToastStore } from '@/core/store/toast';
@@ -78,6 +78,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
   const [exportProgress, setExportProgress] = useState<Progress>(null);
   const currentLayout = useLayoutStore((s) => s.layout);
   const [fault, setFault] = useState<{ layout: Layout; names: string } | null>(null);
+  const testedDesigns = useRef('');
 
   const exportLayout = useCallback(
     async (
@@ -128,6 +129,10 @@ export function useLayoutExport(): UseLayoutExportReturn {
           const res = await loadDesign(id);
           loaded.push({ id, design: isOk(res) ? res.value : null });
         }
+        // Another tab can save a design after the warning, and nobody accepted that one.
+        const designs = loaded.map(({ id, design }) => `${id} ${design?.updatedAt}`).join();
+        const accepted = acceptFaults && designs === testedDesigns.current;
+        testedDesigns.current = designs;
 
         const result = await exportLayoutFiles({
           layout,
@@ -140,7 +145,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
           format,
           zipBaseName,
           fileNameConfig,
-          stopAtFault: !acceptFaults,
+          stopAtFault: !accepted,
           bridge,
           pool,
           resolveMeshAsset,
