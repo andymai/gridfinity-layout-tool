@@ -159,10 +159,10 @@ export function updatePersonProperties(): void {
     // The last payload lives in the persisted analytics record: held in module
     // memory it resets on every page load, and each load would send it again.
     const serialized = JSON.stringify(setProps);
-    const known = waitingProperties.set?.serialized ?? data.lastSetPayload;
+    const waited = waitingProperties.set !== null;
     waitingProperties.set =
       serialized === data.lastSetPayload ? null : { serialized, props: setProps };
-    if (serialized !== known) {
+    if (waited || waitingProperties.set) {
       // Flag requests send this browser's own copy, which outranks the stored person.
       getPosthogInstance()?.setPersonPropertiesForFlags(setProps, false);
     }

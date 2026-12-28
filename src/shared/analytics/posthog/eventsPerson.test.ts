@@ -2,11 +2,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnalyticsData } from './identity';
 
-const analytics = vi.hoisted(() => ({ active: true }));
+const analytics = vi.hoisted(() => ({ active: true, started: true }));
 const setPersonPropertiesForFlags = vi.hoisted(() => vi.fn());
 
 vi.mock('./init', () => ({
-  getPosthogInstance: () => ({ setPersonPropertiesForFlags }),
+  getPosthogInstance: () => (analytics.started ? { setPersonPropertiesForFlags } : null),
   isAnalyticsActive: () => analytics.active,
 }));
 
@@ -60,6 +60,7 @@ beforeEach(() => {
   // Takes what an earlier test left waiting.
   send();
   analytics.active = true;
+  analytics.started = true;
   setPersonPropertiesForFlags.mockClear();
   record = {
     userId: 'u1',
@@ -142,13 +143,15 @@ describe('person properties on outgoing events', () => {
 
   it('reach the flag requests of this browser when they change', () => {
     updatePersonProperties();
-    send();
-    updatePersonProperties();
-
     expect(setPersonPropertiesForFlags).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ designs_created: 0 }),
       false
     );
+
+    send();
+    setPersonPropertiesForFlags.mockClear();
+    updatePersonProperties();
+    expect(setPersonPropertiesForFlags).not.toHaveBeenCalled();
   });
 
   it('leave the newer values that another tab sent', () => {
@@ -164,6 +167,18 @@ describe('person properties on outgoing events', () => {
     };
 
     expect(send('$pageleave')).not.toHaveProperty('$set');
+  });
+
+  it('reach the flag requests when they changed before PostHog started', () => {
+    analytics.started = false;
+    updatePersonProperties();
+    analytics.started = true;
+    updatePersonProperties();
+
+    expect(setPersonPropertiesForFlags).toHaveBeenLastCalledWith(
+      expect.objectContaining({ designs_created: 0 }),
+      false
+    );
   });
 
   it('go back in the flag requests when a value goes back', () => {
