@@ -1,17 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { createDefaultLayout } from '@/core/constants';
+import { createDefaultLayout, SHARED_PREVIEW_ID } from '@/core/constants';
 import {
   createLayoutEntry,
   deleteLayoutWithEntry,
   loadLayoutAsync,
   loadLibraryAsync,
   loadSnapshots,
+  renameLayoutEntry,
   restoreSnapshot,
   saveLayoutWithMetadata,
 } from '@/core/storage';
 import * as indexedDb from '@/core/storage/backends/indexedDB';
-import { useLayoutStore, useLibraryStore, useToastStore } from '@/core/store';
+import {
+  noteStoredCopy,
+  queueLibraryWrite,
+  useLayoutStore,
+  useLibraryStore,
+  useToastStore,
+} from '@/core/store';
+import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { useAutoSave } from '@/shared/hooks/useAutoSave';
@@ -23,6 +31,21 @@ import { expectOk, resetAllStores } from '@/test/testUtils';
 import { useLayoutRouting } from '@/features/layout-library/hooks/useLayoutRouting';
 
 const named = (name: string): Layout => ({ ...createDefaultLayout(), name });
+
+const press = (id: LayoutId): void => {
+  window.history.replaceState({ layoutId: id }, '', `/l/${id}/pressed`);
+  window.dispatchEvent(new PopStateEvent('popstate', { state: { layoutId: id } }));
+};
+
+/** Runs `other` once, just before the next save of a layout reaches storage. */
+function beforeNextSave(other: () => Promise<void> | void): void {
+  const save = indexedDb.saveLayoutAndIndex;
+  const spy = vi.spyOn(indexedDb, 'saveLayoutAndIndex');
+  spy.mockImplementationOnce(async (...args) => {
+    await other();
+    return save(...args);
+  });
+}
 
 async function keptNames(id: LayoutId): Promise<(string | undefined)[]> {
   const snapshots = await loadSnapshots(id);
@@ -56,6 +79,7 @@ describe('an edit of a layout that closes', () => {
     const stored = await loadLayoutAsync(open);
     if (!stored) throw new Error('not stored');
     useLayoutStore.getState().importLayout(stored, open, 'init');
+    noteStoredCopy(open, useLayoutStore.getState().layout);
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -85,6 +109,20 @@ describe('an edit of a layout that closes', () => {
     });
     await vi.waitFor(async () => expect(await keptNames(open)).toContain('Edited here'));
     expect((await loadLayoutAsync(open))?.name).toBe('Other tab');
+  });
+
+  it('is stored when another tab renamed the layout just before the press', async () => {
+    renderHook(() => useCrossTabSync());
+    renderHook(() => useLayoutRouting());
+    act(() => layoutCommands.setName('Edited here'));
+    const stored = await loadLibraryAsync();
+    if (!stored) throw new Error('not stored');
+    expectOk(await renameLayoutEntry(open, 'Other name', stored));
+    await act(async () => {
+      press(other);
+      await vi.waitFor(() => expect(useLayoutStore.getState().activeLayoutId).toBe(other));
+    });
+    expect((await loadLayoutAsync(open))?.name).toBe('Edited here');
   });
 
   it('opens the other layout when another tab deleted the edited layout', async () => {
@@ -126,5 +164,53 @@ describe('an edit of a layout that closes', () => {
       '',
       expect.stringContaining(open)
     );
+  });
+
+  it('shows the copy of another tab when that tab saves the other layout during the switch', async () => {
+    renderHook(() => useCrossTabSync());
+    renderHook(() => useLayoutRouting());
+    act(() => layoutCommands.setName('Edited here'));
+    beforeNextSave(async () => {
+      const stored = await loadLibraryAsync();
+      if (!stored) throw new Error('not stored');
+      expectOk(await saveLayoutWithMetadata(other, named('Other tab'), stored));
+    });
+    await act(async () => {
+      press(other);
+      await vi.waitFor(() => expect(useLayoutStore.getState().activeLayoutId).toBe(other));
+      await queueCatchUp();
+    });
+    expect(useLayoutStore.getState().layout.name).toBe('Other tab');
+  });
+
+  it('stays on the layout that the last press asks for', async () => {
+    renderHook(() => useLayoutRouting());
+    act(() => layoutCommands.setName('Edited here'));
+    beforeNextSave(() => press(open));
+    await act(async () => {
+      press(other);
+      await queueLibraryWrite(() => undefined);
+    });
+    expect(useLayoutStore.getState().activeLayoutId).toBe(open);
+    expect(window.location.pathname).toContain(open);
+    expect((await loadLayoutAsync(open))?.name).toBe('Edited here');
+    expect(useToastStore.getState().toasts).toEqual([]);
+  });
+
+  it('closes a shared layout that opened while the press waited', async () => {
+    renderHook(() => useLayoutRouting());
+    await act(async () => {
+      const shared = queueLibraryWrite(async () => {
+        await loadLibraryAsync();
+        useLayoutStore.getState().importLayout(named('Shared'), SHARED_PREVIEW_ID, 'init');
+        useSharedPreviewStore
+          .getState()
+          .setSharedLayoutPreview(named('Shared'), 'Shared', undefined, 'AbCdEf123456', 'view');
+      });
+      press(other);
+      await shared;
+      await vi.waitFor(() => expect(useLayoutStore.getState().activeLayoutId).toBe(other));
+    });
+    expect(useSharedPreviewStore.getState().sharedPreview).toBeNull();
   });
 });

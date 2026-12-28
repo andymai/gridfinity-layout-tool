@@ -14,7 +14,8 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { fetchShare } from '@/core/api/share';
 import { computePreview } from '@/core/storage';
 import { isErr, isOk, getUserMessage } from '@/core/result';
-import { leaveOpenLayout } from '@/core/store/openLayoutSaves';
+import { queueLibraryWrite } from '@/core/store/libraryWrites';
+import { leaveAfterCatchUp } from '@/shared/hooks/openLayoutCatchUp';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { leavingPreview, previewEdited } from '@/shared/utils/previewEdits';
 import { useTranslation } from '@/i18n';
@@ -134,7 +135,7 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
           if (!mountedRef.current) return false;
         }
         let shown = false;
-        const left = await leaveOpenLayout(() => {
+        const show = (): void => {
           if (previewEdited()) return;
           updateSharedWithMe(entry.id, {
             name: layout.name,
@@ -159,7 +160,8 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
             designIds
           );
           shown = true;
-        });
+        };
+        const left = await queueLibraryWrite((library) => leaveAfterCatchUp(library, show));
         if (isErr(left)) {
           addToast(t('share.toast.openFailed', { message: getUserMessage(left.error) }), 'error');
         }

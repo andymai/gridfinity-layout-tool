@@ -1,6 +1,7 @@
 import {
   followsRoom,
   isStoredCopy,
+  leaveWithinWrite,
   noteReloadedCopy,
   noteStoredCopy,
   queueLibraryWrite,
@@ -168,6 +169,38 @@ export async function saveAfterCatchUp<T>(
   if (isOk(first) || first.error.code !== 'STORAGE_NEWER_COPY') return first;
   const caught = await catchUpOpenLayout(await loadLibraryAsync());
   return caught === 'conflict' ? first : save();
+}
+
+const hasNothingToSave = (library: LayoutLibrary): boolean => {
+  const { activeLayoutId } = useLayoutStore.getState();
+  return (
+    useLayoutConflictStore.getState().layoutId === activeLayoutId ||
+    !entryOf(library, activeLayoutId ?? '')
+  );
+};
+
+/**
+ * `leaveWithinWrite` for a switch that nothing but a failed save may stop. The
+ * edits of an open conflict stay out of the save, because `useCrossTabSync` keeps
+ * them in a snapshot. So does a layout that another tab deleted.
+ */
+export async function leaveAfterCatchUp(
+  library: LayoutLibrary,
+  leave: () => void
+): Promise<Result<Unit, StorageError>> {
+  if (hasNothingToSave(library)) {
+    leave();
+    return OK;
+  }
+  const left = await leaveWithinWrite(library, leave);
+  if (isOk(left) || left.error.code !== 'STORAGE_NEWER_COPY') return left;
+  await catchUpOpenLayout(await loadLibraryAsync());
+  const caughtUp = useLibraryStore.getState().library;
+  if (hasNothingToSave(caughtUp)) {
+    leave();
+    return OK;
+  }
+  return leaveWithinWrite(caughtUp, leave);
 }
 
 async function keepAside(
