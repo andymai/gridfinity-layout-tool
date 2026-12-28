@@ -26,6 +26,7 @@ import {
 import { generateLayoutId } from '@/shared/utils';
 import { computePreview } from './preview';
 import { createStartingLayout } from './startingLayout';
+import { noteUnmadeDelete } from '@/core/storage/unmadeDeletes';
 import type { Layout, LayoutId, LayoutLibrary, LayoutEntry } from '@/core/types';
 import { mm, gridUnits, heightUnits } from '@/core/types';
 import type { Result, StorageError } from '@/core/result';
@@ -288,9 +289,16 @@ export async function reconcileLibraryAsync(library: LayoutLibrary): Promise<Lay
 
   // Best-effort. The stored index keeps its other entries and their times, which
   // `library` does not have after a start whose database was closed.
-  const written = await updateStoredLibrary((stored) =>
-    stored?.entries.some(isKept) ? withoutOrphans(stored) : cleaned
-  );
+  const noteOrphans = (entries: readonly LayoutEntry[]): void => {
+    for (const entry of entries) {
+      if (orphans.has(entry.id)) noteUnmadeDelete(entry.id, entry.modifiedAt);
+    }
+  };
+  noteOrphans(library.entries);
+  const written = await updateStoredLibrary((stored) => {
+    noteOrphans(stored?.entries ?? []);
+    return stored?.entries.some(isKept) ? withoutOrphans(stored) : cleaned;
+  });
   if (isErr(written)) return cleaned;
 
   // The page takes those entries too: a delete writes the page's list as the index.

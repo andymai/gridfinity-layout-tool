@@ -49,6 +49,7 @@ import type { HeldShares } from './heldShares';
 import { findLibraryEntry, updateLibraryEntryAtIndex } from './libraryUtils';
 import { notifyLibraryChanged } from './librarySync';
 import { getLayoutStorageKey, loadLayoutResult } from './LayoutService';
+import { forgetUnmadeDelete } from './unmadeDeletes';
 import { layoutCopyName } from '@/core/layoutNames';
 /** Options for saving a layout */
 export interface SaveLayoutOptions {
@@ -490,10 +491,10 @@ export async function deleteLayoutWithEntry(
   // library pointing to a deleted blob if the library save fails.
   const librarySaveResult = await saveLibraryOverStored(
     { ...library, activeLayoutId },
-    (current) => ({
-      ...current,
-      entries: current.entries.filter((e) => e.id !== layoutId),
-    })
+    (current) => {
+      forgetUnmadeDelete(layoutId);
+      return { ...current, entries: current.entries.filter((e) => e.id !== layoutId) };
+    }
   );
   if (isErr(librarySaveResult)) {
     return librarySaveResult;

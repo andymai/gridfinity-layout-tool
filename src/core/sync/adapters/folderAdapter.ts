@@ -2,7 +2,14 @@ import { queueLibraryWrite, useLibraryStore } from '@/core/store';
 import { isStoredSave } from '@/core/store/library';
 import { FOLDER_KINDS } from '@/core/types';
 import type { FolderKind, LayoutFolder, LayoutLibrary } from '@/core/types';
-import { liftContents, loadLibraryAsync, wouldLoop } from '@/core/storage';
+import {
+  forgetUnmadeDelete,
+  isUnmadeDelete,
+  liftContents,
+  loadLibraryAsync,
+  noteUnmadeDelete,
+  wouldLoop,
+} from '@/core/storage';
 import { CONSTRAINTS } from '@/core/constants';
 import type {
   AdapterChange,
@@ -124,6 +131,7 @@ export const folderAdapter: FolderAdapter = {
         : [...folders, folder];
       return { ...library, folders: nextFolders };
     });
+    forgetUnmadeDelete(item.id, item.modifiedAt);
   },
 
   // The deleting device lifted the folder's layouts and subfolders to its
@@ -133,6 +141,7 @@ export const folderAdapter: FolderAdapter = {
     await commit(id, (library) => {
       const folder = library.folders?.find((f) => f.id === id);
       if (!folder) return null;
+      noteUnmadeDelete(id, folder.modifiedAt);
       const lifted = liftContents(library, folder, null).library;
       return { ...lifted, folders: lifted.folders?.filter((f) => f.id !== id) };
     });
@@ -144,6 +153,7 @@ export const folderAdapter: FolderAdapter = {
       const next = snapshot(state.library);
       for (const change of diff(prev, next)) {
         if (suppressed.has(change.id) || isStoredSave(change)) continue;
+        if (change.kind === 'delete' && isUnmadeDelete(change.id, prev.get(change.id))) continue;
         listener(change);
       }
       prev = next;
