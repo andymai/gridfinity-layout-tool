@@ -1,0 +1,24 @@
+scripts/factory/github.ts
+  h_b755e1950659f4 22,209-211,215,219-232
+scripts/factory/review.test.ts
+  h_b755e1950659f4 35-37
+scripts/factory/review.ts
+  h_b755e1950659f4 17,19,73
+scripts/factory/riskGate.test.ts
+  h_b755e1950659f4 1-139
+scripts/factory/riskGate.ts
+  h_b755e1950659f4 1-206
+scripts/factory/wake.core.ts
+  h_b755e1950659f4 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "430e8cd10820bd538ca7a3f73ae87be9935a1e9d",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
