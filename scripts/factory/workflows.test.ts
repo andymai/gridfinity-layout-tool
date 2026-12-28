@@ -514,8 +514,14 @@ describe('the review before the PR opens', () => {
     );
   });
 
-  it('gives the reviewer no tool that edits a file or starts an agent', () => {
-    expect(head.tools?.split(', ').sort()).toEqual(['Bash', 'Glob', 'Grep', 'Read']);
+  it('gives the reviewer the diff in the file that it reads', () => {
+    const output = /git diff main\.\.\.HEAD --output=(\S+)`/.exec(prompt)?.[1];
+    expect(output).toBeDefined();
+    expect(file).toContain(`\`${output}\``);
+  });
+
+  it('gives the reviewer only tools that read', () => {
+    expect(head.tools?.split(', ').sort()).toEqual(['Glob', 'Grep', 'Read']);
   });
 });
 
