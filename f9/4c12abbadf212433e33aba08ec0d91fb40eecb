@@ -1,0 +1,25 @@
+api/README.md
+  s_8fd8980d8a6e43::t_d40222e43da111 77
+api/missing-asset.test.ts
+  s_8fd8980d8a6e43::t_18367f85079bfb 6-21,24-29,32-36
+api/missing-asset.ts
+  s_8fd8980d8a6e43::t_4f95643a1ee815 2,11,13
+e2e/smoke/pwa-smoke.spec.ts
+  s_8fd8980d8a6e43::t_f602ffb0ad4132 36-45,47-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f94c12abbadf212433e33aba08ec0d91fb40eecb",
+  "prompts": {},
+  "sessions": {
+    "s_8fd8980d8a6e43": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcf05384-00cb-43a2-a0d9-d73cd6f5c366",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
