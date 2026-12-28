@@ -26,7 +26,7 @@ import {
 import { generateLayoutId } from '@/shared/utils';
 import { computePreview } from './preview';
 import { createStartingLayout } from './startingLayout';
-import { noteUnmadeDelete } from '@/core/storage/unmadeDeletes';
+import { noteStartedList, noteUnmadeDelete } from '@/core/storage/unmadeDeletes';
 import type { Layout, LayoutId, LayoutLibrary, LayoutEntry } from '@/core/types';
 import { mm, gridUnits, heightUnits } from '@/core/types';
 import type { Result, StorageError } from '@/core/result';
@@ -503,10 +503,14 @@ async function storeStartingLibrary(
   layout: Layout,
   library: LayoutLibrary
 ): Promise<LayoutLibrary> {
+  const started = (): LayoutLibrary => {
+    noteStartedList(layoutId);
+    return library;
+  };
   const written = await tryCatchAsync(
     () =>
       indexedDB.saveLayoutAndIndex(getLayoutStorageKey(layoutId), layout, (stored) =>
-        stored && validateLibraryStructure(stored) ? null : library
+        stored && validateLibraryStructure(stored) ? null : started()
       ),
     (error): StorageError => storageUnavailable('indexedDB', error)
   );
@@ -514,7 +518,7 @@ async function storeStartingLibrary(
     const stored = await loadLibraryAsync();
     if (stored) return stored;
     // A layout that the database refuses can still go to localStorage.
-    const held = await persistNewLayoutAsync(layoutId, layout, (index) => index ?? library);
+    const held = await persistNewLayoutAsync(layoutId, layout, (index) => index ?? started());
     if (!findLibraryEntry(held, layoutId)) {
       await backend.deleteAsync(getLayoutStorageKey(layoutId)).catch(() => {
         // A layout that no entry names only takes up room.

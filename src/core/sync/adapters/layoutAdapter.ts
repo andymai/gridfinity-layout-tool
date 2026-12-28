@@ -23,6 +23,7 @@ import {
   loadLibraryAsync,
   noteUnmadeDelete,
   savePulledLayout,
+  startsNewList,
 } from '@/core/storage';
 import type { AdapterChange, AdapterChangeListener, LayoutAdapter, SyncableItem } from './types';
 import { keepLibrary } from './keepLibrary';
@@ -310,11 +311,15 @@ export const layoutAdapter: LayoutAdapter = {
 
   subscribe(listener: AdapterChangeListener): () => void {
     let prev = snapshot(useLibraryStore.getState().library);
-    return useLibraryStore.subscribe((state) => {
+    return useLibraryStore.subscribe((state, previous) => {
       const next = snapshot(state.library);
+      const isNewList = startsNewList(previous.library, state.library);
       for (const change of diffSnapshots(prev, next)) {
         if (suppressed.has(change.id) || isStoredSave(change)) continue;
-        if (change.kind === 'delete' && isUnmadeDelete(change.id, prev.get(change.id)?.modifiedAt))
+        if (
+          change.kind === 'delete' &&
+          (isNewList || isUnmadeDelete(change.id, prev.get(change.id)?.modifiedAt))
+        )
           continue;
         listener(change);
       }

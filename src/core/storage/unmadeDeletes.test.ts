@@ -1,6 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { UNMADE_DELETES_KEY } from '@/core/storage/storageKeys';
-import { forgetUnmadeDelete, isUnmadeDelete, noteUnmadeDelete } from '@/core/storage/unmadeDeletes';
+import {
+  forgetUnmadeDelete,
+  isUnmadeDelete,
+  noteStartedList,
+  noteUnmadeDelete,
+  startsNewList,
+} from '@/core/storage/unmadeDeletes';
+import { computePreview } from '@/core/storage/preview';
+import { createDefaultLayout } from '@/core/constants';
+import { layoutId } from '@/core/types';
+import type { LayoutLibrary } from '@/core/types';
 
 describe('unmadeDeletes', () => {
   beforeEach(() => {
@@ -49,6 +59,29 @@ describe('unmadeDeletes', () => {
     expect(isUnmadeDelete('item-0', 1)).toBe(false);
     expect(isUnmadeDelete('item-1', 1)).toBe(true);
     expect(isUnmadeDelete('item-500', 1)).toBe(true);
+  });
+
+  it('names the change that first brings the started layout into a list', () => {
+    const listing = (...ids: string[]): LayoutLibrary => ({
+      version: '1.0',
+      activeLayoutId: layoutId(ids[0] ?? ''),
+      settings: {},
+      entries: ids.map((id) => ({
+        id: layoutId(id),
+        name: id,
+        createdAt: 1,
+        modifiedAt: 1,
+        preview: computePreview(createDefaultLayout()),
+      })),
+    });
+    expect(startsNewList(listing('a', 'b'), listing('s'))).toBe(false);
+
+    noteStartedList('s');
+
+    expect(startsNewList(listing('a', 'b'), listing('s'))).toBe(true);
+    expect(startsNewList(listing('a', 'b'), listing('s', 'c'))).toBe(true);
+    expect(startsNewList(listing('s', 'c'), listing('s'))).toBe(false);
+    expect(startsNewList(listing('a', 'b'), listing('a'))).toBe(false);
   });
 
   it('names nothing when what is stored cannot be read', () => {

@@ -198,6 +198,140 @@ describe('a tab that hears that another tab took an item out of the list', () =>
   });
 });
 
+async function openTabAfterLoss(): Promise<Tab> {
+  vi.resetModules();
+  const tab: Tab = {
+    store: await import('@/core/store'),
+    library: await import('@/core/store/library'),
+    storage: await import('@/core/storage'),
+    indexedDb: await import('@/core/storage/backends/indexedDB'),
+    catchUp: await import('@/shared/hooks/openLayoutCatchUp'),
+    engine: await import('@/core/sync/engine'),
+    outbox: await import('@/core/sync/outbox'),
+    claim: await import('@/core/sync/claim'),
+    adapters: (await import('@/shared/sync/syncAdapters')).syncAdapters,
+  };
+  const { library, activeLayout } = await tab.storage.initializeLayoutLibrary();
+  tab.store.useLibraryStore.getState().initLibrary(library);
+  tab.store.useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');
+  tab.engine.listen(tab.adapters);
+  tabs.push(tab);
+  return tab;
+}
+
+const losses: ReadonlyArray<[string, (tab: Tab) => Promise<void>]> = [
+  [
+    'the list',
+    async (tab) => (await tab.indexedDb.openLayoutDatabase()).delete('library', 'index'),
+  ],
+  [
+    'the list and the contents',
+    async (tab) => {
+      const db = await tab.indexedDb.openLayoutDatabase();
+      await db.delete('library', 'index');
+      await db.clear('layouts');
+    },
+  ],
+  [
+    'the list is damaged',
+    async (tab) => {
+      await (await tab.indexedDb.openLayoutDatabase()).put('library', { version: '1.0' }, 'index');
+    },
+  ],
+];
+
+describe('a tab that hears that another tab started a new list after the browser lost it', () => {
+  it.each(losses)('sends no delete when the browser lost %s', async (_name, lose) => {
+    const b = await openTab({ listens: true });
+    await lose(b);
+
+    const a = await openTabAfterLoss();
+    await readList(b);
+
+    expect(a.store.useLibraryStore.getState().library.entries).toHaveLength(1);
+    expect(b.store.useLibraryStore.getState().library.entries.map(({ id }) => id)).not.toContain(
+      desk
+    );
+    expect(await deletesIn(b)).toEqual([]);
+  });
+
+  it('gets the layouts and the folders back with the next pull', async () => {
+    const b = await openTab({ listens: true });
+    const saved = new Map<string, Layout>();
+    for (const id of [open, desk]) {
+      const layout = await b.storage.loadLayoutAsync(id);
+      if (!layout) throw new Error('the layout is not stored');
+      saved.set(id, layout);
+    }
+    const modifiedAt = Date.now() - 1_000;
+    const live = { modifiedAt, sizeBytes: 1 };
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url === '/api/sync/manifest') {
+        return Response.json({
+          layouts: { [open]: live, [desk]: live },
+          folders: { [FOLDER.id]: live },
+          indexUpdatedAt: Date.now(),
+        });
+      }
+      const id = url.split('/').pop() ?? '';
+      const layout = saved.get(id);
+      if (layout) {
+        return Response.json({
+          envelope: { layout, modifiedAt, schemaVersion: LAYOUT_SCHEMA_VERSION },
+          indexEntry: live,
+        });
+      }
+      if (id === FOLDER.id) {
+        return Response.json({
+          envelope: {
+            folder: { name: FOLDER.name, parentId: null, createdAt: FOLDER.createdAt },
+            modifiedAt,
+            schemaVersion: FOLDER_SCHEMA_VERSION,
+          },
+          indexEntry: live,
+        });
+      }
+      return new Response(null, { status: 404 });
+    });
+    await (await b.indexedDb.openLayoutDatabase()).delete('library', 'index');
+
+    const a = await openTabAfterLoss();
+    await readList(b);
+    const { useSessionStore } = await import('@/core/sync/session/useSession');
+    useSessionStore.setState({ status: 'authenticated' });
+    await (await import('@/core/sync/poller')).pullNow(a.adapters);
+    await readList(b);
+
+    const { library } = a.store.useLibraryStore.getState();
+    expect(library.entries.map(({ id }) => id)).toEqual(expect.arrayContaining([open, desk]));
+    expect(library.folders?.map(({ id }) => id)).toEqual([FOLDER.id]);
+    expect(await deletesIn(b)).toEqual([]);
+  });
+
+  it('sends a delete that a person makes in the new list from a tab that closes at once', async () => {
+    const b = await openTab({ listens: true });
+    await (await b.indexedDb.openLayoutDatabase()).delete('library', 'index');
+    const a = await openTabAfterLoss();
+    await readList(b);
+    const created = expectOk(
+      await a.store.writeLibrary((library) =>
+        a.storage.createLayoutEntry(named('Shelf'), library, { activate: false })
+      )
+    );
+    await readList(b);
+    await a.engine.stop();
+
+    expectOk(
+      await a.store.writeLibrary((library) =>
+        a.storage.deleteLayoutWithEntry(created.layoutId, library)
+      )
+    );
+    await readList(b);
+
+    expect(await deletesIn(b)).toEqual([`delete layouts/${created.layoutId}`]);
+  });
+});
+
 describe('a delete that a person makes in a tab that closes before it queues the delete', () => {
   it('is sent by the other tab', async () => {
     const a = await openTab({ listens: false });

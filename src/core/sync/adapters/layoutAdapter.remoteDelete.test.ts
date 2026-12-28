@@ -16,10 +16,16 @@ const loadLayoutAsyncMock = vi.fn();
 const saveLibraryMock = vi.fn();
 
 vi.mock('@/core/storage', async (importOriginal) => ({
-  ...(({ forgetUnmadeDelete, isUnmadeDelete, noteUnmadeDelete }: typeof Storage) => ({
+  ...(({
     forgetUnmadeDelete,
     isUnmadeDelete,
     noteUnmadeDelete,
+    startsNewList,
+  }: typeof Storage) => ({
+    forgetUnmadeDelete,
+    isUnmadeDelete,
+    noteUnmadeDelete,
+    startsNewList,
   }))(await importOriginal<typeof Storage>()),
   loadLayoutAsync: (id: string) => loadLayoutAsyncMock(id),
   savePulledLayout: () => Promise.reject(new Error('a delete saves no layout')),
