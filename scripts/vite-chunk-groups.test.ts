@@ -1,7 +1,12 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   DESIGNER_CHUNKS,
+  DESIGNER_ROOTS,
+  SHARED_FILES,
   designerChunks,
+  sharedFile,
   startupModules,
   type DesignerChunk,
   type DesignerChunkRule,
@@ -156,5 +161,42 @@ describe('designerChunks', () => {
     }
 
     expect([...seen].sort()).toEqual([...DESIGNER_CHUNKS].sort());
+  });
+});
+
+describe('the files that precached surfaces share', () => {
+  const pathOf = (module: string): string =>
+    fileURLToPath(new URL(`../${module}`, import.meta.url));
+
+  it.each([
+    ['src/shell/sync/unfinishedDeletion.ts', 'small-shared'],
+    ['src/shared/schema/settingsCatalog.ts', 'settings-shared'],
+    ['src/shared/hooks/useLayoutFolders.ts', 'settings-shared'],
+    ['src/shared/utils/folderKinds.ts', 'settings-shared'],
+  ])('keeps %s in %s', (module, file) => {
+    expect(sharedFile(pathOf(module))).toBe(file);
+  });
+
+  it('leaves a module out of them that is not in a list', () => {
+    expect(sharedFile(pathOf('src/shared/hooks/useScanLaunch.ts'))).toBeNull();
+    expect(sharedFile(pathOf('src/features/layers/helpEntries.ts'))).toBeNull();
+  });
+
+  it('puts the scan hook with the shell file, which each of its users loads', () => {
+    const scanHook = 'src/shared/hooks/useScanLaunch.ts';
+    const app: Record<string, Node> = {
+      ...APP,
+      settings: { imports: ['barrel', 'shellUtil', scanHook] },
+      [scanHook]: { imports: ['core', 'shellUtil'] },
+    };
+    const designerRoots = [...RULE.designerRoots, ...DESIGNER_ROOTS];
+    expect(designerChunks(graphOf(app), { ...RULE, designerRoots }).get(scanHook)).toBe(
+      'designer-shell'
+    );
+  });
+
+  // A module that moved matches nothing, and the build then gives it its own file again.
+  it.each([...DESIGNER_ROOTS, ...Object.values(SHARED_FILES).flat()])('finds %s', (module) => {
+    expect(existsSync(pathOf(module))).toBe(true);
   });
 });

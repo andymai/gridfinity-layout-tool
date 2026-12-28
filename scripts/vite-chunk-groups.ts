@@ -130,3 +130,43 @@ export function designerChunks(
   designerChunkMaps.set(entry, chunks);
   return chunks;
 }
+
+/** The `designerRoots` of the rule in vite.config.ts. */
+export const DESIGNER_ROOTS = [
+  'src/shell/DesignerRoute/DesignerRoute.tsx',
+  'src/features/bin-designer/components/DesignerPage/index.ts',
+  // The designer imports neither its own barrel nor this hook. Left out, the hook, the
+  // barrel and the few small modules that only the barrel reaches would be files of their own.
+  'src/features/bin-designer/index.ts',
+  'src/shared/hooks/useScanLaunch.ts',
+] as const;
+
+/**
+ * Small modules that several precached surfaces share, by the file that holds them. The
+ * bundler also puts what they import in that file. Add a module only where no surface
+ * then loads one more file. Every start loads `small-shared`, and the startup limit does
+ * not count it, so a module that a start does not need goes in the other file.
+ */
+export const SHARED_FILES = {
+  'small-shared': [
+    'src/shared/utils/shortcutKeys.ts',
+    'src/shared/printSettings/priceChange.ts',
+    'src/shell/sync/unfinishedDeletion.ts',
+    'src/features/bin-designer/helpEntries.ts',
+    'src/features/baseplate/helpEntries.ts',
+    'src/features/baseplate/utils/showBaseplateSettings.ts',
+    'src/features/design-linking/domain/resizeSupport.ts',
+  ],
+  'settings-shared': [
+    'src/shared/schema/settingsCatalog.ts',
+    'src/shared/hooks/useLayoutFolders.ts',
+    'src/shared/utils/folderKinds.ts',
+  ],
+} as const;
+
+export function sharedFile(id: string): string | null {
+  for (const [file, modules] of Object.entries(SHARED_FILES)) {
+    if (modules.some((module) => id.endsWith(`/${module}`))) return file;
+  }
+  return null;
+}

@@ -16,7 +16,9 @@ import { workerOnlyPackages } from './scripts/vite-plugin-worker-only';
 import { sharedOpentype } from './scripts/vite-plugin-shared-opentype';
 import {
   DESIGNER_CHUNKS,
+  DESIGNER_ROOTS,
   designerChunks,
+  sharedFile,
   startupModules,
   type DesignerChunkRule,
 } from './scripts/vite-chunk-groups';
@@ -179,13 +181,7 @@ const THREE_STACK =
   /[\\/]node_modules[\\/](?:three[\\/]|@react-three[\\/]|three-stdlib[\\/]|troika-[^\\/]+[\\/]|bidi-js[\\/]|webgl-sdf-generator[\\/]|maath[\\/]|meshline[\\/]|camera-controls[\\/]|stats\.js[\\/]|stats-gl[\\/]|suspend-react[\\/]|its-fine[\\/]|react-use-measure[\\/]|tunnel-rat[\\/]|@use-gesture[\\/]|potpack[\\/])/;
 const DESIGNER_CHUNK_RULE: DesignerChunkRule = {
   entry: APP_ENTRY,
-  designerRoots: [
-    'src/shell/DesignerRoute/DesignerRoute.tsx',
-    'src/features/bin-designer/components/DesignerPage/index.ts',
-    // The designer does not import its own barrel. Left out, the barrel and the
-    // few small modules that only it reaches would be a file of their own.
-    'src/features/bin-designer/index.ts',
-  ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url))),
+  designerRoots: DESIGNER_ROOTS.map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url))),
   startRoots: [
     'src/features/design-linking/components/DesignLinkingDialogs/index.ts',
     'src/features/baseplate/components/BaseplateLibraryInitMount/index.ts',
@@ -710,13 +706,12 @@ export default defineConfig({
               priority: 60,
               test: /[\\/]src[\\/]shared[\\/]utils[\\/](?:splitOverrideShape|centerGrid|stashedBins)\.ts$/,
             },
-            // Helpers of a few lines that several precached surfaces share. Each would
-            // be a file of its own. Their priority is above the designer's files, because
+            // Small modules that several precached surfaces share (see SHARED_FILES). Each
+            // would be a file of its own. Their priority is above the designer's files, because
             // the first text on a phone waits for the help entries.
             {
-              name: 'small-shared',
+              name: sharedFile,
               priority: 78,
-              test: /[\\/]src[\\/](?:shared[\\/](?:utils[\\/]shortcutKeys|printSettings[\\/]priceChange)|features[\\/](?:bin-designer[\\/]helpEntries|baseplate[\\/](?:helpEntries|utils[\\/]showBaseplateSettings)|design-linking[\\/]domain[\\/]resizeSupport))\.ts$/,
             },
             // Telemetry loads at every start and needs the label vocabulary. The
             // label suggester shares that file, so a label field makes no request.
