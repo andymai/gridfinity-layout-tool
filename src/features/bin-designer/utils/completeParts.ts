@@ -1,3 +1,4 @@
+import { defaultArrayConfig } from '@/shared/utils/cutoutArray';
 import { isRecord } from '@/shared/utils/isRecord';
 import { DEFAULT_TRAY_BOTTOM } from '../types/base';
 import { LID_ATTACHMENTS, trayAttachmentOf } from '../types/lid';
@@ -74,10 +75,23 @@ const hasOpenPoint = (ring: unknown): boolean =>
       (isRecord(point) && [point.handleIn, point.handleOut].some((one) => lacks(one, 'dx', 'dy')))
   );
 
+/** The builder has no number for an absent spacing. It reads one copy for an absent count. */
+const withCompleteRepeat = (shape: Part): Part =>
+  changed(shape, 'array', (array) =>
+    filled(array, {
+      ...defaultArrayConfig(Number(shape.width), Number(shape.depth)),
+      cols: 1,
+      rows: 1,
+      count: 1,
+      rotateToCenter: false,
+    })
+  );
+
 /** The builder cuts the box of a path that has a point with no place, as it does with no path. */
 function withCompleteCut(raw: Part): Part {
-  let next = changed(withOffset(raw), 'scoopEdges', (edges) => filled(edges, NO_EDGES));
-  next = changed(next, 'array', (array) => filled(array, { mode: 'grid' }));
+  const next = changed(withCompleteRepeat(withOffset(raw)), 'scoopEdges', (edges) =>
+    filled(edges, NO_EDGES)
+  );
   if (!hasOpenPoint(raw.path)) return next;
   const { path: _path, ...box } = next;
   return box;

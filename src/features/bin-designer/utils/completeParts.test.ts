@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { migrateParams } from '../constants/paramMigration';
 import { DEFAULT_TRAY_BOTTOM } from '../types/base';
-import type { BinParams } from '../types';
+import type { BinParams, Cutout } from '../types';
 import { toStorable } from './storableParams';
+import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 
 type Json = Record<string, unknown>;
 
@@ -149,6 +150,25 @@ describe('a shape with a setting missing', () => {
       expect(opened).toMatchObject({ scoopEdges: { ...SHAPE.scoopEdges, [edge]: false } });
     }
     expect(openIn(list, without(SHAPE, 'array.mode'))).toMatchObject([{ array: SHAPE.array }]);
+  });
+
+  it.each(CUTS)('has a place for each copy of a repeat with a setting missing, in %s', (list) => {
+    const box = { ...SHAPE, shape: 'rectangle', width: 10, groupId: null };
+    const repeats = [
+      { cols: 2, rows: 2 },
+      { mode: 'staggered', cols: 2, rows: 2, pitchY: 30 },
+      { mode: 'grid', cols: 1, rows: 3, pitchY: 30 },
+      { mode: 'radial', count: 3, radius: 30 },
+      { mode: 'radial', count: 3 },
+    ];
+    for (const array of repeats) {
+      const [opened] = openIn(list, { ...box, array }) ?? [];
+      const copies = expandCutoutArray(opened as Cutout);
+      const places = copies.map(({ x, y }) => `${x.toFixed(3)} ${y.toFixed(3)}`);
+      expect(new Set(places).size).toBe((array.cols ?? 1) * (array.rows ?? 1) * (array.count ?? 1));
+      expect(places.join(' ')).not.toContain('NaN');
+      expect(opened).toMatchObject({ array });
+    }
   });
 
   it.each(CUTS)('is the box of a path that has a point with no place, in %s', (list) => {
