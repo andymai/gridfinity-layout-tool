@@ -296,7 +296,7 @@ export function makeLayoutFile(
       pool: null,
       resolveMeshAsset: () => Promise.resolve(null),
     });
-    if (result.kind === 'nothing') throw new Error('The layout export made no file.');
+    if (result.kind !== 'zip') throw new Error('The layout export made no file.');
     return {
       data: new Uint8Array(await result.zip.arrayBuffer()),
       fileName: result.fileName,

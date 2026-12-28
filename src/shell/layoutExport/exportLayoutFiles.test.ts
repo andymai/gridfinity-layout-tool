@@ -8,6 +8,7 @@ import type { WorkerPool } from '@/shared/generation/bridge';
 import type { BinParams } from '@/shared/types/bin';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { clearExportCache } from '@/features/baseplate/utils/exportCache';
+import { boxStl } from '@/test/meshFixtures';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { exportLayoutFiles } from './exportLayoutFiles';
 import type { LayoutExportBridge, LayoutExportRequest } from './exportLayoutFiles';
@@ -294,6 +295,38 @@ describe('exportLayoutFiles', () => {
       'labels/screws_plates_1.stl',
       'labels/bits_plates_1.stl',
     ]);
+  });
+
+  it.each<[string, Partial<BinParams>, Partial<LayoutExportRequest>, 'bin' | 'lid' | null, string]>(
+    [
+      ['a whole bin', {}, {}, 'bin', 'meshFault'],
+      ['a lid', { lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } }, {}, 'lid', 'meshFault'],
+      ['a split bin', { width: 11 }, {}, 'bin', 'meshFault'],
+      ['a bin of a project file', {}, { format: '3mf' }, 'bin', 'meshFault'],
+      ['a STEP file', {}, { format: 'step' }, 'bin', 'zip'],
+      ['no part', {}, {}, null, 'zip'],
+      ['an accepted part', {}, { stopAtFault: false }, 'bin', 'zip'],
+    ]
+  )('with a fault in the mesh of %s', async (_name, params, options, faulty, kind) => {
+    const part = (label: string) => ({ label, data: boxStl({ open: label === faulty }) });
+    const worker = bridge({
+      exportBin: vi.fn(async () => part('bin')),
+      exportCombined: vi.fn(async () => ({ pieces: [part('bin'), part('lid')], format: 'stl' })),
+      exportSplitBin: vi.fn(async () => ({ pieces: [part('A1'), part('bin')] })),
+    });
+    const base = request(designId('d'), { bridge: worker, stopAtFault: true, ...options });
+    const { design } = base.loaded[0];
+    if (!design?.params) throw new Error('No design');
+    const loaded = [
+      { id: designId('d'), design: { ...design, params: { ...design.params, ...params } } },
+    ];
+
+    const result = await exportLayoutFiles({ ...base, loaded });
+
+    expect(result.kind).toBe(kind);
+    if (result.kind !== 'meshFault') return;
+    expect(result.designs).toMatchObject([{ designName: 'Box', positions: [{ x: 0, y: 0 }] }]);
+    expect(worker.exportBaseplate).not.toHaveBeenCalled();
   });
 
   describe('when the engine crashes', () => {

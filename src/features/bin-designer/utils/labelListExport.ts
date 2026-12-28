@@ -159,6 +159,18 @@ interface ExportedBin {
   readonly fault: boolean;
 }
 
+function stopsAt(
+  { stopAtFault, signal, format }: LabelListExportRequest,
+  pieces: readonly { readonly data: ArrayBuffer }[]
+): boolean {
+  return (
+    stopAtFault === true &&
+    signal?.aborted !== true &&
+    format !== 'step' &&
+    pieces.some(({ data }) => hasMeshFault(data))
+  );
+}
+
 async function exportBin(
   request: LabelListExportRequest,
   params: BinParams,
@@ -168,10 +180,6 @@ async function exportBin(
   const { bridge, format, split } = request;
   const nozzle = request.printSettings.nozzleSizeMm;
   const workerFormat = format === 'step' ? 'step' : 'stl';
-  const hasFault = (pieces: readonly { readonly data: ArrayBuffer }[]): boolean =>
-    request.stopAtFault === true &&
-    workerFormat === 'stl' &&
-    pieces.some(({ data }) => hasMeshFault(data));
   if (!split) {
     const result = await bridge.exportCombined(
       withSocketNozzle(params, nozzle),
@@ -183,7 +191,7 @@ async function exportBin(
       path,
       files: await binFiles(result, request, params, path),
       overflow: (result.labelTextOverflow?.length ?? 0) > 0,
-      fault: hasFault(result.pieces),
+      fault: stopsAt(request, result.pieces),
     };
   }
 
@@ -213,7 +221,7 @@ async function exportBin(
     path: `${stem}/`,
     files: pieces.map(({ data, label }) => ({ path: `${stem}/${stem}_${label}${ext}`, data })),
     overflow: (parts.labelTextOverflow?.length ?? 0) > 0,
-    fault: hasFault([...parts.binPieces, ...parts.companionPieces]),
+    fault: stopsAt(request, [...parts.binPieces, ...parts.companionPieces]),
   };
 }
 
@@ -279,6 +287,7 @@ export async function exportLabelList(
           labelPlateExportOptions(lineParams.textDefaults, printSettings.layerHeightMm),
           workerFormat
         );
+        if (stopsAt(request, [result])) return { kind: 'fault' };
         path = claimPath(used, candidate, (p) => [p]);
         let data: ArrayBuffer = result.data;
         if (format === '3mf') {

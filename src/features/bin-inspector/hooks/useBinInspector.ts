@@ -478,13 +478,13 @@ export function useBinInspector(): UseBinInspectorReturn {
     [bin, layout.drawer.width, layout.drawer.depth, constraints.minHeight, constraints.maxHeight]
   );
 
-  // Whether a suggested size can be placed at the bin's current position, using
-  // the exact rect `applySuggestedSize` would write (so the "Won't fit here"
-  // gate matches the actual mutation).
   const canApplySuggestedSize = useCallback(
     (size: { width: number; depth: number; height: number }): boolean => {
       if (!bin || isBinLocked(bin)) return false;
       const rect = resolveSuggestedRect(size);
+      const clamped =
+        rect.width !== size.width || rect.depth !== size.depth || rect.height !== size.height;
+      if (clamped) return false;
       return canPlaceBin(
         { x: bin.x, y: bin.y, linkedDesignId: bin.linkedDesignId, ...rect },
         bin.layerId,
