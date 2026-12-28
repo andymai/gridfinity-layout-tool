@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
+  baseOf,
   isStoredCopy,
+  noteEntryTimeKept,
   leaveOpenLayout,
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,
@@ -64,6 +66,30 @@ describe('open layout saves', () => {
 
     expect(savedLaterCopy(earlier)).toBe(true);
     expect(savedLaterCopy(later)).toBe(false);
+  });
+
+  it('keeps the entry time that a move kept when a later move keeps another', () => {
+    open('moved');
+    const first = { ...readOpenLayout(), base: 2_000 };
+    noteEntryTimeKept('moved', 2_000, 1_000);
+    const second = { ...readOpenLayout(), base: 3_000 };
+    noteEntryTimeKept('moved', 3_000, 2_500);
+
+    expect(baseOf(first)).toBe(1_000);
+    expect(baseOf(second)).toBe(2_500);
+  });
+
+  it('counts the entry time that a move kept only for a read before its end, and not after a pull', () => {
+    open('moved');
+    const during = { ...readOpenLayout(), base: 2_000 };
+    noteEntryTimeKept('moved', 2_000, 1_000);
+    const after = { ...readOpenLayout(), base: 2_000 };
+
+    expect(baseOf(during)).toBe(1_000);
+    expect(baseOf(after)).toBe(2_000);
+
+    notePulledCopy('moved', 5_000);
+    expect(baseOf(during)).toBe(5_000);
   });
 
   it('does not count an earlier copy, or a copy of another layout', () => {
