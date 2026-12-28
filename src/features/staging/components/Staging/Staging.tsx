@@ -154,6 +154,7 @@ export function Staging({ tabs }: StagingProps = {}) {
       locked: b.locked,
       cellMask: b.cellMask,
       halfTurned: b.halfTurned,
+      statedSize: { width: b.width, depth: b.depth },
     }));
     return packBins(bins, gridWidth);
   }, [stagingBins, gridWidth]);

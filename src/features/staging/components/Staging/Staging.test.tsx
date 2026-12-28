@@ -133,6 +133,14 @@ describe('Staging', () => {
       fireEvent.click(screen.getByTestId('confirm-button'));
       expect(useLayoutStore.getState().layout.bins.some((b) => b.id === huge.id)).toBe(false);
     });
+
+    it('states the real size of the bin', () => {
+      const [huge] = addStagedBins([{ width: gridUnits(1), depth: gridUnits(5000) }]);
+      const { container } = render(<Staging />);
+
+      const drawn = container.querySelector(`[data-staging-bin-id="${huge.id}"]`);
+      expect(drawn?.getAttribute('title')).toContain('1×5000×');
+    });
   });
 
   describe('rendering', () => {

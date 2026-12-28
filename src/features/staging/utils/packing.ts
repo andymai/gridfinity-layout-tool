@@ -13,6 +13,7 @@ export interface PackedBin {
   locked?: boolean;
   cellMask?: BinCellMask;
   halfTurned?: boolean;
+  statedSize?: { width: number; depth: number };
 }
 
 /**
