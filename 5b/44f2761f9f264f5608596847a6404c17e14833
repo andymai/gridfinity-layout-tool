@@ -1,14 +1,17 @@
 scripts/factory/reviewRun.test.ts
   s_ecda02a1067198::t_d4ca6a4198c357 20-188,205
   s_f6fba24a350320::t_fe6d4f93c1abe5 1-19,189-204,206-207
+  s_ecda02a1067198::t_dea3a355c0489c 1-19,21-22,24-57,60-155,157-160,162-171,175-177,183,189-207
 .claude/skills/software-factory/SKILL.md
   s_f6fba24a350320::t_0869f601ed36e2 39
 .github/factory/review-prompt.md
   s_f6fba24a350320::t_26f2812bb25297 1-76
 .github/workflows/factory-worker.yml
   s_f6fba24a350320::t_790b911352e0ff 5,18-20,26,39-43,50,55,69,83-84,114-115,118,186-188,196-207,310-322,325,349,379,412,420,464-503
+  s_ecda02a1067198::t_dd4b52523e9864 5,18-20,26,39-43,50,55,69,83,114-115,118,186-188,196-202,205-207,312-313,315-318,320-322,325,379,412,420,464-487,488-494,496-503
 scripts/doc-budget.json
   s_f6fba24a350320::t_8f87682cf02fdd 26
+  s_ecda02a1067198::t_ec4a866439874a 26
 ---
 {
   "schema_version": "authorship/3.0.0",
