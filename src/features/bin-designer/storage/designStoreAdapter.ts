@@ -25,7 +25,7 @@ import type {
   SavedDesignData,
 } from '@/core/storage/designStorePort';
 import { createLogger } from '@/core/logger';
-import { isErr, isOk, ok } from '@/core/result';
+import { err, isErr, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import type { DesignId } from '@/core/types';
 import { isUntouchedDefault } from '@/features/bin-designer/utils/untouchedDesign';
@@ -72,6 +72,8 @@ async function registerSaved(design: SavedDesign): Promise<void> {
   }
 }
 
+const loadCheck = () => import('@/features/bin-designer/utils/storableParams');
+
 export const designStoreAdapter: DesignStorePort = {
   async loadDesign(
     id: DesignId,
@@ -93,18 +95,17 @@ export const designStoreAdapter: DesignStorePort = {
   },
 
   async prepareBinParams(params: unknown): Promise<PreparedBinParams | null> {
-    if (typeof params !== 'object' || params === null || Array.isArray(params)) return null;
-    const { migrateParams } = await import('@/features/bin-designer/constants/paramMigration');
-    let migrated: BinParams;
+    const { toStorable } = await loadCheck();
+    return toStorable(params);
+  },
+
+  async loadBinParamsCheck(): Promise<Result<void, StorageError>> {
     try {
-      migrated = migrateParams(params);
-    } catch {
-      return null;
+      await loadCheck();
+      return ok(undefined);
+    } catch (error) {
+      return err(storageUnavailable('indexedDB', error));
     }
-    const { width, depth, height } = migrated;
-    const size = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
-    if (!size(width) || !size(depth) || !size(height)) return null;
-    return { params: migrated };
   },
 
   async listDesignSummaries(

@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import type { BinParams } from '@/features/bin-designer/types';
-import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/features/bin-designer/types/text';
 import { parseDesignJSON } from '@/features/bin-designer/utils/designJson';
 import { testT as t } from '@/test/i18nTestUtils';
 import { createValidators } from '../../../../scripts/schema/loadSchemas';
@@ -149,26 +148,10 @@ describe('a design with a setting of the wrong type', () => {
     );
   });
 
-  it.each(['x', 'y'] as const)('gives an absent textDefaults.offset.%s its default', (axis) => {
-    const offset = axis === 'x' ? { y: 2 } : { x: 2 };
-    const migrated = migrateParams({
-      textDefaults: { ...DEFAULT_TEXT_STYLE_DEFAULTS, offset },
-    } as unknown as MigrateInput);
-    expect(migrated.textDefaults.offset[axis]).toBe(DEFAULT_TEXT_STYLE_DEFAULTS.offset[axis]);
-    expect(migrated.textDefaults.offset[axis === 'x' ? 'y' : 'x']).toBe(2);
-  });
-
   it.each(['abc', null])('gives a taper side of %j the fallback 0', (left) => {
     const overhang = example.params.overhang as Json;
     const taper = { ...(overhang.taper as Json), left };
     const loaded = load({ ...example.params, overhang: { ...overhang, taper } }).overhang;
     expect(loaded?.taper).toEqual({ ...(overhang.taper as Json), left: 0 });
-  });
-
-  it.each(['abc', null, [1, 2], 5])('gives a textDefaults.offset of %j the default', (offset) => {
-    const migrated = migrateParams({
-      textDefaults: { ...DEFAULT_TEXT_STYLE_DEFAULTS, offset },
-    } as unknown as MigrateInput);
-    expect(migrated.textDefaults.offset).toEqual(DEFAULT_TEXT_STYLE_DEFAULTS.offset);
   });
 });

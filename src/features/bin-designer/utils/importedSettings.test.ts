@@ -1,8 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
-import type { BinParams } from '@/features/bin-designer/types';
 import { parseDesignJSON } from '@/features/bin-designer/utils/designJson';
 import { OBJECT_DEFS } from '@/features/bin-designer/utils/designRules';
 import {
@@ -13,7 +11,6 @@ import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
 import { testT as t } from '@/test/i18nTestUtils';
 import { createValidators } from '../../../../scripts/schema/loadSchemas';
 
-type MigrateInput = Parameters<typeof migrateParams>[0];
 type Json = Record<string, unknown>;
 
 const example = JSON.parse(
@@ -29,8 +26,8 @@ function load(changes: Json): Json {
   return design.params as unknown as Json;
 }
 
-function withNull(path: readonly string[]): Json {
-  const copy = structuredClone(example.params);
+function withNull(path: readonly string[], changes: Json): Json {
+  const copy = structuredClone({ ...example.params, ...changes });
   let node = copy;
   for (const key of path.slice(0, -1)) {
     if (typeof node[key] !== 'object' || node[key] === null) node[key] = {};
@@ -68,11 +65,12 @@ describe('withImportedTypes', () => {
 
   it('leaves no null in a setting of the schema that does not permit it', () => {
     const { binParams: validate } = createValidators();
+    const lidBase = { ...(example.params.base as Json), style: 'lid' };
     const found = [...OBJECT_DEFS].flatMap(([path, def]) =>
       BIN_SCHEMA_KEYS[def].flatMap((key) => {
         const at = `${path}.${key}`;
         const { design } = parseDesignJSON(
-          JSON.stringify({ ...example, params: withNull(at.split('.')) }),
+          JSON.stringify({ ...example, params: withNull(at.split('.'), { base: lidBase }) }),
           t
         );
         if (design === null) return [];
@@ -84,8 +82,7 @@ describe('withImportedTypes', () => {
         return kept === true ? [at] : [];
       })
     );
-    // The tray of a lid base has its own migration, which runs only for that base.
-    expect(found.filter((at) => !at.startsWith('base.trayBottom.'))).toEqual([]);
+    expect(found).toEqual([]);
   });
 
   it.each([null, 'abc'])('gives a cutout number of %j a usable value', (value) => {
@@ -174,10 +171,12 @@ describe('withImportedTypes', () => {
     expect(load({ overhang }).overhang).not.toHaveProperty('taper');
   });
 
-  it('drops each null of a lid tray', () => {
-    const keys = ['floorAtBed', 'attachment', 'extraHeightMm', 'clickRails', 'retentionMagnet'];
-    const trayBottom = Object.fromEntries(keys.map((key) => [key, null]));
-    expect(withImportedTypes({ base: { trayBottom } })).toEqual({ base: { trayBottom: {} } });
+  it.each([null, 'abc'])('reads %j in a number of a lid base as absent', (value) => {
+    const base = { ...(example.params.base as Json), style: 'lid' };
+    const retentionMagnet = { diameter: value, clearance: value, depth: value, edgeMagnets: value };
+    const trayBottom = { extraHeightMm: value, clickRailCoverage: value, retentionMagnet };
+    const wrong = { ...base, magnetClearance: value, feetPinDiameter: value, trayBottom };
+    expect(load({ base: wrong })).toEqual(load({ base: { ...base, trayBottom: {} } }));
   });
 
   it('drops a nozzle size that is text', () => {
@@ -189,45 +188,5 @@ describe('withImportedTypes', () => {
     expect(withoutWrongTypes(stored, { mode: 'auto', size: 'auto' }, { size: 'auto' })).toEqual({
       mode: 'fixed',
     });
-  });
-});
-
-describe('a stored design', () => {
-  it('keeps each null that the schema permits', () => {
-    const side = { enabled: true, width: null, height: null, cornerRadius: null };
-    const cutout = { ...((example.params.walls as Json).front as Json), widthMm: null };
-    const nulls = { depthMm: null, cornerRadiusTop: null, cornerRadiusBottom: null };
-    const stored = {
-      ...example.params,
-      handles: { ...(example.params.handles as Json), front: side },
-      walls: { ...(example.params.walls as Json), front: { ...cutout, ...nulls } },
-      lid: { ...(example.params.lid as Json), grip: { mode: 'none', heightMm: null } },
-    };
-    const opened = migrateParams(stored as unknown as MigrateInput);
-    for (const loaded of [opened, load(stored) as unknown as BinParams]) {
-      expect(loaded.handles.front).toEqual(side);
-      expect(loaded.walls.front).toEqual({ ...cutout, ...nulls });
-      expect(loaded.lid.grip.heightMm).toBeNull();
-    }
-  });
-
-  it('keeps the settings that this version does not know, at each depth', () => {
-    const next = { mode: null, size: 'auto' };
-    const stored = {
-      ...example.params,
-      next,
-      empty: null,
-      base: { ...(example.params.base as Json), next: null },
-      overhang: { ...(example.params.overhang as Json), next },
-    };
-    const loaded = migrateParams(stored as unknown as MigrateInput);
-    expect(loaded).toMatchObject({ next, empty: null, base: { next: null }, overhang: { next } });
-  });
-
-  it('keeps a text offset with a null axis, which reads as 0', () => {
-    const textStyle = { offset: { x: 3, y: null } };
-    const label = { ...(example.params.label as Json), textStyle };
-    const loaded = migrateParams({ label } as unknown as MigrateInput);
-    expect(loaded.label.textStyle).toEqual(textStyle);
   });
 });

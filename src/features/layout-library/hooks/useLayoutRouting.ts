@@ -1,7 +1,10 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useLibraryStore, useToastStore } from '@/core/store';
+import { setStoredLibrary } from '@/core/store/library';
 import { queueLibraryWrite } from '@/core/store/libraryWrites';
+import { isErr } from '@/core/result';
+import { leaveAfterCatchUp } from '@/shared/hooks/openLayoutCatchUp';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useSelectionStore } from '@/core/store/selection';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
@@ -30,6 +33,8 @@ import {
 import type { LayoutId } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 
+type UrlOpen = 'opened' | 'missing' | 'not-saved' | 'superseded';
+
 /**
  * Hook that synchronizes the URL with the active layout.
  *
@@ -50,6 +55,7 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 export function useLayoutRouting(options: { skip?: boolean } = {}) {
   const t = useTranslation();
   const hasInitialized = useRef(false);
+  const presses = useRef(0);
 
   const { layout, activeLayoutId, importLayout } = useLayoutStore(
     useShallow((state) => ({
@@ -59,10 +65,9 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
     }))
   );
 
-  const { isLoaded, setActiveLayoutId, getEntry } = useLibraryStore(
+  const { isLoaded, getEntry } = useLibraryStore(
     useShallow((state) => ({
       isLoaded: state.isLoaded,
-      setActiveLayoutId: state.setActiveLayoutId,
       getEntry: state.getEntry,
     }))
   );
@@ -124,59 +129,65 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
 
   /**
    * Switch to a layout by ID (used for URL navigation).
-   * Returns true if successful, false if layout not found.
+   * Does not switch when `isWanted` says that a later press asks for another layout.
    * Runs in the library queue: a library write that read the library before
    * this switch would otherwise store its active layout over this one.
    */
-  const navigateToLayout = useCallback(
-    (rawId: string, addToHistory = false): Promise<boolean> =>
-      queueLibraryWrite(async () => {
+  const openFromUrl = useCallback(
+    (rawId: string, addToHistory = false, isWanted: () => boolean = () => true): Promise<UrlOpen> =>
+      queueLibraryWrite(async (library): Promise<UrlOpen> => {
         const entry = findEntry(rawId);
         if (!entry) {
-          return false;
+          return 'missing';
         }
         const layoutId: LayoutId = entry.id;
 
         // Load layout data from IndexedDB (with localStorage fallback)
         const loadedLayout = await loadLayoutAsync(layoutId);
         if (!loadedLayout) {
-          return false;
+          return 'missing';
         }
 
         const validation = validateLayoutIntegrity(loadedLayout);
         if (!validation.valid) {
-          return false;
+          return 'missing';
         }
 
-        // Switch to the layout
-        importLayout(loadedLayout, layoutId, 'init');
-        setActiveLayoutId(layoutId);
-
-        // Reset UI state
-        clearSelection();
-        setActiveLayer(loadedLayout.layers[0]?.id ?? toLayerId(''));
-        setActiveCategory(loadedLayout.categories[0]?.id ?? toCategoryId(''));
-
-        // Clear undo history
-        clearHistory();
-
-        // Update URL with layout name for slug
-        setLayoutURL(layoutId, loadedLayout.name, addToHistory);
+        const left = await leaveAfterCatchUp(library, () => {
+          if (!isWanted()) return;
+          useSharedPreviewStore.getState().clearSharedLayoutPreview();
+          importLayout(loadedLayout, layoutId, 'init');
+          // The save can bring the entry of a later save of this layout from another tab.
+          // With that entry on `loadedLayout`, the next save here would undo the other one.
+          const { library: saved } = useLibraryStore.getState();
+          setStoredLibrary({
+            ...saved,
+            activeLayoutId: layoutId,
+            entries: saved.entries.map((other) => (other.id === layoutId ? entry : other)),
+          });
+          clearSelection();
+          setActiveLayer(loadedLayout.layers[0]?.id ?? toLayerId(''));
+          setActiveCategory(loadedLayout.categories[0]?.id ?? toCategoryId(''));
+          clearHistory();
+          setLayoutURL(layoutId, loadedLayout.name, addToHistory);
+        });
+        if (isErr(left)) {
+          return 'not-saved';
+        }
+        if (!isWanted()) return 'superseded';
 
         // A failure only means that the next start opens the layout before this one.
         await saveLibraryOverStored(useLibraryStore.getState().library);
 
-        return true;
+        return 'opened';
       }),
-    [
-      findEntry,
-      importLayout,
-      setActiveLayoutId,
-      clearSelection,
-      setActiveLayer,
-      setActiveCategory,
-      clearHistory,
-    ]
+    [findEntry, importLayout, clearSelection, setActiveLayer, setActiveCategory, clearHistory]
+  );
+
+  const navigateToLayout = useCallback(
+    async (rawId: string, addToHistory = false): Promise<boolean> =>
+      (await openFromUrl(rawId, addToHistory)) === 'opened',
+    [openFromUrl]
   );
 
   /**
@@ -184,16 +195,17 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
    */
   const syncUrlToActiveLayout = useCallback(
     (replaceState = false) => {
-      if (isValidLayoutId(activeLayoutId)) {
-        const entry = getEntry(activeLayoutId);
+      const { activeLayoutId: openId } = useLayoutStore.getState();
+      if (isValidLayoutId(openId)) {
+        const entry = getEntry(openId);
         if (entry) {
-          setLayoutURL(activeLayoutId, entry.name, replaceState);
+          setLayoutURL(openId, entry.name, replaceState);
           return;
         }
       }
       clearLayoutURL();
     },
-    [activeLayoutId, getEntry]
+    [getEntry]
   );
 
   // Handle initial URL on mount (after library is loaded)
@@ -258,6 +270,8 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
   // Handle browser back/forward navigation
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
+      const press = ++presses.current;
+      const isLatest = (): boolean => press === presses.current;
       if (shouldSkipRouting()) return;
 
       // Try to get layout ID from history state first, then fall back to URL
@@ -267,18 +281,22 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
         layoutId = urlInfo?.layoutId ?? null;
       }
 
-      if (!layoutId || layoutId === activeLayoutId) return;
+      if (!layoutId || layoutId === useLayoutStore.getState().activeLayoutId) return;
 
       // Navigate asynchronously
-      navigateToLayout(layoutId, false)
-        .then((success) => {
-          if (!success) {
-            addToast(t('toast.layoutNotFound'), 'error');
-            syncUrlToActiveLayout(false);
+      openFromUrl(layoutId, false, isLatest)
+        .then((opened) => {
+          if (opened !== 'opened' && isLatest()) {
+            addToast(
+              t(opened === 'not-saved' ? 'toast.layoutSwitchFailed' : 'toast.layoutNotFound'),
+              'error'
+            );
+            syncUrlToActiveLayout(opened === 'not-saved');
           }
         })
         .catch(() => {
           // Handle unexpected navigation errors on popstate
+          if (!isLatest()) return;
           addToast(t('toast.layoutNotFound'), 'error');
           syncUrlToActiveLayout(false);
         });
@@ -286,7 +304,7 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [activeLayoutId, shouldSkipRouting, navigateToLayout, addToast, syncUrlToActiveLayout, t]);
+  }, [shouldSkipRouting, openFromUrl, addToast, syncUrlToActiveLayout, t]);
 
   // Update URL when active layout changes (from UI interactions)
   useEffect(() => {

@@ -60,10 +60,13 @@ const SAMPLES = {
   base: {
     ...settings('footLatticeX footLatticeY lightweightMode feet magnetCrushRibs magnetChamfer'),
     ...settings('rimFillet lipTip'),
-    rimFilletRadius: 0,
-    trayBottom: settings(
-      'floorAtBed attachment extraHeightMm clickRails clickRailCoverage retentionMagnet'
-    ),
+    ...settings('rimFilletRadius magnetClearance feetPinDiameter', 0),
+    trayBottom: {
+      ...settings('floorAtBed attachment'),
+      ...settings('extraHeightMm clickRailCoverage', 0),
+      clickRails: settings('front back left right'),
+      retentionMagnet: settings('diameter clearance depth edgeMagnets', 0),
+    },
   },
   compartments: {
     ...settings('labelPlateWidths labelIcons compartmentColors compartmentColorScopes'),

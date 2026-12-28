@@ -3,6 +3,8 @@ import { planInput } from '@/shared/plan/planInput';
 import { isOk } from '@/core/result';
 import { encodePlanLink } from '@/shared/plan/planLink';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
+import { portWithLateCheck } from '@/test/mocks/designStorePort';
+import { registerDesignStorePort, resetDesignStorePort } from './designStorePort';
 import { importPlanLink } from './planLinkImport';
 
 const plan = planInput.parse({
@@ -68,7 +70,13 @@ describe('importPlanLink', () => {
       })
     );
     if (!isOk(lipless)) throw new Error('plan too large');
+    registerDesignStorePort(portWithLateCheck());
+    expect(await importPlanLink(lipless.value)).toMatchObject({
+      layout: null,
+      problem: 'not-loaded',
+    });
     const opened = await importPlanLink(lipless.value);
+    resetDesignStorePort();
     const spoons = opened.layout?.bins.filter((bin) => bin.label === 'Spoons').map((bin) => bin.id);
     expect(spoons).toHaveLength(2);
     expect(opened.noLipBins).toEqual(spoons);

@@ -129,6 +129,15 @@ describe('regenerateThumbnail', () => {
     setIndexSpy.mockRestore();
   });
 
+  it('draws nothing for a design with a setting of the wrong type', async () => {
+    generateImmediate.mockResolvedValue({ mesh: makeMesh() });
+
+    const result = await regenerateThumbnail({ ...makeParams(), wallThickness: 'abc' as never });
+
+    expect(result).toBeNull();
+    expect(generateImmediate).not.toHaveBeenCalled();
+  });
+
   it("draws a slanted bin's end support beside it, and only when the design asks for one", async () => {
     const addSpy = vi.spyOn(THREE.Object3D.prototype, 'add');
     const meshesAdded = (): number =>
