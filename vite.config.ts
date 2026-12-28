@@ -12,6 +12,7 @@ import { dropZodJsonSchemaFromPage } from './scripts/vite-plugin-drop-zod-json-s
 import { minifyJsonAssets } from './scripts/vite-plugin-minify-json-assets';
 import { posthogSourcemaps } from './scripts/vite-plugin-posthog-sourcemaps';
 import { workerOnlyPackages } from './scripts/vite-plugin-worker-only';
+import { sharedOpentype } from './scripts/vite-plugin-shared-opentype';
 import {
   DESIGNER_CHUNKS,
   designerChunks,
@@ -231,7 +232,7 @@ export default defineConfig({
   },
   worker: {
     format: 'es',
-    plugins: () => [wasm(), posthogSourcemaps()] as PluginOption[],
+    plugins: () => [wasm(), sharedOpentype(), posthogSourcemaps()] as PluginOption[],
   },
   plugins: [
     wasm(),
@@ -246,6 +247,7 @@ export default defineConfig({
     preloadEnglishText(),
     collectPrecachedChunks(),
     workerOnlyPackages(),
+    sharedOpentype(),
     posthogSourcemaps(),
     VitePWA({
       // 'prompt' so the smoke gate (src/shared/pwa/smokeGate.ts) controls activation.
