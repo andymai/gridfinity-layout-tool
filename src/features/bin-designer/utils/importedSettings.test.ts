@@ -24,8 +24,8 @@ function load(changes: Json): Json {
   return design.params as unknown as Json;
 }
 
-function withNull(path: readonly string[]): Json {
-  const copy = structuredClone(example.params);
+function withNull(path: readonly string[], changes: Json): Json {
+  const copy = structuredClone({ ...example.params, ...changes });
   let node = copy;
   for (const key of path.slice(0, -1)) {
     if (typeof node[key] !== 'object' || node[key] === null) node[key] = {};
@@ -55,11 +55,12 @@ describe('withImportedTypes', () => {
 
   it('leaves no null in a setting of the schema that does not permit it', () => {
     const { binParams: validate } = createValidators();
+    const lidBase = { ...(example.params.base as Json), style: 'lid' };
     const found = [...OBJECT_DEFS].flatMap(([path, def]) =>
       BIN_SCHEMA_KEYS[def].flatMap((key) => {
         const at = `${path}.${key}`;
         const { design } = parseDesignJSON(
-          JSON.stringify({ ...example, params: withNull(at.split('.')) }),
+          JSON.stringify({ ...example, params: withNull(at.split('.'), { base: lidBase }) }),
           t
         );
         if (design === null) return [];
@@ -71,9 +72,8 @@ describe('withImportedTypes', () => {
         return kept === true ? [at] : [];
       })
     );
-    // The tray of a lid base has its own migration, which runs only for that base.
     // The import does not check a text style or the inside of a custom grid.
-    const unchecked = ['base.trayBottom.', 'label.textStyle', 'slotConfig.customGrid.'];
+    const unchecked = ['label.textStyle', 'slotConfig.customGrid.'];
     expect(found.filter((at) => !unchecked.some((path) => at.startsWith(path)))).toEqual([]);
   });
 
@@ -104,10 +104,12 @@ describe('withImportedTypes', () => {
     expect(load({ overhang }).overhang).not.toHaveProperty('taper');
   });
 
-  it('drops each null of a lid tray', () => {
-    const keys = ['floorAtBed', 'attachment', 'extraHeightMm', 'clickRails', 'retentionMagnet'];
-    const trayBottom = Object.fromEntries(keys.map((key) => [key, null]));
-    expect(withImportedTypes({ base: { trayBottom } })).toEqual({ base: { trayBottom: {} } });
+  it.each([null, 'abc'])('reads %j in a number of a lid base as absent', (value) => {
+    const base = { ...(example.params.base as Json), style: 'lid' };
+    const retentionMagnet = { diameter: value, clearance: value, depth: value, edgeMagnets: value };
+    const trayBottom = { extraHeightMm: value, clickRailCoverage: value, retentionMagnet };
+    const wrong = { ...base, magnetClearance: value, feetPinDiameter: value, trayBottom };
+    expect(load({ base: wrong })).toEqual(load({ base: { ...base, trayBottom: {} } }));
   });
 
   it('drops a nozzle size that is text', () => {
