@@ -1,0 +1,30 @@
+scripts/factory/review.core.test.ts
+  s_ecda02a1067198::t_29fc31b1bc9369 355
+  s_ecda02a1067198::t_213911fb655f66 10,14,33,37-44,99-108,111-127,181-186,191,193,258,264,270,282-292,329,332-337,340-346,348-354,356-360
+.github/factory/review-prompt.md
+  s_ecda02a1067198::t_1b91df7a6f1c3a 3,34-41,75-81
+scripts/factory/github.ts
+  s_ecda02a1067198::t_811824af594674 21,286-291,293-305,307-312
+scripts/factory/review.core.ts
+  s_ecda02a1067198::t_16a5d527bcf047 46-68,72,90-91,141-148,189,193,198,315,317,366-386,413-417,421-425,426,428,436-438,450-457,500-506
+scripts/factory/review.test.ts
+  s_ecda02a1067198::t_66b861323f97ec 21,28,60,98-107
+scripts/factory/review.ts
+  s_ecda02a1067198::t_b76d15a75909a3 14,24,79,92-93,155,157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7e6723a30245f2d985cb5c9b3a03f201634ee841",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
