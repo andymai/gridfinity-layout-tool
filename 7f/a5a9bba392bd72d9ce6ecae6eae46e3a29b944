@@ -1,0 +1,27 @@
+apps/docs/printing/file-formats.md
+  s_9c6ed041e0e91b::t_9d875d86ead525 90
+src/shell/layoutExport/LayoutExportDialog.test.tsx
+  s_9c6ed041e0e91b::t_711d6a0e6a9f06 372-381
+src/shell/layoutExport/LayoutExportDialog.tsx
+  s_9c6ed041e0e91b::t_3d09136e63ed4a 134
+src/shell/layoutExport/useLayoutExport.test.ts
+  s_9c6ed041e0e91b::t_d6fb364b86e3c1 574-587
+src/shell/layoutExport/useLayoutExport.ts
+  s_9c6ed041e0e91b::t_9eada9bc2a566c 159,161-163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7fa5a9bba392bd72d9ce6ecae6eae46e3a29b944",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
