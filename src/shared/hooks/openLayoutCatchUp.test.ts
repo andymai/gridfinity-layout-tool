@@ -42,7 +42,7 @@ import {
   keepClosedCopyAside,
   queueCatchUp,
   resolveLayoutConflict,
-} from './openLayoutCatchUp';
+} from '@/shared/hooks/openLayoutCatchUp';
 import { useCrossTabSync } from './useCrossTabSync';
 import { layoutCommands } from '@/test/layoutCommands';
 
