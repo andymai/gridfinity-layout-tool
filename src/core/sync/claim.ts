@@ -2,7 +2,9 @@ import { PAYLOAD_KEY } from './payloadKey';
 import { deletesLast } from './deletesLast';
 import { apiFetch } from './apiFetch';
 import { cancelClaims, inFlightByUser } from './claimRuns';
-import { enqueueUnlessNewer, getAll } from '@/core/sync/outbox';
+import { enqueueMany, enqueueUnlessNewer, getAll } from '@/core/sync/outbox';
+import { queueEntry } from '@/core/sync/localChanges';
+import type { LocalChange } from '@/core/sync/localChanges';
 import { GATED_KINDS, UNGATED_PULL_ORDER, isKindServed, noteServedKinds } from './servedKinds';
 import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
@@ -144,11 +146,28 @@ export async function runClaim(ctx: ClaimContext): Promise<ClaimResult> {
 }
 
 async function execute(ctx: ClaimContext, guard: ClaimGuard): Promise<ClaimResult> {
+  const heard = hearDeletes(ctx.adapters);
+  try {
+    const result = await merge(ctx, guard, heard);
+    if (result.status === 'merged' || result.status === 'error') {
+      await queueHeardDeletes(heard, guard);
+    }
+    return result;
+  } finally {
+    heard.stop();
+  }
+}
+
+async function merge(
+  ctx: ClaimContext,
+  guard: ClaimGuard,
+  heard: HeardDeletes
+): Promise<ClaimResult> {
   const status = useSyncStatusStore.getState();
   try {
     guard.check();
     status.beginSync();
-    return await executeInner(ctx, guard);
+    return await executeInner(ctx, guard, heard);
   } catch (e) {
     // Once cancelled, the status belongs to the teardown that reset it or the
     // claim that replaced this one, even after that claim has finished. A
@@ -159,7 +178,53 @@ async function execute(ctx: ClaimContext, guard: ClaimGuard): Promise<ClaimResul
   }
 }
 
-async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<ClaimResult> {
+interface HeardDeletes {
+  has(kind: SyncKind, id: string): boolean;
+  take(): LocalChange[];
+  stop(): void;
+}
+
+function hearDeletes(adapters: SyncAdapters): HeardDeletes {
+  const deleted = new Map<string, LocalChange>();
+  const unsubscribers = (Object.keys(adapters) as SyncKind[]).map((kind) =>
+    adapters[kind].subscribe((change) => {
+      const key = `${kind}:${change.id}`;
+      if (change.kind === 'delete') deleted.set(key, { kind, change });
+      else deleted.delete(key);
+    })
+  );
+  return {
+    has: (kind, id) => deleted.has(`${kind}:${id}`),
+    take: () => {
+      const changes = [...deleted.values()];
+      deleted.clear();
+      return changes;
+    },
+    stop: () => {
+      for (const off of unsubscribers) off();
+    },
+  };
+}
+
+async function queueHeardDeletes(heard: HeardDeletes, guard: ClaimGuard): Promise<void> {
+  for (let batch = heard.take(); batch.length > 0; batch = heard.take()) {
+    const entries = batch.map(queueEntry);
+    try {
+      await guard.write(() => enqueueMany(entries));
+    } catch (error: unknown) {
+      if (!guard.cancelled) {
+        log.warn('A delete made during the claim was not queued', { error: String(error) });
+      }
+      return;
+    }
+  }
+}
+
+async function executeInner(
+  ctx: ClaimContext,
+  guard: ClaimGuard,
+  heard: HeardDeletes
+): Promise<ClaimResult> {
   // Keyed by kind rather than one binding per kind: every step below iterates
   // this, and `payloadKey.test.ts` checks that it holds each SyncKind.
   const kinds: readonly SyncKind[] = [...UNGATED_PULL_ORDER, ...GATED_KINDS];
@@ -254,7 +319,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       kind,
       { items: local[kind], listedAt },
       manifest[kind] ?? {},
-      deletes[kind] ?? new Set(),
+      { has: (id) => deletes[kind]?.has(id) === true || heard.has(kind, id) },
       guard,
       gaps
     );
@@ -307,7 +372,7 @@ async function mergeKind(
   kind: SyncKind,
   local: { items: SyncableItem[]; listedAt: number },
   remote: Record<string, IndexEntry>,
-  deleting: ReadonlySet<string>,
+  deleting: { has(id: string): boolean },
   guard: ClaimGuard,
   gaps: Gaps
 ): Promise<MergeCounts> {
