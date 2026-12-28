@@ -33,6 +33,7 @@ import {
   holdingLabel,
   isHeld,
   isLive,
+  isLiveTask,
   isTrustedAuthor,
   isWaitOver,
   normalizeLogin,
@@ -542,7 +543,7 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
     note(
       runsSince(runs, startOfUtcDay(now)) >= config.dailyCap
         ? `The daily cap of ${config.dailyCap} worker runs is reached. The queue waits for the next UTC day.`
-        : `${runs.filter(isLive).length} worker runs are live, the most at one time, so nothing new starts.`
+        : `${runs.filter(isLiveTask).length} worker runs are live, the most at one time, so nothing new starts.`
     );
     return;
   }

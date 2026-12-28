@@ -48,6 +48,7 @@ describe('the worker runs that heldTargets reads', () => {
   it('names each run with its issue and, in a fix round, its PR', () => {
     expect(worker['run-name']).toContain('Factory worker #${{ inputs.issue }}');
     expect(worker['run-name']).toContain("format(', fix #{0}', inputs.pr)");
+    expect(worker['run-name']).toContain("format(', review at {0}', inputs.review)");
   });
 
   it('gives each issue its own concurrency group', () => {

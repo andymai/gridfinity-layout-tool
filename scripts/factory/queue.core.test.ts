@@ -326,6 +326,13 @@ describe('worker slots', () => {
     const yesterday = run({ status: 'completed', createdAt: '2026-12-08T23:00:00Z' });
     expect(freeWorkerSlots([yesterday, yesterday], NOW, capped)).toBe(2);
   });
+
+  it('gives no slot to a review of a risky PR, but counts it toward the daily cap', () => {
+    const review = run({ displayTitle: `Factory worker #41, review at ${'a'.repeat(40)}` });
+    expect(freeWorkerSlots([run(), review], NOW, three)).toBe(2);
+    expect(freeWorkerSlots([review], NOW, { ...three, dailyCap: 1 })).toBe(0);
+    expect(heldTargets([run(), review])).toEqual(new Set([12]));
+  });
 });
 
 describe('a task that waits', () => {

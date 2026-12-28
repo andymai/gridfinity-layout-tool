@@ -26,7 +26,9 @@ import {
   type ReportData,
   type Waiting,
 } from './report.core.ts';
+import { reviewRuns, type NamedRun } from './riskGate.core.ts';
 import {
+  RUN_FIELDS,
   countRounds,
   env,
   findAgentPulls,
@@ -119,14 +121,11 @@ function gather(config: FactoryConfig, now: Date): ReportData {
   const countLabeled = (label: string): number =>
     touched.reduce((n, pr) => n + labeledTimes(pr, label).filter(inWindow).length, 0);
 
-  const workerRuns = Number(
-    gh([
-      'api',
-      `repos/${repo()}/actions/workflows/factory-worker.yml/runs?created=${encodeURIComponent(range)}&per_page=1`,
-      '--jq',
-      '.total_count',
-    ]).trim()
+  const runs = ghLines<NamedRun>(
+    `repos/${repo()}/actions/workflows/factory-worker.yml/runs?created=${encodeURIComponent(range)}&per_page=100`,
+    `.workflow_runs[] | ${RUN_FIELDS}`
   );
+  const reviews = reviewRuns(runs).length;
   const subjects = ghLines<string>(
     `repos/${repo()}/commits?since=${iso(from)}&until=${iso(now)}&per_page=100`,
     '.[].commit.message | split("\\n")[0]'
@@ -145,7 +144,8 @@ function gather(config: FactoryConfig, now: Date): ReportData {
   return {
     from,
     to: now,
-    workerRuns,
+    workerRuns: runs.length - reviews,
+    reviewRuns: reviews,
     opened: searchAgentPulls(`created:${range}`).length,
     merged,
     closedUnmerged: searchAgentPulls(`is:closed is:unmerged closed:${range}`).length,

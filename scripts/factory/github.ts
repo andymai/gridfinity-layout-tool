@@ -21,6 +21,7 @@ import {
 import type { ReviewThread } from './review.core.ts';
 import type { ChangedFile } from './risk.core.ts';
 import { TIMER_WORKFLOW, parseTimer, planWake, timerAt, type Timer } from './wake.core.ts';
+import { runsToday, type NamedRun } from './riskGate.core.ts';
 
 export function env(name: string): string {
   const value = process.env[name];
@@ -187,6 +188,21 @@ export function listReviews(pr: number): Review[] {
     `repos/${repo()}/pulls/${pr}/reviews?per_page=100`,
     '.[] | {id, author: (.user.login // ""), state, commitId: (.commit_id // ""), submittedAt: (.submitted_at // "")}'
   );
+}
+
+export const RUN_FIELDS =
+  '{id, status, conclusion, title: .display_title, createdAt: .created_at, updatedAt: .updated_at}';
+
+/** Each run of this UTC day, and at least one page, so a failed review still counts days later. */
+export function recentRuns(workflow: string, now: Date): NamedRun[] {
+  const path = `repos/${repo()}/actions/workflows/${workflow}/runs?per_page=100`;
+  const runs: NamedRun[] = [];
+  for (let page = 1; ; page++) {
+    const jq = `[.workflow_runs[] | ${RUN_FIELDS}]`;
+    const next = ghJson([`${path}&page=${page}`, '--jq', jq]) as NamedRun[];
+    runs.push(...next);
+    if (next.length < 100 || runsToday(next, now) < next.length) return runs;
+  }
 }
 
 /** A renamed file counts under its old path too, and one that only moved has an empty patch. */

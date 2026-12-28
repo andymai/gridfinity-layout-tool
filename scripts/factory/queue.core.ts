@@ -305,6 +305,13 @@ export interface WorkerRun {
 
 export const isLive = (run: WorkerRun): boolean => run.status !== 'completed';
 
+/** The name of a run that reviews a risky PR, with the PR and its head commit. */
+export const REVIEW_RUN = /^Factory worker #(\d+), review at ([0-9a-f]{40})$/;
+
+/** A review has its own limit (riskGate.core.ts), so it takes no slot from the queue. */
+export const isLiveTask = (run: WorkerRun): boolean =>
+  isLive(run) && !REVIEW_RUN.test(run.displayTitle);
+
 /**
  * The issues and PRs that live worker runs hold, read from the run names. A
  * live run with no number in its name holds everything, because a run from an
@@ -312,7 +319,7 @@ export const isLive = (run: WorkerRun): boolean => run.status !== 'completed';
  */
 export function heldTargets(runs: readonly WorkerRun[]): ReadonlySet<number> | 'all' {
   const held = new Set<number>();
-  for (const run of runs.filter(isLive)) {
+  for (const run of runs.filter(isLiveTask)) {
     const numbers = [...run.displayTitle.matchAll(/#(\d+)/g)].map((m) => Number(m[1]));
     if (numbers.length === 0) return 'all';
     for (const n of numbers) held.add(n);
@@ -332,7 +339,7 @@ export function freeWorkerSlots(
   const startedToday = runs.filter((r) => Date.parse(r.createdAt) >= today).length;
   return Math.max(
     0,
-    Math.min(config.maxWorkers - runs.filter(isLive).length, config.dailyCap - startedToday)
+    Math.min(config.maxWorkers - runs.filter(isLiveTask).length, config.dailyCap - startedToday)
   );
 }
 
