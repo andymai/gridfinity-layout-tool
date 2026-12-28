@@ -1,9 +1,9 @@
 src/agent/reader/cutoutArrange.ts
-  s_aa4b7d0016c241::t_3a237f4ceb8c8a 89-91,93
+  s_aa4b7d0016c241::t_10dcadb2c257f1 89-91,93
 src/agent/reader/cutoutChanges.test.ts
-  s_aa4b7d0016c241::t_64e660b73d7cc0 131-132,136,350-366
+  s_aa4b7d0016c241::t_2d072c5cc47406 131-132,136,350-366
 src/shell/AskAi/adapters/cutoutRules.test.ts
-  s_aa4b7d0016c241::t_7ebe443d50439e 135-149
+  s_aa4b7d0016c241::t_98f243e05d969e 135-149
 ---
 {
   "schema_version": "authorship/3.0.0",
