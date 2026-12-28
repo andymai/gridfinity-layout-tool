@@ -1,11 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { addedLines, COUNTED_PATHS, MAX_ADDED_LINES } from './queue.core.ts';
 
 const ROOT = join(import.meta.dirname, '../..');
 const BRANCH = 'daiku/issue-5-1';
+const PUSH = `git push --quiet origin refs/heads/${BRANCH}:refs/heads/${BRANCH}`;
+// The publish step waits before it pushes again.
+const NO_SLEEP = 'data:text/javascript,const t=setTimeout;globalThis.setTimeout=(f)=>t(f,0)';
 const dirs: string[] = [];
 
 afterEach(() => {
@@ -22,6 +26,10 @@ interface Run {
   readonly ready?: boolean;
   /** The PR's labels just before the push. Null makes that read fail. */
   readonly lateLabels?: readonly string[] | null;
+  readonly added?: number;
+  readonly failedPushes?: number;
+  /** The PR's labels after the first push failed. */
+  readonly labelsAfterPush?: readonly string[];
 }
 
 /** Runs the publish step with stand-ins for gh and git that log each write. */
@@ -53,15 +61,21 @@ function publish(task: Item, pull: Item | null = null, run: Run = {}): string[] 
   if (run.lateLabels !== null) {
     writeFileSync(join(dir, 'late'), JSON.stringify(run.lateLabels ?? target.labels));
   }
+  if (run.labelsAfterPush) {
+    writeFileSync(join(dir, 'later'), JSON.stringify(run.labelsAfterPush));
+  }
   writeFileSync(join(dir, 'log'), '');
   if (run.ready) {
     writeFileSync(join(dir, 'result.json'), '{"status":"ready"}');
+    writeFileSync(join(dir, 'pr-body.md'), 'Part 1 is the store.\n');
     writeFileSync(join(dir, 'work.bundle'), '');
   }
   writeFileSync(
     join(dir, 'gh'),
     `#!/bin/bash
 case "$*" in
+  *"-X POST repos/o/r/pulls "*) printf '%s\\0' "$*" >> '${dir}/log'; echo '{"number":7,"node_id":"n"}' ;;
+  *rules/branches*) echo '[]' ;;
   *"-X POST"*|*"-X DELETE"*) printf '%s\\0' "$*" >> '${dir}/log' ;;
   *comments*|*/events*) ;;
   *pulls/9*) cat '${dir}/pull' ;;
@@ -74,7 +88,11 @@ esac
     join(dir, 'git'),
     `#!/bin/bash
 case "$*" in
-  push*) printf 'git %s\\0' "$*" >> '${dir}/log' ;;
+  push*)
+    printf 'git %s\\0' "$*" >> '${dir}/log'
+    [ ! -f '${dir}/later' ] || cp '${dir}/later' '${dir}/late'
+    [ "$(tr '\\0' '\\n' < '${dir}/log' | grep -c '^git push')" -gt ${run.failedPushes ?? 0} ] ;;
+  'diff --shortstat'*) echo ' 2 files changed, ${run.added ?? 1} insertions(+), 900 deletions(-)' ;;
   'rev-parse FETCH_HEAD') echo a ;;
   rev-parse*) echo bbbbbbbbb ;;
 esac
@@ -83,7 +101,7 @@ esac
   for (const name of ['gh', 'git']) chmodSync(join(dir, name), 0o755);
   const { status, stderr } = spawnSync(
     process.execPath,
-    ['scripts/factory/factory.ts', 'publish', '5'],
+    ['--import', NO_SLEEP, 'scripts/factory/factory.ts', 'publish', '5'],
     {
       cwd: ROOT,
       env: {
@@ -92,6 +110,7 @@ esac
         GITHUB_REPOSITORY_OWNER: 'andymai',
         GITHUB_SERVER_URL: 'https://github.com',
         GITHUB_RUN_ID: '1',
+        FACTORY_BASE_REF: 'main',
         FACTORY_BRANCH: BRANCH,
         FACTORY_DIR: dir,
         FACTORY_PR: String(pr),
@@ -101,10 +120,8 @@ esac
       encoding: 'utf8',
     }
   );
-  expect({ status, stderr: run.lateLabels === null ? '' : stderr }).toEqual({
-    status: 0,
-    stderr: '',
-  });
+  const failsOnPurpose = run.lateLabels === null || (run.failedPushes ?? 0) > 0;
+  expect({ status, stderr: failsOnPurpose ? '' : stderr }).toEqual({ status: 0, stderr: '' });
   return readFileSync(join(dir, 'log'), 'utf8').split('\0').filter(Boolean);
 }
 
@@ -180,10 +197,94 @@ describe('a run that ends without a result', () => {
   });
 });
 
+describe('a task that ends with work', () => {
+  const RUNNING = { labels: ['factory:running'] };
+  const work = (run: Run): string[] =>
+    publish(RUNNING, null, { ready: true, workResult: 'success', ...run });
+
+  it('opens a PR for a change under the limit', () => {
+    const [push, open, add] = work({ added: MAX_ADDED_LINES - 1 });
+    expect(push).toBe(PUSH);
+    expect(open).toContain(`repos/o/r/pulls -f title=fix: a thing -f head=${BRANCH} -f base=main`);
+    expect(add).toContain('labels[]=factory:pr-open');
+  });
+
+  it('keeps the branch of a larger change, and gives the count on the ticket', () => {
+    const calls = work({ added: MAX_ADDED_LINES });
+    expect(calls[0]).toBe(PUSH);
+    expect(calls.join('\n')).not.toContain('repos/o/r/pulls');
+    expect(calls.join('\n')).toContain('labels[]=factory:failed');
+    const comment = calls.find((call) => call.includes('issues/5/comments'));
+    expect(comment).toContain('The change adds 400 lines');
+    expect(comment).toContain(`https://github.com/o/r/tree/${BRANCH}`);
+  });
+
+  it('pushes again when a push fails, and then opens the PR', () => {
+    const [first, second, open] = work({ failedPushes: 1 });
+    expect([first, second]).toEqual([PUSH, PUSH]);
+    expect(open).toContain('repos/o/r/pulls');
+  });
+
+  it('stops after three pushes, and says where the work is', () => {
+    const calls = work({ failedPushes: 9 });
+    expect(calls.filter((call) => call === PUSH)).toHaveLength(3);
+    expect(calls.join('\n')).toContain('the push or the PR request failed');
+    expect(calls.join('\n')).toContain('`factory-work` artifact');
+  });
+
+  it('gives the count of a larger change also when no push works', () => {
+    const calls = work({ failedPushes: 9, added: 967 }).join('\n');
+    expect(calls).toContain('The change adds 967 lines');
+    expect(calls).toContain('Part 1 is the store.');
+    expect(calls).toContain('`factory-work` artifact');
+    expect(calls).not.toContain('/tree/');
+  });
+});
+
+describe('the count of added lines', () => {
+  const prompt = readFileSync(join(ROOT, '.github/factory/worker-prompt.md'), 'utf8');
+
+  it('is the same for the worker and the publish step', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'factory-size-'));
+    dirs.push(cwd);
+    const run = (command: string, args: readonly string[]): string => {
+      const env = { PATH: process.env.PATH, HOME: cwd, GIT_CONFIG_NOSYSTEM: '1' };
+      const { status, stdout, stderr } = spawnSync(command, args, { cwd, env, encoding: 'utf8' });
+      expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
+      return stdout;
+    };
+    const commit = (files: Record<string, number>): void => {
+      for (const [name, lines] of Object.entries(files)) {
+        mkdirSync(dirname(join(cwd, name)), { recursive: true });
+        writeFileSync(join(cwd, name), `${name}\n`.repeat(lines));
+      }
+      run('git', ['add', '--all']);
+      run('git', [...['-c', 'user.name=a', '-c', 'user.email=a'], 'commit', '-qm', 'a']);
+    };
+    run('git', ['init', '-q', '-b', 'main']);
+    commit({ 'src/old.ts': 50, 'src/gone.ts': 30 });
+    run('git', ['switch', '-qc', 'work']);
+    run('git', ['mv', 'src/old.ts', 'src/moved.ts']);
+    run('git', ['rm', '-q', 'src/gone.ts']);
+    commit({ 'src/a.ts': 3, 'src/a.test.ts': 4, 'pnpm-lock.yaml': 100 });
+    commit({ 'src/__snapshots__/a.test.ts.snap': 100 });
+    commit({ 'skills/gridfinity-layout-tool/references/tools.md': 100 });
+
+    const command = /`(git diff --shortstat [^`]+)`/.exec(prompt)?.[1] ?? 'exit 1';
+    expect(addedLines(run('bash', ['-c', command]))).toBe(7);
+    expect(
+      addedLines(run('git', ['diff', '--shortstat', 'main', 'work', '--', ...COUNTED_PATHS]))
+    ).toBe(7);
+    expect(addedLines(run('git', ['diff', '--shortstat', 'main', 'main']))).toBe(0);
+  });
+
+  it('has the same limit in the prompt', () => {
+    expect(prompt).toContain(`fewer than ${MAX_ADDED_LINES} lines`);
+  });
+});
+
 describe('a fix round that ends with a fix', () => {
   const FIXING = ['factory:fixing'];
-  const PUSH = `git push --quiet origin refs/heads/${BRANCH}:refs/heads/${BRANCH}`;
-
   it('pushes the fix', () => {
     const [push, remove, comment, ...rest] = publish(
       { labels: ['factory:pr-open'] },
@@ -194,6 +295,29 @@ describe('a fix round that ends with a fix', () => {
     expect(remove).toContain('labels/factory%3Afixing');
     expect(comment).toContain('pushed bbbbbbb.');
     expect(rest).toEqual([]);
+  });
+
+  it('pushes again when a push fails, also above the limit for a new PR', () => {
+    const calls = publish(
+      { labels: ['factory:pr-open'] },
+      { labels: FIXING },
+      { ready: true, workResult: 'success', failedPushes: 1, added: MAX_ADDED_LINES }
+    );
+    expect(calls.slice(0, 2)).toEqual([PUSH, PUSH]);
+    expect(calls.at(-1)).toContain('pushed bbbbbbb.');
+  });
+
+  it('does not push again when a person took the PR over after the first push failed', () => {
+    const calls = publish(
+      { labels: ['factory:pr-open'] },
+      { labels: FIXING },
+      {
+        ...{ ready: true, workResult: 'success', failedPushes: 1 },
+        labelsAfterPush: [...FIXING, 'factory:handoff'],
+      }
+    );
+    expect(calls.filter((call) => call === PUSH)).toHaveLength(1);
+    expect(calls.join('\n')).toContain('The fix is ready, but I did not push it');
   });
 
   it.each<[string, Item, readonly string[]]>([
