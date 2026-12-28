@@ -18,6 +18,16 @@ import type { PerfCollector } from './perfCollector';
 import type { ResolvedOverhang } from '../overhang';
 import type { DeferredSocketPreview } from '../socketPreviewMesh';
 
+/** A cut that also passes through the deferred socket. */
+export interface DeferredCut {
+  readonly tool: Shape3D;
+  /** Where the tool stands. Two tools with one key differ only in this. */
+  readonly x: number;
+  readonly y: number;
+  /** Identity of the tool's shape without its place, or null when unknown. */
+  readonly localKey: string | null;
+}
+
 /** Pre-computed dimensions derived from BinParams. Avoids re-deriving in each stage. */
 export interface BinDimensions {
   readonly outerW: number;
@@ -297,11 +307,11 @@ export interface PipelineContext {
    * meets it at a hidden interface. The floor pattern is the exception: its
    * holes have to leave the bin, so the same tools carve the base socket too.
    * Applying them to both keeps the preview (which meshes the two separately)
-   * and the export (which fuses them) showing the same model. The shapes here
+   * and the export (which fuses them) showing the same model. The tools here
    * are the SAME references that appear in {@link patternCutTargets} — the
    * boolean stage owns them and disposes them once.
    */
-  readonly deferredCutTargets: readonly Shape3D[];
+  readonly deferredCutTargets: readonly DeferredCut[];
   /**
    * Geometry-identity key for {@link deferredCutTargets} (the floor pattern's
    * key), or `null` when there are none. With `deferredSolidKey` it identifies
