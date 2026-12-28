@@ -24,6 +24,13 @@ describe('unmadeDeletes', () => {
     expect(isUnmadeDelete('a', 2_000)).toBe(true);
   });
 
+  it('forgets an item whatever its time when none is given', () => {
+    noteUnmadeDelete('a', 2_000);
+    forgetUnmadeDelete('a');
+
+    expect(isUnmadeDelete('a', 1_000)).toBe(false);
+  });
+
   it('forgets an item that comes back as it was, and not for a newer copy', () => {
     noteUnmadeDelete('a', 2_000);
     forgetUnmadeDelete('a', 3_000);

@@ -265,6 +265,44 @@ describe('a delete that a person makes of an item that came back with the time i
   });
 });
 
+describe('a delete that a person makes while a note of the item stands', () => {
+  it('is sent when the tab had not read yet that another tab left out the lost layout', async () => {
+    const b = await openTab({ listens: true });
+    const lost = b.storage.getLayoutStorageKey(desk);
+    await b.indexedDb.deleteLayout(lost);
+    localStorage.removeItem(lost);
+    const a = await openTab({ listens: true });
+    await a.store.queueLibraryWrite((library) => a.storage.reconcileLibraryAsync(library));
+
+    expectOk(
+      await b.store.writeLibrary((library) => b.storage.deleteLayoutWithEntry(desk, library))
+    );
+
+    expect(await deletesIn(b)).toEqual([`delete layouts/${desk}`]);
+  });
+
+  it('is sent when storage refused to take the item out before', async () => {
+    const a = await openTab({ listens: true });
+    const refusal = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    await expect(a.adapters.layouts.applyRemoteDelete(desk, Date.now() + 1_000)).rejects.toThrow();
+    refusal.mockRestore();
+    expect(a.store.useLibraryStore.getState().library.entries.map(({ id }) => id)).toContain(desk);
+
+    expectOk(
+      await a.store.writeLibrary(async (library) =>
+        map(await a.storage.deleteLayoutToRestore(desk, library, () => true), (gone) => {
+          if (!gone) throw new Error('the layout is not stored');
+          return gone;
+        })
+      )
+    );
+
+    expect(await deletesIn(a)).toEqual([`delete layouts/${desk}`]);
+  });
+});
+
 describe('an undo of a delete that a person made in a tab', () => {
   it('stays in the account when the other tab heard the delete', async () => {
     const a = await openTab({ listens: true });

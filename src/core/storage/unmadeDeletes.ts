@@ -10,7 +10,16 @@ function read(): Record<string, number> {
       ? (parsed as Record<string, number>)
       : {};
   } catch {
+    // The storage is blocked, or its text is broken. Sync sends the delete of an item with no note.
     return {};
+  }
+}
+
+function write(removals: Record<string, number>): void {
+  try {
+    localStorage.setItem(UNMADE_DELETES_KEY, JSON.stringify(removals));
+  } catch {
+    // The storage is full or blocked. Sync sends the delete of an item with no note.
   }
 }
 
@@ -20,26 +29,15 @@ export function noteUnmadeDelete(id: string, modifiedAt: number): void {
   const kept = Object.entries(removals)
     .filter(([key]) => key !== id)
     .slice(-(MAX_KEPT - 1));
-  try {
-    localStorage.setItem(
-      UNMADE_DELETES_KEY,
-      JSON.stringify(Object.fromEntries([...kept, [id, at]]))
-    );
-  } catch {
-    return;
-  }
+  write(Object.fromEntries([...kept, [id, at]]));
 }
 
-export function forgetUnmadeDelete(id: string, modifiedAt: number): void {
+export function forgetUnmadeDelete(id: string, modifiedAt = -Infinity): void {
   const removals = read();
   const at = removals[id];
   if (typeof at !== 'number' || modifiedAt > at) return;
   const { [id]: _forgotten, ...kept } = removals;
-  try {
-    localStorage.setItem(UNMADE_DELETES_KEY, JSON.stringify(kept));
-  } catch {
-    return;
-  }
+  write(kept);
 }
 
 export function isUnmadeDelete(id: string, modifiedAt: number | undefined): boolean {
