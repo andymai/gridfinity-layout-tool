@@ -766,6 +766,14 @@
       "destination": "/"
     },
     {
+      "source": "/assets/:path*",
+      "destination": "/api/missing-asset"
+    },
+    {
+      "source": "/docs/assets/:path*",
+      "destination": "/api/missing-asset"
+    },
+    {
       "source": "/docs",
       "destination": "/docs/index.html"
     },

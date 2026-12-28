@@ -74,6 +74,7 @@ graph TB
 | `/api/meshes/[hash]`            | HEAD           | 240/min    | Whether this account holds a mesh file, with its Blob URL        |
 | `/api/kofi-webhook`             | POST           | 60/min     | Ko-fi payment ingest → supporters                                |
 | `/api/supporters`               | GET            | 120/min    | Public supporter list for /supporters                            |
+| `/api/missing-asset`            | any            | none       | A 404 with `no-store` for a hashed file that is not there        |
 | `/api/supporters/me`            | GET            | 120/min    | The caller's own supporter status (200 for anonymous)            |
 | `/api/supporters/me`            | PATCH          | 20/hour    | Rewrite the caller's own name/message/anonymity + badge          |
 | `/api/community`                | POST           | 10/day     | Publish a design to the community showcase                       |
