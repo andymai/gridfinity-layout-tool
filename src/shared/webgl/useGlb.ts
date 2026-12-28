@@ -35,6 +35,9 @@ export function useGlb(url: string): GLTF & ObjectMap {
 /**
  * Drops the cached result for `url`, loaded or failed, so the next `useGlb`
  * call fetches again. Call it from an error boundary to allow a retry.
+ *
+ * @param url The model URL that was passed to `useGlb`.
+ * @returns Nothing. A URL with no cached entry is a no-op.
  */
 export function clearGlb(url: string): void {
   useLoader.clear(GLTFLoader, url);
