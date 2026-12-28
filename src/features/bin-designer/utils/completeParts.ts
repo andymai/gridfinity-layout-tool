@@ -7,6 +7,8 @@ type Part = Readonly<Record<string, unknown>>;
 const TAPER = { profile: 'chamfer', bandHeight: 0, left: 0, right: 0, front: 0, back: 0 };
 /** The slots of a custom grid follow its cells, so one cell has no slots. */
 const ONE_CELL = { cols: 1, rows: 1, cells: [0] };
+const NO_EDGES = { left: false, right: false, front: false, back: false };
+const INSERT = { shape: 'rectangle', x: 0, y: 0, width: 20, depth: 20, cutDepth: 5 };
 
 function filled(part: Part, defaults: Part): Part {
   const absent = Object.entries(defaults).filter(([key]) => part[key] === undefined);
@@ -61,9 +63,55 @@ function withCompleteTaper(overhang: Part): Part {
   return isIncomplete(whole, TAPER) ? sides : { ...sides, taper: whole };
 }
 
+const lacks = (part: unknown, ...keys: readonly string[]): boolean =>
+  isRecord(part) && keys.some((key) => part[key] === undefined);
+
+const hasOpenPoint = (ring: unknown): boolean =>
+  Array.isArray(ring) &&
+  ring.some(
+    (point: unknown) =>
+      lacks(point, 'x', 'y') ||
+      (isRecord(point) && [point.handleIn, point.handleOut].some((one) => lacks(one, 'dx', 'dy')))
+  );
+
+/** The builder cuts the box of a path that has a point with no place, as it does with no path. */
+function withCompleteCut(raw: Part): Part {
+  let next = changed(withOffset(raw), 'scoopEdges', (edges) => filled(edges, NO_EDGES));
+  next = changed(next, 'array', (array) => filled(array, { mode: 'grid' }));
+  if (!hasOpenPoint(raw.path)) return next;
+  const { path: _path, ...box } = next;
+  return box;
+}
+
+/** The ids are the same in each read of a design, so two reads of a stored design are equal. */
+function withCompleteShapes(raw: Part): Part {
+  const lid = isRecord(raw.lid) ? raw.lid : {};
+  const all = [raw.cutouts, raw.raisedShapes, raw.inserts, lid.cutouts].flat();
+  const taken = new Set(all.map((one) => (isRecord(one) ? one.id : undefined)));
+  let last = 0;
+  const newId = (): string => {
+    do last += 1;
+    while (taken.has(`shape-${last}`));
+    return `shape-${last}`;
+  };
+  const each = (holder: Part, key: string, to: (one: Part) => Part): Part => {
+    const list = holder[key];
+    if (!Array.isArray(list)) return holder;
+    const complete = (one: unknown): unknown =>
+      isRecord(one) ? to(one.id === undefined ? { ...one, id: newId() } : one) : one;
+    return { ...holder, [key]: list.map(complete) };
+  };
+  const cutout = (one: Part): Part => filled(withCompleteCut(one), { shape: 'rectangle' });
+  let next = each(raw, 'cutouts', cutout);
+  next = each(next, 'raisedShapes', withCompleteCut);
+  next = each(next, 'inserts', (insert) => filled(insert, INSERT));
+  return changed(next, 'lid', (part) => each(part, 'cutouts', cutout));
+}
+
 /**
  * Completes each part of a raw design that has a setting missing, with the value that
- * builds the same bin. A wrong value stays, for the check. It runs before the migration,
+ * the builder uses for it. A cutout with no shape becomes a rectangle, so its settings
+ * for a rectangle count. A wrong value stays, for the check. It runs before the migration,
  * which moves the overhang by the sides of a draft and has no number for an absent side.
  */
 export function withCompleteParts(raw: Part): Part {
@@ -74,8 +122,5 @@ export function withCompleteParts(raw: Part): Part {
   next = changed(next, 'slotConfig', (slots) =>
     changed(slots, 'customGrid', (grid) => (isIncomplete(grid, ONE_CELL) ? ONE_CELL : grid))
   );
-  next = changed(next, 'overhang', withCompleteTaper);
-  if (!Array.isArray(raw.cutouts)) return next;
-  const cutouts = raw.cutouts.map((one: unknown) => (isRecord(one) ? withOffset(one) : one));
-  return { ...next, cutouts };
+  return withCompleteShapes(changed(next, 'overhang', withCompleteTaper));
 }

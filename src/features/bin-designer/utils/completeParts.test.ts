@@ -80,3 +80,104 @@ describe('a part of a design with a setting missing', () => {
     expect(designs).toEqual(designs.map(() => undefined));
   });
 });
+
+describe('a shape with a setting missing', () => {
+  const place = (x: number, y: number) => ({
+    x,
+    y,
+    handleIn: { dx: -1, dy: 0 },
+    handleOut: { dx: 1, dy: 0 },
+  });
+  const SHAPE = {
+    id: 'a',
+    shape: 'path',
+    x: 1,
+    y: 1,
+    width: 20,
+    depth: 20,
+    cutDepth: 3,
+    scoopEdges: { left: true, right: true, front: true, back: true },
+    array: { mode: 'grid', cols: 2, rows: 1, pitchX: 25, pitchY: 25 },
+  };
+  const INSERT = { id: 'a', shape: 'circle', x: 5, y: 5, width: 9, depth: 9, cutDepth: 3 };
+  const LISTS = {
+    cutouts: {
+      put: (cutouts: Json[]) => ({ cutouts }),
+      read: (params?: BinParams) => params?.cutouts,
+    },
+    raisedShapes: {
+      put: (raisedShapes: Json[]) => ({ raisedShapes }),
+      read: (params?: BinParams) => params?.raisedShapes,
+    },
+    'lid.cutouts': {
+      put: (cutouts: Json[]) => ({ lid: { cutouts } }),
+      read: (params?: BinParams) => params?.lid.cutouts,
+    },
+    inserts: {
+      put: (inserts: Json[]) => ({ inserts }),
+      read: (params?: BinParams) => params?.inserts,
+    },
+  };
+  type List = keyof typeof LISTS;
+  const openIn = (list: List, ...shapes: Json[]) => LISTS[list].read(open(LISTS[list].put(shapes)));
+  const CUTS: List[] = ['cutouts', 'raisedShapes', 'lid.cutouts'];
+
+  it.each(Object.keys(LISTS) as List[])(
+    'has an id of its own in %s, the same each time',
+    (list) => {
+      const none = without(INSERT, 'id');
+      const read = () => openIn(list, none, { ...none, id: 'shape-1' }, none);
+      expect(read()?.map((one) => one.id)).toEqual(['shape-2', 'shape-1', 'shape-3']);
+      expect(read()).toEqual(read());
+    }
+  );
+
+  it('has no id of a shape in another list', () => {
+    const none = without(INSERT, 'id');
+    const opened = open({ cutouts: [none], raisedShapes: [none], lid: { cutouts: [none] } });
+    const lists = [opened?.cutouts, opened?.raisedShapes, opened?.lid.cutouts];
+    expect(lists.map((list) => list?.map((one) => one.id))).toEqual([
+      ['shape-1'],
+      ['shape-2'],
+      ['shape-3'],
+    ]);
+  });
+
+  it.each(CUTS)('scoops no absent edge, and repeats as a grid, in %s', (list) => {
+    for (const edge of Object.keys(SHAPE.scoopEdges)) {
+      const [opened] = openIn(list, without(SHAPE, `scoopEdges.${edge}`)) ?? [];
+      expect(opened).toMatchObject({ scoopEdges: { ...SHAPE.scoopEdges, [edge]: false } });
+    }
+    expect(openIn(list, without(SHAPE, 'array.mode'))).toMatchObject([{ array: SHAPE.array }]);
+  });
+
+  it.each(CUTS)('is the box of a path that has a point with no place, in %s', (list) => {
+    const path = [place(1, 1), place(20, 1), place(9, 20)];
+    expect(openIn(list, { ...SHAPE, path })).toMatchObject([{ path }]);
+    for (const at of ['x', 'y', 'handleIn.dx', 'handleIn.dy', 'handleOut.dx', 'handleOut.dy']) {
+      const opened = openIn(list, { ...SHAPE, path: [...path, without(place(5, 5), at)] });
+      expect(opened).toMatchObject([{ id: 'a', shape: 'path', width: 20 }]);
+      expect(opened?.[0]).not.toHaveProperty('path');
+    }
+  });
+
+  it('is a rectangle with no shape, where the builder cuts one', () => {
+    const none = without(SHAPE, 'shape');
+    expect(openIn('cutouts', none)).toMatchObject([{ id: 'a', shape: 'rectangle' }]);
+    expect(openIn('lid.cutouts', none)).toMatchObject([{ id: 'a', shape: 'rectangle' }]);
+    const raised = open({ width: 3, raisedShapes: [none] });
+    expect(raised?.width).toBe(3);
+    expect(raised?.raisedShapes).toBeUndefined();
+  });
+
+  it.each(Object.keys(INSERT))('is an insert with a default for an absent %s', (key) => {
+    const [opened] = openIn('inserts', without(INSERT, key)) ?? [];
+    expect(opened).toMatchObject(without(INSERT, key));
+    expect(opened).toHaveProperty(key);
+  });
+
+  it.each(Object.keys(LISTS) as List[])('is refused with a wrong value in %s', (list) => {
+    expect(openIn(list, { ...INSERT, id: 5 })).toBeUndefined();
+    expect(openIn(list, { ...INSERT, shape: 'wrong' })).toBeUndefined();
+  });
+});
