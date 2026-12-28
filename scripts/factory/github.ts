@@ -18,6 +18,7 @@ import {
   type IssueSummary,
   type ThreadComment,
 } from './queue.core.ts';
+import type { ReviewThread } from './review.core.ts';
 import type { ChangedFile } from './risk.core.ts';
 import { TIMER_WORKFLOW, parseTimer, planWake, timerAt, type Timer } from './wake.core.ts';
 
@@ -356,6 +357,33 @@ export function listComments(issue: number, since?: string): ThreadComment[] {
     `repos/${repo()}/issues/${issue}/comments?per_page=100${after}`,
     '.[]'
   ).map((c) => ({ author: c.user.login, body: c.body ?? '', createdAt: c.created_at }));
+}
+
+const OPEN_THREADS = `query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $pr) {
+      reviewThreads(first: 100, after: $endCursor) {
+        nodes {
+          isResolved isOutdated path line originalLine
+          comments(first: 20) { nodes { fullDatabaseId body author { __typename login } } }
+        }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+}`;
+
+export function listOpenThreads(pr: number): ReviewThread[] {
+  const [owner, name] = repo().split('/');
+  return gh([
+    ...['api', 'graphql', '--paginate', '-f', `query=${OPEN_THREADS}`],
+    ...['-f', `owner=${owner}`, '-f', `name=${name}`, '-F', `pr=${pr}`],
+    '--jq',
+    '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not) | {id: (.comments.nodes[0].fullDatabaseId | tonumber), path, line: (.line // .originalLine), outdated: .isOutdated, comments: [.comments.nodes[] | {author: (.author.login // ""), bot: (.author.__typename == "Bot"), body}]} | tojson',
+  ])
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => parseJson(line, 'gh api reviewThreads') as ReviewThread);
 }
 
 export function fetchDetail(issue: number, config: FactoryConfig): IssueDetail {
