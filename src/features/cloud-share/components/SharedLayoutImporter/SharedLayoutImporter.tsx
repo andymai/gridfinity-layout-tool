@@ -16,12 +16,12 @@ import {
 import type { LayoutImport, LinkProblem } from '@/core/storage';
 import { canStoreDesigns } from '@/core/storage/designStorePort';
 import { fetchShare } from '@/core/api/share';
-import { isErr, isOk, getUserMessage } from '@/core/result';
-import { leaveOpenLayout } from '@/core/store/openLayoutSaves';
+import { err, isErr, isOk, getUserMessage, storageUnavailable } from '@/core/result';
+import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import type { BinId, Layout, SharePermission, LayoutPreview } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useTranslation } from '@/i18n';
-import { queueCatchUp } from '@/shared/hooks/openLayoutCatchUp';
+import { leaveAfterCatchUp } from '@/shared/hooks/openLayoutCatchUp';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
 import { setLayoutURL } from '@/shared/utils/url';
@@ -153,6 +153,22 @@ export function SharedLayoutImporter() {
     [activateLayout, setSharedLayoutPreview]
   );
 
+  const openAfterSave = useCallback(
+    async (show: () => void): Promise<void> => {
+      const left = await withEditsDropped(() =>
+        queueLibraryWrite((library) =>
+          leaveAfterCatchUp(library, () => {
+            if (!previewEdited()) show();
+          })
+        )
+      ).catch((error: unknown) => err(storageUnavailable('indexedDB', error)));
+      if (isErr(left)) {
+        addToast(t('toast.sharedLayoutFailed', { error: getUserMessage(left.error) }), 'error');
+      }
+    },
+    [addToast, t]
+  );
+
   // Handle layouts carried in the URL: `#share=`, and `#plan=` links from the
   // agent tools, whose decoder loads only when one opens.
   useEffect(() => {
@@ -210,44 +226,29 @@ export function SharedLayoutImporter() {
       };
     };
 
-    const openAfterSave = async (
+    const openImport = async (
       imported: Parameters<typeof opener>[0],
       source?: 'plan'
     ): Promise<void> => {
       const show = opener(imported, source);
-      if (show === null) return;
-      // Another preview can open and get edits while the save waits. It then stays open.
-      const leave = () =>
-        leaveOpenLayout(() => {
-          if (!previewEdited()) show();
-        });
-      const left = await withEditsDropped(async () => {
-        const first = await leave();
-        if (isOk(first) || first.error.code !== 'STORAGE_NEWER_COPY') return first;
-        // A move in another tab changes the entry only. The save goes through after a catch-up.
-        await queueCatchUp().catch(() => undefined);
-        return leave();
-      });
-      if (isErr(left)) {
-        addToast(t('toast.sharedLayoutFailed', { error: getUserMessage(left.error) }), 'error');
-      }
+      if (show !== null) await openAfterSave(show);
     };
 
     if (initialShareResult) {
-      opener(initialShareResult)?.();
+      void openImport(initialShareResult);
       return;
     }
     if (planLink === null) {
       if (layoutLink === null) return;
       void import('@/core/storage/layoutLinkImport')
-        .then(async ({ importLayoutLink }) => openAfterSave(await importLayoutLink(layoutLink)))
+        .then(async ({ importLayoutLink }) => openImport(await importLayoutLink(layoutLink)))
         .catch(() => fail('not-loaded'));
       return;
     }
     void import('@/core/storage/planLinkImport')
-      .then(async ({ importPlanLink }) => openAfterSave(await importPlanLink(planLink), 'plan'))
+      .then(async ({ importPlanLink }) => openImport(await importPlanLink(planLink), 'plan'))
       .catch(() => fail('not-loaded'));
-  }, [loadLayoutPreview, addToast, t]);
+  }, [loadLayoutPreview, openAfterSave, addToast, t]);
 
   // Track whether we've started processing a cloud share (persists through Strict Mode remounts)
   const hasStartedCloudFetch = useRef(false);
@@ -369,28 +370,31 @@ export function SharedLayoutImporter() {
         return;
       }
 
-      // Auto-track this share in "Shared with me" (unless it's the owner's own)
-      try {
-        const preview = computePreview(layout);
-        trackSharedLayout(initialCloudShareId, layout, metadata.authorName, permission, preview);
-      } catch (e) {
-        console.error('Failed to track shared layout:', e);
-      }
-
-      loadLayoutPreview(
-        layout,
-        metadata.authorName,
-        initialCloudShareId,
-        permission,
-        metadata.lastUpdatedAt,
-        designIds
-      );
+      await openAfterSave(() => {
+        if (!isMounted()) return;
+        // Auto-track this share in "Shared with me" (unless it's the owner's own)
+        try {
+          const preview = computePreview(layout);
+          trackSharedLayout(initialCloudShareId, layout, metadata.authorName, permission, preview);
+        } catch (e) {
+          console.error('Failed to track shared layout:', e);
+        }
+        loadLayoutPreview(
+          layout,
+          metadata.authorName,
+          initialCloudShareId,
+          permission,
+          metadata.lastUpdatedAt,
+          designIds
+        );
+      });
     };
 
     void loadCloudShare();
     // No cleanup needed - isMountedRef is managed by the separate mount/unmount effect
   }, [
     loadLayoutPreview,
+    openAfterSave,
     addToast,
     trackSharedLayout,
     libraryIsLoaded,
