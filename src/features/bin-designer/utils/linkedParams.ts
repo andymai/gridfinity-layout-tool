@@ -8,6 +8,7 @@ import {
   HEIGHT_UNIT_MM_MIN,
 } from '@/shared/utils/drawerOutline';
 import type { BinParams } from '../types';
+import { isStorable } from './storableParams';
 import { validateBinParams } from './validation';
 
 const within = (value: number | undefined, min: number, max: number): boolean =>
@@ -35,7 +36,7 @@ export function linkedParams(migrated: BinParams): BinParams | null {
   try {
     const params = withoutLowProfileBase(migrated);
     const meshRef = Object.values(params.meshAssets ?? {}).some(isMeshAssetRef);
-    return inDesignerRange(params) && !meshRef ? params : null;
+    return inDesignerRange(params) && !meshRef && isStorable(params) ? params : null;
   } catch {
     // The structure check passes an entry of the wrong kind, which the checks above cannot read.
     return null;

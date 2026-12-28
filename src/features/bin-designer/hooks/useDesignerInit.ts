@@ -10,7 +10,7 @@
  * 2. If URL has ?createFrom=bin, let useCreateFromBin handle it
  * 3. If no URL param and no currentDesignId, initialize:
  *    - Try to load previously active design from storage
- *    - If it can never open, create a new "Untitled Bin" design
+ *    - If it can never open, or the designer cannot show it, create a new "Untitled Bin" design
  *    - If storage fails, keep the active design ID and report `restoreFailed`;
  *      the editor keeps an unsaved bin with no currentDesignId
  * 4. Set currentDesignId so auto-save works immediately
@@ -32,6 +32,7 @@ import { useDesignerStore } from '../store';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { registerDesign } from '../store/customBinRegistry';
 import { isBinDesign } from '../utils/designKind';
+import { canOpenDesign } from '../utils/storableParams';
 import { designerStartupEnded, designerStartupReset } from '../utils/designerStartup';
 import type { SavedDesign } from '../types';
 
@@ -41,6 +42,17 @@ import type { SavedDesign } from '../types';
 function hasCreateFromBinParams(): boolean {
   const urlParams = new URLSearchParams(window.location.search);
   return urlParams.get('createFrom') === 'bin';
+}
+
+/**
+ * The design that the designer starts with. A remembered design that it cannot
+ * show stays in the library as it is, and a new one opens in its place.
+ */
+async function loadStartupDesign(): ReturnType<typeof initializeDesigner> {
+  const result = await initializeDesigner();
+  if (!isOk(result) || canOpenDesign(result.value)) return result;
+  setActiveDesignId(null);
+  return initializeDesigner();
 }
 
 export interface DesignerInit {
@@ -149,7 +161,7 @@ export function useDesignerInit(): DesignerInit {
 
       if (!hasInitialized.current) {
         // First load - try to restore previous session or create new
-        const result = await initializeDesigner();
+        const result = await loadStartupDesign();
         if (isOk(result)) {
           // A design that opened during a slow load, such as one from a link, stays,
           // and stays the remembered one: the load can have named another.
@@ -197,7 +209,7 @@ export function useDesignerInit(): DesignerInit {
   const retry = useCallback(() => {
     const session = useDesignerStore.getState().designSession;
     setRetrying(true);
-    void initializeDesigner().then((result) => {
+    void loadStartupDesign().then((result) => {
       setRetrying(false);
       const state = useDesignerStore.getState();
       // A design that the user opened or started meanwhile stays in the editor.

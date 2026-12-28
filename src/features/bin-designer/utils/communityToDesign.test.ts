@@ -113,6 +113,15 @@ describe('communityToDesign', () => {
     expect(loadDesign).toHaveBeenCalledWith(saved);
   });
 
+  it('saves nothing when a setting has the wrong type', async () => {
+    const label = { enabled: true, width: {} };
+    const design = communityDesign({ params: { ...params, label } as unknown as BinParams });
+
+    expect(isOk(await communityToDesign(design))).toBe(false);
+    expect(saveDesign).not.toHaveBeenCalled();
+    expect(loadDesign).not.toHaveBeenCalled();
+  });
+
   it('fetches the mesh files the design names, keeping only well-formed URLs', async () => {
     const hash = 'c'.repeat(64);
     const url = `https://store.public.blob.vercel-storage.com/meshes/${hash}`;

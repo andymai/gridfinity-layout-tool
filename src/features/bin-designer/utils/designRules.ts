@@ -14,6 +14,7 @@ import {
 } from '@/features/bin-designer/utils/compartmentSizePlan';
 import { deriveInteriorCard } from '@/features/bin-designer/types/interior';
 import { validateImportedBinParams } from '@/features/bin-designer/utils/importedParams';
+import { wrongSettings } from '@/features/bin-designer/utils/storableParams';
 import type { Translate } from '@/features/bin-designer/utils/importedParams';
 import { paramsAfterSet, paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
 import { regridCompartments } from '@/shared/utils/compartmentRemap';
@@ -55,6 +56,8 @@ function badTexts(params: BinParams): string | null {
   return bad?.[0] ?? null;
 }
 
+const MOST_NAMED = 12;
+
 function checkDesign(params: BinParams, t: Translate): Problem {
   const imported = validateImportedBinParams(params, t);
   if (!imported.valid) return { path: null, reason: imported.errors.join(' ') };
@@ -73,12 +76,26 @@ function checkDesign(params: BinParams, t: Translate): Problem {
     return { path: 'cellMask', reason: 'The custom shape must be one connected outline.' };
   }
   const texts = badTexts(params);
-  return texts === null
-    ? null
-    : {
-        path: texts,
-        reason: `This is a list of texts, each of at most ${TEXT_MAX_LENGTH} characters.`,
-      };
+  if (texts !== null) {
+    return {
+      path: texts,
+      reason: `This is a list of texts, each of at most ${TEXT_MAX_LENGTH} characters.`,
+    };
+  }
+  const wrong = wrongSettings(params);
+  if (wrong.length === 0) return null;
+  const missing = wrong.filter((path) => valueAt(params, path) === undefined);
+  if (missing.length > 0) {
+    return {
+      path: missing[0],
+      reason: `The design also needs ${missing.slice(0, MOST_NAMED).join(', ')}. Set each one in the same change.`,
+    };
+  }
+  return {
+    path: wrong[0] || null,
+    reason:
+      'The designer does not take this value. The bin design schema gives its type and limits.',
+  };
 }
 
 const within = (value: unknown, min: number, max: number, whole: boolean): boolean =>

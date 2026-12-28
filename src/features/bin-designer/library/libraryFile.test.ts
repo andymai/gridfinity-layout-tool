@@ -78,6 +78,12 @@ describe('library item file', () => {
     expect(parseLibraryItemJSON(JSON.stringify(odd), t)).toBeNull();
   });
 
+  it('refuses a cutout with a setting of the wrong type', () => {
+    const type = 'gridfinity-cutout-library-item';
+    const params = { cutouts: [{ ...cutout, clearance: {} }] };
+    expect(parseLibraryItemJSON(JSON.stringify({ type, params }), t)).toBeNull();
+  });
+
   it('refuses a cutout without a size, and a mesh cutout without its mesh', () => {
     const type = 'gridfinity-cutout-library-item';
     const { width: _w, ...sizeless } = cutout;

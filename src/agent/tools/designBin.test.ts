@@ -61,6 +61,25 @@ describe('runDesignBin', () => {
     expect(output.content).toContain(data.link);
   });
 
+  it.each([
+    ['enabled', true],
+    ['profile', 'draft'],
+  ])(
+    'names each setting that a taper with only %s needs, and then takes it',
+    async (key, value) => {
+      const set = [{ path: `overhang.taper.${key}`, value }];
+      const refused = await runDesignBin({ name: 'Case bin', set }, context);
+      expect(refused.isError).toBe(true);
+      const named = /also needs (.*?)\. Set each one/.exec(refused.content)?.[1].split(', ') ?? [];
+      expect(named).toContain('overhang.taper.bandHeight');
+
+      const more = named.map((path) => ({ path, value: path.endsWith('profile') ? 'draft' : 0 }));
+      const taken = await runDesignBin({ name: 'Case bin', set: [...set, ...more] }, context);
+      expect(taken.content).toContain('Case bin');
+      expect(taken.isError).toBe(false);
+    }
+  );
+
   it('leans a wall at a draft angle, and keeps the angle when the height changes', async () => {
     const lean = (taper: Record<string, unknown> | undefined): number => {
       const right = taper?.right;
@@ -354,7 +373,8 @@ describe('runDesignBin', () => {
       const first = await runDesignBin(tray, context);
       const base = await designIn(first.data?.link ?? '');
       const lid = base.params.lid as Record<string, unknown>;
-      const hole = { id: 'hole', shape: 'rectangle', x: 5, y: 5, width: 8, height: 8, depth: 2 };
+      const at = { x: 5, y: 5, width: 8, height: 8, depth: 2, cutDepth: 2 };
+      const hole = { id: 'hole', shape: 'rectangle', ...at };
       const withLid = expectOk(
         designLinkUrl(context.origin, {
           name: 'Lid',

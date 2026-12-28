@@ -3,7 +3,8 @@ import { assemblyDescriptor } from '@/shared/items/assembly/descriptor';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import type { SavedDesign } from '@/features/bin-designer/types';
 import { remixHintId } from '@/features/bin-designer/utils/remixHintId';
-import { isOk } from '@/core/result';
+import { toStorable } from '@/features/bin-designer/utils/storableParams';
+import { err, isOk, storageCorrupted } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { useSettingsStore } from '@/core/store';
 import { recordCommunityOpen } from '@/shared/api/communityAttribution';
@@ -37,15 +38,20 @@ export async function communityToDesign(
   design: CommunityDesign,
   options?: { ownDuplicate?: boolean }
 ): Promise<Result<SavedDesign, StorageError>> {
+  const { envelope, structure } = design;
+  const isAssembly = design.kind === 'assembly' && envelope && structure;
+  if (!isAssembly && !toStorable(design.params)) {
+    return err(storageCorrupted(design.id, ['Invalid params']));
+  }
   const result = await saveDesign({
     name: design.name,
-    ...(design.kind === 'assembly' && design.envelope && design.structure
+    ...(isAssembly
       ? {
           kind: 'assembly' as const,
-          envelope: design.envelope,
+          envelope,
           // Migration is the trust boundary for remote structures, exactly as
           // in the sync adapter — the server validated shape, this clamps.
-          structure: assemblyDescriptor.migrate(design.structure, design.envelope),
+          structure: assemblyDescriptor.migrate(structure, envelope),
         }
       : { params: design.params }),
     thumbnail: null,

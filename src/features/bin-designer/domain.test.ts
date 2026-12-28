@@ -91,6 +91,7 @@ describe('addToolSet', () => {
       width: 5,
       height: 5,
       depth: 3,
+      cutDepth: 3,
       rotation: 0,
     };
     const added = expectOk(addToolSet({ ...base, cutouts: [own] }, hexKeys));

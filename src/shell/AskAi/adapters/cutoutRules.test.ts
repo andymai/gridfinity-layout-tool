@@ -92,7 +92,15 @@ beforeEach(() => {
         labelSizeMm: 0,
       },
     },
-    meshAssets: { asset: { sizeMm: [10, 10, 5], outlines: [] } },
+    meshAssets: {
+      asset: {
+        name: 'asset',
+        data: 'AAAA',
+        triangleCount: 12,
+        sizeMm: { x: 10, y: 10, z: 5 },
+        outlines: [],
+      },
+    },
   } as never);
 });
 

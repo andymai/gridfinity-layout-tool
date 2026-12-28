@@ -44,6 +44,11 @@ describe('linkedParams', () => {
     expect(linkedParams(params)).toBeNull();
   });
 
+  it('refuses a setting of the wrong type', () => {
+    const label = { ...DEFAULT_BIN_PARAMS.label, width: {} } as unknown as BinParams['label'];
+    expect(linkedParams({ ...DEFAULT_BIN_PARAMS, label })).toBeNull();
+  });
+
   it('refuses a mesh that only another device holds, and keeps one that the link carries', () => {
     const asset = { name: 'Tool', triangleCount: 12, sizeMm: { x: 30, y: 30, z: 10 } };
     const withMesh = (entry: object): BinParams =>
@@ -54,7 +59,7 @@ describe('linkedParams', () => {
         meshAssets: { tool: entry },
       }) as unknown as BinParams;
     expect(linkedParams(withMesh({ ...asset, hash: 'abc', bytes: 684 }))).toBeNull();
-    const inline = { ...asset, data: 'AAAA' };
+    const inline = { ...asset, data: 'AAAA', outlines: [] };
     expect(linkedParams(withMesh(inline))?.meshAssets?.tool).toEqual(inline);
   });
 });

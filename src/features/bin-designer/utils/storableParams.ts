@@ -1,7 +1,8 @@
 import designSchema from '../../../../public/schema/bin-design.schema.json';
 import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
 import { migrateParams } from '../constants/paramMigration';
-import type { BinParams } from '../types';
+import type { BinParams, SavedDesign } from '../types';
+import { isBinDesign } from './designKind';
 import * as units from '@/shared/utils/drawerOutline';
 import { isRecord } from '@/shared/utils/isRecord';
 
@@ -23,7 +24,7 @@ const LONGEST_MM = C.MAX_DIMENSION * units.GRID_PITCH_MM_MAX;
 const ALONG_WALL = range(-LONGEST_MM, LONGEST_MM);
 const UP_WALL = range(0, C.MAX_HEIGHT * units.HEIGHT_UNIT_MM_MAX + C.MAX_EXTRA_WALL_HEIGHT);
 
-const { MeshAsset } = designSchema.$defs;
+const { MeshAsset, LabelTabConfig } = designSchema.$defs;
 const MESH_FILE: Json = {
   ...MeshAsset,
   required: ['name', 'hash', 'bytes', 'triangleCount', 'sizeMm'],
@@ -57,7 +58,7 @@ const LIMITS: Readonly<Record<string, Json>> = {
   OverhangConfig: { left: RIM, right: RIM, front: RIM, back: RIM },
   TextOffset: { x: ALONG_WALL, y: ALONG_WALL },
   DividerOverride: { offsetStart: ALONG_WALL, offsetEnd: ALONG_WALL },
-  LabelTabConfig: { height: UP_WALL },
+  LabelTabConfig: { height: UP_WALL, width: { type: 'number' }, depth: { type: 'number' } },
   WallTaperConfig: { bandHeight: UP_WALL },
   AccentBandConfig: { heightMm: UP_WALL },
   AxisSlotConfig: { pitch: range(C.MIN_SLOT_PITCH, C.MAX_SLOT_PITCH) },
@@ -76,6 +77,16 @@ const DEFS: Readonly<Record<string, Json>> = Object.fromEntries(
     { ...def, properties: { ...(def.properties as Json), ...LIMITS[name] } },
   ])
 );
+
+/** A label that is off keeps a size over its limit, and the app refuses that size when the label is on. */
+const LABEL_SIZE: Json = {
+  properties: {
+    width: LabelTabConfig.properties.width,
+    depth: LabelTabConfig.properties.depth,
+  },
+};
+
+const defOf = (ref: unknown): Json => DEFS[String(ref).split('/').at(-1) ?? ''];
 
 function hasType(value: unknown, type: unknown): boolean {
   if (type === 'object') return isRecord(value);
@@ -100,7 +111,7 @@ const NUMBER_RULES: Readonly<Record<string, (value: number, limit: number) => bo
 function obeys(value: unknown, keyword: string, rule: unknown, schema: Json): boolean {
   const some = (schemas: unknown): number =>
     (schemas as readonly Json[]).filter((option) => matches(value, option)).length;
-  if (keyword === '$ref') return matches(value, DEFS[String(rule).split('/').at(-1) ?? '']);
+  if (keyword === '$ref') return matches(value, defOf(rule));
   if (keyword === 'type') return [rule].flat().some((type) => hasType(value, type));
   if (keyword === 'const') return value === rule;
   if (keyword === 'enum') return (rule as readonly unknown[]).includes(value);
@@ -146,16 +157,50 @@ function matches(value: unknown, schema: Json): boolean {
   return Object.entries(schema).every(([keyword, rule]) => obeys(value, keyword, rule, schema));
 }
 
-const isFullGrid = (grid: BinParams['slotConfig']['customGrid']): boolean =>
-  grid === undefined || grid.cells.length === grid.cols * grid.rows;
-
-/** Whether each setting of a migrated design has the type and the limits that the app gives it. */
-export function isStorable(params: BinParams): boolean {
-  return (
-    matches(params, DEFS.BinParams) &&
-    [params.compartments, params.cellMask, params.slotConfig.customGrid].every(isFullGrid)
+/** The path of each part of a value that does not match, as deep as the schema names its parts. */
+function wrongParts(value: unknown, schema: Json, path = ''): string[] {
+  if (matches(value, schema)) return [];
+  const { properties, required, items } = (schema.$ref ? defOf(schema.$ref) : schema) as {
+    readonly properties?: Readonly<Record<string, Json>>;
+    readonly required?: readonly string[];
+    readonly items?: Json;
+  };
+  let parts: (readonly [key: string, part: unknown, rule: Json])[] = [];
+  if (Array.isArray(value) && items) {
+    parts = value.map((item: unknown, i) => [String(i), item, items]);
+  } else if (isRecord(value) && properties) {
+    parts = Object.entries(properties)
+      .filter(([key]) => value[key] !== undefined || required?.includes(key))
+      .map(([key, rule]) => [key, value[key], rule]);
+  }
+  const wrong = parts.flatMap(([key, part, rule]) =>
+    wrongParts(part, rule, path === '' ? key : `${path}.${key}`)
   );
+  return wrong.length > 0 ? wrong : [path];
 }
+
+/**
+ * The path of each setting of a migrated design that does not have the type
+ * and the limits that the app gives it.
+ */
+export function wrongSettings(params: BinParams): string[] {
+  const wrong = wrongParts(params, DEFS.BinParams);
+  if (wrong.length > 0) return wrong;
+  const { label, compartments, cellMask, slotConfig } = params;
+  const grids = { compartments, cellMask, 'slotConfig.customGrid': slotConfig.customGrid };
+  return [
+    ...(label.enabled ? wrongParts(label, LABEL_SIZE, 'label') : []),
+    ...Object.entries(grids)
+      .filter(([, grid]) => grid && grid.cells.length !== grid.cols * grid.rows)
+      .map(([path]) => `${path}.cells`),
+  ];
+}
+
+export const isStorable = (params: BinParams): boolean => wrongSettings(params).length === 0;
+
+/** Whether the designer can show a stored design. The settings of a design that is not a bin have their own check. */
+export const canOpenDesign = (design: SavedDesign): boolean =>
+  !isBinDesign(design) || isStorable(design.params);
 
 /** A design from outside as the app stores it, or null when a part of it does not fit. */
 export function toStorable(raw: unknown): { readonly params: BinParams } | null {

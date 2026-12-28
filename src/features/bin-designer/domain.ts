@@ -19,7 +19,6 @@ import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import type { ToolSetNames } from '@/shared/toolSets/generateToolSet';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
-import { migrateParams } from './constants/paramMigration';
 import type { BinParams } from './types';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { binDrawingSvg } from './utils/binDrawing';
@@ -29,6 +28,7 @@ import { checkBinDesignMembers, pocketCopies } from './utils/binDesignChecks';
 import { designRules } from './utils/designRules';
 import { colorSafeFormat } from './utils/multiColorDesign';
 import { linkedParams } from './utils/linkedParams';
+import { toStorable } from './utils/storableParams';
 import { toolSetStep } from './utils/toolSetStep';
 import { validateImportedBinParams } from './utils/importedParams';
 import { placedBuildProblem } from './utils/validation';
@@ -559,13 +559,8 @@ export function linkedDesignsForFiles(linkedDesigns: unknown, layout: Layout): L
 /** Settings from outside the designer, as it loads them. Null for settings that it refuses. */
 export function loadBinDesign(params: unknown): Settings | null {
   if (!validateImportedBinParams(params, plain).valid) return null;
-  let migrated: BinParams;
-  try {
-    migrated = migrateParams(params as Partial<BinParams>);
-  } catch {
-    return null;
-  }
-  const linked = linkedParams(migrated);
+  const stored = toStorable(params);
+  const linked = stored && linkedParams(stored.params);
   if (linked === null || RULES.limits(linked as unknown as Settings) !== null) return null;
   return linked as unknown as Settings;
 }

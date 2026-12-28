@@ -18,6 +18,7 @@ import { designId } from '@/core/types';
 import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '../store';
 import { settleDesignSaves } from './designSaveGate';
+import { canOpenDesign } from '../utils/storableParams';
 import type { BinParams, ExportFileNameConfig } from '../types';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { useToastStore } from '@/core/store/toast';
@@ -106,10 +107,13 @@ export function useDesignerUrlSync(): void {
         addToast({ message: t('header.saveFailed'), type: 'error', duration: 4000 });
         setSaveStatus('error');
         syncUrlToDesign(openId);
-      } else if (isOk(result)) {
+      } else if (isOk(result) && canOpenDesign(result.value)) {
         storeLoadDesign(result.value);
       } else {
-        addToast({ message: getUserMessage(result.error), type: 'error', duration: 4000 });
+        const message = isOk(result)
+          ? t('binDesigner.invalidDesignFile')
+          : getUserMessage(result.error);
+        addToast({ message, type: 'error', duration: 4000 });
         syncUrlToDesign(null);
       }
       loadingFromUrlRef.current = false;

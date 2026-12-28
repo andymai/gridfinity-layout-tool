@@ -76,6 +76,16 @@ describe('openDesignLink', () => {
     expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
   });
 
+  it('keeps the open design when a setting of the link has the wrong type', async () => {
+    const label = { ...DEFAULT_BIN_PARAMS.label, enabled: true, width: {} };
+    await openDesignLink(link({ ...DEFAULT_BIN_PARAMS, label }), t);
+    expect(DesignerStorage.saveDesign).not.toHaveBeenCalled();
+    expect(DesignerStorage.setActiveDesignId).not.toHaveBeenCalled();
+    expect(useDesignerStore.getState().currentDesignId).toBe('open');
+    expect(window.location.hash).toBe('');
+    expect(toasts()).toEqual(['binDesigner.invalidDesignFile']);
+  });
+
   it('builds the pockets of a tool set that the link holds as a recipe', async () => {
     const spec: ToolSetSpec = {
       family: 'hexKey',
