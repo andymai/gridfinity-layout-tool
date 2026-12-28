@@ -1,28 +1,35 @@
 /**
  * Hook that handles `?share=<id>` URL parameter on mount.
  *
- * Fetches the shared design, applies it as current params, cleans the URL,
- * and exposes a loading flag for the banner.
+ * Opens the shared design as a new saved design, cleans the URL, and exposes a
+ * loading flag for the banner.
  */
 
 import { useState, useEffect, useRef } from 'react';
-import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import { createLogger } from '@/core/logger';
 import { useToastStore } from '@/core/store/toast';
-import { isOk } from '@/core/result';
-import { fetchDesignerShare } from '@/features/bin-designer/utils/designerShare';
-import { toStorable } from '@/features/bin-designer/utils/storableParams';
 import { useTranslation } from '@/i18n';
+import { useLatestRef } from '@/shared/hooks/useLatestRef';
+
+const logger = createLogger('DesignShare');
 
 export function useShareLoading(): boolean {
-  const setParams = useDesignerStore((s) => s.setParams);
   const addToast = useToastStore((s) => s.addToast);
-  const t = useTranslation();
+  const t = useLatestRef(useTranslation());
 
   const shareHandled = useRef(false);
+  const onPage = useRef(true);
   const [shareLoading, setShareLoading] = useState(() => {
     const id = new URLSearchParams(window.location.search).get('share');
     return Boolean(id);
   });
+
+  useEffect(() => {
+    onPage.current = true;
+    return () => {
+      onPage.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (shareHandled.current) return;
@@ -37,26 +44,18 @@ export function useShareLoading(): boolean {
     url.searchParams.delete('share');
     window.history.replaceState({}, '', url.pathname + url.search);
 
-    // Load shared design
-    void fetchDesignerShare(shareId).then((result) => {
-      const design = isOk(result) ? toStorable(result.value) : null;
-      if (design) {
-        setParams(design.params, { loaded: true });
+    void import('@/features/bin-designer/utils/openDesignLink')
+      .then(({ openSharedDesign }) => openSharedDesign(shareId, t.current, () => onPage.current))
+      .catch((error: unknown) => {
+        logger.warn('Shared design did not open', { error: String(error) });
         addToast({
-          message: t('binDesigner.toast.sharedDesignLoaded'),
-          type: 'success',
-          duration: 3000,
-        });
-      } else {
-        addToast({
-          message: t('binDesigner.toast.sharedDesignLoadFailed'),
+          message: t.current('binDesigner.toast.sharedDesignLoadFailed'),
           type: 'error',
           duration: 5000,
         });
-      }
-      setShareLoading(false);
-    });
-  }, [setParams, addToast, t]);
+      })
+      .finally(() => setShareLoading(false));
+  }, [addToast, t]);
 
   return shareLoading;
 }
