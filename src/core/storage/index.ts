@@ -35,6 +35,7 @@ export type {
   SwitchResult,
   DeleteResult,
   DuplicateResult,
+  RenameResult,
 } from './LayoutManager';
 
 // Consider using atomic operations above instead for automatic library sync.

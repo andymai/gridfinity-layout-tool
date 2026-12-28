@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RENAME_ITEM, renameItemData } from '@/agent/contract';
 import { err, ok, storageUnavailable } from '@/core/result';
+import { clearAllData } from '@/core/storage/backends/indexedDB';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import type { DesignStorePort } from '@/core/storage/designStorePort';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
@@ -80,8 +81,10 @@ describe('rename calls', () => {
     return found;
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     resetAllStores();
+    // A rename keeps later saves in storage, so the names of an earlier test must go.
+    await clearAllData();
     setName.mockReset();
     designNames.clear();
     unlisted.clear();

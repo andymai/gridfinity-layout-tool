@@ -199,7 +199,10 @@ vi.mock('@/core/storage', () => {
           const updatedEntries = library.entries.map((e: { id: string; name: string }) =>
             e.id === layoutId ? { ...e, name: newName } : e
           );
-          return { ok: true, value: { ...library, entries: updatedEntries } };
+          return {
+            ok: true,
+            value: { library: { ...library, entries: updatedEntries }, renamed: true },
+          };
         }
       ),
     computePreview: vi.fn(() => mockPreview),
