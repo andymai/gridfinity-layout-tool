@@ -1,0 +1,44 @@
+src/features/bin-designer/utils/linkedParams.test.ts
+  s_1c7c1647a75cf4::t_81fc2031d1bf44 48
+src/features/bin-designer/hooks/useDesignerUrlSync.ts
+  s_1c7c1647a75cf4::t_81fc2031d1bf44 109,112
+src/features/bin-designer/utils/openDesignLink.test.ts
+  s_1c7c1647a75cf4::t_81fc2031d1bf44 80
+src/agent/tools/designBin.test.ts
+  s_1c7c1647a75cf4::t_ef55702528b86a 64-68,70-73
+src/features/bin-designer/utils/storableParams.test.ts
+  s_1c7c1647a75cf4::t_615c011a0e547f 50-51,98-99,105,107-108,129,152
+  s_1c7c1647a75cf4::t_ef55702528b86a 166-169
+src/features/bin-designer/hooks/useDesignerInit.test.ts
+  s_1c7c1647a75cf4::t_81fc2031d1bf44 65-69,72-76,78-79
+src/features/bin-designer/components/DesignerPage/useShareLoading.test.ts
+  s_1c7c1647a75cf4::t_81fc2031d1bf44 70
+src/features/bin-designer/library/libraryFile.test.ts
+  s_1c7c1647a75cf4::t_81fc2031d1bf44 83
+src/features/bin-designer/utils/communityToDesign.test.ts
+  s_1c7c1647a75cf4::t_81fc2031d1bf44 118
+  s_1c7c1647a75cf4::t_ef55702528b86a 25
+src/features/bin-designer/utils/designJson.test.ts
+  s_1c7c1647a75cf4::t_81fc2031d1bf44 273-276
+src/features/bin-designer/utils/storableParams.ts
+  s_1c7c1647a75cf4::t_615c011a0e547f 80
+  s_1c7c1647a75cf4::t_81fc2031d1bf44 4
+src/features/bin-designer/hooks/useDesignerInit.ts
+  s_1c7c1647a75cf4::t_81fc2031d1bf44 13-14,35,153-156,203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "915b18a48043a9bff56ceed699233416072e4a3c",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
