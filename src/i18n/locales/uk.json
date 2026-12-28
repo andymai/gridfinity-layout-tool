@@ -2793,6 +2793,7 @@
   "binDesigner.type.stemMeasured": "Виміряно {stem} мм за кегля {size} мм; потрібно близько {min} мм.",
   "binDesigner.type.stemWarning": "За такого розміру штрихи тонші, ніж сопло може надрукувати чисто, тож літери зіллються.",
   "binDesigner.type.stemWarningShort": "Ці штрихи надто тонкі для чистого друку.",
+  "binDesigner.type.missingGlyphs": "Шрифт {font} не має форми для {chars}. Контейнер не покаже ці символи так, як їх написано.",
   "binDesigner.type.tracking": "Міжлітерний інтервал",
   "binDesigner.type.uniformAcrossWalls": "Один розмір на всіх стінках",
   "binDesigner.variants.claim": "Взяти",

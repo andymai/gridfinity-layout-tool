@@ -2687,6 +2687,7 @@
   "binDesigner.type.stemMeasured": "Gemessen {stem} mm bei {size} mm Schrift; nötig sind etwa {min} mm.",
   "binDesigner.type.stemWarning": "Bei dieser Größe sind die Striche dünner, als die Düse sauber drucken kann, die Buchstaben laufen ineinander.",
   "binDesigner.type.stemWarningShort": "Diese Striche sind zu dünn für einen sauberen Druck.",
+  "binDesigner.type.missingGlyphs": "{font} hat keine Form für {chars}. Die Box zeigt diese Zeichen nicht wie geschrieben.",
   "binDesigner.type.tracking": "Laufweite",
   "binDesigner.type.uniformAcrossWalls": "Eine Größe für alle Wände",
   "binDesigner.variants.claim": "Übernehmen",

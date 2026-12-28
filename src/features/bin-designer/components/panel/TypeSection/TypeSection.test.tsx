@@ -1,13 +1,16 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TypeSection } from './TypeSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { TEXT_PRESETS } from '@/features/bin-designer/types';
+import type { TextMode } from '@/features/bin-designer/types';
+import { useTypeMeasurer } from '@/shared/hooks/useTypeMeasurer';
+import { loadTestTypeMeasurer } from '@/test/testTypeMeasurer';
 
 vi.mock('@/shared/hooks/useTypeMeasurer', () => ({
-  useTypeMeasurer: () => null,
+  useTypeMeasurer: vi.fn(() => null),
 }));
 
 // The fold stays mounted while closed, but inert, so role queries cannot see it.
@@ -161,5 +164,63 @@ describe('TypeSection', () => {
   it('stays quiet about stem width until the worker reports a problem', () => {
     render(<TypeSection />);
     expect(screen.queryByText(/thinner than a nozzle/)).toBeNull();
+  });
+
+  describe('characters the font cannot print', () => {
+    beforeEach(() => {
+      vi.mocked(useTypeMeasurer).mockReturnValue(
+        loadTestTypeMeasurer(['atkinson', 'allerta-stencil'])
+      );
+    });
+
+    afterEach(() => {
+      vi.mocked(useTypeMeasurer).mockReturnValue(null);
+    });
+
+    function setWall(front: string, mode: TextMode): void {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          textDefaults: { ...TEXT_PRESETS.engineering, font: 'atkinson', mode },
+          surfaceText: { walls: { front } },
+        },
+      });
+    }
+
+    const warning = (): HTMLElement | null => screen.queryByText(/Allerta Stencil has no form/);
+
+    it.each(['Ø8', 'Болти'])('names the characters of a through-cut %s', (text) => {
+      setWall(text, 'through-cut');
+      render(<TypeSection />);
+      expect(warning()).toHaveTextContent(
+        text === 'Ø8' ? 'Allerta Stencil has no form for Ø.' : 'Б О Л Т И'
+      );
+    });
+
+    it('stays quiet for a through-cut 8', () => {
+      setWall('8', 'through-cut');
+      render(<TypeSection />);
+      expect(warning()).toBeNull();
+    });
+
+    it('goes away when the finish changes to Engrave', async () => {
+      setWall('Ø8', 'through-cut');
+      render(<TypeSection />);
+      expect(warning()).not.toBeNull();
+      await userEvent.click(screen.getByRole('radio', { name: 'Engrave' }));
+      expect(warning()).toBeNull();
+    });
+
+    it('goes away when the text changes to one the font has', () => {
+      setWall('Ø8', 'through-cut');
+      render(<TypeSection />);
+      expect(warning()).not.toBeNull();
+      act(() => {
+        useDesignerStore.setState((s) => ({
+          params: { ...s.params, surfaceText: { walls: { front: '8' } } },
+        }));
+      });
+      expect(warning()).toBeNull();
+    });
   });
 });

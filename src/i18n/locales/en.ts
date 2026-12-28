@@ -4784,6 +4784,8 @@ const en: Record<string, string> = {
   'binDesigner.type.stemWarning':
     'At this size the strokes are thinner than a nozzle can print cleanly, so the letters will run together.',
   'binDesigner.type.stemWarningShort': 'These strokes are too thin to print cleanly.',
+  'binDesigner.type.missingGlyphs':
+    '{font} has no form for {chars}. The bin will not show these characters as written.',
   'binDesigner.type.stemMeasured': 'Measured {stem}mm at {size}mm type; this needs about {min}mm.',
   'binDesigner.type.stemFix.bold': 'Use the bold cut',
   'binDesigner.type.stemFix.tracking': 'Open the spacing',

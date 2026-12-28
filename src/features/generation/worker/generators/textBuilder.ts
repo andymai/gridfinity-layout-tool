@@ -272,6 +272,7 @@ export function buildTextSolid(
     refX,
     refY,
   });
+  if (!canonical) return null;
 
   const angle = options.angleDeg ?? 0;
   let solid: Shape3D;
@@ -333,7 +334,7 @@ function getOrBuildCanonicalBlock(
   plan: TypeBlockPlan,
   mode: TextMode,
   opts: CanonicalOptions
-): Shape3D {
+): Shape3D | null {
   const key = textSolidKey(
     blockLayoutKey(plan, opts.refX, opts.refY, opts.taperDeg),
     plan.font,
@@ -345,6 +346,7 @@ function getOrBuildCanonicalBlock(
   if (hit) return scope.register(hit);
 
   const built = buildBlockCompound(plan, opts);
+  if (!built) return null;
   // Cache an independent clone before handing the built shape to the scope.
   setTextSolid(key, built);
   return scope.register(built);
@@ -394,9 +396,23 @@ function sketchRunAtPen(
   );
 }
 
-function buildBlockCompound(plan: TypeBlockPlan, opts: CanonicalOptions): Shape3D {
+// A glyph the font has no form for, such as Ø in Allerta Stencil, sketches to
+// no profile, and the manifold kernel throws on extruding an empty sketch.
+function extrudeRun(
+  sketches: Sketches,
+  extrusion: number,
+  config?: Parameters<Sketches['extrude']>[1]
+): Shape3D | null {
+  if (sketches.sketches.length === 0) return null;
+  return sketches.extrude(extrusion, config);
+}
+
+function buildBlockCompound(plan: TypeBlockPlan, opts: CanonicalOptions): Shape3D | null {
   const pieces: Shape3D[] = [];
   const flat = opts.taperDeg <= 0;
+  const add = (piece: Shape3D | null): void => {
+    if (piece) pieces.push(piece);
+  };
 
   for (const line of plan.lines) {
     const dx = line.x - opts.refX;
@@ -405,9 +421,7 @@ function buildBlockCompound(plan: TypeBlockPlan, opts: CanonicalOptions): Shape3
     if (flat && line.trackingMm === 0) {
       // The path an untouched design takes: one sketch for the whole line, with
       // the pen placed by the plan.
-      pieces.push(
-        sketchRunAtPen(line.text, line.fontSize, plan.font, dx, dy).extrude(opts.extrusion)
-      );
+      add(extrudeRun(sketchRunAtPen(line.text, line.fontSize, plan.font, dx, dy), opts.extrusion));
       continue;
     }
 
@@ -415,15 +429,16 @@ function buildBlockCompound(plan: TypeBlockPlan, opts: CanonicalOptions): Shape3
       if (glyph.char.trim() === '') continue;
       const x = dx + glyph.x;
       if (flat) {
-        pieces.push(
-          sketchRunAtPen(glyph.char, line.fontSize, plan.font, x, dy).extrude(opts.extrusion)
+        add(
+          extrudeRun(sketchRunAtPen(glyph.char, line.fontSize, plan.font, x, dy), opts.extrusion)
         );
         continue;
       }
-      pieces.push(buildTaperedGlyph(plan, line, glyph.char, x, dy, opts));
+      add(buildTaperedGlyph(plan, line, glyph.char, x, dy, opts));
     }
   }
 
+  if (pieces.length === 0) return null;
   return pieces.length === 1 ? pieces[0] : compound(pieces);
 }
 
@@ -442,12 +457,12 @@ function buildTaperedGlyph(
   x: number,
   baselineY: number,
   opts: CanonicalOptions
-): Shape3D {
+): Shape3D | null {
   const measurerRef = getTypeMeasurer();
   const run = measurerRef.run(char, plan.font);
   const vertical = measurerRef.vertical(plan.font);
-  const flatGlyph = (): Shape3D =>
-    sketchRunAtPen(char, line.fontSize, plan.font, x, baselineY).extrude(opts.extrusion);
+  const flatGlyph = (): Shape3D | null =>
+    extrudeRun(sketchRunAtPen(char, line.fontSize, plan.font, x, baselineY), opts.extrusion);
 
   if (!run || !vertical) return flatGlyph();
 
@@ -457,13 +472,12 @@ function buildTaperedGlyph(
   if (endFactor >= 1) return flatGlyph();
 
   try {
-    const tapered = sketchRunAtPen(char, line.fontSize, plan.font, -inkCx, -inkCy).extrude(
+    const tapered = extrudeRun(
+      sketchRunAtPen(char, line.fontSize, plan.font, -inkCx, -inkCy),
       opts.extrusion,
-      {
-        extrusionProfile: { profile: 'linear', endFactor },
-      }
+      { extrusionProfile: { profile: 'linear', endFactor } }
     );
-    return translate(tapered, [x + inkCx, baselineY + inkCy, 0]);
+    return tapered ? translate(tapered, [x + inkCx, baselineY + inkCy, 0]) : null;
   } catch {
     // A swept profile is more fragile than a prism, and a straight-walled glyph
     // is a far better outcome than a caption that vanishes.

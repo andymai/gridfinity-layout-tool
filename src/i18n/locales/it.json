@@ -2687,6 +2687,7 @@
   "binDesigner.type.stemMeasured": "Misurato {stem} mm con corpo {size} mm; ne servono circa {min} mm.",
   "binDesigner.type.stemWarning": "A questa dimensione i tratti sono più sottili di quanto l’ugello possa stampare pulito e le lettere si fonderanno.",
   "binDesigner.type.stemWarningShort": "Questi tratti sono troppo sottili per stampare puliti.",
+  "binDesigner.type.missingGlyphs": "{font} non ha una forma per {chars}. Il contenitore non mostrerà questi caratteri come sono scritti.",
   "binDesigner.type.tracking": "Spaziatura fra lettere",
   "binDesigner.type.uniformAcrossWalls": "Una dimensione su tutte le pareti",
   "binDesigner.variants.claim": "Rivendica",
