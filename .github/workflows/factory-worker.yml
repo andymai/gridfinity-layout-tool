@@ -2,7 +2,7 @@ name: Factory worker
 # The dispatcher reads the numbers in the run name to tell which issue and PR
 # each live run holds, and treats a live run with no number as holding all.
 run-name: >-
-  Factory worker #${{ inputs.issue }}${{ inputs.pr != 0 && format(', fix #{0}', inputs.pr) || '' }}
+  Factory worker #${{ inputs.issue }}${{ inputs.pr != 0 && format(', fix #{0}', inputs.pr) || '' }}${{ inputs.review != '' && format(', review at {0}', inputs.review) || '' }}
 
 # One agent run on one queued issue, or one fix round on the factory's open PR
 # for it. factory-dispatch.yml starts both.
@@ -15,12 +15,15 @@ run-name: >-
 # work over on a second account. It gets a fresh runner, because the first agent
 # can leave a process or a changed file behind, and only that job names the
 # second token.
+#
+# A review run uses the same jobs to run a risky pull request and to try to
+# break it. It publishes nothing: `post-review` posts the answer as a comment.
 
 on:
   workflow_dispatch:
     inputs:
       issue:
-        description: Issue number. It must carry the factory:running label.
+        description: Issue number. It must carry the factory:running label. For a review, the PR.
         required: true
         type: number
       pr:
@@ -33,21 +36,33 @@ on:
         required: false
         type: string
         default: ''
+      review:
+        description: For a review, the head commit of the PR.
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 concurrency:
   group: factory-worker-${{ inputs.issue }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ inputs.review != '' }}
 
 env:
   ISSUE: ${{ inputs.issue }}
   FACTORY_PR: ${{ inputs.pr }}
+  FACTORY_REVIEW: ${{ inputs.review }}
   FACTORY_BRANCH: ${{ inputs.branch || format('daiku/issue-{0}-{1}', inputs.issue, github.run_id) }}
   FACTORY_MAINTAINERS: ${{ vars.FACTORY_MAINTAINERS }}
   FACTORY_FIX_ROUNDS: ${{ vars.FACTORY_FIX_ROUNDS }}
   FACTORY_BASE_REF: ${{ github.event.repository.default_branch }}
+  # A review runs no hook of the PR. These win over a config that its code writes.
+  GIT_CONFIG_COUNT: ${{ inputs.review != '' && 2 || 0 }}
+  GIT_CONFIG_KEY_0: core.hooksPath
+  GIT_CONFIG_VALUE_0: /dev/null
+  GIT_CONFIG_KEY_1: core.fsmonitor
+  GIT_CONFIG_VALUE_1: 'false'
 
 jobs:
   work:
@@ -57,7 +72,7 @@ jobs:
     # could write main's cache, so it does nothing.
     if: github.ref == 'refs/heads/factory/runner'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: &work-timeout ${{ inputs.review != '' && 30 || 120 }}
     # A fix brief reads the PR's reviews, its checks, and the failed jobs' logs.
     permissions: &work-permissions
       contents: read
@@ -71,6 +86,8 @@ jobs:
       merged_main: ${{ steps.start.outputs.merged_main }}
       limited: ${{ steps.limit.outputs.limited }}
       outdated: ${{ steps.base.outputs.outdated }}
+      areas: ${{ steps.brief.outputs.areas }}
+      answer: ${{ steps.answer.outputs.text }}
     env:
       CLAUDE_ACCOUNT: main
       FACTORY_DIR: ${{ github.workspace }}/.factory
@@ -100,9 +117,11 @@ jobs:
         name: Read the worker prompt
         id: prompt
         run: |
+          prompt=worker-prompt.md
+          if [ -n "$FACTORY_REVIEW" ]; then prompt=review-prompt.md; fi
           {
             echo 'text<<FACTORY_PROMPT_END'
-            cat .github/factory/worker-prompt.md
+            cat ".github/factory/$prompt"
             echo 'FACTORY_PROMPT_END'
           } >> "$GITHUB_OUTPUT"
 
@@ -170,6 +189,9 @@ jobs:
       # git hooks, since core.hooksPath points into the work tree.
       # A PR that conflicts with main or is behind it gets main merged in here,
       # with the merge and any conflicts left for the agent.
+      # In a review, the skills and each CLAUDE.md come from main, so a PR cannot
+      # set the rules of its own review. The rest of .claude goes, and the git
+      # hooks go off: Claude runs hooks and git outside the sandbox.
       - &start-branch
         name: Start the work branch
         id: start
@@ -177,7 +199,20 @@ jobs:
           MERGE_MAIN: ${{ steps.brief.outputs.merge_main }}
           BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |
-          if [ "$FACTORY_PR" != "0" ]; then
+          set -o pipefail
+          if [ -n "$FACTORY_REVIEW" ]; then
+            git config core.hooksPath /dev/null
+            git fetch --quiet origin "$FACTORY_REVIEW"
+            if [ -n "$(git ls-tree FETCH_HEAD .factory)" ]; then
+              echo "::error::The commit has a .factory folder, which would replace the brief."
+              exit 1
+            fi
+            git switch -c "$FACTORY_BRANCH" FETCH_HEAD
+            git ls-files -z -- ':(glob)**/.claude' ':(glob)**/.claude/**' ':(glob)**/.mcp.json' \
+              .claude.json ':(glob)**/CLAUDE*.md' ':(glob)**/AGENTS.md' | xargs -0r rm -rf --
+            rm -rf .claude
+            git restore --source="$BASE_SHA" -- .claude/skills ':(glob)**/CLAUDE.md'
+          elif [ "$FACTORY_PR" != "0" ]; then
             git fetch --quiet origin "refs/heads/$FACTORY_BRANCH"
             git -c core.hooksPath=/dev/null switch -c "$FACTORY_BRANCH" FETCH_HEAD
           else
@@ -280,9 +315,22 @@ jobs:
             /usr/lib/factory/node /usr/lib/factory/scripts/factory.ts limit "$EXECUTION_FILE"
         env: *session-env
 
+      # The PR's code can write or link any file in the work tree, so the answer
+      # comes from the session and goes to post-review as an output.
+      - &read-answer
+        name: Read the answer of a review
+        id: answer
+        if: env.FACTORY_REVIEW != '' && steps.agent.outcome == 'success'
+        shell: *system-bash
+        run: |
+          /usr/bin/env -i \
+            GITHUB_REPOSITORY_OWNER="$GITHUB_REPOSITORY_OWNER" GITHUB_OUTPUT="$GITHUB_OUTPUT" \
+            /usr/lib/factory/node /usr/lib/factory/scripts/factory.ts answer "$EXECUTION_FILE"
+        env: *session-env
+
       - &bundle
         name: Bundle the commits
-        if: always() && steps.start.outputs.sha != ''
+        if: always() && steps.start.outputs.sha != '' && env.FACTORY_REVIEW == ''
         env:
           BASH_ENV: ''
           LD_AUDIT: ''
@@ -306,7 +354,7 @@ jobs:
       # Two jobs of one run cannot upload the same name.
       - &upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && steps.limit.outputs.limited != 'true'
+        if: always() && steps.limit.outputs.limited != 'true' && env.FACTORY_REVIEW == ''
         env: &clean-env
           BASH_ENV: ''
           LD_AUDIT: ''
@@ -336,7 +384,7 @@ jobs:
     needs: work
     if: github.ref == 'refs/heads/factory/runner' && needs.work.outputs.limited == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: *work-timeout
     permissions: *work-permissions
     outputs: *work-outputs
     env:
@@ -369,6 +417,7 @@ jobs:
           prompt: ${{ steps.prompt.outputs.text }}
       - *report-session
       - *check-limit
+      - *read-answer
       - *bundle
       - *upload
       - *fail
@@ -376,7 +425,7 @@ jobs:
   publish:
     name: Publish
     needs: [work, work-fallback]
-    if: always() && github.ref == 'refs/heads/factory/runner'
+    if: always() && github.ref == 'refs/heads/factory/runner' && inputs.review == ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -420,3 +469,44 @@ jobs:
           FACTORY_MERGED_MAIN: ${{ needs.work-fallback.outputs.merged_main || needs.work.outputs.merged_main }}
           FACTORY_BASE_SHA: ${{ needs.work-fallback.outputs.base_sha || needs.work.outputs.base_sha }}
           FACTORY_DIR: ${{ runner.temp }}/factory
+
+  # A run that posts no result fails, unless both accounts are at their usage
+  # limit. The sweep reads that difference and starts another run.
+  post-review:
+    name: Post the review
+    needs: [work, work-fallback]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/factory/runner' && inputs.review != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.work-fallback.outputs.base_sha || needs.work.outputs.base_sha || env.FACTORY_BASE_REF }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Post the result on the PR
+        run: node scripts/factory/factory.ts review "$ISSUE"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORK_RESULT: ${{ needs.work.outputs.limited == 'true' && needs.work-fallback.result || needs.work.result }}
+          FACTORY_LIMITED: ${{ needs.work-fallback.outputs.limited }}
+          FACTORY_RUNNER_OUTDATED: ${{ needs.work-fallback.outputs.outdated || needs.work.outputs.outdated }}
+          REVIEW_AREAS: ${{ needs.work-fallback.outputs.areas || needs.work.outputs.areas }}
+          REVIEW_ANSWER: ${{ needs.work-fallback.outputs.answer || needs.work.outputs.answer }}
+
+      # A run that a workflow token started sends no event that starts the sweep.
+      - name: Start the sweep of the risk checks
+        if: always()
+        run: gh workflow run factory-risk.yml --ref "$FACTORY_BASE_REF"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
