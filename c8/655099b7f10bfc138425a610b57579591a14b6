@@ -1,0 +1,23 @@
+.claude/agents/factory-reviewer.md
+  s_9c6ed041e0e91b::t_95c9af4e2bce63 6
+.github/factory/worker-prompt.md
+  s_9c6ed041e0e91b::t_a4a58ea2206100 28
+scripts/factory/workflows.test.ts
+  s_9c6ed041e0e91b::t_b934dcdcb65cb3 526-531
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c8655099b7f10bfc138425a610b57579591a14b6",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
