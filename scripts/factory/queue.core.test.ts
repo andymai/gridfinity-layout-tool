@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   LABEL,
   buildBrief,
+  HOLD_LABELS,
   hasMaintainerReplyAfter,
+  holdingLabel,
   isAwaitingReply,
   choosePrTitle,
   composePrBody,
@@ -380,6 +382,31 @@ describe('isEligibleForWork', () => {
       false
     );
     expect(isEligibleForWork(issue({ labels: [LABEL.running, LABEL.optOut] }), config)).toBe(false);
+  });
+});
+
+describe('labels that hold a task', () => {
+  it('names the one label of each that holds an issue, and none for other labels', () => {
+    expect(HOLD_LABELS).toEqual(['needs-design', 'backlog', 'feature']);
+    expect(holdingLabel(['priority: medium', 'backlog'])).toBe('backlog');
+    expect(holdingLabel(['feature'])).toBe('feature');
+    expect(holdingLabel([LABEL.optOut])).toBe('needs-design');
+    expect(holdingLabel(['swarm', 'priority: medium'])).toBeNull();
+  });
+
+  it.each(HOLD_LABELS)('does not queue a new issue with %s', (label) => {
+    expect(shouldAutoQueue(issue({ labels: [label, 'priority: medium'] }), config)).toBe(false);
+  });
+
+  it.each(HOLD_LABELS)('does not start a queued issue with %s', (label) => {
+    const held = issue({ labels: [LABEL.queued, label] });
+    expect(pickNext([held], NOW, config)).toEqual({ next: null, waitMs: null });
+    expect(isEligibleForWork(issue({ labels: [LABEL.running, label] }), config)).toBe(false);
+    expect(isAwaitingReply(issue({ labels: [LABEL.blocked, label] }), config)).toBe(false);
+  });
+
+  it('queues the issue once the label that held it goes away', () => {
+    expect(shouldAutoQueue(issue({ labels: ['swarm', 'priority: medium'] }), config)).toBe(true);
   });
 });
 

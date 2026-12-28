@@ -28,6 +28,7 @@ import {
   isStaleRunning,
   freeWorkerSlots,
   heldTargets,
+  holdingLabel,
   isHeld,
   isLive,
   isTrustedAuthor,
@@ -700,9 +701,12 @@ async function brief(issue: number, dir: string, config: FactoryConfig): Promise
   }
   const detail = fetchDetail(issue, config);
   if (!isEligibleForWork(detail, config)) {
-    throw new Error(
-      `#${issue} is not eligible: it needs an open issue by a trusted author, with the ${LABEL.running} label and no ${LABEL.optOut} label.`
-    );
+    const held = holdingLabel(detail.labels);
+    const reason =
+      held === null
+        ? `it needs an open issue by a trusted author, with the ${LABEL.running} label`
+        : `it has the ${held} label`;
+    throw new Error(`#${issue} is not eligible: ${reason}.`);
   }
   writeFileSync(join(dir, 'brief.md'), buildBrief(detail, config));
   note(`Wrote the brief for #${issue}.`);
@@ -859,7 +863,7 @@ const KEPT = 'For 7 days, the commits are in the `factory-work` artifact of the 
 /** A person takes a PR over with `factory:handoff`, or by removing `factory:fixing`. */
 const isTakenOver = (task: IssueDetail, onPull: readonly string[]): boolean =>
   task.state !== 'open' ||
-  task.labels.includes(LABEL.optOut) ||
+  holdingLabel(task.labels) !== null ||
   onPull.includes(LABEL.handoff) ||
   !onPull.includes(LABEL.fixing);
 
