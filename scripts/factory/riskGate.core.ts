@@ -7,6 +7,12 @@ import type { CiState, GateCheck, PullSummary } from './gate.core.ts';
 import type { ReviewRecord } from './review.core.ts';
 import { RISK_AREA_NAME, type RiskArea } from './risk.core.ts';
 
+export const RISK_CHECK = 'Risk review';
+
+export type ShownCheck = Omit<GateCheck, 'conclusion'> & {
+  readonly conclusion: GateCheck['conclusion'] | 'neutral';
+};
+
 export const REVIEW_LABEL = {
   /** Lets one PR through without a clean review. */
   allow: 'risk-review:allow',
@@ -46,6 +52,12 @@ export interface Hold {
   readonly why: string;
   /** Null when only a person or an event can end the wait. */
   readonly wakeMin: number | null;
+}
+
+export interface LabelEvent {
+  readonly label: string;
+  readonly by: string;
+  readonly at: string;
 }
 
 export interface RiskInput {
