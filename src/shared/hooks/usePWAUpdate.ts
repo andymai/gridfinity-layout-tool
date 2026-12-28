@@ -20,6 +20,7 @@ import { runUpdateSmokeTest, type SmokeGateResult } from '@/shared/pwa/smokeGate
 import { PRECACHE_PREFIX } from '@/shared/pwa/cacheNames';
 import { getSmokeGateFlag } from '@/shared/pwa/featureFlag';
 import { isIosStandalonePwa } from '@/shared/pwa/iosBypass';
+import { saveEditsOrAsk } from '@/shared/pwa/saveBeforeReload';
 import {
   startActivityTracking,
   isRecentlyActive,
@@ -467,7 +468,7 @@ export function usePWAUpdate(): void {
   const reloadOnce = useCallback(() => {
     if (isReloading.current) return;
     isReloading.current = true;
-    window.location.reload();
+    void saveEditsOrAsk().then(() => window.location.reload());
   }, []);
 
   const {

@@ -13,6 +13,7 @@ import { SHARED_PREVIEW_ID, STAGING_ID } from '@/core/constants';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { saveEphemeralState, type EphemeralState } from '@/shared/utils/ephemeralState';
 import { resetActivityClock } from '@/shared/pwa/reloadSafety';
+import { saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
 import { binId, gridUnits, heightUnits } from '@/core/types';
 
 // Constants from usePWAUpdate (mirrored for testing)
@@ -693,13 +694,15 @@ describe('usePWAUpdate', () => {
         };
       };
       const setWaiting = (state: ServiceWorkerState) => setWorker('waiting', state);
+      const settle = () =>
+        act(async () => {
+          for (let i = 0; i < 5; i++) await Promise.resolve();
+        });
       const applyWhenIdle = async () => {
         mockNeedRefresh = true;
         const { rerender } = renderHook(() => usePWAUpdate());
         act(() => mockOnRegisteredSW?.('/sw.js', mockRegistration));
-        await act(async () => {
-          for (let i = 0; i < 5; i++) await Promise.resolve();
-        });
+        await settle();
         expect(mockUpdateServiceWorker).toHaveBeenCalledTimes(1);
         return rerender;
       };
@@ -722,8 +725,10 @@ describe('usePWAUpdate', () => {
         await applyWhenIdle();
 
         act(() => setState('activating'));
+        await settle();
         expect(reload).not.toHaveBeenCalled();
         act(() => setState('activated'));
+        await settle();
         expect(reload).toHaveBeenCalledTimes(1);
       });
 
@@ -733,7 +738,26 @@ describe('usePWAUpdate', () => {
 
         act(() => mockOnNeedReload?.());
         act(() => setState('activated'));
+        await settle();
         expect(reload).toHaveBeenCalledTimes(1);
+      });
+
+      it('stores an edit that the autosave did not write yet before it reloads', async () => {
+        const setState = setWaiting('installed');
+        await applyWhenIdle();
+        let isStored = false;
+        const stop = saveBeforeReload(() => {
+          if (isStored) return null;
+          expect(reload).not.toHaveBeenCalled();
+          isStored = true;
+          return Promise.resolve(true);
+        });
+
+        act(() => setState('activated'));
+        await act(() => vi.advanceTimersByTimeAsync(10));
+        expect(isStored).toBe(true);
+        expect(reload).toHaveBeenCalledTimes(1);
+        stop();
       });
 
       it('reloads at once when another tab activated the new worker', async () => {
@@ -747,9 +771,11 @@ describe('usePWAUpdate', () => {
 
         act(() => setState('activated'));
         Object.assign(mockRegistration, { waiting: null });
+        await settle();
         expect(reload).not.toHaveBeenCalled();
 
         act(() => usePWAUpdateStore.getState().applyUpdate?.());
+        await settle();
         expect(reload).toHaveBeenCalledTimes(1);
       });
 
@@ -763,9 +789,7 @@ describe('usePWAUpdate', () => {
           setState('activated');
           Object.assign(mockRegistration, { waiting: null });
         });
-        await act(async () => {
-          for (let i = 0; i < 5; i++) await Promise.resolve();
-        });
+        await settle();
         expect(reload).toHaveBeenCalledTimes(1);
       });
 
@@ -776,10 +800,12 @@ describe('usePWAUpdate', () => {
         // The browser reports the old worker first, while the registration still names it.
         const setNewerState = setWorker('installing', 'installing');
         act(() => setState('redundant'));
+        await settle();
         expect(reload).not.toHaveBeenCalled();
         expect(postMessage).toHaveBeenCalledExactlyOnceWith({ type: 'SKIP_WAITING' });
 
         act(() => setNewerState('activated'));
+        await settle();
         expect(reload).toHaveBeenCalledTimes(1);
       });
 
