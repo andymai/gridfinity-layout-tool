@@ -1,9 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ReviewRecord } from './review.core.ts';
 import {
+  REVIEW_LABEL,
   REVIEW_WAKE_MIN,
   describeAreas,
+  holdReason,
+  isExempt,
+  isSettled,
+  lastEnded,
   planReview,
+  pullForCheck,
+  readLabels,
+  reviewRuns,
+  runsToday,
+  shownCheck,
+  staleReviews,
   type ReviewRun,
   type RiskInput,
   type RiskPull,
@@ -21,6 +32,8 @@ const pull = (value: Partial<RiskPull> = {}): RiskPull => ({
   headRepo: 'owner/repo',
   labels: [],
   draft: false,
+  merged: false,
+  expired: false,
   ...value,
 });
 const FAULT = { title: 't', file: 'f', input: 'i', result: 'r', expected: 'e' };
@@ -83,6 +96,25 @@ describe('planReview', () => {
       mark: 'waits',
       start: false,
     });
+  });
+
+  it('starts no review for a PR that merged too long ago, and still shows a late result', () => {
+    const expired = { pull: pull({ merged: true, expired: true }), hold: noRead } as const;
+    const shownTitle = 'Waiting: other reviews run now';
+    expect(verdict({ ...expired, shownTitle })).toMatchObject({
+      ...{ is: 'failure', start: false },
+      title: 'No review in the 6 hours after the merge',
+    });
+    expect(verdict({ ...expired, runs: [run({ status: 'queued' })] }).is).toBeNull();
+    expect(verdict({ ...expired, records: [record(HEAD, 9, 0)] }).is).toBe('success');
+  });
+
+  it('reviews a PR that merged without a review, one time', () => {
+    const merged = { pull: pull({ merged: true }), ci: { kind: 'pending' } } as const;
+    expect(verdict({ ...merged, records: [record(OLD, 9, 1)] }).start).toBe(true);
+    const done = { ...merged, records: [record(HEAD, 9, 1)], repliedAt: at(10), againAt: at(10) };
+    expect(verdict(done)).toMatchObject({ mark: 'findings', start: false });
+    expect(planReview(input(done)).check.summary).toContain('in a new PR');
   });
 
   it('starts nothing while something holds the reviews', () => {
@@ -169,5 +201,127 @@ describe('describeAreas', () => {
     const summary = describeAreas(new Map([['ci', files]] as const));
     expect(summary).toContain('file19.ts, and 2980 more)');
     expect(summary.length).toBeLessThan(2_000);
+  });
+});
+
+describe('isExempt', () => {
+  it('takes the bots by name and branch, and only in this repository', () => {
+    const bump = { author: 'dependabot[bot]', headRef: 'dependabot/npm_and_yarn/x' };
+    const release = {
+      author: 'gridfinitylayouttool[bot]',
+      headRef: 'release-please--branches--main--components--x',
+    };
+    for (const bot of [bump, release]) {
+      expect(isExempt(pull(bot), 'owner/repo')).toBe(true);
+      expect(isExempt(pull({ ...bot, author: 'andymai' }), 'owner/repo')).toBe(false);
+      expect(isExempt(pull({ ...bot, headRepo: 'stranger/repo' }), 'owner/repo')).toBe(false);
+    }
+    expect(isExempt(pull({ ...release, headRef: 'fix/a' }), 'owner/repo')).toBe(false);
+  });
+});
+
+describe('pullForCheck', () => {
+  it('ignores a fork PR that points at a commit of this repository', () => {
+    const fork = pull({ number: 1, headRepo: 'stranger/repo' });
+    const own = pull({ number: 3 });
+    expect(pullForCheck([fork, own], 'owner/repo')).toBe(own);
+    expect(pullForCheck([fork], 'owner/repo')).toBe(fork);
+  });
+});
+
+describe('the review runs', () => {
+  const named = { id: 9, status: 'queued', conclusion: null, createdAt: at(1), updatedAt: at(1) };
+
+  it('reads the PR and the commit from the run name', () => {
+    const runs = [
+      { ...named, title: `Factory worker #7, review at ${HEAD}` },
+      { ...named, title: 'Factory worker #6782, fix #6785' },
+    ];
+    expect(reviewRuns(runs)).toEqual([{ ...named, pr: 7, sha: HEAD }]);
+  });
+
+  it('counts the runs of this UTC day', () => {
+    const yesterday = { ...named, title: '', createdAt: '2026-12-26T23:59:00Z' };
+    expect(runsToday([yesterday, { ...named, title: '' }], new Date(at(12)))).toBe(1);
+  });
+
+  const free = {
+    ...{ enabled: true, runnerCurrent: true, runsToday: 3, dailyCap: 5, liveReviews: 1 },
+    ...{ limitedAt: null, now: new Date('2026-12-27T22:30:00Z') },
+  };
+
+  it('holds when the factory is off, at a cap, or behind main', () => {
+    expect(holdReason(free)).toBeNull();
+    expect(holdReason({ ...free, enabled: false })).toMatchObject({ wakeMin: null });
+    expect(holdReason({ ...free, runnerCurrent: false })?.why).toContain('git push');
+    expect(holdReason({ ...free, runsToday: 5 })).toMatchObject({ wakeMin: 90 });
+    expect(holdReason({ ...free, liveReviews: 2 })?.why).toContain('other reviews');
+  });
+
+  it('holds each PR for an hour after a usage limit, and then lets one review try', () => {
+    const limitedAt = Date.parse('2026-12-27T21:50:00Z');
+    expect(holdReason({ ...free, liveReviews: 0, limitedAt })).toEqual({
+      why: 'Claude is at its usage limit, and the next try is at 22:50 UTC',
+      wakeMin: 20,
+    });
+    const later = { ...free, limitedAt, now: new Date('2026-12-27T22:50:00Z') };
+    expect(holdReason({ ...later, liveReviews: 0 })).toBeNull();
+    expect(holdReason(later)?.why).toContain('other reviews');
+  });
+
+  it('finds the review that ended last, and passes over one that failed', () => {
+    const ended = (id: number, hour: number, conclusion: string | null) =>
+      run({ id, pr: id, conclusion, updatedAt: at(hour) });
+    const runs = [ended(1, 3, 'success'), ended(2, 9, 'success'), ended(3, 10, 'failure')];
+    expect(lastEnded(runs)?.id).toBe(2);
+    expect(lastEnded([ended(4, 10, null)])).toBeUndefined();
+  });
+
+  it('finds the live reviews of an older commit of one PR', () => {
+    const live = { status: 'in_progress', conclusion: null };
+    const stale = run({ id: 5, sha: OLD, ...live });
+    const others = [run({ id: 4, sha: OLD }), run({ id: 6, ...live }), { ...stale, pr: 8 }];
+    expect(staleReviews([stale, ...others], pull())).toEqual([stale]);
+  });
+
+  it('takes a label only from a maintainer', () => {
+    const { allow, again } = REVIEW_LABEL;
+    const read = (...events: [string, string][]) =>
+      readLabels(
+        [allow],
+        events.map(([label, by], i) => ({ label, by, at: at(i) })),
+        (login) => login === 'andymai'
+      );
+    expect(read([allow, 'andymai'])).toEqual({ allowedBy: 'andymai', againAt: null });
+    expect(read([allow, 'andymai'], [allow, 'someone']).allowedBy).toBeNull();
+    expect(read([again, 'someone'], [again, 'andymai']).againAt).toBe(at(1));
+    expect(read([again, 'andymai'], [again, 'someone']).againAt).toBeNull();
+    expect(
+      readLabels([], [{ label: allow, by: 'andymai', at: at(0) }], () => true).allowedBy
+    ).toBeNull();
+  });
+});
+
+describe('shownCheck', () => {
+  it('shows a result that would block as neutral while the mode is watch', () => {
+    const check = { conclusion: 'failure', title: 't', summary: 's' } as const;
+    expect(shownCheck(check, 'watch').conclusion).toBe('neutral');
+    expect(shownCheck({ ...check, conclusion: null }, 'watch').conclusion).toBe('neutral');
+    expect(shownCheck({ ...check, conclusion: 'success' }, 'watch').conclusion).toBe('success');
+    expect(shownCheck(check, 'block')).toBe(check);
+  });
+});
+
+describe('isSettled', () => {
+  it('looks again only when something can change the result', () => {
+    const { again } = REVIEW_LABEL;
+    const asked = pull({ labels: [again] });
+    expect(isSettled('none', asked)).toBe(true);
+    expect(isSettled('clean', pull())).toBe(true);
+    expect(isSettled('clean', asked)).toBe(false);
+    expect(isSettled('findings', pull())).toBe(false);
+    expect(isSettled('waits', pull())).toBe(false);
+    expect(isSettled('findings', pull({ merged: true }))).toBe(true);
+    expect(isSettled('waits', pull({ merged: true }))).toBe(false);
   });
 });
