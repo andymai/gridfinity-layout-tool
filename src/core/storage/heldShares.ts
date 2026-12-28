@@ -2,6 +2,7 @@ import type { CloudShareInfo, LayoutEntry, LayoutLibrary } from '@/core/types';
 
 interface HeldShare {
   readonly cloudShare: CloudShareInfo | undefined;
+  readonly at: number;
 }
 
 export type HeldShares = ReadonlyMap<string, HeldShare>;
@@ -9,7 +10,14 @@ export type HeldShares = ReadonlyMap<string, HeldShare>;
 const held = new Map<string, HeldShare>();
 
 export function holdShare(id: string, cloudShare: CloudShareInfo | undefined): void {
-  held.set(id, { cloudShare });
+  held.set(id, { cloudShare, at: Date.now() });
+}
+
+function isNewerThan(entry: LayoutEntry, share: HeldShare): boolean {
+  const current = entry.cloudShare;
+  return (
+    current !== undefined && current.id !== share.cloudShare?.id && current.sharedAt > share.at
+  );
 }
 
 export function heldShares(): HeldShares {
@@ -35,7 +43,7 @@ export function withHeldShares(library: LayoutLibrary, shares: HeldShares = held
     ...library,
     entries: library.entries.map((entry) => {
       const share = shares.get(entry.id);
-      return share ? withShare(entry, share.cloudShare) : entry;
+      return share && !isNewerThan(entry, share) ? withShare(entry, share.cloudShare) : entry;
     }),
   };
 }

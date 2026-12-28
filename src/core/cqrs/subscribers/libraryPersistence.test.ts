@@ -223,6 +223,28 @@ describe('libraryPersistence subscriber', () => {
       expect((await storedEntry())?.cloudShare).toEqual(newer);
     });
 
+    it.each([
+      ['removal', () => unshare()],
+      ['share', () => share(makeShareInfo())],
+    ])('lets a newer link from another tab win over a refused %s', async (_kind, change) => {
+      share(makeShareInfo());
+      await vi.waitFor(async () => expect((await storedEntry())?.cloudShare).toBeDefined());
+      await refused(change);
+      const theirs = { ...makeShareInfo(), id: 'share-2', sharedAt: Date.now() + 1000 };
+      await indexedDb.updateLibraryIndex((stored) => ({
+        ...(stored ?? read),
+        entries: (stored ?? read).entries.map((entry) =>
+          entry.id === id ? { ...entry, cloudShare: theirs } : entry
+        ),
+      }));
+
+      await anotherTabSavesThenCatchUp();
+      expect(shareInStore()).toEqual(theirs);
+
+      await nextWrite();
+      expect((await storedEntry())?.cloudShare).toEqual(theirs);
+    });
+
     it('lets a stored removal replace a refused share', async () => {
       await refused(() => share(makeShareInfo()));
       unshare();
