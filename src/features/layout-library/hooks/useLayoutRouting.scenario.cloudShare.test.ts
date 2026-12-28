@@ -12,6 +12,7 @@ import { useLayoutRouting } from '@/features/layout-library/hooks/useLayoutRouti
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { noteStoredCopy } from '@/core/store/openLayoutSaves';
 import * as url from '@/shared/utils/url';
 import { loadLayoutAsync } from '@/core/storage';
 import { gridUnits, heightUnits, mm, layerId, categoryId, layoutId } from '@/core/types';
@@ -84,6 +85,7 @@ describe('useLayoutRouting with cloud share URLs', () => {
         ],
       },
     });
+    noteStoredCopy(mockLocalLayoutId, useLayoutStore.getState().layout);
 
     useSharedPreviewStore.setState({ sharedPreview: null });
 
