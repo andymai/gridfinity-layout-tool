@@ -1,0 +1,43 @@
+src/core/cqrs/subscribers/libraryPersistence.test.ts
+  s_9c6ed041e0e91b::t_38c22fcbca1b6d 170,184,195,282-283,285,295,314-323
+src/core/cqrs/subscribers/libraryPersistence.ts
+  s_9c6ed041e0e91b::t_14311cc70fd920 21-27,50,55
+src/core/storage/LayoutManager.ts
+  s_9c6ed041e0e91b::t_08e50db8160a8c 47,175,206,211,219,237,243,249
+src/core/storage/deletedLayout.ts
+  s_9c6ed041e0e91b::t_0a29ce857a6d2b 10,47,52,62,80,85,103
+src/core/storage/heldShares.ts
+  s_9c6ed041e0e91b::t_2ad780efe9bbb1 1,5-6,10-12,35-39,44-46,51-52
+src/core/storage/index.ts
+  s_9c6ed041e0e91b::t_5df5cbf5477322 42,129-131
+src/core/store/libraryWrites.test.ts
+  s_9c6ed041e0e91b::t_0197679ee5237a 9,13
+src/features/ask-ai/utils/deleteCalls.ts
+  s_9c6ed041e0e91b::t_1d6b0dbaae9b7d 8-14
+src/features/cloud-share/components/SharedLayoutBanner/SharedLayoutBanner.tsx
+  s_9c6ed041e0e91b::t_31b0deaace4f05 11,20
+src/features/cloud-share/utils/planNoLipDesigns.test.ts
+  s_9c6ed041e0e91b::t_b3af9ac754fb90 9
+src/shared/hooks/openLayoutCatchUp.ts
+  s_9c6ed041e0e91b::t_0be2b152249903 27
+src/shared/hooks/useCrossTabSync.test.ts
+  s_9c6ed041e0e91b::t_a11be9052e6d50 17
+src/shell/AskAi/adapters/deleteItems.test.ts
+  s_9c6ed041e0e91b::t_2de608dd57e885 13,236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bb9cb5e1cf583cdfb0c4f577f94a0555735af9ef",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
