@@ -21,7 +21,7 @@ import { CONSTRAINTS } from '@/core/constants';
 import { loadLayoutAsync } from './LayoutService';
 import { createLayoutEntry } from './LayoutManager';
 import { importLayoutJSON, restoreEmbeddedDesigns } from './ShareService';
-import { getDesignStorePort } from './designStorePort';
+import { canStoreDesigns, getDesignStorePort } from './designStorePort';
 import { createLogger } from '@/core/logger';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
@@ -249,6 +249,11 @@ export async function importArchive(
       },
       library: currentLibrary,
     };
+  }
+  const designs = archive.layouts.flatMap((entry) => entry.linkedDesigns ?? []);
+  if (isErr(await canStoreDesigns(designs.length))) {
+    const errors = ['The designs of the archive could not be stored now'];
+    return { result: { imported: 0, skipped: total, errors }, library };
   }
 
   for (let i = 0; i < archive.layouts.length; i++) {

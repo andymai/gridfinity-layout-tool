@@ -14,6 +14,7 @@ import {
   getLayoutLinkFromURL,
 } from '@/core/storage';
 import type { LayoutImport, LinkProblem } from '@/core/storage';
+import { canStoreDesigns } from '@/core/storage/designStorePort';
 import { fetchShare } from '@/core/api/share';
 import { isErr, isOk, getUserMessage } from '@/core/result';
 import { leaveOpenLayout } from '@/core/store/openLayoutSaves';
@@ -331,6 +332,13 @@ export function SharedLayoutImporter() {
       }
 
       const { metadata, linkedDesigns, meshFiles } = result.value;
+      const canStore = await canStoreDesigns(linkedDesigns?.length);
+      if (!isMounted()) return;
+      if (isErr(canStore)) {
+        const error = t('share.problem.not-loaded');
+        addToast(t('toast.sharedLayoutFailed', { error }), 'error');
+        return;
+      }
       const permission = metadata.permission;
       // The designs name their meshes by file; each pocket shows as pending
       // until its file arrives.
