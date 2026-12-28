@@ -134,6 +134,7 @@ export async function enqueueUnlessNewer(input: EnqueueInput, listedAt: number):
   const queued = (await tx.store.get(entryKey(input.kind, input.id))) as OutboxEntry | undefined;
   const isNewer =
     queued !== undefined &&
+    isOfAccount(queued, readLastSignedInUserId()) &&
     (queued.enqueuedAt >= listedAt ||
       queued.modifiedAt > input.modifiedAt ||
       (queued.op === 'delete' && queued.modifiedAt === input.modifiedAt));

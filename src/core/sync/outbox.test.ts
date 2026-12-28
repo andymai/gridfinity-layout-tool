@@ -126,6 +126,14 @@ describe('enqueueUnlessNewer', () => {
     expect(await getAll()).toMatchObject([{ op: 'delete', modifiedAt: 500 }]);
   });
 
+  it('queues the save over a later delete of another account', async () => {
+    localStorage.setItem(LAST_USER, 'ann');
+    await enqueue({ ...put, modifiedAt: 2000, op: 'delete' });
+    localStorage.setItem(LAST_USER, 'ben');
+    await enqueueUnlessNewer(put, Date.now() + 1);
+    expect(await getAll()).toMatchObject([{ op: 'put', modifiedAt: 1000 }]);
+  });
+
   it('makes the same save due now when it was held', async () => {
     await enqueue(put);
     await rescheduleWithoutAttempt('layouts', 'lay-1', 60_000);
