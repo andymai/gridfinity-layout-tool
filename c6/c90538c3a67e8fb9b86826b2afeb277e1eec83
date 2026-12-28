@@ -1,9 +1,9 @@
 src/agent/client/exchange.ts
-  s_16e4c3aefa66e5::t_d5a06507c3cbf7 39,41-45
+  s_16e4c3aefa66e5::t_9e533813a42f2c 39,41-45
 src/agent/client/session.test.ts
-  s_16e4c3aefa66e5::t_5c7b00b09d6aa4 3,1568-1569
+  s_16e4c3aefa66e5::t_8e35d915ab805c 3,1568-1569
 src/features/ask-ai/hooks/useAskAiChat.ts
-  s_16e4c3aefa66e5::t_16f292c6e457f3 116
+  s_16e4c3aefa66e5::t_85999f1c4168d2 116
 ---
 {
   "schema_version": "authorship/3.0.0",
