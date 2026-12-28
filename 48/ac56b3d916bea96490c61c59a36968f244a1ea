@@ -1,0 +1,21 @@
+src/core/sync/claim.test.ts
+  s_9c6ed041e0e91b::t_6846cd9211489b 1121-1134
+src/core/sync/claim.ts
+  s_9c6ed041e0e91b::t_657019e76c2cc5 229-235,238,256-257,282-287,310,396,428-430
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "48ac56b3d916bea96490c61c59a36968f244a1ea",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
