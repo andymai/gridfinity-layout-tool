@@ -1,0 +1,127 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { createDefaultLayout } from '@/core/constants';
+import { createLayoutEntry, loadLayoutAsync, loadSnapshots, restoreSnapshot } from '@/core/storage';
+import * as indexedDb from '@/core/storage/backends/indexedDB';
+import { useLayoutStore, useLibraryStore, useSnapshotStore, useToastStore } from '@/core/store';
+import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
+import { LAYOUT_SCHEMA_VERSION } from '@/core/sync/payloadKey';
+import { layoutId as toLayoutId } from '@/core/types';
+import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
+import { useAutoSave } from '@/shared/hooks/useAutoSave';
+import { useCrossTabSync } from '@/shared/hooks/useCrossTabSync';
+import { saveEdits } from '@/shared/pwa/saveBeforeReload';
+import { layoutCommands } from '@/test/layoutCommands';
+import { expectOk, resetAllStores } from '@/test/testUtils';
+
+const named = (name: string): Layout => ({ ...createDefaultLayout(), name });
+const full = (): DOMException => new DOMException('full', 'QuotaExceededError');
+
+async function snapshotNames(id: LayoutId): Promise<(string | undefined)[]> {
+  const copies = await Promise.all(
+    (await loadSnapshots(id)).map(({ id: s }) => restoreSnapshot(s))
+  );
+  return copies.map((layout) => layout?.name);
+}
+
+async function pull(id: LayoutId, payload: Layout): Promise<void> {
+  await act(async () => {
+    await layoutAdapter.applyRemote({
+      id,
+      payload,
+      modifiedAt: Date.now() + 1000,
+      schemaVersion: LAYOUT_SCHEMA_VERSION,
+    });
+    await saveEdits();
+  });
+}
+
+describe('a pull of the open layout', () => {
+  let open: LayoutId;
+
+  beforeEach(async () => {
+    resetAllStores();
+    useToastStore.setState({ toasts: [] });
+    useSnapshotStore.setState({ snapshots: [] });
+    await indexedDb.clearAllData();
+    const empty: LayoutLibrary = {
+      version: '1.0',
+      activeLayoutId: toLayoutId(''),
+      settings: {},
+      entries: [],
+    };
+    const made = expectOk(await createLayoutEntry(named('Drawer'), empty, { activate: true }));
+    open = toLayoutId(made.layoutId);
+    useLibraryStore.getState().initLibrary(made.library);
+    renderHook(() => {
+      useAutoSave();
+      useCrossTabSync();
+    });
+    const stored = await loadLayoutAsync(open);
+    if (!stored) throw new Error('not stored');
+    act(() => useLayoutStore.getState().importLayout(stored, open, 'init'));
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('keeps an edit that is not saved in the version history', async () => {
+    act(() => layoutCommands.setName('Edited here'));
+
+    await pull(open, named('Other device'));
+
+    expect(useLayoutStore.getState().layout.name).toBe('Other device');
+    expect((await loadLayoutAsync(open))?.name).toBe('Other device');
+    expect(await snapshotNames(open)).toEqual(['Edited here']);
+    expect(useSnapshotStore.getState().snapshots).toHaveLength(1);
+  });
+
+  it('keeps an edit whose save storage refused', async () => {
+    act(() => layoutCommands.setName('Edited here'));
+    vi.spyOn(indexedDb, 'saveLayoutAndIndex').mockRejectedValueOnce(full());
+    await act(async () => {
+      expect(await saveEdits()).toBe(false);
+    });
+
+    await pull(open, named('Other device'));
+
+    expect(await snapshotNames(open)).toEqual(['Edited here']);
+  });
+
+  it('offers to try again when the history refuses the edit', async () => {
+    act(() => layoutCommands.setName('Edited here'));
+    vi.spyOn(indexedDb, 'saveSnapshot').mockRejectedValueOnce(full());
+
+    await pull(open, named('Other device'));
+
+    expect(await snapshotNames(open)).toEqual([]);
+    const [toast] = useToastStore.getState().toasts;
+    expect(toast.message).toBe('Could not save your changes to Edited here.');
+    await act(async () => {
+      await toast.action?.onClick();
+    });
+    expect(await snapshotNames(open)).toEqual(['Edited here']);
+  });
+
+  it('adds nothing to the history when no edit waits', async () => {
+    await pull(open, named('Other device'));
+
+    expect(useLayoutStore.getState().layout.name).toBe('Other device');
+    expect(await snapshotNames(open)).toEqual([]);
+  });
+
+  it('adds nothing to the history when the edit was undone', async () => {
+    act(() => layoutCommands.setName('Edited here'));
+    act(() => layoutCommands.setName('Drawer'));
+
+    await pull(open, named('Other device'));
+
+    expect(await snapshotNames(open)).toEqual([]);
+  });
+
+  it('adds nothing to the history when the pulled copy has the same edit', async () => {
+    act(() => layoutCommands.setName('Edited here'));
+
+    await pull(open, useLayoutStore.getState().layout);
+
+    expect(await snapshotNames(open)).toEqual([]);
+  });
+});
