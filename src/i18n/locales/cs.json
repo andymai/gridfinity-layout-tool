@@ -2740,6 +2740,7 @@
   "binDesigner.type.stemMeasured": "Naměřeno {stem} mm při písmu {size} mm; potřeba je asi {min} mm.",
   "binDesigner.type.stemWarning": "Při této velikosti jsou tahy tenčí, než dokáže tryska čistě vytisknout, takže se písmena slijí.",
   "binDesigner.type.stemWarningShort": "Tyto tahy jsou příliš tenké na čistý tisk.",
+  "binDesigner.type.missingGlyphs": "Písmo {font} nemá tvar pro {chars}. Bin tyto znaky neukáže tak, jak jsou napsané.",
   "binDesigner.type.tracking": "Prostrkání",
   "binDesigner.type.uniformAcrossWalls": "Jedna velikost pro všechny stěny",
   "binDesigner.variants.claim": "Převzít",

@@ -2687,6 +2687,7 @@
   "binDesigner.type.stemMeasured": "Uppmätt {stem} mm vid {size} mm text; det behövs cirka {min} mm.",
   "binDesigner.type.stemWarning": "I den här storleken är strecken tunnare än munstycket kan skriva ut rent, så bokstäverna flyter ihop.",
   "binDesigner.type.stemWarningShort": "De här strecken är för tunna för att skrivas ut rent.",
+  "binDesigner.type.missingGlyphs": "{font} har ingen form för {chars}. Lådan visar inte de här tecknen som de är skrivna.",
   "binDesigner.type.tracking": "Teckenavstånd",
   "binDesigner.type.uniformAcrossWalls": "En storlek på alla väggar",
   "binDesigner.variants.claim": "Ta över",
