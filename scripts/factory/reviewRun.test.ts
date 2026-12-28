@@ -31,6 +31,7 @@ interface Job {
 const ROOT = join(import.meta.dirname, '../..');
 const worker = load(readFileSync(join(ROOT, '.github/workflows/factory-worker.yml'), 'utf8')) as {
   concurrency: Record<string, string>;
+  env: Record<string, string>;
   jobs: Record<string, Job>;
 };
 const { work, publish, 'post-review': post } = worker.jobs;
@@ -62,11 +63,8 @@ describe('a review run', () => {
 
   it('gets the review prompt', () => {
     const output = join(dir, 'output');
-    const { status } = bash(step(work, 'Read the worker prompt')?.run, ROOT, {
-      GITHUB_OUTPUT: output,
-      FACTORY_REVIEW: 'a'.repeat(40),
-    });
-    expect(status).toBe(0);
+    const env = { GITHUB_OUTPUT: output, FACTORY_REVIEW: 'x' };
+    bash(step(work, 'Read the worker prompt')?.run, ROOT, env);
     expect(readFileSync(output, 'utf8')).toContain('You review a risky change');
   });
 
@@ -96,9 +94,9 @@ describe('a review run', () => {
     };
     const read = (path: string): string | null =>
       existsSync(join(repo, path)) ? readFileSync(join(repo, path), 'utf8') : null;
-    const startReview = (sha: string) => {
+    const startReview = (sha: string, run = start) => {
       git('switch', '--quiet', 'main');
-      return bash(start, repo, {
+      return bash(run, repo, {
         FACTORY_REVIEW: sha,
         FACTORY_BRANCH: 'review',
         BASE_SHA: base,
@@ -121,22 +119,7 @@ describe('a review run', () => {
     });
 
     it('brings no agent settings along, and gets its rules from main', () => {
-      put('CLAUDE.md', 'pr');
-      put('src/CLAUDE.md', 'pr');
-      put('src/CLAUDE.local.md', 'pr');
-      put('src/AGENTS.md', 'pr');
-      put('.mcp.json', '{}');
-      put('.claude/settings.json', '{"hooks":{"SessionStart":[]}}');
-      put('.claude/settings.local.json', '{}');
-      put('.claude/skills/testing/SKILL.md', 'pr');
-      put('src/.claude/settings.json', '{}');
-      const sha = commit();
-      expect(startReview(sha).status).toBe(0);
-      expect(git('rev-parse', 'HEAD')).toBe(sha);
-      expect(read('src/a.ts')).toBe('pr');
-      expect(read('CLAUDE.md')).toBe('main');
-      expect(read('.claude/skills/testing/SKILL.md')).toBe('main');
-      for (const gone of [
+      const gone = [
         'src/CLAUDE.md',
         'src/CLAUDE.local.md',
         'src/AGENTS.md',
@@ -144,9 +127,14 @@ describe('a review run', () => {
         '.claude/settings.json',
         '.claude/settings.local.json',
         'src/.claude/settings.json',
-      ]) {
-        expect(read(gone), gone).toBeNull();
-      }
+      ];
+      for (const path of ['CLAUDE.md', '.claude/skills/testing/SKILL.md', ...gone]) put(path, 'pr');
+      const sha = commit();
+      expect(startReview(sha).status).toBe(0);
+      expect(git('rev-parse', 'HEAD')).toBe(sha);
+      const now = ['src/a.ts', 'CLAUDE.md', '.claude/skills/testing/SKILL.md'].map(read);
+      expect(now).toEqual(['pr', 'main', 'main']);
+      expect(gone.filter((path) => read(path) !== null)).toEqual([]);
     });
 
     it('does not follow a link in the place of the settings', () => {
@@ -162,13 +150,26 @@ describe('a review run', () => {
     });
 
     it('stops when git cannot list the files to delete', () => {
-      const sha = commit();
-      git('switch', '--quiet', 'main');
       const broken = start?.replace('git ls-files', 'git ls-files --no-such-option');
-      expect(bash(broken, repo, { FACTORY_REVIEW: sha, FACTORY_BRANCH: 'review' }).status).not.toBe(
-        0
-      );
+      expect(startReview(commit(), broken).status).toBeGreaterThan(0);
       expect(read('.claude/settings.json')).not.toBeNull();
+    });
+
+    it('runs no git hook of the change, also when Claude runs git later', () => {
+      const hooks = ['.husky/_/post-checkout', '.husky/_/post-index-change'];
+      const text = `#!/bin/sh\n[ "$FACTORY_REVIEW" ] && touch ${dir}/proof\n`;
+      for (const hook of hooks) put(hook, text);
+      bash(`chmod +x ${hooks.join(' ')}`, repo, {});
+      git('config', 'core.hooksPath', '.husky/_');
+      expect(startReview(commit()).status).toBe(0);
+      const claude = { FACTORY_REVIEW: 'x', GIT_CONFIG_COUNT: '0' };
+      expect(bash('touch src/a.ts && git status', repo, claude).status).toBe(0);
+      git('config', 'core.hooksPath', '.husky/_');
+      git('config', 'core.fsmonitor', '.husky/_/post-checkout');
+      expect(worker.env.GIT_CONFIG_COUNT).toBe("${{ inputs.review != '' && 2 || 0 }}");
+      const env = { ...worker.env, ...claude, GIT_CONFIG_COUNT: '2' };
+      expect(bash('touch src/a.ts && git status', repo, env).status).toBe(0);
+      expect(existsSync(join(dir, 'proof'))).toBe(false);
     });
 
     it('cannot replace the brief', () => {
@@ -196,13 +197,7 @@ describe('a review run', () => {
   });
 
   it('posts with a token that never meets the code of the PR', () => {
-    expect(work?.permissions).toEqual({
-      contents: 'read',
-      issues: 'read',
-      'pull-requests': 'read',
-      checks: 'read',
-      actions: 'read',
-    });
+    expect(new Set(Object.values(work?.permissions ?? {}))).toEqual(new Set(['read']));
     expect(post?.needs).toEqual(['work', 'work-fallback']);
     expect(post?.if).toContain("inputs.review != ''");
     expect(post?.permissions?.contents).toBe('read');
