@@ -39,8 +39,14 @@ export interface DesignRules {
    * must move before it runs.
    */
   controls?(before: Settings, after: Settings): Settings;
-  /** The designer's own checks, as an English reason and the setting it names, or null. */
-  check(params: Settings): { readonly path: string | null; readonly reason: string } | null;
+  /**
+   * The designer's own checks, as an English reason and the setting it names, or null.
+   * With `before`, also a change that makes this valid design one that does not open.
+   */
+  check(
+    params: Settings,
+    before?: Settings
+  ): { readonly path: string | null; readonly reason: string } | null;
   /** The settings of a new design. */
   defaults(): Settings;
   /**
@@ -548,7 +554,7 @@ function prepare(
   }
   let problem: ReturnType<DesignRules['check']>;
   try {
-    problem = rules.check(after);
+    problem = rules.check(after, base);
   } catch {
     return refused(null, 'The designer could not check these settings.');
   }
