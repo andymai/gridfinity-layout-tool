@@ -444,6 +444,35 @@ describe('an edit of a layout that closes', () => {
       expect(useToastStore.getState().toasts).toEqual([]);
     });
 
+    it('leaves the message about a later copy of the same layout when the history takes an earlier one', async () => {
+      await startAutoSave();
+      await failSaveOf('First edit');
+      act(openPreview);
+      await openStored(open);
+      const library = await loadLibraryAsync();
+      if (!library) throw new Error('not stored');
+      const refuse = vi.spyOn(indexedDb, 'saveSnapshot').mockRejectedValue(full());
+      act(() => layoutCommands.setName('Last edit'));
+      expectOk(await saveLayoutWithMetadata(open, named('Other tab'), library));
+      await flush();
+      expect(useLayoutConflictStore.getState().layoutId).toBe(open);
+      act(openPreview);
+      const holdsCopy = (): (() => unknown) | undefined =>
+        useToastStore.getState().toasts.find((toast) => toast.action)?.action?.onClick;
+      await act(() => vi.waitFor(() => expect(holdsCopy()).toBeDefined()));
+
+      refuse.mockRestore();
+      await flush();
+      expect(await keptNames(open)).toEqual(['Other tab', 'First edit']);
+      await act(async () => {
+        await holdsCopy()?.();
+      });
+      expect(await keptNames(open)).toEqual(
+        expect.arrayContaining(['Other tab', 'First edit', 'Last edit'])
+      );
+      expect(holdsCopy()).toBeUndefined();
+    });
+
     it('blocks a reload of a preview until the save under way and the one behind it end', async () => {
       await startAutoSave();
       const gates = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()];
