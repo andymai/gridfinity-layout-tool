@@ -1,9 +1,9 @@
 // Vercel bills each request, so the JS file counts of the build have a limit.
-// The precache has a limit on the size of the stored copy and not on its file
-// count: one more file adds at most one request to an install, and the limit on
-// the JS files stops a build change that makes many files. The service worker gets
-// the files one after another, after the app starts. The precache has a lower
-// limit too: an offline visit needs each file that index.html loads.
+// The precache has a limit on the gzip size of its files and not on their number:
+// one more file adds at most one request to an install, and the limit on the JS
+// files stops a build change that makes many JS files. The service worker gets the
+// files one after another, after the app starts. The precache has a lower limit
+// too: an offline visit needs each file that index.html loads.
 
 import fs from 'node:fs';
 import path from 'node:path';
