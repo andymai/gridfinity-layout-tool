@@ -1,0 +1,31 @@
+src/core/store/openLayoutSaves.test.ts
+  s_9c6ed041e0e91b::t_34b3d9eb501ee8 82-94
+src/core/store/openLayoutSaves.ts
+  s_8445ee3c632347::t_ae2aa03de6c85d 126-128
+src/shared/hooks/useLayoutFolders.tabs.test.ts
+  s_9c6ed041e0e91b::t_e929fb48ae6841 9-10,114-115,120-121,124,138,141-170,172-173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b458f2fa379e645ca1f95b5eda14d44eda46d11f",
+  "prompts": {},
+  "sessions": {
+    "s_8445ee3c632347": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91e94d42-f1c8-4c39-a60e-50639be8b623",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
