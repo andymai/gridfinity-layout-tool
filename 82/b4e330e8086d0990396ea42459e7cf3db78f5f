@@ -1,19 +1,19 @@
-src/shared/utils/flatPartSeams.ts
-  s_1656c38c3f3630::t_191c9c97549805 1-39
 src/shared/utils/flatPartSeams.test.ts
   s_1656c38c3f3630::t_191c9c97549805 1-35
+src/shared/utils/flatPartSeams.ts
+  s_1656c38c3f3630::t_191c9c97549805 1-39
 apps/docs/concepts/print-bed-fit.md
-  s_19c1e8547e0d4e::t_8b555148f6341b 12,71
+  s_19c1e8547e0d4e::t_951ecc49cadc64 12,71
 apps/docs/designer/lids.md
-  s_bcf8548eff3923::t_fa5df810433f5a 22,168,170
+  s_bcf8548eff3923::t_7b0d80112069bb 22,168,170
 src/features/generation/worker/generators/flatPartSplit.ts
-  s_1656c38c3f3630::t_2c65d5ec8c9a2e 28-30,274-284,286-287,304-315
+  s_1656c38c3f3630::t_88f74fea97a474 28-30,274-284,286-287,304-315
 src/features/generation/worker/generators/lidOrchestrator.ts
-  s_37d1e98be2413d::t_28daaa65393220 24,313-317,348,361-365
+  s_37d1e98be2413d::t_008c77f733f673 24,313-317,348,361-365
 src/shell/layoutExport/buildLayoutManifest.test.ts
-  s_16e4c3aefa66e5::t_86514f958448c3 87
+  s_16e4c3aefa66e5::t_05be9c46b1be5a 87
 src/shell/layoutExport/planLayoutBinExport.ts
-  s_16e4c3aefa66e5::t_7830843f17b0e8 165,167
+  s_16e4c3aefa66e5::t_0610bf019b13e4 165,167
 ---
 {
   "schema_version": "authorship/3.0.0",
