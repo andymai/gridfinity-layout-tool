@@ -1,0 +1,38 @@
+.claude/skills/release-and-ci/SKILL.md
+  s_e48a65a6413a44::t_4833ebcafc0dc7 81-87
+  s_e48a65a6413a44::t_c3f392a7077307 19
+src/shared/hooks/usePWAUpdate.test.ts
+  s_e48a65a6413a44::t_0e2094b28e1d2a 30,49,54,100,679-751
+  s_e48a65a6413a44::t_cc85b489e7af57 752-753
+src/shared/hooks/usePWAUpdate.ts
+  s_e48a65a6413a44::t_0e299eca7fb2c5 206-220,410,454-459,465,614-617,619,716
+  s_e48a65a6413a44::t_434e1c435a57d8 591,618,625-626
+vite.config.ts
+  s_e48a65a6413a44::t_0e299eca7fb2c5 370-374
+src/shared/pwa/staleRecovery.test.ts
+  s_e48a65a6413a44::t_d1e0477d2253a8 124-136
+src/shared/utils/lazyWithRetry.ts
+  s_e48a65a6413a44::t_4833ebcafc0dc7 33-36
+src/shared/pwa/smokeGate.ts
+  s_e48a65a6413a44::t_d1e0477d2253a8 42-43
+src/vite-env.d.ts
+  s_e48a65a6413a44::t_0e299eca7fb2c5 19-20
+src/shared/pwa/staleRecovery.ts
+  s_e48a65a6413a44::t_0e299eca7fb2c5 91-96,187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5d87df7904c9d31a0878a3993fd38773123cc632",
+  "prompts": {},
+  "sessions": {
+    "s_e48a65a6413a44": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e53665dd-12d0-4269-a52b-6769cdcfcfbe",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
