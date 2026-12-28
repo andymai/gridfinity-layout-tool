@@ -162,6 +162,23 @@ describe('exportLabelList', () => {
       expect(result.kind).toBe(kind);
     });
 
+    it.each(['stl', '3mf'] as const)(
+      'with a fault only in the label plates, %s',
+      async (format) => {
+        const b = bridge({
+          exportCombined: vi.fn(async () => ({
+            pieces: [{ data: boxStl(), label: 'bin' }],
+            format: 'stl' as const,
+          })),
+          exportLabelPlates: vi.fn(async () => ({ ...(await plateResult()), data: open.data })),
+        });
+        const result = await exportLabelList(
+          request(swappable, { bridge: b, stopAtFault: true, format })
+        );
+        expect(result.kind).toBe('fault');
+      }
+    );
+
     it('with a fault only in the lid of a split bin', async () => {
       const b = bridge({
         exportCombined: vi.fn(async () => ({

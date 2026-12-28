@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { renderHook, waitFor, act } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { gridUnits, heightUnits } from '@/core/types';
+import { setupFakeTimers } from '@/test/testUtils';
 import type { BinSizePrediction } from './types';
 
 vi.mock('./loadModel', () => ({ loadBinRecommenderModel: vi.fn() }));
@@ -36,16 +37,33 @@ const pred = (over: Partial<BinSizePrediction>): BinSizePrediction => ({
 });
 
 describe('useBinSizeSuggestion', () => {
+  let timers: ReturnType<typeof setupFakeTimers>;
+
   beforeEach(() => {
+    timers = setupFakeTimers();
     reco.mockReset();
     load.mockReset();
     load.mockResolvedValue(MODEL);
   });
 
+  afterEach(() => {
+    timers.cleanup();
+  });
+
+  const wait = (ms: number) =>
+    act(async () => {
+      timers.advanceTime(ms);
+    });
+
+  const renderLabel = (label: string) =>
+    renderHook((props: { label: string }) => useBinSizeSuggestion(props.label, drawer, current), {
+      initialProps: { label },
+    });
+
   it('returns a label-tier prediction that differs from the current size', async () => {
     reco.mockReturnValue(pred({}));
-    const { result } = renderHook(() => useBinSizeSuggestion('screws', drawer, current));
-    await waitFor(() => expect(result.current).not.toBeNull());
+    const { result } = renderLabel('screws');
+    await wait(800);
     expect(result.current?.size).toEqual({ width: 2, depth: 2, height: 3 });
   });
 
@@ -53,41 +71,72 @@ describe('useBinSizeSuggestion', () => {
     reco.mockReturnValue(pred({}));
     load.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(MODEL);
 
-    const { result } = renderHook(() => useBinSizeSuggestion('screws', drawer, current));
-    await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
-    // Flush the rejection handler and the resulting state change so the
-    // reconnect listener is attached before the event fires.
-    await act(async () => {});
+    const { result } = renderLabel('screws');
+    await wait(800);
+    expect(load).toHaveBeenCalledTimes(1);
     expect(result.current).toBeNull();
 
-    act(() => {
+    await act(async () => {
       window.dispatchEvent(new Event('online'));
     });
-    await waitFor(() => expect(result.current).not.toBeNull());
+    expect(result.current).not.toBeNull();
     expect(load).toHaveBeenCalledTimes(2);
   });
 
-  it('suppresses the drawer-prior tier', async () => {
-    reco.mockReturnValue(pred({ source: 'drawer' }));
-    const { result } = renderHook(() => useBinSizeSuggestion('screws', drawer, current));
-    // Give the model load + memo a chance to run, then assert it stays null.
-    await new Promise((r) => setTimeout(r, 0));
+  it.each(['embed', 'drawer'] as const)('returns null for the %s tier', async (source) => {
+    reco.mockReturnValue(pred({ source }));
+    const { result } = renderLabel('screws');
+    await wait(800);
+    expect(reco).toHaveBeenCalled();
     expect(result.current).toBeNull();
+  });
+
+  it('returns null until the label did not change for 800 ms', async () => {
+    reco.mockReturnValue(pred({}));
+    const { result, rerender } = renderLabel('screw');
+    await wait(799);
+    expect(result.current).toBeNull();
+
+    rerender({ label: 'screws' });
+    await wait(799);
+    expect(result.current).toBeNull();
+
+    await wait(1);
+    expect(result.current).not.toBeNull();
+  });
+
+  it('drops the suggestion at the next letter, and waits again for the same label', async () => {
+    reco.mockReturnValue(pred({}));
+    const { result, rerender } = renderLabel('screws');
+    await wait(800);
+    expect(result.current).not.toBeNull();
+
+    rerender({ label: 'screwsx' });
+    expect(result.current).toBeNull();
+
+    await wait(100);
+    rerender({ label: 'screws' });
+    expect(result.current).toBeNull();
+    await wait(799);
+    expect(result.current).toBeNull();
+    await wait(1);
+    expect(result.current).not.toBeNull();
   });
 
   it('returns null when the suggestion equals the current size', async () => {
     reco.mockReturnValue(
       pred({ size: { width: gridUnits(1), depth: gridUnits(1), height: heightUnits(3) } })
     );
-    const { result } = renderHook(() => useBinSizeSuggestion('screws', drawer, current));
-    await new Promise((r) => setTimeout(r, 0));
+    const { result } = renderLabel('screws');
+    await wait(800);
+    expect(reco).toHaveBeenCalled();
     expect(result.current).toBeNull();
   });
 
   it('returns null for a blank label', async () => {
     reco.mockReturnValue(pred({}));
-    const { result } = renderHook(() => useBinSizeSuggestion('   ', drawer, current));
-    await new Promise((r) => setTimeout(r, 0));
+    const { result } = renderLabel('   ');
+    await wait(800);
     expect(result.current).toBeNull();
     expect(reco).not.toHaveBeenCalled();
   });

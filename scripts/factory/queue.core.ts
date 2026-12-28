@@ -436,6 +436,21 @@ export function composePrBody(
 const closingPattern = (issue: number): RegExp =>
   new RegExp(`\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?::\\s*|\\s+)#${issue}\\b`, 'i');
 
+/** A PR of the factory adds fewer lines than this, tests included. */
+export const MAX_ADDED_LINES = 400;
+
+/** Git pathspecs that leave out the files that a tool writes. The worker prompt has the same ones. */
+export const COUNTED_PATHS: readonly string[] = [
+  '.',
+  ':(exclude)pnpm-lock.yaml',
+  ':(exclude)*.snap',
+  ':(exclude)skills/gridfinity-layout-tool/references/tools.md',
+];
+
+/** Reads the output of `git diff --shortstat`, which leaves out a count of zero. */
+export const addedLines = (shortstat: string): number =>
+  Number(/(\d+) insertion/.exec(shortstat)?.[1] ?? 0);
+
 /**
  * CI, review, deploy, and agent settings, and the worker's own scratch folder.
  * A branch in this repository runs its own copy of the CI settings, and a fix

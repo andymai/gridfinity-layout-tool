@@ -16,7 +16,7 @@ import {
 } from '@/features/bin-designer/constants/defaults';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { recordCommunityExport } from '@/shared/api/communityAttribution';
-import type { ExportFileFormat } from '@/shared/types/bin';
+import type { BinParams, ExportFileFormat } from '@/shared/types/bin';
 import type { CommunityDesignLineage } from '@/shared/types/community';
 import type * as PosthogModule from '@/shared/analytics/posthog';
 import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
@@ -1231,11 +1231,29 @@ describe('useExport', () => {
       expect(await download(result)).toBe(false);
     });
 
-    it.each([
-      [undefined, /small gap\.$/],
-      [{ walls: { front: 'Å' } }, /can be the cause\.$/],
-    ])('names the text only when the design has one: %o', (surfaceText, message) => {
-      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, surfaceText } });
+    it('gives no warning for a label list that the person cancelled', async () => {
+      setWindowOpen(false);
+      const label = { ...DEFAULT_BIN_PARAMS.label, enabled: true };
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, label, labelList: [['Å']] } });
+      const { result } = renderHook(() => useExport());
+      mockExportCombined.mockImplementation(async () => {
+        result.current.cancelExport();
+        return partsOf({ bin: 'open' });
+      });
+      await download(result);
+      expect(useToastStore.getState().toasts).toEqual([]);
+      expect(result.current.meshFault).toBe(false);
+    });
+
+    const LABEL = { ...DEFAULT_BIN_PARAMS.label, enabled: true };
+    it.each<[string, Partial<BinParams>, RegExp]>([
+      ['no text', {}, /small gap\.$/],
+      ['a wall text', { surfaceText: { walls: { front: 'Å' } } }, /can be the cause\.$/],
+      ['a label list', { label: LABEL, labelList: [['Å']] }, /can be the cause\.$/],
+      ['a list, but no tabs', { labelList: [['Å']] }, /small gap\.$/],
+      ['label plates', { label: { ...LABEL, mode: 'socket' }, labelList: [['Å']] }, /cause\.$/],
+    ])('names the text only when the bin has one: %s', (_name, overrides, message) => {
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, ...overrides } });
       expect(renderHook(() => useExport()).result.current.meshFaultMessage).toMatch(message);
     });
 

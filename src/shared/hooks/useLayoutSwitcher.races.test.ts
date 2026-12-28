@@ -15,10 +15,13 @@ import { useLayoutConflictStore } from '@/core/store/layoutConflict';
 import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import {
   createLayoutEntry,
+  deleteLayoutWithEntry,
   loadLayoutAsync,
   loadLibraryAsync,
   saveLayoutWithMetadata,
 } from '@/core/storage';
+import { noteStoredCopy } from '@/core/store';
+import * as indexedDb from '@/core/storage/backends/indexedDB';
 import { clearAllData, getAllLayoutIds } from '@/core/storage/backends/indexedDB';
 import { createDefaultLayout } from '@/core/constants';
 import { expectOk, resetAllStores } from '@/test/testUtils';
@@ -480,6 +483,56 @@ describe('useLayoutSwitcher library writes that overlap', () => {
     expect(await storedName(a)).toBe('A remote');
     expect(await libraryState()).toEqual(everywhere(['A remote', 'B']));
   });
+
+  describe('when another tab deleted the open layout', () => {
+    type Switcher = ReturnType<typeof useLayoutSwitcher>;
+    let open: LayoutId;
+    let target: LayoutId;
+
+    beforeEach(async () => {
+      [open, target] = await seed('A', 'B');
+      noteStoredCopy(open, useLayoutStore.getState().layout);
+      expectOk(await deleteLayoutWithEntry(open, useLibraryStore.getState().library));
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    const leaves: [string, (switcher: Switcher) => Promise<{ ok: boolean }>, string[]][] = [
+      ['a switch', (switcher) => switcher.switchLayout(target), ['B']],
+      ['a new layout', (switcher) => switcher.createNewLayout('New'), ['B', 'New']],
+    ];
+
+    const leaveWith = async (leave: (typeof leaves)[number][1]): Promise<void> => {
+      const { result } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        expect((await leave(result.current)).ok).toBe(true);
+      });
+      expect(useLayoutStore.getState().activeLayoutId).not.toBe(open);
+    };
+
+    it.each(leaves)('keeps it out of the stored list after %s', async (_, leave, left) => {
+      await leaveWith(leave);
+
+      expect((await libraryState()).stored).toEqual(left);
+    });
+
+    it.each(leaves)('saves an edit of it that lands during %s', async (_, leave, left) => {
+      const write = indexedDb.updateLibraryIndex;
+      vi.spyOn(indexedDb, 'updateLibraryIndex').mockImplementationOnce(async (next) => {
+        const written = await write(next);
+        layoutCommands.setName('Late edit');
+        return written;
+      });
+
+      await leaveWith(leave);
+
+      expect(await storedName(open)).toBe('Late edit');
+      expect((await libraryState()).stored).toEqual([...left, 'Late edit'].sort());
+    });
+  });
+
   it('stops a new layout and asks first when another tab saved the open one over unsaved edits', async () => {
     const [a] = await seed('A', 'B');
     const switcher = renderHook(() => useLayoutSwitcher());
