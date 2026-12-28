@@ -1,0 +1,25 @@
+scripts/doc-budget.json
+  s_169d8076639231::t_731df4982b7b69 7
+.claude/skills/auth-and-sync/SKILL.md
+  s_169d8076639231::t_fd3c4aae216754 21-23,28,36
+  s_169d8076639231::t_731df4982b7b69 71,74,76,78
+  s_169d8076639231::t_98b5c3a89b29b9 34,63
+  s_169d8076639231::t_7c873a589e45f1 24,37
+  s_169d8076639231::t_fa7a0a972b22b5 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "18a2a6c35c7f32c42dcd1e8e3f954f18e1bc8fc9",
+  "prompts": {},
+  "sessions": {
+    "s_169d8076639231": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a39f0ec-6457-451b-a188-59cfa815f0e9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
