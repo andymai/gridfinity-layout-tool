@@ -393,7 +393,6 @@ async function mergeKind(
   // that an adapter keeps is sent from here.
   for (const [id, entry] of deletesLast(remote)) {
     const localItem = localById.get(id);
-    if (!localItem && deleting.has(id)) continue;
 
     const { deletedAt } = entry;
     if (deletedAt !== undefined) {
@@ -417,7 +416,8 @@ async function mergeKind(
     }
 
     if (!localItem || localItem.modifiedAt < entry.modifiedAt) {
-      await pull(id, () => download(id, entry.modifiedAt));
+      // The local list can be older than a delete from another tab.
+      if (!deleting.has(id)) await pull(id, () => download(id, entry.modifiedAt));
       continue;
     }
 
