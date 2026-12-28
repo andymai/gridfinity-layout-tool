@@ -13,9 +13,9 @@
  * for simpler fuse→cut chains where bisect's recovery would be wasted.
  */
 
-import { unwrap, fuse, cutAllBisect, translate, isErr } from 'brepjs';
+import { unwrap, fuse, cutAllBisect, translate, isErr, getKernelCapabilities } from 'brepjs';
 import type { Shape3D, ValidSolid } from 'brepjs';
-import type { PipelineContext, PipelineStage } from '../types';
+import type { DeferredCut, PipelineContext, PipelineStage } from '../types';
 import type { BooleanOpts } from '../../meshUtils';
 import { createLogger } from '@/core/logger';
 import { checkCancelled, isAbortError } from '../../utils/abort';
@@ -28,6 +28,7 @@ import {
 import { compactKey } from '../../cacheKeyUtils';
 import { materializeSocketPreview, type DeferredSocketPreview } from '../../socketPreviewMesh';
 import { carveByCell } from '@/features/generation/worker/generators/pipeline/carveByCell';
+import { openFloorWindows } from '@/features/generation/worker/generators/pipeline/floorPlugs';
 import { isWasmTrap } from '@/shared/generation/wasmTrap';
 
 const logger = createLogger('BooleanStage');
@@ -52,18 +53,45 @@ function applyCutPass(
   return { shape, dropped: telemetry.failedInputs.length };
 }
 
+const hasSocket = (ctx: PipelineContext): boolean =>
+  ctx.deferredSolid !== null || ctx.deferredSocketPreview !== null;
+
+/** The draft kernel has no faces to probe, and its cut does not slow down per hole. */
+const canPlugFloor = (ctx: PipelineContext): boolean =>
+  hasSocket(ctx) &&
+  !ctx.dimensions.solid &&
+  getKernelCapabilities().tessellationModel !== 'build-time';
+
+/** What `build` returns, or null after an error that the plain floor cut can make good. */
+function orPlainCut<T>(build: () => T): T | null {
+  try {
+    return build();
+  } catch (e) {
+    if (isWasmTrap(e) || isAbortError(e)) throw e;
+    logger.warn('[booleanStage] floor pattern takes the plain cut', { error: e });
+    return null;
+  }
+}
+
 /**
  * Carve the deferred base socket with the tools that must pass through it (the
  * floor pattern's drainage holes —).
  *
- * Runs before the body pass so the tools are still alive; the body pass owns
+ * Runs while the tools are still alive, because the body pass owns
  * them and disposes them at the end. A failure here degrades to an uncarved
  * socket — the holes then stop at the socket's top face instead of draining —
- * rather than failing the whole generation.
+ * rather than failing the whole generation. With a plug in `cuts` it throws, and
+ * leaves `ctx.deferredSolid` alive: the body then has an opening to fill.
  */
-function cutDeferredSolid(ctx: PipelineContext, opts: BooleanOpts): DeferredSocket {
-  const { deferredCutTargets, deferredSocketPreview, deferredCutKey } = ctx;
-  if (deferredCutTargets.length === 0 || (!ctx.deferredSolid && !deferredSocketPreview)) {
+function cutDeferredSolid(
+  ctx: PipelineContext,
+  cuts: readonly DeferredCut[],
+  opts: BooleanOpts
+): DeferredSocket {
+  const { deferredSocketPreview, deferredCutKey } = ctx;
+  const plugged = cuts.map((c) => c.plug !== undefined);
+  if (cuts.length === 0 || !hasSocket(ctx)) {
+    if (plugged.includes(true)) throw new Error('no socket to carry the floor');
     return { solid: ctx.deferredSolid, key: ctx.deferredSolidKey, preview: deferredSocketPreview };
   }
   const deferredSolidKey = ctx.deferredSolid
@@ -71,7 +99,7 @@ function cutDeferredSolid(ctx: PipelineContext, opts: BooleanOpts): DeferredSock
     : (deferredSocketPreview?.key ?? null);
   const carveKey =
     deferredSolidKey !== null && deferredCutKey !== null
-      ? compactKey(JSON.stringify(['carved-socket-v1', deferredSolidKey, deferredCutKey]))
+      ? compactKey(JSON.stringify(['carved-socket-v2', deferredSolidKey, deferredCutKey, plugged]))
       : null;
   if (carveKey !== null) {
     const cached = getCarvedSocketCache(carveKey);
@@ -86,9 +114,13 @@ function cutDeferredSolid(ctx: PipelineContext, opts: BooleanOpts): DeferredSock
   if (!deferredSolid) return { solid: null, key: null, preview: null };
   let carved: { shape: Shape3D; complete: boolean };
   try {
-    carved = carveByCell(deferredSolid, deferredCutTargets, opts);
+    carved = carveByCell(deferredSolid, cuts, opts);
   } catch (e) {
     if (isWasmTrap(e) || isAbortError(e)) throw e;
+    if (plugged.includes(true)) {
+      if (deferredSolid !== ctx.deferredSolid) deferredSolid.delete();
+      throw e;
+    }
     logger.warn('[booleanStage] base socket kept without its floor holes', { error: e });
     // The cut produced no shape, so this is the original socket untouched — its
     // key still describes it, and dropping it would only cost a re-tessellation.
@@ -126,8 +158,6 @@ export const booleanStage: PipelineStage = {
     // mesh of some kumiko patterns.
     const boolOpts = { signal } as BooleanOpts;
 
-    const deferred = cutDeferredSolid(ctx, boolOpts);
-
     const allTargets = [...ctx.fuseTargets, ...ctx.cutTargets, ...ctx.patternCutTargets];
 
     // Resume cache: a metadata-only edit (label text, notes, category) leaves
@@ -148,7 +178,11 @@ export const booleanStage: PipelineStage = {
           )
         : null;
 
-    const finish = (solid: Shape3D): PipelineContext => {
+    const finish = (
+      solid: Shape3D,
+      cuts: readonly DeferredCut[],
+      deferred: DeferredSocket
+    ): PipelineContext => {
       for (const t of allTargets) t.delete();
       return {
         ...ctx,
@@ -156,6 +190,7 @@ export const booleanStage: PipelineStage = {
         deferredSolid: deferred.solid,
         deferredSolidKey: deferred.key,
         deferredSocketPreview: deferred.preview,
+        floorPlugs: cuts.flatMap((c) => c.plug ?? []),
         fuseTargets: [],
         cutTargets: [],
         patternCutTargets: [],
@@ -166,12 +201,16 @@ export const booleanStage: PipelineStage = {
 
     const cached = resumeKey !== null ? getBinBodyCache(resumeKey) : null;
     if (cached) {
-      // The cached body already has features fused/cut in and carries their
-      // face-origin tags (preserved by the metadata clone). Drop the shell
-      // and the now-unused feature tools; the socket from the carve above
-      // flows through as-is.
-      originalSolid.delete();
-      return finish(cached);
+      const cuts = ctx.deferredCutTargets.map((cut, i) => ({ ...cut, plug: cached.plugs[i] }));
+      const deferred = orPlainCut(() => cutDeferredSolid(ctx, cuts, boolOpts));
+      if (deferred) {
+        // The cached body already has features fused/cut in and carries their
+        // face-origin tags (preserved by the metadata clone). Drop the shell
+        // and the now-unused feature tools.
+        originalSolid.delete();
+        return finish(cached.body, cuts, deferred);
+      }
+      cached.body.delete();
     }
 
     const dropped = { fuses: 0, cuts: 0, patternCuts: 0 };
@@ -195,9 +234,26 @@ export const booleanStage: PipelineStage = {
       dropped.cuts = pass.dropped;
     }
 
-    if (ctx.patternCutTargets.length > 0) {
+    checkCancelled(signal);
+    const { floorThickness } = ctx.dimensions;
+    const opened = canPlugFloor(ctx)
+      ? orPlainCut(() => openFloorWindows(bin, ctx.deferredCutTargets, floorThickness, boolOpts))
+      : null;
+    const carried = opened && orPlainCut(() => cutDeferredSolid(ctx, opened.cuts, boolOpts));
+    const cuts = opened && carried ? opened.cuts : ctx.deferredCutTargets;
+    const deferred = carried ?? cutDeferredSolid(ctx, cuts, boolOpts);
+    if (opened && carried) {
+      if (bin !== originalSolid) bin.delete();
+      bin = opened.body;
+    } else {
+      opened?.body.delete();
+    }
+
+    const plugged = new Set(cuts.flatMap((c) => (c.plug ? [c.tool] : [])));
+    const patternTargets = ctx.patternCutTargets.filter((tool) => !plugged.has(tool));
+    if (patternTargets.length > 0) {
       checkCancelled(signal);
-      const pass = applyCutPass(bin, originalSolid, ctx.patternCutTargets, boolOpts);
+      const pass = applyCutPass(bin, originalSolid, patternTargets, boolOpts);
       bin = pass.shape;
       dropped.patternCuts = pass.dropped;
     }
@@ -211,10 +267,10 @@ export const booleanStage: PipelineStage = {
     // clone — the cache owns `bin`, exactly like shellStage/getShellCache. An
     // incomplete body is not what the key describes, so the next run tries again.
     if (resumeKey !== null && complete) {
-      setBinBodyCache(resumeKey, bin);
+      setBinBodyCache(resumeKey, { body: bin, plugs: cuts.map((c) => c.plug) });
       bin = translate(bin, [0, 0, 0]);
     }
 
-    return finish(bin);
+    return finish(bin, cuts, deferred);
   },
 };

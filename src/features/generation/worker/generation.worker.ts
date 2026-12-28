@@ -99,6 +99,8 @@ self.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
   void (async () => {
     switch (message.type) {
       case 'INIT':
+        // The next worker waits until this one has loaded (`workerTurn`).
+        respond({ type: 'INIT_PROGRESS' });
         try {
           await initKernel(message.kernel);
           const info = getKernelInfo();
