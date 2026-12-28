@@ -30,7 +30,7 @@ export const ALIASES: Readonly<Record<string, string>> = {
 const CAN_BE_OUT_OF_REACH =
   /^(?!.*__mocks__\/|scripts\/generator-reach\.ts$)(?:(?:src|api|scripts|e2e|apps\/docs)\/.+\.(?:tsx?|md)|(?:docs|content|\.claude|skills)\/.+\.md|[^/]+\.md)$/;
 
-const CODE = /\.[cm]?[jt]sx?$/;
+export const CODE = /\.[cm]?[jt]sx?$/;
 const EXTENSIONS = ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'];
 const ENDINGS = ['', ...EXTENSIONS, ...EXTENSIONS.map((extension) => `/index${extension}`)];
 
@@ -45,8 +45,10 @@ const CANNOT_FOLLOW =
 const QUOTE = /['"`\n]|\$\{[^{}]*\}\//;
 const NEXT_PART = /['"`]\s*,\s*['"`]/g;
 const TEST_CODE = /\.test\.ts$|^src\/test\/|\/__kernel-tests__\//;
-const READS_DISK =
+export const READS_DISK =
   /['"](?:node:)?fs(?:\/promises)?['"]|\b__dirname\b|\bimport\.meta\.(?:dirname|filename|url|glob)\b|\bprocess\.cwd\b/;
+
+const CHANGE = /([^\0]+)\0([^\0]+)\0/g;
 
 const git = (root: string, ...args: string[]): string =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -68,9 +70,23 @@ function pathsOf(text: string, file: string): string[] {
   return path === '' ? [] : [besideFile, posix.normalize(path)];
 }
 
-/** Every tracked file that the `generators` tests can load or read. */
-export function reach(root: string): ReadonlySet<string> {
-  const files = new Set(git(root, 'ls-files', '-z').split('\0').filter(Boolean)).add(EN_JSON);
+interface Source {
+  code: string;
+  imports: ReadonlySet<string>;
+  texts: ReadonlySet<string>;
+  /** The files that the texts can name as a module. */
+  loads: string[];
+  /** Why the trace cannot follow this file. */
+  fault: string | undefined;
+}
+
+/** The tracked files and `gone`, the deleted files that other files can still name. */
+export function readTree(
+  root: string,
+  gone: Iterable<string> = []
+): { files: ReadonlySet<string>; read: (file: string) => Source } {
+  const tracked = git(root, 'ls-files', '-z').split('\0').filter(Boolean);
+  const files = new Set([...tracked, ...gone, EN_JSON]);
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as Record<
     string,
     object
@@ -85,6 +101,36 @@ export function reach(root: string): ReadonlySet<string> {
       .flatMap((path) => ENDINGS.map((ending) => path + ending))
       .filter((path) => files.has(path));
 
+  const read = (file: string): Source => {
+    const code = readFileSync(join(root, file), 'utf8')
+      .replace(COMMENT, '')
+      .replace(TYPE_IMPORT, '');
+    const imports = new Set([...code.matchAll(IMPORT)].map(([, name = '']) => name));
+    const unknown = [...imports].find((name) =>
+      isModulePath(name)
+        ? !name.includes('${') && modulesOf(name, file).length === 0
+        : !isPackage(name)
+    );
+    let fault = unknown && `${file} imports "${unknown}", which is not in this repo`;
+    if (file !== EN_JSON_MAKER && CANNOT_FOLLOW.test(code)) {
+      fault = `${file} starts a process or imports a path that is not a string`;
+    }
+
+    // The second text turns `'..', 'fonts'` into `'../fonts'`, so a path can come in parts.
+    const parts = code.split(QUOTE).filter((text) => text !== '..');
+    const texts = new Set([...parts, ...code.replace(NEXT_PART, '/').split(QUOTE)]);
+    // Code in the root folder is config: its strings are settings, and no test reads them.
+    const isModule = (text: string): boolean =>
+      isModulePath(text) && (imports.has(text) || (text.includes('/') && file.includes('/')));
+    const loads = [...texts].filter(isModule).flatMap((text) => modulesOf(text, file));
+    return { code, imports, texts, loads, fault };
+  };
+  return { files, read };
+}
+
+/** Every tracked file that the `generators` tests can load or read. */
+export function reach(root: string): ReadonlySet<string> {
+  const { files, read } = readTree(root);
   /** The folders that a string can name, up to its first wildcard. */
   const foldersOf = (text: string, file: string): string[] =>
     pathsOf(text.replace(/[^/]*[*{[].*$/, '') || '.', file);
@@ -106,34 +152,16 @@ export function reach(root: string): ReadonlySet<string> {
     // vitest.config.ts excludes the tests in `__kernel-tests__`, so nothing runs them.
     if (!CODE.test(file) || /\/__kernel-tests__\/.*\.test\.ts$/.test(file)) continue;
 
-    const code = readFileSync(join(root, file), 'utf8')
-      .replace(COMMENT, '')
-      .replace(TYPE_IMPORT, '');
-    if (file !== EN_JSON_MAKER && CANNOT_FOLLOW.test(code)) {
-      throw new Error(`${file} starts a process or imports a path that is not a string`);
-    }
-    const imports = new Set([...code.matchAll(IMPORT)].map(([, name = '']) => name));
-    for (const name of imports) {
-      const isKnown = isModulePath(name)
-        ? name.includes('${') || modulesOf(name, file).length > 0
-        : isPackage(name);
-      if (!isKnown) throw new Error(`${file} imports "${name}", which is not in this repo`);
-    }
-
-    // Code in the root folder is config: its strings are settings, and no test reads them.
+    const { code, texts, loads, fault } = read(file);
+    if (fault !== undefined) throw new Error(fault);
+    queue.push(...loads);
     const isConfig = !file.includes('/');
     const readsDisk = file.startsWith('src/') && (TEST_CODE.test(file) || READS_DISK.test(code));
-    // The second text turns `'..', 'fonts'` into `'../fonts'`, so a path can come in parts.
-    const parts = code.split(QUOTE).filter((text) => text !== '..');
-    const paths = code.replace(NEXT_PART, '/').split(QUOTE);
-    for (const text of new Set([...parts, ...paths])) {
-      const isModule = isModulePath(text);
-      if (isModule && (imports.has(text) || (text.includes('/') && !isConfig))) {
-        queue.push(...modulesOf(text, file));
-      } else if (!isConfig) {
+    for (const text of texts) {
+      if (!isConfig) {
         for (const path of pathsOf(text, file)) if (files.has(path)) named.add(path);
       }
-      if (isModule && /[*{[]|\/$/.test(text)) {
+      if (isModulePath(text) && /[*{[]|\/$/.test(text)) {
         queue.push(...filesBelow(new Set(foldersOf(text, file))));
       } else if (readsDisk) {
         for (const folder of foldersOf(text, file)) readFolders.add(folder);
@@ -144,17 +172,20 @@ export function reach(root: string): ReadonlySet<string> {
 }
 
 /**
- * Why the generator tests must run for the change from `base` to HEAD, or null.
+ * The git status and the path of each file that changes from `base` to HEAD.
  * Without a base, HEAD must be the merge commit that GitHub makes for a pull request.
  */
-export function reasonToRun(root: string, base?: string): string | null {
+export function changesOf(root: string, base?: string): [status: string, file: string][] {
   if (base === undefined) git(root, 'rev-parse', '--verify', 'HEAD^2');
   const range = [base ?? 'HEAD^1', 'HEAD'];
-  const fields = git(root, 'diff', '--no-renames', '--name-status', '-z', ...range).split('\0');
+  const diff = git(root, 'diff', '--no-renames', '--name-status', '-z', ...range);
+  return Array.from(diff.matchAll(CHANGE), ([, status = '', file = '']) => [status, file]);
+}
 
+/** Why the generator tests must run for the change from `base` to HEAD, or null. */
+export function reasonToRun(root: string, base?: string): string | null {
   const changed: string[] = [];
-  for (let i = 0; i + 1 < fields.length; i += 2) {
-    const [status, file = ''] = fields.slice(i, i + 2);
+  for (const [status, file] of changesOf(root, base)) {
     const name = JSON.stringify(file);
     if (status !== 'A' && status !== 'M') return `${name} has the git status ${status}`;
     if (!CAN_BE_OUT_OF_REACH.test(file)) return `${name} can change any test`;

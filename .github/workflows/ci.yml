@@ -76,6 +76,8 @@ jobs:
   #   (their own `generators` project) run in `test-generators`. Vitest shards
   #   by hashing the file path, not by duration, so mixed in with core they
   #   would cluster onto one shard and dominate wall time.
+  #   The shards run only the test files that can load or read a changed file.
+  #   When that is not certain, all six run all files.
   # Main: Full test suite (all projects) with coverage thresholds, eight shards.
   test:
     name: Unit Tests (${{ matrix.name }})
@@ -91,20 +93,41 @@ jobs:
           || fromJSON('[{"name":"core 1/6","shard":"1/6"},{"name":"core 2/6","shard":"2/6"},{"name":"core 3/6","shard":"3/6"},{"name":"core 4/6","shard":"4/6"},{"name":"core 5/6","shard":"5/6"},{"name":"core 6/6","shard":"6/6"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # On a PR, the merge commit and its parents, for core-reach.ts.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: github.event_name == 'pull_request'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # An error here gives no output, and then the shard runs its share of all files.
+      - name: Select the tests that can load a changed file
+        id: reach
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/core-reach.ts "$SHARD" "$RUNNER_TEMP/core-tests"
 
       - name: Setup pnpm + Node and install dependencies
+        if: steps.reach.outputs.skip != 'true'
         uses: ./.github/actions/setup-pnpm
         with:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: Generate artifacts
+        if: steps.reach.outputs.skip != 'true'
         # en.json is generated from en.ts at build/dev time and gitignored.
         # Tests import it via lazy-loading, so it must exist before vitest runs.
         run: pnpm run build:en-locale
 
       - name: Run tests
+        if: steps.reach.outputs.skip != 'true'
         env:
           GIT_REF: ${{ github.ref }}
+          LIST: ${{ steps.reach.outputs.list }}
           SHARD: ${{ matrix.shard }}
         # No `-u` here, deliberately: it makes Vitest REWRITE a mismatched
         # snapshot in the runner and pass, so committed baselines gate nothing
@@ -127,6 +150,11 @@ jobs:
             # checking the global thresholds against it fails every shard.
             echo "Running full suite with coverage (main branch, shard $SHARD)"
             pnpm vitest run --coverage --reporter=blob --shard="$SHARD" --coverage.thresholds.lines 0 --coverage.thresholds.functions 0 --coverage.thresholds.branches 0 --coverage.thresholds.statements 0 --project=unit --project=dom --project=generators --project=generators-heavy
+          elif [ -s "$LIST" ]; then
+            # The author of a PR controls these names, so they never become shell text.
+            mapfile -d '' -t files < "$LIST"
+            echo "Running ${#files[@]} selected test files (shard $SHARD)"
+            pnpm vitest run --project=unit --project=dom "${files[@]}"
           else
             echo "Running core projects unit+dom (shard $SHARD)"
             pnpm vitest run --project=unit --project=dom --shard="$SHARD"

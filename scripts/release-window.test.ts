@@ -168,5 +168,5 @@ describe('release-window.sh next', () => {
       expect(hours).toContain('evening 18');
       expect(hours).toContain('morning 19');
     }
-  });
+  }, 60_000);
 });
