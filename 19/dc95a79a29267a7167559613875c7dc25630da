@@ -1,0 +1,21 @@
+src/features/bin-designer/utils/storableParams.test.ts
+  s_1c7c1647a75cf4::t_81e057592ff040 51-52,99-100,106,108-109,130,153
+src/features/bin-designer/utils/storableParams.ts
+  s_1c7c1647a75cf4::t_81e057592ff040 26,60,80-87,164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "19dc95a79a29267a7167559613875c7dc25630da",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
