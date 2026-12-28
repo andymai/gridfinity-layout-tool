@@ -1,0 +1,35 @@
+src/features/drawer-shape/components/DrawerShapeEditButton/DrawerShapeEditButton.test.tsx
+  s_ae18da17b55df3::t_3d1b314d247ea5 104,108-109
+src/features/drawer-shape/components/LazyDrawerDialog/LazyDrawerDialog.test.tsx
+  s_ae18da17b55df3::t_7c37378a5c8705 54,57-67,70,72-75
+src/features/drawer-shape/components/LazyDrawerDialog/LazyDrawerDialog.tsx
+  s_9c6ed041e0e91b::t_f6f089a5997043 28-32,38
+src/shared/spacemouse/useSpaceMouseDevice.test.ts
+  s_ae18da17b55df3::t_b806ba2548cf06 107-120
+src/shared/spacemouse/useSpaceMouseDevice.ts
+  s_9c6ed041e0e91b::t_a9bd6525c54c16 25-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7959b9910ed07430815fb13e1eb994fff2336bab",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_ae18da17b55df3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1f3371eb-7864-4c76-9523-261453f00064",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
