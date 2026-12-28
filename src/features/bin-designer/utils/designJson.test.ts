@@ -270,10 +270,7 @@ describe('parseDesignJSON', () => {
     it.each([
       ['a null cutout', { cutouts: [null] }],
       ['a number color', { featureColors: { body: 7 } }],
-      [
-        'an unknown name for the label edges',
-        { label: { ...DEFAULT_BIN_PARAMS.label, edges: 'x' } },
-      ],
+      ['an unknown name for the label edges', { label: { edges: 'x' } }],
     ])('returns the missing params error for %s', (_label, broken) => {
       const data = {
         type: 'gridfinity-bin-design',
@@ -286,6 +283,14 @@ describe('parseDesignJSON', () => {
 
       expect(result.design).toBeNull();
       expect(result.errors).toEqual([t('binDesigner.designJson.error.missingParams')]);
+    });
+
+    it('returns an error for an unknown part of many levels', () => {
+      const levels = 200_000;
+      const extra = `{"extra":${'{"a":'.repeat(levels)}1${'}'.repeat(levels)},`;
+      const params = JSON.stringify(DEFAULT_BIN_PARAMS).replace('{', extra);
+      const text = JSON.stringify({ type: 'gridfinity-bin-design', version: '1.0', name: 'x' });
+      expect(parseDesignJSON(text.replace('{', `{"params":${params},`), t).design).toBeNull();
     });
   });
 });

@@ -2,6 +2,7 @@ import type { DesignRules, SettingShape } from '@/agent/changes/designChanges';
 import { valueAt } from '@/agent/changes/settingsPatch';
 import { isErr, isOk } from '@/core/result';
 import { DESIGNER_CONSTRAINTS, fitsFootprint } from '@/features/bin-designer/constants/gridfinity';
+import { withCompleteParts } from '@/features/bin-designer/constants/completeParts';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { withStoreSyncs } from '@/shared/utils/derivedParams';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
@@ -82,13 +83,6 @@ function checkDesign(params: BinParams, t: Translate): Problem {
   }
   const wrong = wrongSettings(params);
   if (wrong.length === 0) return null;
-  const missing = wrong.filter((path) => valueAt(params, path) === undefined);
-  if (missing.length > 0) {
-    return {
-      path: missing[0],
-      reason: `The design also needs ${missing.join(', ')}. Set each one in the same change.`,
-    };
-  }
   return {
     path: wrong[0] || null,
     reason:
@@ -410,7 +404,8 @@ export function designRules(options: {
 }): DesignRules {
   return {
     migrate: (params) => migrateParams(params) as unknown as Settings,
-    derive: (params) => withSyncedWallDraft(asParams(params)) as unknown as Settings,
+    derive: (params) =>
+      withSyncedWallDraft(withCompleteParts(asParams(params))) as unknown as Settings,
     controls: (before, after) =>
       withStyleSwitch(asParams(before), asParams(after)) as unknown as Settings,
     check: (params) => checkDesign(asParams(params), options.t),

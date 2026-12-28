@@ -67,8 +67,7 @@ describe('useShareLoading', () => {
   });
 
   it('keeps the open design when a setting of the share has the wrong type', async () => {
-    const label = { ...DEFAULT_BIN_PARAMS.label, edges: 'x' };
-    answer(200, { layout: { type: 'designer', params: { ...DEFAULT_BIN_PARAMS, label } } });
+    answer(200, { layout: { type: 'designer', params: { label: { edges: 'x' } } } });
     const { result } = renderHook(() => useShareLoading());
     await waitFor(() => expect(result.current).toBe(false));
 

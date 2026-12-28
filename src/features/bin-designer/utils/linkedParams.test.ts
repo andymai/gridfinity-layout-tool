@@ -45,8 +45,8 @@ describe('linkedParams', () => {
   });
 
   it('refuses a setting of the wrong type', () => {
-    const label = { ...DEFAULT_BIN_PARAMS.label, edges: 'x' } as unknown as BinParams['label'];
-    expect(linkedParams({ ...DEFAULT_BIN_PARAMS, label })).toBeNull();
+    const wrong = { ...DEFAULT_BIN_PARAMS, label: { ...DEFAULT_BIN_PARAMS.label, edges: 'x' } };
+    expect(linkedParams(wrong as never)).toBeNull();
   });
 
   it('refuses a mesh that only another device holds, and keeps one that the link carries', () => {

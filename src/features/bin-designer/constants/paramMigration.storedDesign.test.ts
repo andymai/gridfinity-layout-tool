@@ -74,6 +74,8 @@ describe('a part of a design with a setting missing', () => {
   };
   const SIDES = { left: 4, right: 4, front: 4, back: 4 };
   const TAPER = { profile: 'chamfer', bandHeight: 8, left: 3, right: 3, front: 3, back: 3 };
+  const angleDeg = { left: 5, right: 5, front: 5, back: 5 };
+  const DRAFT = { profile: 'draft', bandHeight: 0, left: 0, right: 0, front: 0, back: 0, angleDeg };
   const withTaper = (taper: unknown) => open({ overhang: { ...SIDES, taper } });
   const withTray = (style: string, trayBottom: unknown) => open({ base: { style, trayBottom } });
   const withGrid = (customGrid: unknown) => open({ slotConfig: { customGrid } });
@@ -84,27 +86,23 @@ describe('a part of a design with a setting missing', () => {
     expect(isStorable(straight)).toBe(true);
   });
 
-  it('stays a draft with no band height', () => {
-    const angleDeg = { left: 5, right: 5, front: 5, back: 5 };
-    const draft = withTaper({ ...TAPER, profile: 'draft', angleDeg });
-    const noBand = withTaper(without({ ...TAPER, profile: 'draft', angleDeg }, 'bandHeight'));
-    expect(noBand.overhang?.taper).toEqual({ ...draft.overhang?.taper, bandHeight: 0 });
-    expect(isStorable(noBand)).toBe(true);
+  it.each(['bandHeight', ...Object.keys(SIDES)])('is the same draft with no %s', (key) => {
+    const draft = withTaper(without(DRAFT, key));
+    expect(draft).toEqual(withTaper(DRAFT));
+    expect(isStorable(draft)).toBe(true);
   });
 
   const TRAY_PATHS = Object.entries(DEFAULT_TRAY_BOTTOM).flatMap(([key, part]) => [
     key,
     ...(typeof part === 'object' ? Object.keys(part).map((inner) => `${key}.${inner}`) : []),
   ]);
-  it.each(TRAY_PATHS)('has the default for an absent trayBottom.%s', (path) => {
-    const tray = without(DEFAULT_TRAY_BOTTOM, path);
-    expect(withTray('standard', tray).base.trayBottom).toEqual(DEFAULT_TRAY_BOTTOM);
-    expect(isStorable(withTray('standard', tray)) && isStorable(withTray('lid', tray))).toBe(true);
-  });
-
-  it('keeps the settings of a tray that are there', () => {
-    const { trayBottom } = withTray('standard', { attachment: 'friction' }).base;
-    expect(trayBottom).toEqual({ ...DEFAULT_TRAY_BOTTOM, attachment: 'friction' });
+  it.each([
+    ...TRAY_PATHS.map((path) => without(DEFAULT_TRAY_BOTTOM, path)),
+    { attachment: 'slide', retentionMagnet: { diameter: 6, depth: 2 } },
+  ])('gives a later lid base the same tray: %j', (tray) => {
+    const idle = withTray('standard', tray);
+    expect(isStorable(idle)).toBe(true);
+    expect(withTray('lid', idle.base.trayBottom)).toEqual(withTray('lid', tray));
   });
 
   it.each(['cols', 'rows', 'cells'])('has one cell with no customGrid.%s', (key) => {
@@ -112,16 +110,17 @@ describe('a part of a design with a setting missing', () => {
     expect(slotConfig.customGrid).toEqual({ cols: 1, rows: 1, cells: [0] });
   });
 
-  it.each(['x', 'y'])('has the default for an absent label.textStyle.offset.%s', (key) => {
-    const offset = without({ x: 2, y: 2 }, key);
-    const { textStyle } = open({ label: { textStyle: { offset } } }).label;
-    expect(textStyle?.offset).toEqual({ x: 0, y: 0, ...offset });
+  it.each(['x', 'y'])('has the default for an absent %s of a text offset', (key) => {
+    const textStyle = { offset: without({ x: 2, y: 2 }, key) };
+    const { label, cutouts } = open({ label: { textStyle }, cutouts: [{ id: 'a', textStyle }] });
+    const offset = { x: 0, y: 0, ...textStyle.offset };
+    expect([label, ...cutouts].map((part) => part.textStyle?.offset)).toEqual([offset, offset]);
   });
 
-  it.each([['8'], [null], [Infinity]])('is still refused with a value of %j', (value) => {
+  it.each([['8'], [null], [Infinity]])('is refused with a size of %j', (value) => {
     const taper = { ...TAPER, left: value };
     const designs = [
-      ...[taper, without(taper, 'right'), { ...taper, profile: 'draft' }, value].map(withTaper),
+      ...[taper, without(taper, 'right'), { ...DRAFT, left: value }, value].map(withTaper),
       ...[value, { extraHeightMm: value }, { clickRails: value }].map((tray) =>
         withTray('standard', tray)
       ),

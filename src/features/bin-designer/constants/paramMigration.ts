@@ -64,13 +64,8 @@ import {
   VALID_HANDLE_SHAPES,
 } from './defaults';
 import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
-import {
-  clampNumber,
-  isObj,
-  whenComplete,
-  withAbsent,
-  withCutoutSpacing,
-} from './paramMigrationHelpers';
+import { withCompleteParts } from './completeParts';
+import { clampNumber, isObj, withCutoutSpacing } from './paramMigrationHelpers';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
 import {
   migrateWalls,
@@ -83,7 +78,6 @@ import {
   migrateAttachment,
   migrateRetentionMagnet,
   migrateTray,
-  idleTrayBottom,
   migrateGrip,
   migrateHinge,
   migrateMateClearance,
@@ -176,9 +170,6 @@ type MigrateParamsInput = Omit<Partial<BinParams>, 'wallPattern' | 'featureColor
     featureColors?: FeatureColorConfig | LegacyFeatureColorInput;
   };
 
-/** The slots of a custom grid follow its cells, so a grid with a part missing has no slots. */
-const ONE_CELL = { cols: 1, rows: 1, cells: [0] };
-
 /**
  * Populate missing bin parameters with default values.
  * Handles backward compatibility for old designs:
@@ -270,14 +261,13 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
   const baseConfig: BaseConfig =
     mergedBase.style === 'lid'
       ? { ...mergedBase, trayBottom: migrateTrayBottom(mergedBase.trayBottom) }
-      : { ...mergedBase, ...idleTrayBottom(mergedBase.trayBottom) };
+      : mergedBase;
   let style = params.style ?? DEFAULT_BIN_PARAMS.style;
   if (baseConfig.solid && style !== 'solid') {
     style = 'solid';
   }
 
   // Backfill slot config and divider pieces
-  const customGrid = params.slotConfig?.customGrid;
   const slotConfig: SlotConfig = {
     ...DEFAULT_SLOT_CONFIG,
     ...((params.slotConfig as Partial<SlotConfig> | undefined) ?? {}),
@@ -289,7 +279,6 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
       ...DEFAULT_SLOT_CONFIG.y,
       ...(params.slotConfig?.y as Partial<SlotConfig['y']> | undefined),
     },
-    ...(customGrid && { customGrid: whenComplete(customGrid, ONE_CELL) ?? ONE_CELL }),
   };
 
   const { pieceFit, ...savedPieces } =
@@ -528,7 +517,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     base: baseConfig,
     compartments: compartmentsConfig,
     scoop: scoopConfig,
-    label: migrateLabel({ ...DEFAULT_BIN_PARAMS.label, ...(params.label ?? {}) }),
+    label: { ...DEFAULT_BIN_PARAMS.label, ...(params.label ?? {}) },
     walls: wallsConfig,
     slide: slideConfig,
     handles: handlesConfig,
@@ -645,14 +634,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     overhang: migrateOverhang(rest.overhang),
     ...optionalLabelList(rawLabelList),
   });
-  return withStoreSyncs(migrated);
-}
-
-function migrateLabel(label: LabelTabConfig): LabelTabConfig {
-  const { textStyle } = label;
-  if (!textStyle?.offset) return label;
-  const offset = withAbsent(textStyle.offset, DEFAULT_TEXT_STYLE_DEFAULTS.offset);
-  return { ...label, textStyle: { ...textStyle, offset } };
+  return withStoreSyncs(withCompleteParts(migrated));
 }
 
 function migrateTextDefaults(raw: Partial<TextStyleDefaults> | undefined): TextStyleDefaults {
@@ -667,30 +649,21 @@ function migrateTextDefaults(raw: Partial<TextStyleDefaults> | undefined): TextS
   };
 }
 
-/** With a setting missing, the wall is straight. A draft is as tall as its wall, so it needs no band. */
-function migrateTaper(raw: OverhangConfig['taper']): OverhangConfig['taper'] {
-  const taper = raw?.profile === 'draft' ? withAbsent(raw, { bandHeight: 0 }) : raw;
-  const sides = { left: 0, right: 0, front: 0, back: 0 };
-  return whenComplete(taper, { profile: 'chamfer', bandHeight: 0, ...sides });
-}
-
 function migrateOverhang(raw: unknown): OverhangConfig | undefined {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     return DEFAULT_BIN_PARAMS.overhang;
   }
-  const { taper: storedTaper, ...stored } = raw as Partial<OverhangConfig>;
-  const taper = migrateTaper(storedTaper);
+  const stored = raw as Record<string, unknown>;
   const side = (key: 'left' | 'right' | 'front' | 'back'): number => {
     const value = stored[key];
     return typeof value === 'number' && Number.isFinite(value) ? value : 0;
   };
   return {
-    ...stored,
+    ...(stored as Partial<OverhangConfig>),
     left: side('left'),
     right: side('right'),
     front: side('front'),
     back: side('back'),
-    ...(taper !== undefined && { taper }),
   };
 }
 

@@ -51,7 +51,7 @@ import type {
   LidSlidePlacement,
   LidSlidePull,
 } from '../types/lid';
-import { clampNumber, withAbsent } from './paramMigrationHelpers';
+import { clampNumber } from './paramMigrationHelpers';
 
 /**
  * Resolve the lid retention mode. New designs store an explicit
@@ -263,9 +263,4 @@ export function migrateTrayBottom(stored: Partial<TrayBottomConfig> | undefined)
     clickRails: { ...DEFAULT_TRAY_BOTTOM.clickRails, ...stored?.clickRails },
     retentionMagnet: migrateRetentionMagnet(stored?.retentionMagnet),
   };
-}
-
-/** The tray of a bin on another base, which the bin gets when a person puts it on a lid base. */
-export function idleTrayBottom(stored?: TrayBottomConfig): { trayBottom?: TrayBottomConfig } {
-  return stored === undefined ? {} : { trayBottom: withAbsent(stored, DEFAULT_TRAY_BOTTOM) };
 }

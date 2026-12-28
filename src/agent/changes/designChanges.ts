@@ -142,6 +142,8 @@ const refused = (path: string | null, reason: string): PreparedDesign => ({
 
 const under = (path: string, root: string): boolean => path === root || path.startsWith(`${root}.`);
 
+const SLOT_GRID_PATHS = ['cols', 'rows', 'cells'].map((key) => `slotConfig.customGrid.${key}`);
+
 const lockedBy = (path: string): string | undefined =>
   LOCKED_PATHS.find((locked) => under(path, locked));
 
@@ -480,14 +482,16 @@ function prepare(
     if (reset !== null) return refused(change.path, reset);
   }
   const paths = [...new Set(set.map((change) => change.path))];
+  const missing = SLOT_GRID_PATHS.filter((key) => valueAt(params, key) === undefined);
+  if (missing.length > 0 && paths.some((path) => under(path, 'slotConfig.customGrid'))) {
+    return refused(missing[0], `The design also needs ${missing.join(' and ')}.`);
+  }
   const derived = rules.derive?.(params) ?? params;
   for (const path of paths) {
     // Compared with the settings after every change, since a later change can refine an earlier one.
     const intended = valueAt(derived, path);
     const kept = valueAt(cleaned, path);
     if (intended !== undefined && !sameJson(kept, intended)) {
-      const needs = kept === undefined ? settingProblem(rules, params) : null;
-      if (needs !== null) return needs;
       return refused(
         path,
         `The designer would store ${JSON.stringify(kept ?? null)} instead, so the value is out of range or does not fit the other settings.`

@@ -38,20 +38,19 @@ export async function communityToDesign(
   design: CommunityDesign,
   options?: { ownDuplicate?: boolean }
 ): Promise<Result<SavedDesign, StorageError>> {
-  const { envelope, structure } = design;
-  const isAssembly = design.kind === 'assembly' && envelope && structure;
+  const isAssembly = design.kind === 'assembly' && design.envelope && design.structure;
   if (!isAssembly && !toStorable(design.params)) {
     return err(storageCorrupted(design.id, ['Invalid params']));
   }
   const result = await saveDesign({
     name: design.name,
-    ...(isAssembly
+    ...(design.kind === 'assembly' && design.envelope && design.structure
       ? {
           kind: 'assembly' as const,
-          envelope,
+          envelope: design.envelope,
           // Migration is the trust boundary for remote structures, exactly as
           // in the sync adapter — the server validated shape, this clamps.
-          structure: assemblyDescriptor.migrate(structure, envelope),
+          structure: assemblyDescriptor.migrate(design.structure, design.envelope),
         }
       : { params: design.params }),
     thumbnail: null,

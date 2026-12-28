@@ -181,7 +181,12 @@ export function parseDesignJSON(json: string, t: TFunction): ParseDesignResult {
     return { design: null, errors };
   }
 
-  const stored = toStorable(withImportedTypes(data.params as object));
+  let stored: ReturnType<typeof toStorable>;
+  try {
+    stored = toStorable(withImportedTypes(data.params as object));
+  } catch {
+    stored = null;
+  }
   if (stored === null) {
     return { design: null, errors: [t('binDesigner.designJson.error.missingParams')] };
   }
