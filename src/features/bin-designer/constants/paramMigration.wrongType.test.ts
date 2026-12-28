@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
+import type { BinParams } from '@/features/bin-designer/types';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/features/bin-designer/types/text';
 import { parseDesignJSON } from '@/features/bin-designer/utils/designJson';
 import { testT as t } from '@/test/i18nTestUtils';
@@ -50,13 +52,34 @@ function valueAt(root: unknown, pointer: string): unknown {
     .reduce<unknown>((node, key) => (node as Json | undefined)?.[key], root);
 }
 
-function forbiddenValues(params: Json, wrong: unknown): string[] {
+const REFUSED_BY_IMPORT = new Set([
+  'width',
+  'depth',
+  'height',
+  'gridUnitMm',
+  'heightUnitMm',
+  'style',
+  'base',
+  'base.style',
+  'compartments',
+  'compartments.cols',
+  'compartments.rows',
+  'compartments.cells',
+]);
+
+function importErrors(params: Json, path: readonly (string | number)[]): string[] {
   const migrated = parseDesignJSON(JSON.stringify({ ...example, params }), t).design?.params;
-  if (migrated === undefined) return [];
+  if (migrated === undefined) {
+    return REFUSED_BY_IMPORT.has(path.join('.')) ? [] : ['the import refuses the design'];
+  }
   validate(migrated);
-  return (validate.errors ?? [])
-    .filter((error) => valueAt(migrated, error.instancePath) === wrong)
-    .map((error) => `${error.instancePath}: ${error.message ?? ''}`);
+  return (validate.errors ?? []).map((error) => `${error.instancePath}: ${error.message ?? ''}`);
+}
+
+function load(params: Json): BinParams {
+  const design = parseDesignJSON(JSON.stringify({ ...example, params }), t).design;
+  if (design === null) throw new Error('the import refuses the design');
+  return design.params;
 }
 
 describe('a design with a setting of the wrong type', () => {
@@ -66,7 +89,7 @@ describe('a design with a setting of the wrong type', () => {
 
   it('keeps no null that the schema does not permit', () => {
     const found = settingPaths(example.params).flatMap((path) =>
-      forbiddenValues(withValue(example.params, path, null), null).map(
+      importErrors(withValue(example.params, path, null), path).map(
         (error) => `${path.join('.')} → ${error}`
       )
     );
@@ -78,11 +101,52 @@ describe('a design with a setting of the wrong type', () => {
       (path) => typeof valueAt(example.params, `/${path.join('/')}`) === 'number'
     );
     const found = numbers.flatMap((path) =>
-      forbiddenValues(withValue(example.params, path, 'abc'), 'abc').map(
+      importErrors(withValue(example.params, path, 'abc'), path).map(
         (error) => `${path.join('.')} → ${error}`
       )
     );
     expect(found).toEqual([]);
+  });
+
+  it('drops a null custom shape', () => {
+    expect(load({ ...example.params, cellMask: null })).not.toHaveProperty('cellMask');
+  });
+
+  it('drops null moved dividers', () => {
+    const compartments = { ...(example.params.compartments as Json), dividerOverrides: null };
+    expect(load({ ...example.params, compartments }).compartments).not.toHaveProperty(
+      'dividerOverrides'
+    );
+  });
+
+  it('gives a handle side width that is text the handle width', () => {
+    const handles = example.params.handles as Json;
+    const front = { ...(handles.front as Json), enabled: true, width: 'abc' };
+    expect(load({ ...example.params, handles: { ...handles, front } }).handles.front.width).toBe(
+      DEFAULT_BIN_PARAMS.handles.front.width
+    );
+  });
+
+  it('keeps a null handle side width', () => {
+    const handles = example.params.handles as Json;
+    const front = { ...(handles.front as Json), width: null };
+    expect(
+      load({ ...example.params, handles: { ...handles, front } }).handles.front.width
+    ).toBeNull();
+  });
+
+  it.each([
+    ['text case', 'textDefaults', 'textCase'],
+    ['label tab color', 'featureColors', 'labelTab'],
+    ['colors switch', 'featureColors', 'enabled'],
+    ['wall cutouts switch', 'walls', 'enabled'],
+    ['lid relief', 'lid', 'relieveInterior'],
+  ])('reads a null %s as an absent one', (_label, group, key) => {
+    const stored = { ...(example.params[group] as Json | undefined) };
+    const { [key]: _removed, ...absent } = stored;
+    expect(load({ ...example.params, [group]: { ...stored, [key]: null } })).toEqual(
+      load({ ...example.params, [group]: absent })
+    );
   });
 
   it.each(['x', 'y'] as const)('gives an absent textDefaults.offset.%s its default', (axis) => {

@@ -30,29 +30,49 @@ function isPlainObject(raw: unknown): raw is Record<string, unknown> {
   return isObj(raw) && !Array.isArray(raw);
 }
 
-function hasWrongType(value: unknown, fallback: unknown): boolean {
-  if (value === null) return true;
-  if (typeof fallback === 'number') return typeof value === 'string';
-  if (fallback === 'auto') return typeof value === 'string' && value !== 'auto';
-  return false;
+const NULLABLE_SETTINGS: ReadonlySet<string> = new Set([
+  'widthMm',
+  'depthMm',
+  'cornerRadiusTop',
+  'cornerRadiusBottom',
+  'heightMm',
+]);
+
+function hasWrongType(key: string, value: unknown, fallback: unknown, kind: unknown): boolean {
+  if (value === null) return fallback !== null && !NULLABLE_SETTINGS.has(key);
+  if (typeof value !== 'string') return false;
+  const sample = fallback ?? kind;
+  if (typeof sample === 'number') return true;
+  return sample === 'auto' && value !== 'auto';
 }
 
-export function withDefaultsForWrongTypes<T>(raw: T, defaults: unknown, optional?: unknown): T {
+export function withFallbacksForWrongTypes(
+  raw: Record<string, unknown>,
+  fallbacks: object
+): Record<string, unknown> {
+  const wrong = Object.entries(fallbacks).filter(
+    ([key, fallback]) => key in raw && hasWrongType(key, raw[key], fallback, undefined)
+  );
+  return wrong.length === 0 ? raw : { ...raw, ...Object.fromEntries(wrong) };
+}
+
+export function withoutWrongTypes<T>(
+  raw: T,
+  defaults: unknown,
+  kinds: unknown,
+  only?: ReadonlySet<string>
+): T {
   if (!isPlainObject(raw)) return raw;
   const known = isPlainObject(defaults) ? defaults : {};
-  const kinds = isPlainObject(optional) ? optional : {};
+  const kindOf = isPlainObject(kinds) ? kinds : {};
   let changed = false;
   const entries: [string, unknown][] = [];
   for (const [key, value] of Object.entries(raw)) {
-    const fallback = known[key] ?? undefined;
-    const kind = kinds[key];
-    let next: unknown;
-    if (fallback !== undefined && hasWrongType(value, fallback)) {
-      next = isObj(fallback) ? undefined : fallback;
-    } else if (fallback === undefined && kind !== undefined && hasWrongType(value, kind)) {
-      next = undefined;
-    } else {
-      next = withDefaultsForWrongTypes(value, fallback, kind);
+    let next: unknown = value;
+    if (only === undefined || only.has(key)) {
+      next = hasWrongType(key, value, known[key], kindOf[key])
+        ? undefined
+        : withoutWrongTypes(value, known[key], kindOf[key]);
     }
     if (next !== value) changed = true;
     if (next !== undefined || value === undefined) entries.push([key, next]);

@@ -68,7 +68,9 @@ import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 import {
   clampNumber,
   withCutoutSpacing,
-  withDefaultsForWrongTypes,
+  isObj,
+  withFallbacksForWrongTypes,
+  withoutWrongTypes,
 } from '@/features/bin-designer/constants/paramMigrationHelpers';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
 import {
@@ -187,16 +189,32 @@ const TAPER_FALLBACK: WallTaperConfig = {
 const DEFAULTS_BY_SETTING = {
   ...Object.fromEntries(HANDLED_KEYS.map((key) => [key, DEFAULT_BIN_PARAMS[key]])),
   splitConnectors: DEFAULT_SPLIT_CONNECTOR_CONFIG,
-  overhang: { ...DEFAULT_BIN_PARAMS.overhang, taper: TAPER_FALLBACK },
 };
 
-const OPTIONAL_SETTING_KINDS = {
-  base: { footLatticeX: '', footLatticeY: '', lightweightMode: '', feet: '' },
+function withTaperFallbacks(input: MigrateParamsInput): MigrateParamsInput {
+  const overhang: unknown = input.overhang;
+  if (!isObj(overhang) || !isObj(overhang.taper)) return input;
+  const taper = withFallbacksForWrongTypes(overhang.taper, TAPER_FALLBACK);
+  if (taper === overhang.taper) return input;
+  return { ...input, overhang: { ...overhang, taper } as unknown as OverhangConfig };
+}
+
+const HANDLE_SIDE_NUMBERS = { width: 0, height: 0, cornerRadius: 0 };
+
+const NUMBER_SETTINGS_WITHOUT_DEFAULT = {
+  base: { rimFilletRadius: 0 },
   compartments: { dividerHeight: 'auto' },
-  scoop: { side: '', run: 0 },
-  label: { mode: '', lip: false, lipHeight: 0 },
-  overhang: { enabled: false, taper: { enabled: false } },
+  scoop: { run: 0 },
+  label: { lipHeight: 0 },
+  handles: {
+    front: HANDLE_SIDE_NUMBERS,
+    back: HANDLE_SIDE_NUMBERS,
+    left: HANDLE_SIDE_NUMBERS,
+    right: HANDLE_SIDE_NUMBERS,
+  },
 };
+
+const HANDLED_KEY_SET: ReadonlySet<string> = new Set(HANDLED_KEYS);
 
 /**
  * Populate missing bin parameters with default values.
@@ -208,7 +226,12 @@ const OPTIONAL_SETTING_KINDS = {
  * @returns A complete `BinParams` object with unspecified fields taken from `DEFAULT_BIN_PARAMS`.
  */
 export function migrateParams(input: MigrateParamsInput): BinParams {
-  const params = withDefaultsForWrongTypes(input, DEFAULTS_BY_SETTING, OPTIONAL_SETTING_KINDS);
+  const params = withoutWrongTypes(
+    withTaperFallbacks(input),
+    DEFAULTS_BY_SETTING,
+    NUMBER_SETTINGS_WITHOUT_DEFAULT,
+    HANDLED_KEY_SET
+  );
   // Migrate old boolean scoop format to ScoopConfig
   let scoopConfig = DEFAULT_BIN_PARAMS.scoop;
   if (params.scoop !== undefined) {
