@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ReviewRecord } from './review.core.ts';
 import {
   REVIEW_WAKE_MIN,
@@ -96,7 +96,9 @@ describe('planReview', () => {
     expect(verdict({ hold, shownTitle, results: noRead }).title).toBe(shownTitle);
     const records = [record(HEAD, 9, 0)];
     expect(verdict({ hold, shownTitle: 'Waiting: x', records }).is).toBe('success');
-    expect(verdict({ shownTitle }).start).toBe(true);
+    const free = vi.fn(() => null);
+    expect(verdict({ hold: free, shownTitle }).start).toBe(true);
+    expect(free).toHaveBeenCalledTimes(1);
   });
 
   it('passes only on a clean result for the head commit', () => {

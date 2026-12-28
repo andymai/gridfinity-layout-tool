@@ -135,8 +135,8 @@ export function planReview(input: RiskInput): RiskPlan {
 
   const held = (hold: Hold): RiskPlan => wait(`Waiting: ${hold.why}`, { wakeMin: hold.wakeMin });
   // A review was due at the last sweep, and only a run can change that.
-  const same = input.shownTitle?.startsWith('Waiting: ') ? input.hold() : null;
-  if (same !== null && input.shownTitle === `Waiting: ${same.why}`) return held(same);
+  const same = input.shownTitle?.startsWith('Waiting: ') ? input.hold() : undefined;
+  if (same && input.shownTitle === `Waiting: ${same.why}`) return held(same);
 
   const { records, repliedAt } = input.results();
   const isAfter = (at: string | null, than: string): boolean => at !== null && at > than;
@@ -182,7 +182,7 @@ export function planReview(input: RiskInput): RiskPlan {
       `The run logs of factory-worker.yml say why. ${askAgain}`
     );
   }
-  const hold = input.hold();
+  const hold = same === undefined ? input.hold() : same;
   if (hold !== null) return held(hold);
   return wait(`A review of ${sha} runs`, { ...running, start: true });
 }
