@@ -174,6 +174,7 @@ export function useLayoutSwitcher() {
               clearSharedLayoutPreview();
               setLibrary(next);
               activateLayout(targetLayout, targetId);
+              setLayoutURL(targetId, targetLayout.name, true);
               return switched;
             }
             // An edit landed while storage worked. Its save starts from the entry
@@ -190,8 +191,6 @@ export function useLayoutSwitcher() {
           if (result.error !== PREVIEW_KEPT) addToast(t('toast.layoutSwitchFailed'), 'error');
           return result;
         }
-
-        setLayoutURL(targetId, result.value.targetLayout.name, true);
 
         trackLayoutAction('switched');
 
@@ -265,6 +264,7 @@ export function useLayoutSwitcher() {
             const own = created.value.library.entries.find((entry) => entry.id === openedId);
             setLibrary(written === start ? created.value.library : withEntry(written, own));
             activateLayout(opened, layoutId(openedId));
+            setLayoutURL(openedId, opened.name, true);
           });
           const left = preview.isKept ? kept() : saved;
           if (!isErr(left)) return created;
@@ -284,7 +284,6 @@ export function useLayoutSwitcher() {
         }
 
         const newLayoutId = layoutId(result.value.layoutId);
-        setLayoutURL(newLayoutId, result.value.layout.name, true);
 
         trackLayoutAction('created');
 
