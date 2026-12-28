@@ -1,6 +1,7 @@
 import { CONSTRAINTS } from '@/core/constants';
 import { withSanitizedFit } from './binFit';
 import { withSanitizedItems } from './binItems';
+import { withoutBadBinFields } from './layoutOptionalFields';
 import { migrateSlant } from './slantPlan';
 
 export function migrateLayoutFields(data: Record<string, unknown>): unknown {
@@ -23,10 +24,12 @@ export function migrateLayoutFields(data: Record<string, unknown>): unknown {
   if (printBedSize < CONSTRAINTS.PRINT_BED_MM_MIN) {
     printBedSize *= unitScale;
   }
-  migrated.printBedSize = printBedSize;
+  const isRealBed =
+    printBedSize >= CONSTRAINTS.PRINT_BED_MM_MIN && printBedSize <= CONSTRAINTS.PRINT_BED_MM_MAX;
+  migrated.printBedSize = isRealBed ? printBedSize : CONSTRAINTS.PRINT_BED_MM_DEFAULT;
   if (Array.isArray(data.bins)) {
     migrated.bins = data.bins.map((bin: unknown) =>
-      withSanitizedFit(withSanitizedSlant(withSanitizedItems(bin)))
+      withSanitizedFit(withSanitizedSlant(withSanitizedItems(withoutBadBinFields(bin))))
     );
   }
   return migrated;

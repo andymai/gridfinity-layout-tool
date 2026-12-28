@@ -19,6 +19,7 @@ import {
   normalizeDrawerOutline,
 } from './drawerOutline';
 import { migrateLayoutFields } from './layoutMigration';
+import { badOptionalFields } from './layoutOptionalFields';
 import { dropOrphanedPairs } from './binPairs';
 import {
   binId as toBinId,
@@ -122,6 +123,7 @@ export function validateImport(data: unknown): ImportValidationResult {
       errors.push(`${key} must be ${min}-${max}`);
     }
   }
+  errors.push(...badOptionalFields(layout).map((path) => `${path} is not valid`));
 
   // Layer constraints
   if (layers.length < CONSTRAINTS.LAYERS_MIN || layers.length > CONSTRAINTS.LAYERS_MAX) {

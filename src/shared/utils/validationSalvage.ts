@@ -16,6 +16,7 @@ import type { Bin, Layout } from '@/core/types';
 import { normalizeDrawerOutline } from './drawerOutline';
 import { dropOrphanedPairs } from './binPairs';
 import { migrateLayoutFields } from './layoutMigration';
+import { badOptionalFields, withoutFields } from './layoutOptionalFields';
 import { isNonNegative, wellFormedMarginTaper, wellFormedOverhang } from './binFit';
 import { sanitizeBinItems } from './binItems';
 import {
@@ -146,7 +147,8 @@ export function salvageImport(data: unknown): SalvageResult {
 
   // Now handle bins leniently — invalid bins get moved to staging
   const bins = raw.bins as unknown[];
-  const salvaged: string[] = [];
+  const badFields = badOptionalFields(raw);
+  const salvaged = badFields.map((path) => `${path} is not valid and was removed`);
   const resultBins: Bin[] = [];
   const validatedGridBins: Bin[] = []; // Pool for collision checking
 
@@ -241,7 +243,7 @@ export function salvageImport(data: unknown): SalvageResult {
   // Build salvaged layout. A salvage that dropped one half of a pair must
   // unpair the survivor, or its pair expansion dangles forever.
   const salvageLayout: Layout = {
-    ...(migrateLayoutFields(raw) as Layout),
+    ...(migrateLayoutFields(withoutFields(raw, badFields)) as Layout),
     bins: [...dropOrphanedPairs(resultBins)],
   };
 

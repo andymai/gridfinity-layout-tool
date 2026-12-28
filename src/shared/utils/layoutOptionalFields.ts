@@ -1,0 +1,78 @@
+import { CONSTRAINTS } from '@/core/constants';
+import { drawerOutlineSchema } from '@/core/cqrs/validation/outlineSchema';
+import { isNonNegative } from './binFit';
+import { isRecord } from './isRecord';
+
+type Checks = Readonly<Record<string, (value: unknown) => boolean>>;
+
+const { MEASURED_MM_MIN, MEASURED_MM_MAX, PRINT_BED_MM_MIN, PRINT_BED_MM_MAX } = CONSTRAINTS;
+
+const inRange =
+  (min: number, max: number) =>
+  (value: unknown): boolean =>
+    typeof value === 'number' && value >= min && value <= max;
+const oneOf =
+  (...allowed: readonly unknown[]) =>
+  (value: unknown): boolean =>
+    allowed.includes(value);
+const isEdge = oneOf('start', 'end');
+const isFlag = oneOf(true, false);
+const isId = (value: unknown): boolean => value === null || typeof value === 'string';
+const isMeasure = inRange(MEASURED_MM_MIN, MEASURED_MM_MAX);
+
+/** The optional fields of a layout that its readers use as they are, by path. */
+const LAYOUT_CHECKS: Checks = {
+  printBedDepth: inRange(PRINT_BED_MM_MIN, PRINT_BED_MM_MAX),
+  magnetAnchor: oneOf('edge', 'center'),
+  lowProfileBase: isFlag,
+  purpose: (value) => typeof value === 'string',
+  // The layout store holds each setting to its range when it loads a layout.
+  baseplateParams: isRecord,
+  activeBaseplateId: isId,
+  folderId: isId,
+  'drawer.fractionalEdgeX': isEdge,
+  'drawer.fractionalEdgeY': isEdge,
+  'drawer.gridShiftX': Number.isFinite,
+  'drawer.gridShiftY': Number.isFinite,
+  'drawer.measuredMm': (value) =>
+    isRecord(value) &&
+    isMeasure(value.width) &&
+    isMeasure(value.depth) &&
+    (value.height === undefined || isMeasure(value.height)),
+  'drawer.outline.authoring': (value) =>
+    drawerOutlineSchema.shape.authoring.safeParse(value).success,
+};
+
+const BIN_CHECKS: Checks = {
+  clearanceHeight: isNonNegative,
+  extendToMargin: isFlag,
+  halfTurned: isFlag,
+  locked: isFlag,
+  printed: isFlag,
+};
+
+const read = (from: unknown, keys: readonly string[]): unknown =>
+  keys.reduce((value, key) => (isRecord(value) ? value[key] : undefined), from);
+
+/** The path of each optional field with a value that its readers cannot use. */
+export function badOptionalFields(from: unknown, checks = LAYOUT_CHECKS): string[] {
+  return Object.keys(checks).filter((path) => {
+    const value = read(from, path.split('.'));
+    return value !== undefined && !checks[path](value);
+  });
+}
+
+export function withoutFields<T>(from: T, paths: readonly string[]): T {
+  const copy = structuredClone(from);
+  for (const path of paths) {
+    const keys = path.split('.');
+    const parent = read(copy, keys.slice(0, -1));
+    if (isRecord(parent)) Reflect.deleteProperty(parent, keys[keys.length - 1]);
+  }
+  return copy;
+}
+
+export function withoutBadBinFields(bin: unknown): unknown {
+  const bad = badOptionalFields(bin, BIN_CHECKS);
+  return bad.length > 0 ? withoutFields(bin, bad) : bin;
+}
