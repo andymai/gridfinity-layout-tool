@@ -27,7 +27,13 @@ import {
   shouldTriage,
   unsafeContent,
 } from './intake.core.ts';
-import { LABEL, type FactoryConfig, type IssueDetail, type IssueSummary } from './queue.core.ts';
+import {
+  HOLD_LABELS,
+  LABEL,
+  type FactoryConfig,
+  type IssueDetail,
+  type IssueSummary,
+} from './queue.core.ts';
 
 const config: FactoryConfig = {
   maintainers: ['andymai'],
@@ -161,6 +167,15 @@ describe('shouldTriage', () => {
       expect(shouldTriage(report({ labels: [label] }), NOW, config)).toBe(false);
     }
   });
+
+  it.each(HOLD_LABELS)(
+    'skips a report with %s, and an intake task with it waits no approval',
+    (label) => {
+      expect(shouldTriage(report({ labels: [label] }), NOW, config)).toBe(false);
+      const task = report({ author: 'daiku-kun[bot]', intakeSource: 7, labels: [label] });
+      expect(awaitsApproval(task)).toBe(false);
+    }
+  );
 });
 
 describe('duplicateOf', () => {

@@ -30,6 +30,7 @@ import {
 import {
   LABEL,
   hitUsageLimit,
+  holdingLabel,
   isTrustedAuthor,
   parseConfig,
   type FactoryConfig,
@@ -138,9 +139,11 @@ function publish(issue: number, config: FactoryConfig): void {
   }
 
   const current = fetchDetail(issue, config);
-  if (current.state !== 'open' || current.labels.includes(LABEL.optOut)) {
+  const held = holdingLabel(current.labels);
+  if (current.state !== 'open' || held !== null) {
     removeLabel(issue, LABEL.triaging);
-    note(`#${issue} closed or got ${LABEL.optOut} during triage, so nothing is posted.`);
+    const change = current.state !== 'open' ? 'closed' : `got ${held}`;
+    note(`#${issue} ${change} during triage, so nothing is posted.`);
     return;
   }
   const detail = triageTarget(issue, config);
