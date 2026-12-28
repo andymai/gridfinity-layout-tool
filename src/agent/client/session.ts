@@ -27,8 +27,10 @@ import type { AskCommand } from '@/agent/contract/commands';
 import type { FeedbackDetail } from '@/agent/contract/feedback';
 import {
   STREAM_NOTICES,
+  compactFailure,
   dropLoading,
   dropRequest,
+  cutStreamNotice,
   errorNotice,
   exchange,
   markAnswered,
@@ -176,7 +178,7 @@ export function createSession(host: SessionHost): Session {
         return 'ended';
       }
       const next = response.ok ? condensedOf(body) : null;
-      if (next === null) return state.resting ? 'ended' : 'failed';
+      if (next === null) return state.resting ? 'ended' : compactFailure(body);
       const lost = (body as { dropped?: unknown }).dropped;
       if (typeof lost === 'number' && lost > 0) host.dropped?.(lost);
       moveEarlier(state, before.turns.length - next.turns.length);
@@ -304,7 +306,7 @@ export function createSession(host: SessionHost): Session {
     }
     if (current.status === 'streaming') {
       current.status = 'error';
-      current.notice = errorNotice(500, null);
+      current.notice = cutStreamNotice();
       host.lost?.(new Error('The answer stream ended with no done event'));
       changed();
     }

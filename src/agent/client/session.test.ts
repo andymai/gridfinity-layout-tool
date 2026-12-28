@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AskCommand, OnScreen } from '@/agent/contract';
 import type { Conversation } from '@/agent/client/history';
 import { createSession, isWorking } from './session';
@@ -261,6 +261,10 @@ describe('createSession', () => {
   });
 
   describe('a turn that ends with no answer', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
     const broken = (): Response => {
       const encoder = new TextEncoder();
       let sent = false;
@@ -295,6 +299,20 @@ describe('createSession', () => {
       expect(state.exchanges[0]).toMatchObject({ status: 'error', stored: false });
       expect(lost).toHaveBeenCalledTimes(1);
       expect(lost.mock.calls[0]?.[0]).toBeInstanceOf(Error);
+    });
+
+    it.each([
+      { onLine: false, notice: 'failed' },
+      { onLine: true, notice: 'serverFailed' },
+    ])('gives $notice for a cut stream when onLine is $onLine', async ({ onLine, notice }) => {
+      vi.stubGlobal('navigator', { onLine });
+      fetchMock.mockResolvedValueOnce(
+        sse([['start', { traceId: '00000000-0000-4000-8000-000000000003' }]])
+      );
+
+      await session.ask('Q?', '/');
+
+      expect(state.exchanges[0]).toMatchObject({ status: 'error', notice });
     });
 
     it('tells the host when the stream breaks', async () => {
@@ -424,6 +442,10 @@ describe('createSession', () => {
     fetchMock.mockResolvedValueOnce(sse([['error', { code: 'busy' }]]));
     await session.ask('Fourth?', '/');
     expect(state.exchanges[3]).toMatchObject({ status: 'error', notice: 'busy' });
+
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await session.ask('Fifth?', '/');
+    expect(state.exchanges[4]).toMatchObject({ status: 'error', notice: 'failed' });
   });
 
   it('restores the kept chat once, with links to this site only after a turn that shared data', () => {
@@ -1563,15 +1585,28 @@ describe('the chat size', () => {
   it('says that a compaction failed when nothing else tells the reader', async () => {
     await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
     const json = { headers: { 'content-type': 'application/json' } };
-    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502, ...json }));
-    expect(await session.compact()).toBe('failed');
+    fetchMock.mockResolvedValueOnce(new Response('Gateway timeout', { status: 504 }));
+    expect(await session.compact()).toBe('serverFailed');
     fetchMock.mockResolvedValueOnce(new Response('{"summary":"not signed"}', json));
-    expect(await session.compact()).toBe('failed');
+    expect(await session.compact()).toBe('serverFailed');
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     expect(await session.compact('the drawer')).toBe('failed');
     expect(state).toMatchObject({ compacting: false, resting: false, earlier: [] });
     expect(state.exchanges).toHaveLength(5);
     expect(session.canCompact()).toBe(true);
+  });
+
+  it.each([
+    [502, { code: 'SERVER_ERROR', kind: 'busy' }, 'busy'],
+    [502, { code: 'SERVER_ERROR', kind: 'unavailable' }, 'unavailable'],
+    [502, { code: 'SERVER_ERROR', kind: 'failed' }, 'serverFailed'],
+    [500, { code: 'SERVER_ERROR' }, 'serverFailed'],
+    [429, { code: 'RATE_LIMITED' }, 'limited'],
+    [503, { code: 'SERVICE_UNAVAILABLE' }, 'unavailable'],
+  ])('ends a compaction that the server refuses with %i %o as %s', async (status, body, end) => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    fetchMock.mockResolvedValueOnce(Response.json(body, { status }));
+    expect(await session.compact()).toBe(end);
   });
 
   it('ends a compaction with no failure when New chat comes during it', async () => {
@@ -2011,7 +2046,7 @@ describe('the app door', () => {
       await applyThenFail(503);
       expect(state.exchanges.at(-1)).toMatchObject({ notice: 'appliedRetry' });
       fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502 }));
-      expect(await session.compact()).toBe('failed');
+      expect(await session.compact()).toBe('serverFailed');
       expect(bodyOf(2).op).toBe('compact');
       expect(state.exchanges.at(-1)).toMatchObject({ applied: true, notice: 'appliedNoAnswer' });
       await session.retry('app/layout');

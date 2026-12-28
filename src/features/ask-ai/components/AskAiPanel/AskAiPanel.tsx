@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Conversation } from '@/agent/client/history';
 import type { ShowMe } from '@/agent/client/render';
 import type { Exchange } from '@/agent/client/session';
+import type { CompactEnd } from '@/agent/client/sessionTypes';
 import type { AskCommand } from '@/agent/contract';
 import type { AskFrom, AskOrigin, StarterId } from '@/agent/contract/askFacts';
 import { isWorking, lastSent } from '@/agent/client/session';
@@ -71,6 +72,17 @@ const PLACEHOLDERS: Record<AskAiMode, string> = {
   layout: 'askAi.empty.layout.title',
   designer: 'askAi.empty.designer.title',
   baseplate: 'askAi.empty.baseplate.title',
+};
+
+const COMPACT_ERRORS: Record<CompactEnd, string | null> = {
+  done: null,
+  none: null,
+  ended: null,
+  failed: 'askAi.command.compactFailed',
+  busy: 'askAi.notice.busy',
+  limited: 'askAi.command.compactLimited',
+  unavailable: 'askAi.notice.unavailable',
+  serverFailed: 'askAi.command.compactServerFailed',
 };
 
 export function AskAiPanel({
@@ -268,8 +280,9 @@ export function AskAiPanel({
   async function condense(focus?: string, typed?: string): Promise<void> {
     setCommandError(null);
     const cleared = useAskAiStore.getState().draftWrites;
-    if ((await chatSession().compact(focus)) !== 'failed') return;
-    setCommandError(t('askAi.command.compactFailed'));
+    const error = COMPACT_ERRORS[await chatSession().compact(focus)];
+    if (error === null) return;
+    setCommandError(t(error));
     // The typed command goes back unless the reader typed or picked since.
     if (typed !== undefined && useAskAiStore.getState().draftWrites === cleared) setDraft(typed);
   }
