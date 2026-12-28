@@ -32,7 +32,7 @@ import type { Result, StorageError, Unit } from '@/core/result';
 import type { Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import { getStaticTranslation } from '@/i18n';
 
-const KEPT_ASIDE_FAILED_TOAST_KEY = 'layout-kept-aside-failed';
+const keptAsideFailedKey = (id: string): string => `layout-kept-aside-failed:${id}`;
 
 /**
  * What a catch-up did about the stored library:
@@ -242,7 +242,14 @@ export async function keepInHistory(
   if (earlier && isOk(await earlier)) return OK;
   const keeping = keepAside(id, layout, getStaticTranslation('layoutConflict.snapshotLabel'));
   copiesInHistory.set(layout, keeping);
-  return keeping;
+  const kept = await keeping;
+  if (earlier && isOk(kept)) dismissKeptAsideFailure(id);
+  return kept;
+}
+
+function dismissKeptAsideFailure(id: string): void {
+  const { toasts, removeToast } = useToastStore.getState();
+  for (const toast of toasts) if (toast.key === keptAsideFailedKey(id)) removeToast(toast.id);
 }
 
 /**
@@ -251,18 +258,16 @@ export async function keepInHistory(
  * error toast holds the copy and offers to try again.
  */
 export async function keepClosedCopyAside(id: string, layout: Layout): Promise<void> {
-  const key = `${KEPT_ASIDE_FAILED_TOAST_KEY}:${id}`;
   const kept = await keepInHistory(id, layout);
-  const { toasts, addToast, removeToast } = useToastStore.getState();
   if (isOk(kept)) {
-    for (const toast of toasts) if (toast.key === key) removeToast(toast.id);
+    dismissKeptAsideFailure(id);
     return;
   }
-  addToast({
+  useToastStore.getState().addToast({
     message: getStaticTranslation('layoutConflict.keptAsideFailed', { name: layout.name }),
     type: 'error',
     duration: 0,
-    key,
+    key: keptAsideFailedKey(id),
     action: {
       label: getStaticTranslation('error.tryAgain'),
       onClick: () => keepClosedCopyAside(id, layout),

@@ -287,7 +287,7 @@ function createLayoutSaver(
       handleNothingToSave();
     } else if (useLayoutStore.getState().activeLayoutId === savingLayoutId) {
       handleSuccess(savingLayoutId, result.value);
-    } else if (failureCount === 0) {
+    } else if (failureCount === 0 && closedCopies.size === 0) {
       // The user switched layouts during the save. The status follows the open layout.
       onStatus('idle');
     }
@@ -443,7 +443,7 @@ export function useAutoSave(): SaveStatus {
   const failed = saveStatus === 'error';
   const isSaved = useCallback(() => saverRef.current?.isSaved() ?? false, []);
   useBeforeUnloadGuard(
-    failed || (isRealLayoutId(activeLayoutId) && layout !== savedLayout),
+    failed || (isRealLayoutId(activeLayoutId) ? layout !== savedLayout : saveStatus === 'saving'),
     isSaved
   );
 

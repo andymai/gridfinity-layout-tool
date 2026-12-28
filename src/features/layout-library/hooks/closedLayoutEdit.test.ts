@@ -17,6 +17,7 @@ import {
   useLayoutConflictStore,
   useLayoutStore,
   useLibraryStore,
+  useToastStore,
 } from '@/core/store';
 import { layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
@@ -420,6 +421,55 @@ describe('an edit of a layout that closes', () => {
       act(openPreview);
       await flush();
       expect(await keptNames(open)).toEqual(['Other tab', 'Edited here']);
+    });
+
+    it('takes its error message away once the version history has it', async () => {
+      await startAutoSave();
+      await failSaveOf('Edited here');
+      const library = await loadLibraryAsync();
+      if (!library) throw new Error('not stored');
+      expectOk(await saveLayoutWithMetadata(open, named('Other tab'), library));
+      await act(() =>
+        vi.waitFor(() => expect(useLayoutConflictStore.getState().layoutId).toBe(open))
+      );
+
+      const refuse = vi.spyOn(indexedDb, 'saveSnapshot').mockRejectedValue(full());
+      act(openPreview);
+      expect(await flush()).toBe(false);
+      expect(useToastStore.getState().toasts).not.toEqual([]);
+
+      refuse.mockRestore();
+      expect(await flush()).toBe(true);
+      expect(await keptNames(open)).toEqual(['Other tab', 'Edited here']);
+      expect(useToastStore.getState().toasts).toEqual([]);
+    });
+
+    it('blocks a reload of a preview until the save under way and the one behind it end', async () => {
+      await startAutoSave();
+      const gates = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()];
+      const save = vi.spyOn(indexedDb, 'saveLayoutAndIndex');
+      for (const gate of gates) {
+        save.mockImplementationOnce(async (...args) => {
+          await gate.promise;
+          return saveLayoutAndIndex(...args);
+        });
+      }
+      const saves = (count: number): Promise<void> =>
+        act(() => vi.waitFor(() => expect(save).toHaveBeenCalledTimes(count), { timeout: 5000 }));
+
+      act(() => layoutCommands.setName('First edit'));
+      await saves(1);
+      act(() => layoutCommands.setName('Last edit'));
+      act(openPreview);
+      expect(asksBeforeUnload()).toBe(true);
+
+      gates[0].resolve(undefined);
+      await saves(2);
+      expect(asksBeforeUnload()).toBe(true);
+
+      gates[1].resolve(undefined);
+      await act(() => vi.waitFor(() => expect(asksBeforeUnload()).toBe(false)));
+      expect(await keptNames(open)).toContain('Last edit');
     });
   });
 });
