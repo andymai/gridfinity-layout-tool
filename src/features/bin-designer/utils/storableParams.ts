@@ -117,7 +117,8 @@ export function toStorable(raw: unknown): { readonly params: BinParams } | null 
   if (!isRecord(raw)) return null;
   // With no grid, the migration makes a cell for each old divider, so their number has its limit first.
   const { dividers } = raw as { dividers?: { x: number; y: number } };
-  const isInGrid = (count: number): boolean => count < DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID;
+  const { MAX_COMPARTMENT_GRID: max } = DESIGNER_CONSTRAINTS;
+  const isInGrid = (n: number): boolean => Number.isInteger(n) && n >= 0 && n < max;
   const hasGrid = raw.compartments !== undefined;
   try {
     if (!hasGrid && dividers && !(isInGrid(dividers.x) && isInGrid(dividers.y))) return null;
