@@ -1,9 +1,15 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
   chunkImports,
   filesMissingOffline,
   largestLazyLoad,
+  measureOfflineFiles,
   precacheFiles,
+  readBudget,
   requestBudgetErrors,
   type ChunkImports,
   type OfflineFile,
@@ -112,6 +118,37 @@ describe('filesMissingOffline', () => {
   it.each(LOADED)('reports %s when the precache does not hold it', (file) => {
     const precache = LOADED.filter((name) => name !== file);
     expect(filesMissingOffline(html, precache)).toEqual([file]);
+  });
+});
+
+describe('measureOfflineFiles', () => {
+  it('measures each file with gzip level 9 and stops at a file that is not in the build', () => {
+    const dist = mkdtempSync(join(tmpdir(), 'offline-files-'));
+    try {
+      // Gzip levels 1, 6 and 9 give three different sizes for this text.
+      const text = Array.from({ length: 5000 }, (_, i) => i * i).join(' ');
+      mkdirSync(join(dist, 'assets'));
+      writeFileSync(join(dist, 'assets/main.js'), text);
+      expect(measureOfflineFiles(dist, ['assets/main.js'])).toEqual([
+        { file: 'assets/main.js', gzipBytes: gzipSync(text, { level: 9 }).length },
+      ]);
+      expect(() => measureOfflineFiles(dist, ['assets/gone.js'])).toThrow('gone.js');
+    } finally {
+      rmSync(dist, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('readBudget', () => {
+  it('reads the three limits', () => {
+    expect(readBudget(JSON.stringify({ requestBudget: BUDGET }))).toEqual(BUDGET);
+  });
+
+  it.each(Object.keys(BUDGET))('stops when %s is missing or not a number', (key) => {
+    for (const value of [undefined, null, '43']) {
+      const text = JSON.stringify({ requestBudget: { ...BUDGET, [key]: value } });
+      expect(() => readBudget(text)).toThrow(`"requestBudget.${key}" in package.json`);
+    }
   });
 });
 

@@ -1,8 +1,9 @@
 // Vercel bills each request, so the JS file counts of the build have a limit.
-// The precache has a limit on its size, because each install downloads all of it.
-// Its file count has no limit: the service worker gets the files one after
-// another, after the app starts. The precache has a lower limit too: an offline
-// visit needs each file that index.html loads.
+// The precache has a limit on the size of the stored copy and not on its file
+// count: one more file adds at most one request to an install, and the limit on
+// the JS files stops a build change that makes many files. The service worker gets
+// the files one after another, after the app starts. The precache has a lower
+// limit too: an offline visit needs each file that index.html loads.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -99,6 +100,29 @@ function kB(bytes: number): string {
   return `${(bytes / 1000).toFixed(1)} kB`;
 }
 
+export function readBudget(packageJson: string): RequestBudget {
+  const { requestBudget } = JSON.parse(packageJson) as {
+    requestBudget?: Record<string, unknown>;
+  };
+  const limit = (key: keyof RequestBudget): number => {
+    const value = requestBudget?.[key];
+    if (typeof value === 'number') return value;
+    throw new Error(`check-request-budget: "requestBudget.${key}" in package.json is not a number`);
+  };
+  return {
+    jsFiles: limit('jsFiles'),
+    lazyLoadFiles: limit('lazyLoadFiles'),
+    precacheGzipKb: limit('precacheGzipKb'),
+  };
+}
+
+export function measureOfflineFiles(dist: string, files: readonly string[]): OfflineFile[] {
+  return files.map((file) => ({
+    file,
+    gzipBytes: gzipSync(fs.readFileSync(path.join(dist, file)), { level: 9 }).length,
+  }));
+}
+
 function gzipTotal(files: readonly OfflineFile[]): number {
   return files.reduce((sum, { gzipBytes }) => sum + gzipBytes, 0);
 }
@@ -142,10 +166,7 @@ function main(): void {
   const measured: Measured = {
     jsFiles: chunks.size,
     lazyLoad: largestLazyLoad(chunks, startup),
-    precache: precache.map((file) => ({
-      file,
-      gzipBytes: gzipSync(fs.readFileSync(path.join(dist, file)), { level: 9 }).length,
-    })),
+    precache: measureOfflineFiles(dist, precache),
   };
   // The app always has lazy surfaces, a precache and startup files, so a zero means
   // a parser no longer reads the build output, and the checks would pass on nothing.
@@ -154,10 +175,7 @@ function main(): void {
       'check-request-budget: found no lazy import, no precache entry or no startup file in dist'
     );
   }
-  const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
-    requestBudget: RequestBudget;
-  };
-  const budget = pkg.requestBudget;
+  const budget = readBudget(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
   const errors = requestBudgetErrors(measured, budget);
   const summary =
     `${measured.jsFiles} JS files (limit ${budget.jsFiles}), ` +
