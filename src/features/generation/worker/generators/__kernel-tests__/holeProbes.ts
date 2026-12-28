@@ -133,3 +133,27 @@ export function outerFaceMm(
   const { behind, beyond } = crossingsAlong(mesh, point, z, axis, direction);
   return beyond[behind % 2 === 1 ? 0 : 1] ?? Number.NaN;
 }
+
+/**
+ * How many outlines the edge lines draw on the plane `z`. On the floor of a bin
+ * that is one for each hole and one for the wall around it.
+ */
+export function outlinesAt({ edgeVertices: e }: MeshData, z: number): number {
+  const next = new Map<string, string[]>();
+  for (let i = 0; i < e.length; i += 6) {
+    if (Math.abs(e[i + 2] - z) > 0.005 || Math.abs(e[i + 5] - z) > 0.005) continue;
+    const [a, b] = [i, i + 3].map((k) => `${e[k].toFixed(2)},${e[k + 1].toFixed(2)}`);
+    next.set(a, [...(next.get(a) ?? []), b]);
+    next.set(b, [...(next.get(b) ?? []), a]);
+  }
+  let count = 0;
+  for (const start of next.keys()) {
+    count++;
+    const open = [start];
+    for (const key of open) {
+      open.push(...(next.get(key) ?? []));
+      next.delete(key);
+    }
+  }
+  return count;
+}

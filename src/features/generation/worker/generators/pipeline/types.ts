@@ -9,7 +9,7 @@
  * to it by reference, and it flows through unchanged.
  */
 
-import type { Shape3D } from 'brepjs';
+import type { Bounds3D, Shape3D } from 'brepjs';
 import type { SocketCellPlan } from '../socketBuilder';
 import type { BinParams } from '@/shared/types/bin';
 import type { MeshData } from '../../../bridge/types';
@@ -26,6 +26,8 @@ export interface DeferredCut {
   readonly y: number;
   /** Identity of the tool's shape without its place, or null when unknown. */
   readonly localKey: string | null;
+  /** The box of floor that the socket carries for this cut, in place of the body. */
+  readonly plug?: Bounds3D;
 }
 
 /** Pre-computed dimensions derived from BinParams. Avoids re-deriving in each stage. */
@@ -312,6 +314,8 @@ export interface PipelineContext {
    * boolean stage owns them and disposes them once.
    */
   readonly deferredCutTargets: readonly DeferredCut[];
+  /** The boxes of floor that the socket carries in place of the body (`floorPlugs.ts`). */
+  readonly floorPlugs: readonly Bounds3D[];
   /**
    * Geometry-identity key for {@link deferredCutTargets} (the floor pattern's
    * key), or `null` when there are none. With `deferredSolidKey` it identifies
