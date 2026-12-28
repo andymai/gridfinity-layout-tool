@@ -8,7 +8,7 @@ import { useSelectionStore } from '@/core/store/selection';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useToastStore } from '@/core/store/toast';
-import { createLayoutEntry, initializeLayoutLibrary, linkNoLipDesigns } from '@/core/storage';
+import { createLayoutEntry, initializeLayoutLibrary } from '@/core/storage';
 import { isErr, isOk } from '@/core/result';
 import { useResultToast } from '@/shared/hooks';
 import { layoutId as toLayoutId } from '@/core/types';
@@ -17,6 +17,7 @@ import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { trackPlanLinkSaved } from '@/shared/analytics/posthog';
+import { linkNoLipDesigns } from '@/features/cloud-share/utils/planNoLipDesigns';
 
 /**
  * Banner shown when viewing a shared layout in view-only mode.

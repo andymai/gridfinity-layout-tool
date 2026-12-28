@@ -4,6 +4,7 @@ import {
   createLayoutEntry,
   deleteLayoutWithEntry,
   renameLayoutEntry,
+  saveLibraryOverStored,
   savePulledLayout,
   saveLayoutWithMetadata,
   switchActiveLayout,
@@ -27,7 +28,7 @@ import { resetStorageBackendCache } from './backend';
 import { clearAllData, closeDatabase, loadLayout } from './backends/indexedDB';
 import { createDefaultLayout } from '@/core/constants';
 import { expectErr, expectOk } from '@/test/testUtils';
-import type { Layout, LayoutLibrary } from '@/core/types';
+import type { CloudShareInfo, Layout, LayoutLibrary } from '@/core/types';
 
 const EMPTY: LayoutLibrary = {
   version: '1.0',
@@ -398,6 +399,40 @@ describe('folders, when a tab with an older library saves', () => {
 
     expect(refused.kind).toBe('LayoutError');
     expect(await loadLibraryAsync()).toEqual(before);
+  });
+});
+
+describe('a share link, when a tab with an older library saves', () => {
+  const link: CloudShareInfo = { id: 'share', deleteToken: 't', permission: 'view', sharedAt: 1 };
+
+  beforeEach(async () => {
+    await clearAllData();
+  });
+
+  const storeShare = (library: LayoutLibrary, id: string, cloudShare?: CloudShareInfo) =>
+    saveLibraryOverStored(library, (current) => ({
+      ...current,
+      entries: current.entries.map((entry) => (entry.id === id ? { ...entry, cloudShare } : entry)),
+    }));
+
+  const shareOf = (library: LayoutLibrary | null, id: string) =>
+    library?.entries.find((entry) => entry.id === id)?.cloudShare;
+
+  it.each([
+    ['does not bring back a link that another tab removed', link, undefined],
+    ['keeps a link that another tab made', undefined, link],
+  ])('%s', async (_, before, after) => {
+    const { id: x, a } = await twoTabsOn('X');
+    const y = expectOk(await createLayoutEntry(named('Y'), a.library));
+    const older = expectOk(await storeShare(y.library, x, before));
+    expectOk(await storeShare(older, x, after));
+
+    expectOk(await saveLayoutWithMetadata(y.layoutId, named('Y by B'), older));
+    expect(shareOf(await loadLibraryAsync(), x)).toEqual(after);
+
+    const saved = expectOk(await saveLayoutWithMetadata(x, named('X by B'), older));
+    expect(shareOf(await loadLibraryAsync(), x)).toEqual(after);
+    expect(saved.entry.cloudShare).toEqual(after);
   });
 });
 

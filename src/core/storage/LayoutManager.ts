@@ -44,6 +44,8 @@ import {
 } from '@/core/result';
 import { classifyStorageError } from './errorUtils';
 import { inFolderOf } from './libraryFolders';
+import { releaseShares, withHeldShares } from './heldShares';
+import type { HeldShares } from './heldShares';
 import { findLibraryEntry, updateLibraryEntryAtIndex } from './libraryUtils';
 import { notifyLibraryChanged } from './librarySync';
 import { getLayoutStorageKey, loadLayoutResult } from './LayoutService';
@@ -169,9 +171,9 @@ function withStoredEntries(
     const own = entry.id === saved?.id;
     if (!own && storedEntry.modifiedAt > entry.modifiedAt) return storedEntry;
     const sameSave = storedEntry.modifiedAt === entry.modifiedAt;
-    return sameSave || (own && saved.folderFrom === 'stored')
-      ? inFolderOf(entry, storedEntry)
-      : entry;
+    const kept =
+      sameSave || (own && saved.folderFrom === 'stored') ? inFolderOf(entry, storedEntry) : entry;
+    return { ...kept, cloudShare: storedEntry.cloudShare };
   });
   const known = new Set(library.entries.map((entry) => entry.id));
   const onlyStored = stored.entries.filter((entry) => !known.has(entry.id));
@@ -202,11 +204,12 @@ export async function changeStoredLibrary<E>(
   library: LayoutLibrary,
   change: (current: LayoutLibrary) => Result<LayoutLibrary, E>
 ): Promise<Result<LayoutLibrary, StorageError | E>> {
+  const used: HeldShares = new Map();
   const run: { refused?: Err<E> } = {};
   const written = await tryCatchAsync(
     () =>
       indexedDB.updateLibraryIndex((stored) => {
-        const changed = change(withStoredEntries(library, stored));
+        const changed = change(withStoredEntries(library, stored && withHeldShares(stored, used)));
         run.refused = isErr(changed) ? changed : undefined;
         return isOk(changed) ? changed.value : null;
       }),
@@ -214,6 +217,7 @@ export async function changeStoredLibrary<E>(
   );
   if (isErr(written)) return written;
   if (!written.value) return run.refused ?? err(storageUnavailable('indexedDB'));
+  releaseShares(used);
   notifyLibraryChanged();
   return ok(written.value);
 }
@@ -231,17 +235,19 @@ async function saveLayoutAndLibrary(
   undoes: (storedEntry: LayoutEntry) => boolean
 ): Promise<Result<LayoutLibrary, StorageError>> {
   const key = getLayoutStorageKey(saved.id);
+  const used: HeldShares = new Map();
   const written = await tryCatchAsync(
     () =>
       indexedDB.saveLayoutAndIndex(key, layout, (stored) => {
         const storedEntry = stored?.entries.find((entry) => entry.id === saved.id);
         if (storedEntry && undoes(storedEntry)) return null;
-        return withStoredEntries(library, stored, saved);
+        return withStoredEntries(library, stored && withHeldShares(stored, used), saved);
       }),
     (error) => classifyStorageError(error, 'indexedDB')
   );
   if (isErr(written)) return written;
   if (!written.value) return err(storageNewerCopy(key));
+  releaseShares(used);
   notifyLibraryChanged();
   return ok(written.value);
 }

@@ -9,6 +9,7 @@ import type { CloudShareInfo, LayoutId, LayoutLibrary } from '@/core/types';
 import { connectLibraryPersistence } from './libraryPersistence';
 import { createLayoutEntry, loadLibraryAsync, saveLayoutWithMetadata } from '@/core/storage';
 import * as indexedDb from '@/core/storage/backends/indexedDB';
+import { ok } from '@/core/result';
 import { createTestLayout, expectOk, resetLibraryStore } from '@/test/testUtils';
 
 function makeEvent<T extends DomainEvent['type']>(
@@ -140,6 +141,218 @@ describe('libraryPersistence subscriber', () => {
         expect.any(String)
       )
     );
+  });
+
+  describe('a change that storage refuses', () => {
+    /** The server uses the id of the layout, so a second link has the id of the first. */
+    const link = (n: number, updated?: number): CloudShareInfo => ({
+      id,
+      deleteToken: `token-${n}`,
+      permission: updated ? 'edit' : 'view',
+      sharedAt: n,
+      ...(updated ? { lastUpdatedAt: updated } : {}),
+    });
+
+    /** A tab with its own copy of the modules. The tabs have only storage in common. */
+    async function openTab() {
+      vi.resetModules();
+      const { useLibraryStore: store } = await import('@/core/store/library');
+      const storage = await import('@/core/storage');
+      const db = await import('@/core/storage/backends/indexedDB');
+      const clear = await import('@/core/storage/dataCleared');
+      const { queueCatchUp: catchUp } = await import('@/shared/hooks/openLayoutCatchUp');
+      const tabBus = createEventBus();
+      (await import('./libraryPersistence')).connectLibraryPersistence(tabBus);
+      store.setState({ library: read, isLoaded: true });
+      const write = vi.spyOn(storage, 'saveLibraryOverStored');
+      const library = () => store.getState().library;
+      const show = (next: LayoutLibrary) => store.setState({ library: next });
+
+      async function change(to: CloudShareInfo | undefined): Promise<void> {
+        if (to) store.getState().setCloudShare(id, to);
+        else store.getState().clearCloudShare(id);
+        tabBus.publish(
+          to
+            ? makeEvent('library.cloudShareUpdated', { layoutId: id, shareInfo: to })
+            : makeEvent('library.cloudShareCleared', { layoutId: id })
+        );
+        await write.mock.results.at(-1)?.value;
+      }
+
+      return {
+        ...{ storage, db, clear, catchUp, library, show, change },
+        refused: (to: CloudShareInfo | undefined): Promise<void> => {
+          vi.spyOn(db, 'updateLibraryIndex').mockImplementationOnce(async (next) => {
+            next(await db.loadLibraryIndex());
+            throw new Error('closed');
+          });
+          return change(to);
+        },
+        link: () => library().entries.find((entry) => entry.id === id)?.cloudShare,
+        save: async (): Promise<void> => {
+          const saved = await storage.saveLayoutWithMetadata(id, createTestLayout(), library());
+          show(expectOk(saved).library);
+        },
+      };
+    }
+
+    let mine: Awaited<ReturnType<typeof openTab>>;
+    let theirs: typeof mine;
+
+    beforeEach(async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      mine = await openTab();
+      theirs = await openTab();
+    });
+
+    const storedLink = async () => (await storedEntry())?.cloudShare;
+
+    async function bothHave(shared: CloudShareInfo | undefined): Promise<void> {
+      if (shared) await theirs.change(shared);
+      await mine.catchUp();
+    }
+
+    it.each([
+      ['share', () => [undefined, link(1)]],
+      ['removal', () => [link(1), undefined]],
+      ['permission change', () => [link(1), link(1, 5)]],
+    ])('stays in the tab, and the next write stores it: a %s', async (_kind, links) => {
+      const [before, after] = links();
+      await bothHave(before);
+      await mine.refused(after);
+
+      await theirs.save();
+      await mine.catchUp();
+      expect(mine.link()).toEqual(after);
+
+      await mine.save();
+      expect(await storedLink()).toEqual(after);
+    });
+
+    it('gives way to a later change in the same tab', async () => {
+      await mine.refused(link(1));
+      await mine.refused(undefined);
+      await mine.refused(link(2));
+      await mine.refused(link(2, 5));
+
+      await mine.save();
+      expect(await storedLink()).toEqual(link(2, 5));
+    });
+
+    it.each([
+      ['permission change to a removal', () => [link(1), link(1, 5), undefined]],
+      ['permission change to a new link', () => [link(1), link(1, 5), undefined, link(2)]],
+      ['permission change to a later one', () => [link(1), link(1, 5), link(1, 6)]],
+      ['removal to a new link', () => [link(1), undefined, undefined, link(2)]],
+      ['share to a later share', () => [undefined, link(1), link(2)]],
+      ['share, stored in spite of the error', () => [undefined, link(1), link(1), undefined]],
+    ])('gives way to another tab: a %s', async (_kind, links) => {
+      const [before, after, ...changes] = links();
+      await bothHave(before);
+      await mine.refused(after);
+      for (const change of changes) {
+        await theirs.change(change);
+        await mine.catchUp();
+        expect(mine.link()).toEqual(change);
+      }
+
+      await mine.save();
+      expect(await storedLink()).toEqual(changes.at(-1));
+    });
+
+    it.each([
+      ['a removal does not remove a new link', () => [link(1), undefined, undefined, link(2)]],
+      ['a share replaces an older link', () => [undefined, link(2), link(1)]],
+    ])('meets a link that this tab did not know: %s', async (_kind, links) => {
+      const [before, after, ...changes] = links();
+      await bothHave(before);
+      for (const change of changes) await theirs.change(change);
+      await mine.refused(after);
+
+      await mine.save();
+      expect(await storedLink()).toEqual(link(2));
+    });
+
+    const addOther = async () =>
+      expectOk(await createLayoutEntry(createTestLayout(), read)).layoutId;
+
+    async function take(of: string) {
+      const { storage, library } = mine;
+      const taken = expectOk(await storage.deleteLayoutToRestore(of, library(), () => true));
+      if (!taken) throw new Error('kept');
+      mine.show(taken.library);
+      return taken;
+    }
+
+    let gone: Awaited<ReturnType<typeof take>>;
+
+    it.each([
+      ['save', () => mine.save()],
+      ['folder change', () => mine.storage.changeStoredLibrary(mine.library(), ok)],
+      ['delete', async () => take(await addOther())],
+      ['restore', () => mine.storage.restoreLayout(gone.copy, gone.library)],
+    ])('goes to storage with a %s, and does not come back later', async (_kind, write) => {
+      gone = await take(await addOther());
+      await mine.refused(link(1));
+      await write();
+      expect(await storedLink()).toEqual(link(1));
+      await theirs.catchUp();
+      await theirs.change(undefined);
+
+      await mine.save();
+      expect(await storedLink()).toBeUndefined();
+    });
+
+    it('goes with the copy of a deleted layout', async () => {
+      await addOther();
+      await mine.refused(link(1));
+      expect((await take(id)).copy.entry.cloudShare).toEqual(link(1));
+    });
+
+    it('does not come to a layout that was deleted before it', async () => {
+      await addOther();
+      const { copy, library } = await take(id);
+      await mine.change(link(1));
+      mine.show(expectOk(await mine.storage.restoreLayout(copy, library)));
+
+      await mine.save();
+      expect(await storedLink()).toBeUndefined();
+    });
+
+    it('does not come back with a write that reads storage after its removal', async () => {
+      const { updateLibraryIndex } = mine.db;
+      vi.spyOn(mine.db, 'updateLibraryIndex').mockImplementationOnce(async (next) => {
+        await Promise.resolve();
+        await mine.change(undefined);
+        return updateLibraryIndex(next);
+      });
+
+      await mine.change(link(1));
+      expect(await storedLink()).toBeUndefined();
+    });
+
+    it('stays when it comes before the end of an earlier write', async () => {
+      const { updateLibraryIndex } = mine.db;
+      vi.spyOn(mine.db, 'updateLibraryIndex').mockImplementationOnce(async (next) => {
+        const written = await updateLibraryIndex(next);
+        await mine.refused(link(1, 5));
+        return written;
+      });
+      await mine.change(link(1));
+
+      await mine.save();
+      expect(await storedLink()).toEqual(link(1, 5));
+    });
+
+    it('stays when a data clear that fails kept its write from storage', async () => {
+      mine.clear.beginDataClear(false);
+      await mine.change(link(1));
+      mine.clear.endDataClear(false);
+      expect(await storedLink()).toBeUndefined();
+
+      await mine.save();
+      expect(await storedLink()).toEqual(link(1));
+    });
   });
 
   describe('writes nothing', () => {

@@ -3,9 +3,11 @@ import { act, renderHook } from '@testing-library/react';
 import { createDefaultLayout } from '@/core/constants';
 import {
   createLayoutEntry,
+  holdShare,
   loadLayoutAsync,
   loadLibraryAsync,
   saveLayoutWithMetadata,
+  saveLibraryOverStored,
 } from '@/core/storage';
 import * as indexedDb from '@/core/storage/backends/indexedDB';
 import { saveOpenLayout } from '@/core/store';
@@ -14,7 +16,7 @@ import { useLibraryStore } from '@/core/store/library';
 import { useToastStore } from '@/core/store/toast';
 import { getEnglishText } from '@/i18n';
 import { gridUnits, layoutId as toLayoutId } from '@/core/types';
-import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
+import type { CloudShareInfo, Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
 import { expectErr, expectOk, resetAllStores } from '@/test/testUtils';
 import { useLayoutFolders } from '@/shared/hooks/useLayoutFolders';
@@ -135,6 +137,28 @@ describe('useLayoutFolders, when another tab stored something that this tab has 
     expect(shown?.modifiedAt).toBeGreaterThan(before);
     expect(stored?.modifiedAt).toBe(shown?.modifiedAt);
     expect(stored?.folderId).toBe('study');
+  });
+
+  it('loses no share link that comes while it writes a folder', async () => {
+    const link: CloudShareInfo = { id: open, deleteToken: 't', permission: 'view', sharedAt: 1 };
+    const update = indexedDb.updateLibraryIndex;
+    vi.spyOn(indexedDb, 'updateLibraryIndex').mockImplementationOnce(async (next) => {
+      const written = await update(next);
+      useLibraryStore.getState().setCloudShare(open, link);
+      holdShare(open, link, undefined);
+      expectOk(await saveLibraryOverStored(useLibraryStore.getState().library));
+      return written;
+    });
+    const { result } = renderHook(() => useLayoutFolders());
+
+    await act(async () => {
+      await result.current.renameFolder('study', 'Office');
+    });
+    layoutCommands.setName('Edited here');
+    expectOk(await saveOpenLayout());
+
+    const stored = (await loadLibraryAsync())?.entries.find((entry) => entry.id === open);
+    expect(stored).toMatchObject({ name: 'Edited here', cloudShare: link });
   });
 
   /** What the app does when the connection is lost after the commit. */

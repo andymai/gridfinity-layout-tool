@@ -14,6 +14,7 @@ import * as validation from '@/shared/utils/validation';
 vi.mock('@/core/storage', () => ({
   loadLayoutAsync: vi.fn(),
   loadLibraryAsync: vi.fn(),
+  withHeldShares: (library: unknown) => library,
 }));
 
 vi.mock('@/shared/utils/validation', () => ({

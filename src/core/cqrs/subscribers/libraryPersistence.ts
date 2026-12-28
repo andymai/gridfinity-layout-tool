@@ -14,15 +14,17 @@
 import type { UnsubscribeFn } from '../types';
 import type { EventBus } from '../bus/eventBus';
 import { useLibraryStore } from '@/core/store/library';
-import { saveLibraryOverStored } from '@/core/storage';
+import { holdShare, saveLibraryOverStored } from '@/core/storage';
 import { isErr } from '@/core/result';
-import type { CloudShareInfo, LayoutId } from '@/core/types';
+import type { CloudShareInfo, LayoutId, LayoutLibrary } from '@/core/types';
 
-function persistShare(id: LayoutId, cloudShare: CloudShareInfo | undefined): void {
-  void saveLibraryOverStored(useLibraryStore.getState().library, (current) => ({
-    ...current,
-    entries: current.entries.map((entry) => (entry.id === id ? { ...entry, cloudShare } : entry)),
-  })).then((result) => {
+function persistShare(id: LayoutId, before: LayoutLibrary, cloudShare?: CloudShareInfo): void {
+  const { library } = useLibraryStore.getState();
+  const linkIn = ({ entries }: LayoutLibrary) => entries.find((entry) => entry.id === id);
+  // The answer to a share can come after a delete of the layout.
+  if (!linkIn(library)) return;
+  holdShare(id, cloudShare, linkIn(before)?.cloudShare);
+  void saveLibraryOverStored(library).then((result) => {
     if (isErr(result)) {
       console.warn('[library] Background save failed:', result.error.code, result.error.message);
     }
@@ -35,15 +37,22 @@ function persistShare(id: LayoutId, cloudShare: CloudShareInfo | undefined): voi
  */
 export function connectLibraryPersistence(bus: EventBus): UnsubscribeFn {
   const unsubscribers: UnsubscribeFn[] = [];
+  // A command changes the store in one step and then publishes its event.
+  let before = useLibraryStore.getState().library;
+  unsubscribers.push(
+    useLibraryStore.subscribe((_state, previous) => {
+      before = previous.library;
+    })
+  );
 
   unsubscribers.push(
     bus.subscribe('library.cloudShareUpdated', ({ payload }) =>
-      persistShare(payload.layoutId, payload.shareInfo)
+      persistShare(payload.layoutId, before, payload.shareInfo)
     )
   );
   unsubscribers.push(
     bus.subscribe('library.cloudShareCleared', ({ payload }) =>
-      persistShare(payload.layoutId, undefined)
+      persistShare(payload.layoutId, before)
     )
   );
 

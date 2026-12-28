@@ -24,6 +24,7 @@ import {
   loadLayoutAsync,
   loadLibraryAsync,
   loadSnapshots,
+  withHeldShares,
 } from '@/core/storage';
 import { isRealLayoutId } from '@/core/constants';
 import { err, isOk, OK, storageNotFound, storageUnavailable } from '@/core/result';
@@ -62,9 +63,10 @@ function sameLayout(a: Layout, b: Layout): boolean {
  * this tab can have saved itself.
  */
 function takeLibrary(
-  stored: LayoutLibrary,
+  read: LayoutLibrary,
   { keep, mine }: { keep?: LayoutEntry; mine?: LayoutId } = {}
 ): void {
+  const stored = withHeldShares(read);
   const { library } = useLibraryStore.getState();
   let entries = stored.entries;
   if (keep) {
