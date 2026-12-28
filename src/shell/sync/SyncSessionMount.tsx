@@ -3,6 +3,7 @@ import { restartApp } from '@/core/storage/dataCleared';
 import { cancelClaims, runClaim, type AccountMismatchChoice } from '@/core/sync/claim';
 import { start, stop } from '@/core/sync/engine';
 import { endPulls } from '@/core/sync/poller';
+import { queueProvisionalDeletes, settleProvisionalDeletes } from '@/core/sync/provisionalDeletes';
 import { useSessionLifecycle, useSessionStore } from '@/core/sync/session/useSession';
 import { useDebouncedPush } from '@/core/sync/triggers/useDebouncedPush';
 import { useVisibilityFlush } from '@/core/sync/triggers/useVisibilityFlush';
@@ -53,7 +54,11 @@ export function SyncSessionMount() {
   );
 
   useEffect(() => {
-    if (status !== 'authenticated') return;
+    if (status === 'unknown') return queueProvisionalDeletes(syncAdapters);
+    if (status === 'anonymous') {
+      void settleProvisionalDeletes(null);
+      return;
+    }
 
     // Read user via getState() so this effect doesn't depend on the
     // user reference — Zustand may emit a new user object while

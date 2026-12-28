@@ -53,6 +53,7 @@ export interface OutboxEntry {
    * has none, and goes to whoever is signed in.
    */
   userId?: string;
+  isProvisional?: true;
 }
 
 const BASE_DELAY_MS = 1_000;
@@ -149,6 +150,43 @@ export async function enqueueUnlessNewer(input: EnqueueInput, listedAt: number):
       queued.modifiedAt > input.modifiedAt ||
       (queued.op === 'delete' && queued.modifiedAt === input.modifiedAt));
   if (!isNewer) await tx.store.put(newEntry(input, Date.now(), userId));
+  await tx.done;
+}
+
+export interface ProvisionalChange {
+  readonly input: EnqueueInput;
+  readonly userId: string;
+}
+
+export async function noteProvisional(changes: readonly ProvisionalChange[]): Promise<void> {
+  const db = await outboxDb.get();
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  for (const { input, userId } of changes) {
+    const key = entryKey(input.kind, input.id);
+    const queued = (await tx.store.get(key)) as OutboxEntry | undefined;
+    const waiting = queued?.op === 'delete' && isOfAccount(queued, userId) ? queued : null;
+    if (input.op === 'delete') {
+      const isConfirmed = waiting !== null && waiting.isProvisional !== true;
+      await tx.store.put({
+        ...newEntry(input, Date.now(), userId),
+        ...(!isConfirmed && { isProvisional: true }),
+      });
+    } else if (waiting !== null) {
+      await tx.store.delete(key);
+    }
+  }
+  await tx.done;
+}
+
+export async function settleProvisional(userId: string | null): Promise<void> {
+  const db = await outboxDb.get();
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  for (const entry of (await tx.store.getAll()) as OutboxEntry[]) {
+    const { isProvisional, ...confirmed } = entry;
+    if (isProvisional !== true) continue;
+    if (entry.userId === userId) await tx.store.put(confirmed);
+    else await tx.store.delete(entry.key);
+  }
   await tx.done;
 }
 

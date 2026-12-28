@@ -10,6 +10,7 @@ vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
 
 import { _resetAppDataCleared, restartApp } from '@/core/storage/dataCleared';
 import type * as DataCleared from '@/core/storage/dataCleared';
+import { useLibraryStore } from '@/core/store';
 import { setStoredLibrary } from '@/core/store/library';
 import { cancelClaims } from '@/core/sync/claimRuns';
 import { flushNow, stop } from '@/core/sync/engine';
@@ -26,7 +27,7 @@ import { deleteDesign, saveDesign } from '@/features/bin-designer/storage/Design
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { uploadMeshFiles } from '@/shared/generation/meshCloud';
 import { syncAdapters } from '@/shared/sync/syncAdapters';
-import { createTestLibrary, expectOk, resetAllStores } from '@/test/testUtils';
+import { createTestLayout, createTestLibrary, expectOk, resetAllStores } from '@/test/testUtils';
 import { SyncSessionMount } from './SyncSessionMount';
 
 type Kind = 'designs' | 'layouts';
@@ -44,6 +45,7 @@ const BOX = {
 let accounts: Record<'ann' | 'ben', Account>;
 /** Whom the cookie names. */
 let cookie: 'ann' | 'ben';
+let session: 'open' | 'ended' | 'offline';
 /** What the server got, as `ann DELETE designs/design_tray`. */
 let received: string[];
 /** Holds a request, or answers it in place of the account. */
@@ -57,7 +59,9 @@ const waiting = async (): Promise<string[]> =>
 
 async function serve(url: string, init: RequestInit = {}): Promise<Response> {
   const user = cookie;
+  if (session === 'offline') throw new TypeError('Failed to fetch');
   if (url === '/api/auth/me') {
+    if (session === 'ended') return Response.json({ authenticated: false, user: null });
     const who = { userId: user, provider: 'google', email: `${user}@example.com`, signedInAt: 1 };
     return Response.json({ authenticated: true, user: who });
   }
@@ -83,12 +87,13 @@ async function serve(url: string, init: RequestInit = {}): Promise<Response> {
   if (method === 'DELETE') items?.delete(id);
   if (method === 'PUT') items?.set(id, JSON.parse(init.body as string).modifiedAt as number);
   if (method !== 'GET') return new Response(null, { status: 204 });
-  const envelope = {
-    design: { name: 'Tray', params: DEFAULT_BIN_PARAMS },
-    modifiedAt: items?.get(id),
-    schemaVersion: 1,
-  };
-  return kind === 'designs' ? Response.json({ envelope }) : new Response(null, { status: 404 });
+  const modifiedAt = items?.get(id);
+  if (modifiedAt === undefined) return new Response(null, { status: 404 });
+  const payload =
+    kind === 'designs'
+      ? { design: { name: 'Tray', params: DEFAULT_BIN_PARAMS } }
+      : { layout: createTestLayout() };
+  return Response.json({ envelope: { ...payload, modifiedAt, schemaVersion: 1 } });
 }
 
 /** Holds what `path` asks for until the function that it gives is called. */
@@ -139,6 +144,7 @@ beforeEach(async () => {
     ben: { designs: new Map(), layouts: new Map() },
   };
   received = [];
+  session = 'open';
   onRequest = () => undefined;
   vi.stubGlobal('fetch', serve);
   vi.mocked(restartApp).mockClear();
@@ -473,6 +479,109 @@ describe('a delete after the session ended', () => {
 
     localStorage.setItem(LAST_USER, 'ann');
     expect(await waiting()).toEqual([]);
+  });
+});
+
+describe('a delete before the app knows who is signed in', () => {
+  const library = createTestLibrary();
+  const [{ id: STUDY, modifiedAt }] = library.entries;
+  const both = [`delete designs/${TRAY}`, `delete layouts/${STUDY}`];
+  const layoutsHere = (): string[] =>
+    useLibraryStore.getState().library.entries.map((entry) => entry.id);
+
+  beforeEach(() => {
+    resetAllStores();
+    clearLastSignedInUserId();
+    localStorage.setItem(LAST_USER, 'ann');
+    setStoredLibrary(library);
+    for (const { layouts } of Object.values(accounts)) layouts.set(STUDY, modifiedAt);
+  });
+
+  async function deleteBothOffline(): Promise<void> {
+    session = 'offline';
+    openPage('ann');
+    setStoredLibrary({ ...library, entries: [] });
+    expectOk(await deleteDesign(TRAY));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(useSessionStore.getState().status).toBe('unknown');
+  }
+  async function goOnline(as: 'open' | 'ended', user: 'ann' | 'ben' = 'ann'): Promise<void> {
+    session = as;
+    await signInHere(user);
+  }
+
+  it('goes to the account once, and the item does not come back', async () => {
+    await deleteBothOffline();
+    await goOnline('open');
+    await synced();
+    await pullNow(syncAdapters);
+
+    expect(deletes().sort()).toEqual([`ann DELETE designs/${TRAY}`, `ann DELETE layouts/${STUDY}`]);
+    expect(layoutsHere()).toEqual([]);
+    expect(await syncAdapters.designs.get(TRAY)).toBeNull();
+  });
+
+  it('goes to the account on the next page, when this one closes first', async () => {
+    await deleteBothOffline();
+    closePage();
+    session = 'open';
+    openPage('ann');
+    await synced();
+
+    expect(deletes()).toHaveLength(2);
+    expect(layoutsHere()).toEqual([]);
+  });
+
+  it('goes to no other account, and does not wait for the first one', async () => {
+    await deleteBothOffline();
+    expectOk(await saveDesign(BOX));
+    await goOnline('open', 'ben');
+    await choose(ADD);
+    await synced();
+    expect(deletes()).toEqual([]);
+
+    await signInHere('ann');
+    await choose(ADD);
+    await synced();
+    expect(deletes()).toEqual([]);
+  });
+
+  it('does not wait when nobody is signed in', async () => {
+    await deleteBothOffline();
+    expect((await waiting()).sort()).toEqual(both);
+    await goOnline('ended');
+
+    await vi.waitFor(async () => expect(await waiting()).toEqual([]));
+  });
+
+  it('does not wait on a device that no account has used', async () => {
+    clearLastSignedInUserId();
+    await deleteBothOffline();
+    expect(await waiting()).toEqual([]);
+  });
+
+  it('is not sent when the item came back before the answer', async () => {
+    await deleteBothOffline();
+    expect(await waiting()).toHaveLength(2);
+    useLibraryStore.getState().setLibrary(library);
+    expectOk(await saveDesign({ ...BOX, id: TRAY }));
+    await goOnline('open');
+    await synced();
+
+    expect(deletes()).toEqual([]);
+    expect(has('ann', 'layouts', STUDY)).toBe(true);
+    expect(has('ann')).toBe(true);
+  });
+
+  it('stays for the account when its session ends right after the answer', async () => {
+    await deleteBothOffline();
+    session = 'open';
+    await signInHere('ann', async () => new Response(null, { status: 401 }));
+    await vi.waitFor(() => expect(useSessionStore.getState().status).toBe('anonymous'));
+    await cancelClaims();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect((await waiting()).sort()).toEqual(both);
   });
 });
 

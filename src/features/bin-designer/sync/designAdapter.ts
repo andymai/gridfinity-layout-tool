@@ -293,6 +293,18 @@ async function inlineDesign(
   return toItem(inline.value);
 }
 
+function forwardDesignerEvents(listener: AdapterChangeListener): () => void {
+  return subscribeDesignerEvents((event) => {
+    missingMeshPushes.clear(event.id);
+    if (suppressed.has(event.id)) return;
+    const change: AdapterChange =
+      event.type === 'put'
+        ? { kind: 'put', id: event.id, modifiedAt: toMs(event.updatedAt) }
+        : { kind: 'delete', id: event.id, modifiedAt: toMs(event.deletedAt) };
+    listener(change);
+  });
+}
+
 export const designAdapter: DesignAdapter = {
   async list(): Promise<SyncableItem<DesignSyncPayload>[]> {
     const result = await listDesigns();
@@ -443,15 +455,7 @@ export const designAdapter: DesignAdapter = {
     void referencedMeshHashes()
       .then((hashes) => fetchMeshFiles([...hashes], session))
       .catch(() => undefined);
-    const stopEvents = subscribeDesignerEvents((event) => {
-      missingMeshPushes.clear(event.id);
-      if (suppressed.has(event.id)) return;
-      const change: AdapterChange =
-        event.type === 'put'
-          ? { kind: 'put', id: event.id, modifiedAt: toMs(event.updatedAt) }
-          : { kind: 'delete', id: event.id, modifiedAt: toMs(event.deletedAt) };
-      listener(change);
-    });
+    const stopEvents = forwardDesignerEvents(listener);
     const stopArrivals = missingMeshPushes.subscribe(listener, async (id) => {
       const current = await loadDesign(designId(id));
       return isOk(current) ? toMs(current.value.updatedAt) : null;
@@ -462,4 +466,6 @@ export const designAdapter: DesignAdapter = {
       endMeshCloudSession();
     };
   },
+
+  subscribeSignedOut: forwardDesignerEvents,
 };
