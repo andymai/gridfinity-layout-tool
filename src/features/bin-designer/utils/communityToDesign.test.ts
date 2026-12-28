@@ -23,6 +23,7 @@ vi.mock('@/core/store', () => ({
 }));
 
 import { communityToDesign, lineageFromParent } from './communityToDesign';
+import { migrateParams } from '../constants/paramMigration';
 import { fetchSharedMeshFiles } from '@/shared/generation/meshCloud';
 import type * as MeshCloud from '@/shared/generation/meshCloud';
 
@@ -105,12 +106,27 @@ describe('communityToDesign', () => {
     expect(isOk(result)).toBe(true);
     const arg = saveDesign.mock.calls[0][0] as Record<string, unknown>;
     expect(arg.id).toBeUndefined();
-    expect(arg.params).toEqual(params);
+    expect(arg.params).toEqual(migrateParams(params));
     expect(arg.thumbnail).toBeNull();
     expect(arg.lineage).toEqual(lineageFromParent(design));
     expect('publishedId' in arg).toBe(false);
     expect(setActiveDesignId).toHaveBeenCalledWith('design_new');
     expect(loadDesign).toHaveBeenCalledWith(saved);
+  });
+
+  it('saves a part with a setting missing as a complete part', async () => {
+    saveDesign.mockResolvedValue({ ok: true, value: { id: 'design_new' } });
+    const label = { textStyle: { offset: { x: 2 } } } as never;
+    await communityToDesign(communityDesign({ params: { ...params, label } }));
+    const saved = saveDesign.mock.calls[0][0] as { params: BinParams };
+    expect(saved.params.label.textStyle?.offset).toEqual({ x: 2, y: 0 });
+  });
+
+  it('saves nothing when a setting has the wrong type', async () => {
+    const design = communityDesign({ params: { ...params, label: { edges: 'x' } as never } });
+    expect(isOk(await communityToDesign(design))).toBe(false);
+    expect(saveDesign).not.toHaveBeenCalled();
+    expect(loadDesign).not.toHaveBeenCalled();
   });
 
   it('fetches the mesh files the design names, keeping only well-formed URLs', async () => {

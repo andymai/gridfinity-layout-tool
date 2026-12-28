@@ -11,7 +11,7 @@
  * 3. If no URL param and no currentDesignId, initialize:
  *    - Try to load previously active design from storage
  *    - If it can never open, create a new "Untitled Bin" design
- *    - If storage fails, keep the active design ID and report `restoreFailed`;
+ *    - If storage fails, or the check refuses a setting, keep the active design ID and report `restoreFailed`;
  *      the editor keeps an unsaved bin with no currentDesignId
  * 4. Set currentDesignId so auto-save works immediately
  *
@@ -32,6 +32,7 @@ import { useDesignerStore } from '../store';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { registerDesign } from '../store/customBinRegistry';
 import { isBinDesign } from '../utils/designKind';
+import { toStorable } from '../utils/storableParams';
 import { designerStartupEnded, designerStartupReset } from '../utils/designerStartup';
 import type { SavedDesign } from '../types';
 
@@ -41,6 +42,16 @@ import type { SavedDesign } from '../types';
 function hasCreateFromBinParams(): boolean {
   const urlParams = new URLSearchParams(window.location.search);
   return urlParams.get('createFrom') === 'bin';
+}
+
+/**
+ * The design that opens at the start, with each part complete. Null for one that the
+ * check refuses: it opens only when the person asks for it, with Retry or from the library.
+ */
+function asRemembered(design: SavedDesign): SavedDesign | null {
+  if (!isBinDesign(design)) return design;
+  const stored = toStorable(design.params);
+  return stored && { ...design, params: stored.params };
 }
 
 export interface DesignerInit {
@@ -150,11 +161,12 @@ export function useDesignerInit(): DesignerInit {
       if (!hasInitialized.current) {
         // First load - try to restore previous session or create new
         const result = await initializeDesigner();
-        if (isOk(result)) {
+        const remembered = isOk(result) ? asRemembered(result.value) : null;
+        if (remembered) {
           // A design that opened during a slow load, such as one from a link, stays,
           // and stays the remembered one: the load can have named another.
           const opened = useDesignerStore.getState().currentDesignId;
-          if (opened === null) openDesign(result.value);
+          if (opened === null) openDesign(remembered);
           else setActiveDesignId(designId(opened));
         } else if (getActiveDesignId() !== null) {
           // initializeDesigner clears the ID only when the design can never

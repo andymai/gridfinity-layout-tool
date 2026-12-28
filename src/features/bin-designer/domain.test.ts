@@ -6,7 +6,13 @@ import { TOOL_FAMILY_IDS, TOOL_UNITS } from '@/shared/types/toolSet';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { isErr } from '@/core/result';
 import { expectOk } from '@/test/testUtils';
-import { TOOL_SET_PART_NAMES, addToolSet, estimateStandardBin, prepareBinDesign } from './domain';
+import {
+  TOOL_SET_PART_NAMES,
+  addToolSet,
+  estimateStandardBin,
+  loadBinDesign,
+  prepareBinDesign,
+} from './domain';
 import { estimatePrint } from './utils/printEstimates';
 
 describe('estimateStandardBin', () => {
@@ -14,6 +20,21 @@ describe('estimateStandardBin', () => {
     expect(estimateStandardBin({ width: 3, depth: 2, height: 6 })).toEqual(
       estimatePrint({ ...DEFAULT_BIN_PARAMS, width: 3, depth: 2, height: 6 })
     );
+  });
+});
+
+describe('loadBinDesign', () => {
+  it('reads settings as the designer reads a design file', () => {
+    const taper = { profile: 'chamfer', bandHeight: 10, left: 6 };
+    const read = loadBinDesign({ ...DEFAULT_BIN_PARAMS, overhang: { left: 1, taper } });
+    expect(read).toMatchObject({
+      overhang: { left: 1, right: 0, taper: { ...taper, right: 0, front: 0, back: 0 } },
+    });
+  });
+
+  it('refuses a setting of the wrong type', () => {
+    const label = { ...DEFAULT_BIN_PARAMS.label, edges: 'x' };
+    expect(loadBinDesign({ ...DEFAULT_BIN_PARAMS, label })).toBeNull();
   });
 });
 
