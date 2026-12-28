@@ -3,7 +3,7 @@ import type { Result } from '@/core/result';
 import { WALL_TAPER_PROFILES } from '@/core/types';
 import { EMPTY_WALL_TAPER } from '@/shared/utils/overhang';
 import { sameJson } from '@/shared/utils/stableJson';
-import { valueAt, withValueAt } from './settingsPatch';
+import { valueAt, withValueAt } from '@/agent/changes/settingsPatch';
 
 type Settings = Record<string, unknown>;
 type Change = { readonly path: string; readonly value?: unknown };
