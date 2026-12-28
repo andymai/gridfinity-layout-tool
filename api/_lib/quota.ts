@@ -1,5 +1,5 @@
 import type { Redis } from 'ioredis';
-import { getIndex, type SyncItemKind } from './userIndex.js';
+import { getIndex, type IndexEntry, type SyncItemKind } from './userIndex.js';
 
 /**
  * Per-kind caps. Tombstones are excluded from both axes — deleting an
@@ -69,10 +69,11 @@ export async function checkQuota(
   redis: Redis,
   userId: string,
   kind: SyncItemKind,
-  intent: QuotaIntent
+  intent: QuotaIntent,
+  counted?: Record<string, IndexEntry>
 ): Promise<QuotaCheck> {
   const caps = QUOTA[kind];
-  const index = await getIndex(redis, userId, kind);
+  const index = counted ?? (await getIndex(redis, userId, kind));
 
   // Live (non-tombstoned) view.
   let liveCount = 0;

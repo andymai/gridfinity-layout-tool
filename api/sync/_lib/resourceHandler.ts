@@ -33,6 +33,7 @@ import { deleteBlob, getTaggedJson, holdsJson, putJson } from '../../_lib/blobSt
 import { syncItemBlobPath, type SyncItemKind } from '../../_lib/redisKeys.js';
 import { getEntry, tombstone, upsertEntry, type IndexEntry } from '../../_lib/userIndex.js';
 import { checkQuota } from '../../_lib/quota.js';
+import { checkVersionQuota, deletedDesignOf } from '../../_lib/designVersionIndex.js';
 import { compareForTiebreaker } from '../../_lib/lwwTiebreaker.js';
 import { unheldMeshes } from '../../_lib/meshIndex.js';
 import { recordSyncCommit, withRequestMetrics } from '../../_lib/serverEvents.js';
@@ -89,6 +90,7 @@ export type BuildPutResult<TEnvelope> =
       tiebreakerCandidate: unknown;
       /** Mesh files the payload names by hash, each of which the account must hold. */
       meshHashes?: readonly string[];
+      designId?: string;
     }
   | {
       ok: false;
@@ -124,6 +126,7 @@ export interface SyncResourceConfig<TEnvelope extends SyncEnvelope> {
   storedComparable: (stored: TEnvelope) => unknown;
   /** A kill switch: while it returns false every method answers 503. */
   enabled?: () => boolean;
+  afterDelete?: (redis: RedisClient, userId: string) => Promise<void>;
 }
 
 export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
@@ -181,6 +184,15 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     }
     if (entry.deletedAt !== undefined) {
       sendJson(res, 410, { error: 'Deleted', code: ErrorCode.NOT_FOUND, indexEntry: entry });
+      return;
+    }
+    const deletedDesign = await deletedDesignOf(redis, userId, entry);
+    if (deletedDesign) {
+      sendJson(res, 410, {
+        error: 'Deleted',
+        code: ErrorCode.NOT_FOUND,
+        indexEntry: deletedDesign,
+      });
       return;
     }
     const envelope = await readForReply(res, userId, id);
@@ -325,11 +337,12 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
 
     // Quota: replacing if the existing entry is live (tombstones don't count).
     const replacingId = existing && existing.deletedAt === undefined ? id : undefined;
-    const quota = await checkQuota(redis, userId, config.kind, {
-      op: 'put',
-      sizeBytes,
-      replacingId,
-    });
+    const { designId } = built;
+    const intent = { op: 'put', sizeBytes, replacingId } as const;
+    const quota =
+      designId === undefined
+        ? await checkQuota(redis, userId, config.kind, intent)
+        : await checkVersionQuota(redis, userId, designId, intent);
     if (!quota.ok) {
       sendError(
         res,
@@ -342,7 +355,11 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
 
     await putJson(blobPath(userId, id), envelope, { allowOverwrite: true });
 
-    const newEntry: IndexEntry = { modifiedAt, sizeBytes };
+    const newEntry: IndexEntry = {
+      modifiedAt,
+      sizeBytes,
+      ...(designId === undefined ? {} : { designId }),
+    };
     await upsertEntry(redis, userId, config.kind, id, newEntry);
     if (await takenBack(req, res, redis, userId, id)) return;
     recordSyncCommit(config.kind, 'put');
@@ -379,6 +396,7 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     // The deletion must still sort after the version it deletes.
     await tombstone(redis, userId, config.kind, id, Math.max(Date.now(), existing.modifiedAt + 1));
     if (await takenBack(req, res, redis, userId, id)) return;
+    await config.afterDelete?.(redis, userId);
     recordSyncCommit(config.kind, 'delete');
     res.status(204).end();
   }

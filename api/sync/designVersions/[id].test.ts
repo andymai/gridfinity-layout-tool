@@ -7,7 +7,10 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { userMeshesKey } from '../../_lib/redisKeys';
+import type { Redis } from 'ioredis';
+import { syncItemBlobPath, userIndexKey, userMeshesKey } from '../../_lib/redisKeys';
+import { getQuotaCaps } from '../../_lib/quota';
+import { tombstone } from '../../_lib/userIndex';
 import { MESH_MISSING_STATUS } from '../_lib/resourceHandler';
 import { createSyncRedis } from '../../_lib/testing/syncRedis.js';
 
@@ -43,6 +46,7 @@ vi.mock('../../_lib/blobStore', () => ({
     const value = blobStore.get(path);
     return value === undefined ? null : { value, tagMatches: true, uploadedAt: Date.now() };
   }),
+  getJson: vi.fn(async (path: string) => blobStore.get(path) ?? null),
   holdsJson: vi.fn(async () => false),
   deleteBlob: vi.fn(async (path: string) => {
     blobStore.delete(path);
@@ -283,6 +287,32 @@ describe('PUT', () => {
   });
 });
 
+describe('PUT: the limit on the number of versions', () => {
+  async function putInFullAccount(ownerId: string): Promise<number> {
+    const index = userIndexKey('user-1', 'designVersions');
+    for (let at = 0; at < getQuotaCaps('designVersions').maxCount; at++) {
+      await mockRedis.hset(index, `v${at}`, JSON.stringify({ modifiedAt: 1, sizeBytes: 1 }));
+      blobStore.set(syncItemBlobPath('user-1', 'designVersions', `v${at}`), {
+        designVersion: { designId: ownerId },
+      });
+    }
+    const design = JSON.stringify({ modifiedAt: 1, sizeBytes: 1 });
+    await mockRedis.hset(userIndexKey('user-1', 'designs'), DESIGN_ID, design);
+    const { default: handler } = await import('./[id]');
+    const res = makeRes();
+    await handler(makeReq({ method: 'PUT', body: validBody() }), res as unknown as VercelResponse);
+    return res._status;
+  }
+
+  it('leaves out versions that were in the account without their design', async () => {
+    expect(await putInFullAccount('design_1700000000000_gone')).toBe(200);
+  });
+
+  it('counts the versions of a design in the account', async () => {
+    expect(await putInFullAccount(DESIGN_ID)).toBe(413);
+  });
+});
+
 describe('PUT: mesh refs', () => {
   const HELD = 'a'.repeat(64);
   const UNHELD = 'b'.repeat(64);
@@ -444,6 +474,21 @@ describe('GET and DELETE', () => {
     await handler(makeReq({ method: 'GET' }), res as unknown as VercelResponse);
 
     expect(res._status).toBe(404);
+  });
+
+  it('answers for a version of a deleted design as for a deleted version', async () => {
+    const { default: handler } = await import('./[id]');
+    await handler(
+      makeReq({ method: 'PUT', body: validBody() }),
+      makeRes() as unknown as VercelResponse
+    );
+    await tombstone(mockRedis as unknown as Redis, 'user-1', 'designs', DESIGN_ID, 5000);
+
+    const res = makeRes();
+    await handler(makeReq({ method: 'GET' }), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(410);
+    expect(res._body).toMatchObject({ indexEntry: { deletedAt: 5000 } });
   });
 
   it('tombstones a deleted version so a stale write cannot resurrect it', async () => {

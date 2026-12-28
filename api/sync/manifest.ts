@@ -3,6 +3,7 @@ import { serverError } from '../_lib/shared.js';
 import { logger } from '../_lib/logger.js';
 import { SYNC_ITEM_KINDS, type SyncItemKind } from '../_lib/redisKeys.js';
 import { getIndexes, getIndexUpdatedAt } from '../_lib/userIndex.js';
+import { versionsWithDesign } from '../_lib/designVersionIndex.js';
 import { cutoutLibrarySyncEnabled } from '../_lib/cutoutLibraryValidation.js';
 import { settingsSyncEnabled } from '../_lib/settingsSyncValidation.js';
 import { requireSyncContext } from './_lib/requireSyncContext.js';
@@ -46,7 +47,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     const served = SYNC_ITEM_KINDS.filter((kind) => !isGated(kind) || GATES[kind]());
     const indexes = await getIndexes(redis, session.userId, served);
 
-    res.status(200).json({ ...indexes, indexUpdatedAt });
+    const designVersions = versionsWithDesign(indexes.designVersions, indexes.designs);
+    res.status(200).json({ ...indexes, designVersions, indexUpdatedAt });
   } catch (error) {
     logger.error('sync/manifest failed', {
       userId: session.userId,

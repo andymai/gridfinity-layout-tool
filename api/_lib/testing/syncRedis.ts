@@ -35,6 +35,26 @@ export function createSyncRedis() {
     return 1;
   };
 
+  const writeIfSame = (index: string, updatedAt: string, args: readonly string[]): number => {
+    const [id, modifiedAt, deletedAt, entry, now] = args;
+    const raw = hget(index, id);
+    if ((raw === null) !== (modifiedAt === '')) return 0;
+    if (raw !== null) {
+      try {
+        const stored = JSON.parse(raw) as { modifiedAt: number; deletedAt?: number };
+        if (stored.modifiedAt !== Number(modifiedAt)) return 0;
+        if ((stored.deletedAt ?? -1) !== Number(deletedAt)) return 0;
+      } catch {
+        return 0;
+      }
+    }
+    hset(index, id, entry);
+    return runScript(updatedAt, [now]);
+  };
+
+  const releaseLock = (key: string, token: string): number =>
+    store.get(key) === token && store.delete(key) ? 1 : 0;
+
   const pipeline = () => {
     const queue: Queued[] = [];
     const pipe = {
@@ -81,6 +101,11 @@ export function createSyncRedis() {
     }),
     del: vi.fn((key: string) => Promise.resolve(store.delete(key) || hashes.delete(key) ? 1 : 0)),
     exists: vi.fn((key: string) => Promise.resolve(store.has(key) || hashes.has(key) ? 1 : 0)),
+    eval: vi.fn((_script: string, keys: number, ...rest: string[]) =>
+      Promise.resolve(
+        keys === 2 ? writeIfSame(rest[0], rest[1], rest.slice(2)) : releaseLock(rest[0], rest[1])
+      )
+    ),
     pipeline: vi.fn(pipeline),
   };
 }

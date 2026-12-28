@@ -337,6 +337,10 @@ export function userTombstoneSweepKey(userId: string, kind: SyncItemKind): strin
   return `users:${userId}:tombstoneSweep:${kind}`;
 }
 
+export function userVersionsSettlingKey(userId: string): string {
+  return `users:${userId}:versionsSettling`;
+}
+
 /** No longer written. Older accounts still hold it, with no expiry. */
 export function legacyTombstoneSweptAtKey(userId: string): string {
   return `users:${userId}:tombstoneSweptAt`;

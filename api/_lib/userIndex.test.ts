@@ -132,6 +132,25 @@ describe('userIndex', () => {
       expect(await getEntry(mockRedis, 'u1', 'folders', 'old-deleted')).toBeNull();
     });
 
+    it('keeps the tombstone of a design while a stored version names it', async () => {
+      const stale = Date.now() - TOMBSTONE_RETENTION_MS - 1_000;
+      await tombstone(mockRedis, 'u1', 'designs', 'named', stale);
+      await tombstone(mockRedis, 'u1', 'designs', 'unnamed', stale);
+      const version = { modifiedAt: 1, sizeBytes: 1, designId: 'named' };
+      await upsertEntry(mockRedis, 'u1', 'designVersions', 'v1', version);
+      const entry = { modifiedAt: Date.now(), sizeBytes: 200 };
+
+      forceSweepEligible();
+      await upsertEntry(mockRedis, 'u1', 'designs', 'trigger', entry);
+      expect(await getEntry(mockRedis, 'u1', 'designs', 'named')).not.toBeNull();
+      expect(await getEntry(mockRedis, 'u1', 'designs', 'unnamed')).toBeNull();
+
+      await tombstone(mockRedis, 'u1', 'designVersions', 'v1', Date.now());
+      forceSweepEligible();
+      await upsertEntry(mockRedis, 'u1', 'designs', 'trigger', entry);
+      expect(await getEntry(mockRedis, 'u1', 'designs', 'named')).toBeNull();
+    });
+
     it('does not remove non-tombstone (live) entries even if they are very old', async () => {
       const ancient = Date.now() - TOMBSTONE_RETENTION_MS * 10;
       await upsertEntry(mockRedis, 'u1', 'layouts', 'ancient-live', {

@@ -6,7 +6,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { userIndexKey, userMeshesKey } from '../../_lib/redisKeys';
+import { userIndexKey, userMeshesKey, userTombstoneSweepKey } from '../../_lib/redisKeys';
 import { MESH_MISSING_STATUS } from '../_lib/resourceHandler';
 import { logger } from '../../_lib/logger';
 import { createSyncRedis } from '../../_lib/testing/syncRedis.js';
@@ -43,6 +43,7 @@ vi.mock('../../_lib/blobStore', () => ({
     const value = blobStore.get(path);
     return value === undefined ? null : { value, tagMatches: true, uploadedAt: Date.now() };
   }),
+  getJson: vi.fn(async (path: string) => blobStore.get(path) ?? null),
   holdsJson: vi.fn(async () => false),
   deleteBlob: vi.fn(async (path: string) => {
     blobStore.delete(path);
@@ -115,6 +116,40 @@ beforeEach(() => {
   mockRedis.reset();
   blobStore.clear();
   vi.clearAllMocks();
+});
+
+describe('DELETE with versions from before the index named their design', () => {
+  const DESIGN = 'lszwz1k7v-8j2kqp1';
+  const VERSION = '11111111-2222-3333-4444-555555555555';
+  const versions = userIndexKey('user-1', 'designVersions');
+
+  async function remove(): Promise<number> {
+    const entry = JSON.stringify({ modifiedAt: 1, sizeBytes: 1 });
+    await mockRedis.hset(userIndexKey('user-1', 'designs'), DESIGN, entry);
+    await mockRedis.hset(versions, VERSION, entry);
+    const { default: handler } = await import('./[id]');
+    const res = makeRes();
+    await handler(makeReq({ method: 'DELETE' }), res as unknown as VercelResponse);
+    return res._status;
+  }
+
+  it('names the design, so that its versions go with it', async () => {
+    blobStore.set(`users/user-1/designVersions/${VERSION}.json`, {
+      designVersion: { designId: DESIGN },
+    });
+    expect(await remove()).toBe(204);
+    expect(JSON.parse((await mockRedis.hget(versions, VERSION)) ?? '')).toEqual({
+      modifiedAt: 1,
+      sizeBytes: 1,
+      designId: DESIGN,
+    });
+  });
+
+  it('deletes the design also when the versions cannot be read', async () => {
+    mockRedis.hgetall.mockRejectedValueOnce(new Error('No answer'));
+    await mockRedis.set(userTombstoneSweepKey('user-1', 'designs'), '1');
+    expect(await remove()).toBe(204);
+  });
 });
 
 describe('PUT', () => {

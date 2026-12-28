@@ -4,6 +4,7 @@ import { meshRefHashes } from '../../_lib/designerCutoutValidation.js';
 import { validateAssemblyContent } from '../../_lib/assemblyValidation.js';
 import { validateImportedMeshContent } from '../../_lib/importedMeshValidation.js';
 import { sanitizeString } from '../../_lib/validation.js';
+import { settleAfterDesignDelete } from '../../_lib/designVersionIndex.js';
 import { createSyncResourceHandler, type SyncResourceConfig } from '../_lib/resourceHandler.js';
 
 /**
@@ -447,6 +448,7 @@ export const resource: SyncResourceConfig<DesignEnvelope> = {
     };
   },
   storedComparable: (stored) => stored.design,
+  afterDelete: settleAfterDesignDelete,
 };
 
 export default createSyncResourceHandler(resource);

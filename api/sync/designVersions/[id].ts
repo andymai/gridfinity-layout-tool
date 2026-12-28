@@ -119,6 +119,7 @@ export const resource: SyncResourceConfig<DesignVersionEnvelope> = {
         envelope: { designVersion: stored, modifiedAt, schemaVersion: SCHEMA_VERSION },
         sizeBytes: Buffer.byteLength(JSON.stringify(stored), 'utf8'),
         tiebreakerCandidate: stored,
+        designId,
         meshHashes: mesh.meshHashes,
       };
     }
@@ -148,6 +149,7 @@ export const resource: SyncResourceConfig<DesignVersionEnvelope> = {
         envelope: { designVersion: stored, modifiedAt, schemaVersion: SCHEMA_VERSION },
         sizeBytes: Buffer.byteLength(JSON.stringify(stored), 'utf8'),
         tiebreakerCandidate: stored,
+        designId,
       };
     }
 
@@ -186,6 +188,7 @@ export const resource: SyncResourceConfig<DesignVersionEnvelope> = {
       envelope: { designVersion: stored, modifiedAt, schemaVersion: SCHEMA_VERSION },
       sizeBytes: Buffer.byteLength(JSON.stringify(stored), 'utf8'),
       tiebreakerCandidate: stored,
+      designId,
       meshHashes: meshRefHashes(validation.payload.params.meshAssets),
     };
   },

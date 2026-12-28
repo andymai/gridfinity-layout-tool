@@ -67,6 +67,7 @@ type IndexEntry = {
   modifiedAt: number;
   sizeBytes: number;
   deletedAt?: number; // tombstone marker, permanent
+  designId?: string; // the design of a version
 };
 
 // Adjacent: SET users:{uid}:indexUpdatedAt {ms} on every mutation
@@ -102,6 +103,15 @@ Quota counts differently here, since 100 items would be a few designs' history:
 500 items / 25 MB, with the client capping each design at
 `MAX_VERSIONS_PER_DESIGN`. A `413` surfaces as the usual quota toast; the
 version is saved locally either way.
+
+The index entry of a version names its design (`designId`). While that design is
+deleted, the manifest gives the version as deleted too, and the export and the
+quota leave it out (`api/_lib/designVersionIndex.ts`). The file stays, so an undo
+of the design delete brings the version back. A later design delete, or a version
+that meets the limit, removes the file 31 days after the design went, and names
+the design in entries from before `designId`. A version can arrive before its
+design: the manifest leaves it out until the design is there. Versions without a
+live design have the same limit, counted apart.
 
 ### Cutout library
 

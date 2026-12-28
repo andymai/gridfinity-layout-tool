@@ -10,6 +10,7 @@ import {
   type IndexEntry,
   type SyncItemKind,
 } from '../_lib/userIndex.js';
+import { versionsWithDesign } from '../_lib/designVersionIndex.js';
 import { readCommunityDesignBlob } from '../_lib/communityStore.js';
 import { listHeldMeshes, type HeldMesh } from '../_lib/meshIndex.js';
 import {
@@ -50,6 +51,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     ]);
     const communityIds = [...publishedIds].sort();
 
+    indexes.designVersions = versionsWithDesign(indexes.designVersions, indexes.designs);
     const live = SYNC_ITEM_KINDS.map((kind) => [kind, filterLive(indexes[kind])] as const);
 
     res.setHeader('Content-Type', 'application/zip');

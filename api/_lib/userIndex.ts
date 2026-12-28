@@ -21,6 +21,7 @@ export interface IndexEntry {
   modifiedAt: number;
   sizeBytes: number;
   deletedAt?: number;
+  designId?: string;
 }
 
 /** {@link getIndex} for several kinds. */
@@ -211,7 +212,10 @@ async function findStaleTombstones(
     if (!parsed?.deletedAt) continue;
     if (now - parsed.deletedAt > TOMBSTONE_RETENTION_MS) stale.push([id, encoded]);
   }
-  return stale;
+  if (kind !== 'designs' || stale.length === 0) return stale;
+  const versions = Object.values(await getIndex(redis, userId, 'designVersions'));
+  const named = new Set(versions.map((version) => version.designId));
+  return stale.filter(([id]) => !named.has(id));
 }
 
 /**

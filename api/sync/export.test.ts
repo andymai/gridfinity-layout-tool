@@ -332,6 +332,31 @@ describe('GET /api/sync/export', () => {
     expect(manifest.layouts).not.toHaveProperty('lay-dead');
   });
 
+  it('leaves out the versions of a deleted design', async () => {
+    const userIndex = await import('../_lib/userIndex');
+    for (const [id, designId] of [
+      ['kept', 'des-live'],
+      ['orphan', 'des-dead'],
+    ]) {
+      const entry = { modifiedAt: 1000, sizeBytes: 1, designId };
+      await userIndex.upsertEntry(mockRedis as never, 'user-1', 'designVersions', id, entry);
+      blobStore.set(`users/user-1/designVersions/${id}.json`, { designVersion: { designId } });
+    }
+    await seedItem('designs', 'des-live', 1000, { design: {} });
+    await seedItem('designs', 'des-dead', 2000, null, { tombstone: true });
+
+    const { default: handler } = await import('./export');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const zip = unzipSync(new Uint8Array(res._body as Buffer));
+    expect(zip).toHaveProperty('designVersions/kept.json');
+    expect(zip).not.toHaveProperty('designVersions/orphan.json');
+    const manifest = JSON.parse(strFromU8(zip['manifest.json']));
+    expect(Object.keys(manifest.designVersions)).toEqual(['kept']);
+  });
+
   it('streams chunks via res.write/res.end rather than buffering with res.send', async () => {
     await seedItem('layouts', 'lay-1', 1000, {
       layout: { name: 'L1' },
