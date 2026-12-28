@@ -61,9 +61,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function compactRun(
   run: ToolRunner,
   call: { readonly name: string; readonly input: unknown },
-  locale: string
+  locale: string,
+  ran: ToolRun = run(call.name, call.input, locale)
 ): ToolRun {
-  const ran = run(call.name, call.input, locale);
   const full =
     call.name === 'read_page' && !ran.isError && isRecord(call.input) && 'sections' in call.input
       ? run(call.name, { link: call.input.link }, locale)
@@ -154,8 +154,8 @@ export function compactTurn(
   });
   const trimmed = (call: { id: string; name: string; input: unknown }): boolean => {
     if (clientTools.has(call.name)) return changed.has(call.id);
-    const { content } = run(call.name, call.input, turn.locale);
-    return compactRun(run, call, turn.locale).content !== content;
+    const ran = run(call.name, call.input, turn.locale);
+    return compactRun(run, call, turn.locale, ran).content !== ran.content;
   };
   const cut = turn.messages.findIndex((content) => toolCalls(content).some(trimmed));
   const messages =

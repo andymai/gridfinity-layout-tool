@@ -337,6 +337,21 @@ describe('an earlier turn that opened some sections of a page', () => {
     expect([part]).toEqual(results({ link }, true));
   });
 
+  it('runs each call one time more only for the full page of a call with sections', () => {
+    const runs = (name: string, input: object): number => {
+      let count = 0;
+      const messages = [[{ type: 'tool_use', id: 'toolu_1', name, input }], [answer('Done.')]];
+      compactTurn({ locale: 'en', messages }, (...call) => {
+        count += 1;
+        return app(...call);
+      });
+      return count;
+    };
+    expect(runs('plan_layout', { grid: { width: 4, depth: 4 }, bins: [] })).toBe(1);
+    expect(runs('read_page', { link })).toBe(1);
+    expect(runs('read_page', { link, sections: ['#move'] })).toBe(2);
+  });
+
   it('rebuilds a call from before sections to the full page', () => {
     expect(results({ link }, false)).toEqual([long.pages[link]?.markdown]);
     expect(results({ link, sections: ['#move'] }, false)[0]).toContain('Sections left out: #add-a');
