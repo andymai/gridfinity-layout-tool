@@ -119,7 +119,9 @@ Mesh files reach a worker once each as `PUT_MESH` (released with `DROP_MESH`) ah
 
 Requests carry a `requestId`.
 
-**Responses:** INIT_READY, PROGRESS, MESH_RESULT, EXPORT_RESULT, DIVIDERS_EXPORT_RESULT, SPLIT_EXPORT_RESULT, ERROR
+**Responses:** INIT_PROGRESS, INIT_READY, PROGRESS, MESH_RESULT, EXPORT_RESULT, DIVIDERS_EXPORT_RESULT, SPLIT_EXPORT_RESULT, ERROR
+
+**Start order.** The worker answers `INIT` with `INIT_PROGRESS` before it loads a kernel. When a service worker controls the page, `bridge/workerTurn.ts` holds the next engine worker until that answer, an error, a reset, or 5 seconds. WebKit bug 322883 is the reason: a module worker that starts while another one loads sends its static imports past the service worker, and an older copy then gets a 404.
 
 **Kernel crashes.** After a WASM trap the kernel can return wrong geometry, and builders fall back on any kernel error. So `kernelTrapLatch.ts` keeps the first trap, also one that a builder caught. The request then answers `KERNEL_CRASHED` or `OUT_OF_MEMORY`, the worker refuses the next one, and the bridge starts a new worker. Exports use `withCrashRetry` (`bridge/crashRetry.ts`) to build once more on it. The server's print files (`src/server/binFiles.ts`) have no worker, so they load a new kernel and make the file once more.
 
