@@ -74,6 +74,7 @@ import { isMultiColorDesign } from '@/features/bin-designer/utils/multiColorDesi
 import { useTranslation } from '@/i18n';
 import { usePlannerBridge } from './usePlannerBridge';
 import { useLayoutPrintBed } from './useLayoutPrintBed';
+import { useDesignHasText } from './useDesignHasText';
 import { blockedByDesignPreview } from '../store/designPreview';
 
 interface UseExportReturn {
@@ -135,6 +136,7 @@ interface UseExportReturn {
   readonly findCause: ExportCauseSearch | null;
   /** The last download of this design gave `false` and no file, because its mesh has a fault. */
   readonly meshFault: boolean;
+  readonly meshFaultMessage: string;
   /** Starts a download of this design that the mesh check does not hold back. */
   readonly downloadAnyway: (download: () => unknown) => void;
 }
@@ -193,6 +195,10 @@ export function useExport(): UseExportReturn {
     },
     [params]
   );
+  const hasText = useDesignHasText() || hasLabelList(params);
+  const meshFaultMessage = hasText
+    ? `${t('binDesigner.export.meshFault.body')} ${t('binDesigner.export.meshFault.text')}`
+    : t('binDesigner.export.meshFault.body');
 
   // Track engine readiness via bridgeManager subscription. `subscribe()` fires
   // synchronously with the current state, so the initial value is correct.
@@ -381,6 +387,24 @@ export function useExport(): UseExportReturn {
     [buildExportTelemetry, params, addToast, t]
   );
 
+  const warnOfFault = useCallback(
+    (downloadAgain: () => void): void => {
+      setFaultyParams(params);
+      const live = useDesignerStore.getState();
+      if (live.ui.exportDialogOpen && live.params === params) return;
+      addToast({
+        message: meshFaultMessage,
+        type: 'error',
+        duration: 8000,
+        action: {
+          label: t('export.downloadAnyway'),
+          onClick: () => downloadAnyway(downloadAgain),
+        },
+      });
+    },
+    [params, downloadAnyway, meshFaultMessage, addToast, t]
+  );
+
   /** Holds back a file whose mesh has a fault. */
   const holdsBack = useCallback(
     (
@@ -389,22 +413,10 @@ export function useExport(): UseExportReturn {
       downloadAgain: () => void
     ): boolean => {
       if (format === 'step' || !pieces.some(({ data }) => hasMeshFault(data))) return false;
-      setFaultyParams(params);
-      const live = useDesignerStore.getState();
-      if (!live.ui.exportDialogOpen || live.params !== params) {
-        addToast({
-          message: t('binDesigner.export.meshFault.body'),
-          type: 'error',
-          duration: 8000,
-          action: {
-            label: t('export.downloadAnyway'),
-            onClick: () => downloadAnyway(downloadAgain),
-          },
-        });
-      }
+      warnOfFault(downloadAgain);
       return true;
     },
-    [params, downloadAnyway, addToast, t]
+    [warnOfFault]
   );
 
   /**
@@ -475,6 +487,7 @@ export function useExport(): UseExportReturn {
               baseName: fileName.replace(/\.[^.]+$/, ''),
               split: options?.split === true,
               signal: controller.signal,
+              stopAtFault: !accepted,
               onProgress: ({ current, total }) => setExportProgress(current / total),
               onAttempt: (attempts) => {
                 retryCount = attempts.retryCount;
@@ -483,6 +496,10 @@ export function useExport(): UseExportReturn {
             }
           );
           if (outcome.kind === 'cancelled') return false;
+          if (outcome.kind === 'fault') {
+            warnOfFault(downloadAgain);
+            return false;
+          }
           if (outcome.kind === 'nothing') throw new Error('Every line of the label list failed');
           void deliverExport(outcome.zip, outcome.fileName);
           trackBinExportSucceeded(
@@ -584,6 +601,7 @@ export function useExport(): UseExportReturn {
       attributeExport,
       offerPlannerBridge,
       holdsBack,
+      warnOfFault,
     ]
   );
 
@@ -771,6 +789,7 @@ export function useExport(): UseExportReturn {
     cancelExport,
     findCause,
     meshFault: faultyParams === params,
+    meshFaultMessage,
     downloadAnyway,
   };
 }

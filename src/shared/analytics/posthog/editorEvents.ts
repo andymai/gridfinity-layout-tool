@@ -65,65 +65,79 @@ export function trackPanelView(from: string, to: string): void {
   if (from !== to && mayRecord()) trackEvent('designer_panel_view', { from, to });
 }
 
+/** A pause this long ends a run of edits. */
 const SIZE_RUN_IDLE_MS = 5000;
 
-interface SizeRun {
+/** The size edits on one surface since the page was last shown. */
+interface SizeEdits {
   readonly surface: EditorSurface;
-  readonly fields: Set<SizeField>;
+  readonly fields: Record<SizeInput, Set<SizeField>>;
   readonly counts: Record<SizeInput, number>;
   readonly stopWatchingConsent: () => void;
-  timer: ReturnType<typeof setTimeout>;
+  runs: number;
+  lastEditAt: number;
 }
 
-let run: SizeRun | null = null;
+let edits: SizeEdits | null = null;
 
-function takeRun(): SizeRun | null {
-  const taken = run;
-  run = null;
-  if (taken) {
-    clearTimeout(taken.timer);
-    taken.stopWatchingConsent();
-  }
-  document.removeEventListener('visibilitychange', sendRunWhenHidden);
-  window.removeEventListener('pagehide', sendRun, { capture: true });
+function takeEdits(): SizeEdits | null {
+  const taken = edits;
+  edits = null;
+  taken?.stopWatchingConsent();
+  document.removeEventListener('visibilitychange', sendEditsWhenHidden);
+  window.removeEventListener('pagehide', sendEdits, { capture: true });
   return taken;
 }
 
-function sendRun(): void {
-  const taken = takeRun();
+const fieldList = (...sets: ReadonlySet<SizeField>[]): string =>
+  [...new Set(sets.flatMap((set) => [...set]))].sort().join(',');
+
+function sendEdits(): void {
+  const taken = takeEdits();
   if (!taken) return;
-  const { surface, fields, counts } = taken;
-  trackEvent('size_edited', { surface, fields: [...fields].sort().join(','), ...counts });
+  const { surface, fields, counts, runs } = taken;
+  trackEvent('size_edited', {
+    surface,
+    fields: fieldList(fields.in_field, fields.by_button),
+    fields_in_field: fieldList(fields.in_field),
+    fields_by_button: fieldList(fields.by_button),
+    ...counts,
+    runs,
+  });
 }
 
-function sendRunWhenHidden(): void {
-  if (document.visibilityState === 'hidden') sendRun();
+function sendEditsWhenHidden(): void {
+  if (document.visibilityState === 'hidden') sendEdits();
 }
 
-/** Sums a run of edits into one event, because every click on a stepper is an edit. */
+/**
+ * Sums the edits into one event, sent when the page is hidden or closed:
+ * people change sizes in many short runs, and an event for each run bills as
+ * much as all other editor events together.
+ */
 export function trackSizeEdit(surface: EditorSurface, field: SizeField, input: SizeInput): void {
   if (!mayRecord()) return;
-  if (run && run.surface !== surface) sendRun();
-  if (run) {
-    clearTimeout(run.timer);
-  } else {
-    document.addEventListener('visibilitychange', sendRunWhenHidden);
+  if (edits && edits.surface !== surface) sendEdits();
+  if (!edits) {
+    document.addEventListener('visibilitychange', sendEditsWhenHidden);
     // A closing tab fires this first, and PostHog empties its queue on it.
-    // Capture puts the run into that queue in time.
-    window.addEventListener('pagehide', sendRun, { capture: true });
+    // Capture puts the edits into that queue in time.
+    window.addEventListener('pagehide', sendEdits, { capture: true });
+    edits = {
+      surface,
+      fields: { in_field: new Set(), by_button: new Set() },
+      counts: { in_field: 0, by_button: 0 },
+      // At once, so that turning it off and on again does not bring the edits back.
+      stopWatchingConsent: useSettingsStore.subscribe(() => {
+        if (!mayRecord()) takeEdits();
+      }),
+      runs: 0,
+      lastEditAt: -Infinity,
+    };
   }
-  const timer = setTimeout(sendRun, SIZE_RUN_IDLE_MS);
-  run = run ?? {
-    surface,
-    fields: new Set(),
-    counts: { in_field: 0, by_button: 0 },
-    // At once, so that turning it off and on again does not bring the run back.
-    stopWatchingConsent: useSettingsStore.subscribe(() => {
-      if (!mayRecord()) takeRun();
-    }),
-    timer,
-  };
-  run.timer = timer;
-  run.fields.add(field);
-  run.counts[input] += 1;
+  const now = Date.now();
+  if (now - edits.lastEditAt >= SIZE_RUN_IDLE_MS) edits.runs += 1;
+  edits.lastEditAt = now;
+  edits.fields[input].add(field);
+  edits.counts[input] += 1;
 }

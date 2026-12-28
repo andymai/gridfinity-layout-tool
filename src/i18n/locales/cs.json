@@ -1535,6 +1535,7 @@
   "binDesigner.export.error.timeout": "Export vypršel — tento návrh může být příliš složitý. Zkus snížit výšku nebo vypnout vzor stěny a exportuj znovu.",
   "binDesigner.export.jsonHint": "Upravitelný návrh pro pozdější import nebo sdílení. Není tisknutelný model.",
   "binDesigner.export.meshFault.body": "Tvar tohoto binu má vadu, takže se soubor může vytisknout špatně. Upravte návrh, nebo soubor přesto stáhněte: slicer dokáže opravit malou mezeru.",
+  "binDesigner.export.meshFault.text": "Příčinou může být text na binu.",
   "binDesigner.export.meshImprint.stepDisabled": "STEP neumí přenést otisk importované sítě. Použijte STL nebo 3MF.",
   "binDesigner.export.multiColor.formatDisabled": "{format} nezachovává data o barvách. Použij 3MF, abys zachoval své vícebarevné zóny.",
   "binDesigner.exportBinAsStl": "Exportovat bin jako STL",

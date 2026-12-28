@@ -13,7 +13,7 @@
 export { pruneAnalyticsData } from './identity';
 
 // Init
-export { initAnalytics, optOutAnalytics, optInAnalytics } from './init';
+export { initAnalytics, isAnalyticsActive, optOutAnalytics, optInAnalytics } from './init';
 export { clearEmailContact } from './emailContact';
 export { setEmailConsentUserId, useEmailConsentUserId } from './emailConsent';
 

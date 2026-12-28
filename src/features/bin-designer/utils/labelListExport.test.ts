@@ -3,6 +3,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
+import { boxStl } from '@/test/meshFixtures';
 import type { BinParams, ExportFileFormat } from '@/features/bin-designer/types';
 import type { CombinedExportResult } from '@/shared/generation/bridge';
 import { exportLabelList, hasLabelList } from '@/features/bin-designer/utils/labelListExport';
@@ -138,6 +139,45 @@ describe('exportLabelList', () => {
       ['M4', 'M4 nut'],
       ['M5', 'M5 nut'],
     ]);
+  });
+
+  describe('a bin whose mesh has a fault', () => {
+    const open = { data: boxStl({ open: true }), label: 'bin' };
+    const split = { cutPlanesX: [42], cutPlanesY: [], printBed: { widthMm: 60, depthMm: 60 } };
+    const faulty = () =>
+      bridge({
+        exportCombined: vi.fn(async () => ({ pieces: [open], format: 'stl' as const })),
+        exportSplitBin: vi.fn(async () => ({ pieces: [{ ...open, col: 0, row: 0 }] })),
+      });
+
+    it.each<[string, BinParams, Partial<LabelListExportRequest>, LabelListExportResult['kind']]>([
+      ['printed labels', printed, { stopAtFault: true }, 'fault'],
+      ['the bin of label plates', swappable, { stopAtFault: true }, 'fault'],
+      ['a split bin', printed, { stopAtFault: true, split }, 'fault'],
+      ['a 3MF', printed, { stopAtFault: true, format: '3mf' }, 'fault'],
+      ['a STEP file', printed, { stopAtFault: true, format: 'step' }, 'zip'],
+      ['an accepted fault', printed, { stopAtFault: false }, 'zip'],
+    ])('with %s', async (_name, params, options, kind) => {
+      const result = await exportLabelList(request(params, { bridge: faulty(), ...options }));
+      expect(result.kind).toBe(kind);
+    });
+
+    it('with a fault only in the lid of a split bin', async () => {
+      const b = bridge({
+        exportCombined: vi.fn(async () => ({
+          pieces: [{ ...open, label: 'lid' }],
+          format: 'stl' as const,
+        })),
+        exportSplitBin: vi.fn(async () => ({
+          pieces: [{ data: boxStl(), label: 'r1c1', col: 0, row: 0 }],
+        })),
+      });
+      const params = { ...printed, lid: { ...printed.lid, enabled: true } };
+      const result = await exportLabelList(
+        request(params, { bridge: b, stopAtFault: true, split })
+      );
+      expect(result.kind).toBe('fault');
+    });
   });
 
   describe('with a split for the print bed', () => {

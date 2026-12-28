@@ -3027,6 +3027,7 @@
   "binDesigner.colors.zone.bottomAccent": "ქვედა აქცენტი",
   "binDesigner.export.multiColor.formatDisabled": "{format} ფერის მონაცემებს არ ინახავს. მრავალფერიანი ზონების შესანარჩუნებლად გამოიყენეთ 3MF.",
   "binDesigner.export.meshFault.body": "ამ ყუთის ფორმას აქვს დეფექტი, ამიტომ ფაილი შეიძლება არასწორად დაიბეჭდოს. შეცვალეთ დიზაინი, ან მაინც ჩამოტვირთეთ ფაილი: სლაისერს შეუძლია პატარა ღრიჭოს გასწორება.",
+  "binDesigner.export.meshFault.text": "მიზეზი შეიძლება იყოს ყუთზე არსებული ტექსტი.",
   "binDesigner.export.meshImprint.stepDisabled": "STEP ფორმატში იმპორტირებული პოლიგონური ბადის ანაბეჭდის შენახვა შეუძლებელია. გამოიყენეთ STL ან 3MF.",
   "binDesigner.shape.customShape": "მორგებული ფორმა",
   "binDesigner.shape.gridHelp": "ბადის უჯრების გადასართავად დააჭირეთ",

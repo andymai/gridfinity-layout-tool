@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { createTestBin } from '@/test/testUtils';
 import { designId } from '@/core/types';
 import { ok, err } from '@/core/result';
@@ -17,7 +17,8 @@ import {
   type BinParams,
 } from '@/features/bin-designer';
 
-vi.mock('@/features/bin-designer', () => ({
+vi.mock('@/features/bin-designer', async () => ({
+  ...(await vi.importActual('@/features/bin-designer/utils/storableParams')),
   loadDesign: vi.fn(),
   useCustomBins: vi.fn(() => []),
   deriveWallSegments: vi.fn(() => []),
@@ -106,6 +107,18 @@ describe('useLinkedDesignDividers', () => {
     expect(spec?.height).toBeNull();
     expect(spec?.sig).toContain('2026-01-01T00:00:00.000Z');
     expect(mockLoadDesign).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives no dividers for a design with a setting of the wrong type', async () => {
+    const params = { ...makeSavedDesign().params, wallThickness: 'abc' } as never;
+    mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+    mockLoadDesign.mockResolvedValue(ok({ ...makeSavedDesign(), params }));
+    mockDeriveWallSegments.mockReturnValue([VERTICAL_SEGMENT]);
+    const bins = [createTestBin({ linkedDesignId: D1 })];
+    const { result } = renderHook(() => useLinkedDesignDividers(bins, GRID_UNIT_MM));
+    await waitFor(() => expect(mockLoadDesign).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(result.current.size).toBe(0);
   });
 
   it('converts a numeric dividerHeight from mm to grid units', async () => {

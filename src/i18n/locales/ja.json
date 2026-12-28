@@ -1469,6 +1469,7 @@
   "binDesigner.export.error.timeout": "エクスポートがタイムアウトしました — このデザインは複雑すぎる可能性があります。高さを下げるか壁パターンを無効にしてから、もう一度エクスポートしてください。",
   "binDesigner.export.jsonHint": "再読み込みや共有のための編集可能なデザインです。印刷用モデルではありません。",
   "binDesigner.export.meshFault.body": "このビンの形状に不具合があるため、ファイルが正しく印刷されないことがあります。デザインを変更するか、そのままファイルをダウンロードしてください。小さな隙間はスライサーで修復できます。",
+  "binDesigner.export.meshFault.text": "ビンのテキストが原因の可能性があります。",
   "binDesigner.export.meshImprint.stepDisabled": "STEP はインポートしたメッシュの型取りを保持できません。STL または 3MF を使用してください。",
   "binDesigner.export.multiColor.formatDisabled": "{format}は色データを保持できません。マルチカラーゾーンを保持するには3MFをご利用ください。",
   "binDesigner.exportBinAsStl": "ビンをSTLとしてエクスポート",

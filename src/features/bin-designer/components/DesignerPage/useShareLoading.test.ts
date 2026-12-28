@@ -10,8 +10,7 @@ import { useShareLoading } from './useShareLoading';
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
 const fetchSpy = vi.fn<typeof fetch>();
-const setParams = vi.fn();
-const originalSetParams = useDesignerStore.getState().setParams;
+const open = () => useDesignerStore.getState();
 
 function answer(status: number, body: unknown): void {
   fetchSpy.mockResolvedValue(new Response(JSON.stringify(body), { status }));
@@ -25,19 +24,17 @@ describe('useShareLoading', () => {
   beforeEach(() => {
     resetAllStores();
     fetchSpy.mockReset();
-    setParams.mockReset();
     vi.stubGlobal('fetch', fetchSpy);
-    useDesignerStore.setState({ setParams });
+    useDesignerStore.setState({ currentDesignId: 'open', params: DEFAULT_BIN_PARAMS });
     window.history.replaceState({}, '', '/designer?share=abc123&panel=lid');
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    useDesignerStore.setState({ setParams: originalSetParams });
     window.history.replaceState({}, '', '/');
   });
 
-  it('applies the shared design as a loaded one, and says so', async () => {
+  it('opens the shared design as a new design, and says so', async () => {
     answer(200, { layout: { type: 'designer', params: { ...DEFAULT_BIN_PARAMS, width: 4 } } });
     const { result } = renderHook(() => useShareLoading());
 
@@ -45,9 +42,8 @@ describe('useShareLoading', () => {
     await waitFor(() => expect(result.current).toBe(false));
 
     expect(fetchSpy).toHaveBeenCalledExactlyOnceWith('/api/share/abc123');
-    expect(setParams).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ width: 4 }), {
-      loaded: true,
-    });
+    expect(open().params.width).toBe(4);
+    expect(open().currentDesignId).not.toBe('open');
     expect(toasts()).toEqual([
       { message: 'binDesigner.toast.sharedDesignLoaded', type: 'success' },
     ]);
@@ -60,7 +56,7 @@ describe('useShareLoading', () => {
     expect(result.current).toBe(true);
     await waitFor(() => expect(result.current).toBe(false));
 
-    expect(setParams).not.toHaveBeenCalled();
+    expect(open()).toMatchObject({ currentDesignId: 'open', params: DEFAULT_BIN_PARAMS });
     expect(toasts()).toEqual([
       { message: 'binDesigner.toast.sharedDesignLoadFailed', type: 'error' },
     ]);
@@ -71,7 +67,7 @@ describe('useShareLoading', () => {
     const { result } = renderHook(() => useShareLoading());
     await waitFor(() => expect(result.current).toBe(false));
 
-    expect(setParams).not.toHaveBeenCalled();
+    expect(open()).toMatchObject({ currentDesignId: 'open', params: DEFAULT_BIN_PARAMS });
     expect(toasts()).toEqual([
       { message: 'binDesigner.toast.sharedDesignLoadFailed', type: 'error' },
     ]);

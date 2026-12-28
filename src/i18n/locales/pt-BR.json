@@ -1502,6 +1502,7 @@
   "binDesigner.export.error.timeout": "Tempo de exportação esgotado — este design pode ser muito complexo. Tente reduzir a altura ou desativar o padrão de parede e exporte novamente.",
   "binDesigner.export.jsonHint": "O design editável, para reimportar ou compartilhar. Não é um modelo imprimível.",
   "binDesigner.export.meshFault.body": "A forma deste bin tem uma falha, então o arquivo pode imprimir errado. Altere o design ou baixe o arquivo mesmo assim: um fatiador consegue reparar uma pequena abertura.",
+  "binDesigner.export.meshFault.text": "O texto no bin pode ser a causa.",
   "binDesigner.export.meshImprint.stepDisabled": "O STEP não consegue levar a marcação de uma malha importada. Use STL ou 3MF.",
   "binDesigner.export.multiColor.formatDisabled": "{format} não preserva dados de cor. Use 3MF para manter suas zonas multicoloridas.",
   "binDesigner.exportBinAsStl": "Exportar bin como STL",

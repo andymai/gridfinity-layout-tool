@@ -14,13 +14,13 @@ import {
   threadsForBrief,
   type ReviewRecord,
 } from './review.core.ts';
-import { riskAreas, type RiskArea } from './risk.core.ts';
+import type { RiskArea } from './risk.core.ts';
 import {
+  areasOf,
   behindBy,
   env,
   ghJson,
   listComments,
-  listFiles,
   listOpenThreads,
   mergeBase,
   note,
@@ -70,7 +70,7 @@ export function writeReviewBrief(
       `PR #${pr} goes into ${target.baseRef}, so its files are not those of a merge.`
     );
   }
-  const areas = riskAreas(listFiles(pr));
+  const areas = areasOf(sha);
   if (areas.size === 0) throw new Error(`PR #${pr} touches no file of the risk list.`);
   const baseSha = mergeBase(sha);
   if (baseSha === null) throw new Error(`GitHub did not name the merge base of ${sha}.`);
@@ -152,7 +152,10 @@ export function postReview(pr: number, sha: string): void {
   ]) as string;
   const { answer } = parsed;
   const record = nextRecord(last, answer, sha, startedAt);
-  const about = { record, answer, areas, threads: listOpenThreads(pr) };
+  const { merged } = ghJson([`repos/${repo()}/pulls/${pr}`, '--jq', '{merged}']) as {
+    readonly merged: boolean;
+  };
+  const about = { record, answer, areas, merged, threads: listOpenThreads(pr) };
   const comment = (strict: boolean): string =>
     buildReviewComment({ ...about, repo: repo(), pr, runUrl: runUrl(), strict });
   const plain = comment(false);

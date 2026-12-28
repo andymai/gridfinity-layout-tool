@@ -27,19 +27,24 @@ export function listenForPwaInstall(): void {
   }
 }
 
+const AVAILABLE_AGAIN_AFTER_DAYS = 30;
+
+const isRecent = (day: string): boolean =>
+  Date.now() - Date.parse(day) < AVAILABLE_AGAIN_AFTER_DAYS * 24 * 60 * 60 * 1000;
+
 /**
  * Chrome fires `beforeinstallprompt` on every load while the app is installable
- * and not installed, so this sends at most one event per browser per day.
+ * and not installed, so this sends at most one event per browser in 30 days:
+ * the install funnel needs one before the install, not one per visit.
  * Attach it at boot, not after PostHog loads: the event can fire first.
  */
 export function listenForPwaInstallAvailability(): void {
   try {
     window.addEventListener('beforeinstallprompt', () => {
       if (!isAnalyticsActive()) return;
-      const today = new Date().toISOString().slice(0, 10);
       const data = loadAnalyticsData();
-      if (data.pwaInstallAvailableDay === today) return;
-      data.pwaInstallAvailableDay = today;
+      if (isRecent(data.pwaInstallAvailableDay)) return;
+      data.pwaInstallAvailableDay = new Date().toISOString().slice(0, 10);
       saveAnalyticsData(data);
       trackEvent('pwa_install_available', { is_first_session: isFirstSession() });
     });

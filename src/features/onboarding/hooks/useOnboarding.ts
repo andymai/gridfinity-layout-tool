@@ -47,7 +47,9 @@ export interface UseOnboardingReturn {
  *
  * State is shared across all hook instances via useSyncExternalStore
  * backed by localStorage + module-level notify, so App, Grid, and Sidebar
- * all react to the same flag changes within a single tab.
+ * all react to the same flag changes within a single tab. Several of them run
+ * the same effect before any renders again, so code that sends an event reads
+ * the store, not the flags of its render.
  */
 export function useOnboarding(): UseOnboardingReturn {
   const flags = store.useFlags();
@@ -70,7 +72,8 @@ export function useOnboarding(): UseOnboardingReturn {
 
   // Auto-dismiss pulse when engagement threshold is reached
   useEffect(() => {
-    if (!flags.pulseDismissed && flags.drawTutorialSeen && binCount >= ENGAGEMENT_BIN_THRESHOLD) {
+    if (store.get().pulseDismissed) return;
+    if (flags.drawTutorialSeen && binCount >= ENGAGEMENT_BIN_THRESHOLD) {
       store.setFlag('pulseDismissed');
       trackEvent('onboarding_sidebar_pulse_dismissed', {
         method: 'engagement_threshold',
@@ -86,7 +89,7 @@ export function useOnboarding(): UseOnboardingReturn {
   useEffect(() => {
     const prev = prevBinCountRef.current;
     prevBinCountRef.current = binCount;
-    if (!flags.drawTutorialSeen && binCount > 0) {
+    if (!store.get().drawTutorialSeen && binCount > 0) {
       store.setFlag('drawTutorialSeen');
       if (prev === 0) {
         trackEvent('onboarding_draw_tutorial_completed', { method: 'first_bin' });
@@ -94,23 +97,20 @@ export function useOnboarding(): UseOnboardingReturn {
     }
   }, [binCount, flags.drawTutorialSeen]);
 
-  const markDrawTutorialComplete = useCallback(
-    (method: 'first_bin' | 'manual_dismiss') => {
-      if (flags.drawTutorialSeen) return;
-      store.setFlag('drawTutorialSeen');
-      trackEvent('onboarding_draw_tutorial_completed', { method });
-    },
-    [flags.drawTutorialSeen]
-  );
+  const markDrawTutorialComplete = useCallback((method: 'first_bin' | 'manual_dismiss') => {
+    if (store.get().drawTutorialSeen) return;
+    store.setFlag('drawTutorialSeen');
+    trackEvent('onboarding_draw_tutorial_completed', { method });
+  }, []);
 
   const dismissGalleryPulse = useCallback(() => {
-    if (flags.pulseDismissed) return;
+    if (store.get().pulseDismissed) return;
     store.setFlag('pulseDismissed');
     trackEvent('onboarding_sidebar_pulse_dismissed', {
       method: 'gallery_opened',
       bin_count: binCount,
     });
-  }, [flags.pulseDismissed, binCount]);
+  }, [binCount]);
 
   return {
     shouldShowDrawTutorial,

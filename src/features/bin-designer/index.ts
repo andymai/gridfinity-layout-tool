@@ -110,6 +110,7 @@ export { designFootprint, isBinDesign, isLayoutPlaceableDesign } from './utils/d
 // Exposed for the layout 3D preview (shared/hooks/useLinkedDesignDividers) to
 // derive compartment divider walls for bins linked to saved designs.
 export { deriveWallSegments } from './utils/compartments';
+export { toBuildable } from './utils/storableParams';
 // Exposed for design-linking's layout→single-bin merge, which builds a
 // CompartmentConfig from a set of layout bins and must keep the parallel
 // `compartmentTexts` in lockstep with the renumbered cells.

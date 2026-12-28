@@ -608,6 +608,31 @@ describe('runDesignBin', () => {
     expect(output.content).toContain(named);
   });
 
+  it.each([
+    ['a value over its limit', { path: 'slide.clearanceMm', value: 2.5 }, 'slide'],
+    ['a name that the setting does not have', { path: 'label.edges', value: 'left' }, 'label'],
+    ['a text for a number', { path: 'handles.right.cornerRadius', value: 'x' }, 'handles'],
+    [
+      'an incomplete taper with a side over its limit',
+      { path: 'overhang.taper', value: { profile: 'chamfer', bandHeight: 10, left: 43 } },
+      'overhang',
+    ],
+  ])('refuses %s, which the designer does not take', async (_name, change, named) => {
+    const width = { path: 'width', value: 3 };
+    const output = await runDesignBin({ name: 'Bad', set: [width, change] }, context);
+    expect(output.isError).toBe(true);
+    expect(output.content).toContain(`${named}: The designer does not take this value.`);
+  });
+
+  it.each([
+    ['overhang.taper', { profile: 'chamfer', bandHeight: 10, left: 6 }],
+    ['slotConfig.customGrid', null],
+  ])('takes an incomplete %s, and gives a link that the designer opens', async (path, value) => {
+    const output = await runDesignBin({ name: 'Part', set: [{ path, value }] }, context);
+    expect(output.isError, output.content).toBe(false);
+    expect((await designIn(output.data?.link ?? '')).name).toBe('Part');
+  });
+
   it('refuses the low-profile base with no tool that this door lacks', async () => {
     const output = await runDesignBin(
       { name: 'Bad', set: [{ path: 'base.lowProfile', value: true }] },
