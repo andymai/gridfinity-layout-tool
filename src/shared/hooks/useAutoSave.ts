@@ -5,6 +5,7 @@ import {
   isStoredCopy,
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,
+  pulledSince,
   queueLibraryWrite,
   readOpenLayout,
   savedLaterCopy,
@@ -83,6 +84,11 @@ async function writeNewest(
   if (!library.entries.some((entry) => entry.id === savingLayoutId)) return ok(null);
   const open = readOpenLayout();
   const newest = open.id === savingLayoutId ? open : read;
+  // Sync pulls a copy over the edits of a layout that is closed, so both must stay.
+  if (newest !== open && pulledSince(newest)) {
+    const kept = await keepInHistory(savingLayoutId, newest.layout);
+    return isErr(kept) ? kept : ok(null);
+  }
   if (savedLaterCopy(newest)) return ok(null);
   if (isStoredCopy(newest)) return ok(newest.layout);
   noteOpenLayoutWrite(newest);
@@ -190,8 +196,8 @@ function createLayoutSaver(
     unsavedId = null;
     const { readAt, readTime } = readOpenLayout();
     const base = useLibraryStore.getState().getEntry(closedId)?.modifiedAt ?? null;
-    const { layout } = previous;
-    closedCopies.add({ id: closedId, layout, readAt, readTime, base, openedAgain: false });
+    const copy = { id: closedId, layout: previous.layout, readAt, readTime, base };
+    if (!isStoredCopy(copy)) closedCopies.add({ ...copy, openedAgain: false });
   });
 
   function cancelPendingSave(): void {
@@ -250,7 +256,10 @@ function createLayoutSaver(
   async function attempt(trigger: SaveTrigger): Promise<void> {
     const { activeLayoutId } = useLayoutStore.getState();
     unsavedId = isRealLayoutId(activeLayoutId) ? activeLayoutId : null;
-    if (unsavedId === null && closedCopies.size === 0) return;
+    if (unsavedId === null && closedCopies.size === 0) {
+      handleNothingToSave();
+      return;
+    }
 
     window.clearTimeout(retryTimer);
     retryTimer = undefined;
@@ -261,6 +270,7 @@ function createLayoutSaver(
     const savingLayoutId = read.id;
     if (!isRealLayoutId(savingLayoutId)) {
       if (isErr(closed)) handleFailure(closed.error, trigger);
+      else if (closedCopies.size > 0) queued ??= 'retry';
       else handleNothingToSave();
       return;
     }

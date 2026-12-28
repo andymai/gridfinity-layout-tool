@@ -135,6 +135,16 @@ export function baseOf(read: OpenLayoutRead): number | null {
   return kept && read.readAt <= kept.afterRead ? kept.kept : read.base;
 }
 
+/**
+ * Whether sync pulled a copy of the layout into storage after `read`. A save of
+ * `read` would then replace the work of another device.
+ */
+export function pulledSince(read: OpenLayoutRead): boolean {
+  if (read.id === null) return false;
+  const pull = newestPull.get(read.id);
+  return pull !== undefined && Number.isFinite(pull.modifiedAt) && read.readAt <= pull.afterRead;
+}
+
 export function noteEntryTimeKept(id: string, shown: number, kept: number): void {
   const times = keptEntryTimes.get(id) ?? new Map<number, { kept: number; afterRead: number }>();
   times.set(shown, { kept, afterRead: reads });

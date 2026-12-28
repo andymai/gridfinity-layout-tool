@@ -23,6 +23,8 @@ import { layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { useAutoSave } from '@/shared/hooks/useAutoSave';
 import { useCrossTabSync } from '@/shared/hooks/useCrossTabSync';
+import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
+import { LAYOUT_SCHEMA_VERSION } from '@/core/sync/payloadKey';
 import { saveEdits } from '@/shared/pwa/saveBeforeReload';
 import { layoutCommands } from '@/test/layoutCommands';
 import { expectOk, resetAllStores } from '@/test/testUtils';
@@ -471,6 +473,102 @@ describe('an edit of a layout that closes', () => {
         expect.arrayContaining(['Other tab', 'First edit', 'Last edit'])
       );
       expect(holdsCopy()).toBeUndefined();
+    });
+
+    it('is stored when a preview opens in the moment that a retry starts', async () => {
+      await startAutoSave();
+      await failSaveOf('Edited here');
+      await act(async () => {
+        window.dispatchEvent(new Event('focus'));
+        openPreview();
+        await vi.waitFor(async () =>
+          expect((await loadLayoutAsync(open))?.name).toBe('Edited here')
+        );
+      });
+    });
+
+    it.each([
+      ['before the layout closed', -1],
+      ['after the layout closed', 60_000],
+    ])('goes into the version history when sync pulls a copy from %s', async (_when, offset) => {
+      await startAutoSave();
+      await failSaveOf('Edited here');
+      const pulledAt = Date.now() + offset;
+      await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+      act(openPreview);
+      await act(() =>
+        layoutAdapter.applyRemote({
+          id: open,
+          payload: named('Other device'),
+          modifiedAt: pulledAt,
+          schemaVersion: LAYOUT_SCHEMA_VERSION,
+        })
+      );
+      expect((await loadLayoutAsync(open))?.name).toBe('Other device');
+      expect(await flush()).toBe(true);
+      expect(await keptNames(open)).toEqual(['Other device', 'Edited here']);
+    });
+
+    it('stores the next closed layout while storage refuses only the first one', async () => {
+      await startAutoSave();
+      await failSaveOf('Edited here');
+      await openStored(other);
+      await failSaveOf('Desk edited');
+      act(openPreview);
+      vi.spyOn(indexedDb, 'saveLayoutAndIndex').mockImplementation((key, ...rest) =>
+        key.endsWith(open) ? Promise.reject(full()) : saveLayoutAndIndex(key, ...rest)
+      );
+      expect(await flush()).toBe(false);
+      expect((await loadLayoutAsync(other))?.name).toBe('Desk edited');
+      expect(asksBeforeUnload()).toBe(true);
+    });
+
+    it('makes no version of a copy that the switch to another layout stored', async () => {
+      await startAutoSave();
+      await failSaveOf('Edited here');
+      await act(async () => {
+        expectOk(await leaveOpenLayout(openPreview));
+      });
+      await openStored(open);
+      await flush();
+      expect(await keptNames(open)).toEqual(['Edited here']);
+    });
+
+    it('is kept beside a later edit when both go into the version history at once', async () => {
+      await startAutoSave();
+      await failSaveOf('First edit');
+      act(openPreview);
+      await openStored(open);
+      const refuse = vi.spyOn(indexedDb, 'saveSnapshot').mockRejectedValue(full());
+      act(() => layoutCommands.setName('Last edit'));
+      const library = await loadLibraryAsync();
+      if (!library) throw new Error('not stored');
+      expectOk(await saveLayoutWithMetadata(open, named('Other tab'), library));
+      await flush();
+      expect(useLayoutConflictStore.getState().layoutId).toBe(open);
+
+      refuse.mockRestore();
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+      act(openPreview);
+      await flush();
+      expect(await keptNames(open)).toEqual(
+        expect.arrayContaining(['Other tab', 'First edit', 'Last edit'])
+      );
+    });
+
+    it('ends the error when a preview opens during a conflict', async () => {
+      const status = await startAutoSave();
+      act(() => layoutCommands.setName('Edited here'));
+      const library = await loadLibraryAsync();
+      if (!library) throw new Error('not stored');
+      expectOk(await saveLayoutWithMetadata(open, named('Other tab'), library));
+      await flush();
+      expect(status()).toBe('error');
+      act(openPreview);
+      await act(() =>
+        vi.waitFor(async () => expect(await keptNames(open)).toEqual(['Other tab', 'Edited here']))
+      );
+      expect(status()).toBe('idle');
     });
 
     it('blocks a reload of a preview until the save under way and the one behind it end', async () => {
