@@ -24,7 +24,13 @@ import {
   loadSharedWithMeEntries,
   clearSharedWithMeEntries,
 } from '@/core/storage/backends/indexedDB';
-import type { Bin, Layout, LayoutLibrary, SharedWithMeEntry } from '@/core/types';
+import type {
+  Bin,
+  CompressedSnapshot,
+  Layout,
+  LayoutLibrary,
+  SharedWithMeEntry,
+} from '@/core/types';
 import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId, mm } from '@/core/types';
 import { _resetAppDataCleared, beginDataClear } from '@/core/storage/dataCleared';
 import { createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
@@ -58,26 +64,51 @@ describe('indexedDB backend', () => {
     }
   });
 
-  it('puts no snapshot back while a data clear runs', async () => {
-    beginDataClear(false);
-    await saveSnapshot(
-      {
-        id: 'a-1',
-        layoutId: 'a',
-        timestamp: 1,
-        preview: {
-          binCount: 0,
-          layerCount: 1,
-          drawerWidth: gridUnits(1),
-          drawerDepth: gridUnits(1),
-          drawerHeight: heightUnits(1),
-        },
-        compressedLayout: '',
+  describe('saveSnapshot', () => {
+    const snapshot: CompressedSnapshot = {
+      id: 'a-1',
+      layoutId: 'a',
+      timestamp: 1,
+      preview: {
+        binCount: 0,
+        layerCount: 1,
+        drawerWidth: gridUnits(1),
+        drawerDepth: gridUnits(1),
+        drawerHeight: heightUnits(1),
       },
-      10
-    );
-    _resetAppDataCleared();
-    expect(await getSnapshotsByLayoutId('a')).toEqual([]);
+      compressedLayout: '',
+    };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.resetModules();
+    });
+
+    it('puts no snapshot back while a data clear runs', async () => {
+      beginDataClear(false);
+      await saveSnapshot(snapshot, 10);
+      _resetAppDataCleared();
+      expect(await getSnapshotsByLayoutId('a')).toEqual([]);
+    });
+
+    it('reports why the database did not open', async () => {
+      vi.resetModules();
+      const freshBackend = await import('@/core/storage/backends/indexedDB');
+      const analytics = await import('@/shared/analytics/posthog/eventsErrors');
+      const cause = new Error('Internal error opening backing store');
+      vi.spyOn(indexedDB, 'open').mockImplementationOnce(() => {
+        throw cause;
+      });
+
+      await expect(freshBackend.saveSnapshot(snapshot, 10)).rejects.toBe(cause);
+      await vi.waitFor(() =>
+        expect(analytics.captureException).toHaveBeenCalledExactlyOnceWith(cause, {
+          source: 'indexeddb',
+          idb_database: 'gridfinity-db',
+          idb_step: 'open',
+        })
+      );
+    });
   });
 
   it('puts no layout, library, label data or shared list back while a data clear runs', async () => {

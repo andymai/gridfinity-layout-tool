@@ -332,6 +332,7 @@ export async function saveSnapshot(
   snapshot: CompressedSnapshot,
   maxUnlabeled: number
 ): Promise<void> {
+  await openLayoutDatabase();
   await layoutDb.run(async (db) => {
     if (isAppDataCleared()) return;
     const tx = db.transaction(SNAPSHOTS_STORE, 'readwrite');
