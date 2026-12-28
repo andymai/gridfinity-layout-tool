@@ -1,0 +1,42 @@
+scripts/factory/riskGate.core.test.ts
+  s_ecda02a1067198::t_93bb01a52ddc7f 4,7-10,12-17,177-295
+scripts/factory/report.ts
+  s_ecda02a1067198::t_cc14466b039c2d 29,124-125,128,147-148
+  s_ecda02a1067198::t_93bb01a52ddc7f 31,126
+scripts/factory/gate.core.ts
+  s_ecda02a1067198::t_6d389a9baab569 301-302
+scripts/factory/queue.core.test.ts
+  s_ecda02a1067198::t_cc14466b039c2d 326-332
+scripts/factory/report.core.ts
+  s_ecda02a1067198::t_cc14466b039c2d 61,129
+scripts/factory/factory.ts
+  s_ecda02a1067198::t_cc14466b039c2d 34,524
+scripts/factory/queue.core.ts
+  s_ecda02a1067198::t_cc14466b039c2d 295-301,309,329
+scripts/factory/github.ts
+  s_ecda02a1067198::t_93bb01a52ddc7f 21,188-200
+  s_ecda02a1067198::t_3fda305351df5e 201-202
+scripts/factory/report.core.test.ts
+  s_ecda02a1067198::t_cc14466b039c2d 19
+scripts/factory/workflows.test.ts
+  s_ecda02a1067198::t_cc14466b039c2d 51
+scripts/factory/riskGate.core.ts
+  s_ecda02a1067198::t_93bb01a52ddc7f 7,11-26,36-37,47-49,54-71,82-93,96-106,114-172
+  s_ecda02a1067198::t_0b1bf49f54312b 173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bd3335150e4d2e515093c9de6f07ff737f604f5b",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
