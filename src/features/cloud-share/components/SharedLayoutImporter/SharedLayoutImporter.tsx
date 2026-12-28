@@ -20,7 +20,9 @@ import { leaveOpenLayout } from '@/core/store/openLayoutSaves';
 import type { BinId, Layout, SharePermission, LayoutPreview } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useTranslation } from '@/i18n';
+import { queueCatchUp } from '@/shared/hooks/openLayoutCatchUp';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
+import { previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
 import { setLayoutURL } from '@/shared/utils/url';
 import { isOwnedShare } from '@/features/cloud-share/utils';
 
@@ -213,7 +215,18 @@ export function SharedLayoutImporter() {
     ): Promise<void> => {
       const show = opener(imported, source);
       if (show === null) return;
-      const left = await leaveOpenLayout(show);
+      // Another preview can open and get edits while the save waits. It then stays open.
+      const leave = () =>
+        leaveOpenLayout(() => {
+          if (!previewEdited()) show();
+        });
+      const left = await withEditsDropped(async () => {
+        const first = await leave();
+        if (isOk(first) || first.error.code !== 'STORAGE_NEWER_COPY') return first;
+        // A move in another tab changes the entry only. The save goes through after a catch-up.
+        await queueCatchUp().catch(() => undefined);
+        return leave();
+      });
       if (isErr(left)) {
         addToast(t('toast.sharedLayoutFailed', { error: getUserMessage(left.error) }), 'error');
       }

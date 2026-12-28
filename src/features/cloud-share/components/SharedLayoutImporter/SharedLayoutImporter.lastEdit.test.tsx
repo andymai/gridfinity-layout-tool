@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 
 const pause = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
@@ -25,7 +26,7 @@ async function editWhileTheDecoderLoads(
   hash: string,
   decoder: string,
   name: string,
-  failSaves = false
+  { failSaves = false, holdSave = false, movedInOtherTab = false } = {}
 ) {
   vi.resetModules();
   localStorage.clear();
@@ -53,12 +54,15 @@ async function editWhileTheDecoderLoads(
   const { useLayoutStore } = await import('@/core/store/layout');
   const { useSharedPreviewStore } = await import('@/core/store/sharedPreview');
   const { useToastStore } = await import('@/core/store/toast');
+  const { queueLibraryWrite } = await import('@/core/store/libraryWrites');
+  const { noteStoredCopy } = await import('@/core/store/openLayoutSaves');
   const { useAutoSave } = await import('@/shared/hooks/useAutoSave');
   const { SharedLayoutImporter } =
     await import('@/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter');
   const { library, activeLayout } = await storage.initializeLayoutLibrary();
   useLibraryStore.getState().initLibrary(library);
   useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');
+  noteStoredCopy(library.activeLayoutId, useLayoutStore.getState().layout);
   function Page() {
     useAutoSave();
     return <SharedLayoutImporter />;
@@ -75,10 +79,27 @@ async function editWhileTheDecoderLoads(
       'local'
     )
   );
+  if (movedInOtherTab) {
+    await storage.saveLibraryOverStored(library, (stored) => ({
+      ...stored,
+      entries: stored.entries.map((entry) => ({ ...entry, modifiedAt: entry.modifiedAt + 1 })),
+    }));
+  }
+  let save = (): void => undefined;
+  if (holdSave) void queueLibraryWrite(() => new Promise<void>((resolve) => (save = resolve)));
   release();
   return {
     own,
     storage,
+    save,
+    editSharedPreview: () =>
+      act(async () => {
+        const shared = createTestLayout({ name: 'Shared' });
+        importLayout(shared, SHARED_PREVIEW_ID, 'init');
+        useSharedPreviewStore.getState().setSharedLayoutPreview(shared);
+        importLayout({ ...shared, name: 'Edited share' }, SHARED_PREVIEW_ID, 'local');
+      }),
+    layoutName: () => useLayoutStore.getState().layout.name,
     preview: () => useSharedPreviewStore.getState().sharedPreview,
     open: () => useLayoutStore.getState().activeLayoutId,
     toasts: () => useToastStore.getState().toasts.map((toast) => toast.message),
@@ -100,11 +121,37 @@ it.each(LINKS)(
 it.each(LINKS)(
   'keeps the layout and the %s link when that edit cannot be stored',
   async (hash, decoder, name) => {
-    const app = await editWhileTheDecoderLoads(hash, decoder, name, true);
+    const app = await editWhileTheDecoderLoads(hash, decoder, name, { failSaves: true });
     await waitFor(() => expect(app.toasts().join()).toMatch(/shared layout/i));
     expect(app.preview()).toBeNull();
     expect(app.open()).toBe(app.own);
     expect(window.location.hash).toBe(`${hash}v1.abc`);
+  },
+  20_000
+);
+
+it.each(LINKS)(
+  'keeps a shared preview that got edits while the save before a %s link waits',
+  async (hash, decoder, name) => {
+    const app = await editWhileTheDecoderLoads(hash, decoder, name, { holdSave: true });
+    await pause(200);
+    await app.editSharedPreview();
+    app.save();
+    await pause(200);
+    expect(app.layoutName()).toBe('Edited share');
+    expect(app.preview()?.originalName).toBe('Shared');
+    expect(window.location.hash).toBe(`${hash}v1.abc`);
+  },
+  20_000
+);
+
+it.each(LINKS)(
+  'opens a %s link when another tab moved the layout before that edit was stored',
+  async (hash, decoder, name) => {
+    const app = await editWhileTheDecoderLoads(hash, decoder, name, { movedInOtherTab: true });
+    await waitFor(() => expect(app.preview()?.originalName).toBe('Linked'));
+    expect(app.toasts()).toEqual([]);
+    expect((await app.storage.loadLayoutAsync(app.own))?.name).toBe('Edited');
   },
   20_000
 );
