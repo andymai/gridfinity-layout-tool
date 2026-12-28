@@ -1,0 +1,194 @@
+src/features/layout-library/hooks/useLayoutRouting.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 4,6-7,36-37,58,68,132,136-138,141,148,153,156-177,182,184-190,198-200,202,208,273-274,284,287-294,299,307
+scripts/vite-plugin-drop-schema-text.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-96
+src/features/staging/components/Staging/Staging.test.tsx
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 121-145
+src/shared/plan/readLayoutFile.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-11
+api/sync/layouts/[id].test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 264-285
+src/shared/components/GlbViewer/GlbViewer.test.tsx
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 32-39
+scripts/vite-plugin-shared-opentype.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-60
+src/shared/utils/validationSalvage.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 19,150-151,183-184,247
+src/shared/utils/layoutOptionalFields.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-125
+src/agent/tools/layoutFile.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 7,91-99,104-105,118,147,175
+.github/workflows/osv-scan.yml
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 29,41
+src/core/storage/LayoutService.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 84
+src/core/sync/lastSignedInUser.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 4-6,8,21,23-25,30
+src/shared/webgl/useGlb.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-80
+.github/workflows/factory-worker.yml
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 5,18-20,26,39-43,50,55,60-65,75,89-90,120-121,124,192-194,202-215,318-330,333,357,387,420,428,472-512
+src/features/staging/README.md
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 36
+src/server/binFiles.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 58,229
+src/shell/sync/signInMerge.test.tsx
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 3,14,17,21-23,29,116,118,197,206,325-452
+  s_8bf48a4c137344::t_c8ff1692ee8f69 453-454
+src/core/sync/outdatedDeletes.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-33
+src/server/binFiles.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 242-248
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.shareLastEdit.test.tsx
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-147
+src/core/sync/outbox.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 20,51-55,141,150,160,164-167,169-170,174-176,183,298-306,308,310-311
+src/shared/utils/overhang.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 84
+src/features/bin-designer/utils/storableParams.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 20
+scripts/vite-plugin-drop-zod-json-schema.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-34
+src/agent/tools/layoutFile.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 2,264-285
+  s_8bf48a4c137344::t_ae4dd2b981bf0c 286-287
+src/features/layout-library/README.md
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 70-71
+src/shared/components/GlbViewer/GlbViewer.tsx
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 12,19,44
+src/shared/hooks/openLayoutCatchUp.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 4,174-204
+  s_8bf48a4c137344::t_e8052e7e1b6f23 205-206
+src/core/sync/lastSignedInUser.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1,3-7,20-42
+  s_8bf48a4c137344::t_dcaedb643c035f 43
+src/shared/utils/layoutOptionalFields.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-92
+src/features/bin-designer/utils/designJson.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 14,186
+src/features/layout-library/hooks/useLayoutRouting.leave.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-216
+api/_lib/validation.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 153-154,156-160,265,422,437-438
+src/features/bin-designer/utils/compartmentSizePlan.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 215
+package.json
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 134,145,150-152,154-155,160,171,175,180,205-206,209,224,238,240-241,247-248,256
+.github/workflows/factory-intake.yml
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 95
+.github/workflows/release.yml
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 92,98
+src/core/sync/session/useSession.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 145-149
+src/features/bin-designer/constants/paramMigration.storedDesign.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-65
+scripts/factory/reviewRun.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-209
+src/features/bin-designer/constants/gridfinity.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 76-77
+src/features/bin-designer/constants/paramMigration.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 67,614-616,639-648
+  s_8bf48a4c137344::t_387eedc26a02b7 649-650
+src/features/layout-library/hooks/useLayoutRouting.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 6,98
+src/features/staging/components/Staging/Staging.tsx
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 13,35-36,130,149-150,157
+src/features/supporters/components/SupportersScene/SupportersScene.test.tsx
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 12
+scripts/vite-plugin-shared-opentype.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-128
+src/features/bin-designer/utils/importedSettings.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-192
+src/shared/utils/validationImport.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 22,126,157-160,277-278
+  s_8bf48a4c137344::t_e1d2f1bb809622 279-280
+src/features/grid-editor/components/Grid/IsometricPreview/BananaScale/BananaScale.tsx
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 8,10,44,56
+scripts/doc-budget.json
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 26
+src/features/cloud-share/README.md
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 67-70
+src/features/generation/worker/generators/overhang.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 119-126
+src/shared/plan/readLayoutFile.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-65
+src/shared/utils/layoutMigration.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 4,8,27-29,32
+src/features/staging/components/Staging/StagingBin.tsx
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 154-155,294-295
+.github/factory/review-prompt.md
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-77
+src/features/staging/utils/packing.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 16
+src/shared/utils/validation.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 293-324,816-840
+  s_8bf48a4c137344::t_b7a14e0799a345 841
+scripts/vite-plugin-drop-schema-text.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-51
+src/features/bin-designer/utils/importedSettings.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-142
+src/features/bin-designer/README.md
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 160,165,886
+vite.config.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 11-12,16,177,237,248-249,253,683
+src/core/sync/outdatedDeletes.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-29
+apps/docs/package.json
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 13
+src/core/sync/session/useSession.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 6,152-153,156-159,162
+src/features/supporters/components/SupportersScene/SupportersScene.tsx
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 3,25,83-84
+src/core/sync/poller.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 16,458-460
+.github/workflows/retrain-label-suggester.yml
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 34
+api/sync/layouts/[id].ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 57
+scripts/vite-plugin-drop-zod-json-schema.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-35
+src/core/sync/claim.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 6-12,104,156,163-165,173-176,178,182,252,262,274
+src/shared/webgl/useGlb.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-44
+src/features/supporters/README.md
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 159,173
+.claude/skills/software-factory/SKILL.md
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 39
+src/features/layout-library/hooks/useLayoutRouting.overlap.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 8,153-157
+src/core/sync/claim.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 47
+src/features/bin-designer/constants/paramMigration.wrongType.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 1-157
+src/features/grid-editor/components/Grid/IsometricPreview/BananaScale/BananaScale.test.tsx
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 3,45-49,164-165,169,181-182,185,190-191,208,225,230,233,236
+api/_lib/validation.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 365-380
+src/core/sync/outbox.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 2,9,11,17,29-64,66,129-136,401,405,409-431
+  s_8bf48a4c137344::t_3c36ad519c979e 432
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.tsx
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 19-20,24,157-172,232,237,241,247,252,254,376-392,394,401
+  s_8bf48a4c137344::t_27f26ba06018c9 393
+src/features/layout-library/hooks/useLayoutRouting.scenario.cloudShare.test.ts
+  s_8bf48a4c137344::t_2c28dc6e3e4ebe 15,88
+pnpm-lock.yaml
+  s_8bf48a4c137344::t_44a95b395ef78e 73-74,88-89,91-92,94-95,100-101,103-104,107,110,118-119,151-152,163-164,178-179,212,218-219,221-222,225,230-231,240,275-276,279,317-318,323-324,326-327,344-345,347-348,351,371-372,375,378,381,395-396,405,415-416,1492-1493,1495-1496,1500-1501,1503-1504,1526-1527,1530-1531,1534-1535,1544-1545,1862-1864,2262-2263,2315-2316,2619-2620,2625-2626,2631-2632,2637-2638,2643-2644,2649-2650,2655-2656,2662-2663,2669-2670,2676-2677,2683-2684,2690-2691,2697-2698,2703-2704,2708-2709,2714-2715,3163-3164,3537-3538,3543-3544,3550-3552,3554-3555,3557-3559,3569-3570,3574-3575,3577,3583-3585,3587-3588,3661-3662,3664-3665,3667-3668,3670-3671,3682-3683,3685-3686,3688-3689,3691-3692,3697-3698,3759-3760,3764-3765,3769-3770,3774-3775,3779-3780,3784-3785,4750-4751,4883-4884,5127-5128,5186-5187,5286-5287,5358-5359,5798-5799,6037-6038,6044-6045,6059-6060,6334-6336,6576-6577,6761-6762,6862-6863,7082-7083,7086,7141,8276,8278,8282,8286,8288,8297,8299-8300,8325,8327,8336,8340,8362,8364,8541-8542,8754,8757,8789,8821,8823-8824,8826-8827,8981,8986,9003,9006,9014,9027,9085,9088,9091,9094,9097,9100,9103,9106,9109,9112,9115,9118,9121,9124,9126,9129,9132,9379,9384,9407,9501,9503,9795,9805,9814,9818,9820,9822,9824,9843,9848-9852,9880,9882-9883,9885,9895,9903,9907,9910,9912,9915-9916,9928,9936,9943,9959,9967,9970,9975,9977-9978,9980,9983-9986,9992,9994-9995,10010,10012,10014,10016-10017,10019,10021-10023,10026,10028-10030,10034,10036,10040-10041,10043,10045-10047,10054,10056,10058,10061,10064,10067,10070,10073,11137,11276,11500,11566,11570,11576,11648,11722,12190,12192,12402,12406-12407,12413,12415,12418-12435,12442,12805,12956,12958,13062,13195,13200,13206,13208,13227,13232,13252,13255-13256,13261-13262,13299,13301,13304,13315,13327,13329-13333,13640,13642-13647,13655,13660,13663,13666
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0b6195716e08fba5a1a9f8a470b7a8a90b585013",
+  "prompts": {},
+  "sessions": {
+    "s_8bf48a4c137344": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73c23323-cb9c-47ef-9de2-fa9262ef105a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
