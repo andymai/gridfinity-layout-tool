@@ -742,6 +742,20 @@ describe('usePWAUpdate', () => {
         expect(reload).toHaveBeenCalledTimes(1);
       });
 
+      it('waits for the next pause when the person is back before the new worker is active', async () => {
+        const setState = setWaiting('installed');
+        await applyWhenIdle();
+
+        setActiveInteraction();
+        act(() => setState('activated'));
+        await act(() => vi.advanceTimersByTimeAsync(SILENT_WINDOW_MS * 2));
+        expect(reload).not.toHaveBeenCalled();
+
+        useInteractionStore.setState({ interaction: null });
+        await act(() => vi.advanceTimersByTimeAsync(IDLE_CHECK_INTERVAL_MS));
+        expect(reload).toHaveBeenCalledTimes(1);
+      });
+
       it('stores an edit that the autosave did not write yet before it reloads', async () => {
         const setState = setWaiting('installed');
         await applyWhenIdle();

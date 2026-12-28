@@ -611,7 +611,7 @@ export function usePWAUpdate(): void {
     // by the silent path, the long-idle/hidden safety net, and the explicit
     // toast click — the click deliberately bypasses isSafeToReload(), since
     // clicking "Reload" is unambiguous intent that overrides the blocking checks.
-    const performReload = (): void => {
+    const performReload = (isAsked = false): void => {
       if (reloaded || signal.aborted) return;
       reloaded = true;
 
@@ -633,7 +633,20 @@ export function usePWAUpdate(): void {
       // new worker cannot get. Without a worker that waited, a reload could land on
       // the same version and ask for the update again.
       const nextWorker = registrationRef.current?.waiting ?? foundWorkerRef.current;
-      if (nextWorker) onceApplied(nextWorker, registrationRef.current, reloadOnce);
+      if (!nextWorker) return;
+      onceApplied(nextWorker, registrationRef.current, () => {
+        if (isAsked) {
+          reloadOnce();
+          return;
+        }
+        // The old worker ends its requests first. That can take minutes, and the
+        // person can be back at work by then.
+        void waitForSafeReload(Infinity, signal).then((isSafe) => {
+          if (!isSafe) return;
+          saveEphemeralState(gatherEphemeralState());
+          reloadOnce();
+        });
+      });
     };
 
     const gatedUpdate = async (): Promise<void> => {
@@ -711,7 +724,7 @@ export function usePWAUpdate(): void {
       // idle or when the tab is backgrounded.
       usePWAUpdateStore
         .getState()
-        .announceUpdate(() => reloadPastPreview(tRef.current, performReload));
+        .announceUpdate(() => reloadPastPreview(tRef.current, () => performReload(true)));
 
       // waitForAutoApply resolves 'aborted' on unmount; performReload also
       // guards on signal.aborted, so no second check is needed here.
