@@ -34,8 +34,14 @@ function leave(turn: QueuedTurn): void {
   const index = queue.indexOf(turn);
   if (index === -1) return;
   queue.splice(index, 1);
-  const next = queue.at(0);
-  if (index === 0 && next) begin(next);
+  // A bridge ends its turn before it stops its worker, and a pool stops its bridges
+  // one by one. The next worker must not start in between.
+  queueMicrotask(beginFirst);
+}
+
+function beginFirst(): void {
+  const first = queue.at(0);
+  if (first && first.limit === undefined) begin(first);
 }
 
 function isControlled(): boolean {

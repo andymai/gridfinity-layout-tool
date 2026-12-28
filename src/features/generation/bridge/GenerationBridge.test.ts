@@ -310,11 +310,12 @@ describe('GenerationBridge', () => {
       Reflect.deleteProperty(navigator, 'serviceWorker');
     });
 
-    it('loads the second worker after the first one reports, under a service worker', () => {
+    it('loads the second worker after the first one reports, under a service worker', async () => {
       void startBoth();
       expect(workersCreated).toBe(1);
 
       allWorkers[0].simulateResponse({ type: 'INIT_PROGRESS' });
+      await vi.advanceTimersByTimeAsync(0);
 
       expect(workersCreated).toBe(2);
       expect(allWorkers[1].messages).toEqual([{ type: 'INIT', kernel: 'manifold' }]);
@@ -337,6 +338,7 @@ describe('GenerationBridge', () => {
       ]);
 
       allWorkers[1].simulateResponse({ type: 'INIT_PROGRESS' });
+      await vi.advanceTimersByTimeAsync(0);
       expect(workersCreated).toBe(3);
       expect(allWorkers[2].messages).toEqual([{ type: 'INIT', kernel: 'occt-wasm' }]);
     });
@@ -369,10 +371,27 @@ describe('GenerationBridge', () => {
       expect(workersCreated).toBe(2);
     });
 
-    it('lets the next worker load when the one that loads is destroyed', () => {
+    it.each([
+      ['destroyed', () => bridge.destroy()],
+      ['reset', () => bridge.hardResetWorker()],
+    ])('stops a loading worker that is %s before the next one loads', async (_cause, stop) => {
+      void startBoth();
+      stop();
+      expect(allWorkers.map((worker) => worker.terminated)).toEqual([true]);
+
+      await vi.advanceTimersByTimeAsync(0);
+      expect(allWorkers.map((worker) => worker.messages[0])).toEqual([
+        { type: 'INIT', kernel: 'occt-wasm' },
+        { type: 'INIT', kernel: 'manifold' },
+      ]);
+    });
+
+    it('creates no worker for the bridges that wait when all are destroyed', async () => {
       void startBoth();
       bridge.destroy();
-      expect(workersCreated).toBe(2);
+      second.destroy();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(workersCreated).toBe(1);
     });
   });
 
