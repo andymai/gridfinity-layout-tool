@@ -162,6 +162,12 @@ function inListOf(library: LayoutLibrary, written: LayoutLibrary): LayoutLibrary
   return { ...written, listId: library.listId };
 }
 
+function withClosingEntry(library: LayoutLibrary, written: LayoutLibrary): LayoutLibrary {
+  const closing = findLibraryEntry(library, library.activeLayoutId)?.entry;
+  if (!closing || findLibraryEntry(written, closing.id)) return written;
+  return { ...written, entries: [...written.entries, closing] };
+}
+
 /**
  * `library` with the entries of the other layouts brought up to `stored`: an
  * entry that another tab saved later stays as stored, and an entry that only
@@ -462,7 +468,7 @@ export async function createLayoutEntry(
   return ok({
     layoutId,
     entry,
-    library: librarySaveResult.value,
+    library: withClosingEntry(library, librarySaveResult.value),
     layout,
   });
 }
@@ -663,7 +669,7 @@ export async function switchActiveLayout(
   }
 
   return ok({
-    library: written.value,
+    library: withClosingEntry(updatedLibrary, written.value),
     targetLayout: target.value,
     targetEntry: writtenEntry,
     ...(savedEntry ? { savedEntry } : {}),
