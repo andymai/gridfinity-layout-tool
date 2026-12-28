@@ -38,8 +38,8 @@ import {
   PAYLOAD_KEY,
   SYNC_ACCOUNT_HEADER,
   syncPutBody,
-} from './payloadKey';
-import { useSessionStore } from './session/useSession';
+} from '@/core/sync/payloadKey';
+import { useSessionStore } from '@/core/sync/session/useSession';
 
 type ConflictReason = 'remote-newer' | 'deleted-elsewhere' | 'quota' | 'gave-up';
 
@@ -79,7 +79,6 @@ interface EngineState {
   localBatch: LocalChange[];
   unstored: UnstoredSaves;
   otherTabs: OtherTabs;
-  /** The account signed in when this engine began, which every write names. */
   account: string | null;
 }
 
@@ -452,7 +451,6 @@ async function sendOne(
   await handleFailure(res, kind, entry, s);
 }
 
-/** Null when the server took the request for another account, and the entry waits. */
 async function request(
   entry: OutboxEntry,
   s: EngineState,

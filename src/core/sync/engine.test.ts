@@ -58,7 +58,7 @@ import {
   DESIGN_SCHEMA_VERSION,
   LAYOUT_SCHEMA_VERSION,
   SYNC_ACCOUNT_HEADER,
-} from './payloadKey';
+} from '@/core/sync/payloadKey';
 import { layoutAdapter } from './adapters/layoutAdapter';
 import { createDefaultLayout } from '@/core/constants';
 import {

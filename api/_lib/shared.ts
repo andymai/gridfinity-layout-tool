@@ -230,11 +230,6 @@ export function sendError(
  */
 export const MESH_MISSING_STATUS = 424;
 
-/**
- * The account that a sync write was made for. A page that missed a sign-in in
- * another tab still sends its writes, now with the cookie of the next account.
- * MIRROR: `SYNC_ACCOUNT_HEADER` in `src/core/sync/payloadKey.ts`.
- */
 export const SYNC_ACCOUNT_HEADER = 'X-Sync-Account';
 
 export function sendJson(res: VercelResponse, status: number, body: unknown): VercelResponse {
