@@ -396,8 +396,6 @@ function sketchRunAtPen(
   );
 }
 
-// A glyph the font has no form for, such as Ø in Allerta Stencil, sketches to
-// no profile, and the manifold kernel throws on extruding an empty sketch.
 function extrudeRun(
   sketches: Sketches,
   extrusion: number,

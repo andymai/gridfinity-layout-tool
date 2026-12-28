@@ -8,6 +8,7 @@ import { TEXT_PRESETS } from '@/features/bin-designer/types';
 import type { TextMode } from '@/features/bin-designer/types';
 import { useTypeMeasurer } from '@/shared/hooks/useTypeMeasurer';
 import { loadTestTypeMeasurer } from '@/test/testTypeMeasurer';
+import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/shared/hooks/useTypeMeasurer', () => ({
   useTypeMeasurer: vi.fn(() => null),
@@ -168,6 +169,7 @@ describe('TypeSection', () => {
 
   describe('characters the font cannot print', () => {
     beforeEach(() => {
+      resetAllStores();
       vi.mocked(useTypeMeasurer).mockReturnValue(
         loadTestTypeMeasurer(['atkinson', 'allerta-stencil'])
       );

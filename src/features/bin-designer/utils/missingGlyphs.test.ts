@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadTestTypeMeasurer } from '@/test/testTypeMeasurer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { BinParams, TextMode } from '@/features/bin-designer/types';
-import { captionFaces, findMissingGlyphs } from './missingGlyphs';
+import { captionFaces, findMissingGlyphs } from '@/features/bin-designer/utils/missingGlyphs';
 
 const measurer = loadTestTypeMeasurer(['atkinson', 'allerta-stencil']);
 
