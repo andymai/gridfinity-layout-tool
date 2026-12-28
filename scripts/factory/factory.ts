@@ -879,7 +879,8 @@ function publishFix(task: IssueDetail, pr: number, dir: string, config: FactoryC
   const notes = readIfExists(join(dir, 'pr-body.md'))?.trim() || null;
   const result = parseResult(readIfExists(join(dir, 'result.json')));
   const held = task.state !== 'open' || task.labels.includes(LABEL.optOut);
-  if (result === null && !held && !target.labels.includes(RESTARTED)) {
+  const restarted = [...task.labels, ...target.labels].includes(RESTARTED);
+  if (result === null && !held && !restarted) {
     startAgain(pr, noResult('The fix round'), LABEL.fixing, LABEL.fix);
     return;
   }

@@ -114,6 +114,7 @@ describe('a run that ends without a result', () => {
 
   it.each([
     ['started again before', [], ['factory:restarted']],
+    ['has a task that started again before', ['factory:restarted'], []],
     ['has a task that needs a design', ['needs-design'], []],
   ])('hands a PR over when it %s', (_name, onTask, onPull) => {
     const calls = publish(
