@@ -127,12 +127,8 @@ function printedLabelTexts(
 }
 
 /** The design as it is built at the bin's place, or null when it is not built there. */
-function placedParams(
-  design: SavedDesign,
-  { bin, layout }: LabelRequest,
-  problemOf: (params: BinParams) => unknown
-): BinParams | null {
-  if (!design.params || problemOf(design.params) !== null) return null;
+function placedParams(design: SavedDesign, { bin, layout }: LabelRequest): BinParams | null {
+  if (!design.params) return null;
   // Without the label, as bins with different labels share this entry.
   const { params } = placedBinExport({ ...bin, label: '' }, design.params, layout);
   return placedBuildProblem(params) === null ? params : null;
@@ -162,7 +158,9 @@ function enqueueLoad(request: LabelRequest, key: string, onSettled: () => void):
   void loadDesign(request.id)
     .then(async (result) => {
       const { checkLimits } = await import('@/features/bin-designer/utils/designRules');
-      const params = isOk(result) ? placedParams(result.value, request, checkLimits) : null;
+      const design = isOk(result) ? result.value : null;
+      const isInLimits = design?.params !== undefined && checkLimits(design.params) === null;
+      const params = isInLimits ? placedParams(design, request) : null;
       if (params === null) {
         cacheInfo(request, key, { info: INERT_INFO, isComplete: true });
         return;
@@ -186,7 +184,7 @@ function enqueueLoad(request: LabelRequest, key: string, onSettled: () => void):
       }
     })
     .catch(() => {
-      cacheInfo(request, key, { info: INERT_INFO, isComplete: true });
+      cacheInfo(request, key, { info: INERT_INFO, isComplete: false });
     })
     .finally(() => {
       inFlight.delete(key);

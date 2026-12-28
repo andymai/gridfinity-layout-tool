@@ -10,15 +10,12 @@ type Json = Readonly<Record<string, unknown>>;
 
 const DEFS: Readonly<Record<string, Json>> = designSchema.$defs;
 
-const isPlainValue = (value: unknown): boolean =>
-  typeof value !== 'number' || Number.isFinite(value);
-
 function hasType(value: unknown, type: unknown): boolean {
   if (type === 'object') return isRecord(value);
   if (type === 'array') return Array.isArray(value);
   if (type === 'null') return value === null;
   if (type === 'integer') return Number.isInteger(value);
-  return typeof value === type && isPlainValue(value);
+  return typeof value === type && (type !== 'number' || Number.isFinite(value));
 }
 
 const NUMBER_RULES: Readonly<Record<string, (value: number, limit: number) => boolean>> = {
@@ -118,12 +115,12 @@ export function isStorable(params: BinParams): boolean {
 /** A design from outside as the app stores it, or null when a part of it does not fit. */
 export function toStorable(raw: unknown): { readonly params: BinParams } | null {
   if (!isRecord(raw)) return null;
-  // The migration makes a cell for each old divider, so their number has its limit first.
+  // With no grid, the migration makes a cell for each old divider, so their number has its limit first.
   const { dividers } = raw as { dividers?: { x: number; y: number } };
-  const { MAX_COMPARTMENT_GRID } = DESIGNER_CONSTRAINTS;
-  const isInGrid = (count: number): boolean => count < MAX_COMPARTMENT_GRID;
+  const isInGrid = (count: number): boolean => count < DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID;
+  const hasGrid = raw.compartments !== undefined;
   try {
-    if (dividers && !(isInGrid(dividers.x) && isInGrid(dividers.y))) return null;
+    if (!hasGrid && dividers && !(isInGrid(dividers.x) && isInGrid(dividers.y))) return null;
     const params = migrateParams(raw);
     return isStorable(params) ? { params } : null;
   } catch {

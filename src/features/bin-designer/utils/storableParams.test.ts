@@ -86,16 +86,15 @@ describe('a design with one changed setting', () => {
   it.each([
     ['a wall taper with no profile, band and sides', { overhang: { taper: { enabled: true } } }],
     ['a slot pitch near zero', { slotConfig: { x: { enabled: true, pitch: 1e-9 } } }],
-    ['fewer cells than the grid has', { compartments: { cols: 12 } }],
+    ['too few cells', { compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 12 } }],
     ['a floor larger than the limit', { width: 50, depth: 50 }],
-    ['more old dividers than the grid has', { dividers: { x: 1e7, y: 0, thickness: 1.2 } }],
+    ['too many old dividers', { compartments: undefined, dividers: { x: 1e7, y: 0 } }],
   ])('is not stored: %s', async (_name, change) => {
-    const { overhang, slotConfig, compartments, ...sizes } = change as Record<string, Json>;
+    const { overhang, slotConfig, ...others } = change as Record<string, Json>;
     const params = {
       ...DEFAULT_BIN_PARAMS,
-      ...sizes,
+      ...others,
       slotConfig: { ...DEFAULT_BIN_PARAMS.slotConfig, ...slotConfig },
-      compartments: { ...DEFAULT_BIN_PARAMS.compartments, ...compartments },
       ...(overhang
         ? { overhang: { enabled: true, left: 4, right: 0, front: 0, back: 0, ...overhang } }
         : {}),
@@ -108,6 +107,7 @@ describe('a design that the app made', () => {
   it.each<[string, unknown]>([
     ['the defaults', DEFAULT_BIN_PARAMS],
     ['the full example', FULL],
+    ['a grid beside old dividers', { ...DEFAULT_BIN_PARAMS, dividers: { x: 1e7, y: 0 } }],
     ...EXAMPLE_DESIGNS.map(({ id, params }): [string, unknown] => [id, params]),
   ])('comes through as it migrates: %s', async (_name, params) => {
     expect(await stored(params)).toEqual(migrateParams(sent(params) as Partial<BinParams>));
