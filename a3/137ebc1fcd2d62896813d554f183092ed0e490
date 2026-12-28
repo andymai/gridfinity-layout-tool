@@ -1,55 +1,55 @@
 src/agent/client/exchange.ts
-  s_16e4c3aefa66e5::t_b1924a1b2c05e4 17,273-274,285
+  s_16e4c3aefa66e5::t_869da8ef9a79bc 17,273-274,285
 src/agent/client/session.test.ts
-  s_16e4c3aefa66e5::t_1fc447dbbe1884 1550-1574
+  s_16e4c3aefa66e5::t_46be649918f78b 1550-1574
 src/agent/client/session.ts
-  s_16e4c3aefa66e5::t_478ac783a7d511 411
+  s_16e4c3aefa66e5::t_2514c5d131c05e 411
 src/agent/client/sessionTypes.ts
-  s_16e4c3aefa66e5::t_3e4cf5cae0e494 180-185
+  s_16e4c3aefa66e5::t_b4da3c2a6f2c82 180-185
 src/agent/contract/cutoutChanges.ts
-  s_aa4b7d0016c241::t_46211c27b4046e 5,591,624
+  s_aa4b7d0016c241::t_8e9f8960f04f70 5,591,624
 src/agent/contract/designChanges.ts
-  s_aa4b7d0016c241::t_9d59f29b14fe3d 10,136,181
+  s_aa4b7d0016c241::t_8db41eebc274d9 10,136,181
 src/agent/contract/designScreen.test.ts
-  s_aa4b7d0016c241::t_8990e7797f0e1c 4-7,78-163
+  s_aa4b7d0016c241::t_43b82d32cd9459 4-7,78-163
 src/agent/contract/designScreen.ts
-  s_5dc26f4f007d08::t_fab1ec12d6bd0e 5-7,11,92-114,150-182,211-212,220
+  s_5dc26f4f007d08::t_82c4a3afc82449 5-7,11,92-114,150-182,211-212,220
 src/agent/contract/designScreenLimits.ts
-  s_5dc26f4f007d08::t_248b9943ec8478 7-13
+  s_5dc26f4f007d08::t_aad3702d7013f0 7-13
 src/features/ask-ai/adapter.ts
-  s_aa4b7d0016c241::t_74208a8fc84014 11,94-98
+  s_aa4b7d0016c241::t_cddd36d3f86fb6 11,94-98
 src/features/ask-ai/hooks/useAskAiChat.test.ts
-  s_16e4c3aefa66e5::t_5d05970c9c8be8 4,41-42,76,87,91-98,100-101,130,137-187,297,324
+  s_16e4c3aefa66e5::t_81df4193674be5 4,41-42,76,87,91-98,100-101,130,137-187,297,324
 src/features/ask-ai/hooks/useAskAiChat.ts
-  s_16e4c3aefa66e5::t_7510ef773b9371 100,107-118
+  s_16e4c3aefa66e5::t_bbec601934523f 100,107-118
 src/features/ask-ai/utils/askAiChat.ts
-  s_16e4c3aefa66e5::t_563c0d9f6de31e 29,166-167
+  s_16e4c3aefa66e5::t_be37697e5a39c9 29,166-167
 src/features/bin-designer/hooks/useGeneration.test.ts
-  s_16e4c3aefa66e5::t_66f1aefb41e197 6,143-149
+  s_16e4c3aefa66e5::t_438074fe253aad 6,143-149
 src/features/bin-designer/hooks/useGeneration.ts
-  s_16e4c3aefa66e5::t_6132aa09460fec 33,97
+  s_16e4c3aefa66e5::t_73e008789391f3 33,97
 src/features/bin-designer/utils/buildHost.test.ts
-  s_37d1e98be2413d::t_97bf730276ae18 1-22
+  s_37d1e98be2413d::t_fc724c6aacb4e5 1-22
 src/features/bin-designer/utils/buildHost.ts
-  s_37d1e98be2413d::t_3801ef4fe4bd23 1-25
+  s_37d1e98be2413d::t_cc13b369da7aef 1-25
 src/shell/AskAi/adapters/appliedBuild.test.ts
-  s_37d1e98be2413d::t_4b79dd841d0472 1-162
+  s_37d1e98be2413d::t_b81ffcd55f1363 1-162
 src/shell/AskAi/adapters/appliedBuild.ts
-  s_37d1e98be2413d::t_dbf0d1522c93c3 1-91
+  s_37d1e98be2413d::t_2c1de77d7cc02b 1-91
 src/shell/AskAi/adapters/cutoutChanges.test.ts
-  s_aa4b7d0016c241::t_767253347a5a0c 19-20,131-141
+  s_aa4b7d0016c241::t_1e926f2335d7d7 19-20,131-141
 src/shell/AskAi/adapters/cutoutChanges.ts
-  s_aa4b7d0016c241::t_5841e0543e2498 30,253
+  s_aa4b7d0016c241::t_777eea8873e992 30,253
 src/shell/AskAi/adapters/designScreen.ts
-  s_5dc26f4f007d08::t_4cef7f0d9ea4a1 16,68
+  s_5dc26f4f007d08::t_c43842d16f8a1e 16,68
 src/shell/AskAi/adapters/designerAdapter.test.ts
-  s_aa4b7d0016c241::t_4a9e6cf754d29b 8,343-363
+  s_aa4b7d0016c241::t_b93c0476ea46b8 8,343-363
 src/shell/AskAi/adapters/designerAdapter.ts
-  s_aa4b7d0016c241::t_e353726d78bd82 16,31,121
+  s_aa4b7d0016c241::t_c3baff6a174d50 16,31,121
 src/shell/AskAi/adapters/designerChanges.test.ts
-  s_16e4c3aefa66e5::t_01c28cc332d86f 22-23,287-323
+  s_16e4c3aefa66e5::t_d69e725e41dbce 22-23,287-323
 src/shell/AskAi/adapters/designerChanges.ts
-  s_16e4c3aefa66e5::t_2053e46b0a4152 14,351,391
+  s_16e4c3aefa66e5::t_6467c387d87ed6 14,351,391
 ---
 {
   "schema_version": "authorship/3.0.0",
