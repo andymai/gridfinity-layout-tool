@@ -20,6 +20,7 @@ import { binId } from '@/core/types';
 import type { OverhangConfig } from '@/core/types';
 import { saveDesign, setActiveDesignId } from '@/features/bin-designer/storage/DesignerStorage';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { registerDesign } from '@/features/bin-designer/store/customBinRegistry';
 import { useLayoutStore } from '@/core/store/layout';
 import { useMutations } from '@/shared/contexts';
@@ -84,7 +85,8 @@ function parseCreateFromBinParams(): CreateFromBinParams | null {
 }
 
 const isDesignerSize = ({ width, depth, height }: CreateFromBinParams): boolean =>
-  height >= 1 && isStorable({ ...DEFAULT_BIN_PARAMS, width, depth, height });
+  height >= DESIGNER_CONSTRAINTS.MIN_SPACER_HEIGHT &&
+  isStorable({ ...DEFAULT_BIN_PARAMS, width, depth, height });
 
 /** Whether `useCreateFromBin` opens a design for this address. If not, the start is a normal one. */
 export function opensDesignFromBin(): boolean {
