@@ -1,18 +1,27 @@
 scripts/factory/riskState.ts
   s_ecda02a1067198::t_b5cc6e2181246c 1-51,69-75,79-80,85-146,150-175
   s_ecda02a1067198::t_e97b8b1a1bd7e4 52-68,76-78,81-84,147-149
+  h_b755e1950659f4 1-175
 scripts/factory/github.ts
   s_ecda02a1067198::t_b5cc6e2181246c 22,207-255
+  h_b755e1950659f4 22,207-255
 scripts/factory/riskState.test.ts
   s_ecda02a1067198::t_c4dc53664f13bd 1-62,64-117
+  h_b755e1950659f4 1-117
 scripts/factory/gate.ts
   s_ecda02a1067198::t_b5cc6e2181246c 51-52,55,104
+  h_b755e1950659f4 51-52,55,104
 ---
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.8",
   "base_commit_sha": "ddc58830dac3859e6e53837d271b14ed8c396ec7",
   "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  },
   "sessions": {
     "s_ecda02a1067198": {
       "agent_id": {
