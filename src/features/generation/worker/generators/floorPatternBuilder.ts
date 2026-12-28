@@ -42,6 +42,14 @@ import { collectOrigins } from './pipeline/collectOrigins';
 export interface FloorPatternResult {
   readonly shapes: Shape3D[];
   readonly key: string;
+  readonly cuts: FloorCut[];
+}
+
+export interface FloorCut {
+  readonly tool: Shape3D;
+  readonly x: number;
+  readonly y: number;
+  readonly localKey: string;
 }
 
 /**
@@ -54,7 +62,7 @@ export interface FloorPatternResult {
  */
 export function buildFloorPattern(ctx: PipelineContext): FloorPatternResult {
   const { params, dimensions: dim, signal, originToTag, perfCollector } = ctx;
-  const NONE: FloorPatternResult = { shapes: [], key: '' };
+  const NONE: FloorPatternResult = { shapes: [], key: '', cuts: [] };
 
   const floorPattern = params.floorPattern;
   if (floorPattern?.enabled !== true) return NONE;
@@ -91,24 +99,22 @@ export function buildFloorPattern(ctx: PipelineContext): FloorPatternResult {
   const start = perfCollector ? performance.now() : 0;
   const shapes: Shape3D[] = [];
   const keyParts: string[] = [];
+  const cuts: FloorCut[] = [];
   for (const window of plan.windows) {
     checkCancelled(signal);
     const bandZ0 = -window.patternDepth / 2;
     const panel = factory.build(window, bandZ0, window.patternDepth, cutDepth);
     if (!panel) continue;
 
-    // Identity of this placed cut: the factory's local-panel key plus the
-    // window's placement (its x/y already fold in the interior offset).
-    keyParts.push(
-      compactKey(
-        buildCacheKey(
-          factory.keyFor(window, bandZ0, window.patternDepth, cutDepth),
-          quantize(window.x),
-          quantize(window.y),
-          quantize(centerZ)
-        )
+    const localKey = compactKey(
+      buildCacheKey(
+        factory.keyFor(window, bandZ0, window.patternDepth, cutDepth),
+        quantize(centerZ)
       )
     );
+    // Identity of this placed cut: the factory's local-panel key plus the
+    // window's placement (its x/y already fold in the interior offset).
+    keyParts.push(compactKey(buildCacheKey(localKey, quantize(window.x), quantize(window.y))));
 
     // Stand the panel down onto the floor: (x, y, z) -> (x, z, -y), so the
     // factory's band axis becomes Y and its thickness axis becomes Z.
@@ -119,6 +125,7 @@ export function buildFloorPattern(ctx: PipelineContext): FloorPatternResult {
 
     collectOrigins(placed, FeatureTag.BASE, originToTag);
     shapes.push(placed);
+    cuts.push({ tool: placed, x: window.x, y: window.y, localKey });
   }
 
   if (perfCollector && shapes.length > 0) {
@@ -130,5 +137,5 @@ export function buildFloorPattern(ctx: PipelineContext): FloorPatternResult {
   }
 
   if (shapes.length === 0) return NONE;
-  return { shapes, key: compactKey(buildCacheKey('floor-v1', ...keyParts)) };
+  return { shapes, key: compactKey(buildCacheKey('floor-v2', ...keyParts)), cuts };
 }

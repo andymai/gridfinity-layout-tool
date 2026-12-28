@@ -20,7 +20,7 @@ import {
   meshEdges,
   unwrap,
 } from 'brepjs';
-import type { Bounds3D, Shape3D } from 'brepjs';
+import type { Bounds3D, Shape3D, ShapeMesh } from 'brepjs';
 import type { PipelineContext, PipelineStage } from '../types';
 import type { MeshData } from '../../../../bridge/types';
 import { toIndexedMeshData } from '../../utils/mesh';
@@ -164,6 +164,68 @@ function fuseSocketForExport(rawBody: Shape3D, socket: Shape3D): Shape3D {
   return both;
 }
 
+/**
+ * Mesh a multi-solid socket one solid at a time and join the pieces. occt-wasm
+ * meshing the whole compound of a floor-patterned socket grows its heap by
+ * gigabytes and traps from 5 x 5 on, while each solid alone meshes in a few
+ * megabytes.
+ */
+function meshBySolid(
+  shape: Shape3D,
+  tolerance: number,
+  angularTolerance: number,
+  buildTime: boolean
+): { mesh: ShapeMesh; edgeLines: ArrayLike<number> } {
+  const solids = getSolids(shape);
+  const parts = solids.length > 1 ? solids : [shape];
+  const meshes: ShapeMesh[] = [];
+  const edges: ArrayLike<number>[] = [];
+  for (const part of parts) {
+    if (part !== shape) copyFaceOrigins(part, [shape]);
+    const partMesh = mesh(part, { tolerance, angularTolerance });
+    meshes.push(partMesh);
+    edges.push(
+      buildTime
+        ? creaseEdges(partMesh)
+        : meshEdges(part, { tolerance, angularTolerance: EDGE_ANGULAR_TOLERANCE_RAD }).lines
+    );
+  }
+  if (meshes.length === 1) return { mesh: meshes[0], edgeLines: edges[0] };
+  return { mesh: concatShapeMeshes(meshes), edgeLines: concatArrays(edges) };
+}
+
+function concatArrays(arrays: readonly ArrayLike<number>[]): Float32Array {
+  const out = new Float32Array(arrays.reduce((n, a) => n + a.length, 0));
+  let at = 0;
+  for (const a of arrays) {
+    out.set(a, at);
+    at += a.length;
+  }
+  return out;
+}
+
+function concatShapeMeshes(meshes: readonly ShapeMesh[]): ShapeMesh {
+  const triangles = new Uint32Array(meshes.reduce((n, m) => n + m.triangles.length, 0));
+  const faceGroups: ShapeMesh['faceGroups'] = [];
+  let vertexBase = 0;
+  let indexBase = 0;
+  for (const m of meshes) {
+    for (let i = 0; i < m.triangles.length; i++) {
+      triangles[indexBase + i] = m.triangles[i] + vertexBase;
+    }
+    for (const g of m.faceGroups) faceGroups.push({ ...g, start: g.start + indexBase });
+    vertexBase += m.vertices.length / 3;
+    indexBase += m.triangles.length;
+  }
+  return {
+    vertices: concatArrays(meshes.map((m) => m.vertices)),
+    normals: concatArrays(meshes.map((m) => m.normals)),
+    uvs: concatArrays(meshes.map((m) => m.uvs)),
+    triangles,
+    faceGroups,
+  };
+}
+
 export const tessellateStage: PipelineStage = {
   name: 'merge',
   progressValue: 0.9,
@@ -247,15 +309,7 @@ export const tessellateStage: PipelineStage = {
           : null;
         let cached = cacheKey ? getSocketMesh(cacheKey) : null;
         if (!cached) {
-          const socketMesh = mesh(deferredSolid, {
-            tolerance,
-            angularTolerance: angularToleranceRad,
-          });
-          const socketEdges = buildTime
-            ? creaseEdges(socketMesh)
-            : meshEdges(deferredSolid, { tolerance, angularTolerance: EDGE_ANGULAR_TOLERANCE_RAD })
-                .lines;
-          cached = { mesh: socketMesh, edgeLines: socketEdges };
+          cached = meshBySolid(deferredSolid, tolerance, angularToleranceRad, buildTime);
           if (cacheKey) setSocketMesh(cacheKey, cached);
         }
         deferredMesh = toIndexedMeshData(cached.mesh, cached.edgeLines, ctx.originToTag);

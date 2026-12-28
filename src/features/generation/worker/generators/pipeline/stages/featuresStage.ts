@@ -136,7 +136,7 @@ export const featuresStage: PipelineStage = {
     // Nesting replaces the floor after translation. Cut its pattern there so
     // adding the bed-supported slab cannot refill the drainage holes.
     const floorPattern = isNestingBase(params.base)
-      ? { shapes: [], key: '' }
+      ? { shapes: [], key: '', cuts: [] }
       : buildFloorPattern(ctx);
     targets.patternCutTargets.push(...floorPattern.shapes);
 
@@ -184,6 +184,7 @@ export const featuresStage: PipelineStage = {
       patternCutTargets: targets.patternCutTargets,
       deferredCutTargets: floorPattern.shapes,
       deferredCutKey: floorPattern.key || null,
+      floorCuts: floorPattern.cuts,
       // Pattern cuts ride in `featuresKey` via the same per-shape identity the
       // pattern caches trust, so any patterned bin can resume the post-boolean
       // body. The honeycomb-plus-cutouts, kumiko, divider and floor bins are the

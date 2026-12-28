@@ -17,6 +17,7 @@ import type { ProgressFn } from '../meshUtils';
 import type { PerfCollector } from './perfCollector';
 import type { ResolvedOverhang } from '../overhang';
 import type { DeferredSocketPreview } from '../socketPreviewMesh';
+import type { FloorCut } from '@/features/generation/worker/generators/floorPatternBuilder';
 
 /** Pre-computed dimensions derived from BinParams. Avoids re-deriving in each stage. */
 export interface BinDimensions {
@@ -308,6 +309,13 @@ export interface PipelineContext {
    * the carved socket, so the carve and its mesh can be cached.
    */
   readonly deferredCutKey: string | null;
+  /**
+   * The floor pattern's windows, one per tool in {@link deferredCutTargets},
+   * with each tool's placement and its identity relative to that placement.
+   * Two windows with the same `localKey` hold the same holes, so the boolean
+   * stage carves one and copies it. Empty outside the floor pattern.
+   */
+  readonly floorCuts: readonly FloorCut[];
   /**
    * Geometry-identity key for what the shell stage cut into the body after its
    * `shellKey` cache (the holes for detachable feet), or `null` when `solid`
