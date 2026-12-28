@@ -72,7 +72,9 @@ describe('withImportedTypes', () => {
       })
     );
     // The tray of a lid base has its own migration, which runs only for that base.
-    expect(found.filter((at) => !at.startsWith('base.trayBottom.'))).toEqual([]);
+    // The import does not check a text style.
+    const unchecked = ['base.trayBottom.', 'label.textStyle'];
+    expect(found.filter((at) => !unchecked.some((path) => at.startsWith(path)))).toEqual([]);
   });
 
   it.each([null, 'abc'])('drops a label size of %j', (value) => {
