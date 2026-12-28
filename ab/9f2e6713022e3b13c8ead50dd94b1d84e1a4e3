@@ -1,0 +1,21 @@
+src/core/sync/engine.ts
+  s_e48a65a6413a44::t_1398e01a8c7a67 193
+src/core/sync/provisionalDeletes.test.ts
+  s_e48a65a6413a44::t_1853f1610aa3d8 8,84,87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ab9f2e6713022e3b13c8ead50dd94b1d84e1a4e3",
+  "prompts": {},
+  "sessions": {
+    "s_e48a65a6413a44": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e53665dd-12d0-4269-a52b-6769cdcfcfbe",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
