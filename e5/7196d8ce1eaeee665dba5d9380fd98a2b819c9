@@ -1,21 +1,21 @@
 apps/docs/.vitepress/theme/askAi/useAskAi.ts
-  s_dceabde8cd345f::t_0d1f2591a95e26 15
+  s_dceabde8cd345f::t_b15c5609567476 15
 apps/docs/.vitepress/theme/components/AskAiPanel.vue
-  s_0cdb0d9d5c1db8::t_27f60e7559674d 11,36,84
+  s_0cdb0d9d5c1db8::t_f536b16f1695cd 11,36,84
 src/agent/client/exchange.ts
-  s_16e4c3aefa66e5::t_1a2d0291edce3d 40,43-46
+  s_16e4c3aefa66e5::t_b25983dab3364b 40,43-46
 src/agent/client/session.test.ts
-  s_16e4c3aefa66e5::t_5b475de4147743 3,1569
+  s_16e4c3aefa66e5::t_df0f4f0215f782 3,1569
 src/agent/client/session.ts
-  s_16e4c3aefa66e5::t_809219658836ce 84
+  s_16e4c3aefa66e5::t_b064598e89e03d 84
 src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.test.tsx
-  s_16e4c3aefa66e5::t_eba2ffc9879918 148-185
+  s_16e4c3aefa66e5::t_a5535280fc9462 148-185
 src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.tsx
-  s_16e4c3aefa66e5::t_30d08140327023 19,109-116,279,281,289
+  s_16e4c3aefa66e5::t_3a8c2111b43f62 19,109-116,279,281,289
 src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
-  s_aa4b7d0016c241::t_6dbe4e62238e4b 5,104,336
+  s_aa4b7d0016c241::t_c612717acee64d 5,104,336
 src/features/ask-ai/hooks/useAskAiChat.ts
-  s_16e4c3aefa66e5::t_0c37d279172a7b 116
+  s_16e4c3aefa66e5::t_b1c8259559403a 116
 ---
 {
   "schema_version": "authorship/3.0.0",
