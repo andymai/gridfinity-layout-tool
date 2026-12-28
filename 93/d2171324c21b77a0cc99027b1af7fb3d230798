@@ -1,0 +1,349 @@
+.claude/skills/auth-and-sync/SKILL.md
+  s_9c6ed041e0e91b::t_c3e4186c9e2571 21-24,28,34-37,63,71,74,76,78
+.claude/skills/release-and-ci/SKILL.md
+  s_9c6ed041e0e91b::t_e27de578b55e44 21,93
+.claude/skills/software-factory/SKILL.md
+  s_9c6ed041e0e91b::t_5a5f4a45f468f1 25
+.claude/skills/testing/SKILL.md
+  s_9c6ed041e0e91b::t_fd24632d716e11 35
+.github/factory/worker-prompt.md
+  s_9c6ed041e0e91b::t_2b7d610e80a964 5-11,40
+.github/workflows/ci.yml
+  s_9c6ed041e0e91b::t_97d9b1fa0408b7 79-80,96-112,115,121,127,130,153-157
+.release-please-manifest.json
+  s_9c6ed041e0e91b::t_ef8c829e559f0f 2
+CHANGELOG.md
+  s_9c6ed041e0e91b::t_36405766506f08 3-54
+api/README.md
+  s_9c6ed041e0e91b::t_05ed05a69e901d 77
+api/_lib/docsAsk/compact.test.ts
+  s_9c6ed041e0e91b::t_f8a64c69fd9c0f 307-360
+api/_lib/docsAsk/compact.ts
+  s_9c6ed041e0e91b::t_7049ecc4db1e65 3,56-73,157-158
+api/_lib/docsAsk/compactTurn.ts
+  s_9c6ed041e0e91b::t_e3b9c8b4b41572 93-97
+api/_lib/docsAsk/condense.ts
+  s_9c6ed041e0e91b::t_fe34417e2859be 7-8,58-59,157,159
+api/_lib/docsAsk/failure.test.ts
+  s_9c6ed041e0e91b::t_c12fbb8cf1975d 1-55
+api/_lib/docsAsk/failure.ts
+  s_9c6ed041e0e91b::t_1f354cbf2fd9a6 1-30
+api/_lib/docsAsk/history.ts
+  s_9c6ed041e0e91b::t_183dd0e661e023 16,380-381
+api/_lib/docsAsk/pageExcerpt.test.ts
+  s_9c6ed041e0e91b::t_0f392db564fa00 1-68
+api/_lib/docsAsk/pageExcerpt.ts
+  s_9c6ed041e0e91b::t_a3b81a6b00bd55 1-54
+api/_lib/docsAsk/prompt.ts
+  s_9c6ed041e0e91b::t_a43bc540bd37cb 257-258
+api/_lib/docsAsk/streamTurn.ts
+  s_9c6ed041e0e91b::t_22bd2ce2d63cc1 11,183,189
+api/_lib/docsAsk/title.ts
+  s_9c6ed041e0e91b::t_54457776221776 11,110
+api/_lib/docsAsk/tools.test.ts
+  s_9c6ed041e0e91b::t_f18e660354a411 124-179
+api/_lib/docsAsk/tools.ts
+  s_9c6ed041e0e91b::t_4b0a7fb9de6999 49,166-172,311-333,336,410-416,419,452,462,468
+api/docs-ask.compact.test.ts
+  s_9c6ed041e0e91b::t_764e43d7f13df8 9-10,583-601
+api/docs-ask.prompt.test.ts
+  s_9c6ed041e0e91b::t_5054d39647498f 131
+api/docs-ask.stream.test.ts
+  s_9c6ed041e0e91b::t_0f1dcc737b1ff0 9-10,632-651
+api/docs-ask.title.test.ts
+  s_9c6ed041e0e91b::t_82bfaeaa1c91e0 4,10,261-269
+api/docs-ask.ts
+  s_9c6ed041e0e91b::t_a346582cdc1f2e 8,131
+api/missing-asset.test.ts
+  s_9c6ed041e0e91b::t_130f57d04bbdcb 1-38
+api/missing-asset.ts
+  s_9c6ed041e0e91b::t_b3e5849c986892 1-16
+apps/docs/.vitepress/theme/askAi/useAskAi.test.ts
+  s_9c6ed041e0e91b::t_0688a95a714dbb 10,171-188
+apps/docs/.vitepress/theme/askAi/useAskAi.ts
+  s_9c6ed041e0e91b::t_b0e989d5a1039b 33,36,49-61
+apps/docs/.vitepress/theme/components/AskAiPanel.vue
+  s_9c6ed041e0e91b::t_7182fe258c6453 11,74-76
+apps/docs/layouts/placing-bins.md
+  s_9c6ed041e0e91b::t_4b49131c96d604 106-114
+apps/docs/printing/file-formats.md
+  s_9c6ed041e0e91b::t_0c29b9af22d978 90
+apps/docs/reference/layout-file.md
+  s_9c6ed041e0e91b::t_5e146c9d6b4c06 137
+e2e/smoke/pwa-smoke.spec.ts
+  s_9c6ed041e0e91b::t_e094a77fffcee8 36-51
+package.json
+  s_9c6ed041e0e91b::t_7411b5ee398749 4
+scripts/core-reach.test.ts
+  s_9c6ed041e0e91b::t_9e0e0d39fd4032 1-189
+scripts/core-reach.ts
+  s_9c6ed041e0e91b::t_405549892cdb44 1-108
+scripts/doc-budget.json
+  s_9c6ed041e0e91b::t_0d0ea1e29c5f41 7,67
+scripts/docsAskCorpus.test.ts
+  s_9c6ed041e0e91b::t_4ba99166142bad 6,8,91-115
+scripts/factory/factory.ts
+  s_9c6ed041e0e91b::t_3852cc7186a9cc 19,21,23,828-851,869-882,935,941,967-969,979-984,996,1044,1065
+scripts/factory/publish.test.ts
+  s_9c6ed041e0e91b::t_5423692013ed5a 2,4,6,10-12,29-32,64-66,70,77-78,91-95,104,113,123-124,200-285,300-322
+scripts/factory/queue.core.ts
+  s_9c6ed041e0e91b::t_5b45951ef516dd 439-453
+scripts/factory/risk.core.test.ts
+  s_9c6ed041e0e91b::t_570fc73e644a52 41
+scripts/factory/risk.core.ts
+  s_9c6ed041e0e91b::t_f67b02c99ed47e 58
+scripts/factory/riskGate.core.test.ts
+  s_9c6ed041e0e91b::t_f969852a96f8a9 106-109,164,328
+scripts/factory/riskGate.core.ts
+  s_9c6ed041e0e91b::t_aebc5e6a9ed75f 45-46,48,59,237,292
+scripts/factory/riskState.test.ts
+  s_9c6ed041e0e91b::t_7978230e7169e1 105-106
+scripts/factory/riskState.ts
+  s_9c6ed041e0e91b::t_18e0d34194b9eb 144,166,191-195
+scripts/generator-reach.ts
+  s_9c6ed041e0e91b::t_6c3b82ac609c7c 33,43,47,49,72-86,101-130,152-154,157-158,161,172,175,178-180,182-183,185
+scripts/release-window.test.ts
+  s_9c6ed041e0e91b::t_4282d09d3166e5 171
+server.json
+  s_9c6ed041e0e91b::t_547991603b133f 6
+src/agent/client/exchange.test.ts
+  s_9c6ed041e0e91b::t_e5e8855b9b1fa0 5,92-107
+src/agent/client/exchange.ts
+  s_9c6ed041e0e91b::t_4f806b3caecc03 24,112-125
+src/agent/client/session.test.ts
+  s_9c6ed041e0e91b::t_522d72edccf6fc 1,264-267,304-317,445-448,1588-1589,1591,1599-1611,2049
+src/agent/client/session.ts
+  s_9c6ed041e0e91b::t_9c8a8d4b6275b1 30,33,181,309
+src/agent/client/sessionTypes.ts
+  s_9c6ed041e0e91b::t_bc11a9787654ea 119,122,270-271,273-281
+src/core/storage/BulkArchiveService.test.ts
+  s_9c6ed041e0e91b::t_3f823d02b53973 373-388
+src/core/storage/BulkArchiveService.ts
+  s_9c6ed041e0e91b::t_499dca22fc0c3c 25,72-73,243,258,288,315,317
+src/core/storage/LayoutManager.tabs.test.ts
+  s_9c6ed041e0e91b::t_6dc561e084d6e5 31-32,280-384
+src/core/storage/LayoutManager.ts
+  s_9c6ed041e0e91b::t_5207258b0add42 165-174,197-201,214,242,249-250,398,458-464,476,515,521-526,528-531,558,664,666,680
+src/core/storage/ShareService.ts
+  s_9c6ed041e0e91b::t_d939658286785c 184-185
+src/core/storage/designStorePort.ts
+  s_9c6ed041e0e91b::t_78e57efb12aa83 152-153,155-159
+src/core/storage/layoutLinkImport.test.ts
+  s_9c6ed041e0e91b::t_c57d2648fc2296 56,65-67
+src/core/storage/layoutLinkImport.ts
+  s_9c6ed041e0e91b::t_615f947543a45d 7,17-18,53-56,67-68,70
+src/core/storage/planLinkImport.ts
+  s_9c6ed041e0e91b::t_371c88bb8cd40a 33
+src/core/sync/adapters/layoutAdapter.ts
+  s_9c6ed041e0e91b::t_b4b73ded3a49ad 15,261,263,268
+src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.test.tsx
+  s_9c6ed041e0e91b::t_19e3bead66a33f 315-326
+src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.tsx
+  s_9c6ed041e0e91b::t_4478575edad3f4 62
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
+  s_9c6ed041e0e91b::t_dfd24e0fe03c0d 1353,1360,1369-1381
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_9c6ed041e0e91b::t_5987402e30efea 5,77-87,283-285
+src/features/bin-designer/README.md
+  s_9c6ed041e0e91b::t_9a617b542f01a7 40
+src/features/bin-designer/hooks/useExport.test.ts
+  s_9c6ed041e0e91b::t_3d39d8471003c4 19,1234-1256
+src/features/bin-designer/hooks/useExport.ts
+  s_9c6ed041e0e91b::t_7e3b1bbdc4cfd2 46,199
+src/features/bin-designer/hooks/useLabelPlateExport.test.ts
+  s_9c6ed041e0e91b::t_dbab0e90b407e0 1-3,6-8,11-14,108-154
+src/features/bin-designer/hooks/useLabelPlateExport.ts
+  s_9c6ed041e0e91b::t_f44075e64c006e 25,75-79,95-105,109,125
+src/features/bin-designer/utils/labelListExport.test.ts
+  s_9c6ed041e0e91b::t_0068f6e16752b1 165-181
+src/features/bin-designer/utils/labelListExport.ts
+  s_9c6ed041e0e91b::t_9607021d699e38 162-173,194,224,290
+src/features/bin-inspector/hooks/useBinInspector.test.ts
+  s_9c6ed041e0e91b::t_d15e219987df2b 1289-1310
+src/features/bin-inspector/hooks/useBinInspector.ts
+  s_9c6ed041e0e91b::t_f667f6cdb27234 485-487
+src/features/bin-recommender/README.md
+  s_9c6ed041e0e91b::t_2d1f6fd613b7a5 7
+src/features/bin-recommender/components/BinSizeSuggestion/BinSizeSuggestion.test.tsx
+  s_9c6ed041e0e91b::t_45d9f99a502b91 95-103,105-110,120,122-141,149-153
+src/features/bin-recommender/components/BinSizeSuggestion/BinSizeSuggestion.tsx
+  s_9c6ed041e0e91b::t_5f8f10716eab1c 41-42,48,71-73
+src/features/bin-recommender/components/BinSizeSuggestion/BinSizeSuggestion.typing.test.tsx
+  s_9c6ed041e0e91b::t_0cbc9b08bcd401 1-66
+src/features/bin-recommender/useBinSizeSuggestion.test.ts
+  s_9c6ed041e0e91b::t_995494845914ef 2-3,5,40-41,43,49-62,65-66,74-76,79,82,86-120,122-123,130-132,138-139
+src/features/bin-recommender/useBinSizeSuggestion.ts
+  s_9c6ed041e0e91b::t_cb1078dc572b1a 7-20,50,56,63,73
+src/features/cloud-share/components/SharedLayoutBanner/SharedLayoutBanner.test.tsx
+  s_9c6ed041e0e91b::t_9ba869b3955042 207-231
+src/features/cloud-share/components/SharedLayoutBanner/SharedLayoutBanner.tsx
+  s_9c6ed041e0e91b::t_a1e2b7c7b793de 22-35,189
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.layoutLink.test.tsx
+  s_9c6ed041e0e91b::t_184843de268b74 6,39,48
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.test.tsx
+  s_9c6ed041e0e91b::t_5e6b163346df8b 290-292,317-326
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.tsx
+  s_9c6ed041e0e91b::t_a0691584460e34 26,196,227,339,393
+src/features/generation/README.md
+  s_9c6ed041e0e91b::t_155f7dae096e3f 79,82,122-124
+src/features/generation/bridge/GenerationBridge.test.ts
+  s_9c6ed041e0e91b::t_df11b67603baf9 283-397
+src/features/generation/bridge/GenerationBridge.ts
+  s_9c6ed041e0e91b::t_d9ce78ef197acb 67,247,286,308-315,317-321,323-324,326-332
+src/features/generation/bridge/workerTurn.ts
+  s_9c6ed041e0e91b::t_add6ffdd967850 1-65
+src/features/generation/worker/generation.worker.test.ts
+  s_9c6ed041e0e91b::t_5846f884b413c3 23,128-131,149-152
+src/features/generation/worker/generation.worker.ts
+  s_9c6ed041e0e91b::t_35a94ecd9d7eb4 102-103
+src/features/generation/worker/generators/__kernel-tests__/holeProbes.ts
+  s_9c6ed041e0e91b::t_899cb05051b888 8,10,138-161
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.floorPatterns.test.ts.snap
+  s_9c6ed041e0e91b::t_587c0c8192f1f5 3,5,7,13,15,17,19,21
+src/features/generation/worker/generators/binGenerator.floorPatternLarge.test.ts
+  s_9c6ed041e0e91b::t_be18a9be6fc1f4 1-17
+src/features/generation/worker/generators/binGenerator.floorPatternSpeed.test.ts
+  s_9c6ed041e0e91b::t_d1b4341de3cecb 1-73
+src/features/generation/worker/generators/floorPatternBuilder.ts
+  s_9c6ed041e0e91b::t_31b60d0e9e369f 22,42,49,51,56,91,101-104,107,117,120-121,124-125
+src/features/generation/worker/generators/pipeline/carveByCell.test.ts
+  s_9c6ed041e0e91b::t_c6023bd8c49607 1-116
+src/features/generation/worker/generators/pipeline/carveByCell.ts
+  s_9c6ed041e0e91b::t_b2f949fbcd61ff 1-132
+src/features/generation/worker/generators/pipeline/context.ts
+  s_9c6ed041e0e91b::t_ac8dd10efdabdf 560
+src/features/generation/worker/generators/pipeline/floorPlugs.ts
+  s_9c6ed041e0e91b::t_9c044361ec6d98 1-156
+src/features/generation/worker/generators/pipeline/runner.test.ts
+  s_9c6ed041e0e91b::t_64323547f906ac 20
+src/features/generation/worker/generators/pipeline/stages/booleanStage.test.ts
+  s_9c6ed041e0e91b::t_3f8ce77e4686a7 42,70,103-128
+src/features/generation/worker/generators/pipeline/stages/booleanStage.ts
+  s_9c6ed041e0e91b::t_95895d1dd8e5ef 16-18,21,30-32,36-41,56-57,59-66,68-72,80,83-84,86-94,102,117-124,155-159,181-206,209,211,213,237-254,256,270,274
+src/features/generation/worker/generators/pipeline/stages/featuresStage.ts
+  s_9c6ed041e0e91b::t_d8482312bb710e 114,139,141,185
+src/features/generation/worker/generators/pipeline/stages/tessellateStage.ts
+  s_9c6ed041e0e91b::t_a0c14741dec7fd 32,35,37,169-190,222,237,240,276-280
+src/features/generation/worker/generators/pipeline/stages/trayBottomStage.ts
+  s_9c6ed041e0e91b::t_1a066c7b504f46 66
+src/features/generation/worker/generators/pipeline/types.ts
+  s_9c6ed041e0e91b::t_ebe1c2085012a0 12,21-32,312,316-318
+src/features/generation/worker/generators/shapeCache.ts
+  s_9c6ed041e0e91b::t_85842695c74e20 20,67-72,83,170,304,307,310-311
+src/features/generation/worker/generators/socketPreviewMesh.ts
+  s_9c6ed041e0e91b::t_69244491933e36 243-244
+src/features/generation/worker/generators/splitBinBuilder.ts
+  s_9c6ed041e0e91b::t_b843e2175b4dbe 22,406
+src/features/generation/worker/generators/splitPieceExport.ts
+  s_9c6ed041e0e91b::t_10be4131266e8d 9,22,61,218,247-248
+src/features/layout-library/components/LayoutManagerModal/ImportView/ImportView.test.tsx
+  s_9c6ed041e0e91b::t_c8bf8329d6cae8 11,28,428-439
+src/features/layout-library/components/LayoutManagerModal/ImportView/ImportView.tsx
+  s_9c6ed041e0e91b::t_6e0d6902f5bfbe 7,14,18-19,29,82,115,169,179-180,182-183,262-263
+src/features/layout-library/components/LayoutManagerModal/LayoutManagerModal.importName.test.tsx
+  s_9c6ed041e0e91b::t_ab2b7eb08ab648 8,12,26,66-92
+src/features/layout-library/components/LayoutManagerModal/LayoutManagerModal.test.tsx
+  s_9c6ed041e0e91b::t_35f86b8da5c83c 859
+src/features/layout-library/components/LayoutManagerModal/LayoutManagerModal.tsx
+  s_9c6ed041e0e91b::t_4647c128e15691 16,202,226
+src/features/layout-library/hooks/useLayoutRouting.leave.test.ts
+  s_9c6ed041e0e91b::t_e89061dc74c45e 13,19,188-205
+src/features/layout-library/hooks/useLayoutRouting.ts
+  s_9c6ed041e0e91b::t_314841bac7262e 163,167-169
+src/i18n/locales/cs.json
+  s_9c6ed041e0e91b::t_95b7f7b415345d 2247,4753,5410-5412,6579-6580,6719-6720
+src/i18n/locales/de.json
+  s_9c6ed041e0e91b::t_a99caa08b6cdf7 2204,4637,5264-5265,6371-6372,6506-6507
+src/i18n/locales/en.ts
+  s_9c6ed041e0e91b::t_efe2ca9912cee2 633-634,1155-1156,2686-2687,7856-7858,8012-8013
+src/i18n/locales/es.json
+  s_9c6ed041e0e91b::t_c8b556c98843db 2204,4637,5264-5265,6371-6372,6506-6507
+src/i18n/locales/fr.json
+  s_9c6ed041e0e91b::t_2ad7fd964d8c77 2204,4637,5264-5265,6371-6372,6506-6507
+src/i18n/locales/it.json
+  s_9c6ed041e0e91b::t_5e456bc3dbbb3a 2204,4637,5264-5265,6371-6372,6506-6507
+src/i18n/locales/ja.json
+  s_9c6ed041e0e91b::t_52f2f1d7d2822f 2161,4521,5119,6165-6166,6295-6296
+src/i18n/locales/ka.json
+  s_9c6ed041e0e91b::t_210908ac551ad9 457,2121,5940-5941,6371-6372,6506-6507
+src/i18n/locales/ko.json
+  s_9c6ed041e0e91b::t_74e82460e8efbb 2161,4521,5119,6165-6166,6295-6296
+src/i18n/locales/nb.json
+  s_9c6ed041e0e91b::t_2918b6bfc21a22 2204,4637,5264-5265,6371-6372,6506-6507
+src/i18n/locales/nl.json
+  s_9c6ed041e0e91b::t_bf5a8946d1bb34 2204,4637,5264-5265,6371-6372,6506-6507
+src/i18n/locales/pl.json
+  s_9c6ed041e0e91b::t_3d86f8ac3f23aa 2290,4869,5554-5557,6783-6784,6928-6929
+src/i18n/locales/pt-BR.json
+  s_9c6ed041e0e91b::t_bcea7f1f61f1ad 2204,4637,5264-5265,6371-6372,6506-6507
+src/i18n/locales/sv.json
+  s_9c6ed041e0e91b::t_af18bbfd577812 2204,4637,5264-5265,6371-6372,6506-6507
+src/i18n/locales/uk.json
+  s_9c6ed041e0e91b::t_bdf3990c54f4d6 2290,4869,5554-5557,6783-6784,6928-6929
+src/i18n/locales/zh-CN.json
+  s_9c6ed041e0e91b::t_a1d8d9ffe45769 2161,4521,5119,6165-6166,6295-6296
+src/server/binFiles.ts
+  s_9c6ed041e0e91b::t_09b6080970a327 299
+src/shared/analytics/posthog/editorEvents.hidden.test.ts
+  s_9c6ed041e0e91b::t_6fe38046e63b21 1-21
+src/shared/analytics/posthog/editorEvents.ts
+  s_9c6ed041e0e91b::t_02d675cd492d7f 87,122-124
+src/shared/analytics/posthog/eventsPerson.test.ts
+  s_9c6ed041e0e91b::t_792996e33708e9 5,9,63,146-150,152,154-155,157-192
+src/shared/analytics/posthog/eventsPerson.ts
+  s_9c6ed041e0e91b::t_2cf0b16244d5c8 77,82-84,162,165
+src/shared/components/Toast/Toast.test.tsx
+  s_9c6ed041e0e91b::t_450480260b6d4a 444-445
+src/shared/components/Toast/Toast.tsx
+  s_9c6ed041e0e91b::t_27e2f1bdb09c69 244-245
+src/shared/generation/meshCacheRevisions.ts
+  s_9c6ed041e0e91b::t_44ca3111af2906 15
+src/shared/hooks/useAutoSave.pull.test.ts
+  s_9c6ed041e0e91b::t_b1457683a9bf30 1-127
+src/shared/hooks/useLayoutFolders.tabs.test.ts
+  s_9c6ed041e0e91b::t_8729a78f82f117 6,121-135
+src/shared/hooks/useLayoutSwitcher.races.test.ts
+  s_9c6ed041e0e91b::t_6c64c7467a5606 18,23-24,486-535
+src/shared/hooks/useSharedWithMe.test.ts
+  s_9c6ed041e0e91b::t_6ebcbb9b8e47e8 238-239
+src/shared/hooks/useSharedWithMe.ts
+  s_9c6ed041e0e91b::t_e345806b0771fb 19,93,159
+src/shared/utils/designsLeftOut.test.ts
+  s_9c6ed041e0e91b::t_81cc6d18dfdedb 1-57
+src/shared/utils/designsLeftOut.ts
+  s_9c6ed041e0e91b::t_891b68ca3286d9 1-47
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_9c6ed041e0e91b::t_b8fb7f7d1ca298 1222
+src/shell/layoutExport/LayoutExportDialog.test.tsx
+  s_9c6ed041e0e91b::t_0a13bd09160793 41-42,47,353-381
+src/shell/layoutExport/LayoutExportDialog.tsx
+  s_9c6ed041e0e91b::t_33631f68d9a7b5 18,40,81-97,127,134-147
+src/shell/layoutExport/exportLayoutFiles.test.ts
+  s_9c6ed041e0e91b::t_18b36caa26b18d 11,300-331
+src/shell/layoutExport/exportLayoutFiles.ts
+  s_9c6ed041e0e91b::t_2ba2cb880ef34f 16,77-78,88-89,97,101,124,126,220-228,238-241,276,308,322-325,377
+src/shell/layoutExport/useLayoutExport.test.ts
+  s_9c6ed041e0e91b::t_7009e37170e357 2,62,469,510-511,543-602
+src/shell/layoutExport/useLayoutExport.ts
+  s_9c6ed041e0e91b::t_327c233b4104e4 11,16,30,40-44,49-50,55-56,67,79-81,87-88,107,132-135,148,165-170,186,240-241
+vercel.json
+  s_9c6ed041e0e91b::t_e85acfd7d50060 768-771
+vitest.config.ts
+  s_9c6ed041e0e91b::t_dc11dffb9af22f 62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "93d2171324c21b77a0cc99027b1af7fb3d230798",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
