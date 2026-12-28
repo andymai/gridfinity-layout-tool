@@ -1118,6 +1118,20 @@ describe('runClaim — a delete that waits in the outbox', () => {
     expect(adapters[kind].applyRemote).not.toHaveBeenCalled();
   });
 
+  it('queues no save for an item that is here while its delete waits', async () => {
+    layouts.items.set('deleted-1', { id: 'deleted-1', payload: {}, modifiedAt: 500 });
+    outboxEntries.list = [{ kind: 'layouts', id: 'deleted-1', op: 'delete' }];
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        layouts: { 'deleted-1': { modifiedAt: 500, sizeBytes: 10 } },
+        indexUpdatedAt: 500,
+      })
+    );
+
+    expect((await runClaim(ctx())).status).toBe('merged');
+    expect(enqueueMock).not.toHaveBeenCalled();
+  });
+
   it('brings a layout that names a baseplate whose delete waits', async () => {
     outboxEntries.list = [{ kind: 'baseplates', id: 'bp-1', op: 'delete' }];
     fetchMock.mockImplementation(async (url: string) => {
