@@ -217,16 +217,19 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   pullState.missingBaseplates = retry.missingBaseplates;
   pullState.hasAnswer = true;
   let applied = 0;
+  let skippedHeld = false;
+  const outbox = outboxGetAll();
   for (const kind of UNGATED_PULL_ORDER) {
+    const remote = manifest[kind] ?? {};
     try {
-      applied += await diffKind(
-        adapters[kind],
-        kind,
-        manifest[kind] ?? {},
-        capturedGeneration,
-        retry
+      const deleting = new Set(
+        (await outbox)
+          .filter((entry) => entry.kind === kind && entry.op === 'delete')
+          .map((entry) => entry.id)
       );
-      await queueUnsynced(adapters[kind], kind, manifest[kind] ?? {}, capturedGeneration);
+      if (Object.keys(remote).some((id) => deleting.has(id))) skippedHeld = true;
+      applied += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, deleting);
+      await queueUnsynced(adapters[kind], kind, remote, capturedGeneration);
     } catch (error: unknown) {
       noteFailure(retry, { kind, error });
     }
@@ -235,7 +238,6 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   // A pull ended by a reset must not restore the ended session's served kinds.
   if (capturedGeneration !== pullState.generation) return { status: 'offline' };
   for (const kind of noteServedKinds(manifest)) pullState.unqueued.add(kind);
-  let skippedHeld = false;
   for (const kind of GATED_KINDS) {
     if (!isKindServed(kind)) continue;
     const remote = manifest[kind] ?? {};
@@ -271,8 +273,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   // that passes clears the timestamp: a manifest can answer 200 at an unchanged
   // timestamp (a newly served kind), so keeping the old one is not enough to
   // make the next pull read the manifest again and fetch the item.
-  if (retry.pending) pullState.lastIndexUpdatedAt = 0;
-  else if (!skippedHeld) pullState.lastIndexUpdatedAt = manifest.indexUpdatedAt;
+  pullState.lastIndexUpdatedAt = retry.pending || skippedHeld ? 0 : manifest.indexUpdatedAt;
   if (retry.failure) {
     reportLocalFailure(retry.failure);
     return { status: 'error' };
@@ -328,7 +329,9 @@ async function diffKind(
     // Before the loop, which can stop ahead of a baseplate that is current here.
     for (const id of retry.missingBaseplates) {
       const here = localByMtime.get(id);
-      if (here !== undefined && here >= remote[id].modifiedAt) retry.missingBaseplates.delete(id);
+      const isCurrent = here !== undefined && here >= remote[id].modifiedAt;
+      // No pull brings a baseplate whose delete waits, so a layout must not wait for it.
+      if (isCurrent || skip.has(id)) retry.missingBaseplates.delete(id);
     }
   }
 
