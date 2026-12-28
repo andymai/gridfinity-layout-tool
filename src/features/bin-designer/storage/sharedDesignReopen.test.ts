@@ -1,8 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
+import { restoreSharedDesigns } from '@/core/storage';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
 import { registerDesignStorePort } from '@/core/storage/designStorePort';
-import { importLayoutLink } from '@/core/storage/layoutLinkImport';
-import { restoreSharedDesigns } from '@/core/storage/ShareService';
 import { designId } from '@/core/types';
 import type { DesignId, Layout } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
@@ -41,7 +40,13 @@ beforeEach(async () => {
 });
 
 it.each([
-  ['layout link', async () => (await importLayoutLink(link)).layout],
+  [
+    'layout link',
+    async () => {
+      const { importLayoutLink } = await import('@/core/storage/layoutLinkImport');
+      return (await importLayoutLink(link)).layout;
+    },
+  ],
   ['cloud share', async () => (await restoreSharedDesigns('AbCdEf123456', layout, designs)).layout],
 ])('keeps the new name of a design when its %s opens again', async (_name, open) => {
   const id = designOf(await open());
