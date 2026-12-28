@@ -406,11 +406,8 @@ function extrudeRun(
 }
 
 function buildBlockCompound(plan: TypeBlockPlan, opts: CanonicalOptions): Shape3D | null {
-  const pieces: Shape3D[] = [];
+  const built: (Shape3D | null)[] = [];
   const flat = opts.taperDeg <= 0;
-  const add = (piece: Shape3D | null): void => {
-    if (piece) pieces.push(piece);
-  };
 
   for (const line of plan.lines) {
     const dx = line.x - opts.refX;
@@ -419,23 +416,24 @@ function buildBlockCompound(plan: TypeBlockPlan, opts: CanonicalOptions): Shape3
     if (flat && line.trackingMm === 0) {
       // The path an untouched design takes: one sketch for the whole line, with
       // the pen placed by the plan.
-      add(extrudeRun(sketchRunAtPen(line.text, line.fontSize, plan.font, dx, dy), opts.extrusion));
+      built.push(
+        extrudeRun(sketchRunAtPen(line.text, line.fontSize, plan.font, dx, dy), opts.extrusion)
+      );
       continue;
     }
 
     for (const glyph of line.glyphs) {
       if (glyph.char.trim() === '') continue;
       const x = dx + glyph.x;
-      if (flat) {
-        add(
-          extrudeRun(sketchRunAtPen(glyph.char, line.fontSize, plan.font, x, dy), opts.extrusion)
-        );
-        continue;
-      }
-      add(buildTaperedGlyph(plan, line, glyph.char, x, dy, opts));
+      built.push(
+        flat
+          ? extrudeRun(sketchRunAtPen(glyph.char, line.fontSize, plan.font, x, dy), opts.extrusion)
+          : buildTaperedGlyph(plan, line, glyph.char, x, dy, opts)
+      );
     }
   }
 
+  const pieces = built.filter((piece): piece is Shape3D => piece !== null);
   if (pieces.length === 0) return null;
   return pieces.length === 1 ? pieces[0] : compound(pieces);
 }

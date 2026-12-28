@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadTestTypeMeasurer } from '@/test/testTypeMeasurer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
-import type { BinParams, TextMode } from '@/features/bin-designer/types';
+import type { BinParams, Cutout, TextMode } from '@/features/bin-designer/types';
 import { captionFaces, findMissingGlyphs } from '@/features/bin-designer/utils/missingGlyphs';
 
 const measurer = loadTestTypeMeasurer(['atkinson', 'allerta-stencil']);
@@ -93,5 +93,85 @@ describe('findMissingGlyphs', () => {
       surfaceText: { floorText: 'Ø8' },
     };
     expect(missing(params)).toEqual([]);
+  });
+
+  describe('cutout captions', () => {
+    const cutout = (overrides: Partial<Cutout>): Cutout => ({
+      id: 'c1',
+      shape: 'rectangle',
+      x: 0,
+      y: 0,
+      width: 15,
+      depth: 15,
+      cutDepth: 5,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+      scoopRadiusW: 0,
+      scoopRadiusD: 0,
+      ...overrides,
+    });
+    const stencil = { font: 'allerta-stencil' as const };
+    const withCutouts = (cutouts: Cutout[], mode: TextMode = 'engrave'): BinParams => ({
+      ...wallParams('', mode),
+      cutouts,
+    });
+
+    it('names the Ø of an engraved Ø8 beside a cutout in Allerta Stencil', () => {
+      const params = withCutouts([cutout({ label: 'Ø8', engraveLabel: true, textStyle: stencil })]);
+      expect(missing(params)).toEqual([{ font: 'allerta-stencil', chars: ['Ø'] }]);
+    });
+
+    it('checks each caption of a repeat', () => {
+      const params = withCutouts([
+        cutout({
+          label: '8',
+          engraveLabel: true,
+          textStyle: stencil,
+          array: {
+            mode: 'grid',
+            cols: 2,
+            rows: 1,
+            pitchX: 20,
+            pitchY: 20,
+            count: 1,
+            radius: 0,
+            startAngle: 0,
+            rotateToCenter: false,
+            labels: ['8', 'Ø'],
+          },
+        }),
+      ]);
+      expect(missing(params)).toEqual([{ font: 'allerta-stencil', chars: ['Ø'] }]);
+    });
+
+    it('checks a through-cut cutout caption in its own font, since it is engraved', () => {
+      const params = withCutouts([cutout({ label: 'Ø8', engraveLabel: true })], 'through-cut');
+      expect(missing(params)).toEqual([]);
+    });
+
+    it('skips a hidden cutout and one whose label is not engraved', () => {
+      const params = withCutouts([
+        cutout({ id: 'a', label: 'Ø8', engraveLabel: true, textStyle: stencil, hidden: true }),
+        cutout({ id: 'b', label: 'Ø8', engraveLabel: false, textStyle: stencil }),
+      ]);
+      expect(missing(params)).toEqual([]);
+    });
+
+    it('checks lid text elements while the lid prints text', () => {
+      const element = cutout({
+        shape: 'text',
+        label: 'Ø8',
+        engraveLabel: true,
+        textStyle: stencil,
+      });
+      const params: BinParams = {
+        ...wallParams('', 'engrave'),
+        lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, cutouts: [element] },
+      };
+      expect(missing(params)).toEqual([{ font: 'allerta-stencil', chars: ['Ø'] }]);
+      expect(missing({ ...params, lid: { ...params.lid, enabled: false } })).toEqual([]);
+    });
   });
 });

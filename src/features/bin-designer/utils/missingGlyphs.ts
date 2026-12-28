@@ -3,6 +3,9 @@ import type { TypeMeasurer } from '@/shared/utils/typePlan';
 import { engravedCaptions } from '@/shared/utils/placedCaption';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { labelPlateTextMode } from '@/shared/constants/labelPlates';
+import { labelledInstances } from '@/shared/utils/cutoutArray';
+import { isCutoutEngraveMode, isCutoutSocketMode } from '@/shared/utils/cutoutLabelSocketPlan';
+import { lidTextHosts } from '@/features/bin-designer/types/featureColors';
 import {
   applyTextCase,
   isSlideLid,
@@ -12,7 +15,12 @@ import {
   resolveWallTextStyle,
   WALL_TEXT_SIDES,
 } from '@/features/bin-designer/types';
-import type { BinParams, TextFontFamily, TextStyleDefaults } from '@/features/bin-designer/types';
+import type {
+  BinParams,
+  Cutout,
+  TextFontFamily,
+  TextStyleDefaults,
+} from '@/features/bin-designer/types';
 
 export interface CaptionFace {
   readonly text: string;
@@ -24,39 +32,60 @@ export interface MissingGlyphs {
   readonly chars: readonly string[];
 }
 
-function face(text: string | undefined, style: TextStyleDefaults): CaptionFace | null {
-  if (text === undefined || text.trim() === '') return null;
-  return {
-    text: applyTextCase(text, style.textCase),
-    font: resolveEffectiveFont(style.font, style.mode),
-  };
-}
-
 function lidPrintsText(params: BinParams): boolean {
   const { lid } = params;
   const stackGridOwnsTop = lid.stackableTop && !lid.stackLipOnly && !isSlideLid(lid);
   return lid.enabled && !stackGridOwnsTop && !isPartialMask(params.cellMask);
 }
 
-function tabStyle(params: BinParams): TextStyleDefaults {
-  const { textDefaults, label } = params;
-  if ((label.mode ?? 'text') !== 'socket') return resolveTextStyle(textDefaults, label.textStyle);
+function plateStyle(textDefaults: TextStyleDefaults): TextStyleDefaults {
   const mode = labelPlateTextMode(textDefaults.mode);
   return { ...textDefaults, mode: mode === 'deboss' ? 'engrave' : mode };
 }
 
+function cutoutStyle(textDefaults: TextStyleDefaults, cutout: Cutout): TextStyleDefaults | null {
+  if (cutout.hidden === true) return null;
+  if (isCutoutSocketMode(cutout)) return plateStyle(textDefaults);
+  if (!isCutoutEngraveMode(cutout)) return null;
+  const style = resolveTextStyle(textDefaults, cutout.textStyle);
+  return style.mode === 'through-cut' ? { ...style, mode: 'engrave' } : style;
+}
+
 export function captionFaces(params: BinParams, nozzleSizeMm?: number): CaptionFace[] {
-  const { textDefaults, surfaceText } = params;
-  const faces: (CaptionFace | null)[] = WALL_TEXT_SIDES.map((side) =>
-    face(surfaceText?.walls?.[side], resolveWallTextStyle(textDefaults, surfaceText, side))
-  );
-  faces.push(face(surfaceText?.floorText, resolveFloorTextStyle(textDefaults, surfaceText)));
-  if (lidPrintsText(params)) {
-    faces.push(face(surfaceText?.lidText, resolveLidTextStyle(textDefaults, surfaceText)));
+  const { textDefaults, surfaceText, label, lid } = params;
+  const faces: CaptionFace[] = [];
+  const add = (text: string | undefined, style: TextStyleDefaults): void => {
+    if (text === undefined || text.trim() === '') return;
+    faces.push({
+      text: applyTextCase(text, style.textCase),
+      font: resolveEffectiveFont(style.font, style.mode),
+    });
+  };
+  const addCutouts = (cutouts: readonly Cutout[]): void => {
+    for (const cutout of cutouts) {
+      const style = cutoutStyle(textDefaults, cutout);
+      if (style) for (const instance of labelledInstances(cutout)) add(instance.label, style);
+    }
+  };
+
+  for (const side of WALL_TEXT_SIDES) {
+    add(surfaceText?.walls?.[side], resolveWallTextStyle(textDefaults, surfaceText, side));
   }
-  const tab = tabStyle(params);
-  for (const text of engravedCaptions(params, nozzleSizeMm)) faces.push(face(text, tab));
-  return faces.filter((f): f is CaptionFace => f !== null);
+  add(surfaceText?.floorText, resolveFloorTextStyle(textDefaults, surfaceText));
+  if (lidPrintsText(params)) {
+    add(surfaceText?.lidText, resolveLidTextStyle(textDefaults, surfaceText));
+  }
+  const tab =
+    (label.mode ?? 'text') === 'socket'
+      ? plateStyle(textDefaults)
+      : resolveTextStyle(textDefaults, label.textStyle);
+  for (const text of engravedCaptions(params, nozzleSizeMm)) add(text, tab);
+  addCutouts(params.cutouts);
+  if (lid.enabled) {
+    const { elements } = lidTextHosts(params);
+    addCutouts((lid.cutouts ?? []).filter((c) => elements.includes(c)));
+  }
+  return faces;
 }
 
 export function findMissingGlyphs(
