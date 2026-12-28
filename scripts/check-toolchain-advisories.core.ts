@@ -4,7 +4,7 @@ export interface PinSource {
 }
 
 export interface PinnedPackage {
-  ecosystem: 'npm' | 'GitHub Actions';
+  ecosystem: 'npm';
   name: string;
   version: string;
   source: PinSource;
@@ -13,6 +13,7 @@ export interface PinnedPackage {
 export interface PinnedAction {
   name: string;
   sha: string;
+  version?: string;
   source: PinSource;
 }
 
@@ -133,7 +134,8 @@ export function readToolchainPins(files: ToolchainFiles): ToolchainPins {
 
 // Version comments beside a pinned SHA go stale when only the SHA is bumped,
 // so the release is read from the tags that point at the commit itself.
-export function versionForCommit(lsRemoteTags: string, sha: string): string | undefined {
+// A shorter tag beside them, such as v7, moves to each new release.
+export function versionsForCommit(lsRemoteTags: string, sha: string): string[] {
   const versions = lsRemoteTags
     .split('\n')
     .map((line) => line.split('\t'))
@@ -150,7 +152,7 @@ export function versionForCommit(lsRemoteTags: string, sha: string): string | un
     }
     return 0;
   });
-  return versions[0]?.join('.');
+  return versions.filter((v) => v.length === versions[0]?.length).map((v) => v.join('.'));
 }
 
 export interface OsPackage {
@@ -390,6 +392,191 @@ export interface Finding {
   title: string;
   message: string;
   source: PinSource;
+}
+
+export interface AdvisedProduct {
+  package?: { ecosystem?: string; name?: string } | null;
+  vulnerable_version_range?: string | null;
+  // The list of a repo has free text here. The global list has one release.
+  patched_versions?: string | null;
+  first_patched_version?: string | null;
+}
+
+export interface ActionAdvisory {
+  ghsa_id: string;
+  cve_id?: string | null;
+  summary: string;
+  vulnerabilities?: AdvisedProduct[] | null;
+}
+
+type AdvisoryFinding = Finding & { ids: string[] };
+
+// One CVE can have two GHSA ids, and one commit can have two releases.
+function uniqueFindings(findings: AdvisoryFinding[]): AdvisoryFinding[] {
+  const errorsFirst = [...findings].sort((a, b) => a.level.localeCompare(b.level));
+  return errorsFirst.filter(
+    (f, i) => !errorsFirst.slice(0, i).some((o) => o.ids.some((id) => f.ids.includes(id)))
+  );
+}
+
+type Fix = { version: string; numbers: number[]; exclusive: boolean };
+
+function releaseNumbers(version: string): number[] {
+  return /^\d+(\.\d+)*$/.test(version) ? version.split('.').map(Number) : [];
+}
+
+function patchText(products: AdvisedProduct[]): string {
+  return products.map((p) => p.patched_versions ?? p.first_patched_version ?? '').join(', ');
+}
+
+function patchedReleases(products: AdvisedProduct[]): Fix[] {
+  const named = /([<>]?=?)\s*(?:v(?=\d))?([\w.+-]*\d(?:[\w.+-]*\w)?)/gi;
+  return [...patchText(products).matchAll(named)]
+    .filter(([, op]) => !op.startsWith('<'))
+    .map(([, op, v]) => ({ version: v, numbers: releaseNumbers(v), exclusive: op === '>' }));
+}
+
+function inRange(range: string, version: string): boolean {
+  const comparators = range
+    .replace(/([<>=])\s+|\bv(?=\d)/gi, '$1')
+    .replace(/(?:,|\band\b)\s*(?=<)/gi, ' ')
+    .replace(/,|\bor\b/gi, '||');
+  try {
+    return satisfiesNodeRange(version, comparators);
+  } catch {
+    // Free text such as "<= current" can cover any release.
+    return true;
+  }
+}
+
+export function concernsRelease(product: AdvisedProduct, version: string): boolean {
+  const major = parseVersion(version)[0];
+  const fixed = patchedReleases([product]).flatMap((f) => f.numbers.slice(0, 1));
+  if (fixed.includes(major)) return true;
+  if (fixed.length > 0 && fixed.every((f) => major > f)) return false;
+  const range = product.vulnerable_version_range ?? '';
+  return range.trim() === '' ? fixed.length === 0 : inRange(range, version);
+}
+
+async function pinHasFix(
+  { name, sha, version }: PinnedAction,
+  fixes: Fix[],
+  read: (path: string) => Promise<unknown>
+): Promise<boolean | undefined> {
+  // Some actions tag each release on a detached build commit, so a later release does not
+  // descend from the fix. A major can have more than one fix, and only the last one counts here.
+  const pinned = releaseNumbers(version ?? '');
+  const inMajor = fixes.filter((f) => pinned.length > 0 && f.numbers[0] === pinned[0]);
+  const isPast = (f: Fix): boolean => comparePrefix(pinned, f.numbers) >= (f.exclusive ? 1 : 0);
+  if (inMajor.length > 0 && inMajor.every(isPast)) return true;
+
+  let answer: boolean | undefined;
+  for (const fix of fixes) {
+    for (const tag of [`v${fix.version}`, fix.version]) {
+      // Only page 1 carries the diff, which is over 1 MB for some actions.
+      const range = `${encodeURIComponent(tag)}...${sha}`;
+      const answered = await read(`repos/${name}/compare/${range}?per_page=1&page=2`);
+      const status = (answered as { status: string } | undefined)?.status;
+      if (status === undefined) continue;
+      if (status === 'ahead' || (status === 'identical' && !fix.exclusive)) return true;
+      answer = false;
+    }
+  }
+  return answer;
+}
+
+// The global list compares names exactly, and answers an empty list for another
+// spelling. A workflow can use any, so `names` also holds the one of the repo.
+interface ActionPin {
+  action: PinnedAction;
+  names: string[];
+  published: ActionAdvisory[];
+}
+
+function listedProducts(advisory: ActionAdvisory, { action, names }: ActionPin): AdvisedProduct[] {
+  const { version } = action;
+  if (!version) return [];
+  return (advisory.vulnerabilities ?? []).filter(
+    (p) =>
+      p.package?.ecosystem === 'actions' &&
+      names.includes(p.package.name ?? '') &&
+      inRange(p.vulnerable_version_range ?? '*', version)
+  );
+}
+
+function publishedProducts(advisory: ActionAdvisory, version?: string): AdvisedProduct[] {
+  // One advisory can also name a CLI whose versions match other tags of the repo.
+  const all = advisory.vulnerabilities?.length ? advisory.vulnerabilities : [{}];
+  const own = all.filter((p) => p.package?.ecosystem === 'actions');
+  const products = own.length > 0 ? own : all;
+  return !version || products.some((p) => concernsRelease(p, version)) ? products : [];
+}
+
+export async function actionAdvisoryFindings(
+  actions: PinnedAction[],
+  token?: string,
+  request: typeof fetch = fetch
+): Promise<Finding[]> {
+  const read = async (path: string): Promise<unknown> => {
+    const url = `https://api.github.com/${path}`;
+    const res = await request(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    if (res.ok) return res.json();
+    // A used-up rate limit says nothing about the tag, so it must not pass as "no such tag".
+    if (path.includes('/compare/') && res.status !== 403 && res.status !== 429) return undefined;
+    throw new Error(`GET ${url} -> ${res.status}`);
+  };
+
+  const readRepo = async (repo: string): Promise<[string, ActionAdvisory[]]> => {
+    const [about, published] = await Promise.all([
+      read(`repos/${repo}`),
+      read(`repos/${repo}/security-advisories?state=published&per_page=100`),
+    ]);
+    return [(about as { full_name: string }).full_name, published as ActionAdvisory[]];
+  };
+  const repos = new Map<string, ReturnType<typeof readRepo>>();
+  const pins = await Promise.all(
+    actions.map(async (action): Promise<ActionPin> => {
+      const key = action.name.toLowerCase();
+      const repo = repos.get(key) ?? readRepo(key);
+      repos.set(key, repo);
+      const [fullName, published] = await repo;
+      return { action, names: [...new Set([action.name, fullName])], published };
+    })
+  );
+
+  const releases = pins.flatMap(({ action: { version }, names }) =>
+    version ? names.map((name) => `${name}@${version}`) : []
+  );
+  const query = 'ecosystem=actions&is_withdrawn=false&per_page=100';
+  const listed = (
+    releases.length > 0 ? await read(`advisories?${query}&affects=${releases.join(',')}`) : []
+  ) as ActionAdvisory[];
+
+  const checkPin = async (pin: ActionPin): Promise<AdvisoryFinding[]> => {
+    const { action } = pin;
+    const findings: AdvisoryFinding[] = [];
+    const check = async (advisory: ActionAdvisory, products: AdvisedProduct[], known: boolean) => {
+      if (products.length === 0) return;
+      const fixes = patchedReleases(products);
+      const hasFix = await pinHasFix(action, fixes, read);
+      if (hasFix) return;
+      const fixable = hasFix === false || (known && fixes.length > 0);
+      findings.push({
+        level: fixable ? 'error' : 'warning',
+        title: `${action.name}@${action.version ?? action.sha.slice(0, 12)}: ${advisory.ghsa_id}`,
+        message: fixable
+          ? `${advisory.summary} (fixed in ${patchText(products)})`
+          : 'No fixed release that GitHub can compare with the pin.',
+        source: action.source,
+        ids: [advisory.ghsa_id, advisory.cve_id].flatMap((id) => (id ? `${id} ${action.sha}` : [])),
+      });
+    };
+    // The global list selected the release itself, so a missing tag leaves no doubt there.
+    for (const a of listed) await check(a, listedProducts(a, pin), true);
+    for (const a of pin.published) await check(a, publishedProducts(a, action.version), false);
+    return findings;
+  };
+  return uniqueFindings((await Promise.all(pins.map(checkPin))).flat());
 }
 
 function escapeData(s: string): string {

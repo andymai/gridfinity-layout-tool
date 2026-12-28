@@ -1,12 +1,19 @@
 /**
  * The OSV scan reads pnpm-lock.yaml, so it never sees the toolchain around the
  * lockfile: the pnpm in `packageManager`, the corepack the Dockerfile installs,
- * the Docker base images and the pinned GitHub Actions. This checks those pins.
+ * the Docker base images and the pinned GitHub Actions. This checks those pins:
+ *
+ * - pnpm, corepack and the OS packages of the images against OSV
+ * - the Node in an image against the index of Node's security working group
+ * - the actions against GitHub: the global advisory list, which selects by
+ *   release, and the list that the repo of each action publishes. OSV answers
+ *   an empty list for an action when the query has a version.
  *
  * Fails only on advisories we can act on: a fixed release exists for a package
  * pin, or the image tag's current build no longer has the advisory. Advisories
  * with no fix yet are printed as warnings. Runs on Node's type stripping, with
- * no install step, so it imports the core module by its .ts name.
+ * no install step, so it imports the core module by its .ts name. GH_TOKEN is
+ * optional: without it, GitHub permits 60 requests an hour.
  *
  * Usage: node scripts/check-toolchain-advisories.ts [--report-only]
  */
@@ -17,6 +24,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { gunzipSync, zstdDecompressSync } from 'node:zlib';
 import {
+  actionAdvisoryFindings,
   fixedVersions,
   githubAnnotation,
   nodeCoreAdvisories,
@@ -26,7 +34,7 @@ import {
   parseDpkgStatus,
   readTarFiles,
   readToolchainPins,
-  versionForCommit,
+  versionsForCommit,
   type Finding,
   type ImageProblem,
   type NodeCoreEntry,
@@ -34,7 +42,6 @@ import {
   type OsvVulnerability,
   type PinnedAction,
   type PinnedImage,
-  type PinnedPackage,
 } from './check-toolchain-advisories.core.ts';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -287,9 +294,8 @@ async function checkImage(
   return findings;
 }
 
-async function resolveActions(
-  actions: PinnedAction[]
-): Promise<{ packages: PinnedPackage[]; findings: Finding[] }> {
+// Gives one entry for each release of a pinned commit.
+async function resolveActions(actions: PinnedAction[]): Promise<PinnedAction[]> {
   const execFileAsync = promisify(execFile);
   const resolved = await Promise.all(
     actions.map(async (action) => {
@@ -298,29 +304,11 @@ async function resolveActions(
         '--tags',
         `https://github.com/${action.name}.git`,
       ]);
-      return { action, version: versionForCommit(stdout, action.sha) };
+      const versions = versionsForCommit(stdout, action.sha);
+      return versions.length > 0 ? versions.map((version) => ({ ...action, version })) : [action];
     })
   );
-  const packages: PinnedPackage[] = [];
-  const findings: Finding[] = [];
-  for (const { action, version } of resolved) {
-    if (version) {
-      packages.push({
-        ecosystem: 'GitHub Actions',
-        name: action.name,
-        version,
-        source: action.source,
-      });
-    } else {
-      findings.push({
-        level: 'warning',
-        title: `${action.name}@${action.sha.slice(0, 12)}: no release tag`,
-        message: 'No version tag points at this commit, so it cannot be checked against OSV.',
-        source: action.source,
-      });
-    }
-  }
-  return { packages, findings };
+  return resolved.flat();
 }
 
 function workflowFiles(): { path: string; text: string }[] {
@@ -344,12 +332,20 @@ async function main(): Promise<void> {
     workflows: workflowFiles(),
   });
   const actions = await resolveActions(pins.actions);
-  const findings: Finding[] = [...actions.findings];
-  const packages = [...pins.packages, ...actions.packages];
+  const findings: Finding[] = [];
+  const untagged = actions.filter((a) => !a.version);
+  for (const action of untagged) {
+    findings.push({
+      level: 'warning',
+      title: `${action.name}@${action.sha.slice(0, 12)}: no release tag`,
+      message: 'No version tag on this commit, so only the advisories of its repo are checked.',
+      source: action.source,
+    });
+  }
 
-  const ids = await osvIdsFor(packages);
+  const ids = await osvIdsFor(pins.packages);
   let packageAdvisories = 0;
-  for (const [i, pin] of packages.entries()) {
+  for (const [i, pin] of pins.packages.entries()) {
     const hits = ids[i] ?? [];
     if (hits.length === 0) continue;
     packageAdvisories += hits.length;
@@ -371,10 +367,14 @@ async function main(): Promise<void> {
       });
     }
   }
+  const count = (n: number): string => (n === 0 ? 'no advisories' : advisories(n));
+  console.log(`${pins.packages.length} package pins: ${count(packageAdvisories)} in OSV`);
+  const actionFindings = await actionAdvisoryFindings(actions, process.env.GH_TOKEN);
   console.log(
-    `${pins.packages.length} package pins and ${pins.actions.length} actions ` +
-      `(${actions.packages.length} resolved to a release): ${packageAdvisories === 0 ? 'no advisories' : advisories(packageAdvisories)}`
+    `${pins.actions.length} actions (${pins.actions.length - untagged.length} resolved to a release): ` +
+      `${count(actionFindings.length)} on GitHub`
   );
+  findings.push(...actionFindings);
 
   let index: Promise<Record<string, NodeCoreEntry>> | undefined;
   const nodeIndex = (): Promise<Record<string, NodeCoreEntry>> =>
