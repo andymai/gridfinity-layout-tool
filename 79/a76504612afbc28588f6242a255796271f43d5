@@ -1,0 +1,188 @@
+src/App.sharedLink.test.tsx
+  s_9c6ed041e0e91b::t_4abd0168b44f1f 93-103,109-111,180-207
+  s_9c6ed041e0e91b::t_f44310084f8ee8 232-247,254-266
+  s_2081e8468b72cd::t_68cb1a301ed235 104-108,208-231
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.tsx
+  s_9c6ed041e0e91b::t_8a882c5c8060d8 26,238-243,354-356
+  s_ecda02a1067198::t_f7f3b0ec7f84e1 25,198,228,347,420
+  s_8fd8980d8a6e43::t_9e67b0040ead7e 43-44,393-399,403-404
+  s_0108287fd16c69::t_fad4b444217513 357,388-392
+.claude/skills/auth-and-sync/SKILL.md
+  s_ecda02a1067198::t_30b90982cf424a 21-24,28,34-37,63,71,74,76,78
+.release-please-manifest.json
+  s_ecda02a1067198::t_88bf18097b633c 2
+CHANGELOG.md
+  s_ecda02a1067198::t_ef75aff787d1f7 3-54
+api/_lib/docsAsk/compact.test.ts
+  s_ecda02a1067198::t_ef025b7c78aaec 307-360
+api/_lib/docsAsk/compact.ts
+  s_ecda02a1067198::t_912936585829b6 3,56-73,157-158
+api/_lib/docsAsk/history.ts
+  s_ecda02a1067198::t_58468866e16a79 16,380-381
+api/_lib/docsAsk/pageExcerpt.test.ts
+  s_ecda02a1067198::t_c1dbb884ee5be9 1-68
+api/_lib/docsAsk/pageExcerpt.ts
+  s_ecda02a1067198::t_a58896e8f2a059 1-54
+api/_lib/docsAsk/prompt.ts
+  s_ecda02a1067198::t_16f52599b14d35 257-258
+api/_lib/docsAsk/tools.test.ts
+  s_ecda02a1067198::t_7b0cfb93c68ecc 124-179
+api/_lib/docsAsk/tools.ts
+  s_ecda02a1067198::t_90db1aa56dd8ca 49,166-172,311-333,336,410-416,419,452,462,468
+api/docs-ask.prompt.test.ts
+  s_ecda02a1067198::t_fbd2c5398c89cf 131
+apps/docs/reference/layout-file.md
+  s_ecda02a1067198::t_135669651ae797 137
+package.json
+  s_ecda02a1067198::t_71f46f9169618f 4
+scripts/doc-budget.json
+  s_ecda02a1067198::t_f4a15b7e854c60 7
+scripts/docsAskCorpus.test.ts
+  s_ecda02a1067198::t_8ccd9cd6135591 6,8,91-115
+scripts/factory/riskGate.core.test.ts
+  s_ecda02a1067198::t_b3caa21223a6f9 106-109,164,328
+scripts/factory/riskGate.core.ts
+  s_ecda02a1067198::t_56a651f551a48f 45-46,48,59,237,292
+scripts/factory/riskState.test.ts
+  s_ecda02a1067198::t_f6770f6b9d614c 105-106
+scripts/factory/riskState.ts
+  s_ecda02a1067198::t_88a8e20f8ced37 144,166,191-195
+server.json
+  s_ecda02a1067198::t_e0a5b9623811fa 6
+src/core/storage/BulkArchiveService.test.ts
+  s_ecda02a1067198::t_becbb29379e6c3 373-388
+src/core/storage/BulkArchiveService.ts
+  s_ecda02a1067198::t_134ee64b6732da 25,72-73,243,258,288,315,317
+src/core/storage/ShareService.ts
+  s_ecda02a1067198::t_74caef03a70972 184-185
+src/core/storage/designStorePort.ts
+  s_ecda02a1067198::t_07445c18bc084c 152-153,155-159
+src/core/storage/layoutLinkImport.test.ts
+  s_ecda02a1067198::t_49284541d19c15 56,65-67
+src/core/storage/layoutLinkImport.ts
+  s_ecda02a1067198::t_e48d71edeccbed 7,17-18,53-56,67-68,70
+src/core/storage/planLinkImport.ts
+  s_ecda02a1067198::t_89f95d128d0861 33
+src/core/sync/adapters/layoutAdapter.ts
+  s_ecda02a1067198::t_efdf9962f59840 15,261,263,268
+src/features/cloud-share/components/SharedLayoutBanner/SharedLayoutBanner.test.tsx
+  s_ecda02a1067198::t_aa2322dfc2e8e2 207-231
+src/features/cloud-share/components/SharedLayoutBanner/SharedLayoutBanner.tsx
+  s_ecda02a1067198::t_6126e6c8f018ae 22-35,189
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.layoutLink.test.tsx
+  s_ecda02a1067198::t_fe8a91050dff94 6,39,48
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.test.tsx
+  s_ecda02a1067198::t_16c15bb9dcd893 290-292,317-326
+src/features/layout-library/components/LayoutManagerModal/ImportView/ImportView.test.tsx
+  s_ecda02a1067198::t_b42965259e2c7f 11,28,428-439
+src/features/layout-library/components/LayoutManagerModal/ImportView/ImportView.tsx
+  s_ecda02a1067198::t_51d64513519c67 7,14,18-19,29,82,115,169,179-180,182-183,262-263
+src/features/layout-library/components/LayoutManagerModal/LayoutManagerModal.importName.test.tsx
+  s_ecda02a1067198::t_5a64c11ab78aeb 8,12,26,66-92
+src/features/layout-library/components/LayoutManagerModal/LayoutManagerModal.tsx
+  s_ecda02a1067198::t_8eb6be0eeecf9a 16,202,226
+src/i18n/locales/cs.json
+  s_ecda02a1067198::t_8de95e00bf864d 5410-5412
+src/i18n/locales/de.json
+  s_ecda02a1067198::t_bc2ae41d245d42 5264-5265
+src/i18n/locales/en.ts
+  s_ecda02a1067198::t_53242b993d89b8 1155-1156
+src/i18n/locales/es.json
+  s_ecda02a1067198::t_08a4b31e41fdce 5264-5265
+src/i18n/locales/fr.json
+  s_ecda02a1067198::t_7962d3cfa5b99a 5264-5265
+src/i18n/locales/it.json
+  s_ecda02a1067198::t_fa2a7197b74b58 5264-5265
+src/i18n/locales/ja.json
+  s_ecda02a1067198::t_d9255ea37a72d0 5119
+src/i18n/locales/ka.json
+  s_ecda02a1067198::t_a8876a5df1993a 5940-5941
+src/i18n/locales/ko.json
+  s_ecda02a1067198::t_6f5975836ad1bf 5119
+src/i18n/locales/nb.json
+  s_ecda02a1067198::t_d65b2b09503efa 5264-5265
+src/i18n/locales/nl.json
+  s_ecda02a1067198::t_36e47f1e5de2f6 5264-5265
+src/i18n/locales/pl.json
+  s_ecda02a1067198::t_c7b16aee1bdedc 5554-5557
+src/i18n/locales/pt-BR.json
+  s_ecda02a1067198::t_4a543df00acdeb 5264-5265
+src/i18n/locales/sv.json
+  s_ecda02a1067198::t_e38ca828caa763 5264-5265
+src/i18n/locales/uk.json
+  s_ecda02a1067198::t_4b9abdeb143a18 5554-5557
+src/i18n/locales/zh-CN.json
+  s_ecda02a1067198::t_1166d673e30dc3 5119
+src/shared/analytics/posthog/editorEvents.hidden.test.ts
+  s_ecda02a1067198::t_bdebedf6865a63 1-21
+src/shared/analytics/posthog/editorEvents.ts
+  s_ecda02a1067198::t_f8afb18ae71ec6 87,122-124
+src/shared/analytics/posthog/eventsPerson.test.ts
+  s_ecda02a1067198::t_312740a86ca4e8 5,9,63,146-150,152,154-155,157-192
+src/shared/analytics/posthog/eventsPerson.ts
+  s_ecda02a1067198::t_c79b3588bb6e5a 77,82-84,162,165
+src/shared/components/Toast/Toast.test.tsx
+  s_ecda02a1067198::t_375829a6e0176a 444-445
+src/shared/components/Toast/Toast.tsx
+  s_ecda02a1067198::t_32a151ba8686c8 244-245
+src/shared/hooks/openLayoutCatchUp.ts
+  s_ecda02a1067198::t_bed8006f664137 295-304
+src/shared/hooks/useAutoSave.pull.test.ts
+  s_ecda02a1067198::t_9239645746aa62 1-127
+src/shared/hooks/useSharedWithMe.test.ts
+  s_ecda02a1067198::t_d5ab8a8f59443b 238-239
+src/shared/hooks/useSharedWithMe.ts
+  s_ecda02a1067198::t_618e0a032b049c 19,93,159
+src/shared/utils/designsLeftOut.test.ts
+  s_ecda02a1067198::t_9d4ade8c303b83 1-57
+src/shared/utils/designsLeftOut.ts
+  s_ecda02a1067198::t_1fcb35f2674aa0 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "79a76504612afbc28588f6242a255796271f43d5",
+  "prompts": {},
+  "sessions": {
+    "s_0108287fd16c69": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a298b4e1-cd51-41dd-b41f-6ebed0b80448",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_2081e8468b72cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_8fd8980d8a6e43": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcf05384-00cb-43a2-a0d9-d73cd6f5c366",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
