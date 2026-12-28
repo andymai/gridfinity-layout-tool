@@ -156,8 +156,8 @@ export function newEntry(input: EnqueueInput, now: number): OutboxEntry {
   };
 }
 
-function isOfThisAccount(entry: OutboxEntry): boolean {
-  return entry.userId === undefined || entry.userId === readLastSignedInUserId();
+function isOfAccount(entry: OutboxEntry, userId: string | null): boolean {
+  return entry.userId === undefined || entry.userId === userId;
 }
 
 /**
@@ -166,14 +166,16 @@ function isOfThisAccount(entry: OutboxEntry): boolean {
  */
 export async function getAll(): Promise<OutboxEntry[]> {
   const db = await outboxDb.get();
-  return ((await db.getAll(STORE_NAME)) as OutboxEntry[]).filter(isOfThisAccount);
+  const entries = (await db.getAll(STORE_NAME)) as OutboxEntry[];
+  const userId = readLastSignedInUserId();
+  return entries.filter((entry) => isOfAccount(entry, userId));
 }
 
 /** Whether a delete of the item waits here now. */
 export async function isDeleteQueued(kind: SyncKind, id: string): Promise<boolean> {
   const db = await outboxDb.get();
   const queued = (await db.get(STORE_NAME, entryKey(kind, id))) as OutboxEntry | undefined;
-  return queued?.op === 'delete' && isOfThisAccount(queued);
+  return queued?.op === 'delete' && isOfAccount(queued, readLastSignedInUserId());
 }
 
 /**
