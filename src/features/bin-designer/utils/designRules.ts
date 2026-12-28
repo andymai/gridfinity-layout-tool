@@ -14,8 +14,10 @@ import {
 } from '@/features/bin-designer/utils/compartmentSizePlan';
 import { deriveInteriorCard } from '@/features/bin-designer/types/interior';
 import { validateImportedBinParams } from '@/features/bin-designer/utils/importedParams';
+import { withImportedTypes } from '@/features/bin-designer/utils/importedSettings';
 import type { Translate } from '@/features/bin-designer/utils/importedParams';
 import { paramsAfterSet, paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
+import { toStorable } from '@/features/bin-designer/utils/storableParams';
 import { regridCompartments } from '@/shared/utils/compartmentRemap';
 import {
   validateBinParams,
@@ -79,6 +81,22 @@ function checkDesign(params: BinParams, t: Translate): Problem {
         path: texts,
         reason: `This is a list of texts, each of at most ${TEXT_MAX_LENGTH} characters.`,
       };
+}
+
+/** Whether the designer opens these settings from its storage, and from a link, which repairs them first. */
+const opens = (settings: Settings): boolean =>
+  toStorable(settings) !== null && toStorable(withImportedTypes(settings)) !== null;
+
+/** The setting of a change that makes a valid design one that the designer does not open. */
+function badChange(before: Settings, after: Settings): Problem {
+  if (opens(after) || !opens(before)) return null;
+  const isCause = (key: string): boolean =>
+    after[key] !== before[key] && opens({ ...after, [key]: before[key] });
+  return {
+    path: Object.keys(after).find(isCause) ?? null,
+    reason:
+      'The designer does not take this value. The bin design schema gives its type and limits.',
+  };
 }
 
 const within = (value: unknown, min: number, max: number, whole: boolean): boolean =>
@@ -398,7 +416,8 @@ export function designRules(options: {
     derive: (params) => withSyncedWallDraft(asParams(params)) as unknown as Settings,
     controls: (before, after) =>
       withStyleSwitch(asParams(before), asParams(after)) as unknown as Settings,
-    check: (params) => checkDesign(asParams(params), options.t),
+    check: (params, before) =>
+      checkDesign(asParams(params), options.t) ?? (before ? badChange(before, params) : null),
     defaults: options.defaults,
     limits: (params) => checkLimits(asParams(params)),
     shape: shapeOf,

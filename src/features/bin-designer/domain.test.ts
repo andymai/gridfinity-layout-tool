@@ -38,6 +38,22 @@ describe('loadBinDesign', () => {
   });
 });
 
+describe('prepareBinDesign', () => {
+  const change = (base: Record<string, unknown>, path: string, value: unknown) =>
+    prepareBinDesign(base, { summary: 'A', target: 'open', set: [{ path, value }] });
+  const slide = { ...DEFAULT_BIN_PARAMS.slide, clearanceMm: 2.5 };
+
+  it('refuses a value that makes a valid design not valid', () => {
+    const refused = change({ ...DEFAULT_BIN_PARAMS }, 'slide.clearanceMm', 2.5);
+    expect(refused).toMatchObject({ kind: 'refused', data: { path: 'slide' } });
+  });
+
+  it('changes another setting of a design that has a value over its limit', () => {
+    const changed = change({ ...DEFAULT_BIN_PARAMS, slide }, 'width', 3);
+    expect(changed).toMatchObject({ kind: 'preview', params: { width: 3, slide } });
+  });
+});
+
 describe('TOOL_SET_PART_NAMES', () => {
   it('holds the English names of the locale', () => {
     for (const [key, name] of Object.entries(TOOL_SET_PART_NAMES)) expect(name).toBe(en[key]);
