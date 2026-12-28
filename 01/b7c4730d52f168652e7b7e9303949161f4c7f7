@@ -1,0 +1,39 @@
+src/core/storage/ShareService.test.ts
+  s_faafaaeeebf8ad::t_b506d62841d460 975-991
+src/core/storage/ShareService.ts
+  s_faafaaeeebf8ad::t_e9b85937a26fea 28,31-36,59-66,68-69
+src/features/bin-designer/utils/storableParams.actions.test.ts
+  s_faafaaeeebf8ad::t_e273c4c559bfcf 1-221
+src/features/bin-designer/utils/storableParams.test.ts
+  s_faafaaeeebf8ad::t_aeac1539c0bce8 3,11,160-195
+src/features/bin-designer/utils/storableParams.ts
+  s_faafaaeeebf8ad::t_af4c948dacaa65 184-188
+src/features/bin-designer/utils/thumbnailRegenerator.test.ts
+  s_faafaaeeebf8ad::t_34f1c80ba93254 141-149
+src/features/bin-designer/utils/thumbnailRegenerator.ts
+  s_faafaaeeebf8ad::t_46a35a79159925 18,71,74-75
+src/shared/hooks/useLabelPlateCounts.test.ts
+  s_faafaaeeebf8ad::t_51530ede76781e 43-44,97-108
+src/shared/hooks/useLabelPlateCounts.ts
+  s_faafaaeeebf8ad::t_25dee84026d155 20,133-137
+src/shared/hooks/useLinkedDesignMeshes.test.ts
+  s_faafaaeeebf8ad::t_fb40759c7f3bb7 569-596
+src/shared/hooks/useLinkedDesignMeshes.ts
+  s_faafaaeeebf8ad::t_83ec3b39fa9cd9 38,277-282,422
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "01b7c4730d52f168652e7b7e9303949161f4c7f7",
+  "prompts": {},
+  "sessions": {
+    "s_faafaaeeebf8ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fb5f7a6a-d04a-4a13-82ab-41b312ca4422",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
