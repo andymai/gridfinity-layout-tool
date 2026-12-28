@@ -35,6 +35,7 @@ import type { Bin, BinId, DesignId, OverhangConfig, SlantConfig } from '@/core/t
 import type { BinParams } from '@/shared/types/bin';
 import { isOk } from '@/core/result';
 import { loadDesign, useCustomBins, type SavedDesign } from '@/features/bin-designer';
+import { toBuildable } from '@/features/bin-designer/utils/storableParams';
 import { decodeMeshData } from '@/shared/generation/meshAsset';
 import { holderMeshHashes, resolveMeshAsset } from '@/shared/generation/meshRefs';
 import { subscribeMeshFileArrivals } from '@/shared/generation/meshStore';
@@ -273,6 +274,12 @@ interface MeshRequest {
   readonly units: LayoutUnits;
 }
 
+function asBuilt(design: SavedDesign): SavedDesign | null {
+  if (design.structure || !design.params) return design;
+  const params = toBuildable(design.params);
+  return params && { ...design, params };
+}
+
 function previewParams(params: BinParams, request: MeshRequest, nozzleSizeMm: number): BinParams {
   // In the order of the export (`placedBinExport`), as a draft's flare follows
   // from the wall that the layout's units give the design.
@@ -412,7 +419,7 @@ function enqueueResolve(
       if (oneOfMany && !pinnedKeys.has(key)) return;
       const designResult = await loadDesign(request.id);
       const waitingFor: string[] = [];
-      const design = isOk(designResult) ? designResult.value : null;
+      const design = isOk(designResult) ? asBuilt(designResult.value) : null;
       const entry = design
         ? await resolveDesignMesh(design, key, request, nozzleSizeMm, waitingFor)
         : null;

@@ -17,6 +17,7 @@ import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import type { SavedDesign } from '@/features/bin-designer/types';
 import { designLabelPlates } from '@/features/bin-designer/utils/placedLabelPlates';
 import { placedBuildProblem } from '@/features/bin-designer/utils/validation';
+import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import type { LabelPlateWidthU } from '@/shared/constants/labelPlates';
 import { useLayoutUnits } from '@/shared/hooks/useLayoutUnits';
 import type { BinParams } from '@/shared/types/bin';
@@ -129,6 +130,11 @@ function printedLabelTexts(
 /** The design as it is built at the bin's place, or null when it is not built there. */
 function placedParams(design: SavedDesign, { bin, layout }: LabelRequest): BinParams | null {
   if (!design.params) return null;
+  const { width, depth, compartments } = design.params;
+  const { MAX_DIMENSION, MAX_COMPARTMENT_GRID } = DESIGNER_CONSTRAINTS;
+  // The plan goes over each grid unit and each cell. Not a number compares as false.
+  if (!(Math.max(width, depth) <= MAX_DIMENSION)) return null;
+  if (!(Math.max(compartments.cols, compartments.rows) <= MAX_COMPARTMENT_GRID)) return null;
   // Without the label, as bins with different labels share this entry.
   const { params } = placedBinExport({ ...bin, label: '' }, design.params, layout);
   return placedBuildProblem(params) === null ? params : null;

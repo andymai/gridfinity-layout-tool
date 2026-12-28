@@ -181,3 +181,8 @@ export function toStorable(raw: unknown): { readonly params: BinParams } | null 
     return null;
   }
 }
+
+/** A design of the library as it is built: with each part complete, or null when a setting is not valid. */
+export function toBuildable(params: BinParams): BinParams | null {
+  return isStorable(params) ? params : (toStorable(params)?.params ?? null);
+}

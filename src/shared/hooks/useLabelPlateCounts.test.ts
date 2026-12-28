@@ -40,6 +40,8 @@ function makeRegistryRef(overrides: Partial<CustomBinRef> = {}): CustomBinRef {
   };
 }
 
+const THIRTEEN = Array.from({ length: 13 }, (_, id) => id);
+
 function makeSocketDesign(params: Partial<Record<string, unknown>> = {}): SavedDesign {
   return {
     id: D1,
@@ -90,6 +92,18 @@ describe('useLabelPlateCounts', () => {
     await waitFor(() =>
       expect(result.current.get(BIN)?.plateSet).toEqual({ perBin: 1, widthsU: [2] })
     );
+  });
+
+  it.each<Partial<BinParams>>([
+    { width: 51 },
+    { width: 20, compartments: { cols: 13, rows: 1, cells: THIRTEEN, thickness: 1.2 } },
+  ])('counts no plates for a design larger than the designer allows: %j', async (size) => {
+    mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+    mockLoadDesign.mockResolvedValue(ok(makeSocketDesign(size)));
+    const bins = [createTestBin({ linkedDesignId: D1 })];
+    const { result } = renderHook(() => useLabelPlateCounts(bins));
+    await waitFor(() => expect(result.current.has(BIN)).toBe(true));
+    expect(result.current.get(BIN)?.plateSet).toBeNull();
   });
 
   it('counts one plate per socketed compartment', async () => {
