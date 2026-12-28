@@ -85,14 +85,14 @@ importers:
         specifier: workspace:*
         version: link:packages/branded-types
       '@liveblocks/client':
-        specifier: ^3.25.2
-        version: 3.25.2(@types/json-schema@7.0.15)
+        specifier: ^3.25.3
+        version: 3.25.3(@types/json-schema@7.0.15)
       '@liveblocks/node':
-        specifier: ^3.25.2
-        version: 3.25.2(@types/json-schema@7.0.15)
+        specifier: ^3.25.3
+        version: 3.25.3(@types/json-schema@7.0.15)
       '@liveblocks/react':
-        specifier: ^3.25.2
-        version: 3.25.2(@types/json-schema@7.0.15)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^3.25.3
+        version: 3.25.3(@types/json-schema@7.0.15)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react@19.3.1)
       '@mediapipe/tasks-vision':
         specifier: 1.3.0
         version: 1.3.0
@@ -1489,19 +1489,19 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@liveblocks/client@3.25.2':
-    resolution: {integrity: sha512-ViRRoo1ZTS+DGtfYkH5028TwMe6avpKFgTDfDqnC6uzG3hZNwPe8kX7BndH6X4vgwmOEmMT2wzmw0bTMjtvRNA==}
+  '@liveblocks/client@3.25.3':
+    resolution: {integrity: sha512-w2nNR0MGIu5yz92mQYQZ10J2kqw2TNxbarp7Q2WKWP9DcRb3YZcBOqMepq1A+VSnvK9tHrdgGD8gMwcOt5LpQQ==}
 
-  '@liveblocks/core@3.25.2':
-    resolution: {integrity: sha512-Ccx7thlWAxFJ0uC+p1KN68OvFJCTzaxvXiJAikgNyqzNENNOwFvEt51DnS9PFfsDIxNdCzFZFUnqhPNc/A3BIA==}
+  '@liveblocks/core@3.25.3':
+    resolution: {integrity: sha512-NmY8a/effb69WHW4JOfEB3sIM6PPTfvkv50Es9doZ4rkBlvlK7hx1NK9ncVk+6PVpO9tXf92wKCTOHGVjBZ2KA==}
     peerDependencies:
       '@types/json-schema': ^7
 
-  '@liveblocks/node@3.25.2':
-    resolution: {integrity: sha512-HfArig0Z9YJtegQCgpwUpv8R+AtM77uzMpehbhDZR2fjSwpd5mEdn9v9zGZi35GzzzpUnwDZUhl+HiRJgrufJQ==}
+  '@liveblocks/node@3.25.3':
+    resolution: {integrity: sha512-/T0oAY2M5xzKcl7p5i1Kd/d6rLnRd6GTpjqrZOxHHj5F0psaEy1/Epj6Iz5lyAfNbHLm7DFP+pvWhKYmWDebjA==}
 
-  '@liveblocks/react@3.25.2':
-    resolution: {integrity: sha512-6hdELrXVtf9RvNqtt/4TRXHizjZLg6zO/X86kuWSfjWjD/PFKN/oRsKEIBaOqEAnC2FeBZkS1BtlkO4WFUN6yA==}
+  '@liveblocks/react@3.25.3':
+    resolution: {integrity: sha512-a33cxRAgHIw1g+NE3eFq/7W/pqauqgciOgJNhdN9OTbJQhhBcgvWLWBUCLkMl9bluaWTe1appcG7XxRWvl6qOg==}
     peerDependencies:
       '@types/react': ^18 || ^19
       '@types/react-dom': ^18 || ^19
@@ -8385,19 +8385,19 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@liveblocks/client@3.25.2(@types/json-schema@7.0.15)':
+  '@liveblocks/client@3.25.3(@types/json-schema@7.0.15)':
     dependencies:
-      '@liveblocks/core': 3.25.2(@types/json-schema@7.0.15)
+      '@liveblocks/core': 3.25.3(@types/json-schema@7.0.15)
     transitivePeerDependencies:
       - '@types/json-schema'
 
-  '@liveblocks/core@3.25.2(@types/json-schema@7.0.15)':
+  '@liveblocks/core@3.25.3(@types/json-schema@7.0.15)':
     dependencies:
       '@types/json-schema': 7.0.15
 
-  '@liveblocks/node@3.25.2(@types/json-schema@7.0.15)':
+  '@liveblocks/node@3.25.3(@types/json-schema@7.0.15)':
     dependencies:
-      '@liveblocks/core': 3.25.2(@types/json-schema@7.0.15)
+      '@liveblocks/core': 3.25.3(@types/json-schema@7.0.15)
       '@stablelib/base64': 1.0.1
       fast-sha256: 1.3.0
       marked: 15.0.12
@@ -8406,10 +8406,10 @@ snapshots:
       - '@types/json-schema'
       - encoding
 
-  '@liveblocks/react@3.25.2(@types/json-schema@7.0.15)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react@19.3.1)':
+  '@liveblocks/react@3.25.3(@types/json-schema@7.0.15)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
-      '@liveblocks/client': 3.25.2(@types/json-schema@7.0.15)
-      '@liveblocks/core': 3.25.2(@types/json-schema@7.0.15)
+      '@liveblocks/client': 3.25.3(@types/json-schema@7.0.15)
+      '@liveblocks/core': 3.25.3(@types/json-schema@7.0.15)
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.4
