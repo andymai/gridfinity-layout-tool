@@ -1,7 +1,7 @@
 scripts/docsAskCorpus.test.ts
-  s_72518674e5096c::t_ef167037bec4d8 74-86
+  s_72518674e5096c::t_dec55f1e5ba3aa 74-86
 scripts/docsAskCorpus.ts
-  s_92ac8ecdf864f5::t_70c2d99cad5583 27,44
+  s_92ac8ecdf864f5::t_e480baa9c8fe59 27,44
 ---
 {
   "schema_version": "authorship/3.0.0",
