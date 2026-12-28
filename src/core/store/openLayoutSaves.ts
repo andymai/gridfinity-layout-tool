@@ -32,6 +32,7 @@ interface PulledCopy {
 let reads = 0;
 const newestSavedRead = new Map<string, number>();
 const newestPull = new Map<string, PulledCopy>();
+const keptEntryTimes = new Map<string, { shown: number; kept: number; afterRead: number }>();
 // The copy of each layout that storage holds, as far as this tab knows: the
 // copy it opened, the newest copy it saved, or a copy another writer saved.
 const storedCopies = new Map<string, Layout>();
@@ -127,7 +128,13 @@ export function noteReloadedCopy(id: string, layout: Layout): void {
 export function baseOf(read: OpenLayoutRead): number | null {
   if (read.id === null) return read.base;
   const pull = newestPull.get(read.id);
-  return pull && read.readAt <= pull.afterRead ? pull.modifiedAt : read.base;
+  if (pull && read.readAt <= pull.afterRead) return pull.modifiedAt;
+  const kept = keptEntryTimes.get(read.id);
+  return kept && read.base === kept.shown && read.readAt <= kept.afterRead ? kept.kept : read.base;
+}
+
+export function noteEntryTimeKept(id: string, shown: number, kept: number): void {
+  keptEntryTimes.set(id, { shown, kept, afterRead: reads });
 }
 
 /**
@@ -218,6 +225,7 @@ export async function leaveWithinWrite(
 export function _resetOpenLayoutSaves(): void {
   newestSavedRead.clear();
   newestPull.clear();
+  keptEntryTimes.clear();
   storedCopies.clear();
   unsettled.clear();
   roomLayoutId = null;

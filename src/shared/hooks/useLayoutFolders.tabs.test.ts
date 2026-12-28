@@ -20,6 +20,8 @@ import type { CloudShareInfo, Layout, LayoutId, LayoutLibrary } from '@/core/typ
 import { layoutCommands } from '@/test/layoutCommands';
 import { expectErr, expectOk, resetAllStores } from '@/test/testUtils';
 import { useLayoutFolders } from '@/shared/hooks/useLayoutFolders';
+import { useAutoSave } from '@/shared/hooks/useAutoSave';
+import { saveEdits } from '@/shared/pwa/saveBeforeReload';
 
 vi.mock('@/shared/analytics/useMLTracking', () => ({
   mlTracking: {
@@ -106,6 +108,37 @@ describe('useLayoutFolders, when another tab stored something that this tab has 
     const wider = { ...layout, drawer: { ...layout.drawer, width: gridUnits(9) } };
     expectOk(await saveLayoutWithMetadata(open, wider, read));
   };
+
+  it('keeps the save of another tab when a preview opens during a move of the open layout', async () => {
+    await widerThere();
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+    renderHook(() => useAutoSave());
+    const { result } = renderHook(() => useLayoutFolders());
+    act(() => layoutCommands.setName('Edited here'));
+    const write = indexedDb.updateLibraryIndex;
+    let startWrite = (): void => undefined;
+    const held = new Promise<void>((resolve) => (startWrite = resolve));
+    vi.spyOn(indexedDb, 'updateLibraryIndex').mockImplementationOnce(async (change) => {
+      await held;
+      return write(change);
+    });
+
+    await act(async () => {
+      const moving = result.current.moveLayout(open, 'study');
+      await vi.waitFor(() => {
+        expect(useLibraryStore.getState().getEntry(open)?.folderId).toBe('study');
+      });
+      const saving = saveEdits();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      useLayoutStore
+        .getState()
+        .importLayout(named('Shared'), toLayoutId('__shared_preview__'), 'init');
+      startWrite();
+      await Promise.all([moving, saving]);
+    });
+
+    expect((await loadLayoutAsync(open))?.drawer.width).toBe(9);
+  });
 
   it.each([
     ['makes a folder', (f: Folders) => f.createFolder('Garage')],
