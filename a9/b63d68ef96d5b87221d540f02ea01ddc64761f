@@ -1,0 +1,37 @@
+src/features/generation/worker/generators/pipeline/stages/tessellateStage.ts
+  s_112b83d7111f98::t_7089d5705c466f 37
+  s_112b83d7111f98::t_ca1d6b9a512f42 222,240,279
+src/features/generation/worker/generators/pipeline/carveByCell.ts
+  s_112b83d7111f98::t_ca1d6b9a512f42 29-31,35,37,42,91,93
+src/features/generation/worker/generators/pipeline/floorPlugs.ts
+  s_112b83d7111f98::t_ca1d6b9a512f42 125-127,129,135,143-145,148-151,153
+  s_112b83d7111f98::t_7314f3454e0923 138-140
+src/features/generation/worker/generators/splitBinBuilder.ts
+  s_112b83d7111f98::t_861a0565449d61 22
+  s_112b83d7111f98::t_ca1d6b9a512f42 406
+src/features/generation/worker/generators/__kernel-tests__/holeProbes.ts
+  s_112b83d7111f98::t_861a0565449d61 141
+src/features/generation/worker/generators/binGenerator.floorPatternSpeed.test.ts
+  s_112b83d7111f98::t_861a0565449d61 11,65-70
+  s_112b83d7111f98::t_7089d5705c466f 71,73-80
+  s_112b83d7111f98::t_ea915681c2207f 72
+src/features/generation/worker/generators/splitPieceExport.ts
+  s_112b83d7111f98::t_ca1d6b9a512f42 9,22,61
+  s_112b83d7111f98::t_7089d5705c466f 218,247-248
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a9b63d68ef96d5b87221d540f02ea01ddc64761f",
+  "prompts": {},
+  "sessions": {
+    "s_112b83d7111f98": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6ce819e1-83f1-4cdc-9e92-96f8744b4ead",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
