@@ -1,0 +1,41 @@
+scripts/factory/risk.core.ts
+  s_ecda02a1067198::t_f47daf1b5d041a 98
+  s_ecda02a1067198::t_a02fe71b2efc68 19,21,36-38,40
+  s_ecda02a1067198::t_e73d9611ce925b 59-64,66,68-71,97,106,108-109
+  s_ecda02a1067198::t_51c607f2062f36 1-14,16-18,20,22-24,27,31,33-34,39,41-48,50-54,56-58
+  s_ecda02a1067198::t_f65bda7e27402d 32,72-73,76-77,81-93,99-103,105,107
+scripts/factory/report.ts
+  s_ecda02a1067198::t_391264e3dac074 109
+  s_ecda02a1067198::t_e201f1248d918b 39
+scripts/factory/github.ts
+  s_ecda02a1067198::t_e201f1248d918b 171,175
+  s_ecda02a1067198::t_b058dd081b9939 176-178
+  s_ecda02a1067198::t_391264e3dac074 20,172-174
+scripts/factory/report.core.ts
+  s_ecda02a1067198::t_391264e3dac074 1-2,9,13-15,40,90,105
+.claude/skills/software-factory/SKILL.md
+  s_ecda02a1067198::t_ae95f840c588d8 73
+scripts/factory/risk.core.test.ts
+  s_ecda02a1067198::t_e201f1248d918b 120
+  s_ecda02a1067198::t_f47daf1b5d041a 1-16,18-23,28-37,39,41-43,45-81,85-87,99-119,121-150
+scripts/doc-budget.json
+  s_ecda02a1067198::t_6e09f2293bee5a 31
+scripts/factory/report.core.test.ts
+  s_ecda02a1067198::t_391264e3dac074 10,31-32,35-37,42-44,46,49-51,55,118,126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ea1cb9f9ba4981fe98dac11bf73fc9908c6ae7ac",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
