@@ -161,6 +161,7 @@ describe('libraryPersistence subscriber', () => {
       const db = await import('@/core/storage/backends/indexedDB');
       const clear = await import('@/core/storage/dataCleared');
       const { queueCatchUp: catchUp } = await import('@/shared/hooks/openLayoutCatchUp');
+      const api = await import('@/core/api/share');
       const tabBus = createEventBus();
       (await import('./libraryPersistence')).connectLibraryPersistence(tabBus);
       store.setState({ library: read, isLoaded: true });
@@ -180,7 +181,7 @@ describe('libraryPersistence subscriber', () => {
       }
 
       return {
-        ...{ storage, db, clear, catchUp, library, show, change },
+        ...{ storage, db, clear, catchUp, api, library, show, change },
         refused: (to: CloudShareInfo | undefined): Promise<void> => {
           vi.spyOn(db, 'updateLibraryIndex').mockImplementationOnce(async (next) => {
             next(await db.loadLibraryIndex());
@@ -352,6 +353,77 @@ describe('libraryPersistence subscriber', () => {
 
       await mine.save();
       expect(await storedLink()).toEqual(link(1));
+    });
+
+    describe('with a server that gives a taken id a new one', () => {
+      type Tab = typeof mine;
+      let server: Map<string, string>;
+
+      beforeEach(() => {
+        server = new Map();
+        vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+          const shareId = (typeof input === 'string' ? input : '').split('/').at(-1) ?? '';
+          if (init?.method === 'POST' && typeof init.body === 'string') {
+            const body = JSON.parse(init.body) as { layoutId: string };
+            if (server.has(body.layoutId)) {
+              return Response.json({ error: 'Taken', code: 'CONFLICT' }, { status: 409 });
+            }
+            const deleteToken = `token-${server.size + 1}-${body.layoutId}`;
+            server.set(body.layoutId, deleteToken);
+            return Response.json({ id: body.layoutId, url: '', deleteToken, permission: 'view' });
+          }
+          const token = new Headers(init?.headers).get('X-Delete-Token');
+          if (!server.has(shareId)) {
+            return Response.json({ error: 'Gone', code: 'NOT_FOUND' }, { status: 404 });
+          }
+          if (server.get(shareId) !== token) {
+            return Response.json({ error: 'No', code: 'FORBIDDEN' }, { status: 403 });
+          }
+          server.delete(shareId);
+          return Response.json({ success: true, message: 'Deleted' });
+        });
+      });
+
+      const upload = async (tab: Tab, sharedAt: number): Promise<CloudShareInfo> => {
+        const made = expectOk(await tab.api.createShare(id, createTestLayout()));
+        return { id: made.id, deleteToken: made.deleteToken, permission: 'view', sharedAt };
+      };
+
+      async function remove(tab: Tab): Promise<void> {
+        const shown = tab.link();
+        if (shown) await tab.api.deleteShare(shown.id, shown.deleteToken);
+        await tab.change(undefined);
+      }
+
+      it('removes a share that storage refused, once a later one is stored', async () => {
+        await mine.refused(await upload(mine, 1));
+        await theirs.change(await upload(theirs, 2));
+        await mine.catchUp();
+        expect(mine.link()).toEqual(theirs.link());
+
+        await remove(theirs);
+        await vi.waitFor(() => expect([...server.keys()]).toEqual([]));
+        expect(await storedLink()).toBeUndefined();
+      });
+
+      it.each([
+        ['the later share is stored last', () => [mine, theirs]],
+        ['the earlier share is stored last', () => [theirs, mine]],
+      ])('leaves one share of two at the same time: %s', async (_kind, order) => {
+        const [first, second] = order();
+        const [early, late] = await Promise.all([upload(mine, 1), upload(theirs, 2)]);
+        await (first === mine ? mine.change(early) : theirs.change(late));
+        await (second === mine ? mine.change(early) : theirs.change(late));
+        await vi.waitFor(() => expect(server.size).toBe(1));
+        await first.catchUp();
+        expect(mine.link()).toEqual(late);
+        expect(theirs.link()).toEqual(late);
+        expect(await storedLink()).toEqual(late);
+
+        await remove(second);
+        await vi.waitFor(() => expect([...server.keys()]).toEqual([]));
+        expect(await storedLink()).toBeUndefined();
+      });
     });
   });
 

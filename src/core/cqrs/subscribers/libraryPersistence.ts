@@ -27,7 +27,16 @@ function persistShare(id: LayoutId, before: LayoutLibrary, cloudShare?: CloudSha
   void saveLibraryOverStored(library).then((result) => {
     if (isErr(result)) {
       console.warn('[library] Background save failed:', result.error.code, result.error.message);
+      return;
     }
+    const token = cloudShare?.deleteToken;
+    const stored = linkIn(result.value)?.cloudShare;
+    const store = useLibraryStore.getState();
+    if (stored?.deleteToken === token || linkIn(store.library)?.cloudShare?.deleteToken !== token) {
+      return;
+    }
+    if (stored) store.setCloudShare(id, stored);
+    else store.clearCloudShare(id);
   });
 }
 

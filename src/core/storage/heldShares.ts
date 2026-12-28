@@ -7,9 +7,18 @@ interface HeldShare {
   replaces: ReadonlySet<string | undefined>;
 }
 
-export type HeldShares = Map<string, HeldShare>;
+interface UsedShare {
+  readonly share: HeldShare;
+  readonly beaten?: CloudShareInfo;
+}
 
-const held: HeldShares = new Map();
+export type HeldShares = Map<string, UsedShare>;
+
+const held = new Map<string, HeldShare>();
+
+function removeFromServer({ id, deleteToken }: CloudShareInfo): void {
+  void import('@/core/api/share').then(({ deleteShare }) => deleteShare(id, deleteToken));
+}
 
 /** @param replaced - The link that the change was made to */
 export function holdShare(
@@ -32,22 +41,43 @@ function resolveShare(share: HeldShare, stored?: CloudShareInfo): CloudShareInfo
   return (stored.lastUpdatedAt ?? 0) <= (cloudShare.lastUpdatedAt ?? 0) ? cloudShare : stored;
 }
 
+function linkOf(
+  id: string,
+  stored?: CloudShareInfo,
+  used?: HeldShares
+): CloudShareInfo | undefined {
+  const share = held.get(id);
+  if (!share) return stored;
+  const link = resolveShare(share, stored);
+  const { cloudShare } = share;
+  if (cloudShare && link !== cloudShare && cloudShare.deleteToken !== link?.deleteToken) {
+    held.delete(id);
+    removeFromServer(cloudShare);
+    return link;
+  }
+  const beaten = stored && link?.deleteToken !== stored.deleteToken ? stored : undefined;
+  used?.set(id, { share, beaten: link && beaten });
+  return link;
+}
+
 /**
  * The library that storage holds, with the share changes that it refused. A write can read
  * storage late or again, so it calls this in its transaction, and releases `used` after it.
  */
 export function withHeldShares(stored: LayoutLibrary, used?: HeldShares): LayoutLibrary {
+  used?.clear();
   return {
     ...stored,
     entries: stored.entries.map((entry) => {
-      const share = held.get(entry.id);
-      if (!share) return entry;
-      used?.set(entry.id, share);
-      return { ...entry, cloudShare: resolveShare(share, entry.cloudShare) };
+      if (!held.has(entry.id)) return entry;
+      return { ...entry, cloudShare: linkOf(entry.id, entry.cloudShare, used) };
     }),
   };
 }
 
 export function releaseShares(used: HeldShares): void {
-  for (const [id, share] of used) if (held.get(id) === share) held.delete(id);
+  for (const [id, { share, beaten }] of used) {
+    if (held.get(id) === share) held.delete(id);
+    if (beaten) removeFromServer(beaten);
+  }
 }
