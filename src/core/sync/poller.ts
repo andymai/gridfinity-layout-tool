@@ -329,7 +329,9 @@ async function diffKind(
     // Before the loop, which can stop ahead of a baseplate that is current here.
     for (const id of retry.missingBaseplates) {
       const here = localByMtime.get(id);
-      if (here !== undefined && here >= remote[id].modifiedAt) retry.missingBaseplates.delete(id);
+      const isCurrent = here !== undefined && here >= remote[id].modifiedAt;
+      // No pull brings a baseplate whose delete waits, so a layout must not wait for it.
+      if (isCurrent || skip.has(id)) retry.missingBaseplates.delete(id);
     }
   }
 

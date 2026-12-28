@@ -317,6 +317,27 @@ describe('a delete that waits in the outbox', () => {
     expect(layouts.applyRemote).toHaveBeenCalledTimes(1);
   });
 
+  it('brings a layout that names a baseplate whose delete waits', async () => {
+    outboxEntries.list = [{ kind: 'baseplates', id: 'bp-1', op: 'delete' }];
+    fetchMock
+      .mockResolvedValueOnce(
+        manifestResponse({
+          baseplates: { 'bp-1': { modifiedAt: 500, sizeBytes: 10 } },
+          layouts: { 'lay-1': { modifiedAt: 1000, sizeBytes: 10 } },
+          designs: {},
+          indexUpdatedAt: 1000,
+        })
+      )
+      .mockResolvedValueOnce(
+        envelopeResponse({ layout: { activeBaseplateId: 'bp-1' }, modifiedAt: 1000 }, {})
+      );
+
+    await pullNow(adapters);
+
+    expect([...layouts.items.keys()]).toEqual(['lay-1']);
+    expect(baseplates.applyRemote).not.toHaveBeenCalled();
+  });
+
   it('reads the full manifest on the next pull', async () => {
     outboxEntries.list = [{ kind: 'layouts', id: 'deleted-1', op: 'delete' }];
     fetchMock.mockResolvedValueOnce(
@@ -1470,6 +1491,19 @@ describe('a failure on this device', () => {
       await pullNow(adapters);
       expect([...layouts.items.keys()]).toEqual(['good-1', 'good-2']);
     });
+  });
+
+  // An item that is not on this device can be one whose delete waits.
+  it('pulls nothing while the waiting deletes cannot be read, and everything after that', async () => {
+    serve({ baseplates: ['bp-1'], layouts: ['lay-1'], designs: ['des-1'] });
+    vi.mocked(outboxGetAll).mockRejectedValueOnce(new Error('outbox read failed'));
+
+    expectFailedPull(await pullNow(adapters), 'baseplates');
+    const pulled = [baseplates, layouts, designs];
+    for (const adapter of pulled) expect(adapter.applyRemote).not.toHaveBeenCalled();
+
+    expect(await pullNow(adapters)).toMatchObject({ status: 'applied', applied: 3 });
+    for (const adapter of pulled) expect(adapter.applyRemote).toHaveBeenCalledTimes(1);
   });
 
   it('writes nothing more, and reports nothing, for an account that signs out during a failure', async () => {
