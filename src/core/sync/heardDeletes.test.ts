@@ -32,11 +32,7 @@ const plainGuard: QueueGuard = { cancelled: false, write: (op) => op() };
 
 beforeEach(async () => {
   resetOutbox();
-  try {
-    await clearOutbox();
-  } catch {
-    /* first test of the file */
-  }
+  await clearOutbox().catch(() => undefined);
 });
 
 afterEach(() => {
