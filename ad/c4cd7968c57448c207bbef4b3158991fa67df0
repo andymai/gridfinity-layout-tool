@@ -1,0 +1,23 @@
+src/shared/hooks/useLayoutFolders.ts
+  s_f3e7098fcfd47f::t_6efe8433015886 88-90,168-171
+src/shared/hooks/useLayoutFolders.tabs.test.ts
+  s_f3e7098fcfd47f::t_6efe8433015886 141,145,150-166,168-172,201-217
+  s_f3e7098fcfd47f::t_6c8d3897742530 184-197
+  s_f3e7098fcfd47f::t_259de0e95871a2 140,148-149,167,173-183,198-200,218-220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "adc4cd7968c57448c207bbef4b3158991fa67df0",
+  "prompts": {},
+  "sessions": {
+    "s_f3e7098fcfd47f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1a7dba42-f9ca-4c39-85dd-160cb2222f7c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
