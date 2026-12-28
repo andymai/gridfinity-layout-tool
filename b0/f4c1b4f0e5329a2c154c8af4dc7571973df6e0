@@ -1,0 +1,69 @@
+apps/docs/printing/file-formats.md
+  s_9c6ed041e0e91b::t_22b26081107b46 90
+src/features/bin-designer/README.md
+  s_9c6ed041e0e91b::t_78b4370f4c8fed 40
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_9c6ed041e0e91b::t_63ae62c9fced73 119,180
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_9c6ed041e0e91b::t_cd0408b0c2a38c 129,537
+src/features/bin-designer/hooks/useExport.test.ts
+  s_9c6ed041e0e91b::t_8c406593b9264c 1210-1241
+src/features/bin-designer/hooks/useExport.ts
+  s_9c6ed041e0e91b::t_1dc7bf34b1b6f2 77,139,198-201,390-407,416,419,490,499-502,604,792
+src/features/bin-designer/utils/binExportJobs.ts
+  s_9c6ed041e0e91b::t_ec2fa1552cdef1 71
+src/features/bin-designer/utils/labelListExport.test.ts
+  s_9c6ed041e0e91b::t_2530e3223e05b0 6,144-182
+src/features/bin-designer/utils/labelListExport.ts
+  s_9c6ed041e0e91b::t_5b9341d7268d20 5,40-41,53,159,171-174,186,216,255-257,302
+src/features/generation/worker/generators/meshFault.scenario.test.ts
+  s_9c6ed041e0e91b::t_d3bfc370ea54a3 1-43
+src/i18n/locales/cs.json
+  s_9c6ed041e0e91b::t_d150a1933dc35e 1538
+src/i18n/locales/de.json
+  s_9c6ed041e0e91b::t_2432cae9752467 1505
+src/i18n/locales/en.ts
+  s_9c6ed041e0e91b::t_80f4df3d8cd717 3782
+src/i18n/locales/es.json
+  s_9c6ed041e0e91b::t_c95dbb7f190d6b 1505
+src/i18n/locales/fr.json
+  s_9c6ed041e0e91b::t_00fc4cd2f7875a 1505
+src/i18n/locales/it.json
+  s_9c6ed041e0e91b::t_631104dcb6825c 1505
+src/i18n/locales/ja.json
+  s_9c6ed041e0e91b::t_89e2c587d62b15 1472
+src/i18n/locales/ka.json
+  s_9c6ed041e0e91b::t_84e0fb667511d6 3030
+src/i18n/locales/ko.json
+  s_9c6ed041e0e91b::t_957b6cc4ad858f 1472
+src/i18n/locales/nb.json
+  s_9c6ed041e0e91b::t_32d06fb2242278 1505
+src/i18n/locales/nl.json
+  s_9c6ed041e0e91b::t_eee515eb84745e 1505
+src/i18n/locales/pl.json
+  s_9c6ed041e0e91b::t_d7a7fbc423f216 1571
+src/i18n/locales/pt-BR.json
+  s_9c6ed041e0e91b::t_046be433f57e89 1505
+src/i18n/locales/sv.json
+  s_9c6ed041e0e91b::t_5174d3d409ea9f 1505
+src/i18n/locales/uk.json
+  s_9c6ed041e0e91b::t_c1fb5d1530d359 1571
+src/i18n/locales/zh-CN.json
+  s_9c6ed041e0e91b::t_3ee9e58403a1a0 1472
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b0f4c1b4f0e5329a2c154c8af4dc7571973df6e0",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
