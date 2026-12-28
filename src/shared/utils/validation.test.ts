@@ -290,6 +290,38 @@ describe('validateImport', () => {
     expect(result.valid).toBe(false);
   });
 
+  it.each([
+    [1, 1_000_000],
+    [1_000_000, 1],
+  ])('rejects a stash bin %d x %d and names it', (width, depth) => {
+    const layout = createTestLayout();
+    layout.bins = [
+      createTestBin({ id: binId('a'), x: gridUnits(0), y: gridUnits(0) }),
+      createTestBin({
+        id: binId('b'),
+        layerId: STAGING_ID,
+        width: gridUnits(width),
+        depth: gridUnits(depth),
+      }),
+    ];
+    const result = validateImport(layout);
+    expect(result.valid).toBe(false);
+    expect(result.errors).toEqual([expect.stringContaining('Bin 1')]);
+  });
+
+  it('accepts a stash bin 50 x 50', () => {
+    const layout = createTestLayout();
+    layout.bins = [
+      createTestBin({
+        id: binId('b'),
+        layerId: STAGING_ID,
+        width: gridUnits(CONSTRAINTS.GRID_MAX),
+        depth: gridUnits(CONSTRAINTS.GRID_MAX),
+      }),
+    ];
+    expect(validateImport(layout).valid).toBe(true);
+  });
+
   it('rejects duplicate category names', () => {
     const layout = createTestLayout();
     layout.categories = [
@@ -779,6 +811,23 @@ describe('salvageImport', () => {
 
     const stagedBins = result.layout.bins.filter((b) => b.layerId === STAGING_ID);
     expect(stagedBins).toHaveLength(2);
+  });
+
+  it('leaves out a stash bin over the size limit and lists it', () => {
+    const layout = createTestLayout();
+    layout.bins = [
+      createTestBin({ id: binId('kept'), x: gridUnits(0), y: gridUnits(0) }),
+      createTestBin({
+        id: binId('huge'),
+        layerId: STAGING_ID,
+        width: gridUnits(1),
+        depth: gridUnits(1_000_000),
+      }),
+    ];
+    const result = salvageImport(layout);
+    if (!result.valid) throw new Error('expected the salvage to succeed');
+    expect(result.layout.bins.map((b) => b.id)).toEqual(['kept']);
+    expect(result.salvaged).toEqual([expect.stringContaining('Bin 1')]);
   });
 
   it('leaves staging bins untouched', () => {

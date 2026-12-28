@@ -32,7 +32,7 @@ import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { isValidDrawer, isValidLayer, isValidBin, isValidCategory } from './validationGuards';
 import { canPlaceFootprint } from './validationPlacement';
 import { wellFormedCellMask } from './binShape';
-import { validateImport, PLACEMENT_REASON_MESSAGE } from './validationImport';
+import { validateImport, isOversized, PLACEMENT_REASON_MESSAGE } from './validationImport';
 import { migrateSlant } from './slantPlan';
 
 export type SalvageSuccess = { valid: true; layout: Layout; salvaged: string[] };
@@ -156,6 +156,10 @@ export function salvageImport(data: unknown): SalvageResult {
     if (!isValidBin(bin)) {
       // Structurally invalid bins can't be salvaged (missing required fields)
       salvaged.push(`Bin ${i} is structurally invalid and was removed`);
+      return;
+    }
+    if (isOversized(bin)) {
+      salvaged.push(`Bin ${i} is larger than ${CONSTRAINTS.GRID_MAX} grid units and was removed`);
       return;
     }
 
