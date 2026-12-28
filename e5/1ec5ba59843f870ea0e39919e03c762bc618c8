@@ -1,0 +1,51 @@
+scripts/factory/risk.core.ts
+  s_ecda02a1067198::t_f47daf1b5d041a 91
+  s_ecda02a1067198::t_a02fe71b2efc68 19,21,33-35,38
+  s_ecda02a1067198::t_e73d9611ce925b 57-62,64,66-69,90,99,101-102
+  s_ecda02a1067198::t_51c607f2062f36 1-18,20,22-28,30-31,36,39-52,54-56
+  s_ecda02a1067198::t_f65bda7e27402d 29,70-71,74-75,77-89,92-98,100
+  s_ecda02a1067198::t_dcd145594f807d 37
+scripts/factory/report.ts
+  s_ecda02a1067198::t_391264e3dac074 107
+  s_ecda02a1067198::t_e201f1248d918b 38
+scripts/factory/github.ts
+  s_ecda02a1067198::t_e201f1248d918b 171,175
+  s_ecda02a1067198::t_b058dd081b9939 176-178
+  s_ecda02a1067198::t_391264e3dac074 20,172-174
+scripts/factory/report.core.ts
+  s_ecda02a1067198::t_391264e3dac074 1-2,9,13-15,40,82,97
+.claude/skills/software-factory/SKILL.md
+  s_ecda02a1067198::t_ae95f840c588d8 73
+scripts/factory/risk.core.test.ts
+  s_ecda02a1067198::t_e201f1248d918b 104
+  s_ecda02a1067198::t_f47daf1b5d041a 1-16,18-34,36-38,40-76,80-103,105-134
+scripts/doc-budget.json
+  s_ecda02a1067198::t_6e09f2293bee5a 31
+scripts/factory/report.core.test.ts
+  s_ecda02a1067198::t_391264e3dac074 10,31-32,35-37,42-44,46,49-51,55,118,125
+scripts/factory/review.core.test.ts
+  s_ecda02a1067198::t_f8981a9bdcaea3 1-51,53-72,77-107,122-123,126-127
+  s_ecda02a1067198::t_edc039276a5fa6 124-125
+scripts/factory/review.core.ts
+  s_ecda02a1067198::t_b5a05ae72e6ceb 1,4-5,7-60,82,89-141,143,145-150,154-166,171-172,206
+  s_ecda02a1067198::t_f47daf1b5d041a 151-153
+  s_ecda02a1067198::t_82b07bcf33f483 64
+  s_ecda02a1067198::t_edc039276a5fa6 2-3,6
+  s_ecda02a1067198::t_c96b95f0749a51 61,76-79,81,167-170,173-199,203,205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e51ec5ba59843f870ea0e39919e03c762bc618c8",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}

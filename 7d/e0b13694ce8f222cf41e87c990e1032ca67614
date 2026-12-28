@@ -1,0 +1,92 @@
+scripts/factory/riskGate.ts
+  s_ecda02a1067198::t_4483c3bdf13f67 1-20,22-25,27-28,30-50,52,54-55,57-75,82-83,85-87,89-99,101-102,104-112,113-128,132-141,143-163,165,167-169,176-178,192,194
+  s_ecda02a1067198::t_adaf15cc3cf545 21,100,103,164,166,179-191,193
+  s_ecda02a1067198::t_bc2222bee65b28 84,88
+  s_26195a82ea0c2a::t_811643aa423416 26,29,51,53,56,76-81,129-131,142,170-175
+scripts/factory/riskGate.test.ts
+  s_ecda02a1067198::t_f205c44315978c 1-29,31-33,37-51,53-75,77-80,82-104,107-109,112-117,119,121-123,126,131-132,138,148-149,151,152-153,154-155
+  s_ecda02a1067198::t_b863b3c8b156ba 30,76,81,105-106,110-111,118,120,139-147
+  s_26195a82ea0c2a::t_fc976c75542dae 34-36,52,124-125,127-130,133-137,150
+.github/workflows/factory-gate.yml
+  s_ecda02a1067198::t_b863b3c8b156ba 15-17,27-28,53,55-56,84
+  s_26195a82ea0c2a::t_b92d5529d60917 26,41-42,44,51,54
+.claude/skills/software-factory/SKILL.md
+  s_ecda02a1067198::t_b863b3c8b156ba 52-55,57-60
+  s_ecda02a1067198::t_7879374a9dc880 56
+scripts/doc-budget.json
+  s_ecda02a1067198::t_b863b3c8b156ba 26
+scripts/factory/gate.ts
+  s_ecda02a1067198::t_b863b3c8b156ba 35-36,68,70-71,325-326,340-347
+scripts/factory/risk.core.test.ts
+  s_ecda02a1067198::t_7879374a9dc880 35
+  s_ecda02a1067198::t_f082136b67f993 77-79
+  s_ecda02a1067198::t_31647e5aa25b3e 17,39
+scripts/factory/risk.core.ts
+  s_ecda02a1067198::t_9c74683ffef181 68,70
+  s_ecda02a1067198::t_89296b4d2a8d5a 37,58,77-78,81
+scripts/factory/queue.core.ts
+  s_ecda02a1067198::t_7879374a9dc880 295-301,309,329
+scripts/factory/factory.ts
+  s_ecda02a1067198::t_7879374a9dc880 34,524
+scripts/factory/riskGate.core.ts
+  s_ecda02a1067198::t_7879374a9dc880 7
+  s_ecda02a1067198::t_31647e5aa25b3e 163,167-173,283
+  h_b755e1950659f4 97-99,101-113,118-142
+scripts/factory/queue.core.test.ts
+  s_ecda02a1067198::t_7879374a9dc880 326-332
+scripts/factory/report.core.ts
+  s_ecda02a1067198::t_31647e5aa25b3e 135
+scripts/factory/review.core.ts
+  s_ecda02a1067198::t_31647e5aa25b3e 64-65,70-77,82,144,146,204
+  s_ecda02a1067198::t_355e4ddcf40e12 67-68,85-90,202-203,206
+  s_2081e8468b72cd::t_3e2c3021b22b77 69
+scripts/factory/review.core.test.ts
+  s_ecda02a1067198::t_31647e5aa25b3e 77-80,130
+  s_ecda02a1067198::t_261e2180f42946 56,112-114,118-120,170,172-184
+  s_ecda02a1067198::t_355e4ddcf40e12 115-117,121-123
+  s_2081e8468b72cd::t_79229f1fb0a575 124-125
+scripts/factory/review.test.ts
+  s_ecda02a1067198::t_261e2180f42946 130-135,153-154
+scripts/factory/review.ts
+  s_ecda02a1067198::t_355e4ddcf40e12 102-107
+scripts/factory/riskGate.core.test.ts
+  s_ecda02a1067198::t_f082136b67f993 89
+  h_b755e1950659f4 5,11,208-210,212-231
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7de0b13694ce8f222cf41e87c990e1032ca67614",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  },
+  "sessions": {
+    "s_2081e8468b72cd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4d8e9eb5-03b3-4dd1-854e-0fb9d690fc33",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_26195a82ea0c2a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51d2c24e-9da6-49a6-91bb-1b985376068c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
