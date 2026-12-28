@@ -151,7 +151,8 @@ export const StagingBin = memo(function StagingBin({
   // in, so the two can't disagree about which row is on top.
   const isTopRow = gridRowStart === 1;
 
-  const dimensionsText = `${formatDim(bin.width)}×${formatDim(bin.depth)}`;
+  const stated = bin.statedSize ?? bin;
+  const dimensionsText = `${formatDim(stated.width)}×${formatDim(stated.depth)}`;
   const hasLabel = !!bin.label;
 
   const labelShare = {
@@ -290,8 +291,8 @@ export const StagingBin = memo(function StagingBin({
       onPointerLeave={onPointerLeave}
       title={t('staging.binTooltip', {
         label: bin.label || t('staging.unlabeled'),
-        width: bin.width,
-        depth: bin.depth,
+        width: stated.width,
+        depth: stated.depth,
         height: bin.height,
       })}
     >

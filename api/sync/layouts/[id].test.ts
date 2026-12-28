@@ -261,6 +261,28 @@ describe('GET', () => {
     );
   });
 
+  it('keeps a stash bin over the size limit, which an older app could make', async () => {
+    const { default: handler } = await import('./[id]');
+    const long = { ...PLAIN_BIN, id: 'long', layerId: '__staging__', width: 60 };
+    const put = makeRes();
+    await handler(
+      makeReq({
+        method: 'PUT',
+        body: { layout: { ...VALID_LAYOUT, bins: [PLAIN_BIN, long] }, modifiedAt: 1000 },
+      }),
+      put as unknown as VercelResponse
+    );
+    expect(put._status).toBe(200);
+
+    const res = makeRes();
+    await handler(makeReq({ method: 'GET' }), res as unknown as VercelResponse);
+    const { envelope } = res._body as { envelope: { layout: { bins: unknown[] } } };
+    expect(envelope.layout.bins).toEqual([
+      expect.objectContaining({ id: 'bin-1', width: 2 }),
+      expect.objectContaining({ id: 'long', width: 60 }),
+    ]);
+  });
+
   it('stores an unknown declared version as version 1', async () => {
     const { default: handler } = await import('./[id]');
     await handler(

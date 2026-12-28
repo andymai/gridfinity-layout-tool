@@ -54,7 +54,7 @@ export const resource: SyncResourceConfig<LayoutEnvelope> = {
     // users get charged for bytes the validator stripped and the index
     // drifts from what the blob holds.
     const preValidationBytes = Buffer.byteLength(JSON.stringify({ layout }), 'utf8');
-    const validation = validateShareLayout(layout, preValidationBytes);
+    const validation = validateShareLayout(layout, preValidationBytes, Infinity);
     if (isValidationError(validation)) {
       return {
         ok: false,

@@ -118,6 +118,31 @@ describe('Staging', () => {
     });
   });
 
+  describe('a stored bin over the size limit', () => {
+    it.each([
+      [1, 1_000_000],
+      [1_000_000, 1],
+    ])('draws a %d x %d bin with few elements, and deletes it', (width, depth) => {
+      const [huge] = addStagedBins([{ width: gridUnits(width), depth: gridUnits(depth) }]);
+      const { container } = render(<Staging />);
+
+      expect(container.querySelectorAll('*').length).toBeLessThan(5000);
+      expect(container.querySelector(`[data-staging-bin-id="${huge.id}"]`)).not.toBeNull();
+
+      fireEvent.click(screen.getByText('Clear all'));
+      fireEvent.click(screen.getByTestId('confirm-button'));
+      expect(useLayoutStore.getState().layout.bins.some((b) => b.id === huge.id)).toBe(false);
+    });
+
+    it('states the real size of the bin', () => {
+      const [huge] = addStagedBins([{ width: gridUnits(1), depth: gridUnits(5000) }]);
+      const { container } = render(<Staging />);
+
+      const drawn = container.querySelector(`[data-staging-bin-id="${huge.id}"]`);
+      expect(drawn?.getAttribute('title')).toContain('1×5000×');
+    });
+  });
+
   describe('rendering', () => {
     it('shows empty hint when no staged bins and not dragging', () => {
       render(<Staging />);

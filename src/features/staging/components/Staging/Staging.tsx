@@ -10,7 +10,7 @@ import { useToastStore } from '@/core/store/toast';
 import { useSettingsStore } from '@/core/store/settings';
 import { onRevealBin } from '@/shared/events/revealBin';
 import { useResponsive } from '@/shared/hooks';
-import { BASE_CELL_SIZE, DEFAULT_CATEGORY_COLOR } from '@/core/constants';
+import { BASE_CELL_SIZE, CONSTRAINTS, DEFAULT_CATEGORY_COLOR } from '@/core/constants';
 import { getStagingBins } from '@/shared/utils';
 import { ConfirmDialog } from '@/shared/components';
 import { Button, cn } from '@/design-system';
@@ -31,6 +31,8 @@ import { StagingBin } from './StagingBin';
 
 /** Default max height for the stash panel (33% of viewport) */
 const DEFAULT_STASH_MAX_HEIGHT_VH = 33;
+
+const drawnSize = (units: number): number => Math.min(units, CONSTRAINTS.GRID_MAX);
 
 export interface StagingProps {
   /** Tabs that take the place of the Stash title, when the strip holds more than the stash. */
@@ -125,7 +127,7 @@ export function Staging({ tabs }: StagingProps = {}) {
   const gap = 1;
   const padding = 32; // px-4 = 16px each side
   const drawerWidth = layout.drawer.width;
-  const widestBin = stagingBins.reduce((widest, bin) => Math.max(widest, bin.width), 0);
+  const widestBin = stagingBins.reduce((widest, bin) => Math.max(widest, drawnSize(bin.width)), 0);
 
   // Calculate how many columns fit in the container (responsive width)
   const availableCols = containerWidth
@@ -144,14 +146,15 @@ export function Staging({ tabs }: StagingProps = {}) {
       id: b.id,
       x: 0,
       y: 0,
-      width: b.width,
-      depth: b.depth,
+      width: drawnSize(b.width),
+      depth: drawnSize(b.depth),
       height: b.height,
       category: b.category,
       label: b.label,
       locked: b.locked,
       cellMask: b.cellMask,
       halfTurned: b.halfTurned,
+      statedSize: { width: b.width, depth: b.depth },
     }));
     return packBins(bins, gridWidth);
   }, [stagingBins, gridWidth]);
