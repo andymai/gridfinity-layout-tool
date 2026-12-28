@@ -6285,6 +6285,8 @@
   "askAi.notice.busy": "Ask AI 正忙。请一分钟后再试。",
   "askAi.notice.expired": "此请求等待时间过长。请重新提问。",
   "askAi.notice.failed": "Ask AI 没有回答。请确认你已联网，然后点击“重试”。",
+  "askAi.notice.unavailable": "Ask AI 现在不可用。请稍后再试。",
+  "askAi.notice.serverFailed": "Ask AI 没有回答。请点击“重试”。",
   "askAi.notice.offline": "你已离线。请连接互联网，然后点击“重试”。",
   "askAi.notice.appliedRetry": "Ask AI 已应用这些更改，但回答没有送达。重试只会获取回答，不会再次更改布局。",
   "askAi.notice.appliedNoAnswer": "Ask AI 已应用这些更改，但回答没有送达。撤销一次即可还原这些更改。",

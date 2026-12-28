@@ -424,6 +424,14 @@ describe('createSession', () => {
     fetchMock.mockResolvedValueOnce(sse([['error', { code: 'busy' }]]));
     await session.ask('Fourth?', '/');
     expect(state.exchanges[3]).toMatchObject({ status: 'error', notice: 'busy' });
+
+    fetchMock.mockResolvedValueOnce(sse([['error', { code: 'unavailable' }]]));
+    await session.ask('Fifth?', '/');
+    expect(state.exchanges[4]).toMatchObject({ status: 'error', notice: 'unavailable' });
+
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await session.ask('Sixth?', '/');
+    expect(state.exchanges[5]).toMatchObject({ status: 'error', notice: 'failed' });
   });
 
   it('restores the kept chat once, with links to this site only after a turn that shared data', () => {

@@ -6495,6 +6495,8 @@
   "askAi.notice.busy": "Ask AI está ocupado. Inténtalo de nuevo en un minuto.",
   "askAi.notice.expired": "Esta solicitud esperó demasiado. Vuelve a hacer tu pregunta.",
   "askAi.notice.failed": "Ask AI no respondió. Comprueba que tienes conexión a internet y pulsa Reintentar.",
+  "askAi.notice.unavailable": "Ask AI no está disponible ahora. Inténtalo de nuevo más tarde.",
+  "askAi.notice.serverFailed": "Ask AI no respondió. Pulsa Reintentar.",
   "askAi.notice.offline": "No tienes conexión. Conéctate a internet y pulsa Reintentar.",
   "askAi.notice.appliedRetry": "Ask AI aplicó los cambios, pero su respuesta no llegó. Reintentar obtiene la respuesta sin volver a cambiar el diseño.",
   "askAi.notice.appliedNoAnswer": "Ask AI aplicó los cambios, pero su respuesta no llegó. Un solo Deshacer revierte los cambios.",

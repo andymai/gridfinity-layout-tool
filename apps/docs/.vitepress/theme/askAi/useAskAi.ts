@@ -30,8 +30,10 @@ const NOTICES: Readonly<Record<NoticeCode, string>> = {
   rateLimited: 'You asked many questions in the last hour. Try again later.',
   tooLong: 'This chat is too long. Start a new chat.',
   busy: 'Ask AI is busy. Try again in a minute.',
+  unavailable: 'Ask AI is not available now. Try again later.',
   expired: 'This request waited too long. Ask your question again.',
   failed: 'Ask AI did not answer. Try again.',
+  serverFailed: 'Ask AI did not answer. Try again.',
   // The docs only open changes in the app, where the reader applies them.
   appliedRetry:
     'The changes opened in the Layout Tool, but the answer did not arrive. Retry gets the answer without opening them again.',

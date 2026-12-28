@@ -312,6 +312,31 @@ describe('AskAiAnswer', () => {
     expect(within(notice as HTMLElement).queryByRole('button')).toBeNull();
   });
 
+  it('says that Ask AI is not available, with no Retry in the notice and no word of a connection', () => {
+    render(
+      <AskAiAnswer
+        {...props}
+        exchange={exchange({ text: '', status: 'error', notice: 'unavailable' })}
+      />
+    );
+    const notice = screen
+      .getByText('Ask AI is not available now. Try again later.')
+      .closest('[data-notice]');
+    expect(within(notice as HTMLElement).queryByRole('button')).toBeNull();
+    expect(screen.queryByText(/online/)).toBeNull();
+  });
+
+  it('offers Retry for an error of the server, with no word of a connection', () => {
+    render(
+      <AskAiAnswer
+        {...props}
+        exchange={exchange({ text: '', status: 'error', notice: 'serverFailed' })}
+      />
+    );
+    const notice = screen.getByText('Ask AI did not answer. Press Retry.').closest('[data-notice]');
+    expect(within(notice as HTMLElement).getByRole('button', { name: 'Retry' })).toBeVisible();
+  });
+
   it('tells a maker who used the day so, and offers Retry only when the panel gives it', () => {
     const limited = exchange({ text: '', status: 'error', notice: 'dailyLimit' });
     const { rerender } = render(<AskAiAnswer {...props} exchange={limited} onRetry={undefined} />);

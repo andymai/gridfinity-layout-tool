@@ -108,6 +108,10 @@ export function errorNotice(status: number, code: unknown): NoticeCode {
   if (status === 429) return 'rateLimited';
   if (status === 413) return 'tooLong';
   if (code === 'busy') return 'busy';
+  if (code === 'unavailable') return 'unavailable';
+  if (status === 0) return 'failed';
+  if ((status >= 400 && status < 500) || status === 503) return 'unavailable';
+  if (status >= 500) return 'serverFailed';
   return 'failed';
 }
 

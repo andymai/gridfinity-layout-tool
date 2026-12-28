@@ -6285,6 +6285,8 @@
   "askAi.notice.busy": "Ask AI は混み合っています。1 分ほどしてからもう一度お試しください。",
   "askAi.notice.expired": "このリクエストは待ち時間が長すぎました。もう一度質問してください。",
   "askAi.notice.failed": "Ask AI から回答がありませんでした。オンラインであることを確認してから、「再試行」を押してください。",
+  "askAi.notice.unavailable": "Ask AI は現在利用できません。しばらくしてからもう一度お試しください。",
+  "askAi.notice.serverFailed": "Ask AI から回答がありませんでした。「再試行」を押してください。",
   "askAi.notice.offline": "オフラインです。インターネットに接続してから、「再試行」を押してください。",
   "askAi.notice.appliedRetry": "Ask AI は変更を適用しましたが、回答が届きませんでした。「再試行」でレイアウトを再び変更せずに回答を取得します。",
   "askAi.notice.appliedNoAnswer": "Ask AI は変更を適用しましたが、回答が届きませんでした。1 回の「元に戻す」で変更を取り消せます。",

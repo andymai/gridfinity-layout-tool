@@ -6495,6 +6495,8 @@
   "askAi.notice.busy": "Ask AI ist ausgelastet. Versuch es in einer Minute erneut.",
   "askAi.notice.expired": "Diese Anfrage hat zu lange gewartet. Stell deine Frage erneut.",
   "askAi.notice.failed": "Ask AI hat nicht geantwortet. Prüfe, ob du online bist, und drücke dann auf Erneut versuchen.",
+  "askAi.notice.unavailable": "Ask AI ist gerade nicht verfügbar. Versuch es später erneut.",
+  "askAi.notice.serverFailed": "Ask AI hat nicht geantwortet. Drücke auf Erneut versuchen.",
   "askAi.notice.offline": "Du bist offline. Verbinde dich mit dem Internet und drücke dann auf Erneut versuchen.",
   "askAi.notice.appliedRetry": "Ask AI hat die Änderungen angewendet, aber die Antwort kam nicht an. Erneut versuchen holt die Antwort, ohne das Layout noch einmal zu ändern.",
   "askAi.notice.appliedNoAnswer": "Ask AI hat die Änderungen angewendet, aber die Antwort kam nicht an. Ein einziges Rückgängig nimmt die Änderungen zurück.",

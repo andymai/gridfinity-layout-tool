@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   COST_LINE_FROM,
   costLineDue,
+  errorNotice,
   isNetworkFailure,
   markAnswered,
   markBroken,
@@ -85,6 +86,29 @@ describe('isNetworkFailure', () => {
     expect(isNetworkFailure('Load failed')).toBe(false);
     expect(isNetworkFailure(null)).toBe(false);
     expect(isNetworkFailure(undefined)).toBe(false);
+  });
+});
+
+describe('errorNotice', () => {
+  it('names the kind that the server sends in the stream', () => {
+    expect(errorNotice(500, 'busy')).toBe('busy');
+    expect(errorNotice(500, 'unavailable')).toBe('unavailable');
+    expect(errorNotice(500, 'failed')).toBe('serverFailed');
+  });
+
+  it('keeps the connection notice for a server that the browser did not reach', () => {
+    expect(errorNotice(0, null)).toBe('failed');
+  });
+
+  it('names a refusal of the server that Retry cannot correct as not available', () => {
+    expect(errorNotice(400, 'VALIDATION_ERROR')).toBe('unavailable');
+    expect(errorNotice(403, 'UNAUTHORIZED')).toBe('unavailable');
+    expect(errorNotice(503, 'SERVICE_UNAVAILABLE')).toBe('unavailable');
+  });
+
+  it('names another error of the server as a failed answer', () => {
+    expect(errorNotice(500, 'SERVER_ERROR')).toBe('serverFailed');
+    expect(errorNotice(502, null)).toBe('serverFailed');
   });
 });
 

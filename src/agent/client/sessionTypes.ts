@@ -116,8 +116,12 @@ export type NoticeCode =
   | 'rateLimited'
   | 'tooLong'
   | 'busy'
+  | 'unavailable'
   | 'expired'
+  /** The browser could not reach the server. */
   | 'failed'
+  /** The server answered with an error that Retry can correct. */
+  | 'serverFailed'
   /** Changes applied, and the answer after them failed; Retry asks for the answer alone. */
   | 'appliedRetry'
   /** Changes applied, and the answer after them cannot come back. */

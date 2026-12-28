@@ -6495,6 +6495,8 @@
   "askAi.notice.busy": "Ask AI er opptatt. Prøv igjen om et minutt.",
   "askAi.notice.expired": "Denne forespørselen ventet for lenge. Still spørsmålet ditt på nytt.",
   "askAi.notice.failed": "Ask AI svarte ikke. Sjekk at du er på nett, og trykk så Prøv igjen.",
+  "askAi.notice.unavailable": "Ask AI er ikke tilgjengelig nå. Prøv igjen senere.",
+  "askAi.notice.serverFailed": "Ask AI svarte ikke. Trykk Prøv igjen.",
   "askAi.notice.offline": "Du er ikke på nett. Koble til internett, og trykk så Prøv igjen.",
   "askAi.notice.appliedRetry": "Ask AI brukte endringene, men svaret kom ikke fram. Prøv igjen henter svaret uten å endre layouten på nytt.",
   "askAi.notice.appliedNoAnswer": "Ask AI brukte endringene, men svaret kom ikke fram. Én Angre tilbakestiller endringene.",

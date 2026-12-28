@@ -6495,6 +6495,8 @@
   "askAi.notice.busy": "Ask AI è occupato. Riprova tra un minuto.",
   "askAi.notice.expired": "Questa richiesta ha atteso troppo. Fai di nuovo la tua domanda.",
   "askAi.notice.failed": "Ask AI non ha risposto. Assicurati di essere online, poi premi Riprova.",
+  "askAi.notice.unavailable": "Ask AI non è disponibile ora. Riprova più tardi.",
+  "askAi.notice.serverFailed": "Ask AI non ha risposto. Premi Riprova.",
   "askAi.notice.offline": "Sei offline. Connettiti a internet, poi premi Riprova.",
   "askAi.notice.appliedRetry": "Ask AI ha applicato le modifiche, ma la risposta non è arrivata. Riprova recupera la risposta senza modificare di nuovo il layout.",
   "askAi.notice.appliedNoAnswer": "Ask AI ha applicato le modifiche, ma la risposta non è arrivata. Un solo Annulla annulla le modifiche.",

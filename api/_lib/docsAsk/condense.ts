@@ -4,6 +4,7 @@ import type { RoundBudget } from './agent.js';
 import { clientToolsFor } from './clientTools.js';
 import { KEEP_TURNS, compactTurn, withoutThinking } from './compact.js';
 import type { AskCorpus } from './corpus.js';
+import { failureDetail } from './failure.js';
 import {
   TURN_VERSION,
   rebuildMessages,
@@ -149,7 +150,7 @@ export async function condenseChat(input: CondenseInput): Promise<CondenseResult
     const spent = (caught as { costUsd?: unknown }).costUsd;
     if (typeof spent === 'number') await input.budget.charge(spent);
     logger.error('Docs ask compaction failed', {
-      error: caught instanceof Error ? caught.message : String(caught),
+      error: failureDetail(caught),
     });
     return { ok: false, reason: 'failed' };
   } finally {

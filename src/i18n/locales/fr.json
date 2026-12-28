@@ -6495,6 +6495,8 @@
   "askAi.notice.busy": "Ask AI est occupé. Réessayez dans une minute.",
   "askAi.notice.expired": "Cette demande a attendu trop longtemps. Posez à nouveau votre question.",
   "askAi.notice.failed": "Ask AI n'a pas répondu. Vérifiez que vous êtes en ligne, puis appuyez sur Réessayer.",
+  "askAi.notice.unavailable": "Ask AI n'est pas disponible pour le moment. Réessayez plus tard.",
+  "askAi.notice.serverFailed": "Ask AI n'a pas répondu. Appuyez sur Réessayer.",
   "askAi.notice.offline": "Vous êtes hors ligne. Connectez-vous à Internet, puis appuyez sur Réessayer.",
   "askAi.notice.appliedRetry": "Ask AI a appliqué les modifications, mais sa réponse n'est pas arrivée. Réessayer récupère la réponse sans modifier à nouveau le layout.",
   "askAi.notice.appliedNoAnswer": "Ask AI a appliqué les modifications, mais sa réponse n'est pas arrivée. Une seule commande Annuler défait les modifications.",

@@ -6495,6 +6495,8 @@
   "askAi.notice.busy": "Ask AI är upptagen. Försök igen om en minut.",
   "askAi.notice.expired": "Den här förfrågan väntade för länge. Ställ din fråga igen.",
   "askAi.notice.failed": "Ask AI svarade inte. Kontrollera att du är online och tryck sedan på Försök igen.",
+  "askAi.notice.unavailable": "Ask AI är inte tillgänglig just nu. Försök igen senare.",
+  "askAi.notice.serverFailed": "Ask AI svarade inte. Tryck på Försök igen.",
   "askAi.notice.offline": "Du är offline. Anslut till internet och tryck sedan på Försök igen.",
   "askAi.notice.appliedRetry": "Ask AI tillämpade ändringarna, men svaret kom inte fram. Försök igen hämtar svaret utan att ändra layouten igen.",
   "askAi.notice.appliedNoAnswer": "Ask AI tillämpade ändringarna, men svaret kom inte fram. Ett enda Ångra återställer ändringarna.",

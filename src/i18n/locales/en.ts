@@ -7997,6 +7997,8 @@ const en: Record<string, string> = {
   'askAi.notice.expired': 'This request waited too long. Ask your question again.',
   'askAi.notice.offline': 'You are offline. Connect to the internet, then press Retry.',
   'askAi.notice.failed': 'Ask AI did not answer. Make sure that you are online, then press Retry.',
+  'askAi.notice.unavailable': 'Ask AI is not available now. Try again later.',
+  'askAi.notice.serverFailed': 'Ask AI did not answer. Press Retry.',
   'askAi.notice.appliedRetry':
     'Ask AI applied the changes, but its answer did not arrive. Retry gets the answer without changing the layout again.',
   'askAi.notice.appliedNoAnswer':

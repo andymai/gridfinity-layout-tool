@@ -167,6 +167,14 @@ describe('reads of the reader data', () => {
     expect(askAi.exchanges[0]).toMatchObject({ status: 'error', request: null });
     expect(noticeText(askAi.exchanges[0]?.notice ?? null)).toContain('waited too long');
   });
+
+  it('says that Ask AI is not available when the API refuses the call', async () => {
+    fetchMock.mockResolvedValueOnce(sse([['error', { code: 'unavailable' }]]));
+    await ask('Q?', '/');
+    expect(noticeText(askAi.exchanges[0]?.notice ?? null)).toBe(
+      'Ask AI is not available now. Try again later.'
+    );
+  });
 });
 
 describe('the chat size on the docs door', () => {

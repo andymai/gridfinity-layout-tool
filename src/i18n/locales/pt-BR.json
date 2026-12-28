@@ -6495,6 +6495,8 @@
   "askAi.notice.busy": "O Ask AI está ocupado. Tente novamente em um minuto.",
   "askAi.notice.expired": "Esta solicitação esperou demais. Faça sua pergunta de novo.",
   "askAi.notice.failed": "O Ask AI não respondeu. Verifique se você está on-line e pressione Tentar Novamente.",
+  "askAi.notice.unavailable": "O Ask AI não está disponível agora. Tente novamente mais tarde.",
+  "askAi.notice.serverFailed": "O Ask AI não respondeu. Pressione Tentar Novamente.",
   "askAi.notice.offline": "Você está off-line. Conecte-se à internet e pressione Tentar Novamente.",
   "askAi.notice.appliedRetry": "O Ask AI aplicou as alterações, mas a resposta não chegou. Tentar Novamente busca a resposta sem alterar o layout de novo.",
   "askAi.notice.appliedNoAnswer": "O Ask AI aplicou as alterações, mas a resposta não chegou. Um único Desfazer reverte as alterações.",
