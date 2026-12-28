@@ -1,17 +1,17 @@
 src/shared/utils/typePlan.ts
   s_37d1e98be2413d::t_8ec6c00dbfc356 656-668
 apps/docs/designer/labels-and-text.md
-  s_aa4b7d0016c241::t_ca0e6e3a904f09 101
+  s_aa4b7d0016c241::t_330261a106cb8d 101
 src/features/bin-designer/components/panel/TypeSection/useTypeSection.test.ts
-  s_37d1e98be2413d::t_650f8e6ab85144 139-157
+  s_37d1e98be2413d::t_d12a529a6f63b4 139-157
 src/features/bin-designer/components/panel/TypeSection/useTypeSection.ts
-  s_37d1e98be2413d::t_59e4d6c3402769 17,22,65-66,76-77,181-193,208-217
+  s_37d1e98be2413d::t_5ffdc8b718dffb 17,22,65-66,76-77,181-193,208-217
 src/features/generation/worker/generators/labelTabRoom.ts
-  s_37d1e98be2413d::t_9d1cf6b2b4da91 10,91,115,117-120
+  s_37d1e98be2413d::t_3a72dbf40aebf6 10,91,115,117-120
 src/features/generation/worker/generators/typeStemGuard.test.ts
-  s_37d1e98be2413d::t_a0c3209e626f09 14-15,97-111
+  s_37d1e98be2413d::t_9e821a20362a64 14-15,97-111
 src/features/generation/worker/generators/typeStemGuard.ts
-  s_37d1e98be2413d::t_d95c843cdf7bb4 23,31,111-113,115-119,123-134
+  s_37d1e98be2413d::t_2baf4dd7c262a9 23,31,111-113,115-119,123-134
 ---
 {
   "schema_version": "authorship/3.0.0",
