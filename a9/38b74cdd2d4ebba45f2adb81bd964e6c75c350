@@ -1,13 +1,13 @@
 src/agent/contract/designScreen.test.ts
-  s_aa4b7d0016c241::t_2820a6e5aabcb8 142-144
+  s_aa4b7d0016c241::t_a143bd6c75f7ac 142-144
 src/agent/contract/designScreen.ts
-  s_5dc26f4f007d08::t_96e883e1e25b98 97-99,101,175-176
+  s_5dc26f4f007d08::t_a3651aa77263c7 97-99,101,175-176
 src/shell/AskAi/adapters/appliedBuild.test.ts
-  s_37d1e98be2413d::t_eb7aacbc92e1ac 152,160-182
+  s_37d1e98be2413d::t_3e42736664c5b2 152,160-182
 src/shell/AskAi/adapters/appliedBuild.ts
-  s_37d1e98be2413d::t_838d1ad8f81508 17-23,27-40,47-51,54-60,63,83-84,95-98,109
+  s_37d1e98be2413d::t_203545d7d350ae 17-23,27-40,47-51,54-60,63,83-84,95-98,109
 src/shell/AskAi/adapters/designerChanges.test.ts
-  s_16e4c3aefa66e5::t_582ee71a151eeb 312
+  s_16e4c3aefa66e5::t_1aa761f797d428 312
 ---
 {
   "schema_version": "authorship/3.0.0",
