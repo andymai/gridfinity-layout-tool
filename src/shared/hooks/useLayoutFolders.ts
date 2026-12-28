@@ -22,7 +22,7 @@ import {
   generateFolderId,
   moveFolder as moveFolderIn,
   renameFolder as renameFolderIn,
-  saveLibraryOverStored,
+  changeStoredLibrary,
   setEntryFolder,
   setFolderKind as setFolderKindIn,
 } from '@/core/storage';
@@ -83,23 +83,23 @@ export function useLayoutFolders() {
         const { activeLayoutId } = useLayoutStore.getState();
         const timeOfOpen = (library: LayoutLibrary): number | undefined =>
           library.entries.find((entry) => entry.id === activeLayoutId)?.modifiedAt;
-        const run: { applied?: Applied<T>; refused?: LayoutError } = {};
-        const saved = await saveLibraryOverStored(previous, (current) => {
+        const run: { applied?: Applied<T> } = {};
+        const saved = await changeStoredLibrary(previous, (current) => {
           run.applied = undefined;
-          run.refused = undefined;
           const changed = change(current);
-          if (isErr(changed)) {
-            run.refused = changed.error;
-            throw new Error(changed.error.message);
-          }
+          if (isErr(changed)) return changed;
           const openKept = timeOfOpen(current) === timeOfOpen(previous);
           run.applied = { value: changed.value, before: current, openKept };
-          return pick(changed.value);
+          return ok(pick(changed.value));
         });
-        const { applied, refused } = run;
+        const { applied } = run;
         if (isErr(saved) || !applied) {
           if (useLibraryStore.getState().library === next) setLibrary(previous);
-          addToast(refused ? getUserMessage(refused) : t('layouts.folders.saveFailed'), 'error');
+          const refused = isErr(saved) && saved.error.kind === 'LayoutError';
+          addToast(
+            refused ? getUserMessage(saved.error) : t('layouts.folders.saveFailed'),
+            'error'
+          );
           return null;
         }
         const [before, written] = [timesIn(applied.before), timesIn(saved.value)];

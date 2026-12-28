@@ -40,6 +40,10 @@ vi.mock('@/core/storage', async (importOriginal) => {
       (library: LayoutLibrary, change: (current: LayoutLibrary) => LayoutLibrary = (c) => c) =>
         Promise.resolve({ ok: true, value: change(library) })
     ),
+    changeStoredLibrary: vi.fn(
+      (library: LayoutLibrary, change: (current: LayoutLibrary) => unknown) =>
+        Promise.resolve(change(library))
+    ),
     computeLayoutPreview: vi.fn(() => mockPreview),
     getLayoutStorageKey: vi.fn((id: string) => `gridfinity-layout-${id}`),
     generateShareableURL: vi.fn(() => 'https://example.com/share'),

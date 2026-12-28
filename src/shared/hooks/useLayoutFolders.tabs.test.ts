@@ -189,5 +189,8 @@ describe('useLayoutFolders, when another tab stored something that this tab has 
 
     expect((await loadLibraryAsync())?.folders).toEqual([]);
     expect(result.current.folders.map((folder) => folder.name)).toEqual(['Study']);
+    const toasts = useToastStore.getState().toasts.map((toast) => toast.message);
+    expect(toasts).toHaveLength(1);
+    expect(toasts).not.toContain(getEnglishText('layouts.folders.saveFailed'));
   });
 });
