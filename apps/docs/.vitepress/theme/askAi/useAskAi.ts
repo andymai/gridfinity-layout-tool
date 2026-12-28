@@ -52,6 +52,7 @@ const COMPACT_ERRORS: Readonly<Record<CompactEnd, string | null>> = {
   ended: null,
   failed: 'Ask AI could not condense this chat. Make sure that you are online, then try again.',
   busy: NOTICES.busy,
+  limited: 'You condensed chats many times in the last hour. Wait a few minutes, then try again.',
   unavailable: NOTICES.unavailable,
   serverFailed: 'Ask AI could not condense this chat. Try again.',
 };

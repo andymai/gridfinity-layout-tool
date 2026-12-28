@@ -173,6 +173,7 @@ describe('reads of the reader data', () => {
     expect(compactErrorText('failed')).toContain('Make sure that you are online');
     expect(compactErrorText('unavailable')).toBe('Ask AI is not available now. Try again later.');
     expect(compactErrorText('busy')).toBe('Ask AI is busy. Try again in a minute.');
+    expect(compactErrorText('limited')).toContain('many times in the last hour');
     expect(compactErrorText('serverFailed')).not.toContain('online');
     expect(compactErrorText('done')).toBeNull();
     expect(compactErrorText('ended')).toBeNull();

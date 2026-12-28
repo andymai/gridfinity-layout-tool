@@ -6365,6 +6365,7 @@
   "askAi.command.compactNothing": "Det er ingenting å oppsummere ennå.",
   "askAi.command.compactFailed": "Ask AI klarte ikke å oppsummere denne chatten. Sjekk at du er på nett, og prøv igjen.",
   "askAi.command.compactServerFailed": "Ask AI klarte ikke å oppsummere denne chatten. Prøv igjen.",
+  "askAi.command.compactLimited": "Du har oppsummert chatter mange ganger den siste timen. Vent noen minutter, og prøv igjen.",
   "askAi.command.history": "Vis de lagrede chattene dine",
   "askAi.command.historyNothing": "Det er ingen lagrede chatter ennå.",
   "askAi.history.title": "Chattene dine",

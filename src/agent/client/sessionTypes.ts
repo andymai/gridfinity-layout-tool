@@ -276,6 +276,7 @@ export type CompactEnd =
   | 'ended'
   | 'failed'
   | 'busy'
+  | 'limited'
   | 'unavailable'
   | 'serverFailed';
 

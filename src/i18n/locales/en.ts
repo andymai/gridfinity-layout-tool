@@ -7848,6 +7848,8 @@ const en: Record<string, string> = {
   'askAi.command.compactFailed':
     'Ask AI could not condense this chat. Make sure that you are online, then try again.',
   'askAi.command.compactServerFailed': 'Ask AI could not condense this chat. Try again.',
+  'askAi.command.compactLimited':
+    'You condensed chats many times in the last hour. Wait a few minutes, then try again.',
   'askAi.command.history': 'Show your saved chats',
   'askAi.command.historyNothing': 'There are no saved chats yet.',
   'askAi.history.title': 'Your chats',

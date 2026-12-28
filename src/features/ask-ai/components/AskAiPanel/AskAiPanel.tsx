@@ -80,6 +80,7 @@ const COMPACT_ERRORS: Record<CompactEnd, string | null> = {
   ended: null,
   failed: 'askAi.command.compactFailed',
   busy: 'askAi.notice.busy',
+  limited: 'askAi.command.compactLimited',
   unavailable: 'askAi.notice.unavailable',
   serverFailed: 'askAi.command.compactServerFailed',
 };

@@ -1597,15 +1597,15 @@ describe('the chat size', () => {
   });
 
   it.each([
-    [502, 'busy', 'busy'],
-    [502, 'unavailable', 'unavailable'],
-    [502, 'failed', 'serverFailed'],
-    [500, 'SERVER_ERROR', 'serverFailed'],
-    [429, 'RATE_LIMITED', 'unavailable'],
-    [503, 'SERVICE_UNAVAILABLE', 'unavailable'],
-  ])('ends a compaction that the server refuses with %i %s as %s', async (status, code, end) => {
+    [502, { code: 'SERVER_ERROR', kind: 'busy' }, 'busy'],
+    [502, { code: 'SERVER_ERROR', kind: 'unavailable' }, 'unavailable'],
+    [502, { code: 'SERVER_ERROR', kind: 'failed' }, 'serverFailed'],
+    [500, { code: 'SERVER_ERROR' }, 'serverFailed'],
+    [429, { code: 'RATE_LIMITED' }, 'limited'],
+    [503, { code: 'SERVICE_UNAVAILABLE' }, 'unavailable'],
+  ])('ends a compaction that the server refuses with %i %o as %s', async (status, body, end) => {
     await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
-    fetchMock.mockResolvedValueOnce(Response.json({ code }, { status }));
+    fetchMock.mockResolvedValueOnce(Response.json(body, { status }));
     expect(await session.compact()).toBe(end);
   });
 

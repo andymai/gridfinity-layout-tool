@@ -562,13 +562,14 @@ describe('compaction in place', () => {
     [529, 'overloaded_error', 'busy'],
     [500, 'api_error', 'failed'],
   ])('sends an API error %i %s of the summary as %s, without its text', async (...row) => {
-    const [status, type, code] = row;
+    const [status, type, kind] = row;
     const body = { type: 'error', error: { type, message: 'Your credit balance is too low' } };
     mocks.writeSummary.mockRejectedValueOnce(
       Anthropic.APIError.generate(status, body, undefined, new Headers())
     );
     const res = await compact({ turns: chat(5) });
     expect(res.statusCode).toBe(502);
-    expect(res.body).toEqual({ error: 'Ask AI could not condense the chat.', code });
+    const error = 'Ask AI could not condense the chat.';
+    expect(res.body).toEqual({ error, code: 'SERVER_ERROR', kind });
   });
 });

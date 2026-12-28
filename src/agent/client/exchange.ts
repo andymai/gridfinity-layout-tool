@@ -117,16 +117,11 @@ export function errorNotice(status: number, code: unknown): NoticeCode {
 export const cutStreamNotice = (): NoticeCode =>
   typeof navigator !== 'undefined' && !navigator.onLine ? 'failed' : 'serverFailed';
 
-const COMPACT_REFUSALS: ReadonlySet<unknown> = new Set([
-  'unavailable',
-  'RATE_LIMITED',
-  'SERVICE_UNAVAILABLE',
-]);
-
 export function compactFailure(body: unknown): CompactEnd {
-  const code = (body as { code?: unknown } | null)?.code;
-  if (code === 'busy') return 'busy';
-  if (COMPACT_REFUSALS.has(code)) return 'unavailable';
+  const { code, kind } = (body ?? {}) as { code?: unknown; kind?: unknown };
+  if (kind === 'busy') return 'busy';
+  if (code === 'RATE_LIMITED') return 'limited';
+  if (kind === 'unavailable' || code === 'SERVICE_UNAVAILABLE') return 'unavailable';
   return typeof code === 'string' ? 'serverFailed' : 'failed';
 }
 
