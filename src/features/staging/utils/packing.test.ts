@@ -310,6 +310,27 @@ describe('packBins', () => {
     }
   });
 
+  it('places a bin that is wider than the grid, without overlap', () => {
+    const bins = [
+      makeBin({ id: binId('wide'), category: categoryId('cat-1'), width: 8, depth: 1 }),
+      makeBin({ id: binId('small'), category: categoryId('cat-1'), width: 2, depth: 2 }),
+    ];
+
+    const result = packBins(bins, 5);
+
+    expect(result.map((b) => b.id).sort()).toEqual(['small', 'wide']);
+    const occupied = new Set<string>();
+    for (const bin of result) {
+      for (let x = bin.x; x < bin.x + bin.width; x++) {
+        for (let y = bin.y; y < bin.y + bin.depth; y++) {
+          const key = `${Math.floor(x)},${Math.floor(y)}`;
+          expect(occupied.has(key)).toBe(false);
+          occupied.add(key);
+        }
+      }
+    }
+  });
+
   it('should fit bins within grid width', () => {
     const bins = [
       makeBin({ id: binId('1'), category: categoryId('cat-1'), width: 2, depth: 1 }),
