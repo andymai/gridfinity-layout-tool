@@ -9,17 +9,15 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Bounds, Center, OrbitControls, useGLTF, useProgress } from '@react-three/drei';
+import { Bounds, Center, OrbitControls, useProgress } from '@react-three/drei';
 // Side-effect: must run before any <Text> mounts under this Canvas.
 import '@/shared/webgl/configureTroikaText';
 import { Button, ProgressBar, cn } from '@/design-system';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { useTranslation } from '@/i18n';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
+import { useGlb } from '@/shared/webgl/useGlb';
 import { ensureVertexNormals } from './ensureVertexNormals';
-
-// Self-hosted Draco decoder (public/draco/): CSP forbids the default gstatic CDN.
-useGLTF.setDecoderPath('/draco/');
 
 export type GlbViewerLoadBehavior = 'auto' | 'tap';
 
@@ -43,13 +41,11 @@ interface GlbViewerProps {
 }
 
 function Model({ url, onReady }: { url: string; onReady: () => void }) {
-  const gltf = useGLTF(url, true);
+  const gltf = useGlb(url);
   // Layout effect, not a passive one: this must land before the first frame is
   // drawn, and React runs layout effects before the browser paints and before
   // the render loop's next animation frame.
   useLayoutEffect(() => ensureVertexNormals(gltf.scene), [gltf.scene]);
-  // useGLTF suspends until the asset resolves, so reaching here means the model
-  // is loaded; signal the overlay to fade out after commit (not during render).
   useEffect(() => {
     onReady();
   }, [onReady]);

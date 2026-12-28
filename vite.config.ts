@@ -8,9 +8,12 @@ import { fileURLToPath, URL } from 'node:url';
 import { versionPlugin } from './scripts/vite-plugin-version';
 import { contentRoutesPlugin } from './scripts/vite-plugin-content-routes';
 import { mediapipeAssetsPlugin } from './scripts/vite-plugin-mediapipe-assets';
+import { dropSchemaTextFromPage } from './scripts/vite-plugin-drop-schema-text';
+import { dropZodJsonSchemaFromPage } from './scripts/vite-plugin-drop-zod-json-schema';
 import { minifyJsonAssets } from './scripts/vite-plugin-minify-json-assets';
 import { posthogSourcemaps } from './scripts/vite-plugin-posthog-sourcemaps';
 import { workerOnlyPackages } from './scripts/vite-plugin-worker-only';
+import { sharedOpentype } from './scripts/vite-plugin-shared-opentype';
 import {
   DESIGNER_CHUNKS,
   designerChunks,
@@ -59,15 +62,20 @@ const precachedFiles = new Set<string>();
 // imports does that silently.
 const PRECACHED_LAZY_MODULES = [
   'src/features/command-palette/components/CommandPalette/index.ts',
-  'src/shell/Modals/SettingsModal/index.ts',
   'src/shell/Modals/SettingsModal/SettingsModal.tsx',
   'src/features/layout-library/components/LayoutManagerModal/index.tsx',
   'src/features/print-export/components/PrintModal/PrintModal.tsx',
+  'src/features/drawer-shape/components/drawerDialogs.ts',
+  'src/features/drawer-shape/components/CornerCutsDialog/CornerCutsDialog.tsx',
   'src/features/drawer-shape/components/PenShapeDialog/PenShapeDialog.tsx',
+  'src/features/drawer-shape/components/ShapeEditorDialog/ShapeEditorDialog.tsx',
+  // Loads at startup while the SpaceMouse option is on, and that start can be offline.
+  'src/shared/spacemouse/deviceManager.ts',
   'src/features/design-linking/components/LinkedDesignSection/LinkedDesignSection.tsx',
   'src/features/design-linking/components/Dialogs/MakeBentoDialog/MakeBentoDialog.tsx',
   'src/shell/AskAi/AskAiMount/AskAiMount.tsx',
   'src/features/bin-inspector/labelSuggest/index.ts',
+  'src/features/bin-designer/utils/storableParams.ts',
   // Without it, an offline visit after an update shows raw keys.
   'src/i18n/locales/en.json',
 ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url)));
@@ -144,11 +152,29 @@ const preloadEnglishText = (): PluginOption => ({
   },
 });
 
+// The app checks designs with the published schema. Two thirds of that file are
+// descriptions for the people who write such files.
+const schemaWithoutDescriptions = (): PluginOption => ({
+  name: 'schema-without-descriptions',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!id.endsWith('/public/schema/bin-design.schema.json')) return null;
+    const keep = (key: string, value: unknown): unknown =>
+      key === 'description' && typeof value === 'string' ? undefined : value;
+    try {
+      return { code: JSON.stringify(JSON.parse(code, keep)), map: null };
+    } catch (error) {
+      return this.error(`${id} is not JSON: ${String(error)}`);
+    }
+  },
+});
+
 const APP_ENTRY = fileURLToPath(new URL('./index.html', import.meta.url));
 const PHONE_SHELL = fileURLToPath(new URL('./src/shell/layouts/MobileLayout.tsx', import.meta.url));
 // Two class names that the phone shell and the designer share. In a file with
 // designer code, the phone's first text would wait for that code.
 const PHONE_HEADER = fileURLToPath(new URL('./src/shared/utils/phoneHeader.ts', import.meta.url));
+const USE_GLB = fileURLToPath(new URL('./src/shared/webgl/useGlb.ts', import.meta.url));
 const THREE_STACK =
   /[\\/]node_modules[\\/](?:three[\\/]|@react-three[\\/]|three-stdlib[\\/]|troika-[^\\/]+[\\/]|bidi-js[\\/]|webgl-sdf-generator[\\/]|maath[\\/]|meshline[\\/]|camera-controls[\\/]|stats\.js[\\/]|stats-gl[\\/]|suspend-react[\\/]|its-fine[\\/]|react-use-measure[\\/]|tunnel-rat[\\/]|@use-gesture[\\/]|potpack[\\/])/;
 const DESIGNER_CHUNK_RULE: DesignerChunkRule = {
@@ -208,7 +234,7 @@ export default defineConfig({
   },
   worker: {
     format: 'es',
-    plugins: () => [wasm(), posthogSourcemaps()] as PluginOption[],
+    plugins: () => [wasm(), sharedOpentype(), posthogSourcemaps()] as PluginOption[],
   },
   plugins: [
     wasm(),
@@ -218,9 +244,13 @@ export default defineConfig({
     contentRoutesPlugin(),
     mediapipeAssetsPlugin(),
     minifyJsonAssets(),
+    schemaWithoutDescriptions(),
+    dropSchemaTextFromPage(),
+    dropZodJsonSchemaFromPage(),
     preloadEnglishText(),
     collectPrecachedChunks(),
     workerOnlyPackages(),
+    sharedOpentype(),
     posthogSourcemaps(),
     VitePWA({
       // 'prompt' so the smoke gate (src/shared/pwa/smokeGate.ts) controls activation.
@@ -650,7 +680,7 @@ export default defineConfig({
             {
               name: 'three-render',
               priority: 90,
-              test: THREE_STACK,
+              test: (id: string) => THREE_STACK.test(id) || id === USE_GLB,
             },
             // The rest of the startup code (see startupModules), as two files:
             // libraries, whose hash survives most releases, and app code.

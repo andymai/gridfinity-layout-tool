@@ -8,8 +8,8 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('@react-three/fiber', () => ({ useFrame: vi.fn(), useThree: () => ({}) }));
 vi.mock('@react-three/drei', () => ({
   OrbitControls: () => null,
-  useGLTF: Object.assign(vi.fn(), { setDecoderPath: vi.fn(), preload: vi.fn() }),
 }));
+vi.mock('@/shared/webgl/useGlb', () => ({ useGlb: vi.fn(), clearGlb: vi.fn() }));
 vi.mock('../../data/meshes', () => ({
   BIN_MESH_URL: 'bin.glb',
   PLATE_CELL_MESH_URL: 'plate-cell.glb',

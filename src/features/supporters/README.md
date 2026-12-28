@@ -156,7 +156,7 @@ ingest rules. `data/supporters.json` is only the offline fallback (see below).
   bundled fallback carries no departments, so the client hashes names there.
 - **Bundle boundary:** the whole page is lazy-loaded by `App.tsx`, keeping
   three/drei and the pixel font out of the main bundle. The GLBs load via
-  `useGLTF` with the **self-hosted** Draco decoder in `public/draco/` (CSP
+  `useGlb` with the **self-hosted** Draco decoder in `public/draco/` (CSP
   forbids the default CDN).
 - **Scale:** bin bodies are one draw call at any count, and zones grow with the
   largest department. Label tapes are one small plane per bin, fine to ~500.
@@ -170,7 +170,7 @@ ingest rules. `data/supporters.json` is only the offline fallback (see below).
 - **Theme:** the scene follows `useResolvedTheme()` + `settings.accentColor`;
   both themes and all six accents must stay valid.
 - **Disposal:** imperatively-created textures (tapes, strips, the shadow blob)
-  are disposed on unmount; `useGLTF` geometries are cached by drei, so never
+  are disposed on unmount; `useGlb` geometries are cached by the loader, so never
   dispose those.
 - **Recency degrades quietly:** the fallback and legacy records carry no
   `joinedAt`, so "joined this month" and the newest glow simply don't render.
