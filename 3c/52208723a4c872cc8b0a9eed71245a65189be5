@@ -1,67 +1,67 @@
 src/core/cqrs/v2/domain/bin/addBin.test.ts
-  s_37d1e98be2413d::t_84dc78e3a8ac2f 16,20-21,194-232
+  s_37d1e98be2413d::t_0176a0c845af4a 16,20-21,194-232
 src/core/cqrs/v2/domain/bin/addBin.ts
-  s_37d1e98be2413d::t_fce770a9739bb7 25,44,73-78,88-96
+  s_37d1e98be2413d::t_e44f4dbcbe30b4 25,44,73-78,88-96
 src/core/cqrs/v2/domain/bin/updateBin.test.ts
-  s_16e4c3aefa66e5::t_eec0ca8b081105 1,412-501
+  s_16e4c3aefa66e5::t_1b0cf9034098b5 1,412-501
 src/core/cqrs/v2/domain/bin/updateBin.ts
-  s_16e4c3aefa66e5::t_7e6f4450d94926 17,30-31,139-181,237-239,257,259
+  s_16e4c3aefa66e5::t_b4cd2c0fe5a865 17,30-31,139-181,237-239,257,259
 src/core/cqrs/validation/schemas.ts
-  s_16e4c3aefa66e5::t_34766738e4a741 111
+  s_16e4c3aefa66e5::t_6abdc400634fdf 111
 src/core/storage/designStorePort.ts
-  s_27143ce680660e::t_fb65e278b7f79a 19,99
+  s_27143ce680660e::t_0a1965cf913994 19,99
 src/features/bin-designer/hooks/usePlaceBinInLayout.ts
-  s_27143ce680660e::t_ebdecdc2b6edb8 140-143
+  s_27143ce680660e::t_c1985b7ba431d4 140-143
 src/features/bin-designer/store/customBinRegistry.test.ts
-  s_37d1e98be2413d::t_f551c29d6e2fc9 264-305
+  s_37d1e98be2413d::t_bbd32edea21cf9 264-305
 src/features/bin-designer/store/customBinRegistry.ts
-  s_bcf8548eff3923::t_fad0d2ce89cc3c 30-31,79-84,189,197,199,206-208,438,489-492,664
+  s_bcf8548eff3923::t_e4fe8f8c68db90 30-31,79-84,189,197,199,206-208,438,489-492,664
 src/features/design-linking/hooks/useDesignSavedListener.test.ts
-  s_16e4c3aefa66e5::t_73996acd899278 503-578
+  s_16e4c3aefa66e5::t_9bcda66a6a81d8 503-578
 src/features/design-linking/hooks/useDesignSavedListener.ts
-  s_bcf8548eff3923::t_bea6bf55a9646a 24-26,59-86
+  s_bcf8548eff3923::t_c89e12fe4feca9 24-26,59-86
 src/i18n/locales/cs.json
-  s_bcf8548eff3923::t_7d147af2bea5b1 3640-3642
+  s_bcf8548eff3923::t_0bf42f418bfe45 3640-3642
 src/i18n/locales/de.json
-  s_bcf8548eff3923::t_aee7e0ed0a4303 3578-3579
+  s_bcf8548eff3923::t_4e4a5307f679f2 3578-3579
 src/i18n/locales/en.ts
-  s_bcf8548eff3923::t_f0dd3e5369d06e 6720-6723
+  s_bcf8548eff3923::t_1b0b07dc644d3a 6720-6723
 src/i18n/locales/es.json
-  s_bcf8548eff3923::t_7d4547c71b7143 3578-3579
+  s_bcf8548eff3923::t_61a5cbf388e4e8 3578-3579
 src/i18n/locales/fr.json
-  s_bcf8548eff3923::t_02e83c8d40531e 3578-3579
+  s_bcf8548eff3923::t_f166c942947f3d 3578-3579
 src/i18n/locales/it.json
-  s_bcf8548eff3923::t_3b2da91b8df9e0 3578-3579
+  s_bcf8548eff3923::t_00df4d1912dcfd 3578-3579
 src/i18n/locales/ja.json
-  s_bcf8548eff3923::t_96549a3bf1037c 3516
+  s_bcf8548eff3923::t_0455457af05c55 3516
 src/i18n/locales/ka.json
-  s_bcf8548eff3923::t_c58be9d558708b 5305-5306
+  s_bcf8548eff3923::t_14d778a53dad96 5305-5306
 src/i18n/locales/ko.json
-  s_bcf8548eff3923::t_9305b40d6c8f68 3516
+  s_bcf8548eff3923::t_dbbfea2230db95 3516
 src/i18n/locales/nb.json
-  s_bcf8548eff3923::t_7551815af65c2a 3578-3579
+  s_bcf8548eff3923::t_d96b13dbec07c1 3578-3579
 src/i18n/locales/nl.json
-  s_bcf8548eff3923::t_5bac8153bd02ac 3578-3579
+  s_bcf8548eff3923::t_8163acf14b5aa8 3578-3579
 src/i18n/locales/pl.json
-  s_bcf8548eff3923::t_7fe1ff1e605033 3702-3705
+  s_bcf8548eff3923::t_50eb0a7a1e9dad 3702-3705
 src/i18n/locales/pt-BR.json
-  s_bcf8548eff3923::t_23ec97396e7ffc 3578-3579
+  s_bcf8548eff3923::t_0f748322a6a950 3578-3579
 src/i18n/locales/sv.json
-  s_bcf8548eff3923::t_c994494b979673 3578-3579
+  s_bcf8548eff3923::t_9917d7cf5e0a5b 3578-3579
 src/i18n/locales/uk.json
-  s_bcf8548eff3923::t_830d1c09503a45 3702-3705
+  s_bcf8548eff3923::t_1103d666f9147e 3702-3705
 src/i18n/locales/zh-CN.json
-  s_bcf8548eff3923::t_3d1defda753ca0 3516
+  s_bcf8548eff3923::t_6788ac65b6a6aa 3516
 src/shared/utils/binShape.ts
-  s_c6f74ba3ee2837::t_137b7d3af696df 95-102
+  s_c6f74ba3ee2837::t_fc7bb2a43ae19e 95-102
 src/shared/utils/findFirstFit.test.ts
-  s_c6f74ba3ee2837::t_70d293c4b1ae4d 67-103
+  s_c6f74ba3ee2837::t_fa4ecc149cfe7c 67-103
 src/shared/utils/findFirstFit.ts
-  s_c6f74ba3ee2837::t_fcc6e02d866e96 2-3,11-12,19-20,31-32,40,42,49-63,67,72,76
+  s_c6f74ba3ee2837::t_0829617974fe0c 2-3,11-12,19-20,31-32,40,42,49-63,67,72,76
 src/shared/utils/linkedDesignFacts.ts
-  s_bcf8548eff3923::t_4e2d28ebe7b891 1,12-13,34-44
+  s_bcf8548eff3923::t_83d4dd58e816b4 1,12-13,34-44
 src/shell/registrations/LinkedRiseRegistration.tsx
-  s_bcf8548eff3923::t_b62a3656ce2c05 94
+  s_bcf8548eff3923::t_48aa4abdc77a51 94
 ---
 {
   "schema_version": "authorship/3.0.0",
