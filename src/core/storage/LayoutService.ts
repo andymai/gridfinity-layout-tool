@@ -81,7 +81,7 @@ function parseLayoutData(data: unknown): ParseResult {
 
   if (result.salvaged.length > 0) {
     console.warn(
-      `[LayoutService] Layout loaded with ${result.salvaged.length} bin(s) moved to staging:`,
+      `[LayoutService] Layout loaded with ${result.salvaged.length} correction(s):`,
       result.salvaged
     );
   }
