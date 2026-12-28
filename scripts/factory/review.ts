@@ -14,13 +14,13 @@ import {
   threadsForBrief,
   type ReviewRecord,
 } from './review.core.ts';
-import { riskAreas, type RiskArea } from './risk.core.ts';
+import type { RiskArea } from './risk.core.ts';
 import {
+  areasOf,
   behindBy,
   env,
   ghJson,
   listComments,
-  listFiles,
   listOpenThreads,
   mergeBase,
   note,
@@ -70,7 +70,7 @@ export function writeReviewBrief(
       `PR #${pr} goes into ${target.baseRef}, so its files are not those of a merge.`
     );
   }
-  const areas = riskAreas(listFiles(pr));
+  const areas = areasOf(sha);
   if (areas.size === 0) throw new Error(`PR #${pr} touches no file of the risk list.`);
   const baseSha = mergeBase(sha);
   if (baseSha === null) throw new Error(`GitHub did not name the merge base of ${sha}.`);
