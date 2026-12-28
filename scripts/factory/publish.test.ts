@@ -28,6 +28,8 @@ interface Run {
   readonly lateLabels?: readonly string[] | null;
   readonly added?: number;
   readonly failedPushes?: number;
+  /** The PR's labels after the first push failed. */
+  readonly labelsAfterPush?: readonly string[];
 }
 
 /** Runs the publish step with stand-ins for gh and git that log each write. */
@@ -59,6 +61,9 @@ function publish(task: Item, pull: Item | null = null, run: Run = {}): string[] 
   if (run.lateLabels !== null) {
     writeFileSync(join(dir, 'late'), JSON.stringify(run.lateLabels ?? target.labels));
   }
+  if (run.labelsAfterPush) {
+    writeFileSync(join(dir, 'later'), JSON.stringify(run.labelsAfterPush));
+  }
   writeFileSync(join(dir, 'log'), '');
   if (run.ready) {
     writeFileSync(join(dir, 'result.json'), '{"status":"ready"}');
@@ -84,6 +89,7 @@ esac
 case "$*" in
   push*)
     printf 'git %s\\0' "$*" >> '${dir}/log'
+    [ ! -f '${dir}/later' ] || cp '${dir}/later' '${dir}/late'
     [ "$(tr '\\0' '\\n' < '${dir}/log' | grep -c '^git push')" -gt ${run.failedPushes ?? 0} ] ;;
   'diff --shortstat'*) echo ' 2 files changed, ${run.added ?? 1} insertions(+), 900 deletions(-)' ;;
   'rev-parse FETCH_HEAD') echo a ;;
@@ -224,6 +230,13 @@ describe('a task that ends with work', () => {
     expect(calls.join('\n')).toContain('the push or the PR request failed');
     expect(calls.join('\n')).toContain('`factory-work` artifact');
   });
+
+  it('gives the count of a larger change also when no push works', () => {
+    const calls = work({ failedPushes: 9, added: 967 }).join('\n');
+    expect(calls).toContain('The change adds 967 lines');
+    expect(calls).toContain('`factory-work` artifact');
+    expect(calls).not.toContain('/tree/');
+  });
 });
 
 describe('the count of added lines', () => {
@@ -290,6 +303,19 @@ describe('a fix round that ends with a fix', () => {
     );
     expect(calls.slice(0, 2)).toEqual([PUSH, PUSH]);
     expect(calls.at(-1)).toContain('pushed bbbbbbb.');
+  });
+
+  it('does not push again when a person took the PR over after the first push failed', () => {
+    const calls = publish(
+      { labels: ['factory:pr-open'] },
+      { labels: FIXING },
+      {
+        ...{ ready: true, workResult: 'success', failedPushes: 1 },
+        labelsAfterPush: [...FIXING, 'factory:handoff'],
+      }
+    );
+    expect(calls.filter((call) => call === PUSH)).toHaveLength(1);
+    expect(calls.join('\n')).toContain('The fix is ready, but I did not push it');
   });
 
   it.each<[string, Item, readonly string[]]>([

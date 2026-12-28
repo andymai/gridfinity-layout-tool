@@ -827,12 +827,20 @@ async function enableAutoMerge(
 
 const PUSH_ATTEMPTS = 3;
 
-/** GitHub can answer a push with an error, such as HTTP 408, and take the same push seconds later. */
-async function pushBranch(branch: string): Promise<void> {
+/**
+ * GitHub can answer a push with an error, such as HTTP 408, and take the same push seconds later.
+ * Returns the reason when `stop` gives one before a push.
+ */
+async function pushBranch(
+  branch: string,
+  stop: () => string | null = () => null
+): Promise<string | null> {
   for (let attempt = 1; ; attempt++) {
+    const reason = stop();
+    if (reason !== null) return reason;
     try {
       git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
-      return;
+      return null;
     } catch (error) {
       if (attempt === PUSH_ATTEMPTS) throw error;
       note(`Push ${attempt} of ${PUSH_ATTEMPTS} failed, so the factory tries again.`);
@@ -859,13 +867,18 @@ async function openPullRequest(
   if (refused !== null) return { status: 'failed', reason: refused };
 
   const added = addedLines(git(['diff', '--shortstat', start, branch, '--', ...COUNTED_PATHS]));
-  await pushBranch(branch);
   if (added >= MAX_ADDED_LINES) {
+    const place = await pushBranch(branch).then(
+      () =>
+        `The work is on the branch [\`${branch}\`](${env('GITHUB_SERVER_URL')}/${repo()}/tree/${branch}).`,
+      () => `The push of the branch failed. ${KEPT}`
+    );
     return {
       status: 'failed',
-      reason: `The change adds ${added} lines, and a PR of the factory must add fewer than ${MAX_ADDED_LINES}. Tests count, and deleted lines and generated files do not. The work is on the branch [\`${branch}\`](${env('GITHUB_SERVER_URL')}/${repo()}/tree/${branch}). In a reply, say which part I must do first.`,
+      reason: `The change adds ${added} lines, and a PR of the factory must add fewer than ${MAX_ADDED_LINES}. Tests count, and deleted lines and generated files do not. ${place} In a reply, say which part I must do first.`,
     };
   }
+  await pushBranch(branch);
   const base = env('FACTORY_BASE_REF');
   const pr = createPull({
     title: choosePrTitle(issue.title, result.title),
@@ -950,14 +963,15 @@ async function pushFix(
   const mergedMain = process.env.FACTORY_MERGED_MAIN === 'true' ? env('FACTORY_BASE_SHA') : null;
   const refused = refusal(start, branch, mergedMain);
   if (refused !== null) return { status: 'handoff', reason: refused };
-  const takenOver = takeoverReason(fetchDetail(task.number, config), fetchLabels(target.number));
+  const takenOver = await pushBranch(branch, () =>
+    takeoverReason(fetchDetail(task.number, config), fetchLabels(target.number))
+  );
   if (takenOver !== null) {
     return {
       status: 'handoff',
       reason: `The fix is ready, but I did not push it, because ${takenOver}. ${KEPT}`,
     };
   }
-  await pushBranch(branch);
   return { status: 'pushed', sha: git(['rev-parse', branch]).trim() };
 }
 
