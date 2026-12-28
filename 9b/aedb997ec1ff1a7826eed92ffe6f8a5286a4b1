@@ -1,0 +1,27 @@
+src/features/bin-designer/utils/storableParams.ts
+  s_1c7c1647a75cf4::t_3d285df10722c3 2-7,205-210
+src/features/bin-designer/utils/thumbnailRegenerator.test.ts
+  s_1c7c1647a75cf4::t_805f7976e5909d 20,141-155
+src/features/bin-designer/utils/thumbnailRegenerator.ts
+  s_1c7c1647a75cf4::t_cc322a112d0009 18,107
+src/shared/hooks/useLinkedDesignMeshes.test.ts
+  s_1c7c1647a75cf4::t_2a6c2a755cb6bf 569-575,577,584-585
+src/shared/hooks/useLinkedDesignMeshes.ts
+  s_1c7c1647a75cf4::t_23361bb69a50e0 38,356
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9baedb997ec1ff1a7826eed92ffe6f8a5286a4b1",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
