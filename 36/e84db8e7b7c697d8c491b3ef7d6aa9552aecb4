@@ -1,0 +1,125 @@
+.claude/skills/auth-and-sync/SKILL.md
+  s_9c6ed041e0e91b::t_aac37568aad24e 14,22-23,25-26,34,69,79
+.claude/skills/software-factory/SKILL.md
+  s_9c6ed041e0e91b::t_836158405c1d38 52-63
+.github/workflows/factory-intake.yml
+  s_9c6ed041e0e91b::t_c466b8f040ff8a 65,73,87
+.github/workflows/factory-risk.yml
+  s_9c6ed041e0e91b::t_8da3699faead6c 1-75
+.github/workflows/factory-timer.yml
+  s_9c6ed041e0e91b::t_8520daadceb094 19
+.github/workflows/factory-worker.yml
+  s_9c6ed041e0e91b::t_5d326820045651 264,283-284,408
+scripts/doc-budget.json
+  s_9c6ed041e0e91b::t_128bd633287b3b 7,26
+scripts/factory/checkRun.ts
+  s_9c6ed041e0e91b::t_af816cc704d9d3 1-55
+scripts/factory/factory.ts
+  s_9c6ed041e0e91b::t_3b61886c261854 36,92,547,1085-1087,1090
+scripts/factory/gate.core.ts
+  s_9c6ed041e0e91b::t_e74a8b93600d89 301-302
+scripts/factory/gate.ts
+  s_9c6ed041e0e91b::t_c55f28c1ce0573 36,54,103
+scripts/factory/github.ts
+  s_9c6ed041e0e91b::t_d81ce503ab4c40 22,24,193-207,209-211,215,219-232,401-404,418
+scripts/factory/queue.core.test.ts
+  s_9c6ed041e0e91b::t_699188bd94ea23 329-335
+scripts/factory/queue.core.ts
+  s_9c6ed041e0e91b::t_9cccb47fc16707 308-314,322,342
+scripts/factory/report.core.test.ts
+  s_9c6ed041e0e91b::t_eee62b789650f0 19
+scripts/factory/report.core.ts
+  s_9c6ed041e0e91b::t_2d1a82352e8d9c 61,129
+scripts/factory/report.ts
+  s_9c6ed041e0e91b::t_b59fe712b256ed 29,31,124-126,128,147-148
+scripts/factory/review.core.test.ts
+  s_9c6ed041e0e91b::t_ca0adbf3a2d7a0 37-44,50,202,343,345,347-348,354-364,371
+scripts/factory/review.core.ts
+  s_9c6ed041e0e91b::t_c05ba82abca2f5 58-59,320,366-368,421-424,427-430,437,441
+scripts/factory/review.test.ts
+  s_9c6ed041e0e91b::t_7865db953c22c5 35-37,78-83,87,104-113,115,119,158-166
+scripts/factory/review.ts
+  s_9c6ed041e0e91b::t_1f00d6571eb1a4 17,19,73,155-158
+scripts/factory/riskGate.core.test.ts
+  s_9c6ed041e0e91b::t_e8f0e5e269eb1d 4,7-10,12-17,35-36,101-119,206-327
+scripts/factory/riskGate.core.ts
+  s_9c6ed041e0e91b::t_a209cb6653e16c 7,13-15,20-25,35-38,50-67,70-78,89-100,103-112,120-153,160-179,261-265,269-270,280,304-306,320-323
+scripts/factory/riskGate.test.ts
+  s_9c6ed041e0e91b::t_5db0bf499267b4 1-139
+scripts/factory/riskGate.ts
+  s_9c6ed041e0e91b::t_0cbdd56b1ff04a 1-206
+scripts/factory/riskState.test.ts
+  s_9c6ed041e0e91b::t_eb1ffe2d23f72d 1-134
+scripts/factory/riskState.ts
+  s_9c6ed041e0e91b::t_53a3ba3014d27e 1-199
+scripts/factory/wake.core.ts
+  s_9c6ed041e0e91b::t_884cb9eab098fd 19
+scripts/factory/workflows.test.ts
+  s_9c6ed041e0e91b::t_ef9f11cdd58a25 51,79-87
+src/agent/changes/designChanges.ts
+  s_9c6ed041e0e91b::t_b6d7c748618d7f 42-49,557
+src/agent/tools/designBin.test.ts
+  s_9c6ed041e0e91b::t_69ca0968f35e6a 611-635
+src/core/storage/ShareService.test.ts
+  s_9c6ed041e0e91b::t_655af5d8dde639 975-991
+src/core/storage/ShareService.ts
+  s_9c6ed041e0e91b::t_2b0e97499d6207 28,31-36,59-66,68-69
+src/features/bin-designer/README.md
+  s_9c6ed041e0e91b::t_09eb9141a2b767 161,887
+src/features/bin-designer/components/DesignerPage/useShareLoading.stored.test.ts
+  s_9c6ed041e0e91b::t_6d9e2035b7b4cf 1-249
+src/features/bin-designer/components/DesignerPage/useShareLoading.test.ts
+  s_9c6ed041e0e91b::t_b1e72d527184dc 13,28,37,45-46,59,70
+src/features/bin-designer/components/DesignerPage/useShareLoading.ts
+  s_9c6ed041e0e91b::t_86b8c90a08c385 4-5,9,12-15,19,22,28-49,63-67,69,73-75
+src/features/bin-designer/domain.test.ts
+  s_9c6ed041e0e91b::t_f0326e87061af2 41-56
+src/features/bin-designer/index.ts
+  s_9c6ed041e0e91b::t_365d9121114879 113
+src/features/bin-designer/utils/designRules.ts
+  s_9c6ed041e0e91b::t_4152c068163b60 17,20,86-101,419-420
+src/features/bin-designer/utils/openDesignLink.ts
+  s_9c6ed041e0e91b::t_615b122641637a 12,14,19-24,36,57-62,64-66,68-69,75,79-80,83,87,98,101,106-127,132-146
+src/features/bin-designer/utils/placedLabelPlates.ts
+  s_9c6ed041e0e91b::t_4d3d030cb84505 2,32-37,49
+src/features/bin-designer/utils/storableParams.actions.test.ts
+  s_9c6ed041e0e91b::t_68b35748222e7b 1-220
+src/features/bin-designer/utils/storableParams.test.ts
+  s_9c6ed041e0e91b::t_3abae74b2ea552 3,11,160-195
+src/features/bin-designer/utils/storableParams.ts
+  s_9c6ed041e0e91b::t_33e3f70f0c70ee 184-188
+src/features/bin-designer/utils/thumbnailRegenerator.test.ts
+  s_9c6ed041e0e91b::t_04c1596d2c4ed2 141-149
+src/features/bin-designer/utils/thumbnailRegenerator.ts
+  s_9c6ed041e0e91b::t_f53c052e9ded1b 18,71,74-75
+src/shared/hooks/useLabelPlateCounts.test.ts
+  s_9c6ed041e0e91b::t_5d65c068a39e96 95-106
+src/shared/hooks/useLabelPlateCounts.ts
+  s_9c6ed041e0e91b::t_9ae45b5da000fb 18,131
+src/shared/hooks/useLinkedDesignDividers.test.ts
+  s_9c6ed041e0e91b::t_7a38d8d7c4719b 2,20-21,112-123
+src/shared/hooks/useLinkedDesignDividers.ts
+  s_9c6ed041e0e91b::t_4b1bdaa701629d 21,62
+src/shared/hooks/useLinkedDesignMeshes.test.ts
+  s_9c6ed041e0e91b::t_83b59ee3a45459 36-37,570-597
+src/shared/hooks/useLinkedDesignMeshes.ts
+  s_9c6ed041e0e91b::t_3d81c76c593b8d 37,276-281,421
+src/shell/layoutExport/planLabelPlateExport.test.ts
+  s_9c6ed041e0e91b::t_b6375bd8ecbfe1 62-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "36e84db8e7b7c697d8c491b3ef7d6aa9552aecb4",
+  "prompts": {},
+  "sessions": {
+    "s_9c6ed041e0e91b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ffa12e6-47fc-4669-8230-cf63b1ffff1d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
