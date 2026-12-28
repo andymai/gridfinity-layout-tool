@@ -10,17 +10,14 @@ Gridfinity Layout Tool: React + TypeScript web app for 3D-printed drawer organiz
 
 ## Small bugs go to the factory
 
-In Andy's own sessions, not factory runs: when you find a small bug outside your task, or get one as your task, do not fix it. Write a spec issue with `/queue`. Small means a clear expected result, about 150 changed lines or fewer, and no design decision. Keep features, design work, and bugs that your own open change caused.
+In Andy's own sessions, not factory runs: do not fix a small bug, also when it is your task. Write a spec issue with `/queue`. Small means a clear expected result, about 150 changed lines or fewer, and no design decision. Keep features, design work, and bugs that your own open change caused.
 
 ## Docs
 
-Internal docs are agent context, so they are budgeted. `pnpm run check:doc-drift`
-blocks a backticked reference to code that no longer exists, and growth past a
-doc's recorded size.
-
-The budget in `scripts/doc-budget.json` lowers by itself when a doc shrinks. Growth
-needs a higher number in the same commit. Put detail in the matching
-`.claude/skills/*/SKILL.md`, which loads only for relevant tasks, not here.
+`pnpm run check:doc-drift` blocks a backticked reference to code that no longer
+exists, and growth past a doc's size in `scripts/doc-budget.json`. That number
+lowers by itself. Growth needs a higher one in the same commit. Put detail in the
+matching `.claude/skills/*/SKILL.md`, which loads only for relevant tasks.
 
 The two hand-authorable JSON formats (layouts, bin designs) live in
 `docs/schemas/`; validate one with `pnpm run validate:json`.
@@ -96,7 +93,7 @@ See `src/core/cqrs/README.md` for architecture details, adding new commands/even
   pnpm run test:run src/features/generation/worker/generators/binGenerator.scenario
   ```
 - **Coordinate transforms** — grid units ↔ mm conversions use `gridUnitMm` (42mm). Height units use `heightUnitMm` (7mm). Never mix unit systems.
-- **Common traps**: stale closures in hooks (missing deps), `useShallow` omitted on multi-select, `layers[0]` = bottom (UI reverses display).
+- **Common traps**: stale closures in hooks (missing deps), `useShallow` omitted on multi-select.
 
 ## Environment Variables
 
