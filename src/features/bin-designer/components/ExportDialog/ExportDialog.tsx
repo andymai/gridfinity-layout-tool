@@ -390,7 +390,6 @@ export function ExportDialog() {
       shakeForExport();
       if (started !== session.current) return;
 
-      // Split exports always surface their piece count, support view or not.
       if (useSplitExport && !listExport) {
         addToast({
           message: t('binDesigner.splitExport.success', { count: splitPieceCount }),

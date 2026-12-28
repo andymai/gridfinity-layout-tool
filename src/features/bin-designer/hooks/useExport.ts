@@ -137,9 +137,7 @@ interface UseExportReturn {
   readonly cancelExport: () => void;
   /** Set while the worker refused the last export of the settings that are live now. */
   readonly findCause: ExportCauseSearch | null;
-  /** Set while a file of the settings that are live now waits because its mesh has a fault. */
   readonly meshFault: HeldMeshFault | null;
-  /** Gives the held file. `false` when no file waits. */
   readonly downloadAnyway: () => boolean;
   readonly dismissMeshFault: () => void;
 }

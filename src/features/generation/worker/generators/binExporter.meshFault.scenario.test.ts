@@ -3,9 +3,9 @@ import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import type { BinParams } from '@/shared/types/bin';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { findMeshFault } from '@/features/generation/export/meshFault';
-import { initBrepjs } from './__kernel-tests__/wasmInit';
-import { exportBin } from './binExporter';
-import { clearAllCaches } from './shapeCache';
+import { initBrepjs } from '@/features/generation/worker/generators/__kernel-tests__/wasmInit';
+import { exportBin } from '@/features/generation/worker/generators/binExporter';
+import { clearAllCaches } from '@/features/generation/worker/generators/shapeCache';
 
 beforeAll(async () => {
   await initBrepjs();

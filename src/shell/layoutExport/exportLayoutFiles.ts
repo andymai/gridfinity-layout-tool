@@ -107,7 +107,6 @@ export type LayoutExportResult =
       readonly baseplate: boolean;
       /** Why the baseplate is missing, when it failed. */
       readonly baseplateError: unknown;
-      /** Designs with a bin file whose mesh is open or has no volume. */
       readonly faultyDesigns: readonly CrashedDesign[];
     } & LeftOut);
 

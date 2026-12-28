@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildSTLBuffer } from './stlExporter';
-import { findMeshFault } from './meshFault';
+import { buildSTLBuffer } from '@/features/generation/export/stlExporter';
+import { findMeshFault } from '@/features/generation/export/meshFault';
 
 type Point = readonly [number, number, number];
 type Triangle = readonly [Point, Point, Point];

@@ -7,7 +7,7 @@ import { createTestLayout, createTestBin, resetAllStores } from '@/test/testUtil
 import { binId, designId, heightUnits } from '@/core/types';
 import { useLibraryStore, useToastStore } from '@/core/store';
 import type { BinDesignsOutcome } from './createBinDesigns';
-import type { LayoutExportOutcome, LayoutMeshFault } from './useLayoutExport';
+import type { LayoutExportOutcome, LayoutMeshFault } from '@/shell/layoutExport/useLayoutExport';
 import { LayoutExportDialog } from './LayoutExportDialog';
 
 // Capture what the shared dialog is asked to render rather than asserting on

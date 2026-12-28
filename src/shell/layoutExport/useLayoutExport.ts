@@ -27,7 +27,11 @@ import { loadDesign } from '@/features/bin-designer';
 import { getLinkedDesignIds } from '@/features/design-linking';
 import type { LoadedDesign } from './planLayoutBinExport';
 import { exportLayoutFiles } from './exportLayoutFiles';
-import type { CrashedDesign, LayoutExportPhase, LayoutExportResult } from './exportLayoutFiles';
+import type {
+  CrashedDesign,
+  LayoutExportPhase,
+  LayoutExportResult,
+} from '@/shell/layoutExport/exportLayoutFiles';
 
 const PROGRESS_KEYS: Record<LayoutExportPhase, string> = {
   bins: 'layoutExport.progress.bins',
@@ -37,10 +41,6 @@ const PROGRESS_KEYS: Record<LayoutExportPhase, string> = {
 
 type Progress = { current: number; total: number; label?: string } | null;
 
-/**
- * `binsLeftOut`: the ZIP downloaded without the bins that the engine crashed on.
- * `meshFault`: the ZIP waits, because the mesh of a bin file has a fault.
- */
 export type LayoutExportOutcome = 'failed' | 'delivered' | 'binsLeftOut' | 'meshFault';
 
 export interface LayoutMeshFault {
@@ -58,7 +58,6 @@ interface UseLayoutExportReturn {
     fileNameConfig: ExportFileNameConfig
   ) => Promise<LayoutExportOutcome>;
   readonly meshFault: LayoutMeshFault | null;
-  /** Gives the ZIP that waits. `failed` when none waits. */
   readonly downloadAnyway: () => LayoutExportOutcome;
   readonly dismissMeshFault: () => void;
 }
@@ -243,7 +242,6 @@ function deliverLayoutZip(
     const names = shownNames(result.crashedDesigns, loaded, t);
     leftOut.push(t('layoutExport.binsCrashed', { names }));
   }
-  // One message: beside two that wait on the user, a second would push the first out.
   if (leftOut.length > 0) {
     addToast({
       message: leftOut.join(' '),
@@ -257,9 +255,7 @@ function deliverLayoutZip(
   trackEvent('ui.layoutExported', { format: 'zip', fileFormat: format });
   trackToolConverted('layout', { format, piece_count: result.fileCount });
 
-  // Report what actually made it into the archive.
   if (result.shippedParts === 0) {
-    // The other message has said why the bins are not there.
     const explained = leftOut.length > 0;
     addToast(
       t(explained ? 'layoutExport.baseplateOnlyFailed' : 'layoutExport.baseplateOnly'),

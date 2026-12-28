@@ -19,7 +19,7 @@ import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin'
 import { getLinkedBins } from '@/features/design-linking';
 import { trackExportOpened } from '@/shared/analytics/posthog';
 import { useLayoutExport } from './useLayoutExport';
-import type { LayoutExportOutcome } from './useLayoutExport';
+import type { LayoutExportOutcome } from '@/shell/layoutExport/useLayoutExport';
 import { useMissingDesigns } from './useMissingDesigns';
 import { layoutZipBaseName } from './layoutExportFiles';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
@@ -85,9 +85,7 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
   const afterExport = useCallback(
     (outcome: LayoutExportOutcome, fileName: string) => {
       if (outcome === 'failed' || outcome === 'meshFault') return;
-      // The hook has already toasted the result.
       if (outcome === 'binsLeftOut') {
-        // The success view would hide that bins are missing.
         recordExport();
       } else if (recordExportAndShouldPromptSupport()) {
         setExportedFileName(fileName);
