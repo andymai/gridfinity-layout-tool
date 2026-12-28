@@ -22,7 +22,7 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useTranslation } from '@/i18n';
 import { leaveAfterCatchUp } from '@/shared/hooks/openLayoutCatchUp';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
-import { previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
+import { mayLeavePreview, previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
 import { setLayoutURL } from '@/shared/utils/url';
 import { isOwnedShare } from '@/features/cloud-share/utils';
 import { linkAtStart } from '@/features/cloud-share/utils/linkAtStart';
@@ -230,7 +230,12 @@ export function SharedLayoutImporter() {
       source?: 'plan'
     ): Promise<void> => {
       const show = opener(imported, source);
-      if (show !== null) await openAfterSave(show);
+      if (show === null) return;
+      if (previewEdited() && !(await mayLeavePreview())) {
+        clearSharedLayoutFromURL();
+        return;
+      }
+      await openAfterSave(show);
     };
 
     if (initialShareResult) {
@@ -341,6 +346,9 @@ export function SharedLayoutImporter() {
         addToast(t('toast.sharedLayoutFailed', { error }), 'error');
         return;
       }
+      // Before the restore, which stores designs.
+      if (previewEdited() && !(await mayLeavePreview())) return;
+      if (!isMounted()) return;
       const permission = metadata.permission;
       // The designs name their meshes by file; each pocket shows as pending
       // until its file arrives.

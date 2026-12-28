@@ -90,6 +90,20 @@ async function openApp(address: string) {
           .getState()
           .importLayout({ ...activeLayout, name: 'Edited' }, library.activeLayoutId, 'local')
       ),
+    openName: () => useLayoutStore.getState().layout.name,
+    openEditedPreview: () =>
+      act(async () => {
+        const { SHARED_PREVIEW_ID } = await import('@/core/constants');
+        const other = { ...activeLayout, name: 'Other' };
+        useLayoutStore.getState().importLayout(other, SHARED_PREVIEW_ID, 'init');
+        useSharedPreviewStore.getState().setSharedLayoutPreview(other, 'Other');
+        useLayoutStore
+          .getState()
+          .importLayout({ ...other, name: 'Other, edited' }, SHARED_PREVIEW_ID, 'local');
+      }),
+    mayLeave: (leave: boolean) =>
+      act(async () => useSharedPreviewStore.getState().leaveQuestion?.(leave)),
+    isAsked: () => useSharedPreviewStore.getState().leaveQuestion !== null,
     closePreview: () =>
       act(async () => {
         useSharedPreviewStore.getState().clearSharedLayoutPreview();
@@ -155,6 +169,34 @@ it('keeps a share link in the address when the save before it fails, so that a r
   await waitFor(() => expect(app.toasts().join()).toMatch(/shared layout/i), { timeout: 5000 });
   save.mockRestore();
   expect(app.preview()).toBeUndefined();
+  expect(window.location.pathname).toBe(`/l/${SHARE_ID}/workbench`);
+}, 30_000);
+
+it.each([`/l/${SHARE_ID}/workbench`, `/${SHARE_HASH}`])(
+  'asks before a late link takes the place of an edited preview',
+  async (address) => {
+    const app = await leaveBeforeImporterLoads(address);
+    await app.openEditedPreview();
+    await go('/');
+    await waitFor(() => expect(app.isAsked()).toBe(true), { timeout: 5000 });
+    await app.mayLeave(false);
+    expect(app.openName()).toBe('Other, edited');
+    expect(window.location.pathname).not.toContain(SHARE_ID);
+
+    await go('/designer');
+    await go('/');
+    expect(app.isAsked()).toBe(false);
+  },
+  30_000
+);
+
+it('opens a late link when the person gives up the edits of the open preview', async () => {
+  const app = await leaveBeforeImporterLoads(`/l/${SHARE_ID}/workbench`);
+  await app.openEditedPreview();
+  await go('/');
+  await waitFor(() => expect(app.isAsked()).toBe(true), { timeout: 5000 });
+  await app.mayLeave(true);
+  await waitFor(() => expect(app.openName()).toBe('Workbench'), { timeout: 5000 });
   expect(window.location.pathname).toBe(`/l/${SHARE_ID}/workbench`);
 }, 30_000);
 
