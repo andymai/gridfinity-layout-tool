@@ -68,7 +68,7 @@ export function labelListExport(
     onAttempt,
     split,
     ...options
-  }: Pick<LabelListExportRequest, 'baseName' | 'signal' | 'onProgress'> & {
+  }: Pick<LabelListExportRequest, 'baseName' | 'signal' | 'stopAtFault' | 'onProgress'> & {
     readonly onAttempt?: (attempts: ResilienceAttempts) => void;
     readonly split?: boolean;
   }

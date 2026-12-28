@@ -1469,6 +1469,7 @@
   "binDesigner.export.error.timeout": "내보내기 시간이 초과되었습니다 — 이 디자인이 너무 복잡할 수 있습니다. 높이를 낮추거나 벽 패턴을 끈 다음 다시 내보내세요.",
   "binDesigner.export.jsonHint": "다시 불러오거나 공유할 수 있는 편집 가능한 디자인입니다. 출력용 모델이 아닙니다.",
   "binDesigner.export.meshFault.body": "이 수납통의 형상에 결함이 있어 파일이 잘못 출력될 수 있습니다. 디자인을 바꾸거나 그래도 파일을 다운로드하세요. 작은 틈은 슬라이서가 고칠 수 있습니다.",
+  "binDesigner.export.meshFault.text": "수납통의 텍스트가 원인일 수 있습니다.",
   "binDesigner.export.meshImprint.stepDisabled": "STEP는 가져온 메시 임프린트를 담을 수 없습니다. STL 또는 3MF를 사용하세요.",
   "binDesigner.export.multiColor.formatDisabled": "{format}은(는) 색상 데이터를 보존하지 않습니다. 멀티 컬러 영역을 유지하려면 3MF를 사용하세요.",
   "binDesigner.exportBinAsStl": "수납통을 STL로 내보내기",

@@ -1502,6 +1502,7 @@
   "binDesigner.export.error.timeout": "Export-Zeitüberschreitung — dieses Design ist möglicherweise zu komplex. Verringere die Höhe oder deaktiviere das Wandmuster und exportiere dann erneut.",
   "binDesigner.export.jsonHint": "Das bearbeitbare Design zum erneuten Importieren oder Teilen. Kein druckbares Modell.",
   "binDesigner.export.meshFault.body": "Die Form dieses Bins hat einen Fehler, daher kann die Datei falsch gedruckt werden. Ändere das Design oder lade die Datei trotzdem herunter: Ein Slicer kann eine kleine Lücke reparieren.",
+  "binDesigner.export.meshFault.text": "Der Text auf dem Bin kann die Ursache sein.",
   "binDesigner.export.meshImprint.stepDisabled": "STEP kann den Abdruck eines importierten Meshes nicht übertragen. Verwende STL oder 3MF.",
   "binDesigner.export.multiColor.formatDisabled": "{format} bewahrt keine Farbdaten. Verwende 3MF, um deine mehrfarbigen Bereiche zu behalten.",
   "binDesigner.exportBinAsStl": "Bin als STL exportieren",

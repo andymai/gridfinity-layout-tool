@@ -1469,6 +1469,7 @@
   "binDesigner.export.error.timeout": "导出超时 — 此设计可能过于复杂。请尝试降低高度或关闭壁图案，然后再次导出。",
   "binDesigner.export.jsonHint": "可编辑的设计文件，用于重新导入或分享。不是可打印的模型。",
   "binDesigner.export.meshFault.body": "此收纳盒的形状有缺陷，文件可能打印出错。请修改设计，或仍然下载文件：切片软件可以修复小的缝隙。",
+  "binDesigner.export.meshFault.text": "收纳盒上的文字可能是原因。",
   "binDesigner.export.meshImprint.stepDisabled": "STEP 无法保留导入网格的压印。请使用 STL 或 3MF。",
   "binDesigner.export.multiColor.formatDisabled": "{format} 不保留颜色数据。使用 3MF 以保留你的多色区域。",
   "binDesigner.exportBinAsStl": "将收纳盒导出为 STL",

@@ -2,6 +2,7 @@ import { isErr } from '@/core/result';
 import type { CombinedExportResult, GenerationBridge } from '@/shared/generation/bridge';
 import type { ThreeMFPrintSettings } from '@/shared/generation/export';
 import { BIN_PIECE_LABEL } from '@/shared/generation/exportUtils';
+import { hasMeshFault } from '@/shared/generation/meshFault';
 import { labelPlateExportOptions } from '@/shared/generation/labelPlateExportOptions';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
@@ -36,6 +37,8 @@ export interface LabelListExportRequest {
   readonly bedFit?: { printBed: { widthMm: number; depthMm: number }; nozzleSizeMm: number };
   readonly split?: Omit<BinSplit, 'totalPieceCount'>;
   readonly splitOptions?: SplitExportOptions;
+  /** Ends the export at the first bin whose mesh has a fault. */
+  readonly stopAtFault?: boolean;
   readonly signal?: AbortSignal;
   readonly onProgress?: (progress: { current: number; total: number }) => void;
 }
@@ -47,6 +50,7 @@ export interface LabelListLine {
 
 export type LabelListExportResult =
   | { readonly kind: 'cancelled' }
+  | { readonly kind: 'fault' }
   | { readonly kind: 'nothing'; readonly failedLines: readonly LabelListLine[] }
   | {
       readonly kind: 'zip';
@@ -152,6 +156,7 @@ interface ExportedBin {
   readonly path: string;
   readonly files: readonly ZipBinaryFile[];
   readonly overflow: boolean;
+  readonly fault: boolean;
 }
 
 async function exportBin(
@@ -163,6 +168,10 @@ async function exportBin(
   const { bridge, format, split } = request;
   const nozzle = request.printSettings.nozzleSizeMm;
   const workerFormat = format === 'step' ? 'step' : 'stl';
+  const hasFault = (pieces: readonly { readonly data: ArrayBuffer }[]): boolean =>
+    request.stopAtFault === true &&
+    workerFormat === 'stl' &&
+    pieces.some(({ data }) => hasMeshFault(data));
   if (!split) {
     const result = await bridge.exportCombined(
       withSocketNozzle(params, nozzle),
@@ -174,6 +183,7 @@ async function exportBin(
       path,
       files: await binFiles(result, request, params, path),
       overflow: (result.labelTextOverflow?.length ?? 0) > 0,
+      fault: hasFault(result.pieces),
     };
   }
 
@@ -203,6 +213,7 @@ async function exportBin(
     path: `${stem}/`,
     files: pieces.map(({ data, label }) => ({ path: `${stem}/${stem}_${label}${ext}`, data })),
     overflow: (parts.labelTextOverflow?.length ?? 0) > 0,
+    fault: hasFault([...parts.binPieces, ...parts.companionPieces]),
   };
 }
 
@@ -241,7 +252,9 @@ export async function exportLabelList(
 
   if (plates) {
     const { labelList: _list, ...design } = params;
-    files.push(...(await exportBin(request, design, `${baseName}${ext}`, used)).files);
+    const bin = await exportBin(request, design, `${baseName}${ext}`, used);
+    if (bin.fault) return { kind: 'fault' };
+    files.push(...bin.files);
   }
 
   onProgress?.({ current: 0, total: lines.length });
@@ -286,6 +299,7 @@ export async function exportLabelList(
         if ((result.textOverflowCount ?? 0) > 0) unfitLines.push(line);
       } else {
         const bin = await exportBin(request, lineParams, candidate, used);
+        if (bin.fault) return { kind: 'fault' };
         path = bin.path;
         files.push(...bin.files);
         if (bin.overflow) unfitLines.push(line);
