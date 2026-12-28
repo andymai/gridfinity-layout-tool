@@ -854,6 +854,8 @@ function startAgain(item: number, reason: string, from: string, to: string): voi
   note(`#${item} starts again: ${reason}`);
 }
 
+const KEPT = 'For 7 days, the commits are in the `factory-work` artifact of the run.';
+
 /** A person takes a PR over with `factory:handoff`, or by removing `factory:fixing`. */
 const isTakenOver = (task: IssueDetail, onPull: readonly string[]): boolean =>
   task.state !== 'open' ||
@@ -893,8 +895,7 @@ function pushFix(
   if (isTakenOver(fetchDetail(issue, config), fetchLabels(pr))) {
     return {
       status: 'handoff',
-      reason:
-        'The fix is ready, but I did not push it, because a person took this PR over, or its task is closed or needs a design. For 7 days, the commits are in the `factory-work` artifact of the run.',
+      reason: `The fix is ready, but I did not push it, because a person took this PR over, or its task is closed or needs a design. ${KEPT}`,
     };
   }
   git(['push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
@@ -918,7 +919,10 @@ function publishFix(task: IssueDetail, pr: number, dir: string, config: FactoryC
     process.stderr.write(
       `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`
     );
-    outcome = { status: 'handoff', reason: 'The fix was ready, but the push failed.' };
+    outcome = {
+      status: 'handoff',
+      reason: `The fix was ready, but the push or a step before it failed. ${KEPT}`,
+    };
   }
 
   if (outcome.status === 'pushed') removeLabel(target.number, LABEL.fixing);

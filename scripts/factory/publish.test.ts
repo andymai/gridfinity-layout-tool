@@ -20,8 +20,8 @@ interface Item {
 interface Run {
   readonly workResult?: string;
   readonly ready?: boolean;
-  /** The PR's labels just before the push. */
-  readonly lateLabels?: readonly string[];
+  /** The PR's labels just before the push. Null makes that read fail. */
+  readonly lateLabels?: readonly string[] | null;
 }
 
 /** Runs the publish step with stand-ins for gh and git that log each write. */
@@ -50,7 +50,9 @@ function publish(task: Item, pull: Item | null = null, run: Run = {}): string[] 
   };
   writeFileSync(join(dir, 'issue'), JSON.stringify(issue));
   writeFileSync(join(dir, 'pull'), JSON.stringify(target));
-  writeFileSync(join(dir, 'late'), JSON.stringify(run.lateLabels ?? target.labels));
+  if (run.lateLabels !== null) {
+    writeFileSync(join(dir, 'late'), JSON.stringify(run.lateLabels ?? target.labels));
+  }
   writeFileSync(join(dir, 'log'), '');
   if (run.ready) {
     writeFileSync(join(dir, 'result.json'), '{"status":"ready"}');
@@ -99,7 +101,10 @@ esac
       encoding: 'utf8',
     }
   );
-  expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
+  expect({ status, stderr: run.lateLabels === null ? '' : stderr }).toEqual({
+    status: 0,
+    stderr: '',
+  });
   return readFileSync(join(dir, 'log'), 'utf8').split('\0').filter(Boolean);
 }
 
@@ -197,5 +202,17 @@ describe('a fix round that ends with a fix', () => {
     expect(calls).toContain('The fix is ready, but I did not push it');
     expect(calls).toContain('`factory-work` artifact');
     expect(calls).toContain('https://github.com/o/r/actions/runs/1');
+  });
+
+  it('does not push when it cannot read the labels, and says where the fix is', () => {
+    const calls = publish(
+      { labels: [] },
+      { labels: FIXING },
+      { ready: true, workResult: 'success', lateLabels: null }
+    ).join('\n');
+    expect(calls).not.toContain('git push');
+    expect(calls).toContain('labels[]=factory:handoff');
+    expect(calls).toContain('the push or a step before it failed');
+    expect(calls).toContain('`factory-work` artifact');
   });
 });
