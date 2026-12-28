@@ -43,6 +43,7 @@ import {
   countRounds,
   listReviews,
   mainFailingChecks,
+  mergeBase,
   note,
   postComment,
   repo,
@@ -188,22 +189,6 @@ function gateComments(pr: number): string[] {
     `repos/${repo()}/issues/${pr}/comments?per_page=100`,
     '.[] | select(.user.login == "github-actions[bot]") | .body'
   );
-}
-
-/** The main commit that the PR's head is based on, or null when GitHub cannot say. */
-function mergeBase(sha: string): string | null {
-  try {
-    const branch = encodeURIComponent(env('FACTORY_BASE_REF'));
-    const base = ghJson([
-      `repos/${repo()}/compare/${branch}...${sha}`,
-      '--jq',
-      '.merge_base_commit.sha | tojson',
-    ]) as string | null;
-    return typeof base === 'string' && /^[0-9a-f]{40}$/.test(base) ? base : null;
-  } catch {
-    note(`Could not read the merge base of ${sha}, so every merge round counts.`);
-    return null;
-  }
 }
 
 /** GitHub computes this on request, so null means not known yet. */

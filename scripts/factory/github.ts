@@ -129,6 +129,22 @@ export function mainFailingChecks(required: readonly string[]): string[] {
   return failedOnMain(jobs, required);
 }
 
+/** The main commit that the PR's head is based on, or null when GitHub cannot say. */
+export function mergeBase(sha: string): string | null {
+  try {
+    const branch = encodeURIComponent(env('FACTORY_BASE_REF'));
+    const base = ghJson([
+      `repos/${repo()}/compare/${branch}...${sha}`,
+      '--jq',
+      '.merge_base_commit.sha | tojson',
+    ]) as string | null;
+    return typeof base === 'string' && /^[0-9a-f]{40}$/.test(base) ? base : null;
+  } catch {
+    note(`Could not read the merge base of ${sha}.`);
+    return null;
+  }
+}
+
 export function behindBy(base: string, head: string): number {
   return ghJson([`repos/${repo()}/compare/${base}...${head}`, '--jq', '.behind_by']) as number;
 }
