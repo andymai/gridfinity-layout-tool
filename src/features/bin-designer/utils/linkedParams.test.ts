@@ -45,7 +45,7 @@ describe('linkedParams', () => {
   });
 
   it('refuses a setting of the wrong type', () => {
-    const label = { ...DEFAULT_BIN_PARAMS.label, width: {} } as unknown as BinParams['label'];
+    const label = { ...DEFAULT_BIN_PARAMS.label, edges: 'x' } as unknown as BinParams['label'];
     expect(linkedParams({ ...DEFAULT_BIN_PARAMS, label })).toBeNull();
   });
 

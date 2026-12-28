@@ -22,6 +22,7 @@ vi.mock('@/core/store', () => ({
   },
 }));
 
+import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { communityToDesign, lineageFromParent } from './communityToDesign';
 import { fetchSharedMeshFiles } from '@/shared/generation/meshCloud';
 import type * as MeshCloud from '@/shared/generation/meshCloud';
@@ -114,7 +115,7 @@ describe('communityToDesign', () => {
   });
 
   it('saves nothing when a setting has the wrong type', async () => {
-    const label = { enabled: true, width: {} };
+    const label = { ...DEFAULT_BIN_PARAMS.label, edges: 'x' };
     const design = communityDesign({ params: { ...params, label } as unknown as BinParams });
 
     expect(isOk(await communityToDesign(design))).toBe(false);

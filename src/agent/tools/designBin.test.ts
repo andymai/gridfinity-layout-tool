@@ -61,24 +61,16 @@ describe('runDesignBin', () => {
     expect(output.content).toContain(data.link);
   });
 
-  it.each([
-    ['enabled', true],
-    ['profile', 'draft'],
-  ])(
-    'names each setting that a taper with only %s needs, and then takes it',
-    async (key, value) => {
-      const set = [{ path: `overhang.taper.${key}`, value }];
-      const refused = await runDesignBin({ name: 'Case bin', set }, context);
-      expect(refused.isError).toBe(true);
-      const named = /also needs (.*?)\. Set each one/.exec(refused.content)?.[1].split(', ') ?? [];
-      expect(named).toContain('overhang.taper.bandHeight');
+  it('names the setting that a part of a design also needs, and then takes it', async () => {
+    const set = [{ path: 'textDefaults.offset', value: { x: 1 } }];
+    const refused = await runDesignBin({ name: 'Case bin', set }, context);
+    expect(refused.isError).toBe(true);
+    expect(refused.content).toContain('The design also needs textDefaults.offset.y.');
 
-      const more = named.map((path) => ({ path, value: path.endsWith('profile') ? 'draft' : 0 }));
-      const taken = await runDesignBin({ name: 'Case bin', set: [...set, ...more] }, context);
-      expect(taken.content).toContain('Case bin');
-      expect(taken.isError).toBe(false);
-    }
-  );
+    const both = [{ path: 'textDefaults.offset', value: { x: 1, y: 0 } }];
+    const taken = await runDesignBin({ name: 'Case bin', set: both }, context);
+    expect(taken.isError).toBe(false);
+  });
 
   it('leans a wall at a draft angle, and keeps the angle when the height changes', async () => {
     const lean = (taper: Record<string, unknown> | undefined): number => {

@@ -77,7 +77,7 @@ describe('openDesignLink', () => {
   });
 
   it('keeps the open design when a setting of the link has the wrong type', async () => {
-    const label = { ...DEFAULT_BIN_PARAMS.label, enabled: true, width: {} };
+    const label = { ...DEFAULT_BIN_PARAMS.label, edges: 'x' };
     await openDesignLink(link({ ...DEFAULT_BIN_PARAMS, label }), t);
     expect(DesignerStorage.saveDesign).not.toHaveBeenCalled();
     expect(DesignerStorage.setActiveDesignId).not.toHaveBeenCalled();

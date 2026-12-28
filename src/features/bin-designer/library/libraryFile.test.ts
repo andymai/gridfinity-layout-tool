@@ -80,7 +80,7 @@ describe('library item file', () => {
 
   it('refuses a cutout with a setting of the wrong type', () => {
     const type = 'gridfinity-cutout-library-item';
-    const params = { cutouts: [{ ...cutout, clearance: {} }] };
+    const params = { cutouts: [{ ...cutout, colorScope: 'x' }] };
     expect(parseLibraryItemJSON(JSON.stringify({ type, params }), t)).toBeNull();
   });
 

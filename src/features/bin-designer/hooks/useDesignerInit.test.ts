@@ -62,25 +62,21 @@ describe('useDesignerInit', () => {
     expect(DesignerStorage.setActiveDesignId).toHaveBeenCalledWith('init-design-123');
   });
 
-  it('starts with a new design when a setting of the remembered one has the wrong type', async () => {
-    const label = { ...DEFAULT_BIN_PARAMS.label, enabled: true, width: {} };
-    const wrong = { ...mockDesign, id: designId('wrong') };
-    vi.mocked(DesignerStorage.initializeDesigner)
-      .mockResolvedValueOnce(ok({ ...wrong, params: { ...DEFAULT_BIN_PARAMS, label } as never }))
-      .mockResolvedValueOnce(ok(mockDesign));
+  it('opens a remembered design with a wrong setting only when the person asks for it', async () => {
+    const label = { ...DEFAULT_BIN_PARAMS.label, edges: 'x' };
+    const wrong = { ...mockDesign, params: { ...DEFAULT_BIN_PARAMS, label } as never };
+    vi.mocked(DesignerStorage.initializeDesigner).mockResolvedValue(ok(wrong));
+    vi.mocked(DesignerStorage.getActiveDesignId).mockReturnValue(wrong.id);
 
     const { result } = renderHook(() => useDesignerInit());
-    await waitFor(() =>
-      expect(useDesignerStore.getState().currentDesignId).toBe('init-design-123')
-    );
+    await waitFor(() => expect(result.current.restoreFailed).toBe(true));
 
-    expect(vi.mocked(DesignerStorage.setActiveDesignId).mock.calls).toEqual([
-      [null],
-      ['init-design-123'],
-    ]);
-    expect(result.current.restoreFailed).toBe(false);
-    expect(DesignerStorage.saveDesign).not.toHaveBeenCalled();
-    expect(DesignerStorage.deleteDesign).not.toHaveBeenCalled();
+    expect(useDesignerStore.getState().currentDesignId).toBeNull();
+    expect(DesignerStorage.createNewDesign).not.toHaveBeenCalled();
+    expect(DesignerStorage.setActiveDesignId).not.toHaveBeenCalled();
+
+    act(() => result.current.retry());
+    await waitFor(() => expect(useDesignerStore.getState().currentDesignId).toBe(wrong.id));
   });
 
   it('keeps a design that opens while the first load is slow', async () => {

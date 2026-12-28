@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useDesignerUrlSync } from './useDesignerUrlSync';
 import { _resetDesignSaveGate, trackDesignWrite } from './designSaveGate';
-import { useToastStore } from '@/core/store/toast';
 import { useDesignerStore } from '../store/designer';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import { ok, err, storageUnavailable } from '@/core/result';
@@ -128,20 +127,6 @@ describe('useDesignerUrlSync', () => {
       // Store should remain unchanged
       const state = useDesignerStore.getState();
       expect(state.currentDesignId).toBeNull();
-    });
-
-    it('keeps the open design when a setting of the stored one has the wrong type', async () => {
-      const label = { ...DEFAULT_BIN_PARAMS.label, enabled: true, width: {} };
-      const wrong = { ...makeSavedDesign('wrong'), params: { ...DEFAULT_BIN_PARAMS, label } };
-      vi.mocked(DesignerStorage.loadDesign).mockResolvedValue(ok(wrong as never));
-      window.history.replaceState(null, '', '/designer?id=wrong');
-
-      renderHook(() => useDesignerUrlSync());
-
-      await waitFor(() => expect(window.location.search).toBe(''));
-      expect(useDesignerStore.getState().currentDesignId).toBeNull();
-      expect(useToastStore.getState().toasts.at(-1)?.message).toBe('Invalid design file');
-      expect(useDesignerStore.getState().params).toEqual(DEFAULT_BIN_PARAMS);
     });
 
     it('loads new design on popstate with different ID', async () => {

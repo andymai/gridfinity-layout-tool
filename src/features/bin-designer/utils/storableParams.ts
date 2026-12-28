@@ -1,8 +1,7 @@
 import designSchema from '../../../../public/schema/bin-design.schema.json';
 import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
 import { migrateParams } from '../constants/paramMigration';
-import type { BinParams, SavedDesign } from '../types';
-import { isBinDesign } from './designKind';
+import type { BinParams } from '../types';
 import * as units from '@/shared/utils/drawerOutline';
 import { isRecord } from '@/shared/utils/isRecord';
 
@@ -78,7 +77,7 @@ const DEFS: Readonly<Record<string, Json>> = Object.fromEntries(
   ])
 );
 
-/** A label that is off keeps a size over its limit, and the app refuses that size when the label is on. */
+/** The app checks these sizes of a label only while the label is on. */
 const LABEL_SIZE: Json = {
   properties: {
     width: LabelTabConfig.properties.width,
@@ -197,10 +196,6 @@ export function wrongSettings(params: BinParams): string[] {
 }
 
 export const isStorable = (params: BinParams): boolean => wrongSettings(params).length === 0;
-
-/** Whether the designer can show a stored design. The settings of a design that is not a bin have their own check. */
-export const canOpenDesign = (design: SavedDesign): boolean =>
-  !isBinDesign(design) || isStorable(design.params);
 
 /** A design from outside as the app stores it, or null when a part of it does not fit. */
 export function toStorable(raw: unknown): { readonly params: BinParams } | null {

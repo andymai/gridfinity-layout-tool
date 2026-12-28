@@ -270,7 +270,10 @@ describe('parseDesignJSON', () => {
     it.each([
       ['a null cutout', { cutouts: [null] }],
       ['a number color', { featureColors: { body: 7 } }],
-      ['a label width that is not a number', { label: { enabled: true, width: {} } }],
+      [
+        'an unknown name for the label edges',
+        { label: { ...DEFAULT_BIN_PARAMS.label, edges: 'x' } },
+      ],
     ])('returns the missing params error for %s', (_label, broken) => {
       const data = {
         type: 'gridfinity-bin-design',
