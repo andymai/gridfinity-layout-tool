@@ -8,7 +8,14 @@
  * which resolves correctly in all environments.
  */
 
-import { registerKernel, BrepkitAdapter, loadFont, initFromManifold, getKernel } from 'brepjs';
+import {
+  registerKernel,
+  BrepkitAdapter,
+  OcctWasmAdapter,
+  loadFont,
+  initFromManifold,
+  getKernel,
+} from 'brepjs';
 
 import { DRAFT_MIN_CIRCULAR_ANGLE_DEG } from '@/shared/constants/tessellation';
 import { getManifoldModule } from './manifoldRuntime';
@@ -347,8 +354,7 @@ export async function loadOcctWasm(onDownloadProgress?: () => void): Promise<Was
 
   // Dynamic imports keep occt-wasm out of the main worker chunk; Vite emits a
   // separate chunk + WASM asset, fetched when geometry generation first runs.
-  const [{ OcctWasmAdapter }, { OcctKernel }, occtWasmUrlMod] = await Promise.all([
-    import('brepjs'),
+  const [{ OcctKernel }, occtWasmUrlMod] = await Promise.all([
     import('occt-wasm'),
     import('occt-wasm/dist/occt-wasm.wasm?url'),
   ]);

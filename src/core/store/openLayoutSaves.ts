@@ -125,7 +125,7 @@ export function noteReloadedCopy(id: string, layout: Layout): void {
  * save it read, or a copy that sync pulled after it, which `savedLaterCopy`
  * weighs against the read by sync's rule. A folder change shows its own time
  * until its write ends, so a read before that end gets the time that the store
- * kept after it.
+ * kept after it. A read during a save of this tab gets the time of that save.
  */
 export function baseOf(read: OpenLayoutRead): number | null {
   if (read.id === null) return read.base;
@@ -133,6 +133,16 @@ export function baseOf(read: OpenLayoutRead): number | null {
   if (pull && read.readAt <= pull.afterRead) return pull.modifiedAt;
   const kept = read.base === null ? undefined : keptEntryTimes.get(read.id)?.get(read.base);
   return kept && read.readAt <= kept.afterRead ? kept.kept : read.base;
+}
+
+/**
+ * Whether sync pulled a copy of the layout into storage after `read`. A save of
+ * `read` would then replace the work of another device.
+ */
+export function pulledSince(read: OpenLayoutRead): boolean {
+  if (read.id === null) return false;
+  const pull = newestPull.get(read.id);
+  return pull !== undefined && Number.isFinite(pull.modifiedAt) && read.readAt <= pull.afterRead;
 }
 
 export function noteEntryTimeKept(id: string, shown: number, kept: number): void {

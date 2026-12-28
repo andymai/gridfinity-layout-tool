@@ -40,6 +40,16 @@ function toSnapshot(compressed: CompressedSnapshot): Snapshot {
   };
 }
 
+const newestIds = new Map<string, { timestamp: number; count: number }>();
+
+/** Two copies of one layout can go into the history in one millisecond. */
+function snapshotId(layoutId: string, timestamp: number): string {
+  const newest = newestIds.get(layoutId);
+  const count = newest?.timestamp === timestamp ? newest.count + 1 : 0;
+  newestIds.set(layoutId, { timestamp, count });
+  return count === 0 ? `${layoutId}-${timestamp}` : `${layoutId}-${timestamp}-${count}`;
+}
+
 /**
  * Create a snapshot of the current layout state.
  *
@@ -53,7 +63,7 @@ export async function createSnapshot(
   label?: string
 ): Promise<Snapshot> {
   const timestamp = Date.now();
-  const id = `${layoutId}-${timestamp}`;
+  const id = snapshotId(layoutId, timestamp);
   const preview = computePreview(layout);
   const compressedLayout = compressLayout(layout);
 

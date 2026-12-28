@@ -106,3 +106,4 @@ behaviour and `InlineEditText` for the styled preset over it, both from
 5. **useAutoSave debounce** — 1000ms debounce + 2000ms idle callback; saves skip if no changes detected
 6. **MutationsContext fallback** — `useMutations()` returns store mutations directly when no provider is present (safe default)
 7. **SpaceMouse needs `makeDefault`** — `<SpaceMouseController />` reads `useThree(s => s.controls)`, so a `<Canvas>` whose `OrbitControls` omits `makeDefault` silently no-ops; pass `modal` inside a `Dialog.Root` (see the three-preview skill)
+8. **SpaceMouse device code loads on demand**: `useSpaceMouseDevice` imports `spacemouse/deviceManager` only while the option is on, so import it statically from no other module

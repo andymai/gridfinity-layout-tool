@@ -30,9 +30,8 @@ import { isRealLayoutId } from '@/core/constants';
 import { err, isOk, OK, storageNotFound, storageUnavailable } from '@/core/result';
 import type { Result, StorageError, Unit } from '@/core/result';
 import type { Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
+import { generateUUID } from '@/shared/utils/uuid';
 import { getStaticTranslation } from '@/i18n';
-
-const KEPT_ASIDE_FAILED_TOAST_KEY = 'layout-kept-aside-failed';
 
 /**
  * What a catch-up did about the stored library:
@@ -229,21 +228,46 @@ export function resolveLayoutConflict(
   });
 }
 
+// A layout that closes during a save or a conflict can bring one copy here twice.
+const copiesInHistory = new WeakMap<Layout, Promise<Result<Unit, StorageError>>>();
+// By copy and not by layout: two copies of one layout can wait at once.
+const failureToastKeys = new WeakMap<Layout, string>();
+
+function dismissFailureToast(layout: Layout): void {
+  const key = failureToastKeys.get(layout);
+  if (key === undefined) return;
+  const { toasts, removeToast } = useToastStore.getState();
+  for (const toast of toasts) if (toast.key === key) removeToast(toast.id);
+}
+
+/** Keeps a copy of layout `id` that no save can write any more in a snapshot. */
+export async function keepInHistory(
+  id: LayoutId,
+  layout: Layout
+): Promise<Result<Unit, StorageError>> {
+  if (storedCopyOf(id) !== layout) {
+    const earlier = copiesInHistory.get(layout);
+    if (!earlier || !isOk(await earlier)) {
+      const keeping = keepAside(id, layout, getStaticTranslation('layoutConflict.snapshotLabel'));
+      copiesInHistory.set(layout, keeping);
+      const kept = await keeping;
+      if (!isOk(kept)) return kept;
+    }
+  }
+  dismissFailureToast(layout);
+  return OK;
+}
+
 /**
  * Keeps a copy of a layout that is no longer open in a snapshot, when another
  * tab saved the layout before this copy could be. When the snapshot fails, an
  * error toast holds the copy and offers to try again.
  */
-export async function keepClosedCopyAside(id: string, layout: Layout): Promise<void> {
-  if (storedCopyOf(id) === layout) return;
-  const key = `${KEPT_ASIDE_FAILED_TOAST_KEY}:${id}`;
-  const kept = await keepAside(id, layout, getStaticTranslation('layoutConflict.snapshotLabel'));
-  const { toasts, addToast, removeToast } = useToastStore.getState();
-  if (isOk(kept)) {
-    for (const toast of toasts) if (toast.key === key) removeToast(toast.id);
-    return;
-  }
-  addToast({
+export async function keepClosedCopyAside(id: LayoutId, layout: Layout): Promise<void> {
+  if (isOk(await keepInHistory(id, layout))) return;
+  const key = failureToastKeys.get(layout) ?? `layout-kept-aside-failed:${generateUUID()}`;
+  failureToastKeys.set(layout, key);
+  useToastStore.getState().addToast({
     message: getStaticTranslation('layoutConflict.keptAsideFailed', { name: layout.name }),
     type: 'error',
     duration: 0,

@@ -1,4 +1,5 @@
 import type * as SpaceMouseWebHid from 'spacemouse-webhid';
+import { runGlobalCommand } from './commands';
 import { probeDriver, startNavlib, stopNavlib } from './navlib/navlibClient';
 import { useSpaceMouseStore } from './settingsStore';
 import { spaceMouseBus } from './spaceMouseBus';
@@ -25,7 +26,7 @@ function setTransport(transport: SpaceMouseTransport | null): void {
   useSpaceMouseStore.getState().setTransport(transport);
 }
 
-export function isWebHidSupported(): boolean {
+function isWebHidSupported(): boolean {
   return typeof navigator !== 'undefined' && 'hid' in navigator;
 }
 
@@ -175,12 +176,7 @@ export function startSpaceMouse(): void {
   if (started) return;
   started = true;
   const gen = ++generation;
-  // Load the undo/redo handler lazily so importing this module (e.g. for the
-  // Settings pairing button) doesn't drag in the command/history store graph. Needed
-  // by both transports.
-  void import('./commands').then((m) => {
-    if (started) spaceMouseBus.setGlobalHandler(m.runGlobalCommand);
-  });
+  spaceMouseBus.setGlobalHandler(runGlobalCommand);
   void selectTransport(gen);
 }
 
