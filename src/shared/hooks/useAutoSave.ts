@@ -161,6 +161,7 @@ function createLayoutSaver(
   let running: Promise<void> | null = null;
   let queued: SaveTrigger | null = null;
   let lastSaved: SavedLayout | null = null;
+  let failedRead: OpenLayoutRead | null = null;
   // An edit restarts the debounce in an effect, so a flush can come before that.
   let lastSeen: Layout | null = null;
   let failureCount = 0;
@@ -202,7 +203,9 @@ function createLayoutSaver(
   }
 
   async function attempt(trigger: SaveTrigger): Promise<void> {
-    const read = readOpenLayout();
+    const open = readOpenLayout();
+    const closed = failedRead !== null && failedRead.id !== open.id ? failedRead : null;
+    const read = closed ?? open;
     const savingLayoutId = read.id;
     if (!isRealLayoutId(savingLayoutId)) return;
 
@@ -211,10 +214,19 @@ function createLayoutSaver(
     const result = await writeLayout(savingLayoutId, read);
     if (isDisposed()) return;
 
-    if (isErr(result) && isConflict(result.error, savingLayoutId)) {
-      handleConflict();
-    } else if (isErr(result)) {
+    if (isErr(result) && !isConflict(result.error, savingLayoutId)) {
+      const now = readOpenLayout();
+      failedRead = now.id === savingLayoutId ? now : read;
       handleFailure(result.error, trigger);
+      return;
+    }
+    failedRead = null;
+
+    if (isErr(result)) {
+      handleConflict();
+    } else if (closed) {
+      handleNothingToSave();
+      await attempt(trigger);
     } else if (result.value === null) {
       handleNothingToSave();
     } else if (useLayoutStore.getState().activeLayoutId === savingLayoutId) {
