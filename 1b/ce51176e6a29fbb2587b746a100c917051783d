@@ -1,0 +1,23 @@
+scripts/doc-budget.json
+  s_26195a82ea0c2a::t_d4b1df9afd8139 31
+CLAUDE.md
+  s_26195a82ea0c2a::t_d4b1df9afd8139 11-12,14,21-23
+  s_26195a82ea0c2a::t_4fe3b1d9681cb2 13,18-19
+  s_26195a82ea0c2a::t_401b310696a189 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1bce51176e6a29fbb2587b746a100c917051783d",
+  "prompts": {},
+  "sessions": {
+    "s_26195a82ea0c2a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51d2c24e-9da6-49a6-91bb-1b985376068c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
