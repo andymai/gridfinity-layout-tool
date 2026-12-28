@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
 import { openDB } from 'idb';
 import { failNextTransaction, installIndexedDbFaults } from '@/test/indexedDbFaults';
 import {
@@ -412,6 +412,15 @@ describe('discard / clearAll', () => {
     await discardDeletesOfNoAccount();
     expect((await getAll()).map(({ key }) => key)).toEqual(['layouts:a']);
   });
+
+  it('discardDeletesOfNoAccount needs no write when it has nothing to drop', async () => {
+    await enqueue({ kind: 'layouts', id: 'b', modifiedAt: 1000, op: 'put' });
+    const transaction = vi.spyOn(IDBDatabase.prototype, 'transaction');
+    onTestFinished(() => transaction.mockRestore());
+    await discardDeletesOfNoAccount();
+    expect(transaction.mock.calls.map(([, mode]) => mode)).not.toContain('readwrite');
+  });
+
   it('clearAllButDeletesOfAccounts keeps only the deletes that name an account', async () => {
     await enqueue({ kind: 'layouts', id: 'old', modifiedAt: 1000, op: 'delete' });
     localStorage.setItem(LAST_USER, 'ann');

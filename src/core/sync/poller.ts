@@ -13,6 +13,7 @@ import {
   servedGatedKinds,
 } from './servedKinds';
 import { enqueueUnlessNewer, getAll as outboxGetAll } from './outbox';
+import { dropOutdatedDeletes } from './outdatedDeletes';
 import { refreshPendingCount } from './pendingCount';
 import {
   MAX_FAILURES_IN_A_ROW,
@@ -454,6 +455,9 @@ async function queueUnsynced(
   generation: number
 ): Promise<void> {
   if (!pullState.unqueued.has(kind)) return;
+  await dropOutdatedDeletes({ [kind]: remote }, async (write) => {
+    if (generation === pullState.generation) await trackWrite(write());
+  });
   const accountHasOthers = Object.values(remote).some((entry) => entry.deletedAt === undefined);
   let hasQueued = false;
   const listedAt = Date.now();

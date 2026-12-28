@@ -48,6 +48,10 @@ export interface OutboxEntry {
   nextAttemptAt: number;
   /** When the entry was first added (for telemetry / debugging). */
   enqueuedAt: number;
+  /**
+   * The only account that a delete may go to. A save has none, and neither has a
+   * delete from an older version: those go to whoever is signed in.
+   */
   userId?: string;
 }
 
@@ -162,8 +166,8 @@ function isOfAccount(entry: OutboxEntry, userId: string | null): boolean {
 }
 
 /**
- * Read every outbox entry. Used by the engine's drainer and by the
- * pending-count selector for the status indicator.
+ * Read each entry that may go to the account of this device. A delete of another
+ * account stays stored and does not show here.
  */
 export async function getAll(): Promise<OutboxEntry[]> {
   const db = await outboxDb.get();
