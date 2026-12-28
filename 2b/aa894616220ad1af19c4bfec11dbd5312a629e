@@ -1,33 +1,33 @@
 apps/docs/cutouts/basics.md
-  s_0cdb0d9d5c1db8::t_f17536136b15f5 69-70
+  s_0cdb0d9d5c1db8::t_c809f70fb8f9da 69-70
 apps/docs/reference/shortcuts.md
-  s_16e4c3aefa66e5::t_ae02249eee8928 187
+  s_16e4c3aefa66e5::t_d0f055942e064d 187
 src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.test.ts
-  s_be889b4b0a110f::t_aa699846fc6ab0 8,30
+  s_be889b4b0a110f::t_77c390d930d1ac 8,30
 src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
-  s_be889b4b0a110f::t_1b7542d2b93e3a 9,16,24-25,111-112,139,144,157
+  s_be889b4b0a110f::t_2efd9d3dd32ae4 9,16,24-25,111-112,139,144,157
 src/features/bin-designer/components/panel/CutoutsSection/equalGaps.test.ts
-  s_be889b4b0a110f::t_1138d94b2dcbc3 1-116
+  s_be889b4b0a110f::t_467ce829e6b8b7 1-116
 src/features/bin-designer/components/panel/CutoutsSection/equalGaps.ts
-  s_be889b4b0a110f::t_ed970814a5bc48 1-165
+  s_be889b4b0a110f::t_5a56441fddee10 1-165
 src/features/bin-designer/components/panel/CutoutsSection/geometry.ts
-  s_37d1e98be2413d::t_37eb1bda102bde 59,61
+  s_37d1e98be2413d::t_9066d3e1d5a308 59,61
 src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.test.ts
-  s_be889b4b0a110f::t_105cf8a0242b75 4,79-84,217,252,575-620
+  s_be889b4b0a110f::t_8d5d493e7150d5 4,79-84,217,252,575-620
 src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.ts
-  s_be889b4b0a110f::t_adfe128e2c016b 19-20,22,42-45,90-93,96-107,156-159
+  s_be889b4b0a110f::t_f0572283732acb 19-20,22,42-45,90-93,96-107,156-159
 src/features/bin-designer/components/panel/CutoutsSection/renderer/SmartGuides3D.test.tsx
-  s_be889b4b0a110f::t_d48b0c073e95f4 1-4,6-20,23-46
+  s_be889b4b0a110f::t_5f687f4f877416 1-4,6-20,23-46
 src/features/bin-designer/components/panel/CutoutsSection/renderer/SmartGuides3D.tsx
-  s_0cdb0d9d5c1db8::t_820571e7439564 6-7,12,14-15,29,39-55
+  s_0cdb0d9d5c1db8::t_dd9fbb65d519b1 6-7,12,14-15,29,39-55
 src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.test.ts
-  s_be889b4b0a110f::t_c586f94e6ddea4 5,9,60-74,85-107
+  s_be889b4b0a110f::t_69046929e372f6 5,9,60-74,85-107
 src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.ts
-  s_0cdb0d9d5c1db8::t_e8fce15b905a71 2,9-11,15-17,19,35,50,77-94,97-100,108-111,132,134-147,154-176
+  s_0cdb0d9d5c1db8::t_020d350fe47aa8 2,9-11,15-17,19,35,50,77-94,97-100,108-111,132,134-147,154-176
 src/features/whats-new/entries.ts
-  s_19c1e8547e0d4e::t_74222085a4b132 16-25
+  s_19c1e8547e0d4e::t_cbdeb7e412a326 16-25
 src/features/whats-new/latest.ts
-  s_19c1e8547e0d4e::t_fdc238edc17b59 17
+  s_19c1e8547e0d4e::t_2518008037d42b 17
 ---
 {
   "schema_version": "authorship/3.0.0",
