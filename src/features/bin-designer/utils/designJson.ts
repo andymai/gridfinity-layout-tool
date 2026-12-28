@@ -10,17 +10,12 @@ import type { TFunction } from '@/i18n';
 import { err, isErr, OK, storageNotSaved } from '@/core/result';
 import type { Result, StorageMeshMissingError, StorageNotSavedError } from '@/core/result';
 import { migrateParams } from '../constants/paramMigration';
-import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
-import { withoutWrongTypes } from '@/features/bin-designer/constants/paramMigrationHelpers';
-import { isStoredAsIs } from '@/features/bin-designer/constants/paramMigrationKeys';
 import { validateImportedBinParams } from './importedParams';
 import { withoutLowProfileBase } from '@/shared/generation/lowProfileBase';
 import { inlineParamsMeshes } from '@/shared/generation/meshRefs';
 import { sanitizeFileName } from './fileNaming';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
-
-const STORED_AS_IS_NUMBERS = { gridUnitMmY: 0, nozzleSizeMm: 0 };
 
 /**
  * Design JSON export schema.
@@ -187,14 +182,7 @@ export function parseDesignJSON(json: string, t: TFunction): ParseDesignResult {
 
   let migratedParams: BinParams;
   try {
-    migratedParams = migrateParams(
-      withoutWrongTypes(
-        data.params as Partial<BinParams>,
-        DEFAULT_BIN_PARAMS,
-        STORED_AS_IS_NUMBERS,
-        isStoredAsIs
-      )
-    );
+    migratedParams = migrateParams(data.params as Partial<BinParams>, true);
   } catch {
     return { design: null, errors: [t('binDesigner.designJson.error.missingParams')] };
   }

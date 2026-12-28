@@ -202,6 +202,8 @@ function withTaperFallbacks(input: MigrateParamsInput): MigrateParamsInput {
 const HANDLE_SIDE_NUMBERS = { width: 0, height: 0, cornerRadius: 0 };
 
 const NUMBER_SETTINGS_WITHOUT_DEFAULT = {
+  gridUnitMmY: 0,
+  nozzleSizeMm: 0,
   base: { rimFilletRadius: 0 },
   compartments: { dividerHeight: 'auto' },
   scoop: { run: 0 },
@@ -225,12 +227,12 @@ const isMigrated = (key: string): boolean => !isStoredAsIs(key);
  * @param params - Partial bin parameters to migrate; any fields not provided will be filled from `DEFAULT_BIN_PARAMS`.
  * @returns A complete `BinParams` object with unspecified fields taken from `DEFAULT_BIN_PARAMS`.
  */
-export function migrateParams(input: MigrateParamsInput): BinParams {
+export function migrateParams(input: MigrateParamsInput, imported = false): BinParams {
   const params = withoutWrongTypes(
     withTaperFallbacks(input),
     DEFAULTS_BY_SETTING,
     NUMBER_SETTINGS_WITHOUT_DEFAULT,
-    isMigrated
+    imported ? undefined : isMigrated
   );
   // Migrate old boolean scoop format to ScoopConfig
   let scoopConfig = DEFAULT_BIN_PARAMS.scoop;
