@@ -182,7 +182,8 @@ const hasNothingToSave = (library: LayoutLibrary): boolean => {
 /**
  * `leaveWithinWrite` for a switch that nothing but a failed save may stop. The
  * edits of an open conflict stay out of the save, because `useCrossTabSync` keeps
- * them in a snapshot. So does a layout that another tab deleted.
+ * them in a snapshot. A layout that another tab deleted is not saved either, and
+ * nothing keeps an edit of it.
  */
 export async function leaveAfterCatchUp(
   library: LayoutLibrary,

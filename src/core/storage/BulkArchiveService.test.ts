@@ -24,7 +24,11 @@ import {
   resetDesignStorePort,
   type DesignStorePort,
 } from '@/core/storage/designStorePort';
-import { listNoDesignSummaries, prepareBinParamsAsIs } from '@/test/mocks/designStorePort';
+import {
+  listNoDesignSummaries,
+  portWithLateCheck,
+  prepareBinParamsAsIs,
+} from '@/test/mocks/designStorePort';
 
 // === Mocks ===
 
@@ -349,6 +353,25 @@ describe('importArchive', () => {
     expect(result.skipped).toBe(1);
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0]).toContain('Invalid');
+  });
+
+  it('stores no layout when its designs cannot be checked, and stores it on the next try', async () => {
+    registerDesignStorePort(portWithLateCheck());
+    const library = makeLibrary([]);
+    const updated = makeLibrary([makeEntry('new-id', 'Pens')]);
+    mockImportLayoutJSON.mockReturnValue({ layout: makeLayout('Pens'), errors: [] });
+    mockCreateLayoutEntry.mockResolvedValue(ok({ library: updated, layoutId: 'new-id' }));
+    const linkedDesigns = [{ id: designId('d1'), name: 'Tray', params: {} as never }];
+    const archive = {
+      _archive: { version: '1.0' as const, exportedFrom: 'x', exportedAt: 'now', layoutCount: 1 },
+      layouts: [{ name: 'Pens', layout: makeLayout('Pens'), linkedDesigns }],
+    };
+
+    const first = await importArchive(archive, library);
+    expect(first).toMatchObject({ result: { imported: 0, skipped: 1 }, library });
+    expect(mockCreateLayoutEntry).not.toHaveBeenCalled();
+    expect((await importArchive(archive, library)).result.imported).toBe(1);
+    resetDesignStorePort();
   });
 
   it('passes serialized layout JSON to importLayoutJSON for ID regeneration', async () => {

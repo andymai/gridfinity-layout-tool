@@ -3,7 +3,11 @@ import { encodeLayoutLink } from '@/shared/plan/layoutLink';
 import { createTestBin, createTestLayout, expectOk } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { designId } from '@/core/types';
-import { listNoDesignSummaries, prepareBinParamsAsIs } from '@/test/mocks/designStorePort';
+import {
+  listNoDesignSummaries,
+  portWithLateCheck,
+  prepareBinParamsAsIs,
+} from '@/test/mocks/designStorePort';
 import { registerDesignStorePort, resetDesignStorePort } from './designStorePort';
 import type { DesignStorePort } from './designStorePort';
 import { importLayoutLink } from './layoutLinkImport';
@@ -58,6 +62,17 @@ describe('importLayoutLink', () => {
       encodeLayoutLink({ ...layout, linkedDesigns: [{ id: 'pens', name: 'Pen tray', params: {} }] })
     );
     expect((await importLayoutLink(encoded)).layout?.name).toBe('Bit drawer');
+  });
+
+  it('stores nothing when the designs cannot be checked, and opens on the next try', async () => {
+    const late = portWithLateCheck();
+    registerDesignStorePort(late);
+    const linkedDesigns = [{ id: 'pens', name: 'Pen tray', params: DEFAULT_BIN_PARAMS }];
+    const encoded = expectOk(encodeLayoutLink({ ...layout, linkedDesigns }));
+    expect(await importLayoutLink(encoded)).toMatchObject({ layout: null, problem: 'not-loaded' });
+    expect(late.saveDesign).not.toHaveBeenCalled();
+    expect((await importLayoutLink(encoded)).layout?.name).toBe('Bit drawer');
+    expect(late.saveDesign).toHaveBeenCalledTimes(1);
   });
 
   it('imports the layout file of the link, with fresh ids', async () => {
