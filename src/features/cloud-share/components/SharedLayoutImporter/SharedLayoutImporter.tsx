@@ -213,9 +213,9 @@ export function SharedLayoutImporter() {
     ): Promise<void> => {
       const show = opener(imported, source);
       if (show === null) return;
-      if (isErr(await leaveOpenLayout(show))) {
-        dropLinkFromURL();
-        addToast(t('toast.layoutSaveFailed'), 'error');
+      const left = await leaveOpenLayout(show);
+      if (isErr(left)) {
+        addToast(t('toast.sharedLayoutFailed', { error: getUserMessage(left.error) }), 'error');
       }
     };
 
