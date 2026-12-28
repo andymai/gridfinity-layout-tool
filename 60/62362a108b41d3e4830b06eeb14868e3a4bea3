@@ -1,0 +1,58 @@
+src/shared/generation/meshCacheRevisions.ts
+  s_112b83d7111f98::t_b00da880c20379 15
+src/features/generation/README.md
+  s_112b83d7111f98::t_3bef28d3c3882f 79
+src/features/generation/worker/generators/binGenerator.floorPatternLarge.test.ts
+  s_112b83d7111f98::t_99c27b99c3fd6b 1-13,16,19-28
+  s_112b83d7111f98::t_ca897ed2fe1d9a 14-15,17-18
+src/features/generation/worker/generators/pipeline/carveByCell.ts
+  s_112b83d7111f98::t_b00da880c20379 16,32-33,35-40,42-45,69-71,84,94-96,110-111,113,121,123-124
+  s_112b83d7111f98::t_8e5d3e376eac7a 122
+  s_112b83d7111f98::t_12a46d1dd9ca0e 125
+src/features/generation/worker/generators/pipeline/runner.test.ts
+  s_112b83d7111f98::t_b00da880c20379 20
+src/features/generation/worker/generators/__kernel-tests__/holeProbes.ts
+  s_112b83d7111f98::t_32de436a45d793 136-159
+src/features/generation/worker/generators/binGenerator.floorPatternSpeed.test.ts
+  s_112b83d7111f98::t_99c27b99c3fd6b 65-68,72-73
+  s_112b83d7111f98::t_ca897ed2fe1d9a 49
+  s_112b83d7111f98::t_32de436a45d793 2,4-6,8,13-14,43,52-62,64,69-71,74-76
+src/features/generation/worker/generators/pipeline/context.ts
+  s_112b83d7111f98::t_b00da880c20379 560
+vitest.config.ts
+  s_112b83d7111f98::t_99c27b99c3fd6b 62
+src/features/generation/worker/generators/pipeline/stages/tessellateStage.ts
+  s_112b83d7111f98::t_b00da880c20379 37,236,275-277,279
+  s_112b83d7111f98::t_8e5d3e376eac7a 239,278
+src/features/generation/worker/generators/pipeline/types.ts
+  s_112b83d7111f98::t_b00da880c20379 12,29-30,317-318
+src/features/generation/worker/generators/pipeline/stages/booleanStage.ts
+  s_112b83d7111f98::t_b00da880c20379 16,18,31,56-75,80-84,86-94,102,117,120-123,181-185,193,204-213,237-254,256,274
+  s_112b83d7111f98::t_8e5d3e376eac7a 270
+src/features/generation/worker/generators/pipeline/floorPlugs.ts
+  s_112b83d7111f98::t_8e5d3e376eac7a 126-127,132,141-148
+  s_112b83d7111f98::t_03f79882daf1b6 131
+  s_112b83d7111f98::t_ef2e0f8c258e81 1-125,128-130,133-140,149-152
+src/features/generation/worker/generators/shapeCache.ts
+  s_112b83d7111f98::t_8e5d3e376eac7a 304,307,310-311
+  s_112b83d7111f98::t_76abc0e37b2e60 67-72,83,170
+  s_112b83d7111f98::t_b00da880c20379 20
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.floorPatterns.test.ts.snap
+  s_112b83d7111f98::t_257b0e25e19aed 3,5,7,13,15,17,19,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6062362a108b41d3e4830b06eeb14868e3a4bea3",
+  "prompts": {},
+  "sessions": {
+    "s_112b83d7111f98": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6ce819e1-83f1-4cdc-9e92-96f8744b4ead",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
