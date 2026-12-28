@@ -23,6 +23,7 @@ export {
   duplicateLayoutEntry,
   switchActiveLayout,
   saveLibraryOverStored,
+  changeStoredLibrary,
   savePulledLayout,
   renameLayoutEntry,
   computePreview,
