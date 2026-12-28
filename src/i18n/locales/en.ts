@@ -7144,7 +7144,6 @@ const en: Record<string, string> = {
   'drawerDims.suggestionHalfNote': 'Turns on half-grid mode.',
   'drawerDims.suggestionUse': 'Fit grid',
   'drawerDims.suggestionDismiss': 'Dismiss suggestion',
-  // Drawer size card on an empty planner
   'drawerSizePrompt.title': 'How big is your drawer?',
   'drawerSizePrompt.help': 'Measure the inside. The grid will fit it.',
   'drawerSizePrompt.set': 'Set size',

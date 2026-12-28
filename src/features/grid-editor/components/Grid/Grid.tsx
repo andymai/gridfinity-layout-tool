@@ -527,10 +527,8 @@ export function Grid({
                                     style={{ filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.25))' }}
                                   >
                                     {isMobile ? (
-                                      /* Touch circle for mobile */
                                       <div className="w-6 h-6 rounded-full bg-white/90 border-2 border-gray-700" />
                                     ) : (
-                                      /* Mouse cursor for desktop */
                                       <svg width="20" height="24" viewBox="0 0 18 22" fill="none">
                                         <path
                                           d="M2 1 L2 17 L6.2 13 L9.5 20 L12.2 18.8 L9 12.5 L14 12.5 Z"

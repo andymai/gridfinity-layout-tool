@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { useSettingsStore } from '@/core/store/settings';
 import { resetAllStores } from '@/test/testUtils';
-import { DrawerSizeCard } from './DrawerSizeCard';
+import { DrawerSizeCard } from '@/features/grid-editor/components/Grid/DrawerSizeCard';
 
 function type(label: RegExp, value: string): void {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });

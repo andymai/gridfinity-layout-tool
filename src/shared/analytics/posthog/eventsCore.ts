@@ -193,7 +193,7 @@ export function trackDrawerSizePrompt(action: DrawerSizePromptAction): void {
     saveAnalyticsData(data);
     trackEvent('drawer_size_prompt', { action });
   } catch {
-    // Analytics should never break the app
+    return;
   }
 }
 
