@@ -1,0 +1,30 @@
+src/shared/utils/layoutOptionalFields.ts
+  s_1c7c1647a75cf4::t_4099328bc5dfa8 1,3-54,69-70,75-78
+  s_1c7c1647a75cf4::t_e19485999dc646 2,55-68,71-74
+src/shared/utils/validationImport.ts
+  s_1c7c1647a75cf4::t_4099328bc5dfa8 22,126
+src/shared/utils/layoutMigration.ts
+  s_1c7c1647a75cf4::t_4099328bc5dfa8 27-28
+  s_1c7c1647a75cf4::t_41af4d373de328 4,29,32
+src/shared/utils/layoutOptionalFields.test.ts
+  s_1c7c1647a75cf4::t_509196d746f2c1 1-7,9-10,13-19,21-23,26-97
+  s_1c7c1647a75cf4::t_23c1e465cf6539 8,11-12,20,24-25
+src/shared/utils/validationSalvage.ts
+  s_1c7c1647a75cf4::t_4099328bc5dfa8 19,150-151,246
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5ce4d84074f9f252ffad4fff6516435926720cb6",
+  "prompts": {},
+  "sessions": {
+    "s_1c7c1647a75cf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b1ab6cdd-a952-488c-b86d-345998c9b4de",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
