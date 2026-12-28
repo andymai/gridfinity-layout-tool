@@ -148,6 +148,24 @@ describe('a request with a whole wall taper', () => {
   it('takes zeros that straighten a wall with a taper', () => {
     expect(taperOf(made([at('left', 0)], made(chamfer)))).toBeNull();
     expect(taperOf(made([at('angleDeg', flat)], made(draft)))).toBeNull();
+    const none = { profile: 'chamfer', bandHeight: 0, ...flat };
+    const upright = { profile: 'draft', bandHeight: 0, ...flat, angleDeg: flat };
+    for (const [taper, open] of [
+      [none, chamfer],
+      [upright, draft],
+    ] as const) {
+      const inOverhang = { path: 'overhang', value: { ...flat, left: 6, taper } };
+      expect(taperOf(made([whole(taper)], made(open)))).toBeNull();
+      expect(taperOf(made([inOverhang], made(open)))).toBeNull();
+    }
+  });
+
+  it('refuses a whole draft with no angles on a chamfer, whose mm sides are 0', () => {
+    const { reason } = refusal(
+      [whole({ profile: 'draft', bandHeight: 0, ...flat })],
+      made(chamfer)
+    );
+    expect(reason).toContain('overhang.taper.angleDeg');
   });
 
   it('leaves a taper that the request does not name', () => {

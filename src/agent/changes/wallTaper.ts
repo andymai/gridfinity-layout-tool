@@ -37,8 +37,17 @@ function leans(params: Settings): boolean {
   return taper.profile === 'draft' ? anySide(taper.angleDeg) : isChamfer(taper);
 }
 
-const isZero = ({ path, value }: Change): boolean =>
-  value === 0 || (path === ANGLES && SIDES.every((side) => valueAt(value, side) === 0));
+const allZero = (sides: unknown): boolean => SIDES.every((side) => valueAt(sides, side) === 0);
+
+function isZero(change: Change): boolean {
+  if (change.value === 0) return true;
+  if (change.path === ANGLES) return allZero(change.value);
+  const taper = valueFor(change, TAPER);
+  if (!isPlain(taper)) return false;
+  return taper.profile === 'draft'
+    ? allZero(taper.angleDeg)
+    : allZero(taper) && !anySide(taper.angleDeg);
+}
 
 function draftGaps(set: readonly Change[], taper: Settings): string[] {
   const gaps = taper.profile === 'draft' ? [] : [`${TAPER}.profile = "draft"`];
@@ -72,7 +81,8 @@ export function withWallTaper(
   if (turnsOff(set, params, `${TAPER}.enabled`) || turnsOff(set, params, 'overhang.enabled')) {
     return ok(params);
   }
-  if (inTaper.length > 0 && inTaper.every(isZero) && leans(before)) return ok(params);
+  const asked = inTaper.length > 0 ? inTaper : [change];
+  if (asked.every(isZero) && leans(before)) return ok(params);
   const profile = taper.profile ?? EMPTY_WALL_TAPER.profile;
   if (!WALL_TAPER_PROFILES.some((known) => known === profile)) return ok(params);
 
