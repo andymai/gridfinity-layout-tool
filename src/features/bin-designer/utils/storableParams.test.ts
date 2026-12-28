@@ -49,6 +49,7 @@ const FLAT_PATH = {
   path: [10, 25, 40].map((x) => ({ x, y: 20, handleIn: null, handleOut: null, symmetric: false })),
 };
 const gridOf = (cols: number) => ({ cols, rows: 1, cells: Array.from({ length: cols }, () => 0) });
+const withId = (id: number) => ({ cols: 2, rows: 1, thickness: 1.2, cells: [0, id] });
 
 const sent = (params: unknown): unknown => JSON.parse(JSON.stringify(params));
 
@@ -96,7 +97,10 @@ describe('a design with one changed setting', () => {
     ['a wall taper with no profile, band and sides', { overhang: { taper: { enabled: true } } }],
     ['a slot pitch near zero', { slotConfig: { x: { enabled: true, pitch: 1e-9 } } }],
     ['too few cells', { compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 12 } }],
-    ['a floor larger than the limit', { width: 50, depth: 50 }],
+    ['a side longer than the limit', { width: 51 }],
+    ['a height of zero', { height: 0 }],
+    ['a compartment id over the limit', { compartments: withId(10_000) }],
+    ['an id over the limit in a custom grid', { slotConfig: { customGrid: withId(10_000) } }],
     ['too many old dividers', { compartments: undefined, dividers: { x: 1e7, y: 0 } }],
     ['a custom grid that is too large', { slotConfig: { customGrid: gridOf(13) } }],
     ['a grid unit of zero', { gridUnitMm: 0 }],
@@ -127,14 +131,23 @@ describe('a design that the app made', () => {
   });
 
   const RIM = { left: 84, right: 84, front: 84, back: 84 };
+  const LABEL = DEFAULT_BIN_PARAMS.label;
+  const LOW_SOLID = {
+    height: 2,
+    base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+    cutoutConfig: { topOffset: 14 },
+    cutouts: [{ ...FLAT_PATH, cutDepth: 0, depthMode: 'through' }],
+  };
   it.each<[string, Partial<BinParams> | Json]>([
     ['a flat path', { cutouts: [FLAT_PATH] }],
     ['a flat path in the lid', { lid: { ...DEFAULT_BIN_PARAMS.lid, cutouts: [FLAT_PATH] } }],
     ['a flat raised shape', { raisedShapes: [FLAT_PATH] }],
-    ['a pocket with no depth', { cutouts: [{ ...FLAT_PATH, cutDepth: 0, depthMode: 'through' }] }],
+    ['a pocket to the floor of a low solid bin', LOW_SOLID],
     ['a rim that is an overhang and a flare', { overhang: RIM }],
-    ['a label tab in a low bin', { label: { ...DEFAULT_BIN_PARAMS.label, height: 2 } }],
-    ['a label tab in the tallest bin', { label: { ...DEFAULT_BIN_PARAMS.label, height: 2600 } }],
+    ['a label tab in a low bin', { height: 2, label: { ...LABEL, enabled: true, height: 8.55 } }],
+    ['the highest compartment id', { compartments: withId(9_999) }],
+    ['a bin of a large layout', { width: 40, depth: 40 }],
+    ['a label tab in the tallest bin', { label: { ...LABEL, height: 2600 } }],
     ['a short colour', { knifeRest: { enabled: true, style: 'companion', color: '#222' } }],
     ['the styles of older versions', { style: 'lite' }],
   ])('comes through also when the schema is stricter: %s', async (_name, change) => {

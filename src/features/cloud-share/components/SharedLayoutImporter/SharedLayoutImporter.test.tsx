@@ -8,6 +8,7 @@ import { getCloudShareIdFromURL, getSharedLayoutFromURL } from '@/core/storage';
 import { layoutId } from '@/core/types';
 import type { LayoutEntry } from '@/core/types';
 import type * as Storage from '@/core/storage';
+import type { DesignStorePort } from '@/core/storage/designStorePort';
 import { portWithLateCheck } from '@/test/mocks/designStorePort';
 
 // Mock storage functions
@@ -279,12 +280,14 @@ describe('SharedLayoutImporter opening a cloud share', () => {
     );
   });
 
-  it('opens nothing when the designs of the share cannot be checked', async () => {
+  /** Opens a share with one design, in fresh modules. */
+  const renderShareWithDesign = async (port: DesignStorePort) => {
     vi.resetModules();
     const storage = await import('@/core/storage');
     vi.mocked(storage.getCloudShareIdFromURL).mockReturnValue('abc123xyz789');
+    vi.mocked(storage.restoreSharedDesigns).mockClear();
     const { registerDesignStorePort } = await import('@/core/storage/designStorePort');
-    registerDesignStorePort(portWithLateCheck());
+    registerDesignStorePort(port);
     (await import('@/core/store/library')).useLibraryStore.setState({ isLoaded: true });
     (await import('@/core/store/sharedWithMe')).useSharedWithMeStore.setState({ isLoaded: true });
     const { ok } = await import('@/core/result');
@@ -297,12 +300,31 @@ describe('SharedLayoutImporter opening a cloud share', () => {
     );
     const { useToastStore } = await import('@/core/store/toast');
     const { SharedLayoutImporter: Importer } = await import('./SharedLayoutImporter');
+    return { storage, toasts: () => useToastStore.getState().toasts, ...render(<Importer />) };
+  };
 
-    render(<Importer />);
+  it('opens nothing when the designs of the share cannot be checked', async () => {
+    const { storage, toasts } = await renderShareWithDesign(portWithLateCheck());
 
-    await waitFor(() =>
-      expect(useToastStore.getState().toasts.at(-1)?.message).toContain('not-loaded')
-    );
+    await waitFor(() => expect(toasts().at(-1)?.message).toContain('not-loaded'));
     expect(storage.restoreSharedDesigns).not.toHaveBeenCalled();
+  });
+
+  it('stores nothing for a person who left while the check of a design loaded', async () => {
+    const check = Promise.withResolvers<unknown>();
+    const loadBinParamsCheck = vi.fn(() => check.promise);
+    const { storage, toasts, unmount } = await renderShareWithDesign({
+      ...portWithLateCheck(),
+      loadBinParamsCheck,
+    });
+
+    await waitFor(() => expect(loadBinParamsCheck).toHaveBeenCalled());
+    unmount();
+    check.resolve({});
+    await check.promise;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(storage.restoreSharedDesigns).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([]);
   });
 });

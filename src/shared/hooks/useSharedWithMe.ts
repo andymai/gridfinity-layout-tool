@@ -89,6 +89,7 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
       setError(null);
 
       const result = await fetchShare(entry.sourceShareId);
+      const canStore = isOk(result) && (await canStoreDesigns(result.value.linkedDesigns?.length));
 
       // Prevent state updates if component unmounted during async operation
       if (!mountedRef.current) return false;
@@ -110,7 +111,7 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
       }
 
       const { metadata, linkedDesigns, meshFiles } = result.value;
-      if (!(await canStoreDesigns(linkedDesigns?.length))) {
+      if (!canStore) {
         setStatus('error');
         addToast(t('layouts.openSharedFailed'), 'error');
         return false;

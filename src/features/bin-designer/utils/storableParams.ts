@@ -1,5 +1,5 @@
 import designSchema from '../../../../public/schema/bin-design.schema.json';
-import { DESIGNER_CONSTRAINTS, fitsFootprint } from '../constants/gridfinity';
+import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
 import { migrateParams } from '../constants/paramMigration';
 import type { BinParams } from '../types';
 import * as units from '@/shared/utils/drawerOutline';
@@ -17,6 +17,8 @@ const PITCH = range(units.GRID_PITCH_MM_MIN, units.GRID_PITCH_MM_MAX);
 const SIDE = range(C.MIN_DIMENSION, C.MAX_DIMENSION);
 const RIM = range(0, C.MAX_OVERHANG + C.MAX_TAPER);
 const CELLS = range(1, C.MAX_COMPARTMENT_GRID, 'integer');
+// The app numbers the compartments of a grid from 0, without a gap.
+const CELL_IDS: Json = { type: 'array', items: { type: 'integer', maximum: 9_999 } };
 const LONGEST_MM = C.MAX_DIMENSION * units.GRID_PITCH_MM_MAX;
 const ALONG_WALL = range(-LONGEST_MM, LONGEST_MM);
 const UP_WALL = range(0, C.MAX_HEIGHT * units.HEIGHT_UNIT_MM_MAX + C.MAX_EXTRA_WALL_HEIGHT);
@@ -41,7 +43,8 @@ const LIMITS: Readonly<Record<string, Json>> = {
   BinParams: {
     width: SIDE,
     depth: SIDE,
-    height: { type: 'number', minimum: 0, maximum: C.MAX_HEIGHT },
+    // More than 0: a bin of a layout can have a part of a unit.
+    height: range(Number.MIN_VALUE, C.MAX_HEIGHT),
     gridUnitMm: PITCH,
     gridUnitMmY: PITCH,
     heightUnitMm: range(units.HEIGHT_UNIT_MM_MIN, units.HEIGHT_UNIT_MM_MAX),
@@ -58,10 +61,11 @@ const LIMITS: Readonly<Record<string, Json>> = {
   WallTaperConfig: { bandHeight: UP_WALL },
   AccentBandConfig: { heightMm: UP_WALL },
   AxisSlotConfig: { pitch: range(C.MIN_SLOT_PITCH, C.MAX_SLOT_PITCH) },
-  CompartmentGrid: { cols: CELLS, rows: CELLS },
+  CompartmentGrid: { cols: CELLS, rows: CELLS, cells: CELL_IDS },
   CompartmentConfig: {
     cols: CELLS,
     rows: CELLS,
+    cells: CELL_IDS,
     dividerHeight: { anyOf: [UP_WALL, { const: 'auto' }] },
   },
 };
@@ -149,7 +153,6 @@ const isFullGrid = (grid: BinParams['slotConfig']['customGrid']): boolean =>
 export function isStorable(params: BinParams): boolean {
   return (
     matches(params, DEFS.BinParams) &&
-    fitsFootprint(params.width, params.depth) &&
     [params.compartments, params.cellMask, params.slotConfig.customGrid].every(isFullGrid)
   );
 }

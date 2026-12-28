@@ -236,6 +236,33 @@ describe('useSharedWithMe', () => {
       resetDesignStorePort();
     });
 
+    it('stores nothing for a person who left while the check of a design loaded', async () => {
+      const check = Promise.withResolvers<unknown>();
+      const loadBinParamsCheck = vi.fn(() => check.promise);
+      registerDesignStorePort({ ...portWithLateCheck(), loadBinParamsCheck });
+      const entry = createTestEntry();
+      useSharedWithMeStore.setState({ entries: [entry] });
+      mockFetchShare.mockResolvedValueOnce({
+        ok: true,
+        value: {
+          layout: createTestLayout(),
+          linkedDesigns: [{ id: 'owner-design', name: 'Tray', params: {} }],
+          metadata: { createdAt: '2026-11-01T09:00:00.000Z', permission: 'view' },
+        },
+      });
+      vi.mocked(restoreSharedDesigns).mockClear();
+      const { result, unmount } = renderHook(() => useSharedWithMe());
+
+      const opening = result.current.openSharedLayout(entry);
+      await vi.waitFor(() => expect(loadBinParamsCheck).toHaveBeenCalled());
+      unmount();
+      check.resolve({});
+
+      expect(await opening).toBe(false);
+      expect(restoreSharedDesigns).not.toHaveBeenCalled();
+      resetDesignStorePort();
+    });
+
     it('keeps an edited preview that the person does not want to lose', async () => {
       const open = { ...createDefaultLayout(), name: 'Bench' };
       useSharedPreviewStore.getState().setSharedLayoutPreview(open, 'Bench');
