@@ -44,11 +44,10 @@ const CANNOT_FOLLOW =
 // `${__dirname}/` ends a text too, so that the path behind it counts.
 const QUOTE = /['"`\n]|\$\{[^{}]*\}\//;
 const NEXT_PART = /['"`]\s*,\s*['"`]/g;
+const CHANGE = /([^\0]+)\0([^\0]+)\0/g;
 const TEST_CODE = /\.test\.ts$|^src\/test\/|\/__kernel-tests__\//;
 export const READS_DISK =
   /['"](?:node:)?fs(?:\/promises)?['"]|\b__dirname\b|\bimport\.meta\.(?:dirname|filename|url|glob)\b|\bprocess\.cwd\b/;
-
-const CHANGE = /([^\0]+)\0([^\0]+)\0/g;
 
 const git = (root: string, ...args: string[]): string =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -74,9 +73,7 @@ interface Source {
   code: string;
   imports: ReadonlySet<string>;
   texts: ReadonlySet<string>;
-  /** The files that the texts can name as a module. */
   loads: string[];
-  /** Why the trace cannot follow this file. */
   fault: string | undefined;
 }
 

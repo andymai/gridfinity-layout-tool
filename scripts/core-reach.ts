@@ -1,8 +1,7 @@
 /**
  * Gives a core shard of a pull request its share of the `unit` and `dom` test files
- * that can load or read a changed file. ci.yml gives this list to Vitest. A shard
- * without a list runs its sixth of all files. An unexpected error must end the shard,
- * because the lists of the other shards leave out its files.
+ * that can load or read a changed file. Without a list, a shard runs its sixth of all
+ * files. An unexpected error must end the shard: the other lists leave out its files.
  *
  * Usage: node scripts/core-reach.ts <shard, such as 2/6> <file for the list> [base]
  */
@@ -78,10 +77,8 @@ export function select(root: string, changes: ReturnType<typeof changesOf>): Sel
 const weigh = (files: readonly string[]): number =>
   files.reduce((sum, file) => sum + (file.endsWith('.tsx') ? 2 : 1), 0);
 
-/**
- * One list for each shard that has work. The tests that always run are slow, and slow
- * each other down, so one shard more keeps each shard below its time in a full run.
- */
+// One list for each shard that has work. The tests that always run are slow, and slow
+// each other down, so one shard more keeps each shard below its time in a full run.
 export function split({ tests, selected }: Selection, shards: number): string[][] {
   const length = Math.min(shards, Math.ceil((weigh(selected) / weigh(tests)) * shards + 1));
   return Array.from({ length }, (_, list) => selected.filter((_file, i) => i % length === list));
