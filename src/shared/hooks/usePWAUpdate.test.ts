@@ -28,6 +28,7 @@ let mockOnRegisteredSW:
   | undefined;
 let mockOnRegisterError: ((error: unknown) => void) | undefined;
 let mockOnNeedReload: (() => void) | undefined;
+let mockOnNeedRefresh: (() => void) | undefined;
 
 // Mock the new PWA-gate modules so existing tests exercise the original
 // flag-disabled flow with the same timing they were written for. The gate
@@ -47,11 +48,13 @@ vi.mock('virtual:pwa-register/react', () => ({
     onRegisteredSW?: (swUrl: string, registration: ServiceWorkerRegistration) => void;
     onRegisterError?: (error: unknown) => void;
     onNeedReload?: () => void;
+    onNeedRefresh?: () => void;
   }) => {
     // Capture callbacks for testing
     mockOnRegisteredSW = options?.onRegisteredSW;
     mockOnRegisterError = options?.onRegisterError;
     mockOnNeedReload = options?.onNeedReload;
+    mockOnNeedRefresh = options?.onNeedRefresh;
 
     return {
       needRefresh: [mockNeedRefresh, vi.fn()] as [boolean, (v: boolean) => void],
@@ -98,6 +101,7 @@ describe('usePWAUpdate', () => {
     mockOnRegisteredSW = undefined;
     mockOnRegisterError = undefined;
     mockOnNeedReload = undefined;
+    mockOnNeedRefresh = undefined;
 
     mockRegistration = createMockRegistration();
 
@@ -679,14 +683,16 @@ describe('usePWAUpdate', () => {
     describe('the reload itself', () => {
       const realLocation = window.location;
       const reload = vi.fn();
-      const setWaiting = (state: ServiceWorkerState) => {
-        const worker = Object.assign(new EventTarget(), { state });
-        Object.assign(mockRegistration, { waiting: worker });
+      const postMessage = vi.fn();
+      const setWorker = (place: 'waiting' | 'installing', state: ServiceWorkerState) => {
+        const worker = Object.assign(new EventTarget(), { state, postMessage });
+        Object.assign(mockRegistration, { [place]: worker });
         return (next: ServiceWorkerState) => {
           worker.state = next;
           worker.dispatchEvent(new Event('statechange'));
         };
       };
+      const setWaiting = (state: ServiceWorkerState) => setWorker('waiting', state);
       const applyWhenIdle = async () => {
         mockNeedRefresh = true;
         const { rerender } = renderHook(() => usePWAUpdate());
@@ -700,6 +706,7 @@ describe('usePWAUpdate', () => {
 
       beforeEach(() => {
         reload.mockClear();
+        postMessage.mockClear();
         Object.defineProperty(window, 'location', {
           configurable: true,
           value: { href: realLocation.href, origin: realLocation.origin, reload },
@@ -735,6 +742,7 @@ describe('usePWAUpdate', () => {
         setActiveInteraction();
         renderHook(() => usePWAUpdate());
         act(() => mockOnRegisteredSW?.('/sw.js', mockRegistration));
+        act(() => mockOnNeedRefresh?.());
         await advancePastSilentWindow();
 
         act(() => setState('activated'));
@@ -742,6 +750,36 @@ describe('usePWAUpdate', () => {
         expect(reload).not.toHaveBeenCalled();
 
         act(() => usePWAUpdateStore.getState().applyUpdate?.());
+        expect(reload).toHaveBeenCalledTimes(1);
+      });
+
+      it('reloads when another tab activated the new worker before the app looked at it', async () => {
+        const setState = setWaiting('installed');
+        mockNeedRefresh = true;
+        renderHook(() => usePWAUpdate());
+        act(() => {
+          mockOnRegisteredSW?.('/sw.js', mockRegistration);
+          mockOnNeedRefresh?.();
+          setState('activated');
+          Object.assign(mockRegistration, { waiting: null });
+        });
+        await act(async () => {
+          for (let i = 0; i < 5; i++) await Promise.resolve();
+        });
+        expect(reload).toHaveBeenCalledTimes(1);
+      });
+
+      it('applies a newer worker that took the place of the waiting one before it reloads', async () => {
+        const setState = setWaiting('installed');
+        await applyWhenIdle();
+
+        // The browser reports the old worker first, while the registration still names it.
+        const setNewerState = setWorker('installing', 'installing');
+        act(() => setState('redundant'));
+        expect(reload).not.toHaveBeenCalled();
+        expect(postMessage).toHaveBeenCalledExactlyOnceWith({ type: 'SKIP_WAITING' });
+
+        act(() => setNewerState('activated'));
         expect(reload).toHaveBeenCalledTimes(1);
       });
 

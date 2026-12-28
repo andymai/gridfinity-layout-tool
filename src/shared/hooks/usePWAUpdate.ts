@@ -203,19 +203,31 @@ function waitForSafeReload(timeoutMs: number, signal?: AbortSignal): Promise<boo
   });
 }
 
-/** Runs `then` once `worker` has left the waiting state, or now when it already did. */
-function onceApplied(worker: ServiceWorker, then: () => void): void {
-  const isApplied = (): boolean => worker.state === 'activated' || worker.state === 'redundant';
-  if (isApplied()) {
-    then();
-    return;
-  }
+/**
+ * Runs `then` once `worker` is active. A release that installs before that takes its
+ * place and waits again, so this applies the newer one: a reload would open the old version.
+ */
+function onceApplied(
+  worker: ServiceWorker,
+  registration: ServiceWorkerRegistration | undefined,
+  then: () => void
+): void {
   const check = (): void => {
-    if (!isApplied()) return;
+    if (worker.state !== 'activated' && worker.state !== 'redundant') return;
     worker.removeEventListener('statechange', check);
-    then();
+    // When `worker` becomes redundant, `waiting` still names it and the newer one is `installing`.
+    const newer =
+      worker.state === 'redundant' &&
+      [registration?.installing, registration?.waiting].find((w) => w && w.state !== 'redundant');
+    if (!newer) {
+      then();
+      return;
+    }
+    newer.postMessage({ type: 'SKIP_WAITING' });
+    onceApplied(newer, registration, then);
   };
   worker.addEventListener('statechange', check);
+  check();
 }
 
 type AutoApplyTrigger = 'idle' | 'hidden' | 'aborted';
@@ -411,6 +423,7 @@ export function usePWAUpdate(): void {
   const intervalRef = useRef<number | undefined>(undefined);
   const lastCheckRef = useRef<number>(0);
   const registrationRef = useRef<ServiceWorkerRegistration | undefined>(undefined);
+  const foundWorkerRef = useRef<ServiceWorker | null>(null);
   const wasOfflineRef = useRef(!navigator.onLine);
 
   /**
@@ -463,6 +476,10 @@ export function usePWAUpdate(): void {
   } = useRegisterSW({
     immediate: !skipRegistration,
     onNeedReload: reloadOnce,
+    // Read here, because another tab can apply the update before the effect below runs.
+    onNeedRefresh() {
+      foundWorkerRef.current = registrationRef.current?.waiting ?? foundWorkerRef.current;
+    },
     onRegisteredSW(_swUrl, registration) {
       if (skipRegistration) return;
       // Store reference for update checks
@@ -588,7 +605,6 @@ export function usePWAUpdate(): void {
     const abortController = new AbortController();
     const { signal } = abortController;
     let reloaded = false;
-    let foundWorker: ServiceWorker | null | undefined;
 
     // Apply the update now: persist UI state, then SKIP_WAITING + reload. Shared
     // by the silent path, the long-idle/hidden safety net, and the explicit
@@ -612,18 +628,16 @@ export function usePWAUpdate(): void {
 
       void updateServiceWorker(true);
       // Workbox asks for the reload only in a page that had a service worker when
-      // it registered. A first visit would stay on the old version, whose files
-      // the host no longer serves. Without a worker that waited, a reload could
-      // land on the same version and ask for the update again.
-      const nextWorker = registrationRef.current?.waiting ?? foundWorker;
-      if (nextWorker) onceApplied(nextWorker, reloadOnce);
+      // it registered. A first visit would stay on the old version, whose files the
+      // new worker cannot get. Without a worker that waited, a reload could land on
+      // the same version and ask for the update again.
+      const nextWorker = registrationRef.current?.waiting ?? foundWorkerRef.current;
+      if (nextWorker) onceApplied(nextWorker, registrationRef.current, reloadOnce);
     };
 
     const gatedUpdate = async (): Promise<void> => {
       const registration = registrationRef.current;
       const flagEnabled = await getSmokeGateFlag();
-      // Once another tab applies the update, the registration has no waiting worker.
-      foundWorker = registrationRef.current?.waiting;
       const useGate = flagEnabled && !isIosStandalonePwa() && Boolean(registration?.waiting);
 
       if (useGate && registration) {
