@@ -1151,6 +1151,8 @@ const en: Record<string, string> = {
   'layouts.archiveImported_one': 'Imported {count} layout ({skipped} skipped)',
   'layouts.archiveImported_other': 'Imported {count} layouts ({skipped} skipped)',
   'layouts.archiveImportFailed': 'Failed to import archive',
+  'layouts.designsLeftOut_one': '{count} design could not be imported: {names}',
+  'layouts.designsLeftOut_other': '{count} designs could not be imported: {names}',
   'layouts.exportAll': 'Export all',
   'layouts.exportedAll_one': 'Exported {count} layout',
   'layouts.exportedAll_other': 'Exported {count} layouts',
@@ -7848,6 +7850,9 @@ const en: Record<string, string> = {
   'askAi.command.compactNothing': 'There is nothing to condense yet.',
   'askAi.command.compactFailed':
     'Ask AI could not condense this chat. Make sure that you are online, then try again.',
+  'askAi.command.compactServerFailed': 'Ask AI could not condense this chat. Try again.',
+  'askAi.command.compactLimited':
+    'You condensed chats many times in the last hour. Wait a few minutes, then try again.',
   'askAi.command.history': 'Show your saved chats',
   'askAi.command.historyNothing': 'There are no saved chats yet.',
   'askAi.history.title': 'Your chats',
@@ -8001,6 +8006,8 @@ const en: Record<string, string> = {
   'askAi.notice.expired': 'This request waited too long. Ask your question again.',
   'askAi.notice.offline': 'You are offline. Connect to the internet, then press Retry.',
   'askAi.notice.failed': 'Ask AI did not answer. Make sure that you are online, then press Retry.',
+  'askAi.notice.unavailable': 'Ask AI is not available now. Try again later.',
+  'askAi.notice.serverFailed': 'Ask AI did not answer. Press Retry.',
   'askAi.notice.appliedRetry':
     'Ask AI applied the changes, but its answer did not arrive. Retry gets the answer without changing the layout again.',
   'askAi.notice.appliedNoAnswer':

@@ -21,6 +21,7 @@ import type {
   CallResult,
   AskPhoto,
   AskedPart,
+  CompactEnd,
   Door,
   Exchange,
   NoticeCode,
@@ -108,7 +109,20 @@ export function errorNotice(status: number, code: unknown): NoticeCode {
   if (status === 429) return 'rateLimited';
   if (status === 413) return 'tooLong';
   if (code === 'busy') return 'busy';
-  return 'failed';
+  if (code === 'unavailable') return 'unavailable';
+  if ((status >= 400 && status < 500) || status === 503) return 'unavailable';
+  return status >= 500 ? 'serverFailed' : 'failed';
+}
+
+export const cutStreamNotice = (): NoticeCode =>
+  typeof navigator !== 'undefined' && !navigator.onLine ? 'failed' : 'serverFailed';
+
+export function compactFailure(body: unknown): CompactEnd {
+  const { code, kind } = (body ?? {}) as { code?: unknown; kind?: unknown };
+  if (kind === 'busy') return 'busy';
+  if (code === 'RATE_LIMITED') return 'limited';
+  if (kind === 'unavailable' || code === 'SERVICE_UNAVAILABLE') return 'unavailable';
+  return 'serverFailed';
 }
 
 /**

@@ -23,6 +23,7 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useTranslation } from '@/i18n';
 import { leaveAfterCatchUp } from '@/shared/hooks/openLayoutCatchUp';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
+import { namesLeftOut, sayDesignsLeftOut } from '@/shared/utils/designsLeftOut';
 import { previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
 import { setLayoutURL } from '@/shared/utils/url';
 import { isOwnedShare } from '@/features/cloud-share/utils';
@@ -192,6 +193,7 @@ export function SharedLayoutImporter() {
         errors,
         problem,
         noLipBins,
+        leftOut,
       }: LayoutImport & { readonly noLipBins?: readonly BinId[] },
       source?: 'plan'
     ): (() => void) | null => {
@@ -222,6 +224,7 @@ export function SharedLayoutImporter() {
           source,
           noLipBins
         );
+        sayDesignsLeftOut(leftOut, t);
         clearSharedLayoutFromURL();
       };
     };
@@ -333,7 +336,7 @@ export function SharedLayoutImporter() {
       }
 
       const { metadata, linkedDesigns, meshFiles } = result.value;
-      const canStore = await canStoreDesigns(linkedDesigns?.length);
+      const canStore = await canStoreDesigns(linkedDesigns);
       if (!isMounted()) return;
       if (isErr(canStore)) {
         const error = t('share.problem.not-loaded');
@@ -387,6 +390,7 @@ export function SharedLayoutImporter() {
           metadata.lastUpdatedAt,
           designIds
         );
+        sayDesignsLeftOut(namesLeftOut(linkedDesigns, new Set(Object.keys(designIds ?? {}))), t);
       });
     };
 

@@ -74,12 +74,14 @@ const EVENTS_WITHOUT_PROFILE = new Set([
  * first sends them with the next page view.
  */
 export function attachPersonProperties(event: OutgoingEvent): void {
-  const { set, once } = waitingProperties;
-  if (!set && !once) return;
+  if (!waitingProperties.set && !waitingProperties.once) return;
   // False until `identify` ran for a new browser: PostHog keeps no person then.
   if (event.properties.$process_person_profile !== true) return;
   if (EVENTS_WITHOUT_PROFILE.has(event.event)) return;
 
+  // Another tab can have sent newer values since this one collected its own.
+  updatePersonProperties();
+  const { set, once } = waitingProperties;
   const data = loadAnalyticsData();
   if (set) {
     event.$set = { ...set.props, ...event.$set };
@@ -157,9 +159,10 @@ export function updatePersonProperties(): void {
     // The last payload lives in the persisted analytics record: held in module
     // memory it resets on every page load, and each load would send it again.
     const serialized = JSON.stringify(setProps);
+    const waited = waitingProperties.set !== null;
     waitingProperties.set =
       serialized === data.lastSetPayload ? null : { serialized, props: setProps };
-    if (waitingProperties.set) {
+    if (waited || waitingProperties.set) {
       // Flag requests send this browser's own copy, which outranks the stored person.
       getPosthogInstance()?.setPersonPropertiesForFlags(setProps, false);
     }

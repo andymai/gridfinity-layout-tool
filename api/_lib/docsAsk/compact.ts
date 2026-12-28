@@ -1,6 +1,6 @@
 import { CLIENT_TOOLS } from './clientTools.js';
 import type { ClientTools, StoredResult } from './clientTools.js';
-import type { ToolRunner } from './tools.js';
+import type { ToolRun, ToolRunner } from './tools.js';
 
 /** The questions and answers that compaction in place keeps word for word. */
 export const KEEP_TURNS = 4;
@@ -51,6 +51,24 @@ export function compactServerResult(name: string, content: string): string {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+/**
+ * A server tool's result as an earlier, compact turn holds it. A page keeps the
+ * outline of all its sections, whichever ones the call opened, so a later
+ * question finds the others.
+ */
+export function compactRun(
+  run: ToolRunner,
+  call: { readonly name: string; readonly input: unknown },
+  locale: string,
+  ran: ToolRun = run(call.name, call.input, locale)
+): ToolRun {
+  const full =
+    call.name === 'read_page' && !ran.isError && isRecord(call.input) && 'sections' in call.input
+      ? run(call.name, { link: call.input.link }, locale)
+      : ran;
+  return { ...ran, content: compactServerResult(call.name, full.content) };
 }
 
 /**
@@ -136,8 +154,8 @@ export function compactTurn(
   });
   const trimmed = (call: { id: string; name: string; input: unknown }): boolean => {
     if (clientTools.has(call.name)) return changed.has(call.id);
-    const { content } = run(call.name, call.input, turn.locale);
-    return compactServerResult(call.name, content) !== content;
+    const ran = run(call.name, call.input, turn.locale);
+    return compactRun(run, call, turn.locale, ran).content !== ran.content;
   };
   const cut = turn.messages.findIndex((content) => toolCalls(content).some(trimmed));
   const messages =

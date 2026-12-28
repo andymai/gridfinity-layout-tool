@@ -441,6 +441,8 @@ describe('ToastContainer', () => {
 
       const container = screen.getByRole('region');
       expect(container.className).toContain('top-0');
+      // Below the bar of a shared layout, which sets --preview-bar.
+      expect(container.className).toContain('mt-[var(--preview-bar,0px)]');
     });
 
     it('uses full width on mobile', () => {

@@ -16,6 +16,7 @@ import { computePreview } from '@/core/storage';
 import { canStoreDesigns } from '@/core/storage/designStorePort';
 import { isErr, isOk, getUserMessage } from '@/core/result';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
+import { namesLeftOut, sayDesignsLeftOut } from '@/shared/utils/designsLeftOut';
 import { leavingPreview, previewEdited } from '@/shared/utils/previewEdits';
 import { useTranslation } from '@/i18n';
 
@@ -89,7 +90,7 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
       setError(null);
 
       const result = await fetchShare(entry.sourceShareId);
-      const incoming = isOk(result) ? result.value.linkedDesigns?.length : 0;
+      const incoming = isOk(result) ? result.value.linkedDesigns : undefined;
       const canStore = await canStoreDesigns(incoming);
 
       // Prevent state updates if component unmounted during async operation
@@ -155,6 +156,7 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
 
         // Load layout and reset UI state
         activateLayout(layout, SHARED_PREVIEW_ID, t('share.history.opened', { name: layout.name }));
+        sayDesignsLeftOut(namesLeftOut(linkedDesigns, new Set(Object.keys(designIds ?? {}))), t);
 
         // Set preview state so the banner shows
         setSharedLayoutPreview(

@@ -42,8 +42,10 @@ export const REVIEW_WAKE_MIN = 20;
 /**
  * What the check says about its commit, for the next sweep. Nothing changes
  * `none`, and only the label that asks for another review changes `clean`.
+ * `ended` is a result without a review. In watch mode GitHub shows `waits` as
+ * completed too, so only the mark tells them apart.
  */
-export type RiskMark = 'none' | 'clean' | 'findings' | 'waits';
+export type RiskMark = 'none' | 'clean' | 'findings' | 'waits' | 'ended';
 
 export interface RiskPull extends PullSummary {
   readonly draft: boolean;
@@ -54,7 +56,7 @@ export interface RiskPull extends PullSummary {
 }
 
 export function isSettled(mark: RiskMark, pull: RiskPull): boolean {
-  if (pull.merged) return mark !== 'waits';
+  if (pull.merged) return mark !== 'waits' && mark !== 'ended';
   return mark === 'none' || (mark === 'clean' && !pull.labels.includes(REVIEW_LABEL.again));
 }
 
@@ -232,7 +234,7 @@ export function planReview(input: RiskInput): RiskPlan {
     rest: Partial<RiskPlan> = {}
   ): RiskPlan => ({
     check: { conclusion, title, summary },
-    mark: 'waits',
+    mark: conclusion === null ? 'waits' : 'ended',
     start: false,
     wakeMin: null,
     ...rest,
@@ -287,7 +289,7 @@ export function planReview(input: RiskInput): RiskPlan {
   const lastClean = records.findLast((r) => r.open.length === 0)?.startedAt ?? '';
   const since = isAfter(againAt, lastClean) ? (againAt ?? '') : lastClean;
   const rounds = records.filter((r) => r.open.length > 0 && r.startedAt > since).length;
-  const mark = current === undefined ? 'waits' : 'findings';
+  const mark = current === undefined ? 'ended' : 'findings';
   if (rounds >= MAX_ROUNDS) {
     return plan(
       'failure',

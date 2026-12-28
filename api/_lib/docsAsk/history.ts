@@ -13,7 +13,7 @@ import {
 import { PICTURES_PER_QUESTION, askCommand, askFactsSchema, onScreen } from '../agent/index.js';
 import type { AskCommand, OnScreen } from '../agent/index.js';
 import type { ClientResult, ClientTools, StoredResult } from './clientTools.js';
-import { compactServerResult } from './compact.js';
+import { compactRun } from './compact.js';
 import type { AskCorpus } from './corpus.js';
 import { TRACE_ITEM_MAX, TRACE_LIST_MAX } from './pending.js';
 import { photoNoteSchema, photoSchema, questionContent, signedPhoto } from './photo.js';
@@ -377,9 +377,8 @@ function answerMessages(
     for (const call of calls) {
       const tool = clientTools.get(call.name);
       if (tool === undefined) {
-        const ran = run(call.name, call.input, locale);
-        const content = compact ? compactServerResult(call.name, ran.content) : ran.content;
-        blocks.push(toolResult(call.id, { ...ran, content }));
+        const ran = compact ? compactRun(run, call, locale) : run(call.name, call.input, locale);
+        blocks.push(toolResult(call.id, ran));
         continue;
       }
       if (overLimit) {

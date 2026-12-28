@@ -1350,20 +1350,33 @@ describe('AskAiPanel', () => {
       fireEvent.keyDown(field, { key: 'Enter' });
       expect(field).toHaveValue('');
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Ask AI could not condense this chat. Make sure that you are online, then try again.'
+        'Ask AI could not condense this chat. Try again.'
       );
       expect(field).toHaveValue('/compact the drawer size');
       expect(screen.queryByText('Earlier messages condensed')).not.toBeInTheDocument();
 
       fireEvent.change(field, { target: { value: '' } });
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-      fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502 }));
+      fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
       fireEvent.click(screen.getByRole('button', { name: 'Chat 60% full' }));
       fireEvent.click(await screen.findByRole('button', { name: 'Compact now' }));
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Ask AI could not condense this chat. Make sure that you are online, then try again.'
       );
       expect(field).toHaveValue('');
+    });
+
+    it.each([
+      [502, { code: 'SERVER_ERROR', kind: 'unavailable' }, 'Ask AI is not available now.'],
+      [429, { code: 'RATE_LIMITED' }, 'You condensed chats many times in the last hour.'],
+    ])('words a compaction that ends with %i %o', async (status, body, text) => {
+      render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+      await chatOf(5);
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fetchMock.mockResolvedValueOnce(Response.json(body, { status }));
+      fireEvent.change(field, { target: { value: '/compact the drawer size' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(await screen.findByRole('alert')).toHaveTextContent(text);
     });
 
     it('keeps what the reader typed during a compaction that fails', async () => {

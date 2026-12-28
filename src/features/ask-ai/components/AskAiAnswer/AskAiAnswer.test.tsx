@@ -312,6 +312,18 @@ describe('AskAiAnswer', () => {
     expect(within(notice as HTMLElement).queryByRole('button')).toBeNull();
   });
 
+  it.each([
+    { notice: 'unavailable', text: 'Ask AI is not available now. Try again later.', buttons: [] },
+    { notice: 'serverFailed', text: 'Ask AI did not answer. Press Retry.', buttons: ['Retry'] },
+  ] as const)('words $notice with no connection and the buttons $buttons', (expected) => {
+    const { notice, text, buttons } = expected;
+    render(<AskAiAnswer {...props} exchange={exchange({ text: '', status: 'error', notice })} />);
+    const shown = screen.getByText(text).closest('[data-notice]') as HTMLElement;
+    const names = within(shown).queryAllByRole('button');
+    expect(names.map((button) => button.textContent)).toEqual(buttons);
+    expect(screen.queryByText(/online/)).toBeNull();
+  });
+
   it('tells a maker who used the day so, and offers Retry only when the panel gives it', () => {
     const limited = exchange({ text: '', status: 'error', notice: 'dailyLimit' });
     const { rerender } = render(<AskAiAnswer {...props} exchange={limited} onRetry={undefined} />);

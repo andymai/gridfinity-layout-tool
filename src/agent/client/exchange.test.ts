@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   COST_LINE_FROM,
   costLineDue,
+  errorNotice,
   isNetworkFailure,
   markAnswered,
   markBroken,
@@ -85,6 +86,22 @@ describe('isNetworkFailure', () => {
     expect(isNetworkFailure('Load failed')).toBe(false);
     expect(isNetworkFailure(null)).toBe(false);
     expect(isNetworkFailure(undefined)).toBe(false);
+  });
+});
+
+describe('errorNotice', () => {
+  it.each([
+    [500, 'busy', 'busy'],
+    [500, 'unavailable', 'unavailable'],
+    [500, 'failed', 'serverFailed'],
+    [500, 'SERVER_ERROR', 'serverFailed'],
+    [502, null, 'serverFailed'],
+    [400, 'VALIDATION_ERROR', 'unavailable'],
+    [403, 'UNAUTHORIZED', 'unavailable'],
+    [503, 'SERVICE_UNAVAILABLE', 'unavailable'],
+    [0, null, 'failed'],
+  ])('words the status %i with the code %s as %s', (status, code, notice) => {
+    expect(errorNotice(status, code)).toBe(notice);
   });
 });
 

@@ -1,5 +1,57 @@
 # Changelog
 
+## [4.608.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.607.0...gridfinity-layout-tool-v4.608.0) (2026-12-28)
+
+
+### Features
+
+* **bin-designer:** name the characters of a text that its font cannot print ([#6865](https://github.com/andymai/gridfinity-layout-tool/issues/6865)) ([84ef19c](https://github.com/andymai/gridfinity-layout-tool/commit/84ef19cb5641a3aa5e17eb1245f6b4de4dff25f1))
+* **factory:** keep backlog and feature tickets out of the queue ([#6832](https://github.com/andymai/gridfinity-layout-tool/issues/6832)) ([30cc22a](https://github.com/andymai/gridfinity-layout-tool/commit/30cc22a8631692a2b3bea0283de29f9e5c6797cf)), refs [#6831](https://github.com/andymai/gridfinity-layout-tool/issues/6831)
+* **print-export:** warn about a broken mesh in the ZIP of a label list ([#6975](https://github.com/andymai/gridfinity-layout-tool/issues/6975)) ([1182a2d](https://github.com/andymai/gridfinity-layout-tool/commit/1182a2dc65c19957855ea14615f25c4d9fb2ab87))
+* **print-export:** warn before a bin with a broken mesh downloads ([#6935](https://github.com/andymai/gridfinity-layout-tool/issues/6935)) ([5b32b72](https://github.com/andymai/gridfinity-layout-tool/commit/5b32b728e0c2eefa05852e1d12912d4ebc1334b5))
+
+
+### Bug Fixes
+
+* **agent:** refuse a setting that the designer does not take ([#6962](https://github.com/andymai/gridfinity-layout-tool/issues/6962)) ([86ff214](https://github.com/andymai/gridfinity-layout-tool/commit/86ff214d568da4677b05ff03315e038d8a3a08ca))
+* **bin-designer:** give a half text offset of a design its default ([#6909](https://github.com/andymai/gridfinity-layout-tool/issues/6909)) ([1c2acf0](https://github.com/andymai/gridfinity-layout-tool/commit/1c2acf01261aa511ff52a86f119df8987394c0b3))
+* **bin-designer:** repair cutouts, text styles and grids with wrong values in an imported design ([#6867](https://github.com/andymai/gridfinity-layout-tool/issues/6867)) ([33e6d58](https://github.com/andymai/gridfinity-layout-tool/commit/33e6d586d2bfa13b313f4b8f30fcb03546648e6f)), refs [#6855](https://github.com/andymai/gridfinity-layout-tool/issues/6855)
+* **bin-designer:** use the default for a bin setting with the wrong type in an imported design ([#6912](https://github.com/andymai/gridfinity-layout-tool/issues/6912)) ([5d832dd](https://github.com/andymai/gridfinity-layout-tool/commit/5d832dd3b086b5c2a0687c2febd9c2da7e1b8f91))
+* **cloud-share:** keep the changes to a design when its link opens again ([#6925](https://github.com/andymai/gridfinity-layout-tool/issues/6925)) ([74a0ca2](https://github.com/andymai/gridfinity-layout-tool/commit/74a0ca279776813016748f918e6fb5e884a9df0e)), refs [#6841](https://github.com/andymai/gridfinity-layout-tool/issues/6841)
+* **cloud-share:** store the last edit before a copied link or a share link opens ([#6915](https://github.com/andymai/gridfinity-layout-tool/issues/6915)) ([ef3f5f4](https://github.com/andymai/gridfinity-layout-tool/commit/ef3f5f49a53eee86a3408c2be9b765fd82a9797a)), refs [#6839](https://github.com/andymai/gridfinity-layout-tool/issues/6839)
+* **cloud-share:** store the last edit before a plan or layout link opens ([#6836](https://github.com/andymai/gridfinity-layout-tool/issues/6836)) ([4b20275](https://github.com/andymai/gridfinity-layout-tool/commit/4b20275e7601d6d18523c77068c8c59828a106b5)), refs [#6822](https://github.com/andymai/gridfinity-layout-tool/issues/6822)
+* **designer:** check each setting of a design from a link, a share or a file ([#6917](https://github.com/andymai/gridfinity-layout-tool/issues/6917)) ([025b7d8](https://github.com/andymai/gridfinity-layout-tool/commit/025b7d8e39c9f13f49c155f719f107bf49126a16))
+* **designer:** check the size of a bin that opens as a design ([#6974](https://github.com/andymai/gridfinity-layout-tool/issues/6974)) ([b19b8a3](https://github.com/andymai/gridfinity-layout-tool/commit/b19b8a3b8a65b38a1ae055b3512ccc649417a955))
+* **designer:** complete a shape of a design before the check ([#6973](https://github.com/andymai/gridfinity-layout-tool/issues/6973)) ([9ba04b5](https://github.com/andymai/gridfinity-layout-tool/commit/9ba04b5edfc6e0e365bb3f16642b9ccae2baef88))
+* **designer:** open a shared design as its own design ([#6961](https://github.com/andymai/gridfinity-layout-tool/issues/6961)) ([7e9d42c](https://github.com/andymai/gridfinity-layout-tool/commit/7e9d42c3249c59ccc67f2bd3ac5ac7659c7d13a6))
+* **import:** check the optional fields of a layout file ([#6869](https://github.com/andymai/gridfinity-layout-tool/issues/6869)) ([d49c89e](https://github.com/andymai/gridfinity-layout-tool/commit/d49c89e060da16a869c5122e02fe33b1ab9222d4))
+* **import:** check the settings of a design in a layout file ([#6868](https://github.com/andymai/gridfinity-layout-tool/issues/6868)) ([9fc4960](https://github.com/andymai/gridfinity-layout-tool/commit/9fc4960d792046407f4aae66ca15809ca066c8c7))
+* **import:** refuse a stash bin that is over the size limit ([#6944](https://github.com/andymai/gridfinity-layout-tool/issues/6944)) ([9a18211](https://github.com/andymai/gridfinity-layout-tool/commit/9a18211263beff17a89dbe1e32bd76d04557f975)), refs [#6854](https://github.com/andymai/gridfinity-layout-tool/issues/6854)
+* **layout:** check a stored design before a layout uses it ([#6964](https://github.com/andymai/gridfinity-layout-tool/issues/6964)) ([e5ddcef](https://github.com/andymai/gridfinity-layout-tool/commit/e5ddcef7483d82ac02b1c1de22da64cee546cbbb))
+* **library:** keep an edit when storage refuses its save and the person opens another layout ([#6844](https://github.com/andymai/gridfinity-layout-tool/issues/6844)) ([37669b7](https://github.com/andymai/gridfinity-layout-tool/commit/37669b78f010edfd424661878ca43d5cb5a4a1a2)), refs [#6833](https://github.com/andymai/gridfinity-layout-tool/issues/6833)
+* **library:** keep the save of another tab when a preview opens during a layout move ([#6816](https://github.com/andymai/gridfinity-layout-tool/issues/6816)) ([fcb2fad](https://github.com/andymai/gridfinity-layout-tool/commit/fcb2fadd37f271b89ca49337b43042ac5552b56b)), refs [#6814](https://github.com/andymai/gridfinity-layout-tool/issues/6814)
+* **library:** store the last edit when Back or Forward opens another layout ([#6898](https://github.com/andymai/gridfinity-layout-tool/issues/6898)) ([6252ef9](https://github.com/andymai/gridfinity-layout-tool/commit/6252ef9ae6fb60f9a38976bbb38735342859037c))
+* **server:** read a layout file as the app opens it ([#6943](https://github.com/andymai/gridfinity-layout-tool/issues/6943)) ([989c133](https://github.com/andymai/gridfinity-layout-tool/commit/989c133d24cd970c2be408bfefa7eae3dad98de8))
+* **staging:** show a stash bin that is wider than the drawer ([#6857](https://github.com/andymai/gridfinity-layout-tool/issues/6857)) ([d440249](https://github.com/andymai/gridfinity-layout-tool/commit/d4402496b629d13a37128bf10a05ea6536e33993))
+* **sync:** do not send a delete from a second tab that no person made ([#6858](https://github.com/andymai/gridfinity-layout-tool/issues/6858)) ([cf12fcf](https://github.com/andymai/gridfinity-layout-tool/commit/cf12fcf635773938c8a3d398e655d7a0aa7a1a1e)), refs [#6843](https://github.com/andymai/gridfinity-layout-tool/issues/6843)
+* **sync:** keep a delete that the account did not get when the session ends ([#6920](https://github.com/andymai/gridfinity-layout-tool/issues/6920)) ([a70a0a8](https://github.com/andymai/gridfinity-layout-tool/commit/a70a0a8d400e0f048d0203222f775f780c605271)), refs [#6845](https://github.com/andymai/gridfinity-layout-tool/issues/6845)
+* **sync:** keep the account when the browser loses the list of layouts while a second tab is open ([#6870](https://github.com/andymai/gridfinity-layout-tool/issues/6870)) ([4530768](https://github.com/andymai/gridfinity-layout-tool/commit/4530768a043b953357dac8bac28c40b5da1823a1)), refs [#6862](https://github.com/andymai/gridfinity-layout-tool/issues/6862)
+* **sync:** refuse a sync request from a page of another account ([#6939](https://github.com/andymai/gridfinity-layout-tool/issues/6939)) ([a7bf889](https://github.com/andymai/gridfinity-layout-tool/commit/a7bf889ce7040500b06870458f790a1da0e6275b)), refs [#6847](https://github.com/andymai/gridfinity-layout-tool/issues/6847)
+* **sync:** send a delete that a person makes while the sign-in merge runs ([#6818](https://github.com/andymai/gridfinity-layout-tool/issues/6818)) ([99f4599](https://github.com/andymai/gridfinity-layout-tool/commit/99f4599d588d4e2d25cb58b453e5fcdf61e89752))
+
+
+### Performance
+
+* **analytics:** send fewer PostHog events for the same answers ([#6945](https://github.com/andymai/gridfinity-layout-tool/issues/6945)) ([1b7061c](https://github.com/andymai/gridfinity-layout-tool/commit/1b7061c49d33b17cd97f51ed6756e16eda0b9b28))
+* **ask-ai:** keep the fixed app rules in the stable part of the prompt ([#6967](https://github.com/andymai/gridfinity-layout-tool/issues/6967)) ([7a6ce5d](https://github.com/andymai/gridfinity-layout-tool/commit/7a6ce5d1bb11ad8ea66adfc7a3e93c747aaa1cf4)), refs [#6965](https://github.com/andymai/gridfinity-layout-tool/issues/6965)
+* **build:** give the page and the worker one copy of opentype.js ([#6911](https://github.com/andymai/gridfinity-layout-tool/issues/6911)) ([ed7c810](https://github.com/andymai/gridfinity-layout-tool/commit/ed7c81008e623f7c723a80686f15ec4f2f45c129))
+* **build:** leave the schema descriptions for the model out of the page ([#6914](https://github.com/andymai/gridfinity-layout-tool/issues/6914)) ([b0a8626](https://github.com/andymai/gridfinity-layout-tool/commit/b0a862685fca39345b0103cfdf61ca6f2e20b184)), refs [#6899](https://github.com/andymai/gridfinity-layout-tool/issues/6899)
+* **build:** leave zod's JSON Schema output out of the page ([#6910](https://github.com/andymai/gridfinity-layout-tool/issues/6910)) ([7f7a09a](https://github.com/andymai/gridfinity-layout-tool/commit/7f7a09adf2e8f2f63ce61c656a2fe442cb3666aa))
+* **generation:** load only the parts of brepjs that the worker uses ([#6893](https://github.com/andymai/gridfinity-layout-tool/issues/6893)) ([33ffd12](https://github.com/andymai/gridfinity-layout-tool/commit/33ffd120d857c923d0b9ced1ed661e5195266cfb))
+* **generation:** take export file names from a module without zod ([#6895](https://github.com/andymai/gridfinity-layout-tool/issues/6895)) ([d82ac12](https://github.com/andymai/gridfinity-layout-tool/commit/d82ac1206c6bf210921702c9ed6d2b4da87d3a8d))
+* **preview:** load GLB models without the meshopt decoder ([#6918](https://github.com/andymai/gridfinity-layout-tool/issues/6918)) ([fbca339](https://github.com/andymai/gridfinity-layout-tool/commit/fbca339ee5435a83a883cc48867715cb6b6c2234))
+* **startup:** load the drawer shape dialogs and the SpaceMouse code on demand ([#6897](https://github.com/andymai/gridfinity-layout-tool/issues/6897)) ([4fbfba9](https://github.com/andymai/gridfinity-layout-tool/commit/4fbfba94e9837cafc5a4800639f1720df00e2a9c))
+
 ## [4.607.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.606.4...gridfinity-layout-tool-v4.607.0) (2026-12-28)
 
 

@@ -8,6 +8,7 @@ import type { AgentEvent, AgentProgress, AgentResult } from './agent.js';
 import { roundBudget } from './budget.js';
 import { clientToolsFor, photoScaleOf, type ClientResult } from './clientTools.js';
 import { signedCopy } from './copies.js';
+import { failureCode, failureDetail } from './failure.js';
 import { TURN_VERSION, turnSignature } from './history.js';
 import type { PendingTurn, StoredTurn } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
@@ -179,15 +180,13 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       });
     }
   } catch (caught) {
-    error = caught instanceof Error ? caught.message : String(caught);
+    error = failureDetail(caught);
     if (!abort.signal.aborted) {
       logger.error('Docs ask failed', {
         error,
         status: caught instanceof Anthropic.APIError ? caught.status : undefined,
       });
-      writeEvent(res, 'error', {
-        code: caught instanceof Anthropic.RateLimitError ? 'busy' : 'failed',
-      });
+      writeEvent(res, 'error', { code: failureCode(caught) });
     }
   } finally {
     res.end();

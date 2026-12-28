@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { sidebar } from '../apps/docs/.vitepress/navigation';
 import { resolveUiLabel } from '../apps/docs/.vitepress/uiLabels';
 import { corpusSchema } from '../api/_lib/docsAsk/corpus';
+import { pageExcerpt } from '../api/_lib/docsAsk/pageExcerpt';
 import { pageSections } from '../api/_lib/docsAsk/search';
+import { toolDefinitions } from '../api/_lib/docsAsk/tools';
 import { docsContext, pageMarkdown, sidebarLinks } from './build-docs-llms';
 import { readDocPages, readManifest } from './check-user-docs';
 import type { DocPage, MediaEntry } from './check-user-docs';
@@ -84,6 +86,31 @@ describe('the Ask AI corpus of the real docs', () => {
         expect(corpus.pages[link]?.markdown, `${link} ${section}`).toContain(`{${section}}`);
       }
     }
+  });
+
+  it('opens each section of the map by its anchor, and loses no line of a page', () => {
+    for (const [, link, list] of corpus.map.matchAll(/^- (\S+) \|.*\n {2}Sections: (.+)$/gm)) {
+      const page = corpus.pages[link]?.markdown ?? '';
+      const seen = new Set<string>();
+      const headings = [...page.matchAll(/^## .*\{(#[^}]+)\}$/gm)];
+      for (const [heading, anchor] of headings) {
+        const part = pageExcerpt(page, [anchor]);
+        expect(part, `${link} ${anchor}`).toContain(heading);
+        for (const line of part.split('\n')) seen.add(line);
+      }
+      const anchors = headings.map(([, anchor]) => anchor);
+      for (const section of list.split('; ')) expect(anchors, link).toContain(section);
+      expect(page.split('\n').filter((line) => !seen.has(line))).toEqual([]);
+    }
+  });
+
+  it('names a page and sections that exist in the description of read_page', () => {
+    const [tool] = toolDefinitions(corpus, true, 'app');
+    const text = (tool as { description: string }).description;
+    const link = /(\/concepts\/\S+) with/.exec(text)?.[1] ?? '';
+    const anchors = [...text.matchAll(/#[a-z-]+/g)].map(([anchor]) => anchor);
+    expect(anchors).toHaveLength(2);
+    for (const anchor of anchors) expect(corpus.pages[link]?.markdown).toContain(`{${anchor}}`);
   });
 
   it('marks only captures that exist and labels that resolve', () => {
