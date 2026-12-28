@@ -196,6 +196,20 @@ function updateInSaveOrder(
   return inSaveOrder(id, update);
 }
 
+/**
+ * {@link saveDesign}, unless `mayReplace` refuses the stored design: that one then
+ * stays and is the result. A design that cannot be read now stays too.
+ */
+export async function saveDesignOver(
+  design: SaveDesignInput & { readonly id: DesignId },
+  mayReplace: (stored: SavedDesign) => boolean
+): Promise<Result<SavedDesign, StorageError>> {
+  const saved = await updateInSaveOrder(design.id, (stored) =>
+    mayReplace(stored) ? design : null
+  );
+  return isOk(saved) || saved.error.code === 'STORAGE_UNAVAILABLE' ? saved : saveDesign(design);
+}
+
 /** Null when another tab saved the design after `readAt`: nothing was written. */
 async function writeUnlessOvertaken(
   design: SaveDesignInput,

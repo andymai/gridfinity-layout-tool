@@ -35,7 +35,12 @@ import type { ItemEnvelope } from '@/shared/types/item';
 const logger = createLogger('DesignStoreAdapter');
 
 async function storeDesign(input: SaveDesignInput): Promise<Result<SavedDesign, StorageError>> {
-  const { saveDesign } = await import('@/features/bin-designer/storage/DesignerStorage');
+  const storage = await import('@/features/bin-designer/storage/DesignerStorage');
+  const { id, mayReplace } = input;
+  const saveDesign: typeof storage.saveDesign = (design) =>
+    id !== undefined && mayReplace
+      ? storage.saveDesignOver({ ...design, id }, mayReplace)
+      : storage.saveDesign(design);
   if (input.kind === 'assembly' && input.envelope) {
     const { assemblyDescriptor } = await import('@/shared/items/assembly/descriptor');
     const envelope = input.envelope as ItemEnvelope;
