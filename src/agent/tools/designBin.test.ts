@@ -61,23 +61,6 @@ describe('runDesignBin', () => {
     expect(output.content).toContain(data.link);
   });
 
-  it.each([
-    ['overhang.taper', { profile: 'draft', left: 0, right: 0, front: 0, back: 0 }],
-    ['overhang.taper.right', 2],
-    ['base.trayBottom', { attachment: 'friction' }],
-    ['label.textStyle', { offset: { x: 1 } }],
-    ['label.textStyle.offset', { x: 1 }],
-  ])('makes a bin with only a part of its settings: %s', async (path, value) => {
-    const made = await runDesignBin({ name: 'Case bin', set: [{ path, value }] }, context);
-    expect(made.isError).toBe(false);
-  });
-
-  it('names the settings that a custom grid also needs', async () => {
-    const set = [{ path: 'slotConfig.customGrid.cols', value: 2 }];
-    const { content } = await runDesignBin({ name: 'Case bin', set }, context);
-    expect(content).toContain('needs slotConfig.customGrid.rows and slotConfig.customGrid.cells');
-  });
-
   it('leans a wall at a draft angle, and keeps the angle when the height changes', async () => {
     const lean = (taper: Record<string, unknown> | undefined): number => {
       const right = taper?.right;
@@ -371,8 +354,7 @@ describe('runDesignBin', () => {
       const first = await runDesignBin(tray, context);
       const base = await designIn(first.data?.link ?? '');
       const lid = base.params.lid as Record<string, unknown>;
-      const at = { x: 5, y: 5, width: 8, height: 8, depth: 2, cutDepth: 2 };
-      const hole = { id: 'hole', shape: 'rectangle', ...at };
+      const hole = { id: 'hole', shape: 'rectangle', x: 5, y: 5, width: 8, height: 8, depth: 2 };
       const withLid = expectOk(
         designLinkUrl(context.origin, {
           name: 'Lid',

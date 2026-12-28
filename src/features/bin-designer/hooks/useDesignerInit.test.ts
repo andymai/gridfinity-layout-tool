@@ -8,6 +8,8 @@ import { ok, err, storageUnavailable } from '@/core/result';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import type { SavedDesign } from '../types';
 import { designId } from '@/core/types';
+import { DEFAULT_ASSEMBLY_STRUCTURE } from '@/shared/items/assembly/descriptor';
+import { createDefaultEnvelope } from '@/shared/items/defaultEnvelope';
 
 vi.mock('@/features/bin-designer/storage/DesignerStorage');
 vi.mock('@/shared/hooks/useDesignerRouting', () => ({
@@ -77,6 +79,35 @@ describe('useDesignerInit', () => {
 
     act(() => result.current.retry());
     await waitFor(() => expect(useDesignerStore.getState().currentDesignId).toBe(wrong.id));
+  });
+
+  it('opens a remembered design with a setting missing, with that part complete', async () => {
+    const label = { ...DEFAULT_BIN_PARAMS.label, textStyle: { offset: { x: 2 } } };
+    const partial = { ...mockDesign, params: { ...DEFAULT_BIN_PARAMS, label } as never };
+    vi.mocked(DesignerStorage.initializeDesigner).mockResolvedValue(ok(partial));
+
+    const { result } = renderHook(() => useDesignerInit());
+    await waitFor(() => expect(useDesignerStore.getState().currentDesignId).toBe(partial.id));
+
+    expect(result.current.restoreFailed).toBe(false);
+    const { params, saveStatus, history } = useDesignerStore.getState();
+    expect(params.label.textStyle?.offset).toEqual({ x: 2, y: 0 });
+    expect({ saveStatus, history }).toEqual({
+      saveStatus: 'saved',
+      history: { past: [], future: [] },
+    });
+  });
+
+  it('opens a remembered assembly, which has no bin settings', async () => {
+    const { params: _none, ...rest } = mockDesign;
+    const envelope = createDefaultEnvelope(DEFAULT_BIN_PARAMS.featureColors);
+    const structure = DEFAULT_ASSEMBLY_STRUCTURE;
+    const holder = { ...rest, kind: 'assembly', envelope, structure };
+    vi.mocked(DesignerStorage.initializeDesigner).mockResolvedValue(ok(holder as never));
+
+    renderHook(() => useDesignerInit());
+    await waitFor(() => expect(useDesignerStore.getState().itemKind).toBe('assembly'));
+    expect(useDesignerStore.getState().currentDesignId).toBe(mockDesign.id);
   });
 
   it('keeps a design that opens while the first load is slow', async () => {

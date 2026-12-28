@@ -64,7 +64,6 @@ import {
   VALID_HANDLE_SHAPES,
 } from './defaults';
 import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
-import { withCompleteParts } from './completeParts';
 import { clampNumber, isObj, withCutoutSpacing } from './paramMigrationHelpers';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
 import {
@@ -634,7 +633,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     overhang: migrateOverhang(rest.overhang),
     ...optionalLabelList(rawLabelList),
   });
-  return withStoreSyncs(withCompleteParts(migrated));
+  return withStoreSyncs(migrated);
 }
 
 function migrateTextDefaults(raw: Partial<TextStyleDefaults> | undefined): TextStyleDefaults {

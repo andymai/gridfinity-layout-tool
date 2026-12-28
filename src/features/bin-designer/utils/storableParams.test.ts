@@ -7,7 +7,6 @@ import { migrateParams } from '../constants/paramMigration';
 import { EXAMPLE_DESIGNS } from '../data/examples';
 import { designStoreAdapter } from '../storage/designStoreAdapter';
 import type { BinParams } from '../types';
-import { wrongSettings } from './storableParams';
 
 type Json = Record<string, unknown>;
 type Path = readonly (string | number)[];
@@ -155,23 +154,5 @@ describe('a design that the app made', () => {
   ])('comes through also when the schema is stricter: %s', async (_name, change) => {
     const params = { ...DEFAULT_BIN_PARAMS, ...change };
     expect(await stored(params)).toEqual(migrateParams(sent(params) as Partial<BinParams>));
-  });
-});
-
-describe('the settings that do not fit', () => {
-  const OVERHANG = { enabled: true, left: 4, right: 0, front: 0, back: 0 };
-  it.each<[readonly string[], Json]>([
-    [[], {}],
-    [['width', 'height'], { width: 51, height: 0 }],
-    [['label.edges'], { label: { ...LABEL, edges: 'x' } }],
-    [['label.width'], { label: { ...LABEL, enabled: true, width: 101 } }],
-    [[], { label: { ...LABEL, enabled: false, width: 101 } }],
-    [['overhang.taper.bandHeight'], { overhang: { ...OVERHANG, taper: TAPER } }],
-    [['cutouts.1.cutDepth'], { cutouts: [FLAT_PATH, { ...FLAT_PATH, cutDepth: 'deep' }] }],
-    [['meshAssets'], { meshAssets: { pliers: { ...MESH, data: 5 } } }],
-    [['compartments.cells'], { compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 12 } }],
-    [['cellMask.cells'], { cellMask: { cols: 2, rows: 2, cells: [1, 1] } }],
-  ])('have their paths: %j', (paths, change) => {
-    expect(wrongSettings({ ...DEFAULT_BIN_PARAMS, ...change })).toEqual(paths);
   });
 });

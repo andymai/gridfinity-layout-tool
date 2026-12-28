@@ -2,6 +2,7 @@ import designSchema from '../../../../public/schema/bin-design.schema.json';
 import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
 import { migrateParams } from '../constants/paramMigration';
 import type { BinParams } from '../types';
+import { withCompleteParts } from './completeParts';
 import * as units from '@/shared/utils/drawerOutline';
 import { isRecord } from '@/shared/utils/isRecord';
 
@@ -84,8 +85,6 @@ const LABEL_SIZE: Json = {
   },
 };
 
-const defOf = (ref: unknown): Json => DEFS[String(ref).split('/').at(-1) ?? ''];
-
 function hasType(value: unknown, type: unknown): boolean {
   if (type === 'object') return isRecord(value);
   if (type === 'array') return Array.isArray(value);
@@ -109,7 +108,7 @@ const NUMBER_RULES: Readonly<Record<string, (value: number, limit: number) => bo
 function obeys(value: unknown, keyword: string, rule: unknown, schema: Json): boolean {
   const some = (schemas: unknown): number =>
     (schemas as readonly Json[]).filter((option) => matches(value, option)).length;
-  if (keyword === '$ref') return matches(value, defOf(rule));
+  if (keyword === '$ref') return matches(value, DEFS[String(rule).split('/').at(-1) ?? '']);
   if (keyword === 'type') return [rule].flat().some((type) => hasType(value, type));
   if (keyword === 'const') return value === rule;
   if (keyword === 'enum') return (rule as readonly unknown[]).includes(value);
@@ -155,46 +154,17 @@ function matches(value: unknown, schema: Json): boolean {
   return Object.entries(schema).every(([keyword, rule]) => obeys(value, keyword, rule, schema));
 }
 
-/** The path of each part of a value that does not match, as deep as the schema names its parts. */
-function wrongParts(value: unknown, schema: Json, path = ''): string[] {
-  if (matches(value, schema)) return [];
-  const { properties, required, items } = (schema.$ref ? defOf(schema.$ref) : schema) as {
-    readonly properties?: Readonly<Record<string, Json>>;
-    readonly required?: readonly string[];
-    readonly items?: Json;
-  };
-  let parts: (readonly [key: string, part: unknown, rule: Json])[] = [];
-  if (Array.isArray(value) && items) {
-    parts = value.map((item: unknown, i) => [String(i), item, items]);
-  } else if (isRecord(value) && properties) {
-    parts = Object.entries(properties)
-      .filter(([key]) => value[key] !== undefined || required?.includes(key))
-      .map(([key, rule]) => [key, value[key], rule]);
-  }
-  const wrong = parts.flatMap(([key, part, rule]) =>
-    wrongParts(part, rule, path === '' ? key : `${path}.${key}`)
+const isFullGrid = (grid: BinParams['slotConfig']['customGrid']): boolean =>
+  grid === undefined || grid.cells.length === grid.cols * grid.rows;
+
+/** Whether each setting of a migrated design has the type and the limits that the app gives it. */
+export function isStorable(params: BinParams): boolean {
+  return (
+    matches(params, DEFS.BinParams) &&
+    (!params.label.enabled || matches(params.label, LABEL_SIZE)) &&
+    [params.compartments, params.cellMask, params.slotConfig.customGrid].every(isFullGrid)
   );
-  return wrong.length > 0 ? wrong : [path];
 }
-
-/**
- * The path of each setting of a migrated design that does not have the type
- * and the limits that the app gives it.
- */
-export function wrongSettings(params: BinParams): string[] {
-  const wrong = wrongParts(params, DEFS.BinParams);
-  if (wrong.length > 0) return wrong;
-  const { label, compartments, cellMask, slotConfig } = params;
-  const grids = { compartments, cellMask, 'slotConfig.customGrid': slotConfig.customGrid };
-  return [
-    ...(label.enabled ? wrongParts(label, LABEL_SIZE, 'label') : []),
-    ...Object.entries(grids)
-      .filter(([, grid]) => grid && grid.cells.length !== grid.cols * grid.rows)
-      .map(([path]) => `${path}.cells`),
-  ];
-}
-
-export const isStorable = (params: BinParams): boolean => wrongSettings(params).length === 0;
 
 /** A design from outside as the app stores it, or null when a part of it does not fit. */
 export function toStorable(raw: unknown): { readonly params: BinParams } | null {
@@ -205,7 +175,7 @@ export function toStorable(raw: unknown): { readonly params: BinParams } | null 
   const hasGrid = raw.compartments !== undefined;
   try {
     if (!hasGrid && dividers && !(isInGrid(dividers.x) && isInGrid(dividers.y))) return null;
-    const params = migrateParams(raw);
+    const params = migrateParams(withCompleteParts(raw));
     return isStorable(params) ? { params } : null;
   } catch {
     return null;

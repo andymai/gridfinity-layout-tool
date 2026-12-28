@@ -27,6 +27,7 @@ import { cutoutRules } from './utils/cutoutRules';
 import { checkBinDesignMembers, pocketCopies } from './utils/binDesignChecks';
 import { designRules } from './utils/designRules';
 import { colorSafeFormat } from './utils/multiColorDesign';
+import { withImportedTypes } from './utils/importedSettings';
 import { linkedParams } from './utils/linkedParams';
 import { toStorable } from './utils/storableParams';
 import { toolSetStep } from './utils/toolSetStep';
@@ -559,7 +560,13 @@ export function linkedDesignsForFiles(linkedDesigns: unknown, layout: Layout): L
 /** Settings from outside the designer, as it loads them. Null for settings that it refuses. */
 export function loadBinDesign(params: unknown): Settings | null {
   if (!validateImportedBinParams(params, plain).valid) return null;
-  const stored = toStorable(params);
+  let stored: ReturnType<typeof toStorable>;
+  try {
+    // As the designer reads a file or a link.
+    stored = toStorable(withImportedTypes(params as object));
+  } catch {
+    return null;
+  }
   const linked = stored && linkedParams(stored.params);
   if (linked === null || RULES.limits(linked as unknown as Settings) !== null) return null;
   return linked as unknown as Settings;

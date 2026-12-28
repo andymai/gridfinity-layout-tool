@@ -2,7 +2,6 @@ import type { DesignRules, SettingShape } from '@/agent/changes/designChanges';
 import { valueAt } from '@/agent/changes/settingsPatch';
 import { isErr, isOk } from '@/core/result';
 import { DESIGNER_CONSTRAINTS, fitsFootprint } from '@/features/bin-designer/constants/gridfinity';
-import { withCompleteParts } from '@/features/bin-designer/constants/completeParts';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { withStoreSyncs } from '@/shared/utils/derivedParams';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
@@ -15,7 +14,6 @@ import {
 } from '@/features/bin-designer/utils/compartmentSizePlan';
 import { deriveInteriorCard } from '@/features/bin-designer/types/interior';
 import { validateImportedBinParams } from '@/features/bin-designer/utils/importedParams';
-import { wrongSettings } from '@/features/bin-designer/utils/storableParams';
 import type { Translate } from '@/features/bin-designer/utils/importedParams';
 import { paramsAfterSet, paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
 import { regridCompartments } from '@/shared/utils/compartmentRemap';
@@ -75,19 +73,12 @@ function checkDesign(params: BinParams, t: Translate): Problem {
     return { path: 'cellMask', reason: 'The custom shape must be one connected outline.' };
   }
   const texts = badTexts(params);
-  if (texts !== null) {
-    return {
-      path: texts,
-      reason: `This is a list of texts, each of at most ${TEXT_MAX_LENGTH} characters.`,
-    };
-  }
-  const wrong = wrongSettings(params);
-  if (wrong.length === 0) return null;
-  return {
-    path: wrong[0] || null,
-    reason:
-      'The designer does not take this value. The bin design schema gives its type and limits.',
-  };
+  return texts === null
+    ? null
+    : {
+        path: texts,
+        reason: `This is a list of texts, each of at most ${TEXT_MAX_LENGTH} characters.`,
+      };
 }
 
 const within = (value: unknown, min: number, max: number, whole: boolean): boolean =>
@@ -404,8 +395,7 @@ export function designRules(options: {
 }): DesignRules {
   return {
     migrate: (params) => migrateParams(params) as unknown as Settings,
-    derive: (params) =>
-      withSyncedWallDraft(withCompleteParts(asParams(params))) as unknown as Settings,
+    derive: (params) => withSyncedWallDraft(asParams(params)) as unknown as Settings,
     controls: (before, after) =>
       withStyleSwitch(asParams(before), asParams(after)) as unknown as Settings,
     check: (params) => checkDesign(asParams(params), options.t),

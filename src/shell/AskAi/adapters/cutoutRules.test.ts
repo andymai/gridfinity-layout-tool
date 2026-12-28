@@ -66,9 +66,6 @@ const pocket = (id: string, extra: Partial<Cutout> = {}): Cutout => ({
 });
 const params = (): Settings => useDesignerStore.getState().params as unknown as Settings;
 
-const sizeMm = { x: 10, y: 10, z: 5 };
-const MESH = { name: 'x', data: 'AAAA', triangleCount: 12, sizeMm, outlines: [] };
-
 beforeEach(() => {
   resetAllStores();
   useDesignerStore.getState().setParams({
@@ -95,7 +92,7 @@ beforeEach(() => {
         labelSizeMm: 0,
       },
     },
-    meshAssets: { asset: MESH },
+    meshAssets: { asset: { sizeMm: [10, 10, 5], outlines: [] } },
   } as never);
 });
 
