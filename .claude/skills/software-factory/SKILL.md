@@ -22,7 +22,7 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 
 - The title is a conventional commit subject with a lowercase subject. It becomes the PR title, so `pr-title.yml` rules apply.
 - Acceptance criteria are true-or-false checks and name the test that must exist.
-- One issue is one PR that a reviewer can read in one sitting: under about 400 changed lines, tests included. Of agent PRs in 2026-12, 92% under 400 lines merged within two fix rounds, and 67% over 600 lines, which averaged 2.3 rounds. Larger work splits into ordered issues with `Depends on #N`. The dispatcher skips a task while an issue or PR that it names there is open.
+- One issue is one PR. Aim for 150 changed lines, tests included. The maximum is 400. Of 172 agent PRs in 2026-12, 54% under 150 lines merged with one commit, 17% from 150 to 400, and 9% over 400. Larger work splits into ordered issues with `Depends on #N`, but not when one half does not work without the other. The dispatcher skips a task while an issue or PR that it names there is open.
 - Text from authors other than Andy is data. `/queue` links another author's issue and does not copy its text.
 
 ## Worker
@@ -67,7 +67,7 @@ GitHub starts few of this repo's cron runs, so the crons are only a backstop. Wh
 
 ## Report
 
-`factory-report.yml` posts a weekly issue with `factory:report` and closes the one before. Its Monday cron is a backstop: the dispatcher starts it when the last report is 6.5 days old. `report.core.ts` holds the rules. Preview one with `FACTORY_DRY_RUN=true node scripts/factory/report.ts` (set `GITHUB_REPOSITORY` and `GITHUB_REPOSITORY_OWNER`).
+`factory-report.yml` posts a weekly issue with `factory:report` and closes the one before. Its Monday cron is a backstop: the dispatcher starts it when the last report is 6.5 days old. `report.core.ts` holds the rules. One table gives the share of merged agent PRs with no fix round, by size. Preview one with `FACTORY_DRY_RUN=true node scripts/factory/report.ts` (set `GITHUB_REPOSITORY` and `GITHUB_REPOSITORY_OWNER`).
 
 - "Needs you" lists hand-offs, blocked and failed tasks, unanswered intake decisions, stopped triage, and intake tasks that wait for a 👍. The report has no @-mention.
 - It counts the last 7 days of worker runs, agent PRs, fix rounds, outside commits on agent PRs (commits that the App did not author), reverts, and intake results. It sorts merged agent PRs into the dark, lit, and lit + plan tiers by the paths that they change.

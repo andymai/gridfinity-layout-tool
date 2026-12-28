@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   countRounds,
   createPull,
+  findAgentPulls,
   mainFailingChecks,
   searchAgentPulls,
   swapLabel,
@@ -117,12 +118,13 @@ describe('searchAgentPulls', () => {
   it('finds the PRs that the gate treats as agent PRs', () => {
     vi.stubEnv('GITHUB_REPOSITORY', 'owner/repo');
     const found = [
-      { number: 1, headRef: 'daiku/issue-5-99', fork: false },
-      { number: 2, headRef: 'daiku/issue-5-99', fork: true },
-      { number: 3, headRef: 'daiku/issue-notes', fork: false },
+      { number: 1, headRef: 'daiku/issue-5-99', fork: false, changedLines: 140 },
+      { number: 2, headRef: 'daiku/issue-5-99', fork: true, changedLines: 10 },
+      { number: 3, headRef: 'daiku/issue-notes', fork: false, changedLines: 10 },
     ];
     reply.mockReturnValue(found.map((pr) => JSON.stringify(pr)).join('\n'));
 
+    expect(findAgentPulls('is:merged')).toEqual([{ number: 1, changedLines: 140 }]);
     expect(searchAgentPulls('is:merged')).toEqual([1]);
     expect(calls.at(-1)).toContain('q=repo:owner/repo is:pr head:daiku/issue- is:merged');
   });

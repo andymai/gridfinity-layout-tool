@@ -115,6 +115,7 @@ describe('renderReport', () => {
             fixRounds: 0,
             handedOff: false,
             outsideCommit: true,
+            changedLines: 20,
           },
           {
             number: 2,
@@ -122,6 +123,7 @@ describe('renderReport', () => {
             fixRounds: 1,
             handedOff: true,
             outsideCommit: false,
+            changedLines: 500,
           },
         ],
       })
@@ -136,5 +138,25 @@ describe('renderReport', () => {
     expect(body).toContain('| Errors closed as noise | 2 |');
     expect(body).toContain('| Reports sent to a maintainer | 1 |');
     expect(renderReport(data()).body).toContain('Nothing waits for you.');
+  });
+
+  it('gives the share of PRs with no fix round by size', () => {
+    const pr = (number: number, changedLines: number, fixRounds: number) => ({
+      number,
+      files: [],
+      fixRounds,
+      handedOff: false,
+      outsideCommit: number === 3,
+      changedLines,
+    });
+    const { body } = renderReport(
+      data({ merged: [pr(1, 1, 0), pr(2, 149, 1), pr(3, 149, 0), pr(4, 150, 1), pr(5, 400, 0)] })
+    );
+    expect(body).toContain(
+      '| Below 150 | 3 | 2 | 67% | 1 |\n| 150 to 400 | 2 | 1 | 50% | 0 |\n| Above 400 | 0 | 0 | - | 0 |'
+    );
+    expect(renderReport(data({ merged: [pr(6, 401, 2)] })).body).toContain(
+      '| Above 400 | 1 | 0 | 0% | 0 |'
+    );
   });
 });
