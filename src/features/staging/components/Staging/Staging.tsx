@@ -153,8 +153,8 @@ export function Staging({ tabs }: StagingProps = {}) {
       cellMask: b.cellMask,
       halfTurned: b.halfTurned,
     }));
-    return packBins(bins, gridCols);
-  }, [stagingBins, gridCols]);
+    return packBins(bins, gridWidth);
+  }, [stagingBins, gridWidth]);
 
   // Calculate required grid height (minimum 2 rows when bins present, 1 when empty).
   // Ceil because CSS Grid `repeat(N, ...)` requires an integer; a fractional N is

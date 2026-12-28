@@ -783,6 +783,23 @@ describe('Staging', () => {
       });
     });
 
+    it('keeps a whole bin out of the half column that a half-width bin adds', () => {
+      withSilentResizeObserver(() => {
+        layoutCommands.updateDrawer({ width: gridUnits(5) });
+        addStagedBins([
+          { width: gridUnits(10.5), depth: gridUnits(1) },
+          ...Array.from({ length: 11 }, () => ({ width: gridUnits(1), depth: gridUnits(1) })),
+        ]);
+
+        render(<Staging />);
+
+        const bins = [...document.querySelectorAll<HTMLElement>('[data-staging-bin-id]')];
+        expect(bins).toHaveLength(12);
+        const startColumns = bins.map((bin) => Number(bin.style.gridColumn.split(' ')[0]));
+        expect(Math.max(...startColumns)).toBeLessThanOrEqual(10);
+      });
+    });
+
     it('measures the panel width when the stash was empty at the first render', () => {
       withSilentResizeObserver((reportWidth) => {
         layoutCommands.updateDrawer({ width: gridUnits(5) });
