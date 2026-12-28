@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button, IconButton, XIcon } from '@/design-system';
 import { SparklesIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
-import { trackEvent } from '@/shared/analytics/posthog';
+import { isAnalyticsActive, trackEvent } from '@/shared/analytics/posthog';
 import { useBinSizeSuggestion } from '../../useBinSizeSuggestion';
 import type { DrawerDims } from '../../recommender';
 import type { BinSize } from '../../types';
@@ -56,7 +56,7 @@ export function BinSizeSuggestion({
   useEffect(() => {
     if (!suggestion || !sizeKey || dismissedFor === labelKey) return;
     const impression = `${suggestion.source}:${sizeKey}:${fits}`;
-    if (sentImpressions.has(impression)) return;
+    if (!isAnalyticsActive() || sentImpressions.has(impression)) return;
     sentImpressions.add(impression);
     trackEvent('bin_suggestion_shown', { source: suggestion.source, size: sizeKey, fits });
   }, [suggestion, sizeKey, labelKey, fits, dismissedFor]);

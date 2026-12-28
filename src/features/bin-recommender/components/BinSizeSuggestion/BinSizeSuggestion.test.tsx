@@ -4,7 +4,11 @@ import { gridUnits, heightUnits } from '@/core/types';
 import type { BinSizePrediction, BinSize } from '../../types';
 
 vi.mock('../../useBinSizeSuggestion', () => ({ useBinSizeSuggestion: vi.fn() }));
-vi.mock('@/shared/analytics/posthog', () => ({ trackEvent: vi.fn() }));
+const analytics = vi.hoisted(() => ({ active: true }));
+vi.mock('@/shared/analytics/posthog', () => ({
+  trackEvent: vi.fn(),
+  isAnalyticsActive: () => analytics.active,
+}));
 
 import { useBinSizeSuggestion } from '../../useBinSizeSuggestion';
 import { trackEvent } from '@/shared/analytics/posthog';
@@ -80,6 +84,11 @@ describe('BinSizeSuggestion', () => {
       ...suggestion,
       size: { ...suggestion.size, width: gridUnits(5) },
     });
+    analytics.active = false;
+    renderComponent({ fits: true }).unmount();
+    expect(shown()).toHaveLength(0);
+
+    analytics.active = true;
     renderComponent({ fits: true }).unmount();
     renderComponent({ fits: true }).unmount();
     expect(shown()).toHaveLength(1);

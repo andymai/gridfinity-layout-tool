@@ -13,19 +13,23 @@
 
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
-import { loadAnalyticsData, saveAnalyticsData, getFirstSeenDate } from './identity';
+import type { PersonProperties } from './identity';
+import {
+  loadAnalyticsData,
+  saveAnalyticsData,
+  getFirstSeenDate,
+  waitingProperties,
+} from './identity';
 import { getPosthogInstance } from './init';
 import { computeLayoutMetrics } from './metrics';
 import { getDeviceType } from './trackEvent';
 
-type Properties = Record<string, unknown>;
-
 /** The part of posthog-js's `CaptureResult` that carries person properties. */
 interface OutgoingEvent {
   readonly event: string;
-  readonly properties: Properties;
-  $set?: Properties;
-  $set_once?: Properties;
+  readonly properties: PersonProperties;
+  $set?: PersonProperties;
+  $set_once?: PersonProperties;
 }
 
 /**
@@ -50,12 +54,9 @@ export function computeEngagementTier(
   return 'new';
 }
 
-let pendingSet: { readonly serialized: string; readonly props: Properties } | null = null;
-let pendingOnce: Properties | null = null;
-
 /** Adds first-touch properties to the ones that the next event carries. */
-export function queueOnceProperties(props: Properties): void {
-  pendingOnce = { ...props, ...pendingOnce };
+export function queueOnceProperties(props: PersonProperties): void {
+  waitingProperties.once = { ...props, ...waitingProperties.once };
 }
 
 /** PostHog takes these in apart from product events, and may not read person properties off them. */
@@ -73,22 +74,23 @@ const EVENTS_WITHOUT_PROFILE = new Set([
  * first sends them with the next page view.
  */
 export function attachPersonProperties(event: OutgoingEvent): void {
-  if (!pendingSet && !pendingOnce) return;
+  const { set, once } = waitingProperties;
+  if (!set && !once) return;
   // False until `identify` ran for a new browser: PostHog keeps no person then.
   if (event.properties.$process_person_profile !== true) return;
   if (EVENTS_WITHOUT_PROFILE.has(event.event)) return;
 
   const data = loadAnalyticsData();
-  if (pendingSet) {
-    event.$set = { ...pendingSet.props, ...event.$set };
-    data.lastSetPayload = pendingSet.serialized;
+  if (set) {
+    event.$set = { ...set.props, ...event.$set };
+    data.lastSetPayload = set.serialized;
   }
-  if (pendingOnce) {
-    event.$set_once = { ...pendingOnce, ...event.$set_once };
-    if ('first_seen' in pendingOnce) data.onceTraitsSent = true;
+  if (once) {
+    event.$set_once = { ...once, ...event.$set_once };
+    if ('first_seen' in once) data.onceTraitsSent = true;
   }
-  pendingSet = null;
-  pendingOnce = null;
+  waitingProperties.set = null;
+  waitingProperties.once = null;
   saveAnalyticsData(data);
 }
 
@@ -154,7 +156,8 @@ export function updatePersonProperties(): void {
     // The last payload lives in the persisted analytics record: held in module
     // memory it resets on every page load, and each load would send it again.
     const serialized = JSON.stringify(setProps);
-    pendingSet = serialized === data.lastSetPayload ? null : { serialized, props: setProps };
+    waitingProperties.set =
+      serialized === data.lastSetPayload ? null : { serialized, props: setProps };
 
     // `document.referrer` can change between navigations, so these go out as
     // $set_once, one time per browser.

@@ -33,6 +33,14 @@ export interface AnalyticsData {
   landingVariant: '' | 'control' | 'test';
 }
 
+export type PersonProperties = Record<string, unknown>;
+
+/** Person properties that no event has carried yet (see eventsPerson.ts). */
+export const waitingProperties: {
+  set: { readonly serialized: string; readonly props: PersonProperties } | null;
+  once: PersonProperties | null;
+} = { set: null, once: null };
+
 let analyticsCache: AnalyticsData | null = null;
 let watchingOtherWindows = false;
 
@@ -97,6 +105,9 @@ export function saveAnalyticsData(data: AnalyticsData): void {
  */
 export function pruneAnalyticsData(): void {
   analyticsCache = null;
+  // Or an opt-in on the same page gives them to the next person.
+  waitingProperties.set = null;
+  waitingProperties.once = null;
   try {
     localStorage.removeItem(ANALYTICS_STORAGE_KEY);
   } catch {

@@ -114,6 +114,24 @@ describe('campaign tags of a landing', () => {
     expect(sent.map((e) => e.event)).not.toContain('$set');
   });
 
+  it('leave no person property of a deleted person for the next one', async () => {
+    const { initAnalytics, optInAnalytics, optOutAnalytics } = await import('./init');
+    const { trackDesignCreated, trackEvent } = await import('./events');
+    const { pruneAnalyticsData } = await import('./identity');
+    initAnalytics();
+    await event('$identify');
+    trackDesignCreated();
+
+    optOutAnalytics();
+    pruneAnalyticsData();
+    sent.length = 0;
+    optInAnalytics();
+    trackEvent('after_opt_in');
+
+    await event('after_opt_in');
+    expect(sent.filter((e) => e.$set?.designs_created === 1)).toEqual([]);
+  });
+
   it('are off the address again as soon as posthog-js has started', async () => {
     window.history.replaceState(null, '', `/?${LANDING}`);
     const { initAnalytics, whenPosthogReady } = await import('./init');
