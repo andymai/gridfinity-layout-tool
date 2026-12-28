@@ -1,5 +1,5 @@
 src/features/generation/worker/generators/binGenerator.floorPatternSpeed.test.ts
-  s_112b83d7111f98::t_14d3b5b4287954 1-45
+  s_112b83d7111f98::t_14d3b5b4287954 1-45,1-39,43-45
 src/features/generation/worker/generators/pipeline/stages/tessellateStage.ts
   s_112b83d7111f98::t_606b8b5972897d 273
   s_112b83d7111f98::t_94c3ad7ac8f000 32,35,168-189
