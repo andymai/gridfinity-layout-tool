@@ -20,6 +20,7 @@ import {
   createFolder as createFolderIn,
   deleteFolder as deleteFolderIn,
   folderById,
+  forgetUnmadeDelete,
   generateFolderId,
   moveFolder as moveFolderIn,
   renameFolder as renameFolderIn,
@@ -174,10 +175,11 @@ export function useLayoutFolders() {
     (id: string) => {
       const now = Date.now();
       return commit(
-        (library) =>
-          folderById(library, id)
-            ? deleteFolderIn(library, id, now)
-            : ok({ library, movedLayoutIds: [] }),
+        (library) => {
+          if (!folderById(library, id)) return ok({ library, movedLayoutIds: [] });
+          forgetUnmadeDelete(id);
+          return deleteFolderIn(library, id, now);
+        },
         (v) => v.library
       );
     },

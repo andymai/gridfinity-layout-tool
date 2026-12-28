@@ -115,6 +115,15 @@ describe('useLayoutFolders', () => {
     ).toBeNull();
   });
 
+  it('lets sync send a delete of a folder that went and came back without a person', async () => {
+    storage.noteUnmadeDelete('study', 1);
+    const { result } = renderHook(() => useLayoutFolders());
+    await act(async () => {
+      await result.current.deleteFolder('study');
+    });
+    expect(storage.isUnmadeDelete('study', 1)).toBe(false);
+  });
+
   it('reports a failed save as a failure, after toasting', async () => {
     vi.mocked(storage.changeStoredLibrary).mockResolvedValueOnce({
       ok: false,

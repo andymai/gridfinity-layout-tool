@@ -9,12 +9,18 @@ import {
 } from '@/core/store';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
+import type * as Storage from '@/core/storage';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 
 const loadLayoutAsyncMock = vi.fn();
 const saveLibraryMock = vi.fn();
 
-vi.mock('@/core/storage', () => ({
+vi.mock('@/core/storage', async (importOriginal) => ({
+  ...(({ forgetUnmadeDelete, isUnmadeDelete, noteUnmadeDelete }: typeof Storage) => ({
+    forgetUnmadeDelete,
+    isUnmadeDelete,
+    noteUnmadeDelete,
+  }))(await importOriginal<typeof Storage>()),
   loadLayoutAsync: (id: string) => loadLayoutAsyncMock(id),
   savePulledLayout: () => Promise.reject(new Error('a delete saves no layout')),
   loadLibraryAsync: () => Promise.resolve(null),

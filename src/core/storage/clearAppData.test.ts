@@ -431,6 +431,14 @@ describe('a database that cannot be deleted', () => {
 });
 
 describe('clearStoredLayouts', () => {
+  it('removes the notes about layouts and folders that went without a person', async () => {
+    localStorage.setItem('gflt-unmade-deletes', '{"a":1}');
+
+    await clearStoredLayouts();
+
+    expect(localStorage.getItem('gflt-unmade-deletes')).toBeNull();
+  });
+
   it('keeps the layouts in localStorage when the database fails, so the person loses none', async () => {
     localStorage.setItem('gridfinity-layout-a', '{}');
     mockClearIndexedDB.mockRejectedValueOnce(new Error('no database'));

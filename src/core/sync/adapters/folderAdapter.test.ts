@@ -39,6 +39,7 @@ function setFolders(folders: LayoutFolder[] | undefined): void {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   saveLibraryMock.mockImplementation((value: LayoutLibrary) =>
     Promise.resolve({ ok: true, value })
   );
