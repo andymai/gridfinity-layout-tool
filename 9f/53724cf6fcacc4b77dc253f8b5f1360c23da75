@@ -103,6 +103,7 @@ scripts/factory/riskGate.core.ts
   s_ecda02a1067198::t_0b1bf49f54312b 179
   s_ecda02a1067198::t_30e53fe4bdadec 267-268,272
   s_ecda02a1067198::t_0ef916f166f14c 271,324
+  s_ecda02a1067198::t_89a3cf7013fefa 11-12,16-19,154-159
 scripts/factory/workflows.test.ts
   s_ecda02a1067198::t_12346807c037f0 51
   s_ecda02a1067198::t_cc14466b039c2d 51
