@@ -176,9 +176,13 @@ vi.mock('@/features/grid-editor/hooks', async (importOriginal) => {
       handleRowClick: vi.fn(),
       handleColumnClick: vi.fn(),
     }),
-    useGridCoords: () => ({
-      getPixelCoords: vi.fn(() => ({ nx: 0.5, ny: 0.5 })),
-    }),
+    get useGridCoords() {
+      return dragParts.real
+        ? actual.useGridCoords
+        : () => ({
+            getPixelCoords: vi.fn(() => ({ nx: 0.5, ny: 0.5 })),
+          });
+    },
     useAlignBins: () => ({
       alignBins: vi.fn(),
       canAlign: false,
@@ -206,6 +210,17 @@ vi.mock('@/shared/hooks', async (importOriginal) => ({
     isDesktop: true,
     viewportWidth: 1200,
   }),
+}));
+
+const sizePrompt = vi.hoisted(() => ({
+  arm: 'control' as 'none' | 'pending' | 'control' | 'ask',
+  newToPlanner: [] as boolean[],
+}));
+vi.mock('@/features/grid-editor/hooks/useDrawerSizePrompt', () => ({
+  useDrawerSizePrompt: (newToPlanner: boolean) => {
+    sizePrompt.newToPlanner.push(newToPlanner);
+    return { arm: sizePrompt.arm, markPromptDone: vi.fn() };
+  },
 }));
 
 const useCollabModeMock = vi.hoisted(() => vi.fn(() => ({ isCollaborative: false })));
@@ -368,6 +383,56 @@ describe('Grid', () => {
       // Tutorial shows animated gesture (look for animation div)
       const animation = container.querySelector('.animate-draw-hint-cursor');
       expect(animation).toBeInTheDocument();
+    });
+
+    it('passes shouldShowDrawTutorial to the drawer size prompt', () => {
+      sizePrompt.newToPlanner = [];
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
+
+      render(<Grid shouldShowDrawTutorial={true} />);
+
+      expect(sizePrompt.newToPlanner).toContain(true);
+      expect(sizePrompt.newToPlanner).not.toContain(false);
+    });
+
+    it('holds the tutorial back while the drawer size arm is pending', () => {
+      sizePrompt.arm = 'pending';
+      onTestFinished(() => {
+        sizePrompt.arm = 'control';
+      });
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [] }) });
+
+      const { container } = render(<Grid shouldShowDrawTutorial={true} />);
+
+      expect(container.querySelector('.animate-draw-hint-cursor')).not.toBeInTheDocument();
+      expect(screen.queryByText('Drag to draw your first bin')).not.toBeInTheDocument();
+    });
+
+    it('draws a bin on the empty grid while the drawer size arm is pending', () => {
+      sizePrompt.arm = 'pending';
+      dragParts.real = true;
+      onTestFinished(() => {
+        sizePrompt.arm = 'control';
+        dragParts.real = false;
+      });
+      useLayoutStore.setState({
+        layout: createTestLayout({
+          drawer: { width: gridUnits(10), depth: gridUnits(8), height: heightUnits(12) },
+          bins: [],
+        }),
+      });
+
+      const { container } = render(<Grid shouldShowDrawTutorial={true} />);
+      const canvas = container.querySelector('[style*="touch-action: none"]');
+      if (canvas === null) throw new Error('the grid canvas did not render');
+      const at = { button: 0, isPrimary: true, pointerId: 1, clientX: 10, clientY: 10 };
+
+      fireEvent.pointerDown(canvas, at);
+      expect(useInteractionStore.getState().interaction).toMatchObject({ type: 'draw' });
+      fireEvent.pointerMove(document, { ...at, clientX: 80, clientY: 80 });
+      fireEvent.pointerUp(document, { ...at, clientX: 80, clientY: 80 });
+
+      expect(useLayoutStore.getState().layout.bins).toHaveLength(1);
     });
 
     it('does not show tutorial when bins exist', () => {

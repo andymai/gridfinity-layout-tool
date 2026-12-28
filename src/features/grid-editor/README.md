@@ -23,6 +23,10 @@ graph TB
 - `components/Grid/ResizeHandles.tsx` + `ResizeHandle.tsx` — bin resize handles
 - `components/Grid/SelectionToolbar/` — actions over the selected bins, also while scrolling
 
+### Hooks
+
+- `hooks/useDrawerSizePrompt.ts` — `drawer-size-first` test arm (`control` or `ask`) for a new planner user on an empty, unmeasured, unshared layout. Others get `none` and no flag lookup, so no exposure
+
 ### Utils
 
 - `utils/fractionalPixels.ts` — half-bin pixel snapping (`calcFractionalPixelSize`, `toPixels`)
@@ -62,3 +66,4 @@ Uses `canPlaceBin` from `@/shared/utils/validation`:
 3. **Multi-select drag** - entire group stops if one bin blocked
 4. **Ghost bins** - lower-layer bins shown semi-transparent
 5. **No WebGL** - `IsometricPreview` swaps its canvas and overlays for `WebGLFallback` plus a close button; `WebGLErrorBoundary` does the same on a failed GL context, with no retry
+6. **Late draw hint** - `Grid` hides "Drag to draw your first bin" while the drawer-size arm is `pending` (at most 2 s; a failed or slow lookup gives `control`). Drawing still works then

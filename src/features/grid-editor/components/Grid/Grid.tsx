@@ -16,6 +16,7 @@ import {
   useAlignBins,
   useGridCoords,
 } from '@/features/grid-editor/hooks';
+import { useDrawerSizePrompt } from '@/features/grid-editor/hooks/useDrawerSizePrompt';
 import { useResponsive } from '@/shared/hooks';
 import { getBaseCellSize, getCellSizeY, HALF_BIN_SCALE } from '@/core/constants';
 import { getLayerBins } from '@/shared/utils';
@@ -89,6 +90,7 @@ export function Grid({
     (state) => state.placement !== null && state.placement.request.layoutId === activeLayoutId
   );
   const newDesignDraw = useInteractionStore((state) => state.newDesignDraw);
+  const { arm: drawerSizeArm } = useDrawerSizePrompt(shouldShowDrawTutorial);
 
   // View store - 3D preview state
   const showIsometricPreview = useViewStore((state) => state.showIsometricPreview);
@@ -448,6 +450,7 @@ export function Grid({
                   {isEmpty &&
                     !isInteracting &&
                     !placing &&
+                    drawerSizeArm !== 'pending' &&
                     drawer.width * cellSize > 200 &&
                     drawer.depth * cellSize > 150 && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-[5]">
