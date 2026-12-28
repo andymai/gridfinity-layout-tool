@@ -12,6 +12,7 @@ import {
   clearDesigns,
   listDesigns,
   loadDesign,
+  saveDesign,
   updateDesignName,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { designStoreAdapter } from '@/features/bin-designer/storage/designStoreAdapter';
@@ -54,6 +55,17 @@ const allDesigns = async (): Promise<string[]> =>
   expectOk(await listDesigns())
     .map((design) => design.name)
     .sort();
+
+it('keeps the export file name that the person set on a design of the share', async () => {
+  const id = designOf((await share(designs)).layout);
+  const stored = expectOk(await loadDesign(id));
+  const fileName = { style: 'custom', customName: 'cup' } as const;
+  expectOk(await saveDesign({ ...stored, exportFileNameConfig: fileName }));
+
+  await share(designs);
+
+  expect(expectOk(await loadDesign(id)).exportFileNameConfig).toEqual(fileName);
+});
 
 it('gives a design that the person did not change the update of the share', async () => {
   const id = designOf((await share(designs)).layout);

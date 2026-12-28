@@ -30,6 +30,7 @@ export interface LoadedDesignData {
   /** Envelope + structure for non-bin kinds (opaque, like `params`). */
   readonly envelope?: unknown;
   readonly structure?: unknown;
+  readonly exportFileNameConfig?: unknown;
   /** ISO time of the last save. */
   readonly updatedAt?: string;
 }

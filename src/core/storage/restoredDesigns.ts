@@ -10,6 +10,7 @@ interface DesignContent {
   readonly kind?: string;
   readonly envelope?: unknown;
   readonly structure?: unknown;
+  readonly exportFileNameConfig?: unknown;
 }
 
 function read(): Record<string, string> {
@@ -24,8 +25,11 @@ function read(): Record<string, string> {
   }
 }
 
-function fingerprint({ name, params, kind, envelope, structure }: DesignContent): string {
-  return djb2(JSON.stringify([name, params, kind, envelope, structure]));
+function fingerprint(design: DesignContent): string {
+  const { name, params, kind, envelope, structure, exportFileNameConfig } = design;
+  return djb2(
+    JSON.stringify([name, params, kind, envelope, structure, exportFileNameConfig ?? null])
+  );
 }
 
 function write(fingerprints: Record<string, string>): boolean {
