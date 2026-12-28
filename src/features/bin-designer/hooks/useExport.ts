@@ -376,18 +376,14 @@ export function useExport(): UseExportReturn {
     [buildExportTelemetry, params, addToast, t]
   );
 
-  /** Holds back a file whose mesh has a fault, unless the person accepted the fault. */
+  /** Holds back a file whose mesh has a fault. */
   const holdsBack = useCallback(
     (
       format: ExportFileFormat,
       pieces: readonly { readonly data: ArrayBuffer }[],
       downloadAgain: () => void
     ): boolean => {
-      const accepted = acceptedParams.current === params;
-      acceptedParams.current = null;
-      if (accepted || format === 'step' || !pieces.some(({ data }) => hasMeshFault(data))) {
-        return false;
-      }
+      if (format === 'step' || !pieces.some(({ data }) => hasMeshFault(data))) return false;
       setFaultyParams(params);
       if (!useDesignerStore.getState().ui.exportDialogOpen) {
         addToast({
@@ -458,6 +454,8 @@ export function useExport(): UseExportReturn {
       setExportProgress(0);
       setFailedExport(null);
       setFaultyParams(null);
+      const accepted = acceptedParams.current === params;
+      acceptedParams.current = null;
       const startTime = performance.now();
       let retryCount = 0;
       let restartCount = 0;
@@ -522,7 +520,7 @@ export function useExport(): UseExportReturn {
         retryCount = exportResult.retryCount;
         restartCount = exportResult.restartCount;
         const pieces = selectBinParts(exportResult.result.pieces, parts);
-        if (holdsBack(format, pieces, downloadAgain)) return false;
+        if (!accepted && holdsBack(format, pieces, downloadAgain)) return false;
 
         let threeMFContext: {
           modelName: string;
@@ -623,6 +621,8 @@ export function useExport(): UseExportReturn {
       setIsExportingBin(true);
       setFailedExport(null);
       setFaultyParams(null);
+      const accepted = acceptedParams.current === params;
+      acceptedParams.current = null;
       const startTime = performance.now();
       let retryCount = 0;
       let restartCount = 0;
@@ -663,7 +663,8 @@ export function useExport(): UseExportReturn {
           companionPieces = selectBinParts(combined.result.pieces, parts);
           lidFaceGroups = combined.result.lidFaceGroups;
         }
-        if (holdsBack(format, [...result.pieces, ...companionPieces], downloadAgain)) return false;
+        const pieces = [...result.pieces, ...companionPieces];
+        if (!accepted && holdsBack(format, pieces, downloadAgain)) return false;
 
         if (format === '3mf') {
           const convertedPieces = await buildSplit3MFPieces(
@@ -680,10 +681,7 @@ export function useExport(): UseExportReturn {
           const zip = packagePiecesAsZip(convertedPieces, baseName, '.3mf');
           void deliverExport(zip, `${baseName}_split.zip`);
         } else {
-          const allPieces = [...result.pieces, ...companionPieces].map((p) => ({
-            data: p.data,
-            label: p.label,
-          }));
+          const allPieces = pieces.map((p) => ({ data: p.data, label: p.label }));
           const blob = packagePiecesAsZip(
             allPieces,
             baseName,

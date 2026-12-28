@@ -1194,6 +1194,20 @@ describe('useExport', () => {
       expect(await download(result, kind)).toBe(false);
     });
 
+    it('tests a bin after the accepted download of its label list', async () => {
+      const label = { ...DEFAULT_BIN_PARAMS.label, enabled: true };
+      useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, label, labelList: [['M3']] } });
+      mockExportCombined.mockResolvedValue(partsOf({ bin: 'open' }));
+      const { result } = renderHook(() => useExport());
+      act(() => result.current.acceptMeshFault());
+      expect(await download(result)).toBe(true);
+
+      const stl = { ...CONFIG, format: 'stl' } as const;
+      await act(() => result.current.downloadBin('stl', stl, 'Box', { labelList: false }));
+
+      expect(result.current.meshFault).toBe(true);
+    });
+
     it('tests only the part that the person chose', async () => {
       mockExportCombined.mockResolvedValue(partsOf({ bin: 'closed', lid: 'open' }));
       const { result } = renderHook(() => useExport());
