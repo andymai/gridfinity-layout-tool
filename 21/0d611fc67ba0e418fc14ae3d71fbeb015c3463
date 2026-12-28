@@ -1,0 +1,21 @@
+scripts/factory/review.core.ts
+  s_ecda02a1067198::t_e4bf0bb0beb568 107-108
+scripts/factory/review.core.test.ts
+  s_ecda02a1067198::t_e4bf0bb0beb568 239-240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "210d611fc67ba0e418fc14ae3d71fbeb015c3463",
+  "prompts": {},
+  "sessions": {
+    "s_ecda02a1067198": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30075818-4e95-4d45-8590-5e86d0ff69c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
