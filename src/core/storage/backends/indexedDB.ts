@@ -327,6 +327,7 @@ export async function clearAllData(): Promise<void> {
     await Promise.all([...stores.map((store) => tx.objectStore(store).clear()), tx.done]);
   });
 }
+
 export async function saveSnapshot(
   snapshot: CompressedSnapshot,
   maxUnlabeled: number
