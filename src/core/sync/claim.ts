@@ -96,8 +96,6 @@ interface ItemFetchResponse {
 /** Stops a cancelled claim at its next local write or queued push. */
 class ClaimCancelled extends Error {}
 
-class ClaimRefused extends Error {}
-
 /**
  * Every local write or queued push a claim makes goes through `write`, which
  * refuses once the claim is cancelled and records the one in progress, so a
@@ -203,11 +201,6 @@ async function execute(ctx: ClaimContext, guard: ClaimGuard): Promise<ClaimResul
     // claim that replaced this one, even after that claim has finished. A
     // write already running at the cancel can still fail with its own error.
     if (guard.cancelled) return { status: 'cancelled' };
-    if (e instanceof ClaimRefused) {
-      for (const kind of [...UNGATED_PULL_ORDER, ...GATED_KINDS]) pullState.unqueued.add(kind);
-      askWhoIsSignedIn();
-      return { status: 'error', message: 'another account is signed in' };
-    }
     status.reportError(e instanceof Error ? e.message : 'claim failed');
     return { status: 'error', message: e instanceof Error ? e.message : undefined };
   }
@@ -314,6 +307,12 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
       guard,
       gaps
     );
+    if (counts === 'refused') {
+      guard.check();
+      for (const each of kinds) pullState.unqueued.add(each);
+      askWhoIsSignedIn();
+      return { status: 'error', message: 'another account is signed in' };
+    }
     pulled += counts.pulled;
     pushed += counts.pushed;
   }
@@ -366,17 +365,18 @@ async function mergeKind(
   deleting: ReadonlySet<string>,
   guard: ClaimGuard,
   gaps: Gaps
-): Promise<MergeCounts> {
+): Promise<MergeCounts | 'refused'> {
   const localById = new Map<string, SyncableItem>();
   for (const item of local.items) localById.set(item.id, item);
 
   let pulled = 0;
   let pushed = 0;
   let failuresInARow = 0;
+  const answer = { isRefused: false };
 
   const noteFailure = (id: string, error: unknown): void => {
     // Also a write that was running at the cancel: the claim ends as cancelled.
-    if (guard.cancelled || error instanceof ClaimRefused) throw error;
+    if (guard.cancelled) throw error;
     gaps.failure ??= { kind, id, error };
   };
 
@@ -409,6 +409,10 @@ async function mergeKind(
 
   const download = async (id: string, listedAt: number): Promise<boolean> => {
     const fetched = await fetchEnvelope(kind, id, userId);
+    if (fetched === 'refused') {
+      answer.isRefused = true;
+      return false;
+    }
     const payload = fetched && envelopePayload(kind, fetched);
     if (!fetched || payload === undefined) return false;
     const baseplate = awaitedBaseplate(kind, payload, gaps);
@@ -479,6 +483,7 @@ async function mergeKind(
       if (deleting.has(id)) continue;
       const pulledBefore = pulled;
       await pull(id, () => download(id, entry.modifiedAt));
+      if (answer.isRefused) return 'refused';
       if (isYielding && pulled === pulledBefore) pullState.unqueued.add(kind);
       continue;
     }
@@ -524,14 +529,14 @@ async function fetchEnvelope(
   kind: SyncKind,
   id: string,
   userId: string
-): Promise<ItemFetchResponse | null> {
+): Promise<ItemFetchResponse | 'refused' | null> {
   let res: Response;
   try {
     res = await apiFetch(`/api/sync/${kind}/${id}`, { headers: accountHeader(userId) });
   } catch {
     return null;
   }
-  if (await isForOtherAccount(res)) throw new ClaimRefused();
+  if (await isForOtherAccount(res)) return 'refused';
   if (!res.ok) return null;
   try {
     return (await res.json()) as ItemFetchResponse;

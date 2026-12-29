@@ -24,7 +24,9 @@ export function askWhoIsSignedIn(): void {
   asking ??= useSessionStore
     .getState()
     .refresh()
-    .catch(() => undefined)
+    .catch(() => {
+      // The next refused request asks again.
+    })
     .finally(() => {
       asking = null;
     });

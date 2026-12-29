@@ -293,9 +293,11 @@ describe('pullNow: the account of the page', () => {
 
   it('stops at a refused item, and reads the whole manifest again later', async () => {
     pullState.unqueued.add('layouts');
+    pullState.lastIndexUpdatedAt = 900;
     layouts.items.set('mine', { id: 'mine', payload: {}, modifiedAt: 500 });
     fetchMock.mockResolvedValueOnce(twoLayouts()).mockResolvedValueOnce(mismatch());
     expect((await pullNow(adapters)).status).toBe('offline');
+    expect(pullState).toMatchObject({ lastIndexUpdatedAt: 0, hasAnswer: false });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(layouts.applyRemote).not.toHaveBeenCalled();
