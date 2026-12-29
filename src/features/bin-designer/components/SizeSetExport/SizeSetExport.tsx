@@ -86,6 +86,7 @@ export function SizeSetExport({
   const [output, setOutput] = useState<BatchOutput>('files');
   const [failed, setFailed] = useState<readonly string[]>([]);
   const [held, setHeld] = useState<(HeldBatch & { readonly params: BinParams }) | null>(null);
+  if (held !== null && held.params !== params) setHeld(null);
 
   const { ranges, flipped } = choice;
   const asked = sizeCount(params, ranges);
@@ -148,7 +149,7 @@ export function SizeSetExport({
     if (result.faulty.length > 0) setHeld({ params, request, result });
     else settle({ request, result });
   };
-  const offered = held?.params === params && !previewActive ? held : null;
+  const offered = previewActive ? null : held;
 
   let status = t('binDesigner.sizeSet.none');
   let warns = false;
