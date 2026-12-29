@@ -197,6 +197,7 @@ const DESIGNER_CHUNK_RULE: DesignerChunkRule = {
   lightSurfaceBytes: 200_000,
 };
 const DESIGNER_ONLY_CHUNKS = /^assets\/designer-(?:light|shared)-/;
+const INLINE_CONSTANTS: Rolldown.OptimizationOptions['inlineConst'] = { mode: 'all', pass: 3 };
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -235,6 +236,10 @@ export default defineConfig({
   worker: {
     format: 'es',
     plugins: () => [wasm(), sharedOpentype(), posthogSourcemaps()] as PluginOption[],
+    rollupOptions: {
+      optimization: { inlineConst: INLINE_CONSTANTS },
+      output: { comments: { legal: true, annotation: false, jsdoc: false } },
+    },
   },
   plugins: [
     wasm(),
@@ -624,6 +629,7 @@ export default defineConfig({
     // Three.js is ~720KB minified, which is expected for a 3D library
     chunkSizeWarningLimit: 750,
     rollupOptions: {
+      optimization: { inlineConst: INLINE_CONSTANTS },
       output: {
         // docker/smoke.sh finds the entry chunk by this name.
         entryFileNames: 'assets/main-[hash].js',
