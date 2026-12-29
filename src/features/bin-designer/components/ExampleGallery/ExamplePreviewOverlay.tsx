@@ -31,7 +31,7 @@ export function ExamplePreviewOverlay({ example, onClose, onBack }: ExamplePrevi
         // listens for this event and navigates to the designer route.
         window.dispatchEvent(new Event('switch-to-designer'));
         onClose();
-      } else {
+      } else if (result.error.code !== 'STORAGE_NOT_SAVED') {
         addToast(t('binExamples.toast.designCreateFailed'), 'error');
       }
     } finally {

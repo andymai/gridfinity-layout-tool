@@ -267,6 +267,7 @@ export function useCommunityDetailDialog({
       setBusy(action);
       try {
         const created = await onRemixDesign(target, { ownDuplicate: action === 'duplicate' });
+        if (created === 'unsaved') return;
         if (!created) {
           addToast(t('community.detail.remixFailed'), 'error');
           return;

@@ -1,0 +1,195 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { err, storageQuotaExceeded } from '@/core/result';
+import { useToastStore } from '@/core/store/toast';
+import type { DesignId } from '@/core/types';
+import { useImportBinDesign } from '@/features/bin-designer/components/ImportBinDialog/useImportBinDesign';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { EXAMPLE_DESIGNS } from '@/features/bin-designer/data/examples';
+import {
+  _resetDesignSaveGate,
+  holdUnsavedEdit,
+  settleDesignSaves,
+} from '@/features/bin-designer/hooks/designSaveGate';
+import { useAutoSave } from '@/features/bin-designer/hooks/useAutoSave';
+import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
+import { useDesignerStore } from '@/features/bin-designer/store';
+import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
+import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
+import type { CommunityDesign } from '@/shared/types/community';
+import { expectOk, resetAllStores } from '@/test/testUtils';
+import { communityToDesign } from '@/features/bin-designer/utils/communityToDesign';
+import { exampleToDesign } from '@/features/bin-designer/utils/exampleToDesign';
+
+vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
+vi.mock('@/shared/api/communityAttribution', () => ({ recordCommunityOpen: vi.fn() }));
+
+const importMesh = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/generation/bridge', () => ({
+  bridgeManager: { acquire: async () => ({ importMesh }), release: () => undefined },
+}));
+
+const COMMUNITY = {
+  id: 'Parent123456',
+  authorName: 'Jo',
+  name: 'Screw Bin',
+  params: DEFAULT_BIN_PARAMS,
+  lineage: null,
+} as CommunityDesign;
+
+async function pendingStl() {
+  const sizeMm = { x: 83.5, y: 41.5, z: 25.4 };
+  importMesh.mockResolvedValue({
+    ok: true,
+    asset: { name: 'widget_bin', data: 'AAAA', triangleCount: 12, sizeMm, outlines: [] },
+    positions: new Float32Array(9),
+    indices: new Uint32Array(3),
+    volumeMm3: 25000,
+  });
+  const { result } = renderHook(() => useImportBinDesign(vi.fn()));
+  act(() => result.current.handleFile(new File([new Uint8Array(100)], 'widget_bin.stl')));
+  await waitFor(() => expect(result.current.pending).not.toBeNull());
+  return result;
+}
+
+const importStl = async (): Promise<void> => {
+  const result = await pendingStl();
+  await act(() => result.current.save());
+};
+
+const openExample = () => exampleToDesign(EXAMPLE_DESIGNS[0], (key) => key);
+const open = () => useDesignerStore.getState();
+const toasts = () => useToastStore.getState().toasts.map((toast) => toast.message);
+const mineHeight = async () =>
+  expectOk(await DesignerStorage.listDesigns()).find((d) => d.name === 'Mine')?.params?.height;
+const failWrites = () =>
+  vi.spyOn(DesignerStorage, 'updateDesignParams').mockResolvedValue(err(storageQuotaExceeded()));
+
+function heightsAtSave(): (number | undefined)[] {
+  const heights: (number | undefined)[] = [];
+  const save = DesignerStorage.saveDesign;
+  vi.spyOn(DesignerStorage, 'saveDesign').mockImplementation(async (design) => {
+    heights.push(await mineHeight());
+    return save(design);
+  });
+  return heights;
+}
+
+describe('opening another design while the open one has an unsaved edit', () => {
+  let mine: DesignId;
+
+  beforeEach(async () => {
+    resetAllStores();
+    useDesignerStore.setState(useDesignerStore.getInitialState());
+    _resetDesignSaveGate();
+    _resetSaversForTests();
+    localStorage.clear();
+    await DesignerStorage.clearDesigns();
+    const params = { ...DEFAULT_BIN_PARAMS, width: 2, depth: 2, height: 6 };
+    const design = { name: 'Mine', params, thumbnail: null, exportFileNameConfig: null };
+    const saved = expectOk(await DesignerStorage.saveDesign(design));
+    mine = saved.id;
+    DesignerStorage.setActiveDesignId(saved.id);
+    open().loadDesign(saved);
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    cleanup();
+    await settleDesignSaves();
+  });
+
+  describe.each([
+    ['a community design', () => act(async () => void (await communityToDesign(COMMUNITY)))],
+    ['an example', () => act(async () => void (await openExample()))],
+    ['an STL file', importStl],
+  ])('%s', (_name, openOther) => {
+    it('stores the edit before it saves and opens the new design', async () => {
+      renderHook(() => useAutoSave());
+      act(() => open().setParams({ height: 7 }));
+      const heights = heightsAtSave();
+      await openOther();
+      expect(heights).toEqual([7]);
+      expect(open().currentDesignId).not.toBe(mine);
+      expect(toasts()).not.toContain('header.saveFailed');
+    });
+
+    it('keeps the open design and its edit when the edit cannot be stored', async () => {
+      renderHook(() => useAutoSave());
+      act(() => open().setParams({ height: 7 }));
+      failWrites();
+      const save = vi.spyOn(DesignerStorage, 'saveDesign');
+      await openOther();
+      expect(save).not.toHaveBeenCalled();
+      expect(open()).toMatchObject({ currentDesignId: mine, params: { height: 7 } });
+      expect(DesignerStorage.getActiveDesignId()).toBe(mine);
+      expect(toasts()).toEqual(['header.saveFailed']);
+    });
+
+    it('tries again to store an edit that failed as the designer closed', async () => {
+      const designer = renderHook(() => useAutoSave());
+      act(() => open().setParams({ height: 7 }));
+      const writes = failWrites();
+      designer.unmount();
+      await settleDesignSaves();
+
+      await openOther();
+      expect(open()).toMatchObject({ currentDesignId: mine, params: { height: 7 } });
+      expect(toasts()).toEqual(['header.saveFailed']);
+      expect(await saveEdits()).toBe(false);
+
+      writes.mockRestore();
+      const heights = heightsAtSave();
+      await openOther();
+      expect(heights).toEqual([7]);
+      expect(loadRegistry().find((entry) => entry.id === mine)?.height).toBe(7);
+      expect(open().currentDesignId).not.toBe(mine);
+      expect(await saveEdits()).toBe(true);
+    });
+  });
+
+  it('shows the name that the retry stored when the new design cannot be saved', async () => {
+    await DesignerStorage.updateDesignName(mine, '2×2×6 Bin');
+    open().setDesignName('2×2×6 Bin');
+    open().setParams({ height: 7 });
+    const { params, exportFileNameConfig: config } = open();
+    holdUnsavedEdit({ designId: mine, params, config });
+    vi.spyOn(DesignerStorage, 'saveDesign').mockResolvedValue(err(storageQuotaExceeded()));
+    await openExample();
+    expect(open()).toMatchObject({ currentDesignId: mine, designName: '2×2×7 Bin' });
+  });
+
+  it('drops an STL file whose dialog was cancelled while the edit was stored', async () => {
+    renderHook(() => useAutoSave());
+    act(() => open().setParams({ height: 7 }));
+    const result = await pendingStl();
+    const save = vi.spyOn(DesignerStorage, 'saveDesign');
+    await act(async () => {
+      const saving = result.current.save();
+      result.current.cancel();
+      await saving;
+    });
+    expect(save).not.toHaveBeenCalled();
+    expect(open().currentDesignId).toBe(mine);
+    expect(await mineHeight()).toBe(7);
+  });
+
+  it('locks the controls of an STL file until the edit is stored or has failed', async () => {
+    renderHook(() => useAutoSave());
+    act(() => open().setParams({ height: 7 }));
+    const result = await pendingStl();
+    failWrites();
+    importMesh.mockClear();
+    let saving: Promise<void> | undefined;
+    act(() => {
+      saving = result.current.save();
+    });
+    expect(result.current.importing).toBe(true);
+    act(() => result.current.setAxisRotation('x', 90));
+    expect(importMesh).not.toHaveBeenCalled();
+    await act(async () => saving);
+    expect(result.current.importing).toBe(false);
+    expect(result.current.pending).not.toBeNull();
+  });
+});

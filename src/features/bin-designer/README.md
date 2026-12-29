@@ -505,7 +505,8 @@ estimates), and the source file name.
 - **Import flow**: `DesignImportView` accepts `.stl` and
   routes to `components/ImportBinDialog/` (`useImportBinDesign` →
   `bridge.importMesh` → orientation preview → `detectGridFromSize` →
-  eager `saveDesign` + `customBinRegistry` upsert + `loadDesign`).
+  `storeOpenDesign` + eager `saveDesign` + `customBinRegistry` upsert +
+  `loadDesign`).
 - **Grid detection** (`utils/meshGridDetection.ts`): W/D snap to 0.5-unit
   steps against `W·gridUnit − TOLERANCE`; height tests both lipless (`H·7`)
   and lipped (`H·7 + 4.4`) reads so a lipped 3U bin (25.4mm) reads as 3U.
@@ -529,7 +530,7 @@ estimates), and the source file name.
 1. **Compartment cells must form ONE CONNECTED region, not a rectangle** — `isContiguousSelection()` is the invariant (`mergeCells` and `validateCompartmentGrid` enforce it); two islands under one id would print as two pockets sharing a label. A merged L/S/T/U is valid geometry, since divider walls fall out of the boundaries between differing ids. Anything that positions itself from `getCompartmentBounds` must gate on `isRectangularCompartment()` — scoop ramps, label tabs and divider tilt already do, because on an L the bounding box crosses the notch into a neighbour. Bento's `mergeBackground` mode applies the same idea to leftover grid: connected runs collapse to one pocket, marked in `backgroundIds` so a multi-cell region nobody drew still reads as background. A stashed shape keeps its footprint in `StashedCompartment.cells`, row-major with row 0 at the FRONT of the bin — omitted means the plain `w × h` rectangle, which is what keeps a rectangular entry serializing byte-identically to before the field existed (and its `communityParamsFingerprint` stable). Every path that copies a compartment — move, clone, stash, restore, migration — has to carry `cells` and its row order across, or a merged L comes back as a rectangle or mirrored front-to-back
 2. **`compartments.floorRaises` is one more id-keyed parallel array** — remapped through `renumberCompartments` in every mutation like `compartmentTexts`, absent when empty, and clamped at generation so `MIN_RAISED_CAVITY_MM` of pocket survives; the panel's ceiling (`maxCompartmentFloorRaiseMm`) measures from the same lip-taper-adjusted interior height, so the slider never names a raise the slab then loses.
 3. **Min compartment size is 5mm** - smaller cells skip wall generation
-4. **Auto-save only for saved designs** - "Untitled" bins don't persist. An edit can sit unsaved for over a second (debounce, then a wait on generation), and storage reads do not wait for writes, so anything that opens another design must read it through `useDesignerUrlSync` or after `settleDesignSaves()` (`hooks/designSaveGate.ts`). A read that starts first can miss the edit, or a variant its parent's change. A reload that the app starts itself waits for it too (`saveBeforeReload`).
+4. **Auto-save only for saved designs** - "Untitled" bins don't persist. An edit can sit unsaved for over a second (debounce, then a wait on generation), and storage reads do not wait for writes, so anything that opens another design must read it through `useDesignerUrlSync` or after `settleDesignSaves()` (`hooks/designSaveGate.ts`). A new design that can open while the designer is closed goes after `storeOpenDesign()` (`utils/storeOpenDesign.ts`): it also retries the edit that failed as the designer closed, and shows the message for a failed save. A read that starts first can miss the edit, or a variant its parent's change. A reload that the app starts itself waits for it too (`saveBeforeReload`).
 5. **Half-cells get no magnet holes** - only full 1×1 unit cells
 6. **Solid style skips shell** - `buildBinBox`'s `solid` flag bypasses `.shell()`, so wallThickness is irrelevant
 7. **Label tabs skip solid bins** - both generation and ghost overlay guard against `style === 'solid'`. Tabs default to `edges: 'back'` (legacy); `'front'` and `'both'` enable tuck-under ledges (#1898). `inset` (mm) slides the tab inward from its anchor wall for shorter coverage. In `'both'` mode the front tab silently drops when `2·depth + 2·inset > compartmentDepth` and the panel surfaces an inline warning.
@@ -919,7 +920,7 @@ Cards show a static thumbnail; the detail view loads a live, rotatable 3D previe
 - `data/examples/palette.ts` — the cohesive gallery color system: `PALETTE` (named swatches) + `coloredFeatures()`, which builds a `FeatureColorConfig` so showcase/hero presets carry consistent per-zone colors (`colored: true`).
 - `data/examples/meshes/*.glb` — committed Draco-compressed GLB previews (one per example), resolved via `meshUrl(id)`. The decoder is self-hosted in `public/draco/` so the viewer needs no CDN.
 - `data/examples/catalog.test.ts` — integrity guard (unique ids, `validateBinParams` per preset, metrics==params, thumbnail-bundled, mesh-bundled, i18n keys resolve).
-- `utils/exampleToDesign.ts` — `saveDesign` (fresh id) + `setActiveDesignId`; relies on `saveDesign`'s `put` event to sync the custom-bin registry.
+- `utils/exampleToDesign.ts` — `storeOpenDesign` + `saveDesign` (fresh id) + `setActiveDesignId`; relies on `saveDesign`'s `put` event to sync the custom-bin registry.
 - `types/exampleGallery.ts` — `ExampleDesign`, `ExampleTechnique`, `TECHNIQUE_CONFIG` (techniques include `wallPattern` for honeycomb/ventilated walls).
 - `components/DevThumbnailRoute/` + `scripts/gen-example-thumbnails.ts` — dev-only render route (gated on `import.meta.env.DEV`) + Playwright generator (`pnpm gen:example-thumbnails`).
 

@@ -13,10 +13,11 @@ import type { CommunityEditOriginalOutcome } from '@/shared/types/communityDetai
 export async function remixCommunityDesign(
   design: CommunityDesign,
   options?: { ownDuplicate?: boolean }
-): Promise<boolean> {
+): Promise<boolean | 'unsaved'> {
   try {
     const { communityToDesign } = await import('@/features/bin-designer/utils/communityToDesign');
-    return isOk(await communityToDesign(design, options));
+    const created = await communityToDesign(design, options);
+    return isOk(created) || (created.error.code === 'STORAGE_NOT_SAVED' && 'unsaved');
   } catch {
     return false;
   }
