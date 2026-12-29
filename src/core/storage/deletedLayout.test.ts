@@ -95,6 +95,13 @@ describe('restoreLayout', () => {
     );
   });
 
+  it('stamps past the delete when the clock went back since', async () => {
+    const { id, copy, library } = await deleted();
+    const deletedAt = Date.now() + 10_000;
+    const back = expectOk(await restoreLayout(copy, library, deletedAt));
+    expect(back.entries.find((one) => one.id === id)?.modifiedAt).toBe(deletedAt + 1);
+  });
+
   it('keeps the work of another tab that put the layout back, while this tab does not list it', async () => {
     const { id, garage, copy, library } = await deleted();
     const theirs = expectOk(await restoreLayout(copy, library));

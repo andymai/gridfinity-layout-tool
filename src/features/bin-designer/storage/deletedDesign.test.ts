@@ -73,6 +73,16 @@ describe('restoreDesign', () => {
     expect(trackDesignCreated).toHaveBeenCalledOnce();
   });
 
+  it('stamps the design and its versions past their delete when the clock went back since', async () => {
+    const { copy, version } = await deleted();
+    const deletedAt = Date.now() + 10_000;
+    expectOk(await restoreDesign({ ...copy, deletedAt }));
+    const back = expectOk(await loadDesign(ID));
+    expect(Date.parse(back.updatedAt)).toBe(deletedAt + 1);
+    const record = expectOk(await getDesignVersionRecord(version.id));
+    expect(Date.parse(record?.updatedAt ?? '')).toBe(deletedAt + 1);
+  });
+
   it('goes over an old copy that sync pulled before the server got the delete', async () => {
     const { copy, version } = await deleted();
     const remoteModifiedAt = Date.parse(copy.design.updatedAt);
@@ -158,7 +168,7 @@ describe('restoreDesign', () => {
     const ahead = Date.now() + 3_600_000;
     const { updatedAt: _updatedAt, ...captured } = copy.versions[0];
     const versions = [{ ...captured, createdAt: new Date(ahead).toISOString() }];
-    expectOk(await restoreDesign({ design: copy.design, versions }));
+    expectOk(await restoreDesign({ ...copy, versions }));
     const record = expectOk(await getDesignVersionRecord(version.id));
     expect(Date.parse(record?.updatedAt ?? '')).toBeGreaterThan(ahead + 1);
   });
@@ -168,7 +178,7 @@ describe('restoreDesign', () => {
     const ahead = Date.now() + 3_600_000;
     const updatedAt = new Date(ahead).toISOString();
     const versions = copy.versions.map((one) => ({ ...one, updatedAt }));
-    expectOk(await restoreDesign({ design: { ...copy.design, updatedAt }, versions }));
+    expectOk(await restoreDesign({ ...copy, design: { ...copy.design, updatedAt }, versions }));
     const back = expectOk(await loadDesign(ID));
     expect(Date.parse(back.updatedAt)).toBeGreaterThan(ahead + 1);
     const record = expectOk(await getDesignVersionRecord(version.id));

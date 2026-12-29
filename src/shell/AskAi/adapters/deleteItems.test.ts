@@ -166,6 +166,28 @@ describe('delete from an Ask AI card', () => {
     }
   });
 
+  it('gives sync a restore that is later than its delete, when the clock goes back before the Undo', async () => {
+    const start = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'], now: start });
+    const garage = await layout('Garage');
+    const vice = await design('Vice');
+    const seen: AdapterChange[] = [];
+    const stops = [layoutAdapter, designAdapter].map((adapter) =>
+      adapter.subscribe((change) => seen.push(change))
+    );
+    vi.setSystemTime(start + 10_000);
+    await applied(await card({ kind: 'layout', id: garage, more: [{ kind: 'design', id: vice }] }));
+    vi.setSystemTime(start + 9_900);
+    await undo();
+    for (const stop of stops) stop();
+    for (const id of [garage, vice]) {
+      expect(seen.filter((change) => change.id === id)).toMatchObject([
+        { kind: 'delete', modifiedAt: start + 10_000 },
+        { kind: 'put', modifiedAt: start + 10_001 },
+      ]);
+    }
+  });
+
   it('keeps the open layout, the open design and a design on a bin of any saved layout', async () => {
     const { activeLayoutId } = useLayoutStore.getState();
     const vice = await design('Vice');
