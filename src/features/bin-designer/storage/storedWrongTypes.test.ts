@@ -133,6 +133,27 @@ it('keeps each setting that this version does not know after an open and a save'
   });
 });
 
+it.each([{ x: 3, y: null }, { x: 3 }, { x: 3, y: 'abc' }])(
+  'keeps the good axis of a text offset of %j and reads the other as 0',
+  async (offset) => {
+    const pocket = { id: 'a', shape: 'rectangle', x: 1, y: 2, width: 10, depth: 12, cutDepth: 4 };
+    const cutouts = [{ ...pocket, textOffset: offset, textStyle: { offset } }];
+    await store({
+      label: { ...(example.label as Json), textStyle: { offset } },
+      cutouts,
+      lid: { ...(example.lid as Json), cutouts },
+    });
+
+    const { label, cutouts: pockets, lid } = expectOk(await loadDesign(ID)).params as BinParams;
+
+    const whole = { x: 3, y: 0 };
+    expect(label.textStyle?.offset).toEqual(whole);
+    for (const [cutout] of [pockets, lid.cutouts ?? []]) {
+      expect(cutout).toMatchObject({ textOffset: whole, textStyle: { offset: whole } });
+    }
+  }
+);
+
 it('registers a pulled design with the default for a wrong value', async () => {
   await designAdapter.applyRemote({
     id: ID,

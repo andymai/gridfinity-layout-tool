@@ -114,23 +114,29 @@ function filled(raw: unknown, required: object): unknown {
   return { ...raw, ...Object.fromEntries(lost) };
 }
 
-const importedStyle = (raw: unknown): unknown => dropUnless(isPoint, raw, 'offset');
+function withUsableTypes(params: object, readOffset: (raw: unknown) => unknown): object {
+  const withOffset = (holder: unknown, key: string): unknown =>
+    dropUnless(isPoint, change(holder, key, readOffset), key);
+  const usableStyle = (raw: unknown): unknown => withOffset(raw, 'offset');
+  const usableCutout = (raw: unknown): unknown => {
+    if (!isObj(raw)) return raw;
+    const whole = filled(withoutWrongTypes(raw, CUTOUT_NUMBERS, CUTOUT), CUTOUT_NUMBERS);
+    return withOffset(change(whole, 'textStyle', usableStyle), 'textOffset');
+  };
+  const usableCutouts = (raw: unknown): unknown =>
+    Array.isArray(raw) ? raw.map(usableCutout) : raw;
 
-function importedCutout(raw: unknown): unknown {
-  if (!isObj(raw)) return raw;
-  const whole = filled(withoutWrongTypes(raw, CUTOUT_NUMBERS, CUTOUT), CUTOUT_NUMBERS);
-  return dropUnless(isPoint, change(whole, 'textStyle', importedStyle), 'textOffset');
-}
-
-const importedCutouts = (raw: unknown): unknown =>
-  Array.isArray(raw) ? raw.map(importedCutout) : raw;
-
-export function withImportedTypes(params: object): object {
   let next = dropUnless(isGrid, withoutWrongTypes(params, DEFAULTS, SAMPLES), 'cellMask');
   next = change(next, 'slotConfig', (slots) => dropUnless(isGrid, slots, 'customGrid'));
-  next = change(next, 'label', (label) => change(label, 'textStyle', importedStyle));
+  next = change(next, 'label', (label) => change(label, 'textStyle', usableStyle));
   next = change(next, 'overhang', (sides) => change(sides, 'taper', (raw) => filled(raw, TAPER)));
-  next = change(next, 'lid', (lid) => change(lid, 'cutouts', importedCutouts));
-  next = change(change(next, 'cutouts', importedCutouts), 'raisedShapes', importedCutouts);
+  next = change(next, 'lid', (lid) => change(lid, 'cutouts', usableCutouts));
+  next = change(change(next, 'cutouts', usableCutouts), 'raisedShapes', usableCutouts);
   return next as object;
 }
+
+export const withImportedTypes = (params: object): object =>
+  withUsableTypes(params, (offset) => offset);
+
+export const withStoredTypes = (params: object): object =>
+  withUsableTypes(params, (offset) => filled(offset, { x: 0, y: 0 }));
