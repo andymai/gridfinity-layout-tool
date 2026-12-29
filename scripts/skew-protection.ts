@@ -27,6 +27,8 @@ declare const caches: {
   open: (name: string) => Promise<{ keys: () => Promise<{ url: string }[]> }>;
 };
 
+declare const self: { ownDeploymentId?: string | null };
+
 const fileOfOtherReleaseAfter404: NewestFilePlugin = {
   fetchDidSucceed: async ({ request, response }) => {
     if (response.status !== 404) return response;
@@ -35,7 +37,9 @@ const fileOfOtherReleaseAfter404: NewestFilePlugin = {
       if (newest.status !== 404) return newest;
       const deployments = await (await caches.open('deployments')).keys();
       for (const { url } of deployments.reverse()) {
-        const headers = { 'x-deployment-id': new URL(url).pathname.slice(1) };
+        const id = new URL(url).pathname.slice(1);
+        if (id === self.ownDeploymentId) continue;
+        const headers = { 'x-deployment-id': id };
         const old = await fetch(request.url, { headers, cache: 'reload' });
         if (old.status === 200) return old;
       }

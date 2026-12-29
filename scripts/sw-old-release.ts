@@ -13,15 +13,18 @@ export function keepOldReleaseScript(deploymentId?: string): string {
 
   const keepFiles = async () => {
     const kept = await caches.open('old-release-files');
-    for (const name of await caches.keys()) {
-      if (!name.startsWith(${JSON.stringify(PRECACHE_PREFIX)})) continue;
-      const precache = await caches.open(name);
-      for (const request of await precache.keys()) {
-        const response = ${LAZY_FILE_URL}.test(request.url) && (await precache.match(request));
-        if (response) await kept.put(request, response);
+    try {
+      for (const name of await caches.keys()) {
+        if (!name.startsWith(${JSON.stringify(PRECACHE_PREFIX)})) continue;
+        const precache = await caches.open(name);
+        for (const request of await precache.keys()) {
+          const response = ${LAZY_FILE_URL}.test(request.url) && (await precache.match(request));
+          if (response) await kept.put(request, response);
+        }
       }
+    } finally {
+      await keepNewest(kept, ${MAX_OLD_FILES});
     }
-    await keepNewest(kept, ${MAX_OLD_FILES});
   };
 
   const keepDeployment = async (id) => {
@@ -31,6 +34,7 @@ export function keepOldReleaseScript(deploymentId?: string): string {
   };
 
   const deploymentId = ${JSON.stringify(deploymentId ?? null)};
+  self.ownDeploymentId = deploymentId;
   self.addEventListener('install', (event) => {
     event.waitUntil(
       Promise.allSettled([keepFiles(), deploymentId && keepDeployment(deploymentId)])

@@ -39,13 +39,16 @@ const caches = {
     Promise.resolve(stores.get(cacheName)?.entries.get(url)),
 };
 
+let workerScope: object = {};
+
 async function install(deploymentId?: string): Promise<void> {
   let work: Promise<unknown> | undefined;
+  workerScope = {
+    addEventListener: (_type: string, handler: (event: unknown) => void) =>
+      handler({ waitUntil: (promise: Promise<unknown>) => (work = promise) }),
+  };
   runInNewContext(keepOldReleaseScript(deploymentId), {
-    self: {
-      addEventListener: (_type: string, handler: (event: unknown) => void) =>
-        handler({ waitUntil: (promise: Promise<unknown>) => (work = promise) }),
-    },
+    self: workerScope,
     caches,
     Response,
   });
@@ -56,6 +59,7 @@ type Callback = (param: unknown) => Promise<unknown>;
 
 const inWorker = (callback: unknown): Callback =>
   runInNewContext(`({ callback: ${String(callback)} }).callback`, {
+    self: workerScope,
     caches,
     fetch: fetchFile,
     URL,
@@ -74,6 +78,7 @@ const release = (...names: string[]): void => {
 
 beforeEach(() => {
   stores = new Map();
+  workerScope = {};
   fetchFile.mockReset();
 });
 
@@ -105,6 +110,23 @@ describe('the stored files of the old release', () => {
     expect(await stored('/assets/0.js')).toBe('body of /assets/0.js');
   });
 
+  it('stay within the limit when the storage is full before the last file', async () => {
+    release(...Array.from({ length: MAX_OLD_FILES }, (_, index) => `/assets/${index}.js`));
+    await install();
+    release('/assets/next-a.js', '/assets/next-b.js', '/assets/next-c.js');
+    const kept = openCache('old-release-files');
+    const put = kept.put.bind(kept);
+    vi.spyOn(kept, 'put').mockImplementation((key, value) =>
+      kept.entries.size < MAX_OLD_FILES + 2
+        ? put(key, value)
+        : Promise.reject(new Error('QuotaExceededError'))
+    );
+    await install();
+    expect(kept.entries.size).toBe(MAX_OLD_FILES);
+    expect(await stored('/assets/1.js')).toBeUndefined();
+    expect(await stored('/assets/next-b.js')).toBe('body of /assets/next-b.js');
+  });
+
   it('does not stop the install when the storage fails', async () => {
     release('/assets/old.js');
     openCache(PRECACHE).keys = () => Promise.reject(new Error('QuotaExceededError'));
@@ -132,13 +154,13 @@ describe('a file that no store holds', () => {
     expect(await answer()).toBe(old);
     expect(
       fetchFile.mock.calls.map(([, init]) => askedFor(init as { headers: Record<string, string> }))
-    ).toEqual([undefined, 'dpl_new', 'dpl_b', 'dpl_a']);
+    ).toEqual([undefined, 'dpl_b', 'dpl_a']);
   });
 
   it('stays a 404 when no known deployment has it, after a limited number of requests', async () => {
     for (let index = 0; index < MAX_DEPLOYMENTS + 5; index++) await install(`dpl_${index}`);
     fetchFile.mockResolvedValue({ status: 404 });
     expect(await answer()).toBe(missing);
-    expect(fetchFile).toHaveBeenCalledTimes(MAX_DEPLOYMENTS + 1);
+    expect(fetchFile).toHaveBeenCalledTimes(MAX_DEPLOYMENTS);
   });
 });
