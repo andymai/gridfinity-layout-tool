@@ -2443,6 +2443,7 @@
   "binDesigner.batchExport.outcome_other": "Wyeksportowano {done} z {count} projektu",
   "binDesigner.batchExport.failed": "Eksport się zatrzymał. Spróbuj ponownie albo eksportuj mniej binów naraz.",
   "binDesigner.batchExport.oversize": "Większe niż stół drukarki: {names}",
+  "binDesigner.batchExport.meshFault": "Kształt tych binów ma wadę, więc ich pliki mogą wydrukować się źle: {names}. Zmień projekt albo mimo to pobierz pliki: slicer potrafi naprawić małą szczelinę.",
   "binDesigner.sizeSet.scope": "Co eksportować",
   "binDesigner.sizeSet.one": "Ten rozmiar",
   "binDesigner.sizeSet.several": "Kilka rozmiarów",

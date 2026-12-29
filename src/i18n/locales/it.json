@@ -2351,6 +2351,7 @@
   "binDesigner.batchExport.outcome_other": "{done} design esportati su {count}",
   "binDesigner.batchExport.failed": "L'esportazione si è interrotta. Riprova o esporta meno bin alla volta.",
   "binDesigner.batchExport.oversize": "Più grande del tuo piano di stampa: {names}",
+  "binDesigner.batchExport.meshFault": "La forma di questi bin ha un difetto, quindi i loro file possono stamparsi male: {names}. Modifica il design, oppure scarica comunque i file: uno slicer può riparare un piccolo buco.",
   "binDesigner.sizeSet.scope": "Cosa esportare",
   "binDesigner.sizeSet.one": "Questa misura",
   "binDesigner.sizeSet.several": "Più misure",

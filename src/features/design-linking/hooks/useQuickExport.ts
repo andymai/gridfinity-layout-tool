@@ -12,6 +12,7 @@ import { captureExportFailure } from '@/shared/generation/captureExportFailure';
 import { FORMAT_MIME_TYPES } from '@/shared/generation/exportUtils';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
+import { hasMeshFault } from '@/shared/generation/meshFault';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { binBedFit, binNeedsSplit, wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
@@ -136,24 +137,39 @@ export function useQuickExport(): UseQuickExportReturn {
             return;
           }
 
-          if (pieces.length === 1) {
-            void deliverExport(
-              new Blob([pieces[0].data], { type: FORMAT_MIME_TYPES.stl }),
-              fileName
-            );
-          } else {
-            const baseName = fileName.replace(/\.stl$/, '');
-            void deliverExport(
-              packagePiecesAsZip(pieces, baseName, '.stl'),
-              `${baseName}${zipSuffix}.zip`
-            );
-          }
+          const single = pieces.length === 1;
+          const baseName = fileName.replace(/\.stl$/, '');
+          const file = single
+            ? new Blob([pieces[0].data], { type: FORMAT_MIME_TYPES.stl })
+            : packagePiecesAsZip(pieces, baseName, '.stl');
+          const key = `quick-export-${bin.id}`;
+          const deliver = (): void => {
+            void deliverExport(file, single ? fileName : `${baseName}${zipSuffix}.zip`);
+            addToast({
+              message: t('designLinking.toast.exported', { name: designName }),
+              type: 'success',
+              duration: 3000,
+              key,
+            });
+          };
 
-          addToast({
-            message: t('designLinking.toast.exported', { name: designName }),
-            type: 'success',
-            duration: 3000,
-          });
+          if (placed && pieces.some(({ data }) => hasMeshFault(data))) {
+            addToast({
+              message: `${designName}: ${t('binDesigner.export.meshFault.body')}`,
+              type: 'error',
+              duration: 0,
+              key,
+              action: {
+                label: t('export.downloadAnyway'),
+                onClick: () => {
+                  primeExportFolder();
+                  deliver();
+                },
+              },
+            });
+            return;
+          }
+          deliver();
         } finally {
           bridgeManager.release();
         }

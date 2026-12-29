@@ -2351,6 +2351,7 @@
   "binDesigner.batchExport.outcome_other": "{done} van {count} ontwerpen geëxporteerd",
   "binDesigner.batchExport.failed": "De export is gestopt. Probeer het opnieuw of exporteer minder bins tegelijk.",
   "binDesigner.batchExport.oversize": "Groter dan je printbed: {names}",
+  "binDesigner.batchExport.meshFault": "De vorm van deze bins heeft een fout, dus hun bestanden kunnen verkeerd printen: {names}. Pas het ontwerp aan, of download de bestanden toch: een slicer kan een kleine opening herstellen.",
   "binDesigner.sizeSet.scope": "Wat exporteren",
   "binDesigner.sizeSet.one": "Deze maat",
   "binDesigner.sizeSet.several": "Meerdere maten",

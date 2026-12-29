@@ -4,6 +4,7 @@ import { unzipSync } from 'fflate';
 import type { GenerationBridge } from '@/shared/generation/bridge';
 import { buildSTLBufferFromIndexed } from '@/shared/generation/export';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
+import { boxStl } from '@/test/meshFixtures';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import type { BinParams } from '../types';
 import { estimateBatch } from './batchEstimate';
@@ -156,6 +157,57 @@ describe('batch design export', () => {
     expect(await filesIn(await run(entries))).toEqual([...stl, 'Plain.stl']);
     const threeMF = ['Box.3mf', 'Long/Long_A1.3mf', 'Long/Long_B1.3mf', 'Plain.3mf'];
     expect(await filesIn(await run(entries, { format: '3mf' }))).toEqual(threeMF);
+  });
+
+  describe('a bin whose mesh has an absent triangle', () => {
+    const faultyWorker = (): GenerationBridge => {
+      const worker = bridge();
+      vi.mocked(worker.exportCombined).mockImplementation(({ width, lid }) => {
+        const lids = lid.enabled ? [{ data: boxStl({ open: true }), label: 'lid' }] : [];
+        const pieces = [{ data: boxStl({ open: width === 3 }), label: 'bin' }, ...lids];
+        return Promise.resolve({ pieces, format: 'stl' });
+      });
+      vi.mocked(worker.exportSplitBin).mockResolvedValue({
+        pieces: [
+          { data: boxStl(), label: 'A1', col: 0, row: 0 },
+          { data: boxStl({ open: true }), label: 'B1', col: 1, row: 0 },
+        ],
+      });
+      return worker;
+    };
+    const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
+    const entries = [
+      design('Good'),
+      design('Open', { width: 3 }),
+      design('Lidded', { lid }),
+      design('Long', { width: 9 }),
+    ];
+
+    it.each([
+      ['stl', 'files'],
+      ['3mf', 'files'],
+      ['3mf', 'project'],
+    ] as const)('is named, and the %s download as %s has every bin', async (format, output) => {
+      const result = await run(entries, { format, output }, [faultyWorker()]);
+      expect(result.faulty).toEqual(['Open', 'Lidded', 'Long']);
+      expect(result.failed).toEqual([]);
+      if (output === 'project') expect(result.file?.fileName).toBe('my-bins.3mf');
+      else {
+        const files = (await filesIn(result)).join();
+        for (const { name } of entries) expect(files).toContain(name);
+      }
+    });
+
+    it('has the name of its file when designs share a name', async () => {
+      const twins = [design('Box'), design('Box', { width: 3 })];
+      expect((await run(twins, {}, [faultyWorker()])).faulty).toEqual(['Box-2']);
+    });
+
+    it('gives no warning as STEP', async () => {
+      const result = await run(entries, { format: 'step' }, [faultyWorker()]);
+      expect(result.faulty).toEqual([]);
+      expect(await filesIn(result)).toContain('Good.step');
+    });
   });
 
   it('packs a project of all designs on plates', async () => {

@@ -12,7 +12,13 @@ import { SizeSetExport } from './SizeSetExport';
 import { startRanges } from './sizeChoice';
 import type { SizeChoice } from './sizeChoice';
 
-const done: BatchExportResult = { file: null, failed: [], plateCount: 0, oversize: [] };
+const done: BatchExportResult = {
+  file: null,
+  failed: [],
+  faulty: [],
+  plateCount: 0,
+  oversize: [],
+};
 
 function show(
   params: BinParams = DEFAULT_BIN_PARAMS,
@@ -23,14 +29,16 @@ function show(
   const run = vi.fn(async (_request: BatchRequest) => result);
   const onClose = vi.fn();
   const onExported = vi.fn();
+  const downloadAnyway = vi.fn();
+  let shown = params;
   const view = (choice: SizeChoice, onChoiceChange: (next: SizeChoice) => void) => (
     <Dialog.Root open onClose={vi.fn()}>
       <SizeSetExport
-        params={params}
+        params={shown}
         designName="Spice rack"
         naming={DEFAULT_EXPORT_FILE_NAME_CONFIG}
         choice={choice}
-        run={{ progress: null, start: run, cancel: vi.fn() }}
+        run={{ progress: null, start: run, downloadAnyway, cancel: vi.fn() }}
         previewActive={previewActive}
         onChoiceChange={onChoiceChange}
         onExported={onExported}
@@ -39,13 +47,16 @@ function show(
     </Dialog.Root>
   );
   let choice = start;
-  const { rerender } = render(
-    view(choice, function change(next) {
-      choice = next;
-      rerender(view(choice, change));
-    })
-  );
-  return { start: run, onClose, onExported };
+  const change = (next: SizeChoice): void => {
+    choice = next;
+    rerender(view(choice, change));
+  };
+  const { rerender } = render(view(choice, change));
+  const edit = (next: BinParams): void => {
+    shown = next;
+    rerender(view(choice, change));
+  };
+  return { start: run, onClose, onExported, downloadAnyway, edit };
 }
 
 const download = async (): Promise<void> => {
@@ -87,6 +98,40 @@ describe('SizeSetExport', () => {
     expect(screen.getByText('1 size could not be built: 1×1×3u')).toBeInTheDocument();
     expect(onExported).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('holds the download while a size has a fault, until the person accepts it', async () => {
+    const faulty = ['1×1×3u'];
+    const { onClose, onExported, downloadAnyway, start } = show(DEFAULT_BIN_PARAMS, {
+      ...done,
+      faulty,
+    });
+    await download();
+    expect(screen.getByText(/print wrong: 1×1×3u\./)).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Download anyway' }));
+    const [request] = start.mock.calls[0];
+    expect(downloadAnyway).toHaveBeenCalledWith(expect.objectContaining({ request }));
+    expect(onExported).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('names a failed size beside a held download, and forgets both when the sizes change', async () => {
+    const failed = [{ id: '1×2×3u', name: '1×2×3u', error: new Error('kernel') }];
+    show(DEFAULT_BIN_PARAMS, { ...done, failed, faulty: ['1×1×3u'] });
+    await download();
+    expect(screen.getByText('1 size could not be built: 1×2×3u')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '3 × 1' }));
+    expect(screen.queryByRole('button', { name: 'Download anyway' })).not.toBeInTheDocument();
+  });
+
+  it('drops a held download when the design changes, also when the edit is undone', async () => {
+    const { edit } = show(DEFAULT_BIN_PARAMS, { ...done, faulty: ['1×1×3u'] });
+    await download();
+    expect(screen.getByRole('button', { name: 'Download anyway' })).toBeInTheDocument();
+    edit({ ...DEFAULT_BIN_PARAMS, height: DEFAULT_BIN_PARAMS.height + 1 });
+    edit(DEFAULT_BIN_PARAMS);
+    expect(screen.queryByRole('button', { name: 'Download anyway' })).not.toBeInTheDocument();
   });
 
   it('stops ranges that make too many sizes before it plans them', () => {

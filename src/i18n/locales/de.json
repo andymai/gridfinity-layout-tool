@@ -2351,6 +2351,7 @@
   "binDesigner.batchExport.outcome_other": "{done} von {count} Designs exportiert",
   "binDesigner.batchExport.failed": "Der Export wurde abgebrochen. Versuche es erneut oder exportiere weniger Bins auf einmal.",
   "binDesigner.batchExport.oversize": "Größer als dein Druckbett: {names}",
+  "binDesigner.batchExport.meshFault": "Die Form dieser Bins hat einen Fehler, daher können ihre Dateien falsch gedruckt werden: {names}. Ändere das Design oder lade die Dateien trotzdem herunter: Ein Slicer kann eine kleine Lücke reparieren.",
   "binDesigner.sizeSet.scope": "Was exportieren",
   "binDesigner.sizeSet.one": "Diese Größe",
   "binDesigner.sizeSet.several": "Mehrere Größen",

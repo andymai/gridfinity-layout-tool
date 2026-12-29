@@ -2351,6 +2351,7 @@
   "binDesigner.batchExport.outcome_other": "Eksporterte {done} av {count} design",
   "binDesigner.batchExport.failed": "Eksporten stoppet. Prøv igjen, eller eksporter færre binner om gangen.",
   "binDesigner.batchExport.oversize": "Større enn printplaten din: {names}",
+  "binDesigner.batchExport.meshFault": "Formen på disse binnene har en feil, så filene deres kan skrives ut feil: {names}. Endre designet, eller last ned filene likevel: en slicer kan reparere en liten åpning.",
   "binDesigner.sizeSet.scope": "Hva som eksporteres",
   "binDesigner.sizeSet.one": "Denne størrelsen",
   "binDesigner.sizeSet.several": "Flere størrelser",

@@ -2351,6 +2351,7 @@
   "binDesigner.batchExport.outcome_other": "Exporterade {done} av {count} designer",
   "binDesigner.batchExport.failed": "Exporten avbröts. Försök igen eller exportera färre fack åt gången.",
   "binDesigner.batchExport.oversize": "Större än din skrivarbädd: {names}",
+  "binDesigner.batchExport.meshFault": "Formen på de här facken har ett fel, så deras filer kan skrivas ut fel: {names}. Ändra designen, eller ladda ner filerna ändå: en slicer kan laga en liten glipa.",
   "binDesigner.sizeSet.scope": "Vad som exporteras",
   "binDesigner.sizeSet.one": "Den här storleken",
   "binDesigner.sizeSet.several": "Flera storlekar",
