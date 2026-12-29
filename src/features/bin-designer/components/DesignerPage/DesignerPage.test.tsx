@@ -270,7 +270,7 @@ describe('DesignerPage — the bin export window', () => {
   afterEach(() => useDesignerStore.setState({ itemKind: 'bin' }));
 
   it.each(['importedMesh', 'assembly', 'toolRack'] as const)(
-    'goes away when a design of kind %s opens under it',
+    'closes when a design of kind %s opens under it, and stays closed for the next bin',
     (itemKind) => {
       render(<DesignerPage />);
       act(() => useDesignerStore.getState().setExportDialogOpen(true));
@@ -279,6 +279,12 @@ describe('DesignerPage — the bin export window', () => {
       act(() => useDesignerStore.setState({ itemKind }));
 
       expect(screen.queryByTestId('export-dialog')).toBeNull();
+      expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+
+      act(() => useDesignerStore.getState().newDesign('bin'));
+
+      expect(screen.getByTestId('export-dialog')).toBeInTheDocument();
+      expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
     }
   );
 });

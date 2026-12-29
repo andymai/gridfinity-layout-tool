@@ -121,6 +121,9 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
   const bentoWorkspaceOpen = useDesignerStore((s) => s.ui.bentoWorkspaceOpen);
   useScanDialogFollowsWorkspace(isDesktop && cutoutEditorOpen, !isDesktop);
   const isBin = useDesignerStore((s) => s.itemKind === 'bin');
+  useEffect(() => {
+    if (!isBin) useDesignerStore.getState().setExportDialogOpen(false);
+  }, [isBin]);
   const designListOpen = useDesignerStore((s) => s.ui.designListOpen);
   const versionsOpen = useDesignerStore((s) => s.ui.versionsOpen);
   const setVersionsOpen = useDesignerStore((s) => s.setVersionsOpen);
