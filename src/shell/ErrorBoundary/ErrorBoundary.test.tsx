@@ -57,6 +57,9 @@ vi.mock('@/i18n', async (importOriginal) => {
         'errorBoundary.downloadBackup': 'Download backup',
         'errorBoundary.backupDone': 'Backup downloaded.',
         'errorBoundary.backupError': "Couldn't create a backup.",
+        'errorBoundary.loadHeading': 'A part of the app did not load',
+        'errorBoundary.loadHint': 'Check your connection, then reload.',
+        'errorBoundary.noServer': 'The server does not answer.',
         'pwaUpdate.reload': 'Reload',
       };
       return translations[key] ?? key;
@@ -258,6 +261,40 @@ describe('ErrorBoundary', () => {
         </ErrorBoundary>
       );
       expect(screen.queryByText('Undo last change')).not.toBeInTheDocument();
+    });
+
+    it('says that a part did not load', () => {
+      render(
+        <ErrorBoundary>
+          <ChunkChild />
+        </ErrorBoundary>
+      );
+      expect(screen.getByText('A part of the app did not load')).toBeInTheDocument();
+      expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
+    });
+
+    it('says when the server does not answer, and Reload works again after that', async () => {
+      recoverStaleBundleMock.mockResolvedValueOnce(false);
+      render(
+        <ErrorBoundary>
+          <ChunkChild />
+        </ErrorBoundary>
+      );
+      const reload = screen.getByRole('button', { name: 'Reload' });
+      reload.focus();
+      fireEvent.click(reload);
+      fireEvent.click(reload);
+      expect(recoverStaleBundleMock).toHaveBeenCalledOnce();
+      expect(reload).toHaveAttribute('aria-disabled', 'true');
+      expect(await screen.findByText('The server does not answer.')).toBeInTheDocument();
+      expect(reload).toHaveAttribute('aria-disabled', 'false');
+      expect(reload).toBeEnabled();
+      expect(reload).toHaveFocus();
+
+      fireEvent.click(reload);
+      expect(recoverStaleBundleMock).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText('The server does not answer.')).not.toBeInTheDocument();
+      await vi.waitFor(() => expect(reload).toHaveAttribute('aria-disabled', 'false'));
     });
 
     it('forces a cache-dropping reload on Reload click', () => {

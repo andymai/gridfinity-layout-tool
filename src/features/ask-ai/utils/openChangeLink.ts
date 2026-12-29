@@ -41,9 +41,10 @@ async function openLink(value: string, switchLayout: SwitchLayout): Promise<Open
     // reads the fragment again. The recovery guard stops a reload loop.
     if (decoded.error.kind === 'newer-version') {
       const { recoverStaleBundle } = await import('@/shared/pwa/staleRecovery');
-      if (await recoverStaleBundle('change_link_version').catch(() => false)) {
-        return { kind: 'reloading' };
-      }
+      const recovers = await recoverStaleBundle('change_link_version', { offerRetry: true }).catch(
+        () => false
+      );
+      if (recovers) return { kind: 'reloading' };
       // It stays in the address until a close, so a reload after the update opens it.
       return { kind: 'failed', failure: 'update' };
     }

@@ -17,17 +17,16 @@ function pluralForm(key: string, params?: Record<string, unknown>): string {
   return form in en ? form : `${key}_other`;
 }
 
+export function getStaticTranslation(key: string, params: Record<string, unknown> = {}): string {
+  return Object.entries(params).reduce(
+    (str, [k, v]) => str.replace(`{${k}}`, String(v)),
+    pluralForm(key, params)
+  );
+}
+
 export function useTranslation() {
-  return (key: string, params?: Record<string, unknown>): string => {
-    const resolved = pluralForm(key, params);
-    if (params) {
-      return Object.entries(params).reduce(
-        (str, [k, v]) => str.replace(`{${k}}`, String(v)),
-        resolved
-      );
-    }
-    return resolved;
-  };
+  return (key: string, params?: Record<string, unknown>): string =>
+    getStaticTranslation(key, params);
 }
 
 /** The real hook's answer without a provider. */

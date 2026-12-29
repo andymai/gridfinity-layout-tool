@@ -31,7 +31,10 @@
  * wasm cache holds multiple megabytes whose hash usually survives a deploy.
  */
 
+import { useToastStore } from '@/core/store/toast';
+import { getStaticTranslation } from '@/i18n';
 import { getPosthogInstance } from '@/shared/analytics/posthog/init';
+import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 import { PRECACHE_PREFIX, WASM_CACHE } from './cacheNames';
 import { saveEdits, saveEditsOrAsk } from './saveBeforeReload';
 
@@ -39,6 +42,8 @@ import { saveEdits, saveEditsOrAsk } from './saveBeforeReload';
 export const STALE_RECOVERY_FLAG = 'pwa-stale-recovery-done';
 
 const GUARD_WINDOW_MS = 10 * 60 * 1000;
+const SERVER_WAIT_MS = 5_000;
+const NO_SERVER_REUSE_MS = 1_000;
 
 /**
  * How long a caller waits for the recovery reload. A `beforeunload` prompt the
@@ -51,6 +56,8 @@ interface GuardRecord {
   readonly at: number;
 }
 
+type Outcome = 'started' | 'declined' | 'noServer';
+
 // Inlined in `errorFilters.ts` too, which cannot import this module.
 const CHUNK_LOAD_ERROR =
   /(?:Failed to fetch|error loading) dynamically imported module|Importing a module script failed/;
@@ -62,7 +69,8 @@ export function isChunkLoadError(error: unknown): boolean {
 
 // Module state, not sessionStorage: it must die with the page, so a reload that
 // lands on the same broken build is refused by the guard instead of suspending.
-let recoveryInFlight: Promise<boolean> | null = null;
+let recoveryInFlight: Promise<Outcome> | null = null;
+let lastNoServerAt = -Infinity;
 
 function guardHolds(): boolean {
   try {
@@ -86,6 +94,32 @@ function markRecovered(): void {
 
 function isOffline(): boolean {
   return typeof navigator !== 'undefined' && !navigator.onLine;
+}
+
+async function serverAnswers(): Promise<boolean> {
+  try {
+    const { status } = await fetch('/version.json', {
+      cache: 'no-store',
+      signal: timeoutSignal(SERVER_WAIT_MS),
+    });
+    return status < 500;
+  } catch {
+    // no answer is the result
+    return false;
+  }
+}
+
+function showRetryMessage(reason: string, options: RecoverOptions): void {
+  useToastStore.getState().addToast({
+    message: getStaticTranslation('errorBoundary.noServer'),
+    type: 'error',
+    duration: 0,
+    key: 'stale-recovery-no-server',
+    action: {
+      label: getStaticTranslation('errorBoundary.tryAgain'),
+      onClick: () => void recoverStaleBundle(reason, { ...options, force: true }),
+    },
+  });
 }
 
 /** Without a service worker, a request for a file of an older release fails. */
@@ -135,16 +169,10 @@ interface RecoverOptions {
    * service worker can serve the app again.
    */
   readonly force?: boolean;
+  readonly offerRetry?: boolean;
 }
 
 /**
- * Attempt a stale-bundle recovery. Returns true if a recovery was started
- * (caches cleared + reload triggered) or one is already running in this page,
- * so the caller can wait for the reload instead of surfacing its failure.
- * Returns false if it was skipped because the guard holds, the browser reports
- * no network, or an edit could not be stored, which the reload would take away.
- * A `force` caller is never skipped.
- *
  * Recovery ends by unregistering the service worker, so running it offline
  * would trade an in-app error for the browser's own network error page and
  * leave the user without the offline shell, with no fresher bundle reachable
@@ -156,29 +184,42 @@ export async function recoverStaleBundle(
   reason: string,
   options: RecoverOptions = {}
 ): Promise<boolean> {
+  const { force = false, offerRetry = false } = options;
+  const outcome =
+    offerRetry && !force && Date.now() - lastNoServerAt < NO_SERVER_REUSE_MS
+      ? 'noServer'
+      : await joinOrRecover(reason, options);
+  if (outcome !== 'noServer') return outcome === 'started';
+  if (force || offerRetry) showRetryMessage(reason, options);
+  return offerRetry;
+}
+
+async function joinOrRecover(reason: string, options: RecoverOptions): Promise<Outcome> {
   if (!options.force) {
     if (recoveryInFlight) return recoveryInFlight;
-    if (guardHolds()) return false;
-    if (isOffline()) return false;
+    if (guardHolds() || isOffline()) return 'declined';
   }
   const recovery = recover(reason, options);
   recoveryInFlight = recovery;
   const release = (): void => {
     if (recoveryInFlight === recovery) recoveryInFlight = null;
   };
-  if (await recovery) setTimeout(release, RELOAD_GRACE_MS);
+  const outcome = await recovery;
+  lastNoServerAt = outcome === 'noServer' ? Date.now() : -Infinity;
+  if (outcome === 'started') setTimeout(release, RELOAD_GRACE_MS);
   else release();
-  return recovery;
+  return outcome;
 }
 
 async function recover(
   reason: string,
   { dropWasmCache = false, force = false }: RecoverOptions
-): Promise<boolean> {
-  if (!(await saveEdits()) && !force) return false;
+): Promise<Outcome> {
+  if (!(await saveEdits()) && !force) return 'declined';
   // Asked again, because the save can take seconds.
   const keepsFiles = isOffline();
-  if (keepsFiles && !force) return false;
+  if (keepsFiles && !force) return 'declined';
+  if (!keepsFiles && !(await serverAnswers())) return 'noServer';
 
   try {
     getPosthogInstance()?.capture('pwa_stale_recovery', {
@@ -200,9 +241,9 @@ async function recover(
   // The app was live until here, so an edit can have come in.
   if (force) await saveEditsOrAsk();
   else if (await saveEdits()) markRecovered();
-  else return false;
+  else return 'declined';
   window.location.reload();
-  return true;
+  return 'started';
 }
 
 /** The Reload button of a message. */
@@ -215,4 +256,5 @@ export function reloadApp(
 
 export function __resetForTests(): void {
   recoveryInFlight = null;
+  lastNoServerAt = -Infinity;
 }
