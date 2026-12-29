@@ -85,8 +85,12 @@ export function useOwnedShareSync(): void {
     // What the link stores of the layout, so an edit to any stored field saves.
     const layoutFingerprint = roomLayoutFingerprint(layout);
     const claimCount = roomClaimCount(shareId);
+    const active = (): Layout | null => {
+      const state = useLayoutStore.getState();
+      return state.activeLayoutId === layoutId ? state.layout : null;
+    };
     const upload: ShareUpload = {
-      ...refusalOf(layout),
+      ...refusalOf({ shareId, deleteToken, layout, openLayout: active }),
       key: `local:${layoutFingerprint}`,
       send: () => updateShare(shareId, deleteToken, layout),
       record: ({ lastUpdatedAt }) => {
@@ -112,10 +116,6 @@ export function useOwnedShareSync(): void {
         };
         const matches = (stored: Layout | null): boolean =>
           stored !== null && roomLayoutFingerprint(stored) === layoutFingerprint;
-        const active = (): Layout | null => {
-          const state = useLayoutStore.getState();
-          return state.activeLayoutId === layoutId ? state.layout : null;
-        };
 
         if (!shared()) return false;
         const before = active();

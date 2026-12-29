@@ -735,6 +735,30 @@ describe('useOwnedShareSync', () => {
         ]);
       });
 
+      it('says nothing about a stash bin that the owner deleted before the answer', async () => {
+        let refuse: () => void = () => undefined;
+        vi.mocked(shareApi.updateShare).mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              refuse = () => resolve(err(apiValidationError()));
+            })
+        );
+        renderHook(() => useOwnedShareSync());
+        const layout = createDefaultLayout();
+        const large = createTestBin({ layerId: STAGING_ID, width: gridUnits(60) });
+        await editAndSync({ ...layout, bins: [large] });
+
+        act(() => {
+          useLayoutStore.setState({ layout, lastEditSource: 'local' });
+        });
+        await act(async () => {
+          refuse();
+          await vi.advanceTimersByTimeAsync(5000);
+        });
+        expect(shareApi.updateShare).toHaveBeenCalledTimes(2);
+        expect(messages()).toEqual([]);
+      });
+
       it('says nothing about a network error when a later try succeeds', async () => {
         vi.mocked(shareApi.updateShare).mockResolvedValueOnce(err(apiNetworkError()));
         renderHook(() => useOwnedShareSync());

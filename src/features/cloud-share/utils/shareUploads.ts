@@ -25,6 +25,7 @@ export interface ShareUpload {
   /** Records a save of this layout, whichever request sent it. */
   readonly record: (saved: SavedUpload) => void;
   readonly content: () => string;
+  readonly refusalStands: () => boolean;
   readonly refused: (error: UploadError) => void;
   /**
    * False once a newer layout replaces this one, by any path (a local edit, a
@@ -57,33 +58,28 @@ function supersedeRetry(shareId: string): void {
   epochs.set(shareId, (epochs.get(shareId) ?? 0) + 1);
 }
 
-function runIfCurrent(shareId: string, upload: ShareUpload, run: () => void): void {
-  const epoch = epochs.get(shareId);
-  void Promise.resolve()
-    .then(upload.current)
-    .catch(() => false)
-    .then((current) => {
-      if (current && epochs.get(shareId) === epoch) run();
-    });
-}
-
 function scheduleRetry(shareId: string, upload: ShareUpload, attempt: number): void {
+  const epoch = epochs.get(shareId);
   retries.set(
     shareId,
     setTimeout(() => {
       retries.delete(shareId);
-      runIfCurrent(shareId, upload, () => start(shareId, upload, attempt + 1));
+      void Promise.resolve()
+        .then(upload.current)
+        .catch(() => false)
+        .then((current) => {
+          if (current && epochs.get(shareId) === epoch) start(shareId, upload, attempt + 1);
+        });
     }, UPLOAD_RETRY_DELAYS_MS[attempt])
   );
 }
 
 function tellRefusal(shareId: string, upload: ShareUpload, error: UploadError): void {
-  runIfCurrent(shareId, upload, () => {
-    const content = upload.content();
-    if (toldRefusals.get(shareId) === content) return;
-    toldRefusals.set(shareId, content);
-    upload.refused(error);
-  });
+  if (!upload.refusalStands()) return;
+  const content = upload.content();
+  if (toldRefusals.get(shareId) === content) return;
+  toldRefusals.set(shareId, content);
+  upload.refused(error);
 }
 
 function start(shareId: string, upload: ShareUpload, attempt = 0): void {

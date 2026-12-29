@@ -45,6 +45,7 @@ function uploads() {
         records.push(name);
       },
       content: () => key,
+      refusalStands: () => latest === key,
       refused: () => {
         refusals.push(key);
       },
@@ -304,6 +305,7 @@ describe('shareUploads', () => {
       },
       record: () => undefined,
       content: () => 'b',
+      refusalStands: () => true,
       refused: () => undefined,
       current: () => true,
     });

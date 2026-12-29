@@ -1,4 +1,5 @@
 import { CONSTRAINTS } from '@/core/constants';
+import { useLibraryStore } from '@/core/store/library';
 import { useToastStore } from '@/core/store/toast';
 import type { Layout } from '@/core/types';
 import { shareErrorMessage } from '@/features/cloud-share/hooks/useCloudShare';
@@ -23,9 +24,30 @@ function refusalReason(layout: Layout, error: UploadError): string {
   }
 }
 
-export function refusalOf(layout: Layout): Pick<ShareUpload, 'content' | 'refused'> {
+interface RefusalSource {
+  readonly shareId: string;
+  readonly deleteToken: string;
+  readonly layout: Layout;
+  readonly openLayout: () => Layout | null;
+}
+
+export function refusalOf({
+  shareId,
+  deleteToken,
+  layout,
+  openLayout,
+}: RefusalSource): Pick<ShareUpload, 'content' | 'refusalStands' | 'refused'> {
   return {
     content: () => hashDesignContent(layout),
+    refusalStands: () => {
+      const isHeld = useLibraryStore
+        .getState()
+        .library.entries.some(
+          ({ cloudShare }) => cloudShare?.id === shareId && cloudShare.deleteToken === deleteToken
+        );
+      const open = openLayout();
+      return isHeld && (!open || hashDesignContent(open) === hashDesignContent(layout));
+    },
     refused: (error) => {
       useToastStore.getState().addToast({
         message: t('cloudShare.error.linkNotUpdated', {

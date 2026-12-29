@@ -133,6 +133,7 @@ Read the message, and do what it asks:
 | Blocked content    | Change the text that the message names, then share again.                                  |
 | A layout too large | Remove bins that you don't need, or [share without the server](#share-without-the-server). |
 | Too many bins      | Remove bins until the layout has 2,500 or fewer.                                           |
+| A side over 50     | Make that bin smaller, or delete it. Look in the stash too.                                |
 
 <Screenshot id="sharing-share-links-blocked" alt="The share popover with a red message: a bin label has a link or other text that can't be shared. A Try again button is below it." spec="Layout editor, desktop, a layout with a web address in one bin label. Route the share request to a content-blocked answer that names the bin label field. Click Create share link, then open the popover again. Crop to the header right side and the popover." />
 
