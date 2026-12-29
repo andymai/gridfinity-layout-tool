@@ -35,6 +35,7 @@ import { useToastStore } from '@/core/store/toast';
 import { getStaticTranslation } from '@/i18n';
 import { getPosthogInstance } from '@/shared/analytics/posthog/init';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
+import { __resetPageLeaveForTests, watchLeaving, whilePageStays } from '@/shared/pwa/pageLeave';
 import { PRECACHE_PREFIX, WASM_CACHE } from './cacheNames';
 import { saveEdits, saveEditsOrAsk } from './saveBeforeReload';
 
@@ -199,7 +200,7 @@ async function joinOrRecover(reason: string, options: RecoverOptions): Promise<O
     if (recoveryInFlight) return recoveryInFlight;
     if (guardHolds() || isOffline()) return 'declined';
   }
-  const recovery = recover(reason, options);
+  const recovery = watchLeaving(recover(reason, options));
   recoveryInFlight = recovery;
   const release = (): void => {
     if (recoveryInFlight === recovery) recoveryInFlight = null;
@@ -215,11 +216,12 @@ async function recover(
   reason: string,
   { dropWasmCache = false, force = false }: RecoverOptions
 ): Promise<Outcome> {
-  if (!(await saveEdits()) && !force) return 'declined';
+  const run = force ? (step: () => Promise<boolean>) => step() : whilePageStays;
+  if (!(await run(saveEdits)) && !force) return 'declined';
   // Asked again, because the save can take seconds.
   const keepsFiles = isOffline();
   if (keepsFiles && !force) return 'declined';
-  if (!keepsFiles && !(await serverAnswers())) return 'noServer';
+  if (!keepsFiles && !(await run(serverAnswers))) return 'noServer';
 
   try {
     getPosthogInstance()?.capture('pwa_stale_recovery', {
@@ -240,7 +242,7 @@ async function recover(
 
   // The app was live until here, so an edit can have come in.
   if (force) await saveEditsOrAsk();
-  else if (await saveEdits()) markRecovered();
+  else if (await run(saveEdits)) markRecovered();
   else return 'declined';
   window.location.reload();
   return 'started';
@@ -257,4 +259,5 @@ export function reloadApp(
 export function __resetForTests(): void {
   recoveryInFlight = null;
   lastNoServerAt = -Infinity;
+  __resetPageLeaveForTests();
 }

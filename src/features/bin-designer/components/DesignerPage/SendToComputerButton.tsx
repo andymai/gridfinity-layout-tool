@@ -5,10 +5,11 @@ import { Button } from '@/design-system';
 import { useDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
 import { useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
+import { watchLeaving } from '@/shared/pwa/pageLeave';
 import { isChunkLoadError, recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 
 const logger = createLogger('SendDesign');
-const loadSender = () => import('@/features/bin-designer/utils/sendDesign');
+const loadSender = () => watchLeaving(import('@/features/bin-designer/utils/sendDesign'));
 
 export function SendToComputerButton() {
   const t = useTranslation();

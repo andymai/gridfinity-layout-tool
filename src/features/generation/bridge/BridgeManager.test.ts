@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { whilePageStays } from '@/shared/pwa/pageLeave';
 import { BridgeManager } from './BridgeManager';
 import type { GenerationBridge } from './GenerationBridge';
 
@@ -122,6 +123,22 @@ describe('BridgeManager', () => {
 
       expect(first).toBe(second);
       expect(second).toBe(third);
+    });
+
+    it('notes that the page leaves while the engine loads', async () => {
+      const page = new EventTarget();
+      vi.stubGlobal('window', page);
+      const step = vi.fn().mockResolvedValue(true);
+      const acquired = manager.acquire();
+      page.dispatchEvent(new Event('beforeunload'));
+      await acquired;
+      vi.unstubAllGlobals();
+
+      const stayed = whilePageStays(step);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(step).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(await stayed).toBe(true);
     });
 
     it('does not call init() again for subsequent acquires on the same bridge', async () => {
