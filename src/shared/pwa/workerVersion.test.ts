@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runsThisVersion } from '@/shared/pwa/workerVersion';
 
 function workerThatAnswers(version: string | null): ServiceWorker {
@@ -10,15 +11,23 @@ function workerThatAnswers(version: string | null): ServiceWorker {
 }
 
 describe('runsThisVersion', () => {
+  beforeEach(() => {
+    const script = document.createElement('script');
+    script.type = 'module';
+    script.setAttribute('src', '/assets/main-abc.js');
+    document.head.append(script);
+  });
+
   afterEach(() => {
+    document.head.replaceChildren();
     vi.useRealTimers();
   });
 
   it.each([
-    [__GIT_SHA__, true],
-    ['another-sha', false],
-  ])('for a worker of version %s is %s', async (version: string, isSame: boolean) => {
-    expect(await runsThisVersion(workerThatAnswers(version))).toBe(isSame);
+    ['/assets/main-abc.js', true],
+    ['/assets/main-def.js', false],
+  ])('for a worker of the build with %s is %s', async (entry: string, isSame: boolean) => {
+    expect(await runsThisVersion(workerThatAnswers(entry))).toBe(isSame);
   });
 
   it('is false for a worker that does not answer', async () => {

@@ -1,20 +1,16 @@
 import { createHash } from 'node:crypto';
 import type { Plugin } from 'vite';
-import { UNKNOWN_SHA } from './vite-plugin-version';
 
 export const STORED_COPY_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 export const SERVER_WAIT_MS = 3000;
 
 export interface OldCopyOptions {
   readonly buildTime: number;
-  readonly gitSha: string;
   readonly denylist: readonly RegExp[];
 }
 
-export function oldCopyScript({ buildTime, gitSha, denylist }: OldCopyOptions): string {
-  const version = gitSha === UNKNOWN_SHA ? null : gitSha;
+export function oldCopyScript({ buildTime, denylist }: OldCopyOptions, entryUrl: string): string {
   return `(() => {
-  const version = ${JSON.stringify(version)};
   const denylist = [${denylist.join(', ')}];
 
   const openPage = (request) => {
@@ -42,8 +38,8 @@ export function oldCopyScript({ buildTime, gitSha, denylist }: OldCopyOptions): 
   });
 
   self.addEventListener('message', (event) => {
-    if (version && event.data && event.data.type === 'GET_VERSION') {
-      event.ports[0].postMessage(version);
+    if (event.data && event.data.type === 'GET_VERSION') {
+      event.ports[0].postMessage(${JSON.stringify(entryUrl)});
     }
   });
 })();
@@ -56,15 +52,17 @@ export interface OldCopyFile {
 }
 
 export function oldCopyFile(options: OldCopyOptions): OldCopyFile {
-  const source = oldCopyScript(options);
-  const hash = createHash('sha256').update(source).digest('hex').slice(0, 8);
+  const hash = createHash('sha256').update(oldCopyScript(options, '')).digest('hex').slice(0, 8);
   const fileName = `assets/sw-old-copy-${hash}.js`;
   return {
     url: `/${fileName}`,
     plugin: {
       name: 'gridfinity:sw-old-copy',
       apply: 'build',
-      generateBundle() {
+      generateBundle(_options, bundle) {
+        const entry = Object.values(bundle).find((file) => file.type === 'chunk' && file.isEntry);
+        if (!entry) this.error('The build has no entry file for the service worker to name.');
+        const source = oldCopyScript(options, `/${entry.fileName}`);
         this.emitFile({ type: 'asset', fileName, source });
       },
     },

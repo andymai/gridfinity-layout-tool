@@ -9,7 +9,9 @@ export function runsThisVersion(worker: ServiceWorker): Promise<boolean> {
       resolve(isSame);
     };
     const timer = setTimeout(() => finish(false), ANSWER_TIMEOUT_MS);
-    port1.onmessage = (event: MessageEvent<unknown>) => finish(event.data === __GIT_SHA__);
+    const entry = document.querySelector('script[type="module"][src^="/assets/"]');
+    port1.onmessage = (event: MessageEvent<unknown>) =>
+      finish(entry?.getAttribute('src') === event.data);
     worker.postMessage({ type: 'GET_VERSION' }, [port2]);
   });
 }

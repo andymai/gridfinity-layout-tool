@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import wasm from 'vite-plugin-wasm';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { fileURLToPath, URL } from 'node:url';
-import { readVersionInfo, versionPlugin } from './scripts/vite-plugin-version';
+import { versionPlugin } from './scripts/vite-plugin-version';
 import { contentRoutesPlugin } from './scripts/vite-plugin-content-routes';
 import { mediapipeAssetsPlugin } from './scripts/vite-plugin-mediapipe-assets';
 import { dropSchemaTextFromPage } from './scripts/vite-plugin-drop-schema-text';
@@ -59,11 +59,7 @@ const PAGES_OUTSIDE_THE_APP = [
   /^\/storage-bridge\.html$/,
 ];
 
-const OLD_COPY = oldCopyFile({
-  buildTime: Date.now(),
-  gitSha: readVersionInfo().gitSha,
-  denylist: PAGES_OUTSIDE_THE_APP,
-});
+const OLD_COPY = oldCopyFile({ buildTime: Date.now(), denylist: PAGES_OUTSIDE_THE_APP });
 
 // Chunks reachable from the entry by static import, i.e. the ones the app needs
 // to boot, plus the PRECACHED_LAZY_MODULES chunks, and the CSS, images and fonts

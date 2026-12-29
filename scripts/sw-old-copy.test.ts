@@ -1,6 +1,6 @@
 import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { oldCopyScript, SERVER_WAIT_MS, STORED_COPY_MAX_AGE_MS } from './sw-old-copy';
+import { oldCopyFile, oldCopyScript, SERVER_WAIT_MS, STORED_COPY_MAX_AGE_MS } from './sw-old-copy';
 
 const BUILD_TIME = Date.parse('2026-01-01T00:00:00Z');
 const NEWEST = { ok: true, page: 'newest' };
@@ -8,9 +8,10 @@ const STORED = { ok: true, page: 'stored' };
 
 type Handler = (event: unknown) => void;
 
-function startWorker(gitSha = 'sha-1'): Map<string, Handler> {
+function startWorker(): Map<string, Handler> {
   const handlers = new Map<string, Handler>();
-  const source = oldCopyScript({ buildTime: BUILD_TIME, gitSha, denylist: [/^\/api\//] });
+  const options = { buildTime: BUILD_TIME, denylist: [/^\/api\//] };
+  const source = oldCopyScript(options, '/assets/main-abc.js');
   runInNewContext(source, {
     self: { addEventListener: (type: string, handler: Handler) => handlers.set(type, handler) },
     fetch: fetchPage,
@@ -110,14 +111,34 @@ it('tells a page its version, and ignores other messages', () => {
   send?.({ data: null, ports: [] });
   expect(answer).not.toHaveBeenCalled();
   send?.({ data: { type: 'GET_VERSION' }, ports: [{ postMessage: answer }] });
-  expect(answer).toHaveBeenCalledExactlyOnceWith('sha-1');
+  expect(answer).toHaveBeenCalledExactlyOnceWith('/assets/main-abc.js');
 });
 
-it('gives no version when the build does not know its commit', () => {
-  const answer = vi.fn();
-  startWorker('unknown').get('message')?.({
-    data: { type: 'GET_VERSION' },
-    ports: [{ postMessage: answer }],
+describe('oldCopyFile', () => {
+  const emit = (buildTime: number, bundle: Record<string, unknown>) => {
+    const { url, plugin } = oldCopyFile({ buildTime, denylist: [] });
+    const hook = plugin.generateBundle;
+    if (typeof hook !== 'function') throw new Error('the plugin lost its generateBundle hook');
+    const emitFile = vi.fn();
+    const error = (message: string): never => {
+      throw new Error(message);
+    };
+    hook.call({ emitFile, error } as never, {} as never, bundle as never, true);
+    return { url, file: emitFile.mock.calls[0]?.[0] as { fileName: string; source: string } };
+  };
+  const entry = { type: 'chunk', isEntry: true, fileName: 'assets/main-abc.js' };
+
+  it('emits the file that the service worker imports, with the entry file as the version', () => {
+    const { url, file } = emit(BUILD_TIME, { css: { type: 'asset' }, entry });
+    expect(`/${file.fileName}`).toBe(url);
+    expect(file.source).toContain('postMessage("/assets/main-abc.js")');
   });
-  expect(answer).not.toHaveBeenCalled();
+
+  it('has a new name in each build, because browsers keep the file for a year', () => {
+    expect(emit(BUILD_TIME, { entry }).url).not.toBe(emit(BUILD_TIME + 1, { entry }).url);
+  });
+
+  it('fails the build when there is no entry file', () => {
+    expect(() => emit(BUILD_TIME, {})).toThrow('entry');
+  });
 });
