@@ -28,7 +28,7 @@ import { ClearRefusedError } from '@/core/storage/dataCleared';
 import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
 import { settleProvisionalDeletes } from '@/core/sync/provisionalDeletes';
 import { runWipe } from './wipeLocal';
-import { yieldsToAccount } from './yieldsToAccount';
+import { yieldsToAccount } from '@/core/sync/yieldsToAccount';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
 
 export { __resetForTests, cancelClaims } from './claimRuns';

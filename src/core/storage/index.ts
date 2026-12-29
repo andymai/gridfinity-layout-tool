@@ -52,7 +52,7 @@ export { saveLayoutSync, loadLayoutSync, deleteLayoutSync } from './LayoutServic
 
 export { isUntouchedStartingLayout } from './startingLayout';
 
-export { isAsLastRestored } from './restoredDesigns';
+export { isAsLastRestored } from '@/core/storage/restoredDesigns';
 
 export {
   saveLibrary,

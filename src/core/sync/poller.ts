@@ -15,7 +15,7 @@ import {
 import { enqueueUnlessNewer, getAll as outboxGetAll } from './outbox';
 import { dropOutdatedDeletes } from './outdatedDeletes';
 import { refreshPendingCount } from './pendingCount';
-import { yieldsToAccount } from './yieldsToAccount';
+import { yieldsToAccount } from '@/core/sync/yieldsToAccount';
 import {
   MAX_FAILURES_IN_A_ROW,
   awaitedBaseplate,

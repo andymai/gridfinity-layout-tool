@@ -53,16 +53,16 @@ Delete token: random secret, hashed server-side, required for mutations.
 5. **Bin designs travel with the layout** - `bin.linkedDesignId` names a design in the
    _sharer's_ IndexedDB, so the payload carries a sibling `linkedDesigns` array and the
    recipient materializes local copies (`restoreSharedDesigns`). Any new `Bin` field must be
-   added explicitly to the server sanitizer (`api/_lib/validation.ts`) AND both client import
+   added to the server sanitizer (`api/_lib/validation.ts`) AND both client import
    paths (`validationImport.ts`, `validationSalvage.ts`) — all three rebuild bins
    field-by-field and silently drop anything unlisted.
    A signed-in sharer's designs name their meshes by file, and `meshFiles` gives each file's
    CDN URL; otherwise the meshes travel inline, inside the 512KB.
 6. **Restored design ids are derived, not generated** - hashed from (share id, source design
-   id) so re-opening a link updates those records. A design that the person changed since
+   id) so re-opening a link updates them. A design changed since
    (`src/core/storage/restoredDesigns.ts` keeps the `updatedAt` of each restore) stays, and the
-   link's design goes to the id with `_sent` after it, or `_sent2` when that copy changed too.
-   At sign-in, the account's copy replaces an unchanged one (`src/core/sync/yieldsToAccount.ts`).
+   link's design goes to the id plus `_sent`, or `_sent2` when that copy changed too.
+   A sign-in replaces an unchanged one with the account's.
 7. **A failed auto-sync upload retries** - `utils/shareUploads.ts` sends it again after
    `UPLOAD_RETRY_DELAYS_MS` when `isRetryable` allows the error. A newer upload or
    `keepShareLayout` cancels the retry, and it sends only while the upload's `current()`

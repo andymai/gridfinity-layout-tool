@@ -1,4 +1,4 @@
-import type { SyncAdapter, SyncableItem } from './adapters/types';
+import type { SyncAdapter, SyncableItem } from '@/core/sync/adapters/types';
 
 export function yieldsToAccount(
   adapter: SyncAdapter,
