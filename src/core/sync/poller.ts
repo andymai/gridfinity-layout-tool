@@ -15,6 +15,7 @@ import {
 import { enqueueUnlessNewer, getAll as outboxGetAll } from './outbox';
 import { dropOutdatedDeletes } from './outdatedDeletes';
 import { refreshPendingCount } from './pendingCount';
+import { yieldsToAccount } from '@/core/sync/yieldsToAccount';
 import {
   MAX_FAILURES_IN_A_ROW,
   awaitedBaseplate,
@@ -47,6 +48,7 @@ interface RetryFlag extends Gaps {
    * can mend, by every {@link LocalFailure}, and by a layout that must wait.
    */
   pending: boolean;
+  readonly lostFiles: Set<string>;
 }
 
 interface ItemFetchResponse {
@@ -214,7 +216,11 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
     return { status: 'offline' };
   }
 
-  const retry: RetryFlag = { pending: false, ...openGaps(manifest.baseplates) };
+  const retry: RetryFlag = {
+    pending: false,
+    lostFiles: new Set(),
+    ...openGaps(manifest.baseplates),
+  };
   pullState.missingBaseplates = retry.missingBaseplates;
   pullState.hasAnswer = true;
   let applied = 0;
@@ -230,7 +236,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
       );
       if (Object.keys(remote).some((id) => deleting.has(id))) skippedHeld = true;
       applied += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, deleting);
-      await queueUnsynced(adapters[kind], kind, remote, capturedGeneration);
+      await queueUnsynced(adapters[kind], kind, remote, capturedGeneration, retry);
     } catch (error: unknown) {
       noteFailure(retry, { kind, error });
     }
@@ -250,7 +256,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
       );
       if (Object.keys(remote).some((id) => held.has(id))) skippedHeld = true;
       applied += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, held);
-      await queueUnsynced(adapters[kind], kind, remote, capturedGeneration);
+      await queueUnsynced(adapters[kind], kind, remote, capturedGeneration, retry);
     } catch (error: unknown) {
       noteFailure(retry, { kind, error });
     }
@@ -323,13 +329,12 @@ async function diffKind(
   skip: ReadonlySet<string> = new Set()
 ): Promise<number> {
   const localItems = await adapter.list();
-  const localByMtime = new Map<string, number>();
-  for (const item of localItems) localByMtime.set(item.id, item.modifiedAt);
+  const localById = new Map(localItems.map((item) => [item.id, item]));
 
   if (kind === 'baseplates') {
     // Before the loop, which can stop ahead of a baseplate that is current here.
     for (const id of retry.missingBaseplates) {
-      const here = localByMtime.get(id);
+      const here = localById.get(id)?.modifiedAt;
       const isCurrent = here !== undefined && here >= remote[id].modifiedAt;
       // No pull brings a baseplate whose delete waits, so a layout must not wait for it.
       if (isCurrent || skip.has(id)) retry.missingBaseplates.delete(id);
@@ -341,7 +346,8 @@ async function diffKind(
   for (const [id, entry] of deletesLast(remote)) {
     if (generation !== pullState.generation || firewallChallenged()) break;
     if (skip.has(id)) continue;
-    const localMtime = localByMtime.get(id);
+    const localItem = localById.get(id);
+    const localMtime = localItem?.modifiedAt;
 
     try {
       if (entry.deletedAt !== undefined) {
@@ -353,7 +359,8 @@ async function diffKind(
         continue;
       }
 
-      if (localMtime === undefined || localMtime < entry.modifiedAt) {
+      const isYielding = pullState.unqueued.has(kind) && yieldsToAccount(adapter, localItem, entry);
+      if (localMtime === undefined || localMtime < entry.modifiedAt || isYielding) {
         const { isApplied, isCurrent } = await pullItem(
           adapter,
           kind,
@@ -409,7 +416,8 @@ async function pullItem(
     return LATER;
   }
   if (generation !== pullState.generation) return LATER;
-  if (!fetched) return NOTHING_TO_BRING;
+  if (fetched === 'lost') retry.lostFiles.add(`${kind}/${id}`);
+  if (!fetched || fetched === 'lost') return NOTHING_TO_BRING;
   const isCurrent = !fetched.isStale || fetched.envelope.modifiedAt >= entry.modifiedAt;
   if (fetched.isStale) {
     retry.pending = true;
@@ -452,7 +460,8 @@ async function queueUnsynced(
   adapter: SyncAdapter,
   kind: SyncKind,
   remote: Record<string, IndexEntry>,
-  generation: number
+  generation: number,
+  retry: RetryFlag
 ): Promise<void> {
   if (!pullState.unqueued.has(kind)) return;
   await dropOutdatedDeletes({ [kind]: remote }, async (write) => {
@@ -460,6 +469,7 @@ async function queueUnsynced(
   });
   const accountHasOthers = Object.values(remote).some((entry) => entry.deletedAt === undefined);
   let hasQueued = false;
+  let isYielding = false;
   const listedAt = Date.now();
   try {
     for (const item of await adapter.list()) {
@@ -468,6 +478,11 @@ async function queueUnsynced(
       if (generation !== pullState.generation) return;
       const entry = remote[item.id] as IndexEntry | undefined;
       if (!entry && accountHasOthers && adapter.isUntouched?.(item)) continue;
+      const isLost = retry.lostFiles.has(`${kind}/${item.id}`);
+      if (entry && !isLost && yieldsToAccount(adapter, item, entry)) {
+        isYielding = true;
+        continue;
+      }
       const behind =
         entry === undefined ||
         (entry.deletedAt === undefined
@@ -483,7 +498,8 @@ async function queueUnsynced(
         hasQueued = true;
       }
     }
-    if (generation === pullState.generation) pullState.unqueued.delete(kind);
+    const isPullDue = isYielding && retry.pending;
+    if (generation === pullState.generation && !isPullDue) pullState.unqueued.delete(kind);
   } finally {
     if (hasQueued && generation === pullState.generation) pullState.onQueued?.();
   }
@@ -506,18 +522,17 @@ async function readManifest(res: Response): Promise<ManifestResponse | null> {
   }
 }
 
-/**
- * `'retry'` for a failure the next pull can expect to pass (network, 5xx, 429,
- * a cut-off body), `null` for one it cannot: a 404 is a blob the index lists
- * but storage lacks, and fetching it on every poll would only spend requests.
- */
-async function fetchEnvelope(kind: SyncKind, id: string): Promise<FetchedItem | 'retry' | null> {
+async function fetchEnvelope(
+  kind: SyncKind,
+  id: string
+): Promise<FetchedItem | 'retry' | 'lost' | null> {
   let res: Response;
   try {
     res = await apiFetch(`/api/sync/${kind}/${id}`);
   } catch {
     return 'retry';
   }
+  if (res.status === 404) return 'lost';
   if (!res.ok) return res.status === 429 || res.status >= 500 ? 'retry' : null;
   try {
     const item = (await res.json()) as ItemFetchResponse;
