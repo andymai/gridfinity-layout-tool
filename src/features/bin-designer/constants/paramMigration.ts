@@ -659,8 +659,9 @@ function migrateOverhang(raw: unknown): OverhangConfig | undefined {
   const side = (key: 'left' | 'right' | 'front' | 'back'): number => {
     const value = clampNumber(stored[key], MIN_OVERHANG, Infinity, 0);
     const flare = clampNumber(taper[key], MIN_TAPER, MAX_TAPER, 0);
-    const isRim = value <= MAX_OVERHANG + flare + ROUNDING_MM;
-    return isRim ? value : MAX_OVERHANG;
+    const widest = MAX_OVERHANG + flare;
+    if (value <= widest + ROUNDING_MM) return value;
+    return value <= MAX_OVERHANG + MAX_TAPER ? widest : MAX_OVERHANG;
   };
   return {
     ...(stored as Partial<OverhangConfig>),
