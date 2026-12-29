@@ -494,6 +494,59 @@ describe('a tab that hears that another tab started a new list after the browser
     expect(await deletesIn(b)).toEqual([]);
   });
 
+  it.each(losses)(
+    'gets all back in the open tab when the tab that started the new list closed before its pull, after the browser lost %s',
+    async (_name, lose) => {
+      const b = await openTab({ listens: true });
+      const { useSessionStore } = await import('@/core/sync/session/useSession');
+      const { pullNow } = await import('@/core/sync/poller');
+      useSessionStore.setState({ status: 'authenticated' });
+      const modifiedAt = Date.now() + 1_000;
+      const live = { modifiedAt, sizeBytes: 1 };
+      const envelopes = new Map<string, object>([
+        [open, { layout: named('Drawer'), schemaVersion: LAYOUT_SCHEMA_VERSION }],
+        [desk, { layout: named('Desk'), schemaVersion: LAYOUT_SCHEMA_VERSION }],
+        [
+          FOLDER.id,
+          {
+            folder: { name: FOLDER.name, parentId: null, createdAt: FOLDER.createdAt },
+            schemaVersion: FOLDER_SCHEMA_VERSION,
+          },
+        ],
+      ]);
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        if (url === '/api/sync/manifest') {
+          const since = Number(new Headers(init?.headers).get('If-Modified-Since') ?? 0);
+          if (since >= modifiedAt) return new Response(null, { status: 304 });
+          return Response.json({
+            layouts: { [open]: live, [desk]: live },
+            folders: { [FOLDER.id]: live },
+            indexUpdatedAt: modifiedAt,
+          });
+        }
+        const envelope = envelopes.get(url.split('/').pop() ?? '');
+        if (!envelope) return new Response(null, { status: 404 });
+        return Response.json({ envelope: { ...envelope, modifiedAt }, indexEntry: live });
+      });
+      expect((await pullNow(b.adapters)).status).toBe('applied');
+      expect((await pullNow(b.adapters)).status).toBe('not-modified');
+
+      await lose(b);
+      const a = await openTabAfterLoss();
+      await a.engine.stop();
+      await readList(b);
+      expect(b.store.useLibraryStore.getState().library.folders ?? []).toEqual([]);
+
+      expect((await pullNow(b.adapters)).status).toBe('applied');
+      await readList(b);
+      const { library } = b.store.useLibraryStore.getState();
+      expect(library.entries.map(({ id }) => id)).toEqual(expect.arrayContaining([open, desk]));
+      expect(library.folders?.map(({ id }) => id)).toEqual([FOLDER.id]);
+      expect(await deletesIn(b)).toEqual([]);
+      expect((await pullNow(b.adapters)).status).toBe('not-modified');
+    }
+  );
+
   it('sends a delete that a person makes in the new list from a tab that closes at once', async () => {
     const b = await openTab({ listens: true });
     await (await b.indexedDb.openLayoutDatabase()).delete('library', 'index');

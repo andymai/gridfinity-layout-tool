@@ -15,6 +15,7 @@ import {
 import { enqueueUnlessNewer, getAll as outboxGetAll } from './outbox';
 import { dropOutdatedDeletes } from './outdatedDeletes';
 import { refreshPendingCount } from './pendingCount';
+import { useLibraryStore } from '@/core/store/library';
 import { yieldsToAccount } from '@/core/sync/yieldsToAccount';
 import { accountOfPage } from '@/core/sync/lastSignedInUser';
 import { accountHeader, askWhoIsSignedIn, isForOtherAccount } from '@/core/sync/otherAccount';
@@ -167,6 +168,8 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   useSyncStatusStore.getState().beginSync();
 
   const account = accountOfPage();
+  const { listId } = useLibraryStore.getState().library;
+  if (listId !== pullState.listIdOfLastPull) pullState.lastIndexUpdatedAt = 0;
   let manifestRes: Response;
   try {
     manifestRes = await apiFetch('/api/sync/manifest', {
@@ -293,6 +296,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   // timestamp (a newly served kind), so keeping the old one is not enough to
   // make the next pull read the manifest again and fetch the item.
   pullState.lastIndexUpdatedAt = retry.pending || skippedHeld ? 0 : manifest.indexUpdatedAt;
+  pullState.listIdOfLastPull = listId;
   if (retry.failure) {
     reportLocalFailure(retry.failure);
     return { status: 'error' };

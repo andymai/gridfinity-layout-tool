@@ -9,6 +9,8 @@ import { syncPersistError } from './adapters/persistError';
 import { getAll as outboxGetAll } from './outbox';
 import { ACCOUNT_MISMATCH_CODE, SYNC_ACCOUNT_HEADER } from '@/core/sync/payloadKey';
 import { clearLastSignedInUserId, persistLastSignedInUserId } from '@/core/sync/lastSignedInUser';
+import { useLibraryStore } from '@/core/store/library';
+import { resetAllStores } from '@/test/testUtils';
 import { storageCorrupted, storageQuotaExceeded, storageUnavailable } from '@/core/result';
 import type { StorageError } from '@/core/result';
 import type {
@@ -73,6 +75,7 @@ let baseplates: MockAdapter;
 let adapters: SyncAdapters;
 
 beforeEach(() => {
+  resetAllStores();
   __resetForTests();
   resetFirewallChallenge();
   vi.clearAllMocks();
@@ -914,6 +917,41 @@ describe('If-Modified-Since', () => {
       string
     >;
     expect(secondHeaders['If-Modified-Since']).toBe('5000');
+  });
+
+  describe('when the tab goes to another list of layouts', () => {
+    const goToList = (listId: string): void => {
+      const { library, setLibrary } = useLibraryStore.getState();
+      setLibrary({ ...library, listId });
+    };
+    const manifest = (): Response => manifestResponse({ layouts: {}, indexUpdatedAt: 5000 });
+    const sentTimes = (): Array<string | null> =>
+      fetchMock.mock.calls.map(([, init]) =>
+        new Headers((init as RequestInit).headers).get('If-Modified-Since')
+      );
+
+    beforeEach(() => goToList('first'));
+
+    it('omits the header once', async () => {
+      fetchMock.mockImplementation(async () => manifest());
+      await pullNow(adapters);
+      goToList('second');
+      await pullNow(adapters);
+      await pullNow(adapters);
+      expect(sentTimes()).toEqual([null, null, '5000']);
+    });
+
+    it('omits the header after a pull that was under way at that time', async () => {
+      fetchMock.mockImplementationOnce(async () => {
+        goToList('second');
+        return manifest();
+      });
+      fetchMock.mockImplementation(async () => manifest());
+      await pullNow(adapters);
+      await pullNow(adapters);
+      await pullNow(adapters);
+      expect(sentTimes()).toEqual([null, null, '5000']);
+    });
   });
 });
 
