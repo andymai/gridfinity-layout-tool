@@ -252,6 +252,41 @@ describe('DesignerHeader', () => {
     });
   });
 
+  describe.each(['importedMesh', 'assembly', 'toolRack'] as const)(
+    'export of a design of kind %s',
+    (itemKind) => {
+      beforeEach(() => {
+        useDesignerStore.setState({
+          itemKind,
+          generation: { ...DEFAULT_GENERATION_STATE, mesh: readyMesh },
+        });
+      });
+      afterEach(() => useDesignerStore.setState({ itemKind: 'bin' }));
+
+      it.each([
+        ['computer', true],
+        ['tablet', false],
+      ])('is not in the header on a %s', (_width, isDesktop) => {
+        render(
+          <DesignerHeader
+            isDesktop={isDesktop}
+            isMobile={false}
+            nameEditor={createMockNameEditor()}
+          />
+        );
+        expect(screen.getByLabelText('Version history')).toBeInTheDocument();
+        expect(screen.queryByLabelText('Export bin as STL')).toBeNull();
+      });
+
+      it('is not in the phone menu', () => {
+        render(<DesignerHeader isDesktop={false} isMobile nameEditor={createMockNameEditor()} />);
+        fireEvent.click(screen.getByRole('button', { name: 'More links' }));
+        expect(screen.getByRole('menuitem', { name: 'Version history' })).toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', { name: 'Export' })).toBeNull();
+      });
+    }
+  );
+
   describe('community publish entry', () => {
     it('shows a disabled Publish button next to Export until the mesh is ready', () => {
       render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
