@@ -1,6 +1,10 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from 'vitest';
-import { designWallTextLayouts, pullTabTextOverlaps, wallTextFonts } from './designWallText';
+import {
+  designWallTextLayouts,
+  pullTabTextOverlaps,
+  wallTextFonts,
+} from '@/features/bin-designer/utils/designWallText';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/features/bin-designer/types';
 import type {

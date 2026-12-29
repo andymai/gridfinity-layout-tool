@@ -1,13 +1,16 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadTestFonts } from '@/test/loadTestFonts';
-import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
+import {
+  initBrepjs,
+  getGenerateBin,
+} from '@/features/generation/worker/generators/__kernel-tests__/wasmInit';
 import {
   assertStructurallyValid,
   assertWatertight,
   boundingBox,
-} from './__kernel-tests__/meshAssertions';
-import { FeatureTag } from './featureTags';
+} from '@/features/generation/worker/generators/__kernel-tests__/meshAssertions';
+import { FeatureTag } from '@/features/generation/worker/generators/featureTags';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
