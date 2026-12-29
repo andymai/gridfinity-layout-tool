@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { isOk, ok } from '@/core/result';
 import type * as storageModule from '@/core/storage';
-import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 
 const linked = createTestLayout({ name: 'Linked' });
 const COPIED = `/#share=${encodeURIComponent(btoa(JSON.stringify(linked)))}`;
@@ -43,7 +43,7 @@ async function openAfterEdit(address: string, inOtherTab?: InOtherTab) {
   const { noteStoredCopy } = await import('@/core/store/openLayoutSaves');
   const { useAutoSave } = await import('@/shared/hooks/useAutoSave');
   const { useCrossTabSync } = await import('@/shared/hooks/useCrossTabSync');
-  const { library, activeLayout } = await storage.initializeLayoutLibrary();
+  const { library, activeLayout } = expectOk(await storage.initializeLayoutLibrary());
   useLibraryStore.getState().initLibrary(library);
   useSharedWithMeStore.getState().init([]);
   const own = library.activeLayoutId;

@@ -1,5 +1,12 @@
 import type { LayoutEntry, LayoutLibrary } from '@/core/types';
 
+export function isUsableIndex(stored: unknown): stored is LayoutLibrary {
+  const index = stored as Partial<LayoutLibrary> | null | undefined;
+  if (!index?.version || !index.activeLayoutId || !Array.isArray(index.entries)) return false;
+  const entries: readonly (Partial<LayoutEntry> | null)[] = index.entries;
+  return entries.length > 0 && entries.every((entry) => typeof entry?.id === 'string');
+}
+
 /**
  * Find a library entry by layout ID.
  *
