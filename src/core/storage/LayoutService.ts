@@ -335,15 +335,14 @@ export function loadLibrary(): LayoutLibrary | null {
   }
 }
 
-const OLDER_THAN_ANY_ACCOUNT_COPY = 1;
+export const OLDER_THAN_ANY_ACCOUNT_COPY = 1;
 
 function entriesOf(unlisted: readonly UnlistedLayout[] = []): LayoutEntry[] {
-  const modifiedAt = existsInLocalStorage(LAST_SIGNED_IN_USER_KEY)
-    ? OLDER_THAN_ANY_ACCOUNT_COPY
-    : Date.now();
+  const hasAccount = existsInLocalStorage(LAST_SIGNED_IN_USER_KEY);
+  const time = hasAccount ? { modifiedAt: OLDER_THAN_ANY_ACCOUNT_COPY } : {};
   return unlisted.flatMap(({ id, content }) => {
     const layout = validateLoadedData(id, content);
-    return layout ? [createLibraryEntry(toLayoutId(id), layout, modifiedAt)] : [];
+    return layout ? [{ ...createLibraryEntry(toLayoutId(id), layout), ...time }] : [];
   });
 }
 
@@ -490,16 +489,13 @@ export async function migrateFromLegacyStorage(): Promise<LayoutLibrary | null> 
   return held;
 }
 
-function createLibraryEntry(
-  layoutId: LayoutId,
-  layout: Layout,
-  modifiedAt = Date.now()
-): LayoutEntry {
+function createLibraryEntry(layoutId: LayoutId, layout: Layout): LayoutEntry {
+  const now = Date.now();
   return {
     id: layoutId,
     name: layout.name || DEFAULT_LAYOUT_NAME,
-    createdAt: modifiedAt,
-    modifiedAt,
+    createdAt: now,
+    modifiedAt: now,
     preview: computePreview(layout),
   };
 }

@@ -287,6 +287,21 @@ describe('a tab that hears that another tab started a new list after the browser
     expect(a.store.useLibraryStore.getState().library.entries.map(({ id }) => id)).toEqual([open]);
   });
 
+  it('keeps a found copy in the history when a different copy comes from the account', async () => {
+    const b = await openTab({ listens: true });
+    const same = await b.storage.loadLayoutAsync(open);
+    await (await b.indexedDb.openLayoutDatabase()).delete('library', 'index');
+    const { adapters, storage } = await openTabAfterLoss();
+    const remote = { modifiedAt: 5, schemaVersion: LAYOUT_SCHEMA_VERSION };
+
+    await adapters.layouts.applyRemote({ ...remote, id: desk, payload: named('Of the account') });
+    await adapters.layouts.applyRemote({ ...remote, id: open, payload: same ?? named('') });
+
+    expect((await storage.loadLayoutAsync(desk))?.name).toBe('Of the account');
+    expect(await storage.loadSnapshots(desk)).toHaveLength(1);
+    expect(await storage.loadSnapshots(open)).toEqual([]);
+  });
+
   it('sends no delete when the browser loses the list a second time', async () => {
     const b = await openTab({ listens: true });
     for (let loss = 0; loss < 2; loss++) {

@@ -750,6 +750,7 @@ describe('storage-library', () => {
           const { library } = await initializeLayoutLibrary();
 
           expect(library.entries.map(({ modifiedAt }) => modifiedAt)).toEqual([1, 1, 1]);
+          expect(library.entries.every(({ createdAt }) => createdAt > 1)).toBe(true);
         });
 
         it.each([
