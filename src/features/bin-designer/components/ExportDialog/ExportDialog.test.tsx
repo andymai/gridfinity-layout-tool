@@ -221,7 +221,7 @@ describe('ExportDialog', () => {
       mockMeshFault = false;
       mockPlatesFault = true;
       mockPlates = [{ widthU: 1, text: 'Å' }];
-      const { unmount } = render(<ExportDialog />);
+      render(<ExportDialog />);
       expect(screen.getByRole('alert')).toHaveTextContent(
         /^The shape of a label plate has a fault/
       );
@@ -232,13 +232,26 @@ describe('ExportDialog', () => {
       expect(mockPlatesAnyway).toHaveBeenCalledBefore(mockDownloadPlates);
       expect(mockDownloadPlates).toHaveBeenCalledOnce();
       expect(mockDownloadBin).not.toHaveBeenCalled();
+    });
 
-      unmount();
+    it('keeps both warnings after a change of the choices, each with its own button', () => {
+      mockPlatesFault = true;
       setupStore({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, mode: 'socket' },
+          labelList: [{ texts: ['M3'] }],
+        },
         exportFileNameConfig: { ...DEFAULT_EXPORT_FILE_NAME_CONFIG, format: 'step' },
       });
       render(<ExportDialog />);
-      expect(screen.queryByRole('alert')).toBeNull();
+      for (const description of [
+        'The shape has a fault.',
+        /^The shape of a label plate has a fault/,
+      ]) {
+        const button = { name: 'Download anyway', description };
+        expect(screen.getByRole('button', button)).toBeInTheDocument();
+      }
     });
 
     it('waits for the label plates', () => {

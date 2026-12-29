@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { useToastStore } from '@/core/store/toast';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
@@ -113,16 +113,25 @@ describe('LabelPlatesControls', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
 
-    it('give a message when the window closed during the export', async () => {
+    async function actDuringExport(action: (user: UserEvent) => Promise<void>): Promise<void> {
       const user = userEvent.setup();
       let finish: (result: object) => void = () => undefined;
       exportLabelPlates.mockReturnValue(new Promise((resolve) => (finish = resolve)));
       render(<LabelPlatesControls />);
       await user.click(screen.getByRole('button', { name: 'Export plates' }));
       await user.click(screen.getByRole('button', { name: 'Download STL' }));
-      await user.keyboard('{Escape}');
+      await action(user);
       await act(async () => finish({ data: boxStl({ open: true }), faceGroups: [] }));
+    }
+
+    it('give a message when the window closed during the export', async () => {
+      await actDuringExport((user) => user.keyboard('{Escape}'));
       await waitFor(() => expect(toasts()).toEqual([expect.stringMatching(warning)]));
+    });
+
+    it('show the warning when the format changed during the export', async () => {
+      await actDuringExport((user) => user.click(screen.getByRole('radio', { name: 'STEP' })));
+      expect(await screen.findByRole('alert')).toHaveTextContent(warning);
     });
   });
 

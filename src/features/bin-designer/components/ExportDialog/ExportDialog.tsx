@@ -8,7 +8,7 @@
  * there is no separate divider download button.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useSettingsStore } from '@/core/store';
@@ -81,6 +81,7 @@ const exportWindowIsOpen = (): boolean => useDesignerStore.getState().ui.exportD
 
 export function ExportDialog() {
   const t = useTranslation();
+  const faultId = useId();
   const cost = useCostFormat();
   const printSettings = useSettingsStore((s) => s.settings.printSettings);
   const { printBedSize, printBedDepth } = useLayoutPrintBed();
@@ -481,8 +482,7 @@ export function ExportDialog() {
   }
 
   const showMeshFault = meshFault && !previewActive;
-  const showPlatesFault =
-    platesFault && !previewActive && !listExport && activeFormat !== 'step' && plates.length > 0;
+  const showPlatesFault = platesFault && !previewActive;
   const showHandoff = isMultiColor && activeFormat === '3mf';
   // Every offcut this design needs, longest first. Empty for any lid that is
   // not hinged, so the row simply does not appear.
@@ -563,8 +563,9 @@ export function ExportDialog() {
           <>
             {showMeshFault && (
               <Alert role="alert" intent="warning" size="md" className="mb-4">
-                <p>{meshFaultMessage}</p>
+                <p id={`${faultId}-bin`}>{meshFaultMessage}</p>
                 <Button
+                  aria-describedby={`${faultId}-bin`}
                   variant="secondary"
                   size="sm"
                   className="mt-2"
@@ -577,8 +578,9 @@ export function ExportDialog() {
             )}
             {showPlatesFault && (
               <Alert role="alert" intent="warning" size="md" className="mb-4">
-                <p>{t('binDesigner.plates.meshFault')}</p>
+                <p id={`${faultId}-plates`}>{t('binDesigner.plates.meshFault')}</p>
                 <Button
+                  aria-describedby={`${faultId}-plates`}
                   variant="secondary"
                   size="sm"
                   className="mt-2"

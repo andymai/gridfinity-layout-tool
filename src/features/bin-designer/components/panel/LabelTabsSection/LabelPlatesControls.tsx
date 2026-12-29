@@ -204,7 +204,7 @@ export function LabelPlatesControls() {
         sectionTitle={t('binDesigner.plates.dialogTitle')}
         sectionDescription={t('binDesigner.plates.dialogDescription')}
         extras={
-          meshFault && activeFormat !== 'step' ? (
+          meshFault ? (
             <Alert role="alert" intent="warning" size="md" className="mb-4">
               <p>{t('binDesigner.plates.meshFault')}</p>
               <Button
