@@ -20,6 +20,7 @@ import {
   clearStoredLayouts,
   createLayoutEntry,
   createSnapshot,
+  deleteLayoutWithEntry,
   initializeLayoutLibrary,
   loadLayoutAsync,
   loadLibraryAsync,
@@ -183,6 +184,42 @@ describe('useAutoSave beside another tab on the same layout', () => {
     expect((await loadLayoutAsync(id))?.name).toBe('L2 edited');
     const stored = await loadLibraryAsync();
     expect(stored?.entries.map((entry) => entry.name)).toEqual(['L2 edited']);
+  });
+
+  it.each([
+    ['after this tab hears of the delete', true],
+    ['before this tab hears of the delete', false],
+  ])('keeps an edit of a layout that another tab deleted, made %s', async (_, hearsFirst) => {
+    const id = await openSeeded('Drawer');
+    noteStoredCopy(id, useLayoutStore.getState().layout);
+    const seeded = await loadLibraryAsync();
+    if (!seeded) throw new Error('nothing in storage');
+    const desk = createDefaultLayout();
+    desk.name = 'Desk';
+    const { library } = expectOk(await createLayoutEntry(desk, seeded, { activate: false }));
+    useLibraryStore.getState().initLibrary(library);
+    const autosave = renderHook(() => useAutoSave());
+    const tabSync = renderHook(() => useCrossTabSync());
+    await settle(() => autosave.result.current);
+
+    expectOk(await deleteLayoutWithEntry(id, library));
+    if (hearsFirst) {
+      await settle(() => autosave.result.current);
+      expect(useLibraryStore.getState().library.entries.map(({ name }) => name)).toEqual(['Desk']);
+    }
+    act(() => {
+      layoutCommands.setName('Drawer edited');
+    });
+    await settle(() => autosave.result.current);
+    autosave.unmount();
+    tabSync.unmount();
+
+    const reloaded = expectOk(await initializeLayoutLibrary());
+    expect(reloaded.library.entries.map(({ name }) => name).sort()).toEqual([
+      'Desk',
+      'Drawer edited',
+    ]);
+    expect((await loadLayoutAsync(id))?.name).toBe('Drawer edited');
   });
 
   it('writes nothing back after another tab wiped the device', async () => {
