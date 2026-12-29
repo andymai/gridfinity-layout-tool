@@ -72,7 +72,10 @@ Delete token: random secret, hashed server-side, required for mutations.
    stores the autosave's last second. When a save fails, the layout stays open, and a link
    that is still in the address opens after a reload. A save or delete in another tab does not stop the link.
 9. **Save and discard replace the share link in the address** - otherwise a reload opens it again.
-10. **The library entry decides which link the share window shows** - another tab can change it,
+10. **A pasted link that changes only the hash does not load the page again** - so the importer
+    also opens `#share=`, `#plan=` and `#layout=` links on `hashchange`. The latest link wins,
+    also over a late cloud share. An edited preview asks first, and Back drops a loading link.
+11. **The library entry decides which link the share window shows** - another tab can change it,
     so `useCloudShare` drops a `success` whose link is not the entry's, and `copyUrl` copies only
     the entry's link. `sharing` and `updating` last until the entry has the change.
 
