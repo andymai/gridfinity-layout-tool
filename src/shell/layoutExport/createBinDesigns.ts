@@ -7,7 +7,7 @@ import {
   deleteDesign,
   listDesigns,
   loadDesign,
-  migrateParams,
+  migrateStoredParams,
   registerDesign,
   removeRegistryEntry,
   saveDesign,
@@ -64,10 +64,13 @@ async function earlierDesign(
   library: readonly SavedDesign[],
   layoutId: LayoutId
 ): Promise<FoundDesign | null> {
-  const states = [{ stored: migrateParams(params), lent }];
+  const states = [{ stored: migrateStoredParams(params), lent }];
   // After an Undo the design gives the margin back. The link brings it in again, with its note.
   if (lent !== null) {
-    states.push({ stored: migrateParams({ ...params, overhang: lent.previous }), lent: null });
+    states.push({
+      stored: migrateStoredParams({ ...params, overhang: lent.previous }),
+      lent: null,
+    });
   }
   for (const { stored, lent: held } of states) {
     for (const design of library) {
@@ -86,7 +89,7 @@ const usedElsewhere = async (id: DesignId, layoutId: LayoutId): Promise<boolean>
 /** The parts of a design that a person can edit. The app draws the picture on its own. */
 const edited = (design: SavedDesign): Partial<SavedDesign> => ({
   ...design,
-  params: migrateParams(design.params ?? {}),
+  params: migrateStoredParams(design.params ?? {}),
   thumbnail: null,
   thumbnailVersion: undefined,
   updatedAt: undefined,
@@ -159,7 +162,7 @@ export async function createBinDesigns(
     // Without this note, the overhang would read as one that the person set by hand.
     if (found.lent !== null) noteLentMargin(found.design.id, found.lent);
     designs.set(group.key, found.design.id);
-    chosen.set(found.design.id, migrateParams(found.design.params ?? group.params));
+    chosen.set(found.design.id, migrateStoredParams(found.design.params ?? group.params));
   }
 
   // Another tab can change or delete a design while the later ones are saved.
