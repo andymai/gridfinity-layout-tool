@@ -99,7 +99,7 @@ A recess on the inside of the tab gives your finger a grip. More controls shape 
 Keep every wall of the bin plain. Wall cutouts, handles, a wall pattern or label slots on any wall block the pull tab, even on a wall with no tab.
 :::
 
-Wall text and a pull tab work together, also on the same wall. A high recess can reach down to the text. If that happens, a note under the text box names the wall. Lower <Ui k="binDesigner.pullTab.recessHeight" /> or move the text.
+Wall text and a pull tab work together, also on the same wall. A high recess can reach down to the text. If it's on the same side of the wall as the text, or the text is cut through the wall, a note under the text box names the wall. Lower <Ui k="binDesigner.pullTab.recessHeight" /> or move the text. A deep recess on the other side can make engraved text shallower.
 
 A pull tab also needs a rectangular, hollow bin with walls, no lid and no overhang. On a small bin, tabs on opposite walls can close the inside. If that happens, pick fewer walls or a thinner tab.
 
