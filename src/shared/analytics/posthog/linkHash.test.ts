@@ -17,6 +17,8 @@ describe('link content in analytics', () => {
     expect(linkContentInAddressBar()).toBe(true);
     window.history.replaceState(null, '', '/#share=eyJ');
     expect(linkContentInAddressBar()).toBe(true);
+    window.history.replaceState(null, '', '/designer?from=phone#design=v1.abc');
+    expect(linkContentInAddressBar()).toBe(true);
     window.history.replaceState(null, '', '/#layers');
     expect(linkContentInAddressBar()).toBe(false);
   });

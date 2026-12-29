@@ -17,6 +17,7 @@ sources:
   - src/features/bin-designer/components/VersionHistory/
   - src/features/bin-designer/components/panel/VariantSection/
   - src/features/bin-designer/hooks/usePlaceBinInLayout.ts
+  - src/features/bin-designer/utils/sendDesign.ts
   - src/features/bin-designer/components/DesignImportView/
   - src/shell/Modals/DesignGalleryModal/useGalleryTab.ts
   - src/features/bin-designer/storage/DesignVersionService.ts
@@ -188,6 +189,18 @@ To import a design file:
 3. Look at the preview, then click <Ui k="binDesigner.importAndLoad" />.
 
 The same drop zone takes an STL file and imports it as a bin. See [Special bins](./special-bins#other-bin-types). For every field in the file, see [Design file](../reference/design-file).
+
+## Send a design from your phone to your computer
+
+Did you design a bin on your phone, and your printer software is on your computer? Send the design to yourself as a link. You don't need an account.
+
+1. On your phone, open the bin in the bin designer and tap <Ui k="binDesigner.sendToComputer.action" /> at the top of the screen.
+2. In the share menu of your phone, pick a way to send the link, such as email. If your browser has no share menu, the Layout Tool copies the link, and you paste it into a message to yourself.
+3. Open the link on your computer. The bin designer opens the bin as a new saved design.
+
+The link holds the whole design after the `#`, a part that the browser never sends to a server. The computer gets its own copy, so a later change on one device doesn't show on the other. To keep the same designs on both, [sign in](../sharing/accounts-and-sync).
+
+A design with an imported model, or with very many cutouts, doesn't fit in a link. A message tells you so. Use a [design file](#download-and-import-a-design-file) instead.
 
 ## Place a design in a layout
 

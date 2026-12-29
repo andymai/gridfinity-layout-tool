@@ -118,7 +118,7 @@ The <Ui k="share.title" /> dialog opens with three tabs:
 
 ## Share one bin design
 
-Want to send just one bin? Send its design file. It holds the editable design, not a printable model, and the other person imports it in the bin designer. [Save and reuse designs](../designer/save-and-reuse#download-and-import-a-design-file) shows how to download and import the file. To share a design with every maker, publish it in [the community gallery](./community).
+Want to send just one bin? Send its design file. It holds the editable design, not a printable model, and the other person imports it in the bin designer. [Save and reuse designs](../designer/save-and-reuse#download-and-import-a-design-file) shows how to download and import the file. On a phone, you can [send the design as a link](../designer/save-and-reuse#send-a-design-from-your-phone-to-your-computer). To share a design with every maker, publish it in [the community gallery](./community).
 
 ## When it goes wrong
 

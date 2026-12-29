@@ -2435,6 +2435,10 @@ const en: Record<string, string> = {
   'binDesigner.base.rimFillet.unavailable': 'Available for rectangular hollow bins with walls.',
   'binDesigner.exportSTL': 'Export bin as STL',
   'binDesigner.clickToRename': 'Click to rename design',
+  'binDesigner.sendToComputer.action': 'Send to my computer',
+  'binDesigner.sendToComputer.failed': "Couldn't send the design. Try again.",
+  'binDesigner.sendToComputer.noLink':
+    "This design doesn't fit in a link. The Export window has the design file.",
   'binDesigner.openDesignList': 'Open design list',
   'binDesigner.layoutSwitch.open': 'Switch to another bin in this layout',
   'binDesigner.layoutSwitch.allDesigns': 'All designs…',

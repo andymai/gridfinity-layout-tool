@@ -47,6 +47,16 @@ describe('useDesignLink', () => {
     expect(vi.mocked(openDesignLink).mock.calls[1][3]).toBeNull();
   });
 
+  it('tells the opener if the link comes from a phone', async () => {
+    window.history.replaceState({}, '', '/designer?from=phone#design=v1.abc');
+    renderHook(() => useDesignLink());
+    await vi.waitFor(() => expect(openDesignLink).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(openDesignLink).mock.calls[0][4]).toBe('phone');
+    arrive('/designer#design=v1.next');
+    await vi.waitFor(() => expect(openDesignLink).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(openDesignLink).mock.calls[1][4]).toBe('other');
+  });
+
   it('does nothing for an address with no design', async () => {
     window.history.replaceState({}, '', '/designer?id=one#other');
     renderHook(() => useDesignLink());

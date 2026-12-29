@@ -6,6 +6,8 @@ import { designId } from '@/core/types';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { _resetDesignSaveGate } from '@/features/bin-designer/hooks/designSaveGate';
+import { trackEvent } from '@/shared/analytics/posthog';
+import type * as Posthog from '@/shared/analytics/posthog';
 import { encodeDesignLink } from '@/shared/plan/designLink';
 import { compactToolSets } from '@/shared/toolSets/linkedSets';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
@@ -15,6 +17,10 @@ import { openDesignLink } from './openDesignLink';
 import { toolSetStep } from './toolSetStep';
 
 vi.mock('@/features/bin-designer/storage/DesignerStorage');
+vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
+  ...(await importOriginal<typeof Posthog>()),
+  trackEvent: vi.fn(),
+}));
 
 const t = (key: string): string => key;
 const link = (params: object = { ...DEFAULT_BIN_PARAMS, width: 3 }): string =>
@@ -53,6 +59,21 @@ describe('openDesignLink', () => {
     expect(window.location.search).toBe('?id=made');
     expect(window.location.hash).toBe('');
     expect(toasts()).toEqual(['binDesigner.importDesignSuccess']);
+  });
+
+  it('opens a link from a phone as any other link, and counts it', async () => {
+    window.history.replaceState({}, '', '/designer?from=phone#design=x');
+    await openDesignLink(link(), t, () => true, null, 'phone');
+    expect(useDesignerStore.getState().params.width).toBe(3);
+    expect(window.location.search).toBe('?id=made');
+    expect(vi.mocked(trackEvent).mock.calls).toEqual([['design_link_opened', { from: 'phone' }]]);
+    await openDesignLink(link(), t);
+    expect(trackEvent).toHaveBeenLastCalledWith('design_link_opened', { from: 'other' });
+  });
+
+  it('counts no link that opened no design', async () => {
+    await openDesignLink('v1.bad', t, () => true, null, 'phone');
+    expect(trackEvent).not.toHaveBeenCalled();
   });
 
   it('opens the export dialog on the format of the link, after the design opens', async () => {
