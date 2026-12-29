@@ -6,7 +6,7 @@ import { withLabelListLine } from '@/shared/utils/labelList';
 interface LabelListPreviewState {
   readonly line: readonly string[] | null;
   readonly reportEpoch: number | null;
-  readonly reports: Readonly<Record<string, readonly LabelTextOverflow[]>>;
+  readonly reports: Readonly<Partial<Record<string, readonly LabelTextOverflow[]>>>;
 }
 
 export const INITIAL_LABEL_LIST_PREVIEW_STATE: LabelListPreviewState = {

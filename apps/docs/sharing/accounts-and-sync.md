@@ -95,6 +95,10 @@ A deletion syncs too. Delete an item on one device, and your other devices remov
 
 On your own computer, pick keep. On a shared computer, pick wipe.
 
+If you delete an item while you're signed out, the next sign-in to the same account deletes it there too. A newer edit from another device stays. <Ui k="settings.storage.clearAllData" /> in Settings keeps the deletion, so the item stays deleted.
+
+The item comes back from your account if someone signs in to a different account on this device first, and then clicks <Ui k="syncDialog.accountMismatch.discard" /> or <Ui k="syncDialog.signOut.wipe" />, or deletes that other account.
+
 You can sign out without a connection. The Layout Tool then ends the sign-in on the server the next time it opens in this browser with a connection.
 
 Settings > <Ui k="settings.tabs.account" /> has the same <Ui k="account.signOut.button" /> button.

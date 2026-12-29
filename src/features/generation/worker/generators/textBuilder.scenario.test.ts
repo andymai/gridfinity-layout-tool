@@ -27,7 +27,6 @@ import {
   sketchText,
   box,
   getBounds,
-  type PlaneName,
   type Shape3D,
 } from 'brepjs';
 import { isErr } from '@/core/result';
@@ -189,7 +188,7 @@ describe('sketchText pen convention', () => {
       const solid = sketchText(
         'H',
         { fontSize: 6, fontFamily: 'atkinson', startX },
-        { plane: 'XY' as PlaneName, origin: [0, 0, 0] }
+        { plane: 'XY', origin: [0, 0, 0] }
       ).extrude(-1);
       const v = meshVertices(solid);
       let min = Infinity;

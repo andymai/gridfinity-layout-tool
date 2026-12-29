@@ -164,8 +164,10 @@ const CURRENCIES: Readonly<Record<string, readonly [regions: string, pricePerKg?
 const FALLBACK = 'USD';
 const FALLBACK_COST_PER_KG = 20;
 
-export const typicalCostPerKg = (currency: string): number =>
-  CURRENCIES[currency]?.[1] ?? FALLBACK_COST_PER_KG;
+export function typicalCostPerKg(currency: string): number {
+  const listed: Partial<typeof CURRENCIES> = CURRENCIES;
+  return listed[currency]?.[1] ?? FALLBACK_COST_PER_KG;
+}
 
 let byRegion: ReadonlyMap<string, string> | null = null;
 

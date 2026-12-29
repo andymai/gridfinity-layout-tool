@@ -144,6 +144,10 @@ describe('readBudget', () => {
     expect(readBudget(JSON.stringify({ requestBudget: BUDGET }))).toEqual(BUDGET);
   });
 
+  it('names package.json when it is not valid JSON', () => {
+    expect(() => readBudget('{')).toThrow('package.json is not valid JSON');
+  });
+
   it.each(Object.keys(BUDGET))('stops when %s is missing or not a number', (key) => {
     for (const value of [undefined, null, '43']) {
       const text = JSON.stringify({ requestBudget: { ...BUDGET, [key]: value } });

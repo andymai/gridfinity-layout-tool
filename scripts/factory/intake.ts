@@ -30,7 +30,7 @@ import {
 import {
   LABEL,
   hitUsageLimit,
-  holdingLabel,
+  holdReason,
   isTrustedAuthor,
   parseConfig,
   type FactoryConfig,
@@ -139,11 +139,11 @@ function publish(issue: number, config: FactoryConfig): void {
   }
 
   const current = fetchDetail(issue, config);
-  const held = holdingLabel(current.labels);
+  const held = holdReason(current);
   if (current.state !== 'open' || held !== null) {
     removeLabel(issue, LABEL.triaging);
-    const change = current.state !== 'open' ? 'closed' : `got ${held}`;
-    note(`#${issue} ${change} during triage, so nothing is posted.`);
+    const change = current.state !== 'open' ? 'is closed' : held;
+    note(`#${issue} ${change} since the triage started, so nothing is posted.`);
     return;
   }
   const detail = triageTarget(issue, config);

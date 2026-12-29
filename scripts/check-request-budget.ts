@@ -101,9 +101,12 @@ function kB(bytes: number): string {
 }
 
 export function readBudget(packageJson: string): RequestBudget {
-  const { requestBudget } = JSON.parse(packageJson) as {
-    requestBudget?: Record<string, unknown>;
-  };
+  let requestBudget: Record<string, unknown> | undefined;
+  try {
+    ({ requestBudget } = JSON.parse(packageJson) as { requestBudget?: Record<string, unknown> });
+  } catch (error) {
+    throw new Error('check-request-budget: package.json is not valid JSON', { cause: error });
+  }
   const limit = (key: keyof RequestBudget): number => {
     const value = requestBudget?.[key];
     if (typeof value === 'number') return value;

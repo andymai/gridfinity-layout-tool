@@ -33,7 +33,7 @@ import {
   isStaleRunning,
   freeWorkerSlots,
   heldTargets,
-  holdingLabel,
+  holdReason,
   isHeld,
   isLive,
   isLiveTask,
@@ -422,9 +422,9 @@ function startFixRound(config: FactoryConfig, taken: ReadonlySet<number>): numbe
       continue;
     }
     // The round of a closed task ends in a hand-off. A wait would tell nobody.
-    const held = task.state === 'open' ? holdingLabel(task.labels) : null;
+    const held = task.state === 'open' ? holdReason(task) : null;
     if (held !== null) {
-      note(`PR #${pr.number} waits, because its task #${issue} has the ${held} label.`);
+      note(`PR #${pr.number} waits, because its task #${issue} ${held}.`);
       continue;
     }
     // A label that is still there gives no new event, and countRounds reads the events.
@@ -662,8 +662,8 @@ async function writeFixBrief(
   if (detail.state !== 'open' || !isTrustedAuthor(detail.author, config)) {
     throw new Error(`#${issue} is not an open issue by a trusted author.`);
   }
-  const held = holdingLabel(detail.labels);
-  if (held !== null) throw new Error(`#${issue} has the ${held} label.`);
+  const held = holdReason(detail);
+  if (held !== null) throw new Error(`#${issue} ${held}.`);
   const target = fixTarget(issue, pr);
   if (!target.labels.includes(LABEL.fixing)) {
     throw new Error(`PR #${pr} does not carry the ${LABEL.fixing} label.`);
@@ -732,11 +732,11 @@ async function brief(issue: number, dir: string, config: FactoryConfig): Promise
   }
   const detail = fetchDetail(issue, config);
   if (!isEligibleForWork(detail, config)) {
-    const held = holdingLabel(detail.labels);
+    const held = holdReason(detail);
     const reason =
       held === null
         ? `it needs an open issue by a trusted author, with the ${LABEL.running} label`
-        : `it has the ${held} label`;
+        : `it ${held}`;
     throw new Error(`#${issue} is not eligible: ${reason}.`);
   }
   writeFileSync(join(dir, 'brief.md'), buildBrief(detail, config));
@@ -849,6 +849,13 @@ async function pushBranch(
   }
 }
 
+const keepBranch = (branch: string): Promise<string> =>
+  pushBranch(branch).then(
+    () =>
+      `The work is on the branch [\`${branch}\`](${env('GITHUB_SERVER_URL')}/${repo()}/tree/${branch}).`,
+    () => `The push of the branch failed. ${KEPT}`
+  );
+
 async function openPullRequest(
   issue: IssueDetail,
   dir: string,
@@ -866,13 +873,18 @@ async function openPullRequest(
   const refused = refusal(start, branch);
   if (refused !== null) return { status: 'failed', reason: refused };
 
+  const held = holdReason(issue);
+  if (held !== null) {
+    const place = await keepBranch(branch);
+    return {
+      status: 'failed',
+      reason: `The work is ready, but I opened no PR, because this issue ${held}. ${place}`,
+    };
+  }
+
   const added = addedLines(git(['diff', '--shortstat', start, branch, '--', ...COUNTED_PATHS]));
   if (added >= MAX_ADDED_LINES) {
-    const place = await pushBranch(branch).then(
-      () =>
-        `The work is on the branch [\`${branch}\`](${env('GITHUB_SERVER_URL')}/${repo()}/tree/${branch}).`,
-      () => `The push of the branch failed. ${KEPT}`
-    );
+    const place = await keepBranch(branch);
     const text = readIfExists(join(dir, 'pr-body.md'))?.trim();
     return {
       status: 'failed',

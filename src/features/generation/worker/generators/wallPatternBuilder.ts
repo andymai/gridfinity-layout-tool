@@ -277,13 +277,14 @@ export function computeWallClips(
   // Handle border clipping
   let handleClip: HandleClipParams | null = null;
   const handleWall = clipCtx.handleWallDefForSide.get(wall.side);
+  // Legacy stored configs can lack a side, although the type names all four.
+  const handleSides: Partial<typeof params.handles> = params.handles;
   if (
     wall.allowClip &&
     params.handles.enabled &&
     !(dim.isSlotted && !clipCtx.slotFreeWalls[wall.side]) &&
     handleWall &&
-    // Record<Side, HandleSide> is exhaustive in the type system, but legacy persisted configs may have missing keys.
-    params.handles[wall.side]?.enabled &&
+    handleSides[wall.side]?.enabled &&
     !(wall.side === 'back' && params.label.enabled)
   ) {
     const side = params.handles[wall.side];

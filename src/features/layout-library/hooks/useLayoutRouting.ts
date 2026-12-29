@@ -16,6 +16,12 @@ import {
   saveLibraryOverStored,
 } from '@/core/storage';
 import { changeLinkInAddressBar } from '@/shared/changes/changeLinkFragment';
+import { mayLeavePreview, previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
+import {
+  dropPreviewEntry,
+  isPreviewEntry,
+  returnToPreviewEntry,
+} from '@/shared/utils/previewEntry';
 import { validateLayoutIntegrity } from '@/shared/utils/validation';
 import {
   parseLayoutFromURL,
@@ -34,6 +40,19 @@ import type { LayoutId } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 
 type UrlOpen = 'opened' | 'missing' | 'not-saved' | 'superseded';
+
+const isPreviewOpen = (): boolean =>
+  useLayoutStore.getState().activeLayoutId === SHARED_PREVIEW_ID &&
+  useSharedPreviewStore.getState().sharedPreview !== null;
+
+function layoutIdToLeavePreviewFor(state: unknown): string | null {
+  const urlId = window.location.hash === '' ? parseLayoutFromURL()?.layoutId : undefined;
+  if (urlId === undefined || isPreviewEntry(state)) return null;
+  if (urlId === useSharedPreviewStore.getState().sharedPreview?.cloudShareId) return null;
+  const { activeLayoutId, entries } = useLibraryStore.getState().library;
+  const isOwn = entries.some((entry) => entry.id === urlId || entry.cloudShare?.id === urlId);
+  return isOwn ? urlId : activeLayoutId;
+}
 
 /**
  * Hook that synchronizes the URL with the active layout.
@@ -56,6 +75,8 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
   const t = useTranslation();
   const hasInitialized = useRef(false);
   const presses = useRef(0);
+  const isAskingToLeave = useRef(false);
+  const hadPreview = useRef(false);
 
   const { layout, activeLayoutId, importLayout } = useLayoutStore(
     useShallow((state) => ({
@@ -275,6 +296,41 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
     const handlePopState = (event: PopStateEvent) => {
       const press = ++presses.current;
       const isLatest = (): boolean => press === presses.current;
+      const settle = (opened: UrlOpen): void => {
+        if (opened === 'opened' || !isLatest()) return;
+        if (opened !== 'superseded') {
+          addToast(
+            t(opened === 'not-saved' ? 'toast.layoutSwitchFailed' : 'toast.layoutNotFound'),
+            'error'
+          );
+        }
+        if (isPreviewOpen()) returnToPreviewEntry();
+        else syncUrlToActiveLayout(opened === 'not-saved');
+      };
+
+      if (isAskingToLeave.current) {
+        isAskingToLeave.current = false;
+        useSharedPreviewStore.getState().leaveQuestion?.(false);
+      }
+      if (isPreviewOpen()) {
+        const targetId = layoutIdToLeavePreviewFor(event.state);
+        if (targetId === null) return;
+        const asked = mayLeavePreview();
+        isAskingToLeave.current = true;
+        asked
+          .then((mayLeave): Promise<UrlOpen> | UrlOpen => {
+            if (!isLatest()) return 'superseded';
+            isAskingToLeave.current = false;
+            return mayLeave
+              ? withEditsDropped(() =>
+                  openFromUrl(targetId, false, () => isLatest() && !previewEdited())
+                )
+              : 'superseded';
+          })
+          .then(settle)
+          .catch(() => settle('missing'));
+        return;
+      }
       if (shouldSkipRouting()) return;
 
       // Try to get layout ID from history state first, then fall back to URL
@@ -288,21 +344,8 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
 
       // Navigate asynchronously
       openFromUrl(layoutId, false, isLatest)
-        .then((opened) => {
-          if (opened !== 'opened' && isLatest()) {
-            addToast(
-              t(opened === 'not-saved' ? 'toast.layoutSwitchFailed' : 'toast.layoutNotFound'),
-              'error'
-            );
-            syncUrlToActiveLayout(opened === 'not-saved');
-          }
-        })
-        .catch(() => {
-          // Handle unexpected navigation errors on popstate
-          if (!isLatest()) return;
-          addToast(t('toast.layoutNotFound'), 'error');
-          syncUrlToActiveLayout(false);
-        });
+        .then(settle)
+        .catch(() => settle('missing'));
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -333,6 +376,12 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
       window.history.replaceState({ layoutId: activeLayoutId }, '', redirect);
     }
   }, [activeLayoutId, getEntry, shouldSkipRouting]);
+
+  useEffect(() => {
+    const isClosed = hadPreview.current && sharedLayoutPreview === null;
+    hadPreview.current = sharedLayoutPreview !== null;
+    if (isClosed) dropPreviewEntry();
+  }, [sharedLayoutPreview]);
 
   return {
     navigateToLayout,
