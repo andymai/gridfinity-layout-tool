@@ -13,7 +13,6 @@ import type {
   SplitPreviewPiece,
   CombinedExportPiece,
   FaceGroupData,
-  KernelName,
   LabelTextOverflow,
   PerfSnapshot,
 } from './types';
@@ -118,16 +117,6 @@ export interface BaseplateExportResult {
    */
   readonly faceGroups?: readonly FaceGroupData[];
   readonly textOverflowCount?: number;
-}
-
-/** Information about the WASM threading capabilities */
-export interface ThreadingInfo {
-  /** Whether multi-threaded WASM is being used */
-  readonly isThreaded: boolean;
-  /** Number of CPU cores available */
-  readonly hardwareConcurrency: number;
-  /** Which geometry kernel was loaded */
-  readonly kernel: KernelName;
 }
 
 /** Keys for the pending export request slots */

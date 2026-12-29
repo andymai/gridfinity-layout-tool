@@ -30,13 +30,6 @@ import { isErr } from '@/core/result';
 import { refusedFetchError, stableAssetName } from '@/shared/generation/wasmLoadError';
 import type { InitStep } from '@/shared/generation/workerStartError';
 
-export interface WasmLoadResult {
-  /** Whether multi-threaded WASM is being used */
-  readonly isThreaded: boolean;
-  /** Number of CPU cores available */
-  readonly hardwareConcurrency: number;
-}
-
 /**
  * Fetch a kernel's WASM binary from its Vite-resolved `?url` and verify it is
  * actually WebAssembly before handing it to the kernel.
@@ -110,15 +103,6 @@ async function readWithProgress(
     offset += chunk.byteLength;
   }
   return bytes.buffer;
-}
-
-/** Get hardware concurrency with robust validation. */
-function getHardwareConcurrency(): number {
-  return typeof navigator !== 'undefined' &&
-    Number.isFinite(navigator.hardwareConcurrency) &&
-    navigator.hardwareConcurrency > 0
-    ? navigator.hardwareConcurrency
-    : 4;
 }
 
 /**
@@ -233,7 +217,6 @@ async function loadEmbeddedFonts(): Promise<void> {
  *
  * Dynamically imports brepkit-wasm (which loads its own WASM binary),
  * wraps it with brepjs's `BrepkitAdapter`, and registers it as the active kernel.
- * Brepkit does not support threading, so `isThreaded` is always false.
  */
 /**
  * Minimal shape of brepkit-wasm's module surface used for kernel creation and
@@ -250,9 +233,7 @@ interface BrepkitModule {
 /** Set once brepkit is loaded; drives in-place kernel recovery. */
 let brepkitModule: BrepkitModule | null = null;
 
-export async function loadBrepkit(): Promise<WasmLoadResult> {
-  const hardwareConcurrency = getHardwareConcurrency();
-
+export async function loadBrepkit(): Promise<void> {
   // Dynamic import to keep the brepkit WASM out of the main chunk.
   // brepkit-wasm's entry JS handles its own WASM instantiation internally.
   const bkw = (await import('brepkit-wasm')) as unknown as BrepkitModule;
@@ -263,8 +244,6 @@ export async function loadBrepkit(): Promise<WasmLoadResult> {
   const adapter = new BrepkitAdapter(kernel as any);
   registerKernel('brepkit', adapter);
   bkw.clearLastPanicMessage?.();
-
-  return { isThreaded: false, hardwareConcurrency };
 }
 
 /**
@@ -312,9 +291,7 @@ export function getLastBrepkitPanic(): string | undefined {
  * topology ops `textBuilder` needs, so font loading is skipped (draft previews
  * omit engraved text). Exact geometry + text stay on the occt-wasm worker.
  */
-export async function loadManifold(): Promise<WasmLoadResult> {
-  const hardwareConcurrency = getHardwareConcurrency();
-
+export async function loadManifold(): Promise<void> {
   // The raw module lives in manifoldRuntime so mesh import/imprint code can
   // share the same instance (and the occt worker can lazy-load it without
   // registering a kernel).
@@ -330,8 +307,6 @@ export async function loadManifold(): Promise<WasmLoadResult> {
     manifoldKernel as { oc?: { setMinCircularAngle?: (deg: number) => void } }
   ).oc;
   manifoldModule?.setMinCircularAngle?.(DRAFT_MIN_CIRCULAR_ANGLE_DEG);
-
-  return { isThreaded: false, hardwareConcurrency };
 }
 
 /**
@@ -359,9 +334,7 @@ export interface OcctLoadOptions {
 export async function loadOcctWasm(
   onDownloadProgress?: () => void,
   { onStep, reload }: OcctLoadOptions = {}
-): Promise<WasmLoadResult> {
-  const hardwareConcurrency = getHardwareConcurrency();
-
+): Promise<void> {
   onStep?.('download');
 
   // Dynamic imports keep occt-wasm out of the main worker chunk; Vite emits a
@@ -394,6 +367,4 @@ export async function loadOcctWasm(
   // skipped — it doesn't implement the topology ops textBuilder needs.
   onStep?.('fonts');
   await loadEmbeddedFonts();
-
-  return { isThreaded: false, hardwareConcurrency };
 }

@@ -28,7 +28,7 @@ import { knifeBlock } from './scenarios/knifeBlock';
 beforeAll(async () => {
   await initBrepjs();
   // The handler refuses every request until the worker reports a live kernel.
-  setKernelInitialized(getKernelName(), false, 1);
+  setKernelInitialized(getKernelName());
 }, 60000);
 
 afterEach(() => {

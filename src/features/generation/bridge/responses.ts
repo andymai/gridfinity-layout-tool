@@ -8,7 +8,7 @@
 
 import type { MeshAsset, MeshImportErrorReason } from '@/shared/generation/meshAsset';
 import type { InitStep } from '@/shared/generation/workerStartError';
-import type { CombinedCompanion, KernelName, ExportFormat } from './messages';
+import type { CombinedCompanion, ExportFormat } from './messages';
 import type { LabelPlatesMeshData, LabelTextOverflow, MeshData, TypeStem } from './meshData';
 /** Coarse LOD mesh data for distance-based rendering (preview only). */
 export interface CoarseLODData {
@@ -89,12 +89,6 @@ export interface PerfSnapshot {
 
 export interface InitReadyResponse {
   readonly type: 'INIT_READY';
-  /** Whether multi-threaded WASM is being used */
-  readonly isThreaded: boolean;
-  /** Number of CPU cores available */
-  readonly hardwareConcurrency: number;
-  /** Which geometry kernel was loaded */
-  readonly kernel: KernelName;
 }
 
 export interface InitProgressResponse {

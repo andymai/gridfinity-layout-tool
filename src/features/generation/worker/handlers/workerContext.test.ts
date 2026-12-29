@@ -162,7 +162,7 @@ describe('runGeneration companion meshes', () => {
         worker.dispatchEvent(new MessageEvent('message', { data }));
       },
     });
-    setKernelInitialized('occt-wasm', false, 1);
+    setKernelInitialized('occt-wasm');
     runGeneration(() => mesh, 'round-trip', 'test', copyBuffers);
 
     expect(arrived).toHaveLength(1);
@@ -234,7 +234,7 @@ describe('runGeneration companion meshes', () => {
         posted.push(response);
       },
     });
-    setKernelInitialized('occt-wasm', false, 1);
+    setKernelInitialized('occt-wasm');
     runGeneration(
       () => ({
         vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
@@ -271,7 +271,7 @@ describe('runExport on a kernel that ran out of memory', () => {
         posted.push(response);
       },
     });
-    ctx.setKernelInitialized('occt-wasm', false, 1);
+    ctx.setKernelInitialized('occt-wasm');
     heapBytesMock.mockReturnValue(occtHeapMaxBytes());
 
     await ctx.runExport(
@@ -310,7 +310,7 @@ describe('heap readings', () => {
         posted.push(response);
       },
     });
-    setKernelInitialized('occt-wasm', false, 1);
+    setKernelInitialized('occt-wasm');
   });
 
   afterEach(() => {
@@ -390,7 +390,7 @@ describe('a kernel trap that a builder caught', () => {
         // The builder leaves the part out.
       }
     };
-    ctx.setKernelInitialized('occt-wasm', false, 1);
+    ctx.setKernelInitialized('occt-wasm');
   });
 
   afterEach(() => {
@@ -586,7 +586,7 @@ describe('the line of previews and exports', () => {
         order.push(`${response.requestId}: ${response.type}`);
       },
     });
-    setKernelInitialized('occt-wasm', false, 1);
+    setKernelInitialized('occt-wasm');
   });
 
   afterEach(() => {

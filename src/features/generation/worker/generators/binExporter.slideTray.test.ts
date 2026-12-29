@@ -27,7 +27,7 @@ import { slideTray } from './scenarios/slideTray';
 
 beforeAll(async () => {
   await initBrepjs();
-  setKernelInitialized(getKernelName(), false, 1);
+  setKernelInitialized(getKernelName());
 }, 60000);
 
 afterEach(() => {

@@ -333,9 +333,6 @@ export function useExport(): UseExportReturn {
       captureException(error, {
         source: 'bin_export',
         export_format: format,
-        // Which kernel was active when the export failed. A worker-reset
-        // timeout terminates the worker, so read the durable main-thread
-        // selection rather than the dead worker's INIT_READY report.
         kernel: getActiveKernel(),
         is_split_export: isSplit,
         bin_width: params.width,
