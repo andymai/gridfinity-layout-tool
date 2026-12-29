@@ -8,7 +8,7 @@ interface Job {
   'runs-on'?: unknown;
   uses?: string;
   with?: Record<string, unknown>;
-  steps?: { env?: Record<string, string>; run?: string }[];
+  steps?: { env?: Record<string, string>; run?: string; uses?: string; with?: unknown }[];
 }
 
 const WORKFLOWS = join(import.meta.dirname, '../.github/workflows');
@@ -94,6 +94,16 @@ describe('a checkout with a very slow or silent download', () => {
       });
     }
   );
+
+  it('has a second step in user-docs.yml, where git checkout also downloads', () => {
+    const [first, second] = jobsOf('user-docs.yml')['feature-docs']?.steps ?? [];
+    expect(first).toMatchObject({ id: 'checkout', 'continue-on-error': true });
+    expect(second).toEqual({
+      if: "steps.checkout.outcome == 'failure'",
+      uses: first?.uses,
+      with: first?.with,
+    });
+  });
 });
 
 describe('Unit Tests Complete gate', () => {
