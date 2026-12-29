@@ -20,6 +20,7 @@ import { runUpdateSmokeTest, type SmokeGateResult } from '@/shared/pwa/smokeGate
 import { PRECACHE_PREFIX } from '@/shared/pwa/cacheNames';
 import { getSmokeGateFlag } from '@/shared/pwa/featureFlag';
 import { isIosStandalonePwa } from '@/shared/pwa/iosBypass';
+import { saveEditsOrAsk } from '@/shared/pwa/saveBeforeReload';
 import {
   startActivityTracking,
   isRecentlyActive,
@@ -201,6 +202,33 @@ function waitForSafeReload(timeoutMs: number, signal?: AbortSignal): Promise<boo
       resolve(false);
     });
   });
+}
+
+/**
+ * Runs `then` once `worker` is active. A release that installs before that takes its
+ * place and waits again, so this applies the newer one: a reload would open the old version.
+ */
+function onceApplied(
+  worker: ServiceWorker,
+  registration: ServiceWorkerRegistration | undefined,
+  then: () => void
+): void {
+  const check = (): void => {
+    if (worker.state !== 'activated' && worker.state !== 'redundant') return;
+    worker.removeEventListener('statechange', check);
+    // When `worker` becomes redundant, `waiting` still names it and the newer one is `installing`.
+    const newer =
+      worker.state === 'redundant' &&
+      [registration?.installing, registration?.waiting].find((w) => w && w.state !== 'redundant');
+    if (!newer) {
+      then();
+      return;
+    }
+    newer.postMessage({ type: 'SKIP_WAITING' });
+    onceApplied(newer, registration, then);
+  };
+  worker.addEventListener('statechange', check);
+  check();
 }
 
 type AutoApplyTrigger = 'idle' | 'hidden' | 'aborted';
@@ -392,9 +420,11 @@ export function usePWAUpdate(): void {
   const tRef = useLatestRef(t);
   const addToast = useToastStore((state) => state.addToast);
   const hasTriggeredReload = useRef(false);
+  const reloadedForRef = useRef<ServiceWorker | null | undefined>(undefined);
   const intervalRef = useRef<number | undefined>(undefined);
   const lastCheckRef = useRef<number>(0);
   const registrationRef = useRef<ServiceWorkerRegistration | undefined>(undefined);
+  const foundWorkerRef = useRef<ServiceWorker | null>(null);
   const wasOfflineRef = useRef(!navigator.onLine);
 
   /**
@@ -435,11 +465,26 @@ export function usePWAUpdate(): void {
   // iframe registered would persist beyond the smoke run.
   const skipRegistration = isSmokeMode();
 
+  // Two signals can ask for the reload into one release. The person can decline that
+  // reload in the browser's question, so a later release must be able to ask again.
+  const reloadOnce = useCallback(() => {
+    const swContainer = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+    const worker = swContainer?.controller ?? null;
+    if (reloadedForRef.current === worker) return;
+    reloadedForRef.current = worker;
+    void saveEditsOrAsk().then(() => window.location.reload());
+  }, []);
+
   const {
     needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW({
     immediate: !skipRegistration,
+    onNeedReload: reloadOnce,
+    // Read here, because another tab can apply the update before the effect below runs.
+    onNeedRefresh() {
+      foundWorkerRef.current = registrationRef.current?.waiting ?? foundWorkerRef.current;
+    },
     onRegisteredSW(_swUrl, registration) {
       if (skipRegistration) return;
       // Store reference for update checks
@@ -565,13 +610,20 @@ export function usePWAUpdate(): void {
     const abortController = new AbortController();
     const { signal } = abortController;
     let reloaded = false;
+    let isAsked = false;
+    let isApplied = false;
 
     // Apply the update now: persist UI state, then SKIP_WAITING + reload. Shared
     // by the silent path, the long-idle/hidden safety net, and the explicit
     // toast click — the click deliberately bypasses isSafeToReload(), since
     // clicking "Reload" is unambiguous intent that overrides the blocking checks.
-    const performReload = (): void => {
-      if (reloaded || signal.aborted) return;
+    const performReload = (isClick = false): void => {
+      if (signal.aborted) return;
+      isAsked ||= isClick;
+      if (reloaded) {
+        if (isClick && isApplied) reloadOnce();
+        return;
+      }
       reloaded = true;
 
       try {
@@ -586,14 +638,33 @@ export function usePWAUpdate(): void {
 
       addToast(tRef.current('toast.updating'), 'info', UPDATE_TOAST_MS);
 
-      // updateServiceWorker(true) sends SKIP_WAITING + reloads. In the gated
-      // path the new SW is already 'activated', so SKIP_WAITING is a no-op
-      // and only the reload runs.
       void updateServiceWorker(true);
+      // Workbox asks for the reload only in a page that had a service worker when
+      // it registered. A first visit would stay on the old version, whose files the
+      // new worker cannot get. Without a worker that waited, a reload could land on
+      // the same version and ask for the update again.
+      const nextWorker = registrationRef.current?.waiting ?? foundWorkerRef.current;
+      if (!nextWorker) return;
+      onceApplied(nextWorker, registrationRef.current, () => {
+        isApplied = true;
+        if (isAsked) {
+          reloadOnce();
+          return;
+        }
+        // The old worker ends its requests first. That can take minutes, and the
+        // person can be back at work by then.
+        void waitForSafeReload(Infinity, signal).then((isSafe) => {
+          if (!isSafe) return;
+          saveEphemeralState(gatherEphemeralState());
+          reloadOnce();
+        });
+      });
     };
 
     const gatedUpdate = async (): Promise<void> => {
       const registration = registrationRef.current;
+      // A worker that waited before the page loaded is announced before the registration is known.
+      foundWorkerRef.current ??= registration?.waiting ?? null;
       const flagEnabled = await getSmokeGateFlag();
       const useGate = flagEnabled && !isIosStandalonePwa() && Boolean(registration?.waiting);
 
@@ -667,7 +738,7 @@ export function usePWAUpdate(): void {
       // idle or when the tab is backgrounded.
       usePWAUpdateStore
         .getState()
-        .announceUpdate(() => reloadPastPreview(tRef.current, performReload));
+        .announceUpdate(() => reloadPastPreview(tRef.current, () => performReload(true)));
 
       // waitForAutoApply resolves 'aborted' on unmount; performReload also
       // guards on signal.aborted, so no second check is needed here.
@@ -684,7 +755,7 @@ export function usePWAUpdate(): void {
       // offering a Reload would give it a control that silently does nothing.
       usePWAUpdateStore.getState().clearUpdate();
     };
-  }, [needRefresh, addToast, updateServiceWorker, tRef]);
+  }, [needRefresh, addToast, updateServiceWorker, tRef, reloadOnce]);
 
   // Restore ephemeral state on mount (after PWA update reload)
   useEffect(() => {

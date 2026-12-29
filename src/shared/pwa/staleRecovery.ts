@@ -88,6 +88,12 @@ function isOffline(): boolean {
   return typeof navigator !== 'undefined' && !navigator.onLine;
 }
 
+/** Without a service worker, a request for a file of an older release fails. */
+function hasController(): boolean {
+  const swContainer = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+  return Boolean(swContainer?.controller);
+}
+
 async function clearStaleCaches(dropWasmCache: boolean): Promise<void> {
   if (typeof caches === 'undefined') return;
   try {
@@ -178,6 +184,7 @@ async function recover(
     getPosthogInstance()?.capture('pwa_stale_recovery', {
       reason,
       forced: force,
+      controlled: hasController(),
       from_version: __APP_VERSION__,
       from_sha: __GIT_SHA__,
     });
