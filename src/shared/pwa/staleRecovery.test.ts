@@ -301,6 +301,86 @@ describe('recoverStaleBundle', () => {
   });
 });
 
+describe('while the page leaves for another address', () => {
+  const leave = (): boolean =>
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  it('drops nothing and does not reload', async () => {
+    leave();
+    void recoverStaleBundle('chunk_load_failure');
+
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(cacheDelete).not.toHaveBeenCalled();
+    expect(unregister).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(STALE_RECOVERY_FLAG)).toBeNull();
+  });
+
+  it('recovers once the page has stayed', async () => {
+    leave();
+    const recovery = recoverStaleBundle('chunk_load_failure');
+
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS + 1);
+    expect(await recovery).toBe(true);
+    expect(unregister).toHaveBeenCalledTimes(2);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('counts the wait from the last link', async () => {
+    leave();
+    void recoverStaleBundle('chunk_load_failure');
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+    leave();
+
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('asks the server again when the click stopped the first question', async () => {
+    fetchMock.mockImplementationOnce(async () => {
+      leave();
+      throw new TypeError('Load failed');
+    });
+    const recovery = recoverStaleBundle('chunk_load_failure');
+
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+    expect(cacheDelete).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(2);
+    expect(await recovery).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('holds the reload for a click that comes while the files are dropped', async () => {
+    unregister.mockImplementationOnce(async () => leave());
+    void recoverStaleBundle('chunk_load_failure');
+
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+    expect(unregister).toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('does not hold a reload that the person starts', async () => {
+    leave();
+    void recoverStaleBundle('chunk_load_failure');
+    reloadApp('panel_retry');
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+});
+
 describe('the server check', () => {
   const noAnswer = (): Promise<Response> => Promise.reject(new TypeError('Failed to fetch'));
 

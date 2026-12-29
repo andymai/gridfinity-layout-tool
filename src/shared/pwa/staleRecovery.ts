@@ -71,6 +71,33 @@ export function isChunkLoadError(error: unknown): boolean {
 // lands on the same broken build is refused by the guard instead of suspending.
 let recoveryInFlight: Promise<Outcome> | null = null;
 let lastNoServerAt = -Infinity;
+let leaving: Promise<void> | null = null;
+let endLeaving = (): void => {};
+let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+
+function noteLeaving(): void {
+  leaving ??= new Promise((resolve) => {
+    endLeaving = () => {
+      leaving = null;
+      resolve();
+    };
+  });
+  clearTimeout(leaveTimer);
+  const startWaitAfterPrompt = (): void => {
+    leaveTimer = setTimeout(endLeaving, RELOAD_GRACE_MS);
+  };
+  leaveTimer = setTimeout(startWaitAfterPrompt, 0);
+}
+
+if (typeof window !== 'undefined') window.addEventListener('beforeunload', noteLeaving);
+
+async function whilePageStays(step: () => Promise<boolean>): Promise<boolean> {
+  for (;;) {
+    await leaving;
+    const result = await step();
+    if (leaving === null) return result;
+  }
+}
 
 function guardHolds(): boolean {
   try {
@@ -215,11 +242,12 @@ async function recover(
   reason: string,
   { dropWasmCache = false, force = false }: RecoverOptions
 ): Promise<Outcome> {
-  if (!(await saveEdits()) && !force) return 'declined';
+  const run = force ? (step: () => Promise<boolean>) => step() : whilePageStays;
+  if (!(await run(saveEdits)) && !force) return 'declined';
   // Asked again, because the save can take seconds.
   const keepsFiles = isOffline();
   if (keepsFiles && !force) return 'declined';
-  if (!keepsFiles && !(await serverAnswers())) return 'noServer';
+  if (!keepsFiles && !(await run(serverAnswers))) return 'noServer';
 
   try {
     getPosthogInstance()?.capture('pwa_stale_recovery', {
@@ -240,7 +268,7 @@ async function recover(
 
   // The app was live until here, so an edit can have come in.
   if (force) await saveEditsOrAsk();
-  else if (await saveEdits()) markRecovered();
+  else if (await run(saveEdits)) markRecovered();
   else return 'declined';
   window.location.reload();
   return 'started';
@@ -257,4 +285,6 @@ export function reloadApp(
 export function __resetForTests(): void {
   recoveryInFlight = null;
   lastNoServerAt = -Infinity;
+  clearTimeout(leaveTimer);
+  leaving = null;
 }
