@@ -40,7 +40,7 @@ import {
 } from '@/core/storage/dataCleared';
 import { createDefaultLayout } from '@/core/constants';
 import type { SaveStatus } from '@/shared/types/saveStatus';
-import { expectOk, resetAllStores } from '@/test/testUtils';
+import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { gridUnits, layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
@@ -194,8 +194,7 @@ describe('useAutoSave beside another tab on the same layout', () => {
     noteStoredCopy(id, useLayoutStore.getState().layout);
     const seeded = await loadLibraryAsync();
     if (!seeded) throw new Error('nothing in storage');
-    const desk = createDefaultLayout();
-    desk.name = 'Desk';
+    const desk = createTestLayout({ name: 'Desk' });
     const { library } = expectOk(await createLayoutEntry(desk, seeded, { activate: false }));
     useLibraryStore.getState().initLibrary(library);
     const autosave = renderHook(() => useAutoSave());
