@@ -106,7 +106,7 @@ If the browser loses the data of the open layout, the Layout Tool opens another 
 
 Press <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo and <kbd>Ctrl</kbd>+<kbd>Y</kbd> to redo. On a Mac, use <kbd>Cmd</kbd>. The header also has undo and redo buttons.
 
-The undo history keeps the last 100 changes of the open layout. Changes to the plate in the baseplate generator are part of it, so undo takes them back in order too. When you open a different layout or restore a snapshot, the history starts again. For an older state, use a snapshot.
+The undo history keeps the last 100 changes of the open layout. Changes to the plate in the baseplate generator are part of it, so undo takes them back in order too. When you open a different layout or restore a snapshot, the history starts again. It also starts again when sync brings a changed copy of the open layout from another device, or when you change its contents in another tab. For an older state, use a snapshot.
 
 ## When it goes wrong
 
@@ -118,7 +118,7 @@ Your browser keeps your layouts on your device, so the Layout Tool can't save wh
 
 ### Undo doesn't go back far enough
 
-Restore a snapshot from the <Ui k="rightPanel.historyTab" /> tab instead. Undo keeps only the last 100 changes of the open layout. It also starts again when you open a different layout or restore a snapshot.
+Restore a snapshot from the <Ui k="rightPanel.historyTab" /> tab instead. Undo keeps only the last 100 changes of the open layout. It also starts again in the cases that [Undo a change](#undo-a-change) lists, for example when you open a different layout or when sync brings a changed copy from another device.
 
 ### A snapshot that you wanted is gone
 

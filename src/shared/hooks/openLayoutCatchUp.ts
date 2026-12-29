@@ -56,11 +56,13 @@ function entryOf(library: LayoutLibrary, id: string): LayoutEntry | undefined {
   return library.entries.find((entry) => entry.id === id);
 }
 
+const withoutFolder = (layout: Layout): Layout => ({ ...layout, folderId: undefined });
+
 // Copies compare as the store holds them, so a tab that opens a layout and
 // saves it again without an edit counts as no change.
-function sameLayout(a: Layout, b: Layout): boolean {
-  const left = asImported(a);
-  const right = asImported(b);
+export function sameLayout(a: Layout, b: Layout): boolean {
+  const left = withoutFolder(asImported(a));
+  const right = withoutFolder(asImported(b));
   return left.name === right.name && layoutRevision(left) === layoutRevision(right);
 }
 

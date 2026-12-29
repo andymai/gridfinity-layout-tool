@@ -13,7 +13,7 @@ import { isStoredSave } from '@/core/store/library';
 import { deleteChange } from '@/core/sync/adapters/deleteChange';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { Bin, Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
-import { keepPulledOverEdit } from '@/shared/hooks/openLayoutCatchUp';
+import { keepPulledOverEdit, sameLayout } from '@/shared/hooks/openLayoutCatchUp';
 import { normalizeDrawerOutline } from '@/shared/utils/drawerOutline';
 import { parseLayoutFromURL, setLayoutURL } from '@/shared/utils/url';
 import {
@@ -267,7 +267,10 @@ export const layoutAdapter: LayoutAdapter = {
       const base = storedCopyOf(item.id);
       suppress(item.id);
       useLibraryStore.getState().setLibrary(open ? saved.value : withOpenEntry(saved.value));
-      if (open) importLayout(layout, item.id as LayoutId, 'remote');
+      if (open) {
+        importLayout(layout, item.id as LayoutId, 'remote');
+        if (!sameLayout(shown, layout)) useHistoryStore.getState().clear();
+      }
       notePulledCopy(item.id, item.modifiedAt, open ? useLayoutStore.getState().layout : null);
       if (open) await keepPulledOverEdit(item.id as LayoutId, shown, base, layout);
       if (found) await keepPulledOverEdit(item.id as LayoutId, found, layout, layout);
