@@ -11,8 +11,6 @@
  * The class itself focuses on the lifecycle state machine. Concern-specific
  * pieces live in sibling modules:
  *   - `bridgeTypes.ts`: public types + `ExportTimeoutError`
- *   - `bridgeHelpers.ts`: `paramsFingerprint`, threading-info validation,
- *     dedup-cache initialization
  *   - `bridgeMessageHandler.ts`: worker `error` + `message` listener install
  *   - `bridgeExports.ts`: the 8 export methods (delegated 1:1 from this class)
  */
@@ -52,7 +50,6 @@ import {
   type FitTestExportResult,
   type SplitPreviewResult,
   type BaseplateExportResult,
-  type ThreadingInfo,
   type ExportSlot,
   type PendingExport,
   type PendingExportMap,
@@ -63,7 +60,6 @@ import { isUnsupportedWasmError } from '@/shared/generation/wasmLoadError';
 import { WorkerScriptError, WorkerStartError } from '@/shared/generation/workerStartError';
 import type { LastStep, ScriptAnswer } from '@/shared/generation/workerStartError';
 import { reloadWorkerScript } from '@/features/generation/bridge/workerScript';
-import { extractThreadingInfo } from './bridgeHelpers';
 import { GenerationResultCache } from './resultCache';
 import { installMessageHandler } from './bridgeMessageHandler';
 import { MeshDelivery, prepareMeshes } from './meshDelivery';
@@ -105,7 +101,6 @@ export type {
   FitTestExportResult,
   SplitPreviewResult,
   BaseplateExportResult,
-  ThreadingInfo,
   MeshImportOutcome,
 } from './bridgeTypes';
 export { ExportTimeoutError } from './bridgeTypes';
@@ -142,7 +137,6 @@ export class GenerationBridge {
   /** Counts `init`'s starts, each with its retry, so an older one can tell it was replaced. */
   private startCount = 0;
   readonly adaptiveDebounce = new AdaptiveDebounce();
-  threadingInfo: ThreadingInfo | null = null;
 
   /**
    * Recent results keyed by params fingerprint, so an edit that lands back on
@@ -327,7 +321,6 @@ export class GenerationBridge {
           if (timer !== null && extendsWait) armTimeout();
         } else if (event.data.type === 'INIT_READY') {
           teardown();
-          this.threadingInfo = extractThreadingInfo(event.data);
           this.setupMessageHandler();
           resolve();
         } else if (event.data.type === 'ERROR') {
@@ -816,11 +809,6 @@ export class GenerationBridge {
   /** Whether the bridge has been destroyed */
   get isDestroyed(): boolean {
     return this.destroyed;
-  }
-
-  /** Get threading information after initialization. Returns null if not yet initialized. */
-  getThreadingInfo(): ThreadingInfo | null {
-    return this.threadingInfo;
   }
 
   // ── Internal helpers (used by sibling modules + this class) ───────

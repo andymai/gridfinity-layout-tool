@@ -64,14 +64,8 @@ class MockWorker {
         }, 0);
         return;
       }
-      const kernel = (data as { kernel?: string }).kernel ?? 'occt-wasm';
       setTimeout(() => {
-        this.simulateResponse({
-          type: 'INIT_READY',
-          isThreaded: false,
-          hardwareConcurrency: 4,
-          kernel: kernel as 'occt-wasm' | 'brepkit',
-        });
+        this.simulateResponse({ type: 'INIT_READY' });
       }, initDelayMs);
     }
   }
@@ -368,12 +362,7 @@ describe('GenerationBridge', () => {
         getWorker().simulateResponse({ type: 'INIT_PROGRESS', step: 'loaded' });
       }
       await vi.advanceTimersByTimeAsync(30_000);
-      getWorker().simulateResponse({
-        type: 'INIT_READY',
-        isThreaded: false,
-        hardwareConcurrency: 4,
-        kernel: 'occt-wasm',
-      });
+      getWorker().simulateResponse({ type: 'INIT_READY' });
 
       await expect(initPromise).resolves.toBeUndefined();
       expect(workersCreated).toBe(1);

@@ -33,8 +33,6 @@ let activeController: AbortController | null = null;
 let kernelInitialized = false;
 let kernelCrashed = false;
 let activeKernel: KernelName = 'occt-wasm';
-let isThreaded = false;
-let hardwareConcurrency = 4;
 
 /** Post a typed response to the main thread */
 export function respond(response: WorkerResponse): void {
@@ -165,20 +163,9 @@ export function getActiveRequestId(): string | null {
   return activeRequestId;
 }
 
-/** Get kernel info for INIT_READY response */
-export function getKernelInfo(): {
-  isThreaded: boolean;
-  hardwareConcurrency: number;
-  kernel: KernelName;
-} {
-  return { isThreaded, hardwareConcurrency, kernel: activeKernel };
-}
-
 /** Set kernel as initialized */
-export function setKernelInitialized(kernel: KernelName, threaded: boolean, cores: number): void {
+export function setKernelInitialized(kernel: KernelName): void {
   activeKernel = kernel;
-  isThreaded = threaded;
-  hardwareConcurrency = cores;
   kernelInitialized = true;
 }
 

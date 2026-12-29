@@ -105,7 +105,7 @@ describe('wasmInstantiator', () => {
       const { registerKernel, OcctWasmAdapter } = await import('brepjs');
       const { loadOcctWasm } = await import('./wasmInstantiator');
 
-      const result = await loadOcctWasm();
+      await loadOcctWasm();
 
       // The loader fetches+validates the binary itself, then hands the bytes
       // (not the URL) to the kernel.
@@ -118,8 +118,6 @@ describe('wasmInstantiator', () => {
           capabilities: expect.objectContaining({ placementSharesGeometry: false }),
         })
       );
-      expect(result.isThreaded).toBe(false);
-      expect(result.hardwareConcurrency).toBeGreaterThan(0);
     });
 
     it.each(['fuse', 'distance', 'surfaceCenterOfMass'] as const)(
@@ -377,7 +375,7 @@ describe('wasmInstantiator', () => {
       const { initFromManifold, getKernel } = await import('brepjs');
       const { loadManifold } = await import('./wasmInstantiator');
 
-      const result = await loadManifold();
+      await loadManifold();
 
       expect(fetch).toHaveBeenCalledWith('/mocked/manifold.wasm');
       expect(mockManifoldModule).toHaveBeenCalledWith({ wasmBinary: expect.any(ArrayBuffer) });
@@ -385,8 +383,6 @@ describe('wasmInstantiator', () => {
       expect(initFromManifold).toHaveBeenCalledTimes(1);
       expect(getKernel).toHaveBeenCalledWith('manifold');
       expect(mockSetMinCircularAngle).toHaveBeenCalledWith(DRAFT_MIN_CIRCULAR_ANGLE_DEG);
-      expect(result.isThreaded).toBe(false);
-      expect(result.hardwareConcurrency).toBeGreaterThan(0);
     });
 
     it('fails with an actionable error when the WASM asset returns HTML', async () => {
@@ -406,12 +402,10 @@ describe('wasmInstantiator', () => {
       const { registerKernel, BrepkitAdapter } = await import('brepjs');
       const { loadBrepkit } = await import('./wasmInstantiator');
 
-      const result = await loadBrepkit();
+      await loadBrepkit();
 
       expect(BrepkitAdapter).toHaveBeenCalledTimes(1);
       expect(registerKernel).toHaveBeenCalledWith('brepkit', expect.anything());
-      expect(result.isThreaded).toBe(false);
-      expect(result.hardwareConcurrency).toBeGreaterThan(0);
     });
 
     it('clears any stale panic message on load', async () => {

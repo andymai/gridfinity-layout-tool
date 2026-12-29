@@ -22,7 +22,7 @@ description: 3MF/STL/STEP file export, slicer compatibility (BambuStudio/OrcaSli
 | Whole-layout ZIP orchestration                                                | `src/shell/layoutExport/`                                                |
 | Baseplate plate tiling                                                        | `src/features/baseplate/utils/splitPlanner.ts`                           |
 
-Bed-capacity math (`calcMaxGridUnits`, `calcMaxGridUnitsForAxis`) lives in `src/core/constants.ts`. Main-thread packaging (STL→3MF, zone colors) is `src/features/bin-designer/utils/binDownloadHelpers.ts`. Shared helpers (ZIP, download, STL parse, winding repair) are in `src/shared/generation/`. `splitBinSize` only predicts counts — the geometric split is a separate worker system (`splitBinBuilder.ts`).
+Bed-capacity math (`calcMaxGridUnits`, `calcMaxGridUnitsForAxis`) lives in `src/core/constants.ts`. Main-thread packaging (STL→3MF, zone colors) is `src/features/bin-designer/utils/binDownloadHelpers.ts`. Shared helpers (ZIP, download, STL parse, winding repair) are in `src/shared/generation/`. `placedBinSplitPieces` (`src/shared/utils/splitFootCells.ts`) only plans piece sizes; the geometric split is a separate worker system (`splitBinBuilder.ts`).
 
 ## Mental model
 
@@ -31,7 +31,7 @@ Bed-capacity math (`calcMaxGridUnits`, `calcMaxGridUnitsForAxis`) lives in `src/
 - The 3MF exporter never moves vertices — it centers via the build `<item>` transform (row-major 3x4; translation is the LAST three numbers), placing the bbox centroid at `PLATE_CENTER_MM` (128,128) and bbox min-z at 0. STL keeps raw coordinates. See `centeringTranslation` / `renderBuildItems` in `threemfExporter.ts`.
 - 3MF slicer compat is explicit `paint_color` on every triangle (slot N → `FILAMENT_PAINT_CODES[N+1]`) plus `Metadata/model_settings.config` (per-object extruder; the desktop apps apply its plates only alongside a project config, so layout projects need the slicer's Arrange). Never ship `Metadata/project_settings.config` or an `Application=BambuStudio-…` claim: Bambu and Orca build a process preset from ANY project config and fill omitted keys from slow hardcoded defaults, so even a palette-only file roughly triples print time.
 - `printBedSize` is per-layout, stored in mm, never below `CONSTRAINTS.PRINT_BED_MM_MIN` (42) — the migration in `src/core/storage/LayoutService.ts` (search `maxPrintSize`) reinterprets any stored value < 42 as legacy grid units. `printBedDepthMm` undefined means square bed: resolve via `calcMaxGridUnits()`, which falls back to the width, never read it directly.
-- Unit split: `print-export/utils/split.ts` works in grid units (pre-converted via `calcMaxGridUnits`); `splitPlanner.ts` works in mm. Passing mm into `splitBinSize` yields absurd "fits" results with no error. `calcMaxGridUnits` floors to 0.5 increments — integer `Math.floor` regresses half-bin mode.
+- Units: `print-export/utils/split.ts` and `splitPlanner.ts` take the bed in mm and plan pieces in grid units. Passing a chunk in mm to `placedBinSplitPieces` (`binBedFit` gives it in grid units) yields absurd "fits" results with no error. `calcMaxGridUnits` floors to 0.5 increments — integer `Math.floor` regresses half-bin mode.
 - `BinParams.splitToFitBed === false` (stored only as `false`) keeps a bin whole everywhere: `binBedFit` returns its own size as the chunk and sets `keptWhole`. Layout surfaces read the switch off the registry (`CustomBinRef.splitToFitBed`) through `useBinBedCapacity` and `PrintSplitFit.splitsFor`; a new placed-bin bed check must go through them, or it splits a bin the export ships whole.
 - ZIP packaging is fflate (JSZip needs `unsafe-eval`, blocked by the production CSP). `packageFilesAsZip` keys a plain object: duplicate paths silently drop the earlier file — route names through `dedupeFileNames` (`src/shared/generation/`).
 
@@ -49,7 +49,7 @@ Bed-capacity math (`calcMaxGridUnits`, `calcMaxGridUnitsForAxis`) lives in `src/
 ### Change bed fitting or split behavior
 
 1. Pick the system: print-list prediction = `split.ts`; bed capacity = `calcMaxGridUnits`; baseplate tiling = `splitPlanner.ts`.
-2. Preserve: the 0.5-increment floor and width/depth asymmetry in `calcMaxGridUnits`; `axisPieces`'s dual rounding (integer for whole dims, 0.5-aware for fractional) in `split.ts`; the `TONGUE_PROTRUSION` bed budget in `makeAxisConfig`/`axisChunkMm` in `splitPlanner.ts`.
+2. Preserve: the 0.5-increment floor and width/depth asymmetry in `calcMaxGridUnits`; exact piece sizes in `split.ts` (only the label rounds, in `formatPieceSize`); the `TONGUE_PROTRUSION` bed budget in `makeAxisConfig`/`axisChunkMm` in `splitTiling.ts`.
 3. Under `preferIdenticalPieces` the canonical piece is reused 180°-rotated — every positionally-indexed field must rotate with it in `pieceToBaseplateParams` (`splitPlanner.ts`): padding L↔R/F↔B, fractionalEdge start↔end, cornerRadii tl↔br/tr↔bl. A forgotten field silently puts dovetails/corners on the wrong world side of the printed piece; no test or type catches it.
 4. Update sibling tests, then `pnpm run test:run src/features/print-export && pnpm run typecheck`.
 

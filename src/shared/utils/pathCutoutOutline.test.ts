@@ -3,7 +3,6 @@ import { cpuTimeMs, timeBudget } from '@/test/timeBudget';
 import {
   BEZIER_SEGMENTS,
   pathCutoutCut,
-  pathCutoutHoles,
   pathCutoutOutline,
   pathHoleCuts,
   pathCutoutSections,
@@ -342,8 +341,8 @@ describe('path cutout holes', () => {
   });
 
   it('centres each island on the cutout box, as the outline is', () => {
-    const [hole] = pathCutoutHoles(ring);
-    expect(hole.map((p) => [p.x, p.y])).toEqual([
+    const [hole] = pathHoleCuts(ring, 0, 0);
+    expect(hole.base.map((p) => [p.x, p.y])).toEqual([
       [-5, -5],
       [5, -5],
       [5, 5],
@@ -360,10 +359,12 @@ describe('path cutout holes', () => {
 
   it('leaves out a ring that cannot be cut', () => {
     const bowtie = [corner(25, 15), corner(35, 25), corner(35, 15), corner(25, 25)];
-    expect(pathCutoutHoles({ ...ring, holes: [bowtie, square(40, 15, 45, 20)] })).toHaveLength(1);
+    const cuts = pathHoleCuts({ ...ring, holes: [bowtie, square(40, 15, 45, 20)] }, 0, 0);
+    expect(cuts.map((cut) => span(cut.base))).toEqual([{ w: 5, d: 5 }]);
   });
 
   it('has no islands when the outline itself cannot be cut', () => {
-    expect(pathCutoutHoles({ ...ring, path: [corner(10, 10), corner(50, 10)] })).toEqual([]);
+    const cuts = pathHoleCuts({ ...ring, path: [corner(10, 10), corner(50, 10)] }, 0, 0);
+    expect(cuts.map((cut) => cut.base)).toEqual([]);
   });
 });
