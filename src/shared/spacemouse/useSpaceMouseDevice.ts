@@ -16,7 +16,7 @@ export function useSpaceMouseDevice(): void {
     if (!enabled) return;
     let active = true;
     let stop: (() => void) | undefined;
-    watchLeaving(import('./deviceManager'))
+    watchLeaving(import('@/shared/spacemouse/deviceManager'))
       .then((device) => {
         if (!active) return;
         stop = device.stopSpaceMouse;

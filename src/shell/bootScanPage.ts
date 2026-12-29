@@ -9,7 +9,7 @@ import type * as ScanBoot from './scanBoot';
 export async function bootScanPage(): Promise<void> {
   let scanBoot: typeof ScanBoot;
   try {
-    scanBoot = await watchLeaving(import('./scanBoot'));
+    scanBoot = await watchLeaving(import('@/shell/scanBoot'));
   } catch {
     const recovered = await recoverStaleBundle('scan_boot_chunk_load').catch(() => false);
     if (!recovered) showScanBootError();
