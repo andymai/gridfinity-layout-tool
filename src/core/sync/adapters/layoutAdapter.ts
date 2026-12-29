@@ -23,9 +23,9 @@ import {
   loadLayoutAsync,
   loadLibraryAsync,
   noteUnmadeDelete,
+  OLDER_THAN_ANY_ACCOUNT_COPY,
   savePulledLayout,
 } from '@/core/storage';
-import { OLDER_THAN_ANY_ACCOUNT_COPY } from '@/core/storage/LayoutService';
 import type { AdapterChange, AdapterChangeListener, LayoutAdapter, SyncableItem } from './types';
 import { keepLibrary } from './keepLibrary';
 import { syncPersistError } from './persistError';

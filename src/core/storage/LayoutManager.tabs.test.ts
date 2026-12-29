@@ -25,7 +25,13 @@ import {
   renameFolder,
 } from './libraryFolders';
 import { resetStorageBackendCache } from './backend';
-import { clearAllData, closeDatabase, loadLayout } from './backends/indexedDB';
+import {
+  clearAllData,
+  closeDatabase,
+  loadLayout,
+  openLayoutDatabase,
+} from '@/core/storage/backends/indexedDB';
+import { deleteLayoutToRestore, restoreLayout } from '@/core/storage/deletedLayout';
 import { createDefaultLayout } from '@/core/constants';
 import { expectErr, expectOk } from '@/test/testUtils';
 import { layoutId as toLayoutId } from '@/core/types';
@@ -379,6 +385,45 @@ describe('a layout that another tab deleted, when a tab with an older library wr
     expectOk(await saveLibraryOverStored({ ...older, listId: 'old' }));
 
     expect(await storedNames()).toEqual(['X', 'Y', 'Z']);
+  });
+});
+
+describe('a write of a tab that does not list a layout, after the browser lost the list', () => {
+  let x: string;
+  let older: LayoutLibrary;
+
+  beforeEach(async () => {
+    await clearAllData();
+    const tabs = await twoTabsOn('X');
+    const second = expectOk(await createLayoutEntry(named('Y'), tabs.a.library));
+    x = tabs.id;
+    older = second.library;
+    expectOk(await createLayoutEntry(named('Z'), older));
+  });
+
+  it.each<[string, () => Promise<Result<unknown, unknown>>, string[]]>([
+    ['a save', () => saveLayoutWithMetadata(x, named('X by A'), older), ['X by A', 'Y', 'Z']],
+    ['a rename', () => renameLayoutEntry(x, 'X by A', older), ['X by A', 'Y', 'Z']],
+    ['a new layout', () => createLayoutEntry(named('W'), older), ['X', 'Y', 'Z', 'W']],
+    ['a delete', () => deleteLayoutWithEntry(x, older), ['Y', 'Z']],
+  ])('lists that layout after %s', async (_, write, left) => {
+    await (await openLayoutDatabase()).put('library', { version: '1.0' }, 'index');
+
+    expectOk(await write());
+
+    const stored = await loadLibraryAsync();
+    expect(stored?.entries.map(({ name }) => name)).toEqual(left);
+  });
+
+  it('lists that layout after the undo of a delete', async () => {
+    const deleted = expectOk(await deleteLayoutToRestore(x, older, () => true));
+    if (!deleted) throw new Error('the layout was not deleted');
+    await (await openLayoutDatabase()).delete('library', 'index');
+
+    expectOk(await restoreLayout(deleted.copy, { ...older, entries: older.entries.slice(1) }));
+
+    const stored = await loadLibraryAsync();
+    expect(stored?.entries.map(({ name }) => name).sort()).toEqual(['X', 'Y', 'Z']);
   });
 });
 

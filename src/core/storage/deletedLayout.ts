@@ -9,7 +9,7 @@ import type { StoredLayout } from './backends/indexedDB';
 import { classifyStorageError } from './errorUtils';
 import { releaseShares, withHeldShares } from './heldShares';
 import type { HeldShares } from './heldShares';
-import { getLayoutStorageKey } from './LayoutService';
+import { getLayoutStorageKey, withUnlisted } from '@/core/storage/LayoutService';
 import { notifyLibraryChanged } from './librarySync';
 import { forgetUnmadeDelete } from './unmadeDeletes';
 
@@ -85,9 +85,9 @@ export async function restoreLayout(
   let shown = library;
   const written = await tryCatchAsync(
     () =>
-      putBackLayoutAndIndex(getLayoutStorageKey(entry.id), taken, (read) => {
+      putBackLayoutAndIndex(getLayoutStorageKey(entry.id), taken, (read, unlisted) => {
         const stored = read && withHeldShares(read, used);
-        const entries = otherEntries(library, stored, entry.id);
+        const entries = otherEntries(withUnlisted(library, unlisted), stored, entry.id);
         const held = stored?.entries.find((one) => one.id === entry.id);
         if (held !== undefined && held.modifiedAt > entry.modifiedAt) {
           shown = { ...library, entries: [...entries, held] };

@@ -23,6 +23,7 @@ import * as indexedDBBackend from '@/core/storage/backends/indexedDB';
 import * as backend from '@/core/storage/backend';
 import { runDataClear } from '@/core/storage/clearAppData';
 import { _resetAppDataCleared } from '@/core/storage/dataCleared';
+import { clearLastSignedInUserId, persistLastSignedInUserId } from '@/core/sync/lastSignedInUser';
 import { expectOk } from '@/test/testUtils';
 import {
   _setLibrarySeededThisLoad,
@@ -781,6 +782,87 @@ describe('storage-library', () => {
           await lost();
 
           expect(await namesAfterStart()).toEqual(LISTED);
+        });
+
+        const blockScanOfLocalStorage = (): void => {
+          vi.spyOn(localStorage, 'length', 'get').mockImplementation(() => {
+            throw new DOMException('The operation is insecure', 'SecurityError');
+          });
+        };
+
+        it('lists each stored layout when the browser refuses to read localStorage', async () => {
+          await lost();
+          blockScanOfLocalStorage();
+
+          expect(await namesAfterStart()).toEqual(LISTED);
+        });
+
+        it('leaves out old contents that it noted while localStorage was refused', async () => {
+          await indexedDBBackend.saveLayout(getLayoutStorageKey('old'), createTestLayout('Old'));
+          blockScanOfLocalStorage();
+          await reconcileLibraryAsync(saved);
+          await lost();
+
+          expect(await namesAfterStart()).toEqual(LISTED);
+        });
+
+        it('lets the copy in the account win when storage did not take the account', async () => {
+          vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
+            throw new DOMException('full', 'QuotaExceededError');
+          });
+          persistLastSignedInUserId('ann');
+          expect(localStorage.getItem('gflt-last-signed-in-user')).toBeNull();
+          await lost();
+
+          const { library } = await initializeLayoutLibrary();
+          clearLastSignedInUserId();
+
+          expect(library.entries.map(({ modifiedAt }) => modifiedAt)).toEqual([1, 1, 1]);
+        });
+
+        const removeFromList = async (...ids: string[]): Promise<void> => {
+          const entries = saved.entries.filter(({ id }) => !ids.includes(id));
+          await indexedDBBackend.updateLibraryIndex(() => ({ ...saved, entries }));
+        };
+
+        it('leaves out a removed layout that an old index in localStorage lists', async () => {
+          await removeFromList('layout-0');
+          leaveOldIndexInLocalStorage(['layout-0', 'layout-1']);
+          await lost();
+          const { library } = await initializeLayoutLibrary();
+          expect(library.entries.map(({ id }) => id)).toEqual(['layout-1', 'layout-2']);
+          expect(library.activeLayoutId).toBe('layout-1');
+
+          await lost();
+          expect(await namesAfterStart()).toEqual(['Garage', 'Office']);
+        });
+
+        it.each([0, 1, 2, 3])(
+          'starts with one empty layout after %i failed opens when each layout was removed',
+          async (times) => {
+            const shed = { ...saved.entries[0], id: layoutId('shed') };
+            await indexedDBBackend.updateLibraryIndex(() => saved);
+            await indexedDBBackend.updateLibraryIndex(() => ({ ...saved, entries: [shed] }));
+            leaveOldIndexInLocalStorage(['layout-0', 'layout-1']);
+            await lost();
+            closeDatabase();
+            failOpens(times);
+
+            await initializeLayoutLibrary().catch(() => undefined);
+            vi.mocked(indexedDB.open).mockRestore();
+
+            expect(await namesAfterStart()).toEqual(['Untitled layout']);
+          }
+        );
+
+        it('keeps a layout that only another tab lists when the cleanup writes the list', async () => {
+          await indexedDBBackend.deleteLayout(getLayoutStorageKey('layout-1'));
+          await lost();
+
+          await reconcileLibraryAsync({ ...saved, entries: saved.entries.slice(0, 2) });
+
+          const index = await indexedDBBackend.loadLibraryIndex();
+          expect(index?.entries.map(({ name }) => name)).toEqual(['Kitchen', 'Office']);
         });
       });
 
