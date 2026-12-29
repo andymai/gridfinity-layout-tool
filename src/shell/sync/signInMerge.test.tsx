@@ -12,7 +12,7 @@ vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
   restartApp: vi.fn(),
 }));
 
-import { clearAllAppData } from '@/core/storage/clearAppData';
+import { clearAllAppData } from '@/core/storage';
 import { _resetAppDataCleared, restartApp } from '@/core/storage/dataCleared';
 import type * as DataCleared from '@/core/storage/dataCleared';
 import { useLibraryStore } from '@/core/store';
