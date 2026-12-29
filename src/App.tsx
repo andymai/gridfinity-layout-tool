@@ -31,6 +31,7 @@ import {
 import { useKeyboard } from '@/shell/keyboard';
 import { useDrawerLinkImport, useLayoutRouting } from '@/features/layout-library';
 import { useOwnedShareSync } from '@/features/cloud-share/hooks/useOwnedShareSync';
+import { linkAtStart } from '@/features/cloud-share/utils/linkAtStart';
 import { reconcileLibraryAsync, isShareURL } from '@/core/storage';
 import {
   LazySyncSessionMount,
@@ -171,7 +172,10 @@ export default function App() {
   const { isCollaborative, shareId } = useCollabMode();
   const hasSharedLayoutPreview = useSharedPreviewStore((state) => state.sharedPreview !== null);
 
-  const [hasShareUrl] = useState(isShareURL);
+  const [hasShareUrl] = useState(() => {
+    linkAtStart();
+    return isShareURL();
+  });
   const hasDrawerLink = useDrawerLinkImport({
     disabled: hasShareUrl || isCollaborative || (isNonLayoutRoute && !isBaseplateRoute),
     syncLayoutUrl: !isNonLayoutRoute,

@@ -28,7 +28,7 @@ import {
 } from './scripts/contentRoutes';
 import { manifestScreenshotEntries } from './scripts/manifestScreenshots';
 import { addLoadedFiles, precacheEntries } from './scripts/vite-precache';
-import { skewProtectionFetchOptions } from './scripts/skew-protection';
+import { LAZY_FILE_URL, skewProtectionFetchOptions } from './scripts/skew-protection';
 
 // The prerendered content pages, mirroring the rewrites in vercel.json. They are
 // standalone static HTML, reachable from search rather than from inside the app,
@@ -197,6 +197,7 @@ const DESIGNER_CHUNK_RULE: DesignerChunkRule = {
   lightSurfaceBytes: 200_000,
 };
 const DESIGNER_ONLY_CHUNKS = /^assets\/designer-(?:light|shared)-/;
+const INLINE_CONSTANTS: Rolldown.OptimizationOptions['inlineConst'] = { mode: 'all', pass: 3 };
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -235,6 +236,10 @@ export default defineConfig({
   worker: {
     format: 'es',
     plugins: () => [wasm(), sharedOpentype(), posthogSourcemaps()] as PluginOption[],
+    rollupOptions: {
+      optimization: { inlineConst: INLINE_CONSTANTS },
+      output: { comments: { legal: true, annotation: false, jsdoc: false } },
+    },
   },
   plugins: [
     wasm(),
@@ -367,10 +372,11 @@ export default defineConfig({
         // Don't auto-skip-waiting — the smoke gate sends SKIP_WAITING manually
         // after a hidden-iframe smoke against the new bundle passes.
         skipWaiting: false,
-        // Don't claim existing tabs on activation — keep them on the old SW until they
-        // reload, so an in-flight session is unaffected by a brand-new (potentially
-        // broken) bundle's runtime caching strategy.
-        clientsClaim: false,
+        // A first visit has no service worker, so its requests do not name their
+        // deployment (skewProtectionFetchOptions), and a release takes away each file
+        // that it did not load yet. Tabs that have a service worker move to the new
+        // one at activation with either value.
+        clientsClaim: true,
         // Clean up old caches from previous versions
         cleanupOutdatedCaches: true,
         // SPA navigation fallback - serve index.html for all navigation requests
@@ -406,15 +412,13 @@ export default defineConfig({
             },
           },
           {
-            // Lazy route chunks, which the precache no longer carries. Cached on
+            // Lazy route chunks and their CSS, which the precache no longer carries. Cached on
             // first use so a route stays available offline once it has been opened.
             // CacheFirst is safe for the same reason it is on .wasm below: the
             // filenames are content-hashed, so a new build is a new URL and a stale
             // copy is unreachable rather than wrong. maxEntries is generous because
             // the whole point is that a given visitor only ever pulls their subset.
-            // The `//host` prefix keeps out /docs/assets/: docs pages are in the
-            // service worker's scope, and their chunks would evict the app's.
-            urlPattern: /\/\/[^/]+\/assets\/.*\.js$/,
+            urlPattern: LAZY_FILE_URL,
             handler: 'CacheFirst',
             options: {
               cacheName: 'lazy-chunks',
@@ -625,6 +629,7 @@ export default defineConfig({
     // Three.js is ~720KB minified, which is expected for a 3D library
     chunkSizeWarningLimit: 750,
     rollupOptions: {
+      optimization: { inlineConst: INLINE_CONSTANTS },
       output: {
         // docker/smoke.sh finds the entry chunk by this name.
         entryFileNames: 'assets/main-[hash].js',

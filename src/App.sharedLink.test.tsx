@@ -1,0 +1,266 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { act, cleanup, render, waitFor } from '@testing-library/react';
+import type * as LazyComponents from '@/App.lazyComponents';
+import { ok } from '@/core/result';
+import { createTestLayout, resetAllStores } from '@/test/testUtils';
+
+const importerFile = vi.hoisted(() => ({ arrival: Promise.resolve(), load: vi.fn() }));
+const fetchShare = vi.hoisted(() => vi.fn());
+const recoverStaleBundle = vi.hoisted(() => vi.fn());
+
+vi.mock('@/core/api/share', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  fetchShare,
+}));
+vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  recoverStaleBundle,
+}));
+
+function mockLazyFiles() {
+  vi.doMock('@/App.lazyComponents', async (importOriginal) => {
+    const { routePage, ...components } = await importOriginal<typeof LazyComponents>();
+    const { lazyWithRetry } = await import('@/shared/utils/lazyWithRetry');
+    const Nothing = () => null;
+    return {
+      ...Object.fromEntries(Object.keys(components).map((name) => [name, Nothing])),
+      routePage: (...args: Parameters<typeof routePage>) => {
+        const page = routePage(...args);
+        return page && { ...page, Page: Nothing };
+      },
+      SharedLayoutImporter: lazyWithRetry(async () => {
+        importerFile.load();
+        await importerFile.arrival;
+        const { SharedLayoutImporter } =
+          await import('@/features/cloud-share/components/SharedLayoutImporter');
+        return { default: SharedLayoutImporter };
+      }),
+    };
+  });
+}
+
+const SHARE_ID = 'AbCdEf123456';
+const shared = createTestLayout({ name: 'Workbench' });
+const SHARE_HASH = `#share=${encodeURIComponent(btoa(JSON.stringify(shared)))}`;
+
+const go = (path: string) =>
+  act(async () => {
+    window.history.pushState(null, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+beforeEach(() => {
+  resetAllStores();
+  importerFile.arrival = Promise.resolve();
+  importerFile.load.mockClear();
+  recoverStaleBundle.mockReset().mockResolvedValue(true);
+  fetchShare
+    .mockReset()
+    .mockResolvedValue(ok({ layout: shared, metadata: { authorName: 'Ann', permission: 'view' } }));
+});
+
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, '', '/');
+});
+
+async function openApp(address: string) {
+  vi.resetModules();
+  mockLazyFiles();
+  localStorage.clear();
+  await (await import('@/core/storage/backends/indexedDB')).clearAllData();
+  window.history.replaceState(null, '', address);
+  const storage = await import('@/core/storage');
+  const { useLibraryStore } = await import('@/core/store/library');
+  const { useLayoutStore } = await import('@/core/store/layout');
+  const { useSharedPreviewStore } = await import('@/core/store/sharedPreview');
+  const { useSharedWithMeStore } = await import('@/core/store/sharedWithMe');
+  const { useToastStore } = await import('@/core/store/toast');
+  const { library, activeLayout } = await storage.initializeLayoutLibrary();
+  useLibraryStore.getState().initLibrary(library);
+  useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');
+  useSharedWithMeStore.getState().init([]);
+  const { default: App } = await import('@/App');
+  render(<App />);
+  return {
+    preview: () => useSharedPreviewStore.getState().sharedPreview?.originalName,
+    edit: () =>
+      act(async () =>
+        useLayoutStore
+          .getState()
+          .importLayout({ ...activeLayout, name: 'Edited' }, library.activeLayoutId, 'local')
+      ),
+    openName: () => useLayoutStore.getState().layout.name,
+    openEditedPreview: () =>
+      act(async () => {
+        const { SHARED_PREVIEW_ID } = await import('@/core/constants');
+        const other = { ...activeLayout, name: 'Other' };
+        useLayoutStore.getState().importLayout(other, SHARED_PREVIEW_ID, 'init');
+        useSharedPreviewStore.getState().setSharedLayoutPreview(other, 'Other');
+        useLayoutStore
+          .getState()
+          .importLayout({ ...other, name: 'Other, edited' }, SHARED_PREVIEW_ID, 'local');
+      }),
+    renamePreview: (name: string) =>
+      act(async () => {
+        const { layout, activeLayoutId, importLayout } = useLayoutStore.getState();
+        importLayout({ ...layout, name }, activeLayoutId ?? undefined, 'local');
+      }),
+    mayLeave: (leave: boolean) =>
+      act(async () => useSharedPreviewStore.getState().leaveQuestion?.(leave)),
+    isAsked: () => useSharedPreviewStore.getState().leaveQuestion !== null,
+    closePreview: () =>
+      act(async () => {
+        useSharedPreviewStore.getState().clearSharedLayoutPreview();
+        useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');
+      }),
+    toasts: () => useToastStore.getState().toasts.map((toast) => toast.message),
+  };
+}
+
+async function leaveBeforeImporterLoads(address: string) {
+  const file = Promise.withResolvers<undefined>();
+  importerFile.arrival = file.promise;
+  const app = await openApp(address);
+  await waitFor(() => expect(importerFile.load).toHaveBeenCalled());
+  await go('/designer');
+  await act(async () => {
+    file.resolve(undefined);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  });
+  expect(app.preview()).toBeUndefined();
+  return app;
+}
+
+it.each(['/designer', '/baseplate', '/community', '/labels'])(
+  'opens a copied link from %s when the person comes to the planner',
+  async (page) => {
+    const app = await openApp(`${page}${SHARE_HASH}`);
+    expect(app.preview()).toBeUndefined();
+    await go('/');
+    await waitFor(() => expect(app.preview()).toBe('Workbench'), { timeout: 5000 });
+    expect(window.location.hash).toBe('');
+    expect(app.toasts()).toEqual([]);
+  },
+  30_000
+);
+
+it('opens a copied link when the person left the planner before the importer loaded', async () => {
+  const app = await leaveBeforeImporterLoads(`/${SHARE_HASH}`);
+  await go('/');
+  await waitFor(() => expect(app.preview()).toBe('Workbench'), { timeout: 5000 });
+}, 30_000);
+
+it('opens a share link once when the person left before the importer loaded', async () => {
+  const app = await leaveBeforeImporterLoads(`/l/${SHARE_ID}/workbench`);
+  await go('/');
+  await waitFor(() => expect(app.preview()).toBe('Workbench'), { timeout: 5000 });
+  expect(window.location.pathname).toBe(`/l/${SHARE_ID}/workbench`);
+
+  await app.closePreview();
+  await go('/designer');
+  await go('/');
+  await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 300))));
+  expect(app.preview()).toBeUndefined();
+  expect(fetchShare).toHaveBeenCalledTimes(1);
+}, 30_000);
+
+it('keeps a share link in the address when the save before it fails, so that a reload tries again', async () => {
+  const app = await leaveBeforeImporterLoads(`/l/${SHARE_ID}/workbench`);
+  const db = await import('@/core/storage/backends/indexedDB');
+  const save = vi.spyOn(db, 'saveLayoutAndIndex').mockRejectedValue(new Error('refused'));
+  await app.edit();
+  await go('/');
+  await waitFor(() => expect(app.toasts().join()).toMatch(/shared layout/i), { timeout: 5000 });
+  save.mockRestore();
+  expect(app.preview()).toBeUndefined();
+  expect(window.location.pathname).toBe(`/l/${SHARE_ID}/workbench`);
+}, 30_000);
+
+it.each([`/l/${SHARE_ID}/workbench`, `/${SHARE_HASH}`])(
+  'asks before a late link takes the place of an edited preview',
+  async (address) => {
+    const app = await leaveBeforeImporterLoads(address);
+    await app.openEditedPreview();
+    await go('/');
+    await waitFor(() => expect(app.isAsked()).toBe(true), { timeout: 5000 });
+    await app.mayLeave(false);
+    expect(app.openName()).toBe('Other, edited');
+    expect(window.location.pathname).not.toContain(SHARE_ID);
+
+    await go('/designer');
+    await go('/');
+    expect(app.isAsked()).toBe(false);
+  },
+  30_000
+);
+
+it('opens a late link when the person gives up the edits of the open preview', async () => {
+  const app = await leaveBeforeImporterLoads(`/l/${SHARE_ID}/workbench`);
+  await app.openEditedPreview();
+  await go('/');
+  await waitFor(() => expect(app.isAsked()).toBe(true), { timeout: 5000 });
+  await app.mayLeave(true);
+  await waitFor(() => expect(app.openName()).toBe('Workbench'), { timeout: 5000 });
+  expect(window.location.pathname).toBe(`/l/${SHARE_ID}/workbench`);
+}, 30_000);
+
+it('asks again about an edit that comes in while the designs of a late share are stored', async () => {
+  const linkedDesigns = [{ id: 'owner-design', name: 'Tray', params: {} }];
+  const share = { layout: shared, linkedDesigns, metadata: { permission: 'view' } };
+  fetchShare.mockResolvedValue(ok(share));
+  const app = await leaveBeforeImporterLoads(`/l/${SHARE_ID}/workbench`);
+  const port = await import('@/core/storage/designStorePort');
+  vi.spyOn(port, 'canStoreDesigns').mockResolvedValue(ok(undefined));
+  const service = await import('@/core/storage/ShareService');
+  type Restored = Awaited<ReturnType<typeof service.restoreSharedDesigns>>;
+  const stored = Promise.withResolvers<Restored>();
+  const restore = vi.spyOn(service, 'restoreSharedDesigns').mockReturnValue(stored.promise);
+  await app.openEditedPreview();
+  await go('/');
+  await waitFor(() => expect(app.isAsked()).toBe(true), { timeout: 5000 });
+  await app.mayLeave(true);
+  await waitFor(() => expect(restore).toHaveBeenCalled(), { timeout: 5000 });
+  await app.renamePreview('Other, edited again');
+  await act(async () => stored.resolve({ layout: shared, designIds: {} }));
+  await waitFor(() => expect(app.isAsked()).toBe(true), { timeout: 5000 });
+  expect(app.openName()).toBe('Other, edited again');
+  await app.mayLeave(true);
+  await waitFor(() => expect(app.openName()).toBe('Workbench'), { timeout: 5000 });
+}, 30_000);
+
+it('names the share after a layout switch that was ahead of it in the queue', async () => {
+  const app = await leaveBeforeImporterLoads(`/l/${SHARE_ID}/workbench`);
+  const { queueLibraryWrite } = await import('@/core/store/libraryWrites');
+  const { setLayoutURL } = await import('@/shared/utils/url');
+  const load = Promise.withResolvers<undefined>();
+  void queueLibraryWrite(async () => {
+    await load.promise;
+    setLayoutURL('Zz1234567890', 'Mine');
+  });
+  await go('/');
+  await waitFor(() => expect(window.location.pathname).toContain(SHARE_ID), { timeout: 5000 });
+  load.resolve(undefined);
+  await waitFor(() => expect(app.preview()).toBe('Workbench'), { timeout: 5000 });
+  expect(window.location.pathname).toBe(`/l/${SHARE_ID}/workbench`);
+}, 30_000);
+
+it('says that a link needs a newer app when a reload would lose the link', async () => {
+  const app = await openApp('/designer#plan=v99.abc');
+  await go('/');
+  await waitFor(() => expect(app.toasts().join()).toMatch(/newer version/), { timeout: 5000 });
+  expect(recoverStaleBundle).not.toHaveBeenCalled();
+}, 30_000);
+
+it('keeps the address of another page when a link does not open there', async () => {
+  const link = Promise.withResolvers<object>();
+  const importPlanLink = vi.fn(() => link.promise);
+  vi.doMock('@/core/storage/planLinkImport', () => ({ importPlanLink }));
+  const app = await openApp('/#plan=v4.bad');
+  await waitFor(() => expect(importPlanLink).toHaveBeenCalled(), { timeout: 5000 });
+  await go('/designer');
+  await act(async () => link.resolve({ layout: null, errors: ['bad'], problem: 'malformed' }));
+  vi.doUnmock('@/core/storage/planLinkImport');
+  expect(app.toasts().join()).toMatch(/damaged/);
+  expect(window.location.pathname).toBe('/designer');
+}, 30_000);

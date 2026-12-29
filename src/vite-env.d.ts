@@ -16,6 +16,8 @@ declare module 'virtual:pwa-register/react' {
     // Whatever the registration promise rejected with, which is not always an
     // Error and is sometimes nothing at all.
     onRegisterError?: (error: unknown) => void;
+    /** Replaces the plugin's own `location.reload()` after an update. */
+    onNeedReload?: () => void;
   }
 
   export function useRegisterSW(options?: RegisterSWOptions): {

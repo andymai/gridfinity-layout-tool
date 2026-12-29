@@ -76,18 +76,7 @@ export async function createSnapshot(
     compressedLayout,
   };
 
-  // Enforce rolling window: evict oldest unlabeled if at capacity
-  const existing = await getSnapshotsByLayoutId(layoutId);
-  const unlabeled = existing.filter((s) => !s.label).sort((a, b) => a.timestamp - b.timestamp);
-
-  if (unlabeled.length >= MAX_UNLABELED_SNAPSHOTS) {
-    const toEvict = unlabeled.slice(0, unlabeled.length - MAX_UNLABELED_SNAPSHOTS + 1);
-    for (const s of toEvict) {
-      await deleteSnapshotFromDB(s.id);
-    }
-  }
-
-  await saveSnapshotToDB(compressed);
+  await saveSnapshotToDB(compressed, MAX_UNLABELED_SNAPSHOTS);
 
   return toSnapshot(compressed);
 }

@@ -8,6 +8,7 @@ import {
   loadLayoutAsync,
   loadLibraryAsync,
   loadSnapshots,
+  renameLayoutEntry,
   restoreSnapshot,
   saveLayoutWithMetadata,
   saveLibraryOverStored,
@@ -23,6 +24,7 @@ import type { CloudShareInfo, Layout, LayoutId, LayoutLibrary } from '@/core/typ
 import { layoutCommands } from '@/test/layoutCommands';
 import { expectErr, expectOk, resetAllStores } from '@/test/testUtils';
 import { useLayoutFolders } from '@/shared/hooks/useLayoutFolders';
+import { queueCatchUp } from '@/shared/hooks/openLayoutCatchUp';
 import { useAutoSave } from '@/shared/hooks/useAutoSave';
 import { saveEdits } from '@/shared/pwa/saveBeforeReload';
 
@@ -103,6 +105,17 @@ describe('useLayoutFolders, when another tab stored something that this tab has 
 
     expect(names(await loadLibraryAsync())).toContain('New');
     expect(names(useLibraryStore.getState().library)).toContain('New');
+  });
+
+  it('keeps the name that another tab gave the open layout', async () => {
+    expectOk(await renameLayoutEntry(open, 'Renamed', read));
+    await queueCatchUp();
+    expect(useLibraryStore.getState().getEntry(open)?.name).toBe('Renamed');
+
+    layoutCommands.addCategory({ name: 'Screws', color: '#123456' });
+    expectOk(await saveOpenLayout());
+
+    expect(names(await loadLibraryAsync())).toContain('Renamed');
   });
 
   it('does not bring back a layout that another tab deleted', async () => {

@@ -4681,8 +4681,9 @@ const en: Record<string, string> = {
   'binDesigner.chooser.binHint': 'Dividers, labels, or tool-shaped pockets',
   'binDesigner.chooser.baseplate': 'A baseplate',
   'binDesigner.chooser.explore': 'Nothing yet, I want to explore',
-  'binDesigner.plannerBridge.message': 'Bin exported! Organizing a whole drawer?',
-  'binDesigner.plannerBridge.action': 'Open the layout editor',
+  'binDesigner.exportBridge.message':
+    'Planning a whole drawer? Put this bin in your layout and choose its place.',
+  'binDesigner.exportBridge.action': 'Place this bin in a layout',
   'binDesigner.cutoutDesktopOnly':
     'The cutout editor is available on desktop. Please switch to a wider screen to use this feature.',
   'binDesigner.walls.pattern.label': 'Wall pattern',

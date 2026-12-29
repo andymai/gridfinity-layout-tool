@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { skewProtectionFetchOptions } from './skew-protection';
+import { LAZY_FILE_URL, skewProtectionFetchOptions } from './skew-protection';
+
+it.each([
+  ['https://host.test/assets/year-abc.js', true],
+  ['https://host.test/assets/year-abc.css', true],
+  ['https://host.test/assets/clip-abc.mp4', false],
+  ['https://host.test/docs/assets/page-abc.js', false],
+])('LAZY_FILE_URL on %s is %s', (url: string, isLazyFile: boolean) => {
+  expect(LAZY_FILE_URL.test(url)).toBe(isLazyFile);
+});
 
 describe('skewProtectionFetchOptions', () => {
   it('names the deployment when protection is on and the ID is set', () => {

@@ -39,8 +39,8 @@ interface VersionPayload {
  *      Because `version.json` is globIgnored from the SW precache, this hits
  *      network/CDN and reflects the just-deployed asset graph.
  *   2. Send SKIP_WAITING to the waiting worker, then wait for `statechange` →
- *      `activated`. Do NOT use `controllerchange`: with `clientsClaim:false`
- *      the parent tab is never claimed and that event would never fire.
+ *      `activated`. Do NOT use `controllerchange`: it says nothing about this
+ *      worker, because the first install of any worker fires it too.
  *   3. Open a hidden iframe at `/?smoke=1`. With the new SW now active, the
  *      iframe's initial navigation is served by the new SW = new bundle.
  *   4. Listen for a postMessage from the iframe (with strict origin + source

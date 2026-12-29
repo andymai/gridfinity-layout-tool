@@ -4,10 +4,10 @@ name: Release
 # the Vercel edge-request bill, and keeps a release a readable unit for the
 # CHANGELOG and for What's New.
 #
-# A deploy does not interrupt anyone using the app: the service worker
-# registers with skipWaiting and clientsClaim both false, so a live tab keeps
-# its bundle until `usePWAUpdate` offers the update on its own hourly check, and
-# Vercel Skew Protection pins a client mid-session to the deployment it loaded.
+# A deploy does not interrupt anyone using the app: the service worker has
+# skipWaiting false, so a live tab keeps its bundle until `usePWAUpdate` offers
+# the update on its own hourly check. clientsClaim is true, so a first visit gets
+# the worker too, and Vercel Skew Protection gives it the files of its deployment.
 # Releases still go out in activity troughs, which scripts/release-window.sh
 # defines.
 #

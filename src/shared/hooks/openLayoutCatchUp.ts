@@ -22,6 +22,7 @@ import { setStoredLibrary } from '@/core/store/library';
 import { asImported } from '@/core/store/layout/coreActions';
 import { pruneSelection } from '@/core/store/selectionPrune';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import type { HistoryEntry } from '@/core/cqrs/undo/historyStore';
 import { layoutRevision } from '@/core/cqrs/changeSet/revision';
 import {
   createSnapshot,
@@ -31,7 +32,7 @@ import {
   loadSnapshots,
   withHeldShares,
 } from '@/core/storage';
-import { isRealLayoutId } from '@/core/constants';
+import { CONSTRAINTS, isRealLayoutId } from '@/core/constants';
 import { err, isOk, OK, storageNotFound, storageUnavailable } from '@/core/result';
 import type { Result, StorageError, Unit } from '@/core/result';
 import type { Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
@@ -61,6 +62,30 @@ function sameLayout(a: Layout, b: Layout): boolean {
   const left = asImported(a);
   const right = asImported(b);
   return left.name === right.name && layoutRevision(left) === layoutRevision(right);
+}
+
+const withName = (layout: Layout, name: string): Layout =>
+  layout.name === name ? layout : { ...layout, name };
+
+function withListedName(document: Layout, { name }: LayoutEntry): Layout {
+  const isListed = document.name.slice(0, CONSTRAINTS.NAME_MAX_LENGTH) === name;
+  return isListed || !name ? document : withName(document, name);
+}
+
+function renameOpenCopies(from: string, to: string, isUnedited: boolean): void {
+  const rename = (layout: Layout): Layout => (layout.name === from ? withName(layout, to) : layout);
+  const renameStep = (step: HistoryEntry): HistoryEntry => ({
+    ...step,
+    layout: rename(step.layout),
+  });
+  useLayoutStore.setState(({ layout, lastEditSource }) => ({
+    layout: rename(layout),
+    lastEditSource: isUnedited ? 'remote' : lastEditSource,
+  }));
+  useHistoryStore.setState(({ past, future }) => ({
+    past: past.map(renameStep),
+    future: future.map(renameStep),
+  }));
 }
 
 /**
@@ -156,16 +181,20 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
   // A write of this tab that ended in an error can still have reached storage.
   // Once the stored copy counts as the open one, no later save would send it.
   const mine = isStoredCopy(readOpenLayout()) ? undefined : id;
-  const saved = await loadLayoutAsync(id);
+  const document = await loadLayoutAsync(id);
   const { activeLayoutId: openId, layout: open } = useLayoutStore.getState();
   if (openId !== id) {
     takeLibrary(stored, { mine });
     return 'current';
   }
 
-  const base = storedCopyOf(id);
+  const base = storedCopyOf(id) ?? (document && sameLayout(open, document) ? open : undefined);
+  // This tab named the entry itself, and an undo can have taken that name back since.
+  const isOwnName = own.name === theirs.name && base !== undefined && base.name !== theirs.name;
+  const saved = document && (isOwnName ? document : withListedName(document, theirs));
+  const isListRename = saved !== document;
   if (saved && sameLayout(open, saved)) {
-    noteStoredCopy(id, open);
+    if (!isListRename) noteStoredCopy(id, open);
     takeLibrary(stored, { mine });
     if (conflict.layoutId === id) conflict.clear();
     return 'adopted';
@@ -176,7 +205,21 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
     if (conflict.layoutId === id) conflict.clear();
     return 'adopted';
   }
-  if (open === base) {
+  const renamedBase = base && withName(base, saved.name);
+  const isNamedHere = open.name !== base?.name;
+  // Without the list, it can be a return to the name that the document still has.
+  const takesName = isListRename
+    ? !isNamedHere || conflict.layoutId !== id
+    : !isNamedHere && open !== base;
+  if (takesName && base && renamedBase && sameLayout(renamedBase, saved)) {
+    const isUnedited = open === base;
+    renameOpenCopies(base.name, saved.name, isUnedited);
+    noteStoredCopy(id, isUnedited ? useLayoutStore.getState().layout : renamedBase);
+    takeLibrary(stored, { mine: isUnedited ? mine : undefined });
+    if (conflict.layoutId === id) conflict.clear();
+    return 'adopted';
+  }
+  if (open === base || (renamedBase && sameLayout(open, renamedBase))) {
     reloadOpenLayout(id, saved);
     takeLibrary(stored, { mine });
     return 'reloaded';
@@ -268,10 +311,11 @@ export function resolveLayoutConflict(
       return OK;
     }
 
-    const [stored, saved] = await Promise.all([loadLibraryAsync(), loadLayoutAsync(id)]);
+    const [stored, document] = await Promise.all([loadLibraryAsync(), loadLayoutAsync(id)]);
     if (!stored) return err(storageNotFound(getLayoutStorageKey(id)));
     const theirs = entryOf(stored, id);
-    if (!theirs || !saved) {
+    const saved = theirs && document && withListedName(document, theirs);
+    if (!saved) {
       // Another tab deleted the layout: only this tab's copy is left to keep.
       const own = entryOf(useLibraryStore.getState().library, id);
       takeLibrary(stored, { keep: own });

@@ -121,6 +121,19 @@ describe('recoverStaleBundle', () => {
     );
   });
 
+  it('says if the page had a service worker, which a first visit gets late', async () => {
+    await recoverStaleBundle('chunk_load_failure');
+    expect(capture.mock.lastCall?.[1]).toMatchObject({ controlled: false });
+
+    simulateReload();
+    vi.stubGlobal('navigator', {
+      onLine: true,
+      serviceWorker: { controller: {}, getRegistrations: vi.fn().mockResolvedValue([]) },
+    });
+    await recoverStaleBundle('chunk_load_failure', { force: true });
+    expect(capture.mock.lastCall?.[1]).toMatchObject({ controlled: true });
+  });
+
   it('stores waiting edits before it drops the files and reloads', async () => {
     const order: string[] = [];
     cacheDelete.mockImplementationOnce(() => {
