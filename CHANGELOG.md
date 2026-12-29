@@ -1,5 +1,62 @@
 # Changelog
 
+## [4.609.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.608.0...gridfinity-layout-tool-v4.609.0) (2026-12-29)
+
+
+### Features
+
+* **bin-designer:** offer to place the bin in a layout after a download ([#7010](https://github.com/andymai/gridfinity-layout-tool/issues/7010)) ([0054798](https://github.com/andymai/gridfinity-layout-tool/commit/00547982ba692f72ade16004592243519cff5d92))
+* **bin-designer:** send a design from a phone to a computer ([#7055](https://github.com/andymai/gridfinity-layout-tool/issues/7055)) ([fe6e6be](https://github.com/andymai/gridfinity-layout-tool/commit/fe6e6be4ecb498eac7025f07f75919c82d32c231))
+* **bin-inspector:** show the size hint only for a known label and a size that fits ([#7019](https://github.com/andymai/gridfinity-layout-tool/issues/7019)) ([457cb52](https://github.com/andymai/gridfinity-layout-tool/commit/457cb52498a7ab7a176008e1583a7f5d8fe91ad9))
+* **print-export:** warn about broken layout bins and label plates ([#6977](https://github.com/andymai/gridfinity-layout-tool/issues/6977)) ([34d6eb1](https://github.com/andymai/gridfinity-layout-tool/commit/34d6eb1866e75dbfcd095bc1772a6cde0835441b))
+* **sync:** let the server compare the time of a delete with the last edit ([#7053](https://github.com/andymai/gridfinity-layout-tool/issues/7053)) ([17ad8c5](https://github.com/andymai/gridfinity-layout-tool/commit/17ad8c5dd726c2242f95378f675e8988d0ee143c))
+
+
+### Bug Fixes
+
+* **agent:** name the missing settings when a request has only a part of a wall taper ([#7017](https://github.com/andymai/gridfinity-layout-tool/issues/7017)) ([47e1318](https://github.com/andymai/gridfinity-layout-tool/commit/47e131800b963426ea7c18cc2ac330d616d30313))
+* **analytics:** send events again when analytics is turned on after a reload ([#7024](https://github.com/andymai/gridfinity-layout-tool/issues/7024)) ([3ee5901](https://github.com/andymai/gridfinity-layout-tool/commit/3ee59011389e6bcfdadf00d35b4a7174d2c16659))
+* **analytics:** send size edits before a hidden page ends, and keep newer person values ([#6986](https://github.com/andymai/gridfinity-layout-tool/issues/6986)) ([6df0aa1](https://github.com/andymai/gridfinity-layout-tool/commit/6df0aa11eeb83a84ce22a89c9ef19bdbc2932507))
+* **ask-ai:** show the correct text when the Claude API refuses a call ([#6958](https://github.com/andymai/gridfinity-layout-tool/issues/6958)) ([c45bb87](https://github.com/andymai/gridfinity-layout-tool/commit/c45bb873487bbcc58b2cea3d82d4e09ab147c65e))
+* **bin-designer:** keep the pull tabs when a wall has text ([#7049](https://github.com/andymai/gridfinity-layout-tool/issues/7049)) ([dc2c918](https://github.com/andymai/gridfinity-layout-tool/commit/dc2c9181e66676abce19256a92f669673b95b4ee))
+* **bin-designer:** open a stored design that an earlier import left with a wrong value ([#7031](https://github.com/andymai/gridfinity-layout-tool/issues/7031)) ([94d0cd4](https://github.com/andymai/gridfinity-layout-tool/commit/94d0cd4665ea4b6cd4ef30e148d34b3388fd1cd1))
+* **cloud-share:** do not open a share link again after the person saved or discarded it ([#7038](https://github.com/andymai/gridfinity-layout-tool/issues/7038)) ([5a6654a](https://github.com/andymai/gridfinity-layout-tool/commit/5a6654a3bb4bf2c4296889ce878b964eb2a31903))
+* **cloud-share:** open a copied link that a person opens on another page ([#6997](https://github.com/andymai/gridfinity-layout-tool/issues/6997)) ([c529217](https://github.com/andymai/gridfinity-layout-tool/commit/c5292173ca31ab680a6059ceeee65acde9d00673))
+* **designer:** open a design link at the first click after a new release ([#7048](https://github.com/andymai/gridfinity-layout-tool/issues/7048)) ([b284698](https://github.com/andymai/gridfinity-layout-tool/commit/b28469849ad1603d3f74477ad307477094fddfcb))
+* **engagement:** remove the feedback message after a download ([#7018](https://github.com/andymai/gridfinity-layout-tool/issues/7018)) ([b816660](https://github.com/andymai/gridfinity-layout-tool/commit/b8166607cacbb74f4085185ac793d811098e0d05))
+* **generation:** start the 3D engine in Safari from an older copy ([#7003](https://github.com/andymai/gridfinity-layout-tool/issues/7003)) ([5c34fc0](https://github.com/andymai/gridfinity-layout-tool/commit/5c34fc0b3c3bdbf9f50de9bc9e0b0394be24751c))
+* **import:** name the designs that an import leaves out ([#6972](https://github.com/andymai/gridfinity-layout-tool/issues/6972)) ([e3a35c2](https://github.com/andymai/gridfinity-layout-tool/commit/e3a35c25f92ff7e00f14441755a931cd4b66049a))
+* **layout-library:** add a browser history entry when the person switches layouts ([#7014](https://github.com/andymai/gridfinity-layout-tool/issues/7014)) ([689eaa3](https://github.com/andymai/gridfinity-layout-tool/commit/689eaa35e1c55f1ddc50ae5118b14a02e5e3f06e))
+* **library:** keep a deleted layout out of the list when another tab with an older list saves ([#6985](https://github.com/andymai/gridfinity-layout-tool/issues/6985)) ([81bf5eb](https://github.com/andymai/gridfinity-layout-tool/commit/81bf5ebb317734e95d3241c04ce9cadbe5d3419e))
+* **library:** keep an edit of the open layout after another tab deletes the layout ([#7030](https://github.com/andymai/gridfinity-layout-tool/issues/7030)) ([34ea3f4](https://github.com/andymai/gridfinity-layout-tool/commit/34ea3f49cfff41194951a2622992be39070ace79))
+* **library:** keep the new name of the open layout when another tab saves it first ([#6994](https://github.com/andymai/gridfinity-layout-tool/issues/6994)) ([f548105](https://github.com/andymai/gridfinity-layout-tool/commit/f5481053a7147ae939856fb1267e1144b6971141))
+* **library:** keep the oldest version when storage refuses a new one ([#7015](https://github.com/andymai/gridfinity-layout-tool/issues/7015)) ([5fd6a92](https://github.com/andymai/gridfinity-layout-tool/commit/5fd6a92671d1e1469de74d2b1278e42e90637775))
+* **library:** list the stored layouts again when the browser loses the list of layouts ([#7029](https://github.com/andymai/gridfinity-layout-tool/issues/7029)) ([3143b5e](https://github.com/andymai/gridfinity-layout-tool/commit/3143b5e4e0d17711d9bbdc3e04b17b47cf6b506a))
+* **library:** make Back leave a plan that is open as a preview ([#7036](https://github.com/andymai/gridfinity-layout-tool/issues/7036)) ([d1f2ac1](https://github.com/andymai/gridfinity-layout-tool/commit/d1f2ac1cdee163cf641a85f186d1cc6faad1a9a8))
+* **pwa:** do not let a browser keep a 404 for a hashed file ([#7007](https://github.com/andymai/gridfinity-layout-tool/issues/7007)) ([7b06ea1](https://github.com/andymai/gridfinity-layout-tool/commit/7b06ea15075fbd2421e2ab941d4b5814bdd0416f))
+* **pwa:** keep a first visit working after a release ([#6996](https://github.com/andymai/gridfinity-layout-tool/issues/6996)) ([ce84b01](https://github.com/andymai/gridfinity-layout-tool/commit/ce84b01c945a101e735f1d38c740e6176063d20c))
+* **pwa:** keep the app when a part does not load because the server does not answer ([#7054](https://github.com/andymai/gridfinity-layout-tool/issues/7054)) ([a873021](https://github.com/andymai/gridfinity-layout-tool/commit/a873021ec31632fd940c6ff0929cb5d48d24e28e))
+* **pwa:** open the newest version when the stored copy is older than 7 days ([#7039](https://github.com/andymai/gridfinity-layout-tool/issues/7039)) ([69f2fb0](https://github.com/andymai/gridfinity-layout-tool/commit/69f2fb0f470c21a7e5bf3d3826168c7d91b1972a))
+* **pwa:** wait for a pause when another tab applies the update ([#7060](https://github.com/andymai/gridfinity-layout-tool/issues/7060)) ([2701033](https://github.com/andymai/gridfinity-layout-tool/commit/2701033562f143304378cb435351adc48854fd07))
+* **sync:** a link that opens before the first sync writes over the changed design in the account ([#7047](https://github.com/andymai/gridfinity-layout-tool/issues/7047)) ([537fd99](https://github.com/andymai/gridfinity-layout-tool/commit/537fd992d7e7d9757a7d49d8f4ac321827231bdb))
+* **sync:** keep a change to a folder or a cutout that the person makes while the sign-in merge downloads an older copy ([#7028](https://github.com/andymai/gridfinity-layout-tool/issues/7028)) ([8eb88bb](https://github.com/andymai/gridfinity-layout-tool/commit/8eb88bbecfa33b9e5b4edb5d15fe0cd40dd0c138))
+* **sync:** keep a delete that a person makes while signed out ([#7046](https://github.com/andymai/gridfinity-layout-tool/issues/7046)) ([63c4e97](https://github.com/andymai/gridfinity-layout-tool/commit/63c4e97ecc3ae6795d83eeb273b00c7a7e861c1d))
+* **sync:** keep an edit that is not saved when a pull replaces the open layout ([#6979](https://github.com/andymai/gridfinity-layout-tool/issues/6979)) ([8b908e6](https://github.com/andymai/gridfinity-layout-tool/commit/8b908e6dd7b9514e2a7fac13e1d036ee4c8b5a85))
+* **sync:** let a delete win when an edit has the same time ([#7052](https://github.com/andymai/gridfinity-layout-tool/issues/7052)) ([db21385](https://github.com/andymai/gridfinity-layout-tool/commit/db213856cab5ac142338e5f13c4ceec8babe30fe))
+* **sync:** refuse a mesh upload from a page of another account ([#7056](https://github.com/andymai/gridfinity-layout-tool/issues/7056)) ([c908d2f](https://github.com/andymai/gridfinity-layout-tool/commit/c908d2f173a6eca5ab07eff95ccea9cbb7bc0edc))
+* **sync:** send a delete that a person makes before the app knows who is signed in ([#6980](https://github.com/andymai/gridfinity-layout-tool/issues/6980)) ([fd38879](https://github.com/andymai/gridfinity-layout-tool/commit/fd38879d750eac62d0e4b9975ac22a717c79644d))
+* **sync:** send the time of a delete, so that a later edit stays ([#7061](https://github.com/andymai/gridfinity-layout-tool/issues/7061)) ([8779d5a](https://github.com/andymai/gridfinity-layout-tool/commit/8779d5a8ef2c13c91cef4e1d0cb165366fb4eb69))
+* **sync:** stop a pull that brings the data of another account ([#7058](https://github.com/andymai/gridfinity-layout-tool/issues/7058)) ([c5ec98b](https://github.com/andymai/gridfinity-layout-tool/commit/c5ec98b1c5f378b2b7c18e7918d358685ec00635))
+
+
+### Performance
+
+* **ask-ai:** open only the needed sections of a docs page in the app ([#6981](https://github.com/andymai/gridfinity-layout-tool/issues/6981)) ([b78fb3f](https://github.com/andymai/gridfinity-layout-tool/commit/b78fb3f6dbc9e29251634809ba26d24c03cd2a26))
+* **build:** keep only license comments in the workers and inline constants ([#7008](https://github.com/andymai/gridfinity-layout-tool/issues/7008)) ([efa21ce](https://github.com/andymai/gridfinity-layout-tool/commit/efa21cec8e1cac8971418c7a56e925dfb302a878))
+* **build:** set the build target to the browsers that can show the app ([#7032](https://github.com/andymai/gridfinity-layout-tool/issues/7032)) ([9431d9a](https://github.com/andymai/gridfinity-layout-tool/commit/9431d9ad5e1dec3da2e02652fe24a0c4043e584d))
+* **generation:** build the exact model of a floor pattern in seconds ([#6991](https://github.com/andymai/gridfinity-layout-tool/issues/6991)) ([afdb74b](https://github.com/andymai/gridfinity-layout-tool/commit/afdb74b214c42a2da36f7479ed4b34655b78a977))
+* **generation:** carve each kind of patterned socket cell once ([#6990](https://github.com/andymai/gridfinity-layout-tool/issues/6990)) ([7aef230](https://github.com/andymai/gridfinity-layout-tool/commit/7aef2300ce1fbfc5913f58c909ae697507b2deaa))
+
 ## [4.608.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.607.0...gridfinity-layout-tool-v4.608.0) (2026-12-28)
 
 
