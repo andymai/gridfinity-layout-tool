@@ -17,7 +17,8 @@ import {
   freeWorkerSlots,
   heldTargets,
   isHeld,
-  isLostRun,
+  lostRunDeadlines,
+  settleLostRuns,
   isTrustedAuthor,
   isWaitOver,
   normalizeLogin,
@@ -320,16 +321,27 @@ describe('worker slots', () => {
     );
   });
 
-  it('finds a run that GitHub lost: queued for 15 minutes with no number in its name', () => {
+  it('frees the queue from a run that GitHub lost, and still counts it toward the daily cap', () => {
     const lost = run({
       displayTitle: 'Factory worker',
       status: 'queued',
       createdAt: minutesAgo(15),
     });
-    expect(isLostRun(lost, NOW, config)).toBe(true);
-    expect(isLostRun({ ...lost, createdAt: minutesAgo(14) }, NOW, config)).toBe(false);
-    expect(isLostRun({ ...lost, status: 'in_progress' }, NOW, config)).toBe(false);
-    expect(isLostRun({ ...lost, displayTitle: 'Factory worker #12' }, NOW, config)).toBe(false);
+    const settled = settleLostRuns([lost], NOW, config);
+    expect(heldTargets(settled)).toEqual(new Set());
+    expect(freeWorkerSlots(settled, NOW, config)).toBe(1);
+    expect(freeWorkerSlots(settled, NOW, { ...config, dailyCap: 1 })).toBe(0);
+    expect(lostRunDeadlines(settled, config)).toEqual([]);
+
+    const young = { ...lost, createdAt: minutesAgo(14) };
+    expect(lostRunDeadlines([young], config)).toEqual([NOW.getTime() + 60_000]);
+    for (const live of [
+      young,
+      { ...lost, status: 'in_progress' },
+      { ...lost, displayTitle: 'Factory worker #12' },
+    ]) {
+      expect(settleLostRuns([live], NOW, config)).toEqual([live]);
+    }
   });
 
   it('frees a slot for each worker that is not live, up to the daily cap', () => {

@@ -37,7 +37,8 @@ import {
   isHeld,
   isLive,
   isLiveTask,
-  isLostRun,
+  lostRunDeadlines,
+  settleLostRuns,
   isTrustedAuthor,
   isWaitOver,
   normalizeLogin,
@@ -150,8 +151,10 @@ function runsOf(workflow: string, dailyCap: number): WorkerRun[] {
 }
 
 const workerRuns = (config: FactoryConfig): WorkerRun[] =>
-  runsOf(WORKER_WORKFLOW, Math.max(config.dailyCap, config.maxWorkers)).filter(
-    (run) => !isLostRun(run, new Date(), config)
+  settleLostRuns(
+    runsOf(WORKER_WORKFLOW, Math.max(config.dailyCap, config.maxWorkers)),
+    new Date(),
+    config
   );
 
 const runsSince = (runs: readonly WorkerRun[], start: Date): number =>
@@ -484,6 +487,7 @@ function dispatchWake(config: FactoryConfig): number | null {
     })
   );
   const today = startOfUtcDay(now);
+  const runs = workerRuns(config);
   return dispatchWakeAt(
     {
       now,
@@ -492,7 +496,8 @@ function dispatchWake(config: FactoryConfig): number | null {
       waitingSince: issues
         .filter((issue) => issue.labels.includes(LABEL.waiting))
         .map((issue) => labeledTimes(issue.number, LABEL.waiting).at(-1) ?? issue.createdAt),
-      workerCapReached: runsSince(workerRuns(config), today) >= config.dailyCap,
+      lostRunsAt: lostRunDeadlines(runs, config),
+      workerCapReached: runsSince(runs, today) >= config.dailyCap,
       intakeCapReached:
         runsSince(runsOf(INTAKE_WORKFLOW, config.intakeDailyCap), today) >= config.intakeDailyCap,
     },

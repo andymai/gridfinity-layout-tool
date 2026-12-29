@@ -327,14 +327,34 @@ export const REVIEW_RUN = /^Factory worker #(\d+), review at ([0-9a-f]{40})$/;
 export const isLiveTask = (run: WorkerRun): boolean =>
   isLive(run) && !REVIEW_RUN.test(run.displayTitle);
 
+const isQueuedWithNoTask = (run: WorkerRun): boolean =>
+  run.status === 'queued' && !run.displayTitle.includes('#');
+
+const lostAt = (run: WorkerRun, config: FactoryConfig): number =>
+  Date.parse(run.createdAt) + config.staleMinutes * 60_000;
+
 /**
  * GitHub can lose a run while it creates it. The run then stays `queued` with no
- * jobs, has the workflow's name and not its own, and refuses each cancel.
+ * jobs, has the workflow's name and not its own, and refuses each cancel. It
+ * counts as completed here, so it holds nothing but still counts toward the daily cap.
+ *
+ * A run from an older factory-worker.yml has no number either. When that run waits
+ * for a machine for longer than `staleMinutes`, its task can get a second run.
  */
-export const isLostRun = (run: WorkerRun, now: Date, config: FactoryConfig): boolean =>
-  run.status === 'queued' &&
-  !run.displayTitle.includes('#') &&
-  now.getTime() - Date.parse(run.createdAt) >= config.staleMinutes * 60_000;
+export const settleLostRuns = (
+  runs: readonly WorkerRun[],
+  now: Date,
+  config: FactoryConfig
+): WorkerRun[] =>
+  runs.map((run) =>
+    isQueuedWithNoTask(run) && lostAt(run, config) <= now.getTime()
+      ? { ...run, status: 'completed' }
+      : run
+  );
+
+/** When each queued run with no number stops holding every task. */
+export const lostRunDeadlines = (runs: readonly WorkerRun[], config: FactoryConfig): number[] =>
+  runs.filter(isQueuedWithNoTask).map((run) => lostAt(run, config));
 
 /**
  * The issues and PRs that live worker runs hold, read from the run names. A
