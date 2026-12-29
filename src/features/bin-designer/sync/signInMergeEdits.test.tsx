@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearAllData } from '@/core/storage/backends/indexedDB';
 import type { SyncKind } from '@/core/sync/adapters/types';
 import { runClaim } from '@/core/sync/claim';
 import type { ClaimResult } from '@/core/sync/claim';
@@ -142,6 +143,7 @@ beforeEach(async () => {
   localStorage.clear();
   clearLastSignedInUserId();
   await clearAll();
+  await clearAllData();
   await clearLibrary();
   account = new Map();
   isAsked = false;
@@ -191,5 +193,6 @@ describe.each(CASES)('a rename in $kind while the sign-in merge downloads', (ite
     await flushNow();
     expect(await nameHere(kind, id)).toBe('Other device');
     expect(JSON.stringify(account.get(`${kind}/${id}`))).toContain('"name":"Other device"');
+    expect([...account.keys()]).toEqual([`${kind}/${id}`]);
   });
 });
