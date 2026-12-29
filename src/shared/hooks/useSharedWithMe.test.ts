@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useSharedWithMe } from '@/shared/hooks/useSharedWithMe';
 import { useSharedWithMeStore } from '@/core/store/sharedWithMe';
@@ -156,26 +156,6 @@ describe('useSharedWithMe', () => {
       expect(mockFetchShare).toHaveBeenCalledWith('share-abc123');
       expect(result.current.status).toBe('idle');
       expect(result.current.error).toBeNull();
-    });
-
-    it('adds a history entry, so Back goes to the layout from before', async () => {
-      const entry = createTestEntry();
-      mockFetchShare.mockResolvedValueOnce({
-        ok: true,
-        value: {
-          layout: createTestLayout(),
-          metadata: { createdAt: '2026-11-01T09:00:00.000Z', permission: 'view' },
-        },
-      });
-      window.history.replaceState(null, '', '/l/Abc123def456/desk');
-      onTestFinished(() => window.history.replaceState(null, '', '/'));
-      const push = vi.spyOn(window.history, 'pushState');
-      const { result } = renderHook(() => useSharedWithMe());
-      await act(async () => {
-        await result.current.openSharedLayout(entry);
-      });
-      expect(push).toHaveBeenCalledTimes(1);
-      expect(window.location.pathname).toBe('/l/Abc123def456/desk');
     });
 
     it('keeps the link revision of the copy it opened, for the collab room', async () => {

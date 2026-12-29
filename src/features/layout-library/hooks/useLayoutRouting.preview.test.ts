@@ -59,12 +59,7 @@ describe('Back while a preview is open', () => {
   beforeEach(async () => {
     resetAllStores();
     await indexedDb.clearAllData();
-    let library: LayoutLibrary = {
-      version: '1.0',
-      activeLayoutId: toLayoutId(''),
-      settings: {},
-      entries: [],
-    };
+    let library: LayoutLibrary = { ...useLibraryStore.getState().library, entries: [] };
     const ids: LayoutId[] = [];
     for (const name of ['Alpha', 'Beta']) {
       const made = expectOk(await createLayoutEntry(named(name), library, { activate: true }));
