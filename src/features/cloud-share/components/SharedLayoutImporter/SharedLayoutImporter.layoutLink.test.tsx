@@ -42,7 +42,7 @@ describe('SharedLayoutImporter with a layout link', () => {
     await waitFor(() =>
       expect(useSharedPreviewStore.getState().sharedPreview?.layout.name).toBe('Bit drawer')
     );
-    expect(importLayoutLink).toHaveBeenCalledWith('v1.abc');
+    expect(importLayoutLink).toHaveBeenCalledWith('v1.abc', expect.any(Function));
     expect(useSharedPreviewStore.getState().sharedPreview?.source).toBeUndefined();
     expect(clearSharedLayoutFromURL).toHaveBeenCalled();
     expect(useToastStore.getState().toasts.at(-1)?.message).toBe('layouts.designsLeftOut');

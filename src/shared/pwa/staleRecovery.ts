@@ -57,7 +57,7 @@ interface GuardRecord {
   readonly at: number;
 }
 
-type Outcome = 'started' | 'declined' | 'noServer';
+type Outcome = 'started' | 'declined' | 'noServer' | 'unwanted';
 
 // Inlined in `errorFilters.ts` too, which cannot import this module.
 const CHUNK_LOAD_ERROR =
@@ -171,6 +171,7 @@ interface RecoverOptions {
    */
   readonly force?: boolean;
   readonly offerRetry?: boolean;
+  readonly isWanted?: () => boolean;
 }
 
 /**
@@ -185,19 +186,23 @@ export async function recoverStaleBundle(
   reason: string,
   options: RecoverOptions = {}
 ): Promise<boolean> {
-  const { force = false, offerRetry = false } = options;
+  const { force = false, offerRetry = false, isWanted = () => true } = options;
   const outcome =
     offerRetry && !force && Date.now() - lastNoServerAt < NO_SERVER_REUSE_MS
       ? 'noServer'
       : await joinOrRecover(reason, options);
   if (outcome !== 'noServer') return outcome === 'started';
+  if (!isWanted()) return false;
   if (force || offerRetry) showRetryMessage(reason, options);
   return offerRetry;
 }
 
 async function joinOrRecover(reason: string, options: RecoverOptions): Promise<Outcome> {
   if (!options.force) {
-    if (recoveryInFlight) return recoveryInFlight;
+    if (recoveryInFlight) {
+      const joined = await recoveryInFlight;
+      return joined === 'unwanted' ? joinOrRecover(reason, options) : joined;
+    }
     if (guardHolds() || isOffline()) return 'declined';
   }
   const recovery = watchLeaving(recover(reason, options));
@@ -214,7 +219,7 @@ async function joinOrRecover(reason: string, options: RecoverOptions): Promise<O
 
 async function recover(
   reason: string,
-  { dropWasmCache = false, force = false }: RecoverOptions
+  { dropWasmCache = false, force = false, isWanted = () => true }: RecoverOptions
 ): Promise<Outcome> {
   const run = force ? (step: () => Promise<boolean>) => step() : whilePageStays;
   if (!(await run(saveEdits)) && !force) return 'declined';
@@ -222,6 +227,7 @@ async function recover(
   const keepsFiles = isOffline();
   if (keepsFiles && !force) return 'declined';
   if (!keepsFiles && !(await run(serverAnswers))) return 'noServer';
+  if (!isWanted()) return 'unwanted';
 
   try {
     getPosthogInstance()?.capture('pwa_stale_recovery', {
@@ -242,8 +248,9 @@ async function recover(
 
   // The app was live until here, so an edit can have come in.
   if (force) await saveEditsOrAsk();
-  else if (await run(saveEdits)) markRecovered();
-  else return 'declined';
+  else if (!(await run(saveEdits))) return 'declined';
+  if (!isWanted()) return 'unwanted';
+  if (!force) markRecovered();
   window.location.reload();
   return 'started';
 }
