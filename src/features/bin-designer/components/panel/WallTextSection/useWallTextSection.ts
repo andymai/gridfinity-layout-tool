@@ -10,7 +10,8 @@ import type {
 } from '@/features/bin-designer/types';
 import { WALL_TEXT_SIDES, wallTextFace } from '@/features/bin-designer/types';
 import { wallTextLock } from '@/features/bin-designer/utils/controlLocks';
-import { pullTabTextOverlaps, wallTextFonts } from '@/features/bin-designer/utils/designWallText';
+import { designWallTextLayouts } from '@/features/bin-designer/utils/designWallText';
+import { captionFaces } from '@/features/bin-designer/utils/missingGlyphs';
 import { useTypeMeasurer } from '@/shared/hooks/useTypeMeasurer';
 import { insideWallTextBlock } from '@/shared/utils/insideWallTextPlan';
 import { activePullTab } from '@/shared/utils/pullTabPlan';
@@ -64,11 +65,12 @@ export function useWallTextSection() {
   const insideFaceScoopNote = t('binDesigner.walls.text.face.scoopNote');
 
   const hasPullTab = activePullTab(params) !== null;
-  const measurer = useTypeMeasurer(hasPullTab ? wallTextFonts(params) : []);
-  const pullTabOverlaps = useMemo(
-    () => (hasPullTab && measurer ? pullTabTextOverlaps(params, measurer) : []),
-    [hasPullTab, params, measurer]
-  );
+  const measurer = useTypeMeasurer(hasPullTab ? captionFaces(params).map((face) => face.font) : []);
+  const pullTabOverlaps = useMemo(() => {
+    if (!hasPullTab || !measurer) return [];
+    const layouts = designWallTextLayouts(params, measurer);
+    return layouts.filter((layout) => layout.meetsRecess).map((layout) => layout.side);
+  }, [hasPullTab, params, measurer]);
 
   // Off clears every wall and its per-wall styles.
   const { isOpen: isWallTextOpen, toggle: toggleWallText } = useCaptionToggle(

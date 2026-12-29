@@ -25,7 +25,7 @@ graph TB
 
 ## Key Files
 
-- `components/panel/PullTabSection/` — raised grips on any wall or the center divider (`pullTab.walls` via `resolvePullTabWalls`; `resolvePullTabCenter` picks the divider), mm/% width, optional mirrored recess. `src/shared/utils/pullTabPlan.ts` resolves dimensions and safe blends; `setParam` preserves undo/redo. Missing `pullTab` stays absent on legacy designs. Unsupported wall features disable the tab without clearing its saved settings. Wall text does not: `utils/designWallText.ts` finds text that meets a recess, and `WallTextSection` warns under that wall.
+- `components/panel/PullTabSection/` — raised grips on any wall or the center divider (`pullTab.walls` via `resolvePullTabWalls`; `resolvePullTabCenter` picks the divider), mm/% width, optional mirrored recess. `src/shared/utils/pullTabPlan.ts` resolves dimensions and safe blends; `setParam` preserves undo/redo. Missing `pullTab` stays absent on legacy designs. Unsupported wall features disable the tab without clearing its saved settings. Wall text does not: both stay, and `WallTextSection` warns under a wall whose text meets a recess.
 
 - `components/LayoutDesignSwitch/` — header menu of the active layout's linked designs. A pick
   calls `navigateToDesign(id, binId)` so `usePlacementOverhang` still applies.

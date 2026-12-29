@@ -20,6 +20,7 @@ function toggleBlock(name: string): HTMLElement {
 describe('WallTextSection', () => {
   beforeEach(() => {
     resetAllStores();
+    resetTypeFontsForTest();
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS },
       ui: { ...DEFAULT_UI_STATE },
@@ -27,7 +28,6 @@ describe('WallTextSection', () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
-    resetTypeFontsForTest();
   });
 
   it('hides the inputs until the toggle is switched on', () => {

@@ -36,7 +36,8 @@ import {
   insideWallTextBlock,
   taperBandTop,
 } from '@/shared/utils/insideWallTextPlan';
-import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
+import { planPullTabs, pullTabWallInset } from '@/shared/utils/pullTabPlan';
+import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { maximalClearRects, type WallRect } from '@/shared/utils/maximalClearRects';
 import { insideWallObstacles } from '@/shared/utils/insideWallObstacles';
 import {
@@ -114,6 +115,8 @@ export interface WallTextLayout {
   readonly centerZ: number;
   readonly textW: number;
   readonly textH: number;
+  readonly recessMm: number;
+  readonly meetsRecess: boolean;
 }
 
 /** Dimensions subset the solver needs (from `PipelineContext.dimensions`). */
@@ -379,7 +382,8 @@ function wallBounds(
   dim: WallTextDims,
   wallSpan: number,
   floorZ: number,
-  ends: { readonly min: number; readonly max: number }
+  minEnd: number,
+  maxEnd: number
 ): Rect | null {
   // Horizontal limit: the flat face ends where the outer corner rounding
   // begins, so the text bbox must stay inside span/2 + wt − cornerR.
@@ -387,8 +391,8 @@ function wallBounds(
   // Vertical band mirrors the wall pattern's keep-outs: solid skirt above the
   // floor slab, and clear of the stacking-lip taper at the top.
   const bounds: Rect = {
-    minU: -uLimit - ends.min,
-    maxU: uLimit + ends.max,
+    minU: -uLimit - minEnd,
+    maxU: uLimit + maxEnd,
     minZ: Math.max(params.wallThickness + BOTTOM_SOLID_SKIRT, floorZ),
     maxZ: dim.wallHeight - TOP_KEEP_OUT,
   };
@@ -459,10 +463,9 @@ function collectSides(params: BinParams, dim: WallTextDims): SideInput[] {
     }
 
     const floorZ = style.mode === 'flat' ? taperBandTop(params, side, dim.wallHeight) : 0;
-    const ends = alongX
-      ? { min: inset.left, max: inset.right }
-      : { min: inset.front, max: inset.back };
-    const bounds = wallBounds(params, dim, wallSpan, floorZ, ends);
+    const minEnd = alongX ? inset.left : inset.front;
+    const maxEnd = alongX ? inset.right : inset.back;
+    const bounds = wallBounds(params, dim, wallSpan, floorZ, minEnd, maxEnd);
     if (!bounds) continue;
     out.push({
       side,
@@ -503,6 +506,36 @@ function toLayout(input: SideInput, candidate: Candidate): WallTextLayout {
     centerZ: rectCenterZ + (plan.minY + plan.maxY) / 2,
     textW: plan.maxX - plan.minX,
     textH: plan.maxY - plan.minY,
+    recessMm: 0,
+    meetsRecess: false,
+  };
+}
+
+function withPullTabRecess(
+  params: BinParams,
+  dim: WallTextDims,
+  text: WallTextLayout
+): WallTextLayout {
+  const rimZ = dim.wallHeight + Math.max(0, params.extraWallHeightMm ?? 0);
+  const tab = planPullTabs(params, rimZ, resolveBinFloorMm(params)).find(
+    (plan) => plan.side === text.side
+  );
+  if (!tab || tab.recessDepth <= 0) return text;
+  const inset = pullTabWallInset(params);
+  const shift = tab.axis === 'width' ? inset.left - inset.right : inset.front - inset.back;
+  const recessZ = tab.recessTop - tab.recessHeight / 2;
+  const apart =
+    Math.abs(text.centerU + shift / 2) >= (text.textW + tab.recessWidth) / 2 ||
+    Math.abs(text.centerZ - recessZ) >= (text.textH + tab.recessHeight) / 2;
+  if (apart) return text;
+  const recessMm = text.face === 'inside' || tab.backRecess ? tab.recessDepth : 0;
+  const behindMm = text.face === 'outside' || tab.backRecess ? tab.recessDepth : 0;
+  const deepest = text.hostThickness - behindMm - WALL_TEXT_ENGRAVE_FLOOR;
+  return {
+    ...text,
+    depth: text.mode === 'engrave' ? Math.min(text.depth + recessMm, deepest) : text.depth,
+    recessMm,
+    meetsRecess: recessMm > 0 || text.mode === 'through-cut',
   };
 }
 
@@ -539,7 +572,9 @@ export function computeWallTextLayouts(
   const unify = first.some(
     (e) => e.input.style.uniformAcrossWalls && e.input.style.sizeMode === 'auto'
   );
-  if (!unify || first.length < 2) return first.map((e) => toLayout(e.input, e.candidate));
+  const place = (input: SideInput, candidate: Candidate): WallTextLayout =>
+    withPullTabRecess(params, dim, toLayout(input, candidate));
+  if (!unify || first.length < 2) return first.map((e) => place(e.input, e.candidate));
 
   const shared = Math.min(...first.map((e) => e.candidate.plan.fontSize));
   const layouts: WallTextLayout[] = [];
@@ -547,7 +582,7 @@ export function computeWallTextLayouts(
     const unified = input.style.uniformAcrossWalls
       ? chooseCandidate(input, shared, measurer)
       : null;
-    layouts.push(toLayout(input, unified ?? candidate));
+    layouts.push(place(input, unified ?? candidate));
   }
   return layouts;
 }

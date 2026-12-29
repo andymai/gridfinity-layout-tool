@@ -10,6 +10,7 @@ import {
   assertWatertight,
   boundingBox,
 } from '@/features/generation/worker/generators/__kernel-tests__/meshAssertions';
+import { measure } from '@/features/generation/worker/generators/__kernel-tests__/geometryRows';
 import { FeatureTag } from '@/features/generation/worker/generators/featureTags';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
@@ -26,7 +27,7 @@ beforeAll(async () => {
 const OUTER_Y = -(2 * 42 - 0.5) / 2;
 const INNER_Y = OUTER_Y + DEFAULT_PULL_TAB.thickness;
 
-function design(mode: TextMode, face: WallTextFace, tab: Partial<PullTabConfig> = {}): BinParams {
+function design(mode: TextMode, face: WallTextFace, tab: Partial<PullTabConfig>): BinParams {
   return {
     ...DEFAULT_BIN_PARAMS,
     width: 2,
@@ -51,17 +52,26 @@ function textYRange(mesh: MeshData): [number, number] {
 }
 
 describe('a pull tab and text on one wall', () => {
-  it.each<{ mode: TextMode; face: WallTextFace; from: number; to: number }>([
-    { mode: 'engrave', face: 'outside', from: OUTER_Y, to: OUTER_Y + 0.6 },
-    { mode: 'emboss', face: 'outside', from: OUTER_Y - 0.6, to: OUTER_Y },
-    { mode: 'through-cut', face: 'outside', from: OUTER_Y, to: INNER_Y },
-    { mode: 'engrave', face: 'inside', from: INNER_Y - 0.6, to: INNER_Y },
-    { mode: 'emboss', face: 'inside', from: INNER_Y, to: INNER_Y + 0.6 },
-  ])('builds the tab and $mode text on the $face', ({ mode, face, from, to }) => {
-    const params = design(mode, face);
+  const clear = {};
+  const crossed = { recessHeight: 40, backRecess: true };
+
+  it.each<[TextMode, WallTextFace, Partial<PullTabConfig>, number, number]>([
+    ['engrave', 'outside', clear, OUTER_Y, OUTER_Y + 0.6],
+    ['emboss', 'outside', clear, OUTER_Y - 0.6, OUTER_Y],
+    ['through-cut', 'outside', clear, OUTER_Y, INNER_Y],
+    ['engrave', 'inside', clear, INNER_Y - 0.6, INNER_Y],
+    ['emboss', 'inside', clear, INNER_Y, INNER_Y + 0.6],
+    ['engrave', 'outside', crossed, OUTER_Y + 1, OUTER_Y + 1.6],
+    ['emboss', 'outside', crossed, OUTER_Y - 0.6, OUTER_Y],
+    ['through-cut', 'outside', crossed, OUTER_Y + 1, INNER_Y - 1],
+    ['engrave', 'inside', crossed, INNER_Y - 1.6, INNER_Y - 1],
+    ['emboss', 'inside', crossed, INNER_Y, INNER_Y + 0.6],
+  ])('builds the tab and %s text on the %s, recess %o', (mode, face, tab, from, to) => {
+    const params = design(mode, face, tab);
     const mesh = getGenerateBin()(params, undefined, true);
     assertStructurallyValid(mesh);
     assertWatertight(mesh);
+    expect(measure(mesh).shells).toBe(1);
     const { maxZ } = boundingBox(mesh.vertices);
     expect(maxZ).toBeCloseTo(4 * 7 + DEFAULT_PULL_TAB.height, 2);
     expect(assembledHeight(params).totalMm).toBeCloseTo(maxZ, 2);
@@ -69,15 +79,4 @@ describe('a pull tab and text on one wall', () => {
     expect(low).toBeCloseTo(from, 1);
     expect(high).toBeCloseTo(to, 1);
   });
-
-  it.each<TextMode>(['engrave', 'emboss', 'through-cut'])(
-    'keeps both when %s text crosses a recess',
-    (mode) => {
-      const crossing = { recessHeight: 24, backRecess: true };
-      const mesh = getGenerateBin()(design(mode, 'outside', crossing), undefined, true);
-      assertStructurallyValid(mesh);
-      expect(boundingBox(mesh.vertices).maxZ).toBeCloseTo(4 * 7 + DEFAULT_PULL_TAB.height, 2);
-      textYRange(mesh);
-    }
-  );
 });

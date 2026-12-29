@@ -16,6 +16,10 @@ import { planPullTabs, pullTabInRimShell } from '@/shared/utils/pullTabPlan';
 import type { PullTabPlan } from '@/shared/utils/pullTabPlan';
 import { effectiveRimFilletRadius } from '@/shared/utils/rimFillet';
 import { sketch } from './meshUtils';
+import {
+  keepWallUnderText,
+  raisedTextOverRecess,
+} from '@/features/generation/worker/generators/wallTextBuilder';
 import { FeatureTag } from './featureTags';
 import type { FeatureBuilder } from './pipeline/featureBuilder';
 import type { PipelineContext } from './pipeline/types';
@@ -242,7 +246,7 @@ function cacheKey(ctx: PipelineContext, site: Site): string {
       ctx.dimensions.innerOffsetY,
       ...(site === 'center'
         ? [ctx.dimensions.compartmentsBakedIntoShell, effectiveRimFilletRadius(ctx.params)]
-        : []),
+        : raisedTextOverRecess(ctx)),
     ])
   );
 }
@@ -268,7 +272,7 @@ export const pullTabRecessFeature: FeatureBuilder = {
   name: 'pullTabRecess',
   target: 'cut',
   build: (ctx) => {
-    const pocket = buildPullTabRecess(ctx);
+    const pocket = keepWallUnderText(ctx, buildPullTabRecess(ctx), 'inside');
     return pocket ? [pocket] : null;
   },
 };
@@ -278,7 +282,7 @@ export const pullTabBackRecessFeature: FeatureBuilder = {
   target: 'cut',
   shouldBuild: (ctx) => sitePlans(ctx, 'walls').some((p) => p.backRecess),
   build: (ctx) => {
-    const pocket = buildPullTabRecess(ctx, true);
+    const pocket = keepWallUnderText(ctx, buildPullTabRecess(ctx, true), 'outside');
     return pocket ? [pocket] : null;
   },
 };
