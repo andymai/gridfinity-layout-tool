@@ -198,19 +198,21 @@ describe('bin.add schema', () => {
     expect(result.success).toBe(false);
   });
 
-  it('rejects height below MIN_BIN_HEIGHT', () => {
-    const result = z.safeParse(schema, {
-      layerId: 'layer-1',
-      x: 0,
-      y: 0,
-      width: 1,
-      depth: 1,
-      height: 1,
-      category: 'cat-1',
-      label: '',
-      notes: '',
-    });
-    expect(result.success).toBe(false);
+  it('accepts a height of 1 and rejects a height below it', () => {
+    const accepts = (height: number) =>
+      z.safeParse(schema, {
+        layerId: 'layer-1',
+        x: 0,
+        y: 0,
+        width: 1,
+        depth: 1,
+        height,
+        category: 'cat-1',
+        label: '',
+        notes: '',
+      }).success;
+    expect(accepts(1)).toBe(true);
+    expect(accepts(0.99)).toBe(false);
   });
 
   it('rejects missing required fields', () => {
@@ -252,6 +254,13 @@ describe('bin.add schema', () => {
 describe('bin.update schema', () => {
   const schema = getCommandSchema('bin.update');
   if (!schema) throw new Error("missing schema for 'bin.update'");
+
+  it('accepts a height of 1 and rejects a height below it', () => {
+    const accepts = (height: number) =>
+      z.safeParse(schema, { id: 'bin-1', updates: { height } }).success;
+    expect(accepts(1)).toBe(true);
+    expect(accepts(0.99)).toBe(false);
+  });
 
   it('accepts valid partial update', () => {
     const result = z.safeParse(schema, {

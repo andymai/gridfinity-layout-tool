@@ -18,6 +18,7 @@ import { useMutations } from '@/shared/contexts';
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { useBinBedCapacity } from '@/shared/hooks/useBinBedCapacity';
 import { useBinOverhangSpan } from '@/shared/hooks/useBinOverhangSpan';
+import { lowestBinHeight } from '@/shared/utils/lowestBinHeight';
 import { maxClearanceHeight } from '@/shared/utils/restingStack';
 import { maxPlaceableHeight } from '@/shared/utils/validationPlacement';
 import { useRestingStack } from '@/shared/hooks/useRestingStack';
@@ -104,10 +105,11 @@ export function useBinInspector(): UseBinInspectorReturn {
     const overhangMm = overhangSpanFor(bin);
     const needsSplit = bin.width > maxGrid.width || bin.depth > maxGrid.depth;
 
+    const minHeight = lowestBinHeight(bin);
+
     // For bins in staging, use full drawer height range
     // They're not on a layer yet, so no layer-based constraints apply
     if (bin.layerId === STAGING_ID || !layer) {
-      const minHeight = CONSTRAINTS.MIN_BIN_HEIGHT;
       const maxHeight = layout.drawer.height;
       const maxClearance = maxHeight - bin.height;
       return {
@@ -122,7 +124,6 @@ export function useBinInspector(): UseBinInspectorReturn {
       };
     }
 
-    const minHeight = CONSTRAINTS.MIN_BIN_HEIGHT;
     // The height field keeps height plus clearance fixed, so clearance gives way.
     const stackLimit = maxPlaceableHeight(bin, layout, {
       clearanceGivesWay: true,

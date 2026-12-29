@@ -84,7 +84,7 @@ describe('prepareLayoutProposal', () => {
   });
 
   it('words a refusal for the tool that called', () => {
-    const prepared = prepareLayoutProposal(stored, input([addBin(0)]), {
+    const prepared = prepareLayoutProposal(stored, input([addBin(0)]), new Map(), {
       nothing: 'Nothing changed.',
       tool: 'apply_changes',
     });

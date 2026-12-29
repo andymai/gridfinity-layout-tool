@@ -684,6 +684,7 @@ describe('a link from a bin to a design', () => {
     square: { width: 2, depth: 2, height: 3 },
     long: { width: 1, depth: 2, height: 3 },
     tall: { width: 2, depth: 2, height: 6 },
+    spacer: { width: 2, depth: 2, height: 1 },
     model: { blocked: true },
     mesh: { width: 2, depth: 2, height: 3, blocked: true, kind: 'importedMesh' },
     upright: {
@@ -730,6 +731,25 @@ describe('a link from a bin to a design', () => {
 
     const unlinked = simulateChangeSet(applied, { ...set([link(null)]), baseRev: 'x' });
     expect(linkOf(unlinked)).toBeUndefined();
+  });
+
+  it('takes a bin below 2u only with a design of that height', () => {
+    const low: ChangeOp = { op: 'updateBin', bin: { id: 'a' }, set: { height: 1 } };
+    expect(linkOf(simulateChangeSet(layout, set([link('spacer', { height: 1 })])))).toBe('spacer');
+    expect(reasonOf(simulateChangeSet(layout, set([low])))).toContain('at least 2');
+    expect(reasonOf(simulateChangeSet(layout, set([link(null, { height: 1 })])))).toContain(
+      'at least 2'
+    );
+    const added: ChangeOp = {
+      op: 'addBin',
+      layer: { id: 'layer1' },
+      x: 4,
+      y: 0,
+      width: 2,
+      depth: 2,
+      height: 1,
+    };
+    expect(reasonOf(simulateChangeSet(layout, set([added])))).toContain('at least 2');
   });
 
   it("gives a linked bin the design's shape, in the preview and in what Apply writes", () => {

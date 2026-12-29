@@ -11,10 +11,8 @@ export const SHARE_CONSTRAINTS = {
   NAME_MAX_LENGTH: 64,
   LABEL_MAX_LENGTH: 24,
   NOTES_MAX_LENGTH: 256,
-  // Mirrors client `CONSTRAINTS.MIN_BIN_HEIGHT` / `MIN_LAYER_HEIGHT` (2).
-  // Server <-> client divergence would let a peer persist height=1 that the
-  // recipient's CQRS schema rejects on the next mutation.
   HEIGHT_MIN: 2,
+  BIN_HEIGHT_MIN: 1,
   // Mirrors client `GRID_PITCH_MM_MAX / 2` (drawerOutline.ts) — half the
   // largest settable grid pitch, i.e. the largest legal grid shift within a
   // custom perimeter. NOT `GRID_UNIT_MM_MAX / 2`: the pitch ceiling is 200mm.
