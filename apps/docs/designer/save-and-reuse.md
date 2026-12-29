@@ -204,7 +204,7 @@ A design with an imported model, or with very many cutouts, doesn't fit in a lin
 
 ## Place a design in a layout
 
-To put the open design in the open layout, click <Ui k="binDesigner.addToLayout.button" /> in the header, next to <Ui k="common.export" />. On a narrow screen, the button shows only its grid icon. To use another layout or a new one, click the arrow next to the button and choose the layout.
+To put the open design in the open layout, click <Ui k="binDesigner.addToLayout.button" /> in the header. On a narrow screen, the button shows only its grid icon. To use another layout or a new one, click the arrow next to the button and choose the layout.
 
 If the design still has its default name, the button asks for a name first. When the design is already in the open layout, the button shows how many bins link to it. In the arrow menu, <Ui k="binDesigner.addToLayout.show" /> selects those bins in the layout.
 

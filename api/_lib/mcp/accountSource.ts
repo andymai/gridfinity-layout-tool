@@ -42,7 +42,7 @@ export interface AccountSource {
 // this many of the newest items, a few at a time.
 export const LISTED_LAYOUTS_MAX = 25;
 export const LISTED_DESIGNS_MAX = 25;
-const BLOB_READS_AT_ONCE = 5;
+export const BLOB_READS_AT_ONCE = 5;
 // A folder is tens of bytes, and an account can hold 200 of them.
 const FOLDER_READS_AT_ONCE = 20;
 
