@@ -6,7 +6,6 @@
  *
  * Usage:
  *   const w: GridUnits = gridUnits(2);
- *   const mmValue: Mm = gridUnitsToMm(w, mm(42));
  *   // Compile error: const bad: Mm = w;
  */
 
@@ -57,21 +56,6 @@ export const roundHeightUnits = (n: number): HeightUnits =>
 
 // === Converters ===
 // Type-safe unit transformations. Each conversion requires the appropriate scale factor.
-
-/** Convert grid units to millimeters. */
-export function gridUnitsToMm(value: GridUnits, unitMm: Mm): Mm {
-  return (value * unitMm) as Mm;
-}
-
-/** Convert height units to millimeters. */
-export function heightUnitsToMm(value: HeightUnits, unitMm: Mm): Mm {
-  return (value * unitMm) as Mm;
-}
-
-/** Convert millimeters to grid units (rounds down to nearest integer). */
-export function mmToGridUnits(value: Mm, unitMm: Mm): GridUnits {
-  return Math.floor(value / unitMm) as GridUnits;
-}
 
 /**
  * Convert millimeters to height units, snapped to {@link HEIGHT_UNIT_STEP}.

@@ -423,31 +423,3 @@ export function planDividerPatterns(
 
   return targets.length > 0 ? { targets, bandZ0, bandHeight, thickness } : null;
 }
-
-/**
- * Widest clear run left on a divider after its keep-outs, at the band's
- * mid-height. Drives the UI's "some dividers are too small" note without
- * duplicating the element-fitting math — the caller compares it against the
- * pattern's minimum element footprint.
- */
-export function widestClearRun(
-  target: DividerPatternTarget,
-  bandZ0: number,
-  bandHeight: number
-): number {
-  const midZ = bandZ0 + bandHeight / 2;
-  const half = target.patternSpan / 2;
-  const blocking = target.keepOuts
-    .filter((k) => k.zMin <= midZ && k.zMax >= midZ)
-    .map((k) => ({ uMin: Math.max(k.uMin, -half), uMax: Math.min(k.uMax, half) }))
-    .filter((k) => k.uMax > k.uMin)
-    .sort((a, b) => a.uMin - b.uMin);
-
-  let widest = 0;
-  let cursor = -half;
-  for (const k of blocking) {
-    if (k.uMin > cursor) widest = Math.max(widest, k.uMin - cursor);
-    cursor = Math.max(cursor, k.uMax);
-  }
-  return Math.max(widest, half - cursor);
-}

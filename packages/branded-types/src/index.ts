@@ -5,9 +5,6 @@ export {
   heightUnits,
   HEIGHT_UNIT_STEP,
   roundHeightUnits,
-  gridUnitsToMm,
-  heightUnitsToMm,
-  mmToGridUnits,
   mmToHeightUnits,
 } from './units';
 

@@ -1,14 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  mm,
-  gridUnits,
-  heightUnits,
-  roundHeightUnits,
-  gridUnitsToMm,
-  heightUnitsToMm,
-  mmToGridUnits,
-  mmToHeightUnits,
-} from './units';
+import { mm, gridUnits, heightUnits, roundHeightUnits, mmToHeightUnits } from './units';
 import type { Mm, GridUnits, HeightUnits } from './units';
 
 describe('Unit constructors', () => {
@@ -31,51 +22,7 @@ describe('Unit constructors', () => {
 });
 
 describe('Unit converters', () => {
-  const gridUnitMm: Mm = mm(42);
   const heightUnitMm: Mm = mm(7);
-
-  describe('gridUnitsToMm', () => {
-    it('converts grid units to millimeters', () => {
-      expect(gridUnitsToMm(gridUnits(1), gridUnitMm)).toBe(42);
-      expect(gridUnitsToMm(gridUnits(6), gridUnitMm)).toBe(252);
-    });
-
-    it('handles fractional grid units (half-bin mode)', () => {
-      expect(gridUnitsToMm(gridUnits(1.5), gridUnitMm)).toBe(63);
-      expect(gridUnitsToMm(gridUnits(0.5), gridUnitMm)).toBe(21);
-    });
-
-    it('handles zero', () => {
-      expect(gridUnitsToMm(gridUnits(0), gridUnitMm)).toBe(0);
-    });
-  });
-
-  describe('heightUnitsToMm', () => {
-    it('converts height units to millimeters', () => {
-      expect(heightUnitsToMm(heightUnits(1), heightUnitMm)).toBe(7);
-      expect(heightUnitsToMm(heightUnits(3), heightUnitMm)).toBe(21);
-    });
-
-    it('handles zero', () => {
-      expect(heightUnitsToMm(heightUnits(0), heightUnitMm)).toBe(0);
-    });
-  });
-
-  describe('mmToGridUnits', () => {
-    it('converts millimeters to grid units (floors)', () => {
-      expect(mmToGridUnits(mm(42), gridUnitMm)).toBe(1);
-      expect(mmToGridUnits(mm(252), gridUnitMm)).toBe(6);
-    });
-
-    it('floors partial grid units', () => {
-      expect(mmToGridUnits(mm(50), gridUnitMm)).toBe(1);
-      expect(mmToGridUnits(mm(83), gridUnitMm)).toBe(1);
-    });
-
-    it('handles zero', () => {
-      expect(mmToGridUnits(mm(0), gridUnitMm)).toBe(0);
-    });
-  });
 
   describe('mmToHeightUnits', () => {
     it('converts whole millimeters to height units', () => {
@@ -109,7 +56,7 @@ describe('Unit converters', () => {
       [100.01, 3],
       [85.01, 20],
     ])('round-trips %smm at a %smm unit within display precision', (typed, unit) => {
-      const roundTripped = heightUnitsToMm(mmToHeightUnits(mm(typed), mm(unit)), mm(unit));
+      const roundTripped = mmToHeightUnits(mm(typed), mm(unit)) * unit;
       expect(Math.round(roundTripped * 100) / 100).toBe(typed);
     });
   });
