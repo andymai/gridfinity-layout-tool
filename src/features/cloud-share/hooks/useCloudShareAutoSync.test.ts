@@ -4,11 +4,17 @@ import { useCloudShareAutoSync } from './useCloudShareAutoSync';
 import { useOwnedShareSync } from './useOwnedShareSync';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
+import { useToastStore } from '@/core/store/toast';
 import * as shareApi from '@/core/api/share';
-import { ok, err, apiServerError } from '@/core/result';
+import { ok, err, apiServerError, apiSizeLimit } from '@/core/result';
 import type { Layout } from '@/core/types';
 import { binId, gridUnits, layoutId } from '@/core/types';
-import { createTestBin, createTestLayout, createTestLibrary } from '@/test/testUtils';
+import {
+  createTestBin,
+  createTestLayout,
+  createTestLibrary,
+  resetAllStores,
+} from '@/test/testUtils';
 import { stampFor, type RoomLinkStamp } from '@/shared/utils/roomLinkStamp';
 import { roomSavesShare } from '@/features/cloud-share/utils';
 import {
@@ -100,6 +106,7 @@ describe('useCloudShareAutoSync', () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     __resetShareUploadsForTests();
+    resetAllStores();
     room.root = null;
     room.canWrite = true;
     vi.mocked(shareApi.updateShare).mockResolvedValue(savedResponse(NEXT_SAVE_AT));
@@ -296,6 +303,60 @@ describe('useCloudShareAutoSync', () => {
         useCloudShareAutoSync(SHARE_ID, TOKEN);
       });
     }
+
+    describe('in a room that the link refuses', () => {
+      const garage: Layout = { ...layoutWith('large'), name: 'Garage' };
+      const messages = (): string[] => useToastStore.getState().toasts.map((t) => t.message);
+      const refusal =
+        'The share link for "Garage" did not update. Layout is too large (max 500KB). Try removing some bins.';
+
+      beforeEach(() => {
+        vi.mocked(shareApi.updateShare).mockResolvedValue(err(apiSizeLimit()));
+        openRoom(garage, {});
+      });
+
+      it('tells the owner once', async () => {
+        const { rerender } = renderBothUploaders();
+        await advance(1000);
+        expect(messages()).toEqual([refusal]);
+
+        useToastStore.setState({ toasts: [] });
+        collaboratorEdits({ ...garage });
+        rerender();
+        await advance(1000);
+        expect(shareApi.updateShare).toHaveBeenCalledTimes(2);
+        expect(messages()).toEqual([]);
+      });
+
+      it('tells an owner who left the room before the answer', async () => {
+        const { unmount } = renderBothUploaders();
+        await advance(500);
+        unmount();
+        await advance(0);
+        expect(messages()).toEqual([refusal]);
+      });
+
+      it('says nothing when the owner left the room and changed the layout before the answer', async () => {
+        useLayoutStore.setState({ activeLayoutId: OWNED_LAYOUT_ID });
+        const { unmount } = renderBothUploaders();
+        await advance(500);
+        unmount();
+        useLayoutStore.setState({ layout: layoutWith('small'), lastEditSource: 'local' });
+        await advance(0);
+        expect(shareApi.updateShare).toHaveBeenCalledTimes(1);
+        expect(messages()).toEqual([]);
+      });
+
+      it('says nothing when the owner deleted the share before the answer', async () => {
+        const { unmount } = renderBothUploaders();
+        await advance(500);
+        useLibraryStore.setState({ library: createTestLibrary() });
+        unmount();
+        await advance(0);
+        expect(shareApi.updateShare).toHaveBeenCalledTimes(1);
+        expect(messages()).toEqual([]);
+      });
+    });
 
     it("never saves the owner's older local layout over a room save", async () => {
       const saved = layoutWith('saved');

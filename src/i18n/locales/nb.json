@@ -3000,6 +3000,8 @@
   "cloudShare.error.blockedBinItem": "En ting i innholdet til en bin har en lenke eller annen tekst som ikke kan deles. Endre den og prøv igjen.",
   "cloudShare.error.blockedBinProperty": "En tilpasset egenskap for en bin har en lenke eller annen tekst som ikke kan deles. Endre den og prøv igjen.",
   "cloudShare.error.blockedLinkedDesign": "Et bin-design i denne layouten har en lenke eller annen tekst som ikke kan deles. Endre navnet eller teksten og prøv igjen.",
+  "cloudShare.error.linkNotUpdated": "Delingslenken for «{name}» ble ikke oppdatert. {reason}",
+  "toast.binTooLarge": "En bin har en side på over {max} enheter. Gjør den mindre eller slett den.",
   "cloudShare.error.blockedAuthorName": "Forfatternavnet ditt har en lenke eller annen tekst som ikke kan deles.",
   "collab.connected": "Tilkoblet",
   "collab.connecting": "Kobler til",

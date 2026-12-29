@@ -3060,6 +3060,8 @@
   "cloudShare.error.blockedBinItem": "Položka v obsahu binu obsahuje odkaz nebo jiný text, který nelze sdílet. Změň ji a zkus to znovu.",
   "cloudShare.error.blockedBinProperty": "Vlastní vlastnost binu obsahuje odkaz nebo jiný text, který nelze sdílet. Změň ji a zkus to znovu.",
   "cloudShare.error.blockedLinkedDesign": "Návrh binu v tomto rozvržení obsahuje odkaz nebo jiný text, který nelze sdílet. Změň jeho název nebo text a zkus to znovu.",
+  "cloudShare.error.linkNotUpdated": "Odkaz ke sdílení „{name}“ se neaktualizoval. {reason}",
+  "toast.binTooLarge": "Jeden bin má stranu delší než {max} jednotek. Zmenši ho nebo ho smaž.",
   "cloudShare.error.blockedAuthorName": "Tvoje jméno autora obsahuje odkaz nebo jiný text, který nelze sdílet.",
   "collab.connected": "Připojeno",
   "collab.connecting": "Připojuji se",

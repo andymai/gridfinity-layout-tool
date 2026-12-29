@@ -3000,6 +3000,8 @@
   "cloudShare.error.blockedBinItem": "Un élément du contenu d'un bin contient un lien ou un autre texte qui ne peut pas être partagé. Modifiez-le et réessayez.",
   "cloudShare.error.blockedBinProperty": "Une propriété personnalisée d'un bin contient un lien ou un autre texte qui ne peut pas être partagé. Modifiez-la et réessayez.",
   "cloudShare.error.blockedLinkedDesign": "Un design de bin de ce layout contient un lien ou un autre texte qui ne peut pas être partagé. Modifiez son nom ou son texte et réessayez.",
+  "cloudShare.error.linkNotUpdated": "Le lien de partage de « {name} » n'a pas été mis à jour. {reason}",
+  "toast.binTooLarge": "Un bac a un côté de plus de {max} unités. Réduisez-le ou supprimez-le.",
   "cloudShare.error.blockedAuthorName": "Votre nom d'auteur contient un lien ou un autre texte qui ne peut pas être partagé.",
   "collab.connected": "Connecté",
   "collab.connecting": "Connexion",

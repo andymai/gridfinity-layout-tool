@@ -3000,6 +3000,8 @@
   "cloudShare.error.blockedBinItem": "En sak i ett facks innehåll har en länk eller annan text som inte kan delas. Ändra den och försök igen.",
   "cloudShare.error.blockedBinProperty": "En anpassad egenskap för ett fack har en länk eller annan text som inte kan delas. Ändra den och försök igen.",
   "cloudShare.error.blockedLinkedDesign": "En fackdesign i den här layouten har en länk eller annan text som inte kan delas. Ändra dess namn eller text och försök igen.",
+  "cloudShare.error.linkNotUpdated": "Delningslänken för \"{name}\" uppdaterades inte. {reason}",
+  "toast.binTooLarge": "Ett fack har en sida på över {max} enheter. Gör det mindre eller radera det.",
   "cloudShare.error.blockedAuthorName": "Ditt författarnamn har en länk eller annan text som inte kan delas.",
   "collab.connected": "Ansluten",
   "collab.connecting": "Ansluter",

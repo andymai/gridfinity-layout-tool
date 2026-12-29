@@ -2940,6 +2940,8 @@
   "cloudShare.error.blockedBinItem": "수납통 내용물의 항목에 공유할 수 없는 링크나 기타 텍스트가 있습니다. 변경한 후 다시 시도하세요.",
   "cloudShare.error.blockedBinProperty": "수납통의 맞춤 속성에 공유할 수 없는 링크나 기타 텍스트가 있습니다. 변경한 후 다시 시도하세요.",
   "cloudShare.error.blockedLinkedDesign": "이 레이아웃의 수납통 디자인에 공유할 수 없는 링크나 기타 텍스트가 있습니다. 이름이나 텍스트를 변경한 후 다시 시도하세요.",
+  "cloudShare.error.linkNotUpdated": "\"{name}\"의 공유 링크가 업데이트되지 않았습니다. {reason}",
+  "toast.binTooLarge": "한 변이 {max}단위를 넘는 수납통이 있습니다. 크기를 줄이거나 삭제하세요.",
   "cloudShare.error.blockedAuthorName": "작성자 이름에 공유할 수 없는 링크나 기타 텍스트가 있습니다.",
   "collab.connected": "연결됨",
   "collab.connecting": "연결 중",

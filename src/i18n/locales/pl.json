@@ -3120,6 +3120,8 @@
   "cloudShare.error.blockedBinItem": "Pozycja w zawartości bina zawiera link lub inny tekst, którego nie można udostępnić. Zmień ją i spróbuj ponownie.",
   "cloudShare.error.blockedBinProperty": "Właściwość niestandardowa bina zawiera link lub inny tekst, którego nie można udostępnić. Zmień ją i spróbuj ponownie.",
   "cloudShare.error.blockedLinkedDesign": "Projekt bina w tym układzie zawiera link lub inny tekst, którego nie można udostępnić. Zmień jego nazwę lub tekst i spróbuj ponownie.",
+  "cloudShare.error.linkNotUpdated": "Link do udostępniania „{name}” nie został zaktualizowany. {reason}",
+  "toast.binTooLarge": "Jeden z binów ma bok dłuższy niż {max} jednostek. Zmniejsz go lub usuń.",
   "cloudShare.error.blockedAuthorName": "Twoja nazwa autora zawiera link lub inny tekst, którego nie można udostępnić.",
   "collab.connected": "Połączono",
   "collab.connecting": "Łączenie",

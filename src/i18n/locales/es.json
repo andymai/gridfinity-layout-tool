@@ -3000,6 +3000,8 @@
   "cloudShare.error.blockedBinItem": "Un elemento del contenido de un bin tiene un enlace u otro texto que no se puede compartir. Cámbialo e inténtalo de nuevo.",
   "cloudShare.error.blockedBinProperty": "Una propiedad personalizada de un bin tiene un enlace u otro texto que no se puede compartir. Cámbiala e inténtalo de nuevo.",
   "cloudShare.error.blockedLinkedDesign": "Un diseño de bin vinculado tiene un enlace u otro texto que no se puede compartir. Cambia su nombre o texto e inténtalo de nuevo.",
+  "cloudShare.error.linkNotUpdated": "El enlace de compartir de \"{name}\" no se actualizó. {reason}",
+  "toast.binTooLarge": "Un bin tiene un lado de más de {max} unidades. Hazlo más pequeño o elimínalo.",
   "cloudShare.error.blockedAuthorName": "Tu nombre de autor tiene un enlace u otro texto que no se puede compartir.",
   "collab.connected": "Conectado",
   "collab.connecting": "Conectando",

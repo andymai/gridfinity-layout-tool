@@ -3000,6 +3000,8 @@
   "cloudShare.error.blockedBinItem": "Een item in de inhoud van een bin bevat een link of andere tekst die niet gedeeld kan worden. Pas het aan en probeer het opnieuw.",
   "cloudShare.error.blockedBinProperty": "Een aangepaste eigenschap van een bin bevat een link of andere tekst die niet gedeeld kan worden. Pas deze aan en probeer het opnieuw.",
   "cloudShare.error.blockedLinkedDesign": "Een bin-ontwerp in deze layout bevat een link of andere tekst die niet gedeeld kan worden. Pas de naam of tekst aan en probeer het opnieuw.",
+  "cloudShare.error.linkNotUpdated": "De deellink voor \"{name}\" is niet bijgewerkt. {reason}",
+  "toast.binTooLarge": "Een bin heeft een zijde van meer dan {max} eenheden. Maak de bin kleiner of verwijder hem.",
   "cloudShare.error.blockedAuthorName": "Je auteursnaam bevat een link of andere tekst die niet gedeeld kan worden.",
   "collab.connected": "Verbonden",
   "collab.connecting": "Verbinding maken",

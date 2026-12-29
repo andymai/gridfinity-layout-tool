@@ -2940,6 +2940,8 @@
   "cloudShare.error.blockedBinItem": "ビンの中身の項目に、共有できないリンクまたはその他のテキストが含まれています。変更してもう一度お試しください。",
   "cloudShare.error.blockedBinProperty": "ビンのカスタムプロパティに、共有できないリンクまたはその他のテキストが含まれています。変更してもう一度お試しください。",
   "cloudShare.error.blockedLinkedDesign": "このレイアウトのビンデザインに、共有できないリンクまたはその他のテキストが含まれています。名前またはテキストを変更してもう一度お試しください。",
+  "cloudShare.error.linkNotUpdated": "「{name}」の共有リンクは更新されませんでした。{reason}",
+  "toast.binTooLarge": "一辺が{max}ユニットを超えるビンがあります。小さくするか削除してください。",
   "cloudShare.error.blockedAuthorName": "作成者名に、共有できないリンクまたはその他のテキストが含まれています。",
   "collab.connected": "接続済み",
   "collab.connecting": "接続中",
