@@ -127,7 +127,7 @@ describe('an edit of a layout that closes', () => {
     expect((await loadLayoutAsync(open))?.name).toBe('Edited here');
   });
 
-  it('opens the other layout when another tab deleted the edited layout', async () => {
+  it('opens the other layout and stores the edit when another tab deleted the edited layout', async () => {
     renderHook(() => useCrossTabSync());
     renderHook(() => useLayoutRouting());
     const stored = await loadLibraryAsync();
@@ -141,6 +141,8 @@ describe('an edit of a layout that closes', () => {
       window.dispatchEvent(new PopStateEvent('popstate', { state: { layoutId: other } }));
       await vi.waitFor(() => expect(useLayoutStore.getState().activeLayoutId).toBe(other));
     });
+    expect((await loadLayoutAsync(open))?.name).toBe('Edited here');
+    expect(useLibraryStore.getState().getEntry(open)?.name).toBe('Edited here');
   });
 
   it('keeps the edited layout open when its save fails', async () => {

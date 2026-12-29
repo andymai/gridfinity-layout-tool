@@ -16,7 +16,11 @@ import { validateLayoutIntegrity } from '@/shared/utils/validation';
 import { createDefaultLabsPreferences } from '@/core/labs';
 import type { LabsPreferences } from '@/core/labs';
 import type { Layout, LayoutId } from '@/core/types';
-import { keepClosedCopyAside, queueCatchUp } from './openLayoutCatchUp';
+import {
+  dismissDeletedToasts,
+  keepClosedCopyAside,
+  queueCatchUp,
+} from '@/shared/hooks/openLayoutCatchUp';
 
 function catchUp(): void {
   queueCatchUp().catch((error: unknown) => {
@@ -43,6 +47,7 @@ export function useCrossTabSync() {
     // A layout that was just opened is its stored copy until it is edited.
     const stopNotingOpens = useLayoutStore.subscribe((state, previous) => {
       if (state.activeLayoutId === previous.activeLayoutId) return;
+      dismissDeletedToasts();
       if (previous.activeLayoutId !== null) leaveConflict(previous.activeLayoutId, previous.layout);
       if (isRealLayoutId(state.activeLayoutId)) {
         noteStoredCopy(state.activeLayoutId, state.layout);

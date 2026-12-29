@@ -40,6 +40,7 @@ async function openAfterEdit(address: string, inOtherTab?: InOtherTab) {
   const { useSharedPreviewStore } = await import('@/core/store/sharedPreview');
   const { useSharedWithMeStore } = await import('@/core/store/sharedWithMe');
   const { useToastStore } = await import('@/core/store/toast');
+  const { noteStoredCopy } = await import('@/core/store/openLayoutSaves');
   const { useAutoSave } = await import('@/shared/hooks/useAutoSave');
   const { useCrossTabSync } = await import('@/shared/hooks/useCrossTabSync');
   const { library, activeLayout } = await storage.initializeLayoutLibrary();
@@ -48,6 +49,7 @@ async function openAfterEdit(address: string, inOtherTab?: InOtherTab) {
   const own = library.activeLayoutId;
   const { importLayout } = useLayoutStore.getState();
   importLayout(activeLayout, own, 'init');
+  noteStoredCopy(own, useLayoutStore.getState().layout);
   function Page() {
     useAutoSave();
     useCrossTabSync();
@@ -119,7 +121,7 @@ it.each(LINKS)(
 );
 
 it.each(LINKS)(
-  'opens a %s when another tab deleted the edited layout',
+  'opens a %s and stores the edit when another tab deleted the edited layout',
   async (_name, address) => {
     const { storage, own } = await openLinkAfterEdit(address, async (tab, id) => {
       const library = await tab.loadLibraryAsync();
@@ -127,7 +129,8 @@ it.each(LINKS)(
       const more = await tab.createLayoutEntry(linked, library);
       if (isOk(more)) await tab.deleteLayoutWithEntry(id, more.value.library);
     });
-    expect((await storage.loadLibraryAsync())?.entries.map(({ id }) => id)).not.toContain(own);
+    expect((await storage.loadLibraryAsync())?.entries.map(({ id }) => id)).toContain(own);
+    expect((await storage.loadLayoutAsync(own))?.name).toBe('Edited');
   },
   20_000
 );
