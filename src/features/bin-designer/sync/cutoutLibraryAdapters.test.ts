@@ -153,28 +153,21 @@ describe('cutout library sync adapters', () => {
   });
 
   it('gives a delete a time after an edit that is ahead of the clock', async () => {
-    const modifiedAt = Date.now() + 3_600_000;
-    const shared = { name: 'Ahead', createdAt: '2026-11-20T00:00:00.000Z' };
-    await cutoutItemAdapter.applyRemote({
-      id: 'clib_ahead',
-      modifiedAt,
-      payload: { ...shared, folderId: null, content },
-    });
-    await cutoutFolderAdapter.applyRemote({
-      id: 'clibf_ahead',
-      modifiedAt,
-      payload: { ...shared, parentId: null },
-    });
+    const ahead = Date.now() + 3_600_000;
+    vi.useFakeTimers({ toFake: ['Date'], now: ahead });
+    const item = expectOk(await createItem({ name: 'Tape', folderId: null, content }));
+    const folder = expectOk(await createFolder('Tools', null));
+    vi.useRealTimers();
     const changes: AdapterChange[] = [];
     cutoutItemAdapter.subscribe((change) => changes.push(change));
     cutoutFolderAdapter.subscribe((change) => changes.push(change));
 
-    expectOk(await deleteItem('clib_ahead'));
-    expectOk(await deleteFolder('clibf_ahead'));
+    expectOk(await deleteItem(item.id));
+    expectOk(await deleteFolder(folder.id));
 
     expect(changes).toEqual([
-      { kind: 'delete', id: 'clib_ahead', modifiedAt: modifiedAt + 1 },
-      { kind: 'delete', id: 'clibf_ahead', modifiedAt: modifiedAt + 1 },
+      { kind: 'delete', id: item.id, modifiedAt: ahead + 1 },
+      { kind: 'delete', id: folder.id, modifiedAt: ahead + 1 },
     ]);
   });
 

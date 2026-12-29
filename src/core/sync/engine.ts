@@ -534,6 +534,7 @@ async function readStoredEnvelope(res: Response): Promise<StoredEnvelope | null>
     const { stored } = (await res.json()) as { stored?: Partial<StoredEnvelope> | null };
     return typeof stored?.modifiedAt === 'number' ? (stored as StoredEnvelope) : null;
   } catch {
+    // Without a readable copy, nothing is written here, and a later pull brings the copy.
     return null;
   }
 }

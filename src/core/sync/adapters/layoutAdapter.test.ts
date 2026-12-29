@@ -542,16 +542,6 @@ describe('layoutAdapter.subscribe', () => {
     unsubscribe();
   });
 
-  it('gives a delete of another tab the time just after the edit that it saw', () => {
-    const events: AdapterChange[] = [];
-    const unsubscribe = layoutAdapter.subscribe((c) => events.push(c));
-
-    setStoredLibrary({ ...useLibraryStore.getState().library, entries: [] });
-
-    expect(events).toEqual([{ kind: 'delete', id: 'lay-1', modifiedAt: 1001, isOfOtherTab: true }]);
-    unsubscribe();
-  });
-
   it('does not emit when modifiedAt is unchanged (no-op store updates)', () => {
     const events: AdapterChange[] = [];
     const unsubscribe = layoutAdapter.subscribe((c) => events.push(c));

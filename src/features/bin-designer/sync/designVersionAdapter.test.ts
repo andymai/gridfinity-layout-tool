@@ -7,11 +7,7 @@ import { designAdapter } from './designAdapter';
 import { designVersionAdapter } from './designVersionAdapter';
 import { __resetForTests as resetVersionEvents } from './designVersionEvents';
 import { deleteDesignToRestore } from '@/features/bin-designer/storage/deletedDesign';
-import {
-  closeDesignerDb,
-  DESIGN_VERSIONS_STORE,
-  getDb,
-} from '@/features/bin-designer/storage/designerDb';
+import { closeDesignerDb } from '@/features/bin-designer/storage/designerDb';
 import {
   createDesignVersion,
   listDesignVersions,
@@ -25,7 +21,7 @@ import { expectOk } from '@/test/testUtils';
 import { designId } from '@/core/types';
 import type { AdapterChange } from '@/core/sync/adapters/types';
 import { MAX_VERSIONS_PER_DESIGN } from '@/features/bin-designer/types';
-import type { DesignVersion, DesignVersionContent } from '@/features/bin-designer/types';
+import type { DesignVersionContent } from '@/features/bin-designer/types';
 
 const DESIGN = designId('design_adapter_test');
 
@@ -298,54 +294,48 @@ describe('designVersionAdapter', () => {
       expect(changes).toContainEqual(expect.objectContaining({ kind: 'delete', id: saved.id }));
     });
 
-    it.each([
-      ['delete of the version', (id: string) => deleteDesignVersion(id)],
-      ['delete of the design', () => deleteDesign(DESIGN)],
-      ['delete that can be undone', () => deleteDesignToRestore(DESIGN, () => true)],
-    ])('gives a %s a time after an edit that is ahead of the clock', async (_name, remove) => {
-      const design = { id: DESIGN, name: 'Holder', params: DEFAULT_BIN_PARAMS };
-      expectOk(await saveDesign({ ...design, thumbnail: null, exportFileNameConfig: null }));
-      const id = '11111111-2222-3333-4444-cccccccccccc';
+    describe('for a copy that is ahead of the clock', () => {
       const ahead = Date.now() + 3_600_000;
-      await designVersionAdapter.applyRemote({
-        id,
-        modifiedAt: ahead,
-        payload: {
-          designId: DESIGN,
-          name: 'ahead',
-          content: { name: 'x', params: DEFAULT_BIN_PARAMS },
-          createdAt: '2026-08-01T00:00:00.000Z',
-          origin: 'manual',
-        },
+      const setClockAhead = () => vi.useFakeTimers({ toFake: ['Date'], now: ahead });
+      afterEach(() => vi.useRealTimers());
+
+      it.each([
+        ['a version', deleteDesignVersion, false],
+        ['a design', () => deleteDesign(DESIGN), true],
+        ['a design to restore', () => deleteDesignToRestore(DESIGN, () => true), true],
+      ])('gives the delete of %s a later time', async (_name, remove, takesDesign) => {
+        const design = { id: DESIGN, name: 'Holder', params: DEFAULT_BIN_PARAMS };
+        setClockAhead();
+        expectOk(await saveDesign({ ...design, thumbnail: null, exportFileNameConfig: null }));
+        const { id } = await seedVersion();
+        vi.useRealTimers();
+        const changes: AdapterChange[] = [];
+        const stopVersions = designVersionAdapter.subscribe((c) => changes.push(c));
+        const stopDesigns = designAdapter.subscribe((c) => changes.push(c));
+
+        expect((await remove(id)).ok).toBe(true);
+        stopVersions();
+        stopDesigns();
+
+        const deleted = takesDesign ? [id, DESIGN] : [id];
+        expect(changes).toEqual(
+          deleted.map((gone) => ({ kind: 'delete', id: gone, modifiedAt: ahead + 1 }))
+        );
       });
-      const changes: AdapterChange[] = [];
-      const unsubscribe = designVersionAdapter.subscribe((c) => changes.push(c));
 
-      expect((await remove(id)).ok).toBe(true);
-      unsubscribe();
+      it('gives the delete of an evicted version a later time', async () => {
+        setClockAhead();
+        for (let i = 0; i < MAX_VERSIONS_PER_DESIGN; i++) await seedVersion();
+        vi.useRealTimers();
+        const changes: AdapterChange[] = [];
+        const unsubscribe = designVersionAdapter.subscribe((c) => changes.push(c));
 
-      expect(changes).toEqual([{ kind: 'delete', id, modifiedAt: ahead + 1 }]);
-    });
+        await seedVersion();
+        unsubscribe();
 
-    it('gives the delete of an evicted version a time after an edit ahead of the clock', async () => {
-      const saved = await seedVersion();
-      const ahead = Date.now() + 3_600_000;
-      const db = await getDb();
-      const row = (await db.get(DESIGN_VERSIONS_STORE, saved.id)) as DesignVersion;
-      const updatedAt = new Date(ahead).toISOString();
-      for (let i = 0; i < MAX_VERSIONS_PER_DESIGN; i++) {
-        await db.put(DESIGN_VERSIONS_STORE, { ...row, id: `full-${i}`, updatedAt });
-      }
-      await db.delete(DESIGN_VERSIONS_STORE, saved.id);
-      const changes: AdapterChange[] = [];
-      const unsubscribe = designVersionAdapter.subscribe((c) => changes.push(c));
-
-      await seedVersion('one more');
-      unsubscribe();
-
-      expect(changes.filter(({ kind }) => kind === 'delete')).toEqual([
-        { kind: 'delete', id: expect.stringContaining('full-'), modifiedAt: ahead + 1 },
-      ]);
+        const times = changes.flatMap((c) => (c.kind === 'delete' ? [c.modifiedAt] : []));
+        expect(times).toEqual([ahead + 1]);
+      });
     });
 
     // `engine.sendOne` re-reads the item at push time and sends THAT mtime, so

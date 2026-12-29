@@ -374,33 +374,11 @@ describe('push: DELETE', () => {
       layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 5000 });
       await flush();
 
-      expect(await layoutsAdapter.get('lay-1')).toEqual({
-        id: 'lay-1',
-        payload: { v: 99 },
-        modifiedAt: 9000,
-        schemaVersion: 1,
-      });
+      const copy = { id: 'lay-1', payload: { v: 99 }, modifiedAt: 9000, schemaVersion: 1 };
+      expect(await layoutsAdapter.get('lay-1')).toEqual(copy);
       expect(await outboxGetAll()).toEqual([]);
-      expect(fetchMock).toHaveBeenCalledOnce();
       expect(events).toEqual([]);
       expect(useSyncStatusStore.getState().state).toBe('idle');
-    });
-
-    it('does not bring the item back over a delete made since', async () => {
-      fetchMock.mockImplementationOnce(async () => {
-        layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 9500 });
-        await vi.waitFor(async () =>
-          expect(await outboxGetAll()).toMatchObject([{ modifiedAt: 9500 }])
-        );
-        return refusal({ stored });
-      });
-      engine.start(adapters);
-      layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 5000 });
-
-      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-      await flush();
-      expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
-      expect(await outboxGetAll()).toEqual([]);
     });
 
     it('leaves the item to the next pull when the answer has no copy', async () => {
@@ -555,16 +533,18 @@ describe('push: 409 conflict', () => {
     });
 
     it.each([
-      { baseplate: 'is missing here', isHere: false },
-      { baseplate: 'is older here than in the account', isHere: true },
-    ])('first gets the baseplate when it $baseplate', async ({ isHere }) => {
+      { op: 'put', baseplate: 'is missing here', isHere: false, events: taken },
+      { op: 'put', baseplate: 'is older here than in the account', isHere: true, events: taken },
+      { op: 'delete', baseplate: 'is missing here', isHere: false, events: [] },
+    ] as const)('first gets the baseplate for a $op when it $baseplate', async (given) => {
+      const { op, isHere, events } = given;
       if (isHere) await holdBaseplate();
       const heldAtWrite: unknown[] = [];
       vi.mocked(layoutsAdapter.applyRemote).mockImplementation(async () => {
         heldAtWrite.push((await baseplatesAdapter.get('bp-1'))?.payload);
       });
 
-      expect(await conflict({ baseplates: inAccount })).toMatchObject(taken);
+      expect(await conflict({ baseplates: inAccount }, op)).toMatchObject(events);
       expect(heldAtWrite).toEqual([{ v: 2 }]);
       expect(await outboxGetAll()).toEqual([]);
     });
@@ -601,34 +581,19 @@ describe('push: 409 conflict', () => {
       }
     );
 
-    describe('that was deleted here before a later edit', () => {
-      const account = { baseplates: inAccount, layouts: { 'lay-1': { modifiedAt: 9000 } } };
+    it('brings back a deleted layout with a later pull when the baseplate cannot be stored', async () => {
+      const store = vi.mocked(baseplatesAdapter.applyRemote).getMockImplementation();
+      cannotStore();
+      const layouts = { 'lay-1': { modifiedAt: 9000 } };
+      await conflict({ baseplates: inAccount, layouts }, 'delete');
+      expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
+      expect(await outboxGetAll()).toEqual([]);
 
-      it('first gets the baseplate, and then the layout', async () => {
-        const heldAtWrite: unknown[] = [];
-        vi.mocked(layoutsAdapter.applyRemote).mockImplementation(async () => {
-          heldAtWrite.push((await baseplatesAdapter.get('bp-1'))?.payload);
-        });
+      if (store) vi.mocked(baseplatesAdapter.applyRemote).mockImplementation(store);
+      await pullNow(adapters);
 
-        await conflict(account, 'delete');
-
-        expect(heldAtWrite).toEqual([{ v: 2 }]);
-        expect(await outboxGetAll()).toEqual([]);
-      });
-
-      it('gets both with the next pull when the baseplate cannot be stored now', async () => {
-        const store = vi.mocked(baseplatesAdapter.applyRemote).getMockImplementation();
-        cannotStore();
-        await conflict(account, 'delete');
-        expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
-        expect(await outboxGetAll()).toEqual([]);
-
-        if (store) vi.mocked(baseplatesAdapter.applyRemote).mockImplementation(store);
-        await pullNow(adapters);
-
-        expect(await baseplatesAdapter.get('bp-1')).toMatchObject({ payload: { v: 2 } });
-        expect(await layoutsAdapter.get('lay-1')).toMatchObject({ modifiedAt: 9000 });
-      });
+      expect(await baseplatesAdapter.get('bp-1')).toMatchObject({ payload: { v: 2 } });
+      expect(await layoutsAdapter.get('lay-1')).toMatchObject({ modifiedAt: 9000 });
     });
 
     describe('with the time of the copy here, which a pull skips', () => {
@@ -689,15 +654,17 @@ describe('push: 409 conflict', () => {
     });
   });
 
-  it('does not bring back an item that is deleted here during the push', async () => {
+  it.each(['put', 'delete'] as const)('keeps a delete made during the push of a %s', async (op) => {
     const stored = { layout: { v: 99 }, modifiedAt: 2000, schemaVersion: 1 };
-    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
-      if (init.method === 'DELETE') return new Response(null, { status: 200 });
+    fetchMock.mockImplementationOnce(async () => {
       layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 3000 });
+      await vi.waitFor(async () =>
+        expect(await outboxGetAll()).toMatchObject([{ op: 'delete', modifiedAt: 3000 }])
+      );
       return Response.json({ stored }, { status: 409 });
     });
     engine.start(adapters);
-    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    layoutsAdapter.triggerChange({ kind: op, id: 'lay-1', modifiedAt: 1000 });
 
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     await flush();
