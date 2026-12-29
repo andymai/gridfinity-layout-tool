@@ -39,6 +39,7 @@ not sufficient.
 - `bin.category` must name a category that exists in the same file.
 - A bin must actually fit: inside the drawer, no taller than the drawer, not
   overlapping another bin on the same layer.
+- The `width * depth` of a bin design must be at most 1024.
 - `compartments.cells.length` must equal `cols * rows`.
 - `cellMask.cells.length` must equal `cols * rows`, at half-bin resolution.
 - `splitOverride.cols` must sum to the plate width, `rows` to its depth.
