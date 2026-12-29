@@ -9,6 +9,8 @@ import {
   STALE_RECOVERY_FLAG,
 } from './staleRecovery';
 import { _resetSaversForTests, reloadAfter, saveBeforeReload } from './saveBeforeReload';
+import { useToastStore } from '@/core/store/toast';
+import { resetAllStores } from '@/test/testUtils';
 
 const capture = vi.fn();
 vi.mock('@/shared/analytics/posthog/init', () => ({
@@ -18,10 +20,14 @@ vi.mock('@/shared/analytics/posthog/init', () => ({
 const reload = vi.fn();
 const cacheDelete = vi.fn().mockResolvedValue(true);
 const unregister = vi.fn().mockResolvedValue(true);
+const fetchMock = vi.fn<typeof fetch>();
 
 const realLocation = window.location;
 
 beforeEach(() => {
+  resetAllStores();
+  fetchMock.mockReset().mockImplementation(async () => new Response('{}'));
+  vi.stubGlobal('fetch', fetchMock);
   sessionStorage.clear();
   __resetForTests();
   _resetSaversForTests();
@@ -292,6 +298,81 @@ describe('recoverStaleBundle', () => {
     vi.advanceTimersByTime(10 * 60 * 1000);
     expect(await recoverStaleBundle('later')).toBe(true);
     expect(reload).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the server check', () => {
+  const noAnswer = (): Promise<Response> => Promise.reject(new TypeError('Failed to fetch'));
+
+  function expectAppKept(): void {
+    expect(cacheDelete).not.toHaveBeenCalled();
+    expect(unregister).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  }
+
+  it('asks for a file that no cache holds before it drops the files', async () => {
+    fetchMock.mockImplementationOnce(async () => {
+      expectAppKept();
+      return new Response('{}');
+    });
+
+    expect(await recoverStaleBundle('chunk_load_failure')).toBe(true);
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      '/version.json',
+      expect.objectContaining({ cache: 'no-store' })
+    );
+    expect(unregister).toHaveBeenCalledTimes(2);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the app when the server does not answer, and can recover later', async () => {
+    fetchMock.mockImplementationOnce(noAnswer);
+
+    expect(await recoverStaleBundle('chunk_load_failure')).toBe(false);
+    expectAppKept();
+    expect(sessionStorage.getItem(STALE_RECOVERY_FLAG)).toBeNull();
+    expect(useToastStore.getState().toasts).toEqual([]);
+
+    expect(await recoverStaleBundle('chunk_load_failure')).toBe(true);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('gives up on a server that never answers', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(AbortSignal.abort());
+    fetchMock.mockImplementationOnce(async (_url, init) => {
+      init?.signal?.throwIfAborted();
+      return new Response('{}');
+    });
+
+    expect(await recoverStaleBundle('chunk_load_failure')).toBe(false);
+    timeout.mockRestore();
+    expectAppKept();
+  });
+
+  it.each([
+    [503, false],
+    [403, true],
+    [404, true],
+  ])('takes status %i as an answer: %s', async (status, answers) => {
+    fetchMock.mockImplementationOnce(async () => new Response(null, { status }));
+    expect(await recoverStaleBundle('chunk_load_failure')).toBe(answers);
+  });
+
+  it('tells a person who asked for the reload, and tries again from the message', async () => {
+    fetchMock.mockImplementationOnce(noAnswer);
+
+    reloadApp('dialog_chunk_load:HelpModal', { dropWasmCache: true });
+    await vi.waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+    expectAppKept();
+    const [toast] = useToastStore.getState().toasts;
+    expect(toast).toMatchObject({
+      message: 'The server does not answer. Check your connection, then try again.',
+      duration: 0,
+    });
+
+    void toast.action?.onClick();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect(cacheDelete).toHaveBeenCalledWith('wasm-binaries');
   });
 });
 

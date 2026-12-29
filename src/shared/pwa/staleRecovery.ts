@@ -31,7 +31,10 @@
  * wasm cache holds multiple megabytes whose hash usually survives a deploy.
  */
 
+import { useToastStore } from '@/core/store/toast';
+import { getStaticTranslation } from '@/i18n';
 import { getPosthogInstance } from '@/shared/analytics/posthog/init';
+import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 import { PRECACHE_PREFIX, WASM_CACHE } from './cacheNames';
 import { saveEdits, saveEditsOrAsk } from './saveBeforeReload';
 
@@ -39,6 +42,7 @@ import { saveEdits, saveEditsOrAsk } from './saveBeforeReload';
 export const STALE_RECOVERY_FLAG = 'pwa-stale-recovery-done';
 
 const GUARD_WINDOW_MS = 10 * 60 * 1000;
+const SERVER_WAIT_MS = 5_000;
 
 /**
  * How long a caller waits for the recovery reload. A `beforeunload` prompt the
@@ -86,6 +90,32 @@ function markRecovered(): void {
 
 function isOffline(): boolean {
   return typeof navigator !== 'undefined' && !navigator.onLine;
+}
+
+async function serverAnswers(): Promise<boolean> {
+  try {
+    const { status } = await fetch('/version.json', {
+      cache: 'no-store',
+      signal: timeoutSignal(SERVER_WAIT_MS),
+    });
+    return status < 500;
+  } catch {
+    // no answer is the result
+    return false;
+  }
+}
+
+function offerRetry(reason: string, options: RecoverOptions): void {
+  useToastStore.getState().addToast({
+    message: getStaticTranslation('errorBoundary.noServer'),
+    type: 'error',
+    duration: 0,
+    key: 'stale-recovery-no-server',
+    action: {
+      label: getStaticTranslation('errorBoundary.tryAgain'),
+      onClick: () => void recoverStaleBundle(reason, options),
+    },
+  });
 }
 
 /** Without a service worker, a request for a file of an older release fails. */
@@ -138,13 +168,6 @@ interface RecoverOptions {
 }
 
 /**
- * Attempt a stale-bundle recovery. Returns true if a recovery was started
- * (caches cleared + reload triggered) or one is already running in this page,
- * so the caller can wait for the reload instead of surfacing its failure.
- * Returns false if it was skipped because the guard holds, the browser reports
- * no network, or an edit could not be stored, which the reload would take away.
- * A `force` caller is never skipped.
- *
  * Recovery ends by unregistering the service worker, so running it offline
  * would trade an in-app error for the browser's own network error page and
  * leave the user without the offline shell, with no fresher bundle reachable
@@ -166,9 +189,13 @@ export async function recoverStaleBundle(
   const release = (): void => {
     if (recoveryInFlight === recovery) recoveryInFlight = null;
   };
-  if (await recovery) setTimeout(release, RELOAD_GRACE_MS);
-  else release();
-  return recovery;
+  if (await recovery) {
+    setTimeout(release, RELOAD_GRACE_MS);
+    return true;
+  }
+  release();
+  if (options.force) offerRetry(reason, options);
+  return false;
 }
 
 async function recover(
@@ -179,6 +206,7 @@ async function recover(
   // Asked again, because the save can take seconds.
   const keepsFiles = isOffline();
   if (keepsFiles && !force) return false;
+  if (!keepsFiles && !(await serverAnswers())) return false;
 
   try {
     getPosthogInstance()?.capture('pwa_stale_recovery', {

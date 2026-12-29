@@ -21,12 +21,19 @@ interface State {
   backupState: BackupState;
   /** Whether the layout edit history had an undoable step when the error was caught. */
   canUndo: boolean;
+  reloadState: 'idle' | 'working' | 'noServer';
 }
 
 export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
-    this.state = { hasError: false, error: null, backupState: 'idle', canUndo: false };
+    this.state = {
+      hasError: false,
+      error: null,
+      backupState: 'idle',
+      canUndo: false,
+      reloadState: 'idle',
+    };
   }
 
   static getDerivedStateFromError(error: Error): Partial<State> {
@@ -59,7 +66,11 @@ export class ErrorBoundary extends Component<Props, State> {
   // automatic recovery is one-shot per session and may already be spent (it ran on
   // the first miss), so this user-initiated reload forces past that guard.
   handleReloadForUpdate = () => {
-    void recoverStaleBundle('error_boundary_chunk_load', { force: true, dropWasmCache: true });
+    this.setState({ reloadState: 'working' });
+    void recoverStaleBundle('error_boundary_chunk_load', {
+      force: true,
+      dropWasmCache: true,
+    }).then((started) => this.setState({ reloadState: started ? 'idle' : 'noServer' }));
   };
 
   // `undo()` dispatches synchronously, so the layout store is restored before
@@ -85,7 +96,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
-      const { backupState, canUndo, error } = this.state;
+      const { backupState, canUndo, error, reloadState } = this.state;
       // A stale lazy-chunk import, not an app fault: offer a reload onto the
       // current build instead of a retry that would just re-throw the same miss.
       const isStaleBundle = isChunkLoadError(error);
@@ -113,14 +124,24 @@ export class ErrorBoundary extends Component<Props, State> {
               </svg>
             </div>
             <h1 className="text-xl font-semibold mb-2 text-content">
-              {getStaticTranslation('errorBoundary.heading')}
+              {getStaticTranslation(
+                isStaleBundle ? 'errorBoundary.loadHeading' : 'errorBoundary.heading'
+              )}
             </h1>
-            <p className="text-content-secondary mb-2">
-              {getStaticTranslation('errorBoundary.description')}
-            </p>
-            <p className="text-sm text-content-tertiary mb-6">
-              {getStaticTranslation('errorBoundary.hint')}
-            </p>
+            {isStaleBundle ? (
+              <p className="text-content-secondary mb-6">
+                {getStaticTranslation('errorBoundary.loadHint')}
+              </p>
+            ) : (
+              <>
+                <p className="text-content-secondary mb-2">
+                  {getStaticTranslation('errorBoundary.description')}
+                </p>
+                <p className="text-sm text-content-tertiary mb-6">
+                  {getStaticTranslation('errorBoundary.hint')}
+                </p>
+              </>
+            )}
             {error && (
               <pre className="text-left text-xs rounded-lg p-3 mb-6 overflow-auto max-h-32 text-error bg-surface-elevated border border-stroke-subtle">
                 {error.message}
@@ -128,7 +149,11 @@ export class ErrorBoundary extends Component<Props, State> {
             )}
             <div className="flex flex-wrap gap-3 justify-center">
               {isStaleBundle ? (
-                <Button variant="primary" onClick={this.handleReloadForUpdate}>
+                <Button
+                  variant="primary"
+                  onClick={this.handleReloadForUpdate}
+                  disabled={reloadState === 'working'}
+                >
                   {getStaticTranslation('pwaUpdate.reload')}
                 </Button>
               ) : (
@@ -149,6 +174,11 @@ export class ErrorBoundary extends Component<Props, State> {
                 {getStaticTranslation('errorBoundary.downloadBackup')}
               </Button>
             </div>
+            {reloadState === 'noServer' && (
+              <p className="text-sm text-error mt-4">
+                {getStaticTranslation('errorBoundary.noServer')}
+              </p>
+            )}
             {backupState === 'done' && (
               <p className="text-sm text-success mt-4">
                 {getStaticTranslation('errorBoundary.backupDone')}
