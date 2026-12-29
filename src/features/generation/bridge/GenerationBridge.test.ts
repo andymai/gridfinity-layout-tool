@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { MockInstance } from 'vitest';
 import { GenerationBridge } from './GenerationBridge';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { unwrap } from '@/core/result';
-import { isUnsupportedWasmError } from '@/shared/generation/wasmLoadError';
+import { isStaleAssetError, isUnsupportedWasmError } from '@/shared/generation/wasmLoadError';
+import { WorkerStartError } from '@/shared/generation/workerStartError';
+import type { InitStep } from '@/shared/generation/workerStartError';
 import { encodeMeshData } from '@/shared/generation/meshAsset';
 import type { MeshAsset, MeshAssetRef } from '@/shared/generation/meshAsset';
 import { meshAssetFile } from '@/shared/generation/meshRefs';
@@ -129,8 +132,10 @@ function getWorker(): MockWorker {
 
 describe('GenerationBridge', () => {
   let bridge: GenerationBridge;
+  let fetchSpy: MockInstance<typeof fetch>;
 
   beforeEach(() => {
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
     mockWorkerInstance = null;
     stallInit = false;
     initDelayMs = 0;
@@ -145,6 +150,181 @@ describe('GenerationBridge', () => {
   afterEach(() => {
     bridge.destroy();
     vi.useRealTimers();
+    fetchSpy.mockRestore();
+  });
+
+  describe('the cause of a failed start', () => {
+    const failure = async (start: Promise<void>): Promise<WorkerStartError> => {
+      const error: unknown = await start.catch((e: unknown) => e);
+      if (error instanceof WorkerStartError) return error;
+      throw new Error(`not a failed start: ${String(error)}`);
+    };
+    const steps: InitStep[] = ['loaded', 'download', 'compile', 'fonts'];
+    const report = (step: InitStep): void =>
+      getWorker().simulateResponse({ type: 'INIT_PROGRESS', step });
+
+    beforeEach(() => {
+      stallInit = true;
+    });
+
+    it('asks for a script that did not load past the browser cache, then starts again', async () => {
+      let answer = (_response: Response): void => undefined;
+      fetchSpy.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      const failed = failure(bridge.init());
+
+      getWorker().simulateError('');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fetchSpy).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining('generation.worker'),
+        expect.objectContaining({ cache: 'reload' })
+      );
+      expect(workersCreated).toBe(1);
+
+      const headers = { server: 'Vercel', 'x-vercel-mitigated': 'challenge' };
+      answer(new Response('denied', { status: 403, headers }));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(workersCreated).toBe(2);
+
+      getWorker().simulateError('');
+      const error = await failed;
+      expect(error.script).toEqual({ status: 403, server: 'Vercel', mitigated: 'challenge' });
+      expect(error.lastStep).toBe('none');
+      expect(error.message).not.toMatch(/403|Vercel/);
+      expect(isStaleAssetError(error)).toBe(true);
+    });
+
+    it('starts again when the request for the script fails', async () => {
+      const failed = failure(bridge.init());
+      getWorker().simulateError('');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(workersCreated).toBe(2);
+
+      getWorker().simulateError('');
+      expect((await failed).script).toEqual({ status: 0, server: 'unknown', mitigated: null });
+    });
+
+    it('keeps the step of the first try when only the second one did not load the script', async () => {
+      fetchSpy.mockResolvedValue(new Response(null, { status: 404 }));
+      const failed = failure(bridge.init());
+      report('loaded');
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      getWorker().simulateError('');
+      const error = await failed;
+      expect(error.script?.status).toBe(404);
+      expect([error.firstTryStep, error.lastStep]).toEqual(['loaded', 'none']);
+    });
+
+    it('waits at most 5 seconds for the script', async () => {
+      fetchSpy.mockImplementation(
+        (_url, options) =>
+          new Promise((_resolve, reject) => {
+            options?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+          })
+      );
+      void bridge.init().catch(() => undefined);
+      getWorker().simulateError('');
+
+      await vi.advanceTimersByTimeAsync(4_999);
+      expect(workersCreated).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(workersCreated).toBe(2);
+    });
+
+    it('stops at once when the bridge is destroyed while it asks for the script', async () => {
+      fetchSpy.mockReturnValue(new Promise(() => undefined));
+      const assertion = expect(bridge.init()).rejects.toThrow('Bridge destroyed');
+      getWorker().simulateError('');
+      await vi.advanceTimersByTimeAsync(0);
+
+      bridge.destroy();
+      await assertion;
+      expect(workersCreated).toBe(1);
+    });
+
+    it.each(['destroy', 'hardResetWorker'] as const)(
+      'cancels the request for the script on %s',
+      async (stop) => {
+        fetchSpy.mockReturnValue(new Promise(() => undefined));
+        void bridge.init().catch(() => undefined);
+        getWorker().simulateError('');
+        await vi.advanceTimersByTimeAsync(0);
+        const signal = fetchSpy.mock.calls[0]?.[1]?.signal;
+        expect(signal?.aborted).toBe(false);
+
+        bridge[stop]();
+        expect(signal?.aborted).toBe(true);
+      }
+    );
+
+    it('keeps the start of a reset when the older request for the script ends', async () => {
+      let answer = (_response: Response): void => undefined;
+      fetchSpy.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      const assertion = expect(bridge.init()).rejects.toThrow('Bridge destroyed');
+      getWorker().simulateError('');
+      await vi.advanceTimersByTimeAsync(0);
+
+      bridge.hardResetWorker();
+      answer(new Response('script'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(workersCreated).toBe(2);
+
+      bridge.destroy();
+      await assertion;
+    });
+
+    it.each(['none', ...steps])('reads %s as the last step of a stopped worker', async (step) => {
+      const reached = ['none', ...steps].indexOf(step);
+      const failed = failure(bridge.init());
+      for (let attempt = 0; attempt < 2; attempt++) {
+        steps.slice(0, reached).forEach(report);
+        await vi.advanceTimersByTimeAsync(60_000);
+      }
+
+      const error = await failed;
+      expect(error.lastStep).toBe(step);
+      expect(error.message).toMatch(/did not report ready within 60s/);
+      expect(error.script).toBeUndefined();
+      expect(isStaleAssetError(error)).toBe(false);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('gives a new step no more time, but gives a download that goes on more', async () => {
+      void bridge.init().catch(() => undefined);
+      report('loaded');
+      await vi.advanceTimersByTimeAsync(20_000);
+      report('download');
+      await vi.advanceTimersByTimeAsync(20_000);
+      report('download');
+      await vi.advanceTimersByTimeAsync(30_000);
+      report('compile');
+      report('fonts');
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(workersCreated).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(workersCreated).toBe(2);
+    });
+
+    it.each([
+      ['download', { reloadEngine: true }],
+      ['compile', { reloadEngine: true }],
+      ['fonts', {}],
+    ] as const)('after a failure at %s, starts again with %o', async (step, options) => {
+      void bridge.init().catch(() => undefined);
+      report(step);
+      getWorker().simulateResponse({
+        type: 'ERROR',
+        requestId: '__init__',
+        error: 'Kernel init failed: OCCT WASM fetch failed: 404',
+      });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(allWorkers.map((worker) => worker.messages[0])).toEqual([
+        { type: 'INIT', kernel: 'occt-wasm' },
+        { type: 'INIT', kernel: 'occt-wasm', ...options },
+      ]);
+    });
   });
 
   describe('init', () => {
@@ -185,7 +365,7 @@ describe('GenerationBridge', () => {
 
       for (let i = 0; i < 4; i++) {
         await vi.advanceTimersByTimeAsync(30_000);
-        getWorker().simulateResponse({ type: 'INIT_PROGRESS' });
+        getWorker().simulateResponse({ type: 'INIT_PROGRESS', step: 'loaded' });
       }
       await vi.advanceTimersByTimeAsync(30_000);
       getWorker().simulateResponse({
@@ -205,7 +385,7 @@ describe('GenerationBridge', () => {
       const assertion = expect(initPromise).rejects.toThrow(/did not report ready within 60s/);
 
       await vi.advanceTimersByTimeAsync(30_000);
-      getWorker().simulateResponse({ type: 'INIT_PROGRESS' });
+      getWorker().simulateResponse({ type: 'INIT_PROGRESS', step: 'loaded' });
 
       await vi.advanceTimersByTimeAsync(59_999);
       expect(workersCreated).toBe(1);
@@ -314,7 +494,7 @@ describe('GenerationBridge', () => {
       void startBoth();
       expect(workersCreated).toBe(1);
 
-      allWorkers[0].simulateResponse({ type: 'INIT_PROGRESS' });
+      allWorkers[0].simulateResponse({ type: 'INIT_PROGRESS', step: 'loaded' });
       await vi.advanceTimersByTimeAsync(0);
 
       expect(workersCreated).toBe(2);
@@ -337,7 +517,7 @@ describe('GenerationBridge', () => {
         { type: 'INIT', kernel: 'manifold' },
       ]);
 
-      allWorkers[1].simulateResponse({ type: 'INIT_PROGRESS' });
+      allWorkers[1].simulateResponse({ type: 'INIT_PROGRESS', step: 'loaded' });
       await vi.advanceTimersByTimeAsync(0);
       expect(workersCreated).toBe(3);
       expect(allWorkers[2].messages).toEqual([{ type: 'INIT', kernel: 'occt-wasm' }]);
@@ -356,7 +536,7 @@ describe('GenerationBridge', () => {
       second.destroy();
       await expect(starts.second).resolves.toMatch('Bridge destroyed');
 
-      allWorkers[0].simulateResponse({ type: 'INIT_PROGRESS' });
+      allWorkers[0].simulateResponse({ type: 'INIT_PROGRESS', step: 'loaded' });
       await vi.advanceTimersByTimeAsync(10_000);
       expect(workersCreated).toBe(1);
     });
@@ -366,7 +546,7 @@ describe('GenerationBridge', () => {
       second.hardResetWorker();
       expect(workersCreated).toBe(1);
 
-      allWorkers[0].simulateResponse({ type: 'INIT_PROGRESS' });
+      allWorkers[0].simulateResponse({ type: 'INIT_PROGRESS', step: 'loaded' });
       await vi.advanceTimersByTimeAsync(10_000);
       expect(workersCreated).toBe(2);
     });

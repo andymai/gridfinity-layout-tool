@@ -20,7 +20,8 @@ vi.mock('./meshFiles', { spy: true });
 
 const worker = new MessageChannel();
 let replies: WorkerResponse[] = [];
-let repliesBeforeDownload: string[] | undefined;
+let repliesBeforeDownload: WorkerResponse[] | undefined;
+let engineCacheMode: RequestCache | undefined;
 
 const post = (...messages: WorkerMessage[]): void => {
   for (const message of messages) worker.port1.postMessage(message);
@@ -125,12 +126,13 @@ beforeAll(async () => {
       replies.push(reply);
     },
   });
-  vi.stubGlobal('fetch', async (url: string) => {
-    repliesBeforeDownload ??= replies.map((reply) => reply.type);
+  vi.stubGlobal('fetch', async (url: string, options?: RequestInit) => {
+    repliesBeforeDownload ??= [...replies];
+    if (url.endsWith('.wasm')) engineCacheMode ??= options?.cache;
     return new Response(readFileSync(join(process.cwd(), url)));
   });
   await import('./generation.worker');
-  post({ type: 'INIT' });
+  post({ type: 'INIT', reloadEngine: true });
   await vi.waitFor(() => expect(replies.some((reply) => reply.type === 'INIT_READY')).toBe(true), {
     timeout: 60_000,
   });
@@ -147,7 +149,14 @@ afterAll(() => {
 });
 
 it('reports that it has loaded before it downloads the kernel', () => {
-  expect(repliesBeforeDownload).toEqual(['INIT_PROGRESS']);
+  expect(repliesBeforeDownload).toEqual([
+    { type: 'INIT_PROGRESS', step: 'loaded' },
+    { type: 'INIT_PROGRESS', step: 'download' },
+  ]);
+});
+
+it('asks for the engine file past the browser cache when its start says so', () => {
+  expect(engineCacheMode).toBe('reload');
 });
 
 describe('previews that a newer edit has replaced', { timeout: 120_000 }, () => {

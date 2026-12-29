@@ -7,6 +7,7 @@
  */
 
 import type { MeshAsset, MeshImportErrorReason } from '@/shared/generation/meshAsset';
+import type { InitStep } from '@/shared/generation/workerStartError';
 import type { CombinedCompanion, KernelName, ExportFormat } from './messages';
 import type { LabelPlatesMeshData, LabelTextOverflow, MeshData, TypeStem } from './meshData';
 /** Coarse LOD mesh data for distance-based rendering (preview only). */
@@ -98,6 +99,7 @@ export interface InitReadyResponse {
 
 export interface InitProgressResponse {
   readonly type: 'INIT_PROGRESS';
+  readonly step: InitStep;
 }
 
 export interface EstimateResultResponse {

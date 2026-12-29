@@ -28,6 +28,7 @@ import type { OcctWasmModule } from 'occt-wasm';
 import { EAGER_TEXT_FONT_FAMILIES } from '@/shared/types/bin';
 import { isErr } from '@/core/result';
 import { refusedFetchError, stableAssetName } from '@/shared/generation/wasmLoadError';
+import type { InitStep } from '@/shared/generation/workerStartError';
 
 export interface WasmLoadResult {
   /** Whether multi-threaded WASM is being used */
@@ -57,9 +58,10 @@ export interface WasmLoadResult {
 async function fetchWasmBinary(
   url: string,
   label: string,
-  onProgress?: () => void
+  onProgress?: () => void,
+  reload = false
 ): Promise<ArrayBuffer> {
-  const response = await fetch(url);
+  const response = await (reload ? fetch(url, { cache: 'reload' }) : fetch(url));
   const asset = stableAssetName(url);
   if (!response.ok) throw refusedFetchError(label, url, response);
   const buffer =
@@ -349,8 +351,18 @@ export function getKernelHeapBytes(): number | null {
   return heap ? heap.byteLength : null;
 }
 
-export async function loadOcctWasm(onDownloadProgress?: () => void): Promise<WasmLoadResult> {
+export interface OcctLoadOptions {
+  readonly onStep?: (step: InitStep) => void;
+  readonly reload?: boolean;
+}
+
+export async function loadOcctWasm(
+  onDownloadProgress?: () => void,
+  { onStep, reload }: OcctLoadOptions = {}
+): Promise<WasmLoadResult> {
   const hardwareConcurrency = getHardwareConcurrency();
+
+  onStep?.('download');
 
   // Dynamic imports keep occt-wasm out of the main worker chunk; Vite emits a
   // separate chunk + WASM asset, fetched when geometry generation first runs.
@@ -362,7 +374,13 @@ export async function loadOcctWasm(onDownloadProgress?: () => void): Promise<Was
   // Fetch+validate the binary ourselves so a stale/missing asset (SPA serving
   // index.html for the hashed .wasm path) fails with an actionable error instead
   // of OcctKernel.init aborting with "module doesn't start with '\0asm'".
-  const wasmBinary = await fetchWasmBinary(occtWasmUrlMod.default, 'OCCT', onDownloadProgress);
+  const wasmBinary = await fetchWasmBinary(
+    occtWasmUrlMod.default,
+    'OCCT',
+    onDownloadProgress,
+    reload
+  );
+  onStep?.('compile');
   const kernel = await OcctKernel.init({ wasm: wasmBinary });
   occtModule = kernel.getRawModule();
   // fromKernel retains the wrapper for the worker's lifetime, so no manual GC
@@ -374,6 +392,7 @@ export async function loadOcctWasm(onDownloadProgress?: () => void): Promise<Was
   // OCCT primitives under the hood; occt-wasm satisfies them, so font
   // loading mirrors the default-kernel path. brepkit-wasm intentionally
   // skipped — it doesn't implement the topology ops textBuilder needs.
+  onStep?.('fonts');
   await loadEmbeddedFonts();
 
   return { isThreaded: false, hardwareConcurrency };

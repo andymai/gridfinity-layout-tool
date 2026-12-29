@@ -10,6 +10,8 @@
  * affected code paths historically swallowed the error.
  */
 
+import type { ScriptAnswer } from '@/shared/generation/workerStartError';
+
 /**
  * Every phrasing a browser uses for "the asset did not arrive".
  *
@@ -119,6 +121,13 @@ export function stableAssetName(url: string): string {
   return basename.replace(/([-.])[A-Za-z0-9_]{8,}(\.[A-Za-z0-9]+)$/, '$1[hash]$2');
 }
 
+export function answeringServer(response: Pick<Response, 'headers'>): Omit<ScriptAnswer, 'status'> {
+  return {
+    server: response.headers.get('server')?.split(/[/\s]/)[0] || 'unknown',
+    mitigated: response.headers.get('x-vercel-mitigated'),
+  };
+}
+
 /**
  * The error for a WASM download that the server refused, with the server that
  * answered and any edge mitigation. A refusal from a proxy on the reader's
@@ -130,8 +139,7 @@ export function refusedFetchError(
   url: string,
   response: Pick<Response, 'status' | 'statusText' | 'headers'>
 ): Error {
-  const server = response.headers.get('server')?.split(/[/\s]/)[0] || 'unknown';
-  const mitigated = response.headers.get('x-vercel-mitigated');
+  const { server, mitigated } = answeringServer(response);
   return new Error(
     `${label} WASM fetch failed: ${response.status} ${response.statusText} ` +
       `(${stableAssetName(url)}, from ${server}${mitigated ? `, mitigated ${mitigated}` : ''})`
