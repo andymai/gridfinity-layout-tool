@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createLogger } from '@/core/logger';
 import { useToastStore } from '@/core/store/toast';
 import { Button } from '@/design-system';
 import { useDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
@@ -6,6 +7,7 @@ import { useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { isChunkLoadError, recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 
+const logger = createLogger('SendDesign');
 const loadSender = () => import('@/features/bin-designer/utils/sendDesign');
 
 export function SendToComputerButton() {
@@ -26,6 +28,7 @@ export function SendToComputerButton() {
     void loadSender()
       .then(({ sendDesign }) => sendDesign(t))
       .catch((error: unknown) => {
+        logger.warn('Design was not sent', { error: String(error) });
         trackEvent('design_sent', { outcome: 'failed' });
         useToastStore.getState().addToast(t('community.publish.error.generic'), 'error');
         if (isChunkLoadError(error)) void recoverStaleBundle('send_design_chunk_load');
