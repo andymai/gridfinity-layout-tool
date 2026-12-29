@@ -75,6 +75,7 @@ let baseplates: MockAdapter;
 let adapters: SyncAdapters;
 
 beforeEach(() => {
+  resetAllStores();
   __resetForTests();
   resetFirewallChallenge();
   vi.clearAllMocks();
@@ -929,10 +930,7 @@ describe('If-Modified-Since', () => {
         new Headers((init as RequestInit).headers).get('If-Modified-Since')
       );
 
-    beforeEach(() => {
-      resetAllStores();
-      goToList('first');
-    });
+    beforeEach(() => goToList('first'));
 
     it('omits the header once', async () => {
       fetchMock.mockImplementation(async () => manifest());
