@@ -4,6 +4,7 @@ import {
 } from '@/features/bin-designer/constants/defaults';
 import { isObj } from '@/features/bin-designer/constants/paramMigrationHelpers';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/features/bin-designer/types/text';
+import { EMPTY_WALL_TAPER } from '@/shared/utils/overhang';
 
 const isPlainObject = (raw: unknown): raw is Record<string, unknown> =>
   isObj(raw) && !Array.isArray(raw);
@@ -49,8 +50,6 @@ const CUTOUT = {
   textStyle: TEXT_STYLE,
 };
 
-const TAPER = { profile: 'chamfer', bandHeight: 0, left: 0, right: 0, front: 0, back: 0 };
-
 const DEFAULTS = { ...DEFAULT_BIN_PARAMS, splitConnectors: DEFAULT_SPLIT_CONNECTOR_CONFIG };
 
 /** A value of the right type for each setting that has no default, or that takes a number or "auto". */
@@ -86,7 +85,7 @@ const SAMPLES = {
   splitConnectors: { nozzleSizeMm: 0 },
   overhang: {
     ...settings('enabled customShape'),
-    taper: { ...settings('enabled angleDeg'), ...TAPER },
+    taper: { ...settings('enabled angleDeg'), ...EMPTY_WALL_TAPER },
   },
 };
 
@@ -129,7 +128,9 @@ function withUsableTypes(params: object, readOffset: (raw: unknown) => unknown):
   let next = dropUnless(isGrid, withoutWrongTypes(params, DEFAULTS, SAMPLES), 'cellMask');
   next = change(next, 'slotConfig', (slots) => dropUnless(isGrid, slots, 'customGrid'));
   next = change(next, 'label', (label) => change(label, 'textStyle', usableStyle));
-  next = change(next, 'overhang', (sides) => change(sides, 'taper', (raw) => filled(raw, TAPER)));
+  next = change(next, 'overhang', (sides) =>
+    change(sides, 'taper', (raw) => filled(raw, EMPTY_WALL_TAPER))
+  );
   next = change(next, 'lid', (lid) => change(lid, 'cutouts', usableCutouts));
   next = change(change(next, 'cutouts', usableCutouts), 'raisedShapes', usableCutouts);
   return next as object;
