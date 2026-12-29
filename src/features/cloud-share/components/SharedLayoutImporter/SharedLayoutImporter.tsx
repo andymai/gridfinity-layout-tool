@@ -30,6 +30,7 @@ import {
   isLinkClosed,
   linkAtStart,
   previewHash,
+  readLink,
   readRequestedLink,
   rememberPreviewHash,
 } from '@/features/cloud-share/utils/linkAtStart';
@@ -43,6 +44,9 @@ let answeredLink: LinkInURL | null = null;
 
 const cameFromAnotherPage = ({ oldURL }: HashChangeEvent): boolean =>
   /^\w+:\/\/[^/]+\/(?!l\/|[?#]|$)/.test(oldURL);
+
+const isPasted = ({ oldURL }: HashChangeEvent): boolean =>
+  oldURL === '' || oldURL.split('#')[0] === window.location.href.split('#')[0];
 
 function leaveLink(): void {
   latestLink = null;
@@ -310,16 +314,18 @@ export function SharedLayoutImporter() {
     const { sharedPreview } = useSharedPreviewStore.getState();
     if (hash !== null && (isLinkClosed(hash) || previewHash(sharedPreview?.layout) === hash)) {
       dropLinkFromURL();
-      return;
+    } else {
+      openLink(initialLink);
     }
-    openLink(initialLink);
   }, [initialCloudShareId, initialLink, openLink]);
 
   useEffect(() => {
     const openPastedLink = (event: HashChangeEvent): void => {
       if (cameFromAnotherPage(event)) return;
       leaveLink();
-      openLink(readRequestedLink());
+      const link = isPasted(event) ? readRequestedLink() : readLink();
+      if (link.hash !== null && isLinkClosed(link.hash)) dropLinkFromURL();
+      else openLink(link);
     };
     window.addEventListener('hashchange', openPastedLink);
     return () => window.removeEventListener('hashchange', openPastedLink);

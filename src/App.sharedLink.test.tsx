@@ -529,6 +529,22 @@ it.each([
   30_000
 );
 
+it('keeps a discarded link closed when the person jumps back to it from the planner', async () => {
+  const app = await leaveBeforeImporterLoads(`/${SHARE_HASH}`);
+  await go('/');
+  await waitFor(() => expect(app.preview()).toBe('Workbench'), { timeout: 5000 });
+  await press(DISCARD);
+  await waitFor(() => expect(app.preview()).toBeUndefined(), { timeout: 5000 });
+  await settle();
+  const id = app.openId();
+  expect(window.location.pathname).toContain(`/l/${id}/`);
+  await act(async () => window.history.go(-2));
+  await settle();
+  expect(app.preview()).toBeUndefined();
+  expect(window.location.hash).toBe('');
+  expect(window.location.pathname).toContain(`/l/${id}/`);
+}, 30_000);
+
 it('opens a discarded share when the person opens its link again', async () => {
   const app = await openCloudShare();
   await press(DISCARD);

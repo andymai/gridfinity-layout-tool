@@ -6,6 +6,7 @@ import {
 } from '@/core/storage';
 import type { LayoutImport } from '@/core/storage';
 import { useLibraryStore } from '@/core/store/library';
+import type { SharedPreviewData } from '@/core/store/sharedPreview';
 import type { Layout } from '@/core/types';
 import { hashDesignContent } from '@/shared/utils/binParamsHash';
 import { isOwnedShare } from '@/features/cloud-share/utils/cloudShare';
@@ -29,6 +30,7 @@ function storedClosedLinks(): string[] {
     const stored: unknown = JSON.parse(sessionStorage.getItem(CLOSED_LINKS_KEY) ?? '[]');
     return Array.isArray(stored) ? stored.filter((item) => typeof item === 'string') : [];
   } catch {
+    // Blocked storage or bad JSON counts as no closed links.
     return [];
   }
 }
@@ -41,7 +43,7 @@ function storeClosedLinks(): void {
   }
 }
 
-function readLink(): LinkInURL {
+export function readLink(): LinkInURL {
   const shareResult = getSharedLayoutFromURL();
   const planLink = getPlanLinkFromURL();
   const layoutLink = getLayoutLinkFromURL();
@@ -79,7 +81,9 @@ export function returnToLink(): boolean {
   return true;
 }
 
-export function closeLink(shareIdOrHash: string): void {
+export function closePreviewLink(preview: SharedPreviewData | null): void {
+  const shareIdOrHash = preview?.cloudShareId ?? previewHash(preview?.layout);
+  if (shareIdOrHash === null) return;
   closedLinks.add(hashDesignContent(shareIdOrHash));
   storeClosedLinks();
 }

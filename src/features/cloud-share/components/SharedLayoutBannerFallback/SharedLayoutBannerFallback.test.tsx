@@ -5,6 +5,7 @@ import { reloadApp } from '@/shared/pwa/staleRecovery';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useLayoutStore } from '@/core/store/layout';
 import { previewEdited } from '@/shared/utils/previewEdits';
+import { isLinkClosed } from '@/features/cloud-share/utils/linkAtStart';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import type * as StaleRecovery from '@/shared/pwa/staleRecovery';
 import { SharedLayoutBannerFallback } from './SharedLayoutBannerFallback';
@@ -17,6 +18,7 @@ vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
 describe('SharedLayoutBannerFallback', () => {
   beforeEach(() => {
     resetAllStores();
+    sessionStorage.clear();
     vi.mocked(reloadApp).mockReset();
   });
 
@@ -61,6 +63,17 @@ describe('SharedLayoutBannerFallback', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reload' }));
     expect(reloaded).toBe('/');
+  });
+
+  it('keeps the discarded share closed when Back returns to it after the reload', () => {
+    useSharedPreviewStore
+      .getState()
+      .setSharedLayoutPreview(createTestLayout(), 'Shared drawer', 'Ann', 'mnopqrstuvwx', 'view');
+    render(<SharedLayoutBannerFallback />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(isLinkClosed('mnopqrstuvwx')).toBe(false);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reload' }));
+    expect(isLinkClosed('mnopqrstuvwx')).toBe(true);
   });
 
   it('gives the edits up only once the person agrees, so the browser does not ask again', () => {

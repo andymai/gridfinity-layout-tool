@@ -77,9 +77,10 @@ Delete token: random secret, hashed server-side, required for mutations.
    that is still in the address opens after a reload. A save or delete in another tab does not stop the link.
 9. **Save and discard replace the share link in the address** - otherwise a reload opens it again.
    A return to the planner reads the address again (`returnToLink`), but not for a link that
-   this tab closed (`closeLink`, in sessionStorage).
+   this tab closed (`closePreviewLink`, in sessionStorage).
 10. **A pasted link that changes only the hash does not load the page again** - so the importer
-    also opens `#share=`, `#plan=` and `#layout=` links on `hashchange`. The latest link wins,
+    also opens `#share=`, `#plan=` and `#layout=` links on `hashchange`, but not on one
+    that comes from another page, which `returnToLink` handles. The latest link wins,
     also over a late cloud share. An edited preview asks first, and Back drops a loading link.
 11. **The library entry decides which link the share window shows** - another tab can change it,
     so `useCloudShare` drops a `success` whose link is not the entry's, and `copyUrl` copies only

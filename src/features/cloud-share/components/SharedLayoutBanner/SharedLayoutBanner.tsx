@@ -20,7 +20,7 @@ import { setLayoutURL } from '@/shared/utils/url';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { trackPlanLinkSaved } from '@/shared/analytics/posthog';
-import { closeLink, previewHash } from '@/features/cloud-share/utils/linkAtStart';
+import { closePreviewLink } from '@/features/cloud-share/utils/linkAtStart';
 import { linkNoLipDesigns } from '@/features/cloud-share/utils/planNoLipDesigns';
 
 /** The toasts of a phone start at the top of the screen, where this bar is. */
@@ -38,8 +38,7 @@ function keepToastsBelow(bar: HTMLDivElement | null): (() => void) | undefined {
 }
 
 function replaceShareInURL(preview: SharedPreviewData | null, id: LayoutId, name: string): void {
-  const link = preview?.cloudShareId ?? previewHash(preview?.layout);
-  if (link !== null) closeLink(link);
+  closePreviewLink(preview);
   if (getCloudShareIdFromURL() !== null) setLayoutURL(id, name);
 }
 
