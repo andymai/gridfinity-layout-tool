@@ -19,7 +19,6 @@ import type {
   ExportSlot,
   PendingExport,
   PendingExportMap,
-  ThreadingInfo,
   MeshImportOutcome,
 } from './bridgeTypes';
 import { WorkerCrashedError, WorkerRequestError } from './bridgeTypes';
@@ -29,7 +28,6 @@ import type { WorkerResetReason } from '@/shared/generation/generationMetrics';
 export interface MessageHandlerContext {
   worker: Worker | null;
   initPromise: Promise<void> | null;
-  threadingInfo: ThreadingInfo | null;
   currentRequestId: string | null;
   warmRequestId: string | null;
   pendingResolve: ((result: GenerationResult) => void) | null;
@@ -77,7 +75,6 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
       ctx.worker = null;
     }
     ctx.initPromise = null;
-    ctx.threadingInfo = null;
     ctx.requestMetrics.workerReset('worker_error');
 
     if (ctx.pendingReject) {

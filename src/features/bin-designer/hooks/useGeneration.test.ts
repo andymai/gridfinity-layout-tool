@@ -23,7 +23,6 @@ const mockBridge = {
   estimateGenerate: vi.fn(),
   destroy: vi.fn(),
   cancel: vi.fn(),
-  getThreadingInfo: vi.fn(() => ({ isThreaded: false, hardwareConcurrency: 4 })),
 } as unknown as GenerationBridge;
 
 const mockAcquire = vi.fn<() => Promise<GenerationBridge>>();
@@ -101,10 +100,6 @@ describe('useGeneration', () => {
     (mockBridge.generateImmediate as ReturnType<typeof vi.fn>).mockResolvedValue(
       defaultExactResult
     );
-    (mockBridge.getThreadingInfo as ReturnType<typeof vi.fn>).mockReturnValue({
-      isThreaded: false,
-      hardwareConcurrency: 4,
-    });
 
     mockAcquire.mockReset();
     mockAcquire.mockResolvedValue(mockBridge);

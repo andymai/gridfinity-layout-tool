@@ -26,12 +26,7 @@ class MockWorker {
     this.messages.push(data);
     if (data.type === 'INIT') {
       setTimeout(() => {
-        this.respond({
-          type: 'INIT_READY',
-          isThreaded: false,
-          hardwareConcurrency: 4,
-          kernel: data.kernel ?? 'occt-wasm',
-        });
+        this.respond({ type: 'INIT_READY' });
       }, 0);
     }
   }

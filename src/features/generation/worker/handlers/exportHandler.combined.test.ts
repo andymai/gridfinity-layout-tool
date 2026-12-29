@@ -215,7 +215,9 @@ describe('handleExportCombined through the real runExport', () => {
       lidFaceGroups,
     });
     vi.mocked(feet).mockResolvedValue({ data: new ArrayBuffer(4), fileName: 'feet.stl' });
-    (await import('./workerContext')).setKernelInitialized('occt-wasm', false, 1);
+    const { setKernelInitialized } =
+      await import('@/features/generation/worker/handlers/workerContext');
+    setKernelInitialized('occt-wasm');
     ({ handleExportCombined: run } = await import('./exportHandler'));
   });
 
