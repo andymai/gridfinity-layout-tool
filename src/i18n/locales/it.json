@@ -1406,6 +1406,7 @@
   "binDesigner.designJson.error.mustBeJsonFile": "Trascina un file JSON",
   "binDesigner.designJson.error.paramsNotObject": "params deve essere un oggetto",
   "binDesigner.designJson.error.rootNotObject": "File di design non valido: la radice deve essere un oggetto",
+  "binDesigner.designJson.error.sizeTooLarge": "{field} deve essere al massimo {max}",
   "binDesigner.designJson.error.styleInvalid": "style deve essere uno tra: {styles}",
   "binDesigner.designJson.error.widthInvalid": "width deve essere un numero finito positivo",
   "binDesigner.designName": "Nome del design",

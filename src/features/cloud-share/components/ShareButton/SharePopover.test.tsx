@@ -237,6 +237,27 @@ describe('SharePopover click outside', () => {
     expect(screen.getByText('common.copied')).toBeInTheDocument();
   });
 
+  it('offers Create share link again after a second tab deleted the link', async () => {
+    vi.mocked(createShare).mockResolvedValue(
+      ok({
+        id: 'share-789',
+        url: 'https://example.test/l/share-789',
+        deleteToken: 'token-789',
+        permission: 'view',
+      })
+    );
+    await openPopover();
+    await clickAndSettle(screen.getByText('share.createShareLink'));
+    expect(screen.getByDisplayValue(/\/l\/share-789\//)).toBeInTheDocument();
+
+    act(() => {
+      const { library, clearCloudShare } = useLibraryStore.getState();
+      clearCloudShare(library.activeLayoutId);
+    });
+
+    expect(screen.getByText('share.createShareLink')).toBeInTheDocument();
+  });
+
   it('shows the new link without the copied mark when the clipboard refuses it', async () => {
     vi.mocked(copyToClipboard).mockResolvedValueOnce(false);
     vi.mocked(createShare).mockResolvedValue(

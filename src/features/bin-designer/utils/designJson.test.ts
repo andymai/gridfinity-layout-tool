@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { exportDesignJSON, downloadDesignAsFile, parseDesignJSON } from './designJson';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
+import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import type { BinParams } from '../types';
 import { testT as t } from '@/test/i18nTestUtils';
 import type { MeshAsset } from '@/shared/generation/meshAsset';
@@ -252,6 +255,72 @@ describe('parseDesignJSON', () => {
 
     expect(result.design).not.toBeNull();
     expect(result.errors).toHaveLength(0);
+  });
+
+  describe('the size limits', () => {
+    const { MAX_DIMENSION, MAX_FOOTPRINT, MAX_HEIGHT } = DESIGNER_CONSTRAINTS;
+    const parseSize = (size: Partial<BinParams>) =>
+      parseDesignJSON(exportDesignJSON('Big', makeParams(size)), t);
+
+    it.each([
+      [{ width: MAX_DIMENSION + 0.5 }, `width must be at most ${MAX_DIMENSION}`],
+      [{ depth: MAX_DIMENSION + 0.5 }, `depth must be at most ${MAX_DIMENSION}`],
+      [{ height: MAX_HEIGHT + 1 }, `height must be at most ${MAX_HEIGHT}`],
+      [{ width: 32, depth: 32.5 }, `width × depth must be at most ${MAX_FOOTPRINT}`],
+    ])('refuses %j', (size, message) => {
+      expect(parseSize(size)).toEqual({ design: null, errors: [message] });
+    });
+
+    it('names only the width for a width that also breaks the footprint limit', () => {
+      const { errors } = parseSize({ width: 2000 });
+      expect(errors).toEqual([`width must be at most ${MAX_DIMENSION}`]);
+    });
+
+    it.each([
+      { width: MAX_DIMENSION },
+      { depth: MAX_DIMENSION },
+      { height: MAX_HEIGHT },
+      { width: 32, depth: MAX_FOOTPRINT / 32 },
+    ])('takes %j', (size) => {
+      const { design, errors } = parseSize(size);
+      expect(errors).toEqual([]);
+      expect(design?.params).toMatchObject(size);
+    });
+  });
+
+  describe('the examples of the schema docs', () => {
+    const readExample = (file: string) => {
+      const text = readFileSync(join(process.cwd(), 'docs/schemas/examples', file), 'utf8');
+      const { params } = JSON.parse(text) as { params: BinParams };
+      return { params, result: parseDesignJSON(text, t) };
+    };
+
+    it('keeps each setting of the minimal design', () => {
+      const { params, result } = readExample('bin-design-minimal.json');
+      expect(result.errors).toEqual([]);
+      expect(result.design?.params).toMatchObject(params);
+    });
+
+    it('keeps each setting of the full design, with four of them in their stored form', () => {
+      const { params, result } = readExample('bin-design-full.json');
+      const { tile, ...base } = params.base;
+      const { cutouts, ...lid } = params.lid;
+      const { lip, ...featureColors } = params.featureColors;
+      const { compartmentTexts, ...compartments } = params.compartments;
+      expect([tile, cutouts]).toEqual([false, []]);
+
+      expect(result.errors).toEqual([]);
+      const imported = result.design?.params;
+      expect(imported).toMatchObject({ ...params, base, lid, featureColors, compartments });
+      expect(imported?.base.tile).toBeUndefined();
+      expect(imported?.lid.cutouts).toBeUndefined();
+      expect(imported?.compartments.compartmentTexts).toEqual(
+        compartmentTexts?.map((text: string | null) => text ?? '')
+      );
+      const importedLip = imported?.featureColors.lip;
+      const lipColors = typeof importedLip === 'object' ? Object.values(importedLip.cells) : [];
+      expect([...new Set(lipColors)]).toEqual([lip]);
+    });
   });
 
   describe('a params field that migration cannot read', () => {

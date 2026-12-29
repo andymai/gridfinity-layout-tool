@@ -3089,6 +3089,60 @@ describe('migrateParams - overhang', () => {
     );
   });
 
+  const { MIN_OVERHANG: MIN, MAX_OVERHANG: MAX, MAX_TAPER } = DESIGNER_CONSTRAINTS;
+
+  it.each(['left', 'right', 'front', 'back'] as const)('limits the %s side', (side) => {
+    const sides = { left: 1, right: 1, front: 1, back: 1 };
+    expect(overhangOf({ ...sides, [side]: 1_000_000_000 })).toEqual({ ...sides, [side]: MAX });
+    expect(overhangOf({ ...sides, [side]: -1 })).toEqual({ ...sides, [side]: MIN });
+  });
+
+  it('keeps a rim that is an overhang and the flare of a wall taper', () => {
+    const flares = { left: 10, right: MAX_TAPER, front: 0, back: 0 };
+    const taper = { profile: 'chamfer', bandHeight: 8, ...flares };
+    const rims = { left: MAX + 10, right: MAX + MAX_TAPER, front: MAX, back: MAX };
+    expect(overhangOf({ ...rims, taper })).toMatchObject(rims);
+  });
+
+  it('keeps each rim of the largest overhang that the store rounds to 0.01 mm', () => {
+    const lost = Array.from({ length: MAX_TAPER * 100 }, (_, i) => i / 100).filter((flare) => {
+      const taper = { profile: 'chamfer', bandHeight: 8, left: flare, right: 0, front: 0, back: 0 };
+      const left = Math.round((MAX + flare) * 100) / 100;
+      return overhangOf({ left, right: 0, front: 0, back: 0, taper })?.left !== left;
+    });
+    expect(lost).toEqual([]);
+  });
+
+  it('limits a side to the largest overhang and the flare of its taper', () => {
+    const taper = { profile: 'chamfer', bandHeight: 8, left: 10, right: 1e9, front: -5, back: 0 };
+    const stored = { left: MAX + 10.51, right: 1e9, front: 1e9, back: MAX + 0.5 };
+    const limited = { left: MAX + 10, right: MAX, front: MAX, back: MAX };
+    expect(overhangOf({ ...stored, taper })).toMatchObject(limited);
+  });
+
+  it('limits the overhang under a draft, and adds the flare of its angle', () => {
+    const none = { left: 0, right: 0, front: 0, back: 0 };
+    const taper = { profile: 'draft', bandHeight: 0, ...none, angleDeg: { ...none, left: 45 } };
+    const rimOf = (left: number) =>
+      migrateParams({
+        height: 12,
+        overhang: { ...none, left, taper },
+      } as unknown as Partial<BinParams>).overhang?.left;
+    expect([MAX - 1, MAX, MAX + 1, 1e9].map(rimOf)).toEqual([
+      MAX - 1 + MAX_TAPER,
+      MAX + MAX_TAPER,
+      MAX + MAX_TAPER,
+      MAX + MAX_TAPER,
+    ]);
+  });
+
+  it('gives no flare to a side of a taper that is off', () => {
+    const flares = { left: MAX_TAPER, right: 0, front: 0, back: 0 };
+    const taper = { enabled: false, profile: 'chamfer', bandHeight: 8, ...flares };
+    const stored = { left: MAX + MAX_TAPER, right: 0, front: 0, back: 0, taper };
+    expect(overhangOf(stored)?.left).toBe(MAX);
+  });
+
   it('keeps an overhang with four finite sides as it is', () => {
     const stored = { left: 1.5, right: 0, front: 2, back: 0.5, feet: true };
     const migrated = overhangOf(stored);

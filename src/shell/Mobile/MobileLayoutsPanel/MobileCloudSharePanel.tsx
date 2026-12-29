@@ -64,6 +64,7 @@ export function MobileCloudSharePanel({
   const setPermission = (newPermission: SharePermission) => {
     if (existingShare) {
       if (newPermission !== existingShare.permission) {
+        setLinkCopied(false);
         void updatePermission(newPermission);
       }
     } else {
@@ -170,7 +171,7 @@ export function MobileCloudSharePanel({
             </div>
 
             <p className="text-sm text-content-secondary">
-              {result.permission === 'edit'
+              {permission === 'edit'
                 ? t('mobile.layouts.anyoneCanEdit')
                 : t('mobile.layouts.anyoneCanView')}
             </p>
