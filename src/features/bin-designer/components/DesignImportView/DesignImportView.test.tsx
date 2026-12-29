@@ -111,6 +111,16 @@ describe('DesignImportView', () => {
     expect(screen.getByText(/Invalid design type/i)).toBeInTheDocument();
   });
 
+  it('names a width over the limit and keeps the import off', () => {
+    const json = exportDesignJSON('Wide', { ...DEFAULT_BIN_PARAMS, width: 2000 });
+    render(<DesignImportView {...defaultProps} />);
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: json } });
+
+    expect(screen.getByText('• width must be at most 50')).toBeInTheDocument();
+    expect(screen.getByText('Import & load')).toBeDisabled();
+  });
+
   it('enables Import & Load button when valid design is parsed', () => {
     const validJSON = exportDesignJSON('Test Bin', DEFAULT_BIN_PARAMS);
 

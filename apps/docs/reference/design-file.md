@@ -108,6 +108,7 @@ The importer applies more rules than the schema. It rejects a file when:
 
 - `type` is not `"gridfinity-bin-design"`, or the file has no `version` or no `name`
 - the width, the depth, the height or a unit size is not a number above zero
+- the width, the depth or the height is more than 50, or the width × the depth is more than 1024
 - `style` is not one of the three styles
 - `cols` or `rows` is not a whole number from 1 to 12
 - a setting holds a value that the app cannot use, such as a number over its limit. The message for this rule doesn't name the setting

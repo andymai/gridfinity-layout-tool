@@ -14,8 +14,6 @@ import { validateBinParams } from './validation';
 const within = (value: number | undefined, min: number, max: number): boolean =>
   value === undefined || (Number.isFinite(value) && value >= min && value <= max);
 
-// A file import checks structure only. A link is input from anyone, so it also
-// takes the ranges of the designer's controls, which are wider than the layout sidebar's.
 function inDesignerRange(params: BinParams): boolean {
   return (
     isOk(validateBinParams(params)) &&
