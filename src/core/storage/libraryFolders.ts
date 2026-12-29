@@ -111,6 +111,17 @@ export function inFolderOf(entry: LayoutEntry, placed: LayoutEntry): LayoutEntry
   return (entry.folderId ?? null) === folderId ? entry : { ...entry, folderId };
 }
 
+export function liftFromDeletedFolders(
+  entry: LayoutEntry,
+  before: LayoutLibrary,
+  current: LayoutLibrary
+): LayoutEntry {
+  const path = folderPath(before, entry.folderId ?? null);
+  if (path.length === 0) return entry;
+  const nearest = path.findLast(({ id }) => folderById(current, id));
+  return { ...entry, folderId: nearest ? nearest.id : parentOf(path[0]) };
+}
+
 function cleanName(name: string): string {
   return name.trim().slice(0, CONSTRAINTS.FOLDER_NAME_MAX_LENGTH);
 }

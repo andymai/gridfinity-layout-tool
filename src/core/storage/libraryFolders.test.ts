@@ -12,6 +12,7 @@ import {
   isDescendantFolder,
   entryFolderId,
   liftContents,
+  liftFromDeletedFolders,
   moveFolder,
   renameFolder,
   wouldLoop,
@@ -271,6 +272,22 @@ describe('liftContents', () => {
 
 // A device whose clock runs fast can stamp a folder or a layout ahead of this
 // clock. Sync keeps the later stamp, so an edit here must still sort after it.
+describe('liftFromDeletedFolders', () => {
+  const cases: ReadonlyArray<[string, string | null, string[], string | null]> = [
+    ['keeps a folder that is still there', 'top', ['cupboard'], 'top'],
+    ['lifts to the parent folder', 'top', ['top'], 'cupboard'],
+    ['lifts past each deleted folder', 'top', ['top', 'cupboard'], 'study'],
+    ['lifts to the root', 'desk', ['desk', 'study'], null],
+    ['keeps a folder that neither library has', 'later', ['desk'], 'later'],
+  ];
+
+  it.each(cases)('%s', (_name, from, deleted, to) => {
+    const before = library();
+    const current = { ...before, folders: before.folders?.filter((f) => !deleted.includes(f.id)) };
+    expect(liftFromDeletedFolders(entry('x', from), before, current).folderId).toBe(to);
+  });
+});
+
 describe('an edit of a copy stamped ahead of this clock', () => {
   const AHEAD = 100;
 

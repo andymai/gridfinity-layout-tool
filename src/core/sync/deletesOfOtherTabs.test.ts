@@ -811,6 +811,31 @@ describe('a delete or an undo in a tab that did not read the folders of another 
     }
   );
 
+  it('puts the layout in the parent folder when the other tab deleted its folder', async () => {
+    const seeder = await openTab({ listens: false });
+    await changeFolders(seeder, (tab, library) => {
+      const nested = expectOk(
+        tab.storage.createFolder(library, ATTIC.name, FOLDER.id, 1, ATTIC.id)
+      ).library;
+      return expectOk(tab.storage.setEntryFolder(nested, toLayoutId(desk), ATTIC.id));
+    });
+    const a = await openTab({ listens: true });
+    const b = await openTab({ listens: true });
+    const copy = await takeDesk(b);
+    await changeFolders(
+      a,
+      (tab, library) => expectOk(tab.storage.deleteFolder(library, ATTIC.id)).library
+    );
+
+    await putDeskBack(b, copy);
+
+    await expectFolders([a, b], ['Garage']);
+    for (const tab of [a, b]) {
+      const { entries } = tab.store.useLibraryStore.getState().library;
+      expect(entries.find(({ id }) => id === desk)?.folderId).toBe(FOLDER.id);
+    }
+  });
+
   it.each(['a delete', 'an undo'])(
     'keeps the folders of both lists, after the browser lost the list and %s',
     async (write) => {

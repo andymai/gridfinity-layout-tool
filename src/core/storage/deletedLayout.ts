@@ -11,6 +11,7 @@ import { releaseShares, withHeldShares } from './heldShares';
 import type { HeldShares } from './heldShares';
 import { inListOf, withStoredFolders } from '@/core/storage/LayoutManager';
 import { getLayoutStorageKey, withUnlisted } from '@/core/storage/LayoutService';
+import { liftFromDeletedFolders } from '@/core/storage/libraryFolders';
 import { notifyLibraryChanged } from './librarySync';
 import { forgetUnmadeDelete } from './unmadeDeletes';
 
@@ -98,7 +99,10 @@ export async function restoreLayout(
         }
         if (entries.length >= CONSTRAINTS.LAYOUTS_MAX) return null;
         const now = Math.max(Date.now(), deletedAt);
-        const restored = { ...entry, modifiedAt: stampForRestore(entry.modifiedAt, now) };
+        const restored = {
+          ...liftFromDeletedFolders(entry, library, current),
+          modifiedAt: stampForRestore(entry.modifiedAt, now),
+        };
         return { ...current, entries: [...entries, restored] };
       }),
     (error) => classifyStorageError(error, 'indexedDB')
