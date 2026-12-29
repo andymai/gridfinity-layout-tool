@@ -17,6 +17,11 @@ api/lib/mcp/accountStore.ts
   s_bc85724adbd064::t_19105dd737bc75 469-471
   s_bc85724adbd064::t_1597142f056c16 478
   s_bc85724adbd064::t_0851431f418b83 481-482
+  s_bc85724adbd064::t_72375c457fa886 409
+  s_bc85724adbd064::t_d27d453bad6b6f 467
+  s_bc85724adbd064::t_5b48380ad61409 469-471
+  s_bc85724adbd064::t_a5f4b2c15034cf 478
+  s_bc85724adbd064::t_e31afbe0a7c313 481-482
 api/lib/oauth/client.ts
   s_bc85724adbd064::t_10d4c2b5cf08dd 8-9,11
 api/lib/mcp/versionStore.ts
@@ -40,6 +45,7 @@ src/agent/server.ts
   s_bcf8548eff3923::t_d1f2b2b9ecf8ed 7
   s_bcf8548eff3923::t_2e38ecdcc336e5 7
   s_bcf8548eff3923::t_e86b150ae8bda7 7
+  s_bcf8548eff3923::t_f63d563b2fc76c 7
 ---
 {
   "schema_version": "authorship/3.0.0",
