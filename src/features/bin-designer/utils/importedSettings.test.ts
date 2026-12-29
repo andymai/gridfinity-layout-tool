@@ -270,6 +270,22 @@ describe('withImportedTypes', () => {
     }
   });
 
+  it('gives each size that a knife lacks a default', () => {
+    for (const key of Object.keys(KNIFE).filter((name) => name.endsWith('Mm'))) {
+      const { [key as keyof typeof KNIFE]: _size, ...rest } = KNIFE;
+      expect(loadCutout({ shape: 'knifeSlot', knife: rest }).knife).toEqual({
+        ...KNIFE,
+        [key]: DEFAULT_KNIFE_SPEC[key as keyof typeof DEFAULT_KNIFE_SPEC],
+      });
+    }
+    const { handleHeightMm: _height, ...low } = KNIFE;
+    const knife = { ...low, bladeLengthMm: 'chef' };
+    expect(loadCutout({ shape: 'knifeSlot', knife }).knife).toEqual({
+      ...KNIFE,
+      ...{ bladeLengthMm: 205, handleHeightMm: 22 },
+    });
+  });
+
   it('reads the round handle of an older knife', () => {
     const { handleWidthMm: _width, handleHeightMm: _height, ...older } = KNIFE;
     const knife = { ...older, handleDiameterMm: 30 };

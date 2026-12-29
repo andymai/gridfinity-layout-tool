@@ -1376,6 +1376,7 @@
   "binDesigner.designJson.error.mustBeJsonFile": "请拖入一个 JSON 文件",
   "binDesigner.designJson.error.paramsNotObject": "params 必须是一个对象",
   "binDesigner.designJson.error.rootNotObject": "无效的设计文件：根必须是一个对象",
+  "binDesigner.designJson.error.sizeTooLarge": "{field} 不能大于 {max}",
   "binDesigner.designJson.error.styleInvalid": "style 必须是以下之一：{styles}",
   "binDesigner.designJson.error.widthInvalid": "width 必须是一个正的有限数",
   "binDesigner.designName": "设计名称",

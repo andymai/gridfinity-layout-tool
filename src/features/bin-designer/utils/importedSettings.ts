@@ -175,13 +175,11 @@ const usablePathPoint = (raw: unknown): unknown => {
 };
 
 function usableKnife(raw: unknown): unknown {
-  if (!isPlainObject(raw) || raw.handleDiameterMm === undefined) {
-    return withDefaultForWrong(raw, KNIFE_SIZES, KNIFE);
-  }
+  if (!isPlainObject(raw)) return raw;
   const diameter = raw.handleDiameterMm;
   const handle = { handleWidthMm: diameter, handleHeightMm: diameter };
   const sizes = typeof diameter === 'number' ? { ...KNIFE_SIZES, ...handle } : KNIFE_SIZES;
-  return withDefaultForWrong({ ...handle, ...raw }, sizes, KNIFE);
+  return filled(withoutWrongTypes(raw, sizes, KNIFE, true), sizes);
 }
 
 const usableInsert = (raw: unknown): unknown => withDefaultForWrong(raw, INSERT_DEFAULTS, INSERT);

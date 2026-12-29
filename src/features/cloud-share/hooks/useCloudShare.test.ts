@@ -12,7 +12,7 @@ import * as storage from '@/core/storage';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { trackEvent } from '@/shared/analytics/posthog';
 import type * as PosthogModule from '@/shared/analytics/posthog';
-import { expectOk } from '@/test/testUtils';
+import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import type { LayoutLibrary, CloudShareInfo } from '@/core/types';
 import { gridUnits, heightUnits, layoutId } from '@/core/types';
 import {
@@ -958,6 +958,109 @@ describe('useCloudShare', () => {
       });
 
       expect(held()).toMatchObject({ id: 's1' });
+    });
+  });
+
+  describe('when a second tab changes the share', () => {
+    const answer = ok({
+      id: 's1',
+      url: 'https://example.com/l/s1',
+      deleteToken: 'tok',
+      permission: 'view' as const,
+    });
+
+    beforeEach(() => {
+      resetAllStores();
+      useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: TEST_LAYOUT_ID });
+      useLibraryStore.setState({ library: createTestLibrary(), isLoaded: true });
+      vi.mocked(shareApi.createShare).mockResolvedValue(answer);
+    });
+
+    async function shareHere() {
+      const { result } = renderHook(() => useCloudShare());
+      await act(() => result.current.share('view'));
+      expect(result.current).toMatchObject({ status: 'success', result: { id: 's1' } });
+      return result;
+    }
+
+    it('is idle again when the link is removed', async () => {
+      const result = await shareHere();
+
+      act(() => useLibraryStore.setState({ library: createTestLibrary() }));
+
+      expect(result.current).toMatchObject({ status: 'idle', result: null, hasActiveShare: false });
+      vi.mocked(storage.copyToClipboard).mockClear();
+      expect(await act(() => result.current.copyUrl())).toBe(false);
+      expect(storage.copyToClipboard).not.toHaveBeenCalled();
+    });
+
+    it('copies the link of the entry when a different one is stored', async () => {
+      const result = await shareHere();
+
+      act(() =>
+        useLibraryStore.setState({
+          library: createTestLibrary({
+            id: 's2',
+            deleteToken: 'tok2',
+            permission: 'view',
+            sharedAt: 1,
+          }),
+        })
+      );
+
+      expect(result.current).toMatchObject({ status: 'idle', result: null, hasActiveShare: true });
+      expect(await act(() => result.current.copyUrl())).toBe(true);
+      expect(storage.copyToClipboard).toHaveBeenLastCalledWith(expect.stringMatching(/\/l\/s2\//));
+    });
+
+    it('stays on sharing until the link is in the entry', async () => {
+      setCloudShareSpy.mockImplementation(createCqrsMutations(commandBus).setCloudShare);
+      const otherWrite = Promise.withResolvers<undefined>();
+      const blocked = queueLibraryWrite(() => otherWrite.promise);
+      const { result } = renderHook(() => useCloudShare());
+
+      let done: Promise<boolean> = Promise.resolve(false);
+      await act(async () => {
+        done = result.current.share('view');
+        await vi.waitFor(() => expect(storage.copyToClipboard).toHaveBeenCalled());
+      });
+      expect(result.current).toMatchObject({ status: 'sharing', hasActiveShare: false });
+
+      await act(async () => {
+        otherWrite.resolve(undefined);
+        await Promise.all([blocked, done]);
+      });
+      expect(result.current).toMatchObject({ status: 'success', hasActiveShare: true });
+    });
+
+    it('stays on updating until the new permission is in the entry', async () => {
+      const result = await shareHere();
+      setCloudShareSpy.mockImplementation(createCqrsMutations(commandBus).setCloudShare);
+      vi.mocked(shareApi.updatePermission).mockResolvedValue(
+        ok({ id: 's1', url: 'https://example.com/l/s1', permission: 'edit' })
+      );
+      setCloudShareSpy.mockClear();
+      const otherWrite = Promise.withResolvers<undefined>();
+      const blocked = queueLibraryWrite(() => otherWrite.promise);
+
+      let done: Promise<boolean> = Promise.resolve(false);
+      await act(async () => {
+        done = result.current.updatePermission('edit');
+        await vi.waitFor(() => expect(setCloudShareSpy).toHaveBeenCalled());
+      });
+      expect(result.current).toMatchObject({
+        status: 'updating',
+        existingShare: { permission: 'view' },
+      });
+
+      await act(async () => {
+        otherWrite.resolve(undefined);
+        await Promise.all([blocked, done]);
+      });
+      expect(result.current).toMatchObject({
+        status: 'success',
+        existingShare: { permission: 'edit' },
+      });
     });
   });
 

@@ -1469,6 +1469,7 @@
   "binDesigner.designJson.error.mustBeJsonFile": "Upuść plik JSON",
   "binDesigner.designJson.error.paramsNotObject": "params musi być obiektem",
   "binDesigner.designJson.error.rootNotObject": "Nieprawidłowy plik projektu: korzeń musi być obiektem",
+  "binDesigner.designJson.error.sizeTooLarge": "{field} może wynosić najwyżej {max}",
   "binDesigner.designJson.error.styleInvalid": "style musi być jednym z: {styles}",
   "binDesigner.designJson.error.widthInvalid": "width musi być dodatnią liczbą skończoną",
   "binDesigner.designName": "Nazwa projektu",

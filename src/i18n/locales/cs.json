@@ -1438,6 +1438,7 @@
   "binDesigner.designJson.error.mustBeJsonFile": "Přetáhni prosím soubor JSON",
   "binDesigner.designJson.error.paramsNotObject": "params musí být objekt",
   "binDesigner.designJson.error.rootNotObject": "Neplatný soubor návrhu: kořen musí být objekt",
+  "binDesigner.designJson.error.sizeTooLarge": "{field} může být nejvýše {max}",
   "binDesigner.designJson.error.styleInvalid": "style musí být jeden z: {styles}",
   "binDesigner.designJson.error.widthInvalid": "width musí být kladné konečné číslo",
   "binDesigner.designName": "Název návrhu",

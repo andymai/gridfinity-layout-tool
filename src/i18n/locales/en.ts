@@ -7411,6 +7411,7 @@ const en: Record<string, string> = {
   'binDesigner.designJson.error.widthInvalid': 'width must be a positive finite number',
   'binDesigner.designJson.error.depthInvalid': 'depth must be a positive finite number',
   'binDesigner.designJson.error.heightInvalid': 'height must be a positive finite number',
+  'binDesigner.designJson.error.sizeTooLarge': '{field} must be at most {max}',
   'binDesigner.designJson.error.gridUnitMmInvalid': 'gridUnitMm must be a positive finite number',
   'binDesigner.designJson.error.heightUnitMmInvalid':
     'heightUnitMm must be a positive finite number',

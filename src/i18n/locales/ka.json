@@ -5820,6 +5820,7 @@
   "binDesigner.designJson.error.heightUnitMmInvalid": "heightUnitMm დადებითი სასრული რიცხვი უნდა იყოს",
   "binDesigner.designJson.error.baseNotObject": "base ობიექტი უნდა იყოს",
   "binDesigner.designJson.error.baseStyleNotString": "base.style სტრიქონი უნდა იყოს",
+  "binDesigner.designJson.error.sizeTooLarge": "{field} მაქსიმუმ {max} უნდა იყოს",
   "binDesigner.designJson.error.styleInvalid": "style უნდა იყოს ერთ-ერთი: {styles}",
   "binDesigner.designJson.error.compartmentsNotObject": "compartments ობიექტი უნდა იყოს",
   "binDesigner.designJson.error.compartmentsCellsNotArray": "compartments.cells მასივი უნდა იყოს",

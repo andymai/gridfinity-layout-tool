@@ -1469,6 +1469,7 @@
   "binDesigner.designJson.error.mustBeJsonFile": "Перетягніть файл JSON",
   "binDesigner.designJson.error.paramsNotObject": "params має бути об’єктом",
   "binDesigner.designJson.error.rootNotObject": "Недійсний файл дизайну: корінь має бути об’єктом",
+  "binDesigner.designJson.error.sizeTooLarge": "{field} має бути не більше {max}",
   "binDesigner.designJson.error.styleInvalid": "style має бути одним з: {styles}",
   "binDesigner.designJson.error.widthInvalid": "width має бути додатним скінченним числом",
   "binDesigner.designName": "Назва дизайну",
