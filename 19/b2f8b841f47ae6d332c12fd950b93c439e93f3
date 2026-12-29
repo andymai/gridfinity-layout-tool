@@ -1,35 +1,35 @@
 api/docs-ask.stream.test.ts
-  s_0cdb0d9d5c1db8::t_3afcc617119cd7 635
+  s_0cdb0d9d5c1db8::t_b9a0a35fb3d273 635
 apps/docs/getting-started/ask-ai.md
-  s_16e4c3aefa66e5::t_f737858d0f6cb8 112-113
+  s_16e4c3aefa66e5::t_7e53b0399ef6c4 112-113
 src/shared/plan/assignDrawers.test.ts
-  s_6730eb4d5ad4dc::t_ef0027d2791de4 23-37
+  s_6730eb4d5ad4dc::t_c23cf50f3b444c 23-37
 src/shared/plan/assignDrawers.ts
-  s_6730eb4d5ad4dc::t_b66785f9f01785 21,38
+  s_6730eb4d5ad4dc::t_62f8dbed0d30fb 21,38
 src/shared/plan/buildPlanLayout.ts
-  s_5d9e51522e6256::t_42a3be40d42009 259,261,309,321,374,465-466
+  s_5d9e51522e6256::t_383e4a2452aaa2 259,261,309,321,374,465-466
 src/shared/plan/planLink.test.ts
-  s_0cdb0d9d5c1db8::t_8cabb90061db62 74-84,86-87
+  s_0cdb0d9d5c1db8::t_53217b8af499f2 74-84,86-87
 src/shared/plan/planLink.ts
-  s_0cdb0d9d5c1db8::t_5ae35bf6c6260f 12-14,16-17,54-57
+  s_0cdb0d9d5c1db8::t_3554611f222b91 12-14,16-17,54-57
 src/shared/plan/zonePack.test.ts
-  s_37d1e98be2413d::t_40d94868875b9a 593-667
+  s_37d1e98be2413d::t_80b0cfda79988b 593-667
 src/shared/plan/zonePack.ts
-  s_6730eb4d5ad4dc::t_d0900766b0126c 9,156-160,477
+  s_6730eb4d5ad4dc::t_0b2271d8795340 9,156-160,477
 src/shared/utils/findFirstFit.test.ts
-  s_c6f74ba3ee2837::t_2f3699e5da2461 51-58
+  s_c6f74ba3ee2837::t_32cbb7a2e14d17 51-58
 src/shared/utils/findFirstFit.ts
-  s_c6f74ba3ee2837::t_a90dc90e03357e 20,25-26,34,37
+  s_c6f74ba3ee2837::t_8993a2bf343b6d 20,25-26,34,37
 api/_lib/mcp/__snapshots__/server.test.ts.snap
-  s_0cdb0d9d5c1db8::t_8386faf18e3d32 286-289,792-795
+  s_0cdb0d9d5c1db8::t_ba2c9f82a7b16f 286-289,792-795
 skills/gridfinity-layout-tool/references/tools.md
-  s_0cdb0d9d5c1db8::t_85dce1fa20eccf 158,192
+  s_0cdb0d9d5c1db8::t_01512f2aab7898 158,192
 src/agent/tools/planDrawers.test.ts
-  s_0cdb0d9d5c1db8::t_04c23929e44904 152-202
+  s_0cdb0d9d5c1db8::t_d74d777635aeac 152-202
 src/agent/tools/planDrawers.ts
-  s_0cdb0d9d5c1db8::t_8299d02a6bd735 64-65,67-69,77,108
+  s_0cdb0d9d5c1db8::t_6d49d95b1736d7 64-65,67-69,77,108
 src/shared/plan/planInput.ts
-  s_0cdb0d9d5c1db8::t_d92426ef2d0438 40-45
+  s_0cdb0d9d5c1db8::t_23ea40dc2f0985 40-45
 ---
 {
   "schema_version": "authorship/3.0.0",
