@@ -75,8 +75,8 @@ export interface DispatchWakeInput {
   readonly heldSince: ReadonlyMap<number, string>;
   /** When each issue and PR that waits for a usage limit got its label. */
   readonly waitingSince: readonly string[];
-  /** When each worker run that GitHub may have lost stops holding every task. */
-  readonly lostRunsAt: readonly number[];
+  /** When each worker run that names no task next frees the queue or its slot. */
+  readonly unnamedRunReleases: readonly number[];
   readonly workerCapReached: boolean;
   readonly intakeCapReached: boolean;
 }
@@ -84,7 +84,7 @@ export interface DispatchWakeInput {
 /**
  * The next time that the dispatcher has work that no event starts. A label or
  * a comment starts the dispatcher by itself, so this covers only the clocks:
- * the intake grace, a stale label, a lost run, a wait, a daily cap, and a 👍 on a new task.
+ * the intake grace, a stale label, an unnamed run, a wait, a daily cap, and a 👍 on a new task.
  */
 export function dispatchWakeAt(input: DispatchWakeInput, config: FactoryConfig): number | null {
   const now = input.now.getTime();
@@ -109,6 +109,6 @@ export function dispatchWakeAt(input: DispatchWakeInput, config: FactoryConfig):
     times.push(staleAt > now ? staleAt : now + HELD_POLL_MS);
   }
   times.push(...input.waitingSince.map((since) => Date.parse(since) + RETRY_AFTER_MS));
-  times.push(...input.lostRunsAt);
+  times.push(...input.unnamedRunReleases);
   return times.length === 0 ? null : Math.min(...times);
 }

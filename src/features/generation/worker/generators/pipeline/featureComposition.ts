@@ -18,12 +18,14 @@ import { labelTabsFeature } from '../labelTabBuilder';
 import { handlesFeature } from '../handleBuilder';
 import {
   pullTabFeature,
-  pullTabRecessFeature,
-  pullTabBackRecessFeature,
   pullTabCenterFeature,
   pullTabCenterRecessFeature,
   pullTabCenterBackRecessFeature,
 } from '../pullTabBuilder';
+import {
+  pullTabRecessFeature,
+  pullTabBackRecessFeature,
+} from '@/features/generation/worker/generators/pullTabRecessFeatures';
 import { scoopRampsFeature } from '../scoopRampBuilder';
 import { interiorFilletFeature } from '../interiorFilletBuilder';
 import { floorRaiseFeature } from '../floorRaiseBuilder';

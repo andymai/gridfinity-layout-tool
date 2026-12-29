@@ -140,7 +140,6 @@ export type PullTabHost = Partial<
     | 'handles'
     | 'wallPattern'
     | 'wallLabelSlots'
-    | 'surfaceText'
     | 'pullTab'
     | 'width'
     | 'depth'
@@ -173,13 +172,7 @@ export function pullTabUnavailableReason(p: PullTabHost): string | undefined {
     (p.overhang.left || p.overhang.right || p.overhang.front || p.overhang.back)
   )
     return 'binDesigner.pullTab.noOverhang';
-  if (
-    p.walls?.enabled ||
-    p.handles?.enabled ||
-    p.wallPattern?.enabled ||
-    p.wallLabelSlots?.enabled ||
-    Object.values(p.surfaceText?.walls ?? {}).some((text) => text.trim())
-  )
+  if (p.walls?.enabled || p.handles?.enabled || p.wallPattern?.enabled || p.wallLabelSlots?.enabled)
     return 'binDesigner.pullTab.needsPlainWall';
   if (thickenedCavityMm(p) <= 0) return 'binDesigner.pullTab.noRoom';
   return undefined;

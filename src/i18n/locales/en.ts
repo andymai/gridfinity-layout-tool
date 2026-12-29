@@ -2430,7 +2430,7 @@ const en: Record<string, string> = {
   'binDesigner.pullTab.noRoom':
     'The tabs leave no room inside a bin this small. Pick fewer walls or a thinner tab.',
   'binDesigner.pullTab.needsPlainWall':
-    'Needs an unbroken wall: no cutouts, handles, patterns, text or label slots.',
+    'Needs an unbroken wall: no cutouts, handles, patterns or label slots.',
   'binDesigner.base.rimFillet': 'Round top rim',
   'binDesigner.base.rimFillet.radius': 'Rim fillet radius',
   'binDesigner.base.rimFillet.hint':
@@ -4819,6 +4819,8 @@ const en: Record<string, string> = {
   'binDesigner.walls.text.face.inside': 'Inside',
   'binDesigner.walls.text.face.solidNote': 'A solid bin has no inside face.',
   'binDesigner.walls.text.face.scoopNote': "The finger scoop covers this wall's inside face.",
+  'binDesigner.walls.text.pullTabOverlap':
+    '{side} wall: text meets the pull tab recess. Lower the recess height or move the text.',
   'binDesigner.floor.text.heading': 'Floor text',
   'binDesigner.textGroup.cutoutLabels': 'Cutout labels',
   'binDesigner.textGroup.cutoutLabelCount_one': '{count} engraved',
