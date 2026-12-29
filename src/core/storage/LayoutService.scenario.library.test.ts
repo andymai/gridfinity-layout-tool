@@ -24,7 +24,7 @@ import * as backend from '@/core/storage/backend';
 import { runDataClear } from '@/core/storage/clearAppData';
 import { _resetAppDataCleared } from '@/core/storage/dataCleared';
 import { clearLastSignedInUserId, persistLastSignedInUserId } from '@/core/sync/lastSignedInUser';
-import { expectOk } from '@/test/testUtils';
+import { expectErr, expectOk } from '@/test/testUtils';
 import {
   _setLibrarySeededThisLoad,
   reconcileLibraryAsync,
@@ -408,7 +408,7 @@ describe('storage-library', () => {
     });
 
     it('reports a seeded library only when it created the starting layout', async () => {
-      await initializeLayoutLibrary();
+      expectOk(await initializeLayoutLibrary());
       expect(wasLibrarySeededThisLoad()).toBe(true);
     });
 
@@ -417,14 +417,14 @@ describe('storage-library', () => {
       library.entries.forEach((entry) => saveLayoutSync(entry.id, createTestLayout(entry.name)));
       window.localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(library));
 
-      await initializeLayoutLibrary();
+      expectOk(await initializeLayoutLibrary());
       expect(wasLibrarySeededThisLoad()).toBe(false);
     });
 
     it('does not report a library migrated from legacy storage as seeded', async () => {
       localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(createTestLayout('Legacy Layout')));
 
-      const result = await initializeLayoutLibrary();
+      const result = expectOk(await initializeLayoutLibrary());
       expect(result.library.entries[0]?.name).toBe('Legacy Layout');
       expect(wasLibrarySeededThisLoad()).toBe(false);
     });
@@ -436,7 +436,7 @@ describe('storage-library', () => {
       });
       window.localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(library));
 
-      const result = await initializeLayoutLibrary();
+      const result = expectOk(await initializeLayoutLibrary());
 
       expect(result.library.entries).toHaveLength(2);
     });
@@ -445,7 +445,7 @@ describe('storage-library', () => {
       const legacyLayout = createTestLayout('Migrated Layout');
       localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(legacyLayout));
 
-      const result = await initializeLayoutLibrary();
+      const result = expectOk(await initializeLayoutLibrary());
 
       expect(result.library.entries).toHaveLength(1);
       expect(result.library.entries[0].name).toBe('Migrated Layout');
@@ -468,7 +468,7 @@ describe('storage-library', () => {
       const listId = 'aaaaaaaaaaaa';
       vi.spyOn(crypto, 'getRandomValues').mockImplementation((zeros) => zeros);
 
-      const result = await initializeLayoutLibrary();
+      const result = expectOk(await initializeLayoutLibrary());
 
       expect(result.library).toEqual({ ...library, listId });
       expect(await indexedDBBackend.loadLibraryIndex()).toEqual({ ...library, listId });
@@ -482,7 +482,7 @@ describe('storage-library', () => {
       for (let start = 0; start < 2; start++) {
         await indexedDBBackend.clearAllData();
         localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(library));
-        names.push((await initializeLayoutLibrary()).library.listId);
+        names.push(expectOk(await initializeLayoutLibrary()).library.listId);
       }
 
       expect(names).toEqual([expect.any(String), expect.any(String)]);
@@ -503,7 +503,7 @@ describe('storage-library', () => {
         });
       }
 
-      await initializeLayoutLibrary();
+      expectOk(await initializeLayoutLibrary());
 
       expect(await indexedDBBackend.loadLibraryIndex()).toMatchObject({ listId: 'moved-before' });
       expect(localStorage.getItem(LIBRARY_STORAGE_KEY)).toBeNull();
@@ -514,14 +514,14 @@ describe('storage-library', () => {
       await indexedDBBackend.saveLibraryIndex(empty);
       localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(createTestLayout('Migrated Layout')));
 
-      const { library, activeLayout } = await initializeLayoutLibrary();
+      const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
 
       expect(activeLayout.name).toBe('Migrated Layout');
       expect(await indexedDBBackend.loadLibraryIndex()).toEqual(library);
     });
 
     it('creates default library if nothing exists', async () => {
-      const result = await initializeLayoutLibrary();
+      const result = expectOk(await initializeLayoutLibrary());
 
       expect(result.library.entries).toHaveLength(1);
       expect(result.library.entries[0].name).toBe('Untitled layout');
@@ -534,7 +534,7 @@ describe('storage-library', () => {
       saveLayoutSync('layout-1', createTestLayout('Layout 1'));
       window.localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(library));
 
-      const result = await initializeLayoutLibrary();
+      const result = expectOk(await initializeLayoutLibrary());
 
       // Should recover to the available layout
       expect(result.library.activeLayoutId).toBe('layout-1');
@@ -546,7 +546,7 @@ describe('storage-library', () => {
       // Don't save any layouts, just the library index in localStorage
       window.localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(library));
 
-      const result = await initializeLayoutLibrary();
+      const result = expectOk(await initializeLayoutLibrary());
 
       // initializeLayoutLibrary tries to load each layout, fails, and creates a recovered layout
       expect(result.activeLayout.name).toBe('Recovered layout');
@@ -559,7 +559,7 @@ describe('storage-library', () => {
 
     it('saves recovered state to storage', async () => {
       // Start with nothing — initializeLayoutLibrary creates a fresh library
-      const result = await initializeLayoutLibrary();
+      const result = expectOk(await initializeLayoutLibrary());
 
       // The newly created layout is saved to IndexedDB (primary storage)
       const activeId = result.library.activeLayoutId;
@@ -616,7 +616,7 @@ describe('storage-library', () => {
       it.each([1, 2, 3, 4])('opens the active layout after %i failed opens', async (times) => {
         failOpens(times);
 
-        const { library, activeLayout } = await initializeLayoutLibrary();
+        const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
 
         expect(activeLayout.name).toBe('Kitchen');
         expect(library).toEqual(saved);
@@ -636,7 +636,7 @@ describe('storage-library', () => {
         const left = localStorage.getItem(key);
         failOpens(times);
 
-        const { library, activeLayout } = await initializeLayoutLibrary();
+        const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
 
         expect(activeLayout.name).toBe('Kitchen');
         expect(library).toEqual(saved);
@@ -667,10 +667,8 @@ describe('storage-library', () => {
             leave();
             failOpens(times);
 
-            await initializeLayoutLibrary().then(
-              ({ library }) => reconcileLibraryAsync(library),
-              () => undefined
-            );
+            const started = await initializeLayoutLibrary();
+            if (started.ok) await reconcileLibraryAsync(started.value.library);
 
             vi.mocked(indexedDB.open).mockRestore();
             const index = await indexedDBBackend.loadLibraryIndex();
@@ -690,7 +688,7 @@ describe('storage-library', () => {
         };
 
         const namesAfterStart = async (): Promise<string[]> => {
-          const { library, activeLayout } = await initializeLayoutLibrary();
+          const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
           expect(await indexedDBBackend.loadLibraryIndex()).toEqual(library);
           const names = library.entries.map(({ name }) => name).sort();
           expect(names).toContain(activeLayout.name);
@@ -715,7 +713,7 @@ describe('storage-library', () => {
           await lost();
           closeDatabase();
           failOpens(times);
-          await initializeLayoutLibrary().catch(() => undefined);
+          await initializeLayoutLibrary();
           vi.mocked(indexedDB.open).mockRestore();
 
           expect(await namesAfterStart()).toEqual(LISTED);
@@ -748,7 +746,7 @@ describe('storage-library', () => {
           localStorage.setItem('gflt-last-signed-in-user', 'ann');
           await lost();
 
-          const { library } = await initializeLayoutLibrary();
+          const { library } = expectOk(await initializeLayoutLibrary());
 
           expect(library.entries.map(({ modifiedAt }) => modifiedAt)).toEqual([1, 1, 1]);
           expect(library.entries.every(({ createdAt }) => createdAt > 1)).toBe(true);
@@ -814,7 +812,7 @@ describe('storage-library', () => {
           expect(localStorage.getItem('gflt-last-signed-in-user')).toBeNull();
           await lost();
 
-          const { library } = await initializeLayoutLibrary();
+          const { library } = expectOk(await initializeLayoutLibrary());
           clearLastSignedInUserId();
 
           expect(library.entries.map(({ modifiedAt }) => modifiedAt)).toEqual([1, 1, 1]);
@@ -829,7 +827,7 @@ describe('storage-library', () => {
           await removeFromList('layout-0');
           leaveOldIndexInLocalStorage(['layout-0', 'layout-1']);
           await lost();
-          const { library } = await initializeLayoutLibrary();
+          const { library } = expectOk(await initializeLayoutLibrary());
           expect(library.entries.map(({ id }) => id)).toEqual(['layout-1', 'layout-2']);
           expect(library.activeLayoutId).toBe('layout-1');
 
@@ -848,7 +846,7 @@ describe('storage-library', () => {
             closeDatabase();
             failOpens(times);
 
-            await initializeLayoutLibrary().catch(() => undefined);
+            await initializeLayoutLibrary();
             vi.mocked(indexedDB.open).mockRestore();
 
             expect(await namesAfterStart()).toEqual(['Untitled layout']);
@@ -871,7 +869,7 @@ describe('storage-library', () => {
         saveLayoutSync('layout-0', createTestLayout('Old kitchen'));
         failOpens(3);
 
-        const { library, activeLayout } = await initializeLayoutLibrary();
+        const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
 
         expect(activeLayout.name).toBe('Kitchen');
         expect(library).toEqual(saved);
@@ -901,7 +899,7 @@ describe('storage-library', () => {
         saveLayoutSync('layout-0', createTestLayout('Old kitchen'));
         arrange();
 
-        const { library, activeLayout } = await initializeLayoutLibrary();
+        const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
         expect(activeLayout.name).toBe('Old kitchen');
         await indexedDBBackend.deleteLayout(getLayoutStorageKey('layout-2'));
         const orphan = { ...saved.entries[2], id: layoutId('gone') };
@@ -918,7 +916,7 @@ describe('storage-library', () => {
         leaveOldIndexInLocalStorage(['gone'], { authorName: 'Old name' });
         failOpens(4);
 
-        const { library, activeLayout } = await initializeLayoutLibrary();
+        const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
 
         expect(activeLayout.name).toBe('Recovered layout');
         const index = await indexedDBBackend.loadLibraryIndex();
@@ -945,7 +943,7 @@ describe('storage-library', () => {
           return layout;
         });
 
-        const { library, activeLayout } = await initializeLayoutLibrary();
+        const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
         vi.mocked(indexedDBBackend.loadLayout).mockRestore();
         expect(activeLayout.name).toBe('Garage');
         const refused = await saveLayoutWithMetadata('layout-1', activeLayout, library);
@@ -961,7 +959,7 @@ describe('storage-library', () => {
           return open(name, version);
         });
 
-        const { library, activeLayout } = await initializeLayoutLibrary();
+        const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
 
         expect(activeLayout.name).toBe('Kitchen');
         expect(library).toEqual(saved);
@@ -971,7 +969,7 @@ describe('storage-library', () => {
       it('adds the recovered layout to the index when no layout can be read', async () => {
         const read = vi.spyOn(backend, 'loadAsync').mockResolvedValue(null);
 
-        const { library, activeLayout } = await initializeLayoutLibrary();
+        const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
 
         expect(activeLayout.name).toBe('Recovered layout');
         expect(library.entries.map((entry) => entry.name)).toEqual([...NAMES, 'Recovered layout']);
@@ -1001,7 +999,7 @@ describe('storage-library', () => {
           return update(next);
         });
 
-        const { library, activeLayout } = await initializeLayoutLibrary();
+        const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
         vi.mocked(backend.loadAsync).mockRestore();
         expect(activeLayout.name).toBe('Recovered layout');
         const refused = await saveLayoutWithMetadata(library.activeLayoutId, activeLayout, library);
@@ -1017,7 +1015,7 @@ describe('storage-library', () => {
           await indexedDBBackend.deleteLayout(getLayoutStorageKey(id));
         }
 
-        const { library } = await initializeLayoutLibrary();
+        const { library } = expectOk(await initializeLayoutLibrary());
         const cleaned = await reconcileLibraryAsync(library);
 
         expect(cleaned?.entries.map((entry) => entry.name)).toEqual(['Recovered layout']);
@@ -1028,9 +1026,42 @@ describe('storage-library', () => {
           new DOMException('Connection to Indexed Database server lost', 'UnknownError')
         );
 
-        await expect(initializeLayoutLibrary()).rejects.toThrow('Connection to Indexed Database');
+        expect(expectErr(await initializeLayoutLibrary())).toMatchObject({
+          code: 'STORAGE_UNAVAILABLE',
+          cause: { message: 'Connection to Indexed Database server lost' },
+        });
 
         expect(await indexedDBBackend.loadLibraryIndex()).toEqual(saved);
+      });
+
+      it.each([
+        ['the list is lost', () => undefined],
+        ['the list is lost and an old index is left', () => leaveOldIndexInLocalStorage(['gone'])],
+      ])('returns the error when the database refuses each write and %s', async (_, leave) => {
+        leave();
+        const db = await indexedDBBackend.openLayoutDatabase();
+        await db.delete('library', 'index');
+        const refused = new DOMException('Access refused', 'UnknownError');
+        vi.spyOn(indexedDBBackend, 'saveLayoutAndIndex').mockRejectedValue(refused);
+        vi.spyOn(indexedDBBackend, 'updateLibraryIndex').mockRejectedValue(refused);
+
+        expect(expectErr(await initializeLayoutLibrary())).toMatchObject({
+          code: 'STORAGE_UNAVAILABLE',
+          cause: refused,
+        });
+
+        expect(await indexedDBBackend.getAllLayoutIds()).toEqual(
+          expect.arrayContaining(saved.entries.map(({ id }) => getLayoutStorageKey(id)))
+        );
+      });
+
+      it('returns the error when the list is lost and the second write of the index fails', async () => {
+        const db = await indexedDBBackend.openLayoutDatabase();
+        await db.delete('library', 'index');
+        const refused = new DOMException('Access refused', 'UnknownError');
+        vi.spyOn(indexedDBBackend, 'updateLibraryIndex').mockRejectedValue(refused);
+
+        expect(expectErr(await initializeLayoutLibrary())).toMatchObject({ cause: refused });
       });
     });
   });

@@ -213,7 +213,7 @@ async function openTabAfterLoss(): Promise<Tab> {
     claim: await import('@/core/sync/claim'),
     adapters: (await import('@/shared/sync/syncAdapters')).syncAdapters,
   };
-  const { library, activeLayout } = await tab.storage.initializeLayoutLibrary();
+  const { library, activeLayout } = expectOk(await tab.storage.initializeLayoutLibrary());
   tab.store.useLibraryStore.getState().initLibrary(library);
   tab.store.useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');
   tab.engine.listen(tab.adapters);

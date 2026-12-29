@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import type * as LazyComponents from '@/App.lazyComponents';
 import { ok } from '@/core/result';
-import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 
 const importerFile = vi.hoisted(() => ({ arrival: Promise.resolve(), load: vi.fn() }));
 const fetchShare = vi.hoisted(() => vi.fn());
@@ -76,7 +76,7 @@ async function openApp(address: string) {
   const { useSharedPreviewStore } = await import('@/core/store/sharedPreview');
   const { useSharedWithMeStore } = await import('@/core/store/sharedWithMe');
   const { useToastStore } = await import('@/core/store/toast');
-  const { library, activeLayout } = await storage.initializeLayoutLibrary();
+  const { library, activeLayout } = expectOk(await storage.initializeLayoutLibrary());
   useLibraryStore.getState().initLibrary(library);
   useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');
   useSharedWithMeStore.getState().init([]);

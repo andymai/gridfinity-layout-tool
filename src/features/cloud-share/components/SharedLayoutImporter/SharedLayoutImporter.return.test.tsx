@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 
 const pause = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
 const go = (path: string) =>
@@ -37,7 +37,7 @@ async function openShareLink() {
   const { SharedLayoutImporter } =
     await import('@/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter');
   const { LocaleProvider } = await import('@/i18n/context');
-  const { library, activeLayout } = await storage.initializeLayoutLibrary();
+  const { library, activeLayout } = expectOk(await storage.initializeLayoutLibrary());
   useLibraryStore.getState().initLibrary(library);
   useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');
   useSharedWithMeStore.getState().init([]);

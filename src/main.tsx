@@ -18,7 +18,7 @@ import { noteStoredCopy } from '@/core/store/openLayoutSaves';
 import { useLibraryStore } from '@/core/store/library.ts';
 import { useSharedWithMeStore } from '@/core/store/sharedWithMe.ts';
 import { initializeLayoutLibrary, loadSharedWithMe } from '@/core/storage';
-import { isOk } from '@/core/result';
+import { getUserMessage, isErr, isOk } from '@/core/result';
 import type { Locale } from '@/i18n/types.ts';
 import { recoverFromBadWwwMigration } from '@/core/storage/wwwMigrationRecovery';
 import { bootScanPage } from '@/shell/bootScanPage';
@@ -138,7 +138,13 @@ if (isSmokeMode()) {
 
   const hydrated = finishPendingWipe(syncAdapters, stopFollowing)
     .then(initializeLayoutLibrary)
-    .then(({ library, activeLayout }) => {
+    .then((started) => {
+      if (isErr(started)) {
+        const { cause } = started.error;
+        initError = cause instanceof Error ? cause : new Error(getUserMessage(started.error));
+        return;
+      }
+      const { library, activeLayout } = started.value;
       useLibraryStore.getState().initLibrary(library);
       useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');
       noteStoredCopy(library.activeLayoutId, useLayoutStore.getState().layout);

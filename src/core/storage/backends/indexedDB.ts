@@ -186,7 +186,8 @@ async function writeIndex(
 function layoutKeysInLocalStorage(): string[] | null {
   try {
     return getAllKeysWithPrefix(LAYOUT_KEY_PREFIX);
-  } catch {
+  } catch (error) {
+    console.warn('[indexedDB] Cannot list the layouts in localStorage:', error);
     return null;
   }
 }

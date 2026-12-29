@@ -154,13 +154,20 @@ export function SharedLayoutBanner() {
   const handleDiscard = async () => {
     try {
       // Restore the user's previous layout
-      const activeLayout = await queueLibraryWrite(async () => {
-        const { library: restoredLibrary, activeLayout: restored } =
-          await initializeLayoutLibrary();
-        importLayout(restored, restoredLibrary.activeLayoutId, 'init');
-        setActiveLayoutId(restoredLibrary.activeLayoutId);
-        return restored;
+      const started = await queueLibraryWrite(async () => {
+        const result = await initializeLayoutLibrary();
+        if (isOk(result)) {
+          const { library: restoredLibrary, activeLayout: restored } = result.value;
+          importLayout(restored, restoredLibrary.activeLayoutId, 'init');
+          setActiveLayoutId(restoredLibrary.activeLayoutId);
+        }
+        return result;
       });
+      if (isErr(started)) {
+        showErrorToast(started.error);
+        return;
+      }
+      const { activeLayout } = started.value;
 
       // Reset UI state
       clearSelection();

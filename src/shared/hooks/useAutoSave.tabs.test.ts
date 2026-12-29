@@ -170,7 +170,7 @@ describe('useAutoSave beside another tab on the same layout', () => {
     if (damaged) await db.put('library', damaged, 'index');
     else await db.delete('library', 'index');
     if (otherTabStarts) {
-      await initializeLayoutLibrary();
+      expectOk(await initializeLayoutLibrary());
       await act(async () => {
         await queueCatchUp();
       });
