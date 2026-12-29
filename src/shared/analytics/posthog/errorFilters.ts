@@ -1,4 +1,5 @@
 import { ABANDONED_MESSAGE } from '@/shared/utils/abandon';
+import { MISSING_DATABASE_MESSAGE } from '@/shared/utils/missingDatabase';
 // Import the leaf module directly, not the `@/shared/webgl` barrel: the barrel
 // re-exports WebGLFallback, which imports this analytics package back — a cycle.
 import { detectWebGL, webglFailureReason } from '@/shared/webgl/detectWebGL';
@@ -394,7 +395,7 @@ export function filterExceptionForPosthog(
   if (primaryException && isExtensionSourced(primaryException)) return null;
   if (primaryException && isCanvasTeardownRace(primaryException)) return null;
   if (primaryException && isNavigationAbort(primaryException)) return null;
-  if (primary === ABANDONED_ABORT) return null;
+  if (primary === ABANDONED_ABORT || primary === MISSING_DATABASE_MESSAGE) return null;
   if (primaryException && isInjectedScriptThrow(primaryException)) return null;
   if (primaryException && isChromeIosScriptThrow(primaryException)) return null;
   if (primary !== undefined && POSTHOG_TRANSPORT_TIMEOUT.test(primary)) return null;

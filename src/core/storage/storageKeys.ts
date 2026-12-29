@@ -22,6 +22,8 @@ export const PENDING_WIPE_KEY_PREFIX = 'gflt-pending-wipe:';
 /** Names the account that the synced items on this device belong to. */
 export const LAST_SIGNED_IN_USER_KEY = 'gflt-last-signed-in-user';
 
+export const MADE_WITHOUT_DATABASE_KEY = 'gridfinity-made-without-database';
+
 export const UNMADE_DELETES_KEY = 'gflt-unmade-deletes';
 
 export const RESTORED_DESIGNS_KEY = 'gflt-restored-designs';

@@ -14,6 +14,7 @@
 
 import type { IDBPDatabase } from 'idb';
 import { compressLayout, decompressLayout } from '@/shared/utils';
+import { isDatabaseMissing, MissingDatabaseError } from '@/shared/utils/missingDatabase';
 import type { Layout, LayoutLibrary, CompressedSnapshot, SharedWithMeEntry } from '@/core/types';
 import {
   LAYOUTS_STORE,
@@ -79,7 +80,7 @@ let openFailureReported = false;
  * started is dropped, and the app opens the database earlier than that.
  */
 async function reportOpenFailure(cause: unknown): Promise<void> {
-  if (openFailureReported) return;
+  if (openFailureReported || cause instanceof MissingDatabaseError) return;
   openFailureReported = true;
   try {
     const [{ whenPosthogReady }, { captureException }] = await Promise.all([
@@ -432,6 +433,7 @@ export async function loadLibraryIndex(): Promise<LayoutLibrary | null> {
  *   caller reloads, so the fresh page always opens a valid, empty database.
  */
 export async function clearAllData(): Promise<void> {
+  if (isDatabaseMissing()) return;
   const stores = [
     LAYOUTS_STORE,
     SNAPSHOTS_STORE,

@@ -34,6 +34,7 @@ import {
   DATA_CLEAR_KEY,
   LEGACY_LABEL_SIZES_KEY,
   UNMADE_DELETES_KEY,
+  MADE_WITHOUT_DATABASE_KEY,
   LABEL_LIST_STORAGE_KEY,
   COMMUNITY_NAME_STORAGE_KEY,
   RECENTLY_VIEWED_STORAGE_KEY,
@@ -47,11 +48,13 @@ import { clearSharedWithMe } from './SharedWithMeService';
 import { beginDataClear, clearChatSession, endDataClear, takeTurnToClear } from './dataCleared';
 import { clearEventLog } from './backends/eventDb';
 import { createLogger } from '@/core/logger';
+import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
 
 const log = createLogger('ClearAppData');
 
 /** While a page still has the database open, the browser deletes it when that page goes. */
 function deleteDatabase(name: string): Promise<void> {
+  if (isDatabaseMissing()) return Promise.resolve();
   return new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase(name);
     request.onsuccess = request.onblocked = () => resolve();
@@ -182,6 +185,7 @@ export async function clearStoredLayouts(): Promise<void> {
       key === LIBRARY_STORAGE_KEY ||
       key === ACTIVE_ID_STORAGE_KEY ||
       key === UNMADE_DELETES_KEY ||
+      key === MADE_WITHOUT_DATABASE_KEY ||
       key === LEGACY_LABEL_SIZES_KEY
   );
 }

@@ -25,6 +25,7 @@ import {
   getDefaultDrawerSize,
 } from '@/core/constants';
 import { generateLayoutId } from '@/shared/utils';
+import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
 import { computePreview } from './preview';
 import { createStartingLayout } from './startingLayout';
 import { noteUnmadeDelete } from '@/core/storage/unmadeDeletes';
@@ -48,7 +49,9 @@ import {
   LAYOUT_KEY_PREFIX,
   LEGACY_STORAGE_KEY,
   LIBRARY_STORAGE_KEY,
+  MADE_WITHOUT_DATABASE_KEY,
 } from '@/core/storage/storageKeys';
+import { saveToLocalStorage } from '@/core/storage/backends/localStorage';
 
 /**
  * Get the storage key for a specific layout by ID.
@@ -598,7 +601,38 @@ export function _setLibrarySeededThisLoad(value: boolean): void {
   seededThisLoad = value;
 }
 
+function madeWithoutDatabase(): UnlistedLayout[] {
+  const id: unknown = backend.loadSyncGeneric(MADE_WITHOUT_DATABASE_KEY);
+  return typeof id === 'string' ? [{ id, content: backend.loadSync(getLayoutStorageKey(id)) }] : [];
+}
+
+async function listMadeWithoutDatabase(): Promise<LayoutLibrary | null> {
+  const made = madeWithoutDatabase();
+  const library = libraryOf(made);
+  if (!library || isDatabaseMissing()) return null;
+  const written = await updateStoredLibrary((stored, unlisted) =>
+    stored ? withUnlisted(stored, made) : withUnlisted(library, unlisted)
+  );
+  if (isErr(written)) return null;
+  backend.deleteSync(MADE_WITHOUT_DATABASE_KEY);
+  return written.value;
+}
+
+function startWithoutDatabase(): Result<LayoutLibrary, StorageError> {
+  const kept = libraryOf(madeWithoutDatabase());
+  if (kept) return ok(kept);
+  const legacy = loadLegacyLayout();
+  const layoutId = generateLayoutId();
+  const layout = legacy ?? createStartingLayout();
+  const noted = saveToLocalStorage(MADE_WITHOUT_DATABASE_KEY, layoutId);
+  const saved = isErr(noted) ? noted : saveLayoutSync(layoutId, layout);
+  if (isErr(saved)) return saved;
+  seededThisLoad = legacy === null;
+  return ok(createLibraryWithLayout(layoutId, layout));
+}
+
 async function startWithoutIndex(): Promise<Result<LayoutLibrary, StorageError>> {
+  if (isDatabaseMissing()) return startWithoutDatabase();
   const legacy = await migrateFromLegacyStorage();
   if (legacy) return ok(legacy);
   const layoutId = generateLayoutId();
@@ -628,7 +662,7 @@ export async function initializeLayoutLibrary(): Promise<
   Result<{ library: LayoutLibrary; activeLayout: Layout }, StorageError>
 > {
   // Try IndexedDB first (primary), then localStorage fallback, then legacy migration
-  const idbLibrary = await loadLibraryAsync();
+  const idbLibrary = (await listMadeWithoutDatabase()) ?? (await loadLibraryAsync());
   const localLibrary = idbLibrary ? null : loadLibrary();
   const migrated = localLibrary && (await migrateLocalLibrary(localLibrary));
   const listed = migrated === 'closed' ? localLibrary : migrated;
