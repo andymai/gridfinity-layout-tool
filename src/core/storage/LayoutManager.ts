@@ -187,7 +187,7 @@ function withClosingEntry(library: LayoutLibrary, written: LayoutLibrary): Layou
  *
  * @param saved - The layout whose entry in `library` is the one to keep
  */
-function withStoredEntries(
+export function withStoredEntries(
   library: LayoutLibrary,
   stored: LayoutLibrary | null,
   saved?: SavedEntry
