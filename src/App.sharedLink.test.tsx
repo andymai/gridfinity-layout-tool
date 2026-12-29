@@ -37,6 +37,7 @@ function mockLazyFiles() {
         return { default: SharedLayoutImporter };
       }),
       SharedLayoutBanner: components.SharedLayoutBanner,
+      MobileLayout: components.MobileLayout,
     };
   });
 }
@@ -53,6 +54,7 @@ const go = (path: string) =>
 
 beforeEach(() => {
   resetAllStores();
+  sessionStorage.clear();
   importerFile.arrival = Promise.resolve();
   importerFile.load.mockClear();
   recoverStaleBundle.mockReset().mockResolvedValue(true);
@@ -63,6 +65,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.doUnmock('@/core/storage/planLinkImport');
   vi.doUnmock('@/core/storage/layoutLinkImport');
   window.history.replaceState(null, '', '/');
@@ -453,6 +456,111 @@ const goBack = async () => {
   await act(async () => window.history.back());
   await settle();
 };
+
+const reload = () => {
+  cleanup();
+  return loadApp();
+};
+
+const SHARE_PATH = `/l/${SHARE_ID}/workbench`;
+
+it.each([
+  [400, SHARE_PATH],
+  [1280, SHARE_PATH],
+  [400, `/${SHARE_HASH}`],
+  [1280, `/${SHARE_HASH}`],
+])(
+  'opens a link on Back after a reload on another page (width %i, %s)',
+  async (width, address) => {
+    vi.stubGlobal('innerWidth', width);
+    await openApp(address);
+    await go('/designer');
+    const app = await reload();
+    await settle();
+    expect(app.preview()).toBeUndefined();
+    await goBack();
+    await waitFor(() => expect(app.preview()).toBe('Workbench'), { timeout: 5000 });
+    expect(app.openName()).toBe('Workbench');
+    expect(app.toasts()).toEqual([]);
+  },
+  30_000
+);
+
+it.each([400, 1280])(
+  'opens a share again that was open before the reload on another page (width %i)',
+  async (width) => {
+    vi.stubGlobal('innerWidth', width);
+    await openCloudShare();
+    await go('/designer');
+    const app = await reload();
+    await goBack();
+    await waitFor(() => expect(app.preview()).toBe('Workbench'), { timeout: 5000 });
+    expect(window.location.pathname).toBe(SHARE_PATH);
+  },
+  30_000
+);
+
+it.each([
+  ['save', SAVE, SHARE_PATH, true],
+  ['discard', DISCARD, SHARE_PATH, true],
+  ['save', SAVE, `/${SHARE_HASH}`, true],
+  ['discard', DISCARD, `/${SHARE_HASH}`, true],
+  ['discard', DISCARD, `/${SHARE_HASH}`, false],
+])(
+  'does not open a link again on Back after a %s (%s, %s, reload: %s)',
+  async (_name, buttons, address, withReload) => {
+    const app = await leaveBeforeImporterLoads(address);
+    await go('/');
+    await waitFor(() => expect(app.preview()).toBe('Workbench'), { timeout: 5000 });
+    await press(buttons);
+    await waitFor(() => expect(app.preview()).toBeUndefined(), { timeout: 5000 });
+    await settle();
+    const id = app.openId();
+    await goBack();
+    expect(window.location.pathname).toBe('/designer');
+
+    const visit = withReload ? await reload() : app;
+    await goBack();
+    await waitFor(() => expect(window.location.pathname).toContain(`/l/${id}/`));
+    expect(window.location.hash).toBe('');
+    expect(visit.preview()).toBeUndefined();
+    expect(visit.openId()).toBe(id);
+  },
+  30_000
+);
+
+it('opens a discarded share when the person opens its link again', async () => {
+  const app = await openCloudShare();
+  await press(DISCARD);
+  await waitFor(() => expect(app.preview()).toBeUndefined(), { timeout: 5000 });
+  cleanup();
+  window.history.pushState(null, '', SHARE_PATH);
+  const again = await loadApp();
+  await waitFor(() => expect(again.preview()).toBe('Workbench'), { timeout: 5000 });
+  await go('/designer');
+  const back = await reload();
+  await goBack();
+  await waitFor(() => expect(back.preview()).toBe('Workbench'), { timeout: 5000 });
+}, 30_000);
+
+it('does not fetch a share that the person left after Back found it open', async () => {
+  await openCloudShare();
+  await go('/designer');
+  const app = await reload();
+  const { useSharedPreviewStore } = await import('@/core/store/sharedPreview');
+  fetchShare.mockClear();
+  act(() =>
+    useSharedPreviewStore
+      .getState()
+      .setSharedLayoutPreview(shared, 'Workbench', 'Ann', SHARE_ID, 'view')
+  );
+  await goBack();
+  window.history.replaceState(null, '', '/');
+  await app.closePreview();
+  await settle();
+  expect(app.preview()).toBeUndefined();
+  expect(fetchShare).not.toHaveBeenCalled();
+}, 30_000);
 
 async function openCloudShare() {
   const app = await openApp(`/l/${SHARE_ID}/workbench`);

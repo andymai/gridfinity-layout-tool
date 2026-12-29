@@ -5,36 +5,93 @@ import {
   getSharedLayoutFromURL,
 } from '@/core/storage';
 import type { LayoutImport } from '@/core/storage';
+import { useLibraryStore } from '@/core/store/library';
+import type { Layout } from '@/core/types';
+import { hashDesignContent } from '@/shared/utils/binParamsHash';
+import { isOwnedShare } from '@/features/cloud-share/utils/cloudShare';
+
+const CLOSED_LINKS_KEY = 'gridfinity-closed-links';
 
 export interface LinkInURL {
   readonly shareResult: LayoutImport | null;
   readonly planLink: string | null;
   readonly layoutLink: string | null;
   readonly cloudShareId: string | null;
+  readonly hash: string | null;
 }
 
 let link: LinkInURL | null = null;
+const closedLinks = new Set(storedClosedLinks());
+const hashOfPreview = new WeakMap<Layout, string>();
 
-export function readLink(): LinkInURL {
+function storedClosedLinks(): string[] {
+  try {
+    const stored: unknown = JSON.parse(sessionStorage.getItem(CLOSED_LINKS_KEY) ?? '[]');
+    return Array.isArray(stored) ? stored.filter((item) => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function storeClosedLinks(): void {
+  try {
+    sessionStorage.setItem(CLOSED_LINKS_KEY, JSON.stringify([...closedLinks]));
+  } catch {
+    // Without storage, the set in memory lasts until the next reload.
+  }
+}
+
+function readLink(): LinkInURL {
   const shareResult = getSharedLayoutFromURL();
+  const planLink = getPlanLinkFromURL();
+  const layoutLink = getLayoutLinkFromURL();
+  const hasHashLink = shareResult !== null || planLink !== null || layoutLink !== null;
   return {
     shareResult,
-    planLink: getPlanLinkFromURL(),
-    layoutLink: getLayoutLinkFromURL(),
+    planLink,
+    layoutLink,
     cloudShareId: shareResult ? null : getCloudShareIdFromURL(),
+    hash: hasHashLink ? window.location.hash : null,
   };
 }
 
+export function readRequestedLink(): LinkInURL {
+  const requested = readLink();
+  let reopened = false;
+  for (const name of [requested.cloudShareId, requested.hash]) {
+    if (name !== null && closedLinks.delete(hashDesignContent(name))) reopened = true;
+  }
+  if (reopened) storeClosedLinks();
+  return requested;
+}
+
 export function linkAtStart(): LinkInURL {
-  return (link ??= readLink());
+  return (link ??= readRequestedLink());
 }
 
-const closedShares = new Set<string>();
-
-export function closeShare(shareId: string): void {
-  closedShares.add(shareId);
+export function returnToLink(): boolean {
+  const next = readLink();
+  if (next.hash === null) {
+    const { entries } = useLibraryStore.getState().library;
+    if (next.cloudShareId === null || isOwnedShare(entries, next.cloudShareId)) return false;
+  }
+  link = next;
+  return true;
 }
 
-export function isShareClosed(shareId: string): boolean {
-  return closedShares.has(shareId);
+export function closeLink(shareIdOrHash: string): void {
+  closedLinks.add(hashDesignContent(shareIdOrHash));
+  storeClosedLinks();
+}
+
+export function isLinkClosed(shareIdOrHash: string): boolean {
+  return closedLinks.has(hashDesignContent(shareIdOrHash));
+}
+
+export function rememberPreviewHash(layout: Layout, hash: string): void {
+  hashOfPreview.set(layout, hash);
+}
+
+export function previewHash(layout: Layout | undefined): string | null {
+  return (layout && hashOfPreview.get(layout)) ?? null;
 }
