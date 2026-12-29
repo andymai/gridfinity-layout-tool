@@ -5691,6 +5691,7 @@
   "layoutConflict.keepMine": "Zachovat mé změny",
   "layoutConflict.snapshotLabel": "Nezachováno (změněno ve dvou oknech)",
   "layoutConflict.failed": "Verzi, kterou jste nezachovali, se nepodařilo uložit. Zkuste to znovu.",
+  "layoutConflict.deleted": "Rozvržení „{name}“ bylo smazáno v jiném okně. Jakákoli změna, kterou zde provedete, ho vrátí do seznamu.",
   "layoutConflict.keptAsideFailed": "Vaše změny v {name} se nepodařilo uložit.",
   "syncDialog.deleteAccount.confirm": "Smazat účet",
   "syncDialog.deleteAccount.deleting": "Tvůj účet se maže. Může to trvat minutu. Nech tuto stránku otevřenou.",

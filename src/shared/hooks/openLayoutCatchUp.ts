@@ -1,7 +1,10 @@
 import {
+  deletedOpenEntry,
   followsRoom,
+  isOpenLayoutEdited,
   isStoredCopy,
   leaveWithinWrite,
+  noteOpenLayoutDeleted,
   noteReloadedCopy,
   noteStoredCopy,
   queueLibraryWrite,
@@ -13,6 +16,7 @@ import {
   useSelectionStore,
   useSnapshotStore,
   useToastStore,
+  withDeletedOpenEntry,
 } from '@/core/store';
 import { setStoredLibrary } from '@/core/store/library';
 import { asImported } from '@/core/store/layout/coreActions';
@@ -43,6 +47,8 @@ import { getStaticTranslation } from '@/i18n';
  *   conflict waits for the user.
  */
 export type CatchUp = 'current' | 'adopted' | 'reloaded' | 'conflict';
+
+const DELETED_TOAST_KEY = 'open-layout-deleted';
 
 function entryOf(library: LayoutLibrary, id: string): LayoutEntry | undefined {
   return library.entries.find((entry) => entry.id === id);
@@ -95,6 +101,21 @@ function reloadOpenLayout(id: LayoutId, stored: Layout): void {
   if (Object.keys(pruned).length > 0) selection.restoreSelection(pruned);
 }
 
+function tellOpenLayoutDeleted(): void {
+  const { name } = useLayoutStore.getState().layout;
+  useToastStore.getState().addToast({
+    message: getStaticTranslation('layoutConflict.deleted', { name }),
+    type: 'info',
+    duration: 0,
+    key: DELETED_TOAST_KEY,
+  });
+}
+
+export function dismissDeletedToast(): void {
+  const { toasts, removeToast } = useToastStore.getState();
+  for (const toast of toasts) if (toast.key === DELETED_TOAST_KEY) removeToast(toast.id);
+}
+
 /**
  * Brings the open layout up to `stored`, the library that storage holds, after
  * another tab saved. Call it inside a library queue turn.
@@ -102,18 +123,21 @@ function reloadOpenLayout(id: LayoutId, stored: Layout): void {
 export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<CatchUp> {
   if (!stored) return 'current';
   const { activeLayoutId } = useLayoutStore.getState();
-  const own = isRealLayoutId(activeLayoutId)
-    ? entryOf(useLibraryStore.getState().library, activeLayoutId)
-    : undefined;
+  const { library } = useLibraryStore.getState();
+  const listed = isRealLayoutId(activeLayoutId) ? entryOf(library, activeLayoutId) : undefined;
+  const own = listed ?? deletedOpenEntry();
   const theirs = own && entryOf(stored, own.id);
   const conflict = useLayoutConflictStore.getState();
-  // Another tab deleted the layout while edits here waited on the dialog. The
-  // entry stays, so the next save writes the layout and the edits back.
-  if (own && !theirs && conflict.layoutId === own.id) {
-    takeLibrary(stored, { keep: own });
-    conflict.clear();
-    return 'adopted';
+  if (own && !theirs) {
+    const isWaiting = conflict.layoutId === own.id;
+    const isEdited = isWaiting || isOpenLayoutEdited();
+    noteOpenLayoutDeleted(isEdited ? null : own);
+    takeLibrary(stored, { keep: isEdited ? own : undefined });
+    if (listed && stored.listId === library.listId) tellOpenLayoutDeleted();
+    if (isWaiting) conflict.clear();
+    return isEdited ? 'adopted' : 'current';
   }
+  noteOpenLayoutDeleted(null);
   if (!own || !theirs || own.modifiedAt === theirs.modifiedAt) {
     takeLibrary(stored);
     return 'current';
@@ -175,16 +199,10 @@ const hasNothingToSave = (library: LayoutLibrary): boolean => {
   const { activeLayoutId } = useLayoutStore.getState();
   return (
     useLayoutConflictStore.getState().layoutId === activeLayoutId ||
-    !entryOf(library, activeLayoutId ?? '')
+    !entryOf(withDeletedOpenEntry(library), activeLayoutId ?? '')
   );
 };
 
-/**
- * `leaveWithinWrite` for a switch that nothing but a failed save may stop. The
- * edits of an open conflict stay out of the save, because `useCrossTabSync` keeps
- * them in a snapshot. A layout that another tab deleted is not saved either, and
- * nothing keeps an edit of it.
- */
 export async function leaveAfterCatchUp(
   library: LayoutLibrary,
   leave: () => void

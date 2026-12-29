@@ -5539,6 +5539,7 @@
   "layoutConflict.keepMine": "Mantieni le mie modifiche",
   "layoutConflict.snapshotLabel": "Non mantenuta (modificata in due finestre)",
   "layoutConflict.failed": "Impossibile salvare la versione non mantenuta. Riprova.",
+  "layoutConflict.deleted": "«{name}» è stato eliminato in un'altra finestra. Qualsiasi modifica che fai qui lo rimette nell'elenco.",
   "layoutConflict.keptAsideFailed": "Impossibile salvare le tue modifiche a {name}.",
   "syncDialog.deleteAccount.confirm": "Elimina account",
   "syncDialog.deleteAccount.deleting": "Eliminazione del tuo account in corso. Può richiedere un minuto. Tieni aperta questa pagina.",

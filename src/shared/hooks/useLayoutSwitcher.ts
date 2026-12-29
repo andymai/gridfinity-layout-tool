@@ -12,6 +12,7 @@ import {
   useLibraryStore,
   useToastStore,
   useSettingsStore,
+  withDeletedOpenEntry,
   writeLibrary,
 } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
@@ -152,13 +153,15 @@ export function useLayoutSwitcher() {
                 ? { id: open.id, layout: open.layout }
                 : null;
             if (unsaved) noteOpenLayoutWrite(open);
+            current = withDeletedOpenEntry(current);
             const switched = await switchActiveLayout(unsaved, targetId, current);
             if (isErr(switched)) {
               if (round > 0) await keepActive(current);
               return switched;
             }
             if (unsaved) noteOpenLayoutSaved(open);
-            const { library: next, targetLayout, savedEntry } = switched.value;
+            const { targetLayout, savedEntry } = switched.value;
+            const next = withDeletedOpenEntry(switched.value.library);
             const now = useLayoutStore.getState();
             const listed = next.entries.some((entry) => entry.id === open.id);
             if (

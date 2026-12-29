@@ -5539,6 +5539,7 @@
   "layoutConflict.keepMine": "Conservar mis cambios",
   "layoutConflict.snapshotLabel": "No conservada (cambiada en dos ventanas)",
   "layoutConflict.failed": "No se pudo guardar la versión que no conservaste. Inténtalo de nuevo.",
+  "layoutConflict.deleted": "«{name}» se eliminó en otra ventana. Cualquier cambio que hagas aquí lo devuelve a la lista.",
   "layoutConflict.keptAsideFailed": "No se pudieron guardar tus cambios en {name}.",
   "syncDialog.deleteAccount.confirm": "Eliminar cuenta",
   "syncDialog.deleteAccount.deleting": "Eliminando tu cuenta. Puede tardar un minuto. Mantén esta página abierta.",

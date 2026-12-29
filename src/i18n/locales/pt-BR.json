@@ -5539,6 +5539,7 @@
   "layoutConflict.keepMine": "Manter minhas alterações",
   "layoutConflict.snapshotLabel": "Não mantida (alterada em duas janelas)",
   "layoutConflict.failed": "Não foi possível salvar a versão que você não manteve. Tente novamente.",
+  "layoutConflict.deleted": "\"{name}\" foi excluído em outra janela. Qualquer alteração que você fizer aqui o coloca de volta na lista.",
   "layoutConflict.keptAsideFailed": "Não foi possível salvar suas alterações em {name}.",
   "syncDialog.deleteAccount.confirm": "Excluir conta",
   "syncDialog.deleteAccount.deleting": "Excluindo sua conta. Isso pode levar um minuto. Mantenha esta página aberta.",

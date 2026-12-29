@@ -5539,6 +5539,7 @@
   "layoutConflict.keepMine": "Mijn wijzigingen houden",
   "layoutConflict.snapshotLabel": "Niet gehouden (gewijzigd in twee vensters)",
   "layoutConflict.failed": "De versie die je niet hield, kon niet worden opgeslagen. Probeer het opnieuw.",
+  "layoutConflict.deleted": "\"{name}\" is in een ander venster verwijderd. Elke wijziging die je hier maakt, zet de layout terug in de lijst.",
   "layoutConflict.keptAsideFailed": "Je wijzigingen in {name} konden niet worden opgeslagen.",
   "syncDialog.deleteAccount.confirm": "Account verwijderen",
   "syncDialog.deleteAccount.deleting": "Je account wordt verwijderd. Dit kan een minuut duren. Houd deze pagina open.",

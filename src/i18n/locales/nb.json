@@ -5539,6 +5539,7 @@
   "layoutConflict.keepMine": "Behold endringene mine",
   "layoutConflict.snapshotLabel": "Ikke beholdt (endret i to vinduer)",
   "layoutConflict.failed": "Kunne ikke lagre versjonen du ikke beholdt. Prøv igjen.",
+  "layoutConflict.deleted": "«{name}» ble slettet i et annet vindu. Enhver endring du gjør her, legger det tilbake i listen.",
   "layoutConflict.keptAsideFailed": "Kunne ikke lagre endringene dine i {name}.",
   "syncDialog.deleteAccount.confirm": "Slett konto",
   "syncDialog.deleteAccount.deleting": "Sletter kontoen din. Det kan ta et minutt. Hold denne siden åpen.",
