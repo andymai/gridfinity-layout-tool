@@ -859,6 +859,25 @@ describe('DELETE with the time of the delete', () => {
     expect(blobStore.get(PATH)).toMatchObject({ value: 'v2' });
   });
 
+  it('asks for another try while the CDN serves the body from before a new file', async () => {
+    await put('v1', 1000);
+    const before = blobStore.get(PATH);
+    await put('v2', 1500);
+    const serveOld = (uploadedAt: number) =>
+      vi
+        .mocked(getTaggedJson)
+        .mockResolvedValueOnce({ value: before, tagMatches: false, uploadedAt });
+
+    serveOld(NOW - 59_000);
+    expect((await del(2000))._status).toBe(503);
+    expect(entry()).toEqual(tombstoneAt(2000));
+    expect(blobStore.get(PATH)).toMatchObject({ value: 'v2' });
+
+    serveOld(NOW - 60_000);
+    expect((await del(2000))._status).toBe(204);
+    expect(blobStore.has(PATH)).toBe(false);
+  });
+
   it('removes the file at the next try when the store failed after the tombstone', async () => {
     await put('v1', 1000);
     vi.mocked(deleteBlobIfMatch).mockRejectedValueOnce(new Error('blob store unavailable'));

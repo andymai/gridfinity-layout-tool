@@ -61,6 +61,7 @@ type RedisClient = NonNullable<ReturnType<typeof getRedis>>;
 const STALE_BODY_MAX_AGE_MS = 5 * 60_000;
 
 const TIMED_DELETE_ATTEMPTS = 5;
+const UNFINISHED_PUT_MAX_AGE_MS = 60_000;
 
 /**
  * The top-level field that a validator message starts with. The message
@@ -373,10 +374,18 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     res.status(200).json({ envelope, indexEntry: newEntry });
   }
 
-  async function removeDeletedFile(path: string, etag: string, deletedAt: number): Promise<void> {
+  async function removeDeletedFile(
+    path: string,
+    etag: string,
+    deletedAt: number
+  ): Promise<'done' | 'retry'> {
     const read = await getTaggedJson<TEnvelope>(path);
-    if (read === null || read.value.modifiedAt > deletedAt) return;
+    if (read === null || read.value.modifiedAt > deletedAt) return 'done';
+    const canHideNewerSave =
+      !read.tagMatches && Date.now() - read.uploadedAt < UNFINISHED_PUT_MAX_AGE_MS;
+    if (canHideNewerSave) return 'retry';
     await deleteBlobIfMatch(path, etag);
+    return 'done';
   }
 
   async function handleTimedDelete(
@@ -418,7 +427,11 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
         if (earlierDelete === undefined) recordSyncCommit(config.kind, 'delete');
       }
 
-      if (file) await removeDeletedFile(path, file.etag, Math.max(deletedAt, earlierDelete ?? 0));
+      const tombstoneAt = Math.max(deletedAt, earlierDelete ?? deletedAt);
+      if (file && (await removeDeletedFile(path, file.etag, tombstoneAt)) === 'retry') {
+        serviceUnavailable(res);
+        return;
+      }
       res.status(204).end();
       return;
     }
