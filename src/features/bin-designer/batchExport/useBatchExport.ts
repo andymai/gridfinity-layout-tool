@@ -71,13 +71,10 @@ export function useBatchExport(): UseBatchExportReturn {
     },
     [t]
   );
-  const downloadAnyway = useCallback(
-    (held: HeldBatch) => {
-      primeExportFolder();
-      deliver(held);
-    },
-    [deliver]
-  );
+  const downloadAnyway = (held: HeldBatch): void => {
+    primeExportFolder();
+    deliver(held);
+  };
 
   const start = useCallback(
     async (request: BatchRequest) => {
