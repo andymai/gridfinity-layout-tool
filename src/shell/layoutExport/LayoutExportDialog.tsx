@@ -37,7 +37,8 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
   const { bins, layoutName } = useLayoutStore(
     useShallow((s) => ({ bins: s.layout.bins, layoutName: s.layout.name }))
   );
-  const { isExporting, exportProgress, faultyDesigns, exportLayout } = useLayoutExport();
+  const { isExporting, exportProgress, faultyDesigns, faultyPlates, exportLayout } =
+    useLayoutExport();
   const { isCreating, canCreate, createMissing } = useMissingDesigns(open);
 
   // The window mounts as it opens, so the format of Ask AI's card holds from the first render.
@@ -131,9 +132,12 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
       sectionDescription={t('layoutExport.description')}
       extras={
         <div className="mb-4 space-y-3">
-          {faultyDesigns !== null && format !== 'step' && (
+          {(faultyDesigns !== null || faultyPlates) && format !== 'step' && (
             <Alert role="alert" intent="warning" size="md">
-              <p>{t('layoutExport.meshFault', { names: faultyDesigns })}</p>
+              {faultyDesigns !== null && (
+                <p>{t('layoutExport.meshFault', { names: faultyDesigns })}</p>
+              )}
+              {faultyPlates && <p>{t('binDesigner.plates.meshFault')}</p>}
               <Button
                 variant="secondary"
                 size="sm"

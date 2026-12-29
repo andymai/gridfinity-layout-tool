@@ -77,6 +77,8 @@ const FORMAT_EXTENSIONS: Record<ExportFileFormat, string> = {
   '3mf': '.3mf',
 };
 
+const exportWindowIsOpen = (): boolean => useDesignerStore.getState().ui.exportDialogOpen;
+
 export function ExportDialog() {
   const t = useTranslation();
   const cost = useCostFormat();
@@ -135,7 +137,13 @@ export function ExportDialog() {
   } = useExport();
   // Plates print apart from the bin, so the bin's download never carries them;
   // offering them here is what keeps a design's plates from going unnoticed.
-  const { plates, isExporting: isExportingPlates, downloadPlates } = useLabelPlateExport();
+  const {
+    plates,
+    isExporting: isExportingPlates,
+    downloadPlates,
+    meshFault: platesFault,
+    downloadAnyway: downloadPlatesAnyway,
+  } = useLabelPlateExport(exportWindowIsOpen);
   // Without a tick, a bin that only fits lying diagonally prints whole. A
   // choice that opened the dialog (Ask AI) holds until the box is touched.
   const splitEnabled = exportSplit ?? splitChoice ?? !fitsDiagonally;
@@ -473,6 +481,8 @@ export function ExportDialog() {
   }
 
   const showMeshFault = meshFault && !previewActive;
+  const showPlatesFault =
+    platesFault && !previewActive && !listExport && activeFormat !== 'step' && plates.length > 0;
   const showHandoff = isMultiColor && activeFormat === '3mf';
   // Every offcut this design needs, longest first. Empty for any lid that is
   // not hinged, so the row simply does not appear.
@@ -544,6 +554,7 @@ export function ExportDialog() {
       }
       extras={
         showMeshFault ||
+        showPlatesFault ||
         offerParts ||
         showHandoff ||
         hingePins.length > 0 ||
@@ -559,6 +570,20 @@ export function ExportDialog() {
                   className="mt-2"
                   onClick={() => downloadAnyway(handleDownload)}
                   disabled={!canExport || isExportingPlates}
+                >
+                  {t('export.downloadAnyway')}
+                </Button>
+              </Alert>
+            )}
+            {showPlatesFault && (
+              <Alert role="alert" intent="warning" size="md" className="mb-4">
+                <p>{t('binDesigner.plates.meshFault')}</p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => downloadPlatesAnyway(handleDownloadPlates)}
+                  disabled={!engineReady || isExporting || isExportingPlates}
                 >
                   {t('export.downloadAnyway')}
                 </Button>

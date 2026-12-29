@@ -41,6 +41,8 @@ const mockDownloadPlates = vi.fn(async () => true);
 let mockFindCause: ExportCauseSearch | null = null;
 let mockMeshFault = false;
 const mockDownloadAnyway = vi.fn((download: () => void) => download());
+let mockPlatesFault = false;
+const mockPlatesAnyway = vi.fn((download: () => void) => download());
 let mockExportingPlates = false;
 let mockPlates: { widthU: number; text: string }[] = [];
 
@@ -109,6 +111,8 @@ vi.mock('@/features/bin-designer/hooks/useLabelPlateExport', () => ({
     isExporting: mockExportingPlates,
     canExport: true,
     downloadPlates: mockDownloadPlates,
+    meshFault: mockPlatesFault,
+    downloadAnyway: mockPlatesAnyway,
     fetchPreviewStl: vi.fn(),
   }),
 }));
@@ -188,6 +192,7 @@ describe('ExportDialog', () => {
     mockPlates = [];
     mockFindCause = null;
     mockMeshFault = false;
+    mockPlatesFault = false;
     setupStore();
   });
 
@@ -210,6 +215,30 @@ describe('ExportDialog', () => {
       expect(mockDownloadAnyway).toHaveBeenCalledBefore(mockDownloadBin);
       expect(mockDownloadBin).toHaveBeenCalledOnce();
       expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+    });
+
+    it('warns of its label plates, and downloads them anyway', async () => {
+      mockMeshFault = false;
+      mockPlatesFault = true;
+      mockPlates = [{ widthU: 1, text: 'Å' }];
+      const { unmount } = render(<ExportDialog />);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /^The shape of a label plate has a fault/
+      );
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Download anyway' }));
+      });
+      expect(mockPlatesAnyway).toHaveBeenCalledBefore(mockDownloadPlates);
+      expect(mockDownloadPlates).toHaveBeenCalledOnce();
+      expect(mockDownloadBin).not.toHaveBeenCalled();
+
+      unmount();
+      setupStore({
+        exportFileNameConfig: { ...DEFAULT_EXPORT_FILE_NAME_CONFIG, format: 'step' },
+      });
+      render(<ExportDialog />);
+      expect(screen.queryByRole('alert')).toBeNull();
     });
 
     it('waits for the label plates', () => {

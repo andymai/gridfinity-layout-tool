@@ -11,7 +11,7 @@ import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 // Side-effect: must run before any <Text> mounts under this Canvas.
 import '@/shared/webgl/configureTroikaText';
-import { Badge, Button, Dialog } from '@/design-system';
+import { Alert, Badge, Button, Dialog } from '@/design-system';
 import { FeatureToggle } from '../FeatureToggle';
 import { ExportDialog } from '@/shared/components/ExportDialog';
 import { shakeSnow } from '@/shared/components/preview/Snow/shakeSnow';
@@ -49,11 +49,26 @@ function PlatesMesh({ mesh: data }: { mesh: PreviewMesh }) {
 
 export function LabelPlatesControls() {
   const t = useTranslation();
-  const { plates, isExporting, canExport, downloadPlates, fetchPreviewStl } = useLabelPlateExport();
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportOpenRef = useRef(false);
+  useEffect(() => {
+    exportOpenRef.current = exportOpen;
+    return () => {
+      exportOpenRef.current = false;
+    };
+  }, [exportOpen]);
+  const {
+    plates,
+    isExporting,
+    canExport,
+    downloadPlates,
+    fetchPreviewStl,
+    meshFault,
+    downloadAnyway,
+  } = useLabelPlateExport(useCallback(() => exportOpenRef.current, []));
   const showInPreview = useDesignerStore((s) => s.ui.showLabelPlates);
   const setShowInPreview = useDesignerStore((s) => s.setShowLabelPlates);
 
-  const [exportOpen, setExportOpen] = useState(false);
   const [fileNameConfig, setFileNameConfig] = useState<ExportFileNameConfig>({
     style: 'descriptive',
     customName: '',
@@ -188,6 +203,22 @@ export function LabelPlatesControls() {
         onDownload={handleDownload}
         sectionTitle={t('binDesigner.plates.dialogTitle')}
         sectionDescription={t('binDesigner.plates.dialogDescription')}
+        extras={
+          meshFault && activeFormat !== 'step' ? (
+            <Alert role="alert" intent="warning" size="md" className="mb-4">
+              <p>{t('binDesigner.plates.meshFault')}</p>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mt-2"
+                onClick={() => downloadAnyway(handleDownload)}
+                disabled={!canExport || isExporting}
+              >
+                {t('export.downloadAnyway')}
+              </Button>
+            </Alert>
+          ) : null
+        }
       />
 
       <Dialog.Root open={previewOpen} onClose={closePreview} size="md">

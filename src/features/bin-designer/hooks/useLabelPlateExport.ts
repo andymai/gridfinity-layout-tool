@@ -10,7 +10,7 @@
 
 import { exportWithResilience } from '../utils/exportWithResilience';
 import { useEngineReady } from '@/shared/hooks/useEngineReady';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store/settings';
@@ -42,9 +42,13 @@ interface UseLabelPlateExportReturn {
   readonly canExport: boolean;
   readonly downloadPlates: (format: ExportFileFormat, baseName?: string) => Promise<boolean>;
   readonly fetchPreviewStl: () => Promise<ArrayBuffer | null>;
+  readonly meshFault: boolean;
+  readonly downloadAnyway: (download: () => unknown) => void;
 }
 
-export function useLabelPlateExport(): UseLabelPlateExportReturn {
+export function useLabelPlateExport(
+  windowIsOpen: () => boolean = () => false
+): UseLabelPlateExportReturn {
   const t = useTranslation();
   const { params, textDefaults } = useDesignerStore(
     useShallow((s) => ({
@@ -55,6 +59,13 @@ export function useLabelPlateExport(): UseLabelPlateExportReturn {
 
   const [isExporting, setIsExporting] = useState(false);
   const canExport = useEngineReady();
+  const [faultyParams, setFaultyParams] = useState<typeof params | null>(null);
+  const acceptsFault = useRef(false);
+  const downloadAnyway = useCallback((download: () => unknown): void => {
+    acceptsFault.current = true;
+    void download();
+    acceptsFault.current = false;
+  }, []);
 
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
 
@@ -74,14 +85,15 @@ export function useLabelPlateExport(): UseLabelPlateExportReturn {
   const downloadPlates = useCallback(
     async function download(
       format: ExportFileFormat,
-      baseName: string = LABEL_PLATES_BASE_NAME,
-      acceptFault = false
+      baseName: string = LABEL_PLATES_BASE_NAME
     ): Promise<boolean> {
+      const acceptFault = acceptsFault.current;
       primeExportFolder();
       const bridge = getActiveBridge();
       if (!bridge || plates.length === 0) return false;
 
       setIsExporting(true);
+      setFaultyParams(null);
       try {
         const { specs, options } = buildRequest();
         // Same retry + worker-restart path as the main export; the operation
@@ -93,13 +105,15 @@ export function useLabelPlateExport(): UseLabelPlateExportReturn {
             return liveBridge.exportLabelPlates(specs, options, fmt);
           });
           if (acceptFault || fmt === 'step' || !hasMeshFault(result.data)) return result;
+          setFaultyParams(params);
+          if (windowIsOpen() && useDesignerStore.getState().params === params) return null;
           useToastStore.getState().addToast({
             message: t('binDesigner.plates.meshFault'),
             type: 'error',
             duration: 8000,
             action: {
               label: t('export.downloadAnyway'),
-              onClick: async () => void (await download(format, baseName, true)),
+              onClick: () => downloadAnyway(() => download(format, baseName)),
             },
           });
           return null;
@@ -139,7 +153,7 @@ export function useLabelPlateExport(): UseLabelPlateExportReturn {
         setIsExporting(false);
       }
     },
-    [plates, buildRequest, params, t]
+    [plates, buildRequest, params, t, windowIsOpen, downloadAnyway]
   );
 
   const fetchPreviewStl = useCallback(async (): Promise<ArrayBuffer | null> => {
@@ -150,5 +164,13 @@ export function useLabelPlateExport(): UseLabelPlateExportReturn {
     return result.data;
   }, [plates, buildRequest]);
 
-  return { plates, isExporting, canExport, downloadPlates, fetchPreviewStl };
+  return {
+    plates,
+    isExporting,
+    canExport,
+    downloadPlates,
+    fetchPreviewStl,
+    meshFault: faultyParams === params,
+    downloadAnyway,
+  };
 }

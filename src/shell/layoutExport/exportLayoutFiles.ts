@@ -74,7 +74,6 @@ export interface LayoutExportRequest {
   readonly format: ExportFileFormat;
   readonly zipBaseName: string;
   readonly fileNameConfig: ExportFileNameConfig;
-  /** Makes no ZIP when the mesh of a bin has a fault. */
   readonly stopAtFault?: boolean;
   readonly bridge: LayoutExportBridge;
   readonly pool: WorkerPool | null;
@@ -98,7 +97,11 @@ interface LeftOut {
 }
 
 export type LayoutExportResult =
-  | { readonly kind: 'meshFault'; readonly designs: readonly FailedDesign[] }
+  | {
+      readonly kind: 'meshFault';
+      readonly designs: readonly FailedDesign[];
+      readonly labelPlates: boolean;
+    }
   | ({ readonly kind: 'nothing'; readonly engineCrashed: boolean } & LeftOut)
   | ({
       readonly kind: 'zip';
@@ -218,13 +221,19 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   };
 
   const faultyFiles = new Set<LayoutExportable>();
+  const stopsAt = ({ data }: { readonly data: ZipBinaryFile['data'] }): boolean =>
+    request.stopAtFault === true && workerFormat === 'stl' && hasMeshFault(data);
   const testMesh = (
     e: LayoutExportable,
     pieces: readonly { readonly data: ZipBinaryFile['data'] }[]
   ): void => {
-    if (!request.stopAtFault || workerFormat !== 'stl') return;
-    if (pieces.some(({ data }) => hasMeshFault(data))) faultyFiles.add(e);
+    if (pieces.some(stopsAt)) faultyFiles.add(e);
   };
+  const meshFault = (labelPlates: boolean): LayoutExportResult => ({
+    kind: 'meshFault',
+    designs: failedDesigns(plan.exportable.filter((e) => faultyFiles.has(e))),
+    labelPlates,
+  });
 
   const bodies = new Map<LayoutExportable, ExportResult>();
   const queue = [...simple];
@@ -318,10 +327,6 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     } else {
       binFiles.push(...files);
     }
-  }
-  if (faultyFiles.size > 0) {
-    const faulty = plan.exportable.filter((e) => faultyFiles.has(e));
-    return { kind: 'meshFault', designs: failedDesigns(faulty) };
   }
 
   // Failed per-design exports (corrupt mesh asset, worker item failure)
@@ -428,6 +433,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
             textSizeGroup: p.textSizeGroup,
           }));
           const result = await bridge.exportLabelPlates(specs, options, workerFormat);
+          if (stopsAt(result)) return meshFault(true);
           if (projectMode) {
             const parsed = parseSTLBinary(result.data);
             projectParts.addStl(
@@ -462,6 +468,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
       manifestLabels.length = 0;
     }
   }
+  if (faultyFiles.size > 0) return meshFault(false);
 
   // Phase 2 — baseplate. A baseplate failure (e.g. a degenerate drawer)
   // must not lose a good bin export, so it degrades to a bins-only archive.

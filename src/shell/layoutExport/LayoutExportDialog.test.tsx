@@ -40,11 +40,13 @@ vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
 
 const exportLayout = vi.fn<(...args: unknown[]) => Promise<LayoutExportOutcome>>();
 const faultyDesigns = vi.hoisted(() => ({ current: null as string | null }));
+const faultyPlates = vi.hoisted(() => ({ current: false }));
 vi.mock('./useLayoutExport', () => ({
   useLayoutExport: () => ({
     isExporting: false,
     exportProgress: null,
     faultyDesigns: faultyDesigns.current,
+    faultyPlates: faultyPlates.current,
     exportLayout,
   }),
 }));
@@ -367,6 +369,18 @@ describe('LayoutExportDialog', () => {
     expect(exportLayout.mock.lastCall?.[3]).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
     expect(shouldPromptSupport).not.toHaveBeenCalled();
+  });
+
+  it('warns of a fault in the label plates, with one button for all files', async () => {
+    faultyPlates.current = true;
+    exportLayout.mockResolvedValue('delivered');
+    render(<LayoutExportDialog open onClose={vi.fn()} />);
+    render(lastProps().extras as ReactElement);
+    faultyPlates.current = false;
+    expect(screen.getByRole('alert')).toHaveTextContent(/^The shape of a label plate has a fault/);
+
+    await act(async () => screen.getByRole('button', { name: 'Download anyway' }).click());
+    expect(exportLayout.mock.lastCall?.[3]).toBe(true);
   });
 
   it('hides the warning of a mesh fault for STEP, which has no mesh', () => {

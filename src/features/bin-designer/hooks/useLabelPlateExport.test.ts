@@ -141,6 +141,24 @@ describe('useLabelPlateExport', () => {
       expect(await act(() => result.current.downloadPlates(format, 'p'))).toBe(false);
     });
 
+    it('keeps the warning of a fault for the open window', async () => {
+      renderWithPlates(boxStl({ open: true }));
+      const { result } = renderHook(() => useLabelPlateExport(() => true));
+      const download = () => result.current.downloadPlates('stl');
+      expect(await act(download)).toBe(false);
+      expect(result.current.meshFault).toBe(true);
+      expect(useToastStore.getState().toasts).toEqual([]);
+
+      await act(async () => result.current.downloadAnyway(download));
+      expect(deliverExport).toHaveBeenCalledTimes(1);
+      expect(result.current.meshFault).toBe(false);
+
+      expect(await act(download)).toBe(false);
+      expect(result.current.meshFault).toBe(true);
+      act(() => useDesignerStore.setState(({ params }) => ({ params: { ...params } })));
+      expect(result.current.meshFault).toBe(false);
+    });
+
     it.each([
       ['stl', false],
       ['3mf', false],

@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
     exportCombined: vi.fn(),
     exportSplitBin: vi.fn(),
     exportItem: vi.fn(),
+    exportLabelPlates: vi.fn(),
   },
   triggerDownload: vi.fn(),
   trackEvent: vi.fn(),
@@ -584,6 +585,48 @@ describe('useLayoutExport', () => {
     expect(useToastStore.getState().toasts).toEqual([
       expect.objectContaining({ message: expect.stringMatching(/has a fault.*: Box, Tray\. /) }),
     ]);
+  });
+
+  describe('a sheet of label plates with a fault', () => {
+    beforeEach(() => {
+      const label = {
+        ...DEFAULT_BIN_PARAMS.label,
+        enabled: true,
+        mode: 'socket',
+        depth: 14,
+      } as const;
+      h.loadDesign.mockImplementation(async (id: string) => design(id, 'Box', { label }));
+      h.bridge.exportBin.mockResolvedValue({ data: boxStl(), format: 'stl' });
+      h.bridge.exportLabelPlates.mockResolvedValue({ data: boxStl({ open: true }), format: 'stl' });
+    });
+
+    it('holds back the ZIP until accepted', async () => {
+      const { result } = renderHook(() => useLayoutExport());
+      const download = (accept: boolean) =>
+        act(() => result.current.exportLayout('stl', 'z', CONFIG, accept));
+
+      expect(await download(false)).toBe('meshFault');
+      expect(result.current).toMatchObject({ faultyPlates: true, faultyDesigns: null });
+      expect(h.triggerDownload).not.toHaveBeenCalled();
+      expect(useToastStore.getState().toasts).toEqual([]);
+
+      expect(await download(true)).toBe('delivered');
+      expect(result.current.faultyPlates).toBe(false);
+      expect(h.triggerDownload).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives a message when the layout changed during the export', async () => {
+      h.bridge.exportLabelPlates.mockImplementation(async () => {
+        useLayoutStore.setState(({ layout }) => ({ layout: { ...layout } }));
+        return { data: boxStl({ open: true }), format: 'stl' };
+      });
+      const { result } = renderHook(() => useLayoutExport());
+      await act(() => result.current.exportLayout('stl', 'z', CONFIG));
+      expect(result.current.faultyPlates).toBe(false);
+      expect(useToastStore.getState().toasts).toEqual([
+        expect.objectContaining({ message: expect.stringMatching(/^The shape of a label plate/) }),
+      ]);
+    });
   });
 
   it('tests a design that changed after the warning', async () => {
