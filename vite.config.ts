@@ -29,11 +29,7 @@ import {
 } from './scripts/contentRoutes';
 import { manifestScreenshotEntries } from './scripts/manifestScreenshots';
 import { addLoadedFiles, precacheEntries } from './scripts/vite-precache';
-import {
-  LAZY_FILE_URL,
-  protectedDeploymentId,
-  skewProtectionOptions,
-} from './scripts/skew-protection';
+import { LAZY_FILE_URL, skewProtectionOptions } from './scripts/skew-protection';
 import { oldCopyFile } from './scripts/sw-old-copy';
 import { fileOfOldRelease } from './scripts/sw-old-release';
 
@@ -65,12 +61,12 @@ const PAGES_OUTSIDE_THE_APP = [
   /^\/storage-bridge\.html$/,
 ];
 
+const LAZY_FILE_SKEW = skewProtectionOptions(process.env);
 const OLD_COPY = oldCopyFile({
   buildTime: Date.now(),
   denylist: PAGES_OUTSIDE_THE_APP,
-  deploymentId: protectedDeploymentId(process.env),
+  deploymentId: LAZY_FILE_SKEW.fetchOptions?.headers[0][1],
 });
-const LAZY_FILE_SKEW = skewProtectionOptions(process.env);
 
 // Chunks reachable from the entry by static import, i.e. the ones the app needs
 // to boot, plus the PRECACHED_LAZY_MODULES chunks, and the CSS, images and fonts

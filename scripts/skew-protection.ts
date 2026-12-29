@@ -13,15 +13,9 @@ export interface SkewProtectionFetchOptions {
   fetchOptions?: { headers: [string, string][] };
 }
 
-export function protectedDeploymentId(env: SkewProtectionEnv): string | undefined {
-  return env.VERCEL_SKEW_PROTECTION_ENABLED === '1' && env.VERCEL_DEPLOYMENT_ID
-    ? env.VERCEL_DEPLOYMENT_ID
-    : undefined;
-}
-
 export function skewProtectionFetchOptions(env: SkewProtectionEnv): SkewProtectionFetchOptions {
-  const deploymentId = protectedDeploymentId(env);
-  if (!deploymentId) return {};
+  const deploymentId = env.VERCEL_DEPLOYMENT_ID;
+  if (env.VERCEL_SKEW_PROTECTION_ENABLED !== '1' || !deploymentId) return {};
   return { fetchOptions: { headers: [['x-deployment-id', deploymentId]] } };
 }
 

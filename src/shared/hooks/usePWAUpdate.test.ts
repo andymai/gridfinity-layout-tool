@@ -832,10 +832,26 @@ describe('usePWAUpdate', () => {
           expect(reload).toHaveBeenCalledTimes(1);
         });
 
-        it('reloads at once when the person clicks Reload', async () => {
+        it('keeps the new worker when the other tab was first to activate it', async () => {
+          setWaiting('activated');
+          setActiveInteraction();
+          vi.mocked(getSmokeGateFlag).mockResolvedValueOnce(true);
+          const lost = { ok: false, reason: 'no_waiting_worker', durationMs: 1, retries: 0 };
+          vi.mocked(runUpdateSmokeTest).mockResolvedValueOnce(lost);
+          const { rerender } = renderHook(() => usePWAUpdate());
+          act(() => mockOnRegisteredSW?.('/sw.js', mockRegistration));
+          mockNeedRefresh = true;
+          rerender();
+          await pass(IDLE_CHECK_INTERVAL_MS);
+          expect(runUpdateSmokeTest).toHaveBeenCalledTimes(1);
+          expect(mockRegistration.unregister).not.toHaveBeenCalled();
+        });
+
+        it('reloads at once when the person clicks Reload, also after one more release', async () => {
           setActiveInteraction();
           await takeOver();
           await pass(SILENT_WINDOW_MS + IDLE_CHECK_INTERVAL_MS * 2);
+          act(() => mockOnNeedReload?.());
           act(() => usePWAUpdateStore.getState().applyUpdate?.());
           await settle();
           expect(reload).toHaveBeenCalledTimes(1);

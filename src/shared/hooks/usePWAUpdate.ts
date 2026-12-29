@@ -426,9 +426,9 @@ function restoreEphemeralState(): boolean {
  * When a new version is available it is applied without interrupting active
  * work (see the needRefresh effect): a brief silent window, then a persistent
  * click-to-update toast backed by a long-idle / tab-hidden safety net. It never
- * force-reloads while the user is mid-task, also when another tab applied the
- * update. When the page already runs the version of the waiting worker, that
- * worker starts at once, with no toast and no reload.
+ * force-reloads while the user is mid-task. When the page already runs the version
+ * of the waiting worker, that worker starts at once, with no toast and no reload.
+ * The same waits apply when another tab applied the update.
  */
 export function usePWAUpdate(): void {
   const t = useTranslation();
@@ -492,8 +492,7 @@ export function usePWAUpdate(): void {
   }, []);
 
   const reloadAtPause = useCallback(() => {
-    if (reloadedForRef.current === currentController()) return;
-    if (takeoverRef.current) abandon(takeoverRef.current);
+    if (takeoverRef.current || reloadedForRef.current === currentController()) return;
     const abortController = new AbortController();
     takeoverRef.current = abortController;
     const { signal } = abortController;
@@ -504,13 +503,15 @@ export function usePWAUpdate(): void {
       reloadOnce();
     };
     void waitForPause(signal, () => reloadPastPreview(tRef.current, reloadNow)).then((isPause) => {
+      takeoverRef.current = null;
       if (isPause) reloadNow();
     });
   }, [addToast, reloadOnce, tRef]);
 
   useEffect(
     () => () => {
-      if (takeoverRef.current) abandon(takeoverRef.current);
+      abandon(takeoverRef.current);
+      usePWAUpdateStore.getState().clearUpdate();
     },
     []
   );
@@ -725,7 +726,8 @@ export function usePWAUpdate(): void {
 
         if (signal.aborted) return;
 
-        if (!result.ok) {
+        const isTakenOver = result.reason === 'no_waiting_worker';
+        if (!result.ok && !isTakenOver) {
           captureSmokeEvent('pwa_smoke_failed', {
             reason: result.reason,
             from_version: __APP_VERSION__,
@@ -756,12 +758,14 @@ export function usePWAUpdate(): void {
           return;
         }
 
-        captureSmokeEvent('pwa_smoke_passed', {
-          from_version: __APP_VERSION__,
-          to_version: result.version,
-          duration_ms: result.durationMs,
-          retries: result.retries,
-        });
+        if (result.ok) {
+          captureSmokeEvent('pwa_smoke_passed', {
+            from_version: __APP_VERSION__,
+            to_version: result.version,
+            duration_ms: result.durationMs,
+            retries: result.retries,
+          });
+        }
       }
 
       // Re-check abort: getSmokeGateFlag can take up to 2s, plenty of time
