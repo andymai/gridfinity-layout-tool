@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type * as LazyComponents from '@/App.lazyComponents';
 import { ok } from '@/core/result';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
@@ -35,6 +35,7 @@ function mockLazyFiles() {
           await import('@/features/cloud-share/components/SharedLayoutImporter');
         return { default: SharedLayoutImporter };
       }),
+      SharedLayoutBanner: components.SharedLayoutBanner,
     };
   });
 }
@@ -66,10 +67,15 @@ afterEach(() => {
 
 async function openApp(address: string) {
   vi.resetModules();
-  mockLazyFiles();
   localStorage.clear();
   await (await import('@/core/storage/backends/indexedDB')).clearAllData();
   window.history.replaceState(null, '', address);
+  return loadApp();
+}
+
+async function loadApp() {
+  vi.resetModules();
+  mockLazyFiles();
   const storage = await import('@/core/storage');
   const { useLibraryStore } = await import('@/core/store/library');
   const { useLayoutStore } = await import('@/core/store/layout');
@@ -84,13 +90,14 @@ async function openApp(address: string) {
   render(<App />);
   return {
     preview: () => useSharedPreviewStore.getState().sharedPreview?.originalName,
-    edit: () =>
+    edit: (name = 'Edited') =>
       act(async () =>
         useLayoutStore
           .getState()
-          .importLayout({ ...activeLayout, name: 'Edited' }, library.activeLayoutId, 'local')
+          .importLayout({ ...activeLayout, name }, library.activeLayoutId, 'local')
       ),
     openName: () => useLayoutStore.getState().layout.name,
+    openId: () => useLayoutStore.getState().activeLayoutId,
     openEditedPreview: () =>
       act(async () => {
         const { SHARED_PREVIEW_ID } = await import('@/core/constants');
@@ -164,6 +171,95 @@ it('opens a share link once when the person left before the importer loaded', as
   expect(app.preview()).toBeUndefined();
   expect(fetchShare).toHaveBeenCalledTimes(1);
 }, 30_000);
+
+const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 300))));
+
+async function press(names: readonly RegExp[]) {
+  for (const name of names) {
+    const buttons = await screen.findAllByRole('button', { name }, { timeout: 5000 });
+    fireEvent.click(buttons[buttons.length - 1]);
+  }
+}
+
+const SAVE = [/^save to my layouts$/i];
+const DISCARD = [/^discard$/i, /^discard$/i];
+
+it.each([
+  ['save', SAVE, 'Workbench (imported)', 'workbench-imported'],
+  ['discard', DISCARD, 'My layout', 'my-layout'],
+])(
+  'names the open layout in the address after a %s, and opens it on Back and on a reload',
+  async (_name, buttons, openName, slug) => {
+    const app = await openApp('/');
+    await app.edit('My layout');
+    const { saveLayoutWithMetadata } = await import('@/core/storage');
+    const { useLibraryStore } = await import('@/core/store/library');
+    const { useLayoutStore } = await import('@/core/store/layout');
+    const { library } = useLibraryStore.getState();
+    const { layout } = useLayoutStore.getState();
+    expectOk(await saveLayoutWithMetadata(library.activeLayoutId, layout, library));
+    cleanup();
+
+    window.history.replaceState(null, '', `/l/${SHARE_ID}/workbench`);
+    const visit = await loadApp();
+    await waitFor(() => expect(visit.preview()).toBe('Workbench'), { timeout: 5000 });
+    await settle();
+    expect(window.location.pathname).toBe(`/l/${SHARE_ID}/workbench`);
+
+    await press(buttons);
+    await waitFor(() => expect(visit.preview()).toBeUndefined(), { timeout: 5000 });
+    await settle();
+    const id = visit.openId();
+    const address = `/l/${id}/${slug}`;
+    expect(id).not.toBe(SHARE_ID);
+    expect(visit.openName()).toBe(openName);
+    expect(window.location.pathname).toBe(address);
+
+    await go('/designer');
+    await act(async () => window.history.back());
+    await waitFor(() => expect(window.location.pathname).toBe(address));
+    await settle();
+    expect(visit.preview()).toBeUndefined();
+    expect(visit.openId()).toBe(id);
+
+    cleanup();
+    const reloaded = await loadApp();
+    await settle();
+    expect(window.location.pathname).toBe(address);
+    expect(reloaded.preview()).toBeUndefined();
+    expect(reloaded.openId()).toBe(id);
+    expect(fetchShare).toHaveBeenCalledTimes(1);
+  },
+  30_000
+);
+
+it.each([
+  ['save', SAVE],
+  ['discard', DISCARD],
+])(
+  'keeps the address of the designer when a %s ends there, and opens the own layout on Back',
+  async (_name, buttons) => {
+    const app = await openApp(`/l/${SHARE_ID}/workbench`);
+    await waitFor(() => expect(app.preview()).toBe('Workbench'), { timeout: 5000 });
+    const { queueLibraryWrite } = await import('@/core/store/libraryWrites');
+    const write = Promise.withResolvers<undefined>();
+    void queueLibraryWrite(() => write.promise);
+    await press(buttons);
+    await go('/designer');
+    write.resolve(undefined);
+    await waitFor(() => expect(app.preview()).toBeUndefined(), { timeout: 5000 });
+    expect(window.location.pathname).toBe('/designer');
+
+    const id = app.openId();
+    await act(async () => window.history.back());
+    await waitFor(() => expect(window.location.pathname).toContain(`/l/${id}/`));
+    await settle();
+    expect(app.preview()).toBeUndefined();
+    expect(app.openId()).toBe(id);
+    expect(fetchShare).toHaveBeenCalledTimes(1);
+  },
+  30_000
+);
 
 it('keeps a share link in the address when the save before it fails, so that a reload tries again', async () => {
   const app = await leaveBeforeImporterLoads(`/l/${SHARE_ID}/workbench`);

@@ -54,10 +54,10 @@ export function SyncSessionMount() {
   );
 
   useEffect(() => {
-    if (status === 'unknown') return queueProvisionalDeletes(syncAdapters);
+    if (status === 'unknown') return queueProvisionalDeletes(syncAdapters, 'answer');
     if (status === 'anonymous') {
       void settleProvisionalDeletes(null);
-      return;
+      return queueProvisionalDeletes(syncAdapters, 'comparison');
     }
 
     // Read user via getState() so this effect doesn't depend on the

@@ -1,10 +1,14 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { err, ok } from '@/core/result';
+import { useToastStore } from '@/core/store/toast';
 import { resetAllStores } from '@/test/testUtils';
 import { openDesignLink } from '../utils/openDesignLink';
 import { useDesignLink } from './useDesignLink';
 
-vi.mock('../utils/openDesignLink', () => ({ openDesignLink: vi.fn() }));
+vi.mock('../utils/openDesignLink', () => ({
+  openDesignLink: vi.fn(() => Promise.resolve(ok(undefined))),
+}));
 
 // The opener loads through a dynamic import, which takes more than a microtask.
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
@@ -93,5 +97,17 @@ describe('useDesignLink', () => {
     renderHook(() => useDesignLink());
     await vi.waitFor(() => expect(openDesignLink).toHaveBeenCalledTimes(1));
     await settle();
+  });
+
+  it('says so when the opener could not load the code for a tool set', async () => {
+    const cause = new Error('no chunk');
+    vi.mocked(openDesignLink).mockResolvedValueOnce(err({ kind: 'not-loaded', cause }));
+    window.history.replaceState({}, '', '/designer#design=v2.abc');
+    renderHook(() => useDesignLink());
+    await vi.waitFor(() =>
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
+        'The link could not load. Open the link again.',
+      ])
+    );
   });
 });

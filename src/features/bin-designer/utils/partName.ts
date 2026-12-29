@@ -47,7 +47,11 @@ function cutoutName(ids: readonly string[], params: BinParams, t: TFunction): st
   if (!first) return '';
   const { groupId } = first;
   if (groupId !== null) {
-    const names = groupDisplayNames(params.cutoutGroupNames, params.cutoutToolSets, t);
+    const names: Partial<Record<string, string>> = groupDisplayNames(
+      params.cutoutGroupNames,
+      params.cutoutToolSets,
+      t
+    );
     // Also counts the hidden ones, which are not in `ids`.
     const count = params.cutouts.filter((cutout) => cutout.groupId === groupId).length;
     return names[groupId]?.trim() || t('binDesigner.shapeList.group', { count: String(count) });

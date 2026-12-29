@@ -54,8 +54,10 @@ export interface OutboxEntry {
    */
   userId?: string;
   /** What must come before any tab may send a delete that a page queued with no session. */
-  waitsFor?: 'answer' | 'comparison';
+  waitsFor?: ProvisionalWait;
 }
+
+export type ProvisionalWait = 'answer' | 'comparison';
 
 const BASE_DELAY_MS = 1_000;
 const MAX_DELAY_MS = 5 * 60 * 1_000; // cap at 5 minutes
@@ -156,7 +158,8 @@ export async function enqueueUnlessNewer(input: EnqueueInput, listedAt: number):
 
 export async function noteProvisional(
   inputs: readonly EnqueueInput[],
-  userId: string
+  userId: string,
+  firstWait: ProvisionalWait
 ): Promise<void> {
   const db = await outboxDb.get();
   const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -166,7 +169,8 @@ export async function noteProvisional(
     if (queued !== undefined && !isOfAccount(queued, userId)) continue;
     const isDeleteWaiting = queued?.op === 'delete';
     if (input.op === 'delete') {
-      const waitsFor = isDeleteWaiting && queued.waitsFor !== 'answer' ? 'comparison' : 'answer';
+      const isAnswered = isDeleteWaiting && queued.waitsFor !== 'answer';
+      const waitsFor = isAnswered ? 'comparison' : firstWait;
       await tx.store.put({ ...newEntry(input, Date.now(), userId), waitsFor });
     } else if (isDeleteWaiting) {
       await tx.store.delete(key);

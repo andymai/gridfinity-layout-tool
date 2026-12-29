@@ -56,6 +56,7 @@ function report(overrides: Partial<IssueSummary> = {}): IssueSummary {
     number: 7,
     author: 'stranger',
     labels: [],
+    assignees: [],
     createdAt: minutesAgo(60),
     state: 'open',
     isPullRequest: false,
@@ -178,6 +179,19 @@ describe('shouldTriage', () => {
       expect(awaitsApproval(task)).toBe(false);
     }
   );
+
+  it('skips an assigned report, and an assigned intake task waits for no approval', () => {
+    const assignees = ['andymai'];
+    expect(shouldTriage(report({ assignees }), NOW, config)).toBe(false);
+    expect(shouldTriage(errorReport({ assignees }), NOW, config)).toBe(false);
+    const task = report({
+      author: 'daiku-kun[bot]',
+      intakeSource: 7,
+      labels: [LABEL.proposed],
+    });
+    expect(awaitsApproval(task)).toBe(true);
+    expect(awaitsApproval({ ...task, assignees })).toBe(false);
+  });
 });
 
 describe('duplicateOf', () => {

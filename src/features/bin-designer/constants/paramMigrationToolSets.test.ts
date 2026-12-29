@@ -111,7 +111,7 @@ describe('migrateToolSetParts', () => {
   it('drops a part the server would refuse', () => {
     const cutouts = [
       at('a', 'path', { toolSetPart: 'pocket:13' }),
-      at('b', 'path', { toolSetPart: 'pocket:13\n' as Cutout['toolSetPart'] }),
+      at('b', 'path', { toolSetPart: 'pocket:13\n' }),
       at('c', 'path', { toolSetPart: `pocket:${'9'.repeat(30)}` }),
     ];
     const out = migrateToolSetParts(cutouts, sets, sets);

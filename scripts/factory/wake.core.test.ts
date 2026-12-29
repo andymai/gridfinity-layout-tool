@@ -33,6 +33,7 @@ function issue(overrides: Partial<IssueSummary> = {}): IssueSummary {
     number: 1,
     author: 'andymai',
     labels: [],
+    assignees: [],
     createdAt: minutesAgo(60),
     state: 'open',
     isPullRequest: false,

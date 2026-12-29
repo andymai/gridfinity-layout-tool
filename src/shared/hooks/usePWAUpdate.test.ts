@@ -16,6 +16,7 @@ import { resetActivityClock } from '@/shared/pwa/reloadSafety';
 import { saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
 import { getSmokeGateFlag } from '@/shared/pwa/featureFlag';
 import { runUpdateSmokeTest } from '@/shared/pwa/smokeGate';
+import { runsThisVersion } from '@/shared/pwa/workerVersion';
 import { binId, gridUnits, heightUnits } from '@/core/types';
 
 // Constants from usePWAUpdate (mirrored for testing)
@@ -26,6 +27,7 @@ const LONG_IDLE_MS = 5 * 60 * 1000;
 // Track mock functions from the virtual module
 let mockNeedRefresh = false;
 let mockUpdateServiceWorker: Mock;
+const mockSetNeedRefresh = vi.fn();
 let mockOnRegisteredSW:
   | ((swUrl: string, registration: ServiceWorkerRegistration) => void)
   | undefined;
@@ -45,6 +47,9 @@ vi.mock('@/shared/pwa/iosBypass', () => ({
 vi.mock('@/shared/pwa/smokeGate', () => ({
   runUpdateSmokeTest: vi.fn(),
 }));
+vi.mock('@/shared/pwa/workerVersion', () => ({
+  runsThisVersion: vi.fn().mockResolvedValue(false),
+}));
 // Mock the virtual:pwa-register/react module
 vi.mock('virtual:pwa-register/react', () => ({
   useRegisterSW: (options?: {
@@ -60,7 +65,7 @@ vi.mock('virtual:pwa-register/react', () => ({
     mockOnNeedRefresh = options?.onNeedRefresh;
 
     return {
-      needRefresh: [mockNeedRefresh, vi.fn()] as [boolean, (v: boolean) => void],
+      needRefresh: [mockNeedRefresh, mockSetNeedRefresh] as [boolean, (v: boolean) => void],
       offlineReady: [false, vi.fn()] as [boolean, (v: boolean) => void],
       updateServiceWorker: mockUpdateServiceWorker,
     };
@@ -887,6 +892,34 @@ describe('usePWAUpdate', () => {
         expect(postMessage).toHaveBeenCalledExactlyOnceWith({ type: 'SKIP_WAITING' });
 
         act(() => setNewerState('activated'));
+        await settle();
+        expect(reload).toHaveBeenCalledTimes(1);
+      });
+
+      it('starts a worker of the version that the page runs, and does not reload', async () => {
+        const setState = setWaiting('installed');
+        const container = { controller: {} };
+        Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: container });
+        vi.mocked(runsThisVersion).mockResolvedValueOnce(true);
+        const { rerender } = renderHook(() => usePWAUpdate());
+        act(() => mockOnRegisteredSW?.('/sw.js', mockRegistration));
+        mockNeedRefresh = true;
+        rerender();
+        await settle();
+        expect(postMessage).toHaveBeenCalledExactlyOnceWith({ type: 'SKIP_WAITING' });
+        expect(mockSetNeedRefresh).toHaveBeenCalledExactlyOnceWith(false);
+
+        container.controller = mockRegistration.waiting ?? {};
+        act(() => {
+          setState('activated');
+          mockOnNeedReload?.();
+        });
+        await act(() => vi.advanceTimersByTimeAsync(LONG_IDLE_MS * 2));
+        expect(reload).not.toHaveBeenCalled();
+        expect(mockUpdateServiceWorker).not.toHaveBeenCalled();
+
+        container.controller = {};
+        act(() => mockOnNeedReload?.());
         await settle();
         expect(reload).toHaveBeenCalledTimes(1);
       });

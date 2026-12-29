@@ -168,6 +168,23 @@ describe('withEditsDropped', () => {
     expect(seen).toEqual([false, true]);
   });
 
+  it.each([[[0, 1]], [[1, 0]]])(
+    'holds until the last of two ends, in the order %j',
+    async (order) => {
+      edit(open());
+      const ends: (() => void)[] = [];
+      const runs = [0, 1].map(() =>
+        withEditsDropped(() => new Promise<void>((resolve) => ends.push(resolve)))
+      );
+      ends[order[0]]();
+      await runs[order[0]];
+      expect(previewEdited()).toBe(false);
+      ends[order[1]]();
+      await runs[order[1]];
+      expect(previewEdited()).toBe(true);
+    }
+  );
+
   it('counts them again after a failure', async () => {
     edit(open());
     await expect(withEditsDropped(() => Promise.reject(new Error('full')))).rejects.toThrow('full');
