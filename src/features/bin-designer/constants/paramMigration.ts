@@ -653,12 +653,13 @@ function migrateOverhang(raw: unknown): OverhangConfig | undefined {
     return DEFAULT_BIN_PARAMS.overhang;
   }
   const stored = raw as Record<string, unknown>;
-  const taper = isObj(stored.taper) ? stored.taper : {};
+  const taper = isObj(stored.taper) && stored.taper.enabled !== false ? stored.taper : {};
+  const ROUNDING_MM = 1e-6;
   const { MIN_OVERHANG, MAX_OVERHANG, MIN_TAPER, MAX_TAPER } = DESIGNER_CONSTRAINTS;
   const side = (key: 'left' | 'right' | 'front' | 'back'): number => {
     const value = clampNumber(stored[key], MIN_OVERHANG, Infinity, 0);
     const flare = clampNumber(taper[key], MIN_TAPER, MAX_TAPER, 0);
-    const isRim = value <= MAX_OVERHANG + flare;
+    const isRim = value <= MAX_OVERHANG + flare + ROUNDING_MM;
     return isRim ? value : MAX_OVERHANG;
   };
   return {

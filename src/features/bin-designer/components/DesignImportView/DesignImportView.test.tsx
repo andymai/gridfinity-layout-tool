@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { DesignImportView } from './DesignImportView';
 import { exportDesignJSON } from '../../utils/designJson';
 import { DEFAULT_BIN_PARAMS } from '../../constants/defaults';
+import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 
 // Mock FileReader for file drop tests
 class MockFileReader {
@@ -117,7 +118,8 @@ describe('DesignImportView', () => {
 
     fireEvent.change(screen.getByRole('textbox'), { target: { value: json } });
 
-    expect(screen.getByText('• width must be at most 50')).toBeInTheDocument();
+    const message = `• width must be at most ${DESIGNER_CONSTRAINTS.MAX_DIMENSION}`;
+    expect(screen.getByText(message)).toBeInTheDocument();
     expect(screen.getByText('Import & load')).toBeDisabled();
   });
 
