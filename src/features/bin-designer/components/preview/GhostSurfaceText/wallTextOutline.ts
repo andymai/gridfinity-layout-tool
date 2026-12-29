@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import type { BinParams, WallTextFace, WallTextSide } from '@/shared/types/bin';
 import { baseFloorZ, cutoutInterior } from '@/shared/utils/binDimensions';
-import { labelTabInteriorDims } from '@/shared/utils/labelTabPlan';
-import { computeWallTextLayouts, wallTextReadingSign } from '@/shared/utils/wallTextPlan';
+import { wallTextReadingSign } from '@/shared/utils/wallTextPlan';
+import { designWallTextLayouts } from '@/features/bin-designer/utils/designWallText';
 import type { TypeMeasurer } from '@/shared/utils/typePlan';
 import { contourSegments, outlineToContours } from './ghostTextGeometry';
 
@@ -56,26 +56,10 @@ export function buildWallTextOutline(
   params: BinParams,
   measurer: TypeMeasurer
 ): THREE.BufferGeometry | null {
-  // The worker's own cavity: overhang widens and shifts it, and the inside
-  // face is placed against it.
-  const heights = labelTabInteriorDims(params);
-  if (!heights) return null;
+  const layouts = designWallTextLayouts(params, measurer);
+  if (layouts.length === 0) return null;
   const { innerW, innerD, offsetX, offsetY } = cutoutInterior(params);
   const floorZ = baseFloorZ(params.base, params.heightUnitMm, params.lid, params.cellMask);
-
-  const layouts = computeWallTextLayouts(
-    params,
-    {
-      innerW,
-      innerD,
-      wallHeight: heights.wallHeight,
-      interiorHeight: heights.interiorHeight,
-      solid: params.base.solid,
-      isSlotted: params.style === 'slotted',
-    },
-    measurer
-  );
-  if (layouts.length === 0) return null;
 
   const positions: number[] = [];
   for (const layout of layouts) {
@@ -89,7 +73,7 @@ export function buildWallTextOutline(
       layout.face,
       innerW,
       innerD,
-      params.wallThickness
+      layout.hostThickness
     );
     // Reading-frame origin of the chosen rect, matching `wallTextBuilder`.
     const originU = sign * layout.rectCenterU;

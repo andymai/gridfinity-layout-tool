@@ -18,6 +18,7 @@ import { cutoutInterior } from './binDimensions';
 import type { BinParams, PullTabConfig, PullTabWall } from '@/shared/types/bin';
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
 import { PULL_TAB_CENTER_MARGIN_MM } from './pullTabCenterPlan';
+import { DEFAULT_WALL_LABEL_SLOTS } from './wallLabelSlotPlan';
 
 describe('pull tab planning and saved designs', () => {
   const p = { ...DEFAULT_BIN_PARAMS, pullTab: { ...DEFAULT_PULL_TAB, enabled: true } };
@@ -311,6 +312,44 @@ describe('pull tabs on more than one wall', () => {
     expect(all.ui.innerD).toBeCloseTo(plain.innerD - 2 * extra);
     expect([all.ui.offsetX, all.ui.offsetY]).toEqual([0, 0]);
     expect(activePullTab(on('back'))?.walls).toEqual(['back']);
+  });
+});
+
+describe('pull tabs beside other wall features', () => {
+  const p: BinParams = {
+    ...DEFAULT_BIN_PARAMS,
+    pullTab: { ...DEFAULT_PULL_TAB, enabled: true },
+  };
+
+  it('keeps a front tab unchanged with text on the back wall, also in a stored design', () => {
+    const labelled: BinParams = { ...p, surfaceText: { walls: { back: 'Screws' } } };
+    expect(activePullTab(labelled)).not.toBeNull();
+    expect(planPullTabs(labelled, 35, 1.2)).toEqual(planPullTabs(p, 35, 1.2));
+    expect(activePullTab(migrateParams(labelled))).toEqual(activePullTab(p));
+  });
+
+  it.each(['front', 'back', 'left', 'right'] as const)(
+    'keeps a center tab with text on the %s wall',
+    (wall) => {
+      const tray: BinParams = {
+        ...p,
+        compartments: { ...p.compartments, cols: 2, rows: 1, cells: [0, 1] },
+        pullTab: resolvePullTab({ ...p.pullTab, walls: ['center'] }),
+        surfaceText: { walls: { [wall]: 'Screws' } },
+      };
+      expect(planPullTabs(tray, 35, 1.2).map((plan) => plan.side)).toEqual(['center']);
+    }
+  );
+
+  it.each<[string, Partial<BinParams>]>([
+    ['wall cutouts', { walls: { ...p.walls, enabled: true } }],
+    ['handles', { handles: { ...p.handles, enabled: true } }],
+    ['a wall pattern', { wallPattern: { ...p.wallPattern, enabled: true } }],
+    ['label slots', { wallLabelSlots: { ...DEFAULT_WALL_LABEL_SLOTS, enabled: true } }],
+  ])('still blocks the tab with %s', (_name, feature) => {
+    expect(pullTabUnavailableReason({ ...p, ...feature })).toBe(
+      'binDesigner.pullTab.needsPlainWall'
+    );
   });
 });
 
