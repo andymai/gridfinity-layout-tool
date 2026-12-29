@@ -118,9 +118,10 @@ describe('the room for a fill', () => {
 
 describe('useAskAiAdapter', () => {
   it('gives the layout and baseplate adapters at once, and loads the designer one', async () => {
-    const { result, rerender } = renderHook(({ mode }) => useAskAiAdapter(mode), {
-      initialProps: { mode: 'layout' as 'layout' | 'designer' | 'baseplate' },
-    });
+    const { result, rerender } = renderHook(
+      ({ mode }: { mode: 'layout' | 'designer' | 'baseplate' }) => useAskAiAdapter(mode),
+      { initialProps: { mode: 'layout' } }
+    );
     expect(result.current?.place()).toBe('app/layout');
     useSelectionStore.setState({ selectedBinIds: [binId('a')] });
     expect(result.current?.place()).toBe('app/layout/bin');
