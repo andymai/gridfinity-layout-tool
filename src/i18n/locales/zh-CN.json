@@ -1360,6 +1360,7 @@
   "binDesigner.designJson.error.baseStyleNotString": "base.style 必须是一个字符串",
   "binDesigner.designJson.error.compartmentsCellsLength": "compartments.cells 的长度必须等于 cols × rows（期望 {expected}，实际 {got}）",
   "binDesigner.designJson.error.compartmentsCellsNotArray": "compartments.cells 必须是一个数组",
+  "binDesigner.designJson.error.compartmentsCellsNotIntegers": "compartments.cells 只能包含整数",
   "binDesigner.designJson.error.compartmentsColsRange": "compartments.cols 必须是介于 {min} 和 {max} 之间的整数",
   "binDesigner.designJson.error.compartmentsNotObject": "compartments 必须是一个对象",
   "binDesigner.designJson.error.compartmentsRowsRange": "compartments.rows 必须是介于 {min} 和 {max} 之间的整数",

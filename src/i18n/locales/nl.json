@@ -1391,6 +1391,7 @@
   "binDesigner.designJson.error.baseStyleNotString": "base.style moet een tekenreeks zijn",
   "binDesigner.designJson.error.compartmentsCellsLength": "compartments.cells lengte moet gelijk zijn aan cols × rows (verwacht {expected}, ontvangen {got})",
   "binDesigner.designJson.error.compartmentsCellsNotArray": "compartments.cells moet een array zijn",
+  "binDesigner.designJson.error.compartmentsCellsNotIntegers": "compartments.cells mag alleen gehele getallen bevatten",
   "binDesigner.designJson.error.compartmentsColsRange": "compartments.cols moet een geheel getal tussen {min} en {max} zijn",
   "binDesigner.designJson.error.compartmentsNotObject": "compartments moet een object zijn",
   "binDesigner.designJson.error.compartmentsRowsRange": "compartments.rows moet een geheel getal tussen {min} en {max} zijn",

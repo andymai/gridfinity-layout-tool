@@ -1391,6 +1391,7 @@
   "binDesigner.designJson.error.baseStyleNotString": "base.style måste vara en sträng",
   "binDesigner.designJson.error.compartmentsCellsLength": "compartments.cells-längden måste vara cols × rows (förväntat {expected}, fick {got})",
   "binDesigner.designJson.error.compartmentsCellsNotArray": "compartments.cells måste vara en array",
+  "binDesigner.designJson.error.compartmentsCellsNotIntegers": "compartments.cells får bara innehålla heltal",
   "binDesigner.designJson.error.compartmentsColsRange": "compartments.cols måste vara ett heltal mellan {min} och {max}",
   "binDesigner.designJson.error.compartmentsNotObject": "compartments måste vara ett objekt",
   "binDesigner.designJson.error.compartmentsRowsRange": "compartments.rows måste vara ett heltal mellan {min} och {max}",

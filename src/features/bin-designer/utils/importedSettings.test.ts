@@ -3,9 +3,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseDesignJSON } from '@/features/bin-designer/utils/designJson';
 import { OBJECT_DEFS } from '@/features/bin-designer/utils/designRules';
+import { DEFAULT_KNIFE_SPEC } from '@/features/bin-designer/types';
 import {
   withImportedTypes,
   withoutWrongTypes,
+  withStoredTypes,
 } from '@/features/bin-designer/utils/importedSettings';
 import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
 import { testT as t } from '@/test/i18nTestUtils';
@@ -181,6 +183,196 @@ describe('withImportedTypes', () => {
 
   it('drops a nozzle size that is text', () => {
     expect(withImportedTypes({ nozzleSizeMm: 'abc', gridUnitMmY: 'abc' })).toEqual({});
+  });
+
+  const point = (x: number, y: number): Json => ({
+    x,
+    y,
+    handleIn: { dx: -1, dy: 0 },
+    handleOut: { dx: 1, dy: 0 },
+    symmetric: true,
+  });
+  const ARRAY = {
+    ...{ mode: 'radial', cols: 2, rows: 1, pitchX: 12, pitchY: 13 },
+    ...{ count: 4, radius: 30, startAngle: 15, rotateToCenter: true },
+  };
+  const KNIFE = {
+    ...{ presetId: 'chef', bladeLengthMm: 180, heelHeightMm: 40, spineThicknessMm: 2 },
+    ...{ handleWidthMm: 24, handleHeightMm: 20, openEnd: 'start' },
+  };
+  const INSERT = {
+    ...{ id: 'i', templateId: null, shape: 'circle', x: 1, y: 2, width: 10, depth: 11 },
+    ...{ cutDepth: 4, rotation: 90, cornerRadius: 1, label: 'Bit' },
+  };
+  const NOT_VALUES: [unknown][] = [[true], [[1, 2]], [{ a: 1 }]];
+  const NOT_NUMBERS: [unknown][] = [[null], ['abc'], ...NOT_VALUES];
+
+  function loadCutout(changes: Json): Json {
+    const cutouts = [{ ...POCKET, ...changes }];
+    const loaded = load({ cutouts, lid: { ...(example.params.lid as Json), cutouts } });
+    const [cutout] = loaded.cutouts as Json[];
+    expect((loaded.lid as Json).cutouts).toEqual([{ ...cutout, id: expect.any(String) }]);
+    return cutout;
+  }
+
+  it.each(NOT_NUMBERS)('gives each number of a repeat a default for %j', (value) => {
+    const defaults = { cols: 1, rows: 1, pitchX: 14, pitchY: 16, count: 1, radius: 24 };
+    for (const [key, fallback] of Object.entries({ ...defaults, startAngle: 0 })) {
+      expect(loadCutout({ array: { ...ARRAY, [key]: value } }).array).toEqual({
+        ...ARRAY,
+        [key]: fallback,
+      });
+    }
+  });
+
+  it('gives a repeat, a scoop and a cutout a default for a null', () => {
+    expect(
+      loadCutout({ array: { ...ARRAY, mode: null, rotateToCenter: null, labels: null } }).array
+    ).toEqual({ ...ARRAY, mode: 'grid', rotateToCenter: false });
+    const scoopEdges = { left: true, right: null, front: 'abc', back: true };
+    expect(loadCutout({ scoopEdges }).scoopEdges).toEqual({
+      ...{ left: true, right: false, front: false, back: true },
+    });
+    const cutout = loadCutout({ id: null, shape: null });
+    expect(cutout).toMatchObject({ id: expect.any(String), shape: 'rectangle' });
+  });
+
+  it.each(NOT_NUMBERS)('cuts the box of a path with a point at %j', (value) => {
+    for (const key of ['x', 'y']) {
+      const path = [{ ...point(0, 0), [key]: value }, point(20, 0), point(10, 20)];
+      expect(loadCutout({ shape: 'path', path })).not.toHaveProperty('path');
+    }
+  });
+
+  it.each(NOT_NUMBERS)('makes a corner of a path point with a handle of %j', (value) => {
+    const rest = [point(20, 0), point(10, 20)];
+    for (const side of ['handleIn', 'handleOut']) {
+      for (const handle of [{ dx: value, dy: 0 }, { dx: 0, dy: value }, [value], 'abc']) {
+        const path = [{ ...point(0, 0), [side]: handle }, ...rest];
+        const wanted = [{ ...point(0, 0), [side]: null }, ...rest];
+        expect(loadCutout({ shape: 'path', path }).path).toEqual(wanted);
+      }
+    }
+  });
+
+  it.each([null, 'abc'])('drops %j in the symmetric switch of a path point', (value) => {
+    const { symmetric: _symmetric, ...open } = point(0, 0);
+    const path = [{ ...open, symmetric: value }, point(20, 0), point(10, 20)];
+    expect(loadCutout({ shape: 'path', path }).path).toEqual([open, ...path.slice(1)]);
+  });
+
+  it.each(NOT_NUMBERS)('gives each size of a knife a default for %j', (value) => {
+    for (const key of Object.keys(KNIFE).filter((name) => name.endsWith('Mm'))) {
+      expect(loadCutout({ shape: 'knifeSlot', knife: { ...KNIFE, [key]: value } }).knife).toEqual({
+        ...KNIFE,
+        [key]: DEFAULT_KNIFE_SPEC[key as keyof typeof DEFAULT_KNIFE_SPEC],
+      });
+    }
+  });
+
+  it('reads the round handle of an older knife', () => {
+    const { handleWidthMm: _width, handleHeightMm: _height, ...older } = KNIFE;
+    const knife = { ...older, handleDiameterMm: 30 };
+    expect(loadCutout({ shape: 'knifeSlot', knife }).knife).toEqual({
+      ...older,
+      ...{ handleWidthMm: 30, handleHeightMm: 30 },
+    });
+  });
+
+  it.each([null, 'abc'])('gives each setting of an insert a default for %j', (value) => {
+    const defaults = { x: 0, y: 0, width: 20, depth: 20, cutDepth: 5, rotation: 0 };
+    for (const [key, fallback] of Object.entries({ ...defaults, cornerRadius: 0 })) {
+      expect(load({ inserts: [{ ...INSERT, [key]: value }] }).inserts).toEqual([
+        { ...INSERT, [key]: fallback },
+      ]);
+    }
+    const [insert] = load({ inserts: [{ ...INSERT, id: null, shape: null, label: null }] })
+      .inserts as Json[];
+    expect(insert).toEqual({
+      ...INSERT,
+      ...{ id: expect.any(String), shape: 'rectangle', label: '' },
+    });
+  });
+
+  it.each([null, 'abc'])('refuses %j in a size or an outline of a mesh', (value) => {
+    const asset = {
+      ...{ name: 'a', data: 'AAAA', triangleCount: 1, sizeMm: { x: 1, y: 1, z: 1 } },
+      outlines: [[0, 1, 2].map((x) => ({ x, y: x * x }))],
+    };
+    const open = (changes: Json): Json =>
+      load({
+        cutouts: [{ ...POCKET, shape: 'mesh', meshId: 'm' }],
+        meshAssets: { m: { ...asset, ...changes } },
+      });
+    expect(open({}).meshAssets).toEqual({ m: asset });
+    expect(() => open({ sizeMm: { x: value, y: 1, z: 1 } })).toThrow('refuses');
+    expect(() => open({ outlines: [[{ x: value, y: 1 }]] })).toThrow('refuses');
+  });
+
+  it.each(NOT_VALUES)('leaves no %j in a number setting', (value) => {
+    const refused = [
+      ...['width', 'depth', 'height', 'gridUnitMm', 'heightUnitMm'],
+      ...['compartments.cols', 'compartments.rows'],
+    ];
+    const automatic: Json = {
+      'scoop.radius': 'auto',
+      'dividerPieces.height': 'auto',
+      'lid.grip.heightMm': null,
+    };
+    const visit = (node: Json, path: readonly string[]): string[] =>
+      Object.entries(node).flatMap(([key, now]) => {
+        const at = [...path, key];
+        if (typeof now === 'object' && now !== null) return visit(now as Json, at);
+        return typeof now === 'number' ? [at.join('.')] : [];
+      });
+    const paths = visit(example.params, []);
+    expect(paths).toContain('label.depth');
+    const valueAt = (params: unknown, path: string): unknown =>
+      path.split('.').reduce<unknown>((node, key) => (node as Json | undefined)?.[key], params);
+    const wrong = paths.filter((path) => {
+      const params = structuredClone(example.params);
+      const at = path.split('.');
+      const holder = valueAt(params, at.slice(0, -1).join('.')) ?? params;
+      (holder as Json)[at[at.length - 1]] = value;
+      const { design } = parseDesignJSON(JSON.stringify({ ...example, params }), t);
+      if (design === null) return !refused.includes(path) && !path.startsWith('compartments.cells');
+      const next = valueAt(design.params, path);
+      return next !== automatic[path] && typeof next !== 'number';
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  it.each(NOT_VALUES)('gives a color of %j the default color', (color) => {
+    const names = ['body', 'labelTab', 'base', 'scoop', 'dividers', 'text', 'lid'];
+    for (const name of names) {
+      const featureColors = { ...(example.params.featureColors as Json), [name]: color };
+      expect((load({ featureColors }).featureColors as Json)[name]).toMatch(/^#[\da-f]{6}$/);
+    }
+  });
+
+  it('leaves a setting inside a cutout that this version does not know as it is', () => {
+    const next = { size: null, mode: ['abc'] };
+    const path = [
+      { ...point(0, 0), handleIn: { dx: 1, dy: 1, next }, next },
+      point(20, 0),
+      point(10, 20),
+    ];
+    const cutout = {
+      ...{ shape: 'path', path, next },
+      ...{ array: { ...ARRAY, next }, knife: { ...KNIFE, next } },
+    };
+    expect(loadCutout(cutout)).toMatchObject(cutout);
+    expect(load({ inserts: [{ ...INSERT, next }] }).inserts).toEqual([{ ...INSERT, next }]);
+  });
+
+  it('repairs only the import, not a stored design', () => {
+    const stored = {
+      ...example.params,
+      label: { ...(example.params.label as Json), depth: true },
+      cutouts: [{ ...POCKET, id: null, array: { ...ARRAY, pitchX: 'abc' } }],
+      inserts: [{ ...INSERT, x: null }],
+    };
+    expect(withStoredTypes(stored)).toEqual(stored);
   });
 
   it('keeps a text where only the default is "auto"', () => {

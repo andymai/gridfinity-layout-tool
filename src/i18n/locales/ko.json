@@ -1360,6 +1360,7 @@
   "binDesigner.designJson.error.baseStyleNotString": "base.style은 문자열이어야 합니다",
   "binDesigner.designJson.error.compartmentsCellsLength": "compartments.cells 길이는 cols × rows와 같아야 합니다({expected} 필요, {got})",
   "binDesigner.designJson.error.compartmentsCellsNotArray": "compartments.cells는 배열이어야 합니다",
+  "binDesigner.designJson.error.compartmentsCellsNotIntegers": "compartments.cells에는 정수만 포함되어야 합니다",
   "binDesigner.designJson.error.compartmentsColsRange": "compartments.cols는 {min}과(와) {max} 사이의 정수여야 합니다",
   "binDesigner.designJson.error.compartmentsNotObject": "compartments는 객체여야 합니다",
   "binDesigner.designJson.error.compartmentsRowsRange": "compartments.rows는 {min}과(와) {max} 사이의 정수여야 합니다",

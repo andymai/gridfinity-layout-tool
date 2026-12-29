@@ -5823,6 +5823,7 @@
   "binDesigner.designJson.error.styleInvalid": "style უნდა იყოს ერთ-ერთი: {styles}",
   "binDesigner.designJson.error.compartmentsNotObject": "compartments ობიექტი უნდა იყოს",
   "binDesigner.designJson.error.compartmentsCellsNotArray": "compartments.cells მასივი უნდა იყოს",
+  "binDesigner.designJson.error.compartmentsCellsNotIntegers": "compartments.cells მხოლოდ მთელ რიცხვებს უნდა შეიცავდეს",
   "binDesigner.designJson.error.compartmentsColsRange": "compartments.cols უნდა იყოს მთელი რიცხვი {min}-სა და {max}-ს შორის",
   "binDesigner.designJson.error.compartmentsRowsRange": "compartments.rows უნდა იყოს მთელი რიცხვი {min}-სა და {max}-ს შორის",
   "binDesigner.designJson.error.compartmentsCellsLength": "compartments.cells-ის სიგრძე cols × rows-ს უნდა უდრიდეს (მოსალოდნელი: {expected}, მიღებული: {got})",

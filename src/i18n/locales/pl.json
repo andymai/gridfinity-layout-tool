@@ -1453,6 +1453,7 @@
   "binDesigner.designJson.error.baseStyleNotString": "base.style musi być łańcuchem znaków",
   "binDesigner.designJson.error.compartmentsCellsLength": "długość compartments.cells musi równać się cols × rows (oczekiwano {expected}, otrzymano {got})",
   "binDesigner.designJson.error.compartmentsCellsNotArray": "compartments.cells musi być tablicą",
+  "binDesigner.designJson.error.compartmentsCellsNotIntegers": "compartments.cells może zawierać tylko liczby całkowite",
   "binDesigner.designJson.error.compartmentsColsRange": "compartments.cols musi być liczbą całkowitą między {min} a {max}",
   "binDesigner.designJson.error.compartmentsNotObject": "compartments musi być obiektem",
   "binDesigner.designJson.error.compartmentsRowsRange": "compartments.rows musi być liczbą całkowitą między {min} a {max}",

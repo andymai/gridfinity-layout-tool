@@ -3,31 +3,51 @@ import {
   DEFAULT_SPLIT_CONNECTOR_CONFIG,
 } from '@/features/bin-designer/constants/defaults';
 import { isObj } from '@/features/bin-designer/constants/paramMigrationHelpers';
+import { DEFAULT_KNIFE_SPEC } from '@/features/bin-designer/types/cutout';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/features/bin-designer/types/text';
 import { EMPTY_WALL_TAPER } from '@/shared/utils/overhang';
 
 const isPlainObject = (raw: unknown): raw is Record<string, unknown> =>
   isObj(raw) && !Array.isArray(raw);
 
-function hasWrongType(key: string, value: unknown, fallback: unknown, kind: unknown): boolean {
+const SWITCH = false;
+
+function hasWrongType(
+  key: string,
+  value: unknown,
+  fallback: unknown,
+  kind: unknown,
+  isImport: boolean
+): boolean {
   const sample = fallback ?? kind;
   // Every other setting that can be null has no sample.
   if (value === null) return sample !== undefined && key !== 'widthMm' && key !== 'depthMm';
+  if (isImport) {
+    if (kind === SWITCH) return typeof value !== 'boolean';
+    if (kind === 'auto') return typeof value !== 'number' && value !== 'auto';
+    if (typeof sample === 'number') return typeof value !== 'number';
+    if (typeof sample === 'string') return typeof value !== 'string' && typeof value !== 'number';
+  }
   if (typeof value !== 'string') return false;
   if (typeof sample === 'number' || isPlainObject(kind)) return true;
   return kind === 'auto' && value !== 'auto';
 }
 
-export function withoutWrongTypes<T>(raw: T, defaults: unknown, kinds: unknown): T {
+export function withoutWrongTypes<T>(
+  raw: T,
+  defaults: unknown,
+  kinds: unknown,
+  isImport = false
+): T {
   if (!isPlainObject(raw)) return raw;
   const known = isPlainObject(defaults) ? defaults : {};
   const kindOf = isPlainObject(kinds) ? kinds : {};
   let changed = false;
   const entries: [string, unknown][] = [];
   for (const [key, value] of Object.entries(raw)) {
-    const next = hasWrongType(key, value, known[key], kindOf[key])
+    const next = hasWrongType(key, value, known[key], kindOf[key], isImport)
       ? undefined
-      : withoutWrongTypes(value, known[key], kindOf[key]);
+      : withoutWrongTypes(value, known[key], kindOf[key], isImport);
     if (next !== value) changed = true;
     if (next !== undefined) entries.push([key, next]);
   }
@@ -49,6 +69,25 @@ const CUTOUT = {
   textOffset: settings('x y', 0),
   textStyle: TEXT_STYLE,
 };
+
+const IMPORTED_CUTOUT = {
+  ...CUTOUT,
+  ...settings('id shape', ''),
+  scoopEdges: settings('left right front back', SWITCH),
+  array: {
+    ...settings('cols rows pitchX pitchY count radius startAngle', 0),
+    ...settings('mode labels'),
+    rotateToCenter: SWITCH,
+  },
+};
+
+const PATH_POINT = { ...settings('x y', 0), symmetric: SWITCH };
+
+const { openEnd: _openEnd, ...KNIFE_SIZES } = DEFAULT_KNIFE_SPEC;
+const KNIFE = { ...settings('presetId openEnd', ''), handleDiameterMm: 0 };
+
+const INSERT_DEFAULTS = { rotation: 0, cornerRadius: 0, label: '' };
+const INSERT = { ...settings('id shape', ''), ...settings('x y width depth cutDepth', 0) };
 
 const DEFAULTS = { ...DEFAULT_BIN_PARAMS, splitConnectors: DEFAULT_SPLIT_CONNECTOR_CONFIG };
 
@@ -113,19 +152,49 @@ function filled(raw: unknown, required: object): unknown {
   return { ...raw, ...Object.fromEntries(lost) };
 }
 
-function withUsableTypes(params: object, readOffset: (raw: unknown) => unknown): object {
+const each =
+  (to: (raw: unknown) => unknown) =>
+  (raw: unknown): unknown =>
+    Array.isArray(raw) ? raw.map(to) : raw;
+
+function withDefaultForWrong(raw: unknown, defaults: object, kinds: unknown): unknown {
+  if (!isPlainObject(raw)) return raw;
+  const present = Object.entries(defaults).filter(([key]) => raw[key] !== undefined);
+  return filled(withoutWrongTypes(raw, defaults, kinds, true), Object.fromEntries(present));
+}
+
+function usableHandle(raw: unknown): unknown {
+  if (!isPlainObject(raw)) return null;
+  const isUsable = [raw.dx, raw.dy].every((one) => one === undefined || typeof one === 'number');
+  return isUsable ? raw : null;
+}
+
+const usablePathPoint = (raw: unknown): unknown => {
+  const point = withoutWrongTypes(raw, undefined, PATH_POINT, true);
+  return change(change(point, 'handleIn', usableHandle), 'handleOut', usableHandle);
+};
+
+const usableKnife = (raw: unknown): unknown => withDefaultForWrong(raw, KNIFE_SIZES, KNIFE);
+const usableInsert = (raw: unknown): unknown => withDefaultForWrong(raw, INSERT_DEFAULTS, INSERT);
+
+function withUsableTypes(params: object, isImport: boolean): object {
+  const readOffset = (raw: unknown): unknown => (isImport ? raw : filled(raw, { x: 0, y: 0 }));
   const withOffset = (holder: unknown, key: string): unknown =>
     dropUnless(isPoint, change(holder, key, readOffset), key);
   const usableStyle = (raw: unknown): unknown => withOffset(raw, 'offset');
   const usableCutout = (raw: unknown): unknown => {
     if (!isObj(raw)) return raw;
-    const whole = filled(withoutWrongTypes(raw, CUTOUT_NUMBERS, CUTOUT), CUTOUT_NUMBERS);
+    const kinds = isImport ? IMPORTED_CUTOUT : CUTOUT;
+    let whole = filled(withoutWrongTypes(raw, CUTOUT_NUMBERS, kinds, isImport), CUTOUT_NUMBERS);
+    if (isImport) {
+      whole = change(change(whole, 'path', each(usablePathPoint)), 'knife', usableKnife);
+    }
     return withOffset(change(whole, 'textStyle', usableStyle), 'textOffset');
   };
-  const usableCutouts = (raw: unknown): unknown =>
-    Array.isArray(raw) ? raw.map(usableCutout) : raw;
+  const usableCutouts = each(usableCutout);
 
-  let next = dropUnless(isGrid, withoutWrongTypes(params, DEFAULTS, SAMPLES), 'cellMask');
+  const known = withoutWrongTypes(params, DEFAULTS, SAMPLES, isImport);
+  let next = dropUnless(isGrid, known, 'cellMask');
   next = change(next, 'slotConfig', (slots) => dropUnless(isGrid, slots, 'customGrid'));
   next = change(next, 'label', (label) => change(label, 'textStyle', usableStyle));
   next = change(next, 'overhang', (sides) =>
@@ -133,11 +202,10 @@ function withUsableTypes(params: object, readOffset: (raw: unknown) => unknown):
   );
   next = change(next, 'lid', (lid) => change(lid, 'cutouts', usableCutouts));
   next = change(change(next, 'cutouts', usableCutouts), 'raisedShapes', usableCutouts);
+  if (isImport) next = change(next, 'inserts', each(usableInsert));
   return next as object;
 }
 
-export const withImportedTypes = (params: object): object =>
-  withUsableTypes(params, (offset) => offset);
+export const withImportedTypes = (params: object): object => withUsableTypes(params, true);
 
-export const withStoredTypes = (params: object): object =>
-  withUsableTypes(params, (offset) => filled(offset, { x: 0, y: 0 }));
+export const withStoredTypes = (params: object): object => withUsableTypes(params, false);
