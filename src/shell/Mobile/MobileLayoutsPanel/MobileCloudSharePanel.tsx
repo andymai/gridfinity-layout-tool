@@ -170,7 +170,7 @@ export function MobileCloudSharePanel({
             </div>
 
             <p className="text-sm text-content-secondary">
-              {result.permission === 'edit'
+              {permission === 'edit'
                 ? t('mobile.layouts.anyoneCanEdit')
                 : t('mobile.layouts.anyoneCanView')}
             </p>

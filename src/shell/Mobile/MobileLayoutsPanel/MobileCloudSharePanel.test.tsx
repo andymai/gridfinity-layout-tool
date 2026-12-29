@@ -106,4 +106,40 @@ describe('MobileCloudSharePanel', () => {
     expect(screen.queryByText('toast.linkCopied') !== null).toBe(copied);
     expect(screen.getByRole('button', { name: button })).toBeInTheDocument();
   });
+
+  describe('when a second tab changes the share', () => {
+    const shared = {
+      id: 'share-1',
+      deleteToken: 'token-1',
+      permission: 'view' as const,
+      sharedAt: 1,
+    };
+
+    async function shareHere() {
+      const { activeLayoutId } = useLibraryStore.getState().library;
+      useLayoutStore.setState({ activeLayoutId });
+      vi.mocked(createShare).mockResolvedValue(
+        ok({ ...shared, url: 'https://example.test/l/share-1' })
+      );
+      render(<MobileCloudSharePanel layoutId={activeLayoutId} onClose={vi.fn()} />);
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'share.shareToCloud' }));
+      });
+      expect(await screen.findByText('https://example.test/l/share-1')).toBeInTheDocument();
+      return activeLayoutId;
+    }
+
+    it('does not show the old link when a different one is stored', async () => {
+      const id = await shareHere();
+      act(() => useLibraryStore.getState().setCloudShare(id, { ...shared, id: 'share-2' }));
+      expect(screen.queryByText('https://example.test/l/share-1')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'share.copyLink' })).toBeInTheDocument();
+    });
+
+    it('shows the new permission of the same link', async () => {
+      const id = await shareHere();
+      act(() => useLibraryStore.getState().setCloudShare(id, { ...shared, permission: 'edit' }));
+      expect(screen.getByText('mobile.layouts.anyoneCanEdit')).toBeInTheDocument();
+    });
+  });
 });

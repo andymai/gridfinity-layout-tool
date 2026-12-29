@@ -129,14 +129,16 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
   // A preview covers the active layout of the library without being in it.
   const implicitId = openLayoutId === SHARED_PREVIEW_ID ? SHARED_PREVIEW_ID : activeLayoutId;
   const targetLayoutId: LayoutId = layoutId ? toLayoutId(layoutId) : implicitId;
-  // The header button keeps one hook while the open layout changes.
-  const { status, result, error } = request?.layoutId === targetLayoutId ? request : IDLE;
 
   const targetEntry = useMemo(
     () => entries.find((e) => e.id === targetLayoutId),
     [entries, targetLayoutId]
   );
   const existingShare = targetEntry?.cloudShare ?? null;
+  const isOtherLayout = request?.layoutId !== targetLayoutId;
+  const isOutdated = request?.status === 'success' && request.result?.id !== existingShare?.id;
+  const { status, result, error } =
+    request === null || isOtherLayout || isOutdated ? IDLE : request;
   const targetName = openLayoutId === targetLayoutId ? openLayoutName : (targetEntry?.name ?? '');
 
   // Shares are now permanent, so active share is simply whether one exists
@@ -160,18 +162,15 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
     [targetLayoutId]
   );
 
-  const handleSuccess = useCallback(
-    async (response: ShareResponse): Promise<boolean> => {
-      finish({
-        status: 'success',
-        result: {
-          id: response.id,
-          url: response.url,
-          deleteToken: response.deleteToken,
-          permission: response.permission,
-        },
-      });
+  const showShared = useCallback(
+    ({ id, url, deleteToken, permission }: ShareResponse) => {
+      finish({ status: 'success', result: { id, url, deleteToken, permission } });
+    },
+    [finish]
+  );
 
+  const announceShared = useCallback(
+    async (response: ShareResponse): Promise<boolean> => {
       // Both describe the open layout.
       if (useLayoutStore.getState().activeLayoutId === targetLayoutId) {
         mlTracking.trackSnapshot('share');
@@ -184,7 +183,7 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
       );
       return linkCopied;
     },
-    [targetLayoutId, finish, announceToScreenReader, t]
+    [targetLayoutId, announceToScreenReader, t]
   );
 
   // The popover and the mobile panel render the error outside any live region,
@@ -211,9 +210,6 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
     [targetName]
   );
 
-  // Each request reports its result before it waits for the library write. The
-  // write of an edit share puts the app under another mutations provider, which
-  // ends this hook.
   const changePermission = useCallback(
     async (held: CloudShareInfo, permission: SharePermission): Promise<boolean> => {
       const result = await updateSharePermission(held.id, held.deleteToken, permission);
@@ -297,7 +293,10 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
           return changed && (await copyToClipboard(shareUrl(held.id)));
         }
         if (held) {
-          return mountedRef.current && (await handleSuccess({ ...held, url: shareUrl(held.id) }));
+          if (!mountedRef.current) return false;
+          const response = { ...held, url: shareUrl(held.id) };
+          showShared(response);
+          return announceShared(response);
         }
 
         // The store holds only the open layout.
@@ -325,9 +324,10 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
           permission: result.value.permission,
         });
         const isShown = mountedRef.current;
-        const linkCopied = isShown ? handleSuccess(result.value) : false;
+        const linkCopied = isShown ? announceShared(result.value) : false;
         if (isShown) trackEvent('ui.featureUsed', { feature: 'cloud_share' });
         await saved;
+        if (isShown) showShared(result.value);
         // The layout, and with it the only place for the token, was deleted during the upload.
         if (!currentEntry(targetLayoutId)) await deleteShare(id, deleteToken);
         return linkCopied;
@@ -340,7 +340,8 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
       changePermission,
       shareUrl,
       start,
-      handleSuccess,
+      showShared,
+      announceShared,
       handleError,
       showError,
       t,
@@ -418,15 +419,14 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
   ]);
 
   const copyUrl = useCallback(async (): Promise<boolean> => {
-    const shareId = result?.id || existingShare?.id;
-    if (!shareId) return false;
+    if (!existingShare) return false;
 
-    const success = await copyToClipboard(shareUrl(shareId));
+    const success = await copyToClipboard(shareUrl(existingShare.id));
     if (success) {
       announceToScreenReader(t('cloudShare.announce.linkCopied'));
     }
     return success;
-  }, [result, existingShare, shareUrl, announceToScreenReader, t]);
+  }, [existingShare, shareUrl, announceToScreenReader, t]);
 
   const reset = useCallback(() => {
     setRequest(null);

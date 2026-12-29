@@ -72,6 +72,9 @@ Delete token: random secret, hashed server-side, required for mutations.
    stores the autosave's last second. When a save fails, the layout stays open, and a link
    that is still in the address opens after a reload. A save or delete in another tab does not stop the link.
 9. **Save and discard replace the share link in the address** - otherwise a reload opens it again.
+10. **The library entry decides which link the share window shows** - another tab can remove or
+    replace it, so `useCloudShare` drops a `success` whose link is not the entry's, and `copyUrl`
+    copies only the entry's link. A new share stays `sharing` until its link is in the entry.
 
 ## Limits
 
