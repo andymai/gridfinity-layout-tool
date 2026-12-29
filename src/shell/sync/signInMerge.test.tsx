@@ -2,12 +2,17 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
-vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: vi.fn() }));
+vi.mock('@/shared/analytics/posthog', () => ({
+  trackDesignCreated: vi.fn(),
+  clearEmailContact: vi.fn(),
+  pruneAnalyticsData: vi.fn(),
+}));
 vi.mock('@/core/storage/dataCleared', async (importOriginal) => ({
   ...(await importOriginal<typeof DataCleared>()),
   restartApp: vi.fn(),
 }));
 
+import { clearAllAppData } from '@/core/storage/clearAppData';
 import { _resetAppDataCleared, restartApp } from '@/core/storage/dataCleared';
 import type * as DataCleared from '@/core/storage/dataCleared';
 import { useLibraryStore } from '@/core/store';
@@ -676,6 +681,20 @@ describe('a delete while signed out', () => {
       expect(await syncAdapters.designs.get(TRAY)).toBeNull();
     }
   );
+
+  it('goes to the account also when the person clears all data before the sign-in', async () => {
+    await endSessionOfAnn();
+    await deleteBoth();
+    await vi.waitFor(async () => expect(await waiting()).toHaveLength(2));
+    await clearAllAppData();
+    closePage();
+    _resetAppDataCleared();
+    openPage('ann');
+    await vi.waitFor(() => expect(useSessionStore.getState().status).toBe('anonymous'));
+
+    await signInAgain('ann');
+    expect(deletes().sort()).toEqual(deletesOfAnn);
+  });
 
   it('goes to the account also when the page starts again before the sign-in', async () => {
     await endSessionOfAnn();
