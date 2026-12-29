@@ -30,6 +30,10 @@ describe('lowestBinHeight', () => {
     expect(lowest('tall', 3)).toBe(2);
   });
 
+  it('is never above the height of a linked bin whose design grew without it', () => {
+    expect(lowest('tall', 1)).toBe(1);
+  });
+
   it('keeps the height of a linked bin whose design this device does not hold', () => {
     expect(lowest('missing', 1)).toBe(1);
     expect(lowest('missing', 5)).toBe(2);

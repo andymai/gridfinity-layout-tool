@@ -505,7 +505,7 @@
           "x-constant": {
             "minimum": "CONSTRAINTS.MIN_STORED_BIN_HEIGHT"
           },
-          "description": "Height in height units. Below 2, only for a bin linked to a design of that height, such as a spacer; the editor makes no other bin that low. The bin rests on the tallest lower-layer bin under it, or the plate, and its stack should fit under the drawer top."
+          "description": "Height in height units. A height below 2 is meant for a bin linked to a design of that height, such as a spacer. The bin rests on the tallest lower-layer bin under it, or the plate, and its stack should fit under the drawer top."
         },
         "clearanceHeight": {
           "type": "number",
