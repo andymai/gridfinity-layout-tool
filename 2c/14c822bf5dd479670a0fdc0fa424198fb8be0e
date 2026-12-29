@@ -1,7 +1,7 @@
 apps/docs/concepts/print-bed-fit.md
-  s_19c1e8547e0d4e::t_898001c0e194f0 70-71
+  s_19c1e8547e0d4e::t_1c3938becbe969 70-71
 apps/docs/designer/lids.md
-  s_bcf8548eff3923::t_1c67741728e989 21,161-166
+  s_bcf8548eff3923::t_3cccb1f1728e05 21,161-166
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -9,14 +9,6 @@ apps/docs/designer/lids.md
   "base_commit_sha": "2c14c822bf5dd479670a0fdc0fa424198fb8be0e",
   "prompts": {},
   "sessions": {
-    "s_1656c38c3f3630": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
-        "model": "claude-fable-5-2"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
     "s_19c1e8547e0d4e": {
       "agent_id": {
         "tool": "claude",
