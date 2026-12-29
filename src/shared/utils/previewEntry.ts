@@ -17,8 +17,13 @@ export function isPreviewEntry(state: unknown): boolean {
 
 export function addPreviewEntry(): void {
   if (useSharedPreviewStore.getState().sharedPreview !== null) return;
-  if (parseLayoutFromURL() === null || isPreviewEntry(window.history.state)) return;
+  if (parseLayoutFromURL() === null) return;
   const { activeLayoutId } = useLibraryStore.getState().library;
+  const state: unknown = window.history.state;
+  if (isPreviewEntry(state)) {
+    if (isPreviewTwin(state)) return;
+    window.history.replaceState({ layoutId: activeLayoutId }, '');
+  }
   window.history.pushState({ layoutId: activeLayoutId, preview: 'twin' }, '');
 }
 

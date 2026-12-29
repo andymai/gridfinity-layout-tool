@@ -25,16 +25,12 @@ const openId = (): string | null => useLayoutStore.getState().activeLayoutId;
 const question = () => useSharedPreviewStore.getState().leaveQuestion;
 const editPlan = (): void => act(() => void layoutCommands.setName('Edited plan'));
 
-function routeWithPreview({
-  shareId,
-  addsEntry = true,
-}: {
+interface PreviewOptions {
   shareId?: string;
   addsEntry?: boolean;
-}) {
-  const hook = renderHook(({ skip }) => useLayoutRouting({ skip }), {
-    initialProps: { skip: false },
-  });
+}
+
+function openPreview({ shareId, addsEntry = true }: PreviewOptions): void {
   const plan = named('Plan');
   act(() => {
     if (addsEntry) addPreviewEntry();
@@ -43,6 +39,13 @@ function routeWithPreview({
       .getState()
       .setSharedLayoutPreview(plan, 'Plan', undefined, shareId, 'view');
   });
+}
+
+function routeWithPreview(options: PreviewOptions) {
+  const hook = renderHook(({ skip }) => useLayoutRouting({ skip }), {
+    initialProps: { skip: false },
+  });
+  openPreview(options);
   return hook;
 }
 
@@ -176,6 +179,45 @@ describe('Back while a preview is open', () => {
     await travel(() => act(() => useSharedPreviewStore.getState().clearSharedLayoutPreview()));
     expectOwn(beta, 'beta');
     await press(-1);
+    expectOwn(alpha, 'alpha');
+  });
+
+  it('goes to the layout before the next preview after a kept preview is discarded', async () => {
+    routeWithPreview({});
+    editPlan();
+    await press(-2);
+    await answer(false);
+    act(() => {
+      openBeta();
+      useSharedPreviewStore.getState().clearSharedLayoutPreview();
+    });
+    openPreview({});
+    await press(-1);
+    expectOwn(beta, 'beta');
+    await press(-1);
+    expectOwn(alpha, 'alpha');
+  });
+
+  it('follows a second Back while the layout of the first one loads', async () => {
+    routeWithPreview({});
+    editPlan();
+    await press(-1);
+    let release = (): void => undefined;
+    const busy = queueLibraryWrite(() => new Promise<void>((resolve) => (release = resolve)));
+    await act(async () => {
+      question()?.(true);
+      await Promise.resolve();
+      const landed = new Promise((resolve) =>
+        window.addEventListener('popstate', resolve, { once: true })
+      );
+      window.history.back();
+      await landed;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      release();
+      await busy;
+      await queueLibraryWrite(() => undefined);
+    });
+    expect(question()).toBeNull();
     expectOwn(alpha, 'alpha');
   });
 
