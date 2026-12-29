@@ -34,15 +34,13 @@ import type {
   SyncKind,
 } from './adapters/types';
 import {
-  ACCOUNT_MISMATCH_CODE,
   MISSING_DEPENDENCY_STATUS,
   PAYLOAD_KEY,
-  SYNC_ACCOUNT_HEADER,
   SYNC_DELETED_AT_HEADER,
   syncPutBody,
 } from '@/core/sync/payloadKey';
-import { useSessionStore } from '@/core/sync/session/useSession';
 import { accountOfPage } from '@/core/sync/lastSignedInUser';
+import { accountHeader, askWhoIsSignedIn, isForOtherAccount } from '@/core/sync/otherAccount';
 
 type ConflictReason = 'remote-newer' | 'deleted-elsewhere' | 'quota' | 'gave-up';
 
@@ -82,7 +80,6 @@ interface EngineState {
   localBatch: LocalChange[];
   unstored: UnstoredSaves;
   otherTabs: OtherTabs;
-  askingForAccount: Promise<void> | null;
 }
 
 let state: EngineState | null = null;
@@ -115,7 +112,6 @@ export function listen(adapters: SyncAdapters): void {
       () => drainAndTell(s),
       (error) => reportUncaught('outbox', error)
     ),
-    askingForAccount: null,
   };
   state = s;
 
@@ -468,11 +464,9 @@ async function sendOne(
 async function request(
   entry: OutboxEntry,
   s: EngineState,
-  init: RequestInit
+  init: Omit<RequestInit, 'headers'> & { headers?: Record<string, string> }
 ): Promise<Response | null> {
-  const headers = new Headers(init.headers);
-  const account = entry.userId ?? accountOfPage();
-  if (account !== null) headers.set(SYNC_ACCOUNT_HEADER, account);
+  const headers = { ...init.headers, ...accountHeader(entry.userId ?? accountOfPage()) };
   const res = await apiFetch(`/api/sync/${entry.kind}/${entry.id}`, { ...init, headers });
   if (await isForOtherAccount(res)) {
     if (!stopped(s)) await waitForAccount(entry, s);
@@ -482,29 +476,9 @@ async function request(
   return res;
 }
 
-async function isForOtherAccount(res: Response): Promise<boolean> {
-  if (res.status !== 409) return false;
-  try {
-    const { code } = (await res.clone().json()) as { code?: unknown };
-    return code === ACCOUNT_MISMATCH_CODE;
-  } catch {
-    // A 409 without a JSON body is not this refusal, so the caller handles it.
-    return false;
-  }
-}
-
 async function waitForAccount(entry: OutboxEntry, s: EngineState): Promise<void> {
   await retryUnspent(entry, s);
-  if (stopped(s)) return;
-  useSyncStatusStore.getState().reportOffline('Another account is signed in');
-  if (s.askingForAccount !== null) return;
-  s.askingForAccount = useSessionStore
-    .getState()
-    .refresh()
-    .catch(() => undefined)
-    .finally(() => {
-      s.askingForAccount = null;
-    });
+  if (!stopped(s)) askWhoIsSignedIn();
 }
 
 /** Read through a call: an await can flip it, which narrowing cannot see. */

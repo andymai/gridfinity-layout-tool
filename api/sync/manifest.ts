@@ -5,6 +5,7 @@ import { SYNC_ITEM_KINDS, type SyncItemKind } from '../_lib/redisKeys.js';
 import { getIndexes, getIndexUpdatedAt } from '../_lib/userIndex.js';
 import { cutoutLibrarySyncEnabled } from '../_lib/cutoutLibraryValidation.js';
 import { settingsSyncEnabled } from '../_lib/settingsSyncValidation.js';
+import { refuseOtherAccount } from './_lib/refuseOtherAccount.js';
 import { requireSyncContext } from './_lib/requireSyncContext.js';
 
 /**
@@ -26,6 +27,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const context = await requireSyncContext(req, res, ['GET'], 'sync.read');
   if (!context) return;
   const { session, redis } = context;
+  if (refuseOtherAccount(req, res, session.userId)) return;
 
   try {
     const indexUpdatedAt = await getIndexUpdatedAt(redis, session.userId);
