@@ -556,12 +556,25 @@ describe('a delete before the app knows who is signed in', () => {
     expect(has('ann', 'layouts', STUDY)).toBe(true);
   });
 
-  it.each([both, []])('does not wait with no session, after %s', async (...first) => {
-    if (first.length === 0) clearLastSignedInUserId();
+  it('waits for the next sign-in when nobody is signed in', async () => {
     await deleteBothOffline();
-    expect((await waiting()).sort()).toEqual(first);
     await goOnline('ended');
-    await vi.waitFor(async () => expect(await waiting()).toEqual([]));
+    await vi.waitFor(() => expect(useSessionStore.getState().status).toBe('anonymous'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect((await waiting()).sort()).toEqual(both);
+
+    await goOnline('open');
+    await synced();
+    expect(deletes()).toHaveLength(2);
+  });
+
+  it('does not wait on a device where nobody signed in', async () => {
+    clearLastSignedInUserId();
+    await deleteBothOffline();
+    expect(await waiting()).toEqual([]);
+    await goOnline('ended');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(await waiting()).toEqual([]);
   });
 
   it('is not sent when the item came back before the answer', async () => {
@@ -610,6 +623,128 @@ describe('a delete before the app knows who is signed in', () => {
   });
 });
 
+describe('a delete while signed out', () => {
+  const library = createTestLibrary();
+  const [{ id: STUDY, modifiedAt }] = library.entries;
+  const both = [`delete designs/${TRAY}`, `delete layouts/${STUDY}`];
+  const deletesOfAnn = both.map((change) => change.replace('delete', 'ann DELETE'));
+
+  beforeEach(() => {
+    resetAllStores();
+    clearLastSignedInUserId();
+    setStoredLibrary(library);
+    for (const { layouts } of Object.values(accounts)) layouts.set(STUDY, modifiedAt);
+  });
+
+  async function deleteBoth(): Promise<void> {
+    useLibraryStore.getState().setLibrary({ ...library, entries: [] });
+    expectOk(await deleteDesign(TRAY));
+  }
+  async function endSessionOfAnn(how: 'a 401' | 'a sign-out' = 'a 401'): Promise<void> {
+    openPage('ann');
+    await synced();
+    if (how === 'a 401') {
+      session = 'ended';
+      onRequest = async () => new Response(null, { status: 401 });
+      await act(() => pullNow(syncAdapters));
+    } else {
+      const onAnonymous = (): void => act(() => useSessionStore.getState().setAnonymous());
+      const promptKeepLocal = async (): Promise<'keep'> => 'keep';
+      await runSignOut({ adapters: syncAdapters, promptKeepLocal, onAnonymous });
+    }
+    expect(useSessionStore.getState().status).toBe('anonymous');
+    await cancelClaims();
+  }
+  async function signInAgain(user: 'ann' | 'ben'): Promise<void> {
+    session = 'open';
+    await signInHere(user);
+    await synced();
+    await pullNow(syncAdapters);
+  }
+
+  it.each(['a 401', 'a sign-out'] as const)(
+    'goes to the account once at its next sign-in, after %s',
+    async (how) => {
+      await endSessionOfAnn(how);
+      await deleteBoth();
+      await vi.waitFor(async () => expect((await waiting()).sort()).toEqual(both));
+      expect(deletes()).toEqual([]);
+
+      await signInAgain('ann');
+      expect(deletes().sort()).toEqual(deletesOfAnn);
+      expect(useLibraryStore.getState().library.entries).toEqual([]);
+      expect(await syncAdapters.designs.get(TRAY)).toBeNull();
+    }
+  );
+
+  it('goes to the account also when the page starts again before the sign-in', async () => {
+    await endSessionOfAnn();
+    await deleteBoth();
+    await vi.waitFor(async () => expect(await waiting()).toHaveLength(2));
+    closePage();
+    openPage('ann');
+    await vi.waitFor(() => expect(useSessionStore.getState().status).toBe('anonymous'));
+
+    await signInAgain('ann');
+    expect(deletes().sort()).toEqual(deletesOfAnn);
+  });
+
+  it('goes to no other account, and to the first one when it signs in again', async () => {
+    accounts.ben.designs.clear();
+    accounts.ben.layouts.clear();
+    await endSessionOfAnn();
+    await deleteBoth();
+    expectOk(await saveDesign(BOX));
+    session = 'open';
+    await signInHere('ben');
+    await choose(ADD);
+    await synced();
+    expect(deletes()).toEqual([]);
+
+    await signInHere('ann');
+    await choose(ADD);
+    await synced();
+    expect(deletes().sort()).toEqual(deletesOfAnn);
+  });
+
+  it('does not take away an edit that another device made since', async () => {
+    await endSessionOfAnn();
+    await deleteBoth();
+    await vi.waitFor(async () => expect(await waiting()).toHaveLength(2));
+    const later = Date.now() + 1000;
+    accounts.ann.designs.set(TRAY, later);
+    accounts.ann.layouts.set(STUDY, later);
+
+    await signInAgain('ann');
+    expect(deletes()).toEqual([]);
+    expect((await syncAdapters.designs.get(TRAY))?.modifiedAt).toBe(later);
+    expect((await syncAdapters.layouts.get(STUDY))?.modifiedAt).toBe(later);
+  });
+
+  it('is not sent when the item came back before the sign-in', async () => {
+    await endSessionOfAnn();
+    await deleteBoth();
+    await vi.waitFor(async () => expect(await waiting()).toHaveLength(2));
+    useLibraryStore.getState().setLibrary(library);
+    expectOk(await saveDesign({ ...BOX, id: TRAY }));
+
+    await signInAgain('ann');
+    expect(deletes()).toEqual([]);
+    expect(has('ann')).toBe(true);
+  });
+
+  it('does not wait on a device where nobody signed in', async () => {
+    localStorage.removeItem(LAST_USER);
+    session = 'ended';
+    openPage('ann');
+    await vi.waitFor(() => expect(useSessionStore.getState().status).toBe('anonymous'));
+    await deleteBoth();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(await waiting()).toEqual([]);
+  });
+});
+
 describe('a sign-out while the sign-in merge runs', () => {
   const signOut = (choice: 'keep' | 'wipe') =>
     runSignOut({
@@ -632,15 +767,15 @@ describe('a sign-out while the sign-in merge runs', () => {
     expect(has('ann')).toBe(false);
   });
 
-  it('queues no delete that comes after it', async () => {
+  it('keeps a delete that comes after it, and sends nothing before the next sign-in', async () => {
     const manifest = hold('manifest');
     openPage('ann');
     await manifest.asked();
     expect(await signOut('keep')).toEqual({ status: 'kept' });
     expectOk(await deleteDesign(TRAY));
-    await new Promise((resolve) => setTimeout(resolve, 20));
 
-    expect(await waiting()).toEqual([]);
+    await vi.waitFor(async () => expect(await waiting()).toEqual([`delete designs/${TRAY}`]));
+    expect(deletes()).toEqual([]);
   });
 
   it('leaves nothing to send when it removes the data', async () => {
