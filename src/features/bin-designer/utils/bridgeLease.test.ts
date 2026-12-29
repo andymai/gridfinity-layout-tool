@@ -67,6 +67,18 @@ describe('bridge lease', () => {
     lease?.release();
   });
 
+  it('gives a preview the bridge of a 3D model, but not the bridge of a picture', async () => {
+    const model = await acquireBridgeLease('model');
+    const preview = await acquireBridgeLease('preview');
+    expect(model?.held()).toBe(false);
+    model?.release();
+    const picture = acquireBridgeLease('background');
+    expect((await settled(picture)).done).toBe(false);
+    preview?.release();
+    await picture;
+    expect((await settled(acquireBridgeLease('preview'))).done).toBe(false);
+  });
+
   it('holds while the live design cuts its split pieces', async () => {
     const done = markLiveSplitBuild();
     expect(liveBuilding()).toBe(true);

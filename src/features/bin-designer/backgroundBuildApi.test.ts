@@ -1,43 +1,54 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { bridgeManager } from '@/shared/generation/bridge';
 import { buildInBackground } from './backgroundBuildApi';
 import { useDesignerStore } from './store/designer';
 import type { GenerationStatus } from './types';
-import { _resetBridgeLease } from './utils/bridgeLease';
+import { _resetBridgeLease, acquireBridgeLease } from './utils/bridgeLease';
+import { hostBuilds } from './utils/buildHost';
 
-function setLiveStatus(status: GenerationStatus): void {
-  const { generation } = useDesignerStore.getState();
-  useDesignerStore.setState({ generation: { ...generation, status } });
-}
+const setLiveStatus = (status: GenerationStatus): void =>
+  useDesignerStore.setState(({ generation }) => ({ generation: { ...generation, status } }));
 
-const cancelled = (): Error => new Error('Generation cancelled');
+const useBridge = (name: string): void => {
+  vi.spyOn(bridgeManager, 'acquire').mockResolvedValue({ name } as never);
+};
+const always = (): boolean => true;
 
 describe('buildInBackground', () => {
   beforeEach(() => {
     _resetBridgeLease();
-    setLiveStatus('idle');
+    vi.spyOn(bridgeManager, 'release').mockReturnValue();
+    useBridge('first');
   });
   afterEach(() => setLiveStatus('idle'));
 
-  it('runs again after a live build that took the bridge from it', async () => {
-    const build = vi.fn(async () => 'built');
-    build.mockImplementationOnce(async () => {
-      setLiveStatus('generating');
-      throw cancelled();
-    });
-
-    const result = buildInBackground(build);
-    await vi.waitFor(() => expect(build).toHaveBeenCalledTimes(1));
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    expect(build).toHaveBeenCalledTimes(1);
-
-    setLiveStatus('complete');
-    await expect(result).resolves.toBe('built');
-    expect(build).toHaveBeenCalledTimes(2);
+  it('ends its wait when a cancelled live build leaves the status at generating', async () => {
+    vi.useFakeTimers();
+    setLiveStatus('generating');
+    const ended = vi.fn();
+    void buildInBackground(always, async () => 'built').then(ended);
+    await vi.advanceTimersByTimeAsync(20_000);
+    vi.useRealTimers();
+    expect(ended).toHaveBeenCalledExactlyOnceWith(undefined);
   });
 
-  it('does not run again after a cancel with no live build', async () => {
-    const build = vi.fn(() => Promise.reject(cancelled()));
-    await expect(buildInBackground(build)).rejects.toThrow('Generation cancelled');
-    expect(build).toHaveBeenCalledTimes(1);
+  it.each(['planner', 'closed', 'designer'])('sends after the wait or not: %s', async (page) => {
+    const held = await acquireBridgeLease('background');
+    const wanted = vi.fn(() => true);
+    const built = buildInBackground(wanted, async (bridge) => bridge);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    useBridge('second');
+    wanted.mockReturnValue(page !== 'closed');
+    const leave = page === 'designer' ? hostBuilds() : undefined;
+    held?.release();
+    expect(await built).toEqual(page === 'planner' ? { name: 'second' } : undefined);
+    leave?.();
+  });
+
+  it('does not count a cancel as a failure', async () => {
+    const fail = (message: string) =>
+      buildInBackground(always, () => Promise.reject(new Error(message)));
+    expect(await fail('Generation cancelled')).toBeUndefined();
+    await expect(fail('timed out')).rejects.toThrow('timed out');
   });
 });

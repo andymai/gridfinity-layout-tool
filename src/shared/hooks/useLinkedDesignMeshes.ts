@@ -14,11 +14,10 @@
  *   design the user has opened); on a miss the mesh is generated via
  *   the shared generation bridge and persisted back for next time.
  *
- * Designs are looked up one at a time through a module-level queue. A mesh that
- * is not stored then waits for its build turn, the lowest time limit first.
- * Results are cached module-wide keyed by design id + updatedAt, so design edits
- * invalidate stale meshes. Failures cache as null — bins fall back to the
- * stylized box (+ divider) rendering.
+ * Designs are looked up one at a time and then built one at a time, the lowest
+ * time limit first. Results are cached module-wide keyed by design
+ * id + updatedAt, so design edits invalidate stale meshes. Failures cache as
+ * null — bins fall back to the stylized box (+ divider) rendering.
  *
  * Export prints a placement's resolved overhang IN PLACE OF the design's own,
  * so a bin whose placement resolves one gets a variant of the design built with
@@ -52,11 +51,11 @@ import {
   savePersistedBinMesh,
 } from '@/shared/generation/meshPersistence';
 import {
-  bridgeManager,
   computeGenerationTimeoutMs,
   computeItemTimeoutMs,
   getActiveKernel,
 } from '@/shared/generation/bridge';
+import type { GenerationBridge } from '@/shared/generation/bridge';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import {
   layoutUnitsKey,
@@ -151,12 +150,9 @@ const tabCaptionListeners = new Set<() => void>();
 
 function noteTabCaption(request: MeshRequest, key: string): void {
   const known = tabCaptionKeys.get(request.id);
-  if (known?.updatedAt === request.updatedAt) {
-    if (known.keys.has(key)) return;
-    known.keys.add(key);
-  } else {
-    tabCaptionKeys.set(request.id, { updatedAt: request.updatedAt, keys: new Set([key]) });
-  }
+  // The build of an older save can end after a newer save came from the storage.
+  if (known?.updatedAt !== request.updatedAt || known.keys.has(key)) return;
+  known.keys.add(key);
   for (const listener of tabCaptionListeners) listener();
 }
 
@@ -305,6 +301,8 @@ interface MeshRequest {
   readonly units: LayoutUnits;
 }
 
+type MeshBuild = (bridge: GenerationBridge) => Promise<LinkedDesignMesh | null>;
+
 function asBuilt(design: SavedDesign): SavedDesign | null {
   if (design.structure || !design.params) return design;
   const params = toBuildable(design.params);
@@ -334,8 +332,7 @@ function previewParams(params: BinParams, request: MeshRequest, nozzleSizeMm: nu
 
 /**
  * `waitingFor` collects the mesh files a result was built without, which makes
- * the result provisional. `takeTurn` waits for the turn of a build, and says
- * whether anyone still wants it; without that, the result is undefined.
+ * the result provisional. Undefined means that `inTurn` dropped the build.
  */
 async function resolveDesignMesh(
   design: SavedDesign,
@@ -343,7 +340,7 @@ async function resolveDesignMesh(
   request: MeshRequest,
   nozzleSizeMm: number,
   waitingFor: string[],
-  takeTurn: (limitMs: number) => Promise<boolean>
+  inTurn: (limitMs: number, build: MeshBuild) => Promise<LinkedDesignMesh | null | undefined>
 ): Promise<LinkedDesignMesh | null | undefined> {
   const structure = design.structure;
   if (structure?.kind === 'importedMesh' && design.envelope) {
@@ -379,17 +376,14 @@ async function resolveDesignMesh(
     if (persisted) {
       return { sig, mesh: persisted, width: design.envelope.width, depth: design.envelope.depth };
     }
-    if (!(await takeTurn(computeItemTimeoutMs(item)))) return undefined;
-    const bridge = await bridgeManager.acquire();
-    try {
-      const result = await buildInBackground(() => bridge.generateItemImmediate(item));
+    const { width, depth } = design.envelope;
+    return inTurn(computeItemTimeoutMs(item), async (bridge) => {
+      const result = await bridge.generateItemImmediate(item);
       if (result.mesh.vertices.length === 0) return null;
       const mesh = stripLabelPlates(result.mesh);
       savePersistedBinMesh(persistKey, mesh);
-      return { sig, mesh, width: design.envelope.width, depth: design.envelope.depth };
-    } finally {
-      bridgeManager.release();
-    }
+      return { sig, mesh, width, depth };
+    });
   }
 
   const params = design.params;
@@ -410,10 +404,8 @@ async function resolveDesignMesh(
 
   // Cold path: generate the exact preview mesh in the worker (same flow as
   // background thumbnail regeneration) and persist it for future sessions.
-  if (!(await takeTurn(computeGenerationTimeoutMs(genParams)))) return undefined;
-  const bridge = await bridgeManager.acquire();
-  try {
-    const result = await buildInBackground(() => bridge.generateImmediate(genParams));
+  return inTurn(computeGenerationTimeoutMs(genParams), async (bridge) => {
+    const result = await bridge.generateImmediate(genParams);
     if (result.mesh.vertices.length === 0) return null;
     // Label plates are a bin-designer preview affordance and are not requested
     // here, but the bridge's params cache is shared across callers — so a
@@ -423,9 +415,7 @@ async function resolveDesignMesh(
     if (result.meshesPending) waitingFor.push(...holderMeshHashes(design));
     else savePersistedBinMesh(persistKey, mesh);
     return { sig, mesh, ...placedFacts };
-  } finally {
-    bridgeManager.release();
-  }
+  });
 }
 
 function enqueueResolve(
@@ -440,31 +430,36 @@ function enqueueResolve(
     return;
   }
   inFlight.set(key, new Set([onSettled]));
-  // The inspector rewrites a bin's label on every keystroke, and typing a
-  // drawer margin moves each bin along it, so most of these variants have
-  // no viewer left by the time their turn comes.
-  const oneOfMany = request.caption !== undefined || request.overhang !== undefined;
-  const wanted = (): boolean => !oneOfMany || pinnedKeys.has(key);
+  if (tabCaptionKeys.get(request.id)?.updatedAt !== request.updatedAt) {
+    tabCaptionKeys.set(request.id, { updatedAt: request.updatedAt, keys: new Set() });
+  }
   const resolve = async (lookedUp: () => void): Promise<void> => {
     stopHearingArrivals ??= subscribeMeshFileArrivals(onMeshFileArrived);
     const arrived = new Set<string>();
     arrivedWhileResolving.add(arrived);
     let missedArrival = false;
     let takesCaption = false;
+    let dropped = false;
     let endTurn = (): void => undefined;
-    const takeTurn = async (limitMs: number): Promise<boolean> => {
-      lookedUp();
-      endTurn = await buildTurn(limitMs);
-      return wanted();
-    };
     try {
+      // The inspector rewrites a bin's label on every keystroke, and typing a
+      // drawer margin moves each bin along it, so most of these variants have
+      // no viewer left by the time their turn comes.
+      const oneOfMany = request.caption !== undefined || request.overhang !== undefined;
+      const wanted = (): boolean => !oneOfMany || pinnedKeys.has(key);
       if (!wanted()) return;
+      const inTurn = async (limitMs: number, build: MeshBuild) => {
+        lookedUp();
+        endTurn = await buildTurn(limitMs);
+        return wanted() ? buildInBackground(wanted, build) : undefined;
+      };
       const designResult = await loadDesign(request.id);
       const waitingFor: string[] = [];
       const design = isOk(designResult) ? asBuilt(designResult.value) : null;
       const entry = design
-        ? await resolveDesignMesh(design, key, request, nozzleSizeMm, waitingFor, takeTurn)
+        ? await resolveDesignMesh(design, key, request, nozzleSizeMm, waitingFor, inTurn)
         : null;
+      dropped = entry === undefined;
       if (entry === undefined) return;
       setCachedMesh(key, entry, waitingFor);
       missedArrival = waitingFor.some((hash) => arrived.has(hash));
@@ -484,7 +479,8 @@ function enqueueResolve(
       const settled = inFlight.get(key);
       inFlight.delete(key);
       for (const waiter of settled ?? []) waiter();
-      if (missedArrival) markStale([key]);
+      // A preview that still shows a dropped mesh asks for it again.
+      if (missedArrival || (dropped && pinnedKeys.has(key))) markStale([key]);
       // After the plain mesh is cached, so a bin moving to its captioned
       // variant can show this one while that builds.
       if (takesCaption) noteTabCaption(request, key);

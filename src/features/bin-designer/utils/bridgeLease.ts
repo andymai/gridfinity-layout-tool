@@ -5,11 +5,12 @@
  * build leaves the designer's status at `generating`. So a preview build or a
  * background build (a picture, or a 3D model of the planner) sends only while
  * the live design is idle, only while it holds this lease, and only after it
- * checks `liveBuilding()` again in the same tick as the send. Waiters are served
- * in the order preview, then background, and in arrival order within each kind.
+ * checks for a live build again in the same tick as the send. Waiters are served
+ * in the order preview, then the others, and in arrival order within each kind.
  *
  * The live build takes no lease. It always wins, and its request cancels a
- * holder's; the holder then releases and asks again.
+ * holder's. A preview takes the lease from a 3D model, whose request its own
+ * then cancels. A picture asks again after a cancel, a model does not.
  */
 
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
@@ -18,10 +19,12 @@ import {
   useDesignPreviewStore,
 } from '@/features/bin-designer/store/designPreview';
 
-export type BridgeLeaseKind = 'preview' | 'background';
+export type BridgeLeaseKind = 'preview' | 'background' | 'model';
 
 export interface BridgeLease {
   readonly release: () => void;
+  /** False once a preview took the lease from a 3D model. */
+  readonly held: () => boolean;
 }
 
 interface Waiter {
@@ -29,7 +32,7 @@ interface Waiter {
   readonly grant: (lease: BridgeLease) => void;
 }
 
-let holder: object | null = null;
+let holder: { readonly kind: BridgeLeaseKind } | null = null;
 let waiters: Waiter[] = [];
 let liveSplitBuilds = 0;
 let stopWatching: (() => void) | null = null;
@@ -75,14 +78,15 @@ function nextWaiter(): Waiter | null {
 }
 
 function grantNext(): void {
-  if (holder !== null) return;
   const waiter = nextWaiter();
   if (!waiter) return;
+  if (holder !== null && !(holder.kind === 'model' && waiter.kind === 'preview')) return;
   waiters = waiters.filter((w) => w !== waiter);
-  const token = {};
+  const token = { kind: waiter.kind };
   holder = token;
   syncWatching();
   waiter.grant({
+    held: () => holder === token,
     release: () => {
       if (holder !== token) return;
       holder = null;

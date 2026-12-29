@@ -43,7 +43,7 @@ function inBuildOrder(designs: readonly SavedDesign[]): SavedDesign[] {
   };
   return designs
     .map((design) => ({ design, limitMs: limitMs(design) }))
-    .toSorted((a, b) => a.limitMs - b.limitMs)
+    .sort((a, b) => a.limitMs - b.limitMs)
     .map(({ design }) => design);
 }
 

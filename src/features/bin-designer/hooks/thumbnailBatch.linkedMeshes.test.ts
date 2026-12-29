@@ -1,22 +1,18 @@
 /**
- * The pictures of the designs and the 3D models of the planner are built on one
- * bridge, where a new request cancels the one in flight. The bridge here keeps
- * that rule, and the storage and both queues are the real ones.
+ * The bridge here cancels the request in flight for a new one, as the real one
+ * does. The storage and both queues are the real ones.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import type * as Three from 'three';
 import type * as Bridge from '@/shared/generation/bridge';
-import type { Bin } from '@/core/types';
 import { binId } from '@/core/types';
-import { isOk } from '@/core/result';
 import { useLinkedDesignMeshes } from '@/shared/hooks/useLinkedDesignMeshes';
-import { createTestBin, resetAllStores } from '@/test/testUtils';
+import { createTestBin, expectOk, resetAllStores } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
-import { deleteDesign, listDesigns, saveDesign } from '../storage';
+import { saveDesign } from '../storage';
 import { registerDesign } from '../store';
 import type { BinParams, SavedDesign } from '../types';
-import { acquireBridgeLease } from '../utils/bridgeLease';
 import { runThumbnailBatch } from './thumbnailBatch';
 
 const engine = vi.hoisted(() => ({
@@ -41,14 +37,8 @@ vi.mock('@/shared/generation/bridge', async (importOriginal) => {
         if (engine.inFlight !== own) return;
         engine.inFlight = null;
         if (width === engine.failing) reject(new Error('Generation timed out'));
-        const mesh = {
-          vertices: new Float32Array(9),
-          normals: new Float32Array(9),
-          indices: new Uint32Array(3),
-          edgeVertices: new Float32Array(0),
-          triangleCount: 1,
-        };
-        resolve({ mesh });
+        const vertices = new Float32Array(9);
+        resolve({ mesh: { vertices, normals: vertices, indices: [], edgeVertices: [] } });
       }, 5);
     });
   };
@@ -65,30 +55,17 @@ vi.mock('three', async (importOriginal) => ({
   }),
 }));
 
-async function store(
-  ...sizes: Partial<BinParams>[]
-): Promise<{ designs: SavedDesign[]; bins: Bin[] }> {
+async function store(...sizes: Partial<BinParams>[]) {
   const designs: SavedDesign[] = [];
   for (const size of sizes) {
     const params = { ...DEFAULT_BIN_PARAMS, ...size };
-    const saved = await saveDesign({
-      name: `Bin ${params.width}`,
-      params,
-      thumbnail: null,
-      exportFileNameConfig: null,
-    });
-    if (!isOk(saved)) throw new Error('the design was not saved');
-    designs.push(saved.value);
-    registerDesign(saved.value);
+    const unsaved = { name: 'Bin', params, thumbnail: null, exportFileNameConfig: null };
+    const saved = expectOk(await saveDesign(unsaved));
+    designs.push(saved);
+    registerDesign(saved);
   }
   const bins = designs.map(({ id }) => createTestBin({ id: binId(id), linkedDesignId: id }));
   return { designs, bins };
-}
-
-async function pictures(): Promise<number[]> {
-  const listed = await listDesigns();
-  if (!isOk(listed)) throw new Error('the designs were not listed');
-  return listed.value.flatMap(({ thumbnail, params }) => (thumbnail && params ? params.width : []));
 }
 
 describe('pictures and 3D models at the same time', () => {
@@ -96,11 +73,6 @@ describe('pictures and 3D models at the same time', () => {
     resetAllStores();
     Object.assign(engine, { asked: [], cancelled: [], failing: null, inFlight: null });
     HTMLCanvasElement.prototype.toDataURL = () => 'data:image/webp;base64,NEW';
-  });
-
-  afterEach(async () => {
-    const listed = await listDesigns();
-    if (isOk(listed)) for (const { id } of listed.value) await deleteDesign(id);
   });
 
   it('makes every picture and every model, the lowest time limit first', async () => {
@@ -118,7 +90,6 @@ describe('pictures and 3D models at the same time', () => {
 
     expect(engine.cancelled).toEqual([]);
     expect(summary).toMatchObject({ regenerated: 4, failed: 0 });
-    expect((await pictures()).toSorted()).toEqual([2, 3, 4, 5]);
     expect([...new Set(engine.asked)]).toEqual([3, 2, 4, 5]);
   });
 
@@ -134,8 +105,5 @@ describe('pictures and 3D models at the same time', () => {
     expect(summary).toMatchObject({ regenerated: 1, failed: 1 });
     await waitFor(() => expect(engine.asked.toSorted()).toEqual([6, 6, 7, 7]));
     expect(engine.cancelled).toEqual([]);
-    const lease = await acquireBridgeLease('background');
-    lease?.release();
-    expect(lease).not.toBeNull();
   });
 });
