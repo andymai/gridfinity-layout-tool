@@ -484,7 +484,7 @@ with `pnpm run validate:json`.
 
 ### Starting a scan or a tool set
 
-`utils/startScan.ts` switches the interior to Custom Cutouts before the window opens and keeps the switch in `ui.scanInteriorSwitch`. When the person closes the window and `params` is still the switched object, `returnInterior()` undoes the switch. The store's close actions only forget it, so an automatic close leaves the bin alone. A bin made for the scan (`growBin`) stores no switch, so it stays Custom Cutouts.
+`utils/startScan.ts` switches the interior to Custom Cutouts before the window opens and keeps the switch in `ui.scanInteriorSwitch`. A second start while a window is open keeps the first switch. When the person closes the window and `params` is still the switched object, `returnInterior()` undoes the switch. The store's close actions only forget it, so an automatic close leaves the bin alone. A bin made for the scan (`growBin`) stores no switch, so it stays Custom Cutouts.
 
 ### Mesh imprint cutouts (STL import)
 

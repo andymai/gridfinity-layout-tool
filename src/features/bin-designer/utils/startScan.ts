@@ -33,7 +33,7 @@ function switchToCustomCutouts(): ScanInteriorSwitch | null {
   if (next !== paramsBefore) before.setParams(next);
   before.setInteriorCard('solid');
   const { params: paramsAfter } = useDesignerStore.getState();
-  if (paramsAfter === paramsBefore) return null;
+  if (paramsAfter === paramsBefore) return ui.scanInteriorSwitch;
   return { paramsBefore, paramsAfter, cardBefore: ui.interiorCard, pastBefore: history.past };
 }
 

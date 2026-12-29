@@ -94,6 +94,33 @@ describe('returnInterior', () => {
     expect(after.ui.shapeEditorOpen).toBe(true);
   });
 
+  it.each(starts)('gives the bin back when %s starts twice', (_name, start) => {
+    store().setInteriorCard('bento');
+    const before = store();
+
+    start();
+    start();
+    returnInterior();
+
+    const after = store();
+    expect(after.params).toEqual(before.params);
+    expect(after.history.past).toHaveLength(before.history.past.length);
+    expect(after.ui.interiorCard).toBe('bento');
+    expect(after.ui.cutoutEditorOpen).toBe(false);
+  });
+
+  it('leaves a bin that changed before a second scan started', () => {
+    startScan('interior_link');
+    store().setParams({ width: 5 });
+    const { params } = store();
+
+    startScan('palette');
+    returnInterior();
+
+    expect(store().params).toBe(params);
+    expect(store().ui.cutoutEditorOpen).toBe(true);
+  });
+
   it('keeps every undo step when the history was full', () => {
     for (let i = 0; i < DESIGNER_CONSTRAINTS.MAX_HISTORY; i++) store().pushHistory();
     const { past } = store().history;
