@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import type { AdapterChange } from '@/core/sync/adapters/types';
 import { expectOk } from '@/test/testUtils';
 import { closeLibraryDb } from '@/features/bin-designer/library/cutoutLibraryDb';
 import {
   createFolder,
   createItem,
+  deleteFolder,
+  deleteItem,
   getItem,
   getThumbnail,
   listFolders,
@@ -147,6 +150,25 @@ describe('cutout library sync adapters', () => {
     const item = expectOk(await createItem({ name: 'Tape', folderId: null, content }));
     expect(items).toHaveBeenCalledWith(expect.objectContaining({ kind: 'put', id: item.id }));
     expect(folders).not.toHaveBeenCalled();
+  });
+
+  it('gives a delete a time after an edit that is ahead of the clock', async () => {
+    const ahead = Date.now() + 3_600_000;
+    vi.useFakeTimers({ toFake: ['Date'], now: ahead });
+    const item = expectOk(await createItem({ name: 'Tape', folderId: null, content }));
+    const folder = expectOk(await createFolder('Tools', null));
+    vi.useRealTimers();
+    const changes: AdapterChange[] = [];
+    cutoutItemAdapter.subscribe((change) => changes.push(change));
+    cutoutFolderAdapter.subscribe((change) => changes.push(change));
+
+    expectOk(await deleteItem(item.id));
+    expectOk(await deleteFolder(folder.id));
+
+    expect(changes).toEqual([
+      { kind: 'delete', id: item.id, modifiedAt: ahead + 1 },
+      { kind: 'delete', id: folder.id, modifiedAt: ahead + 1 },
+    ]);
   });
 
   it('puts a pulled folder at the top when its parent would close a loop here', async () => {

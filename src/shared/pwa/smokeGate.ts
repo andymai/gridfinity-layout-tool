@@ -46,8 +46,6 @@ interface VersionPayload {
  *   4. Listen for a postMessage from the iframe (with strict origin + source
  *      validation). Compare the iframe's compile-time gitSha to /version.json.
  *      Any mismatch is a stale-SW or asset-graph-mismatch failure.
- *
- * On failure the caller should `caches.delete()` the precache + `unregister()`.
  */
 export async function runUpdateSmokeTest(
   registration: ServiceWorkerRegistration

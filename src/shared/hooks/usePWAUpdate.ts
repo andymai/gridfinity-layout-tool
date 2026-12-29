@@ -40,6 +40,11 @@ import { useLatestRef } from './useLatestRef';
  */
 let smokeInProgress = false;
 
+function currentController(): ServiceWorker | null {
+  const swContainer = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+  return swContainer?.controller ?? null;
+}
+
 async function clearPrecaches(): Promise<void> {
   try {
     const keys = await caches.keys();
@@ -291,6 +296,14 @@ function waitForAutoApply(signal: AbortSignal): Promise<AutoApplyTrigger> {
   });
 }
 
+async function waitForPause(signal: AbortSignal, applyNow: () => void): Promise<boolean> {
+  const wentIdle = await waitForSafeReload(SILENT_WINDOW_MS, signal);
+  if (signal.aborted) return false;
+  if (wentIdle) return true;
+  usePWAUpdateStore.getState().announceUpdate(applyNow);
+  return (await waitForAutoApply(signal)) !== 'aborted';
+}
+
 /**
  * Gather current UI state for preservation across PWA reload.
  * Returns state suitable for saveEphemeralState().
@@ -415,6 +428,7 @@ function restoreEphemeralState(): boolean {
  * click-to-update toast backed by a long-idle / tab-hidden safety net. It never
  * force-reloads while the user is mid-task. When the page already runs the version
  * of the waiting worker, that worker starts at once, with no toast and no reload.
+ * The same waits apply when another tab applied the update.
  */
 export function usePWAUpdate(): void {
   const t = useTranslation();
@@ -423,6 +437,7 @@ export function usePWAUpdate(): void {
   const addToast = useToastStore((state) => state.addToast);
   const hasTriggeredReload = useRef(false);
   const reloadedForRef = useRef<ServiceWorker | null | undefined>(undefined);
+  const takeoverRef = useRef<AbortController | null>(null);
   const intervalRef = useRef<number | undefined>(undefined);
   const lastCheckRef = useRef<number>(0);
   const registrationRef = useRef<ServiceWorkerRegistration | undefined>(undefined);
@@ -470,19 +485,43 @@ export function usePWAUpdate(): void {
   // Two signals can ask for the reload into one release. The person can decline that
   // reload in the browser's question, so a later release must be able to ask again.
   const reloadOnce = useCallback(() => {
-    const swContainer = navigator.serviceWorker as ServiceWorkerContainer | undefined;
-    const worker = swContainer?.controller ?? null;
+    const worker = currentController();
     if (reloadedForRef.current === worker) return;
     reloadedForRef.current = worker;
     void saveEditsOrAsk().then(() => window.location.reload());
   }, []);
+
+  const reloadAtPause = useCallback(() => {
+    if (takeoverRef.current || reloadedForRef.current === currentController()) return;
+    const abortController = new AbortController();
+    takeoverRef.current = abortController;
+    const { signal } = abortController;
+    const reloadNow = (): void => {
+      if (signal.aborted || reloadedForRef.current === currentController()) return;
+      saveEphemeralState(gatherEphemeralState());
+      addToast(tRef.current('toast.updating'), 'info', UPDATE_TOAST_MS);
+      reloadOnce();
+    };
+    void waitForPause(signal, () => reloadPastPreview(tRef.current, reloadNow)).then((isPause) => {
+      takeoverRef.current = null;
+      if (isPause) reloadNow();
+    });
+  }, [addToast, reloadOnce, tRef]);
+
+  useEffect(
+    () => () => {
+      abandon(takeoverRef.current);
+      usePWAUpdateStore.getState().clearUpdate();
+    },
+    []
+  );
 
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW({
     immediate: !skipRegistration,
-    onNeedReload: reloadOnce,
+    onNeedReload: reloadAtPause,
     // Read here, because another tab can apply the update before the effect below runs.
     onNeedRefresh() {
       foundWorkerRef.current = registrationRef.current?.waiting ?? foundWorkerRef.current;
@@ -687,7 +726,7 @@ export function usePWAUpdate(): void {
 
         if (signal.aborted) return;
 
-        if (!result.ok) {
+        if (!result.ok && result.reason !== 'no_waiting_worker') {
           captureSmokeEvent('pwa_smoke_failed', {
             reason: result.reason,
             from_version: __APP_VERSION__,
@@ -718,41 +757,24 @@ export function usePWAUpdate(): void {
           return;
         }
 
-        captureSmokeEvent('pwa_smoke_passed', {
-          from_version: __APP_VERSION__,
-          to_version: result.version,
-          duration_ms: result.durationMs,
-          retries: result.retries,
-        });
+        if (result.ok) {
+          captureSmokeEvent('pwa_smoke_passed', {
+            from_version: __APP_VERSION__,
+            to_version: result.version,
+            duration_ms: result.durationMs,
+            retries: result.retries,
+          });
+        }
       }
 
       // Re-check abort: getSmokeGateFlag can take up to 2s, plenty of time
       // for the component to unmount.
       if (signal.aborted) return;
 
-      // Phase 1 — apply silently if the user goes idle within the short window.
-      const wentIdle = await waitForSafeReload(SILENT_WINDOW_MS, signal);
-      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- signal can flip between awaits
-      if (signal.aborted) return;
-      if (wentIdle) {
-        performReload();
-        return;
-      }
-
-      // Phase 2, still active: mark the update pending in the sidebar and keep
-      // the safety net running. The sidebar is the right shape for this: the
-      // state lasts until the user acts, which a toast cannot represent without
-      // sitting on screen indefinitely. The net still applies the update on long
-      // idle or when the tab is backgrounded.
-      usePWAUpdateStore
-        .getState()
-        .announceUpdate(() => reloadPastPreview(tRef.current, () => performReload(true)));
-
-      // waitForAutoApply resolves 'aborted' on unmount; performReload also
-      // guards on signal.aborted, so no second check is needed here.
-      const trigger = await waitForAutoApply(signal);
-      if (trigger === 'aborted') return;
-      performReload();
+      const isPause = await waitForPause(signal, () =>
+        reloadPastPreview(tRef.current, () => performReload(true))
+      );
+      if (isPause) performReload();
     };
 
     void gatedUpdate();

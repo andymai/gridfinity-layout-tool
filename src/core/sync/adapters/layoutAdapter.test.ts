@@ -530,6 +530,18 @@ describe('layoutAdapter.subscribe', () => {
     unsubscribe();
   });
 
+  it('gives a delete a time after an edit that is ahead of the clock', () => {
+    const ahead = Date.now() + 3_600_000;
+    setLibrary([entry('lay-1', ahead)]);
+    const events: AdapterChange[] = [];
+    const unsubscribe = layoutAdapter.subscribe((c) => events.push(c));
+
+    setLibrary([]);
+
+    expect(events).toEqual([{ kind: 'delete', id: 'lay-1', modifiedAt: ahead + 1 }]);
+    unsubscribe();
+  });
+
   it('does not emit when modifiedAt is unchanged (no-op store updates)', () => {
     const events: AdapterChange[] = [];
     const unsubscribe = layoutAdapter.subscribe((c) => events.push(c));

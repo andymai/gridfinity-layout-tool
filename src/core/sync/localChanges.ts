@@ -12,6 +12,7 @@ export const queueEntry = ({ kind, change }: LocalChange): EnqueueInput => ({
   id: change.id,
   modifiedAt: change.modifiedAt,
   op: change.kind,
+  ...(change.isOfOtherTab && { isOfOtherTab: true }),
 });
 
 /** The saves of a session that the outbox could not store, one for each item. */
