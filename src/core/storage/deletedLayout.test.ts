@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CONSTRAINTS, createDefaultLayout } from '@/core/constants';
 import type { LayoutLibrary } from '@/core/types';
+import { stampAfter } from '@/shared/utils/editStamp';
 import { expectErr, expectOk } from '@/test/testUtils';
 import { clearAllData, deleteLayout, deleteSnapshot } from './backends/indexedDB';
 import { deleteLayoutToRestore, restoreLayout } from './deletedLayout';
@@ -38,7 +39,7 @@ async function deleted() {
   const gone = expectOk(await deleteLayoutToRestore(id, before, () => true));
   if (gone === null) throw new Error('kept');
   expect(await loadSnapshots(id)).toEqual([]);
-  return { id, garage, ...gone, serverStamp: Date.now() + 60_000 };
+  return { id, garage, ...gone, deletedAt: stampAfter(gone.copy.entry.modifiedAt) };
 }
 
 describe('restoreLayout', () => {
@@ -46,13 +47,13 @@ describe('restoreLayout', () => {
     await clearAllData();
   });
 
-  it('brings back the layout, its place in the library and its history, newer than a delete that the server stamps a minute later', async () => {
-    const { id, copy, library, serverStamp } = await deleted();
+  it('brings back the layout, its place in the library and its history, newer than its delete', async () => {
+    const { id, copy, library, deletedAt } = await deleted();
     expect(await loadLayoutAsync(id)).toBeNull();
     const back = expectOk(await restoreLayout(copy, library));
     const entry = back.entries.find((one) => one.id === id);
     expect(entry).toMatchObject({ name: 'Garage', createdAt: copy.entry.createdAt });
-    expect(entry?.modifiedAt).toBeGreaterThan(serverStamp);
+    expect(entry?.modifiedAt).toBeGreaterThan(deletedAt);
     expect(back.activeLayoutId).toBe(library.activeLayoutId);
     expect((await loadLayoutAsync(id))?.name).toBe('Garage');
     expect((await loadLibraryAsync())?.entries.map((one) => one.id)).toContain(id);
@@ -89,10 +90,16 @@ describe('restoreLayout', () => {
     const ahead = Date.now() + 3_600_000;
     const fast = { ...copy, entry: { ...copy.entry, modifiedAt: ahead } };
     const back = expectOk(await restoreLayout(fast, library));
-    // The server stamps a delete 1 ms after the copy that it deletes.
     expect(back.entries.find(({ id }) => id === copy.entry.id)?.modifiedAt).toBeGreaterThan(
       ahead + 1
     );
+  });
+
+  it('stamps past the delete when the clock went back since', async () => {
+    const { id, copy, library } = await deleted();
+    const deletedAt = Date.now() + 10_000;
+    const back = expectOk(await restoreLayout(copy, library, deletedAt));
+    expect(back.entries.find((one) => one.id === id)?.modifiedAt).toBe(deletedAt + 1);
   });
 
   it('keeps the work of another tab that put the layout back, while this tab does not list it', async () => {

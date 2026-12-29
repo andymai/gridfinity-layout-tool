@@ -175,9 +175,10 @@ async function deleteLayout(
   if (isErr(deleted)) return deleted;
   const { copy } = deleted.value;
   if (copy === null) return ok(null);
+  const deletedAt = Date.now();
   return ok(() =>
     writeLibrary(async (library) => {
-      const back = await restoreLayout(copy, library);
+      const back = await restoreLayout(copy, library, deletedAt);
       return isErr(back) ? back : ok({ library: back.value });
     })
   );
