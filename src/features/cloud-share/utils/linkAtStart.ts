@@ -28,3 +28,13 @@ function readLink(): LinkAtStart {
 export function linkAtStart(): LinkAtStart {
   return (link ??= readLink());
 }
+
+const closedShares = new Set<string>();
+
+export function closeShare(shareId: string): void {
+  closedShares.add(shareId);
+}
+
+export function isShareClosed(shareId: string): boolean {
+  return closedShares.has(shareId);
+}

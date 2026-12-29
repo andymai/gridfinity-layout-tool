@@ -26,7 +26,7 @@ import { namesLeftOut, sayDesignsLeftOut } from '@/shared/utils/designsLeftOut';
 import { mayLeavePreview, previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
 import { setLayoutURL } from '@/shared/utils/url';
 import { isOwnedShare } from '@/features/cloud-share/utils';
-import { linkAtStart } from '@/features/cloud-share/utils/linkAtStart';
+import { isShareClosed, linkAtStart } from '@/features/cloud-share/utils/linkAtStart';
 
 const {
   shareResult: initialShareResult,
@@ -41,7 +41,10 @@ let hasAnsweredCloudShare = false;
 function dropLinkFromURL(): void {
   clearSharedLayoutFromURL();
   // The person can be on another page now, and its address stays.
-  if (window.location.pathname !== '/') return;
+  if (window.location.pathname === '/') nameOwnLayoutInURL();
+}
+
+function nameOwnLayoutInURL(): void {
   const id = useLayoutStore.getState().activeLayoutId;
   const own = id === null ? undefined : useLibraryStore.getState().getEntry(id);
   if (own) setLayoutURL(own.id, own.name);
@@ -303,6 +306,11 @@ export function SharedLayoutImporter() {
     }
 
     if (hasAnsweredCloudShare && getCloudShareIdFromURL() !== initialCloudShareId) {
+      return;
+    }
+
+    if (isShareClosed(initialCloudShareId)) {
+      nameOwnLayoutInURL();
       return;
     }
 
