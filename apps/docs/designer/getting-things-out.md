@@ -96,8 +96,10 @@ A recess on the inside of the tab gives your finger a grip. More controls shape 
 - <Ui k="binDesigner.pullTab.backRecess" /> adds the same grip on the outside of the wall.
 
 ::: warning
-Keep every wall of the bin plain. Wall cutouts, handles, a wall pattern, wall text or label slots on any wall block the pull tab, even on a wall with no tab.
+Keep every wall of the bin plain. Wall cutouts, handles, a wall pattern or label slots on any wall block the pull tab, even on a wall with no tab.
 :::
+
+Wall text and a pull tab work together, also on the same wall. A high recess can reach down to the text. If it's on the same side of the wall as the text, or the text is cut through the wall, a note under the text box names the wall. Lower <Ui k="binDesigner.pullTab.recessHeight" /> or move the text. A deep recess on the other side can make engraved text shallower.
 
 A pull tab also needs a rectangular, hollow bin with walls, no lid and no overhang. On a small bin, tabs on opposite walls can close the inside. If that happens, pick fewer walls or a thinner tab.
 
@@ -140,7 +142,7 @@ With removable dividers, the fillet stops before the divider nearest to a wall. 
 
 Read the note under the switch. It names what blocks the tab. Turn that feature off, then turn on the tab.
 
-A pull tab needs plain walls. Wall cutouts, handles, a wall pattern, wall text or label slots anywhere on the bin block it, even on a wall with no tab. The bin must also be rectangular and hollow, with no lid and no overhang.
+A pull tab needs plain walls. Wall cutouts, handles, a wall pattern or label slots anywhere on the bin block it, even on a wall with no tab. The bin must also be rectangular and hollow, with no lid and no overhang.
 
 ## Next steps
 
