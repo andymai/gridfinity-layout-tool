@@ -9,6 +9,7 @@ import type {
   CutoutTarget,
   PathPoint,
 } from '@/features/bin-designer/types';
+import { startScan, startToolSet } from '@/features/bin-designer/utils/startScan';
 import type * as PostHogModule from '@/shared/analytics/posthog';
 import { resetAllStores } from '@/test/testUtils';
 import type { CutoutCanvas3DProps } from '../panel/CutoutsSection/renderer';
@@ -200,6 +201,61 @@ describe('CutoutWorkspace', () => {
 
       expect(await screen.findByText("Your browser couldn't load 3D rendering")).toBeVisible();
       expect(screen.queryByText('Drag to draw a cutout shape')).toBeNull();
+    });
+  });
+
+  describe('opened on a divided bin by the scan link or Add a tool set', () => {
+    beforeEach(() => store().setCompartmentGrid(3, 2));
+
+    const openings: ReadonlyArray<readonly [string, () => void]> = [
+      ['scan', () => startScan('interior_link')],
+      ['tool set', startToolSet],
+    ];
+
+    it.each(openings)('gives the bin back when the %s window is cancelled', (_name, open) => {
+      const { params, history } = store();
+      open();
+      render(<CutoutWorkspace />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      expect(store().params).toEqual(params);
+      expect(undoSteps()).toBe(history.past.length);
+      expect(store().ui.cutoutEditorOpen).toBe(false);
+      expect(store().ui.scanDialogSource).toBeNull();
+      expect(store().ui.toolSetDialog).toBeNull();
+    });
+
+    it('keeps a tool set that was added', () => {
+      startToolSet();
+      render(<CutoutWorkspace />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add set' }));
+
+      expect(store().ui.toolSetDialog).toBeNull();
+      expect(store().ui.cutoutEditorOpen).toBe(true);
+      expect(store().params.style).toBe('solid');
+      expect(cutouts().length).toBeGreaterThan(0);
+    });
+
+    it('keeps a tool that was scanned', async () => {
+      startScan('interior_link');
+      render(<CutoutWorkspace />);
+      const input = document.querySelector('input[type="file"][accept*="svg"]');
+      if (!input) throw new Error('the scan window has no upload');
+      const svg =
+        '<svg viewBox="0 0 30 20" data-scan-units="mm"><path d="M 0 0 L 30 0 L 30 20 L 0 20 Z"/></svg>';
+      fireEvent.change(input, {
+        target: { files: [new File([svg], 'scan.svg', { type: 'image/svg+xml' })] },
+      });
+      fireEvent.click(await screen.findByRole('button', { name: 'Add to bin' }));
+
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Done' }));
+
+      expect(store().ui.scanDialogSource).toBeNull();
+      expect(store().ui.cutoutEditorOpen).toBe(true);
+      expect(store().params.style).toBe('solid');
+      expect(cutouts()).toHaveLength(1);
     });
   });
 

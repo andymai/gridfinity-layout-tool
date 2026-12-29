@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useScanLaunchStore } from '@/core/store/scanLaunch';
+import { returnInterior } from '@/features/bin-designer/utils/startScan';
 import { SCAN_LAUNCH_STALE_MS, useScanLaunchBridge } from './useScanLaunchBridge';
 
 const gate = vi.hoisted(() => ({ saved: true }));
@@ -80,6 +81,20 @@ describe('useScanLaunchBridge', () => {
     expect(s.ui.scanDialogSource).toBe('whats_new');
     expect(s.ui.growBinForScan).toBe(true);
     expect(s.params.style).toBe('solid');
+
+    act(returnInterior);
+    expect(useDesignerStore.getState().params).toBe(s.params);
+  });
+
+  it('gives the open bin back when its scan closes without a tool', () => {
+    openDesign('open');
+    renderHook(() => useScanLaunchBridge());
+    const { params } = useDesignerStore.getState();
+    act(() => useScanLaunchStore.getState().requestScan('palette', false));
+
+    act(returnInterior);
+
+    expect(useDesignerStore.getState().params).toEqual(params);
   });
 
   it('keeps the open bin when its saves fail', async () => {
