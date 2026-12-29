@@ -8,6 +8,7 @@ import { resetServedKinds } from './servedKinds';
  */
 export const pullState: {
   lastIndexUpdatedAt: number;
+  listIdOfLastPull: string | undefined;
   inFlight: Promise<PullResult> | null;
   // Bumped by `resetPullState`. `run()` captures the value at call time;
   // if it changes before the run finishes, the run abandons its writes.
@@ -40,6 +41,7 @@ export const pullState: {
   onCounted: (() => void) | null;
 } = {
   lastIndexUpdatedAt: 0,
+  listIdOfLastPull: undefined,
   inFlight: null,
   generation: 0,
   writing: Promise.resolve(),
@@ -59,6 +61,7 @@ export const pullState: {
 // can't re-install stale state.
 export function resetPullState(): void {
   pullState.lastIndexUpdatedAt = 0;
+  pullState.listIdOfLastPull = undefined;
   pullState.inFlight = null;
   pullState.generation++;
   pullState.unqueued.clear();
