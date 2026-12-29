@@ -60,6 +60,9 @@ import {
 } from './bridgeTypes';
 import type { MeshImportRotation } from '@/shared/generation/meshAsset';
 import { isUnsupportedWasmError } from '@/shared/generation/wasmLoadError';
+import { WorkerScriptError, WorkerStartError } from '@/shared/generation/workerStartError';
+import type { InitStep, ScriptAnswer } from '@/shared/generation/workerStartError';
+import { reloadWorkerScript } from '@/features/generation/bridge/workerScript';
 import { extractThreadingInfo } from './bridgeHelpers';
 import { GenerationResultCache } from './resultCache';
 import { installMessageHandler } from './bridgeMessageHandler';
@@ -108,6 +111,11 @@ export type {
 export { ExportTimeoutError } from './bridgeTypes';
 
 const INIT_TIMEOUT_MS = 60_000;
+
+function engineFileIsSuspect(error: unknown): boolean {
+  if (!(error instanceof WorkerStartError)) return false;
+  return error.lastStep === 'download' || error.lastStep === 'compile';
+}
 
 export class GenerationBridge {
   readonly kernel: KernelName;
@@ -200,7 +208,7 @@ export class GenerationBridge {
 
     const start = ++this.startCount;
     this.initPromise = this.tryInit()
-      .catch((firstError: unknown) => {
+      .catch(async (firstError: unknown) => {
         if (this.destroyed || this.startCount !== start) throw firstError;
         this.worker?.terminate();
         this.worker = null;
@@ -209,13 +217,20 @@ export class GenerationBridge {
         // retry identically, for a second multi-megabyte download.
         if (isUnsupportedWasmError(firstError)) throw firstError;
 
-        return this.tryInit().catch((retryError: unknown) => {
+        const script =
+          firstError instanceof WorkerScriptError ? await this.reloadScript() : undefined;
+
+        return this.tryInit(engineFileIsSuspect(firstError)).catch((retryError: unknown) => {
           // Joined with the first error, it can read as one that a new start fixes.
           if (isUnsupportedWasmError(retryError)) throw retryError;
           const message = retryError instanceof Error ? retryError.message : String(retryError);
           const firstMessage =
             firstError instanceof Error ? firstError.message : String(firstError);
-          throw new Error(`${message} (first attempt: ${firstMessage})`);
+          throw new WorkerStartError(
+            `${message} (first attempt: ${firstMessage})`,
+            retryError instanceof WorkerStartError ? retryError.lastStep : 'none',
+            script
+          );
         });
       })
       .catch((error: unknown) => {
@@ -232,9 +247,20 @@ export class GenerationBridge {
     return this.initPromise;
   }
 
+  private reloadScript(): Promise<ScriptAnswer> {
+    return new Promise((resolve, reject) => {
+      this.abortInit = reject;
+      void reloadWorkerScript().then((answer) => {
+        if (this.abortInit === reject) this.abortInit = null;
+        resolve(answer);
+      });
+    });
+  }
+
   /** Single init attempt: create worker, send INIT, wait for INIT_READY. */
-  private tryInit(): Promise<void> {
+  private tryInit(reloadEngine = false): Promise<void> {
     return new Promise<void>((resolve, reject) => {
+      let lastStep: InitStep | 'none' = 'none';
       let timer: ReturnType<typeof setTimeout> | null = null;
       let worker: Worker | null = null;
 
@@ -265,7 +291,12 @@ export class GenerationBridge {
           (e.filename ? `loading ${e.filename}${e.lineno ? `:${e.lineno}` : ''}` : '') ||
           'script failed to load (possible network error, CSP restriction, or unsupported browser)';
         teardown();
-        reject(new Error(`Worker failed to initialize: ${detail}`));
+        const message = `Worker failed to initialize: ${detail}`;
+        reject(
+          lastStep === 'none'
+            ? new WorkerScriptError(message)
+            : new WorkerStartError(message, lastStep)
+        );
       };
 
       const armTimeout = (): void => {
@@ -273,10 +304,11 @@ export class GenerationBridge {
         timer = setTimeout(() => {
           teardown();
           reject(
-            new Error(
+            new WorkerStartError(
               `Worker failed to initialize: kernel '${this.kernel}' did not report ready within ${
                 INIT_TIMEOUT_MS / 1000
-              }s`
+              }s`,
+              lastStep
             )
           );
         }, INIT_TIMEOUT_MS);
@@ -285,7 +317,10 @@ export class GenerationBridge {
       const onInitMessage = (event: MessageEvent<WorkerResponse>): void => {
         turn.end();
         if (event.data.type === 'INIT_PROGRESS') {
-          if (timer !== null) armTimeout();
+          const { step } = event.data;
+          const extendsWait = step === 'loaded' || step === lastStep;
+          lastStep = step;
+          if (timer !== null && extendsWait) armTimeout();
         } else if (event.data.type === 'INIT_READY') {
           teardown();
           this.threadingInfo = extractThreadingInfo(event.data);
@@ -298,7 +333,7 @@ export class GenerationBridge {
             return;
           }
           teardown();
-          reject(new Error(event.data.error));
+          reject(new WorkerStartError(event.data.error, lastStep));
         } else if (event.data.type === 'WARM_DONE') {
           // A warm that waits for its fonts gives up when another request comes.
           if (event.data.requestId === this.warmRequestId) this.warmRequestId = null;
@@ -323,7 +358,11 @@ export class GenerationBridge {
           worker.addEventListener('message', onInitMessage);
           worker.addEventListener('error', onInitError);
 
-          this.postMessage({ type: 'INIT', kernel: this.kernel });
+          this.postMessage({
+            type: 'INIT',
+            kernel: this.kernel,
+            ...(reloadEngine && { reloadEngine }),
+          });
         } catch (e) {
           teardown();
           reject(e instanceof Error ? e : new Error(String(e)));

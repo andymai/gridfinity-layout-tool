@@ -88,6 +88,7 @@ export interface ImportMeshPayload {
 export interface InitMessage {
   readonly type: 'INIT';
   readonly kernel?: KernelName;
+  readonly reloadEngine?: boolean;
 }
 
 export interface GenerateMessage {

@@ -9,6 +9,7 @@ vi.mock('@/shared/generation/bridge', () => ({ getActiveKernel: () => 'occt-wasm
 vi.mock('@/shared/pwa/staleRecovery', () => ({ recoverStaleBundle }));
 
 import { captureWasmLoadFailure, handleWasmLoadFailure } from './captureWasmLoadFailure';
+import { WorkerStartError } from '@/shared/generation/workerStartError';
 
 describe('captureWasmLoadFailure', () => {
   beforeEach(() => {
@@ -58,6 +59,36 @@ describe('captureWasmLoadFailure', () => {
       stale_asset: false,
       unsupported_browser: true,
       $exception_fingerprint: 'wasm-unsupported-browser',
+    });
+  });
+
+  it('sends the last step of the worker, and the answer for a script that did not load', () => {
+    const stopped = new WorkerStartError('did not report ready within 60s', 'compile');
+    captureWasmLoadFailure(stopped, 'bin_designer_preview');
+    expect(captureException).toHaveBeenLastCalledWith(stopped, {
+      surface: 'bin_designer_preview',
+      kernel: 'occt-wasm',
+      stale_asset: false,
+      unsupported_browser: false,
+      last_step: 'compile',
+    });
+
+    const refused = new WorkerStartError('script failed to load', 'none', {
+      status: 403,
+      server: 'Vercel',
+      mitigated: 'challenge',
+    });
+    captureWasmLoadFailure(refused, 'bin_designer_preview');
+    expect(captureException).toHaveBeenLastCalledWith(refused, {
+      surface: 'bin_designer_preview',
+      kernel: 'occt-wasm',
+      stale_asset: true,
+      unsupported_browser: false,
+      last_step: 'none',
+      script_status: 403,
+      script_server: 'Vercel',
+      script_mitigated: 'challenge',
+      $exception_fingerprint: 'wasm-load-stale-asset',
     });
   });
 

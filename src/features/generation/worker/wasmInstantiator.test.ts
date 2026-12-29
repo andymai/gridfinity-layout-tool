@@ -268,6 +268,38 @@ describe('wasmInstantiator', () => {
 
       await expect(loadOcctWasm()).rejects.toThrow(/fetch failed: 404/i);
     });
+
+    it('asks for the engine file past the browser cache when told to', async () => {
+      const { loadOcctWasm } = await import('@/features/generation/worker/wasmInstantiator');
+
+      await loadOcctWasm(undefined, { reload: true });
+
+      expect(fetch).toHaveBeenCalledWith('/mocked/occt-wasm.wasm', { cache: 'reload' });
+    });
+
+    it('reports each step before the work of that step starts', async () => {
+      const events: string[] = [];
+      vi.mocked(fetch).mockImplementation(async (url) => {
+        events.push(url === '/mocked/occt-wasm.wasm' ? 'fetch engine' : 'fetch font');
+        return wasmResponse();
+      });
+      mockOcctInit.mockImplementationOnce(async () => {
+        events.push('init');
+        return { getRawModule: mockGetRawModule, getRawKernel: mockGetRawKernel };
+      });
+      const { loadOcctWasm } = await import('@/features/generation/worker/wasmInstantiator');
+
+      await loadOcctWasm(undefined, { onStep: (step) => events.push(step) });
+
+      expect(events.filter((event, i) => event !== events[i - 1])).toEqual([
+        'download',
+        'fetch engine',
+        'compile',
+        'init',
+        'fonts',
+        'fetch font',
+      ]);
+    });
   });
 
   describe('setLateFontHandler', () => {

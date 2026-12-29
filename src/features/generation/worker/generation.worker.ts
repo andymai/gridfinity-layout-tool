@@ -18,6 +18,7 @@ import './symbolDisposePolyfill';
 import type { WorkerMessage } from '../bridge/types';
 import type { KernelName } from '../bridge/types';
 import { mapBinParams } from '../bridge/binParamsMessages';
+import type { InitStep } from '@/shared/generation/workerStartError';
 import { withSyncedWallDraft } from '@/shared/utils/wallDraft';
 import type { WasmLoadResult } from './wasmInstantiator';
 import { loadBrepkit, loadManifold, loadOcctWasm, setLateFontHandler } from './wasmInstantiator';
@@ -63,7 +64,8 @@ import { handleImportMesh } from './handlers/importMeshHandler';
 import { beginMeshRequest, dropMeshFile, receiveMeshFile } from './meshFiles';
 
 /** Initialize the geometry kernel selected by the INIT message. */
-async function initKernel(kernel: KernelName = 'occt-wasm'): Promise<void> {
+async function initKernel(kernel: KernelName = 'occt-wasm', reloadEngine = false): Promise<void> {
+  const reportStep = (step: InitStep): void => respond({ type: 'INIT_PROGRESS', step });
   // A shape built without its font lacks the text, and no cache key says so.
   setLateFontHandler(clearAllCaches);
   let result: WasmLoadResult;
@@ -75,7 +77,10 @@ async function initKernel(kernel: KernelName = 'occt-wasm'): Promise<void> {
       result = await loadManifold();
       break;
     case 'occt-wasm':
-      result = await loadOcctWasm(() => respond({ type: 'INIT_PROGRESS' }));
+      result = await loadOcctWasm(() => reportStep('download'), {
+        onStep: reportStep,
+        reload: reloadEngine,
+      });
       break;
   }
   setKernelInitialized(kernel, result.isThreaded, result.hardwareConcurrency);
@@ -100,9 +105,9 @@ self.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
     switch (message.type) {
       case 'INIT':
         // The next worker waits until this one has loaded (`workerTurn`).
-        respond({ type: 'INIT_PROGRESS' });
+        respond({ type: 'INIT_PROGRESS', step: 'loaded' });
         try {
-          await initKernel(message.kernel);
+          await initKernel(message.kernel, message.reloadEngine);
           const info = getKernelInfo();
           respond({
             type: 'INIT_READY',

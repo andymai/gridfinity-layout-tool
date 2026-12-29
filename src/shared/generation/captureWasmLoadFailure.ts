@@ -13,8 +13,22 @@ import { captureException } from '@/shared/analytics/posthog';
 import { getActiveKernel } from '@/shared/generation/bridge';
 import { recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 import { isStaleAssetError, isUnsupportedWasmError } from './wasmLoadError';
+import { WorkerStartError } from '@/shared/generation/workerStartError';
 
 type WasmLoadSurface = 'bin_designer_preview' | 'baseplate_preview';
+
+function startFailureProperties(error: unknown): Record<string, string | number | null> {
+  if (!(error instanceof WorkerStartError)) return {};
+  const { lastStep, script } = error;
+  return {
+    last_step: lastStep,
+    ...(script && {
+      script_status: script.status,
+      script_server: script.server,
+      script_mitigated: script.mitigated,
+    }),
+  };
+}
 
 export function captureWasmLoadFailure(error: unknown, surface: WasmLoadSurface): void {
   const staleAsset = isStaleAssetError(error);
@@ -26,6 +40,7 @@ export function captureWasmLoadFailure(error: unknown, surface: WasmLoadSurface)
     kernel: getActiveKernel(),
     stale_asset: staleAsset,
     unsupported_browser: unsupportedBrowser,
+    ...startFailureProperties(error),
     // Stale-bundle failures self-heal (see handleWasmLoadFailure) and recur on
     // every deploy. Pin the whole self-healing class to one stable fingerprint
     // so a per-deploy hashed asset name — in the message or a stack frame — can't
