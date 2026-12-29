@@ -275,7 +275,9 @@ Look in the stash below the grid, and drag the copy to an open spot. A copy need
 
 Read the message that shows. If it says <Ui k="toast.binSizeLocked" />, click <Ui k="inspector.unlockSize" /> in the inspector, and press <kbd>R</kbd> again.
 
-If the message says that the bin can't rotate, the turned bin has no room. It doesn't fit where it stands, or anywhere within 3 cells of it. Drag the bin to an open area first, then turn it.
+If it says that the bin has a side over 50 units, make the bin smaller first.
+
+If the message gives another reason why the bin can't rotate, the turned bin has no room. It doesn't fit where it stands, or anywhere within 3 cells of it. Drag the bin to an open area first, then turn it.
 
 ### Expand to fit leaves the gaps
 

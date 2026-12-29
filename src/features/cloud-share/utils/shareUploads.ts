@@ -6,15 +6,17 @@
  * never lands after a newer one from this tab.
  */
 
-import { isOk, isRetryable, type ErrorCode, type Result } from '@/core/result';
+import { isOk, isRetryable, type ApiError, type Result, type StorageError } from '@/core/result';
 
 /** The link's answer to a save that it took. */
 export interface SavedUpload {
   readonly lastUpdatedAt?: string;
 }
 
+export type UploadError = ApiError | StorageError;
+
 /** The save that the link took, or the error that it gave instead. */
-export type UploadAnswer = Result<SavedUpload, { readonly code: ErrorCode }>;
+export type UploadAnswer = Result<SavedUpload, UploadError>;
 
 export interface ShareUpload {
   /** The layout that the upload saves. Equal keys save equal layouts. */
@@ -22,6 +24,9 @@ export interface ShareUpload {
   readonly send: () => Promise<UploadAnswer>;
   /** Records a save of this layout, whichever request sent it. */
   readonly record: (saved: SavedUpload) => void;
+  readonly content: () => string;
+  readonly refusalStands: () => boolean;
+  readonly refused: (error: UploadError) => void;
   /**
    * False once a newer layout replaces this one, by any path (a local edit, a
    * remote one, the owner leaving the room). A retry sends only a current layout.
@@ -44,6 +49,7 @@ const queues = new Map<string, ShareQueue>();
 const retries = new Map<string, ReturnType<typeof setTimeout>>();
 /** Moves on with each request, so a retry that awaits `current()` can see it lost. */
 const epochs = new Map<string, number>();
+const toldRefusals = new Map<string, string>();
 
 function supersedeRetry(shareId: string): void {
   const timer = retries.get(shareId);
@@ -68,6 +74,14 @@ function scheduleRetry(shareId: string, upload: ShareUpload, attempt: number): v
   );
 }
 
+function tellRefusal(shareId: string, upload: ShareUpload, error: UploadError): void {
+  if (!upload.refusalStands()) return;
+  const content = upload.content();
+  if (toldRefusals.get(shareId) === content) return;
+  toldRefusals.set(shareId, content);
+  upload.refused(error);
+}
+
 function start(shareId: string, upload: ShareUpload, attempt = 0): void {
   supersedeRetry(shareId);
   const queue: ShareQueue = { waiting: null };
@@ -79,7 +93,10 @@ function start(shareId: string, upload: ShareUpload, attempt = 0): void {
       if (queues.get(shareId) !== queue) return;
       queues.delete(shareId);
       const saved = answer && isOk(answer) ? answer.value : null;
-      if (saved) upload.record(saved);
+      if (saved) {
+        toldRefusals.delete(shareId);
+        upload.record(saved);
+      }
       const next = queue.waiting;
       if (next) {
         // The request that sent this layout can be gone (a room that the
@@ -88,14 +105,9 @@ function start(shareId: string, upload: ShareUpload, attempt = 0): void {
         else start(shareId, next);
         return;
       }
-      if (
-        answer &&
-        !answer.ok &&
-        isRetryable(answer.error.code) &&
-        attempt < UPLOAD_RETRY_DELAYS_MS.length
-      ) {
-        scheduleRetry(shareId, upload, attempt);
-      }
+      if (!answer || isOk(answer)) return;
+      if (!isRetryable(answer.error.code)) tellRefusal(shareId, upload, answer.error);
+      else if (attempt < UPLOAD_RETRY_DELAYS_MS.length) scheduleRetry(shareId, upload, attempt);
     });
 }
 
@@ -113,6 +125,7 @@ export function queueShareUpload(shareId: string, upload: ShareUpload): void {
  */
 export function keepShareLayout(shareId: string, upload: ShareUpload): void {
   supersedeRetry(shareId);
+  toldRefusals.delete(shareId);
   const queue = queues.get(shareId);
   if (queue) queue.waiting = upload;
 }
@@ -129,4 +142,5 @@ export function __resetShareUploadsForTests(): void {
   for (const timer of retries.values()) clearTimeout(timer);
   retries.clear();
   epochs.clear();
+  toldRefusals.clear();
 }

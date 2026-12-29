@@ -13,8 +13,11 @@ import * as storage from '@/core/storage';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import type { Bin, DesignId } from '@/core/types';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { saveDefaultParams } from '@/features/bin-designer/storage/defaultParamsStorage';
 import { closeDesignerDb } from '@/features/bin-designer/storage/designerDb';
 import * as designerStorage from '@/features/bin-designer/storage/DesignerStorage';
+import { DEFAULT_TRAY_BOTTOM } from '@/features/bin-designer/types/base';
 import { loadRegistry } from '@/features/bin-designer';
 import type { SavedDesign } from '@/features/bin-designer';
 import { marginWants } from '@/features/design-linking/domain/marginWants';
@@ -248,6 +251,45 @@ describe('createBinDesigns', () => {
     expect(linkOf('tall')).toBeDefined();
     expect([linkOf('a'), linkOf('wide')]).toEqual([undefined, undefined]);
     expect(expectOk(await list()).map(({ id }) => id)).toContain(wide);
+  });
+
+  describe('with default settings that have an incomplete part', () => {
+    beforeEach(() => {
+      const { retentionMagnet } = DEFAULT_TRAY_BOTTOM;
+      const trayBottom = { extraHeightMm: 2, retentionMagnet } as never;
+      const base = { ...DEFAULT_BIN_PARAMS.base, trayBottom };
+      expectOk(saveDefaultParams({ ...DEFAULT_BIN_PARAMS, base }));
+    });
+
+    it('links the bins, and takes the same designs again after an Undo', async () => {
+      const ids = ['a', 'b', 'wide', 'edge'];
+      open([
+        bin('a', 1),
+        bin('b', 2),
+        bin('wide', 3, { width: gridUnits(2) }),
+        bin('edge', 0, { extendToMargin: true }),
+      ]);
+      registerLinkedSlantResolver(() => ({ width: 1, depth: 1, height: 3 }));
+      expect(await run()).toEqual({ kind: 'linked', designs: 3, bins: 4, left: 0 });
+      const links = ids.map(linkOf);
+      const linked = wants();
+      useHistoryStore.getState().undo();
+      expect(await run()).toEqual({ kind: 'linked', designs: 3, bins: 4, left: 0 });
+      expect(ids.map(linkOf)).toEqual(links);
+
+      useHistoryStore.getState().undo();
+      await followMargin(linked, wants(), HERE, nameEdge);
+      expect(await run()).toEqual({ kind: 'linked', designs: 3, bins: 4, left: 0 });
+      expect(ids.map(linkOf)).toEqual(links);
+      expect(await saved()).toHaveLength(3);
+    });
+
+    it('keeps no design that no bin took', async () => {
+      open([bin('a', 1)]);
+      duringSave(() => update('a', { height: heightUnits(6) }));
+      expect(await run()).toEqual({ kind: 'none', left: 0 });
+      expect(await saved()).toEqual([]);
+    });
   });
 
   describe('with a new design that it cannot use', () => {

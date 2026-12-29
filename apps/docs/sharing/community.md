@@ -72,7 +72,7 @@ Click a card to open its design page, with 3D views, the dimensions and the post
 
 Did a bin turn out well? Publish it, and the next maker with the same tool can print it.
 
-1. Open your design in the bin designer, and click <Ui k="community.publishButton" /> in the header.
+1. Open your design in the bin designer, and click <Ui k="community.publishButton" /> in the header. In a window narrower than 1920 px, the button shows only a picture of people. On a phone, it is in the <Ui k="header.moreLinks" /> menu.
 2. Type a <Ui k="community.publish.form.nameLabel" /> and a <Ui k="community.publish.form.descriptionLabel" />. The server checks both (see the table below).
 3. Pick a <Ui k="community.publish.form.categoryLabel" />.
 4. Check <Ui k="community.publish.identity.label" />. It shows on all your published designs.
@@ -80,7 +80,7 @@ Did a bin turn out well? Publish it, and the next maker with the same tool can p
 
 Not signed in? The button then reads <Ui k="community.publish.submitSignedOut" />. Sign in with Google or GitHub, and the dialog comes back with your text in place. The Layout Tool makes the preview images from the design for you.
 
-<Screenshot id="sharing-community-publish" alt="The publish dialog, with the design preview on the left and the name, description, category and public name fields on the right." spec="Bin designer, desktop, a 2 by 3 bin with dividers and a label tab, saved with a real name. Click Publish in the header. Fill in a name, a two-line description and a category, and leave the error state empty. Show the whole dialog." />
+<Screenshot id="sharing-community-publish" alt="The publish dialog, with the design preview on the left and the name, description, category and public name fields on the right." spec="Bin designer, desktop, a 2 by 3 bin with dividers and a label tab, saved with a real name. Click Share with the community in the header. Fill in a name, a two-line description and a category, and leave the error state empty. Show the whole dialog." />
 
 The server checks the text before it accepts the design:
 
@@ -150,7 +150,7 @@ Give the design a name that says what it is, not the default name of a new desig
 
 The dialog and the server check the text against the rules in [Publish a design](#publish-a-design). A name with no letters, or with one character over and over, fails even when it's long enough.
 
-<Screenshot id="sharing-community-publish-checks" alt="The publish dialog with the one-word description Bits. A note next to the Publish button says that the description is too short." spec="Bin designer, desktop, a named 2 by 3 bin, signed in through routed made-up account data. Click Publish, fill in the name, a one-word description, a category and a public name. Show the whole dialog." />
+<Screenshot id="sharing-community-publish-checks" alt="The publish dialog with the one-word description Bits. A note next to the Publish button says that the description is too short." spec="Bin designer, desktop, a named 2 by 3 bin, signed in through routed made-up account data. Click Share with the community, fill in the name, a one-word description, a category and a public name. Show the whole dialog." />
 
 ### The server says that the design is already in the gallery
 

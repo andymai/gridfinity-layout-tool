@@ -1,7 +1,6 @@
 import { isErr, isOk } from '@/core/result';
 import { createLogger } from '@/core/logger';
 import type { DesignId } from '@/core/types';
-import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import {
   createDesignVersion,
   deleteDesignVersion,
@@ -10,6 +9,7 @@ import {
 } from '@/features/bin-designer/storage/DesignVersionService';
 import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import type { BinParams, DesignVersionSummary, SavedDesign } from '@/features/bin-designer/types';
+import { migrateStoredParams } from '@/features/bin-designer/utils/storedParams';
 import { sameJson } from '@/shared/utils/stableJson';
 import type { SettingsSync, SkippedSetting, SyncSettingId } from './settingsSync';
 import { asBin, editorIsAhead, writeParams } from './writeOverDesign';
@@ -141,7 +141,7 @@ export async function undoSettingsSync(
     const design = isOk(loaded) ? asBin(loaded.value) : null;
     const back =
       design !== null &&
-      sameJson(design.params, migrateParams(after)) &&
+      sameJson(design.params, migrateStoredParams(after)) &&
       !editorIsAhead(design) &&
       typeof (await writeParams(design, before)) !== 'string';
     if (!back) {
