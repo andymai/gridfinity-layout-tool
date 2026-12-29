@@ -2351,6 +2351,7 @@
   "binDesigner.batchExport.outcome_other": "{done} de {count} designs exportados",
   "binDesigner.batchExport.failed": "A exportação parou. Tente de novo ou exporte menos bins de uma vez.",
   "binDesigner.batchExport.oversize": "Maior que a sua mesa de impressão: {names}",
+  "binDesigner.batchExport.meshFault": "A forma destes bins tem uma falha, então os arquivos deles podem imprimir errado: {names}. Altere o design ou baixe os arquivos mesmo assim: um fatiador consegue reparar uma pequena abertura.",
   "binDesigner.sizeSet.scope": "O que exportar",
   "binDesigner.sizeSet.one": "Este tamanho",
   "binDesigner.sizeSet.several": "Vários tamanhos",

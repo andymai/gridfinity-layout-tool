@@ -1,4 +1,4 @@
-import { Button, Dialog, ProgressBar, cn } from '@/design-system';
+import { Alert, Button, Dialog, ProgressBar, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import type { ExportFileFormat } from '@/shared/types/bin';
 import type { BatchProgress } from '@/features/bin-designer/batchExport/runBatchExport';
@@ -13,6 +13,8 @@ interface BatchExportFooterProps {
   /** An export ended, and there is nothing left to cancel. */
   readonly ended: boolean;
   readonly disabled: boolean;
+  readonly faulty?: readonly string[];
+  readonly onDownloadAnyway?: () => void;
   readonly onCancel: () => void;
   readonly onClose: () => void;
   readonly onExport: () => void;
@@ -27,12 +29,14 @@ export function BatchExportFooter({
   warns,
   ended,
   disabled,
+  faulty = [],
+  onDownloadAnyway,
   onCancel,
   onClose,
   onExport,
 }: BatchExportFooterProps) {
   const t = useTranslation();
-  return (
+  const footer = (
     <Dialog.Footer
       bordered
       className="gap-2 px-4 py-3 md:px-[var(--space-2xl)]"
@@ -79,5 +83,21 @@ export function BatchExportFooter({
         {t('export.downloadFormat', { format: format.toUpperCase() })}
       </Button>
     </Dialog.Footer>
+  );
+  if (faulty.length === 0) return footer;
+  return (
+    <>
+      <div className="flex-shrink-0 px-4 pb-3 md:px-[var(--space-2xl)]">
+        <Alert role="alert" intent="warning" size="md">
+          <p className="max-h-32 overflow-y-auto">
+            {t('binDesigner.batchExport.meshFault', { names: faulty.join(', ') })}
+          </p>
+          <Button variant="secondary" size="sm" className="mt-2" onClick={onDownloadAnyway}>
+            {t('export.downloadAnyway')}
+          </Button>
+        </Alert>
+      </div>
+      {footer}
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import { queueLibraryWrite, useLibraryStore } from '@/core/store';
 import { isStoredSave } from '@/core/store/library';
+import { deleteChange } from '@/core/sync/adapters/deleteChange';
 import { FOLDER_KINDS } from '@/core/types';
 import type { FolderKind, LayoutFolder, LayoutLibrary } from '@/core/types';
 import {
@@ -191,8 +192,8 @@ function diff(prev: Map<string, number>, next: Map<string, number>): AdapterChan
   for (const [id, modifiedAt] of next) {
     if (prev.get(id) !== modifiedAt) changes.push({ kind: 'put', id, modifiedAt });
   }
-  for (const id of prev.keys()) {
-    if (!next.has(id)) changes.push({ kind: 'delete', id, modifiedAt: Date.now() });
+  for (const [id, modifiedAt] of prev) {
+    if (!next.has(id)) changes.push(deleteChange(id, modifiedAt));
   }
   return changes;
 }

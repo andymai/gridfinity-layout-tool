@@ -7,6 +7,8 @@ import { useSyncStatusStore } from './status';
 import { __resetForTests as resetFirewallChallenge } from './firewallChallenge';
 import { syncPersistError } from './adapters/persistError';
 import { getAll as outboxGetAll } from './outbox';
+import { ACCOUNT_MISMATCH_CODE, SYNC_ACCOUNT_HEADER } from '@/core/sync/payloadKey';
+import { clearLastSignedInUserId, persistLastSignedInUserId } from '@/core/sync/lastSignedInUser';
 import { storageCorrupted, storageQuotaExceeded, storageUnavailable } from '@/core/result';
 import type { StorageError } from '@/core/result';
 import type {
@@ -236,6 +238,80 @@ describe('pullNow — single-flight + 304 path', () => {
     expect((await pullNow(adapters)).status).toBe('offline');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(useSyncStatusStore.getState().state).toBe('offline');
+  });
+});
+
+describe('pullNow: the account of the page', () => {
+  const refresh = vi.fn(async () => {});
+  const originalRefresh = useSessionStore.getState().refresh;
+  const mismatch = (): Response =>
+    Response.json({ error: 'Another account', code: ACCOUNT_MISMATCH_CODE }, { status: 409 });
+  const twoLayouts = (): Response =>
+    manifestResponse({
+      layouts: {
+        a: { modifiedAt: 1000, sizeBytes: 1 },
+        b: { modifiedAt: 1000, sizeBytes: 1 },
+      },
+      indexUpdatedAt: 1000,
+    });
+  const layout = (): Response => envelopeResponse({ layout: {}, modifiedAt: 1000 }, {});
+  const headersOf = (call: unknown[]): Headers =>
+    new Headers((call[1] as RequestInit | undefined)?.headers);
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    persistLastSignedInUserId('test-user');
+    useSessionStore.setState({ refresh });
+  });
+
+  afterEach(() => {
+    clearLastSignedInUserId();
+    useSessionStore.setState({ refresh: originalRefresh });
+  });
+
+  it('names the account in the GET of the manifest and of each item', async () => {
+    fetchMock
+      .mockResolvedValueOnce(twoLayouts())
+      .mockResolvedValueOnce(layout())
+      .mockResolvedValueOnce(layout())
+      .mockResolvedValueOnce(new Response(null, { status: 304 }));
+    await pullNow(adapters);
+    await pullNow(adapters);
+
+    const named = fetchMock.mock.calls.map((call) => headersOf(call).get(SYNC_ACCOUNT_HEADER));
+    expect(named).toEqual(Array(4).fill('test-user'));
+    expect(headersOf(fetchMock.mock.calls[3]).get('If-Modified-Since')).toBe('1000');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('asks who is signed in when the manifest is refused', async () => {
+    fetchMock.mockResolvedValueOnce(mismatch());
+    expect((await pullNow(adapters)).status).toBe('offline');
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(useSyncStatusStore.getState().state).toBe('offline');
+  });
+
+  it('stops at a refused item, and reads the whole manifest again later', async () => {
+    pullState.unqueued.add('layouts');
+    pullState.lastIndexUpdatedAt = 900;
+    layouts.items.set('mine', { id: 'mine', payload: {}, modifiedAt: 500 });
+    fetchMock.mockResolvedValueOnce(twoLayouts()).mockResolvedValueOnce(mismatch());
+    expect((await pullNow(adapters)).status).toBe('offline');
+    expect(pullState).toMatchObject({ lastIndexUpdatedAt: 0, hasAnswer: false });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(layouts.applyRemote).not.toHaveBeenCalled();
+    expect(enqueueMock).not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(useSyncStatusStore.getState().state).toBe('offline');
+
+    fetchMock
+      .mockResolvedValueOnce(twoLayouts())
+      .mockResolvedValueOnce(layout())
+      .mockResolvedValueOnce(layout());
+    expect(await pullNow(adapters)).toMatchObject({ status: 'applied', applied: 2 });
+    expect(headersOf(fetchMock.mock.calls[2]).has('If-Modified-Since')).toBe(false);
+    expect(enqueueMock).toHaveBeenCalledWith(expect.objectContaining({ id: 'mine' }));
   });
 });
 
@@ -492,7 +568,7 @@ describe('gated kinds: settings', () => {
         )
       );
     await pullNow(adapters);
-    expect(fetchMock).toHaveBeenLastCalledWith('/api/sync/settings/print', undefined);
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/sync/settings/print', { headers: {} });
     expect(settings.applyRemote).toHaveBeenCalledWith({
       id: 'print',
       payload: { splitMode: 'gridLines' },

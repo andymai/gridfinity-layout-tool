@@ -2305,6 +2305,7 @@
   "binDesigner.batchExport.outcome_other": "已导出 {count} 个设计中的 {done} 个",
   "binDesigner.batchExport.failed": "导出已停止。请重试，或一次少导出几个收纳盒。",
   "binDesigner.batchExport.oversize": "超出打印床：{names}",
+  "binDesigner.batchExport.meshFault": "这些收纳盒的形状有缺陷，其文件可能打印出错：{names}。请修改设计，或仍然下载文件：切片软件可以修复小的缝隙。",
   "binDesigner.sizeSet.scope": "导出内容",
   "binDesigner.sizeSet.one": "此尺寸",
   "binDesigner.sizeSet.several": "多个尺寸",

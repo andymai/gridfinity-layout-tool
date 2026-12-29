@@ -4,7 +4,9 @@ import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useToastStore } from '@/core/store/toast';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import type { Cutout } from '@/features/bin-designer/types';
+import { startScan } from '@/features/bin-designer/utils/startScan';
 import { trackEvent } from '@/shared/analytics/posthog';
+import { resetAllStores } from '@/test/testUtils';
 import type * as ScanImport from '../panel/CutoutsSection/scanImport';
 import type { ScanUseOutcome } from '@/shared/scanReview/components/ScanCaptureFlow';
 import { PhoneScanDialog } from './PhoneScanDialog';
@@ -32,6 +34,20 @@ vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 const MM_SVG =
   '<svg viewBox="0 0 120 40" data-scan-units="mm"><path d="M 0 0 L 120 0 L 120 40 L 0 40 Z"/></svg>';
 const PX_SVG = '<svg viewBox="0 0 200 100"><rect x="0" y="0" width="200" height="100"/></svg>';
+
+const TOOL: Cutout = {
+  id: 'tool',
+  shape: 'rectangle',
+  x: 2,
+  y: 2,
+  width: 20,
+  depth: 20,
+  cutDepth: 5,
+  rotation: 0,
+  cornerRadius: 0,
+  label: '',
+  groupId: null,
+};
 
 async function openFlow(): Promise<NonNullable<typeof flow.onUse>> {
   act(() => useDesignerStore.getState().openPhoneScan('card'));
@@ -64,6 +80,60 @@ describe('PhoneScanDialog', () => {
     expect(outcome).toEqual({ kind: 'taken' });
     expect(mockAdd).toHaveBeenCalledWith(expect.any(Array), undefined, { pack: true });
     expect(useDesignerStore.getState().ui.phoneScanSource).toBeNull();
+  });
+
+  describe('opened from the link on a divided bin', () => {
+    const store = () => useDesignerStore.getState();
+
+    beforeEach(() => {
+      resetAllStores();
+      store().setCompartmentGrid(3, 2);
+    });
+
+    const openFromLink = async () => {
+      act(() => startScan('interior_link', { phone: true }));
+      render(<PhoneScanDialog />);
+      await screen.findByText('capture flow');
+    };
+
+    it('gives the bin back when it closes without a tool', async () => {
+      const { params, history } = store();
+      await openFromLink();
+      expect(store().params.style).toBe('solid');
+
+      fireEvent.click(screen.getByRole('button', { name: 'common.closeDialog' }));
+
+      expect(store().params).toEqual(params);
+      expect(store().history.past).toHaveLength(history.past.length);
+      expect(store().ui.phoneScanSource).toBeNull();
+      expect(store().ui.activeCategory).toBe('interior');
+    });
+
+    it('keeps the cutout of a scan that lands', async () => {
+      mockAdd.mockImplementation(() => {
+        store().addCutout(TOOL);
+        return 1;
+      });
+      await openFromLink();
+
+      await act(async () => {
+        await flow.onUse?.(MM_SVG, 1);
+      });
+
+      expect(store().ui.phoneScanSource).toBeNull();
+      expect(store().params.style).toBe('solid');
+      expect(store().params.cutouts).toHaveLength(1);
+    });
+
+    it('gives the bin back when the scan goes to Ask AI, which adds no tool yet', async () => {
+      const { params } = store();
+      await openFromLink();
+
+      act(() => flow.onAskedAi?.());
+
+      expect(store().ui.phoneScanSource).toBeNull();
+      expect(store().params).toEqual(params);
+    });
   });
 
   it('closes when the scan goes to Ask AI, and adds no pocket by itself', async () => {

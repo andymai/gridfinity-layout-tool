@@ -12,11 +12,6 @@ const HOLD_MS = 60_000;
 const waitingDeletes = async (): Promise<OutboxEntry[]> =>
   (await getAll()).filter((entry) => entry.op === 'delete');
 
-/**
- * Drop each delete that is older than the account's copy, and leave that copy to
- * the merge or the next pull. A delete can wait for weeks, until its account signs
- * in again, and the server compares no times for a DELETE.
- */
 export async function dropOutdatedDeletes(account: AccountTimes, write: Write): Promise<void> {
   const userId = accountOfPage();
   await write(() =>

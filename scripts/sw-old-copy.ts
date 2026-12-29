@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Plugin } from 'vite';
+import { keepOldReleaseScript } from './sw-old-release';
 
 export const STORED_COPY_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 export const SERVER_WAIT_MS = 3000;
@@ -7,10 +8,14 @@ export const SERVER_WAIT_MS = 3000;
 export interface OldCopyOptions {
   readonly buildTime: number;
   readonly denylist: readonly RegExp[];
+  readonly deploymentId?: string;
 }
 
-export function oldCopyScript({ buildTime, denylist }: OldCopyOptions, entryUrl: string): string {
-  return `(() => {
+export function oldCopyScript(
+  { buildTime, denylist, deploymentId }: OldCopyOptions,
+  entryUrl: string
+): string {
+  return `${keepOldReleaseScript(deploymentId)}(() => {
   const denylist = [${denylist.join(', ')}];
 
   const openPage = (request) => {

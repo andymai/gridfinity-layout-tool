@@ -14,6 +14,8 @@ import { queueLibraryWrite } from '@/core/store';
 import { useSyncStatusStore } from './status';
 import { pullState, resetPullState } from './pullState';
 import { resetServedKinds } from './servedKinds';
+import { ACCOUNT_MISMATCH_CODE, SYNC_ACCOUNT_HEADER } from '@/core/sync/payloadKey';
+import { useSessionStore } from '@/core/sync/session/useSession';
 import type {
   SyncAdapter,
   SyncAdapters,
@@ -158,6 +160,64 @@ describe('runClaim — single-flight', () => {
     expect(a).toEqual({ status: 'cancelled' });
     expect(b.status).toBe('merged');
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('runClaim: the account of the page', () => {
+  const refresh = vi.fn(async () => {});
+  const originalRefresh = useSessionStore.getState().refresh;
+  const mismatch = (): Response =>
+    Response.json({ error: 'Another account', code: ACCOUNT_MISMATCH_CODE }, { status: 409 });
+
+  beforeEach(() => {
+    resetPullState();
+    useSessionStore.setState({ refresh });
+    layouts.items.set('mine', { id: 'mine', payload: {}, modifiedAt: 500 });
+  });
+
+  afterEach(() => {
+    resetPullState();
+    useSessionStore.setState({ refresh: originalRefresh });
+  });
+
+  function serveTwoLayouts(item: (url: string) => Response): void {
+    fetchMock.mockImplementation(async (url: string) =>
+      url === '/api/sync/manifest'
+        ? manifestResponse({
+            layouts: {
+              a: { modifiedAt: 1000, sizeBytes: 1 },
+              b: { modifiedAt: 1000, sizeBytes: 1 },
+            },
+            indexUpdatedAt: 1000,
+          })
+        : item(url)
+    );
+  }
+
+  it('names the account in the GET of the manifest and of each item', async () => {
+    serveTwoLayouts(() => envelopeResponse({ layout: {}, modifiedAt: 1000 }));
+    expect((await runClaim(ctx())).status).toBe('merged');
+
+    const named = fetchMock.mock.calls.map(([, init]) =>
+      new Headers((init as RequestInit | undefined)?.headers).get(SYNC_ACCOUNT_HEADER)
+    );
+    expect(named).toEqual(['user-1', 'user-1', 'user-1']);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['manifest', () => fetchMock.mockImplementation(async () => mismatch()), 1],
+    ['first item', () => serveTwoLayouts(mismatch), 2],
+  ])('stops at a refused %s, and asks who is signed in', async (_name, serve, requests) => {
+    serve();
+    expect((await runClaim(ctx())).status).toBe('error');
+
+    expect(fetchMock).toHaveBeenCalledTimes(requests);
+    expect(layouts.applyRemote).not.toHaveBeenCalled();
+    expect(enqueueMock).not.toHaveBeenCalled();
+    expect([...pullState.unqueued].sort()).toEqual(Object.keys(adapters).sort());
+    expect(useSyncStatusStore.getState().state).toBe('offline');
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -1089,7 +1149,7 @@ describe('runClaim — an item that this device cannot store', () => {
 
     expect((await runClaim(ctx())).status).toBe('error');
     expect(layouts.applyRemote).toHaveBeenCalledTimes(1);
-    expect(fetchMock).not.toHaveBeenCalledWith('/api/sync/layouts/b', undefined);
+    expect(fetchMock.mock.calls.map(([url]) => url as string)).not.toContain('/api/sync/layouts/b');
     expect(queued()).toEqual(['mine', 'lay-local']);
   });
 

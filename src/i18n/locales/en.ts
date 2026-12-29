@@ -5588,6 +5588,8 @@ const en: Record<string, string> = {
   'binDesigner.batchExport.outcome_other': 'Exported {done} of {count} designs',
   'binDesigner.batchExport.failed': 'The export stopped. Try again, or export fewer bins at once.',
   'binDesigner.batchExport.oversize': 'Larger than your print bed: {names}',
+  'binDesigner.batchExport.meshFault':
+    'The shape of these bins has a fault, so their files can print wrong: {names}. Change the design, or download the files anyway: a slicer can repair a small gap.',
   'binDesigner.sizeSet.scope': 'What to export',
   'binDesigner.sizeSet.one': 'This size',
   'binDesigner.sizeSet.several': 'Several sizes',

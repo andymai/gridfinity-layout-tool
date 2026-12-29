@@ -18,6 +18,8 @@ export const MISSING_DEPENDENCY_STATUS = 424;
 
 export const SYNC_ACCOUNT_HEADER = 'X-Sync-Account';
 
+export const SYNC_DELETED_AT_HEADER = 'X-Sync-Deleted-At';
+
 export const ACCOUNT_MISMATCH_CODE = 'ACCOUNT_MISMATCH';
 
 /**

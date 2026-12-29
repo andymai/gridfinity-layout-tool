@@ -28,13 +28,18 @@ import { MAX_VERSIONS_PER_DESIGN } from '@/features/bin-designer/types';
 import { getDb, runOnDb, DESIGN_VERSIONS_STORE } from './designerDb';
 import { emit as announce } from '@/features/bin-designer/sync/designVersionEvents';
 import { generateUUID } from '@/shared/utils/uuid';
-import { isoStampAfter } from '@/shared/utils/editStamp';
+import { isoStampAfter, stampAfter } from '@/shared/utils/editStamp';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
 
 /** Strip the compressed body so the history list never holds every design in memory. */
 function toSummary(version: DesignVersion): DesignVersionSummary {
   const { content: _content, ...summary } = version;
   return summary;
+}
+
+export function announceVersionDelete({ id, updatedAt, createdAt }: DesignVersionSummary): void {
+  const deletedAt = stampAfter(Date.parse(updatedAt ?? createdAt));
+  announce({ type: 'delete', id, deletedAt });
 }
 
 function byNewest(a: DesignVersion, b: DesignVersion): number {
@@ -121,9 +126,7 @@ export async function createDesignVersion(
     });
     if (!stored) return ok({ version: toSummary(version), evicted });
     announce({ type: 'put', id: version.id, modifiedAt: Date.parse(version.createdAt) });
-    for (const victim of evicted) {
-      announce({ type: 'delete', id: victim.id, deletedAt: Date.now() });
-    }
+    evicted.forEach(announceVersionDelete);
 
     return ok({ version: toSummary(version), evicted });
   } catch (e) {
@@ -205,8 +208,10 @@ export async function setDesignVersionPinned(
 export async function deleteDesignVersion(versionId: string): Promise<Result<void, StorageError>> {
   try {
     const db = await getDb();
+    const version = (await db.get(DESIGN_VERSIONS_STORE, versionId)) as DesignVersion | undefined;
     await db.delete(DESIGN_VERSIONS_STORE, versionId);
-    announce({ type: 'delete', id: versionId, deletedAt: Date.now() });
+    if (version) announceVersionDelete(version);
+    else announce({ type: 'delete', id: versionId, deletedAt: Date.now() });
     return ok(undefined);
   } catch (e) {
     return err(storageUnavailable('indexedDB', e));
@@ -259,7 +264,7 @@ export async function deleteVersionsForDesign(
     const existing = await readAll(designId);
     for (const version of existing) {
       await db.delete(DESIGN_VERSIONS_STORE, version.id);
-      if (!keepQuiet) announce({ type: 'delete', id: version.id, deletedAt: Date.now() });
+      if (!keepQuiet) announceVersionDelete(version);
     }
     return ok(existing.length);
   } catch (e) {

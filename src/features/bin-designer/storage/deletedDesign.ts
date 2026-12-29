@@ -5,7 +5,8 @@ import type { DesignId } from '@/core/types';
 import { emit as emitDesignerEvent } from '@/features/bin-designer/sync/designerEvents';
 import { emit as announceVersion } from '@/features/bin-designer/sync/designVersionEvents';
 import type { DesignVersion, SavedDesign } from '@/features/bin-designer/types';
-import { stampForRestore } from '@/shared/utils/editStamp';
+import { announceVersionDelete } from '@/features/bin-designer/storage/DesignVersionService';
+import { isoStampAfter, stampForRestore } from '@/shared/utils/editStamp';
 import { DESIGNS_STORE, DESIGN_VERSIONS_STORE, getDb } from './designerDb';
 import { settleSavesOf } from './DesignerStorage';
 import { holdMeshFiles } from './designMeshFiles';
@@ -48,9 +49,8 @@ export async function deleteDesignToRestore(
       ...versions.map((version) => history.delete(version.id)),
       tx.done,
     ]);
-    const deletedAt = Date.now();
-    for (const version of versions) announceVersion({ type: 'delete', id: version.id, deletedAt });
-    emitDesignerEvent({ type: 'delete', id, deletedAt: new Date(deletedAt).toISOString() });
+    versions.forEach(announceVersionDelete);
+    emitDesignerEvent({ type: 'delete', id, deletedAt: isoStampAfter(design.updatedAt) });
     await holdMeshFiles(design, versions);
     return ok({ design, versions });
   } catch (e) {

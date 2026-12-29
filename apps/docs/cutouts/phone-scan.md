@@ -170,7 +170,7 @@ When the photo also has a sheet, the strip sets the size. The strip hides part o
 You can start a scan from several places:
 
 - The <Ui k="binDesigner.cutouts.scanImport.title" /> button under <Ui k="binDesigner.interior.solid.title" /> in the <Ui k="binDesigner.group.interior" /> group.
-- The <Ui k="binDesigner.interior.scanLink" /> link under the other interior modes. It changes the interior to <Ui k="binDesigner.interior.solid.title" />.
+- The <Ui k="binDesigner.interior.scanLink" /> link under the other interior modes. It changes the interior to <Ui k="binDesigner.interior.solid.title" />. If you close the scan without a tool, the bin goes back to its earlier interior.
 - The header of the cutout editor, and <Ui k="binDesigner.cutouts.scanImport.buttonLabel" /> in its toolbar.
 - The command palette on a computer: press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>Cmd</kbd>+<kbd>K</kbd> on a Mac) and type "scan". Outside the bin designer, this starts a new bin that grows to fit the tools that you scan.
 - <Ui k="workshop.profile.scan" /> on a cutter part in a [Workshop](./workshop) build.

@@ -12,6 +12,7 @@ import { batchOpeningFormat } from '@/features/bin-designer/batchExport/openingF
 import type { BatchPlan, BatchSkipReason } from '@/features/bin-designer/batchExport/batchPlan';
 import { designEntry } from '@/features/bin-designer/batchExport/designEntries';
 import { useBatchExport } from '@/features/bin-designer/batchExport/useBatchExport';
+import type { BatchRequest, HeldBatch } from '@/features/bin-designer/batchExport/useBatchExport';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import { isBinDesign } from '@/features/bin-designer/utils/designKind';
 import { downloadDesigns } from '@/features/bin-designer/utils/downloadDesigns';
@@ -72,7 +73,8 @@ function BatchExportForm({
   );
   const [output, setOutput] = useState<BatchOutput>('files');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const { progress, start, cancel } = run;
+  const [held, setHeld] = useState<HeldBatch | null>(null);
+  const { progress, start, downloadAnyway, cancel } = run;
   const busy = progress !== null || saving;
   const shown = useRef(true);
   useEffect(
@@ -103,11 +105,12 @@ function BatchExportForm({
 
   const jobs = new Map(plan?.jobs.map((job) => [job.id, job]));
   const skips = new Map(plan?.skipped.map(({ id, reason }) => [id, reason]));
+  const failedIds = outcome?.failed ?? new Set(held?.result.failed.map(({ id }) => id));
   const rows = designs.map((design) => {
     const reason = plan === null && !isBinDesign(design) ? 'json' : skips.get(design.id);
     let problem: string | undefined;
     if (reason !== undefined) problem = t(SKIP_KEYS[reason]);
-    else if (outcome?.failed.has(design.id)) problem = t('binDesigner.batchExport.rowFailed');
+    else if (failedIds.has(design.id)) problem = t('binDesigner.batchExport.rowFailed');
     return { design, pieces: jobs.get(design.id)?.split?.totalPieceCount ?? 1, problem };
   });
   const ready = plan ? plan.jobs.length : designs.filter(isBinDesign).length;
@@ -122,8 +125,22 @@ function BatchExportForm({
     onExported();
   };
 
-  const exportAll = async (): Promise<void> => {
+  const settle = ({ request, result }: HeldBatch): void => {
+    const total = request.jobs.length;
+    finish(
+      total - result.failed.length,
+      total,
+      result.failed.map(({ id }) => id)
+    );
+  };
+
+  const forget = (): void => {
     setOutcome(null);
+    setHeld(null);
+  };
+
+  const exportAll = async (): Promise<void> => {
+    forget();
     if (format === 'json' || plan === null) {
       onSavingChange(true);
       const { saved, failed, meshMissing } = await downloadDesigns(designs).finally(() =>
@@ -134,25 +151,17 @@ function BatchExportForm({
       return;
     }
     const day = new Date().toISOString().slice(0, 10);
-    const result = await start({
+    const request: BatchRequest = {
       jobs: plan.jobs,
       format,
       output: format === '3mf' ? output : 'files',
       printBed,
       baseName: `gridfinity-designs-${day}`,
-    });
+    };
+    const result = await start(request);
     if (result === null) return;
-    if (result.oversize.length > 0) {
-      addToast(
-        t('binDesigner.batchExport.oversize', { names: result.oversize.join(', ') }),
-        'info'
-      );
-    }
-    finish(
-      ready - result.failed.length,
-      ready,
-      result.failed.map(({ id }) => id)
-    );
+    if (result.faulty.length > 0) setHeld({ request, result });
+    else settle({ request, result });
   };
 
   let status = estimate ? estimateText(estimate, t) : '';
@@ -181,11 +190,11 @@ function BatchExportForm({
           disabled={busy}
           onFormatChange={(next) => {
             setFormat(next);
-            setOutcome(null);
+            forget();
           }}
           onOutputChange={(next) => {
             setOutput(next);
-            setOutcome(null);
+            forget();
           }}
         />
       </div>
@@ -198,8 +207,15 @@ function BatchExportForm({
         saving={saving}
         status={status}
         warns={warns}
-        ended={outcome !== null}
+        ended={outcome !== null || held !== null}
         disabled={ready === 0 || estimate?.tooLarge === true}
+        faulty={held?.result.faulty}
+        onDownloadAnyway={() => {
+          if (held === null) return;
+          setHeld(null);
+          downloadAnyway(held);
+          settle(held);
+        }}
         onCancel={cancel}
         onClose={onClose}
         onExport={() => void exportAll()}

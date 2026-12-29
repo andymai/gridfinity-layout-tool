@@ -4423,6 +4423,7 @@
   "binDesigner.batchExport.outcome_other": "ექსპორტირებულია {done} დიზაინი {count}-დან",
   "binDesigner.batchExport.failed": "ექსპორტი შეჩერდა. სცადეთ ხელახლა ან ერთდროულად ნაკლები ყუთი გაიტანეთ.",
   "binDesigner.batchExport.oversize": "თქვენს საბეჭდ მაგიდაზე დიდია: {names}",
+  "binDesigner.batchExport.meshFault": "ამ ყუთების ფორმას აქვს დეფექტი, ამიტომ მათი ფაილები შეიძლება არასწორად დაიბეჭდოს: {names}. შეცვალეთ დიზაინი, ან მაინც ჩამოტვირთეთ ფაილები: სლაისერს შეუძლია პატარა ღრიჭოს გასწორება.",
   "binDesigner.sizeSet.scope": "რა ექსპორტირდეს",
   "binDesigner.sizeSet.one": "ეს ზომა",
   "binDesigner.sizeSet.several": "რამდენიმე ზომა",
