@@ -1,4 +1,5 @@
-import { getAll, markSuccess, rescheduleWithoutAttempt } from './outbox';
+import { accountOfPage } from './lastSignedInUser';
+import { getAll, markSuccess, rescheduleWithoutAttempt, settleProvisional } from './outbox';
 import type { OutboxEntry } from './outbox';
 import type { SyncKind } from './adapters/types';
 
@@ -17,6 +18,15 @@ const waitingDeletes = async (): Promise<OutboxEntry[]> =>
  * in again, and the server compares no times for a DELETE.
  */
 export async function dropOutdatedDeletes(account: AccountTimes, write: Write): Promise<void> {
+  const userId = accountOfPage();
+  await write(() =>
+    settleProvisional((entry) => {
+      const { waitsFor, ...compared } = entry;
+      const copies = account[entry.kind];
+      if (waitsFor !== 'comparison' || entry.userId !== userId || !copies) return entry;
+      return copies[entry.id]?.modifiedAt > entry.modifiedAt ? null : compared;
+    })
+  );
   for (const entry of await waitingDeletes()) {
     const copy = account[entry.kind]?.[entry.id];
     if (copy && copy.modifiedAt > entry.modifiedAt) {

@@ -9,6 +9,7 @@ const posthog = vi.hoisted(() => ({
   capture: vi.fn(),
   identify: vi.fn(),
   opt_in_capturing: vi.fn(),
+  has_opted_out_capturing: () => false,
 }));
 const displayMode = vi.hoisted(() => ({ current: 'standalone' }));
 

@@ -50,6 +50,7 @@ vi.mock('./outbox', () => ({
     return outboxEntries.list;
   },
   isDeleteQueued: async () => false,
+  settleProvisional: async () => undefined,
 }));
 
 vi.mock('./engine', () => ({ listen: (heard: SyncAdapters) => listenMock(heard) }));

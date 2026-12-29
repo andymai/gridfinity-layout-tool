@@ -74,7 +74,6 @@ import { DesignStoreRegistration } from '@/shell/registrations/DesignStoreRegist
 import { LinkedRiseRegistration } from '@/shell/registrations/LinkedRiseRegistration';
 import { useTranslation } from '@/i18n';
 import { useCommandPalette } from '@/features/command-palette/hooks/useCommandPalette';
-import { useEngagementNudges } from '@/features/engagement';
 import { useOnboarding } from '@/features/onboarding';
 import { useWhatsNewAutoOpen } from '@/features/whats-new';
 import { useThemeEffect } from '@/shared/hooks/useThemeEffect';
@@ -237,7 +236,6 @@ export default function App() {
   useLayoutRouting({ skip: isNonLayoutRoute });
   usePWAUpdate();
   useAnalytics();
-  useEngagementNudges();
 
   // Suppressed on arrivals that came for something specific and while the
   // first-run tutorial is still up: the digest is for someone returning to

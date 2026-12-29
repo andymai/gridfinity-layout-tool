@@ -265,5 +265,10 @@ export function setLibraryWithoutLost(library: LayoutLibrary): void {
  */
 export function isStoredSave({ kind, id }: { kind: 'put' | 'delete'; id: string }): boolean {
   if (kind === 'delete') return dropsLost;
+  return isOfOtherTab(id);
+}
+
+/** For a subscriber of the library store: whether another tab made the change it hears of. */
+export function isOfOtherTab(id: string): boolean {
   return ownInStored !== null && !ownInStored(id);
 }

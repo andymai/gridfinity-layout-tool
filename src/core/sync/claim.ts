@@ -26,6 +26,7 @@ import { createLogger } from '@/core/logger';
 import { extractErrorMessage } from '@/core/storage/errorUtils';
 import { ClearRefusedError } from '@/core/storage/dataCleared';
 import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
+import { settleProvisionalDeletes } from '@/core/sync/provisionalDeletes';
 import { runWipe } from './wipeLocal';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
 
@@ -207,6 +208,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
   // Keyed by kind rather than one binding per kind: every step below iterates
   // this, and `payloadKey.test.ts` checks that it holds each SyncKind.
   const kinds: readonly SyncKind[] = [...UNGATED_PULL_ORDER, ...GATED_KINDS];
+  await guard.write(() => settleProvisionalDeletes(ctx.userId));
   const local = {} as Record<SyncKind, SyncableItem[]>;
   const unread = new Map<SyncKind, unknown>();
   const listedAt = Date.now();
