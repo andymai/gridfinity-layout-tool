@@ -14,6 +14,7 @@ import { trackEvent } from '@/shared/analytics/posthog';
 import { lazyWithRetry } from '@/shared/utils/lazyWithRetry';
 import type { ScanUseOutcome } from '@/shared/scanReview/components/ScanCaptureFlow';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { returnInterior } from '@/features/bin-designer/utils/startScan';
 import {
   isScaledScan,
   parseScanSvg,
@@ -57,6 +58,7 @@ export function PhoneScanDialog() {
   const close = useCallback(() => {
     setPending(null);
     setTargetText('');
+    returnInterior();
     closePhoneScan();
   }, [closePhoneScan]);
 
