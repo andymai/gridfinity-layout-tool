@@ -26,15 +26,13 @@ import { namesLeftOut, sayDesignsLeftOut } from '@/shared/utils/designsLeftOut';
 import { mayLeavePreview, previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
 import { setLayoutURL } from '@/shared/utils/url';
 import { isOwnedShare } from '@/features/cloud-share/utils';
-import { isShareClosed, linkAtStart } from '@/features/cloud-share/utils/linkAtStart';
+import { isShareClosed, linkAtStart, readLink } from '@/features/cloud-share/utils/linkAtStart';
+import type { LinkInURL } from '@/features/cloud-share/utils/linkAtStart';
 
-const {
-  shareResult: initialShareResult,
-  planLink: initialPlanLink,
-  layoutLink: initialLayoutLink,
-  cloudShareId: initialCloudShareId,
-} = linkAtStart();
+const initialLink = linkAtStart();
+const { cloudShareId: initialCloudShareId } = initialLink;
 let hasProcessedUrlShare = false;
+let latestLink: LinkInURL | null = null;
 let hasAnsweredCloudShare = false;
 
 /** A link that did not open leaves the visitor on their own layout, which the routing does not name again. */
@@ -175,94 +173,109 @@ export function SharedLayoutImporter() {
     [addToast, t]
   );
 
-  // Handle layouts carried in the URL: `#share=`, and `#plan=` links from the
-  // agent tools, whose decoder loads only when one opens.
-  useEffect(() => {
-    // Skip if we have a cloud share to process instead
-    if (initialCloudShareId) return;
-    const planLink = initialPlanLink;
-    const layoutLink = initialLayoutLink;
-    if (!initialShareResult && planLink === null && layoutLink === null) return;
-    if (hasProcessedUrlShare) return;
-    hasProcessedUrlShare = true;
+  const openLink = useCallback(
+    (link: LinkInURL): void => {
+      const { shareResult, planLink, layoutLink } = link;
+      if (!shareResult && planLink === null && layoutLink === null) return;
+      latestLink = link;
+      const isLatest = (): boolean => latestLink === link;
 
-    const fail = (problem: LinkProblem, detail?: string): void => {
-      dropLinkFromURL();
-      const error = detail ?? t(`share.problem.${problem}`);
-      addToast(t('toast.sharedLayoutFailed', { error }), 'error');
-    };
+      const fail = (problem: LinkProblem, detail?: string): void => {
+        if (!isLatest()) return;
+        dropLinkFromURL();
+        const error = detail ?? t(`share.problem.${problem}`);
+        addToast(t('toast.sharedLayoutFailed', { error }), 'error');
+      };
 
-    const opener = (
-      {
-        layout,
-        errors,
-        problem,
-        noLipBins,
-        leftOut,
-      }: LayoutImport & { readonly noLipBins?: readonly BinId[] },
-      source?: 'plan'
-    ): (() => void) | null => {
-      if (errors.length > 0 || !layout) {
-        const reloadKeepsLink = getPlanLinkFromURL() !== null || getLayoutLinkFromURL() !== null;
-        if (problem === 'newer-version' && reloadKeepsLink) {
-          void import('@/shared/pwa/staleRecovery')
-            .then(({ recoverStaleBundle }) =>
-              recoverStaleBundle('plan_link_version', { offerRetry: true })
-            )
-            .catch(() => false)
-            .then((started) => {
-              if (!started) fail(problem);
-            });
+      const opener = (
+        {
+          layout,
+          errors,
+          problem,
+          noLipBins,
+          leftOut,
+        }: LayoutImport & { readonly noLipBins?: readonly BinId[] },
+        source?: 'plan'
+      ): (() => void) | null => {
+        if (errors.length > 0 || !layout) {
+          const reloadKeepsLink = getPlanLinkFromURL() !== null || getLayoutLinkFromURL() !== null;
+          if (problem === 'newer-version' && reloadKeepsLink) {
+            void import('@/shared/pwa/staleRecovery')
+              .then(({ recoverStaleBundle }) =>
+                recoverStaleBundle('plan_link_version', { offerRetry: true })
+              )
+              .catch(() => false)
+              .then((started) => {
+                if (!started) fail(problem);
+              });
+            return null;
+          }
+          if (problem === undefined) fail('malformed', errors.at(0));
+          else fail(problem);
           return null;
         }
-        if (problem === undefined) fail('malformed', errors.at(0));
-        else fail(problem);
-        return null;
-      }
-      return () => {
-        loadLayoutPreview(
-          layout,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          source,
-          noLipBins
-        );
-        sayDesignsLeftOut(leftOut, t);
-        clearSharedLayoutFromURL();
+        return () => {
+          if (!isLatest()) return;
+          loadLayoutPreview(
+            layout,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            source,
+            noLipBins
+          );
+          sayDesignsLeftOut(leftOut, t);
+          clearSharedLayoutFromURL();
+        };
       };
-    };
 
-    const openImport = async (
-      imported: Parameters<typeof opener>[0],
-      source?: 'plan'
-    ): Promise<void> => {
-      const show = opener(imported, source);
-      if (show === null) return;
-      if (previewEdited() && !(await mayLeavePreview())) {
-        clearSharedLayoutFromURL();
+      const openImport = async (
+        imported: Parameters<typeof opener>[0],
+        source?: 'plan'
+      ): Promise<void> => {
+        if (!isLatest()) return;
+        const show = opener(imported, source);
+        if (show === null) return;
+        const mayLeave = !previewEdited() || (await mayLeavePreview());
+        if (!isLatest()) return;
+        if (!mayLeave) {
+          clearSharedLayoutFromURL();
+          return;
+        }
+        await openAfterSave(show);
+      };
+
+      if (shareResult) {
+        void openImport(shareResult);
         return;
       }
-      await openAfterSave(show);
-    };
-
-    if (initialShareResult) {
-      void openImport(initialShareResult);
-      return;
-    }
-    if (planLink === null) {
-      if (layoutLink === null) return;
-      void import('@/core/storage/layoutLinkImport')
-        .then(async ({ importLayoutLink }) => openImport(await importLayoutLink(layoutLink)))
+      if (planLink === null) {
+        if (layoutLink === null) return;
+        void import('@/core/storage/layoutLinkImport')
+          .then(async ({ importLayoutLink }) => openImport(await importLayoutLink(layoutLink)))
+          .catch(() => fail('not-loaded'));
+        return;
+      }
+      void import('@/core/storage/planLinkImport')
+        .then(async ({ importPlanLink }) => openImport(await importPlanLink(planLink), 'plan'))
         .catch(() => fail('not-loaded'));
-      return;
-    }
-    void import('@/core/storage/planLinkImport')
-      .then(async ({ importPlanLink }) => openImport(await importPlanLink(planLink), 'plan'))
-      .catch(() => fail('not-loaded'));
-  }, [loadLayoutPreview, openAfterSave, addToast, t]);
+    },
+    [loadLayoutPreview, openAfterSave, addToast, t]
+  );
+
+  useEffect(() => {
+    if (initialCloudShareId || hasProcessedUrlShare) return;
+    hasProcessedUrlShare = true;
+    openLink(initialLink);
+  }, [openLink]);
+
+  useEffect(() => {
+    const openPastedLink = (): void => openLink(readLink());
+    window.addEventListener('hashchange', openPastedLink);
+    return () => window.removeEventListener('hashchange', openPastedLink);
+  }, [openLink]);
 
   // Track whether we've started processing a cloud share (persists through Strict Mode remounts)
   const hasStartedCloudFetch = useRef(false);

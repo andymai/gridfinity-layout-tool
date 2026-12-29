@@ -72,6 +72,9 @@ Delete token: random secret, hashed server-side, required for mutations.
    stores the autosave's last second. When a save fails, the layout stays open, and a link
    that is still in the address opens after a reload. A save or delete in another tab does not stop the link.
 9. **Save and discard replace the share link in the address** - otherwise a reload opens it again.
+10. **A link pasted in the same tab does not load the page again** - a `#share=`, `#plan=` or
+    `#layout=` link then changes only the hash, so the importer also opens links on `hashchange`.
+    The latest link wins, and an edited preview asks first.
 
 ## Limits
 
