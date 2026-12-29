@@ -861,6 +861,81 @@ describe('a delete or an undo in a tab that did not read the folders of another 
   );
 });
 
+describe('a delete or an undo of the assistant in a tab that did not read the list of another tab', () => {
+  async function addShelf(tab: Tab): Promise<string> {
+    return expectOk(
+      await tab.store.writeLibrary((library) =>
+        tab.storage.createLayoutEntry(named('Shelf'), library, { activate: false })
+      )
+    ).layoutId;
+  }
+
+  const listedIn = (tab: Tab): string[] =>
+    tab.store.useLibraryStore.getState().library.entries.map(({ id }) => id);
+
+  it.each(losses)('sends no delete after an undo when the browser lost %s', async (_name, lose) => {
+    const b = await openTab({ listens: true });
+    const shelf = await addShelf(b);
+    const copy = await takeDesk(b);
+    expect(await deletesIn(b)).toEqual([`delete layouts/${desk}`]);
+    await lose(b);
+    const a = await openTabAfterLoss();
+
+    await putDeskBack(b, copy);
+
+    expect(await deletesIn(b)).toEqual([]);
+    for (const tab of [a, b]) {
+      await readList(tab);
+      expect(listedIn(tab)).toEqual(expect.arrayContaining([open, desk, shelf]));
+      expect(await deletesIn(tab)).toEqual([]);
+    }
+  });
+
+  it('sends only the delete of the assistant after a part of the layouts came back', async () => {
+    const b = await openTab({ listens: true });
+    const shelf = await addShelf(b);
+    const content = await b.storage.loadLayoutAsync(desk);
+    const entry = b.store.useLibraryStore.getState().library.entries.find(({ id }) => id === desk);
+    if (!content || !entry) throw new Error('the layout is not stored');
+    await loseListAndContents(b);
+    const a = await openTabAfterLoss();
+    await a.adapters.layouts.applyRemote({
+      id: desk,
+      payload: content,
+      modifiedAt: entry.modifiedAt,
+      schemaVersion: LAYOUT_SCHEMA_VERSION,
+    });
+
+    await takeDesk(b);
+
+    expect(await deletesIn(b)).toEqual([`delete layouts/${desk}`]);
+    for (const tab of [a, b]) {
+      await readList(tab);
+      expect(listedIn(tab)).toEqual(expect.arrayContaining([open, shelf]));
+      expect(listedIn(tab)).not.toContain(desk);
+      expect(await deletesIn(tab)).toEqual([`delete layouts/${desk}`]);
+    }
+  });
+
+  it('lists no layout again after an undo that the other tab deleted from the same list', async () => {
+    const b = await openTab({ listens: true });
+    const shelf = await addShelf(b);
+    const a = await openTab({ listens: true });
+    const copy = await takeDesk(b);
+    expectOk(
+      await a.store.writeLibrary((library) => a.storage.deleteLayoutWithEntry(shelf, library))
+    );
+
+    await putDeskBack(b, copy);
+
+    for (const tab of [a, b]) {
+      await readList(tab);
+      expect([...listedIn(tab)].sort()).toEqual([open, desk].sort());
+      expect(await deletesIn(tab)).toEqual([`delete layouts/${shelf}`]);
+    }
+  });
+});
+
 describe('an undo of a delete that a person made in a tab', () => {
   it('stays in the account when the other tab heard the delete', async () => {
     const a = await openTab({ listens: true });
