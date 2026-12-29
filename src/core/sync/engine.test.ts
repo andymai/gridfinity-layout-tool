@@ -2069,6 +2069,24 @@ describe('push: the account of the page', () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it('keeps a design whose mesh upload was refused, and asks who is signed in', async () => {
+    designsAdapter.preparePush = vi.fn(async () => ({ status: 'other-account' as const }));
+    engine.start(adapters);
+    const events: engine.EngineEvent[] = [];
+    engine.onEngineEvent((e) => events.push(e));
+
+    designsAdapter.triggerChange({ kind: 'put', id: 'des-1', modifiedAt: 1000 });
+    await flush();
+
+    const entries = await outboxGetAll();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ id: 'des-1', op: 'put', attempts: 0 });
+    expect(entries[0].nextAttemptAt).toBeGreaterThan(Date.now());
+    expect(puts()).toEqual([]);
+    expect(events).toEqual([]);
+    expect(refresh).toHaveBeenCalled();
+  });
+
   it('shows the upload as waiting after a refusal', async () => {
     fetchMock.mockResolvedValueOnce(mismatch());
     engine.start(adapters);

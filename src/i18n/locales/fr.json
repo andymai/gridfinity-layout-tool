@@ -2375,6 +2375,8 @@
   "binDesigner.sizeSet.failed_one": "{count} taille n'a pas pu être créée : {sizes}",
   "binDesigner.sizeSet.failed_other": "{count} tailles n'ont pas pu être créées : {sizes}",
   "binDesigner.selectDesign": "Sélectionner {name}",
+  "binDesigner.sendToComputer.action": "Envoyer à mon ordinateur",
+  "binDesigner.sendToComputer.noLink": "Ce design ne tient pas dans un lien. Le fichier de design se trouve dans la fenêtre Exporter.",
   "binDesigner.setAsDefault": "Définir les réglages actuels par défaut pour les nouveaux bins",
   "binDesigner.shape.custom.hint": "Forme personnalisée. Compartiments, séparateurs, onglets d'étiquette et pelle sont indisponibles pour les bacs non rectangulaires.",
   "binDesigner.shape.custom.unavailable": "Nécessite une empreinte rectangulaire.",

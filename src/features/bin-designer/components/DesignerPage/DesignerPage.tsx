@@ -171,7 +171,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden bg-surface">
-      {!isDesktop && <MobileTitleBar />}
+      {!isDesktop && <MobileTitleBar isMobile={isMobile} />}
 
       {/* Header / Action bar */}
       <DesignerHeader

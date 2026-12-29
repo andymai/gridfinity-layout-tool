@@ -31,7 +31,9 @@ import { designId } from '@/core/types';
 import { deleteDesign, saveDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { uploadMeshFiles } from '@/shared/generation/meshCloud';
+import { putMeshFile } from '@/shared/generation/meshStore';
 import { syncAdapters } from '@/shared/sync/syncAdapters';
+import type { Cutout } from '@/shared/types/bin';
 import { createTestLayout, createTestLibrary, expectOk, resetAllStores } from '@/test/testUtils';
 import { SyncSessionMount } from './SyncSessionMount';
 
@@ -385,6 +387,38 @@ it.each(['manifest', 'item'])(
     expect(accounts.ann.designs.get(TRAY)).toBe(own);
   }
 );
+
+it('sends no mesh file to an account that the page did not hear of', async () => {
+  const hash = (await putMeshFile(new Uint8Array([1, 2, 3, 4]))) ?? '';
+  const part = { name: 'part', hash, triangleCount: 4, sizeMm: { x: 9, y: 9, z: 9 }, bytes: 4 };
+  const cutout: Cutout = {
+    id: 'cut',
+    shape: 'mesh',
+    meshId: 'part',
+    x: 5,
+    y: 5,
+    width: 9,
+    depth: 9,
+    cutDepth: 5,
+    rotation: 0,
+    cornerRadius: 0,
+    label: '',
+    groupId: null,
+  };
+  const params = { ...DEFAULT_BIN_PARAMS, cutouts: [cutout], meshAssets: { part } };
+  openPage('ann');
+  await synced();
+  received = [];
+  cookie = 'ben';
+  expectOk(await saveDesign({ ...BOX, id: TRAY, params }));
+  await screen.findByRole('button', { name: ADD });
+  expect(received).toEqual([]);
+  expect(await getAll()).toMatchObject([{ id: TRAY, op: 'put', attempts: 0 }]);
+
+  await choose(ADD);
+  await synced();
+  expect(received).toEqual([`ben HEAD /api/meshes/${hash}`, `ben PUT designs/${TRAY}`]);
+});
 
 describe('a delete after the session ended', () => {
   let layout: string;
