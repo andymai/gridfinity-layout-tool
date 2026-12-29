@@ -10,16 +10,16 @@ The client engine in `src/core/sync/` calls these for every signed-in user.
 | ------------------------------- | ---------------- | ---------- | -------------------------------------------------------------- |
 | `/api/sync/layouts/[id]`        | GET              | 240/min    | Fetch envelope (200 / 404 / 410)                               |
 | `/api/sync/layouts/[id]`        | PUT              | 60/min     | LWW write; 409 stale-write, 410 stale-resurrect                |
-| `/api/sync/layouts/[id]`        | DELETE           | 60/min     | Tombstone + blob delete                                        |
+| `/api/sync/layouts/[id]`        | DELETE           | 60/min     | Tombstone, blob delete; 409 stale-delete                       |
 | `/api/sync/designs/[id]`        | GET              | 240/min    | Fetch envelope (200 / 404 / 410)                               |
 | `/api/sync/designs/[id]`        | PUT              | 60/min     | LWW write; reuses designer-payload validator                   |
-| `/api/sync/designs/[id]`        | DELETE           | 60/min     | Tombstone + blob delete                                        |
+| `/api/sync/designs/[id]`        | DELETE           | 60/min     | Tombstone, blob delete; 409 stale-delete                       |
 | `/api/sync/designVersions/[id]` | GET              | 240/min    | Fetch envelope (200 / 404 / 410)                               |
 | `/api/sync/designVersions/[id]` | PUT              | 60/min     | LWW write; reuses the designer-payload validator               |
-| `/api/sync/designVersions/[id]` | DELETE           | 60/min     | Tombstone + blob delete                                        |
+| `/api/sync/designVersions/[id]` | DELETE           | 60/min     | Tombstone, blob delete; 409 stale-delete                       |
 | `/api/sync/folders/[id]`        | GET              | 240/min    | Fetch envelope (200 / 404 / 410)                               |
 | `/api/sync/folders/[id]`        | PUT              | 60/min     | LWW write; `{ name, parentId, color?, createdAt }`             |
-| `/api/sync/folders/[id]`        | DELETE           | 60/min     | Tombstone + blob delete                                        |
+| `/api/sync/folders/[id]`        | DELETE           | 60/min     | Tombstone, blob delete; 409 stale-delete                       |
 | `/api/sync/cutoutItems/[id]`    | GET, PUT, DELETE | as above   | Cutout library items; off unless `CUTOUT_LIBRARY_SYNC_ENABLED` |
 | `/api/sync/cutoutFolders/[id]`  | GET, PUT, DELETE | as above   | Cutout library folders; off with the items                     |
 | `/api/sync/settings/print`      | GET, PUT, DELETE | as above   | Print settings; off unless `SETTINGS_SYNC_ENABLED`             |
@@ -124,6 +124,7 @@ Every write supplies a `modifiedAt` (ms epoch) representing the client's view of
 - **Mesh refs** — a design or version may name a mesh file by hash (see `/api/meshes/[hash]`) instead of carrying it inline. After the LWW gates, a ref the account does not hold, or any ref while `MESH_STORE_ENABLED` is off, gets `424` with code `MESH_MISSING` and the hashes in `missing`. The client uploads them and retries, so this is not a `409`.
 - **Account** — a PUT or DELETE whose `X-Sync-Account` is not the cookie's account gets `409` `ACCOUNT_MISMATCH` and changes nothing. `/api/meshes/[hash]` does the same for a PUT or HEAD.
 - **Quota check** — happens after the LWW gate; PUT only consumes a slot when it's actually accepted.
+- **Time of a DELETE** — `X-Sync-Deleted-At` (ms, not sent by the app yet) names it, limited to `max(now, existing.modifiedAt + 1)`. A later edit stays and gets the `409` of a PUT that loses. On a tie, the delete wins. A tombstone moves only to a later time. `503` asks for a retry: the entry kept changing, the blob changed during the delete, or the CDN can hide a newer blob. Without the header, the arrival time counts, and the delete wins.
 
 ## Quotas
 

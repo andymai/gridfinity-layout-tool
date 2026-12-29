@@ -117,6 +117,18 @@ describe('userIndex', () => {
       expect(index['old-deleted']).toBeUndefined();
     });
 
+    it('removes a tombstone with the time 0', async () => {
+      await tombstone(mockRedis, 'u1', 'layouts', 'zero', 0);
+      forceSweepEligible();
+
+      await upsertEntry(mockRedis, 'u1', 'layouts', 'trigger', {
+        modifiedAt: Date.now(),
+        sizeBytes: 200,
+      });
+
+      expect(await getEntry(mockRedis, 'u1', 'layouts', 'zero')).toBeNull();
+    });
+
     it('gives each kind its own sweep, so a write to one does not put off another', async () => {
       const stale = Date.now() - TOMBSTONE_RETENTION_MS - 1_000;
       await tombstone(mockRedis, 'u1', 'layouts', 'old-deleted', stale);

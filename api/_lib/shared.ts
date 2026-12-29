@@ -231,6 +231,7 @@ export function sendError(
 export const MESH_MISSING_STATUS = 424;
 
 export const SYNC_ACCOUNT_HEADER = 'X-Sync-Account';
+export const SYNC_DELETED_AT_HEADER = 'X-Sync-Deleted-At';
 
 export function sendJson(res: VercelResponse, status: number, body: unknown): VercelResponse {
   return res.status(status).json(body);
