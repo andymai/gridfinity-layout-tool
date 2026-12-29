@@ -179,6 +179,7 @@ export function SharedLayoutImporter() {
       if (!shareResult && planLink === null && layoutLink === null) return;
       latestLink = link;
       const isLatest = (): boolean => latestLink === link;
+      useSharedPreviewStore.getState().leaveQuestion?.(false);
 
       const fail = (problem: LinkProblem, detail?: string): void => {
         if (!isLatest()) return;

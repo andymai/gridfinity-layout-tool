@@ -413,6 +413,26 @@ it('says that a second link is damaged, and keeps the open preview', async () =>
   expect(window.location.hash).toBe('');
 }, 30_000);
 
+it('closes the question about a link when a damaged link comes after it', async () => {
+  const app = await openFirstLink();
+  await app.renamePreview('First, edited');
+  await paste(linkTo('Second'));
+  expect(app.isAsked()).toBe(true);
+  await paste('#share=@@@');
+  expect(app.isAsked()).toBe(false);
+  expect(app.toasts().join()).toMatch(/damaged/);
+  expect(app.openName()).toBe('First, edited');
+}, 30_000);
+
+it('closes the discard question of the first preview when a second link opens', async () => {
+  const app = await openFirstLink();
+  await press([/^discard$/i]);
+  expect(screen.queryAllByRole('button', { name: /^discard$/i })).toHaveLength(2);
+  await paste(linkTo('Second'));
+  expect(app.preview()).toBe('Second');
+  expect(screen.queryAllByRole('button', { name: /^discard$/i })).toHaveLength(1);
+}, 30_000);
+
 it('opens the later link when the earlier one arrives after it', async () => {
   const plan = Promise.withResolvers<object>();
   const importPlanLink = vi.fn(() => plan.promise);

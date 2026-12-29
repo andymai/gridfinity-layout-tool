@@ -4,6 +4,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
+import type { SharedPreviewData } from '@/core/store/sharedPreview';
 import { useSelectionStore } from '@/core/store/selection';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -50,7 +51,7 @@ function replaceShareInURL(shareId: string | null | undefined, id: LayoutId, nam
  */
 export function SharedLayoutBanner() {
   const t = useTranslation();
-  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const [previewToDiscard, setPreviewToDiscard] = useState<SharedPreviewData | null>(null);
   const [saving, setSaving] = useState(false);
 
   const { sharedPreview, clearSharedLayoutPreview } = useSharedPreviewStore(
@@ -239,7 +240,7 @@ export function SharedLayoutBanner() {
         </Button>
         <Button
           variant="ghost"
-          onClick={() => setShowDiscardConfirm(true)}
+          onClick={() => setPreviewToDiscard(sharedPreview)}
           disabled={saving}
           className="px-3 bg-surface text-content hover:bg-surface-hover"
         >
@@ -248,14 +249,14 @@ export function SharedLayoutBanner() {
       </div>
 
       <ConfirmDialog
-        isOpen={showDiscardConfirm}
+        isOpen={previewToDiscard === sharedPreview}
         title={t('share.banner.discardTitle')}
         message={t('share.banner.discardMessage')}
         confirmText={t('share.banner.discardConfirm')}
         cancelText={t('share.banner.keepViewing')}
         destructive
         onConfirm={handleDiscard}
-        onCancel={() => setShowDiscardConfirm(false)}
+        onCancel={() => setPreviewToDiscard(null)}
       />
     </div>
   );
