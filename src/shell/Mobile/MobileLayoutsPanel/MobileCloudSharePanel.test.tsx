@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { MobileCloudSharePanel } from './MobileCloudSharePanel';
 import { resetAllStores } from '@/test/testUtils';
-import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { queueLibraryWrite, useLayoutStore, useLibraryStore } from '@/core/store';
 import { createShare, updatePermission } from '@/core/api/share';
 import { ok } from '@/core/result';
 import * as cloudShareHook from '@/features/cloud-share/hooks/useCloudShare';
@@ -157,6 +157,35 @@ describe('MobileCloudSharePanel', () => {
       expect(await screen.findByText('https://example.test/l/share-2')).toBeInTheDocument();
       expect(screen.queryByText('toast.linkCopied')).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'share.copyLink' })).toBeInTheDocument();
+    });
+
+    it('does not show the old permission while another library write is ahead', async () => {
+      const { library, setCloudShare } = useLibraryStore.getState();
+      const id = library.activeLayoutId;
+      act(() => setCloudShare(id, shared));
+      vi.mocked(updatePermission).mockResolvedValue(
+        ok({ id: 'share-1', url: 'https://example.test/l/share-1', permission: 'edit' })
+      );
+      render(<MobileCloudSharePanel layoutId={id} onClose={vi.fn()} />);
+      const otherWrite = Promise.withResolvers<undefined>();
+      const blocked = queueLibraryWrite(() => otherWrite.promise);
+
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('mobile.layouts.updatePermission'), {
+          target: { value: 'edit' },
+        });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(updatePermission).toHaveBeenCalled();
+      expect(screen.getByText('mobile.layouts.shareUpdating')).toBeInTheDocument();
+      expect(screen.queryByText('mobile.layouts.anyoneCanView')).not.toBeInTheDocument();
+
+      await act(async () => {
+        otherWrite.resolve(undefined);
+        await blocked;
+      });
+      expect(await screen.findByText('mobile.layouts.anyoneCanEdit')).toBeInTheDocument();
+      expect(screen.getByText('share.sharedSuccessfully')).toBeInTheDocument();
     });
 
     it('shows the new permission of the same link', async () => {

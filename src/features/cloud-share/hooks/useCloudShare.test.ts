@@ -1032,6 +1032,36 @@ describe('useCloudShare', () => {
       });
       expect(result.current).toMatchObject({ status: 'success', hasActiveShare: true });
     });
+
+    it('stays on updating until the new permission is in the entry', async () => {
+      const result = await shareHere();
+      setCloudShareSpy.mockImplementation(createCqrsMutations(commandBus).setCloudShare);
+      vi.mocked(shareApi.updatePermission).mockResolvedValue(
+        ok({ id: 's1', url: 'https://example.com/l/s1', permission: 'edit' })
+      );
+      setCloudShareSpy.mockClear();
+      const otherWrite = Promise.withResolvers<undefined>();
+      const blocked = queueLibraryWrite(() => otherWrite.promise);
+
+      let done: Promise<boolean> = Promise.resolve(false);
+      await act(async () => {
+        done = result.current.updatePermission('edit');
+        await vi.waitFor(() => expect(setCloudShareSpy).toHaveBeenCalled());
+      });
+      expect(result.current).toMatchObject({
+        status: 'updating',
+        existingShare: { permission: 'view' },
+      });
+
+      await act(async () => {
+        otherWrite.resolve(undefined);
+        await Promise.all([blocked, done]);
+      });
+      expect(result.current).toMatchObject({
+        status: 'success',
+        existingShare: { permission: 'edit' },
+      });
+    });
   });
 
   // The header button keeps one hook while the open layout changes.

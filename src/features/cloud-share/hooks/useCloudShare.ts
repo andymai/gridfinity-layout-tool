@@ -231,21 +231,13 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
       }
 
       if (isOk(result)) {
-        finish({
-          status: 'success',
-          result: {
-            id: result.value.id,
-            url: result.value.url,
-            deleteToken: held.deleteToken,
-            permission: result.value.permission,
-          },
-        });
         announceToScreenReader(
           permission === 'edit'
             ? t('cloudShare.announce.shareUpdatedEdit')
             : t('cloudShare.announce.shareUpdatedView')
         );
         await saved;
+        showShared({ ...result.value, deleteToken: held.deleteToken });
         return true;
       }
 
@@ -263,7 +255,7 @@ export function useCloudShare(layoutId?: string): CloudShareState & CloudShareAc
       targetLayoutId,
       setCloudShare,
       clearCloudShare,
-      finish,
+      showShared,
       handleError,
       showError,
       announceToScreenReader,
