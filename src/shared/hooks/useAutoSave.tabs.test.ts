@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useAutoSave } from './useAutoSave';
 import { useCrossTabSync } from './useCrossTabSync';
-import { catchUpOpenLayout, resolveLayoutConflict } from './openLayoutCatchUp';
+import { catchUpOpenLayout, queueCatchUp, resolveLayoutConflict } from './openLayoutCatchUp';
 import {
   noteStoredCopy,
   queueLibraryWrite,
@@ -16,13 +16,18 @@ import {
   clearStoredLayouts,
   createLayoutEntry,
   createSnapshot,
+  initializeLayoutLibrary,
   loadLayoutAsync,
   loadLibraryAsync,
   loadSnapshots,
   restoreSnapshot,
   saveLayoutWithMetadata,
 } from '@/core/storage';
-import { clearAllData, getAllLayoutIds } from '@/core/storage/backends/indexedDB';
+import {
+  clearAllData,
+  getAllLayoutIds,
+  openLayoutDatabase,
+} from '@/core/storage/backends/indexedDB';
 import {
   _resetAppDataCleared,
   followClearsInOtherTabs,
@@ -145,6 +150,37 @@ describe('useAutoSave beside another tab on the same layout', () => {
     await settle(() => autosave.result.current);
     expect(autosave.result.current).not.toBe('error');
   });
+  it.each([
+    ['gone', undefined, true],
+    ['damaged', { version: '1.0' }, true],
+    ['damaged, and no other tab starts', { version: '1.0' }, false],
+  ])('saves an edit after the stored list is %s', async (_, damaged, otherTabStarts) => {
+    localStorage.clear();
+    const id = await openSeeded('L2');
+    const autosave = renderHook(() => useAutoSave());
+    renderHook(() => useCrossTabSync());
+    noteStoredCopy(id, useLayoutStore.getState().layout);
+    await settle(() => autosave.result.current);
+
+    const db = await openLayoutDatabase();
+    if (damaged) await db.put('library', damaged, 'index');
+    else await db.delete('library', 'index');
+    if (otherTabStarts) {
+      await initializeLayoutLibrary();
+      await act(async () => {
+        await queueCatchUp();
+      });
+    }
+    act(() => {
+      layoutCommands.setName('L2 edited');
+    });
+    await settle(() => autosave.result.current);
+
+    expect((await loadLayoutAsync(id))?.name).toBe('L2 edited');
+    const stored = await loadLibraryAsync();
+    expect(stored?.entries.map((entry) => entry.name)).toEqual(['L2 edited']);
+  });
+
   it('writes nothing back after another tab wiped the device', async () => {
     const id = await openSeeded('Drawer');
     const autosave = renderHook(() => useAutoSave());

@@ -4,7 +4,10 @@ import {
   saveLayoutSync,
   loadLayoutSync,
   loadLayoutAsync,
+  clearAllAppData,
+  clearStoredLayouts,
   deleteLayoutSync,
+  deleteLayoutWithEntry,
   saveLayoutWithMetadata,
   saveLibrary,
   loadLibrary,
@@ -18,6 +21,9 @@ import type { Layout, LayoutLibrary, LayoutEntry } from '@/core/types';
 import { layoutId, binId, gridUnits, heightUnits } from '@/core/types';
 import * as indexedDBBackend from '@/core/storage/backends/indexedDB';
 import * as backend from '@/core/storage/backend';
+import { runDataClear } from '@/core/storage/clearAppData';
+import { _resetAppDataCleared } from '@/core/storage/dataCleared';
+import { expectOk } from '@/test/testUtils';
 import {
   _setLibrarySeededThisLoad,
   reconcileLibraryAsync,
@@ -674,6 +680,108 @@ describe('storage-library', () => {
           }
         }
       );
+
+      describe('and the list is lost', () => {
+        const lost = async (damaged?: unknown): Promise<void> => {
+          const db = await indexedDBBackend.openLayoutDatabase();
+          if (damaged === undefined) await db.delete('library', 'index');
+          else await db.put('library', damaged, 'index');
+        };
+
+        const namesAfterStart = async (): Promise<string[]> => {
+          const { library, activeLayout } = await initializeLayoutLibrary();
+          expect(await indexedDBBackend.loadLibraryIndex()).toEqual(library);
+          const names = library.entries.map(({ name }) => name).sort();
+          expect(names).toContain(activeLayout.name);
+          return names;
+        };
+
+        const LISTED = [...NAMES].sort();
+
+        it.each([
+          ['gone', undefined],
+          ['without entries', { version: '1.0' }],
+          ['with a broken entry', { version: '1.0', activeLayoutId: 'a', entries: [null] }],
+          ['no object', 'damaged'],
+        ])('lists each stored layout when the list is %s', async (_, damaged) => {
+          await lost(damaged);
+
+          expect(await namesAfterStart()).toEqual(LISTED);
+          expect(wasLibrarySeededThisLoad()).toBe(false);
+        });
+
+        it.each([1, 2, 3, 4])('lists each stored layout after %i failed opens', async (times) => {
+          await lost();
+          closeDatabase();
+          failOpens(times);
+          await initializeLayoutLibrary().catch(() => undefined);
+          vi.mocked(indexedDB.open).mockRestore();
+
+          expect(await namesAfterStart()).toEqual(LISTED);
+        });
+
+        it.each([
+          ['an old index', LISTED, () => leaveOldIndexInLocalStorage(['layout-0'])],
+          ['a legacy layout', [...LISTED, 'Legacy'].sort(), leaveLegacyLayout],
+          [
+            'a layout that the database lacks',
+            [...LISTED, 'Shed'],
+            () => void saveLayoutSync('shed', createTestLayout('Shed')),
+          ],
+        ])('adds the stored layouts to %s in localStorage', async (_, names, leave) => {
+          leave();
+          await lost();
+
+          expect(await namesAfterStart()).toEqual(names);
+        });
+
+        it('leaves out contents that cannot be read', async () => {
+          const db = await indexedDBBackend.openLayoutDatabase();
+          await db.put('layouts', 'damaged', getLayoutStorageKey('layout-1'));
+          await lost();
+
+          expect(await namesAfterStart()).toEqual(['Kitchen', 'Office']);
+        });
+
+        it('lets the copy in the account win when the device belongs to an account', async () => {
+          localStorage.setItem('gflt-last-signed-in-user', 'ann');
+          await lost();
+
+          const { library } = await initializeLayoutLibrary();
+
+          expect(library.entries.map(({ modifiedAt }) => modifiedAt)).toEqual([1, 1, 1]);
+        });
+
+        it.each([
+          ['Discard', () => runDataClear(clearStoredLayouts)],
+          ['Delete all data', clearAllAppData],
+        ])('starts with one empty layout after "%s"', async (_, clear) => {
+          await clear();
+          _resetAppDataCleared();
+
+          expect(await namesAfterStart()).toEqual(['Untitled layout']);
+        });
+
+        it('lists a layout whose delete left its contents only once it came back', async () => {
+          vi.spyOn(indexedDBBackend, 'deleteLayout').mockRejectedValueOnce(new Error('refused'));
+          expectOk(await deleteLayoutWithEntry('layout-1', saved));
+          expect(await indexedDBBackend.getAllLayoutIds()).toHaveLength(NAMES.length);
+          await lost();
+          expect(await namesAfterStart()).toEqual(['Kitchen', 'Office']);
+
+          await indexedDBBackend.updateLibraryIndex(() => saved);
+          await lost();
+          expect(await namesAfterStart()).toEqual(LISTED);
+        });
+
+        it('leaves out the contents that a delete of an earlier version left behind', async () => {
+          await indexedDBBackend.saveLayout(getLayoutStorageKey('old'), createTestLayout('Old'));
+          await reconcileLibraryAsync(saved);
+          await lost();
+
+          expect(await namesAfterStart()).toEqual(LISTED);
+        });
+      });
 
       it('opens the stored layout, not an old copy, when the database opens late', async () => {
         leaveOldIndexInLocalStorage(['layout-0']);

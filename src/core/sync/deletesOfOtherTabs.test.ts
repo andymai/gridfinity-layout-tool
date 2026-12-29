@@ -221,24 +221,25 @@ async function openTabAfterLoss(): Promise<Tab> {
   return tab;
 }
 
-const losses: ReadonlyArray<[string, (tab: Tab) => Promise<void>]> = [
+async function loseListAndContents(tab: Tab): Promise<void> {
+  const db = await tab.indexedDb.openLayoutDatabase();
+  await db.delete('library', 'index');
+  await db.clear('layouts');
+}
+
+const losses: ReadonlyArray<[string, (tab: Tab) => Promise<void>, 'listed' | 'lost']> = [
   [
     'the list',
     async (tab) => (await tab.indexedDb.openLayoutDatabase()).delete('library', 'index'),
+    'listed',
   ],
-  [
-    'the list and the contents',
-    async (tab) => {
-      const db = await tab.indexedDb.openLayoutDatabase();
-      await db.delete('library', 'index');
-      await db.clear('layouts');
-    },
-  ],
+  ['the list and the contents', loseListAndContents, 'lost'],
   [
     'the list is damaged',
     async (tab) => {
       await (await tab.indexedDb.openLayoutDatabase()).put('library', { version: '1.0' }, 'index');
     },
+    'listed',
   ],
   [
     'the list, and localStorage holds an old copy',
@@ -251,28 +252,45 @@ const losses: ReadonlyArray<[string, (tab: Tab) => Promise<void>]> = [
       );
       await (await tab.indexedDb.openLayoutDatabase()).delete('library', 'index');
     },
+    'listed',
   ],
 ];
 
 describe('a tab that hears that another tab started a new list after the browser lost it', () => {
-  it.each(losses)('sends no delete when the browser lost %s', async (_name, lose) => {
+  it.each(losses)('sends no delete when the browser lost %s', async (_name, lose, contents) => {
     const b = await openTab({ listens: true });
     await lose(b);
 
     const a = await openTabAfterLoss();
     await readList(b);
 
-    expect(a.store.useLibraryStore.getState().library.entries).toHaveLength(1);
-    expect(b.store.useLibraryStore.getState().library.entries.map(({ id }) => id)).not.toContain(
-      desk
-    );
+    const inA = a.store.useLibraryStore.getState().library.entries.map(({ id }) => id);
+    const inB = b.store.useLibraryStore.getState().library.entries.map(({ id }) => id);
+    if (contents === 'listed') {
+      expect([...inA].sort()).toEqual([open, desk].sort());
+      expect([...inB].sort()).toEqual([open, desk].sort());
+    } else {
+      expect(inA).toHaveLength(1);
+      expect(inB).not.toContain(desk);
+    }
     expect(await deletesIn(b)).toEqual([]);
+  });
+
+  it('does not list a layout again whose delete came from another device', async () => {
+    const b = await openTab({ listens: true });
+    await b.adapters.layouts.applyRemoteDelete(desk, Date.now() + 1_000);
+    expect(await b.storage.loadLayoutAsync(desk)).not.toBeNull();
+    await (await b.indexedDb.openLayoutDatabase()).delete('library', 'index');
+
+    const a = await openTabAfterLoss();
+
+    expect(a.store.useLibraryStore.getState().library.entries.map(({ id }) => id)).toEqual([open]);
   });
 
   it('sends no delete when the browser loses the list a second time', async () => {
     const b = await openTab({ listens: true });
     for (let loss = 0; loss < 2; loss++) {
-      await (await b.indexedDb.openLayoutDatabase()).delete('library', 'index');
+      await loseListAndContents(b);
       await openTabAfterLoss();
       await readList(b);
     }
@@ -283,7 +301,7 @@ describe('a tab that hears that another tab started a new list after the browser
 
   it('sends no delete when the starting layout left the new list before the tab read it', async () => {
     const b = await openTab({ listens: true });
-    await (await b.indexedDb.openLayoutDatabase()).delete('library', 'index');
+    await loseListAndContents(b);
     const a = await openTabAfterLoss();
     const starting = a.store.useLibraryStore.getState().library.activeLayoutId;
     expectOk(
@@ -310,7 +328,7 @@ describe('a tab that hears that another tab started a new list after the browser
 
   it('sends no delete when it reads the new list after a part of the layouts came back', async () => {
     const b = await openTab({ listens: true });
-    await (await b.indexedDb.openLayoutDatabase()).delete('library', 'index');
+    await loseListAndContents(b);
     const a = await openTabAfterLoss();
     await a.adapters.layouts.applyRemote({
       id: desk,
@@ -335,7 +353,7 @@ describe('a tab that hears that another tab started a new list after the browser
     'keeps the folders when it saves before it reads a new list with %s',
     async (_name, pulled) => {
       const b = await openTab({ listens: true });
-      await (await b.indexedDb.openLayoutDatabase()).delete('library', 'index');
+      await loseListAndContents(b);
       const a = await openTabAfterLoss();
       for (const { id, name, modifiedAt, createdAt } of pulled) {
         await a.adapters.folders.applyRemote({
@@ -376,7 +394,7 @@ describe('a tab that hears that another tab started a new list after the browser
       modifiedAt: ATTIC.modifiedAt,
       schemaVersion: FOLDER_SCHEMA_VERSION,
     });
-    await (await b.indexedDb.openLayoutDatabase()).delete('library', 'index');
+    await loseListAndContents(b);
     await openTabAfterLoss();
 
     expectOk(

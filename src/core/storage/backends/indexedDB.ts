@@ -15,8 +15,18 @@
 import type { IDBPDatabase } from 'idb';
 import { compressLayout, decompressLayout } from '@/shared/utils';
 import type { Layout, LayoutLibrary, CompressedSnapshot, SharedWithMeEntry } from '@/core/types';
-import { LAYOUTS_STORE, LAYOUT_DB_NAME, LIBRARY_INDEX_KEY, LIBRARY_STORE } from '../storageKeys';
+import {
+  LAYOUTS_STORE,
+  LAYOUT_DB_NAME,
+  LAYOUT_KEY_PREFIX,
+  LEGACY_STORAGE_KEY,
+  LIBRARY_INDEX_KEY,
+  LIBRARY_STORE,
+  REMOVED_LAYOUTS_KEY,
+} from '../storageKeys';
 import { isAppDataCleared } from '../dataCleared';
+import { isUsableIndex } from '../libraryUtils';
+import { getAllKeysWithPrefix, loadLayout as loadLocalLayout } from './localStorage';
 import { createDbAccessor } from './openSingleton';
 
 const DB_NAME = LAYOUT_DB_NAME;
@@ -123,6 +133,92 @@ export async function saveLayout(id: string, layout: Layout): Promise<void> {
   await db.put(LAYOUTS_STORE, compressed, id);
 }
 
+interface WritableStore {
+  get(key: string): Promise<unknown>;
+  getAll(): Promise<unknown[]>;
+  getAllKeys(): Promise<unknown[]>;
+  put(value: unknown, key: string): Promise<unknown>;
+}
+
+export interface UnlistedLayout {
+  readonly id: string;
+  readonly content: unknown;
+}
+
+export type NextIndex<Next> = (
+  stored: LayoutLibrary | null,
+  unlisted?: readonly UnlistedLayout[]
+) => Next;
+
+interface IndexRead {
+  readonly stored: LayoutLibrary | null;
+  readonly removed: ReadonlySet<string>;
+}
+
+async function readIndex(library: WritableStore): Promise<IndexRead> {
+  const [index, removed] = await Promise.all([
+    library.get(LIBRARY_KEY),
+    library.get(REMOVED_LAYOUTS_KEY),
+  ]);
+  return {
+    stored: isUsableIndex(index) ? index : null,
+    removed: new Set(Array.isArray(removed) ? (removed as string[]) : []),
+  };
+}
+
+async function writeIndex(
+  library: WritableStore,
+  { stored, removed }: IndexRead,
+  next: LayoutLibrary
+): Promise<void> {
+  const nowRemoved = new Set<string>([...removed, ...(stored?.entries ?? []).map(({ id }) => id)]);
+  for (const { id } of next.entries) nowRemoved.delete(id);
+  await Promise.all([
+    library.put(next, LIBRARY_KEY),
+    library.put([...nowRemoved], REMOVED_LAYOUTS_KEY),
+  ]);
+}
+
+function idsOfContents(databaseKeys: readonly unknown[]): string[] {
+  const keys = new Set([...databaseKeys.map(String), ...getAllKeysWithPrefix(LAYOUT_KEY_PREFIX)]);
+  return [...keys]
+    .filter((key) => key.startsWith(LAYOUT_KEY_PREFIX) && key !== LEGACY_STORAGE_KEY)
+    .map((key) => key.slice(LAYOUT_KEY_PREFIX.length));
+}
+
+async function readUnlisted(
+  layouts: WritableStore,
+  { stored, removed }: IndexRead
+): Promise<UnlistedLayout[]> {
+  if (stored) return [];
+  const [keys, contents] = await Promise.all([layouts.getAllKeys(), layouts.getAll()]);
+  const compressed = new Map(keys.map((key, i) => [String(key), contents[i] as string]));
+  return idsOfContents(keys)
+    .filter((id) => !removed.has(id))
+    .map((id) => {
+      const key = `${LAYOUT_KEY_PREFIX}${id}`;
+      const copy = loadLocalLayout(key);
+      const content = decompressLayout(compressed.get(key) ?? '') ?? (copy.ok ? copy.value : null);
+      return { id, content };
+    });
+}
+
+export async function noteUnlistedLayouts(): Promise<void> {
+  await layoutDb.run(async (db) => {
+    if (isAppDataCleared()) return;
+    const tx = db.transaction([LAYOUTS_STORE, LIBRARY_STORE], 'readwrite');
+    const library = tx.objectStore(LIBRARY_STORE);
+    const [{ stored }, keys] = await Promise.all([
+      readIndex(library),
+      tx.objectStore(LAYOUTS_STORE).getAllKeys(),
+    ]);
+    if (stored) {
+      await writeIndex(library, { stored, removed: new Set(idsOfContents(keys)) }, stored);
+    }
+    await tx.done;
+  });
+}
+
 /**
  * Writes a layout and the library index in one transaction. `nextIndex` gets
  * the stored index and returns the index to write, or null to write nothing.
@@ -135,22 +231,23 @@ export async function saveLayout(id: string, layout: Layout): Promise<void> {
 export async function saveLayoutAndIndex(
   key: string,
   layout: Layout,
-  nextIndex: (stored: LayoutLibrary | null) => LayoutLibrary | null
+  nextIndex: NextIndex<LayoutLibrary | null>
 ): Promise<LayoutLibrary | null> {
   const compressed = compressLayout(layout);
   return layoutDb.run(async (db) => {
     if (isAppDataCleared()) return nextIndex(null);
     const tx = db.transaction([LAYOUTS_STORE, LIBRARY_STORE], 'readwrite');
     const libraryStore = tx.objectStore(LIBRARY_STORE);
-    const stored = ((await libraryStore.get(LIBRARY_KEY)) ?? null) as LayoutLibrary | null;
-    const next = nextIndex(stored);
+    const layouts = tx.objectStore(LAYOUTS_STORE);
+    const read = await readIndex(libraryStore);
+    const next = nextIndex(read.stored, await readUnlisted(layouts, read));
     if (!next) {
       await tx.done;
       return null;
     }
     await Promise.all([
-      tx.objectStore(LAYOUTS_STORE).put(compressed, key),
-      libraryStore.put(next, LIBRARY_KEY),
+      layouts.put(compressed, key),
+      writeIndex(libraryStore, read, next),
       tx.done,
     ]);
     return next;
@@ -181,19 +278,19 @@ export async function takeLayoutAndIndex(
     const layouts = tx.objectStore(LAYOUTS_STORE);
     const history = tx.objectStore(SNAPSHOTS_STORE);
     const library = tx.objectStore(LIBRARY_STORE);
-    const [stored, held, snapshots] = await Promise.all([
-      library.get(LIBRARY_KEY) as Promise<LayoutLibrary | undefined>,
+    const [read, held, snapshots] = await Promise.all([
+      readIndex(library),
       layouts.get(key) as Promise<unknown>,
       history.index('byLayoutId').getAll(layoutId) as Promise<CompressedSnapshot[]>,
     ]);
     const data = held ?? (fallback === null ? undefined : compressLayout(fallback));
-    const index = data === undefined ? null : nextIndex(stored ?? null);
+    const index = data === undefined ? null : nextIndex(read.stored);
     if (index === null) {
       await tx.done;
       return null;
     }
     await Promise.all([
-      library.put(index, LIBRARY_KEY),
+      writeIndex(library, read, index),
       layouts.delete(key),
       ...snapshots.map(({ id }) => history.delete(id)),
       tx.done,
@@ -215,7 +312,8 @@ export async function putBackLayoutAndIndex(
     if (isAppDataCleared()) return nextIndex(null);
     const tx = db.transaction([LAYOUTS_STORE, SNAPSHOTS_STORE, LIBRARY_STORE], 'readwrite');
     const library = tx.objectStore(LIBRARY_STORE);
-    const next = nextIndex(((await library.get(LIBRARY_KEY)) ?? null) as LayoutLibrary | null);
+    const read = await readIndex(library);
+    const next = nextIndex(read.stored);
     if (next === null) {
       await tx.done;
       return null;
@@ -225,7 +323,7 @@ export async function putBackLayoutAndIndex(
     await Promise.all([
       ...(next === 'held'
         ? []
-        : [tx.objectStore(LAYOUTS_STORE).put(data, key), library.put(next, LIBRARY_KEY)]),
+        : [tx.objectStore(LAYOUTS_STORE).put(data, key), writeIndex(library, read, next)]),
       ...snapshots.filter(({ id }) => !kept.has(id)).map((snapshot) => history.put(snapshot)),
       tx.done,
     ]);
@@ -280,13 +378,15 @@ export async function saveLibraryIndex(library: LayoutLibrary): Promise<void> {
  * @returns The index it wrote
  */
 export async function updateLibraryIndex<Next extends LayoutLibrary | null>(
-  nextIndex: (stored: LayoutLibrary | null) => Next
+  nextIndex: NextIndex<Next>
 ): Promise<Next> {
   return layoutDb.run(async (db) => {
     if (isAppDataCleared()) return nextIndex(null);
-    const tx = db.transaction(LIBRARY_STORE, 'readwrite');
-    const next = nextIndex(((await tx.store.get(LIBRARY_KEY)) ?? null) as LayoutLibrary | null);
-    await Promise.all([next && tx.store.put(next, LIBRARY_KEY), tx.done]);
+    const tx = db.transaction([LAYOUTS_STORE, LIBRARY_STORE], 'readwrite');
+    const library = tx.objectStore(LIBRARY_STORE);
+    const read = await readIndex(library);
+    const next = nextIndex(read.stored, await readUnlisted(tx.objectStore(LAYOUTS_STORE), read));
+    await Promise.all([next && writeIndex(library, read, next), tx.done]);
     return next;
   });
 }
