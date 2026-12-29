@@ -4,6 +4,7 @@ import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import type { SavedDesign } from '@/features/bin-designer/types';
 import { remixHintId } from '@/features/bin-designer/utils/remixHintId';
 import { toStorable } from '@/features/bin-designer/utils/storableParams';
+import { storeOpenDesign } from '@/features/bin-designer/utils/storeOpenDesign';
 import { err, isOk, storageCorrupted } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { useSettingsStore } from '@/core/store';
@@ -41,6 +42,8 @@ export async function communityToDesign(
   const isAssembly = design.kind === 'assembly' && design.envelope && design.structure;
   const stored = isAssembly ? null : toStorable(design.params);
   if (!isAssembly && !stored) return err(storageCorrupted(design.id, ['Invalid params']));
+  const settled = await storeOpenDesign();
+  if (!isOk(settled)) return settled;
   const result = await saveDesign({
     name: design.name,
     ...(design.kind === 'assembly' && design.envelope && design.structure

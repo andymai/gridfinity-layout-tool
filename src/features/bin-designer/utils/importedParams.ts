@@ -149,6 +149,9 @@ export function validateImportedBinParams(params: unknown, t: Translate): Valida
           })
         );
       }
+      if (!comp.cells.every(Number.isInteger)) {
+        errors.push(t('binDesigner.designJson.error.compartmentsCellsNotIntegers'));
+      }
     }
   }
 

@@ -241,6 +241,8 @@ A variant takes all its other values from its parent. It can claim only the valu
 
 Read the error under the box. Is the file a layout file? Import it in the layout manager instead: see [Import a layout file](../reference/layout-file#import-a-layout-file).
 
+Does the message <Ui k="header.saveFailed" /> show instead? Then the Layout Tool could not store your last change to the open design, so it did not import the file. The open design stays open with your change.
+
 The import checks the file type and the main fields before it shows a preview. For a file that you edited by hand, see [Avoid the traps](../reference/design-file#avoid-the-traps).
 
 ### A new bin starts with settings that you don't expect

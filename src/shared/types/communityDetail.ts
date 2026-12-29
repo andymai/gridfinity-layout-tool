@@ -24,7 +24,7 @@ export interface CommunityDetailProps {
   onRemixDesign: (
     design: CommunityDesign,
     options?: { ownDuplicate?: boolean }
-  ) => Promise<boolean>;
+  ) => Promise<boolean | 'unsaved'>;
   /** Loads the owner's local original and opens the publish dialog in update mode. */
   onEditOriginal: (design: CommunityDesign) => Promise<CommunityEditOriginalOutcome>;
   /**
