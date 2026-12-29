@@ -56,6 +56,7 @@ function setLibrary(entries: LayoutEntry[]): void {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   resetAllStores();
 });
 
