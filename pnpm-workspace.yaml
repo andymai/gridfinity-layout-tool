@@ -159,12 +159,12 @@ overrides:
   # `brace-expansion@<1.1.17` pin is no longer needed (#2974).
   'brace-expansion@>=5.0.0 <5.0.12': '^5.0.12'
   # @mapbox/node-pre-gyp asks for ^7.4.0, but the December 2026 tar advisories
-  # (GHSA-7c32-79xj-j3jp fixed at 8.0.2, the rest at 8.0.0) have no 7.x fix.
+  # (the last one, GHSA-2h56-6pjq-xv8m, is fixed at 8.1.6) have no 7.x fix.
   # tar 8 keeps the CommonJS extract/create API node-pre-gyp calls, and only its
   # install/package commands load tar; @vercel/nft uses just pre-binding.find.
   # Lower-bounded because tar 6.x is very common transitively and an unbounded
-  # `<8.0.2` would force any that appeared onto 8.x, which is an ESM/API break.
-  'tar@>=7.0.0 <8.0.2': '^8.0.5'
+  # `<8.1.6` would force any that appeared onto 8.x, which is an ESM/API break.
+  'tar@>=7.0.0 <8.1.6': '^8.1.6'
   # GHSA-8g5g-mxqh-grgj is fixed at 6.4.5, and GHSA-p4f5-76q4-ffq7 at 6.4.6.
   # Parent-scoped because a `vite@>=6.0.0 <6.4.6` selector also matches every
   # plugin's vite peer range and rewrites it to ^6.4.6, under an app that runs vite 8.
