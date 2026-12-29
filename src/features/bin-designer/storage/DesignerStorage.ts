@@ -29,10 +29,10 @@ import type {
 import { THUMBNAIL_VERSION } from '@/features/bin-designer/types';
 import { clearHereEnded, isAppDataCleared } from '@/core/storage/dataCleared';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
-import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '@/features/bin-designer/utils/fileNaming';
 import { emit as emitDesignerEvent } from '@/features/bin-designer/sync/designerEvents';
 import { isBinDesign } from '@/features/bin-designer/utils/designKind';
+import { migrateStoredParams } from '@/features/bin-designer/utils/storedParams';
 import { normalizeTags } from '@/features/bin-designer/utils/tags';
 import { applyOverrides } from '@/shared/utils/applyOverrides';
 import { nameAfterResize } from '@/shared/utils/sizeName';
@@ -435,7 +435,7 @@ export async function loadDesign(id: DesignId): Promise<Result<SavedDesign, Stor
     }
 
     // Apply migration for backward compatibility with old designs
-    const migratedParams = migrateParams(design.params);
+    const migratedParams = migrateStoredParams(design.params);
 
     return ok({
       ...design,
@@ -466,7 +466,7 @@ export async function listDesigns(): Promise<Result<SavedDesign[], StorageError>
       .map((design) =>
         design.kind && design.kind !== 'bin'
           ? design
-          : { ...design, params: migrateParams(design.params as Partial<BinParams>) }
+          : { ...design, params: migrateStoredParams(design.params as Partial<BinParams>) }
       );
 
     // Sort by updatedAt descending

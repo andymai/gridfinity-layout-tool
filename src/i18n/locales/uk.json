@@ -5841,6 +5841,8 @@
   "layoutConflict.keepMine": "Залишити мої зміни",
   "layoutConflict.snapshotLabel": "Не залишено (змінено у двох вікнах)",
   "layoutConflict.failed": "Не вдалося зберегти версію, яку ви не залишили. Спробуйте ще раз.",
+  "layoutConflict.deleted": "Розкладку «{name}» видалено в іншому вікні. Будь-яка зміна, яку ви внесете тут, поверне її до списку.",
+  "layoutConflict.deletedKept": "Розкладку «{name}» видалено в іншому вікні. Вона залишається у списку, бо ви змінили її тут.",
   "layoutConflict.keptAsideFailed": "Не вдалося зберегти ваші зміни в {name}.",
   "syncDialog.deleteAccount.confirm": "Видалити обліковий запис",
   "syncDialog.deleteAccount.deleting": "Ваш обліковий запис видаляється. Це може тривати хвилину. Не закривайте цю сторінку.",

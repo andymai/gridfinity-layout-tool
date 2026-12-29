@@ -2,7 +2,7 @@ import { isRealLayoutId } from '@/core/constants';
 import { err, isErr, OK, storageNotSaved } from '@/core/result';
 import type { Result, StorageError, Unit } from '@/core/result';
 import { saveLayoutWithMetadata } from '@/core/storage';
-import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
+import type { Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import { useLayoutStore } from './layout';
 import { useLibraryStore } from './library';
 import { queueLibraryWrite } from './libraryWrites';
@@ -39,6 +39,7 @@ const storedCopies = new Map<string, Layout>();
 // Layouts with a write under way, or one that failed: storage can hold either copy.
 const unsettled = new Set<string>();
 let roomLayoutId: string | null = null;
+let deletedEntry: LayoutEntry | null = null;
 
 export function readOpenLayout(): OpenLayoutRead {
   const { activeLayoutId, layout } = useLayoutStore.getState();
@@ -72,6 +73,7 @@ export function noteOpenLayoutSaved(read: OpenLayoutRead): void {
 export function noteStoredCopy(id: string, layout: Layout): void {
   storedCopies.set(id, layout);
   unsettled.delete(id);
+  if (deletedEntry?.id === id) deletedEntry = null;
 }
 
 /** The copy of layout `id` that storage holds, as far as this tab knows. */
@@ -174,13 +176,34 @@ export function savedLaterCopy(read: OpenLayoutRead): boolean {
   return pull !== undefined && read.readAt <= pull.afterRead && pull.modifiedAt > read.readTime;
 }
 
+export function noteOpenLayoutDeleted(entry: LayoutEntry | null): void {
+  deletedEntry = entry;
+}
+
+export function deletedOpenEntry(): LayoutEntry | undefined {
+  const { activeLayoutId } = useLayoutStore.getState();
+  return deletedEntry !== null && deletedEntry.id === activeLayoutId ? deletedEntry : undefined;
+}
+
+export function isOpenLayoutEdited(): boolean {
+  const open = readOpenLayout();
+  return open.id !== null && storedCopies.has(open.id) && !isStoredCopy(open);
+}
+
+export function withDeletedOpenEntry(library: LayoutLibrary): LayoutLibrary {
+  const deleted = deletedOpenEntry();
+  if (!deleted || library.entries.some(({ id }) => id === deleted.id)) return library;
+  if (!isOpenLayoutEdited()) return library;
+  return { ...library, entries: [...library.entries, deleted] };
+}
+
 /** Saves the open layout as it is when the queue reaches this write, if storage lacks it. */
 export function saveOpenLayout(): Promise<Result<Unit, StorageError>> {
   return queueLibraryWrite(async (library) => {
     const open = readOpenLayout();
     if (!isRealLayoutId(open.id) || isStoredCopy(open)) return OK;
     noteOpenLayoutWrite(open);
-    const saved = await saveLayoutWithMetadata(open.id, open.layout, library);
+    const saved = await saveLayoutWithMetadata(open.id, open.layout, withDeletedOpenEntry(library));
     if (isErr(saved)) return saved;
     noteOpenLayoutSaved(open);
     useLibraryStore.getState().setLibrary(saved.value.library);
@@ -220,7 +243,7 @@ export async function leaveWithinWrite(
       return OK;
     }
     noteOpenLayoutWrite(open);
-    const saved = await saveLayoutWithMetadata(open.id, open.layout, current);
+    const saved = await saveLayoutWithMetadata(open.id, open.layout, withDeletedOpenEntry(current));
     if (isErr(saved)) return saved;
     noteOpenLayoutSaved(open);
     current = saved.value.library;
@@ -243,4 +266,5 @@ export function _resetOpenLayoutSaves(): void {
   storedCopies.clear();
   unsettled.clear();
   roomLayoutId = null;
+  deletedEntry = null;
 }
