@@ -2305,6 +2305,7 @@
   "binDesigner.batchExport.outcome_other": "{count}件中{done}件のデザインをエクスポートしました",
   "binDesigner.batchExport.failed": "エクスポートが停止しました。もう一度試すか、一度にエクスポートするビンを減らしてください。",
   "binDesigner.batchExport.oversize": "プリントベッドより大きいパーツ：{names}",
+  "binDesigner.batchExport.meshFault": "次のビンの形状に不具合があるため、ファイルが正しく印刷されないことがあります：{names}。デザインを変更するか、そのままファイルをダウンロードしてください。小さな隙間はスライサーで修復できます。",
   "binDesigner.sizeSet.scope": "エクスポートする対象",
   "binDesigner.sizeSet.one": "このサイズ",
   "binDesigner.sizeSet.several": "複数のサイズ",

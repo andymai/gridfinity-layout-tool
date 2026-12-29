@@ -14,11 +14,16 @@ import type { BatchExportRequest, BatchExportResult, BatchProgress } from './run
 export type BatchRequest = Pick<BatchExportRequest, 'jobs' | 'baseName'> &
   Pick<BatchExportSettings, 'format' | 'output' | 'printBed'>;
 
+export interface HeldBatch {
+  readonly request: BatchRequest;
+  readonly result: BatchExportResult;
+}
+
 interface UseBatchExportReturn {
   /** Null while no export runs. */
   readonly progress: BatchProgress | null;
-  /** Builds and delivers the file. Null when the user cancelled, or after an error that it showed. */
   readonly start: (request: BatchRequest) => Promise<BatchExportResult | null>;
+  readonly downloadAnyway: (held: HeldBatch) => void;
   readonly cancel: () => void;
 }
 
@@ -53,8 +58,27 @@ export function useBatchExport(): UseBatchExportReturn {
   }, []);
   useEffect(() => () => running.current?.abort(), []);
 
+  const deliver = useCallback(
+    ({ request, result: { file, failed, oversize } }: HeldBatch) => {
+      if (!file) return;
+      void deliverExport(file.blob, file.fileName);
+      recordExport();
+      const { format, jobs } = request;
+      trackToolConverted('designer', { format, piece_count: jobs.length - failed.length });
+      if (oversize.length === 0) return;
+      const names = oversize.join(', ');
+      useToastStore.getState().addToast(t('binDesigner.batchExport.oversize', { names }), 'info');
+    },
+    [t]
+  );
+  const downloadAnyway = (held: HeldBatch): void => {
+    primeExportFolder();
+    deliver(held);
+  };
+
   const start = useCallback(
-    async ({ jobs, baseName, format, output, printBed }: BatchRequest) => {
+    async (request: BatchRequest) => {
+      const { jobs, baseName, format, output, printBed } = request;
       primeExportFolder();
       const { printSettings, extendLipColorAcrossSplits } = useSettingsStore.getState().settings;
       const controller = new AbortController();
@@ -92,14 +116,7 @@ export function useBatchExport(): UseBatchExportReturn {
             job_count: jobs.length,
           });
         }
-        if (result.file) {
-          void deliverExport(result.file.blob, result.file.fileName);
-          recordExport();
-          trackToolConverted('designer', {
-            format,
-            piece_count: jobs.length - result.failed.length,
-          });
-        }
+        if (result.faulty.length === 0) deliver({ request, result });
         return result;
       } catch (error) {
         if (signal.aborted) return null;
@@ -118,8 +135,8 @@ export function useBatchExport(): UseBatchExportReturn {
         }
       }
     },
-    [t]
+    [t, deliver]
   );
 
-  return { progress, start, cancel };
+  return { progress, start, downloadAnyway, cancel };
 }

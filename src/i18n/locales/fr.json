@@ -2351,6 +2351,7 @@
   "binDesigner.batchExport.outcome_other": "{done} modèles exportés sur {count}",
   "binDesigner.batchExport.failed": "L'export s'est arrêté. Réessayez ou exportez moins de bacs à la fois.",
   "binDesigner.batchExport.oversize": "Plus grand que votre plateau d'impression : {names}",
+  "binDesigner.batchExport.meshFault": "La forme de ces bacs a un défaut, leurs fichiers peuvent donc mal s'imprimer : {names}. Modifiez le modèle, ou téléchargez quand même les fichiers : un slicer peut réparer un petit trou.",
   "binDesigner.sizeSet.scope": "Quoi exporter",
   "binDesigner.sizeSet.one": "Cette taille",
   "binDesigner.sizeSet.several": "Plusieurs tailles",

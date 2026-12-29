@@ -4,6 +4,7 @@ import type { ExportFormat, GenerationBridge } from '@/shared/generation/bridge'
 import type { ThreeMFObject, ThreeMFPrintSettings } from '@/shared/generation/export';
 import { BIN_PIECE_LABEL } from '@/shared/generation/exportUtils';
 import { decodeMeshData } from '@/shared/generation/meshAsset';
+import { hasMeshFault } from '@/shared/generation/meshFault';
 import { resolveMeshAsset } from '@/shared/generation/meshRefs';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
@@ -36,29 +37,40 @@ export interface BatchExportSettings {
 export interface JobResult {
   readonly files: readonly { readonly path: string; readonly data: ArrayBuffer }[];
   readonly parts: readonly ThreeMFObject[];
+  readonly faulty: boolean;
 }
 
 type JobBridge = Pick<GenerationBridge, 'exportCombined' | 'exportItem' | 'exportSplitBin'>;
 type Piece = { readonly data: ArrayBuffer; readonly label: string };
 
-const filesOnly = (files: JobResult['files']): JobResult => ({ files, parts: [] });
+const filesOnly = (files: JobResult['files'], faulty = false): JobResult => ({
+  files,
+  parts: [],
+  faulty,
+});
 
 /** A model of several pieces gets its own folder, where no other model can have a file of the same name. */
-function folder(stem: string, format: ExportFileFormat, pieces: readonly Piece[]): JobResult {
+function folder(
+  stem: string,
+  format: ExportFileFormat,
+  pieces: readonly Piece[],
+  faulty: boolean
+): JobResult {
   return filesOnly(
     pieces.map(({ data, label }) => ({
       path: `${stem}/${label === BIN_PIECE_LABEL ? stem : `${stem}_${label}`}.${format}`,
       data,
-    }))
+    })),
+    faulty
   );
 }
 
-function namedParts(stem: string, parts: readonly ThreeMFObject[]): JobResult {
+function namedParts(stem: string, parts: readonly ThreeMFObject[], faulty = false): JobResult {
   const named = parts.map((part) => ({
     ...part,
     name: parts.length === 1 ? stem : `${stem} ${part.name}`,
   }));
-  return { files: [], parts: named };
+  return { files: [], parts: named, faulty };
 }
 
 /** Packs a model that has one STL and no colors of its own. */
@@ -103,33 +115,41 @@ async function bin(
   const exportParams = withSocketNozzle(params, nozzle);
   const threeMF = (): ThreeMFPrintSettings =>
     buildThreeMFPrintSettings(printSettings, estimatePrint(params, printSettings));
+  const isFaulty = (pieces: readonly Piece[]): boolean =>
+    workerFormat === 'stl' && pieces.some(({ data }) => hasMeshFault(data));
 
   if (split) {
     const parts = await exportSplitParts(bridge, exportParams, split, nozzle, workerFormat);
-    if (project) return namedParts(fileStem, buildSplit3MFObjects(parts, params, settings.split));
-    if (format !== '3mf') {
-      return folder(fileStem, format, [...parts.binPieces, ...parts.companionPieces]);
+    const all = [...parts.binPieces, ...parts.companionPieces];
+    const faulty = isFaulty(all);
+    if (project) {
+      return namedParts(fileStem, buildSplit3MFObjects(parts, params, settings.split), faulty);
     }
+    if (format !== '3mf') return folder(fileStem, format, all, faulty);
     const pieces = await buildSplit3MFPieces(parts, params, fileStem, threeMF(), settings.split);
-    return folder(fileStem, format, pieces);
+    return folder(fileStem, format, pieces, faulty);
   }
 
   const result = await bridge.exportCombined(exportParams, workerFormat, {
     bedFit: wholeBinPartsBedFit(params, nozzle, printBed.widthMm, printBed.depthMm),
   });
+  const faulty = isFaulty(result.pieces);
   if (project) {
     const { pieces, faceGroups, lidFaceGroups } = result;
     return namedParts(
       fileStem,
-      buildMultiObject3MFObjects(pieces, faceGroups, params, lidFaceGroups)
+      buildMultiObject3MFObjects(pieces, faceGroups, params, lidFaceGroups),
+      faulty
     );
   }
-  if (format === 'stl' && result.pieces.length > 1) return folder(fileStem, format, result.pieces);
+  if (format === 'stl' && result.pieces.length > 1) {
+    return folder(fileStem, format, result.pieces, faulty);
+  }
   const path = `${fileStem}.${format}`;
   const context =
     format === '3mf' ? { modelName: fileStem, threeMFPrintSettings: threeMF() } : null;
   const { blob } = buildBinDownloadPayload(format, result, params, path, context);
-  return filesOnly([{ path, data: await blob.arrayBuffer() }]);
+  return filesOnly([{ path, data: await blob.arrayBuffer() }], faulty);
 }
 
 /** Builds one model on `bridge` with the builders of the Export dialog. */
