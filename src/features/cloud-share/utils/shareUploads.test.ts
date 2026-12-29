@@ -28,6 +28,7 @@ const SHARE = 'share-1';
 function uploads() {
   const runs: string[] = [];
   const records: string[] = [];
+  const refusals: string[] = [];
   const finishers: ((answer: UploadAnswer) => void)[] = [];
   /** The layout that the uploader holds now. Only an upload of it is current. */
   let latest: string | null = null;
@@ -43,6 +44,10 @@ function uploads() {
       record: () => {
         records.push(name);
       },
+      content: () => key,
+      refused: () => {
+        refusals.push(key);
+      },
       current: () => latest === key,
     };
   };
@@ -57,7 +62,7 @@ function uploads() {
   const finishNext = (saved: boolean): Promise<void> =>
     answerNext(saved ? ok({ lastUpdatedAt: '2026-11-01T10:00:00.000Z' }) : err(apiUnauthorized()));
   const failNext = (error: ApiError = apiServerError(503)): Promise<void> => answerNext(err(error));
-  return { runs, records, make, replaceLayout, finishNext, failNext };
+  return { runs, records, refusals, make, replaceLayout, finishNext, failNext };
 }
 
 describe('shareUploads', () => {
@@ -244,6 +249,48 @@ describe('shareUploads', () => {
     });
   });
 
+  describe('a refusal', () => {
+    async function refuse(from: ReturnType<typeof uploads>, key: string): Promise<void> {
+      queueShareUpload(SHARE, from.make(key));
+      await from.finishNext(false);
+    }
+
+    it('is told once for each layout, also when another one came in between', async () => {
+      const from = uploads();
+      await refuse(from, 'a');
+      await refuse(from, 'a');
+      expect(from.refusals).toEqual(['a']);
+
+      await refuse(from, 'b');
+      queueShareUpload(SHARE, from.make('c'));
+      await from.finishNext(true);
+      await refuse(from, 'b');
+      keepShareLayout(SHARE, from.make('c'));
+      await refuse(from, 'b');
+      expect(from.refusals).toEqual(['a', 'b', 'b', 'b']);
+    });
+
+    it('is not told when another layout replaced the refused one', async () => {
+      const from = uploads();
+      queueShareUpload(SHARE, from.make('a'));
+      from.replaceLayout('remote');
+      await from.finishNext(false);
+
+      queueShareUpload(SHARE, from.make('b'));
+      queueShareUpload(SHARE, from.make('c'));
+      await from.finishNext(false);
+      await from.finishNext(true);
+      expect(from.refusals).toEqual([]);
+    });
+
+    it('is not told for an error that a retry can correct', async () => {
+      const from = uploads();
+      queueShareUpload(SHARE, from.make('a'));
+      await from.failNext();
+      expect(from.refusals).toEqual([]);
+    });
+  });
+
   it('does not run again when the link refused the upload, or the send threw', async () => {
     vi.useFakeTimers();
     const { runs, make, finishNext } = uploads();
@@ -256,6 +303,8 @@ describe('shareUploads', () => {
         return Promise.reject(new Error('bug'));
       },
       record: () => undefined,
+      content: () => 'b',
+      refused: () => undefined,
       current: () => true,
     });
     for (let i = 0; i < 5; i++) await Promise.resolve();

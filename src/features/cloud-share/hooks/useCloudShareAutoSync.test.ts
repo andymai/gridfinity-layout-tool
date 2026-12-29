@@ -4,11 +4,17 @@ import { useCloudShareAutoSync } from './useCloudShareAutoSync';
 import { useOwnedShareSync } from './useOwnedShareSync';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
+import { useToastStore } from '@/core/store/toast';
 import * as shareApi from '@/core/api/share';
-import { ok, err, apiServerError } from '@/core/result';
+import { ok, err, apiServerError, apiSizeLimit } from '@/core/result';
 import type { Layout } from '@/core/types';
 import { binId, gridUnits, layoutId } from '@/core/types';
-import { createTestBin, createTestLayout, createTestLibrary } from '@/test/testUtils';
+import {
+  createTestBin,
+  createTestLayout,
+  createTestLibrary,
+  resetAllStores,
+} from '@/test/testUtils';
 import { stampFor, type RoomLinkStamp } from '@/shared/utils/roomLinkStamp';
 import { roomSavesShare } from '@/features/cloud-share/utils';
 import {
@@ -100,6 +106,7 @@ describe('useCloudShareAutoSync', () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     __resetShareUploadsForTests();
+    resetAllStores();
     room.root = null;
     room.canWrite = true;
     vi.mocked(shareApi.updateShare).mockResolvedValue(savedResponse(NEXT_SAVE_AT));
@@ -165,6 +172,24 @@ describe('useCloudShareAutoSync', () => {
     await advance(1000);
 
     expect(shareApi.updateShare).toHaveBeenCalledWith(SHARE_ID, TOKEN, edited);
+  });
+
+  it('tells the owner once when the link refuses the room', async () => {
+    vi.mocked(shareApi.updateShare).mockResolvedValue(err(apiSizeLimit()));
+    openRoom({ ...layoutWith('large'), name: 'Garage' }, {});
+    const { rerender } = renderHook(() => useCloudShareAutoSync(SHARE_ID, TOKEN));
+    await advance(1000);
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
+      'The share link for "Garage" did not update. Layout is too large (max 500KB). Try removing some bins.',
+    ]);
+
+    useToastStore.setState({ toasts: [] });
+    if (!room.root) throw new Error('room not open');
+    collaboratorEdits({ ...room.root.layout });
+    rerender();
+    await advance(1000);
+    expect(shareApi.updateShare).toHaveBeenCalledTimes(2);
+    expect(useToastStore.getState().toasts).toEqual([]);
   });
 
   it('saves a room that has no stamp yet, once', async () => {

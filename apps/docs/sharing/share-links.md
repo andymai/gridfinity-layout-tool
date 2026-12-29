@@ -63,6 +63,8 @@ The server turns away a layout that is too large or that holds blocked text:
 
 If the server refuses the text, the error message names where it found it.
 
+The limits also count the bins in the stash. The server also refuses a layout with a bin that has a side over 50 units. When it refuses a change to a layout that you already shared, the link keeps the older version, and a message tells you why.
+
 ## What the other person sees
 
 The link opens the layout editor with your layout in it. What they can do next depends on the permission that you picked.

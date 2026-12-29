@@ -30,6 +30,7 @@ import {
   roomSavesShare,
   type ShareUpload,
 } from '@/features/cloud-share/utils';
+import { refusalOf } from '@/features/cloud-share/hooks/shareRefusal';
 import { roomLayoutFingerprint } from '@/shared/utils/roomLinkStamp';
 import type { CloudShareInfo, Layout } from '@/core/types';
 
@@ -85,6 +86,7 @@ export function useOwnedShareSync(): void {
     const layoutFingerprint = roomLayoutFingerprint(layout);
     const claimCount = roomClaimCount(shareId);
     const upload: ShareUpload = {
+      ...refusalOf(layout),
       key: `local:${layoutFingerprint}`,
       send: () => updateShare(shareId, deleteToken, layout),
       record: ({ lastUpdatedAt }) => {

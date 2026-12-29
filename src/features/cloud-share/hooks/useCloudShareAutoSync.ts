@@ -20,6 +20,7 @@ import {
   queueShareUpload,
   type ShareUpload,
 } from '@/features/cloud-share/utils';
+import { refusalOf } from '@/features/cloud-share/hooks/shareRefusal';
 import {
   isLaterRevision,
   roomLayoutFingerprint,
@@ -83,6 +84,7 @@ export function useCloudShareAutoSync(
     const fingerprint = roomLayoutFingerprint(roomLayout);
     latestFingerprintRef.current = fingerprint;
     const upload: ShareUpload = {
+      ...refusalOf(roomLayout),
       key: `room:${fingerprint}`,
       send: () => updateShare(shareId, deleteToken, roomLayout),
       record: ({ lastUpdatedAt }) => {

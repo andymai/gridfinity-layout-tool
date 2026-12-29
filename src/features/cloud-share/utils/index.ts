@@ -7,4 +7,5 @@ export {
   queueShareUpload,
   type SavedUpload,
   type ShareUpload,
+  type UploadError,
 } from './shareUploads';

@@ -76,7 +76,7 @@ const BLOCKED_FIELD_KEYS = new Map<string, string>([
   ['authorName', 'cloudShare.error.blockedAuthorName'],
 ]);
 
-function shareErrorMessage(err: ApiError | StorageError, t: TFunction): string {
+export function shareErrorMessage(err: ApiError | StorageError, t: TFunction): string {
   if (err.code === 'STORAGE_MESH_MISSING') return t('toast.meshFileMissing');
   if (err.code === 'API_CONTENT_BLOCKED') {
     const field = err.blockedFields?.[0];

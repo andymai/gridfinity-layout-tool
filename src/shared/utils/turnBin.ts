@@ -1,5 +1,5 @@
 import { batch } from '@/core/cqrs';
-import { STAGING_ID } from '@/core/constants';
+import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { isOk } from '@/core/result';
 import type { Result } from '@/core/result';
 import type { Bin, BinId, Layout } from '@/core/types';
@@ -23,11 +23,19 @@ interface TurnBinDeps {
   readonly t: TFunction;
 }
 
+function exceedsBinSide({ width = gridUnits(0), depth = gridUnits(0) }: Partial<Bin>): boolean {
+  return Math.max(width, depth) > CONSTRAINTS.GRID_MAX;
+}
+
 /** Turns a bin a step and says what the grid does not show. False when it did not turn. */
 export function turnBin(bin: Bin, { layout, updateBin, addToast, t }: TurnBinDeps): boolean {
   const partner = pairPartner(bin, layout.bins);
   // A half that is in the stash, or on another layer, has no arrangement to keep.
   const pair = partner?.layerId === bin.layerId ? [bin, partner] : null;
+  const refuseTooLarge = (): false => {
+    addToast(t('toast.rotateBlocked.tooLarge', { max: CONSTRAINTS.GRID_MAX }), 'error');
+    return false;
+  };
 
   if ((pair ?? [bin]).some(isBinLocked)) {
     addToast(t('toast.binSizeLocked'), 'info');
@@ -40,6 +48,7 @@ export function turnBin(bin: Bin, { layout, updateBin, addToast, t }: TurnBinDep
       addToast(t('toast.pairRotateBlocked'), 'error');
       return false;
     }
+    if (changes.some(({ updates }) => exceedsBinSide(updates))) return refuseTooLarge();
     return batch(() => changes.every(({ id, updates }) => isOk(updateBin(id, updates))));
   }
 
@@ -48,6 +57,7 @@ export function turnBin(bin: Bin, { layout, updateBin, addToast, t }: TurnBinDep
     addToast(t(plan.messageKey), 'error');
     return false;
   }
+  if (exceedsBinSide(plan.updates)) return refuseTooLarge();
   if (!batch(() => isOk(updateBin(bin.id, plan.updates)))) return false;
   if (plan.movedTo) {
     addToast(t('toast.rotateRepositioned', { count: plan.movedTo.distance }), 'info');

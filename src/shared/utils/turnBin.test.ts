@@ -126,6 +126,24 @@ describe('turnBin', () => {
     ]);
   });
 
+  it('says why a stashed bin with a side over the limit does not turn', () => {
+    const long = createTestBin({ id: binId('long'), layerId: STAGING_ID, width: gridUnits(60) });
+    const { turned, toasts } = turn([long], 'long');
+    expect(turned).toBe(false);
+    expect(toasts).toEqual(['toast.rotateBlocked.tooLarge']);
+  });
+
+  it('turns neither half of a stashed pair where one has a side over the limit', () => {
+    const [block, rest] = createTestKnifePair({ layerId: STAGING_ID });
+    const { turned, placed, toasts } = turn([block, { ...rest, depth: gridUnits(60) }], 'block');
+    expect(turned).toBe(false);
+    expect(placed).toEqual([
+      [0, 2, 1, 3],
+      [2, 2, 1, 60],
+    ]);
+    expect(toasts).toEqual(['toast.rotateBlocked.tooLarge']);
+  });
+
   it('says where a bin went when it had to move to turn', () => {
     const bin = createTestBin({ id: binId('long'), y: gridUnits(7), width: gridUnits(3) });
     const { turned, toasts } = turn([bin], 'long');

@@ -3,10 +3,18 @@ import { renderHook, act } from '@testing-library/react';
 import { useOwnedShareSync } from './useOwnedShareSync';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
-import { createDefaultLayout, SHARED_PREVIEW_ID } from '@/core/constants';
+import { useToastStore } from '@/core/store/toast';
+import { createDefaultLayout, SHARED_PREVIEW_ID, STAGING_ID } from '@/core/constants';
 import * as shareApi from '@/core/api/share';
 import * as storage from '@/core/storage';
-import { ok, err, apiServerError } from '@/core/result';
+import {
+  ok,
+  err,
+  apiBinLimit,
+  apiNetworkError,
+  apiServerError,
+  apiValidationError,
+} from '@/core/result';
 import type { LayoutLibrary, CloudShareInfo, Layout } from '@/core/types';
 import { gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import { claimRoomSaves, readOwnCopyRevision } from '@/features/cloud-share/utils';
@@ -15,6 +23,7 @@ import {
   UPLOAD_RETRY_DELAYS_MS,
 } from '@/features/cloud-share/utils/shareUploads';
 import { stampFor } from '@/shared/utils/roomLinkStamp';
+import { createTestBin, resetAllStores } from '@/test/testUtils';
 
 // Mock the share API module
 vi.mock('@/core/api/share', () => ({
@@ -68,8 +77,8 @@ describe('useOwnedShareSync', () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     __resetShareUploadsForTests();
+    resetAllStores();
 
-    // Reset stores to default state
     const defaultLayout = createDefaultLayout();
     useLayoutStore.setState({
       layout: defaultLayout,
@@ -671,6 +680,71 @@ describe('useOwnedShareSync', () => {
         });
 
         expect(shareApi.updateShare).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    describe('after a refusal', () => {
+      const messages = (): string[] => useToastStore.getState().toasts.map((t) => t.message);
+
+      async function editAndSync(layout: Layout): Promise<void> {
+        act(() => {
+          useToastStore.setState({ toasts: [] });
+          useLayoutStore.setState({ layout, lastEditSource: 'local' });
+        });
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(5000);
+        });
+      }
+
+      beforeEach(() => {
+        useLibraryStore.setState({ library: createTestLibrary(createCloudShareInfo()) });
+      });
+
+      it('names the cause once, until the layout changes', async () => {
+        vi.mocked(shareApi.updateShare).mockResolvedValue(err(apiBinLimit()));
+        const layout: Layout = { ...createDefaultLayout(), name: 'Garage' };
+        renderHook(() => useOwnedShareSync());
+
+        await editAndSync(layout);
+        const message =
+          'The share link for "Garage" did not update. Too many bins (max 2500). Remove some bins before sharing.';
+        expect(messages()).toEqual([message]);
+
+        await editAndSync({ ...layout });
+        expect(shareApi.updateShare).toHaveBeenCalledTimes(2);
+        expect(messages()).toEqual([]);
+
+        await editAndSync({
+          ...layout,
+          bins: [createTestBin({ layerId: STAGING_ID })],
+        });
+        expect(messages()).toEqual([message]);
+      });
+
+      it('names a stash bin that is too large for a link', async () => {
+        vi.mocked(shareApi.updateShare).mockResolvedValue(err(apiValidationError()));
+        renderHook(() => useOwnedShareSync());
+
+        await editAndSync({
+          ...createDefaultLayout(),
+          name: 'Garage',
+          bins: [createTestBin({ layerId: STAGING_ID, width: gridUnits(60) })],
+        });
+        expect(messages()).toEqual([
+          'The share link for "Garage" did not update. A bin has a side over 50 units. Make it smaller or delete it.',
+        ]);
+      });
+
+      it('says nothing about a network error when a later try succeeds', async () => {
+        vi.mocked(shareApi.updateShare).mockResolvedValueOnce(err(apiNetworkError()));
+        renderHook(() => useOwnedShareSync());
+
+        await editAndSync(createDefaultLayout());
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(UPLOAD_RETRY_DELAYS_MS[0]);
+        });
+        expect(shareApi.updateShare).toHaveBeenCalledTimes(2);
+        expect(messages()).toEqual([]);
       });
     });
 
