@@ -9,7 +9,7 @@ import type { StoredLayout } from './backends/indexedDB';
 import { classifyStorageError } from './errorUtils';
 import { releaseShares, withHeldShares } from './heldShares';
 import type { HeldShares } from './heldShares';
-import { inListOf, withStoredFolders } from '@/core/storage/LayoutManager';
+import { inListOf, withStoredEntries, withStoredFolders } from '@/core/storage/LayoutManager';
 import { getLayoutStorageKey, withUnlisted } from '@/core/storage/LayoutService';
 import { liftFromDeletedFolders } from '@/core/storage/libraryFolders';
 import { notifyLibraryChanged } from './librarySync';
@@ -20,17 +20,14 @@ export interface LayoutCopy extends StoredLayout {
   readonly entry: LayoutEntry;
 }
 
-/**
- * The stored entries without `id`. An entry that only this tab lists went with a
- * delete in another tab, so it stays gone, but the open layout keeps its entry:
- * its edits cannot be saved without one.
- */
 function otherEntries(
   library: LayoutLibrary,
   stored: LayoutLibrary | null,
   id: string
 ): LayoutEntry[] {
-  const entries = (stored ?? library).entries.filter((entry) => entry.id !== id);
+  const isSameList = stored !== null && stored.listId === library.listId;
+  const current = isSameList ? stored : withStoredEntries(library, stored);
+  const entries = current.entries.filter((entry) => entry.id !== id);
   const open = library.entries.find((entry) => entry.id === library.activeLayoutId);
   const listed = open === undefined || open.id === id || entries.some(({ id }) => id === open.id);
   return listed ? entries : [...entries, open];
