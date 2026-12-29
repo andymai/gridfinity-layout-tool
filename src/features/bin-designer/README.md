@@ -546,8 +546,8 @@ estimates), and the source file name.
        leave the pocket far narrower than its shelf. The depth floor rises to 14mm,
        and `compartments.labelPlateWidths` (per-compartment ID, remapped in lockstep
        like `compartmentTexts`) overrides the auto largest-fit plate width.
-     - Plates export from the panel (`LabelPlatesControls` + `useLabelPlateExport` →
-       `EXPORT_LABEL_PLATES`): one plate **per SOCKET, not per compartment**, since
+     - Plates export from the panel (`LabelPlatesControls` + `LabelPlatesExportDialog` +
+       `useLabelPlateExport` → `EXPORT_LABEL_PLATES`): one plate **per SOCKET, not per compartment**, since
        `edges: 'both'` gives a compartment one on each wall. Text depth snaps to whole
        layer heights for filament-swap two-colour printing, with a pre-export 3D
        preview parsed from the STL path. `LabelFitSampleButton` +

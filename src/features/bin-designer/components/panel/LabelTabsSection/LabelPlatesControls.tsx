@@ -11,9 +11,9 @@ import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 // Side-effect: must run before any <Text> mounts under this Canvas.
 import '@/shared/webgl/configureTroikaText';
-import { Alert, Badge, Button, Dialog } from '@/design-system';
+import { Badge, Button, Dialog } from '@/design-system';
 import { FeatureToggle } from '../FeatureToggle';
-import { ExportDialog } from '@/shared/components/ExportDialog';
+import { LabelPlatesExportDialog } from '@/features/bin-designer/components/panel/LabelTabsSection/LabelPlatesExportDialog';
 import { shakeSnow } from '@/shared/components/preview/Snow/shakeSnow';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { useToastStore } from '@/core/store/toast';
@@ -21,7 +21,6 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
 import { isErr } from '@/core/result';
-import { FORMAT_EXTENSIONS } from '@/shared/generation/exportUtils';
 import { getErrorMessage } from '@/shared/utils/errors';
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
 import { useLabelPlateExport, LABEL_PLATES_BASE_NAME } from '../../../hooks/useLabelPlateExport';
@@ -190,35 +189,18 @@ export function LabelPlatesControls() {
         </Button>
       </div>
 
-      <ExportDialog
+      <LabelPlatesExportDialog
         open={exportOpen}
         onClose={() => setExportOpen(false)}
         activeFormat={activeFormat}
         fileNameConfig={fileNameConfig}
         onFileNameConfigChange={setFileNameConfig}
-        fileName={`${baseName}${FORMAT_EXTENSIONS[activeFormat]}`}
-        displayExtension={FORMAT_EXTENSIONS[activeFormat]}
+        baseName={baseName}
         canExport={canExport}
         isExporting={isExporting}
         onDownload={handleDownload}
-        sectionTitle={t('binDesigner.plates.dialogTitle')}
-        sectionDescription={t('binDesigner.plates.dialogDescription')}
-        extras={
-          meshFault ? (
-            <Alert role="alert" intent="warning" size="md" className="mb-4">
-              <p>{t('binDesigner.plates.meshFault')}</p>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="mt-2"
-                onClick={() => downloadAnyway(handleDownload)}
-                disabled={!canExport || isExporting}
-              >
-                {t('export.downloadAnyway')}
-              </Button>
-            </Alert>
-          ) : null
-        }
+        meshFault={meshFault}
+        onDownloadAnyway={() => downloadAnyway(handleDownload)}
       />
 
       <Dialog.Root open={previewOpen} onClose={closePreview} size="md">
