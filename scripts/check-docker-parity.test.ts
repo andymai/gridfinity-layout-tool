@@ -310,12 +310,22 @@ describe('docker/nginx.conf mirrors vercel.json', () => {
     );
     const pageRewrite = docsRewrites.find((r) => r.source.startsWith(`${DOCS_PREFIX}/:path(`));
     const notFoundRewrite = docsRewrites.find((r) => r.statusCode === 404);
+    const assetRewrite = docsRewrites.find((r) => r.source === `${DOCS_PREFIX}/assets/:path*`);
     const block = marked.find((m) => m.sources.includes(DOCS_PREFIX));
 
     it('serves them under the base the VitePress build uses', () => {
       expect(read('apps/docs/.vitepress/config.ts')).toContain(`const BASE = '${DOCS_PREFIX}/';`);
       expect(block).toBeDefined();
-      expect(docsRewrites.every((r) => r.destination.startsWith(`${DOCS_PREFIX}/`))).toBe(true);
+      const served = docsRewrites.filter((r) => r !== assetRewrite);
+      expect(served.every((r) => r.destination.startsWith(`${DOCS_PREFIX}/`))).toBe(true);
+    });
+
+    it('lets no browser keep a 404 for a docs asset on either host', () => {
+      expect(assetRewrite?.destination).toBe('/api/missing-asset');
+      expect(vercelRegex(pageRewrite?.source ?? '').test(`${DOCS_PREFIX}/assets/app.abc.js`)).toBe(
+        false
+      );
+      expect(evalMap(mapRows('cache_control'), '404')).toBe('no-store');
     });
 
     it('serves a page by its clean URL from its .html file', () => {
