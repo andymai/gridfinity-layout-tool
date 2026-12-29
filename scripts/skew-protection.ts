@@ -18,3 +18,21 @@ export function skewProtectionFetchOptions(env: SkewProtectionEnv): SkewProtecti
   if (env.VERCEL_SKEW_PROTECTION_ENABLED !== '1' || !deploymentId) return {};
   return { fetchOptions: { headers: [['x-deployment-id', deploymentId]] } };
 }
+
+export interface NewestFilePlugin {
+  fetchDidSucceed: (param: { request: Request; response: Response }) => Promise<Response>;
+}
+
+const newestFileAfter404: NewestFilePlugin = {
+  fetchDidSucceed: async ({ request, response }) =>
+    response.status === 404 ? fetch(request.url).catch(() => response) : response,
+};
+
+export interface SkewProtectionOptions extends SkewProtectionFetchOptions {
+  plugins?: NewestFilePlugin[];
+}
+
+export function skewProtectionOptions(env: SkewProtectionEnv): SkewProtectionOptions {
+  const options = skewProtectionFetchOptions(env);
+  return options.fetchOptions ? { ...options, plugins: [newestFileAfter404] } : {};
+}

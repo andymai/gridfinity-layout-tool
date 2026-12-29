@@ -29,7 +29,7 @@ import {
 } from './scripts/contentRoutes';
 import { manifestScreenshotEntries } from './scripts/manifestScreenshots';
 import { addLoadedFiles, precacheEntries } from './scripts/vite-precache';
-import { LAZY_FILE_URL, skewProtectionFetchOptions } from './scripts/skew-protection';
+import { LAZY_FILE_URL, skewProtectionOptions } from './scripts/skew-protection';
 import { oldCopyFile } from './scripts/sw-old-copy';
 
 // The prerendered content pages, mirroring the rewrites in vercel.json. They are
@@ -429,7 +429,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'lazy-chunks',
-              ...skewProtectionFetchOptions(process.env),
+              ...skewProtectionOptions(process.env),
               expiration: {
                 maxEntries: 120,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
@@ -554,7 +554,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'wasm-binaries',
-              ...skewProtectionFetchOptions(process.env),
+              ...skewProtectionOptions(process.env),
               expiration: {
                 maxEntries: 6,
                 maxAgeSeconds: 60 * 60 * 24 * 60, // 60 days
@@ -579,7 +579,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'ml-models',
-              ...skewProtectionFetchOptions(process.env),
+              ...skewProtectionOptions(process.env),
               expiration: {
                 maxEntries: 6,
                 maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
