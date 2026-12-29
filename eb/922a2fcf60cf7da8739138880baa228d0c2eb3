@@ -1,12 +1,12 @@
-src/shell/layoutExport/buildLayoutManifest.ts
-  s_16e4c3aefa66e5::t_1efb4bc7ba2347 37-38
 apps/docs/designer/special-bins.md
-  s_37d1e98be2413d::t_1a49b7a97cb974 27,72-73,115
-  s_37d1e98be2413d::t_609611d85c0ffb 116
+  s_37d1e98be2413d::t_abe89738ba218e 27,72-73,115
+  s_37d1e98be2413d::t_485c0ebd51f4c6 116
+src/shell/layoutExport/buildLayoutManifest.ts
+  s_16e4c3aefa66e5::t_08c0a31ef17152 37-38
 apps/docs/concepts/print-bed-fit.md
-  s_19c1e8547e0d4e::t_660d5a0b9a89fa 73-74
+  s_19c1e8547e0d4e::t_e2d803b673e2f8 73-74
 src/features/whats-new/entries.ts
-  s_19c1e8547e0d4e::t_1f81199654796f 23
+  s_19c1e8547e0d4e::t_7b45c3b8427d1a 23
 ---
 {
   "schema_version": "authorship/3.0.0",
