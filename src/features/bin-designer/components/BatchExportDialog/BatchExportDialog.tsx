@@ -105,11 +105,13 @@ function BatchExportForm({
 
   const jobs = new Map(plan?.jobs.map((job) => [job.id, job]));
   const skips = new Map(plan?.skipped.map(({ id, reason }) => [id, reason]));
+  const heldFailures = held && new Set(held.result.failed.map(({ id }) => id));
   const rows = designs.map((design) => {
     const reason = plan === null && !isBinDesign(design) ? 'json' : skips.get(design.id);
     let problem: string | undefined;
     if (reason !== undefined) problem = t(SKIP_KEYS[reason]);
-    else if (outcome?.failed.has(design.id)) problem = t('binDesigner.batchExport.rowFailed');
+    else if (outcome?.failed.has(design.id) || heldFailures?.has(design.id))
+      problem = t('binDesigner.batchExport.rowFailed');
     return { design, pieces: jobs.get(design.id)?.split?.totalPieceCount ?? 1, problem };
   });
   const ready = plan ? plan.jobs.length : designs.filter(isBinDesign).length;

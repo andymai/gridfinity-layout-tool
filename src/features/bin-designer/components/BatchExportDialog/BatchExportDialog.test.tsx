@@ -133,6 +133,16 @@ describe('BatchExportDialog', () => {
       expect(build).toHaveBeenCalledTimes(2);
     });
 
+    it('also shows a design that could not be built', async () => {
+      const faulty = { pieces: [{ data: boxStl({ open: true }), label: 'bin' }] };
+      const error = Object.assign(new Error('bad'), { code: 'INVALID_PARAMS' });
+      build.mockResolvedValueOnce(faulty).mockRejectedValueOnce(error);
+      fireEvent.click(download('STL'));
+      expect(await screen.findByText('This design could not be built')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Download anyway' })).toBeInTheDocument();
+      expect(deliver).not.toHaveBeenCalled();
+    });
+
     it('forgets the held download when the format changes, and tests no STEP file', async () => {
       fireEvent.click(download('STL'));
       await waitFor(() => expect(warning()).toBeInTheDocument());

@@ -137,32 +137,28 @@ export function useQuickExport(): UseQuickExportReturn {
             return;
           }
 
+          const single = pieces.length === 1;
+          const baseName = fileName.replace(/\.stl$/, '');
+          const file = single
+            ? new Blob([pieces[0].data], { type: FORMAT_MIME_TYPES.stl })
+            : packagePiecesAsZip(pieces, baseName, '.stl');
+          const key = `quick-export-${bin.id}`;
           const deliver = (): void => {
-            if (pieces.length === 1) {
-              void deliverExport(
-                new Blob([pieces[0].data], { type: FORMAT_MIME_TYPES.stl }),
-                fileName
-              );
-            } else {
-              const baseName = fileName.replace(/\.stl$/, '');
-              void deliverExport(
-                packagePiecesAsZip(pieces, baseName, '.stl'),
-                `${baseName}${zipSuffix}.zip`
-              );
-            }
-
+            void deliverExport(file, single ? fileName : `${baseName}${zipSuffix}.zip`);
             addToast({
               message: t('designLinking.toast.exported', { name: designName }),
               type: 'success',
               duration: 3000,
+              key,
             });
           };
 
           if (placed && pieces.some(({ data }) => hasMeshFault(data))) {
             addToast({
-              message: t('binDesigner.export.meshFault.body'),
+              message: `${designName}: ${t('binDesigner.export.meshFault.body')}`,
               type: 'error',
-              duration: 8000,
+              duration: 0,
+              key,
               action: {
                 label: t('export.downloadAnyway'),
                 onClick: () => {

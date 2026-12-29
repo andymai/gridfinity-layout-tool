@@ -125,10 +125,7 @@ export function SizeSetExport({
   };
 
   const settle = ({ request, result }: HeldBatch): void => {
-    if (result.failed.length > 0) {
-      setFailed(result.failed.map((job) => job.name));
-      return;
-    }
+    if (result.failed.length > 0) return;
     addToast(t('binDesigner.sizeSet.exported', { count: request.jobs.length }), 'success');
     onExported();
     onClose();
@@ -147,6 +144,7 @@ export function SizeSetExport({
     };
     const result = await start(request);
     if (result === null) return;
+    setFailed(result.failed.map((job) => job.name));
     if (result.faulty.length > 0) setHeld({ params, request, result });
     else settle({ request, result });
   };

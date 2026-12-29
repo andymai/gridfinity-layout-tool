@@ -289,7 +289,7 @@ describe('useQuickExport', () => {
   });
 
   describe('a bin whose mesh has an absent triangle', () => {
-    const FAULT = /^The shape of this bin has a fault/;
+    const FAULT = /^Box: The shape of this bin has a fault/;
     const open = { data: boxStl({ open: true }), label: 'bin' };
 
     it('is not downloaded until the person accepts the fault', async () => {
@@ -299,11 +299,12 @@ describe('useQuickExport', () => {
       expect(triggerDownload).not.toHaveBeenCalled();
       expect(toastMessages()).toEqual([expect.stringMatching(FAULT)]);
 
-      const { action } = useToastStore.getState().toasts[0];
+      const { action, duration } = useToastStore.getState().toasts[0];
+      expect(duration).toBe(0);
       expect(action?.label).toBe('Download anyway');
       await act(async () => action?.onClick());
       expect(vi.mocked(triggerDownload).mock.calls.map(([, name]) => name)).toEqual(['box.stl']);
-      expect(toastMessages()).toContain('Exported "Box"');
+      expect(toastMessages()).toEqual(['Exported "Box"']);
       expect(exportCombined).toHaveBeenCalledTimes(1);
     });
 
@@ -320,17 +321,15 @@ describe('useQuickExport', () => {
       expect(toastMessages()).toEqual([expect.stringMatching(FAULT)]);
     });
 
-    it('does not hold back a closed mesh', async () => {
+    it('loses its warning when the next export of the bin has a closed mesh', async () => {
       vi.mocked(loadDesign).mockResolvedValue(ok(design()));
-      exportCombined.mockResolvedValueOnce({ pieces: [piece('bin')], format: 'stl' });
-      exportCombined.mockResolvedValueOnce({
-        pieces: [{ data: boxStl(), label: 'bin' }],
-        format: 'stl',
-      });
+      const closed = { data: boxStl(), label: 'bin' };
+      exportCombined.mockResolvedValueOnce({ pieces: [open], format: 'stl' });
+      exportCombined.mockResolvedValueOnce({ pieces: [closed], format: 'stl' });
       await runExport();
       await runExport();
-      expect(triggerDownload).toHaveBeenCalledTimes(2);
-      expect(toastMessages()).toEqual(['Exported "Box"', 'Exported "Box"']);
+      expect(triggerDownload).toHaveBeenCalledTimes(1);
+      expect(toastMessages()).toEqual(['Exported "Box"']);
     });
   });
 

@@ -112,9 +112,11 @@ describe('SizeSetExport', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('forgets a held download when the sizes change', async () => {
-    show(DEFAULT_BIN_PARAMS, { ...done, faulty: ['1×1×3u'] });
+  it('names a failed size beside a held download, and forgets both when the sizes change', async () => {
+    const failed = [{ id: '1×2×3u', name: '1×2×3u', error: new Error('kernel') }];
+    show(DEFAULT_BIN_PARAMS, { ...done, failed, faulty: ['1×1×3u'] });
     await download();
+    expect(screen.getByText('1 size could not be built: 1×2×3u')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '3 × 1' }));
     expect(screen.queryByRole('button', { name: 'Download anyway' })).not.toBeInTheDocument();
   });
