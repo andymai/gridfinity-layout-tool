@@ -180,7 +180,7 @@ export function useImportBinDesign(
   const save = useCallback(async () => {
     if (!pending) return;
     const buffer = bufferRef.current;
-    if (!(await storeOpenDesign()) || bufferRef.current !== buffer) return;
+    if (!isOk(await storeOpenDesign()) || bufferRef.current !== buffer) return;
     const structure: ImportedMeshStructure = {
       kind: 'importedMesh',
       heightUnits: claim.heightUnits,

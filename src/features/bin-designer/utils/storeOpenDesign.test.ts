@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { err, storageQuotaExceeded } from '@/core/result';
 import { useToastStore } from '@/core/store/toast';
+import type { DesignId } from '@/core/types';
 import { useImportBinDesign } from '@/features/bin-designer/components/ImportBinDialog/useImportBinDesign';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { EXAMPLE_DESIGNS } from '@/features/bin-designer/data/examples';
 import {
   _resetDesignSaveGate,
+  holdUnsavedEdit,
   settleDesignSaves,
 } from '@/features/bin-designer/hooks/designSaveGate';
 import { useAutoSave } from '@/features/bin-designer/hooks/useAutoSave';
@@ -37,18 +39,12 @@ const COMMUNITY = {
 } as CommunityDesign;
 
 async function pendingStl() {
+  const sizeMm = { x: 83.5, y: 41.5, z: 25.4 };
   importMesh.mockResolvedValue({
     ok: true,
-    asset: {
-      name: 'widget_bin',
-      data: 'AAAA',
-      triangleCount: 12,
-      sizeMm: { x: 83.5, y: 41.5, z: 25.4 },
-      outlines: [],
-    },
+    asset: { name: 'widget_bin', data: 'AAAA', triangleCount: 12, sizeMm, outlines: [] },
     positions: new Float32Array(9),
     indices: new Uint32Array(3),
-    suggestedCutDepth: 25.4,
     volumeMm3: 25000,
   });
   const { result } = renderHook(() => useImportBinDesign(vi.fn()));
@@ -62,6 +58,7 @@ const importStl = async (): Promise<void> => {
   await act(() => result.current.save());
 };
 
+const openExample = () => exampleToDesign(EXAMPLE_DESIGNS[0], (key) => key);
 const open = () => useDesignerStore.getState();
 const toasts = () => useToastStore.getState().toasts.map((toast) => toast.message);
 const mineHeight = async () =>
@@ -80,7 +77,7 @@ function heightsAtSave(): (number | undefined)[] {
 }
 
 describe('opening another design while the open one has an unsaved edit', () => {
-  let mine: string;
+  let mine: DesignId;
 
   beforeEach(async () => {
     resetAllStores();
@@ -105,10 +102,7 @@ describe('opening another design while the open one has an unsaved edit', () => 
 
   describe.each([
     ['a community design', () => act(async () => void (await communityToDesign(COMMUNITY)))],
-    [
-      'an example',
-      () => act(async () => void (await exampleToDesign(EXAMPLE_DESIGNS[0], (key) => key))),
-    ],
+    ['an example', () => act(async () => void (await openExample()))],
     ['an STL file', importStl],
   ])('%s', (_name, openOther) => {
     it('stores the edit before it saves and opens the new design', async () => {
@@ -153,6 +147,17 @@ describe('opening another design while the open one has an unsaved edit', () => 
       expect(open().currentDesignId).not.toBe(mine);
       expect(await saveEdits()).toBe(true);
     });
+  });
+
+  it('shows the name that the retry stored when the new design cannot be saved', async () => {
+    await DesignerStorage.updateDesignName(mine, '2×2×6 Bin');
+    open().setDesignName('2×2×6 Bin');
+    open().setParams({ height: 7 });
+    const { params, exportFileNameConfig: config } = open();
+    holdUnsavedEdit({ designId: mine, params, config });
+    vi.spyOn(DesignerStorage, 'saveDesign').mockResolvedValue(err(storageQuotaExceeded()));
+    await openExample();
+    expect(open()).toMatchObject({ currentDesignId: mine, designName: '2×2×7 Bin' });
   });
 
   it('drops an STL file whose dialog was cancelled while the edit was stored', async () => {

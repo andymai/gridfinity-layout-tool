@@ -638,7 +638,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
 
   const handleImportDesign = useCallback(
     async (design: { name: string; params: BinParams }) => {
-      if (!(await storeOpenDesign()) || !openRef.current) return;
+      if (!isOk(await storeOpenDesign()) || !openRef.current) return;
       const result = await saveDesign({
         name: design.name,
         params: design.params,
