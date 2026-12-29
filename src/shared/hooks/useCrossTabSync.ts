@@ -16,7 +16,11 @@ import { validateLayoutIntegrity } from '@/shared/utils/validation';
 import { createDefaultLabsPreferences } from '@/core/labs';
 import type { LabsPreferences } from '@/core/labs';
 import type { Layout, LayoutId } from '@/core/types';
-import { dismissDeletedToast, keepClosedCopyAside, queueCatchUp } from './openLayoutCatchUp';
+import {
+  dismissDeletedToast,
+  keepClosedCopyAside,
+  queueCatchUp,
+} from '@/shared/hooks/openLayoutCatchUp';
 
 function catchUp(): void {
   queueCatchUp().catch((error: unknown) => {
