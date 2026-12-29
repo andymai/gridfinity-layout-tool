@@ -7,8 +7,8 @@ import {
   type ApiError,
 } from '@/core/result';
 import { useToastStore } from '@/core/store/toast';
+import { refusalOf } from '@/features/cloud-share/hooks/shareRefusal';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
-import { refusalOf } from './shareRefusal';
 
 beforeEach(resetAllStores);
 
