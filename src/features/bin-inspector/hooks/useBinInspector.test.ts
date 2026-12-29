@@ -8,7 +8,9 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import { createTestKnifePair, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { connectSelectionPruning, eventBus } from '@/core/cqrs';
+import { STAGING_ID } from '@/core/constants';
 import { registerLinkedExcessResolver } from '@/shared/utils/collision';
+import { registerLinkedSlantResolver } from '@/shared/utils/linkedDesignFacts';
 import type { Bin } from '@/core/types';
 import {
   binId,
@@ -103,6 +105,56 @@ describe('useBinInspector', () => {
       expect(result.current.selectedBins).toHaveLength(2);
       expect(result.current.isMultiSelect).toBe(true);
       expect(result.current.bin).toBeNull(); // No single bin when multi-select
+    });
+  });
+
+  describe('a bin linked to a design of 1u', () => {
+    const lowBin = (id: string, x: number): Bin => ({
+      ...createBin(id, 'layer1', x),
+      height: heightUnits(1),
+      linkedDesignId: toDesignId('spacer'),
+    });
+    const inspect = (bins: Bin[]) => {
+      const { layout } = useLayoutStore.getState();
+      useLayoutStore.setState({ layout: { ...layout, bins } });
+      useSelectionStore.setState({ selectedBinIds: bins.map((b) => b.id) });
+      return renderHook(() => useBinInspector()).result;
+    };
+    const heights = () => useLayoutStore.getState().layout.bins.map((b) => b.height);
+
+    beforeEach(() => {
+      registerLinkedSlantResolver((id) => (id === 'spacer' ? { height: 1 } : undefined));
+    });
+    afterEach(() => registerLinkedSlantResolver(null));
+
+    it('has a minimum height of 1, and a normal bin has 2', () => {
+      const linked = inspect([lowBin('low', 0)]);
+      expect(linked.current.constraints.minHeight).toBe(1);
+      expect(linked.current.bin?.height).toBe(1);
+      act(() => linked.current.updateField('height', 1));
+      expect(heights()).toEqual([1]);
+
+      const normal = inspect([createBin('normal', 'layer1')]);
+      expect(normal.current.constraints.minHeight).toBe(2);
+      act(() => normal.current.updateField('height', 1));
+      expect(heights()).toEqual([2]);
+    });
+
+    it('has the same minimum in the stash', () => {
+      const result = inspect([{ ...lowBin('low', 0), layerId: STAGING_ID }]);
+      expect(result.current.constraints.minHeight).toBe(1);
+    });
+
+    it('stays at 1u when several bins are edited, until the person sets a height', () => {
+      const result = inspect([lowBin('low', 0), createBin('normal', 'layer1', 3)]);
+      act(() => result.current.updateMultiCategory('coral'));
+      act(() => result.current.updateMultiClearance(1));
+      act(() => result.current.updateMultiHeight(-1));
+      expect(heights()).toEqual([1, 2]);
+      act(() => result.current.setMultiHeightTo('shortest'));
+      expect(heights()).toEqual([1, 2]);
+      act(() => result.current.setMultiHeightTo('tallest'));
+      expect(heights()).toEqual([2, 2]);
     });
   });
 

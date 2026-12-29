@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { err, layoutInvalidOperation, ok } from '@/core/result';
-import { binId, categoryId, designId, gridUnits, layerId } from '@/core/types';
+import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Coord } from '@/core/types';
 import type { SlantConfig } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
@@ -98,6 +98,12 @@ describe('paintSlantedRows', () => {
     await unsaved.promise;
     expect(unsaved.onFailed).toHaveBeenCalledWith('saveFailed');
     expect(unsaved.addBin).not.toHaveBeenCalled();
+  });
+});
+
+describe('slantedRowHeight', () => {
+  it('stays at 2u in a drawer that is shallower', () => {
+    expect(slantedRowHeight({ drawer: { ...layout.drawer, height: heightUnits(1) } })).toBe(2);
   });
 });
 

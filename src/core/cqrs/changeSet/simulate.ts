@@ -6,6 +6,7 @@ import { err, isErr, isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { Layout } from '@/core/types';
+import { lowestBinHeight } from '@/shared/utils/lowestBinHeight';
 import { drawerFrameShiftLimits } from '@/shared/utils/outlineFrame';
 import { getCommandSchema } from '../validation/schemas';
 import type { CommandType } from '../commands';
@@ -56,6 +57,8 @@ export type ChangeSetEnv = Pick<HandleCtx<'layout'>, 'defaultLayerHeight'> & {
   /** The caller can send setDrawerOutline, which MCP edits and change links cannot. */
   readonly drawerShapes?: boolean;
 };
+
+const tooLow = (lowest: number): string => `height: The bin must be at least ${lowest} units tall.`;
 
 export interface SimulatedChangeSet {
   readonly layout: Layout;
@@ -263,6 +266,7 @@ export function simulateChangeSet(
           : ok(current.categories.at(0)?.id);
         if (isErr(category)) return fail(category.error);
         if (category.value === undefined) return fail('The layout has no category for the bin.');
+        if (op.height < CONSTRAINTS.MIN_BIN_HEIGHT) return fail(tooLow(CONSTRAINTS.MIN_BIN_HEIGHT));
         const items = toItems(op.items);
         step = runStep(
           addBin,
@@ -324,7 +328,12 @@ export function simulateChangeSet(
         const after = (next: Layout, before: Layout): string | null => {
           const updated = next.bins.find((b) => b.id === bin.value);
           if (updated === undefined) return null;
+          const lowest = lowestBinHeight({
+            height: stored?.height ?? updated.height,
+            linkedDesignId: updated.linkedDesignId,
+          });
           return (
+            (fields.height !== undefined && fields.height < lowest ? tooLow(lowest) : null) ??
             (fields.slant ? heldUpright(next, bin.value) : null) ??
             (edit === null ? null : marginShapeProblem(updated, edit)) ??
             (link === undefined ? null : linkProblem(link, updated, before))

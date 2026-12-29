@@ -540,6 +540,21 @@ describe('validateShareLayout', () => {
     });
   });
 
+  it('accepts a bin of 1u and no shorter one, and keeps 2u for a layer and a drawer', () => {
+    const accepts = (part: 'bin' | 'layer' | 'drawer', height: number): boolean => {
+      const layout = createValidLayout();
+      const target = { bin: layout.bins[0], layer: layout.layers[0], drawer: layout.drawer }[part];
+      target.height = height;
+      return validateShareLayout(layout, 1000).valid;
+    };
+    expect(accepts('bin', 1)).toBe(true);
+    expect(accepts('bin', 0.99)).toBe(false);
+    expect(accepts('layer', 2)).toBe(true);
+    expect(accepts('layer', 1)).toBe(false);
+    expect(accepts('drawer', 2)).toBe(true);
+    expect(accepts('drawer', 1)).toBe(false);
+  });
+
   describe('layer limits', () => {
     it('rejects layouts with no layers', () => {
       const layout = createValidLayout();
