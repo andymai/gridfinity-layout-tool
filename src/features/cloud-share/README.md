@@ -82,6 +82,7 @@ Delete token: random secret, hashed server-side, required for mutations.
 11. **The library entry decides which link the share window shows** - another tab can change it,
     so `useCloudShare` drops a `success` whose link is not the entry's, and `copyUrl` copies only
     the entry's link. On success, `sharing` and `updating` last until the entry has the change.
+12. **`closeOwnLinkAtStart` runs before another tab can delete the layout**
 
 ## Limits
 
