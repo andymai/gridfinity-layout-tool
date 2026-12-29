@@ -281,15 +281,20 @@ describe('ErrorBoundary', () => {
         </ErrorBoundary>
       );
       const reload = screen.getByRole('button', { name: 'Reload' });
+      reload.focus();
       fireEvent.click(reload);
-      expect(reload).toBeDisabled();
+      fireEvent.click(reload);
+      expect(recoverStaleBundleMock).toHaveBeenCalledOnce();
+      expect(reload).toHaveAttribute('aria-disabled', 'true');
       expect(await screen.findByText('The server does not answer.')).toBeInTheDocument();
+      expect(reload).toHaveAttribute('aria-disabled', 'false');
       expect(reload).toBeEnabled();
+      expect(reload).toHaveFocus();
 
       fireEvent.click(reload);
       expect(recoverStaleBundleMock).toHaveBeenCalledTimes(2);
       expect(screen.queryByText('The server does not answer.')).not.toBeInTheDocument();
-      await vi.waitFor(() => expect(reload).toBeEnabled());
+      await vi.waitFor(() => expect(reload).toHaveAttribute('aria-disabled', 'false'));
     });
 
     it('forces a cache-dropping reload on Reload click', () => {

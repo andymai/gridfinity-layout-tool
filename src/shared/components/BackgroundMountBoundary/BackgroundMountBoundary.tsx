@@ -56,7 +56,12 @@ export class BackgroundMountBoundary extends Component<Props, State> {
       mountName: this.props.mountName,
       componentStack: errorInfo.componentStack,
     });
-    if (isChunkLoadError(error)) void recoverStaleBundle('background_mount_chunk_load');
+    if (!isChunkLoadError(error)) return;
+    if (this.props.fallback === undefined) {
+      void recoverStaleBundle('background_mount_chunk_load', { offerRetry: true });
+    } else {
+      void recoverStaleBundle('background_mount_chunk_load');
+    }
   }
 
   render() {

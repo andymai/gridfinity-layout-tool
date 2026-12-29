@@ -45,6 +45,7 @@ vi.mock('@/shared/hooks', async () => ({
 }));
 
 vi.mock('@/i18n', () => ({
+  getStaticTranslation: (key: string) => key,
   useTranslation: () => (key: string, params?: Record<string, unknown>) => {
     if (key === 'inspector.bin') return `${params?.width}×${params?.depth} Bin`;
     if (key === 'mobile.contextMenu.minHeight') return `min ${String(params?.height)}u`;

@@ -75,7 +75,9 @@ describe('BackgroundMountBoundary', () => {
         <ThrowingChild shouldThrow={true} />
       </BackgroundMountBoundary>
     );
-    expect(recoverStaleBundle).toHaveBeenCalledWith('background_mount_chunk_load');
+    expect(recoverStaleBundle).toHaveBeenCalledWith('background_mount_chunk_load', {
+      offerRetry: true,
+    });
   });
 
   it('does not start a recovery for an error that is not a chunk miss', () => {

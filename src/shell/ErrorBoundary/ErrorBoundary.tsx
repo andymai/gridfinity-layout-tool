@@ -66,6 +66,7 @@ export class ErrorBoundary extends Component<Props, State> {
   // automatic recovery is one-shot per session and may already be spent (it ran on
   // the first miss), so this user-initiated reload forces past that guard.
   handleReloadForUpdate = () => {
+    if (this.state.reloadState === 'working') return;
     this.setState({ reloadState: 'working' });
     void recoverStaleBundle('error_boundary_chunk_load', {
       force: true,
@@ -152,7 +153,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 <Button
                   variant="primary"
                   onClick={this.handleReloadForUpdate}
-                  disabled={reloadState === 'working'}
+                  aria-disabled={reloadState === 'working'}
                 >
                   {getStaticTranslation('pwaUpdate.reload')}
                 </Button>

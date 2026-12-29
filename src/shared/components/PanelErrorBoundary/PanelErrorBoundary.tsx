@@ -16,6 +16,7 @@ interface Props {
 interface State {
   hasError: boolean;
   error: Error | null;
+  isRecovering: boolean;
 }
 
 /**
@@ -26,10 +27,10 @@ interface State {
 export class PanelErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = { hasError: false, error: null, isRecovering: false };
   }
 
-  static getDerivedStateFromError(error: Error): State {
+  static getDerivedStateFromError(error: Error): Partial<State> {
     return { hasError: true, error };
   }
 
@@ -48,7 +49,11 @@ export class PanelErrorBoundary extends Component<Props, State> {
 
   handleRetry = () => {
     if (isChunkLoadError(this.state.error)) {
-      void recoverStaleBundle('panel_retry_chunk_load', { force: true });
+      if (this.state.isRecovering) return;
+      this.setState({ isRecovering: true });
+      void recoverStaleBundle('panel_retry_chunk_load', { force: true }).then(() =>
+        this.setState({ isRecovering: false })
+      );
       return;
     }
     this.setState({ hasError: false, error: null });
@@ -89,7 +94,12 @@ export class PanelErrorBoundary extends Component<Props, State> {
               {this.state.error.message}
             </p>
           )}
-          <Button variant="secondary" size="sm" onClick={this.handleRetry}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={this.handleRetry}
+            aria-disabled={this.state.isRecovering}
+          >
             {getStaticTranslation('errorBoundary.tryAgain')}
           </Button>
         </div>

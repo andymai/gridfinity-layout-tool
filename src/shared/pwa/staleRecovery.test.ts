@@ -358,6 +358,33 @@ describe('the server check', () => {
     expect(await recoverStaleBundle('chunk_load_failure')).toBe(answers);
   });
 
+  it('tells the person for a caller that shows nothing, also when it joins another one', async () => {
+    fetchMock.mockImplementationOnce(noAnswer);
+
+    const answers = await Promise.all([
+      recoverStaleBundle('chunk_load_failure'),
+      recoverStaleBundle('plan_link_version', { offerRetry: true }),
+    ]);
+
+    expect(answers).toEqual([false, true]);
+    expectAppKept();
+    const { toasts } = useToastStore.getState();
+    expect(toasts).toHaveLength(1);
+
+    await recoverStaleBundle('guard');
+    simulateReload();
+    void toasts[0].action?.onClick();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+  });
+
+  it('shows no message when the guard is what stops the recovery', async () => {
+    await recoverStaleBundle('first');
+    simulateReload();
+
+    expect(await recoverStaleBundle('second', { offerRetry: true })).toBe(false);
+    expect(useToastStore.getState().toasts).toEqual([]);
+  });
+
   it('tells a person who asked for the reload, and tries again from the message', async () => {
     fetchMock.mockImplementationOnce(noAnswer);
 
