@@ -436,7 +436,7 @@ function isValidBin(value: unknown, maxSide: number): value is BinShape {
     value.depth > 0 &&
     value.width <= maxSide &&
     value.depth <= maxSide &&
-    inRange(value.height, SHARE_CONSTRAINTS.HEIGHT_MIN, SHARE_CONSTRAINTS.GRID_MAX) &&
+    inRange(value.height, SHARE_CONSTRAINTS.BIN_HEIGHT_MIN, SHARE_CONSTRAINTS.GRID_MAX) &&
     optString(value.category) &&
     optString(value.label) &&
     optString(value.notes) &&

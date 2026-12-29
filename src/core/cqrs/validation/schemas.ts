@@ -79,8 +79,7 @@ const gridCoord = z.number().min(0);
 /** Grid dimension (> 0, supports half-bin 0.5 increments) */
 const gridDim = z.number().gt(0).max(CONSTRAINTS.GRID_MAX);
 
-/** Height in height units (>= MIN_BIN_HEIGHT) */
-const heightDim = z.number().min(CONSTRAINTS.MIN_BIN_HEIGHT);
+const heightDim = z.number().min(CONSTRAINTS.MIN_STORED_BIN_HEIGHT);
 
 /** Drawer dimension (grid units, 0.5-50) */
 const drawerDim = z.number().min(CONSTRAINTS.GRID_MIN).max(CONSTRAINTS.GRID_MAX);

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { createElement } from 'react';
+import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react';
 import {
   navigateToPlaceInLayout,
   startTrayPlacement,
@@ -13,6 +14,9 @@ import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { LayerId } from '@/core/types';
 import type { TFunction } from '@/i18n';
+import { STAGING_ID } from '@/core/constants';
+import { Grid } from '@/features/grid-editor';
+import { resetAllStores } from '@/test/testUtils';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { loadRegistry, upsertRegistryEntry } from '../store/customBinRegistry';
@@ -33,6 +37,65 @@ function makeDesign(overrides: Partial<SavedDesign> = {}): SavedDesign {
     ...overrides,
   };
 }
+
+describe('a spacer of 1u', () => {
+  const spacer = makeDesign({
+    params: {
+      ...DEFAULT_BIN_PARAMS,
+      width: 2,
+      depth: 1,
+      height: 1,
+      base: { ...DEFAULT_BIN_PARAMS.base, spacer: true },
+    },
+  });
+  const bins = () => useLayoutStore.getState().layout.bins;
+  const dropOnGrid = async () => {
+    const { container } = render(createElement(Grid));
+    await waitFor(() =>
+      expect(container.querySelector('[data-placement-layer]')).toBeInTheDocument()
+    );
+    fireEvent.keyDown(window, { key: 'Enter' });
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    resetAllStores();
+    useSelectionStore.setState({
+      activeLayerId: useLayoutStore.getState().layout.layers[0].id,
+    });
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('goes from the designer to the stash, and a drop puts it on the grid', async () => {
+    navigateToPlaceInLayout(spacer);
+    renderHook(() => usePlaceBinFromURL());
+    expect(bins()).toMatchObject([
+      { layerId: STAGING_ID, height: 1, linkedDesignId: 'design-1', width: 2, depth: 1 },
+    ]);
+
+    await dropOnGrid();
+    expect(bins()).toMatchObject([
+      {
+        layerId: useSelectionStore.getState().activeLayerId,
+        height: 1,
+        linkedDesignId: 'design-1',
+      },
+    ]);
+  });
+
+  it('goes from the designs tray to the grid', async () => {
+    expect(startTrayPlacement(spacer, (key) => key)).toBe(true);
+
+    await dropOnGrid();
+    expect(bins()).toMatchObject([
+      {
+        layerId: useSelectionStore.getState().activeLayerId,
+        height: 1,
+        linkedDesignId: 'design-1',
+      },
+    ]);
+  });
+});
 
 describe('navigateToPlaceInLayout', () => {
   let originalPathname: string;

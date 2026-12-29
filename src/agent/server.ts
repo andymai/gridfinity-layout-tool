@@ -7,6 +7,7 @@ export { linkSavedDesigns, planForSave } from './tools/saveLayout';
 export type { NoLipDesign } from './tools/saveLayout';
 export { err, isOk, ok } from '@/core/result';
 export type { Result } from '@/core/result';
+export type { DesignId } from '@/core/types';
 export { planDrawersData, planDrawersInput } from './contract/planDrawers';
 export type { PlanDrawersData, PlanDrawersInput } from './contract/planDrawers';
 export { runPlanDrawers } from './tools/planDrawers';
@@ -29,7 +30,7 @@ export { PLAN_LINK_VERSION } from '@/shared/plan/planLink';
 export { readSavedLayoutInput } from './contract/reader';
 export { listStoredLayouts, readStoredLayout } from './changes/storedLayouts';
 export type { StoredLayout } from './changes/storedLayouts';
-export { listStoredDesigns, readStoredDesign } from './changes/storedDesigns';
+export { listStoredDesigns, readStoredDesign, storedDesignHeight } from './changes/storedDesigns';
 export { folderRefs, listStoredFolders } from './changes/storedFolders';
 export type { StoredFolder } from './changes/storedFolders';
 export { formatFolderPath, listMyFoldersInput, myFoldersData } from './contract/folders';
@@ -69,8 +70,8 @@ export {
   storedProposal,
 } from './contract/proposals';
 export type { StoredProposal } from './contract/proposals';
-export { prepareLayoutProposal } from './changes/layoutProposal';
-export type { RefusalWords } from './changes/layoutProposal';
+export { designsOfLowBins, lowersBins, prepareLayoutProposal } from './changes/layoutProposal';
+export type { DesignHeights, RefusalWords } from './changes/layoutProposal';
 export {
   appliedChangesData,
   describeVersion,

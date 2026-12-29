@@ -13,6 +13,7 @@ import {
   proposedChangesData,
 } from '../agent/index.js';
 import type { AccountSource, McpAccount } from './accountSource.js';
+import { lowBinDesignHeights } from './lowBinDesigns.js';
 import type { ProposalStore } from './proposalStore.js';
 import { registerForScope } from './scopeGate.js';
 import { toolFailure } from './toolFailure.js';
@@ -63,7 +64,14 @@ function proposalTools(
     async (input) => {
       const stored = await source.layout(account.userId, input.layoutId);
       if (stored === 'unavailable') return toolFailure('unavailable', UNAVAILABLE);
-      const prepared = prepareLayoutProposal(stored, input);
+      const heights = await lowBinDesignHeights(
+        source,
+        account.userId,
+        () => Promise.resolve(stored),
+        input.ops
+      );
+      if (!isOk(heights)) return toolFailure(heights.error.reason, heights.error.message);
+      const prepared = prepareLayoutProposal(stored, input, heights.value);
       if (!isOk(prepared)) return toolFailure(stored === null ? 'gone' : 'input', prepared.error);
       const { name, changeSet, bins } = prepared.value;
       const added = await proposals.add(account.userId, { kind: 'layout', name, changeSet });

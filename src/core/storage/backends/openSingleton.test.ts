@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { openDB } from 'idb';
 import type { IDBPDatabase } from 'idb';
 import { captureException } from '@/shared/analytics/posthog/eventsErrors';
+import { MissingDatabaseError } from '@/shared/utils/missingDatabase';
 import {
   breakConnection,
   breakDatabase,
@@ -294,6 +295,39 @@ describe('createDbAccessor', () => {
     expect(await accessor.get()).toBeNull();
 
     accessor.close();
+  });
+});
+
+describe('createDbAccessor in a browser without IndexedDB', () => {
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', undefined);
+    Reflect.deleteProperty(globalThis, 'indexedDB');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('rejects with an error that names the missing database', async () => {
+    const accessor = createDbAccessor({ name: nextDbName(), version: 1, upgrade: withStore });
+    const operation = vi.fn(async () => undefined);
+
+    await expect(accessor.get()).rejects.toBeInstanceOf(MissingDatabaseError);
+    await expect(accessor.run(operation)).rejects.toBeInstanceOf(MissingDatabaseError);
+    expect(operation).not.toHaveBeenCalled();
+  });
+
+  it('degrades to null with onUnavailable', async () => {
+    const onUnavailable = vi.fn(() => null);
+    const accessor = createDbAccessor({
+      name: nextDbName(),
+      version: 1,
+      upgrade: withStore,
+      onUnavailable,
+    });
+
+    expect(await accessor.get()).toBeNull();
+    expect(onUnavailable).toHaveBeenCalledExactlyOnceWith(expect.any(MissingDatabaseError));
   });
 });
 

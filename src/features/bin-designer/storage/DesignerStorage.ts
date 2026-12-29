@@ -37,6 +37,7 @@ import { normalizeTags } from '@/features/bin-designer/utils/tags';
 import { applyOverrides } from '@/shared/utils/applyOverrides';
 import { nameAfterResize } from '@/shared/utils/sizeName';
 import { isoStampAfter } from '@/shared/utils/editStamp';
+import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
 import { sameJson } from '@/shared/utils/stableJson';
 import { forgetUnsaved } from '@/shared/pwa/saveBeforeReload';
 import { trackDesignCreated } from '@/shared/analytics/posthog';
@@ -634,6 +635,7 @@ export async function deleteDesign(
 
 /** Removes every design and version, also the rows that {@link listDesigns} cannot read. */
 export function clearDesigns(): Promise<void> {
+  if (isDatabaseMissing()) return Promise.resolve();
   return runOnDb(async (db) => {
     const stores = [DESIGNS_STORE, DESIGN_VERSIONS_STORE];
     const tx = db.transaction(stores, 'readwrite');

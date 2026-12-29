@@ -6,16 +6,16 @@ import {
 } from '@/core/storage';
 import type { LayoutImport } from '@/core/storage';
 
-interface LinkAtStart {
+export interface LinkInURL {
   readonly shareResult: LayoutImport | null;
   readonly planLink: string | null;
   readonly layoutLink: string | null;
   readonly cloudShareId: string | null;
 }
 
-let link: LinkAtStart | null = null;
+let link: LinkInURL | null = null;
 
-function readLink(): LinkAtStart {
+export function readLink(): LinkInURL {
   const shareResult = getSharedLayoutFromURL();
   return {
     shareResult,
@@ -25,7 +25,7 @@ function readLink(): LinkAtStart {
   };
 }
 
-export function linkAtStart(): LinkAtStart {
+export function linkAtStart(): LinkInURL {
   return (link ??= readLink());
 }
 
