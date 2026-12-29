@@ -120,6 +120,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
   const cutoutEditorOpen = useDesignerStore(cutoutEditorShows);
   const bentoWorkspaceOpen = useDesignerStore((s) => s.ui.bentoWorkspaceOpen);
   useScanDialogFollowsWorkspace(isDesktop && cutoutEditorOpen, !isDesktop);
+  const isBin = useDesignerStore((s) => s.itemKind === 'bin');
   const designListOpen = useDesignerStore((s) => s.ui.designListOpen);
   const versionsOpen = useDesignerStore((s) => s.ui.versionsOpen);
   const setVersionsOpen = useDesignerStore((s) => s.setVersionsOpen);
@@ -215,7 +216,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
       )}
 
       {/* Modals */}
-      <ExportDialog />
+      {isBin && <ExportDialog />}
       {batchExport !== null && (
         <BatchExportDialog
           designIds={batchExport.designIds}

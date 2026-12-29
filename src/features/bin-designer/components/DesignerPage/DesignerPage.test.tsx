@@ -261,6 +261,28 @@ describe('DesignerPage', () => {
   });
 });
 
+describe('DesignerPage — the bin export window', () => {
+  beforeEach(() => {
+    resetAllStores();
+    vi.clearAllMocks();
+    useDesignerStore.setState({ itemKind: 'bin' });
+  });
+  afterEach(() => useDesignerStore.setState({ itemKind: 'bin' }));
+
+  it.each(['importedMesh', 'assembly', 'toolRack'] as const)(
+    'goes away when a design of kind %s opens under it',
+    (itemKind) => {
+      render(<DesignerPage />);
+      act(() => useDesignerStore.getState().setExportDialogOpen(true));
+      expect(screen.getByTestId('export-dialog')).toBeInTheDocument();
+
+      act(() => useDesignerStore.setState({ itemKind }));
+
+      expect(screen.queryByTestId('export-dialog')).toBeNull();
+    }
+  );
+});
+
 describe('DesignerPage — the cutout workspace follows the style', () => {
   beforeEach(() => {
     resetAllStores();
