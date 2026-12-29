@@ -130,6 +130,7 @@ describe('listIssues', () => {
         title: 'TypeError: Load failed',
         body: `\`\`\`\nLoad failed\n\`\`\`\n\n\`\`\`\n  File "report.ts", line: 56, in: report\n  File "${caller}", line: 9, in: t\n\`\`\`\n\n[View in PostHog](https://us.posthog.com/project/1/error-tracking/fingerprint/${String(number).repeat(16)}?timestamp=x)`,
         user: { login: 'posthog[bot]' },
+        assignees: [],
         labels: [],
         created_at: '2026-12-26T18:08:21Z',
         state: 'open',

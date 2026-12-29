@@ -27,6 +27,7 @@ function fixBrief(taskLabels: readonly string[]): {
     html_url: 'https://github.com/o/r/issues/5',
     user: { login: 'andymai' },
     labels: taskLabels.map((name) => ({ name })),
+    assignees: [],
     created_at: '2026-12-27T17:00:00Z',
     state: 'open',
   };
@@ -76,7 +77,7 @@ esac
 }
 
 describe('the brief of a fix round', () => {
-  it.each(['needs-design', 'backlog', 'feature'])(
+  it.each(['needs-design', 'feature'])(
     'is not written when the task has the %s label, and names it',
     (label) => {
       const { status, stderr, out } = fixBrief(['factory:pr-open', 'priority: medium', label]);

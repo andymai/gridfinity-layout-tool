@@ -44,6 +44,7 @@ function publish(task: Item, pull: Item | null = null, run: Run = {}): string[] 
     html_url: 'https://github.com/o/r/issues/5',
     user: { login: 'andymai' },
     labels: task.labels.map((name) => ({ name })),
+    assignees: [],
     created_at: '2026-12-27T17:00:00Z',
     state: task.state ?? 'open',
   };
@@ -188,11 +189,11 @@ describe('a run that ends without a result', () => {
 
   it('names the label when the label stopped the fix round before it started', () => {
     const calls = publish(
-      { labels: ['factory:pr-open', 'backlog'] },
+      { labels: ['factory:pr-open', 'feature'] },
       { labels: ['factory:fixing'] }
     ).join('\n');
     expect(calls).toContain(
-      'The fix round ended with status `failure` and wrote no valid result, and its task has the backlog label.'
+      'The fix round ended with status `failure` and wrote no valid result, and its task has the feature label.'
     );
   });
 });
