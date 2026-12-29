@@ -7,6 +7,7 @@ questions:
   - 'Signed in, I plan offline at the cabin all week. When do edits sync?'
 sources:
   - vite.config.ts
+  - scripts/sw-old-copy.ts
   - src/shared/hooks/usePWAUpdate.ts
   - src/shared/pwa/
   - src/core/store/pwaUpdate.ts
@@ -77,7 +78,9 @@ A new version downloads in the background. The Layout Tool then waits for a paus
 
 If you take a short break during the first minute, the update applies then. If you don't stop, the version button at the bottom of the side panel changes to <Ui k="pwaUpdate.reload" />. The update then applies when you click that button, when you leave the tab, or after 5 minutes without input.
 
-Just before the reload, this message shows: <Ui k="toast.updating" />
+If the stored copy is more than 7 days old when you open the Layout Tool, the newest version opens at once, with no reload. If the server doesn't answer within 3 seconds, the stored copy opens.
+
+Just before a reload, this message shows: <Ui k="toast.updating" />
 
 After the reload, the Layout Tool puts back your selection, the active layer, the zoom, the panels and the 3D preview. You can continue where you stopped.
 

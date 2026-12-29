@@ -9,13 +9,15 @@ interface VersionInfo {
   buildTime: string;
 }
 
+export const UNKNOWN_SHA = 'unknown';
+
 function isoOrNull(value: string | undefined): string | null {
   if (!value) return null;
   const parsed = Date.parse(value);
   return Number.isNaN(parsed) ? null : new Date(parsed).toISOString();
 }
 
-function readVersionInfo(): VersionInfo {
+export function readVersionInfo(): VersionInfo {
   const pkgPath = fileURLToPath(new URL('../package.json', import.meta.url));
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8')) as { version: string };
 
@@ -26,7 +28,7 @@ function readVersionInfo(): VersionInfo {
   try {
     gitSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf-8' }).trim();
   } catch {
-    gitSha = process.env.GIT_SHA || 'unknown';
+    gitSha = process.env.GIT_SHA || UNKNOWN_SHA;
   }
 
   // The commit's timestamp, NOT the wall clock. `__BUILD_TIME__` is inlined into

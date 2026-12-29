@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import wasm from 'vite-plugin-wasm';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { fileURLToPath, URL } from 'node:url';
-import { versionPlugin } from './scripts/vite-plugin-version';
+import { readVersionInfo, versionPlugin } from './scripts/vite-plugin-version';
 import { contentRoutesPlugin } from './scripts/vite-plugin-content-routes';
 import { mediapipeAssetsPlugin } from './scripts/vite-plugin-mediapipe-assets';
 import { dropSchemaTextFromPage } from './scripts/vite-plugin-drop-schema-text';
@@ -29,6 +29,7 @@ import {
 import { manifestScreenshotEntries } from './scripts/manifestScreenshots';
 import { addLoadedFiles, precacheEntries } from './scripts/vite-precache';
 import { LAZY_FILE_URL, skewProtectionFetchOptions } from './scripts/skew-protection';
+import { oldCopyFile } from './scripts/sw-old-copy';
 
 // The prerendered content pages, mirroring the rewrites in vercel.json. They are
 // standalone static HTML, reachable from search rather than from inside the app,
@@ -47,6 +48,22 @@ const CONTENT_ROUTE_SOURCE = `/(?:(?:${CONTENT_LOCALES_ALT})/)?(?:${CONTENT_SLUG
 const CONTENT_ROUTE = new RegExp(`^${CONTENT_ROUTE_SOURCE}`);
 // RegExpRoute tests against the full href, where a leading ^ could never match.
 const CONTENT_ROUTE_HREF = new RegExp(CONTENT_ROUTE_SOURCE);
+
+const PAGES_OUTSIDE_THE_APP = [
+  /^\/api\//,
+  /^\/sitemap\.xml$/,
+  /^\/robots\.txt$/,
+  CONTENT_ROUTE,
+  DOCS_NAVIGATION,
+  LLMS_NAVIGATION,
+  /^\/storage-bridge\.html$/,
+];
+
+const OLD_COPY = oldCopyFile({
+  buildTime: Date.now(),
+  gitSha: readVersionInfo().gitSha,
+  denylist: PAGES_OUTSIDE_THE_APP,
+});
 
 // Chunks reachable from the entry by static import, i.e. the ones the app needs
 // to boot, plus the PRECACHED_LAZY_MODULES chunks, and the CSS, images and fonts
@@ -246,6 +263,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     versionPlugin(),
+    OLD_COPY.plugin,
     contentRoutesPlugin(),
     mediapipeAssetsPlugin(),
     minifyJsonAssets(),
@@ -382,16 +400,8 @@ export default defineConfig({
         // SPA navigation fallback - serve index.html for all navigation requests
         navigateFallback: '/index.html',
         // Don't intercept these paths with navigation fallback
-        navigateFallbackDenylist: [
-          /^\/api\//,
-          /^\/sitemap\.xml$/,
-          /^\/robots\.txt$/,
-          CONTENT_ROUTE,
-          // The docs are a separate static site that the service worker never holds.
-          DOCS_NAVIGATION,
-          LLMS_NAVIGATION,
-          /^\/storage-bridge\.html$/,
-        ],
+        navigateFallbackDenylist: PAGES_OUTSIDE_THE_APP,
+        importScripts: [OLD_COPY.url],
         runtimeCaching: [
           {
             // The prerendered content pages, cached on first visit rather than
