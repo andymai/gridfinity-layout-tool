@@ -113,7 +113,7 @@ The bin designer header starts with the tool switcher and the design name. Then 
 | <Ui k="binDesigner.designs" />             | Opens your library of saved designs.                                                                         |
 | <Ui k="common.export" />                   | Downloads a print file of the bin.                                                                           |
 | <Ui k="binDesigner.settingsSync.action" /> | Copies settings [between this design and others](../designer/save-and-reuse#copy-settings-to-other-designs). |
-| <Ui k="community.publishButton" />         | Publishes the design to the community gallery.                                                               |
+| <Ui k="community.publishButton" />         | Opens the form that publishes the design. On most screens, the button is only a picture of people.           |
 | Undo and redo                              | Undo or redo your last change.                                                                               |
 | <Ui k="binDesigner.versions.open" />       | Shows the saved versions of the design.                                                                      |
 
