@@ -11,7 +11,7 @@ import type * as CatchUp from '@/shared/hooks/openLayoutCatchUp';
 import type { SyncAdapters } from '@/core/sync/adapters/types';
 import { createDefaultLayout } from '@/core/constants';
 import { layoutId as toLayoutId } from '@/core/types';
-import type { Layout, LayoutFolder, LayoutLibrary } from '@/core/types';
+import type { Layout, LayoutFolder, LayoutId, LayoutLibrary } from '@/core/types';
 import { map } from '@/core/result';
 import { LIBRARY_STORAGE_KEY } from '@/core/storage/storageKeys';
 import { FOLDER_SCHEMA_VERSION, LAYOUT_SCHEMA_VERSION } from '@/core/sync/payloadKey';
@@ -862,15 +862,16 @@ describe('a delete or an undo in a tab that did not read the folders of another 
 });
 
 describe('a delete or an undo of the assistant in a tab that did not read the list of another tab', () => {
-  async function addShelf(tab: Tab): Promise<string> {
-    return expectOk(
+  async function addShelf(tab: Tab): Promise<LayoutId> {
+    const created = expectOk(
       await tab.store.writeLibrary((library) =>
         tab.storage.createLayoutEntry(named('Shelf'), library, { activate: false })
       )
-    ).layoutId;
+    );
+    return toLayoutId(created.layoutId);
   }
 
-  const listedIn = (tab: Tab): string[] =>
+  const listedIn = (tab: Tab): LayoutId[] =>
     tab.store.useLibraryStore.getState().library.entries.map(({ id }) => id);
 
   it.each(losses)('sends no delete after an undo when the browser lost %s', async (_name, lose) => {
