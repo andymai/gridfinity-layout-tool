@@ -26,6 +26,7 @@ export interface ScanInteriorSwitch {
   readonly paramsBefore: BinParams;
   readonly paramsAfter: BinParams;
   readonly cardBefore: InteriorCard;
+  readonly pastBefore: readonly HistoryEntry[];
 }
 
 /**

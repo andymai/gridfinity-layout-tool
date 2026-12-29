@@ -58,12 +58,9 @@ export function PhoneScanDialog() {
   const close = useCallback(() => {
     setPending(null);
     setTargetText('');
+    returnInterior();
     closePhoneScan();
   }, [closePhoneScan]);
-  const dismiss = useCallback(() => {
-    returnInterior();
-    close();
-  }, [close]);
 
   const land = useCallback(
     (specs: readonly ParsedCutoutSpec[], targetMm?: number) => {
@@ -110,7 +107,7 @@ export function PhoneScanDialog() {
   return (
     <Dialog.Root
       open={open}
-      onClose={dismiss}
+      onClose={close}
       size="5xl"
       fullScreen="always"
       closeOnOverlayClick={false}

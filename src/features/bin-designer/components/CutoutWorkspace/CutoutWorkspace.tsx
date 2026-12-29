@@ -248,14 +248,11 @@ export function CutoutWorkspace() {
     },
     [openScanDialog]
   );
-  const handleScanHandedOver = useCallback(() => {
+  const handleScanDialogClose = useCallback(() => {
+    returnInterior();
     closeScanDialog();
     setDroppedPhoto(null);
   }, [closeScanDialog]);
-  const handleScanDialogClose = useCallback(() => {
-    returnInterior();
-    handleScanHandedOver();
-  }, [handleScanHandedOver]);
   const handleToolSetDialogClose = useCallback(() => {
     returnInterior();
     closeToolSetDialog();
@@ -746,7 +743,6 @@ export function CutoutWorkspace() {
           open={scanDialogSource !== null && onBin}
           source={scanDialogSource ?? 'toolbar'}
           onClose={handleScanDialogClose}
-          onHandedOver={handleScanHandedOver}
           photo={droppedPhoto}
           onPhotoDone={() => setDroppedPhoto(null)}
         />

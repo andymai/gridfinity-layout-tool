@@ -27,13 +27,14 @@ export function selectCanStartScan(state: { readonly params: BinParams }): boole
 }
 
 function switchToCustomCutouts(): ScanInteriorSwitch | null {
-  const { params: paramsBefore, ui, setParams, setInteriorCard } = useDesignerStore.getState();
+  const before = useDesignerStore.getState();
+  const { params: paramsBefore, ui, history } = before;
   const next = asCustomCutouts(paramsBefore);
-  if (next !== paramsBefore) setParams(next);
-  setInteriorCard('solid');
+  if (next !== paramsBefore) before.setParams(next);
+  before.setInteriorCard('solid');
   const { params: paramsAfter } = useDesignerStore.getState();
   if (paramsAfter === paramsBefore) return null;
-  return { paramsBefore, paramsAfter, cardBefore: ui.interiorCard };
+  return { paramsBefore, paramsAfter, cardBefore: ui.interiorCard, pastBefore: history.past };
 }
 
 /**
@@ -69,6 +70,7 @@ export function returnInterior(): void {
   undo();
   setCutoutEditorOpen(false);
   useDesignerStore.setState((state) => {
+    state.history.past = [...scanInteriorSwitch.pastBefore];
     state.ui.interiorCard = scanInteriorSwitch.cardBefore;
     state.ui.halfGridMode = halfGridMode;
     state.ui.shapeEditorOpen = shapeEditorOpen;

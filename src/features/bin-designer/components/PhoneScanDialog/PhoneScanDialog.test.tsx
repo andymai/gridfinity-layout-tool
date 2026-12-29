@@ -125,13 +125,14 @@ describe('PhoneScanDialog', () => {
       expect(store().params.cutouts).toHaveLength(1);
     });
 
-    it('stays a cutout bin when the scan goes to Ask AI, which cuts the pocket', async () => {
+    it('gives the bin back when the scan goes to Ask AI, which adds no tool yet', async () => {
+      const { params } = store();
       await openFromLink();
 
       act(() => flow.onAskedAi?.());
 
       expect(store().ui.phoneScanSource).toBeNull();
-      expect(store().params.style).toBe('solid');
+      expect(store().params).toEqual(params);
     });
   });
 

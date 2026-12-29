@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
-import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
 import { resolveInteriorCard } from '@/features/bin-designer/types';
 import { resetAllStores } from '@/test/testUtils';
 import {
@@ -92,6 +92,17 @@ describe('returnInterior', () => {
     expect(after.ui.cutoutEditorOpen).toBe(false);
     expect(after.ui.halfGridMode).toBe(true);
     expect(after.ui.shapeEditorOpen).toBe(true);
+  });
+
+  it('keeps every undo step when the history was full', () => {
+    for (let i = 0; i < DESIGNER_CONSTRAINTS.MAX_HISTORY; i++) store().pushHistory();
+    const { past } = store().history;
+    expect(past).toHaveLength(DESIGNER_CONSTRAINTS.MAX_HISTORY);
+
+    startScan('interior_link');
+    returnInterior();
+
+    expect(store().history.past).toEqual(past);
   });
 
   it('leaves a bin that was Custom Cutouts before, with the editor open', () => {
