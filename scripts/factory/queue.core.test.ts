@@ -336,7 +336,7 @@ describe('worker slots', () => {
     expect(released(unnamed(14))).toEqual([NOW.getTime() + 60_000]);
 
     expect(heldTargets([unnamed(15), run()], NOW, config)).toEqual(new Set([12]));
-    expect(released(unnamed(15))).toEqual([]);
+    expect(released(unnamed(15))).toEqual([NOW.getTime() - 15 * 60_000 + MAX_RUN_MS]);
     expect(freeWorkerSlots([unnamed(15)], NOW, three)).toBe(2);
 
     const older = { ...unnamed(15), status: 'in_progress' };
@@ -354,6 +354,7 @@ describe('worker slots', () => {
     expect(hasUnnamedRun(settled(unnamed(MAX_RUN_MS - 1)))).toBe(true);
     const over = settled(unnamed(MAX_RUN_MS));
     expect(hasUnnamedRun(over)).toBe(false);
+    expect(unnamedRunReleases(over, NOW, config)).toEqual([]);
     expect(freeWorkerSlots(over, NOW, config)).toBe(1);
     expect(freeWorkerSlots(over, NOW, { ...config, dailyCap: 1 })).toBe(0);
   });

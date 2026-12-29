@@ -75,7 +75,7 @@ export interface DispatchWakeInput {
   readonly heldSince: ReadonlyMap<number, string>;
   /** When each issue and PR that waits for a usage limit got its label. */
   readonly waitingSince: readonly string[];
-  /** When each worker run that names no task stops holding every task. */
+  /** When each worker run that names no task next frees the queue or its slot. */
   readonly unnamedRunReleases: readonly number[];
   readonly workerCapReached: boolean;
   readonly intakeCapReached: boolean;

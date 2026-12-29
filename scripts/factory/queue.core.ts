@@ -351,15 +351,19 @@ export const settleUnnamedRuns = (runs: readonly WorkerRun[], now: Date): Worker
 const holdsAll = (run: WorkerRun, now: Date, config: FactoryConfig): boolean =>
   !isUnnamed(run) || ageMs(run, now) < config.staleMinutes * 60_000;
 
-/** When each unnamed run stops holding everything. */
+/** When each unnamed run next frees something: first the queue, then its slot and its task. */
 export const unnamedRunReleases = (
   runs: readonly WorkerRun[],
   now: Date,
   config: FactoryConfig
 ): number[] =>
   runs
-    .filter((run) => isUnnamed(run) && holdsAll(run, now, config))
-    .map((run) => Date.parse(run.createdAt) + config.staleMinutes * 60_000);
+    .filter(isUnnamed)
+    .map(
+      (run) =>
+        Date.parse(run.createdAt) +
+        (holdsAll(run, now, config) ? config.staleMinutes * 60_000 : MAX_RUN_MS)
+    );
 
 /**
  * The issues and PRs that live worker runs hold, read from the run names. A
