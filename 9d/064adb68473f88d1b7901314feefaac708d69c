@@ -1,7 +1,7 @@
 src/core/sync/adapters/layoutAdapter.remoteDelete.test.ts
-  s_16e4c3aefa66e5::t_d5426913a4f743 3-9,12,47,62,95-127
+  s_16e4c3aefa66e5::t_57d47b8f7387f9 3-9,12,47,62,95-127
 src/core/sync/adapters/layoutAdapter.ts
-  s_bcf8548eff3923::t_9c89734798e147 6,248,253-261,269
+  s_bcf8548eff3923::t_e093d8f29c748e 6,248,253-261,269
 ---
 {
   "schema_version": "authorship/3.0.0",
