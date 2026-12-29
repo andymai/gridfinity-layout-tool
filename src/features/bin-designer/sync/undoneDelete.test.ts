@@ -16,7 +16,7 @@ import { PAYLOAD_KEY, SYNC_DELETED_AT_HEADER, syncPutBody } from '@/core/sync/pa
 import { pullNow } from '@/core/sync/poller';
 import { resetPullState } from '@/core/sync/pullState';
 import { useSessionStore } from '@/core/sync/session/useSession';
-import { designId } from '@/core/types';
+import type { DesignId } from '@/core/types';
 import {
   deleteDesignToRestore,
   restoreDesign,
@@ -124,32 +124,42 @@ async function deleteLayoutHere(id: string): Promise<() => Promise<void>> {
   };
 }
 
-async function makeDesign(): Promise<string> {
-  const content = { params: DEFAULT_BIN_PARAMS, thumbnail: null, exportFileNameConfig: null };
-  return expectOk(await saveDesign({ ...content, name: 'Old' })).id;
-}
-
-async function deleteDesignHere(id: string): Promise<() => Promise<void>> {
-  const copy = expectOk(await deleteDesignToRestore(designId(id), () => true));
+async function deleteDesignHere(id: DesignId): Promise<() => Promise<void>> {
+  const copy = expectOk(await deleteDesignToRestore(id, () => true));
   if (!copy) throw new Error('the design is not stored');
   return async () => {
     expectOk(await restoreDesign(copy));
   };
 }
 
+interface Made {
+  readonly id: string;
+  readonly deleteHere: () => Promise<() => Promise<void>>;
+  readonly nameHere: () => Promise<string | undefined>;
+}
+
+async function layoutHere(): Promise<Made> {
+  const id = await makeLayout();
+  return {
+    id,
+    deleteHere: () => deleteLayoutHere(id),
+    nameHere: async () => (await loadLayoutAsync(id))?.name,
+  };
+}
+
+async function designHere(): Promise<Made> {
+  const content = { params: DEFAULT_BIN_PARAMS, thumbnail: null, exportFileNameConfig: null };
+  const { id } = expectOk(await saveDesign({ ...content, name: 'Old' }));
+  return {
+    id,
+    deleteHere: () => deleteDesignHere(id),
+    nameHere: async () => expectOk(await loadDesign(id)).name,
+  };
+}
+
 const kinds = [
-  {
-    kind: 'layouts',
-    make: makeLayout,
-    deleteHere: deleteLayoutHere,
-    nameHere: async (id: string) => (await loadLayoutAsync(id))?.name,
-  },
-  {
-    kind: 'designs',
-    make: makeDesign,
-    deleteHere: deleteDesignHere,
-    nameHere: async (id: string) => expectOk(await loadDesign(designId(id))).name,
-  },
+  { kind: 'layouts', make: layoutHere },
+  { kind: 'designs', make: designHere },
 ] as const;
 
 async function sent(): Promise<void> {
@@ -165,8 +175,8 @@ async function copyHere(kind: Kind, id: string): Promise<{ payload: object; modi
   return { payload: item.payload, modifiedAt: item.modifiedAt };
 }
 
-describe.each(kinds)('an undone delete in $kind', ({ kind, make, deleteHere, nameHere }) => {
-  let id: string;
+describe.each(kinds)('an undone delete in $kind', ({ kind, make }) => {
+  let made: Made;
   let path: string;
   let before: { payload: object; modifiedAt: number };
   let changes: AdapterChange[];
@@ -181,9 +191,9 @@ describe.each(kinds)('an undone delete in $kind', ({ kind, make, deleteHere, nam
     account = new Map();
     vi.stubGlobal('fetch', serve);
     useSessionStore.setState({ status: 'authenticated', user: USER });
-    id = await make();
-    path = `${kind}/${id}`;
-    before = await copyHere(kind, id);
+    made = await make();
+    path = `${kind}/${made.id}`;
+    before = await copyHere(kind, made.id);
     put(path, syncPutBody(kind, before.payload, before.modifiedAt) as Envelope);
     changes = [];
     unsubscribe = syncAdapters[kind].subscribe((change) => changes.push(change));
@@ -199,7 +209,7 @@ describe.each(kinds)('an undone delete in $kind', ({ kind, make, deleteHere, nam
   });
 
   it('gives way to an edit that another device made 20 seconds later', async () => {
-    const undo = await deleteHere(id);
+    const undo = await made.deleteHere();
     await vi.waitFor(async () => {
       await flushNow();
       expect(account.get(path)?.deletedAt).toBeDefined();
@@ -215,11 +225,11 @@ describe.each(kinds)('an undone delete in $kind', ({ kind, make, deleteHere, nam
     await sent();
 
     expect(account.get(path)?.stored?.[PAYLOAD_KEY[kind]]).toMatchObject({ name: 'New' });
-    expect(await nameHere(id)).toBe('New');
+    expect(await made.nameHere()).toBe('New');
   });
 
   it('stays when its PUT arrives before the DELETE', async () => {
-    const undo = await deleteHere(id);
+    const undo = await made.deleteHere();
     await undo();
     await sent();
     const deletedAt = changes.find((change) => change.kind === 'delete')?.modifiedAt;
@@ -229,6 +239,6 @@ describe.each(kinds)('an undone delete in $kind', ({ kind, make, deleteHere, nam
     await pullNow(syncAdapters);
 
     expect(account.get(path)?.deletedAt).toBeUndefined();
-    expect(await nameHere(id)).toBe('Old');
+    expect(await made.nameHere()).toBe('Old');
   });
 });
