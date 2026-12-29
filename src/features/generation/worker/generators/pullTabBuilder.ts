@@ -16,10 +16,6 @@ import { planPullTabs, pullTabInRimShell } from '@/shared/utils/pullTabPlan';
 import type { PullTabPlan } from '@/shared/utils/pullTabPlan';
 import { effectiveRimFilletRadius } from '@/shared/utils/rimFillet';
 import { sketch } from './meshUtils';
-import {
-  keepWallUnderText,
-  raisedTextOverRecess,
-} from '@/features/generation/worker/generators/wallTextBuilder';
 import { FeatureTag } from './featureTags';
 import type { FeatureBuilder } from './pipeline/featureBuilder';
 import type { PipelineContext } from './pipeline/types';
@@ -96,7 +92,7 @@ function joinEach(
 
 type Site = 'walls' | 'center';
 
-function sitePlans(ctx: PipelineContext, site: Site): PullTabPlan[] {
+export function sitePlans(ctx: PipelineContext, site: Site): PullTabPlan[] {
   return plans(ctx).filter((p) => (p.side === 'center') === (site === 'center'));
 }
 
@@ -246,44 +242,25 @@ function cacheKey(ctx: PipelineContext, site: Site): string {
       ctx.dimensions.innerOffsetY,
       ...(site === 'center'
         ? [ctx.dimensions.compartmentsBakedIntoShell, effectiveRimFilletRadius(ctx.params)]
-        : raisedTextOverRecess(ctx)),
+        : []),
     ])
   );
 }
 
-const wallCommon = {
+export const pullTabWallCommon = {
   tag: FeatureTag.BASE,
   shouldBuild: (ctx: PipelineContext) => sitePlans(ctx, 'walls').length > 0,
   cacheKey: (ctx: PipelineContext) => cacheKey(ctx, 'walls'),
 };
 export const pullTabFeature: FeatureBuilder = {
-  ...wallCommon,
+  ...pullTabWallCommon,
   // The rounded-rim shell already carries these, fused with the rim round.
-  shouldBuild: (ctx) => !pullTabInRimShell(ctx.params) && wallCommon.shouldBuild(ctx),
+  shouldBuild: (ctx) => !pullTabInRimShell(ctx.params) && pullTabWallCommon.shouldBuild(ctx),
   name: 'pullTab',
   target: 'fuse',
   build: (ctx) => {
     const body = buildPullTab(ctx);
     return body ? [body] : null;
-  },
-};
-export const pullTabRecessFeature: FeatureBuilder = {
-  ...wallCommon,
-  name: 'pullTabRecess',
-  target: 'cut',
-  build: (ctx) => {
-    const pocket = keepWallUnderText(ctx, buildPullTabRecess(ctx), 'inside');
-    return pocket ? [pocket] : null;
-  },
-};
-export const pullTabBackRecessFeature: FeatureBuilder = {
-  ...wallCommon,
-  name: 'pullTabBackRecess',
-  target: 'cut',
-  shouldBuild: (ctx) => sitePlans(ctx, 'walls').some((p) => p.backRecess),
-  build: (ctx) => {
-    const pocket = keepWallUnderText(ctx, buildPullTabRecess(ctx, true), 'outside');
-    return pocket ? [pocket] : null;
   },
 };
 

@@ -44,8 +44,14 @@ describe('designWallTextLayouts with a pull tab', () => {
     expect(front({ ...deep, recessDepth: 0 }, 'inside').meetsRecess).toBe(false);
   });
 
-  it('meets a recess on its own face, and engraves from the floor of that recess', () => {
-    expect(front(deep, 'inside')).toMatchObject({ meetsRecess: true, recessMm: 1, depth: 1.6 });
+  it('gives outside text the same room when a tab thickens the next wall', () => {
+    const beside = front({ walls: ['front', 'left', 'right'] });
+    expect(beside.availW).toBeCloseTo(front({}).availW);
+    expect(beside.plan.fontSize).toBeCloseTo(front({}).plan.fontSize);
+  });
+
+  it('meets a recess on its own face, and keeps the engraving depth of the style', () => {
+    expect(front(deep, 'inside')).toMatchObject({ meetsRecess: true, recessMm: 1, depth: 0.6 });
     const emboss = front({ ...deep, backRecess: true }, 'outside', 'emboss');
     expect(emboss).toMatchObject({ meetsRecess: true, recessMm: 1, depth: 0.6 });
   });

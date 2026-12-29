@@ -530,10 +530,10 @@ function withPullTabRecess(
   if (apart) return text;
   const recessMm = text.face === 'inside' || tab.backRecess ? tab.recessDepth : 0;
   const behindMm = text.face === 'outside' || tab.backRecess ? tab.recessDepth : 0;
-  const deepest = text.hostThickness - behindMm - WALL_TEXT_ENGRAVE_FLOOR;
+  const deepest = text.hostThickness - recessMm - behindMm - WALL_TEXT_ENGRAVE_FLOOR;
   return {
     ...text,
-    depth: text.mode === 'engrave' ? Math.min(text.depth + recessMm, deepest) : text.depth,
+    depth: text.mode === 'engrave' ? Math.min(text.depth, deepest) : text.depth,
     recessMm,
     meetsRecess: recessMm > 0 || text.mode === 'through-cut',
   };

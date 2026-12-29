@@ -16,7 +16,13 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
 import { DEFAULT_TEXT_STYLE_DEFAULTS } from '@/shared/types/bin';
-import type { BinParams, PullTabConfig, TextMode, WallTextFace } from '@/shared/types/bin';
+import type {
+  BinParams,
+  PullTabConfig,
+  TextMode,
+  TextStyleDefaults,
+  WallTextFace,
+} from '@/shared/types/bin';
 import type { MeshData } from '@/features/generation/bridge/types';
 
 beforeAll(async () => {
@@ -39,14 +45,12 @@ function design(mode: TextMode, face: WallTextFace, tab: Partial<PullTabConfig>)
   };
 }
 
-function textYRange(mesh: MeshData): [number, number] {
+function textYRange(mesh: MeshData, part = (_x: number): boolean => true): [number, number] {
   const ys = (mesh.faceGroups ?? [])
     .filter((group) => group.tag === FeatureTag.TEXT)
-    .flatMap((group) =>
-      [...mesh.indices.slice(group.start, group.start + group.count)].map(
-        (index) => mesh.vertices[index * 3 + 1]
-      )
-    );
+    .flatMap((group) => [...mesh.indices.slice(group.start, group.start + group.count)])
+    .filter((index) => part(mesh.vertices[index * 3]))
+    .map((index) => mesh.vertices[index * 3 + 1]);
   expect(ys.length).toBeGreaterThan(0);
   return [Math.min(...ys), Math.max(...ys)];
 }
@@ -78,5 +82,28 @@ describe('a pull tab and text on one wall', () => {
     const [low, high] = textYRange(mesh);
     expect(low).toBeCloseTo(from, 1);
     expect(high).toBeCloseTo(to, 1);
+  });
+
+  it.each<[WallTextFace, TextStyleDefaults['cutProfile']]>([
+    ['inside', 'straight'],
+    ['outside', 'straight'],
+    ['inside', 'drafted'],
+  ])('cuts %s letters beside a narrow recess no deeper than the style, %s', (face, cutProfile) => {
+    const base = design('engrave', face, { ...crossed, width: 20 });
+    const params: BinParams = {
+      ...base,
+      textDefaults: { ...base.textDefaults, cutProfile },
+      surfaceText: { walls: { front: 'SCREWS' }, wallFaces: { front: face } },
+    };
+    const mesh = getGenerateBin()(params, undefined, true);
+    assertStructurallyValid(mesh);
+    assertWatertight(mesh);
+    expect(measure(mesh).shells).toBe(1);
+    const depthAt = (part: (x: number) => boolean): number => {
+      const [low, high] = textYRange(mesh, part);
+      return face === 'inside' ? INNER_Y - low : high - OUTER_Y;
+    };
+    expect(depthAt((x) => Math.abs(x) > 10)).toBeCloseTo(0.6, 2);
+    expect(depthAt((x) => Math.abs(x) < 6)).toBeCloseTo(1.6, 2);
   });
 });
