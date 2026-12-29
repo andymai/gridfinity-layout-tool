@@ -7985,6 +7985,19 @@ const en: Record<string, string> = {
   'askAi.rest.ownBack': 'You can ask again at {time}.',
   'askAi.rest.docs': 'Search the docs',
   'askAi.rest.supporters': 'Supporters pay for Ask AI.',
+  'askAi.credits.title': 'Keep asking with credits',
+  'askAi.credits.standard':
+    '25 credits for {price}. Each question uses 1 credit, and credits never expire.',
+  'askAi.credits.deep':
+    'Deep uses a larger AI model. Each question uses 2 credits. You get 25 credits for {price}, and they never expire.',
+  'askAi.credits.buy': 'Buy 25 credits',
+  'askAi.credits.notYet':
+    'Credits are not on sale yet, and you paid nothing. If they launch, the app will tell you on this device.',
+  'askAi.effort.label': 'Effort',
+  'askAi.effort.current': 'Effort: {effort}',
+  'askAi.effort.standard': 'Standard',
+  'askAi.effort.deep': 'Deep',
+  'askAi.effort.standardHint': 'Free. Good for most questions.',
   'askAi.costLine':
     'One person builds this tool. Ask AI runs on a fixed monthly budget that supporters on Ko-fi pay for.',
   'askAi.applyThanks':

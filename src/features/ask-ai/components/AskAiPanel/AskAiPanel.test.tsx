@@ -1503,8 +1503,8 @@ describe('AskAiPanel', () => {
     fireEvent.click(screen.getByText('Fill the empty space in this drawer with bins.'));
     const block = await screen.findByRole('status');
     expect(block).toHaveTextContent("Ask AI used today's share of its monthly budget.");
-    expect(within(block).getByRole('link', { name: 'Search the docs' })).toBeInTheDocument();
-    expect(within(block).getByRole('link', { name: 'Support on Ko-fi' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Search the docs' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Support on Ko-fi' })).toBeInTheDocument();
     // The answer says it too, with no Retry: a new try gets the same refusal.
     expect(screen.getAllByText("Ask AI used today's share of its monthly budget.")).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();

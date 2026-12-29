@@ -10,6 +10,7 @@ beforeEach(() => {
     appliedOnce: false,
     photosAllowed: false,
     openedPlanOnce: false,
+    creditsWanted: false,
   });
 });
 
@@ -68,6 +69,7 @@ describe('useAskAiPrefs', () => {
     fresh.useAskAiPrefs.getState().allowPhotos();
     fresh.useAskAiPrefs.getState().markApplied();
     fresh.useAskAiPrefs.getState().markPlanOpened();
+    fresh.useAskAiPrefs.getState().markCreditsWanted();
 
     expect(sessionStorage).toHaveLength(0);
     expect(localStorage).toHaveLength(0);
@@ -84,5 +86,11 @@ describe('useAskAiPrefs', () => {
     useAskAiPrefs.getState().markPlanOpened();
     expect(useAskAiPrefs.getState().openedPlanOnce).toBe(true);
     expect(localStorage.getItem('gridfinity:ask-ai-plan-opened-once')).toBe('1');
+  });
+
+  it('remembers on this device that the reader wants credits', () => {
+    useAskAiPrefs.getState().markCreditsWanted();
+    expect(useAskAiPrefs.getState().creditsWanted).toBe(true);
+    expect(localStorage.getItem('gridfinity:ask-ai-credits-wanted')).toBe('1');
   });
 });

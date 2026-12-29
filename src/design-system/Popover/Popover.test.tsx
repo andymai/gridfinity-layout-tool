@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { Popover } from './Popover';
 import { createRef } from 'react';
 
@@ -187,5 +187,32 @@ describe('Popover', () => {
     );
 
     expect(screen.getByRole('dialog', { name: 'Plate icons' })).toBeInTheDocument();
+  });
+
+  it('stays above its anchor when its content grows', () => {
+    let grown: () => void = () => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          grown = callback;
+        }
+        observe(): void {}
+        disconnect(): void {}
+      }
+    );
+    anchorEl.getBoundingClientRect = vi.fn(() => new DOMRect(50, 500, 100, 40));
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(100);
+    render(
+      <Popover anchorRef={anchorRef} isOpen onClose={vi.fn()} placement="top-start">
+        <span>Popover content</span>
+      </Popover>
+    );
+    expect(screen.getByRole('dialog').style.top).toBe('394px');
+    height.mockReturnValue(180);
+    act(() => grown());
+    expect(screen.getByRole('dialog').style.top).toBe('314px');
+    height.mockRestore();
+    vi.unstubAllGlobals();
   });
 });

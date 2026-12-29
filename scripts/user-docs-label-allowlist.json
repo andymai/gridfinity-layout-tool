@@ -245,6 +245,7 @@
     "your2026.empty.sample"
   ],
   "exempt": {
+    "askAi.credits.buy": "Credits are not on sale, and the offer ends on its own date; document it when credits launch",
     "drawerSizePrompt.set": "Only the ask arm of the drawer-size-first experiment shows it; document it if the arm launches"
   }
 }

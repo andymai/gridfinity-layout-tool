@@ -160,6 +160,25 @@ export function trackAskAiDocsOpened(
   trackEvent('ask_ai_docs_opened', { link, tool });
 }
 
+export type AskAiCreditsSource = 'rest' | 'deep';
+
+/**
+ * The offer of credits: `offer` one time for each place in a tab session,
+ * because a tool switch mounts the panel again, and `buy` for each press.
+ */
+export function trackAskAiCredits(step: 'offer' | 'buy', source: AskAiCreditsSource): void {
+  if (step === 'offer') {
+    const key = `gridfinity-ask-ai-credits-${source}`;
+    try {
+      if (sessionStorage.getItem(key) !== null) return;
+      sessionStorage.setItem(key, '1');
+    } catch {
+      return;
+    }
+  }
+  trackEvent('ask_ai_credits', { step, source });
+}
+
 export type AskAiChangeReason = 'mixed' | 'several' | 'app_error' | 'rejected' | 'stale';
 
 /**

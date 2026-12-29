@@ -7,6 +7,7 @@ import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/askAiEntry';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { AskAiAttachedPhoto } from '../AskAiAttachedPhoto';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
+import { AskAiEffortPicker } from '../AskAiEffortPicker';
 
 /** A command that the menu offers while the reader types after a slash. */
 export interface ComposerCommand {
@@ -459,8 +460,11 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
             touch ? 'px-1 text-xs' : 'px-0.5 text-[11px]'
           )}
         >
-          {showMeter && <ChatMeter fill={fill} onCompact={onCompact} />}
-          <p className={cn(touch && !showMeter && 'text-center')}>{t('askAi.fine')}</p>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 empty:hidden">
+            <AskAiEffortPicker />
+            {showMeter && <ChatMeter fill={fill} onCompact={onCompact} />}
+          </div>
+          <p className="text-balance">{t('askAi.fine')}</p>
         </div>
       </form>
     );
