@@ -23,8 +23,10 @@ const subscribe = (listener: (change: AdapterChange) => void): (() => void) => {
 };
 let stop = (): void => undefined;
 
-async function hear(...steps: Step[]): Promise<void> {
-  stop = queueProvisionalDeletes({ layouts: { subscribe } } as unknown as SyncAdapters);
+const hear = (...steps: Step[]): Promise<void> => hearAs('answer', ...steps);
+async function hearAs(firstWait: outbox.ProvisionalWait, ...steps: Step[]): Promise<void> {
+  const adapters = { layouts: { subscribe } } as unknown as SyncAdapters;
+  stop = queueProvisionalDeletes(adapters, firstWait);
   for (const step of steps) {
     if (typeof step !== 'function') listeners.forEach((listener) => listener(step));
     // The changes before this step get to the outbox first.
@@ -49,7 +51,16 @@ describe('provisional deletes', () => {
       [gone, answer('ann'), answer(null)],
       ['delete 2000 ann'],
     ],
-    ['go when nobody is signed in', [gone, answer(null)], []],
+    [
+      'stay for their account when nobody is signed in',
+      [gone, answer(null), answer('ben')],
+      ['delete 2000 ann'],
+    ],
+    [
+      'are not for an account that the device forgot',
+      [clearLastSignedInUserId, gone, note('ann')],
+      [],
+    ],
     ['go when another account signs in', [gone, answer('ben')], []],
     ['queue no save', [{ ...back, id: 'other' }, answer('ann')], []],
     ['drop a delete whose item is back', [gone, back, answer('ann')], []],
@@ -85,6 +96,12 @@ describe('provisional deletes', () => {
       expect(await compare('layouts')).toEqual(modifiedAt > 2000 ? [0, 0] : [1, 1]);
     }
   );
+
+  it('stay for their account when another one signs in after a delete while signed out', async () => {
+    await hearAs('comparison', gone, answer('ben'));
+    expect(await waiting()).toEqual(['delete 2000 ann']);
+    expect(await outbox.getDue(Infinity)).toEqual([]);
+  });
 
   it('go on after a write that failed', async () => {
     outbox.__resetForTests();

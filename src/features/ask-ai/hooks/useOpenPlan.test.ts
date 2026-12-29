@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
@@ -181,6 +181,19 @@ describe('useOpenPlan', () => {
       await result.current.openPlan(plan);
     });
     expect(window.location.pathname).toBe('/l/Abc123def456/desk');
+  });
+
+  it('adds one history entry for the preview, so Back goes to the layout from before', async () => {
+    vi.mocked(saveLayoutWithMetadata).mockImplementation((_id, _layout, library) =>
+      Promise.resolve(ok({ library } as SaveResult))
+    );
+    window.history.replaceState(null, '', '/l/Abc123def456/desk');
+    const push = vi.spyOn(window.history, 'pushState');
+    onTestFinished(() => push.mockRestore());
+    const hook = renderOpenPlan();
+    expect(await openOnce(hook)).toBe(true);
+    expect(await openOnce(hook, garagePlan)).toBe(true);
+    expect(push).toHaveBeenCalledTimes(1);
   });
 
   it('says when some bins open as plain bins, and says nothing when all link', async () => {

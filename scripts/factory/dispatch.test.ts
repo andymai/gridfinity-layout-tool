@@ -24,7 +24,10 @@ interface Task {
  * Runs one dispatch with one worker place. PR #9 of task #5 and PR #10 of task #6 want a fix round.
  * With no task, GitHub refuses the read of #5, as it does for a deleted issue.
  */
-function dispatch(task: Task | null): { status: number | null; calls: string } {
+function dispatch(
+  task: Task | null,
+  runs: readonly object[] = []
+): { status: number | null; calls: string } {
   const dir = mkdtempSync(join(tmpdir(), 'factory-dispatch-'));
   dirs.push(dir);
   const issue = (number: number, { labels, assignees = [], state = 'open' }: Task): object => ({
@@ -51,6 +54,7 @@ function dispatch(task: Task | null): { status: number | null; calls: string } {
     JSON.stringify({ ...issue(number, { labels: ['factory:fix'] }), pull_request: {} });
   const files = {
     log: '',
+    runs: JSON.stringify(runs),
     wanted: `${asIssue(9)}\n${asIssue(10)}\n`,
     report: JSON.stringify([{ created_at: new Date().toISOString() }]),
     pull9: JSON.stringify(pull(9, 5)),
@@ -61,7 +65,7 @@ function dispatch(task: Task | null): { status: number | null; calls: string } {
 cd '${dir}'
 case "$*" in
   *"-X POST"*|*"-X DELETE"*|"workflow run"*) echo "$*" >> log ;;
-  "run list"*) echo '[]' ;;
+  "run list"*) cat runs ;;
   *labels=factory%3Areport*) cat report ;;
   *"labels=factory%3Afix "*) cat wanted ;;
   *issues\\?*|*comments*|*/events*|*/runs\\?*) ;;
@@ -114,6 +118,16 @@ describe('a PR that wants a fix round', () => {
   it('does not wait for a label on a closed task, so the round hands it to a person', () => {
     const { calls } = dispatch({ labels: ['feature'], state: 'closed' });
     expect(calls).toContain('pr=9');
+  });
+
+  it.each([
+    [20, true],
+    [5, false],
+  ])('after %i minutes of a queued run with no number, starts: %s', (minutes, starts) => {
+    const createdAt = new Date(Date.now() - minutes * 60_000).toISOString();
+    const lost = { status: 'queued', createdAt, displayTitle: 'Factory worker' };
+    const { calls } = dispatch({ labels: ['factory:pr-open'] }, [lost]);
+    expect(calls.includes('pr=9')).toBe(starts);
   });
 
   it('does not stop the dispatch when its task cannot be read', () => {

@@ -88,6 +88,8 @@ export interface SyncAdapter<T = unknown> {
    */
   isUntouched?(item: SyncableItem<T>): boolean;
 
+  isUnchangedFromLink?(item: SyncableItem<T>): boolean;
+
   /** Settle what a push of `id` sends. Without it a push sends `get(id)`. */
   preparePush?(id: string): Promise<PushPlan<T>>;
 

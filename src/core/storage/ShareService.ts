@@ -21,7 +21,7 @@ import type {
   LoadedDesignData,
   SaveDesignInput,
 } from '@/core/storage/designStorePort';
-import { lastRestored, noteRestored } from '@/core/storage/restoredDesigns';
+import { lastRestored, noteRestored, restoredCopyId } from '@/core/storage/restoredDesigns';
 import { sameJson } from '@/shared/utils/stableJson';
 import type { BinParams } from '@/shared/types/bin';
 import type { AssemblyStructure } from '@/shared/types/assembly';
@@ -373,7 +373,7 @@ async function saveRestoredDesign(
     const found = { isChanged: false };
     const result = await port.saveDesign({
       ...input,
-      id: copy === 0 ? input.id : toDesignId(`${input.id}_sent${copy === 1 ? '' : copy}`),
+      id: restoredCopyId(input.id, copy),
       mayReplace: (stored) => {
         const isAsRestored = copy === last?.copy && stored.updatedAt === last.updatedAt;
         // A new export file name does not move `updatedAt`.

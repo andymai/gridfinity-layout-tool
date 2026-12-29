@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { LAZY_FILE_URL, skewProtectionFetchOptions } from './skew-protection';
+import { runInNewContext } from 'node:vm';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  LAZY_FILE_URL,
+  skewProtectionFetchOptions,
+  skewProtectionOptions,
+  type NewestFilePlugin,
+} from './skew-protection';
 
 it.each([
   ['https://host.test/assets/year-abc.js', true],
@@ -8,6 +14,44 @@ it.each([
   ['https://host.test/docs/assets/page-abc.js', false],
 ])('LAZY_FILE_URL on %s is %s', (url: string, isLazyFile: boolean) => {
   expect(LAZY_FILE_URL.test(url)).toBe(isLazyFile);
+});
+
+describe('skewProtectionOptions', () => {
+  const env = { VERCEL_SKEW_PROTECTION_ENABLED: '1', VERCEL_DEPLOYMENT_ID: 'dpl_test' };
+  const request = { url: 'https://host.test/assets/main-new.js' };
+  const newest = { status: 200 };
+
+  function answerOfWorker(response: object, fetchFile: () => Promise<unknown>): Promise<unknown> {
+    const source = String(skewProtectionOptions(env).plugins?.[0].fetchDidSucceed);
+    const plugin = runInNewContext(`({ fetchDidSucceed: ${source} })`, {
+      fetch: fetchFile,
+    }) as NewestFilePlugin;
+    return plugin.fetchDidSucceed({ request, response } as never);
+  }
+
+  it('asks the newest deployment for a file that the named deployment does not have', async () => {
+    const fetchFile = vi.fn().mockResolvedValue(newest);
+    expect(await answerOfWorker({ status: 404 }, fetchFile)).toBe(newest);
+    expect(fetchFile).toHaveBeenCalledExactlyOnceWith(request.url);
+  });
+
+  it('keeps the file of the named deployment', async () => {
+    const response = { status: 200 };
+    const fetchFile = vi.fn();
+    expect(await answerOfWorker(response, fetchFile)).toBe(response);
+    expect(fetchFile).not.toHaveBeenCalled();
+  });
+
+  it('keeps the 404 when the second request fails', async () => {
+    const response = { status: 404 };
+    const fetchFile = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    expect(await answerOfWorker(response, fetchFile)).toBe(response);
+  });
+
+  it('names the deployment, and does nothing without protection', () => {
+    expect(skewProtectionOptions(env)).toMatchObject(skewProtectionFetchOptions(env));
+    expect(skewProtectionOptions({})).toEqual({});
+  });
 });
 
 describe('skewProtectionFetchOptions', () => {

@@ -32,7 +32,7 @@ At the bottom of the side panel, the account button reads <Ui k="dock.workingLoc
 
 The same buttons are also in Settings, on the <Ui k="settings.tabs.account" /> tab.
 
-Your first sign-in on a device keeps the work that is already there. The Layout Tool merges the local layouts and designs with the copies in your account. If the data on the device belongs to a different account, the <Ui k="syncDialog.accountMismatch.title" /> dialog asks what to do. Add the data to the account that you use now, or click <Ui k="syncDialog.accountMismatch.discard" /> to remove it from the device. The Layout Tool then starts again and gets the layouts and designs of your account.
+Your first sign-in on a device keeps the work that is already there. The Layout Tool merges the local layouts and designs with the copies in your account. When a share link put a design on the device and you didn't change it there, each sign-in keeps the copy in your account, even if that copy is older. If the data on the device belongs to a different account, the <Ui k="syncDialog.accountMismatch.title" /> dialog asks what to do. Add the data to the account that you use now, or click <Ui k="syncDialog.accountMismatch.discard" /> to remove it from the device. The Layout Tool then starts again and gets the layouts and designs of your account.
 
 A sign-in lasts 30 days. After that, the Layout Tool signs you out and keeps your local copies. Sign in again to start the sync again.
 
@@ -94,6 +94,10 @@ A deletion syncs too. Delete an item on one device, and your other devices remov
 <Screenshot id="sharing-accounts-sign-out" alt="The pointer clicks the account button with your name at the bottom of the side panel. The menu shows the sync status, Settings and Sign out. The pointer clicks Sign out, and the Sign out dialog asks if you keep or wipe the data on this device." spec="Clip. Layout editor, desktop, signed in through routed made-up account data, with three layouts in the library. Click the account button, then Sign out, in a crop of the bottom of the side panel. Cut to the Sign out dialog." />
 
 On your own computer, pick keep. On a shared computer, pick wipe.
+
+If you delete an item while you're signed out, the next sign-in to the same account deletes it there too. A newer edit from another device stays. <Ui k="settings.storage.clearAllData" /> in Settings keeps the deletion, so the item stays deleted.
+
+The item comes back from your account if someone signs in to a different account on this device first, and then clicks <Ui k="syncDialog.accountMismatch.discard" /> or <Ui k="syncDialog.signOut.wipe" />, or deletes that other account.
 
 You can sign out without a connection. The Layout Tool then ends the sign-in on the server the next time it opens in this browser with a connection.
 

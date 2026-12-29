@@ -67,6 +67,7 @@ envelope as `folderId`, which the entry owns locally and exports never carry.
 
 1. **Can't delete last layout** - minimum 1 required
 2. **Max 500 layouts** - warning at 450
-3. **Switching saves current first** - prevents data loss. Browser Back and Forward
-   (`useLayoutRouting`) do too, and keep the layout open when that save fails
+3. **Switching saves current first**. Browser Back and Forward (`useLayoutRouting`)
+   do too, and keep the layout open when that save fails. They also leave a
+   preview, but ask first about edits
 4. **useLayoutSwitcher** lives at `@/hooks/useLayoutSwitcher`

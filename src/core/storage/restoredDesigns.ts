@@ -1,3 +1,4 @@
+import { designId } from '@/core/types';
 import type { DesignId } from '@/core/types';
 import { RESTORED_DESIGNS_KEY } from '@/core/storage/storageKeys';
 import { isRecord } from '@/shared/utils/isRecord';
@@ -21,11 +22,29 @@ function read(): Record<string, unknown> {
   }
 }
 
-export function lastRestored(id: DesignId): RestoredDesign | null {
-  const noted = read()[id];
+function toRestored(noted: unknown): RestoredDesign | null {
   if (!isRecord(noted)) return null;
   const { copy, updatedAt } = noted;
   return typeof copy === 'number' && typeof updatedAt === 'string' ? { copy, updatedAt } : null;
+}
+
+export function lastRestored(id: DesignId): RestoredDesign | null {
+  return toRestored(read()[id]);
+}
+
+export function restoredCopyId(id: DesignId, copy: number): DesignId {
+  return copy === 0 ? id : designId(`${id}_sent${copy === 1 ? '' : copy}`);
+}
+
+export function isAsLastRestored(id: DesignId, modifiedAt: number): boolean {
+  return Object.entries(read()).some(([linkId, noted]) => {
+    const last = toRestored(noted);
+    return (
+      last !== null &&
+      Date.parse(last.updatedAt) === modifiedAt &&
+      restoredCopyId(designId(linkId), last.copy) === id
+    );
+  });
 }
 
 export function noteRestored(id: DesignId, restored: RestoredDesign): void {

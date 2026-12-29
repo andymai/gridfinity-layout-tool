@@ -1,4 +1,5 @@
 import { isOk } from '@/core/result';
+import { isAsLastRestored } from '@/core/storage';
 import type {
   AdapterChange,
   AdapterChangeListener,
@@ -266,6 +267,14 @@ function toItem(d: SavedDesign): SyncableItem<DesignSyncPayload> {
   return { id: d.id, payload: buildPayload(d), modifiedAt: toMs(d.updatedAt) };
 }
 
+function isUnchangedFromLink({ id, payload, modifiedAt }: SyncableItem<DesignSyncPayload>) {
+  return (
+    payload.tags === undefined &&
+    payload.publishedId === undefined &&
+    isAsLastRestored(designId(id), modifiedAt)
+  );
+}
+
 /** Null for a design that the account cannot hold, too. */
 async function readDesign(id: string): Promise<SavedDesign | null> {
   const design = readableOrNull('loadDesign', id, await loadDesign(designId(id)));
@@ -331,6 +340,8 @@ export const designAdapter: DesignAdapter = {
     );
   },
 
+  isUnchangedFromLink,
+
   onMissing: forgetHeldMeshes,
 
   async wipe(): Promise<void> {
@@ -352,7 +363,12 @@ export const designAdapter: DesignAdapter = {
     const session = meshCloudSession();
     const merge: Parameters<typeof savePulledDesign>[1] = (base) => {
       // A row that `list` leaves out is not a copy to keep: a pull restores it.
-      if (base && isSyncableDesign(base) && toMs(base.updatedAt) > item.modifiedAt) {
+      if (
+        base &&
+        isSyncableDesign(base) &&
+        toMs(base.updatedAt) > item.modifiedAt &&
+        !isUnchangedFromLink(toItem(base))
+      ) {
         onKeptLocal?.();
         return null;
       }
