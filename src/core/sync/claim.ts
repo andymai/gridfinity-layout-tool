@@ -29,6 +29,7 @@ import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedI
 import { settleProvisionalDeletes } from '@/core/sync/provisionalDeletes';
 import { runWipe } from './wipeLocal';
 import { yieldsToAccount } from '@/core/sync/yieldsToAccount';
+import { accountHeader, askWhoIsSignedIn, isForOtherAccount } from '@/core/sync/otherAccount';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
 
 export { __resetForTests, cancelClaims } from './claimRuns';
@@ -94,6 +95,8 @@ interface ItemFetchResponse {
 
 /** Stops a cancelled claim at its next local write or queued push. */
 class ClaimCancelled extends Error {}
+
+class ClaimRefused extends Error {}
 
 /**
  * Every local write or queued push a claim makes goes through `write`, which
@@ -200,6 +203,11 @@ async function execute(ctx: ClaimContext, guard: ClaimGuard): Promise<ClaimResul
     // claim that replaced this one, even after that claim has finished. A
     // write already running at the cancel can still fail with its own error.
     if (guard.cancelled) return { status: 'cancelled' };
+    if (e instanceof ClaimRefused) {
+      for (const kind of [...UNGATED_PULL_ORDER, ...GATED_KINDS]) pullState.unqueued.add(kind);
+      askWhoIsSignedIn();
+      return { status: 'error', message: 'another account is signed in' };
+    }
     status.reportError(e instanceof Error ? e.message : 'claim failed');
     return { status: 'error', message: e instanceof Error ? e.message : undefined };
   }
@@ -255,10 +263,11 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
   guard.check();
   listenAs(ctx);
 
-  const manifest = await fetchManifest();
+  const manifest = await fetchManifest(ctx.userId);
   guard.check();
-  if (manifest === null) {
-    useSyncStatusStore.getState().reportOffline('manifest fetch failed during claim');
+  if (manifest === null || manifest === 'refused') {
+    if (manifest === 'refused') askWhoIsSignedIn();
+    else useSyncStatusStore.getState().reportOffline('manifest fetch failed during claim');
     // This claim queued nothing, and only the next start claims again.
     for (const kind of kinds) pullState.unqueued.add(kind);
     await holdDeletes(listedAt, guard.write);
@@ -298,6 +307,7 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
     const counts = await mergeKind(
       ctx.adapters[kind],
       kind,
+      ctx.userId,
       { items: local[kind], listedAt },
       manifest[kind] ?? {},
       deletes[kind] ?? new Set(),
@@ -350,6 +360,7 @@ interface MergeCounts {
 async function mergeKind(
   adapter: SyncAdapter,
   kind: SyncKind,
+  userId: string,
   local: { items: SyncableItem[]; listedAt: number },
   remote: Record<string, IndexEntry>,
   deleting: ReadonlySet<string>,
@@ -365,7 +376,7 @@ async function mergeKind(
 
   const noteFailure = (id: string, error: unknown): void => {
     // Also a write that was running at the cancel: the claim ends as cancelled.
-    if (guard.cancelled) throw error;
+    if (guard.cancelled || error instanceof ClaimRefused) throw error;
     gaps.failure ??= { kind, id, error };
   };
 
@@ -397,7 +408,7 @@ async function mergeKind(
   };
 
   const download = async (id: string, listedAt: number): Promise<boolean> => {
-    const fetched = await fetchEnvelope(kind, id);
+    const fetched = await fetchEnvelope(kind, id, userId);
     const payload = fetched && envelopePayload(kind, fetched);
     if (!fetched || payload === undefined) return false;
     const baseplate = awaitedBaseplate(kind, payload, gaps);
@@ -490,14 +501,17 @@ async function mergeKind(
   return { pulled, pushed };
 }
 
-async function fetchManifest(): Promise<ManifestResponse | null | 'unauthorized'> {
+async function fetchManifest(
+  userId: string
+): Promise<ManifestResponse | null | 'unauthorized' | 'refused'> {
   let res: Response;
   try {
-    res = await apiFetch('/api/sync/manifest');
+    res = await apiFetch('/api/sync/manifest', { headers: accountHeader(userId) });
   } catch {
     return null;
   }
   if (res.status === 401) return 'unauthorized';
+  if (await isForOtherAccount(res)) return 'refused';
   if (!res.ok) return null;
   try {
     return (await res.json()) as ManifestResponse;
@@ -506,13 +520,18 @@ async function fetchManifest(): Promise<ManifestResponse | null | 'unauthorized'
   }
 }
 
-async function fetchEnvelope(kind: SyncKind, id: string): Promise<ItemFetchResponse | null> {
+async function fetchEnvelope(
+  kind: SyncKind,
+  id: string,
+  userId: string
+): Promise<ItemFetchResponse | null> {
   let res: Response;
   try {
-    res = await apiFetch(`/api/sync/${kind}/${id}`);
+    res = await apiFetch(`/api/sync/${kind}/${id}`, { headers: accountHeader(userId) });
   } catch {
     return null;
   }
+  if (await isForOtherAccount(res)) throw new ClaimRefused();
   if (!res.ok) return null;
   try {
     return (await res.json()) as ItemFetchResponse;

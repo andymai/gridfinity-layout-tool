@@ -819,6 +819,16 @@ describe('a request that names the account of its page', () => {
     expect(getRes._status).toBe(200);
   });
 
+  it('refuses a GET for another account, and sends no item', async () => {
+    await handler(putReq({ value: 'v1', modifiedAt: 1000 }), asRes(makeRes()));
+
+    const res = makeRes();
+    await handler(makeReq({ method: 'GET', account: 'user-2' }), asRes(res));
+    expect(res._status).toBe(409);
+    expect(res._body).toMatchObject({ code: ErrorCode.ACCOUNT_MISMATCH });
+    expect(res._body).not.toHaveProperty('envelope');
+  });
+
   it('takes a PUT and a DELETE that name the account of the session', async () => {
     const put = makeRes();
     await handler(

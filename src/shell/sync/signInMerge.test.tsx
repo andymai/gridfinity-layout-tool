@@ -73,6 +73,9 @@ async function serve(url: string, init: RequestInit = {}): Promise<Response> {
   const path = url.replace('/api/sync/', '');
   const early = await onRequest(path);
   if (early) return early;
+  if ((new Headers(init.headers).get('X-Sync-Account') ?? user) !== user) {
+    return Response.json({ code: 'ACCOUNT_MISMATCH' }, { status: 409 });
+  }
   if (path === 'manifest') {
     const list = (kind: Kind): object =>
       Object.fromEntries([...accounts[user][kind]].map(([id, modifiedAt]) => [id, { modifiedAt }]));
@@ -84,9 +87,6 @@ async function serve(url: string, init: RequestInit = {}): Promise<Response> {
   }
   const [kind, id] = path.split('/') as [Kind, string];
   const method = init.method ?? 'GET';
-  if ((new Headers(init.headers).get('X-Sync-Account') ?? user) !== user) {
-    return Response.json({ code: 'ACCOUNT_MISMATCH' }, { status: 409 });
-  }
   const items = accounts[user][kind] as Map<string, number> | undefined;
   received.push(`${user} ${method} ${path}`);
   if (method === 'DELETE') items?.delete(id);
@@ -356,6 +356,35 @@ it('sends nothing to an account that the page did not hear of, and asks the pers
   // The refused delete is due some time after the refusal.
   await vi.waitFor(() => expect(deletes()).toEqual([`ann DELETE designs/${box}`]));
 });
+
+it.each(['manifest', 'item'])(
+  'stores no copy of an account that the page did not hear of: a refused %s',
+  async (refused) => {
+    const own = (await syncAdapters.designs.get(TRAY))?.modifiedAt ?? 0;
+    openPage('ann');
+    await synced();
+    accounts.ben.designs.set(TRAY, own + 60_000);
+    if (refused === 'item') {
+      accounts.ann.designs.set(TRAY, own + 1);
+      onRequest = async (path) => {
+        if (path === 'manifest') cookie = 'ben';
+        return undefined;
+      };
+    } else cookie = 'ben';
+    received = [];
+    await act(() => pullNow(syncAdapters));
+
+    await screen.findByRole('button', { name: ADD });
+    expect((await syncAdapters.designs.get(TRAY))?.modifiedAt).toBe(own);
+    expect(received).toEqual([]);
+
+    accounts.ann.designs.set(TRAY, own);
+    await signInHere('ann');
+    await synced();
+    expect(received).toEqual([]);
+    expect(accounts.ann.designs.get(TRAY)).toBe(own);
+  }
+);
 
 describe('a delete after the session ended', () => {
   let layout: string;

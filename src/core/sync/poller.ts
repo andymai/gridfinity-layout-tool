@@ -16,6 +16,8 @@ import { enqueueUnlessNewer, getAll as outboxGetAll } from './outbox';
 import { dropOutdatedDeletes } from './outdatedDeletes';
 import { refreshPendingCount } from './pendingCount';
 import { yieldsToAccount } from '@/core/sync/yieldsToAccount';
+import { accountOfPage } from '@/core/sync/lastSignedInUser';
+import { accountHeader, askWhoIsSignedIn, isForOtherAccount } from '@/core/sync/otherAccount';
 import {
   MAX_FAILURES_IN_A_ROW,
   awaitedBaseplate,
@@ -48,6 +50,8 @@ interface RetryFlag extends Gaps {
    * can mend, by every {@link LocalFailure}, and by a layout that must wait.
    */
   pending: boolean;
+  readonly account: string | null;
+  isRefused: boolean;
   readonly lostFiles: Set<string>;
 }
 
@@ -162,17 +166,20 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
 
   useSyncStatusStore.getState().beginSync();
 
+  const account = accountOfPage();
   let manifestRes: Response;
   try {
     manifestRes = await apiFetch('/api/sync/manifest', {
-      headers:
+      headers: {
+        ...accountHeader(account),
         // A 304 lists no items, so nothing could be queued from it.
-        pullState.lastIndexUpdatedAt > 0 && ![...pullState.unqueued].some(isKindServed)
+        ...(pullState.lastIndexUpdatedAt > 0 && ![...pullState.unqueued].some(isKindServed)
           ? {
               'If-Modified-Since': String(pullState.lastIndexUpdatedAt),
               'X-Sync-Served': servedGatedKinds().join(','),
             }
-          : {},
+          : {}),
+      },
     });
   } catch {
     if (capturedGeneration === pullState.generation) {
@@ -204,6 +211,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
     useSyncStatusStore.getState().reportOffline('Rate limited');
     return { status: 'offline' };
   }
+  if (await isForOtherAccount(manifestRes)) return endRefused(capturedGeneration);
   if (!manifestRes.ok) {
     useSyncStatusStore.getState().reportError(`manifest ${manifestRes.status}`);
     return { status: 'error' };
@@ -218,6 +226,8 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
 
   const retry: RetryFlag = {
     pending: false,
+    account,
+    isRefused: false,
     lostFiles: new Set(),
     ...openGaps(manifest.baseplates),
   };
@@ -236,6 +246,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
       );
       if (Object.keys(remote).some((id) => deleting.has(id))) skippedHeld = true;
       applied += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, deleting);
+      if (retry.isRefused) return endRefused(capturedGeneration);
       await queueUnsynced(adapters[kind], kind, remote, capturedGeneration, retry);
     } catch (error: unknown) {
       noteFailure(retry, { kind, error });
@@ -256,6 +267,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
       );
       if (Object.keys(remote).some((id) => held.has(id))) skippedHeld = true;
       applied += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, held);
+      if (retry.isRefused) return endRefused(capturedGeneration);
       await queueUnsynced(adapters[kind], kind, remote, capturedGeneration, retry);
     } catch (error: unknown) {
       noteFailure(retry, { kind, error });
@@ -288,6 +300,15 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   // A download still to retry leaves the device short of the account's items.
   useSyncStatusStore.getState().succeed(retry.pending ? undefined : 'pull');
   return { status: 'applied', applied, indexUpdatedAt: manifest.indexUpdatedAt };
+}
+
+function endRefused(generation: number): PullResult {
+  if (generation === pullState.generation) {
+    pullState.lastIndexUpdatedAt = 0;
+    pullState.hasAnswer = false;
+    askWhoIsSignedIn();
+  }
+  return { status: 'offline' };
 }
 
 /**
@@ -367,7 +388,7 @@ async function diffKind(
           retry
         );
         // From here on, the shared state can belong to the next session.
-        if (generation !== pullState.generation) break;
+        if (generation !== pullState.generation || retry.isRefused) break;
         if (isApplied) {
           applied++;
           failuresInARow = 0;
@@ -407,7 +428,11 @@ async function pullItem(
     retry.pending = true;
     return LATER;
   }
-  const fetched = await fetchEnvelope(kind, id);
+  const fetched = await fetchEnvelope(kind, id, retry.account);
+  if (fetched === 'refused') {
+    retry.isRefused = true;
+    return LATER;
+  }
   if (fetched === 'retry') {
     retry.pending = true;
     return LATER;
@@ -521,14 +546,16 @@ async function readManifest(res: Response): Promise<ManifestResponse | null> {
 
 async function fetchEnvelope(
   kind: SyncKind,
-  id: string
-): Promise<FetchedItem | 'retry' | 'lost' | null> {
+  id: string,
+  account: string | null
+): Promise<FetchedItem | 'retry' | 'lost' | 'refused' | null> {
   let res: Response;
   try {
-    res = await apiFetch(`/api/sync/${kind}/${id}`);
+    res = await apiFetch(`/api/sync/${kind}/${id}`, { headers: accountHeader(account) });
   } catch {
     return 'retry';
   }
+  if (await isForOtherAccount(res)) return 'refused';
   if (res.status === 404) return 'lost';
   if (!res.ok) return res.status === 429 || res.status >= 500 ? 'retry' : null;
   try {

@@ -56,8 +56,11 @@ function makeRes(): MockRes {
   };
 }
 
-function makeReq(opts: { ifModifiedSince?: string; served?: string } = {}): VercelRequest {
+function makeReq(
+  opts: { ifModifiedSince?: string; served?: string; account?: string } = {}
+): VercelRequest {
   const headers: Record<string, string> = {};
+  if (opts.account !== undefined) headers['x-sync-account'] = opts.account;
   if (opts.ifModifiedSince) headers['if-modified-since'] = opts.ifModifiedSince;
   if (opts.served !== undefined) headers['x-sync-served'] = opts.served;
   return {
@@ -98,6 +101,33 @@ describe('GET /api/sync/manifest', () => {
       folders: {},
       indexUpdatedAt: 0,
     });
+  });
+
+  it.each([undefined, '9999999999999'])(
+    'refuses a request for another account, with If-Modified-Since %s',
+    async (ifModifiedSince) => {
+      await seedEntry('layouts', 'lay-1', 1000);
+      const { default: handler } = await import('./manifest');
+      const res = makeRes();
+      await handler(
+        makeReq({ account: 'user-2', ifModifiedSince }),
+        res as unknown as VercelResponse
+      );
+      expect(res._status).toBe(409);
+      expect(res._body).toEqual({
+        error: 'Another account is signed in now.',
+        code: 'ACCOUNT_MISMATCH',
+      });
+    }
+  );
+
+  it('answers a request that names the account of the session', async () => {
+    await seedEntry('layouts', 'lay-1', 1000);
+    const { default: handler } = await import('./manifest');
+    const res = makeRes();
+    await handler(makeReq({ account: 'user-1' }), res as unknown as VercelResponse);
+    expect(res._status).toBe(200);
+    expect(res._body).toMatchObject({ layouts: { 'lay-1': { modifiedAt: 1000 } } });
   });
 
   it('lists the cutout library only while its sync is switched on', async () => {
