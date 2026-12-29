@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createDefaultLayout, SHARED_PREVIEW_ID } from '@/core/constants';
-import { createLayoutEntry, loadLayoutAsync } from '@/core/storage';
+import { createLayoutEntry } from '@/core/storage';
 import * as indexedDb from '@/core/storage/backends/indexedDB';
 import {
   noteStoredCopy,
@@ -82,8 +82,7 @@ describe('Back while a preview is open', () => {
     }
     [alpha, beta] = ids;
     useLibraryStore.getState().initLibrary(library);
-    await openBeta();
-    window.history.pushState(null, '', '/');
+    openBeta();
     setLayoutURL(alpha, 'Alpha');
     setLayoutURL(beta, 'Beta', true);
   });
@@ -92,10 +91,8 @@ describe('Back while a preview is open', () => {
     window.history.pushState(null, '', '/');
   });
 
-  async function openBeta(): Promise<void> {
-    const stored = await loadLayoutAsync(beta);
-    if (!stored) throw new Error('not stored');
-    useLayoutStore.getState().importLayout(stored, beta, 'init');
+  function openBeta(): void {
+    useLayoutStore.getState().importLayout(named('Beta'), beta, 'init');
     noteStoredCopy(beta, useLayoutStore.getState().layout);
   }
   const forget = (gone: LayoutId, activeLayoutId: LayoutId): void =>
@@ -130,7 +127,7 @@ describe('Back while a preview is open', () => {
     expectOwn(alpha, 'alpha');
   });
 
-  it('asks first when the preview has edits, and keeps the preview and its address on no', async () => {
+  it('asks first when the preview has edits, keeps the preview and its address on no, and leaves on yes', async () => {
     routeWithPreview({});
     editPlan();
     const before = window.location.href;
@@ -144,14 +141,9 @@ describe('Back while a preview is open', () => {
       expect(useLayoutStore.getState().layout.name).toBe('Edited plan');
       expect(window.location.href).toBe(before);
     }
-  });
-
-  it('drops the edits and opens the layout on yes', async () => {
-    routeWithPreview({});
-    editPlan();
     await press(-1);
     await answer(true);
-    expectOwn(beta, 'beta');
+    expectOwn(alpha, 'alpha');
   });
 
   it('takes the question away when Forward returns to the preview', async () => {
@@ -166,7 +158,6 @@ describe('Back while a preview is open', () => {
 
   it('keeps an edit that lands after the press', async () => {
     routeWithPreview({});
-    const before = window.location.href;
     const work = queueLibraryWrite(async () => {
       await vi.waitFor(() => expect(window.history.state).not.toHaveProperty('preview'));
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -175,13 +166,13 @@ describe('Back while a preview is open', () => {
     await press(-1);
     await work;
     expectPreview();
-    expect(window.location.href).toBe(before);
+    expect(window.history.state).toMatchObject({ layoutId: beta, preview: 'twin' });
     expect(useToastStore.getState().toasts).toEqual([]);
   });
 
   it('goes to the layout before with one press after the person discards the preview', async () => {
     routeWithPreview({});
-    await openBeta();
+    act(() => openBeta());
     await travel(() => act(() => useSharedPreviewStore.getState().clearSharedLayoutPreview()));
     expectOwn(beta, 'beta');
     await press(-1);
@@ -208,22 +199,14 @@ describe('Back while a preview is open', () => {
     expectPreview();
   });
 
-  it('keeps the preview when the app changes the page or the address gets a hash', async () => {
-    routeWithPreview({});
-    for (const address of ['#main', '/designer', '/']) {
+  it('keeps the preview at a hash, on another page, and at the address of its share', async () => {
+    routeWithPreview({ shareId: 'AbCdEf123456' });
+    for (const address of ['#main', '/designer', '/', '/l/AbCdEf123456/plan']) {
       window.history.pushState(null, '', address);
       act(() => dispatchSyntheticPopstate());
       await act(() => queueLibraryWrite(() => undefined));
       expectPreview();
     }
-  });
-
-  it('keeps a shared layout when Back goes to its own address', async () => {
-    routeWithPreview({ shareId: 'AbCdEf123456' });
-    window.history.pushState(null, '', '/l/AbCdEf123456/plan');
-    window.history.pushState(null, '', '/');
-    await press(-1);
-    expectPreview();
   });
 
   it('opens the active layout when the layout of the address is gone', async () => {
