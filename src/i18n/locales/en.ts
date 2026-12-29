@@ -7420,6 +7420,8 @@ const en: Record<string, string> = {
   'binDesigner.designJson.error.styleInvalid': 'style must be one of: {styles}',
   'binDesigner.designJson.error.compartmentsNotObject': 'compartments must be an object',
   'binDesigner.designJson.error.compartmentsCellsNotArray': 'compartments.cells must be an array',
+  'binDesigner.designJson.error.compartmentsCellsNotIntegers':
+    'compartments.cells must contain only integers',
   'binDesigner.designJson.error.compartmentsColsRange':
     'compartments.cols must be an integer between {min} and {max}',
   'binDesigner.designJson.error.compartmentsRowsRange':

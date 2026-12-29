@@ -1422,6 +1422,7 @@
   "binDesigner.designJson.error.baseStyleNotString": "base.style musí být řetězec",
   "binDesigner.designJson.error.compartmentsCellsLength": "délka compartments.cells musí odpovídat cols × rows (očekáváno {expected}, získáno {got})",
   "binDesigner.designJson.error.compartmentsCellsNotArray": "compartments.cells musí být pole",
+  "binDesigner.designJson.error.compartmentsCellsNotIntegers": "compartments.cells smí obsahovat pouze celá čísla",
   "binDesigner.designJson.error.compartmentsColsRange": "compartments.cols musí být celé číslo mezi {min} a {max}",
   "binDesigner.designJson.error.compartmentsNotObject": "compartments musí být objekt",
   "binDesigner.designJson.error.compartmentsRowsRange": "compartments.rows musí být celé číslo mezi {min} a {max}",
