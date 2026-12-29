@@ -252,9 +252,14 @@ export class GenerationBridge {
   private async reloadFailedScript(error: unknown): Promise<ScriptAnswer | undefined> {
     if (!(error instanceof WorkerScriptError)) return undefined;
     return new Promise((resolve, reject) => {
-      this.abortInit = reject;
-      void reloadWorkerScript().then((answer) => {
-        if (this.abortInit === reject) this.abortInit = null;
+      const request = new AbortController();
+      const abort = (reason: Error): void => {
+        reject(reason);
+        request.abort();
+      };
+      this.abortInit = abort;
+      void reloadWorkerScript(request).then((answer) => {
+        if (this.abortInit === abort) this.abortInit = null;
         resolve(answer);
       });
     });

@@ -217,11 +217,6 @@ describe('GenerationBridge', () => {
     });
 
     it('waits at most 5 seconds for the script', async () => {
-      vi.spyOn(AbortSignal, 'timeout').mockImplementationOnce((ms) => {
-        const controller = new AbortController();
-        setTimeout(() => controller.abort(), ms);
-        return controller.signal;
-      });
       fetchSpy.mockImplementation(
         (_url, options) =>
           new Promise((_resolve, reject) => {
@@ -247,6 +242,21 @@ describe('GenerationBridge', () => {
       await assertion;
       expect(workersCreated).toBe(1);
     });
+
+    it.each(['destroy', 'hardResetWorker'] as const)(
+      'cancels the request for the script on %s',
+      async (stop) => {
+        fetchSpy.mockReturnValue(new Promise(() => undefined));
+        void bridge.init().catch(() => undefined);
+        getWorker().simulateError('');
+        await vi.advanceTimersByTimeAsync(0);
+        const signal = fetchSpy.mock.calls[0]?.[1]?.signal;
+        expect(signal?.aborted).toBe(false);
+
+        bridge[stop]();
+        expect(signal?.aborted).toBe(true);
+      }
+    );
 
     it('keeps the start of a reset when the older request for the script ends', async () => {
       let answer = (_response: Response): void => undefined;
