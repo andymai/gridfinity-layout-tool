@@ -6376,8 +6376,8 @@ const en: Record<string, string> = {
     'A 3×2 custom-shape bin with a U cutout and scoop for wrapping around an obstacle.',
 
   // Community showcase publish flow
-  'community.publishButton': 'Publish',
-  'community.publishButtonAria': 'Publish to the community showcase',
+  'community.publishButton': 'Share with the community',
+  'community.publishButtonAria': 'Share with the community gallery',
   'community.publishNudge.message': 'Nice bin. Share it with the community?',
   'community.publishNudge.action': 'Publish it',
   'community.publish.title': 'Publish to the community',
