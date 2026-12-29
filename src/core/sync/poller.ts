@@ -48,6 +48,7 @@ interface RetryFlag extends Gaps {
    * can mend, by every {@link LocalFailure}, and by a layout that must wait.
    */
   pending: boolean;
+  readonly lostFiles: Set<string>;
 }
 
 interface ItemFetchResponse {
@@ -215,7 +216,11 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
     return { status: 'offline' };
   }
 
-  const retry: RetryFlag = { pending: false, ...openGaps(manifest.baseplates) };
+  const retry: RetryFlag = {
+    pending: false,
+    lostFiles: new Set(),
+    ...openGaps(manifest.baseplates),
+  };
   pullState.missingBaseplates = retry.missingBaseplates;
   pullState.hasAnswer = true;
   let applied = 0;
@@ -411,7 +416,8 @@ async function pullItem(
     return LATER;
   }
   if (generation !== pullState.generation) return LATER;
-  if (!fetched) return NOTHING_TO_BRING;
+  if (fetched === 'lost') retry.lostFiles.add(`${kind}/${id}`);
+  if (!fetched || fetched === 'lost') return NOTHING_TO_BRING;
   const isCurrent = !fetched.isStale || fetched.envelope.modifiedAt >= entry.modifiedAt;
   if (fetched.isStale) {
     retry.pending = true;
@@ -472,7 +478,8 @@ async function queueUnsynced(
       if (generation !== pullState.generation) return;
       const entry = remote[item.id] as IndexEntry | undefined;
       if (!entry && accountHasOthers && adapter.isUntouched?.(item)) continue;
-      if (entry && yieldsToAccount(adapter, item, entry)) {
+      const isLost = retry.lostFiles.has(`${kind}/${item.id}`);
+      if (entry && !isLost && yieldsToAccount(adapter, item, entry)) {
         isYielding = true;
         continue;
       }
@@ -515,18 +522,17 @@ async function readManifest(res: Response): Promise<ManifestResponse | null> {
   }
 }
 
-/**
- * `'retry'` for a failure the next pull can expect to pass (network, 5xx, 429,
- * a cut-off body), `null` for one it cannot: a 404 is a blob the index lists
- * but storage lacks, and fetching it on every poll would only spend requests.
- */
-async function fetchEnvelope(kind: SyncKind, id: string): Promise<FetchedItem | 'retry' | null> {
+async function fetchEnvelope(
+  kind: SyncKind,
+  id: string
+): Promise<FetchedItem | 'retry' | 'lost' | null> {
   let res: Response;
   try {
     res = await apiFetch(`/api/sync/${kind}/${id}`);
   } catch {
     return 'retry';
   }
+  if (res.status === 404) return 'lost';
   if (!res.ok) return res.status === 429 || res.status >= 500 ? 'retry' : null;
   try {
     const item = (await res.json()) as ItemFetchResponse;

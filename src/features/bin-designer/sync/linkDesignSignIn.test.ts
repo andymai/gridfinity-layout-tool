@@ -33,6 +33,7 @@ type Envelope = Record<string, unknown> & { modifiedAt: number };
 let account: Map<string, Envelope>;
 let puts: string[];
 let failing: (path: string) => boolean;
+let isFileLost: boolean;
 
 async function serve(url: string, init: RequestInit = {}): Promise<Response> {
   const path = url.replace('/api/sync/', '');
@@ -49,7 +50,7 @@ async function serve(url: string, init: RequestInit = {}): Promise<Response> {
     account.set(id, JSON.parse(init.body as string) as Envelope);
     return new Response(null, { status: 204 });
   }
-  const envelope = account.get(id);
+  const envelope = isFileLost ? undefined : account.get(id);
   return envelope ? Response.json({ envelope }) : new Response(null, { status: 404 });
 }
 
@@ -98,6 +99,7 @@ beforeEach(async () => {
   account = new Map();
   puts = [];
   failing = () => false;
+  isFileLost = false;
   vi.stubGlobal('fetch', serve);
 });
 
@@ -171,6 +173,19 @@ it('takes the copy of the account for a design that a link stored beside a chang
   expect(puts).toEqual([changed]);
   expect(await nameHere(changed)).toBe('Edited here');
   expect(await nameHere(beside)).toBe(LAPTOP);
+});
+
+it('sends the design of a link when the account lists it but lost its file', async () => {
+  const id = await openLink();
+  putInAccount(id, LAPTOP);
+  isFileLost = true;
+  await signIn();
+
+  await pullNow(syncAdapters);
+
+  await send();
+  expect(puts).toEqual([id]);
+  expect(nameInAccount(id)).toBe('Cup');
 });
 
 it.each([
