@@ -24,14 +24,28 @@ import {
   ErrorCode,
   MESH_MISSING_STATUS,
   SYNC_ACCOUNT_HEADER,
+  SYNC_DELETED_AT_HEADER,
 } from '../../_lib/shared.js';
 import { logger } from '../../_lib/logger.js';
 import { checkRateLimit, getRedis } from '../../_lib/rateLimit.js';
 import { sessionAccessKey, takeBackItem } from '../../_lib/accountDeletion.js';
 import { requireSession } from '../../_lib/session.js';
-import { deleteBlob, getTaggedJson, holdsJson, putJson } from '../../_lib/blobStore.js';
+import {
+  deleteBlob,
+  deleteBlobIfMatch,
+  getTaggedJson,
+  headBlob,
+  holdsJson,
+  putJson,
+} from '../../_lib/blobStore.js';
 import { syncItemBlobPath, type SyncItemKind } from '../../_lib/redisKeys.js';
-import { getEntry, tombstone, upsertEntry, type IndexEntry } from '../../_lib/userIndex.js';
+import {
+  getEntry,
+  tombstone,
+  upsertEntry,
+  upsertEntryIf,
+  type IndexEntry,
+} from '../../_lib/userIndex.js';
 import { checkQuota } from '../../_lib/quota.js';
 import { compareForTiebreaker } from '../../_lib/lwwTiebreaker.js';
 import { unheldMeshes } from '../../_lib/meshIndex.js';
@@ -45,6 +59,8 @@ type RedisClient = NonNullable<ReturnType<typeof getRedis>>;
  * those would make every open device read the whole manifest on every poll.
  */
 const STALE_BODY_MAX_AGE_MS = 5 * 60_000;
+
+const TIMED_DELETE_ATTEMPTS = 5;
 
 /**
  * The top-level field that a validator message starts with. The message
@@ -72,6 +88,13 @@ function namesOtherAccount(req: VercelRequest, userId: string): boolean {
   const named = req.headers[SYNC_ACCOUNT_HEADER.toLowerCase()];
   if (named === undefined) return false;
   return (Array.isArray(named) ? named : [named]).some((account) => account !== userId);
+}
+
+function namedDeleteTime(req: VercelRequest): number | undefined {
+  const named = req.headers[SYNC_DELETED_AT_HEADER.toLowerCase()];
+  if (named === undefined) return undefined;
+  const text = String(named).trim();
+  return text === '' ? Number.NaN : Number(text);
 }
 
 export interface SyncEnvelope {
@@ -350,6 +373,58 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     res.status(200).json({ envelope, indexEntry: newEntry });
   }
 
+  async function removeDeletedFile(path: string, etag: string, deletedAt: number): Promise<void> {
+    const read = await getTaggedJson<TEnvelope>(path);
+    if (read === null || read.value.modifiedAt > deletedAt) return;
+    await deleteBlobIfMatch(path, etag);
+  }
+
+  async function handleTimedDelete(
+    req: VercelRequest,
+    res: VercelResponse,
+    redis: RedisClient,
+    userId: string,
+    id: string,
+    requestedAt: number
+  ): Promise<void> {
+    const path = blobPath(userId, id);
+    for (let attempt = 0; attempt < TIMED_DELETE_ATTEMPTS; attempt++) {
+      const file = await headBlob(path);
+      const existing = await getEntry(redis, userId, config.kind, id);
+      const latest = existing ? Math.max(Date.now(), existing.modifiedAt + 1) : Date.now();
+      const deletedAt = Math.min(requestedAt, latest);
+      const isLive = existing !== null && existing.deletedAt === undefined;
+
+      if (isLive && existing.modifiedAt > deletedAt) {
+        const stored = await readForReply(res, userId, id);
+        sendJson(res, 409, {
+          error: 'A newer version already exists.',
+          code: ErrorCode.VALIDATION_ERROR,
+          stored,
+          indexEntry: existing,
+        });
+        return;
+      }
+
+      const earlierDelete = existing?.deletedAt;
+      if (earlierDelete === undefined || earlierDelete < deletedAt) {
+        const wrote = await upsertEntryIf(redis, userId, config.kind, id, existing, {
+          modifiedAt: deletedAt,
+          sizeBytes: 0,
+          deletedAt,
+        });
+        if (!wrote) continue;
+        if (await takenBack(req, res, redis, userId, id)) return;
+        if (earlierDelete === undefined) recordSyncCommit(config.kind, 'delete');
+      }
+
+      if (file) await removeDeletedFile(path, file.etag, Math.max(deletedAt, earlierDelete ?? 0));
+      res.status(204).end();
+      return;
+    }
+    serviceUnavailable(res);
+  }
+
   async function handleDelete(
     req: VercelRequest,
     res: VercelResponse,
@@ -357,6 +432,16 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     userId: string,
     id: string
   ): Promise<void> {
+    const deletedAt = namedDeleteTime(req);
+    if (deletedAt !== undefined) {
+      if (!Number.isFinite(deletedAt)) {
+        const message = `${SYNC_DELETED_AT_HEADER} must be a number (ms epoch)`;
+        sendError(res, 400, ErrorCode.VALIDATION_ERROR, message);
+        return;
+      }
+      await handleTimedDelete(req, res, redis, userId, id, deletedAt);
+      return;
+    }
     const existing = await getEntry(redis, userId, config.kind, id);
     // Already tombstoned: don't try to delete the blob (it's already gone)
     // and don't bump the tombstone timestamp — the original deletion is

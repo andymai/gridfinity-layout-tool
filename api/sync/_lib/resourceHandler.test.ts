@@ -10,14 +10,14 @@
  * in-memory Redis, exercising the full state-write path.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { ErrorCode, SYNC_ACCOUNT_HEADER } from '../../_lib/shared';
+import { ErrorCode, SYNC_ACCOUNT_HEADER, SYNC_DELETED_AT_HEADER } from '../../_lib/shared';
 import { logger } from '../../_lib/logger';
 import { createSyncResourceHandler, type SyncResourceConfig } from './resourceHandler';
 import type * as ServerEvents from '../../_lib/serverEvents';
 import { createSyncRedis } from '../../_lib/testing/syncRedis.js';
-import { deleteBlob, putJson } from '../../_lib/blobStore';
+import { deleteBlob, deleteBlobIfMatch, getTaggedJson, putJson } from '../../_lib/blobStore';
 import { getSessionCookieName } from '../../_lib/cookies';
 import {
   accountDeletionKey,
@@ -68,7 +68,13 @@ vi.mock('../../_lib/blobStore', () => ({
   deleteBlob: vi.fn(async (path: string) => {
     blobStore.delete(path);
   }),
-  headBlob: vi.fn(async () => null),
+  headBlob: vi.fn(async (path: string) =>
+    blobStore.has(path) ? { etag: JSON.stringify(blobStore.get(path)) } : null
+  ),
+  deleteBlobIfMatch: vi.fn(async (path: string, etag: string) => {
+    if (JSON.stringify(blobStore.get(path)) !== etag) return false;
+    return blobStore.delete(path);
+  }),
 }));
 
 interface MockRes {
@@ -112,6 +118,7 @@ function makeReq(opts: {
   id?: string;
   body?: unknown;
   account?: string;
+  deletedAt?: string;
 }): VercelRequest {
   return {
     method: opts.method ?? 'GET',
@@ -122,6 +129,9 @@ function makeReq(opts: {
       'x-requested-with': 'gflt',
       cookie: `${getSessionCookieName()}=tok`,
       ...(opts.account === undefined ? {} : { [SYNC_ACCOUNT_HEADER.toLowerCase()]: opts.account }),
+      ...(opts.deletedAt === undefined
+        ? {}
+        : { [SYNC_DELETED_AT_HEADER.toLowerCase()]: opts.deletedAt }),
     },
   } as unknown as VercelRequest;
 }
@@ -700,6 +710,196 @@ describe('DELETE and tombstone protection', () => {
     );
     expect(res._status).toBe(200);
   });
+});
+
+describe('DELETE with the time of the delete', () => {
+  const PATH = 'users/user-1/layouts/fake-item-1.json';
+  const INDEX = userIndexKey('user-1', 'layouts');
+  const NOW = 1_800_000_000_000;
+
+  async function send(req: VercelRequest): Promise<MockRes> {
+    const res = makeRes();
+    await handler(req, res as unknown as VercelResponse);
+    return res;
+  }
+  const put = (value: string, modifiedAt: number) => send(putReq({ value, modifiedAt }));
+  const del = (deletedAt: number | string) =>
+    send(makeReq({ method: 'DELETE', deletedAt: String(deletedAt) }));
+  const entry = (): unknown =>
+    JSON.parse(mockRedis.hashes.get(INDEX)?.get('fake-item-1') ?? 'null') as unknown;
+  const tombstoneAt = (at: number) => ({ modifiedAt: at, sizeBytes: 0, deletedAt: at });
+
+  function beforeIndexWrite(during: () => Promise<unknown>): void {
+    const write = mockRedis.eval.getMockImplementation();
+    mockRedis.eval.mockImplementationOnce(async (...args) => {
+      await during();
+      return write?.(...args) ?? 0;
+    });
+  }
+
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW);
+  });
+
+  afterEach(() => {
+    vi.mocked(Date.now).mockRestore();
+  });
+
+  it('deletes an older edit, with the time of the delete', async () => {
+    await put('v1', 1000);
+
+    expect((await del(2000))._status).toBe(204);
+    expect(entry()).toEqual(tombstoneAt(2000));
+    expect(blobStore.has(PATH)).toBe(false);
+    expect(recordSyncCommit).toHaveBeenLastCalledWith('layouts', 'delete');
+  });
+
+  it.each([
+    ['now', 1000, NOW],
+    ['just after an edit that is ahead of the server clock', NOW + 5000, NOW + 5001],
+  ])('limits a time in the far future to %s', async (_name, modifiedAt, expected) => {
+    await put('v1', modifiedAt);
+
+    expect((await del(NOW + 1e9))._status).toBe(204);
+    expect(entry()).toEqual(tombstoneAt(expected));
+  });
+
+  it('keeps an edit that is later than the delete, and answers 409 with it', async () => {
+    await put('renamed', 3000);
+    recordSyncCommit.mockClear();
+
+    const res = await del(2000);
+    expect(res._status).toBe(409);
+    expect(res._body).toEqual({
+      error: 'A newer version already exists.',
+      code: ErrorCode.VALIDATION_ERROR,
+      stored: { value: 'renamed', modifiedAt: 3000, schemaVersion: 1 },
+      indexEntry: { modifiedAt: 3000, sizeBytes: 7 },
+    });
+    expect(entry()).toEqual({ modifiedAt: 3000, sizeBytes: 7 });
+    expect(blobStore.has(PATH)).toBe(true);
+    expect(recordSyncCommit).not.toHaveBeenCalled();
+  });
+
+  it('lets the delete win when both times are equal', async () => {
+    await put('v1', 2000);
+
+    expect((await del(2000))._status).toBe(204);
+    expect(entry()).toEqual(tombstoneAt(2000));
+    expect(blobStore.has(PATH)).toBe(false);
+    expect((await put('v1', 2000))._status).toBe(410);
+  });
+
+  it('moves the time of an earlier delete only to a later one', async () => {
+    await put('v1', 1000);
+    await del(2000);
+    recordSyncCommit.mockClear();
+
+    expect((await del(3000))._status).toBe(204);
+    expect(entry()).toEqual(tombstoneAt(3000));
+    expect((await del(2500))._status).toBe(204);
+    expect(entry()).toEqual(tombstoneAt(3000));
+    expect(recordSyncCommit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the time of the delete', 2000, 2000],
+    ['now for a later time', NOW + 5000, NOW],
+  ])('gives an item that the account never had %s', async (_name, deletedAt, expected) => {
+    expect((await del(deletedAt))._status).toBe(204);
+    expect(entry()).toEqual(tombstoneAt(expected));
+  });
+
+  it('compares again when a later PUT lands between the read and the write', async () => {
+    await put('v1', 1000);
+    beforeIndexWrite(() => put('v2', 3000));
+
+    const res = await del(2000);
+    expect(res._status).toBe(409);
+    expect(res._body).toMatchObject({
+      stored: { value: 'v2', modifiedAt: 3000 },
+      indexEntry: { modifiedAt: 3000 },
+    });
+    expect(entry()).toEqual({ modifiedAt: 3000, sizeBytes: 2 });
+    expect(blobStore.get(PATH)).toMatchObject({ value: 'v2' });
+  });
+
+  it('deletes an earlier PUT that lands between the read and the write', async () => {
+    await put('v1', 1000);
+    beforeIndexWrite(() => put('v2', 1500));
+
+    expect((await del(2000))._status).toBe(204);
+    expect(entry()).toEqual(tombstoneAt(2000));
+    expect(blobStore.has(PATH)).toBe(false);
+  });
+
+  it('keeps the file of a later PUT that lands right after the tombstone', async () => {
+    await put('v1', 1000);
+    vi.mocked(getTaggedJson).mockImplementationOnce(async (path) => {
+      const value = blobStore.get(path);
+      await put('v2', 3000);
+      return { value, tagMatches: true, uploadedAt: NOW };
+    });
+
+    await del(2000);
+    expect(entry()).toEqual({ modifiedAt: 3000, sizeBytes: 2 });
+    expect(blobStore.get(PATH)).toMatchObject({ value: 'v2' });
+  });
+
+  it('keeps the file of a later PUT that has not written its entry yet', async () => {
+    await put('v1', 1000);
+    vi.mocked(putJson).mockImplementationOnce(async (path, value) => {
+      blobStore.set(path, value);
+      await del(2000);
+      return {} as Awaited<ReturnType<typeof putJson>>;
+    });
+
+    expect((await put('v2', 3000))._status).toBe(200);
+    expect(entry()).toEqual({ modifiedAt: 3000, sizeBytes: 2 });
+    expect(blobStore.get(PATH)).toMatchObject({ value: 'v2' });
+  });
+
+  it('removes the file at the next try when the store failed after the tombstone', async () => {
+    await put('v1', 1000);
+    vi.mocked(deleteBlobIfMatch).mockRejectedValueOnce(new Error('blob store unavailable'));
+
+    expect((await del(2000))._status).toBe(500);
+    expect(blobStore.has(PATH)).toBe(true);
+    expect((await del(2000))._status).toBe(204);
+    expect(entry()).toEqual(tombstoneAt(2000));
+    expect(blobStore.has(PATH)).toBe(false);
+  });
+
+  it('answers 503 when the entry changes at each try, and keeps the item', async () => {
+    await put('v1', 1000);
+    for (let i = 0; i < 5; i++) mockRedis.eval.mockResolvedValueOnce(0);
+
+    expect((await del(2000))._status).toBe(503);
+    expect(entry()).toEqual({ modifiedAt: 1000, sizeBytes: 2 });
+    expect(blobStore.has(PATH)).toBe(true);
+  });
+
+  it('leaves no record when the account is deleted meanwhile', async () => {
+    await put('v1', 1000);
+    mockRedis.store.set(accountDeletionKey('user-1'), '1');
+
+    expect((await del(2000))._status).toBe(401);
+    expect(mockRedis.hashes.has(INDEX)).toBe(false);
+    expect(blobStore.has(PATH)).toBe(false);
+  });
+
+  it.each(['', ' ', 'yesterday', 'NaN', 'Infinity', '1000, 2000'])(
+    'answers 400 to the time "%s", and keeps the item',
+    async (deletedAt) => {
+      await put('v1', 1000);
+
+      const res = await del(deletedAt);
+      expect(res._status).toBe(400);
+      expect(res._body).toMatchObject({ code: ErrorCode.VALIDATION_ERROR });
+      expect(entry()).toEqual({ modifiedAt: 1000, sizeBytes: 2 });
+      expect(blobStore.has(PATH)).toBe(true);
+    }
+  );
 });
 
 describe('PUT — quota enforcement', () => {

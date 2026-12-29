@@ -124,6 +124,7 @@ Every write supplies a `modifiedAt` (ms epoch) representing the client's view of
 - **Mesh refs** — a design or version may name a mesh file by hash (see `/api/meshes/[hash]`) instead of carrying it inline. After the LWW gates, a ref the account does not hold, or any ref while `MESH_STORE_ENABLED` is off, gets `424` with code `MESH_MISSING` and the hashes in `missing`. The client uploads them and retries, so this is not a `409`.
 - **Account** — a PUT or DELETE whose `X-Sync-Account` is not the cookie's account gets `409` `ACCOUNT_MISMATCH` and changes nothing.
 - **Quota check** — happens after the LWW gate; PUT only consumes a slot when it's actually accepted.
+- **Time of a DELETE** — `X-Sync-Deleted-At` (ms, not sent by the app yet) names it, limited to `max(now, existing.modifiedAt + 1)`. A later edit stays and gets the `409` of a PUT that loses. On a tie, the delete wins. A tombstone moves only to a later time. An entry that keeps changing meanwhile gets `503`. Without the header, the delete has the time of its arrival and always wins.
 
 ## Quotas
 

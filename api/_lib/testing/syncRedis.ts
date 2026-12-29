@@ -35,6 +35,27 @@ export function createSyncRedis() {
     return 1;
   };
 
+  const upsertIf = (
+    indexKey: string,
+    updatedAtKey: string,
+    [id, modifiedAt, deletedAt, entry, now]: readonly string[]
+  ): number => {
+    const raw = hget(indexKey, id);
+    if ((raw === null) !== (modifiedAt === '')) return 0;
+    if (raw !== null) {
+      try {
+        const stored = JSON.parse(raw) as { modifiedAt: number; deletedAt?: number };
+        if (stored.modifiedAt !== Number(modifiedAt)) return 0;
+        if ((stored.deletedAt ?? -1) !== Number(deletedAt)) return 0;
+      } catch {
+        // The real script writes over no entry that it cannot read.
+        return 0;
+      }
+    }
+    hset(indexKey, id, entry);
+    return runScript(updatedAtKey, [now]);
+  };
+
   const pipeline = () => {
     const queue: Queued[] = [];
     const pipe = {
@@ -81,6 +102,10 @@ export function createSyncRedis() {
     }),
     del: vi.fn((key: string) => Promise.resolve(store.delete(key) || hashes.delete(key) ? 1 : 0)),
     exists: vi.fn((key: string) => Promise.resolve(store.has(key) || hashes.has(key) ? 1 : 0)),
+    eval: vi.fn(
+      (_script: string, _keys: number, indexKey: string, updatedAtKey: string, ...args: string[]) =>
+        Promise.resolve(upsertIf(indexKey, updatedAtKey, args))
+    ),
     pipeline: vi.fn(pipeline),
   };
 }
