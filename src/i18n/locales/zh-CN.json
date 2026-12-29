@@ -5389,6 +5389,7 @@
   "layoutConflict.snapshotLabel": "未保留（在两个窗口中更改）",
   "layoutConflict.failed": "无法保存你未保留的版本。请重试。",
   "layoutConflict.deleted": "“{name}”已在另一个窗口中删除。你在此处所做的任何更改都会将它放回列表。",
+  "layoutConflict.deletedKept": "“{name}”已在另一个窗口中删除。由于你在此处更改过它，它会保留在列表中。",
   "layoutConflict.keptAsideFailed": "无法保存你对 {name} 的更改。",
   "syncDialog.deleteAccount.confirm": "删除账号",
   "syncDialog.deleteAccount.deleting": "正在删除你的账号。这可能需要一分钟。请不要关闭此页面。",

@@ -49,6 +49,7 @@ import { getStaticTranslation } from '@/i18n';
 export type CatchUp = 'current' | 'adopted' | 'reloaded' | 'conflict';
 
 const DELETED_TOAST_KEY = 'open-layout-deleted';
+const KEPT_TOAST_KEY = 'open-layout-kept';
 
 function entryOf(library: LayoutLibrary, id: string): LayoutEntry | undefined {
   return library.entries.find((entry) => entry.id === id);
@@ -101,19 +102,26 @@ function reloadOpenLayout(id: LayoutId, stored: Layout): void {
   if (Object.keys(pruned).length > 0) selection.restoreSelection(pruned);
 }
 
-function tellOpenLayoutDeleted(): void {
-  const { name } = useLayoutStore.getState().layout;
-  useToastStore.getState().addToast({
-    message: getStaticTranslation('layoutConflict.deleted', { name }),
-    type: 'info',
-    duration: 0,
-    key: DELETED_TOAST_KEY,
-  });
+function dismissToasts(...keys: string[]): void {
+  const { toasts, removeToast } = useToastStore.getState();
+  for (const { key, id } of toasts) if (key !== undefined && keys.includes(key)) removeToast(id);
 }
 
-export function dismissDeletedToast(): void {
-  const { toasts, removeToast } = useToastStore.getState();
-  for (const toast of toasts) if (toast.key === DELETED_TOAST_KEY) removeToast(toast.id);
+export function dismissDeletedToasts(): void {
+  dismissToasts(DELETED_TOAST_KEY, KEPT_TOAST_KEY);
+}
+
+function tellOpenLayoutDeleted(isKept: boolean): void {
+  const { name } = useLayoutStore.getState().layout;
+  dismissDeletedToasts();
+  useToastStore.getState().addToast({
+    message: isKept
+      ? getStaticTranslation('layoutConflict.deletedKept', { name })
+      : getStaticTranslation('layoutConflict.deleted', { name }),
+    type: 'info',
+    duration: 0,
+    key: isKept ? KEPT_TOAST_KEY : DELETED_TOAST_KEY,
+  });
 }
 
 /**
@@ -133,11 +141,12 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
     const isEdited = isWaiting || isOpenLayoutEdited();
     noteOpenLayoutDeleted(isEdited ? null : own);
     takeLibrary(stored, { keep: isEdited ? own : undefined });
-    if (listed && stored.listId === library.listId) tellOpenLayoutDeleted();
+    if (listed && stored.listId === library.listId) tellOpenLayoutDeleted(isEdited);
     if (isWaiting) conflict.clear();
     return isEdited ? 'adopted' : 'current';
   }
   noteOpenLayoutDeleted(null);
+  dismissToasts(DELETED_TOAST_KEY);
   if (!own || !theirs || own.modifiedAt === theirs.modifiedAt) {
     takeLibrary(stored);
     return 'current';

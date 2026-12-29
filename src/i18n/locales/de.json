@@ -5540,6 +5540,7 @@
   "layoutConflict.snapshotLabel": "Nicht behalten (in zwei Fenstern geändert)",
   "layoutConflict.failed": "Die nicht behaltene Version konnte nicht gespeichert werden. Versuche es erneut.",
   "layoutConflict.deleted": "„{name}“ wurde in einem anderen Fenster gelöscht. Jede Änderung, die du hier daran vornimmst, bringt es in die Liste zurück.",
+  "layoutConflict.deletedKept": "„{name}“ wurde in einem anderen Fenster gelöscht. Es bleibt in der Liste, weil du es hier geändert hast.",
   "layoutConflict.keptAsideFailed": "Deine Änderungen an {name} konnten nicht gespeichert werden.",
   "syncDialog.deleteAccount.confirm": "Konto löschen",
   "syncDialog.deleteAccount.deleting": "Dein Konto wird gelöscht. Das kann eine Minute dauern. Lass diese Seite geöffnet.",

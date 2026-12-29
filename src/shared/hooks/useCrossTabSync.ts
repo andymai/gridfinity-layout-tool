@@ -17,7 +17,7 @@ import { createDefaultLabsPreferences } from '@/core/labs';
 import type { LabsPreferences } from '@/core/labs';
 import type { Layout, LayoutId } from '@/core/types';
 import {
-  dismissDeletedToast,
+  dismissDeletedToasts,
   keepClosedCopyAside,
   queueCatchUp,
 } from '@/shared/hooks/openLayoutCatchUp';
@@ -47,7 +47,7 @@ export function useCrossTabSync() {
     // A layout that was just opened is its stored copy until it is edited.
     const stopNotingOpens = useLayoutStore.subscribe((state, previous) => {
       if (state.activeLayoutId === previous.activeLayoutId) return;
-      dismissDeletedToast();
+      dismissDeletedToasts();
       if (previous.activeLayoutId !== null) leaveConflict(previous.activeLayoutId, previous.layout);
       if (isRealLayoutId(state.activeLayoutId)) {
         noteStoredCopy(state.activeLayoutId, state.layout);

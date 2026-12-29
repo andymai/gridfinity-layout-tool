@@ -42,6 +42,9 @@ vi.mock('@/shared/analytics/useMLTracking', () => ({
 const DELETED =
   '"Beta" was deleted in another window. Any change you make to it here puts it back in the list.';
 
+const KEPT =
+  '"Beta edited" was deleted in another window. It stays in the list because you changed it here.';
+
 const named = (name: string): Layout => ({ ...createDefaultLayout(), name });
 
 async function storedLibrary(): Promise<LayoutLibrary> {
@@ -112,7 +115,8 @@ describe('the open layout after another tab deletes it', () => {
     expect(await storedNames()).toEqual(['Alpha', 'Gamma']);
   });
 
-  it('comes back when the autosave stores a later edit', async () => {
+  it('comes back, and takes the message away, when the autosave stores a later edit', async () => {
+    renderHook(() => useCrossTabSync());
     renderHook(() => useAutoSave());
     await act(async () => {
       await otherTabDeletes();
@@ -123,14 +127,17 @@ describe('the open layout after another tab deletes it', () => {
     expect((await loadLayoutAsync(beta))?.name).toBe('Beta edited');
     expect(await storedNames()).toEqual(['Alpha', 'Beta edited', 'Gamma']);
     expect(listedNames()).toEqual(['Alpha', 'Beta edited', 'Gamma']);
+    await act(() => vi.waitFor(() => expect(messages()).toEqual([])));
   });
 
   it('comes back with an edit from before the delete', async () => {
     layoutCommands.setName('Beta edited');
     await otherTabDeletes();
 
-    expect(messages()).toHaveLength(1);
+    expect(messages()).toEqual([KEPT]);
     expectOk(await saveOpenLayout());
+    await queueCatchUp();
+    expect(messages()).toEqual([KEPT]);
     expect((await loadLayoutAsync(beta))?.name).toBe('Beta edited');
     expect(await storedNames()).toEqual(['Alpha', 'Beta edited', 'Gamma']);
   });
