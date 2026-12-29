@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
+import { whilePageStays } from '@/shared/pwa/pageLeave';
 import { recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 import { render, screen, waitFor } from '@testing-library/react';
 import { Suspense, Component, type ReactNode, type ComponentType } from 'react';
@@ -253,6 +254,24 @@ describe('lazyWithRetry', () => {
       // Never surfaces an error boundary: the page is on its way to reloading.
       expect(screen.queryByTestId('error')).not.toBeInTheDocument();
       expect(screen.getByTestId('loading')).toBeInTheDocument();
+    });
+
+    it('notes that the page leaves while the part loads', async () => {
+      const step = vi.fn().mockResolvedValue(true);
+      const LazyComponent = lazyWithRetry(() => new Promise<never>(() => {}));
+      render(
+        <Suspense fallback={<div>Loading...</div>}>
+          <LazyComponent />
+        </Suspense>
+      );
+
+      window.dispatchEvent(new Event('beforeunload'));
+      const stayed = whilePageStays(step);
+
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(step).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(await stayed).toBe(true);
     });
 
     it('surfaces the miss to the boundary if the page has not reloaded after the grace period', async () => {

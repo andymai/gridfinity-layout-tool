@@ -9,6 +9,7 @@ import {
   STALE_RECOVERY_FLAG,
 } from './staleRecovery';
 import { _resetSaversForTests, reloadAfter, saveBeforeReload } from './saveBeforeReload';
+import { watchLeaving } from '@/shared/pwa/pageLeave';
 import { useToastStore } from '@/core/store/toast';
 import { resetAllStores } from '@/test/testUtils';
 
@@ -304,14 +305,22 @@ describe('recoverStaleBundle', () => {
 describe('while the page leaves for another address', () => {
   const leave = (): boolean =>
     window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  const leaveDuringLoad = (): void => {
+    void watchLeaving(Promise.resolve());
+    leave();
+  };
   const stopNavigation = (event: Event): void => event.preventDefault();
 
   beforeEach(() => {
     vi.useFakeTimers();
   });
 
+  afterEach(async () => {
+    await vi.advanceTimersByTimeAsync(2 * RELOAD_GRACE_MS);
+  });
+
   it('drops nothing and does not reload', async () => {
-    leave();
+    leaveDuringLoad();
     void recoverStaleBundle('chunk_load_failure');
 
     await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
@@ -323,7 +332,7 @@ describe('while the page leaves for another address', () => {
   });
 
   it('recovers once the page has stayed', async () => {
-    leave();
+    leaveDuringLoad();
     const recovery = recoverStaleBundle('chunk_load_failure');
 
     await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS + 1);
@@ -333,7 +342,7 @@ describe('while the page leaves for another address', () => {
   });
 
   it('counts the wait from the last link', async () => {
-    leave();
+    leaveDuringLoad();
     void recoverStaleBundle('chunk_load_failure');
     await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
     leave();
@@ -396,7 +405,7 @@ describe('while the page leaves for another address', () => {
   });
 
   it('does not hold a reload that the person starts', async () => {
-    leave();
+    leaveDuringLoad();
     void recoverStaleBundle('chunk_load_failure');
     reloadApp('panel_retry');
 

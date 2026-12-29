@@ -3,6 +3,7 @@ import { createLogger } from '@/core/logger';
 import { isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
+import { watchLeaving } from '@/shared/pwa/pageLeave';
 import { DESIGN_HASH_PREFIX, designExportFormat, designLinkFrom } from '@/shared/plan/designLink';
 import { onDesignLeft } from '@/features/bin-designer/utils/designLeft';
 import { handleLinkFailure } from '@/features/bin-designer/utils/linkLoadFailure';
@@ -36,8 +37,8 @@ export function useDesignLink(): void {
         });
       };
       // Loaded on demand: design links are rare, and the designer's first paint stays small.
-      void import('../utils/openDesignLink')
-        .then(({ openDesignLink }) =>
+      const opening = import('@/features/bin-designer/utils/openDesignLink').then(
+        ({ openDesignLink }) =>
           openDesignLink(
             hash.slice(DESIGN_HASH_PREFIX.length),
             t.current,
@@ -45,8 +46,11 @@ export function useDesignLink(): void {
             designExportFormat(search),
             designLinkFrom(search)
           )
-        )
-        .then((opened) => (isOk(opened) ? undefined : fail(opened.error.cause)), fail);
+      );
+      void watchLeaving(opening).then(
+        (opened) => (isOk(opened) ? undefined : fail(opened.error.cause)),
+        fail
+      );
     };
     open();
     window.addEventListener('hashchange', open);

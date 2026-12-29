@@ -35,6 +35,7 @@ import { useToastStore } from '@/core/store/toast';
 import { getStaticTranslation } from '@/i18n';
 import { getPosthogInstance } from '@/shared/analytics/posthog/init';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
+import { __resetPageLeaveForTests, watchLeaving, whilePageStays } from '@/shared/pwa/pageLeave';
 import { PRECACHE_PREFIX, WASM_CACHE } from './cacheNames';
 import { saveEdits, saveEditsOrAsk } from './saveBeforeReload';
 
@@ -71,47 +72,6 @@ export function isChunkLoadError(error: unknown): boolean {
 // lands on the same broken build is refused by the guard instead of suspending.
 let recoveryInFlight: Promise<Outcome> | null = null;
 let lastNoServerAt = -Infinity;
-let leaving: Promise<void> | null = null;
-let endLeaving = (): void => {};
-let leaveTimer: ReturnType<typeof setTimeout> | undefined;
-
-function noteLeaving(): void {
-  leaving ??= new Promise((resolve) => {
-    endLeaving = () => {
-      leaving = null;
-      resolve();
-    };
-  });
-  clearTimeout(leaveTimer);
-  const startWaitAfterPrompt = (): void => {
-    leaveTimer = setTimeout(endLeaving, RELOAD_GRACE_MS);
-  };
-  leaveTimer = setTimeout(startWaitAfterPrompt, 0);
-}
-
-function opensInThisTab(event: MouseEvent): boolean {
-  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return false;
-  if (!(event.target instanceof Element)) return false;
-  const link = event.target.closest<HTMLAnchorElement>('a[href]:not([href^="#"], [download])');
-  return link !== null && (link.target === '' || link.target === '_self');
-}
-
-function noteLinkClickWithoutBeforeunload(event: MouseEvent): void {
-  if (opensInThisTab(event)) noteLeaving();
-}
-
-if (typeof window !== 'undefined') {
-  window.addEventListener('beforeunload', noteLeaving);
-  window.addEventListener('click', noteLinkClickWithoutBeforeunload);
-}
-
-async function whilePageStays(step: () => Promise<boolean>): Promise<boolean> {
-  for (;;) {
-    await leaving;
-    const result = await step();
-    if (leaving === null) return result;
-  }
-}
 
 function guardHolds(): boolean {
   try {
@@ -240,7 +200,7 @@ async function joinOrRecover(reason: string, options: RecoverOptions): Promise<O
     if (recoveryInFlight) return recoveryInFlight;
     if (guardHolds() || isOffline()) return 'declined';
   }
-  const recovery = recover(reason, options);
+  const recovery = watchLeaving(recover(reason, options));
   recoveryInFlight = recovery;
   const release = (): void => {
     if (recoveryInFlight === recovery) recoveryInFlight = null;
@@ -299,6 +259,5 @@ export function reloadApp(
 export function __resetForTests(): void {
   recoveryInFlight = null;
   lastNoServerAt = -Infinity;
-  clearTimeout(leaveTimer);
-  leaving = null;
+  __resetPageLeaveForTests();
 }
