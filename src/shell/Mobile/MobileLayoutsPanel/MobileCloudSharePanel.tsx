@@ -64,6 +64,7 @@ export function MobileCloudSharePanel({
   const setPermission = (newPermission: SharePermission) => {
     if (existingShare) {
       if (newPermission !== existingShare.permission) {
+        setLinkCopied(false);
         void updatePermission(newPermission);
       }
     } else {

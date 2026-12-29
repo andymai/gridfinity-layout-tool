@@ -3,7 +3,7 @@ import { act, render, screen, fireEvent } from '@testing-library/react';
 import { MobileCloudSharePanel } from './MobileCloudSharePanel';
 import { resetAllStores } from '@/test/testUtils';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
-import { createShare } from '@/core/api/share';
+import { createShare, updatePermission } from '@/core/api/share';
 import { ok } from '@/core/result';
 import * as cloudShareHook from '@/features/cloud-share/hooks/useCloudShare';
 
@@ -133,6 +133,29 @@ describe('MobileCloudSharePanel', () => {
       const id = await shareHere();
       act(() => useLibraryStore.getState().setCloudShare(id, { ...shared, id: 'share-2' }));
       expect(screen.queryByText('https://example.test/l/share-1')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'share.copyLink' })).toBeInTheDocument();
+    });
+
+    it('does not say that the different link is copied after its permission changes', async () => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: () => Promise.resolve() },
+      });
+      const id = await shareHere();
+      expect(screen.getByText('toast.linkCopied')).toBeInTheDocument();
+      act(() => useLibraryStore.getState().setCloudShare(id, { ...shared, id: 'share-2' }));
+      vi.mocked(updatePermission).mockResolvedValue(
+        ok({ id: 'share-2', url: 'https://example.test/l/share-2', permission: 'edit' })
+      );
+
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText('mobile.layouts.updatePermission'), {
+          target: { value: 'edit' },
+        });
+      });
+
+      expect(await screen.findByText('https://example.test/l/share-2')).toBeInTheDocument();
+      expect(screen.queryByText('toast.linkCopied')).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'share.copyLink' })).toBeInTheDocument();
     });
 

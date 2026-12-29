@@ -12,7 +12,7 @@ import * as storage from '@/core/storage';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { trackEvent } from '@/shared/analytics/posthog';
 import type * as PosthogModule from '@/shared/analytics/posthog';
-import { expectOk, resetAllStores } from '@/test/testUtils';
+import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import type { LayoutLibrary, CloudShareInfo } from '@/core/types';
 import { gridUnits, heightUnits, layoutId } from '@/core/types';
 import {
@@ -971,7 +971,7 @@ describe('useCloudShare', () => {
 
     beforeEach(() => {
       resetAllStores();
-      useLayoutStore.setState({ layout: createDefaultLayout(), activeLayoutId: TEST_LAYOUT_ID });
+      useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: TEST_LAYOUT_ID });
       useLibraryStore.setState({ library: createTestLibrary(), isLoaded: true });
       vi.mocked(shareApi.createShare).mockResolvedValue(answer);
     });
