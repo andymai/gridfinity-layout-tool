@@ -5,6 +5,7 @@ import { binId, designId, gridUnits, layerId, mm } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { ok } from '@/core/result';
 import { useLayoutStore, useSettingsStore, useToastStore } from '@/core/store';
+import { boxStl } from '@/test/meshFixtures';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { loadDesign, type BinParams, type SavedDesign } from '@/features/bin-designer';
 import { captureException } from '@/shared/analytics/posthog/eventsErrors';
@@ -284,6 +285,52 @@ describe('useQuickExport', () => {
       await runExport(place);
       expect(exportSplitBin).not.toHaveBeenCalled();
       expect(vi.mocked(triggerDownload).mock.calls[0][1]).toBe('box.stl');
+    });
+  });
+
+  describe('a bin whose mesh has an absent triangle', () => {
+    const FAULT = /^The shape of this bin has a fault/;
+    const open = { data: boxStl({ open: true }), label: 'bin' };
+
+    it('is not downloaded until the person accepts the fault', async () => {
+      vi.mocked(loadDesign).mockResolvedValue(ok(design()));
+      exportCombined.mockResolvedValueOnce({ pieces: [open], format: 'stl' });
+      await runExport();
+      expect(triggerDownload).not.toHaveBeenCalled();
+      expect(toastMessages()).toEqual([expect.stringMatching(FAULT)]);
+
+      const { action } = useToastStore.getState().toasts[0];
+      expect(action?.label).toBe('Download anyway');
+      await act(async () => action?.onClick());
+      expect(vi.mocked(triggerDownload).mock.calls.map(([, name]) => name)).toEqual(['box.stl']);
+      expect(toastMessages()).toContain('Exported "Box"');
+      expect(exportCombined).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not downloaded when only one of its split pieces has the fault', async () => {
+      vi.mocked(loadDesign).mockResolvedValue(ok(design({ width: 8, depth: 1 })));
+      exportSplitBin.mockResolvedValueOnce({
+        pieces: [
+          { data: boxStl(), label: 'A1', col: 0, row: 0 },
+          { ...open, label: 'B1', col: 1, row: 0 },
+        ],
+      });
+      await runExport({ width: gridUnits(8), depth: gridUnits(1) });
+      expect(triggerDownload).not.toHaveBeenCalled();
+      expect(toastMessages()).toEqual([expect.stringMatching(FAULT)]);
+    });
+
+    it('does not hold back a closed mesh', async () => {
+      vi.mocked(loadDesign).mockResolvedValue(ok(design()));
+      exportCombined.mockResolvedValueOnce({ pieces: [piece('bin')], format: 'stl' });
+      exportCombined.mockResolvedValueOnce({
+        pieces: [{ data: boxStl(), label: 'bin' }],
+        format: 'stl',
+      });
+      await runExport();
+      await runExport();
+      expect(triggerDownload).toHaveBeenCalledTimes(2);
+      expect(toastMessages()).toEqual(['Exported "Box"', 'Exported "Box"']);
     });
   });
 

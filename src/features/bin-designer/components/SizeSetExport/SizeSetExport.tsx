@@ -17,7 +17,11 @@ import { planBatchExport } from '@/features/bin-designer/batchExport/batchPlan';
 import { sizeEntries, sizeLabel } from '@/features/bin-designer/batchExport/designEntries';
 import { MAX_SIZE_SET, planSizeSet, sizeCount } from '@/features/bin-designer/batchExport/sizeSet';
 import type { SizeSet, UnbuiltReason } from '@/features/bin-designer/batchExport/sizeSet';
-import type { useBatchExport } from '@/features/bin-designer/batchExport/useBatchExport';
+import type {
+  BatchRequest,
+  HeldBatch,
+  useBatchExport,
+} from '@/features/bin-designer/batchExport/useBatchExport';
 import {
   BatchExportFooter,
   BatchExportOptions,
@@ -64,7 +68,7 @@ export function SizeSetExport({
   designName,
   naming,
   choice,
-  run: { progress, start, cancel },
+  run: { progress, start, downloadAnyway, cancel },
   previewActive,
   onChoiceChange,
   onExported,
@@ -81,6 +85,7 @@ export function SizeSetExport({
   );
   const [output, setOutput] = useState<BatchOutput>('files');
   const [failed, setFailed] = useState<readonly string[]>([]);
+  const [held, setHeld] = useState<(HeldBatch & { readonly params: BinParams }) | null>(null);
 
   const { ranges, flipped } = choice;
   const asked = sizeCount(params, ranges);
@@ -105,8 +110,12 @@ export function SizeSetExport({
   const cut = jobs.filter(({ split }) => split !== null).length;
   const project = format === '3mf' && output === 'project';
 
-  const change = (next: Partial<SizeChoice>): void => {
+  const forget = (): void => {
     setFailed([]);
+    setHeld(null);
+  };
+  const change = (next: Partial<SizeChoice>): void => {
+    forget();
     onChoiceChange({ ...choice, ...next });
   };
   const flip = (key: string): void => {
@@ -115,32 +124,33 @@ export function SizeSetExport({
     change({ flipped: next });
   };
 
+  const settle = ({ request, result }: HeldBatch): void => {
+    if (result.failed.length > 0) {
+      setFailed(result.failed.map((job) => job.name));
+      return;
+    }
+    addToast(t('binDesigner.sizeSet.exported', { count: request.jobs.length }), 'success');
+    onExported();
+    onClose();
+  };
+
   const exportAll = async (): Promise<void> => {
-    setFailed([]);
+    forget();
     const name = sanitizeFileName(naming.style === 'custom' ? naming.customName : designName);
     const day = new Date().toISOString().slice(0, 10);
-    const result = await start({
+    const request: BatchRequest = {
       jobs,
       format,
       output: project ? 'project' : 'files',
       printBed,
       baseName: `${name || 'gridfinity'}-sizes-${day}`,
-    });
+    };
+    const result = await start(request);
     if (result === null) return;
-    if (result.oversize.length > 0) {
-      addToast(
-        t('binDesigner.batchExport.oversize', { names: result.oversize.join(', ') }),
-        'info'
-      );
-    }
-    if (result.failed.length > 0) {
-      setFailed(result.failed.map((job) => job.name));
-      return;
-    }
-    addToast(t('binDesigner.sizeSet.exported', { count: jobs.length }), 'success');
-    onExported();
-    onClose();
+    if (result.faulty.length > 0) setHeld({ params, request, result });
+    else settle({ request, result });
   };
+  const offered = held?.params === params && !previewActive ? held : null;
 
   let status = t('binDesigner.sizeSet.none');
   let warns = false;
@@ -215,11 +225,11 @@ export function SizeSetExport({
           printOnly
           onFormatChange={(next) => {
             if (next !== 'json') setFormat(next);
-            setFailed([]);
+            forget();
           }}
           onOutputChange={(next) => {
             setOutput(next);
-            setFailed([]);
+            forget();
           }}
         />
       </div>
@@ -228,8 +238,15 @@ export function SizeSetExport({
         progress={progress}
         status={status}
         warns={warns}
-        ended={failed.length > 0}
+        ended={failed.length > 0 || offered !== null}
         disabled={previewActive || jobs.length === 0 || estimate.tooLarge}
+        faulty={offered?.result.faulty}
+        onDownloadAnyway={() => {
+          if (offered === null) return;
+          setHeld(null);
+          downloadAnyway(offered);
+          settle(offered);
+        }}
         onCancel={cancel}
         onClose={onClose}
         onExport={() => void exportAll()}

@@ -4,10 +4,10 @@ import { unzipSync } from 'fflate';
 import { ok } from '@/core/result';
 import { designId } from '@/core/types';
 import { useToastStore } from '@/core/store/toast';
-import { buildSTLBufferFromIndexed } from '@/shared/generation/export';
 import type * as bridgeModule from '@/shared/generation/bridge';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
+import { boxStl } from '@/test/meshFixtures';
 import { resetAllStores } from '@/test/testUtils';
 import { BatchExportDialog } from './BatchExportDialog';
 
@@ -34,12 +34,7 @@ vi.mock('@/shared/generation/bridge', async (original) => ({
   },
 }));
 
-const STL = buildSTLBufferFromIndexed(
-  new Float32Array([0, 0, 0, 9, 0, 0, 0, 9, 0]),
-  new Float32Array(0),
-  new Uint32Array([0, 1, 2]),
-  'part'
-);
+const STL = boxStl();
 
 const design = (name: string, over: Partial<BinParams> = {}): SavedDesign => ({
   id: designId(name.toLowerCase()),
@@ -112,6 +107,41 @@ describe('BatchExportDialog', () => {
     expect(row('Pegs').queryByText('This design could not be built')).toBeNull();
     expect(deliver).toHaveBeenCalledTimes(1);
     expect(onExported).not.toHaveBeenCalled();
+  });
+
+  describe('with a fault in the mesh of one design', () => {
+    const warning = (): HTMLElement | null => screen.queryByText(/print wrong: Jars\./);
+
+    beforeEach(async () => {
+      build.mockImplementation(({ width }: BinParams) =>
+        Promise.resolve({ pieces: [{ data: boxStl({ open: width === 3 }), label: 'bin' }] })
+      );
+      await open(design('Pegs'), design('Jars', { width: 3 }));
+    });
+
+    it('names the design, and gives all files with Download anyway', async () => {
+      fireEvent.click(download('STL'));
+      await waitFor(() => expect(warning()).toBeInTheDocument());
+      expect(deliver).not.toHaveBeenCalled();
+      expect(onExported).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Download anyway' }));
+      expect(deliver).toHaveBeenCalledTimes(1);
+      const files = unzipSync(new Uint8Array(await deliver.mock.calls[0][0].arrayBuffer()));
+      expect(Object.keys(files)).toHaveLength(2);
+      expect(onExported).toHaveBeenCalledTimes(1);
+      expect(build).toHaveBeenCalledTimes(2);
+    });
+
+    it('forgets the held download when the format changes, and tests no STEP file', async () => {
+      fireEvent.click(download('STL'));
+      await waitFor(() => expect(warning()).toBeInTheDocument());
+      pick('STEP');
+      expect(warning()).not.toBeInTheDocument();
+      fireEvent.click(download('STEP'));
+      await waitFor(() => expect(onExported).toHaveBeenCalledTimes(1));
+      expect(deliver).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('delivers nothing after Cancel', async () => {

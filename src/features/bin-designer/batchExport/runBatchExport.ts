@@ -38,6 +38,7 @@ export interface BatchExportResult {
   /** Null when every model failed. */
   readonly file: { readonly blob: Blob; readonly fileName: string } | null;
   readonly failed: readonly BatchFailure[];
+  readonly faulty: readonly string[];
   /** The plates of a project, or 0. */
   readonly plateCount: number;
   /** The parts of a project that no plate holds. */
@@ -90,6 +91,7 @@ export async function runBatchExport({
   const zip = new ZipBlobWriter();
   const parts = new Map<BatchJob, readonly ThreeMFObject[]>();
   const failed: BatchFailure[] = [];
+  const faultyJobs = new Set<BatchJob>();
   const costs = new Map(jobs.map((job) => [job, jobCost(job).seconds]));
   const costOf = (job: BatchJob): number => costs.get(job) ?? 0;
   const totalCost = jobs.reduce((sum, job) => sum + costOf(job), 0);
@@ -99,6 +101,7 @@ export async function runBatchExport({
     onProgress?.({ done, total: jobs.length, fraction: totalCost > 0 ? spent / totalCost : 0 });
 
   const keep = async (job: BatchJob, result: JobResult): Promise<void> => {
+    if (result.faulty) faultyJobs.add(job);
     if (result.parts.length > 0) parts.set(job, result.parts);
     for (const { path, data } of result.files) await zip.add(path, data);
   };
@@ -131,6 +134,12 @@ export async function runBatchExport({
     throw new Error('Could not pack the download', { cause: packingErrors[0] });
   }
 
+  const faulty = jobs
+    .filter((job) => faultyJobs.has(job))
+    .map(({ name, fileStem }) =>
+      jobs.filter((job) => job.name === name).length > 1 ? fileStem : name
+    );
+
   if (parts.size > 0) {
     const built = jobs.filter((job) => parts.has(job));
     const { printSettings, printBed } = settings;
@@ -159,11 +168,12 @@ export async function runBatchExport({
       return {
         file: { blob: new Blob([project.data]), fileName: `${baseName}.3mf` },
         failed,
+        faulty,
         plateCount: project.plateCount,
         oversize: project.oversizeNames,
       };
     }
   }
   const file = zip.fileCount > 0 ? { blob: zip.finish(), fileName: `${baseName}.zip` } : null;
-  return { file, failed, plateCount: 0, oversize: [] };
+  return { file, failed, faulty, plateCount: 0, oversize: [] };
 }

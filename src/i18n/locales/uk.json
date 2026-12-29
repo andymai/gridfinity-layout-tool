@@ -2443,6 +2443,7 @@
   "binDesigner.batchExport.outcome_other": "Експортовано {done} з {count} дизайну",
   "binDesigner.batchExport.failed": "Експорт зупинився. Спробуйте ще раз або експортуйте менше бінів за раз.",
   "binDesigner.batchExport.oversize": "Більше за ваш стіл принтера: {names}",
+  "binDesigner.batchExport.meshFault": "Форма цих бінів має ваду, тому їхні файли можуть надрукуватися неправильно: {names}. Змініть дизайн або все одно завантажте файли: слайсер може виправити невелику щілину.",
   "binDesigner.sizeSet.scope": "Що експортувати",
   "binDesigner.sizeSet.one": "Цей розмір",
   "binDesigner.sizeSet.several": "Кілька розмірів",

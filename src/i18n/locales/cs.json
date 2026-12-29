@@ -2397,6 +2397,7 @@
   "binDesigner.batchExport.outcome_other": "Exportováno {done} z {count} návrhů",
   "binDesigner.batchExport.failed": "Export se zastavil. Zkuste to znovu, nebo exportujte méně binů najednou.",
   "binDesigner.batchExport.oversize": "Větší než vaše tisková podložka: {names}",
+  "binDesigner.batchExport.meshFault": "Tvar těchto binů má vadu, takže se jejich soubory mohou vytisknout špatně: {names}. Upravte návrh, nebo soubory přesto stáhněte: slicer dokáže opravit malou mezeru.",
   "binDesigner.sizeSet.scope": "Co exportovat",
   "binDesigner.sizeSet.one": "Tato velikost",
   "binDesigner.sizeSet.several": "Více velikostí",

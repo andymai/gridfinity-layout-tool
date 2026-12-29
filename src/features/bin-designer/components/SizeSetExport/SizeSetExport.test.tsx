@@ -12,7 +12,13 @@ import { SizeSetExport } from './SizeSetExport';
 import { startRanges } from './sizeChoice';
 import type { SizeChoice } from './sizeChoice';
 
-const done: BatchExportResult = { file: null, failed: [], plateCount: 0, oversize: [] };
+const done: BatchExportResult = {
+  file: null,
+  failed: [],
+  faulty: [],
+  plateCount: 0,
+  oversize: [],
+};
 
 function show(
   params: BinParams = DEFAULT_BIN_PARAMS,
@@ -23,6 +29,7 @@ function show(
   const run = vi.fn(async (_request: BatchRequest) => result);
   const onClose = vi.fn();
   const onExported = vi.fn();
+  const downloadAnyway = vi.fn();
   const view = (choice: SizeChoice, onChoiceChange: (next: SizeChoice) => void) => (
     <Dialog.Root open onClose={vi.fn()}>
       <SizeSetExport
@@ -30,7 +37,7 @@ function show(
         designName="Spice rack"
         naming={DEFAULT_EXPORT_FILE_NAME_CONFIG}
         choice={choice}
-        run={{ progress: null, start: run, cancel: vi.fn() }}
+        run={{ progress: null, start: run, downloadAnyway, cancel: vi.fn() }}
         previewActive={previewActive}
         onChoiceChange={onChoiceChange}
         onExported={onExported}
@@ -45,7 +52,7 @@ function show(
       rerender(view(choice, change));
     })
   );
-  return { start: run, onClose, onExported };
+  return { start: run, onClose, onExported, downloadAnyway };
 }
 
 const download = async (): Promise<void> => {
@@ -87,6 +94,29 @@ describe('SizeSetExport', () => {
     expect(screen.getByText('1 size could not be built: 1×1×3u')).toBeInTheDocument();
     expect(onExported).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('holds the download while a size has a fault, until the person accepts it', async () => {
+    const faulty = ['1×1×3u'];
+    const { onClose, onExported, downloadAnyway, start } = show(DEFAULT_BIN_PARAMS, {
+      ...done,
+      faulty,
+    });
+    await download();
+    expect(screen.getByText(/print wrong: 1×1×3u\./)).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Download anyway' }));
+    const [request] = start.mock.calls[0];
+    expect(downloadAnyway).toHaveBeenCalledWith(expect.objectContaining({ request }));
+    expect(onExported).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('forgets a held download when the sizes change', async () => {
+    show(DEFAULT_BIN_PARAMS, { ...done, faulty: ['1×1×3u'] });
+    await download();
+    fireEvent.click(screen.getByRole('button', { name: '3 × 1' }));
+    expect(screen.queryByRole('button', { name: 'Download anyway' })).not.toBeInTheDocument();
   });
 
   it('stops ranges that make too many sizes before it plans them', () => {
