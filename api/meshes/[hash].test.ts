@@ -141,6 +141,7 @@ interface RequestOptions {
   hash?: string;
   body?: unknown;
   contentType?: string;
+  account?: string;
 }
 
 async function handle(options: RequestOptions): Promise<MockRes> {
@@ -153,6 +154,7 @@ async function handle(options: RequestOptions): Promise<MockRes> {
       'x-requested-with': 'gflt',
       'content-type': options.contentType ?? 'application/octet-stream',
       cookie: `${getSessionCookieName()}=${sessionToken}`,
+      ...(options.account === undefined ? {} : { 'x-sync-account': options.account }),
     },
   } as unknown as VercelRequest;
   const res = makeRes();
@@ -287,6 +289,43 @@ describe('gates', () => {
       expect((await upload(await meshFile(), hash))._status).toBe(400);
     }
   );
+});
+
+describe('the account that a request names', () => {
+  it('409s a PUT from a page of another account and stores nothing', async () => {
+    const file = await meshFile();
+
+    const res = await handle({
+      hash: meshFileHash(file),
+      body: Buffer.from(file),
+      account: OTHER_USER_ID,
+    });
+
+    expect(res._status).toBe(409);
+    expect(res._body).toMatchObject({ code: 'ACCOUNT_MISMATCH' });
+    expect(mocks.put).not.toHaveBeenCalled();
+    expect(redis.hashes.size).toBe(0);
+    expect(redis.sets.size).toBe(0);
+  });
+
+  it('409s a HEAD from a page of another account and gives no URL', async () => {
+    const file = await meshFile();
+    const hash = meshFileHash(file);
+    await upload(file);
+
+    const res = await handle({ method: 'HEAD', hash, account: OTHER_USER_ID });
+
+    expect(res._status).toBe(409);
+    expect(res._headers[MESH_URL_HEADER]).toBeUndefined();
+  });
+
+  it('takes a PUT and a HEAD that name the account of the session', async () => {
+    const file = await meshFile();
+    const request = { hash: meshFileHash(file), body: Buffer.from(file), account: USER_ID };
+
+    expect((await handle(request))._status).toBe(200);
+    expect((await handle({ ...request, method: 'HEAD' }))._status).toBe(200);
+  });
 });
 
 describe('PUT', () => {

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { MESH_URL_HEADER as API_MESH_URL_HEADER } from '../../../api/meshes/[hash].js';
+import { clearLastSignedInUserId, persistLastSignedInUserId } from '@/core/sync/lastSignedInUser';
 import {
   MESH_URL_HEADER,
   __resetMeshCloudForTests,
@@ -691,6 +692,68 @@ describe('fetchSharedMeshFiles', () => {
 
     await expect(fetchSharedMeshFiles({ [file.hash]: CDN + file.hash })).resolves.toBeUndefined();
     expect(await hasMeshFile(file.hash)).toBe(false);
+  });
+});
+
+describe('the account of the page', () => {
+  beforeEach(() => persistLastSignedInUserId('ann'));
+  afterEach(() => clearLastSignedInUserId());
+
+  const accounts = (): (string | null)[] =>
+    fetchMock.mock.calls.map(([, init]) => new Headers(init?.headers).get('X-Sync-Account'));
+
+  it('is in the HEAD and the PUT of an upload', async () => {
+    const file = await storedFile(80);
+    fetchMock.mockImplementation(
+      async (_url, init) => new Response(null, { status: init?.method === 'HEAD' ? 404 : 200 })
+    );
+
+    await uploadMeshFiles([file.hash]);
+
+    expect(calls().map((c) => c.method)).toEqual(['HEAD', 'PUT']);
+    expect(accounts()).toEqual(['ann', 'ann']);
+  });
+
+  it('is in the HEAD of a download', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 404 }));
+
+    await fetchMeshFiles(['e'.repeat(64)]);
+
+    expect(accounts()).toEqual(['ann']);
+  });
+
+  it('is in no request when nobody signed in on this device', async () => {
+    clearLastSignedInUserId();
+    fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+
+    await uploadMeshFiles(['e'.repeat(64)]);
+
+    expect(accounts()).toEqual([null]);
+  });
+
+  it.each(['HEAD', 'PUT'])(
+    'stops the upload when the %s is for another account, and asks again next time',
+    async (refused) => {
+      const file = await storedFile(81);
+      fetchMock.mockImplementation(
+        async (_url, init) => new Response(null, { status: init?.method === refused ? 409 : 404 })
+      );
+      expect(await uploadMeshFiles([file.hash])).toEqual({ status: 'other-account' });
+
+      fetchMock.mockImplementation(async () => new Response(null, { status: 200 }));
+      expect(await uploadMeshFiles([file.hash])).toEqual({ status: 'held' });
+    }
+  );
+
+  it('counts before a file that is on neither side, which would drop the push', async () => {
+    const refused = await storedFile(82);
+    fetchMock.mockImplementation(
+      async (url) => new Response(null, { status: url.endsWith(refused.hash) ? 409 : 404 })
+    );
+
+    expect(await uploadMeshFiles(['f'.repeat(64), refused.hash])).toEqual({
+      status: 'other-account',
+    });
   });
 });
 
