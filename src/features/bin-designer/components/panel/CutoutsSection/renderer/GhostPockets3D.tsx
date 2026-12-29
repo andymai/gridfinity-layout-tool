@@ -74,7 +74,9 @@ function arrowhead({ from, to }: GhostSegment): Points {
 function areaOf(shape: GhostShape): THREE.ShapeGeometry {
   const [rim, ...islands] = shape;
   const area = new THREE.Shape(rim.map((p) => new THREE.Vector2(p.x, p.y)));
-  area.holes = islands.map((ring) => new THREE.Path(ring.map((p) => new THREE.Vector2(p.x, p.y))));
+  area.holes.push(
+    ...islands.map((ring) => new THREE.Path(ring.map((p) => new THREE.Vector2(p.x, p.y))))
+  );
   return new THREE.ShapeGeometry(area);
 }
 
