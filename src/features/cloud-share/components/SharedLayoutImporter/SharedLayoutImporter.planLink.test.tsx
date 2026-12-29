@@ -41,7 +41,9 @@ describe('SharedLayoutImporter with a plan link from a newer app', () => {
   it('updates the app and keeps the link for the reload', async () => {
     vi.mocked(recoverStaleBundle).mockResolvedValue(true);
     render(<SharedLayoutImporter />);
-    await waitFor(() => expect(recoverStaleBundle).toHaveBeenCalledWith('plan_link_version'));
+    await waitFor(() =>
+      expect(recoverStaleBundle).toHaveBeenCalledWith('plan_link_version', { offerRetry: true })
+    );
     expect(clearSharedLayoutFromURL).not.toHaveBeenCalled();
     expect(useToastStore.getState().toasts).toEqual([]);
   });

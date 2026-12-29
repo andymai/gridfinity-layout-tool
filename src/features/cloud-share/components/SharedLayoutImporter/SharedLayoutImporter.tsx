@@ -206,7 +206,9 @@ export function SharedLayoutImporter() {
         const reloadKeepsLink = getPlanLinkFromURL() !== null || getLayoutLinkFromURL() !== null;
         if (problem === 'newer-version' && reloadKeepsLink) {
           void import('@/shared/pwa/staleRecovery')
-            .then(({ recoverStaleBundle }) => recoverStaleBundle('plan_link_version'))
+            .then(({ recoverStaleBundle }) =>
+              recoverStaleBundle('plan_link_version', { offerRetry: true })
+            )
             .catch(() => false)
             .then((started) => {
               if (!started) fail(problem);

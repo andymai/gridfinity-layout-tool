@@ -129,6 +129,30 @@ describe('PanelErrorBoundary', () => {
     expect(recoverStaleBundle).toHaveBeenCalledWith('panel_retry_chunk_load', { force: true });
   });
 
+  it('starts one forced recovery at a time, and allows another after a failed one', async () => {
+    function ChunkMissChild(): never {
+      throw new Error('Failed to fetch dynamically imported module: /assets/Inspector-abc.js');
+    }
+    render(
+      <PanelErrorBoundary panelName="Inspector">
+        <ChunkMissChild />
+      </PanelErrorBoundary>
+    );
+    vi.mocked(recoverStaleBundle).mockClear();
+    vi.mocked(recoverStaleBundle).mockResolvedValueOnce(false);
+    const retry = screen.getByRole('button', { name: 'Try again' });
+
+    fireEvent.click(retry);
+    fireEvent.click(retry);
+    expect(recoverStaleBundle).toHaveBeenCalledOnce();
+    expect(retry).toHaveAttribute('aria-disabled', 'true');
+
+    await vi.waitFor(() => expect(retry).toHaveAttribute('aria-disabled', 'false'));
+    fireEvent.click(retry);
+    expect(recoverStaleBundle).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(retry).toHaveAttribute('aria-disabled', 'false'));
+  });
+
   it('does not start a recovery for a panel fault', () => {
     render(
       <PanelErrorBoundary panelName="Inspector">

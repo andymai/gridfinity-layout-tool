@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
@@ -10,7 +10,11 @@ import type {
 } from '@/features/bin-designer/types';
 import { WALL_TEXT_SIDES, wallTextFace } from '@/features/bin-designer/types';
 import { wallTextLock } from '@/features/bin-designer/utils/controlLocks';
+import { designWallTextLayouts } from '@/features/bin-designer/utils/designWallText';
+import { captionFaces } from '@/features/bin-designer/utils/missingGlyphs';
+import { useTypeMeasurer } from '@/shared/hooks/useTypeMeasurer';
 import { insideWallTextBlock } from '@/shared/utils/insideWallTextPlan';
+import { activePullTab } from '@/shared/utils/pullTabPlan';
 import { useCaptionToggle } from '../shared/useCaptionToggle';
 
 export function useWallTextSection() {
@@ -60,6 +64,14 @@ export function useWallTextSection() {
     : undefined;
   const insideFaceScoopNote = t('binDesigner.walls.text.face.scoopNote');
 
+  const hasPullTab = activePullTab(params) !== null;
+  const measurer = useTypeMeasurer(hasPullTab ? captionFaces(params).map((face) => face.font) : []);
+  const pullTabOverlaps = useMemo(() => {
+    if (!hasPullTab || !measurer) return [];
+    const layouts = designWallTextLayouts(params, measurer);
+    return layouts.filter((layout) => layout.meetsRecess).map((layout) => layout.side);
+  }, [hasPullTab, params, measurer]);
+
   // Off clears every wall and its per-wall styles.
   const { isOpen: isWallTextOpen, toggle: toggleWallText } = useCaptionToggle(
     hasAnyWallText,
@@ -95,6 +107,7 @@ export function useWallTextSection() {
       insideFaceBlocks,
       insideFaceSolidNote,
       insideFaceScoopNote,
+      pullTabOverlaps,
       isWallTextOpen,
     },
     handlers: {

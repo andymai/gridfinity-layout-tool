@@ -57,6 +57,9 @@ const fallback: Translations = {
     'This panel ran into an error. The rest of the app still works.',
   'errorBoundary.hint':
     'Try again or refresh the page. You can download a backup of your layouts to keep them safe.',
+  'errorBoundary.loadHeading': 'A part of the app did not load',
+  'errorBoundary.loadHint': 'Check your connection, then reload. Your layout data is safe.',
+  'errorBoundary.noServer': 'The server does not answer. Check your connection, then try again.',
   'errorBoundary.tryAgain': 'Try again',
   'errorBoundary.undoLastChange': 'Undo last change',
   'errorBoundary.downloadBackup': 'Download backup',

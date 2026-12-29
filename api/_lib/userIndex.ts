@@ -119,7 +119,7 @@ export async function upsertEntry(
 const UPSERT_IF_LUA = `${RAISE_LUA}
 local raw = redis.call('HGET', KEYS[1], ARGV[1])
 if ARGV[2] == '' then
-  if raw then return 0 end
+  if raw and raw ~= ARGV[6] then return 0 end
 else
   if not raw then return 0 end
   local read, stored = pcall(cjson.decode, raw)
@@ -146,6 +146,8 @@ export async function upsertEntryIf(
   expected: IndexEntry | null,
   entry: IndexEntry
 ): Promise<boolean> {
+  const raw = expected === null ? await redis.hget(userIndexKey(userId, kind), id) : null;
+  const malformed = raw !== null && parseEntry(raw) === null ? raw : '';
   const wrote = await redis.eval(
     UPSERT_IF_LUA,
     2,
@@ -155,7 +157,8 @@ export async function upsertEntryIf(
     expected === null ? '' : String(expected.modifiedAt),
     String(expected?.deletedAt ?? -1),
     JSON.stringify(entry),
-    String(Date.now())
+    String(Date.now()),
+    malformed
   );
   return wrote === 1;
 }
@@ -208,7 +211,7 @@ async function findStaleTombstones(
     // Substring check avoids JSON.parse on every live entry.
     if (!encoded.includes('"deletedAt"')) continue;
     const parsed = parseEntry(encoded);
-    if (!parsed?.deletedAt) continue;
+    if (parsed?.deletedAt === undefined) continue;
     if (now - parsed.deletedAt > TOMBSTONE_RETENTION_MS) stale.push([id, encoded]);
   }
   return stale;

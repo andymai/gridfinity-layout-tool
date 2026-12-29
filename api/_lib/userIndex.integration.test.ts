@@ -63,6 +63,31 @@ describe.skipIf(!REDIS_TEST_URL)('user index scripts (real Redis)', () => {
     expect(await getEntry(redis, 'u1', 'layouts', ID)).toEqual(NEXT);
   });
 
+  it('writes over a malformed entry only when the caller read none', async () => {
+    const layouts = userIndexKey('u1', 'layouts');
+    for (const raw of ['{"modifiedAt":5000,"sizeBytes":0,"deletedAt":null}', 'not-json', '']) {
+      await redis.hset(layouts, ID, raw);
+      expect(await write({ ...LIVE, modifiedAt: 4000 })).toBe(false);
+      expect(await redis.hget(layouts, ID)).toBe(raw);
+      expect(await write(null)).toBe(true);
+      expect(await getEntry(redis, 'u1', 'layouts', ID)).toEqual(NEXT);
+    }
+  });
+
+  it('keeps an entry that replaces a malformed one before the write', async () => {
+    const layouts = userIndexKey('u1', 'layouts');
+    await redis.hset(layouts, ID, 'not-json');
+    const read = redis.hget.bind(redis);
+    const spy = vi.spyOn(redis, 'hget').mockImplementationOnce(async (key, field) => {
+      const found = await read(key, field);
+      await upsertEntry(redis, 'u1', 'layouts', ID, LIVE);
+      return found;
+    });
+    expect(await write(null)).toBe(false);
+    spy.mockRestore();
+    expect(await getEntry(redis, 'u1', 'layouts', ID)).toEqual(LIVE);
+  });
+
   it('writes over a tombstone only when the caller read that tombstone', async () => {
     await tombstone(redis, 'u1', 'layouts', ID, 7000);
     const deleted: IndexEntry = { modifiedAt: 7000, sizeBytes: 0, deletedAt: 7000 };

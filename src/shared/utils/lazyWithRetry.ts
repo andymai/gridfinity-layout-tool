@@ -68,8 +68,6 @@ export function lazyWithRetry<T extends ComponentType<any>>(
           return awaitReload(error);
         }
 
-        // Recovery was declined (the guard holds, offline, or opted out), so
-        // surface the failure to the nearest boundary.
         throw error;
       }
     }
