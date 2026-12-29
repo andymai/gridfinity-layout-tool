@@ -484,6 +484,10 @@ const en: Record<string, string> = {
   'layoutConflict.snapshotLabel': 'Not kept (changed in two windows)',
   'layoutConflict.failed': 'Could not save the version you did not keep. Try again.',
   'layoutConflict.keptAsideFailed': 'Could not save your changes to {name}.',
+  'layoutConflict.deleted':
+    '"{name}" was deleted in another window. Any change you make to it here puts it back in the list.',
+  'layoutConflict.deletedKept':
+    '"{name}" was deleted in another window. It stays in the list because you changed it here.',
 
   // Grid Toolbar
   'toolbar.showLayersPanel': 'Show layers panel',
@@ -7338,9 +7342,6 @@ const en: Record<string, string> = {
   'settings.spacemouseHint':
     'Fly the 3D previews with a 3Dconnexion SpaceMouse: push, tilt and twist the puck to pan, zoom and orbit. Uses the 3Dconnexion driver when it is installed, in any browser. Without the driver, it connects directly in Chrome, Edge or Opera.',
 
-  // Engagement Nudges
-  'engagement.feedbackNudge': 'Have ideas for the tool? Your feedback shapes what gets built next.',
-  'engagement.giveFeedback': 'Share feedback',
   'engagement.support': 'Support on Ko-fi',
   'engagement.feedbackThankYou':
     'Thanks for the feedback! If the tool saves you time, a tip on Ko-fi keeps it free and ad-free.',

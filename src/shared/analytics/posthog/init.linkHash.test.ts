@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({ init: vi.fn() }));
 vi.mock('posthog-js', () => ({
   default: {
     init: mocks.init,
+    has_opted_out_capturing: () => false,
     capture: vi.fn(),
     identify: vi.fn(),
     register: vi.fn(),

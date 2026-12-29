@@ -11,7 +11,6 @@ vi.mock('./trackEvent', () => ({
 }));
 
 import {
-  CONVERTED_THIS_SESSION_KEY,
   trackExportOpened,
   trackPlanLinkSaved,
   trackToolActivated,
@@ -105,8 +104,6 @@ describe('trackToolConverted', () => {
 });
 
 describe('trackExportOpened', () => {
-  beforeEach(() => sessionStorage.clear());
-
   it('sends export_opened with the surface', () => {
     trackExportOpened('layout');
 
@@ -118,12 +115,6 @@ describe('trackExportOpened', () => {
     trackExportOpened('designer');
 
     expect(trackEventMock).toHaveBeenCalledTimes(2);
-  });
-
-  it('does not mark the session as converted', () => {
-    trackExportOpened('baseplate');
-
-    expect(sessionStorage.getItem(CONVERTED_THIS_SESSION_KEY)).toBeNull();
   });
 });
 

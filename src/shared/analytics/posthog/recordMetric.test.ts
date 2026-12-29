@@ -17,6 +17,7 @@ vi.mock('posthog-js', () => ({
     capture: vi.fn(),
     identify: vi.fn(),
     opt_out_capturing: mocks.optOut,
+    has_opted_out_capturing: () => false,
     metrics: { count: mocks.count, histogram: mocks.histogram, reset: mocks.reset },
   },
 }));

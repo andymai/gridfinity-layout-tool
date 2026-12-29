@@ -11,7 +11,7 @@ import type {
   DesignVersionContent,
 } from '../../types';
 import { THUMBNAIL_VERSION, deriveInteriorCard } from '../../types';
-import { migrateParams } from '../../constants';
+import { migrateStoredParams } from '@/features/bin-designer/utils/storedParams';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '../../utils/fileNaming';
 import {
   defaultsForNewDesign,
@@ -61,7 +61,7 @@ export function createPersistenceSlice(set: Set) {
           state.structure = getItemDescriptor(kind).migrate(structure, envelope);
           state.envelope = envelope;
         } else {
-          let migrated = migrateParams(content.params ?? {});
+          let migrated = migrateStoredParams(content.params ?? {});
           if (isPartialMask(migrated.cellMask) && validateMask(migrated.cellMask) !== null) {
             migrated = { ...migrated, cellMask: undefined };
           }
@@ -199,7 +199,7 @@ export function createPersistenceSlice(set: Set) {
         return;
       }
 
-      let migrated = migrateParams(design.params ?? {});
+      let migrated = migrateStoredParams(design.params ?? {});
       // Belt-and-braces: `setCellMask` would reject a malformed mask, but
       // `state.params = migrated` bypasses that action. If a persisted or
       // shared design carries a structurally-invalid cellMask (crafted
