@@ -740,6 +740,27 @@ describe('diff: remote tombstone older than local', () => {
   });
 });
 
+describe('diff: remote tombstone at almost the time of the local edit', () => {
+  it.each([
+    ['removes an item with the same time as the delete', 5000, false],
+    ['keeps an item that is 1 ms later than the delete', 5001, true],
+  ])('%s', async (_name, modifiedAt, isKept) => {
+    layouts.items.set('lay-1', { id: 'lay-1', payload: { v: 1 }, modifiedAt });
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        layouts: { 'lay-1': { modifiedAt: 5000, sizeBytes: 0, deletedAt: 5000 } },
+        designs: {},
+        indexUpdatedAt: 5000,
+      })
+    );
+
+    const result = await pullNow(adapters);
+
+    expect(result.applied).toBe(isKept ? 0 : 1);
+    expect(layouts.items.has('lay-1')).toBe(isKept);
+  });
+});
+
 describe('diff: only-remote tombstone, no local', () => {
   it('does nothing — nothing to delete locally', async () => {
     fetchMock.mockResolvedValueOnce(
