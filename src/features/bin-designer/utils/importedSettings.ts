@@ -125,12 +125,6 @@ function importedCutout(raw: unknown): unknown {
 const importedCutouts = (raw: unknown): unknown =>
   Array.isArray(raw) ? raw.map(importedCutout) : raw;
 
-/**
- * Drops each `null` and each text that a setting cannot take, so that
- * `migrateParams` reads the setting as absent. For a file only: a newer version
- * of the app can be the writer of a stored design, which must keep its values. A
- * setting that this version does not know stays as it is here too.
- */
 export function withImportedTypes(params: object): object {
   let next = dropUnless(isGrid, withoutWrongTypes(params, DEFAULTS, SAMPLES), 'cellMask');
   next = change(next, 'slotConfig', (slots) => dropUnless(isGrid, slots, 'customGrid'));
