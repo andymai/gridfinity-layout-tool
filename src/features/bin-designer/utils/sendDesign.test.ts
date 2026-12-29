@@ -6,7 +6,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams } from '@/features/bin-designer/types';
 import { sendDesign } from '@/features/bin-designer/utils/sendDesign';
 import { trackEvent } from '@/shared/analytics/posthog';
-import { DESIGN_HASH_PREFIX, decodeDesignLink, designLinkFrom } from '@/shared/plan/designLink';
+import { DESIGN_HASH_PREFIX, decodeDesignLink } from '@/shared/plan/designLink';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/shared/analytics/posthog', { spy: true });
@@ -42,10 +42,9 @@ describe('sendDesign', () => {
     await sending;
     const { title, url = '' } = share.mock.calls[0][0];
     expect(title).toBe('Screw tray');
-    const link = new URL(url);
-    expect(link.pathname).toBe('/designer');
-    expect(designLinkFrom(link.search)).toBe('phone');
-    const file = expectOk(await decodeDesignLink(link.hash.slice(DESIGN_HASH_PREFIX.length)));
+    const [page, value] = url.split(DESIGN_HASH_PREFIX);
+    expect(page).toBe(`${window.location.origin}/designer?from=phone`);
+    const file = expectOk(await decodeDesignLink(value));
     expect(JSON.parse(file)).toMatchObject({ name: 'Screw tray', params: { width: 3 } });
     expect(toasts()).toEqual([]);
     expect(vi.mocked(trackEvent).mock.calls).toEqual([['design_sent', { outcome: 'shared' }]]);
@@ -72,10 +71,9 @@ describe('sendDesign', () => {
   const sizeMm = { x: 30, y: 30, z: 10 };
   const model = { name: 'Tool', hash: 'abc', triangleCount: 12, sizeMm, bytes: 684 };
   const compartmentTexts = Array.from({ length: 4000 }, (_, i) => String(Math.sin(i)));
-  const { compartments } = DEFAULT_BIN_PARAMS;
   it.each<[string, Partial<BinParams>]>([
     ['imported_model', { meshAssets: { tool: model } }],
-    ['too_large', { compartments: { ...compartments, compartmentTexts } }],
+    ['too_large', { compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts } }],
   ])('opens no share menu for %s', async (outcome, params) => {
     show(params);
     await sendDesign(t);

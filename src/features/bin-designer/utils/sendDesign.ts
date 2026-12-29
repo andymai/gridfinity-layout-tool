@@ -24,6 +24,7 @@ async function send(): Promise<SendOutcome> {
       return 'shared';
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
+      // The copy below takes over from a share menu that failed.
     }
   }
   return (await copyToClipboard(link.value)) ? 'copied' : 'failed';

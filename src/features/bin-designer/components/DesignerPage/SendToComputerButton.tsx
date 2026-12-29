@@ -4,6 +4,7 @@ import { Button } from '@/design-system';
 import { useDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
 import { useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
+import { isChunkLoadError, recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 
 const loadSender = () => import('@/features/bin-designer/utils/sendDesign');
 
@@ -13,7 +14,7 @@ export function SendToComputerButton() {
   const sending = useRef(false);
 
   useEffect(() => {
-    loadSender().catch(() => undefined);
+    loadSender().catch(() => undefined); // The tap loads the code again and reports the error.
   }, []);
 
   const handleClick = (): void => {
@@ -21,9 +22,10 @@ export function SendToComputerButton() {
     sending.current = true;
     void loadSender()
       .then(({ sendDesign }) => sendDesign(t))
-      .catch(() => {
+      .catch((error: unknown) => {
         trackEvent('design_sent', { outcome: 'failed' });
-        useToastStore.getState().addToast(t('community.detail.shareFailed'), 'error');
+        useToastStore.getState().addToast(t('community.publish.error.generic'), 'error');
+        if (isChunkLoadError(error)) void recoverStaleBundle('send_design_chunk_load');
       })
       .finally(() => {
         sending.current = false;

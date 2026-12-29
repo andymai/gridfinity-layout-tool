@@ -195,10 +195,10 @@ The same drop zone takes an STL file and imports it as a bin. See [Special bins]
 Did you design a bin on your phone, and your printer software is on your computer? Send the design to yourself as a link. You don't need an account.
 
 1. On your phone, open the bin in the bin designer and tap <Ui k="binDesigner.sendToComputer.action" /> at the top of the screen.
-2. In the share menu of your phone, pick a way to send the link, such as email. If your browser has no share menu, the Layout Tool copies the link, and you paste it into a message to yourself.
+2. In the share menu of your phone, pick a way to send the link, such as email. If the share menu doesn't open, the Layout Tool copies the link, and you paste it into a message to yourself.
 3. Open the link on your computer. The bin designer opens the bin as a new saved design.
 
-The link holds the whole design after the `#`, a part that the browser never sends to a server. The computer gets its own copy, so a later change on one device doesn't show on the other. To keep the same designs on both, [sign in](../sharing/accounts-and-sync).
+The link holds the design after the `#`, a part that the browser never sends to a server. The grid size, the height unit, the magnet position and the low-profile base come from the layout that is open on the computer, so set the same values there. The computer gets its own copy, so a later change on one device doesn't show on the other. To keep the same designs on both, [sign in](../sharing/accounts-and-sync).
 
 A design with an imported model, or with very many cutouts, doesn't fit in a link. A message tells you so. Use a [design file](#download-and-import-a-design-file) instead.
 

@@ -4,7 +4,11 @@ import { useTranslation } from '@/i18n';
 import { KOFI_URL, GITHUB_REPO_URL } from '@/shared/constants/links';
 import { GITHUB_ICON_PATH, ICON_PATHS } from '@/shared/constants/iconPaths';
 
-export function MobileTitleBar({ isMobile = false }: { readonly isMobile?: boolean }) {
+interface MobileTitleBarProps {
+  readonly isMobile?: boolean;
+}
+
+export function MobileTitleBar({ isMobile = false }: MobileTitleBarProps) {
   const t = useTranslation();
   const isBin = useDesignerStore((s) => s.itemKind === 'bin');
   return (

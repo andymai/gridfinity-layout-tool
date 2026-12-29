@@ -46,16 +46,11 @@ describe('design link', () => {
   });
 
   it('says in the query that a phone sent it', () => {
-    const sent = new URL(
-      expectOk(designLinkUrl('https://example.test', design, undefined, 'phone'))
-    );
-    expect(sent.search).toBe('?from=phone');
-    expect(designLinkFrom(sent.search)).toBe('phone');
+    const link = expectOk(designLinkUrl('https://example.test', design, 'stl', 'phone'));
+    expect(link).toContain('/designer?export=stl&from=phone#design=');
+    expect(designLinkFrom(new URL(link).search)).toBe('phone');
     expect(designLinkFrom('')).toBe('other');
     expect(designLinkFrom('?from=your-2026')).toBe('other');
-    const both = new URL(expectOk(designLinkUrl('https://example.test', design, 'stl', 'phone')));
-    expect(designExportFormat(both.search)).toBe('stl');
-    expect(designLinkFrom(both.search)).toBe('phone');
   });
 
   it('opens the bin designer', () => {

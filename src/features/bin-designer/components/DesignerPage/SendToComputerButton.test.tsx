@@ -4,8 +4,10 @@ import { useToastStore } from '@/core/store/toast';
 import { SendToComputerButton } from '@/features/bin-designer/components/DesignerPage/SendToComputerButton';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import type { DesignPreviewSession } from '@/features/bin-designer/store/designPreview';
+import { recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 import { resetAllStores } from '@/test/testUtils';
 
+vi.mock('@/shared/pwa/staleRecovery', { spy: true });
 const { loaded, sendDesign } = vi.hoisted(() => ({ loaded: vi.fn(), sendDesign: vi.fn() }));
 vi.mock('@/features/bin-designer/utils/sendDesign', () => {
   loaded();
@@ -45,12 +47,14 @@ describe('SendToComputerButton', () => {
     await vi.waitFor(() => expect(sendDesign).toHaveBeenCalledTimes(2));
   });
 
-  it('says so when the design could not be sent', async () => {
-    sendDesign.mockRejectedValue(new Error('no chunk'));
+  it('says so and gets the new release when the code does not load', async () => {
+    vi.mocked(recoverStaleBundle).mockResolvedValue(true);
+    sendDesign.mockRejectedValue(new TypeError('Failed to fetch dynamically imported module'));
     render(<SendToComputerButton />);
     fireEvent.click(button());
-    await vi.waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
-    expect(useToastStore.getState().toasts[0].message).toBe("Couldn't copy the link.");
+    await vi.waitFor(() => expect(recoverStaleBundle).toHaveBeenCalledTimes(1));
+    const { toasts } = useToastStore.getState();
+    expect(toasts.map(({ message }) => message)).toEqual(['Something went wrong. Try again.']);
   });
 
   it('waits while a proposed design covers the open one', () => {

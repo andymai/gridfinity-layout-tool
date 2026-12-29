@@ -75,12 +75,11 @@ export function designLinkUrl(
 ): Result<string, DesignTooLarge> {
   const encoded = encodeDesignLink(design);
   if (!isOk(encoded)) return encoded;
-  const query = new URLSearchParams();
-  if (exportFormat !== undefined) query.set(DESIGN_EXPORT_PARAM, exportFormat);
-  if (from !== undefined) query.set(DESIGN_FROM_PARAM, from);
-  const search = query.toString();
-  const page = search === '' ? '/designer' : `/designer?${search}`;
-  return ok(`${origin}${page}${DESIGN_HASH_PREFIX}${encoded.value}`);
+  const url = new URL('/designer', origin);
+  if (exportFormat !== undefined) url.searchParams.set(DESIGN_EXPORT_PARAM, exportFormat);
+  if (from !== undefined) url.searchParams.set(DESIGN_FROM_PARAM, from);
+  url.hash = `${DESIGN_HASH_PREFIX}${encoded.value}`;
+  return ok(url.href);
 }
 
 export function designLinkFrom(search: string): DesignLinkFrom {
