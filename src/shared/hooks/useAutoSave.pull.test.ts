@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createDefaultLayout } from '@/core/constants';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { createLayoutEntry, loadLayoutAsync, loadSnapshots, restoreSnapshot } from '@/core/storage';
 import * as indexedDb from '@/core/storage/backends/indexedDB';
 import { useLayoutStore, useLibraryStore, useSnapshotStore, useToastStore } from '@/core/store';
@@ -123,5 +124,58 @@ describe('a pull of the open layout', () => {
     await pull(open, useLayoutStore.getState().layout);
 
     expect(await snapshotNames(open)).toEqual([]);
+  });
+
+  it('keeps the copy of another device when a person undoes after a pull', async () => {
+    act(() => layoutCommands.setName('Edited here'));
+    await act(async () => {
+      await saveEdits();
+    });
+    await pull(open, named('Other device'));
+
+    act(() => useHistoryStore.getState().undo());
+    await act(async () => {
+      await saveEdits();
+    });
+
+    expect(useLayoutStore.getState().layout.name).toBe('Other device');
+    expect((await loadLayoutAsync(open))?.name).toBe('Other device');
+  });
+
+  it('drops the steps to redo with a pull', async () => {
+    act(() => layoutCommands.setName('Edited here'));
+    act(() => useHistoryStore.getState().undo());
+    await act(async () => {
+      await saveEdits();
+    });
+    await pull(open, named('Other device'));
+
+    act(() => useHistoryStore.getState().redo());
+
+    expect(useLayoutStore.getState().layout.name).toBe('Other device');
+  });
+
+  it('keeps the undo steps when the pulled copy is the same as the open layout', async () => {
+    act(() => layoutCommands.setName('Edited here'));
+    await act(async () => {
+      await saveEdits();
+    });
+    await pull(open, structuredClone(useLayoutStore.getState().layout));
+
+    act(() => useHistoryStore.getState().undo());
+
+    expect(useLayoutStore.getState().layout.name).toBe('Drawer');
+  });
+
+  it('keeps the undo steps of the open layout when another layout gets a pull', async () => {
+    act(() => layoutCommands.setName('Edited here'));
+    await act(async () => {
+      await saveEdits();
+    });
+    await pull(toLayoutId('another-layout'), named('Other device'));
+
+    act(() => useHistoryStore.getState().undo());
+
+    expect(useLayoutStore.getState().layout.name).toBe('Drawer');
   });
 });

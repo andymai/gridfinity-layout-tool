@@ -58,7 +58,7 @@ function entryOf(library: LayoutLibrary, id: string): LayoutEntry | undefined {
 
 // Copies compare as the store holds them, so a tab that opens a layout and
 // saves it again without an edit counts as no change.
-function sameLayout(a: Layout, b: Layout): boolean {
+export function sameLayout(a: Layout, b: Layout): boolean {
   const left = asImported(a);
   const right = asImported(b);
   return left.name === right.name && layoutRevision(left) === layoutRevision(right);
