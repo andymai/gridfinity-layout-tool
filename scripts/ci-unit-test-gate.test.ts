@@ -83,6 +83,19 @@ describe('the concurrency of ci.yml', () => {
   });
 });
 
+describe('a checkout with a very slow or silent download', () => {
+  it.each(['ci.yml', 'codeql.yml', 'projections.yml', 'user-docs.yml'])(
+    'gets stopped by git in %s, so that the action tries again',
+    (file) => {
+      const { env } = load(readFileSync(join(WORKFLOWS, file), 'utf8')) as { env?: unknown };
+      expect(env).toMatchObject({
+        GIT_HTTP_LOW_SPEED_LIMIT: 1_000_000,
+        GIT_HTTP_LOW_SPEED_TIME: 30,
+      });
+    }
+  );
+});
+
 describe('Unit Tests Complete gate', () => {
   const script = job('test-gate').steps?.[0]?.run ?? '';
 

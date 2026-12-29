@@ -17,6 +17,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Makes a very slow or silent checkout fail and retry: see ci.yml.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000000
+  GIT_HTTP_LOW_SPEED_TIME: 30
+
 jobs:
   feature-docs:
     name: Feature Docs

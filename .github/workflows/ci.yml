@@ -34,6 +34,10 @@ concurrency:
 
 env:
   NODE_VERSION: 26
+  # A very slow or silent download gives no error, so actions/checkout does not
+  # try again. These make git fail after 30 s below 1 MB/s, and the action retries.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000000
+  GIT_HTTP_LOW_SPEED_TIME: 30
 
 jobs:
   # PRs + main: Build and bundle size check
