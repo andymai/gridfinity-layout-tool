@@ -32,7 +32,7 @@ At the bottom of the side panel, the account button reads <Ui k="dock.workingLoc
 
 The same buttons are also in Settings, on the <Ui k="settings.tabs.account" /> tab.
 
-Your first sign-in on a device keeps the work that is already there. The Layout Tool merges the local layouts and designs with the copies in your account. If the data on the device belongs to a different account, the <Ui k="syncDialog.accountMismatch.title" /> dialog asks what to do. Add the data to the account that you use now, or click <Ui k="syncDialog.accountMismatch.discard" /> to remove it from the device. The Layout Tool then starts again and gets the layouts and designs of your account.
+Your first sign-in on a device keeps the work that is already there. The Layout Tool merges the local layouts and designs with the copies in your account. When a share link put a design on the device and you didn't change it there, the copy in your account stays. If the data on the device belongs to a different account, the <Ui k="syncDialog.accountMismatch.title" /> dialog asks what to do. Add the data to the account that you use now, or click <Ui k="syncDialog.accountMismatch.discard" /> to remove it from the device. The Layout Tool then starts again and gets the layouts and designs of your account.
 
 A sign-in lasts 30 days. After that, the Layout Tool signs you out and keeps your local copies. Sign in again to start the sync again.
 

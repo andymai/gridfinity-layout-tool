@@ -28,6 +28,7 @@ import { ClearRefusedError } from '@/core/storage/dataCleared';
 import { persistLastSignedInUserId, readLastSignedInUserId } from './lastSignedInUser';
 import { settleProvisionalDeletes } from '@/core/sync/provisionalDeletes';
 import { runWipe } from './wipeLocal';
+import { yieldsToAccount } from './yieldsToAccount';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
 
 export { __resetForTests, cancelClaims } from './claimRuns';
@@ -461,9 +462,13 @@ async function mergeKind(
       continue;
     }
 
-    if (!localItem || localItem.modifiedAt < entry.modifiedAt) {
+    const isYielding = yieldsToAccount(adapter, localItem, entry);
+    if (!localItem || localItem.modifiedAt < entry.modifiedAt || isYielding) {
       // The local list can be older than a delete from another tab.
-      if (!deleting.has(id)) await pull(id, () => download(id, entry.modifiedAt));
+      if (deleting.has(id)) continue;
+      const pulledBefore = pulled;
+      await pull(id, () => download(id, entry.modifiedAt));
+      if (isYielding && pulled === pulledBefore) pullState.unqueued.add(kind);
       continue;
     }
 

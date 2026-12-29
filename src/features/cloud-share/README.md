@@ -62,6 +62,7 @@ Delete token: random secret, hashed server-side, required for mutations.
    id) so re-opening a link updates those records. A design that the person changed since
    (`src/core/storage/restoredDesigns.ts` keeps the `updatedAt` of each restore) stays, and the
    link's design goes to the id with `_sent` after it, or `_sent2` when that copy changed too.
+   At sign-in, the account's copy replaces an unchanged one (`src/core/sync/yieldsToAccount.ts`).
 7. **A failed auto-sync upload retries** - `utils/shareUploads.ts` sends it again after
    `UPLOAD_RETRY_DELAYS_MS` when `isRetryable` allows the error. A newer upload or
    `keepShareLayout` cancels the retry, and it sends only while the upload's `current()`
