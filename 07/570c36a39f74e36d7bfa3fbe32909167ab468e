@@ -29,6 +29,14 @@ scripts/doc-budget.json
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
     },
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
     "s_bcf8548eff3923": {
       "agent_id": {
         "tool": "claude",
