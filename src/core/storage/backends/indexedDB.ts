@@ -23,10 +23,13 @@ import {
   LIBRARY_INDEX_KEY,
   LIBRARY_STORE,
   REMOVED_LAYOUTS_KEY,
-} from '../storageKeys';
+} from '@/core/storage/storageKeys';
 import { isAppDataCleared } from '../dataCleared';
-import { isUsableIndex } from '../libraryUtils';
-import { getAllKeysWithPrefix, loadLayout as loadLocalLayout } from './localStorage';
+import { isUsableIndex } from '@/core/storage/libraryUtils';
+import {
+  getAllKeysWithPrefix,
+  loadLayout as loadLocalLayout,
+} from '@/core/storage/backends/localStorage';
 import { createDbAccessor } from './openSingleton';
 
 const DB_NAME = LAYOUT_DB_NAME;

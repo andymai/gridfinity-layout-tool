@@ -2,7 +2,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useAutoSave } from './useAutoSave';
 import { useCrossTabSync } from './useCrossTabSync';
-import { catchUpOpenLayout, queueCatchUp, resolveLayoutConflict } from './openLayoutCatchUp';
+import {
+  catchUpOpenLayout,
+  queueCatchUp,
+  resolveLayoutConflict,
+} from '@/shared/hooks/openLayoutCatchUp';
 import {
   noteStoredCopy,
   queueLibraryWrite,
