@@ -31,6 +31,7 @@ import { manifestScreenshotEntries } from './scripts/manifestScreenshots';
 import { addLoadedFiles, precacheEntries } from './scripts/vite-precache';
 import { LAZY_FILE_URL, skewProtectionOptions } from './scripts/skew-protection';
 import { oldCopyFile } from './scripts/sw-old-copy';
+import { fileOfOldRelease } from './scripts/sw-old-release';
 
 // The prerendered content pages, mirroring the rewrites in vercel.json. They are
 // standalone static HTML, reachable from search rather than from inside the app,
@@ -60,7 +61,12 @@ const PAGES_OUTSIDE_THE_APP = [
   /^\/storage-bridge\.html$/,
 ];
 
-const OLD_COPY = oldCopyFile({ buildTime: Date.now(), denylist: PAGES_OUTSIDE_THE_APP });
+const LAZY_FILE_SKEW = skewProtectionOptions(process.env);
+const OLD_COPY = oldCopyFile({
+  buildTime: Date.now(),
+  denylist: PAGES_OUTSIDE_THE_APP,
+  deploymentId: LAZY_FILE_SKEW.fetchOptions?.headers[0][1],
+});
 
 // Chunks reachable from the entry by static import, i.e. the ones the app needs
 // to boot, plus the PRECACHED_LAZY_MODULES chunks, and the CSS, images and fonts
@@ -429,7 +435,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'lazy-chunks',
-              ...skewProtectionOptions(process.env),
+              fetchOptions: LAZY_FILE_SKEW.fetchOptions,
               expiration: {
                 maxEntries: 120,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
@@ -437,6 +443,7 @@ export default defineConfig({
               cacheableResponse: {
                 statuses: [200],
               },
+              plugins: [...(LAZY_FILE_SKEW.plugins ?? []), fileOfOldRelease],
             },
           },
           {

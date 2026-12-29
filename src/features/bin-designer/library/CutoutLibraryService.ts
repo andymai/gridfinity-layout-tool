@@ -18,7 +18,7 @@ import {
 } from '@/core/result';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { generateUUID } from '@/shared/utils/uuid';
-import { isoStampAfter } from '@/shared/utils/editStamp';
+import { isoStampAfter, stampAfter } from '@/shared/utils/editStamp';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
 import {
   FOLDERS_STORE,
@@ -47,6 +47,9 @@ export function cleanLibraryName(name: string, fallback: string): string {
 
 const byName = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true });
+
+const deleteStamp = (deleted: { readonly updatedAt: string } | null): number =>
+  stampAfter(deleted ? Date.parse(deleted.updatedAt) : undefined);
 
 function unavailable(cause?: unknown) {
   return err(storageUnavailable('indexedDB', cause));
@@ -164,13 +167,15 @@ export async function updateItem(
 export async function deleteItem(id: string): Promise<Result<void, StorageError>> {
   const db = await getLibraryDb();
   if (!db) return unavailable();
+  let deletedAt: number;
   try {
+    deletedAt = deleteStamp(await getItem(id));
     await db.delete(ITEMS_STORE, id);
     await db.delete(THUMBNAILS_STORE, id);
   } catch (error) {
     return unavailable(error);
   }
-  announce({ kind: 'item', type: 'delete', id, deletedAt: Date.now() });
+  announce({ kind: 'item', type: 'delete', id, deletedAt });
   return ok(undefined);
 }
 
@@ -314,10 +319,12 @@ export async function updateFolder(
 export async function deleteFolder(id: string): Promise<Result<void, StorageError>> {
   const db = await getLibraryDb();
   if (!db) return unavailable();
+  let deletedAt: number;
   try {
     const folders = await folderMap();
     const folder = folders.get(id);
     if (!folder) return ok(undefined);
+    deletedAt = deleteStamp(folder);
     for (const item of await listItems()) {
       if (item.folderId !== id) continue;
       const moved = await updateItem(item.id, { folderId: folder.parentId });
@@ -332,7 +339,7 @@ export async function deleteFolder(id: string): Promise<Result<void, StorageErro
   } catch (error) {
     return unavailable(error);
   }
-  announce({ kind: 'folder', type: 'delete', id, deletedAt: Date.now() });
+  announce({ kind: 'folder', type: 'delete', id, deletedAt });
   return ok(undefined);
 }
 

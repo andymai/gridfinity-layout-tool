@@ -83,6 +83,8 @@ Edit a layout on one device at a time. To edit one layout with other people at t
 
 A deletion syncs too. Delete an item on one device, and your other devices remove it as well. If a device has that layout open, the device opens another of your layouts, and a message tells you which one. A device with an older edit of that item shows this message: <Ui k="sync.deletedElsewhere" /> Edit the item again on that device to bring it back.
 
+If you delete an item on a device without a connection, and then edit it on another device, the edit wins. The item stays in your account, and it comes back on the first device. A design comes back without its saved versions, and a folder comes back empty. The items that the folder held stay in your library.
+
 ## Sign out
 
 1. Click your name at the bottom of the side panel.

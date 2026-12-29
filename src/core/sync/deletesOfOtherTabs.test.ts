@@ -687,4 +687,47 @@ describe('an undo of a delete that a person made in a tab', () => {
     expect(await queued(b)).toContain(`put layouts/${desk}`);
     expect(await deletesIn(b)).toEqual([]);
   });
+
+  it('stays in the account when the delete of the other tab arrives last', async () => {
+    const a = await openTab({ listens: false });
+    const b = await openTab({ listens: true });
+    const { copy } = expectOk(
+      await a.store.writeLibrary(async (library) =>
+        map(await a.storage.deleteLayoutToRestore(desk, library, () => true), (gone) => {
+          if (!gone) throw new Error('the layout is not stored');
+          return gone;
+        })
+      )
+    );
+    await readList(b);
+    expectOk(
+      await a.store.writeLibrary(async (library) =>
+        map(await a.storage.restoreLayout(copy, library), (back) => ({ library: back }))
+      )
+    );
+    await readList(b);
+    const entryIn = (tab: Tab) =>
+      tab.store.useLibraryStore.getState().library.entries.find(({ id }) => id === desk);
+    const restoredAt = entryIn(a)?.modifiedAt ?? 0;
+    expect(await b.outbox.getAll()).toMatchObject([
+      { op: 'delete', id: desk, modifiedAt: copy.entry.modifiedAt + 1 },
+    ]);
+
+    const account = new Map([[desk, { layout: named('Desk'), modifiedAt: restoredAt }]]);
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const id = url.split('/').pop() ?? '';
+      if (init?.method !== 'DELETE') return Response.json({});
+      const deletedAt = Number(new Headers(init.headers).get('X-Sync-Deleted-At') ?? Infinity);
+      const stored = account.get(id);
+      if (stored && stored.modifiedAt > deletedAt)
+        return Response.json({ stored }, { status: 409 });
+      account.delete(id);
+      return new Response(null, { status: 204 });
+    });
+    b.engine.start(b.adapters);
+
+    await vi.waitFor(async () => expect(await b.outbox.getAll()).toEqual([]));
+    expect([...account.keys()]).toEqual([desk]);
+    expect(entryIn(b)?.modifiedAt).toBe(restoredAt);
+  });
 });
