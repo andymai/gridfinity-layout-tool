@@ -660,6 +660,129 @@ describe('a delete that a person makes while a note of the item stands', () => {
   });
 });
 
+async function takeDesk(tab: Tab): Promise<Storage.LayoutCopy> {
+  const { copy } = expectOk(
+    await tab.store.writeLibrary(async (library) =>
+      map(await tab.storage.deleteLayoutToRestore(desk, library, () => true), (gone) => {
+        if (!gone) throw new Error('the layout is not stored');
+        return gone;
+      })
+    )
+  );
+  return copy;
+}
+
+async function putDeskBack(tab: Tab, copy: Storage.LayoutCopy): Promise<void> {
+  expectOk(
+    await tab.store.writeLibrary(async (library) =>
+      map(await tab.storage.restoreLayout(copy, library), (back) => ({ library: back }))
+    )
+  );
+}
+
+describe('a delete or an undo in a tab that did not read the folders of another tab', () => {
+  const changes: ReadonlyArray<
+    [string, (tab: Tab, library: LayoutLibrary) => LayoutLibrary, string[], string[]]
+  > = [
+    [
+      'made',
+      (tab, library) =>
+        expectOk(tab.storage.createFolder(library, ATTIC.name, null, 1, ATTIC.id)).library,
+      ['Garage', 'Attic'],
+      [],
+    ],
+    [
+      'renamed',
+      (tab, library) => expectOk(tab.storage.renameFolder(library, FOLDER.id, 'Shed')),
+      ['Shed'],
+      [],
+    ],
+    [
+      'deleted',
+      (tab, library) => expectOk(tab.storage.deleteFolder(library, FOLDER.id)).library,
+      [],
+      [`delete folders/${FOLDER.id}`],
+    ],
+  ];
+
+  async function expectFolders(readers: Tab[], names: string[]): Promise<void> {
+    const stored = await readers[0].storage.loadLibraryAsync();
+    expect(stored?.folders?.map(({ name }) => name)).toEqual(names);
+    for (const tab of readers) {
+      await readList(tab);
+      const { library } = tab.store.useLibraryStore.getState();
+      expect(library.folders?.map(({ name }) => name)).toEqual(names);
+    }
+  }
+
+  async function changeFolders(
+    tab: Tab,
+    change: (tab: Tab, library: LayoutLibrary) => LayoutLibrary
+  ): Promise<void> {
+    expectOk(
+      await tab.store.writeLibrary(async (library) =>
+        map(
+          await tab.storage.saveLibraryOverStored(library, (current) => change(tab, current)),
+          (saved) => ({ library: saved })
+        )
+      )
+    );
+  }
+
+  it.each(changes)(
+    'keeps a folder as the other tab %s it, after a delete',
+    async (_name, change, names, deletes) => {
+      const a = await openTab({ listens: true });
+      const b = await openTab({ listens: true });
+      await changeFolders(a, change);
+
+      await takeDesk(b);
+
+      await expectFolders([a, b], names);
+      expect(await deletesIn(b)).toEqual([...deletes, `delete layouts/${desk}`]);
+    }
+  );
+
+  it.each(changes)(
+    'keeps a folder as the other tab %s it, after an undo',
+    async (_name, change, names, deletes) => {
+      const a = await openTab({ listens: true });
+      const b = await openTab({ listens: true });
+      const copy = await takeDesk(b);
+      await changeFolders(a, change);
+
+      await putDeskBack(b, copy);
+
+      await expectFolders([a, b], names);
+      expect(await deletesIn(b)).toEqual(deletes);
+    }
+  );
+
+  it.each(['a delete', 'an undo'])(
+    'keeps the folders of both lists, after the browser lost the list and %s',
+    async (write) => {
+      const b = await openTab({ listens: true });
+      const copy = write === 'an undo' ? await takeDesk(b) : null;
+      await (await b.indexedDb.openLayoutDatabase()).delete('library', 'index');
+      const a = await openTabAfterLoss();
+      await a.adapters.folders.applyRemote({
+        id: ATTIC.id,
+        payload: { name: ATTIC.name, parentId: null, createdAt: ATTIC.createdAt },
+        modifiedAt: ATTIC.modifiedAt,
+        schemaVersion: FOLDER_SCHEMA_VERSION,
+      });
+      const { listId } = a.store.useLibraryStore.getState().library;
+
+      if (copy) await putDeskBack(b, copy);
+      else await takeDesk(b);
+
+      expect((await b.storage.loadLibraryAsync())?.listId).toBe(listId);
+      await expectFolders([a, b], ['Attic', 'Garage']);
+      expect(await deletesIn(b)).toEqual(copy ? [] : [`delete layouts/${desk}`]);
+    }
+  );
+});
+
 describe('an undo of a delete that a person made in a tab', () => {
   it('stays in the account when the other tab heard the delete', async () => {
     const a = await openTab({ listens: true });

@@ -158,7 +158,7 @@ function withOwnFolders(
  * store goes to another list, and this write can hold a delete by a person. The
  * catch-up that the write starts brings the stored list.
  */
-function inListOf(library: LayoutLibrary, written: LayoutLibrary): LayoutLibrary {
+export function inListOf(library: LayoutLibrary, written: LayoutLibrary): LayoutLibrary {
   return { ...written, listId: library.listId };
 }
 
@@ -210,14 +210,22 @@ function withStoredEntries(
   });
   const known = new Set(library.entries.map((entry) => entry.id));
   const onlyStored = stored.entries.filter((entry) => !known.has(entry.id));
+  return { ...withStoredFolders(library, stored), entries: [...entries, ...onlyStored] };
+}
+
+export function withStoredFolders(
+  library: LayoutLibrary,
+  stored: LayoutLibrary | null
+): LayoutLibrary {
+  if (!stored) return library;
   const { folders: ownFolders, ...rest } = library;
+  const isSameList = stored.listId === library.listId;
   const folders = isSameList ? stored.folders : withOwnFolders(stored.folders, ownFolders);
   return {
     ...rest,
     // A third tab that still holds the list of `library` would take each item
     // that `library` lacks for a deleted one.
     listId: stored.listId ?? library.listId,
-    entries: [...entries, ...onlyStored],
     ...(folders ? { folders } : {}),
   };
 }
