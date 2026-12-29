@@ -22,6 +22,7 @@ export async function planMeshPush<T>(
 ): Promise<PushPlan<T>> {
   const upload = await uploadMeshFiles(holderMeshHashes(holder), session);
   if (upload.status === 'held') return { status: 'send', item };
+  if (upload.status === 'other-account') return upload;
   if (upload.status === 'failed') return { status: 'defer', reason: upload.reason };
   if (upload.status === 'throttled') {
     return { status: 'throttle', retryAfterMs: upload.retryAfterMs };

@@ -122,7 +122,7 @@ Every write supplies a `modifiedAt` (ms epoch) representing the client's view of
 - **Existing tombstone, `deletedAt` ≥ request `modifiedAt`** — `410 Gone`. The local edit predates the deletion; client must re-edit (bumping `modifiedAt`) to resurrect.
 - **No existing OR tombstone with `deletedAt` < request `modifiedAt`** — write succeeds (resurrection clears the tombstone).
 - **Mesh refs** — a design or version may name a mesh file by hash (see `/api/meshes/[hash]`) instead of carrying it inline. After the LWW gates, a ref the account does not hold, or any ref while `MESH_STORE_ENABLED` is off, gets `424` with code `MESH_MISSING` and the hashes in `missing`. The client uploads them and retries, so this is not a `409`.
-- **Account** — a PUT or DELETE whose `X-Sync-Account` is not the cookie's account gets `409` `ACCOUNT_MISMATCH` and changes nothing.
+- **Account** — a PUT or DELETE whose `X-Sync-Account` is not the cookie's account gets `409` `ACCOUNT_MISMATCH` and changes nothing. `/api/meshes/[hash]` does the same for a PUT or HEAD.
 - **Quota check** — happens after the LWW gate; PUT only consumes a slot when it's actually accepted.
 
 ## Quotas

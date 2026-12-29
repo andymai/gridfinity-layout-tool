@@ -4,6 +4,8 @@
  */
 
 import { apiFetch } from '@/core/sync/apiFetch';
+import { accountOfPage } from '@/core/sync/lastSignedInUser';
+import { SYNC_ACCOUNT_HEADER } from '@/core/sync/payloadKey';
 import { parseRetryAfter } from '@/core/sync/retryAfter';
 import { hasMeshFile, putMeshFile, readMeshFile } from './meshStore';
 import { sha256Hex } from './sha256';
@@ -29,6 +31,7 @@ let sessionOpen = true;
 
 export type MeshUpload =
   | { readonly status: 'held' }
+  | { readonly status: 'other-account' }
   /** The server has no mesh store: send every mesh inline. */
   | { readonly status: 'unavailable' }
   /** The server will not take these files: send them inline, the rest as refs. */
@@ -44,6 +47,8 @@ type FileUpload = Exclude<MeshUpload, { status: 'refused' }> | { readonly status
 const HELD = { status: 'held' } as const;
 const UNAVAILABLE = { status: 'unavailable' } as const;
 const REFUSED = { status: 'refused-file' } as const;
+const OTHER_ACCOUNT = { status: 'other-account' } as const;
+const ACCOUNT_MISMATCH_STATUS = 409;
 
 function isStatus<S extends FileUpload['status']>(status: S) {
   return (r: FileUpload): r is Extract<FileUpload, { status: S }> => r.status === status;
@@ -57,12 +62,16 @@ function isStatus<S extends FileUpload['status']>(status: S) {
  */
 const uploads = new Map<string, Promise<FileUpload>>();
 
-function meshPath(hash: string): string {
-  return `/api/meshes/${hash}`;
+function requestMesh(hash: string, init: RequestInit): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const account = accountOfPage();
+  if (account !== null) headers.set(SYNC_ACCOUNT_HEADER, account);
+  return withTimeout((signal) => apiFetch(`/api/meshes/${hash}`, { ...init, headers, signal }));
 }
 
 function outcome(res: Response, hash: string): FileUpload {
   if (res.ok) return HELD;
+  if (res.status === ACCOUNT_MISMATCH_STATUS) return OTHER_ACCOUNT;
   if (res.status === 503) {
     unavailableUntil = Date.now() + INLINE_RECHECK_MS;
     return UNAVAILABLE;
@@ -129,22 +138,17 @@ async function upload(hash: string, epoch: number): Promise<FileUpload> {
     const now = Date.now();
     if (now < unavailableUntil) return UNAVAILABLE;
     if (now < (refusedUntil.get(hash) ?? 0)) return REFUSED;
-    const head = await withTimeout((signal) =>
-      apiFetch(meshPath(hash), { method: 'HEAD', signal })
-    );
+    const head = await requestMesh(hash, { method: 'HEAD' });
     current();
     if (head.status !== 404) return outcome(head, hash);
     const bytes = await readMeshFile(hash);
     current();
     if (!bytes) return { status: 'missing', hash };
-    const put = await withTimeout((signal) =>
-      apiFetch(meshPath(hash), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/octet-stream' },
-        body: bytes,
-        signal,
-      })
-    );
+    const put = await requestMesh(hash, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: bytes,
+    });
     current();
     return outcome(put, hash);
   } finally {
@@ -181,6 +185,7 @@ export async function uploadMeshFiles(
   if (session !== sessionEpoch || !sessionOpen) throw new Error('mesh upload: session ended');
   const unique = [...new Set(hashes)];
   const results = await Promise.all(unique.map(uploadOnce));
+  if (results.some((r) => r.status === 'other-account')) return OTHER_ACCOUNT;
   const missing = results.find(isStatus('missing'));
   if (missing) return missing;
   const waits = results.flatMap((r) => (r.status === 'throttled' ? [r.retryAfterMs] : []));
@@ -279,9 +284,7 @@ async function download(hash: string, epoch: number): Promise<Download> {
     if (ended()) return 'ended';
     let url = sharedUrls.get(hash) ?? null;
     if (url === null) {
-      const head = await withTimeout((signal) =>
-        apiFetch(meshPath(hash), { method: 'HEAD', signal })
-      );
+      const head = await requestMesh(hash, { method: 'HEAD' });
       if (ended()) return 'ended';
       if (head.status === 429) {
         return { retryAfterMs: parseRetryAfter(head.headers.get('Retry-After')) ?? RETRY_FIRST_MS };

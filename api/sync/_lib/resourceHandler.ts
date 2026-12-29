@@ -23,7 +23,6 @@ import {
   sendJson,
   ErrorCode,
   MESH_MISSING_STATUS,
-  SYNC_ACCOUNT_HEADER,
 } from '../../_lib/shared.js';
 import { logger } from '../../_lib/logger.js';
 import { checkRateLimit, getRedis } from '../../_lib/rateLimit.js';
@@ -36,6 +35,7 @@ import { checkQuota } from '../../_lib/quota.js';
 import { compareForTiebreaker } from '../../_lib/lwwTiebreaker.js';
 import { unheldMeshes } from '../../_lib/meshIndex.js';
 import { recordSyncCommit, withRequestMetrics } from '../../_lib/serverEvents.js';
+import { refuseOtherAccount } from './refuseOtherAccount.js';
 
 type RedisClient = NonNullable<ReturnType<typeof getRedis>>;
 
@@ -67,12 +67,6 @@ function rejectedField(error: string): string {
 }
 
 export { MESH_MISSING_STATUS };
-
-function namesOtherAccount(req: VercelRequest, userId: string): boolean {
-  const named = req.headers[SYNC_ACCOUNT_HEADER.toLowerCase()];
-  if (named === undefined) return false;
-  return (Array.isArray(named) ? named : [named]).some((account) => account !== userId);
-}
 
 export interface SyncEnvelope {
   modifiedAt: number;
@@ -392,10 +386,7 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
 
     const session = await requireSession(req, res);
     if (!session) return;
-    if (namesOtherAccount(req, session.userId)) {
-      sendError(res, 409, ErrorCode.ACCOUNT_MISMATCH, 'Another account is signed in now.');
-      return;
-    }
+    if (refuseOtherAccount(req, res, session.userId)) return;
 
     const id = singleParam(req.query.id);
     if (!id || !config.isValidId(id)) {

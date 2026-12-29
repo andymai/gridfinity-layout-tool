@@ -396,6 +396,10 @@ async function sendOne(
     await outboxMarkSuccess(entry, entry.modifiedAt);
     return;
   }
+  if (plan.status === 'other-account') {
+    await waitForAccount(entry, s);
+    return;
+  }
   if (plan.status === 'defer') {
     await backOff(kind, entry, s, plan.reason);
     return;
