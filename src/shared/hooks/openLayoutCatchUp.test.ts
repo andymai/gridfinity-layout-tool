@@ -350,6 +350,117 @@ describe('catching up to another tab that saved the open layout', () => {
       expect((await loadLayoutAsync(tab.id))?.name).toBe('Old');
     });
 
+    async function otherTabSavesAs(tab: OpenTab, name: string): Promise<void> {
+      const library = await loadLibraryAsync();
+      if (!library) throw new Error('no library in storage');
+      await otherTabSaves({ ...tab, other: { ...tab.other, library } }, (l) => ({ ...l, name }));
+    }
+
+    async function expectOldAfterSave(tab: OpenTab): Promise<void> {
+      expect(useLayoutStore.getState().layout.name).toBe('Old');
+      expect(useLayoutConflictStore.getState().layoutId).toBeNull();
+      expectOk(await saveOpenLayout());
+      expect(useLayoutStore.getState().layout.name).toBe('Old');
+      expect((await loadLayoutAsync(tab.id))?.name).toBe('Old');
+      expect((await loadLibraryAsync())?.entries[0].name).toBe('Old');
+    }
+
+    it('keeps the undo of its own rename when the other tab saves the document with that name', async () => {
+      const tab = await openStored((layout) => ({ ...layout, name: 'Old' }));
+      expectOk(await renameLibraryLayout(tab.id, 'Renamed', layoutCommands));
+      useHistoryStore.getState().undo();
+      await otherTabSavesAs(tab, 'Renamed');
+
+      expect(await queueCatchUp()).toBe('adopted');
+
+      await expectOldAfterSave(tab);
+    });
+
+    it('keeps that undo also when the other tab moves the layout before it saves', async () => {
+      const tab = await openStored((layout) => ({ ...layout, name: 'Old' }));
+      expectOk(await renameLibraryLayout(tab.id, 'Renamed', layoutCommands));
+      useHistoryStore.getState().undo();
+      await otherTabMovesEntry();
+      expect(await queueCatchUp()).toBe('adopted');
+      await otherTabSavesAs(tab, 'Renamed');
+
+      expect(await queueCatchUp()).toBe('adopted');
+
+      await expectOldAfterSave(tab);
+    });
+
+    it('puts the old name back in the list when the other tab only moved the layout', async () => {
+      const tab = await openStored((layout) => ({ ...layout, name: 'Old' }));
+      expectOk(await renameLibraryLayout(tab.id, 'Renamed', layoutCommands));
+      useHistoryStore.getState().undo();
+      await otherTabMovesEntry();
+
+      expect(await queueCatchUp()).toBe('adopted');
+
+      await expectOldAfterSave(tab);
+    });
+
+    it.each([
+      ['alone', false],
+      ['and the other tab saves it again', true],
+    ])(
+      'keeps the undo of a rename that a failed save of this tab left in storage, %s',
+      async (_, isSavedAgain) => {
+        const tab = await openStored((layout) => ({ ...layout, name: 'Old' }));
+        layoutCommands.setName('Renamed');
+        const open = readOpenLayout();
+        noteOpenLayoutWrite(open);
+        expectOk(await saveLayoutWithMetadata(tab.id, open.layout, tab.other.library));
+        useHistoryStore.getState().undo();
+        if (isSavedAgain) await otherTabSavesAs(tab, 'Renamed');
+
+        expect(await queueCatchUp()).toBe('adopted');
+
+        await expectOldAfterSave(tab);
+      }
+    );
+
+    it('shows a rename of the other tab that was in the list before this tab opened the layout', async () => {
+      const tab = await openStored((layout) => ({ ...layout, name: 'Old' }));
+      await otherTabRenames(tab, 'Renamed');
+      const library = await loadLibraryAsync();
+      if (!library) throw new Error('no library in storage');
+      useLibraryStore.getState().initLibrary(library);
+      addCategory('Screws');
+      await otherTabSavesAs(tab, 'Renamed');
+
+      expect(await queueCatchUp()).toBe('adopted');
+
+      const { layout } = useLayoutStore.getState();
+      expect(layout.name).toBe('Renamed');
+      expect(categoryNames(layout)).toContain('Screws');
+      expect(useLayoutConflictStore.getState().layoutId).toBeNull();
+    });
+
+    it('shows a name that the other tab gives again after this tab stored its undo', async () => {
+      const tab = await openStored((layout) => ({ ...layout, name: 'Old' }));
+      expectOk(await renameLibraryLayout(tab.id, 'Renamed', layoutCommands));
+      useHistoryStore.getState().undo();
+      expectOk(await saveOpenLayout());
+      await otherTabSavesAs(tab, 'Renamed');
+
+      expect(await queueCatchUp()).toBe('reloaded');
+
+      expect(useLayoutStore.getState().layout.name).toBe('Renamed');
+    });
+
+    it('shows a later rename of the other tab after an undo of its own rename', async () => {
+      const tab = await openStored((layout) => ({ ...layout, name: 'Old' }));
+      expectOk(await renameLibraryLayout(tab.id, 'Renamed', layoutCommands));
+      useHistoryStore.getState().undo();
+      await otherTabSavesAs(tab, 'Theirs');
+
+      expect(await queueCatchUp()).toBe('adopted');
+
+      expect(useLayoutStore.getState().layout.name).toBe('Theirs');
+      expect(useLayoutConflictStore.getState().layoutId).toBeNull();
+    });
+
     it('keeps the new name when the other tab moves the layout before it writes the document', async () => {
       const tab = await openStored();
       await otherTabRenames(tab, 'Renamed');

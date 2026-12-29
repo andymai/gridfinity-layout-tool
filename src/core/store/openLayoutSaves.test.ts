@@ -1,11 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   baseOf,
+  isOwnName,
   isStoredCopy,
   noteEntryTimeKept,
   leaveOpenLayout,
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,
+  noteOwnName,
   notePulledCopy,
   noteStoredCopy,
   readOpenLayout,
@@ -66,6 +68,23 @@ describe('open layout saves', () => {
 
     expect(savedLaterCopy(earlier)).toBe(true);
     expect(savedLaterCopy(later)).toBe(false);
+  });
+
+  it('knows each name that this tab gave a layout until storage settles on a copy', () => {
+    openStored('named');
+    noteOwnName('named', 'First');
+    layoutCommands.setName('Second');
+    noteOpenLayoutWrite(readOpenLayout());
+
+    expect(isOwnName('named', 'First')).toBe(true);
+    expect(isOwnName('named', 'Second')).toBe(true);
+    expect(isOwnName('named', 'Theirs')).toBe(false);
+    expect(isOwnName('other', 'First')).toBe(false);
+
+    noteOpenLayoutSaved(readOpenLayout());
+
+    expect(isOwnName('named', 'First')).toBe(false);
+    expect(isOwnName('named', 'Second')).toBe(false);
   });
 
   it('keeps the entry time that a move kept when a later move keeps another', () => {

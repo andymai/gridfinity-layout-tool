@@ -1,4 +1,4 @@
-import { queueLibraryWrite, useLibraryStore, withOpenEntry } from '@/core/store';
+import { noteOwnName, queueLibraryWrite, useLibraryStore, withOpenEntry } from '@/core/store';
 import { useLayoutStore } from '@/core/store/layout';
 import { setStoredLibrary } from '@/core/store/library';
 import {
@@ -64,6 +64,7 @@ export function renameLibraryLayout(
     if (entry && open) {
       // On screen before the write ends. The next save puts the name in the document.
       useLibraryStore.getState().updateEntry(id, { name });
+      noteOwnName(id, name);
       mutations.setName(name);
     }
     const result =
