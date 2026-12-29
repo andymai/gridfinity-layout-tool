@@ -1,11 +1,3 @@
-/**
- * First-run state for the /designer page.
- *
- * Two one-time experiences, mirroring the cutout quickstart pattern:
- * - Quickstart card: shown until dismissed or the user makes their first edit
- * - Planner bridge: a one-time post-export toast pointing at the drawer planner
- */
-
 import { useCallback } from 'react';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { createLocalStorageFlagStore } from '@/shared/hooks/createLocalStorageFlagStore';
@@ -15,7 +7,6 @@ export type QuickstartDismissMethod = 'got_it' | 'first_edit' | 'escape' | 'choo
 
 const store = createLocalStorageFlagStore({
   quickstartSeen: 'gridfinity-designer-quickstart-seen',
-  plannerBridgeSeen: 'gridfinity-designer-planner-bridge-seen',
 });
 
 /**
@@ -29,10 +20,6 @@ export interface UseDesignerFirstRunReturn {
   shouldShowQuickstart: boolean;
   /** Dismiss the quickstart card — records how it was dismissed */
   markQuickstartSeen: (method: QuickstartDismissMethod) => void;
-  /** Whether the post-export planner bridge has not been offered yet */
-  shouldOfferPlannerBridge: boolean;
-  /** Mark the planner bridge as offered */
-  markPlannerBridgeSeen: () => void;
 }
 
 export function useDesignerFirstRun(): UseDesignerFirstRunReturn {
@@ -41,7 +28,6 @@ export function useDesignerFirstRun(): UseDesignerFirstRunReturn {
   const isDev = isDevRuntime();
 
   const shouldShowQuickstart = !isDev && !flags.quickstartSeen;
-  const shouldOfferPlannerBridge = !isDev && !flags.plannerBridgeSeen;
 
   const markQuickstartSeen = useCallback(
     (method: QuickstartDismissMethod) => {
@@ -52,15 +38,8 @@ export function useDesignerFirstRun(): UseDesignerFirstRunReturn {
     [flags.quickstartSeen]
   );
 
-  const markPlannerBridgeSeen = useCallback(() => {
-    if (flags.plannerBridgeSeen) return;
-    store.setFlag('plannerBridgeSeen');
-  }, [flags.plannerBridgeSeen]);
-
   return {
     shouldShowQuickstart,
     markQuickstartSeen,
-    shouldOfferPlannerBridge,
-    markPlannerBridgeSeen,
   };
 }

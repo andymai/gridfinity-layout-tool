@@ -540,7 +540,6 @@ async function captureManifestDesigner(
         JSON.stringify({ theme: 'dark', dismissedHints: ['designer-touch', 'model-parts'] })
       );
       window.localStorage.setItem('gridfinity-designer-quickstart-seen', 'true');
-      window.localStorage.setItem('gridfinity-designer-planner-bridge-seen', 'true');
       window.localStorage.setItem('gridfinity-onboarding-welcome-seen', 'true');
     });
     await page.goto(`${BASE}/designer`);
