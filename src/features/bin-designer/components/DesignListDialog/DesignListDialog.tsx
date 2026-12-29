@@ -56,6 +56,7 @@ import { ConfirmDialog } from '@/shared/components/ConfirmDialog/ConfirmDialog';
 import type { ViewMode } from '@/shared/components/ViewModeToggle';
 import { downloadDesignAsFile } from '@/features/bin-designer/utils/designJson';
 import { isBinDesign } from '@/features/bin-designer/utils/designKind';
+import { storeOpenDesign } from '@/features/bin-designer/utils/storeOpenDesign';
 import { navigateToPlaceInLayout } from '@/features/bin-designer/hooks/usePlaceBinInLayout';
 
 interface DesignListDialogProps {
@@ -637,6 +638,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
 
   const handleImportDesign = useCallback(
     async (design: { name: string; params: BinParams }) => {
+      if (!(await storeOpenDesign()) || !openRef.current) return;
       const result = await saveDesign({
         name: design.name,
         params: design.params,
@@ -661,7 +663,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
       }
       setShowImport(false);
     },
-    [loadDesign, navigateToDesign, addToast, onClose, t]
+    [loadDesign, navigateToDesign, addToast, onClose, t, openRef]
   );
 
   const registerItemRef = useCallback((id: string, el: HTMLDivElement | HTMLLIElement | null) => {

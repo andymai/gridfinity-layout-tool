@@ -1,5 +1,14 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import {
+  act,
+  cleanup,
+  render,
+  renderHook,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { DesignListDialog } from '@/features/bin-designer/components/DesignListDialog';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
@@ -10,9 +19,15 @@ import type { SavedDesign } from '@/features/bin-designer/types';
 import { designId } from '@/core/types';
 import { loadRegistry, upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
 import {
+  _resetDesignSaveGate,
   registerOpenDesignFlush,
+  settleDesignSaves,
   trackDesignWrite,
 } from '@/features/bin-designer/hooks/designSaveGate';
+import { useAutoSave } from '@/features/bin-designer/hooks/useAutoSave';
+import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
+import { exportDesignJSON } from '@/features/bin-designer/utils/designJson';
+import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/features/bin-designer/storage/DesignerStorage');
 
@@ -912,6 +927,90 @@ describe('DesignListDialog', () => {
 
       // Import view should be gone
       expect(screen.queryByPlaceholderText('or paste design JSON')).not.toBeInTheDocument();
+    });
+
+    describe('while the open design has an edit that is not stored yet', () => {
+      const imported = { ...mockDesigns[1], id: designId('design-imported') };
+
+      beforeEach(() => {
+        resetAllStores();
+        _resetDesignSaveGate();
+        vi.mocked(DesignerStorage.saveDesign).mockResolvedValue(ok(imported));
+      });
+
+      afterEach(() => {
+        cleanup();
+        _resetDesignSaveGate();
+        window.history.replaceState(null, '', '/');
+      });
+
+      async function importWithEdit() {
+        renderHook(() => useAutoSave());
+        act(() => useDesignerStore.getState().setParams({ height: 7 }));
+        const view = render(<DesignListDialog open={true} onClose={onClose} />);
+        await screen.findByText('Tool Holder');
+        fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+        fireEvent.change(await screen.findByPlaceholderText('or paste design JSON'), {
+          target: { value: exportDesignJSON('Screw Bin', DEFAULT_BIN_PARAMS) },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Import & load' }));
+        return view;
+      }
+
+      it('stores the edit before it opens the file', async () => {
+        const order: string[] = [];
+        vi.mocked(DesignerStorage.updateDesignParams).mockImplementation((_id, params) => {
+          order.push(`edit ${params.height}`);
+          return Promise.resolve(ok({ ...mockDesigns[0], params }));
+        });
+        vi.mocked(DesignerStorage.saveDesign).mockImplementation(() => {
+          order.push('file');
+          return Promise.resolve(ok(imported));
+        });
+        await importWithEdit();
+        await waitFor(() =>
+          expect(useDesignerStore.getState().currentDesignId).toBe('design-imported')
+        );
+        expect(order).toEqual(['edit 7', 'file']);
+        expect(onClose).toHaveBeenCalled();
+      });
+
+      it('keeps the open design and the import view when the edit cannot be stored', async () => {
+        vi.mocked(DesignerStorage.updateDesignParams).mockResolvedValue(
+          err(storageUnavailable('indexedDB', new Error('full')))
+        );
+        await importWithEdit();
+        await waitFor(() =>
+          expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
+            'Save failed',
+          ])
+        );
+        expect(DesignerStorage.saveDesign).not.toHaveBeenCalled();
+        expect(useDesignerStore.getState()).toMatchObject({
+          currentDesignId: 'design-1',
+          params: { height: 7 },
+        });
+        expect(screen.getByRole('button', { name: 'Import & load' })).toBeEnabled();
+        expect(onClose).not.toHaveBeenCalled();
+      });
+
+      it('drops the file when the dialog closes before the edit is stored', async () => {
+        let land = (): void => {};
+        vi.mocked(DesignerStorage.updateDesignParams).mockImplementation(
+          (_id, params) =>
+            new Promise((resolve) => {
+              land = () => resolve(ok({ ...mockDesigns[0], params }));
+            })
+        );
+        const { rerender } = await importWithEdit();
+        rerender(<DesignListDialog open={false} onClose={onClose} />);
+        await act(async () => {
+          land();
+          await settleDesignSaves();
+        });
+        expect(DesignerStorage.saveDesign).not.toHaveBeenCalled();
+        expect(useDesignerStore.getState().currentDesignId).toBe('design-1');
+      });
     });
   });
 });

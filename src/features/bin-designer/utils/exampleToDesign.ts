@@ -2,7 +2,8 @@ import { saveDesign, setActiveDesignId } from '@/features/bin-designer/storage/D
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import type { ExampleDesign } from '@/features/bin-designer/types/exampleGallery';
 import type { SavedDesign } from '@/features/bin-designer/types';
-import { isOk } from '@/core/result';
+import { storeOpenDesign } from '@/features/bin-designer/utils/storeOpenDesign';
+import { err, isOk, storageNotSaved } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 
 /**
@@ -20,6 +21,7 @@ export async function exampleToDesign(
   example: ExampleDesign,
   t: (key: string) => string
 ): Promise<Result<SavedDesign, StorageError>> {
+  if (!(await storeOpenDesign())) return err(storageNotSaved());
   const result = await saveDesign({
     name: t(example.nameKey),
     params: example.params,

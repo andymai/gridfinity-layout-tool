@@ -127,7 +127,7 @@ interface RenderOptions {
   onRemixDesign?: (
     design: CommunityDesign,
     options?: { ownDuplicate?: boolean }
-  ) => Promise<boolean>;
+  ) => Promise<boolean | 'unsaved'>;
   onEditOriginal?: (design: CommunityDesign) => Promise<'opened' | 'missing' | 'error'>;
   surface?: 'tab' | 'route';
 }
@@ -303,6 +303,23 @@ describe('CommunityDetail', () => {
       )
     );
     expect(useCommunityDetailStore.getState().request).not.toBeNull();
+  });
+
+  it('keeps the detail open with no second message when the open design is unsaved', async () => {
+    fetchMock.mockResolvedValue(ok(detail()));
+    const onRemixDesign = vi.fn().mockResolvedValue('unsaved' as const);
+    const switched = vi.fn();
+    window.addEventListener('switch-to-designer', switched);
+    openDetail();
+    renderDetail({ onRemixDesign });
+    const remix = await screen.findByRole('button', { name: 'Remix' });
+    fireEvent.click(remix);
+    await waitFor(() => expect(onRemixDesign).toHaveBeenCalled());
+    await waitFor(() => expect(remix).toBeEnabled());
+    expect(useToastStore.getState().toasts).toEqual([]);
+    expect(switched).not.toHaveBeenCalled();
+    expect(useCommunityDetailStore.getState().request).not.toBeNull();
+    window.removeEventListener('switch-to-designer', switched);
   });
 
   it('edit original switches to the designer when a local copy opens', async () => {

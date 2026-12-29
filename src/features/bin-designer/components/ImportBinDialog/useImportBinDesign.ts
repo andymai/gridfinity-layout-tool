@@ -33,6 +33,7 @@ import { registerDesign } from '@/features/bin-designer/store/customBinRegistry'
 import type { SavedDesign } from '@/features/bin-designer/types';
 import { detectGridFromSize } from '@/features/bin-designer/utils/meshGridDetection';
 import type { DetectedGrid } from '@/features/bin-designer/utils/meshGridDetection';
+import { storeOpenDesign } from '@/features/bin-designer/utils/storeOpenDesign';
 
 const ERROR_TOAST_KEYS: Record<MeshImportErrorReason, string> = {
   too_large: 'toast.stlImport.fileTooLarge',
@@ -178,6 +179,8 @@ export function useImportBinDesign(
 
   const save = useCallback(async () => {
     if (!pending) return;
+    const buffer = bufferRef.current;
+    if (!(await storeOpenDesign()) || bufferRef.current !== buffer) return;
     const structure: ImportedMeshStructure = {
       kind: 'importedMesh',
       heightUnits: claim.heightUnits,
