@@ -1,4 +1,5 @@
-import { isOk } from '@/core/result';
+import { err, isOk, ok } from '@/core/result';
+import type { Result } from '@/core/result';
 import { useToastStore } from '@/core/store/toast';
 import type { TFunction } from '@/i18n';
 import { saveDesign, setActiveDesignId } from '@/features/bin-designer/storage/DesignerStorage';
@@ -6,7 +7,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
 import { decodeDesignLink } from '@/shared/plan/designLink';
-import type { DesignExportFormat } from '@/shared/plan/designLink';
+import type { DesignExportFormat, DesignLinkNotLoaded } from '@/shared/plan/designLink';
 import type { BinParams } from '../types';
 import { designerReady } from '@/features/bin-designer/utils/designerReady';
 import { parseDesignJSON } from './designJson';
@@ -100,18 +101,21 @@ export async function openDesignLink(
   t: TFunction,
   isCurrent: () => boolean = () => true,
   exportFormat: DesignExportFormat | null = null
-): Promise<void> {
+): Promise<Result<void, DesignLinkNotLoaded>> {
   const decoded = await decodeDesignLink(value);
-  if (!isOk(decoded) && decoded.error.kind === 'not-loaded') throw decoded.error.cause;
+  if (!isOk(decoded) && decoded.error.kind === 'not-loaded') return err(decoded.error);
   const messages = {
     refused: t('binDesigner.invalidDesignFile'),
     opened: (name: string) => t('binDesigner.importDesignSuccess', { name }),
   };
   const design = isOk(decoded) ? linkedDesign(decoded.value, t) : null;
-  if (!(await openAsNewDesign(design, messages, t, isCurrent)) || exportFormat === null) return;
-  const designer = useDesignerStore.getState();
-  designer.setExportFileNameConfig({ ...designer.exportFileNameConfig, format: exportFormat });
-  designer.setExportDialogOpen(true);
+  const opened = await openAsNewDesign(design, messages, t, isCurrent);
+  if (opened && exportFormat !== null) {
+    const designer = useDesignerStore.getState();
+    designer.setExportFileNameConfig({ ...designer.exportFileNameConfig, format: exportFormat });
+    designer.setExportDialogOpen(true);
+  }
+  return ok(undefined);
 }
 
 /** Opens the design that a `?share=` address names. */

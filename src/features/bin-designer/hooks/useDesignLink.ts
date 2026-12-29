@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { createLogger } from '@/core/logger';
+import { isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 import { DESIGN_HASH_PREFIX, designExportFormat } from '@/shared/plan/designLink';
@@ -25,6 +26,14 @@ export function useDesignLink(): void {
       const mine = latest;
       if (!hash.startsWith(DESIGN_HASH_PREFIX)) return;
       const isCurrent = (): boolean => live && mine === latest;
+      const fail = (error: unknown): Promise<void> => {
+        logger.warn('Design link did not open', { error: String(error) });
+        return handleLinkFailure(error, {
+          address: pathname + search + hash,
+          message: () => t.current('share.problem.not-loaded'),
+          isCurrent,
+        });
+      };
       // Loaded on demand: design links are rare, and the designer's first paint stays small.
       void import('../utils/openDesignLink')
         .then(({ openDesignLink }) =>
@@ -35,14 +44,7 @@ export function useDesignLink(): void {
             designExportFormat(search)
           )
         )
-        .catch((error: unknown) => {
-          logger.warn('Design link did not open', { error: String(error) });
-          return handleLinkFailure(error, {
-            address: pathname + search + hash,
-            message: () => t.current('share.problem.not-loaded'),
-            isCurrent,
-          });
-        });
+        .then((opened) => (isOk(opened) ? undefined : fail(opened.error.cause)), fail);
     };
     open();
     window.addEventListener('hashchange', open);

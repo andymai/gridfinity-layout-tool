@@ -27,10 +27,15 @@ export interface DesignTooLarge {
   readonly chars: number;
 }
 
+export interface DesignLinkNotLoaded {
+  readonly kind: 'not-loaded';
+  readonly cause: unknown;
+}
+
 export type DesignLinkError =
   | { readonly kind: 'malformed' }
   | { readonly kind: 'unsupported' }
-  | { readonly kind: 'not-loaded'; readonly cause: unknown }
+  | DesignLinkNotLoaded
   | { readonly kind: 'newer-version'; readonly version: number };
 
 /**

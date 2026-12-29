@@ -1,6 +1,11 @@
 import { useToastStore } from '@/core/store/toast';
 import { RELOAD_GRACE_MS, isChunkLoadError, recoverStaleBundle } from '@/shared/pwa/staleRecovery';
+import { useDesignerStore } from '@/features/bin-designer/store';
 import { designerReady } from '@/features/bin-designer/utils/designerReady';
+import {
+  designerStartupOver,
+  onDesignerStartupEnd,
+} from '@/features/bin-designer/utils/designerStartup';
 
 interface FailedLink {
   readonly address: string;
@@ -15,10 +20,19 @@ export async function handleLinkFailure(
   { address, message, isCurrent }: FailedLink
 ): Promise<void> {
   if (isChunkLoadError(error)) {
+    const putBack = async (): Promise<void> => {
+      await wait(0);
+      if (isCurrent()) window.history.replaceState(window.history.state, '', address);
+    };
     await designerReady();
-    await wait(0);
+    if (!useDesignerStore.getState().currentDesignId && !designerStartupOver()) {
+      const stop = onDesignerStartupEnd(() => {
+        stop();
+        void putBack();
+      });
+    }
+    await putBack();
     if (!isCurrent()) return;
-    window.history.replaceState(window.history.state, '', address);
     if (await recoverStaleBundle('design_link_chunk_load')) await wait(RELOAD_GRACE_MS);
   }
   if (!isCurrent()) return;

@@ -5,6 +5,10 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import type * as StaleRecovery from '@/shared/pwa/staleRecovery';
 import { RELOAD_GRACE_MS, recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 import { resetAllStores } from '@/test/testUtils';
+import {
+  designerStartupEnded,
+  designerStartupReset,
+} from '@/features/bin-designer/utils/designerStartup';
 import { handleLinkFailure } from '@/features/bin-designer/utils/linkLoadFailure';
 
 vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
@@ -33,6 +37,7 @@ describe('handleLinkFailure', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    designerStartupReset();
     window.history.replaceState({}, '', '/');
   });
 
@@ -44,6 +49,19 @@ describe('handleLinkFailure', () => {
     await vi.advanceTimersByTimeAsync(1);
     await handled;
     expect(toasts()).toEqual(['no link']);
+  });
+
+  it('puts the link back again after a startup load that outlasts the wait', async () => {
+    useDesignerStore.setState({ currentDesignId: null });
+    vi.mocked(recoverStaleBundle).mockResolvedValue(false);
+    const handled = fail(missing);
+    await vi.advanceTimersByTimeAsync(6000);
+    await handled;
+    expect(toasts()).toEqual(['no link']);
+    designerStartupEnded();
+    window.history.replaceState({}, '', '/designer?id=late');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(window.location.search).toBe('?share=one');
   });
 
   it('only says so for an error that a new release does not correct', async () => {
