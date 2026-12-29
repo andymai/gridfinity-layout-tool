@@ -1,5 +1,5 @@
 import type { ColorZone, HoverableZone } from './featureColors';
-import type { BinParams } from './binParams';
+import type { BinParams } from '@/features/bin-designer/types/binParams';
 import type { CompartmentConfig } from './compartments';
 import type { InteriorCard } from './interior';
 import type { HistoryEntry, SplitPieceMeshEntry } from './generation';
