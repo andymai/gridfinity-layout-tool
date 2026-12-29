@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type * as LazyComponents from '@/App.lazyComponents';
 import { apiNotFound, err, ok } from '@/core/result';
 import { encodeLayoutForURL } from '@/core/storage';
+import { layoutId } from '@/core/types';
+import type { LayoutId } from '@/core/types';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 
 const importerFile = vi.hoisted(() => ({ arrival: Promise.resolve(), load: vi.fn() }));
@@ -190,17 +192,17 @@ async function storeTwoLayouts() {
   const { library } = useLibraryStore.getState();
   const own = createTestLayout({ name: 'Own' });
   const created = expectOk(await createLayoutEntry(own, library));
-  return { ownId: created.layoutId, otherId: library.activeLayoutId };
+  return { ownId: layoutId(created.layoutId), otherId: library.activeLayoutId };
 }
 
-async function deleteStored(id: string) {
+async function deleteStored(id: LayoutId) {
   const { deleteLayoutWithEntry, loadLibraryAsync } = await import('@/core/storage');
   const stored = await loadLibraryAsync();
   if (!stored) throw new Error('no stored library');
   await act(async () => void expectOk(await deleteLayoutWithEntry(id, stored)));
 }
 
-async function deleteInOtherTab(id: string) {
+async function deleteInOtherTab(id: LayoutId) {
   const { useLibraryStore } = await import('@/core/store/library');
   await deleteStored(id);
   const listed = () => useLibraryStore.getState().library.entries.map((entry) => entry.id);
