@@ -10,6 +10,8 @@
  * affected code paths historically swallowed the error.
  */
 
+import type { ScriptAnswer } from '@/shared/generation/workerStartError';
+
 /**
  * Every phrasing a browser uses for "the asset did not arrive".
  *
@@ -119,10 +121,7 @@ export function stableAssetName(url: string): string {
   return basename.replace(/([-.])[A-Za-z0-9_]{8,}(\.[A-Za-z0-9]+)$/, '$1[hash]$2');
 }
 
-export function answeringServer(response: Pick<Response, 'headers'>): {
-  readonly server: string;
-  readonly mitigated: string | null;
-} {
+export function answeringServer(response: Pick<Response, 'headers'>): Omit<ScriptAnswer, 'status'> {
   return {
     server: response.headers.get('server')?.split(/[/\s]/)[0] || 'unknown',
     mitigated: response.headers.get('x-vercel-mitigated'),

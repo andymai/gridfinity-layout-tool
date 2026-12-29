@@ -291,14 +291,9 @@ describe('wasmInstantiator', () => {
 
       await loadOcctWasm(undefined, { onStep: (step) => events.push(step) });
 
-      expect(events.filter((event, i) => event !== events[i - 1])).toEqual([
-        'download',
-        'fetch engine',
-        'compile',
-        'init',
-        'fonts',
-        'fetch font',
-      ]);
+      expect(events.filter((event, i) => event !== events[i - 1]).join(', ')).toBe(
+        'download, fetch engine, compile, init, fonts, fetch font'
+      );
     });
   });
 

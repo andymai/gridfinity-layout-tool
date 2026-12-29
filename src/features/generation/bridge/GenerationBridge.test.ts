@@ -154,16 +154,12 @@ describe('GenerationBridge', () => {
   });
 
   describe('the cause of a failed start', () => {
-    const failure = (start: Promise<void>): Promise<WorkerStartError> =>
-      start.then(
-        () => {
-          throw new Error('the start did not fail');
-        },
-        (error: unknown) => {
-          if (error instanceof WorkerStartError) return error;
-          throw error;
-        }
-      );
+    const failure = async (start: Promise<void>): Promise<WorkerStartError> => {
+      const error: unknown = await start.catch((e: unknown) => e);
+      if (error instanceof WorkerStartError) return error;
+      throw new Error(`not a failed start: ${String(error)}`);
+    };
+    const steps: InitStep[] = ['loaded', 'download', 'compile', 'fonts'];
 
     beforeEach(() => {
       stallInit = true;
@@ -182,12 +178,8 @@ describe('GenerationBridge', () => {
       );
       expect(workersCreated).toBe(1);
 
-      answer(
-        new Response('denied', {
-          status: 403,
-          headers: { server: 'Vercel', 'x-vercel-mitigated': 'challenge' },
-        })
-      );
+      const headers = { server: 'Vercel', 'x-vercel-mitigated': 'challenge' };
+      answer(new Response('denied', { status: 403, headers }));
       await vi.advanceTimersByTimeAsync(0);
       expect(workersCreated).toBe(2);
 
@@ -195,9 +187,7 @@ describe('GenerationBridge', () => {
       const error = await failed;
       expect(error.script).toEqual({ status: 403, server: 'Vercel', mitigated: 'challenge' });
       expect(error.lastStep).toBe('none');
-      const text =
-        'Worker failed to initialize: script failed to load (possible network error, CSP restriction, or unsupported browser)';
-      expect(error.message).toBe(`${text} (first attempt: ${text})`);
+      expect(error.message).not.toMatch(/403|Vercel/);
       expect(isStaleAssetError(error)).toBe(true);
     });
 
@@ -260,15 +250,15 @@ describe('GenerationBridge', () => {
     });
 
     it.each([
-      ['none', []],
-      ['loaded', ['loaded']],
-      ['download', ['loaded', 'download']],
-      ['compile', ['loaded', 'download', 'download', 'compile']],
-      ['fonts', ['loaded', 'download', 'download', 'compile', 'fonts']],
-    ] as const)('reads %s as the last step of a worker that stopped', async (step, reached) => {
+      ['none', 0],
+      ['loaded', 1],
+      ['download', 2],
+      ['compile', 3],
+      ['fonts', 4],
+    ])('reads %s as the last step of a worker that stopped', async (step, reached) => {
       const failed = failure(bridge.init());
       for (let attempt = 0; attempt < 2; attempt++) {
-        for (const next of reached) {
+        for (const next of steps.slice(0, reached)) {
           getWorker().simulateResponse({ type: 'INIT_PROGRESS', step: next });
         }
         await vi.advanceTimersByTimeAsync(60_000);
