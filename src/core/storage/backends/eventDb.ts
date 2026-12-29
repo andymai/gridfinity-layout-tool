@@ -3,6 +3,7 @@
  * wipe empties it, and storage may not depend on the command pipeline.
  */
 
+import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
 import { createDbAccessor } from './openSingleton';
 
 export const EVENTS_STORE = 'events';
@@ -25,5 +26,6 @@ export const eventDb = createDbAccessor({
  * stays open, so a delete of the database would wait for this tab to close.
  */
 export function clearEventLog(): Promise<void> {
+  if (isDatabaseMissing()) return Promise.resolve();
   return eventDb.run((db) => db.clear(EVENTS_STORE));
 }

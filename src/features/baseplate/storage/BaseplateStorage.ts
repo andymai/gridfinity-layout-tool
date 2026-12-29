@@ -11,6 +11,7 @@ import { clearHereEnded, isAppDataCleared } from '@/core/storage/dataCleared';
 import type { BaseplateDesignId, StoredBaseplateParams } from '@/core/types';
 import { baseplateDesignId } from '@/core/types';
 import { isoStampAfter } from '@/shared/utils/editStamp';
+import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
 import { sameJson } from '@/shared/utils/stableJson';
 import { forgetUnsaved } from '@/shared/pwa/saveBeforeReload';
 import { migrateBaseplateParams } from '@/core/baseplateDefaults';
@@ -221,6 +222,7 @@ export async function deleteDesign(id: BaseplateDesignId): Promise<Result<void, 
 
 /** Removes every baseplate, also the rows that {@link listDesigns} cannot read. */
 export function clearDesigns(): Promise<void> {
+  if (isDatabaseMissing()) return Promise.resolve();
   return baseplateDb.run((db) => db.clear(DESIGNS_STORE));
 }
 

@@ -19,6 +19,7 @@ import {
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import { generateUUID } from '@/shared/utils/uuid';
 import { isoStampAfter, stampAfter } from '@/shared/utils/editStamp';
+import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
 import {
   FOLDERS_STORE,
@@ -345,6 +346,7 @@ export async function deleteFolder(id: string): Promise<Result<void, StorageErro
 
 /** Rejects when the library does not open, which the lists show as an empty one. */
 export async function clearLibrary(): Promise<void> {
+  if (isDatabaseMissing()) return;
   await runOnLibraryDb(async (db) => {
     if (!db) throw new Error('The cutout library did not open');
     const stores = [ITEMS_STORE, FOLDERS_STORE, THUMBNAILS_STORE];

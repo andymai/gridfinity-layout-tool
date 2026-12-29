@@ -84,4 +84,4 @@ import type { Result, StorageError, ValidationError, LayoutError, ApiError } fro
 5. **Atomic storage** — prefer `saveLayoutWithMetadata()` over separate save + library update, and call it inside `writeLibrary()`, which passes the current library
 6. **Dual-write** — async ops write to IndexedDB + localStorage backup; library index stays in localStorage for cross-tab sync
 7. **Result everywhere** — layout commands return `Result<T, E>`; never throw for expected failures
-8. **No `indexedDB` global** — each open through `createDbAccessor()` fails with `MissingDatabaseError`, which error tracking drops. With no index in localStorage, the app starts with one layout there and lists it once the database is back. `saveLayoutWithMetadata()` keeps the edit in localStorage and still returns the error
+8. **No `indexedDB` global** — each open through `createDbAccessor()` fails with `MissingDatabaseError`, which error tracking drops. With no index in localStorage, the app starts with one layout there and lists it once the database is back. `saveLayoutWithMetadata()` keeps the edit in localStorage and returns the error. A wipe removes it and keeps the last account's note

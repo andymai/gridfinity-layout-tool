@@ -6,10 +6,13 @@ import {
   initializeLayoutLibrary,
   loadLayoutAsync,
   loadSnapshots,
+  resetStorageBackendCache,
   saveLayoutSync,
 } from '@/core/storage';
+import { eventDb } from '@/core/storage/backends/eventDb';
 import {
   clearAllData,
+  closeDatabase,
   getAllLayoutIds,
   loadMlData,
   saveMlData,
@@ -26,6 +29,7 @@ import {
 import type * as DataCleared from '@/core/storage/dataCleared';
 import { DATA_CLEAR_KEY } from '@/core/storage/storageKeys';
 import { queueLibraryWrite, saveOpenLayout, useLayoutStore, useLibraryStore } from '@/core/store';
+import { syncAdapters } from '@/shared/sync/syncAdapters';
 import { fakeLocks } from '@/test/mocks/locks';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { folderAdapter } from './adapters/folderAdapter';
@@ -268,6 +272,46 @@ describe('runWipe', () => {
     );
     await saved;
     expect((await loadLayoutAsync(id))?.name).toBe('Edited');
+  });
+});
+
+describe('in a browser without IndexedDB', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    closeDatabase();
+    eventDb.close();
+    resetStorageBackendCache();
+    vi.stubGlobal('indexedDB', undefined);
+    await startApp();
+    localStorage.setItem('gflt-last-signed-in-user', 'u1');
+    localStorage.setItem('gridfinity-community-display-name-v1', 'Sam');
+    localStorage.setItem('gridfinity-custom-bins-v1', '[{"id":"d1","name":"Client A"}]');
+    localStorage.setItem('gridfinity-baseplate-registry-v1', '[{"id":"b1","name":"Client A"}]');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const expectWiped = (): void => {
+    expect(isWipePending()).toBe(false);
+    expect(JSON.stringify(Object.entries(localStorage))).not.toMatch(/Client A|Sam/);
+    const layouts = Object.keys(localStorage).filter((key) => key.startsWith('gridfinity-layout-'));
+    expect(layouts).toEqual([]);
+    expect(localStorage.getItem('gridfinity-made-without-database')).toBeNull();
+  };
+
+  it('removes what localStorage holds, and keeps the account of what it cannot reach', async () => {
+    expect(await runWipe(syncAdapters)).toBe(true);
+    expectWiped();
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('u1');
+  });
+
+  it('finishes a pending wipe at the start, so the app does not stay closed', async () => {
+    noteWipe();
+    await finishPendingWipe(syncAdapters, vi.fn());
+    expect(restartApp).toHaveBeenCalledOnce();
+    expectWiped();
   });
 });
 

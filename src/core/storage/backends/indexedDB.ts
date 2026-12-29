@@ -14,7 +14,7 @@
 
 import type { IDBPDatabase } from 'idb';
 import { compressLayout, decompressLayout } from '@/shared/utils';
-import { MissingDatabaseError } from '@/shared/utils/missingDatabase';
+import { isDatabaseMissing, MissingDatabaseError } from '@/shared/utils/missingDatabase';
 import type { Layout, LayoutLibrary, CompressedSnapshot, SharedWithMeEntry } from '@/core/types';
 import {
   LAYOUTS_STORE,
@@ -433,6 +433,7 @@ export async function loadLibraryIndex(): Promise<LayoutLibrary | null> {
  *   caller reloads, so the fresh page always opens a valid, empty database.
  */
 export async function clearAllData(): Promise<void> {
+  if (isDatabaseMissing()) return;
   const stores = [
     LAYOUTS_STORE,
     SNAPSHOTS_STORE,

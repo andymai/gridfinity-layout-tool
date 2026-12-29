@@ -6,7 +6,8 @@ import { clearLastSignedInUserId } from './lastSignedInUser';
 import { endNotedSession, stopSendingLastChanges } from './session/pendingSignOut';
 import { clearAll as clearOutbox } from './outbox';
 import { isWipePending, noteWipe, settleWipes, withdrawWipe } from '@/core/storage/pendingWipe';
-import type { SyncAdapter, SyncAdapters, SyncKind } from './adapters/types';
+import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
+import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from '@/core/sync/adapters/types';
 
 const log = createLogger('Wipe');
 
@@ -87,6 +88,11 @@ function removeEverything(adapters: SyncAdapters, isWanted: () => boolean): Prom
     runDataClear(
       async () => {
         await stopSendingLastChanges();
+        if (isDatabaseMissing()) {
+          await wipeLocal(adapters);
+          settleWipes();
+          return;
+        }
         // Before the rest: edits that stay queued would reach the next account.
         await clearOutbox();
         await wipeLocal(adapters);
@@ -118,8 +124,17 @@ async function removeFiles(adapters: SyncAdapters): Promise<void> {
 
 async function removeItems(adapter: SyncAdapter): Promise<void> {
   if (adapter.wipe) return adapter.wipe();
-  for (const item of await adapter.list()) {
+  for (const item of await listItems(adapter)) {
     await adapter.applyRemoteDelete(item.id);
+  }
+}
+
+async function listItems(adapter: SyncAdapter): Promise<readonly SyncableItem[]> {
+  try {
+    return await adapter.list();
+  } catch (error: unknown) {
+    if (isDatabaseMissing()) return [];
+    throw error;
   }
 }
 

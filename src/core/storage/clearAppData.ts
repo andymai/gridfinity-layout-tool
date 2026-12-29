@@ -48,11 +48,13 @@ import { clearSharedWithMe } from './SharedWithMeService';
 import { beginDataClear, clearChatSession, endDataClear, takeTurnToClear } from './dataCleared';
 import { clearEventLog } from './backends/eventDb';
 import { createLogger } from '@/core/logger';
+import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
 
 const log = createLogger('ClearAppData');
 
 /** While a page still has the database open, the browser deletes it when that page goes. */
 function deleteDatabase(name: string): Promise<void> {
+  if (isDatabaseMissing()) return Promise.resolve();
   return new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase(name);
     request.onsuccess = request.onblocked = () => resolve();
