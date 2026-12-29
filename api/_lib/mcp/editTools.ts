@@ -123,18 +123,13 @@ function editTools(
         () => source.layout(account.userId, input.layoutId),
         input.ops
       );
-      if (heights === 'unavailable') {
-        return toolFailure(
-          'unavailable',
-          'The layout did not change. The account is not available at this time.'
-        );
-      }
+      if (!isOk(heights)) return unchanged(heights.error);
       const replaced = await store.replaceLayout(
         account.userId,
         input.layoutId,
         account.client,
         (stored) => {
-          const prepared = prepareLayoutProposal(stored, input, heights, WORDS);
+          const prepared = prepareLayoutProposal(stored, input, heights.value, WORDS);
           if (!isOk(prepared)) return prepared;
           const { name, after, bins, changeSet } = prepared.value;
           return ok({

@@ -7,6 +7,7 @@ export { linkSavedDesigns, planForSave } from './tools/saveLayout';
 export type { NoLipDesign } from './tools/saveLayout';
 export { err, isOk, ok } from '@/core/result';
 export type { Result } from '@/core/result';
+export type { DesignId } from '@/core/types';
 export { planDrawersData, planDrawersInput } from './contract/planDrawers';
 export type { PlanDrawersData, PlanDrawersInput } from './contract/planDrawers';
 export { runPlanDrawers } from './tools/planDrawers';
@@ -70,7 +71,7 @@ export {
 } from './contract/proposals';
 export type { StoredProposal } from './contract/proposals';
 export { designsOfLowBins, lowersBins, prepareLayoutProposal } from './changes/layoutProposal';
-export type { RefusalWords } from './changes/layoutProposal';
+export type { DesignHeights, RefusalWords } from './changes/layoutProposal';
 export {
   appliedChangesData,
   describeVersion,

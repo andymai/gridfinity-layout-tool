@@ -70,8 +70,8 @@ function proposalTools(
         () => Promise.resolve(stored),
         input.ops
       );
-      if (heights === 'unavailable') return toolFailure('unavailable', UNAVAILABLE);
-      const prepared = prepareLayoutProposal(stored, input, heights);
+      if (!isOk(heights)) return toolFailure(heights.error.reason, heights.error.message);
+      const prepared = prepareLayoutProposal(stored, input, heights.value);
       if (!isOk(prepared)) return toolFailure(stored === null ? 'gone' : 'input', prepared.error);
       const { name, changeSet, bins } = prepared.value;
       const added = await proposals.add(account.userId, { kind: 'layout', name, changeSet });
