@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { watchLeaving } from '@/shared/pwa/pageLeave';
 import { isChunkLoadError, recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 import { SPACEMOUSE_SETTINGS_STORAGE_KEY } from './constants';
 import { useSpaceMouseStore } from './settingsStore';
@@ -15,7 +16,7 @@ export function useSpaceMouseDevice(): void {
     if (!enabled) return;
     let active = true;
     let stop: (() => void) | undefined;
-    import('./deviceManager')
+    watchLeaving(import('@/shared/spacemouse/deviceManager'))
       .then((device) => {
         if (!active) return;
         stop = device.stopSpaceMouse;

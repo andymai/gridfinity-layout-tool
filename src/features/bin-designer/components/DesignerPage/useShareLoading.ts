@@ -11,6 +11,7 @@ import { useTranslation } from '@/i18n';
 import { onDesignLeft } from '@/features/bin-designer/utils/designLeft';
 import { handleLinkFailure } from '@/features/bin-designer/utils/linkLoadFailure';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
+import { watchLeaving } from '@/shared/pwa/pageLeave';
 
 const logger = createLogger('DesignShare');
 
@@ -51,8 +52,10 @@ export function useShareLoading(): boolean {
     url.searchParams.delete('share');
     window.history.replaceState({}, '', url.pathname + url.search);
 
-    void import('@/features/bin-designer/utils/openDesignLink')
-      .then(({ openSharedDesign }) => openSharedDesign(shareId, t.current, () => isWanted.current))
+    const opening = import('@/features/bin-designer/utils/openDesignLink').then(
+      ({ openSharedDesign }) => openSharedDesign(shareId, t.current, () => isWanted.current)
+    );
+    void watchLeaving(opening)
       .catch((error: unknown) => {
         logger.warn('Shared design did not open', { error: String(error) });
         return handleLinkFailure(error, {

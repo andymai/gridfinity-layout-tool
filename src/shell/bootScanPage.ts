@@ -2,13 +2,14 @@
  * `#root` holds only a `display:none` SEO fallback, so a failed `scanBoot`
  * import leaves a blank page.
  */
+import { watchLeaving } from '@/shared/pwa/pageLeave';
 import { recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 import type * as ScanBoot from './scanBoot';
 
 export async function bootScanPage(): Promise<void> {
   let scanBoot: typeof ScanBoot;
   try {
-    scanBoot = await import('./scanBoot');
+    scanBoot = await watchLeaving(import('@/shell/scanBoot'));
   } catch {
     const recovered = await recoverStaleBundle('scan_boot_chunk_load').catch(() => false);
     if (!recovered) showScanBootError();

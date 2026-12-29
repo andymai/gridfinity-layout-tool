@@ -10,6 +10,7 @@
  * independent WASM instances for parallelism and has its own ref-counted lifecycle.
  */
 
+import { watchLeaving } from '@/shared/pwa/pageLeave';
 import { GenerationBridge } from './GenerationBridge';
 import type { KernelName } from './types';
 import { resolveKernel } from './resolveKernel';
@@ -54,7 +55,7 @@ export class BridgeManager {
 
     if (!this.bridge || this.bridge.isDestroyed) {
       this.bridge = new GenerationBridge(resolveKernel());
-      this.initPromise = this.bridge.init();
+      this.initPromise = watchLeaving(this.bridge.init());
     }
 
     const bridge = this.bridge;

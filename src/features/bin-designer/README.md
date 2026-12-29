@@ -34,6 +34,8 @@ graph TB
   state in `hooks/useDesignerFirstRun.ts`.
 - `components/BinExportBridge/` — the export window's offer to place the bin in the open layout,
   while `utils/placeBinOffer.ts` allows it.
+- `components/ExportDialog/` — exports the bin in `params`, so it and the header's Export show only
+  for `itemKind` `bin`. The panels of the other kinds have their own export buttons.
 - `utils/binExportParts.ts` — the export dialog's bin / lid / both choice, shown only when
   `shouldGenerateLid`. Lid only is never split and names the file `_lid`; bin only drops the
   lid pieces and keeps the other parts, so a STEP with more than one part comes as a ZIP of

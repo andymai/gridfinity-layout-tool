@@ -15,6 +15,7 @@ import { holdMeshFiles } from './designMeshFiles';
 export interface DesignCopy {
   readonly design: SavedDesign;
   readonly versions: readonly DesignVersion[];
+  readonly deletedAt: number;
 }
 
 /**
@@ -51,8 +52,9 @@ export async function deleteDesignToRestore(
     ]);
     versions.forEach(announceVersionDelete);
     emitDesignerEvent({ type: 'delete', id, deletedAt: isoStampAfter(design.updatedAt) });
+    const deletedAt = Date.now();
     await holdMeshFiles(design, versions);
-    return ok({ design, versions });
+    return ok({ design, versions, deletedAt });
   } catch (e) {
     return err(storageUnavailable('indexedDB', e));
   }
@@ -61,10 +63,8 @@ export async function deleteDesignToRestore(
 const versionStamp = ({ updatedAt, createdAt }: DesignVersion): string => updatedAt ?? createdAt;
 const versionTime = (version: DesignVersion): number => Date.parse(versionStamp(version));
 
-const restoreStamp = (previous: string | undefined): string =>
-  new Date(
-    stampForRestore(previous === undefined ? undefined : Date.parse(previous))
-  ).toISOString();
+const restoreStamp = (previous: string, now: number): string =>
+  new Date(stampForRestore(Date.parse(previous), now)).toISOString();
 
 /**
  * Puts a deleted design and its versions back under their own ids. `saveDesign`
@@ -74,13 +74,15 @@ const restoreStamp = (previous: string | undefined): string =>
 export async function restoreDesign({
   design,
   versions,
+  deletedAt,
 }: DesignCopy): Promise<Result<SavedDesign, StorageError>> {
   try {
     const db = await getDb();
-    const updatedAt = restoreStamp(design.updatedAt);
+    const now = Math.max(Date.now(), deletedAt);
+    const updatedAt = restoreStamp(design.updatedAt, now);
     const restored = versions.map((version) => ({
       ...version,
-      updatedAt: restoreStamp(versionStamp(version)),
+      updatedAt: restoreStamp(versionStamp(version), now),
     }));
     const back: SavedDesign = { ...design, updatedAt };
     await clearHereEnded();

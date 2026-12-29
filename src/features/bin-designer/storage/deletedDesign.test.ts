@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { trackDesignCreated } from '@/shared/analytics/posthog';
 import { designId } from '@/core/types';
+import { stampAfter } from '@/shared/utils/editStamp';
 import { expectErr, expectOk } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { subscribe } from '../sync/designerEvents';
@@ -35,7 +36,7 @@ async function deleted() {
   const { version } = expectOk(await createDesignVersion(ID, 'First', content, null));
   const copy = expectOk(await deleteDesignToRestore(ID, () => true));
   if (copy === null) throw new Error('kept');
-  return { saved, version, copy, serverStamp: Date.now() + 60_000 };
+  return { saved, version, copy, deletedAt: stampAfter(Date.parse(copy.design.updatedAt)) };
 }
 
 describe('restoreDesign', () => {
@@ -49,8 +50,8 @@ describe('restoreDesign', () => {
     });
   });
 
-  it('brings back the design and its versions, newer than a delete that the server stamps a minute later', async () => {
-    const { saved, version, copy, serverStamp } = await deleted();
+  it('brings back the design and its versions, newer than their delete', async () => {
+    const { saved, version, copy, deletedAt } = await deleted();
     expect(expectOk(await listDesignVersions(ID))).toEqual([]);
     const events: { type: string; updatedAt?: string }[] = [];
     const stop = subscribe((event) => events.push(event));
@@ -64,12 +65,22 @@ describe('restoreDesign', () => {
       publishedId: 'pub1',
       thumbnail: saved.thumbnail,
     });
-    expect(Date.parse(back.updatedAt)).toBeGreaterThan(serverStamp);
+    expect(Date.parse(back.updatedAt)).toBeGreaterThan(deletedAt);
     expect(events).toEqual([{ type: 'put', id: ID, updatedAt: back.updatedAt }]);
     const record = expectOk(await getDesignVersionRecord(version.id));
     expect(record).toMatchObject({ name: 'First', createdAt: version.createdAt });
-    expect(Date.parse(record?.updatedAt ?? '')).toBeGreaterThan(serverStamp);
+    expect(Date.parse(record?.updatedAt ?? '')).toBeGreaterThan(deletedAt);
     expect(trackDesignCreated).toHaveBeenCalledOnce();
+  });
+
+  it('stamps the design and its versions past their delete when the clock went back since', async () => {
+    const { copy, version } = await deleted();
+    const deletedAt = Date.now() + 10_000;
+    expectOk(await restoreDesign({ ...copy, deletedAt }));
+    const back = expectOk(await loadDesign(ID));
+    expect(Date.parse(back.updatedAt)).toBe(deletedAt + 1);
+    const record = expectOk(await getDesignVersionRecord(version.id));
+    expect(Date.parse(record?.updatedAt ?? '')).toBe(deletedAt + 1);
   });
 
   it('goes over an old copy that sync pulled before the server got the delete', async () => {
@@ -157,7 +168,7 @@ describe('restoreDesign', () => {
     const ahead = Date.now() + 3_600_000;
     const { updatedAt: _updatedAt, ...captured } = copy.versions[0];
     const versions = [{ ...captured, createdAt: new Date(ahead).toISOString() }];
-    expectOk(await restoreDesign({ design: copy.design, versions }));
+    expectOk(await restoreDesign({ ...copy, versions }));
     const record = expectOk(await getDesignVersionRecord(version.id));
     expect(Date.parse(record?.updatedAt ?? '')).toBeGreaterThan(ahead + 1);
   });
@@ -167,8 +178,7 @@ describe('restoreDesign', () => {
     const ahead = Date.now() + 3_600_000;
     const updatedAt = new Date(ahead).toISOString();
     const versions = copy.versions.map((one) => ({ ...one, updatedAt }));
-    expectOk(await restoreDesign({ design: { ...copy.design, updatedAt }, versions }));
-    // The server stamps a delete 1 ms after the copy that it deletes.
+    expectOk(await restoreDesign({ ...copy, design: { ...copy.design, updatedAt }, versions }));
     const back = expectOk(await loadDesign(ID));
     expect(Date.parse(back.updatedAt)).toBeGreaterThan(ahead + 1);
     const record = expectOk(await getDesignVersionRecord(version.id));

@@ -83,6 +83,8 @@ You can't export STEP in these cases:
 | <Ui k="export.nameStyle.compact" />     | `gf_2x3x6.stl`                 | `gf-bp-8x8.stl`                        |
 | <Ui k="export.nameStyle.custom" />      | The name that you type         | The name that you type                 |
 
+An [imported bin](../designer/special-bins#other-bin-types) and a [Workshop](../cutouts/workshop) build don't use this dialog. In the bin designer, their export buttons are at the top of the panel.
+
 A saved bin design puts its own name in front of the size, for example `Screwdriver Bin_2x3x6_magnets.stl`.
 
 For a multi-color bin, the dialog picks 3MF for you and turns off STL and STEP, because those formats lose the colors. For a bin with an imported mesh cutout, the dialog turns off STEP.

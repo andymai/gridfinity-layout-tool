@@ -79,7 +79,8 @@ export async function deleteLayoutToRestore(
  */
 export async function restoreLayout(
   { entry, ...taken }: LayoutCopy,
-  library: LayoutLibrary
+  library: LayoutLibrary,
+  deletedAt = 0
 ): Promise<Result<LayoutLibrary, StorageError | LayoutLibraryLimitError>> {
   const used: HeldShares = new Map();
   let shown = library;
@@ -94,7 +95,8 @@ export async function restoreLayout(
           return 'held';
         }
         if (entries.length >= CONSTRAINTS.LAYOUTS_MAX) return null;
-        const restored = { ...entry, modifiedAt: stampForRestore(entry.modifiedAt) };
+        const now = Math.max(Date.now(), deletedAt);
+        const restored = { ...entry, modifiedAt: stampForRestore(entry.modifiedAt, now) };
         return { ...library, entries: [...entries, restored] };
       }),
     (error) => classifyStorageError(error, 'indexedDB')

@@ -9,6 +9,7 @@ import {
   STALE_RECOVERY_FLAG,
 } from './staleRecovery';
 import { _resetSaversForTests, reloadAfter, saveBeforeReload } from './saveBeforeReload';
+import { watchLeaving } from '@/shared/pwa/pageLeave';
 import { useToastStore } from '@/core/store/toast';
 import { resetAllStores } from '@/test/testUtils';
 
@@ -298,6 +299,118 @@ describe('recoverStaleBundle', () => {
     vi.advanceTimersByTime(10 * 60 * 1000);
     expect(await recoverStaleBundle('later')).toBe(true);
     expect(reload).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('while the page leaves for another address', () => {
+  const leave = (): boolean =>
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  const leaveDuringLoad = (): void => {
+    void watchLeaving(Promise.resolve());
+    leave();
+  };
+  const stopNavigation = (event: Event): void => event.preventDefault();
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(async () => {
+    await vi.advanceTimersByTimeAsync(2 * RELOAD_GRACE_MS);
+  });
+
+  it('drops nothing and does not reload', async () => {
+    leaveDuringLoad();
+    void recoverStaleBundle('chunk_load_failure');
+
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(cacheDelete).not.toHaveBeenCalled();
+    expect(unregister).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(STALE_RECOVERY_FLAG)).toBeNull();
+  });
+
+  it('recovers once the page has stayed', async () => {
+    leaveDuringLoad();
+    const recovery = recoverStaleBundle('chunk_load_failure');
+
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS + 1);
+    expect(await recovery).toBe(true);
+    expect(unregister).toHaveBeenCalledTimes(2);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('counts the wait from the last link', async () => {
+    leaveDuringLoad();
+    void recoverStaleBundle('chunk_load_failure');
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+    leave();
+
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('asks the server again when the click stopped the first question', async () => {
+    fetchMock.mockImplementationOnce(async () => {
+      leave();
+      throw new TypeError('Load failed');
+    });
+    const recovery = recoverStaleBundle('chunk_load_failure');
+
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+    expect(cacheDelete).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(2);
+    expect(await recovery).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('holds the reload for a click that comes while the files are dropped', async () => {
+    unregister.mockImplementationOnce(async () => leave());
+    void recoverStaleBundle('chunk_load_failure');
+
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+    expect(unregister).toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['a link to another page', '<a href="/docs/"><b>Docs</b></a>', false, 0],
+    ['a link that the app handles', '<a href="/designer"><b>Bins</b></a>', true, 1],
+    ['a link to a new tab', '<a href="/docs/" target="_blank"><b>Docs</b></a>', false, 1],
+    ['a link to a part of this page', '<a href="#grid"><b>Grid</b></a>', false, 1],
+    ['a file link', '<a href="/bin.stl" download><b>File</b></a>', false, 1],
+    ['a button', '<button><b>Add</b></button>', false, 1],
+  ])('without beforeunload, as on an iPhone: %s', async (_name, html, isHandled, reloads) => {
+    document.body.innerHTML = html;
+    if (isHandled) document.body.firstElementChild?.addEventListener('click', stopNavigation);
+    window.addEventListener('click', stopNavigation, { once: true });
+    document
+      .querySelector('b')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    document.body.innerHTML = '';
+    void recoverStaleBundle('chunk_load_failure');
+
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+    expect(reload).toHaveBeenCalledTimes(reloads);
+    await vi.advanceTimersByTimeAsync(2);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('does not hold a reload that the person starts', async () => {
+    leaveDuringLoad();
+    void recoverStaleBundle('chunk_load_failure');
+    reloadApp('panel_retry');
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reload).toHaveBeenCalledOnce();
   });
 });
 
