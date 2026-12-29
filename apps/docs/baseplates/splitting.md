@@ -112,7 +112,7 @@ Click <Ui k="common.export" /> in the header. The export dialog tells you that t
 - `print-guide.txt`, with the piece sizes, the connector notes and a map of the assembly.
 - `assembly-map.png`, a top view that shows where each piece goes.
 
-Did you never pick a printer, and is the bed still the default 256 mm? Then the export dialog of an automatic split also asks <Ui k="baseplate.export.printerQuestion" /> Pick your printer, and the number of pieces changes before you download. You can also skip the question. If your printer isn't in the list, type its bed size in <Ui k="baseplate.printBedSize" />, as in [Set your print bed size](#set-your-print-bed-size).
+Did you never pick a printer, and is the bed still the default 256 mm? Then, for an automatic split with <Ui k="baseplate.stackPrint.enable" /> off, the export dialog also asks <Ui k="baseplate.export.printerQuestion" /> Pick your printer, and the plate splits for its bed before you download. You can also skip the question. If your printer isn't in the list, type its bed size in <Ui k="baseplate.printBedSize" />, as in [Set your print bed size](#set-your-print-bed-size).
 
 The guide groups pieces with the same shape, so you can print any copy again later. Want one file of the whole plate instead? Clear <Ui k="baseplate.export.enableSplit" />.
 

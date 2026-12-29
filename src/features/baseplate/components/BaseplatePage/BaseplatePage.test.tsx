@@ -74,6 +74,7 @@ const mocks = vi.hoisted(() => ({
   bins: [] as unknown[],
   syncWithLayout: undefined as boolean | undefined,
   detachMargins: false,
+  stackPrint: false,
   supportDue: false,
   bed: { size: 256, depth: undefined } as { size: number; depth?: number },
   setPrintBedSize: vi.fn(),
@@ -100,6 +101,7 @@ vi.mock('@/core/store/layout', () => {
           ...DEFAULT_BASEPLATE_PARAMS,
           syncWithLayout: mocks.syncWithLayout,
           detachMargins: mocks.detachMargins,
+          stackPrint: { enabled: mocks.stackPrint, gapMm: 0.2, copies: 1 },
         },
       },
     };
@@ -578,6 +580,7 @@ describe('BaseplatePage printer question', () => {
   function reset(): void {
     localStorage.clear();
     mocks.bed = { size: 256, depth: undefined };
+    mocks.stackPrint = false;
     mocks.setPrintBedSize.mockReset();
     mocks.translated.mockClear();
     mocks.trackEvent.mockClear();
@@ -618,6 +621,7 @@ describe('BaseplatePage printer question', () => {
       'the browser holds a printer',
       () => localStorage.setItem('gridfinity-printer-v1', 'bambu-x2d'),
     ],
+    ['stack printing replaces the split message', () => void (mocks.stackPrint = true)],
     ['the bed has another width', () => void (mocks.bed = { size: 250, depth: 256 })],
     ['the bed has another depth', () => void (mocks.bed = { size: 256, depth: 210 })],
   ])('does not ask when %s', (_case, arrange) => {
