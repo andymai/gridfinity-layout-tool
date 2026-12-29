@@ -3,7 +3,7 @@ import { createLogger } from '@/core/logger';
 import { isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
-import { DESIGN_HASH_PREFIX, designExportFormat } from '@/shared/plan/designLink';
+import { DESIGN_HASH_PREFIX, designExportFormat, designLinkFrom } from '@/shared/plan/designLink';
 import { onDesignLeft } from '@/features/bin-designer/utils/designLeft';
 import { handleLinkFailure } from '@/features/bin-designer/utils/linkLoadFailure';
 
@@ -42,7 +42,8 @@ export function useDesignLink(): void {
             hash.slice(DESIGN_HASH_PREFIX.length),
             t.current,
             isCurrent,
-            designExportFormat(search)
+            designExportFormat(search),
+            designLinkFrom(search)
           )
         )
         .then((opened) => (isOk(opened) ? undefined : fail(opened.error.cause)), fail);

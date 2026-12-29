@@ -4208,6 +4208,8 @@
   "binDesigner.newDesignConfirm": "დაიწყოს ახალი დიზაინი? მიმდინარე დიზაინი შენახულია და მოგვიანებით მის ჩატვირთვას შეძლებთ.",
   "binDesigner.newDesignCreated": "ახალი დიზაინი შეიქმნა",
   "binDesigner.moreOptions": "მეტი ვარიანტი",
+  "binDesigner.sendToComputer.action": "კომპიუტერზე გაგზავნა",
+  "binDesigner.sendToComputer.noLink": "ეს დიზაინი ბმულში არ ეტევა. დიზაინის ფაილი ექსპორტის ფანჯარაშია.",
   "binDesigner.setAsDefault": "ახალი ყუთებისთვის ნაგულისხმევად დაყენება",
   "binDesigner.savedAsDefault": "ახალი ყუთებისთვის ნაგულისხმევად შენახულია",
   "binDesigner.resetFactoryDefaults": "ქარხნულ პარამეტრებზე დაბრუნება",

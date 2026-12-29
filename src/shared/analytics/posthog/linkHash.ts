@@ -9,6 +9,7 @@ const isLinkContent = (hash: string): boolean =>
   hash.includes('share=') ||
   hash.startsWith('#plan=') ||
   hash.startsWith('#layout=') ||
+  hash.startsWith('#design=') ||
   hash.startsWith('#changes=');
 
 export function linkContentInAddressBar(): boolean {
