@@ -279,6 +279,20 @@ describe('withImportedTypes', () => {
     });
   });
 
+  it.each(NOT_NUMBERS)('gives the handle of an older knife a size for %j', (value) => {
+    const { handleWidthMm: _width, handleHeightMm, ...older } = KNIFE;
+    const wrongRound = { ...older, handleDiameterMm: value };
+    expect(loadCutout({ shape: 'knifeSlot', knife: wrongRound }).knife).toEqual({
+      ...older,
+      ...{ handleWidthMm: 26, handleHeightMm: 22 },
+    });
+    const wrongWidth = { ...older, handleHeightMm, handleWidthMm: value, handleDiameterMm: 30 };
+    expect(loadCutout({ shape: 'knifeSlot', knife: wrongWidth }).knife).toEqual({
+      ...older,
+      ...{ handleWidthMm: 30, handleHeightMm },
+    });
+  });
+
   it.each([null, 'abc'])('gives each setting of an insert a default for %j', (value) => {
     const defaults = { x: 0, y: 0, width: 20, depth: 20, cutDepth: 5, rotation: 0 };
     for (const [key, fallback] of Object.entries({ ...defaults, cornerRadius: 0 })) {
