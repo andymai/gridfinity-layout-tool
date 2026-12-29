@@ -14,6 +14,7 @@
 
 import type { IDBPDatabase } from 'idb';
 import { compressLayout, decompressLayout } from '@/shared/utils';
+import { MissingDatabaseError } from '@/shared/utils/missingDatabase';
 import type { Layout, LayoutLibrary, CompressedSnapshot, SharedWithMeEntry } from '@/core/types';
 import {
   LAYOUTS_STORE,
@@ -79,7 +80,7 @@ let openFailureReported = false;
  * started is dropped, and the app opens the database earlier than that.
  */
 async function reportOpenFailure(cause: unknown): Promise<void> {
-  if (openFailureReported) return;
+  if (openFailureReported || cause instanceof MissingDatabaseError) return;
   openFailureReported = true;
   try {
     const [{ whenPosthogReady }, { captureException }] = await Promise.all([
@@ -197,6 +198,13 @@ function idsOfContents(databaseKeys: readonly unknown[], localKeys: string[] | n
   return [...keys]
     .filter((key) => key.startsWith(LAYOUT_KEY_PREFIX) && key !== LEGACY_STORAGE_KEY)
     .map((key) => key.slice(LAYOUT_KEY_PREFIX.length));
+}
+
+export function layoutsInLocalStorage(): UnlistedLayout[] {
+  return idsOfContents([], layoutKeysInLocalStorage()).map((id) => {
+    const copy = loadLocalLayout(`${LAYOUT_KEY_PREFIX}${id}`);
+    return { id, content: copy.ok ? copy.value : null };
+  });
 }
 
 async function readUnlisted(

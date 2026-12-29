@@ -201,6 +201,37 @@ describe('indexedDB backend', () => {
     });
   });
 
+  describe('in a browser without IndexedDB', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+      vi.resetModules();
+    });
+
+    it('rejects the library read without a report, and still reports a later open failure', async () => {
+      vi.resetModules();
+      const freshBackend = await import('@/core/storage/backends/indexedDB');
+      const analytics = await import('@/shared/analytics/posthog/eventsErrors');
+      vi.stubGlobal('indexedDB', undefined);
+      Reflect.deleteProperty(globalThis, 'indexedDB');
+
+      await expect(freshBackend.loadLibraryIndex()).rejects.toMatchObject({
+        name: 'MissingDatabaseError',
+      });
+
+      vi.unstubAllGlobals();
+      const cause = new Error('Internal error opening backing store');
+      vi.spyOn(indexedDB, 'open').mockImplementationOnce(() => {
+        throw cause;
+      });
+      await expect(freshBackend.loadLibraryIndex()).rejects.toBe(cause);
+      await vi.waitFor(() => expect(analytics.captureException).toHaveBeenCalled());
+      expect(vi.mocked(analytics.captureException).mock.calls.map(([error]) => error)).toEqual([
+        cause,
+      ]);
+    });
+  });
+
   describe('openLayoutDatabase', () => {
     it('opens and returns database instance', async () => {
       const db = await openLayoutDatabase();

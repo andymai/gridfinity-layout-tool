@@ -25,6 +25,7 @@ import {
   getDefaultDrawerSize,
 } from '@/core/constants';
 import { generateLayoutId } from '@/shared/utils';
+import { isDatabaseMissing } from '@/shared/utils/missingDatabase';
 import { computePreview } from './preview';
 import { createStartingLayout } from './startingLayout';
 import { noteUnmadeDelete } from '@/core/storage/unmadeDeletes';
@@ -598,7 +599,20 @@ export function _setLibrarySeededThisLoad(value: boolean): void {
   seededThisLoad = value;
 }
 
+function startWithoutDatabase(): Result<LayoutLibrary, StorageError> {
+  const kept = libraryOf(indexedDB.layoutsInLocalStorage());
+  if (kept) return ok(kept);
+  const legacy = loadLegacyLayout();
+  const layoutId = generateLayoutId();
+  const layout = legacy ?? createStartingLayout();
+  const saved = saveLayoutSync(layoutId, layout);
+  if (isErr(saved)) return saved;
+  seededThisLoad = legacy === null;
+  return ok(createLibraryWithLayout(layoutId, layout));
+}
+
 async function startWithoutIndex(): Promise<Result<LayoutLibrary, StorageError>> {
+  if (isDatabaseMissing()) return startWithoutDatabase();
   const legacy = await migrateFromLegacyStorage();
   if (legacy) return ok(legacy);
   const layoutId = generateLayoutId();

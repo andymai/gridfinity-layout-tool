@@ -84,3 +84,4 @@ import type { Result, StorageError, ValidationError, LayoutError, ApiError } fro
 5. **Atomic storage** — prefer `saveLayoutWithMetadata()` over separate save + library update, and call it inside `writeLibrary()`, which passes the current library
 6. **Dual-write** — async ops write to IndexedDB + localStorage backup; library index stays in localStorage for cross-tab sync
 7. **Result everywhere** — layout commands return `Result<T, E>`; never throw for expected failures
+8. **No `indexedDB` global** — each open fails with `MissingDatabaseError`, which error tracking drops; the app starts from the layouts in localStorage, and a save still reports that it failed

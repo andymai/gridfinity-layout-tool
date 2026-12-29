@@ -27,6 +27,7 @@
 
 import { openDB } from 'idb';
 import type { IDBPDatabase, IDBPTransaction, OpenDBCallbacks } from 'idb';
+import { isDatabaseMissing, MissingDatabaseError } from '@/shared/utils/missingDatabase';
 import { clearsBegunHere, isPageLeaving } from '../dataCleared';
 import { isStorageQuotaError } from '../errorUtils';
 
@@ -214,6 +215,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
     const openedAt = generation;
     let db: IDBPDatabase;
     try {
+      if (isDatabaseMissing()) throw new MissingDatabaseError();
       db = await openDB(name, version, {
         upgrade(database: IDBPDatabase | undefined, oldVersion, newVersion, transaction, event) {
           transaction.done.catch(() => undefined);

@@ -1067,12 +1067,62 @@ describe('storage-library', () => {
   });
 
   describe('in a browser without IndexedDB', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
+      await clearIndexedDB();
+      closeDatabase();
+      _setLibrarySeededThisLoad(false);
       vi.stubGlobal('indexedDB', undefined);
     });
 
     afterEach(() => {
       vi.unstubAllGlobals();
+      _setLibrarySeededThisLoad(false);
+    });
+
+    it('opens a starting layout, and opens the edited copy of it at the next start', async () => {
+      const first = expectOk(await initializeLayoutLibrary());
+      expect(wasLibrarySeededThisLoad()).toBe(true);
+      const { activeLayoutId } = first.library;
+
+      const edited = { ...first.activeLayout, name: 'Workshop' };
+      const saved = await saveLayoutWithMetadata(activeLayoutId, edited, first.library);
+      expect(expectErr(saved).code).toBe('STORAGE_UNAVAILABLE');
+
+      const second = expectOk(await initializeLayoutLibrary());
+      expect(second.library.activeLayoutId).toBe(activeLayoutId);
+      expect(second.library.entries).toHaveLength(1);
+      expect(second.activeLayout.name).toBe('Workshop');
+    });
+
+    it('opens the library in localStorage and leaves each stored item as it is', async () => {
+      const library = createTestLibrary(2);
+      for (const { id, name } of library.entries) saveLayoutSync(id, createTestLayout(name));
+      localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(library));
+      const before = Object.entries(localStorage);
+
+      const started = expectOk(await initializeLayoutLibrary());
+
+      expect(started.library.entries.map(({ id }) => id)).toEqual(['layout-0', 'layout-1']);
+      expect(started.activeLayout.name).toBe('Test Layout 0');
+      expect(before).toHaveLength(3);
+      expect(Object.entries(localStorage)).toEqual(before);
+    });
+
+    it('opens the legacy layout and keeps its key', async () => {
+      const legacy = JSON.stringify(createTestLayout('Legacy'));
+      localStorage.setItem(LEGACY_STORAGE_KEY, legacy);
+
+      expect(expectOk(await initializeLayoutLibrary()).activeLayout.name).toBe('Legacy');
+      expect(wasLibrarySeededThisLoad()).toBe(false);
+      expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBe(legacy);
+    });
+
+    it('returns the error when localStorage does not take the starting layout', async () => {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('QuotaExceededError');
+      });
+
+      expect(expectErr(await initializeLayoutLibrary()).code).toBe('STORAGE_QUOTA_EXCEEDED');
     });
 
     it('saves and reads layouts in localStorage', async () => {

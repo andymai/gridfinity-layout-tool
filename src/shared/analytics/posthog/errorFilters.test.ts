@@ -5,6 +5,7 @@ import {
   shouldIgnoreError,
 } from './errorFilters';
 import { abandon } from '@/shared/utils/abandon';
+import { MissingDatabaseError } from '@/shared/utils/missingDatabase';
 import type * as DetectWebGL from '@/shared/webgl/detectWebGL';
 
 const { detectWebGL } = vi.hoisted(() => ({ detectWebGL: vi.fn() }));
@@ -722,6 +723,19 @@ describe('abandoned aborts', () => {
   it('keeps an abort with no reason, which a timeout can also make', () => {
     const e = abortWith('AbortError: signal is aborted without reason');
     expect(filterExceptionForPosthog(e)).toBe(e);
+  });
+});
+
+describe('a browser without IndexedDB', () => {
+  const exceptionWith = (value: string) => ({
+    event: '$exception',
+    properties: { $exception_list: [{ type: 'Error', value }] },
+  });
+
+  it('drops the error of a missing database, and keeps one of a database that fails', () => {
+    expect(filterExceptionForPosthog(exceptionWith(new MissingDatabaseError().message))).toBeNull();
+    const failed = exceptionWith('Internal error opening backing store for indexedDB.open.');
+    expect(filterExceptionForPosthog(failed)).toBe(failed);
   });
 });
 
