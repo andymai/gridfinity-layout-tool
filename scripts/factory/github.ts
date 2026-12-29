@@ -315,6 +315,7 @@ interface RestIssue {
   readonly html_url: string;
   readonly user: { readonly login: string };
   readonly labels: readonly { readonly name: string }[];
+  readonly assignees: readonly { readonly login: string }[];
   readonly created_at: string;
   readonly state: string;
   readonly pull_request?: unknown;
@@ -331,6 +332,7 @@ function toSummary(issue: RestIssue, bot: string): IssueSummary {
     number: issue.number,
     author: issue.user.login,
     labels: issue.labels.map((l) => l.name),
+    assignees: issue.assignees.map((a) => a.login),
     createdAt: issue.created_at,
     state: issue.state === 'closed' ? 'closed' : 'open',
     isPullRequest: issue.pull_request !== undefined,
