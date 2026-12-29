@@ -8,7 +8,7 @@
 
 import type { MeshAsset, MeshImportErrorReason } from '@/shared/generation/meshAsset';
 import type { InitStep } from '@/shared/generation/workerStartError';
-import type { CombinedCompanion, ExportFormat } from './messages';
+import type { CombinedCompanion, ExportFormat } from '@/features/generation/bridge/messages';
 import type { LabelPlatesMeshData, LabelTextOverflow, MeshData, TypeStem } from './meshData';
 /** Coarse LOD mesh data for distance-based rendering (preview only). */
 export interface CoarseLODData {
