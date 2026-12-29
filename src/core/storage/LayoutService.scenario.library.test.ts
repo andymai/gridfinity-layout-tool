@@ -1117,6 +1117,53 @@ describe('storage-library', () => {
       expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBe(legacy);
     });
 
+    async function editAtStart(name: string): Promise<string> {
+      const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
+      await saveLayoutWithMetadata(library.activeLayoutId, { ...activeLayout, name }, library);
+      return library.activeLayoutId;
+    }
+
+    it('opens the edited copy of the legacy layout once the database is back', async () => {
+      localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(createTestLayout('Legacy')));
+      const id = await editAtStart('Edited');
+      vi.unstubAllGlobals();
+
+      const started = expectOk(await initializeLayoutLibrary());
+
+      expect(started.library.entries.map((entry) => entry.id)).toEqual([id]);
+      expect(started.activeLayout.name).toBe('Edited');
+    });
+
+    it('adds the layout made here to the stored library once the database is back', async () => {
+      vi.unstubAllGlobals();
+      const stored = createTestLibrary(1);
+      await backend.saveAsync(getLayoutStorageKey('layout-0'), createTestLayout('Stored'));
+      await saveLibrary(stored);
+      closeDatabase();
+      resetStorageBackendCache();
+      vi.stubGlobal('indexedDB', undefined);
+      const id = await editAtStart('Made here');
+      vi.unstubAllGlobals();
+
+      const started = expectOk(await initializeLayoutLibrary());
+      expect(started.activeLayout.name).toBe('Stored');
+      expect(started.library.entries.map((entry) => entry.id)).toEqual(['layout-0', id]);
+      expect((await loadLayoutAsync(id))?.name).toBe('Made here');
+
+      expectOk(await deleteLayoutWithEntry(layoutId(id), started.library));
+      const next = expectOk(await initializeLayoutLibrary());
+      expect(next.library.entries.map((entry) => entry.id)).toEqual(['layout-0']);
+    });
+
+    it('does not list a layout that an earlier failed start left behind', async () => {
+      saveLayoutSync('left-behind', createTestLayout('Left behind'));
+
+      const { library } = expectOk(await initializeLayoutLibrary());
+
+      expect(library.entries.map((entry) => entry.id)).not.toContain('left-behind');
+      expect(loadLayoutSync('left-behind')?.name).toBe('Left behind');
+    });
+
     it('returns the error when localStorage does not take the starting layout', async () => {
       vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
         throw new DOMException('QuotaExceededError');

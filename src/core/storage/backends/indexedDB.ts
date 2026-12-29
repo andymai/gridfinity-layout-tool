@@ -200,13 +200,6 @@ function idsOfContents(databaseKeys: readonly unknown[], localKeys: string[] | n
     .map((key) => key.slice(LAYOUT_KEY_PREFIX.length));
 }
 
-export function layoutsInLocalStorage(): UnlistedLayout[] {
-  return idsOfContents([], layoutKeysInLocalStorage()).map((id) => {
-    const copy = loadLocalLayout(`${LAYOUT_KEY_PREFIX}${id}`);
-    return { id, content: copy.ok ? copy.value : null };
-  });
-}
-
 async function readUnlisted(
   layouts: WritableStore,
   { stored, removed }: IndexRead

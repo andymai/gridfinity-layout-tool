@@ -34,6 +34,7 @@ import {
   DATA_CLEAR_KEY,
   LEGACY_LABEL_SIZES_KEY,
   UNMADE_DELETES_KEY,
+  MADE_WITHOUT_DATABASE_KEY,
   LABEL_LIST_STORAGE_KEY,
   COMMUNITY_NAME_STORAGE_KEY,
   RECENTLY_VIEWED_STORAGE_KEY,
@@ -182,6 +183,7 @@ export async function clearStoredLayouts(): Promise<void> {
       key === LIBRARY_STORAGE_KEY ||
       key === ACTIVE_ID_STORAGE_KEY ||
       key === UNMADE_DELETES_KEY ||
+      key === MADE_WITHOUT_DATABASE_KEY ||
       key === LEGACY_LABEL_SIZES_KEY
   );
 }
