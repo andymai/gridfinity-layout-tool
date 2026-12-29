@@ -20,23 +20,12 @@
  * in one generation.
  */
 
-import {
-  rotate,
-  translate,
-  withScope,
-  clone,
-  unwrap,
-  cutAll,
-  drawRectangle,
-  fuseAll,
-  intersect,
-} from 'brepjs';
+import { rotate, translate, withScope, clone, unwrap, cutAll, fuseAll, intersect } from 'brepjs';
 import type { Shape3D, DisposalScope, ValidSolid } from 'brepjs';
 import type { BinParams, WallTextFace, WallTextSide } from '@/shared/types/bin';
 import { WALL_TEXT_SIDES, resolveWallTextStyle } from '@/shared/types/bin';
 import type { FeatureBuilder } from './pipeline/featureBuilder';
 import type { PipelineContext } from './pipeline/types';
-import { sketch } from '@/features/generation/worker/generators/meshUtils';
 import { buildPullTabRecess } from '@/features/generation/worker/generators/pullTabBuilder';
 import { FeatureTag } from './featureTags';
 import { buildCacheKey, quantize, stableSerialize, compactKey } from './cacheKeyUtils';
@@ -87,7 +76,8 @@ function buildOneWallText(
   scope: DisposalScope,
   layout: WallTextLayout,
   innerW: number,
-  innerD: number
+  innerD: number,
+  topZ = 0
 ): Shape3D | null {
   const sign = wallTextReadingSign(layout.side, layout.face);
   const result = buildTextSolid(scope, {
@@ -103,21 +93,12 @@ function buildOneWallText(
     // the stand-up rotation, so the vertical centre rides through centerY.
     centerX: sign * layout.rectCenterU,
     centerY: layout.rectCenterZ,
-    topZ: 0,
+    topZ,
     depth: layout.depth,
     hostThickness: layout.hostThickness,
   });
-  return result && standOnWall(scope, result.solid, layout, innerW, innerD);
-}
-
-function standOnWall(
-  scope: DisposalScope,
-  shape: Shape3D,
-  layout: WallTextLayout,
-  innerW: number,
-  innerD: number
-): Shape3D {
-  const stood = scope.register(rotate(shape, 90, { axis: [1, 0, 0] }));
+  if (!result) return null;
+  const stood = scope.register(rotate(result.solid, 90, { axis: [1, 0, 0] }));
   const yaw = wallFaceYaw(layout.side, layout.face);
   const faced = yaw === 0 ? stood : scope.register(rotate(stood, yaw, { axis: [0, 0, 1] }));
   return scope.register(
@@ -128,13 +109,6 @@ function standOnWall(
   );
 }
 
-const OUTWARD: Record<WallTextSide, readonly [number, number]> = {
-  front: [0, -1],
-  back: [0, 1],
-  left: [-1, 0],
-  right: [1, 0],
-};
-
 const TOOL_CLEARANCE_MM = 0.1;
 
 function engraveAcrossRecess(
@@ -143,36 +117,25 @@ function engraveAcrossRecess(
   ctx: PipelineContext
 ): Shape3D | null {
   const { innerW, innerD } = ctx.dimensions;
-  const { side, face, depth, recessMm } = layout;
-  const glyphs = buildOneWallText(
+  const { face, style, depth, recessMm } = layout;
+  const onFace = buildOneWallText(scope, layout, innerW, innerD);
+  const upright = { ...layout, style: { ...style, cutProfile: 'straight' as const } };
+  const toFloor = buildOneWallText(scope, { ...upright, depth: recessMm }, innerW, innerD);
+  const belowFloor = buildOneWallText(
     scope,
-    { ...layout, depth: recessMm + depth + TOOL_CLEARANCE_MM },
+    { ...layout, depth: depth + TOOL_CLEARANCE_MM },
     innerW,
-    innerD
+    innerD,
+    -recessMm
   );
-  const recess = buildPullTabRecess(ctx, face === 'outside');
-  if (!recess) return glyphs;
-  scope.register(recess);
-  if (!glyphs) return null;
+  const reach = buildPullTabRecess(ctx, face === 'outside', 'walls', depth);
+  if (!reach || !onFace || !toFloor || !belowFloor) return onFace;
+  scope.register(reach);
 
-  const [outX, outY] = OUTWARD[side];
-  const into = face === 'inside' ? depth : -depth;
-  const belowRecess = scope.register(translate(recess, [outX * into, outY * into, 0]));
-  const band = scope.register(
-    sketch(
-      drawRectangle(layout.textW + 2, layout.textH + 2).translate(
-        wallTextReadingSign(side, face) * layout.centerU,
-        layout.centerZ
-      ),
-      'XY',
-      -depth
-    ).extrude(depth + 1)
+  const inRecess = [toFloor, belowFloor].map((letters) =>
+    scope.register(unwrap(intersect(letters as ValidSolid, reach as ValidSolid)))
   );
-  const belowFace = standOnWall(scope, band, layout, innerW, innerD);
-  const reach = scope.register(
-    unwrap(fuseAll([belowFace as ValidSolid, belowRecess as ValidSolid]))
-  );
-  return scope.register(unwrap(intersect(glyphs as ValidSolid, reach)));
+  return scope.register(unwrap(fuseAll([onFace, ...inRecess] as ValidSolid[])));
 }
 
 function buildWallTextShapes(ctx: PipelineContext, wantFuse: boolean): readonly Shape3D[] | null {

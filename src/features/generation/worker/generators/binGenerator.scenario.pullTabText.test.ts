@@ -106,4 +106,62 @@ describe('a pull tab and text on one wall', () => {
     expect(depthAt((x) => Math.abs(x) > 10)).toBeCloseTo(0.6, 2);
     expect(depthAt((x) => Math.abs(x) < 6)).toBeCloseTo(1.6, 2);
   });
+
+  it.each<[WallTextFace, number]>([
+    ['inside', 50],
+    ['outside', 50],
+    ['inside', 14],
+    ['outside', 14],
+  ])('keeps the outline of a drafted dash in a recess on the %s, tab width %d', (face, width) => {
+    const dash = (cutProfile: TextStyleDefaults['cutProfile']) => {
+      const base = design('engrave', face, { ...crossed, width });
+      const params: BinParams = {
+        ...base,
+        textDefaults: { ...base.textDefaults, cutProfile, draftAngleDeg: 20 },
+        surfaceText: { walls: { front: '—' }, wallFaces: { front: face } },
+      };
+      const mesh = getGenerateBin()(params, undefined, true);
+      assertStructurallyValid(mesh);
+      assertWatertight(mesh);
+      const points = (mesh.faceGroups ?? [])
+        .filter((group) => group.tag === FeatureTag.TEXT)
+        .flatMap((group) => [...mesh.indices.slice(group.start, group.start + group.count)])
+        .map((index) => {
+          const y = mesh.vertices[index * 3 + 1];
+          return {
+            depth: face === 'inside' ? INNER_Y - y : y - OUTER_Y,
+            z: mesh.vertices[index * 3 + 2],
+          };
+        });
+      return (from: number, to: number): number[] => {
+        const zs = points.filter((p) => p.depth > from && p.depth < to).map((p) => p.z);
+        expect(zs.length).toBeGreaterThan(0);
+        return zs;
+      };
+    };
+    const outline = dash('straight')(0.61, 1.01);
+    const [low, high] = [Math.min(...outline), Math.max(...outline)];
+    const drafted = dash('drafted');
+    for (const z of drafted(0.61, 1.01)) {
+      expect(Math.min(Math.abs(z - low), Math.abs(z - high))).toBeLessThan(0.005);
+    }
+    expect(Math.max(...drafted(1.59, 1.61))).toBeLessThan(high - 0.02);
+  });
+
+  it.each<[WallTextFace, string, number]>([
+    ['inside', 'L_J', 0.6],
+    ['outside', 'L_J', 0.6],
+    ['inside', 'LIJ', 1.6],
+    ['outside', 'LIJ', 1.6],
+  ])('engraves on the %s when a recess ends in the middle of %s', (face, text, deepest) => {
+    const params: BinParams = {
+      ...design('engrave', face, { ...crossed, recessHeight: 22, width: 14 }),
+      surfaceText: { walls: { front: text }, wallFaces: { front: face } },
+    };
+    const mesh = getGenerateBin()(params, undefined, true);
+    assertStructurallyValid(mesh);
+    assertWatertight(mesh);
+    const [low, high] = textYRange(mesh);
+    expect(high - low).toBeCloseTo(deepest, 2);
+  });
 });

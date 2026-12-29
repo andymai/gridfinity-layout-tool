@@ -169,15 +169,17 @@ function buildPullTabBody(ctx: PipelineContext, p: PullTabPlan): Shape3D {
 export function buildPullTabRecess(
   ctx: PipelineContext,
   back = false,
-  site: Site = 'walls'
+  site: Site = 'walls',
+  sunkMm = 0
 ): Shape3D | null {
-  return joinEach(sitePlans(ctx, site), (p) => buildPullTabRecessFor(ctx, p, back));
+  return joinEach(sitePlans(ctx, site), (p) => buildPullTabRecessFor(ctx, p, back, sunkMm));
 }
 
 function buildPullTabRecessFor(
   ctx: PipelineContext,
   p: PullTabPlan,
-  back: boolean
+  back: boolean,
+  sunkMm: number
 ): Shape3D | null {
   if (p.recessDepth <= 0 || p.recessHeight <= 0) return null;
   return withScope((scope: DisposalScope) => {
@@ -190,7 +192,7 @@ function buildPullTabRecessFor(
           Math.max(0, p.recessRadius - inset)
         ).translate(0, p.recessTop - p.recessHeight / 2),
         'XY',
-        depth
+        depth + sunkMm
       );
     const angle = p.recessBlendAngle;
     const sin = Math.sin(angle),
@@ -219,7 +221,7 @@ function buildPullTabRecessFor(
         );
       }
     }
-    const tool = scope.register(section(-0.01, 0).loftWith(sections, { ruled: true }));
+    const tool = scope.register(section(-0.01 - sunkMm, 0).loftWith(sections, { ruled: true }));
     if (back) {
       const reflected = scope.register(
         mirror(tool, { normal: [0, 0, 1], at: [0, 0, p.thickness / 2] })
