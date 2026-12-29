@@ -636,9 +636,19 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     setFocusedIndex(0);
   }, []);
 
+  const importRequestRef = useRef<symbol | null>(null);
+  useEffect(
+    () => () => {
+      importRequestRef.current = null;
+    },
+    [open, showImport]
+  );
+
   const handleImportDesign = useCallback(
     async (design: { name: string; params: BinParams }) => {
-      if (!isOk(await storeOpenDesign()) || !openRef.current) return;
+      const request = Symbol();
+      importRequestRef.current = request;
+      if (!isOk(await storeOpenDesign()) || importRequestRef.current !== request) return;
       const result = await saveDesign({
         name: design.name,
         params: design.params,
@@ -663,7 +673,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
       }
       setShowImport(false);
     },
-    [loadDesign, navigateToDesign, addToast, onClose, t, openRef]
+    [loadDesign, navigateToDesign, addToast, onClose, t]
   );
 
   const registerItemRef = useCallback((id: string, el: HTMLDivElement | HTMLLIElement | null) => {

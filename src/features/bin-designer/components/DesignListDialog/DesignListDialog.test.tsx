@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   act,
@@ -994,7 +995,22 @@ describe('DesignListDialog', () => {
         expect(onClose).not.toHaveBeenCalled();
       });
 
-      it('drops the file when the dialog closes before the edit is stored', async () => {
+      const cancelImport = () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      it.each<[string, (rerender: (ui: ReactElement) => void) => void]>([
+        [
+          'the dialog closes',
+          (rerender) => rerender(<DesignListDialog open={false} onClose={onClose} />),
+        ],
+        ['the import is cancelled', cancelImport],
+        [
+          'the import is cancelled and the view opens again',
+          () => {
+            cancelImport();
+            fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+          },
+        ],
+      ])('drops the file when %s before the edit is stored', async (_name, leave) => {
         let land = (): void => {};
         vi.mocked(DesignerStorage.updateDesignParams).mockImplementation(
           (_id, params) =>
@@ -1003,7 +1019,7 @@ describe('DesignListDialog', () => {
             })
         );
         const { rerender } = await importWithEdit();
-        rerender(<DesignListDialog open={false} onClose={onClose} />);
+        leave(rerender);
         await act(async () => {
           land();
           await settleDesignSaves();

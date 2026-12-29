@@ -65,7 +65,6 @@ export interface UseImportBinDesignReturn {
   readonly handleFile: (file: File) => void;
   /** Import awaiting confirmation, or null. */
   readonly pending: PendingBinImport | null;
-  /** True while the worker is parsing/repairing/decimating. */
   readonly importing: boolean;
   /** Current grid claim (detected, then user-adjusted). */
   readonly claim: GridClaim;
@@ -89,6 +88,8 @@ export function useImportBinDesign(
 
   const [pending, setPending] = useState<PendingBinImport | null>(null);
   const [importing, setImporting] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const busy = importing || saving;
   const [claim, setClaim] = useState<GridClaim>(EMPTY_CLAIM);
   /** Raw file bytes retained while the dialog is open, for rotation re-runs. */
   const bufferRef = useRef<ArrayBuffer | null>(null);
@@ -169,15 +170,15 @@ export function useImportBinDesign(
 
   const setAxisRotation = useCallback(
     (axis: keyof MeshImportRotation, degrees: number) => {
-      if (!pending || importing) return;
+      if (!pending || busy) return;
       const normalized = Number.isFinite(degrees) ? ((degrees % 360) + 360) % 360 : 0;
       if (normalized === pending.rotation[axis]) return;
       void runImport({ ...pending.rotation, [axis]: normalized });
     },
-    [pending, importing, runImport]
+    [pending, busy, runImport]
   );
 
-  const save = useCallback(async () => {
+  const savePending = useCallback(async () => {
     if (!pending) return;
     const buffer = bufferRef.current;
     if (!isOk(await storeOpenDesign()) || bufferRef.current !== buffer) return;
@@ -221,10 +222,19 @@ export function useImportBinDesign(
     onSaved(design);
   }, [pending, claim, addToast, t, onSaved]);
 
+  const save = useCallback(async () => {
+    setSaving(true);
+    try {
+      await savePending();
+    } finally {
+      setSaving(false);
+    }
+  }, [savePending]);
+
   const cancel = useCallback(() => {
     bufferRef.current = null;
     setPending(null);
   }, []);
 
-  return { handleFile, pending, importing, claim, setClaim, setAxisRotation, save, cancel };
+  return { handleFile, pending, importing: busy, claim, setClaim, setAxisRotation, save, cancel };
 }

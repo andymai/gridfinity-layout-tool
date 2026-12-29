@@ -174,4 +174,22 @@ describe('opening another design while the open one has an unsaved edit', () => 
     expect(open().currentDesignId).toBe(mine);
     expect(await mineHeight()).toBe(7);
   });
+
+  it('locks the controls of an STL file until the edit is stored or has failed', async () => {
+    renderHook(() => useAutoSave());
+    act(() => open().setParams({ height: 7 }));
+    const result = await pendingStl();
+    failWrites();
+    importMesh.mockClear();
+    let saving: Promise<void> | undefined;
+    act(() => {
+      saving = result.current.save();
+    });
+    expect(result.current.importing).toBe(true);
+    act(() => result.current.setAxisRotation('x', 90));
+    expect(importMesh).not.toHaveBeenCalled();
+    await act(async () => saving);
+    expect(result.current.importing).toBe(false);
+    expect(result.current.pending).not.toBeNull();
+  });
 });
