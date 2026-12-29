@@ -17,16 +17,14 @@ import { WorkerStartError } from '@/shared/generation/workerStartError';
 
 type WasmLoadSurface = 'bin_designer_preview' | 'baseplate_preview';
 
-function startFailureProperties(error: unknown): Record<string, string | number | null> {
+function startFailureProperties(error: unknown): Record<string, unknown> {
   if (!(error instanceof WorkerStartError)) return {};
-  const { lastStep, script } = error;
   return {
-    last_step: lastStep,
-    ...(script && {
-      script_status: script.status,
-      script_server: script.server,
-      script_mitigated: script.mitigated,
-    }),
+    last_step: error.lastStep,
+    first_try_step: error.firstTryStep,
+    script_status: error.script?.status,
+    script_server: error.script?.server,
+    script_mitigated: error.script?.mitigated,
   };
 }
 

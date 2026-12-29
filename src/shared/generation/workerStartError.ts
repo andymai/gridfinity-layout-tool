@@ -1,4 +1,5 @@
 export type InitStep = 'loaded' | 'download' | 'compile' | 'fonts';
+export type LastStep = InitStep | 'none';
 
 export interface ScriptAnswer {
   readonly status: number;
@@ -7,18 +8,16 @@ export interface ScriptAnswer {
 }
 
 export class WorkerStartError extends Error {
-  readonly lastStep: InitStep | 'none';
-  readonly script: ScriptAnswer | undefined;
+  readonly lastStep: LastStep;
+  readonly firstTryStep?: LastStep;
+  readonly script?: ScriptAnswer;
 
-  constructor(message: string, lastStep: InitStep | 'none', script?: ScriptAnswer) {
+  constructor(message: string, lastStep: LastStep, firstTryStep?: LastStep, script?: ScriptAnswer) {
     super(message);
     this.lastStep = lastStep;
+    this.firstTryStep = firstTryStep;
     this.script = script;
   }
 }
 
-export class WorkerScriptError extends WorkerStartError {
-  constructor(message: string) {
-    super(message, 'none');
-  }
-}
+export class WorkerScriptError extends WorkerStartError {}

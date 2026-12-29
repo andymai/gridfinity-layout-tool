@@ -74,11 +74,12 @@ describe('captureWasmLoadFailure', () => {
     });
 
     const script = { status: 403, server: 'Vercel', mitigated: 'challenge' };
-    const refused = new WorkerStartError('script failed to load', 'none', script);
+    const refused = new WorkerStartError('script failed to load', 'none', 'loaded', script);
     captureWasmLoadFailure(refused, 'bin_designer_preview');
     expect(captureException.mock.lastCall?.[1]).toMatchObject({
       stale_asset: true,
       last_step: 'none',
+      first_try_step: 'loaded',
       script_status: 403,
       script_server: 'Vercel',
       script_mitigated: 'challenge',

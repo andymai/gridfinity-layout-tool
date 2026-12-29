@@ -160,6 +160,8 @@ describe('GenerationBridge', () => {
       throw new Error(`not a failed start: ${String(error)}`);
     };
     const steps: InitStep[] = ['loaded', 'download', 'compile', 'fonts'];
+    const report = (step: InitStep): void =>
+      getWorker().simulateResponse({ type: 'INIT_PROGRESS', step });
 
     beforeEach(() => {
       stallInit = true;
@@ -199,6 +201,19 @@ describe('GenerationBridge', () => {
 
       getWorker().simulateError('');
       expect((await failed).script).toEqual({ status: 0, server: 'unknown', mitigated: null });
+    });
+
+    it('keeps the step of the first try when only the second one did not load the script', async () => {
+      fetchSpy.mockResolvedValue(new Response(null, { status: 404 }));
+      const failed = failure(bridge.init());
+      report('loaded');
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      getWorker().simulateError('');
+      const error = await failed;
+      expect(error.script?.status).toBe(404);
+      expect([error.firstTryStep, error.lastStep]).toEqual(['loaded', 'none']);
     });
 
     it('waits at most 5 seconds for the script', async () => {
@@ -249,18 +264,11 @@ describe('GenerationBridge', () => {
       await assertion;
     });
 
-    it.each([
-      ['none', 0],
-      ['loaded', 1],
-      ['download', 2],
-      ['compile', 3],
-      ['fonts', 4],
-    ])('reads %s as the last step of a worker that stopped', async (step, reached) => {
+    it.each(['none', ...steps])('reads %s as the last step of a stopped worker', async (step) => {
+      const reached = ['none', ...steps].indexOf(step);
       const failed = failure(bridge.init());
       for (let attempt = 0; attempt < 2; attempt++) {
-        for (const next of steps.slice(0, reached)) {
-          getWorker().simulateResponse({ type: 'INIT_PROGRESS', step: next });
-        }
+        steps.slice(0, reached).forEach(report);
         await vi.advanceTimersByTimeAsync(60_000);
       }
 
@@ -274,8 +282,6 @@ describe('GenerationBridge', () => {
 
     it('gives a new step no more time, but gives a download that goes on more', async () => {
       void bridge.init().catch(() => undefined);
-      const report = (step: InitStep): void =>
-        getWorker().simulateResponse({ type: 'INIT_PROGRESS', step });
       report('loaded');
       await vi.advanceTimersByTimeAsync(20_000);
       report('download');
@@ -296,7 +302,7 @@ describe('GenerationBridge', () => {
       ['fonts', {}],
     ] as const)('after a failure at %s, starts again with %o', async (step, options) => {
       void bridge.init().catch(() => undefined);
-      getWorker().simulateResponse({ type: 'INIT_PROGRESS', step });
+      report(step);
       getWorker().simulateResponse({
         type: 'ERROR',
         requestId: '__init__',
