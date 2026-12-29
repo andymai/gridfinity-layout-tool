@@ -6,7 +6,7 @@ import { KNIFE_SLOT_DEFAULT_CHAMFER, knifeSlotDimensions } from '@/features/bin-
 import { KNIFE_SLOT_PRESETS } from '@/features/bin-designer/components/panel/CutoutsSection/knifeSlotPresets';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { CutoutKnifeControls } from '@/features/bin-designer/components/CutoutWorkspace/CutoutKnifeControls';
-import { knifeExitSide, knifeOpenEndForExit, knifeSlotWallExits } from '@/shared/utils/lipGapPlan';
+import { knifeExitSide, knifeSlotWallExits } from '@/shared/utils/lipGapPlan';
 import type { KnifeSlotHandleSide } from './knifeSlotCutout';
 import { KNIFE_SLOT_HANDLE_SIDES, knifeSlotCutout } from './knifeSlotCutout';
 
@@ -97,14 +97,7 @@ describe('knifeSlotCutout', () => {
       const exits = knifeSlotWallExits(solidParams(cutout), 252, 252);
       expect(exits).toHaveLength(1);
       expect(exits[0].side).toBe(knifeExitSide(q * 90, handleSide));
-      expect(knifeOpenEndForExit(exits[0].side, q * 90)).toBe(handleSide);
     });
-  });
-
-  it('names no handle side for a wall the slot runs along', () => {
-    expect(knifeOpenEndForExit('front', 0)).toBeUndefined();
-    expect(knifeOpenEndForExit('back', 180)).toBeUndefined();
-    expect(knifeOpenEndForExit('left', 90)).toBeUndefined();
   });
 
   it('lists every handle side', () => {

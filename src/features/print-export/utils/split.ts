@@ -12,7 +12,7 @@ import type {
 } from '@/core/types';
 import type { OverhangConfig } from '@/shared/types/bin';
 import { getGridBins } from '@/shared/utils';
-import { getSplitPositions, type SplitMode } from '@/shared/utils/splitPositions';
+import type { SplitMode } from '@/shared/utils/splitPositions';
 import { binBedFit, type BinBedFit } from '@/shared/utils/binSplitFit';
 import { overhangKey, resolveOverhang } from '@/shared/utils/overhang';
 import { leanOverhang, type PlacedSlant } from '@/shared/utils/placedSlant';
@@ -35,54 +35,12 @@ import {
 } from '@/shared/printSettings';
 
 /**
- * Piece size along one axis, in grid units — the SAME partition the exporter
- * cuts, read from the same helper it uses.
- *
- * The print list used to derive its own by recursive uneven halving, which
- * agreed with the exporter only by coincidence. A 5-unit bin was listed as a
- * 3 plus a 2 where the exporter emits two 2.5s, and at 10 and 12 units the
- * halving produced a whole EXTRA piece (4 against 3) — over-reporting the piece
- * count, and with it the filament, cost and print-time totals built on top.
- *
- * Pieces are equal by construction, so an axis is fully described by one size
- * and a count.
- */
-function axisPieces(size: number, maxSize: number): { size: number; count: number } {
-  const count = getSplitPositions(size, maxSize).length + 1;
-  // Exact, not rounded: this size feeds the filament estimate and lets the
-  // diagram recover the piece grid by division. An even split into 3 really is
-  // a repeating fraction — the exporter cuts exactly there — so the rounding
-  // belongs at the label (`formatPieceSize`), where it changes nothing but the
-  // text.
-  return { size: size / count, count };
-}
-
-/**
  * A piece dimension as text. The only place a piece size is rounded, so the
  * number the estimate used and the number the user reads cannot drift: an even
  * split into 3 gives 3.3333…, which is a real cut plane and an unreadable label.
  */
 export function formatPieceSize(units: number): string {
   return String(Math.round(units * 100) / 100);
-}
-
-/**
- * The pieces a bin is cut into to fit the plate: a regular grid of equal
- * pieces, `widthPieces x depthPieces`, matching what the exporter builds.
- *
- * `maxWidth`/`maxDepth` are the largest chunk each axis may be cut into — pass
- * `binSplitChunkUnits`, which charges the bin's overhang, rather than a bare
- * bed capacity.
- */
-export function splitBinSize(
-  width: number,
-  depth: number,
-  maxWidth: number,
-  maxDepth: number = maxWidth
-): PrintPiece[] {
-  const w = axisPieces(width, maxWidth);
-  const d = axisPieces(depth, maxDepth);
-  return [{ width: w.size as GridUnits, depth: d.size as GridUnits, count: w.count * d.count }];
 }
 
 /**

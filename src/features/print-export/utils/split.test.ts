@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { PrintSplitFit } from '@/features/print-export/utils/split';
-import {
-  splitBinSize,
-  formatPieceSize,
-  generatePrintList,
-} from '@/features/print-export/utils/split';
+import { formatPieceSize, generatePrintList } from '@/features/print-export/utils/split';
 import type { Bin } from '@/core/types';
 import { binId, layerId, categoryId, designId, gridUnits, heightUnits } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
@@ -30,96 +26,9 @@ function fitAt(
   };
 }
 
-describe('splitBinSize', () => {
-  const maxSize = 4;
-
-  // Equal pieces, per axis, from the same helper the exporter cuts with. The
-  // old recursive halving listed sizes the exporter never emits (a 5 as 3 + 2
-  // rather than two 2.5s) and at 10 and 12 units a whole extra piece.
-  it.each([
-    { w: 3, d: 3, max: maxSize, piece: [3, 3], count: 1 },
-    { w: 4, d: 4, max: maxSize, piece: [4, 4], count: 1 },
-    { w: 1, d: 1, max: maxSize, piece: [1, 1], count: 1 },
-    { w: 5, d: 3, max: maxSize, piece: [2.5, 3], count: 2 },
-    { w: 3, d: 5, max: maxSize, piece: [3, 2.5], count: 2 },
-    { w: 9, d: 3, max: maxSize, piece: [3, 3], count: 3 },
-    { w: 12, d: 1, max: maxSize, piece: [4, 1], count: 3 },
-    { w: 5, d: 6, max: maxSize, piece: [2.5, 3], count: 4 },
-    { w: 8, d: 2, max: maxSize, piece: [4, 2], count: 2 },
-    { w: 2, d: 8, max: maxSize, piece: [2, 4], count: 2 },
-    { w: 8, d: 8, max: maxSize, piece: [4, 4], count: 4 },
-    { w: 6, d: 5, max: maxSize, piece: [3, 2.5], count: 4 },
-    { w: 3, d: 3, max: 2, piece: [1.5, 1.5], count: 4 },
-  ])('cuts $w x $d into $count equal pieces at max $max', ({ w, d, max, piece, count }) => {
-    expect(splitBinSize(w, d, max)).toEqual([
-      { width: gridUnits(piece[0]), depth: gridUnits(piece[1]), count },
-    ]);
-  });
-
-  // Exact, not rounded: the size feeds the filament estimate and the diagram's
-  // grid recovery. Only the label rounds it (`formatPieceSize`).
-  it('keeps an even three-way split exact', () => {
-    expect(splitBinSize(10, 1, maxSize)).toEqual([
-      { width: gridUnits(10 / 3), depth: gridUnits(1), count: 3 },
-    ]);
+describe('formatPieceSize', () => {
+  it('rounds a third of a unit to two decimals', () => {
     expect(formatPieceSize(10 / 3)).toBe('3.33');
-  });
-
-  it('never yields a zero-sized piece', () => {
-    for (const [w, d] of [
-      [1, 5],
-      [5, 1],
-      [0.5, 9],
-    ]) {
-      expect(splitBinSize(w, d, maxSize).every((p) => p.width > 0 && p.depth > 0)).toBe(true);
-    }
-  });
-
-  it('keeps every piece inside the limit', () => {
-    for (const [w, d] of [
-      [5, 6],
-      [9, 9],
-      [13, 7],
-    ]) {
-      expect(
-        splitBinSize(w, d, maxSize).every((p) => p.width <= maxSize && p.depth <= maxSize)
-      ).toBe(true);
-    }
-  });
-
-  // The pieces tile the bin: their spans must add back up to it, which is what
-  // lets the diagram recover the grid from one piece size.
-  it.each([
-    [5, 3],
-    [9, 3],
-    [12, 1],
-    [6, 5],
-    [7, 3],
-  ])('tiles %d x %d exactly', (w, d) => {
-    const [piece] = splitBinSize(w, d, maxSize);
-    const cols = Math.round(w / piece.width);
-    const rows = Math.round(d / piece.depth);
-    expect(cols * rows).toBe(piece.count);
-    expect(piece.width * cols).toBeCloseTo(w, 1);
-    expect(piece.depth * rows).toBeCloseTo(d, 1);
-  });
-});
-
-describe('splitBinSize with fractional dimensions (half-bin mode)', () => {
-  it.each([
-    { w: 1.5, d: 1.5, max: 2, piece: [1.5, 1.5], count: 1 },
-    { w: 0.5, d: 0.5, max: 1, piece: [0.5, 0.5], count: 1 },
-    { w: 6.5, d: 3, max: 6.5, piece: [6.5, 3], count: 1 },
-    // Halving a half-unit axis lands on quarters — a real cut plane, since
-    // `getSplitPlanePositionsMm` puts the seam exactly there.
-    { w: 1.5, d: 1.5, max: 1, piece: [0.75, 0.75], count: 4 },
-    { w: 2.5, d: 3, max: 2, piece: [1.25, 1.5], count: 4 },
-    { w: 2.5, d: 2, max: 2, piece: [1.25, 2], count: 2 },
-    { w: 7, d: 3, max: 6.5, piece: [3.5, 3], count: 2 },
-  ])('cuts $w x $d into $count equal pieces at max $max', ({ w, d, max, piece, count }) => {
-    expect(splitBinSize(w, d, max)).toEqual([
-      { width: gridUnits(piece[0]), depth: gridUnits(piece[1]), count },
-    ]);
   });
 });
 

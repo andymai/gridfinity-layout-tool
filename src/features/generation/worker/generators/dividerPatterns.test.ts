@@ -3,12 +3,7 @@ import { DEFAULT_BIN_PARAMS, DISABLED_WALL_CUTOUT } from '@/shared/constants/bin
 import { binFloorMm } from '@/shared/types/bin';
 import type { BinParams } from '@/shared/types/bin';
 import { deriveDimensions } from './pipeline/context';
-import {
-  dividerPatternsApply,
-  planDividerPatterns,
-  scoopKeepOuts,
-  widestClearRun,
-} from './dividerPatterns';
+import { dividerPatternsApply, planDividerPatterns, scoopKeepOuts } from './dividerPatterns';
 import { taperInsetAt } from './overhang';
 
 const FLOOR_TOP = binFloorMm(DEFAULT_BIN_PARAMS.wallThickness, 'standard', 0);
@@ -297,68 +292,6 @@ describe('scoop keep-outs on every scooped wall', () => {
     const dim = deriveDimensions(front, false);
     expect(keepOut.yMin).toBeCloseTo(-dim.innerD / 2, 9);
     expect(keepOut.yMax).toBeGreaterThan(-dim.innerD / 2);
-  });
-});
-
-describe('widestClearRun', () => {
-  const band = { bandZ0: 3, bandHeight: 20 };
-
-  it('returns the full span when nothing blocks it', () => {
-    const run = widestClearRun(
-      { x: 0, y: 0, rotateZ: 0, wallLen: 40, patternSpan: 36, keepOuts: [] },
-      band.bandZ0,
-      band.bandHeight
-    );
-    expect(run).toBeCloseTo(36, 6);
-  });
-
-  it('measures the larger side of a central blockage', () => {
-    const run = widestClearRun(
-      {
-        x: 0,
-        y: 0,
-        rotateZ: 0,
-        wallLen: 40,
-        patternSpan: 36,
-        keepOuts: [{ uMin: -2, uMax: 8, zMin: 0, zMax: 100 }],
-      },
-      band.bandZ0,
-      band.bandHeight
-    );
-    // Clear runs are [-18, -2] = 16 and [8, 18] = 10.
-    expect(run).toBeCloseTo(16, 6);
-  });
-
-  it('ignores keep-outs that miss the band mid-height', () => {
-    const run = widestClearRun(
-      {
-        x: 0,
-        y: 0,
-        rotateZ: 0,
-        wallLen: 40,
-        patternSpan: 36,
-        keepOuts: [{ uMin: -2, uMax: 8, zMin: 0, zMax: 1 }],
-      },
-      band.bandZ0,
-      band.bandHeight
-    );
-    expect(run).toBeCloseTo(36, 6);
-  });
-
-  it('reports zero when the whole span is blocked', () => {
-    const run = widestClearRun(
-      {
-        x: 0,
-        y: 0,
-        rotateZ: 0,
-        wallLen: 40,
-        patternSpan: 36,
-        keepOuts: [{ uMin: -50, uMax: 50, zMin: 0, zMax: 100 }],
-      },
-      band.bandZ0,
-      band.bandHeight
-    );
-    expect(run).toBe(0);
   });
 });
 
