@@ -110,6 +110,7 @@ export interface EnqueueInput {
   id: string;
   modifiedAt: number;
   op: 'put' | 'delete';
+  isOfOtherTab?: true;
 }
 
 export async function enqueue(input: EnqueueInput): Promise<void> {
@@ -129,10 +130,20 @@ export async function enqueueMany(inputs: readonly EnqueueInput[]): Promise<void
   const db = await outboxDb.get();
   const now = Date.now();
   const tx = db.transaction(STORE_NAME, 'readwrite');
-  await Promise.all([
-    ...inputs.map((input) => tx.store.put(newEntry(input, now, userId))),
-    tx.done,
-  ]);
+  const writes: Promise<unknown>[] = [];
+  for (const input of inputs) {
+    if (input.isOfOtherTab) {
+      const key = entryKey(input.kind, input.id);
+      const queued = (await tx.store.get(key)) as OutboxEntry | undefined;
+      const isAnswered =
+        queued !== undefined &&
+        isOfAccount(queued, userId) &&
+        queued.modifiedAt >= input.modifiedAt;
+      if (isAnswered) continue;
+    }
+    writes.push(tx.store.put(newEntry(input, now, userId)));
+  }
+  await Promise.all([...writes, tx.done]);
 }
 
 /**
@@ -272,6 +283,12 @@ export async function markSuccess(drained: OutboxEntry, pushedModifiedAt: number
     if (covered) await store.delete(drained.key);
     await tx.done;
   });
+}
+
+export async function isStillQueued(entry: OutboxEntry): Promise<boolean> {
+  const db = await outboxDb.get();
+  const current = (await db.get(STORE_NAME, entry.key)) as OutboxEntry | undefined;
+  return current !== undefined && isSameEntry(current, entry);
 }
 
 function isSameEntry(a: OutboxEntry, b: OutboxEntry): boolean {

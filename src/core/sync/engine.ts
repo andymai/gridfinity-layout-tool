@@ -4,6 +4,7 @@ import {
   enqueueMany as outboxEnqueueMany,
   getDue as outboxGetDue,
   getAll as outboxGetAll,
+  isStillQueued,
   markFailure as outboxMarkFailure,
   markSuccess as outboxMarkSuccess,
   rescheduleWithoutAttempt as outboxRescheduleWithoutAttempt,
@@ -37,6 +38,7 @@ import {
   MISSING_DEPENDENCY_STATUS,
   PAYLOAD_KEY,
   SYNC_ACCOUNT_HEADER,
+  SYNC_DELETED_AT_HEADER,
   syncPutBody,
 } from '@/core/sync/payloadKey';
 import { useSessionStore } from '@/core/sync/session/useSession';
@@ -369,11 +371,18 @@ async function sendOne(
   if (entry.op === 'delete') {
     // The save can have come since this round chose its entries.
     if (isSuperseded(s, entry)) return;
-    const res = await request(entry, s, { method: 'DELETE' });
+    const res = await request(entry, s, {
+      method: 'DELETE',
+      headers: { [SYNC_DELETED_AT_HEADER]: String(entry.modifiedAt) },
+    });
     // A reply landing after the stop belongs to no running session.
     if (res === null || stopped(s)) return;
     if (res.ok || res.status === 404 || res.status === 410) {
       await markPushSucceeded(entry, entry.modifiedAt);
+      return;
+    }
+    if (res.status === 409) {
+      await handleRefusedDelete(adapter, kind, entry, res, s);
       return;
     }
     await handleFailure(res, kind, entry, s);
@@ -518,6 +527,56 @@ async function readMissing(res: Response): Promise<string[]> {
   }
 }
 
+type StoredEnvelope = Record<string, unknown> & { modifiedAt: number };
+
+async function readStoredEnvelope(res: Response): Promise<StoredEnvelope | null> {
+  try {
+    const { stored } = (await res.json()) as { stored?: Partial<StoredEnvelope> | null };
+    return typeof stored?.modifiedAt === 'number' ? (stored as StoredEnvelope) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeStoredCopy(
+  adapter: SyncAdapter,
+  id: string,
+  payload: unknown,
+  { modifiedAt, schemaVersion }: StoredEnvelope,
+  onKeptLocal?: () => void
+): Promise<void> {
+  const version = typeof schemaVersion === 'number' ? { schemaVersion } : {};
+  const write = adapter.applyRemote({ id, payload, modifiedAt, ...version }, onKeptLocal);
+  conflictWrites = Promise.all([conflictWrites, write.catch(() => undefined)]).then(
+    () => undefined
+  );
+  await write;
+}
+
+async function handleRefusedDelete(
+  adapter: SyncAdapter,
+  kind: SyncKind,
+  entry: OutboxEntry,
+  res: Response,
+  s: EngineState
+): Promise<void> {
+  const stored = await readStoredEnvelope(res);
+  if (stopped(s)) return;
+  const payload = stored?.[PAYLOAD_KEY[kind]];
+  if (stored && payload !== undefined && stored.modifiedAt > entry.modifiedAt) {
+    const waits = await waitsForBaseplate(s.adapters, kind, payload);
+    const isDue = !waits && (await isStillQueued(entry));
+    if (stopped(s)) return;
+    if (isDue) await writeStoredCopy(adapter, entry.id, payload, stored);
+  }
+  if (stopped(s)) {
+    await outboxMarkSuccess(entry, entry.modifiedAt);
+    return;
+  }
+  pullState.lastIndexUpdatedAt = 0;
+  await markPushSucceeded(entry, entry.modifiedAt);
+}
+
 async function handleConflict(
   adapter: SyncAdapter,
   kind: SyncKind,
@@ -526,17 +585,9 @@ async function handleConflict(
   res: Response,
   s: EngineState
 ): Promise<void> {
-  let stored: (Record<string, unknown> & { modifiedAt?: number }) | null;
-  try {
-    const body = (await res.json()) as {
-      stored?: Record<string, unknown> & { modifiedAt?: number };
-    };
-    stored = body.stored ?? null;
-  } catch {
-    stored = null;
-  }
+  const stored = await readStoredEnvelope(res);
   if (stopped(s)) return;
-  if (stored && typeof stored.modifiedAt === 'number') {
+  if (stored) {
     const payload = stored[PAYLOAD_KEY[kind]];
     if (payload !== undefined) {
       const waits = await waitsForBaseplate(s.adapters, kind, payload);
@@ -563,21 +614,9 @@ async function handleConflict(
       const isPulled = here?.modifiedAt === stored.modifiedAt && replacedAt < stored.modifiedAt;
       const kept = { local: waits && !isPulled };
       if (!waits && !isPulled) {
-        const copy = {
-          id: entry.id,
-          payload,
-          modifiedAt: stored.modifiedAt,
-          ...(typeof stored.schemaVersion === 'number'
-            ? { schemaVersion: stored.schemaVersion }
-            : {}),
-        };
-        const write = adapter.applyRemote(copy, () => {
+        await writeStoredCopy(adapter, entry.id, payload, stored, () => {
           kept.local = true;
         });
-        conflictWrites = Promise.all([conflictWrites, write.catch(() => undefined)]).then(
-          () => undefined
-        );
-        await write;
       }
       if (!kept.local) {
         emitEngineEvent(s, { type: 'remote-replaced-local', kind, id: entry.id });

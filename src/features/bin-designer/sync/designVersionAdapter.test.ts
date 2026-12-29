@@ -6,7 +6,12 @@ vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: () => {} }));
 import { designAdapter } from './designAdapter';
 import { designVersionAdapter } from './designVersionAdapter';
 import { __resetForTests as resetVersionEvents } from './designVersionEvents';
-import { closeDesignerDb } from '@/features/bin-designer/storage/designerDb';
+import { deleteDesignToRestore } from '@/features/bin-designer/storage/deletedDesign';
+import {
+  closeDesignerDb,
+  DESIGN_VERSIONS_STORE,
+  getDb,
+} from '@/features/bin-designer/storage/designerDb';
 import {
   createDesignVersion,
   listDesignVersions,
@@ -19,7 +24,8 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { expectOk } from '@/test/testUtils';
 import { designId } from '@/core/types';
 import type { AdapterChange } from '@/core/sync/adapters/types';
-import type { DesignVersionContent } from '@/features/bin-designer/types';
+import { MAX_VERSIONS_PER_DESIGN } from '@/features/bin-designer/types';
+import type { DesignVersion, DesignVersionContent } from '@/features/bin-designer/types';
 
 const DESIGN = designId('design_adapter_test');
 
@@ -290,6 +296,56 @@ describe('designVersionAdapter', () => {
       unsubscribe();
 
       expect(changes).toContainEqual(expect.objectContaining({ kind: 'delete', id: saved.id }));
+    });
+
+    it.each([
+      ['delete of the version', (id: string) => deleteDesignVersion(id)],
+      ['delete of the design', () => deleteDesign(DESIGN)],
+      ['delete that can be undone', () => deleteDesignToRestore(DESIGN, () => true)],
+    ])('gives a %s a time after an edit that is ahead of the clock', async (_name, remove) => {
+      const design = { id: DESIGN, name: 'Holder', params: DEFAULT_BIN_PARAMS };
+      expectOk(await saveDesign({ ...design, thumbnail: null, exportFileNameConfig: null }));
+      const id = '11111111-2222-3333-4444-cccccccccccc';
+      const ahead = Date.now() + 3_600_000;
+      await designVersionAdapter.applyRemote({
+        id,
+        modifiedAt: ahead,
+        payload: {
+          designId: DESIGN,
+          name: 'ahead',
+          content: { name: 'x', params: DEFAULT_BIN_PARAMS },
+          createdAt: '2026-08-01T00:00:00.000Z',
+          origin: 'manual',
+        },
+      });
+      const changes: AdapterChange[] = [];
+      const unsubscribe = designVersionAdapter.subscribe((c) => changes.push(c));
+
+      expect((await remove(id)).ok).toBe(true);
+      unsubscribe();
+
+      expect(changes).toEqual([{ kind: 'delete', id, modifiedAt: ahead + 1 }]);
+    });
+
+    it('gives the delete of an evicted version a time after an edit ahead of the clock', async () => {
+      const saved = await seedVersion();
+      const ahead = Date.now() + 3_600_000;
+      const db = await getDb();
+      const row = (await db.get(DESIGN_VERSIONS_STORE, saved.id)) as DesignVersion;
+      const updatedAt = new Date(ahead).toISOString();
+      for (let i = 0; i < MAX_VERSIONS_PER_DESIGN; i++) {
+        await db.put(DESIGN_VERSIONS_STORE, { ...row, id: `full-${i}`, updatedAt });
+      }
+      await db.delete(DESIGN_VERSIONS_STORE, saved.id);
+      const changes: AdapterChange[] = [];
+      const unsubscribe = designVersionAdapter.subscribe((c) => changes.push(c));
+
+      await seedVersion('one more');
+      unsubscribe();
+
+      expect(changes.filter(({ kind }) => kind === 'delete')).toEqual([
+        { kind: 'delete', id: expect.stringContaining('full-'), modifiedAt: ahead + 1 },
+      ]);
     });
 
     // `engine.sendOne` re-reads the item at push time and sends THAT mtime, so

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: vi.fn() }));
 
 import { designId } from '@/core/types';
+import type { DesignId } from '@/core/types';
 import { isOk } from '@/core/result';
 import type { AdapterChange } from '@/core/sync/adapters/types';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
@@ -15,12 +16,14 @@ import {
 } from '@/features/bin-designer/store/tagAppearance';
 import {
   closeDesignerDb,
+  deleteDesign,
   detachVariant,
   getActiveDesignId,
   loadDesign,
   setActiveDesignId,
   updateDesignName,
 } from '@/features/bin-designer/storage/DesignerStorage';
+import { deleteDesignToRestore } from '@/features/bin-designer/storage/deletedDesign';
 import {
   DESIGNS_STORE,
   DESIGN_VERSIONS_STORE,
@@ -162,6 +165,28 @@ describe('designAdapter.applyRemote with real storage', () => {
     const stored = await loadDesign(designId('remote-variant'));
     expect(isOk(stored) && stored.value.variantOf).toBeUndefined();
     expect((await designAdapter.get('remote-variant'))?.modifiedAt).toBe(pulledAt);
+  });
+});
+
+describe('designAdapter.subscribe with real storage', () => {
+  it.each([
+    ['delete', async (id: DesignId) => isOk(await deleteDesign(id))],
+    [
+      'delete that can be undone',
+      async (id: DesignId) => isOk(await deleteDesignToRestore(id, () => true)),
+    ],
+  ])('gives a %s a time after an edit that is ahead of the clock', async (_name, remove) => {
+    const id = designId('d1');
+    const ahead = Date.now() + 3_600_000;
+    const payload = { name: 'Ahead', params: DEFAULT_BIN_PARAMS };
+    await designAdapter.applyRemote({ id, payload, modifiedAt: ahead });
+    const changes: AdapterChange[] = [];
+    const stop = designAdapter.subscribe((change) => changes.push(change));
+
+    expect(await remove(id)).toBe(true);
+    stop();
+
+    expect(changes).toEqual([{ kind: 'delete', id, modifiedAt: ahead + 1 }]);
   });
 });
 

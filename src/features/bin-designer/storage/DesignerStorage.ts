@@ -612,9 +612,9 @@ export async function deleteDesign(
 ): Promise<Result<void, StorageError>> {
   try {
     const db = await getDb();
-    const exists: unknown = await db.get(DESIGNS_STORE, id);
+    const design = (await db.get(DESIGNS_STORE, id)) as SavedDesign | undefined;
 
-    if (!exists) {
+    if (!design) {
       return err(storageNotFound(`Design '${id}' not found`));
     }
 
@@ -625,7 +625,7 @@ export async function deleteDesign(
     // is already gone, and reporting an error would invite a retry that then
     // reports "not found".
     await deleteVersionsForDesign(id, { keepQuiet });
-    emitDesignerEvent({ type: 'delete', id, deletedAt: new Date().toISOString() });
+    emitDesignerEvent({ type: 'delete', id, deletedAt: isoStampAfter(design.updatedAt) });
     return ok(undefined);
   } catch (e) {
     return err(storageUnavailable('indexedDB', e));

@@ -10,6 +10,7 @@ import {
   withOpenEntry,
 } from '@/core/store';
 import { isStoredSave } from '@/core/store/library';
+import { deleteChange } from '@/core/sync/adapters/deleteChange';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { Bin, Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import { keepPulledOverEdit } from '@/shared/hooks/openLayoutCatchUp';
@@ -427,10 +428,8 @@ function diffSnapshots(
       changes.push({ kind: 'put', id, modifiedAt: entry.modifiedAt });
     }
   }
-  for (const id of prev.keys()) {
-    if (!next.has(id)) {
-      changes.push({ kind: 'delete', id, modifiedAt: Date.now() });
-    }
+  for (const [id, { modifiedAt }] of prev) {
+    if (!next.has(id)) changes.push(deleteChange(id, modifiedAt));
   }
   return changes;
 }

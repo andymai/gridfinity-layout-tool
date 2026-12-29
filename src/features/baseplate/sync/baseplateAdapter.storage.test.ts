@@ -8,6 +8,7 @@ import type { AdapterChange } from '@/core/sync/adapters/types';
 import { baseplateDesignId } from '@/core/types';
 import {
   closeBaseplateDb,
+  deleteDesign,
   getActiveDesignId,
   setActiveDesignId,
   updateDesignName,
@@ -77,6 +78,22 @@ describe('baseplateAdapter.applyRemote with real storage', () => {
     expect(
       (await baseplateAdapter.list()).find((b) => b.id === 'baseplate_1_remote')?.modifiedAt
     ).toBe(pulledAt);
+  });
+});
+
+describe('baseplateAdapter.subscribe with real storage', () => {
+  it('gives a delete a time after an edit that is ahead of the clock', async () => {
+    const id = baseplateDesignId('baseplate_1_remote');
+    const ahead = Date.now() + 3_600_000;
+    const payload = { name: 'Ahead', params: DEFAULT_BASEPLATE_PARAMS };
+    await baseplateAdapter.applyRemote({ id, payload, modifiedAt: ahead });
+    const changes: AdapterChange[] = [];
+    const stop = baseplateAdapter.subscribe((change) => changes.push(change));
+
+    expectOk(await deleteDesign(id));
+    stop();
+
+    expect(changes).toEqual([{ kind: 'delete', id, modifiedAt: ahead + 1 }]);
   });
 });
 

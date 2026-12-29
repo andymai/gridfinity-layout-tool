@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import type { AdapterChange } from '@/core/sync/adapters/types';
 import { expectOk } from '@/test/testUtils';
 import { closeLibraryDb } from '@/features/bin-designer/library/cutoutLibraryDb';
 import {
   createFolder,
   createItem,
+  deleteFolder,
+  deleteItem,
   getItem,
   getThumbnail,
   listFolders,
@@ -147,6 +150,32 @@ describe('cutout library sync adapters', () => {
     const item = expectOk(await createItem({ name: 'Tape', folderId: null, content }));
     expect(items).toHaveBeenCalledWith(expect.objectContaining({ kind: 'put', id: item.id }));
     expect(folders).not.toHaveBeenCalled();
+  });
+
+  it('gives a delete a time after an edit that is ahead of the clock', async () => {
+    const modifiedAt = Date.now() + 3_600_000;
+    const shared = { name: 'Ahead', createdAt: '2026-11-20T00:00:00.000Z' };
+    await cutoutItemAdapter.applyRemote({
+      id: 'clib_ahead',
+      modifiedAt,
+      payload: { ...shared, folderId: null, content },
+    });
+    await cutoutFolderAdapter.applyRemote({
+      id: 'clibf_ahead',
+      modifiedAt,
+      payload: { ...shared, parentId: null },
+    });
+    const changes: AdapterChange[] = [];
+    cutoutItemAdapter.subscribe((change) => changes.push(change));
+    cutoutFolderAdapter.subscribe((change) => changes.push(change));
+
+    expectOk(await deleteItem('clib_ahead'));
+    expectOk(await deleteFolder('clibf_ahead'));
+
+    expect(changes).toEqual([
+      { kind: 'delete', id: 'clib_ahead', modifiedAt: modifiedAt + 1 },
+      { kind: 'delete', id: 'clibf_ahead', modifiedAt: modifiedAt + 1 },
+    ]);
   });
 
   it('puts a pulled folder at the top when its parent would close a loop here', async () => {
