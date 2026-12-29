@@ -849,6 +849,13 @@ async function pushBranch(
   }
 }
 
+const keepBranch = (branch: string): Promise<string> =>
+  pushBranch(branch).then(
+    () =>
+      `The work is on the branch [\`${branch}\`](${env('GITHUB_SERVER_URL')}/${repo()}/tree/${branch}).`,
+    () => `The push of the branch failed. ${KEPT}`
+  );
+
 async function openPullRequest(
   issue: IssueDetail,
   dir: string,
@@ -866,13 +873,18 @@ async function openPullRequest(
   const refused = refusal(start, branch);
   if (refused !== null) return { status: 'failed', reason: refused };
 
+  const held = holdReason(issue);
+  if (held !== null) {
+    const place = await keepBranch(branch);
+    return {
+      status: 'failed',
+      reason: `The work is ready, but I opened no PR, because this issue ${held}. ${place}`,
+    };
+  }
+
   const added = addedLines(git(['diff', '--shortstat', start, branch, '--', ...COUNTED_PATHS]));
   if (added >= MAX_ADDED_LINES) {
-    const place = await pushBranch(branch).then(
-      () =>
-        `The work is on the branch [\`${branch}\`](${env('GITHUB_SERVER_URL')}/${repo()}/tree/${branch}).`,
-      () => `The push of the branch failed. ${KEPT}`
-    );
+    const place = await keepBranch(branch);
     const text = readIfExists(join(dir, 'pr-body.md'))?.trim();
     return {
       status: 'failed',

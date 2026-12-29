@@ -18,6 +18,7 @@ afterEach(() => {
 
 interface Item {
   readonly labels: readonly string[];
+  readonly assignees?: readonly string[];
   readonly state?: string;
 }
 
@@ -44,7 +45,7 @@ function publish(task: Item, pull: Item | null = null, run: Run = {}): string[] 
     html_url: 'https://github.com/o/r/issues/5',
     user: { login: 'andymai' },
     labels: task.labels.map((name) => ({ name })),
-    assignees: [],
+    assignees: (task.assignees ?? []).map((login) => ({ login })),
     created_at: '2026-12-27T17:00:00Z',
     state: task.state ?? 'open',
   };
@@ -217,6 +218,19 @@ describe('a task that ends with work', () => {
     expect(calls.join('\n')).toContain('labels[]=factory:failed');
     const comment = calls.find((call) => call.includes('issues/5/comments'));
     expect(comment).toContain('The change adds 400 lines');
+    expect(comment).toContain(`https://github.com/o/r/tree/${BRANCH}`);
+  });
+
+  it.each<[string, Item]>([
+    ['is assigned to ann', { ...RUNNING, assignees: ['ann'] }],
+    ['has the needs-design label', { labels: ['factory:running', 'needs-design'] }],
+  ])('keeps the branch and opens no PR when the task %s since the start', (reason, task) => {
+    const calls = publish(task, null, { ready: true, workResult: 'success' });
+    expect(calls[0]).toBe(PUSH);
+    expect(calls.join('\n')).not.toContain('repos/o/r/pulls');
+    expect(calls.join('\n')).toContain('labels[]=factory:failed');
+    const comment = calls.find((call) => call.includes('issues/5/comments'));
+    expect(comment).toContain(`I opened no PR, because this issue ${reason}`);
     expect(comment).toContain(`https://github.com/o/r/tree/${BRANCH}`);
   });
 
