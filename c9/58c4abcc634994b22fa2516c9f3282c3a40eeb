@@ -1,71 +1,71 @@
 .claude/skills/content-and-seo/SKILL.md
-  s_37d1e98be2413d::t_28c4ead7cfa569 55
+  s_37d1e98be2413d::t_f13694c0b86aa0 55
 api/scan-session/[token].test.ts
-  s_eabd821adbd889::t_8ac6987c588a45 17,67-73,78-84,136-197,199-231,233,236,240,249,256
+  s_eabd821adbd889::t_dd4ea47e7501de 17,67-73,78-84,136-197,199-231,233,236,240,249,256
 api/scan-session/[token].ts
-  s_eabd821adbd889::t_dd535d4719adf5 11-20,26-27,29-30,49-74,109-113,133,136
+  s_eabd821adbd889::t_e7076c294cdf73 11-20,26-27,29-30,49-74,109-113,133,136
 apps/docs/cutouts/phone-scan.md
-  s_bc85724adbd064::t_07ebff7e1f7233 72-73
+  s_bc85724adbd064::t_6b688c92c633ce 72-73
 scripts/doc-budget.json
-  s_bcf8548eff3923::t_b7b5b13ceb4b90 9
+  s_bcf8548eff3923::t_c750feebb45024 9
 src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanPhoneRoute.test.tsx
-  s_bc85724adbd064::t_66d407be80752d 1-104
+  s_bc85724adbd064::t_c2bf0e0fd600da 1-104
 src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanPhoneRoute.tsx
-  s_37d1e98be2413d::t_49b8dc5b77f893 1-233
+  s_37d1e98be2413d::t_e3254220f58ff2 1-233
 src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.test.tsx
-  s_92ac8ecdf864f5::t_f4f4d0923edca8 20,30,84,118,140,203,213,286
+  s_92ac8ecdf864f5::t_4ac0391437f819 20,30,84,118,140,203,213,286
 src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.tsx
-  s_37d1e98be2413d::t_f4e8130cb7a0ad 11,30-31
+  s_37d1e98be2413d::t_f830cf73f4d2d7 11,30-31
 src/features/bin-designer/components/panel/CutoutsSection/scanImport/useScanSession.test.ts
-  s_bc85724adbd064::t_d5d309c5d9339a 126-226
+  s_bc85724adbd064::t_effc2b7a9c66f1 126-226
 src/features/bin-designer/components/panel/CutoutsSection/scanImport/useScanSession.ts
-  s_92ac8ecdf864f5::t_92ebc9298288cf 7-8,19-23,27,41,67-70,72,84-89,91-99,119,146,150
+  s_92ac8ecdf864f5::t_195b06b090021e 7-8,19-23,27,41,67-70,72,84-89,91-99,119,146,150
 src/features/scan-capture/README.md
-  s_bc85724adbd064::t_94e9a1189e8678 219-220
+  s_bc85724adbd064::t_106a501a5ff8a7 219-220
 src/features/scan-capture/components/ScanPage/ScanPage.test.tsx
-  s_eabd821adbd889::t_6f5d593bf91296 578-652
+  s_eabd821adbd889::t_04f442223a17f0 578-652
 src/features/scan-capture/components/ScanPage/ScanPage.tsx
-  s_eabd821adbd889::t_3d93ba71112968 6,9,37-55
+  s_eabd821adbd889::t_fd1346d9d1c35b 6,9,37-55
 src/i18n/locales/cs.json
-  s_bcf8548eff3923::t_9ecdb24b8e59b5 1160-1169
+  s_bcf8548eff3923::t_c8e15ebed978c0 1160-1169
 src/i18n/locales/de.json
-  s_bcf8548eff3923::t_c81eda7b536a9c 1136-1145
+  s_bcf8548eff3923::t_9faa3bf49a21a9 1136-1145
 src/i18n/locales/en.ts
-  s_bcf8548eff3923::t_1ca90f9399c308 4189-4199
+  s_bcf8548eff3923::t_af53fd65d2fbb1 4189-4199
 src/i18n/locales/es.json
-  s_bcf8548eff3923::t_5c78c690d4f6f8 1136-1145
+  s_bcf8548eff3923::t_53f36fe036ec6f 1136-1145
 src/i18n/locales/fr.json
-  s_bcf8548eff3923::t_c82af2a09fe6b0 1136-1145
+  s_bcf8548eff3923::t_c953f0b8ed2adc 1136-1145
 src/i18n/locales/it.json
-  s_bcf8548eff3923::t_48800bd8107150 1136-1145
+  s_bcf8548eff3923::t_a491f317b698b4 1136-1145
 src/i18n/locales/ja.json
-  s_bcf8548eff3923::t_a1b875f40ff530 1112-1121
+  s_bcf8548eff3923::t_c7674c04622d87 1112-1121
 src/i18n/locales/ka.json
-  s_bcf8548eff3923::t_281b1d839ddf7e 3349-3358
+  s_bcf8548eff3923::t_8d4e5d7599f64a 3349-3358
 src/i18n/locales/ko.json
-  s_bcf8548eff3923::t_484c5481fe74f1 1112-1121
+  s_bcf8548eff3923::t_0e4f9ec298783a 1112-1121
 src/i18n/locales/nb.json
-  s_bcf8548eff3923::t_328dd1c25fd06a 1136-1145
+  s_bcf8548eff3923::t_b3db940386806c 1136-1145
 src/i18n/locales/nl.json
-  s_bcf8548eff3923::t_d9869861950586 1136-1145
+  s_bcf8548eff3923::t_501b6159d6497c 1136-1145
 src/i18n/locales/pl.json
-  s_bcf8548eff3923::t_b41a21970464ae 1184-1193
+  s_bcf8548eff3923::t_d06de2ae483686 1184-1193
 src/i18n/locales/pt-BR.json
-  s_bcf8548eff3923::t_41b5dfaef57c07 1136-1145
+  s_bcf8548eff3923::t_883c0c768e4043 1136-1145
 src/i18n/locales/sv.json
-  s_bcf8548eff3923::t_4e962b5f7b96a2 1136-1145
+  s_bcf8548eff3923::t_003864061cf9d6 1136-1145
 src/i18n/locales/uk.json
-  s_bcf8548eff3923::t_5d6321b7a310b0 1184-1193
+  s_bcf8548eff3923::t_e7ee9099e15452 1184-1193
 src/i18n/locales/zh-CN.json
-  s_bcf8548eff3923::t_ec0da0ff2b4f73 1112-1121
+  s_bcf8548eff3923::t_219a39f6a292fc 1112-1121
 src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.tsx
-  s_37d1e98be2413d::t_7eb6d951c345d9 67,85-86,89,112-116
+  s_37d1e98be2413d::t_0a09e71dcb758b 67,85-86,89,112-116
 src/shared/scanReview/components/ScanCaptureFlow/index.ts
-  s_bc85724adbd064::t_6af633bd284b2d 2
+  s_bc85724adbd064::t_6dd750ce366a7f 2
 src/shared/scanReview/scanPhoneStep.test.ts
-  s_bc85724adbd064::t_914cee3f67fe85 1-20
+  s_bc85724adbd064::t_1e9085cca39762 1-20
 src/shared/scanReview/scanPhoneStep.ts
-  s_bc85724adbd064::t_ec19d37f448c84 1-25
+  s_bc85724adbd064::t_0fa3599f8bcb17 1-25
 ---
 {
   "schema_version": "authorship/3.0.0",
