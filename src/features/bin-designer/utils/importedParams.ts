@@ -1,5 +1,5 @@
 import { BIN_STYLES } from '../types/base';
-import { DESIGNER_CONSTRAINTS, fitsFootprint } from '../constants/gridfinity';
+import { DESIGNER_CONSTRAINTS, fitsFootprint } from '@/features/bin-designer/constants/gridfinity';
 
 /**
  * The translate function that the checks word their errors with. Declared
