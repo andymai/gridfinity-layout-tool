@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ok, err } from '@/core/result';
+import { ok, err, storageNotSaved } from '@/core/result';
 import type { BinParams } from '@/shared/types/bin';
 import type { CommunityDesign } from '@/shared/types/community';
 
@@ -87,6 +87,11 @@ describe('communityDesignerBridge', () => {
     it('resolves false when the save fails', async () => {
       communityToDesign.mockResolvedValue(err({ code: 'x', message: 'fail' }));
       await expect(remixCommunityDesign(design)).resolves.toBe(false);
+    });
+
+    it('says when the edit of the open design could not be stored', async () => {
+      communityToDesign.mockResolvedValue(err(storageNotSaved()));
+      await expect(remixCommunityDesign(design)).resolves.toBe('unsaved');
     });
 
     it('resolves false when the designer import throws', async () => {

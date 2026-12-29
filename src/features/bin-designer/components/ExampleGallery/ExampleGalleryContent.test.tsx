@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { err, storageNotSaved, storageQuotaExceeded } from '@/core/result';
+import { useToastStore } from '@/core/store/toast';
 import { EXAMPLE_DESIGNS } from '@/features/bin-designer/data/examples';
+import { exampleToDesign } from '@/features/bin-designer/utils/exampleToDesign';
+import { resetAllStores } from '@/test/testUtils';
 import { ExampleGalleryContent } from './ExampleGalleryContent';
 
 vi.mock('@/features/bin-designer/utils/exampleToDesign', () => ({
@@ -16,6 +20,8 @@ vi.mock('./Example3DViewer', () => ({
 }));
 
 describe('ExampleGalleryContent', () => {
+  beforeEach(() => resetAllStores());
+
   // Count only card thumbnails, not incidental icon SVGs that may expose role="img".
   const cardThumbCount = (container: HTMLElement): number =>
     container.querySelectorAll('[data-example-card] img').length;
@@ -50,5 +56,27 @@ describe('ExampleGalleryContent', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to gallery' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['adds no second message when the open design is unsaved', storageNotSaved(), []],
+    [
+      'says that the example was not created when its own save fails',
+      storageQuotaExceeded(),
+      ['Could not create a design from this example.'],
+    ],
+  ])('stays open and %s', async (_name, error, messages) => {
+    vi.mocked(exampleToDesign).mockResolvedValueOnce(err(error));
+    const onRequestClose = vi.fn();
+    const { container } = render(<ExampleGalleryContent onRequestClose={onRequestClose} />);
+    const firstCard = container.querySelector('[data-example-card]');
+    if (firstCard) fireEvent.click(firstCard);
+    fireEvent.click(screen.getByRole('button', { name: 'Use as new design' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Use as new design' })).toBeEnabled()
+    );
+    expect(exampleToDesign).toHaveBeenCalled();
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual(messages);
+    expect(onRequestClose).not.toHaveBeenCalled();
   });
 });

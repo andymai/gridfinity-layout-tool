@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { DesignImportView } from './DesignImportView';
 import { exportDesignJSON } from '../../utils/designJson';
 import { DEFAULT_BIN_PARAMS } from '../../constants/defaults';
+import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 
 // Mock FileReader for file drop tests
 class MockFileReader {
@@ -109,6 +110,17 @@ describe('DesignImportView', () => {
     // Check error message appears
     expect(screen.getByText('Validation errors')).toBeInTheDocument();
     expect(screen.getByText(/Invalid design type/i)).toBeInTheDocument();
+  });
+
+  it('names a width over the limit and keeps the import off', () => {
+    const json = exportDesignJSON('Wide', { ...DEFAULT_BIN_PARAMS, width: 2000 });
+    render(<DesignImportView {...defaultProps} />);
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: json } });
+
+    const message = `• width must be at most ${DESIGNER_CONSTRAINTS.MAX_DIMENSION}`;
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.getByText('Import & load')).toBeDisabled();
   });
 
   it('enables Import & Load button when valid design is parsed', () => {

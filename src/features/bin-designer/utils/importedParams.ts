@@ -1,5 +1,5 @@
 import { BIN_STYLES } from '../types/base';
-import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
+import { DESIGNER_CONSTRAINTS, fitsFootprint } from '@/features/bin-designer/constants/gridfinity';
 
 /**
  * The translate function that the checks word their errors with. Declared
@@ -14,6 +14,25 @@ export type Translate = (key: string, vars?: Record<string, string | number>) =>
 export interface ValidateBinParamsResult {
   readonly valid: boolean;
   readonly errors: string[];
+}
+
+function sizesOverLimit(p: Record<string, unknown>, t: Translate): string[] {
+  const { MAX_DIMENSION, MAX_FOOTPRINT, MAX_HEIGHT } = DESIGNER_CONSTRAINTS;
+  const tooLarge = (field: string, max: number): string =>
+    t('binDesigner.designJson.error.sizeTooLarge', { field, max });
+  const isOver = (value: unknown, max: number): boolean =>
+    typeof value === 'number' && Number.isFinite(value) && value > max;
+  const isSide = (value: unknown): value is number =>
+    typeof value === 'number' && value > 0 && value <= MAX_DIMENSION;
+
+  const errors: string[] = [];
+  if (isOver(p.width, MAX_DIMENSION)) errors.push(tooLarge('width', MAX_DIMENSION));
+  if (isOver(p.depth, MAX_DIMENSION)) errors.push(tooLarge('depth', MAX_DIMENSION));
+  if (isOver(p.height, MAX_HEIGHT)) errors.push(tooLarge('height', MAX_HEIGHT));
+  if (isSide(p.width) && isSide(p.depth) && !fitsFootprint(p.width, p.depth)) {
+    errors.push(tooLarge('width × depth', MAX_FOOTPRINT));
+  }
+  return errors;
 }
 
 /**
@@ -55,6 +74,7 @@ export function validateImportedBinParams(params: unknown, t: Translate): Valida
   if (typeof p.height !== 'number' || !Number.isFinite(p.height) || p.height <= 0) {
     errors.push(t('binDesigner.designJson.error.heightInvalid'));
   }
+  errors.push(...sizesOverLimit(p, t));
 
   // Validate grid/height units
   if (typeof p.gridUnitMm !== 'number' || !Number.isFinite(p.gridUnitMm) || p.gridUnitMm <= 0) {
@@ -128,6 +148,9 @@ export function validateImportedBinParams(params: unknown, t: Translate): Valida
             got: comp.cells.length,
           })
         );
+      }
+      if (!comp.cells.every(Number.isInteger)) {
+        errors.push(t('binDesigner.designJson.error.compartmentsCellsNotIntegers'));
       }
     }
   }

@@ -170,6 +170,13 @@ describe('validateImportedBinParams', () => {
     expect(result.errors.some((e) => e.includes('compartments.cells length'))).toBe(true);
   });
 
+  it.each([null, 'abc', true, 0.5])('refuses %j in compartments.cells', (cell) => {
+    const compartments = { cols: 2, rows: 1, thickness: 1.2, cells: [0, cell] };
+    expect(validateImportedBinParams({ ...DEFAULT_BIN_PARAMS, compartments }, t).errors).toEqual([
+      'compartments.cells must contain only integers',
+    ]);
+  });
+
   it('should accept valid compartments', () => {
     const result = validateImportedBinParams(
       {

@@ -9,7 +9,9 @@ import type { StoredLayout } from './backends/indexedDB';
 import { classifyStorageError } from './errorUtils';
 import { releaseShares, withHeldShares } from './heldShares';
 import type { HeldShares } from './heldShares';
+import { inListOf, withStoredFolders } from '@/core/storage/LayoutManager';
 import { getLayoutStorageKey, withUnlisted } from '@/core/storage/LayoutService';
+import { liftFromDeletedFolders } from '@/core/storage/libraryFolders';
 import { notifyLibraryChanged } from './librarySync';
 import { forgetUnmadeDelete } from './unmadeDeletes';
 
@@ -57,7 +59,7 @@ export async function deleteLayoutToRestore(
         const entries = otherEntries(library, stored, id);
         if (entries.length === 0) return null;
         forgetUnmadeDelete(id);
-        return { ...library, entries };
+        return { ...withStoredFolders(library, stored), entries };
       }),
     (error) => classifyStorageError(error, 'indexedDB')
   );
@@ -68,7 +70,7 @@ export async function deleteLayoutToRestore(
   backend.deleteSync(key);
   notifyLibraryChanged();
   const { taken, index } = gone.value;
-  return ok({ library: index, copy: { ...taken, entry } });
+  return ok({ library: inListOf(library, index), copy: { ...taken, entry } });
 }
 
 /**
@@ -88,16 +90,20 @@ export async function restoreLayout(
     () =>
       putBackLayoutAndIndex(getLayoutStorageKey(entry.id), taken, (read, unlisted) => {
         const stored = read && withHeldShares(read, used);
+        const current = withStoredFolders(library, stored);
         const entries = otherEntries(withUnlisted(library, unlisted), stored, entry.id);
         const held = stored?.entries.find((one) => one.id === entry.id);
         if (held !== undefined && held.modifiedAt > entry.modifiedAt) {
-          shown = { ...library, entries: [...entries, held] };
+          shown = { ...current, entries: [...entries, held] };
           return 'held';
         }
         if (entries.length >= CONSTRAINTS.LAYOUTS_MAX) return null;
         const now = Math.max(Date.now(), deletedAt);
-        const restored = { ...entry, modifiedAt: stampForRestore(entry.modifiedAt, now) };
-        return { ...library, entries: [...entries, restored] };
+        const restored = {
+          ...liftFromDeletedFolders(entry, library, current),
+          modifiedAt: stampForRestore(entry.modifiedAt, now),
+        };
+        return { ...current, entries: [...entries, restored] };
       }),
     (error) => classifyStorageError(error, 'indexedDB')
   );
@@ -105,8 +111,8 @@ export async function restoreLayout(
   if (written.value === null) {
     return err(layoutLibraryLimit(CONSTRAINTS.LAYOUTS_MAX, CONSTRAINTS.LAYOUTS_MAX));
   }
-  if (written.value === 'held') return ok(shown);
+  if (written.value === 'held') return ok(inListOf(library, shown));
   releaseShares(used);
   notifyLibraryChanged();
-  return ok(written.value);
+  return ok(inListOf(library, written.value));
 }

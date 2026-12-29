@@ -7412,6 +7412,7 @@ const en: Record<string, string> = {
   'binDesigner.designJson.error.widthInvalid': 'width must be a positive finite number',
   'binDesigner.designJson.error.depthInvalid': 'depth must be a positive finite number',
   'binDesigner.designJson.error.heightInvalid': 'height must be a positive finite number',
+  'binDesigner.designJson.error.sizeTooLarge': '{field} must be at most {max}',
   'binDesigner.designJson.error.gridUnitMmInvalid': 'gridUnitMm must be a positive finite number',
   'binDesigner.designJson.error.heightUnitMmInvalid':
     'heightUnitMm must be a positive finite number',
@@ -7420,6 +7421,8 @@ const en: Record<string, string> = {
   'binDesigner.designJson.error.styleInvalid': 'style must be one of: {styles}',
   'binDesigner.designJson.error.compartmentsNotObject': 'compartments must be an object',
   'binDesigner.designJson.error.compartmentsCellsNotArray': 'compartments.cells must be an array',
+  'binDesigner.designJson.error.compartmentsCellsNotIntegers':
+    'compartments.cells must contain only integers',
   'binDesigner.designJson.error.compartmentsColsRange':
     'compartments.cols must be an integer between {min} and {max}',
   'binDesigner.designJson.error.compartmentsRowsRange':

@@ -12,6 +12,7 @@ import {
   isDescendantFolder,
   entryFolderId,
   liftContents,
+  liftFromDeletedFolders,
   moveFolder,
   renameFolder,
   wouldLoop,
@@ -266,6 +267,22 @@ describe('liftContents', () => {
       parentId: 'study',
       modifiedAt: 1,
     });
+  });
+});
+
+describe('liftFromDeletedFolders', () => {
+  const cases: ReadonlyArray<[string, string | null, string[], string | null]> = [
+    ['keeps a folder that is still there', 'top', ['cupboard'], 'top'],
+    ['lifts to the parent folder', 'top', ['top'], 'cupboard'],
+    ['lifts past each deleted folder', 'top', ['top', 'cupboard'], 'study'],
+    ['lifts to the root', 'desk', ['desk', 'study'], null],
+    ['keeps a folder that neither library has', 'later', ['desk'], 'later'],
+  ];
+
+  it.each(cases)('%s', (_name, from, deleted, to) => {
+    const before = library();
+    const current = { ...before, folders: before.folders?.filter((f) => !deleted.includes(f.id)) };
+    expect(liftFromDeletedFolders(entry('x', from), before, current).folderId).toBe(to);
   });
 });
 
