@@ -270,8 +270,6 @@ describe('liftContents', () => {
   });
 });
 
-// A device whose clock runs fast can stamp a folder or a layout ahead of this
-// clock. Sync keeps the later stamp, so an edit here must still sort after it.
 describe('liftFromDeletedFolders', () => {
   const cases: ReadonlyArray<[string, string | null, string[], string | null]> = [
     ['keeps a folder that is still there', 'top', ['cupboard'], 'top'],
@@ -288,6 +286,8 @@ describe('liftFromDeletedFolders', () => {
   });
 });
 
+// A device whose clock runs fast can stamp a folder or a layout ahead of this
+// clock. Sync keeps the later stamp, so an edit here must still sort after it.
 describe('an edit of a copy stamped ahead of this clock', () => {
   const AHEAD = 100;
 
