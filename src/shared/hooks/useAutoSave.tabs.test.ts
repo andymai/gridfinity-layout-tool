@@ -20,6 +20,7 @@ import {
   clearStoredLayouts,
   createLayoutEntry,
   createSnapshot,
+  deleteLayoutWithEntry,
   initializeLayoutLibrary,
   loadLayoutAsync,
   loadLibraryAsync,
@@ -39,7 +40,7 @@ import {
 } from '@/core/storage/dataCleared';
 import { createDefaultLayout } from '@/core/constants';
 import type { SaveStatus } from '@/shared/types/saveStatus';
-import { expectOk, resetAllStores } from '@/test/testUtils';
+import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { gridUnits, layoutId as toLayoutId } from '@/core/types';
 import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
@@ -183,6 +184,55 @@ describe('useAutoSave beside another tab on the same layout', () => {
     expect((await loadLayoutAsync(id))?.name).toBe('L2 edited');
     const stored = await loadLibraryAsync();
     expect(stored?.entries.map((entry) => entry.name)).toEqual(['L2 edited']);
+  });
+
+  it.each([
+    ['after this tab hears of the delete', false, 'open-layout-deleted', ['Desk']],
+    ['and not saved before the delete', true, 'open-layout-kept', ['Desk', 'Drawer']],
+  ])('keeps an edit of a layout that another tab deleted, made %s', async (...testCase) => {
+    const [, editsFirst, toastKey, listed] = testCase;
+    const edit = (): void => {
+      act(() => {
+        layoutCommands.setName('Drawer edited');
+      });
+    };
+    const id = await openSeeded('Drawer');
+    noteStoredCopy(id, useLayoutStore.getState().layout);
+    const seeded = await loadLibraryAsync();
+    if (!seeded) throw new Error('nothing in storage');
+    const desk = createTestLayout({ name: 'Desk' });
+    const { library } = expectOk(await createLayoutEntry(desk, seeded, { activate: false }));
+    useLibraryStore.getState().initLibrary(library);
+    const autosave = renderHook(() => useAutoSave());
+    const tabSync = renderHook(() => useCrossTabSync());
+    await settle(() => autosave.result.current);
+
+    if (editsFirst) edit();
+    expectOk(await deleteLayoutWithEntry(id, library));
+    await vi.waitFor(
+      async () => {
+        await act(async () => {
+          await loadLibraryAsync();
+        });
+        expect(useToastStore.getState().toasts.map(({ key }) => key)).toEqual([toastKey]);
+      },
+      { interval: 1 }
+    );
+    const { entries } = useLibraryStore.getState().library;
+    expect(entries.map(({ name }) => name).sort()).toEqual(listed);
+    expect((await loadLibraryAsync())?.entries.map(({ name }) => name)).toEqual(['Desk']);
+    expect(await loadLayoutAsync(id)).toBeNull();
+    if (!editsFirst) edit();
+    await settle(() => autosave.result.current);
+    autosave.unmount();
+    tabSync.unmount();
+
+    const reloaded = expectOk(await initializeLayoutLibrary());
+    expect(reloaded.library.entries.map(({ name }) => name).sort()).toEqual([
+      'Desk',
+      'Drawer edited',
+    ]);
+    expect((await loadLayoutAsync(id))?.name).toBe('Drawer edited');
   });
 
   it('writes nothing back after another tab wiped the device', async () => {
