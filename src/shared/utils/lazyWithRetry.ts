@@ -1,5 +1,6 @@
 // oxlint-disable-next-line no-restricted-imports -- this util is the one legitimate caller of React.lazy.
 import { lazy, type ComponentType } from 'react';
+import { watchLeaving } from '@/shared/pwa/pageLeave';
 import { RELOAD_GRACE_MS, recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 
 // Stays suspended while the recovery reload takes over. The reload can be held
@@ -47,7 +48,7 @@ export function lazyWithRetry<T extends ComponentType<any>>(
   retries = 2,
   recoverOnFinalFailure = true
 ): React.LazyExoticComponent<T> {
-  return lazy(async () => {
+  const load = async (): Promise<{ default: T }> => {
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
         return await importFn();
@@ -74,7 +75,8 @@ export function lazyWithRetry<T extends ComponentType<any>>(
 
     // TypeScript: This should never be reached
     throw new Error('Unexpected end of retry loop');
-  });
+  };
+  return lazy(() => watchLeaving(load()));
 }
 
 /**
