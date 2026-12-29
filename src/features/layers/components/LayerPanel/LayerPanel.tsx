@@ -48,7 +48,7 @@ export function LayerPanel() {
   const hasMultipleLayers = layers.length > 1;
 
   const layerStats = useMemo(() => {
-    const stats: Record<string, { coverage: number; binCount: number }> = {};
+    const stats: Partial<Record<string, { coverage: number; binCount: number }>> = {};
     for (const layer of layers) {
       const bins = getLayerBins(layout.bins, layer.id);
       const covered = bins.reduce((sum, b) => sum + footprintArea(b), 0);

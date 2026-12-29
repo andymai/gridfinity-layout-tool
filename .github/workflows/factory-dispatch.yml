@@ -16,7 +16,7 @@ name: Factory dispatch
 
 on:
   issues:
-    types: [opened, reopened, closed, labeled, unlabeled]
+    types: [opened, reopened, closed, labeled, unlabeled, assigned, unassigned]
   pull_request_target:
     types: [closed]
     branches: [main]

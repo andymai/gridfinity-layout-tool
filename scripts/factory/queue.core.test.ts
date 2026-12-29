@@ -4,7 +4,7 @@ import {
   buildBrief,
   HOLD_LABELS,
   hasMaintainerReplyAfter,
-  holdingLabel,
+  holdReason,
   isAwaitingReply,
   choosePrTitle,
   composePrBody,
@@ -63,6 +63,7 @@ function issue(overrides: Partial<IssueSummary> = {}): IssueSummary {
     number: 1,
     author: 'andymai',
     labels: [],
+    assignees: [],
     createdAt: minutesAgo(60),
     state: 'open',
     isPullRequest: false,
@@ -394,13 +395,26 @@ describe('isEligibleForWork', () => {
   });
 });
 
-describe('labels that hold a task', () => {
-  it('names the one label of each that holds an issue, and none for other labels', () => {
-    expect(HOLD_LABELS).toEqual(['needs-design', 'backlog', 'feature']);
-    expect(holdingLabel(['priority: medium', 'backlog'])).toBe('backlog');
-    expect(holdingLabel(['feature'])).toBe('feature');
-    expect(holdingLabel([LABEL.optOut])).toBe('needs-design');
-    expect(holdingLabel(['swarm', 'priority: medium'])).toBeNull();
+describe('what holds a task', () => {
+  it('names the label or the assignee that holds an issue, and nothing for other labels', () => {
+    expect(HOLD_LABELS).toEqual(['needs-design', 'feature']);
+    const reason = (labels: string[], assignees: string[] = []): string | null =>
+      holdReason({ labels, assignees });
+    expect(reason(['priority: medium', 'feature'])).toBe('has the feature label');
+    expect(reason([LABEL.optOut], ['andymai'])).toBe('has the needs-design label');
+    expect(reason(['priority: medium'], ['andymai'])).toBe('is assigned to andymai');
+    expect(reason(['swarm', 'priority: medium'])).toBeNull();
+  });
+
+  it('does not queue or start an assigned issue, and stops the round of its PR', () => {
+    const assigned = (labels: string[]): IssueSummary => issue({ labels, assignees: ['andymai'] });
+    expect(shouldAutoQueue(assigned([]), config)).toBe(false);
+    expect(pickNext([assigned([LABEL.queued])], NOW, config).next).toBeNull();
+    expect(isEligibleForWork(assigned([LABEL.running]), config)).toBe(false);
+    expect(isAwaitingReply(assigned([LABEL.blocked]), config)).toBe(false);
+    expect(takeoverReason(assigned([LABEL.prOpen]), [LABEL.fixing])).toBe(
+      'its task is assigned to andymai'
+    );
   });
 
   it.each(HOLD_LABELS)('does not queue a new issue with %s', (label) => {
@@ -418,8 +432,8 @@ describe('labels that hold a task', () => {
     const fixing = [LABEL.fixing];
     expect(takeoverReason(issue({ labels: [LABEL.prOpen] }), fixing)).toBeNull();
     expect(takeoverReason(issue({ state: 'closed' }), fixing)).toBe('its task is closed');
-    expect(takeoverReason(issue({ labels: [LABEL.prOpen, 'backlog'] }), fixing)).toBe(
-      'its task has the backlog label'
+    expect(takeoverReason(issue({ labels: [LABEL.prOpen, 'feature'] }), fixing)).toBe(
+      'its task has the feature label'
     );
     expect(takeoverReason(issue(), [LABEL.fixing, LABEL.handoff])).toBe(
       'a person took this PR over'

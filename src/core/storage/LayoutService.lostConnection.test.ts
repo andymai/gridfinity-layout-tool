@@ -24,6 +24,7 @@ import {
   installIndexedDbFaults,
   loseNextCommit,
 } from '@/test/indexedDbFaults';
+import { expectOk } from '@/test/testUtils';
 
 vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
 
@@ -52,7 +53,7 @@ function libraryOf(ids: string[]): LayoutLibrary {
 async function start(): Promise<{ listed: string[]; opened: string }> {
   closeDatabase();
   resetStorageBackendCache();
-  const { library, activeLayout } = await initializeLayoutLibrary();
+  const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
   const cleaned = await reconcileLibraryAsync(library);
   return {
     listed: (cleaned ?? library).entries.map((entry) => entry.name),

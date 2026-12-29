@@ -30,6 +30,15 @@ export interface ResolvedTaper {
   readonly back: number;
 }
 
+export const EMPTY_WALL_TAPER: WallTaperConfig = {
+  profile: 'chamfer',
+  bandHeight: 0,
+  left: 0,
+  right: 0,
+  front: 0,
+  back: 0,
+};
+
 /** Outward-only (>= 0) per-side overhang, with no undefined fields. */
 export interface ResolvedOverhang {
   readonly left: number;

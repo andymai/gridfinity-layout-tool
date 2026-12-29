@@ -96,9 +96,10 @@ export default defineConfig({
   ],
   transformPageData(pageData) {
     // VitePress copies a frontmatter `description:` with no value through as null.
+    const page: { readonly description: string | null } = pageData;
     const description =
       (pageData.frontmatter.description as string | null | undefined) ??
-      (pageData.description as string | null) ??
+      page.description ??
       defaultDescription;
     const title = (pageData.frontmatter.title as string | undefined) ?? pageData.title;
     const fullTitle = title === SITE_TITLE ? SITE_TITLE : composeSerpTitle(title, SITE_TITLE);

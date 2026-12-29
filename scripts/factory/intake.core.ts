@@ -2,6 +2,7 @@ import {
   LABEL,
   hasFactoryLabel,
   hasMaintainerReplyAfter,
+  isHeldBack,
   isConventionalTitle,
   isTrustedAuthor,
   normalizeLogin,
@@ -104,6 +105,7 @@ export function shouldTriage(issue: IssueSummary, now: Date, config: FactoryConf
     !isTrustedAuthor(issue.author, config) &&
     (!isBot(issue.author) || issue.errorFingerprint !== null) &&
     !hasFactoryLabel(issue.labels) &&
+    !isHeldBack(issue) &&
     now.getTime() - Date.parse(issue.createdAt) >= config.graceMinutes * 60_000
   );
 }
@@ -230,6 +232,7 @@ export function awaitsApproval(issue: IssueSummary): boolean {
   return (
     issue.state === 'open' &&
     issue.intakeSource !== null &&
+    !isHeldBack(issue) &&
     issue.labels.every((l) => l === LABEL.proposed || !hasFactoryLabel([l]))
   );
 }

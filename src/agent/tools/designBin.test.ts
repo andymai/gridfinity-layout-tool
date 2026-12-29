@@ -633,6 +633,15 @@ describe('runDesignBin', () => {
     expect((await designIn(output.data?.link ?? '')).name).toBe('Part');
   });
 
+  it.each([
+    ['overhang.taper.bandHeight', 10, 'overhang.taper.left, right, front or back'],
+    ['overhang.taper.angleDeg.left', 3, 'overhang.taper.profile = "draft"'],
+  ])('refuses %s alone, and names the missing taper settings', async (path, value, missing) => {
+    const output = await runDesignBin({ name: 'Part', set: [{ path, value }] }, context);
+    expect(output.isError).toBe(true);
+    expect(output.content).toContain(missing);
+  });
+
   it('refuses the low-profile base with no tool that this door lacks', async () => {
     const output = await runDesignBin(
       { name: 'Bad', set: [{ path: 'base.lowProfile', value: true }] },

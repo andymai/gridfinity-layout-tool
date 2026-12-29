@@ -9,7 +9,8 @@ import { useToastStore } from '@/core/store/toast';
 import type { Layout } from '@/core/types';
 import { categoryId, gridUnits, heightUnits, layerId, layoutId, mm } from '@/core/types';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
-import { createLayoutEntry } from '@/core/storage';
+import { err, storageUnavailable } from '@/core/result';
+import { createLayoutEntry, initializeLayoutLibrary } from '@/core/storage';
 import { findClassesWithoutCss } from '@/test/tailwindClasses';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -77,22 +78,25 @@ vi.mock('@/core/storage', () => ({
   ),
   computePreview: mockComputePreview,
   initializeLayoutLibrary: vi.fn(() => ({
-    library: {
-      version: '1.0',
-      activeLayoutId: 'previous-layout',
-      entries: [{ id: 'previous-layout', name: 'Previous Layout' }],
-      settings: { authorName: '' },
-    },
-    activeLayout: {
-      version: '1.0',
-      name: 'Previous Layout',
-      drawer: { width: 10, depth: 8, height: 12 },
-      printBedSize: 256,
-      gridUnitMm: 42,
-      heightUnitMm: 7,
-      categories: [{ id: 'cat1', name: 'Category', color: '#ff0000' }],
-      layers: [{ id: 'layer1', name: 'Layer 1', height: 3 }],
-      bins: [],
+    ok: true,
+    value: {
+      library: {
+        version: '1.0',
+        activeLayoutId: 'previous-layout',
+        entries: [{ id: 'previous-layout', name: 'Previous Layout' }],
+        settings: { authorName: '' },
+      },
+      activeLayout: {
+        version: '1.0',
+        name: 'Previous Layout',
+        drawer: { width: 10, depth: 8, height: 12 },
+        printBedSize: 256,
+        gridUnitMm: 42,
+        heightUnitMm: 7,
+        categories: [{ id: 'cat1', name: 'Category', color: '#ff0000' }],
+        layers: [{ id: 'layer1', name: 'Layer 1', height: 3 }],
+        bins: [],
+      },
     },
   })),
   // Required by SharedLayoutImporter (imported via barrel export)
@@ -441,6 +445,23 @@ describe('SharedLayoutBanner', () => {
         const layoutState = useLayoutStore.getState();
         expect(layoutState.activeLayoutId).toBe('previous-layout');
       });
+    });
+
+    it('keeps the preview and shows an error when storage refuses the previous layout', async () => {
+      vi.mocked(initializeLayoutLibrary).mockResolvedValueOnce(
+        err(storageUnavailable('indexedDB'))
+      );
+      render(<SharedLayoutBanner />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'share.banner.discardConfirm' }));
+      const dialog = screen.getByRole('dialog');
+      fireEvent.click(dialog.querySelector('.to-danger') as HTMLElement);
+
+      await waitFor(() => {
+        expect(useToastStore.getState().toasts.map(({ type }) => type)).toEqual(['error']);
+      });
+      expect(useSharedPreviewStore.getState().sharedPreview).not.toBeNull();
+      expect(useLayoutStore.getState().activeLayoutId).toBe(SHARED_PREVIEW_ID);
     });
 
     it('keeps the restored layout active when a library write is in flight', async () => {

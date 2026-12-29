@@ -16,6 +16,7 @@ afterEach(() => {
 
 interface Task {
   readonly labels: readonly string[];
+  readonly assignees?: readonly string[];
   readonly state?: string;
 }
 
@@ -26,13 +27,14 @@ interface Task {
 function dispatch(task: Task | null): { status: number | null; calls: string } {
   const dir = mkdtempSync(join(tmpdir(), 'factory-dispatch-'));
   dirs.push(dir);
-  const issue = (number: number, { labels, state = 'open' }: Task): object => ({
+  const issue = (number: number, { labels, assignees = [], state = 'open' }: Task): object => ({
     number,
     title: 'fix: a thing',
     body: '',
     html_url: `https://github.com/o/r/issues/${number}`,
     user: { login: 'andymai' },
     labels: labels.map((name) => ({ name })),
+    assignees: assignees.map((login) => ({ login })),
     created_at: '2026-12-27T17:00:00Z',
     state,
   });
@@ -97,14 +99,20 @@ describe('a PR that wants a fix round', () => {
     expect(calls).toContain('pr=10');
   });
 
-  it('gets its round when no label holds the task', () => {
+  it('waits while its task is assigned, and the next PR gets the place', () => {
+    const { calls } = dispatch({ labels: ['factory:pr-open'], assignees: ['andymai'] });
+    expect(calls).not.toContain('pr=9');
+    expect(calls).toContain('pr=10');
+  });
+
+  it('gets its round when nothing holds the task', () => {
     const { calls } = dispatch({ labels: ['factory:pr-open'] });
     expect(calls).toContain('issues/9/labels -f labels[]=factory:fixing');
     expect(calls).toContain('pr=9');
   });
 
   it('does not wait for a label on a closed task, so the round hands it to a person', () => {
-    const { calls } = dispatch({ labels: ['backlog'], state: 'closed' });
+    const { calls } = dispatch({ labels: ['feature'], state: 'closed' });
     expect(calls).toContain('pr=9');
   });
 

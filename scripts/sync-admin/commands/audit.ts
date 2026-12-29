@@ -70,8 +70,11 @@ function summarize(
   };
 }
 
-function groupCount<T, K extends string>(items: readonly T[], key: (t: T) => K): Record<K, number> {
-  const out = {} as Record<K, number>;
+function groupCount<T, K extends string>(
+  items: readonly T[],
+  key: (t: T) => K
+): Partial<Record<K, number>> {
+  const out: Partial<Record<K, number>> = {};
   for (const item of items) {
     const k = key(item);
     out[k] = (out[k] ?? 0) + 1;

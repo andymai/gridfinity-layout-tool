@@ -23,6 +23,7 @@ import {
   loadLayoutAsync,
   loadLibraryAsync,
   noteUnmadeDelete,
+  OLDER_THAN_ANY_ACCOUNT_COPY,
   savePulledLayout,
 } from '@/core/storage';
 import type { AdapterChange, AdapterChangeListener, LayoutAdapter, SyncableItem } from './types';
@@ -195,6 +196,8 @@ export const layoutAdapter: LayoutAdapter = {
         onKeptLocal?.();
         return;
       }
+      const isFound = held?.modifiedAt === OLDER_THAN_ANY_ACCOUNT_COPY;
+      const found = isFound ? await loadLayoutAsync(item.id) : null;
       // Restored before normalizing: the outline is clipped to an extent the
       // measured drawer widens, so clipping first would cut it to the grid.
       let incoming = item.payload;
@@ -266,6 +269,7 @@ export const layoutAdapter: LayoutAdapter = {
       if (open) importLayout(layout, item.id as LayoutId, 'remote');
       notePulledCopy(item.id, item.modifiedAt, open ? useLayoutStore.getState().layout : null);
       if (open) await keepPulledOverEdit(item.id as LayoutId, shown, base, layout);
+      if (found) await keepPulledOverEdit(item.id as LayoutId, found, layout, layout);
     });
   },
 
