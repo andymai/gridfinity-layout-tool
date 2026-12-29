@@ -43,6 +43,7 @@ export const STALE_RECOVERY_FLAG = 'pwa-stale-recovery-done';
 
 const GUARD_WINDOW_MS = 10 * 60 * 1000;
 const SERVER_WAIT_MS = 5_000;
+const NO_SERVER_REUSE_MS = 1_000;
 
 /**
  * How long a caller waits for the recovery reload. A `beforeunload` prompt the
@@ -69,6 +70,7 @@ export function isChunkLoadError(error: unknown): boolean {
 // Module state, not sessionStorage: it must die with the page, so a reload that
 // lands on the same broken build is refused by the guard instead of suspending.
 let recoveryInFlight: Promise<Outcome> | null = null;
+let lastNoServerAt = -Infinity;
 
 function guardHolds(): boolean {
   try {
@@ -183,7 +185,10 @@ export async function recoverStaleBundle(
   options: RecoverOptions = {}
 ): Promise<boolean> {
   const { force = false, offerRetry = false } = options;
-  const outcome = await joinOrRecover(reason, options);
+  const outcome =
+    offerRetry && !force && Date.now() - lastNoServerAt < NO_SERVER_REUSE_MS
+      ? 'noServer'
+      : await joinOrRecover(reason, options);
   if (outcome !== 'noServer') return outcome === 'started';
   if (force || offerRetry) showRetryMessage(reason, options);
   return offerRetry;
@@ -199,9 +204,11 @@ async function joinOrRecover(reason: string, options: RecoverOptions): Promise<O
   const release = (): void => {
     if (recoveryInFlight === recovery) recoveryInFlight = null;
   };
-  if ((await recovery) === 'started') setTimeout(release, RELOAD_GRACE_MS);
+  const outcome = await recovery;
+  lastNoServerAt = outcome === 'noServer' ? Date.now() : -Infinity;
+  if (outcome === 'started') setTimeout(release, RELOAD_GRACE_MS);
   else release();
-  return recovery;
+  return outcome;
 }
 
 async function recover(
@@ -249,4 +256,5 @@ export function reloadApp(
 
 export function __resetForTests(): void {
   recoveryInFlight = null;
+  lastNoServerAt = -Infinity;
 }

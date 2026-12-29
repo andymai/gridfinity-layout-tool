@@ -377,6 +377,31 @@ describe('the server check', () => {
     await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
   });
 
+  it('tells the person at once when a check for the same failure just got no answer', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(noAnswer);
+    expect(await recoverStaleBundle('chunk_load_failure')).toBe(false);
+
+    expect(await recoverStaleBundle('background_mount_chunk_load', { offerRetry: true })).toBe(
+      true
+    );
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(useToastStore.getState().toasts).toHaveLength(1);
+
+    vi.advanceTimersByTime(1_000);
+    await recoverStaleBundle('background_mount_chunk_load', { offerRetry: true });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('forgets that the server did not answer once a recovery starts', async () => {
+    fetchMock.mockImplementationOnce(noAnswer);
+    expect(await recoverStaleBundle('first')).toBe(false);
+    expect(await recoverStaleBundle('second')).toBe(true);
+
+    expect(await recoverStaleBundle('third', { offerRetry: true })).toBe(true);
+    expect(useToastStore.getState().toasts).toEqual([]);
+  });
+
   it('shows no message when the guard is what stops the recovery', async () => {
     await recoverStaleBundle('first');
     simulateReload();
