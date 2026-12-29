@@ -237,7 +237,7 @@ it.each([
   ['save', SAVE],
   ['discard', DISCARD],
 ])(
-  'keeps the address of the designer when a %s ends there',
+  'keeps the address of the designer when a %s ends there, and opens the own layout on Back',
   async (_name, buttons) => {
     const app = await openApp(`/l/${SHARE_ID}/workbench`);
     await waitFor(() => expect(app.preview()).toBe('Workbench'), { timeout: 5000 });
@@ -249,6 +249,14 @@ it.each([
     write.resolve(undefined);
     await waitFor(() => expect(app.preview()).toBeUndefined(), { timeout: 5000 });
     expect(window.location.pathname).toBe('/designer');
+
+    const id = app.openId();
+    await act(async () => window.history.back());
+    await waitFor(() => expect(window.location.pathname).toContain(`/l/${id}/`));
+    await settle();
+    expect(app.preview()).toBeUndefined();
+    expect(app.openId()).toBe(id);
+    expect(fetchShare).toHaveBeenCalledTimes(1);
   },
   30_000
 );
