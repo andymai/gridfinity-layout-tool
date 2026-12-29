@@ -289,7 +289,7 @@ export const layoutAdapter: LayoutAdapter = {
       // its entry for an edit to be saved.
       if (replaces && !next) return;
       const latest = await latestEntry(library, id);
-      if (latest && latest.modifiedAt >= deletedAt) return;
+      if (latest && latest.modifiedAt > deletedAt) return;
       // The queue holds saves, not edits. An edit during the load is such an
       // edit also, so the entry goes and the next layout opens in one tick.
       if (replaces && useLayoutStore.getState().layout !== open.layout) return;
@@ -306,7 +306,7 @@ export const layoutAdapter: LayoutAdapter = {
           change: (current) => ({
             ...withDeleteNoted(current, id, deletedAt),
             // A save that landed since the check above keeps the layout.
-            entries: current.entries.filter((e) => e.id !== id || e.modifiedAt >= deletedAt),
+            entries: current.entries.filter((e) => e.id !== id || e.modifiedAt > deletedAt),
           }),
           suppress: () => suppress(id),
         },
@@ -341,7 +341,7 @@ function withPlacement(payload: Layout, entry: LayoutEntry): Layout {
 
 function withDeleteNoted(library: LayoutLibrary, id: string, deletedAt: number): LayoutLibrary {
   const gone = findEntry(library, id);
-  if (gone && gone.modifiedAt < deletedAt) noteUnmadeDelete(id, gone.modifiedAt);
+  if (gone && gone.modifiedAt <= deletedAt) noteUnmadeDelete(id, gone.modifiedAt);
   return library;
 }
 

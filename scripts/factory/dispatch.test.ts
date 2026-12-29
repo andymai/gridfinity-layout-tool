@@ -26,7 +26,8 @@ interface Task {
  */
 function dispatch(
   task: Task | null,
-  runs: readonly object[] = []
+  runs: readonly object[] = [],
+  fixing: readonly number[] = []
 ): { status: number | null; calls: string } {
   const dir = mkdtempSync(join(tmpdir(), 'factory-dispatch-'));
   dirs.push(dir);
@@ -55,6 +56,7 @@ function dispatch(
   const files = {
     log: '',
     runs: JSON.stringify(runs),
+    fixing: fixing.map(asIssue).join('\n'),
     wanted: `${asIssue(9)}\n${asIssue(10)}\n`,
     report: JSON.stringify([{ created_at: new Date().toISOString() }]),
     pull9: JSON.stringify(pull(9, 5)),
@@ -68,6 +70,7 @@ case "$*" in
   "run list"*) cat runs ;;
   *labels=factory%3Areport*) cat report ;;
   *"labels=factory%3Afix "*) cat wanted ;;
+  *"labels=factory%3Afixing "*) cat fixing ;;
   *issues\\?*|*comments*|*/events*|*/runs\\?*) ;;
   *pulls/9*) cat pull9 ;;
   *pulls/10*) cat pull10 ;;
@@ -87,6 +90,7 @@ esac
         PATH: `${dir}:${process.env.PATH}`,
         GITHUB_REPOSITORY: 'o/r',
         GITHUB_REPOSITORY_OWNER: 'andymai',
+        FACTORY_MAX_WORKERS: String(1 + runs.length),
       },
       encoding: 'utf8',
     }
@@ -120,14 +124,26 @@ describe('a PR that wants a fix round', () => {
     expect(calls).toContain('pr=9');
   });
 
+  const unnamedRun = (minutes: number): object => ({
+    status: 'queued',
+    createdAt: new Date(Date.now() - minutes * 60_000).toISOString(),
+    displayTitle: 'Factory worker',
+  });
+
   it.each([
     [20, true],
     [5, false],
-  ])('after %i minutes of a queued run with no number, starts: %s', (minutes, starts) => {
-    const createdAt = new Date(Date.now() - minutes * 60_000).toISOString();
-    const lost = { status: 'queued', createdAt, displayTitle: 'Factory worker' };
-    const { calls } = dispatch({ labels: ['factory:pr-open'] }, [lost]);
+  ])('after %i minutes of an unnamed run, starts in a free slot: %s', (minutes, starts) => {
+    const { calls } = dispatch({ labels: ['factory:pr-open'] }, [unnamedRun(minutes)]);
     expect(calls.includes('pr=9')).toBe(starts);
+  });
+
+  it.each([
+    [60, false],
+    [301, true],
+  ])('after %i minutes of an unnamed run, queues a fixing PR again: %s', (minutes, again) => {
+    const { calls } = dispatch({ labels: ['factory:pr-open'] }, [unnamedRun(minutes)], [11]);
+    expect(calls.includes('issues/11/labels -f labels[]=factory:fix')).toBe(again);
   });
 
   it('does not stop the dispatch when its task cannot be read', () => {

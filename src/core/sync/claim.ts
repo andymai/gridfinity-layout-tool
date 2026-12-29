@@ -443,11 +443,11 @@ async function mergeKind(
 
     const { deletedAt } = entry;
     if (deletedAt !== undefined) {
-      if (localItem && localItem.modifiedAt < deletedAt) {
+      if (localItem && localItem.modifiedAt <= deletedAt) {
         await pull(id, async () => {
           await guard.write(() => adapter.applyRemoteDelete(id, deletedAt));
           const save = await adapter.get(id);
-          if (!save || save.modifiedAt < deletedAt) return true;
+          if (!save || save.modifiedAt <= deletedAt) return true;
           await push(save);
           return false;
         });
