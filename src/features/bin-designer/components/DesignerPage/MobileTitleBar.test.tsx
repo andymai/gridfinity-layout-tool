@@ -36,9 +36,10 @@ describe('MobileTitleBar', () => {
     expect(screen.queryByRole('link', { name: /github/i })).not.toBeInTheDocument();
   });
 
-  it('offers to send only a bin', () => {
+  it('offers to send only a bin, and keeps the GitHub link for a tool rack', () => {
     useDesignerStore.setState({ itemKind: 'toolRack' });
     render(<MobileTitleBar isMobile />);
     expect(sendButton()).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /github/i })).toBeInTheDocument();
   });
 });

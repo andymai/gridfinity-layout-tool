@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useToastStore } from '@/core/store/toast';
 import { Button } from '@/design-system';
 import { useDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
@@ -12,9 +12,12 @@ export function SendToComputerButton() {
   const t = useTranslation();
   const previewActive = useDesignPreviewActive();
   const sending = useRef(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadSender().catch(() => undefined); // The tap loads the code again and reports the error.
+    void loadSender()
+      .catch(() => undefined) // The tap loads the code again and reports the error.
+      .finally(() => setLoading(false));
   }, []);
 
   const handleClick = (): void => {
@@ -37,7 +40,7 @@ export function SendToComputerButton() {
       variant="ghost"
       size="sm"
       onClick={handleClick}
-      disabled={previewActive}
+      disabled={loading || previewActive}
       title={previewActive ? t('binDesigner.preview.applyOrDiscardFirst') : undefined}
       className="text-accent"
     >

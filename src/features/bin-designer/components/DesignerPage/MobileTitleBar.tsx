@@ -30,8 +30,9 @@ export function MobileTitleBar({ isMobile = false }: MobileTitleBarProps) {
           </svg>
           {t('sidebar.tip')}
         </a>
-        {isMobile && isBin && <SendToComputerButton />}
-        {!isMobile && (
+        {isMobile && isBin ? (
+          <SendToComputerButton />
+        ) : (
           <a
             href={GITHUB_REPO_URL}
             target="_blank"
