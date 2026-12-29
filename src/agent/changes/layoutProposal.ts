@@ -1,3 +1,4 @@
+import { CONSTRAINTS } from '@/core/constants';
 import { layoutRevision, simulateChangeSet } from '@/core/cqrs/changeSet';
 import type { PlainChangeSet } from '@/core/cqrs/changeSet/schema';
 import { err, isErr, ok } from '@/core/result';
@@ -23,6 +24,32 @@ export interface RefusalWords {
 
 const PROPOSAL: RefusalWords = { nothing: 'Nothing was sent.', tool: 'propose_changes' };
 
+const goesLow = (op: McpProposeChangesInput['ops'][number]): string | null =>
+  op.op === 'updateBin' &&
+  'id' in op.bin &&
+  op.set.height !== undefined &&
+  op.set.height < CONSTRAINTS.MIN_BIN_HEIGHT
+    ? op.bin.id
+    : null;
+
+export const lowersBins = (ops: McpProposeChangesInput['ops']): boolean =>
+  ops.some((op) => goesLow(op) !== null);
+
+export function designsOfLowBins(
+  stored: StoredLayout | null,
+  ops: McpProposeChangesInput['ops']
+): string[] {
+  const low = new Set(ops.map(goesLow));
+  const bins: unknown = record(stored?.layout)?.bins;
+  const designs = (Array.isArray(bins) ? bins : []).flatMap((value: unknown) => {
+    const bin = record(value);
+    return typeof bin?.id === 'string' && low.has(bin.id) && typeof bin.linkedDesignId === 'string'
+      ? [bin.linkedDesignId]
+      : [];
+  });
+  return [...new Set(designs)];
+}
+
 /**
  * The change set for a saved layout, run with the same checks as an edit in
  * the app. The app runs it again on the layout as the maker has it then.
@@ -30,6 +57,7 @@ const PROPOSAL: RefusalWords = { nothing: 'Nothing was sent.', tool: 'propose_ch
 export function prepareLayoutProposal(
   stored: StoredLayout | null,
   input: McpProposeChangesInput,
+  designHeights: ReadonlyMap<string, number> = new Map(),
   words: RefusalWords = PROPOSAL
 ): Result<LayoutProposal, string> {
   const raw = record(stored?.layout);
@@ -48,7 +76,9 @@ export function prepareLayoutProposal(
       summary: input.summary,
       ops: input.ops,
     };
-    const simulated = simulateChangeSet(layout, changeSet);
+    const simulated = simulateChangeSet(layout, changeSet, {
+      designHeightOf: (design) => designHeights.get(design),
+    });
     if (isErr(simulated)) {
       const { opIndex, op, reason } = simulated.error;
       const where = op === null ? 'the changes' : `change ${opIndex + 1} (${op})`;

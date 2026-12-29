@@ -32,6 +32,11 @@ export function unwrap(design: unknown): Unwrapped | null {
   return params === null ? { name: UNNAMED, params: wrapper } : { name, params };
 }
 
+export function storedDesignHeight(design: unknown): number | undefined {
+  const height = unwrap(design)?.params?.height ?? record(record(design)?.structure)?.heightUnits;
+  return typeof height === 'number' && Number.isFinite(height) ? height : undefined;
+}
+
 type Listed = MyDesignsData['designs'][number];
 
 function listed(stored: StoredDesign): Listed | null {

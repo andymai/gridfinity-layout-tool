@@ -30,6 +30,7 @@ import { MAX_NAME_LENGTH } from '../shared.js';
 import { SHARE_CONSTRAINTS } from '../shareConstraints.js';
 import type { AccountSource, McpAccount } from './accountSource.js';
 import type { AccountStore, Edited, SaveError } from './accountStore.js';
+import { lowBinDesignHeights } from './lowBinDesigns.js';
 import { registerForScope } from './scopeGate.js';
 import { toolFailure } from './toolFailure.js';
 import { ITEM_WORD, VERSION_LIMITS } from './versionStore.js';
@@ -93,7 +94,7 @@ export function registerEditTools(
   server: McpServer,
   account: McpAccount,
   store: AccountStore,
-  source: Pick<AccountSource, 'folders'>
+  source: Pick<AccountSource, 'folders' | 'layout' | 'design'>
 ): void {
   registerForScope(server, account.scopes, 'library:edit', () =>
     editTools(server, account, store, source)
@@ -104,7 +105,7 @@ function editTools(
   server: McpServer,
   account: McpAccount,
   store: AccountStore,
-  source: Pick<AccountSource, 'folders'>
+  source: Pick<AccountSource, 'folders' | 'layout' | 'design'>
 ): void {
   server.registerTool(
     'apply_changes',
@@ -116,12 +117,24 @@ function editTools(
       annotations: { ...EDIT, title: 'Change a saved layout' },
     },
     async (input) => {
+      const heights = await lowBinDesignHeights(
+        source,
+        account.userId,
+        () => source.layout(account.userId, input.layoutId),
+        input.ops
+      );
+      if (heights === 'unavailable') {
+        return toolFailure(
+          'unavailable',
+          'The layout did not change. The account is not available at this time.'
+        );
+      }
       const replaced = await store.replaceLayout(
         account.userId,
         input.layoutId,
         account.client,
         (stored) => {
-          const prepared = prepareLayoutProposal(stored, input, WORDS);
+          const prepared = prepareLayoutProposal(stored, input, heights, WORDS);
           if (!isOk(prepared)) return prepared;
           const { name, after, bins, changeSet } = prepared.value;
           return ok({

@@ -33,9 +33,10 @@ import {
   HEIGHT_UNIT_STEP,
   heightUnits,
 } from '@/core/types';
-import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
+import { STAGING_ID } from '@/core/constants';
 import { footprintRects, type Footprint } from './binShape';
 import { footprintsOverlap } from './collision';
+import { lowestBinHeight } from './lowestBinHeight';
 import { placedSlant, slantConflicts } from './placedSlant';
 import type { RestingStack } from './restingStack';
 import { getRestingStack, maxBinHeight, newViolations, restack } from './restingStack';
@@ -319,9 +320,10 @@ export function maxPlaceableHeight(
     ).valid;
 
   const limit = maxBinHeight(bin, layout.bins, layout.layers, layout.drawer.height, options);
-  if (limit < CONSTRAINTS.MIN_BIN_HEIGHT || fits(limit)) return limit;
+  const lowest = Math.floor(lowestBinHeight(bin));
+  if (limit < lowest || fits(limit)) return limit;
   let failing = limit;
-  for (let height = Math.ceil(limit) - 1; height >= CONSTRAINTS.MIN_BIN_HEIGHT; height--) {
+  for (let height = Math.ceil(limit) - 1; height >= lowest; height--) {
     if (!fits(height)) {
       failing = height;
       continue;
@@ -338,5 +340,5 @@ export function maxPlaceableHeight(
     }
     return lo / perUnit;
   }
-  return CONSTRAINTS.MIN_BIN_HEIGHT - 1;
+  return lowest - 1;
 }
