@@ -4,6 +4,7 @@ import { isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 import { DESIGN_HASH_PREFIX, designExportFormat } from '@/shared/plan/designLink';
+import { onDesignLeft } from '@/features/bin-designer/utils/designLeft';
 import { handleLinkFailure } from '@/features/bin-designer/utils/linkLoadFailure';
 
 const logger = createLogger('DesignLink');
@@ -48,8 +49,12 @@ export function useDesignLink(): void {
     };
     open();
     window.addEventListener('hashchange', open);
+    const unwatch = onDesignLeft(() => {
+      latest += 1;
+    });
     return () => {
       live = false;
+      unwatch();
       window.removeEventListener('hashchange', open);
     };
   }, [t]);

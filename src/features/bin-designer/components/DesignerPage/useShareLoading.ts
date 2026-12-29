@@ -8,7 +8,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createLogger } from '@/core/logger';
 import { useTranslation } from '@/i18n';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { onDesignLeft } from '@/features/bin-designer/utils/designLeft';
 import { handleLinkFailure } from '@/features/bin-designer/utils/linkLoadFailure';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 
@@ -31,18 +31,10 @@ export function useShareLoading(): boolean {
     const stop = (): void => {
       isWanted.current = false;
     };
-    const unsubscribe = useDesignerStore.subscribe((now, before) => {
-      if (before.currentDesignId && now.currentDesignId !== before.currentDesignId) stop();
-    });
-    const onAddress = (): void => {
-      const id = new URLSearchParams(window.location.search).get('id');
-      if (id && id !== useDesignerStore.getState().currentDesignId) stop();
-    };
-    window.addEventListener('popstate', onAddress);
+    const unwatch = onDesignLeft(stop);
     return () => {
       stop();
-      unsubscribe();
-      window.removeEventListener('popstate', onAddress);
+      unwatch();
     };
   }, []);
 

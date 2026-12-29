@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { err, storageQuotaExceeded } from '@/core/result';
 import { useToastStore } from '@/core/store/toast';
+import { designId } from '@/core/types';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { useShareLoading } from '@/features/bin-designer/components/DesignerPage/useShareLoading';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
@@ -9,9 +12,10 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { useDesignerInit } from '@/features/bin-designer/hooks/useDesignerInit';
 import { useDesignerUrlSync } from '@/features/bin-designer/hooks/useDesignerUrlSync';
 import { useDesignLink } from '@/features/bin-designer/hooks/useDesignLink';
+import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
 import type * as StaleRecovery from '@/shared/pwa/staleRecovery';
 import { recoverStaleBundle } from '@/shared/pwa/staleRecovery';
-import { resetAllStores } from '@/test/testUtils';
+import { expectOk, resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
@@ -103,6 +107,54 @@ describe('a link whose code does not load', () => {
     start();
     await waitFor(() => expect(toasts()).toEqual(['share.problem.not-loaded']));
     expect(address()).toBe('/designer#design=v1.abc');
+  });
+
+  it.each([
+    ['design link', '/designer#design=v1.abc'],
+    ['share', '/designer?share=abc123'],
+  ])('leaves the address to a design picked while the %s fails', async (_name, link) => {
+    const design = { name: 'Other', params: DEFAULT_BIN_PARAMS };
+    const { id } = expectOk(
+      await DesignerStorage.saveDesign({ ...design, thumbnail: null, exportFileNameConfig: null })
+    );
+    window.history.replaceState({}, '', link);
+    vi.spyOn(DesignerStorage, 'initializeDesigner').mockReturnValue(new Promise(() => {}));
+    openDesigner();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    act(() => {
+      window.history.pushState({ designId: id }, '', buildDesignerUrl(id));
+      dispatchSyntheticPopstate();
+    });
+    await waitFor(() => expect(useDesignerStore.getState().currentDesignId).toBe(id));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(address()).toBe(`/designer?id=${id}`);
+    expect(recoverStaleBundle).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([]);
+  });
+
+  it('ends the loading state when the person cancels the reload', async () => {
+    window.history.replaceState({}, '', '/designer?share=abc123');
+    vi.mocked(recoverStaleBundle).mockImplementation(() => {
+      const prompt = new Event('beforeunload', { cancelable: true });
+      prompt.preventDefault();
+      window.dispatchEvent(prompt);
+      return Promise.resolve(true);
+    });
+    const page = openDesigner();
+    await waitFor(() => expect(toasts()).toEqual(['binDesigner.toast.sharedDesignLoadFailed']));
+    await waitFor(() => expect(page.result.current).toBe(false));
+    expect(address()).toBe('/designer?share=abc123');
+  });
+
+  it('does not wait longer when the startup load ends with no design open', async () => {
+    window.history.replaceState({}, '', '/designer?share=abc123');
+    DesignerStorage.setActiveDesignId(designId('mine'));
+    vi.spyOn(DesignerStorage, 'initializeDesigner').mockResolvedValue(err(storageQuotaExceeded()));
+    vi.mocked(recoverStaleBundle).mockResolvedValue(false);
+    openDesigner();
+    await waitFor(() => expect(recoverStaleBundle).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    expect(useDesignerStore.getState().currentDesignId).toBeNull();
+    expect(address()).toBe('/designer?share=abc123');
   });
 
   it('does nothing after the designer closed', async () => {

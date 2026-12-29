@@ -15,6 +15,19 @@ interface FailedLink {
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
+function watchReloadCancel(): { readonly cancelled: Promise<void>; readonly stop: () => void } {
+  const watch = new AbortController();
+  const cancelled = new Promise<void>((resolve) => {
+    const onPrompt = (event: Event): void => {
+      setTimeout(() => {
+        if (event.defaultPrevented) resolve();
+      }, 0);
+    };
+    window.addEventListener('beforeunload', onPrompt, { signal: watch.signal });
+  });
+  return { cancelled, stop: () => watch.abort() };
+}
+
 export async function handleLinkFailure(
   error: unknown,
   { address, message, isCurrent }: FailedLink
@@ -33,7 +46,11 @@ export async function handleLinkFailure(
     }
     await putBack();
     if (!isCurrent()) return;
-    if (await recoverStaleBundle('design_link_chunk_load')) await wait(RELOAD_GRACE_MS);
+    const cancel = watchReloadCancel();
+    if (await recoverStaleBundle('design_link_chunk_load')) {
+      await Promise.race([wait(RELOAD_GRACE_MS), cancel.cancelled]);
+    }
+    cancel.stop();
   }
   if (!isCurrent()) return;
   useToastStore.getState().addToast({ message: message(), type: 'error', duration: 5000 });
