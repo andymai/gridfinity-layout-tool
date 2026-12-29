@@ -51,7 +51,7 @@ function input(overrides: Partial<DispatchWakeInput> = {}): DispatchWakeInput {
     issues: [],
     heldSince: new Map(),
     waitingSince: [],
-    lostRunsAt: [],
+    unnamedRunReleases: [],
     workerCapReached: false,
     intakeCapReached: false,
     ...overrides,
@@ -126,9 +126,9 @@ describe('dispatchWakeAt', () => {
     ).toBeNull();
   });
 
-  it('wakes when a run that GitHub may have lost stops holding the queue', () => {
-    const lostRunsAt = [NOW.getTime() + 9 * MIN];
-    expect(dispatchWakeAt(input({ lostRunsAt }), config)).toBe(NOW.getTime() + 9 * MIN);
+  it('wakes when a run that names no task stops holding the queue', () => {
+    const unnamedRunReleases = [NOW.getTime() + 9 * MIN];
+    expect(dispatchWakeAt(input({ unnamedRunReleases }), config)).toBe(NOW.getTime() + 9 * MIN);
   });
 
   it('wakes when an outside report leaves its grace period, or on the next UTC day at the cap', () => {

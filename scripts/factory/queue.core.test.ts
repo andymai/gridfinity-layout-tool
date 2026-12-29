@@ -17,8 +17,10 @@ import {
   freeWorkerSlots,
   heldTargets,
   isHeld,
-  lostRunDeadlines,
-  settleLostRuns,
+  hasUnnamedRun,
+  MAX_RUN_MS,
+  settleUnnamedRuns,
+  unnamedRunReleases,
   isTrustedAuthor,
   isWaitOver,
   normalizeLogin,
@@ -302,46 +304,59 @@ describe('worker slots', () => {
   const three: FactoryConfig = { ...config, maxWorkers: 3 };
 
   it('reads the issue and the PR that each live run holds, and skips finished runs', () => {
-    const held = heldTargets([
-      run(),
-      run({ displayTitle: 'Factory worker #30, fix #41' }),
-      run({ displayTitle: 'Factory worker #50', status: 'completed' }),
-    ]);
+    const held = heldTargets(
+      [
+        run(),
+        run({ displayTitle: 'Factory worker #30, fix #41' }),
+        run({ displayTitle: 'Factory worker #50', status: 'completed' }),
+      ],
+      NOW,
+      config
+    );
     expect(held).toEqual(new Set([12, 30, 41]));
     expect(isHeld(41, held)).toBe(true);
     expect(isHeld(50, held)).toBe(false);
   });
 
   it('holds everything while a live run has no number in its name', () => {
-    const held = heldTargets([run(), run({ displayTitle: 'Factory worker' })]);
+    const held = heldTargets([run(), run({ displayTitle: 'Factory worker' })], NOW, config);
     expect(held).toBe('all');
     expect(isHeld(99, held)).toBe(true);
-    expect(heldTargets([run({ displayTitle: 'Factory worker', status: 'completed' })])).toEqual(
-      new Set()
-    );
+    expect(
+      heldTargets([run({ displayTitle: 'Factory worker', status: 'completed' })], NOW, config)
+    ).toEqual(new Set());
   });
 
-  it('frees the queue from a run that GitHub lost, and still counts it toward the daily cap', () => {
-    const lost = run({
-      displayTitle: 'Factory worker',
-      status: 'queued',
-      createdAt: minutesAgo(15),
-    });
-    const settled = settleLostRuns([lost], NOW, config);
-    expect(heldTargets(settled)).toEqual(new Set());
-    expect(freeWorkerSlots(settled, NOW, config)).toBe(1);
-    expect(freeWorkerSlots(settled, NOW, { ...config, dailyCap: 1 })).toBe(0);
-    expect(lostRunDeadlines(settled, config)).toEqual([]);
+  it('lets other tasks start after 15 minutes of an unnamed run, which keeps its slot', () => {
+    const unnamed = (minutes: number): WorkerRun =>
+      run({ displayTitle: 'Factory worker', status: 'queued', createdAt: minutesAgo(minutes) });
+    const released = (r: WorkerRun): number[] => unnamedRunReleases([r], NOW, config);
 
-    const young = { ...lost, createdAt: minutesAgo(14) };
-    expect(lostRunDeadlines([young], config)).toEqual([NOW.getTime() + 60_000]);
-    for (const live of [
-      young,
-      { ...lost, status: 'in_progress' },
-      { ...lost, displayTitle: 'Factory worker #12' },
-    ]) {
-      expect(settleLostRuns([live], NOW, config)).toEqual([live]);
-    }
+    expect(heldTargets([unnamed(14)], NOW, config)).toBe('all');
+    expect(released(unnamed(14))).toEqual([NOW.getTime() + 60_000]);
+
+    expect(heldTargets([unnamed(15), run()], NOW, config)).toEqual(new Set([12]));
+    expect(released(unnamed(15))).toEqual([NOW.getTime() - 15 * 60_000 + MAX_RUN_MS]);
+    expect(freeWorkerSlots([unnamed(15)], NOW, three)).toBe(2);
+
+    const older = { ...unnamed(15), status: 'in_progress' };
+    expect(heldTargets([older], NOW, config)).toBe('all');
+  });
+
+  it('takes an unnamed run for over after 5 hours, and still counts it toward the daily cap', () => {
+    const unnamed = (ageMs: number): WorkerRun =>
+      run({
+        displayTitle: 'Factory worker',
+        status: 'queued',
+        createdAt: new Date(NOW.getTime() - ageMs).toISOString(),
+      });
+    const settled = (r: WorkerRun): WorkerRun[] => settleUnnamedRuns([r], NOW);
+    expect(hasUnnamedRun(settled(unnamed(MAX_RUN_MS - 1)))).toBe(true);
+    const over = settled(unnamed(MAX_RUN_MS));
+    expect(hasUnnamedRun(over)).toBe(false);
+    expect(unnamedRunReleases(over, NOW, config)).toEqual([]);
+    expect(freeWorkerSlots(over, NOW, config)).toBe(1);
+    expect(freeWorkerSlots(over, NOW, { ...config, dailyCap: 1 })).toBe(0);
   });
 
   it('frees a slot for each worker that is not live, up to the daily cap', () => {
@@ -358,7 +373,7 @@ describe('worker slots', () => {
     const review = run({ displayTitle: `Factory worker #41, review at ${'a'.repeat(40)}` });
     expect(freeWorkerSlots([run(), review], NOW, three)).toBe(2);
     expect(freeWorkerSlots([review], NOW, { ...three, dailyCap: 1 })).toBe(0);
-    expect(heldTargets([run(), review])).toEqual(new Set([12]));
+    expect(heldTargets([run(), review], NOW, config)).toEqual(new Set([12]));
   });
 });
 

@@ -37,8 +37,9 @@ import {
   isHeld,
   isLive,
   isLiveTask,
-  lostRunDeadlines,
-  settleLostRuns,
+  hasUnnamedRun,
+  settleUnnamedRuns,
+  unnamedRunReleases,
   isTrustedAuthor,
   isWaitOver,
   normalizeLogin,
@@ -151,10 +152,9 @@ function runsOf(workflow: string, dailyCap: number): WorkerRun[] {
 }
 
 const workerRuns = (config: FactoryConfig): WorkerRun[] =>
-  settleLostRuns(
+  settleUnnamedRuns(
     runsOf(WORKER_WORKFLOW, Math.max(config.dailyCap, config.maxWorkers)),
-    new Date(),
-    config
+    new Date()
   );
 
 const runsSince = (runs: readonly WorkerRun[], start: Date): number =>
@@ -280,7 +280,7 @@ function startWorker(issue: number, fix?: PullDetail): void {
 async function awaitWorkerListed(target: number, config: FactoryConfig): Promise<void> {
   for (let attempt = 0; attempt < 12; attempt++) {
     await sleep(5_000);
-    const held = heldTargets(workerRuns(config));
+    const held = heldTargets(workerRuns(config), new Date(), config);
     if (held !== 'all' && held.has(target)) return;
   }
   note(`The worker run for #${target} did not show in the run list within 60 s.`);
@@ -496,7 +496,7 @@ function dispatchWake(config: FactoryConfig): number | null {
       waitingSince: issues
         .filter((issue) => issue.labels.includes(LABEL.waiting))
         .map((issue) => labeledTimes(issue.number, LABEL.waiting).at(-1) ?? issue.createdAt),
-      lostRunsAt: lostRunDeadlines(runs, config),
+      unnamedRunReleases: unnamedRunReleases(runs, now, config),
       workerCapReached: runsSince(runs, today) >= config.dailyCap,
       intakeCapReached:
         runsSince(runsOf(INTAKE_WORKFLOW, config.intakeDailyCap), today) >= config.intakeDailyCap,
@@ -538,10 +538,10 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
     note(`Intake: ${error instanceof Error ? error.message : String(error)}`);
   }
   const runs = workerRuns(config);
-  const held = heldTargets(runs);
-  requeueAbandoned(held, now, config);
+  const held = heldTargets(runs, new Date(), config);
+  if (!hasUnnamedRun(runs)) requeueAbandoned(held, now, config);
   if (held === 'all') {
-    note('A worker run from an older factory-worker.yml is live, so nothing new starts.');
+    note('A live worker run does not say which task it works on, so nothing new starts.');
     return;
   }
 
@@ -583,7 +583,7 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
       await sleep(pick.waitMs + 5_000);
       waited = true;
       const fresh = workerRuns(config);
-      if (heldTargets(fresh) === 'all') return;
+      if (heldTargets(fresh, new Date(), config) === 'all') return;
       slots = Math.min(slots, freeWorkerSlots(fresh, new Date(), config));
       continue;
     }
