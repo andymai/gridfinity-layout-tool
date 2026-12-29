@@ -206,6 +206,24 @@ describe('the proposal tools', () => {
     expect(said).toContain('leave 1 bins');
   });
 
+  it('sends a bin back to the 1u of the spacer that it is linked to', async () => {
+    const made = fakes();
+    const bin = { id: 'b1', layerId: 'layer-1', x: 0, y: 0, width: 2, depth: 1, height: 3 };
+    const linked = { ...bin, category: 'cat-1', label: '', notes: '', linkedDesignId: DESIGN.id };
+    const layout = { ...(STORED.layout as object), bins: [linked] };
+    const spacer = { name: 'Spacer', params: { width: 2, depth: 1, height: 1 } };
+    made.source.layout = () => Promise.resolve({ ...STORED, layout });
+    made.source.design = () => Promise.resolve({ ...DESIGN, design: spacer });
+    const client = await connect(['library:write'], made);
+    const ops = [{ op: 'updateBin', bin: { id: 'b1' }, set: { height: 1 } }];
+    const result = await client.callTool({
+      name: 'propose_changes',
+      arguments: { ...CHANGES, ops },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(made.added).toHaveLength(1);
+  });
+
   it.each([
     [
       'a layout that the account does not have',

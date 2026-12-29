@@ -15,7 +15,8 @@ import { useCallback } from 'react';
 import { batch } from '@/core/cqrs';
 import type { Bin, BinId, CategoryId, HeightUnits, LayerId, Layout } from '@/core/types';
 import { categoryId as toCategoryId, layerId as toLayerId } from '@/core/types';
-import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
+import { STAGING_ID } from '@/core/constants';
+import { lowestBinHeight } from '@/shared/utils/lowestBinHeight';
 import { maxClearanceHeight } from '@/shared/utils/restingStack';
 import { isErr, isOk, type Result } from '@/core/result';
 import type { LayoutError } from '@/core/result';
@@ -112,10 +113,11 @@ export function useBinInspectorMultiActions(deps: MultiActionDeps): MultiActions
             b.layerId === STAGING_ID
               ? layout.drawer.height
               : Math.max(b.height, maxPlaceableHeight(b, layout));
+          const minHeight = lowestBinHeight(b);
           const newHeight = clamp(
             targetFor(b),
-            CONSTRAINTS.MIN_BIN_HEIGHT,
-            Math.max(CONSTRAINTS.MIN_BIN_HEIGHT, binMaxHeight)
+            minHeight,
+            Math.max(minHeight, binMaxHeight)
           ) as HeightUnits;
           return { bin: b, newHeight };
         });

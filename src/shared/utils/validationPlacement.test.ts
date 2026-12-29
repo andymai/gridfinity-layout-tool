@@ -657,6 +657,15 @@ describe('maxPlaceableHeight', () => {
     expect(maxPlaceableHeight(bottom, layout)).toBe(3.5);
   });
 
+  it('finds a limit between 1u and 2u for a linked bin of 1u', () => {
+    const { layout, bottom } = make();
+    const spacer = { ...bottom, height: heightUnits(1), linkedDesignId: designId('spacer') };
+    layout.bins = layout.bins.map((b) =>
+      b.id === bottom.id ? spacer : b.id === binId('solid') ? { ...b, height: heightUnits(4.5) } : b
+    );
+    expect(maxPlaceableHeight(spacer, layout)).toBe(1.5);
+  });
+
   it('sizes a candidate that is not in the layout yet', () => {
     const { layout, bottom } = make();
     layout.bins = layout.bins.filter((b) => b.id !== bottom.id);

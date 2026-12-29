@@ -44,7 +44,7 @@ describe('validationMiddleware', () => {
       y: 0 as never,
       width: 0 as never, // zero width
       depth: 1 as never,
-      height: 1 as never, // below MIN_BIN_HEIGHT
+      height: 0 as never,
       category: 'cat-1' as never,
       label: '',
       notes: '',

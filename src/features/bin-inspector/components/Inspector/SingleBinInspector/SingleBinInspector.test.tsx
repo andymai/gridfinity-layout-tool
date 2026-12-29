@@ -322,6 +322,26 @@ describe('SingleBinInspector', () => {
       expect(screen.getByText('= 4u')).toBeInTheDocument();
     });
 
+    it('shows 1u for a bin of 1u', () => {
+      const bin = { ...mockBin, height: heightUnits(1), clearanceHeight: undefined };
+      const base = createMockInspector();
+      render(
+        <SingleBinInspector
+          inspector={{
+            ...base,
+            bin,
+            selectedBins: [bin],
+            constraints: { ...base.constraints, minHeight: 1, maxClearance: 0 },
+          }}
+          variant="desktop"
+        />
+      );
+
+      expect(screen.getByDisplayValue('7')).toBeInTheDocument();
+      expect(screen.getByText('= 1u')).toBeInTheDocument();
+      expect(screen.getByText(/Min 7mm/)).toBeInTheDocument();
+    });
+
     it('renders the height limit hints outside the Height/Clearance grid', () => {
       const inspector = createMockInspector();
       const { container } = render(<SingleBinInspector inspector={inspector} variant="desktop" />);

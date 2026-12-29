@@ -174,7 +174,7 @@ describe('PlacementLayer', () => {
         source: 'tray',
         layoutId: null,
         name: 'Flat',
-        height: heightUnits(1),
+        height: heightUnits(0.5),
         designId: designId('d1'),
       },
       ghost(1, 0)

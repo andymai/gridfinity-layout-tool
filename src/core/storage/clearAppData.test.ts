@@ -430,6 +430,31 @@ describe('a database that cannot be deleted', () => {
   });
 });
 
+describe('in a browser without IndexedDB', () => {
+  beforeEach(() => {
+    _resetAppDataCleared();
+    localStorage.clear();
+    vi.stubGlobal('indexedDB', undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['a full clear', clearAllAppData],
+    ['a clear of the layouts', clearStoredLayouts],
+  ])('%s removes the layout made there and its note', async (_title, clear) => {
+    localStorage.setItem('gridfinity-layout-a', '{}');
+    localStorage.setItem('gridfinity-made-without-database', '"a"');
+
+    await clear();
+
+    expect(localStorage.getItem('gridfinity-layout-a')).toBeNull();
+    expect(localStorage.getItem('gridfinity-made-without-database')).toBeNull();
+  });
+});
+
 describe('clearStoredLayouts', () => {
   it('removes the notes about layouts and folders that went without a person', async () => {
     localStorage.setItem('gflt-unmade-deletes', '{"a":1}');

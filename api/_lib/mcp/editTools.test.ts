@@ -114,10 +114,13 @@ function fakes(
     revived?: boolean;
     /** null for a folder store that cannot answer, 'throws' for one that fails. */
     folders?: StoredFolder[] | null | 'throws';
+    designRead?: 'unavailable' | 'throws';
   } = {}
 ): {
   store: AccountStore;
   folders: AccountSource['folders'];
+  layout: AccountSource['layout'];
+  design: AccountSource['design'];
   folderReads: [string, readonly string[] | undefined][];
   written: Written[];
   designs: WrittenDesign[];
@@ -141,6 +144,11 @@ function fakes(
     restores,
     deletes,
     folderReads,
+    layout: (_userId, id) => Promise.resolve(id === stored.id ? stored : null),
+    design: (_userId, id) => {
+      if (options.designRead === 'throws') return Promise.reject(new Error('The store failed'));
+      return Promise.resolve(options.designRead ?? (id === design.id ? design : null));
+    },
     folders: (userId, of) => {
       folderReads.push([userId, of]);
       if (options.folders === 'throws') return Promise.reject(new Error('The blob store failed'));
@@ -234,6 +242,8 @@ async function connect(scopes: string[], made = fakes()): Promise<Client> {
   const server = createMcpServer('https://example.test', 'test', undefined, true);
   registerEditTools(server, { userId: 'u1', scopes, client: 'Desk Helper' }, made.store, {
     folders: made.folders,
+    layout: made.layout,
+    design: made.design,
   });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
@@ -291,6 +301,65 @@ describe('the edit tools', () => {
 });
 
 describe('apply_changes', () => {
+  describe('a bin of 3u that goes to 1u', () => {
+    const base = STORED.layout as { bins: object[] };
+    const linked: StoredLayout = {
+      ...STORED,
+      layout: { ...base, bins: [{ ...base.bins[0], linkedDesignId: DESIGN_ID }] },
+    };
+    const lower = async (options: Parameters<typeof fakes>[0]) => {
+      const made = fakes({ stored: linked, ...options });
+      const result = await (
+        await connect(['library:edit'], made)
+      ).callTool({
+        name: 'apply_changes',
+        arguments: {
+          layoutId: STORED.id,
+          summary: 'Lower the bin',
+          ops: [{ op: 'updateBin', bin: { id: 'b1' }, set: { height: 1 } }],
+        },
+      });
+      return { made, result };
+    };
+
+    it.each([
+      ['spacer', { name: 'Spacer', params: { width: 2, depth: 1, height: 1 } }],
+      [
+        'imported model',
+        {
+          name: 'Plate',
+          kind: 'importedMesh',
+          structure: { kind: 'importedMesh', heightUnits: 1 },
+        },
+      ],
+    ])('is taken when it is linked to a 1u %s', async (_name, design) => {
+      const { made, result } = await lower({ design: { ...DESIGN, design } });
+      expect(result.isError).toBeFalsy();
+      expect(made.written[0].layout.bins).toEqual([expect.objectContaining({ height: 1 })]);
+    });
+
+    it.each([
+      ['a design of 3u', {}],
+      ['a design that the account does not have', { design: { ...DESIGN, id: 'design_2_abc123' } }],
+      ['no design', { stored: STORED }],
+    ])('is refused with %s', async (_name, options) => {
+      const { made, result } = await lower(options);
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toContain('at least 2');
+      expect(made.written).toEqual([]);
+    });
+
+    it.each(['unavailable', 'throws'] as const)(
+      'changes nothing when the design read is %s',
+      async (designRead) => {
+        const { made, result } = await lower({ designRead });
+        expect(result.isError).toBe(true);
+        expect(textOf(result)).toContain('not available');
+        expect(made.written).toEqual([]);
+      }
+    );
+  });
+
   it('names setGridShift with its unit, its sign and the shaped drawer that it needs', async () => {
     const { tools } = await (await connect(['library:edit'])).listTools();
     const text = tools.find((tool) => tool.name === 'apply_changes')?.description ?? '';

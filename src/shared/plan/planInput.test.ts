@@ -9,6 +9,12 @@ const issues = (value: unknown): string[] => {
 };
 
 describe('planInput', () => {
+  it('takes a bin of 2u and refuses a shorter one', () => {
+    const grid = { width: 8, depth: 6 };
+    expect(issues({ grid, bins: [{ ...bin, height: 2 }] })).toEqual([]);
+    expect(issues({ grid, bins: [{ ...bin, height: 1 }] })).not.toEqual([]);
+  });
+
   it('takes a measured drawer or a grid, not both and not neither', () => {
     const drawer = { width: 40, depth: 30, unit: 'cm' };
     expect(issues({ drawer, bins: [bin] })).toEqual([]);
