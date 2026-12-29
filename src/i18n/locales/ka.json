@@ -1850,6 +1850,7 @@
   "baseplate.export.bedLoads_one": "იბეჭდება {count} საბეჭდი ფირფიტის დატვირთვაში.",
   "baseplate.export.bedLoads_other": "იბეჭდება {count} საბეჭდი ფირფიტის დატვირთვაში.",
   "baseplate.export.enableSplit": "ნაწილებად დაყოფა",
+  "baseplate.export.printerQuestion": "რომელი პრინტერი გაქვთ?",
   "baseplate.export.marginsOnly": "მხოლოდ ველების ზოლების ჩამოტვირთვა",
   "baseplate.export.threeDModel": "3D მოდელი",
   "baseplate.export.threeDModelDescription": "დასაბეჭდი საბაზისო ფირფიტის მოდელის ექსპორტი",

@@ -2293,6 +2293,7 @@ const en: Record<string, string> = {
   'baseplate.export.bedLoads_one': 'Prints in {count} build-plate load.',
   'baseplate.export.bedLoads_other': 'Prints in {count} build-plate loads.',
   'baseplate.export.enableSplit': 'Split into pieces',
+  'baseplate.export.printerQuestion': 'Which printer do you have?',
   'baseplate.export.marginsOnly': 'Download margin strips only',
   'baseplate.export.threeDModel': '3D model',
   'baseplate.export.threeDModelDescription': 'Export a printable baseplate model',

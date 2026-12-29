@@ -53,6 +53,7 @@ import { BaseplatePanel } from '../BaseplatePanel/BaseplatePanel';
 import { BaseplatePanelFrame } from '../BaseplatePanelFrame/BaseplatePanelFrame';
 import { BaseplatePreview } from '../BaseplatePreview/BaseplatePreview';
 import { BaseplateExportBridge } from '../BaseplateExportBridge';
+import { ExportPrinterQuestion } from '@/features/baseplate/components/ExportPrinterQuestion';
 import { shouldOfferPlacingBins } from '../../utils/placeBinsOffer';
 import {
   ExportDialog,
@@ -462,6 +463,9 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
                 }),
               }
             : null
+        }
+        extras={
+          <ExportPrinterQuestion splitsAutomatically={showSplitBanner && !tiling.isCustomSplit} />
         }
         noMeshWarning={t('export.noMeshWarning')}
         sectionTitle={t('baseplate.export.threeDModel')}

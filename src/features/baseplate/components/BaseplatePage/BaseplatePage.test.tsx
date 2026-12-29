@@ -1,5 +1,6 @@
 import { afterEach, describe, it, expect, vi, onTestFinished } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
@@ -31,7 +32,21 @@ const SPLIT_TILING: BaseplateTiling = {
 };
 
 // Mock i18n
-vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
+vi.mock('@/i18n', async () => {
+  const echo = await import('@/test/mocks/i18nEcho');
+  return {
+    ...echo,
+    useTranslation: () => (key: string, params?: Record<string, unknown>) => {
+      mocks.translated(key, params);
+      return echo.getStaticTranslation(key, params);
+    },
+  };
+});
+
+vi.mock('@/shared/contexts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useMutations: () => ({ setPrintBedSize: mocks.setPrintBedSize }),
+}));
 
 // Mock responsive hook
 interface Screen {
@@ -59,7 +74,11 @@ const mocks = vi.hoisted(() => ({
   bins: [] as unknown[],
   syncWithLayout: undefined as boolean | undefined,
   detachMargins: false,
+  stackPrint: false,
   supportDue: false,
+  bed: { size: 256, depth: undefined } as { size: number; depth?: number },
+  setPrintBedSize: vi.fn(),
+  translated: vi.fn(),
   downloadBaseplate: vi.fn(() => Promise.resolve(true)),
   navigateToPlanner: vi.fn(),
   trackEvent: vi.fn(),
@@ -75,12 +94,14 @@ vi.mock('@/core/store/layout', () => {
       layout: {
         drawer: { width: 4, depth: 6, outline: mocks.drawerOutline },
         gridUnitMm: 42,
-        printBedSize: 256,
+        printBedSize: mocks.bed.size,
+        printBedDepth: mocks.bed.depth,
         bins: mocks.bins,
         baseplateParams: {
           ...DEFAULT_BASEPLATE_PARAMS,
           syncWithLayout: mocks.syncWithLayout,
           detachMargins: mocks.detachMargins,
+          stackPrint: { enabled: mocks.stackPrint, gapMm: 0.2, copies: 1 },
         },
       },
     };
@@ -528,6 +549,132 @@ describe('BaseplatePage after an export', () => {
 
     expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
     expect(screen.queryByRole('button', offer)).not.toBeInTheDocument();
+  });
+});
+
+describe('BaseplatePage printer question', () => {
+  const banner = 'baseplate.export.splitBanner baseplate.export.bedLoads_other';
+  const question = (): HTMLElement | null =>
+    screen.queryByRole('combobox', { name: 'baseplate.export.printerQuestion' });
+
+  function splitInto(count: number): BaseplateTiling {
+    return {
+      ...SPLIT_TILING,
+      isSplit: count > 1,
+      pieces: Array.from({ length: count }, () => ({}) as BaseplatePiece),
+    };
+  }
+
+  function regenerateInto(count: number): void {
+    mocks.setPrintBedSize.mockImplementation((size: number, depth?: number) => {
+      mocks.bed = { size, depth };
+      useBaseplatePageStore.setState({ tiling: splitInto(count) });
+    });
+  }
+
+  async function choose(printer: RegExp): Promise<void> {
+    await userEvent.click(screen.getByText('baseplate.export.printerQuestion'));
+    await userEvent.click(screen.getByRole('option', { name: printer }));
+  }
+
+  function reset(): void {
+    localStorage.clear();
+    mocks.bed = { size: 256, depth: undefined };
+    mocks.stackPrint = false;
+    mocks.setPrintBedSize.mockReset();
+    mocks.translated.mockClear();
+    mocks.trackEvent.mockClear();
+    mocks.downloadBaseplate.mockClear();
+    useBaseplatePageStore.setState({ tiling: null, exportDialogOpen: false });
+  }
+
+  beforeEach(() => {
+    reset();
+    useBaseplatePageStore.setState({ tiling: SPLIT_TILING, exportDialogOpen: true });
+  });
+
+  afterEach(reset);
+
+  it('asks below the split message, with the list closed', () => {
+    render(<BaseplatePage />);
+
+    const label = screen.getByText('baseplate.export.printerQuestion');
+    const message = screen.getByText(banner);
+    expect(message.parentElement?.nextElementSibling).toContainElement(label);
+    expect(question()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('puts the focus in the list on a click on the question', async () => {
+    render(<BaseplatePage />);
+    await userEvent.click(screen.getByText('baseplate.export.printerQuestion'));
+    expect(question()).toHaveFocus();
+  });
+
+  it.each([
+    ['the plate does not split', () => useBaseplatePageStore.setState({ tiling: splitInto(1) })],
+    [
+      'the split is custom',
+      () => useBaseplatePageStore.setState({ tiling: { ...SPLIT_TILING, isCustomSplit: true } }),
+    ],
+    [
+      'the browser holds a printer',
+      () => localStorage.setItem('gridfinity-printer-v1', 'bambu-x2d'),
+    ],
+    ['stack printing replaces the split message', () => void (mocks.stackPrint = true)],
+    ['the bed has another width', () => void (mocks.bed = { size: 250, depth: 256 })],
+    ['the bed has another depth', () => void (mocks.bed = { size: 256, depth: 210 })],
+  ])('does not ask when %s', (_case, arrange) => {
+    arrange();
+    render(<BaseplatePage />);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(question()).not.toBeInTheDocument();
+  });
+
+  it('asks when the layout stores the depth of a default bed', () => {
+    mocks.bed = { size: 256, depth: 256 };
+    render(<BaseplatePage />);
+    expect(question()).toBeInTheDocument();
+  });
+
+  it('changes the bed and the split message, and stays for a correction', async () => {
+    regenerateInto(6);
+    render(<BaseplatePage />);
+    await choose(/^Prusa MK4S/);
+
+    expect(mocks.setPrintBedSize).toHaveBeenCalledExactlyOnceWith(250, 210);
+    expect(
+      mocks.translated.mock.calls.filter(([key]) => key === 'baseplate.export.splitBanner').at(-1)
+    ).toEqual(['baseplate.export.splitBanner', { size: 250, count: 6 }]);
+    expect(mocks.trackEvent).toHaveBeenCalledWith('printer_preset_selected', {
+      printer: 'prusa-mk4s',
+      surface: 'export',
+    });
+    expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(true);
+    expect(question()).toHaveValue('Prusa MK4S');
+  });
+
+  it('stays when the plate fits the chosen bed, and is gone when the window opens again', async () => {
+    regenerateInto(1);
+    render(<BaseplatePage />);
+    await choose(/^Bambu Lab H2S/);
+
+    expect(screen.queryByText(banner)).not.toBeInTheDocument();
+    expect(question()).toBeInTheDocument();
+
+    act(() => useBaseplatePageStore.setState({ exportDialogOpen: false }));
+    mocks.bed = { size: 256, depth: undefined };
+    act(() => useBaseplatePageStore.setState({ tiling: SPLIT_TILING, exportDialogOpen: true }));
+    expect(screen.getByText(banner)).toBeInTheDocument();
+    expect(question()).not.toBeInTheDocument();
+  });
+
+  it('downloads without an answer', async () => {
+    render(<BaseplatePage />);
+    expect(question()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'export.downloadFormat' }));
+    await act(async () => {});
+    expect(mocks.downloadBaseplate).toHaveBeenCalledExactlyOnceWith('stl', true);
   });
 });
 
