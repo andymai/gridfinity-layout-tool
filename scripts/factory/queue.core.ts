@@ -327,45 +327,55 @@ export const REVIEW_RUN = /^Factory worker #(\d+), review at ([0-9a-f]{40})$/;
 export const isLiveTask = (run: WorkerRun): boolean =>
   isLive(run) && !REVIEW_RUN.test(run.displayTitle);
 
-const isQueuedWithNoTask = (run: WorkerRun): boolean =>
+/**
+ * GitHub's record of a new run can stop at its creation: `queued`, with no jobs
+ * and the workflow's name in place of its own. The run can still work, so its
+ * task must not start again before the run is past `MAX_RUN_MS`.
+ */
+const isUnnamed = (run: WorkerRun): boolean =>
   run.status === 'queued' && !run.displayTitle.includes('#');
 
-const lostAt = (run: WorkerRun, config: FactoryConfig): number =>
-  Date.parse(run.createdAt) + config.staleMinutes * 60_000;
+export const hasUnnamedRun = (runs: readonly WorkerRun[]): boolean => runs.some(isUnnamed);
 
-/**
- * GitHub can lose a run while it creates it. The run then stays `queued` with no
- * jobs, has the workflow's name and not its own, and refuses each cancel. It
- * counts as completed here, so it holds nothing but still counts toward the daily cap.
- *
- * A run from an older factory-worker.yml has no number either. When that run waits
- * for a machine for longer than `staleMinutes`, its task can get a second run.
- */
-export const settleLostRuns = (
+const ageMs = (run: WorkerRun, now: Date): number => now.getTime() - Date.parse(run.createdAt);
+
+/** Longer than the time limits of all jobs in factory-worker.yml together. */
+export const MAX_RUN_MS = 5 * 60 * 60_000;
+
+/** An unnamed run past `MAX_RUN_MS` is over. It still counts toward the daily cap. */
+export const settleUnnamedRuns = (runs: readonly WorkerRun[], now: Date): WorkerRun[] =>
+  runs.map((run) =>
+    isUnnamed(run) && ageMs(run, now) >= MAX_RUN_MS ? { ...run, status: 'completed' } : run
+  );
+
+const holdsAll = (run: WorkerRun, now: Date, config: FactoryConfig): boolean =>
+  !isUnnamed(run) || ageMs(run, now) < config.staleMinutes * 60_000;
+
+/** When each unnamed run stops holding everything. */
+export const unnamedRunReleases = (
   runs: readonly WorkerRun[],
   now: Date,
   config: FactoryConfig
-): WorkerRun[] =>
-  runs.map((run) =>
-    isQueuedWithNoTask(run) && lostAt(run, config) <= now.getTime()
-      ? { ...run, status: 'completed' }
-      : run
-  );
-
-/** When each queued run with no number stops holding every task. */
-export const lostRunDeadlines = (runs: readonly WorkerRun[], config: FactoryConfig): number[] =>
-  runs.filter(isQueuedWithNoTask).map((run) => lostAt(run, config));
+): number[] =>
+  runs
+    .filter((run) => isUnnamed(run) && holdsAll(run, now, config))
+    .map((run) => Date.parse(run.createdAt) + config.staleMinutes * 60_000);
 
 /**
  * The issues and PRs that live worker runs hold, read from the run names. A
  * live run with no number in its name holds everything, because a run from an
- * older factory-worker.yml does not say which task it works on.
+ * older factory-worker.yml does not say which task it works on. An unnamed run
+ * that stays `queued` holds everything only for `staleMinutes`, and then a slot.
  */
-export function heldTargets(runs: readonly WorkerRun[]): ReadonlySet<number> | 'all' {
+export function heldTargets(
+  runs: readonly WorkerRun[],
+  now: Date,
+  config: FactoryConfig
+): ReadonlySet<number> | 'all' {
   const held = new Set<number>();
   for (const run of runs.filter(isLiveTask)) {
     const numbers = [...run.displayTitle.matchAll(/#(\d+)/g)].map((m) => Number(m[1]));
-    if (numbers.length === 0) return 'all';
+    if (numbers.length === 0 && holdsAll(run, now, config)) return 'all';
     for (const n of numbers) held.add(n);
   }
   return held;
