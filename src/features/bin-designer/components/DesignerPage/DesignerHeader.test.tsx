@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import { resetAllStores } from '@/test/testUtils';
 import { useLayoutStore } from '@/core/store';
@@ -66,7 +67,9 @@ function createMockNameEditor(overrides: Partial<DesignNameEditor> = {}): Design
   };
 }
 
-const PUBLISH_LABEL = 'Publish to the community showcase';
+const PUBLISH_LABEL = 'Share with the community gallery';
+const PUBLISH_TEXT = 'Share with the community';
+const CLOUD_PATH_START = 'M7 16a4 4 0 01-.88-7.903';
 
 describe('DesignerHeader', () => {
   beforeEach(() => {
@@ -236,7 +239,7 @@ describe('DesignerHeader', () => {
       expect(useDesignerStore.getState().ui.versionsOpen).toBe(true);
 
       openMenu();
-      expect(screen.getByRole('menuitem', { name: 'Publish' })).not.toHaveAttribute(
+      expect(screen.getByRole('menuitem', { name: PUBLISH_TEXT })).not.toHaveAttribute(
         'aria-disabled',
         'true'
       );
@@ -288,6 +291,35 @@ describe('DesignerHeader', () => {
   );
 
   describe('community publish entry', () => {
+    it.each([
+      ['computer', true],
+      ['tablet', false],
+    ])('shows people and not a cloud on a %s', (_width, isDesktop) => {
+      const { container } = render(
+        <DesignerHeader
+          isDesktop={isDesktop}
+          isMobile={false}
+          nameEditor={createMockNameEditor()}
+        />
+      );
+      const drawn = [...screen.getByLabelText(PUBLISH_LABEL).querySelectorAll('path')].map((path) =>
+        path.getAttribute('d')
+      );
+      expect(drawn).toEqual(ICON_PATHS.community);
+      expect(container.querySelector(`path[d^="${CLOUD_PATH_START}"]`)).toBeNull();
+    });
+
+    it('names the community in the text and the tooltip on a computer', () => {
+      useDesignerStore.setState({
+        generation: { ...DEFAULT_GENERATION_STATE, mesh: readyMesh },
+      });
+      render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
+      const publish = screen.getByRole('button', { name: PUBLISH_LABEL });
+      expect(screen.getByText(PUBLISH_TEXT)).toHaveClass('hidden', 'min-[1920px]:inline');
+      expect(publish).toContainElement(screen.getByText(PUBLISH_TEXT));
+      expect(publish).toHaveAttribute('title', PUBLISH_LABEL);
+    });
+
     it('shows a disabled Publish button next to Export until the mesh is ready', () => {
       render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
       expect(screen.getByLabelText(PUBLISH_LABEL)).toBeDisabled();
@@ -378,7 +410,7 @@ describe('DesignerHeader', () => {
         'aria-disabled',
         'true'
       );
-      expect(screen.getByRole('menuitem', { name: 'Publish' })).toHaveAttribute(
+      expect(screen.getByRole('menuitem', { name: PUBLISH_TEXT })).toHaveAttribute(
         'aria-disabled',
         'true'
       );

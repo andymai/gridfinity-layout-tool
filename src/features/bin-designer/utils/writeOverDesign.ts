@@ -1,7 +1,6 @@
 import { isErr, isOk } from '@/core/result';
 import type { DesignId } from '@/core/types';
 import { designId as toDesignId } from '@/core/types';
-import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { trackDesignWrite } from '@/features/bin-designer/hooks/designSaveGate';
 import { loadDesign, replaceDesignParams } from '@/features/bin-designer/storage/DesignerStorage';
 import type { ReplacedParams } from '@/features/bin-designer/storage/DesignerStorage';
@@ -9,6 +8,7 @@ import { announceSavedDesign } from '@/features/bin-designer/storage/announceDes
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { isDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
 import type { BinParams, SavedDesign } from '@/features/bin-designer/types';
+import { migrateStoredParams } from '@/features/bin-designer/utils/storedParams';
 import { sameJson } from '@/shared/utils/stableJson';
 import { isBinDesign } from './designKind';
 
@@ -25,7 +25,7 @@ export const asBin = (design: SavedDesign): BinDesign | null =>
 export function editorIsAhead(design: BinDesign): boolean {
   const { currentDesignId, params } = useDesignerStore.getState();
   if (currentDesignId !== design.id) return false;
-  return isDesignPreviewActive() || !sameJson(migrateParams(params), design.params);
+  return isDesignPreviewActive() || !sameJson(migrateStoredParams(params), design.params);
 }
 
 function announce({ saved, variants }: ReplacedParams): void {

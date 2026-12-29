@@ -10,6 +10,7 @@ import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
+import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
@@ -50,6 +51,16 @@ function VersionsIcon() {
         strokeWidth={2}
         d="M12 8v4l3 2m6-2a9 9 0 11-3.51-7.14M21 3v4h-4"
       />
+    </svg>
+  );
+}
+
+function CommunityIcon() {
+  return (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      {ICON_PATHS.community.map((d) => (
+        <path key={d} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
+      ))}
     </svg>
   );
 }
@@ -251,18 +262,10 @@ export function DesignerHeader({
               aria-label={t('community.publishButtonAria')}
               aria-describedby={canPublish ? undefined : 'community-publish-disabled-hint'}
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                />
-              </svg>
-              {/* Label only on very wide screens: the desktop header's left
-                    cluster overflows into the save indicator at lg widths once
-                    a fifth labeled button is present. */}
-              <span className="hidden 2xl:inline">{t('community.publishButton')}</span>
+              <CommunityIcon />
+              <span className="hidden whitespace-nowrap min-[1920px]:inline">
+                {t('community.publishButton')}
+              </span>
             </Button>
           </div>
 
@@ -438,19 +441,7 @@ export function DesignerHeader({
                   aria-label={t('community.publishButtonAria')}
                   aria-describedby={canPublish ? undefined : 'community-publish-disabled-hint'}
                 >
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                    />
-                  </svg>
+                  <CommunityIcon />
                 </IconButton>
               </>
             )}

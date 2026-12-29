@@ -351,6 +351,14 @@ describe('settingsSyncWrite', () => {
     expect(await versionsOf(one.id)).toEqual([]);
   });
 
+  it('undoes the sync of a design that it wrote with a part incomplete', async () => {
+    const trayBottom = { extraHeightMm: 2 } as never;
+    const after = { ...DEFAULT_BIN_PARAMS, base: { ...DEFAULT_BIN_PARAMS.base, trayBottom } };
+    const { id, name } = await design('One', after);
+    const synced = [{ id, name, before: DEFAULT_BIN_PARAMS, after, versionId: 'none' }];
+    expect(await undoSettingsSync(synced)).toEqual({ undone: 1, kept: 0 });
+  });
+
   it('does not undo over an edit made after the sync', async () => {
     const one = await design('One');
     const { synced } = await writeSettingsSync(sync, [one], ['wallThickness'], NAME);

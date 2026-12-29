@@ -2134,6 +2134,7 @@ const en: Record<string, string> = {
   'toast.rotateBlocked.collision': 'Cannot rotate: would collide with another bin',
   'toast.rotateBlocked.clearance': 'Cannot rotate: space is blocked by a bin below',
   'toast.rotateBlocked.drawerShape': 'Cannot rotate: bin would leave the drawer shape',
+  'toast.binTooLarge': 'A bin has a side over {max} units. Make it smaller or delete it.',
   'toast.rotateAllPartial': 'Rotated {rotated}/{total} bins ({skipped} skipped due to collision)',
   'toast.expandToFitComplete_one': 'Expanded {count} bin to fit',
   'toast.expandToFitComplete_other': 'Expanded {count} bins to fit',
@@ -6375,8 +6376,8 @@ const en: Record<string, string> = {
     'A 3×2 custom-shape bin with a U cutout and scoop for wrapping around an obstacle.',
 
   // Community showcase publish flow
-  'community.publishButton': 'Publish',
-  'community.publishButtonAria': 'Publish to the community showcase',
+  'community.publishButton': 'Share with the community',
+  'community.publishButtonAria': 'Share with the community gallery',
   'community.publishNudge.message': 'Nice bin. Share it with the community?',
   'community.publishNudge.action': 'Publish it',
   'community.publish.title': 'Publish to the community',
@@ -7718,6 +7719,7 @@ const en: Record<string, string> = {
     "A bin design in this layout has a link or other text that can't be shared. Change its name or text and try again.",
   'cloudShare.error.blockedAuthorName':
     "Your author name has a link or other text that can't be shared.",
+  'cloudShare.error.linkNotUpdated': 'The share link for "{name}" did not update. {reason}',
 
   // Single-bin inspector aria-labels
   'inspector.single.heightAria': 'Bin height',
