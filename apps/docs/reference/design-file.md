@@ -113,7 +113,7 @@ The importer applies more rules than the schema. It rejects a file when:
 - `cols` or `rows` is not a whole number from 1 to 12
 - a setting holds a value that the app cannot use, such as a number over its limit. The message for this rule doesn't name the setting
 
-An `overhang` side that is out of range doesn't stop the import. A side below 0 becomes 0, and a side over 84 mm becomes 42 mm. Any other side that is too large becomes 42 mm plus the flare of its wall taper.
+An `overhang` side that is out of range doesn't stop the import. A side below 0 becomes 0, and a side over 84 mm becomes 42 mm. Any other side that is too large becomes 42 mm plus the flare of its wall taper. For a wall taper with the `draft` profile, the importer then works out the flare again from the angle and the wall height, and moves the side with it.
 
 The importer lists each problem that it finds. Until you correct them, the import button stays off, so a file with problems never reaches your saved designs.
 
