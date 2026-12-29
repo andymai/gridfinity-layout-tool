@@ -226,6 +226,8 @@ it.each(SERVERS)(
     await app.edit('Mine, edited');
     await deleteInOtherTab(ownId);
     await act(async () => file.resolve(undefined));
+    await settle();
+    expect(window.location.pathname).toBe('/designer');
     await go('/');
     await settle();
     expect(fetchShare).not.toHaveBeenCalled();
