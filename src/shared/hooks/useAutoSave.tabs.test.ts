@@ -187,9 +187,15 @@ describe('useAutoSave beside another tab on the same layout', () => {
   });
 
   it.each([
-    ['after this tab hears of the delete', true],
-    ['before this tab hears of the delete', false],
-  ])('keeps an edit of a layout that another tab deleted, made %s', async (_, hearsFirst) => {
+    ['after this tab hears of the delete', false, 'open-layout-deleted', ['Desk']],
+    ['and not saved before the delete', true, 'open-layout-kept', ['Desk', 'Drawer']],
+  ])('keeps an edit of a layout that another tab deleted, made %s', async (...testCase) => {
+    const [, editsFirst, toastKey, listed] = testCase;
+    const edit = (): void => {
+      act(() => {
+        layoutCommands.setName('Drawer edited');
+      });
+    };
     const id = await openSeeded('Drawer');
     noteStoredCopy(id, useLayoutStore.getState().layout);
     const seeded = await loadLibraryAsync();
@@ -201,14 +207,22 @@ describe('useAutoSave beside another tab on the same layout', () => {
     const tabSync = renderHook(() => useCrossTabSync());
     await settle(() => autosave.result.current);
 
+    if (editsFirst) edit();
     expectOk(await deleteLayoutWithEntry(id, library));
-    if (hearsFirst) {
-      await settle(() => autosave.result.current);
-      expect(useLibraryStore.getState().library.entries.map(({ name }) => name)).toEqual(['Desk']);
-    }
-    act(() => {
-      layoutCommands.setName('Drawer edited');
-    });
+    await vi.waitFor(
+      async () => {
+        await act(async () => {
+          await loadLibraryAsync();
+        });
+        expect(useToastStore.getState().toasts.map(({ key }) => key)).toEqual([toastKey]);
+      },
+      { interval: 1 }
+    );
+    const { entries } = useLibraryStore.getState().library;
+    expect(entries.map(({ name }) => name).sort()).toEqual(listed);
+    expect((await loadLibraryAsync())?.entries.map(({ name }) => name)).toEqual(['Desk']);
+    expect(await loadLayoutAsync(id)).toBeNull();
+    if (!editsFirst) edit();
     await settle(() => autosave.result.current);
     autosave.unmount();
     tabSync.unmount();
