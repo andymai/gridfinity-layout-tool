@@ -8,7 +8,7 @@
  * there is no separate divider download button.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useSettingsStore } from '@/core/store';
@@ -77,8 +77,11 @@ const FORMAT_EXTENSIONS: Record<ExportFileFormat, string> = {
   '3mf': '.3mf',
 };
 
+const exportWindowIsOpen = (): boolean => useDesignerStore.getState().ui.exportDialogOpen;
+
 export function ExportDialog() {
   const t = useTranslation();
+  const faultId = useId();
   const cost = useCostFormat();
   const printSettings = useSettingsStore((s) => s.settings.printSettings);
   const { printBedSize, printBedDepth } = useLayoutPrintBed();
@@ -135,7 +138,13 @@ export function ExportDialog() {
   } = useExport();
   // Plates print apart from the bin, so the bin's download never carries them;
   // offering them here is what keeps a design's plates from going unnoticed.
-  const { plates, isExporting: isExportingPlates, downloadPlates } = useLabelPlateExport();
+  const {
+    plates,
+    isExporting: isExportingPlates,
+    downloadPlates,
+    meshFault: platesFault,
+    downloadAnyway: downloadPlatesAnyway,
+  } = useLabelPlateExport(exportWindowIsOpen);
   // Without a tick, a bin that only fits lying diagonally prints whole. A
   // choice that opened the dialog (Ask AI) holds until the box is touched.
   const splitEnabled = exportSplit ?? splitChoice ?? !fitsDiagonally;
@@ -473,6 +482,7 @@ export function ExportDialog() {
   }
 
   const showMeshFault = meshFault && !previewActive;
+  const showPlatesFault = platesFault && !previewActive;
   const showHandoff = isMultiColor && activeFormat === '3mf';
   // Every offcut this design needs, longest first. Empty for any lid that is
   // not hinged, so the row simply does not appear.
@@ -544,6 +554,7 @@ export function ExportDialog() {
       }
       extras={
         showMeshFault ||
+        showPlatesFault ||
         offerParts ||
         showHandoff ||
         hingePins.length > 0 ||
@@ -552,13 +563,29 @@ export function ExportDialog() {
           <>
             {showMeshFault && (
               <Alert role="alert" intent="warning" size="md" className="mb-4">
-                <p>{meshFaultMessage}</p>
+                <p id={`${faultId}-bin`}>{meshFaultMessage}</p>
                 <Button
+                  aria-describedby={`${faultId}-bin`}
                   variant="secondary"
                   size="sm"
                   className="mt-2"
                   onClick={() => downloadAnyway(handleDownload)}
                   disabled={!canExport || isExportingPlates}
+                >
+                  {t('export.downloadAnyway')}
+                </Button>
+              </Alert>
+            )}
+            {showPlatesFault && (
+              <Alert role="alert" intent="warning" size="md" className="mb-4">
+                <p id={`${faultId}-plates`}>{t('binDesigner.plates.meshFault')}</p>
+                <Button
+                  aria-describedby={`${faultId}-plates`}
+                  variant="secondary"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => downloadPlatesAnyway(handleDownloadPlates)}
+                  disabled={!engineReady || isExporting || isExportingPlates}
                 >
                   {t('export.downloadAnyway')}
                 </Button>

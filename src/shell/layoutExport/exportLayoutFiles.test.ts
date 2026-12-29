@@ -329,6 +329,50 @@ describe('exportLayoutFiles', () => {
     expect(worker.exportBaseplate).not.toHaveBeenCalled();
   });
 
+  describe('with one absent triangle in a sheet of label plates', () => {
+    const box = async ({ open = false } = {}) => ({ data: boxStl({ open }), format: 'stl' });
+    const openSheet = (overrides: Partial<LayoutExportRequest> = {}): LayoutExportRequest =>
+      socketRequest({
+        stopAtFault: true,
+        bridge: bridge({
+          exportBin: vi.fn(() => box()),
+          exportLabelPlates: vi.fn(() => box({ open: true })),
+        }),
+        ...overrides,
+      });
+
+    it.each(['stl', '3mf'] as const)('stops a ZIP of %s', async (format) => {
+      const req = openSheet({ format });
+      const result = await exportLayoutFiles(req);
+      expect(result).toEqual({ kind: 'meshFault', designs: [], labelPlates: true });
+      expect(req.bridge.exportBaseplate).not.toHaveBeenCalled();
+    });
+
+    it('gives all files when accepted', async () => {
+      const files = await zipFiles(await exportLayoutFiles(openSheet({ stopAtFault: false })));
+      const names = Object.keys(files);
+      expect(names).toContain('labels/label-plates_1.stl');
+      expect(names.filter((name) => name.startsWith('bins/'))).toHaveLength(2);
+      expect(names).toContain('baseplate/print-guide.txt');
+    });
+
+    it('does not stop a ZIP of STEP files', async () => {
+      expect((await exportLayoutFiles(openSheet({ format: 'step' }))).kind).toBe('zip');
+    });
+
+    it('names the bins with a fault too', async () => {
+      const open = vi.fn(() => box({ open: true }));
+      const result = await exportLayoutFiles(
+        openSheet({ bridge: bridge({ exportBin: open, exportLabelPlates: open }) })
+      );
+      expect(result).toMatchObject({
+        kind: 'meshFault',
+        designs: [{ designName: 'Screws' }, { designName: 'Bits' }],
+        labelPlates: true,
+      });
+    });
+  });
+
   describe('when the engine crashes', () => {
     const crash = (): Error => new WorkerRequestError('Geometry kernel crashed', 'KERNEL_CRASHED');
 

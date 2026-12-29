@@ -13,7 +13,7 @@ import { OrbitControls } from '@react-three/drei';
 import '@/shared/webgl/configureTroikaText';
 import { Badge, Button, Dialog } from '@/design-system';
 import { FeatureToggle } from '../FeatureToggle';
-import { ExportDialog } from '@/shared/components/ExportDialog';
+import { LabelPlatesExportDialog } from '@/features/bin-designer/components/panel/LabelTabsSection/LabelPlatesExportDialog';
 import { shakeSnow } from '@/shared/components/preview/Snow/shakeSnow';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { useToastStore } from '@/core/store/toast';
@@ -21,7 +21,6 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
 import { parseSTLBinary } from '@/shared/generation/stlParser';
 import { isErr } from '@/core/result';
-import { FORMAT_EXTENSIONS } from '@/shared/generation/exportUtils';
 import { getErrorMessage } from '@/shared/utils/errors';
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
 import { useLabelPlateExport, LABEL_PLATES_BASE_NAME } from '../../../hooks/useLabelPlateExport';
@@ -49,11 +48,26 @@ function PlatesMesh({ mesh: data }: { mesh: PreviewMesh }) {
 
 export function LabelPlatesControls() {
   const t = useTranslation();
-  const { plates, isExporting, canExport, downloadPlates, fetchPreviewStl } = useLabelPlateExport();
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportOpenRef = useRef(false);
+  useEffect(() => {
+    exportOpenRef.current = exportOpen;
+    return () => {
+      exportOpenRef.current = false;
+    };
+  }, [exportOpen]);
+  const {
+    plates,
+    isExporting,
+    canExport,
+    downloadPlates,
+    fetchPreviewStl,
+    meshFault,
+    downloadAnyway,
+  } = useLabelPlateExport(useCallback(() => exportOpenRef.current, []));
   const showInPreview = useDesignerStore((s) => s.ui.showLabelPlates);
   const setShowInPreview = useDesignerStore((s) => s.setShowLabelPlates);
 
-  const [exportOpen, setExportOpen] = useState(false);
   const [fileNameConfig, setFileNameConfig] = useState<ExportFileNameConfig>({
     style: 'descriptive',
     customName: '',
@@ -175,19 +189,18 @@ export function LabelPlatesControls() {
         </Button>
       </div>
 
-      <ExportDialog
+      <LabelPlatesExportDialog
         open={exportOpen}
         onClose={() => setExportOpen(false)}
         activeFormat={activeFormat}
         fileNameConfig={fileNameConfig}
         onFileNameConfigChange={setFileNameConfig}
-        fileName={`${baseName}${FORMAT_EXTENSIONS[activeFormat]}`}
-        displayExtension={FORMAT_EXTENSIONS[activeFormat]}
+        baseName={baseName}
         canExport={canExport}
         isExporting={isExporting}
         onDownload={handleDownload}
-        sectionTitle={t('binDesigner.plates.dialogTitle')}
-        sectionDescription={t('binDesigner.plates.dialogDescription')}
+        meshFault={meshFault}
+        onDownloadAnyway={() => downloadAnyway(handleDownload)}
       />
 
       <Dialog.Root open={previewOpen} onClose={closePreview} size="md">

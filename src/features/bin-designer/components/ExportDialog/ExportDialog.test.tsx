@@ -41,6 +41,8 @@ const mockDownloadPlates = vi.fn(async () => true);
 let mockFindCause: ExportCauseSearch | null = null;
 let mockMeshFault = false;
 const mockDownloadAnyway = vi.fn((download: () => void) => download());
+let mockPlatesFault = false;
+const mockPlatesAnyway = vi.fn((download: () => void) => download());
 let mockExportingPlates = false;
 let mockPlates: { widthU: number; text: string }[] = [];
 
@@ -109,6 +111,8 @@ vi.mock('@/features/bin-designer/hooks/useLabelPlateExport', () => ({
     isExporting: mockExportingPlates,
     canExport: true,
     downloadPlates: mockDownloadPlates,
+    meshFault: mockPlatesFault,
+    downloadAnyway: mockPlatesAnyway,
     fetchPreviewStl: vi.fn(),
   }),
 }));
@@ -188,6 +192,7 @@ describe('ExportDialog', () => {
     mockPlates = [];
     mockFindCause = null;
     mockMeshFault = false;
+    mockPlatesFault = false;
     setupStore();
   });
 
@@ -210,6 +215,43 @@ describe('ExportDialog', () => {
       expect(mockDownloadAnyway).toHaveBeenCalledBefore(mockDownloadBin);
       expect(mockDownloadBin).toHaveBeenCalledOnce();
       expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+    });
+
+    it('warns of its label plates, and downloads them anyway', async () => {
+      mockMeshFault = false;
+      mockPlatesFault = true;
+      mockPlates = [{ widthU: 1, text: 'Å' }];
+      render(<ExportDialog />);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /^The shape of a label plate has a fault/
+      );
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Download anyway' }));
+      });
+      expect(mockPlatesAnyway).toHaveBeenCalledBefore(mockDownloadPlates);
+      expect(mockDownloadPlates).toHaveBeenCalledOnce();
+      expect(mockDownloadBin).not.toHaveBeenCalled();
+    });
+
+    it('keeps both warnings after a change of the choices, each with its own button', () => {
+      mockPlatesFault = true;
+      setupStore({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, mode: 'socket' },
+          labelList: [{ texts: ['M3'] }],
+        },
+        exportFileNameConfig: { ...DEFAULT_EXPORT_FILE_NAME_CONFIG, format: 'step' },
+      });
+      render(<ExportDialog />);
+      for (const description of [
+        'The shape has a fault.',
+        /^The shape of a label plate has a fault/,
+      ]) {
+        const button = { name: 'Download anyway', description };
+        expect(screen.getByRole('button', button)).toBeInTheDocument();
+      }
     });
 
     it('waits for the label plates', () => {

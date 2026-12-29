@@ -40,7 +40,7 @@ graph TB
   `shouldGenerateLid`. Lid only is never split and names the file `_lid`; bin only drops the
   lid pieces and keeps the other parts, so a STEP with more than one part comes as a ZIP of
   separate files.
-- `@/shared/generation/meshFault.ts` — `useExport` gives no STL or 3MF whose mesh has an open edge or no volume. The ZIP of a label list ends at its first such bin or plate. `useLabelPlateExport` holds back the plates of one bin too, and its message has the button. The hook sets `meshFault` for the warning, and `downloadAnyway` starts one download without the check. The acceptance ends when that call returns, so no later export skips the check. A batch or size-set export (`batchExport/`) builds every file, then holds the finished download and names the bins with a fault; `downloadAnyway` of `useBatchExport` delivers it without a second build.
+- `@/shared/generation/meshFault.ts` — `useExport` gives no STL or 3MF whose mesh has an open edge or no volume. The ZIP of a label list ends at its first such bin or plate. `useLabelPlateExport` holds back the plates of one bin in the same way. When the window closed or the design changed during the export, a message has the button instead. Each hook sets `meshFault` for the warning, and `downloadAnyway` starts one download without the check. The acceptance ends when that call returns, so no later export skips the check. A batch or size-set export (`batchExport/`) builds every file, then holds the finished download and names the bins with a fault; `downloadAnyway` of `useBatchExport` delivers it without a second build.
 - **Cutout editor targets** (#3542) — one editor serves the bin's floor, the lid's plate and
   the raised shapes. `ui.cutoutTarget` (`'bin' | 'lid' | 'raised'`) lives while the editor is
   open; every `cutoutSlice` action resolves its array through `cutoutOwner`, which returns the
@@ -546,8 +546,8 @@ estimates), and the source file name.
        leave the pocket far narrower than its shelf. The depth floor rises to 14mm,
        and `compartments.labelPlateWidths` (per-compartment ID, remapped in lockstep
        like `compartmentTexts`) overrides the auto largest-fit plate width.
-     - Plates export from the panel (`LabelPlatesControls` + `useLabelPlateExport` →
-       `EXPORT_LABEL_PLATES`): one plate **per SOCKET, not per compartment**, since
+     - Plates export from the panel (`LabelPlatesControls` + `LabelPlatesExportDialog` +
+       `useLabelPlateExport` → `EXPORT_LABEL_PLATES`): one plate **per SOCKET, not per compartment**, since
        `edges: 'both'` gives a compartment one on each wall. Text depth snaps to whole
        layer heights for filament-swap two-colour printing, with a pre-export 3D
        preview parsed from the STL path. `LabelFitSampleButton` +

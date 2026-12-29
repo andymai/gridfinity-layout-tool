@@ -37,10 +37,6 @@ const PROGRESS_KEYS: Record<LayoutExportPhase, string> = {
 
 type Progress = { current: number; total: number; label?: string } | null;
 
-/**
- * `binsLeftOut`: the ZIP downloaded without the bins that the engine crashed on.
- * `meshFault`: no ZIP downloaded, because the mesh of a bin has a fault.
- */
 export type LayoutExportOutcome = 'failed' | 'delivered' | 'binsLeftOut' | 'meshFault';
 
 interface UseLayoutExportReturn {
@@ -48,6 +44,7 @@ interface UseLayoutExportReturn {
   readonly exportProgress: Progress;
   /** The names of the designs with a fault that held back the ZIP of this layout. */
   readonly faultyDesigns: string | null;
+  readonly faultyPlates: boolean;
   /** Export the active layout's linked bins + baseplate as a ZIP named `${zipBaseName}.zip`. */
   readonly exportLayout: (
     format: ExportFileFormat,
@@ -77,7 +74,11 @@ export function useLayoutExport(): UseLayoutExportReturn {
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState<Progress>(null);
   const currentLayout = useLayoutStore((s) => s.layout);
-  const [fault, setFault] = useState<{ layout: Layout; names: string } | null>(null);
+  const [fault, setFault] = useState<{
+    layout: Layout;
+    names: string | null;
+    plates: boolean;
+  } | null>(null);
   const testedDesigns = useRef('');
 
   const exportLayout = useCallback(
@@ -163,9 +164,15 @@ export function useLayoutExport(): UseLayoutExportReturn {
 
         const addToast = useToastStore.getState().addToast;
         if (result.kind === 'meshFault') {
-          const names = designNames(result.designs, loaded).join(', ');
-          if (useLayoutStore.getState().layout === layout) setFault({ layout, names });
-          else addToast(t('layoutExport.meshFault', { names }), 'error');
+          const { designs: faulty, labelPlates: plates } = result;
+          const names = faulty.length > 0 ? designNames(faulty, loaded).join(', ') : null;
+          if (useLayoutStore.getState().layout === layout) {
+            setFault({ layout, names, plates });
+          } else {
+            const messages = names === null ? [] : [t('layoutExport.meshFault', { names })];
+            if (plates) messages.push(t('binDesigner.plates.meshFault'));
+            addToast(messages.join(' '), 'error');
+          }
           return 'meshFault';
         }
         if (result.kind === 'nothing' && result.engineCrashed) {
@@ -237,6 +244,12 @@ export function useLayoutExport(): UseLayoutExportReturn {
     [t]
   );
 
-  const faultyDesigns = fault?.layout === currentLayout ? fault.names : null;
-  return { isExporting, exportProgress, faultyDesigns, exportLayout };
+  const shownFault = fault?.layout === currentLayout ? fault : null;
+  return {
+    isExporting,
+    exportProgress,
+    faultyDesigns: shownFault?.names ?? null,
+    faultyPlates: shownFault?.plates ?? false,
+    exportLayout,
+  };
 }
