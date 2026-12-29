@@ -1,14 +1,21 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
   chunkImports,
   filesMissingOffline,
   largestLazyLoad,
+  measureOfflineFiles,
   precacheFiles,
+  readBudget,
   requestBudgetErrors,
   type ChunkImports,
+  type OfflineFile,
 } from './check-request-budget';
 
-const BUDGET = { jsFiles: 10, lazyLoadFiles: 3, precacheFiles: 4 };
+const BUDGET = { jsFiles: 10, lazyLoadFiles: 3, precacheGzipKb: 100 };
 
 function graph(edges: Record<string, Partial<ChunkImports>>): Map<string, ChunkImports> {
   return new Map(
@@ -114,19 +121,75 @@ describe('filesMissingOffline', () => {
   });
 });
 
+describe('measureOfflineFiles', () => {
+  it('measures each file with gzip level 9 and stops at a file that is not in the build', () => {
+    const dist = mkdtempSync(join(tmpdir(), 'offline-files-'));
+    try {
+      // Gzip levels 1, 6 and 9 give three different sizes for this text.
+      const text = Array.from({ length: 5000 }, (_, i) => i * i).join(' ');
+      mkdirSync(join(dist, 'assets'));
+      writeFileSync(join(dist, 'assets/main.js'), text);
+      expect(measureOfflineFiles(dist, ['assets/main.js'])).toEqual([
+        { file: 'assets/main.js', gzipBytes: gzipSync(text, { level: 9 }).length },
+      ]);
+      expect(() => measureOfflineFiles(dist, ['assets/gone.js'])).toThrow('gone.js');
+    } finally {
+      rmSync(dist, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('readBudget', () => {
+  it('reads the three limits', () => {
+    expect(readBudget(JSON.stringify({ requestBudget: BUDGET }))).toEqual(BUDGET);
+  });
+
+  it.each(Object.keys(BUDGET))('stops when %s is missing or not a number', (key) => {
+    for (const value of [undefined, null, '43']) {
+      const text = JSON.stringify({ requestBudget: { ...BUDGET, [key]: value } });
+      expect(() => readBudget(text)).toThrow(`"requestBudget.${key}" in package.json`);
+    }
+  });
+});
+
 describe('requestBudgetErrors', () => {
-  const atLimit = { jsFiles: 10, lazyLoad: { file: 'Designer.js', files: 3 }, precacheFiles: 4 };
+  const offline = (...sizes: number[]): OfflineFile[] =>
+    sizes.map((gzipBytes, i) => ({ file: `assets/f${i}.js`, gzipBytes }));
+  const atLimit = {
+    jsFiles: 10,
+    lazyLoad: { file: 'Designer.js', files: 3 },
+    precache: offline(60_000, 40_000),
+  };
 
   it('passes at the limits', () => {
     expect(requestBudgetErrors(atLimit, BUDGET)).toEqual([]);
   });
 
   it('names each limit that the build passes', () => {
-    const over = { jsFiles: 11, lazyLoad: { file: 'Designer.js', files: 4 }, precacheFiles: 5 };
+    const over = {
+      jsFiles: 11,
+      lazyLoad: { file: 'Designer.js', files: 4 },
+      precache: offline(60_000, 41_000),
+    };
     expect(requestBudgetErrors(over, BUDGET)).toEqual([
       '11 JS files in the build, over the limit of 10',
       'Designer.js loads 4 JS files on first use, over the limit of 3',
-      '5 files in the service worker precache, over the limit of 4',
+      expect.stringContaining('101.0 kB in the service worker precache'),
+    ]);
+  });
+
+  it('has no limit on the number of precache files', () => {
+    const many = { ...atLimit, precache: offline(...Array<number>(1000).fill(100)) };
+    expect(requestBudgetErrors(many, BUDGET)).toEqual([]);
+  });
+
+  it('fails one byte over the precache limit and names the five largest files', () => {
+    const over = { ...atLimit, precache: offline(5_000, 30_000, 1, 10_000, 40_000, 15_000) };
+    expect(requestBudgetErrors(over, BUDGET)).toEqual([
+      '100.0 kB in the service worker precache (gzip), over the limit of 100 kB. ' +
+        'The largest files are assets/f4.js (40.0 kB), assets/f1.js (30.0 kB), ' +
+        'assets/f5.js (15.0 kB), assets/f3.js (10.0 kB), assets/f0.js (5.0 kB). ' +
+        'Check PRECACHED_LAZY_MODULES in vite.config.ts and scripts/vite-precache.ts.',
     ]);
   });
 });
