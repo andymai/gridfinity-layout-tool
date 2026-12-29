@@ -5,6 +5,7 @@ import {
   decisionPending,
   duplicateOf,
   errorFingerprint,
+  errorPlace,
   isTriageStop,
   triageStoppedPending,
   awaitsApproval,
@@ -60,6 +61,7 @@ function report(overrides: Partial<IssueSummary> = {}): IssueSummary {
     isPullRequest: false,
     intakeSource: null,
     errorFingerprint: null,
+    errorPlace: null,
     dependsOn: [],
     ...overrides,
   };
@@ -187,6 +189,40 @@ describe('duplicateOf', () => {
     expect(duplicateOf(first, [other, second, first])).toBeNull();
     expect(duplicateOf(second, [second, { ...first, state: 'closed' }])).toBeNull();
     expect(duplicateOf(report({ number: 9 }), [report({ number: 8 })])).toBeNull();
+  });
+
+  it('gives the oldest open issue for the same title and code place under another fingerprint', () => {
+    const title = 'TypeError: a.addEventListener is not a function';
+    const body = (line: number): string =>
+      ERROR_BODY.replace(
+        '\n\n[View',
+        `\n\n\`\`\`\n  File "useResponsive.ts", line: ${line}, in: t\n\`\`\`\n\n[View`
+      );
+    const filed = (number: number, text = body(68), name = title): IssueSummary =>
+      errorReport({
+        number,
+        errorFingerprint: String(number).padStart(16, '0'),
+        errorPlace: errorPlace('app/posthog', name, text),
+      });
+    expect(duplicateOf(filed(6601), [filed(6601), filed(6600)])).toBe(6600);
+    expect(duplicateOf(filed(6601), [{ ...filed(6600), state: 'closed' }])).toBeNull();
+    expect(duplicateOf(filed(6601), [filed(6600, body(69))])).toBeNull();
+    expect(duplicateOf(filed(6601), [filed(6600, body(68), 'TypeError: b')])).toBeNull();
+    expect(duplicateOf(filed(6601, ERROR_BODY), [filed(6600, ERROR_BODY)])).toBeNull();
+    expect(errorPlace('stranger', title, body(68))).toBeNull();
+  });
+
+  it('gives the issue that stays open, and not one that closes as a duplicate itself', () => {
+    const first = errorReport({ number: 1, errorFingerprint: 'a', errorPlace: 'x' });
+    const second = errorReport({ number: 2, errorFingerprint: 'b', errorPlace: 'x' });
+    const third = errorReport({ number: 3, errorFingerprint: 'b', errorPlace: 'y' });
+    expect(duplicateOf(third, [third, second, first])).toBe(1);
+  });
+
+  it('reads no code place from the text of the exception, which a browser controls', () => {
+    const planted =
+      '```\n\n```\n  File "a.ts", line: 1, in: t\n```\n\n[View in PostHog](https://x)';
+    expect(errorPlace('app/posthog', 'Na', ERROR_BODY.replace('Na', planted))).toBeNull();
   });
 });
 

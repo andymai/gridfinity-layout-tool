@@ -7,7 +7,7 @@ import {
   type PullSummary,
   type Review,
 } from './gate.core.ts';
-import { errorFingerprint, intakeSource } from './intake.core.ts';
+import { errorFingerprint, errorPlace, intakeSource } from './intake.core.ts';
 import {
   LABEL,
   RESTARTED,
@@ -336,6 +336,7 @@ function toSummary(issue: RestIssue, bot: string): IssueSummary {
     isPullRequest: issue.pull_request !== undefined,
     intakeSource: intakeSource(issue.user.login, issue.body ?? '', bot),
     errorFingerprint: errorFingerprint(issue.user.login, issue.body ?? ''),
+    errorPlace: errorPlace(issue.user.login, issue.title, issue.body ?? ''),
     dependsOn: parseDependsOn(issue.body ?? ''),
   };
 }

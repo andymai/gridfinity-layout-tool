@@ -73,6 +73,8 @@ export interface IssueSummary {
   readonly intakeSource: number | null;
   /** For an error report that PostHog filed: the error's fingerprint. */
   readonly errorFingerprint: string | null;
+  /** For an error report: the title and the code lines, equal for the same error in two browsers. */
+  readonly errorPlace: string | null;
   /** Issues and PRs that the body names in `Depends on #N`. */
   readonly dependsOn: readonly number[];
 }

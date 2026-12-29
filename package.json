@@ -85,6 +85,8 @@
     "quality": "pnpm run typecheck && pnpm run lint && pnpm run knip",
     "test:profile": "pnpm run build:en-locale && tsx scripts/profile-tests.ts",
     "check:doc-drift": "tsx scripts/check-doc-drift.ts",
+    "check:size": "out=$(pnpm run build 2>&1) || { echo \"$out\" | tail -40; exit 1; }; pnpm run size:check",
+    "check:commit": "LINT_STAGED_FLAGS=--no-stash sh -e .husky/pre-commit",
     "check:code-ratchet": "tsx scripts/check-code-ratchet.ts",
     "check:code-ratchet:staged": "tsx scripts/check-code-ratchet.ts --staged",
     "check:user-docs": "tsx scripts/check-user-docs.ts",
