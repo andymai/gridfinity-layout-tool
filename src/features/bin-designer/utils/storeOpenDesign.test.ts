@@ -28,25 +28,13 @@ vi.mock('@/shared/generation/bridge', () => ({
   bridgeManager: { acquire: async () => ({ importMesh }), release: () => undefined },
 }));
 
-const COMMUNITY: CommunityDesign = {
+const COMMUNITY = {
   id: 'Parent123456',
-  authorPublicId: 'a'.repeat(32),
   authorName: 'Jo',
   name: 'Screw Bin',
-  description: 'Bin for screws',
-  category: 'tools',
-  techniques: [],
   params: DEFAULT_BIN_PARAMS,
-  metrics: { width: 83.5, depth: 83.5, height: 42, gridUnitMm: 42 },
   lineage: null,
-  thumbnails: [],
-  meshUrl: 'https://blob.example/mesh.glb',
-  photos: [],
-  featured: false,
-  createdAt: 1000,
-  updatedAt: 1000,
-  status: 'live',
-};
+} as CommunityDesign;
 
 async function pendingStl() {
   importMesh.mockResolvedValue({
