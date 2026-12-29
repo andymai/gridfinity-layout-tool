@@ -229,6 +229,50 @@ describe('a request with a whole wall taper', () => {
     expect(on.left - (on.taper?.left ?? 0)).toBeCloseTo(6, 5);
   });
 
+  it.each([0, 4])('holds a base overhang of %s mm when a draft goes off and on', (base) => {
+    const open = made([{ path: 'overhang.right', value: base }, ...draft]);
+    const angles = { ...flat, right: 3 };
+    const inOverhang = (from: Settings, taper: object | undefined): Change => ({
+      path: 'overhang',
+      value: { ...overhangOf(from), taper },
+    });
+    const { taper: drafted } = overhangOf(open);
+    for (const off of [
+      made([at('enabled', false)], open),
+      made([whole({ ...drafted, enabled: false })], open),
+      made([inOverhang(open, { ...drafted, enabled: false })], open),
+    ]) {
+      expect(overhangOf(off).right).toBeCloseTo(base, 5);
+      for (const set of [
+        [whole({ profile: 'draft', angleDeg: angles })],
+        [whole({ ...drafted, enabled: true })],
+        [at('enabled', true), at('profile', 'draft'), at('angleDeg', angles)],
+        [inOverhang(off, { enabled: true, profile: 'draft', angleDeg: angles })],
+      ]) {
+        const on = made(set, off);
+        expect(overhangOf(on).right).toBeCloseTo(overhangOf(open).right, 5);
+        expect(taperOf(on)?.right).toBeGreaterThan(0);
+      }
+    }
+    const gone = made([{ path: 'overhang.taper', value: null }], open);
+    expect(overhangOf(gone).right).toBeCloseTo(base, 5);
+    expect(overhangOf(made(draft, gone)).right).toBeCloseTo(overhangOf(open).right, 5);
+  });
+
+  it('keeps an overhang that the request names as it turns a draft off or on', () => {
+    const open = made([{ path: 'overhang.right', value: 4 }, ...draft]);
+    const named = { path: 'overhang.right', value: 7 };
+    expect(overhangOf(made([named, at('enabled', false)], open)).right).toBe(7);
+    const rimmed = { path: 'overhang.right', value: overhangOf(open).right };
+    const kept = overhangOf(made([rimmed, at('enabled', false)], open));
+    expect(kept.right).toBe(rimmed.value);
+    const off = made([at('enabled', false)], open);
+    expect(overhangOf(made([named, at('enabled', true)], off)).right).toBe(7);
+    expect(overhangOf(made([{ path: 'overhang', value: overhangOf(open) }], off))).toEqual(
+      overhangOf(open)
+    );
+  });
+
   it('clears a side of a taper that is off', () => {
     for (const off of [
       made([at('enabled', false)], made(chamfer)),

@@ -49,12 +49,35 @@ function restatesChamfer(set: readonly Change[], before: Settings, taper: Settin
   );
 }
 
-function filledTaper(before: Settings, taper: Settings): Settings {
+const movesRim = (before: Settings, params: Settings, side: string): boolean =>
+  valueAt(params, `overhang.${side}`) !== valueAt(before, `overhang.${side}`);
+
+const leans = (taper: unknown): taper is Settings =>
+  isPlain(taper) && taper.profile === 'draft' && taper.enabled !== false;
+
+function withoutDraftFlare(set: readonly Change[], before: Settings, params: Settings): Settings {
+  const old = valueAt(before, TAPER);
+  const taper = valueAt(params, TAPER);
+  const isOff = !isPlain(taper) || taper.enabled === false;
+  if (!leans(old) || !isOff) return params;
+  return SIDES.reduce((next, side) => {
+    const path = `overhang.${side}`;
+    const rim = valueAt(params, path);
+    const inset = old[side];
+    if (typeof rim !== 'number' || typeof inset !== 'number') return next;
+    if (movesRim(before, params, side) || set.some((change) => change.path === path)) return next;
+    return withValueAt(next, path, Math.max(0, Math.round((rim - inset) * 100) / 100));
+  }, params);
+}
+
+function filledTaper(before: Settings, params: Settings, taper: Settings): Settings {
   const filled: Settings = { ...EMPTY_WALL_TAPER, ...taper };
   const old = valueAt(before, TAPER);
   if (filled.profile !== 'draft' || !isPlain(old)) return filled;
+  const turnsOn = old.profile === 'draft' && old.enabled === false && filled.enabled !== false;
   const flare = (side: (typeof SIDES)[number]): unknown => {
     const inset = old[side] ?? 0;
+    if (turnsOn) return movesRim(before, params, side) ? filled[side] : 0;
     if (isSet(filled[side]) && filled[side] !== inset) return filled[side];
     if (old.profile !== 'draft' && !isSet(valueAt(taper.angleDeg, side))) return 0;
     return old.enabled === false ? filled[side] : inset;
@@ -102,8 +125,9 @@ function chamferGaps(taper: Settings): string[] {
 export function withWallTaper(
   set: readonly Change[],
   before: Settings,
-  params: Settings
+  written: Settings
 ): Result<Settings, { readonly path: string; readonly reason: string }> {
+  const params = withoutDraftFlare(set, before, written);
   const inTaper = set.filter(({ path }) => path === TAPER || path.startsWith(`${TAPER}.`));
   const change = inTaper.at(-1) ?? set.findLast(({ path }) => path === 'overhang');
   const taper = valueAt(params, TAPER);
@@ -113,7 +137,7 @@ export function withWallTaper(
     return ok(params);
   }
   const asked = inTaper.length > 0 ? inTaper : [change];
-  const filled = withValueAt(params, TAPER, filledTaper(before, taper));
+  const filled = withValueAt(params, TAPER, filledTaper(before, params, taper));
   if (asked.every(isZero) && holdsTaper(before)) return ok(filled);
   const asksFor = taper.profile ?? EMPTY_WALL_TAPER.profile;
   const profile = WALL_TAPER_PROFILES.find((known) => known === asksFor);
