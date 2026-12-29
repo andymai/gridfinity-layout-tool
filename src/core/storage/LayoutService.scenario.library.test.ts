@@ -17,7 +17,7 @@ import {
 } from '@/core/storage';
 import { createDefaultLayout } from '@/core/constants';
 import { ok } from '@/core/result';
-import type { Layout, LayoutLibrary, LayoutEntry } from '@/core/types';
+import type { Layout, LayoutId, LayoutLibrary, LayoutEntry } from '@/core/types';
 import { layoutId, binId, gridUnits, heightUnits } from '@/core/types';
 import * as indexedDBBackend from '@/core/storage/backends/indexedDB';
 import * as backend from '@/core/storage/backend';
@@ -1117,7 +1117,7 @@ describe('storage-library', () => {
       expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBe(legacy);
     });
 
-    async function editAtStart(name: string): Promise<string> {
+    async function editAtStart(name: string): Promise<LayoutId> {
       const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
       await saveLayoutWithMetadata(library.activeLayoutId, { ...activeLayout, name }, library);
       return library.activeLayoutId;
@@ -1150,7 +1150,7 @@ describe('storage-library', () => {
       expect(started.library.entries.map((entry) => entry.id)).toEqual(['layout-0', id]);
       expect((await loadLayoutAsync(id))?.name).toBe('Made here');
 
-      expectOk(await deleteLayoutWithEntry(layoutId(id), started.library));
+      expectOk(await deleteLayoutWithEntry(id, started.library));
       const next = expectOk(await initializeLayoutLibrary());
       expect(next.library.entries.map((entry) => entry.id)).toEqual(['layout-0']);
     });

@@ -344,7 +344,6 @@ export async function deleteFolder(id: string): Promise<Result<void, StorageErro
   return ok(undefined);
 }
 
-/** Rejects when the library does not open, which the lists show as an empty one. */
 export async function clearLibrary(): Promise<void> {
   if (isDatabaseMissing()) return;
   await runOnLibraryDb(async (db) => {

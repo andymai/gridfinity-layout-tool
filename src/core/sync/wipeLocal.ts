@@ -133,6 +133,7 @@ async function listItems(adapter: SyncAdapter): Promise<readonly SyncableItem[]>
   try {
     return await adapter.list();
   } catch (error: unknown) {
+    // Without a database, no item is in reach, and the wipe must still finish.
     if (isDatabaseMissing()) return [];
     throw error;
   }
