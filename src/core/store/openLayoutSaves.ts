@@ -78,11 +78,11 @@ export function noteStoredCopy(id: string, layout: Layout): void {
   if (deletedEntry?.id === id) deletedEntry = null;
 }
 
-export function noteOwnName(id: string, name: string): void {
+export function noteOwnName(id: LayoutId, name: string): void {
   ownNames.set(id, new Set(ownNames.get(id)).add(name));
 }
 
-export function isOwnName(id: string, name: string): boolean {
+export function isOwnName(id: LayoutId, name: string): boolean {
   return ownNames.get(id)?.has(name) ?? false;
 }
 

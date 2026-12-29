@@ -71,20 +71,21 @@ describe('open layout saves', () => {
   });
 
   it('knows each name that this tab gave a layout until storage settles on a copy', () => {
-    openStored('named');
-    noteOwnName('named', 'First');
+    const id = layoutId('named');
+    openStored(id);
+    noteOwnName(id, 'First');
     layoutCommands.setName('Second');
     noteOpenLayoutWrite(readOpenLayout());
 
-    expect(isOwnName('named', 'First')).toBe(true);
-    expect(isOwnName('named', 'Second')).toBe(true);
-    expect(isOwnName('named', 'Theirs')).toBe(false);
-    expect(isOwnName('other', 'First')).toBe(false);
+    expect(isOwnName(id, 'First')).toBe(true);
+    expect(isOwnName(id, 'Second')).toBe(true);
+    expect(isOwnName(id, 'Theirs')).toBe(false);
+    expect(isOwnName(layoutId('other'), 'First')).toBe(false);
 
     noteOpenLayoutSaved(readOpenLayout());
 
-    expect(isOwnName('named', 'First')).toBe(false);
-    expect(isOwnName('named', 'Second')).toBe(false);
+    expect(isOwnName(id, 'First')).toBe(false);
+    expect(isOwnName(id, 'Second')).toBe(false);
   });
 
   it('keeps the entry time that a move kept when a later move keeps another', () => {
