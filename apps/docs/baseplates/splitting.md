@@ -9,6 +9,7 @@ sources:
   - src/features/baseplate/utils/splitPlanner.ts
   - src/features/baseplate/components/BaseplatePanel/SplitViewStrip.tsx
   - src/features/baseplate/components/BaseplatePanel/BaseSection.tsx
+  - src/features/baseplate/components/ExportPrinterQuestion/ExportPrinterQuestion.tsx
   - src/features/baseplate/utils/splitOverride.ts
   - src/shared/constants/connectors.ts
   - src/features/baseplate/utils/splitMargins.ts
@@ -110,6 +111,8 @@ Click <Ui k="common.export" /> in the header. The export dialog tells you that t
 - One file for each piece, named by its label, such as A1. Print each file once.
 - `print-guide.txt`, with the piece sizes, the connector notes and a map of the assembly.
 - `assembly-map.png`, a top view that shows where each piece goes.
+
+Did you never pick a printer, and is the bed still the default 256 mm? Then the export dialog of an automatic split also asks <Ui k="baseplate.export.printerQuestion" /> Pick your printer, and the number of pieces changes before you download. You can also skip the question. If your printer isn't in the list, type its bed size in <Ui k="baseplate.printBedSize" />, as in [Set your print bed size](#set-your-print-bed-size).
 
 The guide groups pieces with the same shape, so you can print any copy again later. Want one file of the whole plate instead? Clear <Ui k="baseplate.export.enableSplit" />.
 
