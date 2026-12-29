@@ -10,30 +10,20 @@ const loadSender = () => import('@/features/bin-designer/utils/sendDesign');
 export function SendToComputerButton() {
   const t = useTranslation();
   const previewActive = useDesignPreviewActive();
-  const sender = useRef<Awaited<ReturnType<typeof loadSender>> | null>(null);
   const sending = useRef(false);
 
   useEffect(() => {
-    loadSender().then(
-      (loaded) => {
-        sender.current = loaded;
-      },
-      () => undefined
-    );
+    loadSender().catch(() => undefined);
   }, []);
-
-  const start = async (): Promise<void> => {
-    const { sendDesign } = sender.current ?? (await loadSender());
-    await sendDesign(t);
-  };
 
   const handleClick = (): void => {
     if (sending.current) return;
     sending.current = true;
-    void start()
+    void loadSender()
+      .then(({ sendDesign }) => sendDesign(t))
       .catch(() => {
         trackEvent('design_sent', { outcome: 'failed' });
-        useToastStore.getState().addToast(t('binDesigner.sendToComputer.failed'), 'error');
+        useToastStore.getState().addToast(t('community.detail.shareFailed'), 'error');
       })
       .finally(() => {
         sending.current = false;

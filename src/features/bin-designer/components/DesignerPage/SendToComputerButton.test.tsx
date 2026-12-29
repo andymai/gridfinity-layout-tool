@@ -1,55 +1,56 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useToastStore } from '@/core/store/toast';
 import { SendToComputerButton } from '@/features/bin-designer/components/DesignerPage/SendToComputerButton';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import type { DesignPreviewSession } from '@/features/bin-designer/store/designPreview';
-import { sendDesign } from '@/features/bin-designer/utils/sendDesign';
-import { useToastStore } from '@/core/store/toast';
 import { resetAllStores } from '@/test/testUtils';
 
-vi.mock('@/features/bin-designer/utils/sendDesign', () => ({ sendDesign: vi.fn() }));
+const { loaded, sendDesign } = vi.hoisted(() => ({ loaded: vi.fn(), sendDesign: vi.fn() }));
+vi.mock('@/features/bin-designer/utils/sendDesign', () => {
+  loaded();
+  return { sendDesign };
+});
 
 const button = () => screen.getByRole('button', { name: 'Send to my computer' });
-const loaded = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 describe('SendToComputerButton', () => {
   beforeEach(() => {
     resetAllStores();
     useDesignPreviewStore.setState({ session: null });
-    useToastStore.setState({ toasts: [] });
-    vi.mocked(sendDesign).mockReset().mockResolvedValue();
+    sendDesign.mockReset().mockResolvedValue(undefined);
   });
 
-  it('sends in the task of the first tap, because the code is there before it', async () => {
+  it('loads the code for the link before the first tap', async () => {
     render(<SendToComputerButton />);
-    await loaded();
+    await vi.waitFor(() => expect(loaded).toHaveBeenCalledTimes(1));
+    expect(sendDesign).not.toHaveBeenCalled();
     fireEvent.click(button());
-    expect(sendDesign).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(sendDesign).toHaveBeenCalledTimes(1));
   });
 
   it('ignores a tap while the share menu is open', async () => {
     let close = (): void => {};
-    vi.mocked(sendDesign).mockReturnValueOnce(new Promise((resolve) => (close = resolve)));
+    sendDesign.mockReturnValueOnce(new Promise<void>((resolve) => (close = resolve)));
     render(<SendToComputerButton />);
-    await loaded();
     fireEvent.click(button());
+    await settle();
     fireEvent.click(button());
+    await settle();
     expect(sendDesign).toHaveBeenCalledTimes(1);
     close();
-    await loaded();
+    await settle();
     fireEvent.click(button());
-    expect(sendDesign).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(sendDesign).toHaveBeenCalledTimes(2));
   });
 
   it('says so when the design could not be sent', async () => {
-    vi.mocked(sendDesign).mockRejectedValue(new Error('no chunk'));
+    sendDesign.mockRejectedValue(new Error('no chunk'));
     render(<SendToComputerButton />);
     fireEvent.click(button());
-    await waitFor(() =>
-      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
-        "Couldn't send the design. Try again.",
-      ])
-    );
+    await vi.waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+    expect(useToastStore.getState().toasts[0].message).toBe("Couldn't copy the link.");
   });
 
   it('waits while a proposed design covers the open one', () => {

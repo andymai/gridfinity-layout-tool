@@ -2375,7 +2375,6 @@
   "binDesigner.sizeSet.failed_other": "Impossibile creare {count} misure: {sizes}",
   "binDesigner.selectDesign": "Seleziona {name}",
   "binDesigner.sendToComputer.action": "Invia al mio computer",
-  "binDesigner.sendToComputer.failed": "Impossibile inviare il design. Riprova.",
   "binDesigner.sendToComputer.noLink": "Questo design non entra in un link. Il file di design si trova nella finestra Esporta.",
   "binDesigner.setAsDefault": "Imposta come predefinito per i nuovi bin",
   "binDesigner.shape.custom.hint": "Forma personalizzata. Scomparti, divisori, linguette etichetta e rampa non sono disponibili per i bin non rettangolari.",

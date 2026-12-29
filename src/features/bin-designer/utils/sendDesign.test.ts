@@ -6,28 +6,18 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import type { BinParams } from '@/features/bin-designer/types';
 import { sendDesign } from '@/features/bin-designer/utils/sendDesign';
 import { trackEvent } from '@/shared/analytics/posthog';
-import type * as Posthog from '@/shared/analytics/posthog';
 import { DESIGN_HASH_PREFIX, decodeDesignLink, designLinkFrom } from '@/shared/plan/designLink';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 
-vi.mock('@/shared/analytics/posthog', async (importOriginal) => ({
-  ...(await importOriginal<typeof Posthog>()),
-  trackEvent: vi.fn(),
-}));
+vi.mock('@/shared/analytics/posthog', { spy: true });
 
 const share = vi.fn<(data: ShareData) => Promise<void>>();
 const writeText = vi.fn<(text: string) => Promise<void>>();
 const t = (key: string): string => key;
-const toasts = () =>
-  useToastStore.getState().toasts.map(({ message, type }) => [type, message] as const);
-const define = (name: string, value: unknown): void => {
-  Object.defineProperty(navigator, name, { value, configurable: true });
-};
+const toasts = () => useToastStore.getState().toasts.map(({ message, type }) => [type, message]);
 const show = (params: Partial<BinParams>): void => {
-  useDesignerStore.setState({
-    designName: 'Screw tray',
-    params: { ...DEFAULT_BIN_PARAMS, ...params },
-  });
+  const designName = 'Screw tray';
+  useDesignerStore.setState({ designName, params: { ...DEFAULT_BIN_PARAMS, ...params } });
 };
 
 describe('sendDesign', () => {
@@ -35,11 +25,9 @@ describe('sendDesign', () => {
     resetAllStores();
     vi.mocked(trackEvent).mockClear();
     useDesignerStore.setState(useDesignerStore.getInitialState());
-    useToastStore.setState({ toasts: [] });
     share.mockReset().mockResolvedValue();
     writeText.mockReset().mockResolvedValue();
-    define('share', share);
-    define('clipboard', { writeText });
+    Object.assign(navigator, { share, clipboard: { writeText } });
     show({ width: 3 });
   });
 
@@ -63,53 +51,37 @@ describe('sendDesign', () => {
     expect(vi.mocked(trackEvent).mock.calls).toEqual([['design_sent', { outcome: 'shared' }]]);
   });
 
+  const noMenu = () => Reflect.deleteProperty(navigator, 'share');
+  const refuse = (name: string) => () => share.mockRejectedValue(new DOMException('', name));
+  const noCopy = () => noMenu() && writeText.mockRejectedValue(new Error('denied'));
+  const copied = ['success', 'toast.linkCopied'];
   it.each([
-    ['has no share menu', () => Reflect.deleteProperty(navigator, 'share')],
-    ['refuses to share', () => share.mockRejectedValue(new DOMException('no', 'NotAllowedError'))],
-  ])('copies the link when the browser %s', async (_name, arrange) => {
+    ['there is no share menu', noMenu, 'copied', 1, [copied]],
+    ['the share menu fails', refuse('NotAllowedError'), 'copied', 1, [copied]],
+    ['the copy fails too', noCopy, 'failed', 1, [['error', 'community.detail.shareFailed']]],
+    ['the person closes the share menu', refuse('AbortError'), 'cancelled', 0, []],
+  ])('gives the right outcome when %s', async (_name, arrange, outcome, copies, messages) => {
     arrange();
     await sendDesign(t);
-    expect(writeText.mock.calls[0][0]).toContain('/designer?from=phone#design=');
-    expect(toasts()).toEqual([['success', 'toast.linkCopied']]);
-    expect(trackEvent).toHaveBeenCalledWith('design_sent', { outcome: 'copied' });
+    expect(writeText).toHaveBeenCalledTimes(copies);
+    for (const [url] of writeText.mock.calls) expect(url).toContain('?from=phone#design=');
+    expect(toasts()).toEqual(messages);
+    expect(vi.mocked(trackEvent).mock.calls).toEqual([['design_sent', { outcome }]]);
   });
 
-  it('says so when the copy fails too', async () => {
-    Reflect.deleteProperty(navigator, 'share');
-    writeText.mockRejectedValue(new Error('denied'));
-    await sendDesign(t);
-    expect(toasts()).toEqual([['error', 'binDesigner.sendToComputer.failed']]);
-    expect(trackEvent).toHaveBeenCalledWith('design_sent', { outcome: 'failed' });
-  });
-
-  it('shows no message when the person closes the share menu', async () => {
-    share.mockRejectedValue(new DOMException('closed', 'AbortError'));
-    await sendDesign(t);
-    expect(writeText).not.toHaveBeenCalled();
-    expect(toasts()).toEqual([]);
-    expect(trackEvent).toHaveBeenCalledWith('design_sent', { outcome: 'cancelled' });
-  });
-
-  const model = {
-    name: 'Tool',
-    hash: 'abc',
-    triangleCount: 12,
-    sizeMm: { x: 30, y: 30, z: 10 },
-    bytes: 684,
-  };
-  const noise = Array.from({ length: 4000 }, (_, i) => String((i * 2654435761) % 4294967296));
+  const sizeMm = { x: 30, y: 30, z: 10 };
+  const model = { name: 'Tool', hash: 'abc', triangleCount: 12, sizeMm, bytes: 684 };
+  const compartmentTexts = Array.from({ length: 4000 }, (_, i) => String(Math.sin(i)));
+  const { compartments } = DEFAULT_BIN_PARAMS;
   it.each<[string, Partial<BinParams>]>([
     ['imported_model', { meshAssets: { tool: model } }],
-    [
-      'too_large',
-      { compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: noise } },
-    ],
+    ['too_large', { compartments: { ...compartments, compartmentTexts } }],
   ])('opens no share menu for %s', async (outcome, params) => {
     show(params);
     await sendDesign(t);
     expect(share).not.toHaveBeenCalled();
     expect(writeText).not.toHaveBeenCalled();
     expect(toasts()).toEqual([['error', 'binDesigner.sendToComputer.noLink']]);
-    expect(trackEvent).toHaveBeenCalledWith('design_sent', { outcome });
+    expect(vi.mocked(trackEvent).mock.calls).toEqual([['design_sent', { outcome }]]);
   });
 });

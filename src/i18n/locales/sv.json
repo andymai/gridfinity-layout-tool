@@ -2375,7 +2375,6 @@
   "binDesigner.sizeSet.failed_other": "{count} storlekar kunde inte skapas: {sizes}",
   "binDesigner.selectDesign": "Välj {name}",
   "binDesigner.sendToComputer.action": "Skicka till min dator",
-  "binDesigner.sendToComputer.failed": "Det gick inte att skicka designen. Försök igen.",
   "binDesigner.sendToComputer.noLink": "Den här designen får inte plats i en länk. Designfilen finns i fönstret Exportera.",
   "binDesigner.setAsDefault": "Ange nuvarande inställningar som standard för nya fack",
   "binDesigner.shape.custom.hint": "Anpassad form. Fack, avdelare, etikettflikar och skopa är inte tillgängliga för icke-rektangulära fack.",

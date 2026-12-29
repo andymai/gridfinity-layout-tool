@@ -2375,7 +2375,6 @@
   "binDesigner.sizeSet.failed_other": "No se pudieron crear {count} tamaños: {sizes}",
   "binDesigner.selectDesign": "Seleccionar {name}",
   "binDesigner.sendToComputer.action": "Enviar a mi ordenador",
-  "binDesigner.sendToComputer.failed": "No se pudo enviar el diseño. Inténtalo de nuevo.",
   "binDesigner.sendToComputer.noLink": "Este diseño no cabe en un enlace. El archivo de diseño está en la ventana Exportar.",
   "binDesigner.setAsDefault": "Establecer los ajustes actuales como predeterminados para nuevos bins",
   "binDesigner.shape.custom.hint": "Forma personalizada. Los compartimentos, los divisores, las pestañas de etiqueta y la pala no están disponibles para los contenedores no rectangulares.",

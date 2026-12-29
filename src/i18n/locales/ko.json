@@ -2326,7 +2326,6 @@
   "binDesigner.sizeSet.failed_other": "크기 {count}개를 만들지 못했습니다: {sizes}",
   "binDesigner.selectDesign": "{name} 선택",
   "binDesigner.sendToComputer.action": "내 컴퓨터로 보내기",
-  "binDesigner.sendToComputer.failed": "디자인을 보내지 못했습니다. 다시 시도하세요.",
   "binDesigner.sendToComputer.noLink": "이 디자인은 링크에 담기에 너무 큽니다. 디자인 파일은 내보내기 창에 있습니다.",
   "binDesigner.setAsDefault": "새 수납통의 기본값으로 설정",
   "binDesigner.shape.custom.hint": "맞춤 모양입니다. 직사각형이 아닌 수납통에는 칸, 칸막이, 라벨 탭, 손가락 홈을 사용할 수 없습니다.",

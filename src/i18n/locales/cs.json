@@ -2424,7 +2424,6 @@
   "binDesigner.sizeSet.failed_other": "{count} velikostí se nepodařilo vytvořit: {sizes}",
   "binDesigner.selectDesign": "Vybrat {name}",
   "binDesigner.sendToComputer.action": "Poslat do počítače",
-  "binDesigner.sendToComputer.failed": "Návrh se nepodařilo poslat. Zkus to znovu.",
   "binDesigner.sendToComputer.noLink": "Tento návrh se do odkazu nevejde. Soubor návrhu najdeš v okně Exportovat.",
   "binDesigner.setAsDefault": "Nastavit jako výchozí pro nové biny",
   "binDesigner.shape.custom.hint": "Vlastní tvar. Přihrádky, přepážky, štítkové jazýčky a naběrák nejsou u nepravoúhlých binů dostupné.",

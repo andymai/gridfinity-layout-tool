@@ -33,19 +33,9 @@ export async function sendDesign(t: TFunction): Promise<void> {
   const outcome = await send();
   trackEvent('design_sent', { outcome });
   const { addToast } = useToastStore.getState();
-  switch (outcome) {
-    case 'copied':
-      addToast(t('toast.linkCopied'), 'success');
-      break;
-    case 'too_large':
-    case 'imported_model':
-      addToast(t('binDesigner.sendToComputer.noLink'), 'error');
-      break;
-    case 'failed':
-      addToast(t('binDesigner.sendToComputer.failed'), 'error');
-      break;
-    case 'shared':
-    case 'cancelled':
-      break;
+  if (outcome === 'copied') addToast(t('toast.linkCopied'), 'success');
+  if (outcome === 'failed') addToast(t('community.detail.shareFailed'), 'error');
+  if (outcome === 'too_large' || outcome === 'imported_model') {
+    addToast(t('binDesigner.sendToComputer.noLink'), 'error');
   }
 }
