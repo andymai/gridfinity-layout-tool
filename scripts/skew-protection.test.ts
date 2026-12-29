@@ -4,7 +4,7 @@ import {
   LAZY_FILE_URL,
   skewProtectionFetchOptions,
   skewProtectionOptions,
-  type NewestFilePlugin,
+  type OtherReleasePlugin,
 } from './skew-protection';
 
 it.each([
@@ -25,7 +25,7 @@ describe('skewProtectionOptions', () => {
     const source = String(skewProtectionOptions(env).plugins?.[0].fetchDidSucceed);
     const plugin = runInNewContext(`({ fetchDidSucceed: ${source} })`, {
       fetch: fetchFile,
-    }) as NewestFilePlugin;
+    }) as OtherReleasePlugin;
     return plugin.fetchDidSucceed({ request, response } as never);
   }
 

@@ -11,7 +11,11 @@ import { usePWAUpdateStore } from '@/core/store/pwaUpdate';
 import { resetAllStores, setupFakeTimers } from '@/test/testUtils';
 import { SHARED_PREVIEW_ID, STAGING_ID } from '@/core/constants';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
-import { saveEphemeralState, type EphemeralState } from '@/shared/utils/ephemeralState';
+import {
+  loadEphemeralState,
+  saveEphemeralState,
+  type EphemeralState,
+} from '@/shared/utils/ephemeralState';
 import { resetActivityClock } from '@/shared/pwa/reloadSafety';
 import { saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
 import { getSmokeGateFlag } from '@/shared/pwa/featureFlag';
@@ -764,6 +768,85 @@ describe('usePWAUpdate', () => {
         act(() => mockOnNeedReload?.());
         await settle();
         expect(reload).toHaveBeenCalledTimes(2);
+      });
+
+      describe('when another tab applied the update', () => {
+        const type = () => act(() => window.dispatchEvent(new Event('keydown')));
+        const pass = async (ms: number) => {
+          for (let passed = 0; passed < ms; passed += IDLE_CHECK_INTERVAL_MS) {
+            act(() => timerUtils.advanceTime(IDLE_CHECK_INTERVAL_MS));
+            await settle();
+          }
+        };
+        const takeOver = async () => {
+          const view = renderHook(() => usePWAUpdate());
+          type();
+          act(() => mockOnNeedReload?.());
+          await settle();
+          expect(reload).not.toHaveBeenCalled();
+          return view;
+        };
+
+        afterEach(() => document.body.replaceChildren());
+
+        it('reloads at the first pause, and keeps the state of the screen', async () => {
+          await takeOver();
+          useViewStore.setState({ zoom: 1.7 });
+          await pass(25_000);
+          type();
+          await pass(25_000);
+          expect(reload).not.toHaveBeenCalled();
+
+          await pass(6_000);
+          expect(reload).toHaveBeenCalledTimes(1);
+          expect(loadEphemeralState()?.zoom).toBe(1.7);
+          expect(useToastStore.getState().toasts[0]?.message).toContain('Updating');
+        });
+
+        it('keeps a drag through a long wait, and reloads when the person leaves the tab', async () => {
+          setActiveInteraction();
+          await takeOver();
+          await pass(LONG_IDLE_MS * 2);
+          expect(reload).not.toHaveBeenCalled();
+          expect(usePWAUpdateStore.getState().updateReady).toBe(true);
+
+          useInteractionStore.setState({ interaction: null });
+          vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+          act(() => document.dispatchEvent(new Event('visibilitychange')));
+          await settle();
+          expect(reload).toHaveBeenCalledTimes(1);
+        });
+
+        it.each([
+          ['an open dialog', '<div role="dialog" aria-modal="true"></div>'],
+          ['typed text', '<textarea></textarea>'],
+        ])('keeps %s', async (_name: string, html: string) => {
+          document.body.insertAdjacentHTML('beforeend', html);
+          const element = document.body.lastElementChild as HTMLElement;
+          element.focus();
+          await takeOver();
+          await pass(LONG_IDLE_MS * 2);
+          expect(reload).not.toHaveBeenCalled();
+          element.remove();
+          await pass(LONG_IDLE_MS + IDLE_CHECK_INTERVAL_MS * 2);
+          expect(reload).toHaveBeenCalledTimes(1);
+        });
+
+        it('reloads at once when the person clicks Reload', async () => {
+          setActiveInteraction();
+          await takeOver();
+          await pass(SILENT_WINDOW_MS + IDLE_CHECK_INTERVAL_MS * 2);
+          act(() => usePWAUpdateStore.getState().applyUpdate?.());
+          await settle();
+          expect(reload).toHaveBeenCalledTimes(1);
+        });
+
+        it('stops the wait when the app closes', async () => {
+          const { unmount } = await takeOver();
+          unmount();
+          await pass(LONG_IDLE_MS * 2);
+          expect(reload).not.toHaveBeenCalled();
+        });
       });
 
       it('waits for the next pause when the person is back before the new worker is active', async () => {
