@@ -17,34 +17,23 @@ function refusalReason(layout: Layout, error: UploadError): string {
       return t('cloudShare.error.unableToUpdate');
     case 'API_VALIDATION_ERROR':
       return layout.bins.some((bin) => bin.width > max || bin.depth > max)
-        ? t('cloudShare.error.binTooLarge', { max })
+        ? t('toast.binTooLarge', { max })
         : shareErrorMessage(error, t);
     default:
       return shareErrorMessage(error, t);
   }
 }
 
-interface RefusalSource {
-  readonly shareId: string;
-  readonly deleteToken: string;
-  readonly layout: Layout;
-  readonly openLayout: () => Layout | null;
-}
-
-export function refusalOf({
-  shareId,
-  deleteToken,
-  layout,
-  openLayout,
-}: RefusalSource): Pick<ShareUpload, 'content' | 'refusalStands' | 'refused'> {
+export function refusalOf(
+  layout: Layout,
+  shareId: string,
+  openLayout: () => Layout | null
+): Pick<ShareUpload, 'content' | 'refusalStands' | 'refused'> {
   return {
     content: () => hashDesignContent(layout),
     refusalStands: () => {
-      const isHeld = useLibraryStore
-        .getState()
-        .library.entries.some(
-          ({ cloudShare }) => cloudShare?.id === shareId && cloudShare.deleteToken === deleteToken
-        );
+      const { entries } = useLibraryStore.getState().library;
+      const isHeld = entries.some(({ cloudShare }) => cloudShare?.id === shareId);
       const open = openLayout();
       return isHeld && (!open || hashDesignContent(open) === hashDesignContent(layout));
     },

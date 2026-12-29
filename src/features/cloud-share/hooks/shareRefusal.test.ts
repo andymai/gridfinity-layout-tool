@@ -23,7 +23,7 @@ describe('refusalOf', () => {
     [apiValidationError(), 'Invalid data'],
   ])('names the cause of $code', (error, reason) => {
     const layout = createTestLayout({ name: 'Garage' });
-    refusalOf({ shareId: 's', deleteToken: 't', layout, openLayout: () => layout }).refused(error);
+    refusalOf(layout, 'share', () => layout).refused(error);
     expect(useToastStore.getState().toasts.map(({ message, type }) => [message, type])).toEqual([
       [`The share link for "Garage" did not update. ${reason}`, 'error'],
     ]);

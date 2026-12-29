@@ -174,59 +174,6 @@ describe('useCloudShareAutoSync', () => {
     expect(shareApi.updateShare).toHaveBeenCalledWith(SHARE_ID, TOKEN, edited);
   });
 
-  describe('a room that the link refuses', () => {
-    const messages = (): string[] => useToastStore.getState().toasts.map((t) => t.message);
-    const refusal =
-      'The share link for "Garage" did not update. Layout is too large (max 500KB). Try removing some bins.';
-
-    beforeEach(() => {
-      vi.mocked(shareApi.updateShare).mockResolvedValue(err(apiSizeLimit()));
-      const library = createTestLibrary();
-      const cloudShare = {
-        id: SHARE_ID,
-        deleteToken: TOKEN,
-        sharedAt: 0,
-        permission: 'edit' as const,
-      };
-      useLibraryStore.setState({
-        library: { ...library, entries: library.entries.map((e) => ({ ...e, cloudShare })) },
-      });
-      openRoom({ ...layoutWith('large'), name: 'Garage' }, {});
-    });
-
-    it('tells the owner once', async () => {
-      const { rerender } = renderHook(() => useCloudShareAutoSync(SHARE_ID, TOKEN));
-      await advance(1000);
-      expect(messages()).toEqual([refusal]);
-
-      useToastStore.setState({ toasts: [] });
-      if (!room.root) throw new Error('room not open');
-      collaboratorEdits({ ...room.root.layout });
-      rerender();
-      await advance(1000);
-      expect(shareApi.updateShare).toHaveBeenCalledTimes(2);
-      expect(messages()).toEqual([]);
-    });
-
-    it('tells an owner who left the room before the answer', async () => {
-      const { unmount } = renderHook(() => useCloudShareAutoSync(SHARE_ID, TOKEN));
-      await advance(500);
-      unmount();
-      await advance(0);
-      expect(messages()).toEqual([refusal]);
-    });
-
-    it('says nothing when the owner deleted the share before the answer', async () => {
-      const { unmount } = renderHook(() => useCloudShareAutoSync(SHARE_ID, TOKEN));
-      await advance(500);
-      useLibraryStore.setState({ library: createTestLibrary() });
-      unmount();
-      await advance(0);
-      expect(shareApi.updateShare).toHaveBeenCalledTimes(1);
-      expect(messages()).toEqual([]);
-    });
-  });
-
   it('saves a room that has no stamp yet, once', async () => {
     const legacy = layoutWith('legacy');
     openRoom(legacy, {});
@@ -356,6 +303,49 @@ describe('useCloudShareAutoSync', () => {
         useCloudShareAutoSync(SHARE_ID, TOKEN);
       });
     }
+
+    describe('in a room that the link refuses', () => {
+      const garage: Layout = { ...layoutWith('large'), name: 'Garage' };
+      const messages = (): string[] => useToastStore.getState().toasts.map((t) => t.message);
+      const refusal =
+        'The share link for "Garage" did not update. Layout is too large (max 500KB). Try removing some bins.';
+
+      beforeEach(() => {
+        vi.mocked(shareApi.updateShare).mockResolvedValue(err(apiSizeLimit()));
+        openRoom(garage, {});
+      });
+
+      it('tells the owner once', async () => {
+        const { rerender } = renderBothUploaders();
+        await advance(1000);
+        expect(messages()).toEqual([refusal]);
+
+        useToastStore.setState({ toasts: [] });
+        collaboratorEdits({ ...garage });
+        rerender();
+        await advance(1000);
+        expect(shareApi.updateShare).toHaveBeenCalledTimes(2);
+        expect(messages()).toEqual([]);
+      });
+
+      it('tells an owner who left the room before the answer', async () => {
+        const { unmount } = renderBothUploaders();
+        await advance(500);
+        unmount();
+        await advance(0);
+        expect(messages()).toEqual([refusal]);
+      });
+
+      it('says nothing when the owner deleted the share before the answer', async () => {
+        const { unmount } = renderBothUploaders();
+        await advance(500);
+        useLibraryStore.setState({ library: createTestLibrary() });
+        unmount();
+        await advance(0);
+        expect(shareApi.updateShare).toHaveBeenCalledTimes(1);
+        expect(messages()).toEqual([]);
+      });
+    });
 
     it("never saves the owner's older local layout over a room save", async () => {
       const saved = layoutWith('saved');

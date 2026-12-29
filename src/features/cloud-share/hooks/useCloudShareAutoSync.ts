@@ -87,12 +87,9 @@ export function useCloudShareAutoSync(
     const fingerprint = roomLayoutFingerprint(roomLayout);
     latestFingerprintRef.current = fingerprint;
     const upload: ShareUpload = {
-      ...refusalOf({
-        shareId,
-        deleteToken,
-        layout: roomLayout,
-        openLayout: () => (mountedShareIdRef.current === shareId ? latestLayoutRef.current : null),
-      }),
+      ...refusalOf(roomLayout, shareId, () =>
+        mountedShareIdRef.current === shareId ? latestLayoutRef.current : null
+      ),
       key: `room:${fingerprint}`,
       send: () => updateShare(shareId, deleteToken, roomLayout),
       record: ({ lastUpdatedAt }) => {

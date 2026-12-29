@@ -33,7 +33,7 @@ export function turnBin(bin: Bin, { layout, updateBin, addToast, t }: TurnBinDep
   // A half that is in the stash, or on another layer, has no arrangement to keep.
   const pair = partner?.layerId === bin.layerId ? [bin, partner] : null;
   const refuseTooLarge = (): false => {
-    addToast(t('toast.rotateBlocked.tooLarge', { max: CONSTRAINTS.GRID_MAX }), 'error');
+    addToast(t('toast.binTooLarge', { max: CONSTRAINTS.GRID_MAX }), 'error');
     return false;
   };
 

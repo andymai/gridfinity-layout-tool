@@ -130,7 +130,7 @@ describe('turnBin', () => {
     const long = createTestBin({ id: binId('long'), layerId: STAGING_ID, width: gridUnits(60) });
     const { turned, toasts } = turn([long], 'long');
     expect(turned).toBe(false);
-    expect(toasts).toEqual(['toast.rotateBlocked.tooLarge']);
+    expect(toasts).toEqual(['toast.binTooLarge']);
   });
 
   it('turns neither half of a stashed pair where one has a side over the limit', () => {
@@ -141,7 +141,7 @@ describe('turnBin', () => {
       [0, 2, 1, 3],
       [2, 2, 1, 60],
     ]);
-    expect(toasts).toEqual(['toast.rotateBlocked.tooLarge']);
+    expect(toasts).toEqual(['toast.binTooLarge']);
   });
 
   it('says where a bin went when it had to move to turn', () => {

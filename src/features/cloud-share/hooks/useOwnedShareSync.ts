@@ -90,7 +90,7 @@ export function useOwnedShareSync(): void {
       return state.activeLayoutId === layoutId ? state.layout : null;
     };
     const upload: ShareUpload = {
-      ...refusalOf({ shareId, deleteToken, layout, openLayout: active }),
+      ...refusalOf(layout, shareId, active),
       key: `local:${layoutFingerprint}`,
       send: () => updateShare(shareId, deleteToken, layout),
       record: ({ lastUpdatedAt }) => {

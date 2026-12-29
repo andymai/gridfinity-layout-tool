@@ -2134,7 +2134,7 @@ const en: Record<string, string> = {
   'toast.rotateBlocked.collision': 'Cannot rotate: would collide with another bin',
   'toast.rotateBlocked.clearance': 'Cannot rotate: space is blocked by a bin below',
   'toast.rotateBlocked.drawerShape': 'Cannot rotate: bin would leave the drawer shape',
-  'toast.rotateBlocked.tooLarge': 'Cannot rotate: bin has a side over {max} units',
+  'toast.binTooLarge': 'A bin has a side over {max} units. Make it smaller or delete it.',
   'toast.rotateAllPartial': 'Rotated {rotated}/{total} bins ({skipped} skipped due to collision)',
   'toast.expandToFitComplete_one': 'Expanded {count} bin to fit',
   'toast.expandToFitComplete_other': 'Expanded {count} bins to fit',
@@ -7717,8 +7717,6 @@ const en: Record<string, string> = {
   'cloudShare.error.blockedAuthorName':
     "Your author name has a link or other text that can't be shared.",
   'cloudShare.error.linkNotUpdated': 'The share link for "{name}" did not update. {reason}',
-  'cloudShare.error.binTooLarge':
-    'A bin has a side over {max} units. Make it smaller or delete it.',
 
   // Single-bin inspector aria-labels
   'inspector.single.heightAria': 'Bin height',
