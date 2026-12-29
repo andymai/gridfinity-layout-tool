@@ -1,22 +1,17 @@
 api/README.md
-  s_16e4c3aefa66e5::t_a571949a2e03fa 116
+  s_16e4c3aefa66e5::t_8a9105d9fa535e 116
 api/mcp/account.stepUp.test.ts
-  s_92ac8ecdf864f5::t_e51996b9fba478 1-169
+  s_92ac8ecdf864f5::t_5127959a010088 1-169
 api/mcp/account.test.ts
-  s_bcf8548eff3923::t_255d7ce2f068f4 14,129-141,169,180,183-186,191-232,242-249
+  s_bcf8548eff3923::t_e997e6016514ba 14,129-141,169,180,183-186,191-232,242-249
 scripts/doc-budget.json
-  s_bcf8548eff3923::t_4386df4a738086 30
+  s_bcf8548eff3923::t_640181c8d75854 30
 ---
 {
   "schema_version": "authorship/3.0.0",
   "git_ai_version": "1.7.8",
   "base_commit_sha": "07570c36a39f74e36d7bfa3fbe32909167ab468e",
   "prompts": {},
-  "humans": {
-    "h_b755e1950659f4": {
-      "author": "Andy Aragon <hi@andymai.com>"
-    }
-  },
   "sessions": {
     "s_16e4c3aefa66e5": {
       "agent_id": {
@@ -30,14 +25,6 @@ scripts/doc-budget.json
       "agent_id": {
         "tool": "claude",
         "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
-        "model": "claude-fable-5-2"
-      },
-      "human_author": "Andy Aragon <hi@andymai.com>"
-    },
-    "s_bc85724adbd064": {
-      "agent_id": {
-        "tool": "claude",
-        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
         "model": "claude-fable-5-2"
       },
       "human_author": "Andy Aragon <hi@andymai.com>"
