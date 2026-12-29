@@ -65,6 +65,9 @@ export function parseLayoutFromURL(): { layoutId: string; slug: string | null } 
   return null;
 }
 
+export const getLayoutPath = (layoutId: string, layoutName: string): string =>
+  `${LAYOUT_PATH_PREFIX}${layoutId}/${slugify(layoutName)}`;
+
 /**
  * Update the URL to point to a specific layout.
  *
@@ -74,7 +77,7 @@ export function parseLayoutFromURL(): { layoutId: string; slug: string | null } 
  */
 export function setLayoutURL(layoutId: string, layoutName: string, addToHistory = false): void {
   const slug = slugify(layoutName);
-  const newPath = `${LAYOUT_PATH_PREFIX}${layoutId}/${slug}`;
+  const newPath = getLayoutPath(layoutId, layoutName);
 
   // Skip if URL is already correct
   if (window.location.pathname === newPath) {

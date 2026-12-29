@@ -18,6 +18,7 @@ import { isErr, isOk, getUserMessage } from '@/core/result';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { namesLeftOut, sayDesignsLeftOut } from '@/shared/utils/designsLeftOut';
 import { leavingPreview, previewEdited } from '@/shared/utils/previewEdits';
+import { addPreviewEntry } from '@/shared/utils/previewEntry';
 import { useTranslation } from '@/i18n';
 
 export type SharedWithMeStatus = 'idle' | 'loading' | 'error';
@@ -154,6 +155,7 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
           status: 'available',
         });
 
+        addPreviewEntry();
         // Load layout and reset UI state
         activateLayout(layout, SHARED_PREVIEW_ID, t('share.history.opened', { name: layout.name }));
         sayDesignsLeftOut(namesLeftOut(linkedDesigns, new Set(Object.keys(designIds ?? {}))), t);
