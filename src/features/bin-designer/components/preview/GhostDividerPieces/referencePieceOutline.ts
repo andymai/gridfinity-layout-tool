@@ -171,7 +171,7 @@ export function referencePieceGeometry(
   };
   const shapes = outline.map(([outer, ...holes]) => {
     const s = toPath(new THREE.Shape(), outer);
-    s.holes = holes.map((hole) => toPath(new THREE.Path(), hole));
+    s.holes.push(...holes.map((hole) => toPath(new THREE.Path(), hole)));
     return s;
   });
 

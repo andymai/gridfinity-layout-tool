@@ -1,4 +1,6 @@
-pnpm exec lint-staged
+# The factory worker sets the flag. Its sandbox stops the revert of a failed
+# check half way, and then the staged files are gone from the disk.
+pnpm exec lint-staged $LINT_STAGED_FLAGS
 pnpm run check:boundaries:staged
 pnpm run check:design-system:staged
 pnpm run check:code-ratchet:staged

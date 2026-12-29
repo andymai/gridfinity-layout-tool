@@ -8,15 +8,18 @@ import { useSelectionStore } from '@/core/store/selection';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useToastStore } from '@/core/store/toast';
-import { createLayoutEntry, initializeLayoutLibrary } from '@/core/storage';
+import { createLayoutEntry, getCloudShareIdFromURL, initializeLayoutLibrary } from '@/core/storage';
 import { isErr, isOk } from '@/core/result';
 import { useResultToast } from '@/shared/hooks';
 import { layoutId as toLayoutId } from '@/core/types';
+import type { LayoutId } from '@/core/types';
 import { ConfirmDialog } from '@/shared/components';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
+import { setLayoutURL } from '@/shared/utils/url';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { trackPlanLinkSaved } from '@/shared/analytics/posthog';
+import { closeShare } from '@/features/cloud-share/utils/linkAtStart';
 import { linkNoLipDesigns } from '@/features/cloud-share/utils/planNoLipDesigns';
 
 /** The toasts of a phone start at the top of the screen, where this bar is. */
@@ -31,6 +34,11 @@ function keepToastsBelow(bar: HTMLDivElement | null): (() => void) | undefined {
     observer.disconnect();
     style.removeProperty('--preview-bar');
   };
+}
+
+function replaceShareInURL(shareId: string | null | undefined, id: LayoutId, name: string): void {
+  if (shareId) closeShare(shareId);
+  if (getCloudShareIdFromURL() !== null) setLayoutURL(id, name);
 }
 
 /**
@@ -129,8 +137,10 @@ export function SharedLayoutBanner() {
         activate: true,
       });
       if (isOk(created)) {
-        importLayout(savedLayout, toLayoutId(created.value.layoutId), 'init');
+        const savedId = toLayoutId(created.value.layoutId);
+        importLayout(savedLayout, savedId, 'init');
         setLibrary(created.value.library);
+        replaceShareInURL(preview?.cloudShareId, savedId, savedLayout.name);
         clearSharedLayoutPreview();
       }
       return { created, savedLayout, noLipFailed, keptLip };
@@ -154,13 +164,20 @@ export function SharedLayoutBanner() {
   const handleDiscard = async () => {
     try {
       // Restore the user's previous layout
-      const activeLayout = await queueLibraryWrite(async () => {
-        const { library: restoredLibrary, activeLayout: restored } =
-          await initializeLayoutLibrary();
-        importLayout(restored, restoredLibrary.activeLayoutId, 'init');
-        setActiveLayoutId(restoredLibrary.activeLayoutId);
-        return restored;
+      const started = await queueLibraryWrite(async () => {
+        const result = await initializeLayoutLibrary();
+        if (isOk(result)) {
+          const { library: restoredLibrary, activeLayout: restored } = result.value;
+          importLayout(restored, restoredLibrary.activeLayoutId, 'init');
+          setActiveLayoutId(restoredLibrary.activeLayoutId);
+        }
+        return result;
       });
+      if (isErr(started)) {
+        showErrorToast(started.error);
+        return;
+      }
+      const { library, activeLayout } = started.value;
 
       // Reset UI state
       clearSelection();
@@ -173,6 +190,7 @@ export function SharedLayoutBanner() {
 
       clearHistory();
 
+      replaceShareInURL(sharedPreview?.cloudShareId, library.activeLayoutId, activeLayout.name);
       clearSharedLayoutPreview();
 
       // Show feedback

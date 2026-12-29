@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FactoryConfig } from './queue.core.ts';
+import { duplicateOf } from './intake.core.ts';
 import {
   countRounds,
   createPull,
   findAgentPulls,
+  listIssues,
   mainFailingChecks,
   searchAgentPulls,
   swapLabel,
@@ -110,6 +113,35 @@ describe('createPull', () => {
     });
     expect(createPull(pull).number).toBe(9);
     expect(tokens).toEqual(['github_pat_expired', 'app-token']);
+  });
+});
+
+describe('listIssues', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    reply.mockReset();
+  });
+
+  it('gives each error report the code lines that find its duplicate', () => {
+    vi.stubEnv('GITHUB_REPOSITORY', 'owner/repo');
+    const filed = (number: number, caller: string): string =>
+      JSON.stringify({
+        number,
+        title: 'TypeError: Load failed',
+        body: `\`\`\`\nLoad failed\n\`\`\`\n\n\`\`\`\n  File "report.ts", line: 56, in: report\n  File "${caller}", line: 9, in: t\n\`\`\`\n\n[View in PostHog](https://us.posthog.com/project/1/error-tracking/fingerprint/${String(number).repeat(16)}?timestamp=x)`,
+        user: { login: 'posthog[bot]' },
+        assignees: [],
+        labels: [],
+        created_at: '2026-12-26T18:08:21Z',
+        state: 'open',
+      });
+    reply.mockReturnValue(
+      [filed(3, 'sync.ts'), filed(2, 'share.ts'), filed(1, 'sync.ts')].join('\n')
+    );
+
+    const open = listIssues({ bot: 'daiku-kun[bot]' } as FactoryConfig);
+
+    expect(open.map((issue) => duplicateOf(issue, open))).toEqual([1, null, null]);
   });
 });
 

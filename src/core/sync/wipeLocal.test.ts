@@ -65,7 +65,7 @@ async function wipeAndStartAgain(running = adapters): Promise<void> {
 }
 
 async function startApp() {
-  const { library, activeLayout } = await initializeLayoutLibrary();
+  const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
   useLibraryStore.getState().initLibrary(library);
   useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');
   return library;
@@ -477,7 +477,8 @@ describe('the start of the app', () => {
   });
 
   it('gives two tabs that start at once the same library', async () => {
-    const [one, other] = await Promise.all([initializeLayoutLibrary(), initializeLayoutLibrary()]);
+    const starts = await Promise.all([initializeLayoutLibrary(), initializeLayoutLibrary()]);
+    const [one, other] = starts.map(expectOk);
     expect(other.library.activeLayoutId).toBe(one.library.activeLayoutId);
     expect(await getAllLayoutIds()).toHaveLength(1);
   });

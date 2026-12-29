@@ -23,12 +23,23 @@ export const LABEL = {
  */
 export const RESTARTED = 'factory:restarted';
 
-export const HOLD_LABELS: readonly string[] = [LABEL.optOut, 'backlog', 'feature'];
+export const HOLD_LABELS: readonly string[] = [LABEL.optOut, 'feature'];
 
-export const holdingLabel = (labels: readonly string[]): string | null =>
-  HOLD_LABELS.find((l) => labels.includes(l)) ?? null;
+/** Completes a sentence that starts with the issue: a hold label, or a person who does the work. */
+export function holdReason({
+  labels,
+  assignees,
+}: {
+  readonly labels: readonly string[];
+  readonly assignees: readonly string[];
+}): string | null {
+  const label = HOLD_LABELS.find((l) => labels.includes(l));
+  if (label !== undefined) return `has the ${label} label`;
+  const assignee = assignees.at(0);
+  return assignee === undefined ? null : `is assigned to ${assignee}`;
+}
 
-const isHeldBack = (issue: IssueSummary): boolean => holdingLabel(issue.labels) !== null;
+export const isHeldBack = (issue: IssueSummary): boolean => holdReason(issue) !== null;
 
 const STATE_LABELS: ReadonlySet<string> = new Set([...Object.values(LABEL), ...HOLD_LABELS]);
 
@@ -66,6 +77,7 @@ export interface IssueSummary {
   readonly number: number;
   readonly author: string;
   readonly labels: readonly string[];
+  readonly assignees: readonly string[];
   readonly createdAt: string;
   readonly state: 'open' | 'closed';
   readonly isPullRequest: boolean;
@@ -73,6 +85,8 @@ export interface IssueSummary {
   readonly intakeSource: number | null;
   /** For an error report that PostHog filed: the error's fingerprint. */
   readonly errorFingerprint: string | null;
+  /** For an error report: the title and the code lines, equal for the same error in two browsers. */
+  readonly errorPlace: string | null;
   /** Issues and PRs that the body names in `Depends on #N`. */
   readonly dependsOn: readonly number[];
 }
@@ -155,7 +169,8 @@ export function shouldAutoQueue(issue: IssueSummary, config: FactoryConfig): boo
     !issue.isPullRequest &&
     isTrustedAuthor(issue.author, config) &&
     issue.intakeSource === null &&
-    !hasFactoryLabel(issue.labels)
+    !hasFactoryLabel(issue.labels) &&
+    !isHeldBack(issue)
   );
 }
 
@@ -355,8 +370,8 @@ export function isEligibleForWork(issue: IssueSummary, config: FactoryConfig): b
 
 export function takeoverReason(task: IssueSummary, onPull: readonly string[]): string | null {
   if (task.state !== 'open') return 'its task is closed';
-  const held = holdingLabel(task.labels);
-  if (held !== null) return `its task has the ${held} label`;
+  const held = holdReason(task);
+  if (held !== null) return `its task ${held}`;
   if (onPull.includes(LABEL.handoff) || !onPull.includes(LABEL.fixing)) {
     return 'a person took this PR over';
   }

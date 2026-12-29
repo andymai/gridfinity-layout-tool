@@ -32,7 +32,6 @@ import {
   unwrap,
   type Shape3D,
   type DisposalScope,
-  type PlaneName,
   type ValidSolid,
 } from 'brepjs';
 import type { Sketches } from 'brepjs';
@@ -392,7 +391,7 @@ function sketchRunAtPen(
   return sketchText(
     text,
     { fontSize, fontFamily, startX: penX, startY: penY },
-    { plane: 'XY' as PlaneName, origin: [0, 0, 0] }
+    { plane: 'XY', origin: [0, 0, 0] }
   );
 }
 

@@ -15,6 +15,7 @@ import { computePreview } from '@/core/storage/preview';
 import { createDefaultLayout } from '@/core/constants';
 import type { Layout, LayoutLibrary } from '@/core/types';
 import { gridUnits, heightUnits, layoutId as toLayoutId } from '@/core/types';
+import { expectOk } from '@/test/testUtils';
 
 // Mock IndexedDB backend (saveLibrary now fires off to IndexedDB)
 vi.mock('@/core/storage/backends/indexedDB', () => ({
@@ -304,7 +305,7 @@ describe('storage error handling', () => {
 
   describe('initializeLayoutLibrary', () => {
     it('creates fresh library when no data exists', async () => {
-      const { library, activeLayout } = await initializeLayoutLibrary();
+      const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
 
       expect(library).not.toBeNull();
       expect(library.version).toBe('1.0');
@@ -316,7 +317,7 @@ describe('storage error handling', () => {
     it('keeps the starting layout in localStorage when the database refuses it', async () => {
       vi.mocked(indexedDBBackend.saveLayoutAndIndex).mockRejectedValueOnce(new Error('refused'));
 
-      const { library, activeLayout } = await initializeLayoutLibrary();
+      const { library, activeLayout } = expectOk(await initializeLayoutLibrary());
 
       expect(library.entries).toHaveLength(1);
       expect(activeLayout.name).toBe('Untitled layout');
@@ -346,7 +347,7 @@ describe('storage error handling', () => {
         return Promise.reject(new Error('refused'));
       });
 
-      const { library } = await initializeLayoutLibrary();
+      const { library } = expectOk(await initializeLayoutLibrary());
 
       expect(library.activeLayoutId).toBe(layoutId);
       expect(indexedDBBackend.updateLibraryIndex).not.toHaveBeenCalled();
@@ -383,7 +384,7 @@ describe('storage error handling', () => {
       localStorageMock.setItem('gridfinity-library-v1', JSON.stringify(library));
       localStorageMock.setItem(getLayoutStorageKey(layoutId), JSON.stringify(existingLayout));
 
-      const result = await initializeLayoutLibrary();
+      const result = expectOk(await initializeLayoutLibrary());
       expect(result.activeLayout.name).toBe('My Existing Layout');
     });
 
@@ -432,7 +433,7 @@ describe('storage error handling', () => {
       localStorageMock.setItem('gridfinity-library-v1', JSON.stringify(library));
       localStorageMock.setItem(getLayoutStorageKey('backup-layout'), JSON.stringify(backupLayout));
 
-      const result = await initializeLayoutLibrary();
+      const result = expectOk(await initializeLayoutLibrary());
 
       // initializeLayoutLibrary now warns when the active layout is not found
       expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('missing-layout'));
@@ -468,7 +469,7 @@ describe('storage error handling', () => {
       // Layout exists but is corrupted
       localStorageMock.setItem(getLayoutStorageKey('corrupted-1'), 'not valid json{{{[');
 
-      const result = await initializeLayoutLibrary();
+      const result = expectOk(await initializeLayoutLibrary());
 
       // When the active layout is corrupted and no other entries can be loaded,
       // initializeLayoutLibrary creates a recovered layout

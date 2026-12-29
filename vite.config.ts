@@ -5,6 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import wasm from 'vite-plugin-wasm';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { fileURLToPath, URL } from 'node:url';
+import { BROWSER_TARGET } from './scripts/browserTarget';
 import { versionPlugin } from './scripts/vite-plugin-version';
 import { contentRoutesPlugin } from './scripts/vite-plugin-content-routes';
 import { mediapipeAssetsPlugin } from './scripts/vite-plugin-mediapipe-assets';
@@ -28,7 +29,8 @@ import {
 } from './scripts/contentRoutes';
 import { manifestScreenshotEntries } from './scripts/manifestScreenshots';
 import { addLoadedFiles, precacheEntries } from './scripts/vite-precache';
-import { LAZY_FILE_URL, skewProtectionFetchOptions } from './scripts/skew-protection';
+import { LAZY_FILE_URL, skewProtectionOptions } from './scripts/skew-protection';
+import { oldCopyFile } from './scripts/sw-old-copy';
 
 // The prerendered content pages, mirroring the rewrites in vercel.json. They are
 // standalone static HTML, reachable from search rather than from inside the app,
@@ -47,6 +49,18 @@ const CONTENT_ROUTE_SOURCE = `/(?:(?:${CONTENT_LOCALES_ALT})/)?(?:${CONTENT_SLUG
 const CONTENT_ROUTE = new RegExp(`^${CONTENT_ROUTE_SOURCE}`);
 // RegExpRoute tests against the full href, where a leading ^ could never match.
 const CONTENT_ROUTE_HREF = new RegExp(CONTENT_ROUTE_SOURCE);
+
+const PAGES_OUTSIDE_THE_APP = [
+  /^\/api\//,
+  /^\/sitemap\.xml$/,
+  /^\/robots\.txt$/,
+  CONTENT_ROUTE,
+  DOCS_NAVIGATION,
+  LLMS_NAVIGATION,
+  /^\/storage-bridge\.html$/,
+];
+
+const OLD_COPY = oldCopyFile({ buildTime: Date.now(), denylist: PAGES_OUTSIDE_THE_APP });
 
 // Chunks reachable from the entry by static import, i.e. the ones the app needs
 // to boot, plus the PRECACHED_LAZY_MODULES chunks, and the CSS, images and fonts
@@ -246,6 +260,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     versionPlugin(),
+    OLD_COPY.plugin,
     contentRoutesPlugin(),
     mediapipeAssetsPlugin(),
     minifyJsonAssets(),
@@ -382,16 +397,8 @@ export default defineConfig({
         // SPA navigation fallback - serve index.html for all navigation requests
         navigateFallback: '/index.html',
         // Don't intercept these paths with navigation fallback
-        navigateFallbackDenylist: [
-          /^\/api\//,
-          /^\/sitemap\.xml$/,
-          /^\/robots\.txt$/,
-          CONTENT_ROUTE,
-          // The docs are a separate static site that the service worker never holds.
-          DOCS_NAVIGATION,
-          LLMS_NAVIGATION,
-          /^\/storage-bridge\.html$/,
-        ],
+        navigateFallbackDenylist: PAGES_OUTSIDE_THE_APP,
+        importScripts: [OLD_COPY.url],
         runtimeCaching: [
           {
             // The prerendered content pages, cached on first visit rather than
@@ -422,7 +429,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'lazy-chunks',
-              ...skewProtectionFetchOptions(process.env),
+              ...skewProtectionOptions(process.env),
               expiration: {
                 maxEntries: 120,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
@@ -547,7 +554,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'wasm-binaries',
-              ...skewProtectionFetchOptions(process.env),
+              ...skewProtectionOptions(process.env),
               expiration: {
                 maxEntries: 6,
                 maxAgeSeconds: 60 * 60 * 24 * 60, // 60 days
@@ -572,7 +579,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'ml-models',
-              ...skewProtectionFetchOptions(process.env),
+              ...skewProtectionOptions(process.env),
               expiration: {
                 maxEntries: 6,
                 maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
@@ -609,15 +616,7 @@ export default defineConfig({
       : []),
   ],
   build: {
-    // Down-level syntax to browsers we still support. Vite 7+/8 defaults to
-    // 'baseline-widely-available' (Chrome 107 / Firefox 104 / Safari 16.0), which
-    // leaves post-Safari-16 syntax — most notably class `static { }` blocks
-    // (Safari 16.4+) — in emitted chunks. Safari 15.6 then hits a hard parse-time
-    // SyntaxError when a lazy import() pulls such a chunk (e.g. /baseplate), crashing
-    // the page. This explicit target makes esbuild/oxc transpile those forms so the
-    // browsers below can parse the output. Keep es2020 as the floor for native
-    // optional-chaining / nullish-coalescing without further down-leveling.
-    target: ['es2020', 'safari15', 'chrome87', 'firefox78', 'edge88'],
+    target: BROWSER_TARGET,
     // Generate source maps for error tracking (PostHog)
     // Use 'hidden' to generate .map files without adding sourceMappingURL comments
     // This prevents browsers from exposing source maps publicly while still allowing

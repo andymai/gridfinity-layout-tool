@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
-import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { createTestBin, createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 
 const pause = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
 
@@ -59,7 +59,7 @@ async function editWhileTheDecoderLoads(
   const { useAutoSave } = await import('@/shared/hooks/useAutoSave');
   const { SharedLayoutImporter } =
     await import('@/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter');
-  const { library, activeLayout } = await storage.initializeLayoutLibrary();
+  const { library, activeLayout } = expectOk(await storage.initializeLayoutLibrary());
   useLibraryStore.getState().initLibrary(library);
   useLayoutStore.getState().importLayout(activeLayout, library.activeLayoutId, 'init');
   noteStoredCopy(library.activeLayoutId, useLayoutStore.getState().layout);

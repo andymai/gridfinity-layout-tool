@@ -48,7 +48,7 @@ import { releaseShares, withHeldShares } from './heldShares';
 import type { HeldShares } from './heldShares';
 import { findLibraryEntry, updateLibraryEntryAtIndex } from './libraryUtils';
 import { notifyLibraryChanged } from './librarySync';
-import { getLayoutStorageKey, loadLayoutResult } from './LayoutService';
+import { getLayoutStorageKey, loadLayoutResult, withUnlisted } from '@/core/storage/LayoutService';
 import { forgetUnmadeDelete } from './unmadeDeletes';
 import { layoutCopyName } from '@/core/layoutNames';
 /** Options for saving a layout */
@@ -245,8 +245,9 @@ export async function changeStoredLibrary<E>(
   const run: { refused?: Err<E> } = {};
   const written = await tryCatchAsync(
     () =>
-      indexedDB.updateLibraryIndex((stored) => {
-        const merged = withStoredEntries(library, stored && withHeldShares(stored, used));
+      indexedDB.updateLibraryIndex((stored, unlisted) => {
+        const listed = withUnlisted(library, unlisted);
+        const merged = withStoredEntries(listed, stored && withHeldShares(stored, used));
         const changed = change(merged, stored);
         run.refused = isErr(changed) ? changed : undefined;
         return isOk(changed) ? changed.value : null;
@@ -276,10 +277,11 @@ async function saveLayoutAndLibrary(
   const used: HeldShares = new Map();
   const written = await tryCatchAsync(
     () =>
-      indexedDB.saveLayoutAndIndex(key, layout, (stored) => {
+      indexedDB.saveLayoutAndIndex(key, layout, (stored, unlisted) => {
         const storedEntry = stored?.entries.find((entry) => entry.id === saved.id);
         if (storedEntry && undoes(storedEntry)) return null;
-        return withStoredEntries(library, stored && withHeldShares(stored, used), saved);
+        const listed = withUnlisted(library, unlisted);
+        return withStoredEntries(listed, stored && withHeldShares(stored, used), saved);
       }),
     (error) => classifyStorageError(error, 'indexedDB')
   );

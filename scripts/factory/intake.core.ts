@@ -2,6 +2,7 @@ import {
   LABEL,
   hasFactoryLabel,
   hasMaintainerReplyAfter,
+  isHeldBack,
   isConventionalTitle,
   isTrustedAuthor,
   normalizeLogin,
@@ -47,6 +48,21 @@ export function errorFingerprint(author: string, body: string): string | null {
   return link === undefined ? null : decodeURIComponent(link);
 }
 
+// The stack block that PostHog puts directly before its link. An equal block in
+// the exception text does not count, for the reason above.
+const STACK_BLOCK = /```\n((?: {2}File .+\n)+)```\n\n$/;
+
+/**
+ * The title and each code line of an error report. PostHog gives one error a new
+ * fingerprint for each browser. A title alone, such as "TypeError", has many causes.
+ */
+export function errorPlace(author: string, title: string, body: string): string | null {
+  if (normalizeLogin(author) !== ERROR_TRACKER) return null;
+  const stack = STACK_BLOCK.exec(body.slice(0, body.lastIndexOf('[View in PostHog](')))?.[1];
+  const lines = stack?.match(/^ {2}File "[^"\n]+", line: \d+/gm) ?? [];
+  return lines.length === 0 ? null : [title, ...lines].join('\n');
+}
+
 export type TriageKind = 'report' | 'error';
 
 export const triageKind = (issue: IssueSummary): TriageKind =>
@@ -60,13 +76,16 @@ export const specLabel = (kind: TriageKind): string =>
 /** PostHog can file one error more than once. The oldest open issue keeps it. */
 export function duplicateOf(issue: IssueSummary, open: readonly IssueSummary[]): number | null {
   if (issue.errorFingerprint === null) return null;
-  const first = Math.min(
-    issue.number,
-    ...open
-      .filter((o) => o.state === 'open' && o.errorFingerprint === issue.errorFingerprint)
-      .map((o) => o.number)
-  );
-  return first === issue.number ? null : first;
+  const first = open
+    .filter(
+      (o) =>
+        o.state === 'open' &&
+        (o.errorFingerprint === issue.errorFingerprint ||
+          (issue.errorPlace !== null && o.errorPlace === issue.errorPlace))
+    )
+    .reduce((oldest, o) => (o.number < oldest.number ? o : oldest), issue);
+  // The first match can match an older issue in the other way, and then it closes too.
+  return first === issue ? null : (duplicateOf(first, open) ?? first.number);
 }
 
 /**
@@ -86,6 +105,7 @@ export function shouldTriage(issue: IssueSummary, now: Date, config: FactoryConf
     !isTrustedAuthor(issue.author, config) &&
     (!isBot(issue.author) || issue.errorFingerprint !== null) &&
     !hasFactoryLabel(issue.labels) &&
+    !isHeldBack(issue) &&
     now.getTime() - Date.parse(issue.createdAt) >= config.graceMinutes * 60_000
   );
 }
@@ -212,6 +232,7 @@ export function awaitsApproval(issue: IssueSummary): boolean {
   return (
     issue.state === 'open' &&
     issue.intakeSource !== null &&
+    !isHeldBack(issue) &&
     issue.labels.every((l) => l === LABEL.proposed || !hasFactoryLabel([l]))
   );
 }

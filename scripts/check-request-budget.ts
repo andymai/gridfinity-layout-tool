@@ -1,15 +1,19 @@
-// Vercel bills each request, and a deploy renames most files, so the file
-// counts of the build set the cost of a visit and of an update. The precache has
-// a lower limit too: an offline visit needs each file that index.html loads.
+// Vercel bills each request, so the JS file counts of the build have a limit.
+// The precache has a limit on the gzip size of its files and not on their number:
+// one more file adds at most one request to an install, and the limit on the JS
+// files stops a build change that makes many JS files. The service worker gets the
+// files one after another, after the app starts. The precache has a lower limit
+// too: an offline visit needs each file that index.html loads.
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { preloadedFiles } from './check-startup-budget';
 
 export interface RequestBudget {
   readonly jsFiles: number;
   readonly lazyLoadFiles: number;
-  readonly precacheFiles: number;
+  readonly precacheGzipKb: number;
 }
 
 export interface ChunkImports {
@@ -22,10 +26,15 @@ export interface LazyLoad {
   readonly files: number;
 }
 
+export interface OfflineFile {
+  readonly file: string;
+  readonly gzipBytes: number;
+}
+
 export interface Measured {
   readonly jsFiles: number;
   readonly lazyLoad: LazyLoad;
-  readonly precacheFiles: number;
+  readonly precache: readonly OfflineFile[];
 }
 
 const STATIC_IMPORT = /(?:from|import)\s*["'`]\.\/([^"'`]+\.js)["'`]/g;
@@ -87,6 +96,40 @@ export function largestLazyLoad(
   return largest;
 }
 
+function kB(bytes: number): string {
+  return `${(bytes / 1000).toFixed(1)} kB`;
+}
+
+export function readBudget(packageJson: string): RequestBudget {
+  let requestBudget: Record<string, unknown> | undefined;
+  try {
+    ({ requestBudget } = JSON.parse(packageJson) as { requestBudget?: Record<string, unknown> });
+  } catch (error) {
+    throw new Error('check-request-budget: package.json is not valid JSON', { cause: error });
+  }
+  const limit = (key: keyof RequestBudget): number => {
+    const value = requestBudget?.[key];
+    if (typeof value === 'number') return value;
+    throw new Error(`check-request-budget: "requestBudget.${key}" in package.json is not a number`);
+  };
+  return {
+    jsFiles: limit('jsFiles'),
+    lazyLoadFiles: limit('lazyLoadFiles'),
+    precacheGzipKb: limit('precacheGzipKb'),
+  };
+}
+
+export function measureOfflineFiles(dist: string, files: readonly string[]): OfflineFile[] {
+  return files.map((file) => ({
+    file,
+    gzipBytes: gzipSync(fs.readFileSync(path.join(dist, file)), { level: 9 }).length,
+  }));
+}
+
+function gzipTotal(files: readonly OfflineFile[]): number {
+  return files.reduce((sum, { gzipBytes }) => sum + gzipBytes, 0);
+}
+
 export function requestBudgetErrors(measured: Measured, budget: RequestBudget): string[] {
   const errors: string[] = [];
   if (measured.jsFiles > budget.jsFiles) {
@@ -97,9 +140,16 @@ export function requestBudgetErrors(measured: Measured, budget: RequestBudget): 
       `${measured.lazyLoad.file} loads ${measured.lazyLoad.files} JS files on first use, over the limit of ${budget.lazyLoadFiles}`
     );
   }
-  if (measured.precacheFiles > budget.precacheFiles) {
+  const precacheBytes = gzipTotal(measured.precache);
+  if (precacheBytes > budget.precacheGzipKb * 1000) {
+    const largest = [...measured.precache]
+      .sort((a, b) => b.gzipBytes - a.gzipBytes)
+      .slice(0, 5)
+      .map(({ file, gzipBytes }) => `${file} (${kB(gzipBytes)})`);
     errors.push(
-      `${measured.precacheFiles} files in the service worker precache, over the limit of ${budget.precacheFiles}`
+      `${kB(precacheBytes)} in the service worker precache (gzip), over the limit of ${budget.precacheGzipKb} kB. ` +
+        `The largest files are ${largest.join(', ')}. ` +
+        'Check PRECACHED_LAZY_MODULES in vite.config.ts and scripts/vite-precache.ts.'
     );
   }
   return errors;
@@ -119,33 +169,26 @@ function main(): void {
   const measured: Measured = {
     jsFiles: chunks.size,
     lazyLoad: largestLazyLoad(chunks, startup),
-    precacheFiles: precache.length,
+    precache: measureOfflineFiles(dist, precache),
   };
   // The app always has lazy surfaces, a precache and startup files, so a zero means
   // a parser no longer reads the build output, and the checks would pass on nothing.
-  if (
-    measured.lazyLoad.files === 0 ||
-    measured.precacheFiles === 0 ||
-    pageFiles(html).length === 0
-  ) {
+  if (measured.lazyLoad.files === 0 || precache.length === 0 || pageFiles(html).length === 0) {
     throw new Error(
       'check-request-budget: found no lazy import, no precache entry or no startup file in dist'
     );
   }
-  const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
-    requestBudget: RequestBudget;
-  };
-  const budget = pkg.requestBudget;
+  const budget = readBudget(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
   const errors = requestBudgetErrors(measured, budget);
   const summary =
     `${measured.jsFiles} JS files (limit ${budget.jsFiles}), ` +
     `${measured.lazyLoad.files} for the largest lazy load, ${measured.lazyLoad.file} (limit ${budget.lazyLoadFiles}), ` +
-    `${measured.precacheFiles} precache files (limit ${budget.precacheFiles})`;
+    `${precache.length} precache files, ${kB(gzipTotal(measured.precache))} gzip (limit ${budget.precacheGzipKb} kB)`;
   if (errors.length > 0) {
     console.error(`✗ Requests: ${summary}`);
     for (const error of errors) console.error(`  - ${error}`);
     console.error(
-      '  Each file is a billed request. Check the chunk groups in vite.config.ts, or raise "requestBudget" in package.json when the files are worth it.'
+      '  Each JS file is a billed request. Check the chunk groups in vite.config.ts when a file count is over its limit, or raise "requestBudget" in package.json when the files are worth it.'
     );
     process.exitCode = 1;
   } else {

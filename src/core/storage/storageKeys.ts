@@ -39,6 +39,7 @@ export const LAYOUT_DB_NAME = 'gridfinity-db';
 export const LAYOUTS_STORE = 'layouts';
 export const LIBRARY_STORE = 'library';
 export const LIBRARY_INDEX_KEY = 'index';
+export const REMOVED_LAYOUTS_KEY = 'removed-layouts';
 
 // Baseplate export byte cache (own IndexedDB database). Defined here so the
 // full-data-clear path can delete it without importing the baseplate feature

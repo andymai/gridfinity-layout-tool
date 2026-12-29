@@ -4,7 +4,7 @@ import type { OutboxEntry } from './outbox';
 import type { SyncKind } from './adapters/types';
 
 type Write = (op: () => Promise<void>) => Promise<void>;
-type AccountTimes = Partial<Record<SyncKind, Record<string, { modifiedAt: number }>>>;
+type AccountTimes = Partial<Record<SyncKind, Partial<Record<string, { modifiedAt: number }>>>>;
 
 /** Longer than the poll interval, so a pull can compare the delete meanwhile. */
 const HOLD_MS = 60_000;
@@ -24,7 +24,8 @@ export async function dropOutdatedDeletes(account: AccountTimes, write: Write): 
       const { waitsFor, ...compared } = entry;
       const copies = account[entry.kind];
       if (waitsFor !== 'comparison' || entry.userId !== userId || !copies) return entry;
-      return copies[entry.id]?.modifiedAt > entry.modifiedAt ? null : compared;
+      const copy = copies[entry.id];
+      return copy !== undefined && copy.modifiedAt > entry.modifiedAt ? null : compared;
     })
   );
   for (const entry of await waitingDeletes()) {
