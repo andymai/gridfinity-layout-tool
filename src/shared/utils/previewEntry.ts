@@ -4,22 +4,22 @@ import {
   clearLayoutURL,
   getLayoutIdFromHistoryState,
   getLayoutPath,
+  isPreviewTwin,
   parseLayoutFromURL,
 } from './url';
 
-const previewState = (layoutId: string) => ({ layoutId, preview: true });
-
 export function isPreviewEntry(state: unknown): boolean {
   if (!state || typeof state !== 'object' || !('preview' in state)) return false;
-  const { activeLayoutId } = useLibraryStore.getState().library;
-  return state.preview === true && getLayoutIdFromHistoryState(state) === activeLayoutId;
+  const { activeLayoutId, entries } = useLibraryStore.getState().library;
+  const id = getLayoutIdFromHistoryState(state);
+  return id === activeLayoutId || !entries.some((entry) => entry.id === id);
 }
 
 export function addPreviewEntry(): void {
   if (useSharedPreviewStore.getState().sharedPreview !== null) return;
   if (parseLayoutFromURL() === null || isPreviewEntry(window.history.state)) return;
   const { activeLayoutId } = useLibraryStore.getState().library;
-  window.history.pushState(previewState(activeLayoutId), '');
+  window.history.pushState({ layoutId: activeLayoutId, preview: 'twin' }, '');
 }
 
 export function returnToPreviewEntry(): void {
@@ -29,5 +29,12 @@ export function returnToPreviewEntry(): void {
     clearLayoutURL();
     return;
   }
-  window.history.pushState(previewState(entry.id), '', getLayoutPath(entry.id, entry.name));
+  const path = getLayoutPath(entry.id, entry.name);
+  const preview = window.location.pathname === path ? 'twin' : 'only';
+  window.history.pushState({ layoutId: entry.id, preview }, '', path);
+}
+
+export function dropPreviewEntry(): void {
+  const state: unknown = window.history.state;
+  if (isPreviewTwin(state) && isPreviewEntry(state)) window.history.back();
 }

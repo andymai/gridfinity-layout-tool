@@ -68,6 +68,9 @@ export function parseLayoutFromURL(): { layoutId: string; slug: string | null } 
 export const getLayoutPath = (layoutId: string, layoutName: string): string =>
   `${LAYOUT_PATH_PREFIX}${layoutId}/${slugify(layoutName)}`;
 
+export const isPreviewTwin = (state: unknown): boolean =>
+  typeof state === 'object' && state !== null && 'preview' in state && state.preview === 'twin';
+
 /**
  * Update the URL to point to a specific layout.
  *
@@ -84,7 +87,7 @@ export function setLayoutURL(layoutId: string, layoutName: string, addToHistory 
     return;
   }
 
-  if (addToHistory) {
+  if (addToHistory && !isPreviewTwin(window.history.state)) {
     window.history.pushState({ layoutId, slug }, '', newPath);
   } else {
     window.history.replaceState({ layoutId, slug }, '', newPath);

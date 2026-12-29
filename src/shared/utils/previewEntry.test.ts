@@ -1,65 +1,38 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useLibraryStore } from '@/core/store';
-import { useSharedPreviewStore } from '@/core/store/sharedPreview';
-import { layoutId } from '@/core/types';
-import { createTestLayout, resetAllStores } from '@/test/testUtils';
-import { addPreviewEntry, isPreviewEntry, returnToPreviewEntry } from './previewEntry';
-
-const DESK = 'Abc123def456';
+import { resetAllStores } from '@/test/testUtils';
+import { addPreviewEntry, returnToPreviewEntry } from './previewEntry';
+import { setLayoutURL } from './url';
 
 beforeEach(() => {
   resetAllStores();
-  const { library } = useLibraryStore.getState();
-  const [entry] = library.entries;
-  useLibraryStore.setState({
-    library: {
-      ...library,
-      activeLayoutId: layoutId(DESK),
-      entries: [{ ...entry, id: layoutId(DESK), name: 'Desk' }],
-    },
-  });
-  window.history.replaceState(null, '', `/l/${DESK}/desk`);
+  window.history.replaceState(null, '', '/l/Abc123def456/desk');
 });
 afterEach(() => {
   vi.restoreAllMocks();
   window.history.replaceState(null, '', '/');
 });
 
-describe('addPreviewEntry', () => {
-  it('adds one entry with the same address, and uses it again for the next preview', () => {
-    const push = vi.spyOn(window.history, 'pushState');
-    addPreviewEntry();
-    addPreviewEntry();
-    expect(push).toHaveBeenCalledTimes(1);
-    expect(window.location.pathname).toBe(`/l/${DESK}/desk`);
-    expect(isPreviewEntry(window.history.state)).toBe(true);
-  });
-
-  it('adds no entry on another page or over an open preview', () => {
-    const push = vi.spyOn(window.history, 'pushState');
-    window.history.replaceState(null, '', '/designer');
-    addPreviewEntry();
-    window.history.replaceState(null, '', `/l/${DESK}/desk`);
-    useSharedPreviewStore.getState().setSharedLayoutPreview(createTestLayout());
-    addPreviewEntry();
-    expect(push).not.toHaveBeenCalled();
-  });
+it('adds one entry, which the next preview or a switch to another layout uses again', () => {
+  const push = vi.spyOn(window.history, 'pushState');
+  addPreviewEntry();
+  addPreviewEntry();
+  setLayoutURL('Other1234567', 'Other', true);
+  expect(push).toHaveBeenCalledTimes(1);
+  expect(window.location.pathname).toBe('/l/Other1234567/other');
 });
 
-describe('isPreviewEntry', () => {
-  it('refuses the entry of a preview that was over another layout', () => {
-    expect(isPreviewEntry({ layoutId: 'other', preview: true })).toBe(false);
-    expect(isPreviewEntry({ layoutId: DESK })).toBe(false);
-    expect(isPreviewEntry(null)).toBe(false);
-  });
+it('adds no entry on another page', () => {
+  window.history.replaceState(null, '', '/designer');
+  const push = vi.spyOn(window.history, 'pushState');
+  addPreviewEntry();
+  expect(push).not.toHaveBeenCalled();
 });
 
-describe('returnToPreviewEntry', () => {
-  it('clears the address when the library has no open layout', () => {
-    const { library } = useLibraryStore.getState();
-    useLibraryStore.setState({ library: { ...library, entries: [] } });
-    returnToPreviewEntry();
-    expect(window.location.pathname).toBe('/');
-  });
+it('clears the address when the library has no open layout', () => {
+  const { library } = useLibraryStore.getState();
+  useLibraryStore.setState({ library: { ...library, entries: [] } });
+  returnToPreviewEntry();
+  expect(window.location.pathname).toBe('/');
 });

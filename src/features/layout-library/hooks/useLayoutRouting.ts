@@ -17,7 +17,11 @@ import {
 } from '@/core/storage';
 import { changeLinkInAddressBar } from '@/shared/changes/changeLinkFragment';
 import { mayLeavePreview, previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
-import { isPreviewEntry, returnToPreviewEntry } from '@/shared/utils/previewEntry';
+import {
+  dropPreviewEntry,
+  isPreviewEntry,
+  returnToPreviewEntry,
+} from '@/shared/utils/previewEntry';
 import { validateLayoutIntegrity } from '@/shared/utils/validation';
 import {
   parseLayoutFromURL,
@@ -72,6 +76,7 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
   const hasInitialized = useRef(false);
   const presses = useRef(0);
   const isAskingToLeave = useRef(false);
+  const hadPreview = useRef(false);
 
   const { layout, activeLayoutId, importLayout } = useLayoutStore(
     useShallow((state) => ({
@@ -371,6 +376,12 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
       window.history.replaceState({ layoutId: activeLayoutId }, '', redirect);
     }
   }, [activeLayoutId, getEntry, shouldSkipRouting]);
+
+  useEffect(() => {
+    const isClosed = hadPreview.current && sharedLayoutPreview === null;
+    hadPreview.current = sharedLayoutPreview !== null;
+    if (isClosed) dropPreviewEntry();
+  }, [sharedLayoutPreview]);
 
   return {
     navigateToLayout,
