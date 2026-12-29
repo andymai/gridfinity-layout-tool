@@ -29,10 +29,7 @@ describe('a hashed file that the deployment does not have', () => {
     expect(answer(method)).toEqual({ status, cacheControl: 'no-store' });
   });
 
-  it('goes to this endpoint', () => {
-    expect(vercelConfig.rewrites).toContainEqual({
-      source: '/assets/:path*',
-      destination: '/api/missing-asset',
-    });
+  it.each(['/assets/:path*', '/docs/assets/:path*'])('goes to this endpoint from %s', (source) => {
+    expect(vercelConfig.rewrites).toContainEqual({ source, destination: '/api/missing-asset' });
   });
 });
