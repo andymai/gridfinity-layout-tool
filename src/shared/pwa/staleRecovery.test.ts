@@ -304,6 +304,7 @@ describe('recoverStaleBundle', () => {
 describe('while the page leaves for another address', () => {
   const leave = (): boolean =>
     window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  const stopNavigation = (event: Event): void => event.preventDefault();
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -367,6 +368,29 @@ describe('while the page leaves for another address', () => {
     await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
     expect(unregister).toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['a link to another page', '<a href="/docs/"><b>Docs</b></a>', false, 0],
+    ['a link that the app handles', '<a href="/designer"><b>Bins</b></a>', true, 1],
+    ['a link to a new tab', '<a href="/docs/" target="_blank"><b>Docs</b></a>', false, 1],
+    ['a link to a part of this page', '<a href="#grid"><b>Grid</b></a>', false, 1],
+    ['a file link', '<a href="/bin.stl" download><b>File</b></a>', false, 1],
+    ['a button', '<button><b>Add</b></button>', false, 1],
+  ])('without beforeunload, as on an iPhone: %s', async (_name, html, isHandled, reloads) => {
+    document.body.innerHTML = html;
+    if (isHandled) document.body.firstElementChild?.addEventListener('click', stopNavigation);
+    window.addEventListener('click', stopNavigation, { once: true });
+    document
+      .querySelector('b')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    document.body.innerHTML = '';
+    void recoverStaleBundle('chunk_load_failure');
+
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+    expect(reload).toHaveBeenCalledTimes(reloads);
     await vi.advanceTimersByTimeAsync(2);
     expect(reload).toHaveBeenCalledOnce();
   });

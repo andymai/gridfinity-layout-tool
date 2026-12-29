@@ -89,7 +89,21 @@ function noteLeaving(): void {
   leaveTimer = setTimeout(startWaitAfterPrompt, 0);
 }
 
-if (typeof window !== 'undefined') window.addEventListener('beforeunload', noteLeaving);
+function opensInThisTab(event: MouseEvent): boolean {
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return false;
+  if (!(event.target instanceof Element)) return false;
+  const link = event.target.closest<HTMLAnchorElement>('a[href]:not([href^="#"], [download])');
+  return link !== null && (link.target === '' || link.target === '_self');
+}
+
+function noteLinkClickWithoutBeforeunload(event: MouseEvent): void {
+  if (opensInThisTab(event)) noteLeaving();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', noteLeaving);
+  window.addEventListener('click', noteLinkClickWithoutBeforeunload);
+}
 
 async function whilePageStays(step: () => Promise<boolean>): Promise<boolean> {
   for (;;) {
