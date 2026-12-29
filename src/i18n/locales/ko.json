@@ -1375,6 +1375,7 @@
   "binDesigner.designJson.error.mustBeJsonFile": "JSON 파일을 놓으세요",
   "binDesigner.designJson.error.paramsNotObject": "params는 객체여야 합니다",
   "binDesigner.designJson.error.rootNotObject": "잘못된 디자인 파일: 루트는 객체여야 합니다",
+  "binDesigner.designJson.error.sizeTooLarge": "{field}은(는) {max} 이하여야 합니다",
   "binDesigner.designJson.error.styleInvalid": "style은 다음 중 하나여야 합니다: {styles}",
   "binDesigner.designJson.error.widthInvalid": "width는 양의 유한한 숫자여야 합니다",
   "binDesigner.designName": "디자인 이름",
