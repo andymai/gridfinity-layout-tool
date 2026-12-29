@@ -14,6 +14,7 @@ import { trackEvent } from '@/shared/analytics/posthog';
 import { lazyWithRetry } from '@/shared/utils/lazyWithRetry';
 import type { ScanUseOutcome } from '@/shared/scanReview/components/ScanCaptureFlow';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { returnInterior } from '@/features/bin-designer/utils/startScan';
 import {
   isScaledScan,
   parseScanSvg,
@@ -59,6 +60,10 @@ export function PhoneScanDialog() {
     setTargetText('');
     closePhoneScan();
   }, [closePhoneScan]);
+  const dismiss = useCallback(() => {
+    returnInterior();
+    close();
+  }, [close]);
 
   const land = useCallback(
     (specs: readonly ParsedCutoutSpec[], targetMm?: number) => {
@@ -105,7 +110,7 @@ export function PhoneScanDialog() {
   return (
     <Dialog.Root
       open={open}
-      onClose={close}
+      onClose={dismiss}
       size="5xl"
       fullScreen="always"
       closeOnOverlayClick={false}

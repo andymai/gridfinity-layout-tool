@@ -305,6 +305,7 @@ export const DEFAULT_UI_STATE: DesignerUIState = {
   toolSetDialog: null,
   growBinForScan: false,
   phoneScanSource: null,
+  scanInteriorSwitch: null,
   bentoWorkspaceOpen: false,
   interiorCard: 'standard',
   previewCompartments: null,

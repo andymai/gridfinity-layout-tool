@@ -41,6 +41,7 @@ import { useSvgExport } from '../panel/CutoutsSection/svgExport';
 import { useStlImport, StlImportDialog } from '../panel/CutoutsSection/stlImport';
 import { ScanToolDialog } from '../panel/CutoutsSection/scanImport';
 import { ToolSetDialog } from '../panel/CutoutsSection/toolSets/ToolSetDialog';
+import { returnInterior } from '@/features/bin-designer/utils/startScan';
 import { groupDisplayNames } from '../panel/CutoutsSection/toolSets/toolSetName';
 import { ToolThicknessPrompt } from '../panel/CutoutsSection/ToolThicknessPrompt';
 import { useAddFingerAccess } from '../panel/CutoutsSection/useAddFingerAccess';
@@ -247,10 +248,18 @@ export function CutoutWorkspace() {
     },
     [openScanDialog]
   );
-  const handleScanDialogClose = useCallback(() => {
+  const handleScanHandedOver = useCallback(() => {
     closeScanDialog();
     setDroppedPhoto(null);
   }, [closeScanDialog]);
+  const handleScanDialogClose = useCallback(() => {
+    returnInterior();
+    handleScanHandedOver();
+  }, [handleScanHandedOver]);
+  const handleToolSetDialogClose = useCallback(() => {
+    returnInterior();
+    closeToolSetDialog();
+  }, [closeToolSetDialog]);
 
   // Mirrors the dock's own collapsed state (which it persists) so the canvas
   // knows whether the inspector is there to hold the repeat suggestion.
@@ -737,12 +746,13 @@ export function CutoutWorkspace() {
           open={scanDialogSource !== null && onBin}
           source={scanDialogSource ?? 'toolbar'}
           onClose={handleScanDialogClose}
+          onHandedOver={handleScanHandedOver}
           photo={droppedPhoto}
           onPhotoDone={() => setDroppedPhoto(null)}
         />
 
         {toolSetDialog && onBin && (
-          <ToolSetDialog setId={toolSetDialog.setId} onClose={closeToolSetDialog} />
+          <ToolSetDialog setId={toolSetDialog.setId} onClose={handleToolSetDialogClose} />
         )}
 
         <StlImportDialog

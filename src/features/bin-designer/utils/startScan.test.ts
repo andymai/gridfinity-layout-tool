@@ -1,8 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
+import { resolveInteriorCard } from '@/features/bin-designer/types';
+import { resetAllStores } from '@/test/testUtils';
 import {
   canStartScan,
+  returnInterior,
   selectCanStartScan,
   startScan,
   startToolSet,
@@ -48,6 +51,109 @@ describe('startScan', () => {
 
     expect(useDesignerStore.getState().params).toBe(params);
     expect(useDesignerStore.getState().history.past.length).toBe(undoDepth);
+  });
+});
+
+describe('returnInterior', () => {
+  const store = () => useDesignerStore.getState();
+
+  beforeEach(() => {
+    resetAllStores();
+    useDesignerStore.setState(useDesignerStore.getInitialState());
+    const { label, scoop } = store().params;
+    store().setParams({
+      label: { ...label, enabled: true },
+      scoop: { ...scoop, enabled: true },
+    });
+    store().setCompartmentGrid(3, 2);
+  });
+
+  const starts: ReadonlyArray<readonly [string, () => void]> = [
+    ['the scan window', () => startScan('interior_link')],
+    ['the phone scan', () => startScan('interior_link', { phone: true })],
+    ['the tool set window', startToolSet],
+  ];
+
+  it.each(starts)('gives the bin back after %s', (_name, start) => {
+    store().setInteriorCard('bento');
+    useDesignerStore.setState((s) => ({
+      ui: { ...s.ui, halfGridMode: true, shapeEditorOpen: true },
+    }));
+    const before = store();
+
+    start();
+    expect(store().params.style).toBe('solid');
+    returnInterior();
+
+    const after = store();
+    expect(after.params).toEqual(before.params);
+    expect(after.history.past).toHaveLength(before.history.past.length);
+    expect(resolveInteriorCard(after.params.style, after.ui.interiorCard)).toBe('bento');
+    expect(after.ui.cutoutEditorOpen).toBe(false);
+    expect(after.ui.halfGridMode).toBe(true);
+    expect(after.ui.shapeEditorOpen).toBe(true);
+  });
+
+  it('leaves a bin that was Custom Cutouts before, with the editor open', () => {
+    startScan('interior_link');
+    store().closeScanDialog();
+    const { params, history } = store();
+
+    startScan('card');
+    returnInterior();
+
+    expect(store().params).toBe(params);
+    expect(store().history.past).toHaveLength(history.past.length);
+    expect(store().ui.cutoutEditorOpen).toBe(true);
+  });
+
+  it('writes nothing after an Undo while the window is open', () => {
+    const { params, history } = store();
+    startScan('interior_link');
+    store().undo();
+
+    returnInterior();
+
+    expect(store().params).toEqual(params);
+    expect(store().history.past).toHaveLength(history.past.length);
+  });
+
+  it('writes nothing over another design that opened meanwhile', () => {
+    startScan('interior_link');
+    store().newDesign();
+    store().setParams({ width: 5 });
+    const { params } = store();
+
+    returnInterior();
+
+    expect(store().params).toBe(params);
+  });
+
+  it('leaves a bin made for the scan as Custom Cutouts', () => {
+    startScan('palette', { growBin: true });
+    returnInterior();
+    expect(store().params.style).toBe('solid');
+    expect(store().ui.cutoutEditorOpen).toBe(true);
+  });
+
+  const closes: ReadonlyArray<readonly [string, () => void, () => void]> = [
+    ['the scan window', () => startScan('card'), () => store().closeScanDialog()],
+    ['the phone scan', () => startScan('card', { phone: true }), () => store().closePhoneScan()],
+    ['the tool set window', startToolSet, () => store().closeToolSetDialog()],
+    ['the cut editor', () => startScan('card'), () => store().setCutoutEditorOpen(false)],
+    ['a switch to Bento', () => startScan('card'), () => store().setBentoWorkspaceOpen(true)],
+  ];
+
+  it.each(closes)('forgets the switch when %s closes by itself', (_name, start, close) => {
+    start();
+    close();
+    const { params } = store();
+
+    store().openScanDialog('header');
+    returnInterior();
+
+    expect(store().params).toBe(params);
+    expect(store().ui.scanDialogSource).toBe('header');
   });
 });
 

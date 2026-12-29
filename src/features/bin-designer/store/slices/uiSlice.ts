@@ -11,6 +11,7 @@ import type {
   BodyTypeMemory,
   ColorTool,
   CutoutTarget,
+  ScanInteriorSwitch,
   ScanSource,
   DesignerCategory,
   DesignerSelection,
@@ -157,6 +158,7 @@ export function createUISlice(set: Set) {
         // `selectedBentoCompartmentId` for.
         state.ui.cutoutTarget = open ? target : 'bin';
         if (!open) {
+          state.ui.scanInteriorSwitch = null;
           state.ui.scanDialogSource = null;
           state.ui.growBinForScan = false;
           state.ui.toolSetDialog = null;
@@ -176,6 +178,7 @@ export function createUISlice(set: Set) {
 
     closeScanDialog: () => {
       set((state) => {
+        state.ui.scanInteriorSwitch = null;
         state.ui.scanDialogSource = null;
         state.ui.growBinForScan = false;
       });
@@ -192,6 +195,7 @@ export function createUISlice(set: Set) {
 
     closeToolSetDialog: () => {
       set((state) => {
+        state.ui.scanInteriorSwitch = null;
         state.ui.toolSetDialog = null;
       });
     },
@@ -208,7 +212,14 @@ export function createUISlice(set: Set) {
 
     closePhoneScan: () => {
       set((state) => {
+        state.ui.scanInteriorSwitch = null;
         state.ui.phoneScanSource = null;
+      });
+    },
+
+    setScanInteriorSwitch: (interiorSwitch: ScanInteriorSwitch | null) => {
+      set((state) => {
+        state.ui.scanInteriorSwitch = castDraft(interiorSwitch);
       });
     },
 
@@ -219,6 +230,7 @@ export function createUISlice(set: Set) {
         // would leave whichever DesignerMainContent checks first silently
         // winning, and the other's exit button pointing at nothing.
         if (open) {
+          state.ui.scanInteriorSwitch = null;
           state.ui.cutoutEditorOpen = false;
           state.ui.scanDialogSource = null;
           state.ui.growBinForScan = false;

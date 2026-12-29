@@ -1,4 +1,5 @@
 import type { ColorZone, HoverableZone } from './featureColors';
+import type { BinParams } from './binParams';
 import type { CompartmentConfig } from './compartments';
 import type { InteriorCard } from './interior';
 import type { HistoryEntry, SplitPieceMeshEntry } from './generation';
@@ -20,6 +21,12 @@ export type ScanSource =
   | 'drop'
   | 'paste'
   | ScanLaunchSource;
+
+export interface ScanInteriorSwitch {
+  readonly paramsBefore: BinParams;
+  readonly paramsAfter: BinParams;
+  readonly cardBefore: InteriorCard;
+}
 
 /**
  * Eyedropper click anchor: which zone was hit and the viewport coords
@@ -163,6 +170,7 @@ export interface DesignerUIState {
   readonly growBinForScan: boolean;
   /** Where the phone scan flow was opened from; null while it is closed. */
   readonly phoneScanSource: ScanSource | null;
+  readonly scanInteriorSwitch: ScanInteriorSwitch | null;
   /** Whether the full-workspace bento editor is open (desktop only) */
   readonly bentoWorkspaceOpen: boolean;
   /**

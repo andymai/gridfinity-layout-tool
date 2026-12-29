@@ -43,6 +43,7 @@ interface ScanToolDialogProps {
   readonly onImport?: (specs: readonly ParsedCutoutSpec[]) => number;
   readonly open: boolean;
   readonly onClose: () => void;
+  readonly onHandedOver?: () => void;
   readonly source: ScanSource;
   /** A photo dropped or pasted on the editor: opens straight into Trace a photo with it. */
   readonly photo?: File | null;
@@ -69,6 +70,7 @@ type Stage =
 export function ScanToolDialog({
   open,
   onClose,
+  onHandedOver,
   onImport,
   source,
   photo,
@@ -121,15 +123,22 @@ export function ScanToolDialog({
     setStage(next);
   }, []);
 
-  const handleClose = useCallback(() => {
+  const reset = useCallback(() => {
     setStage({ kind: 'awaiting' });
     setAdded(0);
     setTracing(false);
     setRoute('choose');
     setPhoneStarted(false);
     pendingScansRef.current = [];
+  }, []);
+  const handleClose = useCallback(() => {
+    reset();
     onClose();
-  }, [onClose]);
+  }, [reset, onClose]);
+  const handleAskedAi = useCallback(() => {
+    reset();
+    (onHandedOver ?? onClose)();
+  }, [reset, onHandedOver, onClose]);
 
   const ingestSvg = useCallback(
     (svg: string, source: 'phone' | 'desktop' = 'phone') => {
@@ -409,7 +418,7 @@ export function ScanToolDialog({
               onPhotoDone?.();
             }}
             onTraced={(svg) => ingestSvg(svg, 'desktop')}
-            onAskedAi={onImport ? undefined : handleClose}
+            onAskedAi={onImport ? undefined : handleAskedAi}
           />
         </Suspense>
       )}

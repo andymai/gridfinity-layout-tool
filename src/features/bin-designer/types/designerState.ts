@@ -82,6 +82,7 @@ import type {
   DesignerCategory,
   SplitViewMode,
   CutoutTarget,
+  ScanInteriorSwitch,
   ScanSource,
   ColorTool,
   PickerOverlayState,
@@ -537,6 +538,7 @@ export interface DesignerState {
   /** Open the phone scan flow, which packs what it scans into the bin. */
   openPhoneScan: (source: ScanSource) => void;
   closePhoneScan: () => void;
+  setScanInteriorSwitch: (interiorSwitch: ScanInteriorSwitch | null) => void;
   setBentoWorkspaceOpen: (open: boolean) => void;
   setInteriorCard: (card: InteriorCard) => void;
   setShapeEditorOpen: (open: boolean) => void;

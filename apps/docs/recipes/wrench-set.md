@@ -39,7 +39,7 @@ Tool sets are new. The pockets use the published sizes of several brands, not yo
 
 You don't need to set the bin size. The set makes the bin grow to fit it.
 
-On a computer, there is a shortcut: in the <Ui k="binDesigner.group.interior" /> group, click <Ui k="binDesigner.toolSets.addTitle" />. The bin becomes solid, and the window in Step 2 opens.
+On a computer, there is a shortcut: in the <Ui k="binDesigner.group.interior" /> group, click <Ui k="binDesigner.toolSets.addTitle" />. The bin becomes solid, and the window in Step 2 opens. If you close the window without a set, the bin goes back to its earlier interior.
 
 ## Step 2: Pick your sizes
 

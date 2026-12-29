@@ -206,6 +206,20 @@ describe('ScanToolDialog', () => {
     expect(mockAddScanCutouts).not.toHaveBeenCalled();
   });
 
+  it('tells a caller that asks a trace for Ask AI from a plain close', async () => {
+    const onClose = vi.fn();
+    const onHandedOver = vi.fn();
+    render(<ScanToolDialog open source="toolbar" onClose={onClose} onHandedOver={onHandedOver} />);
+    fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.open'));
+    await screen.findByText('trace view');
+
+    act(() => trace.onAskedAi?.());
+
+    expect(onHandedOver).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.queryByText('trace view')).toBeNull();
+  });
+
   it('gives a scan for the workshop no way to Ask AI, which cuts pockets', async () => {
     render(<ScanToolDialog open source="workshop" onClose={vi.fn()} onImport={vi.fn(() => 1)} />);
     fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.open'));
