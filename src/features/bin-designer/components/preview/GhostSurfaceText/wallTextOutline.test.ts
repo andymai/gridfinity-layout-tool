@@ -5,6 +5,7 @@ import type { TypeMeasurer } from '@/shared/utils/typePlan';
 import { loadTestTypeMeasurer } from '@/test/testTypeMeasurer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
+import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
 import type { BinParams, SurfaceTextConfig } from '@/features/bin-designer/types';
 
 let measurer: TypeMeasurer;
@@ -42,6 +43,14 @@ describe('buildWallTextOutline', () => {
     for (const [, y] of points(backInside)) expect(near(y, innerD / 2)).toBe(true);
     const wall = DEFAULT_BIN_PARAMS.wallThickness;
     for (const [, y] of points(backOutside)) expect(near(y, innerD / 2 + wall)).toBe(true);
+  });
+
+  it('draws outside text on the outer face of a wall that a pull tab thickens', () => {
+    const tabbed = { ...backOutside, pullTab: { ...DEFAULT_PULL_TAB, enabled: true } };
+    const both: BinParams = { ...tabbed, pullTab: { ...tabbed.pullTab, walls: ['back'] } };
+    const outerFace = (2 * 42 - 0.5) / 2;
+    for (const p of [tabbed, both])
+      for (const [, y] of points(p)) expect(Math.abs(y - outerFace)).toBeLessThan(0.1);
   });
 
   // An L's top is its stem alone, so where the top sits says which way it reads.

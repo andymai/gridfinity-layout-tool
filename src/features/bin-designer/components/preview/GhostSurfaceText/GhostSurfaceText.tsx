@@ -17,8 +17,7 @@ import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
-import { resolveEffectiveFont } from '@/shared/utils/typePlan';
-import { resolveWallTextStyle, WALL_TEXT_SIDES } from '@/shared/types/bin';
+import { wallTextFonts } from '@/features/bin-designer/utils/designWallText';
 import { buildWallTextOutline } from './wallTextOutline';
 import { useTypeMeasurer } from '@/shared/hooks/useTypeMeasurer';
 
@@ -30,19 +29,7 @@ export function GhostSurfaceText() {
   const params = useDisplayedDesigner(useShallow((s) => s.params));
   const generationStatus = useDisplayedDesigner((s) => s.generation.status);
 
-  // Every face the walls actually reference, so the overlay never measures
-  // against a face that has not arrived.
-  const families = useMemo(() => {
-    const out = new Set<string>();
-    for (const side of WALL_TEXT_SIDES) {
-      if ((params.surfaceText?.walls?.[side]?.trim() ?? '') === '') continue;
-      const style = resolveWallTextStyle(params.textDefaults, params.surfaceText, side);
-      out.add(resolveEffectiveFont(style.font, style.mode));
-    }
-    return [...out];
-  }, [params.surfaceText, params.textDefaults]);
-
-  const measurer = useTypeMeasurer(families as Parameters<typeof useTypeMeasurer>[0]);
+  const measurer = useTypeMeasurer(wallTextFonts(params));
 
   const geometry = useMemo(
     () => (measurer ? buildWallTextOutline(params, measurer) : null),

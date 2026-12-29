@@ -64,6 +64,9 @@ export function WallTextSection() {
                     }))}
                   />
                   {insideBlock === 'scoop' && <Hint>{state.insideFaceScoopNote}</Hint>}
+                  {state.pullTabOverlaps.includes(side) && (
+                    <Hint>{t('binDesigner.walls.text.pullTabOverlap', { side: sideName })}</Hint>
+                  )}
                 </div>
               );
             })}

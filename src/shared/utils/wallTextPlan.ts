@@ -36,6 +36,7 @@ import {
   insideWallTextBlock,
   taperBandTop,
 } from '@/shared/utils/insideWallTextPlan';
+import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
 import { maximalClearRects, type WallRect } from '@/shared/utils/maximalClearRects';
 import { insideWallObstacles } from '@/shared/utils/insideWallObstacles';
 import {
@@ -94,6 +95,7 @@ export interface WallTextLayout {
   readonly mode: TextMode;
   /** Effective depth after the per-mode clamp (unused for through-cut). */
   readonly depth: number;
+  readonly hostThickness: number;
   readonly style: ResolvedTextStyle;
   /** The resolved glyph placement, relative to the chosen rect's centre. */
   readonly plan: TypeBlockPlan;
@@ -376,7 +378,8 @@ function wallBounds(
   params: BinParams,
   dim: WallTextDims,
   wallSpan: number,
-  floorZ: number
+  floorZ: number,
+  ends: { readonly min: number; readonly max: number }
 ): Rect | null {
   // Horizontal limit: the flat face ends where the outer corner rounding
   // begins, so the text bbox must stay inside span/2 + wt − cornerR.
@@ -384,8 +387,8 @@ function wallBounds(
   // Vertical band mirrors the wall pattern's keep-outs: solid skirt above the
   // floor slab, and clear of the stacking-lip taper at the top.
   const bounds: Rect = {
-    minU: -uLimit,
-    maxU: uLimit,
+    minU: -uLimit - ends.min,
+    maxU: uLimit + ends.max,
     minZ: Math.max(params.wallThickness + BOTTOM_SOLID_SKIRT, floorZ),
     maxZ: dim.wallHeight - TOP_KEEP_OUT,
   };
@@ -398,6 +401,7 @@ interface SideInput {
   readonly text: string;
   readonly style: ResolvedTextStyle;
   readonly depth: number;
+  readonly hostThickness: number;
   /** Candidate rects per stretch of wall between dividers, ordered by u. */
   readonly segments: readonly (readonly Rect[])[];
 }
@@ -407,6 +411,7 @@ function collectSides(params: BinParams, dim: WallTextDims): SideInput[] {
   const walls = params.surfaceText?.walls;
   if (!walls) return [];
   const slotFree = getSlotFreeWalls(params);
+  const inset = pullTabWallInset(params);
   const out: SideInput[] = [];
 
   for (const side of WALL_TEXT_SIDES) {
@@ -416,10 +421,12 @@ function collectSides(params: BinParams, dim: WallTextDims): SideInput[] {
 
     const face = wallTextFace(params.surfaceText, side);
     const style = resolveWallTextStyle(params.textDefaults, params.surfaceText, side);
-    const depth = clampDepth(style, params.wallThickness);
+    const hostThickness = params.wallThickness + inset[side];
+    const depth = clampDepth(style, hostThickness);
     if (depth === null) continue;
 
-    const wallSpan = side === 'front' || side === 'back' ? dim.innerW : dim.innerD;
+    const alongX = side === 'front' || side === 'back';
+    const wallSpan = alongX ? dim.innerW : dim.innerD;
     const throughWall = obstacleRects(
       params,
       side,
@@ -447,12 +454,15 @@ function collectSides(params: BinParams, dim: WallTextDims): SideInput[] {
       const segments = insideWallSegments(params, dim, side, bounds, reach).map((segment) =>
         maximalClearRects(segment, obstacles)
       );
-      out.push({ side, face, text, style, depth, segments });
+      out.push({ side, face, text, style, depth, hostThickness, segments });
       continue;
     }
 
     const floorZ = style.mode === 'flat' ? taperBandTop(params, side, dim.wallHeight) : 0;
-    const bounds = wallBounds(params, dim, wallSpan, floorZ);
+    const ends = alongX
+      ? { min: inset.left, max: inset.right }
+      : { min: inset.front, max: inset.back };
+    const bounds = wallBounds(params, dim, wallSpan, floorZ, ends);
     if (!bounds) continue;
     out.push({
       side,
@@ -460,6 +470,7 @@ function collectSides(params: BinParams, dim: WallTextDims): SideInput[] {
       text,
       style,
       depth,
+      hostThickness,
       segments: [candidateRects(bounds, throughWall)],
     });
   }
@@ -481,6 +492,7 @@ function toLayout(input: SideInput, candidate: Candidate): WallTextLayout {
     text: input.text,
     mode: input.style.mode,
     depth: input.depth,
+    hostThickness: input.hostThickness,
     style: input.style,
     plan,
     availW: candidate.availW,

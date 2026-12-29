@@ -1,9 +1,14 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { WallTextSection } from './WallTextSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
+import type { BinParams } from '@/features/bin-designer/types';
 import en from '@/i18n/locales/en';
+import { resetTypeFontsForTest } from '@/shared/fonts/typeFontRegistry';
+import { DEFAULT_PULL_TAB } from '@/shared/utils/pullTabPlan';
+import { serveTestFonts } from '@/test/testTypeMeasurer';
+import { resetAllStores } from '@/test/testUtils';
 
 /** A FeatureToggle's block: the switch row plus the reason text under it. */
 function toggleBlock(name: string): HTMLElement {
@@ -14,10 +19,15 @@ function toggleBlock(name: string): HTMLElement {
 
 describe('WallTextSection', () => {
   beforeEach(() => {
+    resetAllStores();
     useDesignerStore.setState({
       params: { ...DEFAULT_BIN_PARAMS },
       ui: { ...DEFAULT_UI_STATE },
     });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetTypeFontsForTest();
   });
 
   it('hides the inputs until the toggle is switched on', () => {
@@ -290,6 +300,25 @@ describe('WallTextSection', () => {
     expect(inside('Back')).toBeEnabled();
     // Said inline: a disabled segment takes no pointer, so a hover title would never show.
     expect(screen.getAllByText("The finger scoop covers this wall's inside face.")).toHaveLength(1);
+  });
+
+  it('says under the wall that its text meets the recess of the pull tab', async () => {
+    serveTestFonts();
+    const design = (recessHeight: number): BinParams => ({
+      ...DEFAULT_BIN_PARAMS,
+      pullTab: { ...DEFAULT_PULL_TAB, enabled: true, recessHeight },
+      surfaceText: { walls: { front: 'Screws', back: 'Nuts' }, wallFaces: { front: 'inside' } },
+    });
+    useDesignerStore.setState({ params: design(40) });
+    render(<WallTextSection />);
+    const note =
+      'Front wall: text meets the pull tab recess. Lower the recess height or move the text.';
+    const hint = await screen.findByText(note);
+    const front = screen.getByRole('textbox', { name: 'Front wall text' });
+    expect(front.closest('.space-y-1')).toContainElement(hint);
+    expect(screen.queryByText(/^Back wall: text meets/)).toBeNull();
+    act(() => useDesignerStore.setState({ params: design(7) }));
+    expect(screen.queryByText(note)).toBeNull();
   });
 
   it('plays a clip of wall text, with its placement note in the same card', () => {

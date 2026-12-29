@@ -74,7 +74,6 @@ function wallFaceTranslation(
 function buildOneWallText(
   scope: DisposalScope,
   layout: WallTextLayout,
-  params: BinParams,
   innerW: number,
   innerD: number
 ): Shape3D | null {
@@ -94,7 +93,7 @@ function buildOneWallText(
     centerY: layout.rectCenterZ,
     topZ: 0,
     depth: layout.depth,
-    hostThickness: params.wallThickness,
+    hostThickness: layout.hostThickness,
   });
   if (!result) return null;
 
@@ -104,7 +103,7 @@ function buildOneWallText(
   return scope.register(
     translate(
       faced,
-      wallFaceTranslation(layout.side, layout.face, innerW, innerD, params.wallThickness)
+      wallFaceTranslation(layout.side, layout.face, innerW, innerD, layout.hostThickness)
     )
   );
 }
@@ -118,7 +117,7 @@ function buildWallTextShapes(ctx: PipelineContext, wantFuse: boolean): readonly 
 
   return withScope((scope: DisposalScope) => {
     const shapes = layouts
-      .map((layout) => buildOneWallText(scope, layout, params, dim.innerW, dim.innerD))
+      .map((layout) => buildOneWallText(scope, layout, dim.innerW, dim.innerD))
       .filter((shape) => shape !== null);
     if (shapes.length === 0) return null;
 
