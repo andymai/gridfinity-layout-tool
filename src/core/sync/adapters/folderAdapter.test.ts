@@ -6,13 +6,14 @@ import type * as Storage from '@/core/storage';
 
 const saveLibraryMock = vi.fn();
 const loadLibraryMock = vi.fn();
+let storedLibrary: LayoutLibrary | null = null;
 vi.mock('@/core/storage', async (importOriginal) => ({
   ...(await importOriginal<typeof Storage>()),
   loadLibraryAsync: () => loadLibraryMock(),
   saveLibraryOverStored: (
     library: LayoutLibrary,
     change: (current: LayoutLibrary) => LayoutLibrary
-  ) => saveLibraryMock(change(library)),
+  ) => saveLibraryMock(change(storedLibrary ?? library)),
 }));
 
 import { folderAdapter } from './folderAdapter';
@@ -40,6 +41,7 @@ function setFolders(folders: LayoutFolder[] | undefined): void {
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  storedLibrary = null;
   saveLibraryMock.mockImplementation((value: LayoutLibrary) =>
     Promise.resolve({ ok: true, value })
   );
@@ -132,6 +134,44 @@ describe('folderAdapter.applyRemote', () => {
     const folders = useLibraryStore.getState().library.folders ?? [];
     expect(folders).toHaveLength(1);
     expect(folders[0]).toMatchObject({ name: 'Office', createdAt: 1, modifiedAt: 3000 });
+  });
+
+  it('keeps a later folder of this tab, and tells the caller', async () => {
+    setFolders([folder('folder_1_a', 4000, { name: 'Renamed' })]);
+    const onKeptLocal = vi.fn();
+    const pulled = { name: 'Office', parentId: null, createdAt: 1 };
+    await folderAdapter.applyRemote(
+      { id: 'folder_1_a', payload: pulled, modifiedAt: 3000 },
+      onKeptLocal
+    );
+    expect(onKeptLocal).toHaveBeenCalledOnce();
+    expect(useLibraryStore.getState().library.folders?.[0].name).toBe('Renamed');
+    expect(saveLibraryMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps a later folder that another tab stored, and tells the caller', async () => {
+    const stored = libraryWith([folder('folder_1_a', 4000, { name: 'Renamed' })]);
+    storedLibrary = stored;
+    const onKeptLocal = vi.fn();
+    const pulled = { name: 'Office', parentId: null, createdAt: 1 };
+    await folderAdapter.applyRemote(
+      { id: 'folder_1_a', payload: pulled, modifiedAt: 3000 },
+      onKeptLocal
+    );
+    expect(onKeptLocal).toHaveBeenCalledOnce();
+    expect(saveLibraryMock).toHaveBeenCalledWith(stored);
+    expect(useLibraryStore.getState().library.folders?.[0].name).toBe('Renamed');
+  });
+
+  it('takes a copy with the same time, and does not tell the caller', async () => {
+    const onKeptLocal = vi.fn();
+    const pulled = { name: 'Office', parentId: null, createdAt: 1 };
+    await folderAdapter.applyRemote(
+      { id: 'folder_1_a', payload: pulled, modifiedAt: 1000 },
+      onKeptLocal
+    );
+    expect(onKeptLocal).not.toHaveBeenCalled();
+    expect(useLibraryStore.getState().library.folders?.[0].name).toBe('Office');
   });
 
   it('takes the kind a current copy carries, and drops one it does not know', async () => {

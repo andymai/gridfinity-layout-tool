@@ -126,11 +126,11 @@ export const cutoutItemAdapter: CutoutItemAdapter = {
 
   onMissing: forgetHeldMeshes,
 
-  async applyRemote(remote) {
+  async applyRemote(remote, onKeptLocal) {
     const { name, folderId, createdAt, content } = remote.payload;
     if (!isContent(content)) return;
     const session = meshCloudSession();
-    await putRemoteItem({
+    const put = await putRemoteItem({
       id: remote.id,
       name,
       folderId,
@@ -140,6 +140,10 @@ export const cutoutItemAdapter: CutoutItemAdapter = {
       updatedAt: new Date(remote.modifiedAt).toISOString(),
       content,
     });
+    if (put === 'kept-local') {
+      onKeptLocal?.();
+      return;
+    }
     void fetchMeshFiles(holderMeshHashes(content), session);
   },
 
@@ -180,7 +184,7 @@ export const cutoutFolderAdapter: CutoutFolderAdapter = {
     return folder ? folderToSync(folder) : null;
   },
 
-  async applyRemote(remote) {
+  async applyRemote(remote, onKeptLocal) {
     const folders = new Map((await listFolders()).map((f) => [f.id, f]));
     // Two devices can each move one folder into the other. Whichever lands
     // second would close a loop and hide both, so it lands at the top here.
@@ -188,13 +192,14 @@ export const cutoutFolderAdapter: CutoutFolderAdapter = {
       remote.payload.parentId !== null && wouldLoop(remote.id, remote.payload.parentId, folders)
         ? null
         : remote.payload.parentId;
-    await putRemoteFolder({
+    const put = await putRemoteFolder({
       id: remote.id,
       name: remote.payload.name,
       parentId,
       createdAt: remote.payload.createdAt,
       updatedAt: new Date(remote.modifiedAt).toISOString(),
     });
+    if (put === 'kept-local') onKeptLocal?.();
   },
 
   wipe: clearLibrary,

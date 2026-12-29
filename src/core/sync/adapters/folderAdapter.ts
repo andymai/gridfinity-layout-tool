@@ -102,12 +102,18 @@ export const folderAdapter: FolderAdapter = {
     return latest ? toItem(latest) : null;
   },
 
-  async applyRemote(item: SyncableItem<LayoutFolderPayload>): Promise<void> {
+  async applyRemote(
+    item: SyncableItem<LayoutFolderPayload>,
+    onKeptLocal?: () => void
+  ): Promise<void> {
     const payload = unwrap(item.payload);
     if (!payload) return;
+    const kept = { local: false };
     await commit(item.id, (library) => {
       const folders = library.folders ?? [];
       const existing = folders.find((f) => f.id === item.id);
+      kept.local = existing !== undefined && existing.modifiedAt > item.modifiedAt;
+      if (kept.local) return null;
       // The server checks the parent's shape, not its place: a parent that is
       // this folder or sits below it would close a loop and hide the subtree,
       // so it lands at the root instead.
@@ -131,6 +137,10 @@ export const folderAdapter: FolderAdapter = {
         : [...folders, folder];
       return { ...library, folders: nextFolders };
     });
+    if (kept.local) {
+      onKeptLocal?.();
+      return;
+    }
     forgetUnmadeDelete(item.id, item.modifiedAt);
   },
 

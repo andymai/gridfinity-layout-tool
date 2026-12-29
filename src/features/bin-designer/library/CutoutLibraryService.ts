@@ -349,11 +349,31 @@ export async function clearLibrary(): Promise<void> {
 
 // ── Writes pulled from the cloud: silent ───────────────────────────────────
 
-export async function putRemoteItem(item: CutoutLibraryItem): Promise<void> {
-  const db = await getLibraryDb();
-  if (!db) return;
-  await db.put(ITEMS_STORE, { ...item, content: await storeHolderMeshes(item.content) });
-  notifyChanged();
+type RemotePut = 'done' | 'kept-local';
+
+async function putUnlessNewer(
+  storeName: string,
+  pulled: CutoutLibraryItem | CutoutLibraryFolder
+): Promise<RemotePut> {
+  return runOnLibraryDb(async (db): Promise<RemotePut> => {
+    if (!db) return 'done';
+    const tx = db.transaction(storeName, 'readwrite');
+    const current = (await tx.store.get(pulled.id)) as typeof pulled | undefined;
+    if (current && Date.parse(current.updatedAt) > Date.parse(pulled.updatedAt)) {
+      await tx.done;
+      return 'kept-local';
+    }
+    await tx.store.put(pulled);
+    await tx.done;
+    notifyChanged();
+    return 'done';
+  });
+}
+
+export async function putRemoteItem(item: CutoutLibraryItem): Promise<RemotePut> {
+  if (!(await getLibraryDb())) return 'done';
+  const content = await storeHolderMeshes(item.content);
+  return putUnlessNewer(ITEMS_STORE, { ...item, content });
 }
 
 export async function deleteRemoteItem(id: string): Promise<void> {
@@ -364,11 +384,8 @@ export async function deleteRemoteItem(id: string): Promise<void> {
   notifyChanged();
 }
 
-export async function putRemoteFolder(folder: CutoutLibraryFolder): Promise<void> {
-  const db = await getLibraryDb();
-  if (!db) return;
-  await db.put(FOLDERS_STORE, folder);
-  notifyChanged();
+export function putRemoteFolder(folder: CutoutLibraryFolder): Promise<RemotePut> {
+  return putUnlessNewer(FOLDERS_STORE, folder);
 }
 
 /** A folder deleted elsewhere: what it held moves up, as on the device that deleted it. */
