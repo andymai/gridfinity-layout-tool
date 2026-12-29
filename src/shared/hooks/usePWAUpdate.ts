@@ -726,8 +726,7 @@ export function usePWAUpdate(): void {
 
         if (signal.aborted) return;
 
-        const isTakenOver = result.reason === 'no_waiting_worker';
-        if (!result.ok && !isTakenOver) {
+        if (!result.ok && result.reason !== 'no_waiting_worker') {
           captureSmokeEvent('pwa_smoke_failed', {
             reason: result.reason,
             from_version: __APP_VERSION__,

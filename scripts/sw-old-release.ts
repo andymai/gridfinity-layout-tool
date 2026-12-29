@@ -47,15 +47,13 @@ declare const caches: {
   ) => Promise<Response | undefined>;
 };
 
-export interface OldFilePlugin {
-  cachedResponseWillBeUsed: (param: {
-    request: Request;
-    cachedResponse?: Response | null;
-  }) => Promise<Response | undefined>;
+interface CacheRead {
+  request: Request;
+  cachedResponse?: Response | null;
 }
 
-export const fileOfOldRelease: OldFilePlugin = {
-  cachedResponseWillBeUsed: async ({ request, cachedResponse }) =>
+export const fileOfOldRelease = {
+  cachedResponseWillBeUsed: async ({ request, cachedResponse }: CacheRead) =>
     cachedResponse ??
     caches.match(request.url, { cacheName: 'old-release-files', ignoreVary: true }),
 };

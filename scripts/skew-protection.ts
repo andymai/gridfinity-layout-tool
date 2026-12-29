@@ -19,7 +19,7 @@ export function skewProtectionFetchOptions(env: SkewProtectionEnv): SkewProtecti
   return { fetchOptions: { headers: [['x-deployment-id', deploymentId]] } };
 }
 
-export interface OtherReleasePlugin {
+export interface NewestFilePlugin {
   fetchDidSucceed: (param: { request: Request; response: Response }) => Promise<Response>;
 }
 
@@ -27,7 +27,7 @@ declare const caches: {
   open: (name: string) => Promise<{ keys: () => Promise<{ url: string }[]> }>;
 };
 
-const fileOfOtherReleaseAfter404: OtherReleasePlugin = {
+const fileOfOtherReleaseAfter404: NewestFilePlugin = {
   fetchDidSucceed: async ({ request, response }) => {
     if (response.status !== 404) return response;
     try {
@@ -47,7 +47,7 @@ const fileOfOtherReleaseAfter404: OtherReleasePlugin = {
 };
 
 export interface SkewProtectionOptions extends SkewProtectionFetchOptions {
-  plugins?: OtherReleasePlugin[];
+  plugins?: NewestFilePlugin[];
 }
 
 export function skewProtectionOptions(env: SkewProtectionEnv): SkewProtectionOptions {
