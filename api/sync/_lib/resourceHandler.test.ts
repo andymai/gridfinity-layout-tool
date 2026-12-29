@@ -17,7 +17,13 @@ import { logger } from '../../_lib/logger';
 import { createSyncResourceHandler, type SyncResourceConfig } from './resourceHandler';
 import type * as ServerEvents from '../../_lib/serverEvents';
 import { createSyncRedis } from '../../_lib/testing/syncRedis.js';
-import { deleteBlob, deleteBlobIfMatch, getTaggedJson, putJson } from '../../_lib/blobStore';
+import {
+  deleteBlob,
+  deleteBlobIfMatch,
+  getTaggedJson,
+  headBlob,
+  putJson,
+} from '../../_lib/blobStore';
 import { getSessionCookieName } from '../../_lib/cookies';
 import {
   accountDeletionKey,
@@ -877,6 +883,36 @@ describe('DELETE with the time of the delete', () => {
     expect((await del(2000))._status).toBe(204);
     expect(blobStore.has(PATH)).toBe(false);
   });
+
+  it.each([
+    ['replaces the file', true],
+    ['stores the first file', false],
+  ])('asks for another try when an earlier PUT %s before the index read', async (_name, had) => {
+    if (had) await put('v1', 1000);
+    vi.mocked(headBlob).mockImplementationOnce(async (path) => {
+      const etag = JSON.stringify(blobStore.get(path));
+      await put('v2', 1500);
+      return had ? ({ etag } as Awaited<ReturnType<typeof headBlob>>) : null;
+    });
+
+    expect((await del(2000))._status).toBe(503);
+    expect(entry()).toEqual(tombstoneAt(2000));
+    expect((await del(2000))._status).toBe(204);
+    expect(entry()).toEqual(tombstoneAt(2000));
+    expect(blobStore.has(PATH)).toBe(false);
+  });
+
+  it.each(['{"modifiedAt":1,"sizeBytes":0,"deletedAt":null}', 'not-json'])(
+    'deletes an item with the malformed record %s',
+    async (record) => {
+      await put('v1', 1000);
+      mockRedis.hashes.get(INDEX)?.set('fake-item-1', record);
+
+      expect((await del(2000))._status).toBe(204);
+      expect(entry()).toEqual(tombstoneAt(2000));
+      expect(blobStore.has(PATH)).toBe(false);
+    }
+  );
 
   it('removes the file at the next try when the store failed after the tombstone', async () => {
     await put('v1', 1000);

@@ -38,11 +38,13 @@ export function createSyncRedis() {
   const upsertIf = (
     indexKey: string,
     updatedAtKey: string,
-    [id, modifiedAt, deletedAt, entry, now]: readonly string[]
+    [id, modifiedAt, deletedAt, entry, now, malformed]: readonly string[]
   ): number => {
     const raw = hget(indexKey, id);
-    if ((raw === null) !== (modifiedAt === '')) return 0;
-    if (raw !== null) {
+    if (modifiedAt === '') {
+      if (raw !== null && raw !== malformed) return 0;
+    } else {
+      if (raw === null) return 0;
       try {
         const stored = JSON.parse(raw) as { modifiedAt: number; deletedAt?: number };
         if (stored.modifiedAt !== Number(modifiedAt)) return 0;

@@ -376,16 +376,15 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
 
   async function removeDeletedFile(
     path: string,
-    etag: string,
+    etag: string | undefined,
     deletedAt: number
   ): Promise<'done' | 'retry'> {
     const read = await getTaggedJson<TEnvelope>(path);
     if (read === null || read.value.modifiedAt > deletedAt) return 'done';
     const canHideNewerSave =
       !read.tagMatches && Date.now() - read.uploadedAt < UNFINISHED_PUT_MAX_AGE_MS;
-    if (canHideNewerSave) return 'retry';
-    await deleteBlobIfMatch(path, etag);
-    return 'done';
+    if (canHideNewerSave || etag === undefined) return 'retry';
+    return (await deleteBlobIfMatch(path, etag)) ? 'done' : 'retry';
   }
 
   async function handleTimedDelete(
@@ -428,7 +427,7 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
       }
 
       const tombstoneAt = Math.max(deletedAt, earlierDelete ?? deletedAt);
-      if (file && (await removeDeletedFile(path, file.etag, tombstoneAt)) === 'retry') {
+      if ((await removeDeletedFile(path, file?.etag, tombstoneAt)) === 'retry') {
         serviceUnavailable(res);
         return;
       }
