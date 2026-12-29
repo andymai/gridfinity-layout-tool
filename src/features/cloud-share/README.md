@@ -74,7 +74,7 @@ Delete token: random secret, hashed server-side, required for mutations.
 9. **Save and discard replace the share link in the address** - otherwise a reload opens it again.
 10. **A pasted link that changes only the hash does not load the page again** - so the importer
     also opens `#share=`, `#plan=` and `#layout=` links on `hashchange`. The latest link wins,
-    and an edited preview asks first.
+    also over a late cloud share. An edited preview asks first, and Back drops a loading link.
 
 ## Limits
 

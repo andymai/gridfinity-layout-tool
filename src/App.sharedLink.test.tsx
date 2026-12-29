@@ -64,6 +64,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.doUnmock('@/core/storage/planLinkImport');
+  vi.doUnmock('@/core/storage/layoutLinkImport');
   window.history.replaceState(null, '', '/');
 });
 
@@ -446,6 +447,114 @@ it('opens the later link when the earlier one arrives after it', async () => {
   );
   await settle();
   expect(app.preview()).toBe('Second');
+}, 30_000);
+
+const goBack = async () => {
+  await act(async () => window.history.back());
+  await settle();
+};
+
+async function openCloudShare() {
+  const app = await openApp(`/l/${SHARE_ID}/workbench`);
+  await waitFor(() => expect(app.preview()).toBe('Workbench'), { timeout: 5000 });
+  await settle();
+  return app;
+}
+
+it('keeps the address of an open cloud share when a damaged link comes after it', async () => {
+  const app = await openCloudShare();
+  await paste('#share=@@@');
+  expect(app.toasts().join()).toMatch(/damaged/);
+  expect(app.preview()).toBe('Workbench');
+  expect(window.location.hash).toBe('');
+  expect(window.location.pathname).toBe(`/l/${SHARE_ID}/workbench`);
+}, 30_000);
+
+it('keeps the address of an edited cloud share when the person keeps viewing it', async () => {
+  const app = await openCloudShare();
+  await app.renamePreview('Workbench, edited');
+  await paste(linkTo('Second'));
+  expect(app.isAsked()).toBe(true);
+  await app.mayLeave(false);
+  await settle();
+  expect(app.openName()).toBe('Workbench, edited');
+  expect(window.location.hash).toBe('');
+  expect(window.location.pathname).toBe(`/l/${SHARE_ID}/workbench`);
+}, 30_000);
+
+it('does not open a pasted link when the person goes Back while it loads', async () => {
+  const plan = Promise.withResolvers<object>();
+  const importPlanLink = vi.fn(() => plan.promise);
+  vi.doMock('@/core/storage/planLinkImport', () => ({ importPlanLink }));
+  const app = await openFirstLink();
+  await paste('#plan=v4.slow');
+  await waitFor(() => expect(importPlanLink).toHaveBeenCalled(), { timeout: 5000 });
+  await goBack();
+  expect(window.location.hash).toBe('');
+  await act(async () =>
+    plan.resolve({ layout: createTestLayout({ name: 'Slow plan' }), errors: [] })
+  );
+  await settle();
+  expect(app.preview()).toBe('First');
+}, 30_000);
+
+it('closes the question about a pasted link when the person goes Back', async () => {
+  const app = await openFirstLink();
+  await app.renamePreview('First, edited');
+  await paste(linkTo('Second'));
+  expect(app.isAsked()).toBe(true);
+  await goBack();
+  expect(app.isAsked()).toBe(false);
+  expect(app.openName()).toBe('First, edited');
+}, 30_000);
+
+it.each([
+  ['a pasted link that opened', linkTo('Second'), 'Second', '/'],
+  ['the cloud share after a damaged link', '#share=@@@', 'Workbench', `/l/${SHARE_ID}/workbench`],
+])(
+  'shows %s when the cloud share arrives late',
+  async (_name, hash, preview, address) => {
+    const answer = Promise.withResolvers<object>();
+    fetchShare.mockReturnValue(answer.promise);
+    const app = await openApp(`/l/${SHARE_ID}/workbench`);
+    await waitFor(() => expect(fetchShare).toHaveBeenCalled(), { timeout: 5000 });
+    await paste(hash);
+    await act(async () =>
+      answer.resolve(ok({ layout: shared, metadata: { authorName: 'Ann', permission: 'view' } }))
+    );
+    await settle();
+    expect(app.preview()).toBe(preview);
+    expect(window.location.pathname).toBe(address);
+    expect(window.location.hash).toBe('');
+  },
+  30_000
+);
+
+it('stops the reload for a newer link when another link takes its place', async () => {
+  const importPlanLink = async () => ({ layout: null, errors: [], problem: 'newer-version' });
+  vi.doMock('@/core/storage/planLinkImport', () => ({ importPlanLink }));
+  const app = await openFirstLink();
+  await paste('#plan=v99.abc');
+  await waitFor(() => expect(recoverStaleBundle).toHaveBeenCalled(), { timeout: 5000 });
+  const { isWanted } = recoverStaleBundle.mock.calls[0][1] as { isWanted: () => boolean };
+  expect(isWanted()).toBe(true);
+  await paste(linkTo('Second'));
+  expect(app.preview()).toBe('Second');
+  expect(isWanted()).toBe(false);
+}, 30_000);
+
+it('tells the reader of a layout link when another link takes its place', async () => {
+  const importLayoutLink = vi.fn(
+    (_link: string, _isWanted: () => boolean) => new Promise(() => {})
+  );
+  vi.doMock('@/core/storage/layoutLinkImport', () => ({ importLayoutLink }));
+  await openFirstLink();
+  await paste('#layout=v1.slow');
+  await waitFor(() => expect(importLayoutLink).toHaveBeenCalled(), { timeout: 5000 });
+  const isWanted = importLayoutLink.mock.calls[0][1];
+  expect(isWanted()).toBe(true);
+  await paste(linkTo('Second'));
+  expect(isWanted()).toBe(false);
 }, 30_000);
 
 it('says that a link needs a newer app when a reload would lose the link', async () => {

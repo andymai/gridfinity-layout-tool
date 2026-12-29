@@ -188,6 +188,45 @@ describe('recoverStaleBundle', () => {
     expect(await recoverStaleBundle('chunk_load_failure')).toBe(true);
   });
 
+  it('keeps the files and the page when the caller no longer wants the reload', async () => {
+    let wanted = true;
+    fetchMock.mockImplementationOnce(async () => {
+      wanted = false;
+      return new Response('{}');
+    });
+    expect(await recoverStaleBundle('plan_link_version', { isWanted: () => wanted })).toBe(false);
+    expect(cacheDelete).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(STALE_RECOVERY_FLAG)).toBeNull();
+  });
+
+  it('stays when the caller stops wanting the reload while the files are dropped', async () => {
+    let wanted = true;
+    unregister.mockImplementationOnce(async () => {
+      wanted = false;
+      return true;
+    });
+    expect(await recoverStaleBundle('plan_link_version', { isWanted: () => wanted })).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(STALE_RECOVERY_FLAG)).toBeNull();
+  });
+
+  it('still reloads for a second caller when the first one no longer wants it', async () => {
+    const answers = await Promise.all([
+      recoverStaleBundle('plan_link_version', { isWanted: () => false }),
+      recoverStaleBundle('chunk_load_failure'),
+    ]);
+    expect(answers).toEqual([false, true]);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('offers no retry for a reload that the caller no longer wants', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('no server'));
+    const options = { offerRetry: true, isWanted: () => false };
+    expect(await recoverStaleBundle('plan_link_version', options)).toBe(false);
+    expect(useToastStore.getState().toasts).toEqual([]);
+  });
+
   it('keeps the files when the connection drops while an edit is stored', async () => {
     const done = saveBeforeReload(async () => {
       Object.assign(navigator, { onLine: false });

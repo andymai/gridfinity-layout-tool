@@ -45,7 +45,10 @@ async function linkDesignIds(
  * designs of the file get ids derived from the link, so a link that opens
  * again does not add them again.
  */
-export async function importLayoutLink(value: string): Promise<LayoutImport> {
+export async function importLayoutLink(
+  value: string,
+  isWanted: () => boolean = () => true
+): Promise<LayoutImport> {
   const decoded = await decodeLayoutLink(value);
   if (isOk(decoded)) {
     const imported = importLayoutJSON(decoded.value);
@@ -58,6 +61,7 @@ export async function importLayoutLink(value: string): Promise<LayoutImport> {
     }
     try {
       const ids = await linkDesignIds(value, designs);
+      if (!isWanted()) return { layout: null, errors: [] };
       const restored = await restoreSharedDesigns(
         'link',
         imported.layout,

@@ -78,6 +78,14 @@ describe('importLayoutLink', () => {
     expect(late.saveDesign).toHaveBeenCalledTimes(1);
   });
 
+  it('stores no design of a link that another link replaced while it was read', async () => {
+    registerDesignStorePort(port);
+    const linkedDesigns = [{ id: 'pens', name: 'Pen tray', params: DEFAULT_BIN_PARAMS }];
+    const encoded = expectOk(encodeLayoutLink({ ...layout, linkedDesigns }));
+    await importLayoutLink(encoded, () => false);
+    expect(saveDesign).not.toHaveBeenCalled();
+  });
+
   it('imports the layout file of the link, with fresh ids', async () => {
     const first = await importLayoutLink(link);
     const second = await importLayoutLink(link);

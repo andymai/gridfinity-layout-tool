@@ -33,11 +33,29 @@ const initialLink = linkAtStart();
 const { cloudShareId: initialCloudShareId } = initialLink;
 let hasProcessedUrlShare = false;
 let latestLink: LinkInURL | null = null;
+let openedLink: LinkInURL | null = null;
+let linkQuestion: ((leave: boolean) => void) | null = null;
 let hasAnsweredCloudShare = false;
+
+function leaveLink(): void {
+  latestLink = null;
+  const { leaveQuestion } = useSharedPreviewStore.getState();
+  if (leaveQuestion !== null && leaveQuestion === linkQuestion) leaveQuestion(false);
+}
+
+function clearLinkFromURL(): void {
+  const shareId = useSharedPreviewStore.getState().sharedPreview?.cloudShareId ?? null;
+  if (shareId === null || shareId !== getCloudShareIdFromURL()) {
+    clearSharedLayoutFromURL();
+    return;
+  }
+  const { pathname, search } = window.location;
+  window.history.replaceState(window.history.state, '', pathname + search);
+}
 
 /** A link that did not open leaves the visitor on their own layout, which the routing does not name again. */
 function dropLinkFromURL(): void {
-  clearSharedLayoutFromURL();
+  clearLinkFromURL();
   // The person can be on another page now, and its address stays.
   if (window.location.pathname === '/') nameOwnLayoutInURL();
 }
@@ -203,7 +221,7 @@ export function SharedLayoutImporter() {
           if (problem === 'newer-version' && reloadKeepsLink) {
             void import('@/shared/pwa/staleRecovery')
               .then(({ recoverStaleBundle }) =>
-                recoverStaleBundle('plan_link_version', { offerRetry: true })
+                recoverStaleBundle('plan_link_version', { offerRetry: true, isWanted: isLatest })
               )
               .catch(() => false)
               .then((started) => {
@@ -217,6 +235,9 @@ export function SharedLayoutImporter() {
         }
         return () => {
           if (!isLatest()) return;
+          openedLink = link;
+          hasAnsweredCloudShare = true;
+          setIsLoading(false);
           loadLayoutPreview(
             layout,
             undefined,
@@ -239,11 +260,15 @@ export function SharedLayoutImporter() {
         if (!isLatest()) return;
         const show = opener(imported, source);
         if (show === null) return;
-        const mayLeave = !previewEdited() || (await mayLeavePreview());
-        if (!isLatest()) return;
-        if (!mayLeave) {
-          clearSharedLayoutFromURL();
-          return;
+        if (previewEdited()) {
+          const answer = mayLeavePreview();
+          linkQuestion = useSharedPreviewStore.getState().leaveQuestion;
+          const mayLeave = await answer;
+          if (!isLatest()) return;
+          if (!mayLeave) {
+            if (window.location.hash !== '') clearLinkFromURL();
+            return;
+          }
         }
         await openAfterSave(show);
       };
@@ -255,7 +280,9 @@ export function SharedLayoutImporter() {
       if (planLink === null) {
         if (layoutLink === null) return;
         void import('@/core/storage/layoutLinkImport')
-          .then(async ({ importLayoutLink }) => openImport(await importLayoutLink(layoutLink)))
+          .then(async ({ importLayoutLink }) =>
+            openImport(await importLayoutLink(layoutLink, isLatest))
+          )
           .catch(() => fail('not-loaded'));
         return;
       }
@@ -273,7 +300,10 @@ export function SharedLayoutImporter() {
   }, [openLink]);
 
   useEffect(() => {
-    const openPastedLink = (): void => openLink(readLink());
+    const openPastedLink = (): void => {
+      leaveLink();
+      openLink(readLink());
+    };
     window.addEventListener('hashchange', openPastedLink);
     return () => window.removeEventListener('hashchange', openPastedLink);
   }, [openLink]);
@@ -336,16 +366,15 @@ export function SharedLayoutImporter() {
     }
     hasStartedCloudFetch.current = true;
 
+    const openedBefore = openedLink;
+    const isWanted = (): boolean => isMounted() && openedLink === openedBefore;
+
     const loadCloudShare = async () => {
       setIsLoading(true);
 
       const result = await fetchShare(initialCloudShareId);
 
-      // Prevent state updates if component unmounted during fetch
-      // Use ref instead of local variable so it survives effect re-runs
-      if (!isMounted()) {
-        return;
-      }
+      if (!isWanted()) return;
 
       // Don't clear URL - keep the share URL visible for better UX
       // The sharedLayoutCloudShareId check above prevents re-fetching
@@ -369,7 +398,7 @@ export function SharedLayoutImporter() {
 
       const { metadata, linkedDesigns, meshFiles } = result.value;
       const canStore = await canStoreDesigns(linkedDesigns);
-      if (!isMounted()) return;
+      if (!isWanted()) return;
       if (isErr(canStore)) {
         const error = t('share.problem.not-loaded');
         addToast(t('toast.sharedLayoutFailed', { error }), 'error');
@@ -377,7 +406,7 @@ export function SharedLayoutImporter() {
       }
       // Before the restore, which stores designs.
       if (previewEdited() && !(await mayLeavePreview())) return;
-      if (!isMounted()) return;
+      if (!isWanted()) return;
       const asked = useLayoutStore.getState().layout;
       const permission = metadata.permission;
       // The designs name their meshes by file; each pocket shows as pending
@@ -405,14 +434,12 @@ export function SharedLayoutImporter() {
         }
       }
 
-      if (!isMounted()) {
-        return;
-      }
+      if (!isWanted()) return;
 
       // The open preview takes edits during the restore, and the answer was not about those.
       const isEditedAgain = previewEdited() && useLayoutStore.getState().layout !== asked;
       if (isEditedAgain && !(await mayLeavePreview())) return;
-      if (!isMounted()) return;
+      if (!isWanted()) return;
 
       const nameShareInURL = (): void => {
         if (getCloudShareIdFromURL() !== initialCloudShareId) {
@@ -422,7 +449,7 @@ export function SharedLayoutImporter() {
       // Before the save, so that a failed save leaves a link to try again.
       nameShareInURL();
       await openAfterSave(() => {
-        if (!isMounted()) return;
+        if (!isWanted()) return;
         hasAnsweredCloudShare = true;
         // A layout switch ahead in the queue can change the address.
         nameShareInURL();
