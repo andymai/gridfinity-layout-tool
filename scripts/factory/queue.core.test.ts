@@ -17,6 +17,7 @@ import {
   freeWorkerSlots,
   heldTargets,
   isHeld,
+  isLostRun,
   isTrustedAuthor,
   isWaitOver,
   normalizeLogin,
@@ -317,6 +318,18 @@ describe('worker slots', () => {
     expect(heldTargets([run({ displayTitle: 'Factory worker', status: 'completed' })])).toEqual(
       new Set()
     );
+  });
+
+  it('finds a run that GitHub lost: queued for 15 minutes with no number in its name', () => {
+    const lost = run({
+      displayTitle: 'Factory worker',
+      status: 'queued',
+      createdAt: minutesAgo(15),
+    });
+    expect(isLostRun(lost, NOW, config)).toBe(true);
+    expect(isLostRun({ ...lost, createdAt: minutesAgo(14) }, NOW, config)).toBe(false);
+    expect(isLostRun({ ...lost, status: 'in_progress' }, NOW, config)).toBe(false);
+    expect(isLostRun({ ...lost, displayTitle: 'Factory worker #12' }, NOW, config)).toBe(false);
   });
 
   it('frees a slot for each worker that is not live, up to the daily cap', () => {

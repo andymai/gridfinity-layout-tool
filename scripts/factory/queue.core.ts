@@ -328,6 +328,15 @@ export const isLiveTask = (run: WorkerRun): boolean =>
   isLive(run) && !REVIEW_RUN.test(run.displayTitle);
 
 /**
+ * GitHub can lose a run while it creates it. The run then stays `queued` with no
+ * jobs, has the workflow's name and not its own, and refuses each cancel.
+ */
+export const isLostRun = (run: WorkerRun, now: Date, config: FactoryConfig): boolean =>
+  run.status === 'queued' &&
+  !run.displayTitle.includes('#') &&
+  now.getTime() - Date.parse(run.createdAt) >= config.staleMinutes * 60_000;
+
+/**
  * The issues and PRs that live worker runs hold, read from the run names. A
  * live run with no number in its name holds everything, because a run from an
  * older factory-worker.yml does not say which task it works on.

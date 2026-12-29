@@ -37,6 +37,7 @@ import {
   isHeld,
   isLive,
   isLiveTask,
+  isLostRun,
   isTrustedAuthor,
   isWaitOver,
   normalizeLogin,
@@ -149,7 +150,9 @@ function runsOf(workflow: string, dailyCap: number): WorkerRun[] {
 }
 
 const workerRuns = (config: FactoryConfig): WorkerRun[] =>
-  runsOf(WORKER_WORKFLOW, Math.max(config.dailyCap, config.maxWorkers));
+  runsOf(WORKER_WORKFLOW, Math.max(config.dailyCap, config.maxWorkers)).filter(
+    (run) => !isLostRun(run, new Date(), config)
+  );
 
 const runsSince = (runs: readonly WorkerRun[], start: Date): number =>
   runs.filter((r) => Date.parse(r.createdAt) >= start.getTime()).length;
