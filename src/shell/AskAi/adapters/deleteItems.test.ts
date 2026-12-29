@@ -94,6 +94,7 @@ describe('delete from an Ask AI card', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     registerItemManager(null);
   });
@@ -144,7 +145,8 @@ describe('delete from an Ask AI card', () => {
     expect(tray.size).toBe('2×3×6');
   });
 
-  it('gives sync a restore that is newer than a delete stamped by a clock ahead of this one', async () => {
+  it('gives sync a restore that is 1 ms later than its delete, when both happen in the same ms', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
     const garage = await layout('Garage');
     const vice = await design('Vice');
     const seen: AdapterChange[] = [];
@@ -152,17 +154,15 @@ describe('delete from an Ask AI card', () => {
       adapter.subscribe((change) => seen.push(change))
     );
     await applied(await card({ kind: 'layout', id: garage, more: [{ kind: 'design', id: vice }] }));
-    const serverStamp = Date.now() + 60_000;
     await undo();
     for (const stop of stops) stop();
+    const listed = [...(await layoutAdapter.list()), ...(await designAdapter.list())];
     for (const id of [garage, vice]) {
       const changes = seen.filter((change) => change.id === id);
       expect(changes.map(({ kind }) => kind)).toEqual(['delete', 'put']);
-      expect(changes[1].modifiedAt).toBeGreaterThan(serverStamp);
-    }
-    const listed = [...(await layoutAdapter.list()), ...(await designAdapter.list())];
-    for (const id of [garage, vice]) {
-      expect(listed.find((one) => one.id === id)?.modifiedAt).toBeGreaterThan(serverStamp);
+      const restoredAt = changes[0].modifiedAt + 1;
+      expect(changes[1].modifiedAt).toBe(restoredAt);
+      expect(listed.find((one) => one.id === id)?.modifiedAt).toBe(restoredAt);
     }
   });
 

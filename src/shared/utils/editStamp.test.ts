@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isoStampAfter, stampAfter } from './editStamp';
+import { isoStampAfter, stampAfter, stampForRestore } from './editStamp';
 
 describe('stampAfter', () => {
   it('is the time now when the previous stamp is older', () => {
@@ -14,6 +14,17 @@ describe('stampAfter', () => {
   it('is the time now with no usable previous stamp', () => {
     expect(stampAfter(undefined, 5_000)).toBe(5_000);
     expect(stampAfter(Number.NaN, 5_000)).toBe(5_000);
+  });
+});
+
+describe('stampForRestore', () => {
+  it.each([
+    ['a normal item', 1_000, 5_001],
+    ['an item with a time ahead of the clock', 9_000, 9_002],
+    ['an item with no time', undefined, 5_001],
+  ])('is 1 ms after a delete in the same ms, for %s', (_name, previous, restoredAt) => {
+    expect(stampForRestore(previous, 5_000)).toBe(restoredAt);
+    expect(stampAfter(previous, 5_000)).toBe(restoredAt - 1);
   });
 });
 
