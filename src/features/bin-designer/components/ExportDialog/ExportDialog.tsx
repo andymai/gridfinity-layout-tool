@@ -16,6 +16,12 @@ import { useLayoutStore } from '@/core/store/layout';
 import { BinExportBridge } from '@/features/bin-designer/components/BinExportBridge';
 import { useAddToLayout } from '@/features/bin-designer/hooks/useAddToLayout';
 import { claimPlaceBinOffer } from '@/features/bin-designer/utils/placeBinOffer';
+import { LayoutExportOffer } from '@/features/bin-designer/components/LayoutExportOffer';
+import { claimLayoutExportOffer } from '@/features/bin-designer/utils/layoutExportOffer';
+import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
+import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
+import { useResponsive } from '@/shared/hooks/useResponsive';
+import { useViewStore } from '@/core/store/view';
 import { useExport } from '@/features/bin-designer/hooks/useExport';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import { slantedBinFitsOnlyDiagonally } from '@/shared/utils/slantPlan';
@@ -149,8 +155,12 @@ export function ExportDialog() {
   // choice that opened the dialog (Ask AI) holds until the box is touched.
   const splitEnabled = exportSplit ?? splitChoice ?? !fitsDiagonally;
   const { placeable, needsName, suggestedName, add: addToLayout } = useAddToLayout();
+  const { isMobile } = useResponsive();
+  const { navigateToPlanner } = useDesignerRouting();
   const [exportSuccess, setExportSuccess] = useState<{
     readonly placeBin: boolean;
+    readonly layoutBins: number;
+    readonly format: ExportFileFormat;
     readonly support: boolean;
   } | null>(null);
   const [severalSizes, setSeveralSizes] = useState(false);
@@ -363,8 +373,13 @@ export function ExportDialog() {
       if (placeBin) {
         trackEvent('designer_planner_bridge', { action: 'shown', surface: 'success_view' });
       }
-      if (placeBin || support) {
-        setExportSuccess({ placeBin, support });
+      const { currentDesignId } = useDesignerStore.getState();
+      const layoutBins = claimLayoutExportOffer(currentDesignId, !isMobile);
+      if (layoutBins > 0) {
+        trackEvent('layout_export_offer', { action: 'shown', bins: layoutBins });
+      }
+      if (placeBin || layoutBins > 0 || support) {
+        setExportSuccess({ placeBin, layoutBins, format: activeFormat, support });
         return;
       }
       if (toastComplete) {
@@ -373,15 +388,29 @@ export function ExportDialog() {
       closeDialog();
       void offerPublish();
     },
-    [addToast, closeDialog, offerPublish, placeable, t]
+    [activeFormat, addToast, closeDialog, isMobile, offerPublish, placeable, t]
   );
 
   const dismissDialog = useCallback(() => {
     const binOnly = taken.current.bin && !taken.current.plates;
-    const placeOnly = exportSuccess !== null && !exportSuccess.support;
+    const cardOnly = exportSuccess !== null && !exportSuccess.support;
     closeDialog();
-    if (binOnly || placeOnly) void offerPublish();
+    if (binOnly || cardOnly) void offerPublish();
   }, [closeDialog, exportSuccess, offerPublish]);
+
+  const openLayoutExport = async (bins: number, format: ExportFileFormat): Promise<void> => {
+    trackEvent('layout_export_offer', { action: 'clicked', bins });
+    const started = session.current;
+    const saved = await settleDesignSaves();
+    if (started !== session.current) return;
+    if (!saved) {
+      addToast(t('header.saveFailed'), 'error');
+      return;
+    }
+    closeDialog();
+    navigateToPlanner();
+    useViewStore.getState().setLayoutExportOpen(true, format);
+  };
 
   const placeBinInLayout = useCallback(() => {
     trackEvent('designer_planner_bridge', { action: 'clicked', surface: 'success_view' });
@@ -679,7 +708,14 @@ export function ExportDialog() {
           source="bin_designer_export"
           showSupport={exportSuccess?.support ?? false}
           nextStep={
-            exportSuccess?.placeBin ? <BinExportBridge onPlaceBin={placeBinInLayout} /> : null
+            exportSuccess?.placeBin ? (
+              <BinExportBridge onPlaceBin={placeBinInLayout} />
+            ) : exportSuccess && exportSuccess.layoutBins > 0 ? (
+              <LayoutExportOffer
+                count={exportSuccess.layoutBins}
+                onOpen={() => openLayoutExport(exportSuccess.layoutBins, exportSuccess.format)}
+              />
+            ) : null
           }
         />
       }

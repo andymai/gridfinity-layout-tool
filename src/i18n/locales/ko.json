@@ -2092,6 +2092,8 @@
   "binDesigner.placeInLayout.action": "레이아웃에 배치",
   "binDesigner.placeInLayout.defaultName": "맞춤 수납통",
   "binDesigner.placeInLayout.staged": "\"{name}\"이(가) 임시 보관 영역에 추가되었습니다. 그리드로 드래그하세요.",
+  "binDesigner.layoutExportOffer.message": "서랍 전체를 출력하시나요? ZIP 하나에 이 레이아웃의 수납통과 베이스플레이트가 들어 있습니다.",
+  "binDesigner.layoutExportOffer.action_other": "이 레이아웃의 수납통 {count}개 모두 내려받기",
   "binDesigner.exportBridge.action": "이 수납통을 레이아웃에 배치",
   "binDesigner.exportBridge.message": "서랍 전체를 계획하시나요? 이 수납통을 레이아웃에 추가하고 위치를 선택하세요.",
   "binDesigner.plateFitGroup": "플레이트 끼움",

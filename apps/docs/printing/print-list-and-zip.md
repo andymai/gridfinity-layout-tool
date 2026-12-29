@@ -10,6 +10,7 @@ sources:
   - src/features/print-export/
   - src/shell/layoutExport/
   - src/shell/Header/Header.tsx
+  - src/features/bin-designer/components/LayoutExportOffer/LayoutExportOffer.tsx
 ---
 
 # The print list and ZIP export
@@ -76,6 +77,8 @@ To print labels for the bins on a label maker, click <Ui k="print.makeLabels" />
 4. Click <Ui k="layoutExport.download" />.
 
 The download icon in the header of the <Ui k="rightPanel.binList" /> opens the same dialog.
+
+The bin designer offers the ZIP too. After you open bins from a layout and download the second one, its export window stays open with a button to download all bins of the layout. The button opens this dialog with the format of your last download. It shows once until you reload the page, and only while a bin of the layout is not downloaded yet. It doesn't show on phones.
 
 ::: warning
 Only a bin that is linked to a saved design has a 3D shape. The export skips all other bins, and the dialog tells you how many it skips. Create their designs first, or select a bin and choose a design for it. See [Saved designs and linked bins](../concepts/saved-designs).

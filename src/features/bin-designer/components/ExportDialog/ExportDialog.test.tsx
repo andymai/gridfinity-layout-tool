@@ -12,8 +12,13 @@ import { DEFAULT_LID_HINGE_CONFIG } from '@/features/bin-designer/types/lid';
 import { makeUniformLipCells } from '@/features/bin-designer/types/featureColors';
 import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '@/features/bin-designer/utils/fileNaming';
 import { resetPlaceBinOfferForTests } from '@/features/bin-designer/utils/placeBinOffer';
+import { resetLayoutExportOfferForTests } from '@/features/bin-designer/utils/layoutExportOffer';
+import * as saveGate from '@/features/bin-designer/hooks/designSaveGate';
 import { ok } from '@/core/result';
+import { clearDesignOrigin, setDesignOrigin } from '@/core/store/designOrigin';
 import { useLayoutStore } from '@/core/store/layout';
+import { useViewStore } from '@/core/store/view';
+import { binId, designId, layoutId } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { AddToLayout } from '@/features/bin-designer/hooks/useAddToLayout';
 import { onShakeSnow } from '@/shared/components/preview/Snow/shakeSnow';
@@ -1333,7 +1338,7 @@ describe('ExportDialog', () => {
     });
   });
 
-  describe('the offer to place the bin', () => {
+  describe('the offers of the success view', () => {
     const CARD = 'Planning a whole drawer? Put this bin in your layout and choose its place.';
     const PLACE = 'Place this bin in a layout';
     const SHARE = expect.objectContaining({ message: 'Nice bin. Share it with the community?' });
@@ -1471,6 +1476,129 @@ describe('ExportDialog', () => {
       await click('Download label plates (STL)');
       expect(screen.getByText(CARD)).toBeInTheDocument();
       expect(isOpen()).toBe(true);
+    });
+
+    describe('for the ZIP of the layout', () => {
+      const ALL = 'Download all 3 bins of this layout';
+      const card = (): HTMLElement | null => screen.queryByRole('button', { name: ALL });
+
+      beforeEach(() => {
+        resetLayoutExportOfferForTests();
+        saveGate._resetDesignSaveGate();
+        window.history.replaceState(null, '', '/designer');
+        setBins('a', 'b', 'c');
+      });
+      afterEach(() => {
+        vi.unstubAllGlobals();
+        clearDesignOrigin();
+        window.history.replaceState(null, '', '/');
+      });
+
+      const setBins = (...designs: string[]): void => {
+        const bins = designs.map((id) => createTestBin({ linkedDesignId: designId(id) }));
+        const activeLayoutId = layoutId('drawer');
+        useLayoutStore.setState({ layout: createTestLayout({ bins }), activeLayoutId });
+      };
+      const download = async (id: string, format: 'stl' | '3mf' = 'stl', originId = id) => {
+        act(() => {
+          const origin = { layoutId: layoutId('drawer'), binId: binId('bin'), designId: originId };
+          setDesignOrigin(origin);
+          const exportFileNameConfig = { ...DEFAULT_EXPORT_FILE_NAME_CONFIG, format };
+          useDesignerStore.setState({ currentDesignId: id, exportFileNameConfig });
+        });
+        reopen();
+        await click(new RegExp(`download ${format}`, 'i'));
+      };
+
+      it('comes after the second bin, once in a page load', async () => {
+        render(<ExportDialog />);
+        await download('a');
+        expect(isOpen()).toBe(false);
+        expect(mockTrackEvent).not.toHaveBeenCalled();
+
+        await download('b');
+        expect(card()).toBeInTheDocument();
+        expect(screen.queryByText('Support me on Ko-fi')).toBeNull();
+        const shown = ['layout_export_offer', { action: 'shown', bins: 3 }];
+        expect(mockTrackEvent.mock.calls).toEqual([shown]);
+
+        await click('Done');
+        setBins('a', 'b', 'c', 'd');
+        await download('c');
+        expect(isOpen()).toBe(false);
+        expect(mockTrackEvent).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([
+        ['the same design in a second format', 'c', 'a', 'a'],
+        ['a design that did not come from the layout', 'c', 'b', 'other'],
+        ['the last bin of the layout', 'b', 'b', 'b'],
+      ])('stays away after %s', async (_case, lastBin, id, originId) => {
+        setBins('a', 'b', lastBin);
+        render(<ExportDialog />);
+        await download('a');
+        await download(id, '3mf', originId);
+        expect(isOpen()).toBe(false);
+      });
+
+      it('stays away on a phone', async () => {
+        vi.stubGlobal('innerWidth', 400);
+        render(<ExportDialog />);
+        await download('a');
+        await download('b');
+        expect(isOpen()).toBe(false);
+      });
+
+      it.each([true, false])('waits for a save that gives %s', async (saved) => {
+        render(<ExportDialog />);
+        await download('a');
+        await download('b', '3mf');
+        let settle = (_saved: boolean): void => undefined;
+        saveGate.trackDesignWrite(new Promise<boolean>((resolve) => (settle = resolve)));
+        await click(ALL);
+        const clicked = { action: 'clicked', bins: 3 };
+        expect(mockTrackEvent).toHaveBeenLastCalledWith('layout_export_offer', clicked);
+        expect(isOpen()).toBe(true);
+        mockAddToast.mockClear();
+
+        await act(async () => settle(saved));
+        expect(isOpen()).toBe(!saved);
+        expect(window.location.pathname).toBe(saved ? '/' : '/designer');
+        expect(useViewStore.getState()).toMatchObject({
+          layoutExportOpen: saved,
+          layoutExportFormat: saved ? '3mf' : null,
+        });
+        expect(mockAddToast.mock.calls).toEqual(saved ? [] : [['Save failed', 'error']]);
+      });
+
+      it('comes above the support ask when both are due', async () => {
+        render(<ExportDialog />);
+        await download('a');
+        mockShouldPromptSupport = true;
+        await download('b');
+        const support = screen.getByText('Support me on Ko-fi');
+        expect(card()?.compareDocumentPosition(support)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      });
+
+      it('gives way to the offer to share when it is closed', async () => {
+        render(<ExportDialog />);
+        await download('a');
+        localStorage.removeItem('gridfinity-community-publish-nudge-v1');
+        mockAddToast.mockClear();
+        await download('b');
+        await click('Done');
+        await vi.waitFor(() => expect(mockAddToast).toHaveBeenCalledWith(SHARE));
+      });
+
+      it('waits for both files of a design with label plates', async () => {
+        render(<ExportDialog />);
+        await download('a');
+        mockPlates = [{ widthU: 1, text: 'M3' }];
+        await download('b');
+        expect(card()).toBeNull();
+        await click('Download label plates (STL)');
+        expect(card()).toBeInTheDocument();
+      });
     });
   });
 });

@@ -2092,6 +2092,8 @@
   "binDesigner.placeInLayout.action": "レイアウトに配置",
   "binDesigner.placeInLayout.defaultName": "カスタムビン",
   "binDesigner.placeInLayout.staged": "「{name}」をステージングに追加しました。グリッドにドラッグしてください。",
+  "binDesigner.layoutExportOffer.message": "引き出し全体を印刷しますか？このレイアウトのビンとベースプレートが1つのZIPにまとまっています。",
+  "binDesigner.layoutExportOffer.action_other": "このレイアウトのビン{count}個をすべてダウンロード",
   "binDesigner.exportBridge.action": "このビンをレイアウトに配置",
   "binDesigner.exportBridge.message": "引き出し全体を計画していますか？このビンをレイアウトに追加して、置く場所を選びましょう。",
   "binDesigner.plateFitGroup": "プレートの合わせ",
