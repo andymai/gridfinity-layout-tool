@@ -109,7 +109,7 @@ jobs:
         if: github.base_ref == 'main'
         env:
           SHARD: ${{ matrix.shard }}
-        run: node scripts/core-reach.ts "$SHARD" "$RUNNER_TEMP/core-tests"
+        run: node scripts/core-reach.ts core "$SHARD" "$RUNNER_TEMP/core-tests"
 
       - name: Setup pnpm + Node and install dependencies
         if: steps.reach.outputs.skip != 'true'
@@ -186,8 +186,9 @@ jobs:
   # that is where more shards buy wall time. Past ~6 the per-shard fixed cost
   # (checkout + install + WASM init) eats the gain.
   #
-  # A shard runs no test when the tests can load no file that the PR changes. Each
-  # shard decides that itself: a job before them would wait for one more runner.
+  # The shards select their files as the core shards do, and a PR that changes no file in
+  # reach of these tests runs none of them. Each shard decides that itself: a job before
+  # them would wait for one more runner.
   test-generators:
     name: Unit Tests (generators ${{ matrix.shard }})
     if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') }}
@@ -200,18 +201,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The merge commit and its parents, for generator-reach.ts.
-          fetch-depth: 2
+          # On a PR to main, the merge commit and its parents, for core-reach.ts.
+          fetch-depth: ${{ github.base_ref == 'main' && 2 || 1 }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: github.base_ref == 'main'
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      # An error here gives no output, and then the tests run.
-      - name: Look for a changed file that the tests can load
+      # The base and an error have the same effect here as in the core shards.
+      - name: Select the tests that can load a changed file
         id: reach
-        continue-on-error: true
-        run: node scripts/generator-reach.ts
+        if: github.base_ref == 'main'
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/core-reach.ts generators "$SHARD" "$RUNNER_TEMP/generator-tests"
 
       - name: Setup pnpm + Node and install dependencies
         if: steps.reach.outputs.skip != 'true'
@@ -226,8 +230,17 @@ jobs:
       - name: Run generators tests
         if: steps.reach.outputs.skip != 'true'
         env:
+          LIST: ${{ steps.reach.outputs.list }}
           SHARD: ${{ matrix.shard }}
-        run: pnpm vitest run --project=generators --shard="$SHARD"
+        run: |
+          if [ -s "$LIST" ]; then
+            # The author of a PR controls these names, so they never become shell text.
+            while IFS= read -r -d '' file || [ -n "$file" ]; do files+=("$file"); done < "$LIST"
+            echo "Running ${#files[@]} selected test files (shard $SHARD)"
+            pnpm vitest run --project=generators "${files[@]}"
+          else
+            pnpm vitest run --project=generators --shard="$SHARD"
+          fi
 
   # Tests that need a real Redis. The rate limiter runs as a Lua script, and a
   # mocked ioredis can only assert the command was issued — it cannot execute

@@ -9,12 +9,10 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { loadFont } from 'brepjs';
 import { isErr } from '@/core/result';
 import { TEXT_FONT_FILES } from '@/shared/fonts/fontFiles';
-
-const FONT_DIR = resolve(import.meta.dirname, '..', 'shared', 'fonts', 'assets');
 
 /** Faces a design using the shipped defaults can reach. */
 export const DEFAULT_TEST_FONTS = ['atkinson', 'atkinson-bold', 'allerta-stencil'] as const;
@@ -25,7 +23,8 @@ export async function loadTestFonts(
   for (const family of families) {
     const file = (TEXT_FONT_FILES as Record<string, string | undefined>)[family];
     if (!file) throw new Error(`No bundled file for font family "${family}"`);
-    const buffer = readFileSync(resolve(FONT_DIR, file));
+    const name = basename(file, '.ttf');
+    const buffer = readFileSync(resolve(import.meta.dirname, `../shared/fonts/assets/${name}.ttf`));
     const result = await loadFont(
       buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength),
       family

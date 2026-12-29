@@ -23,8 +23,9 @@ export async function initBrepkitKernel(): Promise<void> {
   if (typeof wasmInit === 'function') {
     const { readFileSync } = await import('fs');
     const { join } = await import('path');
-    const wasmPath = join(process.cwd(), 'node_modules/brepkit-wasm/brepkit_wasm_bg.wasm');
-    const wasmBytes = readFileSync(wasmPath);
+    const wasmBytes = readFileSync(
+      join(process.cwd(), 'node_modules/brepkit-wasm/brepkit_wasm_bg.wasm')
+    );
     await (wasmInit as (bytes: Uint8Array) => Promise<void>)(wasmBytes);
   }
   const kernel = new brepkitWasm.BrepKernel();
@@ -42,8 +43,9 @@ export async function initOcctWasmKernel(): Promise<void> {
   const { OcctKernel } = await import('occt-wasm');
   const { readFileSync } = await import('fs');
   const { join } = await import('path');
-  const wasmPath = join(process.cwd(), 'node_modules/occt-wasm/dist/occt-wasm.wasm');
-  const wasmBinary = readFileSync(wasmPath);
+  const wasmBinary = readFileSync(
+    join(process.cwd(), 'node_modules/occt-wasm/dist/occt-wasm.wasm')
+  );
   const kernel = await OcctKernel.init({ wasm: wasmBinary });
   // fromKernel retains the wrapper for the adapter's lifetime, so no manual GC
   // pin is needed.
