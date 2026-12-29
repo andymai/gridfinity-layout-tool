@@ -70,6 +70,7 @@ Delete token: random secret, hashed server-side, required for mutations.
    share's fetch load on demand, and the person can edit meanwhile. `leaveAfterCatchUp`
    stores the autosave's last second. When a save fails, the layout stays open, and a link
    that is still in the address opens after a reload. A save or delete in another tab does not stop the link.
+9. **Save and discard replace the share link in the address** - otherwise a reload opens it again.
 
 ## Limits
 

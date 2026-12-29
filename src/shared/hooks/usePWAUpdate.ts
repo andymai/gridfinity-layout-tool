@@ -18,6 +18,7 @@ import { useTranslation } from '@/i18n';
 import { isSmokeMode } from '@/shared/utils/smokeMode';
 import { runUpdateSmokeTest, type SmokeGateResult } from '@/shared/pwa/smokeGate';
 import { PRECACHE_PREFIX } from '@/shared/pwa/cacheNames';
+import { runsThisVersion } from '@/shared/pwa/workerVersion';
 import { getSmokeGateFlag } from '@/shared/pwa/featureFlag';
 import { isIosStandalonePwa } from '@/shared/pwa/iosBypass';
 import { saveEditsOrAsk } from '@/shared/pwa/saveBeforeReload';
@@ -412,7 +413,8 @@ function restoreEphemeralState(): boolean {
  * When a new version is available it is applied without interrupting active
  * work (see the needRefresh effect): a brief silent window, then a persistent
  * click-to-update toast backed by a long-idle / tab-hidden safety net. It never
- * force-reloads while the user is mid-task.
+ * force-reloads while the user is mid-task. When the page already runs the version
+ * of the waiting worker, that worker starts at once, with no toast and no reload.
  */
 export function usePWAUpdate(): void {
   const t = useTranslation();
@@ -476,7 +478,7 @@ export function usePWAUpdate(): void {
   }, []);
 
   const {
-    needRefresh: [needRefresh],
+    needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW({
     immediate: !skipRegistration,
@@ -581,10 +583,6 @@ export function usePWAUpdate(): void {
 
   // Apply an available update without interrupting active work.
   //
-  // The smoke gate (when enabled via PostHog flag) runs first: it activates the
-  // new SW manually, spawns a hidden iframe to verify the new bundle boots, and
-  // either green-lights the reload or rolls back the precache.
-  //
   // The reload itself is hybrid:
   //   1. Wait up to SILENT_WINDOW_MS for an idle moment and reload quietly.
   //   2. If the user is still active, surface a persistent "Update available"
@@ -665,6 +663,16 @@ export function usePWAUpdate(): void {
       const registration = registrationRef.current;
       // A worker that waited before the page loaded is announced before the registration is known.
       foundWorkerRef.current ??= registration?.waiting ?? null;
+      const waiting = registration?.waiting;
+      if (waiting && (await runsThisVersion(waiting))) {
+        if (signal.aborted) return;
+        reloadedForRef.current = waiting;
+        foundWorkerRef.current = null;
+        hasTriggeredReload.current = false;
+        setNeedRefresh(false);
+        waiting.postMessage({ type: 'SKIP_WAITING' });
+        return;
+      }
       const flagEnabled = await getSmokeGateFlag();
       const useGate = flagEnabled && !isIosStandalonePwa() && Boolean(registration?.waiting);
 
@@ -755,7 +763,7 @@ export function usePWAUpdate(): void {
       // offering a Reload would give it a control that silently does nothing.
       usePWAUpdateStore.getState().clearUpdate();
     };
-  }, [needRefresh, addToast, updateServiceWorker, tRef, reloadOnce]);
+  }, [needRefresh, setNeedRefresh, addToast, updateServiceWorker, tRef, reloadOnce]);
 
   // Restore ephemeral state on mount (after PWA update reload)
   useEffect(() => {
