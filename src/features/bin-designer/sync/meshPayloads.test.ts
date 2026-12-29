@@ -473,6 +473,13 @@ describe('pushes through the mesh store', () => {
     });
   });
 
+  it('hold the push, and send no mesh inline, when another account is signed in', async () => {
+    await refDesign();
+    fetchMock.mockResolvedValue(new Response(null, { status: 409 }));
+
+    expect(await designAdapter.preparePush?.(DESIGN_ID)).toEqual({ status: 'other-account' });
+  });
+
   it('reject the push while offline, as a push does, so no retry is spent', async () => {
     await refDesign();
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));

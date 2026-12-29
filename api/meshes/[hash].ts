@@ -24,6 +24,7 @@ import {
   meshFileHash,
   validateMeshFile,
 } from '../_lib/meshFile.js';
+import { refuseOtherAccount } from '../sync/_lib/refuseOtherAccount.js';
 import { requireSyncContext } from '../sync/_lib/requireSyncContext.js';
 
 export const MESH_URL_HEADER = 'X-Mesh-Url';
@@ -157,6 +158,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   );
   if (!context) return;
   const { session, redis } = context;
+  if (refuseOtherAccount(req, res, session.userId)) return;
 
   const hash = singleParam(req.query.hash);
   if (!isMeshHash(hash)) {

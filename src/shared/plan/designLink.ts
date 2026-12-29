@@ -10,6 +10,8 @@ export const DESIGN_HASH_PREFIX = '#design=';
 export const DESIGN_EXPORT_PARAM = 'export';
 export const DESIGN_EXPORT_FORMATS = ['stl', '3mf', 'step'] as const;
 export type DesignExportFormat = (typeof DESIGN_EXPORT_FORMATS)[number];
+const DESIGN_FROM_PARAM = 'from';
+export type DesignLinkFrom = 'phone' | 'other';
 
 export interface LinkedDesign {
   readonly name: string;
@@ -68,14 +70,20 @@ export function designFileJson(design: LinkedDesign): string {
 export function designLinkUrl(
   origin: string,
   design: LinkedDesign,
-  exportFormat?: DesignExportFormat
+  exportFormat?: DesignExportFormat,
+  from?: 'phone'
 ): Result<string, DesignTooLarge> {
   const encoded = encodeDesignLink(design);
-  // In the query, so an app from before this parameter still opens the design.
-  const query = exportFormat === undefined ? '' : `?${DESIGN_EXPORT_PARAM}=${exportFormat}`;
-  return isOk(encoded)
-    ? ok(`${origin}/designer${query}${DESIGN_HASH_PREFIX}${encoded.value}`)
-    : encoded;
+  if (!isOk(encoded)) return encoded;
+  const url = new URL('/designer', origin);
+  if (exportFormat !== undefined) url.searchParams.set(DESIGN_EXPORT_PARAM, exportFormat);
+  if (from !== undefined) url.searchParams.set(DESIGN_FROM_PARAM, from);
+  url.hash = `${DESIGN_HASH_PREFIX}${encoded.value}`;
+  return ok(url.href);
+}
+
+export function designLinkFrom(search: string): DesignLinkFrom {
+  return new URLSearchParams(search).get(DESIGN_FROM_PARAM) === 'phone' ? 'phone' : 'other';
 }
 
 export function designExportFormat(search: string): DesignExportFormat | null {

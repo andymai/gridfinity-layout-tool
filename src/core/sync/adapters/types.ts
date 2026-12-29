@@ -64,6 +64,7 @@ export type AdapterChangeListener = (change: AdapterChange) => void;
 export type PushPlan<T> =
   | { readonly status: 'send'; readonly item: SyncableItem<T> }
   | { readonly status: 'skip' }
+  | { readonly status: 'other-account' }
   | { readonly status: 'defer'; readonly reason: string }
   | { readonly status: 'throttle'; readonly retryAfterMs: number | null };
 

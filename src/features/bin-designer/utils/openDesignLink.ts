@@ -6,8 +6,13 @@ import { saveDesign, setActiveDesignId } from '@/features/bin-designer/storage/D
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
+import { trackEvent } from '@/shared/analytics/posthog';
 import { decodeDesignLink } from '@/shared/plan/designLink';
-import type { DesignExportFormat, DesignLinkNotLoaded } from '@/shared/plan/designLink';
+import type {
+  DesignExportFormat,
+  DesignLinkFrom,
+  DesignLinkNotLoaded,
+} from '@/shared/plan/designLink';
 import type { BinParams } from '../types';
 import { designerReady } from '@/features/bin-designer/utils/designerReady';
 import { parseDesignJSON } from './designJson';
@@ -100,7 +105,8 @@ export async function openDesignLink(
   value: string,
   t: TFunction,
   isCurrent: () => boolean = () => true,
-  exportFormat: DesignExportFormat | null = null
+  exportFormat: DesignExportFormat | null = null,
+  from: DesignLinkFrom = 'other'
 ): Promise<Result<void, DesignLinkNotLoaded>> {
   const decoded = await decodeDesignLink(value);
   if (!isOk(decoded) && decoded.error.kind === 'not-loaded') return err(decoded.error);
@@ -110,6 +116,7 @@ export async function openDesignLink(
   };
   const design = isOk(decoded) ? linkedDesign(decoded.value, t) : null;
   const opened = await openAsNewDesign(design, messages, t, isCurrent);
+  if (opened) trackEvent('design_link_opened', { from });
   if (opened && exportFormat !== null) {
     const designer = useDesignerStore.getState();
     designer.setExportFileNameConfig({ ...designer.exportFileNameConfig, format: exportFormat });
