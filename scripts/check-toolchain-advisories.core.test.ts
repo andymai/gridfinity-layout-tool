@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  actionAdvisoryFindings,
-  concernsRelease,
+  actionFindings,
   dockerHubRepository,
   fixedVersions,
   githubAnnotation,
@@ -16,7 +15,6 @@ import {
   satisfiesNodeRange,
   versionsForCommit,
   type ActionAdvisory,
-  type AdvisedProduct,
 } from './check-toolchain-advisories.core.js';
 
 const DIGEST = `sha256:${'a'.repeat(64)}`;
@@ -353,157 +351,60 @@ describe('partitionByUpstreamFix', () => {
   });
 });
 
-describe('actionAdvisoryFindings', () => {
-  const OWN = 'repos/o/act/security-advisories?state=published&per_page=100';
-  const GLOBAL = 'advisories?ecosystem=actions&is_withdrawn=false&per_page=100&affects=';
-  const product = (patched: string, range: string, ecosystem = 'actions'): AdvisedProduct => ({
-    package: { ecosystem },
-    patched_versions: patched,
-    vulnerable_version_range: range,
-  });
-  const listed = (fixed: string | null, range: string, name = 'O/Act'): AdvisedProduct => ({
-    ...{ package: { ecosystem: 'actions', name }, vulnerable_version_range: range },
-    first_patched_version: fixed,
-  });
-  const advisory = (vulnerabilities: AdvisedProduct[], id = '1'): ActionAdvisory => ({
-    ghsa_id: `GHSA-${id}`,
-    cve_id: 'CVE-1',
+describe('actionFindings', () => {
+  const source = { file: 'ci.yml', line: 3 };
+  const advisory = (...entries: [name: string, fixed: string | null][]): ActionAdvisory => ({
+    ghsa_id: 'GHSA-1',
     summary: 'Bad.',
-    vulnerabilities,
+    vulnerabilities: entries.map(([name, fixed]) => ({
+      package: { name },
+      first_patched_version: fixed,
+    })),
   });
 
-  // A pin is `name@version`, or `name@` without a release tag, and can end with
-  // `@sha`. A number is a status, and a string is the answer of the compare API.
-  async function scan(pins: string[], answers: Record<string, unknown>, token = '') {
+  async function scan(answer: ActionAdvisory[] | number, versions = ['1.0.5'], token = '') {
     const calls: string[] = [];
     const request = (url: string, init: { headers: Record<string, string> }) => {
-      const path = url.replace('https://api.github.com/', '');
-      calls.push(`${path} ${init.headers.Authorization ?? 'no token'}`);
-      const [, tag] = /compare\/(.+)\.\.\./.exec(path) ?? [];
-      const known: Record<string, unknown> = {
-        [OWN]: [],
-        'repos/o/act': { full_name: 'O/Act' },
-        ...answers,
-      };
-      const answer = path.startsWith(GLOBAL)
-        ? (answers[GLOBAL] ?? [])
-        : (known[tag ?? path] ?? 404);
-      const status = typeof answer === 'number' ? answer : 200;
-      const body = typeof answer === 'string' ? { status: answer } : answer;
+      calls.push(`${url} ${init.headers.Authorization ?? 'no token'}`);
+      const body = url.endsWith('/repos/o/act') ? { full_name: 'O/Act' } : answer;
+      const status = typeof body === 'number' ? body : 200;
       return Promise.resolve(Response.json(body, { status }));
     };
-    const actions = pins.map((pin, line) => {
-      const [name, version, sha = SHA] = pin.split('@');
-      return { name, sha, version: version || undefined, source: { file: 'ci.yml', line } };
-    });
-    const findings = await actionAdvisoryFindings(actions, token, request as typeof fetch);
-    return { calls, findings, levels: findings.map((f) => `${f.level}:${f.source.line}`) };
+    const pin = { name: 'o/act', sha: SHA, source };
+    return { calls, findings: await actionFindings(pin, versions, token, request as typeof fetch) };
   }
 
-  it.each([
-    ['the fix is an ancestor', '', '1.0.5', { 'v1.0.5': 'ahead' }, []],
-    ['the pin is the fix', '', '1.0.5', { 'v1.0.5': 'identical' }, []],
-    ['the tag has no v', '', 'v1.0.5', { '1.0.5': 'ahead' }, []],
-    ['the pin is older', '', '1.0.5', { 'v1.0.5': 'behind' }, ['error:0']],
-    ['the pin has one fix of a list', '', '3.9.7, 4.9.7', { 'v4.9.7': 'ahead' }, []],
-    ['the pin has no fix of a list', '', '3.9.7 4.9.7', { 'v3.9.7': 'diverged' }, ['error:0']],
-    ['the fix comes after a release', '', '> v1.0.4', { 'v1.0.4': 'identical' }, ['error:0']],
-    ['the tag does not exist', '', '1.0.5', {}, ['warning:0']],
-    ['GitHub fails on the tag', '', '1.0.5', { 'v1.0.5': 500 }, ['warning:0']],
-    ['no fix exists', '1.0.4', 'none', {}, ['warning:0']],
-    ['a later release is detached', '1.0.6', '1.0.5', { 'v1.0.5': 'diverged' }, []],
-    ['a later minor has its own fix', '1.5.0', '1.4.1, 1.6.2', { 'v1.4.1': 'behind' }, ['error:0']],
-    ['the fix is also a major tag', '1.0.4', '1.0.5, v1', { 'v1.0.5': 'behind' }, ['error:0']],
-    ['the major is not named', '5.0.0', '1.0.5', { 'v1.0.5': 'diverged' }, []],
-  ])('reads the list of a repo when %s', async (_, version, patched, answers, levels) => {
-    const own = { [OWN]: [advisory([product(patched, '< 1.6.2')])] };
-    expect((await scan([`o/act@${version}`], { ...own, ...answers })).levels).toEqual(levels);
+  it('looks up each release in the spelling of the pin and of the repo', async () => {
+    const list = 'advisories?ecosystem=actions&is_withdrawn=false&per_page=100&affects=';
+    const releases = ['o/act@1.0.5,O/Act@1.0.5', 'o/act@1.0.4,O/Act@1.0.4'].map((r) => list + r);
+    const urls = ['repos/o/act', ...releases].map((path) => `https://api.github.com/${path}`);
+    const versions = ['1.0.5', '1.0.4'];
+    expect((await scan([], versions)).calls).toEqual(urls.map((url) => `${url} no token`));
+    expect((await scan([], versions, 't')).calls).toEqual(urls.map((url) => `${url} Bearer t`));
   });
 
-  it('ignores the fix of another product, and keeps an advisory that names none', async () => {
-    const products = [product('3.2.3', '< 3.2.3'), product('2.0.3', '< 2.0.3', '')];
-    const answers = { [OWN]: [advisory(products)], 'v3.2.3': 'behind', 'v2.0.3': 'ahead' };
-    expect((await scan(['o/act@'], answers)).levels).toEqual(['error:0']);
-    expect((await scan(['o/act@1.0.5'], { [OWN]: [advisory([])] })).levels).toEqual(['warning:0']);
+  it('gives a commit one error with each fixed version of this action', async () => {
+    const answer = [advisory(['O/Act', '1.0.6'], ['o/act', '2.0.1'], ['x/y', '9.0.0'])];
+    const title = 'o/act@1.0.5: GHSA-1';
+    expect((await scan(answer, ['1.0.5', '1.0.4'])).findings).toEqual([
+      { level: 'error', title, message: 'Bad. (fixed in 1.0.6, 2.0.1)', source },
+    ]);
   });
 
-  it('asks the global list one time for all releases, in the spelling of the pin and of the repo', async () => {
-    const other = {
-      'repos/x/y': { full_name: 'x/y' },
-      'repos/x/y/security-advisories?state=published&per_page=100': [],
-    };
-    const pins = ['o/act@1.0.5', 'o/act@1.0.6', 'x/y@2', 'x/y@'];
-    const { calls } = await scan(pins, other);
-    const affects = 'o/act@1.0.5,O/Act@1.0.5,o/act@1.0.6,O/Act@1.0.6,x/y@2';
-    const asked = calls.filter((c) => c.startsWith('advisories'));
-    expect(asked).toEqual([`${GLOBAL}${affects} no token`]);
-    expect((await scan(['x/y@'], other)).calls.join()).not.toContain(GLOBAL);
+  it('gives a warning when this action has no fixed version', async () => {
+    const { findings } = await scan([advisory(['O/Act', null], ['x/y', '9.0.0'])]);
+    expect(findings).toMatchObject([{ level: 'warning', message: 'Bad. (no fixed release yet)' }]);
   });
 
-  it('gives each release that the global list names its own result', async () => {
-    const answers = {
-      [GLOBAL]: [
-        advisory([listed('1.0.5', '>= 1.0.3, < 1.0.5'), listed('9.0.0', '< 9.0.0', 'x/y')], '1'),
-        advisory([listed(null, '= 1.0.2')], '2'),
-      ].map((a) => ({ ...a, cve_id: null })),
-    };
-    const pins = ['o/act@1.0.4', 'o/act@1.0.2', 'o/act@1.0.5', 'o/act@'];
-    const { findings, levels } = await scan(pins, answers);
-    expect(levels).toEqual(['error:0', 'warning:1']);
-    expect(findings[0]?.message).toBe('Bad. (fixed in 1.0.5)');
+  it('gives a warning for a pin without a release tag', async () => {
+    const warning = { level: 'warning', title: 'o/act@bbbbbbbbbbbb: no release tag' };
+    expect(await scan([], [])).toMatchObject({ calls: [], findings: [warning] });
   });
 
-  it('compares a short version with the fix in the global list', async () => {
-    const answers = { [GLOBAL]: [advisory([listed('1.0.5', '< 1.0.5')])], 'v1.0.5': 'ahead' };
-    expect((await scan(['o/act@1'], answers)).levels).toEqual([]);
-  });
-
-  it('reports an advisory of both lists one time, and an error before a warning', async () => {
-    const global = [advisory([listed('1.0.5', '< 1.0.5')], '2')];
-    const same = await scan(['o/act@1.0.4'], {
-      [OWN]: [advisory([product('1.0.5', '')])],
-      [GLOBAL]: global,
-      'v1.0.5': 'behind',
-    });
-    expect(same.findings.map((f) => f.title)).toEqual(['o/act@1.0.4: GHSA-2']);
-    const unfixed = { [OWN]: [advisory([product('', '')])], [GLOBAL]: global };
-    expect((await scan(['o/act@1.0.4'], unfixed)).levels).toEqual(['error:0']);
-  });
-
-  it('reports a commit one time when any of its releases is vulnerable', async () => {
-    const pins = ['o/act@1.0.6', 'o/act@1.0.5', 'o/act@1.0.4', 'o/act@1.0.4@other'];
-    const answers = { [GLOBAL]: [advisory([listed('2.0.0', '<= 1.0.5')])], 'v2.0.0': 'behind' };
-    expect((await scan(pins, answers)).levels).toEqual(['error:1', 'error:3']);
-  });
-
-  it('reads each repo one time, with the token only when there is one', async () => {
-    const paths = ['repos/o/act', OWN];
-    const { calls } = await scan(['o/act@', 'O/Act@'], {});
-    expect(calls).toEqual(paths.map((path) => `${path} no token`));
-    const withToken = await scan(['o/act@'], {}, 't');
-    expect(withToken.calls).toEqual(paths.map((path) => `${path} Bearer t`));
-  });
-
-  it.each([
-    ['the repo', { 'repos/o/act': 404 }],
-    ['the list of the repo', { [OWN]: 404 }],
-    ['the global list', { [GLOBAL]: 503 }],
-    ['the rate limit', { [OWN]: [advisory([product('1.0.5', '')])], 'v1.0.5': 403 }],
-  ])('fails when a request fails: %s', async (_, answers) => {
-    await expect(scan(['o/act@1.0.4'], answers)).rejects.toThrow(/-> (404|503|403)$/);
-  });
-
-  it.each([
-    ['>= 4.0.0 and < 4.39.7', '', '5.0.0', false],
-    ['<= 1.1.0, <= 2.1.0', '1.1.1, 2.1.1', '2.0.0', true],
-    ['>= 3.26.11 and <= 3.28.2, or >= 2.26.11 and < 3', '3.28.3', '2.27.0', true],
-    ['< v2', '>= v3', '2.0.0', false],
-    ['= 1.3.0, = 1.3.1', '2.0.0', '1.3.1', true],
-    ['>= 1.11.6', '1.17.0', '2.0.0', false],
-    ['<= current', 'none', '7.0.0', true],
-    ['', '4.1.3', '3.0.0', false],
-  ])('range "%s" with the fix "%s" concerns %s: %s', (range, patched, version, expected) => {
-    expect(concernsRelease(product(patched, range), version)).toBe(expected);
+  it('fails when a request fails or the list fills a page', async () => {
+    await expect(scan(503)).rejects.toThrow(/-> 503$/);
+    expect((await scan(Array(99).fill(advisory()))).findings).toHaveLength(1);
+    await expect(scan(Array(100).fill(advisory()))).rejects.toThrow(/fills a page/);
   });
 });
 

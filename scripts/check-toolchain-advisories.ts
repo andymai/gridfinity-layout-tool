@@ -5,9 +5,8 @@
  *
  * - pnpm, corepack and the OS packages of the images against OSV
  * - the Node in an image against the index of Node's security working group
- * - the actions against GitHub: the global advisory list, which selects by
- *   release, and the list that the repo of each action publishes. OSV answers
- *   an empty list for an action when the query has a version.
+ * - the actions against GitHub's global advisory list, because OSV answers an
+ *   empty list for most actions when the query has a version
  *
  * Fails only on advisories we can act on: a fixed release exists for a package
  * pin, or the image tag's current build no longer has the advisory. Advisories
@@ -24,7 +23,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { gunzipSync, zstdDecompressSync } from 'node:zlib';
 import {
-  actionAdvisoryFindings,
+  actionFindings,
   fixedVersions,
   githubAnnotation,
   nodeCoreAdvisories,
@@ -294,21 +293,20 @@ async function checkImage(
   return findings;
 }
 
-// Gives one entry for each release of a pinned commit.
-async function resolveActions(actions: PinnedAction[]): Promise<PinnedAction[]> {
+async function resolveActions(
+  actions: PinnedAction[]
+): Promise<{ action: PinnedAction; versions: string[] }[]> {
   const execFileAsync = promisify(execFile);
-  const resolved = await Promise.all(
+  return Promise.all(
     actions.map(async (action) => {
       const { stdout } = await execFileAsync('git', [
         'ls-remote',
         '--tags',
         `https://github.com/${action.name}.git`,
       ]);
-      const versions = versionsForCommit(stdout, action.sha);
-      return versions.length > 0 ? versions.map((version) => ({ ...action, version })) : [action];
+      return { action, versions: versionsForCommit(stdout, action.sha) };
     })
   );
-  return resolved.flat();
 }
 
 function workflowFiles(): { path: string; text: string }[] {
@@ -332,23 +330,16 @@ async function main(): Promise<void> {
     workflows: workflowFiles(),
   });
   const actions = await resolveActions(pins.actions);
-  const findings: Finding[] = [];
-  const untagged = actions.filter((a) => !a.version);
-  for (const action of untagged) {
-    findings.push({
-      level: 'warning',
-      title: `${action.name}@${action.sha.slice(0, 12)}: no release tag`,
-      message: 'No version tag on this commit, so only the advisories of its repo are checked.',
-      source: action.source,
-    });
-  }
+  const untagged = actions.filter((a) => a.versions.length === 0).length;
+  const lookups = actions.map((a) => actionFindings(a.action, a.versions, process.env.GH_TOKEN));
+  const findings = (await Promise.all(lookups)).flat();
 
   const ids = await osvIdsFor(pins.packages);
-  let packageAdvisories = 0;
+  let found = findings.length - untagged;
   for (const [i, pin] of pins.packages.entries()) {
     const hits = ids[i] ?? [];
     if (hits.length === 0) continue;
-    packageAdvisories += hits.length;
+    found += hits.length;
     const result = await classify(pin.ecosystem, pin.name, hits);
     for (const f of result.fixable) {
       findings.push({
@@ -367,14 +358,10 @@ async function main(): Promise<void> {
       });
     }
   }
-  const count = (n: number): string => (n === 0 ? 'no advisories' : advisories(n));
-  console.log(`${pins.packages.length} package pins: ${count(packageAdvisories)} in OSV`);
-  const actionFindings = await actionAdvisoryFindings(actions, process.env.GH_TOKEN);
   console.log(
-    `${pins.actions.length} actions (${pins.actions.length - untagged.length} resolved to a release): ` +
-      `${count(actionFindings.length)} on GitHub`
+    `${pins.packages.length} package pins and ${pins.actions.length} actions ` +
+      `(${actions.length - untagged} resolved to a release): ${found === 0 ? 'no advisories' : advisories(found)}`
   );
-  findings.push(...actionFindings);
 
   let index: Promise<Record<string, NodeCoreEntry>> | undefined;
   const nodeIndex = (): Promise<Record<string, NodeCoreEntry>> =>
