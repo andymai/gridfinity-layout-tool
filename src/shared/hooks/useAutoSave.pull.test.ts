@@ -167,6 +167,23 @@ describe('a pull of the open layout', () => {
     expect(useLayoutStore.getState().layout.name).toBe('Drawer');
   });
 
+  it('keeps the undo steps when only the folder of the open layout changed', async () => {
+    const filed = { ...named('Drawer'), folderId: 'folder-1' };
+    act(() => useLayoutStore.getState().importLayout(filed, open, 'init'));
+    act(() => layoutCommands.setName('Edited here'));
+    await act(async () => {
+      await saveEdits();
+    });
+    const shown = useLayoutStore.getState().layout;
+    expect(shown.folderId).toBe('folder-1');
+    await pull(open, { ...structuredClone(shown), folderId: 'folder-2' });
+
+    expect(useLibraryStore.getState().getEntry(open)?.folderId).toBe('folder-2');
+    act(() => useHistoryStore.getState().undo());
+
+    expect(useLayoutStore.getState().layout.name).toBe('Drawer');
+  });
+
   it('keeps the undo steps of the open layout when another layout gets a pull', async () => {
     act(() => layoutCommands.setName('Edited here'));
     await act(async () => {
