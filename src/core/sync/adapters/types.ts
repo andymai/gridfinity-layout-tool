@@ -49,6 +49,7 @@ export interface AdapterChange {
   kind: 'put' | 'delete';
   id: string;
   modifiedAt: number;
+  isOfOtherTab?: true;
 }
 
 export type AdapterChangeListener = (change: AdapterChange) => void;

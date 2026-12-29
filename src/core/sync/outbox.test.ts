@@ -209,6 +209,26 @@ describe('enqueue / getAll', () => {
   });
 });
 
+describe('a delete that another tab made', () => {
+  const item = { kind: 'layouts', id: 'a' } as const;
+  const heard = { ...item, modifiedAt: 1001, op: 'delete', isOfOtherTab: true } as const;
+
+  it.each([
+    ['the delete of that tab', { ...item, modifiedAt: 5000, op: 'delete' } as const],
+    ['the undo of that tab', { ...item, modifiedAt: 5000, op: 'put' } as const],
+  ])('leaves %s in place', async (_name, queued) => {
+    await enqueue(queued);
+    await enqueueMany([heard]);
+    expect(await getAll()).toMatchObject([queued]);
+  });
+
+  it('replaces the save of the version that it deletes', async () => {
+    await enqueue({ ...item, modifiedAt: 1000, op: 'put' });
+    await enqueueMany([heard]);
+    expect(await getAll()).toMatchObject([{ op: 'delete', modifiedAt: 1001 }]);
+  });
+});
+
 describe('enqueue on a lost connection', () => {
   let uninstallFaults: () => void = () => undefined;
 

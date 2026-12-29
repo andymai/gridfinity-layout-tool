@@ -204,15 +204,15 @@ export async function duplicateDesign(
 export async function deleteDesign(id: BaseplateDesignId): Promise<Result<void, StorageError>> {
   try {
     const db = await baseplateDb.get();
-    const exists: unknown = await db.get(DESIGNS_STORE, id);
+    const design = (await db.get(DESIGNS_STORE, id)) as SavedBaseplateDesign | undefined;
 
-    if (!exists) {
+    if (!design) {
       return err(storageNotFound(`Baseplate design '${id}' not found`));
     }
 
     await db.delete(DESIGNS_STORE, id);
     forgetUnsaved(`baseplate:${id}`);
-    emitBaseplateEvent({ type: 'delete', id, deletedAt: new Date().toISOString() });
+    emitBaseplateEvent({ type: 'delete', id, deletedAt: isoStampAfter(design.updatedAt) });
     return ok(undefined);
   } catch (e) {
     return err(storageUnavailable('indexedDB', e));

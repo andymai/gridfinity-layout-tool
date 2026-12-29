@@ -352,6 +352,30 @@ describe('folderAdapter.subscribe', () => {
     expect(seen).toHaveLength(3);
   });
 
+  it('gives a delete a time after an edit that is ahead of the clock', () => {
+    const ahead = Date.now() + 3_600_000;
+    setFolders([folder('folder_1_a', ahead)]);
+    const seen: AdapterChange[] = [];
+    const unsubscribe = folderAdapter.subscribe((c) => seen.push(c));
+
+    setFolders([]);
+
+    expect(seen).toEqual([{ kind: 'delete', id: 'folder_1_a', modifiedAt: ahead + 1 }]);
+    unsubscribe();
+  });
+
+  it('gives a delete of another tab the time just after the edit that it saw', () => {
+    const seen: AdapterChange[] = [];
+    const unsubscribe = folderAdapter.subscribe((c) => seen.push(c));
+
+    setStoredLibrary({ ...useLibraryStore.getState().library, folders: [] });
+
+    expect(seen).toEqual([
+      { kind: 'delete', id: 'folder_1_a', modifiedAt: 1001, isOfOtherTab: true },
+    ]);
+    unsubscribe();
+  });
+
   it('leaves out the saves that come from storage, and goes on from them', () => {
     const seen: AdapterChange[] = [];
     const unsubscribe = folderAdapter.subscribe((c) => seen.push(c));

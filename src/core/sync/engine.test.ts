@@ -351,6 +351,47 @@ describe('push: DELETE', () => {
     );
     expect(await outboxGetAll()).toEqual([]);
   });
+
+  it('sends the time of a delete that was queued before a reload', async () => {
+    await outboxEnqueue({ kind: 'layouts', id: 'lay-1', modifiedAt: 5000, op: 'delete' });
+    engine.start(adapters);
+    await flush();
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.method).toBe('DELETE');
+    expect(new Headers(init.headers).get('X-Sync-Deleted-At')).toBe('5000');
+  });
+
+  describe('that the account refuses for a later edit', () => {
+    const stored = { layout: { v: 99 }, modifiedAt: 9000, schemaVersion: 1 };
+    const refusal = (body: object) => Response.json(body, { status: 409 });
+
+    it('writes the stored copy to the device, and says nothing', async () => {
+      fetchMock.mockResolvedValueOnce(refusal({ stored }));
+      engine.start(adapters);
+      const events: engine.EngineEvent[] = [];
+      engine.onEngineEvent((e) => events.push(e));
+      layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 5000 });
+      await flush();
+
+      const copy = { id: 'lay-1', payload: { v: 99 }, modifiedAt: 9000, schemaVersion: 1 };
+      expect(await layoutsAdapter.get('lay-1')).toEqual(copy);
+      expect(await outboxGetAll()).toEqual([]);
+      expect(events).toEqual([]);
+      expect(useSyncStatusStore.getState().state).toBe('idle');
+    });
+
+    it('leaves the item to the next pull when the answer has no copy', async () => {
+      pullState.lastIndexUpdatedAt = 1000;
+      fetchMock.mockResolvedValueOnce(refusal({ stored: null }));
+      engine.start(adapters);
+      layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 5000 });
+      await flush();
+
+      expect(await outboxGetAll()).toEqual([]);
+      expect(pullState.lastIndexUpdatedAt).toBe(0);
+    });
+  });
 });
 
 describe('items that a pull queues', () => {
@@ -425,7 +466,7 @@ describe('push: 409 conflict', () => {
     const serve = ({ baseplates = {}, layouts = {}, layoutTime = 9000 }: Account = {}): void => {
       const layout = { activeBaseplateId: 'bp-1' };
       fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
-        if (url.startsWith('/api/sync/layouts/') && init?.method !== 'PUT') {
+        if (url.startsWith('/api/sync/layouts/') && init?.method === undefined) {
           return Response.json({ envelope: { layout, modifiedAt: layoutTime, schemaVersion: 1 } });
         }
         if (url === '/api/sync/manifest') {
@@ -441,12 +482,15 @@ describe('push: 409 conflict', () => {
             );
       });
     };
-    const conflict = async (account?: Account): Promise<engine.EngineEvent[]> => {
+    const conflict = async (
+      account?: Account,
+      kind: AdapterChange['kind'] = 'put'
+    ): Promise<engine.EngineEvent[]> => {
       serve(account);
       engine.start(adapters);
       const events: engine.EngineEvent[] = [];
       engine.onEngineEvent((e) => events.push(e));
-      layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+      layoutsAdapter.triggerChange({ kind, id: 'lay-1', modifiedAt: 1000 });
       await vi.waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(1));
       await flush();
       return events;
@@ -489,16 +533,18 @@ describe('push: 409 conflict', () => {
     });
 
     it.each([
-      { baseplate: 'is missing here', isHere: false },
-      { baseplate: 'is older here than in the account', isHere: true },
-    ])('first gets the baseplate when it $baseplate', async ({ isHere }) => {
+      { op: 'put', baseplate: 'is missing here', isHere: false, events: taken },
+      { op: 'put', baseplate: 'is older here than in the account', isHere: true, events: taken },
+      { op: 'delete', baseplate: 'is missing here', isHere: false, events: [] },
+    ] as const)('first gets the baseplate for a $op when it $baseplate', async (given) => {
+      const { op, isHere, events } = given;
       if (isHere) await holdBaseplate();
       const heldAtWrite: unknown[] = [];
       vi.mocked(layoutsAdapter.applyRemote).mockImplementation(async () => {
         heldAtWrite.push((await baseplatesAdapter.get('bp-1'))?.payload);
       });
 
-      expect(await conflict({ baseplates: inAccount })).toMatchObject(taken);
+      expect(await conflict({ baseplates: inAccount }, op)).toMatchObject(events);
       expect(heldAtWrite).toEqual([{ v: 2 }]);
       expect(await outboxGetAll()).toEqual([]);
     });
@@ -534,6 +580,21 @@ describe('push: 409 conflict', () => {
         expect(await outboxGetAll()).toEqual([]);
       }
     );
+
+    it('brings back a deleted layout with a later pull when the baseplate cannot be stored', async () => {
+      const store = vi.mocked(baseplatesAdapter.applyRemote).getMockImplementation();
+      cannotStore();
+      const layouts = { 'lay-1': { modifiedAt: 9000 } };
+      await conflict({ baseplates: inAccount, layouts }, 'delete');
+      expect(layoutsAdapter.applyRemote).not.toHaveBeenCalled();
+      expect(await outboxGetAll()).toEqual([]);
+
+      if (store) vi.mocked(baseplatesAdapter.applyRemote).mockImplementation(store);
+      await pullNow(adapters);
+
+      expect(await baseplatesAdapter.get('bp-1')).toMatchObject({ payload: { v: 2 } });
+      expect(await layoutsAdapter.get('lay-1')).toMatchObject({ modifiedAt: 9000 });
+    });
 
     describe('with the time of the copy here, which a pull skips', () => {
       it.each(cannotBring)(
@@ -593,15 +654,17 @@ describe('push: 409 conflict', () => {
     });
   });
 
-  it('does not bring back an item that is deleted here during the push', async () => {
+  it.each(['put', 'delete'] as const)('keeps a delete made during the push of a %s', async (op) => {
     const stored = { layout: { v: 99 }, modifiedAt: 2000, schemaVersion: 1 };
-    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
-      if (init.method === 'DELETE') return new Response(null, { status: 200 });
+    fetchMock.mockImplementationOnce(async () => {
       layoutsAdapter.triggerChange({ kind: 'delete', id: 'lay-1', modifiedAt: 3000 });
+      await vi.waitFor(async () =>
+        expect(await outboxGetAll()).toMatchObject([{ op: 'delete', modifiedAt: 3000 }])
+      );
       return Response.json({ stored }, { status: 409 });
     });
     engine.start(adapters);
-    layoutsAdapter.triggerChange({ kind: 'put', id: 'lay-1', modifiedAt: 1000 });
+    layoutsAdapter.triggerChange({ kind: op, id: 'lay-1', modifiedAt: 1000 });
 
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     await flush();
