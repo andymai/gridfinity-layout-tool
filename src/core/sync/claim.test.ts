@@ -609,6 +609,47 @@ describe('runClaim — diff quadrants', () => {
     expect(result.pulled).toBe(0);
   });
 
+  it.each([
+    ['removes an item with the same time as the delete, and does not send it', 5000, false],
+    ['keeps and sends an item that is 1 ms later than the delete', 5001, true],
+  ])('%s', async (_name, modifiedAt, isKept) => {
+    layouts.items.set('a', { id: 'a', payload: { v: 1 }, modifiedAt });
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        layouts: { a: { modifiedAt: 5000, sizeBytes: 0, deletedAt: 5000 } },
+        designs: {},
+        indexUpdatedAt: 5000,
+      })
+    );
+
+    const result = await runClaim(ctx());
+
+    expect(result).toEqual({ status: 'merged', pulled: isKept ? 0 : 1, pushed: isKept ? 1 : 0 });
+    expect(layouts.items.has('a')).toBe(isKept);
+    expect(enqueueMock).toHaveBeenCalledTimes(isKept ? 1 : 0);
+  });
+
+  it.each([
+    ['does not send a save with the same time as the delete that it lands during', 5000, 0],
+    ['sends a save that is 1 ms later than the delete that it lands during', 5001, 1],
+  ])('%s', async (_name, modifiedAt, pushed) => {
+    layouts.items.set('a', { id: 'a', payload: { v: 'old' }, modifiedAt: 1000 });
+    vi.mocked(layouts.applyRemoteDelete).mockImplementationOnce(async () => {
+      layouts.items.set('a', { id: 'a', payload: { v: 'saved now' }, modifiedAt });
+    });
+    fetchMock.mockResolvedValueOnce(
+      manifestResponse({
+        layouts: { a: { modifiedAt: 5000, sizeBytes: 0, deletedAt: 5000 } },
+        designs: {},
+        indexUpdatedAt: 5000,
+      })
+    );
+
+    await runClaim(ctx());
+
+    expect(enqueueMock).toHaveBeenCalledTimes(pushed);
+  });
+
   it('sends nothing for a layout that stays open after its delete with no newer save', async () => {
     layouts.items.set('a', { id: 'a', payload: { v: 'old' }, modifiedAt: 1000 });
     vi.mocked(layouts.applyRemoteDelete).mockResolvedValueOnce(undefined);

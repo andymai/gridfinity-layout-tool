@@ -9,11 +9,13 @@ import {
 } from '@/core/store';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
+import { isUnmadeDelete } from '@/core/storage';
 import type * as Storage from '@/core/storage';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 
 const loadLayoutAsyncMock = vi.fn();
 const saveLibraryMock = vi.fn();
+const storedAtSaveMock = vi.fn((library: LayoutLibrary) => library);
 
 vi.mock('@/core/storage', async (importOriginal) => ({
   ...(({ forgetUnmadeDelete, isUnmadeDelete, noteUnmadeDelete }: typeof Storage) => ({
@@ -27,7 +29,7 @@ vi.mock('@/core/storage', async (importOriginal) => ({
   saveLibraryOverStored: (
     library: LayoutLibrary,
     change: (current: LayoutLibrary) => LayoutLibrary
-  ) => saveLibraryMock(change(library)),
+  ) => saveLibraryMock(change(storedAtSaveMock(library))),
   computePreview: () => ({}),
 }));
 
@@ -95,6 +97,35 @@ describe('layoutAdapter.applyRemoteDelete of the open layout', () => {
     expect(useLayoutStore.getState().activeLayoutId).toBe(OPEN);
     expect(useLibraryStore.getState().library.activeLayoutId).toBe(OPEN);
     expect(loadLayoutAsyncMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['removes an entry with the same time as the delete', 1000, [OTHER]],
+    ['keeps an entry that is 1 ms later than the delete', 999, [OPEN, OTHER]],
+  ])('%s', async (_name, deletedAt, left) => {
+    await layoutAdapter.applyRemoteDelete(OPEN, deletedAt);
+
+    expect(useLibraryStore.getState().library.entries.map((e) => e.id)).toEqual(left);
+    expect(useLayoutStore.getState().activeLayoutId).toBe(left[0]);
+  });
+
+  it.each([
+    ['removes a save with the same time as the delete that it lands during', 2000, [OTHER], true],
+    [
+      'keeps a save that is 1 ms later than the delete that it lands during',
+      2001,
+      [OPEN, OTHER],
+      false,
+    ],
+  ])('%s', async (_name, savedAt, left, isNoted) => {
+    storedAtSaveMock.mockImplementationOnce((library) => ({
+      ...library,
+      entries: [entry(OPEN, savedAt, 'Open drawer, saved'), entry(OTHER, 900, 'Other drawer')],
+    }));
+    await layoutAdapter.applyRemoteDelete(OPEN, 2000);
+
+    expect(useLibraryStore.getState().library.entries.map((e) => e.id)).toEqual(left);
+    expect(isUnmadeDelete(OPEN, savedAt)).toBe(isNoted);
   });
 
   it('opens the next layout in the tick that removes the entry, before the library save', async () => {
