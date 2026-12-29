@@ -710,7 +710,7 @@ export function ExportDialog() {
           nextStep={
             exportSuccess?.placeBin ? (
               <BinExportBridge onPlaceBin={placeBinInLayout} />
-            ) : exportSuccess && exportSuccess.layoutBins > 0 ? (
+            ) : exportSuccess && exportSuccess.layoutBins > 0 && !isMobile ? (
               <LayoutExportOffer
                 count={exportSuccess.layoutBins}
                 onOpen={() => openLayoutExport(exportSuccess.layoutBins, exportSuccess.format)}

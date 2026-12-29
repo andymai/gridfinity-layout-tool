@@ -1509,10 +1509,13 @@ describe('ExportDialog', () => {
         reopen();
         await click(new RegExp(`download ${format}`, 'i'));
       };
-
-      it('comes after the second bin, once in a page load', async () => {
+      const downloadFirst = async (): Promise<void> => {
         render(<ExportDialog />);
         await download('a');
+      };
+
+      it('comes after the second bin, once in a page load', async () => {
+        await downloadFirst();
         expect(isOpen()).toBe(false);
         expect(mockTrackEvent).not.toHaveBeenCalled();
 
@@ -1535,23 +1538,20 @@ describe('ExportDialog', () => {
         ['the last bin of the layout', 'b', 'b', 'b'],
       ])('stays away after %s', async (_case, lastBin, id, originId) => {
         setBins('a', 'b', lastBin);
-        render(<ExportDialog />);
-        await download('a');
+        await downloadFirst();
         await download(id, '3mf', originId);
         expect(isOpen()).toBe(false);
       });
 
       it('stays away on a phone', async () => {
         vi.stubGlobal('innerWidth', 400);
-        render(<ExportDialog />);
-        await download('a');
+        await downloadFirst();
         await download('b');
         expect(isOpen()).toBe(false);
       });
 
       it.each([true, false])('waits for a save that gives %s', async (saved) => {
-        render(<ExportDialog />);
-        await download('a');
+        await downloadFirst();
         await download('b', '3mf');
         let settle = (_saved: boolean): void => undefined;
         saveGate.trackDesignWrite(new Promise<boolean>((resolve) => (settle = resolve)));
@@ -1571,33 +1571,33 @@ describe('ExportDialog', () => {
         expect(mockAddToast.mock.calls).toEqual(saved ? [] : [['Save failed', 'error']]);
       });
 
-      it('comes above the support ask when both are due', async () => {
-        render(<ExportDialog />);
-        await download('a');
-        mockShouldPromptSupport = true;
+      it('leaves when the window becomes as narrow as a phone', async () => {
+        await downloadFirst();
         await download('b');
+        expect(card()).toBeInTheDocument();
+        vi.stubGlobal('innerWidth', 400);
+        act(() => void window.dispatchEvent(new Event('resize')));
+        await vi.waitFor(() => expect(card()).toBeNull());
+      });
+
+      it('waits for the label plates too, then comes above the support ask', async () => {
+        await downloadFirst();
+        mockShouldPromptSupport = true;
+        mockPlates = [{ widthU: 1, text: 'M3' }];
+        await download('b');
+        expect(card()).toBeNull();
+        await click('Download label plates (STL)');
         const support = screen.getByText('Support me on Ko-fi');
         expect(card()?.compareDocumentPosition(support)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       });
 
       it('gives way to the offer to share when it is closed', async () => {
-        render(<ExportDialog />);
-        await download('a');
+        await downloadFirst();
         localStorage.removeItem('gridfinity-community-publish-nudge-v1');
         mockAddToast.mockClear();
         await download('b');
         await click('Done');
         await vi.waitFor(() => expect(mockAddToast).toHaveBeenCalledWith(SHARE));
-      });
-
-      it('waits for both files of a design with label plates', async () => {
-        render(<ExportDialog />);
-        await download('a');
-        mockPlates = [{ widthU: 1, text: 'M3' }];
-        await download('b');
-        expect(card()).toBeNull();
-        await click('Download label plates (STL)');
-        expect(card()).toBeInTheDocument();
       });
     });
   });

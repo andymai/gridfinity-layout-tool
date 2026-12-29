@@ -1,12 +1,13 @@
 import { useDesignOriginStore } from '@/core/store/designOrigin';
 import { useLayoutStore } from '@/core/store/layout';
-import type { LayoutId } from '@/core/types';
+import { designId } from '@/core/types';
+import type { DesignId, LayoutId } from '@/core/types';
 
 const STORAGE_KEY = 'gridfinity-designer-downloaded-bins-v1';
 
 let offered = false;
 
-function parseDesignIds(raw: string | null, layoutId: LayoutId): readonly string[] {
+function parseDesignIds(raw: string | null, layoutId: LayoutId): readonly DesignId[] {
   if (raw === null) return [];
   try {
     const value: unknown = JSON.parse(raw);
@@ -14,22 +15,22 @@ function parseDesignIds(raw: string | null, layoutId: LayoutId): readonly string
     const record = value as Record<string, unknown>;
     if (record.layoutId !== layoutId || !Array.isArray(record.designIds)) return [];
     const ids: readonly unknown[] = record.designIds;
-    return ids.every((id) => typeof id === 'string') ? ids : [];
+    return ids.every((id) => typeof id === 'string') ? ids.map((id) => designId(id)) : [];
   } catch {
     // A record that is not JSON counts as no record.
     return [];
   }
 }
 
-function recordDownload(openDesignId: string | null): readonly string[] {
+function recordDownload(openDesignId: string | null): readonly DesignId[] {
   const { origin } = useDesignOriginStore.getState();
   if (origin === null || openDesignId === null || origin.designId !== openDesignId) return [];
   const { layoutId } = origin;
   if (layoutId !== useLayoutStore.getState().activeLayoutId) return [];
   try {
     const before = parseDesignIds(localStorage.getItem(STORAGE_KEY), layoutId);
-    if (before.includes(openDesignId)) return [];
-    const designIds = [...before, openDesignId];
+    if (before.some((id) => id === openDesignId)) return [];
+    const designIds = [...before, designId(openDesignId)];
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ layoutId, designIds }));
     return designIds;
   } catch {
