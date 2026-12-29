@@ -3,6 +3,7 @@ import { createLogger } from '@/core/logger';
 import { useTranslation } from '@/i18n';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 import { DESIGN_HASH_PREFIX, designExportFormat } from '@/shared/plan/designLink';
+import { handleLinkFailure } from '@/features/bin-designer/utils/linkLoadFailure';
 
 const logger = createLogger('DesignLink');
 
@@ -18,23 +19,29 @@ export function useDesignLink(): void {
     let live = true;
     let latest = 0;
     const open = (): void => {
-      const { hash, search } = window.location;
+      const { hash, search, pathname } = window.location;
       // Counted for any address, so a link in work goes stale when the hash moves on.
       latest += 1;
       const mine = latest;
       if (!hash.startsWith(DESIGN_HASH_PREFIX)) return;
+      const isCurrent = (): boolean => live && mine === latest;
       // Loaded on demand: design links are rare, and the designer's first paint stays small.
       void import('../utils/openDesignLink')
         .then(({ openDesignLink }) =>
           openDesignLink(
             hash.slice(DESIGN_HASH_PREFIX.length),
             t.current,
-            () => live && mine === latest,
+            isCurrent,
             designExportFormat(search)
           )
         )
         .catch((error: unknown) => {
           logger.warn('Design link did not open', { error: String(error) });
+          return handleLinkFailure(error, {
+            address: pathname + search + hash,
+            message: () => t.current('share.problem.not-loaded'),
+            isCurrent,
+          });
         });
     };
     open();

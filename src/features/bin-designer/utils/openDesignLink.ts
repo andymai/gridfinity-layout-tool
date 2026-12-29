@@ -8,12 +8,12 @@ import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useD
 import { decodeDesignLink } from '@/shared/plan/designLink';
 import type { DesignExportFormat } from '@/shared/plan/designLink';
 import type { BinParams } from '../types';
+import { designerReady } from '@/features/bin-designer/utils/designerReady';
 import { parseDesignJSON } from './designJson';
 import { fetchDesignerShare } from './designerShare';
 import { linkedParams } from './linkedParams';
 import { toStorable } from './storableParams';
 
-const READY_TIMEOUT_MS = 5000;
 const NAME_MAX_CHARS = 64;
 
 interface NewDesign {
@@ -30,23 +30,6 @@ function linkedDesign(json: string, t: TFunction): NewDesign | null {
     // The migration can throw on a value whose kind the structure check does not see.
     return null;
   }
-}
-
-// The startup load opens the remembered design a moment after the page mounts.
-// A design that opened first would have that one load over it.
-function designerReady(): Promise<void> {
-  if (useDesignerStore.getState().currentDesignId) return Promise.resolve();
-  return new Promise((resolve) => {
-    const done = (): void => {
-      clearTimeout(timer);
-      stop();
-      resolve();
-    };
-    const stop = useDesignerStore.subscribe((state) => {
-      if (state.currentDesignId) done();
-    });
-    const timer = setTimeout(done, READY_TIMEOUT_MS);
-  });
 }
 
 function toast(message: string, type: 'success' | 'error'): void {
@@ -119,6 +102,7 @@ export async function openDesignLink(
   exportFormat: DesignExportFormat | null = null
 ): Promise<void> {
   const decoded = await decodeDesignLink(value);
+  if (!isOk(decoded) && decoded.error.kind === 'not-loaded') throw decoded.error.cause;
   const messages = {
     refused: t('binDesigner.invalidDesignFile'),
     opened: (name: string) => t('binDesigner.importDesignSuccess', { name }),

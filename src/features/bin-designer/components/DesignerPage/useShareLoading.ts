@@ -7,15 +7,14 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { createLogger } from '@/core/logger';
-import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { handleLinkFailure } from '@/features/bin-designer/utils/linkLoadFailure';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 
 const logger = createLogger('DesignShare');
 
 export function useShareLoading(): boolean {
-  const addToast = useToastStore((s) => s.addToast);
   const t = useLatestRef(useTranslation());
 
   const shareHandled = useRef(false);
@@ -55,8 +54,8 @@ export function useShareLoading(): boolean {
     const shareId = urlParams.get('share');
     if (!shareId) return;
 
-    // Clean URL immediately (remove ?share= param)
     const url = new URL(window.location.href);
+    const address = url.pathname + url.search + url.hash;
     url.searchParams.delete('share');
     window.history.replaceState({}, '', url.pathname + url.search);
 
@@ -64,15 +63,14 @@ export function useShareLoading(): boolean {
       .then(({ openSharedDesign }) => openSharedDesign(shareId, t.current, () => isWanted.current))
       .catch((error: unknown) => {
         logger.warn('Shared design did not open', { error: String(error) });
-        if (!isWanted.current) return;
-        addToast({
-          message: t.current('binDesigner.toast.sharedDesignLoadFailed'),
-          type: 'error',
-          duration: 5000,
+        return handleLinkFailure(error, {
+          address,
+          message: () => t.current('binDesigner.toast.sharedDesignLoadFailed'),
+          isCurrent: () => isWanted.current,
         });
       })
       .finally(() => setShareLoading(false));
-  }, [addToast, t]);
+  }, [t]);
 
   return shareLoading;
 }

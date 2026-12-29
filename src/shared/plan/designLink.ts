@@ -30,6 +30,7 @@ export interface DesignTooLarge {
 export type DesignLinkError =
   | { readonly kind: 'malformed' }
   | { readonly kind: 'unsupported' }
+  | { readonly kind: 'not-loaded'; readonly cause: unknown }
   | { readonly kind: 'newer-version'; readonly version: number };
 
 /**
@@ -99,8 +100,11 @@ async function withToolSets(json: string): Promise<Result<string, DesignLinkErro
   if (typeof file !== 'object' || file === null) return err({ kind: 'malformed' });
   const { toolSets, ...rest } = file as Record<string, unknown>;
   if (toolSets === undefined) return ok(json);
-  const { expandLinkedSets } = await import('@/shared/toolSets/linkedSets');
-  const params = expandLinkedSets(rest.params, toolSets);
+  const expand = await import('@/shared/toolSets/linkedSets')
+    .then(({ expandLinkedSets }) => ok(expandLinkedSets))
+    .catch((cause: unknown) => err({ kind: 'not-loaded' as const, cause }));
+  if (!isOk(expand)) return expand;
+  const params = expand.value(rest.params, toolSets);
   if (params === null) return err({ kind: 'malformed' });
   const whole = JSON.stringify({ ...rest, params });
   return strToU8(whole).byteLength > MAX_INFLATED_BYTES ? err({ kind: 'malformed' }) : ok(whole);
