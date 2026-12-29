@@ -22,7 +22,9 @@ export function oldCopyScript({ buildTime, denylist }: OldCopyOptions, entryUrl:
         page ||
         caches
           .match('/index.html', { ignoreSearch: true, ignoreVary: true })
-          .catch(() => undefined)
+          .catch(() => {
+            // Without a readable stored page, the page waits for the server.
+          })
           .then((stored) => stored || answer)
     );
   };

@@ -80,6 +80,8 @@ If you take a short break during the first minute, the update applies then. If y
 
 If the version in the stored copy was built more than 7 days ago, the Layout Tool opens the newest version from the server. The page then already runs the new version, so it doesn't reload. If the server doesn't answer within 3 seconds, or answers with an error, the stored copy opens.
 
+When a new version starts in one tab, your other open tabs of the Layout Tool save their edits and reload too, without a wait for a pause.
+
 Just before a reload, this message shows: <Ui k="toast.updating" />
 
 After the reload, the Layout Tool puts back your selection, the active layer, the zoom, the panels and the 3D preview. You can continue where you stopped.

@@ -583,10 +583,6 @@ export function usePWAUpdate(): void {
 
   // Apply an available update without interrupting active work.
   //
-  // The smoke gate (when enabled via PostHog flag) runs first: it activates the
-  // new SW manually, spawns a hidden iframe to verify the new bundle boots, and
-  // either green-lights the reload or rolls back the precache.
-  //
   // The reload itself is hybrid:
   //   1. Wait up to SILENT_WINDOW_MS for an idle moment and reload quietly.
   //   2. If the user is still active, surface a persistent "Update available"

@@ -25,7 +25,12 @@ export interface NewestFilePlugin {
 
 const newestFileAfter404: NewestFilePlugin = {
   fetchDidSucceed: async ({ request, response }) =>
-    response.status === 404 ? fetch(request.url).catch(() => response) : response,
+    response.status === 404
+      ? fetch(request.url).catch(() => {
+          /* The page recovers from the 404, which says more than a network error. */
+          return response;
+        })
+      : response,
 };
 
 export interface SkewProtectionOptions extends SkewProtectionFetchOptions {
