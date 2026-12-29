@@ -12,6 +12,7 @@ import type { TFunction } from '@/i18n';
 export const RELOAD_TOAST = 'app-reload';
 
 let dropped: Layout | null = null;
+let leavesRunning = 0;
 
 /** Whether the open preview has edits that nothing stores, so leaving the page loses them. */
 export function previewEdited(): boolean {
@@ -65,10 +66,12 @@ export function dropPreviewEdits(layout: Layout = useLayoutStore.getState().layo
  */
 export async function withEditsDropped<T>(leave: () => Promise<T>, layout?: Layout): Promise<T> {
   dropPreviewEdits(layout);
+  leavesRunning += 1;
   try {
     return await leave();
   } finally {
-    dropped = null;
+    leavesRunning -= 1;
+    if (leavesRunning === 0) dropped = null;
   }
 }
 

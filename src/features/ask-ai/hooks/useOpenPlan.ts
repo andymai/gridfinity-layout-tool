@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/design-system';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
 import { useTranslation } from '@/i18n';
 import { mayLeavePreview, previewEdited, withEditsDropped } from '@/shared/utils/previewEdits';
+import { addPreviewEntry } from '@/shared/utils/previewEntry';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { offerUpdate } from '../utils/offerUpdate';
 
@@ -72,6 +73,7 @@ export function useOpenPlan(): OpenPlan {
         // The importer loads a cloud share from its /l/{id} address again
         // when the app remounts it, which would replace the plan.
         if (useSharedPreviewStore.getState().sharedPreview?.cloudShareId) clearCloudShareFromURL();
+        addPreviewEntry();
         activateLayout(layout, SHARED_PREVIEW_ID, t('askAi.plan.opened', { name: layout.name }));
         setSharedLayoutPreview(
           layout,
