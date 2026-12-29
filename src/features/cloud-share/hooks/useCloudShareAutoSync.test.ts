@@ -336,6 +336,17 @@ describe('useCloudShareAutoSync', () => {
         expect(messages()).toEqual([refusal]);
       });
 
+      it('says nothing when the owner left the room and changed the layout before the answer', async () => {
+        useLayoutStore.setState({ activeLayoutId: OWNED_LAYOUT_ID });
+        const { unmount } = renderBothUploaders();
+        await advance(500);
+        unmount();
+        useLayoutStore.setState({ layout: layoutWith('small'), lastEditSource: 'local' });
+        await advance(0);
+        expect(shareApi.updateShare).toHaveBeenCalledTimes(1);
+        expect(messages()).toEqual([]);
+      });
+
       it('says nothing when the owner deleted the share before the answer', async () => {
         const { unmount } = renderBothUploaders();
         await advance(500);

@@ -1,11 +1,12 @@
 import { CONSTRAINTS } from '@/core/constants';
+import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { useToastStore } from '@/core/store/toast';
-import type { Layout } from '@/core/types';
+import type { CloudShareInfo, Layout } from '@/core/types';
 import { shareErrorMessage } from '@/features/cloud-share/hooks/useCloudShare';
 import type { ShareUpload, UploadError } from '@/features/cloud-share/utils';
 import { getStaticTranslation as t } from '@/i18n';
-import { hashDesignContent } from '@/shared/utils/binParamsHash';
+import { sharedLayoutFingerprint } from '@/shared/utils/roomLinkStamp';
 
 function refusalReason(layout: Layout, error: UploadError): string {
   const max = CONSTRAINTS.GRID_MAX;
@@ -26,16 +27,22 @@ function refusalReason(layout: Layout, error: UploadError): string {
 
 export function refusalOf(
   layout: Layout,
-  shareId: string,
-  openLayout: () => Layout | null
+  { id, deleteToken }: Pick<CloudShareInfo, 'id' | 'deleteToken'>
 ): Pick<ShareUpload, 'content' | 'refusalStands' | 'refused'> {
   return {
-    content: () => hashDesignContent(layout),
+    content: () => `${deleteToken}:${sharedLayoutFingerprint(layout)}`,
     refusalStands: () => {
-      const { entries } = useLibraryStore.getState().library;
-      const isHeld = entries.some(({ cloudShare }) => cloudShare?.id === shareId);
-      const open = openLayout();
-      return isHeld && (!open || hashDesignContent(open) === hashDesignContent(layout));
+      const holder = useLibraryStore
+        .getState()
+        .library.entries.find(
+          ({ cloudShare }) => cloudShare?.id === id && cloudShare.deleteToken === deleteToken
+        );
+      if (!holder) return false;
+      const open = useLayoutStore.getState();
+      return (
+        open.activeLayoutId !== holder.id ||
+        sharedLayoutFingerprint(open.layout) === sharedLayoutFingerprint(layout)
+      );
     },
     refused: (error) => {
       useToastStore.getState().addToast({
@@ -44,7 +51,7 @@ export function refusalOf(
           reason: refusalReason(layout, error),
         }),
         type: 'error',
-        key: 'share-link-refused',
+        key: `share-link-refused:${id}`,
       });
     },
   };

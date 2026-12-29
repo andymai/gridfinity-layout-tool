@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { STAGING_ID } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
-import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin, Layer } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
 import {
@@ -129,6 +129,20 @@ describe('turnBin', () => {
   it('says why a stashed bin with a side over the limit does not turn', () => {
     const long = createTestBin({ id: binId('long'), layerId: STAGING_ID, width: gridUnits(60) });
     const { turned, toasts } = turn([long], 'long');
+    expect(turned).toBe(false);
+    expect(toasts).toEqual(['toast.binTooLarge']);
+  });
+
+  it('says why a square design bin over the limit does not turn', () => {
+    const side = gridUnits(60);
+    const square = createTestBin({
+      id: binId('square'),
+      layerId: STAGING_ID,
+      width: side,
+      depth: side,
+      linkedDesignId: designId('design'),
+    });
+    const { turned, toasts } = turn([square], 'square');
     expect(turned).toBe(false);
     expect(toasts).toEqual(['toast.binTooLarge']);
   });

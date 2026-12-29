@@ -13,7 +13,6 @@
 import { useEffect, useRef } from 'react';
 import { useMutation, useStorage, type LiveblocksStorage } from '@/liveblocks.config';
 import { updateShare } from '@/core/api/share';
-import type { Layout } from '@/core/types';
 import {
   claimRoomSaves,
   dropWaitingUpload,
@@ -55,7 +54,6 @@ export function useCloudShareAutoSync(
   const mountedShareIdRef = useRef<string | null>(null);
   const pendingSaveRef = useRef<(() => void) | null>(null);
   const latestFingerprintRef = useRef<string | null>(null);
-  const latestLayoutRef = useRef<Layout | null>(null);
 
   const recordSave = useMutation(({ storage, self }, saved: RoomLinkStamp): void => {
     if (!self.canWrite) return;
@@ -81,15 +79,12 @@ export function useCloudShareAutoSync(
   useEffect(() => {
     pendingSaveRef.current = null;
     latestFingerprintRef.current = null;
-    latestLayoutRef.current = roomLayout ?? null;
     if (!shareId || !deleteToken || !roomLayout) return;
 
     const fingerprint = roomLayoutFingerprint(roomLayout);
     latestFingerprintRef.current = fingerprint;
     const upload: ShareUpload = {
-      ...refusalOf(roomLayout, shareId, () =>
-        mountedShareIdRef.current === shareId ? latestLayoutRef.current : null
-      ),
+      ...refusalOf(roomLayout, { id: shareId, deleteToken }),
       key: `room:${fingerprint}`,
       send: () => updateShare(shareId, deleteToken, roomLayout),
       record: ({ lastUpdatedAt }) => {

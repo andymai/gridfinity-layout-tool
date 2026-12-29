@@ -37,12 +37,15 @@ const SHARED_LAYOUT_FIELDS = [
   'baseplateParams',
 ] as const satisfies readonly (keyof Layout)[];
 
-/** Staging bins do not count: they never cause a share save. */
-export function roomLayoutFingerprint(layout: Layout): string {
+export function sharedLayoutFingerprint(layout: Layout): string {
   const shared: Record<string, unknown> = {};
   for (const field of SHARED_LAYOUT_FIELDS) shared[field] = layout[field];
-  shared.bins = getGridBins(layout.bins);
   return hashDesignContent(shared);
+}
+
+/** Staging bins do not count: they never cause a share save. */
+export function roomLayoutFingerprint(layout: Layout): string {
+  return sharedLayoutFingerprint({ ...layout, bins: getGridBins(layout.bins) });
 }
 
 export function stampFor(layout: Layout, linkUpdatedAt: string | undefined): RoomLinkStamp {

@@ -759,6 +759,23 @@ describe('useOwnedShareSync', () => {
         expect(messages()).toEqual([]);
       });
 
+      it('names the cause again after the owner makes the link again', async () => {
+        vi.mocked(shareApi.updateShare).mockResolvedValue(err(apiBinLimit()));
+        const layout: Layout = { ...createDefaultLayout(), name: 'Garage' };
+        renderHook(() => useOwnedShareSync());
+        await editAndSync(layout);
+        const told = messages();
+        expect(told).toHaveLength(1);
+
+        act(() => {
+          useLibraryStore.setState({
+            library: createTestLibrary({ ...createCloudShareInfo(), deleteToken: 'new-token' }),
+          });
+        });
+        await editAndSync({ ...layout });
+        expect(messages()).toEqual(told);
+      });
+
       it('says nothing about a network error when a later try succeeds', async () => {
         vi.mocked(shareApi.updateShare).mockResolvedValueOnce(err(apiNetworkError()));
         renderHook(() => useOwnedShareSync());
