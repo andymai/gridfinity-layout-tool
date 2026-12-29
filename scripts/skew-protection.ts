@@ -23,14 +23,31 @@ export interface NewestFilePlugin {
   fetchDidSucceed: (param: { request: Request; response: Response }) => Promise<Response>;
 }
 
-const newestFileAfter404: NewestFilePlugin = {
-  fetchDidSucceed: async ({ request, response }) =>
-    response.status === 404
-      ? fetch(request.url).catch(() => {
-          /* The page recovers from the 404, which says more than a network error. */
-          return response;
-        })
-      : response,
+declare const caches: {
+  open: (name: string) => Promise<{ keys: () => Promise<{ url: string }[]> }>;
+};
+
+declare const self: { ownDeploymentId?: string | null };
+
+const fileOfOtherReleaseAfter404: NewestFilePlugin = {
+  fetchDidSucceed: async ({ request, response }) => {
+    if (response.status !== 404) return response;
+    try {
+      const newest = await fetch(request.url);
+      if (newest.status !== 404) return newest;
+      const deployments = await (await caches.open('deployments')).keys();
+      for (const { url } of deployments.reverse()) {
+        const id = new URL(url).pathname.slice(1);
+        if (id === self.ownDeploymentId) continue;
+        const headers = { 'x-deployment-id': id };
+        const old = await fetch(request.url, { headers, cache: 'reload' });
+        if (old.status === 200) return old;
+      }
+    } catch {
+      /* The page recovers from the 404, which says more than a network error. */
+    }
+    return response;
+  },
 };
 
 export interface SkewProtectionOptions extends SkewProtectionFetchOptions {
@@ -39,5 +56,5 @@ export interface SkewProtectionOptions extends SkewProtectionFetchOptions {
 
 export function skewProtectionOptions(env: SkewProtectionEnv): SkewProtectionOptions {
   const options = skewProtectionFetchOptions(env);
-  return options.fetchOptions ? { ...options, plugins: [newestFileAfter404] } : {};
+  return options.fetchOptions ? { ...options, plugins: [fileOfOtherReleaseAfter404] } : {};
 }
