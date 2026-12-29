@@ -196,6 +196,33 @@ describe('a request with a whole wall taper', () => {
     expect(overhangOf(straight).right).toBeCloseTo(base, 5);
   });
 
+  it.each(['chamfer', 'fillet'])('keeps the overhang of a side that a %s gives up', (profile) => {
+    const both = { ...flat, left: 6, right: 6 };
+    const on = made([
+      rim,
+      { path: 'overhang.right', value: 6 },
+      whole({ profile, bandHeight: 10, ...both }),
+    ]);
+    const angles = { ...flat, right: 3 };
+    const whole3 = { profile: 'draft', angleDeg: angles };
+    for (const open of [on, made([at('enabled', false)], on)]) {
+      for (const set of [
+        [whole({ enabled: true, ...whole3 })],
+        [whole({ enabled: true, ...whole3, bandHeight: 0, ...flat })],
+        [whole({ ...overhangOf(open).taper, enabled: true, ...whole3 })],
+        [at('enabled', true), at('profile', 'draft'), at('angleDeg', angles)],
+        [{ path: 'overhang', value: { ...overhangOf(open), taper: whole3 } }],
+      ]) {
+        const overhang = overhangOf(made(set, open));
+        expect(overhang.left).toBe(6);
+        expect(overhang.taper?.left).toBe(0);
+        expect(overhang.taper?.right).toBeGreaterThan(0);
+      }
+    }
+    const leaning = overhangOf(made([whole(whole3)], on));
+    expect(leaning.right).toBeCloseTo(leaning.taper?.right ?? 0, 5);
+  });
+
   it('holds the whole overhang under a taper that was off', () => {
     const off = made([rim, whole({ enabled: false, profile: 'chamfer', bandHeight: 10, left: 6 })]);
     const on = overhangOf(made([whole({ profile: 'draft', angleDeg: { ...flat, left: 3 } })], off));

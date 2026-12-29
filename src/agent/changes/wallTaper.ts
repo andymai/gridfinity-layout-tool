@@ -50,10 +50,15 @@ function restatesChamfer(set: readonly Change[], before: Settings, taper: Settin
 }
 
 function filledTaper(before: Settings, taper: Settings): Settings {
-  const filled = { ...EMPTY_WALL_TAPER, ...taper };
+  const filled: Settings = { ...EMPTY_WALL_TAPER, ...taper };
   const old = valueAt(before, TAPER);
-  if (filled.profile !== 'draft' || !isPlain(old) || old.enabled === false) return filled;
-  const flare = (side: string): unknown => (isSet(taper[side]) ? taper[side] : (old[side] ?? 0));
+  if (filled.profile !== 'draft' || !isPlain(old)) return filled;
+  const flare = (side: (typeof SIDES)[number]): unknown => {
+    const inset = old[side] ?? 0;
+    if (isSet(filled[side]) && filled[side] !== inset) return filled[side];
+    if (old.profile !== 'draft' && !isSet(valueAt(taper.angleDeg, side))) return 0;
+    return old.enabled === false ? filled[side] : inset;
+  };
   return {
     ...filled,
     left: flare('left'),
