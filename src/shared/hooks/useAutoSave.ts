@@ -13,6 +13,7 @@ import {
   useLayoutStore,
   useLibraryStore,
   useToastStore,
+  withDeletedOpenEntry,
   withOpenEntry,
 } from '@/core/store';
 import type { OpenLayoutRead } from '@/core/store';
@@ -81,7 +82,7 @@ async function writeNewest(
   read: OpenLayoutRead
 ): Promise<Result<Layout | null, StorageError>> {
   if (isAppDataCleared()) return ok(null);
-  const { library } = useLibraryStore.getState();
+  const library = withDeletedOpenEntry(useLibraryStore.getState().library);
   if (!library.entries.some((entry) => entry.id === savingLayoutId)) return ok(null);
   const open = readOpenLayout();
   const newest = open.id === savingLayoutId ? open : read;

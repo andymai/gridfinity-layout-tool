@@ -31,6 +31,7 @@ export interface AnalyticsData {
   /** Default-landing experiment arm, empty when not enrolled. Nothing writes
    *  it now; `applyDefaultLanding` keeps `test` browsers in the designer. */
   landingVariant: '' | 'control' | 'test';
+  turnedOnByUser: boolean;
 }
 
 export type PersonProperties = Record<string, unknown>;
@@ -69,6 +70,7 @@ export function createEmptyAnalyticsData(): AnalyticsData {
     cspViolationsDay: '',
     cspViolations: [],
     landingVariant: '',
+    turnedOnByUser: false,
   };
 }
 

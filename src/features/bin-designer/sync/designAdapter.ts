@@ -28,7 +28,7 @@ import {
   removeRegistryEntry,
 } from '@/features/bin-designer/store/customBinRegistry';
 import { clearAllTagAppearances } from '@/features/bin-designer/store/tagAppearance';
-import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
+import { migrateStoredParams } from '@/features/bin-designer/utils/storedParams';
 import { normalizeTags } from '@/features/bin-designer/utils/tags';
 import { readableOrNull, syncPersistError } from '@/core/sync/adapters/persistError';
 import { DESIGN_SCHEMA_VERSION } from '@/core/sync/payloadKey';
@@ -428,7 +428,9 @@ export const designAdapter: DesignAdapter = {
       // size, slant and split switch it had before, until the next reload.
       // Stored params can predate current fields, so they migrate first.
       const { params } = result.value;
-      registerDesign(params ? { ...result.value, params: migrateParams(params) } : result.value);
+      registerDesign(
+        params ? { ...result.value, params: migrateStoredParams(params) } : result.value
+      );
     } finally {
       suppressed.delete(item.id);
     }

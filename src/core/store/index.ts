@@ -3,9 +3,12 @@ export { useToastStore, INITIAL_TOAST_STATE } from './toast';
 export { useLibraryStore, createDefaultLibrary } from './library';
 export { queueLibraryWrite, withOpenEntry, writeLibrary } from './libraryWrites';
 export {
+  deletedOpenEntry,
+  isOpenLayoutEdited,
   isStoredCopy,
   leaveOpenLayout,
   leaveWithinWrite,
+  noteOpenLayoutDeleted,
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,
   baseOf,
@@ -19,6 +22,7 @@ export {
   saveOpenLayout,
   savedLaterCopy,
   storedCopyOf,
+  withDeletedOpenEntry,
 } from './openLayoutSaves';
 export type { OpenLayoutRead } from './openLayoutSaves';
 export {

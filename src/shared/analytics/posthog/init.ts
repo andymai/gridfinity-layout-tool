@@ -7,7 +7,12 @@ import type { PostHog } from 'posthog-js';
 import { useSettingsStore } from '@/core/store/settings';
 import { getDisplayMode } from '@/shared/pwa/displayMode';
 import { readCampaignParams, showCampaignParams } from './campaignParams';
-import { getStableUserId, syncAnalyticsDataAcrossWindows } from './identity';
+import {
+  getStableUserId,
+  loadAnalyticsData,
+  saveAnalyticsData,
+  syncAnalyticsDataAcrossWindows,
+} from '@/shared/analytics/posthog/identity';
 import { filterExceptionForPosthog } from './errorFilters';
 import { stripUrlFragments, whenLinkContentCleared } from './linkHash';
 
@@ -39,6 +44,8 @@ export function initAnalytics(): void {
   if (typeof window === 'undefined') return;
   if (import.meta.env.DEV) return; // Skip in development
 
+  syncAnalyticsDataAcrossWindows();
+
   const { analyticsEnabled } = useSettingsStore.getState().settings;
   if (!analyticsEnabled) return;
 
@@ -51,7 +58,6 @@ export function initAnalytics(): void {
     return;
   }
 
-  syncAnalyticsDataAcrossWindows();
   // Before the routes replace the landing address.
   const campaign = readCampaignParams();
   let restoreAddress: () => void = () => {};
@@ -126,11 +132,19 @@ export function initAnalytics(): void {
           return outgoing;
         },
       });
+      const endsStoredOptOut =
+        posthog.has_opted_out_capturing() && loadAnalyticsData().turnedOnByUser;
+      if (endsStoredOptOut) {
+        posthog.reset(true);
+        posthog.opt_in_capturing({ captureEventName: false });
+      }
       posthogInstance = posthog;
 
       // Before the first event, which carries them: the page view for a known
       // browser, `$identify` for a new one.
       events.updatePersonProperties();
+
+      if (endsStoredOptOut) posthog.identify(getStableUserId());
 
       // Fire a single pageview on app load
       posthog.capture('$pageview');
@@ -199,6 +213,7 @@ export function optInAnalytics(): void {
       noteCurrentDisplayMode();
     });
   } else {
+    saveAnalyticsData({ ...loadAnalyticsData(), turnedOnByUser: true });
     // Not started yet: a start still waiting goes on and checks the switch
     // again before it initializes, and one that failed or stopped cleared
     // initPromise, so this starts it again.
