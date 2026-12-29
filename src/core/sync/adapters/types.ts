@@ -108,13 +108,6 @@ export interface SyncAdapter<T = unknown> {
    */
   applyRemote(item: SyncableItem<T>, onKeptLocal?: () => void): Promise<void>;
 
-  /**
-   * Remove an item locally without firing the change listener. Used by
-   * the poller when it sees a remote tombstone newer than the local item.
-   *
-   * @param deletedAt - When the other device deleted it. The layout adapter keeps
-   *   a layout that was saved at that time or later. Without it, the item goes.
-   */
   applyRemoteDelete(id: string, deletedAt?: number): Promise<void>;
 
   /**

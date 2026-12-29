@@ -310,9 +310,6 @@ function noteFailure(retry: RetryFlag, failure: LocalFailure): void {
 }
 
 /**
- * For each remote entry, decide what to apply locally:
- *   - tombstone with `deletedAt > local.modifiedAt` → applyRemoteDelete
- *   - live entry with `modifiedAt > local.modifiedAt` → fetch + applyRemote
  * Returns the count of items applied.
  *
  * Locals not in the manifest aren't our problem — push handles those.
@@ -351,7 +348,7 @@ async function diffKind(
 
     try {
       if (entry.deletedAt !== undefined) {
-        if (localMtime !== undefined && localMtime < entry.deletedAt) {
+        if (localMtime !== undefined && localMtime <= entry.deletedAt) {
           await trackWrite(adapter.applyRemoteDelete(id, entry.deletedAt));
           applied++;
           failuresInARow = 0;
