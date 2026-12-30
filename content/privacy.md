@@ -216,7 +216,7 @@ Signed-in users can report a published design, whether or not they have publishe
 You can:
 
 - **Opt out of analytics** in Settings > Privacy
-- **Keep tool photos on your device** by choosing "Never" for "Sharper tool outlines" in Settings > Privacy, and by not asking an AI assistant to send one
+- **Keep tool photos on your device** by choosing "Never" for "Sharper tool outlines" in Settings > Privacy, and by not adding one to an Ask AI question or asking an AI assistant to send one
 - **Stop product emails** from the link in any email, or in Settings > Account
 - **Use your browser's privacy setting** (Global Privacy Control or Do Not Track) to disable analytics automatically
 - **Delete your shared layouts** using the share modal
