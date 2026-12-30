@@ -1,5 +1,6 @@
 import { CHECK_LIMITS } from '@/agent/contract';
 import type { MemberedFinding } from '@/agent/contract';
+import { isErr } from '@/core/result';
 import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
 import { withinWork } from '@/shared/utils/workBudget';
 import type { WorkBudget } from '@/shared/utils/workBudget';
@@ -18,14 +19,15 @@ export function checkBinDesignMembers(
   bedDepthMm: number,
   work?: WorkBudget
 ): MemberedFinding[] {
+  const overCopies = pocketCopies(params) > CHECK_LIMITS.POCKET_COPIES;
+  const pockets = withinWork(work, () => (overCopies ? [] : pocketFindingMembers(params)));
   const tooMany = { code: 'pocketsTooMany', severity: 'warning' } as const;
   return [
     ...checkDesignOnBedMembers(params, bedWidthMm, bedDepthMm),
-    ...(pocketCopies(params) > CHECK_LIMITS.POCKET_COPIES
-      ? [{ finding: tooMany, members: [] }]
-      : (withinWork(work, () => pocketFindingMembers(params)) ?? [
-          { finding: { ...tooMany, key: 'outline' }, members: [] },
-        ])),
+    ...(overCopies ? [{ finding: tooMany, members: [] }] : []),
+    ...(isErr(pockets)
+      ? [{ finding: { ...tooMany, key: 'outline' }, members: [] }]
+      : pockets.value),
   ];
 }
 

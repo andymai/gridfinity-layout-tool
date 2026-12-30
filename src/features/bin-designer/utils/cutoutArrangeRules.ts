@@ -80,7 +80,11 @@ interface Packing {
 
 const area = (size: Size): number => size.width * size.depth;
 
-const PACK_POINT_WORK = 40;
+const PACK_POINT_WORK = 36;
+const COPY_POINT_WORK = 4;
+/** What a pack reads: each pocket, and then each point of its outline. */
+const packPoints = (cutouts: readonly Cutout[]): number =>
+  cutouts.reduce((sum, c) => sum + 12 + (cutoutOutlineRing(c)?.length ?? 0), 0);
 
 /**
  * The `count` smallest bins, no larger than this one on either side, that the
@@ -96,11 +100,8 @@ function packings(
 ): readonly Packing[] {
   const step = halfGrid ? DESIGNER_CONSTRAINTS.MIN_DIMENSION : 1;
   let best: readonly Packing[] = [];
-  // A pack measures each pocket, and then each point of its outline.
-  const work = params.cutouts.reduce(
-    (sum, c) => sum + (12 + (cutoutOutlineRing(c)?.length ?? 0)) * PACK_POINT_WORK,
-    0
-  );
+  const copies = copiesOf(params.cutouts, true).map((copy) => copy.cutout);
+  const work = packPoints(params.cutouts) * PACK_POINT_WORK + packPoints(copies) * COPY_POINT_WORK;
   const isFull = (cells: number): boolean =>
     best.length === count && cells >= area(best[count - 1].size);
   for (let width = step; width <= params.width + 1e-9; width += step) {

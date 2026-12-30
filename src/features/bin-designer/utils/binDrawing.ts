@@ -24,7 +24,6 @@ const BODY = '#d4d4d8';
 const CAVITY = '#fafafa';
 const LINE = '#3f3f46';
 const NOTE = '#52525b';
-
 const DRAWN_POINT_WORK = 200;
 
 const n = (value: number): number => Math.round(value * 100) / 100;

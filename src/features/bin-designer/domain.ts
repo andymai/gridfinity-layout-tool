@@ -1,7 +1,7 @@
 import { CONSTRAINTS } from '@/core/constants';
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { Bin, DesignId, Layout } from '@/core/types';
-import { err, ok } from '@/core/result';
+import { err, isErr, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
@@ -275,15 +275,16 @@ export function changePockets(
     raisedLock: () => 'This tool changes pockets only.',
   });
   const rules = tracedOutline === undefined ? editor : { ...editor, tracedOutline };
-  const prepared = withinWork(work, () =>
+  const ran = withinWork(work, () =>
     prepareCutoutChanges(settings, { summary: 'Pockets', set: [...set] }, rules)
   );
-  if (prepared === null) {
+  if (isErr(ran)) {
     return err({
       path: null,
-      reason: `The pocket changes of this call (${set.length}) are too much work for these pockets. Give fewer fit, arrange or applyFix changes in one call, or pockets with fewer outline points.`,
+      reason: `The pocket changes of this call (${set.length}) are too much work for these pockets. Give fewer fit, arrange or applyFix changes, or fewer designs, in one call, or pockets with fewer outline points.`,
     });
   }
+  const prepared = ran.value;
   if (prepared.kind === 'refused') {
     const { data } = prepared;
     return data.outcome === 'refused'
@@ -361,7 +362,7 @@ const DRAWING_CHARS = 600_000;
 export function binDesignDrawing(settings: Settings, work?: WorkBudget): BinDrawing | null {
   if (pocketsOverLimit(settings)) return null;
   const drawing = withinWork(work, () => binDrawingSvg(settings as unknown as BinParams));
-  return drawing === null || drawing.svg.length > DRAWING_CHARS ? null : drawing;
+  return isErr(drawing) || drawing.value.svg.length > DRAWING_CHARS ? null : drawing.value;
 }
 
 /**

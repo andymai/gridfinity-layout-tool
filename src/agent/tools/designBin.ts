@@ -329,7 +329,9 @@ export async function runDesignBin(
       : `The checks of the bin designer on a ${bedMm.width} x ${bedMm.depth} mm print bed found:`,
     ...findings.map((finding) => `- ${finding.text}`),
     ...(drawing === null
-      ? ['The result has no drawing: the pockets have too many copies or outline points to draw.']
+      ? [
+          'The result has no drawing: the pockets of all the designs in this call have too many copies or outline points to draw.',
+        ]
       : []),
     `Open it in the bin designer as a new design: ${url.value}`,
     ...(fileLink === null

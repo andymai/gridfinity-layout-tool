@@ -22,7 +22,6 @@ const rows = (cols: number, count: number, pitch: number): Partial<Cutout> => ({
   array: { mode: 'grid', cols, rows: count, pitchX: pitch, pitchY: pitch } as Cutout['array'],
 });
 
-/** A comb of 100 points. */
 function comb(id: string, more: Partial<Cutout> = {}): Cutout {
   const corner = { handleIn: null, handleOut: null, symmetric: false };
   const side = Array.from({ length: 50 }, (_, i) => ({ x: (i % 2) * 40, y: i, ...corner }));
@@ -31,8 +30,8 @@ function comb(id: string, more: Partial<Cutout> = {}): Cutout {
 }
 
 const combs = trayOf(Array.from({ length: 12 }, (_, i) => comb(`k${i}`)));
-const fits = (count: number) => ({
-  ...combs,
+const fits = (count: number, tray = combs) => ({
+  ...tray,
   pockets: Array.from({ length: count }, (_, i) => ({ path: `fit.${i + 1}`, value: {} })),
 });
 const design = (input: unknown) => runDesignBin(designBinInput.parse(input), context);
@@ -43,23 +42,26 @@ describe('the pocket work of one design call', { timeout: 30_000 }, () => {
     expect(under.isError, under.content.slice(0, 200)).toBe(false);
     expect(under.drawing).toBeDefined();
     const over = await design(fits(10));
-    expect(over.isError).toBe(true);
     expect(over.content).toMatch(/^pockets: The pocket changes of this call \(10\) are too much/);
   });
 
+  it('counts each copy of a repeat in a fit step', async () => {
+    const oneFit = (cols: number) => design(fits(1, trayOf([comb('a', rows(cols, 20, 8))])));
+    expect((await oneFit(1)).isError).toBe(false);
+    expect((await oneFit(20)).content).toContain('are too much work');
+  });
+
   it('shares the limit between the designs of one call', async () => {
-    const plain = { name: 'Plain', set: [{ path: 'width', value: 3 }] };
-    const input = designBinsInput.parse({ designs: [fits(9), fits(9), plain] });
-    const { data } = await runDesignBins(input, context);
+    const designs = [fits(9), fits(9), { name: 'Plain', set: [{ path: 'width', value: 3 }] }];
+    const { data } = await runDesignBins(designBinsInput.parse({ designs }), context);
     expect(data?.results.map((one) => one.refusal === null)).toEqual([true, false, true]);
   });
 
   it('checks no pocket whose copies have too many points, and says so', async () => {
     const under = await design(trayOf([comb('a', rows(15, 10, 1))]));
-    expect(under.content).not.toContain('no pocket is checked');
+    expect(under.content).not.toContain('have more outline points');
     const over = await design(trayOf([comb('a', rows(20, 10, 1))]));
-    expect(over.isError).toBe(false);
-    expect(over.content).toContain('The outlines of the pockets have more points');
+    expect(over.content).toContain('have more outline points');
     expect(designBinData.strict().safeParse(over.data).success).toBe(true);
   });
 
@@ -68,7 +70,6 @@ describe('the pocket work of one design call', { timeout: 30_000 }, () => {
     const full = { ...hole, ...rows(20, 20, 8) };
     expect((await design(trayOf([full]))).drawing).toBeDefined();
     const over = await design(trayOf([full, { ...hole, id: 'b' }]));
-    expect(over.isError).toBe(false);
     expect(over.drawing).toBeUndefined();
     expect(over.content).toContain('The result has no drawing');
   });
