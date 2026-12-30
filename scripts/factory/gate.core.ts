@@ -89,21 +89,38 @@ export function greptileVerdict(
 
 export interface ReviewComment {
   readonly author: string;
-  readonly originalCommitId: string;
-  readonly inReplyTo: number | null;
-  readonly path: string;
-  readonly line: number | null;
   readonly body: string;
 }
 
-/** Greptile's own findings on the head commit, without its replies in threads that others start. */
+export interface ReviewThread {
+  readonly resolved: boolean;
+  readonly path: string;
+  readonly line: number | null;
+  readonly commitId: string | null;
+  readonly comments: readonly ReviewComment[];
+}
+
 export function reviewFindings(
-  comments: readonly ReviewComment[],
-  headSha: string
+  threads: readonly ReviewThread[],
+  headSha: string,
+  isTrusted: (login: string) => boolean
 ): InlineFinding[] {
-  return comments
-    .filter((c) => c.author === GREPTILE && c.originalCommitId === headSha && c.inReplyTo === null)
-    .map(({ path, line, body }) => ({ path, line, body }));
+  return threads
+    .filter((t) => !t.resolved)
+    .flatMap((t): InlineFinding[] => {
+      const place = {
+        path: t.path,
+        line: t.line,
+        earlierCommit: t.commitId === headSha ? null : t.commitId,
+      };
+      const stranger = t.comments.findIndex((c) => c.author !== GREPTILE && !isTrusted(c.author));
+      const kept = t.comments.filter(
+        (c, i) => isTrusted(c.author) || stranger === -1 || i < stranger
+      );
+      if (stranger === 0) return kept.map((c) => ({ ...place, ...c, replies: [] }));
+      const [first, ...replies] = kept;
+      return kept.length === 0 ? [] : [{ ...place, ...first, replies }];
+    });
 }
 
 /** The summary that Greptile edits after each review pass; it links the commit it reviewed. */
@@ -392,10 +409,11 @@ export function nextAction(input: GateInput): GateAction {
   return { kind: 'fix', conflict: false, reason: `${reasons}.` };
 }
 
-export interface InlineFinding {
+export interface InlineFinding extends ReviewComment {
   readonly path: string;
   readonly line: number | null;
-  readonly body: string;
+  readonly earlierCommit: string | null;
+  readonly replies: readonly ReviewComment[];
 }
 
 export interface FailedJob {
@@ -413,6 +431,7 @@ export interface FixBriefInput {
   readonly findings: readonly InlineFinding[];
   readonly failedJobs: readonly FailedJob[];
   readonly maintainerComments: readonly { readonly author: string; readonly body: string }[];
+  readonly earlierRounds: readonly string[];
   readonly taskBrief: string;
   /** The run merges main before the agent starts: with conflicts, or cleanly when the PR is behind main. */
   readonly merge: 'none' | 'clean' | 'conflict';
@@ -462,7 +481,26 @@ export function tailOfLog(log: string): string {
   return head.slice(-LOG_LINES).join('\n').trim();
 }
 
+const commentText = (c: ReviewComment): string =>
+  c.author === GREPTILE ? cleanReviewText(c.body) : c.body.trim();
+
+function findingParts(f: InlineFinding): string[] {
+  const place = `${f.path}${f.line === null ? '' : `:${f.line}`}`;
+  return [
+    f.author === GREPTILE ? `### ${place}` : `### ${f.author} on ${place}`,
+    ...(f.earlierCommit === null
+      ? []
+      : [
+          `This comment is on the earlier commit ${f.earlierCommit.slice(0, 7)}, so its line can be different now.`,
+        ]),
+    commentText(f),
+    ...f.replies.flatMap((r) => [`Reply from ${r.author}:`, commentText(r)]),
+  ];
+}
+
 export function buildFixBrief(input: FixBriefInput): string {
+  const fromGreptile = input.findings.filter((f) => f.author === GREPTILE);
+  const fromMaintainers = input.findings.filter((f) => f.author !== GREPTILE);
   const sha = input.headSha.slice(0, 7);
   const parts =
     input.merge === 'conflict'
@@ -488,12 +526,15 @@ export function buildFixBrief(input: FixBriefInput): string {
     'When a finding is wrong, leave the code as it is and give the reason in .factory/pr-body.md.',
     'The installed packages and src/i18n/locales/en.json come from main. After a change to en.ts, run `pnpm run build:en-locale`. If the PR changes the dependencies, report failed: a fix round cannot install packages.'
   );
-  if (input.greptileSummary !== null || input.findings.length > 0) {
+  if (input.findings.some((f) => f.earlierCommit !== null)) {
+    parts.push(
+      'Each comment on an earlier commit below is in a thread that is still open. When a later commit already corrected it, change nothing for it. Answer each comment in .factory/pr-body.md.'
+    );
+  }
+  if (input.greptileSummary !== null || fromGreptile.length > 0) {
     parts.push(`## Greptile review of ${sha}`);
     if (input.greptileSummary !== null) parts.push(cleanReviewText(input.greptileSummary));
-    for (const f of input.findings) {
-      parts.push(`### ${f.path}${f.line === null ? '' : `:${f.line}`}`, cleanReviewText(f.body));
-    }
+    parts.push(...fromGreptile.flatMap(findingParts));
   }
   if (input.failedJobs.length > 0) {
     parts.push('## Failed checks');
@@ -501,9 +542,13 @@ export function buildFixBrief(input: FixBriefInput): string {
       parts.push(`### ${job.name}`, `\`\`\`text\n${job.logTail}\n\`\`\``);
     }
   }
-  if (input.maintainerComments.length > 0) {
+  if (input.maintainerComments.length > 0 || fromMaintainers.length > 0) {
     parts.push('## Comments from maintainers on the PR');
     for (const c of input.maintainerComments) parts.push(`### ${c.author}`, c.body.trim());
+    parts.push(...fromMaintainers.flatMap(findingParts));
+  }
+  if (input.earlierRounds.length > 0) {
+    parts.push('## Results of earlier fix rounds', ...input.earlierRounds);
   }
   parts.push('---', input.taskBrief.trim());
   return `${parts.join('\n\n')}\n`;

@@ -2431,6 +2431,7 @@
   "binDesigner.sizeSet.failed_one": "{count} velikost se nepodařilo vytvořit: {sizes}",
   "binDesigner.sizeSet.failed_few": "{count} velikosti se nepodařilo vytvořit: {sizes}",
   "binDesigner.sizeSet.failed_other": "{count} velikostí se nepodařilo vytvořit: {sizes}",
+  "binDesigner.sizeSet.designChanged": "Návrh se změnil, takže se nic nestáhlo. Exportujte ho znovu.",
   "binDesigner.selectDesign": "Vybrat {name}",
   "binDesigner.sendToComputer.action": "Poslat do počítače",
   "binDesigner.sendToComputer.noLink": "Tento návrh se do odkazu nevejde. Soubor návrhu najdeš v okně Exportovat.",

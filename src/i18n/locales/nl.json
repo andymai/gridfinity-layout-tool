@@ -2381,6 +2381,7 @@
   "binDesigner.sizeSet.exported_other": "{count} bins geëxporteerd",
   "binDesigner.sizeSet.failed_one": "{count} maat kon niet worden gemaakt: {sizes}",
   "binDesigner.sizeSet.failed_other": "{count} maten konden niet worden gemaakt: {sizes}",
+  "binDesigner.sizeSet.designChanged": "Het ontwerp is gewijzigd, dus er is niets gedownload. Exporteer het opnieuw.",
   "binDesigner.selectDesign": "{name} selecteren",
   "binDesigner.sendToComputer.action": "Naar mijn computer sturen",
   "binDesigner.sendToComputer.noLink": "Dit ontwerp past niet in een link. Het ontwerpbestand staat in het venster Exporteren.",

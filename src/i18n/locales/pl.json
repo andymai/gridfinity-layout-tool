@@ -2481,6 +2481,7 @@
   "binDesigner.sizeSet.failed_few": "Nie udało się utworzyć {count} rozmiarów: {sizes}",
   "binDesigner.sizeSet.failed_many": "Nie udało się utworzyć {count} rozmiarów: {sizes}",
   "binDesigner.sizeSet.failed_other": "Nie udało się utworzyć {count} rozmiaru: {sizes}",
+  "binDesigner.sizeSet.designChanged": "Projekt się zmienił, więc nic nie pobrano. Wyeksportuj go ponownie.",
   "binDesigner.selectDesign": "Wybierz {name}",
   "binDesigner.sendToComputer.action": "Wyślij na komputer",
   "binDesigner.sendToComputer.noLink": "Ten projekt nie mieści się w linku. Plik projektu znajdziesz w oknie Eksportuj.",
