@@ -4,9 +4,11 @@ import type { AskPhoto } from '@/agent/client/session';
 import { Button, IconButton, Popover, ProgressBar, Textarea, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/askAiEntry';
+import { hasEffortLine } from '../../hooks/useEffort';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { AskAiAttachedPhoto } from '../AskAiAttachedPhoto';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
+import { AskAiEffortLine } from '../AskAiEffortLine';
 import { AskAiEffortPicker } from '../AskAiEffortPicker';
 import type { AskAiEffortPickerProps } from '../AskAiEffortPicker';
 
@@ -156,7 +158,7 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
     const t = useTranslation();
     const menuId = useId();
     const errorId = useId();
-    const usedUpId = useId();
+    const effortLineId = useId();
     const picker = useRef<HTMLInputElement>(null);
     const field = useRef<HTMLTextAreaElement | null>(null);
     const setField = (el: HTMLTextAreaElement | null): void => {
@@ -184,8 +186,8 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
       return () => observer.disconnect();
     }, [value, touch]);
     const empty = !value.trim();
-    const standardUsedUp = effort?.usedUp.standard === true;
-    const describedBy = [standardUsedUp && usedUpId, error && errorId].filter(Boolean).join(' ');
+    const effortLine = effort !== undefined && hasEffortLine(effort) ? effort : null;
+    const describedBy = [effortLine && effortLineId, error && errorId].filter(Boolean).join(' ');
     const showMeter = fill !== null && fill >= METER_FROM;
     const [highlight, setHighlight] = useState(0);
     // Escape closes the menu until the reader types again.
@@ -345,10 +347,12 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
             ))}
           </ul>
         )}
-        {standardUsedUp && (
-          <p id={usedUpId} className="mb-2 px-0.5 text-xs text-balance text-content-secondary">
-            {t('askAi.effort.quickOnly')}
-          </p>
+        {effortLine && (
+          <AskAiEffortLine
+            {...effortLine}
+            id={effortLineId}
+            onGetCredits={() => effortLine.onOpenAt('offer')}
+          />
         )}
         {(photo !== null || photoPreparing) && (
           <AskAiAttachedPhoto

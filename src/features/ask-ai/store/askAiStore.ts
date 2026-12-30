@@ -3,10 +3,13 @@ import { restOf } from '@/agent/client/rest';
 import type { AskOrigin } from '@/agent/contract/askFacts';
 import type { Rest } from '@/agent/client/sessionTypes';
 import { useSettingsStore } from '@/core/store/settings';
+import { useSessionStore } from '@/core/sync/session/useSession';
 import { isAppDataCleared } from '@/core/storage/dataCleared';
 import type { AskAiWay, AskedPart } from '@/shared/askAi/askAiEntry';
 import type { ReviewedScan } from '@/shared/scanReview/reviewedScan';
 import { ASK_AI_ENDPOINT } from '../constants';
+import { takeCreditsReturn } from './creditsReturn';
+import type { CreditsReturn } from './creditsReturn';
 
 // The unsent question, kept per tab like the chat, so that closing the panel keeps it.
 const DRAFT_KEY = 'gridfinity:ask-ai-draft';
@@ -46,6 +49,25 @@ function quickOf(status: unknown): QuickStatus | null {
   return { share: quick.share, open: quick.open === true, standardADay: quick.standardADay };
 }
 
+/** What the server says about the credits of this account. */
+export interface CreditStatus {
+  readonly onSale: boolean;
+  readonly left: number;
+  /** Credits pay for a question now. */
+  readonly open: boolean;
+}
+
+function creditsOf(status: unknown): CreditStatus | null {
+  const { credits } = (status ?? {}) as {
+    credits?: Partial<Record<keyof CreditStatus, unknown>>;
+  };
+  if (typeof credits?.left !== 'number') return null;
+  return { onSale: credits.onSale === true, left: credits.left, open: credits.open === true };
+}
+
+// At the load of the module, because the designer rewrites its address after it opens a design.
+let returned = takeCreditsReturn();
+
 /** A question from beside the work. It begins with the name of a part and a colon. */
 export interface OutgoingQuestion {
   readonly text: string;
@@ -67,6 +89,10 @@ interface AskAiState {
   readonly rest: Rest | null;
   /** Null while the server has no levels. With Quick, `resting` and `rest` tell of Standard. */
   readonly quick: QuickStatus | null;
+  /** Null while credits do not concern this reader: no sale, and none left. */
+  readonly credits: CreditStatus | null;
+  /** The reader came back from the sign-in page or the payment page, until the panel handled it. */
+  readonly creditsReturn: CreditsReturn | null;
   readonly open: boolean;
   readonly way: AskAiWay;
   readonly draft: string;
@@ -105,6 +131,8 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   resting: false,
   rest: null,
   quick: null,
+  credits: null,
+  creditsReturn: null,
   open: false,
   way: 'button',
   focusTick: 0,
@@ -167,6 +195,9 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
 let checked: Promise<void> | null = null;
 let stopFollowing: (() => void) | null = null;
 
+const RETURN_TRIES = 10;
+const RETURN_WAIT_MS = 3000;
+
 function follow(): void {
   const { door, available } = useAskAiStore.getState();
   const shown = door && useSettingsStore.getState().settings.showAskAi;
@@ -175,39 +206,86 @@ function follow(): void {
   useAskAiStore.setState(shown ? { available: true } : { available: false, scan: null });
 }
 
+let reads = 0;
+let onTheirWay = 0;
+let newestRead = 0;
+
 /** Reads what the server takes now, and gives whether the door is open. Null: no answer. */
 async function readStatus(): Promise<boolean | null> {
+  const read = ++reads;
+  onTheirWay++;
   try {
     const response = await fetch(`${ASK_AI_ENDPOINT}?door=app`, {
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) return null;
     const status = (await response.json()) as { enabled?: unknown };
+    const door = status.enabled === true;
+    // An older answer can arrive last, and it can tell of another account.
+    if (read < newestRead) return door;
+    newestRead = read;
     const rest = restOf(status);
-    useAskAiStore.setState({ resting: rest !== null, rest, quick: quickOf(status) });
-    return status.enabled === true;
+    const quick = quickOf(status);
+    useAskAiStore.setState({
+      resting: rest !== null,
+      rest,
+      quick,
+      // The menu of the levels is the only place that shows a price.
+      credits: quick === null ? null : creditsOf(status),
+    });
+    return door;
   } catch {
     // Offline, or a server without the endpoint.
     return null;
+  } finally {
+    onTheirWay--;
   }
 }
 
-/** Reads the status again, after an answer showed that a level is used up. An open panel stays open. */
+/** Reads the status again, after an answer or a payment changed it. An open panel stays open. */
 export async function refreshAskAiStatus(): Promise<void> {
   await readStatus();
+}
+
+type Session = ReturnType<typeof useSessionStore.getState>;
+
+/** The free questions and the credits belong to an account, and another tab can change it. */
+function followAccount({ user, status }: Session, before: Session): void {
+  // The first answer about the session names the account that the status told of.
+  if (before.status === 'unknown' || user?.userId === before.user?.userId) return;
+  // An answer that is still on its way tells of the last account.
+  newestRead = reads + 1;
+  const { credits, quick } = useAskAiStore.getState();
+  if (credits !== null) useAskAiStore.setState({ credits: { ...credits, left: 0 } });
+  // Without levels, nothing on screen belongs to an account. The first answer can still tell of them.
+  if ((quick !== null || onTheirWay > 0) && status !== 'unknown') void refreshAskAiStatus();
+}
+
+function followAll(): () => void {
+  const stops = [useSettingsStore.subscribe(follow), useSessionStore.subscribe(followAccount)];
+  return () => stops.forEach((stop) => stop());
 }
 
 /** Asks the server once for each page load whether Ask AI in the app is on. */
 export function checkAskAiAvailability(): Promise<void> {
   checked ??= (async () => {
-    stopFollowing ??= useSettingsStore.subscribe(follow);
+    stopFollowing ??= followAll();
     // A self-hosted copy has no server functions.
     if ((import.meta.env.VITE_SELF_HOSTED as string | undefined) === '1') return;
-    const door = await readStatus();
+    let door = await readStatus();
+    // A buyer waits for their credits, so for them the first failure is not the last word.
+    for (let again = 0; door === null && returned !== null && again < RETURN_TRIES; again++) {
+      await new Promise((resolve) => setTimeout(resolve, RETURN_WAIT_MS));
+      door = await readStatus();
+    }
     // The button stays hidden with no answer.
     if (door === null) return;
     useAskAiStore.setState({ door });
     follow();
+    if (returned === null || !useAskAiStore.getState().available) return;
+    useAskAiStore.setState({ creditsReturn: returned });
+    returned = null;
+    useAskAiStore.getState().setOpen(true);
   })();
   return checked;
 }
@@ -223,6 +301,8 @@ export function resetAskAiAvailability(): void {
     resting: false,
     rest: null,
     quick: null,
+    credits: null,
+    creditsReturn: null,
     open: false,
     way: 'button',
     focusTick: 0,

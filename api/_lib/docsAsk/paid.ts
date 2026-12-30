@@ -9,6 +9,7 @@ import {
   waitCredits,
 } from '../credits/ledger.js';
 import type { FreeEnds } from '../credits/ledger.js';
+import { CREDIT_PRICES } from '../agent/index.js';
 import { creditsConfigured, onSale } from '../credits/stripe.js';
 import { countToday } from '../dailyCount.js';
 import { getRedis } from '../rateLimit.js';
@@ -21,8 +22,7 @@ import type { Level } from './levels.js';
 import { PENDING_TTL_MS } from './pending.js';
 import type { Door } from './tools.js';
 
-/** The credits that one question uses. Quick has no price, because it is always free. */
-const PRICES: Readonly<Partial<Record<Level, number>>> = { standard: 1, deep: 2 };
+const PRICES: Readonly<Partial<Record<Level, number>>> = CREDIT_PRICES;
 
 /**
  * The questions of an account in a day that the reader can end before their

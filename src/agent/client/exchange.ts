@@ -102,8 +102,10 @@ export function noteRest(
   target?: Exchange
 ): void {
   const rest = restOf(body);
-  // Quick still answers after Standard refused a try with more effort.
+  // Quick still answers after Standard refused a try with more effort, and a
+  // free level can still answer after a refusal of a paid question.
   if (rest === null || target?.asked?.stepUp === true) return;
+  if (target?.asked?.credits !== undefined) return;
   state.resting = true;
   state.rest = rest;
 }
@@ -111,6 +113,7 @@ export function noteRest(
 export function errorNotice(status: number, code: unknown): NoticeCode {
   if (code === 'RESTING') return 'resting';
   if (code === 'DAILY_LIMIT') return 'dailyLimit';
+  if (code === 'NO_CREDITS') return 'noCredits';
   if (status === 429) return 'rateLimited';
   if (status === 413) return 'tooLong';
   if (code === 'busy') return 'busy';

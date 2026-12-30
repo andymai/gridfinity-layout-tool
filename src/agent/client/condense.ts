@@ -2,17 +2,28 @@ import { isLive, photoField, sendable } from './exchange';
 import { levelFields } from './level';
 import { isSummary, isTurn, sizeOf } from './history';
 import type { ChatSize, Condensed, Conversation } from './history';
-import type { Exchange, SessionState } from './sessionTypes';
+import type { AskLevel, Exchange, SessionState } from './sessionTypes';
 
 /** The server's KEEP_TURNS: compaction keeps these questions and answers word for word. */
 export const KEEP_TURNS = 4;
 /** Past this fill the session condenses the chat before it sends the next question. */
-export const AUTO_COMPACT_FILL = 0.9;
+const AUTO_COMPACT_FILL = 0.9;
+/** Deep costs the most to read a long chat, for the same price, so its chats condense sooner. */
+const DEEP_COMPACT_FILL = 2 / 3;
 /**
  * At this many turns the session condenses the chat too: short turns can
  * reach the server's cap of 60 turns far below the token budget.
  */
-export const AUTO_COMPACT_TURNS = 40;
+const AUTO_COMPACT_TURNS = 40;
+
+/** Whether the chat condenses before its next question goes. */
+export const condensesFirst = (
+  turns: number,
+  fill: number | null,
+  level: AskLevel['level'] | undefined
+): boolean =>
+  (fill ?? 0) > (level === 'deep' ? DEEP_COMPACT_FILL : AUTO_COMPACT_FILL) ||
+  turns >= AUTO_COMPACT_TURNS;
 /** The server's MAX_FOCUS_CHARS: the longest focus that a compaction sends. */
 const MAX_FOCUS_CHARS = 200;
 
@@ -110,6 +121,6 @@ export function moveEarlier(state: SessionState, count: number): void {
   state.exchanges = live;
 }
 
-// A full chat of a few huge turns condenses too: the server keeps fewer of them.
+// A chat of a few huge turns condenses too: past half of the budget the server keeps fewer of them.
 export const canCondense = (turns: number, fill: number | null): boolean =>
-  turns > KEEP_TURNS || (turns > 0 && (fill ?? 0) > AUTO_COMPACT_FILL);
+  turns > KEEP_TURNS || (turns > 0 && (fill ?? 0) > DEEP_COMPACT_FILL);

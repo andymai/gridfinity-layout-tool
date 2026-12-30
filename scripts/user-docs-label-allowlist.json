@@ -246,6 +246,9 @@
   ],
   "exempt": {
     "askAi.effort.more": "Shows only while the server has the Quick level on, which is off. The docs name it when it goes on",
+    "askAi.credits.get": "Shows only while credits are on sale, which they are not. The docs name it when the sale opens",
+    "askAi.credits.more": "Shows only while credits are on sale, which they are not. The docs name it when the sale opens",
+    "askAi.credits.opening": "Shows only while credits are on sale, which they are not. The docs name it when the sale opens",
     "drawerSizePrompt.set": "Only the ask arm of the drawer-size-first experiment shows it; document it if the arm launches"
   }
 }

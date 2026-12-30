@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { fireEvent, render } from '@testing-library/react';
 import { AskAiComposer } from '@/features/ask-ai/components/AskAiComposer';
 import { AskAiEffortPicker } from '@/features/ask-ai/components/AskAiEffortPicker';
+import type { AskAiEffortPickerProps } from '@/features/ask-ai/components/AskAiEffortPicker';
 import { PrintedMark } from '@/features/print-export/components';
 import { TabletPanelOverlay } from './TabletPanelOverlay';
 import { resetAllStores } from '@/test/testUtils';
@@ -73,15 +74,20 @@ describe('TabletPanelOverlay', () => {
   it('leaves the keys to an open popover, from inside it and from its button', () => {
     const onClose = vi.fn();
     function Effort() {
-      const [open, setOpen] = useState(false);
-      const [on, setOn] = useState<'quick' | 'standard'>('quick');
+      const [at, setAt] = useState<AskAiEffortPickerProps['openAt']>(null);
+      const [on, setOn] = useState<AskAiEffortPickerProps['on']>('quick');
       return (
         <AskAiEffortPicker
           on={on}
-          usedUp={{ quick: false, standard: false }}
+          wanted={on}
+          price={0}
+          usedUp={{ quick: false, standard: false, deep: true }}
+          standardFree
           standardADay={15}
-          open={open}
-          onOpenChange={setOpen}
+          credits={null}
+          tool="layout"
+          openAt={at}
+          onOpenAt={setAt}
           onPick={setOn}
         />
       );

@@ -4,6 +4,7 @@ import {
   loadAuthReturnPath,
   saveCommunityReopenDesign,
   saveAuthReturnPath,
+  saveToolReturnPath,
 } from './communityReturnPath';
 
 const KEY = 'gridfinity-community-return-path-v1';
@@ -69,6 +70,22 @@ describe('communityReturnPath', () => {
     expect(loadAuthReturnPath()).toBeNull();
     saveAuthReturnPath(`${path}&next=https://evil.example`);
     expect(loadAuthReturnPath()).toBeNull();
+  });
+
+  it('round-trips a tool for a sign-in from beside the work, and refuses any other address there', () => {
+    for (const path of ['/designer', '/designer?id=abc-1&bin=b_2', '/baseplate']) {
+      saveToolReturnPath(path);
+      expect(loadAuthReturnPath()).toBe(path);
+    }
+    for (const path of [
+      '/',
+      '/designerfake',
+      '/designer?next=https://evil.example',
+      '//designer',
+    ]) {
+      saveToolReturnPath(path);
+      expect(loadAuthReturnPath()).toBeNull();
+    }
   });
 
   it('is one-shot', () => {

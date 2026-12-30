@@ -3,6 +3,7 @@ import type { AskCommand, OnScreen } from '@/agent/contract';
 import type { Conversation } from '@/agent/client/history';
 import { createSession, isWorking } from './session';
 import type {
+  AskLevel,
   BrowserCall,
   Exchange,
   PreparedCall,
@@ -638,6 +639,25 @@ describe('createSession', () => {
       state.exchanges = [];
       session.restore();
       expect(state.exchanges[0]?.level).toEqual({ on: 'quick' });
+    });
+
+    it('sends the credits that the reader agreed to, and says when the account has too few', async () => {
+      levelFor.mockReturnValueOnce({ level: 'deep', credits: 2 } as never);
+      fetchMock.mockReset();
+      fetchMock.mockResolvedValueOnce(Response.json({ code: 'NO_CREDITS' }, { status: 402 }));
+      await session.ask('Q?', '/');
+      expect(bodyOf(0)).toMatchObject({ level: 'deep', credits: 2 });
+      expect(state.exchanges[0]).toMatchObject({ notice: 'noCredits' });
+      expect(state.resting).toBe(false);
+    });
+
+    it('goes on with the free levels after the refusal of a paid question', async () => {
+      levelFor.mockReturnValueOnce({ level: 'deep', credits: 2 } as never);
+      fetchMock.mockReset();
+      fetchMock.mockResolvedValueOnce(refusal());
+      await session.ask('Q?', '/');
+      expect(state.exchanges[0]).toMatchObject({ notice: 'resting' });
+      expect(state.resting).toBe(false);
     });
 
     it('asks again with more effort, in place of the first answer', async () => {
@@ -1397,6 +1417,22 @@ describe('the chat size', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(state.earlier.map((e) => e.question)).toEqual(['A?', 'B?']);
     expect(state.exchanges.at(-1)).toMatchObject({ question: 'C?', status: 'done' });
+  });
+
+  it('condenses a chat of a few long turns sooner for Deep than for Standard', async () => {
+    const deep = { level: 'deep', credits: 2 } as const;
+    const levelFor = vi.fn((): AskLevel => ({ level: 'standard' }));
+    session = start({ levelFor });
+    await chat(['A?', 'B?']);
+    await chat(['C?'], 140_000);
+    await chat(['D?'], 140_000);
+    expect(bodyOf(3).op).toBe('ask');
+    levelFor.mockReturnValue(deep);
+    fetchMock.mockResolvedValueOnce(condensedChat(['D?'], 20_000));
+    fetchMock.mockResolvedValueOnce(sized(30_000, 'E?'));
+    await session.ask('E?', '/');
+    expect(bodyOf(4).op).toBe('compact');
+    expect(bodyOf(5)).toMatchObject({ op: 'ask', question: 'E?', ...deep });
   });
 
   it('ends with the too-long notice, not a loop, when the server still finds the chat too long', async () => {

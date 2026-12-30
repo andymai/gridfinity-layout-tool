@@ -12,7 +12,7 @@ describe('useRest', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    useAskAiStore.setState({ resting: false, rest: null, quick: null });
+    useAskAiStore.setState({ resting: false, rest: null, quick: null, credits: null });
   });
   afterEach(() => vi.useRealTimers());
 
@@ -66,6 +66,20 @@ describe('useRest', () => {
       vi.advanceTimersByTime(BACK - NOW + 2000);
     });
     expect(result.current).toEqual({ resting: false, rest: null, standardUsedUp: false });
+  });
+
+  it('does not rest while credits pay for Standard, also after a refusal in the chat', () => {
+    const credits = { onSale: true, left: 1, open: true };
+    useAskAiStore.setState({ resting: true, rest: all(BACK), credits });
+    const { result, rerender } = renderHook(({ chat }) => useRest(chat, chat ? all(BACK) : null), {
+      initialProps: { chat: false },
+    });
+    const goesOn = { resting: false, rest: null, standardUsedUp: true };
+    expect(result.current).toEqual(goesOn);
+    rerender({ chat: true });
+    expect(result.current).toEqual(goesOn);
+    act(() => useAskAiStore.setState({ credits: { ...credits, left: 0 } }));
+    expect(result.current).toEqual({ resting: true, rest: all(BACK), standardUsedUp: false });
   });
 
   it('stays until a reload when the server gave no time', () => {

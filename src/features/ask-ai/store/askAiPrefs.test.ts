@@ -36,9 +36,20 @@ describe('useAskAiPrefs', () => {
     expect(reloaded.getState().effort).toEqual({ on: 'quick', start: 'picked' });
   });
 
+  it('keeps Deep for this chat only, so that no new chat uses credits by itself', async () => {
+    useAskAiPrefs.getState().pickEffort('quick');
+    useAskAiPrefs.getState().pickEffort('deep');
+    expect(useAskAiPrefs.getState()).toMatchObject({ picked: 'quick', effort: { on: 'deep' } });
+    vi.resetModules();
+    const reloaded = (await import('./askAiPrefs')).useAskAiPrefs;
+    expect(reloaded.getState()).toMatchObject({ picked: 'quick', effort: { on: 'deep' } });
+    reloaded.getState().newChat();
+    expect(reloaded.getState()).toMatchObject({ picked: 'quick', effort: null });
+  });
+
   it('reads no effort from a stored value that it does not know', async () => {
     localStorage.setItem('gridfinity:ask-ai-effort', 'deep');
-    sessionStorage.setItem('gridfinity:ask-ai-effort-chat', 'deep picked');
+    sessionStorage.setItem('gridfinity:ask-ai-effort-chat', 'deepest picked');
     vi.resetModules();
     const fresh = (await import('./askAiPrefs')).useAskAiPrefs;
     expect(fresh.getState()).toMatchObject({ picked: null, effort: null });

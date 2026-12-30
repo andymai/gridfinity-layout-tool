@@ -4,12 +4,22 @@ import type { Rest } from '@/agent/client/sessionTypes';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { DOCS_URL, KOFI_URL } from '@/shared/constants/links';
+import { useCredits } from '../../hooks/useCredits';
+import type { AskAiMode } from '../../utils/askAiMode';
+import { sells } from '../../utils/effort';
+import { AskAiCreditsOffer } from '../AskAiCreditsOffer';
+
+export interface AskAiRestProps {
+  readonly rest: Rest | null;
+  /** The tool on screen. */
+  readonly tool: AskAiMode;
+}
 
 /**
  * What the panel shows in place of the question field while Ask AI takes no
- * question: why, when it is back, where to look for an answer now, and who pays.
+ * question: why, when it is back, how to go on now, and who pays.
  */
-export function AskAiRest({ rest }: { readonly rest: Rest | null }): JSX.Element {
+export function AskAiRest({ rest, tool }: AskAiRestProps): JSX.Element {
   const t = useTranslation();
   const locale = useCurrentLocale();
   const block = useRef<HTMLDivElement>(null);
@@ -17,6 +27,7 @@ export function AskAiRest({ rest }: { readonly rest: Rest | null }): JSX.Element
   useEffect(() => {
     if (document.activeElement === document.body) block.current?.focus();
   }, []);
+  const offers = sells(useCredits());
   const own = rest?.own === true;
   const limit = own ? (rest.limit ?? null) : null;
   const backAt = rest?.backAt ?? null;
@@ -39,6 +50,11 @@ export function AskAiRest({ rest }: { readonly rest: Rest | null }): JSX.Element
           {limit !== null && time !== null && ' '}
           {time !== null && t(own ? 'askAi.rest.ownBack' : 'askAi.rest.back', { time })}
         </p>
+      )}
+      {offers && (
+        <div className="my-1.5 rounded-lg border border-stroke-subtle bg-surface p-3">
+          <AskAiCreditsOffer tool={tool} from="rest" />
+        </div>
       )}
       <p>
         <a

@@ -113,6 +113,8 @@ export type NoticeCode =
   | 'resting'
   /** This reader used the questions of one day. */
   | 'dailyLimit'
+  /** The account has too few credits for the level of the question. */
+  | 'noCredits'
   | 'rateLimited'
   | 'tooLong'
   | 'busy'
@@ -135,7 +137,9 @@ export interface AskedPart {
 
 /** The level that a question asks for, in a panel with levels. */
 export interface AskLevel {
-  readonly level: 'quick' | 'standard';
+  readonly level: 'quick' | 'standard' | 'deep';
+  /** The credits that the panel showed as the price of this question. Absent: only a free question goes. */
+  readonly credits?: number;
   /** The reader pressed for more effort on the answer of Quick. */
   readonly stepUp?: true;
   /** For the trace: how the chat got its level. Absent for a chat from before levels, or one opened again. */
@@ -144,7 +148,7 @@ export interface AskLevel {
 
 /** The level that answered. `stepUp`: why Standard took the question over from Quick. */
 export interface AnswerLevel {
-  readonly on: 'quick' | 'standard';
+  readonly on: 'quick' | 'standard' | 'deep';
   readonly stepUp?: string;
 }
 

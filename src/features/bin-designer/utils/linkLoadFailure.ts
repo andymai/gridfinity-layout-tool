@@ -1,4 +1,5 @@
 import { useToastStore } from '@/core/store/toast';
+import { watchLeaveCancel } from '@/shared/pwa/pageLeave';
 import { RELOAD_GRACE_MS, isChunkLoadError, recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { designerReady } from '@/features/bin-designer/utils/designerReady';
@@ -14,19 +15,6 @@ interface FailedLink {
 }
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
-function watchReloadCancel(): { readonly cancelled: Promise<void>; readonly stop: () => void } {
-  const watch = new AbortController();
-  const cancelled = new Promise<void>((resolve) => {
-    const onPrompt = (event: Event): void => {
-      setTimeout(() => {
-        if (event.defaultPrevented) resolve();
-      }, 0);
-    };
-    window.addEventListener('beforeunload', onPrompt, { signal: watch.signal });
-  });
-  return { cancelled, stop: () => watch.abort() };
-}
 
 export async function handleLinkFailure(
   error: unknown,
@@ -46,7 +34,7 @@ export async function handleLinkFailure(
     }
     await putBack();
     if (!isCurrent()) return;
-    const cancel = watchReloadCancel();
+    const cancel = watchLeaveCancel();
     if (await recoverStaleBundle('design_link_chunk_load')) {
       await Promise.race([wait(RELOAD_GRACE_MS), cancel.cancelled]);
     }
