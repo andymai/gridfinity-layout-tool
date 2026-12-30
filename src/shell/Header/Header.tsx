@@ -17,6 +17,7 @@ import { LayoutQuickSwitch } from '@/features/layout-library';
 import { PlacePath } from '@/features/places/components/PlacePath';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { trackEvent } from '@/shared/analytics/posthog';
+import { LayoutExportMount } from '@/shell/layoutExport/LayoutExportMount';
 import { HeaderExportButton } from '@/shared/components/HeaderExportButton';
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import { useTranslation } from '@/i18n';
@@ -38,9 +39,6 @@ const BaseplateLibraryModal = lazyWithRetry(() =>
 );
 const PrintModal = lazyWithRetry(() =>
   import('@/features/print-export/components/PrintModal').then(namedExport('PrintModal'))
-);
-const LayoutExportDialog = lazyWithRetry(() =>
-  import('@/shell/layoutExport').then(namedExport('LayoutExportDialog'))
 );
 // Presence avatars pull the Liveblocks client. Most layouts never enter a
 // collab session, so keep it out of the eager Header bundle — load only when
@@ -78,7 +76,6 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
   const {
     printModalOpen,
     setPrintModalOpen,
-    layoutExportOpen,
     setLayoutExportOpen,
     showLayoutManager,
     setShowLayoutManager,
@@ -88,7 +85,6 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
     useShallow((state) => ({
       printModalOpen: state.printModalOpen,
       setPrintModalOpen: state.setPrintModalOpen,
-      layoutExportOpen: state.layoutExportOpen,
       setLayoutExportOpen: state.setLayoutExportOpen,
       showLayoutManager: state.showLayoutManager,
       setShowLayoutManager: state.setShowLayoutManager,
@@ -271,15 +267,7 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
         <PrintModal isOpen={printModalOpen} onClose={() => setPrintModalOpen(false)} />
       </DialogMountBoundary>
 
-      {layoutExportOpen && (
-        <DialogMountBoundary
-          mountName="LayoutExportDialog"
-          loading={<LoadingFallback variant="overlay" />}
-          onClose={() => setLayoutExportOpen(false)}
-        >
-          <LayoutExportDialog open={layoutExportOpen} onClose={() => setLayoutExportOpen(false)} />
-        </DialogMountBoundary>
-      )}
+      <LayoutExportMount />
     </header>
   );
 }

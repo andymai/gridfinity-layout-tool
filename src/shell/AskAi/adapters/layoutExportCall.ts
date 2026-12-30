@@ -2,7 +2,7 @@ import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { OpenExportData } from '@/agent/contract/openExport';
 import { openedExport, prepareLayoutExport } from '@/agent/reader/openExport';
 import type { LayoutExportFacts } from '@/agent/reader/openExport';
-import { BREAKPOINTS, isRealLayoutId } from '@/core/constants';
+import { isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { useViewStore } from '@/core/store/view';
 import { exportDataOf } from '@/features/ask-ai/utils/exportCalls';
@@ -21,8 +21,6 @@ export function layoutExportFacts(): LayoutExportFacts | null {
   const bins = getLinkedBins(layout.bins).length;
   return {
     name: layout.name.slice(0, 100),
-    // The phone shell has no header, which holds the window (`useResponsive`).
-    windowShown: window.innerWidth >= BREAKPOINTS.MD,
     bins,
     skipped: layout.bins.length - bins,
   };

@@ -4,11 +4,12 @@
  * Three responsive layouts:
  * - Desktop (>=900px): resizable rail-shell panel + full 3D preview
  * - Tablet (768-899px): stacked — 3D preview (50vh) + panel below
- * - Mobile (<768px): stacked — 3D preview (40vh) + panel below
+ * - Mobile (<768px): stacked — 3D preview (about a third) + panel below
  *
  * The useGeneration hook auto-generates mesh when parameters change.
  */
 
+import { PhoneExportBar } from '@/shared/components/PhoneExportBar';
 import { ExportDialog } from '@/features/bin-designer/components/ExportDialog';
 import { BatchExportDialog } from '@/features/bin-designer/components/BatchExportDialog';
 import { VersionHistory } from '@/features/bin-designer/components/VersionHistory';
@@ -124,6 +125,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
   useEffect(() => {
     if (!isBin) useDesignerStore.getState().setExportDialogOpen(false);
   }, [isBin]);
+  const setExportDialogOpen = useDesignerStore((s) => s.setExportDialogOpen);
   const designListOpen = useDesignerStore((s) => s.ui.designListOpen);
   const versionsOpen = useDesignerStore((s) => s.ui.versionsOpen);
   const setVersionsOpen = useDesignerStore((s) => s.setVersionsOpen);
@@ -174,7 +176,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
   }, [shouldShowQuickstart, hasEdited, isMobile, showChooser, handleChoose, markQuickstartSeen]);
 
   return (
-    <div className="relative flex h-screen flex-col overflow-hidden bg-surface">
+    <div className="relative flex h-screen-safe flex-col overflow-hidden bg-surface">
       {!isDesktop && <MobileTitleBar isMobile={isMobile} />}
 
       {/* Header / Action bar */}
@@ -206,6 +208,11 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
       <DesignerMainContent
         dock={askAiDock}
         canvasOverlay={showChooser ? <FirstVisitChooser onChoose={handleChoose} /> : undefined}
+        settingsFooter={
+          isMobile && isBin ? (
+            <PhoneExportBar onClick={() => setExportDialogOpen(true)} />
+          ) : undefined
+        }
         isDesktop={isDesktop}
         isMobile={isMobile}
         isLandscape={isLandscape}

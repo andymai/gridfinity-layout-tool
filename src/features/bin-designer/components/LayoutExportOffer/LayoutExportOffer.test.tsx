@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
 import { useViewStore } from '@/core/store/view';
@@ -12,23 +12,17 @@ const openLayout = (id: string, ...designs: string[]): void => {
   const bins = designs.map((design) => createTestBin({ linkedDesignId: designId(design) }));
   useLayoutStore.setState({ layout: createTestLayout({ bins }), activeLayoutId: layoutId(id) });
 };
-const becomePhone = (): void => {
-  vi.stubGlobal('innerWidth', 400);
-  window.dispatchEvent(new Event('resize'));
-};
 
 beforeEach(() => {
   resetAllStores();
   window.history.replaceState(null, '', '/designer');
 });
-afterEach(() => void vi.unstubAllGlobals());
 
 it.each<[string, boolean, (() => void)?]>([
   ['opens the layout after the save', true],
   ['opens nothing after a save that fails', false],
   ['opens nothing when no bin is left', true, () => openLayout('drawer', 'a', 'b')],
   ['opens nothing when another layout opens', true, () => openLayout('shelf', 'c')],
-  ['opens nothing on a window as narrow as a phone', true, becomePhone],
   ['opens nothing when the designer closes', true, cleanup],
 ])('%s', async (_case, saved, change) => {
   openLayout('drawer', 'a', 'b', 'c');

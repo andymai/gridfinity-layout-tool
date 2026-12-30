@@ -588,6 +588,16 @@ describe('ToastContainer', () => {
       expect(container.className).toContain('mt-[var(--preview-bar,0px)]');
     });
 
+    it('takes no taps beside the toast', () => {
+      mockUseResponsive.mockReturnValue({ isMobile: true });
+      useToastStore.getState().addToast('Undone: add bin', 'info');
+
+      render(<ToastContainer />);
+
+      expect(screen.getByRole('region')).toHaveClass('pointer-events-none');
+      expect(screen.getByRole('status').parentElement).toHaveClass('pointer-events-auto');
+    });
+
     it('uses full width on mobile', () => {
       mockUseResponsive.mockReturnValue({ isMobile: true });
       useToastStore.getState().addToast('Mobile full width', 'info');

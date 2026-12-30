@@ -115,13 +115,10 @@ export function DesignerHeader({
   );
 
   // Below the width where the support links fold, these fold too, or the name
-  // shrinks to a letter. Only a phone has its Export in the menu.
+  // shrinks to a letter.
   const foldedItems = (!isDesktop || compactLinks) && (
     <>
       {!isDesktop && newItem}
-      {isMobile && isBin && (
-        <Menu.Item onClick={() => setExportDialogOpen(true)}>{t('common.export')}</Menu.Item>
-      )}
       <Menu.Item
         onClick={openPublish}
         disabled={!canPublish}

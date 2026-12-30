@@ -41,14 +41,16 @@ it('starts over for another layout, and ignores a design that came from one', ()
   expect(offers).toEqual([false, false, true]);
 });
 
-it.each([
-  ['on a phone', () => vi.stubGlobal('innerWidth', 400)],
-  ['after the designer closes', () => window.history.replaceState(null, '', '/')],
-])('waits for a repeated download when the second one ends %s', (_case, hide) => {
-  offersAfter('a');
-  hide();
-  expect(offersAfter('b')).toBe(false);
+it('comes on a phone too', () => {
+  vi.stubGlobal('innerWidth', 390);
+  expect(['a', 'b'].map((id) => offersAfter(id))).toEqual([false, true]);
   vi.unstubAllGlobals();
+});
+
+it('waits for a repeated download when the second one ends after the designer closes', () => {
+  offersAfter('a');
+  window.history.replaceState(null, '', '/');
+  expect(offersAfter('b')).toBe(false);
   window.history.replaceState(null, '', '/designer');
   expect(offersAfter('b')).toBe(true);
 });

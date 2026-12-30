@@ -517,6 +517,10 @@
 /* ===========================================
    LANDSCAPE MOBILE OPTIMIZATION
    =========================================== */
+.bottom-nav-fallback {
+  display: none;
+}
+
 /* Compact UI when phone is in landscape with limited height */
 @media (orientation: landscape) and (max-height: 500px) {
   /* Reduce header height */
@@ -529,6 +533,11 @@
   /* Hide bottom nav in landscape to maximize grid space */
   .bottom-nav {
     display: none;
+  }
+
+  /* The bar above holds Export, so the header takes it over */
+  .bottom-nav-fallback {
+    display: block;
   }
 }
 

@@ -1,17 +1,23 @@
-import { useMobileStore } from '@/core/store';
+import { useMobileStore, useViewStore } from '@/core/store';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { trackEvent } from '@/shared/analytics/posthog';
+import { ICON_PATHS } from '@/shared/constants/iconPaths';
 
 interface NavItem {
   id: 'layers' | 'inspector' | 'categories' | 'print';
   icon: React.ReactNode;
 }
 
+// The bar has a fixed height and one line for five words, so large text grows only up to its room.
+const ICON = 'size-[min(1.25rem,24px)]';
+const LABEL = 'text-[min(0.75rem,4.5vw)] leading-tight';
+
 const navItems: NavItem[] = [
   {
     id: 'layers',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg className={ICON} fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -24,7 +30,7 @@ const navItems: NavItem[] = [
   {
     id: 'inspector',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg className={ICON} fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -37,7 +43,7 @@ const navItems: NavItem[] = [
   {
     id: 'categories',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg className={ICON} fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -50,7 +56,7 @@ const navItems: NavItem[] = [
   {
     id: 'print',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg className={ICON} fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -64,12 +70,17 @@ const navItems: NavItem[] = [
 
 /**
  * Bottom navigation bar for mobile layout.
- * Provides tabs for different panels that slide up as bottom sheets.
+ * Provides tabs for different panels that slide up as bottom sheets, and Export.
  */
 export function BottomNavBar() {
   const t = useTranslation();
   const activeMobilePanel = useMobileStore((state) => state.activeMobilePanel);
   const toggleMobilePanel = useMobileStore((state) => state.toggleMobilePanel);
+
+  const openExport = (): void => {
+    trackEvent('ui.modalOpen', { modal: 'layoutExport', source: 'bottomNav' });
+    useViewStore.getState().setLayoutExportOpen(true);
+  };
 
   // Create label lookup function instead of Record to handle only the nav items we display
   const getLabel = (panelId: 'layers' | 'inspector' | 'categories' | 'print'): string => {
@@ -90,7 +101,7 @@ export function BottomNavBar() {
       data-bottom-nav
       className="bottom-nav flex items-stretch flex-shrink-0"
       style={{
-        height: 'var(--bottom-nav-height)',
+        height: 'calc(var(--bottom-nav-height) + env(safe-area-inset-bottom))',
         backgroundColor: 'var(--bg-secondary)',
         borderTop: '1px solid var(--border-subtle)',
         paddingBottom: 'env(safe-area-inset-bottom)',
@@ -104,7 +115,7 @@ export function BottomNavBar() {
             key={item.id}
             variant="ghost"
             onClick={() => toggleMobilePanel(item.id)}
-            className="flex-1 flex flex-col items-center justify-center gap-0.5 rounded-none hover:bg-transparent"
+            className="min-w-[44px] flex-auto flex flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-none px-0.5 hover:bg-transparent"
             style={{
               color: isActive ? 'var(--color-primary)' : 'var(--text-tertiary)',
               backgroundColor: isActive ? 'var(--bg-hover)' : 'transparent',
@@ -112,10 +123,22 @@ export function BottomNavBar() {
             aria-pressed={isActive}
           >
             {item.icon}
-            <span className="text-xs">{label}</span>
+            <span className={LABEL}>{label}</span>
           </Button>
         );
       })}
+      <Button
+        variant="contrast"
+        onClick={openExport}
+        className="m-1 flex h-auto min-w-0 flex-auto flex-col items-center justify-center gap-0.5 whitespace-nowrap px-0.5 py-0"
+      >
+        <svg className={ICON} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          {ICON_PATHS.download.map((d) => (
+            <path key={d} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
+          ))}
+        </svg>
+        <span className={LABEL}>{t('header.export')}</span>
+      </Button>
     </nav>
   );
 }

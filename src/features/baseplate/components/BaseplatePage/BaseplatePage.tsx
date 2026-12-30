@@ -5,7 +5,7 @@
  * - Desktop: side-by-side, panel left (resizable), preview right
  * - Landscape: side-by-side, preview left, panel right (w-64)
  * - Tablet portrait: stacked, preview 50vh, panel below
- * - Mobile portrait: stacked, preview 40vh, panel below
+ * - Mobile portrait: stacked, preview about a third, panel below
  *
  * Reads layoutId from the URL query param to load the correct layout.
  */
@@ -21,6 +21,7 @@ import { trackEvent, trackExportOpened } from '@/shared/analytics/posthog';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import { HeaderExportButton } from '@/shared/components/HeaderExportButton';
+import { PhoneExportBar } from '@/shared/components/PhoneExportBar';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 
@@ -68,6 +69,7 @@ import { useToastStore } from '@/core/store/toast';
 import { useSettingsStore } from '@/core/store/settings';
 import { ExperimentalKernelBadge } from '@/shared/components/ExperimentalKernelBadge';
 import type { ExportFileFormat } from '@/shared/types/bin';
+import { PHONE_PREVIEW_HEIGHT } from '@/shared/constants/phoneLayout';
 import type { ShapeEditorSlot } from '../../types/shapeEditor';
 import { newPlateParams } from '../../utils/newPlateParams';
 
@@ -301,9 +303,12 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   );
 
   const panel = <BaseplatePanel shapeEditor={shapeEditor} />;
+  const exportBar = isMobile && (
+    <PhoneExportBar onClick={() => setExportDialogOpen(true)} busy={isExporting} />
+  );
 
   return (
-    <div className="relative flex h-screen flex-col bg-surface">
+    <div className="relative flex h-screen-safe flex-col bg-surface">
       {/* First-run orientation card (desktop/tablet — mobile has no room for it) */}
       {shouldShowQuickstart && !isMobile && (
         <BaseplateQuickstartCard onDismiss={markQuickstartSeen} />
@@ -314,11 +319,13 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
 
           {!isMobile && <BaseplateSelector />}
 
-          <HeaderExportButton
-            label={t('common.export')}
-            onClick={() => setExportDialogOpen(true)}
-            busy={isExporting}
-          />
+          {!isMobile && (
+            <HeaderExportButton
+              label={t('common.export')}
+              onClick={() => setExportDialogOpen(true)}
+              busy={isExporting}
+            />
+          )}
         </div>
 
         <div className={cn(HEADER_FIT_ROW, PHONE_ACTIONS)}>
@@ -392,8 +399,9 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
             {preview}
             <ExperimentalKernelBadge />
           </main>
-          <aside className="w-64 shrink-0 overflow-hidden border-l border-stroke-subtle bg-surface-secondary">
-            {panel}
+          <aside className="flex w-64 shrink-0 flex-col overflow-hidden border-l border-stroke-subtle bg-surface-secondary">
+            <div className="min-h-0 flex-1">{panel}</div>
+            {exportBar}
           </aside>
         </div>
       ) : (
@@ -401,12 +409,13 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
         <div className="flex flex-1 flex-col overflow-hidden">
           <main
             className="relative shrink-0 border-b border-stroke-subtle"
-            style={{ height: isMobile ? '40vh' : '50vh' }}
+            style={{ height: isMobile ? PHONE_PREVIEW_HEIGHT : '50vh' }}
           >
             {preview}
             <ExperimentalKernelBadge />
           </main>
           <aside className="flex-1 overflow-hidden bg-surface-secondary">{panel}</aside>
+          {exportBar}
         </div>
       )}
 
