@@ -516,7 +516,7 @@ describe('useLayoutExport', () => {
       useToastStore.getState().toasts.map(({ message, duration }) => [message, duration === 0]);
 
     beforeEach(() => {
-      h.bridge.exportLabelPlates.mockRejectedValue(new Error('no glyph'));
+      h.bridge.exportLabelPlates.mockRejectedValueOnce(new Error('no glyph'));
     });
 
     it('says that the label plates are not in the file, until the user closes it', async () => {
@@ -536,7 +536,7 @@ describe('useLayoutExport', () => {
       h.loadDesign.mockImplementation(async (id: string) =>
         id === 'd2' ? ok({ ...HOLDER, id: designId('d2') }) : design(id, 'Box', { label })
       );
-      h.bridge.exportItem.mockRejectedValue(new Error('no solid'));
+      h.bridge.exportItem.mockRejectedValueOnce(new Error('no solid'));
       const { result } = renderHook(() => useLayoutExport());
 
       await act(() => result.current.exportLayout('stl', 'z', CONFIG));
