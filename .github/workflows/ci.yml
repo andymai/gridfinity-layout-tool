@@ -513,7 +513,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The code ratchet compares with the parent, to name what a change adds.
+          # Two checks compare with the parent, to name what a change adds.
           fetch-depth: 2
 
       - name: Setup pnpm + Node and install dependencies
@@ -595,6 +595,11 @@ jobs:
         continue-on-error: true
         run: pnpm run check:code-ratchet --base=HEAD^
 
+      - name: Check that the backlog of undocumented controls did not grow
+        id: docs_backlog
+        continue-on-error: true
+        run: pnpm run check:user-docs:backlog --base=HEAD^
+
       - name: Fail if any check failed or was skipped
         # 'skipped' means a prior non-continue-on-error step (e.g. pnpm install) failed,
         # causing all downstream steps to be skipped. Treat skipped == failure here
@@ -618,6 +623,7 @@ jobs:
           check_step "i18n unused keys"    "${{ steps.i18n_unused.outcome }}"
           check_step "doc drift"           "${{ steps.doc_drift.outcome }}"
           check_step "code ratchet"        "${{ steps.code_ratchet.outcome }}"
+          check_step "docs backlog"        "${{ steps.docs_backlog.outcome }}"
           check_step "module boundaries"   "${{ steps.boundaries.outcome }}"
           if [ "$failed" = "1" ]; then
             echo "One or more quality checks failed or were skipped."

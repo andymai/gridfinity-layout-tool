@@ -9,7 +9,14 @@ interface Job {
   uses?: string;
   needs?: string[];
   with?: Record<string, unknown>;
-  steps?: { env?: Record<string, string>; run?: string; uses?: string; with?: unknown }[];
+  steps?: {
+    id?: string;
+    env?: Record<string, string>;
+    run?: string;
+    uses?: string;
+    with?: unknown;
+    'continue-on-error'?: boolean;
+  }[];
 }
 
 const WORKFLOWS = join(import.meta.dirname, '../.github/workflows');
@@ -104,6 +111,23 @@ describe('a checkout with a very slow or silent download', () => {
       uses: first?.uses,
       with: first?.with,
     });
+  });
+});
+
+describe('Quality', () => {
+  const steps = job('quality').steps ?? [];
+  const checks = steps.filter((step) => step['continue-on-error'] === true);
+
+  it('refuses a new entry in the docs backlog for each type of PR', () => {
+    const step = checks.find(({ run }) => run?.includes('check:user-docs:backlog'));
+    expect(step?.run).toBe('pnpm run check:user-docs:backlog --base=HEAD^');
+    expect(step).not.toHaveProperty('if');
+  });
+
+  it('reads the outcome of each check that can fail without an end to the job', () => {
+    const verdict = steps.at(-1)?.run ?? '';
+    expect(checks.length).toBeGreaterThan(5);
+    for (const { id } of checks) expect(verdict).toContain(`steps.${id}.outcome`);
   });
 });
 
