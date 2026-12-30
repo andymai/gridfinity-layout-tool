@@ -100,6 +100,26 @@ describe('useDrawerSettings', () => {
       expect(result.current.drawer.height).toBe(11);
     });
 
+    it('handleDrawerHeightChange stops at the smallest height', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => {
+        result.current.handleDrawerHeightChange(-100);
+      });
+
+      expect(result.current.drawer.height).toBe(CONSTRAINTS.MIN_LAYER_HEIGHT);
+    });
+
+    it('handleDrawerHeightInput raises a smaller typed value to the smallest height', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => {
+        result.current.handleDrawerHeightInput(7);
+      });
+
+      expect(result.current.drawer.height).toBe(CONSTRAINTS.MIN_LAYER_HEIGHT);
+    });
+
     it('handleDrawerWidthInput sets width directly', () => {
       const { result } = renderHook(() => useDrawerSettings());
 
