@@ -7,7 +7,7 @@ import { useTranslation } from '@/i18n';
 import { dispatchSyntheticPopstate, useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import type { ItemKind } from '@/shared/types/item';
 import { loadDesign } from '../storage/DesignerStorage';
-import { blockedByDesignPreview } from '../store/designPreview';
+import { blockedByDesignPreview } from '@/features/bin-designer/store/designPreview';
 import { useDesignerStore } from '../store/designer';
 import { saveFirstDesign } from '../utils/saveFirstDesign';
 import { settleDesignSaves } from './designSaveGate';

@@ -32,7 +32,7 @@ import type { SavedDesign } from '@/features/bin-designer/types';
 import { _resetSaversForTests } from '@/shared/pwa/saveBeforeReload';
 import { expectErr, expectOk, resetAllStores } from '@/test/testUtils';
 import { deleteDesignWithUndo } from './undoableDelete';
-import type { RestoreDesign } from './undoableDelete';
+import type { RestoreDesign } from '@/features/bin-designer/utils/undoableDelete';
 
 vi.mock('@/features/bin-designer/utils/thumbnail', () => ({
   captureThumbnailAtPreset: vi.fn(() => null),

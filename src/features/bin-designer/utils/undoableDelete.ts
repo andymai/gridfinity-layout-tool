@@ -16,7 +16,7 @@ import {
   isDesignerPath,
 } from '@/shared/hooks/useDesignerRouting';
 import { isSameValue } from '@/shared/utils/isSameValue';
-import { settleDesignSaves, takeUnsavedEditOf } from '../hooks/designSaveGate';
+import { settleDesignSaves, takeUnsavedEditOf } from '@/features/bin-designer/hooks/designSaveGate';
 import { deleteDesignToRestore, restoreDesign } from '../storage/deletedDesign';
 import {
   listDesigns,
@@ -26,7 +26,7 @@ import {
   updateDesignName,
   updateDesignParams,
   updateVariantOverrides,
-} from '../storage/DesignerStorage';
+} from '@/features/bin-designer/storage/DesignerStorage';
 import { registerDesign, removeRegistryEntry } from '../store/customBinRegistry';
 import { useDesignerStore } from '../store/designer';
 import type { SavedDesign } from '../types';
