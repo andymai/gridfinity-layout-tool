@@ -12,7 +12,7 @@ import type { Door } from './tools.js';
 /** How long the app leaves a key alone that has no credit or no access. */
 const OUT_SECONDS = 60 * 60;
 
-/** A second Anthropic account that answers on Standard once the door's own money is used up. */
+/** A second Anthropic account that pays for Standard before the door's own money. */
 const spareKey = (door: Door): string | null =>
   door === 'app' ? process.env.ANTHROPIC_SPARE_API_KEY?.trim() || null : null;
 
@@ -59,7 +59,7 @@ export async function spareFor(door: Door, paced: boolean): Promise<Spare | null
   const apiKey = spareKey(door);
   if (apiKey === null || !(await spareOpen(door))) return null;
   return {
-    // A retry waits as long as a rate limit says, and Quick can answer at once.
+    // A retry waits as long as a rate limit says, and the door's own account can answer at once.
     client: new Anthropic({ apiKey, maxRetries: 0 }),
     budget: roundBudget('spare', paced),
     failed,
