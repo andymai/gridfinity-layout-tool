@@ -235,6 +235,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
     ...openGaps(manifest.baseplates),
   };
   pullState.missingBaseplates = retry.missingBaseplates;
+  pullState.layoutsInManifest = manifest.layouts ?? {};
   pullState.hasAnswer = true;
   let applied = 0;
   let skippedHeld = false;

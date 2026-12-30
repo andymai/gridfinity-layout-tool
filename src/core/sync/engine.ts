@@ -540,7 +540,10 @@ async function handleRefusedDelete(
   const payload = stored?.[PAYLOAD_KEY[kind]];
   if (stored && payload !== undefined && stored.modifiedAt > entry.modifiedAt) {
     const waits = await waitsForBaseplate(s.adapters, kind, payload);
-    const isDue = !waits && (await isStillQueued(entry));
+    const deletedAt =
+      kind === 'layouts' ? pullState.layoutsInManifest[entry.id]?.deletedAt : undefined;
+    const isDeletedSince = deletedAt !== undefined && deletedAt >= stored.modifiedAt;
+    const isDue = !waits && !isDeletedSince && (await isStillQueued(entry));
     if (stopped(s)) return;
     if (isDue) await writeStoredCopy(adapter, entry.id, payload, stored);
   }
