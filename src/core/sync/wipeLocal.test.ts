@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openDB } from 'idb';
+import type { IDBPDatabase } from 'idb';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { eventStore } from '@/core/cqrs/store/eventStore';
 import {
   clearAllAppData,
@@ -30,12 +32,14 @@ import {
 import type * as DataCleared from '@/core/storage/dataCleared';
 import { DATA_CLEAR_KEY } from '@/core/storage/storageKeys';
 import { queueLibraryWrite, saveOpenLayout, useLayoutStore, useLibraryStore } from '@/core/store';
+import { runClaim } from '@/core/sync/claim';
 import { enqueue, getAll } from '@/core/sync/outbox';
 import { unlessSignedOut } from '@/core/sync/session/pendingSignOut';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { runSignOut } from '@/core/sync/signOut';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { syncAdapters } from '@/shared/sync/syncAdapters';
+import { failNextTransaction, installIndexedDbFaults } from '@/test/indexedDbFaults';
 import { fakeLocks } from '@/test/mocks/locks';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { folderAdapter } from './adapters/folderAdapter';
@@ -295,6 +299,83 @@ function refuseNotesOfWipes(): void {
     setItem.call(this, key, value);
   });
 }
+
+describe('the Ask AI chats', () => {
+  const HISTORY = 'gridfinity-ask-ai-history-v1';
+  const OPEN_CHAT = 'gridfinity:ask-ai';
+  const KEPT = { isHistoryHere: true, openChat: 'before', isGoneInOtherTabs: false };
+  const GONE = { isHistoryHere: false, openChat: null, isGoneInOtherTabs: true };
+
+  const chats = async () => ({
+    isHistoryHere: (await indexedDB.databases()).some(({ name }) => name === HISTORY),
+    openChat: sessionStorage.getItem(OPEN_CHAT),
+    isGoneInOtherTabs: localStorage.getItem(DATA_CLEAR_KEY)?.split(' ')[1] !== '',
+  });
+  const signOut = (choice: 'keep' | 'wipe') => () =>
+    runSignOut({ adapters, promptKeepLocal: () => Promise.resolve(choice), onAnonymous: vi.fn() });
+  const discard = () => {
+    localStorage.setItem('gflt-last-signed-in-user', 'u1');
+    const promptAccountMismatch = () => Promise.resolve('discard' as const);
+    return runClaim({ adapters, userId: 'u2', newAccountLabel: 'b@x', promptAccountMismatch });
+  };
+
+  beforeEach(async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    onTestFinished(() => void vi.unstubAllGlobals());
+    await startApp();
+    const upgrade = (db: IDBPDatabase) => void db.createObjectStore('chats').add('a chat', 1);
+    (await openDB(HISTORY, 1, { upgrade })).close();
+    sessionStorage.setItem(OPEN_CHAT, 'before');
+    localStorage.setItem(DATA_CLEAR_KEY, 'earlier  done');
+    _resetAppDataCleared();
+  });
+
+  it.each([
+    ['go with "Wipe & sign out"', signOut('wipe'), 'wiped', GONE],
+    ['go with "Discard" at the next sign-in', discard, 'discarded', GONE],
+    ['stay with "Keep & sign out"', signOut('keep'), 'kept', KEPT],
+  ])('%s', async (_title, run, status, expected) => {
+    expect((await run()).status).toBe(status);
+    expect(await chats()).toEqual(expected);
+  });
+
+  it('stay when the wipe fails before it has removed an item', async () => {
+    const cutoutItems = { ...NOTHING, wipe: () => Promise.reject(new Error('no database')) };
+    const failing = { ...adapters, cutoutItems } as unknown as SyncAdapters;
+    await expect(runWipe(failing)).rejects.toThrow();
+    expect(await chats()).toEqual(KEPT);
+  });
+
+  it.each([
+    ['go also when a tab that does not answer has the database open', 'true', 0],
+    ['leave the wipe to the next start when nothing can empty that database', ': AbortError', 1],
+  ])('%s', async (_title, outcome, left) => {
+    const otherTab = await openDB(HISTORY);
+    onTestFinished(() => otherTab.close());
+    onTestFinished(installIndexedDbFaults());
+    if (left > 0) failNextTransaction(HISTORY);
+    expect(String(await runWipe(adapters).catch(String))).toContain(outcome);
+    expect([isWipePending(), await otherTab.count('chats')]).toEqual([left > 0, left]);
+  });
+
+  it('go at the next start after a wipe that stopped in the middle', async () => {
+    noteWipe();
+    await finishPendingWipe(adapters, vi.fn());
+    expect(await chats()).toEqual(GONE);
+  });
+
+  it('go at the first start with the database, which leaves a chat from after the wipe', async () => {
+    takeDatabaseAway();
+    await runWipe(adapters);
+    expect(sessionStorage.getItem(OPEN_CHAT)).toBeNull();
+    sessionStorage.setItem(OPEN_CHAT, 'since');
+    localStorage.setItem(DATA_CLEAR_KEY, 'earlier  done');
+    vi.unstubAllGlobals();
+    _resetAppDataCleared();
+    await finishPendingWipe(adapters, vi.fn());
+    expect(await chats()).toEqual({ ...KEPT, isHistoryHere: false, openChat: 'since' });
+  });
+});
 
 describe('in a browser without IndexedDB', () => {
   beforeEach(async () => {

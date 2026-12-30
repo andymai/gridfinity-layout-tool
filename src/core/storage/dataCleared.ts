@@ -8,7 +8,7 @@ const LONGEST_CLEAR_MS = 10_000;
 interface ClearSignal {
   /** New when a clear starts and again when it ends. */
   readonly id: string;
-  /** The first id of the latest clear that also removed the chats. */
+  /** The id that the latest clear that also removed the chats had as it did so. */
   readonly chats: string;
   readonly running: boolean;
 }
@@ -203,6 +203,13 @@ export function clearChatSession(): void {
   } catch {
     /* sessionStorage may be unavailable */
   }
+}
+
+/** For a clear that began without the chats. Other tabs drop theirs as they start again. */
+export function clearChatsInAllTabs(): void {
+  const id = generateUUID();
+  signalOtherTabs({ id, chats: id, running: true });
+  clearChatSession();
 }
 
 /**
