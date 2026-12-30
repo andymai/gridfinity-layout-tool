@@ -73,7 +73,7 @@ By default, <Ui k="baseplate.connectors.label" /> shows <Ui k="baseplate.connect
 | <Ui k="baseplate.connectorStyle.dovetailKey" /> | <Ui k="baseplate.connectorDesc.dovetailKey" /> |
 | <Ui k="baseplate.connectorStyle.snapClip" />    | <Ui k="baseplate.connectorDesc.snapClip" />    |
 
-A <Ui k="baseplate.connectorStyle.dovetailKey" /> or a <Ui k="baseplate.connectorStyle.snapClip" /> is a separate small part. The export includes it: one 3MF file holds as many copies as you need, and with separate files the print guide tells you how many to print. You put one into each seam junction from the top, as the print guide shows.
+A <Ui k="baseplate.connectorStyle.dovetailKey" /> or a <Ui k="baseplate.connectorStyle.snapClip" /> is a separate small part. The export includes it: one 3MF file holds as many copies as you need, and with separate files the print guide tells you how many to print. You put one into each seam junction from the top, as the print guide shows. The export doesn't count the slots on the outer edges, so it holds no key or clip for them.
 
 Pick a style, and more settings appear:
 

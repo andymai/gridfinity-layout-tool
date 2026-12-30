@@ -118,7 +118,7 @@ export function outerSlotGaps(
   tiling: BaseplateTiling | null,
   shaped: boolean,
   stackActive: boolean
-) {
+): 'shape' | readonly ('paddingLeft' | 'paddingRight' | 'paddingFront' | 'paddingBack')[] {
   const cutsOuterSlots =
     stored.connectorSlotsAllEdges === true &&
     stored.connectorNubs === true &&

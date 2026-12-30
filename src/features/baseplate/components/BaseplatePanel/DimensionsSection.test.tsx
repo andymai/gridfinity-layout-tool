@@ -11,6 +11,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, mm, effectiveGridUnitMmY } from '@/core/types';
 import { createTestBin, resetAllStores } from '@/test/testUtils';
 import { drawerFrameOverhang } from '@/shared/utils/outlineFrame';
+import { updateBaseplateParam } from '@/features/baseplate/components/BaseplatePanel/panelState';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 vi.mock('@/shared/analytics/posthog/editorEvents', () => ({ trackSizeEdit: vi.fn() }));
@@ -303,6 +304,16 @@ describe('DimensionsSection', () => {
       expect(useLayoutStore.getState().layout.baseplateParams?.connectorStyle).toBeUndefined();
       fireEvent.click(connectorRow());
       expect(storedConnector()).toBe(false);
+    });
+
+    it('swaps a snap clip for the key while the outer edges take slots', () => {
+      detachablePlate('snapClip');
+      updateBaseplateParam('connectorSlotsAllEdges', true);
+      useBaseplatePageStore.getState().setTiling(tilingOf(false));
+      render(<DimensionsSection />);
+      fireEvent.click(connectorRow());
+      expect(connectorRow()).toBeChecked();
+      expect(useLayoutStore.getState().layout.baseplateParams?.connectorStyle).toBe('dovetailKey');
     });
 
     it.each([
