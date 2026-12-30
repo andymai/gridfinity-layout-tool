@@ -1,0 +1,48 @@
+src/features/generation/worker/generators/pipeline/stages/shellStage.test.ts
+  s_840f3cfbb76c8a::t_907f91b80066f3 43,51,69,71
+src/features/generation/worker/generators/binGenerator.scenario.floorText.test.ts
+  s_840f3cfbb76c8a::t_40d9736e7f6768 151-157
+  s_840f3cfbb76c8a::t_b87127a3b482fc 145-150,158-167
+src/shared/generation/meshCacheRevisions.ts
+  s_840f3cfbb76c8a::t_028fa51dffad3b 26-27
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.baseStyles.test.ts.brepkit.snap
+  s_840f3cfbb76c8a::t_2f85bc228970c9 11
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.baseStyles.test.ts.snap
+  s_840f3cfbb76c8a::t_cfebd48bf9a7d4 11
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.cradle.test.ts.snap
+  s_840f3cfbb76c8a::t_1402fae4f3c9d2 15
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.customShape.test.ts.snap
+  s_840f3cfbb76c8a::t_ab680f89cdf871 3,5,7,11,13,15,17,19,23,25,27,29,31
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.cutoutCorners.test.ts.snap
+  s_840f3cfbb76c8a::t_3705990b4d7b3a 5,7,9,11,13,19
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.cutoutLean.test.ts.snap
+  s_840f3cfbb76c8a::t_dce76e34d1ea51 9,21,23
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.floorPatterns.test.ts.snap
+  s_840f3cfbb76c8a::t_1bd273ae1542ab 7,11
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.labelSockets.test.ts.snap
+  s_840f3cfbb76c8a::t_9ce6e1eeaee439 31
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.openSides.test.ts.snap
+  s_840f3cfbb76c8a::t_3fffea63016ced 33,35
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.scoops.test.ts.snap
+  s_840f3cfbb76c8a::t_b45fda99213770 49
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.solidCutouts.test.ts.snap
+  s_840f3cfbb76c8a::t_742e23c665847a 5,15
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.wallCutoutPaths.test.ts.snap
+  s_840f3cfbb76c8a::t_7cacf2c12fe266 31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "092e4fc742dbdb5768daf6d968d8dff109d47508",
+  "prompts": {},
+  "sessions": {
+    "s_840f3cfbb76c8a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49bd6672-805e-4752-b5e9-1cf9f770f0c9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
