@@ -19,10 +19,17 @@ const EXPORT_PROBLEMS: Record<Exclude<EngineIssue, 'loading'>, string> = {
   stopped: `The 3D engine stopped. ${RELOAD}`,
 };
 
-const ENGINE_KINDS: ReadonlySet<unknown> = new Set(['baseplate', 'design', 'labelPlates']);
+const PAGE_KINDS: Record<'baseplate' | 'designer', ReadonlySet<unknown>> = {
+  baseplate: new Set(['baseplate']),
+  designer: new Set(['design', 'labelPlates']),
+};
 
-export function engineRefusal(input: unknown, wasmStatus: WasmStatus): OpenExportData | null {
-  if (!ENGINE_KINDS.has((input as { kind?: unknown } | null)?.kind)) return null;
+export function engineRefusal(
+  page: keyof typeof PAGE_KINDS,
+  input: unknown,
+  wasmStatus: WasmStatus
+): OpenExportData | null {
+  if (!PAGE_KINDS[page].has((input as { kind?: unknown } | null)?.kind)) return null;
   const issue = engineIssue(wasmStatus, bridgeManager.engineReady);
   if (issue === null || issue === 'loading') return null;
   return { outcome: 'refused', reason: `Nothing opened: ${EXPORT_PROBLEMS[issue]}` };

@@ -131,13 +131,17 @@ describe('the baseplate export', () => {
     }
   );
 
-  it('names the tool of another kind while the engine is stopped', async () => {
+  it.each([
+    ['layout', 'layout planner is not on screen'],
+    ['design', 'not in the bin designer'],
+    ['labelPlates', 'not in the bin designer'],
+  ])('names the tool of the kind %s while the engine is stopped', async (kind, elsewhere) => {
     useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
     useBaseplatePageStore.setState({ wasmStatus: 'ready' });
     await expect(
-      baseplateAdapter.prepareChange?.({ id: 'x', name: 'open_export', input: { kind: 'layout' } })
+      baseplateAdapter.prepareChange?.({ id: 'x', name: 'open_export', input: { kind } })
     ).resolves.toMatchObject({
-      settled: { reason: expect.stringContaining('layout planner is not on screen') },
+      settled: { reason: expect.stringContaining(elsewhere) },
     });
   });
 

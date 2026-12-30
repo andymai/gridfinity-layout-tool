@@ -86,7 +86,7 @@ const isDesigns = (input: unknown): boolean =>
 function prepareInDesigner(input: unknown): PreparedExport {
   const refusal: OpenExportData | null = isDesignPreviewActive()
     ? { outcome: 'refused', reason: PREVIEW }
-    : engineRefusal(input, useDesignerStore.getState().wasmStatus);
+    : engineRefusal('designer', input, useDesignerStore.getState().wasmStatus);
   if (refusal !== null) return { kind: 'refused', data: refusal };
   return prepareExport(exportFacts(), input);
 }

@@ -787,6 +787,16 @@ describe('the export window', () => {
     }
   );
 
+  it('names the baseplate page for a baseplate export while the engine is stopped', async () => {
+    await preparedExport();
+    useDesignerStore.setState({ wasmStatus: 'ready' });
+    await expect(
+      designerAdapter.prepareChange?.({ ...exportCall, input: { kind: 'baseplate' } })
+    ).resolves.toMatchObject({
+      settled: { reason: expect.stringContaining('baseplate page is not on screen') },
+    });
+  });
+
   it.each([
     ['loading', false],
     ['ready', true],

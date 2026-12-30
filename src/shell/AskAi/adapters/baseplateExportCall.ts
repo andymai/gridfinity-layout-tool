@@ -49,7 +49,7 @@ export function baseplateExportFacts(): BaseplateExportFacts {
 function pageRefusal(input: unknown): OpenExportData | null {
   const page = useBaseplatePageStore.getState();
   if (isPreviewShowing(page)) return { outcome: 'refused', reason: PREVIEW };
-  return engineRefusal(input, page.wasmStatus);
+  return engineRefusal('baseplate', input, page.wasmStatus);
 }
 
 function prepareOnPage(input: unknown): PreparedExport {
