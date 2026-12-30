@@ -174,11 +174,13 @@ export function SizeSetExport({
   } else if (estimate.tooLarge) {
     status = t(project ? 'binDesigner.sizeSet.tooLargeProject' : 'binDesigner.sizeSet.tooLarge');
     warns = true;
-  } else if (designChanged && jobs.length > 0) {
-    status = t('binDesigner.sizeSet.designChanged');
-    warns = true;
   } else if (jobs.length > 0) {
     status = estimateText(estimate, t);
+  }
+  if (designChanged && !previewActive) {
+    const changed = t('binDesigner.sizeSet.designChanged');
+    status = warns || jobs.length === 0 ? `${changed} ${status}` : changed;
+    warns = true;
   }
 
   const unbuilt = (reason: UnbuiltReason): string =>

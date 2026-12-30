@@ -166,6 +166,32 @@ describe('SizeSetExport', () => {
     expect(screen.queryByText(/^The design changed/)).not.toBeInTheDocument();
   });
 
+  it('says that the design changed also when the new design has no size to export', async () => {
+    const one = { from: 1, to: 1, step: 1 };
+    const { height } = DEFAULT_BIN_PARAMS;
+    const { edit } = show(DEFAULT_BIN_PARAMS, { ...done, faulty: ['1×1×3u'] }, false, {
+      ranges: { width: one, depth: one, height: { from: height, to: height, step: 1 } },
+      flipped: new Set(),
+    });
+    await download();
+    const wide: Cutout = {
+      id: 'wide',
+      shape: 'circle',
+      x: 50,
+      y: 5,
+      width: 10,
+      depth: 10,
+      cutDepth: 2,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+    };
+    edit({ ...DEFAULT_BIN_PARAMS, style: 'solid', cutouts: [wide] });
+    expect(screen.getByText(/^The design changed.*Click a size to add it\.$/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Download/ })).toBeDisabled();
+  });
+
   it('stops ranges that make too many sizes before it plans them', () => {
     show();
     for (const [field, row, value] of [
