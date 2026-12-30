@@ -162,6 +162,12 @@ describe('a word with a typing error', () => {
     expect(rows('ldi')).toEqual([]);
   });
 
+  it.each(['latch', 'lost', 'ender'])('gets no guess with another first letter: "%s"', (query) => {
+    for (const page of ['layout', 'designer', 'baseplate'] as const) {
+      expect(rows(query, page), page).toEqual([]);
+    }
+  });
+
   it('gets no guess where the app has the word', () => {
     expect(rows('my walls')).not.toContain('Collar');
     expect(rows('my walls')[0]).toBe('Walls');

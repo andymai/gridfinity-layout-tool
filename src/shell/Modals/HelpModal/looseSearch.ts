@@ -72,13 +72,13 @@ function errorsAllowed(word: string): number {
   return word.length < 8 ? 1 : 2;
 }
 
-/** The known words that are the fewest errors away from this one. */
+/** The known words with the same first letter that are the fewest errors away from this one. */
 function nearestWords(word: string, vocabulary: ReadonlySet<string>): string[] {
   let fewest = errorsAllowed(word);
   if (fewest === 0) return [];
   let nearest: string[] = [];
   for (const token of vocabulary) {
-    if (Math.abs(token.length - word.length) > fewest) continue;
+    if (token[0] !== word[0] || Math.abs(token.length - word.length) > fewest) continue;
     const errors = typingErrors(word, token);
     if (errors > fewest) continue;
     if (errors < fewest) nearest = [];
