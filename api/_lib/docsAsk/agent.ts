@@ -2,12 +2,15 @@ import Anthropic from '@anthropic-ai/sdk';
 import { CLIENT_TOOLS, OVER_LIMIT_CONTENT, overClientLimit } from './clientTools.js';
 import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
+import { levelRound } from './levels.js';
+import type { TurnLevel } from './levels.js';
 import { LAST_ROUND_NOTE, MAX_ROUNDS, feedsLastRound, stablePrompt } from './prompt.js';
 import { estimateTokens, requestTokens } from './size.js';
 import { backAt, costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { Door, StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation, ToolCall } from './traces.js';
+import { PROPOSE_CUTOUT_CHANGES } from '../agent/index.js';
 import type { PlanView } from '../agent/index.js';
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
@@ -16,6 +19,7 @@ type ContentBlock = Anthropic.Beta.BetaContentBlock;
 export type Effort = NonNullable<Anthropic.Beta.BetaOutputConfig['effort']>;
 
 export const MODEL = 'claude-sonnet-5-6';
+export const QUICK_MODEL = 'claude-haiku-5-5';
 /**
  * Answers a question that MODEL's safety classifiers decline. The API's own
  * choice can be Sonnet 5, which takes no system message inside the chat, and
@@ -37,12 +41,10 @@ export const doorEffort = (door: 'app' | 'docs'): Effort => (door === 'app' ? 'h
  * seldom longer than a sentence or two.
  */
 const HELD_CHARS = 280;
-const MAX_TOKENS = 16_000;
+export const MAX_TOKENS = 16_000;
 const MAX_RETRIES = 2;
-const BETAS: Anthropic.Beta.AnthropicBeta[] = [
-  'thinking-binding-controls-2026-08-01',
-  'server-side-fallback-2026-07-01',
-];
+const THINKING_BETA: Anthropic.Beta.AnthropicBeta = 'thinking-binding-controls-2026-08-01';
+const FALLBACK_BETA: Anthropic.Beta.AnthropicBeta = 'server-side-fallback-2026-07-01';
 
 export type AgentEvent =
   | {
@@ -66,7 +68,9 @@ export type AgentEvent =
       backAt?: string;
     }
   /** A plan for the panel to draw where the answer writes its handle. */
-  | { type: 'plan'; plan: PlanView };
+  | { type: 'plan'; plan: PlanView }
+  /** Standard does a round of Quick again: the panel takes back the round's text and these steps. */
+  | { type: 'redo'; steps: string[] };
 type StepEvent = Extract<AgentEvent, { type: 'step' }>;
 
 export interface AgentOptions {
@@ -80,6 +84,11 @@ export interface AgentOptions {
   readonly run: ToolRunner;
   readonly send: (event: AgentEvent) => void;
   readonly budget: RoundBudget;
+  /**
+   * Quick can answer this question too, from its own budget. `start` is the
+   * level of the first round. Absent: MODEL alone answers.
+   */
+  readonly quick?: { readonly budget: RoundBudget; readonly start: TurnLevel };
   /** Filled as rounds finish, so a failed answer still reports what it spent. */
   readonly progress: AgentProgress;
   readonly signal: AbortSignal;
@@ -134,6 +143,8 @@ export interface AgentResult {
   readonly stopReason: string | null;
   /** The browser calls that the turn waits for, and the rounds it used, or null when it ended. */
   readonly pending: { readonly calls: readonly BrowserCall[]; readonly rounds: number } | null;
+  /** The level that the turn ended on, for a question with `quick`. */
+  readonly level?: TurnLevel;
 }
 
 interface RoundResult {
@@ -185,10 +196,15 @@ export function requestParams(
     model,
     max_tokens: MAX_TOKENS,
     stream: true,
-    betas: BETAS,
     // The API checks the list against the asked model before it runs, so the
     // list holds only for MODEL, not for the models that the eval compares.
-    fallbacks: model === MODEL ? [{ model: FALLBACK_MODEL }] : 'default',
+    // QUICK_MODEL has no server-side fallback: Standard does its round again.
+    ...(model === QUICK_MODEL
+      ? { betas: [THINKING_BETA] }
+      : {
+          betas: [THINKING_BETA, FALLBACK_BETA],
+          fallbacks: model === MODEL ? [{ model: FALLBACK_MODEL }] : ('default' as const),
+        }),
     thinking: {
       type: 'adaptive',
       display: 'summarized',
@@ -368,12 +384,66 @@ function echoContent(content: readonly ContentBlock[]): ContentBlock[] {
   );
 }
 
+/** A round on the turn's level, with Standard behind Quick (`levelRound`). */
+function leveledRound(
+  options: AgentOptions,
+  level: TurnLevel,
+  messages: MessageParam[],
+  lastRound: boolean,
+  size: number
+): ReturnType<typeof levelRound<RoundResult>> {
+  const { quick } = options;
+  return levelRound(level, {
+    run: (on) => {
+      if (on === 'standard') return roundWithRetries(options, messages, lastRound, size);
+      if (quick === undefined) return Promise.resolve(null);
+      const onQuick = { ...options, model: QUICK_MODEL, budget: quick.budget };
+      return roundWithRetries(onQuick, messages, lastRound, size);
+    },
+    gaveUp: ({ message }) => {
+      if (message.stop_reason === 'refusal') return 'declined';
+      return message.content.some(
+        (block) => block.type === 'tool_use' && block.name === PROPOSE_CUTOUT_CHANGES
+      )
+        ? 'cutouts'
+        : null;
+    },
+    canRedo: (error) => !options.signal.aborted && refusedBeforeStart(error, false),
+    redo: ({ message }) => {
+      const steps = message.content.flatMap((block) =>
+        block.type === 'tool_use' ? [block.id] : []
+      );
+      options.send({ type: 'redo', steps });
+    },
+    drop: (result) => options.progress.generations.push(generationOf(result)),
+  });
+}
+
+function generationOf({ message, ...round }: RoundResult): Generation {
+  return {
+    spanId: message.id,
+    model: message.model,
+    inputTokens: message.usage.input_tokens,
+    outputTokens: message.usage.output_tokens,
+    cacheReadTokens: message.usage.cache_read_input_tokens ?? 0,
+    cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
+    ...round,
+    stopReason: message.stop_reason,
+    text: textOf(message.content),
+    toolCalls: message.content.flatMap((block) =>
+      block.type === 'tool_use' ? [{ name: block.name, input: block.input }] : []
+    ),
+  };
+}
+
 export async function runAgent(options: AgentOptions): Promise<AgentResult> {
   const messages = [...options.messages];
   const { generations, steps, links } = options.progress;
   const clientTools = options.clientTools ?? CLIENT_TOOLS;
   let answer = '';
   let stopReason: string | null = null;
+  let level: TurnLevel = options.quick?.start ?? { on: 'standard' };
+  const leveled = (): Pick<AgentResult, 'level'> => (options.quick === undefined ? {} : { level });
 
   // What the API reported for the last round, plus the results sent after it:
   // the estimate alone can count a chat lower than the API does.
@@ -388,7 +458,9 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
       break;
     }
     const lastRound = round === MAX_ROUNDS - 1;
-    const result = await roundWithRetries(options, messages, lastRound, size);
+    const ran = await leveledRound(options, level, messages, lastRound, size);
+    const { result } = ran;
+    level = ran.level;
     if (result === null) {
       options.send({ type: 'notice', code: 'resting', backAt: backAt() });
       break;
@@ -408,20 +480,7 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
     answer = answerOf(message.content);
     stopReason = message.stop_reason;
     const traced: ToolCall[] = calls.map((call) => ({ name: call.name, input: call.input }));
-    generations.push({
-      spanId: message.id,
-      model: message.model,
-      inputTokens: message.usage.input_tokens,
-      outputTokens: message.usage.output_tokens,
-      cacheReadTokens: message.usage.cache_read_input_tokens ?? 0,
-      cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
-      costUsd: result.costUsd,
-      latencySeconds: result.latencySeconds,
-      firstTokenSeconds: result.firstTokenSeconds,
-      stopReason,
-      text: textOf(message.content),
-      toolCalls: traced,
-    });
+    generations.push({ ...generationOf(result), toolCalls: traced });
     options.send({ type: 'message', content: message.content });
 
     if (message.stop_reason === 'refusal') {
@@ -495,7 +554,7 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
         calls: browser.map((call) => ({ id: call.id, name: call.name, input: call.input })),
         rounds: round + 1,
       };
-      return { answer, steps, links, generations, stopReason, pending };
+      return { answer, steps, links, generations, stopReason, pending, ...leveled() };
     }
     messages.push({ role: 'assistant', content });
     const answered = results.filter((result) => result !== null);
@@ -513,5 +572,5 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
   if (stopReason === 'end_turn' && answer.trim() === '') {
     options.send({ type: 'notice', code: 'unfinished' });
   }
-  return { answer, steps, links, generations, stopReason, pending: null };
+  return { answer, steps, links, generations, stopReason, pending: null, ...leveled() };
 }

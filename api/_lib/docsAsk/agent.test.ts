@@ -5,7 +5,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
-import { EFFORT, MODEL, doorEffort, runAgent, withDelta } from './agent.js';
+import { EFFORT, MODEL, QUICK_MODEL, doorEffort, runAgent, withDelta } from './agent.js';
 import type {
   AgentEvent,
   AgentOptions,
@@ -474,6 +474,105 @@ describe('runAgent', () => {
     expect(calls[0]).toMatchObject({
       model: 'claude-opus-5-5',
       output_config: { effort: 'low' },
+    });
+  });
+
+  describe('with Quick', () => {
+    const cutoutCall = {
+      type: 'tool_use',
+      id: 'toolu_cut',
+      name: 'propose_cutout_changes',
+      input: {},
+    };
+    const cutoutRound: Round = {
+      events: [],
+      content: [readCall, cutoutCall],
+      stopReason: 'tool_use',
+    };
+    function onQuick(
+      rounds: Parameters<typeof scripted>[0],
+      open = { quick: true, standard: true }
+    ) {
+      const { client, calls } = scripted(rounds);
+      const events: AgentEvent[] = [];
+      const standard = budget(() => open.standard);
+      const quick = budget(() => open.quick);
+      const run = runAgent({
+        ...options(client, events, standard),
+        quick: { budget: quick, start: { on: 'quick' } },
+      });
+      return { run, calls, events, standard, quick };
+    }
+
+    it('asks the small model from its own budget, with no server-side fallback', async () => {
+      const { run, calls, standard, quick } = onQuick([answerRound]);
+      expect((await run).level).toEqual({ on: 'quick' });
+      expect(calls[0]?.model).toBe(QUICK_MODEL);
+      expect(calls[0]).not.toHaveProperty('fallbacks');
+      expect(calls[0]?.betas).toEqual(['thinking-binding-controls-2026-08-01']);
+      expect(quick.charge).toHaveBeenCalledTimes(1);
+      expect(standard.reserve).not.toHaveBeenCalled();
+    });
+
+    it('lets Standard plan a cutout change, from the same messages, and stays there', async () => {
+      const { run, calls, events, standard, quick } = onQuick([
+        cutoutRound,
+        toolRound,
+        answerRound,
+      ]);
+      const result = await run;
+      expect(calls.map((call) => call.model)).toEqual([QUICK_MODEL, MODEL, MODEL]);
+      expect(calls[1]?.messages).toEqual(calls[0]?.messages);
+      expect(result.level).toEqual({ on: 'standard', stepUp: 'cutouts' });
+      expect(result.pending).toBeNull();
+      expect(events.find((event) => event.type === 'redo')).toEqual({
+        type: 'redo',
+        steps: ['toolu_1', 'toolu_cut'],
+      });
+      // The dropped round never becomes a part of the turn, but it was billed.
+      const sent = events.flatMap((event) => (event.type === 'message' ? [event.content] : []));
+      expect(sent).toEqual([toolRound.content, answerRound.content]);
+      expect(result.generations).toHaveLength(3);
+      expect(quick.charge).toHaveBeenCalledTimes(1);
+      expect(standard.charge).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the billed round of Quick on record when Standard then fails', async () => {
+      const { client } = scripted([cutoutRound, new Anthropic.APIUserAbortError()]);
+      const progress: AgentProgress = { generations: [], steps: [], links: [] };
+      await expect(
+        runAgent({
+          ...options(client, [], budget(), progress),
+          quick: { budget: budget(), start: { on: 'quick' } },
+        })
+      ).rejects.toThrow();
+      expect(progress.generations).toHaveLength(1);
+    });
+
+    it('answers on Standard what the small model declines, and shows no refusal', async () => {
+      const { run, events } = onQuick([{ ...answerRound, stopReason: 'refusal' }, answerRound]);
+      const result = await run;
+      expect(result.level).toEqual({ on: 'standard', stepUp: 'declined' });
+      expect(result.answer).toBe('Layers stack bins.');
+      expect(events.some((event) => event.type === 'notice')).toBe(false);
+    });
+
+    it('shows the refusal when Standard has no money for it', async () => {
+      const { run, events } = onQuick([{ ...answerRound, stopReason: 'refusal' }], {
+        quick: true,
+        standard: false,
+      });
+      expect((await run).level).toEqual({ on: 'quick' });
+      expect(events.at(-1)).toEqual({ type: 'notice', code: 'refusal' });
+    });
+
+    it('rests only when neither budget takes the round', async () => {
+      const handed = onQuick([answerRound], { quick: false, standard: true });
+      expect((await handed.run).level).toEqual({ on: 'standard' });
+      expect(handed.calls[0]?.model).toBe(MODEL);
+      const empty = onQuick([], { quick: false, standard: false });
+      await empty.run;
+      expect(empty.events.at(-1)).toMatchObject({ type: 'notice', code: 'resting' });
     });
   });
 

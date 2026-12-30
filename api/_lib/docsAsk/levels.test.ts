@@ -1,0 +1,103 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { levelRound, quickShare } from './levels.js';
+import type { Level, StepUp } from './levels.js';
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe('the share of chats that start on Quick', () => {
+  it('is off without a whole percent, and 0 keeps Quick on for the readers who pick it', () => {
+    for (const value of ['', ' ', '-1', '101', '12.5', 'half']) {
+      vi.stubEnv('ASK_AI_QUICK_SHARE', value);
+      expect(quickShare()).toBeNull();
+    }
+    for (const share of [0, 50, 100]) {
+      vi.stubEnv('ASK_AI_QUICK_SHARE', String(share));
+      expect(quickShare()).toBe(share);
+    }
+  });
+});
+
+describe('a round on a level', () => {
+  /** Each level gives its answer, refuses for money (null), or fails. */
+  function runner(answers: Record<Level, string | null | Error>, gaveUp: StepUp | null = null) {
+    const ran: Level[] = [];
+    return {
+      ran,
+      run: (on: Level) => {
+        ran.push(on);
+        const answer = answers[on];
+        return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+      },
+      gaveUp: () => gaveUp,
+      canRedo: (error: unknown) => (error as Error).message === 'before the start',
+      redo: vi.fn(),
+      drop: vi.fn(),
+    };
+  }
+
+  it('stays on Quick for a round that Quick finishes', async () => {
+    const quick = runner({ quick: 'q', standard: 's' });
+    expect(await levelRound({ on: 'quick' }, quick)).toEqual({
+      result: 'q',
+      level: { on: 'quick' },
+    });
+    expect(quick.ran).toEqual(['quick']);
+    expect(quick.redo).not.toHaveBeenCalled();
+  });
+
+  it('goes to Standard with the reason when Quick gives up, and hands over the billed round', async () => {
+    const quick = runner({ quick: 'q', standard: 's' }, 'cutouts');
+    expect(await levelRound({ on: 'quick' }, quick)).toEqual({
+      result: 's',
+      level: { on: 'standard', stepUp: 'cutouts' },
+    });
+    expect(quick.redo).toHaveBeenCalledWith('q');
+    expect(quick.drop).toHaveBeenCalledWith('q');
+  });
+
+  it('hands over the billed round of Quick also when Standard then fails', async () => {
+    const failure = new Error('in the middle');
+    const quick = runner({ quick: 'q', standard: failure }, 'cutouts');
+    await expect(levelRound({ on: 'quick' }, quick)).rejects.toBe(failure);
+    expect(quick.drop).toHaveBeenCalledWith('q');
+  });
+
+  it('keeps what Quick made when Standard has no money', async () => {
+    const quick = runner({ quick: 'q', standard: null }, 'cutouts');
+    expect(await levelRound({ on: 'quick' }, quick)).toEqual({
+      result: 'q',
+      level: { on: 'quick' },
+    });
+    expect(quick.drop).not.toHaveBeenCalled();
+  });
+
+  it('hands a round to the other level when its own has no money', async () => {
+    expect(
+      await levelRound({ on: 'quick' }, runner({ quick: null, standard: 's' }, 'cutouts'))
+    ).toEqual({ result: 's', level: { on: 'standard' } });
+    // The answer is no longer from a step up.
+    expect(
+      await levelRound(
+        { on: 'standard', stepUp: 'refused' },
+        runner({ quick: 'q', standard: null }, 'cutouts')
+      )
+    ).toEqual({ result: 'q', level: { on: 'quick' } });
+    const empty = await levelRound({ on: 'standard' }, runner({ quick: null, standard: null }));
+    expect(empty.result).toBeNull();
+  });
+
+  it('runs a round of Quick on Standard when it failed before its start, and only then', async () => {
+    const early = new Error('before the start');
+    expect(await levelRound({ on: 'quick' }, runner({ quick: early, standard: 's' }))).toEqual({
+      result: 's',
+      level: { on: 'standard', stepUp: 'failed' },
+    });
+    await expect(
+      levelRound({ on: 'quick' }, runner({ quick: early, standard: null }))
+    ).rejects.toBe(early);
+    const late = new Error('in the middle');
+    const stopped = runner({ quick: late, standard: 's' });
+    await expect(levelRound({ on: 'quick' }, stopped)).rejects.toBe(late);
+    expect(stopped.ran).toEqual(['quick']);
+  });
+});

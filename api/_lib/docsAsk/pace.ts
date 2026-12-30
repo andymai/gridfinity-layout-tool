@@ -1,17 +1,25 @@
 import type { Redis } from 'ioredis';
 import { capFromEnv } from '../dailyCount.js';
 import { logger } from '../logger.js';
-import { appAskSpendKey, askAiMonthSpendKey, docsAskSpendKey } from '../redisKeys.js';
+import {
+  appAskQuickSpendKey,
+  appAskSpendKey,
+  askAiMonthSpendKey,
+  docsAskSpendKey,
+} from '../redisKeys.js';
+import { quickShare } from './levels.js';
 import { SPEND_TTL_SECONDS, dailyCapUsd, spendDay } from './spend.js';
-import type { Door } from './tools.js';
+import type { AskPool } from './spend.js';
 
 export const DEFAULT_MONTHLY_BUDGET_USD = 300;
 /** A busy day may spend this many even shares. Each later day's share shrinks to match. */
 const BUSY_DAY_SHARES = 2;
+/** Kept for Quick on each day left in the month, so a busy Standard cannot end Quick before the month does. */
+const QUICK_KEPT_USD = 3;
 const MONTH_TTL_SECONDS = 40 * 24 * 60 * 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** One budget for both doors, for a UTC month. */
+/** One budget for all of Ask AI, for a UTC month. */
 export const monthlyBudgetUsd = (): number =>
   capFromEnv(process.env.ASK_AI_MONTHLY_BUDGET_USD, DEFAULT_MONTHLY_BUDGET_USD);
 
@@ -33,15 +41,23 @@ export function dayShareUsd(budget: number, spentBeforeToday: number, daysLeft: 
   return Math.min(left, (BUSY_DAY_SHARES * left) / Math.max(1, daysLeft));
 }
 
+const DAY_KEYS: Readonly<Record<AskPool, (day: string) => string>> = {
+  docs: docsAskSpendKey,
+  app: appAskSpendKey,
+  quick: appAskQuickSpendKey,
+};
+const OTHER_POOLS: Readonly<Record<AskPool, readonly [AskPool, AskPool]>> = {
+  docs: ['app', 'quick'],
+  app: ['docs', 'quick'],
+  quick: ['docs', 'app'],
+};
+
 interface Spent {
-  readonly door: number;
-  readonly both: number;
+  readonly day: Readonly<Record<AskPool, number>>;
   readonly month: number;
 }
 
-const otherDoor = (door: Door): Door => (door === 'app' ? 'docs' : 'app');
-const dayKey = (door: Door, day: string): string =>
-  door === 'app' ? appAskSpendKey(day) : docsAskSpendKey(day);
+const dayKey = (pool: AskPool, day: string): string => DAY_KEYS[pool](day);
 const amount = (value: unknown): number => {
   const usd = Number(value ?? 0);
   return Number.isFinite(usd) ? usd : 0;
@@ -50,29 +66,50 @@ const amount = (value: unknown): number => {
 /**
  * A paced asker waits for tomorrow once both doors' day reaches its share. The
  * month key starts empty on a day that the doors already spent in, so the
- * spend before today counts no lower than 0.
+ * spend before today counts no lower than 0. Quick takes no share: its own cap
+ * paces it, and it ends with the month's budget.
  */
-function overCap(spent: Spent, door: Door, paced: boolean, now: Date): boolean {
-  if (spent.door >= dailyCapUsd(door)) return true;
+function overCap(spent: Spent, pool: AskPool, paced: boolean, now: Date): boolean {
+  const { day, month } = spent;
+  if (day[pool] >= dailyCapUsd(pool)) return true;
   if (!paced) return false;
-  const share = dayShareUsd(monthlyBudgetUsd(), spent.month - spent.both, daysLeftInMonth(now));
-  return spent.both >= share;
+  const budget = monthlyBudgetUsd();
+  if (pool === 'quick') return month >= budget;
+  const doors = day.app + day.docs;
+  const left = daysLeftInMonth(now);
+  const kept = quickShare() === null ? 0 : QUICK_KEPT_USD * left;
+  return doors >= dayShareUsd(budget - kept, month - doors - day.quick, left);
+}
+
+function spentOf(
+  pool: AskPool,
+  own: number,
+  others: readonly [unknown, unknown],
+  month: number
+): Spent {
+  const [first, second] = OTHER_POOLS[pool];
+  const day = { docs: 0, app: 0, quick: 0 };
+  day[pool] = own;
+  day[first] = amount(others[0]);
+  day[second] = amount(others[1]);
+  return { day, month };
 }
 
 export async function askRests(
   redis: Redis,
-  door: Door,
+  pool: AskPool,
   paced: boolean,
   now: Date = new Date()
 ): Promise<boolean> {
   const day = spendDay(now);
-  const [own, other, month] = await Promise.all([
-    redis.get(dayKey(door, day)),
-    redis.get(dayKey(otherDoor(door), day)),
+  const [first, second] = OTHER_POOLS[pool];
+  const [own, one, two, month] = await Promise.all([
+    redis.get(dayKey(pool, day)),
+    redis.get(dayKey(first, day)),
+    redis.get(dayKey(second, day)),
     redis.get(askAiMonthSpendKey(spendMonth(now))),
   ]);
-  const spent = { door: amount(own), both: amount(own) + amount(other), month: amount(month) };
-  return overCap(spent, door, paced, now);
+  return overCap(spentOf(pool, amount(own), [one, two], amount(month)), pool, paced, now);
 }
 
 export interface Period {
@@ -90,16 +127,17 @@ export interface Held extends Period {
   readonly usd: number;
 }
 
-/** Holds the money in the door's day and the month, or holds nothing when the spend before it was over a cap. */
+/** Holds the money in the pool's day and the month, or holds nothing when the spend before it was over a cap. */
 export async function reserveAskSpend(
   redis: Redis,
   usd: number,
-  door: Door,
+  pool: AskPool,
   paced: boolean,
   now: Date = new Date()
 ): Promise<Held | null> {
   const held = { ...periodOf(now), usd };
-  const own = dayKey(door, held.day);
+  const own = dayKey(pool, held.day);
+  const [first, second] = OTHER_POOLS[pool];
   const month = askAiMonthSpendKey(held.month);
   const results = await redis
     .multi()
@@ -107,31 +145,29 @@ export async function reserveAskSpend(
     .expire(own, SPEND_TTL_SECONDS)
     .incrbyfloat(month, usd)
     .expire(month, MONTH_TTL_SECONDS)
-    .get(dayKey(otherDoor(door), held.day))
+    .get(dayKey(first, held.day))
+    .get(dayKey(second, held.day))
     .exec();
   if (results === null) return null;
   const ownTotal = Number(results[0]?.[1]);
   const monthTotal = Number(results[2]?.[1]);
-  const before = {
-    door: ownTotal - usd,
-    both: ownTotal - usd + amount(results[4]?.[1]),
-    month: monthTotal - usd,
-  };
+  const others = [results[4]?.[1], results[5]?.[1]] as const;
+  const before = spentOf(pool, ownTotal - usd, others, monthTotal - usd);
   if (Number.isFinite(ownTotal) && Number.isFinite(monthTotal)) {
-    if (!overCap(before, door, paced, now)) return held;
+    if (!overCap(before, pool, paced, now)) return held;
   }
-  await releaseAskSpend(redis, held, door).catch(logSpendError);
+  await releaseAskSpend(redis, held, pool).catch(logSpendError);
   return null;
 }
 
 export async function addAskSpend(
   redis: Redis,
   usd: number,
-  door: Door,
+  pool: AskPool,
   period: Period = periodOf(new Date())
 ): Promise<void> {
   if (!(usd > 0)) return;
-  const own = dayKey(door, period.day);
+  const own = dayKey(pool, period.day);
   const month = askAiMonthSpendKey(period.month);
   written(
     await redis
@@ -144,11 +180,11 @@ export async function addAskSpend(
   );
 }
 
-export async function releaseAskSpend(redis: Redis, held: Held, door: Door): Promise<void> {
+export async function releaseAskSpend(redis: Redis, held: Held, pool: AskPool): Promise<void> {
   written(
     await redis
       .multi()
-      .incrbyfloat(dayKey(door, held.day), -held.usd)
+      .incrbyfloat(dayKey(pool, held.day), -held.usd)
       .incrbyfloat(askAiMonthSpendKey(held.month), -held.usd)
       .exec()
   );

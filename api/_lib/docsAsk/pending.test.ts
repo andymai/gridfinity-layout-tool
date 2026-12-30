@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Redis } from 'ioredis';
+import type { TurnLevel } from './levels.js';
 import {
   PENDING_TTL_MS,
   TRACE_ITEM_MAX,
@@ -42,6 +43,18 @@ describe('the pending envelope', () => {
     );
     expect(pendingCheck('other-key', signed, fields.issuedAt, SESSION)).toBe('forged');
     expect(pendingCheck(KEY, signed, fields.issuedAt, 'f'.repeat(64))).toBe('forged');
+  });
+
+  it('signs the level only when there is one, so a browser cannot move a question to Standard', () => {
+    expect(pendingSignature(KEY, { ...fields, level: undefined }, SESSION)).toBe(signed.signature);
+    const onQuick = { ...fields, level: { on: 'quick' as const } };
+    const leveled = { ...onQuick, signature: pendingSignature(KEY, onQuick, SESSION) };
+    const check = (level: TurnLevel | undefined) =>
+      pendingCheck(KEY, { ...leveled, level }, fields.issuedAt, SESSION);
+    expect(check({ on: 'quick' })).toBe('ok');
+    expect(check({ on: 'standard' })).toBe('forged');
+    expect(check({ on: 'quick', stepUp: 'asked' })).toBe('forged');
+    expect(check(undefined)).toBe('forged');
   });
 
   it('signs the photo of the turn only when there is one, so a resume cannot swap it', () => {
