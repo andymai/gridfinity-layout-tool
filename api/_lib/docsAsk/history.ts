@@ -120,7 +120,9 @@ const pendingSchema = z.object({
   trace: pendingTraceSchema.optional(),
   /** The level that the turn goes on with, for a question from a panel with levels. */
   level: turnLevelSchema.optional(),
-  paid: creditsField,
+  paid: z
+    .object({ credits: z.number().int().min(1).max(10), by: z.string().regex(/^[0-9a-f]{64}$/) })
+    .optional(),
   issuedAt: z.number().int().nonnegative(),
   nonce: z.uuid(),
   signature: z.string().regex(/^[0-9a-f]{64}$/),

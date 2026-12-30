@@ -25,6 +25,7 @@
  *   appAsk:spend:{YYYY-MM-DD}       → the same for Ask AI in the app, which has its own cap
  *   appAsk:quickSpend:{YYYY-MM-DD}  → the same for the Quick level of Ask AI in the app
  *   askAi:paid:{YYYY-MM-DD}        → the same for the questions that credits pay for, in the app
+ *   askAi:paidDrops:{payer}:{YYYY-MM-DD} → an account's paid questions that ended for free without an answer, 2-day TTL
  *   docsAsk:title:{signature}       → a chat's first turn got its title call, 30-day TTL
  *   identity:{saltedHash}           → OAuth identity → user id (see userIdentityKey)
  *   users:{uid}:sessions            → SET of session tokens owned by a user
@@ -226,6 +227,11 @@ export function appAskQuickSpendKey(day: string): string {
 /** What the questions that credits pay for cost. It is not a part of the month's spend. */
 export function askAiPaidSpendKey(day: string): string {
   return `askAi:paid:${day}`;
+}
+
+/** The paid questions of an account in a UTC day that the reader ended before an answer. */
+export function askAiPaidDropsKey(payer: string, day: string): string {
+  return `askAi:paidDrops:${payer}:${day}`;
 }
 
 /** All of Ask AI's spend in a UTC month (`YYYY-MM`), which the day's share reads. */

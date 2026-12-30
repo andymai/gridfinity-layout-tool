@@ -56,7 +56,7 @@ export interface AskTrace {
   /** The level that the request ended on, for a question from a panel with levels. */
   readonly level?: TurnLevel | undefined;
   /** The credits that this request used. */
-  readonly credits?: number;
+  readonly credits?: number | undefined;
   /** The app door answered a staff account in staff mode (`APP_ASSISTANT_ENABLED=staff`). */
   readonly staff: boolean;
   /** The question's earlier requests, from the envelope that this request resumes. */
