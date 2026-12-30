@@ -19,7 +19,6 @@ import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import type { OpenTool } from '../../hooks/useAskAiChat';
 import { useAttachedPhoto } from '../../hooks/useAttachedPhoto';
-import { useChangePreview } from '../../hooks/useChangePreview';
 import { useChatHistory } from '../../hooks/useChatHistory';
 import { useChatScroll } from '../../hooks/useChatScroll';
 import { useEffort } from '../../hooks/useEffort';
@@ -101,7 +100,6 @@ export function AskAiPanel({
   // A thumb goes to the developer only with this setting on.
   const canRate = useSettingsStore((state) => state.settings.analyticsEnabled);
   const chat = useAskAiChat();
-  useChangePreview(chat.exchanges, adapter, mode);
   const { openPlan, replaceDialog: replacePlanDialog } = useOpenPlan();
   const binSelected = useSelectionStore((s) => s.selectedBinIds.length > 0);
   const { resting, rest, standardUsedUp } = useRest(chat.resting, chat.rest);

@@ -48,13 +48,16 @@ function waitingChange(
 /**
  * Shows the change that a card proposes in the tool on screen, for as long as
  * the card waits: Apply, Don't apply, Stop, New chat, a new question or a
- * switch of tool ends it, because each one ends the wait.
+ * switch of tool ends it, because each one ends the wait. With the panel
+ * closed, only a 3D view shows a change, because its bar takes the answer.
+ * Gives the change that the tool shows.
  */
 export function useChangePreview(
   exchanges: readonly Exchange[],
   adapter: AskAiAdapter | null,
-  mode: AskAiMode
-): void {
+  mode: AskAiMode,
+  panelOpen = true
+): PreparedCall | null {
   const decisions = useAskAiDecisions((s) => s.decisions);
   // Not applied, as Don't apply records it: the tool stops showing it at once.
   const declined = Object.fromEntries(
@@ -62,13 +65,16 @@ export function useChangePreview(
   );
   // In the designer an applied change ends too: the design preview holds it until its build
   // lands, and a remount while the result waits must not show the proposal again.
-  const call = waitingChange(exchanges, mode, mode === 'designer' ? decisions : declined);
+  const shown = panelOpen || mode !== 'layout';
+  const call = shown
+    ? waitingChange(exchanges, mode, mode === 'designer' ? decisions : declined)
+    : null;
   useEffect(() => {
     if (call === null || adapter?.preview === undefined) return;
     adapter.preview(call);
     return () => adapter.clearPreview?.();
   }, [call, adapter]);
-  const appearance = waitingChange(exchanges, 'appearance', declined);
+  const appearance = panelOpen ? waitingChange(exchanges, 'appearance', declined) : null;
   useEffect(() => {
     if (appearance === null) return;
     showAppearancePreview(appearance);
@@ -100,4 +106,5 @@ export function useChangePreview(
       setAppearancePreview(null);
     };
   }, [appearance]);
+  return call;
 }

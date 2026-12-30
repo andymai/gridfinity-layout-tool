@@ -2314,7 +2314,7 @@
   "binDesigner.preview.knifeRestSlider": "Відокремити підставку для руків’їв",
   "binDesigner.preview.lidClosed": "Закрита",
   "binDesigner.preview.lidExplodeSlider": "Відкрити/закрити кришку",
-  "binDesigner.preview.proposedBadge": "Попередній перегляд",
+  "binDesigner.preview.proposedBadge": "Попередній перегляд, ще не застосовано",
   "binDesigner.preview.applyOrDiscardFirst": "Спершу застосуйте або відхиліть попередній перегляд",
   "binDesigner.preview.lidHingeSlider": "Відкрити кришку на завісі, у градусах",
   "binDesigner.preview.lidOpen": "Відкрита",

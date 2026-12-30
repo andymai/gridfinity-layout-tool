@@ -3274,7 +3274,7 @@ const en: Record<string, string> = {
   'binDesigner.preview.degreeUnit': '°',
   'binDesigner.preview.lidOpen': 'Open',
   'binDesigner.preview.lidExplodeSlider': 'Lid open/close',
-  'binDesigner.preview.proposedBadge': 'Preview',
+  'binDesigner.preview.proposedBadge': 'Preview, not applied yet',
   'binDesigner.preview.applyOrDiscardFirst': 'Apply or discard the preview first',
   'binDesigner.overhang.title': 'Overhang',
   'binDesigner.overhang.hint':

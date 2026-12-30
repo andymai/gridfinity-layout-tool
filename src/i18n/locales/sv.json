@@ -2226,7 +2226,7 @@
   "binDesigner.preview.knifeRestSlider": "Separera skafthållaren",
   "binDesigner.preview.lidClosed": "Stängd",
   "binDesigner.preview.lidExplodeSlider": "Lock öppna/stänga",
-  "binDesigner.preview.proposedBadge": "Förhandsvisning",
+  "binDesigner.preview.proposedBadge": "Förhandsvisning, inte tillämpad än",
   "binDesigner.preview.applyOrDiscardFirst": "Använd eller förkasta förhandsvisningen först",
   "binDesigner.preview.lidHingeSlider": "Öppna gångjärnslocket, i grader",
   "binDesigner.preview.lidOpen": "Öppen",

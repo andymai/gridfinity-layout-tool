@@ -2226,7 +2226,7 @@
   "binDesigner.preview.knifeRestSlider": "Separar o apoio dos cabos",
   "binDesigner.preview.lidClosed": "Fechada",
   "binDesigner.preview.lidExplodeSlider": "Abrir/fechar tampa",
-  "binDesigner.preview.proposedBadge": "Prévia",
+  "binDesigner.preview.proposedBadge": "Prévia, ainda não aplicada",
   "binDesigner.preview.applyOrDiscardFirst": "Aplique ou descarte a prévia primeiro",
   "binDesigner.preview.lidHingeSlider": "Abrir a tampa com dobradiça, em graus",
   "binDesigner.preview.lidOpen": "Aberta",

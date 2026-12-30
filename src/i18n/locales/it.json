@@ -2226,7 +2226,7 @@
   "binDesigner.preview.knifeRestSlider": "Separa l'appoggio manici",
   "binDesigner.preview.lidClosed": "Chiuso",
   "binDesigner.preview.lidExplodeSlider": "Apertura/chiusura coperchio",
-  "binDesigner.preview.proposedBadge": "Anteprima",
+  "binDesigner.preview.proposedBadge": "Anteprima, non ancora applicata",
   "binDesigner.preview.applyOrDiscardFirst": "Applica o scarta prima l'anteprima",
   "binDesigner.preview.lidHingeSlider": "Apri il coperchio a cerniera, in gradi",
   "binDesigner.preview.lidOpen": "Aperto",
