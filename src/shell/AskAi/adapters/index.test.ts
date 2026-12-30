@@ -61,6 +61,7 @@ describe('the layout starters that fit', () => {
       createTestBin({ ...cell, x: gridUnits(1), id: binId('b') }),
     ]);
     expect(situation?.fits?.('fillRest')).toBe(false);
+    expect(situation?.fits?.('add')).toBe(false);
     expect(situation?.subject?.()).not.toBe(before);
     const gap = [createTestBin({ ...cell, x: gridUnits(0), width: gridUnits(1.5) })];
     show(gap);
