@@ -45,18 +45,20 @@ const said = (text: string) =>
       },
     ],
   ]);
-const TALLER = {
-  id: 'toolu_d',
-  name: 'propose_design_changes',
-  input: { summary: 'Make it taller', target: 'open', set: [{ path: 'height', value: 6 }] },
-};
-const proposed = () =>
-  sse([
-    ['message', { content: [{ type: 'tool_use', ...TALLER }] }],
-    ['pending', { calls: [TALLER], pending: { nonce: 'n' } }],
+const proposed = (id = 'toolu_d', value = 6) => {
+  const call = {
+    id,
+    name: 'propose_design_changes',
+    input: { summary: 'Make it taller', target: 'open', set: [{ path: 'height', value }] },
+  };
+  return sse([
+    ['message', { content: [{ type: 'tool_use', ...call }] }],
+    ['pending', { calls: [call], pending: { nonce: 'n' } }],
   ]);
+};
 
 const answers: Response[] = [];
+const sent: Record<string, unknown>[] = [];
 const bar = () => screen.queryByRole('group', { name: 'Preview, not applied yet' });
 const press = (name: string) => {
   fireEvent.click(within(bar() as HTMLElement).getByRole('button', { name }));
@@ -84,11 +86,12 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   answers.length = 0;
-  vi.stubGlobal('fetch', (_url: string, init?: RequestInit) =>
-    Promise.resolve(
-      (init?.method === 'POST' ? answers.shift() : undefined) ?? new Response(null, { status: 404 })
-    )
-  );
+  sent.length = 0;
+  vi.stubGlobal('fetch', (_url: string, init?: RequestInit) => {
+    const posted = init?.method === 'POST' ? answers.shift() : undefined;
+    if (posted) sent.push(JSON.parse(init?.body as string) as Record<string, unknown>);
+    return Promise.resolve(posted ?? new Response(null, { status: 404 }));
+  });
   _resetDesignPreview();
   act(() => chatSession().newChat());
   useAskAiDecisions.setState({ decisions: {} });
@@ -111,6 +114,19 @@ describe('the bar on the preview of a design change', () => {
     expect(useAskAiDecisions.getState().decisions.toolu_d).toMatchObject({ outcome: 'applied' });
     act(() => useDesignerStore.getState().undo());
     expect(height()).toBe(3);
+  });
+
+  it('goes on with the turn while Ask AI is closed', async () => {
+    useSettingsStore.setState((s) => ({ settings: { ...s.settings, analyticsEnabled: true } }));
+    await propose();
+    answers.push(proposed('toolu_e', 9));
+    press('Apply');
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ op: 'resume', analytics: true });
+    await waitFor(() => expect(bar()).toBeInTheDocument());
+    answers.push(said('Taller again.'));
+    press('Apply');
+    await waitFor(() => expect(height()).toBe(9));
   });
 
   it('writes nothing on Discard', async () => {
