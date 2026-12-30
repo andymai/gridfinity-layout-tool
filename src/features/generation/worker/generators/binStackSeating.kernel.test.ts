@@ -32,7 +32,7 @@ import { stackSeat } from './__kernel-tests__/binStacking';
 import { drawerCeilingFit } from '@/shared/utils/drawerCeiling';
 import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin, Layer } from '@/core/types';
-import { createTestBin } from '@/test/testUtils';
+import { createTestBin } from '@/test/createTestBin';
 
 let generateBin: (params: BinParams, onProgress: undefined, forExport: boolean) => MeshData;
 

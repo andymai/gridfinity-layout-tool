@@ -5,9 +5,11 @@ import { dirname, join, matchesGlob } from 'node:path';
 import { load } from 'js-yaml';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import vitestConfig from '../vitest.config';
-import { isCoreTest, select, SETUPS, split } from './core-reach';
+import { select, SETUPS, split, testsOf } from './core-reach';
+import { RunAll } from './generator-reach';
 
 const ROOT = join(import.meta.dirname, '..');
+const G = 'src/features/generation/worker/generators';
 type Files = Readonly<Record<string, string | null>>;
 
 const ALWAYS: Files = {
@@ -35,6 +37,10 @@ const BASE: Files = {
   'src/page.ts': '',
   'src/worker.test.ts': "new Worker(new URL('./deep.ts', import.meta.url));",
   'src/lone.test.ts': '',
+  'vitest.config.ts': `const heavyGeneratorIncludes = ['${G}/heavy.test.ts'];`,
+  'scripts/build-en-locale.ts': '',
+  [`${G}/bin.test.ts`]: "import './__kernel-tests__/kernelInit';\nimport { bin } from '@/bin';",
+  [`${G}/__kernel-tests__/kernelInit.ts`]: '',
 };
 
 let root = '';
@@ -76,7 +82,7 @@ describe('select', () => {
   ])('finds the tests of %s', (_, files, names) => {
     write(files);
     const statuses = Object.entries(files).map(([file, text]) => [text === null ? 'D' : 'M', file]);
-    const { selected } = select(root, statuses as [string, string][]);
+    const { selected } = select('core', root, statuses as [string, string][]);
     const others = names.map((name) => `src/${name.replace('.', '.test.')}`);
     expect(selected).toEqual([...Object.keys(ALWAYS), ...others]);
   });
@@ -92,7 +98,61 @@ describe('select', () => {
     ['each test can load a changed file', [['M', 'src/i18n/plural.ts']]],
     ['the diff names no file', []],
   ])('runs all tests because %s', (reason, changes) => {
-    expect(() => select(root, changes)).toThrow(reason);
+    expect(() => select('core', root, changes)).toThrow(reason);
+  });
+});
+
+describe('select for the generators', () => {
+  const KERNEL = `${G}/__kernel-tests__/kernelInit.ts`;
+  const kernelInit = fs.readFileSync(join(ROOT, KERNEL), 'utf8');
+  const fontOf = (path: string): string =>
+    `import { readFileSync } from 'node:fs';\nreadFileSync(resolve(__dirname, ${path}));`;
+  const TESTS: Files = {
+    'package.json': '{ "dependencies": { "brepjs": "1", "occt-wasm": "1", "manifold-3d": "1" } }',
+    [`${G}/disk.test.ts`]: fontOf("'../fonts/' + name"),
+    [`${G}/font.test.ts`]: fontOf('`../fonts/${name}.ttf`'),
+    [`${G}/heavy.test.ts`]: "import { bin } from '@/bin';",
+    [`${G}/lid.test.ts`]: "import './__kernel-tests__/kernelInit';\nimport '@/helper';",
+    [KERNEL]: kernelInit.replace(/^import .*$/gm, '').replace("import('brepkit-wasm')", '{}'),
+  };
+  const selectFor = (file: string, status = 'M'): string[] =>
+    select('generators', root, [[status, file]]).selected.map((test) => test.slice(G.length + 1));
+  beforeEach(() => write({ ...TESTS, 'src/helper.ts': '' }));
+
+  it.each([
+    ['a file that no generator test loads', 'src/lone.test.ts', []],
+    ['the setup file of the dom project', 'src/test/setup-dom.ts', []],
+    ['a file that tests load through others', 'src/deep.ts', ['bin.test.ts', 'disk.test.ts']],
+    ['a snapshot', `${G}/__snapshots__/lid.test.ts.snap`, ['disk.test.ts', 'lid.test.ts']],
+    ['a test of generators-heavy', `${G}/heavy.test.ts`, ['disk.test.ts']],
+    ['a picture, which only a test that reads the disk can use', 'public/a.png', ['disk.test.ts']],
+  ])('finds the tests of %s', (_, file, expected) => {
+    expect(selectFor(file)).toEqual(expected);
+  });
+
+  it.each([
+    ['a second read', '\nreadFileSync(path);'],
+    ['a read through another name', '\nconst read = readFileSync;'],
+    ['a read of another file type', "\nreadFileSync(join(process.cwd(), 'src/bin.json'));"],
+    ['another import of fs', "\nimport { existsSync } from 'fs';"],
+    [
+      'a read in the path of a font',
+      '\nreadFileSync(join(__dirname, `${readFileSync(list)}.ttf`));',
+    ],
+  ])('runs each test that loads kernelInit.ts after somebody adds %s', (_, code) => {
+    write({ [KERNEL]: `${TESTS[KERNEL]}${code}` });
+    expect(selectFor(`${G}/lid.test.ts`)).toEqual(['bin.test.ts', 'disk.test.ts', 'lid.test.ts']);
+  });
+
+  it.each([
+    ['a font', 'src/fonts/bold.ttf', 'M'],
+    ['a font in a folder that takes any file', 'public/bold.ttf', 'M'],
+    ['a WASM file', 'public/kernel.wasm', 'A'],
+    ['a deleted or renamed file', 'src/deep.ts', 'D'],
+    ['the Vitest config', 'vitest.config.ts', 'M'],
+    ['a file that the setup loads', 'src/i18n/plural.ts', 'M'],
+  ])('runs all tests for %s', (_, file, status) => {
+    expect(() => selectFor(file, status)).toThrow(RunAll);
   });
 });
 
@@ -108,12 +168,27 @@ it.each([
   expect(Math.max(...found.map((list) => list.length))).toBeLessThanOrEqual(10);
 });
 
+it('puts the slowest generator tests in different lists', () => {
+  const { tests } = select('generators', ROOT, [['M', 'docs/label-icons.md']]);
+  const slow = tests.filter((file) =>
+    /connectorSample\.scenario\.test|featureCacheKeyDiscipline/.test(file)
+  );
+  const lists = split({ tests, selected: tests }, 6);
+  expect(slow.length).toBeGreaterThan(1);
+  expect(Math.max(...lists.map((list) => list.filter((file) => slow.includes(file)).length))).toBe(
+    1
+  );
+});
+
 it.each([
-  ['1/9', 'main', 0, 'list=LIST\n', 2, 'runs 2 of the 12 core test files.'],
-  ['9/9', 'main', 0, 'skip=true\n', 0, 'runs 0 of the 12 core test files.'],
-  ['1/6 HEAD', 'main', 0, '', 0, 'runs its share of all core test files: the diff names no file.'],
-  ['1/6', 'change', 1, '', 0, 'Command failed: git rev-parse'],
-  ['', 'main', 1, '', 0, '"" is not a shard'],
+  ['core 1/9', 'main', 0, 'list=LIST\n', 2, 'runs 2 of the 12 core test files.'],
+  ['core 9/9', 'main', 0, 'skip=true\n', 0, 'runs 0 of the 12 core test files.'],
+  ['core 1/6 HEAD', 'main', 0, '', 0, 'all core test files: the diff names no file.'],
+  ['core 1/6', 'change', 0, '', 0, 'all core test files: HEAD is not a merge commit.'],
+  ['core 1/6 gone', 'main', 1, '', 0, "ambiguous argument 'gone'"],
+  ['core', 'main', 1, '', 0, '"" is not a shard'],
+  ['all 1/6', 'main', 1, '', 0, '"all" is no project'],
+  ['generators 1/6', 'main', 0, 'skip=true\n', 0, '0 of the 6 shards run them.'],
 ])('the command for "%s" on %s ends with %i', (args, branch, exit, output, count, report) => {
   git('commit', '--quiet', '--message', 'base');
   git('checkout', '--quiet', '-b', 'change');
@@ -125,8 +200,8 @@ it.each([
   const paths = ['list', 'output', 'summary'].map((name) => join(root, '.git', name));
   for (const path of paths) fs.writeFileSync(path, '');
   const [list = '', GITHUB_OUTPUT, GITHUB_STEP_SUMMARY] = paths;
-  const [shard = '', ...base] = args.split(' ');
-  const command = [join(ROOT, 'scripts/core-reach.ts'), shard, list, ...base];
+  const [project = '', shard = '', ...base] = args.split(' ');
+  const command = [join(ROOT, 'scripts/core-reach.ts'), project, shard, list, ...base];
   const env = { PATH: process.env.PATH, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY };
   const { status, stderr } = spawnSync('node', command, { cwd: root, env });
   const [files = '', written, summary] = paths.map((path) => fs.readFileSync(path, 'utf8'));
@@ -135,42 +210,64 @@ it.each([
   expect(exit === 0 ? summary : `${stderr}`).toContain(report);
 });
 
-it('this repo has the core tests and the setup files that vitest.config.ts names', () => {
+it.each([
+  ['core', ['unit', 'dom']],
+  ['generators', ['generators']],
+] as const)('this repo has the %s tests that vitest.config.ts names', (project, names) => {
   type Project = { name: string; include: string[]; exclude: string[]; setupFiles: string[] };
   const projects = (vitestConfig.test?.projects as { test: Project }[])
     .map(({ test }) => test)
-    .filter(({ name }) => name === 'unit' || name === 'dom');
+    .filter(({ name }) => (names as readonly string[]).includes(name));
   const setups = new Set(projects.flatMap(({ setupFiles }) => setupFiles));
-  expect([...setups]).toEqual(SETUPS.map((file) => `./${file}`));
-  const files = execFileSync('git', ['ls-files', '*.test.*'], { cwd: ROOT, encoding: 'utf8' });
+  expect([...setups]).toEqual(SETUPS[project].map((file) => `./${file}`));
+  const tracked = execFileSync('git', ['ls-files', '*.test.*'], { cwd: ROOT, encoding: 'utf8' });
+  const files = [...tracked.split('\n'), `${G}/new.test.ts`, `${G}/new.test.tsx`];
   const isIn = (file: string, globs: string[]) => globs.some((glob) => matchesGlob(file, glob));
   const isNamed = (file: string): boolean =>
     projects.some(({ include, exclude }) => isIn(file, include) && !isIn(file, exclude));
-  expect(files.split('\n').filter(isCoreTest)).toEqual(files.split('\n').filter(isNamed));
+  const found = files.filter(testsOf(project, ROOT));
+  expect(found).not.toHaveLength(0);
+  expect(found).toEqual(files.filter(isNamed));
 });
 
 // If this fails, a file that many tests load can now read the disk, so each PR runs them all.
 it('this repo runs few tests for a docs page, and each test that reads the workflows', () => {
-  const { tests, selected } = select(ROOT, [['M', 'docs/label-icons.md']]);
+  const { tests, selected } = select('core', ROOT, [['M', 'docs/label-icons.md']]);
   expect(selected).toContain('scripts/ci-unit-test-gate.test.ts');
   expect(selected.length).toBeLessThan(tests.length / 6);
 });
 
-describe('the core shards of ci.yml', () => {
+it('this repo runs few generator tests for a file that only one of them loads', () => {
+  const file = 'src/features/generation/worker/generators/labelTabBuilder.test.ts';
+  const { tests, selected } = select('generators', ROOT, [['M', file]]);
+  expect(selected).toContain(file);
+  expect(selected.length).toBeLessThan(tests.length / 20);
+});
+
+describe.each([
+  ['test', 'core', ['--project=unit', '--project=dom']],
+  ['test-generators', 'generators', ['--project=generators']],
+])('the shards of the job %s in ci.yml', (job, project, projects) => {
   type Step = { id?: string; if?: string; run?: string; with?: object; env?: object };
   const workflow = fs.readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
-  const { test } = (load(workflow) as { jobs: { test: { needs?: unknown; steps: Step[] } } }).jobs;
-  const [checkout, , reach, install, artifacts, run] = test.steps;
+  type Job = { needs?: unknown; steps: Step[] };
+  const found = (load(workflow) as { jobs: Record<string, Job | undefined> }).jobs[job];
+  const [checkout, node, reach, install, artifacts, run] = found?.steps ?? [];
 
   it('select their tests before the install, and only if the base is main', () => {
     const isToMain = "github.base_ref == 'main'";
-    expect(test.needs).toBeUndefined();
+    expect(found).not.toHaveProperty('needs');
     expect(checkout?.with).toEqual({ 'fetch-depth': `\${{ ${isToMain} && 2 || 1 }}` });
+    expect(node?.if).toBe(isToMain);
     expect(reach).toMatchObject({ id: 'reach', if: isToMain });
     expect(reach).not.toHaveProperty('continue-on-error');
-    expect(reach?.run).toBe('node scripts/core-reach.ts "$SHARD" "$RUNNER_TEMP/core-tests"');
+    expect(reach?.run).toMatch(
+      new RegExp(`^node scripts/core-reach\\.ts ${project} "\\$SHARD" "\\$RUNNER_TEMP/[a-z-]+"$`)
+    );
     const conditions = [install, artifacts, run].map((step) => step?.if);
     expect(conditions).toEqual(Array(3).fill("steps.reach.outputs.skip != 'true'"));
+    // The trace knows only what this command reads.
+    expect(artifacts?.run).toBe('pnpm run build:en-locale');
     expect(run?.env).toMatchObject({ LIST: '${{ steps.reach.outputs.list }}' });
   });
 
@@ -184,6 +281,6 @@ describe('the core shards of ci.yml', () => {
     const env = { PATH: `${root}:${process.env.PATH}`, LIST, SHARD: '2/6', GIT_REF: 'refs/pull' };
     execFileSync('bash', ['-e', '-c', run?.run ?? ''], { cwd: root, env, stdio: 'ignore' });
     const given = fs.readFileSync(join(root, 'args'), 'utf8').trim().split('\n');
-    expect(given).toEqual(['vitest', 'run', '--project=unit', '--project=dom', ...args]);
+    expect(given).toEqual(['vitest', 'run', ...projects, ...args]);
   });
 });

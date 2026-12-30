@@ -1,8 +1,7 @@
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { load } from 'js-yaml';
 import { afterEach, describe, expect, it } from 'vitest';
 import vitestConfig from '../vitest.config';
 import { ALIASES, reach, reasonToRun, SETUP, TESTS } from './generator-reach';
@@ -46,7 +45,10 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 const git = (...args: string[]): string =>
   execFileSync(
     'git',
-    ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args],
+    [
+      ...'-c user.name=t -c user.email=t@example.com -c commit.gpgsign=false'.split(' '),
+      ...['-c', 'maintenance.auto=false', ...args],
+    ],
     { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
   );
 
@@ -141,23 +143,6 @@ describe('reasonToRun', () => {
   });
 });
 
-it.each([
-  ['skips', 'main', 'docs/guide.md', [0, 'skip=true\n', expect.stringMatching(/^No generator/)]],
-  ['runs the tests', 'main', 'src/shared/deep.ts', [0, '', '']],
-  ['fails when HEAD is no merge commit, so has no diff', 'change', 'docs/guide.md', [1, '', '']],
-])('the command %s', (_, branch, file, result) => {
-  pullRequest({ [file]: 'new' });
-  git('checkout', '--quiet', branch);
-  const reports = [join(root, '.git/output'), join(root, '.git/summary')];
-  for (const report of reports) writeFileSync(report, '');
-  const [GITHUB_OUTPUT, GITHUB_STEP_SUMMARY] = reports;
-  const { status } = spawnSync(process.execPath, [join(ROOT, 'scripts/generator-reach.ts')], {
-    cwd: root,
-    env: { PATH: process.env.PATH, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY },
-  });
-  expect([status, ...reports.map((report) => readFileSync(report, 'utf8'))]).toEqual(result);
-});
-
 it('the trace starts from what vitest.config.ts gives the generators project', () => {
   const projects = vitestConfig.test?.projects as { test: Record<string, unknown> }[];
   expect(projects.find(({ test }) => test.name === 'generators')?.test).toMatchObject({
@@ -177,18 +162,9 @@ it('the trace of this repo ends, and leaves the app entry out of reach', () => {
   expect(files).not.toContain('src/main.tsx');
 });
 
-it('ci.yml decides in each shard, and runs the tests unless the script says to skip', () => {
-  const workflow = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
-  const { jobs } = load(workflow) as {
-    jobs: { 'test-generators': { needs?: unknown; steps: Record<string, unknown>[] } };
-  };
-  const { needs, steps } = jobs['test-generators'];
-  expect(needs).toBeUndefined();
-  expect(steps[0]?.with).toEqual({ 'fetch-depth': 2 });
-  expect(steps[2]).toMatchObject({ id: 'reach', 'continue-on-error': true });
-  expect(steps[2]?.run).toBe('node scripts/generator-reach.ts');
-  // The script knows only what this command reads.
-  expect(steps[4]?.run).toBe('pnpm run build:en-locale');
-  const unlessSkipped = "steps.reach.outputs.skip != 'true'";
-  expect(steps.slice(3).map((step) => step.if)).toEqual(Array(3).fill(unlessSkipped));
+it('no generator test loads the stores, so a change of app state skips the shards', () => {
+  const stores = [...reach(ROOT)].filter((file) => file.startsWith('src/core/store/'));
+  const why =
+    'Import from a small file such as src/test/createTestBin.ts, not src/test/testUtils.ts';
+  expect(stores, why).toEqual([]);
 });
