@@ -8,10 +8,8 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { isOk } from '@/core/result';
 import { planCompartmentSizes } from '@/features/bin-designer/utils/compartmentSizePlan';
 import type { BinParams } from '@/shared/types/bin';
-import { binId, gridUnits } from '@/core/types';
-import { planMergedBin } from '@/features/design-linking';
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
-import { createTestBin, createTestLayout, expectOk } from '@/test/testUtils';
+import { UNEVEN_MERGED_BIN } from '@/test/mergedBin';
 
 beforeAll(async () => {
   await initBrepjs();
@@ -80,22 +78,7 @@ describe.each([
 
 describe('a merge of four bins on uneven grid lines', () => {
   it('stands each divider where the wall between the bins was', () => {
-    const places = [
-      [0, 0, 5, 3.5],
-      [5, 0, 7, 3.5],
-      [0, 3.5, 3.5, 6],
-      [3.5, 3.5, 8.5, 6],
-    ];
-    const bins = places.map(([x, y, width, depth], i) =>
-      createTestBin({
-        id: binId(`b${i}`),
-        x: gridUnits(x),
-        y: gridUnits(y),
-        width: gridUnits(width),
-        depth: gridUnits(depth),
-      })
-    );
-    const { params } = expectOk(planMergedBin(bins, createTestLayout()));
+    const params = UNEVEN_MERGED_BIN;
     const mesh = getGenerateBin()(params, undefined, true);
     assertWatertight(mesh, 'merged bins');
     const { innerW, innerD } = dividedInterior(params);

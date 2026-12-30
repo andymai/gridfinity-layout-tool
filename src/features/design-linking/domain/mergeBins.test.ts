@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { planMergedBin } from './mergeBins';
 import { createTestBin, createTestLayout, expectOk, expectErr } from '@/test/testUtils';
+import { UNEVEN_MERGED_BIN } from '@/test/mergedBin';
 import type { Bin } from '@/core/types';
 import { validateParamsCompartments } from '@/features/bin-designer';
 import { compartmentInterior, dividerBounds } from '@/shared/utils/compartmentCavities';
@@ -469,6 +470,11 @@ describe('planMergedBin', () => {
       expect(validateDesignerShare({ type: 'designer', version: 1, params }, 2000)).toMatchObject({
         valid: true,
       });
+    });
+
+    it('gives the bin that the kernel test builds', () => {
+      const bins = four.map((b) => ({ ...b, label: '' }));
+      expect(expectOk(planMergedBin(bins, layout)).params).toEqual(UNEVEN_MERGED_BIN);
     });
 
     it('gives all pieces of one dividing line the same shift', () => {
