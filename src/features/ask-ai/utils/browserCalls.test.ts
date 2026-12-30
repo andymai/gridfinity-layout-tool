@@ -24,7 +24,7 @@ import {
 import type { ChangeFinding, ReadPhotoOutlinesData } from '@/agent/contract';
 import { prepareChanges } from '@/agent/reader/changes';
 import { runReaderTool } from '@/agent/reader/readers';
-import { registerPlateSplit } from '../adapter';
+import { registerMergeCheck, registerPlateSplit } from '../adapter';
 import type { LayoutChangeCheck } from '../adapter';
 import { newestPhoto } from './askAiPhoto';
 import { applyChange, prepareCalls, toolToOpen } from './browserCalls';
@@ -174,6 +174,35 @@ describe('prepareCalls', () => {
     useSelectionStore.getState().setSelectedBin(null);
     const [plain] = await prepareCalls([{ id: 'r', name: 'read_my_layout', input: {} }], t);
     expect(plain?.preview).toContain('No bin is selected in the editor.');
+  });
+
+  it('runs the merge check that the shell registers on the bins of a layout read', async () => {
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        name: 'Desk',
+        bins: [pliers, { ...pliers, id: binId('b'), x: gridUnits(2) }],
+      }),
+    });
+    const call = { id: 'r', name: 'read_my_layout', input: { mergeBins: ['a', 'b'] } };
+    const refused = {
+      outcome: 'refused' as const,
+      reason: { kind: 'grid-overflow' as const, cols: 1, rows: 13, max: 12 },
+    };
+    const check = vi.fn(() => refused);
+    registerMergeCheck(() => Promise.resolve(check));
+    try {
+      const [read] = await prepareCalls([call], t);
+      expect(read).toMatchObject({ unavailable: false, data: { merge: refused } });
+      expect(read?.preview).toContain('1 x 13');
+      expect(check).toHaveBeenCalledWith(
+        [expect.objectContaining({ id: 'a' }), expect.objectContaining({ id: 'b' })],
+        expect.objectContaining({ name: 'Desk' })
+      );
+    } finally {
+      registerMergeCheck(null);
+    }
+    const [unchecked] = await prepareCalls([call], t);
+    expect(unchecked?.data).toMatchObject({ merge: { outcome: 'unavailable' } });
   });
 
   it('marks a change for the reader to decide, and sends one that the app refused at once', async () => {

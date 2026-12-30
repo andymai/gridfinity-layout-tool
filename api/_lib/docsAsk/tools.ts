@@ -6,6 +6,7 @@ import {
   BASEPLATE_PARAMS_KEYS,
   DESIGN_BINS_MAX,
   REFUSED_DESIGN_PATHS,
+  appReadMyLayoutInput,
   binSizeForInput,
   drawerFitInput,
   listMyDesignsInput,
@@ -156,6 +157,9 @@ const DOCS_PROPOSE_CHANGES_SCHEMA = inputSchema(publicProposeChangesInput);
 
 const ASKS_FIRST =
   "It runs in the reader's browser and asks them first, so they may decline. What it returns is their own data.";
+
+const MERGE_BINS =
+  "With mergeBins, the ids of 2 or more bins of one layer, it also says whether the app's own merge makes one bin of them: the size and the compartments of the new bin and what the merge changes, or why the app refuses it. ";
 
 // Per-call guidance lives in the tool result, not SYSTEM_PROMPT, whose bytes
 // head every cached request. The `?drawer=` link stays out of it: the plan map
@@ -397,8 +401,8 @@ function listedTools(corpus: AskCorpus, door: Door): Anthropic.Beta.BetaToolUnio
     },
     {
       name: 'read_my_layout',
-      description: `Read one of the reader's own layouts: its grid, measured drawer, print bed, magnets, layers, free cells on layer 1, each bin with its place, size, height, category and items, and the bins in the stash. Without layoutId it reads the layout open in the app. ${ASKS_FIRST}`,
-      input_schema: inputSchema(readMyLayoutInput),
+      description: `Read one of the reader's own layouts: its grid, measured drawer, print bed, magnets, layers, free cells on layer 1, each bin with its place, size, height, category and items, and the bins in the stash. Without layoutId it reads the layout open in the app. ${door === 'app' ? MERGE_BINS : ''}${ASKS_FIRST}`,
+      input_schema: inputSchema(door === 'app' ? appReadMyLayoutInput : readMyLayoutInput),
     },
     {
       name: 'read_my_settings',

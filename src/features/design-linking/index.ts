@@ -46,6 +46,7 @@ export {
   resolveLinkedDesign,
   linkedDesignExists,
 } from './domain';
+export { planMergedBin } from './domain/mergeBins';
 
 // Store
 export { useLinkingStore } from './store';

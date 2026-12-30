@@ -76,7 +76,8 @@ rectangles tiling a uniform grid.
 - **The preview's vertical axis is flipped.** `cells` is row-major with row 0
   at the BOTTOM; SVG's y grows downward. `compartmentRects` is split out from
   the component so that flip has its own test.
-- **Two bins minimum, enforced in `planMergedBin`**, not in the UI.
+- **Two bins minimum, enforced in `planMergedBin`**, which Ask AI
+  also calls.
 
 ## Gotchas
 
