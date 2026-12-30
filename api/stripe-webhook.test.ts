@@ -80,7 +80,9 @@ describe('the Stripe webhook', () => {
   });
 
   it('writes nothing for a wrong signature', async () => {
-    expect(await send('checkout.session.completed', sale, 'whsec_other')).toBe(400);
+    const refused = await reply('checkout.session.completed', sale, 'whsec_other');
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ code: 'VALIDATION_ERROR' });
     expect(mocks.getRedis).not.toHaveBeenCalled();
   });
 
@@ -90,14 +92,31 @@ describe('the Stripe webhook', () => {
   });
 
   it.each([
-    ['the write fails', 500, () => mocks.grantCredits.mockRejectedValue(new Error('down'))],
-    ['the store is missing', 503, () => mocks.getRedis.mockReturnValue(null)],
-    ['the secret is missing', 503, () => vi.stubEnv('STRIPE_WEBHOOK_SECRET', '')],
+    [
+      'the write fails',
+      500,
+      'SERVER_ERROR',
+      () => mocks.grantCredits.mockRejectedValue(new Error('down')),
+    ],
+    [
+      'the store is missing',
+      503,
+      'SERVICE_UNAVAILABLE',
+      () => mocks.getRedis.mockReturnValue(null),
+    ],
+    [
+      'the secret is missing',
+      503,
+      'CONFIGURATION_ERROR',
+      () => vi.stubEnv('STRIPE_WEBHOOK_SECRET', ''),
+    ],
   ])(
     'answers an error when %s, so Stripe sends the event again',
-    async (_name, status, prepare) => {
+    async (_name, status, code, prepare) => {
       prepare();
-      expect(await send('checkout.session.completed', sale)).toBe(status);
+      const failed = await reply('checkout.session.completed', sale);
+      expect(failed.status).toBe(status);
+      expect(await failed.json()).toEqual({ error: expect.any(String), code });
     }
   );
 
@@ -112,6 +131,9 @@ describe('the Stripe webhook', () => {
   });
 
   it('refuses another method', async () => {
-    expect((await webhook.fetch(new Request('https://example.test/api'))).status).toBe(405);
+    const refused = await webhook.fetch(new Request('https://example.test/api'));
+    expect(refused.status).toBe(405);
+    expect(refused.headers.get('Allow')).toBe('POST');
+    expect(await refused.json()).toMatchObject({ code: 'METHOD_NOT_ALLOWED' });
   });
 });
