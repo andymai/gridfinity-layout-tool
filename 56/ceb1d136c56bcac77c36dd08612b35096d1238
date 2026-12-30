@@ -1,0 +1,47 @@
+src/agent/tools/designBin.ts
+  s_16ca63b4e10982::t_11b0765298c473 332-334
+src/features/bin-designer/utils/binDesignChecks.ts
+  s_16ca63b4e10982::t_e098fc89979822 3,22-23,27-30
+src/features/bin-designer/domain.ts
+  s_16ca63b4e10982::t_e098fc89979822 278,281,284,287,365
+  s_16ca63b4e10982::t_02bdf1a9bd19e2 4
+src/agent/tools/designWork.test.ts
+  s_16ca63b4e10982::t_e098fc89979822 62,64
+  s_16ca63b4e10982::t_d28bc05cd3990c 49-51
+  s_16ca63b4e10982::t_2bc82d3e168688 33-34,48
+  s_16ca63b4e10982::t_822ad6514a040c 55-56
+  s_16ca63b4e10982::t_b86676ff868873 52-53
+src/agent/contract/checks.ts
+  s_16ca63b4e10982::t_e098fc89979822 253
+src/shared/utils/leanedOpening.ts
+  s_16ca63b4e10982::t_31143212d1ad76 10,12,129-130
+src/shared/utils/workBudget.ts
+  s_16ca63b4e10982::t_e098fc89979822 1-3,40-41,43-45,47
+  s_16ca63b4e10982::t_11b0765298c473 11-14,42,46,55,57
+  s_16ca63b4e10982::t_822ad6514a040c 24-25
+  s_16ca63b4e10982::t_31143212d1ad76 21-23,26-39
+src/features/bin-designer/components/panel/CutoutsSection/booleanGeometry.ts
+  s_16ca63b4e10982::t_31143212d1ad76 20,99
+src/shared/utils/workBudget.test.ts
+  s_16ca63b4e10982::t_822ad6514a040c 3,6,22,26
+  s_16ca63b4e10982::t_11b0765298c473 2,9,19-21,31,36
+  s_16ca63b4e10982::t_2bc82d3e168688 23-25,27-30,32
+src/features/bin-designer/utils/cutoutArrangeRules.ts
+  s_16ca63b4e10982::t_31143212d1ad76 83-87,103-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "56ceb1d136c56bcac77c36dd08612b35096d1238",
+  "prompts": {},
+  "sessions": {
+    "s_16ca63b4e10982": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee15f1f9-0025-4938-8d89-6b2428a5f262",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
