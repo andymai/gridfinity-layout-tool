@@ -186,6 +186,8 @@ function upToLast(texts: readonly string[] = []): readonly string[] {
 /** Whether each word of `source` stands on its own compartment, row or side of `target`. */
 export const holdsWords = (target: BinParams, source: BinParams): boolean =>
   sameJson(readWords(target), readWords(source)) &&
+  // A plate left blank reads as no words, but it is not the same as one that shows a caption.
+  (!target.lowFront?.label || frontText(target) === frontText(source)) &&
   sameJson(upToLast(target.label.rowTexts), upToLast(source.label.rowTexts)) &&
   sameJson(
     upToLast(target.compartments.compartmentTexts),
@@ -211,7 +213,7 @@ export function withFrontText(
 }
 
 export const frontTextLostWith: SyncSettingDef['lostWith'] = (from, to) =>
-  frontText(from) !== undefined && !to.lowFront?.label ? 'lowFront' : undefined;
+  frontText(from) && !to.lowFront?.label ? 'lowFront' : undefined;
 
 /** The words without their places: a new grid moves a label and may not lose one. */
 export const readWords = (params: BinParams): unknown => [
@@ -219,7 +221,7 @@ export const readWords = (params: BinParams): unknown => [
   words(params.label.rowTexts),
   words(params.compartments.compartmentTexts),
   params.labelList,
-  frontText(params) ?? null,
+  frontText(params) || null,
 ];
 
 export const withLabels = (

@@ -336,6 +336,18 @@ describe('settingsSync', () => {
     expect(sync(plain, source, ['lowFront', 'words']).params.lowFront).toBeUndefined();
   });
 
+  it('copies a plate left blank, which holds nothing to lose with its front', () => {
+    const low = (label?: { plates: 'wide'; text?: string }): BinParams =>
+      bin({ height: 6, lowFront: { side: 'front', heightMm: 14, angleDeg: 45, label } });
+    const blank = low({ plates: 'wide', text: '' });
+    const off = bin({ height: 6 });
+    expect(sync(off, blank, ['lowFront'])).toMatchObject({ changed: ['lowFront'], skipped: [] });
+    expect(sync(blank, off, ['words']).skipped).toEqual([]);
+    const words = sync(blank, low({ plates: 'wide' }), ['words']);
+    expect(words.changed).toEqual(['words']);
+    expect(words.params.lowFront?.label).toEqual({ plates: 'wide', text: '' });
+  });
+
   it('moves a grid and its labels together when a third setting is refused', () => {
     const source = bin({
       compartments: grid(1, 2, ['C', 'D']),
