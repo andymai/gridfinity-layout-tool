@@ -22,6 +22,7 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     body: {
       en: 'Export is now the filled button at the top of Layout, Bins and Baseplate: black in the light theme, white in the dark one. On a phone it stays at the bottom of the screen, and you can now export a whole layout there too. The button never turns gray. When there is no file yet, the window tells you why, often with a button that fixes it. In Layout, Print is now called Paper plan, because it prints a plan of your drawer on paper.',
     },
+    action: { kind: 'openTool', tool: 'designer' },
   },
   {
     id: 'company-operator',
