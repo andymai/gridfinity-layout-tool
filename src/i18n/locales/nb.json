@@ -2734,6 +2734,7 @@
   "binDesigner.versions.deleted": "«{name}» slettet.",
   "binDesigner.versions.emptyBody": "Lagre en når designen når en tilstand det er verdt å beholde, og kom tilbake til den når som helst.",
   "binDesigner.versions.emptyTitle": "Ingen versjoner ennå",
+  "binDesigner.versions.changedElsewhere": "«{name}» ble også endret i et annet vindu eller på en annen enhet. Den kopien ligger i versjonshistorikken som «{version}».",
   "binDesigner.versions.evicted": "Den eldste ufestede versjonen «{name}» ble fjernet for å gi plass. Fest en versjon for å beholde den.",
   "binDesigner.versions.evictedAutomatic": "Den automatiske versjonen «{name}» ble fjernet for å gi plass. Fest en versjon for å beholde den.",
   "binDesigner.versions.nameHint": "For eksempel: 0,2 mm, tett passform",

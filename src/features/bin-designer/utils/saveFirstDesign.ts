@@ -12,6 +12,7 @@ import {
   updateDesignName,
   updateDesignParams,
 } from '../storage/DesignerStorage';
+import { noteStoredBase } from '@/features/bin-designer/storage/storedBase';
 import { registerDesign } from '../store/customBinRegistry';
 import { useDesignerStore } from '../store/designer';
 import type { SavedDesign } from '../types';
@@ -116,6 +117,7 @@ async function createRecord(
         config: designer.exportFileNameConfig,
       });
     }
+    noteStoredBase(result.value);
     designer.setCurrentDesignId(result.value.id);
     setActiveDesignId(result.value.id);
     designer.setSaveStatus(unwritten ? 'error' : 'saved');

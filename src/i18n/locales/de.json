@@ -2734,6 +2734,7 @@
   "binDesigner.versions.deleted": "„{name}“ gelöscht.",
   "binDesigner.versions.emptyBody": "Speichere eine, sobald das Design einen erhaltenswerten Stand erreicht, und kehre jederzeit dorthin zurück.",
   "binDesigner.versions.emptyTitle": "Noch keine Versionen",
+  "binDesigner.versions.changedElsewhere": "„{name}“ wurde auch in einem anderen Fenster oder auf einem anderen Gerät geändert. Diese Kopie ist im Versionsverlauf als „{version}“ gespeichert.",
   "binDesigner.versions.evicted": "Die älteste nicht angeheftete Version „{name}“ wurde entfernt, um Platz zu schaffen. Hefte eine Version an, um sie zu behalten.",
   "binDesigner.versions.evictedAutomatic": "Die automatische Version „{name}“ wurde entfernt, um Platz zu schaffen. Hefte eine Version an, um sie zu behalten.",
   "binDesigner.versions.nameHint": "Zum Beispiel: 0,2 mm, enge Passung",

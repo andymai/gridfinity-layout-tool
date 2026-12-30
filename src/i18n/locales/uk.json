@@ -2842,6 +2842,7 @@
   "binDesigner.versions.deleted": "Видалено «{name}».",
   "binDesigner.versions.emptyBody": "Збережіть одну, коли дизайн досягне стану, вартого збереження, і повертайтеся до неї будь-коли.",
   "binDesigner.versions.emptyTitle": "Версій поки немає",
+  "binDesigner.versions.changedElsewhere": "«{name}» також змінено в іншому вікні або на іншому пристрої. Та копія є в історії версій під назвою «{version}».",
   "binDesigner.versions.evicted": "Найстарішу незакріплену версію «{name}» було видалено, щоб звільнити місце. Закріпіть версію, щоб зберегти її.",
   "binDesigner.versions.evictedAutomatic": "Автоматичну версію «{name}» було видалено, щоб звільнити місце. Закріпіть версію, щоб зберегти її.",
   "binDesigner.versions.nameHint": "Наприклад: 0,2 мм, щільна посадка",

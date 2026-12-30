@@ -19,6 +19,7 @@ import { isOk } from '@/core/result';
 import { binId } from '@/core/types';
 import type { OverhangConfig } from '@/core/types';
 import { saveDesign, setActiveDesignId } from '@/features/bin-designer/storage/DesignerStorage';
+import { noteStoredBase } from '@/features/bin-designer/storage/storedBase';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { registerDesign } from '@/features/bin-designer/store/customBinRegistry';
@@ -212,6 +213,7 @@ export function useCreateFromBin(): void {
           noteLentMargin(design.id, { written: binParams.overhang ?? previous, previous });
         }
         claimDesignOrigin(binId(urlParams.linkBin), design.id);
+        noteStoredBase(design);
         // Set currentDesignId so auto-save works for subsequent changes
         useDesignerStore.getState().setCurrentDesignId(design.id);
         setActiveDesignId(design.id);

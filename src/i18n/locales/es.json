@@ -2734,6 +2734,7 @@
   "binDesigner.versions.deleted": "«{name}» eliminada.",
   "binDesigner.versions.emptyBody": "Guarda una cuando el diseño alcance un estado que merezca conservarse y vuelve a él cuando quieras.",
   "binDesigner.versions.emptyTitle": "Aún no hay versiones",
+  "binDesigner.versions.changedElsewhere": "«{name}» también cambió en otra ventana o en otro dispositivo. Esa copia está en el historial de versiones como «{version}».",
   "binDesigner.versions.evicted": "Se eliminó la versión sin fijar más antigua «{name}» para hacer sitio. Fija una versión para conservarla.",
   "binDesigner.versions.evictedAutomatic": "Se eliminó la versión automática «{name}» para hacer sitio. Fija una versión para conservarla.",
   "binDesigner.versions.nameHint": "Por ejemplo: 0,2 mm, ajuste apretado",

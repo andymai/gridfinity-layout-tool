@@ -2734,6 +2734,7 @@
   "binDesigner.versions.deleted": "“{name}” verwijderd.",
   "binDesigner.versions.emptyBody": "Sla er een op zodra het ontwerp een staat bereikt die het bewaren waard is, en keer er altijd naar terug.",
   "binDesigner.versions.emptyTitle": "Nog geen versies",
+  "binDesigner.versions.changedElsewhere": "“{name}” is ook gewijzigd in een ander venster of op een ander apparaat. Die kopie staat in de versiegeschiedenis als “{version}”.",
   "binDesigner.versions.evicted": "De oudste niet-vastgezette versie “{name}” is verwijderd om ruimte te maken. Zet een versie vast om die te behouden.",
   "binDesigner.versions.evictedAutomatic": "De automatische versie “{name}” is verwijderd om ruimte te maken. Zet een versie vast om die te behouden.",
   "binDesigner.versions.nameHint": "Bijvoorbeeld: 0,2 mm, strakke pasvorm",

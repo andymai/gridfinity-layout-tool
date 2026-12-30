@@ -16,6 +16,7 @@ import { reloadAfter, saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
 import { designId } from '@/core/types';
 import type { DesignId } from '@/core/types';
 import { loadDesign, updateDesignName } from '@/features/bin-designer/storage/DesignerStorage';
+import { forgetStoredBases } from '@/features/bin-designer/storage/storedBase';
 import type { BinParams, ExportFileNameConfig, SavedDesign } from '../types';
 
 const MAX_SETTLE_ROUNDS = 5;
@@ -168,5 +169,6 @@ export function _resetDesignSaveGate(): void {
   pendingWrites.clear();
   openDesignFlushes.clear();
   running.clear();
+  forgetStoredBases();
   heldEdit = null;
 }

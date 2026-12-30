@@ -28,6 +28,7 @@ import {
   getActiveDesignId,
   setActiveDesignId,
 } from '@/features/bin-designer/storage/DesignerStorage';
+import { noteStoredBase } from '@/features/bin-designer/storage/storedBase';
 import { useDesignerStore } from '../store';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { registerDesign } from '../store/customBinRegistry';
@@ -173,6 +174,7 @@ export function useDesignerInit(): DesignerInit {
         const result = await createNewDesign();
         if (isOk(result)) {
           const design = result.value;
+          noteStoredBase(design);
           // Only set the ID, params are already reset by newDesign()
           setCurrentDesignId(design.id);
           setActiveDesignId(design.id);
