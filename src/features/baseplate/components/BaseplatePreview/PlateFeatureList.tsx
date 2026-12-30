@@ -12,7 +12,7 @@ import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { usePlateParts } from '../../hooks/usePlateParts';
 import { selectedPart, useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { PlatePartKey } from '../../utils/plateParts';
-import { exportedParams, stackPrintActive } from '../../utils/plateWarnings';
+import { exportedParams, stackPrintActive } from '@/features/baseplate/utils/plateWarnings';
 import { updateBaseplateParams } from '../BaseplatePanel/panelState';
 import { offerPlateUndo, showPlateControl } from './plateActions';
 import { plateFeatures } from './plateFeatures';
