@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { CheckFinding } from '@/agent/contract';
 import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
+import type { AskAiAdapter } from '@/features/ask-ai/adapter';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { AskAiEmpty } from './AskAiEmpty';
 
@@ -42,6 +43,23 @@ describe('AskAiEmpty', () => {
       link: 'margin',
       tool: 'layout',
     });
+  });
+
+  it('shows only pages of the docs, with no empty row, on a layout with no room for a bin', () => {
+    const adapter: AskAiAdapter = {
+      place: () => 'app/layout',
+      openDesign: () => null,
+      situation: {
+        subscribe: () => () => undefined,
+        get: () => 'default',
+        fits: (id) => id !== 'add' && id !== 'fillRest',
+      },
+    };
+    render(<AskAiEmpty mode="layout" adapter={adapter} onStart={vi.fn()} />);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('Try')).toBeInTheDocument();
   });
 
   it('fits the heading and the starters to the tool on screen', () => {
