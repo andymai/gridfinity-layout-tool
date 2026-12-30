@@ -35,6 +35,10 @@ export interface AskAiAnswerProps {
   readonly reviewDisabled?: boolean;
   /** Absent while a new try cannot work, such as while Ask AI rests. */
   readonly onRetry?: () => void;
+  /** Asks the question of a Quick answer again on Standard. Absent while Standard takes none. */
+  readonly onMoreEffort?: () => void;
+  /** Opens the Effort menu, which explains the levels. */
+  readonly onShowEffort?: () => void;
   /** A thumb, or with a detail: why the thumb went down. Resolves true when the server took it. */
   readonly onFeedback: (value: 1 | -1, detail?: FeedbackDetail) => Promise<boolean>;
   /** The thumbs reach the developer. Without that, a thumb would be a control that does nothing. */
@@ -67,7 +71,12 @@ const RETRY_IN_NOTICE: ReadonlySet<string> = new Set([
   'appliedRetry',
 ]);
 
+/** Standard took these over without the reader. After a failure of the small model there is nothing to explain. */
+const NEEDED_MORE: ReadonlySet<string | undefined> = new Set(['refused', 'cutouts', 'declined']);
+
 const COPIED_MS = 2000;
+
+const QUIET = 'h-auto min-h-7 px-1.5 py-0.5 text-xs font-normal text-content-tertiary';
 
 export function AskAiAnswer({
   exchange,
@@ -79,6 +88,8 @@ export function AskAiAnswer({
   onReview,
   reviewDisabled = false,
   onRetry,
+  onMoreEffort,
+  onShowEffort,
   onFeedback,
   canRate = true,
   onOpenPlan,
@@ -139,6 +150,9 @@ export function AskAiAnswer({
     !exchange.local &&
     (!exchange.applied || exchange.notice === 'appliedRetry');
   const retryInNotice = canRetry && notice !== null && RETRY_IN_NOTICE.has(notice);
+  const { level } = exchange;
+  const canTryMore =
+    canRetry && level?.on === 'quick' && exchange.status === 'done' && exchange.text !== '';
   const action = cn('h-7 w-7 text-content-tertiary', COARSE_TARGET);
 
   async function copy(): Promise<void> {
@@ -325,8 +339,19 @@ export function AskAiAnswer({
         </div>
       )}
 
+      {onShowEffort && !live && NEEDED_MORE.has(level?.stepUp) && (
+        <Button
+          size="sm"
+          variant="ghost"
+          touchTarget={touch}
+          className={cn(QUIET, '-ml-1.5 self-start')}
+          onClick={onShowEffort}
+        >
+          {t('askAi.effort.needed')}
+        </Button>
+      )}
       {!live && exchange.status !== 'asking' && (
-        <div className="-mt-1.5 -ml-1.5 flex items-center gap-0.5 text-xs empty:hidden">
+        <div className="-mt-1.5 -ml-1.5 flex flex-wrap items-center gap-0.5 text-xs empty:hidden">
           {(exchange.lead || exchange.text) && (
             <IconButton
               size="sm"
@@ -422,6 +447,17 @@ export function AskAiAnswer({
                 </svg>
               </IconButton>
             </>
+          )}
+          {onMoreEffort && canTryMore && (
+            <Button
+              size="sm"
+              variant="ghost"
+              touchTarget={touch}
+              className={cn(QUIET, COARSE_TARGET, 'whitespace-nowrap')}
+              onClick={onMoreEffort}
+            >
+              {t('askAi.effort.more')}
+            </Button>
           )}
         </div>
       )}

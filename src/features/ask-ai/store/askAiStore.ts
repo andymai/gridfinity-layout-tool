@@ -30,6 +30,22 @@ function keep(key: string, text: string): void {
   }
 }
 
+/** What the server says about the Quick level. */
+export interface QuickStatus {
+  /** The percent of new chats that start on Quick. */
+  readonly share: number;
+  /** Quick takes a question now. */
+  readonly open: boolean;
+  /** The questions on Standard that one reader gets in a day. */
+  readonly standardADay: number;
+}
+
+function quickOf(status: unknown): QuickStatus | null {
+  const { quick } = (status ?? {}) as { quick?: Partial<Record<keyof QuickStatus, unknown>> };
+  if (typeof quick?.share !== 'number' || typeof quick.standardADay !== 'number') return null;
+  return { share: quick.share, open: quick.open === true, standardADay: quick.standardADay };
+}
+
 /** A question from beside the work. It begins with the name of a part and a colon. */
 export interface OutgoingQuestion {
   readonly text: string;
@@ -49,6 +65,8 @@ interface AskAiState {
   readonly resting: boolean;
   /** Why, and until when. */
   readonly rest: Rest | null;
+  /** Null while the server has no levels. With Quick, `resting` and `rest` tell of Standard. */
+  readonly quick: QuickStatus | null;
   readonly open: boolean;
   readonly way: AskAiWay;
   readonly draft: string;
@@ -86,6 +104,7 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   available: false,
   resting: false,
   rest: null,
+  quick: null,
   open: false,
   way: 'button',
   focusTick: 0,
@@ -156,24 +175,39 @@ function follow(): void {
   useAskAiStore.setState(shown ? { available: true } : { available: false, scan: null });
 }
 
+/** Reads what the server takes now, and gives whether the door is open. Null: no answer. */
+async function readStatus(): Promise<boolean | null> {
+  try {
+    const response = await fetch(`${ASK_AI_ENDPOINT}?door=app`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) return null;
+    const status = (await response.json()) as { enabled?: unknown };
+    const rest = restOf(status);
+    useAskAiStore.setState({ resting: rest !== null, rest, quick: quickOf(status) });
+    return status.enabled === true;
+  } catch {
+    // Offline, or a server without the endpoint.
+    return null;
+  }
+}
+
+/** Reads the status again, after an answer showed that a level is used up. An open panel stays open. */
+export async function refreshAskAiStatus(): Promise<void> {
+  await readStatus();
+}
+
 /** Asks the server once for each page load whether Ask AI in the app is on. */
 export function checkAskAiAvailability(): Promise<void> {
   checked ??= (async () => {
     stopFollowing ??= useSettingsStore.subscribe(follow);
     // A self-hosted copy has no server functions.
     if ((import.meta.env.VITE_SELF_HOSTED as string | undefined) === '1') return;
-    try {
-      const response = await fetch(`${ASK_AI_ENDPOINT}?door=app`, {
-        headers: { Accept: 'application/json' },
-      });
-      if (!response.ok) return;
-      const status = (await response.json()) as { enabled?: unknown };
-      const rest = restOf(status);
-      useAskAiStore.setState({ door: status.enabled === true, resting: rest !== null, rest });
-      follow();
-    } catch {
-      // Offline, or a server without the endpoint: the button stays hidden.
-    }
+    const door = await readStatus();
+    // The button stays hidden with no answer.
+    if (door === null) return;
+    useAskAiStore.setState({ door });
+    follow();
   })();
   return checked;
 }
@@ -188,6 +222,7 @@ export function resetAskAiAvailability(): void {
     available: false,
     resting: false,
     rest: null,
+    quick: null,
     open: false,
     way: 'button',
     focusTick: 0,

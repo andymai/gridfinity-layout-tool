@@ -22,12 +22,13 @@ import { useAttachedPhoto } from '../../hooks/useAttachedPhoto';
 import { useChangePreview } from '../../hooks/useChangePreview';
 import { useChatHistory } from '../../hooks/useChatHistory';
 import { useChatScroll } from '../../hooks/useChatScroll';
+import { useEffort } from '../../hooks/useEffort';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
 import { useOutgoingQuestion } from '@/features/ask-ai/hooks/useOutgoingQuestion';
 import { useRest } from '../../hooks/useRest';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
-import { useAskAiStore } from '../../store/askAiStore';
+import { refreshAskAiStatus, useAskAiStore } from '../../store/askAiStore';
 import { chatSession, liveExchange, rateExchange } from '../../utils/askAiChat';
 import { checkErrorKey, cleanAnswerKey, freshCheck } from '../../utils/askCheck';
 import { modeOf, pageFor } from '../../utils/askAiMode';
@@ -102,7 +103,9 @@ export function AskAiPanel({
   useChangePreview(chat.exchanges, adapter, mode);
   const { openPlan, replaceDialog: replacePlanDialog } = useOpenPlan();
   const binSelected = useSelectionStore((s) => s.selectedBinIds.length > 0);
-  const { resting, rest } = useRest(chat.resting, chat.rest);
+  const { resting, rest, standardUsedUp } = useRest(chat.resting, chat.rest);
+  const effort = useEffort(chat, adapter, standardUsedUp);
+  const [effortOpen, setEffortOpen] = useState(false);
   // Read when the reader asks: a designer section can change with no render of the panel.
   const placeNow = (): string => adapter?.place() ?? pageFor(mode, binSelected);
   const draft = useAskAiStore((s) => s.draft);
@@ -362,7 +365,10 @@ export function AskAiPanel({
   }
 
   // A check asked again runs again: the tool can change after its first answer.
-  function retry({ question, photo, origin = { from: 'typed' } }: Exchange): void {
+  function retry(
+    { question, photo, origin = { from: 'typed' } }: Exchange,
+    moreEffort = false
+  ): void {
     setCommandError(null);
     const token = ++checkToken.current;
     const refresh = async (command: AskCommand): Promise<AskCommand | null> => {
@@ -376,7 +382,14 @@ export function AskAiPanel({
       if (checked.error !== 'passed') setCommandError(t(checkErrorKey(checked.error)));
       return null;
     };
-    void chatSession().retry(placeNow(), refresh);
+    void chatSession()
+      .retry(placeNow(), refresh, moreEffort)
+      .then((failure) => {
+        if (failure === null) return;
+        // The status then says that Standard is used up, above the field.
+        if (failure === 'resting' || failure === 'dailyLimit') void refreshAskAiStatus();
+        else setCommandError(t(`askAi.notice.${failure}`));
+      });
   }
 
   const menu = menuCommands(draft, mode).map((command) => ({
@@ -543,6 +556,8 @@ export function AskAiPanel({
               }}
               reviewDisabled={working || chat.exchanges.some(({ request }) => request !== null)}
               onRetry={resting ? undefined : () => retry(exchange)}
+              onMoreEffort={standardUsedUp ? undefined : () => retry(exchange, true)}
+              onShowEffort={effort === null || resting ? undefined : () => setEffortOpen(true)}
               canRate={canRate}
               onFeedback={(value, detail) => rateExchange(exchange.id, value, detail)}
               onOpenPlan={(plan) => void open(plan)}
@@ -639,6 +654,16 @@ export function AskAiPanel({
             placeholder={t(PLACEHOLDERS[mode])}
             fill={chat.fill}
             onCompact={chatSession().canCompact() ? () => void condense() : undefined}
+            effort={
+              effort === null
+                ? undefined
+                : {
+                    ...effort,
+                    open: effortOpen,
+                    onOpenChange: setEffortOpen,
+                    onPick: useAskAiPrefs.getState().pickEffort,
+                  }
+            }
           />
         )}
       </footer>
