@@ -381,7 +381,8 @@ function runChanges(
   open: Settings,
   set: Changes,
   rules: CutoutRules,
-  bench?: Size
+  bench?: Size,
+  before = open
 ):
   | { readonly kind: 'refused'; readonly prepared: RefusedCutouts }
   | {
@@ -424,7 +425,7 @@ function runChanges(
   let problem: ReturnType<DesignRules['check']>;
   try {
     after = rules.design.write(open, patch);
-    problem = rules.design.check(after);
+    problem = rules.design.check(after, before);
   } catch {
     return no(refused(null, 'The designer could not write or check these changes.'));
   }
@@ -506,9 +507,10 @@ function prepareOn(
   set: Changes,
   rules: CutoutRules,
   canReplay: boolean,
-  bench?: Size
+  bench?: Size,
+  beforeResize = open
 ): PreparedCutouts {
-  const ran = runChanges(open, set, rules, bench);
+  const ran = runChanges(open, set, rules, bench, beforeResize);
   if (ran.kind === 'refused') return ran.prepared;
   const { after, added, run } = ran;
   const touched = new Map([...added.entries()].map(([head, id]) => [id, head]));
@@ -529,7 +531,8 @@ function prepareOn(
   // The changes again on the bin at a new size, as propose_design_changes would write it.
   const replay: Replay | null = canReplay
     ? (size) => {
-        const grown = prepareOn(rules.design.write(open, { ...size }), set, rules, false);
+        const resized = rules.design.write(open, { ...size });
+        const grown = prepareOn(resized, set, rules, false, undefined, open);
         return grown.kind === 'refused'
           ? grown.data
           : { outcome: 'applied', added: 0, changed: 0, removed: 0 };

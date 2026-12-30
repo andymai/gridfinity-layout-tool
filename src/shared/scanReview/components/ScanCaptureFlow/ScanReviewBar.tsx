@@ -108,7 +108,7 @@ export function ScanReviewBar({
         {askAi && first && (
           <AskAiScanButton
             size="sm"
-            disabled={disabled}
+            disabled={disabled || !sized}
             scan={() => reviewedScan(askAi.canvas, scene, shown)}
             onAsked={askAi.onAsked}
           />

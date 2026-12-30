@@ -47,7 +47,7 @@ The button opens a new layout at the size of the example drawer. To use your own
 2. Type your width, depth and height, and press <kbd>Enter</kbd>.
 3. If a card shows, click <Ui k="drawerDims.suggestionUse" />.
 
-For the example drawer, the grid that fits is 10 × 8 grid units, or 420 × 336 mm. That leaves 20 mm across and 9 mm front to back. A new layout is 10 × 8 already, so you may see no card. That only means the grid fits.
+For the example drawer, the grid that fits is 10 × 8 grid units, or 420 × 336 mm. That leaves 20 mm across and 9 mm front to back, and the baseplate fills this gap with solid padding. A new layout is 10 × 8 already, so you may see no card. That only means the grid fits.
 
 ## Step 2: Find two heights that fit
 
@@ -103,7 +103,7 @@ Does a bottom bin hold something that stands taller than the bin, like a drill o
 
 ## Step 6: Make the plate and export
 
-Open the baseplate generator. The plate is 420 × 336 mm, so on a 256 mm bed it splits into four 5 × 4 pieces in four build-plate loads. Then export the layout with <Ui k="header.export" /> and <Ui k="layoutExport.download" />.
+Open the baseplate generator. With its padding, the plate fills the whole drawer: 440 × 345 mm. On a 256 mm bed it splits into four 5 × 4 pieces in four build-plate loads. Then export the layout with <Ui k="header.export" /> and <Ui k="layoutExport.download" />.
 
 Print one tray before you print all eight parts. It shows you if the trays sit and lift the way you want.
 

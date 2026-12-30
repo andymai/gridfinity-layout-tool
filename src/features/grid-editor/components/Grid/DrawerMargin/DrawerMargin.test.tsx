@@ -54,6 +54,9 @@ describe('DrawerMargin', () => {
     // left = -(21/42)*34 = -17; top (back) = -(42/42)*34 = -34.
     expect(band.style.left).toBe('-17px');
     expect(band.style.top).toBe('-34px');
+    // The grid box itself is cut out, so the band never tints the lines between the cells.
+    expect(band.style.clipPath).toContain('evenodd');
+    expect(band.style.clipPath).toContain('17px 34px');
     // Unset sides stay flush with the grid box.
     expect(band.style.right).toBe('0px');
     expect(band.style.bottom).toBe('0px');

@@ -6,12 +6,14 @@
 
 import { castDraft, current } from 'immer';
 import type { BinParams } from '@/features/bin-designer/types';
+import { deriveInteriorCard } from '@/features/bin-designer/types/interior';
 import { isErr } from '@/core/result';
 import { validateParamsCompartments } from '@/features/bin-designer/utils/validation';
 import {
   applyCutoutFillAnchor,
   captureCutoutFill,
   defaultsForNewDesign,
+  forgetDesignUi,
   paramsNeedHalfGridMode,
   pushHistoryEntry,
 } from '@/features/bin-designer/store/helpers';
@@ -86,6 +88,9 @@ export function createCoreParamActions(set: Set, get: Get) {
         // toggles would leak the previous design's state.
         state.ui.halfGridMode = paramsNeedHalfGridMode(state.params);
         state.ui.shapeEditorOpen = false;
+        state.ui.interiorCard = deriveInteriorCard(state.params.style, state.params.compartments);
+        state.ui.bentoWorkspaceOpen = false;
+        forgetDesignUi(state);
       });
     },
 

@@ -21,12 +21,17 @@
 import { SegmentedControl } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { LID_HINGE_CATCHES, LID_HINGE_PIN_MM, LID_RAIL_SIDES } from '@/features/bin-designer/types';
+import { splitMagnetHole } from '@/shared/utils/magnetFit';
 import { FieldLabel, OptionNotes, Readout, SideSelector } from '../shared';
 import { useLidHinge } from './useLidHinge';
 
 export function HingeControls() {
   const t = useTranslation();
-  const { hinge, pinLengths, setSide, setCatch } = useLidHinge();
+  const { hinge, magnet, pinLengths, setSide, setCatch } = useLidHinge();
+  const magnetName = t('common.magnetFit.summary', {
+    diameter: splitMagnetHole(magnet.diameter, magnet.clearance).magnet,
+    depth: magnet.depth,
+  });
 
   return (
     <div className="space-y-2">
@@ -72,6 +77,15 @@ export function HingeControls() {
           }))}
         />
       </div>
+
+      {hinge.catchMode === 'magnets' && (
+        <Readout>
+          {t('binDesigner.lid.hinge.magnetSize', {
+            magnet: magnetName,
+            fold: t('binDesigner.lid.advanced'),
+          })}
+        </Readout>
+      )}
 
       {/* The plan's own numbers, never the panel's. A run per unbroken stretch
           of wall, so a bin whose hinge wall is split by a cutout genuinely

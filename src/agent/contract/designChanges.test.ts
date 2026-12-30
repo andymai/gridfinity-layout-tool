@@ -39,6 +39,33 @@ describe('a pack', () => {
   });
 });
 
+describe('compartment merges', () => {
+  const FRONT_LEFT = { firstColumn: 1, lastColumn: 2, firstRow: 1, lastRow: 1 };
+  const issue = (compartmentMerges: unknown): PropertyKey[] | undefined =>
+    proposeDesignChangesInput.safeParse({
+      summary: 'Merge',
+      target: 'open',
+      set: [],
+      compartmentMerges,
+    }).error?.issues[0].path;
+
+  it('needs no setting beside it, and bounds the groups and their places', () => {
+    expect(issue([FRONT_LEFT])).toBeUndefined();
+    expect(issue(new Array(72).fill(FRONT_LEFT))).toBeUndefined();
+    for (const groups of [[], new Array(73).fill(FRONT_LEFT), null, 'all', {}]) {
+      expect(issue(groups)).toEqual(['compartmentMerges']);
+    }
+    for (const lastColumn of [0, 13, 1.5, -1, 1e9, Number.NaN, '2', null, undefined]) {
+      expect(issue([{ ...FRONT_LEFT, lastColumn }])).toEqual([
+        'compartmentMerges',
+        0,
+        'lastColumn',
+      ]);
+    }
+    expect(issue([{ ...FRONT_LEFT, cells: [0, 1] }])).toEqual(['compartmentMerges', 0]);
+  });
+});
+
 describe('formatProposeDesignChanges', () => {
   const applied = (extra: object): string =>
     formatProposeDesignChanges(

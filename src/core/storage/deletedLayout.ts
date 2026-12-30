@@ -1,7 +1,8 @@
 import { CONSTRAINTS } from '@/core/constants';
 import { err, isErr, layoutLibraryLimit, ok, tryCatchAsync } from '@/core/result';
 import type { LayoutLibraryLimitError, Result, StorageError } from '@/core/result';
-import type { LayoutEntry, LayoutLibrary } from '@/core/types';
+import type { Layout, LayoutEntry, LayoutLibrary } from '@/core/types';
+import { compressLayout } from '@/shared/utils/compression';
 import { stampForRestore } from '@/shared/utils/editStamp';
 import * as backend from './backend';
 import { putBackLayoutAndIndex, takeLayoutAndIndex } from './backends/indexedDB';
@@ -13,6 +14,7 @@ import { inListOf, withStoredFolders } from '@/core/storage/LayoutManager';
 import { getLayoutStorageKey, withUnlisted } from '@/core/storage/LayoutService';
 import { liftFromDeletedFolders } from '@/core/storage/libraryFolders';
 import { notifyLibraryChanged } from './librarySync';
+import { computePreview } from './preview';
 import { forgetUnmadeDelete } from './unmadeDeletes';
 
 /** All that a delete of a layout removes from this device. */
@@ -38,12 +40,16 @@ function otherEntries(
  * Deletes a layout and keeps the copy that {@link restoreLayout} puts back.
  * `stays` gets the stored entry in the transaction that deletes, so a save from
  * another tab lands before the check or finds the layout gone. Resolves to null
- * when `stays` refuses, or when storage has no such layout.
+ * when `stays` refuses, or when storage has no such layout, or no other one.
+ *
+ * @param unsaved - The layout as the editor has it, when storage lacks its last edits. It gives
+ *   way to a stored copy that is later than `base`, the save that the editor started from.
  */
 export async function deleteLayoutToRestore(
   id: string,
   library: LayoutLibrary,
-  stays: (entry: LayoutEntry) => boolean
+  stays: (entry: LayoutEntry) => boolean,
+  unsaved?: { readonly layout: Layout; readonly base: number | null }
 ): Promise<Result<{ library: LayoutLibrary; copy: LayoutCopy } | null, StorageError>> {
   const key = getLayoutStorageKey(id);
   const used: HeldShares = new Map();
@@ -55,9 +61,12 @@ export async function deleteLayoutToRestore(
         entry = stored?.entries.find((one) => one.id === id);
         if (stored === null || entry === undefined || !stays(entry)) return null;
         const entries = otherEntries(library, stored, id);
-        if (entries.length === 0) return null;
+        // An entry that only this tab has can be of a layout with no document.
+        const next = stored.entries.find((one) => one.id !== id)?.id;
+        const activeLayoutId = library.activeLayoutId === id ? next : library.activeLayoutId;
+        if (entries.length === 0 || activeLayoutId === undefined) return null;
         forgetUnmadeDelete(id);
-        return { ...withStoredFolders(library, stored), entries };
+        return { ...withStoredFolders(library, stored), activeLayoutId, entries };
       }),
     (error) => classifyStorageError(error, 'indexedDB')
   );
@@ -68,7 +77,13 @@ export async function deleteLayoutToRestore(
   backend.deleteSync(key);
   notifyLibraryChanged();
   const { taken, index } = gone.value;
-  return ok({ library: inListOf(library, index), copy: { ...taken, entry } });
+  const copy = { ...taken, entry };
+  if (unsaved && entry.modifiedAt <= (unsaved.base ?? entry.modifiedAt)) {
+    const { layout } = unsaved;
+    copy.data = compressLayout(layout);
+    copy.entry = { ...entry, name: layout.name, preview: computePreview(layout) };
+  }
+  return ok({ library: inListOf(library, index), copy });
 }
 
 /**

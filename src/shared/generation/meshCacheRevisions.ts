@@ -12,7 +12,7 @@ import type { KernelName } from '@/shared/generation/bridge';
 export const MESH_CACHE_VERSION = 'v32';
 
 /** Raise it when only bins change, with their lids and other companion parts. */
-export const BIN_MESH_REVISION = 'bin71';
+export const BIN_MESH_REVISION = 'bin72';
 
 /** Raise it when only items change: an item builds other geometry from the same structure. */
 export const ITEM_MESH_REVISION = 'item4';
@@ -23,7 +23,7 @@ export const ITEM_MESH_REVISION = 'item4';
  * which are never saved.
  */
 export const KERNEL_MESH_REVISION: Record<KernelName, string> = {
-  'occt-wasm': 'r7',
-  brepkit: 'r6',
+  'occt-wasm': 'r8',
+  brepkit: 'r7',
   manifold: 'r1',
 };

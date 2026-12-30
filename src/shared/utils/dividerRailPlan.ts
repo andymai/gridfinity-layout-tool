@@ -14,13 +14,10 @@
  * latter two run on the main thread, which cannot import brepjs.
  */
 
-import type { BinParams, DividerOverride } from '@/shared/types/bin';
-import {
-  buildOverrideLookup,
-  dividerFootDrift,
-  findPairAwareRuns,
-  overrideKey,
-} from '@/shared/types/bin';
+import type { BinParams } from '@/shared/types/bin';
+import { dividerFootDrift } from '@/shared/types/bin';
+import type { DividerRun } from './dividerRuns';
+import { dividerRuns } from './dividerRuns';
 import type { LidCompatibilitySide } from '@/shared/utils/lidCompatibility';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { compartmentsCanBeBuilt, dividersRiseIntoLip } from '@/shared/utils/compartmentCavities';
@@ -96,9 +93,6 @@ export function dividerRailBlocks(params: BinParams): readonly DividerRailBlock[
   const railInnerX = innerW / 2 - reach;
   const railInnerY = innerD / 2 - reach;
 
-  const cellW = innerW / cols;
-  const cellD = innerD / rows;
-  const lookup = buildOverrideLookup(params.compartments.dividerOverrides);
   const half = thickness / 2;
   const out: DividerRailBlock[] = [];
 
@@ -110,8 +104,8 @@ export function dividerRailBlocks(params: BinParams): readonly DividerRailBlock[
   // whole swept footprint: at 45 degrees that is 2.45mm on a stock bin, well
   // past DIVIDER_RAIL_MARGIN, and a notch cut for the top edge alone leaves the
   // rail driving into solid divider a couple of millimetres down.
-  const leanSweep = (ov: DividerOverride | undefined): number =>
-    dividerFootDrift(ov, Math.max(0, dividerTopZ - railBandLo));
+  const leanSweep = (run: DividerRun): number =>
+    dividerFootDrift(run, Math.max(0, dividerTopZ - railBandLo));
   const blockCrossing = (
     side: LidCompatibilitySide,
     at: number,
@@ -121,61 +115,22 @@ export function dividerRailBlocks(params: BinParams): readonly DividerRailBlock[
     blockSpan(side, at - halfSpan + Math.min(0, sweep), at + halfSpan + Math.max(0, sweep));
   };
 
-  // Column boundaries run along Y and can terminate on the front and back
-  // walls. `findPairAwareRuns` splits them exactly where the wall builder does,
-  // so a run's `offsetStart`/`offsetEnd` belong to the pair that owns it.
-  for (let boundary = 1; boundary < cols; boundary++) {
-    const xPos = -innerW / 2 + boundary * cellW;
-    const runs = findPairAwareRuns(rows, (row) => {
-      const leftId = cells[row * cols + (boundary - 1)];
-      const rightId = cells[row * cols + boundary];
-      return leftId !== rightId ? overrideKey(leftId, rightId) : null;
-    });
-    for (const run of runs) {
-      const ov = lookup.get(run.pairKey);
-      // Sign convention mirrors `buildCompartmentWallsInScope`: `offsetStart`
-      // shifts the lower-coordinate endpoint, `offsetEnd` the higher one.
-      const startX = xPos + (ov?.offsetStart ?? 0);
-      const endX = xPos + (ov?.offsetEnd ?? 0);
-      const segLen = (run.end - run.start) * cellD;
-      const halfSpan = crossingHalfSpan(thickness, segLen, endX - startX);
-      const sweep = leanSweep(ov);
-      if (run.start === 0) blockCrossing('front', startX, halfSpan, sweep);
-      if (run.end === rows) blockCrossing('back', endX, halfSpan, sweep);
-      // A boundary close enough to a side wall runs THROUGH that wall's rail
-      // rather than across it, so it denies the whole run rather than a
-      // crossing. It takes a cell narrower than the rail's 3.35mm inboard reach
-      // that still clears the viability guard above, which on the stock 42mm
-      // pitch is impossible and on a small custom pitch is not.
-      const yLo = -innerD / 2 + run.start * cellD;
-      const yHi = -innerD / 2 + run.end * cellD;
-      if (Math.max(startX, endX) + half > railInnerX) blockSpan('right', yLo, yHi);
-      if (Math.min(startX, endX) - half < -railInnerX) blockSpan('left', yLo, yHi);
-    }
-  }
-
-  // Row boundaries run along X and can terminate on the left and right walls.
-  for (let boundary = 1; boundary < rows; boundary++) {
-    const yPos = -innerD / 2 + boundary * cellD;
-    const runs = findPairAwareRuns(cols, (col) => {
-      const frontId = cells[(boundary - 1) * cols + col];
-      const backId = cells[boundary * cols + col];
-      return frontId !== backId ? overrideKey(frontId, backId) : null;
-    });
-    for (const run of runs) {
-      const ov = lookup.get(run.pairKey);
-      const startY = yPos + (ov?.offsetStart ?? 0);
-      const endY = yPos + (ov?.offsetEnd ?? 0);
-      const segLen = (run.end - run.start) * cellW;
-      const halfSpan = crossingHalfSpan(thickness, segLen, endY - startY);
-      const sweep = leanSweep(ov);
-      if (run.start === 0) blockCrossing('left', startY, halfSpan, sweep);
-      if (run.end === cols) blockCrossing('right', endY, halfSpan, sweep);
-      const xLo = -innerW / 2 + run.start * cellW;
-      const xHi = -innerW / 2 + run.end * cellW;
-      if (Math.max(startY, endY) + half > railInnerY) blockSpan('back', xLo, xHi);
-      if (Math.min(startY, endY) - half < -railInnerY) blockSpan('front', xLo, xHi);
-    }
+  const walls = {
+    y: { atStart: 'front', atEnd: 'back', low: 'left', high: 'right' },
+    x: { atStart: 'left', atEnd: 'right', low: 'front', high: 'back' },
+  } as const;
+  for (const run of dividerRuns(params.compartments, innerW, innerD)) {
+    const { atStart, atEnd, low, high } = walls[run.axis];
+    const cellCount = run.axis === 'y' ? rows : cols;
+    const railInner = run.axis === 'y' ? railInnerX : railInnerY;
+    const startAt = run.line + run.offsetStart;
+    const endAt = run.line + run.offsetEnd;
+    const halfSpan = crossingHalfSpan(thickness, run.to - run.from, endAt - startAt);
+    const sweep = leanSweep(run);
+    if (run.start === 0) blockCrossing(atStart, startAt, halfSpan, sweep);
+    if (run.end === cellCount) blockCrossing(atEnd, endAt, halfSpan, sweep);
+    if (Math.max(startAt, endAt) + half > railInner) blockSpan(high, run.from, run.to);
+    if (Math.min(startAt, endAt) - half < -railInner) blockSpan(low, run.from, run.to);
   }
 
   return out;

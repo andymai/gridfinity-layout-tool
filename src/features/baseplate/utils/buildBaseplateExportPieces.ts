@@ -306,6 +306,7 @@ export async function buildBaseplateExportPieces(
     input.marginsOnly ? { ...tiling, pieces: [] } : tiling,
     fullParams
   );
+  const keyLabel = fullParams.connectorStyle === 'snapClip' ? 'clip' : 'key';
   const exportConnectorKeyPiece = async (): Promise<ExportPiece[]> => {
     if (keyCount === 0) return [];
     const bridgeFormat: ExportFormat = format === '3mf' ? 'stl' : format;
@@ -314,15 +315,15 @@ export async function buildBaseplateExportPieces(
       () => bridge.exportConnectorKey(fullParams, bridgeFormat).then((r) => r.data)
     );
     if (format === '3mf') {
-      const blob = stlTo3MF(keyData, printSettings, { name: `${baseNameNoExt}_key` });
+      const blob = stlTo3MF(keyData, printSettings, { name: `${baseNameNoExt}_${keyLabel}` });
       keyData = await blob.arrayBuffer();
     }
-    return [{ data: keyData, label: 'key', copies: keyCount * plateCopies }];
+    return [{ data: keyData, label: keyLabel, copies: keyCount * plateCopies }];
   };
   const keyNote =
     keyCount > 0
       ? {
-          key: { fileName: `${baseNameNoExt}_key${extension}`, count: keyCount },
+          key: { fileName: `${baseNameNoExt}_${keyLabel}${extension}`, count: keyCount },
           params: fullParams,
         }
       : undefined;

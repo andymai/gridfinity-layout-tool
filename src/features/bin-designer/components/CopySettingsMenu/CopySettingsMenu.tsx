@@ -55,7 +55,7 @@ export function CopySettingsMenu({ variant }: CopySettingsMenuProps) {
         >
           <CopySettingsIcon />
           {/* Wider than the 2xl of its neighbours: German labels wrap the header below this. */}
-          <span className="hidden whitespace-nowrap min-[1700px]:inline">{label}</span>
+          <span className="hidden whitespace-nowrap min-[1728px]:inline">{label}</span>
         </Button>
       ) : (
         <Button

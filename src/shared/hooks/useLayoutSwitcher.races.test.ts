@@ -534,16 +534,112 @@ describe('useLayoutSwitcher library writes that overlap', () => {
     });
   });
 
+  describe('the Undo of a delete', () => {
+    const undo = async (): Promise<void> => {
+      const toast = useToastStore.getState().toasts.at(-1);
+      expect(toast).toMatchObject({ duration: 10_000, action: { label: 'Undo' } });
+      await act(async () => {
+        await Promise.resolve(toast?.action?.onClick());
+      });
+    };
+    const openName = () => useLayoutStore.getState().layout.name;
+    const remove = async (id: LayoutId): Promise<void> => {
+      const { result, unmount } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        expectOk(await result.current.deleteLayout(id));
+      });
+      unmount();
+    };
+
+    beforeEach(() => {
+      useToastStore.setState({ toasts: [] });
+    });
+
+    afterEach(() => {
+      window.history.replaceState(null, '', '/');
+      vi.restoreAllMocks();
+    });
+
+    it('opens the layout again that was open, with an edit that was not stored yet', async () => {
+      const [a] = await seed('A', 'B');
+      act(() => layoutCommands.setName('A edited'));
+      await remove(a);
+      expect(openName()).toBe('B');
+      expect(await libraryState()).toEqual(everywhere(['B']));
+
+      await undo();
+      expect(useLayoutStore.getState().activeLayoutId).toBe(a);
+      expect(openName()).toBe('A edited');
+      expect(await storedName(a)).toBe('A edited');
+      expect(await libraryState()).toEqual(everywhere(['A edited', 'B']));
+      expect((await loadLibraryAsync())?.activeLayoutId).toBe(a);
+      expect(window.location.pathname).toContain(a);
+      expect(errorToasts()).toEqual([]);
+    });
+
+    it('stores later edits of a layout that came back', async () => {
+      const [a] = await seed('A', 'B');
+      await remove(a);
+      await undo();
+      act(() => layoutCommands.setName('A later'));
+      const { result } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        expectOk(await result.current.saveCurrentLayout());
+      });
+      expect(await storedName(a)).toBe('A later');
+    });
+
+    it('leaves the open layout on screen when another one comes back', async () => {
+      const [a, b] = await seed('A', 'B');
+      await remove(b);
+      act(() => layoutCommands.setName('A edited'));
+      await undo();
+      expect(useLayoutStore.getState().activeLayoutId).toBe(a);
+      expect(openName()).toBe('A edited');
+      expect((await libraryState()).stored).toEqual(['A', 'B']);
+    });
+
+    it('keeps the edits of the layout that opened instead', async () => {
+      const [a, b] = await seed('A', 'B');
+      await remove(a);
+      act(() => layoutCommands.setName('B edited'));
+      await undo();
+      expect(openName()).toBe('A');
+      expect(await storedName(b)).toBe('B edited');
+    });
+
+    it.each(['/designer', '/baseplate'])('does not take the reader away from %s', async (path) => {
+      const [a] = await seed('A', 'B');
+      await remove(a);
+      window.history.replaceState(null, '', path);
+      await undo();
+      expect(window.location.pathname).toBe(path);
+      expect(await libraryState()).toEqual(everywhere(['A', 'B']));
+    });
+
+    it('has no Undo when storage does not hold the layout', async () => {
+      const [, b] = await seed('A', 'B');
+      await indexedDb.updateLibraryIndex((stored) => {
+        if (!stored) throw new Error('nothing is stored');
+        return { ...stored, entries: stored.entries.filter(({ id }) => id !== b) };
+      });
+      await remove(b);
+      const [toast] = useToastStore.getState().toasts;
+      expect(toast).toMatchObject({ type: 'success' });
+      expect(toast.action).toBeUndefined();
+      expect((await libraryState()).store).toEqual(['A']);
+    });
+  });
+
   describe('when the index write after a delete of the open layout fails', () => {
     let deleted: LayoutId;
     let next: LayoutId;
 
     beforeEach(async () => {
       [deleted, next] = await seed('X', 'B');
-      const write = indexedDb.updateLibraryIndex;
-      vi.spyOn(indexedDb, 'updateLibraryIndex')
-        .mockImplementationOnce(write)
-        .mockRejectedValueOnce(new DOMException('No room', 'QuotaExceededError'));
+      vi.spyOn(indexedDb, 'updateLibraryIndex').mockRejectedValueOnce(
+        new DOMException('No room', 'QuotaExceededError')
+      );
     });
 
     afterEach(() => {
@@ -555,7 +651,7 @@ describe('useLayoutSwitcher library writes that overlap', () => {
       await act(async () => {
         expectOk(await result.current.deleteLayout(deleted));
       });
-      expect(indexedDb.updateLibraryIndex).toHaveBeenCalledTimes(2);
+      expect(indexedDb.updateLibraryIndex).toHaveBeenCalledOnce();
     };
 
     it('opens the layout that the stored index names', async () => {

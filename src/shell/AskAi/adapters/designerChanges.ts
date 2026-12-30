@@ -40,9 +40,13 @@ import { getEnglishText } from '@/i18n';
 import type { Mutations } from '@/shared/contexts';
 import { cutoutWallHeightMm } from '@/shared/utils/cutoutFill';
 import { sameJson } from '@/shared/utils/stableJson';
+import { isOk } from '@/core/result';
 import { copiesOf } from '@/features/bin-designer/utils/cutoutArrangeRules';
 import { designRules, FILL_PATHS } from '@/features/bin-designer/utils/designRules';
-import { compartmentSizeText } from '@/features/bin-designer/utils/compartmentSizePlan';
+import {
+  compartmentSizeText,
+  planCompartmentSizes,
+} from '@/features/bin-designer/utils/compartmentSizePlan';
 import { preparePackOn } from './designPack';
 import * as Pockets from './designPockets';
 import { holdPocketOutlines } from './pocketFindings';
@@ -280,7 +284,7 @@ export async function prepareDesignCall(
     name: prepared.name,
     ...(target === 'copy' ? { source: state.designName } : {}),
     changes: prepared.changes,
-    sizes: sizesOf(call.input, prepared.params),
+    ...compartmentsOf(call.input, prepared.params),
     ...(pockets ? { pocketChanges: pockets.changes } : {}),
     ...(packed ? { packed } : {}),
     plan,
@@ -293,11 +297,22 @@ export async function prepareDesignCall(
   return { ...base, data, unavailable: false };
 }
 
-/** The final sizes that a sized grid has, also where they are those of the open bin, which no row shows. */
-function sizesOf(input: unknown, params: Settings): DesignCallData['sizes'] {
+/** The compartments that the change leaves, also where they are those of the open bin, which no row shows. */
+function compartmentsOf(
+  input: unknown,
+  settings: Settings
+): Pick<DesignCallData, 'sizes' | 'grid'> {
   const asked = proposeDesignChangesInput.safeParse(input);
-  if (!asked.success || asked.data.compartmentSizes === undefined) return undefined;
-  return compartmentSizeText(params as unknown as BinParams);
+  if (!asked.success) return {};
+  const { compartmentSizes, compartmentMerges } = asked.data;
+  const params = settings as unknown as BinParams;
+  const { cols, cells } = params.compartments;
+  const grid = compartmentMerges && { grid: { cols, cells } };
+  if (compartmentSizes === undefined) return { ...grid };
+  // Merged compartments have no list of sizes, so the sizes are read without the merges.
+  const plan = planCompartmentSizes(params, compartmentSizes, []);
+  const sizes = isOk(plan) ? compartmentSizeText({ ...params, compartments: plan.value }) : null;
+  return { sizes, ...grid };
 }
 
 /** Shows a design change in the designer's preview canvas, as Apply would make it. */
@@ -351,10 +366,17 @@ export async function applyDesignCall(
       'The pockets changed since the card showed these changes, so nothing changed. Read the pockets again and propose the changes again.'
     );
   }
-  if (!sameJson(data.sizes ?? null, sizesOf(data.input, prepared.params) ?? null)) {
+  const made = compartmentsOf(data.input, prepared.params);
+  if (!sameJson(data.sizes ?? null, made.sizes ?? null)) {
     return refusal(
       'compartmentSizes',
       'The bin changed since the card showed these compartment sizes, so they would come out at other sizes, and nothing changed. Propose the change again to show the new sizes.'
+    );
+  }
+  if (!sameJson(data.grid ?? null, made.grid ?? null)) {
+    return refusal(
+      'compartmentMerges',
+      'The compartments changed since the card showed these merges, so nothing changed. Read the design again and propose the merges again.'
     );
   }
   const counts = {

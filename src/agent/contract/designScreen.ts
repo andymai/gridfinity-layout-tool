@@ -268,6 +268,7 @@ const LOCK_LABELS: Partial<Record<LockedControl, string>> = {
   'interior.solid': 'the Custom cutouts interior (style solid)',
   cutouts: 'the pocket editor (cutouts)',
   'label.mode.socket': 'label plates in sockets (label.mode socket)',
+  'walls.openSide': 'the Open side button of wall cutouts (walls)',
   cellMask: 'the custom shape (cellMask)',
   'lid.cutouts': "the lid's pocket editor (lid.cutouts)",
 };

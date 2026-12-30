@@ -5,7 +5,7 @@
  * Mobile/Tablet: Compact ToolSwitcher + name (tap=list, long-press=rename) | save status + action buttons
  */
 
-import { Button, IconButton, Input, Menu, cn } from '@/design-system';
+import { Button, IconButton, Input, Menu, PlusIcon, cn } from '@/design-system';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
@@ -24,6 +24,9 @@ import { AddToLayoutButton } from '../AddToLayoutButton';
 import { BackToLayoutButton } from '../BackToLayoutButton';
 import { CopySettingsMenu } from '../CopySettingsMenu';
 import { useCopySettings } from '../../hooks/useCopySettings';
+import { useNewDesign } from '../../hooks/useNewDesign';
+import { useVariantContext } from '../../hooks/useVariantContext';
+import { resetOpenBin } from '../../utils/resetOpenBin';
 import type { DesignNameEditor } from './useDesignNameEditor';
 
 /** Platform modifier key for keyboard shortcut hints */
@@ -78,6 +81,9 @@ export function DesignerHeader({
   const setDesignListOpen = useDesignerStore((s) => s.setDesignListOpen);
   const setVersionsOpen = useDesignerStore((s) => s.setVersionsOpen);
   const copySettings = useCopySettings();
+  const startNewDesign = useNewDesign();
+  const currentDesignId = useDesignerStore((s) => s.currentDesignId);
+  const variant = useVariantContext(isDesktop ? null : currentDesignId);
   const isBin = useDesignerStore((s) => s.itemKind === 'bin');
   const setExportDialogOpen = useDesignerStore((s) => s.setExportDialogOpen);
   const canExport = useDesignerStore(
@@ -102,10 +108,25 @@ export function DesignerHeader({
   const exportDisabled = !canExport || previewActive;
   const publishHint = previewActive ? previewBlocked : t('community.publish.form.preparingPreview');
 
+  // A tablet header has no room for these two either: the name would shrink to a letter.
+  const newItem = (
+    <Menu.Item onClick={() => void startNewDesign()}>{t('binDesigner.newDesign')}</Menu.Item>
+  );
+  const resetItem = isBin && !variant.isVariant && (
+    <Menu.Item
+      onClick={() => resetOpenBin(t)}
+      disabled={previewActive || variant.isLoading}
+      title={previewActive ? previewBlocked : undefined}
+    >
+      {t('binDesigner.resetBin')}
+    </Menu.Item>
+  );
+
   // A phone header has room for the name and four buttons. The name opens the
   // design list, so on a phone these fold into the menu.
   const phoneMenuItems = (
     <>
+      {newItem}
       {isBin && (
         <Menu.Item
           onClick={() => setExportDialogOpen(true)}
@@ -141,6 +162,7 @@ export function DesignerHeader({
           </Menu.Item>
         </>
       )}
+      {resetItem}
     </>
   );
 
@@ -218,6 +240,20 @@ export function DesignerHeader({
                 />
               </svg>
               <span className="hidden 2xl:inline">{t('binDesigner.designs')}</span>
+            </Button>
+
+            <Button
+              variant="ghost"
+              onClick={() => void startNewDesign()}
+              className="px-2 py-1.5 text-sm font-normal rounded-md transition-all text-content-secondary bg-transparent hover:bg-surface-hover hover:text-content flex items-center gap-1.5"
+              title={t('binDesigner.newDesign')}
+              aria-label={t('binDesigner.newDesign')}
+            >
+              <PlusIcon className="w-4 h-4" />
+              {/* The room between 2xl and here goes to its neighbours: German labels wrap below this. */}
+              <span className="hidden whitespace-nowrap min-[2000px]:inline">
+                {t('binDesigner.newDesign')}
+              </span>
             </Button>
 
             {/* Export button */}
@@ -492,7 +528,16 @@ export function DesignerHeader({
             <HeaderSupportLinks
               compact
               showLanguage={!isMobile}
-              leadingItems={isMobile ? phoneMenuItems : undefined}
+              leadingItems={
+                isMobile ? (
+                  phoneMenuItems
+                ) : (
+                  <>
+                    {newItem}
+                    {resetItem}
+                  </>
+                )
+              }
             />
           </div>
         </>
