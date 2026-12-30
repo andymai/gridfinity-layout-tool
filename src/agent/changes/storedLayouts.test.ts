@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STAGING_ID } from '@/core/constants';
+import { binId, designId, gridUnits } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { myLayoutsData, readMyLayoutData } from '../contract/reader';
 import { listStoredLayouts, readStoredLayout } from './storedLayouts';
@@ -96,6 +97,28 @@ describe('readStoredLayout', () => {
     expect(data.layout).toMatchObject({ name: 'Bench drawer', modified: '2026-11-03' });
     expect(data.layout?.bins.map((bin) => bin.label)).toEqual(['Screws']);
     expect(data.layout?.stashed.map((bin) => bin.label)).toEqual(['Spare']);
+  });
+
+  it('gives an outside size only to a bin with no design, whose facts the server lacks', () => {
+    const overhang = { left: 5, right: 0, front: 0, back: 0 };
+    const placed = createTestBin({ layerId: layer, label: 'Plain', overhang });
+    const bins = [
+      placed,
+      {
+        ...placed,
+        id: binId('linked'),
+        label: 'Linked',
+        x: gridUnits(3),
+        linkedDesignId: designId('d1'),
+      },
+    ];
+    const output = readStoredLayout({ id: 'a', modifiedAt: DAY, layout: { ...layout, bins } });
+    const read = readMyLayoutData.parse(output.data).layout?.bins ?? [];
+    expect(read.map((bin) => [bin.label, bin.outsideMm])).toEqual([
+      ['Plain', { width: 47, depth: 42 }],
+      ['Linked', undefined],
+    ]);
+    expect(output.content.match(/outside size/g)).toHaveLength(1);
   });
 
   it('counts no cell outside a shaped drawer as free', () => {
