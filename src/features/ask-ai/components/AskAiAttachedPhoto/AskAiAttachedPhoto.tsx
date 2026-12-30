@@ -4,16 +4,17 @@ import type { AskPhoto } from '@/agent/client/session';
 import { IconButton, Input, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
-import { photoLengthProblem } from '../../utils/photoLength';
+import { photoLengthProblem, photoLengthText } from '../../utils/photoLength';
+import type { PhotoLength } from '../../utils/photoLength';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 
 export interface AskAiAttachedPhotoProps {
   /** Null while a picked file is being made ready. */
   readonly photo: AskPhoto | null;
-  /** The length of the longest tool, as the reader typed it. */
-  readonly length: string;
+  /** The length of the longest tool. */
+  readonly length: PhotoLength;
   /** Without it, the photo needs no length, as the photo of a scan. */
-  readonly onLength?: (text: string) => void;
+  readonly onLength?: (length: PhotoLength) => void;
   readonly lengthRef?: Ref<HTMLInputElement>;
   readonly onRemove?: () => void;
 }
@@ -78,10 +79,10 @@ export function AskAiAttachedPhoto({
               size="sm"
               className="w-24 flex-none"
               placeholder={t('askAi.photo.lengthOptional')}
-              value={length}
+              value={photoLengthText(length, measure.unit)}
               error={problem !== null}
               aria-describedby={noteId}
-              onChange={(event) => onLength(event.target.value)}
+              onChange={(event) => onLength({ text: event.target.value, unit: measure.unit })}
             />
           </div>
           <p

@@ -230,8 +230,7 @@ export function AskAiPanel({
       return;
     }
     const photo = useAskAiPhoto.getState().photo;
-    const unit = useSettingsStore.getState().settings.measureUnit;
-    const asked = withPhotoLength(question, useAskAiPhoto.getState(), unit, t);
+    const asked = withPhotoLength(question, useAskAiPhoto.getState(), t);
     if (isErr(asked)) {
       setDraft(question, origin);
       setCommandError(asked.error);

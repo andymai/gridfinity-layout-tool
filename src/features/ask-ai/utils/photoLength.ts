@@ -9,11 +9,25 @@ import type { LengthUnit } from '@/shared/utils/lengthUnit';
 const MIN_MM = 1;
 const MAX_MM = CUTOUT_CHANGE_LIMITS.SIZE_MM;
 
+/** The length as the reader typed it, with the unit of that moment, which Settings can change later. */
+export interface PhotoLength {
+  readonly text: string;
+  readonly unit: LengthUnit;
+}
+
+export const NO_PHOTO_LENGTH: PhotoLength = { text: '', unit: 'mm' };
+
 /** The typed length of a tool in mm: undefined for an empty field, null for a length that no tool has. */
-export function photoLengthMm(text: string, unit: LengthUnit): number | null | undefined {
+export function photoLengthMm({ text, unit }: PhotoLength): number | null | undefined {
   if (text.trim() === '') return undefined;
-  const mm = Number(formatLength(toMm(parseTypedNumber(text), unit), 'mm'));
-  return mm >= MIN_MM && mm <= MAX_MM ? mm : null;
+  const mm = toMm(parseTypedNumber(text), unit);
+  return mm >= MIN_MM && mm <= MAX_MM ? Number(formatLength(mm, 'mm')) : null;
+}
+
+/** The typed length as the field shows it in the unit of now. */
+export function photoLengthText({ text, unit }: PhotoLength, shown: LengthUnit): string {
+  const mm = toMm(parseTypedNumber(text), unit);
+  return unit === shown || !Number.isFinite(mm) ? text : formatLength(mm, shown);
 }
 
 export const photoLengthRange = (
@@ -25,11 +39,11 @@ export const photoLengthRange = (
 
 /** What is wrong with the typed length, in the reader's language. */
 export const photoLengthProblem = (
-  text: string,
+  length: PhotoLength,
   { unit, symbol }: { readonly unit: LengthUnit; readonly symbol: string },
   t: TFunction
 ): string | null => {
-  if (photoLengthMm(text, unit) !== null) return null;
+  if (photoLengthMm(length) !== null) return null;
   const { min, max } = photoLengthRange(unit);
   return t('askAi.photo.lengthInvalid', { min, max, unit: symbol });
 };
@@ -40,11 +54,10 @@ export const photoLengthProblem = (
  */
 export function withPhotoLength(
   question: string,
-  { photo, length }: { readonly photo: unknown; readonly length: string },
-  unit: LengthUnit,
+  { photo, length }: { readonly photo: unknown; readonly length: PhotoLength },
   t: TFunction
 ): Result<string, string | null> {
-  const mm = photo === null ? undefined : photoLengthMm(length, unit);
+  const mm = photo === null ? undefined : photoLengthMm(length);
   if (mm === undefined) return ok(question);
   if (mm === null) return err(null);
   const line = `\n\n${t('askAi.photo.lengthLine', { length: String(mm) })}`;
