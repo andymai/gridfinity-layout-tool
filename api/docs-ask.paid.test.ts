@@ -612,6 +612,18 @@ describe('the free question on Deep', () => {
     expect(spent().filter((key) => key.includes('paid'))).not.toEqual([]);
   });
 
+  it('runs on the spare account first, which pays for no question with credits', async () => {
+    vi.stubEnv('ANTHROPIC_SPARE_API_KEY', 'spare-key');
+    mocks.rests.add('app');
+    mocks.balance = 25;
+    await askDeep();
+    expect(mocks.balance).toBe(25);
+    expect(lastOptions()).toMatchObject({ model: DEEP_MODEL, spare: expect.anything() });
+    await askDeep();
+    expect(mocks.balance).toBe(23);
+    expect(lastOptions().spare).toBeUndefined();
+  });
+
   it.each([
     ['fails', () => Promise.reject(new Error('down')), true],
     ['ends without an answer', () => Promise.resolve(result('')), true],

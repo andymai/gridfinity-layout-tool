@@ -25,10 +25,11 @@ import {
 } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
 import type { AgentResult } from './agent.js';
-import { paidRests, resting } from './budget.js';
+import { paidRests } from './budget.js';
 import { addressTag, payerTag } from './keys.js';
 import type { Level } from './levels.js';
 import { PENDING_TTL_MS } from './pending.js';
+import { poolRests } from './spare.js';
 import type { Door } from './tools.js';
 
 const PRICES: Readonly<Partial<Record<Level, number>>> = CREDIT_PRICES;
@@ -171,7 +172,7 @@ async function trialOpen(
   if (counts === null || !onSale(userId)) return false;
   const day = utcDay();
   const [rests, used, unused] = await Promise.all([
-    resting('app', paced),
+    poolRests('app', paced),
     Promise.all(counts.map(({ key }) => redis.get(key(day)))),
     userId === null || hasTrial(redis, userId),
   ]);
