@@ -7,13 +7,12 @@ import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 
 interface PartAskProps {
-  readonly maxLength: number;
   readonly onSend: (words: string) => void;
   readonly onClose: () => void;
 }
 
 /** A question about the selected part, typed beside it. The answer comes in Ask AI. */
-export function PartAsk({ maxLength, onSend, onClose }: PartAskProps) {
+export function PartAsk({ onSend, onClose }: PartAskProps) {
   const t = useTranslation();
   const { isTouchDevice: touch } = useResponsive();
   const words = useAskAiEntry((s) => s.begun);
@@ -51,7 +50,6 @@ export function PartAsk({ maxLength, onSend, onClose }: PartAskProps) {
         ref={field}
         value={words}
         rows={2}
-        maxLength={maxLength}
         resize="none"
         placeholder={t('previewBar.askPlaceholder')}
         aria-label={t('askAi.question')}
