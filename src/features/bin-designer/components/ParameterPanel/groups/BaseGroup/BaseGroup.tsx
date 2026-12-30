@@ -3,6 +3,7 @@ import {
   BaseSection,
   FloorPatternSection,
 } from '@/features/bin-designer/components/panel/BaseSection';
+import { FloorTextureSection } from '@/features/bin-designer/components/panel/FloorTextureSection';
 
 export function BaseGroup() {
   return (
@@ -10,6 +11,9 @@ export function BaseGroup() {
       <BaseSection />
       <PanelSection helpTarget="bd-floor-pattern">
         <FloorPatternSection />
+      </PanelSection>
+      <PanelSection helpTarget="bd-floor-texture">
+        <FloorTextureSection />
       </PanelSection>
     </div>
   );

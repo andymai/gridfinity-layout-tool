@@ -80,6 +80,8 @@ The drawing below names the parts of a bin, cut through the middle.
 
 **Finger scoop**: a ramp from the floor up to a wall of a bin, so you can slide small parts out. See [Scoops, fillets and pull tabs](../designer/getting-things-out).
 
+**Floor texture**: small raised points or bars on the floor of a bin, so flat parts are easy to pick up. See [The base](../designer/base#add-a-floor-texture).
+
 **Foot**: the tapered block under each grid cell of a bin. It drops into a pocket of the baseplate. See [Gridfinity dimensions](./dimensions#base-profile).
 
 ## G

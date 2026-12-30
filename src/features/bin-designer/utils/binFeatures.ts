@@ -184,6 +184,11 @@ const ENTRIES: readonly Entry[] = [
     isOn: ({ floorPattern }) => floorPattern?.enabled === true,
   },
   {
+    name: 'help.target.binDesigner.floorTexture.title',
+    controlId: 'bd-floor-texture',
+    isOn: ({ floorTexture }) => floorTexture !== undefined,
+  },
+  {
     name: 'help.target.binDesigner.floorText.title',
     controlId: 'bd-floor-text',
     isOn: ({ surfaceText }) =>

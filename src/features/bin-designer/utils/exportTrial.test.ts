@@ -70,6 +70,19 @@ describe('exportTrial', () => {
     mocks.exportSplitBin.mockResolvedValue({ pieces: [] });
   });
 
+  it('leaves the texture out of each trial when the export did', async () => {
+    const textured: BinParams = { ...DEFAULT_BIN_PARAMS, floorTexture: { pattern: 'ribs' } };
+    for (const smooth of [false, true]) {
+      mocks.exportCombined.mockClear();
+      await exportTrial(
+        { params: textured, split: false, format: 'step', parts: 'all', smooth },
+        BED
+      )(textured, new AbortController().signal);
+      const sent = mocks.exportCombined.mock.calls[0]?.[0] as BinParams;
+      expect('floorTexture' in sent).toBe(!smooth);
+    }
+  });
+
   it('builds the whole export once, as the download sends it', async () => {
     const before = useSettingsStore.getState().settings;
     useSettingsStore.setState({

@@ -7,6 +7,7 @@ import {
 import { baseWallHeight } from '@/shared/printSettings/gridfinityGeometry';
 import { isRectangularCompartment } from '@/shared/types/bin';
 import type { RegionBounds } from '@/shared/utils/convexRegion';
+import { scoopRampsApply } from '@/shared/utils/insideWallObstacles';
 import {
   computeInteriorHeight,
   resolveScoopLipOffset,
@@ -40,7 +41,7 @@ export interface ScoopRamp {
  * already priced there and comes off here.
  */
 export function scoopRamps(params: BinParams, outerW: number, outerD: number): ScoopRamp[] {
-  if (params.style !== 'standard') return [];
+  if (!scoopRampsApply(params)) return [];
   const { rows, cols, cells, thickness } = params.compartments;
   const wall = params.wallThickness;
 

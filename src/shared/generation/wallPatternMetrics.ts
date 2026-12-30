@@ -34,8 +34,16 @@ export function wallPatternElementMetrics(
   };
 }
 
+export interface StampPatternOpening {
+  readonly areaMm2: number;
+  /** Length of the edges round all its elements (mm). */
+  readonly edgeMm: number;
+}
+
+const NO_STAMPS: StampPatternOpening = { areaMm2: 0, edgeMm: 0 };
+
 /**
- * Open area (mm²) a stamp pattern actually removes from a `fillW × fillH` box.
+ * What a stamp pattern actually removes from a `fillW × fillH` box.
  *
  * Exact rather than fractional: it places the real element centres and sums
  * their areas. That matters on a SMALL box — a bin floor's per-foot window is
@@ -44,23 +52,23 @@ export function wallPatternElementMetrics(
  * long wall band the same margin is noise, which is why the wall estimate can
  * still use a fraction.
  *
- * Returns 0 for wrapped-lattice (kumiko) patterns, which have no stamped
+ * Nothing for wrapped-lattice (kumiko) patterns, which have no stamped
  * element to count and never tile a bounded box.
  */
-export function stampPatternOpenArea(
+export function stampPatternOpening(
   pattern: WallPatternType,
   binHeightUnits: number,
   scale: number,
   fillW: number,
   fillH: number,
   webThickness?: number
-): number {
-  if (fillW <= 0 || fillH <= 0) return 0;
+): StampPatternOpening {
+  if (fillW <= 0 || fillH <= 0) return NO_STAMPS;
   const calculator = getPatternCalculator(pattern, binHeightUnits, scale, webThickness);
-  if (!isStampCalculator(calculator)) return 0;
+  if (!isStampCalculator(calculator)) return NO_STAMPS;
 
   const count = calculator.calculateCenters({ fillW, fillH }).length;
-  if (count === 0) return 0;
+  if (count === 0) return NO_STAMPS;
 
   const shape = calculator.getShapeDescriptor({ fillW, fillH });
   const elementArea =
@@ -70,5 +78,12 @@ export function stampPatternOpenArea(
         // the rectangle loses (4 - pi) * r². Slots always carry a non-zero
         // radius, so dropping this term would over-report every slot.
         shape.width * shape.height - (4 - Math.PI) * shape.cornerRadius ** 2;
-  return count * Math.max(0, elementArea);
+  const elementEdge =
+    shape.kind === 'polygon'
+      ? 2 * shape.sides * shape.radius * Math.sin(Math.PI / shape.sides)
+      : 2 * (shape.width + shape.height) - (8 - 2 * Math.PI) * shape.cornerRadius;
+  return { areaMm2: count * Math.max(0, elementArea), edgeMm: count * Math.max(0, elementEdge) };
 }
+
+export const stampPatternOpenArea = (...args: Parameters<typeof stampPatternOpening>): number =>
+  stampPatternOpening(...args).areaMm2;

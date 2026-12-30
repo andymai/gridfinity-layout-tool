@@ -21,6 +21,7 @@ export const BUILD_FEATURE_NAMES = {
   interiorFillet: 'Interior fillet',
   wallPattern: 'Wall pattern',
   floorPattern: 'Floor pattern',
+  floorTexture: 'Floor texture',
   handles: 'Handles',
   wallCutouts: 'Wall cutouts',
   scoop: 'Finger scoop',

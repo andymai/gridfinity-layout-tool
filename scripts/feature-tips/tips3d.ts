@@ -392,6 +392,19 @@ const drainageHoles = sweepTip({
   step: 0.1,
 });
 
+// One cell wide, so that each point stays readable at the size of a tip.
+const PARTS_TRAY = { ...SHALLOW_BIN, width: 1, depth: 1 };
+
+const floorTexture = sweepTip({
+  id: 'floorTexture',
+  color: CLOUD,
+  base: PARTS_TRAY,
+  at: (scale) => ({ ...PARTS_TRAY, floorTexture: { pattern: 'diamond', scale } }),
+  from: 0,
+  to: 1,
+  step: 0.1,
+});
+
 const magnetHoles = sweepTip({
   id: 'magnetHoles',
   color: CLOUD,
@@ -878,6 +891,7 @@ export const TIPS_3D: readonly Tip[] = [
   pullTab,
   wallPattern,
   drainageHoles,
+  floorTexture,
   labelPlates,
   magnetHoles,
   multiColor,

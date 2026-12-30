@@ -234,6 +234,40 @@ const drainage: Shot = {
   },
 };
 
+const floorTexture: Shot = {
+  id: 'designer-base-floor-texture',
+  kind: 'clip',
+  viewport: { width: DESKTOP.width, height: 720 },
+  async take(s) {
+    await openDesigner(s, 'Washers', { width: 2, depth: 2, height: 2 });
+    const sw = toggle(s, 'binDesigner.floorTexture.title');
+    await s.ui.preReveal(sw);
+    await holdStill(sw);
+    const area = panelFrame((await s.box(sw)).y - 14);
+    const closeOn = async (target: Locator, settle: number): Promise<void> => {
+      await s.ui.park(area.x + area.width * 0.62, area.y + area.height * 0.8);
+      await s.take(
+        area,
+        async () => {
+          await s.ui.hold(0.3);
+          await s.ui.click(target);
+          await s.ui.hold(settle);
+        },
+        CLIP_WIDTH / area.width
+      );
+      await s.ui.hideCursor();
+      await s.ui.waitBuilt();
+    };
+    await closeOn(sw, 1);
+    await holdOnPart(s);
+    const ribs = s.page.getByRole('radio', { name: label('binDesigner.texture.ribs') }).first();
+    await closeOn(ribs, 0.7);
+    await s.take(await partFrame(s), async () => {
+      await s.ui.hold(2);
+    });
+  },
+};
+
 const wallPattern: Shot = {
   id: 'designer-walls-pattern',
   kind: 'clip',
@@ -2085,6 +2119,7 @@ export const DESIGNER_DETAILS: readonly Shot[] = [
   screwHoles,
   flatBase,
   drainage,
+  floorTexture,
   wallPattern,
   wallCutouts,
   handles,
