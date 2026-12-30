@@ -1,9 +1,10 @@
 /**
  * The OAuth callback always lands on `/`, so signing in from any standalone
  * route would drop the visitor into the layout planner on return — a like or
- * report started from /community, a supporter signing in from /supporters
- * to reach their own bin, or a maker who buys Ask AI credits beside a design. The caller stashes the originating URL here before
- * the redirect and the boot-time return hook navigates back to it.
+ * report started from /community, a supporter signing in from /supporters to
+ * reach their own bin, or a maker who signs in to buy Ask AI credits. The
+ * caller stashes the originating URL here before the redirect and the
+ * boot-time return hook navigates back to it.
  *
  * Restricted to an allowlist of same-origin PATHS: never a full URL, so the
  * record cannot become an open redirect. Widening it means adding a route to
