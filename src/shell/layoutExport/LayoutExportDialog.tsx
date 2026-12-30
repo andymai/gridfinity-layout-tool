@@ -5,8 +5,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useShallow } from 'zustand/react/shallow';
+import { migrateBaseplateParams } from '@/core/baseplateDefaults';
 import { useLayoutStore } from '@/core/store/layout';
+import { useSettingsStore } from '@/core/store/settings';
 import { useViewStore } from '@/core/store/view';
 import { useTranslation } from '@/i18n';
 import {
@@ -17,6 +18,10 @@ import {
 } from '@/shared/components/ExportDialog';
 import { Alert, Button } from '@/design-system';
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
+import { ExportPrinterQuestion } from '@/features/baseplate/components/ExportPrinterQuestion';
+import { layoutGenerationInput } from '@/features/baseplate/utils/layoutGenerationInput';
+import { stackPrintActive } from '@/features/baseplate/utils/plateWarnings';
+import { computeBaseplateTiling } from '@/features/baseplate/utils/splitPlanner';
 import { getLinkedBins } from '@/features/design-linking';
 import { trackExportOpened } from '@/shared/analytics/posthog';
 import { useLayoutExport } from './useLayoutExport';
@@ -34,9 +39,9 @@ interface LayoutExportDialogProps {
 
 export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
   const t = useTranslation();
-  const { bins, layoutName } = useLayoutStore(
-    useShallow((s) => ({ bins: s.layout.bins, layoutName: s.layout.name }))
-  );
+  const layout = useLayoutStore((s) => s.layout);
+  const { bins, name: layoutName } = layout;
+  const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const { isExporting, exportProgress, faultyDesigns, faultyPlates, exportLayout } =
     useLayoutExport();
   const { isCreating, canCreate, createMissing } = useMissingDesigns(open);
@@ -64,6 +69,14 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
   );
   const totalCount = bins.length;
   const skipped = totalCount - linkedCount;
+
+  const plateSplitsAutomatically = useMemo(() => {
+    const stored = migrateBaseplateParams(layout.baseplateParams);
+    if (stackPrintActive(stored, format)) return false;
+    const input = layoutGenerationInput(layout, stored, nozzleSizeMm);
+    const tiling = computeBaseplateTiling(input.params, input.bedWidthMm, input.bedDepthMm);
+    return tiling.isSplit && !tiling.isCustomSplit;
+  }, [layout, format, nozzleSizeMm]);
 
   const zipBaseName =
     config.style === 'custom' && config.customName.trim()
@@ -131,28 +144,33 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
       sectionTitle={t('layoutExport.title')}
       sectionDescription={t('layoutExport.description')}
       extras={
-        <div className="mb-4 space-y-3">
-          {(faultyDesigns !== null || faultyPlates) && format !== 'step' && (
-            <Alert role="alert" intent="warning" size="md">
-              {faultyDesigns !== null && (
-                <p>{t('layoutExport.meshFault', { names: faultyDesigns })}</p>
-              )}
-              {faultyPlates && <p>{t('binDesigner.plates.meshFault')}</p>}
-              <Button
-                variant="secondary"
-                size="sm"
-                className="mt-2"
-                onClick={() => void download(true)}
-                disabled={isBusy}
-              >
-                {t('export.downloadAnyway')}
-              </Button>
-            </Alert>
-          )}
-          <AppSplitModeControl />
-          {format === '3mf' && <SplitLipColorOption />}
-          {platedDesigns > 1 && <LabelSheetsOption />}
-        </div>
+        <>
+          <ExportPrinterQuestion
+            splitsAutomatically={linkedCount > 0 && plateSplitsAutomatically}
+          />
+          <div className="mb-4 space-y-3">
+            {(faultyDesigns !== null || faultyPlates) && format !== 'step' && (
+              <Alert role="alert" intent="warning" size="md">
+                {faultyDesigns !== null && (
+                  <p>{t('layoutExport.meshFault', { names: faultyDesigns })}</p>
+                )}
+                {faultyPlates && <p>{t('binDesigner.plates.meshFault')}</p>}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => void download(true)}
+                  disabled={isBusy}
+                >
+                  {t('export.downloadAnyway')}
+                </Button>
+              </Alert>
+            )}
+            <AppSplitModeControl />
+            {format === '3mf' && <SplitLipColorOption />}
+            {platedDesigns > 1 && <LabelSheetsOption />}
+          </div>
+        </>
       }
       warningBanner={
         skipped > 0

@@ -1,10 +1,15 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ReactElement } from 'react';
-import { render, act, screen } from '@testing-library/react';
+import { render, act, cleanup, screen } from '@testing-library/react';
+import type { RenderResult } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useLayoutStore } from '@/core/store/layout';
 import { useViewStore } from '@/core/store/view';
+import { storePickedPrinter } from '@/shared/components/PrinterPresetSelect/usePickedPrinter';
 import { createTestLayout, createTestBin, resetAllStores } from '@/test/testUtils';
-import { binId, designId, heightUnits } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
+import type { Layout } from '@/core/types';
 import { useLibraryStore, useToastStore } from '@/core/store';
 import type { BinDesignsOutcome } from './createBinDesigns';
 import type { LayoutExportOutcome } from './useLayoutExport';
@@ -391,6 +396,91 @@ describe('LayoutExportDialog', () => {
     render(lastProps().extras as ReactElement);
     faultyDesigns.current = null;
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  describe('printer question', () => {
+    const question = (): HTMLElement | null =>
+      screen.queryByRole('combobox', { name: 'Which printer do you have?' });
+    const stacked = {
+      ...DEFAULT_BASEPLATE_PARAMS,
+      stackPrint: { enabled: true, gapMm: mm(0.2), copies: 1 },
+    };
+
+    function renderQuestion(overrides: Partial<Layout> = {}, linked = true): RenderResult {
+      const bin = createTestBin({
+        id: binId('a'),
+        ...(linked ? { linkedDesignId: designId('a') } : {}),
+      });
+      useLayoutStore.setState({ layout: createTestLayout({ bins: [bin], ...overrides }) });
+      render(<LayoutExportDialog open onClose={vi.fn()} />);
+      return render(lastProps().extras as ReactElement);
+    }
+
+    beforeEach(() => localStorage.clear());
+    afterEach(() => localStorage.clear());
+
+    it('shows for a plate that splits, without holding back the download', () => {
+      renderQuestion();
+      expect(question()).toBeInTheDocument();
+      expect(lastProps().canExport).toBe(true);
+    });
+
+    it('sets the bed, stays for a correction, and is gone when the window opens again', async () => {
+      const extras = renderQuestion();
+
+      await userEvent.click(screen.getByText('Which printer do you have?'));
+      await userEvent.click(screen.getByRole('option', { name: /^Prusa MINI\+/ }));
+      expect(useLayoutStore.getState().layout.printBedSize).toBe(180);
+      extras.rerender(lastProps().extras as ReactElement);
+      expect(question()).toHaveValue('Prusa MINI+');
+
+      cleanup();
+      renderQuestion();
+      expect(question()).not.toBeInTheDocument();
+    });
+
+    it('stays hidden for a plate that fits the bed', () => {
+      renderQuestion({
+        drawer: { width: gridUnits(4), depth: gridUnits(4), height: heightUnits(12) },
+      });
+      expect(question()).not.toBeInTheDocument();
+    });
+
+    it('stays hidden for a custom split', () => {
+      const splitOverride = {
+        cols: [gridUnits(5), gridUnits(5)],
+        rows: [gridUnits(4), gridUnits(4)],
+      };
+      renderQuestion({ baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, splitOverride } });
+      expect(question()).not.toBeInTheDocument();
+    });
+
+    it('stays hidden for stack printing', () => {
+      renderQuestion({ baseplateParams: stacked });
+      expect(question()).not.toBeInTheDocument();
+    });
+
+    it('shows for STEP, which never stacks', () => {
+      useViewStore.getState().setLayoutExportOpen(true, 'step');
+      renderQuestion({ baseplateParams: stacked });
+      expect(question()).toBeInTheDocument();
+    });
+
+    it('stays hidden for another bed size', () => {
+      renderQuestion({ printBedSize: mm(220) });
+      expect(question()).not.toBeInTheDocument();
+    });
+
+    it('stays hidden once a printer is picked', () => {
+      storePickedPrinter('prusa-mk4s');
+      renderQuestion();
+      expect(question()).not.toBeInTheDocument();
+    });
+
+    it('stays hidden while no bin links to a design', () => {
+      renderQuestion({}, false);
+      expect(question()).not.toBeInTheDocument();
+    });
   });
 
   describe('label sheets option', () => {
