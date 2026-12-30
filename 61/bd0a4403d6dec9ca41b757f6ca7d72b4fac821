@@ -1,0 +1,21 @@
+content/privacy.md
+  s_56cdbfe7709b88::t_5cd7d2c23fb5ea 62
+content/terms.md
+  s_56cdbfe7709b88::t_6bdec93849974a 82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "61bd0a4403d6dec9ca41b757f6ca7d72b4fac821",
+  "prompts": {},
+  "sessions": {
+    "s_56cdbfe7709b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
