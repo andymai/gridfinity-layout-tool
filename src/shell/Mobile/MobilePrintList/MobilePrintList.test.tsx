@@ -6,6 +6,7 @@ import { useLayoutStore, useToastStore } from '@/core/store';
 import { categoryId, designId, gridUnits, mm } from '@/core/types';
 import { trackEvent } from '@/shared/analytics/posthog';
 import type * as Posthog from '@/shared/analytics/posthog';
+import { useLabelPlateCounts } from '@/shared/hooks/useLabelPlateCounts';
 import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBins';
 import { upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
 // The shell composition root feeds the registry's split switches to the layout.
@@ -20,10 +21,13 @@ vi.mock('@/shared/analytics/posthog', async (orig) => ({
   trackEvent: vi.fn(),
 }));
 
+vi.mock('@/shared/hooks/useLabelPlateCounts', () => ({ useLabelPlateCounts: vi.fn() }));
+
 describe('MobilePrintList', () => {
   beforeEach(() => {
     resetAllStores();
     vi.clearAllMocks();
+    vi.mocked(useLabelPlateCounts).mockReturnValue(new Map());
     localStorage.clear();
     resetCustomBinsCache();
   });
@@ -70,6 +74,48 @@ describe('MobilePrintList', () => {
 
     expect(screen.getByText('Exceeds print size, prints in one piece')).toBeInTheDocument();
     expect(screen.queryByText('Split')).not.toBeInTheDocument();
+  });
+
+  it('puts the warnings below the row, not in the column with the count and the filament', () => {
+    const id = designId('long');
+    upsertRegistryEntry({
+      id,
+      name: 'Long',
+      width: 5,
+      depth: 2,
+      height: 3,
+      splitToFitBed: false,
+      updatedAt: '2026-11-12T00:00:00.000Z',
+    });
+    const { layout } = useLayoutStore.getState();
+    const bin = createTestBin({
+      width: gridUnits(5),
+      depth: gridUnits(2),
+      layerId: layout.layers[0].id,
+      category: layout.categories[0].id,
+      linkedDesignId: id,
+      notes: 'M3',
+      customProperties: { SKU: 'A1' },
+    });
+    vi.mocked(useLabelPlateCounts).mockReturnValue(
+      new Map([
+        [bin.id, { plateSet: null, tabsWithoutText: true, blankCaptionTakesBinLabel: false }],
+      ])
+    );
+    useLayoutStore.setState({ layout: { ...layout, printBedSize: mm(180), bins: [bin] } });
+
+    render(<MobilePrintList />);
+
+    const column = screen.getByText('×1').parentElement;
+    const row = column?.parentElement;
+    expect(column).toHaveTextContent(/~[\d.]+m/);
+    expect(row).toContainElement(screen.getByLabelText('Has custom properties'));
+    for (const text of ['Label tabs are blank', 'Exceeds print size, prints in one piece']) {
+      const warning = screen.getByText(text);
+      expect(column).not.toContainElement(warning);
+      expect(row).not.toContainElement(warning);
+      expect(row?.parentElement).toContainElement(warning);
+    }
   });
 
   it('marks a row that splits and has notes and custom properties', () => {
