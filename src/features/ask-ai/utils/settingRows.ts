@@ -96,8 +96,17 @@ export function settingValue(value: unknown, t: TFunction): string {
   if (value === undefined || value === null) return t('askAi.setting.default');
   if (typeof value === 'boolean') return value ? t('askAi.setting.on') : t('askAi.setting.off');
   if (typeof value === 'number' || typeof value === 'string') return String(value);
-  const text = JSON.stringify(value);
-  return text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE - 1)}…` : text;
+  return shorten(JSON.stringify(value));
+}
+
+function characters(text: string): string[] {
+  if (typeof Intl.Segmenter !== 'function') return Array.from(text);
+  return Array.from(new Intl.Segmenter().segment(text), ({ segment }) => segment);
+}
+
+function shorten(text: string): string {
+  const all = characters(text);
+  return all.length > MAX_VALUE ? `${all.slice(0, MAX_VALUE - 1).join('')}…` : text;
 }
 
 const words = (key: string): string => key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
@@ -266,8 +275,17 @@ const DESIGN_LABELS: Readonly<Partial<Record<string, string>>> = {
   splitToFitBed: 'binDesigner.splitToFitBed',
 };
 
-// The rows that stand for compartments, in place of the cells that the design stores.
 const COMPARTMENT_ROW_LABELS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['compartments.cols', ['binDesigner.columns']],
+  ['compartments.rows', ['binDesigner.rows']],
+  ['compartments.compartmentTexts', ['binDesigner.labelText']],
+  ['compartments.floorRaises', ['binDesigner.bento.floorRaise']],
+  ['compartments.labelTabsOff', ['binDesigner.labelTabs']],
+  ['compartments.thickness', ['binDesigner.dividerThickness']],
+  ['compartments.dividerHeight', ['binDesigner.dividerHeight']],
+  ['compartments.mergeBackground', ['binDesigner.bento.mergeBackground']],
+  ['compartments.dividerOverrides', ['binDesigner.angledDividers.title']],
+  ['compartments.stash', ['binDesigner.bento.stashTitle']],
   ['compartments.columnSizes', ['binDesigner.columns', 'binDesigner.bento.widthField']],
   ['compartments.rowSizes', ['binDesigner.rows', 'binDesigner.bento.depthField']],
   ['compartments.interiorCard', ['binDesigner.group.interior']],
@@ -293,17 +311,52 @@ function mergedValue(value: unknown, t: TFunction): string {
     .join(', ');
 }
 
-function designValue(path: string, value: unknown, t: TFunction): string {
-  if (path.startsWith('compartments.merged')) return mergedValue(value, t);
-  const title = path === 'compartments.interiorCard' ? CARD_TITLES.get(value) : undefined;
-  return title === undefined ? changedValue(path, value, t) : t(title);
+const NO_ENTRY = '–';
+const LISTS_WITH_NONE: ReadonlySet<string> = new Set(['compartmentTexts', 'floorRaises']);
+
+function entryValue(field: string, entry: unknown, t: TFunction): string {
+  if (field === 'labelTabsOff') {
+    return t(entry === true ? 'binDesigner.labelTabOffRow' : 'binDesigner.labelTabOnRow');
+  }
+  const text = typeof entry === 'string' || typeof entry === 'number' ? String(entry).trim() : '';
+  return text === '' ? NO_ENTRY : text;
 }
 
-/** A design setting by the panel's label, in the reader's language, or by its key in plain words. */
-function designLabel(path: string, t: TFunction): string {
-  const sized = COMPARTMENT_ROW_LABELS.get(path);
-  if (sized) return sized.map((label) => t(label)).join(' › ');
+function listValue(field: string, list: readonly unknown[], t: TFunction): string {
+  if (field === 'labelTabsOff' && list.length === 0) return t('askAi.setting.default');
+  if (list.some(isPlain)) return String(list.length);
+  const entries = list.map((entry) => entryValue(field, entry, t));
+  const end = entries.findLastIndex((entry) => entry !== NO_ENTRY) + 1;
+  return end === 0 ? t('askAi.setting.mergedNone') : shorten(entries.slice(0, end).join(' | '));
+}
+
+function designValue(path: string, value: unknown, t: TFunction): string {
+  if (path === 'compartments.merged' || path === 'compartments.mergedBefore') {
+    return mergedValue(value, t);
+  }
+  const title = path === 'compartments.interiorCard' ? CARD_TITLES.get(value) : undefined;
+  if (title !== undefined) return t(title);
   const [key, ...rest] = path.split('.');
+  if (key === 'compartments' && rest.length > 0) {
+    const [field] = rest;
+    if (Array.isArray(value)) return listValue(field, value, t);
+    const isOwnList = LISTS_WITH_NONE.has(field);
+    if (rest.length > 1 && (isOwnList || field === 'labelTabsOff')) {
+      return entryValue(field, value, t);
+    }
+    if (isOwnList) return listValue(field, [], t);
+  }
+  return changedValue(path, value, t);
+}
+
+function designLabel(path: string, t: TFunction): string {
+  const [key, ...rest] = path.split('.');
+  if (key === 'compartments' && rest.length > 0) {
+    const labels = COMPARTMENT_ROW_LABELS.get(`${key}.${rest[0]}`) ?? [
+      'binDesigner.bento.dockTitle',
+    ];
+    return [...labels.map((label) => t(label)), ...rest.slice(1, 2)].join(' › ');
+  }
   const own = DESIGN_LABELS[key];
   return pathLabel(own === undefined ? named(key) : t(own), rest);
 }
