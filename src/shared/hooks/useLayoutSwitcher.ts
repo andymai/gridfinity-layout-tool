@@ -24,6 +24,7 @@ import {
   createLayoutEntry,
   deleteLayoutWithEntry,
   duplicateLayoutEntry as duplicateLayoutStorage,
+  loadLayoutResult,
   saveLibraryOverStored,
   switchActiveLayout,
 } from '@/core/storage';
@@ -66,6 +67,9 @@ const kept = (): Err<LayoutError | StorageError | LayoutLibraryLimitError> => er
 
 // A layout that changes through each round of a switch stays open.
 const SWITCH_ROUNDS = 3;
+
+const hasEntry = (library: LayoutLibrary, id: LayoutId | null): boolean =>
+  library.entries.some((entry) => entry.id === id);
 
 /** `library` with `base`, the entry that the editor's copy of a layout starts from. */
 const withEntry = (library: LayoutLibrary, base: LayoutEntry | undefined): LayoutLibrary => ({
@@ -137,11 +141,18 @@ export function useLayoutSwitcher() {
   }, [addToast, t]);
 
   const openStored = useCallback(
-    async (targetId: LayoutId): Promise<OpenResult> => {
+    async (targetId: LayoutId, isAfterDelete = false): Promise<OpenResult> => {
       if (pendingSaveRef.current) {
         clearTimeout(pendingSaveRef.current);
         pendingSaveRef.current = null;
       }
+
+      const show = (next: LayoutLibrary, target: Layout): void => {
+        clearSharedLayoutPreview();
+        setLibrary(next);
+        activateLayout(target, targetId);
+        setLayoutURL(targetId, target.name, true);
+      };
 
       try {
         const result = await queueLibraryWrite(async (library) => {
@@ -157,16 +168,22 @@ export function useLayoutSwitcher() {
             const switched = await switchActiveLayout(unsaved, targetId, current);
             if (isErr(switched)) {
               if (round > 0) await keepActive(current);
-              return switched;
+              const isOpenGone = isAfterDelete && !hasEntry(current, open.id);
+              if (!isOpenGone || !hasEntry(current, targetId)) return switched;
+              const target = await loadLayoutResult(targetId);
+              if (isErr(target)) return switched;
+              if (previewEdited()) return kept();
+              const { library: latest } = useLibraryStore.getState();
+              show({ ...latest, activeLayoutId: targetId }, target.value);
+              return OK;
             }
             if (unsaved) noteOpenLayoutSaved(open);
             const { targetLayout, savedEntry } = switched.value;
             const next = withDeletedOpenEntry(switched.value.library);
             const now = useLayoutStore.getState();
-            const listed = next.entries.some((entry) => entry.id === open.id);
             if (
               open.id === null ||
-              !listed ||
+              !hasEntry(next, open.id) ||
               now.activeLayoutId !== open.id ||
               now.layout === open.layout
             ) {
@@ -174,11 +191,8 @@ export function useLayoutSwitcher() {
                 await keepActive(current);
                 return kept();
               }
-              clearSharedLayoutPreview();
-              setLibrary(next);
-              activateLayout(targetLayout, targetId);
-              setLayoutURL(targetId, targetLayout.name, true);
-              return switched;
+              show(next, targetLayout);
+              return OK;
             }
             // An edit landed while storage worked. Its save starts from the entry
             // that the editor's copy has, so a save from another tab still stops it.
@@ -339,7 +353,8 @@ export function useLayoutSwitcher() {
 
         // An edited preview stays open: the deleted layout is only the one behind it.
         if (result.value.newActiveId && !previewEdited()) {
-          const switchResult = await switchLayout(layoutId(result.value.newActiveId));
+          const nextId = layoutId(result.value.newActiveId);
+          const switchResult = await leavingPreview(() => openStored(nextId, true), kept());
           if (isErr(switchResult)) {
             return switchResult;
           }
@@ -356,7 +371,7 @@ export function useLayoutSwitcher() {
         return err(fromUnknown(error));
       }
     },
-    [switchLayout, addToast, t]
+    [openStored, addToast, t]
   );
 
   const duplicateLayout = useCallback(

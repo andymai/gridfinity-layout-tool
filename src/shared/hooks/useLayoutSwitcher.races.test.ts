@@ -16,6 +16,7 @@ import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import {
   createLayoutEntry,
   deleteLayoutWithEntry,
+  initializeLayoutLibrary,
   loadLayoutAsync,
   loadLibraryAsync,
   saveLayoutWithMetadata,
@@ -530,6 +531,63 @@ describe('useLayoutSwitcher library writes that overlap', () => {
 
       expect(await storedName(open)).toBe('Late edit');
       expect((await libraryState()).stored).toEqual([...left, 'Late edit'].sort());
+    });
+  });
+
+  describe('when the index write after a delete of the open layout fails', () => {
+    let deleted: LayoutId;
+    let next: LayoutId;
+
+    beforeEach(async () => {
+      [deleted, next] = await seed('X', 'B');
+      const write = indexedDb.updateLibraryIndex;
+      vi.spyOn(indexedDb, 'updateLibraryIndex')
+        .mockImplementationOnce(write)
+        .mockRejectedValueOnce(new DOMException('No room', 'QuotaExceededError'));
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    const deleteOpen = async (): Promise<void> => {
+      const { result } = renderHook(() => useLayoutSwitcher());
+      await act(async () => {
+        expectOk(await result.current.deleteLayout(deleted));
+      });
+      expect(indexedDb.updateLibraryIndex).toHaveBeenCalledTimes(2);
+    };
+
+    it('opens the layout that the stored index names', async () => {
+      await deleteOpen();
+
+      expect((await loadLibraryAsync())?.activeLayoutId).toBe(next);
+      expect(useLayoutStore.getState().activeLayoutId).toBe(next);
+      expect(useLayoutStore.getState().layout.name).toBe('B');
+      expect(useLibraryStore.getState().library.activeLayoutId).toBe(next);
+      expect(errorToasts()).toEqual([]);
+      expect(await libraryState()).toEqual(everywhere(['B']));
+    });
+
+    it('stores a later edit, which is there after a new start', async () => {
+      vi.useFakeTimers({
+        toFake: ['setTimeout', 'clearTimeout', 'requestIdleCallback', 'cancelIdleCallback'],
+      });
+      const autosave = renderHook(() => useAutoSave());
+      await deleteOpen();
+
+      act(() => {
+        layoutCommands.setName('B edited');
+      });
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      await untilSaved(() => autosave.result.current);
+
+      const started = expectOk(await initializeLayoutLibrary());
+      expect(started.library.activeLayoutId).toBe(next);
+      expect(started.activeLayout.name).toBe('B edited');
+      expect(await libraryState()).toEqual(everywhere(['B edited']));
     });
   });
 
