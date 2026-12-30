@@ -453,7 +453,7 @@ export const createLayoutWithSettings = (settings: LayoutSettings): Layout => {
     drawer: {
       width: gridUnits(settings.defaultDrawerWidth),
       depth: gridUnits(settings.defaultDrawerDepth),
-      height: heightUnits(settings.defaultDrawerHeight),
+      height: heightUnits(Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, settings.defaultDrawerHeight)),
     },
     printBedSize: mm(settings.defaultPrintBedSize),
     printBedDepth:

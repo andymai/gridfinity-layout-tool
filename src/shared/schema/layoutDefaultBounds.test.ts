@@ -10,7 +10,7 @@ describe('LAYOUT_DEFAULT_BOUNDS', () => {
     expect(LAYOUT_DEFAULT_BOUNDS).toEqual({
       defaultDrawerWidth: { min: 0.5, max: 50, step: 0.5 },
       defaultDrawerDepth: { min: 0.5, max: 50, step: 0.5 },
-      defaultDrawerHeight: { min: 1, max: 50, step: 1 },
+      defaultDrawerHeight: { min: 2, max: 50, step: 1 },
       defaultLayerHeight: { min: 2, max: 50, step: 1 },
       defaultGridUnitMm: { min: 20, max: 60, step: 0.1 },
       defaultPrintBedSize: { min: 42, max: 3000, step: 1 },
