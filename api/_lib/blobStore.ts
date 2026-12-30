@@ -183,6 +183,7 @@ export async function deleteBlobIfMatch(path: string, etag: string): Promise<boo
     return true;
   } catch (error) {
     if (error instanceof BlobPreconditionFailedError) return false;
+    // Safe to drop when the blob is gone. The SDK can report that with a plain BlobError, so the class does not tell.
     const alreadyGone = await headBlob(path).then(
       (found) => found === null,
       () => false
