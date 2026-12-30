@@ -5,6 +5,7 @@ import type { SettingsCatalogEntry } from '@/agent/contract';
 import { PADDING_ANCHOR_VALUES } from '@/core/baseplateDefaults';
 import { featureText, getFeature } from '@/core/labs';
 import type { TFunction } from '@/i18n';
+import { isLabelPlateIconId } from '@/shared/constants/labelPlates';
 import { PREVIEW_BACKGROUND_PRESETS } from '@/shared/utils/previewBackground';
 import {
   DESIGNER_PANEL_GROUPS,
@@ -324,11 +325,25 @@ function mergedValue(value: unknown, t: TFunction): string {
 
 const NO_ENTRY = '–';
 const LISTS_WITH_NONE: ReadonlySet<string> = new Set(['compartmentTexts', 'floorRaises']);
-const LISTS_BY_ENTRY: ReadonlySet<string> = new Set([...LISTS_WITH_NONE, 'labelTabsOff', 'stash']);
-const ENTRY_KEYS: Readonly<Partial<Record<string, string>>> = {
-  labelIcons: 'binDesigner.plateIcon',
-  compartmentColorScopes: 'binDesigner.cutouts.color',
-};
+const LISTS_BY_ENTRY: ReadonlySet<string> = new Set([
+  ...LISTS_WITH_NONE,
+  'labelTabsOff',
+  'stash',
+  'labelIcons',
+  'compartmentColorScopes',
+]);
+const COLOR_SCOPE_LABELS: ReadonlyMap<string, string> = new Map([
+  ['floor', 'binDesigner.cutouts.color.floor'],
+  ['floorAndWalls', 'binDesigner.cutouts.color.floorAndWalls'],
+]);
+
+function idLabel(field: string, id: string): string | undefined {
+  if (field === 'labelIcons') {
+    return isLabelPlateIconId(id) ? `binDesigner.plateIcon.${id}` : 'common.unknown';
+  }
+  if (field === 'compartmentColorScopes') return COLOR_SCOPE_LABELS.get(id) ?? 'common.unknown';
+  return undefined;
+}
 
 function entryValue(field: string, entry: unknown, t: TFunction): string {
   if (field === 'labelTabsOff') {
@@ -339,10 +354,10 @@ function entryValue(field: string, entry: unknown, t: TFunction): string {
     const label = typeof entry.label === 'string' ? entry.label.trim() : '';
     return `${String(entry.w)}×${String(entry.h)} ${label}`.trim();
   }
-  const keys = ENTRY_KEYS[field];
-  if (keys !== undefined && typeof entry === 'string') return t(`${keys}.${entry}`);
   const text = typeof entry === 'string' || typeof entry === 'number' ? String(entry).trim() : '';
-  return text === '' ? NO_ENTRY : text;
+  if (text === '') return NO_ENTRY;
+  const label = idLabel(field, text);
+  return label === undefined ? text : t(label);
 }
 
 function listValue(field: string, list: readonly unknown[], t: TFunction): string {
@@ -379,9 +394,13 @@ function designLabel(path: string, t: TFunction): string {
     const labels = COMPARTMENT_ROW_LABELS.get(`${key}.${rest[0]}`) ?? [
       'binDesigner.bento.dockTitle',
     ];
-    const part = STASH_PART_LABELS[rest.slice(2).join('.')];
-    const shown = [...labels.map((label) => t(label)), ...rest.slice(1, 2)];
-    return [...shown, ...(part === undefined ? [] : [t(part)])].join(' › ');
+    const part = rest.length > 2 ? STASH_PART_LABELS[rest[2]] : undefined;
+    return [
+      ...labels.map((label) => t(label)),
+      ...rest.slice(1, 2),
+      ...(part === undefined ? [] : [t(part)]),
+      ...rest.slice(3),
+    ].join(' › ');
   }
   const own = DESIGN_LABELS[key];
   return pathLabel(own === undefined ? named(key) : t(own), rest);

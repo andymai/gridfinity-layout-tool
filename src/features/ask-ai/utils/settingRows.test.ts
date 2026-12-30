@@ -555,6 +555,17 @@ describe('designRows for the compartments', () => {
     ]);
   });
 
+  it.each(['labelIcons', 'compartmentColorScopes'])(
+    'says that an id of %s is unknown when the app does not have it',
+    (field) => {
+      expect(cells(field, ['oldId', null], ['', 'searchPlaceholder']).slice(1)).toEqual([
+        'Unbekannt',
+        '– | Unbekannt',
+      ]);
+      expect(cells(`${field}.0`, 'oldId', null).slice(1)).toEqual(['Unbekannt', '–']);
+    }
+  );
+
   it('shows what the stash holds, and names each field of an entry', () => {
     const small = { w: 1, h: 1, label: 'Bits' };
     expect([
@@ -564,6 +575,8 @@ describe('designRows for the compartments', () => {
       cells('stash.0.h', 1, 3, t),
       cells('stash.0.label', 'Bits', 'Nuts', t),
       cells('stash.0.cells', [true, false], [false, true], t),
+      cells('stash.0.cells.0', true, false, t),
+      cells('stash.0.cells.3', false, true, t),
     ]).toEqual([
       ['Stash', '1×1 Bits', '1×1 Bits | 2×3'],
       ['Stash › 0', '1×1 Bits', '2×2 Nuts'],
@@ -571,6 +584,8 @@ describe('designRows for the compartments', () => {
       ['Stash › 0 › Depth', '1', '3'],
       ['Stash › 0 › Label', 'Bits', 'Nuts'],
       ['Stash › 0 › Cells', 'On | Off', 'Off | On'],
+      ['Stash › 0 › Cells › 0', 'On', 'Off'],
+      ['Stash › 0 › Cells › 3', 'Off', 'On'],
     ]);
   });
 });
