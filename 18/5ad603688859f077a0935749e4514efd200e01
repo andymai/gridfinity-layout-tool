@@ -1,0 +1,19 @@
+package.json
+  s_37f74829e5f60b::t_ca7207011b5c2c 106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "185ad603688859f077a0935749e4514efd200e01",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
