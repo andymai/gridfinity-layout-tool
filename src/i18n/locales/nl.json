@@ -1573,7 +1573,6 @@
   "binDesigner.footLatticeMismatch": "Deze bak staat een halve eenheid verschoven, maar de voetjes volgen het raster — hij zakt niet in een bodemplaat.",
   "binDesigner.fractionalEdgeMatchDrawer": "Aanpassen aan layout",
   "binDesigner.fractionalEdgeMismatch": "De halve-eenheidvoet van dit ontwerp zit op een andere rand dan waar de gekoppelde bak in de lade ligt.",
-  "binDesigner.generateAMeshFirstToEnableExport": "Genereer eerst een mesh om export mogelijk te maken",
   "binDesigner.gridSize": "Grid grootte",
   "binDesigner.gridUnit": "Rastereenheid",
   "binDesigner.gridUnitTooltip": "Grootte van één rastercel in mm (standaard Gridfinity = 42mm)",

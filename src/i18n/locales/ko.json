@@ -1536,7 +1536,6 @@
   "binDesigner.footLatticeMismatch": "이 수납통은 반 칸 어긋나 놓여 있지만 발은 그리드 기준으로 배치되어 있습니다. 베이스플레이트에 들어가지 않습니다.",
   "binDesigner.fractionalEdgeMatchDrawer": "레이아웃에 맞추기",
   "binDesigner.fractionalEdgeMismatch": "이 디자인의 하프 유닛 발이 연결된 수납통이 서랍에서 놓인 위치와 다른 가장자리에 있습니다.",
-  "binDesigner.generateAMeshFirstToEnableExport": "내보내려면 먼저 메시를 생성하세요",
   "binDesigner.gridSize": "그리드 크기",
   "binDesigner.gridUnit": "그리드 단위",
   "binDesigner.gridUnitTooltip": "그리드 한 셀의 크기(mm) (표준 Gridfinity = 42mm)",

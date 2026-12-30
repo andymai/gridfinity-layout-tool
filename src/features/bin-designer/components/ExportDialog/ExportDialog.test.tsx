@@ -49,6 +49,15 @@ let mockPlatesFault = false;
 const mockPlatesAnyway = vi.fn((download: () => void) => download());
 let mockExportingPlates = false;
 let mockPlates: { widthU: number; text: string }[] = [];
+const ENGINE_READY = { canExport: true, engineReady: true, isExporting: false };
+const ENGINE_AWAY = { canExport: false, engineReady: false, isExporting: false };
+let mockEngine = ENGINE_READY;
+
+const mockReloadApp = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  reloadApp: mockReloadApp,
+}));
 
 vi.mock('@/core/store/toast', async (importOriginal) => {
   const actual = await importOriginal<typeof ToastStore>();
@@ -123,10 +132,8 @@ vi.mock('@/features/bin-designer/hooks/useLabelPlateExport', () => ({
 
 vi.mock('@/features/bin-designer/hooks/useExport', () => ({
   useExport: () => ({
-    canExport: true,
-    engineReady: true,
-    isExporting: false,
-    isExportingBin: false,
+    ...mockEngine,
+    isExportingBin: mockEngine.isExporting,
     estimates: {
       volumeMm3: 15000,
       gramsFilament: 18.6,
@@ -154,6 +161,7 @@ function setupStore(overrides: Record<string, unknown> = {}) {
     params: { ...DEFAULT_BIN_PARAMS },
     designName: 'Untitled Bin',
     itemKind: 'bin',
+    wasmStatus: 'ready',
     exportFileNameConfig: { ...DEFAULT_EXPORT_FILE_NAME_CONFIG },
     generation: {
       ...DEFAULT_GENERATION_STATE,
@@ -197,7 +205,91 @@ describe('ExportDialog', () => {
     mockFindCause = null;
     mockMeshFault = false;
     mockPlatesFault = false;
+    mockEngine = ENGINE_READY;
     setupStore();
+  });
+
+  describe('while the export is off', () => {
+    const download = (): HTMLElement => screen.getByRole('button', { name: 'Download STL' });
+    const reload = (): HTMLElement | null => screen.queryByRole('button', { name: 'Reload' });
+
+    afterEach(() => {
+      mockEngine = ENGINE_READY;
+      useDesignPreviewStore.setState({ session: null });
+    });
+
+    it('says that the engine is still loading', () => {
+      mockEngine = ENGINE_AWAY;
+      setupStore({ wasmStatus: 'loading' });
+      render(<ExportDialog />);
+      expect(screen.getByRole('button', { name: 'Preparing engine…' })).toBeDisabled();
+      expect(
+        screen.getByText('The 3D engine is still loading. Try again in a moment.')
+      ).toBeInTheDocument();
+      expect(reload()).toBeNull();
+    });
+
+    it.each([
+      ['ready', 'The 3D engine stopped. Reload the page to start it again.'],
+      ['error', 'Failed to load 3D engine'],
+    ])('offers a reload when the engine is away in the state %s', (wasmStatus, text) => {
+      mockEngine = ENGINE_AWAY;
+      setupStore({ wasmStatus });
+      render(<ExportDialog />);
+      expect(download()).toBeDisabled();
+      expect(screen.getByText(text)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+      expect(mockReloadApp).toHaveBeenCalledExactlyOnceWith('designer_export', {
+        dropWasmCache: true,
+      });
+    });
+
+    it('offers no reload in a browser that cannot run the engine', () => {
+      mockEngine = ENGINE_AWAY;
+      setupStore({ wasmStatus: 'unsupported' });
+      render(<ExportDialog />);
+      expect(download()).toBeDisabled();
+      expect(screen.getByText('Browser cannot run the 3D engine')).toBeInTheDocument();
+      expect(reload()).toBeNull();
+    });
+
+    it.each(['bin', 'toolRack'])('says that the build of a %s failed', (itemKind) => {
+      mockEngine = { ...ENGINE_READY, canExport: false };
+      setupStore({
+        itemKind,
+        generation: { ...DEFAULT_GENERATION_STATE, status: 'error', mesh: null },
+      });
+      render(<ExportDialog />);
+      expect(download()).toBeDisabled();
+      expect(screen.getByText('Generation failed')).toBeInTheDocument();
+      expect(reload()).toBeNull();
+    });
+
+    it('gives the preview as the only reason, once', () => {
+      mockEngine = ENGINE_AWAY;
+      const { params } = useDesignerStore.getState();
+      useDesignPreviewStore.setState({
+        session: {
+          id: 1,
+          phase: 'open',
+          error: null,
+          params,
+          proposal: params,
+          generation: { status: 'complete', mesh: null, isDraft: false },
+          splitPieceMeshes: [],
+        },
+      });
+      render(<ExportDialog />);
+      expect(screen.getAllByText('Apply or discard the preview first')).toHaveLength(1);
+      expect(reload()).toBeNull();
+    });
+
+    it('offers no reload while an export runs, which starts a new engine by itself', () => {
+      mockEngine = { ...ENGINE_AWAY, isExporting: true };
+      render(<ExportDialog />);
+      expect(screen.queryByText(/The 3D engine stopped/)).toBeNull();
+      expect(reload()).toBeNull();
+    });
   });
 
   describe('a bin whose mesh has a fault', () => {

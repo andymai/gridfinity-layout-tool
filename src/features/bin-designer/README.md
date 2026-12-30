@@ -40,7 +40,8 @@ graph TB
 - `components/LayoutExportOffer/` — the export window's offer of the ZIP of the bins with a linked
   design, not on phones, while `utils/layoutExportOffer.ts` allows it.
 - `components/ExportDialog/` — exports the bin in `params`, so it and the header's Export show only
-  for `itemKind` `bin`. The panels of the other kinds have their own export buttons.
+  for `itemKind` `bin`. The panels of the other kinds have their own export buttons. Both say why
+  they are off with `hooks/useExportBlock.ts`, the one ordered list of reasons.
 - `utils/binExportParts.ts` — the export dialog's bin / lid / both choice, shown only when
   `shouldGenerateLid`. Lid only is never split and names the file `_lid`; bin only drops the
   lid pieces and keeps the other parts, so a STEP with more than one part comes as a ZIP of

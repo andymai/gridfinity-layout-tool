@@ -39,6 +39,7 @@ sources:
   - src/features/grid-editor/components/Grid/IsometricPreview/
   - src/features/bin-designer/components/preview/PreviewSkeleton/PreviewSkeleton.tsx
   - src/features/bin-designer/hooks/useExport.ts
+  - src/features/bin-designer/hooks/useExportBlock.ts
 ---
 
 # Preview and export
@@ -251,6 +252,10 @@ The preview keeps the last bin that worked on screen, and your change stays in t
 Click <Ui k="binDesigner.findCause.start" />. The designer builds the bin again with one feature off at a time, and names the first feature or pocket that breaks the model. Click <Ui k="binDesigner.findCause.turnOff" /> to turn that feature off, or <Ui k="binDesigner.findCause.hidePocket" /> to hide that pocket. One Undo turns it on again. When no one feature or pocket fixes the model alone, the message tells you so. In a variant, open the parent design to make the change. Each change that you make stops the check.
 
 You can also click <Ui k="binDesigner.revertToWorking" /> to undo your last change, or click <Ui k="binDesigner.retry" />. Then change one value at a time, to find the one that breaks the model. <Ui k="common.export" /> stays gray until your settings make a model again.
+
+### The export of a bin is gray
+
+Point at the <Ui k="common.export" /> button in the bin designer with the mouse. A tooltip gives the reason. In the export window, the reason is below the download button. If the 3D engine stopped or failed to load, click <Ui k="pwaUpdate.reload" /> there.
 
 ### The export stops with an error
 

@@ -1647,7 +1647,6 @@
   "binDesigner.footLatticeMismatch": "Цей бін стоїть зі зміщенням на пів одиниці, але його ніжки викладені під сітку — у базову плиту він не сяде.",
   "binDesigner.fractionalEdgeMatchDrawer": "Підлаштувати під розкладку",
   "binDesigner.fractionalEdgeMismatch": "Півсекційна ніжка цього дизайну розташована на іншому краю, ніж місце, де пов’язаний бін лежить у шухляді.",
-  "binDesigner.generateAMeshFirstToEnableExport": "Спершу згенеруйте мешу, щоб увімкнути експорт",
   "binDesigner.gridSize": "Розмір сітки",
   "binDesigner.gridUnit": "Одиниця сітки",
   "binDesigner.gridUnitTooltip": "Розмір однієї комірки сітки в мм (стандартний Gridfinity = 42mm)",

@@ -4112,7 +4112,6 @@
   "binDesigner.export.error.report": "პრობლემის შეტყობინება",
   "binDesigner.export.error.timeout": "ექსპორტის დრო ამოიწურა: დიზაინი შეიძლება მეტისმეტად რთული იყოს. შეამცირეთ სიმაღლე ან გამორთეთ კედლის ნიმუში და ისევ ექსპორტირეთ.",
   "binDesigner.export.error.outOfMemory": "გეომეტრიის ძრავას მეხსიერება არ ეყო: დიზაინი სრული ხარისხით ექსპორტირებისთვის მეტისმეტად დიდია. შეამცირეთ სიმაღლე, გაამსხვილეთ კედლის ნიმუში ან გამორთეთ და ისევ ექსპორტირეთ.",
-  "binDesigner.generateAMeshFirstToEnableExport": "ექსპორტის ჩასართავად ჯერ პოლიგონური ბადე შექმენით",
   "binDesigner.gridSize": "ბადის ზომა",
   "binDesigner.gridUnit": "ბადის ერთეული",
   "binDesigner.gridUnitTooltip": "ერთი ბადის ერთეულის ზომა mm-ში (სტანდარტული Gridfinity = 42mm)",

@@ -1573,7 +1573,6 @@
   "binDesigner.footLatticeMismatch": "Esta caja está medio módulo desplazada, pero sus pies están alineados con la cuadrícula: no entrará en una placa base.",
   "binDesigner.fractionalEdgeMatchDrawer": "Ajustar a la disposición",
   "binDesigner.fractionalEdgeMismatch": "El pie de media unidad de este diseño está en un borde distinto al lugar donde se sitúa el contenedor vinculado en el cajón.",
-  "binDesigner.generateAMeshFirstToEnableExport": "Genera una malla primero para habilitar la exportación",
   "binDesigner.gridSize": "Tamaño de cuadrícula",
   "binDesigner.gridUnit": "Unidad de rejilla",
   "binDesigner.gridUnitTooltip": "Tamaño de una celda de rejilla en mm (Gridfinity estándar = 42mm)",

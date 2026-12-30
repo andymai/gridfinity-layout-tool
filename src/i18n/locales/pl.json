@@ -1647,7 +1647,6 @@
   "binDesigner.footLatticeMismatch": "Ten bin stoi przesunięty o pół jednostki, ale jego stopki są ułożone pod siatkę — nie wejdzie w płytę bazową.",
   "binDesigner.fractionalEdgeMatchDrawer": "Dopasuj do układu",
   "binDesigner.fractionalEdgeMismatch": "Półjednostkowa stopka tego projektu jest na innej krawędzi niż miejsce, w którym powiązany bin leży w szufladzie.",
-  "binDesigner.generateAMeshFirstToEnableExport": "Najpierw wygeneruj siatkę, aby włączyć eksport",
   "binDesigner.gridSize": "Rozmiar siatki",
   "binDesigner.gridUnit": "Jednostka siatki",
   "binDesigner.gridUnitTooltip": "Rozmiar jednej komórki siatki w mm (standard Gridfinity = 42 mm)",
