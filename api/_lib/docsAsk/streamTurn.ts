@@ -133,7 +133,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     (settling ??= turn.paid?.settle(paidEnd(result, seen())).catch(logSettleError));
   const deep = turn.level?.on === 'deep';
   try {
-    const spare = turn.paid === undefined ? await spareFor(turn.door, turn.paced) : null;
+    const spare = turn.paid === undefined ? await spareFor(turn.paced) : null;
     result = await runAgent({
       client: new Anthropic(),
       corpus: source.corpus,

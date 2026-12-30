@@ -93,10 +93,12 @@ export interface AgentOptions {
   readonly run: ToolRunner;
   readonly send: (event: AgentEvent) => void;
   readonly budget: RoundBudget;
-  /** Another account, which pays for a round on Standard before the door's own. */
+  /** Another account, which pays for a round before the level's own money. */
   readonly spare?: {
     readonly client: Anthropic;
     readonly budget: RoundBudget;
+    /** The same money, held at the price of Quick. */
+    readonly quickBudget: RoundBudget;
     readonly failed: (error: unknown) => Promise<void>;
   };
   /**
@@ -417,24 +419,24 @@ async function roundWithRetries(
 }
 
 /**
- * A round on the spare account while it has money, and then on the door's own.
- * The API drops the thinking that the other account wrote, without an error.
- * Null: neither can answer, so Quick can. An error of the spare account that a
- * retry can clear goes to `missed`.
+ * A round of one level on the spare account while it has money, and then on
+ * the level's own. The API drops the thinking that the other account wrote,
+ * without an error. Null: neither can answer, so the other level can. An error
+ * of the spare account that a retry can clear goes to `missed`.
  */
-async function standardRound(
+async function accountRound(
   options: AgentOptions,
   messages: MessageParam[],
   lastRound: boolean,
   inputTokens: number,
   started: () => void,
-  missed: { error?: Error }
+  missed: { error?: Error },
+  shown = { visible: false }
 ): Promise<RoundResult | null> {
   const { spare } = options;
   if (spare === undefined) {
-    return roundWithRetries(options, messages, lastRound, inputTokens, started);
+    return roundWithRetries(options, messages, lastRound, inputTokens, started, shown);
   }
-  const shown = { visible: false };
   const round = { begun: false };
   const begin = (): void => {
     if (!round.begun) started();
@@ -510,7 +512,7 @@ async function leveledRound(
   lastRound: boolean,
   size: number
 ): ReturnType<typeof levelRound<RoundResult>> {
-  const { quick } = options;
+  const { quick, spare } = options;
   const shown = { visible: false };
   const missed: { error?: Error } = {};
   const ran = await levelRound(level, {
@@ -520,11 +522,16 @@ async function leveledRound(
         started?.();
       };
       if (next.on === 'standard') {
-        return standardRound(options, messages, lastRound, size, begin, missed);
+        return accountRound(options, messages, lastRound, size, begin, missed);
       }
       if (quick === undefined) return Promise.resolve(null);
-      const onQuick = { ...options, model: QUICK_MODEL, budget: quick.budget };
-      return roundWithRetries(onQuick, messages, lastRound, size, begin, shown);
+      const onQuick = {
+        ...options,
+        model: QUICK_MODEL,
+        budget: quick.budget,
+        ...(spare === undefined ? {} : { spare: { ...spare, budget: spare.quickBudget } }),
+      };
+      return accountRound(onQuick, messages, lastRound, size, begin, missed, shown);
     },
     gaveUp: ({ message }) => {
       if (message.stop_reason === 'refusal') return 'declined';

@@ -854,6 +854,23 @@ describe('a chat that condenses while the free money rests', () => {
     expect((await condense(6)).body).toMatchObject({ code: 'RESTING' });
   });
 
+  it('is open when the spare account turns out to have no credit', async () => {
+    vi.stubEnv('ANTHROPIC_SPARE_API_KEY', 'spare-key');
+    mocks.condenseChat.mockResolvedValueOnce({ ok: false, reason: 'resting' });
+    expect((await condense(6)).status).toBe(200);
+    const accounts = mocks.condenseChat.mock.calls.map(
+      ([input]) => (input as { accounts: { failed?: unknown }[] }).accounts
+    );
+    expect(accounts.map((list) => list.map((account) => account.failed !== undefined))).toEqual([
+      [true],
+      [false],
+    ]);
+    mocks.balance = 0;
+    mocks.condenseChat.mockResolvedValueOnce({ ok: false, reason: 'resting' });
+    expect((await condense(6)).body).toMatchObject({ code: 'RESTING' });
+    expect(mocks.condenseChat).toHaveBeenCalledTimes(3);
+  });
+
   it('is open 5 times a day for each account', async () => {
     for (let i = 0; i < 5; i++) expect((await condense(6)).status).toBe(200);
     expect((await condense(6)).body).toMatchObject({ code: 'RESTING' });
