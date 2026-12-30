@@ -1,0 +1,92 @@
+apps/docs/designer/walls.md
+  h_b755e1950659f4 3,11-12,119-140,215-218
+apps/docs/getting-started/workspace-tour.md
+  h_b755e1950659f4 128-135
+apps/docs/reference/glossary.md
+  h_b755e1950659f4 129-130
+package.json
+  h_b755e1950659f4 108
+src/agent/contract/buildCause.ts
+  h_b755e1950659f4 19
+src/agent/contract/lockedControls.ts
+  h_b755e1950659f4 44
+src/features/ask-ai/utils/settingRows.ts
+  h_b755e1950659f4 265
+src/features/bin-designer/components/ParameterPanel/ParameterPanel.test.tsx
+  h_b755e1950659f4 198
+src/features/bin-designer/components/ParameterPanel/groups/ShapeGroup/ShapeGroup.test.tsx
+  h_b755e1950659f4 35
+src/features/bin-designer/components/ParameterPanel/groups/ShapeGroup/ShapeGroup.tsx
+  h_b755e1950659f4 8,37-39
+src/features/bin-designer/components/panel/LowFrontSection/LowFrontSection.test.tsx
+  h_b755e1950659f4 1-110
+src/features/bin-designer/components/panel/LowFrontSection/LowFrontSection.tsx
+  h_b755e1950659f4 1-80
+src/features/bin-designer/components/panel/LowFrontSection/index.ts
+  h_b755e1950659f4 1
+src/features/bin-designer/components/panel/LowFrontSection/useLowFrontSection.ts
+  h_b755e1950659f4 1-87
+src/features/bin-designer/search/designerControlRegistry.ts
+  h_b755e1950659f4 65-70
+src/features/bin-designer/search/offSettings.ts
+  h_b755e1950659f4 28
+src/features/bin-designer/settingsManifest.ts
+  h_b755e1950659f4 28
+src/features/bin-designer/utils/buildFeatures.test.ts
+  h_b755e1950659f4 24
+src/features/bin-designer/utils/buildFeatures.ts
+  h_b755e1950659f4 5,37-41
+src/features/bin-designer/utils/controlLocks.ts
+  h_b755e1950659f4 539-542,674
+src/i18n/locales/cs.json
+  h_b755e1950659f4 47,4473-4475,6298-6304
+src/i18n/locales/de.json
+  h_b755e1950659f4 47,4365-4367,6108-6114
+src/i18n/locales/en.ts
+  h_b755e1950659f4 1561-1565,2475,3727-3735
+src/i18n/locales/es.json
+  h_b755e1950659f4 47,4365-4367,6108-6114
+src/i18n/locales/fr.json
+  h_b755e1950659f4 47,4365-4367,6108-6114
+src/i18n/locales/it.json
+  h_b755e1950659f4 47,4365-4367,6108-6114
+src/i18n/locales/ja.json
+  h_b755e1950659f4 47,4257-4259,5920-5926
+src/i18n/locales/ka.json
+  h_b755e1950659f4 47,1236-1238,2974-2980
+src/i18n/locales/ko.json
+  h_b755e1950659f4 47,4257-4259,5920-5926
+src/i18n/locales/nb.json
+  h_b755e1950659f4 47,4365-4367,6108-6114
+src/i18n/locales/nl.json
+  h_b755e1950659f4 47,4365-4367,6108-6114
+src/i18n/locales/pl.json
+  h_b755e1950659f4 47,4581-4583,6484-6490
+src/i18n/locales/pt-BR.json
+  h_b755e1950659f4 47,4365-4367,6108-6114
+src/i18n/locales/sv.json
+  h_b755e1950659f4 47,4365-4367,6108-6114
+src/i18n/locales/uk.json
+  h_b755e1950659f4 47,4581-4583,6484-6490
+src/i18n/locales/zh-CN.json
+  h_b755e1950659f4 47,4257-4259,5920-5926
+src/shared/components/FeatureToggle/FeatureToggle.tsx
+  h_b755e1950659f4 92
+src/shared/utils/pullTabPlan.test.ts
+  h_b755e1950659f4 354-358
+src/shared/utils/pullTabPlan.ts
+  h_b755e1950659f4 169
+src/shell/AskAi/adapters/buildCauseRead.test.ts
+  h_b755e1950659f4 47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8502d831e4f5d5cf74864f4a569c6e3d8ab6c9ff",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
