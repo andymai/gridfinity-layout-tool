@@ -34,18 +34,24 @@ describe('DesignListOptionsMenu', () => {
       screen.getByRole('menuitem', { name: 'Set as default for new bins' })
     ).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Manage tags…' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Reset to factory defaults' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitem', { name: 'Use factory defaults for new bins' })
+    ).toBeInTheDocument();
   });
 
   it('disables reset and hides the badge without a custom default', () => {
     setup({ customDefaultActive: false });
-    expect(screen.getByRole('menuitem', { name: 'Reset to factory defaults' })).toBeDisabled();
+    expect(
+      screen.getByRole('menuitem', { name: 'Use factory defaults for new bins' })
+    ).toBeDisabled();
     expect(screen.queryByText('Custom default active')).not.toBeInTheDocument();
   });
 
   it('enables reset and shows the badge when a custom default is active', () => {
     setup({ customDefaultActive: true });
-    expect(screen.getByRole('menuitem', { name: 'Reset to factory defaults' })).not.toBeDisabled();
+    expect(
+      screen.getByRole('menuitem', { name: 'Use factory defaults for new bins' })
+    ).not.toBeDisabled();
     expect(screen.getByText('Custom default active')).toBeInTheDocument();
   });
 
@@ -56,14 +62,16 @@ describe('DesignListOptionsMenu', () => {
     fireEvent.click(item);
     expect(h.onSetDefault).not.toHaveBeenCalled();
     expect(screen.getByRole('menuitem', { name: 'Manage tags…' })).not.toBeDisabled();
-    expect(screen.getByRole('menuitem', { name: 'Reset to factory defaults' })).not.toBeDisabled();
+    expect(
+      screen.getByRole('menuitem', { name: 'Use factory defaults for new bins' })
+    ).not.toBeDisabled();
   });
 
   it('fires the matching handler for each menu item', () => {
     const h = setup({ customDefaultActive: true });
     fireEvent.click(screen.getByRole('menuitem', { name: 'Set as default for new bins' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Manage tags…' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Reset to factory defaults' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Use factory defaults for new bins' }));
     expect(h.onSetDefault).toHaveBeenCalled();
     expect(h.onOpenTagManager).toHaveBeenCalled();
     expect(h.onResetFactory).toHaveBeenCalled();

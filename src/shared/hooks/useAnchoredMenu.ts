@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
@@ -14,6 +14,21 @@ interface UseAnchoredMenuOptions {
 
 const MIN_SPACE_BELOW_PX = 200;
 const GAP_PX = 4;
+
+function placedAt(button: HTMLElement, openAbove: boolean): CSSProperties {
+  const rect = button.getBoundingClientRect();
+  const spaceBelowPx = window.innerHeight - rect.bottom;
+  return {
+    position: 'fixed',
+    zIndex: layerAboveDialog(button),
+    right: window.innerWidth - rect.right,
+    maxHeight: Math.max(0, (openAbove ? rect.top : spaceBelowPx) - GAP_PX),
+    overflowY: 'auto',
+    ...(openAbove
+      ? { bottom: window.innerHeight - rect.top + GAP_PX }
+      : { top: rect.bottom + GAP_PX }),
+  };
+}
 
 /**
  * An overflow menu portaled next to its button. The position is fixed so the
@@ -70,6 +85,15 @@ export function useAnchoredMenu({ onClose }: UseAnchoredMenuOptions = {}) {
     return () => document.removeEventListener('mousedown', handleMouseDown);
   }, [isOpen, close]);
 
+  // Only the open menu knows its height, so one that has to scroll turns to the larger room here.
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    const button = menuButtonRef.current;
+    if (!isOpen || !menu || !button || menu.scrollHeight <= menu.clientHeight) return;
+    const rect = button.getBoundingClientRect();
+    if (rect.top > window.innerHeight - rect.bottom) setMenuStyle(placedAt(button, true));
+  }, [isOpen]);
+
   const toggle = useCallback(
     (e: ReactMouseEvent) => {
       e.stopPropagation();
@@ -79,19 +103,8 @@ export function useAnchoredMenu({ onClose }: UseAnchoredMenuOptions = {}) {
       }
       const button = menuButtonRef.current;
       if (button) {
-        const rect = button.getBoundingClientRect();
-        const spaceBelowPx = window.innerHeight - rect.bottom;
-        const openAbove = spaceBelowPx < MIN_SPACE_BELOW_PX;
-        setMenuStyle({
-          position: 'fixed',
-          zIndex: layerAboveDialog(button),
-          right: window.innerWidth - rect.right,
-          maxHeight: Math.max(0, (openAbove ? rect.top : spaceBelowPx) - GAP_PX),
-          overflowY: 'auto',
-          ...(openAbove
-            ? { bottom: window.innerHeight - rect.top + GAP_PX }
-            : { top: rect.bottom + GAP_PX }),
-        });
+        const spaceBelowPx = window.innerHeight - button.getBoundingClientRect().bottom;
+        setMenuStyle(placedAt(button, spaceBelowPx < MIN_SPACE_BELOW_PX));
       }
       setIsOpen(true);
     },

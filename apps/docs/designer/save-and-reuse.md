@@ -52,12 +52,19 @@ Each design has a menu. To open it, click the ⋮ button of the design. On a wid
 | <Ui k="common.rename" />, <Ui k="common.duplicate" />, <Ui k="common.delete" /> | Rename, copy or delete the design.                                                                |
 | <Ui k="binDesigner.tags.editAction" />                                          | See [Organize with tags](#organize-with-tags).                                                    |
 | <Ui k="binDesigner.variants.create" />                                          | See [Make one design in several sizes](#make-one-design-in-several-sizes).                        |
+| <Ui k="binDesigner.resetBin" />                                                 | Only on the open design. See [Start over](#start-over).                                           |
 
 After you delete a design, the message shows <Ui k="common.undo" /> for 10 seconds. Click it to bring the design back with its versions and its links to layout bins. This also works when you deleted several designs at once. When the message is gone, or after you close or reload the page, the design stays deleted.
 
 The library lives in your browser. Sign in to keep the same designs on every device. See [Accounts and sync](../sharing/accounts-and-sync) and [Saved designs](../concepts/saved-designs).
 
 <Screenshot id="designer-save-and-reuse-library" alt="The Saved designs list with design thumbnails, the tag filter bar and the menu of one design open from its ⋮ button." spec="Bin designer, Saved designs dialog open with 5 or more designs, two of them tagged. Open the three-dot menu of one design so its actions show. Crop to the dialog." />
+
+### Start over
+
+To start a new bin, click the plus button in the header: <Ui k="binDesigner.newDesign" />. On a phone or a tablet, it is in the <Ui k="header.moreLinks" /> menu of the header. The open design stays in the library. A new bin that you have not changed stays open, so you get no second copy of it.
+
+To go back to the start settings in the open bin, click <Ui k="binDesigner.resetBin" /> in the menu of the open design. On a phone or a tablet, it is also in the <Ui k="header.moreLinks" /> menu. The size, the compartments, the cutouts and the texts go back to those of a new bin. The bin keeps its name and its place in your layouts. One undo brings your settings back. A variant has no <Ui k="binDesigner.resetBin" />, because its settings come from its parent.
 
 ## Keep named versions
 

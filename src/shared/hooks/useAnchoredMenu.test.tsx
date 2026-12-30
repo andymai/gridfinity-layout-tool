@@ -85,6 +85,28 @@ describe('useAnchoredMenu', () => {
     expect(menu.style.overflowY).toBe('auto');
   });
 
+  it.each([
+    ['taller than the room below', 400, 420, { top: '', bottom: '384px' }],
+    ['no taller than that', 300, 420, { top: '444px', bottom: '' }],
+    ['taller, with even less room above', 700, 200, { top: '224px', bottom: '' }],
+  ])('turns up only for the larger room: a menu %s', (_what, items, buttonTop, expected) => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(items);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      return Math.min(items, Number.parseFloat(this.style.maxHeight));
+    });
+    render(<Harness />);
+    const button = screen.getByRole('button', { name: 'more' });
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(rectAt(buttonTop));
+
+    fireEvent.click(button);
+
+    const { top, bottom } = screen.getByRole('menu').style;
+    expect({ top, bottom }).toEqual(expected);
+    vi.restoreAllMocks();
+  });
+
   it('closes on a click outside and reports it', () => {
     const onClose = vi.fn();
     render(<Harness onClose={onClose} />);
