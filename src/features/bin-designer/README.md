@@ -32,6 +32,8 @@ graph TB
 - `hooks/useNewDesign.ts` — "New design" of the header and the list. It stores the open design
   first, also one with no record, then sends a synthetic `popstate`: each routing hook keeps its
   own copy of the address, and `useDesignerInit` waits while its copy names a design.
+- `utils/undoableDelete.ts` — a delete with Undo. A delete of the open design opens the one that
+  changed last, or a new bin. Undo opens it again, unless the person works on another design.
 - `utils/resetOpenBin.ts` — "Reset this bin", one undo step. Not for a variant.
 - `components/DesignerPage/DesignerQuickstartCard.tsx` — one-time first-visit card, not on phones;
   state in `hooks/useDesignerFirstRun.ts`.

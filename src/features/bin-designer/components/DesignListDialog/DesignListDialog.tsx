@@ -410,6 +410,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
         if (isOk(back)) {
           const { value } = back;
           setDesigns((prev) => [value, ...prev.filter((d) => d.id !== value.id)]);
+          setLoadAttempt((n) => n + 1);
         }
         return back;
       },
@@ -524,7 +525,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     for (const id of ids) {
       const design = designs.find((d) => d.id === id);
       if (!design) continue;
-      const result = await deleteDesignWithUndo(design.id);
+      const result = await deleteDesignWithUndo(design.id, selection.selectedIds);
       if (isOk(result)) {
         restores.push(listedAgain(result.value));
         deletedIds.push(id);

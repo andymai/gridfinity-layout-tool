@@ -1,51 +1,16 @@
 import { useCallback } from 'react';
 import { isOk } from '@/core/result';
-import { loadLayoutAsync } from '@/core/storage';
-import { useLayoutStore } from '@/core/store/layout';
-import { useLibraryStore } from '@/core/store/library';
 import { useToastStore } from '@/core/store/toast';
 import { designId } from '@/core/types';
-import type { DesignId, Layout } from '@/core/types';
+import { isInALayout, isNewAndUntouched } from '@/features/bin-designer/utils/newBinUse';
 import { useTranslation } from '@/i18n';
 import { dispatchSyntheticPopstate, useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import type { ItemKind } from '@/shared/types/item';
-import { sameJson } from '@/shared/utils/stableJson';
 import { loadDesign } from '../storage/DesignerStorage';
-import { blockedByDesignPreview, isDesignPreviewActive } from '../store/designPreview';
+import { blockedByDesignPreview } from '../store/designPreview';
 import { useDesignerStore } from '../store/designer';
-import type { SavedDesign } from '../types';
-import { DEFAULT_EXPORT_FILE_NAME_CONFIG } from '../utils/fileNaming';
-import { newBinParams } from '../utils/resetOpenBin';
 import { saveFirstDesign } from '../utils/saveFirstDesign';
-import { isUntouchedSince } from '../utils/untouchedDesign';
 import { settleDesignSaves } from './designSaveGate';
-
-/** True when a new bin would be a second copy of the open one, whose record this is. */
-function isNewAndUntouched({ tags, variantOf }: SavedDesign): boolean {
-  const { itemKind, designName, params, exportFileNameConfig } = useDesignerStore.getState();
-  return (
-    itemKind === 'bin' &&
-    designName === 'Untitled Bin' &&
-    !tags?.length &&
-    variantOf === undefined &&
-    sameJson(exportFileNameConfig, DEFAULT_EXPORT_FILE_NAME_CONFIG) &&
-    isUntouchedSince(newBinParams(), params) &&
-    !isDesignPreviewActive()
-  );
-}
-
-/** True when a bin of any layout has the design, so an edit would change that layout. */
-async function isInALayout(id: DesignId): Promise<boolean> {
-  const { activeLayoutId, layout } = useLayoutStore.getState();
-  const hasIt = ({ bins }: Layout): boolean => bins.some((bin) => bin.linkedDesignId === id);
-  if (hasIt(layout)) return true;
-  for (const entry of useLibraryStore.getState().library.entries) {
-    if (entry.id === activeLayoutId) continue;
-    const stored = await loadLayoutAsync(entry.id);
-    if (stored !== null && hasIt(stored)) return true;
-  }
-  return false;
-}
 
 /**
  * Resolves true once a new design is open; an open bin that nobody changed stays as the

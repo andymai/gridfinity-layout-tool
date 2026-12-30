@@ -677,9 +677,29 @@ describe('DesignListDialog', () => {
         expect(toasts()).toEqual([{ type: 'success', message: 'Deleted 2 designs' }]);
       });
       expect(screen.queryByText(/ selected$/)).not.toBeInTheDocument();
+      const both = new Set(['design-1', 'design-2']);
+      expect(vi.mocked(deleteDesignWithUndo).mock.calls).toEqual([
+        ['design-1', both],
+        ['design-2', both],
+      ]);
 
       await pressUndo(useToastStore.getState().toasts[0]);
       expect(await screen.findByText('Tool Holder')).toBeInTheDocument();
+      expect(savedRows()).toHaveLength(2);
+    });
+
+    it('drops the unused new bin from the list after an Undo that removed it', async () => {
+      const { listDesigns } = await import('@/features/bin-designer/storage/DesignerStorage');
+      const newBin = { ...mockDesigns[1], id: designId('design-9'), name: 'Untitled Bin' };
+      vi.mocked(listDesigns).mockResolvedValueOnce(ok([...mockDesigns, newBin]));
+      await selectBoth();
+      expect(screen.getByText('Untitled Bin')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('option', { name: /Untitled Bin/ }));
+      deleteSelected();
+      await waitFor(() => expect(savedRows()).toHaveLength(1));
+
+      await pressUndo(useToastStore.getState().toasts[0]);
+      await waitFor(() => expect(screen.queryByText('Untitled Bin')).not.toBeInTheDocument());
       expect(savedRows()).toHaveLength(2);
     });
 
