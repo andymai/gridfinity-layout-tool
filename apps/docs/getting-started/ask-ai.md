@@ -42,7 +42,7 @@ On a computer, drag the left edge of the column to change its width, or double-c
 You can also start from these places:
 
 - **The command palette.** Type a question. When no command matches it, the palette shows an **Ask AI** row with your text.
-- **Help.** A search with no match shows <Ui k="help.askAiWithQuery" />. The Help window also opens Ask AI. On a tablet or a phone, the <Ui k="header.moreLinks" /> menu opens it too.
+- **Help.** A search with no match shows <Ui k="help.askAiWithQuery" />. The Help window also opens Ask AI, but the touch guide of the layout editor on a phone does not. On a tablet or a phone, the <Ui k="header.moreLinks" /> menu opens it too.
 - **Warnings.** The pocket checks, a stack too tall for the drawer, and a baseplate too large for it show an **Ask AI** link. The link puts the `/check` command in the question field. A bin that is larger than the print bed shows the link with a question about its size. A bin or a baseplate that fails to build shows it with a question about the failure.
 - **The 3D model.** Select a part of a bin or a baseplate, click <Ui k="askAi.title" /> in the toolbar beside it, and type your question there. Ask AI knows the part that you mean. See [Select a part of the model](../concepts/preview-and-export#select-a-part-of-the-model).
 

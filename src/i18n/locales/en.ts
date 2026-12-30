@@ -1441,7 +1441,6 @@ const en: Record<string, string> = {
     'This will permanently delete all your layouts and data. Your settings will be preserved. This cannot be undone.',
 
   // Help
-  'help.title': 'Keyboard shortcuts',
   'help.searchPlaceholder': 'Search settings and shortcuts...',
   'help.commandPaletteTip': 'Quick tip: Use the command palette for fast access to all actions',
   'help.readDocs': 'Read the docs',

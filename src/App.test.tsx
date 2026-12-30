@@ -187,6 +187,77 @@ describe('App live region', () => {
   );
 });
 
+describe('App help window', () => {
+  beforeEach(() => {
+    resetAllStores();
+  });
+
+  afterEach(() => {
+    setViewportWidth(originalWidth);
+    window.history.replaceState(null, '', '/');
+  });
+
+  it.each(['?', '/'])(
+    'opens the shortcut list on the %s key in Layout on a phone',
+    async (key) => {
+      setViewportWidth(390);
+      render(<App />);
+      fireEvent.keyDown(window, { key });
+
+      const dialog = await screen.findByRole(
+        'dialog',
+        { name: en['header.help'] },
+        { timeout: 15_000 }
+      );
+      expect(within(dialog).getByRole('radio', { name: en['help.shortcuts'] })).toBeChecked();
+    },
+    30_000
+  );
+
+  it('does not open the touch guide again when a turned phone turns back', async () => {
+    const help = { name: en['header.help'] };
+    const resizeTo = (width: number) => {
+      setViewportWidth(width);
+      fireEvent(window, new Event('resize'));
+    };
+    const phoneNav = { name: en['mobile.nav.list'] };
+    setViewportWidth(390);
+    render(<App />);
+    act(() => void window.dispatchEvent(new CustomEvent('open-help-modal')));
+    await screen.findByRole('dialog', help, { timeout: 15_000 });
+
+    resizeTo(844);
+    await waitFor(() => expect(screen.queryByRole('button', phoneNav)).toBeNull());
+    expect(screen.queryByRole('dialog', help)).toBeNull();
+
+    resizeTo(390);
+    await screen.findByRole('button', phoneNav);
+    expect(screen.queryByRole('dialog', help)).toBeNull();
+  }, 30_000);
+
+  it.each([
+    ['the touch guide in Layout on a phone', '/', 390, en['mobile.help.drawingSelection']],
+    ['the tips in Bins on a phone', '/designer', 390, en['help.tipsInfo']],
+    ['the shortcuts in Layout on a desktop', '/', BREAKPOINTS.LG, en['help.tipsInfo']],
+  ])(
+    'is one window with %s',
+    async (_name, path, width, content) => {
+      window.history.replaceState(null, '', path);
+      setViewportWidth(width);
+      render(<App />);
+      act(() => void window.dispatchEvent(new CustomEvent('open-help-modal')));
+
+      const help = { name: en['header.help'] };
+      const dialog = await screen.findByRole('dialog', help, { timeout: 15_000 });
+      expect(within(dialog).getByText(content, { selector: 'h3, button' })).toBeInTheDocument();
+      expect(screen.getAllByRole('dialog', help)).toHaveLength(1);
+      fireEvent.click(within(dialog).getByRole('button', { name: en['common.close'] }));
+      await waitFor(() => expect(screen.queryByRole('dialog', help)).toBeNull());
+    },
+    30_000
+  );
+});
+
 // Its listeners sync designs and bins, so a second mount repeats every sync.
 describe('App design-linking dialogs', () => {
   afterEach(() => {

@@ -3,6 +3,7 @@ import { useMobileStore, type MobilePanel } from '@/core/store/mobile';
 import { useViewStore } from '@/core/store/view';
 import { useTranslation } from '@/i18n';
 import { DialogMountBoundary } from '@/shared/components/BackgroundMountBoundary';
+import { LoadingFallback } from '@/shared/components/LoadingFallback';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { ShellGrid } from './ShellGrid';
 import { Staging } from '@/features/staging/components/Staging';
@@ -104,7 +105,11 @@ export function MobileLayout({
 
       {/* Mobile help modal (touch gestures guide) */}
       {isMobileHelpOpen && (
-        <DialogMountBoundary mountName="MobileHelpModal" onClose={() => setIsMobileHelpOpen(false)}>
+        <DialogMountBoundary
+          mountName="MobileHelpModal"
+          loading={<LoadingFallback variant="overlay" label={t('loading.help')} />}
+          onClose={() => setIsMobileHelpOpen(false)}
+        >
           <MobileHelpModal isOpen={isMobileHelpOpen} onClose={() => setIsMobileHelpOpen(false)} />
         </DialogMountBoundary>
       )}

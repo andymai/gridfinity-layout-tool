@@ -25,11 +25,12 @@ describe('MobileLayout', () => {
     vi.restoreAllMocks();
   });
 
-  it('stays up when the help does not load, and offers a reload', async () => {
+  it('says that the help loads, stays up when it does not, and offers a reload', async () => {
     const setIsMobileHelpOpen = vi.fn();
     render(
       <MobileLayout isMobileHelpOpen setIsMobileHelpOpen={setIsMobileHelpOpen} saveStatus="idle" />
     );
+    expect(screen.getByRole('status', { name: 'Loading help' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Reload' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(setIsMobileHelpOpen).toHaveBeenCalledExactlyOnceWith(false);
