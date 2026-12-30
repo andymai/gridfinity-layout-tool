@@ -108,7 +108,11 @@ export interface SyncAdapter<T = unknown> {
    * the cloud). Implementations must use a per-item flag or similar
    * suppression mechanism.
    */
-  applyRemote(item: SyncableItem<T>, onKeptLocal?: () => void): Promise<void>;
+  applyRemote(
+    item: SyncableItem<T>,
+    onKeptLocal?: () => void,
+    isSignInMerge?: boolean
+  ): Promise<void>;
 
   applyRemoteDelete(id: string, deletedAt?: number): Promise<void>;
 

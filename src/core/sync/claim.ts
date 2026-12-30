@@ -437,7 +437,8 @@ async function mergeKind(
         },
         () => {
           kept.local = true;
-        }
+        },
+        true
       )
     );
     const save = kept.local ? await adapter.get(id) : null;
@@ -483,6 +484,7 @@ async function mergeKind(
       if (deleting.has(id)) continue;
       const pulledBefore = pulled;
       await pull(id, () => download(id, entry.modifiedAt));
+      guard.check();
       if (answer.isRefused) return 'refused';
       if (isYielding && pulled === pulledBefore) pullState.unqueued.add(kind);
       continue;
