@@ -198,9 +198,9 @@ export const variantColors = {
     'text-surface',
     'shadow-sm',
     'hover:opacity-90 hover:-translate-y-px hover:shadow-md',
-    'active:translate-y-0 active:shadow-sm',
-    // An amber ring inside a white button hardly shows.
-    'focus-visible:outline-offset-2',
+    'active:translate-y-0 active:opacity-80 active:shadow-sm',
+    // An amber ring inside a white button hardly shows. The ring rule in index.css has no layer, so it wins without the mark.
+    'focus-visible:outline-offset-2!',
   ],
   ghost: ['bg-transparent', 'text-content-secondary', 'hover:bg-surface-hover hover:text-content'],
   danger: [

@@ -176,6 +176,8 @@ Ask Ask AI for the print file of the design that is open in the bin designer, or
 
 Ask AI can also export the open layout or its baseplate. The layout export is one ZIP, with the baseplate and the print files of the saved designs that its bins link to. The app opens the layout editor or the baseplate page for these cards. A layout card counts the bins with a design and the bins without one, which the ZIP leaves out. A baseplate card shows whether the plates print stacked, in pieces or whole. The layout's export window isn't on a phone.
 
+If the 3D engine didn't load or stopped, Ask AI shows no card for a design, its label plates or a baseplate. It tells you whether to reload the page or use another browser. If pieces of a baseplate are larger than your print bed, it names up to five of them with how far each one is over, and counts the others.
+
 Ask for the open design at several sizes, for example "this bin in every width and depth from 1 to 4". The card shows the range of each size and how many bins you get. The export window opens at <Ui k="binDesigner.sizeSet.several" />, where you can click a size to add or remove it. See [Export one design at several sizes](../printing/file-formats#export-one-design-at-several-sizes).
 
 Ask for several of your saved designs by name, for example "export my spice drawer bins as 3MF". Ask AI finds them in your library. The card counts the designs, and the ones that the export window leaves out. The app opens the bin designer, and the window of [Export several designs at once](../printing/file-formats#export-several-designs-at-once) shows the reason of each.
@@ -233,7 +235,7 @@ You can also take a scan to Ask AI. In <Ui k="binDesigner.cutouts.scanImport.tit
 
 ## Long chats
 
-Ask AI reads the whole chat again with each question, so a chat has a size limit. From half of the limit, a meter below the question field shows how full the chat is.
+Ask AI reads the whole chat again with each question, so a chat has a size limit. From half of the limit, a meter below the question field shows how full the chat is. When the chat reaches the limit while Ask AI works on a question, Ask AI stops its steps and answers from what it has. If it can't, a notice says that the chat is too long.
 
 Past 90%, Ask AI condenses the earlier messages into a summary. It keeps your last four questions and their answers word for word. To condense sooner, click <Ui k="askAi.meter.compact" /> or type `/compact`. Text after the command tells the summary what to keep, such as `/compact the sizes of my tools`. To see the earlier messages again, click <Ui k="askAi.earlier.show" /> on the <Ui k="askAi.earlier.label" /> line.
 

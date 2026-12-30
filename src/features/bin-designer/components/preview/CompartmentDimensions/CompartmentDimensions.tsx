@@ -16,8 +16,9 @@
  * All coordinates are millimeters (scene unit = mm).
  */
 
-import { Line, Text } from '@react-three/drei';
+import { Line } from '@react-three/drei';
 import { useMemo } from 'react';
+import { SceneText } from '@/shared/components/preview/SceneText';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
@@ -263,21 +264,26 @@ function DimensionSet({
   readonly geometry: DimensionGeometry;
   readonly withHeight: boolean;
   readonly lineProps: Omit<React.ComponentProps<typeof Line>, 'points'>;
-  readonly textProps: Omit<React.ComponentProps<typeof Text>, 'children'>;
+  readonly textProps: Omit<React.ComponentProps<typeof SceneText>, 'children'>;
 }) {
   return (
     <group>
       <Line points={geometry.width.line} {...lineProps} />
       <Line points={geometry.width.capLeft} {...lineProps} />
       <Line points={geometry.width.capRight} {...lineProps} />
-      <Text position={geometry.width.labelPos} anchorX="center" anchorY="middle" {...textProps}>
+      <SceneText
+        position={geometry.width.labelPos}
+        anchorX="center"
+        anchorY="middle"
+        {...textProps}
+      >
         {geometry.width.label}
-      </Text>
+      </SceneText>
 
       <Line points={geometry.depth.line} {...lineProps} />
       <Line points={geometry.depth.capFront} {...lineProps} />
       <Line points={geometry.depth.capBack} {...lineProps} />
-      <Text
+      <SceneText
         position={geometry.depth.labelPos}
         anchorX="center"
         anchorY="middle"
@@ -285,21 +291,21 @@ function DimensionSet({
         {...textProps}
       >
         {geometry.depth.label}
-      </Text>
+      </SceneText>
 
       {withHeight && (
         <>
           <Line points={geometry.height.line} {...lineProps} />
           <Line points={geometry.height.capBottom} {...lineProps} />
           <Line points={geometry.height.capTop} {...lineProps} />
-          <Text
+          <SceneText
             position={geometry.height.labelPos}
             anchorX={geometry.height.anchorX}
             anchorY="middle"
             {...textProps}
           >
             {geometry.height.label}
-          </Text>
+          </SceneText>
         </>
       )}
     </group>

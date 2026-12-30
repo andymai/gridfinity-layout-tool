@@ -677,9 +677,44 @@ describe('DesignListDialog', () => {
         expect(toasts()).toEqual([{ type: 'success', message: 'Deleted 2 designs' }]);
       });
       expect(screen.queryByText(/ selected$/)).not.toBeInTheDocument();
+      const both = new Set(['design-1', 'design-2']);
+      expect(vi.mocked(deleteDesignWithUndo).mock.calls).toEqual([
+        ['design-1', both],
+        ['design-2', both],
+      ]);
 
       await pressUndo(useToastStore.getState().toasts[0]);
       expect(await screen.findByText('Tool Holder')).toBeInTheDocument();
+      expect(savedRows()).toHaveLength(2);
+    });
+
+    it('lists the new bin that a delete of every design opens, until Undo removes it', async () => {
+      const { listDesigns } = await import('@/features/bin-designer/storage/DesignerStorage');
+      const newBin = { ...mockDesigns[1], id: designId('design-9'), name: 'Untitled Bin' };
+      await selectBoth();
+      vi.mocked(listDesigns).mockResolvedValueOnce(ok([newBin]));
+      deleteSelected();
+      expect(await screen.findByText('Untitled Bin')).toBeInTheDocument();
+      expect(savedRows()).toHaveLength(1);
+
+      await pressUndo(useToastStore.getState().toasts[0]);
+      await waitFor(() => expect(screen.queryByText('Untitled Bin')).not.toBeInTheDocument());
+      expect(savedRows()).toHaveLength(2);
+    });
+
+    it('lists the new bin that opened when a bulk delete could not remove every design', async () => {
+      const { listDesigns } = await import('@/features/bin-designer/storage/DesignerStorage');
+      const newBin = { ...mockDesigns[1], id: designId('design-9'), name: 'Untitled Bin' };
+      vi.mocked(deleteDesignWithUndo).mockImplementation(async (id) => {
+        if (id === 'design-1') return err(storageUnavailable('indexedDB'));
+        useDesignerStore.setState({ currentDesignId: newBin.id });
+        return ok(async () => ok(mockDesigns[1]));
+      });
+      await selectBoth();
+      vi.mocked(listDesigns).mockResolvedValueOnce(ok([newBin, mockDesigns[0]]));
+      deleteSelected();
+      expect(await screen.findByText('Untitled Bin')).toBeInTheDocument();
+      expect(screen.getByText('Tool Holder')).toBeInTheDocument();
       expect(savedRows()).toHaveLength(2);
     });
 

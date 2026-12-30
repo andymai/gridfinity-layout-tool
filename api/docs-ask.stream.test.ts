@@ -542,6 +542,17 @@ describe('docs-ask streaming', () => {
       );
     });
 
+    it('puts the size limit that the question reached in the trace', async () => {
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.progress.sizeLimit = true;
+        return Promise.resolve(result('Fine.'));
+      });
+      await ask(true);
+      expect(mocks.sendAskTrace).toHaveBeenCalledWith(
+        expect.objectContaining({ answer: 'Fine.', notice: undefined, sizeLimit: true })
+      );
+    });
+
     it('counts a turn that comes back to no budget, only with analytics on', async () => {
       mocks.rests.add('docs');
       const body = { op: 'resume', sessionId: SESSION, results: [shared], turns: [] };
@@ -1431,6 +1442,18 @@ describe('docs-ask streaming', () => {
       expect(checkChain(turnKey, SESSION, undefined, [...turns, signed])).toMatchObject({
         dropped: 0,
       });
+    });
+
+    it('reports a full chat after an answer at the size limit, so the panel condenses it next', async () => {
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.progress.sizeLimit = true;
+        options.send({ type: 'message', content: answer } as never);
+        return Promise.resolve({ ...result('Fine.'), generations: [usage(118_000)] });
+      });
+      const { events } = await askWith(chain(2));
+      const done = events.find((e) => e.event === 'done')?.data;
+      expect(done?.size).toMatchObject({ used: SIZE_BUDGET_TOKENS, budget: SIZE_BUDGET_TOKENS });
+      expect(done?.turn).toMatchObject({ tokens: 118_000, signature: expect.any(String) });
     });
 
     it("refuses a question that takes the newest turn's count past the budget", async () => {

@@ -6,6 +6,7 @@ import type { useBaseplatePageStore } from '@/features/baseplate/store/baseplate
 import type { PlatePart } from '@/features/baseplate/utils/plateParts';
 import type { PlateWarning } from '@/features/baseplate/utils/plateWarnings';
 import { roundMm } from '@/shared/utils/computeAnchoredPaddings';
+import { ENGINE_FAILURES } from '@/shell/AskAi/adapters/engineProblem';
 
 type PageState = ReturnType<typeof useBaseplatePageStore.getState>;
 
@@ -48,11 +49,6 @@ export function selectedPlatePartOf(part: PlatePart): SelectedPlatePart {
     ? { kind: 'grid', sizeMm }
     : { kind: 'piece', label: part.label, sizeMm };
 }
-
-const ENGINE_FAILURES: Partial<Record<PageState['wasmStatus'], string>> = {
-  unsupported: 'This browser cannot run the 3D engine.',
-  error: 'The 3D engine failed to load.',
-};
 
 /**
  * What the baseplate page shows. The page starts a build in the same commit

@@ -165,6 +165,16 @@ describe('useBaseplateGeneration first load', () => {
 
       expect(engine.release).toHaveBeenCalledTimes(1);
     });
+
+    it('leaves no engine status of a closed page', async () => {
+      const visit = renderHook(() => useBaseplateGeneration());
+      await land(() => engine.landExact());
+      expect(page().wasmStatus).toBe('ready');
+
+      visit.unmount();
+
+      expect(page().wasmStatus).toBe('unloaded');
+    });
   });
 
   it('paints a split pop-out plate before any kernel is up', () => {

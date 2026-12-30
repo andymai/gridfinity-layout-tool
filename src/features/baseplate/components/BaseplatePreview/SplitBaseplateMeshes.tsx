@@ -10,7 +10,7 @@ import { IN_PICTURES } from '@/shared/components/preview/cutView/viewAids';
 import { glowOf } from '@/shared/components/preview/modelLook';
 import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
-import { Text } from '@react-three/drei';
+import { SceneText } from '@/shared/components/preview/SceneText';
 import { useShallow } from 'zustand/react/shallow';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
@@ -127,7 +127,7 @@ function PieceMesh({
         )}
       </group>
       {splitViewMode === 'exploded' && (
-        <Text
+        <SceneText
           position={[0, 0, GRIDFINITY_SPEC.BASEPLATE_HEIGHT + 3]}
           fontSize={5}
           color={colors.labelColor}
@@ -140,7 +140,7 @@ function PieceMesh({
           raycast={() => null}
         >
           {entry.label}
-        </Text>
+        </SceneText>
       )}
     </group>
   );

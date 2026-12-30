@@ -220,6 +220,12 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       const signature = key === null || !answered ? null : turnSignature(key, stored, head);
       const { messages: storedMessages, ...rest } = stored;
       const used = await settle();
+      const size = sizeAfter(
+        turn.chat,
+        turn.door,
+        signature === null ? null : ({ ...stored, signature } as StoredTurn),
+        tokens
+      );
       writeEvent(res, 'done', {
         traceId,
         stopReason: result.stopReason,
@@ -227,12 +233,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
         ...(used ? { paid: used } : {}),
         // A compact copy differs from what streamed, so the panel keeps these messages.
         turn: { ...rest, ...(stored.compact ? { messages: storedMessages } : {}), signature },
-        size: sizeAfter(
-          turn.chat,
-          turn.door,
-          signature === null ? null : ({ ...stored, signature } as StoredTurn),
-          tokens
-        ),
+        size: progress.sizeLimit ? { ...size, used: Math.max(size.used, size.budget) } : size,
       });
     }
   } catch (caught) {
@@ -282,6 +283,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     notice,
     generations: progress.generations,
     unfinishedUsd: progress.unfinishedUsd,
+    sizeLimit: progress.sizeLimit,
     chat: { ...turn.panel, dropped },
     photo: turn.photo !== undefined,
     photoScale: photoScaleOf(sent, turn.earlier.results),

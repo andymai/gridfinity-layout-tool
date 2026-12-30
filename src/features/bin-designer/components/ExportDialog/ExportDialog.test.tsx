@@ -44,12 +44,23 @@ let mockSplitState = {
 const mockDownloadPlates = vi.fn(async () => true);
 let mockFindCause: ExportCauseSearch | null = null;
 let mockMeshFault = false;
-let mockEngineReady = true;
 const mockDownloadAnyway = vi.fn((download: () => void) => download());
 let mockPlatesFault = false;
 const mockPlatesAnyway = vi.fn((download: () => void) => download());
 let mockExportingPlates = false;
 let mockPlates: { widthU: number; text: string }[] = [];
+const ENGINE_READY = { canExport: true, engineReady: true, isExporting: false };
+const ENGINE_AWAY = { canExport: false, engineReady: false, isExporting: false };
+let mockEngine = ENGINE_READY;
+vi.mock('@/shared/hooks/useEngineReady', () => ({
+  useEngineReady: () => mockEngine.engineReady,
+}));
+
+const mockReloadApp = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/pwa/staleRecovery', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  reloadApp: mockReloadApp,
+}));
 
 vi.mock('@/core/store/toast', async (importOriginal) => {
   const actual = await importOriginal<typeof ToastStore>();
@@ -124,10 +135,8 @@ vi.mock('@/features/bin-designer/hooks/useLabelPlateExport', () => ({
 
 vi.mock('@/features/bin-designer/hooks/useExport', () => ({
   useExport: () => ({
-    canExport: true,
-    engineReady: mockEngineReady,
-    isExporting: false,
-    isExportingBin: false,
+    ...mockEngine,
+    isExportingBin: mockEngine.isExporting,
     estimates: {
       volumeMm3: 15000,
       gramsFilament: 18.6,
@@ -155,6 +164,7 @@ function setupStore(overrides: Record<string, unknown> = {}) {
     params: { ...DEFAULT_BIN_PARAMS },
     designName: 'Untitled Bin',
     itemKind: 'bin',
+    wasmStatus: 'ready',
     exportFileNameConfig: { ...DEFAULT_EXPORT_FILE_NAME_CONFIG },
     generation: {
       ...DEFAULT_GENERATION_STATE,
@@ -197,9 +207,109 @@ describe('ExportDialog', () => {
     mockPlates = [];
     mockFindCause = null;
     mockMeshFault = false;
-    mockEngineReady = true;
     mockPlatesFault = false;
+    mockEngine = ENGINE_READY;
     setupStore();
+  });
+
+  describe('while the export is off', () => {
+    const download = (): HTMLElement => screen.getByRole('button', { name: 'Download STL' });
+    const reload = (): HTMLElement | null => screen.queryByRole('button', { name: 'Reload' });
+
+    afterEach(() => {
+      mockEngine = ENGINE_READY;
+      useDesignPreviewStore.setState({ session: null });
+    });
+
+    it('says that the engine is still loading', () => {
+      mockEngine = ENGINE_AWAY;
+      setupStore({ wasmStatus: 'loading' });
+      render(<ExportDialog />);
+      expect(screen.getByRole('button', { name: 'Getting the 3D model ready...' })).toBeDisabled();
+      expect(reload()).toBeNull();
+    });
+
+    it.each([
+      ['ready', 'The 3D engine stopped. Reload the page to start it again.'],
+      ['error', 'Engine failed to load'],
+    ])('offers a reload when the engine is away in the state %s', (wasmStatus, text) => {
+      mockEngine = ENGINE_AWAY;
+      setupStore({ wasmStatus });
+      render(<ExportDialog />);
+      expect(download()).toBeDisabled();
+      expect(screen.getByText(text)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+      expect(mockReloadApp).toHaveBeenCalledExactlyOnceWith('designer_export', {
+        dropWasmCache: true,
+      });
+    });
+
+    it('offers no reload in a browser that cannot run the engine', () => {
+      mockEngine = ENGINE_AWAY;
+      setupStore({ wasmStatus: 'unsupported' });
+      render(<ExportDialog />);
+      expect(download()).toBeDisabled();
+      expect(screen.getByText('Engine not supported')).toBeInTheDocument();
+      expect(reload()).toBeNull();
+    });
+
+    it.each(['bin', 'toolRack'])('says that the build of a %s failed', (itemKind) => {
+      mockEngine = { ...ENGINE_READY, canExport: false };
+      setupStore({
+        itemKind,
+        generation: { ...DEFAULT_GENERATION_STATE, status: 'error', mesh: null },
+      });
+      render(<ExportDialog />);
+      expect(download()).toBeDisabled();
+      expect(
+        screen.getByText("The last change can't be built, so there is no file yet.")
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
+      expect(reload()).toBeNull();
+    });
+
+    it('gives the preview as the only reason, once', () => {
+      mockEngine = ENGINE_AWAY;
+      const { params } = useDesignerStore.getState();
+      useDesignPreviewStore.setState({
+        session: {
+          id: 1,
+          phase: 'open',
+          error: null,
+          params,
+          proposal: params,
+          generation: { status: 'complete', mesh: null, isDraft: false },
+          splitPieceMeshes: [],
+        },
+      });
+      render(<ExportDialog />);
+      expect(
+        screen.getAllByText("This change isn't applied yet. Apply it to export it.")
+      ).toHaveLength(1);
+      expect(reload()).toBeNull();
+    });
+
+    it.each(['ready', 'error'])('offers the reload for several sizes too (%s)', (wasmStatus) => {
+      mockEngine = ENGINE_AWAY;
+      setupStore({ wasmStatus });
+      render(<ExportDialog />);
+      fireEvent.click(screen.getByRole('radio', { name: 'Several sizes' }));
+      expect(reload()).toBeEnabled();
+      expect(screen.getByRole('button', { name: /^Download/ })).toBeDisabled();
+    });
+
+    it('gives no estimates before there is a model', () => {
+      setupStore({ generation: DEFAULT_GENERATION_STATE });
+      render(<ExportDialog />);
+      expect(screen.queryByText('Triangles')).toBeNull();
+    });
+
+    it('offers no reload while an export runs, which starts a new engine by itself', () => {
+      mockEngine = { ...ENGINE_AWAY, isExporting: true };
+      render(<ExportDialog />);
+      expect(screen.queryByText(/The 3D engine stopped/)).toBeNull();
+      expect(reload()).toBeNull();
+    });
   });
 
   describe('a bin whose mesh has a fault', () => {
@@ -414,30 +524,6 @@ describe('ExportDialog', () => {
       await click('Download label plates (STL)');
       expect(screen.queryByRole('button', { name: /download stl/i })).toBeNull();
       expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(true);
-    });
-  });
-
-  describe('without an engine', () => {
-    beforeEach(() => {
-      mockEngineReady = false;
-      useDesignerStore.setState({ wasmStatus: 'error' });
-    });
-    afterEach(() => {
-      useDesignerStore.setState({ wasmStatus: 'ready' });
-    });
-
-    it('offers the reload, and does not promise a download that never comes', () => {
-      render(<ExportDialog />);
-      expect(screen.getByRole('button', { name: 'Reload' })).toBeEnabled();
-      expect(screen.getByRole('button', { name: /^Download STL/ })).toBeDisabled();
-      expect(screen.queryByText(/ready\.\.\.$/)).not.toBeInTheDocument();
-    });
-
-    it('says the same for several sizes', () => {
-      render(<ExportDialog />);
-      fireEvent.click(screen.getByRole('radio', { name: 'Several sizes' }));
-      expect(screen.getByRole('button', { name: 'Reload' })).toBeEnabled();
-      expect(screen.getByRole('button', { name: /^Download/ })).toBeDisabled();
     });
   });
 
