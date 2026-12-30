@@ -3869,6 +3869,7 @@
   "drawerDims.depthLabel": "Gemessene Tiefe",
   "drawerDims.editAria": "Gemessene Schubladenmaße bearbeiten",
   "drawerDims.fit": "Raster {width} × {depth} {unit} · {freeWidth} × {freeDepth} {unit} frei",
+  "drawerDims.plateFills": "Die Grundplatte füllt die Lücke von {width} × {depth} {unit}.",
   "drawerDims.gridSize": "Raster {width} × {depth} {unit}",
   "drawerDims.addMeasured": "Gemessene Schubladengröße hinzufügen",
   "drawerDims.heightLabel": "Gemessene Höhe",

@@ -3869,6 +3869,7 @@
   "drawerDims.depthLabel": "Profundidade medida",
   "drawerDims.editAria": "Editar medidas da gaveta",
   "drawerDims.fit": "Grade {width} × {depth} {unit} · {freeWidth} × {freeDepth} {unit} livres",
+  "drawerDims.plateFills": "A placa base preenche o espaço de {width} × {depth} {unit}.",
   "drawerDims.gridSize": "Grade {width} × {depth} {unit}",
   "drawerDims.addMeasured": "Adicionar medida da gaveta",
   "drawerDims.heightLabel": "Altura medida",

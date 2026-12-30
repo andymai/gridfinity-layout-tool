@@ -4065,6 +4065,7 @@
   "drawerDims.depthLabel": "Zmierzona głębokość",
   "drawerDims.editAria": "Edytuj zmierzone wymiary szuflady",
   "drawerDims.fit": "Siatka {width} × {depth} {unit} · {freeWidth} × {freeDepth} {unit} wolne",
+  "drawerDims.plateFills": "Płyta bazowa wypełnia lukę {width} × {depth} {unit}.",
   "drawerDims.gridSize": "Siatka {width} × {depth} {unit}",
   "drawerDims.addMeasured": "Dodaj zmierzony rozmiar szuflady",
   "drawerDims.heightLabel": "Zmierzona wysokość",

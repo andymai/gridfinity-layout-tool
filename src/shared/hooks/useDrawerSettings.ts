@@ -17,6 +17,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { baseplateFloorDepth } from '@/shared/printSettings/baseplateHeight';
 import { drawerSizeFloors } from '@/shared/utils/drawerOutline';
 import { drawerHeightDisplayMm } from '@/shared/utils/drawerFit';
+import { plateMeetsDrawer } from '@/shared/utils/plateInDrawer';
 import type { UserSettings } from '@/core/store/settings';
 import type { Category, GridUnits, HeightUnits, MeasuredDrawerMm } from '@/core/types';
 import { effectiveGridUnitMmY, gridUnits, mm, mmToHeightUnits } from '@/core/types';
@@ -48,6 +49,10 @@ export interface UseDrawerSettingsReturn {
   /** The layout's low-profile base, which sets how deep a stacked bin sinks. */
   lowProfileBase: boolean;
   drawerFitSuggestion: DrawerFitSuggestion | null;
+  /** The baseplate reaches the walls of the measured drawer. */
+  plateFillsGap: boolean;
+  /** The baseplate will reach the walls once the suggested fit is accepted. */
+  fitFillsGap: boolean;
   drawerNoFit: DrawerNoFit | null;
   handleMeasuredCommit: (widthMm: number, depthMm: number, heightMm?: number) => void;
   fitDrawerToMeasurement: (widthMm: number, depthMm: number) => boolean;
@@ -211,10 +216,13 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     setPrintBedSize,
     updateDrawer,
     setBaseplateParams,
+    updateBin,
+    moveBinToStaging,
   } = useMutations();
 
   const {
     drawerFitSuggestion,
+    fitFillsGap,
     drawerNoFit,
     handleMeasuredCommit,
     fitDrawerToMeasurement,
@@ -224,6 +232,9 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
   } = useDrawerFitSuggestion({
     updateDrawer,
     setBaseplateParams,
+    updateBin,
+    moveBinToStaging,
+    layout,
     halfGridMode,
     setHalfGridMode,
     gridUnitMm,
@@ -233,6 +244,12 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     drawerDepth,
     measuredMm,
     activeLayoutId,
+  });
+
+  // The shown size, so the claim drops while a drawer edge is dragged.
+  const plateFillsGap = plateMeetsDrawer({
+    ...layout,
+    drawer: { ...layout.drawer, width: drawerWidth, depth: drawerDepth },
   });
 
   // Derive layers/categories from the `layout` already selected in the
@@ -404,6 +421,8 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     plateRiseMm: baseplateFloorDepth(layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS),
     lowProfileBase: layout.lowProfileBase === true,
     drawerFitSuggestion,
+    plateFillsGap,
+    fitFillsGap,
     drawerNoFit,
     handleMeasuredCommit,
     fitDrawerToMeasurement,

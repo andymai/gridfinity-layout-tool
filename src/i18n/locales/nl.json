@@ -3869,6 +3869,7 @@
   "drawerDims.depthLabel": "Gemeten diepte",
   "drawerDims.editAria": "Gemeten ladematen bewerken",
   "drawerDims.fit": "Raster {width} × {depth} {unit} · {freeWidth} × {freeDepth} {unit} vrij",
+  "drawerDims.plateFills": "De basisplaat vult de ruimte van {width} × {depth} {unit}.",
   "drawerDims.gridSize": "Raster {width} × {depth} {unit}",
   "drawerDims.addMeasured": "Gemeten ladematen toevoegen",
   "drawerDims.heightLabel": "Gemeten hoogte",

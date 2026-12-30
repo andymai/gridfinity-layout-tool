@@ -3869,6 +3869,7 @@
   "drawerDims.depthLabel": "Målt dybde",
   "drawerDims.editAria": "Rediger målte skuffemål",
   "drawerDims.fit": "Rutenett {width} × {depth} {unit} · {freeWidth} × {freeDepth} {unit} ledig",
+  "drawerDims.plateFills": "Bunnplaten fyller mellomrommet på {width} × {depth} {unit}.",
   "drawerDims.gridSize": "Rutenett {width} × {depth} {unit}",
   "drawerDims.addMeasured": "Legg til målt skuffestørrelse",
   "drawerDims.heightLabel": "Målt høyde",

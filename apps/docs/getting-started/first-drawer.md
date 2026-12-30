@@ -56,7 +56,7 @@ Your measurement doesn't resize the grid on its own. Instead, a card suggests th
 
 3. Click <Ui k="drawerDims.suggestionUse" /> on the card. The grid snaps to the new size.
 
-The line under the steppers shows the grid size and the free space. If the fit needs half units, the Layout Tool also turns on <Ui k="sidebar.halfBinMode" /> for you.
+The baseplate fills the gap that is left between the grid and the walls, so it can't slide around. If the fit needs half units, the Layout Tool also turns on <Ui k="sidebar.halfBinMode" /> for you.
 
 ::: tip
 No card? Then the grid already fits your drawer. You can also set the size with the <Ui k="common.widthUnits" /> and <Ui k="common.depthUnits" /> steppers, or drag the edges of the grid.

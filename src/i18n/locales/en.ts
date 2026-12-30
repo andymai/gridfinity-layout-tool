@@ -7173,6 +7173,7 @@ const en: Record<string, string> = {
   'drawerDims.depthLabel': 'Measured depth',
   'drawerDims.heightLabel': 'Measured height',
   'drawerDims.clear': 'Clear measurement',
+  'drawerDims.plateFills': 'The baseplate fills the {width} × {depth} {unit} gap.',
   'drawerDims.fit': 'Grid {width} × {depth} {unit} · {freeWidth} × {freeDepth} {unit} free',
   'drawerDims.gridSize': 'Grid {width} × {depth} {unit}',
   'drawerDims.addMeasured': "Add your drawer's measured size",

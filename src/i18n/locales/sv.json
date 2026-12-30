@@ -3869,6 +3869,7 @@
   "drawerDims.depthLabel": "Uppmätt djup",
   "drawerDims.editAria": "Redigera uppmätta lådmått",
   "drawerDims.fit": "Rutnät {width} × {depth} {unit} · {freeWidth} × {freeDepth} {unit} fritt",
+  "drawerDims.plateFills": "Bottenplattan fyller mellanrummet på {width} × {depth} {unit}.",
   "drawerDims.gridSize": "Rutnät {width} × {depth} {unit}",
   "drawerDims.addMeasured": "Lägg till uppmätt lådstorlek",
   "drawerDims.heightLabel": "Uppmätt höjd",

@@ -3771,6 +3771,7 @@
   "drawerDims.depthLabel": "측정 깊이",
   "drawerDims.editAria": "측정한 서랍 치수 편집",
   "drawerDims.fit": "그리드 {width} × {depth} {unit} · 여유 {freeWidth} × {freeDepth} {unit}",
+  "drawerDims.plateFills": "베이스플레이트가 {width} × {depth} {unit} 틈을 채웁니다.",
   "drawerDims.gridSize": "그리드 {width} × {depth} {unit}",
   "drawerDims.addMeasured": "측정한 서랍 크기 추가",
   "drawerDims.heightLabel": "측정 높이",
