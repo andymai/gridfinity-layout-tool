@@ -122,9 +122,11 @@ describe('BinContextMenu "Move to grid" on a stashed bin', () => {
     expect(undoSteps()).toBe(1);
   });
 
-  it('puts back only the half of a stashed pair that fits', () => {
+  it.each(['block', 'rest'])('puts back only the half that fits, from the %s', (clicked) => {
     const [block, rest] = createTestKnifePair({ layerId: STAGING_ID });
-    moveToGrid(rest, { bins: [binAt('taker', block.x, block.y), block, rest] });
+    moveToGrid(clicked === 'block' ? block : rest, {
+      bins: [binAt('taker', block.x, block.y), block, rest],
+    });
 
     expect(place('block')).toEqual({ layerId: STAGING_ID, x: block.x, y: block.y });
     expect(place('rest')).toEqual({ layerId: L1, x: rest.x, y: rest.y });

@@ -215,7 +215,7 @@ The Layout Tool also moves bins to the stash for you in these cases:
 - You delete a layer.
 - A drawer shape removes their cells.
 
-To put a bin back, drag it from the stash to the grid. You can also right-click it and choose <Ui k="mobile.binMenu.moveToGrid" />. This puts it back where it was. If it doesn't fit there, it goes to the front-left corner when that spot is free. <Ui k="staging.clearAll" /> deletes every bin in the stash.
+To put a bin back, drag it from the stash to the grid. You can also right-click it and choose <Ui k="mobile.binMenu.moveToGrid" />. This puts it back where it was. If it doesn't fit there, it goes to the front-left corner when that spot is free. For a knife block and its handle rest, both go back together. If only one of them fits, the other stays in the stash. <Ui k="staging.clearAll" /> deletes every bin in the stash.
 
 <Screenshot id="layouts-placing-bins-stash" alt="The stash below the grid holds three bins. One bin is dragged out of the stash and dropped into an empty spot on the grid." spec="Clip. Layout editor on desktop. Layout with a 5 by 4 drawer, four bins on the grid and three bins of different sizes in the stash. Drag the 2 by 2 stash bin onto the empty 2 by 2 area at the back right of the grid and hold on the result. Crop to the grid and the stash." />
 
