@@ -77,7 +77,8 @@ export function movedDesigns(before: MarginWants, after: MarginWants): DesignId[
   const left = [...before]
     .filter(
       ([id, wants]) =>
-        !after.has(id) && wants.some((want) => want.overhang !== null || want.stashed === true)
+        !after.has(id) &&
+        wants.some(({ overhang, tooWide, stashed }) => overhang !== null || tooWide || stashed)
     )
     .map(([id]) => id);
   const changed = [...after]

@@ -48,13 +48,6 @@ function lentTo(design: BinDesign, before: readonly MarginWant[]): LentMargin | 
   return made && own !== undefined ? { written: own, previous: NO_OVERHANG } : null;
 }
 
-const holdsWideMargin = (design: BinDesign, wants: readonly MarginWant[]): boolean =>
-  wants.length > 0 &&
-  wants.every(
-    ({ wideOverhang }) =>
-      wideOverhang !== undefined && sameJson(design.params.overhang, asHeld(design, wideOverhang))
-  );
-
 const extendedOf = (wants: readonly MarginWant[]): OverhangConfig[] => [
   ...new Map(
     wants.flatMap(({ overhang }) =>
@@ -114,7 +107,7 @@ async function followDesign(task: MarginTask, before: readonly MarginWant[]): Pr
   if (!alone && owed !== null) {
     // The next save of a variant's original would put the inherited margin back.
     const isTied = hasVariants || design.variantOf !== undefined;
-    if (isTied || (await extendedInAnotherLayout(design.id, layoutId))) {
+    if (isTied || (await extendedInAnotherLayout(design, layoutId))) {
       if (wants.length === 0) return outcome(true);
       const away = [null, ...margins.filter((overhang) => !fits(overhang))];
       const copies = await moveToCopies(task, away, previous, library);
@@ -199,15 +192,13 @@ export async function followMargin(
       waiting.push(id);
       continue;
     }
-    if (holdsWideMargin(design, wants)) continue;
-    const earlier = before.get(id) ?? [];
-    const followed = await followDesign(task, heldBy(design, earlier));
+    const earlier = heldBy(design, before.get(id) ?? []);
+    const followed = await followDesign(task, earlier);
     if (followed.copied) copied.push(design.name);
     if (followed.waiting) waiting.push(id);
     else {
-      const wasTold =
-        earlier.some((want) => want.tooWide === true) && !holdsWideMargin(design, earlier);
-      tooWide ||= !wasTold && wants.some((want) => want.tooWide);
+      const wasTold = earlier.some((want) => want.tooWide);
+      tooWide ||= !wasTold && task.wants.some((want) => want.tooWide);
     }
   }
   return { copied, waiting, tooWide };

@@ -48,6 +48,11 @@ export const asHeld = ({ params }: BinDesign, overhang: OverhangConfig): Overhan
   migrateStoredParams({ ...params, overhang }).overhang ?? overhang;
 
 export const heldBy = (design: BinDesign, wants: readonly MarginWant[]): readonly MarginWant[] =>
-  wants.map((want) =>
-    want.overhang === null ? want : { ...want, overhang: asHeld(design, want.overhang) }
-  );
+  wants.map((want) => {
+    const { tooWide: _tooWide, wideOverhang, ...rest } = want;
+    if (wideOverhang !== undefined) {
+      const overhang = asHeld(design, wideOverhang);
+      return sameJson(design.params.overhang, overhang) ? { ...rest, overhang } : want;
+    }
+    return want.overhang === null ? want : { ...want, overhang: asHeld(design, want.overhang) };
+  });
