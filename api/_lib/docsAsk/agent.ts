@@ -419,37 +419,36 @@ async function roundWithRetries(
 /**
  * A round on the door's own account, or on the spare one when that has no
  * money or no credit. The API drops the thinking that the other account wrote,
- * without an error. Null: neither can answer, so Quick can.
+ * without an error. Null: neither can answer, so Quick can. An error that a
+ * retry can clear goes to `missed`.
  */
 async function standardRound(
   options: AgentOptions,
   messages: MessageParam[],
   lastRound: boolean,
   inputTokens: number,
-  started: () => void
+  started: () => void,
+  missed: { error?: Error }
 ): Promise<RoundResult | null> {
   const { spare } = options;
   if (spare === undefined) {
     return roundWithRetries(options, messages, lastRound, inputTokens, started);
   }
+  const shown = { visible: false };
   const round = { begun: false };
-  // Not before the first event: a refused call must leave what Quick showed.
   const begin = (): void => {
     if (!round.begun) started();
     round.begun = true;
   };
+  // Not before the reader sees some of it: a failed call must leave what Quick showed.
   const send = (event: AgentEvent): void => {
-    begin();
+    if (shown.visible) begin();
     options.send(event);
   };
   const run = async (on: AgentOptions): Promise<RoundResult | null> => {
-    const result = await roundWithRetries(
-      { ...on, send },
-      messages,
-      lastRound,
-      inputTokens,
-      () => undefined
-    );
+    const later = (): void => undefined;
+    const own = { ...on, send };
+    const result = await roundWithRetries(own, messages, lastRound, inputTokens, later, shown);
     if (result !== null) begin();
     return result;
   };
@@ -457,7 +456,7 @@ async function standardRound(
     const own = await run(options);
     if (own !== null) return own;
   } catch (error) {
-    if (!accountRefused(error)) {
+    if (shown.visible || !accountRefused(error)) {
       begin();
       throw error;
     }
@@ -467,14 +466,12 @@ async function standardRound(
     const result = await run({ ...options, client: spare.client, budget: spare.budget });
     return result && { ...result, spare: true };
   } catch (error) {
-    // Null without Quick reads as rest until tomorrow, which only a refusing account is.
-    const { quick } = options;
-    const quickCan = quick !== undefined && quick.start.stepUp !== 'asked';
-    if (round.begun || options.signal.aborted || !(quickCan || accountRefused(error))) {
+    if (shown.visible || options.signal.aborted) {
       begin();
       throw error;
     }
     await spare.failed(error);
+    if (error instanceof Error && !accountRefused(error)) missed.error = error;
     return null;
   }
 }
@@ -507,7 +504,7 @@ function changesCutouts(block: ContentBlock): boolean {
 }
 
 /** A round on the turn's level, with Standard behind Quick (`levelRound`). */
-function leveledRound(
+async function leveledRound(
   options: AgentOptions,
   level: TurnLevel,
   messages: MessageParam[],
@@ -516,14 +513,15 @@ function leveledRound(
 ): ReturnType<typeof levelRound<RoundResult>> {
   const { quick } = options;
   const shown = { visible: false };
-  return levelRound(level, {
+  const missed: { error?: Error } = {};
+  const ran = await levelRound(level, {
     run: (next, started) => {
       const begin = (): void => {
         options.progress.level = next;
         started?.();
       };
       if (next.on === 'standard') {
-        return standardRound(options, messages, lastRound, size, begin);
+        return standardRound(options, messages, lastRound, size, begin, missed);
       }
       if (quick === undefined) return Promise.resolve(null);
       const onQuick = { ...options, model: QUICK_MODEL, budget: quick.budget };
@@ -544,6 +542,9 @@ function leveledRound(
     },
     drop: (result) => options.progress.generations.push(generationOf(result)),
   });
+  // Null reads as rest until tomorrow, and this error can clear sooner.
+  if (ran.result === null && missed.error !== undefined) throw missed.error;
+  return ran;
 }
 
 function generationOf({ message, ...round }: RoundResult): Generation {

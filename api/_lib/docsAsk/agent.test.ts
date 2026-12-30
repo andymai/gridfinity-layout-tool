@@ -790,12 +790,20 @@ describe('runAgent', () => {
 
     function withSpare(
       script: { own?: Parameters<typeof scripted>[0]; spare?: Parameters<typeof scripted>[0] },
-      { ownOpen = true, start }: { ownOpen?: boolean; start?: TurnLevel } = {}
+      {
+        ownOpen = true,
+        quickOpen = true,
+        start,
+      }: { ownOpen?: boolean; quickOpen?: boolean; start?: TurnLevel } = {}
     ) {
       const own = scripted(script.own ?? []);
       const other = scripted(script.spare ?? []);
       const events: AgentEvent[] = [];
-      const budgets = { own: budget(() => ownOpen), spare: budget(), quick: budget() };
+      const budgets = {
+        own: budget(() => ownOpen),
+        spare: budget(),
+        quick: budget(() => quickOpen),
+      };
       const failed = vi.fn(async (_error: unknown) => {});
       const run = runAgent({
         ...options(own.client, events, budgets.own),
@@ -896,6 +904,35 @@ describe('runAgent', () => {
         expect(empty.events.at(-1)).toMatchObject({ type: 'notice', code: 'resting' });
       }
     );
+
+    it('shows an error to try again, and no rest, when Quick has no money either', async () => {
+      const { run, events } = withSpare(
+        { spare: [busy] },
+        { ownOpen: false, quickOpen: false, start: { on: 'standard' } }
+      );
+      await expect(run).rejects.toThrow('Slow down');
+      expect(events.some((event) => event.type === 'notice')).toBe(false);
+    });
+
+    it('counts a stream that only kept the connection open as one that showed nothing', async () => {
+      const open = {
+        type: 'content_block_delta',
+        index: 0,
+        delta: { type: 'thinking_delta', thinking: '' },
+      };
+      const quiet = { events: [open], dropped: reset };
+      const first = withSpare(
+        { own: [answerRound], spare: [quiet] },
+        { ownOpen: false, start: { on: 'standard' } }
+      );
+      expect((await first.run).level).toEqual({ on: 'quick' });
+      const stepped = withSpare(
+        { own: [cutoutRound, answerRound], spare: [quiet] },
+        { ownOpen: false, start: { on: 'quick' } }
+      );
+      expect((await stepped.run).level).toEqual({ on: 'quick' });
+      expect(stepped.events.some((event) => event.type === 'redo')).toBe(false);
+    });
 
     it('fails as before when a stream of it breaks after the reader saw some of it', async () => {
       const dropped = {
