@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { STAGING_ID } from '@/core/constants';
 import { batch } from '@/core/cqrs';
 import { useLayoutStore, useSelectionStore, useViewStore, useToastStore } from '@/core/store';
 import { inspectorHidden } from '@/core/store/view';
@@ -57,8 +58,14 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   const { menuRef } = useContextMenu();
 
   const layout = useLayoutStore((state) => state.layout);
-  const { deleteBins, moveBinsToStaging, moveBinFromStaging, duplicateBin, updateBin } =
-    useMutations();
+  const {
+    deleteBins,
+    moveBinsToStaging,
+    moveBinFromStaging,
+    restoreBinsFromStaging,
+    duplicateBin,
+    updateBin,
+  } = useMutations();
   const setSelectedBins = useSelectionStore((state) => state.setSelectedBins);
   const isInspectorHidden = useViewStore(inspectorHidden);
   const addToast = useToastStore((state) => state.addToast);
@@ -129,8 +136,24 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   const [showLayerPicker, setShowLayerPicker] = useState(false);
 
   const handleMoveToGrid = (targetLayerId: LayerId) => {
-    const placed = batch(() => isOk(moveBinFromStaging(bin.id, targetLayerId, 0, 0)));
-    if (placed) {
+    const pairIds = expandPairIds(new Set([bin.id]), layout.bins);
+    const total = layout.bins.filter((b) => pairIds.has(b.id) && b.layerId === STAGING_ID).length;
+    const { restored, inCorner } = batch(() => {
+      const result = restoreBinsFromStaging([...pairIds], targetLayerId);
+      const restored = isOk(result) ? result.value : 0;
+      return {
+        restored,
+        inCorner: restored === 0 && isOk(moveBinFromStaging(bin.id, targetLayerId, 0, 0)),
+      };
+    });
+    if (restored > 0 && restored < total) {
+      addToast(
+        t('toast.restoredFromStagingPartial', { restored, total, skipped: total - restored }),
+        'info'
+      );
+    } else if (restored > 0) {
+      addToast(t('toast.restoredFromStaging', { count: restored }), 'success');
+    } else if (inCorner) {
       addToast(t('toast.binsMovedToLayer', { count: 1 }), 'success');
     } else {
       addToast(t('toast.dragFromStash'), 'info');
