@@ -1786,6 +1786,7 @@
   "binDesigner.lid.compat.fix.magnetTooDeepForBin": "Rückhaltemagnet-Tiefe verringern",
   "binDesigner.lid.compat.fix.slideFlushNeedsNoLip": "Stapellippe ausschalten",
   "binDesigner.lid.compat.fix.tallDividerPieces": "Trennwand-Höhe reduzieren",
+  "binDesigner.lid.compat.fix.lowFront": "niedrige Front ausschalten",
   "binDesigner.lid.compat.fix.wallCutoutsAllSides": "einige Wandausschnitte deaktivieren",
   "binDesigner.lid.compat.fixAriaLabel": "Beheben: {detail}",
   "binDesigner.lid.compat.fixButton": "Beheben",

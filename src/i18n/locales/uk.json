@@ -1878,6 +1878,7 @@
   "binDesigner.lid.compat.fix.magnetTooDeepForBin": "зменшити глибину утримувального магніту",
   "binDesigner.lid.compat.fix.slideFlushNeedsNoLip": "вимкнути бортик штабелювання",
   "binDesigner.lid.compat.fix.tallDividerPieces": "зменште висоту розділювачів",
+  "binDesigner.lid.compat.fix.lowFront": "вимкнути низьку передню стінку",
   "binDesigner.lid.compat.fix.wallCutoutsAllSides": "вимкніть деякі вирізи в стінах",
   "binDesigner.lid.compat.fixAriaLabel": "Виправити: {detail}",
   "binDesigner.lid.compat.fixButton": "Виправити",

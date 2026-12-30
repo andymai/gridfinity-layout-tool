@@ -3232,6 +3232,7 @@ const en: Record<string, string> = {
   'binDesigner.lid.compat.disabledOne': 'Resolve the conflict to enable lid: {detail}',
   'binDesigner.lid.compat.disabledMany_one': 'Resolve {count} conflicts to enable lid',
   'binDesigner.lid.compat.disabledMany_other': 'Resolve {count} conflicts to enable lid',
+  'binDesigner.lid.compat.fix.lowFront': 'turn off the low front',
   'binDesigner.lid.compat.fix.wallCutoutsAllSides': 'disable some wall cutouts',
   'binDesigner.lid.compat.fix.tallDividerPieces': 'reduce divider piece height',
   'binDesigner.lid.compat.fix.handlesAllSides': 'disable some handles',

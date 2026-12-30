@@ -1786,6 +1786,7 @@
   "binDesigner.lid.compat.fix.magnetTooDeepForBin": "reduser dybden på festemagneten",
   "binDesigner.lid.compat.fix.slideFlushNeedsNoLip": "slå av stableleppen",
   "binDesigner.lid.compat.fix.tallDividerPieces": "reduser skilleplate-høyden",
+  "binDesigner.lid.compat.fix.lowFront": "slå av den lave fronten",
   "binDesigner.lid.compat.fix.wallCutoutsAllSides": "deaktiver noen veggutskjæringer",
   "binDesigner.lid.compat.fixAriaLabel": "Løs: {detail}",
   "binDesigner.lid.compat.fixButton": "Løs",

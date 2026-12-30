@@ -1878,6 +1878,7 @@
   "binDesigner.lid.compat.fix.magnetTooDeepForBin": "zmniejsz głębokość magnesu mocującego",
   "binDesigner.lid.compat.fix.slideFlushNeedsNoLip": "wyłączyć kołnierz sztaplujący",
   "binDesigner.lid.compat.fix.tallDividerPieces": "zmniejsz wysokość elementów przegródek",
+  "binDesigner.lid.compat.fix.lowFront": "wyłączyć niski przód",
   "binDesigner.lid.compat.fix.wallCutoutsAllSides": "wyłącz niektóre wycięcia w ściankach",
   "binDesigner.lid.compat.fixAriaLabel": "Napraw: {detail}",
   "binDesigner.lid.compat.fixButton": "Napraw",

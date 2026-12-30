@@ -1740,6 +1740,7 @@
   "binDesigner.lid.compat.fix.magnetTooDeepForBin": "减小固定磁铁深度",
   "binDesigner.lid.compat.fix.slideFlushNeedsNoLip": "关闭堆叠唇口",
   "binDesigner.lid.compat.fix.tallDividerPieces": "降低隔板分段高度",
+  "binDesigner.lid.compat.fix.lowFront": "关闭低前壁",
   "binDesigner.lid.compat.fix.wallCutoutsAllSides": "停用部分壁挖槽",
   "binDesigner.lid.compat.fixAriaLabel": "修正：{detail}",
   "binDesigner.lid.compat.fixButton": "修正",

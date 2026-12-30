@@ -1740,6 +1740,7 @@
   "binDesigner.lid.compat.fix.magnetTooDeepForBin": "고정 자석 깊이 줄이기",
   "binDesigner.lid.compat.fix.slideFlushNeedsNoLip": "적층 립 끄기",
   "binDesigner.lid.compat.fix.tallDividerPieces": "칸막이 조각 높이 줄이기",
+  "binDesigner.lid.compat.fix.lowFront": "낮은 앞면 끄기",
   "binDesigner.lid.compat.fix.wallCutoutsAllSides": "일부 벽 컷아웃 비활성화하기",
   "binDesigner.lid.compat.fixAriaLabel": "수정: {detail}",
   "binDesigner.lid.compat.fixButton": "수정",

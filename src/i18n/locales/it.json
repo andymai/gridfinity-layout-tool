@@ -1786,6 +1786,7 @@
   "binDesigner.lid.compat.fix.magnetTooDeepForBin": "riduci la profondità del magnete di ritenzione",
   "binDesigner.lid.compat.fix.slideFlushNeedsNoLip": "disattivare il labbro di impilamento",
   "binDesigner.lid.compat.fix.tallDividerPieces": "riduci l'altezza dei pezzi divisori",
+  "binDesigner.lid.compat.fix.lowFront": "disattivare il frontale basso",
   "binDesigner.lid.compat.fix.wallCutoutsAllSides": "disabilita alcuni ritagli delle pareti",
   "binDesigner.lid.compat.fixAriaLabel": "Correggi: {detail}",
   "binDesigner.lid.compat.fixButton": "Correggi",

@@ -1786,6 +1786,7 @@
   "binDesigner.lid.compat.fix.magnetTooDeepForBin": "diepte van de retentiemagneet verkleinen",
   "binDesigner.lid.compat.fix.slideFlushNeedsNoLip": "stapelrand uitzetten",
   "binDesigner.lid.compat.fix.tallDividerPieces": "verminder de hoogte van verdeelstukken",
+  "binDesigner.lid.compat.fix.lowFront": "lage voorkant uitzetten",
   "binDesigner.lid.compat.fix.wallCutoutsAllSides": "schakel enkele wanduitsparingen uit",
   "binDesigner.lid.compat.fixAriaLabel": "Oplossen: {detail}",
   "binDesigner.lid.compat.fixButton": "Oplossen",

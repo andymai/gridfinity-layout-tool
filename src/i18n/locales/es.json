@@ -1786,6 +1786,7 @@
   "binDesigner.lid.compat.fix.magnetTooDeepForBin": "reducir la profundidad del imán de retención",
   "binDesigner.lid.compat.fix.slideFlushNeedsNoLip": "desactivar el labio de apilado",
   "binDesigner.lid.compat.fix.tallDividerPieces": "reduce la altura de las divisorias",
+  "binDesigner.lid.compat.fix.lowFront": "desactivar el frente bajo",
   "binDesigner.lid.compat.fix.wallCutoutsAllSides": "desactiva algunos recortes de pared",
   "binDesigner.lid.compat.fixAriaLabel": "Corregir: {detail}",
   "binDesigner.lid.compat.fixButton": "Corregir",

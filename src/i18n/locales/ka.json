@@ -2545,6 +2545,7 @@
   "binDesigner.lid.compat.disabledOne": "თავსახურის ჩასართავად მოაგვარეთ კონფლიქტი: {detail}",
   "binDesigner.lid.compat.disabledMany_one": "თავსახურის ჩასართავად მოაგვარეთ {count} კონფლიქტი",
   "binDesigner.lid.compat.disabledMany_other": "თავსახურის ჩასართავად მოაგვარეთ {count} კონფლიქტი",
+  "binDesigner.lid.compat.fix.lowFront": "დაბალი წინა კედლის გამორთვა",
   "binDesigner.lid.compat.fix.wallCutoutsAllSides": "კედლის ზოგიერთი ამონაჭრის გამორთვა",
   "binDesigner.lid.compat.fix.tallDividerPieces": "გამყოფის ნაწილის სიმაღლის შემცირება",
   "binDesigner.lid.compat.fix.handlesAllSides": "ზოგიერთი სახელურის გამორთვა",

@@ -1786,6 +1786,7 @@
   "binDesigner.lid.compat.fix.magnetTooDeepForBin": "minska fästmagnetens djup",
   "binDesigner.lid.compat.fix.slideFlushNeedsNoLip": "stänga av stapelläppen",
   "binDesigner.lid.compat.fix.tallDividerPieces": "minska höjden på avdelardelar",
+  "binDesigner.lid.compat.fix.lowFront": "stänga av den låga fronten",
   "binDesigner.lid.compat.fix.wallCutoutsAllSides": "inaktivera vissa väggurtag",
   "binDesigner.lid.compat.fixAriaLabel": "Åtgärda: {detail}",
   "binDesigner.lid.compat.fixButton": "Åtgärda",

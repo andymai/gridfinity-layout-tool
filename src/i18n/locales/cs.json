@@ -1832,6 +1832,7 @@
   "binDesigner.lid.compat.fix.magnetTooDeepForBin": "sniž hloubku přídržného magnetu",
   "binDesigner.lid.compat.fix.slideFlushNeedsNoLip": "vypnout stohovací lem",
   "binDesigner.lid.compat.fix.tallDividerPieces": "sniž výšku dílů přepážek",
+  "binDesigner.lid.compat.fix.lowFront": "vypnout nízké čelo",
   "binDesigner.lid.compat.fix.wallCutoutsAllSides": "vypni některé výřezy ve stěnách",
   "binDesigner.lid.compat.fixAriaLabel": "Opravit: {detail}",
   "binDesigner.lid.compat.fixButton": "Opravit",

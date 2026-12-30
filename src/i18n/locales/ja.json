@@ -1740,6 +1740,7 @@
   "binDesigner.lid.compat.fix.magnetTooDeepForBin": "保持マグネットの深さを減らす",
   "binDesigner.lid.compat.fix.slideFlushNeedsNoLip": "スタッキングリップをオフにする",
   "binDesigner.lid.compat.fix.tallDividerPieces": "仕切り板パーツの高さを下げる",
+  "binDesigner.lid.compat.fix.lowFront": "低い前面をオフにする",
   "binDesigner.lid.compat.fix.wallCutoutsAllSides": "一部の壁切り欠きを無効化",
   "binDesigner.lid.compat.fixAriaLabel": "修正：{detail}",
   "binDesigner.lid.compat.fixButton": "修正",

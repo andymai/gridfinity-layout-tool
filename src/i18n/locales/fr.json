@@ -1786,6 +1786,7 @@
   "binDesigner.lid.compat.fix.magnetTooDeepForBin": "réduire la profondeur de l'aimant de maintien",
   "binDesigner.lid.compat.fix.slideFlushNeedsNoLip": "désactiver la lèvre d’empilage",
   "binDesigner.lid.compat.fix.tallDividerPieces": "réduisez la hauteur des séparateurs",
+  "binDesigner.lid.compat.fix.lowFront": "désactiver la façade basse",
   "binDesigner.lid.compat.fix.wallCutoutsAllSides": "désactivez quelques découpes de paroi",
   "binDesigner.lid.compat.fixAriaLabel": "Corriger : {detail}",
   "binDesigner.lid.compat.fixButton": "Corriger",

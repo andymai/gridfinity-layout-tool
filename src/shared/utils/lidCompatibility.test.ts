@@ -1568,10 +1568,8 @@ describe('lid compatibility notes', () => {
 
   it('names a fix for every blocker the lid toggle can report on its own', () => {
     // A lone blocker reads `compat.fix.{id}` into the toggle's reason, and a
-    // missing key renders as the raw key. A slant and a low front state themselves instead.
-    const blockers = ALL_IDS.filter(
-      (id) => ALL_ISSUES[id] === 'blocker' && id !== 'slanted' && id !== 'lowFront'
-    );
+    // missing key renders as the raw key. A slant states itself instead.
+    const blockers = ALL_IDS.filter((id) => ALL_ISSUES[id] === 'blocker' && id !== 'slanted');
     expect(blockers.filter((id) => !(`binDesigner.lid.compat.fix.${id}` in en))).toEqual([]);
   });
 });
