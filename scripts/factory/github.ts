@@ -229,14 +229,17 @@ export function findAgentPulls(query: string): FoundPull[] {
 export const searchAgentPulls = (query: string): number[] =>
   findAgentPulls(query).map((pr) => pr.number);
 
+const COMMENT_FIELDS = 'author { login __typename } body originalCommit { oid }';
+
 const REVIEW_THREADS = `query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $pr) {
       reviewThreads(first: 50, after: $endCursor) {
         nodes {
-          isResolved path line originalLine
+          id isResolved path line originalLine
           comments(first: 100) {
-            nodes { author { login __typename } body originalCommit { oid } }
+            nodes { ${COMMENT_FIELDS} }
+            pageInfo { hasNextPage }
           }
         }
         pageInfo { hasNextPage endCursor }
@@ -245,22 +248,48 @@ const REVIEW_THREADS = `query($owner: String!, $name: String!, $pr: Int!, $endCu
   }
 }`;
 
+const THREAD_COMMENTS = `query($id: ID!, $endCursor: String) {
+  node(id: $id) {
+    ... on PullRequestReviewThread {
+      comments(first: 100, after: $endCursor) {
+        nodes { ${COMMENT_FIELDS} }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+}`;
+
+interface CommentNode {
+  readonly author: { readonly login: string; readonly __typename: string } | null;
+  readonly body: string;
+  readonly originalCommit: { readonly oid: string } | null;
+}
+
 interface ThreadNode {
+  readonly id: string;
   readonly isResolved: boolean;
   readonly path: string;
   readonly line: number | null;
   readonly originalLine: number | null;
   readonly comments: {
-    readonly nodes: readonly {
-      readonly author: { readonly login: string; readonly __typename: string } | null;
-      readonly body: string;
-      readonly originalCommit: { readonly oid: string } | null;
-    }[];
+    readonly nodes: readonly CommentNode[];
+    readonly pageInfo: { readonly hasNextPage: boolean };
   };
 }
 
-const restLogin = (author: ThreadNode['comments']['nodes'][number]['author']): string =>
+const restLogin = (author: CommentNode['author']): string =>
   author === null ? '' : author.__typename === 'Bot' ? `${author.login}[bot]` : author.login;
+
+function threadComments(thread: ThreadNode): readonly CommentNode[] {
+  if (thread.isResolved || !thread.comments.pageInfo.hasNextPage) return thread.comments.nodes;
+  return gh([
+    ...['api', 'graphql', '--paginate', '-f', `query=${THREAD_COMMENTS}`],
+    ...['-f', `id=${thread.id}`, '--jq', '.data.node.comments.nodes[] | tojson'],
+  ])
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => parseJson(line, 'gh api review thread comments') as CommentNode);
+}
 
 export function listReviewThreads(pr: number): ReviewThread[] {
   const [owner, name] = repo().split('/');
@@ -277,7 +306,7 @@ export function listReviewThreads(pr: number): ReviewThread[] {
       path: t.path,
       line: t.line ?? t.originalLine,
       commitId: t.comments.nodes.at(0)?.originalCommit?.oid ?? null,
-      comments: t.comments.nodes.map((c) => ({ author: restLogin(c.author), body: c.body })),
+      comments: threadComments(t).map((c) => ({ author: restLogin(c.author), body: c.body })),
     }));
 }
 

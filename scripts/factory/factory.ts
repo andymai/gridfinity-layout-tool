@@ -696,7 +696,7 @@ async function writeFixBrief(
       failedJobs: failedJobs(target.headSha),
       maintainerComments,
       earlierRounds: conversation
-        .filter((c) => c.author === config.bot && c.body.startsWith('Fix round '))
+        .filter((c) => c.author === config.bot && /^Fix round \d+: /.test(c.body))
         .map((c) => c.body.trim()),
       taskBrief: buildBrief(detail, config),
       merge,

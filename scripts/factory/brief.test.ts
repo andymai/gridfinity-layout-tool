@@ -20,24 +20,34 @@ interface Comment {
 
 const GREPTILE_BOT = { login: 'greptile-apps', bot: true };
 
-const thread = (commit: string, comments: readonly Comment[], isResolved = false): object => ({
+const commentNode = (commit: string, { login, bot, body }: Comment): object => ({
+  author: { login, __typename: bot ? 'Bot' : 'User' },
+  body,
+  originalCommit: { oid: commit },
+});
+
+const thread = (
+  commit: string,
+  comments: readonly Comment[],
+  isResolved = false,
+  hasNextPage = false
+): object => ({
+  id: 'T1',
   isResolved,
   path: 'src/a.ts',
   line: null,
   originalLine: 12,
   comments: {
-    nodes: comments.map(({ login, bot, body }) => ({
-      author: { login, __typename: bot ? 'Bot' : 'User' },
-      body,
-      originalCommit: { oid: commit },
-    })),
+    nodes: comments.map((c) => commentNode(commit, c)),
+    pageInfo: { hasNextPage },
   },
 });
 
 function fixBrief(
   taskLabels: readonly string[],
   threads: readonly object[] = [],
-  conversation: readonly Comment[] = []
+  conversation: readonly Comment[] = [],
+  allThreadComments: readonly object[] = []
 ): {
   status: number | null;
   stderr: string;
@@ -72,6 +82,7 @@ function fixBrief(
   const lines = (items: readonly object[]): string =>
     items.map((item) => `${JSON.stringify(item)}\n`).join('');
   writeFileSync(join(bin, 'threads'), lines(threads));
+  writeFileSync(join(bin, 'thread-comments'), lines(allThreadComments));
   writeFileSync(
     join(bin, 'conversation'),
     lines(conversation.map(({ login, body }) => ({ user: { login }, body, created_at: '' })))
@@ -81,6 +92,7 @@ function fixBrief(
     `#!/bin/bash
 case "$*" in
   *graphql*reviewThreads*) cat '${bin}/threads' ;;
+  *graphql*--paginate*PullRequestReviewThread*id=T1*) cat '${bin}/thread-comments' ;;
   *issues/9/comments*) cat '${bin}/conversation' ;;
   *compare/*) echo 0 ;;
   *ci.yml/runs*) echo null ;;
@@ -143,6 +155,36 @@ describe('the brief of a fix round', () => {
     expect(brief).toContain('### src/a.ts:12\n\nNew finding.');
     expect(brief).not.toContain('Corrected before.');
     expect(brief).not.toContain('A person with the name.');
+  });
+
+  it('has each reply of a thread that is longer than one page', () => {
+    const first = { ...GREPTILE_BOT, body: 'Finding.' };
+    const replies = Array.from({ length: 100 }, (_, i) => ({
+      login: 'andymai',
+      body: `Reply ${i + 1}.`,
+    }));
+    const all = [first, ...replies];
+    const { status, stderr, out } = fixBrief(
+      ['factory:pr-open'],
+      [thread('a', all.slice(0, 100), false, true)],
+      [],
+      all.map((c) => commentNode('a', c))
+    );
+    expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
+    const brief = readFileSync(join(out, 'brief.md'), 'utf8');
+    expect(brief).toContain('Reply 100.');
+    expect(brief.split('Reply 99.')).toHaveLength(2);
+  });
+
+  it('has no note that a fix round is queued', () => {
+    const { out } = fixBrief(
+      ['factory:pr-open'],
+      [],
+      [{ login: 'daiku-kun[bot]', body: 'Fix round 1 of 2 is queued. Greptile scored it 4/5.' }]
+    );
+    const brief = readFileSync(join(out, 'brief.md'), 'utf8');
+    expect(brief).not.toContain('is queued');
+    expect(brief).not.toContain('## Results of earlier fix rounds');
   });
 
   it('has the results of the earlier fix rounds, and no other comment of the App or a stranger', () => {
