@@ -113,7 +113,7 @@ export function snapClipStackStripped(
   return takesSnapClips(stored, tiling, shaped) && stackActive;
 }
 
-export function wantsOuterSlots(stored: StoredBaseplateParams, stackActive: boolean): boolean {
+function wantsOuterSlots(stored: StoredBaseplateParams, stackActive: boolean): boolean {
   return (
     stored.connectorSlotsAllEdges === true &&
     stored.connectorNubs === true &&
