@@ -9,7 +9,7 @@
  */
 
 import { useRef, useCallback, useEffect, useMemo, useState } from 'react';
-import type { PointerEvent } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 import type { Group } from 'three';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
@@ -178,6 +178,8 @@ interface PreviewCanvasProps {
    * edit. A proposed design leaves it where it was, to compare the two.
    */
   readonly centersView?: boolean;
+  /** Takes the answer to the proposed design, where the live canvas has its tools. */
+  readonly answerBar?: ReactNode;
 }
 
 /** The split pieces the live design needs; a preview builds its own. */
@@ -250,6 +252,7 @@ function BinPreviewCanvas({
   hideChrome = false,
   canvasRole: role = 'live',
   centersView = false,
+  answerBar,
 }: PreviewCanvasProps = {}) {
   const t = useTranslation();
   const { readoutValue, symbol } = useMeasureUnit();
@@ -1050,21 +1053,23 @@ function BinPreviewCanvas({
                   </>
                 }
                 notice={
-                  !isPreview &&
-                  !partSelected &&
-                  !toolInUse &&
-                  !cutPanelShown && (
-                    <TouchHint
-                      viewChanged={!view.isStartingView}
-                      next={pickingParts && parts.length > 0 && <PartHint />}
-                    />
-                  )
+                  isPreview
+                    ? bottomTaken && answerBar
+                    : !partSelected &&
+                      !toolInUse &&
+                      !cutPanelShown && (
+                        <TouchHint
+                          viewChanged={!view.isStartingView}
+                          next={pickingParts && parts.length > 0 && <PartHint />}
+                        />
+                      )
                 }
                 tools={
-                  !isPreview &&
-                  !(onePanel && cutPanelShown) && (
-                    <DesignerToolBar hasParts={pickingParts && parts.length > 0} />
-                  )
+                  isPreview
+                    ? answerBar
+                    : !(onePanel && cutPanelShown) && (
+                        <DesignerToolBar hasParts={pickingParts && parts.length > 0} />
+                      )
                 }
                 corner={showViewCube && <FitViewButton onFit={fitView} showKey={!isTouchDevice} />}
               />

@@ -51,11 +51,14 @@ function planRowsOf(
 export function AskAiDesignChanges({
   call,
   previewing,
+  behind = false,
   links,
 }: {
   readonly call: PreparedCall;
   /** The card waits in the bin designer, which shows the change. */
   readonly previewing: boolean;
+  /** The chat covers the designer. */
+  readonly behind?: boolean;
   /** Used only while the designer shows the design of the change. */
   readonly links?: ControlLinks;
 }) {
@@ -214,9 +217,11 @@ export function AskAiDesignChanges({
             ? t('askAi.change.buildFailed', { reason: error ?? '' })
             : build === 'building'
               ? t('askAi.change.building')
-              : ghosts
-                ? t('askAi.change.previewingPockets')
-                : t('askAi.change.previewingDesign')}
+              : behind
+                ? t('askAi.change.previewingBehind')
+                : ghosts
+                  ? t('askAi.change.previewingPockets')
+                  : t('askAi.change.previewingDesign')}
         </p>
       )}
     </div>

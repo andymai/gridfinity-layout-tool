@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { useSettingsStore } from '@/core/store/settings';
+import { usePreviewAnswer } from '@/shared/askAi/previewAnswer';
 import { DEFAULT_BIN_PARAMS } from '../../constants';
 import { useDesignerStore } from '../../store/designer';
 import { useDesignPreviewStore, type DesignPreviewSession } from '../../store/designPreview';
@@ -15,9 +17,13 @@ vi.mock('../../utils/designPreview', () => ({
 
 // The canvas has its own tests; this one stands in to show what it is handed.
 vi.mock('../PreviewCanvas', () => ({
-  PreviewCanvas: ({ canvasRole }: { canvasRole?: string }) => {
+  PreviewCanvas: ({ canvasRole, answerBar }: { canvasRole?: string; answerBar?: ReactNode }) => {
     const width = useDisplayedDesigner((s) => s.params.width);
-    return <div data-testid="canvas" data-role={canvasRole} data-width={width} />;
+    return (
+      <div data-testid="canvas" data-role={canvasRole} data-width={width}>
+        {answerBar}
+      </div>
+    );
   },
 }));
 
@@ -53,6 +59,7 @@ describe('DesignPreviewLayer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useDesignPreviewStore.setState({ session: null });
+    usePreviewAnswer.setState({ answer: null });
     useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 2 } });
     useSettingsStore.setState((s) => ({ settings: { ...s.settings, reduceMotion: false } }));
   });
@@ -76,7 +83,31 @@ describe('DesignPreviewLayer', () => {
     const canvas = screen.getByTestId('canvas');
     expect(canvas).toHaveAttribute('data-role', 'preview');
     expect(canvas, 'the proposal, not the live design').toHaveAttribute('data-width', '5');
-    expect(screen.getByText('Preview')).toBeInTheDocument();
+    expect(screen.getByText('Preview, not applied yet')).toBeInTheDocument();
+  });
+
+  it('says it one time: in the bar of the card, or in the badge without one', () => {
+    useDesignPreviewStore.setState({ session: session() });
+    render(<DesignPreviewLayer />);
+    expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
+    act(() =>
+      usePreviewAnswer.setState({
+        answer: { applyLabel: 'Apply', apply: vi.fn(), discard: null, focusChat: null },
+      })
+    );
+    expect(screen.getAllByText('Preview, not applied yet')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
+  });
+
+  it.each(['applied', 'leaving'] as const)('says nothing once the change is %s', (phase) => {
+    usePreviewAnswer.setState({
+      answer: { applyLabel: 'Apply', apply: vi.fn(), discard: null, focusChat: null },
+    });
+    useDesignPreviewStore.setState({ session: session({ phase }) });
+    render(<DesignPreviewLayer />);
+    expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
+    act(() => usePreviewAnswer.setState({ answer: null }));
+    expect(screen.queryByText('Preview, not applied yet')).toBeNull();
   });
 
   it('follows a revised proposal in the same canvas', () => {

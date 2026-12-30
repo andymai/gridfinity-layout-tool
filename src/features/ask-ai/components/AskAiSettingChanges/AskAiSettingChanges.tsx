@@ -134,10 +134,13 @@ function PlateFindings({ data }: { readonly data: BaseplateCallData | null }) {
 export function AskAiSettingChanges({
   call,
   previewing,
+  behind = false,
   links,
 }: {
   readonly call: PreparedCall;
   readonly previewing: boolean;
+  /** The chat covers the baseplate. */
+  readonly behind?: boolean;
   readonly links?: ControlLinks;
 }) {
   const t = useTranslation();
@@ -188,7 +191,9 @@ export function AskAiSettingChanges({
         <p className="text-xs text-content-secondary">{t('askAi.change.unavailable')}</p>
       )}
       {previewing && !call.unavailable && (
-        <p className="text-xs text-content-tertiary">{t('askAi.change.previewing')}</p>
+        <p className="text-xs text-content-tertiary">
+          {t(behind ? 'askAi.change.previewingBehind' : 'askAi.change.previewing')}
+        </p>
       )}
     </div>
   );
