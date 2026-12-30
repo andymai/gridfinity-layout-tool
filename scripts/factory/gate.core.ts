@@ -113,11 +113,13 @@ export function reviewFindings(
         line: t.line,
         earlierCommit: t.commitId === headSha ? null : t.commitId,
       };
-      const first = t.comments.at(0);
-      const replies = t.comments.slice(1).filter((c) => isTrusted(c.author));
-      return first !== undefined && (first.author === GREPTILE || isTrusted(first.author))
-        ? [{ ...place, ...first, replies }]
-        : replies.map((c) => ({ ...place, ...c, replies: [] }));
+      const stranger = t.comments.findIndex((c) => c.author !== GREPTILE && !isTrusted(c.author));
+      const kept = t.comments.filter(
+        (c, i) => isTrusted(c.author) || stranger === -1 || i < stranger
+      );
+      if (stranger === 0) return kept.map((c) => ({ ...place, ...c, replies: [] }));
+      const [first, ...replies] = kept;
+      return kept.length === 0 ? [] : [{ ...place, ...first, replies }];
     });
 }
 
@@ -429,6 +431,7 @@ export interface FixBriefInput {
   readonly findings: readonly InlineFinding[];
   readonly failedJobs: readonly FailedJob[];
   readonly maintainerComments: readonly { readonly author: string; readonly body: string }[];
+  readonly earlierRounds: readonly string[];
   readonly taskBrief: string;
   /** The run merges main before the agent starts: with conflicts, or cleanly when the PR is behind main. */
   readonly merge: 'none' | 'clean' | 'conflict';
@@ -478,6 +481,9 @@ export function tailOfLog(log: string): string {
   return head.slice(-LOG_LINES).join('\n').trim();
 }
 
+const commentText = (c: ReviewComment): string =>
+  c.author === GREPTILE ? cleanReviewText(c.body) : c.body.trim();
+
 function findingParts(f: InlineFinding): string[] {
   const place = `${f.path}${f.line === null ? '' : `:${f.line}`}`;
   return [
@@ -487,8 +493,8 @@ function findingParts(f: InlineFinding): string[] {
       : [
           `This comment is on the earlier commit ${f.earlierCommit.slice(0, 7)}, so its line can be different now.`,
         ]),
-    f.author === GREPTILE ? cleanReviewText(f.body) : f.body.trim(),
-    ...f.replies.flatMap((r) => [`Reply from ${r.author}:`, r.body.trim()]),
+    commentText(f),
+    ...f.replies.flatMap((r) => [`Reply from ${r.author}:`, commentText(r)]),
   ];
 }
 
@@ -540,6 +546,9 @@ export function buildFixBrief(input: FixBriefInput): string {
     parts.push('## Comments from maintainers on the PR');
     for (const c of input.maintainerComments) parts.push(`### ${c.author}`, c.body.trim());
     parts.push(...fromMaintainers.flatMap(findingParts));
+  }
+  if (input.earlierRounds.length > 0) {
+    parts.push('## Results of earlier fix rounds', ...input.earlierRounds);
   }
   parts.push('---', input.taskBrief.trim());
   return `${parts.join('\n\n')}\n`;

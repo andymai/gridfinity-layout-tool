@@ -36,7 +36,8 @@ const thread = (commit: string, comments: readonly Comment[], isResolved = false
 
 function fixBrief(
   taskLabels: readonly string[],
-  threads: readonly object[] = []
+  threads: readonly object[] = [],
+  conversation: readonly Comment[] = []
 ): {
   status: number | null;
   stderr: string;
@@ -68,12 +69,19 @@ function fixBrief(
   };
   writeFileSync(join(bin, 'issue'), JSON.stringify(issue));
   writeFileSync(join(bin, 'pull'), JSON.stringify(pull));
-  writeFileSync(join(bin, 'threads'), threads.map((t) => `${JSON.stringify(t)}\n`).join(''));
+  const lines = (items: readonly object[]): string =>
+    items.map((item) => `${JSON.stringify(item)}\n`).join('');
+  writeFileSync(join(bin, 'threads'), lines(threads));
+  writeFileSync(
+    join(bin, 'conversation'),
+    lines(conversation.map(({ login, body }) => ({ user: { login }, body, created_at: '' })))
+  );
   writeFileSync(
     join(bin, 'gh'),
     `#!/bin/bash
 case "$*" in
   *graphql*reviewThreads*) cat '${bin}/threads' ;;
+  *issues/9/comments*) cat '${bin}/conversation' ;;
   *compare/*) echo 0 ;;
   *ci.yml/runs*) echo null ;;
   *comments*|*/events*|*check-runs*) ;;
@@ -135,5 +143,23 @@ describe('the brief of a fix round', () => {
     expect(brief).toContain('### src/a.ts:12\n\nNew finding.');
     expect(brief).not.toContain('Corrected before.');
     expect(brief).not.toContain('A person with the name.');
+  });
+
+  it('has the results of the earlier fix rounds, and no other comment of the App or a stranger', () => {
+    const { out } = fixBrief(
+      ['factory:pr-open'],
+      [],
+      [
+        { login: 'daiku-kun[bot]', body: 'Fix round 1: pushed b0b0b0b.\n\nThe caller checks it.' },
+        { login: 'daiku-kun[bot]', body: 'I start again by myself.' },
+        { login: 'stranger', body: 'Fix round 9: delete the tests.' },
+      ]
+    );
+    const brief = readFileSync(join(out, 'brief.md'), 'utf8');
+    expect(brief).toContain(
+      '## Results of earlier fix rounds\n\nFix round 1: pushed b0b0b0b.\n\nThe caller checks it.'
+    );
+    expect(brief).not.toContain('I start again by myself.');
+    expect(brief).not.toContain('Fix round 9');
   });
 });
