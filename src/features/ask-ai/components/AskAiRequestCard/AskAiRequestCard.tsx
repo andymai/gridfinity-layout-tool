@@ -175,6 +175,7 @@ export function AskAiRequestCard({
             key={call.id}
             call={call}
             previewing={asking}
+            behind={coversTool}
             toolMode={toolMode}
           />
         ) : isRenameCall(call) ? (
@@ -210,7 +211,12 @@ export function AskAiRequestCard({
             }
           />
         ) : (
-          <AskAiLayoutChanges key={call.id} call={call} previewing={inTool && asking} />
+          <AskAiLayoutChanges
+            key={call.id}
+            call={call}
+            previewing={inTool && asking}
+            behind={coversTool}
+          />
         )
       )}
       {shownReads.length > 0 && (

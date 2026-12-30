@@ -19,10 +19,12 @@ import { AskAiSettingGroups } from '../AskAiSettingChanges';
 export function AskAiAppearanceChanges({
   call,
   previewing,
+  behind = false,
   toolMode,
 }: {
   readonly call: PreparedCall;
   readonly previewing: boolean;
+  readonly behind?: boolean;
   /** The tool on screen, which shows the preview background only in Bins and Baseplate. */
   readonly toolMode: AskAiMode | null;
 }) {
@@ -76,7 +78,9 @@ export function AskAiAppearanceChanges({
         <p className="text-xs text-content-secondary">{t('askAi.appearance.newLayoutsOnly')}</p>
       )}
       {previewing && shown && showsHere && (
-        <p className="text-xs text-content-tertiary">{t('askAi.appearance.previewing')}</p>
+        <p className="text-xs text-content-tertiary">
+          {t(behind ? 'askAi.change.closeToSee' : 'askAi.appearance.previewing')}
+        </p>
       )}
     </div>
   );

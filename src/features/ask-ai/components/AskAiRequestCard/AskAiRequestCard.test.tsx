@@ -12,7 +12,8 @@ import * as changeOutcomes from '../../utils/changeOutcomes';
 import { AskAiRequestCard } from './AskAiRequestCard';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
 import { useSettingsStore } from '@/core/store';
-import { prepareAppearanceCall } from '../../utils/appearanceCalls';
+import { setAppearancePreview } from '@/shared/hooks/appearancePreview';
+import { prepareAppearanceCall, showAppearancePreview } from '../../utils/appearanceCalls';
 
 const request = (calls: ReaderRequest['calls']): ReaderRequest => ({
   pending: {},
@@ -892,6 +893,90 @@ describe('AskAiRequestCard', () => {
       <AskAiRequestCard request={request([addBin])} onAnswer={vi.fn()} toolMode="designer" />
     );
     expect(screen.queryByText(line)).toBeNull();
+  });
+
+  describe('the line about the preview', () => {
+    const BEHIND = 'Close Ask AI to see these changes.';
+    const bin = { op: 'addBin', x: 0, y: 0, width: 1, depth: 1, height: 3 };
+    const layoutChange = (...ops: object[]): ReaderRequest =>
+      request([
+        {
+          id: 'c',
+          kind: 'change',
+          title: 'Add a bin',
+          preview: null,
+          data: { input: { summary: 'Add a bin', ops }, layoutId: 'desk' },
+          unavailable: false,
+        },
+      ]);
+
+    beforeEach(() => {
+      useSelectionStore.setState({ activeLayerId: layerId('layer1') });
+    });
+
+    it.each([
+      {
+        name: 'the open layer',
+        ops: [{ ...bin, layer: { id: 'layer1' } }],
+        active: 'layer1',
+        beside: 'The grid shows these changes until you choose.',
+        behind: BEHIND,
+      },
+      {
+        name: 'another layer',
+        ops: [{ ...bin, layer: { id: 'layer1' } }],
+        active: 'layer2',
+        beside: 'The grid shows these changes one layer at a time. Switch layers to see them all.',
+        behind: 'Close Ask AI to see these changes, one layer at a time.',
+      },
+      {
+        name: 'a new layer',
+        ops: [
+          { op: 'addLayer', ref: 'top' },
+          { ...bin, layer: { ref: 'top' } },
+        ],
+        active: 'layer1',
+        beside:
+          'The grid shows the changes of one layer at a time. It shows a new layer only after you apply the change.',
+        behind:
+          'Close Ask AI to see the changes, one layer at a time. A new layer shows only after you apply the change.',
+      },
+    ])(
+      'tells where a layout change on $name shows, beside the chat and behind it',
+      ({ ops, active, beside, behind }) => {
+        useSelectionStore.setState({ activeLayerId: layerId(active) });
+        const card = layoutChange(...ops);
+        const { rerender } = render(<AskAiRequestCard request={card} onAnswer={vi.fn()} />);
+        expect(screen.getByText(beside)).toBeInTheDocument();
+        expect(screen.queryByText(/Close Ask AI/)).toBeNull();
+        rerender(<AskAiRequestCard request={card} onAnswer={vi.fn()} coversTool />);
+        expect(screen.getByText(behind)).toBeInTheDocument();
+        expect(screen.queryByText(/The grid shows/)).toBeNull();
+      }
+    );
+
+    it('tells where an appearance change shows, beside the chat and behind it', () => {
+      useSettingsStore.getState().updateSetting('theme', 'dark');
+      const call = prepareAppearanceCall({
+        id: 'toolu_a',
+        name: PROPOSE_APPEARANCE_CHANGES,
+        input: { summary: 'Use the light theme', set: [{ path: 'theme', value: 'light' }] },
+      });
+      act(() => showAppearancePreview(call));
+      try {
+        const card = request([call]);
+        const { rerender } = render(<AskAiRequestCard request={card} onAnswer={vi.fn()} />);
+        const beside = 'The app shows these changes until you choose.';
+        expect(screen.getByText(beside)).toBeInTheDocument();
+        expect(screen.queryByText(BEHIND)).toBeNull();
+        rerender(<AskAiRequestCard request={card} onAnswer={vi.fn()} coversTool />);
+        expect(screen.getByText(BEHIND)).toBeInTheDocument();
+        expect(screen.queryByText(beside)).toBeNull();
+      } finally {
+        act(() => setAppearancePreview(null));
+        useSettingsStore.getState().resetSettingKeys(['theme']);
+      }
+    });
   });
 
   it('waits for the layout that the changes are for before Apply', () => {

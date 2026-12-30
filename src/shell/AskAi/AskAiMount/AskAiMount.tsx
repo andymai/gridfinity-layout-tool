@@ -231,6 +231,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
           adapter={adapter}
           openTool={openTool}
           panelOpen={open}
+          coversTool={variant === 'phone'}
           paused={reviewing}
         />
       </Suspense>

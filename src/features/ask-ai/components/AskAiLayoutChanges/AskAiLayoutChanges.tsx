@@ -62,6 +62,12 @@ const PREVIEWING = {
   newLayer: 'askAi.change.previewingNewLayer',
 } as const satisfies Record<GridReach, string>;
 
+const PREVIEWING_BEHIND = {
+  open: 'askAi.change.closeToSee',
+  layers: 'askAi.change.closeToSeeLayers',
+  newLayer: 'askAi.change.closeToSeeNewLayer',
+} as const satisfies Record<GridReach, string>;
+
 function GroupRow({
   group,
   t,
@@ -283,10 +289,12 @@ function GroupRow({
 export function AskAiLayoutChanges({
   call,
   previewing,
+  behind = false,
 }: {
   readonly call: PreparedCall;
   /** The grid shows the set as ghost bins. */
   readonly previewing: boolean;
+  readonly behind?: boolean;
 }) {
   const t = useTranslation();
   const { locale } = useLocale();
@@ -395,7 +403,7 @@ export function AskAiLayoutChanges({
         )}
         {previewing && onGrid !== null && onGrid.bins.length + onGrid.leaving.length > 0 && (
           <p className="text-xs text-content-tertiary">
-            {t(PREVIEWING[gridReach(onGrid, layout, activeLayerId)])}
+            {t((behind ? PREVIEWING_BEHIND : PREVIEWING)[gridReach(onGrid, layout, activeLayerId)])}
           </p>
         )}
         {preview.kind === 'refused' && (

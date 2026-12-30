@@ -22,6 +22,7 @@ export interface AskAiChangePreviewProps {
   readonly adapter: AskAiAdapter | null;
   readonly openTool?: OpenTool;
   readonly panelOpen: boolean;
+  readonly coversTool: boolean;
   /** The review of another proposal has the view. */
   readonly paused: boolean;
 }
@@ -43,6 +44,7 @@ export function AskAiChangePreview({
   adapter,
   openTool,
   panelOpen,
+  coversTool,
   paused,
 }: AskAiChangePreviewProps) {
   const t = useTranslation();
@@ -51,7 +53,8 @@ export function AskAiChangePreview({
   const [reviewed, setReviewed] = useState(paused);
   if (paused && !reviewed) setReviewed(true);
   if (!paused && panelOpen && reviewed) setReviewed(false);
-  const call = useChangePreview(paused || reviewed ? NONE : exchanges, adapter, mode, panelOpen);
+  const waiting = paused || reviewed ? NONE : exchanges;
+  const call = useChangePreview(waiting, adapter, mode, panelOpen || coversTool);
 
   const callId = call?.id ?? '';
   const owner = call && exchanges.find(({ request }) => request?.calls.includes(call));

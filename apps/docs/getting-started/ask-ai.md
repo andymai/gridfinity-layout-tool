@@ -148,7 +148,7 @@ When Ask AI proposes a new design while a design is open in the bin designer, th
 
 <Screenshot id="getting-started-ask-ai-change" alt="Ask AI shows a Proposed change card that adds two bins. On the grid, dashed outlines mark the two new bins in the free corner of the drawer." spec="Layout editor, desktop 1440 px, the Workbench sample layout, Ask AI open. Ask for a glue bin and a pencil bin in the free corner. Crop to the grid and the Ask AI column while the card waits." />
 
-While a card waits for your answer, the tool shows the change:
+While a card waits for your answer, the tool shows the change. On a phone, Ask AI covers the tool, so close Ask AI to see the change. To answer the card, open Ask AI again.
 
 - **Layout editor.** Dashed outlines on the grid mark the bins that the change adds, moves or edits. The grid dims each bin that leaves its place. A dashed outline marks a new grid size. A bin that doesn't fit in the new grid goes to the stash. A dashed line also marks a new drawer shape, and the bins outside it go to the stash. A grid shift shows on the card, with the bins that it sends to the stash, and the grid moves when you apply it. The grid shows one layer at a time, so switch layers to see a change on another layer. When the change adds a layer, the grid shows that layer only after you apply the change. You can still edit the layout, and the outlines follow your edits.
 - **Bin designer.** The 3D preview shows the changed bin. For a change to pockets, the cutout editor marks the pockets as ghosts. When placed bins link to the design, the card lists the bins that resize, keep their size or unlink.
