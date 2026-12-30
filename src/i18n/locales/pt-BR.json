@@ -466,6 +466,7 @@
   "binDesigner.base.nesting.magnetHint": "O tamanho dos ímãs é compartilhado com a tampa. Escolha uma tampa magnética para criar alojamentos correspondentes no topo.",
   "binDesigner.base.bodyType.tray.description": "Sua parte de baixo é uma tampa, então fica sobre outro compartimento",
   "binDesigner.base.floorPattern": "Furos de drenagem",
+  "binDesigner.floorTexture.title": "Textura do fundo",
   "binDesigner.base.floorPattern.hint": "Perfura o fundo e os pés abaixo dele, para que água e poeira caiam direto",
   "binDesigner.base.floorPattern.shape": "Formato do furo",
   "binDesigner.base.floorPattern.tooSmall": "Esses furos são grandes demais para esta base — tente uma escala mais fina",

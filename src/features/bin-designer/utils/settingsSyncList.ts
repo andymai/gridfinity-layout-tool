@@ -346,6 +346,9 @@ export const SYNC_SETTING_LIST = [
     on: (p) => p.floorPattern?.enabled === true,
     lock: (p, { t }) => floorPatternLock(p, t),
   }),
+  setting('floorTexture', 'base', 'binDesigner.floorTexture.title', ['floorTexture'], {
+    on: (p) => p.floorTexture !== undefined,
+  }),
 
   setting('textStyle', 'text', 'binDesigner.settingsSync.textStyle', ['textDefaults'], {
     perBin: true,

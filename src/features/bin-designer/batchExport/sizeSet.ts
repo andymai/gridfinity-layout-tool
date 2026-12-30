@@ -122,6 +122,7 @@ const SHOWS_TURN: Readonly<Record<SyncSettingId, boolean>> = {
   lightweight: false,
   detachableFeet: true,
   floorPattern: true,
+  floorTexture: true,
   textStyle: false,
   words: true,
   wallPattern: true,

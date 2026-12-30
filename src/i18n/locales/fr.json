@@ -466,6 +466,7 @@
   "binDesigner.base.nesting.magnetHint": "La taille des aimants est partagée avec le couvercle. Choisissez un couvercle magnétique pour des logements correspondants en haut.",
   "binDesigner.base.bodyType.tray.description": "Son dessous est un couvercle, il se pose donc sur un autre bac",
   "binDesigner.base.floorPattern": "Trous de drainage",
+  "binDesigner.floorTexture.title": "Texture du fond",
   "binDesigner.base.floorPattern.hint": "Perfore le fond et les pieds situés en dessous, pour que l’eau et la poussière tombent directement",
   "binDesigner.base.floorPattern.shape": "Forme des trous",
   "binDesigner.base.floorPattern.tooSmall": "Ces trous sont trop grands pour cette base — essayez une échelle plus fine",

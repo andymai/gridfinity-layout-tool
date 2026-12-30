@@ -109,6 +109,7 @@ or rides along in a shared design.
 | `labelList`             | `string`[][]                                    |          |           | items <= 100            | Captions for variants of this design, one line per variant. Each line holds one text per label in the order the label list of the panel numbers them: per compartment, top row first and left to right, or per caption row from the front when the labels take a full row. A missing text is a blank label, and a text with no label has no effect. Lines with no text are dropped on load. The list as compact JSON must fit in 32000 UTF-8 bytes; on load, the lines past that budget are dropped. Omit for no list. |
 | `wallPattern`           | [`WallPatternConfig`](#wallpatternconfig)       |          |           |                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `floorPattern`          | [`FloorPatternConfig`](#floorpatternconfig)     |          |           |                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `floorTexture`          | [`TextureConfig`](#textureconfig)               |          |           |                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `splitConnectors`       | [`SplitConnectorConfig`](#splitconnectorconfig) |          |           |                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `splitToFitBed`         | `boolean`                                       |          | `true`    |                         | Whether a bin larger than the print bed is cut into pieces that fit it. Omit to split. false exports the bin whole in the designer, the print list and the layout ZIP, to split in a slicer.                                                                                                                                                                                                                                                                                                                           |
 | `splitMode`             | `"equal"` \| `"gridLines"`                      |          | `"equal"` |                         | Where a bin larger than the print bed is cut. gridLines cuts only between feet, so each piece seats in a baseplate on its own and may add a piece. Omit for equal pieces.                                                                                                                                                                                                                                                                                                                                              |
@@ -379,6 +380,24 @@ it, so holes drain rather than ending in a blind pocket.
 <a id="floorpatternconfig"></a>
 
 3 fields, in `src/features/bin-designer/types/floor.ts`.
+
+### TextureConfig
+
+`floorTexture` lays raised points or bars on the floor. It needs a bin with a
+closed floor. Omit it for a smooth floor.
+
+<!-- schema:TextureConfig -->
+
+<a id="textureconfig"></a>
+
+<!-- generated:start -->
+
+| Field     | Type                    | Required | Default | Constraint | Notes                                                                                                                       |
+| --------- | ----------------------- | -------- | ------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `pattern` | `"diamond"` \| `"ribs"` | yes      |         |            | `diamond` is rows of small pyramids. `ribs` is diagonal bars.                                                               |
+| `scale`   | `number`                |          |         | >= 0, <= 1 | Size of the texture, from 0 (fine, 2 mm squares) to 1 (bold, 4 mm squares). The height follows the size. Omitted means 0.5. |
+
+<!-- generated:end -->
 
 ## Pull tabs
 
