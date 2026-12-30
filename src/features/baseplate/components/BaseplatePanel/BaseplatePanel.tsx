@@ -14,7 +14,7 @@
  * derivations (shape/stack gating) live in `panelState.ts`.
  */
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
@@ -28,6 +28,9 @@ import { HelpTargetMarker } from '@/shared/help/HelpTargetMarker';
 import { usePointedSettings } from '@/shared/hooks/usePointedSettings';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { partsOfSettings } from './plateControls';
+import { BedRoomNote } from '@/features/baseplate/components/BaseplatePanel/BedRoomNote';
+import { useShownPlateParams } from '@/features/baseplate/hooks/useShownPlateParams';
+import { tightPieces } from '@/features/baseplate/utils/bedRoom';
 import { SplitViewStrip } from './SplitViewStrip';
 import { StackPrintSection } from './StackPrintSection';
 import { DimensionsSection } from './DimensionsSection';
@@ -56,6 +59,8 @@ export function BaseplatePanel({ shapeEditor }: BaseplatePanelProps = {}) {
     (state) => (state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS).stackPrint
   );
   const printBedSize = useLayoutStore((state) => state.layout.printBedSize);
+  const printBedDepth = useLayoutStore((state) => state.layout.printBedDepth ?? printBedSize);
+  const plateParams = useShownPlateParams();
   const { effectiveFractionalEdgeX, effectiveFractionalEdgeY, gridUnitMm, gridUnitMmY } =
     useBaseplatePanelDerived();
 
@@ -65,6 +70,10 @@ export function BaseplatePanel({ shapeEditor }: BaseplatePanelProps = {}) {
       hoveredPieceLabel: s.hoveredPieceLabel,
       selectedPieceLabel: s.selectedPieceLabel,
     }))
+  );
+  const tight = useMemo(
+    () => (tiling ? tightPieces(tiling, plateParams, printBedSize, printBedDepth) : []),
+    [tiling, plateParams, printBedSize, printBedDepth]
   );
   const setHoveredPieceLabel = useBaseplatePageStore((s) => s.setHoveredPieceLabel);
   const setSelectedPieceLabel = useBaseplatePageStore((s) => s.setSelectedPieceLabel);
@@ -105,9 +114,10 @@ export function BaseplatePanel({ shapeEditor }: BaseplatePanelProps = {}) {
         {/* Split pieces mini-map + seam editor. `isCustomSplit` keeps it mounted
             when the user merges their plan back down to a single piece — the
             reset-to-automatic control lives inside it. */}
-        {(tiling?.isSplit || tiling?.isCustomSplit) && (
+        {tiling?.isSplit || tiling?.isCustomSplit ? (
           <SplitViewStrip
             tiling={tiling}
+            tightPieces={tight}
             hoveredPieceLabel={hoveredPieceLabel}
             selectedPieceLabel={selectedPieceLabel}
             onHoverPiece={setHoveredPieceLabel}
@@ -119,6 +129,8 @@ export function BaseplatePanel({ shapeEditor }: BaseplatePanelProps = {}) {
             fractionalEdgeY={effectiveFractionalEdgeY}
             onChangeSplit={setSplitOverride}
           />
+        ) : (
+          <BedRoomNote pieces={tight} />
         )}
 
         <FitCheckButton />

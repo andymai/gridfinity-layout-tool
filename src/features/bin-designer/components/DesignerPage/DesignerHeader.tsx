@@ -5,10 +5,12 @@
  * Mobile/Tablet: Compact ToolSwitcher + name (tap=list, long-press=rename) | save status + action buttons
  */
 
+import type { ReactNode } from 'react';
 import { Button, IconButton, Input, Menu, PlusIcon, cn } from '@/design-system';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
+import { useEngineReady } from '@/shared/hooks/useEngineReady';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import { HeaderExportButton } from '@/shared/components/HeaderExportButton';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
@@ -16,6 +18,7 @@ import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useCommunityPublishEntry } from '@/features/bin-designer/hooks/useCommunityPublish';
+import { useExportBlock } from '@/features/bin-designer/hooks/useExportBlock';
 import { useDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
@@ -69,6 +72,26 @@ function CommunityIcon() {
   );
 }
 
+const EXPORT_HINT_ID = 'export-disabled-hint';
+
+interface ExportHintProps {
+  reason: string | undefined;
+  children: ReactNode;
+}
+
+function ExportHint({ reason, children }: ExportHintProps) {
+  return (
+    <span className="inline-flex" title={reason}>
+      {children}
+      {reason && (
+        <span id={EXPORT_HINT_ID} className="sr-only">
+          {reason}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function DesignerHeader({
   isDesktop,
   isMobile,
@@ -107,6 +130,7 @@ export function DesignerHeader({
   const previewActive = useDesignPreviewActive();
   const previewBlocked = t('binDesigner.preview.applyOrDiscardFirst');
   const exportDisabled = !canExport || previewActive;
+  const exportReason = useExportBlock(!exportDisabled, useEngineReady())?.text;
   const publishHint = previewActive ? previewBlocked : t('community.publish.form.preparingPreview');
 
   // A tablet header has no room for these two either: the name would shrink to a letter.
@@ -182,11 +206,6 @@ export function DesignerHeader({
 
   return (
     <header className="h-12 flex items-center justify-between px-4 bg-surface-secondary border-b border-stroke-subtle">
-      {previewActive && (
-        <span id="design-preview-blocked-hint" className="sr-only">
-          {previewBlocked}
-        </span>
-      )}
       {isDesktop ? (
         /* ---- Desktop action bar ---- */
         <>
@@ -258,13 +277,15 @@ export function DesignerHeader({
             </Button>
 
             {isBin && (
-              <HeaderExportButton
-                label={t('binDesigner.exportBinAsStl')}
-                onClick={() => setExportDialogOpen(true)}
-                disabled={exportDisabled}
-                title={previewActive ? previewBlocked : undefined}
-                describedBy={previewActive ? 'design-preview-blocked-hint' : undefined}
-              />
+              <ExportHint reason={exportReason}>
+                <HeaderExportButton
+                  label={t('binDesigner.exportBinAsStl')}
+                  onClick={() => setExportDialogOpen(true)}
+                  disabled={exportDisabled}
+                  title={exportReason}
+                  describedBy={exportReason ? EXPORT_HINT_ID : undefined}
+                />
+              </ExportHint>
             )}
 
             {isBin && <CopySettingsMenu variant="header" />}
@@ -407,13 +428,15 @@ export function DesignerHeader({
             {!isMobile && (
               <>
                 {isBin && (
-                  <HeaderExportButton
-                    label={t('binDesigner.exportBinAsStl')}
-                    onClick={() => setExportDialogOpen(true)}
-                    disabled={exportDisabled}
-                    title={previewActive ? previewBlocked : undefined}
-                    describedBy={previewActive ? 'design-preview-blocked-hint' : undefined}
-                  />
+                  <ExportHint reason={exportReason}>
+                    <HeaderExportButton
+                      label={t('binDesigner.exportBinAsStl')}
+                      onClick={() => setExportDialogOpen(true)}
+                      disabled={exportDisabled}
+                      title={exportReason}
+                      describedBy={exportReason ? EXPORT_HINT_ID : undefined}
+                    />
+                  </ExportHint>
                 )}
 
                 <AddToLayoutButton />

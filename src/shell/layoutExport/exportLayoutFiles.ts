@@ -63,6 +63,11 @@ export type LayoutExportBridge = BaseplateExportBridge &
 
 export type LayoutExportPhase = 'bins' | 'labels' | 'baseplate';
 
+export interface AcceptedFaults {
+  readonly designIds: readonly DesignId[];
+  readonly labelPlates: boolean;
+}
+
 export interface LayoutExportRequest {
   readonly layout: Layout;
   /** Each linked design, or null for one that did not load. */
@@ -76,6 +81,7 @@ export interface LayoutExportRequest {
   readonly zipBaseName: string;
   readonly fileNameConfig: ExportFileNameConfig;
   readonly stopAtFault?: boolean;
+  readonly acceptedFaults?: AcceptedFaults;
   readonly bridge: LayoutExportBridge;
   readonly pool: WorkerPool | null;
   /** The mesh of an imported-mesh design, or null when its stored file is gone. */
@@ -87,6 +93,7 @@ export interface LayoutExportRequest {
 
 /** A design whose bins crashed the engine twice or have a fault, with those bins. */
 export interface FailedDesign extends ManifestSkippedBins {
+  readonly designId: DesignId;
   readonly widthUnits: number;
   readonly depthUnits: number;
   readonly heightUnits: number;
@@ -135,8 +142,9 @@ function failedDesigns(failed: readonly LayoutExportable[]): FailedDesign[] {
   const byDesign = new Map<DesignId, LayoutExportable[]>();
   for (const e of failed) byDesign.set(e.designId, [...(byDesign.get(e.designId) ?? []), e]);
   return [...byDesign.values()].map((files) => {
-    const [{ designName, params }] = files;
+    const [{ designId, designName, params }] = files;
     return {
+      designId,
       designName,
       widthUnits: params.width,
       depthUnits: params.depth,
@@ -428,6 +436,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   const labelParts = createProjectPartCollector();
   const manifestLabels: ManifestLabelGroup[] = [];
   let labelsFailed = false;
+  let faultyPlates = false;
   if (platePlan.groups.length > 0) {
     try {
       const sheetNames = dedupeFileNames(
@@ -454,7 +463,10 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
             textSizeGroup: p.textSizeGroup,
           }));
           const result = await bridge.exportLabelPlates(specs, options, workerFormat);
-          if (stopsAt(result)) return meshFault(true);
+          if (stopsAt(result)) {
+            if (request.acceptedFaults?.labelPlates !== true) return meshFault(true);
+            faultyPlates = true;
+          }
           if (projectMode) {
             const parsed = parseSTLBinary(result.data);
             labelParts.addStl(
@@ -492,7 +504,10 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
       manifestLabels.length = 0;
     }
   }
-  if (faultyFiles.size > 0) return meshFault(false);
+  const acceptedDesigns = new Set(request.acceptedFaults?.designIds);
+  if ([...faultyFiles].some((e) => !acceptedDesigns.has(e.designId))) {
+    return meshFault(faultyPlates);
+  }
 
   // Phase 2 — baseplate. A baseplate failure (e.g. a degenerate drawer)
   // must not lose a good bin export, so it degrades to a bins-only archive.

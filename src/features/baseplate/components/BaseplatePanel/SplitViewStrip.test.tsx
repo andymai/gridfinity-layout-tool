@@ -74,6 +74,7 @@ function controlsSection(): HTMLElement {
 describe('SplitViewStrip', () => {
   const defaultProps = {
     tiling: baseTiling,
+    tightPieces: [],
     hoveredPieceLabel: null,
     selectedPieceLabel: null,
     onHoverPiece: vi.fn(),
@@ -301,6 +302,33 @@ describe('SplitViewStrip', () => {
       expect(screen.getByText('A1')).toHaveAttribute('aria-label', 'baseplate.pieceLabelOverBed');
       expect(screen.getByText('B1')).toHaveAttribute('aria-label', 'baseplate.pieceLabel');
     });
+  });
+
+  it('marks a tight piece on the map and names it in a note below', () => {
+    render(<SplitViewStrip {...defaultProps} tightPieces={[{ label: 'B1', roomMm: 0.5 }]} />);
+    expect(screen.getByText('B1')).toHaveClass('border-warning');
+    expect(screen.getByText('A1')).not.toHaveClass('border-warning');
+    const note = screen.getByText('B1: baseplate.bedRoomTight');
+    expect(
+      controlsSection().compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('leaves the piece name out of the note when a custom plan has one piece', () => {
+    const onePiece = {
+      ...baseTiling,
+      isSplit: false,
+      isCustomSplit: true,
+      pieces: [baseTiling.pieces[0]],
+    };
+    render(
+      <SplitViewStrip
+        {...defaultProps}
+        tiling={onePiece}
+        tightPieces={[{ label: 'A1', roomMm: 0.5 }]}
+      />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(/^baseplate\.bedRoomTight$/);
   });
 
   // The map used to lay out its tracks in grid UNITS while padding is mm on the

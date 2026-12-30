@@ -5185,7 +5185,6 @@ const en: Record<string, string> = {
     'Export timed out: this design may be too complex. Try lowering the height or turning off the wall pattern, then export again.',
   'binDesigner.export.error.outOfMemory':
     'The geometry engine ran out of memory: this design is too large to export at full quality. Try lowering the height, making the wall pattern bolder, or turning it off, then export again.',
-  'binDesigner.generateAMeshFirstToEnableExport': 'Generate a mesh first to enable export',
   'binDesigner.gridSize': 'Grid size',
   'binDesigner.gridUnit': 'Grid unit',
   'binDesigner.gridUnitTooltip': 'Size of one grid cell in mm (standard Gridfinity = 42mm)',
@@ -5818,6 +5817,8 @@ const en: Record<string, string> = {
   'baseplate.splitSeamHorizontal': 'Horizontal split at row {position}',
   'baseplate.splitOverBed':
     "{pieces} won't fit the print bed (over by {mm}mm). Export is disabled.",
+  'baseplate.bedRoomTight':
+    'Only {mm} mm left to the edge of the print bed. A brim or skirt may not fit.',
   'baseplate.magnetDepthInfo': '2mm for typical 6\u00d72mm magnets',
   'baseplate.magnetCrushRibs': 'Crush ribs',
   'baseplate.magnetCrushRibsDetail':

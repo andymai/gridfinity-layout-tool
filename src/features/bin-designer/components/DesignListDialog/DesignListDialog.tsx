@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { isOk } from '@/core/result';
+import { designId } from '@/core/types';
 import {
   listDesigns,
   duplicateDesign,
@@ -410,6 +411,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
         if (isOk(back)) {
           const { value } = back;
           setDesigns((prev) => [value, ...prev.filter((d) => d.id !== value.id)]);
+          setLoadAttempt((n) => n + 1);
         }
         return back;
       },
@@ -423,6 +425,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
       const result = await deleteDesignWithUndo(design.id);
       if (isOk(result)) {
         setDesigns((prev) => prev.filter((d) => d.id !== design.id));
+        if (designs.length === 1) setLoadAttempt((n) => n + 1);
         offerRestore(t('binDesigner.toast.designDeleted', { name: design.name }), [
           listedAgain(result.value),
         ]);
@@ -524,7 +527,7 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     for (const id of ids) {
       const design = designs.find((d) => d.id === id);
       if (!design) continue;
-      const result = await deleteDesignWithUndo(design.id);
+      const result = await deleteDesignWithUndo(design.id, new Set(ids.map(designId)));
       if (isOk(result)) {
         restores.push(listedAgain(result.value));
         deletedIds.push(id);
@@ -535,6 +538,9 @@ export function DesignListDialog({ open, onClose }: DesignListDialogProps) {
     if (deletedIds.length > 0) {
       const removed = new Set(deletedIds);
       setDesigns((prev) => prev.filter((d) => !removed.has(d.id)));
+      const { currentDesignId: openId } = useDesignerStore.getState();
+      const isOpenListed = openId === null || designs.some((d) => d.id === openId);
+      if (removed.size === designs.length || !isOpenListed) setLoadAttempt((n) => n + 1);
       offerRestore(t('binDesigner.bulk.toastDeleted', { count: deletedIds.length }), restores);
     }
     setShowBulkDeleteConfirm(false);

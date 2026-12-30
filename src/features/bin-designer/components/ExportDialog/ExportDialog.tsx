@@ -19,6 +19,7 @@ import { claimPlaceBinOffer } from '@/features/bin-designer/utils/placeBinOffer'
 import { LayoutExportOffer } from '@/features/bin-designer/components/LayoutExportOffer';
 import { claimLayoutExportOffer } from '@/features/bin-designer/utils/layoutExportOffer';
 import { useExport } from '@/features/bin-designer/hooks/useExport';
+import { useExportBlock } from '@/features/bin-designer/hooks/useExportBlock';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import { slantedBinFitsOnlyDiagonally } from '@/shared/utils/slantPlan';
 import { useLabelPlateExport } from '@/features/bin-designer/hooks/useLabelPlateExport';
@@ -65,6 +66,7 @@ import {
   claimSupportPrompt,
   recordExport,
 } from '@/shared/components/ExportDialog';
+import { reloadApp } from '@/shared/pwa/staleRecovery';
 import { shakeSnow } from '@/shared/components/preview/Snow/shakeSnow';
 import type { ExportFileFormat } from '@/features/bin-designer/types';
 
@@ -476,12 +478,13 @@ export function ExportDialog() {
     t,
   ]);
 
+  const exportIsOn = canExport && engineReady && !previewActive;
+  const exportBlock = useExportBlock(exportIsOn || isExporting || isExportingPlates, engineReady);
+
   let downloadLabel: string;
   if (isExportingBin) {
     downloadLabel = t('binDesigner.exporting');
-  } else if (!engineReady) {
-    // Surface engine warmup so users don't think the button is broken.
-    // The hook will queue the click and replay it once the engine is ready.
+  } else if (exportBlock?.reason === 'loading') {
     downloadLabel = t('binDesigner.export.engine.preparing');
   } else if (useSplitExport) {
     downloadLabel = t('binDesigner.splitExport.downloadSplit', {
@@ -508,7 +511,7 @@ export function ExportDialog() {
       fileName={fileName}
       displayExtension={displayExtension}
       // A design preview covers the scene the 3MF thumbnail captures.
-      canExport={canExport && engineReady && !previewActive}
+      canExport={exportIsOn}
       isExporting={isExporting || isExportingPlates}
       exportProgress={
         isExportingBin
@@ -672,7 +675,15 @@ export function ExportDialog() {
         infill: printSettings.infillPercent,
         layerHeight: printSettings.layerHeightMm,
       })}
-      noMeshWarning={t('binDesigner.generateAMeshFirstToEnableExport')}
+      noMeshWarning={exportBlock?.reason === 'preview' ? null : exportBlock?.text}
+      noMeshAction={
+        exportBlock?.reason === 'stopped' || exportBlock?.reason === 'failed'
+          ? {
+              label: t('pwaUpdate.reload'),
+              onClick: () => void reloadApp('designer_export', { dropWasmCache: true }),
+            }
+          : null
+      }
       sourceDownload={{
         label: t('binDesigner.downloadDesignJson'),
         hint: t('binDesigner.export.jsonHint'),

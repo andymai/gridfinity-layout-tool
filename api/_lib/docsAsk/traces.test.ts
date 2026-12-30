@@ -123,6 +123,19 @@ describe('Ask AI traces', () => {
     expect(plain).not.toHaveProperty('docs_ask_notice');
   });
 
+  it('marks a question that reached the size limit, with or without an answer, and no other', () => {
+    sendAskTrace({ ...trace, sizeLimit: true });
+    sendAskTrace({ ...trace, answer: '', notice: 'tooLong', sizeLimit: true });
+    sendAskTrace(trace);
+    const [answered, stopped, plain] = bodies
+      .filter((body) => body.event === '$ai_trace')
+      .map((body) => body.properties);
+
+    expect(answered?.docs_ask_size_limit).toBe(true);
+    expect(stopped?.docs_ask_size_limit).toBe(true);
+    expect(plain).not.toHaveProperty('docs_ask_size_limit');
+  });
+
   it('puts a report on the trace, apart from the notes of a thumbs down', async () => {
     const report = { kind: 'request' as const, text: 'Mark a bin as printed.' };
     await expect(sendAskReport('chat-1', 'trace-1', report)).resolves.toBe(true);
