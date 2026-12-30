@@ -267,7 +267,10 @@ describe('DimensionsSection', () => {
       expect(storedConnector()).toBeUndefined();
     });
 
-    beforeEach(() => useBaseplatePageStore.getState().setTiling(null));
+    beforeEach(() => {
+      useBaseplatePageStore.getState().setTiling(null);
+      useBaseplatePageStore.getState().clearPreview();
+    });
 
     function tilingOf(isSplit: boolean): BaseplateTiling {
       return {
@@ -300,6 +303,14 @@ describe('DimensionsSection', () => {
       expect(useLayoutStore.getState().layout.baseplateParams?.connectorStyle).toBeUndefined();
       fireEvent.click(connectorRow());
       expect(storedConnector()).toBe(false);
+    });
+
+    it('keeps the stored clip while a preview shows another plate in one piece', () => {
+      detachablePlate('snapClip');
+      useBaseplatePageStore.getState().setTiling(tilingOf(false));
+      useBaseplatePageStore.getState().setPreviewParams(DEFAULT_BASEPLATE_PARAMS);
+      render(<DimensionsSection />);
+      expect(connectorRow()).toBeDisabled();
     });
 
     it('keeps the lock on a split plate, where the style can be picked', () => {

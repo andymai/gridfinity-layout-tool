@@ -47,7 +47,7 @@ import {
   useBaseplatePanelDerived,
 } from './panelState';
 import { newPlateParams } from '../../utils/newPlateParams';
-import { useBaseplatePageStore } from '../../store/baseplatePageStore';
+import { isPreviewShowing, useBaseplatePageStore } from '../../store/baseplatePageStore';
 
 /** How the drawer-fit padding margin is filled. */
 type MarginFillMode = 'solid' | 'tile' | 'halfGrid';
@@ -166,7 +166,10 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
   // seam. `undefined` is the stored default for dovetail, so it counts.
   const marginConnectorStyleOk = isMarginSeamStyle(baseplateParams.connectorStyle);
   // A plate in one piece shows no style picker, so the switch swaps the style itself.
-  const onePiece = useBaseplatePageStore((s) => s.tiling?.isSplit === false);
+  // Under a preview, the tiling belongs to the proposed plate, not to the saved one.
+  const onePiece = useBaseplatePageStore(
+    (s) => !isPreviewShowing(s) && s.tiling?.isSplit === false
+  );
 
   const hasFractionalWidth = effectiveWidth % 1 !== 0;
   const hasFractionalDepth = effectiveDepth % 1 !== 0;
