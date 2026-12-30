@@ -22,12 +22,13 @@ graph TB
 
 ## What CI Runs
 
-CI runs the specs in this table, in Chromium only. A spec that is not in the table runs only by hand, and so do the other browsers in the matrix below.
+CI runs the specs in this table, in Chromium, and the kernel spec in WebKit. A spec that is not in the table runs only by hand, and so do the other browsers in the matrix below.
 
 | Check                                        | Specs                                                        | App                          |
 | -------------------------------------------- | ------------------------------------------------------------ | ---------------------------- |
 | Core browser tests (`ci.yml`, not required)  | The planner's core specs. The `browser-core` job lists them. | The build of the `build` job |
 | Panel layout (`ci.yml`, required)            | `bin-designer/panel-layout.spec.ts`                          | Its own build                |
+| `kernel-webkit.yml` (not required)           | `bin-designer/exact-kernel.spec.ts`, for a new kernel only   | Its own build                |
 | `smoke-preview.yml`, `smoke-postpromote.yml` | `smoke/`                                                     | The deployed site            |
 
 With `CI` set, Playwright serves the built app, and without it the dev server. The built app has no `/src/` modules, so a test in a core spec that uses `seedBins`, `readBins` or `readStoredLayout` starts with `test.skip(BUILT_APP, reason)` and runs only by hand. To run a spec as CI does:
