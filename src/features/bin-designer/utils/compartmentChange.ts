@@ -145,7 +145,8 @@ interface MergedParts {
 /**
  * How many compartments of `parts` are one in `grid`, or null for none. Exact
  * sizes leave compartments of several cells that nobody merged, so `isByLines`
- * counts only the cells where a column and a row of compartments start.
+ * counts only the cells where a column and a row of compartments start. With no
+ * wall moved, the grid editor shows such a compartment as merged, so each cell counts.
  */
 function mergedParts(
   parts: CompartmentConfig,
@@ -178,18 +179,15 @@ function mergedParts(
   };
 }
 
-function mergeRows(before: BinParams, sized: BinParams, next: BinParams, isSized: boolean) {
-  const old = before.compartments;
-  const grid = sized.compartments;
-  const isTable = (params: BinParams): boolean => compartmentSizeText(params) !== null;
+function mergeRows(
+  old: CompartmentConfig,
+  grid: CompartmentConfig,
+  next: CompartmentConfig,
+  isSized: boolean
+): SettingDiff[] {
   const isNew = isSized || old.cols !== grid.cols || !sameJson(old.cells, grid.cells);
-  // Two of three columns merged make a full grid too. The size rows show one that sizes replace,
-  // but for a new number of columns or rows its merges count.
-  const from =
-    isSized && isTable(before)
-      ? null
-      : mergedParts(old, old, hasMovedWalls(old) || (!isNew && isTable(before)));
-  const to = mergedParts(grid, next.compartments, hasMovedWalls(grid) || isTable(sized));
+  const from = mergedParts(old, old, hasMovedWalls(old));
+  const to = mergedParts(grid, next, isSized || hasMovedWalls(grid));
   const row = (path: string, a: MergedParts | null, b: MergedParts | null): SettingDiff => ({
     path: pathOf(path),
     from: a?.shown ?? null,
@@ -256,9 +254,8 @@ export function changeCompartments(
   const next: BinParams = { ...params, compartments: listed.value };
 
   const old = before.compartments;
-  const sized: BinParams = { ...params, compartments: grid };
   const changes: SettingDiff[] = [
-    ...(sizes ? sizeRows(before, sized, next) : []),
+    ...(sizes ? sizeRows(before, { ...params, compartments: grid }, next) : []),
     ...(merges
       ? [
           {
@@ -268,7 +265,7 @@ export function changeCompartments(
           },
         ]
       : []),
-    ...mergeRows(before, sized, next, sizes !== undefined),
+    ...mergeRows(old, grid, next.compartments, sizes !== undefined),
   ];
   const follows = SLOT_FIELDS.filter(
     (field) =>

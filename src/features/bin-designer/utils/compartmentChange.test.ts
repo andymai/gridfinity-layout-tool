@@ -165,12 +165,18 @@ describe('merges of a design change', () => {
     expect(even.rows).not.toHaveProperty(['compartments.merged']);
   });
 
-  it('counts the compartments that the reader sees, also where one takes two cells', () => {
-    // Exact sizes leave this grid when each divider falls on a grid line.
-    const thirds = binWith({ cols: 3, rows: 1, cells: [0, 1, 1] });
-    expect(preview(thirds, { compartmentMerges: [group([1, 3], [1, 1])] }).rows).toEqual({
-      'compartments.count': [2, 1],
-      'compartments.merged': [null, { parts: 2, into: 1 }],
+  it('counts a merge in a grid of one row, as the grid editor shows it', () => {
+    const left = binWith({ cols: 4, rows: 1, cells: [0, 0, 1, 2] });
+    expect(preview(left, { compartmentMerges: [group([3, 4], [1, 1])] }).rows).toEqual({
+      'compartments.count': [3, 2],
+      'compartments.merged': [
+        { parts: 2, into: 1 },
+        { parts: 4, into: 2 },
+      ],
+    });
+    const compartmentSizes = { columns: [20, null], rows: [null] };
+    expect(preview(left, { compartmentSizes }).rows).toMatchObject({
+      'compartments.merged': [{ parts: 2, into: 1 }, null],
     });
   });
 
