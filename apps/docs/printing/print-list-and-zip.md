@@ -6,7 +6,7 @@ questions:
   - 'Why does my ZIP hold 5 bin files when the layout has 18 bins?'
   - 'Can I print a paper plan of my layout to take to the drawer?'
 sources:
-  - src/shell/RightPanel/RightPanel.tsx
+  - src/shell/RightPanel/
   - src/features/print-export/
   - src/shell/layoutExport/
   - src/shell/Header/Header.tsx

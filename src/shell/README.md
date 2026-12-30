@@ -56,7 +56,7 @@ graph TB
 | File                         | Size | Purpose                                                 |
 | ---------------------------- | ---- | ------------------------------------------------------- |
 | `Sidebar.tsx`                | 25KB | Desktop left panel: layers, categories, drawer settings |
-| `RightPanel.tsx`             | 23KB | Desktop right panel: inspector, print list              |
+| `RightPanel.tsx`             | 8KB  | Desktop right panel: inspector, print list              |
 | `Header.tsx`                 | 18KB | Full toolbar with modals, presence, layout manager      |
 | `Mobile/BottomSheet.tsx`     | —    | Modal container with swipe-to-dismiss, ESC close        |
 | `Mobile/BottomNavBar.tsx`    | —    | Fixed 4-tab bar: layers, inspector, categories, print   |
