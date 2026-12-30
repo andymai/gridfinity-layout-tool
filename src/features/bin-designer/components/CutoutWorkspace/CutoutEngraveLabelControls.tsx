@@ -34,10 +34,10 @@ import {
   withCenteredTextPlacement,
 } from '@/shared/utils/cutoutLabel';
 import { useTranslation } from '@/i18n';
-import { getSegmentClass, SEGMENT_GROUP_CLASS } from '@/shared/components/segmentedControlClasses';
+import { getSegmentClass } from '@/shared/components/segmentedControlClasses';
 import { CutoutRepeatLabels } from './CutoutRepeatLabels';
 import { LabelSizeControl } from '../controls';
-import { Button, Input, NumberField } from '@/design-system';
+import { Button, Input, NumberField, SegmentedControl } from '@/design-system';
 import { CutoutSocketControls } from './CutoutSocketControls';
 import { useCutoutSocketPlan } from '@/features/bin-designer/hooks/useCutoutSocketPlan';
 import { TYPE_BOUNDS } from '../panel/TypeSection/useTypeSection';
@@ -143,25 +143,18 @@ export function CutoutEngraveLabelControls({
   return (
     <div className="space-y-2">
       {!isTextElement && (
-        <div
-          role="group"
+        <SegmentedControl
+          size="compact"
+          fullWidth
           aria-label={t('binDesigner.cutoutLabelMode')}
-          className={SEGMENT_GROUP_CLASS}
-        >
-          {CUTOUT_LABEL_MODES.map((opt) => (
-            <Button
-              key={opt}
-              type="button"
-              variant="ghost"
-              disabled={disabled}
-              onClick={() => handleModeChange(opt)}
-              aria-pressed={labelMode === opt}
-              className={`flex-1 py-0.5 text-micro leading-none ${getSegmentClass(labelMode === opt)}`}
-            >
-              {t(`binDesigner.cutoutLabelMode.${opt}`)}
-            </Button>
-          ))}
-        </div>
+          options={CUTOUT_LABEL_MODES.map((opt) => ({
+            value: opt,
+            label: t(`binDesigner.cutoutLabelMode.${opt}`),
+            disabled,
+          }))}
+          value={labelMode}
+          onChange={handleModeChange}
+        />
       )}
       <Input
         type="text"
@@ -243,7 +236,9 @@ export function CutoutEngraveLabelControls({
                 // A socket sits over solid material, and `center` sits over the
                 // cutout's own cavity, so there would be nothing to cut it into.
                 disabled={disabled || (isSocket && opt === 'center')}
-                onClick={() => onUpdate({ textAnchor: opt })}
+                onClick={() => {
+                  if (opt !== anchor) onUpdate({ textAnchor: opt });
+                }}
                 aria-pressed={anchor === opt}
                 aria-label={t(`binDesigner.cutoutTextAnchor.${opt}`)}
                 className={`h-6 w-6 p-0 text-xs leading-none ${getSegmentClass(anchor === opt)}`}

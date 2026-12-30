@@ -106,7 +106,7 @@ The same steps help when the plate pieces are too tight. See [Fit and tolerances
 
 **Fix:** in the export dialog of the bin designer, use the second download button to get the plates. The layout ZIP puts them in the `labels/` folder.
 
-**Why:** the plates are separate prints, so the bin file never holds them. The ZIP skips a plate that is wider than the print bed, and the manifest counts the skipped plates.
+**Why:** the plates are separate prints, so the bin file never holds them. The ZIP skips a plate that is wider than the print bed, and the manifest counts the skipped plates. If a label sheet fails, the ZIP holds no label sheets, and a message says so.
 
 ## Bins are missing from the layout ZIP
 

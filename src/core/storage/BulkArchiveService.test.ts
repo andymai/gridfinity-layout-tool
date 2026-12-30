@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   isArchiveFormat,
   parseArchive,
@@ -6,6 +6,8 @@ import {
   importArchive,
   downloadArchive,
 } from '@/core/storage/BulkArchiveService';
+import type { LayoutArchive } from '@/core/storage/BulkArchiveService';
+import { CONSTRAINTS } from '@/core/constants';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import type { Layout, LayoutLibrary, LayoutEntry } from '@/core/types';
 import {
@@ -387,6 +389,99 @@ describe('importArchive', () => {
     expect(result).toMatchObject({ imported: 0, skipped: 1 });
     expect(mockCreateLayoutEntry).not.toHaveBeenCalled();
     resetDesignStorePort();
+  });
+
+  describe('with a damaged entry', () => {
+    function archiveOf(layouts: readonly unknown[]): LayoutArchive {
+      const _archive = { version: '1.0', exportedFrom: 'x', exportedAt: 'now', layoutCount: 1 };
+      const archive = parseArchive(JSON.stringify({ _archive, layouts }));
+      if (!archive) throw new Error('not an archive');
+      return archive;
+    }
+
+    beforeEach(() => {
+      resetDesignStorePort();
+      mockImportLayoutJSON.mockImplementation((json: string) => ({
+        layout: JSON.parse(json),
+        errors: [],
+      }));
+      mockCreateLayoutEntry.mockImplementation(
+        async (layout: Layout, library: LayoutLibrary, options: { name?: string }) => {
+          const name = (options.name ?? layout.name).slice(0, CONSTRAINTS.NAME_MAX_LENGTH);
+          const entry = makeEntry(`new-${library.entries.length}`, name);
+          return ok({ library: makeLibrary([...library.entries, entry]), layoutId: entry.id });
+        }
+      );
+    });
+
+    afterEach(() => {
+      mockImportLayoutJSON.mockReset();
+      mockCreateLayoutEntry.mockReset();
+    });
+
+    it.each([
+      ['null', null],
+      ['a string', 'damaged'],
+      ['a number', 7],
+      ['a list', []],
+    ])('skips %s between two good layouts', async (_label, damaged) => {
+      const archive = archiveOf([
+        { name: 'Pens', layout: makeLayout('Pens') },
+        damaged,
+        { name: 'Tools', layout: makeLayout('Tools') },
+      ]);
+
+      const { result, library } = await importArchive(archive, makeLibrary([]));
+
+      expect(result).toEqual({
+        imported: 2,
+        skipped: 1,
+        errors: ['Layout 2: the entry is damaged'],
+        leftOut: [],
+      });
+      expect(library.entries.map((entry) => entry.name)).toEqual(['Pens', 'Tools']);
+    });
+
+    it('imports nothing when every entry is null', async () => {
+      const library = makeLibrary([makeEntry('existing', 'Existing')]);
+
+      const imported = await importArchive(archiveOf([null, null]), library);
+
+      expect(imported.result).toMatchObject({
+        imported: 0,
+        skipped: 2,
+        errors: ['Layout 1: the entry is damaged', 'Layout 2: the entry is damaged'],
+      });
+      expect(imported.library).toBe(library);
+      expect(mockCreateLayoutEntry).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['missing', {}],
+      ['empty', { name: '' }],
+      ['blank', { name: '  ' }],
+      ['not a string', { name: 5 }],
+    ])('names the position in the error line when the name is %s', async (_label, named) => {
+      const archive = archiveOf([{ ...named, layout: makeLayout() }]);
+      mockImportLayoutJSON.mockReturnValueOnce({ layout: null, errors: ['Invalid bins'] });
+      const invalid = await importArchive(archive, makeLibrary([]));
+      expect(invalid.result.errors).toEqual(['Layout 1: Invalid bins']);
+
+      mockCreateLayoutEntry.mockResolvedValueOnce(
+        err({ code: 'STORAGE_QUOTA_EXCEEDED', message: 'full' })
+      );
+      const unsaved = await importArchive(archive, makeLibrary([]));
+      expect(unsaved.result.errors).toEqual(['Layout 1: storage error']);
+    });
+
+    it('takes the name of the layout when the name of the entry is not a string', async () => {
+      const archive = archiveOf([{ name: 5, layout: makeLayout('Pens') }]);
+
+      const { result, library } = await importArchive(archive, makeLibrary([]));
+
+      expect(result).toMatchObject({ imported: 1, skipped: 0, errors: [] });
+      expect(library.entries[0].name).toBe('Pens');
+    });
   });
 
   it('passes serialized layout JSON to importLayoutJSON for ID regeneration', async () => {

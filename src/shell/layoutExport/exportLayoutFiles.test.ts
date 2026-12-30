@@ -5,7 +5,10 @@ import type { Bin, DesignId } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
 import type { WorkerPool } from '@/shared/generation/bridge';
+import { TooManyColorsError } from '@/shared/generation/export';
 import type { BinParams } from '@/shared/types/bin';
+import type { ImportedMeshStructure } from '@/shared/types/item';
+import type { AssemblyStructure } from '@/shared/types/assembly';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { clearExportCache } from '@/features/baseplate/utils/exportCache';
 import { boxStl } from '@/test/meshFixtures';
@@ -74,6 +77,51 @@ function request(id: DesignId, overrides: Partial<LayoutExportRequest> = {}): La
     resolveMeshAsset: async () => null,
     ...overrides,
   };
+}
+
+/** One bin for each holder or imported mesh, side by side. */
+function itemRequest(
+  items: Readonly<Record<string, AssemblyStructure | ImportedMeshStructure>>,
+  overrides: Partial<LayoutExportRequest> = {}
+): LayoutExportRequest {
+  const names = Object.keys(items);
+  const envelope = {
+    width: 1,
+    depth: 1,
+    gridUnitMm: 42,
+    heightUnitMm: 7,
+    attachment: {
+      magnetHoles: false,
+      magnetDiameter: 6,
+      magnetDepth: 2,
+      screwHoles: false,
+      screwDiameter: 3,
+    },
+    featureColors: DEFAULT_BIN_PARAMS.featureColors,
+  };
+  return request(designId(names[0]), {
+    layout: createTestLayout({
+      name: 'Desk',
+      bins: names.map((name, i) =>
+        createTestBin({ id: toBinId(name), linkedDesignId: designId(name), x: gridUnits(i) })
+      ),
+    }),
+    loaded: names.map((name) => ({
+      id: designId(name),
+      design: {
+        id: designId(name),
+        name,
+        kind: items[name].kind,
+        envelope,
+        structure: items[name],
+        thumbnail: null,
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+        exportFileNameConfig: null,
+      },
+    })),
+    ...overrides,
+  });
 }
 
 function socketDesign(id: DesignId, name: string) {
@@ -228,6 +276,183 @@ describe('exportLayoutFiles', () => {
       failedItems: 0,
       crashedDesigns: [],
       engineCrashed: false,
+      errors: [new Error('x')],
+    });
+  });
+
+  describe('why files failed', () => {
+    const HOLDER: AssemblyStructure = {
+      kind: 'assembly',
+      schemaVersion: 1,
+      base: { floorThickness: 2 },
+      mirrorAxis: 'x',
+      parts: [],
+    };
+    const importedMesh = (name: string, triangleCount: number): ImportedMeshStructure => ({
+      kind: 'importedMesh',
+      heightUnits: 1,
+      asset: { name, data: '', triangleCount, sizeMm: { x: 1, y: 1, z: 1 }, outlines: [] },
+    });
+
+    it('gives the error of each file that failed, and still ships the others', async () => {
+      const [first, second] = [new Error('no solid'), new Error('no wire')];
+      const exportItem = vi.fn(stl).mockRejectedValueOnce(first).mockRejectedValueOnce(second);
+
+      const result = await exportLayoutFiles(
+        itemRequest(
+          { Pens: HOLDER, Bits: HOLDER, Keys: HOLDER },
+          { bridge: bridge({ exportItem }) }
+        )
+      );
+
+      expect(result).toMatchObject({ kind: 'zip', failedItems: 2, shippedParts: 1 });
+      expect(result).toHaveProperty('errors', [first, second]);
+    });
+
+    it('gives none when no file failed', async () => {
+      const result = await exportLayoutFiles(request(designId('d1')));
+      expect(result).toHaveProperty('errors', []);
+    });
+
+    it('tells a stored mesh that is gone from one that is damaged', async () => {
+      const result = await exportLayoutFiles(
+        itemRequest(
+          { Gone: importedMesh('Gone', 1), Damaged: importedMesh('Damaged', 0) },
+          {
+            resolveMeshAsset: async (entry) =>
+              entry.name === 'Gone' ? null : { ...entry, data: '', outlines: [] },
+          }
+        )
+      );
+
+      expect(result).toMatchObject({ failedItems: 2 });
+      expect(result).toHaveProperty('errors', [
+        new Error('The stored mesh is missing'),
+        new Error('Mesh decode failed: bad declared triangle count'),
+      ]);
+    });
+
+    it('gives the error of the label plates, which the ZIP then leaves out', async () => {
+      const failure = new Error('no glyph');
+      const exportLabelPlates = vi.fn(stl).mockRejectedValue(failure);
+
+      const result = await exportLayoutFiles(
+        socketRequest({ bridge: bridge({ exportLabelPlates }) })
+      );
+
+      expect(result).toHaveProperty('errors', [failure]);
+      const files = Object.keys(await zipFiles(result));
+      expect(files.filter((name) => name.startsWith('labels/'))).toEqual([]);
+    });
+
+    describe('when the second of two label sheets fails', () => {
+      const failure = new Error('no glyph');
+      const box = async () => ({ data: boxStl(), fileName: 'x.stl', format: 'stl' as const });
+      const failingRequest = (format: 'stl' | '3mf'): LayoutExportRequest =>
+        socketRequest({
+          format,
+          labelSheets: 'perDesign',
+          bridge: bridge({
+            exportBin: vi.fn(box),
+            exportLabelPlates: vi.fn(box).mockImplementationOnce(box).mockRejectedValue(failure),
+            exportBaseplate: vi.fn(box),
+          }),
+        });
+
+      it('ships the bins and the baseplate as STL, with no label sheet', async () => {
+        const req = failingRequest('stl');
+        const result = await exportLayoutFiles(req);
+
+        expect(req.bridge.exportLabelPlates).toHaveBeenCalledTimes(2);
+        expect(result).toMatchObject({ shippedParts: 2, baseplate: true, labelsFailed: true });
+        expect(result).toHaveProperty('errors', [failure]);
+        const files = await zipFiles(result);
+        const names = Object.keys(files);
+        expect(names.filter((name) => name.startsWith('bins/'))).toHaveLength(2);
+        expect(names.filter((name) => name.startsWith('labels/'))).toEqual([]);
+        expect(strFromU8(files['manifest.txt'])).not.toContain('labels/');
+        expect(strFromU8(files['print-list.txt'])).not.toContain('plates_');
+      });
+
+      it('keeps the finished sheet out of the 3MF project file', async () => {
+        const req = failingRequest('3mf');
+        const result = await exportLayoutFiles(req);
+
+        expect(req.bridge.exportLabelPlates).toHaveBeenCalledTimes(2);
+        expect(result).toMatchObject({ shippedParts: 2, baseplate: true, labelsFailed: true });
+        const files = await zipFiles(result);
+        const model = strFromU8(unzipSync(files['desk.3mf'])['3D/3dmodel.model']);
+        const names = [...model.matchAll(/<object [^>]*name="([^"]*)"/g)].map((m) => m[1]);
+        expect(names.filter((name) => /^(Screws|Bits)_/.test(name))).toHaveLength(2);
+        expect(names.filter((name) => name.includes('baseplate'))).not.toEqual([]);
+        expect(names.filter((name) => name.includes('plates_'))).toEqual([]);
+        expect(strFromU8(files['manifest.txt'])).not.toContain('labels/');
+        expect(strFromU8(files['print-list.txt'])).not.toContain('plates_');
+      });
+    });
+
+    it('does not say that label sheets failed when all came out', async () => {
+      const result = await exportLayoutFiles(socketRequest({ labelSheets: 'perDesign' }));
+      expect(result).toHaveProperty('labelsFailed', false);
+    });
+
+    it('gives the error of the baseplate', async () => {
+      const failure = new Error('degenerate drawer');
+      const result = await exportLayoutFiles(
+        request(designId('d1'), {
+          bridge: bridge({ exportBaseplate: vi.fn(stl).mockRejectedValue(failure) }),
+        })
+      );
+      expect(result).toMatchObject({ kind: 'zip', baseplate: false });
+      expect(result).toHaveProperty('errors', [failure]);
+    });
+
+    it('gives the error of the 3MF project file', async () => {
+      const id = (i: number): DesignId => designId(`colors-${i}`);
+      const base = request(id(0), {
+        format: '3mf',
+        bridge: bridge({
+          exportBin: vi.fn(async () => ({
+            data: boxStl(),
+            fileName: 'x.stl',
+            format: 'stl' as const,
+            faceGroups: [{ tag: 0, start: 0, count: 1 }],
+          })),
+        }),
+      });
+      const { design } = base.loaded[0];
+      if (!design?.params) throw new Error('No design');
+      const { params } = design;
+      const all = Array.from({ length: 9 }, (_, i) => i);
+
+      const result = await exportLayoutFiles({
+        ...base,
+        layout: createTestLayout({
+          name: 'Desk',
+          bins: all.map((i) =>
+            createTestBin({ id: toBinId(`b${i}`), linkedDesignId: id(i), x: gridUnits(i) })
+          ),
+        }),
+        loaded: all.map((i) => ({
+          id: id(i),
+          design: {
+            ...design,
+            id: id(i),
+            name: `Box ${i}`,
+            params: {
+              ...params,
+              featureColors: {
+                ...params.featureColors,
+                enabled: true,
+                body: `#0000${i}0`,
+                base: `#00${i}0ff`,
+              },
+            },
+          },
+        })),
+      });
+
+      expect(result).toHaveProperty('errors', [expect.any(TooManyColorsError)]);
     });
   });
 
@@ -534,6 +759,22 @@ describe('exportLayoutFiles', () => {
       expect(manifest).toContain('1 bin of Tray skipped (the 3D engine crashed): grid (1, 0).');
       expect(strFromU8(files['print-list.txt'])).not.toContain('Tray');
       expect(progress.at(-1)).toBe(4);
+    });
+
+    it('gives the crash of each bin that it leaves out', async () => {
+      const result = await exportLayoutFiles(
+        designs(
+          { Box: {}, Tray: { width: 2 }, Wide: { width: 11 } },
+          {
+            bridge: bridge({
+              exportBin: crashing(2, 2, stl),
+              exportSplitBin: crashing(11, 2, split),
+            }),
+          }
+        )
+      );
+      expect(result).toMatchObject({ kind: 'zip', shippedParts: 1 });
+      expect(result).toHaveProperty('errors', [crash(), crash()]);
     });
 
     it('counts only the bins in the ZIP in the totals', async () => {

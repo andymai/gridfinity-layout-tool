@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { AdapterChange, SyncAdapters } from '@/core/sync/adapters/types';
+import { runDeleteAccount } from '@/core/sync/deleteAccount';
 import { getPendingEntries } from '@/core/sync/engine';
 import { clearLastSignedInUserId } from '@/core/sync/lastSignedInUser';
 import { dropOutdatedDeletes } from '@/core/sync/outdatedDeletes';
@@ -101,6 +102,47 @@ describe('provisional deletes', () => {
     await hearAs('comparison', gone, answer('ben'));
     expect(await waiting()).toEqual(['delete 2000 ann']);
     expect(await outbox.getDue(Infinity)).toEqual([]);
+  });
+
+  it('are not for an account that the device forgets before their write', async () => {
+    const adapters = { layouts: { subscribe } } as unknown as SyncAdapters;
+    onTestFinished(queueProvisionalDeletes(adapters, 'comparison'));
+    listeners.forEach((listener) => listener(gone));
+    clearLastSignedInUserId();
+    await Promise.resolve();
+    note('ann')();
+    expect(await waiting()).toEqual([]);
+  });
+
+  it('go out for the next account after the last one was deleted during a delete', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 204 }));
+    const { clear: clearStore } = IDBObjectStore.prototype;
+    const clear = vi.spyOn(IDBObjectStore.prototype, 'clear');
+    clear.mockImplementationOnce(function (this: IDBObjectStore) {
+      listeners.forEach((listener) => listener(gone));
+      return clearStore.call(this);
+    });
+    onTestFinished(() => {
+      clear.mockRestore();
+      vi.unstubAllGlobals();
+    });
+    const adapters = { layouts: { subscribe, list: async () => [] } } as unknown as SyncAdapters;
+    const deleteAccount = async (): Promise<void> => {
+      const result = await runDeleteAccount({
+        adapters,
+        promptConfirm: async () => 'confirm',
+        onAnonymous: () => undefined,
+      });
+      expect(result).toEqual({ status: 'deleted' });
+      expect(clear).toHaveBeenCalledOnce();
+    };
+    await hearAs('comparison', deleteAccount);
+
+    note('ben')();
+    await hearAs('comparison', gone, answer('ben'));
+    await dropOutdatedDeletes({ layouts: { study: { modifiedAt: 1000 } } }, (write) => write());
+    const due = await outbox.getDue(Infinity);
+    expect(due.map(({ op, id, userId }) => [op, id, userId])).toEqual([['delete', 'study', 'ben']]);
   });
 
   it('go on after a write that failed', async () => {

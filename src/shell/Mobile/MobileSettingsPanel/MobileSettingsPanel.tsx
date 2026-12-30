@@ -1,4 +1,4 @@
-import { useCallback, useState, Suspense } from 'react';
+import { useCallback } from 'react';
 import { GITHUB_REPO_URL } from '@/shared/constants/links';
 // Import stores directly to avoid circular dependency via barrel export
 import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
@@ -16,8 +16,6 @@ import { SubHeader } from '@/shared/components/PanelText';
 import { DrawerShapeSection } from '@/features/drawer-shape';
 import { SettingsRow } from '@/shared/components/SettingsRow';
 import { HeightUnitSolver } from '@/shared/components/HeightUnitSolver';
-import { LoadingFallback } from '@/shared/components/LoadingFallback';
-import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { LENGTH_DECIMALS, fromMm, toMm } from '@/shared/utils/lengthUnit';
@@ -27,13 +25,7 @@ import { START_IN_LABELS } from '@/shared/schema/settingsCatalog';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { UserDock } from '@/shared/components/UserDock';
 import { AppVersionButton } from '@/shared/components/AppVersionButton';
-import type { SettingsTabId } from '@/shell/Modals/SettingsModal/types';
 import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
-
-// Lazy load SettingsModal — only loaded when user taps the button
-const SettingsModal = lazyWithRetry(() =>
-  import('@/shell/Modals/SettingsModal').then(namedExport('SettingsModal'))
-);
 
 /**
  * Mobile settings panel with per-layout drawer/grid controls.
@@ -46,10 +38,6 @@ export function MobileSettingsPanel() {
   const closePanel = useCallback(() => {
     useMobileStore.getState().closeMobilePanel();
   }, []);
-  const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTabId | undefined>(
-    undefined
-  );
   const {
     drawer,
     widthStep,
@@ -99,11 +87,6 @@ export function MobileSettingsPanel() {
     const option = START_IN_OPTIONS.find((candidate) => candidate === value);
     if (option) useSettingsStore.getState().updateSetting('startIn', option);
   }, []);
-
-  const openSettingsModal = (tab?: SettingsTabId) => {
-    setSettingsInitialTab(tab);
-    setShowSettingsModal(true);
-  };
 
   return (
     <div className="pb-4 space-y-6">
@@ -343,7 +326,7 @@ export function MobileSettingsPanel() {
         <Button
           variant="ghost"
           fullWidth
-          onClick={() => openSettingsModal()}
+          onClick={() => window.dispatchEvent(new CustomEvent('open-settings-modal'))}
           className="flex items-center justify-between px-4 py-3 bg-surface-elevated rounded-lg hover:bg-surface-hover"
         >
           <div className="flex items-center gap-3">
@@ -443,26 +426,13 @@ export function MobileSettingsPanel() {
       </section>
 
       <UserDock
-        onOpenSettings={() => {
-          setSettingsInitialTab('account');
-          setShowSettingsModal(true);
-        }}
+        onOpenSettings={() =>
+          window.dispatchEvent(
+            new CustomEvent('open-settings-modal', { detail: { tab: 'account' } })
+          )
+        }
         onOpenYearReview={closePanel}
       />
-
-      {/* Settings Modal — rendered locally so it works on mobile (Sidebar not mounted) */}
-      {showSettingsModal && (
-        <Suspense fallback={<LoadingFallback variant="overlay" label={t('settings.title')} />}>
-          <SettingsModal
-            isOpen={showSettingsModal}
-            onClose={() => {
-              setShowSettingsModal(false);
-              setSettingsInitialTab(undefined);
-            }}
-            initialTab={settingsInitialTab}
-          />
-        </Suspense>
-      )}
     </div>
   );
 }

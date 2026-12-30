@@ -3,13 +3,8 @@ import { CUTOUT_OPEN_SIDES, isCradle, MIN_OPEN_SIDE_WIDTH_MM } from '@/features/
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useLoadedMeshAssets } from '@/shared/hooks/useMeshOutlines';
 import { useTranslation } from '@/i18n';
-import { Button, NumberField } from '@/design-system';
-import {
-  getSegmentClass,
-  SEGMENT_ACTIVE,
-  SEGMENT_GROUP_CLASS,
-  SEGMENT_INACTIVE,
-} from '@/shared/components/segmentedControlClasses';
+import { Button, NumberField, SegmentedControl } from '@/design-system';
+import { SEGMENT_ACTIVE, SEGMENT_INACTIVE } from '@/shared/components/segmentedControlClasses';
 import { normalizeOpenSides, openSideBlocker } from '@/shared/utils/cutoutOpenSides';
 import type { OpenSideBlocker } from '@/shared/utils/cutoutOpenSides';
 import { cutoutOutlineRing, meshOutlineRings, ringBounds } from '@/shared/utils/cutoutOutline';
@@ -45,10 +40,7 @@ const BLOCKER_HINT_KEY: Partial<Record<OpenSideBlocker, string>> = {
   taper: 'binDesigner.cutouts.openSidesBlocked.taper',
 };
 
-const FORMS: readonly { readonly tunnel: boolean; readonly key: string }[] = [
-  { tunnel: false, key: 'binDesigner.cutouts.openSideForm.open' },
-  { tunnel: true, key: 'binDesigner.cutouts.openSideForm.tunnel' },
-];
+const FORMS = ['open', 'tunnel'] as const;
 
 const CHIP_CLASS =
   'h-5 min-w-[20px] rounded px-1 text-micro font-medium leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50';
@@ -171,28 +163,21 @@ export function CutoutOpenSidesControls({
                   <span className="w-10 text-micro text-content-tertiary">
                     {t(SIDE_LABEL_KEY[spec.side])}
                   </span>
-                  <div
-                    role="group"
+                  <SegmentedControl
+                    size="compact"
+                    fullWidth
+                    className="flex-1"
                     aria-label={t('binDesigner.cutouts.openSideForm')}
-                    className={`${SEGMENT_GROUP_CLASS} flex-1`}
-                  >
-                    {FORMS.map(({ tunnel, key }) => {
-                      const active = (spec.tunnel === true) === tunnel;
-                      return (
-                        <Button
-                          key={key}
-                          type="button"
-                          variant="ghost"
-                          disabled={disabled}
-                          onClick={() => patch(spec.side, { tunnel: tunnel || undefined })}
-                          aria-pressed={active}
-                          className={`flex-1 py-0.5 text-micro leading-none ${getSegmentClass(active)}`}
-                        >
-                          {t(key)}
-                        </Button>
-                      );
-                    })}
-                  </div>
+                    options={FORMS.map((form) => ({
+                      value: form,
+                      label: t(`binDesigner.cutouts.openSideForm.${form}`),
+                      disabled,
+                    }))}
+                    value={spec.tunnel === true ? 'tunnel' : 'open'}
+                    onChange={(form) =>
+                      patch(spec.side, { tunnel: form === 'tunnel' || undefined })
+                    }
+                  />
                 </div>
                 {!cradle && (
                   <NumberField

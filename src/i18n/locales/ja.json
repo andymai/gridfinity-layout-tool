@@ -4529,6 +4529,7 @@
   "layoutExport.designsFailed": "このデバイスにデザインを保存できなかったため、何も変更されていません。もう一度お試しください。",
   "layoutExport.nothingToExport": "エクスポートできるものがありませんでした。",
   "layoutExport.itemsFailed_other": "リンクされたデザイン{count}件のエクスポートに失敗し、アーカイブから除外されました。",
+  "layoutExport.labelsFailed": "ラベルプレートのエクスポートに失敗し、アーカイブから除外されました。",
   "layoutExport.binsCrashed": "3Dエンジンがクラッシュしたため、ZIPに含まれていません：{names}",
   "layoutExport.moreDesigns": "+{count}件",
   "layoutExport.meshFault": "次のデザインの形状に不具合があるため、ファイルが正しく印刷されないことがあります：{names}。デザインを変更するか、そのまま ZIP をダウンロードしてください。小さな隙間はスライサーで修復できます。",

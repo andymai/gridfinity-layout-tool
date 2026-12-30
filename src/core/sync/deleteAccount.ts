@@ -3,10 +3,19 @@ import { isSameSession } from './session/pendingSignOut';
 import { useSessionStore } from './session/useSession';
 import { cancelClaims } from './claimRuns';
 import { stop as stopEngine } from './engine';
-import { clearAll as clearOutbox } from './outbox';
-import { clearLastSignedInUserId } from './lastSignedInUser';
+import { clearAll as clearOutbox, discardOfAccount } from '@/core/sync/outbox';
+import {
+  accountOfPage,
+  forgetDeletedUser,
+  persistLastSignedInUserId,
+  readLastSignedInUserId,
+} from '@/core/sync/lastSignedInUser';
+import { createLogger } from '@/core/logger';
+import { isOk } from '@/core/result';
 import { countLocalItems } from './localItems';
 import type { SyncAdapters } from './adapters/types';
+
+const log = createLogger('DeleteAccount');
 
 export type DeleteAccountConfirmResult = 'confirm' | 'cancel';
 export type DeleteAccountConfirmPrompt = (input: {
@@ -47,6 +56,7 @@ export type DeleteAccountResult =
  */
 export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<DeleteAccountResult> {
   const { user } = useSessionStore.getState();
+  const userId = user?.userId ?? accountOfPage();
   // Another tab can sign in as somebody else at any wait below.
   const isStillTheirs = (): boolean => isSameSession(useSessionStore.getState().user, user);
 
@@ -71,7 +81,12 @@ export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<Delet
   if (useSessionStore.getState().user === null || isStillTheirs()) {
     const cleared = cancelClaims(async () => {
       await clearOutbox();
-      clearLastSignedInUserId();
+      if (userId === null) return;
+      forgetDeletedUser(userId);
+      const discarded = await discardOfAccount(userId);
+      if (isOk(discarded)) return;
+      log.warn('The outbox kept a change of the deleted account', { code: discarded.error.code });
+      if (readLastSignedInUserId() === null) persistLastSignedInUserId(userId);
     }).catch(() => {
       // The account is gone all the same. With its user still noted, the next account
       // is asked before a leftover edit or delete goes to it.

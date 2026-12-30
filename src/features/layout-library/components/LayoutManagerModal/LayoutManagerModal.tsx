@@ -13,6 +13,8 @@ import { FolderBreadcrumb } from './FolderBreadcrumb';
 import { MoveToFolderDialog } from './MoveToFolderDialog';
 import { useLayoutFolders } from '@/shared/hooks/useLayoutFolders';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
+import { captureException } from '@/shared/analytics/posthog';
+import { captureExportFailure } from '@/shared/generation/captureExportFailure';
 import { sayDesignsLeftOut } from '@/shared/utils/designsLeftOut';
 import { childFolders, entriesInFolder, entryFolderId, folderPath } from '@/core/storage';
 import type { ViewMode } from './ViewModeToggle';
@@ -229,7 +231,10 @@ function LayoutManagerModalContent({
         } else {
           addToast(t('layouts.archiveImportFailed'), 'error');
         }
-      } catch {
+      } catch (error) {
+        captureException(error instanceof Error ? error : new Error(String(error)), {
+          source: 'layout_archive_import',
+        });
         addToast(t('layouts.archiveImportFailed'), 'error');
       }
     },
@@ -253,7 +258,8 @@ function LayoutManagerModalContent({
       } else {
         addToast(t('layouts.exportedAll', { count: exported }), 'success');
       }
-    } catch {
+    } catch (error) {
+      captureExportFailure(error, { source: 'layout_archive_export', export_format: 'json' });
       addToast(t('layouts.exportFailed'), 'error');
     } finally {
       setIsExporting(false);

@@ -17,12 +17,10 @@ export interface CanvasPanApi {
   ) => boolean;
 }
 
-/** Space belongs to a focused field, a switch or a radio. */
+/** Space belongs to a focused field or a switch. */
 const focusOwnsSpace = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
-  !!target.closest(
-    'input, textarea, [contenteditable="true"], [role="switch"], [role="radio"], [data-popover]'
-  );
+  !!target.closest('input, textarea, [contenteditable="true"], [role="switch"], [data-popover]');
 
 const pressesOnSpace = (target: EventTarget | null): boolean =>
   target instanceof HTMLButtonElement || target instanceof HTMLSelectElement;
@@ -45,9 +43,9 @@ export function useCanvasPan(
       spaceHeldRef.current = held;
       setSpaceHeld(held);
     };
-    // A click leaves the focus on a tool button, and Space must still pan then.
-    // Only the focus event tells the two apart: the key press itself makes the
-    // browser match `:focus-visible`.
+    // A click leaves the focus on a tool button or a radio, and Space must still
+    // pan then. Only the focus event tells the two apart: the key press itself
+    // makes the browser match `:focus-visible`.
     let keyboardFocus: EventTarget | null = null;
     const noteFocus = (target: EventTarget | null): void => {
       keyboardFocus = target instanceof Element && focusFromKeyboard(target) ? target : null;

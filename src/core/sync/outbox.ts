@@ -15,7 +15,10 @@
  * intermediate states, we always push the latest local snapshot).
  */
 
+import { tryCatchAsync } from '@/core/result';
+import type { Result, StorageError } from '@/core/result';
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
+import { classifyStorageError } from '@/core/storage/errorUtils';
 import type { SyncKind } from './adapters/types';
 import { accountOfPage } from '@/core/sync/lastSignedInUser';
 
@@ -371,6 +374,13 @@ export async function discardDeletesOfNoAccount(): Promise<void> {
 
 export async function clearAllButDeletesOfAccounts(): Promise<void> {
   await discardWhere((entry) => entry.op !== 'delete' || entry.userId === undefined);
+}
+
+export function discardOfAccount(userId: string): Promise<Result<void, StorageError>> {
+  return tryCatchAsync(
+    () => discardWhere((entry) => entry.userId === userId),
+    (error) => classifyStorageError(error, 'indexedDB')
+  );
 }
 
 async function discardWhere(isDropped: (entry: OutboxEntry) => boolean): Promise<void> {

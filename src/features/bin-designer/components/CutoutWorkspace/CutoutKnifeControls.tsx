@@ -9,17 +9,13 @@
  */
 
 import { useDesignerStore } from '@/features/bin-designer/store';
-import type {
-  Cutout,
-  KnifeSlotAxis,
-  KnifeSlotOpenEnd,
-  KnifeSpec,
-} from '@/features/bin-designer/types';
+import type { Cutout, KnifeSlotAxis, KnifeSpec } from '@/features/bin-designer/types';
 import { DEFAULT_KNIFE_SPEC, knifeSlotAxis } from '@/features/bin-designer/types';
 import { binDimensions } from '@/shared/utils/binDimensions';
 import { knifeSlotSize, withKnifeHandleSide } from '@/features/bin-designer/utils/knifeSlotCutout';
+import type { KnifeSlotHandleSide } from '@/features/bin-designer/utils/knifeSlotCutout';
 import { useTranslation } from '@/i18n';
-import { Button, NumberField } from '@/design-system';
+import { Button, NumberField, SegmentedControl } from '@/design-system';
 import { cn } from '@/design-system/cn';
 import { getSegmentClass, SEGMENT_GROUP_CLASS } from '@/shared/components/segmentedControlClasses';
 import { LabelInfo } from '@/shared/components/InfoDot';
@@ -46,13 +42,8 @@ const ORIENTATIONS: readonly { readonly value: KnifeSlotAxis; readonly labelKey:
   { value: 'vertical', labelKey: 'binDesigner.cutouts.knifeOrientation.vertical' },
 ];
 
-/** Handle-side options in reading order; `null` = enclosed on both ends. */
-const OPEN_ENDS: readonly { readonly value: KnifeSlotOpenEnd | null; readonly labelKey: string }[] =
-  [
-    { value: 'end', labelKey: 'binDesigner.cutouts.knifeOpenEnd.end' },
-    { value: 'start', labelKey: 'binDesigner.cutouts.knifeOpenEnd.start' },
-    { value: null, labelKey: 'binDesigner.cutouts.knifeOpenEnd.enclosed' },
-  ];
+/** In reading order. */
+const HANDLE_SIDES: readonly KnifeSlotHandleSide[] = ['end', 'start', 'enclosed'];
 
 const CHIP_BASE = 'rounded border px-1.5 py-0.5 text-label transition-colors';
 const CHIP_INACTIVE =
@@ -124,8 +115,8 @@ export function CutoutKnifeControls({
     applySpec({ ...rest, ...patch });
   };
 
-  const setOpenEnd = (openEnd: KnifeSlotOpenEnd | null): void => {
-    onUpdate({ knife: withKnifeHandleSide(knife, openEnd ?? 'enclosed') });
+  const setHandleSide = (side: KnifeSlotHandleSide): void => {
+    onUpdate({ knife: withKnifeHandleSide(knife, side) });
   };
 
   // The blade lies along local X, so a quarter turn swings it between the bin's
@@ -256,28 +247,18 @@ export function CutoutKnifeControls({
             {t('binDesigner.cutouts.knifeOpenEndDetail')}
           </LabelInfo>
         </div>
-        <div
-          role="group"
+        <SegmentedControl
+          size="compact"
+          fullWidth
           aria-label={t('binDesigner.cutouts.knifeOpenEnd')}
-          className={SEGMENT_GROUP_CLASS}
-        >
-          {OPEN_ENDS.map(({ value, labelKey }) => {
-            const active = (knife.openEnd ?? null) === value;
-            return (
-              <Button
-                key={labelKey}
-                type="button"
-                variant="ghost"
-                disabled={disabled}
-                onClick={() => setOpenEnd(value)}
-                aria-pressed={active}
-                className={`flex-1 py-0.5 text-micro leading-none ${getSegmentClass(active)}`}
-              >
-                {t(labelKey)}
-              </Button>
-            );
-          })}
-        </div>
+          options={HANDLE_SIDES.map((side) => ({
+            value: side,
+            label: t(`binDesigner.cutouts.knifeOpenEnd.${side}`),
+            disabled,
+          }))}
+          value={knife.openEnd ?? 'enclosed'}
+          onChange={setHandleSide}
+        />
       </div>
 
       {clamp && (

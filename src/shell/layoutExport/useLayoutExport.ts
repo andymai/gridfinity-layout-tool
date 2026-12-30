@@ -18,6 +18,10 @@ import { useTranslation } from '@/i18n';
 import { trackEvent, trackToolConverted } from '@/shared/analytics/posthog';
 import { getErrorMessage } from '@/shared/utils/errors';
 import { bridgeManager, workerPoolManager } from '@/shared/generation/bridge';
+import {
+  captureExportFailure,
+  captureExportFailures,
+} from '@/shared/generation/captureExportFailure';
 import { resolveMeshAsset } from '@/shared/generation/meshRefs';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
@@ -110,7 +114,11 @@ export function useLayoutExport(): UseLayoutExportReturn {
       let bridge;
       try {
         bridge = await bridgeManager.acquire();
-      } catch {
+      } catch (error) {
+        captureExportFailure(error, {
+          source: 'layout_export_engine_start',
+          export_format: format,
+        });
         useToastStore.getState().addToast(t('layoutExport.engineNotReady'), 'error');
         setIsExporting(false);
         return 'failed';
@@ -175,6 +183,9 @@ export function useLayoutExport(): UseLayoutExportReturn {
           }
           return 'meshFault';
         }
+        // The person can split the baseplate again, and the message names its pieces.
+        const errors = result.errors.filter((e) => !(e instanceof BaseplateBedOverageError));
+        captureExportFailures(errors, { source: 'layout_export', export_format: format });
         if (result.kind === 'nothing' && result.engineCrashed) {
           addToast(t('layoutExport.nothingCrashed'), 'error');
           return 'failed';
@@ -188,6 +199,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
           addToast(t('layoutExport.nothingToExport'), 'error');
           return 'failed';
         }
+        if (result.labelsFailed) leftOut.push(t('layoutExport.labelsFailed'));
         const binsLeftOut = result.crashedDesigns.length > 0;
         if (binsLeftOut) {
           const names = designNames(result.crashedDesigns, loaded);
@@ -232,6 +244,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
         }
         return binsLeftOut ? 'binsLeftOut' : 'delivered';
       } catch (error: unknown) {
+        captureExportFailure(error, { source: 'layout_export', export_format: format });
         useToastStore.getState().addToast(getErrorMessage(error, 'Export failed'), 'error');
         return 'failed';
       } finally {

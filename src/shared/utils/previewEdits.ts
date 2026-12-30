@@ -7,18 +7,20 @@ import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
 import type { Layout } from '@/core/types';
 import type { TFunction } from '@/i18n';
+import { RELOAD_GRACE_MS } from '@/shared/pwa/staleRecovery';
 
 /** One key for an offer to reload and for the question that follows it, so the question replaces the offer. */
 export const RELOAD_TOAST = 'app-reload';
 
-let dropped: Layout | null = null;
-let leavesRunning = 0;
+const drops = new Set<{ readonly layout: Layout }>();
+
+const isDropped = (layout: Layout): boolean => [...drops].some((drop) => drop.layout === layout);
 
 /** Whether the open preview has edits that nothing stores, so leaving the page loses them. */
 export function previewEdited(): boolean {
   const { activeLayoutId, layout } = useLayoutStore.getState();
   const preview = useSharedPreviewStore.getState().sharedPreview;
-  if (activeLayoutId !== SHARED_PREVIEW_ID || !preview || layout === dropped) return false;
+  if (activeLayoutId !== SHARED_PREVIEW_ID || !preview || isDropped(layout)) return false;
   // The room of an editable share stores each edit. An own server can run without rooms.
   const hasRooms = Boolean(import.meta.env.VITE_LIVEBLOCKS_PUBLIC_KEY);
   if (hasRooms && preview.cloudShareId !== null && preview.permission === 'edit') return false;
@@ -55,8 +57,10 @@ export const PREVIEW_KEPT = layoutInvalidOperation(
  * The person agreed to lose the edits in `layout`, so the browser need not ask again.
  * A later edit counts.
  */
-export function dropPreviewEdits(layout: Layout = useLayoutStore.getState().layout): void {
-  dropped = layout;
+export function dropPreviewEdits(layout: Layout = useLayoutStore.getState().layout): () => void {
+  const drop = { layout };
+  drops.add(drop);
+  return () => void drops.delete(drop);
 }
 
 /**
@@ -65,14 +69,21 @@ export function dropPreviewEdits(layout: Layout = useLayoutStore.getState().layo
  * a failure. Pass the layout that the person agreed about when work came in between.
  */
 export async function withEditsDropped<T>(leave: () => Promise<T>, layout?: Layout): Promise<T> {
-  dropPreviewEdits(layout);
-  leavesRunning += 1;
+  const countAgain = dropPreviewEdits(layout);
   try {
     return await leave();
   } finally {
-    leavesRunning -= 1;
-    if (leavesRunning === 0) dropped = null;
+    countAgain();
   }
+}
+
+export function reloadDroppingEdits(
+  reload: () => Promise<boolean>,
+  layout?: Layout
+): Promise<void> {
+  return withEditsDropped(async () => {
+    if (await reload()) await new Promise((resolve) => setTimeout(resolve, RELOAD_GRACE_MS));
+  }, layout);
 }
 
 /** Runs `leave` when `mayLeavePreview` allows it, and answers `kept` when it does not. */
@@ -84,9 +95,9 @@ export async function leavingPreview<T>(leave: () => Promise<T>, kept: T): Promi
  * Runs `reload`, but asks first when it takes away edits of the open preview. For a
  * reload that a "no" in the browser's own question would leave half done.
  */
-export function reloadPastPreview(t: TFunction, reload: () => void): void {
+export function reloadPastPreview(t: TFunction, reload: () => Promise<boolean>): void {
   if (!previewEdited()) {
-    reload();
+    void reload();
     return;
   }
   useToastStore.getState().addToast({
@@ -96,10 +107,7 @@ export function reloadPastPreview(t: TFunction, reload: () => void): void {
     duration: 0,
     action: {
       label: t('pwaUpdate.reload'),
-      onClick: () => {
-        dropPreviewEdits();
-        reload();
-      },
+      onClick: () => reloadDroppingEdits(reload),
     },
   });
 }

@@ -551,7 +551,7 @@ function BinPreviewCanvas({
     // writes the params it reads back into the store.
     if (isPreview || wasmStatus === 'unsupported') return;
     if (wasmStatus === 'error') {
-      reloadApp('designer_engine_retry', { dropWasmCache: true });
+      void reloadApp('designer_engine_retry', { dropWasmCache: true });
     } else {
       const { params: currentParams, setParams } = getDisplayed();
       setParams({ ...currentParams });
