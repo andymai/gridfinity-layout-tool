@@ -111,7 +111,7 @@ export function BottomNavBar() {
             key={item.id}
             variant="ghost"
             onClick={() => toggleMobilePanel(item.id)}
-            className="flex-1 flex flex-col items-center justify-center gap-0.5 rounded-none hover:bg-transparent"
+            className="min-w-0 flex-auto flex flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-none px-0.5 hover:bg-transparent"
             style={{
               color: isActive ? 'var(--color-primary)' : 'var(--text-tertiary)',
               backgroundColor: isActive ? 'var(--bg-hover)' : 'transparent',
@@ -126,7 +126,7 @@ export function BottomNavBar() {
       <Button
         variant="contrast"
         onClick={openExport}
-        className="m-1 flex h-auto flex-1 flex-col items-center justify-center gap-0.5 px-1 py-0"
+        className="m-1 flex h-auto min-w-0 flex-auto flex-col items-center justify-center gap-0.5 whitespace-nowrap px-0.5 py-0"
       >
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           {ICON_PATHS.download.map((d) => (
