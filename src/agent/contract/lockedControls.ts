@@ -12,6 +12,7 @@ export const LOCKED_CONTROLS = [
   'base.footLatticeY',
   'base.lightweight',
   'floorPattern.enabled',
+  'floorTexture',
   'base.stackingLip',
   'base.rimFillet',
   'base.lipNotches',

@@ -1614,6 +1614,11 @@ const en: Record<string, string> = {
     'Perforate the bin floor with a drainage or ventilation pattern so water and air pass through.',
   'help.target.binDesigner.floorPattern.keywords':
     'floor|pattern|drainage|drain|vent|ventilation|holes|perforation|mesh|airflow',
+  'help.target.binDesigner.floorTexture.title': 'Floor texture',
+  'help.target.binDesigner.floorTexture.description':
+    'Raise small points or diagonal bars on the bin floor, so flat parts such as washers are easy to pick up.',
+  'help.target.binDesigner.floorTexture.keywords':
+    'floor texture|knurl|diamond|ribs|grip|raised|relief|pyramids|pick up|washers|small parts',
   'help.target.binDesigner.floorText.title': 'Floor text',
   'help.target.binDesigner.floorText.description':
     'Engrave or emboss a caption on the inside floor of the bin.',
@@ -2533,6 +2538,9 @@ const en: Record<string, string> = {
   'binDesigner.export.labelListPlates_other':
     'You get 1 bin and {count} label plates in one ZIP file.',
   'binDesigner.export.labelListOff': 'You get this bin with the labels of the panel.',
+  'binDesigner.export.includeTexture': 'Include the texture',
+  'binDesigner.export.textureSize': 'The texture adds about {size} MB to the file.',
+  'binDesigner.export.textureOff': 'This file gets a smooth floor. STL and 3MF keep the texture.',
   'binDesigner.export.jsonHint':
     'The editable design, for re-importing or sharing. Not a printable model.',
   'binDesigner.threeDModel': '3D model',
@@ -2954,6 +2962,8 @@ const en: Record<string, string> = {
     'Cut a pattern through the walls to save filament and see what is inside.',
   'binDesigner.featureTip.drainageHoles':
     'Holes through the floor and feet, so water and dust drain straight out.',
+  'binDesigner.featureTip.floorTexture':
+    'Raise small points or bars on the floor, so flat parts are easy to pick up.',
   'binDesigner.featureTip.labelPlates':
     'Print labels as plates that click into the tab, and swap them when the contents change.',
   'binDesigner.featureTip.magnetHoles':
@@ -5265,6 +5275,13 @@ const en: Record<string, string> = {
     'Removes the walls and keeps the feet and the floor, so the bin is just its Gridfinity base. It still locks into a baseplate. Keep the stacking lip for a raised edge that still stacks and takes the colours, or clear it for a flat plate.',
   'binDesigner.base.floorPattern': 'Drainage holes',
   'binDesigner.floorTexture.title': 'Floor texture',
+  'binDesigner.floorTexture.hint': 'Stands {height} mm high, smooth along the walls',
+  'binDesigner.floorTexture.tooSmall': 'This floor is too small for the texture.',
+  'binDesigner.floorTexture.noFloor': 'This bin has no closed floor for a texture.',
+  'binDesigner.texture.pattern': 'Texture shape',
+  'binDesigner.texture.ribs': 'Ribs',
+  'binDesigner.texture.size': 'Texture size',
+  'binDesigner.texture.sizeHint': 'Finer to the left, bolder to the right',
   'binDesigner.base.bodyType': 'Body type',
   'binDesigner.base.bodyType.standard': 'Standard',
   'binDesigner.base.bodyType.standard.description':

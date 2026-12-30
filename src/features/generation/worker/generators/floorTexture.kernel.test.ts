@@ -7,6 +7,7 @@ import type { BinParams, Cutout, TexturePattern } from '@/shared/types/bin';
 import { unwrap as unwrapResult } from '@/core/result';
 import { buildSTLBuffer } from '@/shared/generation/export';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
+import { floorTextureStepMb, withoutTexture } from '@/features/bin-designer/utils/stepTexture';
 import { textureShape } from '@/shared/utils/floorTexturePlan';
 import type { MeshData } from '../../bridge/types';
 import * as manifoldRuntime from '../manifoldRuntime';
@@ -181,6 +182,23 @@ describe('the print estimate of a textured floor', () => {
     const priced = estimatePrint(textured).volumeMm3 - estimatePrint(plain).volumeMm3;
     expect(real).toBeGreaterThan(0);
     expect(Math.abs(priced - real) / estimatePrint(textured).volumeMm3).toBeLessThan(0.015);
+  });
+});
+
+describe('the size that a texture adds to a STEP file', () => {
+  it.each<[string, Partial<BinParams>]>([
+    ['diamonds', { floorTexture: { pattern: 'diamond' } }],
+    ['fine ribs', { floorTexture: { pattern: 'ribs', scale: 0 } }],
+    ['diamonds over drainage holes', { floorTexture: { pattern: 'diamond' }, ...HOLES }],
+  ])('is close to the estimate for %s', async (_, over) => {
+    const size = async (params: BinParams): Promise<number> => {
+      clearAllCaches();
+      return (await exportBin(params, 'step')).data.byteLength / 1e6;
+    };
+    const textured = bin(null, over);
+    const added = (await size(textured)) - (await size(withoutTexture(textured)));
+    expect(floorTextureStepMb(textured) / added).toBeGreaterThan(0.75);
+    expect(floorTextureStepMb(textured) / added).toBeLessThan(1.3);
   });
 });
 

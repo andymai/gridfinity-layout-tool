@@ -35,8 +35,10 @@ import { FLOOR_PATTERN_BORDER, floorWindowSpan } from '@/shared/generation/floor
 import type { CellInfo } from '@/shared/generation/cellDecomposition';
 import {
   stampPatternOpenArea,
+  stampPatternOpening,
   wallPatternElementMetrics,
 } from '@/shared/generation/wallPatternMetrics';
+import type { StampPatternOpening } from '@/shared/generation/wallPatternMetrics';
 
 /**
  * Approximate open-area fraction of each pattern at neutral scale — the share
@@ -280,7 +282,11 @@ function dividerPatternReduction(
 const wallBeside = (side: LowFrontSide): LowFrontSide =>
   side === 'front' || side === 'back' ? 'left' : 'front';
 
-const NO_OPENING = { areaMm2: 0, depthMm: 0 };
+export interface FloorPatternOpening extends StampPatternOpening {
+  readonly depthMm: number;
+}
+
+const NO_OPENING: FloorPatternOpening = { areaMm2: 0, edgeMm: 0, depthMm: 0 };
 
 /**
  * What the floor pattern removes: the open area of every window, and what its
@@ -301,7 +307,7 @@ export function floorPatternOpening(
   floorThickness: number,
   feet: readonly CellInfo[],
   feetDetach: boolean
-): { readonly areaMm2: number; readonly depthMm: number } {
+): FloorPatternOpening {
   const floorPattern = params.floorPattern;
   if (floorPattern?.enabled !== true) return NO_OPENING;
   if (raisedShapesBuild(params)) return NO_OPENING;
@@ -322,28 +328,30 @@ export function floorPatternOpening(
   const isFlat = isSocketlessBase(params.base.style);
   const gridUnitMmY = params.gridUnitMmY ?? params.gridUnitMm;
   const scale = floorPattern.scale ?? DEFAULT_PATTERN_SCALE;
-  const openArea = (w: number, h: number): number =>
-    stampPatternOpenArea(floorPattern.pattern, params.height, scale, w, h);
+  const opening = (w: number, h: number): StampPatternOpening =>
+    stampPatternOpening(floorPattern.pattern, params.height, scale, w, h);
 
   if (isFlat) {
     const border = 2 * FLOOR_PATTERN_BORDER;
-    const areaMm2 = openArea(innerW - border, innerD - border);
-    return { areaMm2, depthMm: floorThickness };
+    return { ...opening(innerW - border, innerD - border), depthMm: floorThickness };
   }
   const footWindow = (units: number, pitch: number): number =>
     floorWindowSpan(units, pitch, params.wallThickness);
-  const openPerSize = new Map<string, number>();
-  const areaMm2 = feet.reduce((sum, { widthUnits, depthUnits }) => {
+  const openPerSize = new Map<string, StampPatternOpening>();
+  let areaMm2 = 0;
+  let edgeMm = 0;
+  for (const { widthUnits, depthUnits } of feet) {
     const key = `${widthUnits}x${depthUnits}`;
-    const area =
+    const open =
       openPerSize.get(key) ??
-      openArea(footWindow(widthUnits, params.gridUnitMm), footWindow(depthUnits, gridUnitMmY));
-    openPerSize.set(key, area);
-    return sum + area;
-  }, 0);
+      opening(footWindow(widthUnits, params.gridUnitMm), footWindow(depthUnits, gridUnitMmY));
+    openPerSize.set(key, open);
+    areaMm2 += open.areaMm2;
+    edgeMm += open.edgeMm;
+  }
   const slabOnly = isUndersideRelief(params.base) || feetDetach;
   const socketMm = slabOnly ? 0 : socketHeightMm(params.base.lowProfile);
-  return { areaMm2, depthMm: floorThickness + socketMm };
+  return { areaMm2, edgeMm, depthMm: floorThickness + socketMm };
 }
 
 /**

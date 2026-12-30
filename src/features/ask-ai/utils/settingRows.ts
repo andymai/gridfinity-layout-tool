@@ -270,6 +270,7 @@ const DESIGN_LABELS: Readonly<Partial<Record<string, string>>> = {
   interiorFilletMm: 'binDesigner.interiorFillet.label',
   extraWallHeightMm: 'binDesigner.extraWallHeight',
   floorPattern: 'binDesigner.base.floorPattern',
+  floorTexture: 'binDesigner.floorTexture.title',
   overhang: 'binDesigner.overhang.title',
   slant: 'binDesigner.slant.title',
   lowFront: 'binDesigner.lowFront.title',

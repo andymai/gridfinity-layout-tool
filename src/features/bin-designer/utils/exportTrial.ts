@@ -6,6 +6,7 @@ import type { BinParams, ExportFileFormat } from '../types';
 import type { LayoutPrintBed } from '../hooks/useLayoutPrintBed';
 import { offersSplit, splitBinExport, wholeBinExport } from './binExportJobs';
 import type { TryBuild } from './findBuildCause';
+import { withoutTexture } from './stepTexture';
 import { validateParamsCompartments } from './validation';
 import type { BinExportParts } from '@/features/bin-designer/utils/binExportParts';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
@@ -15,6 +16,8 @@ export interface FailedExport {
   readonly split: boolean;
   readonly format: ExportFileFormat;
   readonly parts: BinExportParts;
+  /** The export left the texture out, so each trial leaves it out too. */
+  readonly smooth?: boolean;
 }
 
 // An engine that broke or ran out says nothing about one feature, and each
@@ -35,7 +38,8 @@ export function causeSearchFits(error: unknown): boolean {
  * the dialog would export whole, such as one whose slant comes back, builds whole.
  */
 export function exportTrial(failed: FailedExport, bed: LayoutPrintBed): TryBuild {
-  return async (params, signal) => {
+  return async (candidate, signal) => {
+    const params = failed.smooth === true ? withoutTexture(candidate) : candidate;
     const stopped = (): boolean => signal.aborted;
     if (
       stopped() ||

@@ -49,6 +49,7 @@ const ON: Readonly<Record<BuildFeatureId, (p: BinParams) => BinParams>> = {
   interiorFillet: panel('interiorFillet'),
   wallPattern: panel('wallPattern'),
   floorPattern: panel('floorPattern'),
+  floorTexture: (p) => ({ ...p, floorTexture: { pattern: 'diamond' } }),
   handles: panel('handles'),
   wallCutouts: panel('wallCutouts'),
   scoop: panel('scoop'),

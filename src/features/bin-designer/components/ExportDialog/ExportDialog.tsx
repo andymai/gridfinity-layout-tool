@@ -56,6 +56,8 @@ import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
 import { Alert, Button, Checkbox, SegmentedControl } from '@/design-system';
 import { shouldGenerateLid } from '@/shared/utils/lidCompatibility';
+import { resolveFloorTexture } from '@/shared/utils/floorTexturePlan';
+import { floorTextureStepMb } from '@/features/bin-designer/utils/stepTexture';
 import type { BinExportParts } from '@/features/bin-designer/utils/binExportParts';
 import { withLabelListLine } from '@/shared/utils/labelList';
 import { designLabelPlates } from '@/shared/utils/labelSocketPlan';
@@ -163,6 +165,7 @@ export function ExportDialog() {
   } | null>(null);
   const [severalSizes, setSeveralSizes] = useState(false);
   const [exportList, setExportList] = useState(true);
+  const [includeTexture, setIncludeTexture] = useState(true);
   const [chosenParts, setChosenParts] = useState<BinExportParts>('all');
   // With plates, the dialog finishes only once both files are taken, so the
   // first download never takes away the button for the other.
@@ -242,6 +245,13 @@ export function ExportDialog() {
   );
   const offerParts = !listExport && shouldGenerateLid(params);
   const parts: BinExportParts = offerParts ? chosenParts : 'all';
+  const offerTexture =
+    activeFormat === 'step' && parts !== 'lid' && resolveFloorTexture(params) !== null;
+  const smooth = offerTexture && !includeTexture;
+  const textureMb = useMemo(
+    () => (offerTexture ? Math.max(1, Math.round(floorTextureStepMb(params))) : 0),
+    [offerTexture, params]
+  );
   const offerSplit =
     parts !== 'lid' && params.splitToFitBed !== false && (needsSplit || fitsDiagonally);
   const useSplitExport = offerSplit && splitEnabled;
@@ -249,7 +259,8 @@ export function ExportDialog() {
   const findCauseTrial =
     findCause?.format === activeFormat &&
     findCause.split === useSplitExport &&
-    findCause.parts === parts
+    findCause.parts === parts &&
+    findCause.smooth === smooth
       ? findCause.trial
       : null;
   // A slanted bin can't be split, so this one is a reminder with no choice to offer.
@@ -423,21 +434,40 @@ export function ExportDialog() {
     // on caught failures and on engine-warmup queueing.
     const started = session.current;
     const startedDesignId = useDesignerStore.getState().currentDesignId;
-    const succeeded = listExport
-      ? await downloadBin(activeFormat, exportFileNameConfig, designName, {
+    const smoothed = smooth ? { smooth } : {};
+    const start = (): Promise<boolean> => {
+      if (listExport) {
+        return downloadBin(activeFormat, exportFileNameConfig, designName, {
           labelList: true,
           ...(useSplitExport ? { split: true } : {}),
-        })
-      : useSplitExport
-        ? parts === 'bin'
-          ? await downloadSplit(activeFormat, exportFileNameConfig, designName, 'bin')
-          : await downloadSplit(activeFormat, exportFileNameConfig, designName)
-        : parts !== 'all' || params.labelList
-          ? await downloadBin(activeFormat, exportFileNameConfig, designName, {
-              labelList: false,
-              ...(parts !== 'all' ? { parts } : {}),
-            })
-          : await downloadBin(activeFormat, exportFileNameConfig, designName);
+          ...smoothed,
+        });
+      }
+      if (useSplitExport) {
+        const splitParts = parts === 'bin' ? 'bin' : 'all';
+        if (smooth) {
+          return downloadSplit(
+            activeFormat,
+            exportFileNameConfig,
+            designName,
+            splitParts,
+            smoothed
+          );
+        }
+        return splitParts === 'bin'
+          ? downloadSplit(activeFormat, exportFileNameConfig, designName, 'bin')
+          : downloadSplit(activeFormat, exportFileNameConfig, designName);
+      }
+      if (parts === 'all' && !params.labelList && !smooth) {
+        return downloadBin(activeFormat, exportFileNameConfig, designName);
+      }
+      return downloadBin(activeFormat, exportFileNameConfig, designName, {
+        labelList: false,
+        ...(parts !== 'all' ? { parts } : {}),
+        ...smoothed,
+      });
+    };
+    const succeeded = await start();
 
     if (!succeeded) return;
     recordExport();
@@ -478,6 +508,7 @@ export function ExportDialog() {
     finishExport,
     shakeForExport,
     parts,
+    smooth,
     t,
   ]);
 
@@ -568,6 +599,7 @@ export function ExportDialog() {
         showHandoff ||
         hingePins.length > 0 ||
         findCauseTrial ||
+        offerTexture ||
         listLines > 0 ? (
           <>
             {showMeshFault && (
@@ -613,7 +645,7 @@ export function ExportDialog() {
               />
             )}
             {listLines > 0 && (
-              <div className="space-y-1">
+              <div className="mb-4 space-y-1">
                 <Checkbox
                   checked={exportList}
                   onChange={setExportList}
@@ -625,6 +657,20 @@ export function ExportDialog() {
                       ? t('binDesigner.export.labelListPlates', { count: listPlateCount })
                       : t('binDesigner.export.labelListBins', { count: listLines })
                     : t('binDesigner.export.labelListOff')}
+                </p>
+              </div>
+            )}
+            {offerTexture && (
+              <div className="mb-4 space-y-1">
+                <Checkbox
+                  checked={includeTexture}
+                  onChange={setIncludeTexture}
+                  label={t('binDesigner.export.includeTexture')}
+                />
+                <p className="text-xs text-content-secondary">
+                  {includeTexture
+                    ? t('binDesigner.export.textureSize', { size: textureMb })
+                    : t('binDesigner.export.textureOff')}
                 </p>
               </div>
             )}

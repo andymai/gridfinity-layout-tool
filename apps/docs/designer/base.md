@@ -1,12 +1,14 @@
 ---
 title: Magnet and screw holes in a Gridfinity bin base
-description: 'Add magnet and screw holes to a bin, choose its feet, and make its floor lighter.'
+description: 'Add magnet and screw holes to a bin, choose its feet, make its floor lighter, and texture the floor.'
 questions:
   - 'My drawers ride in a van. How do I keep bins in place on the plate?'
   - "Why won't detachable feet turn on for my bin with 0.8 mm walls?"
   - 'I swap bins with a friend. Should I use a low-profile base?'
 sources:
   - src/features/bin-designer/components/panel/BaseSection/
+  - src/features/bin-designer/components/panel/FloorTextureSection/
+  - src/shared/utils/floorTexturePlan.ts
   - src/features/bin-designer/types/base.ts
   - src/shared/constraints/rules.ts
   - src/shared/utils/detachableFeetPlan.ts
@@ -26,6 +28,8 @@ In the bin designer of the Gridfinity Layout Tool, open the <Ui k="binDesigner.g
 - <Ui k="binDesigner.base.section.mounting" />: magnet and screw holes.
 - <Ui k="binDesigner.base.section.feet" />: half-size feet, the foot lattice and detachable feet.
 - <Ui k="binDesigner.base.section.floor" />: the lightweight floor.
+
+Drainage holes and the floor texture come after these sections.
 
 When a body type cannot have a section, the section shows one line that tells you why.
 
@@ -135,6 +139,23 @@ When another feature blocks the lightweight floor, the panel can show <Ui k="bin
 A spacer cannot have a lightweight floor. A <Ui k="binDesigner.tile" /> bin can use only the underside mode.
 
 <Screenshot id="designer-base-lightweight" alt="Lightweight floor is turned on in the Floor section and set to Underside. The bin then shows from below, with each foot hollow." spec="Bin designer, bin 2 x 2 x 3. Close-up of the Floor section in the Base group: turn on Lightweight floor, open Customize, pick Underside. Cut to the bin from below." />
+
+## Add a floor texture
+
+Small flat parts such as washers lie tight against a smooth floor. <Ui k="binDesigner.floorTexture.title" /> raises small points or bars on the floor, so a fingertip gets under them. It is experimental: print one small bin first to see if you like the feel.
+
+1. In the <Ui k="binDesigner.group.base" /> group, turn on <Ui k="binDesigner.floorTexture.title" />.
+2. Pick the <Ui k="binDesigner.texture.pattern" />.
+3. Set the <Ui k="binDesigner.texture.size" />. A bolder texture also stands higher.
+
+| <Ui k="binDesigner.texture.pattern" />       | The floor                                  |
+| -------------------------------------------- | ------------------------------------------ |
+| <Ui k="binDesigner.walls.pattern.diamond" /> | Rows of small pyramids                     |
+| <Ui k="binDesigner.texture.ribs" />          | Diagonal bars that small parts slide along |
+
+The floor stays smooth along the walls and the dividers, below a finger scoop, and around floor text. Drainage holes go through the texture, so you can use both. A bin needs a closed floor for a texture: a solid bin, a spacer and the <Ui k="binDesigner.lightweightMode.interior" /> mode of the lightweight floor have none.
+
+<Screenshot id="designer-base-floor-texture" alt="Turning on Floor texture shows Diamond at 50 percent size. The bin then shows from above, with small pyramids on its floor, and picking Ribs changes them to diagonal bars." spec="Bin designer, Base group open, bin 2 x 2 x 3. Turn on Floor texture in close-up, pick Ribs, then show the bin from above in the preview." />
 
 ## Use a low-profile base
 
