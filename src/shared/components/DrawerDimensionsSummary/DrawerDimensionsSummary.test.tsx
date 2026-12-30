@@ -100,7 +100,7 @@ describe('DrawerDimensionsSummary', () => {
       />
     );
 
-    expect(screen.getByText('The baseplate fills the 17 × 9 mm gap.')).toBeInTheDocument();
+    expect(screen.getByText('The baseplate fills the rest.')).toBeInTheDocument();
     expect(screen.queryByText(/^Leaves/)).not.toBeInTheDocument();
   });
 
@@ -231,6 +231,15 @@ describe('DrawerDimensionsSummary', () => {
       overflowing: [],
     });
 
+    it('leaves a height that nobody measured out of the size', () => {
+      render(<DrawerDimensionsSummary {...defaultProps} measuredMm={{ width: 450, depth: 380 }} />);
+      const size = screen.getByRole('button', { name: /^Edit measured drawer dimensions/ });
+      expect(size).toHaveTextContent(/^450\s*×\s*380\s*mm$/);
+
+      fireEvent.click(size);
+      expect(screen.getByLabelText('Measured height (mm)')).toBeInTheDocument();
+    });
+
     it('prompts for a height measurement when the drawer is measured without one', () => {
       render(
         <DrawerDimensionsSummary
@@ -303,7 +312,12 @@ describe('DrawerDimensionsSummary', () => {
   describe('in centimeters and inches', () => {
     it('shows the grid, the measurement and the free space in centimeters', () => {
       useSettingsStore.getState().updateSetting('measureUnit', 'cm');
-      render(<DrawerDimensionsSummary {...defaultProps} measuredMm={{ width: 430, depth: 350 }} />);
+      render(
+        <DrawerDimensionsSummary
+          {...defaultProps}
+          measuredMm={{ width: 430, depth: 350, height: 84 }}
+        />
+      );
       expect(screen.getByText('Grid 42 × 33.6 cm · 1 × 1.4 cm free')).toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: /^Edit measured drawer dimensions/ })

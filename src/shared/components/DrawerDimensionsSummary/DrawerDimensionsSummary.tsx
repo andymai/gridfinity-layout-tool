@@ -113,6 +113,7 @@ export function DrawerDimensionsSummary({
             widthMm={displayWidth}
             depthMm={displayDepth}
             heightMm={displayHeight}
+            showsHeight={measuredHeight !== undefined}
             minMm={minMm}
             maxMm={maxMm}
             minHeightMm={minHeightMm}
@@ -243,11 +244,7 @@ export function DrawerDimensionsSummary({
               </div>
               <div>
                 {fitFillsGap
-                  ? t('drawerDims.plateFills', {
-                      unit: symbol,
-                      width: fmt(suggestion.slackWidthMm),
-                      depth: fmt(suggestion.slackDepthMm),
-                    })
+                  ? t('drawerDims.plateWillFill')
                   : t('drawerDims.suggestionDetail', {
                       unit: symbol,
                       freeWidth: fmt(suggestion.slackWidthMm),

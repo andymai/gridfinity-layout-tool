@@ -1,9 +1,17 @@
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { mm } from '@/core/types';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
 import { plateGridOf } from './centerGrid';
 import { fillPaddingToDrawer, plateDrawerOverflow } from './fitPaddingToDrawer';
 
 const MEETS_EPSILON_MM = 0.05;
+
+const NO_MARGINS = {
+  paddingLeft: mm(0),
+  paddingRight: mm(0),
+  paddingFront: mm(0),
+  paddingBack: mm(0),
+};
 
 interface PlateInDrawer {
   readonly params: StoredBaseplateParams;
@@ -30,6 +38,12 @@ function plateInDrawer(layout: Layout): PlateInDrawer | null {
 
 const hasMargins = (params: StoredBaseplateParams): boolean =>
   params.paddingLeft + params.paddingRight + params.paddingFront + params.paddingBack > 0;
+
+/** Zero margins with a custom anchor read as set by hand, and the plate would stop to follow. */
+const followed = (params: StoredBaseplateParams): StoredBaseplateParams =>
+  !hasMargins(params) && params.paddingAnchor === 'custom'
+    ? { ...params, paddingAnchor: 'c' }
+    : params;
 
 /** True when the margins take the plate to the walls of the measured drawer on both axes. */
 export function plateMeetsDrawer(layout: Layout): boolean {
@@ -68,9 +82,20 @@ export function plateThatFillsDrawer(layout: Layout): StoredBaseplateParams | nu
     gridMm.depth,
     measured
   );
-  return {
+  return followed({
     ...params,
     ...margins,
     ...(hasMargins(params) ? {} : { paddingAnchor: params.paddingAnchor ?? 'c' }),
-  };
+  });
+}
+
+/**
+ * The plate that follows its drawer: it fills the gap, or it has no margins while they cannot
+ * fill it. Null when nothing changes.
+ */
+export function plateThatFollows(layout: Layout): StoredBaseplateParams | null {
+  const filled = plateThatFillsDrawer(layout);
+  if (filled !== null) return filled;
+  const params = paramsOf(layout);
+  return hasMargins(params) ? followed({ ...params, ...NO_MARGINS }) : null;
 }

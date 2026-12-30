@@ -62,13 +62,13 @@ A real drawer is almost never an exact number of grid units. Measure the inside 
 
 When the grid fits the drawer, the baseplate fills the gap between the grid and the walls, and the line under the steppers tells you so. Change the grid or the size later, and the baseplate follows. If the grid is larger than the drawer, the line turns into a warning that shows the overlap.
 
-Your measurement doesn't resize the grid on its own. Instead, when a different grid fits better, a card suggests the largest grid that fits and shows the room that it leaves. Click <Ui k="drawerDims.suggestionUse" /> to apply it, and the baseplate fills the room that is left. If the better fit needs a half unit, the card tells you that it also turns on half-grid mode.
+Your measurement doesn't resize the grid on its own. Instead, when a different grid fits better, a card suggests the largest grid that fits. Click <Ui k="drawerDims.suggestionUse" /> to apply it, and the baseplate fills the rest. If the better fit needs a half unit, the card tells you that it also turns on half-grid mode.
 
 Does the line show free space instead? Then you set the margins of the baseplate yourself, or the drawer still has room for more grid units. To fill the space anyway, open the baseplate generator and click the plate size to type the size of the drawer.
 
 <Screenshot id="layouts-drawer-setup-measured" alt="Add your drawer's measured size is clicked, and 430, 310 and 80 are typed. The line under the steppers warns that the 11 by 8 grid is larger than the drawer. A card suggests 10 by 7 units, and Fit grid applies it." spec="Clip. Layout editor on desktop, left panel open. Layout with an 11 by 8 grid and no measured size. In the Grid size group, click Add your drawer's measured size, type 430, 310 and 80 with Tab between them, and press Enter. Hold on the warning and the card, then click Fit grid. Crop to the Grid size group." />
 
-Happy with your own grid? Close the card with its X button. It stays closed until you enter a different measurement. To remove the measurement, click <Ui k="drawerDims.clear" />, the small X next to the size.
+Happy with your own grid? Close the card with its X button. It stays closed until you enter a different measurement. To remove the measurement, click <Ui k="drawerDims.clear" />, the small X next to the size. The padding that filled the gap goes with it.
 
 ## Open a layout from a drawer link
 

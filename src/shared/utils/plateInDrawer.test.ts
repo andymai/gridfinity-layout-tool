@@ -3,7 +3,12 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, mm } from '@/core/types';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
 import { createTestLayout } from '@/test/testUtils';
-import { plateFollowsDrawer, plateMeetsDrawer, plateThatFillsDrawer } from './plateInDrawer';
+import {
+  plateFollowsDrawer,
+  plateMeetsDrawer,
+  plateThatFillsDrawer,
+  plateThatFollows,
+} from './plateInDrawer';
 
 interface Setup {
   readonly grid?: readonly [number, number];
@@ -148,5 +153,27 @@ describe('plateMeetsDrawer', () => {
     ],
   ])('is false when %s', (_name, setup) => {
     expect(plateMeetsDrawer(layoutOf(setup))).toBe(false);
+  });
+});
+
+describe('plateThatFollows', () => {
+  it('fills the gap when the grid fits the drawer', () => {
+    expect(plateThatFollows(layoutOf({ measured: [430, 345] }))).toMatchObject(margins(5, 4.5));
+  });
+
+  it.each([
+    ['the drawer has room for another unit', [500, 345]],
+    ['the grid is larger than the drawer', [340, 345]],
+    ['the size was cleared', undefined],
+  ] as const)('has no margins while %s', (_name, measured) => {
+    const params = { ...margins(5, 4.5), paddingAnchor: 'custom', magnetHoles: true } as const;
+    const next = plateThatFollows(layoutOf({ measured, params }));
+
+    expect(next).toMatchObject({ ...margins(0, 0), magnetHoles: true });
+    expect(plateFollowsDrawer(layoutOf({ params: next ?? {} }))).toBe(true);
+  });
+
+  it('changes nothing when there are no margins to take away', () => {
+    expect(plateThatFollows(layoutOf({ measured: [500, 345] }))).toBeNull();
   });
 });

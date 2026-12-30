@@ -638,12 +638,12 @@ describe('useDrawerSettings', () => {
       expect(result.current.plateFillsGap).toBe(true);
     });
 
-    it('follows a corrected size, and keeps the margins until the new fit is accepted', () => {
+    it('follows a corrected size, and fills the new gap once the new fit is accepted', () => {
       const { result } = renderHook(() => useDrawerSettings());
       act(() => result.current.handleMeasuredCommit(430, 345));
 
       act(() => result.current.handleMeasuredCommit(500, 345));
-      expect(useLayoutStore.getState().layout.baseplateParams?.paddingLeft).toBe(5);
+      expect(useLayoutStore.getState().layout.baseplateParams?.paddingLeft).toBe(0);
       expect(result.current.plateFillsGap).toBe(false);
       expect(result.current.fitFillsGap).toBe(true);
 
@@ -708,10 +708,21 @@ describe('useDrawerSettings', () => {
       expect(margins()).toEqual([7, 7, 4.5, 4.5]);
     });
 
+    it('has no margins while they cannot fill the drawer', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+      act(() => result.current.handleMeasuredCommit(430, 345));
+
+      act(() => result.current.handleMeasuredCommit(500, 345));
+
+      expect(margins()).toEqual([0, 0, 0, 0]);
+      expect(result.current.plateFillsGap).toBe(false);
+    });
+
     it('fills the gap again after the size was cleared', () => {
       const { result } = renderHook(() => useDrawerSettings());
       act(() => result.current.handleMeasuredCommit(430, 345));
       act(() => result.current.clearMeasurement());
+      expect(margins()).toEqual([0, 0, 0, 0]);
 
       act(() => result.current.handleMeasuredCommit(436, 345));
 
@@ -723,9 +734,11 @@ describe('useDrawerSettings', () => {
       act(() => result.current.handleMeasuredCommit(430, 345));
       act(() => result.current.handleMeasuredCommit(500, 345));
       act(() => result.current.acceptDrawerFitSuggestion());
+      expect(result.current.drawerFitSuggestion).toBeNull();
       act(() => {
         useHistoryStore.getState().undo();
       });
+      expect(result.current.drawerFitSuggestion).toMatchObject({ width: 11.5, isHalf: false });
 
       act(() => result.current.handleMeasuredCommit(434, 345));
 

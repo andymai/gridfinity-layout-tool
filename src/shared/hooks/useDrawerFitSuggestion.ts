@@ -3,7 +3,7 @@
  * link. Owns the suggestion and its dismissal memory; the grid itself never
  * resizes here.
  */
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { batch } from '@/core/cqrs';
 import { useLayoutStore, useToastStore } from '@/core/store';
@@ -183,7 +183,12 @@ export function useDrawerFitSuggestion({
         )
       : null;
 
-  const drawerFitSuggestion = committedSuggestion ?? linkSuggestion;
+  const offered = committedSuggestion ?? linkSuggestion;
+  // Undo of an accepted fit leaves half-grid mode on, so the card must not offer to turn it on.
+  const drawerFitSuggestion = useMemo(
+    () => (offered?.isHalf === true && halfGridMode ? { ...offered, isHalf: false } : offered),
+    [offered, halfGridMode]
+  );
   const fitFillsGap =
     drawerFitSuggestion !== null && plateFollows && plateFillsAfter(layout, drawerFitSuggestion);
 
@@ -329,11 +334,12 @@ export function useDrawerFitSuggestion({
     // A custom shape floors the size, so the fit may land clamped —
     // say so instead of dismissing the card as if the fit applied.
     const landed = useLayoutStore.getState().layout.drawer;
+    // Otherwise the offer stays, hidden by its anchors, so that Undo brings the card back.
     if (landed.width !== drawerFitSuggestion.width || landed.depth !== drawerFitSuggestion.depth) {
       addToast(t('toast.drawerSizeLimitedByShape'), 'info');
+      setHalfFit(null);
+      clearLinkOffer();
     }
-    setHalfFit(null);
-    clearLinkOffer();
     trackDrawerHalfFitSuggestion('accepted');
   }, [
     drawerFitSuggestion,
@@ -359,12 +365,12 @@ export function useDrawerFitSuggestion({
   }, [measuredMm, activeLayoutId, clearLinkOffer]);
 
   const clearMeasurement = useCallback(() => {
-    batch(() => updateDrawer({ measuredMm: null }));
+    changeDrawer(() => updateDrawer({ measuredMm: null }));
     setHalfFit(null);
     setDismissedFit(null);
     clearLinkOffer();
     trackDrawerMeasurementCleared();
-  }, [updateDrawer, clearLinkOffer]);
+  }, [updateDrawer, changeDrawer, clearLinkOffer]);
 
   return {
     drawerFitSuggestion,
