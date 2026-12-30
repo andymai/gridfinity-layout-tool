@@ -7,6 +7,7 @@
  * content, so it never shows as an empty collapsible group.
  */
 
+import { useLayoutEffect } from 'react';
 import { useSettingsStore } from '@/core/store/settings';
 import { useLayoutStore } from '@/core/store/layout';
 import {
@@ -40,6 +41,7 @@ import {
   resolveScrewHeadDiameter,
 } from '@/shared/generation/screwHolePlan';
 import { useTranslation } from '@/i18n';
+import { showOffSettings } from '@/shared/help/shownOffSettings';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { SettingsRow } from '@/shared/components/SettingsRow';
@@ -61,6 +63,7 @@ import {
   connectorLockReason,
   connectorLocks,
   everyConnectorLock,
+  onePieceLock,
 } from '../../utils/connectorLocks';
 import {
   exportedParams,
@@ -91,6 +94,7 @@ import {
 import { mm } from '@/core/types';
 import { magnetChamferBlocker } from '@/shared/generation/magnetHoleStyle';
 import { splitMagnetHole } from '@/shared/utils/magnetFit';
+import { offPlateSettings } from './offPlateSettings';
 import { PLATE_CONTROL } from './plateControls';
 import {
   finishBaseplateParamsDrag,
@@ -126,6 +130,17 @@ export function BaseSection() {
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const lowProfileBase = useLayoutStore((s) => s.layout.lowProfileBase === true);
   const screwPadMm = usePlateScrewPadMm(undefined, exportFormat);
+
+  const onePiece = tiling ? onePieceLock(tiling) : undefined;
+  const mixedSizes = baseplateParams.stackPrint?.mixedSizes === true;
+  // Before a jump that waits for these rows can land and ask for the reason.
+  useLayoutEffect(
+    () =>
+      showOffSettings(() =>
+        offPlateSettings({ onePiece, stackEnabled, mixedSizes, outlineActive }, t)
+      ),
+    [onePiece, stackEnabled, mixedSizes, outlineActive, t]
+  );
 
   // Render when the section has any content: connectors (once the split is
   // planned), magnets/floor (not stacking), or the corner-radius control (no
@@ -361,7 +376,7 @@ export function BaseSection() {
             {t('baseplate.connectors.noRoom')}
           </p>
         )}
-        {(!stackEnabled || baseplateParams.stackPrint?.mixedSizes === true) && (
+        {(!stackEnabled || mixedSizes) && (
           <div className="border-t border-stroke-subtle pt-3">
             <FeatureToggle
               label={t('baseplate.ecoPlate')}
@@ -698,7 +713,10 @@ export function BaseSection() {
             plate — including while stacking, where a radius shapes the
             stacked tiles. */}
         {!outlineActive && (
-          <div className="border-t border-stroke-subtle pt-3">
+          <div
+            className="border-t border-stroke-subtle pt-3"
+            data-help-target={PLATE_CONTROL.cornerRadius}
+          >
             <CornerRadiusControl
               cornerRadius={baseplateParams.cornerRadius}
               cornerRadii={baseplateParams.cornerRadii}

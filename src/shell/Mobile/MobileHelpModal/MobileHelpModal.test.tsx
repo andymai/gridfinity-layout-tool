@@ -12,6 +12,7 @@ vi.mock('@/i18n', () => ({
     if (key === 'help.searchResultsAriaLabel') return 'Search results';
     return key;
   },
+  useCurrentLocale: () => 'en',
 }));
 
 describe('MobileHelpModal', () => {

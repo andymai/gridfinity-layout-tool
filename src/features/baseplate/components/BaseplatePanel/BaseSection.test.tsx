@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, cleanup, render, screen, fireEvent } from '@testing-library/react';
+import { shownOffSettings, type OffSetting } from '@/shared/help/shownOffSettings';
 import { gridUnits, mm } from '@gridfinity/branded-types';
 import { BaseSection } from './BaseSection';
 import { useLayoutStore } from '@/core/store/layout';
@@ -106,6 +107,17 @@ describe('BaseSection', () => {
       useLayoutStore.getState().setBaseplateParams({ ...DEFAULT_BASEPLATE_PARAMS, ...patch });
       render(<BaseSection />);
     };
+    const drawShape = (): void => {
+      const vertices = [
+        { x: 0, y: 0 },
+        { x: 168, y: 0 },
+        { x: 168, y: 84 },
+        { x: 0, y: 168 },
+      ];
+      useLayoutStore.setState(({ layout }) => ({
+        layout: { ...layout, drawer: { ...layout.drawer, outline: { vertices } } },
+      }));
+    };
     const row = (): HTMLElement =>
       screen.getByRole('switch', { name: 'baseplate.connectors.label' });
 
@@ -118,28 +130,68 @@ describe('BaseSection', () => {
       expect(row().closest('[data-help-target="bp-connectors"]')).not.toBeNull();
     });
 
+    it('gives the same reason to the search, until the plate splits or the panel closes', () => {
+      const reason = (id = 'bp-connectors'): string | undefined => shownOffSettings()(id)?.reason;
+      onePiece();
+      expect(reason()).toBe('baseplate.connectors.onePiece');
+      expect(reason('bp-magnets')).toBeUndefined();
+      const { tiling, setTiling } = useBaseplatePageStore.getState();
+      act(() => setTiling(tiling && { ...tiling, isSplit: true }));
+      expect(reason()).toBeUndefined();
+      act(() => setTiling(tiling));
+      expect(reason()).toBe('baseplate.connectors.onePiece');
+      cleanup();
+      expect(reason()).toBeUndefined();
+    });
+
+    it('tells the search what hides a setting that does not show', () => {
+      const { container } = render(<BaseSection />);
+      const off = (id: string): OffSetting | null => shownOffSettings()(id);
+      const shows = (id: string): boolean =>
+        container.querySelector(`[data-help-target="${id}"]`) !== null;
+      const byStack = ['bp-magnet-holes', 'bp-solid-floor', 'bp-screws', 'bp-mount-magnets'];
+      for (const id of [...byStack, 'bp-eco-plate', 'bp-corner-radius']) {
+        expect([shows(id), off(id)], id).toEqual([true, null]);
+      }
+
+      const stack = {
+        reason: 'help.off.turnOffFirst',
+        at: 'bp-stack',
+      };
+      act(() => updateBaseplateParam('stackPrint', { enabled: true, gapMm: mm(0.2) }));
+      for (const id of [...byStack, 'bp-eco-plate']) {
+        expect([shows(id), off(id)], id).toEqual([false, stack]);
+      }
+      expect(off('bp-corner-radius')).toBeNull();
+
+      act(() =>
+        updateBaseplateParam('stackPrint', { enabled: true, gapMm: mm(0.2), mixedSizes: true })
+      );
+      expect([shows('bp-eco-plate'), off('bp-eco-plate')]).toEqual([true, null]);
+    });
+
+    it('sends the corner radius of a drawn shape to the switch that ties the plate to it', () => {
+      drawShape();
+      const { container } = render(<BaseSection />);
+      const row = (): Element | null =>
+        container.querySelector('[data-help-target="bp-corner-radius"]');
+      expect(row()).toBeNull();
+      expect(shownOffSettings()('bp-corner-radius')).toEqual({
+        reason: 'help.off.turnOffFirst',
+        at: 'bp-sync',
+      });
+      act(() => updateBaseplateParam('syncWithLayout', false));
+      expect(row()).not.toBeNull();
+      expect(shownOffSettings()('bp-corner-radius')).toBeNull();
+    });
+
     it('keeps the stored style in sight for when the plate splits', () => {
       onePiece({ connectorNubs: true, connectorStyle: 'puzzle' });
       expect(row()).toBeChecked();
     });
 
     it('shows the section with only that row on a shaped plate in a stack', () => {
-      useLayoutStore.setState((s) => ({
-        layout: {
-          ...s.layout,
-          drawer: {
-            ...s.layout.drawer,
-            outline: {
-              vertices: [
-                { x: 0, y: 0 },
-                { x: 168, y: 0 },
-                { x: 168, y: 84 },
-                { x: 0, y: 168 },
-              ],
-            },
-          },
-        },
-      }));
+      drawShape();
       onePiece({ stackPrint: { enabled: true, copies: 2, gapMm: mm(0.2) } });
       expect(screen.queryByText('baseplate.magnetHoles')).toBeNull();
       expect(row()).toBeDisabled();
