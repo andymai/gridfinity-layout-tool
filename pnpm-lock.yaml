@@ -122,7 +122,7 @@ importers:
         version: 3.7.0
       brepjs:
         specifier: 20.33.34
-        version: 20.33.34(brepkit-wasm@4.11.19)(occt-wasm@5.31.0)
+        version: 20.33.34(brepkit-wasm@4.11.19)(occt-wasm@5.31.3)
       brepkit-wasm:
         specifier: 4.11.19
         version: 4.11.19
@@ -163,8 +163,8 @@ importers:
         specifier: ^18.4.2
         version: 18.4.2
       occt-wasm:
-        specifier: 5.31.0
-        version: 5.31.0
+        specifier: 5.31.3
+        version: 5.31.3
       opentype.js:
         specifier: 1.3.4
         version: 1.3.4
@@ -5575,8 +5575,8 @@ packages:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
 
-  occt-wasm@5.31.0:
-    resolution: {integrity: sha512-earD+qQxNZy8sR1xW5r9qHRvOsorLXWuX/oLPJFF7URENDmjnoy8h/k5YSp1lBLx7E4UN7png5Tb9/sJ2uaxlA==}
+  occt-wasm@5.31.3:
+    resolution: {integrity: sha512-zPkKxAP9T7te3l1+SEmGmvGcVCuVQYsmeWrRdEPHofW5Vyq+6UcT5/lPhYXulU6L5XEteB9go3myRdqhX93kew==}
 
   on-finished@2.4.2:
     resolution: {integrity: sha512-ATWUv387i+nLD49EiDoOft5scf32Vsdz3ktrQJG9bi7jRFmaXTssvyvj1EmeKVVgvesbqUtvQQvaS2TpTukAZQ==}
@@ -10261,13 +10261,13 @@ snapshots:
     dependencies:
       balanced-match: 4.0.4
 
-  brepjs@20.33.34(brepkit-wasm@4.11.19)(occt-wasm@5.31.0):
+  brepjs@20.33.34(brepkit-wasm@4.11.19)(occt-wasm@5.31.3):
     dependencies:
       flatbush: 4.10.0
       opentype.js: 1.3.4
     optionalDependencies:
       brepkit-wasm: 4.11.19
-      occt-wasm: 5.31.0
+      occt-wasm: 5.31.3
 
   brepkit-wasm@4.11.19: {}
 
@@ -11886,7 +11886,7 @@ snapshots:
 
   obug@3.0.0: {}
 
-  occt-wasm@5.31.0:
+  occt-wasm@5.31.3:
     dependencies:
       comlink: 4.4.2
 

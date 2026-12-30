@@ -6,8 +6,9 @@ import type { Bin, DesignId, StoredBaseplateParams } from '@/core/types';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
 import type { WorkerPool } from '@/shared/generation/bridge';
-import { TooManyColorsError } from '@/shared/generation/export';
-import type { BinParams } from '@/shared/types/bin';
+import { generateBaseplateDirect } from '@/shared/generation/directMesh';
+import { buildSTLBufferFromIndexed, TooManyColorsError } from '@/shared/generation/export';
+import type { BinParams, ResolvedBaseplateParams } from '@/shared/types/bin';
 import type { ImportedMeshStructure } from '@/shared/types/item';
 import type { AssemblyStructure } from '@/shared/types/assembly';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
@@ -347,6 +348,39 @@ describe('exportLayoutFiles', () => {
       expect(Object.keys(files)).toContain(path);
       expect(printLines(files)).toContain(`  5x  ${path}`);
     });
+  });
+
+  it('does not call the 252 mm baseplate pieces for a 256 mm bed too large', async () => {
+    const exportBaseplate = vi.fn(async (params: ResolvedBaseplateParams) => {
+      const { vertices, normals, indices } = generateBaseplateDirect(params, () => {});
+      const data = buildSTLBufferFromIndexed(vertices, normals, indices);
+      return { data, fileName: 'x.stl', format: 'stl' as const };
+    });
+    const base = createTestLayout({ name: 'Desk' });
+    const files = await zipFiles(
+      await exportLayoutFiles(
+        request(designId('d1'), {
+          format: '3mf',
+          layout: {
+            ...base,
+            drawer: { ...base.drawer, width: gridUnits(12), depth: gridUnits(6) },
+            printBedSize: mm(256),
+          },
+          bridge: bridge({ exportBaseplate }),
+        })
+      )
+    );
+    const model = strFromU8(unzipSync(files['desk.3mf'])['3D/3dmodel.model']);
+    const widths = [...model.matchAll(/<object [^>]*name="[^"]*baseplate.*?<\/object>/gs)].map(
+      ([xml]) => {
+        const xs = [...xml.matchAll(/<vertex x="([^"]+)"/g)].map(([, x]) => Number(x));
+        return Math.max(...xs) - Math.min(...xs);
+      }
+    );
+    expect(widths).toEqual([expect.closeTo(252, 2), expect.closeTo(252, 2)]);
+    const manifest = strFromU8(files['manifest.txt']);
+    expect(manifest).toContain('about 2 build plates on your bed');
+    expect(manifest).not.toContain('Larger than the print bed');
   });
 
   describe('bins whose floor text finds no room', () => {

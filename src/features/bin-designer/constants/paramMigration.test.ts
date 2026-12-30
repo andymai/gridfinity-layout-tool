@@ -3166,3 +3166,22 @@ describe('migrateParams - overhang', () => {
     expect(migrated).not.toHaveProperty('enabled');
   });
 });
+
+describe('migrateParams lowFront', () => {
+  it('leaves no key on a bin with four full walls', () => {
+    expect('lowFront' in migrateParams({ ...DEFAULT_BIN_PARAMS })).toBe(false);
+  });
+
+  it('clamps a stored low front and strips a malformed one', () => {
+    const load = (lowFront: unknown): BinParams['lowFront'] =>
+      migrateParams({ ...DEFAULT_BIN_PARAMS, lowFront } as BinParams).lowFront;
+    expect(load({ side: 'left', heightMm: 500, angleDeg: 5 })).toEqual({
+      side: 'left',
+      heightMm: 100,
+      angleDeg: 30,
+    });
+    expect(load({ side: 'up', heightMm: 10, angleDeg: 45 })).toBeUndefined();
+    expect(load({ side: 'left', heightMm: 'tall', angleDeg: 45 })).toBeUndefined();
+    expect(load(true)).toBeUndefined();
+  });
+});

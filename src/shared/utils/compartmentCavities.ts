@@ -19,6 +19,8 @@ import { dividerFootprints } from './dividerRuns';
 import { clamp } from './math';
 import { computeInteriorHeight } from './scoopCalculations';
 import { isSlottedBody } from './slotFreeWalls';
+import { lowFrontTabRoom } from './lowFrontPlan';
+import type { LabelTabRoom } from './lowFrontPlan';
 import {
   compartmentDividerCeiling,
   resolveCompartmentDividerHeight,
@@ -121,6 +123,8 @@ export function compartmentInterior(params: BinParams): CompartmentInterior {
 export interface DividedInterior extends InteriorSize {
   /** One cavity per compartment. Null where the dividers are walls of their own, or missing. */
   readonly cavities: ReadonlyMap<number, CavityCorners> | null;
+  /** Set when a low front lowers part of the walls that label tabs hang from. */
+  readonly tabRoom?: LabelTabRoom;
 }
 
 export function dividedInterior(
@@ -129,7 +133,13 @@ export function dividedInterior(
 ): DividedInterior {
   const resolved = { ...compartmentInterior(params), ...interior };
   const { innerW, innerD } = resolved;
-  return { innerW, innerD, cavities: cutCavities(params, resolved) };
+  const tabRoom = lowFrontTabRoom(params);
+  return {
+    innerW,
+    innerD,
+    cavities: cutCavities(params, resolved),
+    ...(tabRoom ? { tabRoom } : {}),
+  };
 }
 
 /**

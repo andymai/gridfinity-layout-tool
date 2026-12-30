@@ -99,6 +99,7 @@ const SHOWS_TURN: Readonly<Record<SyncSettingId, boolean>> = {
   handles: true,
   pullTab: true,
   slant: true,
+  lowFront: true,
   overhang: true,
   printFit: false,
   topRim: false,

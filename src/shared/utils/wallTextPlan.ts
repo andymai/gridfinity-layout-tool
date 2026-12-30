@@ -39,6 +39,7 @@ import {
 import { planPullTabs, pullTabWallInset } from '@/shared/utils/pullTabPlan';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { maximalClearRects, type WallRect } from '@/shared/utils/maximalClearRects';
+import { lowFrontWallBox, resolveLowFront } from '@/shared/utils/lowFrontPlan';
 import { insideWallObstacles } from '@/shared/utils/insideWallObstacles';
 import {
   computeCutoutCenter,
@@ -144,6 +145,10 @@ function obstacleRects(
   // band around a hole nothing cuts, which an imported design can still ask for
   // by carrying the flags the constraint engine clears on the way in.
   if (solid) return rects;
+
+  const lowFront = resolveLowFront(params);
+  const lowBox = lowFront && lowFrontWallBox(lowFront, side);
+  if (lowBox) rects.push({ ...lowBox, maxZ: wallHeight });
 
   const cutout = params.walls.enabled ? params.walls[side] : undefined;
   if (cutout?.enabled) {

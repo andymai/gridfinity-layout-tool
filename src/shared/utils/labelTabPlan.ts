@@ -15,6 +15,7 @@ import {
   compartmentTabEligible,
   compartmentTabXSpan,
   spanningTabEligible,
+  spanningTabXSpan,
 } from '@/shared/types/bin';
 import {
   LABEL_SOCKET_SHELF_THICKNESS_MM,
@@ -294,7 +295,7 @@ function planTabsAtRow(
   //   front → has-edge when row is first OR cell in front (-row) differs
   const isOuterEdgeRow = anchor === 'back' ? row === rows - 1 : row === 0;
   const neighborRowOffset = anchor === 'back' ? 1 : -1;
-  const fit: LabelTabFit = { tabDepth, inset, cellD, bothEdges };
+  const fit: LabelTabFit = { tabDepth, inset, cellD, bothEdges, tabRoom: dims.tabRoom };
 
   const slots: TabSlot[] = [];
   let col = 0;
@@ -359,8 +360,8 @@ function planTabsAtRow(
       text: params.compartments.compartmentTexts?.[cellId] ?? '',
       availableLeft,
       availableRight,
-      hasLeftWall,
-      hasRightWall,
+      hasLeftWall: hasLeftWall && availableLeft !== dims.tabRoom?.minX,
+      hasRightWall: hasRightWall && availableRight !== dims.tabRoom?.maxX,
       positionY: anchorY + depthSign * inset,
       widthPercent,
       alignment,
@@ -386,13 +387,19 @@ function planSpanningTabAtRow(
   dims: TabBuildDimensions,
   bothEdges: boolean
 ): TabSlot[] {
-  const { innerW, innerD, cellD, tabDepth } = dims;
+  const { innerW, innerD, cellD, tabDepth, tabRoom } = dims;
   const inset = params.label.inset ?? 0;
 
   // The plate planner asks the same question, so a tab exists exactly where a
   // plate ships for it.
   if (
-    !spanningTabEligible(params.compartments, row, anchor, { tabDepth, inset, cellD, bothEdges })
+    !spanningTabEligible(params.compartments, row, anchor, {
+      tabDepth,
+      inset,
+      cellD,
+      bothEdges,
+      tabRoom,
+    })
   ) {
     return [];
   }
@@ -400,15 +407,16 @@ function planSpanningTabAtRow(
   const depthSign = anchor === 'back' ? -1 : 1;
   const anchorY = anchor === 'back' ? -innerD / 2 + (row + 1) * cellD : -innerD / 2 + row * cellD;
 
+  const span = spanningTabXSpan(dims);
   // Spanning tabs run outer wall to outer wall. Column dividers pass beneath
   // rather than bounding the span, so they take no thickness deduction.
   const slot = fitTabInSpan({
     cellId: row,
     text: params.label.rowTexts?.[row] ?? '',
-    availableLeft: -innerW / 2,
-    availableRight: innerW / 2,
-    hasLeftWall: true,
-    hasRightWall: true,
+    availableLeft: span.left,
+    availableRight: span.right,
+    hasLeftWall: span.left <= -innerW / 2,
+    hasRightWall: span.right >= innerW / 2,
     positionY: anchorY + depthSign * inset,
     widthPercent: params.label.width,
     alignment: params.label.alignment,

@@ -51,6 +51,7 @@ import { pathfinderOps } from './pathfinderOps';
 import { lightweight } from './lightweight';
 import { spacer } from './spacer';
 import { wallLabelSlots } from './wallLabelSlots';
+import { lowFront } from './lowFront';
 import { floorRaise } from './floorRaise';
 import { raisedShapes } from './raisedShapes';
 import { raisedShapeFloors } from './raisedShapeFloors';
@@ -152,6 +153,7 @@ export const ALL_SCENARIOS: readonly ScenarioCase[] = [
   ...variantOverrides,
   ...scoopMultiCompartment,
   ...wallLabelSlots,
+  ...lowFront,
   ...floorRaise,
   ...raisedShapes,
   ...raisedShapeFloors,
