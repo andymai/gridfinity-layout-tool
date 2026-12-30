@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { CLIENT_TOOLS, OVER_LIMIT_CONTENT, overClientLimit } from './clientTools.js';
 import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
-import { accountRefused } from './failure.js';
+import { accountRefused, failureDetail } from './failure.js';
 import { levelRound } from './levels.js';
 import type { TakeStepUp, TurnLevel } from './levels.js';
 import { LAST_ROUND_NOTE, MAX_ROUNDS, feedsLastRound, stablePrompt } from './prompt.js';
@@ -13,6 +13,7 @@ import type { Door, StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation, NoticeCode, ToolCall } from './traces.js';
 import { PROPOSE_CUTOUT_CHANGES, PROPOSE_DESIGN_CHANGES } from '../agent/index.js';
 import type { PlanView } from '../agent/index.js';
+import { logger } from '../logger.js';
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
 type ToolUnion = Anthropic.Beta.BetaToolUnion;
@@ -418,8 +419,8 @@ async function roundWithRetries(
 /**
  * A round on the spare account while it has money, and then on the door's own.
  * The API drops the thinking that the other account wrote, without an error.
- * Null: neither has money, so Quick can answer. An error of the spare account
- * that a retry can clear goes to `missed`.
+ * Null: neither can answer, so Quick can. An error of the spare account that a
+ * retry can clear goes to `missed`.
  */
 async function standardRound(
   options: AgentOptions,
@@ -430,43 +431,48 @@ async function standardRound(
   missed: { error?: Error }
 ): Promise<RoundResult | null> {
   const { spare } = options;
-  if (spare !== undefined) {
-    const shown = { visible: false };
-    let begun = false;
-    const begin = (): void => {
-      if (!begun) started();
-      begun = true;
-    };
-    // Not before the reader sees some of it: a failed call must leave what Quick showed.
-    const send = (event: AgentEvent): void => {
-      if (shown.visible) begin();
-      options.send(event);
-    };
-    const later = (): void => undefined;
-    const onSpare = { ...options, client: spare.client, budget: spare.budget, send };
-    try {
-      const result = await roundWithRetries(
-        onSpare,
-        messages,
-        lastRound,
-        inputTokens,
-        later,
-        shown
-      );
-      if (result !== null) {
-        begin();
-        return { ...result, spare: true };
-      }
-    } catch (error) {
-      if (shown.visible || options.signal.aborted) {
-        begin();
-        throw error;
-      }
-      await spare.failed(error);
-      if (error instanceof Error && !accountRefused(error)) missed.error = error;
-    }
+  if (spare === undefined) {
+    return roundWithRetries(options, messages, lastRound, inputTokens, started);
   }
-  return roundWithRetries(options, messages, lastRound, inputTokens, started);
+  const shown = { visible: false };
+  const round = { begun: false };
+  const begin = (): void => {
+    if (!round.begun) started();
+    round.begun = true;
+  };
+  // Not before the reader sees some of it: a failed call must leave what Quick showed.
+  const send = (event: AgentEvent): void => {
+    if (shown.visible) begin();
+    options.send(event);
+  };
+  const run = async (on: AgentOptions): Promise<RoundResult | null> => {
+    const later = (): void => undefined;
+    const account = { ...on, send };
+    const result = await roundWithRetries(account, messages, lastRound, inputTokens, later, shown);
+    if (result !== null) begin();
+    return result;
+  };
+  try {
+    const result = await run({ ...options, client: spare.client, budget: spare.budget });
+    if (result !== null) return { ...result, spare: true };
+  } catch (error) {
+    if (shown.visible || options.signal.aborted) {
+      begin();
+      throw error;
+    }
+    await spare.failed(error);
+    if (error instanceof Error && !accountRefused(error)) missed.error = error;
+  }
+  try {
+    return await run(options);
+  } catch (error) {
+    if (shown.visible || !accountRefused(error)) {
+      begin();
+      throw error;
+    }
+    logger.error('Ask AI key refused a call', { error: failureDetail(error) });
+    return null;
+  }
 }
 
 // After a mid-output fallback, the API takes back no thinking or tool call

@@ -883,6 +883,17 @@ describe('runAgent', () => {
       expect(events.some((event) => event.type === 'redo')).toBe(false);
     });
 
+    it('keeps what Quick showed when both accounts refuse the step up', async () => {
+      const { run, events } = withSpare(
+        { own: [cutoutRound, noCredit, answerRound], spare: [noCredit] },
+        { start: { on: 'quick' } }
+      );
+      const result = await run;
+      expect(result.level).toEqual({ on: 'quick' });
+      expect(result.answer).toBe('Layers stack bins.');
+      expect(events.some((event) => event.type === 'redo')).toBe(false);
+    });
+
     it.each([
       { own: [cutoutRound], spare: [answerRound] },
       { own: [cutoutRound, answerRound], spare: [noCredit] },

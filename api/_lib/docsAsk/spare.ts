@@ -58,10 +58,19 @@ async function failed(error: unknown): Promise<void> {
 export async function spareFor(door: Door, paced: boolean): Promise<Spare | null> {
   const apiKey = spareKey(door);
   if (apiKey === null || !(await spareOpen(door))) return null;
+  const budget = roundBudget('spare', paced);
+  let out = false;
   return {
     // A retry waits as long as a rate limit says, and the door's own account can answer at once.
     client: new Anthropic({ apiKey, maxRetries: 0 }),
-    budget: roundBudget('spare', paced),
-    failed,
+    // One failure ends it for this answer, so the other account can use its prompt cache again.
+    budget: {
+      ...budget,
+      reserve: (tokens) => (out ? Promise.resolve(false) : budget.reserve(tokens)),
+    },
+    failed: (error) => {
+      out = true;
+      return failed(error);
+    },
   };
 }

@@ -90,6 +90,16 @@ describe('the spare account of Ask AI', () => {
     expect(await spareOpen('app')).toBe(false);
   });
 
+  it('takes no more rounds of an answer after one failed call, and opens for the next answer', async () => {
+    mocks.noRedis = true;
+    const spare = await spareFor('app', true);
+    expect(await spare?.budget.reserve(1000)).toBe(true);
+    await spare?.budget.release();
+    await spare?.failed(apiError(529, 'Overloaded'));
+    expect(await spare?.budget.reserve(1000)).toBe(false);
+    expect(await (await spareFor('app', true))?.budget.reserve(1000)).toBe(true);
+  });
+
   it('goes on when the mark cannot be written', async () => {
     mocks.set.mockRejectedValue(new Error('down'));
     const spare = await spareFor('app', true);
