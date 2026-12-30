@@ -87,7 +87,7 @@ If an answer on <Ui k="askAi.effort.quick" /> isn't good enough, click <Ui k="as
 
 You can use Ask AI without credits. They pay for <Ui k="askAi.effort.deep" />, and for <Ui k="askAi.effort.standard" /> when you have no free questions left that day.
 
-1. Click <Ui k="askAi.effort.label" />, then <Ui k="askAi.credits.get" />. If you have credits, the button is <Ui k="askAi.credits.more" />.
+1. Click <Ui k="askAi.effort.label" />. If the menu doesn't show the pack, click <Ui k="askAi.credits.get" />, or <Ui k="askAi.credits.more" /> when you have some already.
 2. Sign in, if you didn't yet. The credits belong to your account, so they work on each device where you sign in.
 3. Click the button to buy the pack, and pay on Stripe's page. The app shows the price first, and tax can come on top.
 
@@ -237,7 +237,7 @@ Ask AI keeps your last chats on this device, and it gives each chat a short titl
 
 ## Limits
 
-Ask AI runs on one monthly budget for all its users together, and each day can use a share of it. Each maker also has a daily limit of questions for each effort. When <Ui k="askAi.effort.standard" /> reaches a limit, <Ui k="askAi.effort.quick" /> still answers. When no free question is left, Ask AI tells you why, and at what time it takes questions again. Until then, the panel has a link to search these docs.
+Ask AI runs on one monthly budget for all its users together, and each day can use a share of it. Each maker also has a daily limit of free questions on <Ui k="askAi.effort.quick" />, and another on <Ui k="askAi.effort.standard" />. <Ui k="askAi.effort.more" /> has a daily limit of its own. When <Ui k="askAi.effort.standard" /> reaches a limit, <Ui k="askAi.effort.quick" /> still answers. When no free question is left, Ask AI tells you why, and at what time it takes questions again. Until then, the panel has a link to search these docs.
 
 ## Hide Ask AI
 
