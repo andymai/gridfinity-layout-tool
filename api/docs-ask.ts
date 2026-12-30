@@ -16,9 +16,10 @@ import { failureDetail } from './_lib/docsAsk/failure.js';
 import { handleFeedback, handleReport } from './_lib/docsAsk/feedback.js';
 import { MAX_CHAT_TURNS, askRequestSchema, userTurn } from './_lib/docsAsk/history.js';
 import { originAllowed } from './_lib/docsAsk/origin.js';
+import { payerOf } from './_lib/docsAsk/paid.js';
 import { readPhoto } from './_lib/docsAsk/photo.js';
 import { panelSent, prepareFor } from './_lib/docsAsk/prepare.js';
-import { repeated, tooLong } from './_lib/docsAsk/replies.js';
+import { noCredits, repeated, tooLong } from './_lib/docsAsk/replies.js';
 import { handleResume } from './_lib/docsAsk/resumeTurn.js';
 import { SIZE_BUDGET_TOKENS, messageTokens, overBodyCap } from './_lib/docsAsk/size.js';
 import { streamTurn } from './_lib/docsAsk/streamTurn.js';
@@ -47,7 +48,10 @@ async function handleAsk(
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
   const leveled = levelAsk(door, body.data);
   const levels = await openLevels(door, leveled, who.paced);
-  if (levels.length === 0) return rests(res);
+  const payer = await payerOf(req, door, body.data);
+  if (levels.length === 0 && (payer === null || payer === 'resting')) {
+    return leveled?.wanted === 'deep' && payer === null ? noCredits(res) : rests(res);
+  }
   const { sessionId, question, page, summary, turns, analytics, command, passed, onScreen } =
     body.data;
   // Commands, photos and the screen come from the app panel; the docs door takes none.
@@ -85,8 +89,13 @@ async function handleAsk(
   const floor = chat.tokens + messageTokens(asked);
   if (floor > SIZE_BUDGET_TOKENS) return tooLong(res);
   // The last gate, so a question that another gate refuses does not use the asker's day.
-  const admitted = door === 'app' ? await admit(req, leveled, levels) : {};
-  if (admitted === null) return rests(res, 'DAILY_LIMIT', questionsADay(leveled));
+  const paying = payer === 'resting' ? null : payer;
+  const admitted = door === 'app' ? await admit(req, leveled, levels, paying) : {};
+  if (admitted === null) {
+    if (leveled?.wanted === 'deep') return noCredits(res);
+    if (levels.length === 0) return rests(res);
+    return rests(res, 'DAILY_LIMIT', questionsADay(leveled));
+  }
   return streamTurn(res, {
     door,
     sessionId,

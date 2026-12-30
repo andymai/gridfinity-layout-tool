@@ -19,7 +19,10 @@ describe('the share of chats that start on Quick', () => {
 
 describe('a round on a level', () => {
   /** Each level gives its answer, refuses for money (null), or fails. */
-  function runner(answers: Record<Level, string | null | Error>, gaveUp: StepUp | null = null) {
+  function runner(
+    answers: Partial<Record<Level, string | null | Error>>,
+    gaveUp: StepUp | null = null
+  ) {
     const ran: Level[] = [];
     const giveBack = vi.fn(() => Promise.resolve());
     return {
@@ -27,7 +30,7 @@ describe('a round on a level', () => {
       giveBack,
       run: ({ on }: TurnLevel, started?: () => void) => {
         ran.push(on);
-        const answer = answers[on];
+        const answer = answers[on] ?? null;
         if (answer !== null) started?.();
         return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
       },
