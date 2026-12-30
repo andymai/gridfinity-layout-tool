@@ -1,12 +1,12 @@
 import type { BinParams } from '@/shared/types/bin';
 import { dividersFit } from '@/shared/utils/compartmentGrid';
+import { buildOverrideLookup, overrideKey } from '@/shared/utils/dividerOverrides';
 import { dividerRuns, joinedRuns } from '@/shared/utils/dividerRuns';
 import {
   computeCutoutCenter,
   resolveCutoutDrop,
   resolveCutoutSpan,
 } from '@/shared/utils/wallCutoutPosition';
-import { buildOverrideLookup, overrideKey } from './compartmentBuilder';
 import type { DividerInfo, OuterWallCutoutInfo } from './dividerBlendTypes';
 
 /**
