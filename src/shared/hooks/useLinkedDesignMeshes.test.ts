@@ -20,6 +20,7 @@ import {
   type CustomBinRef,
   type BinParams,
 } from '@/features/bin-designer';
+import { _resetBridgeLease } from '@/features/bin-designer/utils/bridgeLease';
 import { decodeMeshData } from '@/shared/generation/meshAsset';
 import { meshAssetFile, storeMeshAsset } from '@/shared/generation/meshRefs';
 import { putMeshFile } from '@/shared/generation/meshStore';
@@ -35,6 +36,7 @@ let mockActiveKernel: KernelName = 'occt-wasm';
 
 vi.mock('@/features/bin-designer', async () => ({
   ...(await vi.importActual('@/features/bin-designer/utils/storableParams')),
+  ...(await vi.importActual('@/features/bin-designer/backgroundBuildApi')),
   loadDesign: vi.fn(),
   useCustomBins: vi.fn(() => []),
 }));
@@ -57,7 +59,9 @@ vi.mock('@/shared/generation/meshPersistence', () => ({
   savePersistedBinMesh: vi.fn(),
 }));
 
-vi.mock('@/shared/generation/bridge', () => ({
+vi.mock('@/shared/generation/bridge', async () => ({
+  ...(await vi.importActual('@/features/generation/bridge/generationTimeout')),
+  computeItemTimeoutMs: () => 20_000,
   bridgeManager: { acquire: vi.fn(), release: vi.fn() },
   getActiveKernel: () => mockActiveKernel,
 }));
@@ -182,6 +186,7 @@ describe('useLinkedDesignMeshes', () => {
     vi.clearAllMocks();
     resetAllStores();
     clearLinkedDesignMeshCache();
+    _resetBridgeLease();
     mockActiveKernel = 'occt-wasm';
     mockUseCustomBins.mockReturnValue([]);
     mockLoadPersistedBinMesh.mockResolvedValue(null);
@@ -595,6 +600,44 @@ describe('useLinkedDesignMeshes', () => {
     expect(trayBottom).toMatchObject({ attachment: 'friction', extraHeightMm: 0 });
   });
 
+  it('shows a stored mesh while the mesh of another design is built', async () => {
+    const stored = { id: designId('stored'), updatedAt: '2026-01-02T00:00:00.000Z' };
+    const mesh = makeMesh();
+    mockUseCustomBins.mockReturnValue([makeRegistryRef(), makeRegistryRef(stored)]);
+    mockLoadDesign.mockImplementation(async (id) => ok({ ...makeBinDesign(), id }));
+    mockLoadPersistedBinMesh.mockResolvedValueOnce(null).mockResolvedValueOnce(mesh);
+    const generateImmediate = vi.fn(() => new Promise(() => undefined));
+    mockAcquire.mockResolvedValue({ generateImmediate } as never);
+
+    const bins = [D1, stored.id].map((id) => createTestBin({ id: binId(id), linkedDesignId: id }));
+    const { result } = renderHook(() => useLinkedDesignMeshes(bins));
+
+    await waitFor(() => expect(generateImmediate).toHaveBeenCalledTimes(1));
+    expect([...result.current].map(([id, shown]) => [id, shown.mesh])).toEqual([['stored', mesh]]);
+  });
+
+  it('builds again after a cancel, but only while a preview shows the bin', async () => {
+    mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
+    mockLoadDesign.mockResolvedValue(ok(makeBinDesign()));
+    let reject: (error: Error) => void = () => undefined;
+    const cancel = (): void => reject(new Error('Generation cancelled'));
+    const generateImmediate = vi.fn(() => new Promise((_, no) => (reject = no)));
+    mockAcquire.mockResolvedValue({ generateImmediate } as never);
+    const bins = [createTestBin({ id: B1, linkedDesignId: D1 })];
+
+    const { unmount } = renderHook(() => useLinkedDesignMeshes(bins));
+    await waitFor(() => expect(generateImmediate).toHaveBeenCalledTimes(1));
+    act(cancel);
+    await waitFor(() => expect(generateImmediate).toHaveBeenCalledTimes(2));
+    unmount();
+    cancel();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(generateImmediate).toHaveBeenCalledTimes(2);
+
+    renderHook(() => useLinkedDesignMeshes(bins));
+    await waitFor(() => expect(generateImmediate).toHaveBeenCalledTimes(3));
+  });
+
   it('releases the bridge when generation throws and caches the miss', async () => {
     mockUseCustomBins.mockReturnValue([makeRegistryRef()]);
     mockLoadDesign.mockResolvedValue(ok(makeBinDesign()));
@@ -980,6 +1023,23 @@ describe('useLinkedDesignMeshes', () => {
       );
       await flushMicrotasks();
       expect(captionsBuilt(generateImmediate)).toEqual([undefined, 'S', 'Scr']);
+    });
+
+    it('keeps the caption of a newer save when the build of an older one ends', async () => {
+      let end: (built: unknown) => void = () => undefined;
+      const older = vi.fn(() => new Promise((resolve) => (end = resolve)));
+      useBridge(older);
+      mockLoadDesign.mockResolvedValue(ok(labeledDesign()));
+      const { result, rerender } = renderHook(() => useLinkedDesignMeshes([bins[0]]));
+      await waitFor(() => expect(older).toHaveBeenCalledTimes(1));
+
+      mockLoadPersistedBinMesh.mockResolvedValue(makeMesh());
+      mockUseCustomBins.mockReturnValue([makeRegistryRef({ updatedAt: '2026-01-02' })]);
+      rerender();
+      await waitFor(() => expect(result.current.get(B1)?.sig).toContain('Screws'));
+      end({ mesh: makeMesh() });
+      await act(flushMicrotasks);
+      expect(result.current.get(B1)?.sig).toContain('Screws');
     });
 
     it('keeps every plain mesh a captioned bin is still showing', async () => {
