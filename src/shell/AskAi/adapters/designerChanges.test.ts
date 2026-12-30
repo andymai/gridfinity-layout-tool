@@ -879,6 +879,17 @@ describe('the checks of a design change', () => {
     expect((card.data as DesignCallData).findings).toEqual([cutShort(false)]);
   });
 
+  it('does not mark a raise from before when a merge renumbers its compartment', async () => {
+    const { params, setParams } = useDesignerStore.getState();
+    const grid = { cols: 3, rows: 1, cells: [0, 1, 2], floorRaises: [null, null, 15] };
+    setParams({ width: 2, compartments: { ...params.compartments, ...grid } });
+    const merge = { firstColumn: 1, lastColumn: 2, firstRow: 1, lastRow: 1 };
+    const card = await prepared(call([], { compartmentMerges: [merge] }));
+    expect((card.data as DesignCallData).findings).toEqual([cutShort(false)]);
+    await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(storedRaises()).toEqual([null, 15]);
+  });
+
   it('gives checksFailed, never an empty list, when the checks throw', async () => {
     checks.fail = true;
     const card = await prepared(call([{ path: 'width', value: 2 }]));

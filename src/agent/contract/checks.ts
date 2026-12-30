@@ -238,7 +238,7 @@ export function formatCheckFinding(finding: CheckFinding): string {
           ? 'The Underside magnets (mountMagnets) are too wide to fit between the pockets of this plate, so no holes are cut.'
           : `The Underside magnets (mountMagnets) are deeper than the ${finding.mm} mm that this plate holds at their diameter, so the holes that do not fit are skipped.`;
       case 'floorRaiseCutShort':
-        return `${finding.count === 1 ? '1 compartment floor rises' : `${finding.count ?? 'Some'} compartment floors rise`} ${most(finding)} less than set: the bin keeps 3 mm of depth above a raised floor, or a custom shape, a tilted divider, an open lightweight floor or a Nesting base stops the raise.`;
+        return `${finding.count === 1 ? '1 compartment floor rises' : `${finding.count ?? 'Some'} compartment floors rise`} ${most(finding)} less than set: the bin keeps 3 mm of depth above a raised floor, or a custom shape, a divider that is tilted or moved off its grid line, an open lightweight floor or a Nesting base stops the raise.`;
       case 'pocketsMeet':
         return `${pockets(finding.count)} ${verb(finding.count, 'runs', 'run')} into another pocket, so the cuts join${names}.`;
       case 'pocketThinWall':

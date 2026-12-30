@@ -51,7 +51,7 @@ describe('a floor raise that is cut short', () => {
     const one = formatCheckFinding({ ...short, count: 1, mm: 4.7 });
     expect(one).toContain('- Warning: 1 compartment floor rises 4.7 mm less than set');
     expect(one).toContain('keeps 3 mm of depth above a raised floor');
-    expect(one).toContain('a custom shape, a tilted divider');
+    expect(one).toContain('a custom shape, a divider that is tilted or moved off its grid line');
     expect(formatCheckFinding({ ...short, count: 2, mm: 4.7 })).toContain(
       '2 compartment floors rise up to 4.7 mm less than set'
     );

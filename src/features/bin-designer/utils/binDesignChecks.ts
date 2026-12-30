@@ -57,14 +57,15 @@ function floorRaiseFindingMembers(params: BinParams): MemberedFinding[] {
   );
   const short = [...new Set(cells)].flatMap((id) => {
     const missing = (floorRaises[id] ?? 0) - (built.get(id) ?? 0);
-    return missing > SHORTFALL_TOLERANCE_MM ? [{ id: String(id), missing }] : [];
+    const firstCell = String(cells.indexOf(id));
+    return missing > SHORTFALL_TOLERANCE_MM ? [{ firstCell, missing }] : [];
   });
   if (short.length === 0) return [];
   const mm = roundFindingMm(Math.max(...short.map((one) => one.missing)));
   return [
     {
       finding: { code: 'floorRaiseCutShort', severity: 'warning', count: short.length, mm },
-      members: short.map(({ id, missing }) => ({ id, mm: -missing })),
+      members: short.map(({ firstCell, missing }) => ({ id: firstCell, mm: -missing })),
     },
   ];
 }
