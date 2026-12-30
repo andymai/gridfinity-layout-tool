@@ -120,8 +120,8 @@ export {
   compartmentHasTiltedBackWall,
   normalizeIdsWithRemap,
   remapCompartmentTexts,
-} from './utils/compartments';
-export { gridsForWalls } from './utils/compartmentSizePlan';
+} from '@/features/bin-designer/utils/compartments';
+export { gridsForWalls } from '@/features/bin-designer/utils/compartmentSizePlan';
 export {
   placedBuildProblem,
   validateBinParams,
