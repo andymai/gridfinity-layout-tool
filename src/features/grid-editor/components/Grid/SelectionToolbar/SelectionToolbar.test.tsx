@@ -3,6 +3,13 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { SelectionToolbar } from './SelectionToolbar';
 import { binId, categoryId, heightUnits, layerId } from '@/core/types';
 import type { Category, Layer } from '@/core/types';
+import { useLayoutStore } from '@/core/store';
+import {
+  createTestBin,
+  createTestKnifePair,
+  createTestLayout,
+  resetAllStores,
+} from '@/test/testUtils';
 
 vi.mock('@/i18n', () => ({
   useTranslation: () => (key: string, params?: Record<string, unknown>) => {
@@ -15,15 +22,21 @@ vi.mock('@/i18n', () => ({
 vi.mock('@/shared/components/ConfirmDialog', () => ({
   ConfirmDialog: ({
     isOpen,
+    title,
+    message,
     onConfirm,
     onCancel,
   }: {
     isOpen: boolean;
+    title: string;
+    message: string;
     onConfirm: () => void;
     onCancel: () => void;
   }) =>
     isOpen ? (
       <div data-testid="confirm-dialog">
+        <h2>{title}</h2>
+        <p>{message}</p>
         <button data-testid="confirm-btn" onClick={onConfirm}>
           Confirm
         </button>
@@ -69,6 +82,7 @@ const defaultProps = {
 describe('SelectionToolbar', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAllStores();
     for (const id of selectedBinIds) {
       const el = document.createElement('div');
       el.setAttribute('data-bin-id', id);
@@ -227,6 +241,29 @@ describe('SelectionToolbar', () => {
     // Confirm deletion
     fireEvent.click(screen.getByTestId('confirm-btn'));
     expect(defaultProps.onDeleteAll).toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: 'the partner of one selected half', selected: ['a', 'b', 'block'], count: 4 },
+    { name: 'both selected halves one time', selected: ['a', 'block', 'rest'], count: 3 },
+    { name: 'only the selected bins without a paired bin', selected: ['a', 'b'], count: 2 },
+  ])('counts $name in the delete dialog', ({ selected, count }) => {
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        bins: [
+          createTestBin({ id: binId('a') }),
+          createTestBin({ id: binId('b') }),
+          ...createTestKnifePair(),
+        ],
+      }),
+    });
+    render(<SelectionToolbar {...defaultProps} selectedBinIds={selected.map(binId)} />);
+
+    fireEvent.click(screen.getByLabelText('selectionToolbar.deleteAll'));
+
+    const params = JSON.stringify({ count });
+    expect(screen.getByText(`selectionToolbar.deleteConfirmTitle:${params}`)).toBeInTheDocument();
+    expect(screen.getByText(`selectionToolbar.deleteConfirmMessage:${params}`)).toBeInTheDocument();
   });
 
   it('hides confirm dialog on cancel', () => {

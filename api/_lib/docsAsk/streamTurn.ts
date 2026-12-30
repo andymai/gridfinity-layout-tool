@@ -8,7 +8,7 @@ import type { AgentEvent, AgentProgress, AgentResult } from './agent.js';
 import { quickReserveUsd, roundBudget } from './budget.js';
 import { clientToolsFor, photoScaleOf, type ClientResult } from './clientTools.js';
 import { signedCopy } from './copies.js';
-import { failureCode, failureDetail } from './failure.js';
+import { failureCode, failureDetail, refusedContent } from './failure.js';
 import { TURN_VERSION, turnSignature } from './history.js';
 import type { PendingTurn, StoredTurn } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
@@ -114,11 +114,13 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   let result: AgentResult | null = null;
   let wrote = false;
   let rested = false;
+  let refused = false;
   const seen = () => ({
     resumed: turn.earlier.rounds > 0,
     stopped: abort.signal.aborted,
     wrote,
     rested,
+    refused,
   });
   let settling: Promise<number | undefined> | undefined;
   const settle = () =>
@@ -230,6 +232,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     }
   } catch (caught) {
     error = failureDetail(caught);
+    refused = refusedContent(caught);
     if (!abort.signal.aborted) {
       logger.error('Docs ask failed', {
         error,

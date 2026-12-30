@@ -427,15 +427,15 @@ with `pnpm run validate:json`.
   `distributeSelection` (equal centres) runs per anchor-to-anchor SEGMENT (extremes + every
   locked shape between them), not once across the whole span — spacing the full run and merely
   skipping locked shapes would place the rest as if the anchor had moved to its even-spacing slot.
-  Spacing moves only what lies between the outer two, so its four buttons need three arrange
-  units (`toArrangeUnits`), not three shapes: a group is one unit, and inside an opened group
-  each loose shape or inner group is one.
+  The four spacing buttons need three arrange units (`toArrangeUnits`): a group is one, and
+  so is each loose shape or inner group of an opened group.
 - **Center in bin takes an axis** (`CenterAxis`, `geometryAlignment.ts`): centering both
   axes discards a position placed deliberately, so `'x'` and `'y'` exist alongside
   `'both'`. The untouched axis is still returned at its current value, so no caller has to
   know which one moved, and a multi-shape selection still moves by one shared delta. The
   context menu lists all three (`CENTER_ACTIONS`). The toolbar opens at 2+ selected shapes,
-  which makes the context menu the only route for a single shape.
+  which makes the context menu the only route for a single shape. That menu stays inside the
+  window (`useClampedMenuPosition`) and scrolls when the window is lower.
 - **Lock covers transforms only**: `Cutout.locked` means "cannot be moved, resized, or
   rotated". Batch edits to cut depth, chamfer and colour still apply to locked shapes; X/Y,
   W/H and rotation skip them.
