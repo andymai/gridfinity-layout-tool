@@ -1,0 +1,105 @@
+.claude/skills/release-and-ci/SKILL.md
+  s_56cdbfe7709b88::t_2155c728188d2c 99
+.github/workflows/factory-worker.yml
+  s_56cdbfe7709b88::t_9d5d4946b0dd04 5,23,42,60,105,180,285,309,339,379
+knip.json
+  s_56cdbfe7709b88::t_3f38006e4a2da1 3
+package.json
+  s_56cdbfe7709b88::t_b44b1985a99549 238
+pnpm-lock.yaml
+  s_56cdbfe7709b88::t_772d18c8d9f44f 310-312
+scripts/doc-budget.json
+  s_56cdbfe7709b88::t_1e21adf0fe2de3 26,60
+scripts/factory/checkRun.test.ts
+  s_56cdbfe7709b88::t_b35dc5db085904 5,9-12,16-20,23-26,28-31,34-37,39-44,47-54
+scripts/factory/checkRun.ts
+  s_56cdbfe7709b88::t_b1d9f4e84e8a4b 1,11,15,25,27
+scripts/factory/factory.ts
+  s_56cdbfe7709b88::t_87a1c028a8da63 553,1138
+scripts/factory/gate.core.ts
+  s_56cdbfe7709b88::t_9eed23bb0bbf3e 301-302
+scripts/factory/github.ts
+  s_56cdbfe7709b88::t_e35a89343f3853 21,195
+scripts/factory/queue.core.ts
+  s_56cdbfe7709b88::t_fd8ffad1f541af 373,393
+scripts/factory/report.ts
+  s_56cdbfe7709b88::t_025b40fc0e79a5 122-128,148
+scripts/factory/workflows.test.ts
+  s_56cdbfe7709b88::t_830df261d8e087 24,52-57
+scripts/vercel-build.sh
+  s_56cdbfe7709b88::t_12722a9785c0a2 20-21,26-27
+scripts/vercel-build.test.ts
+  s_56cdbfe7709b88::t_b5854750badb07 3,12,15-16,18,20-25,27-30,33-34,36,38-43,46-48,50-56,59-67,70-75,78-88
+src/App.sharedLink.test.tsx
+  s_56cdbfe7709b88::t_c9af57f9cad9dc 42,59,70,563-720
+src/App.tsx
+  s_56cdbfe7709b88::t_7f2f871b9d55dc 34-38,179,183-188
+src/core/README.md
+  s_56cdbfe7709b88::t_fd515df6c5a803 87
+src/core/storage/clearAppData.ts
+  s_56cdbfe7709b88::t_a7802c85f13bf1 171-177,185
+src/core/storage/index.ts
+  s_56cdbfe7709b88::t_daa9e994e804b6 140
+src/core/storage/pendingWipe.test.ts
+  s_56cdbfe7709b88::t_1ee04b126ca923 3-10,65-107
+src/core/storage/pendingWipe.ts
+  s_56cdbfe7709b88::t_5d4aa27a80f5c8 1,5-21,23,25,36-37,41,49-53,56-77,80,82-83
+src/core/store/index.ts
+  s_56cdbfe7709b88::t_11daa1db64864a 10,23
+src/core/store/openLayoutSaves.ts
+  s_56cdbfe7709b88::t_7324a4e6ce0ada 40,77,125,176-177,194-201,291
+src/core/sync/adapters/layoutAdapter.remoteDelete.test.ts
+  s_56cdbfe7709b88::t_043139068bc8d2 5,7,165-184
+src/core/sync/adapters/layoutAdapter.ts
+  s_56cdbfe7709b88::t_327ccbe01119f3 3,292
+src/core/sync/wipeLocal.test.ts
+  s_56cdbfe7709b88::t_49fff0a46dcf43 32-35,282-296,300,320-327,341-451
+src/core/sync/wipeLocal.ts
+  s_56cdbfe7709b88::t_15780b04f1be03 2-7,13-21,52-56,78-80,103-107,114-116,121-125,128,141,147,170-177
+src/features/bin-designer/README.md
+  s_56cdbfe7709b88::t_dc27978f7d8470 534
+src/features/bin-designer/hooks/designSaveGate.ts
+  s_56cdbfe7709b88::t_986e7cc85be200 16,18,23,29-33,115-123
+src/features/bin-designer/storage/DesignerStorage.ts
+  s_56cdbfe7709b88::t_2f8905eb75671f 684-687,689
+src/features/bin-designer/utils/storeOpenDesign.test.ts
+  s_56cdbfe7709b88::t_5d0b230a8b6231 4,17,20-22,25,157-266
+src/features/bin-designer/utils/storeOpenDesign.ts
+  s_56cdbfe7709b88::t_add1040f284534 1,5,14,16,18,20-35,42,47-52,56
+src/features/cloud-share/README.md
+  s_56cdbfe7709b88::t_d126d52c5c8e47 80-81,83-84,86-87,91-93
+src/features/cloud-share/components/SharedLayoutBanner/SharedLayoutBanner.tsx
+  s_56cdbfe7709b88::t_0ae96ab3cf7e2c 23,40-41,144,194
+src/features/cloud-share/components/SharedLayoutBannerFallback/SharedLayoutBannerFallback.test.tsx
+  s_56cdbfe7709b88::t_cc78888b4fd288 8,21,68-78
+src/features/cloud-share/components/SharedLayoutBannerFallback/SharedLayoutBannerFallback.tsx
+  s_56cdbfe7709b88::t_bea5f1010ee859 10,28
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.tsx
+  s_56cdbfe7709b88::t_95ed3677882466 29-37,40,44-47,89-90,250-251,309-318,321-322,324-326,366,372,376,380-381,476,499,503-504
+src/features/cloud-share/utils/linkAtStart.test.ts
+  s_56cdbfe7709b88::t_c285b98f7ec8a7 2-3,5,8,11,22-24,26-29,31-45,49-155,165-166,168
+src/features/cloud-share/utils/linkAtStart.ts
+  s_56cdbfe7709b88::t_57b8cb28021199 8-14,17-18,24,28-47,51-53,56-57,59,63-83,85,88-96,98-105,110-123,126-127
+src/shared/hooks/openLayoutCatchUp.deleted.test.ts
+  s_56cdbfe7709b88::t_e8079357e25bc4 25-26,40,147-225
+src/shared/hooks/openLayoutCatchUp.ts
+  s_56cdbfe7709b88::t_77eca72da5dd70 11,172,332
+src/shared/hooks/useAutoSave.ts
+  s_56cdbfe7709b88::t_86c632309b196e 12,53,377-378,381-386
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aa6629ffabd87cdeab53c99717583ef6dbebb564",
+  "prompts": {},
+  "sessions": {
+    "s_56cdbfe7709b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
