@@ -1,0 +1,61 @@
+.claude/skills/auth-and-sync/SKILL.md
+  s_3930112fd78d0b::t_a0b6738041b993 67-79
+api/README.md
+  s_56cdbfe7709b88::t_13a42e41bf9792 230
+api/_lib/cookies.test.ts
+  s_56cdbfe7709b88::t_c9392a931d44df 60
+api/_lib/cookies.ts
+  s_56cdbfe7709b88::t_ac6290f4147753 7-9,44-45
+api/_lib/session.integration.test.ts
+  s_56cdbfe7709b88::t_4ee34a3fc93c50 1-77
+api/_lib/session.test.ts
+  s_9e69d2d513740a::t_a3c64cef9e21d4 1,10,222-263
+api/_lib/session.ts
+  s_56cdbfe7709b88::t_f31a610c9b5368 8,18-20,103-133
+api/auth/README.md
+  s_56cdbfe7709b88::t_8843e0fc06dad5 47-52,69-76
+api/auth/auth.test.ts
+  s_56cdbfe7709b88::t_15f329258e874e 13,43,631,634,689-736
+api/auth/callback/[provider].ts
+  s_56cdbfe7709b88::t_9624b50fad7ece 45
+api/auth/me.ts
+  s_9e69d2d513740a::t_85cdd01e088cde 2,7-12,92-95,115-130
+api/supporters/me.ts
+  s_56cdbfe7709b88::t_a7746b4b81f882 124-125
+apps/docs/sharing/accounts-and-sync.md
+  s_56cdbfe7709b88::t_29fc4ed588c53d 37,164
+content/privacy.md
+  s_56cdbfe7709b88::t_7aadd04cfc134a 178,181-182,271-272
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1be84f3252e272880b4bb7e5ad523476ef4989a7",
+  "prompts": {},
+  "sessions": {
+    "s_3930112fd78d0b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4d04feba-b8a6-4a0a-98cc-3c2b5296e400",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_56cdbfe7709b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_9e69d2d513740a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8a78d590-39e3-4824-bf83-956148a154ae",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
