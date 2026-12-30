@@ -120,9 +120,6 @@ export function DesignerHeader({
   const phoneMenuItems = (
     <>
       {newItem}
-      {isBin && (
-        <Menu.Item onClick={() => setExportDialogOpen(true)}>{t('common.export')}</Menu.Item>
-      )}
       <Menu.Item
         onClick={openPublish}
         disabled={!canPublish}

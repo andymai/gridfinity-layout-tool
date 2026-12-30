@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { resetAllStores } from '@/test/testUtils';
+import { useViewStore } from '@/core/store/view';
 import { MobileLayout } from './MobileLayout';
 
 vi.mock('./ShellGrid', () => ({ ShellGrid: () => <div data-testid="grid" /> }));
 vi.mock('@/features/staging/components/Staging', () => ({ Staging: () => null }));
+vi.mock('@/shell/layoutExport', () => ({
+  LayoutExportDialog: () => <div role="dialog" aria-label="Layout export" />,
+}));
 vi.mock('@/shell/Mobile/MobileHelpModal', () => ({
   MobileHelpModal: () => {
     throw new Error('Failed to fetch dynamically imported module');
@@ -30,5 +34,13 @@ describe('MobileLayout', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(setIsMobileHelpOpen).toHaveBeenCalledExactlyOnceWith(false);
     expect(screen.getByTestId('grid')).toBeInTheDocument();
+  });
+
+  it('shows the export window of the layout', async () => {
+    render(
+      <MobileLayout isMobileHelpOpen={false} setIsMobileHelpOpen={vi.fn()} saveStatus="idle" />
+    );
+    act(() => useViewStore.getState().setLayoutExportOpen(true));
+    expect(await screen.findByRole('dialog', { name: 'Layout export' })).toBeInTheDocument();
   });
 });

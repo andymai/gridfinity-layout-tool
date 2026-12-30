@@ -341,6 +341,21 @@ describe('BaseplatePage', () => {
   });
 
   it.each([
+    ['portrait', false],
+    ['landscape', true],
+  ])('has its one export button below the settings on a phone (%s)', (_, isLandscape) => {
+    onTestFinished(() => useBaseplatePageStore.getState().setExportDialogOpen(false));
+    mocks.responsive = { isDesktop: false, isLandscape, isMobile: true, isTablet: false };
+    render(<BaseplatePage />);
+    expect(screen.queryByLabelText('common.export')).not.toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'header.export' });
+    expect(screen.getByRole('complementary').parentElement).toContainElement(button);
+
+    fireEvent.click(button);
+    expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(true);
+  });
+
+  it.each([
     ['phone', { isDesktop: false, isLandscape: false, isMobile: true, isTablet: false }, 'false'],
     ['tablet', { isDesktop: false, isLandscape: false, isMobile: false, isTablet: true }, 'true'],
     ['desktop', { isDesktop: true, isLandscape: false, isMobile: false, isTablet: false }, 'true'],

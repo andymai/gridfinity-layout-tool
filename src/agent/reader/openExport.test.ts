@@ -109,7 +109,7 @@ describe('prepareExport', () => {
   });
 });
 
-const layout: LayoutExportFacts = { name: 'Kitchen', windowShown: true, bins: 5, skipped: 2 };
+const layout: LayoutExportFacts = { name: 'Kitchen', bins: 5, skipped: 2 };
 const plate: BaseplateExportFacts = {
   name: 'Kitchen',
   savedFormat: '3mf',
@@ -134,9 +134,6 @@ describe('prepareLayoutExport', () => {
     expect(reason(prepareLayoutExport(null, { kind: 'layout' }))).toContain(
       'Ask the reader to save it, then call open_export again.'
     );
-    expect(
-      reason(prepareLayoutExport({ ...layout, windowShown: false }, { kind: 'layout' }))
-    ).toContain('on a phone');
     expect(reason(prepareLayoutExport(layout, { kind: 'layout', split: true }))).toContain(
       'Leave split out'
     );

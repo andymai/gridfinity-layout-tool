@@ -21,6 +21,7 @@ import { trackEvent, trackExportOpened } from '@/shared/analytics/posthog';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import { HeaderExportButton } from '@/shared/components/HeaderExportButton';
+import { PhoneExportBar } from '@/shared/components/PhoneExportBar';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 
@@ -301,9 +302,12 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   );
 
   const panel = <BaseplatePanel shapeEditor={shapeEditor} />;
+  const exportBar = isMobile && (
+    <PhoneExportBar onClick={() => setExportDialogOpen(true)} busy={isExporting} />
+  );
 
   return (
-    <div className="relative flex h-screen flex-col bg-surface">
+    <div className="relative flex h-screen-safe flex-col bg-surface">
       {/* First-run orientation card (desktop/tablet — mobile has no room for it) */}
       {shouldShowQuickstart && !isMobile && (
         <BaseplateQuickstartCard onDismiss={markQuickstartSeen} />
@@ -314,11 +318,13 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
 
           {!isMobile && <BaseplateSelector />}
 
-          <HeaderExportButton
-            label={t('common.export')}
-            onClick={() => setExportDialogOpen(true)}
-            busy={isExporting}
-          />
+          {!isMobile && (
+            <HeaderExportButton
+              label={t('common.export')}
+              onClick={() => setExportDialogOpen(true)}
+              busy={isExporting}
+            />
+          )}
         </div>
 
         <div className={cn(HEADER_FIT_ROW, PHONE_ACTIONS)}>
@@ -392,8 +398,9 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
             {preview}
             <ExperimentalKernelBadge />
           </main>
-          <aside className="w-64 shrink-0 overflow-hidden border-l border-stroke-subtle bg-surface-secondary">
-            {panel}
+          <aside className="flex w-64 shrink-0 flex-col overflow-hidden border-l border-stroke-subtle bg-surface-secondary">
+            <div className="min-h-0 flex-1">{panel}</div>
+            {exportBar}
           </aside>
         </div>
       ) : (
@@ -407,6 +414,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
             <ExperimentalKernelBadge />
           </main>
           <aside className="flex-1 overflow-hidden bg-surface-secondary">{panel}</aside>
+          {exportBar}
         </div>
       )}
 

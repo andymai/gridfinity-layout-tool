@@ -41,7 +41,7 @@ describe('the layout export', () => {
     });
   });
 
-  it('refuses on a phone, which shows no layout export window', async () => {
+  it('offers the window on a phone too', async () => {
     useLayoutStore.setState({
       activeLayoutId: layoutId('desk'),
       layout: createTestLayout({ bins: [createTestBin({ linkedDesignId: designId('tray') })] }),
@@ -55,7 +55,8 @@ describe('the layout export', () => {
         name: 'open_export',
         input: { kind: 'layout' },
       });
-      expect(card?.settled).toMatchObject({ outcome: 'refused' });
+      expect(card?.settled).toBeUndefined();
+      expect(card?.data).toMatchObject({ export: { kind: 'layout', bins: 1 } });
     } finally {
       Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
     }

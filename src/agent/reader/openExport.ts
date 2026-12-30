@@ -59,8 +59,6 @@ export interface DesignsExportFacts {
 /** What the export window of the open layout's ZIP offers. */
 export interface LayoutExportFacts {
   readonly name: string;
-  /** Phones show no layout export window. */
-  readonly windowShown: boolean;
   /** The bins that link to a saved design, which the ZIP holds. */
   readonly bins: number;
   readonly skipped: number;
@@ -350,11 +348,6 @@ export function prepareLayoutExport(
   if (parsed.input.kind !== 'layout') return elsewhere(input);
   if (facts === null) {
     return refused(UNSAVED_LAYOUT);
-  }
-  if (!facts.windowShown) {
-    return refused(
-      'The app has no layout export window on a phone. Tell the reader to export the layout on a computer or a tablet.'
-    );
   }
   if (parsed.input.split !== undefined) {
     return refused(

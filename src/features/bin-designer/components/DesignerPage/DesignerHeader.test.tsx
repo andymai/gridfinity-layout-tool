@@ -227,7 +227,7 @@ describe('DesignerHeader', () => {
       expect(screen.getByLabelText(/Undo/)).not.toHaveClass(REDO_GIVES_WAY);
     });
 
-    it('moves export, publish and version history into the phone menu', () => {
+    it('moves publish and version history into the phone menu, and leaves export to the bar below', () => {
       useDesignerStore.setState({
         params: { ...DEFAULT_BIN_PARAMS, cutouts: [qualifyingCutout] },
         generation: { ...DEFAULT_GENERATION_STATE, mesh: readyMesh },
@@ -235,10 +235,8 @@ describe('DesignerHeader', () => {
       render(<DesignerHeader isDesktop={false} isMobile nameEditor={createMockNameEditor()} />);
       openMenu();
 
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Export' }));
-      expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(true);
-
-      openMenu();
+      expect(screen.queryByRole('menuitem', { name: 'Export' })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Export bin as STL')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('menuitem', { name: 'Version history' }));
       expect(useDesignerStore.getState().ui.versionsOpen).toBe(true);
 
@@ -445,13 +443,6 @@ describe('DesignerHeader', () => {
     ])('opens the window on %s, which says what is missing', (_, device) => {
       render(<DesignerHeader {...device} nameEditor={createMockNameEditor()} />);
       fireEvent.click(screen.getByLabelText('Export bin as STL'));
-      expect(exportOpen()).toBe(true);
-    });
-
-    it('opens the window from the phone menu', () => {
-      render(<DesignerHeader isDesktop={false} isMobile nameEditor={createMockNameEditor()} />);
-      fireEvent.click(screen.getByRole('button', { name: 'More links' }));
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Export' }));
       expect(exportOpen()).toBe(true);
     });
   });

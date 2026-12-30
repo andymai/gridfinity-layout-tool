@@ -30,6 +30,8 @@ interface DesignerMainContentProps {
   dock?: ReactNode;
   /** Floats over the desktop 3D preview, so a centered card centers on the preview. */
   canvasOverlay?: ReactNode;
+  /** Stays below the settings on a phone. */
+  settingsFooter?: ReactNode;
   isDesktop: boolean;
   isMobile: boolean;
   isLandscape: boolean;
@@ -40,6 +42,7 @@ interface DesignerMainContentProps {
 export function DesignerMainContent({
   dock,
   canvasOverlay,
+  settingsFooter,
   isDesktop,
   isMobile,
   isLandscape,
@@ -127,8 +130,11 @@ export function DesignerMainContent({
             <DesignPreviewLayer />
             <ExperimentalKernelBadge />
           </div>
-          <div className="w-64 flex-shrink-0 overflow-hidden border-l border-stroke-subtle bg-surface-secondary">
-            <ParameterPanel />
+          <div className="flex w-64 flex-shrink-0 flex-col overflow-hidden border-l border-stroke-subtle bg-surface-secondary">
+            <div className="min-h-0 flex-1">
+              <ParameterPanel />
+            </div>
+            {settingsFooter}
           </div>
         </div>
       </main>
@@ -154,6 +160,7 @@ export function DesignerMainContent({
       <div className="flex-1 overflow-hidden bg-surface-secondary">
         <ParameterPanel />
       </div>
+      {settingsFooter}
     </main>
   );
 }
