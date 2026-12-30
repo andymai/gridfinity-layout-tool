@@ -212,6 +212,12 @@ describe('the pocket tool text that the model reads', () => {
     expect(cutout).toContain('"fingerAccess.<n>" with {id}, or the pocket id alone,');
   });
 
+  it('names the form that a fix takes', () => {
+    expect(cutout).toContain('"applyFix.<n>" with {id}, or the pocket id alone,');
+    expect(cutout).toContain('applyFix.1 with {id}, or the pocket id alone,');
+    expect(cutout.match(/\{id, kind\} when a pocket has both/g)).toHaveLength(2);
+  });
+
   it('names each property of a new pocket and a new path pocket', () => {
     const properties = [...Object.keys(newPocket.shape), ...Object.keys(newPathPocket.shape)];
     expect(properties).toEqual(expect.arrayContaining(['points', 'holes', 'd']));
