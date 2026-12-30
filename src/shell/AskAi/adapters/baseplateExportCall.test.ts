@@ -1,12 +1,17 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { commandBus } from '@/core/cqrs';
 import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { useLayoutStore } from '@/core/store';
 import { gridUnits, heightUnits, layoutId } from '@/core/types';
 import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
+import { bridgeManager } from '@/shared/generation/bridge';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { baseplateAdapter } from './baseplateAdapter';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 beforeEach(() => {
   resetAllStores();
@@ -136,9 +141,14 @@ describe('the baseplate export', () => {
     });
   });
 
-  it.each(['unloaded', 'loading'] as const)(
-    'opens the window while the engine status is %s',
-    async (wasmStatus) => {
+  it.each([
+    ['unloaded', false],
+    ['loading', false],
+    ['ready', true],
+  ] as const)(
+    'opens the window while the engine status is %s and its readiness is %s',
+    async (wasmStatus, ready) => {
+      vi.spyOn(bridgeManager, 'engineReady', 'get').mockReturnValue(ready);
       useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
       useBaseplatePageStore.setState({ wasmStatus });
       const card = await baseplateAdapter.prepareChange?.({
