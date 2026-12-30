@@ -20,16 +20,24 @@ async function storeEditOfClosedDesigner(): Promise<Result<unknown, StorageError
   const held = currentDesignId ? takeUnsavedEditOf(currentDesignId) : null;
   if (held === null || held.params !== params || held.config !== exportFileNameConfig) return OK;
   const id = designId(held.designId);
-  const write = updateDesignParams(id, held.params, undefined, held.config);
+  const write = (async () => {
+    const expected = await held.storedWhenHeld;
+    return updateDesignParams(id, held.params, undefined, held.config, expected);
+  })();
   trackDesignWrite(write.then(isStoredOrGone), designItem(id));
   const result = await write;
   if (isOk(result)) {
     const editor = useDesignerStore.getState();
-    const { name, renamedFrom } = result.value;
+    const { isOvertaken, ...stored } = result.value;
+    if (isOvertaken) {
+      if (editor.currentDesignId === id && editor.params === held.params) editor.loadDesign(stored);
+      return OK;
+    }
+    const { name, renamedFrom } = stored;
     if (editor.currentDesignId === id && editor.designName === renamedFrom) {
       editor.setDesignName(name);
     }
-    announceSavedDesign(result.value);
+    announceSavedDesign(stored);
   }
   if (isStoredOrGone(result)) return OK;
   holdUnsavedEdit(held);

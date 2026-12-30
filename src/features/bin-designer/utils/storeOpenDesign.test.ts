@@ -14,10 +14,15 @@ import {
 } from '@/features/bin-designer/hooks/designSaveGate';
 import { useAutoSave } from '@/features/bin-designer/hooks/useAutoSave';
 import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
+import { DESIGNS_STORE, runOnDb } from '@/features/bin-designer/storage/designerDb';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
+import { subscribe } from '@/features/bin-designer/sync/designerEvents';
+import type { DesignerEvent } from '@/features/bin-designer/sync/designerEvents';
+import type { SavedDesign } from '@/features/bin-designer/types';
 import { _resetSaversForTests, saveEdits } from '@/shared/pwa/saveBeforeReload';
 import type { CommunityDesign } from '@/shared/types/community';
+import { isoStampAfter } from '@/shared/utils/editStamp';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 import { communityToDesign } from '@/features/bin-designer/utils/communityToDesign';
 import { exampleToDesign } from '@/features/bin-designer/utils/exampleToDesign';
@@ -146,6 +151,95 @@ describe('opening another design while the open one has an unsaved edit', () => 
       expect(loadRegistry().find((entry) => entry.id === mine)?.height).toBe(7);
       expect(open().currentDesignId).not.toBe(mine);
       expect(await saveEdits()).toBe(true);
+    });
+  });
+
+  describe('an edit refused as the designer closed', () => {
+    const NEWER = { ...DEFAULT_BIN_PARAMS, width: 5, depth: 2, height: 9 };
+    const storedMine = async () => expectOk(await DesignerStorage.loadDesign(mine));
+    let stopListening = (): void => undefined;
+
+    async function closeWithRefusedEdit(): Promise<void> {
+      const designer = renderHook(() => useAutoSave());
+      act(() => open().setParams({ height: 7 }));
+      const writes = failWrites();
+      designer.unmount();
+      await settleDesignSaves();
+      writes.mockRestore();
+    }
+
+    async function storeInSecondTab(changes: Partial<SavedDesign>): Promise<void> {
+      const stored = await storedMine();
+      const updatedAt = isoStampAfter(stored.updatedAt);
+      await runOnDb((db) => db.put(DESIGNS_STORE, { ...stored, ...changes, updatedAt }));
+    }
+
+    async function pullNewer(): Promise<void> {
+      const pulled = await DesignerStorage.savePulledDesign(mine, (stored) =>
+        stored ? { ...stored, params: NEWER, remoteModifiedAt: Date.now() + 1000 } : null
+      );
+      expectOk(pulled);
+    }
+
+    function putsOfMine(): DesignerEvent[] {
+      const puts: DesignerEvent[] = [];
+      stopListening = subscribe((event) => {
+        if (event.type === 'put' && event.id === mine) puts.push(event);
+      });
+      return puts;
+    }
+
+    afterEach(() => stopListening());
+
+    describe.each([
+      ['an example', () => openExample()],
+      ['a community design', () => communityToDesign(COMMUNITY)],
+    ])('before %s opens', (_name, openOther) => {
+      it.each([
+        ['a second tab', () => storeInSecondTab({ params: NEWER })],
+        ['sync', pullNewer],
+      ])('leaves a newer copy from %s as it is', async (_source, storeNewer) => {
+        await closeWithRefusedEdit();
+        await storeNewer();
+        const newer = await storedMine();
+        const puts = putsOfMine();
+        expectOk(await openOther());
+        expect(await storedMine()).toEqual(newer);
+        expect(newer.params).toMatchObject({ width: 5, height: 9 });
+        expect(puts).toEqual([]);
+        expect(open().currentDesignId).not.toBe(mine);
+        expect(await saveEdits()).toBe(true);
+      });
+    });
+
+    it('is stored when the second tab only renamed the design', async () => {
+      await closeWithRefusedEdit();
+      await storeInSecondTab({ name: 'Renamed' });
+      expectOk(await openExample());
+      expect(await storedMine()).toMatchObject({ name: 'Renamed', params: { height: 7 } });
+    });
+
+    it('leaves the newer copy as it is after a retry that failed too', async () => {
+      await closeWithRefusedEdit();
+      await storeInSecondTab({ params: NEWER });
+      const writes = failWrites();
+      await openExample();
+      expect(open().currentDesignId).toBe(mine);
+      writes.mockRestore();
+      expectOk(await openExample());
+      expect((await storedMine()).params).toMatchObject({ width: 5, height: 9 });
+    });
+
+    it('gives way to the newer copy in the editor when the new design cannot be saved', async () => {
+      await closeWithRefusedEdit();
+      await storeInSecondTab({ params: NEWER, name: 'Newer' });
+      vi.spyOn(DesignerStorage, 'saveDesign').mockResolvedValue(err(storageQuotaExceeded()));
+      await openExample();
+      expect(open()).toMatchObject({
+        currentDesignId: mine,
+        designName: 'Newer',
+        params: { width: 5, height: 9 },
+      });
     });
   });
 

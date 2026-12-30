@@ -23,6 +23,7 @@ describe('useAutoSave', () => {
     vi.useFakeTimers();
     vi.clearAllMocks();
     vi.mocked(DesignerStorage.updateDesignParams).mockReset();
+    vi.mocked(DesignerStorage.loadDesign).mockResolvedValue(err(storageNotFound('No record')));
     _resetDesignSaveGate();
     _resetSaversForTests();
 

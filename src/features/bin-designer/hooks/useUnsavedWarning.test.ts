@@ -28,6 +28,9 @@ describe('useUnsavedWarning', () => {
   beforeEach(() => {
     addSpy = vi.spyOn(window, 'addEventListener');
     removeSpy = vi.spyOn(window, 'removeEventListener');
+    vi.mocked(DesignerStorage.loadDesign).mockResolvedValue(
+      err(storageUnavailable('indexedDB', new Error('closed')))
+    );
 
     // Reset to clean state
     useDesignerStore.setState({

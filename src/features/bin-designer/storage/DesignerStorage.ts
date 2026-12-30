@@ -691,10 +691,12 @@ export async function updateDesignParams(
   id: DesignId,
   params: BinParams,
   thumbnail?: string | null,
-  exportFileNameConfig?: ExportFileNameConfig
-): Promise<Result<SavedDesign & Renamed, StorageError>> {
-  const written = await writeDesignParams(id, params, thumbnail, exportFileNameConfig);
+  exportFileNameConfig?: ExportFileNameConfig,
+  expected?: Pick<SavedDesign, 'params' | 'overrides'>
+): Promise<Result<SavedDesign & Renamed & Pick<WrittenParams, 'isOvertaken'>, StorageError>> {
+  const written = await writeDesignParams(id, params, thumbnail, exportFileNameConfig, expected);
   if (isErr(written)) return written;
+  if (written.value.isOvertaken) return ok({ ...written.value.saved, isOvertaken: true });
   // The caller announces the parent it saved; a variant's linked bins and palette entry wait on this.
   for (const variant of written.value.variants) announceSavedDesign(variant);
   const { saved, renamedFrom } = written.value;
