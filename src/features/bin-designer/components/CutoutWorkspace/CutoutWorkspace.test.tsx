@@ -271,6 +271,11 @@ describe('CutoutWorkspace', () => {
       store().setParams({ style: 'solid', base });
     });
 
+    afterEach(() => {
+      localStorage.clear();
+      act(syncCutoutQuickstartFlags);
+    });
+
     const tip = () => screen.queryByRole('dialog', { name: 'Cutout editor' });
     const toolSetWindow = () => screen.getByRole('dialog', { name: 'Add a tool set' });
 
