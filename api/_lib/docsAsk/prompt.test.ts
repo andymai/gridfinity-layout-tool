@@ -746,6 +746,20 @@ describe('contextMessage on the app door', () => {
     expect(design).not.toContain('applyFix');
   });
 
+  it('only offers to turn the lip off for a pocket warning, also without /check', () => {
+    const app = promptText(corpus, 'app/designer/cutouts', 'en', 'app');
+    expect(app).toContain(
+      'never put base.stackingLip in a card to clear the warning before the reader picks it'
+    );
+    expect(app).toContain('other bins no longer stack on this one without a lip');
+    expect(app).toContain('when the reader asks for the lip to be off, propose that change');
+    expect(app).toContain('only for a pocket under the lip');
+    expect(app).toContain('a lid that is not a sliding lid goes away too');
+    expect(app).toContain('when only the stacking lip off clears a pocket under it,');
+    expect(app).toContain('ask with two tap answers, the lip off and the lip kept');
+    expect(app).not.toContain('one tap answer is enough');
+  });
+
   it('words a bin larger than the print bed, for one that prints in pieces and for one that prints whole', () => {
     const checked = promptText(corpus, 'app/layout', 'en', 'app', {
       name: 'check',
