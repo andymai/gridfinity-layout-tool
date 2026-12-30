@@ -6518,6 +6518,8 @@
   "askAi.credits.back_other": "Du hast {count} Credits zurückbekommen.",
   "askAi.credits.backUsedUp": "Diese Antwort kostet weiterhin ihre Credits. Du hast diesen Monat schon {limit}-mal Credits zurückbekommen.",
   "askAi.credits.signIn": "Melde dich zuerst an, damit deine Credits bei deinem Konto bleiben.",
+  "askAi.credits.agree": "Mit dem Kauf von Credits stimmst du den {terms} zu.",
+  "askAi.credits.terms": "Nutzungsbedingungen",
   "askAi.credits.buy_one": "{count} Credit kaufen",
   "askAi.credits.buy_other": "{count} Credits kaufen",
   "askAi.credits.opening": "Die Zahlungsseite wird geöffnet…",

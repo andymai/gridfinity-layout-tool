@@ -6954,6 +6954,8 @@
   "askAi.credits.back_other": "Odzyskano {count} kredytu.",
   "askAi.credits.backUsedUp": "Ta odpowiedź nadal kosztuje kredyty. W tym miesiącu kredyty wróciły już {limit} razy.",
   "askAi.credits.signIn": "Najpierw się zaloguj, aby kredyty zostały na Twoim koncie.",
+  "askAi.credits.agree": "Kupując kredyty, akceptujesz {terms}.",
+  "askAi.credits.terms": "warunki korzystania",
   "askAi.credits.buy_one": "Kup {count} kredyt",
   "askAi.credits.buy_few": "Kup {count} kredyty",
   "askAi.credits.buy_many": "Kup {count} kredytów",

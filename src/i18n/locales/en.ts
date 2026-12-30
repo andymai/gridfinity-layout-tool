@@ -8036,6 +8036,8 @@ const en: Record<string, string> = {
   'askAi.credits.backUsedUp':
     'This answer still uses its credits. You got credits back {limit} times this month.',
   'askAi.credits.signIn': 'Sign in first, so that your credits stay with your account.',
+  'askAi.credits.agree': 'By buying credits, you agree to the {terms}.',
+  'askAi.credits.terms': 'Terms of Service',
   'askAi.credits.buy_one': 'Buy {count} credit',
   'askAi.credits.buy_other': 'Buy {count} credits',
   'askAi.credits.opening': 'Opening the payment page…',

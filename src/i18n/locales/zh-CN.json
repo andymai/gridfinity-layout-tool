@@ -6300,6 +6300,8 @@
   "askAi.credits.back_other": "已退回 {count} 个积分。",
   "askAi.credits.backUsedUp": "这个回答仍会使用积分。本月已退回 {limit} 次积分。",
   "askAi.credits.signIn": "请先登录，这样积分会保留在你的账户中。",
+  "askAi.credits.agree": "购买积分即表示你同意{terms}。",
+  "askAi.credits.terms": "服务条款",
   "askAi.credits.buy_other": "购买 {count} 个积分",
   "askAi.credits.opening": "正在打开付款页面…",
   "askAi.credits.failed": "付款页面没有打开。请重试。",

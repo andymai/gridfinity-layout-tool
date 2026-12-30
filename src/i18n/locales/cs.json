@@ -6738,6 +6738,8 @@
   "askAi.credits.back_other": "Vrátilo se ti {count} kreditů.",
   "askAi.credits.backUsedUp": "Tato odpověď své kredity stojí. Tento měsíc se ti kredity vrátily už {limit}krát.",
   "askAi.credits.signIn": "Nejdřív se přihlas, aby kredity zůstaly u tvého účtu.",
+  "askAi.credits.agree": "Nákupem kreditů souhlasíš s {terms}.",
+  "askAi.credits.terms": "podmínkami služby",
   "askAi.credits.buy_one": "Koupit {count} kredit",
   "askAi.credits.buy_few": "Koupit {count} kredity",
   "askAi.credits.buy_other": "Koupit {count} kreditů",

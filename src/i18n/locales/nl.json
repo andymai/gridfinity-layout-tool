@@ -6518,6 +6518,8 @@
   "askAi.credits.back_other": "Je hebt {count} credits teruggekregen.",
   "askAi.credits.backUsedUp": "Dit antwoord kost nog steeds credits. Je hebt deze maand al {limit} keer credits teruggekregen.",
   "askAi.credits.signIn": "Meld je eerst aan, zodat je credits bij je account blijven.",
+  "askAi.credits.agree": "Door credits te kopen ga je akkoord met de {terms}.",
+  "askAi.credits.terms": "servicevoorwaarden",
   "askAi.credits.buy_one": "{count} credit kopen",
   "askAi.credits.buy_other": "{count} credits kopen",
   "askAi.credits.opening": "De betaalpagina wordt geopend…",

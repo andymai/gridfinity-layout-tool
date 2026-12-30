@@ -6954,6 +6954,8 @@
   "askAi.credits.back_other": "Вам повернулося {count} кредиту.",
   "askAi.credits.backUsedUp": "Ця відповідь усе одно коштує кредитів. Цього місяця кредити вже поверталися {limit} рази.",
   "askAi.credits.signIn": "Спершу увійдіть, щоб кредити залишилися у вашому обліковому записі.",
+  "askAi.credits.agree": "Купуючи кредити, ви погоджуєтеся з {terms}.",
+  "askAi.credits.terms": "Умовами користування",
   "askAi.credits.buy_one": "Купити {count} кредит",
   "askAi.credits.buy_few": "Купити {count} кредити",
   "askAi.credits.buy_many": "Купити {count} кредитів",

@@ -6300,6 +6300,8 @@
   "askAi.credits.back_other": "{count}크레딧을 돌려받았습니다.",
   "askAi.credits.backUsedUp": "이 답변의 크레딧은 돌려받을 수 없습니다. 이번 달에 이미 {limit}번 돌려받았습니다.",
   "askAi.credits.signIn": "크레딧이 계정에 남도록 먼저 로그인하세요.",
+  "askAi.credits.agree": "크레딧을 구매하면 {terms}에 동의하게 됩니다.",
+  "askAi.credits.terms": "서비스 약관",
   "askAi.credits.buy_other": "{count}크레딧 구매",
   "askAi.credits.opening": "결제 페이지를 여는 중…",
   "askAi.credits.failed": "결제 페이지가 열리지 않았습니다. 다시 시도하세요.",
