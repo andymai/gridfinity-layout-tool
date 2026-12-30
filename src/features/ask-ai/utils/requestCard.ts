@@ -1,7 +1,7 @@
 import { isDecided } from '@/agent/client/exchange';
 import type { PreparedCall, ReaderRequest, RequestAnswer } from '@/agent/client/session';
-import { useAskAiDecisions } from '../store/askAiDecisions';
-import type { Decision } from '../store/askAiDecisions';
+import { useAskAiDecisions } from '@/features/ask-ai/store/askAiDecisions';
+import type { Decision } from '@/features/ask-ai/store/askAiDecisions';
 import { isAppearanceCall } from './appearanceCalls';
 import type { AskAiMode } from './askAiMode';
 import type { ChangeCallData } from './browserCalls';
