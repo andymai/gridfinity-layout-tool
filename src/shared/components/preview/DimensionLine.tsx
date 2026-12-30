@@ -1,4 +1,5 @@
-import { Line, Text } from '@react-three/drei';
+import { Line } from '@react-three/drei';
+import { SceneText } from '@/shared/components/preview/SceneText';
 
 type Vec3 = [number, number, number];
 type Segment = [Vec3, Vec3];
@@ -38,7 +39,7 @@ export function DimensionLine({
       <Line points={[start, end]} {...lineProps} />
       <Line points={endCaps[0]} {...lineProps} />
       <Line points={endCaps[1]} {...lineProps} />
-      <Text
+      <SceneText
         position={labelPos}
         fontSize={fontSize}
         color={color}
@@ -48,7 +49,7 @@ export function DimensionLine({
         {...(rotation ? { rotation } : {})}
       >
         {label}
-      </Text>
+      </SceneText>
     </group>
   );
 }

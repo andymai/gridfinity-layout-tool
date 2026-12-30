@@ -490,10 +490,27 @@ describe('Header', () => {
       expect(track).toHaveBeenCalledWith('ui.modalOpen', { modal: 'print', source: 'header' });
     });
 
-    it('shows the Paper plan label and the tool labels only from xl, so the name keeps its room', () => {
+    it('shows the tool labels only from xl, so the name keeps its room', () => {
       render(<Header {...defaultProps} />);
-      expect(screen.getByText('Paper plan')).toHaveClass('hidden', 'xl:inline');
       expect(screen.getByText('Layout')).toHaveClass('hidden', 'xl:inline');
+    });
+
+    it('never shows Paper plan as a bare icon: below 1024 px it is in the menu', () => {
+      const track = vi.spyOn(posthog, 'trackEvent');
+      mockViewportWidth = 1024;
+      const wide = render(<Header {...defaultProps} />);
+      expect(screen.getByRole('button', { name: 'Print the paper plan' })).toHaveTextContent(
+        'Paper plan'
+      );
+      wide.unmount();
+
+      mockViewportWidth = 1023;
+      render(<Header {...defaultProps} />);
+      expect(screen.queryByRole('button', { name: 'Print the paper plan' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'More links' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Paper plan' }));
+      expect(track).toHaveBeenCalledWith('ui.modalOpen', { modal: 'print', source: 'header' });
+      expect(useViewStore.getState().printModalOpen).toBe(true);
     });
 
     it('folds the support links into the More links menu on a narrow desktop, keeping Ko-fi', () => {

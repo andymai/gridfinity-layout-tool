@@ -9,6 +9,7 @@
  */
 
 import { useCallback, useRef, useState } from 'react';
+import { shallow } from 'zustand/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import { useToastStore } from '@/core/store/toast';
@@ -31,8 +32,12 @@ import { BaseplateBedOverageError } from '@/features/baseplate/utils/buildBasepl
 import { loadDesign } from '@/features/bin-designer';
 import { getLinkedDesignIds } from '@/features/design-linking';
 import type { LoadedDesign } from './planLayoutBinExport';
-import { exportLayoutFiles } from './exportLayoutFiles';
-import type { FailedDesign, LayoutExportPhase } from './exportLayoutFiles';
+import { exportLayoutFiles } from '@/shell/layoutExport/exportLayoutFiles';
+import type {
+  AcceptedFaults,
+  FailedDesign,
+  LayoutExportPhase,
+} from '@/shell/layoutExport/exportLayoutFiles';
 
 const PROGRESS_KEYS: Record<LayoutExportPhase, string> = {
   bins: 'layoutExport.progress.bins',
@@ -74,6 +79,11 @@ function designNames(designs: readonly FailedDesign[], loaded: readonly LoadedDe
   );
 }
 
+function sameExceptPrintBed(a: Layout, b: Layout): boolean {
+  const { printBedSize, printBedDepth } = b;
+  return a === b || shallow({ ...a, printBedSize, printBedDepth }, { ...b, printBedDepth });
+}
+
 export function useLayoutExport(): UseLayoutExportReturn {
   const t = useTranslation();
   const [isExporting, setIsExporting] = useState(false);
@@ -84,7 +94,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
     names: string | null;
     plates: boolean;
   } | null>(null);
-  const testedDesigns = useRef('');
+  const tested = useRef<{ designs: string; faults?: AcceptedFaults }>({ designs: '' });
 
   const exportLayout = useCallback(
     async (
@@ -141,8 +151,9 @@ export function useLayoutExport(): UseLayoutExportReturn {
         }
         // Another tab can save a design after the warning, and nobody accepted that one.
         const designs = loaded.map(({ id, design }) => `${id} ${design?.updatedAt}`).join();
-        const accepted = acceptFaults && designs === testedDesigns.current;
-        testedDesigns.current = designs;
+        const acceptedFaults =
+          acceptFaults && designs === tested.current.designs ? tested.current.faults : undefined;
+        tested.current = { designs };
 
         const result = await exportLayoutFiles({
           layout,
@@ -155,7 +166,8 @@ export function useLayoutExport(): UseLayoutExportReturn {
           format,
           zipBaseName,
           fileNameConfig,
-          stopAtFault: !accepted,
+          stopAtFault: true,
+          acceptedFaults,
           bridge,
           pool,
           resolveMeshAsset,
@@ -174,6 +186,8 @@ export function useLayoutExport(): UseLayoutExportReturn {
         const addToast = useToastStore.getState().addToast;
         if (result.kind === 'meshFault') {
           const { designs: faulty, labelPlates: plates } = result;
+          const designIds = faulty.map((d) => d.designId);
+          tested.current = { designs, faults: { designIds, labelPlates: plates } };
           const names = faulty.length > 0 ? designNames(faulty, loaded).join(', ') : null;
           if (useLayoutStore.getState().layout === layout) {
             setFault({ layout, names, plates });
@@ -279,7 +293,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
     [t]
   );
 
-  const shownFault = fault?.layout === currentLayout ? fault : null;
+  const shownFault = fault && sameExceptPrintBed(fault.layout, currentLayout) ? fault : null;
   return {
     isExporting,
     exportProgress,

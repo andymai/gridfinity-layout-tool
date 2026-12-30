@@ -9,7 +9,7 @@ import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import { SaveStatusIndicator } from '@/shared/components/SaveStatusIndicator';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { CONSTRAINTS, DEFAULT_LAYOUT_NAME } from '@/core/constants';
-import { activePress, Button, IconButton, InlineEditText } from '@/design-system';
+import { activePress, Button, IconButton, InlineEditText, Menu } from '@/design-system';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { ShareButton } from '@/features/cloud-share/components/ShareButton';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
@@ -47,6 +47,8 @@ const PresenceAvatars = lazyWithRetry(() =>
   import('../Collab/PresenceAvatars').then(namedExport('PresenceAvatars'))
 );
 
+const PAPER_PLAN_IN_BAR_FROM_PX = 1024;
+
 interface HeaderProps {
   saveStatus: SaveStatus;
   AskAiButton?: AskAiSlots['AskAiButton'];
@@ -54,7 +56,7 @@ interface HeaderProps {
 
 export function Header({ saveStatus, AskAiButton }: HeaderProps) {
   const t = useTranslation();
-  const { isTablet } = useResponsive();
+  const { isTablet, viewportWidth } = useResponsive();
   const compactLinks = useCompactHeaderLinks();
   const showPlacePath = useFeatureFlag('places') && !isTablet;
   const { isCollaborative } = useCollabMode();
@@ -97,6 +99,14 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
   // in a tooltip that touch devices never render, leaving the dialog
   // effectively unreachable.
 
+  // A bare printer icon beside Export reads as 3D printing, so below this width
+  // the plan goes into the menu with its word.
+  const paperPlanInBar = viewportWidth >= PAPER_PLAN_IN_BAR_FROM_PX;
+  const openPaperPlan = () => {
+    trackEvent('ui.modalOpen', { modal: 'print', source: 'header' });
+    setPrintModalOpen(true);
+  };
+
   // Platform detection for keyboard shortcut hints
   const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.userAgent);
   const modKey = isMac ? '⌘' : 'Ctrl';
@@ -127,30 +137,28 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
 
         <LayoutQuickSwitch onManage={() => setShowLayoutManager(true)} />
 
-        {/* Print Button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            trackEvent('ui.modalOpen', { modal: 'print', source: 'header' });
-            setPrintModalOpen(true);
-          }}
-          className={`px-2 h-8 text-sm gap-1.5 ${activePress} text-content-secondary`}
-          title={t('header.printLayout')}
-          aria-label={t('header.printLayout')}
-          leftIcon={
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
-              />
-            </svg>
-          }
-        >
-          {!isTablet && <span className="hidden xl:inline">{t('header.print')}</span>}
-        </Button>
+        {paperPlanInBar && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={openPaperPlan}
+            className={`px-2 h-8 text-sm gap-1.5 ${activePress} text-content-secondary`}
+            title={t('header.printLayout')}
+            aria-label={t('header.printLayout')}
+            leftIcon={
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
+                />
+              </svg>
+            }
+          >
+            {t('header.print')}
+          </Button>
+        )}
 
         <HeaderExportButton
           label={t('layoutExport.button')}
@@ -217,6 +225,9 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
           compact={compactLinks}
           keepKofi={!isTablet}
           askAi={AskAiButton && <AskAiButton />}
+          leadingItems={
+            !paperPlanInBar && <Menu.Item onClick={openPaperPlan}>{t('header.print')}</Menu.Item>
+          }
         />
       </div>
 

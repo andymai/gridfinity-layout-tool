@@ -8,8 +8,9 @@
  */
 
 import { useMemo } from 'react';
-import { Line, Text } from '@react-three/drei';
+import { Line } from '@react-three/drei';
 import { useShallow } from 'zustand/react/shallow';
+import { SceneText } from '@/shared/components/preview/SceneText';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { deriveWallSegments } from '@/shared/utils/compartmentGeometry';
@@ -126,7 +127,7 @@ export function GhostAuthoredDividers() {
             transparent
             opacity={0.7}
           />
-          <Text
+          <SceneText
             position={l.labelPos}
             fontSize={LABEL_SIZE}
             color={LABEL_COLOR}
@@ -136,7 +137,7 @@ export function GhostAuthoredDividers() {
             outlineColor="#0f172a"
           >
             {String(l.index)}
-          </Text>
+          </SceneText>
         </group>
       ))}
     </group>

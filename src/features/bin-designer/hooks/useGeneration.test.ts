@@ -281,6 +281,18 @@ describe('useGeneration', () => {
     expect(mockRelease).not.toHaveBeenCalled();
   });
 
+  it('leaves no engine status of a closed page', async () => {
+    const { unmount } = renderHook(() => useGeneration());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(useDesignerStore.getState().wasmStatus).toBe('ready');
+
+    unmount();
+
+    expect(useDesignerStore.getState().wasmStatus).toBe('unloaded');
+  });
+
   it('does not leave the status at generating when it unmounts mid-build', async () => {
     const { unmount } = renderHook(() => useGeneration());
     await act(async () => {

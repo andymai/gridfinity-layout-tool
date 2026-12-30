@@ -24,16 +24,10 @@ describe('CopySettingsHint', () => {
 
   it('starts the copy from its button', () => {
     const onCopy = vi.fn();
-    render(<CopySettingsHint align="start" onCopy={onCopy} />);
+    render(<CopySettingsHint onCopy={onCopy} />);
     expect(screen.queryByRole('status')).toBeNull();
     act(() => useDesignerStore.getState().setParam('wallThickness', 1.6));
     fireEvent.click(screen.getByRole('button', { name: 'Copy settings' }));
     expect(onCopy).toHaveBeenCalledOnce();
-  });
-
-  it('lines up with the end of a button near the right edge', () => {
-    render(<CopySettingsHint align="end" onCopy={vi.fn()} />);
-    act(() => useDesignerStore.getState().setParam('wallThickness', 1.6));
-    expect(screen.getByRole('status')).toHaveClass('right-0');
   });
 });

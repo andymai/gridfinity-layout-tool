@@ -50,6 +50,7 @@ describe('a jump into the panel puts the keyboard', () => {
     render(
       <SplitViewStrip
         tiling={computeBaseplateTiling(params, 100)}
+        tightPieces={[]}
         {...{ gridUnitMm: 42, gridUnitMmY: 42, printBedSize: 100 }}
         {...{ fractionalEdgeX: 'end', fractionalEdgeY: 'end' }}
         {...{ hoveredPieceLabel: null, selectedPieceLabel: 'B1' }}

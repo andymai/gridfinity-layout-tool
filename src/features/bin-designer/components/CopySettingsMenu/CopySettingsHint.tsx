@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { useSettingsStore } from '@/core/store';
-import { Button, IconButton, cn } from '@/design-system';
+import { Button, IconButton } from '@/design-system';
 import { XIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
@@ -17,21 +17,16 @@ const hasEnoughBins = (): boolean =>
 
 interface CopySettingsHintProps {
   readonly onCopy: () => void;
-  /** The edge of the button that the card lines up with, so it stays on the screen. */
-  readonly align: 'start' | 'end';
 }
 
-function HintCard({ onCopy, align }: CopySettingsHintProps) {
+function HintCard({ onCopy }: CopySettingsHintProps) {
   const t = useTranslation();
   const enough = useSyncExternalStore(subscribeToRegistry, hasEnoughBins);
   if (!enough) return null;
   return (
     <div
       role="status"
-      className={cn(
-        'absolute top-full z-40 mt-2 w-72 rounded-lg border border-info/40 bg-surface-elevated p-3 text-left shadow-lg',
-        align === 'end' ? 'right-0' : 'left-0'
-      )}
+      className="absolute left-0 top-full z-40 mt-2 w-72 rounded-lg border border-info/40 bg-surface-elevated p-3 text-left shadow-lg"
     >
       <div className="flex items-start gap-2">
         <p className="flex-1 text-xs leading-snug text-content-secondary">
@@ -56,10 +51,10 @@ function HintCard({ onCopy, align }: CopySettingsHintProps) {
 }
 
 /** Floats under the button, so it moves no control while the maker edits. */
-export function CopySettingsHint({ onCopy, align }: CopySettingsHintProps) {
+export function CopySettingsHint({ onCopy }: CopySettingsHintProps) {
   const dismissed = useSettingsStore((s) =>
     s.settings.dismissedHints.includes(COPY_SETTINGS_HINT_ID)
   );
   const edited = useDesignerStore((s) => s.history.past.length > 0);
-  return dismissed || !edited ? null : <HintCard onCopy={onCopy} align={align} />;
+  return dismissed || !edited ? null : <HintCard onCopy={onCopy} />;
 }

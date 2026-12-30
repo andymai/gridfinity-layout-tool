@@ -2,7 +2,7 @@ import { useTranslation } from '@/i18n';
 import { usePreviewNotReady, type ExportNotReady } from '@/shared/components/ExportDialog';
 import { reloadApp } from '@/shared/pwa/staleRecovery';
 import { useBaseplatePageStore } from '../store/baseplatePageStore';
-import { bedOverageValues } from '../utils/bedOverageValues';
+import { bedOverageText } from '../utils/bedOverageText';
 import { updateBaseplateParams } from '../components/BaseplatePanel/panelState';
 import type { BaseplateExportBlock } from './useBaseplateExport';
 
@@ -35,7 +35,7 @@ export function usePlateNotReady(block: BaseplateExportBlock | null): ExportNotR
       return { message: t('baseplate.generationFailed'), hint: t('baseplate.errorRetryHint') };
     case 'overBed':
       return {
-        message: t('baseplate.splitOverBed', bedOverageValues(tiling?.bedOverages ?? [])),
+        message: bedOverageText(t, tiling?.bedOverages ?? [], tiling?.isSplit === true),
         actions: tiling?.isCustomSplit
           ? [
               {

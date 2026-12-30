@@ -20,7 +20,8 @@ export function HeaderExportButton({ label, onClick, busy }: HeaderExportButtonP
     <Button
       variant="contrast"
       onClick={onClick}
-      className="h-8 shrink-0 whitespace-nowrap px-3 py-0"
+      // The room around it takes a finger too, so the button stays as low as its neighbors.
+      className="relative h-8 shrink-0 whitespace-nowrap px-3 py-0 after:absolute after:inset-x-0 after:-inset-y-1.5"
       title={t('header.exportHint')}
       aria-label={label}
       leftIcon={

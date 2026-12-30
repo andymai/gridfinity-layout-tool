@@ -17,8 +17,9 @@
  * floor instead of upward into the dimension drawing.
  */
 
-import { Line, Text } from '@react-three/drei';
+import { Line } from '@react-three/drei';
 import { useCallback, useState } from 'react';
+import { SceneText } from '@/shared/components/preview/SceneText';
 import { fitFloorLabel, type FloorLabelFit } from './fitFloorLabel';
 
 /** Set explicitly so the top-anchor offset below is exact rather than font-dependent. */
@@ -166,7 +167,7 @@ export function FittedFloorLabel({
 
   return (
     <group position={position}>
-      <Text
+      <SceneText
         position={[0, topY, 0]}
         fontSize={fit?.fontSize ?? baseFontSize}
         maxWidth={fit?.maxWidth}
@@ -181,7 +182,7 @@ export function FittedFloorLabel({
         onSync={handleSync}
       >
         {fit?.text ?? text}
-      </Text>
+      </SceneText>
 
       {underline && ink && (
         <Line

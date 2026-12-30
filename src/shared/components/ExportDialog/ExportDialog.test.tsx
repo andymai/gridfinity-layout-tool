@@ -222,13 +222,15 @@ describe('ExportDialog', () => {
       expect(screen.getByRole('status')).toBeEmptyDOMElement();
     });
 
-    it('keeps the keyboard in the window when its pressed button goes', () => {
+    it('hands the keyboard to the download that a pressed button turns on', () => {
       const { rerender } = render(
         <ExportDialog {...defaultProps} canExport={false} notReady={blocked} />
       );
       screen.getByRole('button', { name: 'Reload' }).focus();
       rerender(<ExportDialog {...defaultProps} canExport={false} notReady="waiting" />);
       expect(screen.getByRole('dialog')).toHaveFocus();
+      rerender(<ExportDialog {...defaultProps} canExport notReady="waiting" />);
+      expect(screen.getByRole('button', { name: /^Download/ })).toHaveFocus();
     });
 
     it('leaves the keyboard where it is when the notice goes on its own', () => {
