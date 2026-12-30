@@ -433,7 +433,8 @@ with `pnpm run validate:json`.
   know which one moved, and a multi-shape selection still moves by one shared delta. The
   three entries are one list (`CENTER_ACTIONS`) so the workspace and panel context menus
   cannot drift apart; both toolbars are gated at 2+ selected, which makes the context menu
-  the only route for a single shape.
+  the only route for a single shape. That menu stays inside the window through
+  `useClampedMenuPosition`, and scrolls in a window that is lower than the menu.
 - **Lock covers transforms only**: `Cutout.locked` means "cannot be moved, resized, or
   rotated". Batch edits to cut depth, chamfer and colour still apply to locked shapes; X/Y,
   W/H and rotation skip them.
