@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { Button, Checkbox, NumberField, Popover, SegmentedControl } from '@/design-system';
+import { Button, Checkbox, NumberField, Popover, SegmentedControl, Tooltip } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { trackEvent } from '@/shared/analytics/posthog';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
@@ -29,6 +29,8 @@ export interface TraceExportMenuProps {
   readonly placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
   readonly fullWidth?: boolean;
   readonly disabled?: boolean;
+  /** Why the button is off, when the reader can change that. */
+  readonly waitsFor?: string;
 }
 
 const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), input:not([disabled])';
@@ -43,6 +45,7 @@ export function TraceExportMenu({
   placement = 'top-end',
   fullWidth = false,
   disabled = false,
+  waitsFor,
 }: TraceExportMenuProps) {
   const t = useTranslation();
   const anchorRef = useRef<HTMLButtonElement>(null);
@@ -103,17 +106,19 @@ export function TraceExportMenu({
 
   return (
     <>
-      <Button
-        ref={anchorRef}
-        type="button"
-        variant="secondary"
-        fullWidth={fullWidth}
-        disabled={disabled || !tools || tools.length === 0}
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        {t(`scan.export.button.${trigger}`)}
-      </Button>
+      <Tooltip content={waitsFor ?? ''} disabled={waitsFor === undefined}>
+        <Button
+          ref={anchorRef}
+          type="button"
+          variant="secondary"
+          fullWidth={fullWidth}
+          disabled={disabled || !tools || tools.length === 0}
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
+          {t(`scan.export.button.${trigger}`)}
+        </Button>
+      </Tooltip>
       <Popover
         anchorRef={anchorRef}
         isOpen={open}
