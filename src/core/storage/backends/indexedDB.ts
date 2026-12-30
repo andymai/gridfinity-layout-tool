@@ -233,9 +233,10 @@ export async function noteUnlistedLayouts(): Promise<void> {
     if (read.stored) {
       const localKeys = layoutKeysInLocalStorage();
       const made = loadFromLocalStorage<unknown>(MADE_WITHOUT_DATABASE_KEY);
-      const waitsForList = (id: string): boolean =>
-        made.ok && made.value === id && !read.removed.has(id);
-      const contents = idsOfContents(keys, localKeys).filter((id) => !waitsForList(id));
+      const waitsForList = made.ok ? made.value : null;
+      const contents = idsOfContents(keys, localKeys).filter(
+        (id) => id !== waitsForList || read.removed.has(id)
+      );
       const removed = new Set(localKeys ? contents : [...read.removed, ...contents]);
       await writeIndex(library, { stored: read.stored, removed }, read.stored);
     }
