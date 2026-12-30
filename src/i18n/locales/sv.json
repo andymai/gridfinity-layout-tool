@@ -6871,6 +6871,7 @@
   "askAi.finding.pocketThinIsland": "Tunna öar",
   "askAi.finding.pocketOffFloor": "Urtag utanför botten",
   "askAi.finding.pocketCutShort": "Urtag för grunt skuret",
+  "askAi.finding.floorRaiseCutShort": "Botten höjd mindre än inställt",
   "askAi.finding.pocketSocketSkipped": "Etikettsockel hoppades över",
   "askAi.finding.pocketsUnchecked": "Urtag inte kontrollerade",
   "askAi.finding.pocketsTooMany": "För många urtag att kontrollera",

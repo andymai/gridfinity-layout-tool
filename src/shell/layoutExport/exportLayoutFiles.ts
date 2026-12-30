@@ -51,7 +51,11 @@ import type { LayoutExportable, LoadedDesign } from './planLayoutBinExport';
 import { planLabelPlateExport } from './planLabelPlateExport';
 import { buildLayoutManifest } from './buildLayoutManifest';
 import type { ManifestLabelGroup, ManifestSkippedBins } from './buildLayoutManifest';
-import { buildPrintList, projectObjectPrefix } from '@/shell/layoutExport/buildPrintList';
+import {
+  baseplateObjectName,
+  buildPrintList,
+  projectObjectPrefix,
+} from '@/shell/layoutExport/buildPrintList';
 import { baseNameOf, combinedFiles, splitFiles } from './layoutExportFiles';
 
 /** The exports that a layout export asks of a bridge. */
@@ -563,13 +567,8 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
   let projectPartCount = 0;
   let projectOversize: readonly string[] = [];
   if (projectMode) {
-    if (bp) {
-      for (const piece of bp.pieces) {
-        projectParts.addStl(
-          piece.label ? `${bp.baseNameNoExt}_${piece.label}` : bp.baseNameNoExt,
-          piece.data
-        );
-      }
+    for (const part of baseplateParts ?? []) {
+      projectParts.addStl(baseplateObjectName(part), part.data);
     }
     try {
       const project = await buildLayoutProjectFile(projectParts.parts, {

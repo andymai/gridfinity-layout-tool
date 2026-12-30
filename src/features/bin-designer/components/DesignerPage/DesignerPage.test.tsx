@@ -86,9 +86,10 @@ vi.mock('../../hooks/useUnsavedWarning', () => ({
   useUnsavedWarning: vi.fn(),
 }));
 
-vi.mock('@/shared/hooks/useResponsive', () => ({
-  useResponsive: () => ({ isDesktop: true, isMobile: false, isTablet: false }),
+const screenSize = vi.hoisted(() => ({
+  current: { isDesktop: true, isMobile: false, isTablet: false },
 }));
+vi.mock('@/shared/hooks/useResponsive', () => ({ useResponsive: () => screenSize.current }));
 
 vi.mock('@/features/bin-designer/hooks/useFirstVisitChooser', () => ({
   useFirstVisitChooser: vi.fn(() => ({ arm: 'none', markChooserSeen: vi.fn() })),
@@ -287,6 +288,38 @@ describe('DesignerPage — the bin export window', () => {
       expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
     }
   );
+});
+
+describe('DesignerPage — the export bar of a phone', () => {
+  const phone = { isDesktop: false, isMobile: true, isTablet: false };
+  const tablet = { isDesktop: false, isMobile: false, isTablet: true };
+  const desktop = screenSize.current;
+
+  afterEach(() => {
+    screenSize.current = desktop;
+    useDesignerStore.setState(useDesignerStore.getInitialState());
+  });
+
+  it('opens the export window', () => {
+    screenSize.current = phone;
+    render(<DesignerPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(true);
+  });
+
+  it('is not there on a tablet, which has Export in the header', () => {
+    screenSize.current = tablet;
+    render(<DesignerPage />);
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Export bin as STL' })).toBeInTheDocument();
+  });
+
+  it('is not there for a design that has no bin export', () => {
+    screenSize.current = phone;
+    useDesignerStore.setState({ itemKind: 'toolRack' });
+    render(<DesignerPage />);
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
+  });
 });
 
 describe('DesignerPage — the cutout workspace follows the style', () => {

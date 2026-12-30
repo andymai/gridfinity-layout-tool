@@ -176,7 +176,7 @@ When a pocket is too long for the bin, Ask AI shows the bigger bin and the pocke
 
 Ask Ask AI for the print file of the design that is open in the bin designer, or for its label plates. Its card has the heading <Ui k="common.export" />. The card shows the <Ui k="export.format" />, and the <Ui k="askAi.export.pieces" /> or the number of <Ui k="binDesigner.plates.title" />. Click <Ui k="askAi.export.open" />, and the bin designer opens its export window with those choices. Nothing downloads until you click a download button in that window, and you can still change the choices there.
 
-Ask AI can also export the open layout or its baseplate. The layout export is one ZIP, with the baseplate and the print files of the saved designs that its bins link to. The app opens the layout editor or the baseplate page for these cards. A layout card counts the bins with a design and the bins without one, which the ZIP leaves out. A baseplate card shows whether the plates print stacked, in pieces or whole. The layout's export window isn't on a phone.
+Ask AI can also export the open layout or its baseplate. The layout export is one ZIP, with the baseplate and the print files of the saved designs that its bins link to. The app opens the layout editor or the baseplate page for these cards. A layout card counts the bins with a design and the bins without one, which the ZIP leaves out. A baseplate card shows whether the plates print stacked, in pieces or whole.
 
 If the 3D engine didn't load or stopped, Ask AI shows no card for a design, its label plates or a baseplate. It tells you whether to reload the page or use another browser. If pieces of a baseplate are larger than your print bed, it names up to five of them with how far each one is over, and counts the others.
 
@@ -217,7 +217,7 @@ Type `/` at the start of a question to see the commands of the tool on screen. Y
 | `/arrange`          | Bin designer  | Packs the pockets and gives the bin the smallest size that holds them. |
 | `/smooth`           | Bin designer  | Cleans up traced outlines. The cleanup never makes an outline tighter. |
 
-`/check` uses the app's own checks, so it finds the same problems as the warnings of the tool. In the layout editor, it also lists each bin larger than the print bed, and a grid larger than the measured drawer. It lists each bin with a warning in the right panel, also when you do not select it. <Ui k="askAi.retry" /> under a `/check` answer runs the checks again, so after a fix it reads the tool as it is now.
+`/check` uses the app's own checks, so it finds the same problems as the warnings of the tool. In the layout editor, it also lists each bin larger than the print bed, and a grid larger than the measured drawer. It lists each bin with a warning in the right panel, also when you do not select it. In the bin designer, it also lists compartment floors that rise less than you set. <Ui k="askAi.retry" /> under a `/check` answer runs the checks again, so after a fix it reads the tool as it is now.
 
 When the checks find something, Ask AI explains each finding in a short line, and a card below offers the fix. When they find nothing, the app says so itself and lists what it checked. That answer sends nothing to Ask AI, and it doesn't count toward your daily limit of questions. The question still goes to Ask AI when you add a photo to it, or when the tool shows a failed build or a warning that the checks don't cover.
 

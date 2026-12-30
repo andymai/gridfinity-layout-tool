@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { BottomNavBar } from './BottomNavBar';
 import { resetAllStores } from '@/test/testUtils';
 import { useMobileStore } from '@/core/store/mobile';
+import { useViewStore } from '@/core/store/view';
 
 vi.mock('@/i18n', () => ({
   useTranslation: () => (key: string) => {
@@ -11,6 +12,7 @@ vi.mock('@/i18n', () => ({
       'mobile.nav.bin': 'Bin',
       'common.categories': 'Categories',
       'mobile.nav.list': 'List',
+      'header.export': 'Export',
     };
     return translations[key] || key;
   },
@@ -29,7 +31,7 @@ describe('BottomNavBar', () => {
   it('names each item by the text it shows', () => {
     render(<BottomNavBar />);
     const items = screen.getAllByRole('button');
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(5);
     for (const item of items) expect(item).toHaveAccessibleName(item.textContent);
   });
 
@@ -40,6 +42,17 @@ describe('BottomNavBar', () => {
       fireEvent.click(layersButton);
       expect(useMobileStore.getState().activeMobilePanel).toBe('layers');
     }
+  });
+
+  it('opens the export window of the layout, and leaves the panel alone', () => {
+    useMobileStore.setState({ activeMobilePanel: 'layers' });
+    render(<BottomNavBar />);
+    const exportButton = screen.getByRole('button', { name: 'Export' });
+    expect(exportButton).not.toHaveAttribute('aria-pressed');
+
+    fireEvent.click(exportButton);
+    expect(useViewStore.getState().layoutExportOpen).toBe(true);
+    expect(useMobileStore.getState().activeMobilePanel).toBe('layers');
   });
 
   it('marks active panel with aria-pressed', () => {

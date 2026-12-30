@@ -24,9 +24,9 @@ import type {
 } from '@/shared/generation/export';
 import {
   packOntoPlates,
+  plateMarginFor,
   plateOrigin,
   DEFAULT_PART_SPACING_MM,
-  DEFAULT_PLATE_MARGIN_MM,
 } from './platePacking';
 import type { PlatePackingItem } from './platePacking';
 
@@ -114,17 +114,15 @@ export async function buildLayoutProjectFile(
   const usable = parts.filter((p) => p.vertices.length > 0);
   if (usable.length === 0) return null;
 
-  const packing = packOntoPlates(
-    usable.map((p) => footprintOf(p.vertices)),
-    {
-      bedWidthMm: options.bedWidthMm,
-      bedDepthMm: options.bedDepthMm,
-      spacingMm: DEFAULT_PART_SPACING_MM,
-      marginMm: options.marginMm ?? DEFAULT_PLATE_MARGIN_MM,
-      keepOrder: options.keepOrder,
-      quarterTurns: options.quarterTurns,
-    }
-  );
+  const footprints = usable.map((p) => footprintOf(p.vertices));
+  const packing = packOntoPlates(footprints, {
+    bedWidthMm: options.bedWidthMm,
+    bedDepthMm: options.bedDepthMm,
+    spacingMm: DEFAULT_PART_SPACING_MM,
+    marginMm: options.marginMm ?? plateMarginFor(footprints, options),
+    keepOrder: options.keepOrder,
+    quarterTurns: options.quarterTurns,
+  });
 
   const placed: ThreeMFObject[] = usable.map((part, i) => {
     const placement = packing.placements[i];

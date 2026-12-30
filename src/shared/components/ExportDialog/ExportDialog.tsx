@@ -7,14 +7,15 @@
  * button(s).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Button, Checkbox, Input } from '@/design-system';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Button, Checkbox, Input, cn } from '@/design-system';
 import { Dialog } from '@/design-system/Dialog';
 import { ProgressBar } from '@/design-system/ProgressBar';
 import { useTranslation } from '@/i18n';
 import { SubHeader } from '@/shared/components/PanelText';
 import type { ExportFileFormat, ExportFileNameConfig, FileNameStyle } from '@/shared/types/bin';
 import { SchemaDocsLink } from '@/shared/components/SchemaDocsLink';
+import { DownloadButton } from './DownloadButton';
 import { ExportNotReadyNotice, type ExportNotReady } from './ExportNotReadyNotice';
 import { MobileHandoffBanner } from './MobileHandoffBanner';
 
@@ -148,18 +149,6 @@ export interface ExportDialogProps {
   } | null;
 }
 
-/** Tells a screen reader that the download waits, then that it is there: focus skips a disabled button. */
-function DownloadStatus({ waiting, ready }: { waiting: boolean; ready: string }) {
-  const t = useTranslation();
-  const [waited, setWaited] = useState(waiting);
-  if (waiting && !waited) setWaited(true);
-  return (
-    <p role="status" className="sr-only">
-      {waiting ? t('export.preparing') : waited && ready}
-    </p>
-  );
-}
-
 export function ExportDialog({
   open,
   onClose,
@@ -192,15 +181,6 @@ export function ExportDialog({
 }: ExportDialogProps) {
   const t = useTranslation();
   const customInputRef = useRef<HTMLInputElement>(null);
-  const downloadRef = useRef<HTMLButtonElement>(null);
-
-  // A pressed way out leaves the focus on the window until the download turns on.
-  useEffect(() => {
-    const dialog = downloadRef.current?.closest('[role="dialog"]');
-    if (canExport && dialog && document.activeElement === dialog) {
-      downloadRef.current?.focus({ preventScroll: true });
-    }
-  }, [canExport]);
 
   // The display name (without extension) for the input field
   const fileNameWithoutExt = useMemo(() => {
@@ -256,6 +236,8 @@ export function ExportDialog({
       ? t('export.exporting')
       : t('export.downloadFormat', { format: activeFormat.toUpperCase() }));
 
+  const showsSuccess = exported === true && Boolean(successContent);
+
   const head = (
     <>
       <Dialog.Header title={title ?? t('common.export')} closeAriaLabel={t('common.closeDialog')} />
@@ -276,8 +258,9 @@ export function ExportDialog({
   return (
     <Dialog.Root open={open} onClose={onClose} size="md">
       {head}
-      <Dialog.Body>
-        {exported && successContent ? (
+      {/* The padding goes inside, or text would scroll through a gap below the download button. */}
+      <Dialog.Body className={cn(!showsSuccess && 'pb-0')}>
+        {showsSuccess ? (
           successContent
         ) : (
           <div className="pb-[var(--space-2xl)]">
@@ -425,7 +408,7 @@ export function ExportDialog({
 
             {/* Print Estimates */}
             {estimates && estimates.length > 0 && (
-              <div className="mb-5 rounded-lg border border-stroke-subtle bg-surface p-3">
+              <div className="mb-2 rounded-lg border border-stroke-subtle bg-surface p-3">
                 {estimatesTitle && (
                   <SubHeader as="h3" className="mb-2">
                     {estimatesTitle}
@@ -442,25 +425,20 @@ export function ExportDialog({
               </div>
             )}
 
-            <DownloadStatus waiting={waiting} ready={canExport ? resolvedDownloadLabel : ''} />
-            {/* Primary Download Button */}
-            <Button
-              ref={downloadRef}
-              variant="primary"
-              fullWidth
-              onClick={onDownload}
-              disabled={!canExport}
-              loading={isExporting || waiting}
-            >
-              {waiting ? t('export.preparing') : resolvedDownloadLabel}
-            </Button>
+            <DownloadButton
+              label={resolvedDownloadLabel}
+              canExport={canExport}
+              isExporting={isExporting}
+              waiting={waiting}
+              onDownload={onDownload}
+            />
 
             {/* Secondary Download Button */}
             {secondaryDownload?.visible && (
               <Button
                 variant="secondary"
                 fullWidth
-                className="mt-2"
+                className="mt-4"
                 onClick={secondaryDownload.onClick}
                 disabled={isExporting}
                 loading={secondaryDownload.isExporting}

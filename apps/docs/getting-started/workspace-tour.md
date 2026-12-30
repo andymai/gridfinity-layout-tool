@@ -156,7 +156,7 @@ The Layout Tool changes its layout to suit smaller screens.
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 900 px and wider | The desktop layout on this page.                                                                                                                            |
 | 768 to 899 px    | Tablet layout. The tool switcher shows icons only. The sidebar and the right panel slide in from the sides. Open them with the round buttons on the screen. |
-| Below 768 px     | Phone layout, with a bar of four tabs at the bottom. Each tab opens a panel from the bottom.                                                                |
+| Below 768 px     | Phone layout, with a bar of four tabs and <Ui k="header.export" /> at the bottom. Each tab opens a panel from the bottom.                                   |
 
 The four phone tabs are:
 
@@ -165,7 +165,9 @@ The four phone tabs are:
 - <Ui k="common.categories" />: the categories and their colors
 - <Ui k="mobile.nav.list" />: the bin list
 
-<Screenshot id="getting-started-workspace-tour-phone" alt="The layout editor on a phone, with the grid in the middle, the stash below it and the Layers, Bin, Categories and List tabs at the bottom." spec="Layout editor on a 390 x 844 px phone screen, sample layout. Show the full screen." />
+<Screenshot id="getting-started-workspace-tour-phone" alt="The layout editor on a phone, with the grid in the middle, the stash below it, and the Layers, Bin, Categories and List tabs and the Export button at the bottom." spec="Layout editor on a 390 x 844 px phone screen, sample layout. Show the full screen." />
+
+In the bin designer and the baseplate generator, <Ui k="header.export" /> is a wide button below the settings.
 
 On a phone, the grid has no edge handles. To set the drawer size, tap <Ui k="mobile.settings" /> in the header. The command palette and the cutout editor need a larger screen.
 

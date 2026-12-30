@@ -19,6 +19,7 @@ import { ResizeDivider } from '@/features/bin-designer/components/CutoutWorkspac
 import { loadSplitRatio } from '@/features/bin-designer/components/CutoutWorkspace/splitRatioStorage';
 import { CutoutDesktopOnlyBanner } from './CutoutDesktopOnlyBanner';
 import { ExperimentalKernelBadge } from '@/shared/components/ExperimentalKernelBadge';
+import { PHONE_PREVIEW_HEIGHT } from '@/shared/constants/phoneLayout';
 import { PerfOverlay } from '@/features/bin-designer/components/PerfOverlay';
 import { VariantLock } from '@/features/bin-designer/components/panel/VariantSection/VariantLock';
 import { useDesignerStore } from '@/features/bin-designer/store';
@@ -30,6 +31,8 @@ interface DesignerMainContentProps {
   dock?: ReactNode;
   /** Floats over the desktop 3D preview, so a centered card centers on the preview. */
   canvasOverlay?: ReactNode;
+  /** Stays below the settings on a phone. */
+  settingsFooter?: ReactNode;
   isDesktop: boolean;
   isMobile: boolean;
   isLandscape: boolean;
@@ -40,6 +43,7 @@ interface DesignerMainContentProps {
 export function DesignerMainContent({
   dock,
   canvasOverlay,
+  settingsFooter,
   isDesktop,
   isMobile,
   isLandscape,
@@ -127,8 +131,11 @@ export function DesignerMainContent({
             <DesignPreviewLayer />
             <ExperimentalKernelBadge />
           </div>
-          <div className="w-64 flex-shrink-0 overflow-hidden border-l border-stroke-subtle bg-surface-secondary">
-            <ParameterPanel />
+          <div className="flex w-64 flex-shrink-0 flex-col overflow-hidden border-l border-stroke-subtle bg-surface-secondary">
+            <div className="min-h-0 flex-1">
+              <ParameterPanel />
+            </div>
+            {settingsFooter}
           </div>
         </div>
       </main>
@@ -143,7 +150,7 @@ export function DesignerMainContent({
       {/* 3D preview area - taller on tablet, shorter on mobile */}
       <div
         className="relative flex-shrink-0 border-b border-stroke-subtle"
-        style={{ height: isMobile ? '40vh' : '50vh' }}
+        style={{ height: isMobile ? PHONE_PREVIEW_HEIGHT : '50vh' }}
       >
         <PreviewCanvas />
         <DesignPreviewLayer />
@@ -154,6 +161,7 @@ export function DesignerMainContent({
       <div className="flex-1 overflow-hidden bg-surface-secondary">
         <ParameterPanel />
       </div>
+      {settingsFooter}
     </main>
   );
 }
