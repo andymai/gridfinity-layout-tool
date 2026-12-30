@@ -71,6 +71,17 @@ describe('floorTextureRegions', () => {
     expect(TEXTURE_BORDER_MM).toBeGreaterThan(0);
   });
 
+  it('stands on a raised floor in a bin that builds no dividers', () => {
+    const one = { ...DEFAULT_BIN_PARAMS.compartments, floorRaises: [6] };
+    const [whole] = regions();
+    expect(regions({ compartments: one })).toEqual([{ ...whole, raiseMm: 6 }]);
+
+    const cellMask: BinParams['cellMask'] = { cols: 4, rows: 2, cells: [0, 1, 1, 1, 1, 1, 1, 1] };
+    const halves = { ...one, cols: 2, cells: [0, 1] };
+    expect(regions({ cellMask, compartments: halves }).map((r) => r.raiseMm)).toEqual([6, 0]);
+    expect(regions({ cellMask, compartments: { ...halves, floorRaises: [] } })).toEqual([whole]);
+  });
+
   it('carries the raise of a compartment floor', () => {
     const compartments = {
       ...DEFAULT_BIN_PARAMS.compartments,

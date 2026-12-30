@@ -70,11 +70,13 @@ export function floorTextureRegions(
   interior: CompartmentInterior,
   floorMm: number
 ): readonly TextureRegion[] {
-  const whole: TextureRegion = { outline: interiorOutline(interior), raiseMm: 0 };
-  if (dividerConstruction(params, interior) === 'none') return [whole];
   const { innerW, innerD, interiorHeight } = interior;
   const { compartments } = params;
   const raises = resolveFloorRaises(params, floorMm, interiorHeight);
+  // A raised floor follows the compartments, also in a bin that builds no dividers.
+  if (raises.size === 0 && dividerConstruction(params, interior) === 'none') {
+    return [{ outline: interiorOutline(interior), raiseMm: 0 }];
+  }
   const cavities = fourSidedCavities(compartments, innerW, innerD);
   const divided = dividedInterior(params, interior);
   return [...new Set(compartments.cells)].flatMap((id): TextureRegion[] => {
