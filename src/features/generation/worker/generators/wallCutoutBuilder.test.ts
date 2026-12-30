@@ -147,6 +147,22 @@ describe('computeInteriorDividerCutouts', () => {
     expect(cut.rotateZ).toBeCloseTo(90, 6);
   });
 
+  it.each([-4, 4])('centres the window on a divider that ends at one moved by %d mm', (mm) => {
+    const shift = (compartmentA: number, compartmentB: number, by: number): DividerOverride => ({
+      ...{ compartmentA, compartmentB, offsetStart: by, offsetEnd: by },
+    });
+    const cuts = computeInteriorDividerCutouts(
+      makeParams({ cols: 2, rows: 2, cells: [0, 1, 0, 2] }, [shift(0, 1, mm), shift(0, 2, mm)]),
+      INNER_W,
+      INNER_D,
+      DIVIDER_TOP_Z,
+      WALL_HEIGHT
+    );
+    const [cut] = cuts.filter(({ rotateZ }) => rotateZ === 0);
+    expect(cut.x).toBeCloseTo((mm + INNER_W / 2) / 2, 6);
+    expect(cut.cutW).toBeCloseTo((INNER_W / 2 - mm) * 0.7, 6);
+  });
+
   it('rotates the cutout to follow a tilted vertical divider', () => {
     const override: DividerOverride = {
       compartmentA: 0,

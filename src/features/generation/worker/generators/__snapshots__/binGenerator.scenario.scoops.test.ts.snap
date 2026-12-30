@@ -46,4 +46,4 @@ exports[`scoop two-variable > 2×2 steep curved scoop (run < height) 1`] = `2664
 
 exports[`scoop two-variable > 2×2 steep straight scoop 1`] = `2428`;
 
-exports[`scoop two-variable > 2×2 straight scoop (chamfer) 1`] = `2480`;
+exports[`scoop two-variable > 2×2 straight scoop (chamfer) 1`] = `2484`;

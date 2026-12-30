@@ -64,6 +64,14 @@ const compartmentSizesInput = z
   .strict();
 export type CompartmentSizesInput = z.infer<typeof compartmentSizesInput>;
 
+const gridLine = z.number().int().min(1).max(COMPARTMENT_LINES_MAX);
+const compartmentMerge = z
+  .object({ firstColumn: gridLine, lastColumn: gridLine, firstRow: gridLine, lastRow: gridLine })
+  .strict();
+export type CompartmentMerge = z.infer<typeof compartmentMerge>;
+/** Groups of two cells that fill the largest grid. */
+const COMPARTMENT_MERGES_MAX = COMPARTMENT_LINES_MAX ** 2 / 2;
+
 export const packOption = z.object({ turn: z.boolean().optional() }).strict();
 export type PackOption = z.infer<typeof packOption>;
 
@@ -107,12 +115,20 @@ export const proposeDesignChangesInput = z
       .array(designSetting)
       .max(MAX_SETTING_CHANGES)
       .describe(
-        'The settings to change, in order. A later change sees the earlier ones. Empty only with compartmentSizes or pack, or with target copy for a copy as it is.'
+        'The settings to change, in order. A later change sees the earlier ones. Empty only with compartmentSizes, compartmentMerges or pack, or with target copy for a copy as it is.'
       ),
     compartmentSizes: compartmentSizesInput
       .optional()
       .describe(
         'Compartments of exact inside sizes, such as a divider that leaves 54 mm on one side: columns [54, null] with rows [null]. Each divider runs across the whole bin. It replaces the compartments of the design, and runs after set, so set can resize the bin first. Leave compartments.cols and compartments.rows out of set. With more, it goes to the first design only.'
+      ),
+    compartmentMerges: z
+      .array(compartmentMerge)
+      .min(1)
+      .max(COMPARTMENT_MERGES_MAX)
+      .optional()
+      .describe(
+        'Groups of neighboring compartments, each of which becomes one compartment. It runs last, on the grid that set or compartmentSizes makes, or else on the grid as it is. A group is a full rectangle: columns count from 1 at the left and rows from 1 at the front, and the last ones belong to it. The two left compartments of the front row are firstColumn 1, lastColumn 2, firstRow 1, lastRow 1. With compartmentSizes, count its columns and rows, else those of compartments.cols and compartments.rows. With more, it goes to the first design only.'
       ),
     pockets: z
       .array(cutoutChange)
@@ -150,7 +166,10 @@ export const proposeDesignChangesInput = z
       });
     }
     const isEmpty =
-      input.set.length === 0 && input.compartmentSizes === undefined && input.pack === undefined;
+      input.set.length === 0 &&
+      input.compartmentSizes === undefined &&
+      input.compartmentMerges === undefined &&
+      input.pack === undefined;
     if (input.target !== 'copy' && isEmpty) {
       ctx.addIssue({
         code: 'custom',

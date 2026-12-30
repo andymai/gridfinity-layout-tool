@@ -4,8 +4,8 @@
  * Validates all BinParams fields against Gridfinity constraints.
  */
 
-import type { Result } from '@/core/result';
-import { ok, err, isErr } from '@/core/result';
+import type { Err, Result } from '@/core/result';
+import { ok, err } from '@/core/result';
 import type { BinParams, Cutout } from '../types';
 import { isEffectiveTile, isSocketlessBase } from '../types/base';
 import {
@@ -51,6 +51,7 @@ export interface DesignerValidationError {
   readonly code: string;
   readonly message: string;
   readonly field?: string;
+  readonly reads?: readonly unknown[];
 }
 
 /**
@@ -58,56 +59,66 @@ export interface DesignerValidationError {
  * Returns the params if valid, or an error describing the first violation.
  */
 export function validateBinParams(params: BinParams): Result<BinParams, DesignerValidationError> {
+  const first = binParamProblems(params).next();
+  return first.done ? ok(params) : first.value;
+}
+
+export type DesignProblems = Generator<Err<DesignerValidationError>, void>;
+
+export function* binParamProblems(params: BinParams): DesignProblems {
   const { MIN_DIMENSION, MAX_DIMENSION, MAX_HEIGHT } = DESIGNER_CONSTRAINTS;
   const MIN_HEIGHT = minHeightUnits(params.base, params.heightUnitMm);
 
   // Dimension range checks
   if (params.width < MIN_DIMENSION || params.width > MAX_DIMENSION) {
-    return err({
+    yield err({
       code: 'DIMENSION_OUT_OF_RANGE',
       message: `Width must be between ${MIN_DIMENSION} and ${MAX_DIMENSION} units`,
       field: 'width',
     });
   }
   if (params.depth < MIN_DIMENSION || params.depth > MAX_DIMENSION) {
-    return err({
+    yield err({
       code: 'DIMENSION_OUT_OF_RANGE',
       message: `Depth must be between ${MIN_DIMENSION} and ${MAX_DIMENSION} units`,
       field: 'depth',
     });
   }
   if (!fitsFootprint(params.width, params.depth)) {
-    return err({
+    yield err({
       code: 'FOOTPRINT_TOO_LARGE',
       message: `Width × depth must be at most ${DESIGNER_CONSTRAINTS.MAX_FOOTPRINT} square units`,
       field: 'width',
+      reads: [params.width, params.depth],
     });
   }
   if (hasPatternSizeLimit(params) && !fitsPatternSize(params.width, params.depth)) {
-    return err({
+    yield err({
       code: 'PATTERN_SIZE_LIMIT',
       message: `A wall pattern, floor pattern or custom shape needs width and depth of at most ${DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION} units`,
       field: 'width',
+      reads: [params.width, params.depth],
     });
   }
   if (params.height < MIN_HEIGHT || params.height > MAX_HEIGHT) {
-    return err({
+    yield err({
       code: 'DIMENSION_OUT_OF_RANGE',
       message: `Height must be between ${MIN_HEIGHT} and ${MAX_HEIGHT} units`,
       field: 'height',
+      reads: [params.height, MIN_HEIGHT],
     });
   }
 
   // Dimension step check (0.5 increments for width/depth, tolerance-based for float safety)
   if (!isValidStep(params.width, DESIGNER_CONSTRAINTS.DIMENSION_STEP)) {
-    return err({
+    yield err({
       code: 'INVALID_STEP',
       message: `Width must be in ${DESIGNER_CONSTRAINTS.DIMENSION_STEP} unit increments`,
       field: 'width',
     });
   }
   if (!isValidStep(params.depth, DESIGNER_CONSTRAINTS.DIMENSION_STEP)) {
-    return err({
+    yield err({
       code: 'INVALID_STEP',
       message: `Depth must be in ${DESIGNER_CONSTRAINTS.DIMENSION_STEP} unit increments`,
       field: 'depth',
@@ -122,7 +133,7 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
     !Number.isFinite(params.height) ||
     Math.abs(heightSteps - Math.round(heightSteps)) > EPSILON
   ) {
-    return err({
+    yield err({
       code: 'INVALID_STEP',
       message: `Height must be in ${HEIGHT_UNIT_STEP} unit increments`,
       field: 'height',
@@ -131,7 +142,7 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
 
   // Wall thickness check (must be a nozzle-size multiple)
   if (!isValidThickness(params.wallThickness)) {
-    return err({
+    yield err({
       code: 'WALL_THICKNESS_OUT_OF_RANGE',
       message: `Wall thickness must be one of: ${WALL_THICKNESS_OPTIONS.join(', ')}mm`,
       field: 'wallThickness',
@@ -144,7 +155,7 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
       params.base.magnetDiameter < DESIGNER_CONSTRAINTS.MIN_MAGNET_DIAMETER ||
       params.base.magnetDiameter > DESIGNER_CONSTRAINTS.MAX_MAGNET_DIAMETER
     ) {
-      return err({
+      yield err({
         code: 'MAGNET_DIAMETER_OUT_OF_RANGE',
         message: `Magnet diameter must be between ${DESIGNER_CONSTRAINTS.MIN_MAGNET_DIAMETER}mm and ${DESIGNER_CONSTRAINTS.MAX_MAGNET_DIAMETER}mm`,
         field: 'base.magnetDiameter',
@@ -154,14 +165,14 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
       params.base.magnetDepth < DESIGNER_CONSTRAINTS.MIN_MAGNET_HEIGHT ||
       params.base.magnetDepth > DESIGNER_CONSTRAINTS.MAX_MAGNET_HEIGHT
     ) {
-      return err({
+      yield err({
         code: 'MAGNET_HEIGHT_OUT_OF_RANGE',
         message: `Magnet height must be between ${DESIGNER_CONSTRAINTS.MIN_MAGNET_HEIGHT}mm and ${DESIGNER_CONSTRAINTS.MAX_MAGNET_HEIGHT}mm`,
         field: 'base.magnetDepth',
       });
     }
     if (!isValidStep(params.base.magnetDepth, DESIGNER_CONSTRAINTS.MAGNET_HEIGHT_STEP)) {
-      return err({
+      yield err({
         code: 'MAGNET_HEIGHT_INVALID_STEP',
         message: `Magnet depth must be in ${DESIGNER_CONSTRAINTS.MAGNET_HEIGHT_STEP}mm increments`,
         field: 'base.magnetDepth',
@@ -175,7 +186,7 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
       params.base.screwDiameter < DESIGNER_CONSTRAINTS.MIN_SCREW_DIAMETER ||
       params.base.screwDiameter > DESIGNER_CONSTRAINTS.MAX_SCREW_DIAMETER
     ) {
-      return err({
+      yield err({
         code: 'SCREW_DIAMETER_OUT_OF_RANGE',
         message: `Screw diameter must be between ${DESIGNER_CONSTRAINTS.MIN_SCREW_DIAMETER}mm and ${DESIGNER_CONSTRAINTS.MAX_SCREW_DIAMETER}mm`,
         field: 'base.screwDiameter',
@@ -188,7 +199,7 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
     params.compartments.cols < DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_GRID ||
     params.compartments.cols > DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID
   ) {
-    return err({
+    yield err({
       code: 'COMPARTMENT_GRID_OUT_OF_RANGE',
       message: `Columns must be between ${DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_GRID} and ${DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID}`,
       field: 'compartments.cols',
@@ -198,21 +209,21 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
     params.compartments.rows < DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_GRID ||
     params.compartments.rows > DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID
   ) {
-    return err({
+    yield err({
       code: 'COMPARTMENT_GRID_OUT_OF_RANGE',
       message: `Rows must be between ${DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_GRID} and ${DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID}`,
       field: 'compartments.rows',
     });
   }
   if (!isValidThickness(params.compartments.thickness)) {
-    return err({
+    yield err({
       code: 'COMPARTMENT_THICKNESS_OUT_OF_RANGE',
       message: `Divider thickness must be one of: ${WALL_THICKNESS_OPTIONS.join(', ')}mm`,
       field: 'compartments.thickness',
     });
   }
   if (params.compartments.cells.length !== params.compartments.cols * params.compartments.rows) {
-    return err({
+    yield err({
       code: 'COMPARTMENT_CELLS_MISMATCH',
       message: 'Compartment cells array length must equal cols × rows',
       field: 'compartments.cells',
@@ -228,7 +239,7 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
       params.label.support !== 'fillet'
     ) {
       /* oxlint-enable @typescript-eslint/no-unnecessary-condition */
-      return err({
+      yield err({
         code: 'LABEL_TAB_SUPPORT_INVALID',
         message: 'Label tab support must be "bracket", "solid", or "fillet"',
         field: 'label.support',
@@ -238,7 +249,7 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
       params.label.depth < DESIGNER_CONSTRAINTS.MIN_LABEL_TAB_DEPTH ||
       params.label.depth > DESIGNER_CONSTRAINTS.MAX_LABEL_TAB_DEPTH
     ) {
-      return err({
+      yield err({
         code: 'LABEL_TAB_DEPTH_OUT_OF_RANGE',
         message: `Label tab depth must be between ${DESIGNER_CONSTRAINTS.MIN_LABEL_TAB_DEPTH}mm and ${DESIGNER_CONSTRAINTS.MAX_LABEL_TAB_DEPTH}mm`,
         field: 'label.depth',
@@ -248,7 +259,7 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
       params.label.width < DESIGNER_CONSTRAINTS.MIN_LABEL_TAB_WIDTH ||
       params.label.width > DESIGNER_CONSTRAINTS.MAX_LABEL_TAB_WIDTH
     ) {
-      return err({
+      yield err({
         code: 'LABEL_TAB_WIDTH_OUT_OF_RANGE',
         message: `Label tab width must be between ${DESIGNER_CONSTRAINTS.MIN_LABEL_TAB_WIDTH}% and ${DESIGNER_CONSTRAINTS.MAX_LABEL_TAB_WIDTH}%`,
         field: 'label.width',
@@ -260,7 +271,7 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
       // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for external data
       params.label.alignment !== 'right'
     ) {
-      return err({
+      yield err({
         code: 'LABEL_ALIGNMENT_INVALID',
         message: 'Label alignment must be "left", "center", or "right"',
         field: 'label.alignment',
@@ -269,10 +280,7 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
   }
 
   // Compartment size validation (ensures grid cells aren't impossibly thin)
-  const compartmentSizes = validateParamsCompartments(params);
-  if (isErr(compartmentSizes)) return compartmentSizes;
-
-  return ok(params);
+  yield* compartmentSizeProblems(compartmentInterior(params), params.compartments);
 }
 
 /**
@@ -307,37 +315,48 @@ type CompartmentGrid = Pick<BinParams['compartments'], 'cols' | 'rows' | 'thickn
  */
 export function validateCompartmentSizes(
   interior: { readonly innerW: number; readonly innerD: number },
-  { cols, rows, thickness }: CompartmentGrid
+  grid: CompartmentGrid
 ): Result<undefined, DesignerValidationError> {
+  const first = compartmentSizeProblems(interior, grid).next();
+  return first.done ? ok(undefined) : first.value;
+}
+
+function* compartmentSizeProblems(
+  interior: { readonly innerW: number; readonly innerD: number },
+  { cols, rows, thickness }: CompartmentGrid
+): DesignProblems {
   // Ahead of the range check because NaN fails every comparison: `NaN < 1` is
   // false, so a NaN would otherwise reach the grid builders, where a
   // fractional or NaN `cols * rows` throws RangeError from `new Array()`.
   if (!Number.isInteger(cols) || !Number.isInteger(rows)) {
     const axis = Number.isInteger(cols) ? 'rows' : 'columns';
-    return err({
+    yield err({
       code: 'COMPARTMENT_GRID_INVALID',
       message: `Compartment grid ${axis} must be a whole number.`,
       field: axis === 'columns' ? 'compartments.cols' : 'compartments.rows',
     });
+    return;
   }
   if (cols < 1 || rows < 1) {
-    return err({
+    yield err({
       code: 'COMPARTMENT_GRID_INVALID',
       message: 'Compartment grid must have at least 1 column and 1 row.',
       field: cols < 1 ? 'compartments.cols' : 'compartments.rows',
     });
+    return;
   }
-  if (cols <= 1 && rows <= 1) return ok(undefined);
+  if (cols <= 1 && rows <= 1) return;
 
   const { innerW, innerD } = interior;
   if (
     cols > 1 &&
     (innerW - (cols - 1) * thickness) / cols < DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE
   ) {
-    return err({
+    yield err({
       code: 'COMPARTMENT_TOO_SMALL',
       message: cellSizeLimitMessage('columns', maxCompartmentsForInner(innerW, thickness)),
       field: 'compartments.cols',
+      reads: [innerW, cols, thickness],
     });
   }
 
@@ -345,14 +364,13 @@ export function validateCompartmentSizes(
     rows > 1 &&
     (innerD - (rows - 1) * thickness) / rows < DESIGNER_CONSTRAINTS.MIN_COMPARTMENT_SIZE
   ) {
-    return err({
+    yield err({
       code: 'COMPARTMENT_TOO_SMALL',
       message: cellSizeLimitMessage('rows', maxCompartmentsForInner(innerD, thickness)),
       field: 'compartments.rows',
+      reads: [innerD, rows, thickness],
     });
   }
-
-  return ok(undefined);
 }
 
 /**

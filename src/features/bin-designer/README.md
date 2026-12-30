@@ -173,6 +173,7 @@ with `pnpm run validate:json`.
   through `openSidePolygonExits`, on their own edge. A mesh imprint's channel is planned from
   its asset's silhouette (`meshOutlineRings`) and cut in the mesh domain as part of the
   imprint's tool (`buildChannelTool`), never by the BREP path, which skips mesh owners.
+- **Old problems in an Ask AI change**: `check` in `utils/designRules.ts` passes a problem that the design had already, when the change moves nothing that its rule compares (`reads`). A new design gets no such pass.
 - **Epoch pattern**: `store.setParam()` increments epoch → triggers regeneration. Only properties the worker reads bump it, so cutout toggles split three ways. `locked` is editor state the worker never sees, so it calls `pushHistoryEntry(state, { affectsGeometry: false })` and undo works without a rebuild. `hidden` IS geometry: `buildCutoutCuts` filters hidden cutouts out of the cavity, group and label loops alike (a hidden group member stops contributing to its boolean), so hide, show and `showAllCutouts` all regenerate. `zIndex` is geometry only when the design has a group, since ordering's only geometric role is sequencing boolean ops inside one
 - **Spacer / riser (`base.spacer`)**: a floorless bin used as a riser so bins of different heights finish flush. Deliberately NOT a new `BinStyle` but a base property, so it composes with wall features and doesn't ripple through the ~20 `style` consumers.
   - Derives `dimensions.lightweight = true` and asks `lightweightBaseBuilder` for the `'through'` open direction: **zShift 0**, so the cup opens at BOTH ends. The floor-opening slug punches the body floor over each cup, making the whole cell a through-hole.
@@ -319,6 +320,9 @@ with `pnpm run validate:json`.
   the boolean stage runs every cut AFTER every fuse, so a cut target would eat the shelf) and
   `buildCompartmentWalls` on the additive path. Row-spanning tabs come from `label.span`, and
   in socket mode from any grid whose columns are too narrow to host a plate.
+- **A divider's ends come from `dividerRuns`, not the grid**: a straight divider that ends at
+  a straight one, shifted as a whole, ends where that one stands. Other joints keep their
+  grid ends and get connecting walls from `dividerJogs` where needed.
 - **Label tab spans follow the divider, not the grid line (#3225)**: a `dividerOverride`
   translates a divider off `-innerW/2 + col * cellW`, so that expression is not the
   compartment edge. The worker shelf (`labelTabBuilder`), the socket plate fit

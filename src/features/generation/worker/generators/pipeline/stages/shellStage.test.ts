@@ -39,17 +39,8 @@ describe('shellStage when the lip fails', () => {
 
   const triangles = (params: BinParams): number => getGenerateBin()(params).triangleCount;
 
-  function errorOf(build: () => unknown): unknown {
-    try {
-      build();
-    } catch (e: unknown) {
-      return e;
-    }
-    return undefined;
-  }
-
   /** Fails one fuse: the first whose tool rises above its body, as only the lip does. */
-  function failLipFuseOnce(error: Error): void {
+  function failLipFuseOnce(message: string): void {
     const kernel = brepjs.getKernel();
     const fuse = kernel.fuseWithHistory.bind(kernel);
     const top = (shape: Parameters<typeof fuse>[0]): number => kernel.boundingBox(shape).max[2];
@@ -57,7 +48,7 @@ describe('shellStage when the lip fails', () => {
     vi.spyOn(kernel, 'fuseWithHistory').mockImplementation((body, tool, ...rest) => {
       if (!failed && top(tool) > top(body)) {
         failed = true;
-        throw error;
+        throw new Error(message);
       }
       return fuse(body, tool, ...rest);
     });
@@ -75,10 +66,9 @@ describe('shellStage when the lip fails', () => {
     const healthy = triangles(params);
     clearAllCaches();
 
-    const kernelError = new Error('lip fuse failed');
-    failLipFuseOnce(kernelError);
+    failLipFuseOnce('lip fuse failed');
 
-    expect(errorOf(() => triangles(params))).toBe(kernelError);
+    expect(() => triangles(params)).toThrow('lip fuse failed');
     expect(triangles(params)).toBe(healthy);
   });
 

@@ -160,7 +160,10 @@ export function preparePackOn(
 
   const to = sizeOf(held.prepared.params);
   const onlyPacks =
-    input.set.length === 0 && pockets.length === 0 && input.compartmentSizes === undefined;
+    input.set.length === 0 &&
+    pockets.length === 0 &&
+    input.compartmentSizes === undefined &&
+    input.compartmentMerges === undefined;
   const stood =
     onlyPacks &&
     rules.offFloor(base.params).ids.length === 0 &&
