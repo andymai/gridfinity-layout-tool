@@ -444,6 +444,7 @@ export function usePWAUpdate(): void {
   const addToast = useToastStore((state) => state.addToast);
   const hasTriggeredReload = useRef(false);
   const reloadedForRef = useRef<ServiceWorker | null | undefined>(undefined);
+  const reloadingRef = useRef<Promise<boolean> | null>(null);
   const takeoverRef = useRef<AbortController | null>(null);
   const intervalRef = useRef<number | undefined>(undefined);
   const lastCheckRef = useRef<number>(0);
@@ -491,18 +492,20 @@ export function usePWAUpdate(): void {
 
   // Two signals can ask for the reload into one release. The person can decline that
   // reload in the browser's question, so a later release must be able to ask again.
-  const reloadOnce = useCallback(() => {
+  const reloadOnce = useCallback((): Promise<boolean> => {
     const worker = currentController();
-    if (reloadedForRef.current === worker) return;
+    if (reloadedForRef.current === worker) return reloadingRef.current ?? Promise.resolve(false);
     reloadedForRef.current = worker;
-    void saveEditsOrAsk(reloadLosesApp).then(() => {
+    reloadingRef.current = saveEditsOrAsk(reloadLosesApp).then(() => {
       if (!reloadLosesApp()) {
         window.location.reload();
-        return;
+        return true;
       }
       reloadedForRef.current = undefined;
       addToast(tRef.current('errorBoundary.noServer'), 'error');
+      return false;
     });
+    return reloadingRef.current;
   }, [addToast, tRef]);
 
   const reloadAtPause = useCallback(() => {
@@ -510,15 +513,17 @@ export function usePWAUpdate(): void {
     const abortController = new AbortController();
     takeoverRef.current = abortController;
     const { signal } = abortController;
-    const reloadNow = (): void => {
-      if (signal.aborted || reloadedForRef.current === currentController()) return;
-      saveEphemeralState(gatherEphemeralState());
-      addToast(tRef.current('toast.updating'), 'info', UPDATE_TOAST_MS);
-      reloadOnce();
+    const reloadNow = (): Promise<boolean> => {
+      if (signal.aborted) return Promise.resolve(false);
+      if (reloadedForRef.current !== currentController()) {
+        saveEphemeralState(gatherEphemeralState());
+        addToast(tRef.current('toast.updating'), 'info', UPDATE_TOAST_MS);
+      }
+      return reloadOnce();
     };
     void waitForPause(signal, () => reloadPastPreview(tRef.current, reloadNow)).then((isPause) => {
       takeoverRef.current = null;
-      if (isPause) reloadNow();
+      if (isPause) void reloadNow();
     });
   }, [addToast, reloadOnce, tRef]);
 
@@ -663,18 +668,16 @@ export function usePWAUpdate(): void {
     let reloaded = false;
     let isAsked = false;
     let isApplied = false;
+    let outcome = Promise.resolve(true);
 
     // Apply the update now: persist UI state, then SKIP_WAITING + reload. Shared
     // by the silent path, the long-idle/hidden safety net, and the explicit
     // toast click — the click deliberately bypasses isSafeToReload(), since
     // clicking "Reload" is unambiguous intent that overrides the blocking checks.
-    const performReload = (isClick = false): void => {
-      if (signal.aborted) return;
+    const performReload = (isClick = false): Promise<boolean> => {
+      if (signal.aborted) return Promise.resolve(false);
       isAsked ||= isClick;
-      if (reloaded) {
-        if (isClick && isApplied) reloadOnce();
-        return;
-      }
+      if (reloaded) return isClick && isApplied ? reloadOnce() : outcome;
       reloaded = true;
 
       try {
@@ -695,21 +698,19 @@ export function usePWAUpdate(): void {
       // new worker cannot get. Without a worker that waited, a reload could land on
       // the same version and ask for the update again.
       const nextWorker = registrationRef.current?.waiting ?? foundWorkerRef.current;
-      if (!nextWorker) return;
-      onceApplied(nextWorker, registrationRef.current, () => {
+      if (!nextWorker) return outcome;
+      outcome = new Promise<void>((resolve) => {
+        onceApplied(nextWorker, registrationRef.current, resolve);
+      }).then(async () => {
         isApplied = true;
-        if (isAsked) {
-          reloadOnce();
-          return;
-        }
+        if (isAsked) return reloadOnce();
         // The old worker ends its requests first. That can take minutes, and the
         // person can be back at work by then.
-        void waitForSafeReload(Infinity, signal).then((isSafe) => {
-          if (!isSafe) return;
-          saveEphemeralState(gatherEphemeralState());
-          reloadOnce();
-        });
+        if (!(await waitForSafeReload(Infinity, signal))) return false;
+        saveEphemeralState(gatherEphemeralState());
+        return reloadOnce();
       });
+      return outcome;
     };
 
     const gatedUpdate = async (): Promise<void> => {
@@ -788,7 +789,7 @@ export function usePWAUpdate(): void {
       const isPause = await waitForPause(signal, () =>
         reloadPastPreview(tRef.current, () => performReload(true))
       );
-      if (isPause) performReload();
+      if (isPause) void performReload();
     };
 
     void gatedUpdate();

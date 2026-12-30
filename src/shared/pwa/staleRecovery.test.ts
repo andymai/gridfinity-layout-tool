@@ -719,6 +719,22 @@ describe('reloadApp', () => {
     );
   });
 
+  it('runs `onReload` only right before a reload, also one from the message', async () => {
+    const onReload = vi.fn(() => expect(reload).not.toHaveBeenCalled());
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    expect(await reloadApp('panel_retry', { onReload })).toBe(false);
+    expect(onReload).not.toHaveBeenCalled();
+
+    void useToastStore.getState().toasts[0].action?.onClick();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+    expect(onReload).toHaveBeenCalledOnce();
+  });
+
+  it('answers that a reload started', async () => {
+    expect(await reloadApp('panel_retry')).toBe(true);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
   it('keeps the service worker and its files offline, which only they can serve', async () => {
     vi.stubGlobal('navigator', {
       onLine: false,

@@ -4,6 +4,7 @@ import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { reloadApp } from '@/shared/pwa/staleRecovery';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { useLayoutStore } from '@/core/store/layout';
+import { useToastStore } from '@/core/store/toast';
 import { previewEdited } from '@/shared/utils/previewEdits';
 import { isLinkClosed } from '@/features/cloud-share/utils/linkAtStart';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
@@ -19,11 +20,61 @@ describe('SharedLayoutBannerFallback', () => {
   beforeEach(() => {
     resetAllStores();
     sessionStorage.clear();
-    vi.mocked(reloadApp).mockReset();
+    vi.mocked(reloadApp)
+      .mockReset()
+      .mockImplementation(async (_reason, options) => {
+        options?.onReload?.();
+        return true;
+      });
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     window.history.replaceState(null, '', '/');
+  });
+
+  it('keeps the edits and the share link when the server does not answer', async () => {
+    const actual = await vi.importActual<typeof StaleRecovery>('@/shared/pwa/staleRecovery');
+    vi.mocked(reloadApp).mockImplementation(actual.reloadApp);
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.replaceState(null, '', '/l/abcdefghijkl/shared-drawer');
+    const opened = createTestLayout({ name: 'Shared drawer' });
+    useSharedPreviewStore
+      .getState()
+      .setSharedLayoutPreview(opened, 'Shared drawer', 'Ann', 'abcdefghijkl', 'view');
+    useLayoutStore.setState({
+      activeLayoutId: SHARED_PREVIEW_ID,
+      layout: { ...opened, name: 'Mine' },
+    });
+    render(<SharedLayoutBannerFallback />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reload' }));
+    expect(previewEdited()).toBe(false);
+    await vi.waitFor(() =>
+      expect(useToastStore.getState().toasts).toMatchObject([
+        { message: 'The server does not answer. Check your connection, then try again.' },
+      ])
+    );
+    await vi.waitFor(() => expect(previewEdited()).toBe(true));
+    expect(fetchMock).toHaveBeenCalledWith('/version.json', expect.anything());
+    expect(window.location.pathname).toBe('/l/abcdefghijkl/shared-drawer');
+    expect(isLinkClosed('abcdefghijkl')).toBe(false);
+  });
+
+  it('leaves the link of another preview that opened before the reload', () => {
+    window.history.replaceState(null, '', '/l/abcdefghijkl/shared-drawer');
+    useSharedPreviewStore.getState().setSharedLayoutPreview(createTestLayout(), 'Shared drawer');
+    render(<SharedLayoutBannerFallback />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    vi.mocked(reloadApp).mockImplementation(async (_reason, options) => {
+      useSharedPreviewStore.getState().setSharedLayoutPreview(createTestLayout(), 'Other');
+      options?.onReload?.();
+      return true;
+    });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reload' }));
+    expect(window.location.pathname).toBe('/l/abcdefghijkl/shared-drawer');
   });
 
   it('names the open preview, and says before a reload that its changes will be lost', () => {
@@ -49,8 +100,10 @@ describe('SharedLayoutBannerFallback', () => {
     window.history.replaceState(null, '', '/l/abcdefghijkl/shared-drawer');
     useSharedPreviewStore.getState().setSharedLayoutPreview(createTestLayout(), 'Shared drawer');
     let reloaded = '';
-    vi.mocked(reloadApp).mockImplementation(() => {
+    vi.mocked(reloadApp).mockImplementation(async (_reason, options) => {
+      options?.onReload?.();
       reloaded = window.location.pathname;
+      return true;
     });
     render(<SharedLayoutBannerFallback />);
 

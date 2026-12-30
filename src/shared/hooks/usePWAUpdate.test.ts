@@ -20,8 +20,10 @@ import { resetActivityClock } from '@/shared/pwa/reloadSafety';
 import { saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
 import {
   __resetForTests as resetStaleRecovery,
+  RELOAD_GRACE_MS,
   recoverStaleBundle,
 } from '@/shared/pwa/staleRecovery';
+import { previewEdited } from '@/shared/utils/previewEdits';
 import { getSmokeGateFlag } from '@/shared/pwa/featureFlag';
 import { runUpdateSmokeTest } from '@/shared/pwa/smokeGate';
 import { runsThisVersion } from '@/shared/pwa/workerVersion';
@@ -664,6 +666,15 @@ describe('usePWAUpdate', () => {
       });
     };
 
+    const editSharedLayout = () => {
+      const opened = useLayoutStore.getState().layout;
+      useSharedPreviewStore.getState().setSharedLayoutPreview(opened, 'Workbench');
+      useLayoutStore.setState({
+        activeLayoutId: SHARED_PREVIEW_ID,
+        layout: { ...opened, name: 'Mine' },
+      });
+    };
+
     // Drive the flow past the silent window while active. Returns once the
     // persistent prompt has been surfaced.
     const advancePastSilentWindow = async () => {
@@ -756,6 +767,28 @@ describe('usePWAUpdate', () => {
         act(() => setState('activated'));
         await settle();
         expect(reload).toHaveBeenCalledTimes(1);
+      });
+
+      it('keeps the edits of a shared layout dropped until the new worker is active and the page reloads', async () => {
+        const setState = setWaiting('installed');
+        editSharedLayout();
+        mockNeedRefresh = true;
+        renderHook(() => usePWAUpdate());
+        act(() => mockOnRegisteredSW?.('/sw.js', mockRegistration));
+        await advancePastSilentWindow();
+        act(() => usePWAUpdateStore.getState().applyUpdate?.());
+        const question = useToastStore.getState().toasts[0];
+        act(() => void question?.action?.onClick());
+        await act(() => vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS * 2));
+        expect(previewEdited()).toBe(false);
+
+        reload.mockImplementationOnce(() => expect(previewEdited()).toBe(false));
+        act(() => setState('activated'));
+        await settle();
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(previewEdited()).toBe(false);
+        await act(() => vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS));
+        expect(previewEdited()).toBe(true);
       });
 
       it('reloads for a later release after the person declined the reload for an earlier one', async () => {
@@ -905,6 +938,19 @@ describe('usePWAUpdate', () => {
             click();
             await settle();
             expect(reload).toHaveBeenCalledTimes(1);
+          });
+
+          it('counts the edits of a shared layout again when no reload came', async () => {
+            editSharedLayout();
+            await takeOver();
+            await pass(SILENT_WINDOW_MS + IDLE_CHECK_INTERVAL_MS * 2);
+            act(() => usePWAUpdateStore.getState().applyUpdate?.());
+            const question = useToastStore.getState().toasts[0];
+            act(() => void question?.action?.onClick());
+            expect(previewEdited()).toBe(false);
+            await settle();
+            expect(reload).not.toHaveBeenCalled();
+            expect(previewEdited()).toBe(true);
           });
 
           it('asks about an edit that is not stored only when it reloads', async () => {

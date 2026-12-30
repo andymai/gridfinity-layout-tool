@@ -171,6 +171,7 @@ interface RecoverOptions {
   readonly force?: boolean;
   readonly offerRetry?: boolean;
   readonly isWanted?: () => boolean;
+  readonly onReload?: () => void;
 }
 
 /**
@@ -218,7 +219,7 @@ async function joinOrRecover(reason: string, options: RecoverOptions): Promise<O
 
 async function recover(
   reason: string,
-  { dropWasmCache = false, force = false, isWanted = () => true }: RecoverOptions
+  { dropWasmCache = false, force = false, isWanted = () => true, onReload }: RecoverOptions
 ): Promise<Outcome> {
   const run = force ? (step: () => Promise<boolean>) => step() : whilePageStays;
   if (!(await run(saveEdits)) && !force) return 'declined';
@@ -254,6 +255,7 @@ async function recover(
   if (reloadLosesApp()) return 'noServer';
   if (!isSaved) askBeforeReload();
   if (!force) markRecovered();
+  onReload?.();
   window.location.reload();
   return 'started';
 }
@@ -261,9 +263,9 @@ async function recover(
 /** The Reload button of a message. */
 export function reloadApp(
   reason: string,
-  options: Pick<RecoverOptions, 'dropWasmCache'> = {}
-): void {
-  void recoverStaleBundle(reason, { ...options, force: true });
+  options: Pick<RecoverOptions, 'dropWasmCache' | 'onReload'> = {}
+): Promise<boolean> {
+  return recoverStaleBundle(reason, { ...options, force: true });
 }
 
 export function __resetForTests(): void {

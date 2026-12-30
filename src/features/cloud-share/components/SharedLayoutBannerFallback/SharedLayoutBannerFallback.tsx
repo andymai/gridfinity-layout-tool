@@ -6,7 +6,7 @@ import { useTranslation } from '@/i18n';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { reloadApp } from '@/shared/pwa/staleRecovery';
-import { dropPreviewEdits } from '@/shared/utils/previewEdits';
+import { reloadDroppingEdits } from '@/shared/utils/previewEdits';
 import { closePreviewLink } from '@/features/cloud-share/utils/linkAtStart';
 
 /**
@@ -23,11 +23,15 @@ export function SharedLayoutBannerFallback() {
   if (name === undefined || isCollaborative) return null;
 
   const discard = (): void => {
-    // The link stays in the address bar while the preview is open.
-    clearCloudShareFromURL();
-    closePreviewLink(useSharedPreviewStore.getState().sharedPreview);
-    dropPreviewEdits();
-    reloadApp('dialog_chunk_load:SharedLayoutBanner');
+    const preview = useSharedPreviewStore.getState().sharedPreview;
+    const leaveLink = (): void => {
+      if (useSharedPreviewStore.getState().sharedPreview !== preview) return;
+      clearCloudShareFromURL();
+      closePreviewLink(preview);
+    };
+    void reloadDroppingEdits(() =>
+      reloadApp('dialog_chunk_load:SharedLayoutBanner', { onReload: leaveLink })
+    );
   };
 
   return (

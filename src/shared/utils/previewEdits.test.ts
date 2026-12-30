@@ -6,6 +6,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
 import type { Layout } from '@/core/types';
+import { RELOAD_GRACE_MS } from '@/shared/pwa/staleRecovery';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import {
   dropPreviewEdits,
@@ -97,7 +98,10 @@ describe('reloadPastPreview', () => {
 
   it('asks first, and then gives the edits up', () => {
     edit(open());
-    const reload = vi.fn(() => expect(previewEdited()).toBe(false));
+    const reload = vi.fn(async () => {
+      expect(previewEdited()).toBe(false);
+      return true;
+    });
     reloadPastPreview(t, reload);
     reloadPastPreview(t, reload);
     expect(reload).not.toHaveBeenCalled();
@@ -105,6 +109,36 @@ describe('reloadPastPreview', () => {
     expect(toasts).toMatchObject([{ message: 'askAi.update.unsaved', duration: 0 }]);
     void toasts[0]?.action?.onClick();
     expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('counts the edits again when no reload came', async () => {
+    edit(open());
+    reloadPastPreview(t, async () => false);
+    const answer = useToastStore.getState().toasts[0]?.action?.onClick();
+    expect(previewEdited()).toBe(false);
+    await answer;
+    expect(previewEdited()).toBe(true);
+  });
+
+  it('counts them again when a reload that started did not take the page away', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    edit(open());
+    reloadPastPreview(t, async () => true);
+    void useToastStore.getState().toasts[0]?.action?.onClick();
+    await vi.advanceTimersByTimeAsync(RELOAD_GRACE_MS - 1);
+    expect(previewEdited()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(previewEdited()).toBe(true);
+  });
+
+  it('does not keep the edits of a failed switch dropped while a reload is awaited', async () => {
+    edit(open());
+    reloadPastPreview(t, () => new Promise<boolean>(() => {}));
+    void useToastStore.getState().toasts[0]?.action?.onClick();
+    edit(useLayoutStore.getState().layout);
+    await withEditsDropped(async () => expect(previewEdited()).toBe(false));
+    expect(previewEdited()).toBe(true);
   });
 });
 
