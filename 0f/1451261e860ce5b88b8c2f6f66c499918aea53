@@ -1,0 +1,28 @@
+src/core/storage/clearAppData.ts
+  s_c7c42ac970f068::t_9b770d4cc40f42 65
+  s_c7c42ac970f068::t_ad7586725c6a8f 54,194
+  s_c7c42ac970f068::t_c2809e01c9e2b6 55,60-63,74,185,190-193,198-201,203-207
+src/core/storage/dataCleared.ts
+  s_c7c42ac970f068::t_c2809e01c9e2b6 208
+src/core/sync/wipeLocal.test.ts
+  s_c7c42ac970f068::t_c2809e01c9e2b6 42,315,348-349,359,376,381
+  s_c7c42ac970f068::t_ad7586725c6a8f 353-356,360-362
+src/core/sync/wipeLocal.ts
+  s_c7c42ac970f068::t_c2809e01c9e2b6 2,187,200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0f1451261e860ce5b88b8c2f6f66c499918aea53",
+  "prompts": {},
+  "sessions": {
+    "s_c7c42ac970f068": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c14afe8d-ef19-47b0-8043-7c94c4d91e9f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
