@@ -98,6 +98,10 @@ function isOffline(): boolean {
   return typeof navigator !== 'undefined' && !navigator.onLine;
 }
 
+export function reloadLosesApp(): boolean {
+  return filesDropped && isOffline();
+}
+
 async function serverAnswers(): Promise<boolean> {
   try {
     const { status } = await fetch('/version.json', {
@@ -247,7 +251,7 @@ async function recover(
   const isSaved = await run(saveEdits);
   if (!isSaved && !force) return 'declined';
   if (!isWanted()) return 'unwanted';
-  if (filesDropped && isOffline()) return 'noServer';
+  if (reloadLosesApp()) return 'noServer';
   if (!isSaved) askBeforeReload();
   if (!force) markRecovered();
   window.location.reload();

@@ -22,6 +22,7 @@ import { runsThisVersion } from '@/shared/pwa/workerVersion';
 import { getSmokeGateFlag } from '@/shared/pwa/featureFlag';
 import { isIosStandalonePwa } from '@/shared/pwa/iosBypass';
 import { saveEditsOrAsk } from '@/shared/pwa/saveBeforeReload';
+import { reloadLosesApp } from '@/shared/pwa/staleRecovery';
 import {
   startActivityTracking,
   isRecentlyActive,
@@ -101,6 +102,10 @@ function isSafeToReload(): boolean {
   const selection = useSelectionStore.getState();
   const view = useViewStore.getState();
   const layout = useLayoutStore.getState();
+
+  if (reloadLosesApp()) {
+    return false;
+  }
 
   // Don't reload during active interaction (drag, resize, draw, paint)
   if (interaction.interaction !== null) {
@@ -488,8 +493,15 @@ export function usePWAUpdate(): void {
     const worker = currentController();
     if (reloadedForRef.current === worker) return;
     reloadedForRef.current = worker;
-    void saveEditsOrAsk().then(() => window.location.reload());
-  }, []);
+    void saveEditsOrAsk().then(() => {
+      if (!reloadLosesApp()) {
+        window.location.reload();
+        return;
+      }
+      reloadedForRef.current = undefined;
+      addToast(tRef.current('errorBoundary.noServer'), 'error');
+    });
+  }, [addToast, tRef]);
 
   const reloadAtPause = useCallback(() => {
     if (takeoverRef.current || reloadedForRef.current === currentController()) return;
