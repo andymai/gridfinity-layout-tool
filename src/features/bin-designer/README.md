@@ -66,9 +66,8 @@ graph TB
   comes before it, and its warnings (`BinSizeIssues`) top the panel. Both are self-wired to the
   designer store rather than prop-drilled. The design system's number-first `NumberField`
   (drag-scrub + type) replaces sliders, and hardware-size presets surface as quick-pick chips. The multi-select
-  section leads with `AlignControls` (align/distribute, backed by the pure
-  `panel/CutoutsSection/geometryAlign.ts`) and batch-edits position, size, rotation, cut depth,
-  chamfer, scoop and colour.
+  section batch-edits position, size, rotation, cut depth, chamfer, scoop and colour. Align and
+  spacing are only in the `WorkspaceHeader` toolbar, which stays while the dock is collapsed.
 - `components/panel/TypeSection/` — the Shared look section: presets, finish and text colour over a
   disclosure holding the individual knobs (face, case, anchor, size mode, tracking, line scale,
   relief depth, edge profile), plus a specimen drawn from the REAL glyph outlines via
@@ -425,9 +424,9 @@ with `pnpm run validate:json`.
   with the origin. Locked cutouts anchor: they never move but still define the selection
   bounds, so "lock a reference hole, align the rest to it" works. This deliberately differs
   from flip/rotate in the context menu, which disable wholesale when anything is locked.
-  Distribute runs per anchor-to-anchor SEGMENT (extremes + every locked shape between them),
-  not once across the whole span — spacing the full run and merely skipping locked shapes
-  would place the rest as if the anchor had moved to its even-spacing slot.
+  `distributeSelection` (equal centres) runs per anchor-to-anchor SEGMENT (extremes + every
+  locked shape between them), not once across the whole span — spacing the full run and merely
+  skipping locked shapes would place the rest as if the anchor had moved to its even-spacing slot.
 - **Center in bin takes an axis** (`CenterAxis`, `geometryAlignment.ts`): centering both
   axes discards a position placed deliberately, so `'x'` and `'y'` exist alongside
   `'both'`. The untouched axis is still returned at its current value, so no caller has to

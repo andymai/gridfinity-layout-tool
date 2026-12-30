@@ -1500,7 +1500,7 @@ const basicsLabel: Shot = {
 const TOOLBAR_VIEW = { width: 1680, height: 620 };
 const TOOLBAR_FRAME = { x: 0, y: 48, width: 760, height: 570 };
 
-/** The selection toolbar's own button: the inspector repeats some of its names. */
+/** The selection toolbar's own button: the box under Auto-arrange repeats its name. */
 async function toolbarButton(s: DocsSession, name: string): Promise<Locator> {
   for (const b of await s.page.getByRole('button', { name, exact: true }).all()) {
     const box = await b.boundingBox();

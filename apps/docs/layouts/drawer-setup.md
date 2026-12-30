@@ -7,6 +7,7 @@ questions:
   - "I have a DXF of my drawer's curved front. Can the baseplate follow it?"
 sources:
   - src/shell/Sidebar/Sidebar.tsx
+  - src/shared/components/DrawerSizeFields/
   - src/shared/hooks/useDrawerSettings.ts
   - src/shared/hooks/useDrawerFitSuggestion.ts
   - src/shared/utils/drawerLink.ts

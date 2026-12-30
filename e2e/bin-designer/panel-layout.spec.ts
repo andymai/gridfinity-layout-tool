@@ -615,3 +615,64 @@ test.describe('Size editor layout', () => {
     });
   }
 });
+
+// Cutout editor: half of a 1920 px window, the default split.
+const EDITOR_WINDOW = { width: 1920, height: 1000 };
+
+async function openEditorWithTwoShapes(page: Page): Promise<void> {
+  await seedStorage(page, [['gridfinity-cutout-quickstart-seen', 'true']]);
+  await page.goto('/designer');
+  await expect(page.locator('canvas').first()).toBeVisible({ timeout: 120_000 });
+  await page.getByRole('radio', { name: /custom cutouts/i }).click();
+  await page.getByRole('button', { name: /cut editor draw/i }).click();
+
+  // The rectangle tool is on when an empty board opens. A canvas is 300 px wide
+  // until its first resize.
+  const board = page.locator('[data-cutout-editor] canvas').first();
+  await expect
+    .poll(async () => (await board.boundingBox())?.width ?? 0, { timeout: 60_000 })
+    .toBeGreaterThan(300);
+  const box = await board.boundingBox();
+  if (!box) throw new Error('the cutout board has no box');
+  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.mouse.move(center.x - 40, center.y - 30);
+  await page.mouse.down();
+  await page.mouse.move(center.x + 40, center.y + 30, { steps: 10 });
+  await page.mouse.up();
+
+  await page.keyboard.press('ControlOrMeta+d');
+  await page.keyboard.press('ControlOrMeta+a');
+}
+
+test.describe('Cutout editor toolbar layout', () => {
+  test.use({ viewport: EDITOR_WINDOW });
+
+  test('keeps one row and separate groups, for loose shapes and for a group', async ({ page }) => {
+    test.setTimeout(180_000);
+    await openEditorWithTwoShapes(page);
+    const toolbar = page.getByRole('toolbar', { name: 'Selection actions', exact: true });
+    const button = (name: string) => toolbar.getByRole('button', { name, exact: true });
+
+    const expectOneRow = async () => {
+      const layout = await toolbar.evaluate((bar) => {
+        const boxes = [...bar.querySelectorAll('button')].map((el) => el.getBoundingClientRect());
+        const firstBottom = boxes[0]?.bottom ?? 0;
+        return { width: bar.clientWidth, wrapped: boxes.some((box) => box.top >= firstBottom) };
+      });
+      expect(layout).toEqual({ width: EDITOR_WINDOW.width / 2, wrapped: false });
+
+      const order = await button('Send to back').boundingBox();
+      const center = await button('Center in bin').boundingBox();
+      if (!order || !center) throw new Error('a toolbar button has no box');
+      // Buttons of one group are 2 px apart.
+      expect(center.x - (order.x + order.width)).toBeGreaterThan(8);
+    };
+
+    await expect(button('Group')).toBeVisible();
+    await expectOneRow();
+
+    await page.keyboard.press('ControlOrMeta+g');
+    await expect(button('Ungroup')).toBeVisible();
+    await expectOneRow();
+  });
+});

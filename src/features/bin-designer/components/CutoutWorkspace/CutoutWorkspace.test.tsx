@@ -413,7 +413,7 @@ describe('CutoutWorkspace', () => {
 
       duplicate();
       expect(cutouts()[2]).toMatchObject({ x: 2, y: 2 });
-      pickFromMenu('Center in bin');
+      pickFromMenu('Center in bin$');
 
       const centered = boardProps().binWidth / 2 - 5;
       expect(cutouts().map((c) => c.x)).toEqual([0, 20, expect.closeTo(centered)]);
@@ -549,6 +549,135 @@ describe('CutoutWorkspace', () => {
       pressFocused('ArrowRight');
 
       expect(cutouts()[0]).toMatchObject({ labelMode: 'socket', x: 60, y: 45 });
+    });
+  });
+
+  describe('align and distribute', () => {
+    beforeEach(() => store().setParams({ width: 3, depth: 3 }));
+
+    const alignNames = [
+      'Align left',
+      'Center horizontally',
+      'Align right',
+      'Align top',
+      'Center vertically',
+      'Align bottom',
+    ];
+    const spacingNames = [
+      'Distribute horizontally',
+      'Distribute vertically',
+      'Space centers evenly (horizontal)',
+      'Space centers evenly (vertical)',
+    ];
+    const centerNames = ['Center in bin', 'Center in bin horizontally', 'Center in bin vertically'];
+
+    const arrangeButtons = () =>
+      screen
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label') ?? button.textContent)
+        .filter((name) => /^(align|center|distribute|space)\b/i.test(name));
+
+    // The three centers sit at 5, 30 and 90 along x, and at 5, 20 and 80 along y.
+    const mixed = [
+      cutout('small', { width: 10, depth: 10 }),
+      cutout('large', { x: 10, y: 5, width: 40, depth: 30 }),
+      cutout('medium', { x: 80, y: 70, width: 20, depth: 20 }),
+    ];
+    const large = () => {
+      const found = cutouts().find((c) => c.id === 'large');
+      if (!found) throw new Error('the large shape is gone');
+      return { x: found.x, y: found.y };
+    };
+
+    const selections: ReadonlyArray<readonly [string, readonly Cutout[], boolean]> = [
+      ['two shapes', trio.slice(0, 2), false],
+      ['three shapes', trio, true],
+      [
+        'a group and two shapes',
+        [
+          cutout('a', { groupId: 'g' }),
+          cutout('b', { x: 12, groupId: 'g' }),
+          cutout('c', { x: 40 }),
+          cutout('d', { x: 60 }),
+        ],
+        true,
+      ],
+    ];
+
+    describe.each([
+      ['open', '0'],
+      ['closed', '1'],
+    ])('with the inspector %s', (_state, collapsed) => {
+      beforeEach(() => localStorage.setItem('gridfinity-cutout-inspector-collapsed', collapsed));
+
+      it.each(selections)('offer each action once for %s', (_name, shapes, canSpace) => {
+        openWith(shapes);
+        select(...shapes.map((c) => c.id));
+
+        expect(arrangeButtons()).toEqual([...alignNames, ...spacingNames, ...centerNames]);
+        for (const name of alignNames) expect(headerButton(name)).toBeEnabled();
+        for (const name of spacingNames) {
+          if (canSpace) expect(headerButton(name)).toBeEnabled();
+          else expect(headerButton(name)).toBeDisabled();
+        }
+      });
+    });
+
+    it('are absent for a single shape', () => {
+      openWith(trio);
+      select('a');
+
+      expect(arrangeButtons()).toEqual([]);
+    });
+
+    it.each([
+      ['Align left', { x: 0, y: 5 }],
+      ['Center horizontally', { x: 30, y: 5 }],
+      ['Align right', { x: 60, y: 5 }],
+      // y = 0 is the front edge, at the bottom of the board.
+      ['Align top', { x: 10, y: 60 }],
+      ['Center vertically', { x: 10, y: 30 }],
+      ['Align bottom', { x: 10, y: 0 }],
+    ])('%s lines up the selection in one undo step', (name, landed) => {
+      openWith(mixed);
+      select('small', 'large', 'medium');
+      const before = undoSteps();
+
+      fireEvent.click(headerButton(name));
+
+      expect(large()).toEqual(landed);
+      expect(undoSteps()).toBe(before + 1);
+    });
+
+    it.each([
+      ['Distribute horizontally', { x: 25, y: 5 }],
+      ['Space centers evenly (horizontal)', { x: 27.5, y: 5 }],
+      ['Distribute vertically', { x: 10, y: 25 }],
+      ['Space centers evenly (vertical)', { x: 10, y: 27.5 }],
+    ])('%s places the shape between the outer two in one undo step', (name, landed) => {
+      openWith(mixed);
+      select('small', 'large', 'medium');
+      const before = undoSteps();
+
+      fireEvent.click(headerButton(name));
+
+      expect(large()).toEqual(landed);
+      expect(cutouts().filter((c) => c.id !== 'large')).toMatchObject([mixed[0], mixed[2]]);
+      expect(undoSteps()).toBe(before + 1);
+    });
+
+    it('space the centers of a group as one body', () => {
+      openWith([
+        cutout('a'),
+        cutout('b', { x: 14, groupId: 'g' }),
+        cutout('c', { x: 24, groupId: 'g' }),
+        cutout('d', { x: 90 }),
+      ]);
+      select('a', 'b', 'd');
+
+      fireEvent.click(headerButton('Space centers evenly (horizontal)'));
+
+      expect(cutouts().map((c) => c.x)).toEqual([0, 40, 50, 90]);
     });
   });
 

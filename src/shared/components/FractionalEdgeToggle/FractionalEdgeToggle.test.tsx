@@ -49,4 +49,13 @@ describe('FractionalEdgeToggle', () => {
     fireEvent.click(screen.getByText('Bottom'));
     expect(onChange).toHaveBeenCalledWith('y', 'start');
   });
+
+  it('gives its buttons the 44 px touch height only on a phone', () => {
+    const { rerender } = render(<FractionalEdgeToggle {...defaultProps} />);
+    const buttons = screen.getAllByRole('button');
+    for (const button of buttons) expect(button).not.toHaveClass('min-h-11');
+
+    rerender(<FractionalEdgeToggle {...defaultProps} variant="mobile" />);
+    for (const button of buttons) expect(button).toHaveClass('min-h-11');
+  });
 });
