@@ -18,4 +18,5 @@ export {
   fitsPatternSize,
   hasPatternSizeLimit,
   maxBinSide,
+  minHeightUnits,
 } from '@/features/bin-designer/constants/gridfinity';
