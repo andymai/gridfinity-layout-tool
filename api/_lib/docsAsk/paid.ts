@@ -16,7 +16,7 @@ import type { FreeEnds } from '../credits/ledger.js';
 import { CREDIT_PRICES, CREDITS_BACK_A_MONTH } from '../agent/index.js';
 import { creditsConfigured, onSale } from '../credits/stripe.js';
 import { countToday } from '../dailyCount.js';
-import { getRedis } from '../rateLimit.js';
+import { getClientIP, getRedis } from '../rateLimit.js';
 import {
   askAiCreditsBackKey,
   askAiDeepTrialsKey,
@@ -26,7 +26,7 @@ import {
 import { readOptionalSession } from '../session.js';
 import type { AgentResult } from './agent.js';
 import { paidRests, resting } from './budget.js';
-import { payerTag } from './keys.js';
+import { addressTag, payerTag } from './keys.js';
 import type { Level } from './levels.js';
 import { PENDING_TTL_MS } from './pending.js';
 import type { Door } from './tools.js';
@@ -45,6 +45,9 @@ const FREE_DROPS_A_DAY = 3;
  * money of the free questions, and each one costs as much as several of those.
  */
 const DEEP_TRIALS_A_DAY = 10;
+
+/** The same for one address, so that nobody uses up the day with new accounts or with questions that they stop. */
+const DEEP_TRIALS_AN_ADDRESS = 3;
 
 /** The chats of an account in a day that the shared money condenses, which uses no credit. */
 const PAID_CONDENSES_A_DAY = 5;
@@ -129,24 +132,52 @@ const paymentOf = (redis: Redis, userId: string, turn: PaidTurn): Paid => ({
   },
 });
 
+interface TrialCount {
+  readonly key: (day: string) => string;
+  readonly limit: number;
+}
+
+/** The address goes first, so that a full one uses no place of the day. Null: nothing can name it. */
+function trialCounts(req: VercelRequest): readonly TrialCount[] | null {
+  const address = addressTag(getClientIP(req));
+  if (address === null) return null;
+  return [
+    { key: (day) => askAiDeepTrialsKey(day, address), limit: DEEP_TRIALS_AN_ADDRESS },
+    { key: (day) => askAiDeepTrialsKey(day), limit: DEEP_TRIALS_A_DAY },
+  ];
+}
+
 /** Whether this account, or a reader who signs in, can ask on Deep for free now. */
-async function trialOpen(redis: Redis, userId: string | null, paced: boolean): Promise<boolean> {
-  if (!onSale(userId)) return false;
-  const [rests, today, unused] = await Promise.all([
+async function trialOpen(
+  redis: Redis,
+  counts: readonly TrialCount[] | null,
+  userId: string | null,
+  paced: boolean
+): Promise<boolean> {
+  if (counts === null || !onSale(userId)) return false;
+  const day = new Date().toISOString().slice(0, 10);
+  const [rests, used, unused] = await Promise.all([
     resting('app', paced),
-    redis.get(askAiDeepTrialsKey(new Date().toISOString().slice(0, 10))),
+    Promise.all(counts.map(({ key }) => redis.get(key(day)))),
     userId === null || hasTrial(redis, userId),
   ]);
-  return !rests && Number(today ?? 0) < DEEP_TRIALS_A_DAY && unused;
+  return !rests && unused && counts.every(({ limit }, index) => Number(used[index] ?? 0) < limit);
 }
 
 /** The account goes first, so that its parallel requests use one place of the day. */
-async function takeTrial(redis: Redis, userId: string, id: string): Promise<boolean> {
+async function takeTrial(
+  redis: Redis,
+  counts: readonly TrialCount[],
+  userId: string,
+  id: string
+): Promise<boolean> {
   if (!(await beginTrial(redis, userId, id))) return false;
-  const today = await countToday(askAiDeepTrialsKey, 'Free questions on Deep');
-  if (today <= DEEP_TRIALS_A_DAY) return true;
-  await endTrial(redis, userId, id, false);
-  return false;
+  for (const { key, limit } of counts) {
+    if ((await countToday(key, 'Free questions on Deep')) <= limit) continue;
+    await endTrial(redis, userId, id, false);
+    return false;
+  }
+  return true;
 }
 
 export interface Payer {
@@ -176,13 +207,14 @@ export async function payerOf(
   const { userId } = session;
   const by = payerTag(userId);
   if (by === null) return null;
-  const trial = level === 'deep' && (await trialOpen(redis, userId, paced));
-  if (!trial && !agreed) return null;
-  if (!trial && (await paidRests(redis))) return 'resting';
+  const counts = level === 'deep' ? trialCounts(req) : null;
+  const trial = (await trialOpen(redis, counts, userId, paced)) ? counts : null;
+  if (trial === null && !agreed) return null;
+  if (trial === null && (await paidRests(redis))) return 'resting';
   return {
     async take() {
       const id = randomUUID();
-      if (trial && (await takeTrial(redis, userId, id))) {
+      if (trial !== null && (await takeTrial(redis, trial, userId, id))) {
         return trialOf(redis, userId, { id, credits: 0, by });
       }
       if (!agreed) return null;
@@ -257,7 +289,7 @@ export async function creditStatus(
   if (!sale && left === 0) return {};
   const [rests, trial] = await Promise.all([
     paidRests(redis),
-    trialOpen(redis, session?.userId ?? null, paced),
+    trialOpen(redis, trialCounts(req), session?.userId ?? null, paced),
   ]);
   const free = trial ? { trial: session === null ? ('signIn' as const) : ('now' as const) } : {};
   return { credits: { onSale: sale, left, open: !rests, ...free } };

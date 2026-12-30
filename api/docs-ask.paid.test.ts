@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   /** The free pools with no money left. */
   rests: new Set<string>(),
   settleFails: false,
+  address: '203.0.113.1',
 }));
 
 vi.mock('./_lib/rateLimit.js', () => {
@@ -43,7 +44,7 @@ vi.mock('./_lib/rateLimit.js', () => {
   };
   return {
     checkRateLimit: () => Promise.resolve({ allowed: true }),
-    getClientIP: () => '203.0.113.1',
+    getClientIP: () => mocks.address,
     getRedis: () => ({
       set: () => Promise.resolve('OK'),
       get: (key: string) => Promise.resolve(mocks.redis.get(key) ?? null),
@@ -220,6 +221,7 @@ beforeEach(() => {
   mocks.answers.clear();
   mocks.trial = null;
   mocks.meanwhile = null;
+  mocks.address = '203.0.113.1';
   mocks.session = { userId: 'u1' };
   mocks.balance = 25;
   mocks.settleFails = false;
@@ -602,18 +604,36 @@ describe('the free question on Deep', () => {
 
   it('is open for 10 questions a day, all accounts together', async () => {
     for (let i = 0; i < 10; i++) {
+      mocks.address = `203.0.113.${i}`;
+      expect((await free()).last?.event).toBe('done');
+      mocks.trial = null;
+    }
+    mocks.address = '203.0.113.99';
+    expect((await free()).body).toMatchObject({ code: 'NO_CREDITS' });
+    expect(mocks.trial).toBeNull();
+  });
+
+  it('is open for 3 questions a day from one address, also for new accounts', async () => {
+    const places = (): number[] =>
+      [...mocks.redis].filter(([key]) => /^askAi:deepTrials:[\d-]+$/.test(key)).map(([, n]) => n);
+    for (let i = 0; i < 3; i++) {
+      mocks.session = { userId: `new${i}` };
       expect((await free()).last?.event).toBe('done');
       mocks.trial = null;
     }
     expect((await free()).body).toMatchObject({ code: 'NO_CREDITS' });
-    expect(mocks.trial).toBeNull();
+    expect((await send('GET')).body).not.toHaveProperty('credits.trial');
+    expect(places()).toEqual([3]);
+    mocks.address = '203.0.113.2';
+    expect((await free()).last?.event).toBe('done');
+    expect(places()).toEqual([4]);
   });
 
   it('uses one place of the day for parallel questions of one account', async () => {
     const all = await Promise.all(Array.from({ length: 5 }, free));
     expect(all.filter(({ last }) => last?.event === 'done')).toHaveLength(1);
     const day = [...mocks.redis].filter(([key]) => key.startsWith('askAi:deepTrials:'));
-    expect(day.map(([, count]) => count)).toEqual([1]);
+    expect(day.map(([, count]) => count)).toEqual([1, 1]);
   });
 
   it('stays for later when another account takes the last place of the day first', async () => {

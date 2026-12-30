@@ -56,6 +56,8 @@ If analytics is enabled, the question and the answer also go to PostHog, so we c
 
 With analytics disabled, Ask AI sends no questions, answers, tool inputs, feedback or reports to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below). The log holds the error message but not your question or the answer.
 
+To limit how many free questions one person can ask in a day, our server counts them. It keeps each count for two days, under a one-way code made from your network address or, if you signed in, from your account ID.
+
 ### Ask AI Credits (Optional)
 
 Where credits are on sale, you can buy them to ask Ask AI more questions. You pay on the checkout page of [Stripe](https://stripe.com), and the seller is Link, a service of Stripe. Stripe collects your payment details and your contact details under its own privacy policy. We never get your card number. In our Stripe account, we can see the payment and the contact details that you gave.

@@ -27,6 +27,7 @@
  *   askAi:paid:{YYYY-MM-DD}        → the same for the questions that credits pay for, in the app
  *   askAi:paidDrops:{payer}:{YYYY-MM-DD} → an account's paid questions that ended for free without an answer, 2-day TTL
  *   askAi:deepTrials:{YYYY-MM-DD}   → free questions on Deep of all accounts, 2-day TTL
+ *   askAi:deepTrials:{YYYY-MM-DD}:{address} → the same for one address
  *   askAi:creditsBack:{payer}:{YYYY-MM} → an account's bad answers that gave their credits back, 32-day TTL
  *   askAi:paidCondense:{payer}:{YYYY-MM-DD} → the chats that an account condensed from the money of paid questions, 2-day TTL
  *   docsAsk:title:{signature}       → a chat's first turn got its title call, 30-day TTL
@@ -237,9 +238,9 @@ export function askAiPaidDropsKey(payer: string, day: string): string {
   return `askAi:paidDrops:${payer}:${day}`;
 }
 
-/** The free questions on Deep of all accounts in a UTC day. */
-export function askAiDeepTrialsKey(day: string): string {
-  return `askAi:deepTrials:${day}`;
+/** The free questions on Deep in a UTC day: of all accounts, or of one address. */
+export function askAiDeepTrialsKey(day: string, address?: string): string {
+  return address === undefined ? `askAi:deepTrials:${day}` : `askAi:deepTrials:${day}:${address}`;
 }
 
 /** The bad answers of an account in a UTC month (`YYYY-MM`) that gave their credits back. */
