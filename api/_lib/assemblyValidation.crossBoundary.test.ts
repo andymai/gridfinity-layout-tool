@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  MAX_ASSEMBLY_COPIES as API_MAX_ASSEMBLY_COPIES,
   MAX_ASSEMBLY_DEPTH as API_MAX_ASSEMBLY_DEPTH,
   MAX_ASSEMBLY_PARTS as API_MAX_ASSEMBLY_PARTS,
   PART_TYPES,
@@ -29,6 +30,7 @@ import {
 } from '../../src/shared/items/assembly/descriptor.js';
 import { ASSEMBLY_PART_TYPES } from '../../src/shared/types/assembly.js';
 import type { AssemblyPartType, CutterProfile } from '../../src/shared/types/assembly.js';
+import { MAX_ASSEMBLY_COPIES } from '../../src/shared/types/assemblyPlacement.js';
 
 type Json = Record<string, unknown>;
 
@@ -59,6 +61,14 @@ const nestedPart = (depth: number): Json => {
   }
   return deepest;
 };
+
+const repeated = (count: number, extra: Json = {}): Json =>
+  node('post', { array: { count, dx: 1, dy: 0 }, ...extra });
+
+const copiesAtCap = repeated(64, {
+  mirror: true,
+  children: [64, 64, 64, 63].map((count) => repeated(count, { mirror: true })),
+});
 
 // Keyed by the union so a newly added cutter shape fails to compile here
 // rather than silently going unprobed.
@@ -157,6 +167,8 @@ const FIXTURES: readonly (readonly [string, unknown])[] = [
   ['part count one past the cap', structure(flatParts(MAX_ASSEMBLY_PARTS + 1))],
   ['nesting at the cap', structure([nestedPart(MAX_ASSEMBLY_DEPTH)])],
   ['nesting one past the cap', structure([nestedPart(MAX_ASSEMBLY_DEPTH + 1)])],
+  ['placed copies at the cap', structure([copiesAtCap])],
+  ['placed copies one past the cap', structure([copiesAtCap, node('post')])],
   ['mirrorAxis outside its enum', { ...structure([node('post')]), mirrorAxis: 'z' }],
   ['unknown part type', structure([node('post', { type: 'sphere' })])],
 ];
@@ -172,6 +184,12 @@ describe('assembly limits (cross-boundary mirror)', () => {
 
   it('caps nesting depth where the client does', () => {
     expect(API_MAX_ASSEMBLY_DEPTH).toBe(MAX_ASSEMBLY_DEPTH);
+  });
+
+  it('caps placed copies where the client does', () => {
+    expect(API_MAX_ASSEMBLY_COPIES).toBe(MAX_ASSEMBLY_COPIES);
+    expect(validateAssemblyStructure(structure([copiesAtCap])).valid).toBe(true);
+    expect(validateAssemblyStructure(structure([copiesAtCap, node('post')])).valid).toBe(false);
   });
 });
 
