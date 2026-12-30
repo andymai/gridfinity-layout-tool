@@ -50,21 +50,23 @@ async function accountsFor(admitted: Admitted, paced: boolean): Promise<Account[
   return spare === null ? [own] : [spare, own];
 }
 
-type End = 'used' | 'empty' | 'failed';
+/** `unusable`: a call ran and was charged, and its reply was no trace. A photo can cause it. */
+type End = 'used' | 'empty' | 'unusable' | 'failed';
 
 const endOf = (traced: Traced): End => {
-  if (!traced.ok) return 'failed';
+  if (!traced.ok) return traced.call === undefined ? 'failed' : 'unusable';
   return traced.trace.tools.length === 0 ? 'empty' : 'used';
 };
 
 /** Ends the payment, and gives the credits that the trace used. */
 async function settle(req: VercelRequest, admitted: Admitted, end: End): Promise<number> {
   if (admitted.paid !== undefined) {
-    // A trace with no tool ends like a question that the reader dropped: free a few times a day.
-    return admitted.paid.settle(end === 'used' ? 'used' : end === 'empty' ? 'dropped' : 'failed');
+    // A trace that cost a call and left no tool ends like a question that the reader dropped:
+    // free a few times a day.
+    return admitted.paid.settle(end === 'used' ? 'used' : end === 'failed' ? 'failed' : 'dropped');
   }
   if (end === 'used') return 0;
-  // A photo with no tool still cost a call, so only a few a day give the question back.
+  // A photo that left no tool still cost a call, so only a few a day give the question back.
   const back =
     end === 'failed' || (await checkRateLimit(getClientIP(req), 'app.photoTraceEmpty')).allowed;
   if (back) await admitted.giveBack?.();
@@ -101,7 +103,7 @@ function sendTrace(
     ...shared,
     $ai_span_name: 'photo-trace',
     $ai_latency: call.latencySeconds,
-    $ai_is_error: seen.end === 'failed',
+    $ai_is_error: seen.end === 'failed' || seen.end === 'unusable',
     photo_trace_end: seen.end,
     photo_trace_tools: seen.tools,
     photo_trace_scale: seen.scale,
