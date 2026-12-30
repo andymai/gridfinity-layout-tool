@@ -1,4 +1,3 @@
-import { BREAKPOINTS } from '@/core/constants';
 import { useDesignOriginStore } from '@/core/store/designOrigin';
 import { useLayoutStore } from '@/core/store/layout';
 import { designId } from '@/core/types';
@@ -50,10 +49,9 @@ export function claimLayoutExportOffer(downloaded: DesignId | null): LayoutDownl
     // Without storage no download counts, so the offer stays away.
     return null;
   }
-  // The window or the page can change while a file downloads.
-  const canShow = isDesignerPath() && window.innerWidth >= BREAKPOINTS.MD;
   const bins = countOfferedBins({ layoutId, designIds }, open);
-  if (!canShow || offered || designIds.length < 2 || bins === 0) return null;
+  // The page can change while a file downloads.
+  if (!isDesignerPath() || offered || designIds.length < 2 || bins === 0) return null;
   offered = true;
   trackEvent('layout_export_offer', { action: 'shown', bins });
   return { layoutId, designIds };
