@@ -5178,7 +5178,6 @@ const en: Record<string, string> = {
   'binDesigner.dragToOrbit': 'Drag to orbit',
   'binDesigner.exportBinAsStl': 'Export bin as STL',
   'binDesigner.exporting': 'Exporting...',
-  'binDesigner.export.engine.preparing': 'Preparing engine…',
   'binDesigner.export.error.body':
     'The geometry engine had trouble with this bin. Try again, or report an issue if the problem persists.',
   'binDesigner.export.error.retry': 'Retry',

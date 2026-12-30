@@ -7,7 +7,7 @@
  * button(s).
  */
 
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode, useState } from 'react';
 import { Button, Checkbox, Input } from '@/design-system';
 import { Dialog } from '@/design-system/Dialog';
 import { ProgressBar } from '@/design-system/ProgressBar';
@@ -146,6 +146,18 @@ export interface ExportDialogProps {
     /** An export runs in `content`, and a click outside must not end it. */
     readonly busy?: boolean;
   } | null;
+}
+
+/** Tells a screen reader that the download waits, then that it is there: focus skips a disabled button. */
+function DownloadStatus({ waiting, ready }: { waiting: boolean; ready: string }) {
+  const t = useTranslation();
+  const [waited, setWaited] = useState(waiting);
+  if (waiting && !waited) setWaited(true);
+  return (
+    <p role="status" className="sr-only">
+      {waiting ? t('export.preparing') : waited && ready}
+    </p>
+  );
 }
 
 export function ExportDialog({
@@ -421,6 +433,7 @@ export function ExportDialog({
               </div>
             )}
 
+            <DownloadStatus waiting={waiting} ready={canExport ? resolvedDownloadLabel : ''} />
             {/* Primary Download Button */}
             <Button
               variant="primary"

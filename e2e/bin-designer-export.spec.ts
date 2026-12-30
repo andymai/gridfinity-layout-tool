@@ -48,7 +48,7 @@ test.describe('Bin Designer — STL export', () => {
     const downloadPromise = page.waitForEvent('download', { timeout: 60_000 });
 
     // Wait for the engine to be ready — the button switches from
-    // "Preparing engine…" to "Download STL" once the bridge subscribes.
+    // "Getting the 3D model ready..." to "Download STL" once the bridge subscribes.
     const downloadButton = dialog.getByRole('button', { name: /download stl/i });
     await expect(downloadButton).toBeEnabled({ timeout: 60_000 });
     await downloadButton.click();

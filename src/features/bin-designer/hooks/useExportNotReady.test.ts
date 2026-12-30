@@ -92,7 +92,14 @@ describe('useExportNotReady', () => {
 
   describe('when the last change gives no shape', () => {
     const fail = (): void =>
-      useDesignerStore.setState({ generation: { ...DEFAULT_GENERATION_STATE, status: 'error' } });
+      useDesignerStore.getState().setGenerationResult({
+        vertices: null,
+        normals: null,
+        indices: null,
+        edgeVertices: null,
+        error: 'The cut left nothing',
+        timingMs: 0,
+      });
 
     it('takes the change back', () => {
       act(() => useDesignerStore.getState().setParams({ width: 5 }));
@@ -103,12 +110,29 @@ describe('useExportNotReady', () => {
       expect(useToastStore.getState().toasts).toHaveLength(1);
     });
 
+    it('only waits once the next build runs, with the failed one still on screen', () => {
+      act(fail);
+      act(() => useDesignerStore.getState().setGenerationStatus('generating'));
+      expect(useDesignerStore.getState().generation.mesh?.error).toBeTruthy();
+      expect(notReady()).toBe('waiting');
+    });
+
+    it('takes the change back after a retry that fails too', () => {
+      act(() => useDesignerStore.getState().setParams({ width: 5 }));
+      act(fail);
+      press('Retry');
+      act(fail);
+      press('Revert');
+      expect(useDesignerStore.getState().params.width).toBe(DEFAULT_BIN_PARAMS.width);
+    });
+
     it('tries again, and has nothing to take back in a new bin', () => {
       fail();
       expect(labels()).toEqual(['Retry']);
       const before = useDesignerStore.getState().generation.epoch;
       press('Retry');
       expect(useDesignerStore.getState().generation.epoch).toBeGreaterThan(before);
+      expect(useDesignerStore.getState().history.past).toEqual([]);
     });
   });
 
