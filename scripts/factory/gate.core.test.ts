@@ -30,6 +30,7 @@ import {
   parseFactoryBranch,
   reviewFindings,
   tailOfLog,
+  withRisk,
   type CheckRun,
   type GateInput,
   type PullSummary,
@@ -282,6 +283,16 @@ describe('groupByHead and commitGate', () => {
     expect(commitGate(HEAD, ['approved', 'approved']).conclusion).toBe('success');
     expect(commitGate(HEAD, ['approved', 'none']).conclusion).toBeNull();
     expect(commitGate(HEAD, ['approved', 'rejected']).conclusion).toBe('failure');
+  });
+});
+
+describe('withRisk', () => {
+  it('leaves a commit that Greptile holds as it is, and reads nothing for it', () => {
+    const waits = commitGate(HEAD, ['none']);
+    const risk = (): never => {
+      throw new Error('This costs a request.');
+    };
+    expect(withRisk(waits, HEAD, risk)).toBe(waits);
   });
 });
 

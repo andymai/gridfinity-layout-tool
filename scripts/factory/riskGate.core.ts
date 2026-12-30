@@ -3,25 +3,12 @@
  * starts. riskGate.ts reads the state from GitHub and does what this decides.
  */
 
-import type { CiState, GateCheck, PullSummary } from './gate.core.ts';
+import type { CiState, GateCheck, PullSummary, RiskVerdict } from './gate.core.ts';
 import { REVIEW_RUN, startOfUtcDay } from './queue.core.ts';
 import type { ReviewRecord } from './review.core.ts';
 import { RISK_AREA_NAME, type RiskArea } from './risk.core.ts';
 
 export const RISK_CHECK = 'Risk review';
-
-/** `watch` shows each result as neutral, so nothing waits for a review. */
-export const REVIEW_MODE: 'watch' | 'block' = 'watch';
-
-export type ShownCheck = Omit<GateCheck, 'conclusion'> & {
-  readonly conclusion: GateCheck['conclusion'] | 'neutral';
-};
-
-export function shownCheck(check: GateCheck, mode: 'watch' | 'block' = REVIEW_MODE): ShownCheck {
-  if (mode === 'block' || check.conclusion === 'success') return check;
-  const summary = `This check blocks nothing now. ${check.summary}`;
-  return { ...check, conclusion: 'neutral', summary };
-}
 
 export const REVIEW_LABEL = {
   /** Lets one PR through without a clean review. */
@@ -34,7 +21,9 @@ export const MAX_ROUNDS = 3;
 export const MAX_FAILED_RUNS = 3;
 export const MAX_LIVE_REVIEWS = 2;
 export const LIMIT_RETRY_MIN = 60;
-/** A PR that merged without a review can still get one for this long. */
+/** Longer than the time limits of all jobs of a review. A run past this has no runner, or GitHub lost it. */
+export const MAX_REVIEW_MS = 2 * 60 * 60_000;
+/** An admin can merge past the gate. Such a PR can still get a review for this long. */
 export const MERGED_REVIEW_MS = 6 * 60 * 60_000;
 /** The review starts the sweep when it ends. This covers a run that could not. */
 export const REVIEW_WAKE_MIN = 20;
@@ -42,10 +31,26 @@ export const REVIEW_WAKE_MIN = 20;
 /**
  * What the check says about its commit, for the next sweep. Nothing changes
  * `none`, and only the label that asks for another review changes `clean`.
- * `ended` is a result without a review. In watch mode GitHub shows `waits` as
- * completed too, so only the mark tells them apart.
+ * `ended` is a result without a review.
  */
 export type RiskMark = 'none' | 'clean' | 'findings' | 'waits' | 'ended';
+
+/** A job gets an external ID from GitHub, so a job with the name of the check has no mark. */
+export const isMark = (value: unknown): value is RiskMark =>
+  ['none', 'clean', 'findings', 'waits', 'ended'].some((mark) => mark === value);
+
+/** Reads the check for the gate. Before the first sweep of a commit there is none, so its files decide. */
+export function riskVerdict(
+  shown:
+    | (Pick<GateCheck, 'title' | 'summary'> & { conclusion: string | null; mark: string })
+    | undefined,
+  isRisky: () => boolean
+): RiskVerdict {
+  if (shown === undefined || !isMark(shown.mark)) return isRisky() ? 'waits' : 'passed';
+  if (shown.mark === 'waits') return 'waits';
+  if (shown.conclusion === 'success') return 'passed';
+  return shown.conclusion === 'failure' ? { title: shown.title, summary: shown.summary } : 'waits';
+}
 
 export interface RiskPull extends PullSummary {
   readonly draft: boolean;
@@ -58,15 +63,6 @@ export interface RiskPull extends PullSummary {
 export function isSettled(mark: RiskMark, pull: RiskPull): boolean {
   if (pull.merged) return mark !== 'waits' && mark !== 'ended';
   return mark === 'none' || (mark === 'clean' && !pull.labels.includes(REVIEW_LABEL.again));
-}
-
-/** Other rules cover these: a Dependabot PR changes versions, and a release PR changes the changelog. */
-export function isExempt(pull: PullSummary, repo: string): boolean {
-  if (pull.headRepo !== repo) return false;
-  return (
-    (pull.author === 'dependabot[bot]' && pull.headRef.startsWith('dependabot/')) ||
-    (pull.author === 'gridfinitylayouttool[bot]' && pull.headRef.startsWith('release-please--'))
-  );
 }
 
 /**
@@ -90,14 +86,18 @@ export interface ReviewRun {
 
 export type NamedRun = Omit<ReviewRun, 'pr' | 'sha'> & { readonly title: string };
 
-export function reviewRuns(runs: readonly NamedRun[]): ReviewRun[] {
+/** The review runs. One that is live for too long counts as failed, so another one starts. */
+export function reviewRuns(runs: readonly NamedRun[], now: Date): ReviewRun[] {
   return runs.flatMap(({ title, ...run }) => {
     const match = REVIEW_RUN.exec(title);
-    return match === null ? [] : [{ ...run, pr: Number(match[1]), sha: match[2] }];
+    if (match === null) return [];
+    const review = { ...run, pr: Number(match[1]), sha: match[2] };
+    const isLost = isLive(review) && now.getTime() - Date.parse(run.createdAt) >= MAX_REVIEW_MS;
+    return [isLost ? { ...review, status: 'completed', conclusion: 'timed_out' } : review];
   });
 }
 
-export const runsToday = (runs: readonly NamedRun[], now: Date): number =>
+export const runsToday = (runs: readonly { readonly createdAt: string }[], now: Date): number =>
   runs.filter((run) => Date.parse(run.createdAt) >= startOfUtcDay(now).getTime()).length;
 
 const isLive = (run: ReviewRun): boolean => run.status !== 'completed';
@@ -124,6 +124,7 @@ const clock = (ms: number): string => `${new Date(ms).toISOString().slice(11, 16
 export function holdReason(input: {
   readonly enabled: boolean;
   readonly runnerCurrent: boolean;
+  /** Only reviews: new builds must not use up the cap that holds a review back. */
   readonly runsToday: number;
   readonly dailyCap: number;
   readonly liveReviews: number;
@@ -139,7 +140,7 @@ export function holdReason(input: {
   }
   if (input.runsToday >= input.dailyCap) {
     const tomorrow = startOfUtcDay(input.now).getTime() + 24 * 60 * 60_000;
-    return { why: 'the daily cap of worker runs is reached', wakeMin: until(tomorrow) };
+    return { why: 'the daily cap of reviews is reached', wakeMin: until(tomorrow) };
   }
   const retryAt = (input.limitedAt ?? 0) + LIMIT_RETRY_MIN * 60_000;
   if (until(retryAt) > 0) {
@@ -205,6 +206,8 @@ export interface RiskPlan {
   readonly mark: RiskMark;
   readonly start: boolean;
   readonly wakeMin: number | null;
+  /** The run whose jobs say why the review failed. */
+  readonly failedRun?: number;
 }
 
 /** GitHub refuses a check with a summary of more than 65,535 characters. */
@@ -311,13 +314,12 @@ export function planReview(input: RiskInput): RiskPlan {
   }
 
   const from = [current?.startedAt ?? '', againAt ?? ''].sort().at(-1) ?? '';
-  const failed = here.filter((r) => r.createdAt > from && r.conclusion !== 'success').length;
-  if (failed >= MAX_FAILED_RUNS) {
-    return plan(
-      'failure',
-      `The review of ${sha} failed ${MAX_FAILED_RUNS} times`,
-      `The run logs of factory-worker.yml say why. ${askAgain}`
-    );
+  const failed = here
+    .filter((r) => r.createdAt > from && r.conclusion !== 'success')
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  if (failed.length >= MAX_FAILED_RUNS) {
+    const title = `The review of ${sha} failed ${MAX_FAILED_RUNS} times`;
+    return plan('failure', title, askAgain, { failedRun: failed.at(-1)?.id });
   }
   if (pull.expired) {
     const title = `No review in the ${MERGED_REVIEW_MS / 3_600_000} hours after the merge`;

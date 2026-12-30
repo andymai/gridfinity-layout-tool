@@ -276,6 +276,28 @@ export function gateCheck(input: Pick<GateInput, 'agent' | 'headSha' | 'greptile
   };
 }
 
+/** What the risk review says about a commit. An object is a result that blocks. */
+export type RiskVerdict = 'passed' | 'waits' | Pick<GateCheck, 'title' | 'summary'>;
+
+/**
+ * The gate is a required check and the Risk review check is not, so the gate
+ * holds each risky commit until its review passed, whoever wrote it.
+ */
+export function withRisk(check: GateCheck, headSha: string, risk: () => RiskVerdict): GateCheck {
+  if (check.conclusion !== 'success') return check;
+  const verdict = risk();
+  if (verdict === 'passed') return check;
+  if (verdict !== 'waits') {
+    return { ...verdict, conclusion: 'failure', title: `Risk review: ${verdict.title}` };
+  }
+  return {
+    conclusion: null,
+    title: `Waiting for the risk review of ${headSha.slice(0, 7)}`,
+    summary:
+      'A change to saved data, CI, or the factory merges only after a review of its last commit. The Risk review check says what it waits for. A PR into another branch gets its review when its base becomes the default branch.',
+  };
+}
+
 export interface GateStatus {
   readonly state: 'pending' | 'success' | 'failure';
   readonly description: string;

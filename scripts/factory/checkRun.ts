@@ -1,5 +1,5 @@
 import { gh, note, repo } from './github.ts';
-import type { ShownCheck } from './riskGate.core.ts';
+import type { GateCheck } from './gate.core.ts';
 
 export interface OwnCheck {
   readonly id: number;
@@ -11,7 +11,7 @@ export interface OwnCheck {
 
 export const isShown = (
   latest: OwnCheck | undefined,
-  check: ShownCheck,
+  check: GateCheck,
   externalId?: string
 ): boolean =>
   latest !== undefined &&
@@ -28,7 +28,7 @@ export function upsertCheck(
   name: string,
   sha: string,
   latest: OwnCheck | undefined,
-  check: ShownCheck,
+  check: GateCheck,
   externalId?: string
 ): void {
   if (isShown(latest, check, externalId)) return;

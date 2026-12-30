@@ -1,9 +1,10 @@
 name: Factory gate
 
 # Sets the required "Factory gate" check on every open PR. It passes at once on
-# a PR that the factory did not open. On an agent PR it passes only when
-# Greptile approves the head commit, which Greptile does only at 5/5. The same
-# run reruns a failed check once, queues a fix round, or hands the PR to a
+# a PR that the factory did not open and that changes no risky file. On an agent
+# PR it passes only when Greptile approves the head commit, which Greptile does
+# only at 5/5. On a risky PR of any author it also needs the "Risk review" check
+# (factory-risk.yml), whose result starts this workflow. The same run reruns a failed check once, queues a fix round, or hands the PR to a
 # maintainer (scripts/factory/gate.ts).
 #
 # Every trigger runs this file and its script from the default branch, and the

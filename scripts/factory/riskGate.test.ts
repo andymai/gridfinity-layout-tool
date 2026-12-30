@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseConfig } from './queue.core.ts';
 import { REVIEW_LABEL } from './riskGate.core.ts';
-import { sweepRisk } from './riskGate.ts';
+import { riskSweep, sweepRisk } from './riskGate.ts';
 import type { PullState } from './riskState.ts';
 
 const HEAD = 'a'.repeat(40);
@@ -13,6 +13,7 @@ const github = vi.hoisted(() => ({
   pulls: [] as unknown[],
   reads: [] as string[],
   writes: [] as string[],
+  summary: '',
   files: ['.github/workflows/ci.yml'],
   runs: [] as { id: number; title: string; status: string; updatedAt?: string }[],
 }));
@@ -28,9 +29,11 @@ vi.mock('node:child_process', () => ({
     if (!call.includes('-X') && !call.startsWith('workflow')) {
       github.reads.push(/[a-z-]+(?=\?)/.exec(call)?.[0] ?? call);
       if (call.includes(`...${'c'.repeat(40)}`)) throw new Error('HTTP 502');
-      const rest = { conclusion: null, createdAt: TIME, updatedAt: TIME };
+      const rest = { conclusion: null, createdAt: new Date().toISOString(), updatedAt: TIME };
       if (call.includes('/runs?'))
         return JSON.stringify(github.runs.map((r) => ({ ...rest, ...r })));
+      if (call.includes('/jobs?')) return '{"id":70,"name":"Work","conclusion":"failure"}';
+      if (call.includes('/check-runs/70/')) return '"Process completed with exit code 1."\n"No."';
       if (!call.includes('.files[]')) return '';
       return JSON.stringify(github.files.map((path) => ({ path, patch: '' })));
     }
@@ -41,6 +44,7 @@ vi.mock('node:child_process', () => ({
       github.runs.push({ id: 9, title, status: 'queued' });
     }
     const title = /output\[title\]=(.*?) -f/.exec(call)?.[1];
+    github.summary = /output\[summary\]=(.*)/.exec(call)?.[1] ?? github.summary;
     github.writes.push(title ?? call.replace(/^.* (?=repos|factory-worker)/, ''));
     return '';
   },
@@ -55,7 +59,12 @@ const pull = (value: Partial<PullState> = {}): PullState => ({
   ...value,
 });
 const shown = (mark: 'none' | 'clean' | 'waits', title: string): Pick<PullState, 'shown'> => ({
-  shown: { id: 3, status: 'completed', conclusion: 'neutral', title, externalId: mark, mark },
+  shown: {
+    ...{ id: 3, title, externalId: mark, mark },
+    ...(mark === 'waits'
+      ? { status: 'in_progress', conclusion: null }
+      : { status: 'completed', conclusion: 'success' }),
+  },
 });
 
 async function sweep(...pulls: PullState[]) {
@@ -65,6 +74,7 @@ async function sweep(...pulls: PullState[]) {
 }
 
 const RUNS = 'A review of aaaaaaa runs';
+const GATE = 'workflow run factory-gate.yml';
 const START = `factory-worker.yml --ref factory/runner -f issue=7 -f review=${HEAD}`;
 
 describe('sweepRisk', () => {
@@ -72,6 +82,7 @@ describe('sweepRisk', () => {
     Object.assign(github, { files: ['.github/workflows/ci.yml'], runs: [] });
     vi.stubEnv('GITHUB_REPOSITORY', 'owner/repo');
     vi.stubEnv('FACTORY_BASE_REF', 'main');
+    vi.stubEnv('GITHUB_SERVER_URL', 'https://github.com');
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -83,13 +94,53 @@ describe('sweepRisk', () => {
     expect(github.reads).toEqual(['runs']);
   });
 
-  it('reads nothing for a PR that is exempt or has its final result', async () => {
-    const bump = { author: 'dependabot[bot]', headRef: 'dependabot/npm_and_yarn/x' };
-    expect((await sweep(pull(bump), pull({ ...shown('none', ''), headSha: OLD }))).writes).toEqual(
-      []
-    );
-    await sweep(pull(shown('clean', '')));
+  it('reads nothing for a PR that has its final result', async () => {
+    await sweep(pull(shown('none', '')), pull({ ...shown('clean', ''), headSha: OLD }));
     expect(github.reads).toEqual([]);
+    expect(github.writes).toEqual([]);
+  });
+
+  it.each([
+    ['dependabot[bot]', 'dependabot/github_actions/x'],
+    ['gridfinitylayouttool[bot]', 'release-please--branches--main'],
+    ['daiku-kun[bot]', 'fix/x'],
+  ])('reviews a risky PR of %s too', async (author, headRef) => {
+    expect((await sweep(pull({ author, headRef }))).writes).toEqual([RUNS, START]);
+  });
+
+  it('starts a review on a day when new builds used up the cap, and not when reviews did', async () => {
+    const day = (title: string) =>
+      Array.from({ length: 25 }, (_, id) => ({ id: id + 10, title, status: 'completed' }));
+    github.runs = day('Factory worker #6782');
+    expect((await sweep(pull())).writes).toEqual([RUNS, START]);
+    github.runs = day(`Factory worker #5, review at ${OLD}`);
+    expect((await sweep(pull())).writes).toEqual(['Waiting: the daily cap of reviews is reached']);
+  });
+
+  it('says in the check why the third review failed', async () => {
+    const title = `Factory worker #7, review at ${HEAD}`;
+    const failed = { title, status: 'completed', conclusion: 'failure' };
+    github.runs = [1, 2, 3].map((id) => ({ id, ...failed }));
+    expect((await sweep(pull())).writes).toEqual(['The review of aaaaaaa failed 3 times']);
+    expect(github.summary).toContain('"Work: No."');
+    expect(github.summary).toContain('/owner/repo/actions/runs/');
+  });
+
+  it('starts the gate only when it must decide again', async () => {
+    const run = async (value: Partial<PullState>): Promise<string[]> => {
+      Object.assign(github, { pulls: [pull(value)], writes: [] });
+      await riskSweep(parseConfig({}, 'andymai'));
+      return github.writes;
+    };
+    const label = REVIEW_LABEL.allow;
+    const allowed = { labels: [label], labeled: [{ label, by: 'andymai', at: TIME }] };
+    expect(await run(allowed)).toContain(GATE);
+    expect(await run({ draft: true })).not.toContain(GATE);
+    const again = REVIEW_LABEL.again;
+    const asked = { labels: [again], labeled: [{ label: again, by: 'andymai', at: TIME }] };
+    expect(await run({ ...asked, draft: true, ...shown('clean', '') })).toContain(GATE);
+    github.files = ['README.md'];
+    expect(await run({})).not.toContain(GATE);
   });
 
   it('marks a PR that touches nothing risky, so no sweep reads its files again', async () => {

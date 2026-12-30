@@ -42,7 +42,7 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 
 `factory-gate.yml` runs `scripts/factory/gate.ts` from the default branch on PR events, on Greptile's summary comment, after CI on a `daiku/` branch, and at its next deadline (see Timer). The rules and their tests are in `gate.core.ts`.
 
-- The `Factory gate` check passes at once, except on an agent PR: one from a `daiku/issue-` branch of this repository, by any author. There, it passes only when Greptile approves the head commit, which Greptile does only at 5/5. The gate also sets a commit status of the same name, because a `GITHUB_TOKEN` check run can sit in another workflow's suite and stop counting when that workflow runs again. The ruleset pins the name to the GitHub Actions app. The App has no checks or statuses permission, and no workflow that runs PR code can write either, so neither can forge the gate.
+- The `Factory gate` check passes at once, except on a risky PR (see Risk review) and on an agent PR: one from a `daiku/issue-` branch of this repository, by any author. On an agent PR, it passes only when Greptile approves the head commit, which Greptile does only at 5/5. The gate also sets a commit status of the same name, because a `GITHUB_TOKEN` check run can sit in another workflow's suite and stop counting when that workflow runs again. The ruleset pins the name to the GitHub Actions app. The App has no checks or statuses permission, and no workflow that runs PR code can write either, so neither can forge the gate.
 - The worker turns on auto-merge for a new PR only when the base branch requires the gate.
 - On an agent PR, the gate reruns a failed required check once. When Greptile scores the head below 5/5, or a check fails again, the gate adds `factory:fix`. The dispatcher starts the fix round before new tasks, but not while the task has a hold label or an assignee. A fix round reads only Greptile's review of the head commit, the failed jobs' logs, and maintainers' comments, and it pushes to the same branch.
 - A check that also failed in main's latest finished CI run gets no rerun and no fix round, because the PR's checks run on its merge with main. The gate looks again every 20 minutes. A fix round merges main when the PR is behind it, because a rerun builds the old merge.
@@ -51,15 +51,18 @@ Issues use the headings of `.github/ISSUE_TEMPLATE/agent_task.yml`, in this orde
 
 ## Risk review
 
-`factory-risk.yml` sets the `Risk review` check on each PR into main that touches saved data, CI, or the factory, and starts the reviews (`riskGate.ts`, rules in `riskGate.core.ts`). While `REVIEW_MODE` is `watch`, the check is neutral and blocks nothing. Its title says what it waits for. Its external ID keeps the last result, so a sweep reads almost nothing for a PR that is done.
+`factory-risk.yml` sets the `Risk review` check on each PR into main that touches saved data, CI, or the factory, and starts the reviews (`riskGate.ts`, rules in `riskGate.core.ts`). Its title says what it waits for. Its external ID keeps the last result, so a sweep reads almost nothing for a PR that is done.
 
-- A review starts when the PR is not a draft and its required checks pass. An agent PR also needs Greptile's approval. At most 2 reviews run at one time. They take no worker slot, but each one counts toward `FACTORY_DAILY_CAP`.
-- In watch mode, a risky PR that merged in the last 6 hours without a review gets one too.
+- The ruleset does not name this check. `Factory gate` holds the merge until the review of the last commit passed, for each author, bots too. On a commit with no `Risk review` check, the gate reads the changed files itself, so a PR that is not risky does not wait.
+
+- A review starts when the PR is not a draft and its required checks pass. An agent PR also needs Greptile's approval. At most 2 reviews run at one time. They take no worker slot, and only other reviews count toward their `FACTORY_DAILY_CAP`, so new builds hold none back.
+- An admin can merge past the gate. A risky PR that merged in the last 6 hours without a review gets one too.
 - A result belongs to one commit. A push cancels the live review. The next one reads the new commits and decides each open finding again. To answer a finding, a maintainer starts a comment with its ID, for example `R1:`.
 - The brief lists each open review thread, also an outdated one. The reviewer runs each one as a case. A fault that it shows counts as a finding, and the comment names each thread that it did not test. Resolve a thread when you accept what it describes.
-- After 3 rounds with open findings, or 3 failed runs on one commit, a review starts only when a maintainer adds `risk-review:again`.
+- A run that fails, or that is not done after 2 hours, starts again. After 3 failed runs on one commit, the check stays red and gives the reason.
+- After 3 rounds with open findings, or 3 failed runs, a review starts only when a maintainer adds `risk-review:again`.
 - A usage limit belongs to the account. After one, no review starts for an hour, and then one review tries first.
-- `risk-review:allow` from a maintainer lets one PR through. A risky PR from a fork gets no review, and the label does not count there. A maintainer moves the change to a branch of this repository. Dependabot and release PRs are exempt.
+- `risk-review:allow` from a maintainer lets one PR through. A risky PR from a fork gets no review, and the label does not count there. A maintainer moves the change to a branch of this repository.
 
 ## Intake
 

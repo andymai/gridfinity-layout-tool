@@ -195,6 +195,11 @@ describe('postReview', () => {
     session(`${MESSAGE}\n${'\u0001'.repeat(50_000)}`);
     expect(post).toThrow('no JSON block');
     expect(Buffer.byteLength(process.env.REVIEW_ANSWER ?? '')).toBeLessThan(128 * 1024);
+    session('All good.');
+    const stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    expect(post).toThrow('no JSON block');
+    expect(stdout).toHaveBeenCalledWith('::error::The answer has no JSON block.\n');
+    stdout.mockRestore();
     session(MESSAGE);
     vi.stubEnv('WORK_RESULT', 'cancelled');
     expect(post).toThrow('ended with status cancelled');

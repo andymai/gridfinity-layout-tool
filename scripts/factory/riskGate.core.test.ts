@@ -1,19 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ReviewRecord } from './review.core.ts';
 import {
+  MAX_REVIEW_MS,
   REVIEW_LABEL,
   REVIEW_WAKE_MIN,
   describeAreas,
   holdReason,
-  isExempt,
   isSettled,
   lastEnded,
   planReview,
   pullForCheck,
   readLabels,
   reviewRuns,
+  riskVerdict,
   runsToday,
-  shownCheck,
   staleReviews,
   type ReviewRun,
   type RiskInput,
@@ -179,6 +179,8 @@ describe('planReview', () => {
     expect(verdict({ runs })).toMatchObject({ is: null, start: true });
     const three = [...runs, run({ id: 3, conclusion: 'cancelled' })];
     expect(verdict({ runs: three })).toMatchObject({ is: 'failure', start: false });
+    const mixed = [run({ id: 4, createdAt: at(9) }), ...three.slice(1)];
+    expect(planReview(input({ runs: mixed }))).toMatchObject({ failedRun: 4, wakeMin: null });
     expect(verdict({ runs: three, againAt: at(9) })).toMatchObject({ is: null, start: true });
     const limited = runs.map((r) => ({ ...r, conclusion: 'success' }));
     expect(verdict({ runs: [...limited, ...three.slice(1)] }).start).toBe(true);
@@ -206,19 +208,25 @@ describe('describeAreas', () => {
   });
 });
 
-describe('isExempt', () => {
-  it('takes the bots by name and branch, and only in this repository', () => {
-    const bump = { author: 'dependabot[bot]', headRef: 'dependabot/npm_and_yarn/x' };
-    const release = {
-      author: 'gridfinitylayouttool[bot]',
-      headRef: 'release-please--branches--main--components--x',
-    };
-    for (const bot of [bump, release]) {
-      expect(isExempt(pull(bot), 'owner/repo')).toBe(true);
-      expect(isExempt(pull({ ...bot, author: 'andymai' }), 'owner/repo')).toBe(false);
-      expect(isExempt(pull({ ...bot, headRepo: 'stranger/repo' }), 'owner/repo')).toBe(false);
-    }
-    expect(isExempt(pull({ ...release, headRef: 'fix/a' }), 'owner/repo')).toBe(false);
+describe('riskVerdict', () => {
+  const TEXT = { title: 't', summary: 's' };
+  const read = (mark: string, conclusion: string | null) =>
+    riskVerdict({ ...TEXT, mark, conclusion }, noRead);
+
+  it('passes only with the result of a review, a label, or no risky file', () => {
+    for (const mark of ['clean', 'ended', 'none']) expect(read(mark, 'success')).toBe('passed');
+    for (const mark of ['findings', 'ended']) expect(read(mark, 'failure')).toEqual(TEXT);
+    expect(read('waits', null)).toBe('waits');
+    expect(read('findings', 'neutral')).toBe('waits');
+    // GitHub can keep the old conclusion when a check starts again.
+    expect(read('waits', 'success')).toBe('waits');
+  });
+
+  it('goes by the files of a commit that has no check yet, or only a job with that name', () => {
+    expect(riskVerdict(undefined, () => true)).toBe('waits');
+    expect(riskVerdict(undefined, () => false)).toBe('passed');
+    const job = { ...TEXT, mark: '0b9c-uuid', conclusion: 'success' };
+    expect(riskVerdict(job, () => true)).toBe('waits');
   });
 });
 
@@ -239,7 +247,15 @@ describe('the review runs', () => {
       { ...named, title: `Factory worker #7, review at ${HEAD}` },
       { ...named, title: 'Factory worker #6782, fix #6785' },
     ];
-    expect(reviewRuns(runs)).toEqual([{ ...named, pr: 7, sha: HEAD }]);
+    expect(reviewRuns(runs, new Date(at(1)))).toEqual([{ ...named, pr: 7, sha: HEAD }]);
+  });
+
+  it('counts a review that no runner took as failed, so another one starts', () => {
+    const runs = [{ ...named, title: `Factory worker #7, review at ${HEAD}` }];
+    const after = (ms: number) => reviewRuns(runs, new Date(Date.parse(at(1)) + ms));
+    expect(verdict({ runs: after(MAX_REVIEW_MS - 1) }).start).toBe(false);
+    expect(after(MAX_REVIEW_MS)).toMatchObject([{ status: 'completed', conclusion: 'timed_out' }]);
+    expect(verdict({ runs: after(MAX_REVIEW_MS) }).start).toBe(true);
   });
 
   it('counts the runs of this UTC day', () => {
@@ -301,16 +317,6 @@ describe('the review runs', () => {
     expect(
       readLabels([], [{ label: allow, by: 'andymai', at: at(0) }], () => true).allowedBy
     ).toBeNull();
-  });
-});
-
-describe('shownCheck', () => {
-  it('shows a result that would block as neutral while the mode is watch', () => {
-    const check = { conclusion: 'failure', title: 't', summary: 's' } as const;
-    expect(shownCheck(check, 'watch').conclusion).toBe('neutral');
-    expect(shownCheck({ ...check, conclusion: null }, 'watch').conclusion).toBe('neutral');
-    expect(shownCheck({ ...check, conclusion: 'success' }, 'watch').conclusion).toBe('success');
-    expect(shownCheck(check, 'block')).toBe(check);
   });
 });
 

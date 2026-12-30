@@ -1,7 +1,7 @@
 /**
  * The factory gate, run from .github/workflows/factory-gate.yml. It sets the
- * Factory gate check on the head commit of every open PR, and moves each agent
- * PR toward a merge: it reruns a failed check once, asks Greptile for a review,
+ * Factory gate check on the head commit of every open PR, holds each risky PR
+ * until its risk review passed, and moves each agent PR toward a merge: it reruns a failed check once, asks Greptile for a review,
  * queues a fix round, or hands the PR to a maintainer.
  *
  * Every trigger runs it from the default branch. It reads PRs only through the
@@ -26,6 +26,7 @@ import {
   mergeRoundMarker,
   nextAction,
   nextWakeMin,
+  withRisk,
   type CheckRun,
   type GateAction,
   type GateCheck,
@@ -34,8 +35,10 @@ import {
 } from './gate.core.ts';
 import { DISPATCH_WORKFLOW, GATE_WORKFLOW } from './wake.core.ts';
 import { upsertCheck, type OwnCheck } from './checkRun.ts';
+import { RISK_CHECK, riskVerdict } from './riskGate.core.ts';
 import {
   addLabels,
+  areasOf,
   env,
   fetchLabels,
   gh,
@@ -52,6 +55,10 @@ import {
 } from './github.ts';
 
 interface GateRun extends OwnCheck {
+  readonly name: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly mark: string;
   readonly startedAt: string;
 }
 
@@ -69,11 +76,11 @@ function listPulls(): PullSummary[] {
   );
 }
 
-function gateRuns(sha: string): GateRun[] {
-  const name = encodeURIComponent(GATE_CHECK);
+/** The checks of the factory on a commit, the newest first. One request reads both. */
+function factoryChecks(sha: string): GateRun[] {
   return ghLines<GateRun>(
-    `repos/${repo()}/commits/${sha}/check-runs?check_name=${name}&app_id=${ACTIONS_APP_ID}&filter=all&per_page=100`,
-    '.check_runs[] | {id, status, conclusion, title: .output.title, startedAt: .started_at}'
+    `repos/${repo()}/commits/${sha}/check-runs?app_id=${ACTIONS_APP_ID}&filter=all&per_page=100`,
+    `.check_runs[] | select(.name == "${GATE_CHECK}" or .name == "${RISK_CHECK}") | {id, name, status, conclusion, title: (.output.title // ""), summary: (.output.summary // ""), mark: (.external_id // ""), startedAt: .started_at}`
   ).sort((a, b) => b.id - a.id);
 }
 
@@ -208,16 +215,24 @@ function evaluateCommit(
   enabled: boolean,
   mainFailing: readonly string[]
 ): Evaluation {
-  const latest = gateRuns(sha).at(0);
+  const own = factoryChecks(sha);
+  const latest = own.find((c) => c.name === GATE_CHECK);
+  const risk = own.find((c) => c.name === RISK_CHECK);
+  const publish = (check: GateCheck): void =>
+    publishGate(
+      sha,
+      latest,
+      withRisk(check, sha, () => riskVerdict(risk, () => areasOf(sha).size > 0))
+    );
   const agents = pulls.filter((pr) => isAgentPr(pr, repo()));
   if (agents.length === 0) {
-    publishGate(sha, latest, commitGate(sha, []));
+    publish(commitGate(sha, []));
     return { actions: [], wakeAt: null };
   }
 
   const checks = headChecks(sha);
   const verdicts = agents.map((pr) => greptileVerdict(listReviews(pr.number), checks, sha));
-  publishGate(sha, latest, commitGate(sha, verdicts));
+  publish(commitGate(sha, verdicts));
   if (!enabled) return { actions: [], wakeAt: null };
 
   const firstSeen = latest === undefined ? Date.now() : Date.parse(latest.startedAt);
@@ -279,6 +294,8 @@ for (const [sha, pulls] of groupByHead(listPulls())) {
     if (wakeAt !== null) wakes.push(wakeAt);
   } catch (error) {
     failures++;
+    // Without a check the PR cannot merge, and no event has to come.
+    wakes.push(Date.now() + MERGEABLE_RETRY_MIN * 60_000);
     const prs = pulls.map((pr) => `#${pr.number}`).join(', ');
     process.stderr.write(
       `${prs}: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`

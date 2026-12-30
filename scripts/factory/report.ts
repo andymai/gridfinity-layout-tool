@@ -125,7 +125,7 @@ function gather(config: FactoryConfig, now: Date): ReportData {
     `repos/${repo()}/actions/workflows/factory-worker.yml/runs?created=${encodeURIComponent(range)}&per_page=100`,
     `.workflow_runs[] | ${RUN_FIELDS}`
   );
-  const reviews = reviewRuns(runs).length;
+  const reviews = reviewRuns(runs, now).length;
   const subjects = ghLines<string>(
     `repos/${repo()}/commits?since=${iso(from)}&until=${iso(now)}&per_page=100`,
     '.[].commit.message | split("\\n")[0]'

@@ -134,16 +134,21 @@ export function postReview(pr: number, sha: string): void {
     note(`factory/runner has an old worker file, so PR #${pr} gets its review later.`);
     return;
   }
+  // GitHub shows this command on the job, and the sweep reads it from there.
+  const fail = (reason: string): never => {
+    process.stdout.write(`::error::${reason}\n`);
+    throw new Error(reason);
+  };
   const status = process.env.WORK_RESULT ?? 'unknown';
   const text = process.env.REVIEW_ANSWER;
   if (status !== 'success' || !text) {
-    throw new Error(`The review ended with status ${status} and gave no answer.`);
+    return fail(`The review ended with status ${status} and gave no answer.`);
   }
   const message = parseJson(text, 'REVIEW_ANSWER') as string;
   const areas = env('REVIEW_AREAS').split(',') as RiskArea[];
   const last = reviewRecords(listComments(pr)).at(-1) ?? null;
   const parsed = parseAnswer(message, areas, last?.open ?? []);
-  if (!parsed.ok) throw new Error(parsed.reason);
+  if (!parsed.ok) return fail(parsed.reason);
   // Not run_started_at, which moves when a person runs only this job again.
   const startedAt = ghJson([
     `repos/${repo()}/actions/runs/${env('GITHUB_RUN_ID')}`,

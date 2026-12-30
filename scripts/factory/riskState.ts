@@ -10,8 +10,8 @@ import type { OwnCheck } from './checkRun.ts';
 import { env, ghJson, ghLines, repo } from './github.ts';
 import {
   MERGED_REVIEW_MS,
-  REVIEW_MODE,
   RISK_CHECK,
+  isMark,
   type LabelEvent,
   type RiskMark,
   type RiskPull,
@@ -139,10 +139,6 @@ function checksOf(pull: PullNode): Check[] {
   );
 }
 
-/** A job gets an external ID from GitHub, so a job with the name of the check has no mark. */
-const isMark = (value: unknown): value is RiskMark =>
-  ['none', 'clean', 'findings', 'waits', 'ended'].some((mark) => mark === value);
-
 export function readRiskState(): RiskState {
   const [owner, name] = repo().split('/');
   const base = env('FACTORY_BASE_REF');
@@ -159,8 +155,7 @@ export function readRiskState(): RiskState {
     readonly data: { readonly repository: Repository };
   };
   const { mainFile, runnerFile, open, merged } = answer.data.repository;
-  // While no PR waits for its review, one can merge before the review starts.
-  const since = REVIEW_MODE === 'watch' ? Date.now() - MERGED_REVIEW_MS : Infinity;
+  const since = Date.now() - MERGED_REVIEW_MS;
   const isExpired = ({ mergedAt }: PullNode): boolean =>
     mergedAt !== null && Date.parse(mergedAt) <= since;
   const pulls = [...open.nodes, ...merged.nodes].map((pull): PullState => {

@@ -205,6 +205,27 @@ export function recentRuns(workflow: string, now: Date): NamedRun[] {
   }
 }
 
+const MAX_REASON_CHARS = 300;
+
+/** The first error that GitHub shows on the failed jobs of a run, with a link to the run. */
+export function whyFailed(runId: number): string {
+  const jobs = ghLines<{ id: number; name: string; conclusion: string | null }>(
+    `repos/${repo()}/actions/runs/${runId}/jobs?per_page=100`,
+    '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | {id, name, conclusion}'
+  );
+  const errors = jobs.flatMap(({ id, name }) =>
+    ghLines<string>(
+      `repos/${repo()}/check-runs/${id}/annotations?per_page=100`,
+      '.[] | select(.annotation_level == "failure") | .message'
+    ).map((message) => `${name}: ${message.replace(/\s+/g, ' ').slice(0, MAX_REASON_CHARS)}`)
+  );
+  const reason =
+    errors.find((error) => !error.includes(': Process completed with exit code')) ??
+    jobs.map(({ name, conclusion }) => `${name}: ${conclusion ?? 'no result'}`).at(0) ??
+    'GitHub shows no failed job';
+  return `The last run ended with "${reason}" (${env('GITHUB_SERVER_URL')}/${repo()}/actions/runs/${runId}).`;
+}
+
 /** A renamed file counts under its old path too, and one that only moved has an empty patch. */
 const FILE_FIELDS =
   '(.patch // (if .changes == 0 then "" else null end)) as $patch | (.filename, (.previous_filename // empty)) | {path: ., patch: $patch}';

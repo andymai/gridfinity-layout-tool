@@ -20,7 +20,6 @@ import {
   RISK_CHECK,
   describeAreas,
   holdReason,
-  isExempt,
   isSettled,
   lastEnded,
   planReview,
@@ -28,16 +27,16 @@ import {
   readLabels,
   reviewRuns,
   runsToday,
-  shownCheck,
   staleReviews,
   type Hold,
   type NamedRun,
+  type ReviewRun,
   type RiskInput,
   type RiskMark,
   type RiskPlan,
 } from './riskGate.core.ts';
 import { RUNNER_REF, WORKER_FILE, readRiskState, type PullState } from './riskState.ts';
-import { RISK_WORKFLOW } from './wake.core.ts';
+import { GATE_WORKFLOW, RISK_WORKFLOW } from './wake.core.ts';
 import { isShown, upsertCheck } from './checkRun.ts';
 import {
   areasOf,
@@ -49,6 +48,7 @@ import {
   removeLabel,
   repo,
   scheduleWake,
+  whyFailed,
 } from './github.ts';
 
 const NOT_RISKY: GateCheck = {
@@ -61,14 +61,16 @@ const NOT_RISKY: GateCheck = {
 export async function sweepRisk(
   config: FactoryConfig,
   enabled: boolean
-): Promise<{ wakes: number[]; failures: number }> {
+): Promise<{ wakes: number[]; failures: number; decided: boolean }> {
   const { pulls, runnerCurrent } = readRiskState();
   const wakes: number[] = [];
   let failures = 0;
+  let decided = false;
   let runs: NamedRun[] | null = null;
   const limits = new Map<number, number | null>();
 
   const allRuns = (): NamedRun[] => (runs ??= recentRuns(WORKER_FILE, new Date()));
+  const reviews = (): ReviewRun[] => reviewRuns(allRuns(), new Date());
 
   const results = (pr: number): ReturnType<RiskInput['results']> => {
     const comments = listComments(pr);
@@ -79,7 +81,7 @@ export async function sweepRisk(
   };
 
   const limitedAt = (): number | null => {
-    const last = lastEnded(reviewRuns(allRuns()));
+    const last = lastEnded(reviews());
     if (last === undefined) return null;
     const known = limits.get(last.id);
     if (known !== undefined) return known;
@@ -100,8 +102,8 @@ export async function sweepRisk(
     const now = new Date();
     return holdReason({
       ...{ enabled, runnerCurrent, now, dailyCap: config.dailyCap },
-      runsToday: runsToday(allRuns(), now),
-      liveReviews: reviewRuns(allRuns()).filter((run) => run.status !== 'completed').length,
+      runsToday: runsToday(reviews(), now),
+      liveReviews: reviews().filter((run) => run.status !== 'completed').length,
       limitedAt: limitedAt(),
     });
   };
@@ -110,7 +112,7 @@ export async function sweepRisk(
     planReview({
       pull,
       repo: repo(),
-      runs: reviewRuns(allRuns()).filter((run) => run.pr === pull.number),
+      runs: reviews().filter((run) => run.pr === pull.number),
       ...readLabels(pull.labels, pull.labeled, (login) =>
         config.maintainers.includes(normalizeLogin(login))
       ),
@@ -121,7 +123,7 @@ export async function sweepRisk(
     });
 
   const cancelStale = (pull: PullState): void => {
-    for (const { id } of staleReviews(reviewRuns(allRuns()), pull)) {
+    for (const { id } of staleReviews(reviews(), pull)) {
       try {
         gh(['api', '-X', 'POST', `repos/${repo()}/actions/runs/${id}/cancel`]);
         note(`#${pull.number}: cancelled review run ${id}, because a newer commit is the head.`);
@@ -161,17 +163,21 @@ export async function sweepRisk(
     const { shown } = pull;
     if (shown !== undefined && isSettled(shown.mark, pull)) return;
     cancelStale(pull);
-    const publish = (check: GateCheck, mark: RiskMark): void =>
-      upsertCheck(RISK_CHECK, pull.headSha, shown, shownCheck(check), mark);
+    const publish = (check: GateCheck, mark: RiskMark): void => {
+      upsertCheck(RISK_CHECK, pull.headSha, shown, check, mark);
+      // The gate reads the files of a commit itself, so it did not wait for `none`.
+      if (mark !== 'none' && (check.conclusion ?? shown?.conclusion)) decided = true;
+    };
     const areas = shown === undefined ? areasOf(pull.headSha) : null;
     if (areas?.size === 0) {
       publish(NOT_RISKY, 'none');
       return;
     }
-    const { check, mark, start: starts, wakeMin } = plan(pull);
-    if (!isShown(shown, shownCheck(check), mark)) {
+    const { check, mark, start: starts, wakeMin, failedRun } = plan(pull);
+    if (!isShown(shown, check, mark)) {
       const about = describeAreas(areas ?? areasOf(pull.headSha));
-      publish({ ...check, summary: `${about} ${check.summary}` }, mark);
+      const why = failedRun === undefined ? '' : `${whyFailed(failedRun)} `;
+      publish({ ...check, summary: `${about} ${why}${check.summary}` }, mark);
     }
     if (starts) await start(pull);
     if (wakeMin !== null) wakes.push(Date.now() + wakeMin * 60_000);
@@ -179,7 +185,7 @@ export async function sweepRisk(
 
   for (const group of groupByHead(pulls).values()) {
     const pull = pullForCheck(group, repo());
-    if (pull === undefined || isExempt(pull, repo())) continue;
+    if (pull === undefined) continue;
     try {
       await sweep(pull);
     } catch (error) {
@@ -189,18 +195,31 @@ export async function sweepRisk(
       process.stderr.write(`Risk review of #${pull.number}: ${why}\n`);
     }
   }
-  return { wakes, failures };
+  return { wakes, failures, decided };
+}
+
+/** Only the gate can hold a merge, and no event starts it when this check changes. */
+function startGate(): void {
+  try {
+    gh(['workflow', 'run', GATE_WORKFLOW]);
+  } catch {
+    note('Could not start the gate, so a timer starts it.');
+    scheduleWake(GATE_WORKFLOW, Date.now());
+  }
 }
 
 /** A sweep that fails sets a wake too, or a PR could wait for an event that does not come. */
 export async function riskSweep(config: FactoryConfig): Promise<void> {
   const retry = Date.now() + REVIEW_WAKE_MIN * 60_000;
-  const { wakes, failures } = await sweepRisk(config, process.env.FACTORY_ENABLED === 'true').catch(
-    (error: unknown) => {
-      process.stderr.write(`${error instanceof Error ? error.stack : String(error)}\n`);
-      return { wakes: [retry], failures: 1 };
-    }
-  );
+  const { wakes, failures, decided } = await sweepRisk(
+    config,
+    process.env.FACTORY_ENABLED === 'true'
+  ).catch((error: unknown) => {
+    process.stderr.write(`${error instanceof Error ? error.stack : String(error)}\n`);
+    // Some checks can be new before the error.
+    return { wakes: [retry], failures: 1, decided: true };
+  });
+  if (decided) startGate();
   if (wakes.length > 0) scheduleWake(RISK_WORKFLOW, Math.min(...wakes));
   if (failures > 0) process.exitCode = 1;
 }
