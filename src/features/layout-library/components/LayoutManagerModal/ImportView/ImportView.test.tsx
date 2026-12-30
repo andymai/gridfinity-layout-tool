@@ -9,7 +9,6 @@ import { ok } from '@/core/result';
 import type { Result, StorageError } from '@/core/result';
 import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
 import { useToastStore } from '@/core/store/toast';
-import type { TFunction } from '@/i18n';
 import { portWithLateCheck } from '@/test/mocks/designStorePort';
 
 // Mock the modules
@@ -173,6 +172,20 @@ describe('ImportView', () => {
       expect(screen.getByText('• Invalid bins array')).toBeInTheDocument();
     });
 
+    it('translates the refusal of a bin that is too tall', () => {
+      vi.mocked(validation.validateImport).mockReturnValue({
+        valid: false,
+        errors: ['English text of the check'],
+        problem: 'bin-too-tall',
+      });
+
+      render(<ImportView onImport={mockOnImport} onCancel={mockOnCancel} />);
+      fireEvent.change(screen.getByLabelText('Layout JSON'), { target: { value: '{}' } });
+
+      expect(screen.getByText('• A bin in the layout is too tall.')).toBeInTheDocument();
+      expect(screen.queryByText(/English text/)).not.toBeInTheDocument();
+    });
+
     it('enables Import button when valid', () => {
       vi.mocked(validation.validateImport).mockImplementation((data: unknown) => ({
         valid: true as const,
@@ -218,26 +231,7 @@ describe('ImportView', () => {
       const textarea = screen.getByLabelText('Layout JSON');
       fireEvent.change(textarea, { target: { value: 'https://example.com/#share=abc123XYZ' } });
 
-      expect(storage.decodeLayoutFromURL).toHaveBeenCalledWith('abc123XYZ', expect.any(Function));
-    });
-
-    it.each(['#share=abc123', '{"version": "1.0"}'])('translates a check error of %s', (value) => {
-      const refuse = (_input: unknown, t?: TFunction) => ({
-        errors: [t?.('layouts.import.error.binTooTall', { index: 3, max: 700 }) ?? 'English'],
-      });
-      vi.mocked(storage.decodeLayoutFromURL).mockImplementation((encoded, t) => ({
-        ...refuse(encoded, t),
-        layout: null,
-      }));
-      vi.mocked(validation.validateImport).mockImplementation((data, t) => ({
-        ...refuse(data, t),
-        valid: false,
-      }));
-
-      render(<ImportView onImport={mockOnImport} onCancel={mockOnCancel} />);
-      fireEvent.change(screen.getByLabelText('Layout JSON'), { target: { value } });
-
-      expect(screen.getByText('• Bin 3 is taller than 700 height units')).toBeInTheDocument();
+      expect(storage.decodeLayoutFromURL).toHaveBeenCalledWith('abc123XYZ');
     });
 
     it('shows preview for valid share URL', () => {

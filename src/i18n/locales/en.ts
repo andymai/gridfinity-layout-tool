@@ -1084,6 +1084,7 @@ const en: Record<string, string> = {
   'share.problem.unsupported':
     'This browser cannot open the link. Update the browser and try again.',
   'share.problem.not-loaded': 'The link could not load. Open the link again.',
+  'share.problem.bin-too-tall': 'A bin in the layout is too tall.',
   'share.anyoneWithLinkCan': 'Anyone with link can',
   'share.anyoneWithLinkCanEdit': 'Anyone with link can edit',
   'share.anyoneWithLinkCanView': 'Anyone with link can view',
@@ -7569,7 +7570,6 @@ const en: Record<string, string> = {
   'grid.resizeWillStashBins_other': '{count} bins will be moved to stash. Continue?',
 
   // Import modal inline errors
-  'layouts.import.error.binTooTall': 'Bin {index} is taller than {max} height units',
   'layouts.import.error.invalidJsonFormat': 'Invalid JSON format',
   'layouts.import.error.fileTooLarge': 'File too large ({sizeMb} MB). Maximum is {maxMb} MB.',
 

@@ -137,12 +137,11 @@ describe('storage-share', () => {
       expect(result.layout).not.toBeNull();
     });
 
-    it('translates the error for a bin above the height limit', () => {
+    it('names the problem of a bin above the height limit', () => {
       const layout = createTestLayout();
       layout.bins[0].height = heightUnits(CONSTRAINTS.MAX_STORED_BIN_HEIGHT + 1);
-      const result = decodeLayoutFromURL(encodeLayoutForURL(layout), (key) => key);
 
-      expect(result.errors).toEqual(['layouts.import.error.binTooTall']);
+      expect(decodeLayoutFromURL(encodeLayoutForURL(layout)).problem).toBe('bin-too-tall');
     });
   });
 

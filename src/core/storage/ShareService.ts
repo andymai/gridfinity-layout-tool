@@ -15,7 +15,6 @@ import type { Layout, LayerId, CategoryId, DesignId } from '@/core/types';
 import { designId as toDesignId } from '@/core/types';
 import type { Result, StorageMeshMissingError } from '@/core/result';
 import { ok, err, isOk } from '@/core/result';
-import type { TFunction } from '@/i18n';
 import { getDesignStorePort } from './designStorePort';
 import type {
   DesignStorePort,
@@ -175,10 +174,16 @@ export async function exportLayoutJSONWithDesigns(
 }
 
 /** Why a link did not open, for the interface to say in the reader's language. */
-export type LinkProblem = 'malformed' | 'unsupported' | 'newer-version' | 'not-loaded';
+export type LinkProblem =
+  | 'malformed'
+  | 'unsupported'
+  | 'newer-version'
+  | 'not-loaded'
+  | 'bin-too-tall';
 
 export interface LayoutImport {
   readonly layout: Layout | null;
+  /** What the checks of the layout found, in English. */
   readonly errors: string[];
   readonly problem?: LinkProblem;
   /** The names of the designs that were not stored. */
@@ -189,7 +194,7 @@ export interface LayoutImport {
  * Import layout from JSON string.
  * Regenerates all IDs to prevent collisions.
  */
-export function importLayoutJSON(json: string, t?: TFunction): LayoutImport {
+export function importLayoutJSON(json: string): LayoutImport {
   try {
     const parsed = JSON.parse(json) as Record<string, unknown>;
 
@@ -198,10 +203,10 @@ export function importLayoutJSON(json: string, t?: TFunction): LayoutImport {
       delete parsed._meta;
     }
 
-    const validation = validateImport(parsed, t);
+    const validation = validateImport(parsed);
 
     if (!validation.valid) {
-      return { layout: null, errors: validation.errors };
+      return { layout: null, errors: validation.errors, problem: validation.problem };
     }
 
     // Regenerate all IDs

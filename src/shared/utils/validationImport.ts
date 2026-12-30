@@ -11,7 +11,6 @@
  */
 
 import type { Bin, Layout, ValidationReason } from '@/core/types';
-import type { TFunction } from '@/i18n';
 import {
   GRID_PITCH_MM_MAX,
   GRID_PITCH_MM_MIN,
@@ -58,7 +57,7 @@ export const PLACEMENT_REASON_MESSAGE: Record<ValidationReason, string> = {
 };
 
 export type ValidationSuccess = { valid: true; errors: readonly []; layout: Layout };
-export type ValidationFailure = { valid: false; errors: string[] };
+export type ValidationFailure = { valid: false; errors: string[]; problem?: 'bin-too-tall' };
 export type ImportValidationResult = ValidationSuccess | ValidationFailure;
 
 const UNIT_RANGES = [
@@ -67,7 +66,7 @@ const UNIT_RANGES = [
   ['heightUnitMm', HEIGHT_UNIT_MM_MIN, HEIGHT_UNIT_MM_MAX],
 ] as const;
 
-export function validateImport(data: unknown, t?: TFunction): ImportValidationResult {
+export function validateImport(data: unknown): ImportValidationResult {
   const errors: string[] = [];
 
   if (!data || typeof data !== 'object') {
@@ -146,6 +145,7 @@ export function validateImport(data: unknown, t?: TFunction): ImportValidationRe
   // Validate each bin using type guard
   // First pass: validate structure and collect valid bins
   const validatedBins: Bin[] = [];
+  let problem: ValidationFailure['problem'];
   bins.forEach((bin, i) => {
     if (!isValidBin(bin)) {
       errors.push(`Bin ${i} is invalid: must have id, layerId, x, y, width, depth, height`);
@@ -160,12 +160,8 @@ export function validateImport(data: unknown, t?: TFunction): ImportValidationRe
       return;
     }
     if (bin.height > CONSTRAINTS.MAX_STORED_BIN_HEIGHT) {
-      const max = CONSTRAINTS.MAX_STORED_BIN_HEIGHT;
-      errors.push(
-        t
-          ? t('layouts.import.error.binTooTall', { index: i, max })
-          : `Bin ${i} is taller than ${max} height units`
-      );
+      errors.push(`Bin ${i} is taller than ${CONSTRAINTS.MAX_STORED_BIN_HEIGHT} height units`);
+      problem = 'bin-too-tall';
       return;
     }
 
@@ -266,7 +262,7 @@ export function validateImport(data: unknown, t?: TFunction): ImportValidationRe
   });
 
   if (errors.length > 0) {
-    return { valid: false, errors };
+    return { valid: false, errors, ...(problem ? { problem } : {}) };
   }
 
   // Never trust a stored outline: crop it to the current drawer extent (an

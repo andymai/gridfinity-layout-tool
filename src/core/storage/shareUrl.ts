@@ -5,7 +5,6 @@
  * shares.
  */
 import type { Layout } from '@/core/types';
-import type { TFunction } from '@/i18n';
 import { isLegacyUUID, isValidLayoutId } from '@/shared/utils/uuid';
 import { importLayoutJSON } from './ShareService';
 import type { LayoutImport } from './ShareService';
@@ -52,7 +51,7 @@ export function encodeLayoutForURL(layout: Layout): string {
  * Decode a layout from URL-encoded string.
  * Returns the layout or null if invalid.
  */
-export function decodeLayoutFromURL(encoded: string, t?: TFunction): LayoutImport {
+export function decodeLayoutFromURL(encoded: string): LayoutImport {
   try {
     // Restore base64 from URL-safe version
     let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
@@ -62,7 +61,7 @@ export function decodeLayoutFromURL(encoded: string, t?: TFunction): LayoutImpor
     }
 
     const json = decompressString(base64);
-    return importLayoutJSON(json, t);
+    return importLayoutJSON(json);
   } catch (e) {
     return {
       layout: null,
