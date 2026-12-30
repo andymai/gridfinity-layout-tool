@@ -205,6 +205,21 @@ describe('WorkspaceHeader', () => {
     expect(onDelete).toHaveBeenCalledOnce();
   });
 
+  it('gives each action an icon for a narrow bar and keeps its name', () => {
+    render(
+      <WorkspaceHeader
+        {...defaultProps}
+        cutouts={[member('c1', null), member('c2', null)]}
+        selection={new Set(['c1'])}
+      />
+    );
+    for (const name of ['common.duplicate', 'common.delete', 'binDesigner.cutouts.clearAll']) {
+      const button = screen.getByRole('button', { name });
+      expect(button).toHaveAttribute('aria-label', name);
+      expect(button.querySelector('svg')).toBeInTheDocument();
+    }
+  });
+
   it('turns Delete off when there is nothing that it may delete', () => {
     render(
       <WorkspaceHeader
