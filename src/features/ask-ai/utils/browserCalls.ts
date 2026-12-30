@@ -320,20 +320,37 @@ export function toolToOpen(calls: readonly BrowserCall[]): AskAiMode | null {
   return changes.length === 1 ? toolOfChange(changes[0]) : null;
 }
 
+/** What a call can take from the screen and the chat. Each input is optional, because no tool gives them all. */
+interface PrepareHost {
+  readonly openDesign?: () => OpenDesign | null;
+  readonly prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>;
+  readonly photo?: () => AskPhoto | null;
+  /** Aborts when the photo leaves the chat. */
+  readonly gone?: (photo: AskPhoto) => AbortSignal;
+  readonly loadLayoutCheck?: () => Promise<LayoutChangeCheck | undefined>;
+  readonly checkBaseplate?: BaseplateCheck;
+  readonly baseplateScreen?: () => BaseplateScreen | null;
+  readonly layoutScreen?: () => LayoutScreen | null;
+  readonly signal?: AbortSignal;
+  readonly seeLayout?: (signal?: AbortSignal) => Promise<LayoutShot>;
+}
+
 async function prepareCall(
   call: BrowserCall,
   t: TFunction,
   report: Report,
-  openDesign: () => OpenDesign | null,
-  prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>,
-  photo: () => AskPhoto | null = () => null,
-  gone?: (photo: AskPhoto) => AbortSignal,
-  loadLayoutCheck?: () => Promise<LayoutChangeCheck | undefined>,
-  checkBaseplate?: BaseplateCheck,
-  baseplateScreen?: () => BaseplateScreen | null,
-  layoutScreen: () => LayoutScreen | null = () => null,
-  signal: AbortSignal = new AbortController().signal,
-  seeLayout?: (signal?: AbortSignal) => Promise<LayoutShot>
+  {
+    openDesign = () => null,
+    prepareChange,
+    photo = () => null,
+    gone,
+    loadLayoutCheck,
+    checkBaseplate,
+    baseplateScreen,
+    layoutScreen = () => null,
+    signal = new AbortController().signal,
+    seeLayout,
+  }: PrepareHost
 ): Promise<PreparedCall> {
   const unavailable = unavailableRead(call, t);
   // For work whose card still shows without it. An export and a copy say on their own card that it failed.
@@ -428,16 +445,7 @@ async function prepareCall(
 export function prepareCalls(
   calls: readonly BrowserCall[],
   t: TFunction,
-  openDesign: () => OpenDesign | null = () => null,
-  prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>,
-  photo?: () => AskPhoto | null,
-  gone?: (photo: AskPhoto) => AbortSignal,
-  loadLayoutCheck?: () => Promise<LayoutChangeCheck | undefined>,
-  checkBaseplate?: BaseplateCheck,
-  baseplateScreen?: () => BaseplateScreen | null,
-  layoutScreen: () => LayoutScreen | null = () => null,
-  signal?: AbortSignal,
-  seeLayout?: (signal?: AbortSignal) => Promise<LayoutShot>
+  host: PrepareHost = {}
 ): Promise<PreparedCall[]> {
   // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
@@ -454,24 +462,10 @@ export function prepareCalls(
       if (Object.hasOwn(several, name)) return settledChange(call, several[name]);
       const report: Report = (error) => {
         // Stop and a new question also end the work with a throw, which is not an error.
-        if (signal?.aborted !== true) prepareFailed(name, error);
+        if (host.signal?.aborted !== true) prepareFailed(name, error);
       };
       try {
-        return await prepareCall(
-          call,
-          t,
-          report,
-          openDesign,
-          prepareChange,
-          photo,
-          gone,
-          loadLayoutCheck,
-          checkBaseplate,
-          baseplateScreen,
-          layoutScreen,
-          signal,
-          seeLayout
-        );
+        return await prepareCall(call, t, report, host);
       } catch (error) {
         report(error);
         return isChangeTool(name)

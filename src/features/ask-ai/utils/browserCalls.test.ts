@@ -158,18 +158,7 @@ describe('prepareCalls', () => {
       findings: [{ code: 'binsInStash' as const, severity: 'warning' as const, count: 1 }],
     };
     const read = (layoutScreen?: () => typeof screen | null) =>
-      prepareCalls(
-        [{ id: 'r', name: 'read_my_layout', input: {} }],
-        t,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        layoutScreen
-      );
+      prepareCalls([{ id: 'r', name: 'read_my_layout', input: {} }], t, { layoutScreen });
     const [shown] = await read(() => screen);
     expect(shown?.data).toMatchObject({ screen });
     expect(shown?.preview).toContain('What the layout editor shows now:');
@@ -358,15 +347,9 @@ describe('the checks of a layout change', () => {
   };
   const binsOf = (layout: Layout): string[] => layout.bins.map((bin) => bin.label);
   const prepareWith = async (check: LayoutChangeCheck | Promise<never>) => {
-    const [call] = await prepareCalls(
-      [{ id: 'c', name: 'propose_changes', input: addAt(3) }],
-      t,
-      () => null,
-      undefined,
-      undefined,
-      undefined,
-      () => (check instanceof Promise ? check : Promise.resolve(check))
-    );
+    const [call] = await prepareCalls([{ id: 'c', name: 'propose_changes', input: addAt(3) }], t, {
+      loadLayoutCheck: () => (check instanceof Promise ? check : Promise.resolve(check)),
+    });
     if (!call) throw new Error('no call');
     return call;
   };
@@ -464,24 +447,16 @@ describe('a design change', () => {
       data: null,
       unavailable: false,
     };
-    const [call] = await prepareCalls(
-      [design],
-      t,
-      () => null,
-      () => Promise.resolve(own)
-    );
+    const [call] = await prepareCalls([design], t, { prepareChange: () => Promise.resolve(own) });
     expect(call).toBe(own);
   });
 
   it('asks for the bin designer when the tool on screen cannot prepare it', async () => {
     const [call] = await prepareCalls([design], t);
     expect(call).toMatchObject({ unavailable: true, data: { tool: 'design' } });
-    const [elsewhere] = await prepareCalls(
-      [design],
-      t,
-      () => null,
-      () => Promise.resolve(null)
-    );
+    const [elsewhere] = await prepareCalls([design], t, {
+      prepareChange: () => Promise.resolve(null),
+    });
     expect(elsewhere).toMatchObject({ unavailable: true, data: { tool: 'design' } });
   });
 
@@ -489,12 +464,9 @@ describe('a design change', () => {
     const error = new Error('offline');
     for (const name of ['propose_design_changes', 'propose_cutout_changes']) {
       captured.mockClear();
-      const [failed] = await prepareCalls(
-        [{ ...design, name }],
-        t,
-        () => null,
-        () => Promise.reject(error)
-      );
+      const [failed] = await prepareCalls([{ ...design, name }], t, {
+        prepareChange: () => Promise.reject(error),
+      });
       expect(failed).toEqual({
         id: 'd',
         kind: 'change',
@@ -580,7 +552,7 @@ describe('the design and baseplate reads', () => {
         { id: 'b', name: 'read_my_baseplate', input: {} },
       ],
       t,
-      open
+      { openDesign: open }
     );
     expect(current).toMatchObject({
       unavailable: false,
@@ -619,17 +591,9 @@ describe('the design and baseplate reads', () => {
     const [plain] = await prepareCalls([{ id: 'b', name: 'read_my_baseplate', input: {} }], t);
     expect(plain.data).toMatchObject({ baseplate: { layout: 'Desk' } });
     const screen = { build: 'building' as const, proposal: false, failure: null, findings: [] };
-    const [shown] = await prepareCalls(
-      [{ id: 'b', name: 'read_my_baseplate', input: {} }],
-      t,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      () => screen
-    );
+    const [shown] = await prepareCalls([{ id: 'b', name: 'read_my_baseplate', input: {} }], t, {
+      baseplateScreen: () => screen,
+    });
     expect(shown).toMatchObject({ data: { baseplate: { layout: 'Desk', screen } } });
     expect(shown.preview).toContain('What the baseplate tool shows now:');
     expect((plain.data as { baseplate: Record<string, unknown> }).baseplate).not.toHaveProperty(
@@ -649,7 +613,7 @@ describe('the design and baseplate reads', () => {
     const [pockets, none] = await prepareCalls(
       [{ id: 'p', name: 'read_my_cutouts', input: {} }],
       t,
-      open
+      { openDesign: open }
     ).then(async (first) => [
       ...first,
       ...(await prepareCalls([{ id: 'n', name: 'read_my_cutouts', input: {} }], t)),
@@ -721,14 +685,10 @@ describe('the read of the tools in a photo', () => {
   };
   const gone = new AbortController().signal;
   const read = (input: unknown, sent: typeof photo | null = photo) =>
-    prepareCalls(
-      [{ id: 'p', name: 'read_photo_outlines', input }],
-      t,
-      undefined,
-      undefined,
-      () => sent,
-      (left) => (left === photo ? gone : new AbortController().signal)
-    ).then(([call]) => call);
+    prepareCalls([{ id: 'p', name: 'read_photo_outlines', input }], t, {
+      photo: () => sent,
+      gone: (left) => (left === photo ? gone : new AbortController().signal),
+    }).then(([call]) => call);
 
   beforeEach(() => {
     vi.mocked(readPhotoOutlines).mockReset().mockResolvedValue(traced);
@@ -770,17 +730,11 @@ describe('the read of the tools in a photo', () => {
         return Promise.resolve(traced);
       });
       const read = { id: 'p', name: 'read_photo_outlines', input: {} };
-      const args = [undefined, undefined, () => photo, () => leave.signal] as const;
-      await prepareCalls(
-        [read],
-        t,
-        ...args,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        stop.signal
-      );
+      await prepareCalls([read], t, {
+        photo: () => photo,
+        gone: () => leave.signal,
+        signal: stop.signal,
+      });
       return aborted;
     };
 
@@ -798,17 +752,11 @@ describe('the read of the tools in a photo', () => {
     });
     const leave = new AbortController();
     const read = { id: 'p', name: 'read_photo_outlines', input: {} };
-    const args = [undefined, undefined, () => photo, () => leave.signal] as const;
-    await prepareCalls(
-      [read],
-      t,
-      ...args,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      new AbortController().signal
-    );
+    await prepareCalls([read], t, {
+      photo: () => photo,
+      gone: () => leave.signal,
+      signal: new AbortController().signal,
+    });
 
     expect(held?.aborted).toBe(false);
     leave.abort();
@@ -976,19 +924,7 @@ describe('the cause read', () => {
     findCause,
   });
   const withSignal = (calls: BrowserCall[], design: () => OpenDesign | null, signal: AbortSignal) =>
-    prepareCalls(
-      calls,
-      t,
-      design,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      signal
-    );
+    prepareCalls(calls, t, { openDesign: design, signal });
 
   it("runs the search on the open design with the chat's signal, and shows what the model reads", async () => {
     const stop = new AbortController();
@@ -1012,9 +948,13 @@ describe('the cause read', () => {
       unavailable: false,
     });
     const stopped = open(() => Promise.reject(new Error('The reader stopped the search.')));
-    expect((await prepareCalls([search], t, stopped))[0]).toMatchObject({ unavailable: true });
+    expect((await prepareCalls([search], t, { openDesign: stopped }))[0]).toMatchObject({
+      unavailable: true,
+    });
     const findCause = vi.fn(() => Promise.resolve(culprit));
-    const odd = await prepareCalls([{ ...search, input: { design: 'x' } }], t, open(findCause));
+    const odd = await prepareCalls([{ ...search, input: { design: 'x' } }], t, {
+      openDesign: open(findCause),
+    });
     expect(odd[0]).toMatchObject({ unavailable: true });
     expect(findCause).not.toHaveBeenCalled();
   });
@@ -1035,17 +975,15 @@ describe('the preview picture', () => {
 
   it('asks the designer for the named view that the call gives', async () => {
     const take = vi.fn((_view?: PreviewView) => Promise.resolve(shown));
-    await prepareCalls([{ ...look, input: { view: 'underside' } }], t, open(take));
-    await prepareCalls([look], t, open(take));
+    await prepareCalls([{ ...look, input: { view: 'underside' } }], t, { openDesign: open(take) });
+    await prepareCalls([look], t, { openDesign: open(take) });
     expect(take.mock.calls).toEqual([['underside'], [undefined]]);
   });
 
   it('takes the picture, and shows the reader the picture and the text that go to the model', async () => {
-    const [call] = await prepareCalls(
-      [look],
-      t,
-      open(() => Promise.resolve(shown))
-    );
+    const [call] = await prepareCalls([look], t, {
+      openDesign: open(() => Promise.resolve(shown)),
+    });
     expect(call).toEqual({
       id: 'p',
       title: 'askAi.read.previewPicture {"name":"Tray"}',
@@ -1061,19 +999,21 @@ describe('the preview picture', () => {
     expect(none).toMatchObject({ title: 'askAi.read.noPreview', data: { outcome: 'noDesign' } });
     expect(none).not.toHaveProperty('picture');
     const hidden: PreviewShot = { data: { outcome: 'notShown' }, picture: '/9j/AAAA' };
-    const [blank] = await prepareCalls(
-      [look],
-      t,
-      open(() => Promise.resolve(hidden))
-    );
+    const [blank] = await prepareCalls([look], t, {
+      openDesign: open(() => Promise.resolve(hidden)),
+    });
     expect(blank).toMatchObject({ data: { outcome: 'notShown' }, unavailable: false });
     expect(blank).not.toHaveProperty('picture');
     const take = vi.fn(() => Promise.resolve(shown));
-    const [odd] = await prepareCalls([{ ...look, input: { view: 'back' } }], t, open(take));
+    const [odd] = await prepareCalls([{ ...look, input: { view: 'back' } }], t, {
+      openDesign: open(take),
+    });
     expect(odd).toMatchObject({ unavailable: true });
     expect(take).not.toHaveBeenCalled();
     const failed = open(() => Promise.reject(new Error('lost context')));
-    expect((await prepareCalls([look], t, failed))[0]).toMatchObject({ unavailable: true });
+    expect((await prepareCalls([look], t, { openDesign: failed }))[0]).toMatchObject({
+      unavailable: true,
+    });
   });
 });
 
@@ -1081,7 +1021,7 @@ describe('the photo of the chat, seen again', () => {
   // The page keeps the picture of each photo, so each test has a photo of its own.
   let photo = { data: '/9j/', width: 1568, height: 1176 };
   const look = (input: unknown = {}, sent: typeof photo | null = photo) =>
-    prepareCalls([{ id: 'l', name: 'see_photo', input }], t, undefined, undefined, () => sent);
+    prepareCalls([{ id: 'l', name: 'see_photo', input }], t, { photo: () => sent });
   const file = new Blob(['photo'], { type: 'image/jpeg' });
 
   beforeEach(() => {
@@ -1186,20 +1126,7 @@ describe('the layout picture', () => {
     picture: '/9j/AAAA',
   };
   const grid = (seeLayout: (signal?: AbortSignal) => Promise<LayoutShot>, signal?: AbortSignal) =>
-    prepareCalls(
-      [look],
-      t,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      signal,
-      seeLayout
-    );
+    prepareCalls([look], t, { signal, seeLayout });
 
   it('takes the picture from the layout editor, and shows the reader the picture and the text that go to the model', async () => {
     const [call] = await grid(() => Promise.resolve(shown));
@@ -1226,20 +1153,7 @@ describe('the layout picture', () => {
     expect(hidden).toMatchObject({ data: { outcome: 'tooLarge' }, unavailable: false });
     expect(hidden).not.toHaveProperty('picture');
     const take = vi.fn(() => Promise.resolve(shown));
-    const [odd] = await prepareCalls(
-      [{ ...look, input: { zoom: 2 } }],
-      t,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      take
-    );
+    const [odd] = await prepareCalls([{ ...look, input: { zoom: 2 } }], t, { seeLayout: take });
     expect(odd).toMatchObject({ unavailable: true });
     expect(take).not.toHaveBeenCalled();
     const [failed] = await grid(() => Promise.reject(new Error('tainted')));
@@ -1278,20 +1192,13 @@ describe('a tool that throws', () => {
     { design = openTray, change, check, seeLayout }: Screen = {},
     signal?: AbortSignal
   ) =>
-    prepareCalls(
-      calls,
-      t,
-      design,
-      change,
-      undefined,
-      undefined,
-      check,
-      undefined,
-      undefined,
-      undefined,
+    prepareCalls(calls, t, {
+      openDesign: design,
+      prepareChange: change,
+      loadLayoutCheck: check,
       signal,
-      seeLayout
-    );
+      seeLayout,
+    });
 
   describe.each([
     ['propose_changes', () => vi.mocked(prepareChanges), proposeChangesData, { change: null }],

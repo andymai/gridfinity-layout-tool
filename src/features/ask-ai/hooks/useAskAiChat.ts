@@ -95,26 +95,26 @@ export function useChatBridge(
         // and a read of the tool that the reader asked from waits for that tool's code.
         await Promise.all([here?.ready?.(), adapter?.ready?.()]);
         const tool = here?.loaded?.() ?? here;
-        const prepared = await prepareCalls(
-          calls,
-          t,
+        const prepared = await prepareCalls(calls, t, {
           // A read in the same request is of the tool that the reader asked from.
-          () => adapter?.openDesign(lastSent(chatSnapshot().exchanges)?.askedAt) ?? null,
-          tool?.prepareChange === undefined
-            ? undefined
-            : (call) => tool.prepareChange?.(call) ?? Promise.resolve(null),
-          () => {
+          openDesign: () =>
+            adapter?.openDesign(lastSent(chatSnapshot().exchanges)?.askedAt) ?? null,
+          prepareChange:
+            tool?.prepareChange === undefined
+              ? undefined
+              : (call) => tool.prepareChange?.(call) ?? Promise.resolve(null),
+          photo: () => {
             const { earlier, exchanges } = chatSnapshot();
             return newestPhoto([...earlier, ...exchanges]);
           },
-          photoGone,
-          tool?.loadLayoutCheck?.bind(tool),
-          tool?.checkChange,
-          () => adapter?.baseplateScreen?.() ?? null,
-          () => adapter?.layoutScreen?.() ?? null,
+          gone: photoGone,
+          loadLayoutCheck: tool?.loadLayoutCheck?.bind(tool),
+          checkBaseplate: tool?.checkChange,
+          baseplateScreen: () => adapter?.baseplateScreen?.() ?? null,
+          layoutScreen: () => adapter?.layoutScreen?.() ?? null,
           signal,
-          adapter?.seeLayout?.bind(adapter)
-        );
+          seeLayout: adapter?.seeLayout?.bind(adapter),
+        });
         if (!signal.aborted) {
           const { exchanges } = chatSnapshot();
           callsPrepared(calls, prepared, effortOfCall(exchanges, calls.at(0)?.id));
