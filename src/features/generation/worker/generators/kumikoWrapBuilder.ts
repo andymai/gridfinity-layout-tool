@@ -25,7 +25,11 @@ import { translate, unwrap, clone, getKernelCapabilities } from 'brepjs';
 import type { Shape3D } from 'brepjs';
 
 import type { BinParams } from '@/shared/types/bin';
-import { DEFAULT_PATTERN_SCALE } from '@/shared/types/bin';
+import {
+  DEFAULT_PATTERN_SCALE,
+  MAX_PLATE_THICKNESS_MM,
+  plateThicknessMm,
+} from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import type { PipelineContext } from './pipeline/types';
@@ -40,7 +44,7 @@ import { buildCacheKey, quantize, compactKey } from './cacheKeyUtils';
 import { checkCancelled } from './utils/abort';
 import { getShapeSetCache, setShapeSetCache } from './shapeCache';
 import { applyWallPatternClips } from './wallPatternClips';
-import { computeWallClipContext, computeWallClips } from './wallPatternBuilder';
+import { computeWallClipContext, stampDepthMm, computeWallClips } from './wallPatternBuilder';
 import { KUMIKO_WRAP_BASE_CACHE, KUMIKO_WRAP_CLIPPED_CACHE } from './wallPatternTypes';
 import { FeatureTag } from './featureTags';
 import { collectOrigins } from './pipeline/collectOrigins';
@@ -147,6 +151,8 @@ export function buildKumikoWallPatterns(ctx: PipelineContext): KumikoWallPattern
   // PR-1 scope: the wrap needs the rectangular perimeter; polygon footprints
   // and slotted walls fall back to solid walls for kumiko patterns.
   if (isPartialMask(params.cellMask)) return NONE;
+  // A thicker wall fills the rounded corner that the lattice wraps.
+  if (params.wallThickness > MAX_PLATE_THICKNESS_MM) return NONE;
   const slotFree = getSlotFreeWalls(params);
   if (!slotFree.front || !slotFree.back || !slotFree.left || !slotFree.right) return NONE;
   // The slot keep-out reaches the corner slabs, whose curved cutters do not
@@ -154,7 +160,8 @@ export function buildKumikoWallPatterns(ctx: PipelineContext): KumikoWallPattern
   if (resolveWallLabelSlots(params).enabled) return NONE;
 
   const wallThickness = params.wallThickness;
-  const bottomKeepOut = wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
+  const bottomKeepOut =
+    plateThicknessMm(wallThickness) + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params);
   const patternHeight = dim.interiorHeight - TOP_KEEP_OUT - bottomKeepOut;
   if (patternHeight < calculator.getMinPatternHeight()) return NONE;
 
@@ -172,7 +179,7 @@ export function buildKumikoWallPatterns(ctx: PipelineContext): KumikoWallPattern
 
   const bandZ0 = bottomKeepOut;
   const patternCenterZ = bottomKeepOut + patternHeight / 2;
-  const cutDepth = wallThickness * 4;
+  const cutDepth = stampDepthMm(wallThickness);
   const exact = getKernelCapabilities().exact;
   const patternType = calculator.getPatternType();
   const shapeRadius = calculator.getShapeRadius();

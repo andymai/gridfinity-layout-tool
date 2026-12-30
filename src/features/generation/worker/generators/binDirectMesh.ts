@@ -27,7 +27,7 @@
  */
 
 import type { BinParams } from '@/shared/types/bin';
-import { isUndersideRelief } from '@/shared/types/bin';
+import { isUndersideRelief, MAX_PLATE_THICKNESS_MM } from '@/shared/types/bin';
 import { CONSTRAINTS } from '@/core/constants';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
@@ -383,6 +383,8 @@ export function canBinUseDirectMesh(params: BinParams): boolean {
   if (params.pullTab?.enabled) return false;
   if (resolveSlant(params)) return false;
   if (resolveLowFront(params)) return false;
+  // The emitters read one number for the wall and the floor.
+  if (params.wallThickness > MAX_PLATE_THICKNESS_MM) return false;
   // The procedural lip is one ring; it has no notches to emit.
   if (resolveLipNotches(params)) return false;
   const { base } = params;

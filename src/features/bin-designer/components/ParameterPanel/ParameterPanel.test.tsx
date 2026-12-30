@@ -509,19 +509,20 @@ describe('ParameterPanel', () => {
     it('wall thickness slider shows tick marks for options', () => {
       render(<ParameterPanel />);
 
-      // Labelled stops are spaced to clear each other, so 2.4 stays unlabelled
-      // next to the 2.6 end stop.
+      // Labelled stops are spaced to clear each other, so 6 stays unlabelled
+      // next to the 8 end stop.
       expect(screen.getByLabelText('Select 0.4mm')).toBeInTheDocument();
       expect(screen.getByLabelText('Select 1.2mm')).toBeInTheDocument();
-      expect(screen.getByLabelText('Select 2.6mm')).toBeInTheDocument();
+      expect(screen.getByLabelText('Select 8mm')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Select 6mm')).not.toBeInTheDocument();
     });
 
     it('clicking a tick mark updates the store', () => {
       render(<ParameterPanel />);
 
-      fireEvent.click(screen.getByLabelText('Select 1.6mm'));
+      fireEvent.click(screen.getByLabelText('Select 3.2mm'));
 
-      expect(useDesignerStore.getState().params.wallThickness).toBe(1.6);
+      expect(useDesignerStore.getState().params.wallThickness).toBe(3.2);
     });
   });
 

@@ -99,15 +99,15 @@ describe('the sizes of the part', () => {
     for (const [typed, taken] of [
       ['1.7', 1.8],
       ['1', 1.2],
-      ['9', 2.6],
+      ['9', 8],
     ] as const) {
       type(WALLS, typed);
       expect(thickness()).toBe(taken);
     }
     press(`Decrease ${WALLS}`);
-    expect(thickness()).toBe(2.4);
+    expect(thickness()).toBe(6);
     press(`Increase ${WALLS}`);
-    expect(thickness()).toBe(2.6);
+    expect(thickness()).toBe(8);
     expect(button(`Increase ${WALLS}`)).toBeDisabled();
   });
 

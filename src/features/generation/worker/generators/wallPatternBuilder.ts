@@ -80,12 +80,21 @@ import { resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import { computeWallTextLayouts } from './wallTextLayout';
 import type { WallTextLayout } from './wallTextLayout';
 import type { BinParams } from '@/shared/types/bin';
+import { plateThicknessMm } from '@/shared/types/bin';
 import type { BinDimensions } from './pipeline/types';
 import {
   resolveSlideGeometry,
   slideInputFromDims,
   slidePatternKeepOut,
 } from '@/shared/utils/slideGeometry';
+
+/**
+ * How deep a pattern's prisms run, centred on the wall. The part past the wall's
+ * faces stops growing with a thick wall, or it would reach the dividers behind it.
+ */
+export function stampDepthMm(wallThickness: number): number {
+  return wallThickness + 3 * plateThicknessMm(wallThickness);
+}
 
 /**
  * Build the extruded 2D element stamped at each pattern center.
@@ -245,7 +254,10 @@ export function computeWallClips(
   let expandedHeight = 0;
   if (cutoutCfg?.enabled) {
     cutWidth = resolveCutoutSpan(cutoutCfg, wallSpan);
-    userCutHeight = resolveCutoutDrop(cutoutCfg, dim.wallHeight - params.wallThickness);
+    userCutHeight = resolveCutoutDrop(
+      cutoutCfg,
+      dim.wallHeight - plateThicknessMm(params.wallThickness)
+    );
 
     const expanded = getExpandedCutoutDimensions(cutWidth, userCutHeight, CUTOUT_BORDER_WIDTH);
     expandedWidth = expanded.expandedWidth;
@@ -550,7 +562,7 @@ export function buildWallPatterns(ctx: PipelineContext): WallPatternTargets {
   // patternResult.calculator is a StampPatternCalculator: getPatternDescriptors
   // filters wrapped-lattice patterns out (they build via kumikoWrapBuilder).
   const { descriptors: wallDescriptors, calculator, patternHeight } = patternResult;
-  const cutDepth = params.wallThickness * 4;
+  const cutDepth = stampDepthMm(params.wallThickness);
   const halfDepth = cutDepth / 2;
   const patternType = calculator.getPatternType();
   const shapeRadius = calculator.getShapeRadius();

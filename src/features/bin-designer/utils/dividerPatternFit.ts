@@ -12,6 +12,7 @@
  * pattern feature follows.
  */
 
+import { plateThicknessMm } from '@/features/bin-designer/types/base';
 import type { BinParams } from '@/features/bin-designer/types';
 import { DEFAULT_PATTERN_SCALE } from '@/features/bin-designer/types';
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
@@ -155,7 +156,7 @@ function resolveIntegratedBand(
     bandHeight:
       dividerHeight -
       TOP_KEEP_OUT -
-      (params.wallThickness + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params)),
+      (plateThicknessMm(params.wallThickness) + BOTTOM_SOLID_SKIRT + interiorFilletRiseMm(params)),
     spans: spans.map((span) => span - 2 * (border + interiorFilletCornerMm(params))),
   };
 }

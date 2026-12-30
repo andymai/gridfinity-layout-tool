@@ -87,6 +87,29 @@ describe('print estimate — wall thickness', () => {
         compartments: { cols: 2, rows: 2, thickness: 1.2, cells: [0, 1, 2, 3] },
       }),
     },
+    { name: '2x2x4 at 4mm', params: bin({ width: 2, depth: 2, height: 4, wallThickness: 4 }) },
+    { name: '2x2x4 at 8mm', params: bin({ width: 2, depth: 2, height: 4, wallThickness: 8 }) },
+    {
+      name: '2x2x4 solid at 8mm with a lowered fill',
+      params: bin({
+        width: 2,
+        depth: 2,
+        height: 4,
+        wallThickness: 8,
+        base: { ...P.base, solid: true },
+        cutoutConfig: { ...P.cutoutConfig, topOffset: 3 },
+      }),
+    },
+    {
+      name: '2x2x6 asanoha at 4mm, which stays solid',
+      params: bin({
+        width: 2,
+        depth: 2,
+        height: 6,
+        wallThickness: 4,
+        wallPattern: { ...P.wallPattern, enabled: true, pattern: 'asanoha' },
+      }),
+    },
     {
       name: '2x2x6 honeycomb at 1.2mm',
       params: bin({

@@ -92,6 +92,24 @@ describe('PullTabSection', () => {
       screen.getByText('Tab width: 31.9 mm left to right, 50.0 mm front to back.')
     ).toBeDefined();
   });
+  it('has no thickness of its own on a wall that is as thick as a tab can be', () => {
+    const thicknessAt = (wallThickness: number): HTMLElement | null => {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          wallThickness,
+          pullTab: { ...DEFAULT_PULL_TAB, enabled: true },
+        },
+      });
+      const { unmount } = render(<PullTabSection />);
+      const field = screen.queryByRole('spinbutton', { name: /thickness/i });
+      unmount();
+      return field;
+    };
+    expect(thicknessAt(1.2)).not.toBeNull();
+    expect(thicknessAt(4)).toBeNull();
+    expect(thicknessAt(8)).toBeNull();
+  });
   it('keeps a tab that has run out of room switchable, so the wall that caused it can go', () => {
     useDesignerStore.setState({
       params: {

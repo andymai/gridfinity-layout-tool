@@ -10,6 +10,8 @@ import {
   detachableFeetFitFloor,
   binFloorMm,
   detachablePinEngagementMm,
+  MAX_PLATE_THICKNESS_MM,
+  plateThicknessMm,
 } from './base';
 
 describe('detachable pin sizes', () => {
@@ -64,8 +66,13 @@ describe('detachable pin engagement', () => {
         DETACHABLE_PIN_TARGET_ENGAGEMENT_MM
       );
     }
-    // A thicker wall keeps its own floor rather than being thinned to the target.
-    expect(binFloorMm(4, 'standard', 0)).toBe(4);
+  });
+
+  it('stops the floor at the plate limit when the wall gets thicker', () => {
+    expect(binFloorMm(2.6, 'standard', 0)).toBe(MAX_PLATE_THICKNESS_MM);
+    expect(binFloorMm(8, 'standard', 0)).toBe(MAX_PLATE_THICKNESS_MM);
+    expect(plateThicknessMm(1.2)).toBe(1.2);
+    expect(plateThicknessMm(8)).toBe(MAX_PLATE_THICKNESS_MM);
   });
 });
 

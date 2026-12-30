@@ -119,7 +119,7 @@ export const DESIGNER_CONSTRAINTS = {
   LABEL_TAB_LIP_HEIGHT_STEP: 0.2, // mm
   MAX_HISTORY: 100, // undo/redo states
   MIN_WALL_THICKNESS: 0.4, // mm (1-wall for 0.4mm nozzle)
-  MAX_WALL_THICKNESS: 2.6, // mm
+  MAX_WALL_THICKNESS: 8, // mm
   // Magnet holes (diameter in UI and store). The diameter step is the shared
   // MAGNET_DIAMETER_STEP_MM, which the baseplate and the lid also use.
   MIN_MAGNET_DIAMETER: 4.0, // mm
@@ -307,7 +307,17 @@ export function fitsPatternSize(width: number, depth: number): boolean {
 }
 
 /**
- * Valid wall thickness options — multiples of common FDM nozzle sizes (0.4, 0.6, 0.8mm).
- * Used for both exterior wall thickness and interior divider walls.
+ * Valid thickness options for the dividers: multiples of common FDM nozzle sizes
+ * (0.4, 0.6, 0.8mm).
  */
-export const WALL_THICKNESS_OPTIONS = [0.4, 0.6, 0.8, 1.2, 1.6, 1.8, 2.0, 2.4, 2.6] as const;
+export const DIVIDER_THICKNESS_OPTIONS = [0.4, 0.6, 0.8, 1.2, 1.6, 1.8, 2.0, 2.4, 2.6] as const;
+
+/** The outer walls go on past the dividers, up to the solid look of a hopper bin. */
+export const WALL_THICKNESS_OPTIONS = [
+  ...DIVIDER_THICKNESS_OPTIONS,
+  3.2,
+  4.0,
+  4.8,
+  6.0,
+  8.0,
+] as const;

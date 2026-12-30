@@ -34,16 +34,19 @@ The wall controls are in four groups of the bin designer:
 
 ## Set the wall thickness
 
-In the <Ui k="binDesigner.group.shape" /> group, find the <Ui k="binDesigner.style.section.walls" /> section. Its <Ui k="binDesigner.wallThickness" /> slider stops at 0.4, 0.6, 0.8, 1.2, 1.6, 1.8, 2.0, 2.4 and 2.6 mm. You cannot set a value between two stops. Not sure? Keep the default, 1.2 mm. It suits most bins.
+In the <Ui k="binDesigner.group.shape" /> group, find the <Ui k="binDesigner.style.section.walls" /> section. Its <Ui k="binDesigner.wallThickness" /> slider stops at 0.4, 0.6, 0.8, 1.2, 1.6, 1.8, 2.0, 2.4, 2.6, 3.2, 4.0, 4.8, 6.0 and 8.0 mm. You cannot set a value between two stops. Not sure? Keep the default, 1.2 mm. It suits most bins.
 
 | Thickness     | Use it for                                         |
 | ------------- | -------------------------------------------------- |
 | 0.4 to 0.8 mm | Light contents and fast prints. 0.4 mm is fragile. |
 | 1.2 mm        | Most bins: a balance of strength and speed.        |
 | 1.6 to 2.0 mm | Heavier contents and larger bins.                  |
-| 2.4 to 2.6 mm | The most strength and rigidity.                    |
+| 2.4 to 2.6 mm | Large bins that must not flex.                     |
+| 3.2 to 8.0 mm | The solid look of a workshop parts bin.            |
 
 For the best result, use a multiple of your nozzle size. For example, 1.2 mm is three lines of a 0.4 mm nozzle.
+
+Walls over 2.6 mm grow into the bin, so there is less room inside. The floor stays 2.6 mm thick. The bin still stacks, but it takes no lid and no Kumiko pattern.
 
 ## Add a wall pattern
 
@@ -72,7 +75,7 @@ Use the <Ui k="binDesigner.walls.pattern.sides" /> picker to put the pattern on 
 
 Turn on <Ui k="binDesigner.walls.pattern.dividers" /> to give the compartment dividers the same pattern and scale. Dividers that are too small for the pattern stay solid.
 
-A Kumiko pattern is one lattice around all four walls. It needs a rectangular bin with no divider slots and no label slots.
+A Kumiko pattern is one lattice around all four walls. It needs a rectangular bin with no divider slots and no label slots, and walls of 2.6 mm or less.
 
 ::: tip
 A wall pattern takes longer to build on a tall bin. If an export runs out of memory, make the pattern bolder, lower the height, or turn the pattern off.

@@ -1,3 +1,4 @@
+import { plateThicknessMm } from '@/features/bin-designer/types/base';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
@@ -208,7 +209,9 @@ export function PullTabSection() {
               })}
             </Hint>
           )}
-          {field('thickness', params.wallThickness, 4)}
+          {/* The tab is as thick as a wall that is thicker than its own range. */}
+          {params.wallThickness < PULL_TAB_LIMITS.thickness[1] &&
+            field('thickness', params.wallThickness)}
           <ShapePicker
             value={tab.widthMode}
             ariaLabel={t('binDesigner.pullTab.widthUnit')}
@@ -256,7 +259,12 @@ export function PullTabSection() {
             info={t('binDesigner.pullTab.backRecessHint')}
           />
           <div className="flex gap-2">
-            {field('recessHeight', 1, Math.min(80, rim + tab.height - params.wallThickness - 2), 1)}
+            {field(
+              'recessHeight',
+              1,
+              Math.min(80, rim + tab.height - plateThicknessMm(params.wallThickness) - 2),
+              1
+            )}
             {field(
               'recessDepth',
               0,

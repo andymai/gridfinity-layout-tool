@@ -27,6 +27,7 @@ import { DEFAULT_PARAMS_STORAGE_KEY } from '@/core/storage/storageKeys';
 import type { BinParams } from '@/features/bin-designer/types';
 import {
   DEFAULT_BIN_PARAMS,
+  WALL_THICKNESS_OPTIONS,
   extractStyleDefaults,
   migrateParams,
 } from '@/features/bin-designer/constants';
@@ -54,7 +55,7 @@ export function loadDefaultParams(): BinParams | null {
 
   // A stored default can hold what an older version still saved in it.
   const params = migrateParams(extractStyleDefaults(result.value));
-  return isValidThickness(params.wallThickness)
+  return isValidThickness(params.wallThickness, WALL_THICKNESS_OPTIONS)
     ? params
     : { ...params, wallThickness: DEFAULT_BIN_PARAMS.wallThickness };
 }
