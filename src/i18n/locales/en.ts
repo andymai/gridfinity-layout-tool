@@ -619,7 +619,7 @@ const en: Record<string, string> = {
   'layoutExport.noLinkedBins':
     "No bins here are linked to a saved design yet, so there's no geometry to export. Open a bin and choose a design to link it.",
   'layoutExport.noLinkedBinsCreate':
-    "No bins here are linked to a saved design yet, so there's no geometry to export. Create the missing designs, or open a bin and choose one.",
+    'Your bins have no design to print yet. Create the missing designs, or open a bin and choose one.',
   'layoutExport.createDesigns': 'Create the missing designs',
   'layoutExport.createDesignsHint': 'Bins of the same size share one plain design.',
   'layoutExport.designsLinked_one': 'Linked the bins to {count} design.',
@@ -2297,7 +2297,8 @@ const en: Record<string, string> = {
   'export.downloadAnyway': 'Download anyway',
   'export.exporting': 'Exporting...',
   'export.engineStopped': 'The 3D engine stopped. Reload the page to start it again.',
-  'export.stillBuilding': 'The 3D model is still being built.',
+  'export.preparing': 'Getting the 3D model ready...',
+  'export.previewFirst': "This change isn't applied yet. Apply it to export it.",
   'export.progressLabel': 'Exporting piece {current} of {total}',
   'export.complete': 'Export complete',
   'export.support.downloading': '{fileName} is downloading',
@@ -2328,6 +2329,7 @@ const en: Record<string, string> = {
   'baseplate.export.bedLoads_one': 'Prints in {count} build-plate load.',
   'baseplate.export.bedLoads_other': 'Prints in {count} build-plate loads.',
   'baseplate.export.enableSplit': 'Split into pieces',
+  'baseplate.export.splitForBed': 'Split to fit the bed',
   'baseplate.export.printerQuestion': 'Which printer do you have?',
   'baseplate.export.marginsOnly': 'Download margin strips only',
   'baseplate.export.threeDModel': '3D model',
@@ -3166,6 +3168,7 @@ const en: Record<string, string> = {
   'binDesigner.lid.compat.shortBin':
     'Bin is 1U tall: the lid still seats but the grip is marginal.',
   'binDesigner.lid.compat.slanted': 'A slanted bin has no lid.',
+  'binDesigner.lid.compat.lowFront': 'A bin with a low front has no lid.',
   'binDesigner.lid.compat.tallLidShortBin': 'A tall lid on a 1U bin can be knocked off.',
   'binDesigner.lid.compat.tallLidShortBinDetail':
     'A tall lid on a 1U bin has a long lever arm on that marginal grip, so a knock may pop it off. Consider a taller bin or more snap-fit sides.',
@@ -3229,6 +3232,7 @@ const en: Record<string, string> = {
   'binDesigner.lid.compat.disabledOne': 'Resolve the conflict to enable lid: {detail}',
   'binDesigner.lid.compat.disabledMany_one': 'Resolve {count} conflicts to enable lid',
   'binDesigner.lid.compat.disabledMany_other': 'Resolve {count} conflicts to enable lid',
+  'binDesigner.lid.compat.fix.lowFront': 'turn off the low front',
   'binDesigner.lid.compat.fix.wallCutoutsAllSides': 'disable some wall cutouts',
   'binDesigner.lid.compat.fix.tallDividerPieces': 'reduce divider piece height',
   'binDesigner.lid.compat.fix.handlesAllSides': 'disable some handles',
@@ -3714,6 +3718,8 @@ const en: Record<string, string> = {
     'Fits your {width} × {depth} mm print bed laid diagonally. Turn it in your slicer.',
   'binDesigner.printFit.slantTooLarge':
     'This slanted bin is too big for your {width} \u00d7 {depth} mm print bed.',
+  'binDesigner.lowFront.title': 'Low front',
+  'binDesigner.lowFront.unavailable': 'Unavailable with {feature}.',
   'binDesigner.slant.title': 'Slant',
   'binDesigner.slant.hint':
     'Leans the bin toward one side so tall items fit a shallow drawer, while its base stays flat on the grid. Bins in a row lean on each other.',
@@ -5176,7 +5182,6 @@ const en: Record<string, string> = {
   'binDesigner.dragToOrbit': 'Drag to orbit',
   'binDesigner.exportBinAsStl': 'Export bin as STL',
   'binDesigner.exporting': 'Exporting...',
-  'binDesigner.export.engine.preparing': 'Preparing engine…',
   'binDesigner.export.error.body':
     'The geometry engine had trouble with this bin. Try again, or report an issue if the problem persists.',
   'binDesigner.export.error.retry': 'Retry',
@@ -5378,6 +5383,7 @@ const en: Record<string, string> = {
   'binDesigner.retry': 'Retry',
   'binDesigner.retryLoading': 'Retry loading',
   'binDesigner.revertToWorking': 'Revert',
+  'binDesigner.export.buildFailed': "The last change can't be built, so there is no file yet.",
   'binDesigner.findCause.start': 'Find the cause',
   'binDesigner.findCause.startHint': 'Builds the bin again with one feature off at a time',
   'binDesigner.findCause.running': 'Checking {done} of {total}',
@@ -5812,11 +5818,9 @@ const en: Record<string, string> = {
   'baseplate.splitCustom': 'Custom split',
   'baseplate.splitEditHint': 'Click a line to add or remove a split',
   'baseplate.splitResetAuto': 'Reset to automatic',
-  'baseplate.previewBlocksExport': 'Apply or discard the preview first.',
   'baseplate.splitSeamVertical': 'Vertical split at column {position}',
   'baseplate.splitSeamHorizontal': 'Horizontal split at row {position}',
-  'baseplate.splitOverBed':
-    "{pieces} won't fit the print bed (over by {mm}mm). Export is disabled.",
+  'baseplate.splitOverBed': 'Too large for the print bed by {mm} mm.',
   'baseplate.bedRoomTight':
     'Only {mm} mm left to the edge of the print bed. A brim or skirt may not fit.',
   'baseplate.magnetDepthInfo': '2mm for typical 6\u00d72mm magnets',
@@ -7140,12 +7144,18 @@ const en: Record<string, string> = {
     '{count} bin loses the custom shape of its linked design.',
   'designLinking.bento.warning.linkedDesigns_other':
     '{count} bins lose the custom shape of their linked design.',
+  'designLinking.bento.warning.noLabelTab_one':
+    '{count} compartment gets no label tab, because the divider behind it is off the grid.',
+  'designLinking.bento.warning.noLabelTab_other':
+    '{count} compartments get no label tab, because the divider behind them is off the grid.',
   'designLinking.bento.warning.split':
     'Too big for your print bed, so it will be split into pieces that key together.',
   'designLinking.bento.blocked.tooFewBins':
     'Merging needs at least two bins on one layer, and this is {count}.',
   'designLinking.bento.blocked.gridOverflow':
     'These bins need a {cols} x {rows} compartment grid, and the limit is {max}. Merge a smaller group, or line the bins up on a coarser grid.',
+  'designLinking.bento.blocked.noGrid':
+    'The sizes of these bins are too uneven: no grid of up to {max} x {max} compartments can hold the walls between them. Merge a smaller group.',
   'designLinking.bento.blocked.tooLarge':
     'A merged bin can be at most {max} grid units on a side. Merge a smaller group.',
   'designLinking.bento.blocked.footprintTooLarge':

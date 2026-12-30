@@ -9,6 +9,7 @@ import type { LabelTabConfig } from './labelTabs';
 import type { HandleConfig } from './handles';
 import type { PullTabConfig } from './pullTab';
 import type { WallLabelSlotsConfig, WallConfig, WallPatternConfig, OverhangConfig } from './walls';
+import type { LowFrontConfig } from './lowFront';
 import type { SlideConfig } from './slide';
 import type { ToolSetSpec } from './toolSet';
 import type { FloorPatternConfig } from './floor';
@@ -208,6 +209,8 @@ export interface BinParams {
   readonly extraWallHeightMm?: number;
   /** See {@link SlantConfig}. Ignored while `slantBlocker` reports a conflict. */
   readonly slant?: SlantConfig;
+  /** See {@link LowFrontConfig}. Ignored while `lowFrontBlocker` reports a conflict. */
+  readonly lowFront?: LowFrontConfig;
 }
 
 // Insert Types

@@ -72,13 +72,13 @@ import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { isPlanPreview } from '@/core/store/sharedPreview';
 import type { Mutations } from '@/shared/contexts';
-import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import type { TFunction } from '@/i18n';
 import { loadItemManager, loadMergeCheck, loadPlateSplit } from '@/features/ask-ai/adapter';
 import type { LayoutChangeCheck } from '../adapter';
 import type { AskAiMode } from './askAiMode';
 import { cardLayout, layoutOnCard, openLayout } from './cardLayout';
 import type { LayoutOnCard } from './cardLayout';
+import { reportChangeError } from '@/features/ask-ai/utils/changeErrors';
 import type { DesignNames } from './changePreview';
 
 export { cardLayout, openLayout };
@@ -268,10 +268,7 @@ function unpreparedDesign(call: BrowserCall, inDesigner: boolean): PreparedCall 
 }
 
 const prepareFailed = (tool: string, error: unknown): void =>
-  captureException(error instanceof Error ? error : new Error(String(error)), {
-    source: 'ask_ai_prepare_change',
-    tool,
-  });
+  reportChangeError('ask_ai_prepare_change', tool, error);
 
 /** A change that the app answers itself, with no card: the reader has nothing to decide. */
 const settledChange = (call: BrowserCall, settled: unknown): PreparedCall => ({

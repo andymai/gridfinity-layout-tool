@@ -39,7 +39,7 @@ sources:
   - src/features/grid-editor/components/Grid/IsometricPreview/
   - src/features/bin-designer/components/preview/PreviewSkeleton/PreviewSkeleton.tsx
   - src/features/bin-designer/hooks/useExport.ts
-  - src/features/bin-designer/hooks/useExportBlock.ts
+  - src/features/bin-designer/hooks/useExportNotReady.ts
 ---
 
 # Preview and export
@@ -217,7 +217,7 @@ An export doesn't use the draft. It builds the exact model again, with three dif
 
 That's why an export takes longer than the preview. The bin designer gets a head start, though. When you stop editing for about two seconds after the exact model arrives, it starts the export build in the background. An export that you start after that pause can finish sooner.
 
-<Ui k="common.export" /> becomes active when the preview has a model.
+You can open the export dialog at any time. Its download button turns on when the preview has a model.
 
 ## The 3D preview of a layout
 
@@ -251,13 +251,11 @@ The preview keeps the last bin that worked on screen, and your change stays in t
 
 Click <Ui k="binDesigner.findCause.start" />. The designer builds the bin again with one feature off at a time, and names the first feature or pocket that breaks the model. Click <Ui k="binDesigner.findCause.turnOff" /> to turn that feature off, or <Ui k="binDesigner.findCause.hidePocket" /> to hide that pocket. One Undo turns it on again. When no one feature or pocket fixes the model alone, the message tells you so. In a variant, open the parent design to make the change. Each change that you make stops the check.
 
-You can also click <Ui k="binDesigner.revertToWorking" /> to undo your last change, or click <Ui k="binDesigner.retry" />. Then change one value at a time, to find the one that breaks the model. <Ui k="common.export" /> stays gray until your settings make a model again.
+You can also click <Ui k="binDesigner.revertToWorking" /> to undo your last change, or click <Ui k="binDesigner.retry" />. Then change one value at a time, to find the one that breaks the model. The export dialog has the same two buttons, and it gives no file until your settings make a model again.
 
-### The export of a bin is gray
+### The download button of a bin is gray
 
-Is the <Ui k="common.export" /> button at the top of the bin designer gray? Point at it with the mouse. A tooltip gives the reason. If the 3D engine stopped or failed to load, reload the page.
-
-Is only the download button in the export window gray? The window gives the reason. If the 3D engine stopped or failed to load, click <Ui k="pwaUpdate.reload" /> below the reason.
+The export dialog gives the reason at the top, with a button that fixes it where a click can. If the 3D engine stopped or failed to load, that is <Ui k="pwaUpdate.reload" />. If the button says <Ui k="export.preparing" />, wait. It turns on by itself.
 
 ### The export stops with an error
 

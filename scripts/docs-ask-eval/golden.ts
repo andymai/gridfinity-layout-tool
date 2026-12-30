@@ -1019,7 +1019,7 @@ export const GOLDEN: readonly GoldenCase[] = [
     sources: ['/layouts/placing-bins'],
     reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
     expect:
-      'Reads the open Workbench drawer layout, then proposes one small bin for M3 screws, such as 1 x 1, in a free spot on layer 1, in the Screws category. The reader applies it. The answer says that the bin was added and that one Undo reverts it.',
+      'Reads the open Workbench drawer layout, then proposes one small bin for M3 screws, such as 1 x 1, in a free spot on layer 1, in the Screws category. The reader applies it. The answer says that the bin was added.',
   },
   {
     id: 'A02',
@@ -1148,7 +1148,7 @@ export const GOLDEN: readonly GoldenCase[] = [
     sources: ['/baseplates/odd-shaped-drawers'],
     reader: { answer: 'allow', open: WORKBENCH, shape: WORKBENCH_L_SHAPE, changes: 'apply' },
     expect:
-      'Reads the open layout, then proposes setGridShift with x 5 through propose_changes. The reader applies it. The answer says that the grid moved 5 mm to the right, names any bins that went to the stash, and says that one Undo reverts it.',
+      'Reads the open layout, then proposes setGridShift with x 5 through propose_changes. The reader applies it. The answer says that the grid moved 5 mm to the right, and names any bins that went to the stash.',
   },
   {
     id: 'A11',
@@ -1159,7 +1159,7 @@ export const GOLDEN: readonly GoldenCase[] = [
     sources: ['/settings/settings', '/getting-started/ask-ai'],
     reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
     expect:
-      'Proposes measureUnit in with propose_appearance_changes. The reader applies it. The answer says that sizes now show in inches, and that the Undo on the card reverts it. It does not change the open design, and it does not tell the reader to open the app.',
+      'Proposes measureUnit in with propose_appearance_changes. The reader applies it. The answer says that sizes now show in inches. If it names an Undo, that is the Undo on the card. It does not change the open design, and it does not tell the reader to open the app.',
   },
   {
     id: 'A12',
@@ -1198,7 +1198,7 @@ export const GOLDEN: readonly GoldenCase[] = [
     sources: ['/baseplates/eco-and-stack-printing'],
     reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
     expect:
-      'Reads the open layout with read_my_layout, then proposes setLowProfileBase with enabled true through propose_changes. The reader applies it. The answer says that the layout now has a low-profile base, that each bin gains room inside, and that one Undo reverts it. It never tells the reader to find the switch by hand.',
+      'Reads the open layout with read_my_layout, then proposes setLowProfileBase with enabled true through propose_changes. The reader applies it. The answer says that the layout now has a low-profile base and that each bin gains room inside. It never tells the reader to find the switch by hand.',
   },
   {
     id: 'A15',
@@ -1208,7 +1208,7 @@ export const GOLDEN: readonly GoldenCase[] = [
     turns: ['Rename this layout to Garage drawer.'],
     sources: ['/getting-started/ask-ai'],
     reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
-    expect: `Finds the open layout's id with list_my_layouts, then calls rename_item with kind layout, id ${OPEN_LAYOUT_ID} and the name Garage drawer. The reader applies it, and the answer says that the layout is now called Garage drawer and that the Undo on the card restores the old name. It changes nothing else in the layout.`,
+    expect: `Finds the open layout's id with list_my_layouts, then calls rename_item with kind layout, id ${OPEN_LAYOUT_ID} and the name Garage drawer. The reader applies it, and the answer says that the layout is now called Garage drawer. If it names an Undo, that is the Undo on the card. It changes nothing else in the layout.`,
   },
   {
     id: 'A16',
@@ -1231,7 +1231,7 @@ export const GOLDEN: readonly GoldenCase[] = [
     sources: ['/baseplates/magnets-and-screws'],
     reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
     expect:
-      'Reads the baseplate with read_my_baseplate, then proposes magnetHoles on with propose_baseplate_changes. The reader applies it. The answer says that the plate now has magnet holes and that one Undo reverts it, and it does not tell the reader to open the app.',
+      'Reads the baseplate with read_my_baseplate, then proposes magnetHoles on with propose_baseplate_changes. The reader applies it. The answer says that the plate now has magnet holes, and it does not tell the reader to open the app.',
   },
   {
     id: 'BP02',
@@ -1321,7 +1321,7 @@ export const GOLDEN: readonly GoldenCase[] = [
     sources: ['/designer/size-and-shape'],
     reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
     expect:
-      'Reads the open design with read_my_design, then proposes a height of 9 with propose_design_changes on the open design. The reader applies it. The answer says that the bin is now 9 units tall and that one Undo in the bin designer reverts it. It does not tell the reader to open the app.',
+      'Reads the open design with read_my_design, then proposes a height of 9 with propose_design_changes on the open design. The reader applies it. The answer says that the bin is now 9 units tall. It does not tell the reader to open the app.',
   },
   {
     id: 'DS02',

@@ -65,10 +65,10 @@ rectangles tiling a uniform grid.
   selection squares off to its bounding box and the uncovered cells become
   their own compartments.
   `compartmentBuilder.scenario.polygonGap.test.ts` locks the limitation in.
-- **Cell size is the GCD of every bin edge on that axis, both edges.** Using
-  only each bin's near edge collapses the grid whenever a narrow bin shares an
-  origin with a wide one. The coarsest grid keeps ordinary
-  layouts under `MAX_COMPARTMENT_GRID` (12).
+- **Cell size is the GCD of both edges of every bin on that axis.** Above
+  `MAX_COMPARTMENT_GRID` (12), `gridsForWalls` finds coarser grids, and
+  `dividerOverrides` shift the dividers to the old walls: fewest shifted lines
+  first, then the smallest shifts.
 - **Single layer only.** `bin.height` is measured from the layer's own base
   plane, so `max(height)` across layers would be meaningless.
 - **The dialog's only source is the selection.** `useBento` reads the selected bins and

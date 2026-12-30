@@ -129,6 +129,26 @@ describe('planWallLabelSlots', () => {
     expect(planWallLabelSlots(params(), DIMS, 0.3).thinWall).toBe(false);
   });
 
+  it('drops the slots that a low front takes the wall from', () => {
+    const lowered = params(
+      { depth: 3, lowFront: { side: 'front', heightMm: 10, angleDeg: 45 } },
+      {
+        front: true,
+        back: true,
+        left: false,
+        right: true,
+      }
+    );
+    const { slots } = planWallLabelSlots(lowered, DIMS, 0.3);
+    expect(slots.map((s) => [s.side, s.offset])).toEqual([
+      ['back', -42],
+      ['back', 0],
+      ['back', 42],
+      ['right', 0],
+      ['right', 42],
+    ]);
+  });
+
   it('exposes the default config for designs that carry none', () => {
     expect(DEFAULT_WALL_LABEL_SLOTS.enabled).toBe(false);
   });

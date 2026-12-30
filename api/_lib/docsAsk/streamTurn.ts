@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { VercelResponse } from '@vercel/node';
 import type { AskCommand, OnScreen } from '../agent/index.js';
 import { logger } from '../logger.js';
-import { DEEP_MODEL, doorEffort, runAgent } from './agent.js';
+import { DEEP_MODEL, runAgent } from './agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './agent.js';
 import { quickReserveUsd, roundBudget } from './budget.js';
 import { clientToolsFor, photoScaleOf, type ClientResult } from './clientTools.js';
@@ -41,7 +41,7 @@ export interface TurnRequest {
   readonly door: Door;
   readonly sessionId: string;
   readonly analytics: boolean;
-  /** The app door answered a staff account in staff mode. */
+  /** The asker is an account in `APP_ASSISTANT_STAFF`, at either door, whether or not staff mode is on. */
   readonly staff: boolean;
   /** The day's share of the monthly budget applies; a staff account is not paced. */
   readonly paced: boolean;
@@ -160,7 +160,6 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       progress,
       signal: abort.signal,
       clientTools: clientToolsFor(turn.door),
-      effort: doorEffort(turn.door),
       firstRound: turn.earlier.rounds,
       clientResults: turn.earlier.results.length,
       sizeBudget: SIZE_BUDGET_TOKENS,

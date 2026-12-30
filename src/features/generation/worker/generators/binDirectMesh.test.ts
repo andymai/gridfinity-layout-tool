@@ -222,6 +222,9 @@ describe('binDirectMesh — geometry sanity', () => {
 describe('binDirectMesh — canBinUseDirectMesh gate', () => {
   it('allows the default bin (standard + lip)', () => {
     expect(canBinUseDirectMesh(DEFAULT_BIN_PARAMS)).toBe(true);
+    expect(
+      canBinUseDirectMesh(bin({ lowFront: { side: 'front', heightMm: 10, angleDeg: 45 } }))
+    ).toBe(false);
   });
 
   it('allows a no-lip standard bin', () => {

@@ -21,7 +21,13 @@ import { CUTOUT_BORDER_WIDTH } from './wallPatterns';
 import { computeCutoutCenter } from '@/shared/utils/wallCutoutPosition';
 import { buildSingleCutout } from './featureBuilder';
 import { fuseAllOrNull } from './utils/shapeOps';
-import type { CutoutClipParams, HandleClipParams, RampZoneClipParams } from './wallPatternTypes';
+import { buildLowFrontTool } from './lowFrontBuilder';
+import type {
+  CutoutClipParams,
+  HandleClipParams,
+  RampZoneClipParams,
+  WallPatternClips,
+} from './wallPatternTypes';
 
 /**
  * Build the cutout clip solid for a wall.
@@ -177,13 +183,9 @@ function disposeQuiet(s: Shape3D): void {
 export function applyWallPatternClips(
   base: Shape3D,
   wall: WallPatternDescriptor,
-  clip: CutoutClipParams | null,
-  handleClip: HandleClipParams | null,
-  rampClip: RampZoneClipParams | null,
-  textClip: HandleClipParams | null = null,
-  slideClip: HandleClipParams | null = null,
-  labelSlotClip: HandleClipParams | null = null
+  clips: WallPatternClips
 ): Shape3D | null {
+  const { clip, handleClip, rampClip, textClip, slideClip, labelSlotClip, lowFrontClip } = clips;
   const tools: Shape3D[] = [];
 
   try {
@@ -213,6 +215,7 @@ export function applyWallPatternClips(
     if (rampClip && rampClip.zones.length > 0) {
       tools.push(...buildRampClipBoxes(wall, rampClip));
     }
+    if (lowFrontClip) tools.push(buildLowFrontTool(lowFrontClip, CUTOUT_BORDER_WIDTH));
   } catch (err: unknown) {
     for (const t of tools) disposeQuiet(t);
     if (isAbortError(err)) {

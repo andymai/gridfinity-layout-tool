@@ -29,14 +29,19 @@ export interface CompartmentRectsInput {
   readonly depthUnits: number;
   readonly gapCompartmentIds: readonly number[];
   readonly compartmentTexts?: readonly string[];
+  readonly columnLines?: readonly number[];
+  readonly rowLines?: readonly number[];
 }
+
+const evenLines = (count: number, units: number): readonly number[] =>
+  Array.from({ length: count + 1 }, (_, line) => (line * units) / count);
 
 export function compartmentRects(input: CompartmentRectsInput): CompartmentRect[] {
   const { cols, rows, cells, widthUnits, depthUnits, gapCompartmentIds, compartmentTexts } = input;
   if (cols <= 0 || rows <= 0 || cells.length !== cols * rows) return [];
 
-  const cellW = widthUnits / cols;
-  const cellD = depthUnits / rows;
+  const { columnLines = evenLines(cols, widthUnits), rowLines = evenLines(rows, depthUnits) } =
+    input;
   const gaps = new Set(gapCompartmentIds);
 
   const bounds = new Map<
@@ -62,12 +67,12 @@ export function compartmentRects(input: CompartmentRectsInput): CompartmentRect[
     .sort(([a], [b]) => a - b)
     .map(([id, b]) => ({
       id,
-      x: b.minCol * cellW,
+      x: columnLines[b.minCol],
       // Flip: the compartment's TOP row is `maxRow`, and SVG measures y from
       // the top edge, so the highest row index is the smallest y.
-      y: (rows - 1 - b.maxRow) * cellD,
-      width: (b.maxCol - b.minCol + 1) * cellW,
-      depth: (b.maxRow - b.minRow + 1) * cellD,
+      y: depthUnits - rowLines[b.maxRow + 1],
+      width: columnLines[b.maxCol + 1] - columnLines[b.minCol],
+      depth: rowLines[b.maxRow + 1] - rowLines[b.minRow],
       isGap: gaps.has(id),
       label: compartmentTexts?.[id] ?? '',
     }));

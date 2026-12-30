@@ -808,19 +808,19 @@ describe('BaseplatePage while export is off', () => {
   afterEach(reset);
 
   it.each<[BaseplateExportBlock, string]>([
-    ['preview', 'baseplate.previewBlocksExport'],
+    ['preview', 'export.previewFirst'],
     ['unsupported', 'baseplate.wasmUnsupported'],
     ['failed', 'baseplate.wasmLoadFailed'],
     ['stopped', 'export.engineStopped'],
     ['buildFailed', 'baseplate.generationFailed'],
-    ['loading', 'layoutExport.engineNotReady'],
-    ['building', 'export.stillBuilding'],
-  ])('describes the header button when the reason is %s', (reason, text) => {
+    ['loading', 'export.preparing'],
+    ['building', 'export.preparing'],
+  ])('opens the window from the header, which says why, when the reason is %s', (reason, text) => {
     mocks.blockedBy = reason;
     render(<BaseplatePage />);
-    expect(headerButton()).toBeDisabled();
-    expect(headerButton()).toHaveAccessibleDescription(text);
-    expect(headerButton().parentElement).toHaveAttribute('title', text);
+    expect(headerButton()).toBeEnabled();
+    fireEvent.click(headerButton());
+    expect(within(screen.getByRole('dialog')).getAllByText(text)).not.toHaveLength(0);
   });
 
   it('names the pieces over the bed in the window', () => {
@@ -834,12 +834,10 @@ describe('BaseplatePage while export is off', () => {
     });
     render(<BaseplatePage />);
     expect(
-      within(screen.getByRole('dialog')).getByText('baseplate.splitOverBed')
+      within(screen.getByRole('dialog')).getByText('baseplate.pieceLabel: baseplate.splitOverBed')
     ).toBeInTheDocument();
-    expect(mocks.translated).toHaveBeenCalledWith('baseplate.splitOverBed', {
-      pieces: 'A1',
-      mm: 80,
-    });
+    expect(mocks.translated).toHaveBeenCalledWith('baseplate.pieceLabel', { label: 'A1' });
+    expect(mocks.translated).toHaveBeenCalledWith('baseplate.splitOverBed', { mm: 80 });
   });
 
   it.each(['stopped', 'failed'] as const)('reloads from the window on %s', (reason) => {
@@ -865,9 +863,8 @@ describe('BaseplatePage while export is off', () => {
   it('shows no reason while an export runs', () => {
     mocks.blockedBy = 'stopped';
     mocks.isExporting = true;
+    useBaseplatePageStore.setState({ exportDialogOpen: true });
     render(<BaseplatePage />);
-    expect(headerButton()).not.toHaveAccessibleDescription('export.engineStopped');
-    act(() => useBaseplatePageStore.setState({ exportDialogOpen: true }));
     expect(screen.queryByText('export.engineStopped')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', reload)).not.toBeInTheDocument();
   });

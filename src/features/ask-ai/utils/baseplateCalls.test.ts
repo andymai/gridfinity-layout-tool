@@ -23,6 +23,9 @@ import {
 } from './baseplateCalls';
 import type { BaseplateCallData, BaseplateCheck } from './baseplateCalls';
 
+const captured = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: captured }));
+
 const call = (set: { path: string; value: unknown }[]) => ({
   id: 'toolu_b',
   name: 'propose_baseplate_changes',
@@ -92,16 +95,22 @@ describe('baseplate calls', () => {
     expect(applied.mock.calls[0]?.[0].params).toMatchObject({ magnetHoles: true });
   });
 
-  it('says the checks failed when they throw, at the card and at Apply', async () => {
+  it('says the checks failed when they throw, at the card and at Apply, and reports each', async () => {
+    const error = new Error('broken');
     const broken: BaseplateCheck = () => {
-      throw new Error('broken');
+      throw error;
     };
+    const report = { source: 'ask_ai_apply_change', tool: 'baseplate' };
+    captured.mockReset();
     const prepared = prepareBaseplateCall(call([{ path: 'magnetHoles', value: true }]), broken);
     expect(prepared.data).toMatchObject({ checksFailed: true });
     expect((prepared.data as BaseplateCallData).findings).toBeUndefined();
+    expect(captured).toHaveBeenCalledExactlyOnceWith(error, report);
+    captured.mockClear();
     const result = await applyBaseplateCall(prepared, createCqrsMutations(commandBus), broken);
     expect(result).toEqual({ outcome: 'applied', checksFailed: true });
     expect(useLayoutStore.getState().layout.baseplateParams?.magnetHoles).toBe(true);
+    expect(captured).toHaveBeenCalledExactlyOnceWith(error, report);
   });
 
   it('runs no check on a change that the app refuses', async () => {

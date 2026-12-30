@@ -162,12 +162,22 @@ type RetryOutcome = 'recovered' | 'failed' | 'none';
 const reportedRetries = new WeakSet<IDBPDatabase>();
 const reportedStandalone = new WeakSet<IDBPDatabase>();
 
+const reportedErrors = new WeakSet<object>();
+
+export function markStorageErrorReported(error: unknown): void {
+  if (typeof error === 'object' && error !== null) reportedErrors.add(error);
+}
+
+export const isReportedStorageError = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && reportedErrors.has(error);
+
 function reportLostConnection(
   database: string,
   lost: IDBPDatabase,
   cause: unknown,
   outcome: RetryOutcome
 ): void {
+  markStorageErrorReported(cause);
   const reported = outcome === 'none' ? reportedStandalone : reportedRetries;
   if (reported.has(lost)) return;
   reported.add(lost);
@@ -287,7 +297,18 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
    * {@link runOn}, so its loss is reported here.
    */
   function watch(connection: IDBPDatabase, tx: AnyTransaction, standalone: boolean): void {
-    tx.done.catch(() => undefined);
+    const markLoss = (cause: unknown, error: unknown): void => {
+      if (!standalone || !isLostConnectionError(cause)) return;
+      if (!closedHere.has(connection) || reportedStandalone.has(connection)) {
+        markStorageErrorReported(error);
+      }
+    };
+    tx.done.catch((error: unknown) => markLoss(error, error));
+    const markRequest = ({ target }: Event): void => {
+      const { error } = target as IDBRequest;
+      markLoss(tx.error ?? error, error);
+    };
+    tx.addEventListener('error', markRequest, { capture: true });
     tx.addEventListener('abort', () => {
       if (isLostConnectionError(tx.error)) noteLost(connection, tx.error, standalone);
     });
@@ -386,6 +407,8 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
         invalidate(second.connection);
         // Its loss is part of this failure, already reported.
         reportedRetries.add(second.connection);
+        const isSameFailure = String(second.cause) === String(first.cause);
+        if (isSameFailure) markStorageErrorReported(second.cause);
         throw second.cause;
       }
     }

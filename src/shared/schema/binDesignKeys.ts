@@ -119,6 +119,7 @@ export const BIN_PARAMS_KEYS = [
   'overhang',
   'extraWallHeightMm',
   'slant',
+  'lowFront',
 ] as const;
 export type _BinParamsKeys = Assert<KeysMatch<keyof BinParams, (typeof BIN_PARAMS_KEYS)[number]>>;
 

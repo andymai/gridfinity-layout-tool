@@ -12,6 +12,7 @@ export const COPY_SETTING_IDS = [
   'handles',
   'pullTab',
   'slant',
+  'lowFront',
   'overhang',
   'printFit',
   'topRim',
