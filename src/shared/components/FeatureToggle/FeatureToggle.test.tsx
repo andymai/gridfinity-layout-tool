@@ -70,6 +70,14 @@ describe('FeatureToggle', () => {
     expect(customizeBtn.closest('button')).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('marks an experimental feature outside its label, so the name stays whole', () => {
+    render(<FeatureToggle label="Low front" checked={false} onChange={vi.fn()} experimental />);
+
+    expect(screen.getByText('Experimental')).toBeInTheDocument();
+    expect(screen.getByText('Low front')).not.toContainElement(screen.getByText('Experimental'));
+    expect(screen.getByRole('switch', { name: 'Low front' })).toBeEnabled();
+  });
+
   it('shows coming soon badge and disables switch when comingSoon', () => {
     render(
       <FeatureToggle label="Test Feature" checked={false} onChange={vi.fn()} comingSoon={true} />
