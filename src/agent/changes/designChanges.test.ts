@@ -328,6 +328,38 @@ describe('prepareDesignChanges', () => {
     }
   });
 
+  it('makes compartments after the settings, with their lists kept out of the write', () => {
+    const merges = [{ firstColumn: 1, lastColumn: 2, firstRow: 1, lastRow: 1 }];
+    const requests: unknown[] = [];
+    const written: unknown[] = [];
+    const grids: DesignRules = {
+      ...rules,
+      write: (params, patch) => {
+        written.push(patch.compartments);
+        return { ...params, ...patch };
+      },
+      compartments: (_before, params, request) => {
+        requests.push([(params.compartments as { cols: number }).cols, request]);
+        return { ok: true, params, changes: [], covered: new Set() };
+      },
+    };
+    const texts = { path: 'compartments.compartmentTexts', value: ['A'] };
+    const input = {
+      summary: 'Merge',
+      target: 'open',
+      set: [texts, { path: 'compartments.cols', value: 2 }],
+      compartmentMerges: merges,
+    };
+    expect(prepareDesignChanges(open, input, grids)).toMatchObject({ kind: 'preview' });
+    expect(requests).toEqual([[2, { merges, lists: new Map([[texts.path, ['A']]]) }]]);
+    expect(written).toEqual([{ cols: 2, rows: 1, cells: [0] }]);
+    // A target with no compartment grid refuses them.
+    expect(prepareDesignChanges(open, { ...input, set: [] }, rules)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'compartmentMerges' },
+    });
+  });
+
   it('lets the write derive the cutout depths, and lists no cutout change', () => {
     const prepared = run([{ path: 'height', value: 9 }]);
     expect(prepared).toMatchObject({ kind: 'preview', params: { cutouts: [{ depth: 63 }] } });

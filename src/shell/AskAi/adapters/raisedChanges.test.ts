@@ -70,6 +70,17 @@ beforeEach(async () => {
   useDesignerStore.setState({ history: { past: [], future: [] } });
 });
 
+describe('a raised change on a bin with an odd width', () => {
+  it('moves the shape and keeps the width', () => {
+    store().setParams({ width: 6.6 });
+    expect(prepare([{ path: 'r1.x', value: 20 }])).toMatchObject({
+      kind: 'preview',
+      params: { width: 6.6 },
+      rows: [{ kind: 'change', id: 'r1' }],
+    });
+  });
+});
+
 describe('the raised rules', () => {
   it('add, change and remove a raised shape as the raised board does', () => {
     const rules = cutoutRules(DESIGN_RULES).raised;

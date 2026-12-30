@@ -41,6 +41,7 @@ import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
 import { cutoutOutlineRing } from '@/shared/utils/cutoutOutline';
+import { ceilHalfUnits } from '@/shared/utils/drawerOutline';
 import { isWorkCounted, spendWork } from '@/shared/utils/workBudget';
 
 type Settings = Record<string, unknown>;
@@ -208,6 +209,16 @@ function fromOrigin(cutouts: readonly Cutout[]): readonly Cutout[] {
   const dy = Math.max(0, -Math.min(...bounds.map((b) => b.minY)));
   if (dx === 0 && dy === 0) return cutouts;
   return cutouts.map((c) => applyCutoutPreview(c, { x: c.x + dx, y: c.y + dy }));
+}
+
+function grownOnStep(design: BinParams, shown: readonly Cutout[], halfGrid: boolean): Size | null {
+  const grown = computeGrowToFit(design, shown, halfGrid);
+  if (grown === null) return null;
+  const onStep = (to: number, from: number): number => (to === from ? to : ceilHalfUnits(to, 1));
+  return {
+    width: onStep(grown.width, design.width),
+    depth: onStep(grown.depth, design.depth),
+  };
 }
 
 /** Whether the floor holds the pockets' span, every copy of a repeat with them. */
@@ -385,7 +396,7 @@ export function arrangeRules(
       if (ids.length === 0 || !grows) return { ids, room: null, grows, fits: false, movable: [] };
       // The copies that the floor check sees, so a hidden one far out sizes nothing.
       const shown = fromOrigin(copies.map((c) => c.cutout));
-      const room = computeGrowToFit(design, shown, halfGridMode());
+      const room = grownOnStep(design, shown, halfGridMode());
       // Grow bin to fit gives no size for a span that the floor already holds.
       const fits = room === null && spanFits(design, shown);
       const own = (id: string): Cutout[] =>
