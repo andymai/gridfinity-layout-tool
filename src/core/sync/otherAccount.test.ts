@@ -32,9 +32,16 @@ describe('askWhoIsSignedIn', () => {
   });
 
   afterEach(() => {
-    useSessionStore.setState({ refresh: originalRefresh });
+    useSessionStore.setState({ refresh: originalRefresh, status: 'unknown', user: null });
     useSyncStatusStore.getState().reset();
   });
+
+  function signIn(userId: string): void {
+    useSessionStore.setState({
+      status: 'authenticated',
+      user: { userId, provider: 'google', email: `${userId}@example.com` },
+    });
+  }
 
   it('asks once at a time, and again after an answer or an error', async () => {
     let fail = (): void => undefined;
@@ -54,5 +61,46 @@ describe('askWhoIsSignedIn', () => {
       expect(refresh).toHaveBeenCalledTimes(2);
     });
     fail();
+  });
+
+  it('asks again after the account changes, and a late old answer does not end that question', async () => {
+    const answers: (() => void)[] = [];
+    const refresh = vi.fn(() => new Promise<void>((resolve) => answers.push(resolve)));
+    useSessionStore.setState({ refresh });
+    signIn('ann');
+
+    askWhoIsSignedIn();
+    askWhoIsSignedIn();
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    signIn('bob');
+    askWhoIsSignedIn();
+    askWhoIsSignedIn();
+    expect(refresh).toHaveBeenCalledTimes(2);
+
+    answers[0]();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    askWhoIsSignedIn();
+    expect(refresh).toHaveBeenCalledTimes(2);
+
+    answers[1]();
+    await vi.waitFor(() => {
+      askWhoIsSignedIn();
+      expect(refresh).toHaveBeenCalledTimes(3);
+    });
+    answers[2]();
+  });
+
+  it('asks again when the page comes back to the account of a question with no answer', () => {
+    const refresh = vi.fn(() => new Promise<void>(() => undefined));
+    useSessionStore.setState({ refresh });
+    signIn('ann');
+
+    askWhoIsSignedIn();
+    signIn('bob');
+    signIn('ann');
+    askWhoIsSignedIn();
+
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 });
