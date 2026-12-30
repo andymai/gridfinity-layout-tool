@@ -1,0 +1,39 @@
+api/_lib/credits/stripe.test.ts
+  s_56cdbfe7709b88::t_611d299e045748 3,46,51-52,63-64,71,76-82
+api/_lib/credits/stripe.ts
+  s_56cdbfe7709b88::t_296d728f7e7ea4 19-36,60,78-79
+api/credits.test.ts
+  s_56cdbfe7709b88::t_5f3561d059e1e9 85,89
+api/credits.ts
+  s_56cdbfe7709b88::t_6d89dec314ae97 3,12,52-53,63
+src/core/store/index.ts
+  s_56cdbfe7709b88::t_adaa7067e26d36 10,23
+src/core/store/openLayoutSaves.ts
+  s_56cdbfe7709b88::t_756fb39d0e0181 40,77,125,176-177,194-201,291
+src/core/sync/adapters/layoutAdapter.remoteDelete.test.ts
+  s_56cdbfe7709b88::t_62743969ab1d14 5,7,165-184
+src/core/sync/adapters/layoutAdapter.ts
+  s_56cdbfe7709b88::t_ea39813bc883d6 3,292
+src/shared/hooks/openLayoutCatchUp.deleted.test.ts
+  s_56cdbfe7709b88::t_936eac5306c54b 25-26,40,147-225
+src/shared/hooks/openLayoutCatchUp.ts
+  s_56cdbfe7709b88::t_d86c5905717203 11,172,332
+src/shared/hooks/useAutoSave.ts
+  s_56cdbfe7709b88::t_bf4fda3417583a 12,53,377-378,381-386
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f7c4f0b62e58dfc65f6c3c777196a816cb4dbc1a",
+  "prompts": {},
+  "sessions": {
+    "s_56cdbfe7709b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
