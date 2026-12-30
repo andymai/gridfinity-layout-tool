@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
-import { Text } from '@react-three/drei';
 import * as THREE from 'three';
+import { SceneText } from '@/shared/components/preview/SceneText';
 import type { DrawerOutline } from '@/core/types';
 import { outlineBounds } from '@/shared/utils/drawerOutlineGeometry';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
@@ -117,7 +117,7 @@ export function DimensionLabels({
       </lineSegments>
 
       {/* Width label */}
-      <Text
+      <SceneText
         position={[(slabLeft + slabRight) / 2, widthY - DIM_FONT_SIZE, 0.5]}
         fontSize={DIM_FONT_SIZE}
         color={colors.labelColor}
@@ -126,10 +126,10 @@ export function DimensionLabels({
         anchorY="top"
       >
         {`${format(totalW)} ${symbol}`}
-      </Text>
+      </SceneText>
 
       {/* Depth label */}
-      <Text
+      <SceneText
         position={[depthX - DIM_FONT_SIZE, (slabFront + slabBack) / 2, 0.5]}
         fontSize={DIM_FONT_SIZE}
         color={colors.labelColor}
@@ -138,7 +138,7 @@ export function DimensionLabels({
         anchorY="middle"
       >
         {`${format(totalD)} ${symbol}`}
-      </Text>
+      </SceneText>
     </group>
   );
 }
