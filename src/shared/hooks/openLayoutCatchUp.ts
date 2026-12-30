@@ -8,6 +8,7 @@ import {
   noteOpenLayoutDeleted,
   noteReloadedCopy,
   noteStoredCopy,
+  noteStoredCopyDeleted,
   queueLibraryWrite,
   readOpenLayout,
   storedCopyOf,
@@ -168,6 +169,7 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
     const isWaiting = conflict.layoutId === own.id;
     const isEdited = isWaiting || isOpenLayoutEdited();
     noteOpenLayoutDeleted(isEdited ? null : own);
+    if (isEdited) noteStoredCopyDeleted(own.id);
     takeLibrary(stored, { keep: isEdited ? own : undefined });
     if (listed && stored.listId === library.listId) tellOpenLayoutDeleted(isEdited);
     if (isWaiting) conflict.clear();
@@ -327,6 +329,7 @@ export function resolveLayoutConflict(
     if (!saved) {
       // Another tab deleted the layout: only this tab's copy is left to keep.
       const own = entryOf(useLibraryStore.getState().library, id);
+      noteStoredCopyDeleted(id);
       takeLibrary(stored, { keep: own });
       conflict.clear();
       return OK;

@@ -20,7 +20,7 @@ import { setLayoutURL } from '@/shared/utils/url';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { trackPlanLinkSaved } from '@/shared/analytics/posthog';
-import { closeShare } from '@/features/cloud-share/utils/linkAtStart';
+import { closePreviewLink } from '@/features/cloud-share/utils/linkAtStart';
 import { linkNoLipDesigns } from '@/features/cloud-share/utils/planNoLipDesigns';
 
 /** The toasts of a phone start at the top of the screen, where this bar is. */
@@ -37,8 +37,8 @@ function keepToastsBelow(bar: HTMLDivElement | null): (() => void) | undefined {
   };
 }
 
-function replaceShareInURL(shareId: string | null | undefined, id: LayoutId, name: string): void {
-  if (shareId) closeShare(shareId);
+function replaceShareInURL(preview: SharedPreviewData | null, id: LayoutId, name: string): void {
+  closePreviewLink(preview);
   if (getCloudShareIdFromURL() !== null) setLayoutURL(id, name);
 }
 
@@ -141,7 +141,7 @@ export function SharedLayoutBanner() {
         const savedId = toLayoutId(created.value.layoutId);
         importLayout(savedLayout, savedId, 'init');
         setLibrary(created.value.library);
-        replaceShareInURL(preview?.cloudShareId, savedId, savedLayout.name);
+        replaceShareInURL(preview, savedId, savedLayout.name);
         clearSharedLayoutPreview();
       }
       return { created, savedLayout, noLipFailed, keptLip };
@@ -191,7 +191,7 @@ export function SharedLayoutBanner() {
 
       clearHistory();
 
-      replaceShareInURL(sharedPreview?.cloudShareId, library.activeLayoutId, activeLayout.name);
+      replaceShareInURL(sharedPreview, library.activeLayoutId, activeLayout.name);
       clearSharedLayoutPreview();
 
       // Show feedback

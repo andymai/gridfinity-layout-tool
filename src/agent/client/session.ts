@@ -58,6 +58,7 @@ import {
 import type { PassedRequest } from './exchange';
 import { picturesField, takePictures } from './pictures';
 import type { HeldPictures } from './pictures';
+import { followReasoning } from './reasoning';
 import { readEvents } from './stream';
 import { traceFields } from './askFacts';
 import { createReviews, passRequests } from './review';
@@ -243,24 +244,19 @@ export function createSession(host: SessionHost): Session {
   ): Promise<void> {
     current.status = 'streaming';
     changed();
-    let roundEnded = false;
+    const reasoning = followReasoning(current);
     let overBudget = false;
     for await (const { event, data } of readEvents(body)) {
       const payload = data as Record<string, unknown>;
+      if (!reasoning(event, payload)) continue;
       if (event === 'start') {
         current.traceId = typeof payload.traceId === 'string' ? payload.traceId : null;
         if (typeof payload.dropped === 'number' && payload.dropped > 0) {
           restart(payload.dropped);
           current.notice = 'earlierDropped';
         }
-      } else if (event === 'thinking' && typeof payload.text === 'string') {
-        if (payload.text === '') continue;
-        if (roundEnded && current.thinking) current.thinking += '\n\n';
-        roundEnded = false;
-        current.thinking += payload.text;
       } else if (event === 'message') {
         messages.push(payload.content);
-        roundEnded = true;
         noteMessage(current, messages);
       } else if (event === 'notice' && typeof payload.code === 'string') {
         current.notice = STREAM_NOTICES.has(payload.code) ? (payload.code as NoticeCode) : null;

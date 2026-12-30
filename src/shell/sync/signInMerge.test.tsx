@@ -19,6 +19,7 @@ import type * as DataCleared from '@/core/storage/dataCleared';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { setStoredLibrary } from '@/core/store/library';
 import { cancelClaims } from '@/core/sync/claimRuns';
+import { finishPendingWipe } from '@/core/sync/wipeLocal';
 import { flushNow, stop } from '@/core/sync/engine';
 import { clearAll, discard, enqueue, getAll, getDue } from '@/core/sync/outbox';
 import { pullNow } from '@/core/sync/poller';
@@ -170,6 +171,37 @@ afterEach(async () => {
   useSessionStore.setState({ status: 'anonymous', user: null });
   vi.unstubAllGlobals();
 });
+
+it.each(['with the database', 'without it'])(
+  'an account keeps its items after "Clear all data" %s, and the device gets them again',
+  async (kind) => {
+    onTestFinished(() => syncAdapters.layouts.applyRemoteDelete('layout_a'));
+    accounts.ann.layouts.set('layout_a', 1);
+    const isHere = async (): Promise<boolean> =>
+      (await syncAdapters.layouts.get('layout_a')) !== null;
+    openPage('ann');
+    await synced();
+    expect(await isHere()).toBe(true);
+    closePage();
+    await stop();
+
+    if (kind === 'without it') vi.stubGlobal('indexedDB', undefined);
+    await clearAllAppData();
+    vi.unstubAllGlobals();
+    vi.stubGlobal('fetch', serve);
+    _resetAppDataCleared();
+    await finishPendingWipe(syncAdapters, vi.fn());
+    _resetAppDataCleared();
+    expect(await isHere()).toBe(false);
+
+    openPage('ann');
+    await synced();
+    expect(await isHere()).toBe(true);
+    expect(await syncAdapters.designs.get(TRAY)).not.toBeNull();
+    expect([deletes(), has('ann'), has('ann', 'layouts', 'layout_a')]).toEqual([[], true, true]);
+    expect(localStorage.getItem(LAST_USER)).toBe('ann');
+  }
+);
 
 describe('a delete while the sign-in merge runs', () => {
   it('waits in the outbox, and goes to the account only once the merge is over', async () => {

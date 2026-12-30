@@ -226,9 +226,6 @@ importers:
       '@playwright/test':
         specifier: ^1.61.0
         version: 1.61.1
-      '@posthog/cli':
-        specifier: ~0.20.3
-        version: 0.20.3
       '@posthog/rollup-plugin':
         specifier: ^1.8.1
         version: 1.8.1(rollup@4.64.10)
@@ -310,6 +307,9 @@ importers:
       gltf-pipeline:
         specifier: ^4.3.1
         version: 4.3.1
+      hog:
+        specifier: ~1.1.1
+        version: 1.1.1
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -2258,12 +2258,6 @@ packages:
 
   '@posthog/browser-common@0.16.15':
     resolution: {integrity: sha512-9YrdLom/iJe2Ly/HUYnHUwXp9PX2hISZym31PoscXAqrqDWgyTJi7tqH1Ghisq9E0oH3j3/STtx934JLhiLy6A==}
-
-  '@posthog/cli@0.20.3':
-    resolution: {integrity: sha512-95i9mV3/JJWZNO/ax89J6tbxvQC9b64JKS5W9TaUDOuyxd3onbYuaR9gRd7DGM5nRRfxHeK+0yqBsy4jR37DBg==}
-    engines: {node: '>=14.14', npm: '>=6'}
-    deprecated: 'posthog-cli is retiring. Move to hog: https://posthog.com/docs/cli/migrating'
-    hasBin: true
 
   '@posthog/core@1.74.1':
     resolution: {integrity: sha512-OTUJvP0UNvIKsrdlbKDswik6oH9AyyCKGbfekdvgqMrEcxrQ3NlAJopP2zyS6rfOLbE6ct8C4GNgRGVx1Dg2Fw==}
@@ -8793,10 +8787,6 @@ snapshots:
       preact: 10.29.8
     transitivePeerDependencies:
       - preact-render-to-string
-
-  '@posthog/cli@0.20.3':
-    dependencies:
-      detect-libc: 2.1.2
 
   '@posthog/core@1.74.1':
     dependencies:

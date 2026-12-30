@@ -1,5 +1,6 @@
 import { isErr } from '@/core/result';
 import {
+  isStoredCopyDeleted,
   notePulledCopy,
   noteReloadedCopy,
   queueLibraryWrite,
@@ -287,6 +288,7 @@ export const layoutAdapter: LayoutAdapter = {
       // An edit that is not saved is newer than the delete. Its save gives the
       // entry a later `modifiedAt`, and from then on the delete does not apply.
       if (replaces && storedCopyOf(id) !== undefined && storedCopyOf(id) !== open.layout) return;
+      if (replaces && isStoredCopyDeleted(id as LayoutId)) return;
       const next = replaces ? await firstThatLoads(entries) : null;
       // With nothing to open instead, the layout stays on screen, and it needs
       // its entry for an edit to be saved.

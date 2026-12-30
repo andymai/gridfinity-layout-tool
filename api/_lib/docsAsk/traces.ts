@@ -8,6 +8,7 @@ import type {
 } from '../agent/index.js';
 import { SEND_REPORT } from '../agent/index.js';
 import { captureServerEvent, deliverServerEvent } from '../serverEvents.js';
+import type { TurnLevel } from './levels.js';
 
 export interface ToolCall {
   readonly name: string;
@@ -52,6 +53,8 @@ export interface AskTrace {
   readonly photo: boolean;
   readonly photoScale?: PhotoScaleFacts | undefined;
   readonly onScreen?: OnScreen | undefined;
+  /** The level that the request ended on, for a question from a panel with levels. */
+  readonly level?: TurnLevel | undefined;
   /** The app door answered a staff account in staff mode (`APP_ASSISTANT_ENABLED=staff`). */
   readonly staff: boolean;
   /** The question's earlier requests, from the envelope that this request resumes. */
@@ -178,6 +181,9 @@ export function sendAskTrace(trace: AskTrace): void {
   const chat = {
     docs_ask_turns_sent: trace.chat.sent,
     docs_ask_turns_dropped: trace.chat.dropped,
+    ...(trace.level === undefined
+      ? {}
+      : { docs_ask_level: trace.level.on, docs_ask_step_up: trace.level.stepUp ?? null }),
     ...(client === undefined
       ? {}
       : {
@@ -187,6 +193,7 @@ export function sendAskTrace(trace: AskTrace): void {
           docs_ask_answers_stored: client.stored,
           ...(client.from === undefined ? {} : { docs_ask_from: client.from }),
           ...(client.starter === undefined ? {} : { docs_ask_starter: client.starter }),
+          ...(client.start === undefined ? {} : { docs_ask_level_start: client.start }),
         }),
   };
   if (trace.waitsFor !== undefined) {
