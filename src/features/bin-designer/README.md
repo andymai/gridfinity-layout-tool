@@ -534,7 +534,7 @@ estimates), and the source file name.
 2. **`compartments.floorRaises` is one more id-keyed parallel array** — remapped through `renumberCompartments` in every mutation like `compartmentTexts`, absent when empty, and clamped at generation so `MIN_RAISED_CAVITY_MM` of pocket survives; the panel's ceiling (`maxCompartmentFloorRaiseMm`) measures from the same lip-taper-adjusted interior height, so the slider never names a raise the slab then loses.
 3. **Min compartment size is 5mm** - smaller cells skip wall generation
 4. **Auto-save only for saved designs** - "Untitled" bins don't persist. An edit can sit unsaved for over a second (debounce, then a wait on generation), and storage reads do not wait for writes, so anything that opens another design must read it through `useDesignerUrlSync` or after `settleDesignSaves()` (`hooks/designSaveGate.ts`). A new design that can open while the designer is closed goes after `storeOpenDesign()` (`utils/storeOpenDesign.ts`): it also retries the edit that failed as the designer closed, drops that edit when the design's stored settings changed since then (another tab, sync, or the layout), and shows the message for a failed save. A read that starts first can miss the edit, or a variant its parent's change. A reload that the app starts itself waits for it too (`saveBeforeReload`).
-   - **Two tabs**: `writeOpenDesign` versions another tab's stored copy before it writes. Code that stores params and shows them without `loadDesign` must call `noteStoredBase`.
+   - **Two tabs**: `writeOpenDesign` versions a copy stored by another tab or by sync before it writes over it. Code that stores params and shows them without `loadDesign` must call `noteStoredBase`.
 5. **Half-cells get no magnet holes** - only full 1×1 unit cells
 6. **Solid style skips shell** - `buildBinBox`'s `solid` flag bypasses `.shell()`, so wallThickness is irrelevant
 7. **Label tabs skip solid bins** - both generation and ghost overlay guard against `style === 'solid'`. Tabs default to `edges: 'back'` (legacy); `'front'` and `'both'` enable tuck-under ledges (#1898). `inset` (mm) slides the tab inward from its anchor wall for shorter coverage. In `'both'` mode the front tab silently drops when `2·depth + 2·inset > compartmentDepth` and the panel surfaces an inline warning.
@@ -806,7 +806,7 @@ which is unnamed, capped at `MAX_HISTORY`, and gone on reload.
 - **Capture is manual.** Layouts snapshot on a timer
   (`core/storage/SnapshotService`); a design version is written only on request,
   or as the automatic `pre-restore` copy taken before a restore
-  or a write over another tab's change.
+  or a write over a change from another tab or device.
 - **`restoreVersion` is not `loadDesign`.** `loadDesign` clears history because it
   switches designs. `restoreVersion` pushes a history entry and keeps
   `currentDesignId`, so a restore is undoable like any other edit.
