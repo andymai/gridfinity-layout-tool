@@ -1,0 +1,31 @@
+src/features/bin-designer/utils/compartmentTabFit.ts
+  s_37f74829e5f60b::t_d37ecbb268e021 221,225
+src/features/bin-designer/utils/printEstimates.ts
+  s_37f74829e5f60b::t_23541178a59c60 28-29,274-279,290-297,361,510-511,519,527-532
+src/features/bin-designer/utils/printLabelTabVolume.ts
+  s_37f74829e5f60b::t_7d4d46d9e46e1c 11-12,25-26,64,129-131,173-177
+src/features/bin-designer/utils/printLowFrontVolume.ts
+  s_37f74829e5f60b::t_456034abc3ac65 1-99
+src/features/bin-designer/utils/printPatternSavings.ts
+  s_37f74829e5f60b::t_0262dd4ec33cd8 18-20,60-67,91-93,96-102,125-127,130,145,151,169-179,184-193,240-241,254-256,262-267,270-272
+src/features/bin-designer/utils/printShellVolume.ts
+  s_37f74829e5f60b::t_ba99b7432fd28b 56-65
+src/features/generation/worker/generators/printEstimates.base.scenario.test.ts
+  s_37f74829e5f60b::t_c3242c9fca6875 405-452
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f65a63b504489489f04419c950a96651f1aebe1e",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
