@@ -28,15 +28,18 @@ const sale = {
   metadata: { pack: 'ask-ai-credits', credits: '25' },
 };
 
-async function send(type: string, object: unknown, secret = SECRET): Promise<number> {
+async function reply(type: string, object: unknown, secret = SECRET): Promise<Response> {
   // Spaces and a letter outside ASCII, which a parse and a new stringify would not keep as bytes.
   const body = `{ "type": "${type}",  "data": { "object": ${JSON.stringify(object)} }, "x": "é" }`;
   const time = Math.floor(Date.now() / 1000);
   const signature = createHmac('sha256', secret).update(`${time}.${body}`).digest('hex');
   const headers = { 'stripe-signature': `t=${time},v1=${signature}` };
   const request = new Request('https://example.test/api', { method: 'POST', body, headers });
-  return (await webhook.fetch(request)).status;
+  return webhook.fetch(request);
 }
+
+const send = async (...sent: Parameters<typeof reply>): Promise<number> =>
+  (await reply(...sent)).status;
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -100,7 +103,10 @@ describe('the Stripe webhook', () => {
 
   it('caps the signed requests that write, so that Stripe sends the others again', async () => {
     mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });
-    expect(await send('checkout.session.completed', sale)).toBe(429);
+    const refused = await reply('checkout.session.completed', sale);
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get('Retry-After')).toBe('30');
+    expect(await refused.json()).toMatchObject({ code: 'RATE_LIMITED', retryAfter: 30 });
     expect(mocks.checkRateLimit).toHaveBeenCalledExactlyOnceWith('stripe', 'stripe.webhook');
     expect(mocks.grantCredits).not.toHaveBeenCalled();
   });

@@ -3,9 +3,16 @@ import { creditsEvent, isSignedByStripe } from './_lib/credits/stripe.js';
 import { logger } from './_lib/logger.js';
 import { checkRateLimit, getRedis } from './_lib/rateLimit.js';
 import { captureServerEvent } from './_lib/serverEvents.js';
+import { ErrorCode } from './_lib/shared.js';
 
 const answer = (status: number, body: Record<string, unknown>): Response =>
   Response.json(body, { status });
+
+const rateLimited = (retryAfter = 60): Response =>
+  Response.json(
+    { error: 'Too many events', code: ErrorCode.RATE_LIMITED, retryAfter },
+    { status: 429, headers: { 'Retry-After': String(retryAfter) } }
+  );
 
 /**
  * Stripe tells of a payment or a refund here. It sends an event again until it
@@ -28,7 +35,7 @@ async function receive(request: Request): Promise<Response> {
     const redis = getRedis();
     if (!redis) return answer(503, { error: 'Credit store unavailable' });
     const rate = await checkRateLimit('stripe', 'stripe.webhook');
-    if (!rate.allowed) return answer(429, { error: 'Too many events' });
+    if (!rate.allowed) return rateLimited(rate.retryAfterSeconds);
     if (event.kind === 'refunded') {
       const taken = await takeBackCredits(redis, event.id, event.share);
       if (taken)
