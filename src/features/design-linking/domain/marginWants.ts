@@ -15,7 +15,6 @@ export interface MarginWant {
   readonly binId: BinId;
   /** In the design's own frame. Null: this bin needs no margin from the design. */
   readonly overhang: OverhangConfig | null;
-  /** The bin takes a margin that no design can store, so the design keeps its own overhang. */
   readonly tooWide?: true;
   /** The bin extends again when it leaves the stash, so until then it asks for no change. */
   readonly stashed?: true;
@@ -24,7 +23,6 @@ export interface MarginWant {
 /** What the bins of a layout want from each design that they link to. */
 export type MarginWants = ReadonlyMap<DesignId, readonly MarginWant[]>;
 
-/** Sync drops an overhang past this, and the design's own panel cannot show it. */
 const fitsDesign = (overhang: OverhangConfig): boolean =>
   Object.values(overhangBaseSides(resolveOverhang(overhang))).every(
     (side) => side <= DESIGNER_CONSTRAINTS.MAX_OVERHANG

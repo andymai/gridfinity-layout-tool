@@ -8,7 +8,7 @@ import { migrateParams } from '../constants/paramMigration';
 import { EXAMPLE_DESIGNS } from '../data/examples';
 import { designStoreAdapter } from '../storage/designStoreAdapter';
 import type { BinParams } from '../types';
-import { isStorable, toBuildable } from './storableParams';
+import { isStorable, toBuildable } from '@/features/bin-designer/utils/storableParams';
 
 type Json = Record<string, unknown>;
 type Path = readonly (string | number)[];

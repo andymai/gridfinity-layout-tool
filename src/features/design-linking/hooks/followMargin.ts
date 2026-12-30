@@ -28,7 +28,6 @@ export interface MarginOutcome {
   readonly copied: readonly string[];
   /** Designs that changed meanwhile, here or in the open editor, so they need another try. */
   readonly waiting: readonly DesignId[];
-  /** A bin takes a margin that its design cannot store. */
   readonly tooWide: boolean;
 }
 
