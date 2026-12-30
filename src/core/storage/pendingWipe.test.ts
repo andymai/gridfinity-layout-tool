@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isWipePending, noteWipe, settleWipes, withdrawWipe } from './pendingWipe';
+import {
+  isOnlyDatabaseLeftToWipe,
+  isWipePending,
+  leaveDatabaseToWipe,
+  noteWipe,
+  settleWipes,
+  withdrawWipe,
+} from './pendingWipe';
 
 beforeEach(() => localStorage.clear());
 
@@ -53,5 +60,40 @@ describe('a wipe that several tabs ask for', () => {
     settleWipes();
     expect(isWipePending()).toBe(false);
     expect(localStorage).toHaveLength(1);
+  });
+});
+
+describe('a wipe that is done except for the database', () => {
+  beforeEach(() => vi.stubGlobal('indexedDB', undefined));
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('waits for a page with a database, until the person asks for another wipe', () => {
+    noteWipe();
+    noteWipe();
+    expect(isWipePending()).toBe(true);
+    leaveDatabaseToWipe();
+    expect([isWipePending(), isOnlyDatabaseLeftToWipe()]).toEqual([false, true]);
+
+    const later = noteWipe();
+    expect([isWipePending(), isOnlyDatabaseLeftToWipe()]).toEqual([true, false]);
+    withdrawWipe(later);
+    expect(isWipePending()).toBe(false);
+
+    vi.unstubAllGlobals();
+    expect(isWipePending()).toBe(true);
+    settleWipes();
+    expect([isWipePending(), isOnlyDatabaseLeftToWipe()]).toEqual([false, false]);
+  });
+
+  it('is noted at its end when the storage was too full for the request', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+      throw new DOMException('QuotaExceededError');
+    });
+    noteWipe();
+    expect(localStorage).toHaveLength(0);
+    leaveDatabaseToWipe();
+    vi.unstubAllGlobals();
+    expect(isWipePending()).toBe(true);
   });
 });

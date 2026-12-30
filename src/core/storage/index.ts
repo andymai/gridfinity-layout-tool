@@ -137,6 +137,7 @@ export { runLocalStorageMigrations } from './localStorageMigrations';
 
 export {
   clearAllAppData,
+  clearLayoutDatabases,
   clearPersonalEntries,
   clearStoredLayouts,
   runDataClear,

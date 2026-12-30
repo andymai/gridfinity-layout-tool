@@ -29,6 +29,10 @@ import {
 import type * as DataCleared from '@/core/storage/dataCleared';
 import { DATA_CLEAR_KEY } from '@/core/storage/storageKeys';
 import { queueLibraryWrite, saveOpenLayout, useLayoutStore, useLibraryStore } from '@/core/store';
+import { enqueue, getAll } from '@/core/sync/outbox';
+import { unlessSignedOut } from '@/core/sync/session/pendingSignOut';
+import { useSessionStore } from '@/core/sync/session/useSession';
+import { runSignOut } from '@/core/sync/signOut';
 import { syncAdapters } from '@/shared/sync/syncAdapters';
 import { fakeLocks } from '@/test/mocks/locks';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
@@ -275,13 +279,17 @@ describe('runWipe', () => {
   });
 });
 
+function takeDatabaseAway(): void {
+  closeDatabase();
+  eventDb.close();
+  resetStorageBackendCache();
+  vi.stubGlobal('indexedDB', undefined);
+}
+
 describe('in a browser without IndexedDB', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
-    closeDatabase();
-    eventDb.close();
-    resetStorageBackendCache();
-    vi.stubGlobal('indexedDB', undefined);
+    takeDatabaseAway();
     await startApp();
     localStorage.setItem('gflt-last-signed-in-user', 'u1');
     localStorage.setItem('gridfinity-community-display-name-v1', 'Sam');
@@ -312,6 +320,93 @@ describe('in a browser without IndexedDB', () => {
     await finishPendingWipe(syncAdapters, vi.fn());
     expect(restartApp).toHaveBeenCalledOnce();
     expectWiped();
+  });
+});
+
+describe('a wipe that has no database to empty', () => {
+  const stopFollowing = vi.fn();
+  const user = { userId: 'u1', provider: 'google', email: 'a@x', signedInAt: 100 } as const;
+
+  /** Starts the app as the next page does, and again after a wipe that it finished. */
+  async function openNextPage() {
+    _resetAppDataCleared();
+    vi.mocked(restartApp).mockClear();
+    await finishPendingWipe(syncAdapters, stopFollowing);
+    const restarts = vi.mocked(restartApp).mock.calls.length;
+    _resetAppDataCleared();
+    await finishPendingWipe(syncAdapters, stopFollowing);
+    expect(restartApp).toHaveBeenCalledTimes(restarts);
+    const library = await startApp();
+    return { restarts, names: library.entries.map((entry) => entry.name) };
+  }
+
+  async function renameOpenLayout(name: string): Promise<void> {
+    const { layout, importLayout } = useLayoutStore.getState();
+    importLayout({ ...layout, name }, useLibraryStore.getState().library.activeLayoutId, 'init');
+    await saveOpenLayout();
+  }
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await startApp();
+    await renameOpenLayout('Stored');
+    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1, op: 'put' });
+    localStorage.setItem('gflt-last-signed-in-user', 'u1');
+    takeDatabaseAway();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    expect(stopFollowing).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['runs', () => runWipe(syncAdapters)],
+    [
+      'is finished by a start',
+      async () => {
+        noteWipe();
+        await finishPendingWipe(syncAdapters, stopFollowing);
+      },
+    ],
+  ])('empties it at the first start that has it, when the wipe %s', async (_title, wipe) => {
+    await wipe();
+    vi.unstubAllGlobals();
+    expect(isWipePending()).toBe(true);
+    expect(await openNextPage()).toEqual({ restarts: 1, names: ['Untitled layout'] });
+    expect(await getAll()).toEqual([]);
+    expect(isWipePending()).toBe(false);
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBeNull();
+  });
+
+  it('keeps what was made since, at each start without it and at the one that empties it', async () => {
+    await runWipe(syncAdapters);
+    expect(await openNextPage()).toEqual({ restarts: 0, names: ['Untitled layout'] });
+    await renameOpenLayout('Made since');
+    localStorage.setItem('gridfinity-community-display-name-v1', 'Alex');
+    localStorage.setItem('gflt-synced-settings-modified-at', '5');
+    expect(await openNextPage()).toEqual({ restarts: 0, names: ['Made since'] });
+
+    vi.unstubAllGlobals();
+    expect(await openNextPage()).toEqual({ restarts: 1, names: ['Made since'] });
+    expect(useLayoutStore.getState().layout.name).toBe('Made since');
+    expect(localStorage.getItem('gridfinity-community-display-name-v1')).toBe('Alex');
+    expect(localStorage.getItem('gflt-synced-settings-modified-at')).toBe('5');
+    expect(localStorage.getItem('gflt-last-signed-in-user')).toBe('u1');
+    expect(await openNextPage()).toEqual({ restarts: 0, names: ['Made since'] });
+  });
+
+  it('completes the sign-out, also at a start before the server has confirmed it', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    const onAnonymous = vi.fn();
+    const promptKeepLocal = () => Promise.resolve('wipe' as const);
+    useSessionStore.setState({ status: 'authenticated', user });
+    const result = await runSignOut({ adapters: syncAdapters, promptKeepLocal, onAnonymous });
+    useSessionStore.setState({ user: null });
+    expect(result.status).toBe('wiped');
+    expect(onAnonymous).toHaveBeenCalledOnce();
+    await openNextPage();
+    expect(await unlessSignedOut(user)).toBeNull();
   });
 });
 

@@ -168,6 +168,13 @@ async function clearEverything(): Promise<void> {
   ]);
 }
 
+/** The part of `clearStoredLayouts` that is not in localStorage. */
+export async function clearLayoutDatabases(): Promise<void> {
+  await deleteGeometryCaches();
+  await clearIndexedDB();
+  clearLabelSizesCache();
+}
+
 /**
  * Removes the layouts, their history and everything kept about them. The next
  * start makes a new library. It looks in localStorage when the database holds
@@ -175,9 +182,7 @@ async function clearEverything(): Promise<void> {
  * database fails, the person keeps what is stored.
  */
 export async function clearStoredLayouts(): Promise<void> {
-  await deleteGeometryCaches();
-  await clearIndexedDB();
-  clearLabelSizesCache();
+  await clearLayoutDatabases();
   clearSharedWithMe();
   removeLocalStorageKeys(
     (key) =>
