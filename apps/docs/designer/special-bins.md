@@ -122,7 +122,7 @@ The <Ui k="binDesigner.base.bodyType" /> picker in the <Ui k="binDesigner.group.
 
 Two more kinds of design live in the design library:
 
-- **Imported bin.** Already have an STL of a bin? In the library, click <Ui k="common.import" /> and drop the STL file. Set the width, depth and height in units, then click <Ui k="binDesigner.importBin.save" />. The units set the space that the bin takes in a layout. The Layout Tool never resizes the mesh. See [Use an imported bin in a layout](#use-an-imported-bin-in-a-layout).
+- **Imported bin.** Already have an STL of a bin? In the library, click <Ui k="common.import" /> and drop the STL file. If the model lies on its side, the Flip buttons beside it turn it by 90° around the X, Y or Z axis. Set the width, depth and height in units, then click <Ui k="binDesigner.importBin.save" />. The units set the space that the bin takes in a layout. The Layout Tool never resizes the mesh. See [Use an imported bin in a layout](#use-an-imported-bin-in-a-layout).
 - **Workshop build.** <Ui k="binDesigner.newWorkshop" /> starts a tool holder built from parts on a Gridfinity base. See [Workshop](../cutouts/workshop).
 
 <Screenshot id="designer-special-bins-import-stl" alt="The Import STL as bin dialog shows the tray mesh in a 3D view, its size of 83.5 x 41.5 x 21.0 mm, and the width, depth and height steppers set to 2, 1 and 3 units." spec="Bin designer, Saved designs, Import. Drop an STL of an open tray, 83.5 x 41.5 x 21 mm. Crop to the Import STL as bin dialog." />

@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting prints
-description: 'Solve common problems with exported files: tight bins, missing labels or bins, rejected 3MF files and wrong colors.'
+description: 'Solve common print problems: lifted corners, failed feet, tight bins, missing labels, rejected 3MF files and wrong colors.'
 questions:
   - 'I slice in Cura, and my bin feet stick in the plate. What do I change?'
   - "My 4 × 3 bin with a honeycomb wall pattern won't export. Why?"
@@ -24,6 +24,7 @@ Something went wrong with a print or an export? Find what you see below. Each pr
 | Where            | What you see                                                                                                                                                                                                                        |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | In the plate     | [A bin is too tight](#a-bin-is-too-tight-in-the-plate) or [flares at the bottom](#still-tight-with-the-same-grid), [sits high](#a-bin-sits-high-on-one-spot), or [is hard to lift out](#a-big-bin-with-magnets-is-hard-to-lift-out) |
+| On the print bed | [A corner lifts from the bed](#a-corner-lifts-from-the-bed), or [the print fails where the feet end](#the-print-fails-where-the-feet-end)                                                                                           |
 | Baseplate pieces | [Connector keys are too tight](#the-connector-keys-are-too-tight) or [too loose](#the-connector-keys-are-too-loose), or [stacked plates stick together](#stacked-plates-stick-together)                                             |
 | Labels           | [Labels are blank or missing](#the-labels-are-blank-or-missing)                                                                                                                                                                     |
 | The layout ZIP   | [Bins are missing](#bins-are-missing-from-the-layout-zip), or [the baseplate is missing](#the-baseplate-is-missing-from-the-layout-zip)                                                                                             |
@@ -53,6 +54,37 @@ Something went wrong with a print or an export? Find what you see below. Each pr
 For a 0.4 mm nozzle, a value near 0.2 mm usually works, or −0.2 mm in Cura. If the bin is still tight, raise the value a little at a time. In Cura, make it a little more negative.
 
 **Why:** the nozzle presses the first layer onto the hot bed, so that layer spreads out. The bottom of each foot is then wider than its pocket. A first layer that prints too close to the bed makes this worse, so check the first-layer height of your printer too.
+
+## A corner lifts from the bed
+
+**Fix:** go through these steps in order, and print again after each one.
+
+1. Wash the bed with warm water and dish soap, and dry it. Don't touch it after that.
+2. Add a brim of about 5 mm in your slicer. The table below says where. Check the width as well as the type, because a brim of 0 mm prints nothing.
+3. Keep cold air away from the printer. Close its door, or move it away from an open window. For PLA in a closed printer, leave the lid open.
+4. Print smaller pieces. For a baseplate, set a smaller <Ui k="baseplate.printBedSize" />, so that it splits into more pieces. See [Split for your print bed](../baseplates/splitting).
+
+| Slicer                   | Setting                                                    |
+| ------------------------ | ---------------------------------------------------------- |
+| PrusaSlicer              | Print Settings > Skirt and brim > Brim type and Brim width |
+| Bambu Studio, OrcaSlicer | Others > Brim type                                         |
+| Cura                     | Build Plate Adhesion > Build Plate Adhesion Type           |
+
+**Why:** plastic shrinks when it cools. The wider the part, the harder it pulls at its corners, so a large baseplate lifts sooner than a small bin.
+
+## The print fails where the feet end
+
+The first layers look good. Then, about 5 mm above the bed, a foot comes loose or the floor gets rough.
+
+**Fix:**
+
+1. Wash the bed, and make sure that the first layer sticks at every foot.
+2. Print with 15% infill or more, so that the floor has something to rest on.
+3. Set the part cooling fan to the normal value for your filament. The top of a foot leans out, and its edge curls up when it stays hot.
+4. Turn on Z hop in your slicer, so that the nozzle lifts over the feet when it moves between them.
+5. Print the bin with its feet on the bed and without supports.
+
+**Why:** every foot starts as a small island of its own. Until the floor joins them, each foot holds on to the bed alone, and a nozzle that hits a curled edge can knock it over.
 
 ## A bin sits high on one spot
 

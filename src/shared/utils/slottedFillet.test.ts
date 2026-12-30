@@ -14,7 +14,7 @@ import type { SlottedCavity } from './slottedFillet';
 import {
   dividerGrooveDepth,
   getEffectiveSlotDimensions,
-  tabEngagement,
+  wallTabEngagement,
 } from '@/shared/utils/slotMath';
 
 const CAVITY: SlottedCavity = { innerW: 81.1, innerD: 81.1, wallHeight: 37.25, hasLip: true };
@@ -137,7 +137,7 @@ describe('dividerFilletSeat', () => {
       const { thickness, clearance } = params.dividerPieces;
       const { slotDepth } = getEffectiveSlotDimensions(params.wallThickness, thickness, clearance);
       const gd = dividerGrooveDepth(params);
-      const tab = tabEngagement(slotDepth, clearance);
+      const tab = wallTabEngagement(slotDepth, clearance);
       const r = seat.filletRadius;
       const rc = seat.channelRadius;
       const rp = seat.cornerRadius;

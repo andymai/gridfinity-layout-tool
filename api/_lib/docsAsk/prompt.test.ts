@@ -323,13 +323,48 @@ describe('contextMessage on the app door', () => {
     );
   });
 
-  it('asks what to fix after a decline, with tap answers and no guess', () => {
+  it('offers concrete other versions after a decline, never an empty reason', () => {
     const app = promptText(corpus, 'app/layout', 'en', 'app');
-    expect(app).toContain('do not guess why');
+    const from = app.indexOf('A change that the reader did not apply:');
+    const rule = app.slice(from, app.indexOf('\n\n', from));
+    expect(rule).toContain('do not guess why');
+    expect(rule).toContain('2 or 3 tap answers');
+    expect(rule).toContain('other versions of the same change');
+    // A rename has no number and no place, and a delete has no other version.
+    expect(rule).toContain('a number, a place or a name');
+    expect(rule).toContain('such as a delete, ask without taps');
+    expect(rule).toContain('Never repeat the refused version');
+    const taps = [...rule.matchAll(/\[\[reply:([^\]]+)\]\]/g)].map(([, text]) => text);
+    expect(taps).toEqual(['2 mm shorter', 'On the back wall']);
     for (const reply of ['Wrong size', 'Wrong place', 'Not what I meant', 'Just looking']) {
-      expect(app).toContain(`[[reply:${reply}]]`);
+      expect(app).not.toContain(`[[reply:${reply}]]`);
     }
-    expect(app).toContain('or when the reader did not apply a change');
+    expect(app).toContain('or when the reader did not apply a change that has another version.');
+  });
+
+  it('says which side a size word was taken as, and still proposes at once', () => {
+    const app = promptText(corpus, 'app/designer/shape', 'en', 'app');
+    expect(app).toContain('When a size word can mean two sides or two directions');
+    expect(app).toContain('do not ask first whether they want it');
+    expect(contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs')).not.toContain(
+      'When a size word can mean'
+    );
+  });
+
+  it('puts one change card in each round, with the next one after Apply', () => {
+    const app = promptText(corpus, 'app/layout', 'en', 'app');
+    expect(app).toContain('One change card in each round');
+    expect(app).toContain('a summary that says that the next one follows after Apply');
+  });
+
+  it('searches the docs for a drawer named by brand or model, and gives no size itself', () => {
+    const app = promptText(corpus, 'app/layout', 'en', 'app');
+    const from = app.indexOf('When the reader names a drawer by brand or model');
+    const rule = app.slice(from, app.indexOf('because models differ', from));
+    expect(rule).toContain('search the docs for its inside size before you ask for one');
+    expect(rule).toContain('they must measure theirs');
+    // The sizes live in the docs, so a number here could go out of date.
+    expect(rule).not.toMatch(/\d/);
   });
 
   it('adds fixed guidance for a task command, with the reader text quoted as data', () => {

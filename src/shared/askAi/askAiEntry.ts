@@ -16,9 +16,6 @@ export type AskAiWay =
 // The command lives in the Ask AI feature, which code out here cannot import.
 export const ASK_AI_CHECK = '/check';
 
-/** As the server takes it. */
-export const ASK_AI_QUESTION_MAX = 1000;
-
 /** The part of the bin designer's model that a question was asked at. */
 export interface AskedPart {
   /** The `designSession` of its design. An unsaved design has no id. */

@@ -171,6 +171,21 @@ describe('ExportDialog', () => {
     expect(screen.getByText('No mesh')).toBeInTheDocument();
   });
 
+  it('puts the action of the reason below it, only while the download is off', () => {
+    const onClick = vi.fn();
+    const props = {
+      ...defaultProps,
+      noMeshWarning: 'Engine stopped',
+      noMeshAction: { label: 'Reload', onClick },
+    };
+    const { rerender } = render(<ExportDialog {...props} canExport={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(onClick).toHaveBeenCalledOnce();
+
+    rerender(<ExportDialog {...props} canExport />);
+    expect(screen.queryByRole('button', { name: 'Reload' })).not.toBeInTheDocument();
+  });
+
   it('calls onDownload when download button clicked', () => {
     const onDownload = vi.fn();
     render(<ExportDialog {...defaultProps} onDownload={onDownload} />);
