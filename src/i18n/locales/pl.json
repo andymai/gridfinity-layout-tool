@@ -4889,6 +4889,7 @@
   "layoutExport.progress.labels": "Eksportowanie płytek etykiet ({current}/{total})",
   "layoutExport.skippedNotice": "Biny niepowiązane z zapisanym projektem są pomijane ({skipped} z {total}).",
   "layoutExport.success": "Układ wyeksportowany.",
+  "layoutExport.tooManyColors": "Jeden wspólny plik mieści do 16 kolorów. Użyj mniejszej liczby kolorów albo wyeksportuj układ jako STL.",
   "layoutExport.title": "Eksportuj układ",
   "layouts.accessed": "Otwarto",
   "layouts.active": "Aktywny",

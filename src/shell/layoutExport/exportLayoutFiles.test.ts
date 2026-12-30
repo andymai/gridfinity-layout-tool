@@ -356,7 +356,10 @@ describe('exportLayoutFiles', () => {
       expect(result).toHaveProperty('errors', [failure]);
     });
 
-    it('gives the error of the 3MF project file', async () => {
+    const exportColored = (
+      count: number,
+      colorsOf: (i: number) => { readonly body: string; readonly base: string }
+    ): ReturnType<typeof exportLayoutFiles> => {
       const id = (i: number): DesignId => designId(`colors-${i}`);
       const base = request(id(0), {
         format: '3mf',
@@ -372,9 +375,9 @@ describe('exportLayoutFiles', () => {
       const { design } = base.loaded[0];
       if (!design?.params) throw new Error('No design');
       const { params } = design;
-      const all = Array.from({ length: 9 }, (_, i) => i);
+      const all = Array.from({ length: count }, (_, i) => i);
 
-      const result = await exportLayoutFiles({
+      return exportLayoutFiles({
         ...base,
         layout: createTestLayout({
           name: 'Desk',
@@ -390,18 +393,44 @@ describe('exportLayoutFiles', () => {
             name: `Box ${i}`,
             params: {
               ...params,
-              featureColors: {
-                ...params.featureColors,
-                enabled: true,
-                body: `#0000${i}0`,
-                base: `#00${i}0ff`,
-              },
+              featureColors: { ...params.featureColors, enabled: true, ...colorsOf(i) },
             },
           },
         })),
       });
+    };
+    const twoColors = (i: number) => ({ body: `#0000${i}0`, base: `#00${i}0ff` });
+
+    it('gives the error of the 3MF project file', async () => {
+      const result = await exportColored(9, twoColors);
 
       expect(result).toHaveProperty('errors', [expect.any(TooManyColorsError)]);
+      expect(result).toMatchObject({
+        kind: 'projectFailed',
+        projectError: expect.any(TooManyColorsError),
+      });
+      expect(result).not.toHaveProperty('zip');
+    });
+
+    it('gives no ZIP when the 3MF project file fails for another reason', async () => {
+      const result = await exportColored(1, () => ({ body: 'blue', base: '#00ff00' }));
+
+      const failure = new Error(
+        '3MF color config: material 0 color "blue" is not in #RRGGBB or #RRGGBBAA format'
+      );
+      expect(result).toMatchObject({ kind: 'projectFailed', projectError: failure });
+      expect(result).toHaveProperty('errors', [failure]);
+      expect(result).not.toHaveProperty('zip');
+    });
+
+    it('ships a 3MF project file with 16 colors', async () => {
+      const sharedColor = DEFAULT_BIN_PARAMS.featureColors.labelTab;
+      const result = await exportColored(8, (i) =>
+        i === 0 ? { ...twoColors(i), body: sharedColor } : twoColors(i)
+      );
+
+      expect(result).toMatchObject({ kind: 'zip', shippedParts: 8, errors: [] });
+      expect(Object.keys(await zipFiles(result))).toContain('desk.3mf');
     });
   });
 

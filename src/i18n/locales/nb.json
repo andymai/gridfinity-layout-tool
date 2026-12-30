@@ -4655,6 +4655,7 @@
   "layoutExport.progress.labels": "Eksporterer etikettplater ({current}/{total})",
   "layoutExport.skippedNotice": "Binger som ikke er koblet til et lagret design, hoppes over ({skipped} av {total}).",
   "layoutExport.success": "Oppsett eksportert.",
+  "layoutExport.tooManyColors": "Ett prosjekt har plass til opptil 16 farger. Bruk færre farger, eller eksporter oppsettet som STL.",
   "layoutExport.title": "Eksporter oppsett",
   "layouts.accessed": "Tilgang",
   "layouts.active": "Aktiv",

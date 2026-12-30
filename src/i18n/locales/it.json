@@ -4655,6 +4655,7 @@
   "layoutExport.progress.labels": "Esportazione targhette etichetta ({current}/{total})",
   "layoutExport.skippedNotice": "I bin non collegati a un design salvato vengono saltati ({skipped} di {total}).",
   "layoutExport.success": "Layout esportato.",
+  "layoutExport.tooManyColors": "Un progetto contiene al massimo 16 colori. Usa meno colori, oppure esporta il layout come STL.",
   "layoutExport.title": "Esporta layout",
   "layouts.accessed": "Aperto",
   "layouts.active": "Attivo",

@@ -4772,6 +4772,7 @@
   "layoutExport.progress.labels": "Exportuji štítkové destičky ({current}/{total})",
   "layoutExport.skippedNotice": "Biny nepropojené s uloženým návrhem jsou vynechány ({skipped} z {total}).",
   "layoutExport.success": "Rozvržení exportováno.",
+  "layoutExport.tooManyColors": "Jeden projekt pojme nejvýše 16 barev. Použijte méně barev, nebo exportujte rozvržení jako STL.",
   "layoutExport.title": "Exportovat rozvržení",
   "layouts.accessed": "Otevřeno",
   "layouts.active": "Aktivní",

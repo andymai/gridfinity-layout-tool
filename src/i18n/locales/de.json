@@ -4655,6 +4655,7 @@
   "layoutExport.progress.labels": "Etikettenplatten werden exportiert ({current}/{total})",
   "layoutExport.skippedNotice": "Bins ohne verknüpftes Design werden übersprungen ({skipped} von {total}).",
   "layoutExport.success": "Layout exportiert.",
+  "layoutExport.tooManyColors": "Ein Projekt fasst höchstens 16 Farben. Verwende weniger Farben oder exportiere das Layout als STL.",
   "layoutExport.title": "Layout exportieren",
   "layouts.accessed": "Zugegriffen",
   "layouts.active": "Aktiv",

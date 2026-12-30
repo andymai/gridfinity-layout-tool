@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
   },
   triggerDownload: vi.fn(),
   trackEvent: vi.fn(),
+  trackToolConverted: vi.fn(),
   buildBaseplateExportPieces: vi.fn(),
   loadDesign: vi.fn(),
   buildLayoutProjectFile: vi.fn(),
@@ -38,6 +39,7 @@ vi.mock('@/shared/generation/exportUtils', async (orig) => ({
 vi.mock('@/shared/analytics/posthog', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   trackEvent: h.trackEvent,
+  trackToolConverted: h.trackToolConverted,
 }));
 vi.mock('@/shared/analytics/posthog/eventsErrors', { spy: true });
 // Mock the defining module, not the feature barrel: useLayoutExport deep-imports
@@ -61,6 +63,7 @@ import { BaseplateBedOverageError } from '@/features/baseplate/utils/buildBasepl
 import { WorkerRequestError } from '@/features/generation/bridge/bridgeTypes';
 import { useToastStore } from '@/core/store/toast';
 import { captureException } from '@/shared/analytics/posthog/eventsErrors';
+import { TooManyColorsError } from '@/shared/generation/export';
 import type { ThreeMFObject } from '@/shared/generation/export';
 import { boxStl } from '@/test/meshFixtures';
 
@@ -477,6 +480,51 @@ describe('useLayoutExport', () => {
       prepare();
       expect(await exportNow()).toBe(outcome);
       expect(reports()).toEqual([]);
+    });
+  });
+
+  describe('when the 3MF project file fails', () => {
+    const COLOR_LIMIT =
+      'One project holds up to 16 colors. Use fewer colors, or export the layout as STL.';
+    const context = { source: 'layout_export', export_format: '3mf', failed_count: 1 };
+    const broken = new Error('no plate');
+    const crash = new WorkerRequestError('Geometry kernel crashed', 'KERNEL_CRASHED');
+
+    const failWith = async (error: Error): Promise<void> => {
+      h.buildLayoutProjectFile.mockRejectedValue(error);
+      const { result } = renderHook(() => useLayoutExport());
+      const outcome = await act(() =>
+        result.current.exportLayout('3mf', 'z', { ...CONFIG, format: '3mf' })
+      );
+      expect(outcome).toBe('failed');
+    };
+
+    beforeEach(() => {
+      h.bridge.exportBin.mockResolvedValue({ data: boxStl(), fileName: 'x', format: 'stl' });
+    });
+
+    it.each<[string, Error, string, unknown[]]>([
+      ['the color limit', new TooManyColorsError('18 colors'), COLOR_LIMIT, []],
+      ['another failure', broken, 'no plate', [[broken, context]]],
+    ])('downloads nothing and gives one message for %s', async (_name, error, message, reports) => {
+      await failWith(error);
+
+      expect(useToastStore.getState().toasts).toEqual([
+        expect.objectContaining({ type: 'error', message }),
+      ]);
+      expect(h.triggerDownload).not.toHaveBeenCalled();
+      expect(h.trackEvent).not.toHaveBeenCalledWith('ui.layoutExported', expect.anything());
+      expect(h.trackToolConverted).not.toHaveBeenCalled();
+      expect(vi.mocked(captureException).mock.calls).toEqual(reports);
+    });
+
+    it('still reports a bin that crashed before the color limit', async () => {
+      h.bridge.exportBin.mockRejectedValueOnce(crash).mockRejectedValueOnce(crash);
+
+      await failWith(new TooManyColorsError('18 colors'));
+
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([COLOR_LIMIT]);
+      expect(vi.mocked(captureException).mock.calls).toEqual([[crash, context]]);
     });
   });
 

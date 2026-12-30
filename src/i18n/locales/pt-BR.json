@@ -4655,6 +4655,7 @@
   "layoutExport.progress.labels": "Exportando placas de rótulo ({current}/{total})",
   "layoutExport.skippedNotice": "Compartimentos não vinculados a um design salvo são ignorados ({skipped} de {total}).",
   "layoutExport.success": "Layout exportado.",
+  "layoutExport.tooManyColors": "Um projeto comporta até 16 cores. Use menos cores ou exporte o layout como STL.",
   "layoutExport.title": "Exportar layout",
   "layouts.accessed": "Acessado",
   "layouts.active": "Ativo",

@@ -4655,6 +4655,7 @@
   "layoutExport.progress.labels": "Exportando placas de etiqueta ({current}/{total})",
   "layoutExport.skippedNotice": "Los bins no vinculados a un diseño guardado se omiten ({skipped} de {total}).",
   "layoutExport.success": "Disposición exportada.",
+  "layoutExport.tooManyColors": "Un proyecto admite hasta 16 colores. Usa menos colores o exporta la disposición como STL.",
   "layoutExport.title": "Exportar disposición",
   "layouts.accessed": "Accedido",
   "layouts.active": "Activo",

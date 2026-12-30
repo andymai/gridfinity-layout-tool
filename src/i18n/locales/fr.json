@@ -4655,6 +4655,7 @@
   "layoutExport.progress.labels": "Export des plaques d'étiquette ({current}/{total})",
   "layoutExport.skippedNotice": "Les bacs non liés à un modèle enregistré sont ignorés ({skipped} sur {total}).",
   "layoutExport.success": "Disposition exportée.",
+  "layoutExport.tooManyColors": "Un projet contient 16 couleurs au plus. Utilisez moins de couleurs, ou exportez la disposition en STL.",
   "layoutExport.title": "Exporter la disposition",
   "layouts.accessed": "Consulté",
   "layouts.active": "Actif",

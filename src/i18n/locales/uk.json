@@ -4889,6 +4889,7 @@
   "layoutExport.progress.labels": "Експорт пластин етикеток ({current}/{total})",
   "layoutExport.skippedNotice": "Біни, не повʼязані зі збереженим дизайном, пропускаються ({skipped} з {total}).",
   "layoutExport.success": "Розкладку експортовано.",
+  "layoutExport.tooManyColors": "Один проєкт вміщує до 16 кольорів. Використайте менше кольорів або експортуйте розкладку як STL.",
   "layoutExport.title": "Експортувати розкладку",
   "layouts.accessed": "Відкрито",
   "layouts.active": "Активна",

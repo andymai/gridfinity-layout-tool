@@ -5,6 +5,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { unzipSync } from 'fflate';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { TooManyColorsError } from '@/shared/generation/export';
 import type { BinParams } from '@/shared/types/bin';
 import { buildBinDownloadPayload } from '@/features/bin-designer/utils/binDownloadHelpers';
 import {
@@ -481,6 +482,38 @@ describe('makeLayoutFile', () => {
       for (const name of names.filter((n) => n.endsWith('.stl'))) {
         expect(stlTriangles(entries[name]), name).toBeGreaterThan(0);
       }
+    },
+    TIMEOUT
+  );
+
+  it(
+    'gives the reason when the 3MF project cannot hold the colors',
+    async () => {
+      const ids = Array.from({ length: 9 }, (_, i) => i);
+      const layout = createTestLayout({
+        name: 'Desk drawer',
+        drawer: { width: gridUnits(9), depth: gridUnits(1), height: heightUnits(6) },
+        bins: ids.map((i) =>
+          createTestBin({ x: gridUnits(i), y: gridUnits(0), linkedDesignId: designId(`d${i}`) })
+        ),
+      });
+      const linkedDesigns = ids.map((i) => ({
+        id: `d${i}`,
+        name: `Cup ${i}`,
+        params: {
+          ...SMALL_BIN,
+          featureColors: {
+            ...DEFAULT_BIN_PARAMS.featureColors,
+            enabled: true,
+            body: `#0000${i}0`,
+            base: `#00${i}0ff`,
+          },
+        },
+      }));
+      const read = layoutExportForFiles(JSON.stringify({ ...layout, linkedDesigns }));
+      if (!read.ok) throw new Error(read.error.reason);
+
+      await expect(makeLayoutFile(read.value, '3mf')).rejects.toBeInstanceOf(TooManyColorsError);
     },
     TIMEOUT
   );

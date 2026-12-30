@@ -105,6 +105,7 @@ export type LayoutExportResult =
       readonly labelPlates: boolean;
     }
   | ({ readonly kind: 'nothing'; readonly engineCrashed: boolean } & LeftOut)
+  | ({ readonly kind: 'projectFailed'; readonly projectError: unknown } & LeftOut)
   | ({
       readonly kind: 'zip';
       readonly zip: Blob;
@@ -531,12 +532,6 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
     ...(bp?.assemblyImage ? [{ path: 'baseplate/assembly-map.png', data: bp.assemblyImage }] : []),
   ];
 
-  // Pack every collected part onto build plates and seal them into one
-  // project file. The baseplate's pieces are gathered here rather than at
-  // their phase because they are produced after it. Non-model artefacts
-  // (the assembly map) ride along untouched, and a failure keeps whatever
-  // individual parts exist rather than shipping an archive with no
-  // geometry.
   let projectPlateCount = 0;
   let projectPartCount = 0;
   let projectOversize: readonly string[] = [];
@@ -573,9 +568,7 @@ export async function exportLayoutFiles(request: LayoutExportRequest): Promise<L
       }
     } catch (error) {
       errors.push(error);
-      // Keep the individual parts. A project file that failed to build is
-      // a worse outcome than a ZIP of models the user arranges by hand,
-      // but an archive with no geometry at all is worse than both.
+      return { kind: 'projectFailed', projectError: error, ...leftOut };
     }
   }
 

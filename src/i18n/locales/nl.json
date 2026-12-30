@@ -4655,6 +4655,7 @@
   "layoutExport.progress.labels": "Labelplaatjes exporteren ({current}/{total})",
   "layoutExport.skippedNotice": "Bins die niet aan een opgeslagen ontwerp zijn gekoppeld, worden overgeslagen ({skipped} van {total}).",
   "layoutExport.success": "Layout geëxporteerd.",
+  "layoutExport.tooManyColors": "Eén project bevat maximaal 16 kleuren. Gebruik minder kleuren, of exporteer de layout als STL.",
   "layoutExport.title": "Layout exporteren",
   "layouts.accessed": "Geopend",
   "layouts.active": "Actief",

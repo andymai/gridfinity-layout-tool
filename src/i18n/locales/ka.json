@@ -467,6 +467,7 @@
   "layoutExport.binsOnly": "ექსპორტირებულია ყუთები — საბაზისო ფირფიტის გენერირება ვერ მოხერხდა.",
   "layoutExport.baseplateOverBed": "ექსპორტირებულია მხოლოდ ყუთები — საბაზისო ფირფიტის {pieces} ნაწილი საბეჭდ მაგიდაზე არ ეტევა. შეცვალეთ დაყოფა „საბაზისო ფირფიტის“ ჩანართში.",
   "layoutExport.success": "განლაგება ექსპორტირებულია.",
+  "layoutExport.tooManyColors": "ერთ პროექტში მაქსიმუმ 16 ფერი ეტევა. გამოიყენეთ ნაკლები ფერი, ან განლაგება STL ფორმატში დააექსპორტეთ.",
   "layoutExport.progress.bins": "ყუთები ექსპორტირდება ({current}/{total})",
   "layoutExport.progress.baseplate": "საბაზისო ფირფიტა ექსპორტირდება ({current}/{total})",
   "layoutExport.progress.labels": "ეტიკეტის ფირფიტები ექსპორტირდება ({current}/{total})",

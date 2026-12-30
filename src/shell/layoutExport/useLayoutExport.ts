@@ -22,6 +22,7 @@ import {
   captureExportFailure,
   captureExportFailures,
 } from '@/shared/generation/captureExportFailure';
+import { TooManyColorsError } from '@/shared/generation/export';
 import { resolveMeshAsset } from '@/shared/generation/meshRefs';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
@@ -183,9 +184,20 @@ export function useLayoutExport(): UseLayoutExportReturn {
           }
           return 'meshFault';
         }
-        // The person can split the baseplate again, and the message names its pieces.
-        const errors = result.errors.filter((e) => !(e instanceof BaseplateBedOverageError));
+        const errors = result.errors.filter(
+          (e) => !(e instanceof BaseplateBedOverageError || e instanceof TooManyColorsError)
+        );
         captureExportFailures(errors, { source: 'layout_export', export_format: format });
+        if (result.kind === 'projectFailed') {
+          const { projectError } = result;
+          addToast(
+            projectError instanceof TooManyColorsError
+              ? t('layoutExport.tooManyColors')
+              : getErrorMessage(projectError, 'Export failed'),
+            'error'
+          );
+          return 'failed';
+        }
         if (result.kind === 'nothing' && result.engineCrashed) {
           addToast(t('layoutExport.nothingCrashed'), 'error');
           return 'failed';

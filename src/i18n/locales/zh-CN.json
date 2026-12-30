@@ -4538,6 +4538,7 @@
   "layoutExport.progress.labels": "正在导出标签板（{current}/{total}）",
   "layoutExport.skippedNotice": "未关联到已保存设计的收纳盒会被跳过（{total} 个中的 {skipped} 个）。",
   "layoutExport.success": "布局已导出。",
+  "layoutExport.tooManyColors": "一个项目最多包含 16 种颜色。请减少颜色，或将布局导出为 STL。",
   "layoutExport.title": "导出布局",
   "layouts.accessed": "访问时间",
   "layouts.active": "当前使用",

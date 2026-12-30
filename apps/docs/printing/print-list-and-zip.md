@@ -141,6 +141,8 @@ Don't worry: the Layout Tool still downloads what it can.
 - If a custom split has a piece that is too large for the bed, the message names the pieces.
 - If no bin design loads, you get the baseplate only.
 
+A 3MF export is different, because all the parts are in one project file. If the Layout Tool can't make that file, you get no ZIP, and a message tells you why. One project holds up to 16 colors. If your layout has more, use fewer colors, or export the layout as STL.
+
 ## Next steps
 
 - [Slicer setup](./slicers): open the files in Bambu Studio, OrcaSlicer or PrusaSlicer.

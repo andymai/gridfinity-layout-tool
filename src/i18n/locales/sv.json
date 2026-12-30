@@ -4655,6 +4655,7 @@
   "layoutExport.progress.labels": "Exporterar etikettplattor ({current}/{total})",
   "layoutExport.skippedNotice": "Fack som inte är länkade till en sparad design hoppas över ({skipped} av {total}).",
   "layoutExport.success": "Layout exporterad.",
+  "layoutExport.tooManyColors": "Ett projekt rymmer högst 16 färger. Använd färre färger, eller exportera layouten som STL.",
   "layoutExport.title": "Exportera layout",
   "layouts.accessed": "Använd",
   "layouts.active": "Aktiv",
