@@ -27,6 +27,8 @@ graph TB
 
 - `components/panel/PullTabSection/` — raised grips on any wall or the center divider (`resolvePullTabWalls`, `resolvePullTabCenter`), planned in `src/shared/utils/pullTabPlan.ts`. Missing `pullTab` stays absent on legacy designs. Unsupported wall features disable the tab without clearing its saved settings. Wall text does not: both stay, and `WallTextSection` warns under a wall whose text meets a recess.
 
+- `components/panel/LowFrontSection/` — one low wall with sloping sides, planned in `src/shared/utils/lowFrontPlan.ts`. `resolveLowFront` returns `null` for a design that `lowFrontBlocker` refuses: the stored setting stays, and the switch still turns it off. A bin too shallow for the asked slope builds a steeper one, and a shorter bin builds a lower front than it stores. `utils/printLowFrontVolume.ts` takes the removed wall, lip and dividers out of the estimate, so a new part that stands behind the front must be cut there too.
+
 - `components/LayoutDesignSwitch/` — header menu of the active layout's linked designs. A pick
   calls `navigateToDesign(id, binId)` so `usePlacementOverhang` still applies.
 - `hooks/useNewDesign.ts` — "New design" of the header and the list. It stores the open design

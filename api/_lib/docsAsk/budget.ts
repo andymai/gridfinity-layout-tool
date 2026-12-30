@@ -46,16 +46,18 @@ const freeMoney = (pool: AskPool, paced: boolean): Money<Held> => ({
   release: (redis, held) => releaseAskSpend(redis, held, pool),
 });
 
-/** Apart from the free money and its month, so buyers and free readers never wait for each other. */
-const paidMoney: Money<{ readonly day: string; readonly usd: number }> = {
+/** Apart from the free money and its month, so neither waits for the other. */
+const moneyApart = (
+  pool: 'paid' | 'spare'
+): Money<{ readonly day: string; readonly usd: number }> => ({
   async reserve(redis, usd) {
     const day = spendDay();
-    const cap = dailyCapUsd('paid');
-    return (await reserveSpend(redis, usd, cap, day, 'paid')) ? { day, usd } : null;
+    const cap = dailyCapUsd(pool);
+    return (await reserveSpend(redis, usd, cap, day, pool)) ? { day, usd } : null;
   },
-  charge: (redis, usd, held) => addSpend(redis, usd, held?.day, 'paid'),
-  release: (redis, { usd, day }) => releaseSpend(redis, usd, day, 'paid'),
-};
+  charge: (redis, usd, held) => addSpend(redis, usd, held?.day, pool),
+  release: (redis, { usd, day }) => releaseSpend(redis, usd, day, pool),
+});
 
 /** The money for a call beside an answer, such as a summary: the door's own, or Quick's when that rests. */
 export async function openPool(door: Door, paced: boolean): Promise<AskPool | null> {
@@ -105,4 +107,6 @@ export const roundBudget = (
   paced: boolean,
   reserveUsd: (inputTokens: number) => number = roundReserveUsd
 ): RoundBudget =>
-  pool === 'paid' ? budgetOn(paidMoney, reserveUsd) : budgetOn(freeMoney(pool, paced), reserveUsd);
+  pool === 'paid' || pool === 'spare'
+    ? budgetOn(moneyApart(pool), reserveUsd)
+    : budgetOn(freeMoney(pool, paced), reserveUsd);

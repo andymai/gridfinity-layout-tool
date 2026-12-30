@@ -1,5 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { setMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { speakEnglishInThisTest } from '@/test/mocks/i18nEcho';
+import { resetAllStores } from '@/test/testUtils';
 import { ToolLengthField } from './ToolLengthField';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -8,6 +11,32 @@ const field = () => screen.getByLabelText('scan.review.lengthLabel');
 const set = () => screen.getByRole('button', { name: 'scan.review.lengthApply' });
 
 describe('ToolLengthField', () => {
+  beforeEach(() => resetAllStores());
+
+  it.each([
+    ['in', '6.5'],
+    ['cm', '16.51'],
+    ['mm', '165.1'],
+  ] as const)('takes the length in the unit of the app and gives mm (%s)', (unit, typed) => {
+    speakEnglishInThisTest();
+    setMeasureUnit(unit);
+    const onSet = vi.fn<(mm: number) => void>();
+    render(<ToolLengthField index={1} currentMm={null} onSet={onSet} />);
+    const labelled = screen.getByLabelText(`Length of tool 1 (${unit})`);
+    fireEvent.change(labelled, { target: { value: typed } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set' }));
+    expect(onSet.mock.lastCall?.[0]).toBeCloseTo(165.1, 9);
+  });
+
+  it('gives back the exact length when nothing was typed', () => {
+    setMeasureUnit('in');
+    const onSet = vi.fn();
+    render(<ToolLengthField index={1} currentMm={140.4637} onSet={onSet} />);
+    expect(field()).toHaveValue('5.53');
+    fireEvent.click(set());
+    expect(onSet).toHaveBeenLastCalledWith(140.4637);
+  });
+
   it('starts from the tool’s length now, ready to type over', () => {
     render(<ToolLengthField index={2} currentMm={140.46} onSet={vi.fn()} onCancel={vi.fn()} />);
     expect(field()).toHaveValue('140.5');

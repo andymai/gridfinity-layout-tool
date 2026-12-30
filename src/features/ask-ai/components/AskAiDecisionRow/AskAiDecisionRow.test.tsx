@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as changeOutcomes from '../../utils/changeOutcomes';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { CONSTRAINTS } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
@@ -24,10 +25,37 @@ const applied = {
   ],
 };
 
-const design = vi.hoisted(() => ({ onTop: true, undo: vi.fn(), openId: 'open' as string | null }));
+const design = vi.hoisted(() => ({
+  onTop: true,
+  undone: null as boolean | null,
+  undo: vi.fn(),
+  openId: 'open' as string | null,
+}));
+const designListeners = new Set<() => void>();
+const moveDesign = (undone: boolean | null, onTop = !undone): void =>
+  act(() => {
+    Object.assign(design, { undone, onTop });
+    for (const listener of designListeners) listener();
+  });
+
+const undoButton = (): HTMLElement | null => screen.queryByRole('button', { name: 'Undo' });
+
+function expectUndone(summary: string): void {
+  expect(screen.getByRole('region', { name: 'Undone' })).toHaveTextContent(summary);
+  expect(screen.getByText('Undone')).toHaveClass('text-content-tertiary');
+  expect(screen.getByText('Undone').querySelector('svg')).toBeNull();
+  expect(undoButton()).not.toBeInTheDocument();
+}
+
+function expectApplied(): void {
+  expect(screen.getByRole('region', { name: 'Applied' })).toBeInTheDocument();
+  expect(screen.getByText('Applied')).toHaveClass('text-success');
+  expect(screen.getByText('Applied').querySelector('svg')).not.toBeNull();
+}
 
 beforeEach(() => {
   design.onTop = true;
+  design.undone = null;
   design.openId = 'open';
   design.undo.mockClear();
   collab.isCollaborative = false;
@@ -110,6 +138,50 @@ describe('AskAiDecisionRow', () => {
     act(() => useHistoryStore.getState().amendPast((before) => ({ ...before, name: 'Late' })));
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(useLayoutStore.getState().layout.name).toBe('Late');
+  });
+
+  describe('a layout change that was taken back', () => {
+    const { undo, redo, push, clear } = useHistoryStore.getState();
+
+    beforeEach(() => {
+      useLayoutStore.setState({ layout: { ...layout, name: 'After' } });
+      push(layout, 'layout.applyChangeSet');
+      useAskAiDecisions
+        .getState()
+        .record('toolu_a', applied, useHistoryStore.getState().past.at(-1));
+    });
+
+    it('says Undone after an Undo, and Applied again after a Redo', () => {
+      render(<AskAiDecisionRow callId="toolu_a" />);
+      expectApplied();
+      act(undo);
+      expectUndone(applied.summary);
+      act(redo);
+      expectApplied();
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+      expectUndone(applied.summary);
+    });
+
+    it('stays Undone after a new edit, after another layout opens, and after a reload', () => {
+      undo();
+      push(layout, 'bin.update');
+      clear();
+      render(<AskAiDecisionRow callId="toolu_a" />);
+      expectUndone(applied.summary);
+      expect(
+        JSON.parse(sessionStorage.getItem('gridfinity:ask-ai-decisions') ?? '{}')
+      ).toMatchObject({ toolu_a: { outcome: 'applied', undone: true } });
+    });
+
+    it('stays Applied under later edits, also once the limit trims its step', () => {
+      render(<AskAiDecisionRow callId="toolu_a" />);
+      act(() => {
+        for (let i = 0; i < CONSTRAINTS.UNDO_LIMIT; i++) push(layout, 'bin.update');
+        undo();
+      });
+      expectApplied();
+      expect(undoButton()).not.toBeInTheDocument();
+    });
   });
 
   it('lets go of the undo steps of the rows that it drops', () => {
@@ -258,10 +330,14 @@ describe('AskAiDecisionRow', () => {
 
 describe('the Applied row of a design change', () => {
   registerChangeOwner('design', {
-    subscribe: () => () => undefined,
+    subscribe: (listener) => {
+      designListeners.add(listener);
+      return () => designListeners.delete(listener);
+    },
     build: () => null,
     buildError: () => null,
     canUndo: () => design.onTop,
+    undone: () => design.undone,
     undo: (callId) => design.undo(callId),
   });
   registerDesignOnScreen({
@@ -294,6 +370,28 @@ describe('the Applied row of a design change', () => {
     collab.isCollaborative = true;
     render(<AskAiDecisionRow callId="toolu_d" toolMode="designer" />);
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
+  it('says Undone while the change is taken back, and Applied again after a Redo', () => {
+    const height = { path: 'height', label: 'Height', from: '3', to: '6' };
+    const groups = [{ group: 'size', label: 'Size', rows: [height] }];
+    const rows = { tool: 'designer' as const, design: { designId: 'open' }, groups };
+    useAskAiDecisions.getState().record('toolu_d', { ...decision, rows });
+    render(<AskAiDecisionRow callId="toolu_d" toolMode="designer" />);
+    moveDesign(true);
+    expectUndone('Make it taller');
+    expect(screen.getByText('Height')).toBeInTheDocument();
+    moveDesign(false);
+    expectApplied();
+    expect(undoButton()).toBeInTheDocument();
+  });
+
+  it('stays Undone when a new edit follows the Undo, also with the row off screen', () => {
+    useAskAiDecisions.getState().record('toolu_d', decision);
+    moveDesign(true);
+    moveDesign(null);
+    render(<AskAiDecisionRow callId="toolu_d" toolMode="designer" />);
+    expectUndone('Make it taller');
   });
 
   it('says Created for a new design, which no Undo takes back', () => {
@@ -370,6 +468,8 @@ describe('the Applied row of a design change', () => {
       expect(counted).not.toHaveBeenCalled();
       await act(() => Promise.resolve());
       expect(counted).toHaveBeenCalledTimes(undone ? 1 : 0);
+      if (undone) expectUndone('Rename');
+      else expectApplied();
       counted.mockRestore();
     });
 

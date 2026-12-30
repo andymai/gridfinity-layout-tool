@@ -63,6 +63,12 @@ export const DESIGNER_CONTROL_SEARCH: readonly DesignerControlSearchEntry[] = [
     keywordsKey: 'help.target.binDesigner.slant.keywords',
   },
   {
+    controlId: 'bd-low-front',
+    titleKey: 'help.target.binDesigner.lowFront.title',
+    descriptionKey: 'help.target.binDesigner.lowFront.description',
+    keywordsKey: 'help.target.binDesigner.lowFront.keywords',
+  },
+  {
     controlId: 'bd-walls',
     titleKey: 'help.target.binDesigner.walls.title',
     descriptionKey: 'help.target.binDesigner.walls.description',

@@ -68,17 +68,20 @@ describe('the money held for a round of Quick', () => {
   });
 });
 
-describe('the money for the questions that credits pay for', () => {
-  const key = `askAi:paid:${spendDay()}`;
+describe.each([
+  ['paid', 'ASK_AI_PAID_DAILY_CAP_USD'],
+  ['spare', 'ASK_AI_SPARE_DAILY_CAP_USD'],
+] as const)('the money apart from the free money: %s', (pool, cap) => {
+  const key = `askAi:${pool}:${spendDay()}`;
 
   beforeEach(() => {
     spent.clear();
-    vi.stubEnv('ASK_AI_PAID_DAILY_CAP_USD', '1');
+    vi.stubEnv(cap, '1');
   });
   afterEach(() => vi.unstubAllEnvs());
 
   it('is apart from the free money and its month', async () => {
-    const budget = roundBudget('paid', true);
+    const budget = roundBudget(pool, true);
     expect(await budget.reserve(0)).toBe(true);
     expect(spent.get(key)).toBe(roundReserveUsd(0));
     await budget.charge(0.2);
@@ -89,7 +92,7 @@ describe('the money for the questions that credits pay for', () => {
 
   it('ends at its cap for the day, and holds nothing then', async () => {
     spent.set(key, 1);
-    expect(await roundBudget('paid', true).reserve(0)).toBe(false);
+    expect(await roundBudget(pool, true).reserve(0)).toBe(false);
     expect(spent.get(key)).toBe(1);
   });
 });

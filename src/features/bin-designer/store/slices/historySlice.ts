@@ -62,6 +62,7 @@ export function createHistorySlice(set: Set, get: Get) {
 
         // Push current state (with pending mesh) to future
         const currentEntry: HistoryEntry = {
+          step: previous.step,
           params: current(state.params),
           mesh: getPendingMeshCache(state),
           bodyTypeMemory: snapshotBodyTypeMemory(state),
@@ -91,6 +92,7 @@ export function createHistorySlice(set: Set, get: Get) {
 
         // Push current state (with pending mesh) to past
         const currentEntry: HistoryEntry = {
+          step: next.step,
           params: current(state.params),
           mesh: getPendingMeshCache(state),
           bodyTypeMemory: snapshotBodyTypeMemory(state),

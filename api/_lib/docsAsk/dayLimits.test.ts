@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   getRedis: vi.fn(),
   readOptionalSession: vi.fn(),
   resting: vi.fn(),
+  spareOpen: vi.fn(),
 }));
 
 vi.mock('../rateLimit.js', () => ({
@@ -13,6 +14,10 @@ vi.mock('../rateLimit.js', () => ({
 }));
 vi.mock('../session.js', () => ({ readOptionalSession: mocks.readOptionalSession }));
 vi.mock('./budget.js', () => ({ resting: mocks.resting }));
+vi.mock('./spare.js', () => ({
+  standardRests: async (door: string, paced: boolean) =>
+    (await mocks.resting(door, paced)) && !(await mocks.spareOpen(door)),
+}));
 
 import {
   ADDRESS_ACCOUNTS,
@@ -297,6 +302,14 @@ describe('the day limits of Ask AI', () => {
       expect(await openLevels('app', wants('quick'), true)).toEqual(['quick']);
       expect(await openLevels('app', wants('standard', true), true)).toEqual([]);
       expect(await openLevels('app', null, true)).toEqual([]);
+    });
+
+    it('keeps Standard open on the spare account, with and without levels', async () => {
+      mocks.resting.mockResolvedValue(true);
+      mocks.spareOpen.mockResolvedValueOnce(true).mockResolvedValueOnce(true);
+      expect(await openLevels('app', wants('standard'), true)).toEqual(['standard']);
+      expect(await openLevels('app', null, true)).toEqual(['standard']);
+      expect(await openLevels('app', wants('standard'), true)).toEqual([]);
     });
 
     it('reports Quick beside the fields that a panel without levels reads', async () => {

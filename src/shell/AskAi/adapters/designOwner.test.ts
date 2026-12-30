@@ -9,6 +9,7 @@ import type {
 } from '@/features/bin-designer/store/designPreview';
 import type { GenerationStatus } from '@/features/bin-designer/types';
 import { resetAllStores } from '@/test/testUtils';
+import { stepFrom, undos } from '@/shell/AskAi/adapters/designCallShared';
 import { designOwner } from './designOwner';
 
 const preview = (
@@ -27,6 +28,7 @@ const preview = (
 
 beforeEach(() => {
   resetAllStores();
+  undos.clear();
   useDesignPreviewStore.setState({ session: null });
 });
 
@@ -82,5 +84,33 @@ describe('designOwner', () => {
   it('undoes nothing for a call that applied no change', () => {
     expect(designOwner.canUndo('unknown')).toBe(false);
     expect(designOwner.undo('unknown')).toBe(false);
+    expect(designOwner.undone?.('unknown')).toBeNull();
+  });
+
+  it('knows whether a change is taken back only while the designer history holds its step', () => {
+    const { setParams, undo, redo, newDesign } = useDesignerStore.getState();
+    const before = useDesignerStore.getState().params;
+    setParams({ height: 9 });
+    undos.set('toolu_h', { designId: null, step: stepFrom(before), layoutStep: null });
+    expect(designOwner.undone?.('toolu_h')).toBe(false);
+    undo();
+    expect(designOwner.undone?.('toolu_h')).toBe(true);
+    redo();
+    expect(designOwner.canUndo('toolu_h')).toBe(true);
+    setParams({ width: 3 });
+    expect(designOwner.undone?.('toolu_h')).toBe(false);
+    newDesign();
+    expect(designOwner.undone?.('toolu_h')).toBeNull();
+  });
+
+  it('offers no Undo of a change that a new edit dropped after its Undo', () => {
+    const { setParams, undo } = useDesignerStore.getState();
+    const before = useDesignerStore.getState().params;
+    setParams({ height: 9 });
+    undos.set('toolu_h', { designId: null, step: stepFrom(before), layoutStep: null });
+    undo();
+    setParams({ width: 3 });
+    expect(designOwner.undone?.('toolu_h')).toBeNull();
+    expect(designOwner.canUndo('toolu_h')).toBe(false);
   });
 });

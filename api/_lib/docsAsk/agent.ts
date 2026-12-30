@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { CLIENT_TOOLS, OVER_LIMIT_CONTENT, overClientLimit } from './clientTools.js';
 import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
+import { accountRefused, failureDetail } from './failure.js';
 import { levelRound } from './levels.js';
 import type { TakeStepUp, TurnLevel } from './levels.js';
 import { LAST_ROUND_NOTE, MAX_ROUNDS, feedsLastRound, stablePrompt } from './prompt.js';
@@ -12,6 +13,7 @@ import type { Door, StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation, NoticeCode, ToolCall } from './traces.js';
 import { PROPOSE_CUTOUT_CHANGES, PROPOSE_DESIGN_CHANGES } from '../agent/index.js';
 import type { PlanView } from '../agent/index.js';
+import { logger } from '../logger.js';
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
 type ToolUnion = Anthropic.Beta.BetaToolUnion;
@@ -91,6 +93,12 @@ export interface AgentOptions {
   readonly run: ToolRunner;
   readonly send: (event: AgentEvent) => void;
   readonly budget: RoundBudget;
+  /** Another account, which pays for a round on Standard before the door's own. */
+  readonly spare?: {
+    readonly client: Anthropic;
+    readonly budget: RoundBudget;
+    readonly failed: (error: unknown) => Promise<void>;
+  };
   /**
    * Quick can answer this question too, from its own budget. `start` is the
    * level of the first round. Absent: MODEL alone answers.
@@ -165,6 +173,8 @@ interface RoundResult {
   readonly costUsd: number;
   readonly firstTokenSeconds: number | null;
   readonly latencySeconds: number;
+  /** The spare account paid for it. */
+  readonly spare?: true;
 }
 
 function kindOf(name: string): StepKind {
@@ -406,6 +416,65 @@ async function roundWithRetries(
   }
 }
 
+/**
+ * A round on the spare account while it has money, and then on the door's own.
+ * The API drops the thinking that the other account wrote, without an error.
+ * Null: neither can answer, so Quick can. An error of the spare account that a
+ * retry can clear goes to `missed`.
+ */
+async function standardRound(
+  options: AgentOptions,
+  messages: MessageParam[],
+  lastRound: boolean,
+  inputTokens: number,
+  started: () => void,
+  missed: { error?: Error }
+): Promise<RoundResult | null> {
+  const { spare } = options;
+  if (spare === undefined) {
+    return roundWithRetries(options, messages, lastRound, inputTokens, started);
+  }
+  const shown = { visible: false };
+  const round = { begun: false };
+  const begin = (): void => {
+    if (!round.begun) started();
+    round.begun = true;
+  };
+  // Not before the reader sees some of it: a failed call must leave what Quick showed.
+  const send = (event: AgentEvent): void => {
+    if (shown.visible) begin();
+    options.send(event);
+  };
+  const run = async (on: AgentOptions): Promise<RoundResult | null> => {
+    const later = (): void => undefined;
+    const account = { ...on, send };
+    const result = await roundWithRetries(account, messages, lastRound, inputTokens, later, shown);
+    if (result !== null) begin();
+    return result;
+  };
+  try {
+    const result = await run({ ...options, client: spare.client, budget: spare.budget });
+    if (result !== null) return { ...result, spare: true };
+  } catch (error) {
+    if (shown.visible || options.signal.aborted) {
+      begin();
+      throw error;
+    }
+    await spare.failed(error);
+    if (error instanceof Error && !accountRefused(error)) missed.error = error;
+  }
+  try {
+    return await run(options);
+  } catch (error) {
+    if (shown.visible || !accountRefused(error)) {
+      begin();
+      throw error;
+    }
+    logger.error('Ask AI key refused a call', { error: failureDetail(error) });
+    return null;
+  }
+}
+
 // After a mid-output fallback, the API takes back no thinking or tool call
 // from before the last fallback block, so neither goes back, and a call that
 // does not go back gets no result.
@@ -434,7 +503,7 @@ function changesCutouts(block: ContentBlock): boolean {
 }
 
 /** A round on the turn's level, with Standard behind Quick (`levelRound`). */
-function leveledRound(
+async function leveledRound(
   options: AgentOptions,
   level: TurnLevel,
   messages: MessageParam[],
@@ -443,14 +512,15 @@ function leveledRound(
 ): ReturnType<typeof levelRound<RoundResult>> {
   const { quick } = options;
   const shown = { visible: false };
-  return levelRound(level, {
+  const missed: { error?: Error } = {};
+  const ran = await levelRound(level, {
     run: (next, started) => {
       const begin = (): void => {
         options.progress.level = next;
         started?.();
       };
       if (next.on === 'standard') {
-        return roundWithRetries(options, messages, lastRound, size, begin);
+        return standardRound(options, messages, lastRound, size, begin, missed);
       }
       if (quick === undefined) return Promise.resolve(null);
       const onQuick = { ...options, model: QUICK_MODEL, budget: quick.budget };
@@ -471,6 +541,9 @@ function leveledRound(
     },
     drop: (result) => options.progress.generations.push(generationOf(result)),
   });
+  // Null reads as rest until tomorrow, and this error can clear sooner.
+  if (ran.result === null && missed.error !== undefined) throw missed.error;
+  return ran;
 }
 
 function generationOf({ message, ...round }: RoundResult): Generation {

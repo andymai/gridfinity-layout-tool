@@ -55,8 +55,8 @@ When a card sets the scale, the photo labels its outline <Ui k="scan.reference.c
 
 No reference in the photo? Set the scale yourself with one of these:
 
-- <Ui k="scan.review.setLength" /> on a tool in the <Ui k="binDesigner.cutouts.traceView.tools.heading" /> list: type the length of its longest side in millimeters, and click <Ui k="scan.review.lengthApply" />. Every size in the photo then comes from that length.
-- <Ui k="binDesigner.cutouts.traceView.scale.drawRuler" />: click both ends of something with a known length. Type it in <Ui k="binDesigner.cutouts.traceView.ruler.length" /> and click <Ui k="binDesigner.cutouts.traceView.apply" />.
+- <Ui k="scan.review.setLength" /> on a tool in the <Ui k="binDesigner.cutouts.traceView.tools.heading" /> list: type the length of its longest side in the unit that the label names, and click <Ui k="scan.review.lengthApply" />. Every size in the photo then comes from that length.
+- <Ui k="binDesigner.cutouts.traceView.scale.drawRuler" />: click both ends of something with a known length. Type the length in the field that appears, in the unit that its label names, and click <Ui k="binDesigner.cutouts.traceView.apply" />.
 - <Ui k="binDesigner.cutouts.traceView.scale.markPaper" />: pick <Ui k="binDesigner.cutouts.traceView.paper.a4" /> or <Ui k="binDesigner.cutouts.traceView.paper.letter" />, then click the four corners of the sheet. The Layout Tool then looks for tools only on the sheet.
 
 A ruler, marked paper or a tool length also replaces a reference that set the wrong scale. To move a ruler end or a corner, drag it. While you place a point, a magnifier shows the area under it close up.

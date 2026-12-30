@@ -31,6 +31,14 @@ const CONTENT_STATUSES: ReadonlySet<number> = new Set([400, 413, 422]);
 const ACCOUNT_LIMIT =
   /^(Your credit balance is too low|You have reached your specified (workspace )?API usage limits)/;
 
+/** The account cannot pay or let the key in, so the next question would fail too. */
+export function accountRefused(caught: unknown): boolean {
+  if (!(caught instanceof Anthropic.APIError)) return false;
+  if (caught instanceof Anthropic.EnforcedSpendLimitReachedError) return true;
+  if (caught.type === 'billing_error' || ACCOUNT_LIMIT.test(caught.apiMessage ?? '')) return true;
+  return caught.status === 401 || caught.status === 402 || caught.status === 403;
+}
+
 /** The API refused what the request holds. An error that arrives in the stream has no status. */
 export function refusedContent(caught: unknown): boolean {
   if (!(caught instanceof Anthropic.APIError) || caught.type === 'billing_error') return false;

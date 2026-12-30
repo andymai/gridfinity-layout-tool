@@ -95,7 +95,7 @@ export function GeneratingIndicator() {
   }, [reduceMotion]);
 
   return (
-    <div role="status" aria-live="polite">
+    <div role="status" aria-live="polite" className="min-w-0">
       <div className="flex items-center gap-2 rounded-md bg-surface-elevated/80 px-2 py-1 text-label">
         <svg
           className="h-3 w-3 shrink-0 animate-spin text-content-secondary motion-reduce:animate-none"
@@ -117,7 +117,7 @@ export function GeneratingIndicator() {
             d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
           />
         </svg>
-        <span className="text-content-secondary">{loadingMessages[messageIndex]}</span>
+        <span className="truncate text-content-secondary">{loadingMessages[messageIndex]}</span>
       </div>
     </div>
   );
