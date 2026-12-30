@@ -57,8 +57,14 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   const { menuRef } = useContextMenu();
 
   const layout = useLayoutStore((state) => state.layout);
-  const { deleteBins, moveBinsToStaging, moveBinFromStaging, duplicateBin, updateBin } =
-    useMutations();
+  const {
+    deleteBins,
+    moveBinsToStaging,
+    moveBinFromStaging,
+    restoreBinsFromStaging,
+    duplicateBin,
+    updateBin,
+  } = useMutations();
   const setSelectedBins = useSelectionStore((state) => state.setSelectedBins);
   const isInspectorHidden = useViewStore(inspectorHidden);
   const addToast = useToastStore((state) => state.addToast);
@@ -129,8 +135,18 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   const [showLayerPicker, setShowLayerPicker] = useState(false);
 
   const handleMoveToGrid = (targetLayerId: LayerId) => {
-    const placed = batch(() => isOk(moveBinFromStaging(bin.id, targetLayerId, 0, 0)));
-    if (placed) {
+    const { restored, inCorner } = batch(() => {
+      const ids = [...expandPairIds(new Set([bin.id]), layout.bins)];
+      const result = restoreBinsFromStaging(ids, targetLayerId);
+      const restored = isOk(result) ? result.value : 0;
+      return {
+        restored,
+        inCorner: restored === 0 && isOk(moveBinFromStaging(bin.id, targetLayerId, 0, 0)),
+      };
+    });
+    if (restored > 0) {
+      addToast(t('toast.restoredFromStaging', { count: restored }), 'success');
+    } else if (inCorner) {
       addToast(t('toast.binsMovedToLayer', { count: 1 }), 'success');
     } else {
       addToast(t('toast.dragFromStash'), 'info');
