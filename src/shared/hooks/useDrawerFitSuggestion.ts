@@ -4,7 +4,6 @@
  */
 import { useCallback, useMemo } from 'react';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { batch } from '@/core/cqrs';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { useDrawerFitOfferStore } from '@/core/store/drawerFitOffer';
 import type { DismissedDrawerFit } from '@/core/store/drawerFitOffer';
@@ -242,7 +241,7 @@ export function useDrawerFitSuggestion({
       const width = axisFits(fit.plainWidth) ? fit.plainWidth : fit.width;
       const depth = axisFits(fit.plainDepth) ? fit.plainDepth : fit.depth;
       const needsHalf = isFractional(width.units) || isFractional(depth.units);
-      batch(() => {
+      changeDrawer(() => {
         if (needsHalf && !halfGridMode) setHalfGridMode(true);
         updateDrawer({
           width: gridUnits(width.units),
@@ -291,6 +290,7 @@ export function useDrawerFitSuggestion({
       setHalfGridMode,
       updateDrawer,
       updateLayer,
+      changeDrawer,
       activeLayoutId,
       addToast,
       t,
