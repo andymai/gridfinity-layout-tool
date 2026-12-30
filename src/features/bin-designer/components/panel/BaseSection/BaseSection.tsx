@@ -20,7 +20,11 @@
  * Disabled reasons are computed by the constraint engine via useBaseSection.
  */
 
-import { DETACHABLE_FEET_TARGET } from '@/features/bin-designer/search/controlAvailability';
+import {
+  DETACHABLE_FEET_TARGET,
+  MAGNET_HOLES_TARGET,
+  SCREW_HOLES_TARGET,
+} from '@/features/bin-designer/search/controlAvailability';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
 import { Button, SegmentedControl, SliderInput } from '@/design-system';
@@ -188,6 +192,7 @@ export function BaseSection() {
 
           <FeatureToggle
             label={t('binDesigner.base.magnetHoles')}
+            helpTarget={MAGNET_HOLES_TARGET}
             checked={state.hasMagnet}
             onChange={handlers.toggleMagnet}
             disabledReason={handlers.magnetDisabledReason}
@@ -256,6 +261,7 @@ export function BaseSection() {
           {state.showScrewMounting && (
             <FeatureToggle
               label={t('binDesigner.base.screwHoles')}
+              helpTarget={SCREW_HOLES_TARGET}
               checked={state.hasScrew}
               onChange={handlers.toggleScrew}
               disabledReason={handlers.screwDisabledReason}

@@ -1561,7 +1561,6 @@ const helpToPalette: Shot = {
   kind: 'clip',
   async take(s) {
     await openEditor(s, WORKBENCH);
-    await selectBins(s, 'M3', 'M4');
     await s.page.keyboard.press('?');
     const help = s.page.getByRole('dialog', { name: label('help.title') });
     await s.until(help);
@@ -1576,7 +1575,7 @@ const helpToPalette: Shot = {
       await s.keys('?', '?');
       await s.ui.hold(0.4);
       await s.ui.click(search);
-      await s.type('align');
+      await s.type('send feedback');
       await s.ui.hold(1);
       await s.ui.click(
         s.page.getByRole('button', { name: label('help.openCommandPaletteWithQuery') }).first()

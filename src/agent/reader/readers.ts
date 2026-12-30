@@ -2,13 +2,14 @@ import { err, ok, validationImportFailed } from '@/core/result';
 import { isOk } from '@/core/result';
 import type { Result, StorageError, ValidationImportError } from '@/core/result';
 import type { PrinterSettings } from '@/core/storage';
-import type { Layout, LayoutLibrary } from '@/core/types';
+import { binId } from '@/core/types';
+import type { Bin, Layout, LayoutLibrary } from '@/core/types';
 import { shownEditTime } from '@/shared/utils/editStamp';
 import { clip, day, summarizeLayout } from '../changes/layoutSummary';
 import {
   READER_LIMITS,
+  appReadMyLayoutInput,
   listMyLayoutsInput,
-  readMyLayoutInput,
   readMySettingsInput,
 } from '@/agent/contract';
 import type {
@@ -17,7 +18,9 @@ import type {
   MySettingsData,
   ReaderToolName,
 } from '@/agent/contract';
+import type { LayoutMerge } from '@/agent/contract/layoutMerge';
 import type { LayoutScreen } from '@/agent/contract/layoutScreen';
+import { readMerge } from '@/agent/reader/mergeRead';
 
 /**
  * Where a browser read gets the reader's data: the stores in the app, or the
@@ -40,6 +43,7 @@ export interface ReaderSource {
   selected?(): readonly string[];
   /** What the layout editor shows of the open layout, for a source in the app; null in other tools. */
   screen?(): LayoutScreen | null;
+  mergeCheck?(bins: readonly Bin[], layout: Layout): Promise<LayoutMerge | null>;
 }
 
 // The app opens the first entry when the stored active id matches none.
@@ -96,6 +100,11 @@ export type ReaderData = MyLayoutsData | AppReadMyLayoutData | MySettingsData;
 
 const encoder = new TextEncoder();
 
+type ReadExtras = Pick<AppReadMyLayoutData, 'screen' | 'merge'>;
+
+const bytesOf = (extras: ReadExtras): number =>
+  Object.keys(extras).length === 0 ? 0 : encoder.encode(JSON.stringify(extras)).length;
+
 /** Runs one browser read on the reader's data, for the panel to show and then send once allowed. */
 export async function runReaderTool(
   source: ReaderSource,
@@ -111,18 +120,24 @@ export async function runReaderTool(
       : library;
   }
   if (name === 'read_my_layout') {
-    const parsed = readMyLayoutInput.safeParse(input);
-    if (!parsed.success) return err(validationImportFailed(['Give a layoutId or nothing.']));
+    const parsed = appReadMyLayoutInput.safeParse(input);
+    if (!parsed.success) return err(validationImportFailed(['Give a valid layoutId, mergeBins.']));
+    const mergeBins = parsed.data.mergeBins?.map(binId);
+    const mergeOf = async (of: Layout): Promise<ReadExtras> =>
+      mergeBins === undefined
+        ? {}
+        : { merge: await readMerge(of, mergeBins, (bins) => source.mergeCheck?.(bins, of)) };
     const read = await source.library();
     if (!isOk(read)) return read;
     const library = read.value;
     const id = parsed.data.layoutId ?? openId(source, library);
     const shown = parsed.data.layoutId === undefined && id === null ? source.preview?.() : null;
     if (shown) {
-      const layout = summarizeLayout(shown, undefined, source.selected?.());
-      return ok(
-        source.plan?.() === true ? { layout, preview: true, plan: true } : { layout, preview: true }
-      );
+      const selected = source.selected?.();
+      const plan = source.plan?.() === true ? { plan: true as const } : {};
+      const merge = await mergeOf(shown);
+      const layout = summarizeLayout(shown, undefined, selected, bytesOf(merge));
+      return ok({ layout, preview: true, ...plan, ...merge });
     }
     const entry = library?.entries.find((candidate) => candidate.id === id);
     if (id === null || entry === undefined) return ok({ layout: null });
@@ -134,11 +149,13 @@ export async function runReaderTool(
     const layout = await source.layout(id);
     if (!isOk(layout)) return layout;
     if (layout.value === null) return ok({ layout: null });
-    // The layout gives up items, bins and the stash first, so the read keeps the whole screen.
-    const reserved = screen === null ? 0 : encoder.encode(JSON.stringify({ screen })).length;
-    return ok({
-      layout: summarizeLayout(layout.value, shownEditTime(entry), selected, reserved),
+    const extras: ReadExtras = {
       ...(screen === null ? {} : { screen }),
+      ...(await mergeOf(layout.value)),
+    };
+    return ok({
+      layout: summarizeLayout(layout.value, shownEditTime(entry), selected, bytesOf(extras)),
+      ...extras,
     });
   }
   if (!readMySettingsInput.safeParse(input).success)

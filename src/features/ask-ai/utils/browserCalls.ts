@@ -74,7 +74,7 @@ import { isPlanPreview } from '@/core/store/sharedPreview';
 import type { Mutations } from '@/shared/contexts';
 import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import type { TFunction } from '@/i18n';
-import { loadItemManager, loadPlateSplit } from '../adapter';
+import { loadItemManager, loadMergeCheck, loadPlateSplit } from '@/features/ask-ai/adapter';
 import type { LayoutChangeCheck } from '../adapter';
 import type { AskAiMode } from './askAiMode';
 import { cardLayout, layoutOnCard, openLayout } from './cardLayout';
@@ -102,6 +102,7 @@ const source: ReaderSource = {
   },
   plan: () => isPlanPreview(useLayoutStore.getState().activeLayoutId),
   selected: () => useSelectionStore.getState().selectedBinIds,
+  mergeCheck: async (bins, layout) => (await loadMergeCheck())?.(bins, layout) ?? null,
 };
 
 const isReaderTool = (name: string): name is ReaderToolName =>

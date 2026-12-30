@@ -8,6 +8,7 @@ export {
   READER_LIMITS,
   READER_TOOL_NAMES,
   appReadMyLayoutData,
+  appReadMyLayoutInput,
   formatMyLayouts,
   formatMySettings,
   formatReadMyLayout,

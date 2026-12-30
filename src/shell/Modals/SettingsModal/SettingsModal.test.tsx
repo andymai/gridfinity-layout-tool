@@ -30,7 +30,11 @@ vi.mock('./tabs/GeneralTab/GeneralTab', () => ({
   GeneralTab: () => <div data-testid="general-tab">General</div>,
 }));
 vi.mock('./tabs/AppearanceTab/AppearanceTab', () => ({
-  AppearanceTab: () => <div data-testid="appearance-tab">Appearance</div>,
+  AppearanceTab: () => (
+    <div data-testid="appearance-tab">
+      <section id="theme">Theme</section>
+    </div>
+  ),
 }));
 vi.mock('./tabs/AccountTab/AccountTab', () => ({
   AccountTab: () => <div data-testid="account-tab">Account</div>,
@@ -97,6 +101,17 @@ describe('SettingsModal', () => {
   it('renders specified initial tab', () => {
     render(<SettingsModal isOpen={true} onClose={vi.fn()} initialTab="defaults" />);
     expect(screen.getByTestId('defaults-tab')).toBeInTheDocument();
+  });
+
+  it('opens at the section that it is given', async () => {
+    const scrolledTo: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolledTo.push(this);
+    };
+    render(
+      <SettingsModal isOpen onClose={vi.fn()} initialTab="appearance" initialSection="theme" />
+    );
+    await vi.waitFor(() => expect(scrolledTo).toEqual([screen.getByText('Theme')]));
   });
 
   it('displays settings title', () => {

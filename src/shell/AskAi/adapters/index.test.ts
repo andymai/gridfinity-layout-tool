@@ -7,9 +7,10 @@ import { binId, gridUnits, heightUnits, layoutId } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import type { PreparedCall } from '@/agent/client/session';
 import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
-import { loadDesignRenamer } from '@/features/ask-ai/adapter';
+import { loadDesignRenamer, loadMergeCheck } from '@/features/ask-ai/adapter';
 import type * as EventsErrors from '@/shared/analytics/posthog/eventsErrors';
 import { designRenamer } from './designRename';
+import { mergeCheck } from '@/shell/AskAi/adapters/mergeCheck';
 import { useAskAiAdapter } from './index';
 
 const captured = vi.hoisted(() => vi.fn());
@@ -234,6 +235,12 @@ describe('the design renamer', () => {
   it('loads the app rename of a saved design on first use', async () => {
     const renamer = await loadDesignRenamer();
     expect(renamer).toBe(designRenamer);
+  });
+});
+
+describe('the merge check', () => {
+  it('loads the check of the merge window on first use', async () => {
+    expect(await loadMergeCheck()).toBe(mergeCheck);
   });
 });
 

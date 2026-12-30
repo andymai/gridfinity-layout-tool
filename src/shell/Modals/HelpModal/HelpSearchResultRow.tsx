@@ -5,10 +5,13 @@
  */
 
 import { Button } from '@/design-system';
+import { LockIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
 import type { HelpEntry } from '@/shared/help/helpEntry';
 import { ShortcutBadge } from '@/shared/components/ShortcutBadge';
-import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
+import type { OffSetting } from '@/shared/help/shownOffSettings';
+import { SETTINGS_SURFACE } from './settingEntries';
+import { useOpenHelpEntry } from './useOpenHelpEntry';
 
 interface HelpSearchResultRowProps {
   entry: HelpEntry;
@@ -19,26 +22,37 @@ interface HelpSearchResultRowProps {
    * data-help-target attributes (planned follow-up).
    */
   showJumpButton?: boolean;
+  /** Set when the open design cannot use this setting now. */
+  off?: OffSetting | null;
 }
 
 export function HelpSearchResultRow({
   entry,
   onJump,
   showJumpButton = true,
+  off,
 }: HelpSearchResultRowProps) {
   const t = useTranslation();
+  const open = useOpenHelpEntry();
   const title = t(entry.titleKey);
   const description = entry.titleKey === entry.descriptionKey ? null : t(entry.descriptionKey);
 
   return (
-    <div className="flex items-start justify-between gap-3 py-2 px-3 rounded-lg hover:bg-surface-hover/50 transition-colors">
+    <div className="flex items-center justify-between gap-3 py-2 px-3 rounded-lg hover:bg-surface-hover/50 transition-colors">
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-sm text-content">{title}</span>
-          <KindBadge kind={entry.kind} />
+          <KindBadge entry={entry} />
         </div>
-        {description && (
-          <p className="mt-0.5 text-xs text-content-tertiary line-clamp-2">{description}</p>
+        {off ? (
+          <p className="mt-0.5 flex items-start gap-1 text-xs text-content-secondary">
+            <LockIcon size="xs" className="mt-0.5 shrink-0" />
+            {off.reason}
+          </p>
+        ) : (
+          description && (
+            <p className="mt-0.5 text-xs text-content-tertiary line-clamp-2">{description}</p>
+          )
         )}
       </div>
       {entry.kind === 'shortcut' ? (
@@ -48,14 +62,15 @@ export function HelpSearchResultRow({
           shift={entry.shift}
           className="shrink-0"
         />
-      ) : entry.kind === 'feature' && showJumpButton ? (
+      ) : entry.kind === 'feature' &&
+        (showJumpButton || entry.target.surface.startsWith(SETTINGS_SURFACE)) ? (
         <Button
           type="button"
           variant="secondary"
           className="shrink-0"
           onClick={() => {
             onJump();
-            void jumpToHelpTarget(entry.target);
+            void open(entry);
           }}
         >
           {t('help.goTo')}
@@ -65,12 +80,13 @@ export function HelpSearchResultRow({
   );
 }
 
-function KindBadge({ kind }: { kind: HelpEntry['kind'] }) {
+function KindBadge({ entry }: { entry: HelpEntry }) {
   const t = useTranslation();
-  const label =
-    kind === 'shortcut'
+  const label = entry.place
+    ? entry.place.map((key) => t(key)).join(' › ')
+    : entry.kind === 'shortcut'
       ? t('help.kind.shortcut')
-      : kind === 'feature'
+      : entry.kind === 'feature'
         ? t('help.kind.feature')
         : t('help.kind.tip');
   return (
