@@ -658,6 +658,16 @@ describe('buildBaseplateExportPieces — outer slots', () => {
     expect(strips.guideText).not.toContain('another plate');
   });
 
+  it('leaves out an edge that a loose margin strip covers', async () => {
+    const result = await build({ paddingLeft: mm(10), detachMargins: true });
+    expect(parts(result)).toEqual([
+      ['body', 1],
+      ['key', 6],
+      ['margin-left-1', 1],
+    ]);
+    expect(result.guideText).toContain('Edges with slots: right, front, back.');
+  });
+
   it('counts a plate that exports whole by its outer slots, not by its seams', async () => {
     const bed = { printBedWidthMm: 130, printBedDepthMm: 130 };
     const whole = await build({}, { ...bed, splitEnabled: false });

@@ -14,7 +14,7 @@
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { hasMarginSeamKeys } from '@/shared/types/bin';
 import { computeCellBoundariesMm } from '@/shared/generation/cellDecomposition';
-import { onePieceOuterSlots } from '@/features/baseplate/utils/outerSlots';
+import { openOuterSlots } from '@/features/baseplate/utils/outerSlots';
 import type { BaseplatePiece, BaseplateTiling } from '../types/tiling';
 
 /**
@@ -220,6 +220,6 @@ export function countConnectorKeys(
 }
 
 export function countOuterSlotKeys(plate: ResolvedBaseplateParams): number {
-  const slots = onePieceOuterSlots(plate).reduce((sum, edge) => sum + edge.slots, 0);
+  const slots = openOuterSlots(plate).reduce((sum, edge) => sum + edge.slots, 0);
   return Math.ceil(slots / 2);
 }

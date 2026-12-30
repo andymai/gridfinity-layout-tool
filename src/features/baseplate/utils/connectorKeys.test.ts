@@ -138,10 +138,12 @@ describe('countOuterSlotKeys', () => {
     expect(count({ lowProfileBase: true })).toBe(8);
   });
 
-  it('leaves out the side where a key joins a detached margin', () => {
+  it('leaves out the side that a detached margin covers', () => {
     const detached = { width: 6, depth: 6, paddingLeft: 10, detachMargins: true };
-    expect(count(detached)).toBe(10);
+    expect(count(detached)).toBe(8);
     expect(count({ ...detached, detachMarginConnector: true })).toBe(8);
+    expect(count({ ...detached, width: 4, depth: 4 })).toBe(5);
+    expect(count({ ...detached, paddingRight: 10, paddingFront: 10, paddingBack: 10 })).toBe(0);
   });
 });
 

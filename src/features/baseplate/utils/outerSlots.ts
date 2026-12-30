@@ -10,7 +10,7 @@ export interface OuterSlotEdge {
   readonly slots: number;
 }
 
-export function onePieceOuterSlots(plate: ResolvedBaseplateParams): readonly OuterSlotEdge[] {
+function onePieceOuterSlots(plate: ResolvedBaseplateParams): readonly OuterSlotEdge[] {
   const body = bodyParamsForDetach(plate);
   const edges = connectorEdges(body);
   if (edges === undefined || body.outline !== undefined || !hasAllEdgeSlots(body)) return [];
@@ -34,6 +34,16 @@ export function onePieceOuterSlots(plate: ResolvedBaseplateParams): readonly Out
       ({ side, slots, paddingMm }) => slots > 0 && edgeCarriesSlot(edges[side], true, paddingMm)
     )
     .map(({ side, slots }) => ({ side, slots }));
+}
+
+export function openOuterSlots(plate: ResolvedBaseplateParams): readonly OuterSlotEdge[] {
+  const marginMm = {
+    left: plate.paddingLeft,
+    right: plate.paddingRight,
+    front: plate.paddingFront,
+    back: plate.paddingBack,
+  };
+  return onePieceOuterSlots(plate).filter(({ side }) => marginMm[side] === 0);
 }
 
 export function onePieceCutsOuterSlots(plate: ResolvedBaseplateParams): boolean {

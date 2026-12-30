@@ -45,7 +45,7 @@ import {
 } from './exportCache';
 import { assignGroupNames } from './pieceNaming';
 import { countConnectorKeys, countOuterSlotKeys } from '@/features/baseplate/utils/connectorKeys';
-import { onePieceOuterSlots } from '@/features/baseplate/utils/outerSlots';
+import { openOuterSlots } from '@/features/baseplate/utils/outerSlots';
 import {
   generateKeyGuide,
   generatePrintGuide,
@@ -337,7 +337,7 @@ export async function buildBaseplateExportPieces(
               ? {
                   keysPerPlate: outerKeyCount,
                   plates: plateCopies,
-                  edges: onePieceOuterSlots(fullParams).map(({ side }) => side),
+                  edges: openOuterSlots(fullParams).map(({ side }) => side),
                 }
               : undefined,
         }
