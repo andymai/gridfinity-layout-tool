@@ -29,6 +29,8 @@ const group = (columns: [number, number], rows: [number, number]) => ({
   lastRow: rows[1],
 });
 const FRONT_LEFT = group([1, 2], [1, 1]);
+const ONE_PAIR = [{ parts: 2, into: 1 }];
+const TWO_PAIRS = [{ parts: 4, into: 2 }];
 
 const prepare = (open: BinParams, input: object) =>
   prepareDesignChanges(
@@ -71,7 +73,7 @@ describe('merges of a design change', () => {
     expect(compartments.cells).toEqual([0, 0, 1, 2, 3, 4]);
     expect(rows).toEqual({
       'compartments.count': [6, 5],
-      'compartments.merged': [null, { parts: 2, into: 1 }],
+      'compartments.merged': [null, ONE_PAIR],
     });
   });
 
@@ -125,7 +127,7 @@ describe('merges of a design change', () => {
     expect(rows).toMatchObject({
       'compartments.columnSizes': [expect.anything(), `20 | 35 | ${third}`],
       'compartments.count': [1, 5],
-      'compartments.merged': [null, { parts: 2, into: 1 }],
+      'compartments.merged': [null, ONE_PAIR],
     });
     // The same merge in a later call, on the grid that the sizes left.
     const sized = apart.compartments.cells.slice(0, apart.compartments.cols);
@@ -140,16 +142,13 @@ describe('merges of a design change', () => {
       preview(joined, { compartmentMerges: [FRONT_LEFT, group([2, 3], [2, 2])] }).rows
     ).toEqual({
       'compartments.count': [5, 4],
-      'compartments.merged': [
-        { parts: 2, into: 1 },
-        { parts: 4, into: 2 },
-      ],
+      'compartments.merged': [ONE_PAIR, TWO_PAIRS],
     });
     expect(preview(joined, { compartmentMerges: [FRONT_LEFT] }).rows).toEqual({});
   });
 
   it('says when a new grid or new sizes drop the merges', () => {
-    const gone = [{ parts: 2, into: 1 }, null];
+    const gone = [ONE_PAIR, null];
     expect(preview(joined, { set: grid(4, 2) }).rows).toEqual({
       'compartments.cols': [3, 4],
       'compartments.merged': gone,
@@ -169,14 +168,11 @@ describe('merges of a design change', () => {
     const left = binWith({ cols: 4, rows: 1, cells: [0, 0, 1, 2] });
     expect(preview(left, { compartmentMerges: [group([3, 4], [1, 1])] }).rows).toEqual({
       'compartments.count': [3, 2],
-      'compartments.merged': [
-        { parts: 2, into: 1 },
-        { parts: 4, into: 2 },
-      ],
+      'compartments.merged': [ONE_PAIR, TWO_PAIRS],
     });
     const compartmentSizes = { columns: [20, null], rows: [null] };
     expect(preview(left, { compartmentSizes }).rows).toMatchObject({
-      'compartments.merged': [{ parts: 2, into: 1 }, null],
+      'compartments.merged': [ONE_PAIR, null],
     });
   });
 
@@ -188,15 +184,30 @@ describe('merges of a design change', () => {
         .filter(({ path }) => path.startsWith('compartments.merge'))
         .map(({ from, to }) => [from, to]);
     };
-    const one = { parts: 2, into: 1 };
     expect(merges([group([3, 4], [2, 2])])).toEqual([
-      [one, null],
-      [null, one],
+      [ONE_PAIR, null],
+      [null, ONE_PAIR],
     ]);
     expect(merges([FRONT_LEFT])).toEqual([]);
     const compartmentSizes = { columns: [20, 35, null], rows: [null, null] };
     expect(merges([FRONT_LEFT], { compartmentSizes })).toEqual([]);
-    expect(merges([FRONT_LEFT, group([3, 4], [2, 2])])).toEqual([[one, { parts: 4, into: 2 }]]);
+    expect(merges([FRONT_LEFT, group([3, 4], [2, 2])])).toEqual([[ONE_PAIR, TWO_PAIRS]]);
+    // Other counts tell the two apart, so one row says it.
+    expect(merges([group([2, 4], [2, 2])])).toEqual([[ONE_PAIR, [{ parts: 3, into: 1 }]]]);
+  });
+
+  it('counts merges of another size apart, the largest first', () => {
+    const { rows } = preview(joined, {
+      set: grid(4, 3),
+      compartmentMerges: [group([3, 4], [3, 3]), group([1, 2], [1, 3]), group([3, 4], [1, 1])],
+    });
+    expect(rows['compartments.merged']).toEqual([
+      ONE_PAIR,
+      [
+        { parts: 6, into: 1 },
+        { parts: 4, into: 2 },
+      ],
+    ]);
   });
 
   it('makes leftover space of a Bento bin a compartment of its own', () => {

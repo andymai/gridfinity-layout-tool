@@ -136,8 +136,8 @@ function mergeGroups(
 }
 
 interface MergedParts {
-  /** What the row shows. */
-  readonly shown: { readonly parts: number; readonly into: number };
+  /** What the row shows: the merges of one size together, the largest first. */
+  readonly shown: readonly { readonly parts: number; readonly into: number }[];
   /** The columns and rows that each merged compartment takes. */
   readonly places: readonly string[];
 }
@@ -173,8 +173,12 @@ function mergedParts(
   });
   const merged = [...made.values()].filter(({ count }) => count > 1);
   if (merged.length === 0) return null;
+  const sizes = [...new Set(merged.map(({ count }) => count))].sort((a, b) => b - a);
   return {
-    shown: { parts: merged.reduce((sum, { count }) => sum + count, 0), into: merged.length },
+    shown: sizes.map((size) => {
+      const into = merged.filter(({ count }) => count === size).length;
+      return { parts: size * into, into };
+    }),
     places: merged.map(({ at }) => at.join(' ')),
   };
 }
@@ -194,7 +198,8 @@ function mergeRows(
     to: b?.shown ?? null,
   });
   const isKept = from?.places.every((place) => to?.places.includes(place)) ?? true;
-  return isNew && to && !isKept
+  // Counts that are the same on both sides would read as no change.
+  return isNew && !isKept && sameJson(from?.shown, to?.shown)
     ? [row('mergedBefore', from, null), row('merged', null, to)]
     : [row('merged', from, to)];
 }

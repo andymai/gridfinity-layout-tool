@@ -1253,7 +1253,7 @@ describe('merged compartments', () => {
     expect(changes).toContainEqual({
       path: 'compartments.merged',
       from: null,
-      to: { parts: 2, into: 1 },
+      to: [{ parts: 2, into: 1 }],
     });
     expect(sizes?.columns).toMatch(/^20 \| 35 \| /);
     previewDesignCall(card);

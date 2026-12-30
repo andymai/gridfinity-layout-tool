@@ -388,19 +388,23 @@ describe('designRows', () => {
   });
 
   it('shows merges as how many compartments became one, and says when they go', () => {
-    const merged = { parts: 2, into: 1 };
+    const merged = [{ parts: 2, into: 1 }];
+    const more = [
+      { parts: 6, into: 1 },
+      { parts: 4, into: 2 },
+    ];
     const [group] = designRows(
       [
         { path: 'compartments.count', from: 6, to: 5 },
         { path: 'compartments.mergedBefore', from: merged, to: null },
-        { path: 'compartments.merged', from: null, to: merged },
+        { path: 'compartments.merged', from: null, to: more },
       ],
       getStaticTranslation
     );
     expect(group.rows.map(({ label, from, to }) => [label, from, to])).toEqual([
       ['Compartments', '6', '5'],
       ['Merged compartments', '2 into 1', 'None'],
-      ['Merged compartments', 'None', '2 into 1'],
+      ['Merged compartments', 'None', '6 into 1, 4 into 2'],
     ]);
   });
 

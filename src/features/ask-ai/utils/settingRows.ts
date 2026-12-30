@@ -284,8 +284,13 @@ const CARD_TITLES: ReadonlyMap<unknown, string> = new Map([
 ]);
 
 function mergedValue(value: unknown, t: TFunction): string {
-  if (!isPlain(value)) return t('askAi.setting.mergedNone');
-  return t('askAi.setting.mergedInto', { parts: String(value.parts), into: String(value.into) });
+  if (!Array.isArray(value)) return t('askAi.setting.mergedNone');
+  return value
+    .filter(isPlain)
+    .map(({ parts, into }) =>
+      t('askAi.setting.mergedInto', { parts: String(parts), into: String(into) })
+    )
+    .join(', ');
 }
 
 function designValue(path: string, value: unknown, t: TFunction): string {
