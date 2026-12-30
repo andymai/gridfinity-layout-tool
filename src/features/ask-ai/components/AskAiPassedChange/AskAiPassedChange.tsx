@@ -5,9 +5,9 @@ import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { isPrepareFailure } from '@/agent/contract/prepareFailure';
-import { OPEN_COPY_SETTINGS, OPEN_EXPORT, SEND_REPORT } from '@/agent/contract/toolNames';
 import { subscribeDesignOnScreen } from '../../adapter';
 import type { AskAiMode } from '../../utils/askAiMode';
+import { CARD_KINDS, passedKindOf } from '../../utils/cardKinds';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { passedElsewhere } from '../../utils/passedTarget';
 
@@ -41,14 +41,9 @@ export function AskAiPassedChange({
     subscribe,
     useCallback(() => passedElsewhere(data, toolMode), [data, toolMode])
   );
-  const window = call.name === OPEN_EXPORT || call.name === OPEN_COPY_SETTINGS;
-  const label = isPartly
-    ? t('askAi.passed.partly')
-    : window
-      ? t('askAi.step.notOpened')
-      : call.name === SEND_REPORT
-        ? t('askAi.report.notSent')
-        : t('askAi.step.notApplied');
+  const label = t(
+    isPartly ? 'askAi.passed.partly' : CARD_KINDS[passedKindOf({ call, data })].declinedLabel
+  );
   const note = isPartly
     ? t('askAi.passed.saved')
     : elsewhere === 'layout'

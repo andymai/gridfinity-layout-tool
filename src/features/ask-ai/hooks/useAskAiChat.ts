@@ -24,6 +24,7 @@ import { useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { applyChange, openLayout, prepareCalls, toolToOpen } from '../utils/browserCalls';
 import type { AskAiMode } from '../utils/askAiMode';
+import { CARD_KINDS, cardKindOf } from '../utils/cardKinds';
 import { applyBaseplateCall, isBaseplateCall } from '../utils/baseplateCalls';
 import { applyAppearanceCall, isAppearanceCall } from '../utils/appearanceCalls';
 import { isDesignCall } from '../utils/designCalls';
@@ -297,13 +298,11 @@ export function useChatBridge(
       answered: callsAnswered,
       stillFor: ({ data }) => passedElsewhere(data, mode ?? null) === null,
       declinedLabel: (call) =>
-        isExportCall(call) || isCopySettingsCall(call)
-          ? t('askAi.step.notOpened')
-          : isReportCall(call)
-            ? t('askAi.report.notSent')
-            : call.kind === 'change'
-              ? t('askAi.step.notApplied')
-              : t('askAi.step.notShared'),
+        t(
+          call.kind === 'change'
+            ? CARD_KINDS[cardKindOf(call)].declinedLabel
+            : 'askAi.step.notShared'
+        ),
     });
   }, [t, locale, mutations, adapter, mode, openTool, layouts]);
 }

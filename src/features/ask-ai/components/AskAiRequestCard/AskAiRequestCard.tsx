@@ -13,7 +13,7 @@ import { isBaseplateCall } from '../../utils/baseplateCalls';
 import { isAppearanceCall } from '../../utils/appearanceCalls';
 import { isDesignCall } from '../../utils/designCalls';
 import type { DesignCallData } from '../../utils/designCalls';
-import { exportElsewhereNote, exportToolOf, isExportCall } from '../../utils/exportCalls';
+import { exportElsewhereNote, isExportCall } from '../../utils/exportCalls';
 import { isCopySettingsCall } from '../../utils/copySettingsCalls';
 import { isRenameCall } from '../../utils/renameCalls';
 import { isDeleteCall } from '../../utils/deleteCalls';
@@ -21,6 +21,7 @@ import { isBinDesignsCall } from '../../utils/binDesignCalls';
 import { isReportCall, reportData } from '../../utils/reportCalls';
 import { isManageCall, manageUndoes } from '../../utils/manageCalls';
 import type { AskAiMode } from '../../utils/askAiMode';
+import { cardToolOf } from '../../utils/cardKinds';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 import { AskAiDesignChanges } from '../AskAiDesignChanges';
 import { AskAiLayoutChanges } from '../AskAiLayoutChanges';
@@ -49,17 +50,6 @@ export interface AskAiRequestCardProps {
   /** Points a row at its control, while the tool of the change is on screen. */
   readonly links?: ControlLinks;
 }
-
-const toolOf = (call: PreparedCall): AskAiMode =>
-  isCopySettingsCall(call)
-    ? 'designer'
-    : isExportCall(call)
-      ? exportToolOf(call)
-      : isDesignCall(call)
-        ? 'designer'
-        : isBaseplateCall(call)
-          ? 'baseplate'
-          : 'layout';
 
 const PRIVACY_LINK = '/docs/introduction/your-data#ask-ai';
 
@@ -94,17 +84,8 @@ export function AskAiRequestCard({
   const changes = request.calls.filter((call) => call.kind === 'change' && !isDecided(call));
   const readable = reads.some((call) => !call.unavailable);
   const change = changeState(changes);
-  const changeTool = changes[0] ? toolOf(changes[0]) : null;
-  // Settings and saved items belong to no tool, so they apply from any of them.
-  const anyTool =
-    changes.length > 0 &&
-    (isAppearanceCall(changes[0]) ||
-      isRenameCall(changes[0]) ||
-      isManageCall(changes[0]) ||
-      isBinDesignsCall(changes[0]) ||
-      isReportCall(changes[0]) ||
-      isDeleteCall(changes[0]));
-  const inTool = anyTool || changeTool === toolMode;
+  const changeTool = changes[0] ? cardToolOf(changes[0]) : null;
+  const inTool = changeTool === 'any' || changeTool === toolMode;
   // An export or copy card opens a window: it changes nothing, so it names no Apply and no Undo.
   const copying = changes.length > 0 && isCopySettingsCall(changes[0]);
   const exporting = copying || (changes.length > 0 && isExportCall(changes[0]));
@@ -257,7 +238,7 @@ export function AskAiRequestCard({
             key={call.id}
             call={call}
             previewing={inTool && asking}
-            links={toolOf(call) === toolMode ? links : undefined}
+            links={cardToolOf(call) === toolMode ? links : undefined}
           />
         ) : isBaseplateCall(call) ? (
           <AskAiSettingChanges
@@ -265,7 +246,7 @@ export function AskAiRequestCard({
             call={call}
             previewing={inTool && asking}
             links={
-              toolOf(call) === toolMode && layoutOf(call) === activeLayoutId ? links : undefined
+              cardToolOf(call) === toolMode && layoutOf(call) === activeLayoutId ? links : undefined
             }
           />
         ) : (

@@ -107,6 +107,19 @@ describe('useChangePreview', () => {
     }
   });
 
+  it('shows no preview of new designs in any tool', () => {
+    const designs: PreparedCall = {
+      ...layoutChange,
+      id: 'toolu_n',
+      data: { tool: 'binDesigns', input: {}, layoutId: 'desk', designs: [], left: 0, key: 'plan' },
+    };
+    for (const mode of ['layout', 'designer', 'baseplate'] as const) {
+      const tool = adapter();
+      renderHook(() => useChangePreview([exchange('asking', designs)], tool, mode));
+      expect(tool.preview).not.toHaveBeenCalled();
+    }
+  });
+
   it('shows no preview of an export in any tool', () => {
     const exported: PreparedCall = {
       ...layoutChange,
