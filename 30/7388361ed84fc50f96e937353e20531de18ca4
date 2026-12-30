@@ -1,0 +1,23 @@
+src/features/bin-designer/components/panel/LowFrontSection/LowFrontSection.tsx
+  s_37f74829e5f60b::t_c60aacf2b9e172 34-38,40
+src/shared/components/FeatureToggle/FeatureToggle.test.tsx
+  s_37f74829e5f60b::t_f3c01557b418e1 73-80
+src/shared/components/FeatureToggle/FeatureToggle.tsx
+  s_37f74829e5f60b::t_08c45aa1587a8c 12,37,39-40,62,96,103-104,106-108,111-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "307388361ed84fc50f96e937353e20531de18ca4",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
