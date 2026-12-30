@@ -466,6 +466,7 @@
   "binDesigner.base.nesting.magnetHint": "El tamaño de los imanes se comparte con la tapa. Elige una tapa magnética para obtener alojamientos superiores alineados.",
   "binDesigner.base.bodyType.tray.description": "Su parte inferior es una tapa, así que se apoya sobre otro contenedor",
   "binDesigner.base.floorPattern": "Orificios de drenaje",
+  "binDesigner.floorTexture.title": "Textura del suelo",
   "binDesigner.base.floorPattern.hint": "Perfora el suelo y los pies que hay debajo, para que el agua y el polvo caigan directamente",
   "binDesigner.base.floorPattern.shape": "Forma del orificio",
   "binDesigner.base.floorPattern.tooSmall": "Estos orificios son demasiado grandes para esta base: prueba una escala más fina",

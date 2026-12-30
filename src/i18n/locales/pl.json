@@ -490,6 +490,7 @@
   "binDesigner.base.nesting.magnetHint": "Rozmiar magnesów jest wspólny z pokrywą. Wybierz pokrywę magnetyczną, aby uzyskać pasujące gniazda u góry.",
   "binDesigner.base.bodyType.tray.description": "Jego spód to pokrywa, więc stoi na innym binie",
   "binDesigner.base.floorPattern": "Otwory odpływowe",
+  "binDesigner.floorTexture.title": "Tekstura dna",
   "binDesigner.base.floorPattern.hint": "Perforuje podłogę i stopki pod nią, aby woda i kurz przelatywały prosto na wylot",
   "binDesigner.base.floorPattern.shape": "Kształt otworu",
   "binDesigner.base.floorPattern.tooSmall": "Te otwory są zbyt duże dla tej podstawy — spróbuj drobniejszej skali",

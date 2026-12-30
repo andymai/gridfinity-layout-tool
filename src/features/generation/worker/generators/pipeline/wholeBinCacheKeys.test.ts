@@ -57,6 +57,7 @@ type NotSwept =
   | 'cutoutToolSets'
   | 'labelList'
   | 'floorPattern'
+  | 'floorTexture'
   | 'splitConnectors'
   | 'splitToFitBed'
   | 'splitMode'

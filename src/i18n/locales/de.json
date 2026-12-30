@@ -466,6 +466,7 @@
   "binDesigner.base.nesting.magnetHint": "Die Magnetgröße wird mit dem Deckel geteilt. Wähle einen magnetischen Deckel für passende Taschen oben.",
   "binDesigner.base.bodyType.tray.description": "Seine Unterseite ist ein Deckel, also sitzt er auf einem anderen Behälter",
   "binDesigner.base.floorPattern": "Ablauflöcher",
+  "binDesigner.floorTexture.title": "Bodentextur",
   "binDesigner.base.floorPattern.hint": "Durchbricht den Boden und die Füße darunter, sodass Wasser und Staub direkt hindurchfallen",
   "binDesigner.base.floorPattern.shape": "Lochform",
   "binDesigner.base.floorPattern.tooSmall": "Diese Löcher sind zu groß für diesen Boden – versuche eine feinere Skalierung",

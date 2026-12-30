@@ -13,6 +13,7 @@ import type { LowFrontConfig } from './lowFront';
 import type { SlideConfig } from './slide';
 import type { ToolSetSpec } from './toolSet';
 import type { FloorPatternConfig } from './floor';
+import type { TextureConfig } from './texture';
 import type { SplitConnectorConfig } from './splitConnector';
 import type { FeatureColorConfig } from './featureColors';
 import type { SurfaceTextConfig, TextStyleDefaults } from './text';
@@ -129,6 +130,8 @@ export interface BinParams {
    * existed; `migrateParams` backfills a disabled config.
    */
   readonly floorPattern?: FloorPatternConfig;
+  /** Raised relief on the floor of the interior. Absent when off. */
+  readonly floorTexture?: TextureConfig;
   /** Split connector config. If omitted/undefined, default split connector settings are applied (connectors enabled with defaults). */
   readonly splitConnectors?: SplitConnectorConfig;
   /**

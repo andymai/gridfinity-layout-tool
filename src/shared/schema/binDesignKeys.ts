@@ -106,6 +106,7 @@ export const BIN_PARAMS_KEYS = [
   'labelList',
   'wallPattern',
   'floorPattern',
+  'floorTexture',
   'splitConnectors',
   'splitToFitBed',
   'splitMode',

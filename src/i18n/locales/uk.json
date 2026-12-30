@@ -490,6 +490,7 @@
   "binDesigner.base.nesting.magnetHint": "Розмір магнітів спільний із кришкою. Виберіть магнітну кришку, щоб отримати відповідні гнізда зверху.",
   "binDesigner.base.bodyType.tray.description": "Його низ це кришка, тож він стоїть на іншому біні",
   "binDesigner.base.floorPattern": "Дренажні отвори",
+  "binDesigner.floorTexture.title": "Текстура дна",
   "binDesigner.base.floorPattern.hint": "Перфорує дно та ніжки під ним, щоб вода й пил падали наскрізь",
   "binDesigner.base.floorPattern.shape": "Форма отвору",
   "binDesigner.base.floorPattern.tooSmall": "Ці отвори завеликі для цієї основи — спробуйте дрібніший масштаб",

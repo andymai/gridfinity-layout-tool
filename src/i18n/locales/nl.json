@@ -466,6 +466,7 @@
   "binDesigner.base.nesting.magnetHint": "De magneetmaat wordt gedeeld met het deksel. Kies een magnetisch deksel voor bijpassende uitsparingen bovenaan.",
   "binDesigner.base.bodyType.tray.description": "De onderkant is een deksel, dus hij staat op een andere bak",
   "binDesigner.base.floorPattern": "Afvoergaten",
+  "binDesigner.floorTexture.title": "Bodemtextuur",
   "binDesigner.base.floorPattern.hint": "Perforeert de bodem en de voetjes eronder, zodat water en stof er recht doorheen vallen",
   "binDesigner.base.floorPattern.shape": "Gatvorm",
   "binDesigner.base.floorPattern.tooSmall": "Deze gaten zijn te groot voor deze bodem – probeer een fijnere schaal",

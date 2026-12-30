@@ -5264,6 +5264,7 @@ const en: Record<string, string> = {
   'binDesigner.tileHint':
     'Removes the walls and keeps the feet and the floor, so the bin is just its Gridfinity base. It still locks into a baseplate. Keep the stacking lip for a raised edge that still stacks and takes the colours, or clear it for a flat plate.',
   'binDesigner.base.floorPattern': 'Drainage holes',
+  'binDesigner.floorTexture.title': 'Floor texture',
   'binDesigner.base.bodyType': 'Body type',
   'binDesigner.base.bodyType.standard': 'Standard',
   'binDesigner.base.bodyType.standard.description':

@@ -466,6 +466,7 @@
   "binDesigner.base.nesting.magnetHint": "Magnetstørrelsen deles med lokket. Velg et magnetisk lokk for tilsvarende lommer øverst.",
   "binDesigner.base.bodyType.tray.description": "Undersiden er et lokk, så den står oppå en annen boks",
   "binDesigner.base.floorPattern": "Dreneringshull",
+  "binDesigner.floorTexture.title": "Bunntekstur",
   "binDesigner.base.floorPattern.hint": "Perforerer bunnen og føttene under, slik at vann og støv faller rett gjennom",
   "binDesigner.base.floorPattern.shape": "Hullform",
   "binDesigner.base.floorPattern.tooSmall": "Disse hullene er for store for denne bunnen – prøv en finere skala",

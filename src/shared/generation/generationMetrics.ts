@@ -11,6 +11,7 @@ import { hasDetachableFeet } from '@/shared/types/bin';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import { resolveLowFront } from '@/shared/utils/lowFrontPlan';
+import { resolveFloorTexture } from '@/shared/utils/floorTexturePlan';
 import { engravedCaptions } from '@/shared/utils/placedCaption';
 import type { KernelName } from '@/shared/generation/bridge';
 import { recordMetric } from '@/shared/analytics/posthog/recordMetric';
@@ -143,6 +144,7 @@ export function binComplexity(params: BinParams): number {
   const features = [
     params.wallPattern.enabled,
     params.floorPattern?.enabled,
+    resolveFloorTexture(params) !== null,
     params.scoop.enabled,
     params.walls.enabled,
     params.handles.enabled,

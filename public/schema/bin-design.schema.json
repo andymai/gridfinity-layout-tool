@@ -485,6 +485,9 @@
         "floorPattern": {
           "$ref": "#/$defs/FloorPatternConfig"
         },
+        "floorTexture": {
+          "$ref": "#/$defs/TextureConfig"
+        },
         "splitConnectors": {
           "$ref": "#/$defs/SplitConnectorConfig"
         },
@@ -1664,6 +1667,24 @@
           "minimum": 0,
           "maximum": 1,
           "description": "Pattern cell scale, from 0 (finest) to 1 (boldest). Omitted means 0.5."
+        }
+      }
+    },
+    "TextureConfig": {
+      "type": "object",
+      "description": "Raised points or bars on a surface. On the floor they stay clear of walls, dividers, ramps, inserts and floor text, and drainage holes pass through them. A bin without a closed floor builds none.",
+      "required": ["pattern"],
+      "properties": {
+        "pattern": {
+          "enum": ["diamond", "ribs"],
+          "x-constant": { "enum": "TEXTURE_PATTERNS" },
+          "description": "`diamond` is rows of small pyramids. `ribs` is diagonal bars."
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Size of the texture, from 0 (fine, 2 mm squares) to 1 (bold, 4 mm squares). The height follows the size. Omitted means 0.5."
         }
       }
     },

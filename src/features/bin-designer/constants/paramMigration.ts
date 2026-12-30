@@ -67,6 +67,7 @@ import {
 import { MAGNET_CLEARANCE_MAX_MM } from '@/core/baseplateDefaults';
 import { clampNumber, isObj, withCutoutSpacing } from './paramMigrationHelpers';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
+import { migrateTexture } from './paramMigrationTexture';
 import {
   migrateWalls,
   migrateClickRails,
@@ -450,6 +451,7 @@ export function migrateParams(
     splitMode: rawSplitMode,
     labelList: rawLabelList,
     lowFront: rawLowFront,
+    floorTexture: rawFloorTexture,
     ...rest
   } = params as Record<string, unknown>;
 
@@ -645,6 +647,7 @@ export function migrateParams(
     overhang: migrateOverhang(rest.overhang, maxOverhang),
     ...optionalLabelList(rawLabelList),
     ...optionalLowFront(rawLowFront),
+    ...optionalFloorTexture(rawFloorTexture),
   });
   return withStoreSyncs(migrated);
 }
@@ -683,6 +686,11 @@ function migrateOverhang(raw: unknown, maxOverhang: number): OverhangConfig | un
     front: side('front'),
     back: side('back'),
   };
+}
+
+function optionalFloorTexture(raw: unknown): Pick<BinParams, 'floorTexture'> {
+  const floorTexture = migrateTexture(raw);
+  return floorTexture === undefined ? {} : { floorTexture };
 }
 
 function optionalLowFront(raw: unknown): Pick<BinParams, 'lowFront'> {

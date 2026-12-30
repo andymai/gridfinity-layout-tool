@@ -478,6 +478,7 @@
   "binDesigner.base.nesting.magnetHint": "Velikost magnetů je společná s víkem. Pro odpovídající otvory nahoře zvolte magnetické víko.",
   "binDesigner.base.bodyType.tray.description": "Jeho spodek je víko, takže sedí na jiném boxu",
   "binDesigner.base.floorPattern": "Odtokové otvory",
+  "binDesigner.floorTexture.title": "Textura dna",
   "binDesigner.base.floorPattern.hint": "Perforuje dno a nožky pod ním, takže voda a prach propadnou přímo skrz",
   "binDesigner.base.floorPattern.shape": "Tvar otvoru",
   "binDesigner.base.floorPattern.tooSmall": "Tyto otvory jsou pro tuto základnu příliš velké — zkus jemnější měřítko",

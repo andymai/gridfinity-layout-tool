@@ -454,6 +454,7 @@
   "binDesigner.base.nesting.magnetHint": "磁石のサイズは蓋と共通です。上部にも対応する穴を設けるには、磁石式の蓋を選択してください。",
   "binDesigner.base.bodyType.tray.description": "底面がふたなので、別のビンの上に載ります",
   "binDesigner.base.floorPattern": "水抜き穴",
+  "binDesigner.floorTexture.title": "底面のテクスチャ",
   "binDesigner.base.floorPattern.hint": "底面とその下の脚を貫通させ、水やほこりをそのまま落とします",
   "binDesigner.base.floorPattern.shape": "穴の形状",
   "binDesigner.base.floorPattern.tooSmall": "この底面には穴が大きすぎます。スケールを細かくしてください",
