@@ -1,0 +1,33 @@
+.claude/skills/geometry-generation/SKILL.md
+  s_37f74829e5f60b::t_c93562307d9e4f 29
+src/features/bin-designer/components/panel/PullTabSection/PullTabSection.test.tsx
+  s_37f74829e5f60b::t_9657db32e49532 113-132
+src/features/bin-designer/components/panel/PullTabSection/PullTabSection.tsx
+  s_37f74829e5f60b::t_1c08b4e65e8cb3 24,68,71,263
+src/features/generation/README.md
+  s_37f74829e5f60b::t_48873941439008 56,242,251,253
+src/features/generation/worker/generators/thickWalls.kernel.test.ts
+  s_37f74829e5f60b::t_a246c95cbe5b95 99-117
+src/features/generation/worker/generators/wallPatternBuilder.ts
+  s_37f74829e5f60b::t_477fd4d3a1e724 92-94,97
+src/shared/utils/lowFrontPlan.test.ts
+  s_37f74829e5f60b::t_77a59bd0b3ecca 93-105
+src/shared/utils/lowFrontPlan.ts
+  s_37f74829e5f60b::t_bf04fb1b534f32 123-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "74c5cd27ebc5953b45a26deae16388b527a26d01",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
