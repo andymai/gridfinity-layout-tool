@@ -25,6 +25,8 @@ const GOLDEN: { query: string; expect: string[] }[] = [
   { query: 'lightweight', expect: ['Lightweight floor'] },
   { query: 'honeycomb', expect: ['Lightweight floor'] },
   { query: 'magnet', expect: ['Magnet holes'] },
+  { query: 'magnet size', expect: ['Magnet holes'] },
+  { query: 'remove wall', expect: ['Open side'] },
   { query: 'screw', expect: ['Screw holes'] },
   { query: 'scan', expect: ['Scan a tool'] },
   { query: 'trace', expect: ['Scan a tool'] },

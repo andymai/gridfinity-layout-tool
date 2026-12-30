@@ -6,8 +6,13 @@ export const TOOL_SET_TARGET = 'bd-tool-set';
 /** Marks the exact sizes fold, which only fixed dividers have. */
 export const EXACT_SIZES_TARGET = 'bd-exact-sizes';
 export const COMPARTMENTS_TARGET = 'bd-compartments';
-/** Marks the switch in the base section. */
+/** Each marks the row of one switch in its section. */
 export const DETACHABLE_FEET_TARGET = 'bd-detachable-feet';
+export const MAGNET_HOLES_TARGET = 'bd-magnet-holes';
+export const SCREW_HOLES_TARGET = 'bd-screw-holes';
+export const STACKING_LIP_TARGET = 'bd-stacking-lip';
+export const HALF_GRID_TARGET = 'bd-half-grid';
+export const WALL_CONNECTORS_TARGET = 'bd-wall-connectors';
 export type SizeAxis = 'columns' | 'rows';
 /** The sizes of one wall's cutout, or of all of them while they are linked. */
 export const wallCutoutTarget = (side: WallSide | 'linked'): string => `bd-wall-cutout-${side}`;
@@ -92,16 +97,18 @@ export function isDesignerControlAvailable(
   }
 }
 
-/**
- * Whether a sub-option is mounted, beyond its section being shown. In print fit
- * the bed and nozzle rows always render; an option without a marker of its own
- * is one of the split controls.
- */
+/** The rows of print fit that also show for a bin in one piece. */
+const ALWAYS_IN_PRINT_FIT: ReadonlySet<string | undefined> = new Set([
+  PRINT_BED_TARGET,
+  NOZZLE_TARGET,
+]);
+
+/** Whether a sub-option is mounted, beyond its section being shown. */
 export function isDesignerOptionAvailable(
   option: { readonly section: string; readonly target?: string },
   ctx: ControlAvailabilityContext
 ): boolean {
-  if (option.section === 'bd-print-fit' && option.target === undefined) {
+  if (option.section === 'bd-print-fit' && !ALWAYS_IN_PRINT_FIT.has(option.target)) {
     return ctx.splitOptionsShown;
   }
   return isDesignerControlAvailable(option.section, ctx);

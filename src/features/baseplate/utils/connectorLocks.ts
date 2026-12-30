@@ -28,10 +28,17 @@ const everyStyle = (lock: ConnectorLock): ConnectorLocks => ({
   snapClip: lock,
 });
 
+/** Why a plate that does not split has no use for any style, or undefined for one that splits. */
+export function onePieceLock({ isSplit, margins }: BaseplateTiling): ConnectorLock | undefined {
+  if (isSplit) return undefined;
+  return margins.length > 0 ? 'onlyMargins' : 'onePiece';
+}
+
 /** Why each connector style that this plate can't use is off. */
 export function connectorLocks(input: ConnectorLockInput): ConnectorLocks {
   const { stored, tiling, stackActive, snapClipFits } = input;
-  if (!tiling.isSplit) return everyStyle(tiling.margins.length > 0 ? 'onlyMargins' : 'onePiece');
+  const onePiece = onePieceLock(tiling);
+  if (onePiece) return everyStyle(onePiece);
 
   // No split seam has a cell boundary, so a seated key or clip has nowhere to
   // sit there. Dovetail and Puzzle still put one connector at each seam's

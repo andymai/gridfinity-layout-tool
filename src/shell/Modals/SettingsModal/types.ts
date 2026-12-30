@@ -27,4 +27,6 @@ export interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialTab?: SettingsTabId;
+  /** A section of that tab to scroll to and highlight. */
+  initialSection?: string;
 }

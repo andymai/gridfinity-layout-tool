@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Input, IconButton, SearchIcon, XIcon } from '@/design-system';
+import { useSettingsStore } from '@/core/store/settings';
 import { useTranslation } from '@/i18n';
 import { SubHeader } from '@/shared/components/PanelText';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
@@ -22,6 +23,8 @@ import {
 } from '@/features/bin-designer/search/useDesignerSettingsSearch';
 import type { HighlightRange } from '@/features/bin-designer/search/matcher';
 import { showAvailability } from '@/features/bin-designer/search/controlAvailability';
+import { offSettings } from '@/features/bin-designer/search/offSettings';
+import { showOffSettings } from '@/shared/help/shownOffSettings';
 
 interface DesignerSearchBarProps {
   readonly splitOptionsShown: boolean;
@@ -75,6 +78,16 @@ export function DesignerSearchBar({ splitOptionsShown }: DesignerSearchBarProps)
     [style, hasText, splitOptionsShown, slideTrayEnabled, lidEnabled, scanAvailable, isDesktop]
   );
   useEffect(() => showAvailability(ctx), [ctx]);
+  useEffect(
+    () =>
+      showOffSettings(() => {
+        const { params, ui } = useDesignerStore.getState();
+        const { shapeEditorOpen, halfGridMode } = ui;
+        const { nozzleSizeMm } = useSettingsStore.getState().settings.printSettings;
+        return offSettings(params, ctx, { nozzleSizeMm, shapeEditorOpen, halfGridMode }, t);
+      }),
+    [ctx, t]
+  );
 
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);

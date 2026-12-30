@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   isDesignerControlAvailable,
   isDesignerOptionAvailable,
+  WALL_CONNECTORS_TARGET,
   type ControlAvailabilityContext,
 } from './controlAvailability';
 
@@ -86,6 +87,9 @@ describe('isDesignerOptionAvailable', () => {
       true
     );
     expect(isDesignerOptionAvailable({ section: 'bd-print-fit' }, ctx)).toBe(false);
+    expect(
+      isDesignerOptionAvailable({ section: 'bd-print-fit', target: WALL_CONNECTORS_TARGET }, ctx)
+    ).toBe(false);
     expect(isDesignerOptionAvailable({ section: 'bd-print-fit' }, baseCtx)).toBe(true);
   });
 });

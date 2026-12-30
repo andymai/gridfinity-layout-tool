@@ -15,6 +15,7 @@ import type { LayoutShot } from '@/agent/contract/layoutPicture';
 import type { LayoutScreen } from '@/agent/contract/layoutScreen';
 import type { BinDesignsPlan } from '@/agent/reader/binDesigns';
 import type { OpenDesign } from '@/agent/reader/designs';
+import type { MergeCheckOf } from '@/agent/reader/mergeRead';
 import type { Result, StorageError } from '@/core/result';
 import type { Layout, StoredBaseplateParams } from '@/core/types';
 
@@ -334,3 +335,12 @@ export function registerPlateSplit(load: (() => Promise<PlateSplitOf>) | null): 
 
 export const loadPlateSplit = (): Promise<PlateSplitOf | null> =>
   plateSplitOf?.() ?? Promise.resolve(null);
+
+let mergeCheckOf: (() => Promise<MergeCheckOf>) | null = null;
+
+export function registerMergeCheck(load: (() => Promise<MergeCheckOf>) | null): void {
+  mergeCheckOf = load;
+}
+
+export const loadMergeCheck = (): Promise<MergeCheckOf | null> =>
+  mergeCheckOf?.() ?? Promise.resolve(null);
