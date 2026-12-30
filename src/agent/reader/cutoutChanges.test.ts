@@ -40,6 +40,8 @@ const rules: CutoutRules = {
     write: (params, patch) => ({ ...params, ...patch }),
     limits: () => null,
     shape: () => null,
+    kindProblem: () => null,
+    suggest: () => ({ nearest: [], keys: [] }),
   },
   // A santoku slot cuts 48 mm deep and a chef's knife slot 500 mm; every other slot 10 mm.
   add: (params, pocket, id) => ({

@@ -9,6 +9,7 @@ import {
   RENAMES_MAX,
   newPathPocket,
   newPocket,
+  optionalDesignSettings,
 } from '../agent/index.js';
 import { BASEPLATE_KEYS } from '../../../src/agent/changes/baseplateChanges';
 import { REFUSED_DESIGN_PATHS } from '../../../src/agent/changes/designChanges';
@@ -93,6 +94,15 @@ describe('the setting tool text that the model reads', () => {
     expect(REFUSED_DESIGN_PATHS).toEqual(expect.arrayContaining(['cutouts', 'cellMask']));
     expect(REFUSED_DESIGN_PATHS.filter((path) => !design.includes(path))).toEqual([]);
     expect(design).toContain(REFUSED_DESIGN_PATHS.join(', '));
+  });
+
+  it('lists the settings that a read of a new design leaves out, made from the schema', () => {
+    const { description } = appTool('propose_design_changes');
+    const optional = optionalDesignSettings();
+    expect(description).toContain(`with the keys of an object in braces: ${optional}.`);
+    expect(unnamed(optional, ['interiorFilletMm', 'floorRaises', 'dividerHeight'])).toEqual([]);
+    const docsTools = JSON.stringify(toolDefinitions(corpus, true, 'docs'));
+    expect(docsTools).not.toContain('interiorFilletMm');
   });
 
   it('names each text setting, which a design with no text leaves out of its read', () => {

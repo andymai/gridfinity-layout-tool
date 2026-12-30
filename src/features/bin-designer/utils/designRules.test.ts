@@ -8,6 +8,7 @@ import { migrateParams } from '@/features/bin-designer/constants/paramMigration'
 import { paramsWithStyle } from './paramWrite';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/shared/utils/cutoutFill';
+import { makeUniformLipCells } from '@/features/bin-designer/types/featureColors';
 import { WALL_TEXT_SIDES } from '@/features/bin-designer/types/text';
 import { WALL_PATTERN_TYPES } from '@/shared/constants/wallPatterns';
 import { SCHEMA_KEYS } from '@/shared/schema/keys';
@@ -269,6 +270,98 @@ describe('the text settings', () => {
   );
 });
 
+describe('a setting that takes values of two kinds', () => {
+  const change = (group: string, held: unknown, set: { path: string; value: unknown }[]) => {
+    const defaults = DEFAULT_BIN_PARAMS as unknown as Record<string, object>;
+    const open = { ...defaults, [group]: { ...defaults[group], ...(held as object) } };
+    return prepareDesignChanges(open, { summary: 'Kinds', target: 'open', set }, rules);
+  };
+  const BLUE = '#336699';
+  const grid = (color: string, counts = { corners: 1, bands: 1 }) => ({
+    ...counts,
+    cells: makeUniformLipCells(color),
+  });
+  const twoTone = {
+    corners: 1,
+    bands: 2,
+    cells: { ...makeUniformLipCells('#ffffff'), 'lip:frontLeft:1': '#000000' },
+  };
+
+  it.each([
+    ['scoop.radius', 'auto', 12],
+    ['scoop.radius', 12, 'auto'],
+    ['dividerPieces.height', 'auto', 18],
+    ['dividerPieces.height', 18, 'auto'],
+    ['compartments.dividerHeight', 'auto', 15],
+    ['compartments.dividerHeight', 15, 'auto'],
+    ['featureColors.lip', BLUE, twoTone],
+    ['featureColors.lidLip', BLUE, twoTone],
+  ])('takes %s from %j to %j', (path, held, value) => {
+    const [group, key] = path.split('.');
+    expect(change(group, { [key]: held }, [{ path, value }])).toMatchObject({
+      kind: 'preview',
+      params: { [group]: { [key]: value } },
+    });
+  });
+
+  it.each(['lip', 'lidLip'])(
+    'takes one color for the grid of featureColors.%s, as the grid that the designer stores',
+    (key) => {
+      const path = `featureColors.${key}`;
+      const prepared = change('featureColors', { [key]: twoTone }, [{ path, value: BLUE }]);
+      if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+      expect(prepared.changes).toEqual([{ path, from: twoTone, to: grid(BLUE) }]);
+    }
+  );
+
+  it('takes the color of the lid for its lip, which takes the own color of the lip away', () => {
+    const lid = DEFAULT_BIN_PARAMS.featureColors.lid;
+    const prepared = change('featureColors', { lidLip: twoTone }, [
+      { path: 'featureColors.lidLip', value: lid },
+    ]);
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+    expect(prepared.params.featureColors).not.toHaveProperty('lidLip');
+  });
+
+  it('refuses a color that is no color, for a lip as for a zone', () => {
+    for (const path of ['featureColors.lip', 'featureColors.lidLip', 'featureColors.body']) {
+      expect(change('featureColors', {}, [{ path, value: 'red' }])).toMatchObject({
+        kind: 'refused',
+        data: { path, reason: expect.stringContaining('a color such as #336699') },
+      });
+    }
+  });
+
+  it.each([
+    ['scoop.radius', 'large'],
+    ['scoop.radius', '12'],
+    ['scoop.radius', true],
+    ['scoop.radius', [12]],
+    ['scoop.radius', { mm: 12 }],
+    ['scoop', { enabled: true, radius: { mm: 12 } }],
+    ['scoop', { enabled: true, radius: null }],
+    ['dividerPieces.height', 'full'],
+    ['compartments.dividerHeight', 'full'],
+    ['compartments.dividerHeight', false],
+    ['featureColors.lip', 5],
+    ['featureColors.lip', [BLUE]],
+    ['featureColors.lidLip', { corners: 3, bands: 1, cells: {} }],
+    ['featureColors.lidLip.cells', { 'lip:frontLeft:0': 5 }],
+    ['compartments.drawnUnitCells', [null]],
+    ['compartments.floorRaises', ['5']],
+    ['compartments.floorRaises', { 0: 5 }],
+    ['surfaceText.walls.front', 5],
+    ['surfaceText.walls', { front: null }],
+    ['labelList', 'Bits'],
+    ['labelList', [['Bits', 5]]],
+    ['width', '3'],
+    ['splitToFitBed', 'yes'],
+  ])('refuses %s as %j, with the setting named', (path, value) => {
+    const prepared = change('scoop', {}, [{ path, value }]);
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path } });
+  });
+});
+
 describe('a change of style', () => {
   const solid = migrateParams(
     paramsWithStyle({ ...DEFAULT_BIN_PARAMS }, 'solid')
@@ -398,17 +491,17 @@ describe('a design change with a key that its setting does not have', () => {
   };
 
   it('refuses the key deep inside an object or a list item', () => {
-    expect(reason('label', { ...(open.label as object), textStyle: { bogus: 1 } })).toBe(
-      'label.textStyle.bogus is not a bin design setting.'
+    expect(reason('label', { ...(open.label as object), textStyle: { bogus: 1 } })).toMatch(
+      /^label\.textStyle\.bogus is not a bin design setting\. label\.textStyle takes font, mode, /
     );
     expect(reason('label.textStyle', { offset: { x: 0, y: 0, z: 1 } })).toBe(
-      'label.textStyle.offset.z is not a bin design setting.'
+      'label.textStyle.offset.z is not a bin design setting. label.textStyle.offset takes x, y.'
     );
     expect(reason('compartments.stash', [{ w: 1, h: 1, bogus: 1 }])).toBe(
-      'compartments.stash.0.bogus is not a bin design setting.'
+      'compartments.stash.0.bogus is not a bin design setting. compartments.stash.0 takes w, h, cells, label.'
     );
-    expect(reason('surfaceText.wallStyles.front', { depth: 1, bogus: 1 })).toBe(
-      'surfaceText.wallStyles.front.bogus is not a bin design setting.'
+    expect(reason('surfaceText.wallStyles.front', { depth: 1, bogus: 1 })).toMatch(
+      /^surfaceText\.wallStyles\.front\.bogus is not a bin design setting\. surfaceText\.wallStyles\.front takes font, /
     );
   });
 
@@ -430,6 +523,37 @@ describe('a design change with a key that its setting does not have', () => {
     );
     expect(reason('label.rowTexts', 'Front')).toBe('label.rowTexts holds a list.');
     expect(reason('label.textStyle', { font: null })).toBe('label.textStyle.font takes no null.');
+  });
+
+  it.each([
+    ['interiorFillet', 3, 'interiorFilletMm'],
+    ['interiorFillet.enabled', true, 'interiorFilletMm'],
+    ['base.interiorFillet', 3, 'interiorFilletMm'],
+    ['fillet.enabled', true, 'base.rimFillet'],
+    ['scoopRadius', 12, 'scoop.radius'],
+    ['labelEnabled', true, 'label.enabled'],
+    ['lid.hinged', true, 'lid.hinge'],
+    ['walls.front.depthMM', 5, 'walls.front.depthMm'],
+  ])('names the nearest settings for %s', (path, value, nearest) => {
+    expect(reason(path, value)).toMatch(
+      new RegExp(`is not a bin design setting\\. Nearest: ${nearest.replaceAll('.', '\\.')}[,.]`)
+    );
+  });
+
+  it('lists what an object takes when no setting is near, and no setting that the tool refuses', () => {
+    expect(reason('scoop.size', 12)).toBe(
+      'scoop.size is not a bin design setting. scoop takes enabled, side, sides, radius, run, style, autoMaxHeight.'
+    );
+    expect(reason('compartments.qqq', 1)).not.toMatch(/ cells|labelIcons/);
+    expect(reason('drawer', 1)).toBe('drawer is not a bin design setting.');
+  });
+
+  it.each([
+    ['lid.attachment', 'hinged', 'friction, clickRails, magnetic, slide, hinge'],
+    ['style', 'hollow', 'standard, slotted, solid'],
+    ['base.lipTip', 'rounded', 'sharp, round, chamfer, flat'],
+  ])('names the words that %s takes for %j', (path, value, words) => {
+    expect(reason(path, value)).toBe(`${path} takes one of ${words}.`);
   });
 
   it('leaves the lid cutouts to the cutout editor: a whole lid keeps them, and changes none', () => {

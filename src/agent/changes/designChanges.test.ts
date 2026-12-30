@@ -39,6 +39,15 @@ const rules: DesignRules = {
     path === 'label'
       ? { kind: 'object', keys: ['enabled', 'width'], nullable: [], orValue: false }
       : null,
+  kindProblem: (path, value) => {
+    if (path === 'width') return typeof value === 'number' ? null : 'width takes a number.';
+    if (!['label', 'label.enabled'].includes(path)) return null;
+    const enabled = path === 'label' ? (value as { enabled?: unknown } | null)?.enabled : value;
+    return enabled === undefined || enabled === null || typeof enabled === 'boolean'
+      ? null
+      : 'label.enabled takes true or false.';
+  },
+  suggest: () => ({ nearest: [], keys: [] }),
   // Holds a cutout fill under the rim, derives the cutout depths from the
   // height, and keeps the label off a bin under 3 units.
   write: (params, patch) => {
@@ -129,6 +138,30 @@ describe('prepareDesignChanges', () => {
     expect(run([{ path: 'cutoutConfig.anything', value: 1 }]).kind).not.toBe('refused');
   });
 
+  it('names the settings that the rules suggest for an unknown one, within the length of a reason', () => {
+    const reason = (suggest: DesignRules['suggest'], path = 'label.colour') => {
+      const refused = prepareDesignChanges(
+        open,
+        { summary: 'S', target: 'open', set: [{ path, value: 1 }] },
+        { ...rules, suggest }
+      );
+      if (refused.kind !== 'refused' || refused.data.outcome !== 'refused') return refused.kind;
+      return refused.data.reason;
+    };
+    expect(reason(() => ({ nearest: ['label.width', 'width'], keys: [] }))).toBe(
+      'label.colour is not a bin design setting. Nearest: label.width, width.'
+    );
+    expect(reason(() => ({ nearest: [], keys: ['enabled', 'width'] }))).toBe(
+      'label.colour is not a bin design setting. label takes enabled, width.'
+    );
+    expect(reason(() => ({ nearest: [], keys: [] }), 'drawer')).toBe(
+      'drawer is not a bin design setting.'
+    );
+    const long = reason(() => ({ nearest: ['width'], keys: new Array<string>(500).fill('key') }));
+    expect(long).toMatch(/ Nearest: width\. label takes key(, key)+, …$/);
+    expect(long.length).toBeLessThanOrEqual(400);
+  });
+
   it("refuses the lid's cutouts, set at their path or through the whole lid", () => {
     expect(run([{ path: 'lid.cutouts.0.id', value: 'c2' }])).toMatchObject({
       kind: 'refused',
@@ -146,11 +179,11 @@ describe('prepareDesignChanges', () => {
   it('refuses a value of another kind than the setting holds', () => {
     expect(run([{ path: 'label.enabled', value: 'false' }])).toMatchObject({
       kind: 'refused',
-      data: { path: 'label.enabled' },
+      data: { path: 'label.enabled', reason: 'label.enabled takes true or false.' },
     });
     expect(run([{ path: 'label', value: { enabled: 1 } }])).toMatchObject({
       kind: 'refused',
-      data: { path: 'label' },
+      data: { path: 'label', reason: 'label.enabled takes true or false.' },
     });
   });
 
