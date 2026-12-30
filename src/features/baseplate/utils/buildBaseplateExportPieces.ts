@@ -44,15 +44,15 @@ import {
   getOrExport,
 } from './exportCache';
 import { assignGroupNames } from './pieceNaming';
-import { countConnectorKeys, countOuterSlotKeys } from './connectorKeys';
+import { countConnectorKeys, countOuterSlotKeys } from '@/features/baseplate/utils/connectorKeys';
 import { onePieceOuterSlots } from '@/features/baseplate/utils/outerSlots';
 import {
   generateKeyGuide,
   generatePrintGuide,
   generateStackPrintNote,
   generateMarginGuide,
-} from './printGuide';
-import type { ConnectorKeyNote } from './printGuide';
+} from '@/features/baseplate/utils/printGuide';
+import type { ConnectorKeyNote } from '@/features/baseplate/utils/printGuide';
 import { generateAssemblyMapImage } from './assemblyImage';
 import { generateBaseplateFileName, toNamingParams } from './fileNaming';
 
