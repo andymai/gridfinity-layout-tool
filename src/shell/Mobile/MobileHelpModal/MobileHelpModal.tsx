@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { IconButton, Input, useFocusTrap, XIcon } from '@/design-system';
 import { useCurrentLocale, useTranslation } from '@/i18n';
+import { trackHelpSearchJump } from '@/shared/analytics/posthog/events';
 import { DocsLink } from '@/shared/components/DocsLink';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { findHelpEntries } from '@/shell/Modals/HelpModal/looseSearch';
@@ -364,11 +365,14 @@ function MobileSearchResultsList({
   }
   return (
     <ul aria-label={t('help.searchResultsAriaLabel')} className="space-y-1">
-      {results.map(({ entry }) => (
+      {results.map(({ entry }, index) => (
         <li key={entry.id}>
           <HelpSearchResultRow
             entry={entry}
-            onJump={onJump}
+            onJump={() => {
+              trackHelpSearchJump(entry.id, query, index);
+              onJump();
+            }}
             showJumpButton={canOpen(entry, currentRoute)}
           />
         </li>

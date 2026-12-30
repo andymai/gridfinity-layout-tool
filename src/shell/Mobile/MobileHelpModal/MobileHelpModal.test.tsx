@@ -1,7 +1,13 @@
 import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MobileHelpModal } from './MobileHelpModal';
+import { trackHelpSearchJump } from '@/shared/analytics/posthog/events';
 import { resetAllStores } from '@/test/testUtils';
+
+vi.mock('@/shared/analytics/posthog/events', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  trackHelpSearchJump: vi.fn(),
+}));
 
 vi.mock('@/i18n', () => ({
   useTranslation: () => (key: string, vars?: Record<string, string>) => {
@@ -110,6 +116,11 @@ describe('MobileHelpModal', () => {
     expect(within(row).getByText(path)).toBeInTheDocument();
     fireEvent.click(within(row).getByRole('button', { name: 'help.goTo' }));
     expect(onClose).toHaveBeenCalledOnce();
+    expect(trackHelpSearchJump).toHaveBeenCalledExactlyOnceWith(
+      expect.any(String),
+      title,
+      [...(row.parentElement?.children ?? [])].indexOf(row)
+    );
   });
 
   it('gives a result with no place to open its path and no button', () => {
