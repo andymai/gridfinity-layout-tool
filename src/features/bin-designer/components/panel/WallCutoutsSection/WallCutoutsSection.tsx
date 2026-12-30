@@ -430,6 +430,7 @@ export function WallCutoutsSection() {
     blocksLid,
     showDensityHint,
     interiorFollowsPaths,
+    showOpenCornerHint,
   } = state;
 
   const sideLabelIdPrefix = useId();
@@ -477,6 +478,8 @@ export function WallCutoutsSection() {
           />
 
           {openSideReason !== undefined && <LockedOpenSide reason={openSideReason} />}
+
+          {showOpenCornerHint && <Hint>{t('binDesigner.wallCutouts.openCornerHint')}</Hint>}
 
           {/* Controls — shown when at least one side is active */}
           {activeSides.length > 0 && (

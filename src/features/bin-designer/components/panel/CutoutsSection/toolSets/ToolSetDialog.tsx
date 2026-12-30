@@ -13,13 +13,24 @@ import {
 } from '@/features/bin-designer/types';
 import { ExperimentalBadge } from '@/shared/components/ExperimentalBadge/ExperimentalBadge';
 import { FeatureToggle } from '@/shared/components/FeatureToggle/FeatureToggle';
-import { setLimitOnBed, sizeEntries, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import {
+  setLimitOnBed,
+  sizeEntries,
+  standsUpright,
+  TOOL_FAMILIES,
+} from '@/shared/toolSets/catalog';
 import { generateToolSet, type ToolSetNames } from '@/shared/toolSets/generateToolSet';
+import { CellCounts } from './CellCounts';
 import { ToolSetPreview } from './ToolSetPreview';
 import { useToolSets, type ToolSetFailure } from './useToolSets';
 import { partsOf } from '@/features/bin-designer/utils/toolSetMembership';
-import { planToolSetPlacement, planToolSetRebuild } from './planToolSetPlacement';
-import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
+import {
+  onBed,
+  openBinCost,
+  planToolSetPlacement,
+  planToolSetRebuild,
+  type GrowRules,
+} from './planToolSetPlacement';
 
 export interface ToolSetDialogProps {
   /** The set to edit, or null to add a new one. */
@@ -73,47 +84,60 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
   const [editSetId] = useState(() => (existing !== undefined ? setId : null));
   const editing = editSetId !== null;
   const { insertSet, rebuildSet } = useToolSets();
-  const { printBedSize, printBedDepth } = useLayoutPrintBed();
+  const bed = useLayoutPrintBed();
   const params = useDesignerStore((s) => s.params);
   const halfGridMode = useDesignerStore((s) => s.ui.halfGridMode);
   const [failure, setFailure] = useState<ToolSetFailure | null>(null);
 
   const family = TOOL_FAMILIES[spec.family];
+  const upright = standsUpright(family);
   const entries = family.table[spec.units];
+  const parts = useMemo(
+    () => (editSetId === null ? [] : partsOf(params.cutouts, editSetId, params.cutoutToolSets)),
+    [editSetId, params.cutouts, params.cutoutToolSets]
+  );
+  const rules = useMemo((): GrowRules => ({ ...bed, halfGridMode }), [bed, halfGridMode]);
   const preview = useMemo(() => {
     return generateToolSet(spec, TOOL_FAMILIES[spec.family], {
       setId: 'preview',
       idFor: previewIdSequence(),
       names: PREVIEW_NAMES,
-      maxWidthMm: setLimitOnBed(printBedSize),
+      maxWidthMm: setLimitOnBed(rules.printBedSize),
+      binCost: openBinCost(
+        params,
+        params.cutouts.filter((c) => !parts.includes(c)),
+        rules
+      ),
     });
-  }, [spec, printBedSize]);
+  }, [spec, rules, params, parts]);
   const plan = useMemo(() => {
     if (!preview) return null;
     return editSetId !== null
-      ? planToolSetRebuild(params, editSetId, preview, halfGridMode)
-      : planToolSetPlacement(params, preview, halfGridMode);
-  }, [preview, editSetId, params, halfGridMode]);
-  const locked =
-    editSetId !== null &&
-    partsOf(params.cutouts, editSetId, params.cutoutToolSets).some((c) => c.locked === true);
+      ? planToolSetRebuild(params, editSetId, preview, rules)
+      : planToolSetPlacement(params, preview, rules);
+  }, [preview, editSetId, params, rules]);
+  const locked = parts.some((c) => c.locked === true);
   const blocker = blockerOf(failure, locked, preview !== null && plan === null);
+
+  const grown = useMemo(
+    () =>
+      plan && (plan.size !== null || plan.height !== null)
+        ? {
+            width: plan.size?.width ?? params.width,
+            depth: plan.size?.depth ?? params.depth,
+            height: plan.height ?? params.height,
+          }
+        : null,
+    [plan, params]
+  );
 
   // Read off the bin the add or update would make, through the same bed-fit
   // test the export uses, so a bin that fits turned or on the diagonal is not
-  // reported. Asked with splitting on: with it off the fit keeps the bin whole
-  // and reports no split, which would hide that the bin overruns the bed.
+  // reported.
   const bedNote = useMemo((): 'pieces' | 'whole' | null => {
-    if (!plan) return null;
-    const planned = {
-      ...params,
-      ...(plan.size ?? {}),
-      ...(plan.height !== null ? { height: plan.height } : {}),
-      splitToFitBed: undefined,
-    };
-    if (!binNeedsSplit(planned, binBedFit(planned, printBedSize, printBedDepth))) return null;
+    if (!plan || onBed({ ...params, ...grown }, bed) !== 'overruns') return null;
     return params.splitToFitBed === false ? 'whole' : 'pieces';
-  }, [plan, params, printBedSize, printBedDepth]);
+  }, [plan, grown, params, bed]);
 
   const update = (patch: Partial<ToolSetSpec>) => {
     setFailure(null);
@@ -127,7 +151,13 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
     if (units !== spec.units) update({ units, sizes: firstPreset(spec.family, units) });
   };
   const setFamily = (id: ToolFamilyId) => {
-    if (id !== spec.family) update({ family: id, sizes: firstPreset(id, spec.units) });
+    if (id === spec.family) return;
+    const stands = standsUpright(TOOL_FAMILIES[id]);
+    update({
+      family: id,
+      sizes: firstPreset(id, spec.units),
+      fingerChannel: stands === upright ? spec.fingerChannel : !stands,
+    });
   };
 
   const submit = () => {
@@ -157,7 +187,11 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
       <Dialog.Body>
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2">
-            <p className="text-sm text-content-secondary">{t('binDesigner.toolSets.intro')}</p>
+            <p className="text-sm text-content-secondary">
+              {upright
+                ? t('binDesigner.toolSets.introUpright', { depth: family.holeDepthMm })
+                : t('binDesigner.toolSets.intro')}
+            </p>
             <ExperimentalBadge />
           </div>
           {editing && (
@@ -175,58 +209,64 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
                 label: t(TOOL_FAMILIES[id].text.name),
               }))}
             />
-            <SegmentedControl<ToolUnits>
-              aria-label={t('binDesigner.toolSets.units')}
-              size="sm"
-              value={spec.units}
-              onChange={setUnits}
-              options={[
-                { value: 'metric', label: t('binDesigner.toolSets.unitsMetric') },
-                { value: 'sae', label: t('binDesigner.toolSets.unitsSae') },
-              ]}
-            />
+            {spec.family !== 'roundCell' && (
+              <SegmentedControl<ToolUnits>
+                aria-label={t('binDesigner.toolSets.units')}
+                size="sm"
+                value={spec.units}
+                onChange={setUnits}
+                options={[
+                  { value: 'metric', label: t('binDesigner.toolSets.unitsMetric') },
+                  { value: 'sae', label: t('binDesigner.toolSets.unitsSae') },
+                ]}
+              />
+            )}
           </div>
 
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-content-secondary">
-                {t('binDesigner.toolSets.presets')}
-              </span>
-              {family.presets[spec.units].map((preset) => (
-                <Button
-                  key={preset.join(',')}
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => update({ sizes: [...preset] })}
-                >
-                  {rangeLabel(preset)}
-                </Button>
-              ))}
-            </div>
-            <div
-              role="group"
-              aria-label={t('binDesigner.toolSets.sizes')}
-              className="flex flex-wrap gap-1"
-            >
-              {entries.map((entry) => {
-                const on = spec.sizes.includes(entry.key);
-                return (
+          {spec.family === 'roundCell' ? (
+            <CellCounts sizes={spec.sizes} onChange={(sizes) => update({ sizes })} />
+          ) : (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs text-content-secondary">
+                  {t('binDesigner.toolSets.presets')}
+                </span>
+                {family.presets[spec.units].map((preset) => (
                   <Button
-                    key={entry.key}
+                    key={preset.join(',')}
                     type="button"
-                    variant={on ? 'primary' : 'ghost'}
+                    variant="secondary"
                     size="sm"
-                    aria-pressed={on}
-                    disabled={!on && spec.sizes.length >= TOOL_SET_LIMITS.maxSizes}
-                    onClick={() => toggleSize(entry.key)}
+                    onClick={() => update({ sizes: [...preset] })}
                   >
-                    {entry.key}
+                    {rangeLabel(preset)}
                   </Button>
-                );
-              })}
+                ))}
+              </div>
+              <div
+                role="group"
+                aria-label={t('binDesigner.toolSets.sizes')}
+                className="flex flex-wrap gap-1"
+              >
+                {entries.map((entry) => {
+                  const on = spec.sizes.includes(entry.key);
+                  return (
+                    <Button
+                      key={entry.key}
+                      type="button"
+                      variant={on ? 'primary' : 'ghost'}
+                      size="sm"
+                      aria-pressed={on}
+                      disabled={!on && spec.sizes.length >= TOOL_SET_LIMITS.maxSizes}
+                      onClick={() => toggleSize(entry.key)}
+                    >
+                      {entry.key}
+                    </Button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="grid gap-2 sm:grid-cols-2">
             <FeatureToggle
@@ -236,11 +276,13 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
                 update({ labelSizeMm: spec.labelSizeMm > 0 ? 0 : DEFAULT_TOOL_SET_LABEL_MM })
               }
             />
-            <FeatureToggle
-              label={t('binDesigner.toolSets.fingerChannel')}
-              checked={spec.fingerChannel}
-              onChange={() => update({ fingerChannel: !spec.fingerChannel })}
-            />
+            {!upright && (
+              <FeatureToggle
+                label={t('binDesigner.toolSets.fingerChannel')}
+                checked={spec.fingerChannel}
+                onChange={() => update({ fingerChannel: !spec.fingerChannel })}
+              />
+            )}
             <NumberField
               label={t('binDesigner.toolSets.clearance')}
               value={spec.clearanceMm}
@@ -265,6 +307,7 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
                 width: Math.round(preview.width),
                 depth: Math.round(preview.depth),
               })}{' '}
+              {grown && `${t('binDesigner.toolSets.grows', grown)} `}
               {t('binDesigner.toolSets.fitNote')}
               {family.text.note && ` ${t(family.text.note)}`}
             </p>
@@ -278,7 +321,7 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
               )}
             </p>
           )}
-          {preview?.channelDropped && (
+          {preview?.channelDropped && family.text.noChannel && (
             <p className="text-xs text-content-secondary">{t(family.text.noChannel)}</p>
           )}
         </div>

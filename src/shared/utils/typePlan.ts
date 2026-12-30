@@ -181,6 +181,7 @@ export interface TypePlanOptions {
    * line has nowhere to go.
    */
   readonly allowWrap?: boolean;
+  readonly centreOn?: 'capitals' | 'fitted-block';
 }
 
 interface Candidate {
@@ -563,8 +564,14 @@ export function planTypeBlock(
     // remove. `measureBlock` budgets the SAME reserve, so a block that fitted
     // cannot then be pushed past the far edge by being anchored against it.
     firstBaseline = -halfD + margin + metrics.bottomReserve + baselineStack;
-  } else {
+  } else if (options.centreOn === 'fitted-block') {
     firstBaseline = metrics.height / 2 - metrics.lines[0].capTop;
+  } else {
+    const capHeight = vertical.capHeight * metrics.lines[0].fontSize;
+    const centred = (baselineStack - capHeight) / 2;
+    const highest = halfD - metrics.lines[0].capTop;
+    const lowest = -halfD + baselineStack - metrics.lines[metrics.lines.length - 1].inkBottom;
+    firstBaseline = Math.max(lowest, Math.min(highest, centred));
   }
   firstBaseline += style.offset.y;
 

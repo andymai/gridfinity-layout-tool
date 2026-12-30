@@ -486,6 +486,27 @@ describe('generatePrintList', () => {
     expect(rows[1].labels).toContain('Bolts');
   });
 
+  it('gives each label of one linked design its own row', () => {
+    const bins = ['M3', 'M4', 'M3'].map((label, i): Bin => ({
+      id: binId(`${i}`),
+      layerId: layerId('l1'),
+      x: gridUnits(i),
+      y: gridUnits(0),
+      width: gridUnits(1),
+      depth: gridUnits(1),
+      height: heightUnits(3),
+      category: categoryId('c1'),
+      label,
+      notes: '',
+      linkedDesignId: designId('d1'),
+    }));
+    const rows = generatePrintList(bins, fitAt(4));
+    expect(rows.map((row) => [row.labels[0], row.binIds])).toEqual([
+      ['M3', ['0', '2']],
+      ['M4', ['1']],
+    ]);
+  });
+
   it('consolidates labeled bins with SAME label', () => {
     const bins: Bin[] = [
       {

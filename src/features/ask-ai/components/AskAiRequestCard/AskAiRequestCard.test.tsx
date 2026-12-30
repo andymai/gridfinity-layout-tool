@@ -7,6 +7,7 @@ import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { KEEP_IN_VIEW } from '../../hooks/useChatScroll';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
+import { useReadsAnswers } from '../../store/readsAnswers';
 import * as changeOutcomes from '../../utils/changeOutcomes';
 import { AskAiRequestCard } from './AskAiRequestCard';
 import { PROPOSE_APPEARANCE_CHANGES } from '@/agent/contract';
@@ -25,6 +26,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   useAskAiPrefs.setState({ readsAlways: false, readsChat: false, appliedOnce: false });
+  useReadsAnswers.setState({ answers: {} });
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
 });
 

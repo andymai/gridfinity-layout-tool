@@ -73,29 +73,41 @@ export function computeGrowToFit(
   cutouts: readonly Cutout[],
   halfGridMode: boolean
 ): GrowTarget | null {
-  if (isPartialMask(params.cellMask)) return null;
-
-  const { innerW, innerD } = cutoutInterior(params);
-  let requiredW = innerW;
-  let requiredD = innerD;
+  let maxX = 0;
+  let maxY = 0;
   for (const cutout of cutouts) {
     for (const instance of expandCutoutArray(cutout)) {
       const b = getRotatedBounds(instance);
       if (b.minX < -EPSILON || b.minY < -EPSILON) return null;
-      if (b.maxX > requiredW) requiredW = b.maxX;
-      if (b.maxY > requiredD) requiredD = b.maxY;
+      maxX = Math.max(maxX, b.maxX);
+      maxY = Math.max(maxY, b.maxY);
     }
   }
-  if (requiredW <= innerW + EPSILON && requiredD <= innerD + EPSILON) return null;
+  return growToReach(params, maxX, maxY, halfGridMode);
+}
+
+/**
+ * {@link computeGrowToFit} for an interior that must reach (`maxX`, `maxY`) mm
+ * from its bottom-left.
+ */
+export function growToReach(
+  params: BinParams,
+  maxX: number,
+  maxY: number,
+  halfGridMode: boolean
+): GrowTarget | null {
+  if (isPartialMask(params.cellMask)) return null;
+  const { innerW, innerD } = cutoutInterior(params);
+  if (maxX <= innerW + EPSILON && maxY <= innerD + EPSILON) return null;
 
   const step = halfGridMode ? 0.5 : 1;
   const max = hasPatternSizeLimit(params)
     ? DESIGNER_CONSTRAINTS.MAX_PATTERN_DIMENSION
     : DESIGNER_CONSTRAINTS.MAX_DIMENSION;
-  const width = growAxis(params.width, requiredW, step, max, (units) =>
+  const width = growAxis(params.width, maxX, step, max, (units) =>
     units === params.width ? innerW : cutoutInterior({ ...params, width: units }).innerW
   );
-  const depth = growAxis(params.depth, requiredD, step, max, (units) =>
+  const depth = growAxis(params.depth, maxY, step, max, (units) =>
     units === params.depth ? innerD : cutoutInterior({ ...params, depth: units }).innerD
   );
   if (width === null || depth === null || !fitsFootprint(width, depth)) return null;

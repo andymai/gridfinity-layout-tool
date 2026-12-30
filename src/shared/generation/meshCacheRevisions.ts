@@ -12,10 +12,10 @@ import type { KernelName } from '@/shared/generation/bridge';
 export const MESH_CACHE_VERSION = 'v32';
 
 /** Raise it when only bins change, with their lids and other companion parts. */
-export const BIN_MESH_REVISION = 'bin72';
+export const BIN_MESH_REVISION = 'bin73';
 
 /** Raise it when only items change: an item builds other geometry from the same structure. */
-export const ITEM_MESH_REVISION = 'item4';
+export const ITEM_MESH_REVISION = 'item5';
 
 /**
  * Raise the entry of each kernel whose output changes: a kernel or brepjs

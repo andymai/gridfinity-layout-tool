@@ -27,6 +27,7 @@ import {
   plateTextFits,
 } from '@/features/generation/worker/generators/labelPlateBuilder';
 import { exportLabelTextOverflow } from '@/features/generation/worker/generators/labelTextFit';
+import { floorTextReport } from '@/features/generation/worker/generators/floorTextReport';
 import { exportLabelFitSample } from '../generators/labelFitSample';
 import { exportDividers } from '../generators/dividerExport';
 import { exportSlideFitSample } from '../generators/slideFitSample';
@@ -58,6 +59,7 @@ export async function handleExport(message: ExportMessage): Promise<void> {
         format: payload.format,
         fileName: result.fileName,
         faceGroups: result.faceGroups,
+        ...floorTextReport(payload.params),
       };
     },
     'Export failed',
@@ -300,13 +302,18 @@ export async function handleExportCombined(message: ExportCombinedMessage): Prom
     async () => {
       // First, because it calls the kernel: no call may follow the trap of a partial result.
       const labelTextOverflow = input.only ? [] : exportLabelTextOverflow(input.params);
+      const floorText = input.only ? {} : floorTextReport(input.params);
       throwLatchedTrap();
       const result = await exportCombinedPieces(input, {
         onProgress: (p) => reportProgress(requestId, 'merge', p),
         canResumeAfter: latchOutOfMemory,
         throwHiddenTrap: throwLatchedTrap,
       });
-      return labelTextOverflow.length > 0 ? { ...result, labelTextOverflow } : result;
+      return {
+        ...result,
+        ...(labelTextOverflow.length > 0 ? { labelTextOverflow } : {}),
+        ...floorText,
+      };
     },
     'Combined export failed',
     (p) => p.pieces.map((piece: CombinedExportPiece) => piece.data),

@@ -327,9 +327,11 @@ describe('a design change that packs the pockets', () => {
     const rows = (card.data as DesignCallData).changes;
     const height = rows.find(({ path }) => path === 'height')?.to;
     expect(height).toBeGreaterThan(2);
-    expect(await apply(card)).toMatchObject({ outcome: 'applied' });
+    const result = await apply(card);
+    expect(result).toMatchObject({ outcome: 'applied' });
     expect(params().height).toBe(height);
     expect(params().cutoutConfig.topOffset).toBe(0);
+    expect(result).toMatchObject({ alsoChanged: [{ path: 'height', from: 2, to: height }] });
   });
 
   it('takes as many pocket changes and settings beside the pack as without it', async () => {

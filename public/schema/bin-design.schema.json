@@ -1339,7 +1339,7 @@
       "required": ["family", "units", "sizes", "style", "clearanceMm", "labelSizeMm"],
       "properties": {
         "family": {
-          "enum": ["combinationWrench", "hexKey"],
+          "enum": ["combinationWrench", "hexKey", "roundCell", "drillBit"],
           "x-constant": { "enum": "TOOL_FAMILY_IDS" },
           "description": "The tool family, which picks the outline and the size table."
         },
@@ -1351,7 +1351,7 @@
         "sizes": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 30,
+          "maxItems": 100,
           "x-constant": { "maxItems": "TOOL_SET_LIMITS.maxSizes" },
           "items": {
             "type": "string",
@@ -1359,12 +1359,12 @@
             "maxLength": 12,
             "x-constant": { "maxLength": "TOOL_SET_LIMITS.maxSizeKeyLength" }
           },
-          "description": "Size keys from the table, such as \"13\" or \"1/2\". Unknown keys are skipped."
+          "description": "Size keys from the table, such as \"13\" or \"1/2\". Unknown keys are skipped. A battery size (roundCell) is listed once for each battery."
         },
         "style": {
           "enum": ["flat"],
           "x-constant": { "enum": "TOOL_SET_STYLES" },
-          "description": "How the tools sit. 'flat': shaped pockets, nested as the family lays them out (wrenches head to tail, hex keys L inside L)."
+          "description": "How the tools sit. 'flat': shaped pockets, nested as the family lays them out (wrenches head to tail, hex keys L inside L), or a round hole for each battery and drill bit, which stand upright."
         },
         "clearanceMm": {
           "type": "number",
@@ -2964,6 +2964,11 @@
         "floorText": {
           "type": "string",
           "description": "Text on the interior floor of a standard hollow bin. It takes the largest clear part of the floor."
+        },
+        "floorTextFromBin": {
+          "type": "boolean",
+          "default": false,
+          "description": "Prints the layout label of each linked bin on its floor in place of floorText. A bin with no label prints floorText."
         },
         "floorTextRotation": {
           "enum": [0, 90, 180, 270],

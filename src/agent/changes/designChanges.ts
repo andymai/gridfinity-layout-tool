@@ -1,6 +1,6 @@
 import { BIN_PARAMS_KEYS } from '@/shared/schema/binDesignKeys';
 import { sameJson } from '@/shared/utils/stableJson';
-import { proposeDesignChangesInput } from '@/agent/contract';
+import { MOVED_SETTING_LIMITS, movedValue, proposeDesignChangesInput } from '@/agent/contract';
 import type {
   CompartmentMerge,
   CompartmentSizesInput,
@@ -154,6 +154,7 @@ export type PreparedDesign =
       /** The settings that Apply writes, each a whole top-level value as the write leaves it. */
       readonly patch: Settings;
       readonly changes: readonly SettingDiff[];
+      readonly moved: readonly SettingDiff[];
       readonly more?: readonly MoreDesign[];
     }
   | { readonly kind: 'refused'; readonly data: ProposeDesignChangesData };
@@ -589,6 +590,16 @@ function prepare(
     .map((path): SettingDiff => ({ path, from: valueAt(base, path), to: valueAt(after, path) }))
     .concat(made)
     .filter((diff) => !sameJson(diff.from, diff.to));
+  const asked = parsed.data.set.map((change) => change.path);
+  const given = new Set([
+    'compartments.cells',
+    ...(asked.includes('style') ? ['base.solid'] : []),
+    ...(parsed.data.pack === undefined ? [] : ['width', 'depth']),
+    ...(remakes ? made.map(({ path }) => path) : []),
+  ]);
+  const moved = changes.filter(
+    ({ path }) => !given.has(path) && !asked.some((one) => covers(one, path))
+  );
   // What Apply writes: each top-level setting as the write leaves it, which the
   // store's own write then keeps. The store derives the locked ones again.
   const written = Object.fromEntries(
@@ -596,5 +607,27 @@ function prepare(
       .filter((key) => !LOCKED_KEYS.has(key) && !sameJson(base[key], after[key]))
       .map((key) => [key, after[key]])
   );
-  return { kind: 'preview', target, name: name ?? null, params: after, patch: written, changes };
+  return {
+    kind: 'preview',
+    target,
+    name: name ?? null,
+    params: after,
+    patch: written,
+    changes,
+    moved,
+  };
+}
+
+export function movedSettings(
+  moved: readonly SettingDiff[]
+): Pick<Extract<ProposeDesignChangesData, { outcome: 'applied' }>, 'alsoChanged' | 'moreChanged'> {
+  if (moved.length === 0) return {};
+  const more = moved.length - MOVED_SETTING_LIMITS.SETTINGS;
+  const alsoChanged = moved.slice(0, MOVED_SETTING_LIMITS.SETTINGS).map((diff) => {
+    const path = diff.path.slice(0, MOVED_SETTING_LIMITS.PATH);
+    const from = movedValue.safeParse(diff.from);
+    const to = movedValue.safeParse(diff.to);
+    return from.success && to.success ? { path, from: from.data, to: to.data } : { path };
+  });
+  return { alsoChanged, ...(more > 0 ? { moreChanged: more } : {}) };
 }

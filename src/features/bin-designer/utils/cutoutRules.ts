@@ -10,6 +10,7 @@ import {
   nextTopZIndexIn,
 } from '../store/slices/cutoutSliceHelpers';
 import type { Draft } from 'immer';
+import type { LayoutPrintBed } from '../hooks/useLayoutPrintBed';
 import type { DesignerState } from '../types/designerState';
 import type { Cutout } from '../types';
 import { MAX_CUTOUT_CLEARANCE } from '../types';
@@ -71,8 +72,7 @@ export interface CutoutEnv {
   readonly newSetId: () => string;
   /** The names that the editor's Add a tool set gives the parts. */
   readonly toolSetNames: (spec: ToolSetSpec) => ToolSetNames;
-  /** The widest set that the print bed takes, in mm. */
-  readonly maxSetWidthMm: () => number;
+  readonly printBed: () => LayoutPrintBed;
   readonly halfGridMode: () => boolean;
   /** The nozzle in the reader's print settings, or null where no card shows the reader thin plastic. */
   readonly nozzleMm: () => number | null;
@@ -202,7 +202,7 @@ export function cutoutRules(design: DesignRules, env: CutoutEnv): CutoutRules {
       const step = toolSetStep(params as unknown as BinParams, spec, {
         ...ids,
         names: env.toolSetNames(spec),
-        maxWidthMm: env.maxSetWidthMm(),
+        ...env.printBed(),
         halfGridMode: env.halfGridMode(),
       });
       return step.kind === 'placed'

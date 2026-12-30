@@ -16,6 +16,7 @@ import { loadTestFonts } from '@/test/loadTestFonts';
 import { loadFont, isErr } from 'brepjs';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, Cutout } from '@/shared/types/bin';
+import { cutoutInterior } from '@/shared/utils/binDimensions';
 import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
 
 beforeAll(async () => {
@@ -77,7 +78,7 @@ function topZOf(vertices: ArrayLike<number>): number {
 function glyphSpans(
   vertices: ArrayLike<number>,
   topZ: number
-): { readonly x: number; readonly y: number } {
+): { readonly x: number; readonly y: number; readonly midY: number } {
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
@@ -92,7 +93,11 @@ function glyphSpans(
       if (y > maxY) maxY = y;
     }
   }
-  return { x: maxX > minX ? maxX - minX : 0, y: maxY > minY ? maxY - minY : 0 };
+  return {
+    x: maxX > minX ? maxX - minX : 0,
+    y: maxY > minY ? maxY - minY : 0,
+    midY: (minY + maxY) / 2,
+  };
 }
 
 describe('text element on the bin top', () => {
@@ -120,6 +125,18 @@ describe('text element on the bin top', () => {
     expect(spans.y).toBeGreaterThan(5);
     expect(spans.y).toBeLessThan(11);
     expect(spans.x).toBeGreaterThan(0);
+  }, 240000);
+
+  it('centres the ink of an embossed caption on the element', () => {
+    const generateBin = getGenerateBin();
+    const element = textElement({ label: 'M3', textStyle: { sizeMode: 'fixed', fixedSize: 9.6 } });
+    const params = solidBinWith([element]);
+
+    const topZ = topZOf(generateBin(solidBinWith([])).vertices);
+    const { midY } = glyphSpans(generateBin(params).vertices, topZ);
+
+    const elementMidY = element.y + element.depth / 2 - cutoutInterior(params).innerD / 2;
+    expect(Math.abs(midY - elementMidY)).toBeLessThan(0.1);
   }, 240000);
 
   it('ignores stray anchor and offset fields — the caption stays centered', () => {

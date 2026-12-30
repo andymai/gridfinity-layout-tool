@@ -374,6 +374,7 @@ export function runGeneration(
       ...(labelPlates ? { labelPlates } : {}),
       ...(meshData.labelTextOverflow ? { labelTextOverflow: meshData.labelTextOverflow } : {}),
       ...(meshData.typeStem ? { typeStem: meshData.typeStem } : {}),
+      ...(meshData.floorTextOmitted ? { floorTextOmitted: true as const } : {}),
     };
 
     self.postMessage(response, { transfer });

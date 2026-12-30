@@ -57,6 +57,8 @@ export interface ManifestBinEntry {
    * the deterministic naming anchor.
    */
   readonly atPositions?: readonly GridPosition[];
+  /** The floor has no room for the floor text, so the bin prints without it. */
+  readonly floorTextOmitted?: true;
   readonly placeFits?: readonly PlaceFit[];
 }
 

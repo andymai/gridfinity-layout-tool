@@ -7,6 +7,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from '@/i18n';
 import { useSettingsStore } from '@/core/store/settings';
+import { usePreviewAnswer } from '@/shared/askAi/previewAnswer';
+import { ProposalBar } from '@/shared/components/preview/bars/ProposalBar';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import {
   DisplayedDesignProvider,
@@ -23,7 +25,7 @@ import {
 } from '@/features/bin-designer/utils/designPreview';
 import { PreviewCanvas } from '../PreviewCanvas';
 
-function PreviewLayerCanvas({ initial }: { initial: DesignPreviewSession }) {
+function PreviewLayerCanvas({ initial, open }: { initial: DesignPreviewSession; open: boolean }) {
   // The last session stays readable while this unmounts, so a store callback
   // in between never reads a missing preview.
   const [api] = useState(() => {
@@ -38,7 +40,7 @@ function PreviewLayerCanvas({ initial }: { initial: DesignPreviewSession }) {
   });
   return (
     <DisplayedDesignProvider value={api}>
-      <PreviewCanvas canvasRole="preview" />
+      <PreviewCanvas canvasRole="preview" answerBar={open && <ProposalBar />} />
     </DisplayedDesignProvider>
   );
 }
@@ -50,6 +52,8 @@ export function DesignPreviewLayer() {
   const reduceMotionSetting = useSettingsStore((s) => s.settings.reduceMotion);
   const reduceMotion = prefersReducedMotion || reduceMotionSetting;
   const leaving = session?.phase === 'leaving';
+  const open = session?.phase === 'open';
+  const hasBar = usePreviewAnswer((s) => s.answer !== null);
 
   useEffect(() => {
     if (leaving && reduceMotion) finishDesignPreviewLeave();
@@ -66,10 +70,12 @@ export function DesignPreviewLayer() {
       data-chrome="quiet"
       data-testid="design-preview-layer"
     >
-      <PreviewLayerCanvas initial={session} />
-      <span className="pointer-events-none absolute left-3 top-3 z-30 rounded-full bg-accent px-3 py-1 text-xs font-medium text-on-accent shadow-md">
-        {t('binDesigner.preview.proposedBadge')}
-      </span>
+      <PreviewLayerCanvas initial={session} open={open} />
+      {open && !hasBar && (
+        <span className="pointer-events-none absolute left-3 top-3 z-30 rounded-full bg-accent px-3 py-1 text-xs font-medium text-on-accent shadow-md max-md:top-17">
+          {t('binDesigner.preview.proposedBadge')}
+        </span>
+      )}
     </div>
   );
 }

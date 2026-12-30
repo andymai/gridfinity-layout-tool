@@ -327,6 +327,10 @@ export interface DesignerState {
   setLidTextStyle: (overrides: TextStyleOverride | null) => void;
   setLidTextRotation: (rotation: TextQuarterTurn) => void;
   setFloorText: (text: string) => void;
+  /** With no floor text yet, turning this on starts it from the design's name. */
+  setFloorTextFromBin: (on: boolean) => void;
+  /** Drops the floor text and whether it follows the bin, as one undo step. */
+  clearFloorText: () => void;
   setFloorTextStyle: (overrides: TextStyleOverride | null) => void;
   setFloorTextRotation: (rotation: TextQuarterTurn) => void;
   setWallTextStyle: (side: WallTextSide, overrides: TextStyleOverride | null) => void;

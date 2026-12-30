@@ -542,6 +542,70 @@ describe('useLayoutExport', () => {
     });
   });
 
+  describe('when the floor text of a bin finds no room', () => {
+    const shown = () =>
+      useToastStore
+        .getState()
+        .toasts.map(({ type, message, duration }) => [type, message, duration === 0]);
+    const labelled = (...labels: string[]) => {
+      const bins = labels.map((label, i) =>
+        createTestBin({ x: gridUnits(i), linkedDesignId: designId('d1'), label })
+      );
+      useLayoutStore.setState({ layout: createTestLayout({ name: 'L', bins }) });
+      const surfaceText = { floorText: 'Own', floorTextFromBin: true } as const;
+      h.loadDesign.mockImplementation(async (id: string) => design(id, 'Box', { surfaceText }));
+    };
+    const file = { data: new ArrayBuffer(8), fileName: 'x', format: 'stl' };
+    const exported = async (): Promise<string> => {
+      const { result } = renderHook(() => useLayoutExport());
+      return act(() => result.current.exportLayout('stl', 'z', CONFIG));
+    };
+
+    it('names the bins until the user closes the message, and the export is a success', async () => {
+      labelled('Screws', 'Washers');
+      h.bridge.exportBin.mockResolvedValue({ ...file, floorTextOmitted: true });
+
+      expect(await exported()).toBe('delivered');
+
+      expect(shown()).toEqual([
+        ['info', 'No room for the floor text in: Screws, Washers. It is left out.', true],
+        ['success', 'Layout exported.', false],
+      ]);
+    });
+
+    it('says it in one message with a bin that crashed', async () => {
+      labelled('Screws', 'Washers');
+      const crash = new WorkerRequestError('crashed', 'KERNEL_CRASHED');
+      h.bridge.exportBin
+        .mockResolvedValueOnce({ ...file, floorTextOmitted: true })
+        .mockRejectedValue(crash);
+
+      expect(await exported()).toBe('binsLeftOut');
+
+      expect(shown()[0]).toEqual([
+        'error',
+        'Left out of the ZIP because the 3D engine crashed: Box. ' +
+          'No room for the floor text in: Screws. It is left out.',
+        true,
+      ]);
+    });
+
+    it('names five bins at most', async () => {
+      labelled('A', 'B', 'C', 'D', 'E', 'F', 'G');
+      h.bridge.exportBin.mockResolvedValue({ ...file, floorTextOmitted: true });
+      await exported();
+      expect(shown()[0][1]).toBe(
+        'No room for the floor text in: A, B, C, D, E, +2 more. It is left out.'
+      );
+    });
+
+    it('says nothing when every text fits', async () => {
+      labelled('Screws', 'Washers');
+      await exported();
+      expect(shown()).toEqual([['success', 'Layout exported.', false]]);
+    });
+  });
+
   it('says in one message what is not in the ZIP, beside two others that stay', async () => {
     h.loadDesign.mockImplementation((id: string) =>
       Promise.resolve(id === 'd2' ? ok({ ...HOLDER, id: designId('d2') }) : design(id, 'Box'))

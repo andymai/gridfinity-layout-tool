@@ -1063,6 +1063,19 @@ describe('planLayoutBinExport', () => {
       expect(result.manifestBins.map((b) => b.quantity)).toEqual([1, 1]);
     });
 
+    it('exports one file per label when the floor text follows the bin', () => {
+      const surfaceText = { floorText: 'HARDWARE', floorTextFromBin: true } as const;
+      const result = plan([...screwsAndBolts(), linkedBin('d1', {})], { surfaceText });
+      const files = new Map(
+        result.exportable.map((e) => [e.params.surfaceText?.floorText ?? '', e.path])
+      );
+      expect([...files.keys()].sort()).toEqual(['Bolts', 'HARDWARE', 'Screws']);
+      expect(files.get('Bolts')).toContain('(Bolts)');
+      expect(files.get('Screws')).toContain('(Screws)');
+      expect(files.get('HARDWARE')).not.toContain('(');
+      expect(result.manifestBins.map((b) => b.quantity)).toEqual([1, 1, 1]);
+    });
+
     it('plans as many files as countBinExports counts', () => {
       const bins = [
         ...screwsAndBolts(),

@@ -1,25 +1,24 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { isDecided } from '@/agent/client/exchange';
-import type { PreparedCall, ReaderRequest, RequestAnswer } from '@/agent/client/session';
+import type { ReaderRequest, RequestAnswer } from '@/agent/client/session';
 import { useLayoutStore } from '@/core/store';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { KEEP_IN_VIEW } from '../../hooks/useChatScroll';
-import { useAskAiDecisions } from '../../store/askAiDecisions';
 import { readsAllowed, useAskAiPrefs } from '../../store/askAiPrefs';
-import type { ChangeCallData } from '../../utils/browserCalls';
+import { useReadsAnswers } from '../../store/readsAnswers';
 import { changeShown } from '../../utils/changeOutcomes';
 import { isBaseplateCall } from '../../utils/baseplateCalls';
 import { isAppearanceCall } from '../../utils/appearanceCalls';
 import { isDesignCall } from '../../utils/designCalls';
-import type { DesignCallData } from '../../utils/designCalls';
 import { exportElsewhereNote, isExportCall } from '../../utils/exportCalls';
 import { isCopySettingsCall } from '../../utils/copySettingsCalls';
 import { isRenameCall } from '../../utils/renameCalls';
 import { isDeleteCall } from '../../utils/deleteCalls';
 import { isBinDesignsCall } from '../../utils/binDesignCalls';
-import { isReportCall, reportData } from '../../utils/reportCalls';
+import { isReportCall } from '../../utils/reportCalls';
 import { isManageCall, manageUndoes } from '../../utils/manageCalls';
+import { cardParts, changesAnswer, layoutOf } from '../../utils/requestCard';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { cardToolOf } from '../../utils/cardKinds';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
@@ -46,20 +45,14 @@ export interface AskAiRequestCardProps {
    * the room keeps, and a baseplate change on the baseplate page, which shows it.
    */
   readonly toolMode?: AskAiMode | null;
+  /** On a phone the chat covers the tool that shows the change. */
+  readonly coversTool?: boolean;
   readonly loadingText?: string;
   /** Points a row at its control, while the tool of the change is on screen. */
   readonly links?: ControlLinks;
 }
 
 const PRIVACY_LINK = '/docs/introduction/your-data#ask-ai';
-
-const layoutOf = (call: PreparedCall): string | null =>
-  (call.data as ChangeCallData | null)?.layoutId ?? null;
-
-function changeState(changes: readonly PreparedCall[]): 'none' | 'ok' | 'blocked' {
-  if (changes.length === 0) return 'none';
-  return changes.every((call) => call.unavailable) ? 'blocked' : 'ok';
-}
 
 /**
  * A request from Ask AI that waits for the reader: reads of their data, which
@@ -71,21 +64,15 @@ export function AskAiRequestCard({
   request,
   onAnswer,
   toolMode = 'layout',
+  coversTool = false,
   loadingText,
   links,
 }: AskAiRequestCardProps) {
   const t = useTranslation();
   const headingId = useId();
   const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
-  const record = useAskAiDecisions((s) => s.record);
-  // A read that the app answered at once, such as the trace of a sent photo, is not the reader's to allow.
-  const reads = request.calls.filter((call) => call.kind !== 'change' && !isDecided(call));
-  // A change that the app answered at once goes back with the reads; the reader decides nothing.
-  const changes = request.calls.filter((call) => call.kind === 'change' && !isDecided(call));
-  const readable = reads.some((call) => !call.unavailable);
-  const change = changeState(changes);
-  const changeTool = changes[0] ? cardToolOf(changes[0]) : null;
-  const inTool = changeTool === 'any' || changeTool === toolMode;
+  const parts = cardParts(request.calls, toolMode, activeLayoutId);
+  const { reads, changes, readable, change, changeTool, inTool, applicable, intoOpen } = parts;
   // An export or copy card opens a window: it changes nothing, so it names no Apply and no Undo.
   const copying = changes.length > 0 && isCopySettingsCall(changes[0]);
   const exporting = copying || (changes.length > 0 && isExportCall(changes[0]));
@@ -95,36 +82,16 @@ export function AskAiRequestCard({
     !exporting &&
     !reporting &&
     !changes.some((call) => isBinDesignsCall(call) || (isManageCall(call) && !manageUndoes(call)));
-  // A design change checks its design again at Apply, which refuses it for another design.
-  const applicable =
-    inTool &&
-    changes.some(
-      (call) =>
-        !call.unavailable &&
-        (isDesignCall(call) ||
-          isExportCall(call) ||
-          isCopySettingsCall(call) ||
-          isAppearanceCall(call) ||
-          isRenameCall(call) ||
-          isManageCall(call) ||
-          isReportCall(call) ||
-          isDeleteCall(call) ||
-          layoutOf(call) === activeLayoutId)
-    );
   const busy = request.state !== 'asking';
-  // A new design can also go into the open design, as the card's second Apply.
-  const intoOpen = changes.some(
-    (call) =>
-      !call.unavailable &&
-      isDesignCall(call) &&
-      (call.data as DesignCallData | null)?.into !== undefined
-  );
   const appliedOnce = useAskAiPrefs((s) => s.appliedOnce);
   // Reads that the reader allowed for this chat or always go without a card;
   // the choice as the card first showed holds while it waits. The card mounts
   // while the calls load, so the answer comes from the choice alone.
   const [allowedBefore] = useState(() => readsAllowed(useAskAiPrefs.getState()));
-  const [readsAnswer, setReadsAnswer] = useState<boolean | null>(allowedBefore ? true : null);
+  const changeId = changes[0]?.id ?? '';
+  const readsAnswer = useReadsAnswers(
+    ({ answers }) => answers[changeId] ?? (allowedBefore ? true : null)
+  );
   const asking = request.state === 'asking';
   const silent = allowedBefore && readable && change !== 'ok';
 
@@ -146,23 +113,12 @@ export function AskAiRequestCard({
     const prefs = useAskAiPrefs.getState();
     if (scope === 'chat') prefs.allowReadsForChat();
     if (scope === 'always') prefs.allowReadsAlways();
-    if (change === 'ok') setReadsAnswer(allow);
+    if (change === 'ok') useReadsAnswers.getState().answer(changeId, allow);
     else onAnswer({ reads: allow });
   }
 
   function answerChanges(apply: boolean | 'alternative'): void {
-    if (!apply) {
-      for (const call of changes) {
-        if (call.unavailable) continue;
-        record(call.id, {
-          outcome: 'declined',
-          summary: reportData(call)?.text ?? call.title,
-          ...(isExportCall(call) || isCopySettingsCall(call) ? { tool: 'export' as const } : {}),
-          ...(isReportCall(call) ? { tool: 'report' as const } : {}),
-        });
-      }
-    }
-    onAnswer({ ...(readable ? { reads: readsAnswer === true } : {}), changes: apply });
+    onAnswer(changesAnswer(parts, readsAnswer === true, apply));
   }
 
   if (silent) return null;
@@ -238,6 +194,7 @@ export function AskAiRequestCard({
             key={call.id}
             call={call}
             previewing={inTool && asking}
+            behind={coversTool}
             links={cardToolOf(call) === toolMode ? links : undefined}
           />
         ) : isBaseplateCall(call) ? (
@@ -245,6 +202,7 @@ export function AskAiRequestCard({
             key={call.id}
             call={call}
             previewing={inTool && asking}
+            behind={coversTool}
             links={
               cardToolOf(call) === toolMode && layoutOf(call) === activeLayoutId ? links : undefined
             }
@@ -310,7 +268,7 @@ export function AskAiRequestCard({
             {copying
               ? t('askAi.copySettings.designerOnly', { tool: t('toolSwitcher.binDesigner') })
               : exporting
-                ? exportElsewhereNote(changeTool, t)
+                ? exportElsewhereNote(changeTool === 'any' ? null : changeTool, t)
                 : changeTool === 'baseplate'
                   ? t('askAi.change.baseplateOnly', { tool: t('toolSwitcher.baseplateGenerator') })
                   : changeTool === 'designer'

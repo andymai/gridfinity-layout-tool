@@ -29,6 +29,28 @@ describe('ToolSetPreview', () => {
     expect(svg.textContent).toContain('13');
   });
 
+  it('draws every battery of a set', () => {
+    let n = 0;
+    const set = generateToolSet(
+      {
+        family: 'roundCell',
+        units: 'metric',
+        sizes: Array.from({ length: 7 }, () => 'AA'),
+        style: 'flat',
+        clearanceMm: 0.4,
+        labelSizeMm: 5,
+        fingerChannel: false,
+      },
+      TOOL_FAMILIES.roundCell,
+      { setId: 's', idFor: () => `c${n++}`, names: { pocket: (s) => s, channel: '' } }
+    );
+    if (!set) throw new Error('expected a set');
+    render(<ToolSetPreview set={set} />);
+    const svg = screen.getByTestId('tool-set-preview');
+    expect(svg.querySelectorAll('circle')).toHaveLength(7);
+    expect(svg.textContent).toBe('AA');
+  });
+
   it('turns a tilted channel as the generator tilts it', () => {
     let n = 0;
     const set = generateToolSet(

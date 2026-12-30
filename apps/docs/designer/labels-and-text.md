@@ -106,10 +106,10 @@ Below the presets are a preview of your own caption, the <Ui k="binDesigner.text
 - **<Ui k="binDesigner.type.sizeMode" />:** <Ui k="binDesigner.type.sizeMode.auto" /> makes each caption as large as its space allows. <Ui k="binDesigner.type.sizeMode.fixed" /> prints all captions at one size from 2 to 40 mm, and shrinks text only where it can't fit.
 - **<Ui k="binDesigner.type.snapToScale" />:** with <Ui k="binDesigner.type.sizeMode.auto" />, rounds each size down to a step on one scale, from 2.5 to 32 mm. Bins of different sizes then often share a size.
 - **<Ui k="binDesigner.type.uniformAcrossWalls" />:** with <Ui k="binDesigner.type.sizeMode.auto" />, gives the text on every wall one size, so the front and the sides match. Floor and lid text keep their own size.
-- **<Ui k="binDesigner.type.anchor" />:** pins the text to one of nine points on its surface. This includes label tabs and label plates. Text that fills the height of its tab has no space to move up or down. To use the keyboard, press Tab to go to the grid, then use the arrow keys.
+- **<Ui k="binDesigner.type.anchor" />:** pins the text to one of nine points on its surface. This includes label tabs and label plates. Text that fills the height of its tab stays in the same place at the top and the bottom positions. The middle positions center its capital letters, so it can sit a little lower there. On a swappable label plate, the middle positions center the text together with the space for hanging letters such as g. To use the keyboard, press Tab to go to the grid, then use the arrow keys.
 - **<Ui k="binDesigner.type.tracking" />:** the space between letters. <Ui k="binDesigner.type.autoTracking" /> adds space as the text gets smaller, so small letters stay apart.
 - **<Ui k="binDesigner.type.lineScale" />:** the size of the lines after the first.
-- **<Ui k="binDesigner.type.margin" />:** the space between the text and the edge of its surface, from 0 to 12 mm. At an edge or a corner position, the text sits at this inset, so text on many bins lines up.
+- **<Ui k="binDesigner.type.margin" />:** the space between the text and the edge of its surface, from 0 to 12 mm. At an edge or a corner position, the text sits at this inset, so text on many bins lines up. In the middle positions, hanging letters such as g can reach into this space when the text fills its surface.
 - **<Ui k="binDesigner.type.depth" />** and **<Ui k="binDesigner.type.profile" />:** <Ui k="binDesigner.type.profile.drafted" /> slopes the sides of each letter by the <Ui k="binDesigner.type.draftAngle" />, from 3 to 30 degrees. An engraving then catches a shadow, and raised text gets a wider base.
 
 If the strokes are too thin for your nozzle, the section tells you and offers a fix, for example <Ui k="binDesigner.type.stemFix.bold" />. When a tab caption already fills its tab, larger text can't fit, so the fix makes the tabs deeper and the text larger.
@@ -153,6 +153,12 @@ For floor text, open the <Ui k="binDesigner.group.text" /> group, turn on <Ui k=
 
 <Screenshot id="designer-labels-and-text-floor-text" alt="Floor text is turned on, and M4 x 10 is typed in its box. The bin then shows M4 X 10 on its floor, seen from the top." spec="Bin designer, bin 2 x 2 x 3. Close-up of the Text group: turn on Floor text, type M4 x 10. Cut to the bin in the Top view." />
 
+One design for many bins? Under the text box, turn on <Ui k="binDesigner.floor.text.fromBin" />. Each linked bin then prints its own <Ui k="inspector.binLabel" /> on its floor, so three bins of one design can say M3, M4 and M5. A bin with no label prints the text in the box. If the box is empty when you turn this on, the name of the design goes in it. A long label prints in smaller letters, so it stays clear of the walls and the dividers.
+
+Text that finds no room, even in the smallest letters, is left out. The section says so for the text in the box. For a label, the message after the export names the bins, and the print list in the ZIP marks them. Use a shorter label, fewer compartments or a larger bin.
+
+The bin designer shows the text in the box, because only the layout knows the labels. To print them, export from the layout: the ZIP, or <Ui k="common.export" /> under <Ui k="designLinking.inspector.linkedDesign" /> in the inspector.
+
 For lid text, turn on the lid in the <Ui k="binDesigner.group.top" /> group. Then open the <Ui k="binDesigner.group.text" /> group, turn on <Ui k="binDesigner.lid.section.text" /> after the wall text, and type the text. Open its style row and pick a point in <Ui k="binDesigner.type.anchor" /> to move the text on the lid, for example to its top-left corner. A full stack grid covers the lid top, so lid text needs a flat top, a tray, or <Ui k="binDesigner.lid.stackLipOnly" />. See [Lids](./lids).
 
 ## Give a caption its own style
@@ -167,7 +173,7 @@ In the layout editor, each bin has a <Ui k="inspector.binLabel" /> box in the bi
 
 <Screenshot id="designer-labels-and-text-suggestions" alt="In the layout editor, a new bin in the Fasteners category is selected. A click in the Bin label box opens the suggestions, each with its reason. M is typed, and the top suggestion, M6, shows as gray text. Tab accepts it, and the bin on the grid shows M6." spec="Layout editor, the Workbench sample with a new unlabeled 1 x 1 bin in the Fasteners category, which holds M3, M4 and M5. Select it. Frame the bin and the Bin label box in the bin inspector: click in the box, type M, press Tab." />
 
-One design for many bins? If the design has only one caption, leave that caption blank. Each linked bin then prints its own <Ui k="inspector.binLabel" /> from the layout.
+One design for many bins? If the design has only one caption, leave that caption blank. Each linked bin then prints its own <Ui k="inspector.binLabel" /> from the layout. The [floor text](#add-floor-and-lid-text) can print it too.
 
 ## When it goes wrong
 

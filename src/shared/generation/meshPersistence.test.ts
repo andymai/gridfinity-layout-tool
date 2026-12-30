@@ -69,6 +69,15 @@ describe('binMeshCacheKey', () => {
     expect(wider).not.toBe(base);
   });
 
+  it('keeps two short captions apart', () => {
+    const letters = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789');
+    const captions = letters.flatMap((a) => letters.map((b) => a + b));
+    const keys = captions.map((floorText) =>
+      binMeshCacheKey({ ...DEFAULT_BIN_PARAMS, surfaceText: { floorText } }, 'occt-wasm')
+    );
+    expect(new Set(keys).size).toBe(captions.length);
+  });
+
   it('keys a mesh ref by its hash: one key per mesh, the same key for copies', () => {
     const ref = (hash: string) => ({
       name: 'tool',

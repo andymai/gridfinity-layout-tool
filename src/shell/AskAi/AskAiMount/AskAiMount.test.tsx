@@ -11,6 +11,7 @@ import {
 import { useViewStore } from '@/core/store/view';
 import { ConfirmDialog } from '@/design-system';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import type { AskAiChangePreviewProps } from '@/features/ask-ai/components/AskAiChangePreview';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type * as HelpJump from '@/shared/help/helpJumpDispatcher';
 import { jumpToHelpTarget, markJumpReady } from '@/shared/help/helpJumpDispatcher';
@@ -63,6 +64,11 @@ vi.mock('../adapters', async (importOriginal) => ({
   }),
 }));
 vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
+  AskAiChangePreview: ({ mode, panelOpen, paused }: AskAiChangePreviewProps) => (
+    <output data-testid="change-preview">
+      {[mode, panelOpen ? 'open' : 'closed', ...(paused ? ['paused'] : [])].join(' ')}
+    </output>
+  ),
   AskAiPanel: ({
     variant,
     mode,
@@ -127,6 +133,23 @@ describe('AskAiMount', () => {
     expect(panel).toHaveAttribute('data-variant', 'docked');
     expect(panel).toHaveTextContent('jumps');
   });
+
+  it.each(['desktop', 'tablet', 'phone'] as const)(
+    'keeps one host for the preview of a change when the panel closes, on a %s',
+    async (variant) => {
+      render(<AskAiMount variant={variant} mode="designer" />);
+      expect(screen.queryByTestId('change-preview')).not.toBeInTheDocument();
+      act(() => useAskAiStore.getState().setOpen(true));
+      const host = await screen.findByTestId('change-preview');
+      expect(host).toHaveTextContent('designer open');
+      act(() => useAskAiStore.getState().setOpen(false));
+      expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
+      expect(screen.getByTestId('change-preview')).toBe(host);
+      expect(host).toHaveTextContent('designer closed');
+      act(() => useProposalReviewStore.getState().startReview(REVIEW));
+      expect(host).toHaveTextContent('designer closed paused');
+    }
+  );
 
   it('points at the control that a label names, and the panel that holds it shows itself', async () => {
     useViewStore.setState({ leftPanelYielded: true });
