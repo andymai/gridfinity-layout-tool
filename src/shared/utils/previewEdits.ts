@@ -77,10 +77,13 @@ export async function withEditsDropped<T>(leave: () => Promise<T>, layout?: Layo
   }
 }
 
-export function reloadDroppingEdits(reload: () => Promise<boolean>): Promise<void> {
+export function reloadDroppingEdits(
+  reload: () => Promise<boolean>,
+  layout?: Layout
+): Promise<void> {
   return withEditsDropped(async () => {
     if (await reload()) await new Promise((resolve) => setTimeout(resolve, RELOAD_GRACE_MS));
-  });
+  }, layout);
 }
 
 /** Runs `leave` when `mayLeavePreview` allows it, and answers `kept` when it does not. */

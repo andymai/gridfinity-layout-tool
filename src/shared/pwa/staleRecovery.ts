@@ -123,7 +123,8 @@ function showRetryMessage(reason: string, options: RecoverOptions): void {
     key: 'stale-recovery-no-server',
     action: {
       label: getStaticTranslation('errorBoundary.tryAgain'),
-      onClick: () => void recoverStaleBundle(reason, { ...options, force: true }),
+      onClick:
+        options.onRetry ?? (() => void recoverStaleBundle(reason, { ...options, force: true })),
     },
   });
 }
@@ -172,6 +173,7 @@ interface RecoverOptions {
   readonly offerRetry?: boolean;
   readonly isWanted?: () => boolean;
   readonly onReload?: () => void;
+  readonly onRetry?: () => void;
 }
 
 /**
@@ -263,7 +265,7 @@ async function recover(
 /** The Reload button of a message. */
 export function reloadApp(
   reason: string,
-  options: Pick<RecoverOptions, 'dropWasmCache' | 'onReload'> = {}
+  options: Pick<RecoverOptions, 'dropWasmCache' | 'onReload' | 'onRetry'> = {}
 ): Promise<boolean> {
   return recoverStaleBundle(reason, { ...options, force: true });
 }

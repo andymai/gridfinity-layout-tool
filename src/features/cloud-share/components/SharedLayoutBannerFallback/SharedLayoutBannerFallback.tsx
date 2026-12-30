@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { clearCloudShareFromURL } from '@/core/storage';
+import { useLayoutStore } from '@/core/store/layout';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
@@ -29,9 +30,18 @@ export function SharedLayoutBannerFallback() {
       clearCloudShareFromURL();
       closePreviewLink(preview);
     };
-    void reloadDroppingEdits(() =>
-      reloadApp('dialog_chunk_load:SharedLayoutBanner', { onReload: leaveLink })
-    );
+    const { layout } = useLayoutStore.getState();
+    const reload = (): void => {
+      void reloadDroppingEdits(
+        () =>
+          reloadApp('dialog_chunk_load:SharedLayoutBanner', {
+            onReload: leaveLink,
+            onRetry: reload,
+          }),
+        layout
+      );
+    };
+    reload();
   };
 
   return (

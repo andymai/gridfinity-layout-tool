@@ -61,6 +61,18 @@ describe('SharedLayoutBannerFallback', () => {
     expect(fetchMock).toHaveBeenCalledWith('/version.json', expect.anything());
     expect(window.location.pathname).toBe('/l/abcdefghijkl/shared-drawer');
     expect(isLinkClosed('abcdefghijkl')).toBe(false);
+
+    vi.mocked(reloadApp).mockImplementation(async (_reason, options) => {
+      options?.onReload?.();
+      return true;
+    });
+    const agreed = useLayoutStore.getState().layout;
+    void useToastStore.getState().toasts[0].action?.onClick();
+    expect(reloadApp).toHaveBeenCalledTimes(2);
+    expect(previewEdited()).toBe(false);
+    expect(window.location.pathname).toBe('/');
+    useLayoutStore.setState({ layout: { ...agreed, name: 'Mine, later' } });
+    expect(previewEdited()).toBe(true);
   });
 
   it('leaves the link of another preview that opened before the reload', () => {
