@@ -22,15 +22,6 @@ import { hasOverhang, overhangExpansion, resolveOverhang } from '@/shared/utils/
 
 const LIP_SMALL_TAPER = GRIDFINITY.LIP_SMALL_TAPER;
 
-/**
- * Extra per-side clearance subtracted from divider length (not from slot width).
- * Divider length and slot width have different tolerance needs:
- * - Slot width clearance controls side-to-side rattle (tight is fine)
- * - Length clearance prevents bowing when the divider spans the full interior
- *
- * FDM printers typically over-extrude interior dimensions by 0.1–0.3mm,
- * making the divider effectively longer than modeled.
- */
 const DIVIDER_LENGTH_CLEARANCE = 0.3;
 
 /**
@@ -39,6 +30,8 @@ const DIVIDER_LENGTH_CLEARANCE = 0.3;
  * to resist lateral forces, even with generous clearance values.
  */
 const MIN_TAB_ENGAGEMENT = 0.3;
+
+const MIN_DIVIDER_END_PLAY = 0.3;
 
 /** Installed height of the captured divider head below the slot throat. */
 export const DIVIDER_LOCK_HEAD_HEIGHT = 0.8;
@@ -291,29 +284,21 @@ export function resolveCompartmentDividerHeight(
   );
 }
 
-/**
- * Calculate the divider length for a given axis.
- *
- * The divider spans the interior dimension plus tab engagement on each side.
- * Tab engagement = slotDepth − widthClearance − lengthClearance, clamped to
- * a minimum of MIN_TAB_ENGAGEMENT so the divider always locks into the slots.
- *
- * @param innerDim Interior dimension in mm (wall-to-wall)
- * @param slotDepth How deep the slot is cut into the wall (mm)
- * @param clearance Fit tolerance for slot width (mm). Both this clearance and
- *   DIVIDER_LENGTH_CLEARANCE are subtracted when computing tab engagement depth.
- */
 export function calculateDividerLength(
   innerDim: number,
   slotDepth: number,
   clearance: number
 ): number {
-  return innerDim + 2 * tabEngagement(slotDepth, clearance);
+  return innerDim + 2 * wallTabEngagement(slotDepth, clearance);
 }
 
-/** Tab engagement depth for one divider end given the receiving slot depth. */
 export function tabEngagement(slotDepth: number, clearance: number): number {
   return Math.max(MIN_TAB_ENGAGEMENT, slotDepth - clearance - DIVIDER_LENGTH_CLEARANCE);
+}
+
+export function wallTabEngagement(slotDepth: number, clearance: number): number {
+  const play = Math.max(MIN_DIVIDER_END_PLAY, slotDepth / 2);
+  return Math.max(tabEngagement(slotDepth, clearance), slotDepth - play / 2);
 }
 
 /**
@@ -600,7 +585,7 @@ export function calculateLapPartialSegments(
 ): { segments: LapDividerSegment[]; dropped: number } {
   const sorted = [...crossings].sort((a, b) => a - b);
   const count = sorted.length;
-  const wallTab = tabEngagement(wallSlotDepth, clearance);
+  const wallTab = wallTabEngagement(wallSlotDepth, clearance);
   const half = dividerThickness / 2;
   const leftEnd = -innerDim / 2 - wallTab;
 

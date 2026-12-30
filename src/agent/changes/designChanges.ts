@@ -4,6 +4,7 @@ import { proposeDesignChangesInput } from '@/agent/contract';
 import type { CompartmentSizesInput, ProposeDesignChangesData, RoomChange } from '@/agent/contract';
 import { issueRefusal, pathFits, valueAt, withValueAt } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
+import { withUnusedFields } from '@/agent/changes/designSummary';
 import { loneClearance } from '@/agent/changes/magnetClearance';
 import { withWallTaper } from '@/agent/changes/wallTaper';
 import { isErr } from '@/core/result';
@@ -464,7 +465,8 @@ function prepare(
     }
     const kind = rules.kindProblem(change.path, change.value);
     if (kind !== null) return refused(change.path, kind);
-    params = withValueAt(params, change.path, change.value);
+    const value = withUnusedFields(change.path, change.value, valueAt(params, change.path));
+    params = withValueAt(params, change.path, value);
   }
   const lone = loneClearance(set, base);
   if (lone !== null) return refused(lone.path, lone.reason);

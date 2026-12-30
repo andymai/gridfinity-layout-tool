@@ -144,28 +144,42 @@ describe('resolveCompartmentDividerHeight', () => {
 });
 
 describe('calculateDividerLength', () => {
-  it('subtracts length clearance (0.3mm) from each tab', () => {
-    // tabDepth = max(0.3, 1.0 - 0.1 - 0.3) = 0.6
-    // length = 80 + 2 * 0.6 = 81.2
-    expect(calculateDividerLength(80, 1.0, 0.1)).toBeCloseTo(81.2);
+  it('leaves a play of half a slot depth in a deep slot', () => {
+    expect(calculateDividerLength(80, 1.0, 0.1)).toBeCloseTo(81.5);
   });
 
-  it('clamps tab depth to minimum 0.3mm when clearance exceeds slot depth', () => {
-    // tabDepth = max(0.3, 0.5 - 0.5 - 0.3) = 0.3 (clamped)
-    // length = 80 + 2 * 0.3 = 80.6
-    expect(calculateDividerLength(80, 0.5, 0.5)).toBeCloseTo(80.6);
+  it('leaves a play of 0.3mm in a shallow slot, whatever the fit tolerance', () => {
+    expect(calculateDividerLength(80, 0.5, 0.5)).toBeCloseTo(80.7);
   });
 
-  it('clamps tab depth to minimum when clearance far exceeds slot depth', () => {
-    // tabDepth = max(0.3, 0.3 - 0.5 - 0.3) = 0.3 (clamped)
-    // length = 80 + 2 * 0.3 = 80.6
+  it('keeps a tab of 0.3mm in a slot too shallow for the play', () => {
     expect(calculateDividerLength(80, 0.3, 0.5)).toBeCloseTo(80.6);
   });
 
-  it('handles deep slots with zero clearance', () => {
-    // tabDepth = max(0.3, 1.5 - 0 - 0.3) = 1.2
-    // length = 80 + 2 * 1.2 = 82.4
+  it('is never shorter than the fit tolerance alone allows', () => {
     expect(calculateDividerLength(80, 1.5, 0)).toBeCloseTo(82.4);
+    expect(calculateDividerLength(80, 1.3, 0)).toBeCloseTo(82);
+  });
+
+  it.each([
+    { wall: 0.8, depth: 0.5, length: 124.6, play: 0.3 },
+    { wall: 1.2, depth: 0.6, length: 124.0, play: 0.3 },
+    { wall: 1.6, depth: 0.8, length: 123.5, play: 0.4 },
+    { wall: 1.8, depth: 0.9, length: 123.25, play: 0.45 },
+    { wall: 2.0, depth: 1.0, length: 123.0, play: 0.5 },
+    { wall: 2.4, depth: 1.2, length: 122.5, play: 0.6 },
+    { wall: 2.6, depth: 1.3, length: 122.25, play: 0.65 },
+  ])('holds both ends in their slots in a $wall mm wall', ({ wall, depth, length, play }) => {
+    const { innerW } = dividerInterior({ ...DEFAULT_BIN_PARAMS, width: 3, wallThickness: wall });
+    const { slotDepth } = getEffectiveSlotDimensions(wall, 1.6, 0.25);
+    expect(slotDepth).toBeCloseTo(depth, 9);
+    const piece = calculateDividerLength(innerW, slotDepth, 0.25);
+    expect(piece).toBeCloseTo(length, 9);
+    const measuredPlay = innerW + 2 * slotDepth - piece;
+    expect(measuredPlay).toBeCloseTo(play, 9);
+    expect(measuredPlay).toBeGreaterThanOrEqual(0.3 - 1e-9);
+    const smallestGrip = piece - innerW - slotDepth;
+    expect(smallestGrip).toBeGreaterThanOrEqual(0.2 - 1e-9);
   });
 });
 
@@ -291,6 +305,12 @@ describe('calculateShortDividerLengths', () => {
     expect(lengths.edge).toBeCloseTo(19.2 + 0.6, 10);
   });
 
+  it('keeps the edge piece at the short wall tab when the receptacle is the deeper one', () => {
+    const lengths = calculateShortDividerLengths({ interior: 18.4, edge: 19.2 }, 0.6, 1.2, 0.25);
+    expect(lengths.interior).toBeCloseTo(18.4 + 1.3, 10);
+    expect(lengths.edge).toBeCloseTo(19.2 + 0.6, 10);
+  });
+
   it('passes through null spans', () => {
     const lengths = calculateShortDividerLengths({ interior: null, edge: null }, 1.0, 0.48, 0.25);
     expect(lengths).toEqual({ interior: null, edge: null });
@@ -407,8 +427,7 @@ describe('calculateLapPartialSegments', () => {
 
   it('spans the full interior wall-to-wall for the full piece', () => {
     const { segments } = calculateLapPartialSegments(crossings, 80, 1.6, 1.0, 0.25);
-    // wallTab = max(0.3, 1.0 − 0.25 − 0.3) = 0.45 per end
-    expect(segments[0].length).toBeCloseTo(80.9, 5);
+    expect(segments[0].length).toBeCloseTo(81.5, 5);
     expect(segments[0].notchOffsets).toEqual([-20, 0, 20]);
   });
 
@@ -433,12 +452,11 @@ describe('calculateLapPartialSegments', () => {
   it('marks the part of each piece that stands in the cavity, between its seats', () => {
     const { segments } = calculateLapPartialSegments(crossings, 80, 1.6, 1.0, 0.25);
     const by = (suffix: string) => segments.find((s) => s.labelSuffix === suffix);
-    // Full piece: wall tabs (0.45) at both ends, so exactly the interior.
     expect(by('')?.exposed.from).toBeCloseTo(-40, 5);
     expect(by('')?.exposed.to).toBeCloseTo(40, 5);
     // Edge piece: a wall tab on the left only.
     const oneU = by('1u');
-    expect(oneU?.exposed.from).toBeCloseTo(-(oneU?.length ?? 0) / 2 + 0.45, 5);
+    expect(oneU?.exposed.from).toBeCloseTo(-(oneU?.length ?? 0) / 2 + 0.75, 5);
     expect(oneU?.exposed.to).toBeCloseTo((oneU?.length ?? 0) / 2, 5);
     // Mid piece: abuts dividers at both ends, all of it stands.
     const mid = by('1u-mid');

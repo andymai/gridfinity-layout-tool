@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
+import { settingsOf } from '@/agent/changes/designSummary';
 import { DESIGN_TEXT_PATHS } from '@/agent/contract';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
@@ -649,6 +650,31 @@ describe('a design change with a key that its setting does not have', () => {
     expect(reason('featureColors.lip', '#336699')).not.toMatch(
       /holds (a single value|a list|an object of settings)|is not a bin design setting/
     );
+  });
+});
+
+describe('a whole slotConfig as the design read gives it', () => {
+  const open = { ...DEFAULT_BIN_PARAMS } as unknown as Settings;
+  const read = settingsOf(open).settings.slotConfig as Settings;
+  const write = (value: Settings) =>
+    prepareDesignChanges(
+      open,
+      { summary: 'Slots', target: 'open', set: [{ path: 'slotConfig', value }] },
+      rules
+    );
+
+  it('passes without the two fields that the read leaves out, and the design keeps them', () => {
+    expect(read).not.toHaveProperty('width');
+    const change = { ...read, x: { enabled: true, pitch: 30 } };
+    const prepared = write(change);
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+    const { width, depth } = DEFAULT_BIN_PARAMS.slotConfig;
+    expect(prepared.params.slotConfig).toEqual({ ...change, width, depth });
+  });
+
+  it('still refuses one that lacks a field that the read gives', () => {
+    const { x: _x, ...withoutX } = read;
+    expect(write(withoutX)).toMatchObject({ kind: 'refused', data: { path: 'slotConfig' } });
   });
 });
 

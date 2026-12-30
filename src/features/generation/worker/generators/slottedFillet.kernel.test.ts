@@ -19,7 +19,7 @@ import {
   calculateSlotPositions,
   getDividerLockPlan,
   getEffectiveSlotDimensions,
-  tabEngagement,
+  wallTabEngagement,
 } from '@/shared/utils/slotMath';
 import { cornerRiseMm, resolveDividerFilletSeat } from '@/shared/utils/slottedFillet';
 import type { DividerFilletSeat } from '@/shared/utils/slottedFillet';
@@ -615,7 +615,7 @@ describe('an interior cutout over a rounded corner', () => {
       );
       // Just inboard of the wall face, where the window's side stands over
       // the curve: a full band of solid sits on top of the curve.
-      const d = tabEngagement(slotDepth, params.dividerPieces.clearance) + 0.3;
+      const d = wallTabEngagement(slotDepth, params.dividerPieces.clearance) + 0.3;
       const rise = cornerRiseMm(seat.cornerRadius, d);
       const band = 1.8;
       expect(
