@@ -192,7 +192,9 @@ export async function deleteChatHistory(): Promise<void> {
 
 async function emptyStores(name: string): Promise<void> {
   try {
-    const db = await openDB(name, undefined, { upgrade: (_db, _old, _new, tx) => tx.abort() });
+    const databases = await indexedDB.databases();
+    if (!databases.some((database) => database.name === name)) return;
+    const db = await openDB(name);
     try {
       const stores = [...db.objectStoreNames];
       const tx = db.transaction(stores, 'readwrite');
@@ -201,7 +203,7 @@ async function emptyStores(name: string): Promise<void> {
       db.close();
     }
   } catch {
-    // There is no database, or it is damaged, which its deletion reports.
+    // The deletion comes next, and it reports a damaged database.
   }
 }
 
