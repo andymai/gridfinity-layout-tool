@@ -1,0 +1,19 @@
+.github/workflows/setup-step-test.yml
+  s_6bc3b4329ba3a3::t_0395e00ba2ad04 1-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "46f64caa5ae61c9fd9f4abb3bb7999d00a73adf0",
+  "prompts": {},
+  "sessions": {
+    "s_6bc3b4329ba3a3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a9274eb-e476-4bc1-b2c2-9dfd63b5afbe",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
