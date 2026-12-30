@@ -9,6 +9,7 @@
 import { useTranslation } from '@/i18n';
 import { Button } from '@/design-system';
 import { LayoutThumbnail } from '@/shared/components/LayoutThumbnail';
+import { shownEditTime } from '@/shared/utils/editStamp';
 import type { LayoutEntry } from '@/core/types';
 import {
   SvgIcon,
@@ -134,7 +135,7 @@ export function LayoutListItem({
               <LayoutPreviewInfo entry={entry} />
 
               <div className="text-xs font-normal text-content-tertiary mt-0.5">
-                {formatRelativeDate(entry.modifiedAt)}
+                {formatRelativeDate(shownEditTime(entry))}
               </div>
 
               {entry.forkedFrom && (

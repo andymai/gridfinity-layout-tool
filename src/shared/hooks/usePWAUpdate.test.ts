@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi, type Mock } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import * as i18n from '@/i18n';
 import { usePWAUpdate } from '@/shared/hooks';
@@ -18,6 +18,10 @@ import {
 } from '@/shared/utils/ephemeralState';
 import { resetActivityClock } from '@/shared/pwa/reloadSafety';
 import { saveBeforeReload } from '@/shared/pwa/saveBeforeReload';
+import {
+  __resetForTests as resetStaleRecovery,
+  recoverStaleBundle,
+} from '@/shared/pwa/staleRecovery';
 import { getSmokeGateFlag } from '@/shared/pwa/featureFlag';
 import { runUpdateSmokeTest } from '@/shared/pwa/smokeGate';
 import { runsThisVersion } from '@/shared/pwa/workerVersion';
@@ -855,6 +859,78 @@ describe('usePWAUpdate', () => {
           act(() => usePWAUpdateStore.getState().applyUpdate?.());
           await settle();
           expect(reload).toHaveBeenCalledTimes(1);
+        });
+
+        describe('after a recovery dropped the files and lost the network', () => {
+          beforeEach(async () => {
+            vi.stubGlobal('fetch', async () => new Response('{}'));
+            vi.stubGlobal('caches', {
+              keys: async () => {
+                Object.assign(navigator, { onLine: false });
+                return [];
+              },
+            });
+            await recoverStaleBundle('panel_retry', { force: true });
+            useToastStore.setState({ toasts: [] });
+          });
+
+          afterEach(() => {
+            vi.unstubAllGlobals();
+            resetStaleRecovery();
+          });
+
+          it('reloads by itself only once the network is back', async () => {
+            await takeOver();
+            await pass(LONG_IDLE_MS * 2);
+            expect(reload).not.toHaveBeenCalled();
+
+            Object.assign(navigator, { onLine: true });
+            await pass(LONG_IDLE_MS + IDLE_CHECK_INTERVAL_MS * 2);
+            expect(reload).toHaveBeenCalledTimes(1);
+          });
+
+          it('says why a click on Reload does nothing, and reloads on a later click', async () => {
+            setActiveInteraction();
+            await takeOver();
+            await pass(SILENT_WINDOW_MS + IDLE_CHECK_INTERVAL_MS * 2);
+            const click = () => act(() => usePWAUpdateStore.getState().applyUpdate?.());
+            click();
+            await settle();
+            expect(reload).not.toHaveBeenCalled();
+            expect(useToastStore.getState().toasts.at(-1)?.message).toContain(
+              'Check your connection'
+            );
+
+            Object.assign(navigator, { onLine: true });
+            click();
+            await settle();
+            expect(reload).toHaveBeenCalledTimes(1);
+          });
+
+          it('asks about an edit that is not stored only when it reloads', async () => {
+            const asks = () =>
+              !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+            const click = async () => {
+              act(() => usePWAUpdateStore.getState().applyUpdate?.());
+              await act(() => vi.advanceTimersByTimeAsync(10));
+            };
+            setActiveInteraction();
+            await takeOver();
+            await pass(SILENT_WINDOW_MS + IDLE_CHECK_INTERVAL_MS * 2);
+            const stop = saveBeforeReload(async () => false);
+            onTestFinished(stop);
+
+            await click();
+            expect(useToastStore.getState().toasts.at(-1)?.message).toContain(
+              'Check your connection'
+            );
+            expect(asks()).toBe(false);
+
+            Object.assign(navigator, { onLine: true });
+            await click();
+            expect(reload).toHaveBeenCalledTimes(1);
+            expect(asks()).toBe(true);
+          });
         });
 
         it('stops the wait when the app closes', async () => {

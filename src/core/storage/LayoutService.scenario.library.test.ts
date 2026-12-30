@@ -742,8 +742,11 @@ describe('storage-library', () => {
           expect(await namesAfterStart()).toEqual(['Kitchen', 'Office']);
         });
 
-        it('lets the copy in the account win when the device belongs to an account', async () => {
-          localStorage.setItem('gflt-last-signed-in-user', 'ann');
+        it.each([
+          ['the device belongs to an account', 'ann'],
+          ['the device has no note of an account', null],
+        ])('lets the copy in the account win when %s', async (_, account) => {
+          if (account) localStorage.setItem('gflt-last-signed-in-user', account);
           await lost();
 
           const { library } = expectOk(await initializeLayoutLibrary());

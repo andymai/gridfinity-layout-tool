@@ -37,7 +37,7 @@ import { getPosthogInstance } from '@/shared/analytics/posthog/init';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 import { __resetPageLeaveForTests, watchLeaving, whilePageStays } from '@/shared/pwa/pageLeave';
 import { PRECACHE_PREFIX, WASM_CACHE } from './cacheNames';
-import { saveEdits, saveEditsOrAsk } from './saveBeforeReload';
+import { askBeforeReload, saveEdits } from '@/shared/pwa/saveBeforeReload';
 
 /** sessionStorage key — set when an automatic recovery starts. */
 export const STALE_RECOVERY_FLAG = 'pwa-stale-recovery-done';
@@ -72,6 +72,7 @@ export function isChunkLoadError(error: unknown): boolean {
 // lands on the same broken build is refused by the guard instead of suspending.
 let recoveryInFlight: Promise<Outcome> | null = null;
 let lastNoServerAt = -Infinity;
+let filesDropped = false;
 
 function guardHolds(): boolean {
   try {
@@ -95,6 +96,10 @@ function markRecovered(): void {
 
 function isOffline(): boolean {
   return typeof navigator !== 'undefined' && !navigator.onLine;
+}
+
+export function reloadLosesApp(): boolean {
+  return filesDropped && isOffline();
 }
 
 async function serverAnswers(): Promise<boolean> {
@@ -163,12 +168,6 @@ interface RecoverOptions {
    * wasm binary (see the module docstring).
    */
   readonly dropWasmCache?: boolean;
-  /**
-   * User-initiated recovery: skip the once-per-session guard and the
-   * `navigator.onLine` check. A person clicking "reload" can't loop the way an
-   * automatic retry can. Offline, it reloads and drops nothing, since only the
-   * service worker can serve the app again.
-   */
   readonly force?: boolean;
   readonly offerRetry?: boolean;
   readonly isWanted?: () => boolean;
@@ -223,10 +222,11 @@ async function recover(
 ): Promise<Outcome> {
   const run = force ? (step: () => Promise<boolean>) => step() : whilePageStays;
   if (!(await run(saveEdits)) && !force) return 'declined';
-  // Asked again, because the save can take seconds.
+  if (isOffline() && !force) return 'declined';
+  const hasAnswer = !isOffline() && (await run(serverAnswers));
   const keepsFiles = isOffline();
-  if (keepsFiles && !force) return 'declined';
-  if (!keepsFiles && !(await run(serverAnswers))) return 'noServer';
+  const canReload = keepsFiles ? force && !filesDropped : hasAnswer;
+  if (!canReload) return 'noServer';
   if (!isWanted()) return 'unwanted';
 
   try {
@@ -242,14 +242,17 @@ async function recover(
   }
 
   if (!keepsFiles) {
+    filesDropped = true;
     await clearStaleCaches(dropWasmCache);
     await unregisterServiceWorkers();
   }
 
   // The app was live until here, so an edit can have come in.
-  if (force) await saveEditsOrAsk();
-  else if (!(await run(saveEdits))) return 'declined';
+  const isSaved = await run(saveEdits);
+  if (!isSaved && !force) return 'declined';
   if (!isWanted()) return 'unwanted';
+  if (reloadLosesApp()) return 'noServer';
+  if (!isSaved) askBeforeReload();
   if (!force) markRecovered();
   window.location.reload();
   return 'started';
@@ -266,5 +269,6 @@ export function reloadApp(
 export function __resetForTests(): void {
   recoveryInFlight = null;
   lastNoServerAt = -Infinity;
+  filesDropped = false;
   __resetPageLeaveForTests();
 }

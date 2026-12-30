@@ -15,8 +15,8 @@ export interface MarginWant {
   readonly binId: BinId;
   /** In the design's own frame. Null: this bin needs no margin from the design. */
   readonly overhang: OverhangConfig | null;
-  /** The bin takes a margin that no design can store, so the design keeps its own overhang. */
   readonly tooWide?: true;
+  readonly wideOverhang?: OverhangConfig;
   /** The bin extends again when it leaves the stash, so until then it asks for no change. */
   readonly stashed?: true;
 }
@@ -24,7 +24,6 @@ export interface MarginWant {
 /** What the bins of a layout want from each design that they link to. */
 export type MarginWants = ReadonlyMap<DesignId, readonly MarginWant[]>;
 
-/** Sync drops an overhang past this, and the design's own panel cannot show it. */
 const fitsDesign = (overhang: OverhangConfig): boolean =>
   Object.values(overhangBaseSides(resolveOverhang(overhang))).every(
     (side) => side <= DESIGNER_CONSTRAINTS.MAX_OVERHANG
@@ -44,10 +43,11 @@ export function marginWants(layout: Layout): MarginWants {
         : resolveBinOverhang(bin, layout, facts.kind);
     const size = { width: facts.width ?? bin.width, depth: facts.depth ?? bin.depth };
     const tooWide = reach !== null && !fitsDesign(reach);
+    const overhang = reach === null ? null : overhangInDesign(reach, bin, size);
     const want: MarginWant = {
       binId: bin.id,
-      overhang: reach === null || tooWide ? null : overhangInDesign(reach, bin, size),
-      ...(tooWide ? { tooWide } : {}),
+      overhang: tooWide ? null : overhang,
+      ...(tooWide && overhang !== null ? { tooWide, wideOverhang: overhang } : {}),
       ...(stashed && bin.extendToMargin === true ? { stashed } : {}),
     };
     const listed = wants.get(id);
@@ -64,7 +64,9 @@ export const withoutStashed = (wants: readonly MarginWant[] = []): readonly Marg
 export const marginsKey = (wants: readonly MarginWant[] | undefined): string =>
   [
     ...new Set(
-      withoutStashed(wants).map((want) => (want.tooWide ? 'wide' : stableJson(want.overhang)))
+      withoutStashed(wants).map((want) =>
+        want.wideOverhang ? `wide ${stableJson(want.wideOverhang)}` : stableJson(want.overhang)
+      )
     ),
   ]
     .sort()
@@ -75,7 +77,8 @@ export function movedDesigns(before: MarginWants, after: MarginWants): DesignId[
   const left = [...before]
     .filter(
       ([id, wants]) =>
-        !after.has(id) && wants.some((want) => want.overhang !== null || want.stashed === true)
+        !after.has(id) &&
+        wants.some(({ overhang, tooWide, stashed }) => overhang !== null || tooWide || stashed)
     )
     .map(([id]) => id);
   const changed = [...after]
