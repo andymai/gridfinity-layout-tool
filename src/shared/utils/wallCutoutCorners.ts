@@ -1,4 +1,5 @@
 import type { BinParams } from '@/shared/types/bin';
+import { plateThicknessMm } from '@/shared/types/bin';
 import { isPartialMask } from './cellMask';
 import { planHingeLid } from './hingeLidPlan';
 import { shouldGenerateLid } from './lidCompatibility';
@@ -30,15 +31,16 @@ export function openCutoutCorners(
   cavity: CutoutCavity
 ): readonly OpenCutoutCorner[] {
   const { walls, wallThickness } = params;
+  const plateMm = plateThicknessMm(wallThickness);
   if (!walls.enabled || walls.shape !== 'u-shape' || isPartialMask(params.cellMask)) return [];
 
   const reaches = (side: 'front' | 'back' | 'left' | 'right', end: keyof CornerSlack): boolean => {
     const cfg = walls[side];
     const span = side === 'front' || side === 'back' ? cavity.innerW : cavity.innerD;
-    if (!cfg.enabled || !cutoutOpens(cfg, span, cavity.wallHeight - wallThickness)) return false;
+    if (!cfg.enabled || !cutoutOpens(cfg, span, cavity.wallHeight - plateMm)) return false;
     const width = resolveCutoutSpan(cfg, span);
     const center = computeCutoutCenter(span, width, wallThickness, cfg.alignment, cfg.offset);
-    return cornerSlackFor(span, width, center)[end] <= wallThickness + SLACK_TOLERANCE_MM;
+    return cornerSlackFor(span, width, center)[end] <= plateMm + SLACK_TOLERANCE_MM;
   };
 
   const open = CORNERS.filter(

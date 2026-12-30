@@ -11,6 +11,7 @@ import { isEffectiveTile, isSocketlessBase } from '../types/base';
 import {
   DESIGNER_CONSTRAINTS,
   GRIDFINITY,
+  DIVIDER_THICKNESS_OPTIONS,
   WALL_THICKNESS_OPTIONS,
   fitsFootprint,
   fitsPatternSize,
@@ -38,12 +39,9 @@ function isValidStep(value: number, step: number): boolean {
   return remainder < EPSILON || Math.abs(remainder - step) < EPSILON;
 }
 
-/** Check if a value matches one of the allowed wall thickness options */
-export function isValidThickness(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    WALL_THICKNESS_OPTIONS.some((opt) => Math.abs(opt - value) < EPSILON)
-  );
+/** Check if a value matches one of the options of a thickness slider */
+export function isValidThickness(value: unknown, options: readonly number[]): value is number {
+  return typeof value === 'number' && options.some((opt) => Math.abs(opt - value) < EPSILON);
 }
 
 /** Designer-specific validation error */
@@ -141,7 +139,7 @@ export function* binParamProblems(params: BinParams): DesignProblems {
   }
 
   // Wall thickness check (must be a nozzle-size multiple)
-  if (!isValidThickness(params.wallThickness)) {
+  if (!isValidThickness(params.wallThickness, WALL_THICKNESS_OPTIONS)) {
     yield err({
       code: 'WALL_THICKNESS_OUT_OF_RANGE',
       message: `Wall thickness must be one of: ${WALL_THICKNESS_OPTIONS.join(', ')}mm`,
@@ -215,10 +213,10 @@ export function* binParamProblems(params: BinParams): DesignProblems {
       field: 'compartments.rows',
     });
   }
-  if (!isValidThickness(params.compartments.thickness)) {
+  if (!isValidThickness(params.compartments.thickness, DIVIDER_THICKNESS_OPTIONS)) {
     yield err({
       code: 'COMPARTMENT_THICKNESS_OUT_OF_RANGE',
-      message: `Divider thickness must be one of: ${WALL_THICKNESS_OPTIONS.join(', ')}mm`,
+      message: `Divider thickness must be one of: ${DIVIDER_THICKNESS_OPTIONS.join(', ')}mm`,
       field: 'compartments.thickness',
     });
   }

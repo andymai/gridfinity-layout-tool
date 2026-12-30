@@ -26,7 +26,7 @@ Read `src/features/generation/README.md` FIRST — it documents the pipeline sta
 
 ## Wall-pattern border rule
 
-Clip geometry lives in `wallPatternClips.ts`, wired in `wallPatternBuilder.ts`. Clip extrusion must satisfy `clipExtrudeDepth ≥ cutDepth + 1` (see line ~100). A wall-penetrating feature needs matching cuts in THREE systems: the wall pattern clip, the interior dividers, and the stacking lip — forgetting any one produces jagged edges or blocked openings (`git show 2aebac7f9`). The bottom keep-out is `wallThickness + BOTTOM_SOLID_SKIRT`, not `max(...)` (wallPatterns.ts); the constants live in `src/shared/constants/wallBands.ts`, and `src/features/bin-designer/utils/printPatternSavings.ts` carries the `PATTERN_VOID_FRACTION` open-area table.
+Clip geometry lives in `wallPatternClips.ts`, wired in `wallPatternBuilder.ts`. Clip extrusion must satisfy `clipExtrudeDepth ≥ cutDepth + 1` (see line ~100). A wall-penetrating feature needs matching cuts in THREE systems: the wall pattern clip, the interior dividers, and the stacking lip — forgetting any one produces jagged edges or blocked openings (`git show 2aebac7f9`). The bottom keep-out is `plateThicknessMm(wallThickness) + BOTTOM_SOLID_SKIRT`, not `max(...)` (wallPatterns.ts); the constants live in `src/shared/constants/wallBands.ts`, and `src/features/bin-designer/utils/printPatternSavings.ts` carries the `PATTERN_VOID_FRACTION` open-area table.
 
 Clip widths differ by what is being cleared. Cutout and handle clips use `CUTOUT_BORDER_WIDTH` (1.5mm); divider junction clips use `max(CUTOUT_BORDER_WIDTH, shapeRadius)`, so the larger hex prisms on 4u+ bins cannot bleed into the divider walls.
 

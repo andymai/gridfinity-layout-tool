@@ -15,6 +15,7 @@ import { CONSTRAINTS as APP_CONSTRAINTS } from '../../src/core/constants.js';
 import { DEFAULT_BIN_PARAMS } from '../../src/features/bin-designer/constants/defaults.js';
 import {
   DESIGNER_CONSTRAINTS,
+  DIVIDER_THICKNESS_OPTIONS,
   WALL_THICKNESS_OPTIONS,
 } from '../../src/features/bin-designer/constants/gridfinity.js';
 import { DEFAULT_TRAY_BOTTOM } from '../../src/features/bin-designer/types/base.js';
@@ -109,9 +110,8 @@ describe('the farthest value of a control whose range grows with the bin', () =>
 });
 
 describe('the thickest option of the wall and divider sliders', () => {
-  const thickest = Math.max(...WALL_THICKNESS_OPTIONS);
-
   it('accepts it as the divider', () => {
+    const thickest = Math.max(...DIVIDER_THICKNESS_OPTIONS);
     expect(
       refusal({
         ...DEFAULT_BIN_PARAMS,
@@ -121,6 +121,7 @@ describe('the thickest option of the wall and divider sliders', () => {
   });
 
   it('accepts it as the outer wall', () => {
+    const thickest = Math.max(...WALL_THICKNESS_OPTIONS);
     expect(refusal({ ...DEFAULT_BIN_PARAMS, wallThickness: thickest })).toBeNull();
   });
 
@@ -316,13 +317,13 @@ describe('a number that the published schema permits', () => {
     expect(refusal(FULL_DESIGN)).toBeNull();
   });
 
-  it.each(['wallThickness', 'compartments.thickness'])(
-    'reaches the thickest slider option in %s',
-    (path) => {
-      const field = fields.find((candidate) => candidate.path === path);
-      expect(field && extremes(field)[1]).toBe(Math.max(...WALL_THICKNESS_OPTIONS));
-    }
-  );
+  it.each([
+    ['wallThickness', WALL_THICKNESS_OPTIONS],
+    ['compartments.thickness', DIVIDER_THICKNESS_OPTIONS],
+  ])('reaches the thickest slider option in %s', (path, options) => {
+    const field = fields.find((candidate) => candidate.path === path);
+    expect(field && extremes(field)[1]).toBe(Math.max(...options));
+  });
 
   it('has an entry in each list that holds numbers', () => {
     expect(fields.filter(({ path }) => path.includes('*'))).toEqual([]);

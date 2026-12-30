@@ -1,4 +1,5 @@
 import type { BinParams } from '@/shared/types/bin';
+import { plateThicknessMm } from '@/shared/types/bin';
 import { dividersFit } from '@/shared/utils/compartmentGrid';
 import { buildOverrideLookup, overrideKey } from '@/shared/utils/dividerOverrides';
 import { dividerRuns, joinedRuns } from '@/shared/utils/dividerRuns';
@@ -21,7 +22,7 @@ export function resolveOuterCutouts(
 ): OuterWallCutoutInfo[] {
   if (!params.walls.enabled) return [];
 
-  const interiorHeight = wallHeight - params.wallThickness;
+  const interiorHeight = wallHeight - plateThicknessMm(params.wallThickness);
   const result: OuterWallCutoutInfo[] = [];
 
   const sides: Array<{

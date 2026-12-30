@@ -21,6 +21,31 @@ export const wallThickness: ScenarioCase[] = [
     })
   ),
 
+  ...[4, 8].map((wt) =>
+    defineScenario('wall thickness', `2×2 wall ${String(wt)}mm + stacking lip (parts bin)`, {
+      assert: 'structural',
+      params: {
+        wallThickness: wt,
+        base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
+      },
+      customAssert: (result, params) => {
+        assertBoundingBoxMatchesParams(result, params, `wall-${String(wt)}mm+lip`);
+      },
+    })
+  ),
+
+  defineScenario('wall thickness', '2×3×7 low front in 8mm walls', {
+    assert: 'structural',
+    params: {
+      width: 2,
+      depth: 3,
+      height: 7,
+      wallThickness: 8,
+      base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
+      lowFront: { side: 'front', heightMm: 13, angleDeg: 45 },
+    },
+  }),
+
   defineScenario('wall thickness', '2×2 thin walls + stacking lip (stability)', {
     assert: 'structural',
     params: {

@@ -7,6 +7,7 @@
  * place, worked out from the design, and a part with tagged faces has one for them.
  */
 
+import { plateThicknessMm } from '@/features/bin-designer/types/base';
 import type { BinParams, HideablePart } from '@/features/bin-designer/types';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { labelShelfCeilingMm, resolveLabelShelfTopMm } from '@/shared/constants/labelPlates';
@@ -168,7 +169,7 @@ function bodyParts(params: BinParams): readonly BinPart[] {
     y0: offsetY - innerD / 2,
     y1: offsetY + innerD / 2,
   };
-  const radius = GRIDFINITY_SPEC.BOX_CORNER_RADIUS - params.wallThickness;
+  const radius = Math.max(GRIDFINITY_SPEC.BOX_CORNER_RADIUS - params.wallThickness, 0);
   const masked = isPartialMask(cellMask);
   const pulled = activePullTab(params) !== null;
   const storeys = storeysOf(params, rect);
@@ -294,7 +295,7 @@ function bodyParts(params: BinParams): readonly BinPart[] {
     const tagged = new Map([[FeatureTag.WALL_CUTOUT, own]]);
     parts.push({ kind: 'wallCutout', side, key, place: [], tagged });
   };
-  const wallRun = wallHeight - params.wallThickness;
+  const wallRun = wallHeight - plateThicknessMm(params.wallThickness);
   const opens = (side: WallSide): boolean => {
     const span = side === 'left' || side === 'right' ? innerD : innerW;
     return cutouts[side].enabled && cutoutOpens(cutouts[side], span, wallRun);

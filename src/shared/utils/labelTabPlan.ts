@@ -16,6 +16,7 @@ import {
   compartmentTabXSpan,
   spanningTabEligible,
   spanningTabXSpan,
+  plateThicknessMm,
 } from '@/shared/types/bin';
 import {
   LABEL_SOCKET_SHELF_THICKNESS_MM,
@@ -216,12 +217,12 @@ export function planLabelTabLayout(
   }
   const shelfT = socket
     ? Math.max(
-        wallThickness,
+        plateThicknessMm(wallThickness),
         socket.style === 'slideChannel'
           ? LABEL_SOCKET_SLIDE_SHELF_THICKNESS_MM
           : LABEL_SOCKET_SHELF_THICKNESS_MM
       )
-    : wallThickness;
+    : plateThicknessMm(wallThickness);
   if (shelfT >= tabHeight) return null;
 
   const dims: TabBuildDimensions = {

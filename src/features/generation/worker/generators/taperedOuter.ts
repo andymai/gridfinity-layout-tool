@@ -15,6 +15,7 @@
  * there untouched.
  */
 
+import { plateThicknessMm } from '@/shared/types/bin';
 import { drawRoundedRectangle, cut, unwrap } from 'brepjs';
 import type { Shape3D, Sketch, ValidSolid, DisposalScope } from 'brepjs';
 import { BOX_CORNER_RADIUS, COPLANAR_MARGIN, safeSectionRect } from './generatorTypes';
@@ -128,19 +129,19 @@ export function buildTaperedLofts(
   // Outer runs floor→rim. The cavity reuses the shared band nodes above the
   // floor (keeping its face parallel to the outer), starts a floor-thickness up,
   // and overshoots the top so the cut opens the rim.
+  const floorZ = plateThicknessMm(wallThickness);
   const outer = scope.register(loft([...bandLevels, wallHeight], 0));
   const cavity = scope.register(
     loft(
-      [wallThickness, ...bandLevels.filter((z) => z > wallThickness), wallHeight + COPLANAR_MARGIN],
+      [floorZ, ...bandLevels.filter((z) => z > floorZ), wallHeight + COPLANAR_MARGIN],
       wallThickness
     )
   );
   // Same arithmetic as `section`, at the cavity's lowest level.
-  const zNarrow = wallThickness;
-  const nl = insetAt(taper.left, zNarrow);
-  const nr = insetAt(taper.right, zNarrow);
-  const nf = insetAt(taper.front, zNarrow);
-  const nb = insetAt(taper.back, zNarrow);
+  const nl = insetAt(taper.left, floorZ);
+  const nr = insetAt(taper.right, floorZ);
+  const nf = insetAt(taper.front, floorZ);
+  const nb = insetAt(taper.back, floorZ);
   const { width: nw, depth: nd } = safeSectionRect(
     outerW - nl - nr - 2 * wallThickness,
     outerD - nf - nb - 2 * wallThickness,
