@@ -34,7 +34,7 @@ Each layout holds everything about one drawer:
 
 The drawer can be from 0.5 to 50 grid units on each side. A layout has 1 to 10 layers and 1 to 20 categories. Your library can hold up to 500 layouts, and the Layout Tool saves each one separately.
 
-The drawer height can't go below the tallest stack of bins. To make the drawer lower, make the bins lower first.
+The smallest drawer height is 2 height units. The drawer height also can't go below the tallest stack of bins. To make a taller drawer lower, make those bins lower first.
 
 ## Layers are the order of the stack
 
