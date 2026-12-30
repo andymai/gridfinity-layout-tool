@@ -67,7 +67,7 @@ Clip widths differ by what is being cleared. Cutout and handle clips use `CUTOUT
 1. Bump both together (pinned as a pair; deliberate cooldown — don't accept Dependabot bumps blindly): see `git show --stat 9aeeb925a` for the shape.
 2. Confirm `vite.config.ts` still lists `occt-wasm` in `optimizeDeps.exclude` and the kernel-wrapper pin against GC use-after-free is intact (`git show 6b45ec83b`).
 3. Re-verify the textBuilder linear-metrics assumption (README gotcha 6) and that `meshEdges` call sites pass `EDGE_ANGULAR_TOLERANCE_RAD` from `src/shared/constants/tessellation.ts` — RADIANS; a degrees-magnitude value silently disables edge refinement.
-4. Run the full generators project, `__kernel-tests__` diagnostics (`diagnoseBaseplateWinding`, `occtWasmKernelLifecycle`), `pnpm run bench` vs `__bench__/baseline.json`, and smoke-test Safari/iOS (kernel loads broke there twice).
+4. Run the full generators project, `__kernel-tests__` diagnostics (`diagnoseBaseplateWinding`, `occtWasmKernelLifecycle`), `pnpm run bench` vs `__bench__/baseline.json`, and make sure that the `Kernel in WebKit` check of the PR is green (`kernel-webkit.yml`; Safari refused a new kernel twice). Test on a real iPhone only when that job fails or cannot run.
 5. Raise `KERNEL_MESH_REVISION` for each kernel whose output moves, in `src/shared/generation/meshCacheRevisions.ts`. It keys the cross-session IndexedDB cache of preview meshes; a stale value would serve last-build meshes from a returning user's disk. Any other geometry change raises `BIN_MESH_REVISION` (bins), `ITEM_MESH_REVISION` (items) or `MESH_CACHE_VERSION` (both, such as a tessellation tolerance).
 
 ## Verification
