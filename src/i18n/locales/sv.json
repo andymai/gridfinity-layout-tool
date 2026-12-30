@@ -4257,6 +4257,7 @@
   "help.searchPlaceholder": "Sök inställningar och kortkommandon...",
   "help.searchResultsAriaLabel": "Sökresultat",
   "help.off.turnOnFirst": "Slå på ”{name}” först",
+  "help.off.turnOffFirst": "Slå av ”{name}” först",
   "help.off.setInterior": "Ställ in interiören på ”{name}” först",
   "help.off.addText": "Sätt text på facket först",
   "help.off.onePiece": "Det här facket skrivs ut i ett stycke",

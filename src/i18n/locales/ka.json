@@ -1157,6 +1157,7 @@
   "help.noResultsFor": "„{query}“-ის შესაბამისი შედეგი არ არის",
   "help.searchResultsAriaLabel": "ძიების შედეგები",
   "help.off.turnOnFirst": "ჯერ ჩართეთ „{name}“",
+  "help.off.turnOffFirst": "ჯერ გამორთეთ „{name}“",
   "help.off.setInterior": "ჯერ შიდა სივრცედ აირჩიეთ „{name}“",
   "help.off.addText": "ჯერ ყუთს ტექსტი დაუმატეთ",
   "help.off.onePiece": "ეს ყუთი ერთ ნაწილად იბეჭდება",

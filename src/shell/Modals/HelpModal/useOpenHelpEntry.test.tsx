@@ -208,6 +208,24 @@ describe('useOpenHelpEntry', () => {
     });
   });
 
+  it('goes to what hides a setting of the baseplate, and says why', async () => {
+    const stack = { reason: 'Turn off Vertical stack first', at: 'bp-stack' };
+    stops.push(
+      showOffSettings(() => () => stack),
+      markJumpReady('baseplate')
+    );
+    show('bp-stack');
+    const plate = entry('bp-screws', 'baseplate', ['baseplate']);
+    await open(plate);
+    expect(pointedAt()).toEqual(['bp-stack']);
+    const said = (): string[] => useToastStore.getState().toasts.map(({ message }) => message);
+    expect(said()).toEqual([stack.reason]);
+
+    route.page = 'baseplate';
+    await open(plate);
+    expect(said()).toHaveLength(1);
+  });
+
   it('lands on the row inside the section', async () => {
     route.page = 'designer';
     show('bd-base', 'bd-magnets');
@@ -228,6 +246,14 @@ describe('canOpen', () => {
     expect(canOpen(plate, 'baseplate', true)).toBe(false);
     show('bp-connectors');
     expect(canOpen(plate, 'baseplate', true)).toBe(true);
+  });
+
+  it('offers the switch that hides a setting of the open baseplate', () => {
+    const plate = entry('bp-screws', 'baseplate', ['baseplate']);
+    const stack = { reason: 'Turn off Vertical stack first', at: 'bp-stack' };
+    show('bp-stack');
+    expect(canOpen(plate, 'baseplate', true)).toBe(false);
+    expect(canOpen(plate, 'baseplate', true, stack)).toBe(true);
   });
 
   it('has nowhere to go for a tip', () => {

@@ -4149,6 +4149,7 @@
   "help.searchPlaceholder": "設定とショートカットを検索...",
   "help.searchResultsAriaLabel": "検索結果",
   "help.off.turnOnFirst": "先に「{name}」をオンにしてください",
+  "help.off.turnOffFirst": "先に「{name}」をオフにしてください",
   "help.off.setInterior": "先に内側を「{name}」にしてください",
   "help.off.addText": "先にビンに文字を入れてください",
   "help.off.onePiece": "このビンは一体で印刷されます",

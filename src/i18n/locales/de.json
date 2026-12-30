@@ -4257,6 +4257,7 @@
   "help.searchPlaceholder": "Einstellungen und Kürzel suchen...",
   "help.searchResultsAriaLabel": "Suchergebnisse",
   "help.off.turnOnFirst": "Zuerst „{name}“ einschalten",
+  "help.off.turnOffFirst": "Zuerst „{name}“ ausschalten",
   "help.off.setInterior": "Zuerst den Innenraum auf „{name}“ stellen",
   "help.off.addText": "Zuerst Text auf den Bin setzen",
   "help.off.onePiece": "Dieser Bin wird am Stück gedruckt",

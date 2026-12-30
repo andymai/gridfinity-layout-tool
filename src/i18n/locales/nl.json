@@ -4257,6 +4257,7 @@
   "help.searchPlaceholder": "Instellingen en sneltoetsen zoeken...",
   "help.searchResultsAriaLabel": "Zoekresultaten",
   "help.off.turnOnFirst": "Zet eerst '{name}' aan",
+  "help.off.turnOffFirst": "Zet eerst '{name}' uit",
   "help.off.setInterior": "Zet het interieur eerst op '{name}'",
   "help.off.addText": "Zet eerst tekst op de bak",
   "help.off.onePiece": "Deze bak wordt in één stuk geprint",

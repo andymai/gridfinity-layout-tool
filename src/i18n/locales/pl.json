@@ -4473,6 +4473,7 @@
   "help.searchPlaceholder": "Szukaj ustawień i skrótów...",
   "help.searchResultsAriaLabel": "Wyniki wyszukiwania",
   "help.off.turnOnFirst": "Najpierw włącz „{name}”",
+  "help.off.turnOffFirst": "Najpierw wyłącz „{name}”",
   "help.off.setInterior": "Najpierw ustaw wnętrze na „{name}”",
   "help.off.addText": "Najpierw dodaj tekst na binie",
   "help.off.onePiece": "Ten bin drukuje się w jednym kawałku",

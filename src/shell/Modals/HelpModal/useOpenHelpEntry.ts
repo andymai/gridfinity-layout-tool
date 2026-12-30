@@ -19,13 +19,18 @@ import { useHelpRoute } from './useHelpRoute';
 /**
  * Whether a jump can land. Off a desktop, the settings of another page can sit
  * in an overlay that a jump does not open, and the baseplate leaves out a
- * setting that does not apply.
+ * setting that does not apply. A jump goes to `off.at` then, where there is one.
  */
-export function canOpen(entry: HelpEntry, page: HelpRoute, isDesktop: boolean): boolean {
+export function canOpen(
+  entry: HelpEntry,
+  page: HelpRoute,
+  isDesktop: boolean,
+  off?: OffSetting | null
+): boolean {
   if (entry.kind !== 'feature') return false;
   if (entry.routes && !entry.routes.includes(page)) return isDesktop;
   if (entry.target.surface !== 'baseplate') return true;
-  return document.querySelector(helpTargetSelector(entry.target.controlId)) !== null;
+  return document.querySelector(helpTargetSelector(off?.at ?? entry.target.controlId)) !== null;
 }
 
 /** Goes to the control of a search result, and opens its page or the Settings window first. */
@@ -58,19 +63,19 @@ export function useOpenHelpEntry(): (entry: FeatureHelpEntry) => Promise<void> {
         }
         if (!(await whenJumpReady(away))) return;
       }
-      const readOff = (): OffSetting | null => {
-        const off = offSettingOf(entry, shownOffSettings());
-        // The search row could not say this before the page was open.
+      const readOff = (): OffSetting | null => offSettingOf(entry, shownOffSettings());
+      // The search row could not say this before the page was open.
+      const sayWhy = (off: OffSetting | null): void => {
         if (off && away) useToastStore.getState().addToast(off.reason, 'info');
-        return off;
       };
       if (!target.surface.startsWith('binDesigner')) {
-        await jumpToHelpTarget(target);
-        // The baseplate knows it only when its split is planned, which its rows wait for.
-        readOff();
+        await jumpToHelpTarget({ ...target, controlId: readOff()?.at ?? target.controlId });
+        // Read again: the baseplate knows some reasons only once its split is planned.
+        sayWhy(readOff());
         return;
       }
       const off = readOff();
+      sayWhy(off);
       if (off?.at) {
         jumpToDesignerControl(off.at, off.mark);
       } else if (target.mark) {

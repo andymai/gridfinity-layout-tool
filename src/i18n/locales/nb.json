@@ -4257,6 +4257,7 @@
   "help.searchPlaceholder": "Søk i innstillinger og snarveier...",
   "help.searchResultsAriaLabel": "Søkeresultater",
   "help.off.turnOnFirst": "Slå på «{name}» først",
+  "help.off.turnOffFirst": "Slå av «{name}» først",
   "help.off.setInterior": "Sett interiøret til «{name}» først",
   "help.off.addText": "Sett tekst på boksen først",
   "help.off.onePiece": "Denne boksen skrives ut i ett stykke",

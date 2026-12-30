@@ -4473,6 +4473,7 @@
   "help.searchPlaceholder": "Пошук налаштувань і скорочень...",
   "help.searchResultsAriaLabel": "Результати пошуку",
   "help.off.turnOnFirst": "Спершу ввімкніть «{name}»",
+  "help.off.turnOffFirst": "Спершу вимкніть «{name}»",
   "help.off.setInterior": "Спершу виберіть для внутрішньої частини «{name}»",
   "help.off.addText": "Спершу додайте текст на бін",
   "help.off.onePiece": "Цей бін друкується цілим",

@@ -4149,6 +4149,7 @@
   "help.searchPlaceholder": "설정과 단축키 검색...",
   "help.searchResultsAriaLabel": "검색 결과",
   "help.off.turnOnFirst": "먼저 '{name}'을(를) 켜세요",
+  "help.off.turnOffFirst": "먼저 '{name}'을(를) 끄세요",
   "help.off.setInterior": "먼저 내부를 '{name}'(으)로 설정하세요",
   "help.off.addText": "먼저 수납통에 글자를 넣으세요",
   "help.off.onePiece": "이 수납통은 한 조각으로 인쇄됩니다",

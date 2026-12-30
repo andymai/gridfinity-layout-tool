@@ -267,19 +267,22 @@ function SearchResultsList({
   }
   return (
     <ul aria-label={t('help.searchResultsAriaLabel')} className="space-y-1">
-      {results.map(({ entry }, index) => (
-        <li key={entry.id}>
-          <HelpSearchResultRow
-            entry={entry}
-            off={offSettingOf(entry, readOff)}
-            showJumpButton={canOpen(entry, currentRoute, isDesktop)}
-            onJump={() => {
-              trackHelpSearchJump(entry.id, query, index);
-              onJump();
-            }}
-          />
-        </li>
-      ))}
+      {results.map(({ entry }, index) => {
+        const off = offSettingOf(entry, readOff);
+        return (
+          <li key={entry.id}>
+            <HelpSearchResultRow
+              entry={entry}
+              off={off}
+              showJumpButton={canOpen(entry, currentRoute, isDesktop, off)}
+              onJump={() => {
+                trackHelpSearchJump(entry.id, query, index);
+                onJump();
+              }}
+            />
+          </li>
+        );
+      })}
     </ul>
   );
 }

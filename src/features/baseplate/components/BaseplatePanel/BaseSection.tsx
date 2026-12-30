@@ -94,6 +94,7 @@ import {
 import { mm } from '@/core/types';
 import { magnetChamferBlocker } from '@/shared/generation/magnetHoleStyle';
 import { splitMagnetHole } from '@/shared/utils/magnetFit';
+import { offPlateSettings } from './offPlateSettings';
 import { PLATE_CONTROL } from './plateControls';
 import {
   finishBaseplateParamsDrag,
@@ -131,12 +132,15 @@ export function BaseSection() {
   const screwPadMm = usePlateScrewPadMm(undefined, exportFormat);
 
   const onePiece = tiling ? onePieceLock(tiling) : undefined;
+  const mixedSizes = baseplateParams.stackPrint?.mixedSizes === true;
   // Before a jump that waits for these rows can land and ask for the reason.
-  useLayoutEffect(() => {
-    if (!onePiece) return undefined;
-    const reason = connectorLockReason(onePiece, t);
-    return showOffSettings(() => (id) => (id === PLATE_CONTROL.connectors ? { reason } : null));
-  }, [onePiece, t]);
+  useLayoutEffect(
+    () =>
+      showOffSettings(() =>
+        offPlateSettings({ onePiece, stackEnabled, mixedSizes, outlineActive }, t)
+      ),
+    [onePiece, stackEnabled, mixedSizes, outlineActive, t]
+  );
 
   // Render when the section has any content: connectors (once the split is
   // planned), magnets/floor (not stacking), or the corner-radius control (no
@@ -372,7 +376,7 @@ export function BaseSection() {
             {t('baseplate.connectors.noRoom')}
           </p>
         )}
-        {(!stackEnabled || baseplateParams.stackPrint?.mixedSizes === true) && (
+        {(!stackEnabled || mixedSizes) && (
           <div className="border-t border-stroke-subtle pt-3">
             <FeatureToggle
               label={t('baseplate.ecoPlate')}

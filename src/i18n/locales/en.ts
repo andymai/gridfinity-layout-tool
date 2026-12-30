@@ -1453,6 +1453,7 @@ const en: Record<string, string> = {
   'help.noResultsFor': 'No matches for "{query}"',
   'help.searchResultsAriaLabel': 'Search results',
   'help.off.turnOnFirst': 'Turn on {name} first',
+  'help.off.turnOffFirst': 'Turn off {name} first',
   'help.off.setInterior': 'Set the interior to {name} first',
   'help.off.addText': 'Put text on the bin first',
   'help.off.onePiece': 'This bin prints in one piece',

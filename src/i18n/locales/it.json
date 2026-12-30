@@ -4257,6 +4257,7 @@
   "help.searchPlaceholder": "Cerca impostazioni e scorciatoie...",
   "help.searchResultsAriaLabel": "Risultati della ricerca",
   "help.off.turnOnFirst": "Prima attiva “{name}”",
+  "help.off.turnOffFirst": "Prima disattiva “{name}”",
   "help.off.setInterior": "Prima imposta l’interno su “{name}”",
   "help.off.addText": "Prima metti del testo sul bin",
   "help.off.onePiece": "Questo bin si stampa in un pezzo",

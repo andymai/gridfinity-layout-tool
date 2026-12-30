@@ -4149,6 +4149,7 @@
   "help.searchPlaceholder": "搜索设置和快捷键…",
   "help.searchResultsAriaLabel": "搜索结果",
   "help.off.turnOnFirst": "请先打开“{name}”",
+  "help.off.turnOffFirst": "请先关闭“{name}”",
   "help.off.setInterior": "请先将内部设为“{name}”",
   "help.off.addText": "请先在收纳盒上添加文字",
   "help.off.onePiece": "此收纳盒为整块打印",

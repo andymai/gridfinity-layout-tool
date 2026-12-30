@@ -4257,6 +4257,7 @@
   "help.searchPlaceholder": "Rechercher réglages et raccourcis...",
   "help.searchResultsAriaLabel": "Résultats de recherche",
   "help.off.turnOnFirst": "Activez d'abord « {name} »",
+  "help.off.turnOffFirst": "Désactivez d'abord « {name} »",
   "help.off.setInterior": "Réglez d'abord l'intérieur sur « {name} »",
   "help.off.addText": "Mettez d'abord du texte sur le bac",
   "help.off.onePiece": "Ce bac s'imprime en une pièce",
