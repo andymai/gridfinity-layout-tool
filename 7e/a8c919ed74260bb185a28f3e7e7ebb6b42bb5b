@@ -1,0 +1,33 @@
+src/features/bin-designer/components/panel/LowFrontSection/useFrontLabel.test.ts
+  s_37f74829e5f60b::t_19d33fa45e3570 1-129
+src/features/bin-designer/components/panel/LowFrontSection/useFrontLabel.ts
+  s_37f74829e5f60b::t_6d7a7f68f34f27 4,35-38,115
+src/features/bin-designer/components/panel/WallsSection/useWallsSection.ts
+  s_37f74829e5f60b::t_e982544cca4c31 265
+src/features/bin-designer/utils/controlLocks.ts
+  s_37f74829e5f60b::t_b19573c46db5c9 701
+src/features/bin-designer/utils/missingGlyphs.ts
+  s_37f74829e5f60b::t_3d8a667df6753e 84-85
+src/features/bin-designer/utils/settingsSync.test.ts
+  s_37f74829e5f60b::t_eeecc576cf1f15 87,291-338
+src/features/bin-designer/utils/settingsSyncList.ts
+  s_37f74829e5f60b::t_4b19d83ddeefb5 42-44,141-142,357,366,375
+src/features/bin-designer/utils/settingsSyncParts.ts
+  s_37f74829e5f60b::t_6a80204756d5c3 195-215,217-222,233-234,236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7ea8c919ed74260bb185a28f3e7e7ebb6b42bb5b",
+  "prompts": {},
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
