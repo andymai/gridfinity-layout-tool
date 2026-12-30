@@ -10,6 +10,7 @@ import {
   cutoutInterior,
   expandInteriorForOverhang,
 } from '@/shared/utils/binDimensions';
+import { spendWork } from '@/shared/utils/workBudget';
 import { buildOverrideLookup, findPairAwareRuns, overrideKey } from './compartments';
 
 export interface BinDrawing {
@@ -23,6 +24,7 @@ const BODY = '#d4d4d8';
 const CAVITY = '#fafafa';
 const LINE = '#3f3f46';
 const NOTE = '#52525b';
+const DRAWN_POINT_WORK = 200;
 
 const n = (value: number): number => Math.round(value * 100) / 100;
 const mm = (value: number): string => String(Math.round(value * 10) / 10);
@@ -71,6 +73,7 @@ export function binDrawingSvg(params: BinParams): BinDrawing {
   ];
   if (params.base.solid) {
     const shape = (rings: readonly OutlineRing[], fill: string): string => {
+      spendWork(rings.reduce((sum, ring) => sum + ring.length, 0) * DRAWN_POINT_WORK);
       const d = rings
         .map(
           (ring) =>
