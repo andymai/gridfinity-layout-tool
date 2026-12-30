@@ -6481,7 +6481,7 @@
   "askAi.rest.ownCount_other": "ერთ ადამიანს დღეში {count} კითხვის დასმა შეუძლია.",
   "askAi.rest.ownBack": "კვლავ კითხვა შეგიძლიათ {time}-დან.",
   "askAi.rest.docs": "დოკუმენტაციაში ძებნა",
-  "askAi.rest.supporters": "Ask AI-ს მხარდამჭერები აფინანსებენ.",
+  "askAi.rest.supporters": "უფასო კითხვებს მხარდამჭერები აფინანსებენ.",
   "askAi.effort.label": "ძალისხმევა",
   "askAi.effort.current": "ძალისხმევა: {effort}",
   "askAi.effort.quick": "სწრაფი",

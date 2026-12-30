@@ -6905,7 +6905,7 @@
   "askAi.rest.ownCount_other": "Кожен може поставити {count} запитання на день.",
   "askAi.rest.ownBack": "Запитати знову можна з цього часу: {time}.",
   "askAi.rest.docs": "Пошук у документації",
-  "askAi.rest.supporters": "Ask AI оплачують прихильники.",
+  "askAi.rest.supporters": "Безкоштовні запитання оплачують прихильники.",
   "askAi.effort.label": "Рівень зусиль",
   "askAi.effort.current": "Рівень зусиль: {effort}",
   "askAi.effort.quick": "Швидкий",

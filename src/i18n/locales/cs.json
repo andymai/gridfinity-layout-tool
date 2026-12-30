@@ -6695,7 +6695,7 @@
   "askAi.rest.ownCount_other": "Každý může položit {count} otázek denně.",
   "askAi.rest.ownBack": "Znovu se můžeš zeptat v {time}.",
   "askAi.rest.docs": "Prohledat dokumentaci",
-  "askAi.rest.supporters": "Ask AI platí podporovatelé.",
+  "askAi.rest.supporters": "Bezplatné otázky platí podporovatelé.",
   "askAi.effort.label": "Úsilí",
   "askAi.effort.current": "Úsilí: {effort}",
   "askAi.effort.quick": "Rychlé",
