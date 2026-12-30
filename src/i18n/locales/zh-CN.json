@@ -6629,7 +6629,7 @@
   "askAi.change.previewingDesign": "在你选择之前，收纳盒设计器会显示这些更改。",
   "askAi.change.previewingBehind": "关闭 Ask AI，即可在 3D 视图中查看这些更改。",
   "askAi.change.closeToSee": "关闭 Ask AI，即可查看这些更改。",
-  "askAi.change.closeToSeeLayers": "关闭 Ask AI，即可逐个图层查看这些更改。",
+  "askAi.change.closeToSeeLayers": "关闭 Ask AI，即可逐个图层查看这些更改。切换图层即可查看全部更改。",
   "askAi.change.newLayerAfterApply": "新图层只有在应用更改后才会显示。",
   "askAi.change.building": "收纳盒设计器正在生成预览。",
   "askAi.change.buildFailed": "预览未能生成：{reason}",

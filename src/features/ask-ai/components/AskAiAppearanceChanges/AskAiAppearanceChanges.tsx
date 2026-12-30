@@ -15,19 +15,20 @@ import type { AskAiMode } from '../../utils/askAiMode';
 import { catalogRows, labsWarnings } from '../../utils/settingRows';
 import { AskAiSettingGroups } from '../AskAiSettingChanges';
 
+interface AskAiAppearanceChangesProps {
+  readonly call: PreparedCall;
+  readonly previewing: boolean;
+  readonly behind?: boolean;
+  readonly toolMode: AskAiMode | null;
+}
+
 /** The catalog settings that a proposed change moves, each with its old and new value. */
 export function AskAiAppearanceChanges({
   call,
   previewing,
   behind = false,
   toolMode,
-}: {
-  readonly call: PreparedCall;
-  readonly previewing: boolean;
-  readonly behind?: boolean;
-  /** The tool on screen, which shows the preview background only in Bins and Baseplate. */
-  readonly toolMode: AskAiMode | null;
-}) {
+}: AskAiAppearanceChangesProps) {
   const t = useTranslation();
   const shown = useAppearancePreviewShown();
   // The settings can change while the card waits, so the rows follow them, as Apply does.

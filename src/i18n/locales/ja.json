@@ -6629,7 +6629,7 @@
   "askAi.change.previewingDesign": "選択するまで、ビンデザイナーにこれらの変更が表示されます。",
   "askAi.change.previewingBehind": "Ask AI を閉じると、これらの変更を 3D で確認できます。",
   "askAi.change.closeToSee": "Ask AI を閉じると、これらの変更を確認できます。",
-  "askAi.change.closeToSeeLayers": "Ask AI を閉じると、これらの変更をレイヤーごとに確認できます。",
+  "askAi.change.closeToSeeLayers": "Ask AI を閉じると、これらの変更をレイヤーごとに確認できます。すべてを見るにはレイヤーを切り替えてください。",
   "askAi.change.newLayerAfterApply": "新しいレイヤーは、変更を適用した後にのみ表示されます。",
   "askAi.change.building": "ビンデザイナーがプレビューを作成しています。",
   "askAi.change.buildFailed": "プレビューを作成できませんでした: {reason}",

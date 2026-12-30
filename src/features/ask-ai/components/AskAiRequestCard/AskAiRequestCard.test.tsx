@@ -931,7 +931,8 @@ describe('AskAiRequestCard', () => {
         ops: [{ ...bin, layer: { id: 'layer1' } }],
         active: 'layer2',
         beside: 'The grid shows these changes one layer at a time. Switch layers to see them all.',
-        behind: 'Close Ask AI to see these changes, one layer at a time.',
+        behind:
+          'Close Ask AI to see these changes, one layer at a time. Switch layers to see them all.',
       },
       {
         name: 'a new layer',
@@ -954,7 +955,7 @@ describe('AskAiRequestCard', () => {
         active: 'layer1',
         beside:
           'The grid shows the changes of one layer at a time. It shows a new layer only after you apply the change.',
-        behind: `Close Ask AI to see these changes, one layer at a time. ${AFTER_APPLY}`,
+        behind: `${BEHIND} ${AFTER_APPLY}`,
       },
     ])(
       'tells where a layout change on $name shows, beside the chat and behind it',

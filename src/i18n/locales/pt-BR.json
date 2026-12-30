@@ -6862,7 +6862,7 @@
   "askAi.change.previewingDesign": "O designer de bins mostra estas alterações até você escolher.",
   "askAi.change.previewingBehind": "Feche o Ask AI para ver estas alterações em 3D.",
   "askAi.change.closeToSee": "Feche o Ask AI para ver estas alterações.",
-  "askAi.change.closeToSeeLayers": "Feche o Ask AI para ver estas alterações, um layer por vez.",
+  "askAi.change.closeToSeeLayers": "Feche o Ask AI para ver estas alterações, um layer por vez. Troque de layer para ver todas.",
   "askAi.change.newLayerAfterApply": "Um layer novo só aparece depois que você aplica a alteração.",
   "askAi.change.building": "O designer de bins está gerando a prévia.",
   "askAi.change.buildFailed": "A prévia não foi gerada: {reason}",

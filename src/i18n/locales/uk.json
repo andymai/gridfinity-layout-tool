@@ -7328,7 +7328,7 @@
   "askAi.change.previewingDesign": "Конструктор бінів показує ці зміни, доки ви не виберете.",
   "askAi.change.previewingBehind": "Закрийте Ask AI, щоб побачити ці зміни в 3D.",
   "askAi.change.closeToSee": "Закрийте Ask AI, щоб побачити ці зміни.",
-  "askAi.change.closeToSeeLayers": "Закрийте Ask AI, щоб побачити ці зміни по одному шару за раз.",
+  "askAi.change.closeToSeeLayers": "Закрийте Ask AI, щоб побачити ці зміни по одному шару за раз. Перемикайте шари, щоб побачити всі.",
   "askAi.change.newLayerAfterApply": "Новий шар з’явиться лише після застосування зміни.",
   "askAi.change.building": "Конструктор бінів будує попередній перегляд.",
   "askAi.change.buildFailed": "Попередній перегляд не побудувався: {reason}",

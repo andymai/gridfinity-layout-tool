@@ -139,6 +139,61 @@ describe('AskAiLayoutChanges', () => {
     expect(screen.queryByText(/Switch layers/)).toBeNull();
   });
 
+  describe('behind the chat', () => {
+    const CLOSE = 'Close Ask AI to see these changes.';
+    const LAYERS =
+      'Close Ask AI to see these changes, one layer at a time. Switch layers to see them all.';
+    const AFTER_APPLY = 'A new layer shows only after you apply the change.';
+    const resize = { op: 'setGridSize', width: 12, depth: 12 };
+    const bin = { op: 'addBin', x: 0, y: 0, width: 1, depth: 1, height: 3 };
+    const onLayer1 = { ...bin, layer: { id: 'layer1' } };
+    const onNewLayer = [
+      { op: 'addLayer', ref: 'top' },
+      { ...bin, layer: { ref: 'top' } },
+    ];
+    const shape = {
+      op: 'setDrawerOutline',
+      points: [
+        { x: 0, y: 0 },
+        { x: 260, y: 0 },
+        { x: 260, y: 84 },
+        { x: 160, y: 84 },
+        { x: 160, y: 170 },
+        { x: 0, y: 170 },
+      ],
+    };
+
+    it.each([
+      { name: 'a new grid size', ops: [resize], active: 'layer1', line: CLOSE },
+      { name: 'a new drawer shape', ops: [shape], active: 'layer1', line: CLOSE },
+      {
+        name: 'a new grid size and a bin on a new layer',
+        ops: [resize, ...onNewLayer],
+        active: 'layer1',
+        line: `${CLOSE} ${AFTER_APPLY}`,
+      },
+      {
+        name: 'a bin on another layer and a bin on a new layer',
+        ops: [onLayer1, ...onNewLayer],
+        active: 'layer2',
+        line: `${LAYERS} ${AFTER_APPLY}`,
+      },
+    ])('tells how to see $name', ({ ops, active, line }) => {
+      useSelectionStore.setState({ activeLayerId: layerId(active) });
+      const call = withData(addBin('desk'), { input: { summary: 'Change', ops } });
+      render(<AskAiLayoutChanges call={call} previewing behind />);
+      expect(screen.getByText(line)).toBeInTheDocument();
+    });
+
+    it('gives no direction for a set that the grid does not show', () => {
+      const ops = [{ op: 'setLowProfileBase', enabled: true }];
+      const call = withData(addBin('desk'), { input: { summary: 'Low profile', ops } });
+      render(<AskAiLayoutChanges call={call} previewing behind />);
+      expect(screen.getByText('Low-profile base')).toBeInTheDocument();
+      expect(screen.queryByText(/Close Ask AI/)).toBeNull();
+    });
+  });
+
   it('names no grid for a set that changes no bin on it', () => {
     const call = addBin('desk');
     const onlyLayer = {

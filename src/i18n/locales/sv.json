@@ -6862,7 +6862,7 @@
   "askAi.change.previewingDesign": "Fackdesignern visar de här ändringarna tills du väljer.",
   "askAi.change.previewingBehind": "Stäng Ask AI för att se de här ändringarna i 3D.",
   "askAi.change.closeToSee": "Stäng Ask AI för att se de här ändringarna.",
-  "askAi.change.closeToSeeLayers": "Stäng Ask AI för att se de här ändringarna, ett lager i taget.",
+  "askAi.change.closeToSeeLayers": "Stäng Ask AI för att se de här ändringarna, ett lager i taget. Byt lager för att se alla.",
   "askAi.change.newLayerAfterApply": "Ett nytt lager visas först när du har tillämpat ändringen.",
   "askAi.change.building": "Fackdesignern bygger förhandsvisningen.",
   "askAi.change.buildFailed": "Förhandsvisningen byggdes inte: {reason}",

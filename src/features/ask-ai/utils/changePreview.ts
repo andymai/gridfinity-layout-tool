@@ -4,6 +4,7 @@ import { prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { STAGING_ID } from '@/core/constants';
 import { isErr } from '@/core/result';
+import { sameOutline } from '@/core/cqrs/changeSet';
 import type { SimulatedChangeSet } from '@/core/cqrs/changeSet';
 import { designId, gridUnits } from '@/core/types';
 import type { Bin, BinCellMask, BinId, DrawerOutline, Layout, SlantConfig } from '@/core/types';
@@ -392,6 +393,17 @@ export function placeChanges(before: Layout, after: Layout): PlaceChanges {
         return onLayer(bin) && (end === undefined || footprintOf(end) !== footprintOf(bin));
       })
       .map((bin) => bin.id),
+  };
+}
+
+export function frameChanges(
+  before: Layout,
+  after: Layout
+): { readonly resized: boolean; readonly reshaped: boolean } {
+  return {
+    resized:
+      after.drawer.width !== before.drawer.width || after.drawer.depth !== before.drawer.depth,
+    reshaped: !sameOutline(before, after),
   };
 }
 

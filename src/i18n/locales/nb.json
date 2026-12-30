@@ -6862,7 +6862,7 @@
   "askAi.change.previewingDesign": "Beholderdesigneren viser disse endringene til du velger.",
   "askAi.change.previewingBehind": "Lukk Ask AI for å se disse endringene i 3D.",
   "askAi.change.closeToSee": "Lukk Ask AI for å se disse endringene.",
-  "askAi.change.closeToSeeLayers": "Lukk Ask AI for å se disse endringene, ett lag om gangen.",
+  "askAi.change.closeToSeeLayers": "Lukk Ask AI for å se disse endringene, ett lag om gangen. Bytt lag for å se alle.",
   "askAi.change.newLayerAfterApply": "Et nytt lag vises først etter at du har brukt endringen.",
   "askAi.change.building": "Beholderdesigneren bygger forhåndsvisningen.",
   "askAi.change.buildFailed": "Forhåndsvisningen ble ikke bygget: {reason}",
