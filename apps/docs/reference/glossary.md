@@ -56,7 +56,7 @@ The drawing below names the parts of a bin, cut through the middle.
 
 **Compartment**: one open space inside a bin. Dividers separate the compartments. See [Compartments and dividers](../designer/compartments).
 
-**Connector**: the joint that locks two pieces of a split baseplate together. You can pick <Ui k="baseplate.connectorStyle.dovetail" /> or <Ui k="baseplate.connectorStyle.puzzle" />. <Ui k="baseplate.connectorStyle.dovetailKey" /> and <Ui k="baseplate.connectorStyle.snapClip" /> are the other two styles. See [Split for your print bed](../baseplates/splitting).
+**Connector**: the joint that locks two pieces of a split baseplate, or two separate baseplates, together. For a split baseplate, you can pick <Ui k="baseplate.connectorStyle.dovetail" /> or <Ui k="baseplate.connectorStyle.puzzle" />. <Ui k="baseplate.connectorStyle.dovetailKey" /> and <Ui k="baseplate.connectorStyle.snapClip" /> work for both. See [Split for your print bed](../baseplates/splitting).
 
 **Cutout**: any shape that the bin designer cuts into a bin, for example the outline of a tool. You draw cutouts in the <Ui k="binDesigner.cutoutEditor.title" />. See [Cutout basics](../cutouts/basics).
 
