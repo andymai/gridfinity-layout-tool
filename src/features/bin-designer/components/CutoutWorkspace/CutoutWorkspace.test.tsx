@@ -1,6 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { ComponentType } from 'react';
-import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useToastStore } from '@/core/store/toast';
 import { useCutoutSelection, useDesignerStore } from '@/features/bin-designer/store';
@@ -113,6 +121,13 @@ const select = (...shapeIds: string[]) =>
 const press = (key: string, modifiers: KeyboardEventInit = {}) =>
   act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key, ...modifiers })));
 
+const pressBoardAt = (timeStamp: number) => {
+  const canvas = screen.getByTestId('cutout-canvas');
+  const event = createEvent.pointerDown(canvas, { button: 0, clientX: 100, clientY: 100 });
+  Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+  fireEvent(canvas, event);
+};
+
 // By its exact name: the icon buttons of the inspector have the same word in a longer one.
 const headerButton = (name: string) => screen.getByRole('button', { name });
 
@@ -153,12 +168,11 @@ describe('CutoutWorkspace', () => {
     openWith([cutout('a', { groupId: 'g' }), cutout('b', { groupId: 'g', x: 20 })]);
     act(() => boardProps().onBackgroundPointerDown(50, 50, new PointerEvent('pointerdown')));
     act(() => boardProps().onPointerUp());
-    const canvas = screen.getByTestId('cutout-canvas');
 
-    fireEvent.pointerDown(canvas, { button: 0, clientX: 100, clientY: 100 });
+    pressBoardAt(1000);
     act(() => boardProps().onSelectCutout('a', false));
     expect(screen.getByRole('toolbar', { name: 'Selection actions' })).toBeVisible();
-    fireEvent.pointerDown(canvas, { button: 0, clientX: 100, clientY: 100 });
+    pressBoardAt(1200);
     act(() => boardProps().onBackgroundPointerDown(5, 50, new PointerEvent('pointerdown')));
 
     expect(useCutoutSelection.getState().groupContext).toEqual(['g']);
@@ -169,11 +183,10 @@ describe('CutoutWorkspace', () => {
     openWith([cutout('a', { groupId: 'g' }), cutout('b', { groupId: 'g', x: 20 })]);
     act(() => boardProps().onBackgroundPointerDown(50, 50, new PointerEvent('pointerdown')));
     act(() => boardProps().onPointerUp());
-    const canvas = screen.getByTestId('cutout-canvas');
 
-    fireEvent.pointerDown(canvas, { button: 0, clientX: 100, clientY: 100 });
+    pressBoardAt(1000);
     act(() => boardProps().onSelectCutout('a', false));
-    fireEvent.pointerDown(canvas, { button: 0, clientX: 100, clientY: 100 });
+    pressBoardAt(1200);
     act(() => boardProps().onSelectCutout('b', false));
     act(() => boardProps().onDoubleClickCutout('b'));
 
@@ -188,12 +201,11 @@ describe('CutoutWorkspace', () => {
     openWith([cutout('a', { groupId: 'g' }), cutout('b', { groupId: 'g', x: 20 })]);
     act(() => boardProps().onBackgroundPointerDown(50, 50, new PointerEvent('pointerdown')));
     act(() => boardProps().onPointerUp());
-    const canvas = screen.getByTestId('cutout-canvas');
 
-    fireEvent.pointerDown(canvas, { button: 0, clientX: 100, clientY: 100 });
+    pressBoardAt(1000);
     act(() => boardProps().onSelectCutout('a', false));
     fireEvent.keyDown(document.body, key);
-    fireEvent.pointerDown(canvas, { button: 0, clientX: 100, clientY: 100 });
+    pressBoardAt(1200);
     act(() => boardProps().onBackgroundPointerDown(5, 50, new PointerEvent('pointerdown')));
 
     expect(useCutoutSelection.getState().groupContext).toEqual([]);

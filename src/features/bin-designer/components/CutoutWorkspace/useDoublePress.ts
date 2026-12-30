@@ -58,7 +58,8 @@ export function useDoublePress(
 
   const selectPressed = useCallback(
     (id: string, additive: boolean) => {
-      if (pressRef.current) pressRef.current.pressedId = id;
+      const press = pressRef.current;
+      if (press && press.firstPressedId === null) press.pressedId = id;
       onSelect(id, additive);
     },
     [onSelect]

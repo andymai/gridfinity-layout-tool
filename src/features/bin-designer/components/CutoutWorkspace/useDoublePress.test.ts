@@ -66,4 +66,25 @@ describe('useDoublePress', () => {
     expect(result.current.openFirstPressed()).toBe(false);
     expect(onOpen).toHaveBeenCalledOnce();
   });
+
+  it('opens nothing on a third press on the board after a double-click that ends on a neighbor', () => {
+    const { result, onOpen } = pressShapeThenBoard({});
+    act(() => {
+      result.current.selectPressed('b', false);
+      result.current.notePress(press({ timeStamp: 1400 }));
+    });
+    expect(result.current.openFirstPressed()).toBe(false);
+    expect(onOpen.mock.calls).toEqual([['a']]);
+  });
+
+  it('opens a shape on the second of two double-clicks in a row', () => {
+    const { result, onOpen } = pressShapeThenBoard({});
+    act(() => {
+      result.current.notePress(press({ timeStamp: 1400 }));
+      result.current.selectPressed('b', false);
+      result.current.notePress(press({ timeStamp: 1600 }));
+    });
+    expect(result.current.openFirstPressed()).toBe(true);
+    expect(onOpen.mock.calls).toEqual([['a'], ['b']]);
+  });
 });
