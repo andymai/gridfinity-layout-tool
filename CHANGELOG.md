@@ -1,5 +1,33 @@
 # Changelog
 
+## [4.616.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.615.0...gridfinity-layout-tool-v4.616.0) (2026-12-30)
+
+
+### Features
+
+* **ask-ai:** let the spare account pay first for every free call ([#7409](https://github.com/andymai/gridfinity-layout-tool/issues/7409)) ([b127ff9](https://github.com/andymai/gridfinity-layout-tool/commit/b127ff9c92e622cd71171198d3fbce980a4c1f5e))
+* **ask-ai:** let the spare account pay for the free question on Deep ([#7419](https://github.com/andymai/gridfinity-layout-tool/issues/7419)) ([5b4ac7a](https://github.com/andymai/gridfinity-layout-tool/commit/5b4ac7a09423fcf13d701429232f3996cbc31d0d))
+* **bin-designer:** add walls up to 8 mm ([#7405](https://github.com/andymai/gridfinity-layout-tool/issues/7405)) ([dadb909](https://github.com/andymai/gridfinity-layout-tool/commit/dadb9098b93325b04b82fa8fdb6a6968ec3686b0))
+* **bin-designer:** let a low front hold swappable label plates ([#7413](https://github.com/andymai/gridfinity-layout-tool/issues/7413)) ([88589ca](https://github.com/andymai/gridfinity-layout-tool/commit/88589caa83052033e969d419c1c7530424308af9))
+* **grid-editor:** ask every new planner user for the drawer size, in mm, cm or in ([#7402](https://github.com/andymai/gridfinity-layout-tool/issues/7402)) ([1a74407](https://github.com/andymai/gridfinity-layout-tool/commit/1a74407ed37fe4dcab2d65e56ddb1d10bc21a9f5))
+
+
+### Bug Fixes
+
+* **baseplate:** show .zip when a whole plate downloads with its margin strips ([#7414](https://github.com/andymai/gridfinity-layout-tool/issues/7414)) ([b7f9808](https://github.com/andymai/gridfinity-layout-tool/commit/b7f980827812ad7ad9a0d754e047f1da714c1b43))
+* **bin-designer:** keep the buttons of the cutout editor bar from overlapping ([#7408](https://github.com/andymai/gridfinity-layout-tool/issues/7408)) ([37077d9](https://github.com/andymai/gridfinity-layout-tool/commit/37077d97ff9cf0add167d6cff72d6fcfab5dcc31))
+* **help:** mark the setting clearly after a jump to it ([#7399](https://github.com/andymai/gridfinity-layout-tool/issues/7399)) ([f4f8632](https://github.com/andymai/gridfinity-layout-tool/commit/f4f8632e911c2e8b687af6d537b5adb7422bc7a3))
+* **help:** open and read the help window on a phone ([#7401](https://github.com/andymai/gridfinity-layout-tool/issues/7401)) ([198d70b](https://github.com/andymai/gridfinity-layout-tool/commit/198d70b40c058e2afe31752932b24c6ce549842e))
+* **library:** keep the delete step readable and the arrow keys in the menu ([#7418](https://github.com/andymai/gridfinity-layout-tool/issues/7418)) ([71f80b6](https://github.com/andymai/gridfinity-layout-tool/commit/71f80b6aef4e8cb7685f1887d0f4ca29b3d63f32))
+* **library:** name the layout in the message after a delete ([#7416](https://github.com/andymai/gridfinity-layout-tool/issues/7416)) ([b535fc4](https://github.com/andymai/gridfinity-layout-tool/commit/b535fc461a60635004f8ad844a9b8c46d74a9678))
+* **sync:** reopen the database when its connection is closing ([#7411](https://github.com/andymai/gridfinity-layout-tool/issues/7411)) ([774a518](https://github.com/andymai/gridfinity-layout-tool/commit/774a51895f459b7c62f4b55746b5d4351817d620))
+* **ui:** let the keyboard reach the undo of a message while a window is open ([#7400](https://github.com/andymai/gridfinity-layout-tool/issues/7400)) ([ca47015](https://github.com/andymai/gridfinity-layout-tool/commit/ca4701576f908a8e643b77273d5f9f507d7dbaf3))
+
+
+### Performance
+
+* **analytics:** give new visitors no PostHog profile ([#7410](https://github.com/andymai/gridfinity-layout-tool/issues/7410)) ([4ed9c8b](https://github.com/andymai/gridfinity-layout-tool/commit/4ed9c8b72d32f484cc838bdd03f3ae721a997c27))
+
 ## [4.615.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.614.0...gridfinity-layout-tool-v4.615.0) (2026-12-30)
 
 
