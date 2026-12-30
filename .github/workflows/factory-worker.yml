@@ -227,8 +227,12 @@ jobs:
       - &stop-services
         name: Stop services that the agent does not need
         run: |
-          sudo systemctl stop docker.socket docker.service \
-            ssh.socket ssh.service sshd-unix-local.socket "user@$(id -u).service"
+          units=(docker.socket docker.service ssh.socket ssh.service
+            sshd-unix-local.socket sshd-vsock.socket "user@$(id -u).service")
+          for unit in "${units[@]}"; do
+            # Status 5 means that the runner image does not have this unit.
+            sudo systemctl stop "$unit" || [ $? -eq 5 ]
+          done
           echo "$(id -un) ALL=(ALL:ALL) !ALL" | sudo tee /etc/sudoers.d/zz-factory >/dev/null
           closed() {
             if "$@" >/dev/null 2>&1; then
@@ -239,6 +243,7 @@ jobs:
           closed sudo -n true
           closed docker info
           closed systemctl --user show-environment
+          closed systemctl is-active --quiet "${units[@]}"
           closed bash -c ': </dev/tcp/127.0.0.1/22'
 
       - name: Run the agent
