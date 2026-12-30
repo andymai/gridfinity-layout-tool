@@ -3,7 +3,8 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, mm } from '@/core/types';
 import type { StoredBaseplateParams } from '@/core/types';
 import { createTestLayout } from '@/test/testUtils';
-import { connectorLocks, everyConnectorLock } from './connectorLocks';
+import { getStaticTranslation } from '@/i18n';
+import { connectorLockReason, connectorLocks, everyConnectorLock } from './connectorLocks';
 import type { ConnectorLockInput } from './connectorLocks';
 import { layoutGenerationInput } from './layoutGenerationInput';
 import { computeBaseplateTiling } from './splitPlanner';
@@ -77,5 +78,19 @@ describe('connectorLocks', () => {
       detachMarginConnector: true,
     };
     expect(locksOf(10, 1, rails)).toEqual({ snapClip: 'noRoom' });
+  });
+});
+
+describe('connectorLockReason', () => {
+  it('names the two switches that join detached margins, by their own labels', () => {
+    expect(connectorLockReason('onlyMargins', getStaticTranslation)).toBe(
+      'To join the margins, use “Add connector” under “Detach margins as separate pieces”.'
+    );
+  });
+
+  it('says which plate connectors are for', () => {
+    expect(connectorLockReason('onePiece', getStaticTranslation)).toBe(
+      'This plate prints in one piece. Connectors join the pieces of a plate larger than your print bed.'
+    );
   });
 });

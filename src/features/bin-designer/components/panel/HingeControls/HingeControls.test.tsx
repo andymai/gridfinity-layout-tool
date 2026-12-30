@@ -46,11 +46,11 @@ describe('HingeControls', () => {
     expect(screen.getByRole('radio', { name: 'Snap' })).toBeChecked();
   });
 
-  it('names the magnet to press in, only while magnets hold the lid shut', () => {
+  it('names the magnet and where to change it, only while magnets hold the lid shut', () => {
     renderControls({ catchMode: 'magnets' });
-    expect(screen.getByText('ø6 × 2mm magnet')).toBeInTheDocument();
+    expect(screen.getByText('ø6 × 2mm magnet. Change it in Fine tuning.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'Snap' }));
-    expect(screen.queryByText('ø6 × 2mm magnet')).toBeNull();
+    expect(screen.queryByText(/magnet\./)).toBeNull();
   });
 
   it('writes the chosen wall through to the design', () => {

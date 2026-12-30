@@ -1,4 +1,5 @@
 import type { StoredBaseplateParams } from '@/core/types';
+import type { TFunction } from '@/i18n';
 import { BASEPLATE_CONNECTOR_STYLES } from '@/shared/types/bin';
 import type { BaseplateConnectorStyle } from '@/shared/types/bin';
 import type { BaseplateTiling } from '../types/tiling';
@@ -57,4 +58,18 @@ export function connectorLocks(input: ConnectorLockInput): ConnectorLocks {
 export function everyConnectorLock(locks: ConnectorLocks): ConnectorLock | undefined {
   const [first, ...rest] = BASEPLATE_CONNECTOR_STYLES.map((style) => locks[style]);
   return rest.every((lock) => lock === first) ? first : undefined;
+}
+
+const REASON_KEY = {
+  onePiece: 'baseplate.connectors.onePiece',
+  snapClipNoStack: 'baseplate.connectors.snapClipNoStack',
+  snapClipTooThin: 'baseplate.connectors.snapClipTooThin',
+  noRoom: 'baseplate.connectors.noRoom',
+} as const satisfies Record<Exclude<ConnectorLock, 'onlyMargins'>, string>;
+
+export function connectorLockReason(lock: ConnectorLock, t: TFunction): string {
+  if (lock !== 'onlyMargins') return t(REASON_KEY[lock]);
+  const connector = t('baseplate.detachMarginConnector');
+  const margins = t('baseplate.detachMargins');
+  return t('baseplate.connectors.onlyMargins', { connector, margins });
 }

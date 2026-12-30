@@ -57,8 +57,11 @@ import { isSeatedConnectorStyle } from '@/shared/types/bin';
 import { maxCornerRadiusMm } from '../../utils/buildFullParams';
 import { maxMountMagnetDepthForPlate } from '../../utils/mountMagnetFit';
 import { snapClipFitsPlate } from '../../utils/snapClipFit';
-import { connectorLocks, everyConnectorLock } from '../../utils/connectorLocks';
-import type { ConnectorLock } from '../../utils/connectorLocks';
+import {
+  connectorLockReason,
+  connectorLocks,
+  everyConnectorLock,
+} from '../../utils/connectorLocks';
 import {
   exportedParams,
   mountMagnetsTooDeep,
@@ -113,14 +116,6 @@ function formatConnectorFitOffset(value: number): string {
   const sign = value > 0 ? '+' : '−'; // U+2212 minus for typographic consistency
   return `${sign}${Math.abs(value)}`;
 }
-
-const CONNECTOR_LOCK_REASON = {
-  onePiece: 'baseplate.connectors.onePiece',
-  onlyMargins: 'baseplate.connectors.onlyMargins',
-  snapClipNoStack: 'baseplate.connectors.snapClipNoStack',
-  snapClipTooThin: 'baseplate.connectors.snapClipTooThin',
-  noRoom: 'baseplate.connectors.noRoom',
-} as const satisfies Record<ConnectorLock, string>;
 
 export function BaseSection() {
   const t = useTranslation();
@@ -207,7 +202,7 @@ export function BaseSection() {
         });
   const allConnectorsLock = everyConnectorLock(connectorLock);
   const connectorDisabledOptions: Partial<Record<ConnectorChoice, string>> = Object.fromEntries(
-    Object.entries(connectorLock).map(([style, lock]) => [style, t(CONNECTOR_LOCK_REASON[lock])])
+    Object.entries(connectorLock).map(([style, lock]) => [style, connectorLockReason(lock, t)])
   );
   // A seated style stays on while some seam has a boundary, but a one-cell seam
   // still gets no key or clip, so the warning names that seam too.
@@ -248,7 +243,7 @@ export function BaseSection() {
             badge={connectorsTip}
             checked={baseplateParams.connectorNubs === true}
             onChange={() => undefined}
-            disabledReason={t(CONNECTOR_LOCK_REASON[allConnectorsLock])}
+            disabledReason={connectorLockReason(allConnectorsLock, t)}
           />
         )}
         {tiling !== null && allConnectorsLock === undefined && (

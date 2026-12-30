@@ -28,6 +28,10 @@ import { useLidHinge } from './useLidHinge';
 export function HingeControls() {
   const t = useTranslation();
   const { hinge, magnet, pinLengths, setSide, setCatch } = useLidHinge();
+  const magnetName = t('common.magnetFit.summary', {
+    diameter: splitMagnetHole(magnet.diameter, magnet.clearance).magnet,
+    depth: magnet.depth,
+  });
 
   return (
     <div className="space-y-2">
@@ -76,9 +80,9 @@ export function HingeControls() {
 
       {hinge.catchMode === 'magnets' && (
         <Readout>
-          {t('common.magnetFit.summary', {
-            diameter: splitMagnetHole(magnet.diameter, magnet.clearance).magnet,
-            depth: magnet.depth,
+          {t('binDesigner.lid.hinge.magnetSize', {
+            magnet: magnetName,
+            fold: t('binDesigner.lid.advanced'),
           })}
         </Readout>
       )}
