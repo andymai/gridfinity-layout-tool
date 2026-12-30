@@ -34,6 +34,7 @@ import type {
   PathPoint,
   SurfaceTextConfig,
   TextOffset,
+  TextureConfig,
   TextStyleDefaults,
   TextStyleOverride,
 } from '@/shared/types/bin';
@@ -190,6 +191,9 @@ export const LOW_FRONT_LABEL_KEYS = ['plates', 'text'] as const;
 export type _LowFrontLabelKeys = Assert<
   KeysMatch<keyof LowFrontLabelConfig, (typeof LOW_FRONT_LABEL_KEYS)[number]>
 >;
+
+export const TEXTURE_KEYS = ['pattern', 'scale'] as const;
+export type _TextureKeys = Assert<KeysMatch<keyof TextureConfig, (typeof TEXTURE_KEYS)[number]>>;
 
 export const SLANT_KEYS = ['angleDeg', 'side', 'endSupport'] as const;
 export type _SlantKeys = Assert<KeysMatch<keyof SlantConfig, (typeof SLANT_KEYS)[number]>>;

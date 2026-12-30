@@ -42,6 +42,7 @@ const GROUP_OF: Partial<Record<keyof BinParams, DesignerPanelGroup>> = {
   slide: 'interior',
   wallLabelSlots: 'interior',
   floorPattern: 'base',
+  floorTexture: 'base',
   surfaceText: 'text',
   textDefaults: 'text',
   wallPattern: 'appearance',

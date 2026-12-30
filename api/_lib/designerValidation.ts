@@ -8,6 +8,7 @@
 import { withSanitizedOverhang } from './binFitValidation.js';
 import { withSanitizedSlant } from './slantValidation.js';
 import { withSanitizedLowFront } from './lowFrontValidation.js';
+import { withSanitizedTextures } from './textureValidation.js';
 import {
   isNumber,
   inRange,
@@ -179,6 +180,7 @@ export const ALLOWED_PARAM_KEYS: ReadonlySet<string> = new Set<string>([
   'raisedShapes',
   'wallPattern',
   'floorPattern',
+  'floorTexture',
   'splitConnectors',
   'splitToFitBed',
   'splitMode',
@@ -212,7 +214,9 @@ function pickAllowedParams(
     }
   }
   return withSanitizedSplitSwitch(
-    withSanitizedLowFront(withSanitizedSlant(withSanitizedOverhang(out, maxOverhangMm)))
+    withSanitizedTextures(
+      withSanitizedLowFront(withSanitizedSlant(withSanitizedOverhang(out, maxOverhangMm)))
+    )
   );
 }
 

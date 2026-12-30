@@ -280,9 +280,11 @@ function dividerPatternReduction(
 const wallBeside = (side: LowFrontSide): LowFrontSide =>
   side === 'front' || side === 'back' ? 'left' : 'front';
 
+const NO_OPENING = { areaMm2: 0, depthMm: 0 };
+
 /**
- * Volume removed by the floor pattern: the open area of every window times what
- * its holes run through. Under a flat base, an underside relief and detachable
+ * What the floor pattern removes: the open area of every window, and what its
+ * holes run through. Under a flat base, an underside relief and detachable
  * feet that is the floor alone; an integral foot adds its whole depth.
  *
  * Open area is measured from the real element placement rather than a
@@ -292,30 +294,30 @@ const wallBeside = (side: LowFrontSide): LowFrontSide =>
  * Mirrors the worker's `floorPatternApplies` gate so the estimate can't claim a
  * saving the generator never makes.
  */
-export function computeFloorPatternReduction(
+export function floorPatternOpening(
   params: BinParams,
   innerW: number,
   innerD: number,
   floorThickness: number,
   feet: readonly CellInfo[],
   feetDetach: boolean
-): number {
+): { readonly areaMm2: number; readonly depthMm: number } {
   const floorPattern = params.floorPattern;
-  if (floorPattern?.enabled !== true) return 0;
-  if (raisedShapesBuild(params)) return 0;
+  if (floorPattern?.enabled !== true) return NO_OPENING;
+  if (raisedShapesBuild(params)) return NO_OPENING;
   // `style === 'solid'` alongside `base.solid`: the two are kept in lockstep by
   // a runtime IMPLICATION_RULE, not by `migrateParams`, so a crafted design can
   // carry one without the other.
-  if (params.base.solid || params.style === 'solid') return 0;
+  if (params.base.solid || params.style === 'solid') return NO_OPENING;
   // Mirrors `floorPatternApplies`: an interior lite floor has no slab left to
   // perforate, but the underside relief keeps one and still cuts the holes.
-  if (params.base.lightweight && !isUndersideRelief(params.base)) return 0;
-  if (params.base.spacer) return 0;
+  if (params.base.lightweight && !isUndersideRelief(params.base)) return NO_OPENING;
+  if (params.base.spacer) return NO_OPENING;
   // The generator forces a base-only bin down the solid path, so no floor
   // pattern is ever cut. `base.solid` above does not catch it: IMPLICATION_RULES
   // hold that flag false while the tray keeps style 'standard'.
-  if (params.base.tile === true) return 0;
-  if (params.width <= 0 || params.depth <= 0) return 0;
+  if (params.base.tile === true) return NO_OPENING;
+  if (params.width <= 0 || params.depth <= 0) return NO_OPENING;
 
   const isFlat = isSocketlessBase(params.base.style);
   const gridUnitMmY = params.gridUnitMmY ?? params.gridUnitMm;
@@ -325,12 +327,13 @@ export function computeFloorPatternReduction(
 
   if (isFlat) {
     const border = 2 * FLOOR_PATTERN_BORDER;
-    return openArea(innerW - border, innerD - border) * floorThickness;
+    const areaMm2 = openArea(innerW - border, innerD - border);
+    return { areaMm2, depthMm: floorThickness };
   }
   const footWindow = (units: number, pitch: number): number =>
     floorWindowSpan(units, pitch, params.wallThickness);
   const openPerSize = new Map<string, number>();
-  const open = feet.reduce((sum, { widthUnits, depthUnits }) => {
+  const areaMm2 = feet.reduce((sum, { widthUnits, depthUnits }) => {
     const key = `${widthUnits}x${depthUnits}`;
     const area =
       openPerSize.get(key) ??
@@ -339,7 +342,8 @@ export function computeFloorPatternReduction(
     return sum + area;
   }, 0);
   const slabOnly = isUndersideRelief(params.base) || feetDetach;
-  return open * (floorThickness + (slabOnly ? 0 : socketHeightMm(params.base.lowProfile)));
+  const socketMm = slabOnly ? 0 : socketHeightMm(params.base.lowProfile);
+  return { areaMm2, depthMm: floorThickness + socketMm };
 }
 
 /**

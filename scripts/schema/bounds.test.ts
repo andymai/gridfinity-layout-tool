@@ -85,6 +85,7 @@ import {
   SLOT_LAYOUTS,
 } from '@/features/bin-designer/types/dividers';
 import { FLOOR_PATTERN_TYPES } from '@/features/bin-designer/types/floor';
+import { TEXTURE_PATTERNS } from '@/features/bin-designer/types/texture';
 import { SLIDE_CONSTRAINTS, SLIDE_RAIL_MOUNTS } from '@/features/bin-designer/types/slide';
 import {
   CUTOUT_ARRAY_MODES,
@@ -223,6 +224,7 @@ const SOURCES: Record<string, unknown> = {
   SPLIT_DEPTH_MODES,
   FEET_MODES,
   FLOOR_PATTERN_TYPES,
+  TEXTURE_PATTERNS,
   FOOT_LATTICES,
   GROUP_OPS,
   LABEL_PLATE_ICONS,

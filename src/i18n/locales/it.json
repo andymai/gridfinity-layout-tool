@@ -466,6 +466,7 @@
   "binDesigner.base.nesting.magnetHint": "La misura dei magneti è condivisa con il coperchio. Scegli un coperchio magnetico per avere sedi corrispondenti in alto.",
   "binDesigner.base.bodyType.tray.description": "Il lato inferiore è un coperchio, così si appoggia su un altro contenitore",
   "binDesigner.base.floorPattern": "Fori di drenaggio",
+  "binDesigner.floorTexture.title": "Texture del fondo",
   "binDesigner.base.floorPattern.hint": "Perfora il fondo e i piedini sottostanti, così acqua e polvere cadono direttamente",
   "binDesigner.base.floorPattern.shape": "Forma del foro",
   "binDesigner.base.floorPattern.tooSmall": "Questi fori sono troppo grandi per questa base: prova una scala più fine",

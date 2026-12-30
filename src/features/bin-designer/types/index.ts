@@ -371,6 +371,7 @@ export * from './walls';
 export * from './lowFront';
 export * from './slide';
 export * from './floor';
+export * from './texture';
 export * from './splitConnector';
 export * from './binParams';
 export * from './generation';

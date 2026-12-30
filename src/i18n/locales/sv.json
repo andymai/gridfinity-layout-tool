@@ -466,6 +466,7 @@
   "binDesigner.base.nesting.magnetHint": "Magnetstorleken delas med locket. Välj ett magnetiskt lock för motsvarande urtag upptill.",
   "binDesigner.base.bodyType.tray.description": "Undersidan är ett lock, så den står ovanpå en annan låda",
   "binDesigner.base.floorPattern": "Dräneringshål",
+  "binDesigner.floorTexture.title": "Bottentextur",
   "binDesigner.base.floorPattern.hint": "Perforerar botten och fötterna under, så att vatten och damm faller rakt igenom",
   "binDesigner.base.floorPattern.shape": "Hålform",
   "binDesigner.base.floorPattern.tooSmall": "De här hålen är för stora för den här botten – prova en finare skala",

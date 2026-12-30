@@ -25,16 +25,14 @@ import { overhangExpansion, resolveOverhang, type ResolvedOverhang } from '@/sha
 import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootprint';
 import { dividerSection } from './printDividers';
 import { taperedWalls, type TaperedWalls } from './printTaper';
+import { floorTextureVolume } from './printFloorTextureVolume';
+import { scoopRamps } from './printScoopVolume';
 import { behindLowFront, lowFrontShellCut, lowFrontStops } from './printLowFrontVolume';
 import { resolveLowFront, type LowFrontPlan } from '@/shared/utils/lowFrontPlan';
 import { binDimensions } from '@/shared/utils/binDimensions';
 import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
-import { builtCompartmentFloorRaiseMm, maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
+import { maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import {
-  getCompartmentBounds,
-  straightWallShifts,
-} from '@/features/bin-designer/utils/compartments';
 import { isFeatureActive } from '@/shared/constraints';
 import {
   DEFAULT_PRINT_SETTINGS,
@@ -52,16 +50,9 @@ import {
   wallCoreShare,
 } from '@/shared/printSettings/filament';
 import { cutoutInterior } from '@/shared/utils/binDimensions';
-import { hasDetachableFeet, isRectangularCompartment } from '@/shared/types/bin';
+import { hasDetachableFeet } from '@/shared/types/bin';
 import { footKind, resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
-import {
-  resolveScoopProfile,
-  resolveScoopPlacement,
-  resolveScoopSides,
-  resolveScoopLipOffset,
-  computeInteriorHeight,
-  scoopFrameHeights,
-} from '@/shared/utils/scoopCalculations';
+import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import { RIDGE_RELIEF_MM } from '@/shared/generation/generatorConstants';
 import { maskToPolygon, isPartialMask } from '@/shared/utils/cellMask';
 import {
@@ -69,7 +60,7 @@ import {
   type CompartmentInterior,
 } from '@/shared/utils/compartmentCavities';
 import { cutoutDisplacementMm3, cutoutWallAreaMm2 } from '@/shared/utils/fitTestPlan';
-import { computeLabelTabVolume, lipSupportArea } from './printLabelTabVolume';
+import { computeLabelTabVolume } from './printLabelTabVolume';
 import { computeInteriorFilletVolume } from './printInteriorFilletVolume';
 import { raisedShapesCore, raisedShapesVolume } from './printRaisedShapeVolume';
 import {
@@ -88,7 +79,7 @@ import {
 import { trayMagnetVolume } from './printTrayMagnets';
 import {
   computeWallPatternReduction,
-  computeFloorPatternReduction,
+  floorPatternOpening,
   effectiveDividerHeight,
 } from './printPatternSavings';
 /**
@@ -315,9 +306,10 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
     volume += computeLabelTabVolume(params, outerW, outerD, wallThickness);
   }
 
+  const ramps = isFeatureActive(params, 'scoop') ? scoopRamps(params, outerW, outerD) : [];
   // Scoop ramps are fused into the wall-floor corner of each compartment.
-  if (isFeatureActive(params, 'scoop')) {
-    const scoops = computeScoopVolume(params, outerW, outerD);
+  if (ramps.length > 0) {
+    const scoops = ramps.reduce((sum, ramp) => sum + ramp.volumeMm3, 0);
     volume += scoops;
     core += scoops * SCOOP_CORE;
   }
@@ -342,7 +334,7 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
     core -= openings.dividersMm3 * dividerShare * HOLE_CORE;
   }
 
-  const floorHoles = computeFloorPatternReduction(
+  const holes = floorPatternOpening(
     params,
     innerW,
     innerD,
@@ -350,8 +342,12 @@ function computeBinVolume(params: BinParams, sideMm: number): PrintVolume {
     feet?.own ?? [],
     feetDetach
   );
+  const floorHoles = holes.areaMm2 * holes.depthMm;
   volume -= floorHoles;
   core -= floorHoles * floorHoleCore;
+  // The holes go through the texture, which is too thin to have a core.
+  const texture = floorTextureVolume(params, interior, floorThickness, ramps);
+  volume += texture * (1 - holes.areaMm2 / (innerW * innerD));
 
   const wallArea = floorArea - footprint.section(wallThickness, innerCornerRadius(wallThickness));
   const filledWall = wallArea * fill.heightMm;
@@ -537,96 +533,4 @@ function computeDividerVolume(
   return stops
     .slice(1)
     .reduce((sum, stop, i) => sum + walls.overHeight(stops[i], stop, sectionAt), 0);
-}
-
-/**
- * Material the scoop ramps add: the wedge under each arc, spanning the merged
- * extent of every compartment the builder actually ramps. Mirrors
- * `buildScoopRamps` compartment by compartment: standard style only, one ramp
- * per rectangular, untilted compartment on the chosen side, placed on the
- * design's own wall thickness (the style constant above is what the shell model
- * was calibrated on; the pipeline builds `params.wallThickness`). A curved arc
- * leaves (1 − π/4)·run·height under it, a straight bevel half the rectangle;
- * a ramp with a lip filler also climbs to the wall top across `lipOffset`,
- * less the lip support it lands inside. A ramp on an interior
- * side starts on the divider's face, and its span ends on the side dividers'
- * centrelines, so the half-thickness it shares with each end divider is
- * already priced there and comes off here.
- */
-function computeScoopVolume(params: BinParams, outerW: number, outerD: number): number {
-  if (params.style !== 'standard') return 0;
-  const { rows, cols, cells, thickness } = params.compartments;
-  const wall = params.wallThickness;
-
-  const innerW = outerW - 2 * wall;
-  const innerD = outerD - 2 * wall;
-
-  const hasLip = params.base.stackingLip;
-  const totalH = params.height * params.heightUnitMm;
-  const boxWallHeight = baseWallHeight(params.base, totalH);
-  const floorZ = resolveBinFloorMm(params);
-  const boxInteriorHeight = computeInteriorHeight(
-    boxWallHeight,
-    hasLip,
-    GRIDFINITY.LIP_SMALL_TAPER
-  );
-  const sides = resolveScoopSides(params.scoop);
-  const grid = { cols, rows, innerW, innerD };
-
-  let volume = 0;
-  const seen = new Set<number>();
-  for (const compId of cells) {
-    if (seen.has(compId)) continue;
-    seen.add(compId);
-    if (!isRectangularCompartment(params.compartments, compId)) continue;
-    const bounds = getCompartmentBounds(params.compartments, compId);
-    if (!bounds) continue;
-    const shifts = straightWallShifts(params.compartments, compId, bounds);
-    if (!shifts) continue;
-    const frame = scoopFrameHeights(
-      boxWallHeight,
-      boxInteriorHeight,
-      floorZ + builtCompartmentFloorRaiseMm(params, compId)
-    );
-
-    // Summed per wall. Ramps on adjacent walls share the corner between them,
-    // which this counts twice — under 1% of a bin's volume at the worst case
-    // (all four walls), and well inside what an estimate built from wedge areas
-    // and a void fraction already claims.
-    for (const side of sides) {
-      const { span, depth, isOuter } = resolveScoopPlacement(side, bounds, grid, shifts);
-      const lipOffset = resolveScoopLipOffset(
-        params.scoop,
-        depth,
-        isOuter,
-        hasLip,
-        frame.wallHeight,
-        frame.interiorHeight,
-        wall
-      );
-      const profile = resolveScoopProfile(
-        params.scoop,
-        depth,
-        isOuter,
-        hasLip,
-        frame.wallHeight,
-        frame.interiorHeight,
-        lipOffset
-      );
-      if (!profile) continue;
-
-      const wedge =
-        profile.style === 'curved'
-          ? (1 - Math.PI / 4) * profile.run * profile.height
-          : 0.5 * profile.run * profile.height;
-      const lipStrip = lipOffset > 0 ? lipOffset * frame.wallHeight - lipSupportArea(wall) : 0;
-      const dividerEnds =
-        side === 'front' || side === 'back'
-          ? (bounds.minCol > 0 ? 1 : 0) + (bounds.maxCol < cols - 1 ? 1 : 0)
-          : (bounds.minRow > 0 ? 1 : 0) + (bounds.maxRow < rows - 1 ? 1 : 0);
-      const exposedSpan = Math.max(0, span - (thickness / 2) * dividerEnds);
-      volume += (wedge + lipStrip) * exposedSpan;
-    }
-  }
-  return volume;
 }

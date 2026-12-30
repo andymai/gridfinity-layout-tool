@@ -3185,3 +3185,18 @@ describe('migrateParams lowFront', () => {
     expect(load(true)).toBeUndefined();
   });
 });
+
+describe('migrateParams floorTexture', () => {
+  it('leaves no key on a bin with a smooth floor, or with a texture that it cannot read', () => {
+    expect('floorTexture' in migrateParams({ ...DEFAULT_BIN_PARAMS })).toBe(false);
+    const damaged = { ...DEFAULT_BIN_PARAMS, floorTexture: { pattern: 'waves' } };
+    expect('floorTexture' in migrateParams(damaged as unknown as BinParams)).toBe(false);
+  });
+
+  it('loads a stored texture, with its size held in range', () => {
+    const load = (floorTexture: BinParams['floorTexture']): BinParams['floorTexture'] =>
+      migrateParams({ ...DEFAULT_BIN_PARAMS, floorTexture }).floorTexture;
+    expect(load({ pattern: 'ribs' })).toEqual({ pattern: 'ribs' });
+    expect(load({ pattern: 'diamond', scale: -2 })).toEqual({ pattern: 'diamond', scale: 0 });
+  });
+});

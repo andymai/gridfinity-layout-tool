@@ -454,6 +454,7 @@
   "binDesigner.base.nesting.magnetHint": "자석 크기는 뚜껑과 공유됩니다. 상단에 대응하는 홈을 만들려면 자석식 뚜껑을 선택하세요.",
   "binDesigner.base.bodyType.tray.description": "밑면이 뚜껑이라 다른 수납통 위에 올라갑니다",
   "binDesigner.base.floorPattern": "배수 구멍",
+  "binDesigner.floorTexture.title": "바닥 텍스처",
   "binDesigner.base.floorPattern.hint": "바닥과 그 아래 발을 뚫어 물과 먼지가 바로 빠져나가게 합니다",
   "binDesigner.base.floorPattern.shape": "구멍 모양",
   "binDesigner.base.floorPattern.tooSmall": "이 구멍은 이 베이스에 비해 너무 큽니다 — 더 촘촘한 크기로 해 보세요",
