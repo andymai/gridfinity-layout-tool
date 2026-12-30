@@ -57,7 +57,7 @@ export { DESIGN_BINS_MAX, designBinsData, designBinsInput } from './contract/des
 export type { DesignBinsData, DesignBinsInput } from './contract/designBins';
 export { runDesignBins } from './tools/designBins';
 export type { DesignBinsOutput } from './tools/designBins';
-export { runDesignBin } from './tools/designBin';
+export { optionalDesignSettings, runDesignBin } from './tools/designBin';
 export {
   PROPOSAL_LIMITS,
   describeProposal,
