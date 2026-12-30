@@ -51,7 +51,7 @@ Each value is 5 mm or more. When the height is more than two times the run, the 
 
 For a floor that slopes down from the back to the front, use one long, straight scoop:
 
-1. Under <Ui k="binDesigner.scoopSide" />, click <Ui k="binDesigner.scoopSideBack" />. Then click <Ui k="binDesigner.scoopSideFront" /> to turn it off, so that only one wall has a ramp.
+1. Under <Ui k="binDesigner.scoopSide" />, select only <Ui k="binDesigner.scoopSideBack" />. A click turns a wall on or off, and at least one wall stays on. So turn on the back wall first, then turn off each other wall.
 2. Under <Ui k="binDesigner.scoopStyle" />, pick <Ui k="binDesigner.scoopStyleStraight" />.
 3. If you don't see <Ui k="binDesigner.scoopRun" /> and <Ui k="binDesigner.scoopHeight" />, click the <Ui k="binDesigner.scoopRadiusAutoLabel" /> button beside <Ui k="binDesigner.scoopRadius" />.
 4. Set <Ui k="binDesigner.scoopRun" /> to the inside depth of the compartment. The largest value is 140 mm.
