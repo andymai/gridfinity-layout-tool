@@ -11,13 +11,13 @@ interface PhoneExportBarProps {
 export function PhoneExportBar({ onClick, busy }: PhoneExportBarProps) {
   const t = useTranslation();
   return (
-    <div className="shrink-0 border-t border-stroke-subtle bg-surface-secondary px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+    <div className="shrink-0 border-t border-stroke-subtle bg-surface-secondary px-3 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))]">
       <Button
         variant="contrast"
         size="lg"
         fullWidth
         onClick={onClick}
-        className="h-12"
+        className="h-11"
         leftIcon={
           busy ? (
             <Spinner size="sm" className="motion-reduce:animate-none" />

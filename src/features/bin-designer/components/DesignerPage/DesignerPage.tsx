@@ -4,7 +4,7 @@
  * Three responsive layouts:
  * - Desktop (>=900px): resizable rail-shell panel + full 3D preview
  * - Tablet (768-899px): stacked — 3D preview (50vh) + panel below
- * - Mobile (<768px): stacked — 3D preview (40vh) + panel below
+ * - Mobile (<768px): stacked — 3D preview (about a third) + panel below
  *
  * The useGeneration hook auto-generates mesh when parameters change.
  */

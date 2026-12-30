@@ -19,6 +19,7 @@ import { ResizeDivider } from '@/features/bin-designer/components/CutoutWorkspac
 import { loadSplitRatio } from '@/features/bin-designer/components/CutoutWorkspace/splitRatioStorage';
 import { CutoutDesktopOnlyBanner } from './CutoutDesktopOnlyBanner';
 import { ExperimentalKernelBadge } from '@/shared/components/ExperimentalKernelBadge';
+import { PHONE_PREVIEW_HEIGHT } from '@/shared/constants/phoneLayout';
 import { PerfOverlay } from '@/features/bin-designer/components/PerfOverlay';
 import { VariantLock } from '@/features/bin-designer/components/panel/VariantSection/VariantLock';
 import { useDesignerStore } from '@/features/bin-designer/store';
@@ -149,7 +150,7 @@ export function DesignerMainContent({
       {/* 3D preview area - taller on tablet, shorter on mobile */}
       <div
         className="relative flex-shrink-0 border-b border-stroke-subtle"
-        style={{ height: isMobile ? '40vh' : '50vh' }}
+        style={{ height: isMobile ? PHONE_PREVIEW_HEIGHT : '50vh' }}
       >
         <PreviewCanvas />
         <DesignPreviewLayer />

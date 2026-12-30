@@ -5,7 +5,7 @@
  * - Desktop: side-by-side, panel left (resizable), preview right
  * - Landscape: side-by-side, preview left, panel right (w-64)
  * - Tablet portrait: stacked, preview 50vh, panel below
- * - Mobile portrait: stacked, preview 40vh, panel below
+ * - Mobile portrait: stacked, preview about a third, panel below
  *
  * Reads layoutId from the URL query param to load the correct layout.
  */
@@ -69,6 +69,7 @@ import { useToastStore } from '@/core/store/toast';
 import { useSettingsStore } from '@/core/store/settings';
 import { ExperimentalKernelBadge } from '@/shared/components/ExperimentalKernelBadge';
 import type { ExportFileFormat } from '@/shared/types/bin';
+import { PHONE_PREVIEW_HEIGHT } from '@/shared/constants/phoneLayout';
 import type { ShapeEditorSlot } from '../../types/shapeEditor';
 import { newPlateParams } from '../../utils/newPlateParams';
 
@@ -408,7 +409,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
         <div className="flex flex-1 flex-col overflow-hidden">
           <main
             className="relative shrink-0 border-b border-stroke-subtle"
-            style={{ height: isMobile ? '40vh' : '50vh' }}
+            style={{ height: isMobile ? PHONE_PREVIEW_HEIGHT : '50vh' }}
           >
             {preview}
             <ExperimentalKernelBadge />

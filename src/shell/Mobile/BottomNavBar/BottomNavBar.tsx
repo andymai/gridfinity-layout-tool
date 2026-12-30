@@ -9,11 +9,15 @@ interface NavItem {
   icon: React.ReactNode;
 }
 
+// The bar has a fixed height and one line for five words, so large text grows only up to its room.
+const ICON = 'size-[min(1.25rem,24px)]';
+const LABEL = 'text-[min(0.75rem,4.5vw)] leading-tight';
+
 const navItems: NavItem[] = [
   {
     id: 'layers',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg className={ICON} fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -26,7 +30,7 @@ const navItems: NavItem[] = [
   {
     id: 'inspector',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg className={ICON} fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -39,7 +43,7 @@ const navItems: NavItem[] = [
   {
     id: 'categories',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg className={ICON} fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -52,7 +56,7 @@ const navItems: NavItem[] = [
   {
     id: 'print',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg className={ICON} fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -111,7 +115,7 @@ export function BottomNavBar() {
             key={item.id}
             variant="ghost"
             onClick={() => toggleMobilePanel(item.id)}
-            className="min-w-0 flex-auto flex flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-none px-0.5 hover:bg-transparent"
+            className="min-w-[44px] flex-auto flex flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-none px-0.5 hover:bg-transparent"
             style={{
               color: isActive ? 'var(--color-primary)' : 'var(--text-tertiary)',
               backgroundColor: isActive ? 'var(--bg-hover)' : 'transparent',
@@ -119,7 +123,7 @@ export function BottomNavBar() {
             aria-pressed={isActive}
           >
             {item.icon}
-            <span className="text-xs">{label}</span>
+            <span className={LABEL}>{label}</span>
           </Button>
         );
       })}
@@ -128,12 +132,12 @@ export function BottomNavBar() {
         onClick={openExport}
         className="m-1 flex h-auto min-w-0 flex-auto flex-col items-center justify-center gap-0.5 whitespace-nowrap px-0.5 py-0"
       >
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg className={ICON} fill="none" viewBox="0 0 24 24" stroke="currentColor">
           {ICON_PATHS.download.map((d) => (
             <path key={d} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
           ))}
         </svg>
-        <span className="text-xs">{t('header.export')}</span>
+        <span className={LABEL}>{t('header.export')}</span>
       </Button>
     </nav>
   );
