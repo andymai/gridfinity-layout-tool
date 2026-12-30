@@ -1,0 +1,26 @@
+src/shared/generation/meshCacheRevisions.ts
+  s_840f3cfbb76c8a::t_8b6229e76de3bd 26
+src/features/generation/worker/generators/binGenerator.scenario.groupedScoop.test.ts
+  s_840f3cfbb76c8a::t_791c911f2e1918 2-5,10,18-23,25-38
+  s_840f3cfbb76c8a::t_8b6229e76de3bd 11-17,24
+package.json
+  s_840f3cfbb76c8a::t_15193d9a8f2079 179
+pnpm-lock.yaml
+  s_840f3cfbb76c8a::t_10543efa99da0c 125,166-167,5578-5579,10264,10270,11889
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "675955d7fbe5a19cfc2ccc255849b29f495ce0f7",
+  "prompts": {},
+  "sessions": {
+    "s_840f3cfbb76c8a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49bd6672-805e-4752-b5e9-1cf9f770f0c9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
