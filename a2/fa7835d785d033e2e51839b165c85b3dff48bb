@@ -1,0 +1,27 @@
+api/_lib/cancelProbe.ts
+  s_625d00a9d2af8f::t_619799881e77dd 1-45
+api/cancel-probe/off.ts
+  s_625d00a9d2af8f::t_bc92af60c41bc4 1-3
+api/cancel-probe/on.ts
+  s_625d00a9d2af8f::t_cb009e349c347b 1-3
+e2e/smoke/cancel-probe.spec.ts
+  s_625d00a9d2af8f::t_c3a213d69bae02 1-34
+vercel.json
+  s_625d00a9d2af8f::t_083c8cde8553d1 30-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a2fa7835d785d033e2e51839b165c85b3dff48bb",
+  "prompts": {},
+  "sessions": {
+    "s_625d00a9d2af8f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97093da2-2641-4f2e-a63b-48ac87fb4013",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
