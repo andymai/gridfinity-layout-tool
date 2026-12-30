@@ -138,6 +138,8 @@ export interface AgentProgress {
   readonly links: string[];
   /** The level of the last round that started, for a question with `quick`. */
   level?: TurnLevel;
+  /** What the budget took for calls that ended early. An estimate, so no generation holds it. */
+  unfinishedUsd?: number;
 }
 
 export interface BrowserCall {
@@ -340,6 +342,7 @@ async function streamRound(
       };
       const model = partial?.model ?? options.model ?? MODEL;
       const usd = unfinishedCostUsd(model, inputTokens, MAX_TOKENS, counted);
+      options.progress.unfinishedUsd = (options.progress.unfinishedUsd ?? 0) + usd;
       await options.budget.charge(usd).catch(() => undefined);
     }
     throw error;
@@ -360,8 +363,10 @@ async function roundWithRetries(
 ): Promise<RoundResult | null> {
   for (let attempt = 0; ; attempt++) {
     if (!(await options.budget.reserve(inputTokens))) return null;
-    if (attempt === 0) started();
     try {
+      // The SDK makes no call for a reader who left, but the error it throws would be charged as one.
+      options.signal.throwIfAborted();
+      if (attempt === 0) started();
       return await streamRound(options, messages, lastRound, shown, inputTokens);
     } catch (error) {
       // A failed stream is worth another try only while the reader has seen
@@ -524,6 +529,8 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
       break;
     }
     if (message.stop_reason !== 'tool_use' || calls.length === 0) break;
+    // Nobody sees the card of a browser call then, so the turn must not wait for its answer.
+    options.signal.throwIfAborted();
 
     // Server calls run first. A resume runs them again from the signed
     // messages, so their results need not wait with the browser calls.

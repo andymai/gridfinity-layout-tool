@@ -4,6 +4,7 @@
  */
 
 import { pointInPolygon } from '@/shared/utils/polygon';
+import { spendWork } from '@/shared/utils/workBudget';
 
 export interface Pt {
   readonly x: number;
@@ -57,6 +58,9 @@ export function pointToRings(p: Pt, rings: readonly (readonly Pt[])[]): number {
   }
   return least;
 }
+
+const edgesOf = (rings: readonly (readonly Pt[])[]): number =>
+  rings.reduce((sum, ring) => sum + ring.length, 0);
 
 function cross(o: Pt, a: Pt, b: Pt): number {
   return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
@@ -112,10 +116,12 @@ export function ringsGap(
     }
     return out;
   };
+  spendWork(edgesOf(a) + edgesOf(b));
   const sa = near(a, bBox);
   const sb = near(b, aBox);
   let best = Infinity;
   for (const [a1, a2, ab] of sa) {
+    spendWork(sb.length);
     for (const [b1, b2, bb] of sb) {
       if (boxGap(ab, bb) >= best) continue;
       best = Math.min(best, segmentGap(a1, a2, b1, b2));
@@ -127,6 +133,7 @@ export function ringsGap(
 
 /** Inside the rings by the even-odd rule, so an island's ring cuts a hole. */
 export function insideRings(rings: readonly (readonly Pt[])[], p: Pt): boolean {
+  spendWork(2 * edgesOf(rings));
   return rings.filter((ring) => pointInPolygon(p, ring)).length % 2 === 1;
 }
 

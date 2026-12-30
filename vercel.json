@@ -29,6 +29,7 @@
   "functions": {
     "api/docs-ask.ts": {
       "maxDuration": 120,
+      "supportsCancellation": true,
       "includeFiles": "dist/docs/ask/**"
     },
     "api/mcp.ts": {

@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, Cutout, CutoutSpacing } from '@/features/bin-designer/types';
+import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { entryChamferWidth } from '@/shared/utils/cutoutFit';
 import { checkSpacing, keepsApart, limitsPair, signedGap, wallGap } from './cutoutSpacing';
 import { boxOf, type Pt } from './ringDistance';
@@ -157,6 +158,21 @@ describe('checkSpacing', () => {
     const [issue] = checkSpacing(twins, bin({ ...KEEP, gapMm: -5 }), BOARD);
     expect(issue.kind).toBe('apart');
     expect(issue.mm).toBeCloseTo(-19.5, 1);
+  });
+
+  it('reads the copies of two repeats as it reads each pair of them alone', () => {
+    const array = { mode: 'radial', count: 6, radius: 12, startAngle: 0, rotateToCenter: true };
+    const bar = { width: 9, depth: 4, array: array as Cutout['array'] };
+    const rings = [pocket('a', bar), pocket('b', { ...bar, x: 24, rotation: 20 })];
+    const [as, bs] = rings.map((ring) =>
+      expandCutoutArray(ring).map((copy) => ({ ...copy, id: ring.id, array: undefined }))
+    );
+    const alone = as.flatMap((a) =>
+      bs.flatMap((b) => checkSpacing([a, b], bin(KEEP), BOARD).filter((i) => i.kind === 'apart'))
+    );
+    expect(alone.length).toBeGreaterThan(1);
+    const [issue] = checkSpacing(rings, bin(KEEP), BOARD);
+    expect(issue.mm).toBeCloseTo(Math.min(...alone.map((one) => one.mm)), 6);
   });
 
   it('leaves a group, and the copies of one repeat, free to sit close', () => {

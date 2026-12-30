@@ -30,8 +30,11 @@ const mocks = vi.hoisted(() => ({
   releaseAskSpend: vi.fn(),
   askRests: vi.fn(),
   sendCompactionTrace: vi.fn(),
+  waitUntil: vi.fn(),
   sessions: new Map<string, string>(),
 }));
+
+vi.mock('@vercel/functions', () => ({ waitUntil: mocks.waitUntil }));
 
 vi.mock('./_lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
@@ -556,6 +559,8 @@ describe('compaction in place', () => {
     mocks.writeSummary.mockImplementationOnce(
       (_client: unknown, _transcript: string, _focus: unknown, given: AbortSignal) => {
         signal = given;
+        // The host ends a function that the reader left, except for the work that this holds.
+        expect(mocks.waitUntil).toHaveBeenCalledTimes(1);
         closeResponse();
         return Promise.resolve({ text: 'Drawer 412 x 318 mm.', costUsd: 0.2, generation });
       }

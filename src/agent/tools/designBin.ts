@@ -23,6 +23,7 @@ import {
 } from '@/shared/plan/designLink';
 import { compactToolSets } from '@/shared/toolSets/linkedSets';
 import { toMm } from '@/shared/utils/lengthUnit';
+import type { WorkBudget } from '@/shared/utils/workBudget';
 import { valueAt } from '../changes/settingsPatch';
 import { catalogProblem, toolSetSpecOf } from '../changes/toolSetSpec';
 import { CHECK_LIMITS, formatCheckFinding } from '../contract/checks';
@@ -132,7 +133,8 @@ export interface DesignBinOutput extends ToolOutput<DesignBinData> {
 
 export async function runDesignBin(
   input: DesignBinInput,
-  context: ToolContext
+  context: ToolContext,
+  work: WorkBudget = { left: CHECK_LIMITS.CALL_WORK }
 ): Promise<DesignBinOutput> {
   const loaded = input.base === undefined ? null : await baseDesign(input.base);
   const base = loaded?.params ?? null;
@@ -227,7 +229,8 @@ export async function runDesignBin(
     const changed = changePockets(
       settings,
       pockets,
-      photos === null ? undefined : scanTraceReader(photos)
+      photos === null ? undefined : scanTraceReader(photos),
+      work
     );
     if (isErr(changed)) return refused(pocketRefusal(changed.error));
     const { params, ...counts } = changed.value;
@@ -289,7 +292,7 @@ export async function runDesignBin(
     from: change.from ?? null,
     to: change.to ?? null,
   }));
-  const findings = checkBinDesign(settings, bedMm.width, bedMm.depth)
+  const findings = checkBinDesign(settings, bedMm.width, bedMm.depth, work)
     .slice(0, CHECK_LIMITS.FINDINGS)
     // A finding holds one bed length, which says too little for a bed with two sides.
     .map(({ mm, ...finding }) =>
@@ -298,6 +301,7 @@ export async function runDesignBin(
         : { ...finding, mm }
     )
     .map((finding) => ({ ...finding, text: formatCheckFinding(finding).slice(2) }));
+  const drawing = binDesignDrawing(settings, work);
   const lines = [
     `Bin design ${JSON.stringify(name)}: ${size.width} x ${size.depth} units, ${size.height}u tall (${size.widthMm} x ${size.depthMm} x ${size.heightMm} mm as it stands).`,
     ...(toolSet === undefined || spec === null
@@ -324,6 +328,11 @@ export async function runDesignBin(
       ? `The checks of the bin designer on a ${bedMm.width} x ${bedMm.depth} mm print bed found no problem.`
       : `The checks of the bin designer on a ${bedMm.width} x ${bedMm.depth} mm print bed found:`,
     ...findings.map((finding) => `- ${finding.text}`),
+    ...(drawing === null
+      ? [
+          'The result has no drawing: the pockets of all the designs in this call have too many copies or outline points to draw.',
+        ]
+      : []),
     `Open it in the bin designer as a new design: ${url.value}`,
     ...(fileLink === null
       ? []
@@ -344,7 +353,7 @@ export async function runDesignBin(
   return {
     isError: false,
     content: lines.join('\n'),
-    drawing: binDesignDrawing(settings),
+    ...(drawing === null ? {} : { drawing }),
     design: { name, params: settings },
     data: {
       name,

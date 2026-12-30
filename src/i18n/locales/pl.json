@@ -6905,7 +6905,7 @@
   "askAi.rest.ownCount_other": "Każdy może zadać {count} pytania dziennie.",
   "askAi.rest.ownBack": "Możesz zapytać ponownie o {time}.",
   "askAi.rest.docs": "Przeszukaj dokumentację",
-  "askAi.rest.supporters": "Ask AI opłacają wspierający.",
+  "askAi.rest.supporters": "Darmowe pytania opłacają wspierający.",
   "askAi.effort.label": "Wysiłek",
   "askAi.effort.current": "Wysiłek: {effort}",
   "askAi.effort.quick": "Szybki",

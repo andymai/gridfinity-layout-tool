@@ -92,6 +92,8 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   res.on('close', () => {
     if (!res.writableEnded) abort.abort();
   });
+  // A reader who left during the gates closed it before the listener.
+  if (res.destroyed) abort.abort();
   res.writeHead(200, {
     'Content-Type': 'text/event-stream; charset=utf-8',
     'Cache-Control': 'no-store',
@@ -265,6 +267,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     latencySeconds: (performance.now() - started) / 1000,
     error: abort.signal.aborted ? 'aborted by the reader' : error,
     generations: progress.generations,
+    unfinishedUsd: progress.unfinishedUsd,
     chat: { ...turn.panel, dropped },
     photo: turn.photo !== undefined,
     photoScale: photoScaleOf(sent, turn.earlier.results),

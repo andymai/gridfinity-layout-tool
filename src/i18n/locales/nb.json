@@ -6481,7 +6481,7 @@
   "askAi.rest.ownCount_other": "Hver person kan stille {count} spørsmål om dagen.",
   "askAi.rest.ownBack": "Du kan spørre igjen kl. {time}.",
   "askAi.rest.docs": "Søk i dokumentasjonen",
-  "askAi.rest.supporters": "Støttespillere betaler for Ask AI.",
+  "askAi.rest.supporters": "Støttespillere betaler for de gratis spørsmålene.",
   "askAi.effort.label": "Innsats",
   "askAi.effort.current": "Innsats: {effort}",
   "askAi.effort.quick": "Rask",

@@ -130,6 +130,13 @@ export function wallGap(
   return least;
 }
 
+/** The place of one copy as the other sees it: two pairs of copies with the same one have the same gap. */
+function offsetKey(a: MeasuredCopy, b: MeasuredCopy): string {
+  const grain = (mm: number): number => Math.round(mm * 1e6);
+  const [p, q] = [a.cutout, b.cutout];
+  return [a.owner, b.owner, grain(p.x - q.x), grain(p.y - q.y), p.rotation, q.rotation].join('|');
+}
+
 export interface MeasuredCopy extends PlacedCopy {
   readonly rings: Pt[][];
   readonly box: Box;
@@ -215,6 +222,7 @@ export function checkSpacing(
     const worst = held && held.mm <= issue.mm ? held : issue;
     issues.set(key, { ...worst, instanceIds: [...copies] });
   };
+  const gaps = new Map<string, number>();
   for (let i = 0; i < measured.length; i++) {
     for (let j = i + 1; j < measured.length; j++) {
       const a = measured[i];
@@ -222,7 +230,9 @@ export function checkSpacing(
       if (a.owner === b.owner || a.unit === b.unit) continue;
       if (boxesClear(a.box, b.box, spacing)) continue;
       if (!limitsPair(a.cutout, b.cutout, spacing)) continue;
-      const gap = signedGap(a.rings, a.box, b.rings, b.box, spacing.gapMm);
+      const at = offsetKey(a, b);
+      const gap = gaps.get(at) ?? signedGap(a.rings, a.box, b.rings, b.box, spacing.gapMm);
+      gaps.set(at, gap);
       if (!breaksGap(gap, spacing)) continue;
       const ids = [a.owner, b.owner].sort();
       note({ kind: 'apart', ids, instanceIds: [a.cutout.id, b.cutout.id], mm: gap });

@@ -3,11 +3,12 @@ title: Terms of Service
 description: Terms of Service for Gridfinity Layout Tool. Understand your rights and responsibilities when using this app.
 keywords: terms of service, terms and conditions, gridfinity layout tool, user agreement
 schema: Article
+lastmod: 2026-12-30
 ---
 
 # Terms of Service
 
-**Last updated:** August 2026
+**Last updated:** December 2026
 
 By using Gridfinity Layout Tool, you agree to these terms.
 
@@ -60,6 +61,26 @@ Sign-in is optional. If you choose to sign in via Google or GitHub:
 - We may suspend or terminate accounts that violate these terms or are used to abuse the service.
 
 We may impose per-account limits. Currently: up to 100 layouts and 100 bin designs, with each layout up to 500 KB, each design up to 100 KB, and 10 MB total per kind. Limits exist to keep the service free and may change.
+
+## Ask AI Credits
+
+Ask AI answers a number of questions for free each day. Where credits are on sale, you can buy them to ask more questions, or to ask with more effort. Credits are optional, and no other part of the app needs them.
+
+**What you buy.** Credits come in a pack. The app shows the price and the number of credits before you pay, and Ask AI shows what a question uses before you send it. You need to sign in, because the credits belong to your account.
+
+**Who sells it.** You pay on Stripe's checkout page. The seller is Link, a service of Stripe. It adds sales tax or VAT where that applies, and it sends you the receipt.
+
+**No end date.** Credits don't expire. You can't move them to another account, and you can't sell them.
+
+**When a question uses credits.** An answer can be wrong, and it still uses its credits. Check each change before you apply it. When our server fails to answer, the question uses no credits.
+
+**Limits.** The paid questions of all makers share a daily limit. When they reach it, your credits wait until the next day.
+
+**Refunds.** You can get a refund for the credits that you didn't use, within 14 days of the payment. Ask [Link support](https://support.link.com/topics/sold-through-link). A refund removes its credits from your account.
+
+**Account deletion.** Deleting your account also deletes its credits. If you want a refund, ask for it first.
+
+**If we stop.** If we end credits or Ask AI, we refund the credits that you bought and didn't use.
 
 ## Open Source License
 

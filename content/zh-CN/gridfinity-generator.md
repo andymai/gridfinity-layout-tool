@@ -1,7 +1,7 @@
 ---
 title: Gridfinity 生成器 — 免费在线收纳盒和底板生成器
 description: 免费 Gridfinity 生成器。在浏览器中制作自定义收纳盒和底板，3D 预览，并导出 STL、STEP 或 3MF。无需安装、无需账户、可离线运行。
-lastmod: 2026-12-22
+lastmod: 2026-12-30
 keywords: gridfinity 生成器, gridfinity 收纳盒生成器, gridfinity 底板生成器, gridfinity STL 生成器, 在线 gridfinity 生成器, 免费 gridfinity 生成器, 自定义 gridfinity, gridfinity 3MF, gridfinity STEP
 schema: HowTo
 breadcrumbs:
@@ -68,7 +68,7 @@ softwareApplication:
     - 无需账户、无需安装、无广告
 faqs:
   - q: Gridfinity 生成器免费吗？
-    a: 是的。Gridfinity 生成器完全免费，没有广告，无需账户，加载一次后即可离线使用。没有付费档，也没有用量限制。
+    a: 是的。Gridfinity 生成器完全免费，没有广告，无需账户，加载一次后即可离线使用。你可以制作和导出任意数量的收纳盒。
   - q: Gridfinity 生成器能做什么？
     a: 它生成两样东西 — 收纳盒和它们卡入的底板。两者都以 STL、STEP 或 3MF 格式生成为可直接打印的文件。你还可以规划整个抽屉布局、在上面放置收纳盒，并导出一份打印清单。
   - q: 使用 Gridfinity 生成器需要安装软件吗？

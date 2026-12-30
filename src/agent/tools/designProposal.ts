@@ -78,8 +78,9 @@ export function prepareDesignProposal(
           : `Settings that move: ${prepared.changes.map((c) => `${c.path} from ${shown(c.from)} to ${shown(c.to)}`).join('; ')}.`
       );
     }
+    const work = { left: CHECK_LIMITS.CALL_WORK };
     if (pockets.length > 0) {
-      const changed = changePockets(settings, pockets);
+      const changed = changePockets(settings, pockets, undefined, work);
       if (isErr(changed)) return err(`${pocketRefusal(changed.error)} ${AGAIN}`);
       const { params, added, changed: edited, removed } = changed.value;
       settings = params;
@@ -89,7 +90,7 @@ export function prepareDesignProposal(
       return err(`The design has each of these values already. ${AGAIN}`);
     }
     const bed = CONSTRAINTS.PRINT_BED_MM_DEFAULT;
-    const findings = checkBinDesign(settings, bed, bed).slice(0, CHECK_LIMITS.FINDINGS);
+    const findings = checkBinDesign(settings, bed, bed, work).slice(0, CHECK_LIMITS.FINDINGS);
     lines.push(
       findings.length === 0
         ? `The checks of the bin designer on a ${bed} mm print bed find no problem in the design after the changes.`
