@@ -30,12 +30,9 @@ vi.mock('@/shared/components/LanguageSelector', () => ({
   LanguageSelector: () => <div data-testid="language-selector" />,
 }));
 
-const header = vi.hoisted(() => ({ compactLinks: false, engineReady: true }));
+const header = vi.hoisted(() => ({ compactLinks: false }));
 vi.mock('@/shared/hooks/useCompactHeaderLinks', () => ({
   useCompactHeaderLinks: () => header.compactLinks,
-}));
-vi.mock('@/shared/hooks/useEngineReady', () => ({
-  useEngineReady: () => header.engineReady,
 }));
 
 const qualifyingCutout = {
@@ -83,7 +80,6 @@ describe('DesignerHeader', () => {
     resetAllStores();
     vi.clearAllMocks();
     header.compactLinks = false;
-    header.engineReady = true;
     useDesignerStore.setState({
       wasmStatus: 'ready',
       params: DEFAULT_BIN_PARAMS,
@@ -108,53 +104,6 @@ describe('DesignerHeader', () => {
         previewCompartments: null,
         previewSelection: null,
       },
-    });
-  });
-
-  describe.each([true, false])('the reason of a gray Export button (desktop: %s)', (isDesktop) => {
-    const renderHeader = (): HTMLElement => {
-      render(
-        <DesignerHeader
-          isDesktop={isDesktop}
-          isMobile={false}
-          nameEditor={createMockNameEditor()}
-        />
-      );
-      return screen.getByLabelText('Export bin as STL');
-    };
-
-    it.each([
-      ['error', 'Generation failed'],
-      ['generating', 'The 3D model is still being built.'],
-    ] as const)('is that of a build with the status %s', (status, reason) => {
-      useDesignerStore.setState({ generation: { ...DEFAULT_GENERATION_STATE, status } });
-      const button = renderHeader();
-      expect(button).toBeDisabled();
-      expect(button.parentElement).toHaveAttribute('title', reason);
-      expect(button).toHaveAccessibleDescription(reason);
-    });
-
-    it('is that of the engine when it failed before the first model', () => {
-      header.engineReady = false;
-      useDesignerStore.setState({ wasmStatus: 'error' });
-      expect(renderHeader()).toHaveAccessibleDescription('Failed to load 3D engine');
-    });
-
-    it('is that of the engine when it stopped before the first model', () => {
-      header.engineReady = false;
-      expect(renderHeader()).toHaveAccessibleDescription(
-        'The 3D engine stopped. Reload the page to start it again.'
-      );
-    });
-
-    it('is not there while only the engine is not ready', () => {
-      header.engineReady = false;
-      useDesignerStore.setState({
-        generation: { ...DEFAULT_GENERATION_STATE, status: 'complete', mesh: readyMesh },
-      });
-      const button = renderHeader();
-      expect(button).toBeEnabled();
-      expect(button.parentElement).not.toHaveAttribute('title');
     });
   });
 
@@ -316,15 +265,6 @@ describe('DesignerHeader', () => {
 
       openMenu();
       expect(screen.getByRole('menuitem', { name: PUBLISH_TEXT })).not.toHaveAttribute(
-        'aria-disabled',
-        'true'
-      );
-    });
-
-    it('disables the phone menu export until the mesh is ready', () => {
-      render(<DesignerHeader isDesktop={false} isMobile nameEditor={createMockNameEditor()} />);
-      openMenu();
-      expect(screen.getByRole('menuitem', { name: 'Export' })).toHaveAttribute(
         'aria-disabled',
         'true'
       );
@@ -511,6 +451,33 @@ describe('DesignerHeader', () => {
     });
   });
 
+  describe('Export without a file yet', () => {
+    const exportOpen = (): boolean => useDesignerStore.getState().ui.exportDialogOpen;
+
+    beforeEach(() => {
+      useDesignerStore.setState((state) => ({
+        generation: { ...DEFAULT_GENERATION_STATE, mesh: null },
+        ui: { ...state.ui, exportDialogOpen: false },
+      }));
+    });
+
+    it.each([
+      ['a computer', { isDesktop: true, isMobile: false }],
+      ['a tablet', { isDesktop: false, isMobile: false }],
+    ])('opens the window on %s, which says what is missing', (_, device) => {
+      render(<DesignerHeader {...device} nameEditor={createMockNameEditor()} />);
+      fireEvent.click(screen.getByLabelText('Export bin as STL'));
+      expect(exportOpen()).toBe(true);
+    });
+
+    it('opens the window from the phone menu', () => {
+      render(<DesignerHeader isDesktop={false} isMobile nameEditor={createMockNameEditor()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'More links' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Export' }));
+      expect(exportOpen()).toBe(true);
+    });
+  });
+
   describe('while a design preview shows', () => {
     const BLOCKED = 'Apply or discard the preview first';
 
@@ -534,23 +501,18 @@ describe('DesignerHeader', () => {
 
     afterEach(() => useDesignPreviewStore.setState({ session: null }));
 
-    it('disables export and publish on desktop and says why', () => {
+    it('turns publish off on desktop and says why', () => {
       render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
 
-      const exportButton = screen.getByLabelText('Export bin as STL');
-      expect(exportButton).toBeDisabled();
-      expect(exportButton.parentElement).toHaveAttribute('title', BLOCKED);
-      expect(exportButton).toHaveAccessibleDescription(BLOCKED);
       const publish = screen.getByLabelText(PUBLISH_LABEL);
       expect(publish).toBeDisabled();
       expect(publish).toHaveAccessibleDescription(BLOCKED);
     });
 
-    it('disables them on a tablet and in the phone menu', () => {
+    it('turns publish and reset off on a tablet and in the phone menu', () => {
       const tablet = render(
         <DesignerHeader isDesktop={false} isMobile={false} nameEditor={createMockNameEditor()} />
       );
-      expect(screen.getByLabelText('Export bin as STL')).toBeDisabled();
       fireEvent.click(screen.getByRole('button', { name: 'More links' }));
       expect(screen.getByRole('menuitem', { name: PUBLISH_TEXT })).toHaveAttribute(
         'aria-disabled',
@@ -560,10 +522,6 @@ describe('DesignerHeader', () => {
 
       render(<DesignerHeader isDesktop={false} isMobile nameEditor={createMockNameEditor()} />);
       fireEvent.click(screen.getByRole('button', { name: 'More links' }));
-      expect(screen.getByRole('menuitem', { name: 'Export' })).toHaveAttribute(
-        'aria-disabled',
-        'true'
-      );
       expect(screen.getByRole('menuitem', { name: PUBLISH_TEXT })).toHaveAttribute(
         'aria-disabled',
         'true'

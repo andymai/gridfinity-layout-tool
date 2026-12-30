@@ -5,12 +5,10 @@
  * Mobile/Tablet: Compact ToolSwitcher + name (tap=list, long-press=rename) | save status + action buttons
  */
 
-import type { ReactNode } from 'react';
 import { Button, IconButton, Input, Menu, PlusIcon, cn } from '@/design-system';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
-import { useEngineReady } from '@/shared/hooks/useEngineReady';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import { HeaderExportButton } from '@/shared/components/HeaderExportButton';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
@@ -18,7 +16,6 @@ import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useCommunityPublishEntry } from '@/features/bin-designer/hooks/useCommunityPublish';
-import { useExportBlock } from '@/features/bin-designer/hooks/useExportBlock';
 import { useDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
@@ -72,26 +69,6 @@ function CommunityIcon() {
   );
 }
 
-const EXPORT_HINT_ID = 'export-disabled-hint';
-
-interface ExportHintProps {
-  reason: string | undefined;
-  children: ReactNode;
-}
-
-function ExportHint({ reason, children }: ExportHintProps) {
-  return (
-    <span className="inline-flex" title={reason}>
-      {children}
-      {reason && (
-        <span id={EXPORT_HINT_ID} className="sr-only">
-          {reason}
-        </span>
-      )}
-    </span>
-  );
-}
-
 export function DesignerHeader({
   isDesktop,
   isMobile,
@@ -110,13 +87,6 @@ export function DesignerHeader({
   const variant = useVariantContext(isDesktop ? null : currentDesignId);
   const isBin = useDesignerStore((s) => s.itemKind === 'bin');
   const setExportDialogOpen = useDesignerStore((s) => s.setExportDialogOpen);
-  const canExport = useDesignerStore(
-    (s) =>
-      s.generation.mesh !== null &&
-      s.generation.mesh.error === null &&
-      s.generation.mesh.vertices !== null &&
-      s.generation.mesh.normals !== null
-  );
   const { canUndo, canRedo } = useDesignerStore(
     useShallow((s) => ({
       canUndo: s.history.past.length > 0,
@@ -126,11 +96,9 @@ export function DesignerHeader({
   const undo = useDesignerStore((s) => s.undo);
   const redo = useDesignerStore((s) => s.redo);
   const { canPublish, openPublish } = useCommunityPublishEntry();
-  // Export and publish capture the live scene, which a design preview covers.
+  // Publish captures the live scene, which a design preview covers.
   const previewActive = useDesignPreviewActive();
   const previewBlocked = t('binDesigner.preview.applyOrDiscardFirst');
-  const exportDisabled = !canExport || previewActive;
-  const exportReason = useExportBlock(!exportDisabled, useEngineReady())?.text;
   const publishHint = previewActive ? previewBlocked : t('community.publish.form.preparingPreview');
 
   const newItem = (
@@ -152,13 +120,7 @@ export function DesignerHeader({
     <>
       {!isDesktop && newItem}
       {isMobile && isBin && (
-        <Menu.Item
-          onClick={() => setExportDialogOpen(true)}
-          disabled={exportDisabled}
-          title={previewActive ? previewBlocked : undefined}
-        >
-          {t('common.export')}
-        </Menu.Item>
+        <Menu.Item onClick={() => setExportDialogOpen(true)}>{t('common.export')}</Menu.Item>
       )}
       <Menu.Item
         onClick={openPublish}
@@ -276,15 +238,10 @@ export function DesignerHeader({
             </Button>
 
             {isBin && (
-              <ExportHint reason={exportReason}>
-                <HeaderExportButton
-                  label={t('binDesigner.exportBinAsStl')}
-                  onClick={() => setExportDialogOpen(true)}
-                  disabled={exportDisabled}
-                  title={exportReason}
-                  describedBy={exportReason ? EXPORT_HINT_ID : undefined}
-                />
-              </ExportHint>
+              <HeaderExportButton
+                label={t('binDesigner.exportBinAsStl')}
+                onClick={() => setExportDialogOpen(true)}
+              />
             )}
 
             {isBin && !compactLinks && <CopySettingsMenu variant="header" />}
@@ -434,15 +391,10 @@ export function DesignerHeader({
             {!isMobile && (
               <>
                 {isBin && (
-                  <ExportHint reason={exportReason}>
-                    <HeaderExportButton
-                      label={t('binDesigner.exportBinAsStl')}
-                      onClick={() => setExportDialogOpen(true)}
-                      disabled={exportDisabled}
-                      title={exportReason}
-                      describedBy={exportReason ? EXPORT_HINT_ID : undefined}
-                    />
-                  </ExportHint>
+                  <HeaderExportButton
+                    label={t('binDesigner.exportBinAsStl')}
+                    onClick={() => setExportDialogOpen(true)}
+                  />
                 )}
 
                 <AddToLayoutButton />

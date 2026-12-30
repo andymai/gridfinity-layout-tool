@@ -7,7 +7,7 @@
  * button(s).
  */
 
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Checkbox, Input } from '@/design-system';
 import { Dialog } from '@/design-system/Dialog';
 import { ProgressBar } from '@/design-system/ProgressBar';
@@ -15,6 +15,7 @@ import { useTranslation } from '@/i18n';
 import { SubHeader } from '@/shared/components/PanelText';
 import type { ExportFileFormat, ExportFileNameConfig, FileNameStyle } from '@/shared/types/bin';
 import { SchemaDocsLink } from '@/shared/components/SchemaDocsLink';
+import { ExportNotReadyNotice, type ExportNotReady } from './ExportNotReadyNotice';
 import { MobileHandoffBanner } from './MobileHandoffBanner';
 
 /** Ordered format options for the selector */
@@ -121,9 +122,8 @@ export interface ExportDialogProps {
     onClick: () => void;
   } | null;
 
-  /** Warning when no mesh is available */
-  noMeshWarning?: string | null;
-  noMeshAction?: { label: string; onClick: () => void } | null;
+  /** Why the download is off. Shown only while `canExport` is false. */
+  notReady?: ExportNotReady | null;
 
   title?: string;
   /** Section header text */
@@ -148,6 +148,18 @@ export interface ExportDialogProps {
   } | null;
 }
 
+/** Tells a screen reader that the download waits, then that it is there: focus skips a disabled button. */
+function DownloadStatus({ waiting, ready }: { waiting: boolean; ready: string }) {
+  const t = useTranslation();
+  const [waited, setWaited] = useState(waiting);
+  if (waiting && !waited) setWaited(true);
+  return (
+    <p role="status" className="sr-only">
+      {waiting ? t('export.preparing') : waited && ready}
+    </p>
+  );
+}
+
 export function ExportDialog({
   open,
   onClose,
@@ -170,8 +182,7 @@ export function ExportDialog({
   estimatesDisclaimer,
   secondaryDownload,
   sourceDownload,
-  noMeshWarning,
-  noMeshAction,
+  notReady,
   title,
   sectionTitle,
   sectionDescription,
@@ -181,6 +192,15 @@ export function ExportDialog({
 }: ExportDialogProps) {
   const t = useTranslation();
   const customInputRef = useRef<HTMLInputElement>(null);
+  const downloadRef = useRef<HTMLButtonElement>(null);
+
+  // A pressed way out leaves the focus on the window until the download turns on.
+  useEffect(() => {
+    const dialog = downloadRef.current?.closest('[role="dialog"]');
+    if (canExport && dialog && document.activeElement === dialog) {
+      downloadRef.current?.focus({ preventScroll: true });
+    }
+  }, [canExport]);
 
   // The display name (without extension) for the input field
   const fileNameWithoutExt = useMemo(() => {
@@ -226,6 +246,10 @@ export function ExportDialog({
       ? Math.round((exportProgress.current / exportProgress.total) * 100)
       : undefined;
 
+  const missing = canExport || isExporting ? null : notReady;
+  const waiting = missing === 'waiting';
+  const blocked = missing === 'waiting' ? null : missing;
+
   const resolvedDownloadLabel =
     downloadLabel ??
     (isExporting
@@ -257,6 +281,7 @@ export function ExportDialog({
           successContent
         ) : (
           <div className="pb-[var(--space-2xl)]">
+            {blocked && <ExportNotReadyNotice {...blocked} />}
             {sectionTitle && (
               <h3 className="mb-1 text-sm font-semibold text-content">{sectionTitle}</h3>
             )}
@@ -417,15 +442,17 @@ export function ExportDialog({
               </div>
             )}
 
+            <DownloadStatus waiting={waiting} ready={canExport ? resolvedDownloadLabel : ''} />
             {/* Primary Download Button */}
             <Button
+              ref={downloadRef}
               variant="primary"
               fullWidth
               onClick={onDownload}
               disabled={!canExport}
-              loading={isExporting}
+              loading={isExporting || waiting}
             >
-              {resolvedDownloadLabel}
+              {waiting ? t('export.preparing') : resolvedDownloadLabel}
             </Button>
 
             {/* Secondary Download Button */}
@@ -440,17 +467,6 @@ export function ExportDialog({
               >
                 {secondaryDownload.label}
               </Button>
-            )}
-
-            {noMeshWarning && !canExport && (
-              <div className="mt-2 flex flex-col items-center gap-2">
-                <p className="text-center text-xs text-warning">{noMeshWarning}</p>
-                {noMeshAction && (
-                  <Button variant="secondary" size="sm" onClick={noMeshAction.onClick}>
-                    {noMeshAction.label}
-                  </Button>
-                )}
-              </div>
             )}
 
             {sourceDownload && (

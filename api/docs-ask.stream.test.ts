@@ -8,7 +8,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash, createHmac } from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { logger } from './_lib/logger.js';
-import { EFFORT } from './_lib/docsAsk/agent.js';
+import { requestParams } from './_lib/docsAsk/agent.js';
 import type * as AgentModule from './_lib/docsAsk/agent.js';
 import type { AgentOptions, AgentResult } from './_lib/docsAsk/agent.js';
 import { checkChain, summarySignature, turnSignature, turnSigned } from './_lib/docsAsk/history.js';
@@ -1062,8 +1062,11 @@ describe('docs-ask streaming', () => {
 
     it('asks and resumes an app turn at one effort, so the resume reads the cache of its ask', async () => {
       vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
-      const efforts: (string | undefined)[] = [];
-      const seen = (options: AgentOptions) => efforts.push(options.effort);
+      const efforts: unknown[] = [];
+      const seen = ({ corpus, door, tools, messages, model, effort }: AgentOptions) =>
+        efforts.push(
+          requestParams(corpus, door, tools, messages, false, model, effort).output_config?.effort
+        );
       mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
         seen(options);
         return Promise.resolve(result('Fine.'));
@@ -1094,7 +1097,7 @@ describe('docs-ask streaming', () => {
         turns: [],
       });
       await post({ ...questionFor('app'), op: 'ask', command: { name: 'smooth' } });
-      expect(efforts).toEqual([EFFORT, 'high', 'high', 'high']);
+      expect(efforts).toEqual(['medium', 'medium', 'medium', 'medium']);
     });
 
     it('lists propose_changes, runs the browser tools, and signs with its own keys', async () => {

@@ -749,6 +749,8 @@ describe('contextMessage on the app door', () => {
       '- Warning: 1 pocket leaves a floor of 0.5 mm under it, under the 1.2 mm that prints well: "Bits". The cutout editor has a fix for each.'
     );
     expect(checked).toContain('applyFix.<n>');
+    expect(checked).toContain('applyFix.<n> with {id}, or the pocket id alone,');
+    expect(checked).toContain('{id, kind} when a pocket has both');
     const several = promptText(corpus, 'app/designer/cutouts', 'en', 'app', {
       name: 'check',
       mode: 'designer',

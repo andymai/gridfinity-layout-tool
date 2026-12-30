@@ -164,26 +164,84 @@ describe('ExportDialog', () => {
     expect(screen.getByText('Print estimates')).toBeInTheDocument();
   });
 
-  it('disables download when canExport is false', () => {
-    render(<ExportDialog {...defaultProps} canExport={false} noMeshWarning="No mesh" />);
-    const downloadBtn = screen.getByRole('button', { name: /download/i });
-    expect(downloadBtn).toBeDisabled();
-    expect(screen.getByText('No mesh')).toBeInTheDocument();
+  it('turns the download off when canExport is false', () => {
+    render(<ExportDialog {...defaultProps} canExport={false} />);
+    expect(screen.getByRole('button', { name: /download/i })).toBeDisabled();
   });
 
-  it('puts the action of the reason below it, only while the download is off', () => {
+  describe('while there is no file yet', () => {
     const onClick = vi.fn();
-    const props = {
-      ...defaultProps,
-      noMeshWarning: 'Engine stopped',
-      noMeshAction: { label: 'Reload', onClick },
+    const blocked = {
+      message: 'Engine stopped',
+      hint: 'Your work is safe',
+      actions: [{ label: 'Reload', onClick, primary: true }],
     };
-    const { rerender } = render(<ExportDialog {...props} canExport={false} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
-    expect(onClick).toHaveBeenCalledOnce();
+    beforeEach(() => onClick.mockClear());
 
-    rerender(<ExportDialog {...props} canExport />);
-    expect(screen.queryByRole('button', { name: 'Reload' })).not.toBeInTheDocument();
+    it('says why above the choices, with the way out', () => {
+      render(
+        <ExportDialog
+          {...defaultProps}
+          sectionTitle="3D model"
+          canExport={false}
+          notReady={blocked}
+        />
+      );
+      const message = screen.getByText('Engine stopped');
+      const choices = screen.getByRole('heading', { name: '3D model' });
+      expect(message.compareDocumentPosition(choices)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(screen.getByText('Your work is safe')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+      expect(onClick).toHaveBeenCalledOnce();
+      expect(screen.getByRole('button', { name: /download/i })).toBeDisabled();
+    });
+
+    it.each([
+      ['the file is there', { canExport: true }],
+      ['an export runs', { canExport: false, isExporting: true }],
+    ])('says nothing when %s', (_, props) => {
+      render(<ExportDialog {...defaultProps} {...props} notReady={blocked} />);
+      expect(screen.queryByText('Engine stopped')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Reload' })).not.toBeInTheDocument();
+    });
+
+    it('waits on the download button, which turns on by itself', () => {
+      const props = { ...defaultProps, notReady: 'waiting' as const };
+      const { rerender } = render(<ExportDialog {...props} canExport={false} />);
+      expect(screen.getByRole('button', { name: 'Getting the 3D model ready...' })).toBeDisabled();
+      expect(screen.queryByRole('button', { name: /download/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('Getting the 3D model ready...');
+
+      rerender(<ExportDialog {...props} canExport />);
+      expect(screen.getByRole('button', { name: /download/i })).toBeEnabled();
+      expect(screen.getByRole('status')).toHaveTextContent(/^Download/);
+    });
+
+    it('announces nothing for a download that is there from the start', () => {
+      render(<ExportDialog {...defaultProps} />);
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    });
+
+    it('hands the keyboard to the download that a pressed button turns on', () => {
+      const { rerender } = render(
+        <ExportDialog {...defaultProps} canExport={false} notReady={blocked} />
+      );
+      screen.getByRole('button', { name: 'Reload' }).focus();
+      rerender(<ExportDialog {...defaultProps} canExport={false} notReady="waiting" />);
+      expect(screen.getByRole('dialog')).toHaveFocus();
+      rerender(<ExportDialog {...defaultProps} canExport notReady="waiting" />);
+      expect(screen.getByRole('button', { name: /^Download/ })).toHaveFocus();
+    });
+
+    it('leaves the keyboard where it is when the notice goes on its own', () => {
+      const { rerender } = render(
+        <ExportDialog {...defaultProps} canExport={false} notReady={blocked} />
+      );
+      const other = screen.getByRole('radio', { name: 'STL' });
+      other.focus();
+      rerender(<ExportDialog {...defaultProps} canExport notReady={null} />);
+      expect(other).toHaveFocus();
+    });
   });
 
   it('calls onDownload when download button clicked', () => {
