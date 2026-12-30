@@ -1573,7 +1573,6 @@
   "binDesigner.footLatticeMismatch": "Den här lådan står en halv enhet förskjuten, men fötterna följer rutnätet — den går inte ner i en bottenplatta.",
   "binDesigner.fractionalEdgeMatchDrawer": "Anpassa till layouten",
   "binDesigner.fractionalEdgeMismatch": "Halvenhetsfoten i den här designen sitter på en annan kant än där den kopplade lådinsatsen ligger i lådan.",
-  "binDesigner.generateAMeshFirstToEnableExport": "Generera ett mesh först för att aktivera export",
   "binDesigner.gridSize": "Rutnätsstorlek",
   "binDesigner.gridUnit": "Rutnätsenhet",
   "binDesigner.gridUnitTooltip": "Storleken på en rutnätscell i mm (standard-Gridfinity = 42mm)",

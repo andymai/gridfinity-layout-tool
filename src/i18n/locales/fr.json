@@ -1573,7 +1573,6 @@
   "binDesigner.footLatticeMismatch": "Ce bac est décalé d'une demi-unité, mais ses pieds sont alignés sur la grille : il ne descendra pas dans une plaque.",
   "binDesigner.fractionalEdgeMatchDrawer": "Aligner sur la disposition",
   "binDesigner.fractionalEdgeMismatch": "Le pied demi-unité de ce modèle est sur un bord différent de l'emplacement du bac lié dans le tiroir.",
-  "binDesigner.generateAMeshFirstToEnableExport": "Générer un maillage d'abord pour activer l'export",
   "binDesigner.gridSize": "Taille de grille",
   "binDesigner.gridUnit": "Unité de grille",
   "binDesigner.gridUnitTooltip": "Taille d'une cellule de grille en mm (Gridfinity standard = 42mm)",

@@ -1536,7 +1536,6 @@
   "binDesigner.footLatticeMismatch": "此收纳盒偏移半格放置，但底脚按对齐网格排布，无法落入底板。",
   "binDesigner.fractionalEdgeMatchDrawer": "匹配布局",
   "binDesigner.fractionalEdgeMismatch": "此设计的半单位脚与所关联的收纳盒在抽屉中的位置不在同一条边上。",
-  "binDesigner.generateAMeshFirstToEnableExport": "请先生成网格以启用导出",
   "binDesigner.gridSize": "网格尺寸",
   "binDesigner.gridUnit": "网格单位",
   "binDesigner.gridUnitTooltip": "一个网格单元的尺寸（毫米）（标准 Gridfinity = 42mm）",

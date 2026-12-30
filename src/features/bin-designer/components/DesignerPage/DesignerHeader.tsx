@@ -5,16 +5,19 @@
  * Mobile/Tablet: Compact ToolSwitcher + name (tap=list, long-press=rename) | save status + action buttons
  */
 
+import type { ReactNode } from 'react';
 import { Button, IconButton, Input, Menu, PlusIcon, cn } from '@/design-system';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
+import { useEngineReady } from '@/shared/hooks/useEngineReady';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useCommunityPublishEntry } from '@/features/bin-designer/hooks/useCommunityPublish';
+import { useExportBlock } from '@/features/bin-designer/hooks/useExportBlock';
 import { useDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
@@ -68,6 +71,26 @@ function CommunityIcon() {
   );
 }
 
+const EXPORT_HINT_ID = 'export-disabled-hint';
+
+interface ExportHintProps {
+  reason: string | undefined;
+  children: ReactNode;
+}
+
+function ExportHint({ reason, children }: ExportHintProps) {
+  return (
+    <span className="inline-flex" title={reason}>
+      {children}
+      {reason && (
+        <span id={EXPORT_HINT_ID} className="sr-only">
+          {reason}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function DesignerHeader({
   isDesktop,
   isMobile,
@@ -106,6 +129,7 @@ export function DesignerHeader({
   const previewActive = useDesignPreviewActive();
   const previewBlocked = t('binDesigner.preview.applyOrDiscardFirst');
   const exportDisabled = !canExport || previewActive;
+  const exportReason = useExportBlock(!exportDisabled, useEngineReady())?.text;
   const publishHint = previewActive ? previewBlocked : t('community.publish.form.preparingPreview');
 
   // A tablet header has no room for these two either: the name would shrink to a letter.
@@ -181,11 +205,6 @@ export function DesignerHeader({
 
   return (
     <header className="h-12 flex items-center justify-between px-4 bg-surface-secondary border-b border-stroke-subtle">
-      {previewActive && (
-        <span id="design-preview-blocked-hint" className="sr-only">
-          {previewBlocked}
-        </span>
-      )}
       {isDesktop ? (
         /* ---- Desktop action bar ---- */
         <>
@@ -258,25 +277,27 @@ export function DesignerHeader({
 
             {/* Export button */}
             {isBin && (
-              <Button
-                variant="ghost"
-                onClick={() => setExportDialogOpen(true)}
-                disabled={exportDisabled}
-                className="px-2 py-1.5 text-sm font-normal rounded-md transition-all text-content-secondary bg-transparent hover:bg-surface-hover hover:text-content flex items-center gap-1.5"
-                title={previewActive ? previewBlocked : t('binDesigner.exportSTL')}
-                aria-label={t('binDesigner.exportBinAsStl')}
-                aria-describedby={previewActive ? 'design-preview-blocked-hint' : undefined}
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                  />
-                </svg>
-                <span className="hidden 2xl:inline">{t('common.export')}</span>
-              </Button>
+              <ExportHint reason={exportReason}>
+                <Button
+                  variant="ghost"
+                  onClick={() => setExportDialogOpen(true)}
+                  disabled={exportDisabled}
+                  className="px-2 py-1.5 text-sm font-normal rounded-md transition-all text-content-secondary bg-transparent hover:bg-surface-hover hover:text-content flex items-center gap-1.5"
+                  title={exportReason ? undefined : t('binDesigner.exportSTL')}
+                  aria-label={t('binDesigner.exportBinAsStl')}
+                  aria-describedby={exportReason ? EXPORT_HINT_ID : undefined}
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                    />
+                  </svg>
+                  <span className="hidden 2xl:inline">{t('common.export')}</span>
+                </Button>
+              </ExportHint>
             )}
 
             {isBin && <CopySettingsMenu variant="header" />}
@@ -437,28 +458,29 @@ export function DesignerHeader({
 
                 {/* Export button */}
                 {isBin && (
-                  <IconButton
-                    variant="ghost"
-                    onClick={() => setExportDialogOpen(true)}
-                    disabled={exportDisabled}
-                    title={previewActive ? previewBlocked : undefined}
-                    aria-label={t('binDesigner.exportBinAsStl')}
-                    aria-describedby={previewActive ? 'design-preview-blocked-hint' : undefined}
-                  >
-                    <svg
-                      className="h-4 w-4"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2}
+                  <ExportHint reason={exportReason}>
+                    <IconButton
+                      variant="ghost"
+                      onClick={() => setExportDialogOpen(true)}
+                      disabled={exportDisabled}
+                      aria-label={t('binDesigner.exportBinAsStl')}
+                      aria-describedby={exportReason ? EXPORT_HINT_ID : undefined}
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"
-                      />
-                    </svg>
-                  </IconButton>
+                      <svg
+                        className="h-4 w-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"
+                        />
+                      </svg>
+                    </IconButton>
+                  </ExportHint>
                 )}
 
                 <AddToLayoutButton />

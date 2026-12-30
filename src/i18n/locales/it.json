@@ -1573,7 +1573,6 @@
   "binDesigner.footLatticeMismatch": "Questo contenitore è spostato di mezza unità, ma i suoi piedini seguono la griglia: non entrerà in una piastra.",
   "binDesigner.fractionalEdgeMatchDrawer": "Adatta alla disposizione",
   "binDesigner.fractionalEdgeMismatch": "Il piede a mezza unità di questo design è su un bordo diverso da dove si trova il contenitore collegato nel cassetto.",
-  "binDesigner.generateAMeshFirstToEnableExport": "Genera prima una mesh per abilitare l'esportazione",
   "binDesigner.gridSize": "Dimensione griglia",
   "binDesigner.gridUnit": "Unità griglia",
   "binDesigner.gridUnitTooltip": "Dimensione di una cella della griglia in mm (Gridfinity standard = 42mm)",

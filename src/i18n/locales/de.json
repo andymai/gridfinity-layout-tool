@@ -1573,7 +1573,6 @@
   "binDesigner.footLatticeMismatch": "Diese Box steht eine halbe Einheit versetzt, ihre Füße sind aber auf das Raster ausgelegt – sie fällt nicht in eine Grundplatte.",
   "binDesigner.fractionalEdgeMatchDrawer": "An Layout anpassen",
   "binDesigner.fractionalEdgeMismatch": "Der Halbeinheit-Fuß dieses Designs liegt an einer anderen Kante als der verknüpfte Behälter in der Schublade.",
-  "binDesigner.generateAMeshFirstToEnableExport": "Erzeuge zuerst ein Mesh, um Export zu aktivieren",
   "binDesigner.gridSize": "Rastergröße",
   "binDesigner.gridUnit": "Rastereinheit",
   "binDesigner.gridUnitTooltip": "Größe einer Rasterzelle in mm (Standard-Gridfinity = 42mm)",
