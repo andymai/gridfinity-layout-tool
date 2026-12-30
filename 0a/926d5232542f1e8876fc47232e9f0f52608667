@@ -1,0 +1,67 @@
+CLAUDE.md
+  s_56cdbfe7709b88::t_0296eff6c5e1dd 104
+api/README.md
+  s_56cdbfe7709b88::t_980f8453017393 126-127
+api/_lib/credits/ledger.integration.test.ts
+  s_56cdbfe7709b88::t_12732d303d703a 15,87-95
+api/_lib/credits/ledger.ts
+  s_56cdbfe7709b88::t_c869c294f2e3bc 106-114
+api/_lib/credits/stripe.ts
+  s_56cdbfe7709b88::t_99a0cc3c48bdec 30-32
+api/_lib/docsAsk/agent.test.ts
+  s_56cdbfe7709b88::t_b0ebe983aa19eb 8-16,470,479-487
+api/_lib/docsAsk/agent.ts
+  s_56cdbfe7709b88::t_b1ff188171cc6f 23,25-28,30-33,104,206,211-212,218
+api/_lib/docsAsk/budget.test.ts
+  s_56cdbfe7709b88::t_0acb0f73a4369b 5,7-31,70-95
+api/_lib/docsAsk/budget.ts
+  s_56cdbfe7709b88::t_e2c8ead1a00c6c 1,8-18,32-59,82,84,88,92,98,102-108
+api/_lib/docsAsk/compactTurn.ts
+  s_56cdbfe7709b88::t_7b557c5eb17763 12,53
+api/_lib/docsAsk/dayLimits.test.ts
+  s_56cdbfe7709b88::t_46b06a662dd4cf 292
+api/_lib/docsAsk/dayLimits.ts
+  s_56cdbfe7709b88::t_276ced5203c896 10-12,79,157,178,183-184,189-191,197,199-200,211-213,216-220,224-225,227-243,265-266,268,277,280
+api/_lib/docsAsk/history.ts
+  s_56cdbfe7709b88::t_db434695c6e48e 106-107,123,156-157
+api/_lib/docsAsk/levels.test.ts
+  s_56cdbfe7709b88::t_7135538551480b 22-25,33
+api/_lib/docsAsk/levels.ts
+  s_56cdbfe7709b88::t_52e340bb95958a 3-7,9-10
+api/_lib/docsAsk/paid.ts
+  s_56cdbfe7709b88::t_18b9d2b04346f4 1-86
+api/_lib/docsAsk/pending.ts
+  s_56cdbfe7709b88::t_2ae4d46dbde80c 37-38,117
+api/_lib/docsAsk/replies.ts
+  s_56cdbfe7709b88::t_53aa5bc456f1c4 12-15
+api/_lib/docsAsk/resumeTurn.ts
+  s_56cdbfe7709b88::t_f688e709a230c8 19-20,41,90-92,134
+api/_lib/docsAsk/spend.ts
+  s_56cdbfe7709b88::t_504f8ac456b7ad 3-8,71-72,140,144,147-148,152,158,164
+api/_lib/docsAsk/streamTurn.ts
+  s_56cdbfe7709b88::t_5488e3866b1bac 6,16,28-32,65-66,78-99,135-136,148,151-153,183-186,200,227,253-254,277
+api/_lib/docsAsk/traces.ts
+  s_56cdbfe7709b88::t_5bb866edaae3ee 58-59,189
+api/_lib/redisKeys.ts
+  s_56cdbfe7709b88::t_f8a02027b40816 27,226-230
+api/docs-ask.paid.test.ts
+  s_56cdbfe7709b88::t_5aa55d38f32774 1-373
+api/docs-ask.ts
+  s_56cdbfe7709b88::t_d61be1f5c0ed01 19,22,51-54,92-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0a926d5232542f1e8876fc47232e9f0f52608667",
+  "prompts": {},
+  "sessions": {
+    "s_56cdbfe7709b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aeda2cb9-9b6e-4ae7-843c-aefe622831fa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
