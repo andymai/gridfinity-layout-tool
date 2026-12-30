@@ -156,10 +156,10 @@ function ToastItem({ toast, position, onRemove }: ToastItemProps) {
       `}
       role={toast.type === 'error' ? 'alert' : 'status'}
       onPointerEnter={(event) => {
-        if (event.pointerType === 'mouse') setIsPaused(true);
+        if (event.pointerType !== 'touch') setIsPaused(true);
       }}
       onPointerLeave={(event) => {
-        if (event.pointerType === 'mouse') setIsPaused(false);
+        if (event.pointerType !== 'touch') setIsPaused(false);
       }}
     >
       {/* Icon */}

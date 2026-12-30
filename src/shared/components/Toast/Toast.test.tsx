@@ -410,6 +410,43 @@ describe('ToastContainer', () => {
       expect(useToastStore.getState().toasts).toHaveLength(0);
     });
 
+    it('pauses the timer while a stylus hovers and resumes it when the stylus leaves', () => {
+      useToastStore.getState().addToast({ message: 'Stylus', type: 'info', duration: 2000 });
+
+      render(<ToastContainer />);
+
+      const toast = screen.getByRole('status');
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      fireEvent.pointerEnter(toast, { pointerType: 'pen' });
+
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+
+      expect(useToastStore.getState().toasts).toHaveLength(1);
+
+      fireEvent.pointerLeave(toast, { pointerType: 'pen' });
+
+      act(() => {
+        vi.advanceTimersByTime(900);
+      });
+
+      expect(useToastStore.getState().toasts).toHaveLength(1);
+
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+
+      expect(useToastStore.getState().toasts).toHaveLength(0);
+    });
+
     it('stays paused under the mouse while a finger taps the toast', () => {
       useToastStore.getState().addToast({ message: 'Hovered', type: 'info', duration: 2000 });
 
