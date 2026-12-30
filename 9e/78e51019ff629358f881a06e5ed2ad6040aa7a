@@ -1,0 +1,31 @@
+src/core/sync/wipeLocal.test.ts
+  s_c7c42ac970f068::t_57dba52667388b 148
+src/core/storage/storageKeys.ts
+  s_c7c42ac970f068::t_57dba52667388b 34-35,37
+src/core/sync/lastSignedInUser.test.ts
+  s_c7c42ac970f068::t_73612953fc1894 71
+  s_c7c42ac970f068::t_8e413a820cfd5a 70
+src/core/sync/nextAccount.test.ts
+  s_c7c42ac970f068::t_73612953fc1894 54,70-79
+  s_c7c42ac970f068::t_9a8275f4c60464 80-81
+.claude/skills/auth-and-sync/SKILL.md
+  s_c7c42ac970f068::t_57dba52667388b 26
+src/core/sync/lastSignedInUser.ts
+  s_c7c42ac970f068::t_57dba52667388b 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9e78e51019ff629358f881a06e5ed2ad6040aa7a",
+  "prompts": {},
+  "sessions": {
+    "s_c7c42ac970f068": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c14afe8d-ef19-47b0-8043-7c94c4d91e9f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
