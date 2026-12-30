@@ -79,12 +79,12 @@ The tab uses the <Ui k="binDesigner.tabMode.text" /> style by default, so the te
 
 ## Step 6: Export the print file
 
-1. Click <Ui k="common.export" /> (the download icon) in the header.
+1. Click <Ui k="common.export" /> in the header.
 2. Under <Ui k="export.format" />, pick 3MF, STL or STEP.
 3. Look at the name under <Ui k="export.fileName" />, and change it if you like.
 4. Click the download button at the bottom of the window.
 
-<Screenshot id="getting-started-first-bin-export" alt="Clicking the download icon in the header opens the Export window, with Format, File name, the print estimates and the Download STL button." spec="Bin designer, desktop 1440 px, the 3 x 2 x 4 Screw bin with six compartments and label tabs. Click the download icon in the header, then point at STL and Download STL. Frame the header and the window." />
+<Screenshot id="getting-started-first-bin-export" alt="Clicking Export in the header opens the Export window, with Format, File name, the print estimates and the Download STL button." spec="Bin designer, desktop 1440 px, the 3 x 2 x 4 Screw bin with six compartments and label tabs. Click the download icon in the header, then point at STL and Download STL. Frame the header and the window." />
 
 The window also shows <Ui k="binDesigner.printEstimatesPla" />: the filament, the weight, the print time and the cost of the bin.
 

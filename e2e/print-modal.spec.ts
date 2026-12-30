@@ -11,30 +11,30 @@ test.describe('Print Modal', () => {
 
   test('print button exists in header', async ({ page }) => {
     // Find the print button
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await expect(printButton).toBeVisible();
   });
 
   test('clicking print button opens modal', async ({ page }) => {
     // Find and click the print button
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await expect(printButton).toBeVisible();
 
     // Click the button
     await printButton.click();
 
     // Wait for modal to appear
-    const modalTitle = page.locator('text=Print Layout');
+    const modalTitle = page.locator('h2:has-text("Paper plan")');
     await expect(modalTitle).toBeVisible();
   });
 
   test('print modal has settings panel', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
-    await expect(page.locator('h2:has-text("Print Layout")')).toBeVisible();
+    await expect(page.locator('h2:has-text("Paper plan")')).toBeVisible();
 
     // Check for settings elements (use heading role to be specific)
     await expect(page.getByRole('heading', { name: 'Layers' })).toBeVisible();
@@ -46,11 +46,11 @@ test.describe('Print Modal', () => {
 
   test('print modal has preview panel', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
-    await expect(page.locator('h2:has-text("Print Layout")')).toBeVisible();
+    await expect(page.locator('h2:has-text("Paper plan")')).toBeVisible();
 
     // Check for preview content
     const preview = page.locator('.print-preview');
@@ -59,56 +59,56 @@ test.describe('Print Modal', () => {
 
   test('print modal can be closed with cancel button', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
-    await expect(page.locator('h2:has-text("Print Layout")')).toBeVisible();
+    await expect(page.locator('h2:has-text("Paper plan")')).toBeVisible();
 
     // Click cancel
     await page.locator('button:has-text("Cancel")').click();
 
     // Modal should be gone
-    await expect(page.locator('h2:has-text("Print Layout")')).not.toBeVisible();
+    await expect(page.locator('h2:has-text("Paper plan")')).not.toBeVisible();
   });
 
   test('print modal can be closed with escape key', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
-    await expect(page.locator('h2:has-text("Print Layout")')).toBeVisible();
+    await expect(page.locator('h2:has-text("Paper plan")')).toBeVisible();
 
     // Press escape
     await page.keyboard.press('Escape');
 
     // Modal should be gone
-    await expect(page.locator('h2:has-text("Print Layout")')).not.toBeVisible();
+    await expect(page.locator('h2:has-text("Paper plan")')).not.toBeVisible();
   });
 
   test('print modal can be closed by clicking overlay', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
-    await expect(page.locator('h2:has-text("Print Layout")')).toBeVisible();
+    await expect(page.locator('h2:has-text("Paper plan")')).toBeVisible();
 
     // Click on the overlay (outside the modal content)
     await page.getByTestId('dialog-overlay').click({ position: { x: 10, y: 10 } });
 
     // Modal should be gone
-    await expect(page.locator('h2:has-text("Print Layout")')).not.toBeVisible();
+    await expect(page.locator('h2:has-text("Paper plan")')).not.toBeVisible();
   });
 
   test('layer checkboxes can be toggled', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
-    await expect(page.locator('h2:has-text("Print Layout")')).toBeVisible();
+    await expect(page.locator('h2:has-text("Paper plan")')).toBeVisible();
 
     // Find layer checkbox (Layer 1 should exist by default)
     // Checkboxes are role="checkbox" with aria-label="Select Layer 1"
@@ -128,11 +128,11 @@ test.describe('Print Modal', () => {
 
   test('display option checkboxes work', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
-    await expect(page.locator('h2:has-text("Print Layout")')).toBeVisible();
+    await expect(page.locator('h2:has-text("Paper plan")')).toBeVisible();
 
     // Find "Size" checkbox and toggle it
     // Checkboxes are role="checkbox" with aria-label
@@ -163,11 +163,11 @@ test.describe('Print Modal', () => {
 
   test('bin list checkbox exists in modal', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
-    await expect(page.locator('h2:has-text("Print Layout")')).toBeVisible();
+    await expect(page.locator('h2:has-text("Paper plan")')).toBeVisible();
 
     // Check that bin list checkbox exists (default is unchecked per settings.ts)
     // Checkboxes are role="checkbox" with aria-label
