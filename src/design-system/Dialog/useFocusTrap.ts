@@ -1,4 +1,9 @@
 import { useEffect, useRef } from 'react';
+import {
+  DIALOG_MESSAGES,
+  isInMessages,
+  isTopmostContent,
+} from '@/design-system/Dialog/dialogStack';
 
 // Focus Trap Hook
 
@@ -16,11 +21,6 @@ const focusableSelector = [
 // jsdom has no checkVisibility.
 const isVisible = (el: HTMLElement): boolean => !('checkVisibility' in el) || el.checkVisibility();
 
-/**
- * Traps Tab focus inside `containerRef` while active and applies initial
- * focus on activation. Listens on the container (not document) so nested
- * dialogs and contained keyboard events don't interfere with each other.
- */
 export function useFocusTrap(
   containerRef: React.RefObject<HTMLElement | null>,
   isActive: boolean,
@@ -38,8 +38,8 @@ export function useFocusTrap(
     const container = containerRef.current;
     if (!container) return;
 
-    const getFocusableElements = () => {
-      return Array.from(container.querySelectorAll<HTMLElement>(focusableSelector)).filter(
+    const getFocusableElements = (root: ParentNode = container) => {
+      return Array.from(root.querySelectorAll<HTMLElement>(focusableSelector)).filter(
         (el) => el.tabIndex >= 0 && isVisible(el)
       );
     };
@@ -47,24 +47,45 @@ export function useFocusTrap(
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
 
-      const focusable = getFocusableElements();
-      if (focusable.length === 0) {
-        e.preventDefault();
-        return;
-      }
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
       const { activeElement } = document;
+      const controls = getFocusableElements();
+      const messages = isTopmostContent(container)
+        ? Array.from(document.querySelectorAll(DIALOG_MESSAGES)).flatMap(getFocusableElements)
+        : [];
+      const [here, there] = isInMessages(activeElement)
+        ? [messages, controls]
+        : [controls, messages];
 
-      if (e.shiftKey && (activeElement === first || activeElement === container)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && activeElement === last) {
-        e.preventDefault();
-        first.focus();
+      const isAtEdge = e.shiftKey
+        ? activeElement === here.at(0) || activeElement === container
+        : activeElement === here.at(-1);
+      if (here.length > 0 && !isAtEdge) return;
+
+      e.preventDefault();
+      const next = there.length > 0 ? there : here;
+      next.at(e.shiftKey ? -1 : 0)?.focus();
+    };
+
+    let lastInside: HTMLElement | null = null;
+    let focusedMessage: HTMLElement | null = null;
+    const messageGone = new MutationObserver(() => {
+      if (focusedMessage?.isConnected) return;
+      messageGone.disconnect();
+      if (document.activeElement !== document.body || !isTopmostContent(container)) return;
+      lastInside?.focus();
+      if (!container.contains(document.activeElement)) container.focus();
+    });
+    const handleFocusIn = ({ target }: FocusEvent) => {
+      messageGone.disconnect();
+      if (!(target instanceof HTMLElement)) return;
+      if (container.contains(target)) {
+        lastInside = target;
+      } else if (isInMessages(target)) {
+        focusedMessage = target;
+        messageGone.observe(document.body, { childList: true, subtree: true });
       }
     };
+    document.addEventListener('focusin', handleFocusIn);
 
     const target = initialFocusRef.current;
     if (target === 'container') {
@@ -81,6 +102,10 @@ export function useFocusTrap(
     }
 
     container.addEventListener('keydown', handleKeyDown);
-    return () => container.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      container.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('focusin', handleFocusIn);
+      messageGone.disconnect();
+    };
   }, [containerRef, isActive]);
 }

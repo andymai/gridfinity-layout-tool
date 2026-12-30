@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { useRef, type ReactNode } from 'react';
 import { Dialog, ConfirmDialog } from './Dialog';
 import { Popover } from '../Popover';
@@ -432,6 +432,162 @@ describe('Dialog', () => {
       screen.getByText('Last').focus();
       tab(false);
       expect(screen.getByText('First')).toHaveFocus();
+    });
+
+    describe('with messages outside the dialog', () => {
+      const messages = (
+        <div data-dialog-messages="">
+          <button>Undo</button>
+          <button>Dismiss</button>
+        </div>
+      );
+      const list = (
+        <Dialog.Root open onClose={vi.fn()} aria-label="List">
+          <button>First</button>
+          <button>Last</button>
+        </Dialog.Root>
+      );
+      const button = (name: string): HTMLElement => screen.getByRole('button', { name });
+
+      it('goes through the messages forward and backward', async () => {
+        const user = userEvent.setup();
+        render(
+          <>
+            {messages}
+            {list}
+          </>
+        );
+        button('Last').focus();
+        for (const name of ['Undo', 'Dismiss', 'First']) {
+          await user.tab();
+          expect(button(name)).toHaveFocus();
+        }
+        for (const name of ['Dismiss', 'Undo', 'Last']) {
+          await user.tab({ shift: true });
+          expect(button(name)).toHaveFocus();
+        }
+      });
+
+      it('stays in the dialog with no message', async () => {
+        const user = userEvent.setup();
+        render(
+          <>
+            <div data-dialog-messages="" />
+            {list}
+          </>
+        );
+        button('Last').focus();
+        await user.tab();
+        expect(button('First')).toHaveFocus();
+        await user.tab({ shift: true });
+        expect(button('Last')).toHaveFocus();
+      });
+
+      it('reaches the messages from a dialog that has no control', async () => {
+        render(
+          <>
+            {messages}
+            <Dialog.Root open onClose={vi.fn()} aria-label="Busy">
+              <button disabled>Busy</button>
+            </Dialog.Root>
+          </>
+        );
+        await userEvent.tab();
+        expect(button('Undo')).toHaveFocus();
+      });
+
+      it('joins them to the top dialog only', async () => {
+        const user = userEvent.setup();
+        render(
+          <>
+            {messages}
+            {list}
+            <Dialog.Root open onClose={vi.fn()} aria-label="Top">
+              <button>Top first</button>
+              <button>Top last</button>
+            </Dialog.Root>
+          </>
+        );
+        button('Last').focus();
+        await user.tab();
+        expect(button('First')).toHaveFocus();
+
+        button('Top last').focus();
+        await user.tab();
+        expect(button('Undo')).toHaveFocus();
+        await user.tab({ shift: true });
+        expect(button('Top last')).toHaveFocus();
+      });
+
+      it.each([
+        ['the control that had it before', true],
+        ['the dialog when that control is gone', false],
+      ])('gives the focus of a message that goes away to %s', async (_, keepsLast) => {
+        const view = (hasMessage: boolean, hasLast: boolean): ReactNode => (
+          <>
+            {hasMessage && messages}
+            <Dialog.Root open onClose={vi.fn()} aria-label="List">
+              <button>First</button>
+              {hasLast && <button>Last</button>}
+            </Dialog.Root>
+          </>
+        );
+        const { rerender } = render(view(true, true));
+        button('Last').focus();
+        await userEvent.tab();
+        expect(button('Undo')).toHaveFocus();
+
+        rerender(view(true, keepsLast));
+        expect(button('Undo')).toHaveFocus();
+        rerender(view(false, keepsLast));
+        await waitFor(() =>
+          expect(keepsLast ? button('Last') : screen.getByRole('dialog')).toHaveFocus()
+        );
+      });
+
+      it('leaves the focus alone when a message without it goes away', async () => {
+        const view = (hasMessage: boolean): ReactNode => (
+          <>
+            {hasMessage && messages}
+            {list}
+          </>
+        );
+        const { rerender } = render(view(true));
+        button('Undo').focus();
+        button('First').focus();
+        rerender(view(false));
+        await Promise.resolve();
+        expect(button('First')).toHaveFocus();
+      });
+
+      it('closes the dialog on Escape and keeps the keys of a message from the page', async () => {
+        const user = userEvent.setup();
+        const onClose = vi.fn();
+        const onPress = vi.fn();
+        const onPageKey = vi.fn();
+        window.addEventListener('keydown', onPageKey);
+        try {
+          render(
+            <>
+              <div data-dialog-messages="">
+                <button onClick={onPress}>Undo</button>
+              </div>
+              <Dialog.Root open onClose={onClose} aria-label="List">
+                <button>First</button>
+              </Dialog.Root>
+            </>
+          );
+          button('Undo').focus();
+          await user.keyboard('d{Enter}');
+          expect(onPress).toHaveBeenCalledTimes(1);
+          expect(button('Undo')).toHaveFocus();
+          await user.keyboard('{Escape}');
+          expect(onClose).toHaveBeenCalledTimes(1);
+          expect(onPageKey).not.toHaveBeenCalled();
+        } finally {
+          window.removeEventListener('keydown', onPageKey);
+        }
+      });
     });
   });
 

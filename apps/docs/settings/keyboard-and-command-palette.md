@@ -77,7 +77,7 @@ Most controls in the Layout Tool work from the keyboard. Press <kbd>Tab</kbd> to
 | Menus                      | The first item gets the focus. <kbd>↑</kbd> and <kbd>↓</kbd> move through the items and wrap at the ends. <kbd>Home</kbd> and <kbd>End</kbd> go to the first and last item. <kbd>Esc</kbd> or <kbd>Tab</kbd> closes the menu. |
 | Tabs and segmented buttons | The arrow keys move to the next or previous option. <kbd>Home</kbd> and <kbd>End</kbd> go to the first and last option.                                                                                                       |
 | The tab list in Settings   | <kbd>↑</kbd> and <kbd>↓</kbd> move through all the tabs, across the groups.                                                                                                                                                   |
-| Dialogs                    | The focus stays in the dialog. <kbd>Esc</kbd> closes it.                                                                                                                                                                      |
+| Dialogs                    | The focus stays in the dialog. While a message shows, <kbd>Tab</kbd> also goes to its buttons, such as Undo. <kbd>Esc</kbd> closes the dialog.                                                                                |
 
 In the layout editor, a <Ui k="app.skipToGridEditor" /> link shows when it gets the keyboard focus. Press <kbd>Enter</kbd> on it to jump to the grid. On the grid, the arrow keys move the selected bins. See [Keyboard shortcuts](../reference/shortcuts) for all grid keys.
 

@@ -10,6 +10,9 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { ToastContainer } from '@/shared/components/Toast';
+import { useSettingsStore } from '@/core/store/settings';
 import { DesignListDialog } from '@/features/bin-designer/components/DesignListDialog';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
@@ -377,6 +380,87 @@ describe('DesignListDialog', () => {
 
     await pressUndo(toast);
     expect(await screen.findByText('Screw Bin')).toBeInTheDocument();
+  });
+
+  describe('where the focus goes after a delete', () => {
+    beforeEach(() => {
+      resetAllStores();
+      useDesignerStore.setState({ currentDesignId: 'design-1' });
+    });
+
+    const focusedName = (): string | null => document.activeElement?.textContent ?? null;
+
+    function expectFocusOnDesign(name: string): void {
+      expect(document.activeElement).toHaveAttribute('role', 'option');
+      expect(focusedName()).toContain(name);
+    }
+
+    async function deleteWithKeys(
+      user: ReturnType<typeof userEvent.setup>,
+      name: string
+    ): Promise<void> {
+      (await screen.findByRole('button', { name: `More actions for ${name}` })).focus();
+      await user.keyboard('{Enter}');
+      await waitFor(() => expect(document.activeElement).toHaveAttribute('role', 'menuitem'));
+      await user.keyboard('{End}{Enter}{Enter}');
+      await waitFor(() => expect(screen.queryByText(name)).not.toBeInTheDocument());
+    }
+
+    it.each(['list', 'grid'] as const)(
+      'is on the next design in the %s, and the keyboard alone reaches Undo',
+      async (viewMode) => {
+        const user = userEvent.setup();
+        useSettingsStore.getState().updateSetting('designListViewMode', viewMode);
+        render(
+          <>
+            <ToastContainer />
+            <DesignListDialog open={true} onClose={onClose} />
+          </>
+        );
+        await deleteWithKeys(user, 'Tool Holder');
+        expectFocusOnDesign('Screw Bin');
+
+        for (let i = 0; i < 20 && focusedName() !== 'Undo'; i++) await user.tab();
+        expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+        await user.keyboard('{Enter}');
+
+        expect(await screen.findByText('Tool Holder')).toBeInTheDocument();
+        await waitFor(() =>
+          expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+        );
+        await waitFor(() =>
+          expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement)
+        );
+      }
+    );
+
+    it('is on the design before when the last one of the list goes', async () => {
+      render(<DesignListDialog open={true} onClose={onClose} />);
+      await deleteWithKeys(userEvent.setup(), 'Screw Bin');
+      expectFocusOnDesign('Tool Holder');
+    });
+
+    it('is on a button of the window when no design is left', async () => {
+      const DesignerStorage = await import('@/features/bin-designer/storage/DesignerStorage');
+      vi.mocked(DesignerStorage.listDesigns).mockResolvedValueOnce(ok([mockDesigns[0]]));
+      vi.mocked(DesignerStorage.listDesigns).mockResolvedValue(ok([]));
+      render(<DesignListDialog open={true} onClose={onClose} />);
+      await deleteWithKeys(userEvent.setup(), 'Tool Holder');
+      expect(screen.getByRole('button', { name: 'Import' })).toHaveFocus();
+    });
+
+    it('is on a design after a delete of the selected ones', async () => {
+      const user = userEvent.setup();
+      render(<DesignListDialog open={true} onClose={onClose} />);
+      await screen.findByText('Screw Bin');
+      await user.click(screen.getByRole('button', { name: 'Select' }));
+      await user.click(screen.getByText('Screw Bin'));
+      await user.click(screen.getByRole('button', { name: 'Delete' }));
+      const confirm = screen.getByRole('dialog', { name: 'Delete designs' });
+      await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
+      await waitFor(() => expect(screen.queryByText('Screw Bin')).not.toBeInTheDocument());
+      expectFocusOnDesign('Tool Holder');
+    });
   });
 
   it('starts inline rename via overflow menu', async () => {

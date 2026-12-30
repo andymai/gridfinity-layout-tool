@@ -52,7 +52,7 @@ export function DesignActions({
     menuButtonRef,
     menuRef,
     toggle: handleMenuToggle,
-    close: closeMenu,
+    closeToButton,
     withClose: handleAction,
     onMenuKeyDown,
   } = useAnchoredMenu({ onClose: () => resetDelete() });
@@ -62,8 +62,8 @@ export function DesignActions({
     handleClick: handleDeleteClick,
     reset: resetDelete,
   } = useTwoClickDelete(() => {
+    closeToButton();
     onDelete();
-    closeMenu();
   });
 
   const handleDelete = (e: React.MouseEvent) => {
