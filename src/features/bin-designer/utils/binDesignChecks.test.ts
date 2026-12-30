@@ -100,6 +100,16 @@ describe('the floor raises of a design', () => {
     expect(cutShort(raised([10.35, null, 15]))).toEqual([]);
   });
 
+  it('measures a Flat base at its full wall height, with a base-only setting left on it', () => {
+    const flat = base({ style: 'flat', tile: true });
+    expect(cutShort(raised([5, 0], flat))).toEqual([]);
+    expect(cutShort(raised([15, 0], flat))).toEqual([]);
+    expect(cutShort(raised([20, 0], flat))).toEqual(
+      cutShort(raised([20, 0], base({ style: 'flat' })))
+    );
+    expect(cutShort(raised([20, 0], flat))).toHaveLength(1);
+  });
+
   it('names the whole raise on a custom shape', () => {
     const cellMask = { cols: 4, rows: 2, cells: [1, 1, 1, 1, 1, 1, 0, 0] as (0 | 1)[] };
     expect(cutShort(raised([15, 0], { cellMask }))).toEqual(wholeRaise);
