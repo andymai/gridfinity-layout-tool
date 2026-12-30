@@ -32,13 +32,15 @@ const FALLBACK_MODELS: Readonly<Partial<Record<string, string>>> = {
   [DEEP_MODEL]: 'claude-opus-5-5',
 };
 export const EFFORT: Effort = 'medium';
-
 /**
- * The app door decides changes, so it thinks harder. Each request of a door
- * keeps one level: a new level starts a new messages cache, so a resume at
- * another level than its ask writes the whole chat again.
+ * The models with an effort of their own. Each model keeps one effort: a new
+ * one starts a new messages cache, so a resume at another effort than its ask
+ * writes the whole chat again.
  */
-export const doorEffort = (door: 'app' | 'docs'): Effort => (door === 'app' ? 'high' : EFFORT);
+const MODEL_EFFORTS: Readonly<Partial<Record<string, Effort>>> = {
+  [QUICK_MODEL]: 'high',
+  [DEEP_MODEL]: 'high',
+};
 
 /**
  * How much of a round's text waits before it streams: text that a tool call
@@ -101,8 +103,9 @@ export interface AgentOptions {
   /** Filled as rounds finish, so a failed answer still reports what it spent. */
   readonly progress: AgentProgress;
   readonly signal: AbortSignal;
-  /** Deep has its own model, and the eval compares models and effort levels. */
+  /** Deep has its own model, and the eval compares models. */
   readonly model?: string;
+  /** For the eval. Absent: each model answers at its own effort. */
   readonly effort?: Effort;
   /** Tools that the reader's browser runs. A call to one ends the request until the reader answers. */
   readonly clientTools?: ClientTools;
@@ -200,7 +203,7 @@ export function requestParams(
   messages: MessageParam[],
   lastRound: boolean,
   model: string = MODEL,
-  effort: Effort = EFFORT
+  effort: Effort = MODEL_EFFORTS[model] ?? EFFORT
 ): Anthropic.Beta.MessageCreateParamsStreaming {
   const fallback = FALLBACK_MODELS[model];
   return {
