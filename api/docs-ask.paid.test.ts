@@ -3,6 +3,7 @@
  * ledger are stand-ins: `ledger.integration.test.ts` covers the ledger's scripts.
  */
 import { randomUUID } from 'crypto';
+import Anthropic from '@anthropic-ai/sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { DEEP_MODEL } from './_lib/docsAsk/agent.js';
@@ -177,6 +178,8 @@ const result = (answer: string, more: Partial<AgentResult> = {}): AgentResult =>
   pending: null,
   ...more,
 });
+const apiError = (status: number) =>
+  new Anthropic.APIError(status, { type: 'error' }, undefined, new Headers());
 const lastOptions = (): AgentOptions => mocks.runAgent.mock.calls.at(-1)?.[0] as AgentOptions;
 
 beforeEach(() => {
@@ -275,6 +278,7 @@ describe('a Deep question', () => {
       },
       25,
     ],
+    ['the model API refuses', () => Promise.reject(apiError(400)), 25],
     ['is stopped before its first word', () => (leave(), Promise.reject(new Error('aborted'))), 25],
     [
       'is stopped after its first word',
@@ -412,6 +416,23 @@ describe('a paid turn that waits for the browser', () => {
     mocks.runAgent.mockRejectedValueOnce(new Error('down'));
     await resume(pending);
     expect(mocks.balance).toBe(25);
+  });
+
+  it.each([
+    ['400', apiError(400), 23],
+    ['413', apiError(413), 23],
+    ['422', apiError(422), 23],
+    ['429', apiError(429), 25],
+    ['500', apiError(500), 25],
+    ['529', apiError(529), 25],
+    ['nothing', new Anthropic.APIConnectionError({}), 25],
+  ])('settles by the cause when the model API answers %s', async (_name, error, left) => {
+    const pending = await waiting();
+    mocks.runAgent.mockRejectedValueOnce(error);
+    expect((await resume(pending)).last?.event).toBe('error');
+    expect(mocks.balance).toBe(left);
+    expect(balanceAtEnd).toBe(left);
+    expect(mocks.holds.size).toBe(0);
   });
 
   it('gives them back one time when the ledger missed that it waits', async () => {

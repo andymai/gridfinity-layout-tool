@@ -21,6 +21,18 @@ export function failureCode(caught: unknown): FailureCode {
   return status >= 400 && status < 500 && status !== 408 ? 'unavailable' : 'failed';
 }
 
+const CONTENT_STATUSES: ReadonlySet<number> = new Set([400, 413, 422]);
+
+/**
+ * The API refused what the request holds. An error that arrives in the stream
+ * has no status, and a billing error is about the account of this site.
+ */
+export function refusedContent(caught: unknown): boolean {
+  if (!(caught instanceof Anthropic.APIError) || caught.type === 'billing_error') return false;
+  const { status, type } = caught as { status?: number; type: string | null };
+  return status === undefined ? type === 'invalid_request_error' : CONTENT_STATUSES.has(status);
+}
+
 export function failureDetail(caught: unknown): string {
   if (caught instanceof Anthropic.APIError) {
     const kind = caught.type ?? caught.constructor.name;
