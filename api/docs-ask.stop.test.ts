@@ -4,7 +4,7 @@
  * corpus are stand-ins.
  */
 import { createServer } from 'node:http';
-import type { RequestListener, Server } from 'node:http';
+import type { RequestListener, Server, ServerOptions } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { VercelResponse } from '@vercel/node';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -74,8 +74,8 @@ vi.mock('./_lib/docsAsk/source.js', () => ({
 }));
 
 const servers: Server[] = [];
-async function listen(listener: RequestListener): Promise<string> {
-  const server = createServer(listener);
+async function listen(listener: RequestListener, options: ServerOptions = {}): Promise<string> {
+  const server = createServer(options, listener);
   servers.push(server);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -108,9 +108,13 @@ const callsTool = (send: Send): void => {
 };
 
 /** A model whose last round goes on until its caller leaves. */
-async function endlessModel(rounds: readonly ((send: Send) => void)[] = [writes]) {
+async function endlessModel(
+  rounds: readonly ((send: Send) => void)[] = [writes],
+  options?: ServerOptions
+) {
   const model = { url: '', calls: 0, left: Promise.withResolvers<undefined>() };
-  model.url = await listen((_req, res) => {
+  model.url = await listen((req, res) => {
+    req.resume();
     const round = rounds[model.calls++];
     const last = model.calls === rounds.length;
     if (last) res.on('close', () => model.left.resolve(undefined));
@@ -122,7 +126,7 @@ async function endlessModel(rounds: readonly ((send: Send) => void)[] = [writes]
     send('message_start', { message: { ...message, model: 'claude-opus-5-6' } });
     round?.(send);
     if (!last) res.end();
-  });
+  }, options);
   return model;
 }
 
@@ -263,6 +267,17 @@ describe('a reader who leaves', () => {
       expect(stopped).toBeLessThan(0.05);
     }
   );
+
+  it('ends the model call of a later round, also when its body fills the buffer of the model server', async () => {
+    const model = await endlessModel([callsTool, writes], { highWaterMark: 1 });
+    vi.stubEnv('ANTHROPIC_BASE_URL', model.url);
+    await stopAt('text');
+    await model.left.promise;
+    await hostEnds();
+
+    expect(model.calls).toBe(2);
+    expect(mocks.balance).toBe(23);
+  });
 
   it('asks no model and charges nothing when the reader left before the answer began', async () => {
     const model = await endlessModel();
