@@ -22,11 +22,9 @@ import {
   type DesignerSearchResult,
 } from '@/features/bin-designer/search/useDesignerSettingsSearch';
 import type { HighlightRange } from '@/features/bin-designer/search/matcher';
-import {
-  showAvailability,
-  showOffSettings,
-} from '@/features/bin-designer/search/controlAvailability';
+import { showAvailability } from '@/features/bin-designer/search/controlAvailability';
 import { offSettings } from '@/features/bin-designer/search/offSettings';
+import { showOffSettings } from '@/shared/help/shownOffSettings';
 
 interface DesignerSearchBarProps {
   readonly splitOptionsShown: boolean;

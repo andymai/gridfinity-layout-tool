@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useToastStore } from '@/core/store/toast';
 import { showBaseplateSettings } from '@/features/baseplate/utils/showBaseplateSettings';
-import { shownOffSettings } from '@/features/bin-designer/search/controlAvailability';
+import { shownOffSettings } from '@/shared/help/shownOffSettings';
 import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
 import { showDesignerSettings } from '@/features/bin-designer/utils/showDesignerSettings';
 import type { FeatureHelpEntry, HelpEntry, HelpRoute } from '@/shared/help/helpEntry';
@@ -62,7 +62,7 @@ export function useOpenHelpEntry(): (entry: FeatureHelpEntry) => Promise<void> {
         await jumpToHelpTarget(target);
         return;
       }
-      const off = offSettingOf(entry, 'designer', shownOffSettings());
+      const off = offSettingOf(entry, shownOffSettings());
       if (off?.at) {
         // The search row could not say this before the page was open.
         if (away) useToastStore.getState().addToast(off.reason, 'info');

@@ -9,7 +9,7 @@ import { LockIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
 import type { HelpEntry } from '@/shared/help/helpEntry';
 import { ShortcutBadge } from '@/shared/components/ShortcutBadge';
-import type { OffSetting } from '@/features/bin-designer/search/controlAvailability';
+import type { OffSetting } from '@/shared/help/shownOffSettings';
 import { SETTINGS_SURFACE } from './settingEntries';
 import { useOpenHelpEntry } from './useOpenHelpEntry';
 

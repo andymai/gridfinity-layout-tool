@@ -5,7 +5,8 @@ import { controlLocks, type LockFacts } from '@/features/bin-designer/utils/cont
 import type { TFunction } from '@/i18n';
 import { bodyOverhangEnabled } from '@/shared/utils/bodyShape';
 import { isFractional } from '@/core/constants';
-import type { ControlAvailabilityContext, OffSetting } from './controlAvailability';
+import type { OffSetting } from '@/shared/help/shownOffSettings';
+import type { ControlAvailabilityContext } from './controlAvailability';
 
 /** The lock of each entry in the designer's search lists. */
 const LOCK_OF: Readonly<Partial<Record<string, LockedControl>>> = {

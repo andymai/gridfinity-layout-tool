@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { DesignerSearchBar } from './DesignerSearchBar';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { shownOffSettings } from '@/features/bin-designer/search/controlAvailability';
+import { shownOffSettings } from '@/shared/help/shownOffSettings';
 import { jumpToDesignerControl } from '@/features/bin-designer/settingsManifest';
 
 vi.mock('@/features/bin-designer/settingsManifest', async (importOriginal) => {

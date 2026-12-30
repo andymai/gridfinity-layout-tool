@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, cleanup, render, screen, fireEvent } from '@testing-library/react';
+import { shownOffSettings } from '@/shared/help/shownOffSettings';
 import { gridUnits, mm } from '@gridfinity/branded-types';
 import { BaseSection } from './BaseSection';
 import { useLayoutStore } from '@/core/store/layout';
@@ -116,6 +117,20 @@ describe('BaseSection', () => {
       expect(row()).toHaveAccessibleDescription('baseplate.connectors.onePiece');
       expect(screen.queryByRole('radiogroup')).toBeNull();
       expect(row().closest('[data-help-target="bp-connectors"]')).not.toBeNull();
+    });
+
+    it('gives the same reason to the search, until the plate splits or the panel closes', () => {
+      const reason = (id = 'bp-connectors'): string | undefined => shownOffSettings()(id)?.reason;
+      onePiece();
+      expect(reason()).toBe('baseplate.connectors.onePiece');
+      expect(reason('bp-magnets')).toBeUndefined();
+      const { tiling, setTiling } = useBaseplatePageStore.getState();
+      act(() => setTiling(tiling && { ...tiling, isSplit: true }));
+      expect(reason()).toBeUndefined();
+      act(() => setTiling(tiling));
+      expect(reason()).toBe('baseplate.connectors.onePiece');
+      cleanup();
+      expect(reason()).toBeUndefined();
     });
 
     it('keeps the stored style in sight for when the plate splits', () => {

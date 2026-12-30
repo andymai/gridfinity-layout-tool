@@ -5,7 +5,7 @@
  * with the Help window.
  */
 
-import { PLATE_CONTROL } from '@/features/baseplate/components/BaseplatePanel/plateControls';
+import type { PLATE_CONTROL } from '@/features/baseplate/components/BaseplatePanel/plateControls';
 import { PANEL_GROUPS } from '@/features/bin-designer/components/ParameterPanel/panelGroups';
 import {
   DESIGNER_CONTROL_SEARCH,
@@ -74,17 +74,23 @@ function designerEntries(known: ReadonlySet<string>): HelpEntry[] {
 }
 
 const PLATE_BASE = 'baseplate.sectionBase';
-const PLATE_SETTINGS: readonly (readonly [id: string, titleKey: string, section?: string])[] = [
-  [PLATE_CONTROL.sync, 'baseplate.syncWithLayout', 'baseplate.sectionDimensions'],
-  [PLATE_CONTROL.size, 'baseplate.sectionDimensions'],
-  [PLATE_CONTROL.padding, 'baseplate.padding', 'baseplate.sectionDimensions'],
-  [PLATE_CONTROL.stack, 'baseplate.stackPrint.enable'],
-  [PLATE_CONTROL.connectors, 'baseplate.connectors.label', PLATE_BASE],
-  [PLATE_CONTROL.eco, 'baseplate.ecoPlate', PLATE_BASE],
-  [PLATE_CONTROL.magnets, 'baseplate.magnetHoles', PLATE_BASE],
-  [PLATE_CONTROL.floor, 'baseplate.solidFloor', PLATE_BASE],
-  [PLATE_CONTROL.screws, 'baseplate.screwHoles.label', PLATE_BASE],
-  [PLATE_CONTROL.mountMagnets, 'baseplate.mountMagnets.label', PLATE_BASE],
+// Types only: the file of these ids brings the split planner with it.
+type PlateControlId = (typeof PLATE_CONTROL)[keyof typeof PLATE_CONTROL];
+const PLATE_SETTINGS: readonly (readonly [
+  id: PlateControlId,
+  titleKey: string,
+  section?: string,
+])[] = [
+  ['bp-sync', 'baseplate.syncWithLayout', 'baseplate.sectionDimensions'],
+  ['bp-size', 'baseplate.sectionDimensions'],
+  ['bp-padding', 'baseplate.padding', 'baseplate.sectionDimensions'],
+  ['bp-stack', 'baseplate.stackPrint.enable'],
+  ['bp-connectors', 'baseplate.connectors.label', PLATE_BASE],
+  ['bp-eco-plate', 'baseplate.ecoPlate', PLATE_BASE],
+  ['bp-magnet-holes', 'baseplate.magnetHoles', PLATE_BASE],
+  ['bp-solid-floor', 'baseplate.solidFloor', PLATE_BASE],
+  ['bp-screws', 'baseplate.screwHoles.label', PLATE_BASE],
+  ['bp-mount-magnets', 'baseplate.mountMagnets.label', PLATE_BASE],
 ];
 
 const plateEntries = (): HelpEntry[] =>

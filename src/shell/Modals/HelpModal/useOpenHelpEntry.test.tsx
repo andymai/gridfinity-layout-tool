@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useToastStore } from '@/core/store/toast';
-import { showOffSettings } from '@/features/bin-designer/search/controlAvailability';
+import { showOffSettings } from '@/shared/help/shownOffSettings';
 import type { FeatureHelpEntry, HelpRoute } from '@/shared/help/helpEntry';
 import { markJumpReady } from '@/shared/help/helpJumpDispatcher';
 import { resetAllStores } from '@/test/testUtils';

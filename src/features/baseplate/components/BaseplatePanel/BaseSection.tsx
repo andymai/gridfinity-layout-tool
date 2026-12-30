@@ -7,6 +7,7 @@
  * content, so it never shows as an empty collapsible group.
  */
 
+import { useEffect } from 'react';
 import { useSettingsStore } from '@/core/store/settings';
 import { useLayoutStore } from '@/core/store/layout';
 import {
@@ -40,6 +41,7 @@ import {
   resolveScrewHeadDiameter,
 } from '@/shared/generation/screwHolePlan';
 import { useTranslation } from '@/i18n';
+import { showOffSettings } from '@/shared/help/shownOffSettings';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { SettingsRow } from '@/shared/components/SettingsRow';
@@ -61,6 +63,7 @@ import {
   connectorLockReason,
   connectorLocks,
   everyConnectorLock,
+  onePieceLock,
 } from '../../utils/connectorLocks';
 import {
   exportedParams,
@@ -126,6 +129,13 @@ export function BaseSection() {
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const lowProfileBase = useLayoutStore((s) => s.layout.lowProfileBase === true);
   const screwPadMm = usePlateScrewPadMm(undefined, exportFormat);
+
+  const onePiece = tiling ? onePieceLock(tiling) : undefined;
+  useEffect(() => {
+    if (!onePiece) return undefined;
+    const reason = connectorLockReason(onePiece, t);
+    return showOffSettings(() => (id) => (id === PLATE_CONTROL.connectors ? { reason } : null));
+  }, [onePiece, t]);
 
   // Render when the section has any content: connectors (once the split is
   // planned), magnets/floor (not stacking), or the corner-radius control (no

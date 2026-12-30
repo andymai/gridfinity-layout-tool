@@ -46,28 +46,7 @@ export interface ControlAvailabilityContext {
   readonly toolSetAvailable: boolean;
 }
 
-/** A setting that the open design cannot use now. */
-export interface OffSetting {
-  readonly reason: string;
-  /** The control to change first, where the setting itself does not show. */
-  readonly at?: string;
-}
-type OffReader = () => (id: string) => OffSetting | null;
-
 let shown: ControlAvailabilityContext | null = null;
-let readOff: OffReader | null = null;
-
-/** Which settings are off in the panel that shows, by their search id. No panel knows of none. */
-export function shownOffSettings(): (id: string) => OffSetting | null {
-  return readOff?.() ?? (() => null);
-}
-
-export function showOffSettings(reader: OffReader): () => void {
-  readOff = reader;
-  return () => {
-    if (readOff === reader) readOff = null;
-  };
-}
 
 /**
  * The search bar's context, for code outside the panel that sends the reader

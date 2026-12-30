@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
-import { showOffSettings } from '@/features/bin-designer/search/controlAvailability';
+import { showOffSettings } from '@/shared/help/shownOffSettings';
 import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { HelpModal } from './HelpModal';
 import { resetAllStores } from '@/test/testUtils';
@@ -155,7 +155,6 @@ describe('HelpModal', () => {
     });
 
     it('says why it is off, where the open bin tells', () => {
-      window.history.replaceState(null, '', '/designer');
       const stop = showOffSettings(
         () => (id) => (id === 'opt-lid-attachment' ? { reason: 'Turn on Lid first' } : null)
       );
@@ -165,7 +164,6 @@ describe('HelpModal', () => {
         within(row('binDesigner.lid.attachment')).getByText('Turn on Lid first')
       ).toBeVisible();
       stop();
-      window.history.replaceState(null, '', '/');
     });
   });
 });

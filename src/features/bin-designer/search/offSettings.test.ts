@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import type { BinParams } from '@/features/bin-designer/types';
 import type { TFunction } from '@/i18n';
+import type { OffSetting } from '@/shared/help/shownOffSettings';
 import {
   isDesignerControlAvailable,
   isDesignerOptionAvailable,
   type ControlAvailabilityContext,
-  type OffSetting,
 } from './controlAvailability';
 import { DESIGNER_CONTROL_SEARCH, DESIGNER_OPTION_RECORDS } from './designerControlRegistry';
 import { offSettings } from './offSettings';
