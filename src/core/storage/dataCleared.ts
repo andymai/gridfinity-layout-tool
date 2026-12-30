@@ -205,10 +205,7 @@ export function clearChatSession(): void {
   }
 }
 
-/**
- * For a clear that has begun without the chats, because it can still fail and
- * leave them. The other tabs drop their open chats as they start again.
- */
+/** For a clear that began without the chats. Other tabs drop theirs as they start again. */
 export function clearChatsInAllTabs(): void {
   const id = generateUUID();
   signalOtherTabs({ id, chats: id, running: true });

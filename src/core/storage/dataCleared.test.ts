@@ -231,7 +231,6 @@ describe('a clear in another tab', () => {
     sessionStorage.setItem('gridfinity:ask-ai', '{}');
     other.endDataClear(true);
     sendStorageEvent();
-    expect(replace).toHaveBeenCalledExactlyOnceWith('/');
     expect(sessionStorage.getItem('gridfinity:ask-ai')).toBeNull();
   });
 

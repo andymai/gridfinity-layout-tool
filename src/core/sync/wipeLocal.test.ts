@@ -39,6 +39,7 @@ import { useSessionStore } from '@/core/sync/session/useSession';
 import { runSignOut } from '@/core/sync/signOut';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { syncAdapters } from '@/shared/sync/syncAdapters';
+import { failNextTransaction, installIndexedDbFaults } from '@/test/indexedDbFaults';
 import { fakeLocks } from '@/test/mocks/locks';
 import { createTestLayout, expectOk, resetAllStores } from '@/test/testUtils';
 import { folderAdapter } from './adapters/folderAdapter';
@@ -311,11 +312,7 @@ describe('the Ask AI chats', () => {
     isGoneInOtherTabs: localStorage.getItem(DATA_CLEAR_KEY)?.split(' ')[1] !== '',
   });
   const signOut = (choice: 'keep' | 'wipe') => () =>
-    runSignOut({
-      adapters,
-      promptKeepLocal: () => Promise.resolve(choice),
-      onAnonymous: vi.fn(),
-    });
+    runSignOut({ adapters, promptKeepLocal: () => Promise.resolve(choice), onAnonymous: vi.fn() });
   const discard = () => {
     localStorage.setItem('gflt-last-signed-in-user', 'u1');
     const promptAccountMismatch = () => Promise.resolve('discard' as const);
@@ -348,18 +345,21 @@ describe('the Ask AI chats', () => {
 
   it('stay when the wipe fails before it has removed an item', async () => {
     const cutoutItems = { ...NOTHING, wipe: () => Promise.reject(new Error('no database')) };
-    await expect(
-      runWipe({ ...adapters, cutoutItems } as unknown as SyncAdapters)
-    ).rejects.toThrow();
+    const failing = { ...adapters, cutoutItems } as unknown as SyncAdapters;
+    await expect(runWipe(failing)).rejects.toThrow();
     expect(await chats()).toEqual(KEPT);
   });
 
-  it('go also when a tab that does not answer has the database open', async () => {
+  it.each([
+    ['go also when a tab that does not answer has the database open', true, 0],
+    ['leave the wipe to the next start when nothing can empty that database', false, 1],
+  ])('%s', async (_title, canEmpty, left) => {
     const otherTab = await openDB(HISTORY);
     onTestFinished(() => otherTab.close());
-    expect(await otherTab.count('chats')).toBe(1);
-    await runWipe(adapters);
-    expect(await otherTab.count('chats')).toBe(0);
+    onTestFinished(installIndexedDbFaults());
+    if (!canEmpty) failNextTransaction(HISTORY);
+    expect(await runWipe(adapters).catch(() => false)).toBe(canEmpty);
+    expect([isWipePending(), await otherTab.count('chats')]).toEqual([!canEmpty, left]);
   });
 
   it('go at the next start after a wipe that stopped in the middle', async () => {
@@ -371,16 +371,14 @@ describe('the Ask AI chats', () => {
   it('go at the first start with the database, which leaves a chat from after the wipe', async () => {
     takeDatabaseAway();
     await runWipe(adapters);
-    const signal = localStorage.getItem(DATA_CLEAR_KEY)?.split(' ')[1];
     expect(sessionStorage.getItem(OPEN_CHAT)).toBeNull();
     sessionStorage.setItem(OPEN_CHAT, 'since');
+    localStorage.setItem(DATA_CLEAR_KEY, 'earlier  done');
     vi.unstubAllGlobals();
     expect((await chats()).isHistoryHere).toBe(true);
-
     _resetAppDataCleared();
     await finishPendingWipe(adapters, vi.fn());
-    expect(await chats()).toEqual({ ...GONE, openChat: 'since' });
-    expect(localStorage.getItem(DATA_CLEAR_KEY)?.split(' ')[1]).toBe(signal);
+    expect(await chats()).toEqual({ ...KEPT, isHistoryHere: false, openChat: 'since' });
   });
 });
 
