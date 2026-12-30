@@ -45,6 +45,7 @@ export function meshDataToPayload(mesh: MeshData): GenerationResult {
     labelPlates: mesh.labelPlates,
     labelTextOverflow: mesh.labelTextOverflow,
     typeStem: mesh.typeStem,
+    floorTextOmitted: mesh.floorTextOmitted,
     error: null,
     timingMs: 0,
   };

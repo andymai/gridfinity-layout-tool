@@ -78,6 +78,7 @@ export interface GenerationResult {
    *  the worker because the drop leaves no trace in the mesh to observe. */
   readonly labelTextOverflow?: LabelTextOverflow[];
   readonly typeStem?: TypeStem;
+  readonly floorTextOmitted?: true;
   /** The ids of the STL imprint pockets that this build leaves out, because their files are not on this device yet. */
   readonly pendingCutouts?: string[];
   /** The nozzle that its label pockets fit, where that changes them. See `withSocketNozzle`. */

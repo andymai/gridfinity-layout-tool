@@ -22,6 +22,9 @@ export interface AskAiCreditsOfferProps {
 // One time for the page and each place, because the menu mounts the offer each time it opens.
 const counted = new Set<AskAiCreditsOfferProps['from']>();
 
+/** Stands for the link in the sentence, because each language puts it in another place. */
+const LINK = '\n';
+
 /** One pack of credits, and the way to pay for it. A reader without an account signs in first. */
 export function AskAiCreditsOffer({
   tool,
@@ -65,6 +68,22 @@ export function AskAiCreditsOffer({
     currency: 'USD',
     maximumFractionDigits: 0,
   }).format(PACK.usd);
+  const [beforeLink, afterLink] = t('askAi.credits.agree', { terms: LINK }).split(LINK);
+  const agreement = (
+    <p className="text-xs text-balance text-content-secondary">
+      {beforeLink}
+      {/* Padding on an inline link gives a finger 44 px and keeps the height of the line. */}
+      <a
+        className="text-accent underline underline-offset-2 pointer-coarse:py-4"
+        href="/terms"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {t('askAi.credits.terms')}
+      </a>
+      {afterLink}
+    </p>
+  );
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -82,6 +101,7 @@ export function AskAiCreditsOffer({
           <p className="text-xs text-balance text-content-secondary">
             {t(freeAfter ? 'askAi.credits.signInFree' : 'askAi.credits.signIn')}
           </p>
+          {agreement}
           <Button
             type="button"
             variant="primary"
@@ -104,16 +124,19 @@ export function AskAiCreditsOffer({
           </Button>
         </>
       ) : (
-        <Button
-          type="button"
-          variant="primary"
-          size="sm"
-          className="pointer-coarse:min-h-[44px]"
-          disabled={leaving}
-          onClick={() => leave(() => openPayment(tool, { had, deep }))}
-        >
-          {t(leaving ? 'askAi.credits.opening' : 'askAi.credits.buy', { count: PACK.credits })}
-        </Button>
+        <>
+          {agreement}
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            className="pointer-coarse:min-h-[44px]"
+            disabled={leaving}
+            onClick={() => leave(() => openPayment(tool, { had, deep }))}
+          >
+            {t(leaving ? 'askAi.credits.opening' : 'askAi.credits.buy', { count: PACK.credits })}
+          </Button>
+        </>
       )}
       {failed && (
         <p role="alert" className="text-xs text-warning">

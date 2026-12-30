@@ -38,6 +38,7 @@ interface Placing {
   readonly dy: number;
   readonly ids?: (count: number) => string;
   readonly maxWidthMm?: number;
+  readonly cellMm?: { readonly width: number; readonly depth: number };
 }
 
 /** Parts as Add a tool set writes them, on top of `before`. */
@@ -51,6 +52,7 @@ function withSet(before: readonly Cutout[], placing: Placing): Cutout[] {
     },
     names: { pocket: (size) => `${size} mm tool`, channel: 'Finger channel' },
     ...(placing.maxWidthMm === undefined ? {} : { maxWidthMm: placing.maxWidthMm }),
+    ...(placing.cellMm === undefined ? {} : { cellMm: placing.cellMm }),
   });
   if (!made) throw new Error('expected a set');
   let cutouts = [...before];
@@ -165,6 +167,37 @@ describe('compactToolSets', () => {
     const parts = withSet([], { ...first, spec: odd });
     expect(parts.some((part) => part.toolSetPart === 'pocket:3')).toBe(true);
     expect(compactToolSets(design(parts, { S: odd }))).toBeNull();
+  });
+
+  describe('a set of batteries on a grid of another size', () => {
+    const cells: ToolSetSpec = {
+      ...hexKeys,
+      family: 'roundCell',
+      sizes: Array.from({ length: 10 }, () => 'AA'),
+      fingerChannel: false,
+    };
+    const on = (width: number, depth: number, grid: object): object => ({
+      ...design(withSet([], { ...first, spec: cells, cellMm: { width, depth } }), { S: cells }),
+      ...grid,
+    });
+
+    it('is laid out again by the grid unit of the design', () => {
+      expect(on(30, 30, {})).not.toEqual(on(42, 42, {}));
+      for (const [width, depth, grid] of [
+        [30, 30, { gridUnitMm: 30 }],
+        [42, 22, { gridUnitMm: 42, gridUnitMmY: 22 }],
+      ] as const) {
+        const params = on(width, depth, grid);
+        const { params: compact, sets } = compacted(params);
+        expect(expandLinkedSets(compact, sets)).toEqual(params);
+      }
+    });
+
+    it('takes the standard grid for a unit that no design has', () => {
+      for (const gridUnitMm of [0, -5, 1e9, NaN, '30', null, undefined]) {
+        expect(compacted(on(42, 42, { gridUnitMm })).sets).toHaveLength(1);
+      }
+    });
   });
 
   it('gives null for a design with no tool set', () => {

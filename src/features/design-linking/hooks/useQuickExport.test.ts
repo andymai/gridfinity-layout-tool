@@ -183,6 +183,44 @@ describe('useQuickExport', () => {
     ]);
   });
 
+  it('prints the bin label on a floor that follows it, and names the file for it', async () => {
+    const surfaceText = { floorText: 'HARDWARE', floorTextFromBin: true } as const;
+    vi.mocked(loadDesign).mockResolvedValue(ok(design({ surfaceText })));
+    expect((await exportedParams({ label: 'M3' })).surfaceText?.floorText).toBe('M3');
+    expect(vi.mocked(triggerDownload).mock.calls[0][1]).toContain('(M3)');
+  });
+
+  describe('a floor text that finds no room', () => {
+    const omitted = { floorTextOmitted: true } as const;
+    const shown = () =>
+      useToastStore.getState().toasts.map((t) => [t.type, t.message, t.duration === 0]);
+
+    it('is named beside the export until the user closes the message', async () => {
+      const surfaceText = { floorText: 'Own', floorTextFromBin: true } as const;
+      vi.mocked(loadDesign).mockResolvedValue(ok(design({ surfaceText })));
+      exportCombined.mockResolvedValueOnce({ pieces: [piece('bin')], format: 'stl', ...omitted });
+      await runExport({ label: 'Washers' });
+      expect(triggerDownload).toHaveBeenCalledOnce();
+      expect(shown()).toEqual([
+        ['info', 'No room for the floor text in: Washers. It is left out. Exported "Box"', true],
+      ]);
+
+      await runExport({ label: 'M3' });
+      expect(shown()).toEqual([['success', 'Exported "Box"', false]]);
+    });
+
+    it('is named also for a bin that is cut for the print bed', async () => {
+      const surfaceText = { floorText: 'Own' };
+      vi.mocked(loadDesign).mockResolvedValue(ok(design({ width: 8, surfaceText })));
+      exportSplitBin.mockResolvedValueOnce({
+        pieces: [{ ...piece('A1', 1), col: 0, row: 0 }],
+        ...omitted,
+      });
+      await runExport({ label: 'Washers' });
+      expect(shown()[0][1]).toContain('No room for the floor text in: Box. It is left out.');
+    });
+  });
+
   it('keeps the design caption when it has its own', async () => {
     vi.mocked(loadDesign).mockResolvedValue(
       ok(

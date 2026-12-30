@@ -455,6 +455,12 @@ export interface SurfaceTextConfig {
    * `cellMask` bins and on bins without a closed floor.
    */
   readonly floorText?: string;
+  /**
+   * A linked bin prints its layout label on the floor in place of
+   * {@link floorText}, which then prints where a bin has no label. Only `true`
+   * is stored.
+   */
+  readonly floorTextFromBin?: true;
   /** Turns the floor caption's reading frame, like {@link lidTextRotation}. */
   readonly floorTextRotation?: TextQuarterTurn;
   /**

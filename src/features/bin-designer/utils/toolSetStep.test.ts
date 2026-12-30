@@ -25,7 +25,8 @@ const options = (): Parameters<typeof toolSetStep>[2] => {
     setId: 'S',
     partId: () => `S-${(part += 1)}`,
     names: { pocket: (size) => `${size} key`, channel: 'Channel' },
-    maxWidthMm: 246,
+    printBedSize: 256,
+    printBedDepth: undefined,
     halfGridMode: false,
   };
 };

@@ -257,7 +257,8 @@ describe('the text settings', () => {
   it.each(DESIGN_TEXT_PATHS.map((path) => [path]))(
     'prepares %s, which the design tool names, on a design with tabs and a lid',
     (path) => {
-      const value = path.endsWith('Texts') ? ['A', 'B'] : 'Screws';
+      const text = path.endsWith('Texts') ? ['A', 'B'] : 'Screws';
+      const value = path.endsWith('FromBin') ? true : text;
       const open = {
         ...DEFAULT_BIN_PARAMS,
         compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 2, cells: [0, 1, 2, 3] },

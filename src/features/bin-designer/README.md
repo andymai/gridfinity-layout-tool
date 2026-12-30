@@ -395,6 +395,8 @@ with `pnpm run validate:json`.
 
 `utils/startScan.ts` switches the interior to Custom Cutouts before the window opens and keeps the switch in `ui.scanInteriorSwitch`. A second start while a window is open keeps the first switch. When the person closes the window and `params` is still the switched object, `returnInterior()` undoes the switch. The store's close actions only forget it, so an automatic close leaves the bin alone. A bin made for the scan (`growBin`) stores no switch, so it stays Custom Cutouts.
 
+`toolSets/planToolSetPlacement.ts` puts a set in any free place, in any of its layouts, before it grows the bin. It then grows by the fewest cells that the print bed takes. The window and the assistant's step both ask it, so the size that the window shows is the one that lands. `landsOnFloor` decides last on a custom shape.
+
 ### Mesh imprint cutouts (STL import)
 
 `shape: 'mesh'` cutouts carve a contoured pocket from an uploaded STL (`panel/CutoutsSection/stlImport/`). `BinParams.meshAssets` holds a ref per mesh into the local mesh file store (see the mesh-storage skill); the store GCs an entry when its last referencing cutout is deleted. The 2D editor renders the stored silhouette shape-locked: move/rotate/array and fit controls yes; resize, point-edit, scoops, pathfinder groups no. Payload cap is 2MB only when `meshAssets` is non-empty (server mirror in `api/_lib/designerValidation.ts`).

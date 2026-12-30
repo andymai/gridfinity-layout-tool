@@ -8,7 +8,7 @@ import type { LayoutUnits } from '@/shared/generation/layoutUnits';
 import type { BinParams } from '@/shared/types/bin';
 import { resolveBinOverhang } from './drawerMargin';
 import { overhangKey as resolvedOverhangKey, resolveOverhang } from './overhang';
-import { placementCaption, withPlacedTabCaption } from './placedCaption';
+import { placementCaption, withPlacedLabel } from './placedCaption';
 import { overhangInDesign, placedSideInDesign } from './placementTurn';
 import { normalizeSlant } from './slantPlan';
 import { withSyncedWallDraft } from './wallDraft';
@@ -50,7 +50,7 @@ export function placedBinExport(
   const slanted = withSyncedWallDraft(
     normalizeSlant(placed ? { ...fitted, slant: placed } : fitted)
   );
-  const params = withPlacedTabCaption(slanted, bin.label);
+  const params = withPlacedLabel(slanted, bin.label);
   // Keyed only when the label reaches the mesh, so every other design still
   // ships one file for all its bins.
   const caption = params === slanted ? null : placementCaption(bin.label);

@@ -37,6 +37,16 @@ export interface HexKeyTable {
   readonly sae: readonly HexKeySizeEntry[];
 }
 
+/** One size of a tool that stands in a round hole. */
+export interface RoundSizeEntry extends SizeEntry {
+  readonly diameterMm: number;
+}
+
+export interface RoundTable {
+  readonly metric: readonly RoundSizeEntry[];
+  readonly sae: readonly RoundSizeEntry[];
+}
+
 /** Translation keys for what a family's sets and parts are called. */
 export interface ToolFamilyText {
   readonly name: string;
@@ -44,7 +54,8 @@ export interface ToolFamilyText {
   readonly pocket: Readonly<Record<ToolUnits, string>>;
   /** Takes `{from}` and `{to}`. */
   readonly group: Readonly<Record<ToolUnits, string>>;
-  readonly noChannel: string;
+  /** Why the finger channel is missing, for a family that can have one. */
+  readonly noChannel?: string;
   /** What the table's sizes fit, when that needs saying. */
   readonly note?: string;
 }
@@ -64,13 +75,53 @@ export interface HexKeyFamily extends FamilyBase<HexKeyTable> {
   readonly id: 'hexKey';
 }
 
-export type ToolFamily = WrenchFamily | HexKeyFamily;
+/** Tools that stand upright, each in a round hole. */
+export interface RoundFamily extends FamilyBase<RoundTable> {
+  readonly id: 'roundCell' | 'drillBit';
+  readonly holeDepthMm: number;
+}
+
+export type ToolFamily = WrenchFamily | HexKeyFamily | RoundFamily;
+
+export function standsUpright(family: ToolFamily): family is RoundFamily {
+  return family.id === 'roundCell' || family.id === 'drillBit';
+}
 
 const wrenchTable = combinationWrenchTable as WrenchTable;
+
+/** The largest diameters that IEC 60086-2 allows, as the docs page on choosing a bin gives them. */
+const CELLS: readonly RoundSizeEntry[] = [
+  { key: 'AAA', diameterMm: 10.5 },
+  { key: 'AA', diameterMm: 14.5 },
+  { key: 'C', diameterMm: 26.2 },
+  { key: 'D', diameterMm: 34.2 },
+];
+
+const STARTER_CELLS = ['AAA', 'AA'].flatMap((key) => Array.from({ length: 8 }, () => key));
+
+/** `count` sizes from `first` on, each one step larger. */
+const steps = (first: number, count: number): number[] =>
+  Array.from({ length: count }, (_, i) => first + i);
+
+const inchKey = (n: number, of = 64): string =>
+  n % 2 === 0 ? inchKey(n / 2, of / 2) : `${n}/${of}`;
+
+const DRILL_BITS: RoundTable = {
+  metric: steps(2, 25).map((halves) => ({ key: String(halves / 2), diameterMm: halves / 2 })),
+  sae: steps(4, 29).map((n) => ({
+    key: inchKey(n),
+    diameterMm: Math.round((n * 2540) / 64) / 100,
+  })),
+};
+
+const keysOf = (entries: readonly SizeEntry[], count: number): string[] =>
+  entries.slice(0, count).map((entry) => entry.key);
 
 export const TOOL_FAMILIES: {
   readonly combinationWrench: WrenchFamily;
   readonly hexKey: HexKeyFamily;
+  readonly roundCell: RoundFamily;
+  readonly drillBit: RoundFamily;
 } = {
   combinationWrench: {
     id: 'combinationWrench',
@@ -159,6 +210,43 @@ export const TOOL_FAMILIES: {
       ],
     },
   },
+  roundCell: {
+    id: 'roundCell',
+    table: { metric: CELLS, sae: CELLS },
+    holeDepthMm: 25,
+    text: {
+      name: 'binDesigner.toolSets.family.roundCell',
+      pocket: {
+        metric: 'binDesigner.toolSets.pocketNameCell',
+        sae: 'binDesigner.toolSets.pocketNameCell',
+      },
+      group: {
+        metric: 'binDesigner.toolSets.family.roundCell',
+        sae: 'binDesigner.toolSets.family.roundCell',
+      },
+    },
+    presets: { metric: [STARTER_CELLS], sae: [STARTER_CELLS] },
+  },
+  drillBit: {
+    id: 'drillBit',
+    table: DRILL_BITS,
+    holeDepthMm: 20,
+    text: {
+      name: 'binDesigner.toolSets.family.drillBit',
+      pocket: {
+        metric: 'binDesigner.toolSets.pocketNameDrillMetric',
+        sae: 'binDesigner.toolSets.pocketNameDrillSae',
+      },
+      group: {
+        metric: 'binDesigner.toolSets.groupNameDrillMetric',
+        sae: 'binDesigner.toolSets.groupNameDrillSae',
+      },
+    },
+    presets: {
+      metric: [keysOf(DRILL_BITS.metric, 19), keysOf(DRILL_BITS.metric, 25)],
+      sae: [keysOf(DRILL_BITS.sae, 13), keysOf(DRILL_BITS.sae, 21), keysOf(DRILL_BITS.sae, 29)],
+    },
+  },
 };
 
 /** The table's entries for `keys`, smallest first. */
@@ -172,6 +260,11 @@ export function sizeEntries(
   units: ToolUnits,
   keys: readonly string[]
 ): HexKeySizeEntry[];
+export function sizeEntries(
+  family: RoundFamily,
+  units: ToolUnits,
+  keys: readonly string[]
+): RoundSizeEntry[];
 export function sizeEntries(
   family: ToolFamily,
   units: ToolUnits,

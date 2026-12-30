@@ -370,7 +370,7 @@ export const newToolSet = z
     sizes: z
       .array(z.string().min(1).max(TOOL_SET_LIMITS.maxSizeKeyLength))
       .min(1)
-      .max(TOOL_SET_LIMITS.maxSizes),
+      .max(CUTOUT_CHANGE_LIMITS.TOOL_SET_SIZES),
     clearanceMm: z
       .number()
       .min(TOOL_SET_LIMITS.clearanceMm.min)

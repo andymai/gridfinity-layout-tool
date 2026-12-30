@@ -9,6 +9,7 @@ import {
 } from '@/shared/types/toolSet';
 import { TOOL_FAMILIES, setLimitOnBed } from './catalog';
 import { generateToolSet, shiftCutout } from './generateToolSet';
+import type { Size } from './uprightLayout';
 
 /**
  * A tool set as a design link holds it: its place, in the stead of its parts.
@@ -95,8 +96,15 @@ function linkedSetOf(raw: unknown): LinkedSet | null {
   return valid ? (raw as unknown as LinkedSet) : null;
 }
 
+/** The grid cell of a design, or the standard one where a link gives none that a design can have. */
+function cellOf({ gridUnitMm, gridUnitMmY }: Settings): Size {
+  const { GRID_UNIT_MM_MIN: min, GRID_UNIT_MM_MAX: max, GRID_UNIT_MM_DEFAULT } = CONSTRAINTS;
+  const width = within(gridUnitMm, min, max) ? gridUnitMm : GRID_UNIT_MM_DEFAULT;
+  return { width, depth: within(gridUnitMmY, min, max) ? gridUnitMmY : width };
+}
+
 /** The parts of a set at its place, as Add a tool set writes them. */
-function partsOf(spec: ToolSetSpec, set: LinkedSet): Cutout[] | null {
+function partsOf(spec: ToolSetSpec, set: LinkedSet, cellMm: Size): Cutout[] | null {
   let count = 0;
   const made = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
     setId: set.id,
@@ -106,6 +114,7 @@ function partsOf(spec: ToolSetSpec, set: LinkedSet): Cutout[] | null {
     },
     names: { pocket: (size) => set.pocket.replace(SIZE, size), channel: set.channel },
     ...(set.bed === null ? {} : { maxWidthMm: set.bed }),
+    cellMm,
   });
   if (!made || (set.ids !== null && set.ids.length !== made.cutouts.length)) return null;
   let rank = set.z;
@@ -129,11 +138,12 @@ export function expandLinkedSets(params: unknown, sets: unknown): Settings | nul
     ? [...(params.cutouts as unknown[])]
     : [];
   const linked = sets.map(linkedSetOf);
+  const cellMm = cellOf(params);
   if (new Set(linked.map((set) => set?.id)).size !== linked.length) return null;
   const ids = new Set(cutouts.map((cutout) => (isObject(cutout) ? cutout.id : undefined)));
   for (const set of [...linked].sort((a, b) => (a?.at ?? 0) - (b?.at ?? 0))) {
     const spec = set && Object.hasOwn(recipes, set.id) ? specOf(recipes[set.id]) : null;
-    const parts = set && spec ? partsOf(spec, set) : null;
+    const parts = set && spec ? partsOf(spec, set, cellMm) : null;
     if (!set || !parts || set.at > cutouts.length) return null;
     for (const part of parts) {
       if (ids.has(part.id)) return null;
@@ -153,7 +163,12 @@ const partOf = (cutout: unknown, id: string): Cutout | null =>
     : null;
 
 /** The place of a set whose parts are still as its recipe makes them, or null. */
-function linkedSetIn(cutouts: readonly unknown[], id: string, spec: ToolSetSpec): LinkedSet | null {
+function linkedSetIn(
+  cutouts: readonly unknown[],
+  id: string,
+  spec: ToolSetSpec,
+  cellMm: Size
+): LinkedSet | null {
   const at = cutouts.findIndex((cutout) => partOf(cutout, id) !== null);
   if (at < 0) return null;
   const stored: Cutout[] = [];
@@ -178,10 +193,11 @@ function linkedSetIn(cutouts: readonly unknown[], id: string, spec: ToolSetSpec)
   };
   const wanted = JSON.stringify(stored);
   for (const bed of [setLimitOnBed(CONSTRAINTS.PRINT_BED_MM_DEFAULT), null]) {
-    const origin = partsOf(spec, { ...base, bed, dx: 0, dy: 0 })?.[0];
+    const origin = partsOf(spec, { ...base, bed, dx: 0, dy: 0 }, cellMm)?.[0];
     if (origin === undefined) continue;
     const set = { ...base, bed, dx: round2(first.x - origin.x), dy: round2(first.y - origin.y) };
-    if (linkedSetOf(set) !== null && JSON.stringify(partsOf(spec, set)) === wanted) return set;
+    if (linkedSetOf(set) !== null && JSON.stringify(partsOf(spec, set, cellMm)) === wanted)
+      return set;
   }
   return null;
 }
@@ -200,7 +216,7 @@ export function compactToolSets(
   const sets: LinkedSet[] = [];
   for (const [id, raw] of Object.entries(recipes)) {
     const spec = sets.length < MAX_LINKED_SETS && ID.test(id) ? specOf(raw) : null;
-    const set = spec ? linkedSetIn(all, id, spec) : null;
+    const set = spec ? linkedSetIn(all, id, spec, cellOf(design)) : null;
     if (set) sets.push(set);
   }
   if (sets.length === 0) return null;

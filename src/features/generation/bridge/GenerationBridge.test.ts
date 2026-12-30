@@ -598,9 +598,11 @@ describe('GenerationBridge', () => {
         edgeVertices: new Float32Array([]),
         triangleCount: 1,
         timingMs: 42,
+        floorTextOmitted: true,
       });
 
       const result = await genPromise;
+      expect(result.mesh.floorTextOmitted).toBe(true);
       expect(result.mesh.triangleCount).toBe(1);
       expect(result.timingMs).toBe(42);
     });
@@ -939,7 +941,7 @@ describe('GenerationBridge', () => {
       expect(result.pieces[0].label).toBe('piece-1x1');
     });
 
-    it('resolves with the labels that do not fit', async () => {
+    it('resolves with the labels and the floor text that do not fit', async () => {
       const initPromise = bridge.init();
       await vi.advanceTimersByTimeAsync(10);
       await initPromise;
@@ -956,9 +958,10 @@ describe('GenerationBridge', () => {
         requestId: msg.payload.requestId,
         pieces: [{ data: new ArrayBuffer(84), label: 'piece-1x1', col: 1, row: 1 }],
         labelTextOverflow,
+        floorTextOmitted: true,
       });
 
-      expect((await splitPromise).labelTextOverflow).toEqual(labelTextOverflow);
+      expect(await splitPromise).toMatchObject({ labelTextOverflow, floorTextOmitted: true });
     });
 
     it('rejects on error', async () => {
@@ -1026,7 +1029,7 @@ describe('GenerationBridge', () => {
       expect(result.lidFaceGroups).toEqual(lidFaceGroups);
     });
 
-    it('resolves with the labels that do not fit', async () => {
+    it('resolves with the labels and the floor text that do not fit', async () => {
       const initPromise = bridge.init();
       await vi.advanceTimersByTimeAsync(10);
       await initPromise;
@@ -1044,9 +1047,10 @@ describe('GenerationBridge', () => {
         pieces: [{ data: new ArrayBuffer(84), label: 'bin' }],
         format: 'stl',
         labelTextOverflow,
+        floorTextOmitted: true,
       });
 
-      expect((await combinedPromise).labelTextOverflow).toEqual(labelTextOverflow);
+      expect(await combinedPromise).toMatchObject({ labelTextOverflow, floorTextOmitted: true });
     });
 
     it('resolves a plate export with the count of texts that do not fit', async () => {
@@ -1688,10 +1692,11 @@ describe('GenerationBridge', () => {
         data: new ArrayBuffer(8),
         format: 'stl',
         fileName: 'bin.stl',
+        floorTextOmitted: true,
       });
 
       const result = await exportPromise;
-      expect(result.format).toBe('stl');
+      expect(result).toMatchObject({ format: 'stl', floorTextOmitted: true });
 
       // Past the timeout — should NOT spuriously reject after the fact.
       await vi.advanceTimersByTimeAsync(120_000);
