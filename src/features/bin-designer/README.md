@@ -34,9 +34,8 @@ graph TB
   state in `hooks/useDesignerFirstRun.ts`.
 - `components/BinExportBridge/` — the export window's offer to place the bin in the open layout,
   while `utils/placeBinOffer.ts` allows it.
-- `components/LayoutExportOffer/` — the export window's offer of the ZIP of the whole layout, not on
-  phones. `utils/layoutExportOffer.ts` allows it once in a page load, from the second downloaded design
-  on (a lid alone does not count), while a bin with a linked design is not downloaded.
+- `components/LayoutExportOffer/` — the export window's offer of the ZIP of the bins with a linked
+  design, not on phones, while `utils/layoutExportOffer.ts` allows it.
 - `components/ExportDialog/` — exports the bin in `params`, so it and the header's Export show only
   for `itemKind` `bin`. The panels of the other kinds have their own export buttons.
 - `utils/binExportParts.ts` — the export dialog's bin / lid / both choice, shown only when

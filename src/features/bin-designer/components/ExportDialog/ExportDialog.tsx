@@ -274,6 +274,7 @@ export function ExportDialog() {
     if (!justOpened) return;
     session.current++;
     taken.current = { bin: false, plates: false };
+    downloadedDesign.current = null;
     setExportSuccess(null);
     const format = exportFileNameConfig.format;
     if (isMultiColor && (format === 'stl' || format === 'step')) {

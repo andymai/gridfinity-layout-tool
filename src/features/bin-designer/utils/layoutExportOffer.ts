@@ -8,7 +8,6 @@ import { isDesignerPath } from '@/shared/hooks/useDesignerRouting';
 import { isRecord } from '@/shared/utils/isRecord';
 
 const STORAGE_KEY = 'gridfinity-designer-downloaded-bins-v1';
-
 let offered = false;
 
 export interface LayoutDownloads {

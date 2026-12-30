@@ -1515,6 +1515,9 @@ describe('ExportDialog', () => {
       it('counts no lid without its bin, and waits for the plates, above the support ask', async () => {
         const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
         act(() => useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, lid } }));
+        await download('a');
+        localStorage.clear();
+        reopen();
         fireEvent.click(screen.getByRole('radio', { name: 'Lid only' }));
         await download('a');
         await download('b');
@@ -1539,7 +1542,6 @@ describe('ExportDialog', () => {
         act(() => openDesign('b'));
         await act(async () => pending.resolve(true));
         expect(isOpen()).toBe(false);
-
         await download('b');
         await click(ALL);
         expect(isOpen()).toBe(false);

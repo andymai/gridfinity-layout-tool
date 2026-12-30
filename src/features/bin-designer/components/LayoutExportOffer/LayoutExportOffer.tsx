@@ -27,7 +27,7 @@ export function LayoutExportOffer({ downloads, format, onLeave }: LayoutExportOf
   const message = useRef<HTMLParagraphElement>(null);
   if (isMobile || count === 0) return null;
 
-  const handleOpen = async (): Promise<void> => {
+  const handleClick = async (): Promise<void> => {
     trackEvent('layout_export_offer', { action: 'clicked', bins: count });
     setBusy(true);
     const saved = await settleDesignSaves().finally(() => setBusy(false));
@@ -41,7 +41,6 @@ export function LayoutExportOffer({ downloads, format, onLeave }: LayoutExportOf
     navigateToPlanner();
     useViewStore.getState().setLayoutExportOpen(true, format);
   };
-  const handleClick = (): void => void handleOpen();
 
   return (
     <div className="mt-4 w-full rounded-lg border border-stroke-subtle bg-surface-secondary p-4">
