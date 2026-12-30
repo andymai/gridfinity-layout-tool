@@ -49,6 +49,8 @@ function blockedMessage(reason: MergeBlockedReason, t: ReturnType<typeof useTran
         rows: reason.rows,
         max: reason.max,
       });
+    case 'no-grid':
+      return t('designLinking.bento.blocked.noGrid', { max: reason.max });
     case 'too-large':
       return t('designLinking.bento.blocked.tooLarge', { max: reason.max });
     case 'footprint-too-large':
@@ -139,6 +141,11 @@ export function MakeBentoDialog({ open, onClose }: MakeBentoDialogProps) {
       })
     );
   }
+  if (plan.warnings.withoutLabelTabCount > 0) {
+    warnings.push(
+      t('designLinking.bento.warning.noLabelTab', { count: plan.warnings.withoutLabelTabCount })
+    );
+  }
   if (plan.warnings.splitEnabled) {
     warnings.push(t('designLinking.bento.warning.split'));
   }
@@ -179,6 +186,8 @@ export function MakeBentoDialog({ open, onClose }: MakeBentoDialogProps) {
             depthUnits={plan.params.depth}
             gapCompartmentIds={plan.gapCompartmentIds}
             compartmentTexts={plan.params.compartments.compartmentTexts}
+            columnLines={plan.columnLines}
+            rowLines={plan.rowLines}
           />
         </div>
 

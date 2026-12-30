@@ -7140,12 +7140,18 @@ const en: Record<string, string> = {
     '{count} bin loses the custom shape of its linked design.',
   'designLinking.bento.warning.linkedDesigns_other':
     '{count} bins lose the custom shape of their linked design.',
+  'designLinking.bento.warning.noLabelTab_one':
+    '{count} compartment gets no label tab, because the divider behind it is off the grid.',
+  'designLinking.bento.warning.noLabelTab_other':
+    '{count} compartments get no label tab, because the divider behind them is off the grid.',
   'designLinking.bento.warning.split':
     'Too big for your print bed, so it will be split into pieces that key together.',
   'designLinking.bento.blocked.tooFewBins':
     'Merging needs at least two bins on one layer, and this is {count}.',
   'designLinking.bento.blocked.gridOverflow':
     'These bins need a {cols} x {rows} compartment grid, and the limit is {max}. Merge a smaller group, or line the bins up on a coarser grid.',
+  'designLinking.bento.blocked.noGrid':
+    'The sizes of these bins are too uneven: no grid of up to {max} x {max} compartments can hold the walls between them. Merge a smaller group.',
   'designLinking.bento.blocked.tooLarge':
     'A merged bin can be at most {max} grid units on a side. Merge a smaller group.',
   'designLinking.bento.blocked.footprintTooLarge':

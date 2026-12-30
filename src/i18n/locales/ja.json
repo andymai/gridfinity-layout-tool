@@ -3684,6 +3684,8 @@
   "designLinking.bento.warning.gaps_other": "この数には、ビンの間の空きスペースからできた{count}個の仕切りが含まれます。",
   "designLinking.bento.warning.linkedDesigns_other": "{count}個のビンがリンクされたデザインの独自の形状を失います。",
   "designLinking.bento.warning.raisedHeight_other": "{count}個のビンが最も高いビンに合わせて高くなります。",
+  "designLinking.bento.warning.noLabelTab_other": "{count}個の仕切りは、奥の仕切り壁がグリッドからずれているため、ラベルタブが付きません。",
+  "designLinking.bento.blocked.noGrid": "これらのビンはサイズの差が大きすぎるため、最大{max} x {max}の仕切りグリッドではビンの間の壁を配置できません。より小さなグループを統合してください。",
   "designLinking.bento.warning.split": "プリントベッドに収まらないため、噛み合う複数のパーツに分割されます。",
   "designLinking.confirm.deleteMessage": "3Dモデル「{name}」を削除し、このビンとのリンクを解除します。",
   "designLinking.confirm.deleteTitle": "ビンデザインを削除",

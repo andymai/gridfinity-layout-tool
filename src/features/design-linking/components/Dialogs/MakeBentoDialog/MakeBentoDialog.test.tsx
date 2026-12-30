@@ -52,7 +52,10 @@ function plan(overrides: Partial<MergePlan['warnings']> = {}): MergePlan {
     isRectangular: true,
     compartmentCount: 2,
     gapCompartmentIds: [],
+    columnLines: [0, 1, 2],
+    rowLines: [0, 1],
     warnings: {
+      withoutLabelTabCount: 0,
       raisedHeightBinIds: [],
       linkedDesignBinIds: [],
       gapCompartmentCount: 0,
@@ -155,6 +158,21 @@ describe('MakeBentoDialog', () => {
 
       expect(mocks.moveBinToStaging).toHaveBeenCalledWith(binId('c'));
     });
+  });
+
+  it('says how many compartments get no label tab', () => {
+    const { unmount } = render(<MakeBentoDialog open onClose={vi.fn()} />);
+    expect(screen.queryByText(/warning.noLabelTab/)).not.toBeInTheDocument();
+    unmount();
+    mocks.previewBento.mockReturnValue(ok(plan({ withoutLabelTabCount: 2 })));
+    render(<MakeBentoDialog open onClose={vi.fn()} />);
+    expect(screen.getByText('designLinking.bento.warning.noLabelTab_other')).toBeInTheDocument();
+  });
+
+  it('says that no grid can hold the walls', () => {
+    mocks.previewBento.mockReturnValue(err({ kind: 'no-grid', max: 12 }));
+    render(<MakeBentoDialog open onClose={vi.fn()} />);
+    expect(screen.getByText('designLinking.bento.blocked.noGrid')).toBeInTheDocument();
   });
 
   it('explains a blocked plan instead of showing options', () => {
