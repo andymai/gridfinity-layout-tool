@@ -20,7 +20,7 @@ import { useToastStore } from '@/core/store/toast';
 import { commandBus, createCqrsMutations } from '@/core/cqrs';
 import { isOk } from '@/core/result';
 import { gridUnits, heightUnits } from '@/core/types';
-import { STAGING_ID } from '@/core/constants';
+import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { findFirstFit } from '@/shared/utils/findFirstFit';
 import { binLabelFor } from '@/shared/utils/binLabel';
 import { useTranslation } from '@/i18n';
@@ -81,6 +81,8 @@ function placeBinFromUrl(t: TFunction): void {
   // possibly stale link.
   const ref =
     designIdParam === null ? undefined : loadRegistry().find((r) => r.id === designIdParam);
+  // Only the URL's own height has this limit: a Workshop design can be taller.
+  if (ref === undefined && hRaw > CONSTRAINTS.GRID_MAX) return;
   const width = ref?.width ?? wRaw;
   const depth = ref?.depth ?? dRaw;
   const height = heightUnits(ref?.height ?? hRaw);

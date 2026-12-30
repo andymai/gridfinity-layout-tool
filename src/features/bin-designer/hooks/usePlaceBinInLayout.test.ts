@@ -19,6 +19,12 @@ import { Grid } from '@/features/grid-editor';
 import { resetAllStores } from '@/test/testUtils';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import {
+  createAssemblyPartNode,
+  DEFAULT_ASSEMBLY_STRUCTURE,
+  DEFAULT_PART_TRANSFORM,
+} from '@/shared/items/assembly/descriptor';
+import { createDefaultEnvelope } from '@/shared/items/defaultEnvelope';
 import { loadRegistry, upsertRegistryEntry } from '../store/customBinRegistry';
 import type { SavedDesign } from '../types';
 
@@ -303,6 +309,33 @@ describe('usePlaceBinFromURL', () => {
     const binsBefore = useLayoutStore.getState().layout.bins.length;
     renderHook(() => usePlaceBinFromURL());
     expect(useLayoutStore.getState().layout.bins.length).toBe(binsBefore);
+  });
+
+  it.each([
+    [50, 1],
+    [51, 0],
+  ])('with a height of %d, adds %d bins', (height, count) => {
+    window.history.replaceState(null, '', `/?placeBin=2x2x${height}`);
+    renderHook(() => usePlaceBinFromURL());
+    expect(useLayoutStore.getState().layout.bins).toHaveLength(count);
+    expect(window.location.search).not.toContain('placeBin');
+  });
+
+  it('stashes a Workshop design that is taller than 50 units', () => {
+    const part = createAssemblyPartNode('riser', 'riser-1', DEFAULT_PART_TRANSFORM);
+    navigateToPlaceInLayout(
+      makeDesign({
+        params: undefined,
+        kind: 'assembly',
+        envelope: createDefaultEnvelope(DEFAULT_BIN_PARAMS.featureColors),
+        structure: {
+          ...DEFAULT_ASSEMBLY_STRUCTURE,
+          parts: [{ ...part, params: { ...part.params, stepCount: 6, stepHeight: 60 } }],
+        },
+      })
+    );
+    renderHook(() => usePlaceBinFromURL());
+    expect(lastBin()).toMatchObject({ layerId: '__staging__', height: 53 });
   });
 
   it('links the bin when placeDesignId resolves in the registry', () => {
