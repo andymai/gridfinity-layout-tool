@@ -5,10 +5,10 @@ import { failureCode, failureDetail, refusedContent } from './failure.js';
 const SECRET = 'Your credit balance is too low to access the Anthropic API';
 
 // An error that arrives in the stream has no status.
-const apiError = (status: number | undefined, type: string): Anthropic.APIError =>
+const apiError = (status: number | undefined, type: string, message = SECRET): Anthropic.APIError =>
   new Anthropic.APIError(
     status,
-    { type: 'error', error: { type, message: SECRET } },
+    { type: 'error', error: { type, message } },
     undefined,
     new Headers()
   );
@@ -55,7 +55,17 @@ describe('refusedContent', () => {
     [500, 'api_error', false],
     [529, 'overloaded_error', false],
   ])('reads an API error %s %s as %s', (status, type, refused) => {
-    expect(refusedContent(apiError(status, type))).toBe(refused);
+    expect(refusedContent(apiError(status, type, 'Could not process it'))).toBe(refused);
+  });
+
+  it.each([
+    [SECRET, false],
+    ['You have reached your specified API usage limits. You will regain access soon.', false],
+    ['You have reached your specified workspace API usage limits.', false],
+    ['messages.1: Your credit balance is too low', true],
+    ['messages.1: You have reached your specified API usage limits', true],
+  ])('reads the text "%s" as %s', (message, refused) => {
+    expect(refusedContent(apiError(400, 'invalid_request_error', message))).toBe(refused);
   });
 
   it('is false for an error with no answer of the API', () => {

@@ -178,8 +178,8 @@ const result = (answer: string, more: Partial<AgentResult> = {}): AgentResult =>
   pending: null,
   ...more,
 });
-const apiError = (status: number) =>
-  new Anthropic.APIError(status, { type: 'error' }, undefined, new Headers());
+const apiError = (status: number, message = 'Refused') =>
+  new Anthropic.APIError(status, { type: 'error', error: { message } }, undefined, new Headers());
 const lastOptions = (): AgentOptions => mocks.runAgent.mock.calls.at(-1)?.[0] as AgentOptions;
 
 beforeEach(() => {
@@ -422,6 +422,7 @@ describe('a paid turn that waits for the browser', () => {
     ['400', apiError(400), 23],
     ['413', apiError(413), 23],
     ['422', apiError(422), 23],
+    ['400 for its account', apiError(400, 'Your credit balance is too low'), 25],
     ['429', apiError(429), 25],
     ['500', apiError(500), 25],
     ['529', apiError(529), 25],
