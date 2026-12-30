@@ -1,0 +1,38 @@
+src/core/storage/clearAppData.ts
+  s_c7c42ac970f068::t_5a1100d087d71a 182,186-187
+  s_c7c42ac970f068::t_39c323230a5ad7 188-189
+src/core/storage/index.ts
+  s_c7c42ac970f068::t_5a1100d087d71a 142
+apps/docs/introduction/your-data.md
+  s_c7c42ac970f068::t_488cfb38e933ee 214
+apps/docs/sharing/accounts-and-sync.md
+  s_c7c42ac970f068::t_488cfb38e933ee 94
+src/core/storage/dataCleared.ts
+  s_c7c42ac970f068::t_5a1100d087d71a 11,208-215
+  s_c7c42ac970f068::t_a75c14f5dbfaac 216-217
+src/core/storage/dataCleared.test.ts
+  s_c7c42ac970f068::t_488cfb38e933ee 225-237
+src/core/sync/wipeLocal.ts
+  s_c7c42ac970f068::t_5a1100d087d71a 6,10,186,199-200
+src/core/sync/wipeLocal.test.ts
+  s_c7c42ac970f068::t_488cfb38e933ee 355-357
+  s_c7c42ac970f068::t_809e235e031349 33,285-291,307-354,358-382
+src/features/ask-ai/utils/chatHistory.ts
+  s_c7c42ac970f068::t_5a1100d087d71a 64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9b206dee41c92b7065376bcb180d3b9806723b49",
+  "prompts": {},
+  "sessions": {
+    "s_c7c42ac970f068": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c14afe8d-ef19-47b0-8043-7c94c4d91e9f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
