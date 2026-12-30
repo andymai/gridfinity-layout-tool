@@ -2876,6 +2876,7 @@
   "binDesigner.wallCutouts.independent": "Nezávisle",
   "binDesigner.wallCutouts.openSide": "Otevřená strana",
   "binDesigner.wallCutouts.openSideNeedsWall": "Nejprve vyberte stěnu",
+  "binDesigner.wallCutouts.openCornerHint": "Dvě otevřené strany se setkávají v rohu. Bin nahoře tam nemá oporu.",
   "binDesigner.wallCutouts.interior": "Vnitřní stěny",
   "binDesigner.wallCutouts.interiorPathHint": "Každý otvor prochází rovně přepážkami, které mu stojí v cestě.",
   "binDesigner.wallCutouts.left": "Levá",

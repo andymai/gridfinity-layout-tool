@@ -58,6 +58,18 @@ describe('wallCutoutsFeature.cacheKey', () => {
     expect(keyFor(withFront({}), 0)).not.toBe(keyFor(withFront({}), 6));
   });
 
+  it('changes when a magnetic lid keeps the post of an open corner', () => {
+    const open = withFront({ width: 100 });
+    const lid = { ...DEFAULT_BIN_PARAMS.lid, enabled: true };
+    const keyWith = (attachment: BinParams['lid']['attachment']): string =>
+      keyFor({
+        ...open,
+        walls: { ...open.walls, left: open.walls.front },
+        lid: { ...lid, attachment },
+      });
+    expect(keyWith('magnetic')).not.toBe(keyWith('clickRails'));
+  });
+
   describe('with the opening carried through the dividers', () => {
     const throughGrid = (over: Partial<BinParams> = {}): BinParams => {
       const base = withFront({});
