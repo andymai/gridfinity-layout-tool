@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store/settings';
 import { useTranslation } from '@/i18n';
-import { wallCutoutsLock } from '@/features/bin-designer/utils/controlLocks';
+import { openSideLock, wallCutoutsLock } from '@/features/bin-designer/utils/controlLocks';
 import {
   DEFAULT_CUTOUT_HEIGHT,
   DEFAULT_CUTOUT_SPAN,
@@ -259,6 +259,7 @@ export function useWallCutoutsSection() {
       walls,
       activeSides,
       openSides,
+      openSideReason: openSideLock(params, t),
       linked,
       blocksLid,
       showDensityHint,

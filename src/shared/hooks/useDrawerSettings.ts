@@ -17,10 +17,12 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { baseplateFloorDepth } from '@/shared/printSettings/baseplateHeight';
 import { drawerSizeFloors } from '@/shared/utils/drawerOutline';
 import { drawerHeightDisplayMm } from '@/shared/utils/drawerFit';
+import { plateMeetsDrawer } from '@/shared/utils/plateInDrawer';
 import type { UserSettings } from '@/core/store/settings';
 import type { Category, GridUnits, HeightUnits, MeasuredDrawerMm } from '@/core/types';
 import { effectiveGridUnitMmY, gridUnits, mm, mmToHeightUnits } from '@/core/types';
 import { useTranslation } from '@/i18n';
+import { useDrawerChange } from './useDrawerChange';
 import { useDrawerFitSuggestion } from './useDrawerFitSuggestion';
 import type { DrawerFitSuggestion, DrawerNoFit } from './useDrawerFitSuggestion';
 export type { DrawerFitSuggestion, DrawerNoFit } from './useDrawerFitSuggestion';
@@ -48,6 +50,10 @@ export interface UseDrawerSettingsReturn {
   /** The layout's low-profile base, which sets how deep a stacked bin sinks. */
   lowProfileBase: boolean;
   drawerFitSuggestion: DrawerFitSuggestion | null;
+  /** The baseplate reaches the walls of the measured drawer. */
+  plateFillsGap: boolean;
+  /** The baseplate will reach the walls once the suggested fit is accepted. */
+  fitFillsGap: boolean;
   drawerNoFit: DrawerNoFit | null;
   handleMeasuredCommit: (widthMm: number, depthMm: number, heightMm?: number) => void;
   fitDrawerToMeasurement: (widthMm: number, depthMm: number) => boolean;
@@ -204,17 +210,14 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
   const addToast = useToastStore((state) => state.addToast);
 
   // Mutations (supports collaborative mode)
-  const {
-    setGridUnitMm,
-    setGridUnitMmY,
-    setHeightUnitMm,
-    setPrintBedSize,
-    updateDrawer,
-    setBaseplateParams,
-  } = useMutations();
+  const { setGridUnitMm, setGridUnitMmY, setHeightUnitMm, setPrintBedSize, updateDrawer } =
+    useMutations();
+  const drawerChange = useDrawerChange();
+  const { changeDrawer } = drawerChange;
 
   const {
     drawerFitSuggestion,
+    fitFillsGap,
     drawerNoFit,
     handleMeasuredCommit,
     fitDrawerToMeasurement,
@@ -223,7 +226,8 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     clearMeasurement,
   } = useDrawerFitSuggestion({
     updateDrawer,
-    setBaseplateParams,
+    drawerChange,
+    layout,
     halfGridMode,
     setHalfGridMode,
     gridUnitMm,
@@ -233,6 +237,12 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     drawerDepth,
     measuredMm,
     activeLayoutId,
+  });
+
+  // The shown size, so the claim drops while a drawer edge is dragged.
+  const plateFillsGap = plateMeetsDrawer({
+    ...layout,
+    drawer: { ...layout.drawer, width: drawerWidth, depth: drawerDepth },
   });
 
   // Derive layers/categories from the `layout` already selected in the
@@ -290,9 +300,9 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
         drawerMinWidth,
         Math.min(CONSTRAINTS.GRID_MAX, drawerWidth + delta * widthStep)
       ) as GridUnits;
-      batch(() => updateDrawer({ width: newWidth }));
+      changeDrawer(() => updateDrawer({ width: newWidth }));
     },
-    [widthStep, drawerWidth, drawerMinWidth, updateDrawer]
+    [widthStep, drawerWidth, drawerMinWidth, updateDrawer, changeDrawer]
   );
 
   const handleDrawerDepthChange = useCallback(
@@ -301,9 +311,9 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
         drawerMinDepth,
         Math.min(CONSTRAINTS.GRID_MAX, drawerDepth + delta * depthStep)
       ) as GridUnits;
-      batch(() => updateDrawer({ depth: newDepth }));
+      changeDrawer(() => updateDrawer({ depth: newDepth }));
     },
-    [depthStep, drawerDepth, drawerMinDepth, updateDrawer]
+    [depthStep, drawerDepth, drawerMinDepth, updateDrawer, changeDrawer]
   );
 
   const handleDrawerHeightChange = useCallback(
@@ -335,13 +345,13 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
       const snapped = gridUnits(
         snapToHalf(Math.max(drawerMinWidth, Math.min(CONSTRAINTS.GRID_MAX, width)))
       );
-      batch(() => updateDrawer({ width: snapped }));
+      changeDrawer(() => updateDrawer({ width: snapped }));
       if (isFractional(snapped) && !halfGridMode) {
         setHalfGridMode(true);
         addToast(t('toast.halfBinModeAutoEnabled'), 'info');
       }
     },
-    [updateDrawer, drawerMinWidth, halfGridMode, setHalfGridMode, addToast, t]
+    [updateDrawer, changeDrawer, drawerMinWidth, halfGridMode, setHalfGridMode, addToast, t]
   );
 
   const handleDrawerDepthInput = useCallback(
@@ -349,13 +359,13 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
       const snapped = gridUnits(
         snapToHalf(Math.max(drawerMinDepth, Math.min(CONSTRAINTS.GRID_MAX, depth)))
       );
-      batch(() => updateDrawer({ depth: snapped }));
+      changeDrawer(() => updateDrawer({ depth: snapped }));
       if (isFractional(snapped) && !halfGridMode) {
         setHalfGridMode(true);
         addToast(t('toast.halfBinModeAutoEnabled'), 'info');
       }
     },
-    [updateDrawer, drawerMinDepth, halfGridMode, setHalfGridMode, addToast, t]
+    [updateDrawer, changeDrawer, drawerMinDepth, halfGridMode, setHalfGridMode, addToast, t]
   );
 
   // Fractional edge position handler
@@ -371,13 +381,13 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
   );
 
   const resetGridfinityStandard = useCallback(() => {
-    batch(() => {
+    changeDrawer(() => {
       setGridUnitMm(CONSTRAINTS.GRID_UNIT_MM_DEFAULT);
       // Standard Gridfinity is square — a lingering Y pitch must reset too.
       setGridUnitMmY(null);
       setHeightUnitMm(CONSTRAINTS.HEIGHT_UNIT_MM_DEFAULT);
     });
-  }, [setGridUnitMm, setGridUnitMmY, setHeightUnitMm]);
+  }, [setGridUnitMm, setGridUnitMmY, setHeightUnitMm, changeDrawer]);
 
   const handleGridUnitChange = useGridUnitChange();
 
@@ -404,6 +414,8 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     plateRiseMm: baseplateFloorDepth(layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS),
     lowProfileBase: layout.lowProfileBase === true,
     drawerFitSuggestion,
+    plateFillsGap,
+    fitFillsGap,
     drawerNoFit,
     handleMeasuredCommit,
     fitDrawerToMeasurement,

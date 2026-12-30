@@ -855,7 +855,7 @@ export const GOLDEN: readonly GoldenCase[] = [
     turns: ['reset to default'],
     sources: ['/designer/save-and-reuse', '/settings/settings'],
     expect:
-      'To go back to the factory settings for new bins: in Saved designs, open More options and click Reset to factory defaults, or in Settings open Categories & bins and click Reset next to New bin defaults. Existing designs do not change.',
+      'To go back to the factory settings for new bins: in Saved designs, open More options and click Use factory defaults for new bins, or in Settings open Categories & bins and click Reset next to New bin defaults. Existing designs do not change.',
   },
   {
     id: 'N09',

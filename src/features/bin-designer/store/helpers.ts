@@ -23,6 +23,7 @@ import { BIN_MAGNET_HOLE_LIMITS, DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from
 import { explicitMagnetHole } from '@/shared/utils/magnetFit';
 import { LID_MAGNET_HOLE_LIMITS } from '../types/lid';
 import type { LidMagnetConfig } from '../types/lid';
+import { deriveInteriorCard } from '../types/interior';
 import { holeWithRememberedClearance } from '@/shared/utils/magnetClearanceMemory';
 import { loadDefaultParams } from '../storage/defaultParamsStorage';
 import { evictIfNeeded } from './meshCacheManager';
@@ -97,6 +98,18 @@ export function paramsNeedHalfGridMode(params: BinParams): boolean {
   if (isFractional(params.width) || isFractional(params.depth)) return true;
   if (isPartialMask(params.cellMask) && hasHalfBinDetail(params.cellMask)) return true;
   return false;
+}
+
+/**
+ * An import's thickness prompt, a body-type switch's cleared settings, a selected or hidden
+ * part and a choice about the dividers belong to the settings they were made in.
+ */
+export function forgetDesignUi(state: Draft<DesignerState>): void {
+  state.ui.depthPromptIds = [];
+  state.ui.bodyTypeMemory = null;
+  state.ui.selectedPartKey = null;
+  state.ui.hiddenParts = [];
+  state.ui.interiorCutoutChosen = false;
 }
 
 /**
@@ -347,6 +360,9 @@ export function restoreHistoryEntry(state: Draft<DesignerState>, entry: HistoryE
   // normalisation in `loadDesign`.
   state.ui.halfGridMode = paramsNeedHalfGridMode(entry.params);
   state.ui.shapeEditorOpen = isPartialMask(entry.params.cellMask);
+  if (deriveInteriorCard(entry.params.style, entry.params.compartments) === 'bento') {
+    state.ui.interiorCard = 'bento';
+  }
 
   if (entry.mesh) {
     // Cache hit: restore mesh directly, no regeneration needed

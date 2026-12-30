@@ -1,18 +1,20 @@
 import { useId } from 'react';
 import type { Ref } from 'react';
 import type { AskPhoto } from '@/agent/client/session';
-import { IconButton, Input } from '@/design-system';
+import { IconButton, Input, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { photoLengthProblem } from '../../utils/photoLength';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { photoLengthIn, photoLengthProblem } from '../../utils/photoLength';
+import type { PhotoLength } from '../../utils/photoLength';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 
 export interface AskAiAttachedPhotoProps {
   /** Null while a picked file is being made ready. */
   readonly photo: AskPhoto | null;
-  /** The length of the longest tool, as the reader typed it. */
-  readonly length: string;
+  /** The length of the longest tool. */
+  readonly length: PhotoLength;
   /** Without it, the photo needs no length, as the photo of a scan. */
-  readonly onLength?: (text: string) => void;
+  readonly onLength?: (length: PhotoLength) => void;
   readonly lengthRef?: Ref<HTMLInputElement>;
   readonly onRemove?: () => void;
 }
@@ -26,8 +28,10 @@ export function AskAiAttachedPhoto({
 }: AskAiAttachedPhotoProps) {
   const t = useTranslation();
   const lengthId = useId();
-  const problemId = useId();
-  const problem = photoLengthProblem(length, t);
+  const noteId = useId();
+  const measure = useMeasureUnit();
+  const shown = photoLengthIn(length, measure.unit);
+  const problem = photoLengthProblem(shown, measure.symbol, t);
   return (
     <div className="mb-2 animate-fade-in rounded-xl border border-stroke-subtle bg-surface p-1.5 pr-2 text-xs text-content-secondary">
       <div className="flex items-center gap-2.5">
@@ -65,7 +69,7 @@ export function AskAiAttachedPhoto({
         <div className="mt-1.5 pl-0.5">
           <div className="flex items-center gap-2.5">
             <label htmlFor={lengthId} className="min-w-0 flex-1">
-              {t('askAi.photo.length')}
+              {measure.withUnit(t('askAi.photo.length'))}
             </label>
             <Input
               id={lengthId}
@@ -76,17 +80,21 @@ export function AskAiAttachedPhoto({
               size="sm"
               className="w-24 flex-none"
               placeholder={t('askAi.photo.lengthOptional')}
-              value={length}
+              value={shown.text}
               error={problem !== null}
-              aria-describedby={problem === null ? undefined : problemId}
-              onChange={(event) => onLength(event.target.value)}
+              aria-describedby={noteId}
+              onChange={(event) => onLength({ text: event.target.value, unit: measure.unit })}
             />
           </div>
-          {problem !== null && (
-            <p id={problemId} className="mt-1 text-warning">
-              {problem}
-            </p>
-          )}
+          <p
+            id={noteId}
+            className={cn(
+              'mt-1 text-balance',
+              problem === null ? 'text-content-tertiary' : 'text-warning'
+            )}
+          >
+            {problem ?? t('askAi.photo.scaleHint')}
+          </p>
         </div>
       )}
     </div>

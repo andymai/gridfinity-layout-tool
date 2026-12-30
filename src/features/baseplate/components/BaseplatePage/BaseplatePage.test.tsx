@@ -9,6 +9,8 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { BaseplatePiece, BaseplateTiling } from '../../types/tiling';
 import type { ShapeEditorSlot } from '../../types/shapeEditor';
+import { layoutGenerationInput } from '../../utils/layoutGenerationInput';
+import { computeBaseplateTiling } from '../../utils/splitPlanner';
 import { useViewStore } from '@/core/store/view';
 import { gridUnits, mm } from '@/core/types';
 import type { DrawerOutline } from '@/core/types';
@@ -37,6 +39,7 @@ vi.mock('@/i18n', async () => {
   const echo = await import('@/test/mocks/i18nEcho');
   return {
     ...echo,
+    useLocale: () => ({ locale: 'en' }),
     useTranslation: () => (key: string, params?: Record<string, unknown>) => {
       mocks.translated(key, params);
       return echo.getStaticTranslation(key, params);
@@ -458,7 +461,11 @@ describe('BaseplatePage', () => {
     fireEvent.click(screen.getByRole('button', strips));
     await act(async () => {});
 
-    expect(mocks.downloadBaseplate).toHaveBeenLastCalledWith('stl', true, true);
+    expect(mocks.downloadBaseplate).toHaveBeenLastCalledWith('stl', {
+      splitEnabled: true,
+      oneProject: false,
+      marginsOnly: true,
+    });
     expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
   });
 
@@ -684,7 +691,105 @@ describe('BaseplatePage printer question', () => {
     expect(question()).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'export.downloadFormat' }));
     await act(async () => {});
-    expect(mocks.downloadBaseplate).toHaveBeenCalledExactlyOnceWith('stl', true);
+    expect(mocks.downloadBaseplate).toHaveBeenCalledExactlyOnceWith('stl', {
+      splitEnabled: true,
+      oneProject: false,
+    });
+  });
+});
+
+describe('BaseplatePage one project for a split plate', () => {
+  const pick = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
+  const files = (): HTMLElement | null =>
+    screen.queryByRole('radiogroup', { name: 'binDesigner.batchExport.output' });
+  const PROJECT = 'baseplate.export.outputOne';
+  const PIECES = 'baseplate.export.outputFiles';
+
+  async function download(name = 'export.downloadFormat'): Promise<unknown> {
+    fireEvent.click(screen.getByRole('button', { name }));
+    await act(async () => {});
+    return mocks.downloadBaseplate.mock.lastCall;
+  }
+
+  function reset(): void {
+    mocks.stackPrint = false;
+    mocks.detachMargins = false;
+    mocks.bins = [{}];
+    mocks.downloadBaseplate.mockClear();
+    const { exportFileNameConfig } = useBaseplatePageStore.getInitialState();
+    useBaseplatePageStore.setState({
+      ...{ exportFileNameConfig, projectExport: true, splitExport: true },
+      ...{ tiling: null, exportDialogOpen: false },
+    });
+  }
+
+  beforeEach(() => {
+    reset();
+    useBaseplatePageStore.setState({ tiling: SPLIT_TILING, exportDialogOpen: true });
+  });
+
+  afterEach(reset);
+
+  it('is the default for 3MF, and only for 3MF', async () => {
+    render(<BaseplatePage />);
+    expect(screen.getByRole('radio', { name: PROJECT })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: PIECES })).toBeChecked();
+    expect(screen.getByText('.zip')).toBeInTheDocument();
+
+    pick('3MF');
+    expect(screen.getByRole('radio', { name: PROJECT })).toBeChecked();
+    expect(screen.getByText('.3mf')).toBeInTheDocument();
+    expect(await download()).toEqual(['3mf', { splitEnabled: true, oneProject: true }]);
+  });
+
+  it('keeps the choice of files for each piece while the window closes and opens', async () => {
+    render(<BaseplatePage />);
+    pick('3MF');
+    pick(PIECES);
+    expect(screen.getByText('.zip')).toBeInTheDocument();
+    expect(await download()).toEqual(['3mf', { splitEnabled: true, oneProject: false }]);
+
+    expect(useBaseplatePageStore.getState().exportDialogOpen).toBe(false);
+    act(() => useBaseplatePageStore.setState({ exportDialogOpen: true }));
+    expect(screen.getByRole('radio', { name: PIECES })).toBeChecked();
+  });
+
+  it('offers no choice for a plate that prints in one piece', async () => {
+    useBaseplatePageStore.setState({ tiling: { ...SPLIT_TILING, isSplit: false } });
+    const whole = render(<BaseplatePage />);
+    pick('3MF');
+    expect(files()).not.toBeInTheDocument();
+    whole.unmount();
+
+    useBaseplatePageStore.setState({ tiling: SPLIT_TILING, splitExport: false });
+    render(<BaseplatePage />);
+    expect(files()).not.toBeInTheDocument();
+    expect(await download()).toEqual(['3mf', { splitEnabled: false, oneProject: false }]);
+  });
+
+  it('puts the stacks of a split plate in the project, and its margin strips alone too', async () => {
+    mocks.stackPrint = true;
+    mocks.detachMargins = true;
+    const { params } = layoutGenerationInput(
+      {
+        drawer: { width: gridUnits(10), depth: gridUnits(8) },
+        gridUnitMm: mm(42),
+        printBedSize: mm(256),
+      },
+      { ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(10), detachMargins: true },
+      0.4
+    );
+    useBaseplatePageStore.setState({ tiling: computeBaseplateTiling(params, 256, 256) });
+    render(<BaseplatePage />);
+    expect(screen.getByText('.zip')).toBeInTheDocument();
+    pick('3MF');
+    expect(screen.getByText('.3mf')).toBeInTheDocument();
+    expect(mocks.translated).toHaveBeenCalledWith('baseplate.export.stacks', { count: 4 });
+    expect(mocks.translated).toHaveBeenCalledWith('baseplate.export.strips', { count: 2 });
+    expect(await download('baseplate.export.marginsOnly')).toEqual([
+      '3mf',
+      { splitEnabled: true, oneProject: true, marginsOnly: true },
+    ]);
   });
 });
 

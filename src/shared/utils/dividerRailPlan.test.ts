@@ -206,6 +206,33 @@ describe('dividerRailBlocks', () => {
     expectWholeRun(blocks, 'left', 16.65);
     expectWholeRun(blocks, 'right', 16.65);
   });
+
+  it.each([-5, 5])('ends a run inside their reach at the divider it meets, moved %d mm', (mm) => {
+    const dividerOverrides = [1, 2].map((compartmentB) => ({
+      compartmentA: 0,
+      compartmentB,
+      offsetStart: mm,
+      offsetEnd: mm,
+    }));
+    const upright = dividerRailBlocks(
+      bin(
+        { cols: 4, rows: 2, thickness: 1, cells: [0, 0, 0, 0, 1, 1, 1, 2], dividerOverrides },
+        { width: 1, gridUnitMm: 18.1 }
+      )
+    );
+    const level = dividerRailBlocks(
+      bin(
+        { cols: 2, rows: 4, thickness: 1, cells: [0, 1, 0, 1, 0, 1, 0, 2], dividerOverrides },
+        { depth: 1, gridUnitMm: 18.1 }
+      )
+    );
+    const run = {
+      lo: expect.closeTo(mm - DIVIDER_RAIL_MARGIN, 6),
+      hi: expect.closeTo(16.65 + DIVIDER_RAIL_MARGIN, 6),
+    };
+    expect(upright).toContainEqual({ side: 'right', ...run });
+    expect(level).toContainEqual({ side: 'back', ...run });
+  });
 });
 
 describe('dividerRailSides', () => {

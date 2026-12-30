@@ -18,6 +18,7 @@ interface DesignGridItemProps {
   onDuplicate: () => void;
   onCreateVariant?: () => void;
   onCopySettings?: () => void;
+  onReset?: () => void;
   onDelete: () => void;
   onFocus: () => void;
   itemRef: (el: HTMLDivElement | null) => void;
@@ -50,6 +51,7 @@ export function DesignGridItem({
   onDuplicate,
   onCreateVariant,
   onCopySettings,
+  onReset,
   onDelete,
   onFocus,
   itemRef,
@@ -222,6 +224,7 @@ export function DesignGridItem({
               onDuplicate={onDuplicate}
               onCreateVariant={onCreateVariant}
               onCopySettings={onCopySettings}
+              onReset={onReset}
               onDelete={onDelete}
             />
           </div>

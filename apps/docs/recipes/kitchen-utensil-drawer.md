@@ -94,16 +94,14 @@ Make these changes in each of the designs:
 
 The cutouts make the utensils easy to lift out. Each cut starts 40 mm from the front end and is 80 mm long, so it fits the 3-unit bins and stays clear of the joint of the long bins. With the same position in every bin, the cuts of the bins that stand side by side line up, which gives the drawer a consistent look. A 35 mm cut leaves 21 mm of the 56 mm wall. In a lower bin, make the cut less deep, and use one depth for all bins in the drawer.
 
-## Step 4: Fill the leftover millimeters
+## Step 4: Check the size of the plate
 
-The half-grid used most of the spare width. Now 6 mm stays free across, and 18 mm front to back. The baseplate can fill that space with solid padding.
+The half-grid used most of the spare width. That leaves 6 mm across, and 18 mm front to back. You don't have to do anything about it: the baseplate already fills this gap with solid padding, because the layout knows the size of your drawer.
 
 1. Open the baseplate generator with <Ui k="toolSwitcher.baseplateGenerator" />.
-2. Click the plate size under the steppers in <Ui k="baseplate.sectionDimensions" />, and type 405 and 480.
+2. Look at the plate size under the steppers in <Ui k="baseplate.sectionDimensions" />. It says 405 × 480 mm, the size that you measured.
 
-The plate keeps the 9.5 × 11 grid. It adds <Ui k="baseplate.padding" /> of 3 mm at each side and 9 mm at the front and the back. The plate is now 405 × 480 mm, and <Ui k="baseplate.syncWithLayout" /> turns off.
-
-<Screenshot id="recipes-kitchen-utensil-drawer-padding" alt="A click on the 399 by 462 mm size line opens two fields. Typing 405 and 480 makes the line read 405 by 480 mm incl. padding, and Sync with layout turns off. The preview then shows the plate in six pieces, with a solid edge at the front and the back." spec="Clip. Baseplate generator, desktop 1440 px, half-grid mode on. Layout with a 9.5 x 11 grid, print bed 220 x 220 mm, Sync with layout on. In a close-up of the Dimensions group, click the size line, type 405, press Tab, type 480, press Enter, with keycaps. Cut to the built plate in the preview." />
+The plate keeps the 9.5 × 11 grid. The <Ui k="baseplate.padding" /> is 3 mm at each side, and 9 mm at the front and the back.
 
 Want the bins to fill the gap too? Back in the layout editor, select a bin that touches the edge. Turn on <Ui k="inspector.extendToMargin" /> in the inspector, and its walls grow into the padding. A long bin with 9 mm more at the front still prints in two pieces. Its front piece is 4 × 42 + 9 = 177 mm long, which fits the bed.
 
@@ -119,7 +117,7 @@ To lock the pieces together, pick a style under <Ui k="baseplate.connectors.labe
 
 ### The plate doesn't go into the drawer
 
-A drawer can be a little narrower at the back than at the front, and a few millimeters is enough to jam a plate. Measure the width at the front, the middle and the back, and type the smallest value as the measured size in the layout editor. The baseplate panel then warns that the plate is too big. Click <Ui k="baseplate.fitPaddingToDrawer" /> to shrink the padding until the plate fits.
+A drawer can be a little narrower at the back than at the front, and a few millimeters is enough to jam a plate. Measure the width at the front, the middle and the back, and type the smallest value as the measured size in the layout editor. The padding shrinks with it. Did you set the padding yourself? Then the baseplate panel warns that the plate is too big. Click <Ui k="baseplate.fitPaddingToDrawer" /> to shrink the padding until the plate fits.
 
 ### A long bin doesn't line up at the joint
 

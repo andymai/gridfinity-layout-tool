@@ -22,6 +22,10 @@ interface DrawerDimensionsSummaryProps {
   readonly maxHeightMm: number;
   readonly onCommit: (widthMm: number, depthMm: number, heightMm?: number) => void;
   readonly suggestion: DrawerFitSuggestion | null | undefined;
+  /** The baseplate reaches the walls, so no space is free. */
+  readonly plateFillsGap: boolean;
+  /** The same, once the suggestion is accepted. */
+  readonly fitFillsGap: boolean;
   readonly noFit: DrawerNoFit | null;
   readonly onAcceptSuggestion: () => void;
   readonly onDismissSuggestion: () => void;
@@ -56,6 +60,8 @@ export function DrawerDimensionsSummary({
   maxHeightMm,
   onCommit,
   suggestion,
+  plateFillsGap,
+  fitFillsGap,
   noFit,
   onAcceptSuggestion,
   onDismissSuggestion,
@@ -107,6 +113,7 @@ export function DrawerDimensionsSummary({
             widthMm={displayWidth}
             depthMm={displayDepth}
             heightMm={displayHeight}
+            showsHeight={measuredHeight !== undefined}
             minMm={minMm}
             maxMm={maxMm}
             minHeightMm={minHeightMm}
@@ -175,6 +182,23 @@ export function DrawerDimensionsSummary({
               depth: fmt(Math.max(0, overflowDepth)),
             })}
           </p>
+        ) : plateFillsGap ? (
+          <div className="text-center text-micro text-content-tertiary tabular-nums">
+            <p>
+              {t('drawerDims.gridSize', {
+                unit: symbol,
+                width: fmt(gridWidthMm),
+                depth: fmt(gridDepthMm),
+              })}
+            </p>
+            <p>
+              {t('drawerDims.plateFills', {
+                unit: symbol,
+                width: fmt(Math.max(0, measuredMm.width - gridWidthMm)),
+                depth: fmt(Math.max(0, measuredMm.depth - gridDepthMm)),
+              })}
+            </p>
+          </div>
         ) : (
           <p className="text-center text-micro text-content-tertiary tabular-nums">
             {t('drawerDims.fit', {
@@ -219,11 +243,13 @@ export function DrawerDimensionsSummary({
                 })}
               </div>
               <div>
-                {t('drawerDims.suggestionDetail', {
-                  unit: symbol,
-                  freeWidth: fmt(suggestion.slackWidthMm),
-                  freeDepth: fmt(suggestion.slackDepthMm),
-                })}
+                {fitFillsGap
+                  ? t('drawerDims.plateWillFill')
+                  : t('drawerDims.suggestionDetail', {
+                      unit: symbol,
+                      freeWidth: fmt(suggestion.slackWidthMm),
+                      freeDepth: fmt(suggestion.slackDepthMm),
+                    })}
               </div>
               {suggestion.isHalf && <div>{t('drawerDims.suggestionHalfNote')}</div>}
             </div>

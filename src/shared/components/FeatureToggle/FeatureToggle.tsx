@@ -66,6 +66,7 @@ export function FeatureToggle({
 }: FeatureToggleProps) {
   const t = useTranslation();
   const switchId = useId();
+  const reasonId = useId();
   const isMobile = variant === 'mobile';
 
   const isDisabled = disabled || !!disabledReason || comingSoon;
@@ -130,6 +131,7 @@ export function FeatureToggle({
           role="switch"
           aria-checked={checked}
           aria-label={ariaLabel ?? label}
+          aria-describedby={disabledReason ? reasonId : undefined}
           data-help-focus={helpTarget ? '' : undefined}
           onClick={onChange}
           disabled={isDisabled}
@@ -145,7 +147,9 @@ export function FeatureToggle({
 
       {/* Disabled reason text */}
       {disabledReason && (
-        <p className="mt-0.5 text-label text-content-tertiary">{disabledReason}</p>
+        <p id={reasonId} className="mt-0.5 text-label text-content-tertiary">
+          {disabledReason}
+        </p>
       )}
 
       {/* Primary controls (shown immediately when enabled, no Customize needed) */}

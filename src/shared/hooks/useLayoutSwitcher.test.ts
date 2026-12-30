@@ -120,6 +120,7 @@ vi.mock('@/core/storage', () => {
         });
       }
     ),
+    deleteLayoutToRestore: vi.fn().mockResolvedValue({ ok: true, value: null }),
     deleteLayoutWithEntry: vi
       .fn()
       .mockImplementation(

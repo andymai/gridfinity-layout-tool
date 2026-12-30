@@ -731,6 +731,84 @@ describe('a wall pattern by the name that the design read gives', () => {
   });
 });
 
+describe('a design with an old problem', () => {
+  const design = (settings: Settings) => rules.migrate({ ...DEFAULT_BIN_PARAMS, ...settings });
+  const odd = design({ width: 6.6, depth: 4 });
+  const change = (set: Settings, more: Settings = {}, using = rules) =>
+    prepareDesignChanges(
+      odd,
+      {
+        summary: 'Change',
+        target: 'open',
+        set: Object.entries(set).map(([path, value]) => ({ path, value })),
+        ...more,
+      },
+      using
+    );
+  const refusedAt = (path: string) => ({ kind: 'refused', data: { path } });
+
+  it.each(['open', 'copy'])(
+    'takes a new height and keeps the odd width, on target %s',
+    (target) => {
+      expect(change({ height: 8 }, { target, name: 'Bin' })).toMatchObject({
+        kind: 'preview',
+        params: { width: 6.6, height: 8 },
+        changes: [{ path: 'height' }],
+      });
+    }
+  );
+
+  it('refuses another odd width, and takes one on a step', () => {
+    expect(change({ width: 6.7 })).toMatchObject(refusedAt('width'));
+    expect(change({ width: 7 })).toMatchObject({ kind: 'preview', params: { width: 7 } });
+  });
+
+  it('goes on past the old problem to one that the change makes', () => {
+    expect(change({ wallThickness: 1.3 })).toMatchObject(refusedAt('wallThickness'));
+    expect(change({ depth: 4.2 })).toMatchObject(refusedAt('depth'));
+    const sizes = { columns: [900, 900], rows: [null] };
+    expect(change({}, { compartmentSizes: sizes })).toMatchObject({
+      data: { path: expect.stringMatching(/^compartmentSizes/) },
+    });
+  });
+
+  it('finds too many rows behind too many columns that the design had', () => {
+    const grid = (rows: number) => ({
+      ...DEFAULT_BIN_PARAMS.compartments,
+      cols: 10,
+      rows,
+      cells: Array.from({ length: 10 * rows }, (_, i) => i),
+    });
+    const small = design({ width: 1, depth: 1, compartments: grid(1) });
+    expect(rules.check(small)?.path).toBe('compartments.cols');
+    expect(rules.check({ ...small, height: 8 }, small)).toBeNull();
+    const more = { ...small, compartments: grid(10) };
+    expect(rules.check(more, small)?.path).toBe('compartments.rows');
+  });
+
+  it('reads the width and the depth for the pattern size limit', () => {
+    const wallPattern = { ...DEFAULT_BIN_PARAMS.wallPattern, enabled: true };
+    const long = design({ width: 20, depth: 2, wallPattern });
+    expect(rules.check({ ...long, height: 8 }, long)).toBeNull();
+    expect(rules.check({ ...long, depth: 3 }, long)?.path).toBe('width');
+  });
+
+  it('never passes a problem that has no path', () => {
+    const broken = { ...odd, style: 'bogus' };
+    expect(rules.check({ ...broken, height: 8 }, broken)).toMatchObject({ path: null });
+  });
+
+  it('gives the first problem when nothing comes before, also for a new design', () => {
+    expect(rules.check({ ...odd, wallThickness: 1.3 })).toEqual({
+      path: 'width',
+      reason: 'Width must be in 0.5 unit increments',
+    });
+    const oddDefaults = designRules({ defaults: () => odd, t: (key) => key });
+    const made = change({ height: 8 }, { target: 'new', name: 'Bin' }, oddDefaults);
+    expect(made).toMatchObject(refusedAt('width'));
+  });
+});
+
 describe('a design with an overhang from the baseplate padding', () => {
   const NONE = { left: 0, right: 0, front: 0, back: 0 };
   const change = (overhang: object, path: string, value: unknown) =>

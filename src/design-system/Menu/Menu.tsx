@@ -52,7 +52,8 @@ const contentVariants = cva([
 
 const itemVariants = cva(
   [
-    'flex items-center gap-3',
+    // A button that is a flex container still shrinks to its label.
+    'flex w-full items-center gap-3',
     'px-4 py-3',
     'text-sm',
     'cursor-pointer',

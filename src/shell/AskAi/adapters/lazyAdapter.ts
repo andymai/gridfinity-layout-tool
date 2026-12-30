@@ -55,7 +55,7 @@ export function lazyAdapter(load: () => Promise<AskAiAdapter>, place: string): A
       return loaded?.openDesign(askedAt) ?? null;
     },
     onScreen: () => loaded?.onScreen?.(),
-    baseplateScreen: () => loaded?.baseplateScreen?.() ?? null,
+    baseplateScreen: (askedAt) => loaded?.baseplateScreen?.(askedAt) ?? null,
     // After the load, in the order called, so a clear never runs before its preview.
     preview: (call) => {
       void ready().then(() => loaded?.preview?.(call));

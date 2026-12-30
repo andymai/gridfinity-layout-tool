@@ -3,10 +3,12 @@ import {
   clearLayoutDatabases,
   clearPersonalEntries,
   clearStoredLayouts,
+  deleteChatHistory,
   finishClear,
   runDataClear,
+  throwIfFailed,
 } from '@/core/storage';
-import { ClearRefusedError, restartApp } from '@/core/storage/dataCleared';
+import { ClearRefusedError, clearChatsInAllTabs, restartApp } from '@/core/storage/dataCleared';
 import { queueLibraryWrite } from '@/core/store';
 import { clearLastSignedInUserId } from './lastSignedInUser';
 import { endNotedSession, stopSendingLastChanges } from './session/pendingSignOut';
@@ -182,6 +184,7 @@ async function emptyDatabase(adapters: SyncAdapters): Promise<void> {
     if (!STORED_WITH_LAYOUTS.has(kind) && kind !== 'settings') await removeItems(adapter);
   }
   await clearLayoutDatabases();
+  throwIfFailed(await deleteChatHistory());
 }
 
 async function wipeLocal(adapters: SyncAdapters): Promise<void> {
@@ -194,6 +197,8 @@ async function wipeLocal(adapters: SyncAdapters): Promise<void> {
       if (!STORED_WITH_LAYOUTS.has(kind)) await removeItems(adapter);
     }
     await clearStoredLayouts();
+    throwIfFailed(await deleteChatHistory());
+    clearChatsInAllTabs();
     clearPersonalEntries();
   } catch (error: unknown) {
     throw new WipeUnfinishedError(error);

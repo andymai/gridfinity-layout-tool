@@ -144,6 +144,29 @@ describe('floor text scenarios', () => {
     expect(Math.abs(meshVolume(inherited) - meshVolume(engraved))).toBeLessThan(0.01);
   });
 
+  // The volume of each text: its area by the nonzero rule on the font's outlines, times the depth.
+  it.each([
+    ['Å', 'atkinson', 6.69],
+    ['&', 'osifont', 5.79],
+  ] as const)('cuts the overlapping outlines of %s in %s once', async (text, font, expectedMm3) => {
+    await loadTestFonts([font]);
+    const style = {
+      mode: 'engrave',
+      depth: 0.4,
+      sizeMode: 'fixed',
+      fixedSize: 10,
+      cutProfile: 'straight',
+    } as const;
+    const withText = makeParams(floor(text, style), {
+      textDefaults: { ...DEFAULT_BIN_PARAMS.textDefaults, font },
+    });
+    const build = getGenerateBin();
+    const plain = meshVolume(build(makeParams(), undefined, true));
+    const mesh = build(withText, undefined, true);
+    assertWatertight(mesh);
+    expect(plain - meshVolume(mesh)).toBeCloseTo(expectedMm3, 1);
+  });
+
   it('turns with floorTextRotation', () => {
     const spans = (rotation: 0 | 90): { x: number; y: number } => {
       const verts = textVertices(

@@ -81,7 +81,7 @@ The newer copy replaces the whole item, so two sets of changes never merge into 
 Edit a layout on one device at a time. To edit one layout with other people at the same time, use [a live session](./live-collaboration).
 :::
 
-A deletion syncs too. Delete an item on one device, and your other devices remove it as well. If a device has that layout open, the device opens another of your layouts, and a message tells you which one. A device with an older edit of that item shows this message: <Ui k="sync.deletedElsewhere" /> Edit the item again on that device to bring it back.
+A deletion syncs too. Delete an item on one device, and your other devices remove it as well. If a device has that layout open, the device opens another of your layouts, and a message tells you which one. A device with an older edit of that item shows this message: <Ui k="sync.deletedElsewhere" /> Edit the item again on that device to bring it back. If you click <Ui k="common.undo" /> after you delete a layout or a design, it comes back on your other devices too.
 
 If you delete an item on a device without a connection, and then edit it on another device, the edit wins. The item stays in your account, and it comes back on the first device. A design comes back without its saved versions, and a folder comes back empty. The items that the folder held stay in your library.
 
@@ -91,7 +91,7 @@ If you delete an item on a device without a connection, and then edit it on anot
 2. Click <Ui k="auth.signOut" />.
 3. In the <Ui k="syncDialog.signOut.title" /> dialog, pick what happens to the data on this device:
    - <Ui k="syncDialog.signOut.keep" /> keeps your layouts, designs, baseplates and folders on this device. Changes that didn't upload yet go to your account at the next sign-in.
-   - <Ui k="syncDialog.signOut.wipe" /> removes them from this device, with the history of your layouts and your list for the [label maker](../printing/label-maker). The copies in your account stay. Every open tab of the Layout Tool then starts again with an empty layout.
+   - <Ui k="syncDialog.signOut.wipe" /> removes them from this device, with the history of your layouts, your [Ask AI](../getting-started/ask-ai) chats and your list for the [label maker](../printing/label-maker). The copies in your account stay. Every open tab of the Layout Tool then starts again with an empty layout.
 
 <Screenshot id="sharing-accounts-sign-out" alt="The pointer clicks the account button with your name at the bottom of the side panel. The menu shows the sync status, Settings and Sign out. The pointer clicks Sign out, and the Sign out dialog asks if you keep or wipe the data on this device." spec="Clip. Layout editor, desktop, signed in through routed made-up account data, with three layouts in the library. Click the account button, then Sign out, in a crop of the bottom of the side panel. Cut to the Sign out dialog." />
 
@@ -127,7 +127,7 @@ If a message says that your account isn't completely deleted, some of your files
 
 Share links aren't part of your account, so the deletion leaves them in place. Delete each link from the share button first, because only the browser that made a link can delete it. See [Share a layout](./share-links#change-or-delete-a-link).
 
-The local copies on this device stay too. <Ui k="settings.storage.clearAllData" /> on the <Ui k="settings.tabs.storage" /> tab removes your layouts, but it keeps your saved bin designs, your saved baseplates and your settings. To remove everything, clear the browser data for this site.
+The local copies on this device stay too. At the next sign-in to a different account, the <Ui k="syncDialog.accountMismatch.title" /> dialog asks what to do with them. <Ui k="settings.storage.clearAllData" /> on the <Ui k="settings.tabs.storage" /> tab removes your layouts, but it keeps your saved bin designs, your saved baseplates and your settings. To remove everything, clear the browser data for this site.
 
 ## When the server has no sign-in
 

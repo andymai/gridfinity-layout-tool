@@ -1135,7 +1135,7 @@ const en: Record<string, string> = {
   'layouts.copyName': '{name} (copy)',
   'layouts.importedName': '{name} (imported)',
   'layouts.confirmDelete.title': 'Delete layout',
-  'layouts.confirmDelete.message': 'Delete "{name}"? This cannot be undone.',
+  'layouts.confirmDelete.message': 'Delete "{name}"?',
   'layouts.confirmDelete.confirm': 'Delete layout',
   'layouts.import.layers_one': '{count} layer',
   'layouts.import.layers_other': '{count} layers',
@@ -2301,7 +2301,21 @@ const en: Record<string, string> = {
   // Baseplate-specific export keys
   'baseplate.export.splitSuccess': 'Baseplate exported ({count} pieces)',
   'baseplate.export.splitBanner':
-    'Baseplate exceeds {size}mm print bed — will export as {count} pieces in a ZIP with print guide.',
+    'Baseplate exceeds {size}mm print bed — will export as {count} pieces.',
+  'baseplate.export.outputFiles': 'One file per piece',
+  'baseplate.export.outputOne': 'One file with everything',
+  'baseplate.export.zipHint': 'You get a ZIP with a print guide.',
+  'baseplate.export.projectNeeds3mf': 'Pick 3MF for one file with everything.',
+  'baseplate.export.oneFileHint':
+    'In the file: {parts}. Arrange them in your slicer. The print guide comes only with one file per piece.',
+  'baseplate.export.keys_one': '{count} puzzle key',
+  'baseplate.export.keys_other': '{count} puzzle keys',
+  'baseplate.export.clips_one': '{count} snap clip',
+  'baseplate.export.clips_other': '{count} snap clips',
+  'baseplate.export.strips_one': '{count} margin strip',
+  'baseplate.export.strips_other': '{count} margin strips',
+  'baseplate.export.stacks_one': '{count} stack',
+  'baseplate.export.stacks_other': '{count} stacks',
   'baseplate.export.bedLoads_one': 'Prints in {count} build-plate load.',
   'baseplate.export.bedLoads_other': 'Prints in {count} build-plate loads.',
   'baseplate.export.enableSplit': 'Split into pieces',
@@ -3058,6 +3072,7 @@ const en: Record<string, string> = {
     'The lid rests shut under its own weight. Fine for keeping dust out, and the right answer if you reach into this bin constantly.',
   'binDesigner.lid.hinge.catch.detentHint':
     'A short snap rail on the wall opposite the hinge. Clicks shut, opens with a thumb, needs no hardware.',
+  'binDesigner.lid.hinge.magnetSize': '{magnet}. Change it in {fold}.',
   'binDesigner.lid.hinge.catch.magnetsHint':
     'Press-fit magnets in bosses on the free edge and the bin’s lip. The strongest hold, and the only catch that survives a cutout opposite the hinge, at the cost of two magnets.',
   'binDesigner.lid.hinge.pinOne': 'Needs one {diameter} mm filament offcut, cut to {length} mm',
@@ -4492,7 +4507,8 @@ const en: Record<string, string> = {
     'Nothing like that in frame? Measure something in the photo, or mark a sheet of paper.',
   'binDesigner.cutouts.traceView.privacy': 'Your photo never leaves this computer.',
   'binDesigner.cutouts.traceView.photo.change': 'Choose another photo',
-  'binDesigner.cutouts.traceView.needsScale': 'Set the scale to add these tools.',
+  'binDesigner.cutouts.traceView.needsScale':
+    'Set the scale first, so the tools get their real size.',
   'binDesigner.cutouts.traceView.addMany': 'Add {count} to bin',
   'binDesigner.cutouts.traceView.canvasLabel': 'Photo to trace',
   'binDesigner.cutouts.traceView.rulerLength': '{length} mm',
@@ -4950,6 +4966,7 @@ const en: Record<string, string> = {
   'binDesigner.wallCutouts.linked': 'Linked',
   'binDesigner.wallCutouts.independent': 'Independent',
   'binDesigner.wallCutouts.openSide': 'Open side',
+  'binDesigner.wallCutouts.openSideNeedsWall': 'Pick a wall first',
   'binDesigner.wallCutouts.summary': '{sides}: {span} × {height}',
   'binDesigner.wallCutouts.shape.uShape': 'U-shape',
   'binDesigner.wallCutouts.shape.scoop': 'Scoop',
@@ -5310,10 +5327,14 @@ const en: Record<string, string> = {
   'binDesigner.newDesignConfirm':
     'Start a new design? Your current design is saved and can be loaded later.',
   'binDesigner.newDesignCreated': 'New design created',
+  'binDesigner.newDesignLastSaved': 'New design started. The last one is in Saved designs.',
+  'binDesigner.newDesignOpen': 'You already have a new design open.',
   'binDesigner.moreOptions': 'More options',
   'binDesigner.setAsDefault': 'Set as default for new bins',
   'binDesigner.savedAsDefault': 'Saved as the default for new bins',
-  'binDesigner.resetFactoryDefaults': 'Reset to factory defaults',
+  'binDesigner.resetFactoryDefaults': 'Use factory defaults for new bins',
+  'binDesigner.resetBin': 'Reset this bin',
+  'binDesigner.resetBinDone': 'Bin reset',
   'binDesigner.factoryDefaultsRestored': 'Factory defaults restored',
   'binDesigner.alreadyFactoryDefaults': 'Already using factory defaults',
   'binDesigner.customDefaultActive': 'Custom default active',
@@ -5643,8 +5664,8 @@ const en: Record<string, string> = {
   'binDesigner.bulk.export': 'Export',
   'binDesigner.bulk.tag': 'Tag',
   'binDesigner.bulk.deleteTitle': 'Delete designs',
-  'binDesigner.bulk.deleteConfirm_one': 'Delete {count} selected design? This can’t be undone.',
-  'binDesigner.bulk.deleteConfirm_other': 'Delete {count} selected designs? This can’t be undone.',
+  'binDesigner.bulk.deleteConfirm_one': 'Delete {count} selected design?',
+  'binDesigner.bulk.deleteConfirm_other': 'Delete {count} selected designs?',
   'binDesigner.bulk.tagTitle_one': 'Add tags to {count} design',
   'binDesigner.bulk.tagTitle_other': 'Add tags to {count} designs',
   'binDesigner.bulk.tagApply': 'Add tags',
@@ -5878,8 +5899,7 @@ const en: Record<string, string> = {
   'baseplate.stackPrint.mixedSizes.label': 'Stack plates of different sizes',
   'baseplate.stackPrint.mixedSizes.info':
     'Lets plates of different sizes share a tower, so a split baseplate prints in fewer files. Eco Plate stays on. Each plate turns to line up its grid with the plate below. A plate with a shaped outline or a half-grid edge stacks only with plates like it. Check the file in your slicer and print a small test first.',
-  'baseplate.stackPrint.exportBanner':
-    'Stack printing: {stacks} stacks ({plates} plates) export as a ZIP with a print guide.',
+  'baseplate.stackPrint.exportBanner': 'Stack printing: {stacks} stacks ({plates} plates).',
   'baseplate.stackPrint.gap.label': 'Gap',
   'baseplate.stackPrint.gap.info':
     'Air gap between stacked plates, about 0.2mm (one layer). Keep your slicer’s layer height at or below this gap or the plates fuse. No supports needed. Test a small stack first to fine-tune it.',
@@ -5942,6 +5962,9 @@ const en: Record<string, string> = {
   'baseplate.exportBridge.action': 'Place bins in this drawer',
   'baseplate.connectors.label': 'Connectors',
   'baseplate.connectors.none': 'None',
+  'baseplate.connectors.onePiece':
+    'This plate prints in one piece. Connectors join the pieces of a plate larger than your print bed.',
+  'baseplate.connectors.onlyMargins': 'To join the margins, use “{connector}” under “{margins}”.',
   'baseplate.connectors.noRoom': 'A key or clip needs a seam longer than one cell.',
   'baseplate.connectors.snapClipNoStack': "Can't be vertically stacked",
   'baseplate.connectors.snapClipTooThin':
@@ -6968,7 +6991,7 @@ const en: Record<string, string> = {
     'This will remove the link between this bin and the 3D model. The bin design will not be deleted.',
   'designLinking.confirm.deleteTitle': 'Delete bin design',
   'designLinking.confirm.deleteMessage':
-    'This will permanently delete the 3D model "{name}" and unlink it from this bin. This cannot be undone.',
+    'This will delete the 3D model "{name}" and unlink it from this bin.',
 
   // Link existing design dialog
   'designLinking.linkDialog.title': 'Link existing design',
@@ -7179,6 +7202,8 @@ const en: Record<string, string> = {
   'drawerDims.depthLabel': 'Measured depth',
   'drawerDims.heightLabel': 'Measured height',
   'drawerDims.clear': 'Clear measurement',
+  'drawerDims.plateFills': 'The baseplate fills the {width} × {depth} {unit} gap.',
+  'drawerDims.plateWillFill': 'The baseplate fills the rest.',
   'drawerDims.fit': 'Grid {width} × {depth} {unit} · {freeWidth} × {freeDepth} {unit} free',
   'drawerDims.gridSize': 'Grid {width} × {depth} {unit}',
   'drawerDims.addMeasured': "Add your drawer's measured size",
@@ -8193,11 +8218,13 @@ const en: Record<string, string> = {
   'askAi.photo.add': 'Add a photo',
   'askAi.photo.remove': 'Remove the photo',
   'askAi.photo.preparing': 'Making the photo ready…',
-  'askAi.photo.length': 'Length of the longest tool (mm)',
+  'askAi.photo.length': 'Length of the longest tool',
   'askAi.photo.lengthOptional': 'Optional',
-  'askAi.photo.lengthLine': 'The longest tool in the photo is {length} mm long.',
+  'askAi.photo.lengthLine': 'The longest tool in the photo is {length} long.',
   'askAi.photo.lengthInvalid':
-    'Type the length of the tool in mm, from {min} to {max}, or leave the field empty.',
+    'Type a length from {min} to {max} {unit}, or leave the field empty.',
+  'askAi.photo.scaleHint':
+    "No length? Lay the tools on paper or beside a bank card, or Ask AI can't tell their size.",
   'askAi.photo.size': 'Photo, {width} × {height} px',
   'askAi.photo.alt': 'Your photo',
   'askAi.photo.unreadable': 'Ask AI cannot read this file. Use a JPEG, PNG or WebP photo.',
@@ -8383,6 +8410,7 @@ const en: Record<string, string> = {
   'askAi.finding.binOverCeiling': 'Bin stands above the drawer',
   'askAi.finding.binHeightNonStandard': 'Height does not stack with standard bins',
   'askAi.finding.binSlantSteep': 'Slant too steep to print',
+  'askAi.finding.sizeOffStep': '{size} is {value}. The nearest step is {step}.',
   'askAi.finding.sizeOutOfRange': 'Setting out of range',
   'askAi.finding.featureUnavailable': 'Feature not allowed',
   'askAi.finding.lidIssue': 'Lid problem',
@@ -8436,6 +8464,9 @@ const en: Record<string, string> = {
   'askAi.setting.on': 'On',
   'askAi.setting.off': 'Off',
   'askAi.setting.becomes': 'becomes',
+  'askAi.setting.merged': 'Merged compartments',
+  'askAi.setting.mergedNone': 'None',
+  'askAi.setting.mergedInto': '{parts} into {into}',
   'askAi.setting.group.padding': 'Padding',
   'askAi.setting.group.magnets': 'Magnets',
   'askAi.setting.group.screws': 'Screws',

@@ -131,6 +131,45 @@ describe('WallCutoutsSection', () => {
     });
   });
 
+  describe('Open side before a wall is picked', () => {
+    const OFF = { ...DEFAULT_BIN_PARAMS.walls.left, enabled: false };
+    const noWall = (interior = false): void => {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          walls: {
+            ...DEFAULT_BIN_PARAMS.walls,
+            enabled: true,
+            left: OFF,
+            right: OFF,
+            interior: { ...OFF, enabled: interior },
+          },
+        },
+      });
+      render(<WallCutoutsSection />);
+    };
+    const openSide = (): HTMLElement => screen.getByRole('button', { name: /Open side/ });
+
+    it.each([false, true])('is off and says why, with interior walls %s', (interior) => {
+      noWall(interior);
+      expect(openSide()).toBeDisabled();
+      expect(openSide()).toHaveAccessibleDescription('Pick a wall first');
+      expect(screen.getByText('Pick a wall first')).toBeVisible();
+    });
+
+    it('works once a wall is picked', () => {
+      noWall();
+      fireEvent.click(screen.getByRole('switch', { name: 'Front' }));
+      expect(screen.queryByText('Pick a wall first')).toBeNull();
+      fireEvent.click(openSide());
+      expect(useDesignerStore.getState().params.walls.front).toMatchObject({
+        enabled: true,
+        width: 100,
+        depth: 100,
+      });
+    });
+  });
+
   it('shows side chips and controls when enabled', () => {
     useDesignerStore.setState({
       params: {
