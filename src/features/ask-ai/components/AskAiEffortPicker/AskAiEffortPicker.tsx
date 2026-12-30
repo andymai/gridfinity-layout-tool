@@ -7,7 +7,7 @@ import type { EffortNow } from '../../hooks/useEffort';
 import type { Effort } from '../../store/askAiPrefs';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
-import { sells } from '../../utils/effort';
+import { sells, takesDeep } from '../../utils/effort';
 import { AskAiCreditsOffer } from '../AskAiCreditsOffer';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 
@@ -69,7 +69,10 @@ function EffortChoice({
     standard: standardFree
       ? t('askAi.effort.standardHint', { limit: standardADay })
       : t('askAi.credits.standardHint', { count: CREDIT_PRICES.standard }),
-    deep: t('askAi.credits.deepHint', { count: CREDIT_PRICES.deep }),
+    deep:
+      credits?.trial === undefined
+        ? t('askAi.credits.deepHint', { count: CREDIT_PRICES.deep })
+        : t('askAi.credits.deepFirst', { price: CREDIT_PRICES.deep }),
   };
   // The dialog sits at the end of the page, so Tab past its last stop would leave the panel.
   const onKeyDown = (event: KeyboardEvent): void => {
@@ -81,6 +84,7 @@ function EffortChoice({
   };
   const offers = onSale && (buying || buyable(looked));
   const left = credits?.left ?? 0;
+  const showsDeep = onSale || takesDeep(credits) || left >= CREDIT_PRICES.deep;
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the radios inside take the focus and the keys
     <div ref={root} className="flex flex-col gap-2.5 text-sm" onKeyDown={onKeyDown}>
@@ -90,7 +94,7 @@ function EffortChoice({
         options={[
           option('quick', t('askAi.effort.quick')),
           option('standard', t('askAi.effort.standard')),
-          ...(onSale || left >= CREDIT_PRICES.deep ? [option('deep', t('askAi.effort.deep'))] : []),
+          ...(showsDeep ? [option('deep', t('askAi.effort.deep'))] : []),
         ]}
         value={looked}
         onChange={(level) => {

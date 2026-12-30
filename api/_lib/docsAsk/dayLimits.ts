@@ -5,6 +5,7 @@ import { getClientIP, getRedis } from '../rateLimit.js';
 import { appAskPersonKey } from '../redisKeys.js';
 import { readOptionalSession } from '../session.js';
 import { doorAccess, isStaff, staffAccount } from './access.js';
+import { addressGroup } from './address.js';
 import { resting } from './budget.js';
 import { quickShare } from './levels.js';
 import type { FreeLevel, Level, TakeStepUp, TurnLevel } from './levels.js';
@@ -50,23 +51,6 @@ export const rests = (
  * account on that address is not a new maker's day.
  */
 export const ADDRESS_ACCOUNTS = 4;
-
-/**
- * What an asker's address counts as. A home holds a whole IPv6 /64, and its
- * devices change their addresses in it, so the /64 is the address.
- */
-export function addressGroup(ip: string): string {
-  const mapped = /(\d+\.\d+\.\d+\.\d+)$/.exec(ip);
-  if (mapped?.[1]) return mapped[1];
-  if (!ip.includes(':')) return ip;
-  const [head = '', tail = ''] = ip.toLowerCase().split('::');
-  const first = head === '' ? [] : head.split(':');
-  const last = tail === '' ? [] : tail.split(':');
-  const zeros = ip.includes('::') ? Math.max(0, 8 - first.length - last.length) : 0;
-  const groups = [...first, ...Array.from({ length: zeros }, () => '0'), ...last];
-  const prefix = groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, ''));
-  return `${prefix.join(':')}::/64`;
-}
 
 interface DayCount {
   readonly key: (day: string) => string;
@@ -265,7 +249,9 @@ export async function askStatus(door: Door, req: VercelRequest): Promise<Record<
   if ((await doorAccess(door, req)) === 'closed') return { enabled: false, resting: false };
   const paced = !(await staffAccount(req));
   const more =
-    door === 'app' ? { ...(await quickStatus(req, paced)), ...(await creditStatus(req)) } : {};
+    door === 'app'
+      ? { ...(await quickStatus(req, paced)), ...(await creditStatus(req, paced)) }
+      : {};
   if (await resting(door, paced)) {
     return { enabled: true, resting: true, backAt: backAt(), ...more };
   }

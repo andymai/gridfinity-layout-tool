@@ -24,12 +24,12 @@ const line = (effort: Partial<EffortNow>) => {
 };
 
 describe('AskAiEffortLine', () => {
-  it('shows only for a question with a price, and for one on another level than its chat', () => {
+  it('shows only for a question with a price, for the free one on Deep, and for one on another level than its chat', () => {
     expect(hasEffortLine(free)).toBe(false);
     expect(hasEffortLine({ ...free, price: 1 })).toBe(true);
     expect(hasEffortLine({ ...free, usedUp })).toBe(true);
     expect(hasEffortLine({ ...free, wanted: 'deep' })).toBe(true);
-    expect(hasEffortLine({ ...free, on: 'deep', wanted: 'deep', price: 0 })).toBe(false);
+    expect(hasEffortLine({ ...free, on: 'deep', wanted: 'deep', price: 0 })).toBe(true);
   });
 
   it.each([
@@ -42,6 +42,16 @@ describe('AskAiEffortLine', () => {
       'the price of Deep',
       { on: 'deep', wanted: 'deep', price: 2, credits: credits(3) },
       'This question uses 2 credits. You have 3 left.',
+    ],
+    [
+      'that Deep is free now, and not that Standard is used up',
+      {
+        on: 'deep',
+        wanted: 'deep',
+        usedUp: { ...usedUp, deep: false },
+        credits: { ...credits(0), trial: 'now' },
+      },
+      'This question on Deep is free.',
     ],
     [
       'that only Quick answers, without a sale',

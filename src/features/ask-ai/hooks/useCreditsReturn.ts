@@ -4,7 +4,7 @@ import { useTranslation } from '@/i18n';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { refreshAskAiStatus, useAskAiStore } from '../store/askAiStore';
-import { canPay } from '../utils/effort';
+import { takesDeep } from '../utils/effort';
 
 // Stripe tells the server of a payment before it sends the buyer back, but a late message can take longer.
 const LOOK_MS = 3000;
@@ -21,8 +21,8 @@ export function useCreditsReturn(showOffer: (deep: boolean) => void): void {
     const { pickEffort } = useAskAiPrefs.getState();
     if (back.from !== 'bought') {
       if (back.from === 'signIn') {
-        // The account can have the credits already.
-        if (back.deep && canPay(useAskAiStore.getState().credits, 'deep')) pickEffort('deep');
+        // The account can have the credits already, or its free question.
+        if (back.deep && takesDeep(useAskAiStore.getState().credits)) pickEffort('deep');
         latest.current.showOffer(back.deep);
       }
       done();

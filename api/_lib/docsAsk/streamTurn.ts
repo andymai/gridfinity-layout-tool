@@ -144,7 +144,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
         if (event.type === 'notice' && event.code === 'resting') rested = true;
         writeEvent(res, event.type, event);
       },
-      budget: roundBudget(turn.paid === undefined ? turn.door : 'paid', turn.paced),
+      budget: roundBudget(turn.paid?.credits ? 'paid' : turn.door, turn.paced),
       ...(deep ? { model: DEEP_MODEL } : {}),
       ...(turn.level === undefined || deep
         ? {}

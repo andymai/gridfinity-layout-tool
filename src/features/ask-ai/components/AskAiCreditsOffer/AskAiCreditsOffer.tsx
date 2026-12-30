@@ -32,7 +32,9 @@ export function AskAiCreditsOffer({
   const locale = useCurrentLocale();
   const session = useSessionStore((s) => s.status);
   const signedOut = session === 'anonymous';
-  const had = useCredits()?.left ?? 0;
+  const credits = useCredits();
+  const had = credits?.left ?? 0;
+  const freeAfter = deep && credits?.trial === 'signIn';
   const [leaving, setLeaving] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -77,7 +79,9 @@ export function AskAiCreditsOffer({
       </div>
       {signedOut ? (
         <>
-          <p className="text-xs text-balance text-content-secondary">{t('askAi.credits.signIn')}</p>
+          <p className="text-xs text-balance text-content-secondary">
+            {t(freeAfter ? 'askAi.credits.signInFree' : 'askAi.credits.signIn')}
+          </p>
           <Button
             type="button"
             variant="primary"

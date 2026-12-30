@@ -77,7 +77,7 @@ The <Ui k="askAi.effort.label" /> button below the question field sets how much 
 | -------------------------------- | ---------------------------------- | --------------------------------------- |
 | <Ui k="askAi.effort.quick" />    | Fast answers to simple questions   | Free up to a daily limit                |
 | <Ui k="askAi.effort.standard" /> | Changes and harder questions       | Free up to a daily limit, then 1 credit |
-| <Ui k="askAi.effort.deep" />     | Big changes, the hardest questions | 2 credits                               |
+| <Ui k="askAi.effort.deep" />     | Big changes, the hardest questions | First question free, then 2 credits     |
 
 When you pick <Ui k="askAi.effort.quick" /> or <Ui k="askAi.effort.standard" />, new chats in this browser start on it too. Until you pick one, a question with a photo or from the cutout editor uses <Ui k="askAi.effort.standard" />.
 
@@ -86,6 +86,8 @@ If an answer on <Ui k="askAi.effort.quick" /> isn't good enough, click <Ui k="as
 ## Buy credits
 
 You can use Ask AI without credits. They pay for <Ui k="askAi.effort.deep" />, and for <Ui k="askAi.effort.standard" /> when you have no free questions left that day.
+
+Your account's first question on <Ui k="askAi.effort.deep" /> is free. Sign in, and pick <Ui k="askAi.effort.deep" />. All makers share a small number of these free questions each day. When they are gone, the menu shows the price, and you can try again the next day.
 
 1. Click <Ui k="askAi.effort.label" />. If the menu doesn't show the pack, click <Ui k="askAi.credits.get" />, or <Ui k="askAi.credits.more" /> when you have some already.
 2. Sign in, if you didn't yet. The credits belong to your account, so they work on each device where you sign in.

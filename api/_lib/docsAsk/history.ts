@@ -123,7 +123,7 @@ const pendingSchema = z.object({
   paid: z
     .object({
       id: z.uuid(),
-      credits: z.number().int().min(1).max(10),
+      credits: z.number().int().min(0).max(10),
       by: z.string().regex(/^[0-9a-f]{64}$/),
     })
     .optional(),

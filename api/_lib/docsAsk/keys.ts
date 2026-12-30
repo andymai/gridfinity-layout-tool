@@ -1,4 +1,5 @@
 import { createHmac } from 'crypto';
+import { addressGroup } from './address.js';
 import type { Door } from './tools.js';
 
 function derivedKey(purpose: string): string | null {
@@ -14,6 +15,12 @@ export const turnKey = (door: Door): string | null =>
 export function payerTag(userId: string): string | null {
   const key = derivedKey('app-ask payer');
   return key && createHmac('sha256', key).update(userId).digest('hex');
+}
+
+/** Names the address of an asker in a daily count. */
+export function addressTag(ip: string): string | null {
+  const key = derivedKey('app-ask address');
+  return key && createHmac('sha256', key).update(addressGroup(ip)).digest('hex');
 }
 
 export const pendingKey = (door: Door): string | null =>

@@ -3,6 +3,7 @@ import type { AnswerLevel, Exchange } from '@/agent/client/sessionTypes';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { refreshAskAiStatus, useAskAiStore } from '../store/askAiStore';
 import type * as store from '../store/askAiStore';
+import type { CreditStatus } from '../store/askAiStore';
 import {
   answering,
   effortOfCall,
@@ -210,4 +211,28 @@ it('names how the chat of a change started, and the level that proposed it', () 
   expect(effortOfCall(exchanges, 'b')).toEqual({ started: 'quick', level: 'standard' });
   expect(effortOfCall(exchanges, 'a')).toEqual({});
   expect(effortOfCall(exchanges, undefined)).toEqual({});
+});
+
+describe('the free question on Deep', () => {
+  const open = (credits: Partial<CreditStatus>) => ({
+    quick: true,
+    standard: true,
+    credits: { onSale: true, left: 0, open: true, ...credits },
+  });
+
+  it('goes before the credits, and only for an account', () => {
+    expect(answering('deep', open({ trial: 'now' }))).toEqual({ on: 'deep', price: 0 });
+    expect(answering('deep', open({ trial: 'now', left: 9 }))).toEqual({ on: 'deep', price: 0 });
+    expect(answering('deep', open({ trial: 'now', open: false }))).toMatchObject({ on: 'deep' });
+    expect(answering('deep', open({ trial: 'signIn' }))).toEqual({ on: 'standard', price: 0 });
+    expect(answering('deep', open({ left: 9 }))).toEqual({ on: 'deep', price: 2 });
+  });
+
+  it('asks on Deep and agrees to no price, so a second one uses no credits by surprise', () => {
+    useAskAiPrefs.getState().pickEffort('deep');
+    showPriced({ on: 'deep', price: 0 });
+    const asked = levelToAsk({ page }, false, { chatId: QUICK_CHAT, exchanges: [] });
+    expect(asked).toMatchObject({ level: 'deep' });
+    expect(asked).not.toHaveProperty('credits');
+  });
 });

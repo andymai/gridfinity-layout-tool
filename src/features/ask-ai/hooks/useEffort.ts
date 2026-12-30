@@ -8,7 +8,7 @@ import { useAskAiStore } from '../store/askAiStore';
 import type { CreditStatus, QuickStatus } from '../store/askAiStore';
 import { chatSession } from '../utils/askAiChat';
 import type { ChatSnapshot } from '../utils/askAiChat';
-import { answering, canPay, nextEffort, showPriced } from '../utils/effort';
+import { answering, canPay, nextEffort, showPriced, takesDeep } from '../utils/effort';
 import type { Priced } from '../utils/effort';
 import { useCredits } from './useCredits';
 
@@ -29,9 +29,12 @@ export interface EffortNow extends Priced {
 export const missesDeep = ({ on, wanted }: EffortNow): boolean =>
   wanted === 'deep' && on !== 'deep';
 
-/** Whether the next question costs credits, or gets another level than its chat has. */
+/** The next question is the free one on Deep. */
+export const freeDeep = ({ on, price }: EffortNow): boolean => on === 'deep' && price === 0;
+
+/** Whether the next question costs credits, is the free one on Deep, or gets another level than its chat has. */
 export const hasEffortLine = (effort: EffortNow): boolean =>
-  effort.price > 0 || effort.usedUp.standard || missesDeep(effort);
+  effort.price > 0 || freeDeep(effort) || effort.usedUp.standard || missesDeep(effort);
 
 const never = (): (() => void) => () => undefined;
 
@@ -64,7 +67,7 @@ export function useEffort(
     const next = nextEffort(state, { page, photo }).on;
     // Without credits to buy or to use, the menu has no Deep. While paid ones
     // are on their way, a line that sells more would ask for a second payment.
-    const noDeep = credits === null || (onTheWay && !canPay(credits, 'deep'));
+    const noDeep = credits === null || (onTheWay && !takesDeep(credits));
     const wanted = next === 'deep' && noDeep ? 'standard' : next;
     const standardFree = !standardUsedUp;
     return {
@@ -73,7 +76,7 @@ export function useEffort(
       usedUp: {
         quick: !open,
         standard: standardUsedUp && !canPay(credits, 'standard'),
-        deep: !canPay(credits, 'deep'),
+        deep: !takesDeep(credits),
       },
       standardFree,
       standardADay,

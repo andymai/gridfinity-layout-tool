@@ -106,4 +106,14 @@ describe('AskAiCreditsOffer', () => {
       expect.objectContaining({ signed_in: false })
     );
   });
+
+  it('tells a signed-out reader on Deep that the sign-in gives a free question', () => {
+    const text = 'Sign in to ask your free question, or to buy credits.';
+    useSessionStore.setState({ status: 'anonymous' });
+    useAskAiStore.setState({ credits: { onSale: true, left: 0, open: true, trial: 'signIn' } });
+    const { rerender } = render(<AskAiCreditsOffer tool="layout" from="menu" deep />);
+    expect(screen.getByText(text)).toBeInTheDocument();
+    rerender(<AskAiCreditsOffer tool="layout" from="menu" />);
+    expect(screen.queryByText(text)).toBeNull();
+  });
 });
