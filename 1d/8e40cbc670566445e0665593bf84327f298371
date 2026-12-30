@@ -1,0 +1,124 @@
+src/features/bin-designer/components/panel/LabelTabsSection/LabelPlatesControls.tsx
+  s_37f74829e5f60b::t_5aa40e96b7a86f 8,147,150
+src/shell/layoutExport/planLabelPlateExport.ts
+  s_37f74829e5f60b::t_237a9262856c48 25,31,49
+src/features/generation/worker/generators/wallPatternBuilder.ts
+  s_37f74829e5f60b::t_864ce0eae04b68 80,224-227,402-415
+src/features/generation/worker/generators/kumikoWrapBuilder.ts
+  s_37f74829e5f60b::t_274eefd382b486 34,161
+src/shared/utils/lowFrontPlan.ts
+  s_37f74829e5f60b::t_df264b831608a1 13-14,20,22,26,38,90-100,257-266,270,275,280
+public/schema/bin-design.schema.json
+  s_37f74829e5f60b::t_af97f66666af8b 2721-2742
+src/shared/utils/labelSocketPlan.test.ts
+  s_37f74829e5f60b::t_092ffac7132253 559-573
+src/shared/generation/generationMetrics.ts
+  s_37f74829e5f60b::t_bae2fe7e3edb14 132,160
+src/features/bin-designer/utils/binText.ts
+  s_37f74829e5f60b::t_c1962031880bbf 13,40
+src/shared/utils/lowFrontLabelPlan.ts
+  s_37f74829e5f60b::t_beab5a41d4e0b1 1-195
+src/features/generation/bridge/messages.ts
+  s_37f74829e5f60b::t_51739547526b95 236,238
+src/shared/hooks/useLabelPlateCounts.ts
+  s_37f74829e5f60b::t_d9ccc969b83672 62
+api/_lib/contentFilter.test.ts
+  s_37f74829e5f60b::t_e37f2742e61662 525-533
+api/_lib/lowFrontValidation.crossBoundary.test.ts
+  s_37f74829e5f60b::t_d49a9955fd0b56 24-28,48-65
+docs/schemas/bin-design.md
+  s_37f74829e5f60b::t_2fbcfe9f764af8 840-862
+src/features/generation/worker/generators/wallLabelSlotBuilder.ts
+  s_37f74829e5f60b::t_4cd80b5421d5da 63,120,226
+src/features/generation/worker/generators/labelPlateBuilder.ts
+  s_37f74829e5f60b::t_daff64055b60f8 48,66,68,145
+src/features/bin-designer/utils/binText.test.ts
+  s_37f74829e5f60b::t_661c9f50b3415e 97-106
+src/features/bin-designer/utils/placedLabelPlates.ts
+  s_37f74829e5f60b::t_1c8a6c3f5be278 4,14
+src/features/generation/worker/generators/floorTextLayout.ts
+  s_37f74829e5f60b::t_516852798d777d 24,26,187-217,329
+src/features/generation/worker/generators/lowFrontLabelBuilder.ts
+  s_37f74829e5f60b::t_cb24d22efdff47 1-110
+src/shared/utils/insideWallObstacles.ts
+  s_37f74829e5f60b::t_31c6a47e168281 49,327-330
+src/features/generation/worker/generators/labelTextFit.ts
+  s_37f74829e5f60b::t_7a84ec853c3d8f 15,45-57
+src/agent/contract/designScreen.ts
+  s_37f74829e5f60b::t_9e38d18cac44a0 19-20,178-182
+src/features/bin-designer/types/lowFront.ts
+  s_37f74829e5f60b::t_5646ebfa3cd008 8-20,34-35
+src/shared/schema/binSchemaKeys.ts
+  s_37f74829e5f60b::t_46418b22916373 48,101
+src/shell/AskAi/adapters/designScreen.ts
+  s_37f74829e5f60b::t_9389efc79c0e05 66
+src/features/generation/worker/generators/scenarios/lowFront.ts
+  s_37f74829e5f60b::t_53e2a53dde299f 71-73,165-175
+src/features/generation/worker/generators/labelPlateGenerator.ts
+  s_37f74829e5f60b::t_85b8f9e6eaa754 37-42,50-51,100-103,137-154,156-160,166-191
+src/shared/schema/binContentKeys.ts
+  s_37f74829e5f60b::t_845084cfe02396 33,184,189-193
+src/shell/layoutExport/buildLayoutManifest.ts
+  s_37f74829e5f60b::t_c1594f202a36b4 11-12,101,325
+src/features/bin-designer/utils/designRules.ts
+  s_37f74829e5f60b::t_bd021c1aee3143 283
+src/features/generation/worker/generators/pipeline/featureComposition.ts
+  s_37f74829e5f60b::t_0e80ec15757e00 35-38,64,66
+src/features/print-export/hooks/usePrintList.ts
+  s_37f74829e5f60b::t_831d6e079253a9 47,274,282
+src/shared/generation/socketNozzle.ts
+  s_37f74829e5f60b::t_d935fd8be11131 25,29-30
+docs/schemas/constraints.md
+  s_37f74829e5f60b::t_d84f4353142f3b 220,291
+src/features/generation/worker/generators/lowFrontLabel.kernel.test.ts
+  s_37f74829e5f60b::t_ce9c7823242918 1-145
+scripts/schema/bounds.test.ts
+  s_37f74829e5f60b::t_891f0836481420 50,245
+src/features/bin-designer/utils/missingGlyphs.ts
+  s_37f74829e5f60b::t_9ac6ddcafeb0c1 6,84
+src/features/bin-designer/utils/flatTextContrast.test.ts
+  s_37f74829e5f60b::t_7fc1cc7f2e55d4 68-75
+api/_lib/lowFrontValidation.ts
+  s_37f74829e5f60b::t_ccaace9a47bf70 14-22,27,30-41,53-54
+src/shared/utils/labelSocketPlan.ts
+  s_37f74829e5f60b::t_87f3a51f206204 33,81-82,110-111,142,181-189
+src/features/generation/worker/generators/pipeline/cacheKeySweep.ts
+  s_37f74829e5f60b::t_607c4ff36c4fc5 80
+src/shared/constants/labelPlates.ts
+  s_37f74829e5f60b::t_24098308f9b968 33-34,38-49
+src/shared/types/bin.ts
+  s_37f74829e5f60b::t_5ca9bd56f4a37d 71-72,142-143
+src/features/bin-designer/utils/missingGlyphs.test.ts
+  s_37f74829e5f60b::t_7c20c942100c63 89-99
+src/features/generation/bridge/meshData.ts
+  s_37f74829e5f60b::t_21caadfb9c30cb 96-97
+src/shared/utils/lowFrontLabelPlan.test.ts
+  s_37f74829e5f60b::t_6bd478d35dee26 1-151
+src/features/bin-designer/utils/flatTextContrast.ts
+  s_37f74829e5f60b::t_4798ee4bacbfab 1,55-61
+src/shared/utils/wallLabelSlotPlan.ts
+  s_37f74829e5f60b::t_2012a55e99b6df 164-168,170-171,178,182,184,187-188,192-193,195-209
+src/shared/utils/wallTextPlan.ts
+  s_37f74829e5f60b::t_0d53431371ca5d 47,158-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1d8e40cbc670566445e0665593bf84327f298371",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  },
+  "sessions": {
+    "s_37f74829e5f60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ec730a3-c207-45eb-ab46-750c278eedaa",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
