@@ -638,6 +638,22 @@ async function openCutoutEditor(page: Page, entry: EditorEntry): Promise<void> {
   await page.getByRole('button', { name: entry.open }).click();
 }
 
+async function settledBoard(page: Page): Promise<{ x: number; y: number }> {
+  const canvas = page.locator('[data-cutout-editor] canvas').first();
+  const measure = () =>
+    canvas.evaluate((el) => {
+      const column = el.closest('.overflow-hidden')?.getBoundingClientRect();
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return {
+        center: { x: x + width / 2, y: y + height / 2 },
+        gap: Math.hypot(width - (column?.width ?? 0), height - (column?.height ?? 0)),
+      };
+    });
+  let board = await measure();
+  await expect.poll(async () => (board = await measure()).gap, { timeout: 60_000 }).toBeLessThan(1);
+  return board.center;
+}
+
 async function drawShape(page: Page): Promise<void> {
   // The rectangle tool is on when an empty board opens. A canvas is 300 px wide
   // until its first resize.
@@ -645,9 +661,7 @@ async function drawShape(page: Page): Promise<void> {
   await expect
     .poll(async () => (await board.boundingBox())?.width ?? 0, { timeout: 60_000 })
     .toBeGreaterThan(300);
-  const box = await board.boundingBox();
-  if (!box) throw new Error('the cutout board has no box');
-  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const center = await settledBoard(page);
   await page.mouse.move(center.x - 40, center.y - 30);
   await page.mouse.down();
   await page.mouse.move(center.x + 40, center.y + 30, { steps: 10 });
@@ -661,13 +675,19 @@ async function openEditorWithTwoShapes(page: Page): Promise<void> {
   await page.keyboard.press('ControlOrMeta+a');
 }
 
+function shapeRows(page: Page): Locator {
+  return page.locator('[data-cutout-editor] [data-shape-row]');
+}
+
 async function openEditorWithOneOfTwoCircles(page: Page, entry: EditorEntry): Promise<number> {
   await openCutoutEditor(page, entry);
   await expect(editorBar(page)).toBeVisible();
   const emptyBarHeight = (await editorBar(page).boundingBox())?.height ?? 0;
   await page.keyboard.press('c');
   await drawShape(page);
+  await expect(shapeRows(page)).toHaveCount(1);
   await page.keyboard.press('ControlOrMeta+d');
+  await expect(shapeRows(page)).toHaveCount(2);
   const board = await page.locator('[data-cutout-editor] canvas').first().boundingBox();
   if (!board) throw new Error('the cutout board has no box');
   await page.mouse.move(board.x + 60, board.y + board.height - 60, { steps: 5 });
@@ -812,12 +832,13 @@ for (const { locale, entry, actions } of BAR_LANGUAGES) {
       await openEditorWithOneOfTwoCircles(page, entry);
       await page.keyboard.press('ControlOrMeta+a');
       await page.keyboard.press('ControlOrMeta+g');
-      const board = await page.locator('[data-cutout-editor] canvas').first().boundingBox();
-      if (!board) throw new Error('the cutout board has no box');
+      const groupRow = shapeRows(page).filter({ has: page.locator('[aria-expanded]') });
+      await expect(groupRow).toHaveCount(1);
       const bar = editorBar(page);
       const path = bar.getByRole('navigation');
       await expect(async () => {
-        await page.mouse.dblclick(board.x + board.width / 2 + 10, board.y + board.height / 2 + 8);
+        const center = await settledBoard(page);
+        await page.mouse.dblclick(center.x + 10, center.y + 8);
         await expect(path).toBeVisible({ timeout: 1_000 });
       }).toPass({ timeout: 30_000 });
       expect(await overlapsInBar(bar)).toEqual([]);
