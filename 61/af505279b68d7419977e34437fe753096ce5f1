@@ -1,95 +1,95 @@
 api/README.md
-  s_56cdbfe7709b88::t_93c52b898c7011 125,127
+  s_56cdbfe7709b88::t_c1d672f5cb3bf6 125,127
 api/_lib/credits/ledger.integration.test.ts
-  s_56cdbfe7709b88::t_e301e0f83276fe 7,13-14,18,258-319
+  s_56cdbfe7709b88::t_aef830cccef7af 7,13-14,18,258-319
 api/_lib/credits/ledger.ts
-  s_56cdbfe7709b88::t_07d02cb35f2a95 131-150,259-288
+  s_56cdbfe7709b88::t_3d489af75e4b33 131-150,259-288
 api/_lib/docsAsk/dayLimits.ts
-  s_56cdbfe7709b88::t_002239b5c98b84 268-270
+  s_56cdbfe7709b88::t_d3ff774c4ae7bd 268-270
 api/_lib/docsAsk/history.ts
-  s_56cdbfe7709b88::t_7500037be86f31 126
+  s_56cdbfe7709b88::t_75869225fbfa67 126
 api/_lib/docsAsk/paid.ts
-  s_56cdbfe7709b88::t_d4a1ffa3117134 6-7,9,20-25,28,43-48,63,68,108-117,132-151,159-160,165-166,168-172,179-181,185-188,204-207,246-250,258-263
+  s_56cdbfe7709b88::t_bd2d00f930070f 6-7,9,20-25,28,43-48,63,68,108-117,132-151,159-160,165-166,168-172,179-181,185-188,204-207,246-250,258-263
 api/_lib/docsAsk/streamTurn.ts
-  s_56cdbfe7709b88::t_986b2e0368d44f 147
+  s_56cdbfe7709b88::t_7922e2802489ca 147
 api/_lib/redisKeys.ts
-  s_56cdbfe7709b88::t_302e927c35c2af 29,42,240-244
+  s_56cdbfe7709b88::t_b567577dcc678e 29,42,240-244
 api/docs-ask.paid.test.ts
-  s_56cdbfe7709b88::t_8e020ae8c81899 28-31,97-110,221-222,512-647
+  s_56cdbfe7709b88::t_65b548caa84ac5 28-31,97-110,221-222,512-647
 api/docs-ask.ts
-  s_56cdbfe7709b88::t_033d5906104aad 52
+  s_56cdbfe7709b88::t_430fe58cc9fc84 52
 apps/docs/getting-started/ask-ai.md
-  s_56cdbfe7709b88::t_9043e54467d42a 80,90-91
+  s_56cdbfe7709b88::t_2fbeabeac68743 80,90-91
 content/privacy.md
-  s_56cdbfe7709b88::t_d13f5b7fb8a33d 65
+  s_56cdbfe7709b88::t_3e3d6dd787fde0 65
 content/terms.md
-  s_56cdbfe7709b88::t_96f42f5acf2a1b 73-74
+  s_56cdbfe7709b88::t_c7eb0a8bb6c0d1 73-74
 scripts/doc-budget.json
-  s_56cdbfe7709b88::t_0f8d87b76d7e4a 32,54
+  s_56cdbfe7709b88::t_8339f587f1d8b7 32,54
 src/features/ask-ai/README.md
-  s_56cdbfe7709b88::t_72dc199ab2e893 11
+  s_56cdbfe7709b88::t_985dec1a76b10c 11
 src/features/ask-ai/components/AskAiCreditsOffer/AskAiCreditsOffer.test.tsx
-  s_56cdbfe7709b88::t_ef365a92afeaa1 109-118
+  s_56cdbfe7709b88::t_ae297d201b3ad4 109-118
 src/features/ask-ai/components/AskAiCreditsOffer/AskAiCreditsOffer.tsx
-  s_56cdbfe7709b88::t_81bfc635938fb4 35-37,82-84
+  s_56cdbfe7709b88::t_4c92d5a11c536c 35-37,82-84
 src/features/ask-ai/components/AskAiEffortLine/AskAiEffortLine.test.tsx
-  s_56cdbfe7709b88::t_21df06c3d5d245 27,32,46-55
+  s_56cdbfe7709b88::t_9d7a6912ff9781 27,32,46-55
 src/features/ask-ai/components/AskAiEffortLine/AskAiEffortLine.tsx
-  s_56cdbfe7709b88::t_16734eb8b6147a 5,25,27,34,39
+  s_56cdbfe7709b88::t_1e31141a038b2a 5,25,27,34,39
 src/features/ask-ai/components/AskAiEffortPicker/AskAiEffortPicker.test.tsx
-  s_56cdbfe7709b88::t_fd73834c350f4d 67-78
+  s_56cdbfe7709b88::t_dbf97d7137eb39 67-78
 src/features/ask-ai/components/AskAiEffortPicker/AskAiEffortPicker.tsx
-  s_56cdbfe7709b88::t_51a622758f93e2 72-75
+  s_56cdbfe7709b88::t_85d6caa88ff8a3 72-75
 src/features/ask-ai/hooks/useCredits.test.ts
-  s_56cdbfe7709b88::t_4c3c9b898df332 37-41
+  s_56cdbfe7709b88::t_abc663daaaaf9d 37-41
 src/features/ask-ai/hooks/useCredits.ts
-  s_56cdbfe7709b88::t_c808e1e72ede38 11,15-16
+  s_56cdbfe7709b88::t_3791afe56d4c71 11,15-16
 src/features/ask-ai/hooks/useCreditsReturn.test.ts
-  s_56cdbfe7709b88::t_bb59b5037ad2cb 68-77
+  s_56cdbfe7709b88::t_c982981eeeb8ba 68-77
 src/features/ask-ai/hooks/useCreditsReturn.ts
-  s_56cdbfe7709b88::t_28ec63797ecaf3 7,24-25
+  s_56cdbfe7709b88::t_2b1f1608c78460 7,24-25
 src/features/ask-ai/hooks/useEffort.ts
-  s_56cdbfe7709b88::t_584f00f87b5e75 11,32-35,37,70,79
+  s_56cdbfe7709b88::t_f4232e1ea4cd26 11,32-35,37,70,79
 src/features/ask-ai/store/askAiStore.test.ts
-  s_56cdbfe7709b88::t_d73adab6eb556b 107-117
+  s_56cdbfe7709b88::t_459492cfddc0c7 107-117
 src/features/ask-ai/store/askAiStore.ts
-  s_56cdbfe7709b88::t_20cee50213bc25 58-59,67-73
+  s_56cdbfe7709b88::t_90080944097ad1 58-59,67-73
 src/features/ask-ai/utils/effort.test.ts
-  s_56cdbfe7709b88::t_cac8cf20152572 6,215-238
+  s_56cdbfe7709b88::t_ff10349b446ccd 6,215-238
 src/features/ask-ai/utils/effort.ts
-  s_56cdbfe7709b88::t_6f6832bda314ff 58-61,74-75
+  s_56cdbfe7709b88::t_e48f0f000ec7b6 58-61,74-75
 src/i18n/locales/cs.json
-  s_56cdbfe7709b88::t_55c5e4296a4f7a 6731-6733
+  s_56cdbfe7709b88::t_d494c573dbe03f 6731-6733
 src/i18n/locales/de.json
-  s_56cdbfe7709b88::t_5a9158fb9238a2 6512-6514
+  s_56cdbfe7709b88::t_eff02df6a6773f 6512-6514
 src/i18n/locales/en.ts
-  s_56cdbfe7709b88::t_043a103be5d67e 8026-8029
+  s_56cdbfe7709b88::t_5dcb42f49b244c 8026-8029
 src/i18n/locales/es.json
-  s_56cdbfe7709b88::t_7f8a549bcb495a 6512-6514
+  s_56cdbfe7709b88::t_e0c12a6bd13582 6512-6514
 src/i18n/locales/fr.json
-  s_56cdbfe7709b88::t_95e935c17e6a8b 6512-6514
+  s_56cdbfe7709b88::t_23d6fd9d75e8f5 6512-6514
 src/i18n/locales/it.json
-  s_56cdbfe7709b88::t_97f186b021d3ad 6512-6514
+  s_56cdbfe7709b88::t_5e53cb5106702e 6512-6514
 src/i18n/locales/ja.json
-  s_56cdbfe7709b88::t_9ee250f6f80cb5 6295-6297
+  s_56cdbfe7709b88::t_4c2057ea04abe1 6295-6297
 src/i18n/locales/ka.json
-  s_56cdbfe7709b88::t_3248819fde3156 6512-6514
+  s_56cdbfe7709b88::t_e1d78ede578569 6512-6514
 src/i18n/locales/ko.json
-  s_56cdbfe7709b88::t_4c646f27cdb19c 6295-6297
+  s_56cdbfe7709b88::t_a9b549eed492ed 6295-6297
 src/i18n/locales/nb.json
-  s_56cdbfe7709b88::t_48d3e7c6b00b7b 6512-6514
+  s_56cdbfe7709b88::t_75ab30c35abb7c 6512-6514
 src/i18n/locales/nl.json
-  s_56cdbfe7709b88::t_b991510676e252 6512-6514
+  s_56cdbfe7709b88::t_41a27800344254 6512-6514
 src/i18n/locales/pl.json
-  s_56cdbfe7709b88::t_e7ecaa9c20a9aa 6946-6948
+  s_56cdbfe7709b88::t_4324d8f7ba3505 6946-6948
 src/i18n/locales/pt-BR.json
-  s_56cdbfe7709b88::t_5d8d3a63902397 6512-6514
+  s_56cdbfe7709b88::t_ee8bce184f6755 6512-6514
 src/i18n/locales/sv.json
-  s_56cdbfe7709b88::t_6e165418f92abb 6512-6514
+  s_56cdbfe7709b88::t_4ed98ee590e49b 6512-6514
 src/i18n/locales/uk.json
-  s_56cdbfe7709b88::t_ea7a339c403238 6946-6948
+  s_56cdbfe7709b88::t_54139144b9d374 6946-6948
 src/i18n/locales/zh-CN.json
-  s_56cdbfe7709b88::t_70482e4487f3c0 6295-6297
+  s_56cdbfe7709b88::t_1b6ef3aa0c45d5 6295-6297
 ---
 {
   "schema_version": "authorship/3.0.0",
