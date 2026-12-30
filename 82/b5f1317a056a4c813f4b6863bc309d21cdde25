@@ -1,0 +1,26 @@
+.claude/hooks/a11y-check.sh
+  s_8815bd0bc73bc0::t_0397b2054c2d8f 18-24,26
+scripts/commitHooksInMerge.test.ts
+  s_8815bd0bc73bc0::t_0397b2054c2d8f 13-14,51,104,107
+  s_8815bd0bc73bc0::t_29dbb7497ca6b7 1-12,15-50,52-103,105-106,108-109
+.claude/skills/quality-gates/SKILL.md
+  s_8815bd0bc73bc0::t_75b1f3cfeaed15 26,29
+.claude/hooks/dangerous-patterns.sh
+  s_8815bd0bc73bc0::t_0397b2054c2d8f 25-31,38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "82b5f1317a056a4c813f4b6863bc309d21cdde25",
+  "prompts": {},
+  "sessions": {
+    "s_8815bd0bc73bc0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f8ff9e87-4395-41a8-8a73-914e9129ba6e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
