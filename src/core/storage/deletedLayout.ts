@@ -9,7 +9,7 @@ import type { StoredLayout } from './backends/indexedDB';
 import { classifyStorageError } from './errorUtils';
 import { releaseShares, withHeldShares } from './heldShares';
 import type { HeldShares } from './heldShares';
-import { inListOf, withStoredEntries, withStoredFolders } from '@/core/storage/LayoutManager';
+import { inListOf, withStoredFolders } from '@/core/storage/LayoutManager';
 import { getLayoutStorageKey, withUnlisted } from '@/core/storage/LayoutService';
 import { liftFromDeletedFolders } from '@/core/storage/libraryFolders';
 import { notifyLibraryChanged } from './librarySync';
@@ -26,11 +26,12 @@ function otherEntries(
   id: string
 ): LayoutEntry[] {
   const isSameList = stored !== null && stored.listId === library.listId;
-  const current = isSameList ? stored : withStoredEntries(library, stored);
-  const entries = current.entries.filter((entry) => entry.id !== id);
-  const open = library.entries.find((entry) => entry.id === library.activeLayoutId);
-  const listed = open === undefined || open.id === id || entries.some(({ id }) => id === open.id);
-  return listed ? entries : [...entries, open];
+  const listed = stored?.entries ?? [];
+  const known = new Set(listed.map((entry) => entry.id));
+  const onlyInTab = library.entries.filter(
+    (entry) => !known.has(entry.id) && (!isSameList || entry.id === library.activeLayoutId)
+  );
+  return [...listed, ...onlyInTab].filter((entry) => entry.id !== id);
 }
 
 /**

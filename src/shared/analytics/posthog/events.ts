@@ -182,9 +182,11 @@ export function trackAskAiChange(change: {
   readonly reason: AskAiChangeReason | null;
   /** The reader sent a new question while the card waited, then reviewed it again. */
   readonly again?: true;
+  /** How the chat got its first level, and the level that proposed the change. Absent without levels. */
+  readonly started?: 'quick' | 'standard' | 'picked';
+  readonly level?: 'quick' | 'standard';
 }): void {
-  const { tool, outcome, reason, again } = change;
-  trackEvent('ask_ai_change', { tool, outcome, reason, ...(again ? { again } : {}) });
+  trackEvent('ask_ai_change', { ...change });
 }
 
 // HELP MODAL TRACKING

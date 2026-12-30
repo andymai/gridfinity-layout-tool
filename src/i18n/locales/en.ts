@@ -7985,6 +7985,16 @@ const en: Record<string, string> = {
   'askAi.rest.ownBack': 'You can ask again at {time}.',
   'askAi.rest.docs': 'Search the docs',
   'askAi.rest.supporters': 'Supporters pay for Ask AI.',
+  'askAi.effort.label': 'Effort',
+  'askAi.effort.current': 'Effort: {effort}',
+  'askAi.effort.quick': 'Quick',
+  'askAi.effort.standard': 'Standard',
+  'askAi.effort.quickHint': 'Free. Fast, and good for simple questions.',
+  'askAi.effort.standardHint': 'Free, {limit} a day. Better for changes and harder questions.',
+  'askAi.effort.usedUp': 'Used up for today',
+  'askAi.effort.quickOnly': 'Standard is used up for today. Quick still answers.',
+  'askAi.effort.more': 'Try with more effort',
+  'askAi.effort.needed': 'This one needed more effort.',
   'askAi.costLine':
     'One person builds this tool. Ask AI runs on a fixed monthly budget that supporters on Ko-fi pay for.',
   'askAi.applyThanks':

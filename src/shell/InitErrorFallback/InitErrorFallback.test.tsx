@@ -24,6 +24,7 @@ describe('InitErrorFallback', () => {
     render(<InitErrorFallback error={new WipeUnfinishedError(new Error('no database'))} />);
     expect(screen.queryByText(/have not been deleted/i)).not.toBeInTheDocument();
     expect(screen.getByText(/some of it may already be gone/i)).toBeInTheDocument();
+    expect(screen.getByText(/also your saved designs/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /reload/i })).toBeInTheDocument();
   });
 

@@ -111,8 +111,13 @@ export function Popover({
     // Re-position on scroll or resize
     window.addEventListener('scroll', updatePosition, true);
     window.addEventListener('resize', updatePosition);
+    // Content that grows would push a popover placed above its anchor over the anchor.
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updatePosition);
+    if (popoverRef.current) observer?.observe(popoverRef.current);
 
     return () => {
+      observer?.disconnect();
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
     };

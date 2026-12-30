@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useState } from 'react';
 import { fireEvent, render } from '@testing-library/react';
 import { AskAiComposer } from '@/features/ask-ai/components/AskAiComposer';
+import { AskAiEffortPicker } from '@/features/ask-ai/components/AskAiEffortPicker';
 import { PrintedMark } from '@/features/print-export/components';
 import { TabletPanelOverlay } from './TabletPanelOverlay';
 import { resetAllStores } from '@/test/testUtils';
@@ -66,6 +67,42 @@ describe('TabletPanelOverlay', () => {
     expect(queryByRole('listbox')).not.toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.keyDown(getByRole('textbox', { name: 'Your question' }), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the keys to an open popover, from inside it and from its button', () => {
+    const onClose = vi.fn();
+    function Effort() {
+      const [open, setOpen] = useState(false);
+      const [on, setOn] = useState<'quick' | 'standard'>('quick');
+      return (
+        <AskAiEffortPicker
+          on={on}
+          usedUp={{ quick: false, standard: false }}
+          standardADay={15}
+          open={open}
+          onOpenChange={setOpen}
+          onPick={setOn}
+        />
+      );
+    }
+    const { getByRole, queryByRole } = render(
+      <TabletPanelOverlay isOpen onClose={onClose} side="right">
+        <Effort />
+      </TabletPanelOverlay>
+    );
+    const button = getByRole('button', { name: 'Effort: Quick' });
+    fireEvent.click(button);
+    fireEvent.keyDown(getByRole('radio', { name: 'Quick' }), { key: 'ArrowRight' });
+    expect(getByRole('radio', { name: 'Standard' })).toBeChecked();
+    fireEvent.keyDown(getByRole('radio', { name: 'Standard' }), { key: 'Escape' });
+    expect(queryByRole('dialog', { name: 'Effort' })).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    fireEvent.keyDown(button, { key: 'Escape' });
+    expect(queryByRole('dialog', { name: 'Effort' })).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(button, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledOnce();
   });
 

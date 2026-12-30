@@ -4,6 +4,7 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { trackAskAiChange } from '@/shared/analytics/posthog/events';
 import type { AskAiChangeReason } from '@/shared/analytics/posthog/events';
 import { undoStepOf } from '../store/askAiDecisions';
+import type { ChangeEffort } from './effort';
 import { CHANGE_REFUSALS, CHANGE_TOOLS, PREPARE_FAILED } from './changeRefusals';
 
 type ChangeTool = (typeof CHANGE_TOOLS)[number];
@@ -17,6 +18,7 @@ interface Waiting {
   shown: boolean;
   /** The reader passed its card, then reviewed it again. */
   readonly again?: true;
+  readonly effort: ChangeEffort;
 }
 const waiting = new Map<string, Waiting>();
 const seen = new Set<string>();
@@ -24,7 +26,10 @@ const seen = new Set<string>();
  * The applied changes that an Undo can still revert, each with its undo step.
  * The decision rows drop theirs long before the history does.
  */
-const applied = new Map<string, { readonly tool: ChangeTool; readonly step?: number }>();
+const applied = new Map<
+  string,
+  { readonly tool: ChangeTool; readonly step?: number; readonly effort: ChangeEffort }
+>();
 // A design's Apply answers only after its build, and its row offers Undo before that.
 const undoneEarly = new Set<string>();
 
@@ -47,7 +52,8 @@ function reasonOf(tool: ChangeTool, call: PreparedCall, data: unknown): AskAiCha
 
 export function callsPrepared(
   calls: readonly BrowserCall[],
-  prepared: readonly PreparedCall[]
+  prepared: readonly PreparedCall[],
+  effort: ChangeEffort = {}
 ): void {
   // One request waits at a time, so an older call that still waits lost its reader.
   waiting.clear();
@@ -61,21 +67,24 @@ export function callsPrepared(
     // Final already, and the reader can leave the read beside it unanswered.
     if (isRefused(call.settled)) {
       const reason = reasonOf(name, call, call.settled);
-      trackAskAiChange({ tool: name, outcome: 'refused', reason, ...again });
+      trackAskAiChange({ tool: name, outcome: 'refused', reason, ...again, ...effort });
     } else {
-      waiting.set(id, { tool: name, shown: false, ...again });
+      waiting.set(id, { tool: name, shown: false, ...again, effort });
     }
   }
 }
 
-const againOf = ({ again }: Waiting): { again?: true } => (again ? { again } : {});
+const factsOf = ({ again, effort }: Waiting): { again?: true } & ChangeEffort => ({
+  ...(again ? { again } : {}),
+  ...effort,
+});
 
 /** Counts a card once, when it is on screen: a closed panel still prepares its calls. */
 export function changeShown(callId: string): void {
   const call = waiting.get(callId);
   if (call === undefined || call.shown) return;
   call.shown = true;
-  trackAskAiChange({ tool: call.tool, outcome: 'shown', reason: null, ...againOf(call) });
+  trackAskAiChange({ tool: call.tool, outcome: 'shown', reason: null, ...factsOf(call) });
 }
 
 export function callsAnswered(
@@ -88,20 +97,24 @@ export function callsAnswered(
     const call = asked.get(result.callId);
     if (waited === undefined || call === undefined) continue;
     const { tool } = waited;
-    const again = againOf(waited);
+    const facts = factsOf(waited);
     waiting.delete(result.callId);
     if (result.status !== 'shared') {
-      trackAskAiChange({ tool, outcome: result.status, reason: null, ...again });
+      trackAskAiChange({ tool, outcome: result.status, reason: null, ...facts });
     } else if (isRefused(result.data)) {
       const reason = reasonOf(tool, call, result.data);
-      trackAskAiChange({ tool, outcome: 'refused', reason, ...again });
+      trackAskAiChange({ tool, outcome: 'refused', reason, ...facts });
     } else if (isUnconfirmed(result.data)) {
-      trackAskAiChange({ tool, outcome: 'refused', reason: 'app_error', ...again });
+      trackAskAiChange({ tool, outcome: 'refused', reason: 'app_error', ...facts });
     } else {
-      trackAskAiChange({ tool, outcome: 'applied', reason: null, ...again });
+      trackAskAiChange({ tool, outcome: 'applied', reason: null, ...facts });
       // No Undo takes back an opened window or a sent report.
       if (tool === OPEN_EXPORT || tool === OPEN_COPY_SETTINGS || tool === SEND_REPORT) continue;
-      applied.set(result.callId, { tool, step: undoStepOf(result.callId) });
+      applied.set(result.callId, {
+        tool,
+        step: undoStepOf(result.callId),
+        effort: waited.effort,
+      });
     }
     if (undoneEarly.delete(result.callId)) changeUndone(result.callId);
   }
@@ -115,7 +128,7 @@ export function changeUndone(callId: string): void {
   const change = applied.get(callId);
   if (change === undefined) return;
   applied.delete(callId);
-  trackAskAiChange({ tool: change.tool, outcome: 'undone', reason: null });
+  trackAskAiChange({ tool: change.tool, outcome: 'undone', reason: null, ...change.effort });
 }
 
 // A layout change can go back through the row's Undo, the toolbar or the keyboard.
