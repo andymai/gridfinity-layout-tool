@@ -245,8 +245,7 @@ const summaryOf = (input: unknown): string => {
   return typeof summary === 'string' ? summary : '';
 };
 
-/** A design change that the tool on screen cannot prepare: the card asks to open Bins. */
-function designElsewhere(call: BrowserCall): PreparedCall {
+function unpreparedDesign(call: BrowserCall, inDesigner: boolean): PreparedCall {
   const data: DesignCallData = {
     tool: 'design',
     ...(call.name === PROPOSE_CUTOUT_CHANGES ? { pockets: true } : {}),
@@ -256,6 +255,7 @@ function designElsewhere(call: BrowserCall): PreparedCall {
     name: null,
     changes: [],
     plan: null,
+    ...(inDesigner ? { prepareFailed: true } : {}),
   };
   return {
     id: call.id,
@@ -284,9 +284,24 @@ const settledChange = (call: BrowserCall, settled: unknown): PreparedCall => ({
   settled,
 });
 
+const READ_NAMES: ReadonlyMap<string, string> = new Map([
+  ['list_my_layouts', 'askAi.step.listLayouts'],
+  ['read_my_layout', 'askAi.step.readLayout'],
+  ['read_my_settings', 'askAi.step.readSettings'],
+  ['list_my_designs', 'askAi.step.listDesigns'],
+  ['read_my_design', 'askAi.step.readDesign'],
+  ['read_my_baseplate', 'askAi.step.readBaseplate'],
+  ['read_my_cutouts', 'askAi.step.readCutouts'],
+  [FIND_BUILD_CAUSE, 'askAi.step.findBuildCause'],
+  [READ_PHOTO_OUTLINES, 'askAi.step.readPhotoOutlines'],
+  [SEE_PREVIEW, 'askAi.step.seePreview'],
+  [SEE_LAYOUT, 'askAi.step.seeLayout'],
+  [SEE_PHOTO, 'askAi.step.seePhoto'],
+]);
+
 const unavailableRead = (call: BrowserCall, t: TFunction): PreparedCall => ({
   id: call.id,
-  title: t('askAi.read.unknown'),
+  title: t(READ_NAMES.get(call.name) ?? 'askAi.read.unknown'),
   preview: null,
   data: null,
   unavailable: true,
@@ -325,6 +340,7 @@ export function toolToOpen(calls: readonly BrowserCall[]): AskAiMode | null {
 interface PrepareHost {
   readonly openDesign?: () => OpenDesign | null;
   readonly prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>;
+  readonly inDesigner?: boolean;
   readonly photo?: () => AskPhoto | null;
   /** Aborts when the photo leaves the chat. */
   readonly gone?: (photo: AskPhoto) => AbortSignal;
@@ -343,6 +359,7 @@ async function prepareCall(
   {
     openDesign = () => null,
     prepareChange,
+    inDesigner = false,
     photo = () => null,
     gone,
     loadLayoutCheck,
@@ -384,7 +401,7 @@ async function prepareCall(
     return { ...prepared, title: copySettingsTitle(prepared, t) };
   }
   if (call.name === PROPOSE_DESIGN_CHANGES || call.name === PROPOSE_CUTOUT_CHANGES) {
-    return (await prepareChange?.(call)) ?? designElsewhere(call);
+    return (await prepareChange?.(call)) ?? unpreparedDesign(call, inDesigner);
   }
   if (call.name === PROPOSE_CHANGES) {
     const [designs, loaded] = await Promise.all([

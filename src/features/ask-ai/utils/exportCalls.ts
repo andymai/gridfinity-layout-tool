@@ -46,10 +46,21 @@ export function exportElsewhereNote(tool: AskAiMode | null, t: TFunction): strin
   return t('askAi.export.designerOnly', { tool: t('toolSwitcher.binDesigner') });
 }
 
+function unpreparedTitle(input: unknown, t: TFunction): string {
+  const asked = input as { kind?: unknown; designIds?: unknown } | null | undefined;
+  if (asked?.kind === 'layout') return t('layoutExport.title');
+  if (asked?.kind === 'baseplate') return t('askAi.export.titleOpenBaseplate');
+  if (asked?.kind === 'designs' && Array.isArray(asked.designIds)) {
+    return t('binDesigner.batchExport.title', { count: asked.designIds.length });
+  }
+  return t('askAi.export.titleUnknown');
+}
+
 /** The card's title, which also names the row that replaces it. */
 export function exportTitle(call: PreparedCall, t: TFunction): string {
-  const planned = exportDataOf(call)?.export;
-  if (planned === undefined || planned === null) return t('askAi.export.titleUnknown');
+  const data = exportDataOf(call);
+  const planned = data?.export;
+  if (planned === undefined || planned === null) return unpreparedTitle(data?.input, t);
   switch (planned.kind) {
     case 'labelPlates':
       return t('askAi.export.titlePlates', { name: planned.name });

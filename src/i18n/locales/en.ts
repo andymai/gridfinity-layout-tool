@@ -8393,6 +8393,9 @@ const en: Record<string, string> = {
   'askAi.passed.saved':
     'The saved designs are in your library. If one is missing, ask for it again.',
   'askAi.passed.failed': 'The app could not apply this change. Try again.',
+  'askAi.passed.reportFailed': 'The app could not prepare this report. Try again.',
+  'askAi.change.prepareFailed': 'The app could not prepare this change. Try again.',
+  'askAi.export.titleOpenBaseplate': 'Export the baseplate',
   'askAi.change.openDesigner': 'Open the design in {tool}, then ask again.',
   'askAi.change.previewingDesign': 'The bin designer shows these changes until you choose.',
   'askAi.change.previewingBehind': 'Close Ask AI to see these changes in 3D.',

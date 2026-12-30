@@ -145,6 +145,50 @@ describe('AskAiRequestCard', () => {
     expect(later).toHaveBeenCalledWith({ reads: true });
   });
 
+  it('names a read that this browser cannot run when the reader always allows reads', () => {
+    useAskAiPrefs.getState().allowReadsAlways();
+    const onAnswer = vi.fn();
+    render(
+      <AskAiRequestCard
+        request={request([
+          { id: 'r', title: 'Reading your design', preview: null, data: null, unavailable: true },
+        ])}
+        onAnswer={onAnswer}
+      />
+    );
+    expect(screen.getByText('Reading your design')).toBeInTheDocument();
+    expect(screen.getByText('This browser could not read it.')).toBeInTheDocument();
+    expect(onAnswer).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(onAnswer).toHaveBeenCalledWith({});
+  });
+
+  it('names only the read that failed beside an allowed read and a change', () => {
+    useAskAiPrefs.getState().allowReadsAlways();
+    const read = { preview: null, data: null };
+    render(
+      <AskAiRequestCard
+        request={request([
+          { ...read, id: 'a', title: 'Your layout “Desk”', unavailable: false },
+          { ...read, id: 'b', title: 'Reading your design', unavailable: true },
+          {
+            id: 'c',
+            kind: 'change',
+            title: 'Add a bin',
+            preview: null,
+            data: { input: { summary: 'Add a bin', ops: [] }, layoutId: 'desk' },
+            unavailable: false,
+          },
+        ])}
+        onAnswer={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Reading your design')).toBeInTheDocument();
+    expect(screen.queryByText('Your layout “Desk”')).toBeNull();
+    expect(screen.queryByText(/If you allow it/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument();
+  });
+
   it('answers allowed reads and shows only Apply once a loading card starts to ask', () => {
     useAskAiPrefs.getState().allowReadsForChat();
     const loading: ReaderRequest = { pending: {}, messages: [], calls: [], state: 'loading' };

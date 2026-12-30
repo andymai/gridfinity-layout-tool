@@ -656,6 +656,21 @@ describe('a change for a tool that is not on screen', () => {
     }
   });
 
+  it('says that a design change failed only when Bins is on screen without its code', async () => {
+    const unloaded = { place: () => 'app/designer', openDesign: () => null, loaded: () => null };
+    const taller = { ...design, input: { summary: 'Taller', target: 'open' } };
+    renderHook(() => useChatBridge(unloaded, 'designer'));
+    const [inBins] = await prepare([taller]);
+    expect(inBins).toMatchObject({ unavailable: true, data: { prepareFailed: true } });
+
+    renderHook(() => useChatBridge(layoutAdapter, 'layout', () => Promise.resolve(unloaded)));
+    const [opened] = await prepare([design]);
+    expect(opened).toMatchObject({ unavailable: true, data: { prepareFailed: true } });
+    const [elsewhere] = await prepare([taller]);
+    expect(elsewhere.unavailable).toBe(true);
+    expect(elsewhere.data).not.toHaveProperty('prepareFailed');
+  });
+
   it('reads the open design of the tool that the reader asked from', async () => {
     const open = { id: 'd1', name: 'Tray' };
     const designer = { place: () => 'app/designer', openDesign: vi.fn(() => open) };
