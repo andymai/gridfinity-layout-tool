@@ -4,7 +4,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { checkRateLimit, getClientIP } from '../rateLimit.js';
 import { ErrorCode, rateLimited, sendError, serviceUnavailable } from '../shared.js';
 import { changesOn, doorOf } from './access.js';
-import { openPool, roundBudget } from './budget.js';
+import { roundBudget } from './budget.js';
 import { condenseChat, keptTurns } from './condense.js';
 import { rests } from './dayLimits.js';
 import { MAX_CHAT_TURNS, checkChain, compactRequestSchema } from './history.js';
@@ -13,6 +13,7 @@ import { condensePayer } from './paid.js';
 import { toolRunner } from './prepare.js';
 import { repeated, tooLong } from './replies.js';
 import { chatSize } from './size.js';
+import { freeAccounts } from './spare.js';
 import type { Asker } from './streamTurn.js';
 import { toolDefinitions } from './tools.js';
 import { sendCompactionTrace } from './traces.js';
@@ -50,9 +51,9 @@ export async function handleCompact(
   const originKey = turnKey(origin.door);
   if (key === null || originKey === null)
     return serviceUnavailable(res, 'Ask AI is not available.');
-  const pool = await openPool(door, who.paced);
-  const takePaid = pool === null ? await condensePayer(req, door) : null;
-  if (pool === null && takePaid === null) return rests(res);
+  const free = await freeAccounts(door, who.paced);
+  const takePaid = free.length === 0 ? await condensePayer(req, door) : null;
+  if (free.length === 0 && takePaid === null) return rests(res);
   const chain = checkChain(originKey, origin.sessionId, summary, turns);
   if (chain.repeated) return repeated(res);
   if (chain.dropped > 0 && chain.turns.length === 0 && chain.summary === undefined) {
@@ -76,7 +77,10 @@ export async function handleCompact(
   }
   if (takePaid !== null && !(await takePaid())) return rests(res);
   const result = await condenseChat({
-    client: new Anthropic(),
+    accounts:
+      takePaid === null
+        ? free
+        : [{ client: new Anthropic(), budget: roundBudget('paid', who.paced) }],
     key,
     door: origin.door,
     to: door,
@@ -89,7 +93,6 @@ export async function handleCompact(
     keep,
     previous: chain.summary,
     focus: body.data.focus || undefined,
-    budget: roundBudget(pool ?? 'paid', who.paced),
     signal: AbortSignal.timeout(SUMMARY_DEADLINE_MS),
   });
   if (!result.ok) {

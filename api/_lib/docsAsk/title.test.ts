@@ -110,7 +110,10 @@ describe('writeTitle', () => {
   it('asks Haiku 5.5 one time, at low effort, and charges what the call used', async () => {
     const { create, client: fake } = client({});
     const spend = budget();
-    expect(await writeTitle(fake, turn, spend)).toEqual({ ok: true, title: 'Pen bin depth' });
+    expect(await writeTitle([{ client: fake, budget: spend }], turn)).toEqual({
+      ok: true,
+      title: 'Pen bin depth',
+    });
     expect(create).toHaveBeenCalledTimes(1);
     expect(create.mock.calls[0]?.[0]).toEqual({
       model: 'claude-haiku-5-5',
@@ -133,7 +136,10 @@ describe('writeTitle', () => {
         { type: 'text', text: 'Pen bin depth' },
       ] as never,
     });
-    expect(await writeTitle(fake, turn, budget())).toEqual({ ok: true, title: 'Pen bin depth' });
+    expect(await writeTitle([{ client: fake, budget: budget() }], turn)).toEqual({
+      ok: true,
+      title: 'Pen bin depth',
+    });
   });
 
   it.each([
@@ -143,7 +149,10 @@ describe('writeTitle', () => {
   ] as const)('gives no title for %s, and charges the call', async (_name, message) => {
     const { client: fake } = client(message as never);
     const spend = budget();
-    expect(await writeTitle(fake, turn, spend)).toEqual({ ok: false, reason: 'failed' });
+    expect(await writeTitle([{ client: fake, budget: spend }], turn)).toEqual({
+      ok: false,
+      reason: 'failed',
+    });
     expect(spend.charge).toHaveBeenCalledTimes(1);
     expect(spend.release).toHaveBeenCalledTimes(1);
   });
@@ -151,7 +160,10 @@ describe('writeTitle', () => {
   it('makes no call when the cap refuses the reserve', async () => {
     const { create, client: fake } = client({});
     const spend = budget(false);
-    expect(await writeTitle(fake, turn, spend)).toEqual({ ok: false, reason: 'resting' });
+    expect(await writeTitle([{ client: fake, budget: spend }], turn)).toEqual({
+      ok: false,
+      reason: 'resting',
+    });
     expect(create).not.toHaveBeenCalled();
     expect(spend.charge).not.toHaveBeenCalled();
   });
@@ -164,7 +176,7 @@ describe('writeTitle', () => {
       new Headers()
     );
     const spend = budget();
-    expect(await writeTitle(client(refused).client, turn, spend)).toEqual({
+    expect(await writeTitle([{ client: client(refused).client, budget: spend }], turn)).toEqual({
       ok: false,
       reason: 'failed',
     });
@@ -175,12 +187,21 @@ describe('writeTitle', () => {
   it('charges the ceiling for a call that ended with no answer', async () => {
     const lost = new Anthropic.APIConnectionTimeoutError();
     const spend = budget();
-    expect(await writeTitle(client(lost).client, turn, spend)).toEqual({
+    expect(await writeTitle([{ client: client(lost).client, budget: spend }], turn)).toEqual({
       ok: false,
       reason: 'failed',
     });
     expect(spend.charge).toHaveBeenCalledWith(titleCeilingUsd(inputTokens));
     expect(spend.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('charges each account for its own call when the spare one is lost', async () => {
+    const lost = new Anthropic.APIConnectionTimeoutError();
+    const spare = { client: client(lost).client, budget: budget(), failed: vi.fn(async () => {}) };
+    const own = { client: client({}).client, budget: budget() };
+    expect(await writeTitle([spare, own], turn)).toEqual({ ok: true, title: 'Pen bin depth' });
+    expect(spare.budget.charge).toHaveBeenCalledExactlyOnceWith(titleCeilingUsd(inputTokens));
+    expect(own.budget.charge).toHaveBeenCalledTimes(1);
   });
 });
 

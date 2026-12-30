@@ -299,6 +299,7 @@ export function sendCompactionTrace(trace: CompactionTrace): void {
     $ai_total_cost_usd: g.costUsd,
     $ai_cost_passthrough: true,
     $ai_latency: g.latencySeconds,
+    ...(g.spare ? { docs_ask_spare: true } : {}),
   });
   send('$ai_trace', trace.sessionId, {
     ...shared,
