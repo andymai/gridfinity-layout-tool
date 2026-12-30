@@ -166,7 +166,6 @@ export function DimensionsSection({ shapeEditor }: DimensionsSectionProps = {}) 
   // stays friction-fit: its top-insert clip has no seated form at a body↔rail
   // seam. `undefined` is the stored default for dovetail, so it counts.
   const marginConnectorStyleOk = isMarginSeamStyle(baseplateParams.connectorStyle);
-  // A plate in one piece shows no style picker, so the switch swaps the style itself.
   // Under a preview, the page's tiling belongs to the proposed plate, not to the saved one.
   const previewing = useBaseplatePageStore(isPreviewShowing);
   const shownInOnePiece = useBaseplatePageStore((s) => s.tiling?.isSplit === false);

@@ -133,6 +133,8 @@
   "baseplate.connectorStyle.snapClip": "スナップクリップ",
   "baseplate.connectors.label": "コネクタ",
   "baseplate.connectors.none": "なし",
+  "baseplate.connectors.marginNoSlots": "余白がある側にはスロットが付きません：{sides}。",
+  "baseplate.connectors.shapeNoSlots": "一体のプレートは、カスタム形状または大きな角の半径の場合、スロットが付きません。",
   "baseplate.connectors.noRoom": "キーやクリップには、1セルより長い継ぎ目が必要です。",
   "baseplate.connectors.onePiece": "このプレートは一体で印刷されます。コネクタは、プリントベッドより大きいプレートをつなぎます。",
   "baseplate.connectors.onlyMargins": "余白をつなぐには、「{margins}」の下の「{connector}」を使います。",

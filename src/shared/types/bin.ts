@@ -513,6 +513,18 @@ export function splitSeamSites(
   return centerSite ? [0] : [];
 }
 
+const OUTER_EDGES: BaseplateEdges = {
+  left: 'exterior',
+  right: 'exterior',
+  front: 'exterior',
+  back: 'exterior',
+};
+
+export function connectorEdges(params: ResolvedBaseplateParams): BaseplateEdges | undefined {
+  if (params.edges) return params.edges;
+  return hasAllEdgeSlots(params) && params.outline === undefined ? OUTER_EDGES : undefined;
+}
+
 /** Per-side edge classification for split baseplate pieces. */
 export interface BaseplateEdges {
   readonly left: BaseplateEdgeKind;

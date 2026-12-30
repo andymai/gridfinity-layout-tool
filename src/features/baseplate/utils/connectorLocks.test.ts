@@ -14,7 +14,7 @@ function locksOf(
   width: number,
   depth: number,
   patch: Partial<StoredBaseplateParams> = {},
-  facts: Partial<Pick<ConnectorLockInput, 'stackActive' | 'snapClipFits'>> = {}
+  facts: Partial<Pick<ConnectorLockInput, 'shaped' | 'stackActive' | 'snapClipFits'>> = {}
 ) {
   const stored: StoredBaseplateParams = {
     ...DEFAULT_BASEPLATE_PARAMS,
@@ -25,12 +25,34 @@ function locksOf(
   };
   const input = layoutGenerationInput(createTestLayout(), stored, 0.4);
   const tiling = computeBaseplateTiling(input.params, input.bedWidthMm, input.bedDepthMm);
-  return connectorLocks({ stored, tiling, stackActive: false, snapClipFits: true, ...facts });
+  return connectorLocks({
+    stored,
+    tiling,
+    shaped: false,
+    stackActive: false,
+    snapClipFits: true,
+    ...facts,
+  });
 }
 
 describe('connectorLocks', () => {
-  it('locks every style on a plate in one piece', () => {
-    const locks = locksOf(4, 4, { connectorNubs: true, connectorStyle: 'puzzle' });
+  it('frees the key and the clip on a plate in one piece, under their other rules', () => {
+    const integral = { dovetail: 'onePiece', puzzle: 'onePiece' };
+    expect(locksOf(4, 4)).toEqual(integral);
+    expect(everyConnectorLock(locksOf(4, 4))).toBeUndefined();
+    expect(locksOf(4, 4, {}, { stackActive: true })).toEqual({
+      ...integral,
+      snapClip: 'snapClipNoStack',
+    });
+    expect(locksOf(4, 4, {}, { snapClipFits: false })).toEqual({
+      ...integral,
+      snapClip: 'snapClipTooThin',
+    });
+  });
+
+  it('locks every style on a shaped plate in one piece', () => {
+    const connector = { connectorNubs: true, connectorStyle: 'puzzle' } as const;
+    const locks = locksOf(4, 4, connector, { shaped: true });
     expect(locks).toEqual({
       dovetail: 'onePiece',
       puzzle: 'onePiece',
@@ -48,8 +70,11 @@ describe('connectorLocks', () => {
       const connector = { connectorNubs: true, connectorStyle: 'dovetailKey' } as const;
       const rails = { detachMargins: true, detachMarginConnector };
       const locks = locksOf(4, 4, { ...padding, ...connector, ...rails });
-      expect(everyConnectorLock(locks)).toBe('onlyMargins');
-      expect(everyConnectorLock(locksOf(4, 4, { ...padding, ...connector }))).toBe('onePiece');
+      expect(locks).toEqual({ dovetail: 'onlyMargins', puzzle: 'onlyMargins' });
+      expect(locksOf(4, 4, { ...padding, ...connector })).toEqual({
+        dovetail: 'onePiece',
+        puzzle: 'onePiece',
+      });
     }
   );
 

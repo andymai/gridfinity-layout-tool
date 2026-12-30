@@ -136,6 +136,8 @@
   "baseplate.connectorStyle.snapClip": "Clipe de encaixe",
   "baseplate.connectors.label": "Conectores",
   "baseplate.connectors.none": "Nenhum",
+  "baseplate.connectors.marginNoSlots": "Sem encaixes nos lados com margem: {sides}.",
+  "baseplate.connectors.shapeNoSlots": "Uma placa em uma peça não recebe encaixes quando tem formato personalizado ou raio de canto grande.",
   "baseplate.connectors.noRoom": "Uma chave ou um clipe precisa de uma emenda maior que uma célula.",
   "baseplate.connectors.onePiece": "É impressa em uma peça. Os conectores unem placas maiores que a mesa de impressão.",
   "baseplate.connectors.onlyMargins": "Margens: “{connector}” em “{margins}”.",

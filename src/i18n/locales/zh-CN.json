@@ -133,6 +133,8 @@
   "baseplate.connectorStyle.snapClip": "卡扣",
   "baseplate.connectors.label": "连接件",
   "baseplate.connectors.none": "无",
+  "baseplate.connectors.marginNoSlots": "有留边的一侧不开槽：{sides}。",
+  "baseplate.connectors.shapeNoSlots": "整块底板若采用自定义形状或较大的圆角半径，则不开槽。",
   "baseplate.connectors.noRoom": "键或卡扣需要长于一格的接缝。",
   "baseplate.connectors.onePiece": "此底板为整块打印。连接件用于拼接比打印床更大的底板。",
   "baseplate.connectors.onlyMargins": "要连接留边，请使用“{margins}”下的“{connector}”。",

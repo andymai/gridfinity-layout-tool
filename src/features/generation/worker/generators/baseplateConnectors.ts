@@ -40,6 +40,7 @@ import type { ResolvedBaseplateParams, MarginPiece } from '@/shared/types/bin';
 import {
   isMarginSeamStyle,
   marginSeamInverted,
+  connectorEdges,
   hasAllEdgeSlots,
   edgeCarriesSlot,
   isSeatedConnectorStyle,
@@ -238,7 +239,8 @@ export function buildConnectors(
   slabOffsetX: number,
   slabOffsetY: number
 ): { nubs: Shape3D[]; holes: Shape3D[] } {
-  const { edges, connectorNubs, invertDovetails, preferIdenticalPieces } = params;
+  const { connectorNubs, invertDovetails, preferIdenticalPieces } = params;
+  const edges = connectorEdges(params);
   const tongues: Shape3D[] = [];
   const grooves: Shape3D[] = [];
 

@@ -33,7 +33,19 @@ function makePiece(
   };
 }
 
-vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
+vi.mock('@/i18n', async () => {
+  const echo = await import('@/test/mocks/i18nEcho');
+  return {
+    ...echo,
+    useTranslation: () => {
+      const t = echo.useTranslation();
+      return (key: string, params?: Record<string, unknown>): string =>
+        key === 'baseplate.connectors.marginNoSlots'
+          ? `${key} ${String(params?.sides)}`
+          : t(key, params);
+    },
+  };
+});
 
 describe('BaseSection', () => {
   beforeEach(() => {
@@ -91,7 +103,15 @@ describe('BaseSection', () => {
         isSplit: false,
         cols: 1,
         rows: 1,
-        pieces: [makePiece({ ...piece, widthUnits: 4, depthUnits: 4 })],
+        pieces: [
+          makePiece({
+            ...piece,
+            widthUnits: 4,
+            depthUnits: 4,
+            paddingLeft: patch.paddingLeft ?? 0,
+            paddingBack: patch.paddingBack ?? 0,
+          }),
+        ],
         margins: [],
         colSizes: [4],
         rowSizes: [4],
@@ -121,7 +141,50 @@ describe('BaseSection', () => {
     const row = (): HTMLElement =>
       screen.getByRole('switch', { name: 'baseplate.connectors.label' });
 
-    it('shows one row that is off, with the reason, and no list of styles', () => {
+    const slotted = {
+      connectorNubs: true,
+      connectorStyle: 'snapClip',
+      connectorSlotsAllEdges: true,
+    } as const;
+    const marginNote = (): HTMLElement | null =>
+      screen.queryByText(/^baseplate\.connectors\.marginNoSlots/);
+    const shapeNote = (): HTMLElement | null =>
+      screen.queryByText('baseplate.connectors.shapeNoSlots');
+
+    it('offers only the styles that can cut slots into the outer edges', () => {
+      onePiece({ connectorNubs: true, connectorStyle: 'dovetailKey' });
+      const option = (style: string): HTMLElement =>
+        screen.getByRole('radio', { name: `baseplate.connectorStyle.${style}` });
+      expect(option('dovetailKey')).toBeEnabled();
+      expect(option('snapClip')).toBeEnabled();
+      expect(option('dovetail')).toBeDisabled();
+      expect(option('puzzle')).toBeDisabled();
+      expect(shownOffSettings()('bp-connectors')).toBeNull();
+      fireEvent.click(screen.getByRole('switch', { name: 'baseplate.connectorSlotsAllEdges' }));
+      expect(useLayoutStore.getState().layout.baseplateParams?.connectorSlotsAllEdges).toBe(true);
+    });
+
+    it('names the sides whose margin keeps slots out, while the setting is on', () => {
+      const margins = { paddingLeft: mm(5), paddingBack: mm(5) };
+      onePiece({ ...slotted, ...margins });
+      expect(marginNote()).toHaveTextContent(/baseplate\.paddingLeft and baseplate\.paddingBack$/);
+      expect(shapeNote()).toBeNull();
+      act(() => updateBaseplateParam('connectorSlotsAllEdges', undefined));
+      expect(marginNote()).toBeNull();
+    });
+
+    it.each(['drawn shape', 'large corner radius'])('says that a %s gets no slots', (cause) => {
+      if (cause === 'drawn shape') drawShape();
+      onePiece({ ...slotted, ...(cause === 'drawn shape' ? {} : { cornerRadius: mm(60) }) });
+      expect(shapeNote()).toBeInTheDocument();
+      expect(marginNote()).toBeNull();
+      expect(row()).toBeDisabled();
+      act(() => updateBaseplateParam('connectorSlotsAllEdges', undefined));
+      expect(shapeNote()).toBeNull();
+    });
+
+    it('shows one row that is off on a shaped plate, with the reason, and no list of styles', () => {
+      drawShape();
       onePiece();
       expect(row()).toBeDisabled();
       expect(row()).not.toBeChecked();
@@ -132,6 +195,7 @@ describe('BaseSection', () => {
 
     it('gives the same reason to the search, until the plate splits or the panel closes', () => {
       const reason = (id = 'bp-connectors'): string | undefined => shownOffSettings()(id)?.reason;
+      drawShape();
       onePiece();
       expect(reason()).toBe('baseplate.connectors.onePiece');
       expect(reason('bp-magnets')).toBeUndefined();
@@ -186,6 +250,7 @@ describe('BaseSection', () => {
     });
 
     it('keeps the stored style in sight for when the plate splits', () => {
+      drawShape();
       onePiece({ connectorNubs: true, connectorStyle: 'puzzle' });
       expect(row()).toBeChecked();
     });

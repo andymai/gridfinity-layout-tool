@@ -1,5 +1,6 @@
 import { effectiveGridUnitMmY } from '@/core/types';
 import type { Layout } from '@/core/types';
+import { isSeatedConnectorStyle } from '@/shared/types/bin';
 import type { ExportFileNameConfig } from '@/shared/types/bin';
 import { cornerCutsMatchVertices } from '@/shared/utils/cornerCutOutline';
 import { padOutline } from '@/shared/utils/padOutline';
@@ -78,33 +79,55 @@ export function shapedPaddingIgnored(
   );
 }
 
+function takesSnapClips(
+  stored: StoredBaseplateParams,
+  tiling: BaseplateTiling | null,
+  shaped: boolean
+): boolean {
+  return (
+    tiling !== null &&
+    (tiling.isSplit || (stored.connectorSlotsAllEdges === true && !shaped)) &&
+    stored.connectorNubs === true &&
+    stored.connectorStyle === 'snapClip'
+  );
+}
+
 /** A snap clip that the plate is too thin for: the plate prints with no clip pockets. */
 export function snapClipTooThin(
   stored: StoredBaseplateParams,
   tiling: BaseplateTiling | null,
+  shaped: boolean,
   stackActive: boolean,
   snapClipFits: boolean
 ): boolean {
-  return (
-    tiling?.isSplit === true &&
-    !stackActive &&
-    stored.connectorNubs === true &&
-    stored.connectorStyle === 'snapClip' &&
-    !snapClipFits
-  );
+  return takesSnapClips(stored, tiling, shaped) && !stackActive && !snapClipFits;
 }
 
 /** A snap clip under an active stack: the build strips it, so the plates print with no connectors. */
 export function snapClipStackStripped(
   stored: StoredBaseplateParams,
   tiling: BaseplateTiling | null,
+  shaped: boolean,
   stackActive: boolean
 ): boolean {
-  return (
-    tiling?.isSplit === true &&
-    stackActive &&
+  return takesSnapClips(stored, tiling, shaped) && stackActive;
+}
+
+export function outerSlotGaps(
+  stored: StoredBaseplateParams,
+  tiling: BaseplateTiling | null,
+  shaped: boolean,
+  stackActive: boolean
+) {
+  const cutsOuterSlots =
+    stored.connectorSlotsAllEdges === true &&
     stored.connectorNubs === true &&
-    stored.connectorStyle === 'snapClip'
+    isSeatedConnectorStyle(stored.connectorStyle) &&
+    !(stackActive && stored.connectorStyle === 'snapClip');
+  if (tiling === null || !cutsOuterSlots) return [];
+  if (shaped && !tiling.isSplit) return 'shape';
+  return (['paddingLeft', 'paddingRight', 'paddingFront', 'paddingBack'] as const).filter((side) =>
+    tiling.pieces.some((piece) => piece[side] > 0)
   );
 }
 
@@ -230,7 +253,9 @@ export function plateWarnings(input: PlateWarningInput): PlateWarning[] {
   const plateLayout = { ...layout, baseplateParams: exported };
   const screwPadMm = plateScrewPadMm(plateLayout, input.nozzleSizeMm);
   const snapClipFits = snapClipFitsPlate(exported, lowProfileBase, input.nozzleSizeMm, screwPadMm);
-  if (snapClipTooThin(stored, tiling, stackActive, snapClipFits)) {
+  const { outline } = layoutGenerationInput(layout, stored, input.nozzleSizeMm).params;
+  const shaped = outline !== undefined;
+  if (snapClipTooThin(stored, tiling, shaped, stackActive, snapClipFits)) {
     warnings.push({ kind: 'snapClipTooThin' });
   }
   if (seatedStyleHasNoRoom(stored, tiling, stackActive, snapClipFits)) {

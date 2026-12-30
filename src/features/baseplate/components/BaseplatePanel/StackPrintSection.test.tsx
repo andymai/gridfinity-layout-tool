@@ -171,6 +171,20 @@ describe('StackPrintSection', () => {
     expect(screen.getByText(snapClipStripped)).toBeInTheDocument();
   });
 
+  it('warns on a plate in one piece only while its outer edges take slots', () => {
+    const clips = { connectorNubs: true, connectorStyle: 'snapClip' } as const;
+    splitStackedPlate({ ...clips, connectorSlotsAllEdges: true });
+    const { tiling, setTiling } = useBaseplatePageStore.getState();
+    setTiling(tiling && { ...tiling, isSplit: false });
+    const { rerender } = render(<StackPrintSection stackPrint={enabled} onChange={vi.fn()} />);
+    expect(screen.getByText(snapClipStripped)).toBeInTheDocument();
+    useLayoutStore
+      .getState()
+      .setBaseplateParams({ ...DEFAULT_BASEPLATE_PARAMS, ...clips, stackPrint: enabled });
+    rerender(<StackPrintSection stackPrint={enabled} onChange={vi.fn()} />);
+    expect(screen.queryByText(snapClipStripped)).not.toBeInTheDocument();
+  });
+
   it('does not warn when vertical stack is enabled without snap clip', () => {
     splitStackedPlate({ connectorNubs: true, connectorStyle: 'puzzle' });
     render(<StackPrintSection stackPrint={enabled} onChange={vi.fn()} />);

@@ -40,7 +40,7 @@ import {
   defaultScrewHeadDiameter,
   resolveScrewHeadDiameter,
 } from '@/shared/generation/screwHolePlan';
-import { useTranslation } from '@/i18n';
+import { useCurrentLocale, useTranslation } from '@/i18n';
 import { showOffSettings } from '@/shared/help/shownOffSettings';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
 import { PanelSection } from '@/shared/components/PanelSection';
@@ -68,6 +68,7 @@ import {
 import {
   exportedParams,
   mountMagnetsTooDeep,
+  outerSlotGaps,
   seatedStyleHasNoRoom as seatedStyleLacksRoom,
   snapClipTooThin as snapClipTooThinFor,
 } from '../../utils/plateWarnings';
@@ -123,15 +124,22 @@ function formatConnectorFitOffset(value: number): string {
 
 export function BaseSection() {
   const t = useTranslation();
-  const { baseplateParams, stackEnabled, outlineActive, totalWidthMm, totalDepthMm } =
-    useBaseplatePanelDerived();
+  const locale = useCurrentLocale();
+  const {
+    baseplateParams,
+    stackEnabled,
+    outlineActive,
+    perimeterShaped,
+    totalWidthMm,
+    totalDepthMm,
+  } = useBaseplatePanelDerived();
   const tiling = useBaseplatePageStore((s) => s.tiling);
   const exportFormat = useBaseplatePageStore((s) => s.exportFileNameConfig.format);
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const lowProfileBase = useLayoutStore((s) => s.layout.lowProfileBase === true);
   const screwPadMm = usePlateScrewPadMm(undefined, exportFormat);
 
-  const onePiece = tiling ? onePieceLock(tiling) : undefined;
+  const onePiece = tiling && perimeterShaped ? onePieceLock(tiling) : undefined;
   const mixedSizes = baseplateParams.stackPrint?.mixedSizes === true;
   // Before a jump that waits for these rows can land and ask for the reason.
   useLayoutEffect(
@@ -212,6 +220,7 @@ export function BaseSection() {
       : connectorLocks({
           stored: baseplateParams,
           tiling,
+          shaped: perimeterShaped,
           stackActive: stackEnabled,
           snapClipFits,
         });
@@ -227,7 +236,14 @@ export function BaseSection() {
     stackEnabled,
     snapClipFits
   );
-  const snapClipTooThin = snapClipTooThinFor(baseplateParams, tiling, stackEnabled, snapClipFits);
+  const snapClipTooThin = snapClipTooThinFor(
+    baseplateParams,
+    tiling,
+    perimeterShaped,
+    stackEnabled,
+    snapClipFits
+  );
+  const slotGaps = outerSlotGaps(baseplateParams, tiling, perimeterShaped, stackEnabled);
   const mountMagnetsOverDepth = mountMagnetsTooDeep(exported, lowProfileBase, screwPadMm) !== null;
 
   const connectorsTip = <FeatureTip tip="connectors" feature={t('baseplate.connectors.label')} />;
@@ -374,6 +390,17 @@ export function BaseSection() {
         {seatedStyleHasNoRoom && (
           <p className="text-label leading-relaxed text-warning">
             {t('baseplate.connectors.noRoom')}
+          </p>
+        )}
+        {slotGaps.length > 0 && (
+          <p className="text-label leading-relaxed text-content-tertiary">
+            {slotGaps === 'shape'
+              ? t('baseplate.connectors.shapeNoSlots')
+              : t('baseplate.connectors.marginNoSlots', {
+                  sides: new Intl.ListFormat(locale, { type: 'conjunction' }).format(
+                    slotGaps.map((side) => t(`baseplate.${side}`))
+                  ),
+                })}
           </p>
         )}
         {(!stackEnabled || mixedSizes) && (
