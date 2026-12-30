@@ -4,7 +4,7 @@ export interface PinSource {
 }
 
 export interface PinnedPackage {
-  ecosystem: 'npm' | 'GitHub Actions';
+  ecosystem: 'npm';
   name: string;
   version: string;
   source: PinSource;
@@ -133,7 +133,8 @@ export function readToolchainPins(files: ToolchainFiles): ToolchainPins {
 
 // Version comments beside a pinned SHA go stale when only the SHA is bumped,
 // so the release is read from the tags that point at the commit itself.
-export function versionForCommit(lsRemoteTags: string, sha: string): string | undefined {
+// A shorter tag beside them, such as v7, moves to each new release.
+export function versionsForCommit(lsRemoteTags: string, sha: string): string[] {
   const versions = lsRemoteTags
     .split('\n')
     .map((line) => line.split('\t'))
@@ -150,7 +151,7 @@ export function versionForCommit(lsRemoteTags: string, sha: string): string | un
     }
     return 0;
   });
-  return versions[0]?.join('.');
+  return versions.filter((v) => v.length === versions[0]?.length).map((v) => v.join('.'));
 }
 
 export interface OsPackage {
@@ -390,6 +391,54 @@ export interface Finding {
   title: string;
   message: string;
   source: PinSource;
+}
+
+export interface ActionAdvisory {
+  ghsa_id: string;
+  summary: string;
+  vulnerabilities: { package: { name: string }; first_patched_version: string | null }[];
+}
+
+export async function actionFindings(
+  { name, sha, source }: PinnedAction,
+  versions: string[],
+  token?: string,
+  request: typeof fetch = fetch
+): Promise<Finding[]> {
+  if (versions.length === 0) {
+    const title = `${name}@${sha.slice(0, 12)}: no release tag`;
+    const message = 'No version tag points at this commit, so its advisories cannot be looked up.';
+    return [{ level: 'warning', title, message, source }];
+  }
+  const read = async (path: string): Promise<unknown> => {
+    const url = `https://api.github.com/${path}`;
+    const res = await request(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    if (!res.ok) throw new Error(`GET ${url} -> ${res.status}`);
+    return res.json();
+  };
+  // The list compares names exactly, and answers an empty list for another spelling.
+  const repo = (await read(`repos/${name}`)) as { full_name: string };
+  const names = [...new Set([name, repo.full_name])];
+  const findings = new Map<string, Finding>();
+  for (const version of versions) {
+    const affects = names.map((n) => `${n}@${version}`).join(',');
+    const query = `ecosystem=actions&is_withdrawn=false&per_page=100&affects=${affects}`;
+    const advisories = (await read(`advisories?${query}`)) as ActionAdvisory[];
+    if (advisories.length >= 100) throw new Error(`${name}: the advisory list fills a page`);
+    for (const { ghsa_id, summary, vulnerabilities } of advisories) {
+      if (findings.has(ghsa_id)) continue;
+      const fixed = vulnerabilities
+        .filter((v) => names.includes(v.package.name))
+        .flatMap((v) => v.first_patched_version ?? []);
+      findings.set(ghsa_id, {
+        level: fixed.length > 0 ? 'error' : 'warning',
+        title: `${name}@${version}: ${ghsa_id}`,
+        message: `${summary} (${fixed.length > 0 ? `fixed in ${fixed.join(', ')}` : 'no fixed release yet'})`,
+        source,
+      });
+    }
+  }
+  return [...findings.values()];
 }
 
 function escapeData(s: string): string {

@@ -356,6 +356,7 @@ export function SharedLayoutImporter() {
     }
 
     if (isShareClosed(initialCloudShareId)) {
+      hasAnsweredCloudShare = true;
       nameOwnLayoutInURL();
       return;
     }

@@ -39,7 +39,8 @@ vi.mock('./useDesignThumbnail', () => ({
   updateThumbnailCache: vi.fn(),
 }));
 
-vi.mock('@/shared/generation/bridge', () => ({
+vi.mock('@/shared/generation/bridge', async () => ({
+  ...(await vi.importActual('@/features/generation/bridge/generationTimeout')),
   bridgeManager: {
     acquire: vi.fn().mockResolvedValue({}),
     release: vi.fn(),

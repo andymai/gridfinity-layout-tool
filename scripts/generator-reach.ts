@@ -1,14 +1,12 @@
 /**
- * Tells a generator shard of a pull request to skip its tests, but only when they
- * can load no changed file. ci.yml skips on `skip=true` alone, so an error runs them.
+ * Traces which files the tests can load, for core-reach.ts, and finds the pull
+ * requests that change no file in reach of any generator test.
  *
  * It runs before `pnpm install`, so it has no parser. It takes each quoted string of
  * a file for a possible path, which finds more files than the tests load.
- *
- * Usage: node scripts/generator-reach.ts [base]
  */
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
 import { join, posix } from 'node:path';
 
@@ -28,7 +26,7 @@ export const ALIASES: Readonly<Record<string, string>> = {
 
 // Any other file runs the tests: a font, a snapshot, a config, a new folder, this script.
 const CAN_BE_OUT_OF_REACH =
-  /^(?!.*__mocks__\/|scripts\/generator-reach\.ts$)(?:(?:src|api|scripts|e2e|apps\/docs)\/.+\.(?:tsx?|md)|(?:docs|content|\.claude|skills)\/.+\.md|[^/]+\.md)$/;
+  /^(?!.*__mocks__\/|scripts\/(?:core|generator)-reach\.ts$)(?:(?:src|api|scripts|e2e|apps\/docs)\/.+\.(?:tsx?|md)|(?:docs|content|\.claude|skills)\/.+\.md|[^/]+\.md)$/;
 
 export const CODE = /\.[cm]?[jt]sx?$/;
 const EXTENSIONS = ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'];
@@ -48,6 +46,9 @@ const CHANGE = /([^\0]+)\0([^\0]+)\0/g;
 const TEST_CODE = /\.test\.ts$|^src\/test\/|\/__kernel-tests__\//;
 export const READS_DISK =
   /['"](?:node:)?fs(?:\/promises)?['"]|\b__dirname\b|\bimport\.meta\.(?:dirname|filename|url|glob)\b|\bprocess\.cwd\b/;
+
+/** Why all tests must run. Each shard finds the same reason, so together they run all files. */
+export class RunAll extends Error {}
 
 const git = (root: string, ...args: string[]): string =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -150,7 +151,7 @@ export function reach(root: string): ReadonlySet<string> {
     if (!CODE.test(file) || /\/__kernel-tests__\/.*\.test\.ts$/.test(file)) continue;
 
     const { code, texts, loads, fault } = read(file);
-    if (fault !== undefined) throw new Error(fault);
+    if (fault !== undefined) throw new RunAll(fault);
     queue.push(...loads);
     const isConfig = !file.includes('/');
     const readsDisk = file.startsWith('src/') && (TEST_CODE.test(file) || READS_DISK.test(code));
@@ -173,16 +174,18 @@ export function reach(root: string): ReadonlySet<string> {
  * Without a base, HEAD must be the merge commit that GitHub makes for a pull request.
  */
 export function changesOf(root: string, base?: string): [status: string, file: string][] {
-  if (base === undefined) git(root, 'rev-parse', '--verify', 'HEAD^2');
+  if (base === undefined && !git(root, 'log', '-1', '--format=%P').includes(' ')) {
+    throw new RunAll('HEAD is not a merge commit');
+  }
   const range = [base ?? 'HEAD^1', 'HEAD'];
   const diff = git(root, 'diff', '--no-renames', '--name-status', '-z', ...range);
   return Array.from(diff.matchAll(CHANGE), ([, status = '', file = '']) => [status, file]);
 }
 
-/** Why the generator tests must run for the change from `base` to HEAD, or null. */
-export function reasonToRun(root: string, base?: string): string | null {
+/** Why generator tests must run for `changes`, or null. */
+export function reasonToRun(root: string, changes = changesOf(root)): string | null {
   const changed: string[] = [];
-  for (const [status, file] of changesOf(root, base)) {
+  for (const [status, file] of changes) {
     const name = JSON.stringify(file);
     if (status !== 'A' && status !== 'M') return `${name} has the git status ${status}`;
     if (!CAN_BE_OUT_OF_REACH.test(file)) return `${name} can change any test`;
@@ -193,16 +196,4 @@ export function reasonToRun(root: string, base?: string): string | null {
   const reached = reach(root);
   const hit = changed.find((file) => reached.has(file));
   return hit === undefined ? null : `they can load ${JSON.stringify(hit)}`;
-}
-
-if (process.argv[1]?.endsWith('generator-reach.ts')) {
-  const reason = reasonToRun(process.cwd(), process.argv[2]);
-  const skipped =
-    'No generator test ran here: they can load no file that this pull request changes.';
-  console.log(reason === null ? skipped : `The generator tests run: ${reason}.`);
-  const { GITHUB_OUTPUT, GITHUB_STEP_SUMMARY } = process.env;
-  if (reason === null && GITHUB_OUTPUT && GITHUB_STEP_SUMMARY) {
-    appendFileSync(GITHUB_STEP_SUMMARY, `${skipped}\n`);
-    appendFileSync(GITHUB_OUTPUT, 'skip=true\n');
-  }
 }

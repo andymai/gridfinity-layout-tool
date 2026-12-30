@@ -17,8 +17,12 @@ vi.mock('./budget.js', () => ({ resting: mocks.resting }));
 import {
   ADDRESS_ACCOUNTS,
   addressGroup,
+  admit,
   askStatus,
   dailyQuestions,
+  levelAsk,
+  openLevels,
+  questionsADay,
   restBody,
   takeQuestion,
 } from './dayLimits.js';
@@ -228,6 +232,79 @@ describe('the day limits of Ask AI', () => {
     mocks.readOptionalSession.mockResolvedValue({ userId: 'u1' });
     await askStatus('app', from('1.1.1.1'));
     expect(mocks.resting).toHaveBeenLastCalledWith('app', true);
+  });
+
+  describe('with Quick', () => {
+    const reader = from('1.1.1.1');
+    const wants = (level: 'quick' | 'standard', stepUp?: true) =>
+      levelAsk('app', { level, stepUp });
+
+    beforeEach(() => {
+      vi.stubEnv('ASK_AI_QUICK_SHARE', '50');
+      vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '1');
+      vi.stubEnv('APP_ASSISTANT_QUICK_DAILY_QUESTIONS', '2');
+    });
+
+    it('reads a level only at the app door, from a panel that sends one, while Quick is on', () => {
+      expect(wants('quick')).toEqual({ wanted: 'quick', stepUp: false });
+      expect(wants('standard', true)).toEqual({ wanted: 'standard', stepUp: true });
+      expect(levelAsk('docs', { level: 'quick' })).toBeNull();
+      expect(levelAsk('app', {})).toBeNull();
+      vi.stubEnv('ASK_AI_QUICK_SHARE', '');
+      expect(wants('quick')).toBeNull();
+    });
+
+    it('counts Quick, Standard and a step up apart, then answers on the level with room', async () => {
+      const ask = async (level: 'quick' | 'standard', stepUp?: true) => {
+        const asked = wants(level, stepUp);
+        return (await admit(reader, asked, await openLevels('app', asked, true)))?.level;
+      };
+      expect(await ask('quick')).toEqual({ on: 'quick' });
+      expect(await ask('standard', true)).toEqual({ on: 'standard', stepUp: 'asked' });
+      expect(await ask('standard')).toEqual({ on: 'standard' });
+      // Standard is used up for this reader, so Quick answers; then Quick is used up too.
+      expect(await ask('standard')).toEqual({ on: 'quick' });
+      expect(await ask('quick')).toBeUndefined();
+      expect(await ask('standard', true)).toBeUndefined();
+      expect(questionsADay(wants('quick'))).toBe(3);
+      expect(questionsADay(wants('standard', true))).toBe(1);
+    });
+
+    it('gives a question back to the level that took it', async () => {
+      const asked = wants('quick');
+      const first = await admit(reader, asked, ['quick']);
+      await admit(reader, asked, ['quick']);
+      expect(await admit(reader, asked, ['quick'])).toBeNull();
+      await first?.giveBack();
+      expect(await admit(reader, asked, ['quick'])).not.toBeNull();
+    });
+
+    it('leaves out a level with no money, and gives a step up no other level', async () => {
+      mocks.resting.mockImplementation((pool: string) => Promise.resolve(pool === 'app'));
+      expect(await openLevels('app', wants('standard'), true)).toEqual(['quick']);
+      expect(await openLevels('app', wants('quick'), true)).toEqual(['quick']);
+      expect(await openLevels('app', wants('standard', true), true)).toEqual([]);
+      expect(await openLevels('app', null, true)).toEqual([]);
+    });
+
+    it('reports Quick beside the fields that a panel without levels reads', async () => {
+      await takeQuestion(reader);
+      expect(await askStatus('app', reader)).toMatchObject({
+        limited: true,
+        limit: 1,
+        quick: { share: 50, open: true },
+      });
+      await takeQuestion(reader, 'quick');
+      await takeQuestion(reader, 'quick');
+      expect(await askStatus('app', reader)).toMatchObject({ quick: { share: 50, open: false } });
+      mocks.resting.mockImplementation((pool: string) => Promise.resolve(pool === 'app'));
+      expect(await askStatus('app', from('2.2.2.2'))).toMatchObject({
+        resting: true,
+        quick: { open: true },
+      });
+      vi.stubEnv('DOCS_ASSISTANT_ENABLED', 'true');
+      expect(await askStatus('docs', reader)).not.toHaveProperty('quick');
+    });
   });
 
   it('fails in production when the count cannot be kept, and does not call that the limit', async () => {
