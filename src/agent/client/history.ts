@@ -1,4 +1,12 @@
 import type { PlanView } from '@/agent/contract';
+import {
+  CHANGE_TOOL_NAMES,
+  MANAGE_ITEM,
+  OPEN_COPY_SETTINGS,
+  OPEN_EXPORT,
+  RENAME_ITEM,
+  SEND_REPORT,
+} from '@/agent/contract/toolNames';
 import { levelOf } from './level';
 import type { AnswerLevel } from './sessionTypes';
 
@@ -330,20 +338,7 @@ export function messageText(content: unknown): string {
     .join('');
 }
 
-// The contract owns these names. Its modules carry their schemas, which the docs panel does not load.
-const CHANGE_TOOLS: ReadonlySet<unknown> = new Set([
-  'propose_changes',
-  'propose_appearance_changes',
-  'propose_baseplate_changes',
-  'propose_design_changes',
-  'propose_cutout_changes',
-  'rename_item',
-  'manage_item',
-  'create_bin_designs',
-  'send_report',
-  'open_export',
-  'open_copy_settings',
-]);
+const CHANGE_TOOLS: ReadonlySet<unknown> = new Set(CHANGE_TOOL_NAMES);
 
 /**
  * What the reader did with a change set. Created: the set made a new design.
@@ -454,22 +449,22 @@ export function changeCalls(turn: Pick<StoredTurn, 'messages' | 'results'>): Sto
       if (typeof id !== 'string') return [];
       const input = isRecord(block.input) ? block.input : undefined;
       const result = results.find((one) => one.callId === id);
-      const exported = block.name === 'open_export' || block.name === 'open_copy_settings';
-      const reported = block.name === 'send_report';
+      const exported = block.name === OPEN_EXPORT || block.name === OPEN_COPY_SETTINGS;
+      const reported = block.name === SEND_REPORT;
       // A window names no change: its row names the design whose window opened.
       // A saved item's row names the item, which the input of an open gives by id only.
       const summary =
-        exported || block.name === 'manage_item'
+        exported || block.name === MANAGE_ITEM
           ? isRecord(result?.data)
             ? itemNames(result.data)
             : undefined
-          : block.name === 'rename_item'
+          : block.name === RENAME_ITEM
             ? input?.name
             : reported
               ? input?.text
               : input?.summary;
       const decided = decidedOf(result, exported, reported);
-      const rename = block.name === 'rename_item' ? renameTally(input, result) : undefined;
+      const rename = block.name === RENAME_ITEM ? renameTally(input, result) : undefined;
       return [
         {
           id,

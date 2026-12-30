@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { renameItemInput } from './edits';
 
-export const MANAGE_ITEM = 'manage_item';
+export { MANAGE_ITEM } from './toolNames';
 
 export const MANAGED_NAME_MAX = { layout: 64, design: 100, baseplate: 64 } as const;
 

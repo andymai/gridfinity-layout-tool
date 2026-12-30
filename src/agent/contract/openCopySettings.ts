@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const OPEN_COPY_SETTINGS = 'open_copy_settings';
+export { OPEN_COPY_SETTINGS } from './toolNames';
 
 /** The settings of the Copy settings window, in the order of the designer panel. */
 export const COPY_SETTING_IDS = [

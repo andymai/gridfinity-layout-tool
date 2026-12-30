@@ -8,7 +8,7 @@ import { isBoundedJson } from './designReader';
  * for the reader's open layout, the baseplate page previews them, and the
  * reader applies them as one edit that one Undo reverts.
  */
-export const PROPOSE_BASEPLATE_CHANGES = 'propose_baseplate_changes';
+export { PROPOSE_BASEPLATE_CHANGES } from './toolNames';
 
 export const SETTING_PATH = /^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z0-9]+)*$/;
 

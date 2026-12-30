@@ -5,7 +5,7 @@ description: 'Ask AI in the app and on /docs. Paths are src/shell/AskAi/ (the do
 
 # Ask AI
 
-Greptile reviews each PR. The target is a first review with no finding that needs a fix. Before you open a PR, read the diff against the checklist below. Fix what you find. Keep each PR near 1,000 added lines or less (locale JSON and fixtures excluded), because review rounds grow with the diff.
+Greptile reviews each PR. The target is a first review with no finding that needs a fix. Before you open a PR, read the diff against the checklist below. Keep each PR near 1,000 added lines or less (locale JSON and fixtures excluded), because review rounds grow with the diff.
 
 ## Before you open a PR
 
@@ -66,11 +66,11 @@ The order is by how often each class drew a "Changes recommended" or critical ve
 
 ## Recipe: add a change tool
 
-1. Add the schemas and the formatter in `src/agent/contract/`. List the tool for the app door only (`clientTools.ts`, `toolDefinitions`).
+1. Name the tool in `src/agent/contract/toolNames.ts` and in its `CHANGE_TOOL_NAMES`, or a reload loses the tool's row. Add the schemas and the formatter beside it. List the tool for the app door only (`clientTools.ts`, `toolDefinitions`).
 2. Write a pure preparer in `src/agent/reader/` that returns a preview, a refusal with its path, or invalid. Copy `prepareBaseplateChanges`.
 3. Give the tool's adapter `preview` and `clearPreview`. Apply prepares again on the live state, then writes one undo step.
 4. Put the card's labels in en.ts and each non-English locale JSON. Reuse the tool's own keys for setting labels.
-5. Register the tool in the hostile-input suite: a subject and `describeHostileProposals(subject)` in `src/shell/AskAi/adapters/hostileProposals.test.ts`, and its name in `prepareCalls` (`browserCalls.ts`). Every case must pass.
+5. Add a hostile-input subject and `describeHostileProposals(subject)` to `src/shell/AskAi/adapters/hostileProposals.test.ts`, and the name to `prepareCalls` (`browserCalls.ts`).
 
 ## Recipe: add a command
 

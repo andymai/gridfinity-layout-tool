@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const CREATE_BIN_DESIGNS = 'create_bin_designs';
+export { CREATE_BIN_DESIGNS } from './toolNames';
 
 export const createBinDesignsInput = z.object({}).strict();
 

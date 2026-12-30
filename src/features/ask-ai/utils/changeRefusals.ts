@@ -25,6 +25,7 @@ import type {
   SendReportData,
 } from '@/agent/contract';
 import { PREPARE_FAILED, PREPARE_FAILED_GENERAL } from '@/agent/contract/prepareFailure';
+import { CHANGE_TOOL_NAMES } from '@/agent/contract/toolNames';
 import { SEVERAL_SETS } from '@/agent/reader/changes';
 import { SEVERAL_BASEPLATE_SETS } from './baseplateCalls';
 
@@ -133,20 +134,7 @@ const SEVERAL_COPIES: OpenCopySettingsData = {
     'The app opens one Copy settings window at a time. Propose one copy now, and the next in a later answer.',
 };
 
-/** The tools whose calls are changes. One card applies one set of one of them, in one tool. */
-export const CHANGE_TOOLS = [
-  PROPOSE_CHANGES,
-  PROPOSE_APPEARANCE_CHANGES,
-  PROPOSE_BASEPLATE_CHANGES,
-  PROPOSE_DESIGN_CHANGES,
-  PROPOSE_CUTOUT_CHANGES,
-  RENAME_ITEM,
-  MANAGE_ITEM,
-  CREATE_BIN_DESIGNS,
-  SEND_REPORT,
-  OPEN_EXPORT,
-  OPEN_COPY_SETTINGS,
-] as const;
+export const CHANGE_TOOLS = CHANGE_TOOL_NAMES;
 export type ChangeTool = (typeof CHANGE_TOOLS)[number];
 
 export const isChangeTool = (name: string): name is ChangeTool =>

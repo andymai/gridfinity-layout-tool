@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { LayoutScreen } from '@/agent/contract/layoutScreen';
+import type { ChangeToolName } from '@/agent/contract/toolNames';
 import { STAGING_ID, isRealLayoutId } from '@/core/constants';
 import { useHalfGridModeStore, useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
@@ -28,7 +29,8 @@ function layoutSituation(): AskAiSituation {
 const layoutPreview = lazyCalls(() => import('./layoutPreview'));
 
 // The layout tool prepares only an export: its other changes go through the chat's own path.
-const isExport = (name: string): boolean => name === 'open_export';
+// An import of the name itself would add the whole list to a file that most visits load.
+const isExport = (name: string): boolean => name === ('open_export' satisfies ChangeToolName);
 
 // The checks load as the panel opens or with /check, so their code stays out
 // of the startup chunk. The hint goes with each question at once, so it

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const SEND_REPORT = 'send_report';
+export { SEND_REPORT } from './toolNames';
 
 export const REPORT_KINDS = ['problem', 'request'] as const;
 export const REPORT_TEXT_MAX = 1000;

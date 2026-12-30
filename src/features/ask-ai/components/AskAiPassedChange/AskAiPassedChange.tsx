@@ -5,6 +5,7 @@ import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { isPrepareFailure } from '@/agent/contract/prepareFailure';
+import { OPEN_COPY_SETTINGS, OPEN_EXPORT, SEND_REPORT } from '@/agent/contract/toolNames';
 import { subscribeDesignOnScreen } from '../../adapter';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
@@ -40,12 +41,12 @@ export function AskAiPassedChange({
     subscribe,
     useCallback(() => passedElsewhere(data, toolMode), [data, toolMode])
   );
-  const window = call.name === 'open_export' || call.name === 'open_copy_settings';
+  const window = call.name === OPEN_EXPORT || call.name === OPEN_COPY_SETTINGS;
   const label = isPartly
     ? t('askAi.passed.partly')
     : window
       ? t('askAi.step.notOpened')
-      : call.name === 'send_report'
+      : call.name === SEND_REPORT
         ? t('askAi.report.notSent')
         : t('askAi.step.notApplied');
   const note = isPartly

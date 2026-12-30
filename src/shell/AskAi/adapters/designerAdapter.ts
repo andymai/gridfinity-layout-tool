@@ -1,4 +1,9 @@
 import type { StarterId } from '@/agent/contract/askFacts';
+import {
+  OPEN_COPY_SETTINGS,
+  OPEN_EXPORT,
+  PROPOSE_CUTOUT_CHANGES,
+} from '@/agent/contract/toolNames';
 import { BREAKPOINTS } from '@/core/constants';
 import { CheckUnavailable, registerDesignOnScreen } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter, AskAiSituation } from '@/features/ask-ai/adapter';
@@ -54,10 +59,6 @@ const toolOf = (data: unknown): unknown => (data as { tool?: unknown } | null)?.
 const isExport = (data: unknown): boolean => toolOf(data) === 'export';
 const isCopy = (data: unknown): boolean => toolOf(data) === 'copySettings';
 
-// The contract's name, written out: importing it would load its schemas with Bins.
-export const PROPOSE_CUTOUT_CHANGES = 'propose_cutout_changes';
-export const OPEN_EXPORT = 'open_export';
-export const OPEN_COPY_SETTINGS = 'open_copy_settings';
 // A clear that comes before the code loads cancels the preview that waits for it.
 let previewToken = 0;
 
