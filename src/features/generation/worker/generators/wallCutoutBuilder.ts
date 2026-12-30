@@ -419,8 +419,8 @@ function planWallCutoutTools(
     halfDepth: outerCutterHalfDepth(params, hasLip, tool.position, dividers),
   }));
   const openCorners = openCutoutCorners(params, { innerW, innerD, wallHeight });
-  const outer = planCornerCuts(openCorners, outerTools, depthPadding);
-  const tools: SizedCutoutTool[] = outer.tools;
+  const corners = planCornerCuts(openCorners, outerTools, depthPadding);
+  const tools: SizedCutoutTool[] = outerTools;
 
   // Interior divider walls — skip entirely on polygon bins, since
   // compartmentWallsFeature is filtered out for custom shapes and the
@@ -445,7 +445,7 @@ function planWallCutoutTools(
       halfDepth: wallCutterDepthMm(params, hasLip) / 2,
     });
   }
-  return { tools, corners: outer.corners };
+  return { tools, corners };
 }
 
 function buildWallCutoutCutsInScope(

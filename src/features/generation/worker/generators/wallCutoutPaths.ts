@@ -32,6 +32,11 @@ import {
   type CutoutCornerRadii,
 } from '@/shared/utils/wallCutoutPosition';
 import {
+  openCutoutCorners,
+  sideWallEnd,
+  type OpenCutoutCorner,
+} from '@/shared/utils/wallCutoutCorners';
+import {
   COPLANAR_OVERLAP,
   CUT_RIM_CLEARANCE,
   LIP_HEIGHT,
@@ -196,7 +201,31 @@ export function planOuterCutoutTools(
       collarHeight,
     });
   }
-  return tools;
+  const openCorners = openCutoutCorners(params, { innerW, innerD, wallHeight });
+  return roundBelowOpenCorners(tools, openCorners);
+}
+
+export const sillOf = (tool: WallCutoutTool): number => tool.topZ - tool.cutHeight;
+
+function roundBelowOpenCorners(
+  tools: OuterCutoutTool[],
+  openCorners: readonly OpenCutoutCorner[]
+): OuterCutoutTool[] {
+  if (openCorners.length === 0) return tools;
+  const bySide = new Map(tools.map((tool) => [tool.side, tool]));
+  const roundBelow = (tool: OuterCutoutTool, end: keyof CornerSlack, zMin: number): void => {
+    const room = Math.min(tool.cornerSlack[end], zMin - sillOf(tool));
+    bySide.set(tool.side, { ...tool, cornerSlack: { ...tool.cornerSlack, [end]: room } });
+  };
+  for (const { frontBack, leftRight } of openCorners) {
+    const along = bySide.get(frontBack);
+    const across = bySide.get(leftRight);
+    if (!along || !across) continue;
+    const zMin = Math.max(sillOf(along), sillOf(across));
+    roundBelow(along, leftRight, zMin);
+    roundBelow(across, sideWallEnd(frontBack), zMin);
+  }
+  return [...bySide.values()];
 }
 
 /**

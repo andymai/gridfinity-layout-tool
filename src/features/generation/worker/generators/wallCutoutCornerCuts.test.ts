@@ -103,6 +103,29 @@ describe('the corner between two open sides', () => {
     120_000
   );
 
+  it.each([
+    ['one path', DISABLED_WALL_CUTOUT],
+    ['the same path from both sides', { ...PUSHED, depthMm: 20 }],
+  ])(
+    'opens a divider as square as the wall in its path: %s',
+    (_name, back) => {
+      const front = { ...PUSHED, depthMm: 20 };
+      const left = { ...PUSHED, width: 30, depthMm: 20 };
+      const walls = { ...bin(front, left).walls, back, interior: OPEN };
+      const params = bin(front, left, { walls, compartments: grid });
+      const mesh = build(params);
+      const sill = deriveDimensions(params, true).wallTopZ - 20;
+
+      assertWatertight(mesh, 'divider in the path of an open corner');
+      for (const past of [0.11, 0.37, 0.83]) {
+        const fromLeft = 2 * WALL + past;
+        expect(topAt(mesh, fromLeft, WALL / 2 + 0.013), `wall, ${past} mm`).toBeCloseTo(sill, 3);
+        expect(topAt(mesh, fromLeft, HALF + 0.017), `divider, ${past} mm`).toBeCloseTo(sill, 3);
+      }
+    },
+    120_000
+  );
+
   it('reports the corner cut in the reaches', () => {
     const inner = 2 * (HALF - WALL);
     const reaches = wallCutoutReaches(bin(OPEN, OPEN), inner, inner, 58, 0, true, 58);

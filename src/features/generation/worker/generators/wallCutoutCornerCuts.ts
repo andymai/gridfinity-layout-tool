@@ -1,7 +1,10 @@
 import { box } from 'brepjs';
 import type { DisposalScope, Shape3D } from 'brepjs';
-import { sideWallEnd, type OpenCutoutCorner } from '@/shared/utils/wallCutoutCorners';
-import type { OuterCutoutTool } from '@/features/generation/worker/generators/wallCutoutPaths';
+import type { OpenCutoutCorner } from '@/shared/utils/wallCutoutCorners';
+import {
+  sillOf,
+  type OuterCutoutTool,
+} from '@/features/generation/worker/generators/wallCutoutPaths';
 
 interface SizedOuterTool extends OuterCutoutTool {
   readonly halfDepth: number;
@@ -16,40 +19,27 @@ export interface CornerCut {
   readonly zMax: number;
 }
 
-const sillOf = (tool: OuterCutoutTool): number => tool.topZ - tool.cutHeight;
-
 export function planCornerCuts(
   openCorners: readonly OpenCutoutCorner[],
   outerTools: readonly SizedOuterTool[],
   depthPadding: number
-): { tools: SizedOuterTool[]; corners: CornerCut[] } {
+): CornerCut[] {
   const bySide = new Map(outerTools.map((tool) => [tool.side, tool]));
-  const corners: CornerCut[] = [];
-
-  const roundBelow = (tool: SizedOuterTool, end: 'left' | 'right', zMin: number): void => {
-    const room = Math.min(tool.cornerSlack[end], zMin - sillOf(tool));
-    bySide.set(tool.side, { ...tool, cornerSlack: { ...tool.cornerSlack, [end]: room } });
-  };
-
-  for (const { frontBack, leftRight } of openCorners) {
+  return openCorners.flatMap(({ frontBack, leftRight }) => {
     const along = bySide.get(frontBack);
     const across = bySide.get(leftRight);
-    if (!along || !across) continue;
-    const zMin = Math.max(sillOf(along), sillOf(across));
-    roundBelow(along, leftRight, zMin);
-    roundBelow(across, sideWallEnd(frontBack), zMin);
+    if (!along || !across) return [];
     const halfX = across.halfDepth + depthPadding;
     const halfY = along.halfDepth + depthPadding;
-    corners.push({
+    return {
       xMin: across.position.x - halfX,
       xMax: across.position.x + halfX,
       yMin: along.position.y - halfY,
       yMax: along.position.y + halfY,
-      zMin,
+      zMin: Math.max(sillOf(along), sillOf(across)),
       zMax: along.topZ + along.overshoot,
-    });
-  }
-  return { tools: [...bySide.values()], corners };
+    };
+  });
 }
 
 export function buildCornerCut(scope: DisposalScope, c: CornerCut): Shape3D {
