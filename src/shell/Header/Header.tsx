@@ -9,7 +9,7 @@ import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
 import { SaveStatusIndicator } from '@/shared/components/SaveStatusIndicator';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { CONSTRAINTS, DEFAULT_LAYOUT_NAME } from '@/core/constants';
-import { activePress, Button, IconButton, InlineEditText, Tooltip } from '@/design-system';
+import { activePress, Button, IconButton, InlineEditText } from '@/design-system';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { ShareButton } from '@/features/cloud-share/components/ShareButton';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
@@ -17,9 +17,9 @@ import { LayoutQuickSwitch } from '@/features/layout-library';
 import { PlacePath } from '@/features/places/components/PlacePath';
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { trackEvent } from '@/shared/analytics/posthog';
+import { HeaderExportButton } from '@/shared/components/HeaderExportButton';
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import { useTranslation } from '@/i18n';
-import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import type { SaveStatus } from '@/shared/hooks';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
 import {
@@ -135,7 +135,10 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setPrintModalOpen(true)}
+          onClick={() => {
+            trackEvent('ui.modalOpen', { modal: 'print', source: 'header' });
+            setPrintModalOpen(true);
+          }}
           className={`px-2 h-8 text-sm gap-1.5 ${activePress} text-content-secondary`}
           title={t('header.printLayout')}
           aria-label={t('header.printLayout')}
@@ -153,35 +156,13 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
           {!isTablet && <span className="hidden xl:inline">{t('header.print')}</span>}
         </Button>
 
-        {/* Export Button — label stays visible at every width because the
-            tooltip that would otherwise explain it is suppressed on touch. */}
-        <Tooltip content={t('layoutExport.button')}>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              trackEvent('ui.modalOpen', { modal: 'layoutExport', source: 'header' });
-              setLayoutExportOpen(true);
-            }}
-            className={`px-2 h-8 text-sm gap-1.5 ${activePress} text-content-secondary`}
-            aria-label={t('layoutExport.button')}
-            leftIcon={
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                {ICON_PATHS.download.map((d) => (
-                  <path
-                    key={d}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d={d}
-                  />
-                ))}
-              </svg>
-            }
-          >
-            <span>{t('header.export')}</span>
-          </Button>
-        </Tooltip>
+        <HeaderExportButton
+          label={t('layoutExport.button')}
+          onClick={() => {
+            trackEvent('ui.modalOpen', { modal: 'layoutExport', source: 'header' });
+            setLayoutExportOpen(true);
+          }}
+        />
       </div>
 
       <div className={HEADER_FIT_ROW}>

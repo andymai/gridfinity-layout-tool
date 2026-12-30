@@ -11,13 +11,13 @@ test.describe('Print Modal', () => {
 
   test('print button exists in header', async ({ page }) => {
     // Find the print button
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await expect(printButton).toBeVisible();
   });
 
   test('clicking print button opens modal', async ({ page }) => {
     // Find and click the print button
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await expect(printButton).toBeVisible();
 
     // Click the button
@@ -30,7 +30,7 @@ test.describe('Print Modal', () => {
 
   test('print modal has settings panel', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
@@ -46,7 +46,7 @@ test.describe('Print Modal', () => {
 
   test('print modal has preview panel', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
@@ -59,7 +59,7 @@ test.describe('Print Modal', () => {
 
   test('print modal can be closed with cancel button', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
@@ -74,7 +74,7 @@ test.describe('Print Modal', () => {
 
   test('print modal can be closed with escape key', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
@@ -89,7 +89,7 @@ test.describe('Print Modal', () => {
 
   test('print modal can be closed by clicking overlay', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
@@ -104,7 +104,7 @@ test.describe('Print Modal', () => {
 
   test('layer checkboxes can be toggled', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
@@ -128,7 +128,7 @@ test.describe('Print Modal', () => {
 
   test('display option checkboxes work', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal
@@ -163,7 +163,7 @@ test.describe('Print Modal', () => {
 
   test('bin list checkbox exists in modal', async ({ page }) => {
     // Open the modal
-    const printButton = page.locator('button[aria-label="Print layout"]');
+    const printButton = page.locator('button[aria-label="Print the paper plan"]');
     await printButton.click();
 
     // Wait for modal

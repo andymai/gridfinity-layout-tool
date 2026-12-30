@@ -23,12 +23,14 @@ export type Size = keyof typeof sizeScale;
  * Visual variant scale for interactive elements.
  * - primary: Main action, draws attention (amber)
  * - secondary: Default, neutral actions (gray)
+ * - contrast: The one action that must stand out beside amber (black, white in the dark theme)
  * - ghost: Minimal, transparent until hovered
  * - danger: Destructive actions (red)
  */
 export const variantScale = {
   primary: 'primary',
   secondary: 'secondary',
+  contrast: 'contrast',
   ghost: 'ghost',
   danger: 'danger',
 } as const;
@@ -190,6 +192,15 @@ export const variantColors = {
     'shadow-sm inset-shadow-[0_1px_0_rgba(255,255,255,0.03)]',
     'hover:from-surface-active hover:to-surface-hover hover:-translate-y-px hover:shadow-md',
     'active:translate-y-0 active:shadow-sm',
+  ],
+  contrast: [
+    'bg-content',
+    'text-surface',
+    'shadow-sm',
+    'hover:opacity-90 hover:-translate-y-px hover:shadow-md',
+    'active:translate-y-0 active:shadow-sm',
+    // An amber ring inside a white button hardly shows.
+    'focus-visible:outline-offset-2',
   ],
   ghost: ['bg-transparent', 'text-content-secondary', 'hover:bg-surface-hover hover:text-content'],
   danger: [

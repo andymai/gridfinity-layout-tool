@@ -10,6 +10,7 @@ import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { HEADER_FIT_ROW } from '@/shared/hooks/useHeaderFit';
+import { HeaderExportButton } from '@/shared/components/HeaderExportButton';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { PHONE_ACTIONS, REDO_GIVES_WAY } from '@/shared/utils/phoneHeader';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
@@ -256,27 +257,14 @@ export function DesignerHeader({
               </span>
             </Button>
 
-            {/* Export button */}
             {isBin && (
-              <Button
-                variant="ghost"
+              <HeaderExportButton
+                label={t('binDesigner.exportBinAsStl')}
                 onClick={() => setExportDialogOpen(true)}
                 disabled={exportDisabled}
-                className="px-2 py-1.5 text-sm font-normal rounded-md transition-all text-content-secondary bg-transparent hover:bg-surface-hover hover:text-content flex items-center gap-1.5"
-                title={previewActive ? previewBlocked : t('binDesigner.exportSTL')}
-                aria-label={t('binDesigner.exportBinAsStl')}
-                aria-describedby={previewActive ? 'design-preview-blocked-hint' : undefined}
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                  />
-                </svg>
-                <span className="hidden 2xl:inline">{t('common.export')}</span>
-              </Button>
+                title={previewActive ? previewBlocked : undefined}
+                describedBy={previewActive ? 'design-preview-blocked-hint' : undefined}
+              />
             )}
 
             {isBin && <CopySettingsMenu variant="header" />}
@@ -394,7 +382,7 @@ export function DesignerHeader({
               onTouchEnd={handleNameTouchEnd}
               onTouchCancel={handleNameTouchEnd}
               className="flex-1 mx-3 min-w-0 flex items-center justify-center gap-1 px-2 py-1 text-sm font-normal rounded-md text-content-secondary bg-transparent hover:bg-surface-hover"
-              title={t('binDesigner.clickToRename')}
+              title={t('binDesigner.openDesignList')}
             >
               <span className="truncate">{designName}</span>
               <svg
@@ -418,47 +406,14 @@ export function DesignerHeader({
 
             {!isMobile && (
               <>
-                {/* Designs button */}
-                <IconButton
-                  variant="ghost"
-                  onClick={() => setDesignListOpen(true)}
-                  title={t('binDesigner.savedDesigns')}
-                  aria-label={t('binDesigner.openDesignList')}
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
-                    />
-                  </svg>
-                </IconButton>
-
-                {/* Export button */}
                 {isBin && (
-                  <IconButton
-                    variant="ghost"
+                  <HeaderExportButton
+                    label={t('binDesigner.exportBinAsStl')}
                     onClick={() => setExportDialogOpen(true)}
                     disabled={exportDisabled}
                     title={previewActive ? previewBlocked : undefined}
-                    aria-label={t('binDesigner.exportBinAsStl')}
-                    aria-describedby={previewActive ? 'design-preview-blocked-hint' : undefined}
-                  >
-                    <svg
-                      className="h-4 w-4"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"
-                      />
-                    </svg>
-                  </IconButton>
+                    describedBy={previewActive ? 'design-preview-blocked-hint' : undefined}
+                  />
                 )}
 
                 <AddToLayoutButton />

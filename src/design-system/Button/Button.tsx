@@ -24,6 +24,7 @@ const buttonVariants = cva(
       variant: {
         primary: variantColors.primary,
         secondary: variantColors.secondary,
+        contrast: variantColors.contrast,
         ghost: variantColors.ghost,
         danger: variantColors.danger,
       },

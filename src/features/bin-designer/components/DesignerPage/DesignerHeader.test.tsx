@@ -193,8 +193,8 @@ describe('DesignerHeader', () => {
       render(
         <DesignerHeader isDesktop={false} isMobile={false} nameEditor={createMockNameEditor()} />
       );
-      expect(screen.getByLabelText('Open design list')).toBeInTheDocument();
-      expect(screen.getByLabelText('Export bin as STL')).toBeInTheDocument();
+      expect(screen.getByTitle('Open design list')).toHaveTextContent('Test Design');
+      expect(screen.getByLabelText('Export bin as STL')).toHaveTextContent('Export');
       expect(screen.getByLabelText('Version history')).toBeInTheDocument();
       expect(screen.getByTestId('language-selector')).toBeInTheDocument();
     });

@@ -9,6 +9,7 @@ import { resetAllStores, createTestBin, createTestLayout } from '@/test/testUtil
 import { binId, designId } from '@/core/types';
 import type * as SharedHooks from '@/shared/hooks';
 import { layoutCommands } from '@/test/layoutCommands';
+import * as posthog from '@/shared/analytics/posthog';
 
 // A part named here throws what `React.lazy` throws for a file that does not load.
 const missing = vi.hoisted(() => ({
@@ -482,9 +483,16 @@ describe('Header', () => {
   });
 
   describe('fitting the header', () => {
-    it('shows the Print label and the tool labels only from xl, so the name keeps its room', () => {
+    it('counts a click on Paper plan', () => {
+      const track = vi.spyOn(posthog, 'trackEvent');
       render(<Header {...defaultProps} />);
-      expect(screen.getByText('Print')).toHaveClass('hidden', 'xl:inline');
+      fireEvent.click(screen.getByRole('button', { name: 'Print the paper plan' }));
+      expect(track).toHaveBeenCalledWith('ui.modalOpen', { modal: 'print', source: 'header' });
+    });
+
+    it('shows the Paper plan label and the tool labels only from xl, so the name keeps its room', () => {
+      render(<Header {...defaultProps} />);
+      expect(screen.getByText('Paper plan')).toHaveClass('hidden', 'xl:inline');
       expect(screen.getByText('Layout')).toHaveClass('hidden', 'xl:inline');
     });
 
