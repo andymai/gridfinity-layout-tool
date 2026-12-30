@@ -3,8 +3,8 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { prepareChanges } from '@/agent/reader/changes';
 import { createTestLayout } from '@/test/testUtils';
 import { prepareBaseplateChanges } from './baseplateChanges';
-import { movedSettings, prepareDesignChanges } from './designChanges';
-import type { DesignRules } from './designChanges';
+import { movedSettings, prepareDesignChanges } from '@/agent/changes/designChanges';
+import type { DesignRules } from '@/agent/changes/designChanges';
 
 const DEFAULTS = {
   width: 1,
