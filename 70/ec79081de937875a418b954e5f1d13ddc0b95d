@@ -2,6 +2,9 @@ src/shared/utils/binShape.test.ts
   s_c6f74ba3ee2837::t_3f2ae4ac2c4de3 145-159
 src/shared/utils/binShape.ts
   s_c6f74ba3ee2837::t_55323e51e3c633 52,56-60,62-69,108-111
+  s_c6f74ba3ee2837::t_1371b5e523df82 108-111
+  s_c6f74ba3ee2837::t_fdc5c9c6af4c53 108-111
+  s_c6f74ba3ee2837::t_f581cacc4ec580 108-111
 ---
 {
   "schema_version": "authorship/3.0.0",
