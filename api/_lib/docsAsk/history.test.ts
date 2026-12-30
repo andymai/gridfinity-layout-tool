@@ -320,6 +320,31 @@ describe('askRequestSchema', () => {
     expect(askRequestSchema.safeParse({ ...valid, sessionId: 'x' }).success).toBe(false);
   });
 
+  it('takes 4,000 characters in a question, a stored turn and a turn that waits', () => {
+    const pending = {
+      question: 'Q?',
+      page: '/a',
+      locale: 'en',
+      messages: [[{ type: 'tool_use', id: 'toolu_b', name: 'read_my_layout', input: {} }]],
+      results: [],
+      rounds: 1,
+      tokens: 1_000,
+      issuedAt: 1_000_000,
+      nonce: '6f1c1a9e-8f53-4a43-9b4e-3c2a8a6d1f00',
+      signature: 'a'.repeat(64),
+    };
+    for (const [length, taken] of [
+      [4000, true],
+      [4001, false],
+    ] as const) {
+      const question = 'x'.repeat(length);
+      const turns = [{ ...turn([[answer]]), question }];
+      const passed = { ...pending, question };
+      for (const extra of [{ question }, { turns }, { passed }])
+        expect(askRequestSchema.safeParse({ ...valid, ...extra }).success).toBe(taken);
+    }
+  });
+
   it('takes a chat of any length on either door: only its size limits it', () => {
     const turns = Array.from({ length: 50 }, () => turn([[answer]]));
     for (const door of ['docs', 'app'])

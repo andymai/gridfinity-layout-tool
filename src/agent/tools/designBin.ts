@@ -34,12 +34,15 @@ import type { ToolContext, ToolOutput } from '../contract/tool';
 import { scanTraceIds, scanTraceReader } from './photoScan';
 import { printFileIntro } from './printFileIntro';
 
+export { optionalDesignSettings } from '@/features/bin-designer/domain';
+
 const UNITS =
   'width and depth are in grid units, and height in height units. Most other lengths are in mm, but walls.<side>.width and depth are percentages of the wall (widthMm and depthMm, when set, replace them in mm), handles.width is a percentage of the wall and handles.verticalPosition a fraction of its height, and label.width is a percentage of the compartment width.';
 
-/** The settings beside a refused path, so the next call can name a real one. */
-export function siblings(settings: Record<string, unknown>, path: string): string {
+/** The settings beside a refused path, so the next call can name a real one. Empty when the reason lists them. */
+export function siblings(settings: Record<string, unknown>, path: string, reason: string): string {
   const parent = path.includes('.') ? path.slice(0, path.lastIndexOf('.')) : '';
+  if (reason.includes(` ${parent} takes `)) return '';
   const holder = parent === '' ? settings : valueAt(settings, parent);
   if (typeof holder !== 'object' || holder === null || Array.isArray(holder)) return '';
   const where = parent === '' ? 'The top-level settings are' : `The settings of ${parent} are`;
@@ -199,7 +202,7 @@ export async function runDesignBin(
       const { data } = prepared;
       if (data.outcome !== 'refused') return refused('The designer refused these settings.');
       if (data.path === null) return refused(data.reason);
-      return refused(`${data.path}: ${data.reason}${siblings(settings, data.path)}`);
+      return refused(`${data.path}: ${data.reason}${siblings(settings, data.path, data.reason)}`);
     }
     settings = prepared.params;
     design = settings;

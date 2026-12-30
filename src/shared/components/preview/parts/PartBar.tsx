@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { Button } from '@/design-system';
 import { EyeOffIcon, PencilIcon, TrashIcon, XIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
-import { ASK_AI_QUESTION_MAX, useAskAiEntry } from '@/shared/askAi/askAiEntry';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { AskAiIcon } from '../bars/AskAiIcon';
 import { viewCubeRoom } from '../ViewCube/viewCubePlace';
 import { openMenuBoxes, useOpenMenus } from './openMenus';
@@ -37,9 +37,6 @@ const BUTTON =
   'h-7 gap-1.5 rounded-md px-2 text-label font-medium text-content-secondary pointer-coarse:min-h-[44px] pointer-coarse:px-3';
 
 const LINE = 'mx-0.5 h-4 w-px bg-stroke-subtle';
-
-/** Fits every name that the app gives. The room for the words stays the same for each part, because they go along to the next one. */
-const NAME_MAX = 90;
 
 interface PartBarButtonProps {
   readonly ref?: RefObject<HTMLButtonElement | null>;
@@ -235,10 +232,9 @@ export function PartBar({
       </div>
       {isAsking && (
         <PartAsk
-          maxLength={ASK_AI_QUESTION_MAX - NAME_MAX - 2}
           onSend={(words) => {
             setAskingOf(null);
-            onAsk(`${asksAs.slice(0, NAME_MAX)}: ${words}`);
+            onAsk(`${asksAs}: ${words}`);
           }}
           onClose={closeQuestion}
         />

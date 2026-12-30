@@ -3,7 +3,6 @@ import type { ClipboardEvent, KeyboardEvent, Ref } from 'react';
 import type { AskPhoto } from '@/agent/client/session';
 import { Button, IconButton, Popover, ProgressBar, Textarea, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { ASK_AI_QUESTION_MAX } from '@/shared/askAi/askAiEntry';
 import { hasEffortLine } from '../../hooks/useEffort';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { AskAiAttachedPhoto } from '../AskAiAttachedPhoto';
@@ -397,7 +396,6 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
             ref={setField}
             value={value}
             rows={1}
-            maxLength={ASK_AI_QUESTION_MAX}
             resize="none"
             placeholder={placeholder}
             aria-label={t('askAi.question')}

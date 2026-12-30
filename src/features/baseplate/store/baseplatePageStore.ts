@@ -11,11 +11,11 @@ import { immer } from 'zustand/middleware/immer';
 import type { BaseplateTiling, DedupStats } from '../types/tiling';
 import type { ExportFileNameConfig, MarginPiece } from '@/shared/types/bin';
 import type { StoredBaseplateParams } from '@/core/types';
+import type { WasmStatus } from '@/shared/generation/engineIssue';
 import type { PlatePartKey, PlateZoneKey } from '../utils/plateParts';
 import { pieceKey, pieceLabelOf, zoneOf } from '../utils/plateParts';
 
 type GenerationStatus = 'idle' | 'generating' | 'complete' | 'error';
-type WasmStatus = 'unloaded' | 'loading' | 'ready' | 'error' | 'unsupported';
 
 export type MeshSource = 'preview' | 'live';
 
