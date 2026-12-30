@@ -4702,6 +4702,7 @@
   "layouts.forkedFrom": "Förgrenad från",
   "layouts.forkedFromName": "Förgrenad från {name}",
   "layouts.gridView": "Rutnätsvy",
+  "layouts.import.error.binTooTall": "Fack {index} är högre än {max} höjdenheter",
   "layouts.import.error.fileTooLarge": "Filen är för stor ({sizeMb} MB). Max är {maxMb} MB.",
   "layouts.import.error.invalidJsonFormat": "Ogiltigt JSON-format",
   "layouts.import.layers_one": "{count} lager",

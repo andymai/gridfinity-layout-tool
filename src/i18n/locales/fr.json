@@ -4702,6 +4702,7 @@
   "layouts.forkedFrom": "Dérivé de",
   "layouts.forkedFromName": "Dérivé de {name}",
   "layouts.gridView": "Vue grille",
+  "layouts.import.error.binTooTall": "Le bac {index} dépasse {max} unités de hauteur",
   "layouts.import.error.fileTooLarge": "Fichier trop volumineux ({sizeMb} MB). Le maximum est {maxMb} MB.",
   "layouts.import.error.invalidJsonFormat": "Format JSON non valide",
   "layouts.import.layers_one": "{count} couche",

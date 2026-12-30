@@ -463,6 +463,16 @@ describe('validateImport', () => {
     expect(result.errors).toEqual(['Bin 0 is taller than the drawer']);
   });
 
+  it('names a bin above the height limit in the language of the reader', () => {
+    const max = CONSTRAINTS.MAX_STORED_BIN_HEIGHT;
+    const layout = createTestLayout();
+    layout.bins = [createTestBin({ layerId: STAGING_ID, height: heightUnits(max + 1) })];
+    expect(validateImport(layout).errors).toEqual([`Bin 0 is taller than ${max} height units`]);
+    expect(
+      validateImport(layout, (key, vars) => `${key} ${vars?.index} ${vars?.max}`).errors
+    ).toEqual([`layouts.import.error.binTooTall 0 ${max}`]);
+  });
+
   it('rejects drawer depth out of range', () => {
     const layout = createTestLayout();
     layout.drawer.depth = gridUnits(100);

@@ -4578,6 +4578,7 @@
   "layouts.forkedFrom": "复刻自",
   "layouts.forkedFromName": "复刻自 {name}",
   "layouts.gridView": "网格视图",
+  "layouts.import.error.binTooTall": "收纳盒 {index} 的高度超过 {max} 个高度单位",
   "layouts.import.error.fileTooLarge": "文件太大（{sizeMb} MB）。上限为 {maxMb} MB。",
   "layouts.import.error.invalidJsonFormat": "无效的 JSON 格式",
   "layouts.import.layers_other": "{count} 层",

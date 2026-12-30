@@ -7569,6 +7569,7 @@ const en: Record<string, string> = {
   'grid.resizeWillStashBins_other': '{count} bins will be moved to stash. Continue?',
 
   // Import modal inline errors
+  'layouts.import.error.binTooTall': 'Bin {index} is taller than {max} height units',
   'layouts.import.error.invalidJsonFormat': 'Invalid JSON format',
   'layouts.import.error.fileTooLarge': 'File too large ({sizeMb} MB). Maximum is {maxMb} MB.',
 

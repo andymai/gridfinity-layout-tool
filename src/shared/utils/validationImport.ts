@@ -11,6 +11,7 @@
  */
 
 import type { Bin, Layout, ValidationReason } from '@/core/types';
+import type { TFunction } from '@/i18n';
 import {
   GRID_PITCH_MM_MAX,
   GRID_PITCH_MM_MIN,
@@ -66,7 +67,7 @@ const UNIT_RANGES = [
   ['heightUnitMm', HEIGHT_UNIT_MM_MIN, HEIGHT_UNIT_MM_MAX],
 ] as const;
 
-export function validateImport(data: unknown): ImportValidationResult {
+export function validateImport(data: unknown, t?: TFunction): ImportValidationResult {
   const errors: string[] = [];
 
   if (!data || typeof data !== 'object') {
@@ -159,7 +160,12 @@ export function validateImport(data: unknown): ImportValidationResult {
       return;
     }
     if (bin.height > CONSTRAINTS.MAX_STORED_BIN_HEIGHT) {
-      errors.push(`Bin ${i} is taller than ${CONSTRAINTS.MAX_STORED_BIN_HEIGHT} height units`);
+      const max = CONSTRAINTS.MAX_STORED_BIN_HEIGHT;
+      errors.push(
+        t
+          ? t('layouts.import.error.binTooTall', { index: i, max })
+          : `Bin ${i} is taller than ${max} height units`
+      );
       return;
     }
 

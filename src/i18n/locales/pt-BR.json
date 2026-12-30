@@ -4702,6 +4702,7 @@
   "layouts.forkedFrom": "Bifurcado de",
   "layouts.forkedFromName": "Bifurcado de {name}",
   "layouts.gridView": "Visualização em grade",
+  "layouts.import.error.binTooTall": "O bin {index} tem mais de {max} unidades de altura",
   "layouts.import.error.fileTooLarge": "Arquivo muito grande ({sizeMb} MB). O máximo é {maxMb} MB.",
   "layouts.import.error.invalidJsonFormat": "Formato JSON inválido",
   "layouts.import.layers_one": "{count} camada",

@@ -4578,6 +4578,7 @@
   "layouts.forkedFrom": "포크한 원본",
   "layouts.forkedFromName": "{name}에서 포크함",
   "layouts.gridView": "그리드 보기",
+  "layouts.import.error.binTooTall": "수납통 {index}의 높이가 {max} 높이 단위를 초과합니다",
   "layouts.import.error.fileTooLarge": "파일이 너무 큽니다({sizeMb} MB). 최대는 {maxMb} MB입니다.",
   "layouts.import.error.invalidJsonFormat": "잘못된 JSON 형식",
   "layouts.import.layers_other": "레이어 {count}개",

@@ -5926,6 +5926,7 @@
   "grid.resizeWillStashBins_one": "{count} ყუთი გადავა დროებით საცავში. გაგრძელდეს?",
   "grid.resizeWillStashBins_other": "{count} ყუთი გადავა დროებით საცავში. გაგრძელდეს?",
   "layouts.import.error.invalidJsonFormat": "არასწორი JSON ფორმატი",
+  "layouts.import.error.binTooTall": "ყუთი {index} აჭარბებს სიმაღლის {max} ერთეულს",
   "layouts.import.error.fileTooLarge": "ფაილი ზედმეტად დიდია ({sizeMb} MB). მაქსიმუმია {maxMb} MB.",
   "share.error.deletedByOwner": "ეს გაზიარებული განლაგება მისმა მფლობელმა წაშალა.",
   "share.announce.removedFromList": "გაზიარებული განლაგება სიიდან წაიშალა.",

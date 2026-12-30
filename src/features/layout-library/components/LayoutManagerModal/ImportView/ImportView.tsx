@@ -72,7 +72,7 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
       const shareMatch = text.match(/#share=([A-Za-z0-9_-]+)/);
       if (shareMatch) {
         const encoded = shareMatch[1];
-        const result = decodeLayoutFromURL(encoded);
+        const result = decodeLayoutFromURL(encoded, t);
         if (result.layout) {
           setPreview({
             name: result.layout.name,
@@ -102,7 +102,7 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
           return;
         }
 
-        const validation = validateImport(data);
+        const validation = validateImport(data, t);
 
         if (validation.valid) {
           const { layout } = validation;

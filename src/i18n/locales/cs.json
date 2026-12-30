@@ -4826,6 +4826,7 @@
   "layouts.forkedFrom": "Odvozeno z",
   "layouts.forkedFromName": "Odvozeno z {name}",
   "layouts.gridView": "Zobrazení mřížky",
+  "layouts.import.error.binTooTall": "Bin {index} je vyšší než {max} výškových jednotek",
   "layouts.import.error.fileTooLarge": "Soubor je příliš velký ({sizeMb} MB). Maximum je {maxMb} MB.",
   "layouts.import.error.invalidJsonFormat": "Neplatný formát JSON",
   "layouts.import.layers_one": "{count} vrstva",

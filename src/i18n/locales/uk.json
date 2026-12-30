@@ -4950,6 +4950,7 @@
   "layouts.forkedFrom": "Форк від",
   "layouts.forkedFromName": "Форк від {name}",
   "layouts.gridView": "Сітка",
+  "layouts.import.error.binTooTall": "Бін {index} вищий за {max} одиниць висоти",
   "layouts.import.error.fileTooLarge": "Файл занадто великий ({sizeMb} MB). Максимум — {maxMb} MB.",
   "layouts.import.error.invalidJsonFormat": "Недійсний формат JSON",
   "layouts.import.layers_one": "{count} шар",

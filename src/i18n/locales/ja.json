@@ -4578,6 +4578,7 @@
   "layouts.forkedFrom": "フォーク元",
   "layouts.forkedFromName": "{name}からフォーク",
   "layouts.gridView": "グリッド表示",
+  "layouts.import.error.binTooTall": "ビン{index}の高さが{max}高さユニットを超えています",
   "layouts.import.error.fileTooLarge": "ファイルが大きすぎます({sizeMb} MB)。最大は{maxMb} MBです。",
   "layouts.import.error.invalidJsonFormat": "無効なJSON形式です",
   "layouts.import.layers_other": "{count}個のレイヤー",

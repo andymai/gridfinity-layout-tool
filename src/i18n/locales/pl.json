@@ -4950,6 +4950,7 @@
   "layouts.forkedFrom": "Odgałęziony od",
   "layouts.forkedFromName": "Odgałęziony od {name}",
   "layouts.gridView": "Widok siatki",
+  "layouts.import.error.binTooTall": "Bin {index} jest wyższy niż {max} jednostek wysokości",
   "layouts.import.error.fileTooLarge": "Plik za duży ({sizeMb} MB). Maksimum to {maxMb} MB.",
   "layouts.import.error.invalidJsonFormat": "Nieprawidłowy format JSON",
   "layouts.import.layers_one": "{count} warstwa",

@@ -4702,6 +4702,7 @@
   "layouts.forkedFrom": "Geforkt van",
   "layouts.forkedFromName": "Geforkt van {name}",
   "layouts.gridView": "Rasterweergave",
+  "layouts.import.error.binTooTall": "Bin {index} is hoger dan {max} hoogte-eenheden",
   "layouts.import.error.fileTooLarge": "Bestand te groot ({sizeMb} MB). Maximum is {maxMb} MB.",
   "layouts.import.error.invalidJsonFormat": "Ongeldig JSON-formaat",
   "layouts.import.layers_one": "{count} laag",

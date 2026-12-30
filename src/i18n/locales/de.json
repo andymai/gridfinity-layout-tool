@@ -4702,6 +4702,7 @@
   "layouts.forkedFrom": "Abgeleitet von",
   "layouts.forkedFromName": "Abgeleitet von {name}",
   "layouts.gridView": "Rasteransicht",
+  "layouts.import.error.binTooTall": "Bin {index} ist höher als {max} Höheneinheiten",
   "layouts.import.error.fileTooLarge": "Datei zu groß ({sizeMb} MB). Maximum sind {maxMb} MB.",
   "layouts.import.error.invalidJsonFormat": "Ungültiges JSON-Format",
   "layouts.import.layers_one": "{count} Ebene",

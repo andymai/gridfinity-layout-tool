@@ -4702,6 +4702,7 @@
   "layouts.forkedFrom": "Forgrenet fra",
   "layouts.forkedFromName": "Forgrenet fra {name}",
   "layouts.gridView": "Rutenettvisning",
+  "layouts.import.error.binTooTall": "Bin {index} er høyere enn {max} høydeenheter",
   "layouts.import.error.fileTooLarge": "Filen er for stor ({sizeMb} MB). Maks er {maxMb} MB.",
   "layouts.import.error.invalidJsonFormat": "Ugyldig JSON-format",
   "layouts.import.layers_one": "{count} lag",
