@@ -7994,7 +7994,7 @@ const en: Record<string, string> = {
   'askAi.rest.ownCount_other': 'Each maker can ask {count} questions a day.',
   'askAi.rest.ownBack': 'You can ask again at {time}.',
   'askAi.rest.docs': 'Search the docs',
-  'askAi.rest.supporters': 'Supporters pay for Ask AI.',
+  'askAi.rest.supporters': 'Supporters pay for the free questions.',
   'askAi.effort.label': 'Effort',
   'askAi.effort.current': 'Effort: {effort}',
   'askAi.effort.quick': 'Quick',

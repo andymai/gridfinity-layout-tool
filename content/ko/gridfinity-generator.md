@@ -1,7 +1,7 @@
 ---
 title: Gridfinity 생성기 — 무료 온라인 수납통 & 베이스플레이트 생성기
 description: 무료 Gridfinity 생성기. 브라우저에서 맞춤 수납통과 베이스플레이트를 만들고, 3D로 미리보고, STL, STEP, 3MF로 내보내세요. 설치 없음, 계정 없음, 오프라인 실행.
-lastmod: 2026-12-22
+lastmod: 2026-12-30
 keywords: gridfinity 생성기, gridfinity 수납통 생성기, gridfinity 베이스플레이트 생성기, gridfinity STL 생성기, 온라인 gridfinity 생성기, 무료 gridfinity 생성기, 맞춤 gridfinity, gridfinity 3MF, gridfinity STEP
 schema: HowTo
 breadcrumbs:
@@ -68,7 +68,7 @@ softwareApplication:
     - 계정 없음, 설치 없음, 광고 없음
 faqs:
   - q: Gridfinity 생성기는 무료인가요?
-    a: 네. Gridfinity 생성기는 완전히 무료이고, 광고가 없으며, 계정이 필요 없고, 한 번 로드하면 오프라인에서도 작동해요. 유료 등급도 사용량 제한도 없어요.
+    a: 네. Gridfinity 생성기는 완전히 무료이고, 광고가 없으며, 계정이 필요 없고, 한 번 로드하면 오프라인에서도 작동해요. 수납통을 원하는 만큼 만들고 내보낼 수 있어요.
   - q: Gridfinity 생성기는 무엇을 만드나요?
     a: 두 가지를 만들어요 — 수납통과 그 수납통이 끼워지는 베이스플레이트요. 둘 다 STL, STEP, 3MF 형식의 바로 프린트할 수 있는 파일로 만들어져요. 서랍 레이아웃 전체를 계획하고, 그 위에 수납통을 배치하고, 프린트 목록을 내보낼 수도 있어요.
   - q: Gridfinity 생성기를 쓰려면 소프트웨어를 설치해야 하나요?

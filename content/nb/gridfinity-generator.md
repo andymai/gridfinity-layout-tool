@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity-generator: gratis bins og grunnplater på nett'
 description: Gratis Gridfinity-generator. Lag egne bins og grunnplater i nettleseren, forhåndsvis i 3D og eksporter som STL, STEP eller 3MF. Uten konto.
-lastmod: 2026-12-22
+lastmod: 2026-12-30
 keywords: gridfinity generator, gridfinity bin-generator, gridfinity grunnplate-generator, gridfinity STL, gridfinity online, gridfinity gratis
 schema: HowTo
 breadcrumbs:
@@ -68,7 +68,7 @@ softwareApplication:
     - Ingen konto, ingen installasjon, ingen reklame
 faqs:
   - q: Er Gridfinity-generatoren gratis?
-    a: Ja. Gridfinity-generatoren er helt gratis, uten reklame, uten konto og fungerer offline etter første innlasting. Ingen betalt nivå, ingen bruksgrense.
+    a: Ja. Gridfinity-generatoren er helt gratis, uten reklame, uten konto og fungerer offline etter første innlasting. Du kan lage og eksportere så mange bins du vil.
   - q: Hva lager Gridfinity-generatoren?
     a: To ting — oppbevaringsbins og grunnplatene de klikker inn i. Begge produseres som utskriftsklare filer i STL, STEP eller 3MF. Du kan også planlegge et helt skuffe-oppsett, plassere bins og eksportere en utskriftsliste.
   - q: Må jeg installere programvare for å bruke Gridfinity-generatoren?

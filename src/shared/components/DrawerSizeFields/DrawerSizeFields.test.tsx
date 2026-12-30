@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { CONSTRAINTS } from '@/core/constants';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
-import { useHalfGridModeStore, useLayoutStore } from '@/core/store';
+import { useHalfGridModeStore, useLayoutStore, useSettingsStore } from '@/core/store';
 import { gridUnits, heightUnits } from '@/core/types';
 import { useDrawerSettings } from '@/shared/hooks/useDrawerSettings';
 import { layoutCommands } from '@/test/layoutCommands';
@@ -50,7 +50,7 @@ describe.each<Variant>(['desktop', 'mobile'])('DrawerSizeFields (%s)', (variant)
       expect(field(name)).toHaveAttribute('max', String(CONSTRAINTS.GRID_MAX));
       expect(field(name)).toHaveAttribute('step', '1');
     }
-    expect(field(HEIGHT)).toHaveAttribute('min', '7');
+    expect(field(HEIGHT)).toHaveAttribute('min', String(CONSTRAINTS.MIN_LAYER_HEIGHT * 7));
     expect(field(HEIGHT)).toHaveAttribute('max', String(CONSTRAINTS.GRID_MAX * 7));
     expect(field(HEIGHT)).toHaveAttribute('step', '7');
   });
@@ -79,6 +79,23 @@ describe.each<Variant>(['desktop', 'mobile'])('DrawerSizeFields (%s)', (variant)
     expect(button(`Increase ${DEPTH}`)).toBeDisabled();
     expect(button(`Decrease ${HEIGHT}`)).toBeEnabled();
     expect(button(`Increase ${HEIGHT}`)).toBeDisabled();
+  });
+
+  it.each([
+    { unit: 'mm', label: 'Drawer height (mm)', typed: '7', smallest: 14 },
+    { unit: 'in', label: 'Drawer height (in)', typed: '0.2', smallest: 0.551 },
+  ] as const)('raises a typed height to the smallest one in $unit', (row) => {
+    useSettingsStore.getState().updateSetting('measureUnit', row.unit);
+    render(<Panel variant={variant} />);
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      fireEvent.change(field(row.label), { target: { value: row.typed } });
+      fireEvent.keyDown(field(row.label), { key: 'Enter' });
+
+      expect(field(row.label)).toHaveValue(row.smallest);
+      expect(drawer().height).toBe(CONSTRAINTS.MIN_LAYER_HEIGHT);
+      expect(button(`Decrease ${row.label}`)).toBeDisabled();
+    }
   });
 
   it('takes a typed size, and a step of each field', () => {

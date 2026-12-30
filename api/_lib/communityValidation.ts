@@ -17,7 +17,7 @@ import {
 } from './assemblyValidation.js';
 import { isValidShareId } from './shared.js';
 import type { ErrorCodeType } from './shared.js';
-import { isObject, isString, validationError } from './validationUtils.js';
+import { inRange, isNumber, isObject, isString, validationError } from './validationUtils.js';
 import {
   classifyCommunityDescription,
   classifyCommunityName,
@@ -405,6 +405,26 @@ function checkGlb(value: unknown): AssetCheck {
   return { ok: true, base64: value };
 }
 
+/**
+ * MIRROR: `GRID_PITCH_MM_*` and `HEIGHT_UNIT_MM_*` in
+ * `src/shared/utils/drawerOutline.ts`, the limits of the designer's controls.
+ * `CONSTRAINTS.GRID_UNIT_MM_*` is narrower and would refuse real designs.
+ */
+const UNIT_RANGES_MM = [
+  ['gridUnitMm', 1, 200],
+  ['heightUnitMm', 1, 50],
+] as const;
+
+function checkUnits(params: Record<string, unknown>): string | null {
+  for (const [key, min, max] of UNIT_RANGES_MM) {
+    const value = params[key];
+    if (value !== undefined && (!isNumber(value) || !inRange(value, min, max))) {
+      return `${key} must be ${min}-${max}`;
+    }
+  }
+  return null;
+}
+
 export function validateCommunityPublish(body: unknown): CommunityValidationResult {
   if (!isObject(body)) {
     return validationError('INVALID_PAYLOAD', 'Request body must be an object');
@@ -559,6 +579,8 @@ export function validateCommunityPublish(body: unknown): CommunityValidationResu
       return { valid: false, error: designResult.error };
     }
     params = publishableParams(designResult.payload.params);
+    const unitError = checkUnits(params);
+    if (unitError !== null) return validationError('INVALID_PARAMS', unitError);
 
     // Sweeps engraved/label text nested inside the sanitized params, a
     // separate channel from the envelope strings checked above.

@@ -19,6 +19,8 @@ import { ErrorCode, type ErrorCodeType } from './shared.js';
 
 export const MAX_ASSEMBLY_PARTS = 256;
 export const MAX_ASSEMBLY_DEPTH = 8;
+/** MIRROR: `MAX_ASSEMBLY_COPIES` in src/shared/types/assemblyPlacement.ts. */
+export const MAX_ASSEMBLY_COPIES = 32_768;
 const MAX_PATH_POINTS = 2000;
 const MAX_OUTLINE_POINTS = 5000;
 
@@ -291,13 +293,14 @@ export function validateAssemblyStructure(structure: unknown): AssemblyValidatio
   if (!Array.isArray(structure.parts)) return fail('parts must be an array');
 
   let count = 0;
-  const stack: Array<{ node: unknown; depth: number }> = (structure.parts as unknown[]).map(
-    (node) => ({ node, depth: 1 })
-  );
+  let placed = 0;
+  const stack: Array<{ node: unknown; depth: number; parentCopies: number }> = (
+    structure.parts as unknown[]
+  ).map((node) => ({ node, depth: 1, parentCopies: 1 }));
   while (stack.length > 0) {
     const item = stack.pop();
     if (!item) break;
-    const { node, depth } = item;
+    const { node, depth, parentCopies } = item;
     count += 1;
     if (count > MAX_ASSEMBLY_PARTS) return fail(`more than ${MAX_ASSEMBLY_PARTS} parts`);
     if (depth > MAX_ASSEMBLY_DEPTH) return fail(`parts nested deeper than ${MAX_ASSEMBLY_DEPTH}`);
@@ -312,7 +315,14 @@ export function validateAssemblyStructure(structure: unknown): AssemblyValidatio
     if (node.label !== undefined && !validLabel(node.label)) return fail('part label invalid');
     if (!validParams(node.type, node.params)) return fail(`invalid ${node.type} params`);
     if (!Array.isArray(node.children)) return fail('part children must be an array');
-    for (const child of node.children) stack.push({ node: child, depth: depth + 1 });
+    const repeats = isObject(node.array) ? (node.array.count as number) : 1;
+    const twins = depth === 1 && node.mirror === true ? 2 : 1;
+    const copies = parentCopies * repeats * twins;
+    placed += copies;
+    if (placed > MAX_ASSEMBLY_COPIES) return fail(`more than ${MAX_ASSEMBLY_COPIES} placed copies`);
+    for (const child of node.children) {
+      stack.push({ node: child, depth: depth + 1, parentCopies: copies });
+    }
   }
   return { valid: true };
 }

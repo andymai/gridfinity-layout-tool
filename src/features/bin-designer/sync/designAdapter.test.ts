@@ -25,7 +25,9 @@ import { designAdapter } from './designAdapter';
 import { DESIGN_SCHEMA_VERSION } from '@/core/sync/payloadKey';
 import { __resetForTests, emit } from './designerEvents';
 import { loadRegistry, upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
+import { designStoreAdapter } from '@/features/bin-designer/storage/designStoreAdapter';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { assemblySchema } from '@/shared/items/assembly/descriptor';
 import { meshCloudSession } from '@/shared/generation/meshCloud';
 
 const sampleParams = (): BinParams => ({}) as BinParams;
@@ -344,6 +346,24 @@ describe('designAdapter assembly kind', () => {
     loadDesignMock.mockResolvedValueOnce(ok(assemblyDesign('w')));
     const item = await designAdapter.get('w');
     expect(item?.payload.kind).toBe('assembly');
+  });
+
+  it('sends and shares a design past the copy cap in a form that the server accepts', async () => {
+    const design = assemblyDesign('w');
+    const [part] = assemblyStructure().parts;
+    const nest = (depth: number): object => ({
+      ...part,
+      array: { count: 32, dx: 1, dy: 0 },
+      children: depth > 1 ? [nest(depth - 1)] : [],
+    });
+    const structure = { ...assemblyStructure(), parts: [nest(3)] };
+    const stored = { ...design, structure } as SavedDesign;
+    expect(assemblySchema.safeParse(stored.structure).success).toBe(false);
+    loadDesignMock.mockResolvedValueOnce(ok(stored));
+    const sent = await designAdapter.get('w');
+    expect(assemblySchema.safeParse(sent?.payload.structure).success).toBe(true);
+    const shared = await designStoreAdapter.forRecipient?.(stored);
+    expect(assemblySchema.safeParse(shared?.structure).success).toBe(true);
   });
 
   it('applyRemote round-trips an assembly through migration into saveDesign', async () => {

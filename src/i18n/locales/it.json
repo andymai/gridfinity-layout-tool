@@ -6482,7 +6482,7 @@
   "askAi.rest.ownCount_other": "Ogni persona può fare {count} domande al giorno.",
   "askAi.rest.ownBack": "Puoi chiedere di nuovo dalle {time}.",
   "askAi.rest.docs": "Cerca nella documentazione",
-  "askAi.rest.supporters": "I sostenitori pagano Ask AI.",
+  "askAi.rest.supporters": "I sostenitori pagano le domande gratuite.",
   "askAi.effort.label": "Impegno",
   "askAi.effort.current": "Impegno: {effort}",
   "askAi.effort.quick": "Rapido",

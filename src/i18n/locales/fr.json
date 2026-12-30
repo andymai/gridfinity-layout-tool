@@ -6482,7 +6482,7 @@
   "askAi.rest.ownCount_other": "Chaque personne peut poser {count} questions par jour.",
   "askAi.rest.ownBack": "Vous pourrez poser une question à partir de {time}.",
   "askAi.rest.docs": "Chercher dans la documentation",
-  "askAi.rest.supporters": "Les soutiens financent Ask AI.",
+  "askAi.rest.supporters": "Les soutiens financent les questions gratuites.",
   "askAi.effort.label": "Effort",
   "askAi.effort.current": "Effort : {effort}",
   "askAi.effort.quick": "Rapide",
