@@ -97,7 +97,7 @@ async function endlessModel() {
 }
 
 /** The endpoint as the host runs it: the body is read before the handler starts. */
-const endpoint = (started: () => void = () => undefined) =>
+const endpoint = (closed: () => void = () => undefined) =>
   listen((req, res) => {
     const chunks: Buffer[] = [];
     req.on('data', (chunk: Buffer) => chunks.push(chunk));
@@ -109,7 +109,7 @@ const endpoint = (started: () => void = () => undefined) =>
         Object.assign(req, { body, query: {}, cookies: {} }),
         Object.assign(res, { status, json }) as VercelResponse
       );
-      res.on('close', started);
+      res.on('close', closed);
     });
   });
 
@@ -178,9 +178,12 @@ describe('a reader who leaves', () => {
       signal: reader.signal,
     });
     const body = response.body?.pipeThrough(new TextDecoderStream()).getReader();
-    for (let shown = ''; !shown.includes('event: text');) {
-      shown += (await body?.read())?.value ?? '';
+    let shown = '';
+    for (let part = await body?.read(); part?.value !== undefined; part = await body?.read()) {
+      shown += part.value;
+      if (shown.includes('event: text')) break;
     }
+    expect(shown).toContain('event: text');
     reader.abort();
     await model.left.promise;
     await hostEnds();
