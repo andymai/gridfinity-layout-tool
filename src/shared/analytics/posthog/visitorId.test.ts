@@ -108,6 +108,18 @@ describe('visitor ID', () => {
     expect(ids()).toEqual(['known-visitor']);
   });
 
+  it('goes back to the recorded ID when two windows started with different ones', async () => {
+    const { posthog } = await startApp();
+    posthog.register({ distinct_id: 'other-window' });
+    const id = recordedId();
+
+    loadPage();
+    await startApp();
+
+    expect(recordedId()).toBe(id);
+    expect(ids()).toEqual([id]);
+  });
+
   it('does not link a cleared visitor to the ID that PostHog wrote back', async () => {
     const { posthog } = await startApp();
     const oldId = recordedId();
@@ -154,8 +166,11 @@ describe('visitor ID', () => {
     const { startDocsPageViews } = await import('./docsPageViews');
     const key = import.meta.env.VITE_PUBLIC_POSTHOG_KEY as string;
     await startDocsPageViews(key, () => true, 'https://gridfinitylayouttool.com/docs/');
-    const docsId = recordedId();
+    const { readVisitorId } = await import('./identity');
+    const docsId = readVisitorId();
     expect(docsId).not.toBe('');
+    const { isFirstVisit } = await import('@/shell/defaultLanding');
+    expect(isFirstVisit()).toBe(true);
 
     loadPage();
     await startApp();

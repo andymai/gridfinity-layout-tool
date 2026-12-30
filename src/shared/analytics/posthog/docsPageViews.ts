@@ -28,31 +28,37 @@ export async function startDocsPageViews(
   firstUrl: string
 ): Promise<DocsPageChanged | null> {
   if (!key || !analyticsOn()) return null;
-  const [{ default: posthog }, { initWithVisitorId }] = await Promise.all([
+  const [{ default: posthog }, { initWithVisitorId }, { saveDocsVisitorId }] = await Promise.all([
     import('posthog-js'),
     import('./visitorId'),
+    import('./identity'),
   ]);
-  initWithVisitorId(posthog, key, {
-    api_host: 'https://f.gridfinitylayouttool.com',
-    ui_host: 'https://us.posthog.com',
-    persistence: 'localStorage',
-    // VitePress changes pages with pushState; the router hook counts them, and
-    // skips a same-page anchor jump, which PostHog's history mode would count.
-    capture_pageview: false,
-    capture_pageleave: false,
-    autocapture: false,
-    rageclick: false,
-    capture_dead_clicks: false,
-    capture_heatmaps: false,
-    disable_session_recording: true,
-    capture_exceptions: false,
-    capture_performance: false,
-    advanced_disable_flags: true,
-    disable_surveys: true,
-    disable_product_tours: true,
-    disable_conversations: true,
-    disable_web_experiments: true,
-  });
+  initWithVisitorId(
+    posthog,
+    key,
+    {
+      api_host: 'https://f.gridfinitylayouttool.com',
+      ui_host: 'https://us.posthog.com',
+      persistence: 'localStorage',
+      // VitePress changes pages with pushState; the router hook counts them, and
+      // skips a same-page anchor jump, which PostHog's history mode would count.
+      capture_pageview: false,
+      capture_pageleave: false,
+      autocapture: false,
+      rageclick: false,
+      capture_dead_clicks: false,
+      capture_heatmaps: false,
+      disable_session_recording: true,
+      capture_exceptions: false,
+      capture_performance: false,
+      advanced_disable_flags: true,
+      disable_surveys: true,
+      disable_product_tours: true,
+      disable_conversations: true,
+      disable_web_experiments: true,
+    },
+    saveDocsVisitorId
+  );
 
   capture = (event, properties) => {
     if (analyticsOn()) posthog.capture(event, properties);
