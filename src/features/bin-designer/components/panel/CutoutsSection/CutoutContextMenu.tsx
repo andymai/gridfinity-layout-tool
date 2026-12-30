@@ -5,9 +5,10 @@
  * actions like copy, paste, duplicate, delete, etc.
  */
 
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/design-system';
 import { ShortcutBadge } from '@/shared/components/ShortcutBadge/ShortcutBadge';
+import { useClampedMenuPosition } from '@/shared/hooks/useClampedMenuPosition';
 
 export interface ContextMenuAction {
   readonly label: string;
@@ -30,6 +31,9 @@ export interface CutoutContextMenuProps {
 }
 
 export function CutoutContextMenu({ x, y, actions, onClose }: CutoutContextMenuProps) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  useClampedMenuPosition({ isOpen: true, x, y, menuRef });
+
   // Handle Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -64,8 +68,9 @@ export function CutoutContextMenu({ x, y, actions, onClose }: CutoutContextMenuP
 
       {/* Context menu */}
       <div
+        ref={menuRef}
         data-testid="cutout-context-menu"
-        className="fixed z-50 rounded-md border border-stroke-subtle bg-surface-elevated shadow-lg py-1 min-w-[140px]"
+        className="fixed z-50 max-h-[calc(100dvh-16px)] max-w-[calc(100vw-16px)] overflow-y-auto scrollbar-thin rounded-md border border-stroke-subtle bg-surface-elevated shadow-lg py-1 min-w-[140px]"
         style={{ left: x, top: y }}
       >
         {actions.map((action, index) => (

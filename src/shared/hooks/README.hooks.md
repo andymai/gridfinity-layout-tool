@@ -23,15 +23,16 @@ graph TB
 
 ## Key Files
 
-| File                    | Purpose                                                                  |
-| ----------------------- | ------------------------------------------------------------------------ |
-| `useDrawerSettings.ts`  | Drawer dimensions, half-bin toggle/remediation, physical units, defaults |
-| `useLayoutSwitcher.ts`  | Atomic layout CRUD: switch, create, delete, duplicate, import            |
-| `useBinGeometry.ts`     | Three.js geometry generation for 3D bin preview                          |
-| `useContextMenu.ts`     | Right-click menu lifecycle (position, outside-click, escape)             |
-| `useCardEscape.ts`      | Escape for a floating card: what is open over it takes the key first     |
-| `useMenuKeyboardNav.ts` | The keyboard contract `role="menu"` promises: focus-in, arrows, Home/End |
-| `useDesignerRouting.ts` | Bin Designer URL navigation with history integration                     |
+| File                        | Purpose                                                                  |
+| --------------------------- | ------------------------------------------------------------------------ |
+| `useDrawerSettings.ts`      | Drawer dimensions, half-bin toggle/remediation, physical units, defaults |
+| `useLayoutSwitcher.ts`      | Atomic layout CRUD: switch, create, delete, duplicate, import            |
+| `useBinGeometry.ts`         | Three.js geometry generation for 3D bin preview                          |
+| `useContextMenu.ts`         | Right-click menu lifecycle (position, outside-click, escape)             |
+| `useClampedMenuPosition.ts` | Keeps a menu that opens at the pointer inside the window                 |
+| `useCardEscape.ts`          | Escape for a floating card: what is open over it takes the key first     |
+| `useMenuKeyboardNav.ts`     | The keyboard contract `role="menu"` promises: focus-in, arrows, Home/End |
+| `useDesignerRouting.ts`     | Bin Designer URL navigation with history integration                     |
 
 ## Collaborative Hooks
 
