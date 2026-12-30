@@ -18,6 +18,7 @@ import {
   LABEL_PLATE_THICKNESS_MM,
   LABEL_SOCKET_CLEARANCE_MM,
   labelPlateWidthMm,
+  WALL_LABEL_SLOT_SIDE_MM,
 } from '@/shared/constants/labelPlates';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { lowFrontWallBox, resolveLowFront } from '@/shared/utils/lowFrontPlan';
@@ -46,8 +47,6 @@ export const WALL_LABEL_SLOT_FLOOR_MM = 1;
 export const WALL_LABEL_SLOT_TOP_GAP_MM = 0.3;
 /** Material behind the plate. */
 export const WALL_LABEL_SLOT_BACK_MM = 1;
-/** Boss past each end of the slot. */
-export const WALL_LABEL_SLOT_SIDE_MM = 1;
 /** Slot thickness beyond the plate at a baseline nozzle. */
 export const WALL_LABEL_SLOT_PLAY_MM = 0.2;
 /** Pocket the slot must leave under it, so a short wall is refused rather than perforated. */

@@ -397,6 +397,7 @@ export {
   compartmentHasTiltedEdge,
   compartmentHasTiltedBackWall,
   compartmentHasTiltedFrontWall,
+  compartmentExtents,
   compartmentTabEligible,
   compartmentTabXSpan,
   straightWallShifts,

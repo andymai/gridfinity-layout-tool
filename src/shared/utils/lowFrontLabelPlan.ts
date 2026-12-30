@@ -10,23 +10,25 @@ import {
   labelPlateWidthMm,
 } from '@/shared/constants/labelPlates';
 import type { LabelPlateIconId } from '@/shared/constants/labelPlates';
-import { compartmentTabXSpan } from '@/shared/types/bin';
+import { compartmentExtents } from '@/shared/types/bin';
 import type { BinParams, LowFrontSide } from '@/shared/types/bin';
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
-import { lowFrontLabelMinHeightMm, resolveLowFront } from '@/shared/utils/lowFrontPlan';
+import {
+  lowFrontLabelMinHeightMm,
+  lowFrontLabelMisfit,
+  resolveLowFront,
+  widePlateWidthMm,
+} from '@/shared/utils/lowFrontPlan';
 import type { LowFrontPlan } from '@/shared/utils/lowFrontPlan';
-import { hasTaper, resolveOverhang } from '@/shared/utils/overhang';
+import { resolveOverhang } from '@/shared/utils/overhang';
 import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { labelSlotJoint, wallLabelSlotCellOffsets } from '@/shared/utils/wallLabelSlotPlan';
 import type { WallLabelSlotPlan } from '@/shared/utils/wallLabelSlotPlan';
 
-/** Front left beside a wide plate: with it, 1, 2 and 3 cells take the 1u, 2u and 3u plates. */
-const WIDE_PLATE_SIDE_GAP_MM = 5.5;
-/** Longest plate that a common 256 mm bed prints straight. */
-const WIDE_PLATE_MAX_U = 6;
-const WIDE_PLATE_MIN_MM = 12;
 /** A gap under the block smaller than this only catches parts, so the block fills it. */
 const MIN_GAP_UNDER_BLOCK_MM = 6;
+/** Rounding must not choose between two compartments beside one divider. */
+const SAME_DISTANCE_MM = 1e-6;
 /** How far a block that stands on the floor goes into it. */
 const FLOOR_WELD_MM = 0.2;
 
@@ -77,19 +79,21 @@ function frontCompartments({ compartments }: BinParams, side: LowFrontSide): num
   return Array.from({ length: rows }, (_, row) => cells[row * cols + col]);
 }
 
+/** The compartment nearest to a point on the low wall. The first of two at the same distance. */
 function compartmentBehind(params: BinParams, side: LowFrontSide, offset: number): number {
-  const ids = frontCompartments(params, side);
+  const ids = [...new Set(frontCompartments(params, side))];
   const interior = dividedInterior(params);
-  if (runsAlongX(side)) {
-    const shifted = ids.find((id) => {
-      const span = compartmentTabXSpan(params.compartments, id, interior);
-      return span !== null && offset >= span.left && offset <= span.right;
-    });
-    if (shifted !== undefined) return shifted;
+  let nearest = { id: ids[0], gap: Infinity };
+  for (const id of ids) {
+    const extents = compartmentExtents(params.compartments, id, interior);
+    if (!extents) continue;
+    const [from, to] = runsAlongX(side)
+      ? [extents.xMin, extents.xMax]
+      : [extents.yMin, extents.yMax];
+    const gap = Math.max(from - offset, offset - to, 0);
+    if (gap < nearest.gap - SAME_DISTANCE_MM) nearest = { id, gap };
   }
-  const length = runsAlongX(side) ? interior.innerW : interior.innerD;
-  const index = Math.floor((offset / length + 0.5) * ids.length);
-  return ids[Math.min(ids.length - 1, Math.max(0, index))];
+  return nearest.id;
 }
 
 /** What the wide plate shows until a person types its text: the first caption along the front. */
@@ -107,21 +111,16 @@ export const lowFrontLabelFallback = (params: BinParams): string =>
   params.lowFront ? oneLine(firstCaption(params, params.lowFront.side).text) : '';
 
 function widePlate(params: BinParams, front: LowFrontPlan): LowFrontLabelPlate[] {
-  const widthMm = Math.min(
-    front.widthMm - WIDE_PLATE_SIDE_GAP_MM,
-    labelPlateWidthMm(WIDE_PLATE_MAX_U)
-  );
-  if (widthMm < WIDE_PLATE_MIN_MM) return [];
+  const widthU = labelPlateWidthInU(widePlateWidthMm(front.widthMm));
   const own = params.lowFront?.label?.text;
   const { text, compartmentId } =
     own === undefined ? firstCaption(params, front.side) : { text: own, compartmentId: null };
-  return [{ offset: 0, widthU: labelPlateWidthInU(widthMm), text: oneLine(text), compartmentId }];
+  return [{ offset: 0, widthU, text: oneLine(text), compartmentId }];
 }
 
-function cellPlates(params: BinParams, front: LowFrontPlan, bossMm: number): LowFrontLabelPlate[] {
+function cellPlates(params: BinParams, front: LowFrontPlan): LowFrontLabelPlate[] {
   const alongX = runsAlongX(front.side);
   const pitch = alongX ? params.gridUnitMm : (params.gridUnitMmY ?? params.gridUnitMm);
-  if (bossMm > pitch) return [];
   const overhang = resolveOverhang(params.overhang);
   const shift = alongX
     ? (overhang.right - overhang.left) / 2
@@ -170,18 +169,18 @@ export function planLowFrontLabel(
   const label = params.lowFront?.label;
   const front = label ? resolveLowFront(params) : null;
   if (!label || !front) return NO_LABEL;
+  const misfit = lowFrontLabelMisfit(params);
+  if (misfit) return { ...NO_LABEL, problem: misfit };
   if (front.heightMm < lowFrontLabelMinHeightMm(params))
     return { ...NO_LABEL, problem: 'tooShort' };
-  if (hasTaper(resolveOverhang(params.overhang))) return { ...NO_LABEL, problem: 'taper' };
 
-  const jointFor = (widthU: number): Omit<WallLabelSlotPlan, 'slots' | 'refusal'> =>
-    labelSlotJoint(labelPlateWidthMm(widthU), front.sillZ, params.wallThickness, clearanceMm);
-  const plates =
-    label.plates === 'wide'
-      ? widePlate(params, front)
-      : cellPlates(params, front, jointFor(1).bossWidthMm);
-  if (plates.length === 0) return { ...NO_LABEL, problem: 'tooNarrow' };
-  const joint = jointFor(plates[0].widthU);
+  const plates = label.plates === 'wide' ? widePlate(params, front) : cellPlates(params, front);
+  const joint = labelSlotJoint(
+    labelPlateWidthMm(plates[0].widthU),
+    front.sillZ,
+    params.wallThickness,
+    clearanceMm
+  );
   return {
     plates,
     block: blockBehind(params, joint),

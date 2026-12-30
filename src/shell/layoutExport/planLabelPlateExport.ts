@@ -79,6 +79,8 @@ export interface LabelPlateExportPlan {
 
 /** Border kept clear around each sheet and gap between plates (mm). */
 const SHEET_MARGIN = 10;
+/** Border beside a plate too long for the usual one. It lies alone in its row. */
+const LONG_PLATE_MARGIN = 5;
 const SHEET_GAP = 4;
 
 /**
@@ -197,8 +199,8 @@ export function planLabelPlateExport(
     // Bed-fit guard: a plate wider than the usable bed (e.g. a 3U plate on
     // a small printer) cannot ship on any sheet — skip it and surface the
     // count so the manifest can say so instead of packing out of bounds.
-    const usableW = bedWidthMm - 2 * SHEET_MARGIN;
-    const physical = expanded.filter((p) => labelPlateWidthMm(p.widthU) <= usableW);
+    const longestMm = bedWidthMm - 2 * LONG_PLATE_MARGIN;
+    const physical = expanded.filter((p) => labelPlateWidthMm(p.widthU) <= longestMm);
     const oversizedCount = expanded.length - physical.length;
     if (physical.length === 0 && oversizedCount === 0) continue;
 

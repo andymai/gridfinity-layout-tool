@@ -69,6 +69,17 @@ describe('the wide plate', () => {
 });
 
 describe('a plate on each cell', () => {
+  it('reads the compartment that a moved divider leaves behind the plate', () => {
+    const compartments = {
+      ...grid(1, 2, ['near', 'far']),
+      dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: 15, offsetEnd: 15 }],
+    };
+    const texts = (side: LowFrontConfig['side']): string[] =>
+      planLowFrontLabel(bin({ compartments }, { side })).plates.map(({ text }) => text);
+    expect(texts('left')).toEqual(['near', 'near', 'far']);
+    expect(texts('right')).toEqual(['near', 'near', 'far']);
+  });
+
   it('carries the caption and the icon of the compartment behind it', () => {
     const compartments = { ...grid(3, 1, ['M3', '', 'M5']), labelIcons: ['screw', null, null] };
     const { plates } = planLowFrontLabel(bin({ compartments }));
@@ -147,5 +158,24 @@ describe('the height of a front with a label', () => {
   it('stays free in a bin that is too low for a plate', () => {
     const low = bin({ height: 2 }, { heightMm: 3 });
     expect(resolveLowFront(low)?.heightMm).toBe(3);
+  });
+});
+
+describe('a front that takes no plate', () => {
+  const sides = { front: 6, back: 0, left: 0, right: 0 };
+  const taper: BinParams['overhang'] = {
+    enabled: true,
+    ...sides,
+    taper: { enabled: true, profile: 'chamfer', bandHeight: 10, ...sides },
+  };
+
+  it.each<[string, Partial<BinParams>, LowFrontConfig['label'], string]>([
+    ['with a tapered wall', { overhang: taper }, { plates: 'wide' }, 'taper'],
+    ['narrower than a cell', { width: 0.5 }, { plates: 'cells' }, 'tooNarrow'],
+    ['on a grid too small for the slot', { gridUnitMm: 38 }, { plates: 'cells' }, 'tooNarrow'],
+  ])('keeps the height that the maker set: %s', (_, over, label, problem) => {
+    const params = bin(over, { heightMm: 5, label });
+    expect(planLowFrontLabel(params)).toMatchObject({ plates: [], joint: null, problem });
+    expect(resolveLowFront(params)?.heightMm).toBe(5);
   });
 });

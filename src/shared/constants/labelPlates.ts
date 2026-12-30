@@ -534,3 +534,6 @@ export function largestFittingPlateWidthU(
   }
   return null;
 }
+
+/** Boss past each end of the slot. */
+export const WALL_LABEL_SLOT_SIDE_MM = 1;

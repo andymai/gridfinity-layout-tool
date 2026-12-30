@@ -22,7 +22,13 @@ import {
 import type { LowFrontConfig, LowFrontLabelConfig, LowFrontSide } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { binDimensions, collarHeightMm, cutoutInterior } from '@/shared/utils/binDimensions';
+import {
+  effectiveLabelSocketClearance,
+  labelPlateWidthMm,
+  WALL_LABEL_SLOT_SIDE_MM,
+} from '@/shared/constants/labelPlates';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { hasTaper, resolveOverhang } from '@/shared/utils/overhang';
 import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
 
 const LEDGE_MM = 8;
@@ -52,6 +58,12 @@ export type LowFrontBlocker =
   | 'tooShort';
 
 /** `d` runs inward from the low wall's outer face, `z` up from the box bottom. */
+/** Front left beside a wide plate: with it, 1, 2 and 3 cells take the 1u, 2u and 3u plates. */
+const WIDE_PLATE_SIDE_GAP_MM = 5.5;
+/** Longest plate that a common 256 mm bed prints straight. */
+const WIDE_PLATE_MAX_U = 6;
+const WIDE_PLATE_MIN_MM = 12;
+
 export type LowFrontPoint = readonly [d: number, z: number];
 
 export interface LowFrontPlan {
@@ -89,8 +101,33 @@ export function lowFrontHeightRange(params: BinParams): { min: number; max: numb
   const max = Math.min(LOW_FRONT_MAX_HEIGHT_MM, wallTop - MIN_DROP_MM - resolveBinFloorMm(params));
   if (max < LOW_FRONT_MIN_HEIGHT_MM) return null;
   const labelMin = lowFrontLabelMinHeightMm(params);
-  const holdsLabel = params.lowFront?.label !== undefined && max >= labelMin;
+  const holdsLabel =
+    params.lowFront?.label !== undefined && max >= labelMin && lowFrontLabelMisfit(params) === null;
   return { min: holdsLabel ? labelMin : LOW_FRONT_MIN_HEIGHT_MM, max };
+}
+
+/** Why no plate of the label can stand in this front at any height, or null. */
+export function lowFrontLabelMisfit(params: BinParams): 'taper' | 'tooNarrow' | null {
+  const { lowFront } = params;
+  if (!lowFront?.label) return null;
+  if (hasTaper(resolveOverhang(params.overhang))) return 'taper';
+  if (lowFront.label.plates === 'wide')
+    return widePlateWidthMm(outerWidthMm(params, lowFront.side)) < WIDE_PLATE_MIN_MM
+      ? 'tooNarrow'
+      : null;
+  const alongX = lowFront.side === 'front' || lowFront.side === 'back';
+  const pitch = alongX ? params.gridUnitMm : (params.gridUnitMmY ?? params.gridUnitMm);
+  const clearance = effectiveLabelSocketClearance(params.nozzleSizeMm, params.label.plateFitOffset);
+  const slotMm = labelPlateWidthMm(1) + clearance + 2 * WALL_LABEL_SLOT_SIDE_MM;
+  return (alongX ? params.width : params.depth) < 1 || slotMm > pitch ? 'tooNarrow' : null;
+}
+
+export const widePlateWidthMm = (frontWidthMm: number): number =>
+  Math.min(frontWidthMm - WIDE_PLATE_SIDE_GAP_MM, labelPlateWidthMm(WIDE_PLATE_MAX_U));
+
+function outerWidthMm(params: BinParams, side: LowFrontSide): number {
+  const { innerW, innerD } = cutoutInterior(params);
+  return (side === 'front' || side === 'back' ? innerW : innerD) + 2 * params.wallThickness;
 }
 
 /** An open floor has nothing under the block behind the plate, which then needs its own slope. */
@@ -123,7 +160,7 @@ export function resolveLowFront(params: BinParams): LowFrontPlan | null {
   const { innerW, innerD } = cutoutInterior(params);
   const alongX = lowFront.side === 'front' || lowFront.side === 'back';
   const spanMm = (alongX ? innerD : innerW) + 2 * params.wallThickness;
-  const widthMm = (alongX ? innerW : innerD) + 2 * params.wallThickness;
+  const widthMm = outerWidthMm(params, lowFront.side);
 
   const heightMm = Math.min(range.max, Math.max(range.min, lowFront.heightMm));
   const sillZ = resolveBinFloorMm(params) + heightMm;
