@@ -305,7 +305,10 @@ export async function exportLabelList(
           );
           if (isErr(built)) {
             const { error } = built;
-            throw new Error('errors' in error ? error.errors.join(' ') : error.message);
+            failedLines.push(line);
+            errors.push(new Error('errors' in error ? error.errors.join(' ') : error.message));
+            onProgress?.({ current: i + 1, total: lines.length });
+            continue;
           }
           data = await built.value.arrayBuffer();
         }
