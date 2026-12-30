@@ -58,13 +58,25 @@ function entryOf(library: LayoutLibrary, id: string): LayoutEntry | undefined {
   return library.entries.find((entry) => entry.id === id);
 }
 
-const withoutFolder = (layout: Layout): Layout => ({ ...layout, folderId: undefined });
+const withoutFolderAndEmptyValues = (layout: Layout): Layout => ({
+  ...layout,
+  folderId: undefined,
+  activeBaseplateId: layout.activeBaseplateId ?? undefined,
+  bins: layout.bins.map((bin) => ({
+    ...bin,
+    locked: bin.locked || undefined,
+    printed: bin.printed || undefined,
+    halfTurned: bin.halfTurned || undefined,
+    customProperties:
+      Object.keys(bin.customProperties ?? {}).length > 0 ? bin.customProperties : undefined,
+  })),
+});
 
 // Copies compare as the store holds them, so a tab that opens a layout and
 // saves it again without an edit counts as no change.
 export function sameLayout(a: Layout, b: Layout): boolean {
-  const left = withoutFolder(asImported(a));
-  const right = withoutFolder(asImported(b));
+  const left = withoutFolderAndEmptyValues(asImported(a));
+  const right = withoutFolderAndEmptyValues(asImported(b));
   return left.name === right.name && layoutRevision(left) === layoutRevision(right);
 }
 
