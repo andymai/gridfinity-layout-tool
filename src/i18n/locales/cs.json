@@ -3864,7 +3864,7 @@
   "designLinking.bento.warning.noLabelTab_one": "{count} přihrádka nedostane štítkový jazýček, protože přepážka za ní stojí mimo mřížku.",
   "designLinking.bento.warning.noLabelTab_few": "{count} přihrádky nedostanou štítkový jazýček, protože přepážka za nimi stojí mimo mřížku.",
   "designLinking.bento.warning.noLabelTab_other": "{count} přihrádek nedostane štítkový jazýček, protože přepážka za nimi stojí mimo mřížku.",
-  "designLinking.bento.blocked.noGrid": "Některé stěny jsou na bin této velikosti příliš blízko u sebe: žádná mřížka do {max} x {max} přihrádek je nepojme. Sluč menší skupinu.",
+  "designLinking.bento.blocked.noGrid": "Velikosti těchto bins jsou příliš nerovnoměrné: žádná mřížka do {max} x {max} přihrádek nepojme stěny mezi nimi. Sluč menší skupinu.",
   "designLinking.bento.warning.split": "Příliš velké pro tvou podložku tiskárny, proto se rozdělí na díly, které do sebe zapadnou.",
   "designLinking.confirm.deleteMessage": "Tímto smažeš 3D model „{name}“ a zrušíš jeho propojení s tímto binem.",
   "designLinking.confirm.deleteTitle": "Smazat návrh binu",

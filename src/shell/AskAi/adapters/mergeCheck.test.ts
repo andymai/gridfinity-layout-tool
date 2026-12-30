@@ -67,7 +67,7 @@ describe('the merge check in the layout read', () => {
     const tight = [at('a', [0, 0, 0.5, 1]), at('b', [0.5, 0, 0.5, 1]), at('c', [1, 0, 49, 1])];
     const { merge, text } = await read(['a', 'b', 'c'], tight);
     expect(merge).toEqual({ outcome: 'refused', reason: { kind: 'no-grid', max: 12 } });
-    expect(text).toContain('no grid of at most 12 columns and 12 rows can hold them');
+    expect(text).toContain('their sizes are too uneven, so no grid of at most 12 columns');
   });
 
   it('says that 13 bins in a column need a 1 x 13 grid, over the limit of 12', async () => {

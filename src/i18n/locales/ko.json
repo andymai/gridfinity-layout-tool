@@ -3684,7 +3684,7 @@
   "designLinking.bento.warning.linkedDesigns_other": "수납통 {count}개가 연결된 디자인의 고유한 모양을 잃습니다.",
   "designLinking.bento.warning.raisedHeight_other": "수납통 {count}개가 가장 높은 수납통에 맞춰 높아집니다.",
   "designLinking.bento.warning.noLabelTab_other": "칸 {count}개는 뒤쪽 칸막이가 그리드에서 벗어나 있어 라벨 탭이 없습니다.",
-  "designLinking.bento.blocked.noGrid": "이 크기의 수납통에는 일부 벽이 서로 너무 가까워 최대 {max} x {max} 칸 그리드로 배치할 수 없습니다. 더 작은 그룹을 병합하세요.",
+  "designLinking.bento.blocked.noGrid": "이 수납통들은 크기 차이가 너무 커서 최대 {max} x {max} 칸 그리드로는 사이의 벽을 배치할 수 없습니다. 더 작은 그룹을 병합하세요.",
   "designLinking.bento.warning.split": "프린트 베드보다 커서 서로 맞물리는 조각으로 분할됩니다.",
   "designLinking.confirm.deleteMessage": "3D 모델 \"{name}\"을(를) 삭제하고 이 수납통에서 연결을 해제합니다.",
   "designLinking.confirm.deleteTitle": "수납통 디자인 삭제",

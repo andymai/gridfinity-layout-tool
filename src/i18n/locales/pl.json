@@ -3954,7 +3954,7 @@
   "designLinking.bento.warning.noLabelTab_few": "{count} przegrody nie dostaną zakładki etykiety, bo ścianka za nimi stoi poza siatką.",
   "designLinking.bento.warning.noLabelTab_many": "{count} przegród nie dostanie zakładki etykiety, bo ścianka za nimi stoi poza siatką.",
   "designLinking.bento.warning.noLabelTab_other": "{count} przegród nie dostanie zakładki etykiety, bo ścianka za nimi stoi poza siatką.",
-  "designLinking.bento.blocked.noGrid": "Niektóre ścianki są zbyt blisko siebie jak na bin tej wielkości: żadna siatka do {max} x {max} przegród ich nie pomieści. Scal mniejszą grupę.",
+  "designLinking.bento.blocked.noGrid": "Rozmiary tych binów są zbyt nierówne: żadna siatka do {max} x {max} przegród nie pomieści ścianek między nimi. Scal mniejszą grupę.",
   "designLinking.bento.warning.split": "Za duże na Twój stół roboczy, więc zostanie podzielone na pasujące do siebie części.",
   "designLinking.confirm.deleteMessage": "To usunie model 3D \"{name}\" i odłączy go od tego bina.",
   "designLinking.confirm.deleteTitle": "Usuń projekt bina",

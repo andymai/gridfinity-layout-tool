@@ -3774,7 +3774,7 @@
   "designLinking.bento.warning.raisedHeight_other": "{count} bins ficam mais altos para acompanhar o mais alto.",
   "designLinking.bento.warning.noLabelTab_one": "{count} compartimento fica sem aba de etiqueta, porque a divisória atrás dele está fora da grade.",
   "designLinking.bento.warning.noLabelTab_other": "{count} compartimentos ficam sem aba de etiqueta, porque a divisória atrás deles está fora da grade.",
-  "designLinking.bento.blocked.noGrid": "Algumas paredes estão próximas demais para um bin deste tamanho: nenhuma grade de até {max} x {max} compartimentos consegue contê-las. Mescle um grupo menor.",
+  "designLinking.bento.blocked.noGrid": "Os tamanhos desses bins são desiguais demais: nenhuma grade de até {max} x {max} compartimentos consegue conter as paredes entre eles. Mescle um grupo menor.",
   "designLinking.bento.warning.split": "Grande demais para a sua mesa de impressão, então será dividido em peças que se encaixam.",
   "designLinking.confirm.deleteMessage": "Isso excluirá o modelo 3D \"{name}\" e o desvinculará deste bin.",
   "designLinking.confirm.deleteTitle": "Excluir design do bin",

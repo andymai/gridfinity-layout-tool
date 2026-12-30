@@ -142,7 +142,7 @@ Select a smaller group, and merge again. The dialog stops in these cases:
 
 - The selection has fewer than two bins on the active layer.
 - The bins need more than 12 columns or 12 rows of compartments.
-- Some walls are too close together for the size of the merged bin.
+- The sizes of the bins are too uneven, so no grid of at most 12 columns and 12 rows can hold the walls between them.
 - The merged bin would be more than 50 grid units (2100 mm) on a side, or more than 1024 square units in all, such as 32 × 32 or 50 × 20.
 
 Every different bin edge needs its own compartment line. Line up the edges of the bins to need fewer columns and rows.

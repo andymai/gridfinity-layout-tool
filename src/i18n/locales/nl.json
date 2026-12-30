@@ -3774,7 +3774,7 @@
   "designLinking.bento.warning.raisedHeight_other": "{count} bins worden verhoogd tot de hoogte van de hoogste.",
   "designLinking.bento.warning.noLabelTab_one": "{count} vak krijgt geen labeltab, omdat de scheidingswand erachter naast het raster staat.",
   "designLinking.bento.warning.noLabelTab_other": "{count} vakken krijgen geen labeltab, omdat de scheidingswand erachter naast het raster staat.",
-  "designLinking.bento.blocked.noGrid": "Sommige wanden staan te dicht bij elkaar voor een bin van dit formaat: geen raster tot {max} x {max} vakken kan ze plaatsen. Voeg een kleinere groep samen.",
+  "designLinking.bento.blocked.noGrid": "De maten van deze bins zijn te ongelijk: geen raster tot {max} x {max} vakken kan de wanden ertussen plaatsen. Voeg een kleinere groep samen.",
   "designLinking.bento.warning.split": "Te groot voor je printbed, dus het wordt opgedeeld in stukken die in elkaar klikken.",
   "designLinking.confirm.deleteMessage": "Dit verwijdert het 3D-model \"{name}\" en ontkoppelt het van deze bin.",
   "designLinking.confirm.deleteTitle": "Bin-ontwerp verwijderen",

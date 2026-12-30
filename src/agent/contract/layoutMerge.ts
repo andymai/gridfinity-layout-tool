@@ -43,7 +43,7 @@ function refusalText(reason: MergeRefusal): string {
     case 'grid-overflow':
       return `they need a grid of ${reason.cols} x ${reason.rows} compartments, and a merged bin takes at most ${reason.max} columns and ${reason.max} rows. Each different bin edge needs its own grid line. A merge of fewer bins can need a smaller grid.`;
     case 'no-grid':
-      return `some walls between them stand too close together for the size of the new bin, so no grid of at most ${reason.max} columns and ${reason.max} rows can hold them. A merge of fewer bins can work.`;
+      return `their sizes are too uneven, so no grid of at most ${reason.max} columns and ${reason.max} rows can hold the walls between them. A merge of fewer bins can work.`;
     case 'too-large':
       return `the new bin would be ${reason.width} x ${reason.depth} units, and a bin takes at most ${reason.max} units on a side.`;
     case 'footprint-too-large':

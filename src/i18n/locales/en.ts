@@ -7148,7 +7148,7 @@ const en: Record<string, string> = {
   'designLinking.bento.blocked.gridOverflow':
     'These bins need a {cols} x {rows} compartment grid, and the limit is {max}. Merge a smaller group, or line the bins up on a coarser grid.',
   'designLinking.bento.blocked.noGrid':
-    'Some walls are too close together for a bin of this size: no grid of up to {max} x {max} compartments can hold them. Merge a smaller group.',
+    'The sizes of these bins are too uneven: no grid of up to {max} x {max} compartments can hold the walls between them. Merge a smaller group.',
   'designLinking.bento.blocked.tooLarge':
     'A merged bin can be at most {max} grid units on a side. Merge a smaller group.',
   'designLinking.bento.blocked.footprintTooLarge':

@@ -3954,7 +3954,7 @@
   "designLinking.bento.warning.noLabelTab_few": "{count} відділення не матимуть виступу для мітки, бо перегородка за ними стоїть поза сіткою.",
   "designLinking.bento.warning.noLabelTab_many": "{count} відділень не матимуть виступу для мітки, бо перегородка за ними стоїть поза сіткою.",
   "designLinking.bento.warning.noLabelTab_other": "{count} відділень не матимуть виступу для мітки, бо перегородка за ними стоїть поза сіткою.",
-  "designLinking.bento.blocked.noGrid": "Деякі стінки стоять надто близько для біна такого розміру: жодна сітка до {max} x {max} відділень їх не вмістить. Обʼєднайте меншу групу.",
+  "designLinking.bento.blocked.noGrid": "Розміри цих бінів надто нерівномірні: жодна сітка до {max} x {max} відділень не вмістить стінки між ними. Обʼєднайте меншу групу.",
   "designLinking.bento.warning.split": "Завелика для вашого друкарського столу, тому її буде розділено на частини, що стикуються.",
   "designLinking.confirm.deleteMessage": "Це видалить 3D-модель «{name}» і відв’яже її від цього біна.",
   "designLinking.confirm.deleteTitle": "Видалити дизайн біна",

@@ -3774,7 +3774,7 @@
   "designLinking.bento.warning.raisedHeight_other": "{count} bins se elevan para igualar la altura del más alto.",
   "designLinking.bento.warning.noLabelTab_one": "{count} compartimento se queda sin pestaña de etiqueta, porque el divisor de detrás está fuera de la cuadrícula.",
   "designLinking.bento.warning.noLabelTab_other": "{count} compartimentos se quedan sin pestaña de etiqueta, porque el divisor de detrás está fuera de la cuadrícula.",
-  "designLinking.bento.blocked.noGrid": "Algunas paredes están demasiado juntas para un bin de este tamaño: ninguna cuadrícula de hasta {max} x {max} compartimentos puede contenerlas. Combina un grupo más pequeño.",
+  "designLinking.bento.blocked.noGrid": "Los tamaños de estos bins son demasiado desiguales: ninguna cuadrícula de hasta {max} x {max} compartimentos puede contener las paredes entre ellos. Combina un grupo más pequeño.",
   "designLinking.bento.warning.split": "Demasiado grande para tu cama de impresión, así que se dividirá en piezas que encajan entre sí.",
   "designLinking.confirm.deleteMessage": "Esto eliminará el modelo 3D «{name}» y lo desvinculará de este bin.",
   "designLinking.confirm.deleteTitle": "Eliminar modelo 3D",

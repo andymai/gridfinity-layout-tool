@@ -3774,7 +3774,7 @@
   "designLinking.bento.warning.raisedHeight_other": "{count} Bins werden auf die Höhe des höchsten Bins gebracht.",
   "designLinking.bento.warning.noLabelTab_one": "{count} Fach bekommt keinen Etikettenhalter, weil die Trennwand dahinter neben dem Raster steht.",
   "designLinking.bento.warning.noLabelTab_other": "{count} Fächer bekommen keinen Etikettenhalter, weil die Trennwand dahinter neben dem Raster steht.",
-  "designLinking.bento.blocked.noGrid": "Einige Wände liegen für ein Bin dieser Größe zu dicht beieinander: Kein Raster bis {max} x {max} Fächer kann sie aufnehmen. Führe eine kleinere Gruppe zusammen.",
+  "designLinking.bento.blocked.noGrid": "Die Größen dieser Bins sind zu ungleich: Kein Raster bis {max} x {max} Fächer kann die Wände zwischen ihnen aufnehmen. Führe eine kleinere Gruppe zusammen.",
   "designLinking.bento.warning.split": "Zu groß für dein Druckbett, daher wird es in Teile zerlegt, die ineinandergreifen.",
   "designLinking.confirm.deleteMessage": "Das 3D-Modell „{name}“ wird gelöscht und von diesem Bin entkoppelt.",
   "designLinking.confirm.deleteTitle": "Bin-Design löschen",

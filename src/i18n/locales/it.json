@@ -3774,7 +3774,7 @@
   "designLinking.bento.warning.raisedHeight_other": "{count} bin vengono alzati per raggiungere il più alto.",
   "designLinking.bento.warning.noLabelTab_one": "{count} scomparto resta senza linguetta etichetta, perché il divisorio dietro è fuori dalla griglia.",
   "designLinking.bento.warning.noLabelTab_other": "{count} scomparti restano senza linguetta etichetta, perché il divisorio dietro è fuori dalla griglia.",
-  "designLinking.bento.blocked.noGrid": "Alcune pareti sono troppo vicine per un bin di queste dimensioni: nessuna griglia fino a {max} x {max} scomparti può contenerle. Unisci un gruppo più piccolo.",
+  "designLinking.bento.blocked.noGrid": "Le dimensioni di questi bins sono troppo diverse: nessuna griglia fino a {max} x {max} scomparti può contenere le pareti tra loro. Unisci un gruppo più piccolo.",
   "designLinking.bento.warning.split": "Troppo grande per il tuo piano di stampa, quindi sarà diviso in pezzi che si incastrano.",
   "designLinking.confirm.deleteMessage": "Questo eliminerà il modello 3D \"{name}\" e lo scollegherà da questo bin.",
   "designLinking.confirm.deleteTitle": "Elimina design del bin",
