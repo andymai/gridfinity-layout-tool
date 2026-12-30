@@ -1,7 +1,7 @@
 import { useDesignOriginStore } from '@/core/store/designOrigin';
 import { useLayoutStore } from '@/core/store/layout';
 import { designId } from '@/core/types';
-import type { DesignId, LayoutId } from '@/core/types';
+import type { DesignId, Layout, LayoutId } from '@/core/types';
 
 const STORAGE_KEY = 'gridfinity-designer-downloaded-bins-v1';
 
@@ -39,13 +39,36 @@ function recordDownload(openDesignId: DesignId | null): readonly DesignId[] {
   }
 }
 
-export function claimLayoutExportOffer(openDesignId: DesignId | null, canShow: boolean): number {
-  const downloaded = recordDownload(openDesignId);
-  const { bins } = useLayoutStore.getState().layout;
+export interface ClaimedLayoutExport {
+  readonly layoutId: LayoutId;
+  readonly downloaded: readonly DesignId[];
+}
+
+interface OpenLayout {
+  readonly activeLayoutId: LayoutId | null;
+  readonly layout: Pick<Layout, 'bins'>;
+}
+
+export function countOfferedBins(
+  { layoutId, downloaded }: ClaimedLayoutExport,
+  { activeLayoutId, layout: { bins } }: OpenLayout
+): number {
+  if (activeLayoutId !== layoutId) return 0;
   const hasBinLeft = bins.some((bin) => !downloaded.some((id) => id === bin.linkedDesignId));
-  if (!canShow || offered || downloaded.length < 2 || !hasBinLeft) return 0;
+  return hasBinLeft ? bins.length : 0;
+}
+
+export function claimLayoutExportOffer(
+  openDesignId: DesignId | null,
+  canShow: boolean
+): ClaimedLayoutExport | null {
+  const downloaded = recordDownload(openDesignId);
+  const open = useLayoutStore.getState();
+  if (!canShow || offered || downloaded.length < 2 || open.activeLayoutId === null) return null;
+  const claimed = { layoutId: open.activeLayoutId, downloaded };
+  if (countOfferedBins(claimed, open) === 0) return null;
   offered = true;
-  return bins.length;
+  return claimed;
 }
 
 export function resetLayoutExportOfferForTests(): void {

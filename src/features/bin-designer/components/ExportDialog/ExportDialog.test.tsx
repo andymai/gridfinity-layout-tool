@@ -1629,6 +1629,20 @@ describe('ExportDialog', () => {
         expect(mockTrackEvent).toHaveBeenLastCalledWith('layout_export_offer', clicked);
       });
 
+      it.each([
+        ['the layout has no bin left to download', () => setBins('a', 'b', 'b')],
+        [
+          'another layout opens',
+          () => useLayoutStore.setState({ activeLayoutId: layoutId('shelf') }),
+        ],
+      ])('leaves when %s', async (_case, change) => {
+        await downloadFirst();
+        await download('b');
+        expect(card()).toBeInTheDocument();
+        act(change);
+        expect(card()).toBeNull();
+      });
+
       it('leaves when the window becomes as narrow as a phone', async () => {
         await downloadFirst();
         await download('b');

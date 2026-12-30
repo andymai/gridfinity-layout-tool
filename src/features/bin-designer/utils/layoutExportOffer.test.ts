@@ -5,6 +5,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { binId, designId, layoutId } from '@/core/types';
 import {
   claimLayoutExportOffer,
+  countOfferedBins,
   resetLayoutExportOfferForTests,
 } from '@/features/bin-designer/utils/layoutExportOffer';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
@@ -18,7 +19,8 @@ function download(id: string, layout = 'drawer', canShow = true): number {
     activeLayoutId,
   });
   setDesignOrigin({ layoutId: activeLayoutId, binId: binId('bin'), designId: id });
-  return claimLayoutExportOffer(designId(id), canShow);
+  const claimed = claimLayoutExportOffer(designId(id), canShow);
+  return claimed === null ? 0 : countOfferedBins(claimed, useLayoutStore.getState());
 }
 
 describe('claimLayoutExportOffer', () => {
@@ -46,7 +48,7 @@ describe('claimLayoutExportOffer', () => {
   it('counts nothing when the origin is in another layout', () => {
     download('a');
     setDesignOrigin({ layoutId: layoutId('shelf'), binId: binId('bin'), designId: 'b' });
-    expect(claimLayoutExportOffer(designId('b'), true)).toBe(0);
+    expect(claimLayoutExportOffer(designId('b'), true)).toBeNull();
     expect(localStorage.getItem(KEY)).toBe('{"layoutId":"drawer","designIds":["a"]}');
   });
 

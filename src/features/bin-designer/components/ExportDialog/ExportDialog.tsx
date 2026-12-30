@@ -17,7 +17,11 @@ import { BinExportBridge } from '@/features/bin-designer/components/BinExportBri
 import { useAddToLayout } from '@/features/bin-designer/hooks/useAddToLayout';
 import { claimPlaceBinOffer } from '@/features/bin-designer/utils/placeBinOffer';
 import { LayoutExportOffer } from '@/features/bin-designer/components/LayoutExportOffer';
-import { claimLayoutExportOffer } from '@/features/bin-designer/utils/layoutExportOffer';
+import {
+  claimLayoutExportOffer,
+  countOfferedBins,
+} from '@/features/bin-designer/utils/layoutExportOffer';
+import type { ClaimedLayoutExport } from '@/features/bin-designer/utils/layoutExportOffer';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { useResponsive } from '@/shared/hooks/useResponsive';
@@ -160,11 +164,14 @@ export function ExportDialog() {
   const { navigateToPlanner } = useDesignerRouting();
   const [exportSuccess, setExportSuccess] = useState<{
     readonly placeBin: boolean;
-    readonly layoutExport: boolean;
+    readonly layoutExport: ClaimedLayoutExport | null;
     readonly format: ExportFileFormat;
     readonly support: boolean;
   } | null>(null);
-  const layoutBinCount = useLayoutStore((s) => s.layout.bins.length);
+  const layoutExportClaim = exportSuccess?.layoutExport ?? null;
+  const layoutBinCount = useLayoutStore((s) =>
+    layoutExportClaim === null ? 0 : countOfferedBins(layoutExportClaim, s)
+  );
   const [severalSizes, setSeveralSizes] = useState(false);
   const [exportList, setExportList] = useState(true);
   const [chosenParts, setChosenParts] = useState<BinExportParts>('all');
@@ -378,12 +385,12 @@ export function ExportDialog() {
       if (placeBin) {
         trackEvent('designer_planner_bridge', { action: 'shown', surface: 'success_view' });
       }
-      const layoutBins = claimLayoutExportOffer(downloadedDesign.current, !isMobile);
-      const layoutExport = layoutBins > 0;
-      if (layoutExport) {
-        trackEvent('layout_export_offer', { action: 'shown', bins: layoutBins });
+      const layoutExport = claimLayoutExportOffer(downloadedDesign.current, !isMobile);
+      if (layoutExport !== null) {
+        const bins = countOfferedBins(layoutExport, useLayoutStore.getState());
+        trackEvent('layout_export_offer', { action: 'shown', bins });
       }
-      if (placeBin || layoutExport || support) {
+      if (placeBin || layoutExport !== null || support) {
         setExportSuccess({ placeBin, layoutExport, format: activeFormat, support });
         return;
       }
@@ -720,7 +727,7 @@ export function ExportDialog() {
           nextStep={
             exportSuccess?.placeBin ? (
               <BinExportBridge onPlaceBin={placeBinInLayout} />
-            ) : exportSuccess?.layoutExport && layoutBinCount > 0 && !isMobile ? (
+            ) : exportSuccess !== null && layoutBinCount > 0 && !isMobile ? (
               <LayoutExportOffer
                 count={layoutBinCount}
                 onOpen={() => openLayoutExport(layoutBinCount, exportSuccess.format)}
