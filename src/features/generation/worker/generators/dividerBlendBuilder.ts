@@ -6,14 +6,8 @@
  *
  * Case 1 — Divider end within cutout span: trim to match cutout profile
  * Case 2 — Divider end adjacent to cutout: straight-slope ramp (~45°)
- * Case 3 — Parallel divider visible through cutout: flat horizontal trim
  *
  * Standard (fused wall) bin style only — slotted bins are skipped.
- *
- * Sub-modules:
- *   - `dividerBlendTypes`     — interfaces, predicates, ramp-zone descriptor
- *   - `dividerBlendResolvers` — pure resolveOuterCutouts / collectDividers
- *   - `dividerBlendCuts`      — buildEndTrimCut / buildRampCut / buildParallelTrimCut
  */
 
 import type { Shape3D } from 'brepjs';
@@ -40,7 +34,7 @@ import {
   type DividerPathCut,
   type OuterSide,
 } from './wallCutoutPaths';
-import { buildEndTrimCut, buildParallelTrimCut, buildRampCut } from './dividerBlendCuts';
+import { buildEndTrimCut, buildRampCut } from './dividerBlendCuts';
 import type { FeatureBuilder } from './pipeline/featureBuilder';
 import { FeatureTag } from './featureTags';
 import { buildCacheKey, quantize, stableSerialize, compactKey } from './cacheKeyUtils';
@@ -134,19 +128,6 @@ export function buildDividerBlends(params: BinParams, frame: CutoutFrame): Shape
             } catch {
               /* graceful degradation */
             }
-          }
-        }
-      } else if (!perp) {
-        // Case 3: Parallel divider — flat horizontal trim.
-        // Only trim dividers close enough to the wall to be visually exposed
-        // through the cutout opening. Use cutout height as proximity threshold.
-        const depthFromWall = Math.abs(divider.posAlongPerp - cutout.wallFaceCoord);
-        if (depthFromWall < cutout.userCutHeight) {
-          try {
-            const cut = buildParallelTrimCut(divider, cutout);
-            if (cut) cuts.push(cut);
-          } catch {
-            /* graceful degradation */
           }
         }
       }
