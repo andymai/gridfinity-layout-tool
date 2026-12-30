@@ -447,6 +447,38 @@ describe('useExport', () => {
       ]);
     });
 
+    it.each(['before', 'after'])(
+      'leaves out a line that a newer export replaced %s the real failure',
+      async (order) => {
+        const real = failure('no solid');
+        const replaced = new Error('Export superseded');
+        const [first, second] = order === 'before' ? [replaced, real] : [real, replaced];
+        mockExportCombined
+          .mockResolvedValue(mesh())
+          .mockRejectedValueOnce(first)
+          .mockRejectedValueOnce(second);
+
+        expect(await download()).toBe(true);
+
+        expect(reports()).toEqual([
+          [real, { source: 'label_list_export', export_format: 'stl', failed_count: 1 }],
+        ]);
+      }
+    );
+
+    it('gives the real reason when a newer export replaced the first line and the rest failed', async () => {
+      Object.defineProperty(globalThis, 'URL', { value: originalURL, writable: true });
+      const real = failure('no solid');
+      mockExportCombined
+        .mockRejectedValue(real)
+        .mockRejectedValueOnce(new Error('Export superseded'));
+
+      expect(await download()).toBe(false);
+
+      expect(reports()).toHaveLength(1);
+      expect(reports()[0][0]).toMatchObject({ cause: real });
+    });
+
     it('gives none when the person cancelled after a line failed', async () => {
       const { result } = renderHook(() => useExport());
       mockExportCombined.mockImplementation(async () => {

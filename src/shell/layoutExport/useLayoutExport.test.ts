@@ -386,18 +386,22 @@ describe('useLayoutExport', () => {
       return act(() => result.current.exportLayout('stl', 'z', CONFIG));
     };
 
-    it('gives the first error once, with the number of files', async () => {
+    const failTwoOfThreeHolders = (first: Error, second: Error): void => {
       const ids = ['d1', 'd2', 'd3'];
       const bins = ids.map((id, i) =>
         createTestBin({ x: gridUnits(2 * i), linkedDesignId: designId(id) })
       );
       useLayoutStore.setState({ layout: createTestLayout({ name: 'L', bins }) });
       h.loadDesign.mockImplementation(async (id: string) => ok({ ...HOLDER, id: designId(id) }));
-      const first = new Error('no solid');
       h.bridge.exportItem
         .mockResolvedValue({ data: new ArrayBuffer(8), fileName: 'x', format: 'stl' })
         .mockRejectedValueOnce(first)
-        .mockRejectedValueOnce(new Error('no wire'));
+        .mockRejectedValueOnce(second);
+    };
+
+    it('gives the first error once, with the number of files', async () => {
+      const first = new Error('no solid');
+      failTwoOfThreeHolders(first, new Error('no wire'));
 
       expect(await exportNow()).toBe('delivered');
 
@@ -407,6 +411,20 @@ describe('useLayoutExport', () => {
         'Layout exported.',
       ]);
     });
+
+    it.each(['before', 'after'])(
+      'leaves out a file that a newer export replaced %s the real failure',
+      async (order) => {
+        const failure = new Error('no wire');
+        const replaced = new Error('Export superseded');
+        if (order === 'before') failTwoOfThreeHolders(replaced, failure);
+        else failTwoOfThreeHolders(failure, replaced);
+
+        expect(await exportNow()).toBe('delivered');
+
+        expect(reports()).toEqual([[failure, { ...context, failed_count: 1 }]]);
+      }
+    );
 
     it('counts a crashed bin and the baseplate when nothing comes out', async () => {
       const crash = new WorkerRequestError('Geometry kernel crashed', 'KERNEL_CRASHED');
