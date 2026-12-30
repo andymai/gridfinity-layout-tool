@@ -571,6 +571,25 @@ describe('bentoDraw with merged non-rectangular compartments', () => {
     return merged;
   };
 
+  it.each([false, true])('keeps the shifted wall beside a fusion, leftover merged: %s', (mode) => {
+    const lower = draw({ ...grid(3, 2), mergeBackground: mode }, 0, 0, 1, 1);
+    const upper = draw(lower.config, 0, 1, 1, 1);
+    const side = draw(upper.config, 1, 0, 1, 2);
+    const [bottom, , , top] = side.config.cells;
+    const config: CompartmentConfig = {
+      ...side.config,
+      dividerOverrides: [bottom, top].map((id) => ({
+        compartmentA: Math.min(id, side.id),
+        compartmentB: Math.max(id, side.id),
+        offsetStart: 4,
+        offsetEnd: 4,
+      })),
+    };
+    expect(mergeCompartments(config, [bottom, top])?.config.dividerOverrides).toEqual([
+      { compartmentA: 0, compartmentB: 1, offsetStart: 4, offsetEnd: 4 },
+    ]);
+  });
+
   it('builds the L fixture with three cells and a 2×2 bounding box', () => {
     const merged = lShape();
     expect(getCellsForCompartment(merged.config, merged.id)).toEqual([0, 1, 4]);
