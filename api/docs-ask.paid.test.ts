@@ -2,6 +2,7 @@
  * Questions that credits pay for, through the endpoint. The agent and the
  * ledger are stand-ins: `ledger.integration.test.ts` covers the ledger's scripts.
  */
+import { randomUUID } from 'crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { DEEP_MODEL } from './_lib/docsAsk/agent.js';
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   session: { userId: 'u1' } as { userId: string } | null,
   balance: 0,
   holds: new Map<string, number>(),
+  waitCredits: vi.fn(),
   redis: new Map<string, number>(),
   /** The free pools with no money left. */
   rests: new Set<string>(),
@@ -59,6 +61,7 @@ vi.mock('./_lib/session.js', () => ({
 }));
 
 vi.mock('./_lib/credits/ledger.js', () => ({
+  HOLD_MS: 900_000,
   readCredits: () => Promise.resolve(mocks.balance),
   holdCredits: (_redis: unknown, _user: string, hold: { id: string; credits: number }) => {
     if (mocks.balance < hold.credits) return Promise.resolve(false);
@@ -67,14 +70,12 @@ vi.mock('./_lib/credits/ledger.js', () => ({
     return Promise.resolve(true);
   },
   settleCredits: (_redis: unknown, _user: string, id: string, used: number) => {
-    mocks.balance += (mocks.holds.get(id) ?? used) - used;
+    const held = mocks.holds.get(id);
+    if (held !== undefined) mocks.balance += held - used;
     mocks.holds.delete(id);
     return Promise.resolve();
   },
-  returnCredits: (_redis: unknown, _user: string, credits: number) => {
-    mocks.balance += credits;
-    return Promise.resolve();
-  },
+  waitCredits: mocks.waitCredits,
 }));
 
 vi.mock('./_lib/docsAsk/traces.js', () => ({
@@ -169,6 +170,7 @@ beforeEach(() => {
   mocks.holds.clear();
   mocks.session = { userId: 'u1' };
   mocks.balance = 25;
+  mocks.waitCredits.mockResolvedValue(undefined);
   mocks.runAgent.mockImplementation((options: AgentOptions) => {
     // A turn without a model call gives its free question back.
     options.progress.generations.push({} as never);
@@ -191,6 +193,18 @@ describe('a Deep question', () => {
     expect(lastOptions().quick).toBeUndefined();
     expect(mocks.balance).toBe(23);
     expect(mocks.holds.size).toBe(0);
+  });
+
+  it('counts as Deep in the trace', async () => {
+    mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+      // The loop writes the level of each round, and it does not know Deep.
+      options.progress.level = { on: 'standard' };
+      return Promise.resolve(result('Done.'));
+    });
+    await ask({ level: 'deep', credits: 2, analytics: true });
+    expect(mocks.sendAskTrace).toHaveBeenCalledWith(
+      expect.objectContaining({ level: { on: 'deep' }, credits: 2 })
+    );
   });
 
   it('takes nothing from the free questions of the day', async () => {
@@ -272,6 +286,13 @@ describe('a Deep question that ends without an answer', () => {
     for (let i = 0; i < 3; i++) await askDeep();
     expect(mocks.balance).toBe(25);
     await askDeep();
+    expect(mocks.balance).toBe(23);
+  });
+
+  it('tells the reader when it was not free', async () => {
+    mocks.runAgent.mockResolvedValue(result('Here is', { stopReason: 'refusal' }));
+    for (let i = 0; i < 3; i++) expect((await askDeep()).last?.data).not.toHaveProperty('paid');
+    expect((await askDeep()).last?.data).toMatchObject({ paid: 2 });
     expect(mocks.balance).toBe(23);
   });
 
@@ -361,6 +382,15 @@ describe('a paid turn that waits for the browser', () => {
     expect(mocks.balance).toBe(25);
   });
 
+  it('gives them back one time when the ledger missed that it waits', async () => {
+    mocks.waitCredits.mockRejectedValueOnce(new Error('down'));
+    const pending = await waiting();
+    mocks.runAgent.mockRejectedValueOnce(new Error('down'));
+    await resume(pending);
+    expect(mocks.balance).toBe(25);
+    expect(mocks.holds.size).toBe(0);
+  });
+
   it('gives them back to the account that paid, and to no other', async () => {
     const pending = await waiting();
     mocks.session = { userId: 'u2' };
@@ -386,6 +416,7 @@ describe('a paid turn that waits for the browser', () => {
     const paid = pending.paid as { credits: number; by: string };
     expect((await resume({ ...pending, paid: { ...paid, credits: 9 } })).status).toBe(400);
     expect((await resume({ ...pending, paid: { ...paid, by: 'a'.repeat(64) } })).status).toBe(400);
+    expect((await resume({ ...pending, paid: { ...paid, id: randomUUID() } })).status).toBe(400);
     const { paid: _paid, ...free } = pending;
     expect((await resume(free)).status).toBe(400);
   });

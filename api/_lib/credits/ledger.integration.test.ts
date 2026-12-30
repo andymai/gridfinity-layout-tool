@@ -13,9 +13,9 @@ import {
   HOLD_MS,
   holdCredits,
   readCredits,
-  returnCredits,
   settleCredits,
   takeBackCredits,
+  waitCredits,
 } from './ledger.js';
 
 const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
@@ -86,13 +86,59 @@ describe.skipIf(!REDIS_TEST_URL)('the credit ledger (real Redis)', () => {
     expect(await left()).toBe(expected);
   });
 
-  it('returns used credits, but not to an account that is gone', async () => {
-    await returnCredits(redis, USER, 2);
-    expect(await redis.exists(userCreditsKey(USER))).toBe(0);
-    await buy('pi_1', 2);
-    await returnCredits(redis, USER, 2);
-    await returnCredits(redis, USER, 0);
-    expect(await left()).toBe(4);
+  describe('of a question that waits', () => {
+    const END = NOW + 2 * HOLD_MS;
+    const wait = (id: string): Promise<void> => waitCredits(redis, USER, id, END);
+    const fail = (id: string): Promise<void> => settleCredits(redis, USER, id, 0);
+
+    it('come back one time when it fails, also after the end of a hold', async () => {
+      await buy();
+      await hold('a', 2);
+      await wait('a');
+      expect(await left(NOW + HOLD_MS)).toBe(23);
+      await fail('a');
+      await fail('a');
+      await wait('a');
+      expect(await left(END)).toBe(25);
+    });
+
+    it('stay used when nobody goes on with it', async () => {
+      await buy();
+      await hold('a', 2);
+      await wait('a');
+      expect(await left(END)).toBe(23);
+      expect(await hold('b', 1, END)).toBe(true);
+      await fail('a');
+      expect(await left(END)).toBe(22);
+    });
+
+    it('do not come back after a refund of their payment', async () => {
+      await buy('pi_1', 2);
+      await hold('a', 2);
+      await wait('a');
+      expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(0);
+      await fail('a');
+      expect(await left()).toBe(0);
+    });
+
+    it('go to a refund after the credits of a question that still runs', async () => {
+      await buy('pi_1', 2);
+      await buy('pi_2', 2);
+      await hold('a', 2);
+      await wait('a');
+      await hold('b', 2);
+      expect(await takeBackCredits(redis, 'pi_1', 1)).toBe(2);
+      await fail('b');
+      expect(await left()).toBe(0);
+      await fail('a');
+      expect(await left()).toBe(2);
+    });
+
+    it('make no balance for an account that is gone', async () => {
+      await wait('a');
+      await fail('a');
+      expect(await redis.exists(userCreditsKey(USER))).toBe(0);
+    });
   });
 
   it('gives back a hold that nobody settled', async () => {
