@@ -551,17 +551,50 @@ describe('a wipe that has no database to empty', () => {
       expect([await databasesLeft(), await getAll()]).toEqual([[], []]);
     });
 
-    it('keeps the app closed while the database fails, and tries again', async () => {
+    const failToDeleteDatabase = () =>
+      vi.spyOn(indexedDB, 'deleteDatabase').mockImplementation(() => {
+        throw new Error('damaged');
+      });
+
+    const failToRemoveNote = () => {
+      const { removeItem } = Storage.prototype;
+      return vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(function (
+        this: Storage,
+        key
+      ) {
+        if (key === 'gflt-pending-clear') throw new Error('damaged');
+        removeItem.call(this, key);
+      });
+    };
+
+    it.each([
+      ['the database fails', failToDeleteDatabase],
+      ['the note stays', failToRemoveNote],
+    ])('keeps the app closed while %s, and tries again', async (_title, fail) => {
       await clearAllAppData();
       vi.unstubAllGlobals();
       _resetAppDataCleared();
-      vi.spyOn(indexedDB, 'deleteDatabase').mockImplementationOnce(() => {
-        throw new Error('damaged');
-      });
+      const failure = fail();
       const closed = finishPendingWipe(syncAdapters, vi.fn());
       await expect(closed).rejects.toBeInstanceOf(WipeUnfinishedError);
       expect(restartApp).not.toHaveBeenCalled();
+      failure.mockRestore();
       expect(await openNextPage()).toEqual({ restarts: 1, names: ['Untitled layout'] });
+    });
+
+    it('stays for the next start when the person asks again and the database fails', async () => {
+      vi.unstubAllGlobals();
+      await makeDatabase(HISTORY);
+      takeDatabaseAway();
+      await clearAllAppData();
+      vi.unstubAllGlobals();
+      _resetAppDataCleared();
+      const failure = failToDeleteDatabase();
+      await expect(clearAllAppData()).rejects.toThrow('damaged');
+      failure.mockRestore();
+      expect(await databasesLeft()).toEqual([HISTORY]);
+      expect(await openNextPage()).toEqual({ restarts: 1, names: ['Untitled layout'] });
+      expect(await databasesLeft()).toEqual([]);
     });
   });
 });

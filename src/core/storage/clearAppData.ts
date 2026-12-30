@@ -29,6 +29,7 @@ import {
   LIBRARY_STORAGE_KEY,
   ACTIVE_ID_STORAGE_KEY,
   LAST_SIGNED_IN_USER_KEY,
+  PENDING_CLEAR_KEY,
   PENDING_SIGN_OUT_KEY,
   PENDING_WIPE_KEY_PREFIX,
   DATA_CLEAR_KEY,
@@ -95,6 +96,7 @@ const PRESERVED_KEYS = new Set([
   SETTINGS_STORAGE_KEY,
   LAST_SIGNED_IN_USER_KEY,
   PENDING_SIGN_OUT_KEY,
+  PENDING_CLEAR_KEY,
   DATA_CLEAR_KEY,
 ]);
 
@@ -172,11 +174,7 @@ async function clearEverything(): Promise<void> {
  * localStorage holds since. Resolves with false when another tab did it.
  */
 export function finishClear(): Promise<boolean> {
-  const clear = async (): Promise<void> => {
-    await clearDatabases();
-    settleClear();
-  };
-  return runDataClear(clear, { isWanted: isClearPending });
+  return runDataClear(clearDatabases, { isWanted: isClearPending });
 }
 
 /** Together, so that one which fails keeps none of the others. */
@@ -186,6 +184,7 @@ async function clearDatabases(): Promise<void> {
     deleteGeometryCaches(),
     deleteDatabase(ASK_AI_HISTORY_DB_NAME),
   ]);
+  settleClear();
 }
 
 /** The part of `clearStoredLayouts` that is not in localStorage. */

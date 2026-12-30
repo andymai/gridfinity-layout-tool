@@ -51,6 +51,8 @@ export async function finishPendingWipe(
 ): Promise<void> {
   try {
     if (isClearPending() && (await finishClear())) {
+      // The next start would do the same again, without end.
+      if (isClearPending()) throw new Error('the note is left');
       // A wipe that is also pending is for the next start.
       restartApp();
       return;
