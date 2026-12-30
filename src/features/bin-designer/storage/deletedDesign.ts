@@ -6,6 +6,7 @@ import { emit as emitDesignerEvent } from '@/features/bin-designer/sync/designer
 import { emit as announceVersion } from '@/features/bin-designer/sync/designVersionEvents';
 import type { DesignVersion, SavedDesign } from '@/features/bin-designer/types';
 import { announceVersionDelete } from '@/features/bin-designer/storage/DesignVersionService';
+import { forgetUnsaved } from '@/shared/pwa/saveBeforeReload';
 import { isoStampAfter, stampForRestore } from '@/shared/utils/editStamp';
 import { DESIGNS_STORE, DESIGN_VERSIONS_STORE, getDb } from './designerDb';
 import { settleSavesOf } from './DesignerStorage';
@@ -22,11 +23,13 @@ export interface DesignCopy {
  * Deletes a design with its versions, and keeps the copy that {@link restoreDesign}
  * puts back. `stays` gets the stored design in the transaction that deletes, so a
  * save from another tab cannot land between the check and the delete. Resolves
- * to null when `stays` refuses, or when a linked variant follows the design.
+ * to null when `stays` refuses, or when a linked variant follows the design,
+ * unless the design goes `evenWithVariants`.
  */
 export async function deleteDesignToRestore(
   id: DesignId,
-  stays: (design: SavedDesign) => boolean
+  stays: (design: SavedDesign) => boolean,
+  { evenWithVariants = false } = {}
 ): Promise<Result<DesignCopy | null, StorageError>> {
   try {
     // A queued save that lands after the delete would bring the design back.
@@ -40,7 +43,7 @@ export async function deleteDesignToRestore(
       history.index('designId').getAll(id) as Promise<DesignVersion[]>,
     ]);
     const design = all.find((one) => one.id === id);
-    const followed = all.some((one) => one.variantOf === id && one.id !== id);
+    const followed = !evenWithVariants && all.some((one) => one.variantOf === id && one.id !== id);
     if (design === undefined || followed || !stays(design)) {
       await tx.done;
       return design ? ok(null) : err(storageNotFound(`Design '${id}' not found`));
@@ -50,6 +53,7 @@ export async function deleteDesignToRestore(
       ...versions.map((version) => history.delete(version.id)),
       tx.done,
     ]);
+    forgetUnsaved(`design:${id}`, `design-name:${id}`);
     versions.forEach(announceVersionDelete);
     emitDesignerEvent({ type: 'delete', id, deletedAt: isoStampAfter(design.updatedAt) });
     const deletedAt = Date.now();

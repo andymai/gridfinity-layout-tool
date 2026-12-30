@@ -53,6 +53,8 @@ Each design has a menu. To open it, click the ⋮ button of the design. On a wid
 | <Ui k="binDesigner.tags.editAction" />                                          | See [Organize with tags](#organize-with-tags).                                                    |
 | <Ui k="binDesigner.variants.create" />                                          | See [Make one design in several sizes](#make-one-design-in-several-sizes).                        |
 
+After you delete a design, the message shows <Ui k="common.undo" /> for 10 seconds. Click it to bring the design back with its versions and its links to layout bins. This also works when you deleted several designs at once. When the message is gone, or after you close or reload the page, the design stays deleted.
+
 The library lives in your browser. Sign in to keep the same designs on every device. See [Accounts and sync](../sharing/accounts-and-sync) and [Saved designs](../concepts/saved-designs).
 
 <Screenshot id="designer-save-and-reuse-library" alt="The Saved designs list with design thumbnails, the tag filter bar and the menu of one design open from its ⋮ button." spec="Bin designer, Saved designs dialog open with 5 or more designs, two of them tagged. Open the three-dot menu of one design so its actions show. Crop to the dialog." />

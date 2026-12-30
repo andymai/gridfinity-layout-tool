@@ -9,7 +9,7 @@ graph TB
     LL -->|ViewMode: list| LLI[LayoutListItem]
     LL --> VMT[ViewModeToggle]
     LGI & LLI --> LA[LayoutActions]
-    LA -->|CRUD| Storage[saveLayoutWithMetadata / deleteLayoutWithEntry]
+    LA -->|CRUD| Storage[saveLayoutWithMetadata / deleteLayoutToRestore]
     Storage --> IDB[(IndexedDB)] & LS[(localStorage)]
     ULR[useLayoutRouting] -->|URL /l/id/slug| Switch[switchActiveLayout]
 ```

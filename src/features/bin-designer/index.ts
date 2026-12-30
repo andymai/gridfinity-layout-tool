@@ -67,6 +67,7 @@ export { countNewlyClipped } from './resizeClipApi';
 export { buildInBackground } from './backgroundBuildApi';
 export { paramsAtSize } from './utils/paramWrite';
 export { migrateStoredParams } from '@/features/bin-designer/utils/storedParams';
+export { deleteDesignWithUndo } from './utils/undoableDelete';
 export { ensureSlantRowDesign } from './utils/slantRowDesign';
 
 // Concrete DesignStorePort. Exposed for `shared/storage/` to register with the
