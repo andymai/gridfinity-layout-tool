@@ -77,6 +77,21 @@ function counted(names: readonly string[], t: TFunction): string[] {
   );
 }
 
+function countedLines<T extends { readonly name: string }>(lines: readonly T[], t: TFunction): T[] {
+  const equal = new Map<string, T[]>();
+  for (const line of lines) {
+    const key = JSON.stringify(line);
+    equal.set(key, [...(equal.get(key) ?? []), line]);
+  }
+  return [...equal.values()].map((same) => ({
+    ...same[0],
+    name: counted(
+      same.map((line) => line.name),
+      t
+    )[0],
+  }));
+}
+
 const sidesOf = (drawer: Layout['drawer']): Required<HalfUnits> => ({
   column: drawer.fractionalEdgeX === 'start' ? 'left' : 'right',
   row: drawer.fractionalEdgeY === 'start' ? 'front' : 'back',
@@ -327,20 +342,11 @@ export function changeGroups(
     groups.push({ kind: 'printBed', ...bed });
   }
   for (const group of added.values()) {
-    const held = new Map<string, { names: string[]; holds: string }>();
-    for (const bin of group.contents) {
-      const same = held.get(`${bin.name}\n${bin.holds}`) ?? { names: [], holds: bin.holds };
-      same.names.push(bin.name);
-      held.set(`${bin.name}\n${bin.holds}`, same);
-    }
     groups.push({
       kind: 'add',
       ...group,
       names: counted(group.names, t),
-      contents: [...held.values()].map((same) => ({
-        name: counted(same.names, t)[0],
-        holds: same.holds,
-      })),
+      contents: countedLines(group.contents, t),
     });
   }
   if (layers > 0) groups.push({ kind: 'layer', count: layers });
@@ -371,7 +377,9 @@ export function changeGroups(
   const items = [...updates]
     .filter(([key, update]) => fates.get(key)?.kind !== 'delete' && update.values.length > 0)
     .map(([, update]) => ({ name: update.name, values: on.values.format(update.values) }));
-  if (items.length > 0) groups.push({ kind: 'update', count: items.length, items });
+  if (items.length > 0) {
+    groups.push({ kind: 'update', count: items.length, items: countedLines(items, t) });
+  }
   for (const kind of ['stash', 'delete'] as const) {
     if (named[kind].count > 0) {
       groups.push({ kind, count: named[kind].count, names: counted(named[kind].names, t) });
