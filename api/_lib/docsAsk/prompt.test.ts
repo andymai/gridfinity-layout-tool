@@ -675,6 +675,7 @@ describe('contextMessage on the app door', () => {
       'Before you tell the reader that bins can merge into one bin, read the layout with read_my_layout and give mergeBins the ids of those bins'
     );
     expect(app).toContain('never say that the merge works');
+    expect(app).toContain('selects Replace the bins with this bento, or the old bins stay');
     expect(promptText(corpus, 'docs/x', 'en', 'docs')).not.toContain('mergeBins');
   });
 

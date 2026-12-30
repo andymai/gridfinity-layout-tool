@@ -2,6 +2,7 @@ import { err, ok, validationImportFailed } from '@/core/result';
 import { isOk } from '@/core/result';
 import type { Result, StorageError, ValidationImportError } from '@/core/result';
 import type { PrinterSettings } from '@/core/storage';
+import { binId } from '@/core/types';
 import type { Bin, Layout, LayoutLibrary } from '@/core/types';
 import { shownEditTime } from '@/shared/utils/editStamp';
 import { clip, day, summarizeLayout } from '../changes/layoutSummary';
@@ -121,7 +122,7 @@ export async function runReaderTool(
   if (name === 'read_my_layout') {
     const parsed = appReadMyLayoutInput.safeParse(input);
     if (!parsed.success) return err(validationImportFailed(['Give a valid layoutId, mergeBins.']));
-    const { mergeBins } = parsed.data;
+    const mergeBins = parsed.data.mergeBins?.map(binId);
     const mergeOf = async (of: Layout): Promise<ReadExtras> =>
       mergeBins === undefined
         ? {}

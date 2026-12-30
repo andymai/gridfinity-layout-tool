@@ -40,7 +40,7 @@ function refusalText(reason: MergeRefusal): string {
     case 'too-few-bins':
       return `the list names ${reason.count} different ${reason.count === 1 ? 'bin' : 'bins'}, and a merge takes 2 bins or more.`;
     case 'grid-overflow':
-      return `they need a grid of ${reason.cols} x ${reason.rows} compartments, and a merged bin takes at most ${reason.max} columns and ${reason.max} rows. Each bin edge becomes a line of that grid, so bins whose edges line up need fewer.`;
+      return `they need a grid of ${reason.cols} x ${reason.rows} compartments, and a merged bin takes at most ${reason.max} columns and ${reason.max} rows. The grid lines are evenly spaced, and each bin edge must be on one. A merge of fewer bins can need a smaller grid.`;
     case 'too-large':
       return `the new bin would be ${reason.width} x ${reason.depth} units, and a bin takes at most ${reason.max} units on a side.`;
     case 'footprint-too-large':

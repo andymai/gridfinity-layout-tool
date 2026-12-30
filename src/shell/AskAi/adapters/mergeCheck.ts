@@ -6,11 +6,9 @@ import { planMergedBin } from '@/features/design-linking';
 export function mergeCheck(bins: readonly Bin[], layout: Layout): LayoutMerge {
   const planned = planMergedBin(bins, layout);
   if (!isOk(planned)) {
-    const reason = planned.error;
-    return {
-      outcome: 'refused',
-      reason: reason.kind === 'invalid-params' ? { kind: reason.kind } : reason,
-    };
+    const { error } = planned;
+    const reason = error.kind === 'invalid-params' ? { kind: error.kind } : error;
+    return { outcome: 'refused', reason };
   }
   const { params, compartmentCount, warnings } = planned.value;
   return {

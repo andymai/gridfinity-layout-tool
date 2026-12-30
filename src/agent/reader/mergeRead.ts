@@ -1,12 +1,12 @@
 import type { LayoutMerge } from '@/agent/contract/layoutMerge';
 import { STAGING_ID } from '@/core/constants';
-import type { Bin, Layout } from '@/core/types';
+import type { Bin, BinId, Layout } from '@/core/types';
 
 export type MergeCheckOf = (bins: readonly Bin[], layout: Layout) => LayoutMerge;
 
 export async function readMerge(
   layout: Layout,
-  ids: readonly string[],
+  ids: readonly BinId[],
   check: (bins: readonly Bin[]) => Promise<LayoutMerge | null> | undefined
 ): Promise<LayoutMerge> {
   const wanted = new Set(ids);

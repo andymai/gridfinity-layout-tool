@@ -62,8 +62,8 @@ describe('the merge check in the layout read', () => {
     const { merge, text } = await read(['seven', 'six']);
     const reason = { kind: 'grid-overflow', cols: 1, rows: 13, max: 12 };
     expect(merge).toEqual({ outcome: 'refused', reason });
-    expect(text).toContain('a grid of 1 x 13 compartments');
-    expect(text).toContain('at most 12 columns and 12 rows');
+    expect(text).toMatch(/a grid of 1 x 13 compartments, .* at most 12 columns and 12 rows/);
+    expect(text).toContain('A merge of fewer bins can need a smaller grid.');
   });
 
   it.each([
