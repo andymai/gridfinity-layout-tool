@@ -198,6 +198,25 @@ export function trackAskAiCreditsOffer(shown: {
   trackEvent('ask_ai_credits_offer', { ...shown });
 }
 
+export interface AskAiLimit {
+  readonly stage: 'countdown' | 'usedUp';
+  readonly level: 'quick' | 'standard';
+  /** For Standard `usedUp`: what ran out, the questions of the reader, of their network or of all readers. */
+  readonly reason?: 'own' | 'network' | 'shared';
+}
+
+/** The panel told the reader how many free questions are left, or that they are used up. */
+export function trackAskAiLimit(limit: AskAiLimit): void {
+  trackEvent('ask_ai_limit', { ...limit });
+}
+
+export type AskAiAfterLimit = 'quick' | 'quickForFree' | 'credit' | 'getCredits';
+
+/** What the reader did first after the free questions on Standard were used up. */
+export function trackAskAiAfterLimit(next: AskAiAfterLimit): void {
+  trackEvent('ask_ai_after_limit', { next });
+}
+
 /** The reader pressed Buy, or a sign-in button in its place. The server counts each payment that ends. */
 export function trackAskAiBuyCredits(press: {
   readonly tool: 'layout' | 'designer' | 'baseplate';

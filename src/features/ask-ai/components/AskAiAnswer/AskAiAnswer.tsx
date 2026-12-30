@@ -21,6 +21,7 @@ import { AskAiReplies } from '../AskAiReplies';
 import { AskAiRequestCard } from '../AskAiRequestCard';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
 import type { Decision } from '../../store/askAiDecisions';
+import { quickStoodIn } from '../../utils/effort';
 
 export interface AskAiAnswerProps {
   readonly exchange: Exchange;
@@ -341,6 +342,9 @@ export function AskAiAnswer({
         </div>
       )}
 
+      {!live && quickStoodIn(exchange) && (
+        <p className="text-xs text-content-secondary">{t('askAi.free.stoodIn')}</p>
+      )}
       {onShowEffort && !live && NEEDED_MORE.has(level?.stepUp) && (
         <Button
           size="sm"

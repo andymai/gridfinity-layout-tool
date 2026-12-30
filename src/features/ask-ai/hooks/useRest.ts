@@ -1,19 +1,16 @@
-import { useEffect, useState } from 'react';
 import type { Rest } from '@/agent/client/sessionTypes';
 import { useAskAiStore } from '../store/askAiStore';
 import { canPay } from '../utils/effort';
 import { useCredits } from './useCredits';
+import { usePassed } from './usePassed';
 
-// setTimeout takes a signed 32-bit delay.
-const LONGEST_WAIT_MS = 2 ** 31 - 1;
-// The server's clock decides; a second of slack keeps the first question after the rest from a refusal.
-const SLACK_MS = 1000;
-
-interface RestNow {
+export interface RestNow {
   readonly resting: boolean;
   readonly rest: Rest | null;
   /** Standard has no free question now, but Quick or the reader's credits still answer. */
   readonly standardUsedUp: boolean;
+  /** Why, with `standardUsedUp`. */
+  readonly standardRest: Rest | null;
 }
 
 /**
@@ -25,21 +22,27 @@ interface RestNow {
 export function useRest(chatResting: boolean, chatRest: Rest | null): RestNow {
   const statusResting = useAskAiStore((s) => s.resting);
   const statusRest = useAskAiStore((s) => s.rest);
-  const quickOpen = useAskAiStore((s) => s.quick?.open === true);
+  const quick = useAskAiStore((s) => s.quick);
+  const quickOpen = quick?.open === true;
   const paying = canPay(useCredits(), 'standard');
   const rest = chatResting ? chatRest : statusRest;
-  const backAt = rest?.backAt ?? null;
-  const [now, setNow] = useState(() => Date.now());
-  const over = backAt !== null && now >= backAt;
-  useEffect(() => {
-    // Not after the end: the record of the rest stays, and each wake would schedule the next.
-    if (backAt === null || over) return undefined;
-    const wait = Math.min(Math.max(0, backAt - Date.now() + SLACK_MS), LONGEST_WAIT_MS);
-    const timer = setTimeout(() => setNow(Date.now()), wait);
-    return () => clearTimeout(timer);
-  }, [backAt, now, over]);
+  const over = usePassed(rest?.backAt ?? null);
+  const left = quick?.left ?? null;
+  const leftOver = usePassed(left?.until ?? null);
   const resting = !over && (chatResting || statusResting);
+  // An answer that takes the last free question names it at its start, before the next status does.
+  const last = !resting && quick !== null && left?.standard === 0 && !leftOver;
+  if (last && (paying || (quickOpen && left.quick > 0))) {
+    const own: Rest = { own: true, limit: quick.standardADay, backAt: left.until };
+    return { resting: false, rest: null, standardUsedUp: true, standardRest: own };
+  }
   const standardUsedUp = resting && (paying || (!chatResting && quickOpen));
-  if (!resting || standardUsedUp) return { resting: false, rest: null, standardUsedUp };
-  return { resting, rest, standardUsedUp };
+  if (!resting || standardUsedUp)
+    return {
+      resting: false,
+      rest: null,
+      standardUsedUp,
+      standardRest: standardUsedUp ? rest : null,
+    };
+  return { resting, rest, standardUsedUp, standardRest: null };
 }

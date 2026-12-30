@@ -9,6 +9,7 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Button, IconButton, SidePanel, Stepper } from '@/design-system';
+import { frontPlateTakesCaption } from '@/shared/utils/lowFrontLabelPlan';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
@@ -81,10 +82,12 @@ export function BentoDock({
 }: BentoDockProps) {
   const t = useTranslation();
   const { readoutValue, symbol, mmTitle } = useMeasureUnit();
-  const { labelSpan, labelEnabled } = useDesignerStore(
+  const { labelSpan, needsTabs } = useDesignerStore(
     useShallow((s) => ({
       labelSpan: s.params.label.span === true,
-      labelEnabled: s.params.label.enabled,
+      needsTabs:
+        !s.params.label.enabled &&
+        !(selectedId !== null && frontPlateTakesCaption(s.params, selectedId)),
     }))
   );
 
@@ -257,7 +260,7 @@ export function BentoDock({
                     onCommit={onCommitLabel}
                     focusToken={labelFocusToken}
                   />
-                  {!labelEnabled && (
+                  {needsTabs && (
                     <p className="mt-1 text-micro leading-relaxed text-content-tertiary">
                       {t('binDesigner.bento.labelTabsAuto')}
                     </p>

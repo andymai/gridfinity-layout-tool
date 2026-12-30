@@ -9,6 +9,8 @@ const store = createLocalStorageFlagStore({
   quickstartSeen: 'gridfinity-cutout-quickstart-seen',
 });
 
+export const syncCutoutQuickstartFlags = store.sync;
+
 export interface UseCutoutQuickstartReturn {
   /** Whether the quickstart overlay has been dismissed at least once */
   quickstartSeen: boolean;

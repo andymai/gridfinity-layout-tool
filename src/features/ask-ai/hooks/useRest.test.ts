@@ -18,7 +18,12 @@ describe('useRest', () => {
 
   it('says nothing while Ask AI takes questions', () => {
     const { result } = renderHook(() => useRest(false, null));
-    expect(result.current).toEqual({ resting: false, rest: null, standardUsedUp: false });
+    expect(result.current).toEqual({
+      resting: false,
+      rest: null,
+      standardUsedUp: false,
+      standardRest: null,
+    });
   });
 
   it('takes the rest from the status of the page load, and a newer one from the chat', () => {
@@ -28,9 +33,19 @@ describe('useRest', () => {
       ({ resting, rest }: { resting: boolean; rest: Rest | null }) => useRest(resting, rest),
       { initialProps: { resting: false, rest: null as Rest | null } }
     );
-    expect(result.current).toEqual({ resting: true, rest: all(BACK), standardUsedUp: false });
+    expect(result.current).toEqual({
+      resting: true,
+      rest: all(BACK),
+      standardUsedUp: false,
+      standardRest: null,
+    });
     rerender({ resting: true, rest: own });
-    expect(result.current).toEqual({ resting: true, rest: own, standardUsedUp: false });
+    expect(result.current).toEqual({
+      resting: true,
+      rest: own,
+      standardUsedUp: false,
+      standardRest: null,
+    });
   });
 
   it('ends at the time that the server gave, with no reload', () => {
@@ -43,29 +58,54 @@ describe('useRest', () => {
     act(() => {
       vi.advanceTimersByTime(3000);
     });
-    expect(result.current).toEqual({ resting: false, rest: null, standardUsedUp: false });
+    expect(result.current).toEqual({
+      resting: false,
+      rest: null,
+      standardUsedUp: false,
+      standardRest: null,
+    });
     // The rest is over, so nothing waits for it: a timer here would fire and render in a loop.
     expect(vi.getTimerCount()).toBe(0);
   });
 
   it('goes on with Quick while only Standard rests, and rests when no level takes a question', () => {
-    const quick = { share: 50, open: true, standardADay: 15 };
+    const quick = { share: 50, open: true, standardADay: 15, quickADay: 50, left: null };
     useAskAiStore.setState({ resting: true, rest: all(BACK), quick });
     const { result, rerender } = renderHook(({ chat }) => useRest(chat, chat ? all(BACK) : null), {
       initialProps: { chat: false },
     });
-    expect(result.current).toEqual({ resting: false, rest: null, standardUsedUp: true });
+    expect(result.current).toEqual({
+      resting: false,
+      rest: null,
+      standardUsedUp: true,
+      standardRest: all(BACK),
+    });
     // The chat's own refusal means both levels.
     rerender({ chat: true });
-    expect(result.current).toEqual({ resting: true, rest: all(BACK), standardUsedUp: false });
+    expect(result.current).toEqual({
+      resting: true,
+      rest: all(BACK),
+      standardUsedUp: false,
+      standardRest: null,
+    });
     rerender({ chat: false });
     act(() => useAskAiStore.setState({ quick: { ...quick, open: false } }));
-    expect(result.current).toEqual({ resting: true, rest: all(BACK), standardUsedUp: false });
+    expect(result.current).toEqual({
+      resting: true,
+      rest: all(BACK),
+      standardUsedUp: false,
+      standardRest: null,
+    });
     act(() => {
       useAskAiStore.setState({ quick });
       vi.advanceTimersByTime(BACK - NOW + 2000);
     });
-    expect(result.current).toEqual({ resting: false, rest: null, standardUsedUp: false });
+    expect(result.current).toEqual({
+      resting: false,
+      rest: null,
+      standardUsedUp: false,
+      standardRest: null,
+    });
   });
 
   it('does not rest while credits pay for Standard, also after a refusal in the chat', () => {
@@ -74,12 +114,17 @@ describe('useRest', () => {
     const { result, rerender } = renderHook(({ chat }) => useRest(chat, chat ? all(BACK) : null), {
       initialProps: { chat: false },
     });
-    const goesOn = { resting: false, rest: null, standardUsedUp: true };
+    const goesOn = { resting: false, rest: null, standardUsedUp: true, standardRest: all(BACK) };
     expect(result.current).toEqual(goesOn);
     rerender({ chat: true });
     expect(result.current).toEqual(goesOn);
     act(() => useAskAiStore.setState({ credits: { ...credits, left: 0 } }));
-    expect(result.current).toEqual({ resting: true, rest: all(BACK), standardUsedUp: false });
+    expect(result.current).toEqual({
+      resting: true,
+      rest: all(BACK),
+      standardUsedUp: false,
+      standardRest: null,
+    });
   });
 
   it('stays until a reload when the server gave no time', () => {
@@ -93,6 +138,31 @@ describe('useRest', () => {
       resting: true,
       rest: null,
       standardUsedUp: false,
+      standardRest: null,
     });
+  });
+
+  it('knows from the count of an answer that Standard is used up, before the status says it', () => {
+    const quick = { share: 50, open: true, standardADay: 15, quickADay: 50 };
+    const left = (standard: number, onQuick: number) => ({
+      quick: { ...quick, left: { standard, quick: onQuick, until: BACK } },
+    });
+    const none = { resting: false, rest: null, standardUsedUp: false, standardRest: null };
+    const own: Rest = { own: true, limit: 15, backAt: BACK };
+    const out = { ...none, standardUsedUp: true, standardRest: own };
+    useAskAiStore.setState(left(1, 9));
+    const { result } = renderHook(() => useRest(false, null));
+    expect(result.current).toEqual(none);
+    act(() => useAskAiStore.setState(left(0, 9)));
+    expect(result.current).toEqual(out);
+    // With no question on any level, the field closes after the answer, when the status says so.
+    act(() => useAskAiStore.setState(left(0, 0)));
+    expect(result.current).toEqual(none);
+    act(() => useAskAiStore.setState({ credits: { onSale: true, left: 1, open: true } }));
+    expect(result.current).toEqual(out);
+    act(() => {
+      vi.advanceTimersByTime(BACK - NOW + 2000);
+    });
+    expect(result.current).toEqual(none);
   });
 });

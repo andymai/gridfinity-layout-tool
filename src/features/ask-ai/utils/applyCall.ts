@@ -21,10 +21,11 @@ import { cardKindOf } from './cardKinds';
 import { previewChanges } from './changePreview';
 import { decisionRows } from './decisionRows';
 import { applyDeleteCall, deleteDecision } from './deleteCalls';
-import { applyManageCall, manageUndoes } from './manageCalls';
-import type { ManageActions } from './manageCalls';
+import { applyManageCall, isMadeUnshown, manageUndoes } from '@/features/ask-ai/utils/manageCalls';
+import type { ManageActions } from '@/features/ask-ai/utils/manageCalls';
 import { applyRenameCall, renameDecision } from './renameCalls';
 import { applyReportCall, reportData } from './reportCalls';
+import { declinedDecision } from '@/features/ask-ai/utils/requestCard';
 
 /** What a change takes from the app at Apply. */
 export interface ApplyContext {
@@ -224,8 +225,21 @@ async function applyLayout(
   return result;
 }
 
+function wroteNothing(result: unknown): boolean {
+  const { outcome, made } = (result ?? {}) as { outcome?: unknown; made?: readonly unknown[] };
+  return outcome === 'refused' && (made?.length ?? 0) === 0 && !isMadeUnshown(result);
+}
+
 /** Applies a change that the reader approved, and leaves its row. Resolves with the data for the model. */
 export async function applyCall(call: PreparedCall, context: ApplyContext): Promise<unknown> {
+  const result = await applyKind(call, context);
+  if (!context.signal.aborted && cardKindOf(call) !== 'report' && wroteNothing(result)) {
+    useAskAiDecisions.getState().record(call.id, declinedDecision(call));
+  }
+  return result;
+}
+
+async function applyKind(call: PreparedCall, context: ApplyContext): Promise<unknown> {
   switch (cardKindOf(call)) {
     case 'layout':
       return applyLayout(call, context);

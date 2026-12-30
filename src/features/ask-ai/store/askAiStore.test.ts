@@ -6,10 +6,12 @@ import { useSessionStore } from '@/core/sync/session/useSession';
 import { resetAllStores } from '@/test/testUtils';
 import {
   checkAskAiAvailability,
+  noteLeft,
   refreshAskAiStatus,
   resetAskAiAvailability,
   useAskAiStore,
 } from './askAiStore';
+import type { FreeLeft, Rest } from '@/agent/client/sessionTypes';
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -127,6 +129,55 @@ describe('Ask AI availability', () => {
     }
   });
 
+  it('keeps the free questions that are left, from the status and from an answer', async () => {
+    const backAt = Date.now() + 60_000;
+    const left = { standard: 2, quick: 50, until: new Date(backAt).toISOString() };
+    const quick = { share: 50, open: true, standardADay: 15, quickADay: 50, left };
+    fetchMock.mockResolvedValue(Response.json({ enabled: true, quick }));
+    await checkAskAiAvailability();
+    const kept = { standard: 2, quick: 50, until: backAt };
+    expect(useAskAiStore.getState().quick).toEqual({ ...quick, left: kept });
+    noteLeft({ ...kept, standard: 1 });
+    expect(useAskAiStore.getState().quick?.left).toEqual({ ...kept, standard: 1 });
+    useAskAiStore.setState({ quick: null });
+    noteLeft(kept);
+    expect(useAskAiStore.getState().quick).toBeNull();
+  });
+
+  it('opens Quick again with a new day or a question that came back, and not while its budget is spent', () => {
+    const until = Date.now() + 60_000;
+    const quick = { share: 50, standardADay: 15, quickADay: 50 };
+    const opens = (open: boolean, before: number, now: FreeLeft): boolean | undefined => {
+      const left = { standard: 9, quick: before, until };
+      useAskAiStore.setState({ quick: { ...quick, open, left } });
+      noteLeft(now);
+      return useAskAiStore.getState().quick?.open;
+    };
+    const tomorrow = until + 86_400_000;
+    expect(opens(false, 0, { standard: 14, quick: 50, until: tomorrow })).toBe(true);
+    expect(opens(false, 7, { standard: 14, quick: 50, until: tomorrow })).toBe(true);
+    expect(opens(false, 0, { standard: 9, quick: 1, until })).toBe(true);
+    expect(opens(false, 7, { standard: 8, quick: 7, until })).toBe(false);
+    // The status at the end of the answer closes it.
+    expect(opens(true, 1, { standard: 9, quick: 0, until })).toBe(true);
+  });
+
+  it('ends the rest of the last day when a question counts again, and not the rest of all readers', () => {
+    const quick = { share: 50, open: true, standardADay: 15, quickADay: 50, left: null };
+    const until = Date.now() + 60_000;
+    const left = { standard: 14, quick: 50, until };
+    const after = (rest: Rest, next = left): boolean => {
+      useAskAiStore.setState({ quick, resting: true, rest });
+      noteLeft(next);
+      return useAskAiStore.getState().resting;
+    };
+    expect(after({ own: true, limit: 15, backAt: Date.now() - 1 })).toBe(false);
+    expect(after({ own: false, limit: null, backAt: Date.now() - 1 })).toBe(false);
+    expect(after({ own: true, limit: 15, backAt: until })).toBe(false);
+    expect(after({ own: true, limit: 15, backAt: until }, { ...left, standard: 0 })).toBe(true);
+    expect(after({ own: false, limit: null, backAt: until })).toBe(true);
+  });
+
   it('reads the credits again for another account, and shows none of the last one', async () => {
     const quick = { share: 50, open: true, standardADay: 15 };
     const status = (left: number) =>
@@ -178,7 +229,9 @@ describe('Ask AI availability', () => {
     await checked;
     expect(useAskAiStore.getState()).toMatchObject({ available: true, credits: null });
     answers[1]?.(status(0));
-    await vi.waitFor(() => expect(useAskAiStore.getState().quick).toEqual(quick));
+    await vi.waitFor(() =>
+      expect(useAskAiStore.getState().quick).toEqual({ ...quick, quickADay: null, left: null })
+    );
     expect(useAskAiStore.getState().credits?.left).toBe(0);
   });
 

@@ -28,7 +28,9 @@ export function useLowFrontSection() {
   const t = useTranslation();
   const { lowFront } = params;
   const plan = resolveLowFront(params);
-  const maxHeightMm = Math.floor(lowFrontHeightRange(params)?.max ?? LOW_FRONT_MIN_HEIGHT_MM);
+  const range = lowFrontHeightRange(params);
+  const minHeightMm = range?.min ?? LOW_FRONT_MIN_HEIGHT_MM;
+  const maxHeightMm = Math.max(minHeightMm, Math.floor(range?.max ?? minHeightMm));
 
   const write = useCallback(
     (change: Partial<LowFrontConfig>) => {
@@ -53,9 +55,9 @@ export function useLowFrontSection() {
 
   const setHeight = useCallback(
     (mm: number) => {
-      if (Number.isFinite(mm)) write({ heightMm: clamp(mm, LOW_FRONT_MIN_HEIGHT_MM, maxHeightMm) });
+      if (Number.isFinite(mm)) write({ heightMm: clamp(mm, minHeightMm, maxHeightMm) });
     },
-    [maxHeightMm, write]
+    [maxHeightMm, minHeightMm, write]
   );
 
   const setAngle = useCallback(
@@ -74,13 +76,13 @@ export function useLowFrontSection() {
       enabled: lowFront !== undefined,
       side: lowFront?.side ?? 'front',
       // A bin made shorter keeps the height it stored, and builds this one.
-      heightMm: Math.min(lowFront?.heightMm ?? startHeightMm(maxHeightMm), maxHeightMm),
+      heightMm: clamp(lowFront?.heightMm ?? startHeightMm(maxHeightMm), minHeightMm, maxHeightMm),
       angleDeg: lowFront?.angleDeg ?? DEFAULT_ANGLE_DEG,
       /** Set when the bin is too shallow for the slope that the slider asks for. */
       builtAngleDeg: plan?.steepened ? Math.round(plan.angleDeg) : null,
       opensLip: plan !== null && params.base.stackingLip,
     },
-    meta: { unavailable, maxHeightMm },
+    meta: { unavailable, minHeightMm, maxHeightMm },
     handlers: { toggle, setSide, setHeight, setAngle },
     t,
   };

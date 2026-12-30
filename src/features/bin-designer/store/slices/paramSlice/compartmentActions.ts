@@ -3,6 +3,7 @@
  * plate widths/icons, divider height, and divider overrides.
  */
 
+import { frontPlateTakesCaption } from '@/shared/utils/lowFrontLabelPlan';
 import type { LabelPlateIconId } from '@/shared/constants/labelPlates';
 import { TEXT_MAX_LENGTH } from '@/features/bin-designer/types/text';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
@@ -156,15 +157,16 @@ export function createCompartmentActions(set: Set, get: Get) {
       // not push a second, identical history entry / regeneration.
       if ((prev[compartmentId] ?? '') === clamped) return;
 
-      // A caption is only ever printed by a label tab (`labelTabPlan` returns
-      // nothing while `label.enabled` is false), so writing one with tabs off
-      // stored text that could never become geometry — the Bento dock's label
-      // field looked broken for exactly this reason. Enabling comes in the SAME
-      // history entry: two writes would cost two undos to get back. Never turn
-      // it on where the constraint engine has ruled label tabs out (slotted,
-      // spacer) — that would be a state the panel refuses to show.
+      // Away from the plates of a low front, only a label tab prints a caption, so
+      // text written with the tabs off would never become geometry. Enabling comes
+      // in the SAME history entry: two writes would cost two undos to get back.
+      // Never turn it on where the constraint engine has ruled label tabs out
+      // (slotted, spacer): that would be a state the panel refuses to show.
       const turnTabsOn =
-        clamped !== '' && !params.label.enabled && getFeatureStatus(params, 'label').available;
+        clamped !== '' &&
+        !params.label.enabled &&
+        !frontPlateTakesCaption(params, compartmentId) &&
+        getFeatureStatus(params, 'label').available;
 
       set((state) => {
         pushHistoryEntry(state);

@@ -23,6 +23,7 @@ import {
   admit,
   askStatus,
   dailyQuestions,
+  freeLeft,
   levelAsk,
   openLevels,
   questionsADay,
@@ -319,6 +320,56 @@ describe('the day limits of Ask AI', () => {
       expect(await openLevels('docs', null, true)).toEqual([]);
     });
 
+    it('counts what is left on both levels, for an account also what its address has', async () => {
+      vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '3');
+      const until = '2026-12-09T00:00:00.000Z';
+      expect(await freeLeft(reader)).toEqual({ standard: 3, quick: 2, until });
+      const giveBack = await takeQuestion(reader);
+      await takeQuestion(reader, 'quick');
+      await takeQuestion(reader, 'stepUp');
+      expect(await freeLeft(reader)).toEqual({ standard: 2, quick: 1, until });
+      expect(await askStatus('app', reader)).toMatchObject({
+        quick: { quickADay: 2, left: { standard: 2, quick: 1, until } },
+      });
+      await giveBack?.();
+      expect(await freeLeft(reader)).toMatchObject({ standard: 3 });
+
+      // The address has the questions of 4 accounts. The last ones are gone here for each of them.
+      for (let account = 0; account < ADDRESS_ACCOUNTS; account++) {
+        mocks.readOptionalSession.mockResolvedValue({ userId: `u${account}` });
+        for (let i = 0; i < (account === 0 ? 2 : 3); i++) await takeQuestion(from('3.3.3.3'));
+      }
+      mocks.readOptionalSession.mockResolvedValue({ userId: 'new' });
+      expect(await freeLeft(from('3.3.3.3'))).toEqual({ standard: 1, quick: 2, until });
+      await takeQuestion(from('3.3.3.3'));
+      // This account asked one question, so the panel must not say that it used all of its own.
+      const network = { standard: 0, quick: 2, until, network: true };
+      expect(await freeLeft(from('3.3.3.3'))).toEqual(network);
+      expect(await askStatus('app', from('3.3.3.3'))).toMatchObject({ quick: { left: network } });
+      mocks.readOptionalSession.mockResolvedValue({ userId: 'u1' });
+      expect(await freeLeft(from('3.3.3.3'))).toEqual({ standard: 0, quick: 2, until });
+    });
+
+    it('counts nothing for staff, while Quick is off, and for a count that it cannot read', async () => {
+      vi.stubEnv('APP_ASSISTANT_STAFF', 'u9');
+      mocks.readOptionalSession.mockResolvedValue({ userId: 'u9' });
+      expect(await freeLeft(reader)).toBeNull();
+      expect((await askStatus('app', reader)).quick).not.toHaveProperty('left');
+      mocks.readOptionalSession.mockResolvedValue(null);
+      await takeQuestion(reader);
+      await takeQuestion(reader);
+      const { get } = redis;
+      redis.get = () => Promise.reject(new Error('down'));
+      // An unread count must not close the door, nor count down.
+      expect(await freeLeft(reader)).toMatchObject({ standard: dailyQuestions() });
+      redis.get = get;
+      vi.stubEnv('ASK_AI_QUICK_SHARE', '');
+      expect(await freeLeft(reader)).toBeNull();
+      vi.stubEnv('ASK_AI_QUICK_SHARE', '50');
+      mocks.getRedis.mockReturnValue(null);
+      expect(await freeLeft(reader)).toBeNull();
+    });
+
     it('reports Quick beside the fields that a panel without levels reads', async () => {
       await takeQuestion(reader);
       expect(await askStatus('app', reader)).toMatchObject({
@@ -328,7 +379,11 @@ describe('the day limits of Ask AI', () => {
       });
       await takeQuestion(reader, 'quick');
       await takeQuestion(reader, 'quick');
-      expect(await askStatus('app', reader)).toMatchObject({ quick: { share: 50, open: false } });
+      // With both levels used up, the limit is what the refusal of a question names.
+      expect(await askStatus('app', reader)).toMatchObject({
+        limit: 3,
+        quick: { share: 50, open: false },
+      });
       mocks.resting.mockImplementation((pool: string) => Promise.resolve(pool === 'app'));
       expect(await askStatus('app', from('2.2.2.2'))).toMatchObject({
         resting: true,
