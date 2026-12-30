@@ -323,7 +323,6 @@ interface AskAiLayoutChangesProps {
   readonly behind?: boolean;
 }
 
-/** A proposed layout change: the map of the layout after it, and the change set grouped by kind. */
 export function AskAiLayoutChanges({ call, previewing, behind = false }: AskAiLayoutChangesProps) {
   const t = useTranslation();
   const { locale } = useLocale();
