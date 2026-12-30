@@ -96,6 +96,25 @@ describe('what stands inside an 8 mm wall', () => {
   });
 });
 
+describe('a honeycomb wall', () => {
+  it.each([2.6, 6, 8])('is open through to the outer face at %s mm', (wallThickness) => {
+    const mesh = generateBin(
+      params({
+        height: 6,
+        wallThickness,
+        wallPattern: { ...DEFAULT_BIN_PARAMS.wallPattern, enabled: true, pattern: 'honeycomb' },
+      }),
+      undefined,
+      true
+    );
+    const justInside = -OUTER_HALF + 0.05;
+    const holed = [-12, -8, -4, 0, 4, 8, 12].filter(
+      (x) => verticalSolidSpans(mesh, x, justInside).length > 1
+    );
+    expect(holed.length).toBeGreaterThan(3);
+  });
+});
+
 describe('a bin that its walls fill', () => {
   it('is solid, not a bin with a slit in it', () => {
     const mesh = generateBin(

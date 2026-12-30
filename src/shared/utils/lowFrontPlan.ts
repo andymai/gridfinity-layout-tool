@@ -116,20 +116,21 @@ export function resolveLowFront(params: BinParams): LowFrontPlan | null {
   const wallTopZ = binDimensions(params).wallHeight + collarHeightMm(params);
   const rimZ = wallTopZ + (params.base.stackingLip ? GRIDFINITY_SPEC.LIP_HEIGHT : 0);
 
-  const ledgeMm = Math.max(
-    Math.min(LEDGE_MM, spanMm * 0.2),
-    params.wallThickness + LEDGE_PAST_WALL_MM
-  );
-  const stepRise = Math.min(STEP_RISE_MM, (rimZ - sillZ) * 0.3);
-  const stepZ = sillZ + stepRise;
-  const wantedLean = 1 / Math.tan((lowFront.angleDeg * Math.PI) / 180);
-  const stepLean = Math.min(STEP_LEAN, wantedLean);
   const backKeep = Math.max(
     Math.min(BACK_KEEP_MM, spanMm * 0.25),
     Math.min(farTabReachMm(params, lowFront.side), spanMm * 0.5)
   );
-  const maxRun = spanMm - ledgeMm - stepRise * stepLean - backKeep;
-  const slopeLean = Math.min(wantedLean, maxRun / (rimZ - stepZ));
+  const ledgeMm = Math.min(
+    Math.max(Math.min(LEDGE_MM, spanMm * 0.2), params.wallThickness + LEDGE_PAST_WALL_MM),
+    spanMm - backKeep
+  );
+  const runMm = spanMm - ledgeMm - backKeep;
+  const stepRise = Math.min(STEP_RISE_MM, (rimZ - sillZ) * 0.3);
+  const stepZ = sillZ + stepRise;
+  const wantedLean = 1 / Math.tan((lowFront.angleDeg * Math.PI) / 180);
+  // Thick walls in a shallow bin leave less room than the step asks for.
+  const stepLean = Math.min(STEP_LEAN, wantedLean, (runMm * 0.5) / stepRise);
+  const slopeLean = Math.min(wantedLean, (runMm - stepRise * stepLean) / (rimZ - stepZ));
 
   return {
     side: lowFront.side,

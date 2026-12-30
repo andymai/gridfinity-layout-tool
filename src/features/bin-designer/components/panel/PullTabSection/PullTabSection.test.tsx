@@ -110,6 +110,26 @@ describe('PullTabSection', () => {
     expect(thicknessAt(4)).toBeNull();
     expect(thicknessAt(8)).toBeNull();
   });
+  it('measures the recess from the floor, which a thick wall does not raise', () => {
+    const recessAt = (wallThickness: number): number => {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          height: 3,
+          wallThickness,
+          pullTab: { ...DEFAULT_PULL_TAB, enabled: true, recessHeight: 80 },
+        },
+      });
+      const { unmount } = render(<PullTabSection />);
+      const shown = Number.parseFloat(
+        screen.getByLabelText<HTMLInputElement>('Recess height').value
+      );
+      unmount();
+      return shown;
+    };
+    expect(recessAt(2.6)).toBeGreaterThan(5);
+    expect(recessAt(8)).toBe(recessAt(2.6));
+  });
   it('keeps a tab that has run out of room switchable, so the wall that caused it can go', () => {
     useDesignerStore.setState({
       params: {

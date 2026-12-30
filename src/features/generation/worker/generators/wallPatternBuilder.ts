@@ -89,11 +89,12 @@ import {
 } from '@/shared/utils/slideGeometry';
 
 /**
- * How deep a pattern's prisms run, centred on the wall. The part past the wall's
- * faces stops growing with a thick wall, or it would reach the dividers behind it.
+ * How deep a pattern's prisms run, centred on the wall's inner face. The part past
+ * the outer face stops growing with a thick wall, and with it the part that
+ * reaches toward the dividers.
  */
 export function stampDepthMm(wallThickness: number): number {
-  return wallThickness + 3 * plateThicknessMm(wallThickness);
+  return 2 * (wallThickness + plateThicknessMm(wallThickness));
 }
 
 /**
