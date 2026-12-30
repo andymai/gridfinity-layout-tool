@@ -1,5 +1,59 @@
 # Changelog
 
+## [4.614.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.613.0...gridfinity-layout-tool-v4.614.0) (2026-12-30)
+
+
+### Features
+
+* **ask-ai:** answer on Standard from a second key when the first has no money left ([#7397](https://github.com/andymai/gridfinity-layout-tool/issues/7397)) ([6932dfb](https://github.com/andymai/gridfinity-layout-tool/commit/6932dfbacd84d3373b0591e0c0fd8a91bb3444d2))
+* **ask-ai:** apply a proposed bin from its preview ([#7324](https://github.com/andymai/gridfinity-layout-tool/issues/7324)) ([6c37248](https://github.com/andymai/gridfinity-layout-tool/commit/6c372484829407ba7d2405323df642f7037b00c5))
+* **ask-ai:** check a merge of bins before saying that it works ([#7358](https://github.com/andymai/gridfinity-layout-tool/issues/7358)) ([cea8a23](https://github.com/andymai/gridfinity-layout-tool/commit/cea8a23be89d8b758477f6da79dd372f1993ff3f))
+* **ask-ai:** say where the export button is after opening the window ([#7390](https://github.com/andymai/gridfinity-layout-tool/issues/7390)) ([fde274d](https://github.com/andymai/gridfinity-layout-tool/commit/fde274d031c4ef1a115e594ec3d3953c23bb8622))
+* **baseplate:** warn when a piece leaves almost no room on the print bed ([#7361](https://github.com/andymai/gridfinity-layout-tool/issues/7361)) ([4850add](https://github.com/andymai/gridfinity-layout-tool/commit/4850adddc681de99c44b690857b060937bffe739))
+* **bin-designer:** add a Low front section with a video tip ([#7391](https://github.com/andymai/gridfinity-layout-tool/issues/7391)) ([40875f2](https://github.com/andymai/gridfinity-layout-tool/commit/40875f2e89d8e798b49265e28c61fcabd3e79349))
+* **bin-designer:** let a design lower one wall to a short front ([#7378](https://github.com/andymai/gridfinity-layout-tool/issues/7378)) ([1bb98c3](https://github.com/andymai/gridfinity-layout-tool/commit/1bb98c3c7d082e1390762b41aca2133155b6609a))
+* **bin-designer:** let floor text take the name of each placed bin ([#7323](https://github.com/andymai/gridfinity-layout-tool/issues/7323)) ([277dd4b](https://github.com/andymai/gridfinity-layout-tool/commit/277dd4b05206922e321ade1a4bb62ef5bdf9f161))
+* **cutouts:** add battery and drill bit sets ([#7313](https://github.com/andymai/gridfinity-layout-tool/issues/7313)) ([a5fc543](https://github.com/andymai/gridfinity-layout-tool/commit/a5fc543d0997ef45c77b221972cf9ac4a54a4e81))
+* **design-linking:** merge bins that stand on uneven grid lines ([#7369](https://github.com/andymai/gridfinity-layout-tool/issues/7369)) ([1a1a053](https://github.com/andymai/gridfinity-layout-tool/commit/1a1a053b480c05974405032ed18e3600f8bd8323))
+* **header:** make Export a filled button with its word in every tool ([#7362](https://github.com/andymai/gridfinity-layout-tool/issues/7362)) ([f84f748](https://github.com/andymai/gridfinity-layout-tool/commit/f84f7484b5a83f3ced42ad5a4c3b4185c4f02874))
+* **help:** find settings by the words that people use ([#7330](https://github.com/andymai/gridfinity-layout-tool/issues/7330)) ([c1223a8](https://github.com/andymai/gridfinity-layout-tool/commit/c1223a8e7aaea5a5d513e45b69d2ca404cd2272c))
+* **mobile:** put Export at the bottom of the screen on phones ([#7380](https://github.com/andymai/gridfinity-layout-tool/issues/7380)) ([8c362bb](https://github.com/andymai/gridfinity-layout-tool/commit/8c362bb7a60b75ba2fa36d40027ca1130e903f3d))
+* **print-export:** ask for the printer before a whole layout downloads ([#7360](https://github.com/andymai/gridfinity-layout-tool/issues/7360)) ([43d36f1](https://github.com/andymai/gridfinity-layout-tool/commit/43d36f1c1ea48861cc5eea8ed6936c0ddd7a434c))
+* **print-export:** open the export window when there is no file yet, with the way out ([#7372](https://github.com/andymai/gridfinity-layout-tool/issues/7372)) ([372f413](https://github.com/andymai/gridfinity-layout-tool/commit/372f413b05f518f431f38c297ac414b6e5baf936))
+
+
+### Bug Fixes
+
+* **ask-ai:** count the padding of a baseplate in split_plan ([#7340](https://github.com/andymai/gridfinity-layout-tool/issues/7340)) ([2a44c6c](https://github.com/andymai/gridfinity-layout-tool/commit/2a44c6cf50ded6edda015ccdd622b0d6e6e599c8))
+* **ask-ai:** give an answer when a question reaches the size limit ([#7366](https://github.com/andymai/gridfinity-layout-tool/issues/7366)) ([7b32d91](https://github.com/andymai/gridfinity-layout-tool/commit/7b32d91767a4361fede2bb204c995136e1182d65))
+* **ask-ai:** give the real reason when an export cannot open ([#7363](https://github.com/andymai/gridfinity-layout-tool/issues/7363)) ([13fb8f9](https://github.com/andymai/gridfinity-layout-tool/commit/13fb8f92b7cfcde15ccd4e4f6fa4b4d228093b66))
+* **ask-ai:** link the terms above the button that buys credits ([#7270](https://github.com/andymai/gridfinity-layout-tool/issues/7270)) ([c785b45](https://github.com/andymai/gridfinity-layout-tool/commit/c785b452a499507c2bf5225fce83f979063b1fe5))
+* **ask-ai:** mark the questions of a staff account in the traces ([#7383](https://github.com/andymai/gridfinity-layout-tool/issues/7383)) ([392f493](https://github.com/andymai/gridfinity-layout-tool/commit/392f49367696661fed950e2a241cad388bf97ed0))
+* **ask-ai:** name the settings that a change moved beside the ones asked for ([#7337](https://github.com/andymai/gridfinity-layout-tool/issues/7337)) ([61ed3be](https://github.com/andymai/gridfinity-layout-tool/commit/61ed3bef8a196d736e233fe5689752e8c0a7060f))
+* **ask-ai:** report the errors behind a card that is not available ([#7370](https://github.com/andymai/gridfinity-layout-tool/issues/7370)) ([238210c](https://github.com/andymai/gridfinity-layout-tool/commit/238210c3157e4547448990e9e4bbffeb7763b7cf))
+* **ask-ai:** say on the card when the build lowers a floor raise ([#7377](https://github.com/andymai/gridfinity-layout-tool/issues/7377)) ([b417c68](https://github.com/andymai/gridfinity-layout-tool/commit/b417c685f062c9da54647044daff30f15d07b8e0))
+* **ask-ai:** say undone on the row of a change that was taken back ([#7395](https://github.com/andymai/gridfinity-layout-tool/issues/7395)) ([a83bed2](https://github.com/andymai/gridfinity-layout-tool/commit/a83bed2db3baa3bf2599dfe5463df4ec7bd09ded))
+* **ask-ai:** say what failed on a card that could not be prepared ([#7373](https://github.com/andymai/gridfinity-layout-tool/issues/7373)) ([bc3afa9](https://github.com/andymai/gridfinity-layout-tool/commit/bc3afa9f9f46745b19458089eff9f39ad20ada07))
+* **ask-ai:** show the texts and the grid of compartments in words on a change card ([#7393](https://github.com/andymai/gridfinity-layout-tool/issues/7393)) ([b507542](https://github.com/andymai/gridfinity-layout-tool/commit/b507542764b036bdc2fd7e6a4058c8e12ad4cd13))
+* **ask-ai:** take a plain pocket id for the fix of a thin floor ([#7374](https://github.com/andymai/gridfinity-layout-tool/issues/7374)) ([ec9c610](https://github.com/andymai/gridfinity-layout-tool/commit/ec9c610097f0c8d1655d3cd435a13dbb1ac3452f))
+* **baseplate:** cut slots on the outer edges of a plate in one piece ([#7379](https://github.com/andymai/gridfinity-layout-tool/issues/7379)) ([f3917ce](https://github.com/andymai/gridfinity-layout-tool/commit/f3917ce39e7cf4f16df798b54720a7358aad7013))
+* **bin-designer:** leave the open design when it is deleted ([#7359](https://github.com/andymai/gridfinity-layout-tool/issues/7359)) ([ee6c5fe](https://github.com/andymai/gridfinity-layout-tool/commit/ee6c5fe12bc1ed08adbe27cb8fd57eeade459cb5))
+* **bin-designer:** say why the export of a bin is off ([#7365](https://github.com/andymai/gridfinity-layout-tool/issues/7365)) ([eb34d44](https://github.com/andymai/gridfinity-layout-tool/commit/eb34d444f482a453de58af4855a99b1a981d6711))
+* **generation:** center text on its capital letters ([#7349](https://github.com/andymai/gridfinity-layout-tool/issues/7349)) ([75cfe06](https://github.com/andymai/gridfinity-layout-tool/commit/75cfe06776517d92a6f719d72d049b05a1e62ad4))
+* **generation:** move to occt-wasm 5.31.3 so that a group of cutouts gets its scoop ([#7371](https://github.com/andymai/gridfinity-layout-tool/issues/7371)) ([87fa799](https://github.com/andymai/gridfinity-layout-tool/commit/87fa79996c9de4ac015292100d1025440f6ba20c)), refs [#7368](https://github.com/andymai/gridfinity-layout-tool/issues/7368)
+* **generation:** open the corner between two open sides of a bin ([#7350](https://github.com/andymai/gridfinity-layout-tool/issues/7350)) ([bb46325](https://github.com/andymai/gridfinity-layout-tool/commit/bb46325191b5f1da532239c0970da2b3af68d319))
+* **mobile:** keep the build message off the view bar on phones ([#7394](https://github.com/andymai/gridfinity-layout-tool/issues/7394)) ([38f69f6](https://github.com/andymai/gridfinity-layout-tool/commit/38f69f63002f78c2960ce5bc7dcaa08a18e635b9))
+* **preview:** keep the page on screen while the font of the 3D labels loads ([#7367](https://github.com/andymai/gridfinity-layout-tool/issues/7367)) ([0a09cb6](https://github.com/andymai/gridfinity-layout-tool/commit/0a09cb629d0cff3212f9855df7cfd528a5191e16))
+* **print-export:** do not call a baseplate piece that fits the bed too large ([#7387](https://github.com/andymai/gridfinity-layout-tool/issues/7387)) ([2f720f8](https://github.com/andymai/gridfinity-layout-tool/commit/2f720f867217bf832c12f507e0975ed104a42352))
+* **print-export:** keep the download button of the export window in view ([#7381](https://github.com/andymai/gridfinity-layout-tool/issues/7381)) ([ebb5a34](https://github.com/andymai/gridfinity-layout-tool/commit/ebb5a34a22dfa5bfc2b478aea86d0df2756767f3))
+* **print-export:** put the number of connector keys in the name of the part in a 3MF project ([#7388](https://github.com/andymai/gridfinity-layout-tool/issues/7388)) ([6bbf14b](https://github.com/andymai/gridfinity-layout-tool/commit/6bbf14b55611bced578b7fad03fec64d40c1fd20))
+* **scan:** ask for the scale of a photo in the unit of the app ([#7392](https://github.com/andymai/gridfinity-layout-tool/issues/7392)) ([4f16c5a](https://github.com/andymai/gridfinity-layout-tool/commit/4f16c5a1db53c9413332eefb83fb5eec5923fcb3))
+
+
+### Performance
+
+* **ask-ai:** answer a Standard question in the app at medium effort ([#7376](https://github.com/andymai/gridfinity-layout-tool/issues/7376)) ([0dfefc7](https://github.com/andymai/gridfinity-layout-tool/commit/0dfefc7194779520fd0395aaa7e67cacfebf7de5)), refs [#7375](https://github.com/andymai/gridfinity-layout-tool/issues/7375)
+
 ## [4.613.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.612.0...gridfinity-layout-tool-v4.613.0) (2026-12-30)
 
 
