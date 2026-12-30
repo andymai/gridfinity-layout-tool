@@ -157,7 +157,7 @@ The existing share endpoints (`/api/share`) run `filterLayoutContent` because sh
 4. Release the Ko-fi supporter link and pull the public badge (`unlinkSupporterAccount`)
 5. Leave every held mesh file's holder set (`releaseAllAccountMeshes`); the files are shared by content hash, so they stay. A mesh upload records its hold only while its session exists, so this must follow step 1
 6. `DEL users:{uid}:*` (indexes, profile, indexUpdatedAt, tombstoneSweep, meshes, meshUsage, proposals) and the account's community sets, except those that name a leftover file. Then end newer sessions
-7. End the grants again, and drop the copies kept before the writes of assistants (`revokeAllGrants`, `dropAccountVersions`). A pending code makes a grant and `keep` adds a copy only while the profile key exists, so this must follow step 6
+7. End the grants again, drop the copies kept before the writes of assistants, and delete the Ask AI credits (`revokeAllGrants`, `dropAccountVersions`, `forgetCredits`). A pending code makes a grant, `keep` adds a copy and a payment adds credits only while the profile key exists, so this must follow step 6. The payment records stay, without the account
 8. Clear the session cookie, unless the body names the session
 
 Step 4 leaves the **donor record** on the supporters wall, because it names no

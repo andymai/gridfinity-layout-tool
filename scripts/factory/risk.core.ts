@@ -9,11 +9,11 @@ export type RiskArea = 'savedData' | 'ci';
 const RISK_PATHS: Readonly<Record<RiskArea, readonly RegExp[]>> = {
   savedData: [
     /^api\/(auth|oauth|sync|share|supporters|community|meshes)(\/|\.ts$)/,
-    /^api\/(kofi-webhook|liveblocks-auth)\.ts$/,
+    /^api\/(credits|kofi-webhook|liveblocks-auth|stripe-webhook)\.ts$/,
     /^api\/mcp\/account\.ts$/,
     /^api\/_lib\/(account|blobStore|community|cookies|lwwTiebreaker|mesh|quota|redis|session|share|supporter|user)[^/]*$/,
     /^api\/_lib\/\w*[vV]alidation\w*\.ts$/,
-    /^api\/_lib\/oauth\//,
+    /^api\/_lib\/(credits|oauth)\//,
     /^api\/_lib\/mcp\/(account|proposal|scopeGate|version)[^/]*$/,
     /^src\/core\/(storage|sync)\//,
     /^src\/core\/cqrs\/(store\/|subscribers\/libraryPersistence\.ts$)/,

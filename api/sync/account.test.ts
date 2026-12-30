@@ -266,6 +266,9 @@ async function listStored({ prefix, cursor }: { prefix: string; cursor?: string 
 }
 const listMock = vi.fn(listStored);
 
+const forgetCredits = vi.hoisted(() => vi.fn());
+vi.mock('../_lib/credits/ledger', () => ({ forgetCredits }));
+
 vi.mock('@vercel/blob', async (importOriginal) => ({
   ...(await importOriginal<typeof VercelBlob>()),
   del: (targets: string | string[]) => delMock(targets),
@@ -554,17 +557,20 @@ describe('DELETE /api/sync/account', () => {
     );
   });
 
-  it('removes the Ask AI credits of this account only', async () => {
-    setHash('users:user-1:credits', { balance: '25' });
-    setHash('users:user-2:credits', { balance: '25' });
+  it('removes the Ask AI credits after the profile, so that no payment can add new ones', async () => {
+    redisStore.set('users:user-1:profile', '{}');
+    let profileLeft: boolean | null = null;
+    forgetCredits.mockImplementationOnce(() => {
+      profileLeft = redisStore.has('users:user-1:profile');
+    });
 
     const { default: handler } = await import('./account');
     const res = makeRes();
     await handler(makeReq(), res as unknown as VercelResponse);
 
     expect(res._status).toBe(204);
-    expect(redisHashes.has('users:user-1:credits')).toBe(false);
-    expect(redisHashes.has('users:user-2:credits')).toBe(true);
+    expect(forgetCredits).toHaveBeenCalledExactlyOnceWith(mockRedis, 'user-1');
+    expect(profileLeft).toBe(false);
   });
 
   it('removes the proposals that assistants sent', async () => {

@@ -54,8 +54,12 @@ async function receive(request: Request): Promise<Response> {
         captureServerEvent('ask_ai_credits_refunded', 'stripe-webhook', { credits: taken });
       return done({ ok: true });
     }
-    if (await grantCredits(redis, event)) {
+    const grant = await grantCredits(redis, event);
+    if (grant === 'added') {
       captureServerEvent('ask_ai_credits_bought', 'stripe-webhook', { credits: event.credits });
+    }
+    if (grant === 'no-account') {
+      logger.error('Refund this payment: its account was deleted', { payment: event.id });
     }
     return done({ ok: true });
   } catch (error) {
