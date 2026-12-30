@@ -22,6 +22,7 @@ import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { useToastStore } from '@/core/store/toast';
 import { trackToolConverted } from '@/shared/analytics/posthog';
 import { getErrorMessage } from '@/shared/utils/errors';
+import { isErr } from '@/core/result';
 import { useTranslation } from '@/i18n';
 import type { ExportFileFormat } from '@/shared/types/bin';
 import { isPreviewShowing, useBaseplatePageStore } from '../store/baseplatePageStore';
@@ -182,13 +183,18 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
         );
 
         const { pieces, splitStats } = exported;
-        const project = oneProject
+        const packed = oneProject
           ? await plateProjectDownload(exported, {
               bedWidthMm: printBedSize,
               bedDepthMm: printBedDepthMm,
               printSettings,
             })
           : null;
+        if (packed !== null && isErr(packed)) {
+          useToastStore.getState().addToast(t('binDesigner.importedMesh.exportFailed'), 'error');
+          return false;
+        }
+        const project = packed?.value;
         const download = project ?? baseplateDownload(exported, format);
         void deliverExport(download.blob, download.fileName);
         if (project && project.oversizeNames.length > 0) {

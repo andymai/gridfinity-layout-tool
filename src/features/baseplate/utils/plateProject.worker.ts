@@ -3,7 +3,7 @@ import type { PlateProjectRequest } from './plateProject';
 
 self.addEventListener('message', ({ data }: MessageEvent<PlateProjectRequest>) => {
   void buildPlateProject(data).then(
-    (project) => self.postMessage(project, { transfer: [project.data] }),
+    (built) => self.postMessage(built, { transfer: built.ok ? [built.value.data] : [] }),
     () => self.postMessage(null)
   );
 });

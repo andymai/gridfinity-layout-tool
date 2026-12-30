@@ -1,15 +1,18 @@
 // @vitest-environment node
 import { afterEach, expect, it, vi } from 'vitest';
+import type { Result, ValidationError } from '@/core/result';
 import { buildSTLBufferFromIndexed } from '@/shared/generation/export';
 import type { ProjectFileResult } from '@/shared/generation/buildProjectFile';
 import type { PlateProjectRequest } from '@/features/baseplate/utils/plateProject';
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('hands over the project, and null for a part that it cannot read', async () => {
-  const answers: (ProjectFileResult | null)[] = [];
+type Answer = Result<ProjectFileResult, ValidationError> | null;
+
+it('hands over the project, or the reason why there is none', async () => {
+  const answers: Answer[] = [];
   const worker = Object.assign(new EventTarget(), {
-    postMessage(answer: ProjectFileResult | null, options: StructuredSerializeOptions): void {
+    postMessage(answer: Answer, options: StructuredSerializeOptions): void {
       answers.push(structuredClone(answer, options));
     },
   });
@@ -31,7 +34,10 @@ it('hands over the project, and null for a part that it cannot read', async () =
   await vi.waitFor(() => expect(answers).toHaveLength(1));
   send(new ArrayBuffer(4));
   await vi.waitFor(() => expect(answers).toHaveLength(2));
-  expect(answers[0]).toMatchObject({ partCount: 2, plateCount: 1, oversizeNames: [] });
-  expect(answers[0]?.data.byteLength).toBeGreaterThan(0);
-  expect(answers[1]).toBeNull();
+  expect(answers[0]).toMatchObject({
+    ok: true,
+    value: { partCount: 2, plateCount: 1, oversizeNames: [] },
+  });
+  expect(answers[0]?.ok === true && answers[0].value.data.byteLength).toBeGreaterThan(0);
+  expect(answers[1]).toMatchObject({ ok: false, error: { kind: 'ValidationError' } });
 });

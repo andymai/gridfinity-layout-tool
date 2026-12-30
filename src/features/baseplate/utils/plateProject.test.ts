@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
+import { isErr, unwrapOr } from '@/core/result';
 import { mm } from '@/core/types';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import type { StoredBaseplateParams } from '@/core/types';
 import type { MarginPiece, ResolvedBaseplateParams } from '@/shared/types/bin';
 import { buildSTLBufferFromIndexed } from '@/shared/generation/export';
 import { generateBaseplateDirect } from '@/shared/generation/directMesh';
+import type { ProjectFileResult } from '@/shared/generation/buildProjectFile';
 import { plateOrigin } from '@/shared/generation/platePacking';
 import { buildBaseplateExportPieces } from '@/features/baseplate/utils/buildBaseplateExportPieces';
 import type { BaseplateExportBridge } from '@/features/baseplate/utils/buildBaseplateExportPieces';
@@ -90,7 +92,7 @@ function expectOnBed(parts: readonly PlacedPart[], bedMm: number): void {
   }
 }
 
-const build = (parts: readonly PlateProjectPart[], bedMm: number) =>
+const request = (parts: readonly PlateProjectPart[], bedMm: number) =>
   buildPlateProject({
     name: 'plate',
     parts,
@@ -98,6 +100,15 @@ const build = (parts: readonly PlateProjectPart[], bedMm: number) =>
     bedDepthMm: bedMm,
     printSettings: PRINT_SETTINGS,
   });
+
+async function build(
+  parts: readonly PlateProjectPart[],
+  bedMm: number
+): Promise<ProjectFileResult> {
+  const project = unwrapOr(await request(parts, bedMm), null);
+  if (project === null) throw new Error('No project');
+  return project;
+}
 
 /** The pieces have the real footprint, tongues and all. The key and the strips are plain slabs. */
 function bridge(): BaseplateExportBridge {
@@ -198,6 +209,10 @@ describe('buildPlateProject', () => {
       { name: 'A1', stl: slab(100, 100), copies: 1 },
       { name: 'A2', stl, copies: 1 },
     ];
-    await expect(build(parts, 256)).rejects.toThrow();
+    expect(isErr(await request(parts, 256))).toBe(true);
+  });
+
+  it('fails when there is no part', async () => {
+    expect(isErr(await request([], 256))).toBe(true);
   });
 });

@@ -172,6 +172,20 @@ describe('useBaseplateExport', () => {
       expect(files).toContain('print-guide.txt');
     });
 
+    it('gives no file when a piece has no geometry, and says that the export failed', async () => {
+      useBaseplatePageStore.getState().setTiling(tiling([]));
+      await download({ oneProject: true });
+      await clearExportCache();
+      h.deliverExport.mockClear();
+      h.exportBaseplate.mockResolvedValue({ data: new ArrayBuffer(84) });
+      const { result } = renderHook(() => useBaseplateExport());
+      await act(async () => {
+        expect(await result.current.downloadBaseplate('3mf', { oneProject: true })).toBe(false);
+      });
+      expect(h.deliverExport).not.toHaveBeenCalled();
+      expect(toasts()).toContain('Export failed. Try again');
+    });
+
     it('names the parts that no bed holds', async () => {
       await download({ oneProject: true }, 300);
       expect(toasts()).toContain('Larger than your print bed: A1, B1');

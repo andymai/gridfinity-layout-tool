@@ -1,4 +1,5 @@
-import { getUserMessage, isErr } from '@/core/result';
+import { err, isErr, ok, validationImportFailed } from '@/core/result';
+import type { Result, ValidationError } from '@/core/result';
 import { buildLayoutProjectFile, footprintOf } from '@/shared/generation/buildProjectFile';
 import type { ProjectFileResult } from '@/shared/generation/buildProjectFile';
 import type { ThreeMFObject } from '@/shared/generation/export';
@@ -22,16 +23,29 @@ export interface PlateProjectRequest {
 }
 
 /** `buildLayoutProjectFile` leaves out a part without geometry, and a plate with a gap is no use. */
-function objectsOf({ name, stl, copies }: PlateProjectPart): ThreeMFObject[] {
+function objectsOf({
+  name,
+  stl,
+  copies,
+}: PlateProjectPart): Result<ThreeMFObject[], ValidationError> {
   const mesh = parseSTLBinary(stl);
-  if (isErr(mesh)) throw new Error(getUserMessage(mesh.error));
-  if (mesh.value.vertices.length === 0) throw new Error(`Part ${name} has no geometry`);
-  return Array.from({ length: copies }, () => ({ name, ...mesh.value }));
+  if (isErr(mesh)) return mesh;
+  if (mesh.value.vertices.length === 0) {
+    return err(validationImportFailed([`Part ${name} has no geometry`]));
+  }
+  return ok(Array.from({ length: copies }, () => ({ name, ...mesh.value })));
 }
 
-export async function buildPlateProject(request: PlateProjectRequest): Promise<ProjectFileResult> {
+export async function buildPlateProject(
+  request: PlateProjectRequest
+): Promise<Result<ProjectFileResult, ValidationError>> {
   const { name, parts, bedWidthMm, bedDepthMm, printSettings } = request;
-  const objects = parts.flatMap(objectsOf);
+  const objects: ThreeMFObject[] = [];
+  for (const part of parts) {
+    const copies = objectsOf(part);
+    if (isErr(copies)) return copies;
+    objects.push(...copies.value);
+  }
   // The split fills the bed to its edges, so the usual margin would call a piece that fits too large.
   const room = objects.map(({ vertices }) => {
     const { widthMm, depthMm } = footprintOf(vertices);
@@ -45,6 +59,7 @@ export async function buildPlateProject(request: PlateProjectRequest): Promise<P
     marginMm: Math.max(0, Math.min(DEFAULT_PLATE_MARGIN_MM, ...room)),
     quarterTurns: true,
   });
-  if (project === null) throw new Error('This baseplate has no parts');
-  return project;
+  return project === null
+    ? err(validationImportFailed(['The baseplate has no parts']))
+    : ok(project);
 }
