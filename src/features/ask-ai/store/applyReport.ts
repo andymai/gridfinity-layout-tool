@@ -23,7 +23,14 @@ interface ApplyResult {
   readonly created?: boolean;
   readonly build?: AppliedBuild;
   readonly made?: readonly unknown[];
+  readonly added?: number;
+  readonly changed?: number;
+  readonly removed?: number;
 }
+
+/** A pack of pockets that already sit well only names the smaller bin, and leaves no undo step. */
+const wroteNothing = ({ added, changed, removed }: ApplyResult): boolean =>
+  added === 0 && changed === 0 && removed === 0;
 
 function told(result: ApplyResult | null, t: TFunction): Omit<ApplyReport, 'callId'> {
   if (result?.outcome !== 'applied') {
@@ -31,12 +38,14 @@ function told(result: ApplyResult | null, t: TFunction): Omit<ApplyReport, 'call
     const message = t(partly ? 'askAi.passed.saved' : 'askAi.passed.failed');
     return { message, type: 'error', undoes: false };
   }
-  const undoes = result.created !== true;
+  const undoes = result.created !== true && !wroteNothing(result);
   if (result.build?.state === 'failed') {
     const reason = result.build.failure?.message ?? '';
     return { message: t('askAi.change.buildFailed', { reason }), type: 'error', undoes };
   }
-  const message = t(undoes ? 'askAi.decision.applied' : 'binDesigner.newDesignCreated');
+  const message = t(
+    result.created === true ? 'binDesigner.newDesignCreated' : 'askAi.decision.applied'
+  );
   return { message, type: 'success', undoes };
 }
 

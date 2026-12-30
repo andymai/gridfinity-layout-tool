@@ -26,6 +26,20 @@ describe('reportApply', () => {
   it.each([
     ['a change', { outcome: 'applied' }, 'Applied', 'success', true],
     ['a built change', { outcome: 'applied', build: build('built') }, 'Applied', 'success', true],
+    [
+      'changed pockets',
+      { outcome: 'applied', added: 0, changed: 2, removed: 0 },
+      'Applied',
+      'success',
+      true,
+    ],
+    [
+      'a pack that only names a smaller bin',
+      { outcome: 'applied', added: 0, changed: 0, removed: 0, room: [{ path: 'width', value: 2 }] },
+      'Applied',
+      'success',
+      false,
+    ],
     ['a new design', { outcome: 'applied', created: true }, 'New design created', 'success', false],
     [
       'a failed build',
