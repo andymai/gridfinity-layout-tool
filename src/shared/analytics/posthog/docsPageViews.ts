@@ -1,7 +1,7 @@
 /**
  * Page views for the docs site, which has no other PostHog code. The docs
- * share the app's origin, so `persistence: 'localStorage'` and the app's
- * host give a reader one PostHog ID across the docs and the app.
+ * share the app's origin and its visitor ID, so a reader has one PostHog ID
+ * across the docs and the app.
  */
 
 /**
@@ -28,8 +28,11 @@ export async function startDocsPageViews(
   firstUrl: string
 ): Promise<DocsPageChanged | null> {
   if (!key || !analyticsOn()) return null;
-  const { default: posthog } = await import('posthog-js');
-  posthog.init(key, {
+  const [{ default: posthog }, { initWithVisitorId }] = await Promise.all([
+    import('posthog-js'),
+    import('./visitorId'),
+  ]);
+  initWithVisitorId(posthog, key, {
     api_host: 'https://f.gridfinitylayouttool.com',
     ui_host: 'https://us.posthog.com',
     persistence: 'localStorage',

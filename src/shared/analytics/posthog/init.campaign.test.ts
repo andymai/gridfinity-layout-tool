@@ -118,7 +118,7 @@ describe('analytics turned on again after a reload', () => {
     expect(newId).not.toBe(oldId);
     expect(sent.map((e) => e.event)).toContain('$pageview');
     expect(new Set(sent.map((e) => e.properties.distinct_id))).toEqual(new Set([newId]));
-    expect(sent.flatMap((e) => e.$set?.designs_created ?? [])).toEqual([0]);
+    expect(sent.flatMap((e) => e.$set ?? [])).toEqual([]);
     expect(JSON.stringify(sent)).not.toContain(oldId);
 
     loadPage();
@@ -189,7 +189,15 @@ describe('campaign tags of a landing', () => {
   beforeEach(setUp);
   afterEach(tearDown);
 
-  it('reach the page view, the person and the session after the planner changed the address', async () => {
+  /** As every browser from before visitors went without a profile. */
+  const giveProfile = async (): Promise<void> => {
+    const { initAnalytics, whenPosthogReady } = await import('./init');
+    initAnalytics();
+    (await whenPosthogReady())?.createPersonProfile();
+    loadPage();
+  };
+
+  it('reach the page view and the session after the planner changed the address', async () => {
     window.history.replaceState(null, '', `/?tool=layout&${LANDING}`);
     const { initAnalytics } = await import('./init');
     initAnalytics();
@@ -203,14 +211,22 @@ describe('campaign tags of a landing', () => {
       $session_entry_utm_campaign: 'launch',
       $session_entry_rdt_cid: 'click-1',
     });
-    expect((await event('$identify')).$set_once).toMatchObject({
-      $initial_utm_source: 'reddit',
-      $initial_utm_campaign: 'launch',
-      $initial_rdt_cid: 'click-1',
-    });
+  });
+
+  it('reach a profile that the visitor gets later in the visit', async () => {
+    window.history.replaceState(null, '', `/?${LANDING}`);
+    const { initAnalytics, whenPosthogReady } = await import('./init');
+    initAnalytics();
+    openLayout();
+
+    (await whenPosthogReady())?.setPersonProperties({ email_opt_in: true });
+
+    const { $set_once } = await event('$set');
+    expect($set_once).toMatchObject({ $initial_utm_source: 'reddit', utm_source: 'reddit' });
   });
 
   it('reach utm_captured and the first-touch person values', async () => {
+    await giveProfile();
     window.history.replaceState(null, '', `/?${LANDING}`);
     const { initAnalytics } = await import('./init');
     initAnalytics();
@@ -222,31 +238,34 @@ describe('campaign tags of a landing', () => {
   });
 
   it('come with the person properties on events that go out anyway', async () => {
+    await giveProfile();
+    const { trackDesignCreated } = await import('./events');
+    trackDesignCreated();
     window.history.replaceState(null, '', `/?${LANDING}`);
     const { initAnalytics } = await import('./init');
     initAnalytics();
     openLayout();
     await event('utm_captured');
 
-    expect(await event('$pageview')).not.toHaveProperty('$set');
-    const identify = await event('$identify');
-    expect(identify.$set).toMatchObject({ designs_created: 0 });
-    expect(identify.$set_once).toHaveProperty('first_seen');
+    expect((await event('$pageview')).$set).toMatchObject({ designs_created: 1 });
     expect(sent.map((e) => e.event)).not.toContain('$set');
   });
 
   it('leave no person property of a deleted person for the next one', async () => {
-    const { initAnalytics, optInAnalytics, optOutAnalytics } = await import('./init');
+    await giveProfile();
+    const { initAnalytics, optInAnalytics, optOutAnalytics, whenPosthogReady } =
+      await import('./init');
     const { trackDesignCreated, trackEvent } = await import('./events');
     const { pruneAnalyticsData } = await import('./identity');
     initAnalytics();
-    await event('$identify');
+    const posthog = await whenPosthogReady();
     trackDesignCreated();
 
     optOutAnalytics();
     pruneAnalyticsData();
     sent.length = 0;
     optInAnalytics();
+    posthog?.createPersonProfile();
     await vi.waitFor(() => {
       trackEvent('after_opt_in');
       expect(sent.map((e) => e.$set?.designs_created)).toContain(0);

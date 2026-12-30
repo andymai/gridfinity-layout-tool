@@ -1,9 +1,7 @@
 /**
  * Analytics identity management — user ID, first-seen, storage.
- * Provides stable anonymous user identity for PostHog analytics.
+ * The user ID comes from `visitorId.ts`. Imports nothing: the docs load it too.
  */
-
-import { generateUUID } from '@/shared/utils';
 
 // CONSOLIDATED ANALYTICS STORAGE
 
@@ -117,30 +115,7 @@ export function pruneAnalyticsData(): void {
   }
 }
 
-// STABLE USER IDENTITY
-
-/**
- * Get or create a stable user ID for anonymous users.
- * This persists across sessions within the same browser.
- * Falls back to a session-only UUID if localStorage is unavailable.
- */
-export function getStableUserId(): string {
-  try {
-    const data = loadAnalyticsData();
-    if (!data.userId) {
-      data.userId = generateUUID();
-      if (!data.firstSeen) {
-        data.firstSeen = new Date().toISOString();
-      }
-      saveAnalyticsData(data);
-    }
-    return data.userId;
-  } catch {
-    // localStorage unavailable (private browsing, storage full, etc.)
-    // Fall back to a session-only ID
-    return generateUUID();
-  }
-}
+// FIRST SEEN
 
 /**
  * Get the date this user was first seen.
