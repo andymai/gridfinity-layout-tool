@@ -314,6 +314,23 @@ describe('SplitViewStrip', () => {
     ).toBeTruthy();
   });
 
+  it('leaves the piece name out of the note when a custom plan has one piece', () => {
+    const onePiece = {
+      ...baseTiling,
+      isSplit: false,
+      isCustomSplit: true,
+      pieces: [baseTiling.pieces[0]],
+    };
+    render(
+      <SplitViewStrip
+        {...defaultProps}
+        tiling={onePiece}
+        tightPieces={[{ label: 'A1', roomMm: 0.5 }]}
+      />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(/^baseplate\.bedRoomTight$/);
+  });
+
   // The map used to lay out its tracks in grid UNITS while padding is mm on the
   // outermost pieces, so a padded plate's edge tracks were drawn the same width
   // as its interior ones and every seam sat at the wrong fraction of the plate.

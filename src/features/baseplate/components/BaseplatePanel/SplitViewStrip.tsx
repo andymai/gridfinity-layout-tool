@@ -330,7 +330,7 @@ export function SplitViewStrip({
         </div>
       )}
 
-      <BedRoomNote pieces={tightPieces} named />
+      <BedRoomNote pieces={tightPieces} named={tiling.isSplit} />
 
       {tiling.paddingReductionHint && (
         <div className="mx-4 mb-2 rounded bg-accent/10 px-2.5 py-1.5 text-label text-accent">
