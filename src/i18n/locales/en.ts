@@ -4692,6 +4692,10 @@ const en: Record<string, string> = {
   'binDesigner.exportBridge.message':
     'Planning a whole drawer? Put this bin in your layout and choose its place.',
   'binDesigner.exportBridge.action': 'Place this bin in a layout',
+  'binDesigner.layoutExportOffer.message':
+    'Printing the whole drawer? One ZIP holds the bins of this layout and its baseplate.',
+  'binDesigner.layoutExportOffer.action_one': 'Download the {count} bin of this layout',
+  'binDesigner.layoutExportOffer.action_other': 'Download all {count} bins of this layout',
   'binDesigner.cutoutDesktopOnly':
     'The cutout editor is available on desktop. Please switch to a wider screen to use this feature.',
   'binDesigner.walls.pattern.label': 'Wall pattern',

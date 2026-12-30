@@ -2092,6 +2092,8 @@
   "binDesigner.placeInLayout.action": "放入布局",
   "binDesigner.placeInLayout.defaultName": "自定义收纳盒",
   "binDesigner.placeInLayout.staged": "已将\"{name}\"加入暂存区。拖动到网格上即可。",
+  "binDesigner.layoutExportOffer.message": "要打印整个抽屉吗？一个 ZIP 就包含此布局的收纳盒和底板。",
+  "binDesigner.layoutExportOffer.action_other": "下载此布局的全部 {count} 个收纳盒",
   "binDesigner.exportBridge.action": "将此收纳盒放入布局",
   "binDesigner.exportBridge.message": "在规划整个抽屉吗？把这个收纳盒放进你的布局，并选择它的位置。",
   "binDesigner.plateFitGroup": "标签片贴合",
