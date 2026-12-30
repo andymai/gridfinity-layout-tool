@@ -16,7 +16,7 @@ import { resetAllStores } from '@/test/testUtils';
 import { CheckUnavailable, designOrItsSave, designShown } from '@/features/ask-ai/adapter';
 import { designerAdapter, designerPlace } from './designerAdapter';
 import { markWritten } from './appliedBuild';
-import { changeChecksOf, checkDesignFindings } from './designCheck';
+import { changeChecksOf, checkDesignFindings } from '@/shell/AskAi/adapters/designCheck';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 
 type Place = Parameters<typeof designerPlace>[0];
