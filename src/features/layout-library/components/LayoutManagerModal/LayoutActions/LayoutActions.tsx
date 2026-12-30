@@ -217,7 +217,7 @@ export function LayoutActions({
                 <>
                   <div className="border-t border-stroke my-1" />
                   <Button
-                    variant="ghost"
+                    variant={isConfirmingDelete ? 'danger' : 'ghost'}
                     fullWidth
                     role="menuitem"
                     onClick={handleDelete}
@@ -225,7 +225,7 @@ export function LayoutActions({
                       flex-col items-start gap-0.5 rounded-none px-3 py-2 text-left text-sm font-normal
                       ${
                         isConfirmingDelete
-                          ? 'bg-danger text-on-dark hover:bg-danger'
+                          ? 'bg-none bg-danger hover:brightness-100'
                           : 'text-danger hover:bg-surface hover:text-danger'
                       }
                     `}
@@ -248,7 +248,7 @@ export function LayoutActions({
                       {isConfirmingDelete ? t('layouts.confirmDelete.confirm') : t('common.delete')}
                     </span>
                     {isConfirmingDelete && entry.preview.binCount > 0 && (
-                      <span className="text-xs opacity-70 ml-6">
+                      <span className="text-xs ml-6">
                         {t('layouts.binsWillBeDeleted', { count: entry.preview.binCount })}
                       </span>
                     )}
