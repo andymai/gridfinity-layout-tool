@@ -8,7 +8,7 @@
 
 import { useModelEdges } from '@/shared/components/preview/useModelEdges';
 import { useMemo } from 'react';
-import { Text } from '@react-three/drei';
+import { SceneText } from '@/shared/components/preview/SceneText';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { usePreviewColors } from '@/shared/components/preview/usePreviewColors';
@@ -113,7 +113,7 @@ function PieceMesh({
         </lineSegments>
       )}
       {isExploded && (
-        <Text
+        <SceneText
           position={[center.x, center.y, labelZ]}
           fontSize={5}
           color={colors.labelColor}
@@ -125,7 +125,7 @@ function PieceMesh({
           raycast={() => null}
         >
           {size ? `${entry.label}\n${size}` : entry.label}
-        </Text>
+        </SceneText>
       )}
     </group>
   );

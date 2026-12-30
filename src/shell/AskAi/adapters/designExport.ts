@@ -17,6 +17,7 @@ import { showsColors } from '@/features/bin-designer/utils/multiColorDesign';
 import { hasMeshImprints } from '@/shared/generation/meshAsset';
 import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 import { designLabelPlates } from '@/shared/utils/labelSocketPlan';
+import { engineRefusal } from '@/shell/AskAi/adapters/engineProblem';
 import { applyDesignsExportCall, prepareDesignsExportCall } from './designsExport';
 import { exportButtonPlace } from './exportButtonPlace';
 
@@ -83,12 +84,18 @@ export function exportFacts(): ExportFacts | null {
 const isDesigns = (input: unknown): boolean =>
   (input as { kind?: unknown } | null)?.kind === 'designs';
 
+function prepareInDesigner(input: unknown): PreparedExport {
+  const refusal: OpenExportData | null = isDesignPreviewActive()
+    ? { outcome: 'refused', reason: PREVIEW }
+    : engineRefusal('designer', input, useDesignerStore.getState().wasmStatus);
+  if (refusal !== null) return { kind: 'refused', data: refusal };
+  return prepareExport(exportFacts(), input);
+}
+
 export async function prepareExportCall(call: BrowserCall): Promise<PreparedCall> {
   // Saved designs export from the library, so the open design and its preview do not matter.
   if (isDesigns(call.input)) return prepareDesignsExportCall(call);
-  const prepared: PreparedExport = isDesignPreviewActive()
-    ? { kind: 'refused', data: { outcome: 'refused', reason: PREVIEW } }
-    : prepareExport(exportFacts(), call.input);
+  const prepared = prepareInDesigner(call.input);
   if (prepared.kind === 'refused') {
     return {
       id: call.id,
@@ -132,8 +139,7 @@ export async function applyExportCall(
   ) {
     return { outcome: 'refused', reason: OTHER_DESIGN };
   }
-  if (isDesignPreviewActive()) return { outcome: 'refused', reason: PREVIEW };
-  const prepared = prepareExport(exportFacts(), data.input);
+  const prepared = prepareInDesigner(data.input);
   if (prepared.kind === 'refused') return prepared.data;
   const planned = prepared.export;
   if (JSON.stringify(planned) !== JSON.stringify(data.export)) {

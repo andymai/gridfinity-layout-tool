@@ -23,7 +23,7 @@ import type {
 } from './agent.js';
 import type { AskCorpus } from './corpus.js';
 import { LAST_ROUND_NOTE, SYSTEM_PROMPT } from './prompt.js';
-import { requestTokens } from './size.js';
+import { LAST_ROUND_EXTRA_TOKENS, estimateTokens, requestTokens } from './size.js';
 import { costUsd } from './spend.js';
 import { createToolRunner, toolDefinitions } from './tools.js';
 import { z } from 'zod';
@@ -353,13 +353,120 @@ describe('runAgent', () => {
     });
   });
 
-  it('stops a turn when the last round reported more than the size budget leaves', async () => {
-    const big = { ...usage, cache_read_input_tokens: 149_000, output_tokens: 900 };
-    const { client, calls } = scripted([{ ...toolRound, usage: big }, answerRound]);
+  const lastNote = { role: 'system', content: LAST_ROUND_NOTE };
+  const noticesOf = (events: AgentEvent[]) => events.filter((e) => e.type === 'notice');
+  const reporting = (tokens: number): Round => ({
+    ...toolRound,
+    usage: { ...usage, cache_read_input_tokens: tokens - 1100 },
+  });
+
+  it('answers in one last round when the round before reported more than the size budget leaves', async () => {
+    const { client, calls } = scripted([reporting(150_000), answerRound]);
+    const events: AgentEvent[] = [];
+    const held = budget();
+    const asked = { ...options(client, events, held), sizeBudget: 150_000 };
+    const result = await runAgent(asked);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]?.tool_choice).toEqual({ type: 'none' });
+    expect(result.answer).toBe('Layers stack bins.');
+    expect(noticesOf(events)).toEqual([]);
+    expect(asked.progress.sizeLimit).toBe(true);
+    expect(held.reserve.mock.calls[1]?.[0]).toBeGreaterThanOrEqual(
+      150_000 + estimateTokens(calls[1]?.messages.at(-2)?.content) + estimateTokens(lastNote)
+    );
+  });
+
+  it('answers a turn that comes back from the browser over the size budget', async () => {
+    const { client, calls } = scripted([answerRound]);
+    const events: AgentEvent[] = [];
+    const back = options(client, events);
+    const result = await runAgent({
+      ...back,
+      firstRound: 2,
+      sizeBudget: 150_000,
+      sizeFloor: 150_001,
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.tool_choice).toEqual({ type: 'none' });
+    expect(calls[0]?.messages).toEqual([...back.messages, lastNote]);
+    expect(result.answer).toBe('Layers stack bins.');
+    expect(noticesOf(events)).toEqual([]);
+  });
+
+  it('gives the last round no more than its extra room, the note included', async () => {
+    const most = 150_000 + LAST_ROUND_EXTRA_TOKENS - estimateTokens(lastNote);
+    const resumed = { firstRound: 2, sizeBudget: 150_000 };
+    const fits = scripted([answerRound]);
+    await runAgent({ ...options(fits.client, []), ...resumed, sizeFloor: most });
+    expect(fits.calls).toHaveLength(1);
+
+    const over = scripted([answerRound]);
+    const events: AgentEvent[] = [];
+    const asked = options(over.client, events);
+    await runAgent({ ...asked, ...resumed, sizeFloor: most + 1 });
+    expect(over.calls).toHaveLength(0);
+    expect(noticesOf(events)).toEqual([{ type: 'notice', code: 'tooLong' }]);
+    expect(asked.progress.sizeLimit).toBe(true);
+  });
+
+  it('stops after a tool round whose results pass the extra room', async () => {
+    const { client, calls } = scripted([reporting(200_000), answerRound]);
     const events: AgentEvent[] = [];
     await runAgent({ ...options(client, events), sizeBudget: 150_000 });
     expect(calls).toHaveLength(1);
-    expect(events.at(-1)).toEqual({ type: 'notice', code: 'tooLong' });
+    expect(noticesOf(events)).toEqual([{ type: 'notice', code: 'tooLong' }]);
+  });
+
+  it.each([
+    ['tooLong', 'end_turn'],
+    ['tooLong', 'stop_sequence'],
+    ['truncated', 'max_tokens'],
+    ['refusal', 'refusal'],
+  ])('sends only %s when the last round for size ends on %s with no text', async (code, stop) => {
+    const { client, calls } = scripted([
+      reporting(150_000),
+      { events: [], content: [], stopReason: stop },
+    ]);
+    const events: AgentEvent[] = [];
+    const result = await runAgent({ ...options(client, events), sizeBudget: 150_000 });
+    expect(calls).toHaveLength(2);
+    expect(result.answer).toBe('');
+    expect(noticesOf(events)).toEqual([{ type: 'notice', code }]);
+  });
+
+  it('rests when the budget refuses the last round for size', async () => {
+    const { client, calls } = scripted([reporting(150_000), answerRound]);
+    const events: AgentEvent[] = [];
+    let rounds = 0;
+    const held = budget(() => rounds++ < 1);
+    await runAgent({ ...options(client, events, held), sizeBudget: 150_000 });
+    expect(calls).toHaveLength(1);
+    expect(noticesOf(events)).toMatchObject([{ code: 'resting' }]);
+  });
+
+  it('writes the note one time when the size limit comes at the last allowed round', async () => {
+    const { client, calls } = scripted([
+      toolRound,
+      toolRound,
+      toolRound,
+      toolRound,
+      reporting(150_000),
+      answerRound,
+    ]);
+    const asked = { ...options(client, []), sizeBudget: 150_000 };
+    await runAgent(asked);
+    expect(calls).toHaveLength(6);
+    expect(calls[5]?.messages.filter((m) => m.content === LAST_ROUND_NOTE)).toHaveLength(1);
+    expect(calls[5]?.messages.at(-1)).toEqual(lastNote);
+    expect(asked.progress.sizeLimit).toBe(true);
+  });
+
+  it('marks no size limit on a question that stays under it', async () => {
+    const { client, calls } = scripted([toolRound, answerRound]);
+    const asked = { ...options(client, []), sizeBudget: 150_000 };
+    await runAgent(asked);
+    expect(calls[1]?.tool_choice).toBeUndefined();
+    expect(asked.progress.sizeLimit).toBeUndefined();
   });
 
   it('starts from the size that the handler counted for the chat', async () => {
@@ -370,16 +477,23 @@ describe('runAgent', () => {
     expect(events.at(-1)).toEqual({ type: 'notice', code: 'tooLong' });
   });
 
-  it('stops a turn before a round that would pass the size budget', async () => {
+  it('answers without tools, after the note, when a tool round fills the chat', async () => {
     const { client, calls } = scripted([toolRound, answerRound]);
     const events: AgentEvent[] = [];
     const first = requestTokens(corpus, 'docs', toolDefinitions(corpus), [
       { role: 'user', content: 'How do layers work?' },
     ]);
     const result = await runAgent({ ...options(client, events), sizeBudget: first + 50 });
-    expect(calls).toHaveLength(1);
-    expect(events.at(-1)).toEqual({ type: 'notice', code: 'tooLong' });
-    expect(result.answer).toBe('');
+    expect(calls).toHaveLength(2);
+    expect(calls[0]?.tool_choice).toBeUndefined();
+    expect(calls[1]?.tool_choice).toEqual({ type: 'none' });
+    expect(calls[1]?.messages.at(-2)).toMatchObject({
+      role: 'user',
+      content: [{ type: 'tool_result', tool_use_id: 'toolu_1' }],
+    });
+    expect(calls[1]?.messages.at(-1)).toEqual(lastNote);
+    expect(result.answer).toBe('Layers stack bins.');
+    expect(noticesOf(events)).toEqual([]);
   });
 
   it('asks with the cache, the fallback and the thinking binding', async () => {

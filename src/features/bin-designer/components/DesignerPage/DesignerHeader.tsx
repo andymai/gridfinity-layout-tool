@@ -101,7 +101,6 @@ export function DesignerHeader({
   const previewBlocked = t('binDesigner.preview.applyOrDiscardFirst');
   const publishHint = previewActive ? previewBlocked : t('community.publish.form.preparingPreview');
 
-  // A tablet header has no room for these two either: the name would shrink to a letter.
   const newItem = (
     <Menu.Item onClick={() => void startNewDesign()}>{t('binDesigner.newDesign')}</Menu.Item>
   );
@@ -115,11 +114,11 @@ export function DesignerHeader({
     </Menu.Item>
   );
 
-  // A phone header has room for the name and four buttons. The name opens the
-  // design list, so on a phone these fold into the menu.
-  const phoneMenuItems = (
+  // Below the width where the support links fold, these fold too, or the name
+  // shrinks to a letter.
+  const foldedItems = (!isDesktop || compactLinks) && (
     <>
-      {newItem}
+      {!isDesktop && newItem}
       <Menu.Item
         onClick={openPublish}
         disabled={!canPublish}
@@ -146,7 +145,7 @@ export function DesignerHeader({
           </Menu.Item>
         </>
       )}
-      {resetItem}
+      {!isDesktop && resetItem}
     </>
   );
 
@@ -165,11 +164,6 @@ export function DesignerHeader({
 
   return (
     <header className="h-12 flex items-center justify-between px-4 bg-surface-secondary border-b border-stroke-subtle">
-      {previewActive && (
-        <span id="design-preview-blocked-hint" className="sr-only">
-          {previewBlocked}
-        </span>
-      )}
       {isDesktop ? (
         /* ---- Desktop action bar ---- */
         <>
@@ -247,30 +241,34 @@ export function DesignerHeader({
               />
             )}
 
-            {isBin && <CopySettingsMenu variant="header" />}
+            {isBin && !compactLinks && <CopySettingsMenu variant="header" />}
 
             <AddToLayoutButton />
 
             {/* Publish button (community showcase) */}
-            {!canPublish && (
-              <span id="community-publish-disabled-hint" className="sr-only">
-                {publishHint}
-              </span>
+            {!compactLinks && (
+              <>
+                {!canPublish && (
+                  <span id="community-publish-disabled-hint" className="sr-only">
+                    {publishHint}
+                  </span>
+                )}
+                <Button
+                  variant="ghost"
+                  onClick={openPublish}
+                  disabled={!canPublish}
+                  className="relative px-2 py-1.5 text-sm font-normal rounded-md transition-all text-content-secondary bg-transparent hover:bg-surface-hover hover:text-content flex items-center gap-1.5"
+                  title={previewActive ? previewBlocked : t('community.publishButtonAria')}
+                  aria-label={t('community.publishButtonAria')}
+                  aria-describedby={canPublish ? undefined : 'community-publish-disabled-hint'}
+                >
+                  <CommunityIcon />
+                  <span className="hidden whitespace-nowrap min-[1920px]:inline">
+                    {t('community.publishButton')}
+                  </span>
+                </Button>
+              </>
             )}
-            <Button
-              variant="ghost"
-              onClick={openPublish}
-              disabled={!canPublish}
-              className="relative px-2 py-1.5 text-sm font-normal rounded-md transition-all text-content-secondary bg-transparent hover:bg-surface-hover hover:text-content flex items-center gap-1.5"
-              title={previewActive ? previewBlocked : t('community.publishButtonAria')}
-              aria-label={t('community.publishButtonAria')}
-              aria-describedby={canPublish ? undefined : 'community-publish-disabled-hint'}
-            >
-              <CommunityIcon />
-              <span className="hidden whitespace-nowrap min-[1920px]:inline">
-                {t('community.publishButton')}
-              </span>
-            </Button>
           </div>
 
           <div className={HEADER_FIT_ROW}>
@@ -311,21 +309,24 @@ export function DesignerHeader({
                   />
                 </svg>
               </IconButton>
-              <IconButton
-                variant="ghost"
-                touchTarget={false}
-                onClick={() => setVersionsOpen(true)}
-                title={t('binDesigner.versions.open')}
-                aria-label={t('binDesigner.versions.open')}
-              >
-                <VersionsIcon />
-              </IconButton>
+              {!compactLinks && (
+                <IconButton
+                  variant="ghost"
+                  touchTarget={false}
+                  onClick={() => setVersionsOpen(true)}
+                  title={t('binDesigner.versions.open')}
+                  aria-label={t('binDesigner.versions.open')}
+                >
+                  <VersionsIcon />
+                </IconButton>
+              )}
             </div>
             <div className="w-px h-6 bg-stroke-subtle mx-2" />
             <HeaderSupportLinks
               compact={compactLinks}
               keepKofi
               askAi={AskAiButton && <AskAiButton />}
+              leadingItems={foldedItems}
             />
           </div>
         </>
@@ -361,7 +362,7 @@ export function DesignerHeader({
               onTouchMove={handleNameTouchEnd}
               onTouchEnd={handleNameTouchEnd}
               onTouchCancel={handleNameTouchEnd}
-              className="flex-1 mx-3 min-w-0 flex items-center justify-center gap-1 px-2 py-1 text-sm font-normal rounded-md text-content-secondary bg-transparent hover:bg-surface-hover"
+              className="h-11 flex-1 mx-3 min-w-0 flex items-center justify-center gap-1 px-2 py-1 text-sm font-normal rounded-md text-content-secondary bg-transparent hover:bg-surface-hover"
               title={t('binDesigner.openDesignList')}
             >
               <span className="truncate">{designName}</span>
@@ -394,23 +395,6 @@ export function DesignerHeader({
                 )}
 
                 <AddToLayoutButton />
-
-                {/* Publish button (community showcase) */}
-                {!canPublish && (
-                  <span id="community-publish-disabled-hint" className="sr-only">
-                    {publishHint}
-                  </span>
-                )}
-                <IconButton
-                  variant="ghost"
-                  className="relative"
-                  onClick={openPublish}
-                  disabled={!canPublish}
-                  aria-label={t('community.publishButtonAria')}
-                  aria-describedby={canPublish ? undefined : 'community-publish-disabled-hint'}
-                >
-                  <CommunityIcon />
-                </IconButton>
               </>
             )}
 
@@ -446,31 +430,8 @@ export function DesignerHeader({
                 />
               </svg>
             </IconButton>
-            {!isMobile && (
-              <IconButton
-                variant="ghost"
-                onClick={() => setVersionsOpen(true)}
-                aria-label={t('binDesigner.versions.open')}
-              >
-                <VersionsIcon />
-              </IconButton>
-            )}
-            {!isMobile && isBin && <CopySettingsMenu variant="icon" />}
             {AskAiButton && <AskAiButton iconOnly={isMobile} />}
-            <HeaderSupportLinks
-              compact
-              showLanguage={!isMobile}
-              leadingItems={
-                isMobile ? (
-                  phoneMenuItems
-                ) : (
-                  <>
-                    {newItem}
-                    {resetItem}
-                  </>
-                )
-              }
-            />
+            <HeaderSupportLinks compact showLanguage={!isMobile} leadingItems={foldedItems} />
           </div>
         </>
       )}

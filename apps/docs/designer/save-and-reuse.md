@@ -56,6 +56,8 @@ Each design has a menu. To open it, click the ⋮ button of the design. On a wid
 
 After you delete a design, the message shows <Ui k="common.undo" /> for 10 seconds. Click it to bring the design back with its versions and its links to layout bins. This also works when you deleted several designs at once. When the message is gone, or after you close or reload the page, the design stays deleted.
 
+When you delete the open design, the design that you changed last opens. If no design is left, a new bin opens. <Ui k="common.undo" /> opens the deleted design again, unless you already work on another one.
+
 The library lives in your browser. Sign in to keep the same designs on every device. See [Accounts and sync](../sharing/accounts-and-sync) and [Saved designs](../concepts/saved-designs).
 
 <Screenshot id="designer-save-and-reuse-library" alt="The Saved designs list with design thumbnails, the tag filter bar and the menu of one design open from its ⋮ button." spec="Bin designer, Saved designs dialog open with 5 or more designs, two of them tagged. Open the three-dot menu of one design so its actions show. Crop to the dialog." />
@@ -70,7 +72,7 @@ To go back to the start settings in the open bin, click <Ui k="binDesigner.reset
 
 A **version** is a named checkpoint of one design. Undo history ends when you reload the page, but a version stays until you delete it. Save one before you try a risky change.
 
-1. Click <Ui k="binDesigner.versions.open" /> in the header.
+1. Click <Ui k="binDesigner.versions.open" /> in the header. In a window narrower than 1100 px, on a tablet and on a phone, it is in the <Ui k="header.moreLinks" /> menu.
 2. Click <Ui k="binDesigner.versions.save" />.
 3. Type a name, for example the clearance that you test, and click <Ui k="binDesigner.versions.confirmSave" />.
 

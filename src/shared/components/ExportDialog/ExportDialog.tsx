@@ -7,7 +7,7 @@
  * button(s).
  */
 
-import { useCallback, useEffect, useMemo, useRef, type ReactNode, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Checkbox, Input } from '@/design-system';
 import { Dialog } from '@/design-system/Dialog';
 import { ProgressBar } from '@/design-system/ProgressBar';
@@ -192,6 +192,15 @@ export function ExportDialog({
 }: ExportDialogProps) {
   const t = useTranslation();
   const customInputRef = useRef<HTMLInputElement>(null);
+  const downloadRef = useRef<HTMLButtonElement>(null);
+
+  // A pressed way out leaves the focus on the window until the download turns on.
+  useEffect(() => {
+    const dialog = downloadRef.current?.closest('[role="dialog"]');
+    if (canExport && dialog && document.activeElement === dialog) {
+      downloadRef.current?.focus({ preventScroll: true });
+    }
+  }, [canExport]);
 
   // The display name (without extension) for the input field
   const fileNameWithoutExt = useMemo(() => {
@@ -436,6 +445,7 @@ export function ExportDialog({
             <DownloadStatus waiting={waiting} ready={canExport ? resolvedDownloadLabel : ''} />
             {/* Primary Download Button */}
             <Button
+              ref={downloadRef}
               variant="primary"
               fullWidth
               onClick={onDownload}

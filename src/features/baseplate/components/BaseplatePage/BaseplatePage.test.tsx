@@ -849,12 +849,10 @@ describe('BaseplatePage while export is off', () => {
     });
     render(<BaseplatePage />);
     expect(
-      within(screen.getByRole('dialog')).getByText('baseplate.splitOverBed')
+      within(screen.getByRole('dialog')).getByText('baseplate.pieceLabel: baseplate.splitOverBed')
     ).toBeInTheDocument();
-    expect(mocks.translated).toHaveBeenCalledWith('baseplate.splitOverBed', {
-      pieces: 'A1',
-      mm: 80,
-    });
+    expect(mocks.translated).toHaveBeenCalledWith('baseplate.pieceLabel', { label: 'A1' });
+    expect(mocks.translated).toHaveBeenCalledWith('baseplate.splitOverBed', { mm: 80 });
   });
 
   it.each(['stopped', 'failed'] as const)('reloads from the window on %s', (reason) => {

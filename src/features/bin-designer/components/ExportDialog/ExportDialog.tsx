@@ -19,6 +19,8 @@ import { claimPlaceBinOffer } from '@/features/bin-designer/utils/placeBinOffer'
 import { LayoutExportOffer } from '@/features/bin-designer/components/LayoutExportOffer';
 import { claimLayoutExportOffer } from '@/features/bin-designer/utils/layoutExportOffer';
 import { useExport } from '@/features/bin-designer/hooks/useExport';
+import { useExportNotReady } from '@/features/bin-designer/hooks/useExportNotReady';
+import { engineIssue } from '@/shared/generation/engineIssue';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import { slantedBinFitsOnlyDiagonally } from '@/shared/utils/slantPlan';
 import { useLabelPlateExport } from '@/features/bin-designer/hooks/useLabelPlateExport';
@@ -43,7 +45,6 @@ import {
   blockedByDesignPreview,
   useDesignPreviewActive,
 } from '@/features/bin-designer/store/designPreview';
-import { useExportNotReady } from '../../hooks/useExportNotReady';
 import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { designId } from '@/core/types';
 import type { DesignId } from '@/core/types';
@@ -118,9 +119,7 @@ export function ExportDialog() {
   const { canPublish, openPublish } = useCommunityPublishEntry();
   const previewActive = useDesignPreviewActive();
   const notReady = useExportNotReady();
-  const noEngine = useDesignerStore(
-    ({ wasmStatus }) => wasmStatus === 'error' || wasmStatus === 'unsupported'
-  );
+  const wasmStatus = useDesignerStore((s) => s.wasmStatus);
   const setExportDialogOpen = useDesignerStore((s) => s.setExportDialogOpen);
   const chooseSplit = useDesignerStore((s) => s.chooseExportSplit);
   const setExportFileNameConfig = useDesignerStore((s) => s.setExportFileNameConfig);
@@ -205,7 +204,7 @@ export function ExportDialog() {
     several: severalSizes,
     onSeveralChange: setSeveralSizes,
     // A size that fails can still leave others that build.
-    notReady: previewActive || noEngine ? notReady : null,
+    notReady: previewActive || engineIssue(wasmStatus, engineReady) ? notReady : null,
     onExported: shakeForExport,
     onClose: closeDialog,
   });
@@ -665,7 +664,7 @@ export function ExportDialog() {
           </>
         ) : null
       }
-      estimates={estimateRows}
+      estimates={triangleCount > 0 ? estimateRows : null}
       estimatesTitle={t('binDesigner.printEstimatesPla')}
       estimatesDisclaimer={t('binDesigner.printEstimatesDisclaimer', {
         nozzle: printSettings.nozzleSizeMm,

@@ -335,6 +335,32 @@ describe('BaseplatePanel', () => {
     expect(pieceButtons.length).toBe(2);
   });
 
+  it('notes a plate in one piece that leaves almost no room on the bed', () => {
+    const wholePlate = (paddingLeft: number): BaseplateTiling => ({
+      ...splitTiling,
+      isSplit: false,
+      cols: 1,
+      colSizes: [6],
+      totalWidthUnits: 6,
+      pieces: [
+        {
+          ...splitTiling.pieces[0],
+          widthUnits: 6,
+          paddingLeft,
+          edges: { left: 'exterior', right: 'exterior', front: 'exterior', back: 'exterior' },
+        },
+      ],
+    });
+    mockTiling = wholePlate(3);
+    const { rerender } = render(<BaseplatePanel />);
+    expect(screen.getByText('baseplate.bedRoomTight')).toBeInTheDocument();
+    expect(screen.queryByText('baseplate.splitReason')).not.toBeInTheDocument();
+
+    mockTiling = wholePlate(0);
+    rerender(<BaseplatePanel key="no-margin" />);
+    expect(screen.queryByText('baseplate.bedRoomTight')).not.toBeInTheDocument();
+  });
+
   it('renders magnet toggle as switch', () => {
     render(<BaseplatePanel />);
     expect(screen.getByRole('switch', { name: /magnetHoles/i })).toBeInTheDocument();

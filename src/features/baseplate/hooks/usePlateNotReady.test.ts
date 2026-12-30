@@ -56,7 +56,7 @@ describe('usePlateNotReady', () => {
   });
 
   describe('when a piece is larger than the bed', () => {
-    const overBed = (isCustomSplit: boolean): void => {
+    const overBed = (isCustomSplit: boolean, isSplit = false): void => {
       const tiling: BaseplateTiling = {
         ...computeBaseplateTiling(
           { ...DEFAULT_BASEPLATE_PARAMS, width: 4, depth: 4, gridUnitMm: 42 } as never,
@@ -64,6 +64,7 @@ describe('usePlateNotReady', () => {
           256
         ),
         isCustomSplit,
+        isSplit,
         bedOverages: [{ label: 'A1', overWidthMm: 79.5, overDepthMm: 0 }],
       };
       useBaseplatePageStore.setState({ tiling });
@@ -78,10 +79,15 @@ describe('usePlateNotReady', () => {
       });
       overBed(true);
       const { message, actions } = blocked('overBed');
-      expect(message).toContain('A1');
+      expect(message).toBe('Too large for the print bed by 80 mm.');
       expect(actions?.map(({ label }) => label)).toEqual(['Split to fit the bed']);
       act(() => actions?.[0].onClick?.());
       expect(useLayoutStore.getState().layout.baseplateParams?.splitOverride).toBeUndefined();
+    });
+
+    it('names the piece only on a split plate, where its label shows', () => {
+      overBed(true, true);
+      expect(blocked('overBed').message).toBe('Piece A1: Too large for the print bed by 80 mm.');
     });
 
     it('offers no split where the automatic one is over already', () => {

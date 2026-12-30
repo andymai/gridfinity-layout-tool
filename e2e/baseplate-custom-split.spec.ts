@@ -70,7 +70,7 @@ test.describe('Baseplate custom split lines', () => {
       if ((await lane.getAttribute('aria-pressed')) === 'true') await lane.click();
     }
 
-    await expect(page.getByRole('alert')).toContainText("won't fit the print bed");
+    await expect(page.getByRole('alert')).toContainText('Too large for the print bed');
     await expect(page.getByRole('button', { name: /^Export/ })).toBeDisabled();
   });
 });

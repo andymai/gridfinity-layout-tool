@@ -692,6 +692,22 @@ describe('exportLayoutFiles', () => {
       expect(names).toContain('baseplate/print-guide.txt');
     });
 
+    it('accepts only the faults that the person saw, and names each fault when it stops', async () => {
+      const open = vi.fn(() => box({ open: true }));
+      const base = openSheet({ bridge: bridge({ exportBin: open, exportLabelPlates: open }) });
+      const [first, second] = base.loaded.map(({ id }) => id);
+      const accept = (designIds: DesignId[], labelPlates: boolean) =>
+        exportLayoutFiles({ ...base, acceptedFaults: { designIds, labelPlates } });
+
+      expect(await accept([first], true)).toMatchObject({
+        kind: 'meshFault',
+        designs: [{ designId: first }, { designId: second }],
+        labelPlates: true,
+      });
+      expect((await accept([first, second], false)).kind).toBe('meshFault');
+      expect((await accept([first, second], true)).kind).toBe('zip');
+    });
+
     it('does not stop a ZIP of STEP files', async () => {
       expect((await exportLayoutFiles(openSheet({ format: 'step' }))).kind).toBe('zip');
     });

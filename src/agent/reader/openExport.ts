@@ -69,6 +69,12 @@ export interface LayoutExportFacts {
   readonly skipped: number;
 }
 
+interface OverBedPiece {
+  readonly label: string;
+  readonly overWidthMm: number;
+  readonly overDepthMm: number;
+}
+
 /** What the baseplate page's export window offers, as the page plans the plate now. */
 export interface BaseplateExportFacts {
   readonly name: string;
@@ -79,8 +85,7 @@ export interface BaseplateExportFacts {
   readonly splitChoice: boolean;
   /** Vertical stack is on, which STL and 3MF print as towers. */
   readonly stack: boolean;
-  /** Pieces of a custom split that the print bed cannot hold: the page keeps its export off. */
-  readonly overBed: number;
+  readonly overBed: readonly OverBedPiece[];
 }
 
 export interface PlannedExport {
@@ -378,6 +383,22 @@ export function prepareLayoutExport(
   };
 }
 
+const OVER_BED_NAMED = 5;
+
+function overBedReason(pieces: readonly OverBedPiece[]): string {
+  const one = pieces.length === 1;
+  const named = pieces
+    .slice(0, OVER_BED_NAMED)
+    .map(
+      ({ label, overWidthMm, overDepthMm }) =>
+        `${label} (${Math.ceil(Math.max(overWidthMm, overDepthMm))} mm over)`
+    )
+    .join(', ');
+  const unnamed = pieces.length - OVER_BED_NAMED;
+  const more = unnamed > 0 ? `, and ${unnamed} more` : '';
+  return `${one ? 'One piece' : `${pieces.length} pieces`} of the plate's split ${one ? 'is' : 'are'} larger than the reader's print bed: ${named}${more}. The baseplate page keeps its export off until each piece fits. Offer to change the split, or tell the reader to reset it on the baseplate page.`;
+}
+
 export function prepareBaseplateExport(
   facts: BaseplateExportFacts,
   input: unknown
@@ -385,11 +406,7 @@ export function prepareBaseplateExport(
   const parsed = parseExport(input);
   if (!parsed.ok) return parsed.refusal;
   if (parsed.input.kind !== 'baseplate') return elsewhere(input);
-  if (facts.overBed > 0) {
-    return refused(
-      `${facts.overBed === 1 ? 'One piece' : `${facts.overBed} pieces`} of the plate's split ${facts.overBed === 1 ? 'is' : 'are'} larger than the reader's print bed, so the baseplate page keeps its export off. Tell the reader to change the split on the baseplate page, or reset it.`
-    );
-  }
+  if (facts.overBed.length > 0) return refused(overBedReason(facts.overBed));
   const format = parsed.input.format ?? facts.savedFormat;
   // STEP never stacks, as the page plans it.
   const stacked = facts.stack && format !== 'step';
