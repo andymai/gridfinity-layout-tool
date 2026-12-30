@@ -5,6 +5,7 @@ import { useLayoutStore, useSelectionStore, useViewStore, useToastStore } from '
 import { inspectorHidden } from '@/core/store/view';
 import { useMutations } from '@/shared/contexts';
 import { useResponsive, useExpandToFit } from '@/shared/hooks';
+import { useBinRemoval } from '@/shared/hooks/useBinRemoval';
 import { useContextMenu } from '@/shared/hooks/useContextMenu';
 import { useOpenInspector } from '@/shared/hooks/useOpenInspector';
 import { copySources } from '@/shared/utils/binCopy';
@@ -58,32 +59,19 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   const { menuRef } = useContextMenu();
 
   const layout = useLayoutStore((state) => state.layout);
-  const {
-    deleteBins,
-    moveBinsToStaging,
-    moveBinFromStaging,
-    restoreBinsFromStaging,
-    duplicateBin,
-    updateBin,
-  } = useMutations();
+  const { moveBinsToStaging, moveBinFromStaging, restoreBinsFromStaging, duplicateBin, updateBin } =
+    useMutations();
   const setSelectedBins = useSelectionStore((state) => state.setSelectedBins);
   const isInspectorHidden = useViewStore(inspectorHidden);
   const addToast = useToastStore((state) => state.addToast);
   const { expandBins } = useExpandToFit();
+  const removeBins = useBinRemoval();
 
   const { isDesktop, isMobile } = useResponsive();
   const openInspector = useOpenInspector(isMobile);
 
   const handleDelete = () => {
-    // Track deletion BEFORE executing (need bin data)
-    const deleteIds = expandPairIds(new Set([bin.id]), layout.bins);
-    mlTracking.trackBinsDeletion(
-      layout.bins.filter((b) => deleteIds.has(b.id)),
-      'context_menu'
-    );
-
-    batch(() => deleteBins([...deleteIds]));
-    setSelectedBins([]);
+    removeBins([bin.id], 'context_menu');
     onClose();
   };
 

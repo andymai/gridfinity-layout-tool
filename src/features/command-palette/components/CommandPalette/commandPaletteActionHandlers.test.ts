@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useActionHandlers } from './commandPaletteActionHandlers';
 import { useHalfGridModeStore, useLayoutStore, useToastStore } from '@/core/store';
@@ -17,6 +17,7 @@ import {
 import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { layoutCommands } from '@/test/layoutCommands';
+import { mlTracking } from '@/shared/analytics/useMLTracking';
 
 const L1 = layerId('layer1');
 const L2 = layerId('layer2');
@@ -300,6 +301,20 @@ describe('bulk bin actions', () => {
       expect(useLayoutStore.getState().layout.bins.map((b) => b.id)).toEqual([binId('placed')]);
       expect(useToastStore.getState().toasts.at(-1)?.message).toBe('Cleared 2 bins from stash');
       expect(useHistoryStore.getState().past).toHaveLength(1);
+    });
+
+    it('records one bulk deletion of the stashed bins', () => {
+      const record = vi.spyOn(mlTracking, 'trackBinsDeletion');
+      onTestFinished(() => record.mockRestore());
+      const stashed = [
+        createTestBin({ id: binId('s1'), layerId: STAGING_ID }),
+        createTestBin({ id: binId('s2'), layerId: STAGING_ID }),
+      ];
+      seed([...stashed, createTestBin({ id: binId('placed'), layerId: L1 })]);
+
+      run('clear-staging');
+
+      expect(record.mock.calls).toEqual([[stashed, 'bulk']]);
     });
 
     it('clears a full stash in one store update', () => {
