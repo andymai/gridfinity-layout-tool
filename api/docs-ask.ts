@@ -1,3 +1,4 @@
+import { waitUntil } from '@vercel/functions';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { bodyBytes } from './_lib/bodyBytes.js';
 import { doorAccess, doorOf, staffAccount } from './_lib/docsAsk/access.js';
@@ -118,7 +119,10 @@ async function handleAsk(
   });
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+async function respond(
+  req: VercelRequest,
+  res: VercelResponse
+): Promise<VercelResponse | undefined> {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'GET' && req.method !== 'POST') return methodNotAllowed(res, 'GET, POST');
   try {
@@ -155,4 +159,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!res.headersSent) return sendError(res, 500, ErrorCode.SERVER_ERROR, 'Ask AI failed');
     res.end();
   }
+  return undefined;
+}
+
+/**
+ * The host can end this function as soon as the reader leaves
+ * (`supportsCancellation` in vercel.json). Every operation can still have a
+ * charge, a payment or a trace to record then, so each one runs to its end.
+ */
+export default function handler(
+  req: VercelRequest,
+  res: VercelResponse
+): Promise<VercelResponse | undefined> {
+  const work = respond(req, res);
+  waitUntil(work);
+  return work;
 }

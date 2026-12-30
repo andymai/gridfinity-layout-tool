@@ -49,6 +49,8 @@ export interface AskTrace {
   readonly latencySeconds: number;
   readonly error: string | null;
   readonly generations: readonly Generation[];
+  /** What the daily cap took for calls that ended early: an estimate that can be more than their cost. */
+  readonly unfinishedUsd?: number | undefined;
   /** The question came with a photo. The trace records only that. */
   readonly photo: boolean;
   readonly photoScale?: PhotoScaleFacts | undefined;
@@ -187,6 +189,7 @@ export function sendAskTrace(trace: AskTrace): void {
       ? {}
       : { docs_ask_level: trace.level.on, docs_ask_step_up: trace.level.stepUp ?? null }),
     ...(trace.credits ? { docs_ask_credits: trace.credits } : {}),
+    ...(trace.unfinishedUsd ? { docs_ask_unfinished_usd: trace.unfinishedUsd } : {}),
     ...(client === undefined
       ? {}
       : {
