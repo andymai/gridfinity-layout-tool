@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { lastSent } from '@/agent/client/session';
 import { useSettingsStore } from '@/core/store/settings';
 import type { AskAiAdapter } from '../adapter';
@@ -51,7 +51,7 @@ export function useChatBridge(
   useEffect(() => {
     void adapter?.ready?.();
   }, [adapter]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     setChatBridge({
       settings: () => ({
         analytics: useSettingsStore.getState().settings.analyticsEnabled,

@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { Exchange, PreparedCall } from '@/agent/client/session';
@@ -96,6 +97,18 @@ const managed = async (id: string, input: unknown): Promise<unknown> => {
 };
 
 describe('the chat bridge', () => {
+  it('is there as soon as the panel is on screen', () => {
+    held.bridge = null;
+    let atCommit: unknown = null;
+    renderHook(() => {
+      useChatBridge();
+      useLayoutEffect(() => {
+        atCommit = held.bridge;
+      }, []);
+    });
+    expect(atCommit).not.toBeNull();
+  });
+
   it('reports an Apply that threw, but not one that the reader ended', async () => {
     renderHook(() => useChatBridge());
     const { apply } = held.bridge as ChatBridge;
