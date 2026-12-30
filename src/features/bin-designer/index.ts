@@ -64,6 +64,7 @@ export {
 } from './storage';
 export { isEditedInDesigner, writeOverDesign } from './designWriteApi';
 export { countNewlyClipped } from './resizeClipApi';
+export { buildInBackground } from './backgroundBuildApi';
 export { paramsAtSize } from './utils/paramWrite';
 export { migrateParams } from './constants/paramMigration';
 export { migrateStoredParams } from '@/features/bin-designer/utils/storedParams';

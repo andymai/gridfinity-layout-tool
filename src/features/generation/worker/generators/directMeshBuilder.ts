@@ -41,54 +41,6 @@ export class MeshBuilder {
     this.idx.push(a, b, c, a, c, d);
   }
 
-  /**
-   * Add a flat-shaded triangle with computed face normal.
-   * Duplicates vertices so each triangle has its own normal.
-   */
-  pushFlatTriangle(
-    x0: number,
-    y0: number,
-    z0: number,
-    x1: number,
-    y1: number,
-    z1: number,
-    x2: number,
-    y2: number,
-    z2: number
-  ): void {
-    const [nx, ny, nz] = faceNormal(x0, y0, z0, x1, y1, z1, x2, y2, z2);
-    const a = this.pushVertex(x0, y0, z0, nx, ny, nz);
-    const b = this.pushVertex(x1, y1, z1, nx, ny, nz);
-    const c = this.pushVertex(x2, y2, z2, nx, ny, nz);
-    this.pushTriangle(a, b, c);
-  }
-
-  /**
-   * Add a flat-shaded quad (4 corners, CCW winding from outside).
-   * Duplicates vertices for flat shading.
-   */
-  pushFlatQuad(
-    x0: number,
-    y0: number,
-    z0: number,
-    x1: number,
-    y1: number,
-    z1: number,
-    x2: number,
-    y2: number,
-    z2: number,
-    x3: number,
-    y3: number,
-    z3: number
-  ): void {
-    const [nx, ny, nz] = faceNormal(x0, y0, z0, x1, y1, z1, x2, y2, z2);
-    const a = this.pushVertex(x0, y0, z0, nx, ny, nz);
-    const b = this.pushVertex(x1, y1, z1, nx, ny, nz);
-    const c = this.pushVertex(x2, y2, z2, nx, ny, nz);
-    const d = this.pushVertex(x3, y3, z3, nx, ny, nz);
-    this.pushQuad(a, b, c, d);
-  }
-
   /** Build the final MeshData. */
   build(): MeshData {
     return {
@@ -99,31 +51,6 @@ export class MeshBuilder {
       triangleCount: this.idx.length / 3,
     };
   }
-}
-
-/** Compute face normal for a CCW triangle. */
-export function faceNormal(
-  x0: number,
-  y0: number,
-  z0: number,
-  x1: number,
-  y1: number,
-  z1: number,
-  x2: number,
-  y2: number,
-  z2: number
-): [number, number, number] {
-  const ex = x1 - x0,
-    ey = y1 - y0,
-    ez = z1 - z0;
-  const fx = x2 - x0,
-    fy = y2 - y0,
-    fz = z2 - z0;
-  const nx = ey * fz - ez * fy;
-  const ny = ez * fx - ex * fz;
-  const nz = ex * fy - ey * fx;
-  const len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
-  return [nx / len, ny / len, nz / len];
 }
 
 /**

@@ -18,7 +18,7 @@ import type { GridfinityItem } from '@/shared/types/item';
 import type { WorkerMessage } from './types';
 import type { AdaptiveDebounce } from './adaptiveDebounce';
 import { computeBaseplateTimeoutMs, computeGenerationTimeoutMs } from './generationTimeout';
-import { paramsFingerprint } from './bridgeHelpers';
+import { paramsFingerprint } from '@/shared/generation/paramsFingerprint';
 import type { GenerationResultCache } from './resultCache';
 import { GenerationTimeoutError } from './bridgeTypes';
 import type { PendingExportMap, ProgressCallback, GenerationResult } from './bridgeTypes';
@@ -168,7 +168,7 @@ export function generateMargin(
 }
 
 /** Footprint-scaled timeout for generic item generation. */
-function computeItemTimeoutMs(item: GridfinityItem): number {
+export function computeItemTimeoutMs(item: GridfinityItem): number {
   const cells = Math.max(1, item.envelope.width * item.envelope.depth);
   return Math.min(120_000, 20_000 + cells * 1500);
 }

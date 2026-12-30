@@ -40,7 +40,8 @@ vi.mock('../storage/DesignerStorage', () => ({
   loadDesign: vi.fn(),
   updateDesignThumbnail: vi.fn(),
 }));
-vi.mock('@/shared/generation/bridge', () => ({
+vi.mock('@/shared/generation/bridge', async () => ({
+  ...(await vi.importActual('@/features/generation/bridge/generationTimeout')),
   bridgeManager: { acquire: vi.fn().mockResolvedValue({}), release: vi.fn() },
 }));
 vi.mock('@/shared/analytics/posthog', () => ({ trackEvent: vi.fn() }));

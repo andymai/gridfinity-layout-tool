@@ -17,6 +17,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Makes a very slow or silent checkout fail and retry: see ci.yml.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000000
+  GIT_HTTP_LOW_SPEED_TIME: 30
+
 jobs:
   feature-docs:
     name: Feature Docs
@@ -25,9 +30,19 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        continue-on-error: true
         with:
           # `base...HEAD` needs both histories back to their merge base. A list
           # of changed names needs only commits and trees, so no blobs.
+          fetch-depth: 0
+          filter: blob:none
+
+      # With the filter, `git checkout` downloads the files. The action retries
+      # only `git fetch`, so a slow download there needs this second try.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome == 'failure'
+        with:
           fetch-depth: 0
           filter: blob:none
 
