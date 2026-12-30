@@ -26,6 +26,8 @@ export const CUTOUT_CHANGE_LIMITS = {
   REPEAT_COUNT: 50,
   REPEAT_LABELS: 400,
   REPEAT_PITCH_MM: { min: 1, max: 200 },
+  /** The most sizes of a new tool set. A set of batteries, which it does not take, holds more. */
+  TOOL_SET_SIZES: 30,
   /** The smallest engraved size of a tool set, the type controls' fixed size floor; 0 leaves it off. */
   TOOL_SET_LABEL_MIN_MM: 2,
   /** The widest gap that Auto-arrange's control takes, in mm. */

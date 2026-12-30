@@ -11,7 +11,7 @@
  */
 
 import { isCutoutSocketMode } from '@/shared/utils/cutoutLabelSocketPlan';
-import { blankCaptionSlot, placementCaption } from '@/shared/utils/placedCaption';
+import { blankCaptionSlot, placementCaption, takesPlacedLabel } from '@/shared/utils/placedCaption';
 import type { BinParams, Cutout } from '../types';
 
 const filled = (text: string | undefined): boolean => (text?.trim() ?? '') !== '';
@@ -42,9 +42,10 @@ export function binHasText(params: BinParams): boolean {
 }
 
 /**
- * {@link binHasText}, plus the caption a blank single tab takes from a linked
- * placed bin's layout label. That caption lives on the layout, not the design,
- * yet it is printed in the design's typography.
+ * {@link binHasText}, plus the caption a blank single tab, or a floor that
+ * follows the bin, takes from a linked placed bin's layout label. That caption
+ * lives on the layout, not the design, yet it is printed in the design's
+ * typography.
  */
 export function designHasText(
   params: BinParams,
@@ -53,5 +54,5 @@ export function designHasText(
 ): boolean {
   if (binHasText(params)) return true;
   if (!linkedBinLabels.some((name) => placementCaption(name) !== null)) return false;
-  return blankCaptionSlot(params, nozzleSizeMm) !== null;
+  return blankCaptionSlot(params, nozzleSizeMm) !== null || takesPlacedLabel(params);
 }

@@ -1710,6 +1710,19 @@ describe('validateDesignerShare', () => {
       }
     });
 
+    it('round-trips floor text that follows the bin', () => {
+      const surfaceText = { floorText: 'Screws', floorTextFromBin: true };
+      const result = withSurfaceText(surfaceText);
+      expect(result.valid).toBe(true);
+      if (result.valid) expect(result.payload.params).toMatchObject({ surfaceText });
+    });
+
+    it.each(['yes', 1, null])('rejects floorTextFromBin %s', (follows) => {
+      const result = withSurfaceText({ floorTextFromBin: follows });
+      expect(result.valid).toBe(false);
+      if (!result.valid) expect(result.error.message).toMatch(/floorTextFromBin/);
+    });
+
     it.each([45, -90, 360, '90', null])('rejects lidTextRotation %s', (rotation) => {
       const result = withSurfaceText({ lidText: 'Cables', lidTextRotation: rotation });
       expect(result.valid).toBe(false);

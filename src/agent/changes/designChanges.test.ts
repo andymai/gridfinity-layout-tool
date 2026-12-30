@@ -3,8 +3,8 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { prepareChanges } from '@/agent/reader/changes';
 import { createTestLayout } from '@/test/testUtils';
 import { prepareBaseplateChanges } from './baseplateChanges';
-import { prepareDesignChanges } from './designChanges';
-import type { DesignRules } from './designChanges';
+import { movedSettings, prepareDesignChanges } from '@/agent/changes/designChanges';
+import type { DesignRules } from '@/agent/changes/designChanges';
 
 const DEFAULTS = {
   width: 1,
@@ -328,6 +328,38 @@ describe('prepareDesignChanges', () => {
     }
   });
 
+  it('makes compartments after the settings, with their lists kept out of the write', () => {
+    const merges = [{ firstColumn: 1, lastColumn: 2, firstRow: 1, lastRow: 1 }];
+    const requests: unknown[] = [];
+    const written: unknown[] = [];
+    const grids: DesignRules = {
+      ...rules,
+      write: (params, patch) => {
+        written.push(patch.compartments);
+        return { ...params, ...patch };
+      },
+      compartments: (_before, params, request) => {
+        requests.push([(params.compartments as { cols: number }).cols, request]);
+        return { ok: true, params, changes: [], covered: new Set() };
+      },
+    };
+    const texts = { path: 'compartments.compartmentTexts', value: ['A'] };
+    const input = {
+      summary: 'Merge',
+      target: 'open',
+      set: [texts, { path: 'compartments.cols', value: 2 }],
+      compartmentMerges: merges,
+    };
+    expect(prepareDesignChanges(open, input, grids)).toMatchObject({ kind: 'preview' });
+    expect(requests).toEqual([[2, { merges, lists: new Map([[texts.path, ['A']]]) }]]);
+    expect(written).toEqual([{ cols: 2, rows: 1, cells: [0] }]);
+    // A target with no compartment grid refuses them.
+    expect(prepareDesignChanges(open, { ...input, set: [] }, rules)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'compartmentMerges' },
+    });
+  });
+
   it('lets the write derive the cutout depths, and lists no cutout change', () => {
     const prepared = run([{ path: 'height', value: 9 }]);
     expect(prepared).toMatchObject({ kind: 'preview', params: { cutouts: [{ depth: 63 }] } });
@@ -475,6 +507,37 @@ describe('prepareDesignChanges', () => {
         }
       )
     ).toMatchObject({ kind: 'preview', lowProfileBase: true });
+  });
+});
+
+describe('movedSettings', () => {
+  it('gives short plain values, and only the setting for any other value', () => {
+    const short = 'x'.repeat(40);
+    expect(
+      movedSettings([
+        { path: 'a', from: 1.5, to: null },
+        { path: 'b', from: true, to: short },
+        { path: 'c', from: 'ok', to: `${short}x` },
+        { path: 'd', from: [1], to: 2 },
+        { path: 'e', from: undefined, to: 2 },
+      ])
+    ).toEqual({
+      alsoChanged: [
+        { path: 'a', from: 1.5, to: null },
+        { path: 'b', from: true, to: short },
+        { path: 'c' },
+        { path: 'd' },
+        { path: 'e' },
+      ],
+    });
+  });
+
+  it('lists at most 12 and counts the rest, and gives nothing for no setting', () => {
+    const moved = (length: number) =>
+      movedSettings(Array.from({ length }, (_, i) => ({ path: `s${i}`, from: 0, to: 1 })));
+    expect(moved(12)).not.toHaveProperty('moreChanged');
+    expect(moved(15)).toMatchObject({ alsoChanged: { length: 12 }, moreChanged: 3 });
+    expect(moved(0)).toEqual({});
   });
 });
 

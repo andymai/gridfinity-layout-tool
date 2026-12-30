@@ -1,5 +1,6 @@
 import { DEFAULT_TOOL_SET_LABEL_MM } from '@/features/bin-designer/types';
 import type { GeneratedToolSet } from '@/shared/toolSets/generateToolSet';
+import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 
 export interface ToolSetPreviewProps {
   readonly set: GeneratedToolSet;
@@ -18,11 +19,23 @@ export function ToolSetPreview({ set }: ToolSetPreviewProps) {
   return (
     <svg
       viewBox={`0 0 ${w} ${h}`}
-      className="max-h-72 w-full rounded border border-stroke-subtle bg-surface-secondary"
+      className="max-h-56 w-full rounded border border-stroke-subtle bg-surface-secondary"
       aria-hidden="true"
       data-testid="tool-set-preview"
     >
-      {set.cutouts.map((c) => {
+      {set.cutouts.flatMap(expandCutoutArray).map((c) => {
+        if (c.shape === 'circle') {
+          return (
+            <circle
+              key={c.id}
+              cx={x(c.x + c.width / 2)}
+              cy={y(c.y + c.depth / 2)}
+              r={c.width / 2}
+              className="fill-accent/25 stroke-accent"
+              strokeWidth={0.4}
+            />
+          );
+        }
         if (c.shape === 'slot') {
           return (
             <rect

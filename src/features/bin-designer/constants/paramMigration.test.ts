@@ -458,6 +458,21 @@ describe('migrateParams', () => {
     expect(result.surfaceText?.allWallsStyle?.mode).toBe('flat');
   });
 
+  it('keeps floor text that follows the bin, also with no text of its own', () => {
+    const load = (surfaceText: unknown) =>
+      migrateParams({ surfaceText } as Parameters<typeof migrateParams>[0]).surfaceText;
+    expect(load({ floorTextFromBin: true })).toEqual({ floorTextFromBin: true });
+    expect(load({ floorText: 'M3', floorTextFromBin: true })).toEqual({
+      floorText: 'M3',
+      floorTextFromBin: true,
+    });
+    expect(load({ floorText: 'M3' })).toEqual({ floorText: 'M3' });
+    for (const junk of [false, 'yes', 1, null]) {
+      expect(load({ floorText: 'M3', floorTextFromBin: junk })).toEqual({ floorText: 'M3' });
+      expect(load({ floorTextFromBin: junk })).toBeUndefined();
+    }
+  });
+
   it('collapses empty/junk surfaceText to undefined', () => {
     expect(migrateParams({ surfaceText: {} } as any).surfaceText).toBeUndefined();
     expect(migrateParams({ surfaceText: { lidText: '   ' } } as any).surfaceText).toBeUndefined();

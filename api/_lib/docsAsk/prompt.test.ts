@@ -566,6 +566,13 @@ describe('contextMessage on the app door', () => {
     );
   });
 
+  it('names what the reader lost when an applied change moved other settings', () => {
+    const rule =
+      'When it lists settings that changed beside the asked ones, name in one line what the reader lost, in the words of the app and with no setting path, or what else changed when nothing was lost, such as a taller bin.';
+    expect(promptText(corpus, 'app/designer', 'en', 'app')).toContain(rule);
+    expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain(rule);
+  });
+
   it('offers to change a setting only when a change tool names it', () => {
     const rule =
       'Offer to change a setting only when a change tool can set it: its description names that setting, or the setting is under a path that the tool takes and does not refuse. Otherwise, give the reader the steps in the app.';
@@ -744,6 +751,20 @@ describe('contextMessage on the app door', () => {
       findings: [{ code: 'sizeOutOfRange', severity: 'problem', key: 'width' }],
     });
     expect(design).not.toContain('applyFix');
+  });
+
+  it('only offers to turn the lip off for a pocket warning, also without /check', () => {
+    const app = promptText(corpus, 'app/designer/cutouts', 'en', 'app');
+    expect(app).toContain(
+      'never put base.stackingLip in a card to clear the warning before the reader picks it'
+    );
+    expect(app).toContain('other bins no longer stack on this one without a lip');
+    expect(app).toContain('when the reader asks for the lip to be off, propose that change');
+    expect(app).toContain('only for a pocket under the lip');
+    expect(app).toContain('a lid that is not a sliding lid goes away too');
+    expect(app).toContain('when only the stacking lip off clears a pocket under it,');
+    expect(app).toContain('ask with two tap answers, the lip off and the lip kept');
+    expect(app).not.toContain('one tap answer is enough');
   });
 
   it('words a bin larger than the print bed, for one that prints in pieces and for one that prints whole', () => {

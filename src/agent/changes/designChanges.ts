@@ -1,7 +1,12 @@
 import { BIN_PARAMS_KEYS } from '@/shared/schema/binDesignKeys';
 import { sameJson } from '@/shared/utils/stableJson';
-import { proposeDesignChangesInput } from '@/agent/contract';
-import type { CompartmentSizesInput, ProposeDesignChangesData, RoomChange } from '@/agent/contract';
+import { MOVED_SETTING_LIMITS, movedValue, proposeDesignChangesInput } from '@/agent/contract';
+import type {
+  CompartmentMerge,
+  CompartmentSizesInput,
+  ProposeDesignChangesData,
+  RoomChange,
+} from '@/agent/contract';
 import { issueRefusal, pathFits, valueAt, withValueAt } from './settingsPatch';
 import type { SettingDiff } from './settingsPatch';
 import { withUnusedFields } from '@/agent/changes/designSummary';
@@ -25,6 +30,15 @@ export type SettingShape =
   | { readonly kind: 'list' }
   | { readonly kind: 'value' };
 
+/** The compartments that a change asks for, made after its settings. */
+export interface CompartmentRequest {
+  readonly sizes?: CompartmentSizesInput;
+  /** Run after the sizes. */
+  readonly merges?: readonly CompartmentMerge[];
+  /** The lists that the change names, by path, for the compartments that it leaves. Null removes one. */
+  readonly lists: ReadonlyMap<string, unknown>;
+}
+
 export interface SettingHint {
   readonly nearest: readonly string[];
   /** The keys of the object that the unknown setting is in, when none of the nearest is in it. */
@@ -47,10 +61,6 @@ export interface DesignRules {
    * must move before it runs.
    */
   controls?(before: Settings, after: Settings): Settings;
-  /**
-   * The designer's own checks, as an English reason and the setting it names, or null.
-   * With `before`, also a change that makes this valid design one that does not open.
-   */
   check(
     params: Settings,
     before?: Settings
@@ -69,16 +79,20 @@ export interface DesignRules {
    */
   limits(params: Settings): { readonly path: string; readonly reason: string } | null;
   /**
-   * The settings with compartments of these inside sizes, and the rows that
-   * the card shows for them. `texts` holds captions that the change names.
+   * `params` with the compartments of the request, the rows that the card shows
+   * for them, and the settings that those rows stand for.
    */
   compartments?(
     before: Settings,
     params: Settings,
-    sizes: CompartmentSizesInput,
-    texts?: readonly string[]
+    request: CompartmentRequest
   ):
-    | { readonly ok: true; readonly params: Settings; readonly changes: readonly SettingDiff[] }
+    | {
+        readonly ok: true;
+        readonly params: Settings;
+        readonly changes: readonly SettingDiff[];
+        readonly covered: ReadonlySet<string>;
+      }
     | { readonly ok: false; readonly path: string; readonly reason: string };
   /** What the setting at `path` holds, or null where any value may go, as in a map of colors. */
   shape(path: string): SettingShape | null;
@@ -118,15 +132,12 @@ const PANEL_PATHS = [
   'compartments.compartmentColorScopes',
 ];
 const GRID_PATHS: ReadonlySet<string> = new Set(['compartments.cols', 'compartments.rows']);
-// The settings that the rows of the compartment sizes stand for on the card.
-const SIZED_PATHS: ReadonlySet<string> = new Set([
-  ...GRID_PATHS,
-  'compartments.cells',
-  'compartments.dividerOverrides',
-  'compartments.drawnUnitCells',
-  'compartments.backgroundIds',
+// Lists with one entry for each compartment. Beside a new grid, they are for the new compartments.
+const COMPARTMENT_LISTS: ReadonlySet<string> = new Set([
+  'compartments.compartmentTexts',
+  'compartments.floorRaises',
+  'compartments.labelTabsOff',
 ]);
-const TEXTS_PATH = 'compartments.compartmentTexts';
 export const REFUSED_DESIGN_PATHS: readonly string[] = [...LOCKED_PATHS, ...PANEL_PATHS];
 const KEYS: ReadonlySet<string> = new Set(BIN_PARAMS_KEYS as readonly string[]);
 
@@ -143,6 +154,7 @@ export type PreparedDesign =
       /** The settings that Apply writes, each a whole top-level value as the write leaves it. */
       readonly patch: Settings;
       readonly changes: readonly SettingDiff[];
+      readonly moved: readonly SettingDiff[];
       readonly more?: readonly MoreDesign[];
     }
   | { readonly kind: 'refused'; readonly data: ProposeDesignChangesData };
@@ -166,9 +178,12 @@ const lockedBy = (path: string): string | undefined =>
   LOCKED_PATHS.find((locked) => under(path, locked));
 
 /** Why the tool does not set `path`, or null when it may. */
-function panelReason(path: string): string | null {
+function panelReason(path: string, rules: DesignRules): string | null {
   if (path === 'compartments') {
     return 'Set the fields of compartments one by one, such as compartments.cols and compartments.rows.';
+  }
+  if (under(path, 'compartments.cells') && rules.layoutTools === true) {
+    return 'compartments.cells is not set directly. Set compartments.cols and compartments.rows for the grid, and give compartmentMerges to merge compartments.';
   }
   const panel = PANEL_PATHS.find((root) => under(path, root));
   return panel === undefined
@@ -188,9 +203,6 @@ function lockedReason(locked: string, rules: DesignRules): string {
   }
   return `${locked} is not a setting that this tool changes.`;
 }
-
-const isTextList = (value: unknown): value is readonly string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === 'string');
 
 /** The refusal of a setting that no design has, with real ones to use instead. */
 function unknownSetting(path: string, rules: DesignRules): string {
@@ -379,26 +391,29 @@ function moreRefused(
   return refused(where, named === null ? data.reason : `${named}: ${data.reason}`);
 }
 
-function sizeCompartments(
+function makeCompartments(
   rules: DesignRules,
   before: Settings,
   after: Settings,
-  sizes: CompartmentSizesInput,
-  texts: readonly string[] | undefined
+  request: CompartmentRequest
 ): ReturnType<NonNullable<DesignRules['compartments']>> {
-  const path = 'compartmentSizes';
-  if (!rules.compartments) return { ok: false, path, reason: 'This design takes no sizes.' };
+  const path = request.sizes ? 'compartmentSizes' : 'compartmentMerges';
+  if (!rules.compartments) return { ok: false, path, reason: 'This design has no compartments.' };
   try {
-    return rules.compartments(before, after, sizes, texts);
+    return rules.compartments(before, after, request);
   } catch {
-    return { ok: false, path, reason: 'The designer could not size these compartments.' };
+    return { ok: false, path, reason: 'The designer could not make these compartments.' };
   }
 }
 
 /** The refusal of a setting other than the compartments, or null. */
-function settingProblem(rules: DesignRules, params: Settings): PreparedDesign | null {
+function settingProblem(
+  rules: DesignRules,
+  params: Settings,
+  before: Settings | undefined
+): PreparedDesign | null {
   try {
-    const problem = rules.check(params);
+    const problem = rules.check(params, before);
     const named = problem?.path ?? null;
     if (problem === null || named === null || under(named, 'compartments')) return null;
     return refused(named, problem.reason);
@@ -424,29 +439,28 @@ function prepare(
     const { path, reason } = issueRefusal(input, issue);
     return refused(path, reason);
   }
-  const { target, name, compartmentSizes } = parsed.data;
-  // The designer cuts captions to the compartments of the old grid, so captions
-  // for the new ones go to the sizes, not through the write.
-  const isCaptions = (change: { readonly path: string }): boolean =>
-    compartmentSizes !== undefined && change.path === TEXTS_PATH;
-  const captionChange = parsed.data.set.findLast(isCaptions);
-  // null takes every caption off, and no change of them moves the old ones.
-  const captions = captionChange === undefined ? undefined : (captionChange.value ?? []);
-  const set = [...parsed.data.set.filter((change) => !isCaptions(change)), ...sizes];
-  if (captions !== undefined && !isTextList(captions)) {
-    return refused(TEXTS_PATH, 'This is a list of texts, one for each compartment.');
-  }
+  const { target, name, compartmentSizes, compartmentMerges } = parsed.data;
+  const remakes = compartmentSizes !== undefined || compartmentMerges !== undefined;
+  const regrids =
+    remakes || (rules.compartments && parsed.data.set.some(({ path }) => GRID_PATHS.has(path)));
+  // The designer cuts these lists to the compartments of the old grid, so they
+  // go to the new ones, not through the write.
+  const isHeld = (path: string): boolean => regrids === true && COMPARTMENT_LISTS.has(path);
+  const requested = [...parsed.data.set, ...sizes];
+  const set = requested.filter(({ path }) => !isHeld(path));
+  const lists = new Map<string, unknown>();
   if (target !== 'open' && name === undefined) return refused(null, 'A new design needs a name.');
   const defaults = rules.migrate(rules.defaults());
   const base = target === 'new' ? defaults : open;
   if (base === null) return refused(null, 'No bin design is open in the bin designer.');
+  const before = target === 'new' ? undefined : base;
   let params = base;
-  for (const change of set) {
+  for (const change of requested) {
     const key = change.path.split('.')[0];
     if (!KEYS.has(key)) return refused(change.path, unknownSetting(key, rules));
     const locked = lockedBy(change.path);
     if (locked !== undefined) return refused(change.path, lockedReason(locked, rules));
-    const panel = panelReason(change.path);
+    const panel = panelReason(change.path, rules);
     if (panel !== null) return refused(change.path, panel);
     if (compartmentSizes !== undefined && GRID_PATHS.has(change.path)) {
       return refused(
@@ -465,6 +479,10 @@ function prepare(
     }
     const kind = rules.kindProblem(change.path, change.value);
     if (kind !== null) return refused(change.path, kind);
+    if (isHeld(change.path)) {
+      lists.set(change.path, change.value);
+      continue;
+    }
     const value = withUnusedFields(change.path, change.value, valueAt(params, change.path));
     params = withValueAt(params, change.path, value);
   }
@@ -532,30 +550,33 @@ function prepare(
       return refused(path, reason);
     }
   }
-  let sized: readonly SettingDiff[] = [];
-  if (compartmentSizes !== undefined) {
-    const result = sizeCompartments(rules, base, after, compartmentSizes, captions);
+  let made: readonly SettingDiff[] = [];
+  let covered: ReadonlySet<string> = new Set();
+  if (regrids) {
+    const request = { sizes: compartmentSizes, merges: compartmentMerges, lists };
+    const result = makeCompartments(rules, base, after, request);
     if (!result.ok) {
       // Another setting can be what leaves no room, so its own refusal goes first.
-      const cause = settingProblem(rules, after);
+      const cause = settingProblem(rules, after, before);
       return cause ?? refused(result.path, result.reason);
     }
     const written = after;
     after = result.params;
-    sized = result.changes;
+    made = result.changes;
+    covered = result.covered;
     const dropped = paths.find(
       (path) => !sameJson(valueAt(written, path), valueAt(result.params, path))
     );
     if (dropped !== undefined) {
       return refused(
         dropped,
-        'compartmentSizes makes a new grid, and this setting belongs to the compartments of the old one. Set it in a second call, after the reader applies the sizes, with the new compartment ids.'
+        'This call makes new compartments, and this setting goes by the ids of the old ones. Set it in a second call, after the reader applies this one, with the new compartment ids.'
       );
     }
   }
   let problem: ReturnType<DesignRules['check']>;
   try {
-    problem = rules.check(after, base);
+    problem = (before ? null : rules.check(after)) ?? rules.check(after, base);
   } catch {
     return refused(null, 'The designer could not check these settings.');
   }
@@ -564,11 +585,21 @@ function prepare(
   const others = [...new Set([...Object.keys(base), ...Object.keys(after)])]
     .flatMap((key) => changedPaths(base[key], after[key], key, 1))
     .filter((path) => !paths.some((asked) => covers(asked, path)) && lockedBy(path) === undefined)
-    .filter((path) => compartmentSizes === undefined || !SIZED_PATHS.has(path));
+    .filter((path) => !covered.has(path));
   const changes = [...paths, ...others]
     .map((path): SettingDiff => ({ path, from: valueAt(base, path), to: valueAt(after, path) }))
-    .concat(sized)
+    .concat(made)
     .filter((diff) => !sameJson(diff.from, diff.to));
+  const asked = parsed.data.set.map((change) => change.path);
+  const given = new Set([
+    'compartments.cells',
+    ...(asked.includes('style') ? ['base.solid'] : []),
+    ...(parsed.data.pack === undefined ? [] : ['width', 'depth']),
+    ...(remakes ? made.map(({ path }) => path) : []),
+  ]);
+  const moved = changes.filter(
+    ({ path }) => !given.has(path) && !asked.some((one) => covers(one, path))
+  );
   // What Apply writes: each top-level setting as the write leaves it, which the
   // store's own write then keeps. The store derives the locked ones again.
   const written = Object.fromEntries(
@@ -576,5 +607,27 @@ function prepare(
       .filter((key) => !LOCKED_KEYS.has(key) && !sameJson(base[key], after[key]))
       .map((key) => [key, after[key]])
   );
-  return { kind: 'preview', target, name: name ?? null, params: after, patch: written, changes };
+  return {
+    kind: 'preview',
+    target,
+    name: name ?? null,
+    params: after,
+    patch: written,
+    changes,
+    moved,
+  };
+}
+
+export function movedSettings(
+  moved: readonly SettingDiff[]
+): Pick<Extract<ProposeDesignChangesData, { outcome: 'applied' }>, 'alsoChanged' | 'moreChanged'> {
+  if (moved.length === 0) return {};
+  const more = moved.length - MOVED_SETTING_LIMITS.SETTINGS;
+  const alsoChanged = moved.slice(0, MOVED_SETTING_LIMITS.SETTINGS).map((diff) => {
+    const path = diff.path.slice(0, MOVED_SETTING_LIMITS.PATH);
+    const from = movedValue.safeParse(diff.from);
+    const to = movedValue.safeParse(diff.to);
+    return from.success && to.success ? { path, from: from.data, to: to.data } : { path };
+  });
+  return { alsoChanged, ...(more > 0 ? { moreChanged: more } : {}) };
 }

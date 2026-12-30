@@ -215,6 +215,7 @@ export function hasWords({ surfaceText, label, compartments, labelList }: BinPar
     words(label.rowTexts).length > 0 ||
     Boolean(surfaceText?.lidText) ||
     Boolean(surfaceText?.floorText) ||
+    surfaceText?.floorTextFromBin === true ||
     Object.values(surfaceText?.walls ?? {}).some(Boolean)
   );
 }
@@ -224,7 +225,7 @@ export function wordsLock(params: BinParams, { t }: SyncContext): Reason {
   return (
     (Object.values(text?.walls ?? {}).some(Boolean) ? wallTextLock(params, t) : undefined) ??
     (text?.lidText && params.lid.enabled ? lidTextLock(params, t) : undefined) ??
-    (text?.floorText ? floorTextLock(params, t) : undefined)
+    (text?.floorText || text?.floorTextFromBin ? floorTextLock(params, t) : undefined)
   );
 }
 

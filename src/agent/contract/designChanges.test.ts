@@ -39,6 +39,33 @@ describe('a pack', () => {
   });
 });
 
+describe('compartment merges', () => {
+  const FRONT_LEFT = { firstColumn: 1, lastColumn: 2, firstRow: 1, lastRow: 1 };
+  const issue = (compartmentMerges: unknown): PropertyKey[] | undefined =>
+    proposeDesignChangesInput.safeParse({
+      summary: 'Merge',
+      target: 'open',
+      set: [],
+      compartmentMerges,
+    }).error?.issues[0].path;
+
+  it('needs no setting beside it, and bounds the groups and their places', () => {
+    expect(issue([FRONT_LEFT])).toBeUndefined();
+    expect(issue(new Array(72).fill(FRONT_LEFT))).toBeUndefined();
+    for (const groups of [[], new Array(73).fill(FRONT_LEFT), null, 'all', {}]) {
+      expect(issue(groups)).toEqual(['compartmentMerges']);
+    }
+    for (const lastColumn of [0, 13, 1.5, -1, 1e9, Number.NaN, '2', null, undefined]) {
+      expect(issue([{ ...FRONT_LEFT, lastColumn }])).toEqual([
+        'compartmentMerges',
+        0,
+        'lastColumn',
+      ]);
+    }
+    expect(issue([{ ...FRONT_LEFT, cells: [0, 1] }])).toEqual(['compartmentMerges', 0]);
+  });
+});
+
 describe('formatProposeDesignChanges', () => {
   const applied = (extra: object): string =>
     formatProposeDesignChanges(
@@ -63,6 +90,44 @@ describe('formatProposeDesignChanges', () => {
 
   it('keeps the plain wording for a change to the open design', () => {
     expect(applied({})).toContain('The reader applied the design changes ("A scissors box")');
+  });
+
+  it('names the settings that moved beside the asked ones, and how many more', () => {
+    const plain = applied({});
+    const alsoChanged = [
+      { path: 'compartments.cols', from: 3, to: 1 },
+      { path: 'label.text', from: 'Say "hi"', to: null },
+      { path: 'label.enabled', from: true, to: false },
+      { path: 'walls.front' },
+    ];
+    const list =
+      '"compartments.cols" from 3 to 1, "label.text" from "Say \\"hi\\"" to null, "label.enabled" from true to false, "walls.front"';
+    const sentence = ' These settings, which the call did not name, changed with it: ';
+    expect(applied({ alsoChanged })).toBe(`${plain}${sentence}${list}.`);
+    expect(applied({ alsoChanged, moreChanged: 3 })).toBe(
+      `${plain}${sentence}${list}, and 3 more settings.`
+    );
+    expect(applied({ alsoChanged, moreChanged: 1 })).toContain(', and 1 more setting.');
+    expect(plain).not.toContain('did not name');
+    expect(applied({ alsoChanged: [] })).toBe(plain);
+  });
+
+  it('takes at most 12 moved settings, with short plain values only', () => {
+    const takes = (alsoChanged: unknown): boolean =>
+      proposeDesignChangesData.safeParse({
+        outcome: 'applied',
+        created: false,
+        resized: 0,
+        unlinked: 0,
+        alsoChanged,
+      }).success;
+    const entries = (length: number) => Array.from({ length }, () => ({ path: 'height' }));
+    expect(takes(undefined)).toBe(true);
+    expect(takes(entries(12))).toBe(true);
+    expect(takes(entries(13))).toBe(false);
+    expect(takes([{ path: 'a', from: 'x'.repeat(40), to: null }])).toBe(true);
+    expect(takes([{ path: 'a', from: 'x'.repeat(41), to: null }])).toBe(false);
+    expect(takes([{ path: 'a', from: [1], to: { b: 1 } }])).toBe(false);
   });
 
   it('takes replaced only as true', () => {

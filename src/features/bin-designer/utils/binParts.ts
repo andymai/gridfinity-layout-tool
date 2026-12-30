@@ -52,9 +52,9 @@ export async function exportSplitParts(
     },
     format,
   });
-  const { pieces: binPieces, labelTextOverflow } = body;
+  const { pieces: binPieces, labelTextOverflow, floorTextOmitted } = body;
   if (binCompanions(params).length === 0) {
-    return { binPieces, companionPieces: [], labelTextOverflow };
+    return { binPieces, companionPieces: [], labelTextOverflow, floorTextOmitted };
   }
 
   const combined = await bridge.exportCombined(params, format, {
@@ -66,5 +66,6 @@ export async function exportSplitParts(
     companionPieces: combined.pieces,
     lidFaceGroups: combined.lidFaceGroups,
     labelTextOverflow,
+    floorTextOmitted,
   };
 }

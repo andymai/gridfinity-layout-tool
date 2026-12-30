@@ -189,6 +189,7 @@ const ALLOWED_SURFACE_TEXT_KEYS = new Set([
   'lidText',
   'lidTextRotation',
   'floorText',
+  'floorTextFromBin',
   'floorTextRotation',
   'walls',
   'wallAlign',
@@ -263,6 +264,9 @@ export function validateSurfaceText(value: unknown): string | null {
     if (typeof value.floorText !== 'string') return 'surfaceText.floorText must be a string';
     const err = checkCaption(value.floorText, 'surfaceText.floorText');
     if (err) return err;
+  }
+  if (value.floorTextFromBin !== undefined && typeof value.floorTextFromBin !== 'boolean') {
+    return 'surfaceText.floorTextFromBin must be a boolean';
   }
   if (
     value.floorTextRotation !== undefined &&

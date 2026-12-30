@@ -43,6 +43,8 @@ export interface ExportResult {
   readonly fileName: string;
   readonly format: ExportFormat;
   readonly faceGroups?: readonly FaceGroupData[];
+  /** Set when the floor has no room for the floor text, so the bin prints without it. */
+  readonly floorTextOmitted?: true;
 }
 
 /** Result from a successful dividers export */
@@ -84,13 +86,15 @@ export interface CombinedExportResult {
    */
   readonly lidFaceGroups?: readonly FaceGroupData[];
   readonly labelTextOverflow?: readonly LabelTextOverflow[];
+  readonly floorTextOmitted?: true;
 }
 
 /** Result from a successful split export */
 export interface SplitExportResult {
   readonly pieces: readonly SplitExportPiece[];
-  /** Only from a split on one bridge: the pool gives the pieces alone. */
+  /** Only from a split on one bridge, as the next: the pool gives the pieces alone. */
   readonly labelTextOverflow?: readonly LabelTextOverflow[];
+  readonly floorTextOmitted?: true;
 }
 
 /** Result from a successful fit-test card export. */

@@ -17,13 +17,12 @@ import { renameRegistryEntry } from '../store/customBinRegistry';
 import { useDesignerStore } from '../store/designer';
 import { isDesignPreviewActive } from '../store/designPreview';
 import { isLayoutPlaceableDesign } from '../utils/designKind';
+import { DEFAULT_DESIGN_NAMES } from '../utils/fileNaming';
 import { saveFirstDesign } from '../utils/saveFirstDesign';
 import { settleDesignSaves } from './designSaveGate';
 import { navigateToPlaceInLayout } from './usePlaceBinInLayout';
 
 const OTHER_LAYOUTS = 8;
-/** The names a design gets before anyone names it. */
-const DEFAULT_NAMES: ReadonlySet<string> = new Set(['Untitled Bin', 'Untitled']);
 
 export type AddTarget =
   | { readonly kind: 'open' }
@@ -159,8 +158,9 @@ export function useAddToLayout(): AddToLayout {
 
   return {
     placeable: itemKind !== 'toolRack',
-    needsName: (itemKind === 'bin' && currentDesignId === null) || DEFAULT_NAMES.has(designName),
-    suggestedName: DEFAULT_NAMES.has(designName)
+    needsName:
+      (itemKind === 'bin' && currentDesignId === null) || DEFAULT_DESIGN_NAMES.has(designName),
+    suggestedName: DEFAULT_DESIGN_NAMES.has(designName)
       ? t('binDesigner.addToLayout.suggestedName', { width, depth })
       : designName,
     busy,

@@ -1044,10 +1044,10 @@ describe('PreviewCanvas preview role', () => {
     subscribe: () => () => {},
   });
 
-  function renderPreview() {
+  function renderPreview(answerBar?: ReactNode) {
     return render(
       <DisplayedDesignProvider value={api}>
-        <PreviewCanvas canvasRole="preview" />
+        <PreviewCanvas canvasRole="preview" answerBar={answerBar} />
       </DisplayedDesignProvider>
     );
   }
@@ -1090,6 +1090,12 @@ describe('PreviewCanvas preview role', () => {
   it('has the view bar and no tools', () => {
     renderPreview();
     expect(screen.getByRole('toolbar', { name: 'View controls' })).toBeInTheDocument();
+    expect(screen.queryByRole('toolbar', { name: '3D tools' })).toBeNull();
+  });
+
+  it('takes the answer to the proposal in the place of the tools', () => {
+    renderPreview(<button type="button">Take it</button>);
+    expect(screen.getByRole('button', { name: 'Take it' })).toBeInTheDocument();
     expect(screen.queryByRole('toolbar', { name: '3D tools' })).toBeNull();
   });
 

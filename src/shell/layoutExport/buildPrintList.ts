@@ -39,7 +39,8 @@ function binLine(bin: ManifestBinEntry, inProject: boolean): string {
   } else {
     what = split === null ? bin.path : `each piece in ${withoutExtension(bin.path)}/${pieces}`;
   }
-  return `  ${bin.quantity}x  ${what}${companions}`;
+  const floorText = bin.floorTextOmitted ? ' (no room for the floor text)' : '';
+  return `  ${bin.quantity}x  ${what}${companions}${floorText}`;
 }
 
 function baseplateLines(parts: readonly PrintListBaseplatePart[], inProject: boolean): string[] {

@@ -55,12 +55,25 @@ export interface FindingRow {
   readonly added: boolean;
 }
 
+const SIZE_KEYS: Readonly<Partial<Record<string, string>>> = {
+  width: 'common.width',
+  depth: 'common.depth',
+  height: 'common.height',
+};
+
+function findingLabel({ code, key, value, nearestStep }: ChangeFinding, t: TFunction): string {
+  const size = key === undefined ? undefined : SIZE_KEYS[key];
+  return size === undefined || value === undefined || nearestStep === undefined
+    ? t(LABEL_KEYS[code])
+    : t('askAi.finding.sizeOffStep', { size: t(size), value, step: nearestStep });
+}
+
 export function findingRows(findings: readonly ChangeFinding[], t: TFunction): FindingRow[] {
   return findings
     .map((finding, i) => ({
       key: `${finding.code}.${i}`,
       problem: finding.severity === 'problem',
-      label: t(LABEL_KEYS[finding.code]),
+      label: findingLabel(finding, t),
       added: finding.added,
     }))
     .sort((a, b) => Number(b.problem) - Number(a.problem));

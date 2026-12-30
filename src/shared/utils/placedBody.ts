@@ -7,6 +7,7 @@ import type { MarginSides } from './drawerMargin';
 import { linkedDesignFacts } from './linkedDesignFacts';
 import { overhangInPlacement } from './placementTurn';
 import { resolveOverhang } from './overhang';
+import { leanOverhang, placedSlant } from './placedSlant';
 
 /** A rectangle in mm from the front-left corner of the grid. */
 export interface BodyRect {
@@ -57,6 +58,25 @@ function placedSides(bin: Bin, layout: Layout): MarginSides {
 
 export function placedBodyRects(bin: Bin, layout: Layout): BodyRect[] {
   return grownRects(bin, placedSides(bin, layout), layout.gridUnitMm, effectiveGridUnitMmY(layout));
+}
+
+export interface OutsideSize {
+  readonly width: number;
+  readonly depth: number;
+  readonly leans: boolean;
+}
+
+export function placedOutsideMm(bin: Bin, layout: Layout): OutsideSize | null {
+  const slant = placedSlant(bin, layout);
+  const sides = slant ? leanOverhang(slant) : placedSides(bin, layout);
+  const reachX = sides.left + sides.right;
+  const reachY = sides.front + sides.back;
+  if (reachX + reachY <= EPS) return null;
+  return {
+    width: bin.width * layout.gridUnitMm + reachX,
+    depth: bin.depth * effectiveGridUnitMmY(layout) + reachY,
+    leans: slant !== null,
+  };
 }
 
 export function bodiesOverlap(a: BodyRect, b: BodyRect): boolean {

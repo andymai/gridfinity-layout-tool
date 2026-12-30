@@ -15,6 +15,21 @@ describe('splitDefaultBaseplate', () => {
       80
     );
   });
+
+  it('counts each padding on its own side of the plate', () => {
+    const grid = { width: 6, depth: 6 };
+    const bed = { width: 256, depth: 256 };
+    const wide = splitDefaultBaseplate(grid, bed, 42, { left: 10, right: 10 });
+    expect([wide.cols, wide.rows, wide.pieces.length, wide.bedLoads]).toEqual([2, 1, 2, 2]);
+    const deep = splitDefaultBaseplate(grid, bed, 42, { front: 3, back: 2 });
+    expect([deep.cols, deep.rows, deep.pieces.length]).toEqual([1, 2, 2]);
+    const pads = deep.pieces.map((piece) => [piece.paddingFront, piece.paddingBack]);
+    expect(pads).toEqual([
+      [3, 0],
+      [0, 2],
+    ]);
+    expect(splitDefaultBaseplate(grid, bed, 42, {})).toEqual(splitDefaultBaseplate(grid, bed));
+  });
 });
 
 describe('splitLayoutBaseplate', () => {

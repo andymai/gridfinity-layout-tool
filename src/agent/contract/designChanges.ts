@@ -31,6 +31,7 @@ export const DESIGN_TEXT_PATHS = [
   'surfaceText.walls.right',
   'surfaceText.lidText',
   'surfaceText.floorText',
+  'surfaceText.floorTextFromBin',
 ] as const;
 
 const designSetting = settingChange.extend({
@@ -63,6 +64,14 @@ const compartmentSizesInput = z
   })
   .strict();
 export type CompartmentSizesInput = z.infer<typeof compartmentSizesInput>;
+
+const gridLine = z.number().int().min(1).max(COMPARTMENT_LINES_MAX);
+const compartmentMerge = z
+  .object({ firstColumn: gridLine, lastColumn: gridLine, firstRow: gridLine, lastRow: gridLine })
+  .strict();
+export type CompartmentMerge = z.infer<typeof compartmentMerge>;
+/** Groups of two cells that fill the largest grid. */
+const COMPARTMENT_MERGES_MAX = COMPARTMENT_LINES_MAX ** 2 / 2;
 
 export const packOption = z.object({ turn: z.boolean().optional() }).strict();
 export type PackOption = z.infer<typeof packOption>;
@@ -107,12 +116,20 @@ export const proposeDesignChangesInput = z
       .array(designSetting)
       .max(MAX_SETTING_CHANGES)
       .describe(
-        'The settings to change, in order. A later change sees the earlier ones. Empty only with compartmentSizes or pack, or with target copy for a copy as it is.'
+        'The settings to change, in order. A later change sees the earlier ones. Empty only with compartmentSizes, compartmentMerges or pack, or with target copy for a copy as it is.'
       ),
     compartmentSizes: compartmentSizesInput
       .optional()
       .describe(
         'Compartments of exact inside sizes, such as a divider that leaves 54 mm on one side: columns [54, null] with rows [null]. Each divider runs across the whole bin. It replaces the compartments of the design, and runs after set, so set can resize the bin first. Leave compartments.cols and compartments.rows out of set. With more, it goes to the first design only.'
+      ),
+    compartmentMerges: z
+      .array(compartmentMerge)
+      .min(1)
+      .max(COMPARTMENT_MERGES_MAX)
+      .optional()
+      .describe(
+        'Groups of neighboring compartments, each of which becomes one compartment. It runs last, on the grid that set or compartmentSizes makes, or else on the grid as it is. A group is a full rectangle: columns count from 1 at the left and rows from 1 at the front, and the last ones belong to it. The two left compartments of the front row are firstColumn 1, lastColumn 2, firstRow 1, lastRow 1. With compartmentSizes, count its columns and rows, else those of compartments.cols and compartments.rows. With more, it goes to the first design only.'
       ),
     pockets: z
       .array(cutoutChange)
@@ -150,7 +167,10 @@ export const proposeDesignChangesInput = z
       });
     }
     const isEmpty =
-      input.set.length === 0 && input.compartmentSizes === undefined && input.pack === undefined;
+      input.set.length === 0 &&
+      input.compartmentSizes === undefined &&
+      input.compartmentMerges === undefined &&
+      input.pack === undefined;
     if (input.target !== 'copy' && isEmpty) {
       ctx.addIssue({
         code: 'custom',
@@ -181,6 +201,23 @@ export type ProposeDesignChangesInput = z.infer<typeof proposeDesignChangesInput
 
 const count = z.number().int().min(0).max(100_000);
 
+export const MOVED_SETTING_LIMITS = { SETTINGS: 12, PATH: 120, TEXT: 40 } as const;
+
+export const movedValue = z.union([
+  z.number(),
+  z.boolean(),
+  z.null(),
+  z.string().max(MOVED_SETTING_LIMITS.TEXT),
+]);
+const movedSetting = z
+  .object({
+    path: z.string().max(MOVED_SETTING_LIMITS.PATH),
+    from: movedValue.optional(),
+    to: movedValue.optional(),
+  })
+  .strict();
+type MovedSetting = z.infer<typeof movedSetting>;
+
 /** What the browser sends back for design changes that the reader saw. */
 export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
   z
@@ -200,6 +237,8 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       /** The pockets that the same Apply added, changed and removed, when the call had pockets. */
       pockets: z.object({ added: count, changed: count, removed: count }).strict().optional(),
       packed: packedSize.optional(),
+      alsoChanged: z.array(movedSetting).max(MOVED_SETTING_LIMITS.SETTINGS).optional(),
+      moreChanged: count.optional(),
       ...designApplied,
     })
     .strict(),
@@ -230,6 +269,17 @@ function formatPacked(packed: PackedSize | undefined): string {
   return from === to
     ? ` It packed every pocket, and the bin kept its size of ${to} grid units.`
     : ` It packed every pocket, and the bin went from ${from} to ${to} grid units.`;
+}
+
+function formatMoved(moved: readonly MovedSetting[] = [], more = 0): string {
+  if (moved.length === 0) return '';
+  const list = moved.map(({ path, from, to }) =>
+    from === undefined || to === undefined
+      ? JSON.stringify(path)
+      : `${JSON.stringify(path)} from ${JSON.stringify(from)} to ${JSON.stringify(to)}`
+  );
+  const rest = more === 0 ? '' : `, and ${more} more ${more === 1 ? 'setting' : 'settings'}`;
+  return ` These settings, which the call did not name, changed with it: ${list.join(', ')}${rest}.`;
 }
 
 export function formatProposeDesignChanges(
@@ -284,5 +334,5 @@ export function formatProposeDesignChanges(
   if (data.replaced === true) {
     return `The reader put the proposed design (${JSON.stringify(summary)}) into the open design instead of making a new design. Its settings and pockets replaced those of the open design, which keeps its name and id, and the result has no new design id. One Undo in the bin designer reverts it.${pockets}${linked}${findings}`;
   }
-  return `The reader applied the design changes (${JSON.stringify(summary)}). One Undo in the bin designer reverts them.${pockets}${linked}${findings}`;
+  return `The reader applied the design changes (${JSON.stringify(summary)}). One Undo in the bin designer reverts them.${formatMoved(data.alsoChanged, data.moreChanged)}${pockets}${linked}${findings}`;
 }

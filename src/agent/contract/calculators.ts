@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { CONSTRAINTS } from '@/core/constants';
+import { PADDING_MAX, PADDING_MIN } from '@/shared/utils/computeAnchoredPaddings';
 
 const halfStep = (value: number): boolean => Number.isInteger(value * 2);
 const gridSize = (max: number) =>
   z.number().min(0.5).max(max).refine(halfStep, 'Use whole or half grid units.');
+const paddingSide = z.number().min(PADDING_MIN).max(PADDING_MAX);
 
 export const splitPlanInput = z
   .object({
@@ -19,6 +21,14 @@ export const splitPlanInput = z
       })
       .strict()
       .describe('The print bed. Without a depth, the bed is square.'),
+    paddingMm: z
+      .object({ left: paddingSide, right: paddingSide, front: paddingSide, back: paddingSide })
+      .partial()
+      .strict()
+      .optional()
+      .describe(
+        'The padding of the plate past the grid, in mm on each side. A side left out has none.'
+      ),
   })
   .strict();
 export type SplitPlanInput = z.infer<typeof splitPlanInput>;

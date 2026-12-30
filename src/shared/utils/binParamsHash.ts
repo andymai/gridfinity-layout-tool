@@ -11,7 +11,11 @@ export function hashBinParams(params: BinParams): string {
 
 /** Same stable FNV-1a digest over any design content shape (assembly envelope + structure included). */
 export function hashDesignContent(content: unknown): string {
-  const text = stableJson(content);
+  return fnv1a(stableJson(content));
+}
+
+/** FNV-1a string hash as unsigned 32-bit hex. */
+export function fnv1a(text: string): string {
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i);

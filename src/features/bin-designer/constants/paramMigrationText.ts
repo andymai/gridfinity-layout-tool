@@ -106,6 +106,7 @@ export function migrateSurfaceText(raw: unknown): SurfaceTextConfig | undefined 
     lidText,
     lidTextRotation,
     floorText,
+    floorTextFromBin,
     floorTextRotation,
     walls,
     wallAlign,
@@ -120,6 +121,7 @@ export function migrateSurfaceText(raw: unknown): SurfaceTextConfig | undefined 
     lidText?: unknown;
     lidTextRotation?: unknown;
     floorText?: unknown;
+    floorTextFromBin?: unknown;
     floorTextRotation?: unknown;
     walls?: unknown;
     wallAlign?: unknown;
@@ -209,6 +211,7 @@ export function migrateSurfaceText(raw: unknown): SurfaceTextConfig | undefined 
     !hasText &&
     rotation === undefined &&
     floor === '' &&
+    floorTextFromBin !== true &&
     floorRotation === undefined &&
     !hasWalls &&
     migratedAllWallsStyle === undefined &&
@@ -223,6 +226,7 @@ export function migrateSurfaceText(raw: unknown): SurfaceTextConfig | undefined 
     ...(hasText ? { lidText: text } : {}),
     ...(rotation !== undefined ? { lidTextRotation: rotation } : {}),
     ...(floor !== '' ? { floorText: floor } : {}),
+    ...(floorTextFromBin === true ? { floorTextFromBin } : {}),
     ...(floorRotation !== undefined ? { floorTextRotation: floorRotation } : {}),
     ...(hasWalls ? { walls: migratedWalls } : {}),
     ...(migratedAllWallsStyle !== undefined ? { allWallsStyle: migratedAllWallsStyle } : {}),

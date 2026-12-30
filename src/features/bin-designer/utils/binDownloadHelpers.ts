@@ -529,6 +529,7 @@ export interface SplitExportParts {
   readonly companionPieces: ReadonlyArray<{ readonly data: ArrayBuffer; readonly label: string }>;
   readonly lidFaceGroups?: readonly FaceGroupData[];
   readonly labelTextOverflow?: readonly LabelTextOverflow[];
+  readonly floorTextOmitted?: true;
 }
 
 export interface SplitExportOptions {
