@@ -12,7 +12,7 @@ import { failureCode, failureDetail, refusedContent } from './failure.js';
 import { TURN_VERSION, turnSignature } from './history.js';
 import type { PendingTurn, StoredTurn } from './history.js';
 import { pendingKey, turnKey } from './keys.js';
-import type { TakeStepUp, TurnLevel } from './levels.js';
+import type { Level, TakeStepUp, TurnLevel } from './levels.js';
 import { paidEnd } from './paid.js';
 import type { Paid } from './paid.js';
 import { nextTrace, pendingSignature } from './pending.js';
@@ -24,7 +24,8 @@ import { DISCUSSIONS_URL } from './prompt.js';
 import { writeEvent } from './replies.js';
 import { SIZE_BUDGET_TOKENS, roundTokens } from './size.js';
 import type { Door } from './tools.js';
-import { sendAskTrace } from './traces.js';
+import { sendAskRefusal, sendAskTrace } from './traces.js';
+import type { NoticeCode } from './traces.js';
 
 // The hold ends by itself then, and its credits go back.
 const logSettleError = (caught: unknown): undefined => {
@@ -64,6 +65,7 @@ export interface TurnRequest {
   readonly giveBack?: () => Promise<void>;
   /** The level of the first round, for a question that Quick can answer too. */
   readonly level?: TurnLevel;
+  readonly wanted?: Level | undefined;
   /** Credits pay for this question. */
   readonly paid?: Paid;
   /** The turn of a request that the reader passed with this question, signed before it. */
@@ -116,13 +118,13 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   let error: string | null = null;
   let result: AgentResult | null = null;
   let wrote = false;
-  let rested = false;
+  let notice: NoticeCode | undefined;
   let refused = false;
   const seen = () => ({
     resumed: turn.earlier.rounds > 0,
     stopped: abort.signal.aborted,
     wrote,
-    rested,
+    rested: notice === 'resting',
     refused,
   });
   let settling: Promise<number | undefined> | undefined;
@@ -141,7 +143,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
       send: (event: AgentEvent) => {
         if (event.type === 'message') sent.push(event.content);
         if (event.type === 'text') wrote = true;
-        if (event.type === 'notice' && event.code === 'resting') rested = true;
+        if (event.type === 'notice') notice = event.code;
         writeEvent(res, event.type, event);
       },
       budget: roundBudget(turn.paid?.credits ? 'paid' : turn.door, turn.paced),
@@ -252,6 +254,16 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
   const unanswered = progress.generations.length === 0 && !abort.signal.aborted;
   if (unanswered) await turn.giveBack?.().catch(() => undefined);
   if (!turn.analytics) return undefined;
+  const { rested, resumed } = seen();
+  if (rested && progress.level === undefined) {
+    sendAskRefusal({
+      code: 'resting',
+      door: turn.door,
+      staff: turn.staff,
+      ...(resumed ? { resumed } : {}),
+      ...(turn.wanted === undefined ? {} : { level: turn.wanted }),
+    });
+  }
   const answer = result?.answer ?? '';
   sendAskTrace({
     traceId,
@@ -267,6 +279,7 @@ export async function streamTurn(res: VercelResponse, turn: TurnRequest): Promis
     docGap: answer.includes(DISCUSSIONS_URL),
     latencySeconds: (performance.now() - started) / 1000,
     error: abort.signal.aborted ? 'aborted by the reader' : error,
+    notice,
     generations: progress.generations,
     unfinishedUsd: progress.unfinishedUsd,
     chat: { ...turn.panel, dropped },

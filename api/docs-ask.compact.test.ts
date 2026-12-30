@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   releaseAskSpend: vi.fn(),
   askRests: vi.fn(),
   sendCompactionTrace: vi.fn(),
+  sendAskRefusal: vi.fn(),
   waitUntil: vi.fn(),
   sessions: new Map<string, string>(),
 }));
@@ -58,6 +59,7 @@ vi.mock('./_lib/docsAsk/pace.js', async (importOriginal) => ({
 vi.mock('./_lib/docsAsk/traces.js', () => ({
   sendAskFeedback: vi.fn(),
   sendAskTrace: vi.fn(),
+  sendAskRefusal: mocks.sendAskRefusal,
   sendCompactionTrace: mocks.sendCompactionTrace,
 }));
 
@@ -575,6 +577,13 @@ describe('compaction in place', () => {
       month: '2026-12',
       usd: 0.5,
     });
+  });
+
+  it('counts no refused compaction as a refused question', async () => {
+    mocks.reserveAskSpend.mockResolvedValueOnce(null);
+    expect((await compact({ turns: chat(5), analytics: true })).statusCode).toBe(429);
+    expect((await compact({ turns: chat(61), analytics: true })).statusCode).toBe(413);
+    expect(mocks.sendAskRefusal).not.toHaveBeenCalled();
   });
 
   it('refuses at the cap, and when the summary call fails', async () => {
