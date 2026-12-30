@@ -61,6 +61,7 @@ const saved = [
     depth: 2,
     height: 3,
     meshAssets: [{ id: 'm', data: 'x'.repeat(5000) }],
+    slotConfig: { x: { enabled: true, pitch: 20 }, width: 2, depth: 1 },
   }),
 ];
 
@@ -123,6 +124,7 @@ describe('the design reads', () => {
     const tray = await read(open, 'tray');
     expect(tray.design).toMatchObject({ id: 'tray', open: false, linkedBins: 0 });
     expect(tray.design?.settings).not.toHaveProperty('meshAssets');
+    expect(tray.design?.settings.slotConfig).toEqual({ x: { enabled: true, pitch: 20 } });
     expect(await read({ id: null, name: 'Untitled', params: { width: 1 } })).toMatchObject({
       design: { id: null, open: true, linkedBins: 0 },
     });

@@ -13,7 +13,7 @@
  */
 
 import type { WallSegment } from './compartmentGeometry';
-import { tabEngagement } from './slotMath';
+import { wallTabEngagement } from './slotMath';
 
 /**
  * How a piece is held in place:
@@ -78,7 +78,7 @@ export function computeAuthoredDividers(
   wallSlotDepth: number,
   clearance: number
 ): AuthoredDividerPiece[] {
-  const tab = tabEngagement(wallSlotDepth, clearance);
+  const tab = wallTabEngagement(wallSlotDepth, clearance);
   const half = thickness / 2;
 
   const verticals = segments.filter((s) => s.orientation === 'vertical');
