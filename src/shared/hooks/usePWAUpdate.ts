@@ -433,7 +433,9 @@ function restoreEphemeralState(): boolean {
  * click-to-update toast backed by a long-idle / tab-hidden safety net. It never
  * force-reloads while the user is mid-task. When the page already runs the version
  * of the waiting worker, that worker starts at once, with no toast and no reload.
- * The same waits apply when another tab applied the update.
+ * The same waits apply when another tab applied the update. While a stale recovery has
+ * dropped the offline files and there is no network, it does not reload, and a click on
+ * Reload shows an error toast instead.
  */
 export function usePWAUpdate(): void {
   const t = useTranslation();
