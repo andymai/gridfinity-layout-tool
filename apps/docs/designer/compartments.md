@@ -77,6 +77,8 @@ Point at a cell in the grid, or at a compartment in the 3D preview, to see its i
 1. Drag across two or more cells. When you let go, they merge into one compartment.
 2. To split a merged compartment again, click it.
 
+A divider that you shifted, tilted or leaned stays as it is next to the merged compartment. When a merge joins divider pieces that differ into one divider, that divider goes back to straight on the grid line.
+
 A merged compartment is always a rectangle. Made a mess? <Ui k="common.reset" /> above the grid sets all compartments back to a uniform grid.
 
 <Screenshot id="designer-compartments-grid" alt="A drag across the two top left cells of a 4 by 3 compartment grid merges them into one compartment. The bin then shows one long compartment at the back left." spec="Bin designer, bin 4 x 3 x 6 with Grid dividers, 4 columns and 3 rows. Close-up of the compartment grid: drag across the two top left cells to merge them. Cut to the bin." />

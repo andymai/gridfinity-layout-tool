@@ -134,6 +134,19 @@ describe('a tilted divider', () => {
   it('stays when a merge elsewhere leaves both sides whole', () => {
     expect(must(mergeCells(square, [2, 3])).dividerOverrides).toEqual(square.dividerOverrides);
   });
+
+  it('is one entry that the server takes when its two pieces become one wall', () => {
+    const dividerOverrides = [0, 2].map((id) => ({
+      compartmentA: id,
+      compartmentB: id + 1,
+      offsetStart: 2,
+      offsetEnd: 2,
+    }));
+    const left = must(mergeCells({ ...square, dividerOverrides }, [0, 2]));
+    const both = must(mergeCells(left, [1, 3]));
+    expect(both.dividerOverrides).toEqual(square.dividerOverrides);
+    expect(validateCompartments(both)).toBeNull();
+  });
 });
 
 describe('a Bento edit', () => {

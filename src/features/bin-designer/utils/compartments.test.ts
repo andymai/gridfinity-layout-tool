@@ -1255,6 +1255,107 @@ describe('compartments', () => {
         { compartmentA: 1, compartmentB: 2, offsetStart: 0, offsetEnd: 8 },
       ]);
     });
+
+    type WallValues = Omit<DividerOverride, 'compartmentA' | 'compartmentB'>;
+    const SHIFT: WallValues = { offsetStart: 5, offsetEnd: 5 };
+    const TILT: WallValues = { offsetStart: 5, offsetEnd: -3, rakeDeg: 10 };
+
+    const twoColumns = (walls: readonly (WallValues | null)[]): CompartmentConfig => ({
+      ...createUniformGrid(2, walls.length, 1.2),
+      dividerOverrides: walls.flatMap((wall, row) =>
+        wall ? [{ compartmentA: 2 * row, compartmentB: 2 * row + 1, ...wall }] : []
+      ),
+    });
+
+    const merge = (config: CompartmentConfig, cells: readonly number[]): CompartmentConfig => {
+      const merged = mergeCells(config, cells);
+      if (!merged) throw new Error('The merge was refused.');
+      return merged;
+    };
+
+    it('keeps each piece of a shifted wall of 12 rows when one side merges in two groups', () => {
+      const config = twoColumns(Array.from({ length: 12 }, () => SHIFT));
+      const upper = merge(config, [12, 14, 16, 18, 20, 22]);
+      const both = merge(upper, [0, 2, 4, 6, 8, 10]);
+
+      const pieces = Array.from({ length: 12 }, (_, row) => {
+        const [left, right] = both.cells.slice(2 * row, 2 * row + 2);
+        return both.dividerOverrides?.find(
+          (o) =>
+            o.compartmentA === Math.min(left, right) && o.compartmentB === Math.max(left, right)
+        );
+      });
+      expect(pieces).toEqual(Array.from({ length: 12 }, () => expect.objectContaining(SHIFT)));
+      expect(both.dividerOverrides).toHaveLength(12);
+    });
+
+    it('joins equal pieces into one wall with the same shift, tilt and lean', () => {
+      const left = merge(twoColumns([TILT, TILT]), [0, 2]);
+      expect(merge(left, [1, 3]).dividerOverrides).toEqual([
+        { compartmentA: 0, compartmentB: 1, ...TILT },
+      ]);
+    });
+
+    it.each<[string, WallValues | null]>([
+      ['another shift', { ...TILT, offsetStart: 6 }],
+      ['another tilt', { ...TILT, offsetEnd: 5 }],
+      ['another lean', { ...TILT, rakeDeg: 5 }],
+      ['no lean', { offsetStart: 5, offsetEnd: -3 }],
+      ['no values', null],
+    ])('drops the values of a wall when one piece has %s', (_label, other) => {
+      for (const walls of [
+        [TILT, other],
+        [other, TILT],
+      ]) {
+        const left = merge(twoColumns(walls), [0, 2]);
+        expect(merge(left, [1, 3]).dividerOverrides).toBeUndefined();
+      }
+    });
+
+    it('drops a shift inside the merged area and orders each pair', () => {
+      const config: CompartmentConfig = {
+        ...createUniformGrid(3, 2, 1.2),
+        dividerOverrides: [
+          { compartmentA: 1, compartmentB: 4, ...SHIFT },
+          { compartmentA: 2, compartmentB: 5, ...TILT },
+          { compartmentA: 3, compartmentB: 4, ...TILT },
+          { compartmentA: 4, compartmentB: 5, ...SHIFT },
+        ],
+      };
+      const merged = merge(config, [1, 4]);
+      expect(merged.cells).toEqual([0, 1, 2, 3, 1, 4]);
+      expect(merged.dividerOverrides).toEqual([
+        { compartmentA: 2, compartmentB: 4, ...TILT },
+        { compartmentA: 1, compartmentB: 3, ...TILT },
+        { compartmentA: 1, compartmentB: 4, ...SHIFT },
+      ]);
+    });
+
+    it('gives no shift to a new wall through a compartment that lost cells', () => {
+      const config: CompartmentConfig = {
+        ...createUniformGrid(4, 1, 1.2),
+        cells: [0, 1, 1, 1],
+        dividerOverrides: [{ compartmentA: 0, compartmentB: 1, ...SHIFT }],
+      };
+      const merged = merge(config, [0, 1]);
+      expect(merged.cells).toEqual([0, 0, 1, 1]);
+      expect(merged.dividerOverrides).toBeUndefined();
+    });
+
+    it('invents no shift when the merged compartment is split again', () => {
+      const same = splitCompartment(merge(twoColumns([SHIFT, SHIFT]), [0, 2]), 0);
+      expect(same.dividerOverrides).toEqual([{ compartmentA: 0, compartmentB: 1, ...SHIFT }]);
+
+      const lower = splitCompartment(merge(twoColumns([null, SHIFT]), [0, 2]), 0);
+      expect(lower.dividerOverrides).toBeUndefined();
+    });
+
+    it('still drops the caption of an absorbed cell whose shift stays', () => {
+      const config = { ...twoColumns([SHIFT, SHIFT]), compartmentTexts: ['a', 'b', 'c', 'd'] };
+      const merged = merge(config, [0, 2]);
+      expect(merged.compartmentTexts).toEqual(['a', 'b', 'd']);
+      expect(merged.dividerOverrides).toHaveLength(2);
+    });
   });
 
   describe('compartmentHasTiltedEdge / compartmentHasTiltedBackWall', () => {

@@ -13,6 +13,8 @@ import {
   isRectangularCompartment,
   getCompartmentIds,
 } from './compartmentGrid';
+import { buildOverrideLookup, overrideKey } from './dividerOverrides';
+import { isSameValue } from './isSameValue';
 
 /**
  * How a field names compartments: `slots` has one entry for each, by id, and
@@ -397,19 +399,76 @@ export function renumberCompartments(
   backgroundIds: readonly number[] | undefined = config.backgroundIds
 ): { config: CompartmentConfig; remap: Map<number, number> } {
   const { cells, remap } = normalizeIdsWithRemap(newCells);
+  return renumberWith(
+    config,
+    { cells, remap },
+    backgroundIds,
+    remapDividerOverrides(config.dividerOverrides, remap)
+  );
+}
+
+export function renumberMergedCompartments(
+  config: CompartmentConfig,
+  newCells: number[],
+  backgroundIds: readonly number[] | undefined = config.backgroundIds
+): { config: CompartmentConfig; remap: Map<number, number> } {
+  const { cells, remap } = normalizeIdsWithRemap(newCells);
+  return renumberWith(
+    config,
+    { cells, remap },
+    backgroundIds,
+    mergedDividerOverrides(config, cells)
+  );
+}
+
+function mergedDividerOverrides(
+  { cols, cells: oldCells, dividerOverrides }: CompartmentConfig,
+  cells: readonly number[]
+): DividerOverride[] {
+  if (!dividerOverrides?.length) return [];
+  const oldWalls = buildOverrideLookup(dividerOverrides);
+  const walls = new Map<string, DividerOverride | null>();
+  const addPiece = (cell: number, next: number): void => {
+    if (cells[cell] === cells[next]) return;
+    const old = oldWalls.get(overrideKey(oldCells[cell], oldCells[next]));
+    const piece: DividerOverride = {
+      compartmentA: Math.min(cells[cell], cells[next]),
+      compartmentB: Math.max(cells[cell], cells[next]),
+      offsetStart: old?.offsetStart ?? 0,
+      offsetEnd: old?.offsetEnd ?? 0,
+      ...(old?.rakeDeg ? { rakeDeg: old.rakeDeg } : {}),
+    };
+    const key = overrideKey(cells[cell], cells[next]);
+    const known = walls.get(key);
+    walls.set(key, known === undefined || isSameValue(known, piece) ? piece : null);
+  };
+  cells.forEach((_, i) => {
+    if ((i + 1) % cols !== 0) addPiece(i, i + 1);
+    if (i + cols < cells.length) addPiece(i, i + cols);
+  });
+  return [...walls.values()].filter(
+    (wall): wall is DividerOverride =>
+      wall !== null && Boolean(wall.offsetStart || wall.offsetEnd || wall.rakeDeg)
+  );
+}
+
+function renumberWith(
+  config: CompartmentConfig,
+  { cells, remap }: ReturnType<typeof normalizeIdsWithRemap>,
+  backgroundIds: readonly number[] | undefined,
+  dividerOverrides: readonly DividerOverride[]
+): { config: CompartmentConfig; remap: Map<number, number> } {
   const grid = { ...withoutCompartmentData(config), cells };
-  const tilts =
-    config.dividerOverrides &&
-    remapDividerOverrides(config.dividerOverrides, remap).filter(
-      ({ compartmentA: a, compartmentB: b }) =>
-        compartmentsAreAdjacent(grid, a, b) &&
-        // An L can meet its neighbour on two walls, and the tilt would go to both.
-        isRectangularCompartment(grid, a) &&
-        isRectangularCompartment(grid, b)
-    );
+  const tilts = dividerOverrides.filter(
+    ({ compartmentA: a, compartmentB: b }) =>
+      compartmentsAreAdjacent(grid, a, b) &&
+      // An L can meet its neighbour on two walls, and the tilt would go to both.
+      isRectangularCompartment(grid, a) &&
+      isRectangularCompartment(grid, b)
+  );
   const carried: { [K in CompartmentDataField]: CompartmentConfig[K] } = {
     ...remapSlotFields(config, remap),
-    dividerOverrides: tilts && tilts.length > 0 ? tilts : undefined,
+    dividerOverrides: tilts.length > 0 ? tilts : undefined,
     drawnUnitCells: remapDrawnUnitCells(config.drawnUnitCells, remap, cells),
     backgroundIds: remapBackgroundIds(backgroundIds, remap),
   };
