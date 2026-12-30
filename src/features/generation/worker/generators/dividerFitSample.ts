@@ -24,7 +24,7 @@ import {
   dividerGrooveDepth,
   dividerSeatZ,
   getDividerLockPlan,
-  tabEngagement,
+  wallTabEngagement,
 } from '@/shared/utils/slotMath';
 import { binHasWallSlots } from '@/shared/utils/wallSlots';
 import type { ExportFormat } from '../../bridge/types';
@@ -127,7 +127,7 @@ export function buildDividerFitPiece(params: BinParams): Shape3D {
     DIVIDER_FIT_PIECE_LENGTH,
     pieceHeight,
     thickness,
-    tabEngagement(slotDepth, clearance),
+    wallTabEngagement(slotDepth, clearance),
     getDividerLockPlan(thickness, clearance),
     resolvePieceSeatFit(params, params.base.stackingLip)
   );
