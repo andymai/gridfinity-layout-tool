@@ -47,6 +47,19 @@ describe('useDoublePress', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['opens nothing after a drag', 180, false],
+    ['opens the shape after a click', 101, true],
+  ])('%s', (_name, releaseX, opens) => {
+    const onOpen = vi.fn();
+    const { result } = renderHook(() => useDoublePress(vi.fn(), onOpen));
+    result.current.notePress(press());
+    result.current.selectPressed('a', false);
+    result.current.noteRelease(press({ clientX: releaseX }));
+    result.current.notePress(press({ timeStamp: 1400 }));
+    expect(result.current.openFirstPressed()).toBe(opens);
+  });
+
   it('opens nothing on a third press', () => {
     const { result, onOpen } = pressShapeThenBoard({});
     act(() => result.current.notePress(press({ timeStamp: 1400 })));

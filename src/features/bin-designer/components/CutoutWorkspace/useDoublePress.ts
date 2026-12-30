@@ -21,9 +21,13 @@ interface NotedPress {
 
 export interface DoublePress {
   readonly notePress: (press: BoardPress) => void;
+  readonly noteRelease: (release: BoardPress) => void;
   readonly selectPressed: (id: string, additive: boolean) => void;
   readonly openFirstPressed: () => boolean;
 }
+
+const isNear = (press: BoardPress, noted: NotedPress): boolean =>
+  Math.hypot(press.clientX - noted.x, press.clientY - noted.y) <= DOUBLE_PRESS_PX;
 
 export function useDoublePress(
   onSelect: (id: string, additive: boolean) => void,
@@ -38,9 +42,7 @@ export function useDoublePress(
     }
     const last = pressRef.current;
     const repeats =
-      last !== null &&
-      press.timeStamp - last.time <= DOUBLE_PRESS_MS &&
-      Math.hypot(press.clientX - last.x, press.clientY - last.y) <= DOUBLE_PRESS_PX;
+      last !== null && press.timeStamp - last.time <= DOUBLE_PRESS_MS && isNear(press, last);
     pressRef.current = {
       x: press.clientX,
       y: press.clientY,
@@ -48,6 +50,10 @@ export function useDoublePress(
       firstPressedId: repeats ? last.pressedId : null,
       pressedId: null,
     };
+  }, []);
+
+  const noteRelease = useCallback((release: BoardPress) => {
+    if (pressRef.current && !isNear(release, pressRef.current)) pressRef.current = null;
   }, []);
 
   const selectPressed = useCallback(
@@ -65,5 +71,5 @@ export function useDoublePress(
     return true;
   }, [onOpen]);
 
-  return { notePress, selectPressed, openFirstPressed };
+  return { notePress, noteRelease, selectPressed, openFirstPressed };
 }

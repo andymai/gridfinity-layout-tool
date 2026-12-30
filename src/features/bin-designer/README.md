@@ -73,7 +73,7 @@ graph TB
   spacing are only in the `WorkspaceHeader` toolbar, which stays while the dock is collapsed.
   A narrow top bar hides the pointer position and shows Scan a tool, then Duplicate, Delete and
   Clear all, as icons. The toolbar moves the board when it opens, so `useDoublePress` opens the
-  shape under the first press of a double-click when the second press misses it.
+  shape under the first press of a double-click when the second press hits the board or a neighbor.
 - `components/panel/TypeSection/` — the Shared look section, with a specimen drawn from the REAL
   glyph outlines (`@/shared/utils/typePlan`). `params.textDefaults` governs all text surfaces;
   per-surface refinements layer on top through `surfaceText`. The active preset is DERIVED from

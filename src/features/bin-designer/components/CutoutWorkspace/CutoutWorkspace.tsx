@@ -563,7 +563,16 @@ export function CutoutWorkspace() {
     fitToView,
   });
 
-  const { notePress, selectPressed, openFirstPressed } = useDoublePress(selectCutout, openCutout);
+  const { notePress, noteRelease, selectPressed, openFirstPressed } = useDoublePress(
+    selectCutout,
+    openCutout
+  );
+  const handleDoubleClick = useCallback(
+    (id: string) => {
+      if (!openFirstPressed()) openCutout(id);
+    },
+    [openFirstPressed, openCutout]
+  );
   const handleBoardPress = useCallback(
     (worldX: number, worldY: number, event: PointerEvent) => {
       if (mode.type === 'idle' && !spaceHeld && openFirstPressed()) return;
@@ -799,6 +808,7 @@ export function CutoutWorkspace() {
               ref={canvasContainerRef}
               className={`relative flex-1 overflow-hidden bg-surface ${spaceHeld ? 'cursor-grab' : ''}`}
               onPointerDownCapture={notePress}
+              onPointerUpCapture={noteRelease}
               onWheel={handleWheel}
               onContextMenu={handleContextMenu}
               {...photoDrop.dropHandlers}
@@ -848,7 +858,7 @@ export function CutoutWorkspace() {
                 onPointerMove={handleCanvasPointerMove}
                 onPointerUp={handleCanvasPointerUp}
                 onSelectCutout={selectPressed}
-                onDoubleClickCutout={openCutout}
+                onDoubleClickCutout={handleDoubleClick}
                 onDragStart={startDrag}
                 onLabelDragStart={startLabelDrag}
                 onResizeStart={startResize}
