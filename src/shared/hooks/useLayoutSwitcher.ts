@@ -62,7 +62,7 @@ import {
 import { useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts/MutationsContext';
 import { queueCatchUp } from './openLayoutCatchUp';
-import { renameLibraryLayout } from './renameLayout';
+import { currentLayoutName, renameLibraryLayout } from '@/shared/hooks/renameLayout';
 
 type OpenResult = Result<Unit, LayoutError | StorageError | UnknownError>;
 
@@ -96,18 +96,19 @@ const keepActive = (library: LayoutLibrary): Promise<unknown> => saveLibraryOver
 async function deleteWithCopy(
   id: LayoutId,
   library: LayoutLibrary
-): Promise<Result<DeleteResult & { copy: LayoutCopy | null }, StorageError>> {
+): Promise<Result<DeleteResult & { copy: LayoutCopy | null; name: string }, StorageError>> {
+  const name = currentLayoutName(id, library) ?? '';
   const open = readOpenLayout();
   const unsaved =
     open.id === id && !isStoredCopy(open) ? { layout: open.layout, base: baseOf(open) } : undefined;
   const kept = await deleteLayoutToRestore(id, library, () => true, unsaved);
   if (isErr(kept)) return kept;
   if (kept.value === null) {
-    return map(await deleteLayoutWithEntry(id, library), (gone) => ({ ...gone, copy: null }));
+    return map(await deleteLayoutWithEntry(id, library), (gone) => ({ ...gone, copy: null, name }));
   }
   const isActive = library.activeLayoutId === id;
   const newActiveId = isActive ? kept.value.library.activeLayoutId : undefined;
-  return ok({ ...kept.value, newActiveId });
+  return ok({ ...kept.value, newActiveId, name: kept.value.copy.entry.name });
 }
 
 // Module scope, not a ref: the keyboard, the header, the layout manager and the
@@ -379,8 +380,9 @@ export function useLayoutSwitcher() {
         }
 
         const { copy } = result.value;
+        const name = result.value.name.trim() || DEFAULT_LAYOUT_NAME;
         if (copy === null) {
-          addToast(t('toast.layoutDeleted'), 'success');
+          addToast(t('toast.layoutDeleted', { name }), 'success');
         } else {
           const deletedAt = Date.now();
           const restore = async (): Promise<
@@ -395,7 +397,7 @@ export function useLayoutSwitcher() {
             if (!isErr(back) && wasOpen && !isElsewhere) await switchLayout(id);
             return back;
           };
-          offerRestore(t('toast.layoutDeleted'), [restore]);
+          offerRestore(t('toast.layoutDeleted', { name }), [restore]);
         }
 
         // An edited preview stays open: the deleted layout is only the one behind it.

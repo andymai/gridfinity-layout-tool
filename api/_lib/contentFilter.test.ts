@@ -522,6 +522,15 @@ describe('filterSharedDesignsContent', () => {
       expect(result.passed).toBe(false);
     });
 
+    it('blocks offensive text on the plate of a low front', () => {
+      const lowFront = { side: 'front', heightMm: 13, angleDeg: 45 };
+      const result = filterSharedDesignsContent([
+        design({ params: { lowFront: { ...lowFront, label: { plates: 'wide', text: 'kys' } } } }),
+      ]);
+
+      expect(result.passed).toBe(false);
+    });
+
     it.each(['front', 'back', 'left', 'right'])('blocks offensive %s wall text', (side) => {
       const result = filterSharedDesignsContent([
         design({ params: { surfaceText: { walls: { [side]: 'kys' } } } }),

@@ -86,6 +86,17 @@ describe('findMissingGlyphs', () => {
     expect(missing(params)).toEqual([]);
   });
 
+  it('checks the plate of a low front in the engrave font', () => {
+    const base = wallParams('', 'through-cut');
+    const plate = (text: string): BinParams => ({
+      ...base,
+      height: 6,
+      lowFront: { side: 'front', heightMm: 13, angleDeg: 45, label: { plates: 'wide', text } },
+    });
+    expect(missing(plate('Ø8'))).toEqual([]);
+    expect(missing(plate('漢'))).toEqual([{ font: 'atkinson', chars: ['漢'] }]);
+  });
+
   it('checks the floor in the font it engraves with, since a floor cannot be cut through', () => {
     const params: BinParams = {
       ...DEFAULT_BIN_PARAMS,

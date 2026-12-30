@@ -46,6 +46,7 @@ import {
   slideInputFromDims,
 } from '@/shared/utils/slideGeometry';
 import { isLiteFloorOpen, resolveBinFloorMm } from '@/shared/utils/slotMath';
+import { planLowFrontLabel } from '@/shared/utils/lowFrontLabelPlan';
 import { planWallLabelSlots, resolveWallLabelSlots } from '@/shared/utils/wallLabelSlotPlan';
 import {
   computeCutoutCenter,
@@ -323,6 +324,10 @@ function labelSlotObstacles(
   dims: InsideWallDims,
   side: WallTextSide
 ): WallRect[] {
+  const { joint, block } = planLowFrontLabel(params);
+  if (block && joint?.slots[0].side === side) {
+    return [{ minU: -Infinity, maxU: Infinity, minZ: block.wallZ, maxZ: Infinity }];
+  }
   if (!resolveWallLabelSlots(params).enabled) return [];
   const plan = planWallLabelSlots(
     params,

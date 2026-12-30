@@ -16,8 +16,8 @@ const count = z.number().int().min(0).max(100_000);
 const captionDropped = z
   .object({
     code: z.literal('captionDropped'),
-    /** A compartment index, or a row index when the label tabs span rows. */
-    scope: z.enum(['compartment', 'row']),
+    /** A compartment index, a row index when the label tabs span rows, or a plate in the low front. */
+    scope: z.enum(['compartment', 'row', 'lowFront']),
     index: count,
     /** plate: the label mode is socket, and the caption prints on the plate that the tab holds. */
     host: z.enum(['tab', 'plate']),
@@ -175,10 +175,11 @@ const listed = (items: readonly string[]): string =>
 function formatWarning(warning: DesignWarning): string {
   switch (warning.code) {
     case 'captionDropped': {
-      const which =
-        warning.scope === 'row'
-          ? `label.rowTexts[${warning.index}]`
-          : `compartments.compartmentTexts[${warning.index}]`;
+      const which = {
+        row: `label.rowTexts[${warning.index}]`,
+        compartment: `compartments.compartmentTexts[${warning.index}]`,
+        lowFront: `plate ${warning.index + 1} of the low front`,
+      }[warning.scope];
       const why =
         warning.host === 'plate'
           ? 'the caption is too long for its label plate at the smallest text size'

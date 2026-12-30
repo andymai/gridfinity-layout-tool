@@ -17,7 +17,6 @@ import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import type { SavedDesign } from '@/features/bin-designer/types';
 import { canPlanPlates, designLabelPlates } from '@/features/bin-designer/utils/placedLabelPlates';
 import { placedBuildProblem } from '@/features/bin-designer/utils/validation';
-import type { LabelPlateWidthU } from '@/shared/constants/labelPlates';
 import { useLayoutUnits } from '@/shared/hooks/useLayoutUnits';
 import type { BinParams } from '@/shared/types/bin';
 import { useSettingsStore } from '@/core/store';
@@ -60,7 +59,7 @@ const INERT_INFO: DesignLabelInfo = {
 export interface DesignPlateSet {
   readonly perBin: number;
   /** Plate widths in U, one entry per plate. */
-  readonly widthsU: readonly LabelPlateWidthU[];
+  readonly widthsU: readonly number[];
 }
 
 /** One design as `bin` places it, at the nozzle that cuts its sockets. */

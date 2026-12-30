@@ -30,6 +30,7 @@ import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 import { dividedInterior } from '@/shared/utils/compartmentCavities';
 import type { DividedInterior } from '@/shared/utils/compartmentCavities';
 import { planCutoutSocketsForParams } from '@/shared/utils/cutoutLabelSocketPlan';
+import { planLowFrontLabel } from './lowFrontLabelPlan';
 import { planWallLabelSlots, type WallLabelSlotSide } from './wallLabelSlotPlan';
 
 /**
@@ -77,7 +78,8 @@ export interface LabelSocketPlan {
 }
 
 interface LabelPlatePlanBase {
-  readonly widthU: LabelPlateWidthU;
+  /** A plate in a low front follows the bin, so its width can be a fraction or past 3u. */
+  readonly widthU: number;
   readonly text: string;
   /** Hardware icon beside the text. */
   readonly icon?: LabelPlateIconId;
@@ -105,7 +107,8 @@ export type LabelPlatePlanEntry =
       readonly rowsForced?: true;
     })
   | (LabelPlatePlanBase & { readonly scope: 'cutout'; readonly cutoutId: string })
-  | (LabelPlatePlanBase & { readonly scope: 'wall'; readonly side: WallLabelSlotSide });
+  | (LabelPlatePlanBase & { readonly scope: 'wall'; readonly side: WallLabelSlotSide })
+  | (LabelPlatePlanBase & { readonly scope: 'lowFront' });
 
 export interface LabelPlatePlanInput {
   /**
@@ -136,7 +139,7 @@ export interface LabelPlatePlanInput {
  * click into and every cut socket gets a plate.
  */
 export function planLabelPlates(input: LabelPlatePlanInput): LabelPlatePlanEntry[] {
-  return [...planSocketPlates(input), ...planWallSlotPlates(input)];
+  return [...planSocketPlates(input), ...planWallSlotPlates(input), ...planLowFrontPlates(input)];
 }
 
 /**
@@ -173,6 +176,15 @@ function planWallSlotPlates(input: LabelPlatePlanInput): LabelPlatePlanEntry[] {
     clearanceMm
   );
   return plan.slots.map((slot) => ({ scope: 'wall', side: slot.side, widthU: 1, text: '' }));
+}
+
+function planLowFrontPlates({ params, clearanceMm }: LabelPlatePlanInput): LabelPlatePlanEntry[] {
+  return planLowFrontLabel(params, clearanceMm).plates.map(({ widthU, text, icon }) => ({
+    scope: 'lowFront',
+    widthU,
+    text,
+    ...(icon === undefined ? {} : { icon }),
+  }));
 }
 
 function planSocketPlates(input: LabelPlatePlanInput): LabelPlatePlanEntry[] {

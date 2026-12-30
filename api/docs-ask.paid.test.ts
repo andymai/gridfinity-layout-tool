@@ -612,6 +612,18 @@ describe('the free question on Deep', () => {
     expect(spent().filter((key) => key.includes('paid'))).not.toEqual([]);
   });
 
+  it('runs on the spare account first, which pays for no question with credits', async () => {
+    vi.stubEnv('ANTHROPIC_SPARE_API_KEY', 'spare-key');
+    mocks.rests.add('app');
+    mocks.balance = 25;
+    await askDeep();
+    expect(mocks.balance).toBe(25);
+    expect(lastOptions()).toMatchObject({ model: DEEP_MODEL, spare: expect.anything() });
+    await askDeep();
+    expect(mocks.balance).toBe(23);
+    expect(lastOptions().spare).toBeUndefined();
+  });
+
   it.each([
     ['fails', () => Promise.reject(new Error('down')), true],
     ['ends without an answer', () => Promise.resolve(result('')), true],
@@ -852,6 +864,23 @@ describe('a chat that condenses while the free money rests', () => {
     mocks.balance = 25;
     mocks.session = null;
     expect((await condense(6)).body).toMatchObject({ code: 'RESTING' });
+  });
+
+  it('is open when the spare account turns out to have no credit', async () => {
+    vi.stubEnv('ANTHROPIC_SPARE_API_KEY', 'spare-key');
+    mocks.condenseChat.mockResolvedValueOnce({ ok: false, reason: 'resting' });
+    expect((await condense(6)).status).toBe(200);
+    const accounts = mocks.condenseChat.mock.calls.map(
+      ([input]) => (input as { accounts: { failed?: unknown }[] }).accounts
+    );
+    expect(accounts.map((list) => list.map((account) => account.failed !== undefined))).toEqual([
+      [true],
+      [false],
+    ]);
+    mocks.balance = 0;
+    mocks.condenseChat.mockResolvedValueOnce({ ok: false, reason: 'resting' });
+    expect((await condense(6)).body).toMatchObject({ code: 'RESTING' });
+    expect(mocks.condenseChat).toHaveBeenCalledTimes(3);
   });
 
   it('is open 5 times a day for each account', async () => {

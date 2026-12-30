@@ -93,7 +93,8 @@ export interface TypeStem {
 }
 
 export interface LabelTextOverflow {
-  readonly scope: 'compartment' | 'row';
+  /** `lowFront` counts the plates in a low front, which show no tab. */
+  readonly scope: 'compartment' | 'row' | 'lowFront';
   readonly index: number;
   /** The tab cannot hold one line at the smallest size, whatever the caption's length. */
   readonly tooShort?: true;

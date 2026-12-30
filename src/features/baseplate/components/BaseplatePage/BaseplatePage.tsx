@@ -60,7 +60,7 @@ import { ExportFilesChoice } from '@/features/baseplate/components/ExportFilesCh
 import { ExportPrinterQuestion } from '@/features/baseplate/components/ExportPrinterQuestion';
 import { shouldOfferPlacingBins } from '../../utils/placeBinsOffer';
 import { plateContents } from '../../utils/plateContents';
-import { countOuterSlotKeys } from '@/features/baseplate/utils/connectorKeys';
+import { exportsAsZip } from '@/features/baseplate/utils/exportedParts';
 import { exportedParams } from '@/features/baseplate/utils/plateWarnings';
 import {
   ExportDialog,
@@ -224,13 +224,22 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
     const stacks = stackEnabled ? { count: stackFileCount, copies: stackCopies } : null;
     return plateContents(tiling, fullParams, stacks);
   }, [useSplitExport, tiling, stackEnabled, stackFileCount, stackCopies, fullParams]);
-  const shipsOuterKeys = useMemo(() => {
-    if (useSplitExport) return false;
+  const isZipExport = useMemo(() => {
+    if (oneProject || !tiling) return false;
     const exported = exportedParams(baseplateParams, activeFormat);
-    const whole = layoutGenerationInput(plateLayout, exported, nozzleSizeMm, null, null, false);
-    return countOuterSlotKeys(whole.params) > 0;
-  }, [useSplitExport, baseplateParams, activeFormat, plateLayout, nozzleSizeMm]);
-  const isZipExport = !oneProject && (useSplitExport || stackFileCount > 1 || shipsOuterKeys);
+    const split = useSplitExport;
+    const input = layoutGenerationInput(plateLayout, exported, nozzleSizeMm, null, null, split);
+    return exportsAsZip({ tiling, params: input.params, split, stacks: stackFileCount });
+  }, [
+    oneProject,
+    tiling,
+    baseplateParams,
+    activeFormat,
+    plateLayout,
+    nozzleSizeMm,
+    useSplitExport,
+    stackFileCount,
+  ]);
   const displayExtension = isZipExport ? '.zip' : FORMAT_EXTENSIONS[activeFormat];
 
   const handleDownload = useCallback(() => {

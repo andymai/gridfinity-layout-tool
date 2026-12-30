@@ -289,6 +289,25 @@ describe('planLabelPlateExport', () => {
     expect(placed).toHaveLength(20);
   });
 
+  it('lays the longest front plate on a 256 mm bed, alone in its row', () => {
+    const design = socketDesign('d1', 'Wide', {
+      width: 6,
+      height: 6,
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled: false },
+      lowFront: { side: 'front', heightMm: 13, angleDeg: 45, label: { plates: 'wide', text: 'A' } },
+    });
+    const bins = [
+      linkedBin('d1'),
+      { ...linkedBin('d1'), id: createTestBin({ x: gridUnits(1) }).id },
+    ];
+    const loaded: LoadedDesign[] = [{ id: designId('d1'), design }];
+    const { groups } = planLabelPlateExport(layoutOf(bins, 256), loaded, 0.4, MIXED);
+    expect(groups[0].designs[0].oversizedCount).toBe(0);
+    const [first, second] = groups[0].sheets.flat();
+    expect([first.position[0], second.position[0]]).toEqual([0, 0]);
+    expect(first.position[1]).not.toBe(second.position[1]);
+  });
+
   it('skips plates wider than the usable bed and reports the count', () => {
     // Single-compartment 2U design → 2U plates (78mm). A 60mm bed has only
     // 40mm usable width, so nothing can ship — but the skip is surfaced.

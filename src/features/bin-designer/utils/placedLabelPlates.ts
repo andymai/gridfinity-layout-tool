@@ -1,7 +1,7 @@
 import type { Bin } from '@/core/types';
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import { effectiveLabelSocketClearance } from '@/shared/constants/labelPlates';
-import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labelPlates';
+import type { LabelPlateIconId } from '@/shared/constants/labelPlates';
 import type { BinParams } from '@/shared/types/bin';
 import { planLabelPlates } from '@/shared/utils/labelSocketPlan';
 import type { LabelPlatePlanEntry } from '@/shared/utils/labelSocketPlan';
@@ -11,7 +11,7 @@ import { withPlacedCaption } from '@/shared/utils/placedCaption';
 import { binDimensions, cutoutInterior } from '@/shared/utils/binDimensions';
 
 export interface PlacedPlate {
-  readonly widthU: LabelPlateWidthU;
+  readonly widthU: number;
   readonly text: string;
   readonly icon?: LabelPlateIconId;
 }

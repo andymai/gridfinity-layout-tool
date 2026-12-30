@@ -804,6 +804,55 @@ describe('BaseplatePage one project for a split plate', () => {
     expect(screen.getByText('.zip')).toBeInTheDocument();
   });
 
+  it('names a ZIP for a plate in one piece that needs more than one stack', () => {
+    useBaseplatePageStore.setState({ tiling: { ...SPLIT_TILING, isSplit: false } });
+    mocks.connectors = { stackPrint: { enabled: true, gapMm: mm(0.2), copies: 1 } };
+    const single = render(<BaseplatePage />);
+    expect(screen.getByText('.stl')).toBeInTheDocument();
+    single.unmount();
+
+    mocks.connectors = { stackPrint: { enabled: true, gapMm: mm(0.2), copies: 200 } };
+    render(<BaseplatePage />);
+    expect(screen.getByText('.zip')).toBeInTheDocument();
+    pick('STEP');
+    expect(screen.getByText('.step')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a plate that fits the bed', 256, false],
+    ['one stack', 256, true],
+    ['a plate over the bed with the split cleared', 130, false],
+  ])('names a ZIP for the detached margin strips of %s', (_case, bed, stackPrint) => {
+    onTestFinished(() => {
+      mocks.bed = { size: 256, depth: undefined };
+    });
+    mocks.bed = { size: bed };
+    mocks.stackPrint = stackPrint;
+    mocks.connectors = { paddingLeft: mm(20), paddingRight: mm(20) };
+    const { params } = layoutGenerationInput(
+      {
+        drawer: { width: gridUnits(4), depth: gridUnits(6) },
+        gridUnitMm: mm(42),
+        printBedSize: mm(bed),
+      },
+      { ...DEFAULT_BASEPLATE_PARAMS, ...mocks.connectors, detachMargins: true },
+      0.4
+    );
+    const tiling = computeBaseplateTiling(params, bed, bed);
+    useBaseplatePageStore.setState({ tiling, splitExport: false });
+
+    const attached = render(<BaseplatePage />);
+    expect(screen.getByText('.stl')).toBeInTheDocument();
+    attached.unmount();
+
+    mocks.detachMargins = true;
+    render(<BaseplatePage />);
+    for (const format of ['STL', '3MF', 'STEP']) {
+      pick(format);
+      expect(screen.getByText('.zip')).toBeInTheDocument();
+    }
+  });
+
   it('puts the stacks of a split plate in the project, and its margin strips alone too', async () => {
     mocks.stackPrint = true;
     mocks.detachMargins = true;

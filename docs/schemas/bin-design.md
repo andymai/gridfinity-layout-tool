@@ -837,11 +837,29 @@ the dividers and the stacking lip slope up from the low wall to the rim.
 
 <!-- generated:start -->
 
-| Field      | Type                                           | Required | Default | Constraint   | Notes                                                                                                                          |
-| ---------- | ---------------------------------------------- | -------- | ------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `side`     | `"front"` \| `"back"` \| `"left"` \| `"right"` | yes      |         |              | The wall that is lowered.                                                                                                      |
-| `heightMm` | `number`                                       | yes      |         | >= 3, <= 100 | Top of the low wall above the cavity floor, in mm. Clamped so that the wall ends at least 4 mm below the wall top.             |
-| `angleDeg` | `number`                                       | yes      |         | >= 30, <= 80 | Rise of the sloping walls from horizontal, in degrees. A shallow bin gets a steeper slope, so that its far wall keeps the lip. |
+| Field      | Type                                           | Required | Default | Constraint   | Notes                                                                                                                           |
+| ---------- | ---------------------------------------------- | -------- | ------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `side`     | `"front"` \| `"back"` \| `"left"` \| `"right"` | yes      |         |              | The wall that is lowered.                                                                                                       |
+| `heightMm` | `number`                                       | yes      |         | >= 3, <= 100 | Top of the low wall above the cavity floor, in mm. Clamped so that the wall ends at least 4 mm below the wall top.              |
+| `angleDeg` | `number`                                       | yes      |         | >= 30, <= 80 | Rise of the sloping walls from horizontal, in degrees. A shallow bin gets a steeper slope, so that its far wall keeps the lip.  |
+| `label`    | [`LowFrontLabelConfig`](#lowfrontlabelconfig)  |          |         |              | Label plates that drop into the low wall. Omit for none. The low wall is then at least 12 mm high, or 14 mm over an open floor. |
+
+<!-- generated:end -->
+
+### Front label
+
+Label plates that stand in the low wall. They print as separate parts.
+
+<!-- schema:LowFrontLabelConfig -->
+
+<a id="lowfrontlabelconfig"></a>
+
+<!-- generated:start -->
+
+| Field    | Type                  | Required | Default | Constraint   | Notes                                                                                                                                                       |
+| -------- | --------------------- | -------- | ------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plates` | `"wide"` \| `"cells"` | yes      |         |              | `wide` is one plate made to fit the front. `cells` is one 36 mm plate for each whole grid cell, with the caption and the icon of the compartment behind it. |
+| `text`   | `string`              |          |         | length <= 50 | Text on the wide plate. When it is omitted, the plate shows the first caption of the compartments along the front. An empty string gives a blank plate.     |
 
 <!-- generated:end -->
 

@@ -30,6 +30,7 @@ import type {
   LidTrayConfig,
   LipColorConfig,
   LowFrontConfig,
+  LowFrontLabelConfig,
   PathPoint,
   SurfaceTextConfig,
   TextOffset,
@@ -180,9 +181,14 @@ export type _KnifeRestKeys = Assert<
   KeysMatch<keyof KnifeRestConfig, (typeof KNIFE_REST_KEYS)[number]>
 >;
 
-export const LOW_FRONT_KEYS = ['side', 'heightMm', 'angleDeg'] as const;
+export const LOW_FRONT_KEYS = ['side', 'heightMm', 'angleDeg', 'label'] as const;
 export type _LowFrontKeys = Assert<
   KeysMatch<keyof LowFrontConfig, (typeof LOW_FRONT_KEYS)[number]>
+>;
+
+export const LOW_FRONT_LABEL_KEYS = ['plates', 'text'] as const;
+export type _LowFrontLabelKeys = Assert<
+  KeysMatch<keyof LowFrontLabelConfig, (typeof LOW_FRONT_LABEL_KEYS)[number]>
 >;
 
 export const SLANT_KEYS = ['angleDeg', 'side', 'endSupport'] as const;

@@ -280,6 +280,7 @@ export const OBJECT_DEFS: ReadonlyMap<string, DefName> = new Map<string, DefName
   ['overhang.taper.angleDeg', 'WallTaperSides'],
   ['slant', 'SlantConfig'],
   ['lowFront', 'LowFrontConfig'],
+  ['lowFront.label', 'LowFrontLabelConfig'],
   ['pullTab', 'PullTabConfig'],
 ]);
 

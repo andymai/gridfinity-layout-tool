@@ -3,6 +3,7 @@ import type { TypeMeasurer } from '@/shared/utils/typePlan';
 import { engravedCaptions } from '@/shared/utils/placedCaption';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { labelPlateTextMode } from '@/shared/constants/labelPlates';
+import { planLowFrontLabel } from '@/shared/utils/lowFrontLabelPlan';
 import { labelledInstances } from '@/shared/utils/cutoutArray';
 import { isCutoutEngraveMode, isCutoutSocketMode } from '@/shared/utils/cutoutLabelSocketPlan';
 import { lidTextHosts } from '@/features/bin-designer/types/featureColors';
@@ -80,6 +81,7 @@ export function captionFaces(params: BinParams, nozzleSizeMm?: number): CaptionF
       ? plateStyle(textDefaults)
       : resolveTextStyle(textDefaults, label.textStyle);
   for (const text of engravedCaptions(params, nozzleSizeMm)) add(text, tab);
+  for (const { text } of planLowFrontLabel(params).plates) add(text, plateStyle(textDefaults));
   addCutouts(params.cutouts);
   if (lid.enabled) {
     const { elements } = lidTextHosts(params);

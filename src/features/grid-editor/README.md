@@ -22,11 +22,11 @@ graph TB
 
 - `components/Grid/ResizeHandles.tsx` + `ResizeHandle.tsx` — bin resize handles
 - `components/Grid/SelectionToolbar/` — actions over the selected bins, also while scrolling
-- `components/Grid/DrawerSizeCard/` — the `ask` arm's drawer size question, in place of the draw hint; the area around it still draws
+- `components/Grid/DrawerSizeCard/` — asks a new planner user for the drawer size, in place of the draw hint; the area around it still draws
 
 ### Hooks
 
-- `hooks/useDrawerSizePrompt.ts` — `drawer-size-first` test arm (`control` or `ask`) for a new planner user on an empty, unmeasured, unshared layout. Others get `none` and no flag lookup, so no exposure
+- `hooks/useDrawerSizePrompt.ts` — whether to ask: a new planner user on an empty, unmeasured, unshared layout, until they answer, skip or draw a bin
 - `hooks/useGridResize.ts` — drag of a drawer edge. It commits through `useDrawerChange`, so the baseplate margins follow a measured drawer in the same undo step
 
 ### Utils
@@ -68,4 +68,3 @@ Uses `canPlaceBin` from `@/shared/utils/validation`:
 3. **Multi-select drag** - entire group stops if one bin blocked
 4. **Ghost bins** - lower-layer bins shown semi-transparent
 5. **No WebGL** - `IsometricPreview` swaps its canvas and overlays for `WebGLFallback` plus a close button; `WebGLErrorBoundary` does the same on a failed GL context, with no retry
-6. **Late draw hint** - `Grid` hides "Drag to draw your first bin" while the drawer-size arm is `pending` (at most 2 s; a failed or slow lookup gives `control`). Drawing still works then
