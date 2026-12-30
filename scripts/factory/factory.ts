@@ -42,6 +42,7 @@ import {
   normalizeLogin,
   parseConfig,
   parseResult,
+  parseThreadAnswers,
   openDependencies,
   pickNext,
   withJustQueued,
@@ -61,6 +62,7 @@ import {
   type IssueSummary,
   type LabelPlan,
   type Outcome,
+  type ThreadAnswer,
   type WorkerRun,
 } from './queue.core.ts';
 import {
@@ -71,11 +73,11 @@ import {
   greptileSummary,
   isAgentPr,
   jobLogArgs,
+  needsAnswer,
   parseFactoryBranch,
   reviewFindings,
   tailOfLog,
   type FailedJob,
-  type ReviewComment,
 } from './gate.core.ts';
 import {
   MAX_TRIAGE_ATTEMPTS,
@@ -111,13 +113,16 @@ import {
   listComments,
   listIssues,
   listPulls,
+  listReviewThreads,
   mainFailingChecks,
   note,
   parseJson,
   postComment,
   readIfExists,
   removeLabel,
+  replyInThread,
   repo,
+  resolveThread,
   runUrl,
   scheduleWake,
   swapLabel,
@@ -641,10 +646,6 @@ function failedJobs(sha: string): FailedJob[] {
   });
 }
 
-/**
- * Only Greptile's own review of the head commit, and text from maintainers. A
- * comment from anyone else on a public PR must not steer the worker.
- */
 /** GitHub computes this on request, so a first read can be null. */
 async function mergesCleanly(pr: number): Promise<boolean> {
   for (let attempt = 0; attempt < 10; attempt++) {
@@ -681,21 +682,9 @@ async function writeFixBrief(
       : 'none';
 
   const conversation = listComments(pr);
-  const inline = ghLines<ReviewComment>(
-    `repos/${repo()}/pulls/${pr}/comments?per_page=100`,
-    '.[] | {author: .user.login, originalCommitId: .original_commit_id, inReplyTo: (.in_reply_to_id // null), path, line: (.line // .original_line), body}'
+  const maintainerComments = conversation.filter((c) =>
+    config.maintainers.includes(normalizeLogin(c.author))
   );
-  const isMaintainer = (login: string): boolean =>
-    config.maintainers.includes(normalizeLogin(login));
-  const maintainerComments = [
-    ...conversation.filter((c) => isMaintainer(c.author)),
-    ...inline
-      .filter((c) => isMaintainer(c.author))
-      .map((c) => ({
-        author: `${c.author} on ${c.path}${c.line === null ? '' : `:${c.line}`}`,
-        body: c.body,
-      })),
-  ];
 
   writeFileSync(
     join(dir, 'brief.md'),
@@ -706,7 +695,9 @@ async function writeFixBrief(
       mainSha,
       headSha: target.headSha,
       greptileSummary: greptileSummary(conversation, target.headSha),
-      findings: reviewFindings(inline, target.headSha),
+      findings: reviewFindings(listReviewThreads(pr), target.headSha, (login) =>
+        isTrustedAuthor(login, config)
+      ),
       failedJobs: failedJobs(target.headSha),
       maintainerComments,
       taskBrief: buildBrief(detail, config),
@@ -987,6 +978,32 @@ async function pushFix(
   return { status: 'pushed', sha: git(['rev-parse', branch]).trim() };
 }
 
+function attempt(what: string, action: () => void): void {
+  try {
+    action();
+  } catch (error) {
+    note(`Could not ${what}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+function answerThreads(
+  pr: number,
+  sha: string,
+  answers: readonly ThreadAnswer[],
+  config: FactoryConfig
+): void {
+  if (answers.length === 0) return;
+  for (const thread of listReviewThreads(pr)) {
+    const answer = answers.find((a) => a.id === thread.id);
+    if (!answer || !needsAnswer(thread, (login) => isTrustedAuthor(login, config))) continue;
+    attempt(`answer the thread ${thread.id}`, () => {
+      const verdict = answer.corrected ? `Corrected in ${sha.slice(0, 7)}.` : 'Left as it is.';
+      replyInThread(thread.id, `${verdict} ${answer.note}`.trim());
+      if (answer.corrected) resolveThread(thread.id);
+    });
+  }
+}
+
 async function publishFix(
   task: IssueDetail,
   pr: number,
@@ -1020,7 +1037,10 @@ async function publishFix(
   const round = countRounds(target.number, LABEL.fixing);
   const details = notes === null ? '' : `\n\n${notes}`;
   if (outcome.status === 'pushed') {
-    postComment(target.number, `Fix round ${round}: pushed ${outcome.sha.slice(0, 7)}.${details}`);
+    const { sha } = outcome;
+    postComment(target.number, `Fix round ${round}: pushed ${sha.slice(0, 7)}.${details}`);
+    const answers = parseThreadAnswers(readIfExists(join(dir, 'result.json')));
+    attempt('read the review threads', () => answerThreads(target.number, sha, answers, config));
   } else {
     postComment(
       target.number,

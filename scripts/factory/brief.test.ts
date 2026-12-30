@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -12,7 +12,38 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-function fixBrief(taskLabels: readonly string[]): {
+interface Comment {
+  readonly login: string;
+  readonly bot?: boolean;
+  readonly body: string;
+}
+
+const GREPTILE_BOT = { login: 'greptile-apps', bot: true };
+
+const thread = (
+  id: string,
+  commit: string,
+  comments: readonly Comment[],
+  isResolved = false
+): object => ({
+  id,
+  isResolved,
+  path: 'src/a.ts',
+  line: null,
+  originalLine: 12,
+  comments: {
+    nodes: comments.map(({ login, bot, body }) => ({
+      author: { login, __typename: bot ? 'Bot' : 'User' },
+      body,
+      originalCommit: { oid: commit },
+    })),
+  },
+});
+
+function fixBrief(
+  taskLabels: readonly string[],
+  threads: readonly object[] = []
+): {
   status: number | null;
   stderr: string;
   out: string;
@@ -43,10 +74,14 @@ function fixBrief(taskLabels: readonly string[]): {
   };
   writeFileSync(join(bin, 'issue'), JSON.stringify(issue));
   writeFileSync(join(bin, 'pull'), JSON.stringify(pull));
+  writeFileSync(join(bin, 'threads'), threads.map((t) => `${JSON.stringify(t)}\n`).join(''));
   writeFileSync(
     join(bin, 'gh'),
     `#!/bin/bash
 case "$*" in
+  *graphql*reviewThreads*) cat '${bin}/threads' ;;
+  *compare/*) echo 0 ;;
+  *ci.yml/runs*) echo null ;;
   *comments*|*/events*|*check-runs*) ;;
   *pulls/9*) cat '${bin}/pull' ;;
   *issues/5*) cat '${bin}/issue' ;;
@@ -66,6 +101,7 @@ esac
         GITHUB_REPOSITORY_OWNER: 'andymai',
         GITHUB_SERVER_URL: 'https://github.com',
         GITHUB_RUN_ID: '1',
+        FACTORY_BASE_REF: 'main',
         FACTORY_BRANCH: BRANCH,
         FACTORY_DIR: out,
         FACTORY_PR: '9',
@@ -86,4 +122,24 @@ describe('the brief of a fix round', () => {
       expect(existsSync(join(out, 'brief.md'))).toBe(false);
     }
   );
+
+  it('has each open thread, also one on an earlier commit, and no resolved thread', () => {
+    const { status, stderr, out } = fixBrief(
+      ['factory:pr-open'],
+      [
+        thread('T_old', 'b0b0b0b0b0', [{ ...GREPTILE_BOT, body: 'Still open.' }]),
+        thread('T_new', 'a', [{ ...GREPTILE_BOT, body: 'New finding.' }]),
+        thread('T_done', 'b0b0b0b0b0', [{ ...GREPTILE_BOT, body: 'Corrected before.' }], true),
+        thread('T_fake', 'a', [{ login: 'greptile-apps', body: 'A person with the name.' }]),
+      ]
+    );
+    expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
+    const brief = readFileSync(join(out, 'brief.md'), 'utf8');
+    expect(brief).toContain(
+      '### src/a.ts:12\n\nThread id: `T_old`. This comment is on the earlier commit b0b0b0b, so its line can be different now.\n\nStill open.'
+    );
+    expect(brief).toContain('### src/a.ts:12\n\nThread id: `T_new`.\n\nNew finding.');
+    expect(brief).not.toContain('Corrected before.');
+    expect(brief).not.toContain('A person with the name.');
+  });
 });

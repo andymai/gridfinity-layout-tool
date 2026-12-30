@@ -6,6 +6,7 @@ import {
   type MainJob,
   type PullSummary,
   type Review,
+  type ReviewThread,
 } from './gate.core.ts';
 import { errorFingerprint, errorPlace, intakeSource } from './intake.core.ts';
 import {
@@ -227,6 +228,72 @@ export function findAgentPulls(query: string): FoundPull[] {
 
 export const searchAgentPulls = (query: string): number[] =>
   findAgentPulls(query).map((pr) => pr.number);
+
+const REVIEW_THREADS = `query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $pr) {
+      reviewThreads(first: 50, after: $endCursor) {
+        nodes {
+          id isResolved path line originalLine
+          comments(first: 100) {
+            nodes { author { login __typename } body originalCommit { oid } }
+          }
+        }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+}`;
+
+interface ThreadNode {
+  readonly id: string;
+  readonly isResolved: boolean;
+  readonly path: string;
+  readonly line: number | null;
+  readonly originalLine: number | null;
+  readonly comments: {
+    readonly nodes: readonly {
+      readonly author: { readonly login: string; readonly __typename: string } | null;
+      readonly body: string;
+      readonly originalCommit: { readonly oid: string } | null;
+    }[];
+  };
+}
+
+const restLogin = (author: ThreadNode['comments']['nodes'][number]['author']): string =>
+  author === null ? '' : author.__typename === 'Bot' ? `${author.login}[bot]` : author.login;
+
+export function listReviewThreads(pr: number): ReviewThread[] {
+  const [owner, name] = repo().split('/');
+  return gh([
+    ...['api', 'graphql', '--paginate', '-f', `query=${REVIEW_THREADS}`],
+    ...['-f', `owner=${owner}`, '-f', `name=${name}`, '-F', `pr=${pr}`],
+    ...['--jq', '.data.repository.pullRequest.reviewThreads.nodes[] | tojson'],
+  ])
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => parseJson(line, 'gh api reviewThreads') as ThreadNode)
+    .map((t) => ({
+      id: t.id,
+      resolved: t.isResolved,
+      path: t.path,
+      line: t.line ?? t.originalLine,
+      commitId: t.comments.nodes.at(0)?.originalCommit?.oid ?? null,
+      comments: t.comments.nodes.map((c) => ({ author: restLogin(c.author), body: c.body })),
+    }));
+}
+
+export function replyInThread(id: string, body: string): void {
+  const query =
+    'mutation($id: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $id, body: $body}) { clientMutationId } }';
+  gh(['api', 'graphql', '-f', `query=${query}`, '-f', `id=${id}`, '-f', `body=${body}`]);
+}
+
+export function resolveThread(id: string): void {
+  const query =
+    'mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { clientMutationId } }';
+  gh(['api', 'graphql', '-f', `query=${query}`, '-f', `id=${id}`]);
+}
 
 export interface NewPull {
   readonly title: string;

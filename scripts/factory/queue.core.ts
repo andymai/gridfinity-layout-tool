@@ -432,15 +432,8 @@ export function buildBrief(issue: IssueDetail, config: FactoryConfig): string {
 }
 
 export function parseResult(raw: string | null): AgentResult | null {
-  if (raw === null) return null;
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (typeof value !== 'object' || value === null) return null;
-  const v = value as Record<string, unknown>;
+  const v = parseObject(raw);
+  if (v === null) return null;
   if (v.status === 'ready') {
     return {
       status: 'ready',
@@ -454,6 +447,33 @@ export function parseResult(raw: string | null): AgentResult | null {
     return { status: 'failed', reason: v.reason.trim() };
   }
   return null;
+}
+
+function parseObject(raw: string | null): Record<string, unknown> | null {
+  if (raw === null) return null;
+  try {
+    const value: unknown = JSON.parse(raw);
+    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface ThreadAnswer {
+  readonly id: string;
+  readonly corrected: boolean;
+  readonly note: string;
+}
+
+export function parseThreadAnswers(raw: string | null): ThreadAnswer[] {
+  const threads = parseObject(raw)?.threads;
+  if (!Array.isArray(threads)) return [];
+  return threads.flatMap((value: unknown) => {
+    const { id, corrected, note } = (value ?? {}) as Record<string, unknown>;
+    const text = typeof note === 'string' ? note.trim() : '';
+    if (typeof id !== 'string' || typeof corrected !== 'boolean') return [];
+    return corrected || text !== '' ? [{ id, corrected, note: text }] : [];
+  });
 }
 
 /** The same rule as the Conventional Commit check in .github/workflows/pr-title.yml. */
