@@ -124,6 +124,8 @@ Ask AI doesn't see your layouts, your designs or your settings by itself. When a
 
 After <Ui k="askAi.request.allowAlways" />, a new chat has an <Ui k="askAi.empty.askFirst" /> button that brings the card back.
 
+When this browser can't run a read, a card names that read, also after you allowed reads. Click <Ui k="askAi.request.continue" /> to go on without it.
+
 In the app, a layout read can also check whether some of your bins can [merge into one bin](../layouts/multi-select#merge-the-selection-into-one-bin). Ask AI then tells you how many compartments the new bin gets, or why the Layout Tool can't merge them. You do the merge yourself.
 
 A read of the design open in the bin designer includes each setting that the panel greys out, with the reason that the panel gives. So you can ask why the panel greys out a setting.
