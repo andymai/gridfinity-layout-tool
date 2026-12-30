@@ -288,6 +288,17 @@ describe('AskAiPanel', () => {
       act(() => chatSession().stop());
     });
 
+    it('says that it is too long also while it waits in the field', () => {
+      show();
+      const long = `Left wall: ${'x'.repeat(3990)}`;
+      act(() => useAskAiPhoto.setState({ photo: { data: '/9j/AAAA', width: 64, height: 48 } }));
+      act(() => useAskAiStore.setState({ outgoing: { text: long, part: PART } }));
+      expect(screen.getByRole('alert')).toHaveTextContent('up to 4000 characters');
+      expect(field()).toHaveValue(long);
+      expect(state().partOf(long)).toEqual(PART);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('waits while an answer runs, a photo is attached or the panel rests', () => {
       show();
       const waits = (): void => {

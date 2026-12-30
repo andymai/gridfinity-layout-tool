@@ -46,7 +46,7 @@ You can also start from these places:
 - **Warnings.** The pocket checks, a stack too tall for the drawer, and a baseplate too large for it show an **Ask AI** link. The link puts the `/check` command in the question field. A bin that is larger than the print bed shows the link with a question about its size. A bin or a baseplate that fails to build shows it with a question about the failure.
 - **The 3D model.** Select a part of a bin or a baseplate, click <Ui k="askAi.title" /> in the toolbar beside it, and type your question there. Ask AI knows the part that you mean. See [Select a part of the model](../concepts/preview-and-export#select-a-part-of-the-model).
 
-Each of these puts its text in Ask AI's question field, and you send it. A question from the 3D model goes at once. If the question field already has text, it waits there in front of that text.
+Each of these puts its text in Ask AI's question field, and you send it. A question from the 3D model goes at once. If the question field already has text, it waits there in front of that text. A question that is too long to send also waits there, until you make it shorter.
 
 ## Ask a question
 

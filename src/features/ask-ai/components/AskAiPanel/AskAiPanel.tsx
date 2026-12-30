@@ -216,9 +216,14 @@ export function AskAiPanel({
     ask(text, { from });
     focusField();
   }
+  function showHeld(): void {
+    const asked = withPhotoLength(useAskAiStore.getState().draft, useAskAiPhoto.getState(), t);
+    if (isErr(asked)) setCommandError(asked.error);
+    focusField();
+  }
   // It sends by itself, so a question that costs credits waits in the field for the reader.
   const free = (effort?.price ?? 0) === 0;
-  useOutgoingQuestion(composerFree && free && !working && !resting, reply, focusField);
+  useOutgoingQuestion(composerFree && free && !working && !resting, reply, showHeld);
 
   function ask(question: string, origin: AskOrigin, command?: AskCommand): void {
     // A newer question passes a /check that still waits for its findings.
