@@ -142,11 +142,15 @@ export function savePulledDesign(
   id: DesignId,
   merge: (stored: SavedDesign | null) => SaveDesignInput | null
 ): Promise<Result<SavedDesign | null, StorageError>> {
-  return inSaveOrder<SavedDesign | null>(id, async () => {
+  const pull = async (): Promise<Result<SavedDesign | null, StorageError>> => {
+    const db = await getDb();
+    const row = (await db.get(DESIGNS_STORE, id)) as SavedDesign | undefined;
     const stored = await loadDesign(id);
     const pulled = merge(isOk(stored) ? stored.value : null);
-    return pulled === null ? ok(null) : writeDesign(pulled);
-  });
+    if (pulled === null) return ok(null);
+    return (await writeUnlessOvertaken(pulled, row?.updatedAt)) ?? pull();
+  };
+  return inSaveOrder(id, pull);
 }
 
 function inSaveOrder<T>(
@@ -214,7 +218,7 @@ export async function saveDesignOver(
 /** Null when another tab saved the design after `readAt`: nothing was written. */
 async function writeUnlessOvertaken(
   design: SaveDesignInput,
-  readAt: string
+  readAt: string | undefined
 ): Promise<Result<SavedDesign, StorageError> | null> {
   const other = { saved: false };
   const written = await writeDesign(design, {
@@ -286,7 +290,7 @@ function withParams<T extends Pick<SavedDesign, 'name' | 'params'>>(current: T, 
 
 /** Stops a write when another tab, whose saves are in no queue here, saved the design after `readAt`. */
 interface OvertakenGuard {
-  readonly readAt: string;
+  readonly readAt: string | undefined;
   readonly tell: () => void;
 }
 
