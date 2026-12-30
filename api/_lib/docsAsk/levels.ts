@@ -23,6 +23,9 @@ export function quickShare(): number | null {
   return Number.isInteger(share) && share >= 0 && share <= 100 ? share : null;
 }
 
+/** Counts a step up, and resolves with what gives it back. Null: the asker has none left today. */
+export type TakeStepUp = () => Promise<(() => Promise<void>) | null>;
+
 interface Round<T> {
   readonly result: T | null;
   readonly level: TurnLevel;
@@ -33,8 +36,8 @@ export interface LevelRunner<T> {
   readonly run: (on: Level) => Promise<T | null>;
   /** Why a finished round of Quick must run again on Standard, or null. */
   readonly gaveUp: (result: T) => StepUp | null;
-  /** Counts a step up. False: the asker has none left today, so the turn stays on Quick. */
-  readonly takeStepUp: () => Promise<boolean>;
+  /** With none left, the turn stays on Quick. */
+  readonly takeStepUp: TakeStepUp;
   /** Whether a failed round of Quick can still run on Standard. */
   readonly canRedo: (error: unknown) => boolean;
   /** Standard now tries a round that Quick finished. */
@@ -47,11 +50,12 @@ export interface LevelRunner<T> {
  * Runs one round on the turn's level. Standard does a round again that Quick
  * gave up on, and the turn stays there. A level with no money left hands the
  * round to the other one, so a question ends early only when both are empty.
+ * One that the reader moved to Standard ends there: Quick answered it before.
  */
 export async function levelRound<T>(level: TurnLevel, runner: LevelRunner<T>): Promise<Round<T>> {
   if (level.on === 'standard') {
     const result = await runner.run('standard');
-    if (result !== null) return { result, level };
+    if (result !== null || level.stepUp === 'asked') return { result, level };
     return { result: await runner.run('quick'), level: { on: 'quick' } };
   }
   let quick: T | null;
@@ -65,13 +69,16 @@ export async function levelRound<T>(level: TurnLevel, runner: LevelRunner<T>): P
   }
   if (quick === null) return { result: await runner.run('standard'), level: { on: 'standard' } };
   const stepUp = runner.gaveUp(quick);
-  if (stepUp === null || !(await runner.takeStepUp())) return { result: quick, level };
+  const giveBack = stepUp === null ? null : await runner.takeStepUp();
+  if (stepUp === null || giveBack === null) return { result: quick, level };
   runner.redo(quick);
   let kept = false;
   try {
     const result = await runner.run('standard');
-    kept = result === null;
-    return kept ? { result: quick, level } : { result, level: { on: 'standard', stepUp } };
+    if (result !== null) return { result, level: { on: 'standard', stepUp } };
+    kept = true;
+    await giveBack();
+    return { result: quick, level };
   } finally {
     if (!kept) runner.drop(quick);
   }

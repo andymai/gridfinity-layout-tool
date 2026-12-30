@@ -7,7 +7,7 @@ import { readOptionalSession } from '../session.js';
 import { doorAccess, isStaff, staffAccount } from './access.js';
 import { resting } from './budget.js';
 import { quickShare } from './levels.js';
-import type { Level, TurnLevel } from './levels.js';
+import type { Level, TakeStepUp, TurnLevel } from './levels.js';
 import { backAt, spendDay } from './spend.js';
 import type { Door } from './tools.js';
 
@@ -144,10 +144,12 @@ export async function takeQuestion(
 /**
  * Counts a step up that no press of the reader asked for. The browser reports
  * a refused change, so without a count a client could move each question of
- * Quick to Standard. False also when the count fails: Quick then goes on.
+ * Quick to Standard. Null also when the count fails: Quick then goes on.
  */
-export const takeStepUp = async (req: VercelRequest): Promise<boolean> =>
-  (await takeQuestion(req, 'stepUp').catch(() => null)) !== null;
+export async function takeStepUp(req: VercelRequest): ReturnType<TakeStepUp> {
+  const giveBack = await takeQuestion(req, 'stepUp').catch(() => null);
+  return giveBack && (() => giveBack().catch(() => undefined));
+}
 
 /** The asker's day is full. A read only, for the panel's first status. */
 async function dayFull(req: VercelRequest, kind: Level = 'standard'): Promise<boolean> {

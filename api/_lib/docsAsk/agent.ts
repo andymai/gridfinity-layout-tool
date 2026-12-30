@@ -3,7 +3,7 @@ import { CLIENT_TOOLS, OVER_LIMIT_CONTENT, overClientLimit } from './clientTools
 import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
 import { levelRound } from './levels.js';
-import type { TurnLevel } from './levels.js';
+import type { TakeStepUp, TurnLevel } from './levels.js';
 import { LAST_ROUND_NOTE, MAX_ROUNDS, feedsLastRound, stablePrompt } from './prompt.js';
 import { estimateTokens, requestTokens } from './size.js';
 import { backAt, costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
@@ -91,7 +91,7 @@ export interface AgentOptions {
   readonly quick?: {
     readonly budget: RoundBudget;
     readonly start: TurnLevel;
-    readonly takeStepUp: () => Promise<boolean>;
+    readonly takeStepUp: TakeStepUp;
   };
   /** Filled as rounds finish, so a failed answer still reports what it spent. */
   readonly progress: AgentProgress;
@@ -412,7 +412,7 @@ function leveledRound(
         ? 'cutouts'
         : null;
     },
-    takeStepUp: () => quick?.takeStepUp() ?? Promise.resolve(false),
+    takeStepUp: () => quick?.takeStepUp() ?? Promise.resolve(null),
     canRedo: (error) => !options.signal.aborted && refusedBeforeStart(error, false),
     redo: ({ message }) => {
       const steps = message.content.flatMap((block) =>

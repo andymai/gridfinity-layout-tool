@@ -489,7 +489,7 @@ describe('runAgent', () => {
       content: [readCall, cutoutCall],
       stopReason: 'tool_use',
     };
-    const takeStepUp = () => Promise.resolve(true);
+    const takeStepUp = () => Promise.resolve(() => Promise.resolve());
     function onQuick(
       rounds: Parameters<typeof scripted>[0],
       open = { quick: true, standard: true }
