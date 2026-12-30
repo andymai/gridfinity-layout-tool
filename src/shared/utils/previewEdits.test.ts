@@ -219,6 +219,20 @@ describe('withEditsDropped', () => {
     }
   );
 
+  it('counts them again as soon as the way out is not wanted', async () => {
+    edit(open());
+    let wanted = true;
+    await withEditsDropped(
+      async () => {
+        expect(previewEdited()).toBe(false);
+        wanted = false;
+        expect(previewEdited()).toBe(true);
+      },
+      undefined,
+      () => wanted
+    );
+  });
+
   it('counts them again after a failure', async () => {
     edit(open());
     await expect(withEditsDropped(() => Promise.reject(new Error('full')))).rejects.toThrow('full');
