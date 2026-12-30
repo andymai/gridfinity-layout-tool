@@ -150,7 +150,9 @@ See [Slicer setup](./slicers#map-multi-color-zones-to-filaments).
 
 **Why:** if the export of a bin times out or runs out of memory, the design is too complex for the geometry engine.
 
-For another error, click <Ui k="binDesigner.findCause.start" /> in the export window. It builds the export again with one feature off at a time, and names the feature or pocket that breaks it. Click <Ui k="binDesigner.findCause.turnOff" /> or <Ui k="binDesigner.findCause.hidePocket" />, then export again.
+Does the message say that one project holds up to 16 colors? Then your layout has too many colors for one 3MF file, and no ZIP downloads. Use fewer colors, or export the layout as STL. See [The print list and ZIP export](./print-list-and-zip#if-part-of-the-export-fails).
+
+For another error in the bin designer, click <Ui k="binDesigner.findCause.start" /> in the export window. It builds the export again with one feature off at a time, and names the feature or pocket that breaks it. Click <Ui k="binDesigner.findCause.turnOff" /> or <Ui k="binDesigner.findCause.hidePocket" />, then export again.
 
 ## Next steps
 

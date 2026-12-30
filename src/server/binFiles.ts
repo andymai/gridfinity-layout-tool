@@ -62,6 +62,7 @@ import type { LoadedDesign } from '@/shell/layoutExport/planLayoutBinExport';
 import { countLayoutBinFiles, layoutFileTooLarge } from '@/shared/plan/layoutPrintFiles';
 import { inProcessBridge } from './inProcessBridge';
 
+export { TooManyColorsError } from '@/shared/generation/export';
 export { designForFiles };
 export type { DesignForFilesRefusal };
 
@@ -296,6 +297,7 @@ export function makeLayoutFile(
       pool: null,
       resolveMeshAsset: () => Promise.resolve(null),
     });
+    if (result.kind === 'projectFailed') throw result.projectError;
     if (result.kind !== 'zip') throw new Error('The layout export made no file.');
     return {
       data: new Uint8Array(await result.zip.arrayBuffer()),

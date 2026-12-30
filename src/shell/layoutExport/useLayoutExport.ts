@@ -22,6 +22,7 @@ import {
   captureExportFailure,
   captureExportFailures,
 } from '@/shared/generation/captureExportFailure';
+import { TooManyColorsError } from '@/shared/generation/export';
 import { resolveMeshAsset } from '@/shared/generation/meshRefs';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
@@ -183,9 +184,20 @@ export function useLayoutExport(): UseLayoutExportReturn {
           }
           return 'meshFault';
         }
-        // The person can split the baseplate again, and the message names its pieces.
-        const errors = result.errors.filter((e) => !(e instanceof BaseplateBedOverageError));
+        const errors = result.errors.filter(
+          (e) => !(e instanceof BaseplateBedOverageError || e instanceof TooManyColorsError)
+        );
         captureExportFailures(errors, { source: 'layout_export', export_format: format });
+        if (result.kind === 'projectFailed') {
+          const { projectError } = result;
+          addToast(
+            projectError instanceof TooManyColorsError
+              ? t('layoutExport.tooManyColors')
+              : getErrorMessage(projectError, t('layoutExport.failed')),
+            'error'
+          );
+          return 'failed';
+        }
         if (result.kind === 'nothing' && result.engineCrashed) {
           addToast(t('layoutExport.nothingCrashed'), 'error');
           return 'failed';
@@ -245,7 +257,9 @@ export function useLayoutExport(): UseLayoutExportReturn {
         return binsLeftOut ? 'binsLeftOut' : 'delivered';
       } catch (error: unknown) {
         captureExportFailure(error, { source: 'layout_export', export_format: format });
-        useToastStore.getState().addToast(getErrorMessage(error, 'Export failed'), 'error');
+        useToastStore
+          .getState()
+          .addToast(getErrorMessage(error, t('layoutExport.failed')), 'error');
         return 'failed';
       } finally {
         if (pool) workerPoolManager.release();

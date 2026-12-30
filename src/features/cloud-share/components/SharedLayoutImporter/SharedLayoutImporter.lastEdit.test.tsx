@@ -56,6 +56,7 @@ async function editWhileTheDecoderLoads(
   const { useToastStore } = await import('@/core/store/toast');
   const { queueLibraryWrite } = await import('@/core/store/libraryWrites');
   const { noteStoredCopy } = await import('@/core/store/openLayoutSaves');
+  const { previewEdited } = await import('@/shared/utils/previewEdits');
   const { useAutoSave } = await import('@/shared/hooks/useAutoSave');
   const { SharedLayoutImporter } =
     await import('@/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter');
@@ -86,12 +87,24 @@ async function editWhileTheDecoderLoads(
     }));
   }
   let save = (): void => undefined;
-  if (holdSave) void queueLibraryWrite(() => new Promise<void>((resolve) => (save = resolve)));
+  const holdStorage = (): void =>
+    void queueLibraryWrite(() => new Promise<void>((resolve) => (save = resolve)));
+  if (holdSave) holdStorage();
   release();
   return {
     own,
     storage,
-    save,
+    save: () => save(),
+    holdStorage,
+    previewEdited,
+    isAsking: () => useSharedPreviewStore.getState().leaveQuestion !== null,
+    answer: (leave: boolean) =>
+      act(async () => useSharedPreviewStore.getState().leaveQuestion?.(leave)),
+    goTo: (address: string) =>
+      act(async () => {
+        window.history.replaceState(null, '', address);
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+      }),
     editSharedPreview: () =>
       act(async () => {
         const shared = createTestLayout({ name: 'Shared' });
@@ -141,6 +154,48 @@ it.each(LINKS)(
     expect(app.layoutName()).toBe('Edited share');
     expect(app.preview()?.originalName).toBe('Shared');
     expect(window.location.hash).toBe(`${hash}v1.abc`);
+  },
+  20_000
+);
+
+async function agreeToSecondLink(hash: string, decoder: string, name: string) {
+  const app = await editWhileTheDecoderLoads(hash, decoder, name);
+  await waitFor(() => expect(app.preview()?.originalName).toBe('Linked'));
+  await app.editSharedPreview();
+  app.holdStorage();
+  await app.goTo(`/${hash}v1.two`);
+  await waitFor(() => expect(app.isAsking()).toBe(true));
+  await app.answer(true);
+  expect(app.previewEdited()).toBe(false);
+  return app;
+}
+
+it.each(LINKS)(
+  'asks again for a third %s link when the second one was cancelled after a yes',
+  async (hash, decoder, name) => {
+    const app = await agreeToSecondLink(hash, decoder, name);
+    await app.goTo('/');
+    expect(app.previewEdited()).toBe(true);
+    await app.goTo(`/${hash}v1.three`);
+    await waitFor(() => expect(app.isAsking()).toBe(true));
+    await app.answer(false);
+    app.save();
+    await pause(200);
+    expect(app.layoutName()).toBe('Edited share');
+    expect(app.preview()?.originalName).toBe('Shared');
+    expect(app.previewEdited()).toBe(true);
+  },
+  20_000
+);
+
+it.each(LINKS)(
+  'opens a %s link after a yes when nothing cancelled it',
+  async (hash, decoder, name) => {
+    const app = await agreeToSecondLink(hash, decoder, name);
+    app.save();
+    await waitFor(() => expect(app.layoutName()).toBe('Linked'));
+    expect(app.preview()?.originalName).toBe('Linked');
+    expect(app.isAsking()).toBe(false);
   },
   20_000
 );

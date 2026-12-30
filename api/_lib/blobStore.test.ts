@@ -28,6 +28,7 @@ vi.mock('node:timers/promises', () => ({
 import { BlobError, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import {
   beforeDeadline,
+  DamagedJsonError,
   putJson,
   getJson,
   getJsonVersion,
@@ -294,6 +295,27 @@ describe('blobStore', () => {
       const error = await getTaggedJson('users/u1/x.json').catch((thrown: unknown) => thrown);
       expect(String(error)).toContain('500');
       expect(String(error)).not.toContain('u1');
+    });
+
+    it.each([
+      ['cut off JSON', '{"hello":"wor', '"abc"', true],
+      ['no content', '', '"old"', false],
+    ])('tells the state of a blob with %s', async (_name, text, etag, tagMatches) => {
+      mockHead.mockResolvedValue(HEAD);
+      fetched(new Response(text, { headers: { etag } }));
+      const error = await getTaggedJson('x.json').catch((thrown: unknown) => thrown);
+      expect(error).toBeInstanceOf(DamagedJsonError);
+      expect(error).toMatchObject({ tagMatches, uploadedAt: 7000 });
+      expect(String(error)).not.toContain('wor');
+    });
+
+    it('does not call a blob damaged when the connection breaks in its body', async () => {
+      const broken = new TypeError('terminated');
+      mockHead.mockResolvedValue(HEAD);
+      fetched(
+        new Response(new ReadableStream({ start: (controller) => controller.error(broken) }))
+      );
+      await expect(getTaggedJson('x.json')).rejects.toBe(broken);
     });
   });
 

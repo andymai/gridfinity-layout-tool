@@ -284,6 +284,10 @@ export function binFilesMakingKey(folder: string): string {
   return `binFiles:making:${folder}`;
 }
 
+export function binFilesTooManyColorsKey(folder: string): string {
+  return `binFiles:tooManyColors:${folder}`;
+}
+
 /** Trace tokens handed out in one UTC day, for the GPU trace's daily cap. */
 export function traceTokensKey(day: string): string {
   return `trace:tokens:${day}`;

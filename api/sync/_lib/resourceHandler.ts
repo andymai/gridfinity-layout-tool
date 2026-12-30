@@ -30,6 +30,7 @@ import { checkRateLimit, getRedis } from '../../_lib/rateLimit.js';
 import { sessionAccessKey, takeBackItem } from '../../_lib/accountDeletion.js';
 import { requireSession } from '../../_lib/session.js';
 import {
+  DamagedJsonError,
   deleteBlob,
   deleteBlobIfMatch,
   getTaggedJson,
@@ -373,8 +374,12 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     etag: string | undefined,
     deletedAt: number
   ): Promise<'done' | 'retry'> {
-    const read = await getTaggedJson<TEnvelope>(path);
-    if (read === null || read.value.modifiedAt > deletedAt) return 'done';
+    const read = await getTaggedJson<TEnvelope | null>(path).catch((error: unknown) => {
+      if (!(error instanceof DamagedJsonError)) throw error;
+      return { value: null, tagMatches: error.tagMatches, uploadedAt: error.uploadedAt };
+    });
+    if (read === null) return 'done';
+    if (read.value !== null && read.value.modifiedAt > deletedAt) return 'done';
     const canHideNewerSave =
       !read.tagMatches && Date.now() - read.uploadedAt < UNFINISHED_PUT_MAX_AGE_MS;
     if (canHideNewerSave || etag === undefined) return 'retry';
@@ -398,7 +403,10 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
       const isLive = existing !== null && existing.deletedAt === undefined;
 
       if (isLive && existing.modifiedAt > deletedAt) {
-        const stored = await readForReply(res, userId, id);
+        const stored = await readForReply(res, userId, id).catch((error: unknown) => {
+          if (error instanceof DamagedJsonError) return null;
+          throw error;
+        });
         sendJson(res, 409, {
           error: 'A newer version already exists.',
           code: ErrorCode.VALIDATION_ERROR,

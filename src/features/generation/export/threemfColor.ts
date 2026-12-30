@@ -6,6 +6,11 @@ export class TooManyColorsError extends Error {
   override readonly name = 'TooManyColorsError';
 }
 
+export function exceedsColorLimit(configs: readonly (ThreeMFColorConfig | undefined)[]): boolean {
+  const colors = configs.flatMap((c) => c?.materials.map((m) => m.color.toLowerCase()) ?? []);
+  return new Set(colors).size > MAX_COLOR_SLOTS;
+}
+
 export function activeColorConfig(
   c: ThreeMFColorConfig | undefined
 ): ThreeMFColorConfig | undefined {
@@ -252,7 +257,7 @@ export function assertColorConfigShape(config: ThreeMFColorConfig, triangleCount
   }
   const slotCount = config.materials.length;
   if (slotCount > MAX_COLOR_SLOTS) {
-    throw new Error(
+    throw new TooManyColorsError(
       `3MF color config: ${slotCount} colors exceeds slicer filament cap of ${MAX_COLOR_SLOTS}`
     );
   }

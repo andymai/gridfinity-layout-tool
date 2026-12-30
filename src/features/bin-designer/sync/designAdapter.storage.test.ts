@@ -1,12 +1,15 @@
 // Real storage: IndexedDB (fake-indexeddb) and the localStorage registry, with
 // no mock between the sync adapter and them.
+import { openDB, type IDBPDatabase } from 'idb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: vi.fn() }));
 
 import { designId } from '@/core/types';
 import { isOk } from '@/core/result';
+import { RESTORED_DESIGNS_KEY } from '@/core/storage/storageKeys';
 import type { AdapterChange } from '@/core/sync/adapters/types';
+import type { SavedDesign } from '@/features/bin-designer/types';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { loadRegistry } from '@/features/bin-designer/store/customBinRegistry';
 import {
@@ -18,6 +21,7 @@ import {
   detachVariant,
   getActiveDesignId,
   loadDesign,
+  savePulledDesign,
   setActiveDesignId,
   updateDesignName,
 } from '@/features/bin-designer/storage/DesignerStorage';
@@ -275,6 +279,100 @@ describe('designAdapter.applyRemote beside a save on this device', () => {
         expect(changes).toEqual([{ kind: 'put', id, modifiedAt: detachedAt }]);
       }
     );
+  });
+
+  describe('when another tab saves between the read and the write', () => {
+    const EDITED_AT = Date.parse('2099-01-01T00:00:00.000Z');
+    const EDIT = {
+      id,
+      name: 'other tab',
+      params: DEFAULT_BIN_PARAMS,
+      thumbnail: null,
+      exportFileNameConfig: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: new Date(EDITED_AT).toISOString(),
+    };
+    let otherTab: IDBPDatabase;
+
+    beforeEach(async () => {
+      await getDb();
+      otherTab = await openDB('gridfinity-designer-v1');
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      otherTab.close();
+    });
+
+    function editBeforeNextWrite(): void {
+      const { transaction } = IDBDatabase.prototype;
+      let isEdited = false;
+      vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (
+        this: IDBDatabase,
+        ...args
+      ) {
+        if (args[1] === 'readwrite' && !isEdited) {
+          isEdited = true;
+          void otherTab.put(DESIGNS_STORE, EDIT);
+        }
+        return transaction.apply(this, args);
+      });
+    }
+
+    async function storeFromLink(): Promise<void> {
+      await pull('from link', 5000);
+      const updatedAt = new Date(5000).toISOString();
+      localStorage.setItem(RESTORED_DESIGNS_KEY, JSON.stringify({ [id]: { copy: 0, updatedAt } }));
+    }
+
+    const mergeAtSignIn = (onKeptLocal: () => void): Promise<void> =>
+      designAdapter.applyRemote(
+        { id, payload: { name: 'account', params: DEFAULT_BIN_PARAMS }, modifiedAt: 2000 },
+        onKeptLocal,
+        true
+      );
+
+    it.each([
+      ['a link design', storeFromLink],
+      ['a design that was not here yet', () => Promise.resolve()],
+      [
+        'a design that could not be read',
+        async () => {
+          await otherTab.put(DESIGNS_STORE, { id, name: 'broken', updatedAt: '2026-01-01' });
+        },
+      ],
+    ])('keeps the edit of %s, and says so', async (_label, seed) => {
+      await seed();
+      const onKeptLocal = vi.fn();
+      editBeforeNextWrite();
+
+      await mergeAtSignIn(onKeptLocal);
+
+      expect(await held()).toEqual(['other tab', EDITED_AT]);
+      expect(onKeptLocal).toHaveBeenCalledOnce();
+    });
+
+    it('merges again with the newer row', async () => {
+      await storeFromLink();
+      const merge = vi.fn(
+        (stored: SavedDesign | null) => stored && { ...stored, tags: ['pulled'] }
+      );
+      editBeforeNextWrite();
+
+      expectOk(await savePulledDesign(id, merge));
+
+      expect(merge.mock.calls.map(([stored]) => stored?.name)).toEqual(['from link', 'other tab']);
+      expect(expectOk(await loadDesign(id))).toMatchObject({ name: 'other tab', tags: ['pulled'] });
+    });
+
+    it('stores the copy of the account when no edit comes', async () => {
+      await storeFromLink();
+      const onKeptLocal = vi.fn();
+
+      await mergeAtSignIn(onKeptLocal);
+
+      expect(await held()).toEqual(['account', 2000]);
+      expect(onKeptLocal).not.toHaveBeenCalled();
+    });
   });
 
   it.each([
