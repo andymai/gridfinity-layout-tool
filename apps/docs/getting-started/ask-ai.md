@@ -217,13 +217,13 @@ When the checks find something, Ask AI explains each finding in a short line, an
 
 Click <Ui k="askAi.photo.add" /> beside the question field to send a photo of your tools with a question. You can also paste a photo. Ask AI measures each tool in the photo, on this device. If you picked <Ui k="settings.serverTraceAlways" /> for <Ui k="settings.serverTrace" /> in Settings, our GPU server traces the photo too, and its outlines are usually sharper.
 
-Put a plain sheet of A4 or US Letter paper under the tools, and take the photo from straight above. Then the sizes are in millimeters. With no paper, measure the longest tool and type its length in <Ui k="askAi.photo.length" />, below the photo. The field is optional. With nothing for scale and no length, Ask AI asks you for it.
+Put a plain sheet of A4 or US Letter paper under the tools, and take the photo from straight above. A bank card beside the tools works too. Ask AI then knows the real size of each tool. With no paper or card, measure the longest tool and type its length in <Ui k="askAi.photo.length" />, below the photo. The field takes the unit that you picked for <Ui k="settings.measureUnit" /> in Settings. It is optional. With nothing for scale and no length, Ask AI asks you for it.
 
 A later question can be about the same photo, such as another tool in it. Ask AI then looks at your newest photo again. After you reload the page, send the photo again.
 
 In the bin designer, Ask AI can cut a pocket with the outline of a tool from the photo. The card shows the size of the pocket before you apply it. Check each size on the real tool before you print. The pocket starts with a small clearance around the outline, as a scanned outline does. The outlines stay in this tab, so send the photo again after you reload the page.
 
-You can also take a scan to Ask AI. In <Ui k="binDesigner.cutouts.scanImport.title" />, check the outlines of the photo, then click <Ui k="askAi.title" /> below it. The scan closes, and its photo goes in the question field with a question that you can change. Ask AI reads the outlines as you left them, so a tool that you took out of the scan stays out. A scan that a computer starts on your phone has no <Ui k="askAi.title" /> button on the phone.
+You can also take a scan to Ask AI. In <Ui k="binDesigner.cutouts.scanImport.title" />, check the outlines of the photo, then click <Ui k="askAi.title" /> below it. The button turns on when the photo has a [scale](../cutouts/photo-trace#set-the-scale). The scan closes, and its photo goes in the question field with a question that you can change. Ask AI reads the outlines as you left them, so a tool that you took out of the scan stays out. A scan that a computer starts on your phone has no <Ui k="askAi.title" /> button on the phone.
 
 [Trace a photo](../cutouts/photo-trace) tells how to take a photo that traces well.
 

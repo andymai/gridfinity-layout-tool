@@ -4,6 +4,7 @@ import { resolveDrawerUpdate } from '@/core/cqrs/v2/domain/drawer/updateDrawer';
 import { useMutations } from '@/shared/contexts';
 import { useSettingsStore } from '@/core/store/settings';
 import { CONSTRAINTS } from '@/core/constants';
+import { useDrawerChange } from '@/shared/hooks/useDrawerChange';
 import { clamp } from '@/shared/utils/math';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import type { DrawerSize } from '@/core/store/interaction';
@@ -84,6 +85,7 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
   const setDrawerSizePreview = useInteractionStore((state) => state.setDrawerSizePreview);
   const activeLayoutId = useLayoutStore((state) => state.activeLayoutId);
   const { updateDrawer } = useMutations();
+  const { changeDrawer } = useDrawerChange();
 
   // Grid edge resize state
   const [resizeDirection, setResizeDirection] = useState<ResizeDirection>(null);
@@ -218,7 +220,7 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
       if (displacedBinIds.length > 0) {
         setPendingResize({ size, clippedBinIds: displacedBinIds });
       } else {
-        updateDrawer(size);
+        changeDrawer(() => updateDrawer(size));
         mlTracking.trackDrawerResize(before, { ...before, ...size }, 0);
       }
     };
@@ -237,7 +239,16 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
       unsubscribe();
       releaseCapture();
     };
-  }, [resizeDirection, resizeStart, cellSize, cellSizeY, gap, setDrawerSizePreview, updateDrawer]);
+  }, [
+    resizeDirection,
+    resizeStart,
+    cellSize,
+    cellSizeY,
+    gap,
+    setDrawerSizePreview,
+    updateDrawer,
+    changeDrawer,
+  ]);
 
   useEffect(() => () => setDrawerSizePreview(null), [setDrawerSizePreview]);
 
@@ -253,14 +264,14 @@ export function useGridResize(options: UseGridResizeOptions): GridResizeState {
       setPendingResize({ size, clippedBinIds: displacedBinIds });
       return;
     }
-    updateDrawer(size);
+    changeDrawer(() => updateDrawer(size));
     mlTracking.trackDrawerResize(
       layout.drawer,
       { ...layout.drawer, ...size },
       displacedBinIds.length
     );
     setPendingResize(null);
-  }, [pendingResize, updateDrawer]);
+  }, [pendingResize, updateDrawer, changeDrawer]);
 
   // The dialog also cancels right after a confirm, which can have asked a new question.
   const cancelResize = useCallback(() => {

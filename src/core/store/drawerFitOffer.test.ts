@@ -26,6 +26,20 @@ describe('useDrawerFitOfferStore', () => {
     });
   });
 
+  it('ends the offer on a dismissal, and forgets both', () => {
+    const { offerFor, dismiss, forget } = useDrawerFitOfferStore.getState();
+    offerFor('layout-1', createTestLayout());
+
+    dismiss('layout-1', { width: 500, depth: 345, height: 80 });
+    expect(useDrawerFitOfferStore.getState()).toMatchObject({
+      offer: null,
+      dismissed: { layoutId: 'layout-1', widthMm: 500, depthMm: 345 },
+    });
+
+    forget();
+    expect(useDrawerFitOfferStore.getState()).toMatchObject(INITIAL_DRAWER_FIT_OFFER_STATE);
+  });
+
   it('clears the offer', () => {
     useDrawerFitOfferStore.getState().offerFor('layout-1', createTestLayout());
 
