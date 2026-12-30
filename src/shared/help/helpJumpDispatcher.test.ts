@@ -418,6 +418,30 @@ describe('helpJumpDispatcher', () => {
       await vi.advanceTimersByTimeAsync(400);
       expect(row.style.getPropertyValue('--tint-room')).toBe(room);
     });
+
+    it.each([
+      ['visible top', 98, 600, {}, '2px'],
+      ['visible end', 0, 143, {}, '3px'],
+      ['stuck heading', 55, 600, { scrollMarginTop: '40px' }, '5px'],
+      ['headings stuck at the end', 0, 200, { scrollMarginBottom: '56px' }, '4px'],
+    ])('keeps the ring inside the %s of a scrolled panel', async (_, top, height, margin, room) => {
+      const panel = document.createElement('div');
+      panel.style.overflowY = 'auto';
+      panel.getBoundingClientRect = () => new DOMRect(0, top, 400, height);
+      Object.defineProperties(panel, {
+        clientWidth: { value: 400 },
+        clientHeight: { value: height },
+        scrollHeight: { value: 5000 },
+        scrollTop: { value: 1200 },
+      });
+      const row = addRow();
+      Object.assign(row.style, margin);
+      panel.append(row);
+      document.body.append(panel);
+      await jumpToHelpTarget(target);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(row.style.getPropertyValue('--tint-room')).toBe(room);
+    });
   });
 
   it('returns false when the target never appears within timeout', async () => {

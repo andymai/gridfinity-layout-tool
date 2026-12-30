@@ -242,19 +242,25 @@ function scrollBlock(element: HTMLElement): 'start' | 'center' | null {
 function clipRoom(element: HTMLElement): number {
   const box = element.getBoundingClientRect();
   const panel = scrollParent(element);
+  const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(element);
+  const stuckAbove = parseFloat(scrollMarginTop) || 0;
+  const stuckBelow = parseFloat(scrollMarginBottom) || 0;
   let room = window.innerWidth;
   for (let node = element.parentElement; node; node = node.parentElement) {
     const { overflowX, overflowY } = getComputedStyle(node);
     if (/auto|scroll|hidden|clip/.test(`${overflowX} ${overflowY}`)) {
       const outer = node.getBoundingClientRect();
       const left = outer.left + node.clientLeft;
-      const top = outer.top + node.clientTop - node.scrollTop;
+      const edge = outer.top + node.clientTop;
+      const top = node === panel ? edge + stuckAbove : edge - node.scrollTop;
+      const bottom =
+        node === panel ? edge + node.clientHeight - stuckBelow : top + node.scrollHeight;
       room = Math.min(
         room,
         box.left - left,
         left + node.clientWidth - box.right,
         box.top - top,
-        top + node.scrollHeight - box.bottom
+        bottom - box.bottom
       );
     }
     if (node === panel) break;
@@ -316,6 +322,7 @@ export function pointAt(
       end();
       return;
     }
+    element.style.setProperty(ROOM_PROPERTY, '0px');
     element.style.setProperty(ROOM_PROPERTY, `${clipRoom(element)}px`);
     element.classList.add(LIT_CLASS);
     if (focus && document.activeElement === document.body) giveFocus(focus, element);
