@@ -619,13 +619,26 @@ test.describe('Size editor layout', () => {
 // Cutout editor: half of a 1920 px window, the default split.
 const EDITOR_WINDOW = { width: 1920, height: 1000 };
 
-async function openEditorWithTwoShapes(page: Page): Promise<void> {
+interface EditorEntry {
+  interior: RegExp;
+  open: RegExp;
+}
+
+const ENGLISH_ENTRY: EditorEntry = { interior: /custom cutouts/i, open: /cut editor draw/i };
+
+function editorBar(page: Page): Locator {
+  return page.locator('[data-cutout-editor] > div').first();
+}
+
+async function openCutoutEditor(page: Page, entry: EditorEntry): Promise<void> {
   await seedStorage(page, [['gridfinity-cutout-quickstart-seen', 'true']]);
   await page.goto('/designer');
   await expect(page.locator('canvas').first()).toBeVisible({ timeout: 120_000 });
-  await page.getByRole('radio', { name: /custom cutouts/i }).click();
-  await page.getByRole('button', { name: /cut editor draw/i }).click();
+  await page.getByRole('radio', { name: entry.interior }).click();
+  await page.getByRole('button', { name: entry.open }).click();
+}
 
+async function drawShape(page: Page): Promise<void> {
   // The rectangle tool is on when an empty board opens. A canvas is 300 px wide
   // until its first resize.
   const board = page.locator('[data-cutout-editor] canvas').first();
@@ -639,9 +652,51 @@ async function openEditorWithTwoShapes(page: Page): Promise<void> {
   await page.mouse.down();
   await page.mouse.move(center.x + 40, center.y + 30, { steps: 10 });
   await page.mouse.up();
+}
 
+async function openEditorWithTwoShapes(page: Page): Promise<void> {
+  await openCutoutEditor(page, ENGLISH_ENTRY);
+  await drawShape(page);
   await page.keyboard.press('ControlOrMeta+d');
   await page.keyboard.press('ControlOrMeta+a');
+}
+
+async function openEditorWithOneOfTwoCircles(page: Page, entry: EditorEntry): Promise<number> {
+  await openCutoutEditor(page, entry);
+  await expect(editorBar(page)).toBeVisible();
+  const emptyBarHeight = (await editorBar(page).boundingBox())?.height ?? 0;
+  await page.keyboard.press('c');
+  await drawShape(page);
+  await page.keyboard.press('ControlOrMeta+d');
+  const board = await page.locator('[data-cutout-editor] canvas').first().boundingBox();
+  if (!board) throw new Error('the cutout board has no box');
+  await page.mouse.move(board.x + 60, board.y + board.height - 60, { steps: 5 });
+  await expect(page.locator('[data-cutout-editor]').getByText(/^X: /)).toBeAttached();
+  return emptyBarHeight;
+}
+
+async function overlapsInBar(bar: Locator): Promise<string[]> {
+  return bar.evaluate((root) => {
+    const parts = [...root.querySelectorAll('button, span')]
+      .filter((el) => el.tagName === 'BUTTON' || !el.closest('button'))
+      .map((el) => ({
+        name: el.getAttribute('aria-label') ?? el.textContent ?? '',
+        box: el.getBoundingClientRect(),
+      }))
+      .filter(({ box }) => box.width > 1 && box.height > 1);
+    const outer = root.getBoundingClientRect();
+    const faults = parts
+      .filter(({ box }) => box.left < outer.left || box.right > outer.right)
+      .map(({ name }) => `${name} leaves the bar`);
+    parts.forEach((a, i) => {
+      for (const b of parts.slice(i + 1)) {
+        const across = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+        const down = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+        if (across > 0.5 && down > 0.5) faults.push(`${a.name} covers ${b.name}`);
+      }
+    });
+    return faults;
+  });
 }
 
 test.describe('Cutout editor toolbar layout', () => {
@@ -674,5 +729,77 @@ test.describe('Cutout editor toolbar layout', () => {
     await page.keyboard.press('ControlOrMeta+g');
     await expect(button('Ungroup')).toBeVisible();
     await expectOneRow();
+  });
+});
+
+const BAR_LANGUAGES = [
+  {
+    locale: 'en-US',
+    entry: ENGLISH_ENTRY,
+    actions: [
+      'Undo (Ctrl+Z)',
+      'Redo (Ctrl+Shift+Z)',
+      'Duplicate',
+      'Delete',
+      'Clear all',
+      'Scan a tool',
+      'Zoom out',
+      'Fit to view',
+      'Zoom in',
+      'Show help',
+      'Done',
+    ],
+  },
+  {
+    locale: 'de-DE',
+    entry: { interior: /individuelle ausschnitte/i, open: /schnitt-editor formen/i },
+    actions: [
+      'Rückgängig (Strg+Z)',
+      'Wiederholen (Strg+Umschalt+Z)',
+      'Duplizieren',
+      'Löschen',
+      'Alle löschen',
+      'Werkzeug scannen',
+      'Verkleinern',
+      'Einpassen',
+      'Vergrößern',
+      'Hilfe anzeigen',
+      'Fertig',
+    ],
+  },
+] as const;
+
+for (const { locale, entry, actions } of BAR_LANGUAGES) {
+  test.describe(`Cutout editor bar layout, ${locale}`, () => {
+    test.use({ locale, viewport: { width: 1440, height: 900 } });
+
+    test('keeps every action apart and named at half of a narrow window', async ({ page }) => {
+      test.setTimeout(180_000);
+      const emptyBarHeight = await openEditorWithOneOfTwoCircles(page, entry);
+      const bar = editorBar(page);
+      for (const width of [1440, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect.poll(async () => (await bar.boundingBox())?.width).toBe(width / 2);
+        for (const name of actions) {
+          await expect(bar.getByRole('button', { name, exact: true })).toBeVisible();
+        }
+        expect(await overlapsInBar(bar), `${width} px window`).toEqual([]);
+        expect((await bar.boundingBox())?.height).toBe(emptyBarHeight);
+      }
+    });
+  });
+}
+
+test.describe('Cutout editor bar layout, wide', () => {
+  test.use({ viewport: EDITOR_WINDOW });
+
+  test('shows the texts and the position at half of a 1920 px window', async ({ page }) => {
+    test.setTimeout(180_000);
+    await openEditorWithOneOfTwoCircles(page, ENGLISH_ENTRY);
+    const bar = editorBar(page);
+    for (const text of [/^X: /, 'Duplicate', 'Delete', 'Clear all', 'Scan a tool']) {
+      await expect(bar.getByText(text, { exact: true })).toBeVisible();
+    }
+    expect(await overlapsInBar(bar)).toEqual([]);
   });
 });

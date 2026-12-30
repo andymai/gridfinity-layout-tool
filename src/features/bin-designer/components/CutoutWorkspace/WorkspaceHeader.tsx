@@ -23,8 +23,11 @@ import {
   AlignStartHorizontalIcon,
   AlignStartVerticalIcon,
   AlignVerticalDistributeCenterIcon,
+  Icon,
   ScanToolIcon,
+  TrashIcon,
 } from '@/design-system/Icon';
+import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { useTranslation } from '@/i18n';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog/ConfirmDialog';
 import {
@@ -108,6 +111,26 @@ function DistributeVIcon() {
     </svg>
   );
 }
+
+function DuplicateIcon() {
+  return (
+    <Icon size="xs">
+      {ICON_PATHS.duplicate.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </Icon>
+  );
+}
+
+function ClearAllIcon() {
+  return (
+    <Icon size="xs">
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M8.5 8.5l7 7M15.5 8.5l-7 7" />
+    </Icon>
+  );
+}
+
 function AutoArrangePopover({
   onArrange,
 }: {
@@ -358,40 +381,63 @@ export function WorkspaceHeader({
     </IconButton>
   );
 
-  const textBtn = (onClick: () => void, label: string, danger = false, isDisabled = false) => (
+  const textBtn = (onClick: () => void, label: string) => (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      touchTarget={false}
+      className="text-label whitespace-nowrap text-content-secondary"
+      onClick={onClick}
+      disabled={disabled}
+    >
+      {label}
+    </Button>
+  );
+
+  const barBtn = (
+    onClick: () => void,
+    label: string,
+    icon: React.ReactNode,
+    danger = false,
+    isDisabled = false
+  ) => (
     <Button
       type="button"
       variant={danger ? 'danger' : 'ghost'}
       size="sm"
       touchTarget={false}
-      className={
-        danger
-          ? 'text-label whitespace-nowrap text-red-400 bg-transparent hover:bg-red-500/10'
-          : 'text-label whitespace-nowrap text-content-secondary'
-      }
+      className={cn(
+        'text-label whitespace-nowrap',
+        danger ? 'text-red-400 bg-transparent hover:bg-red-500/10' : 'text-content-secondary'
+      )}
       onClick={onClick}
       disabled={isDisabled || disabled}
+      aria-label={label}
+      title={label}
     >
-      {label}
+      <span className="@2xl:hidden">{icon}</span>
+      <span className="hidden @2xl:inline">{label}</span>
     </Button>
   );
+
   const renderMainRowActions = () => {
+    const clearAll = barBtn(
+      handleClearAllClick,
+      t('binDesigner.cutouts.clearAll'),
+      <ClearAllIcon />,
+      true
+    );
     if (selection.size === 0) {
-      return (
-        <div className="flex items-center gap-0.5">
-          {cutouts.length > 0 &&
-            textBtn(handleClearAllClick, t('binDesigner.cutouts.clearAll'), true)}
-        </div>
-      );
+      return <div className="flex items-center gap-0.5">{cutouts.length > 0 && clearAll}</div>;
     }
     if (selection.size === 1) {
       return (
         <div className="flex items-center gap-0.5">
-          {textBtn(onDuplicate, t('common.duplicate'))}
-          {textBtn(() => onDelete?.(), t('common.delete'), true, !onDelete)}
+          {barBtn(onDuplicate, t('common.duplicate'), <DuplicateIcon />)}
+          {barBtn(() => onDelete?.(), t('common.delete'), <TrashIcon size="xs" />, true, !onDelete)}
           {cutouts.length > 1 && <Separator />}
-          {cutouts.length > 1 &&
-            textBtn(handleClearAllClick, t('binDesigner.cutouts.clearAll'), true)}
+          {cutouts.length > 1 && clearAll}
         </div>
       );
     }
@@ -401,7 +447,7 @@ export function WorkspaceHeader({
           {t('binDesigner.cutoutEditor.selectedCount', { count: selection.size })}
         </span>
         <Separator />
-        {textBtn(handleClearAllClick, t('binDesigner.cutouts.clearAll'), true)}
+        {clearAll}
       </div>
     );
   };
@@ -527,8 +573,8 @@ export function WorkspaceHeader({
   return (
     <div className="@container flex flex-col border-b border-stroke-subtle bg-surface-secondary">
       <div className="flex h-10 items-center justify-between px-3">
-        <div className="flex min-w-0 items-center gap-3 flex-shrink-0">
-          <span className="text-sm font-medium text-content">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="truncate text-sm font-medium text-content">
             {title ?? t('binDesigner.cutoutEditor.title')}
           </span>
 
@@ -539,7 +585,7 @@ export function WorkspaceHeader({
             onNavigate={setGroupContext}
           />
 
-          <div className="flex items-center gap-0.5">
+          <div className="flex flex-shrink-0 items-center gap-0.5">
             <IconButton
               type="button"
               size="sm"
@@ -595,9 +641,7 @@ export function WorkspaceHeader({
           <CursorReadout cursor={cursor} />
         </div>
 
-        <div className="flex items-center justify-center flex-1 min-w-0 mx-3">
-          {renderMainRowActions()}
-        </div>
+        <div className="flex items-center justify-center flex-1 mx-3">{renderMainRowActions()}</div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
           {onScanTool && (
@@ -613,9 +657,7 @@ export function WorkspaceHeader({
               aria-label={t('binDesigner.cutouts.scanImport.title')}
               title={t('binDesigner.cutouts.scanImport.title')}
             >
-              {/* The editor shares its row with the 3D preview and can be narrow;
-                  the label goes before Done would be clipped. */}
-              <span className="hidden @2xl:inline">
+              <span className="hidden @4xl:inline">
                 {t('binDesigner.cutouts.scanImport.title')}
               </span>
             </Button>
