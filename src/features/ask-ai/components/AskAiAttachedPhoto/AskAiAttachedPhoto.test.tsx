@@ -1,11 +1,33 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { setMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { resetAllStores } from '@/test/testUtils';
 import { AskAiAttachedPhoto } from './AskAiAttachedPhoto';
 
 const photo = { data: '/9j/AAAA', width: 640, height: 480 };
 const lengthField = () => screen.queryByRole('textbox', { name: /^Length of the longest tool/ });
 
 describe('AskAiAttachedPhoto', () => {
+  beforeEach(() => resetAllStores());
+
+  it('says how a photo gets its scale by itself, on the field and in sight', () => {
+    render(<AskAiAttachedPhoto photo={photo} length="" onLength={vi.fn()} />);
+    expect(screen.getByText(/Lay the tools on paper or beside a bank card/)).toBeVisible();
+    expect(lengthField()).toHaveAccessibleDescription(/tools on paper/);
+  });
+
+  it.each([
+    ['mm', 'Length of the longest tool (mm)', '1200', /from 1 to 1000 mm/],
+    ['cm', 'Length of the longest tool (cm)', '120', /from 0.1 to 100 cm/],
+    ['in', 'Length of the longest tool (in)', '152', /from 0.04 to 39.37 in/],
+  ] as const)('takes the length in the unit of the reader: %s', (unit, label, tooLong, problem) => {
+    setMeasureUnit(unit);
+    render(<AskAiAttachedPhoto photo={photo} length={tooLong} onLength={vi.fn()} />);
+    const field = screen.getByRole('textbox', { name: label });
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription(problem);
+  });
+
   it('shows the photo with its size, and takes the length of the longest tool', () => {
     const onLength = vi.fn();
     render(<AskAiAttachedPhoto photo={photo} length="" onLength={onLength} />);
@@ -33,5 +55,6 @@ describe('AskAiAttachedPhoto', () => {
     expect(lengthField()).toBeNull();
     rerender(<AskAiAttachedPhoto photo={photo} length="" />);
     expect(lengthField()).toBeNull();
+    expect(screen.queryByText(/tools on paper/)).toBeNull();
   });
 });

@@ -1,8 +1,9 @@
 import { useId } from 'react';
 import type { Ref } from 'react';
 import type { AskPhoto } from '@/agent/client/session';
-import { IconButton, Input } from '@/design-system';
+import { IconButton, Input, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { photoLengthProblem } from '../../utils/photoLength';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 
@@ -26,8 +27,9 @@ export function AskAiAttachedPhoto({
 }: AskAiAttachedPhotoProps) {
   const t = useTranslation();
   const lengthId = useId();
-  const problemId = useId();
-  const problem = photoLengthProblem(length, t);
+  const noteId = useId();
+  const measure = useMeasureUnit();
+  const problem = photoLengthProblem(length, measure, t);
   return (
     <div className="mb-2 animate-fade-in rounded-xl border border-stroke-subtle bg-surface p-1.5 pr-2 text-xs text-content-secondary">
       <div className="flex items-center gap-2.5">
@@ -65,7 +67,7 @@ export function AskAiAttachedPhoto({
         <div className="mt-1.5 pl-0.5">
           <div className="flex items-center gap-2.5">
             <label htmlFor={lengthId} className="min-w-0 flex-1">
-              {t('askAi.photo.length')}
+              {measure.withUnit(t('askAi.photo.length'))}
             </label>
             <Input
               id={lengthId}
@@ -78,15 +80,19 @@ export function AskAiAttachedPhoto({
               placeholder={t('askAi.photo.lengthOptional')}
               value={length}
               error={problem !== null}
-              aria-describedby={problem === null ? undefined : problemId}
+              aria-describedby={noteId}
               onChange={(event) => onLength(event.target.value)}
             />
           </div>
-          {problem !== null && (
-            <p id={problemId} className="mt-1 text-warning">
-              {problem}
-            </p>
-          )}
+          <p
+            id={noteId}
+            className={cn(
+              'mt-1 text-balance',
+              problem === null ? 'text-content-tertiary' : 'text-warning'
+            )}
+          >
+            {problem ?? t('askAi.photo.scaleHint')}
+          </p>
         </div>
       )}
     </div>

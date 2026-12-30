@@ -346,7 +346,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto, onAskedAi }: 
           <AskAiScanButton
             scan={() => (photo && scene ? reviewedScan(photo.canvas, scene, session.shapes) : null)}
             onAsked={onAskedAi}
-            disabled={busy || mode !== 'tap' || count === 0}
+            disabled={svg === null}
           />
         )}
         <TraceExportMenu

@@ -5,6 +5,7 @@ import { useLayoutStore } from '@/core/store';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/core/store/settings';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { layoutId } from '@/core/types';
+import { setMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useAskAiStore } from '../../store/askAiStore';
 import { chatSession, chatSnapshot } from '../../utils/askAiChat';
@@ -981,6 +982,15 @@ describe('AskAiPanel', () => {
         photo: { data: '/9j/AAAA' },
       });
       expect(screen.getAllByText(new RegExp(line)).length).toBeGreaterThan(0);
+      act(() => chatSession().newChat());
+    });
+
+    it('goes in mm when the reader types it in inches', async () => {
+      act(() => setMeasureUnit('in'));
+      hanging();
+      ready('6');
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+      expect(bodyOf(0)).toMatchObject({ question: `Cut a pocket for each tool.\n\n${line}` });
       act(() => chatSession().newChat());
     });
 

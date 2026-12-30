@@ -161,7 +161,20 @@ describe('TraceView', () => {
     beforeEach(() => useAskAiEntry.setState({ ask }));
     afterEach(() => useAskAiEntry.setState({ ask: null }));
 
-    it('takes the tools on screen to Ask AI, with no scale too, and tells the host', async () => {
+    const add = () => screen.getByText('binDesigner.cutouts.traceView.addMany');
+    const setRuler = () => {
+      fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.scale.drawRuler'));
+      const canvas = screen.getByRole('application');
+      click(canvas, 0, 50);
+      click(canvas, 100, 50);
+      fireEvent.change(screen.getByLabelText('binDesigner.cutouts.traceView.ruler.length'), {
+        target: { value: '50' },
+      });
+      fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.apply'));
+    };
+
+    it('takes the tools on screen to Ask AI, and tells the host', async () => {
+      mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm' }));
       const scan = { file: new Blob(['photo']), scene: SCENE, width: W, height: H };
       reviewed.scan.mockReturnValue(scan);
       const onAskedAi = vi.fn();
@@ -169,23 +182,42 @@ describe('TraceView', () => {
       expect(askAi()).toBeDisabled();
 
       choosePhoto();
-      await screen.findAllByText('scan.review.toolLabel');
-      expect(screen.getByText('binDesigner.cutouts.traceView.addMany')).toBeDisabled();
       await waitFor(() => expect(askAi()).toBeEnabled());
       fireEvent.click(askAi() as HTMLElement);
 
       const [canvas, scene, shapes] = reviewed.scan.mock.calls[0] as [unknown, SceneTrace, unknown];
       expect(canvas).toBe(await mockDecode.mock.results[0].value);
-      expect(scene.units).toBe('px');
+      expect(scene.units).toBe('mm');
       expect(shapes).toHaveLength(2);
       expect(ask).toHaveBeenCalledWith({ way: 'scan', text: 'scan.askAi.question', scan });
       expect(onAskedAi).toHaveBeenCalledTimes(1);
     });
 
-    it('holds Ask AI back while the reader marks the photo', async () => {
+    it('waits for a scale with Add, under the one note, and turns off again with it', async () => {
       render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} onAskedAi={vi.fn()} />);
       choosePhoto();
       await screen.findAllByText('scan.review.toolLabel');
+
+      expect(screen.getByText('binDesigner.cutouts.traceView.needsScale')).toBeInTheDocument();
+      expect(add()).toBeDisabled();
+      expect(askAi()).toBeDisabled();
+      fireEvent.click(askAi() as HTMLElement);
+      expect(ask).not.toHaveBeenCalled();
+
+      setRuler();
+      await waitFor(() => expect(add()).toBeEnabled());
+      expect(askAi()).toBeEnabled();
+      expect(screen.queryByText('binDesigner.cutouts.traceView.needsScale')).toBeNull();
+
+      fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.scale.clear'));
+      await waitFor(() => expect(add()).toBeDisabled());
+      expect(askAi()).toBeDisabled();
+    });
+
+    it('holds Ask AI back while the reader marks the photo', async () => {
+      mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm' }));
+      render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} onAskedAi={vi.fn()} />);
+      choosePhoto();
       await waitFor(() => expect(askAi()).toBeEnabled());
 
       fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.scale.drawRuler'));
