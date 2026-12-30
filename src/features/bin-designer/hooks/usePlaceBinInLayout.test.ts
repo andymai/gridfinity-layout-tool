@@ -14,11 +14,17 @@ import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import { binId, categoryId, designId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { LayerId } from '@/core/types';
 import type { TFunction } from '@/i18n';
-import { STAGING_ID } from '@/core/constants';
+import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { Grid } from '@/features/grid-editor';
 import { resetAllStores } from '@/test/testUtils';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import {
+  createAssemblyPartNode,
+  DEFAULT_ASSEMBLY_STRUCTURE,
+  DEFAULT_PART_TRANSFORM,
+} from '@/shared/items/assembly/descriptor';
+import { createDefaultEnvelope } from '@/shared/items/defaultEnvelope';
 import { loadRegistry, upsertRegistryEntry } from '../store/customBinRegistry';
 import type { SavedDesign } from '../types';
 
@@ -303,6 +309,40 @@ describe('usePlaceBinFromURL', () => {
     const binsBefore = useLayoutStore.getState().layout.bins.length;
     renderHook(() => usePlaceBinFromURL());
     expect(useLayoutStore.getState().layout.bins.length).toBe(binsBefore);
+  });
+
+  it.each([
+    [CONSTRAINTS.GRID_MAX, 1],
+    [CONSTRAINTS.GRID_MAX + 1, 0],
+  ])('with a height of %d, adds %d bins', (height, count) => {
+    window.history.replaceState(null, '', `/?placeBin=2x2x${height}`);
+    renderHook(() => usePlaceBinFromURL());
+    expect(useLayoutStore.getState().layout.bins).toHaveLength(count);
+    expect(window.location.search).not.toContain('placeBin');
+  });
+
+  it.each([true, false])('stashes a 53 unit Workshop design, registry entry: %s', (stored) => {
+    const part = createAssemblyPartNode('riser', 'riser-1', DEFAULT_PART_TRANSFORM);
+    navigateToPlaceInLayout(
+      makeDesign({
+        params: undefined,
+        kind: 'assembly',
+        envelope: createDefaultEnvelope(DEFAULT_BIN_PARAMS.featureColors),
+        structure: {
+          ...DEFAULT_ASSEMBLY_STRUCTURE,
+          parts: [{ ...part, params: { ...part.params, stepCount: 6, stepHeight: 60 } }],
+        },
+      })
+    );
+    if (!stored) localStorage.clear();
+    renderHook(() => usePlaceBinFromURL());
+    expect(lastBin()).toMatchObject({ layerId: STAGING_ID, height: 53 });
+    expect(lastBin().linkedDesignId).toBe(stored ? 'design-1' : undefined);
+
+    localStorage.clear();
+    window.history.replaceState(null, '', '/?placeBin=4x2x54&placeDesignId=design-1');
+    renderHook(() => usePlaceBinFromURL());
+    expect(useLayoutStore.getState().layout.bins).toHaveLength(1);
   });
 
   it('links the bin when placeDesignId resolves in the registry', () => {
