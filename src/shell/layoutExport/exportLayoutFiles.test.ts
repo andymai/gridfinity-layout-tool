@@ -328,6 +328,15 @@ describe('exportLayoutFiles', () => {
       }
     );
 
+    it('ships the keys for the outer slots of a plate in one piece', async () => {
+      const files = await exportPlate('stl', 5, 4, { ...keyed, connectorSlotsAllEdges: true });
+      const base = 'baseplate/gridfinity-baseplate-5x4-connectors';
+      expect(Object.keys(files)).toEqual(
+        expect.arrayContaining([`${base}_body.stl`, `${base}_key.stl`, 'baseplate/print-guide.txt'])
+      );
+      expect(printLines(files)).toContain(`  7x  ${base}_key.stl`);
+    });
+
     it('puts the count in the object names of the margin strips of a stack', async () => {
       const files = await exportPlate('3mf', 4, 4, {
         paddingLeft: mm(10),
