@@ -20,16 +20,15 @@ import type { BinParams, ExportFileNameConfig, SavedDesign } from '../types';
 
 const MAX_SETTLE_ROUNDS = 5;
 
-interface HeldEdit {
+interface UnsavedEdit {
   readonly designId: string;
   readonly params: BinParams;
   readonly config: ExportFileNameConfig;
-  readonly storedWhenHeld?: Promise<SavedDesign | undefined>;
 }
 
-async function readStored(id: string): Promise<SavedDesign | undefined> {
-  const stored = await loadDesign(designId(id));
-  return isOk(stored) ? stored.value : undefined;
+export interface HeldEdit extends UnsavedEdit {
+  readonly heldAt: string;
+  readonly storedWhenHeld: Promise<Result<SavedDesign, StorageError>>;
 }
 
 /** One for each kind of design, since each kind saves through its own hook. */
@@ -113,8 +112,15 @@ export function queueDesignWrite(write: () => Promise<boolean>): Promise<boolean
  * shows it, so a reopened designer would otherwise take it for stored and
  * never retry it.
  */
-export function holdUnsavedEdit(edit: HeldEdit): void {
-  heldEdit = { ...edit, storedWhenHeld: edit.storedWhenHeld ?? readStored(edit.designId) };
+export function holdUnsavedEdit(edit: UnsavedEdit | HeldEdit): void {
+  heldEdit =
+    'heldAt' in edit
+      ? edit
+      : {
+          ...edit,
+          heldAt: new Date().toISOString(),
+          storedWhenHeld: loadDesign(designId(edit.designId)),
+        };
   // A designer already open on the edit retries it now; otherwise the next
   // one to open takes it.
   flushOpenDesign();

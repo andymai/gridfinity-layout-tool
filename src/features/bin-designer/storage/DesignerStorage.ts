@@ -677,16 +677,6 @@ export function updateDesignTags(
   return updateInSaveOrder(id, (current) => ({ ...current, tags }));
 }
 
-/**
- * Update an existing design's bin parameters, thumbnail, and/or export config.
- *
- * If `thumbnail` is `undefined` the design's thumbnail is left unchanged; if `null` the thumbnail is cleared.
- * If `exportFileNameConfig` is `undefined` it is left unchanged.
- *
- * @param thumbnail - The new thumbnail data, `null` to remove it, or `undefined` to keep the current thumbnail
- * @param exportFileNameConfig - The new export config, or `undefined` to keep the current config
- * @returns A `Result` with the updated `SavedDesign` on success, or a `StorageError` on failure
- */
 export async function updateDesignParams(
   id: DesignId,
   params: BinParams,

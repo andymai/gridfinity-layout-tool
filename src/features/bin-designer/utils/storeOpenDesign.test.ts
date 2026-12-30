@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { err, storageQuotaExceeded } from '@/core/result';
+import { err, storageQuotaExceeded, storageUnavailable } from '@/core/result';
 import { useToastStore } from '@/core/store/toast';
 import type { DesignId } from '@/core/types';
 import { useImportBinDesign } from '@/features/bin-designer/components/ImportBinDialog/useImportBinDesign';
@@ -170,7 +170,7 @@ describe('opening another design while the open one has an unsaved edit', () => 
 
     async function storeInSecondTab(changes: Partial<SavedDesign>): Promise<void> {
       const stored = await storedMine();
-      const updatedAt = isoStampAfter(stored.updatedAt);
+      const updatedAt = isoStampAfter(stored.updatedAt, Date.now() + 1000);
       await runOnDb((db) => db.put(DESIGNS_STORE, { ...stored, ...changes, updatedAt }));
     }
 
@@ -217,6 +217,27 @@ describe('opening another design while the open one has an unsaved edit', () => 
       await storeInSecondTab({ name: 'Renamed' });
       expectOk(await openExample());
       expect(await storedMine()).toMatchObject({ name: 'Renamed', params: { height: 7 } });
+    });
+
+    it('keeps an export name that the second tab set, and stores the height', async () => {
+      await closeWithRefusedEdit();
+      const exportFileNameConfig = { ...open().exportFileNameConfig, customName: 'Drawer' };
+      await storeInSecondTab({ exportFileNameConfig });
+      expectOk(await openExample());
+      expect(await storedMine()).toMatchObject({ exportFileNameConfig, params: { height: 7 } });
+    });
+
+    it.each([
+      ['leaves a newer copy as it is', { params: NEWER }, { width: 5, height: 9 }],
+      ['is stored over the copy it was made on', null, { width: 2, height: 7 }],
+    ])('%s when storage could not be read at the close', async (_name, changes, size) => {
+      const unread = err(storageUnavailable('indexedDB', new Error('closed')));
+      const reads = vi.spyOn(DesignerStorage, 'loadDesign').mockResolvedValue(unread);
+      await closeWithRefusedEdit();
+      reads.mockRestore();
+      if (changes) await storeInSecondTab(changes);
+      expectOk(await openExample());
+      expect((await storedMine()).params).toMatchObject(size);
     });
 
     it('leaves the newer copy as it is after a retry that failed too', async () => {
