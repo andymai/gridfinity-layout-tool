@@ -184,6 +184,80 @@ it('sends new tags also when the link opened again after them', async () => {
   expect(account.get(id)?.design).toMatchObject({ name: 'Cup', tags: ['kitchen'] });
 });
 
+async function signOut(): Promise<void> {
+  await stop();
+  resetPullState();
+  useSessionStore.setState({ status: 'anonymous', user: null });
+}
+
+it.each([
+  {
+    change: 'name',
+    edit: (id: DesignId) => updateDesignName(id, 'Mine'),
+    undo: (id: DesignId) => updateDesignName(id, 'Cup'),
+    synced: { name: 'Mine' },
+  },
+  {
+    change: 'tag',
+    edit: (id: DesignId) => updateDesignTags(id, ['kitchen']),
+    undo: (id: DesignId) => updateDesignTags(id, []),
+    synced: { name: 'Cup', tags: ['kitchen'] },
+  },
+])(
+  'keeps and sends a $change that the person changed back before the link opened again',
+  async ({ edit, undo, synced }) => {
+    const id = await openLink();
+    expectOk(await edit(id));
+    await signIn();
+    await send();
+    expect(account.get(id)?.design).toMatchObject(synced);
+    await signOut();
+    expectOk(await undo(id));
+
+    expect(await openLink()).toBe(id);
+    await signIn();
+
+    await send();
+    const here = expectOk(await loadDesign(id));
+    expect(here.name).toBe('Cup');
+    expect(here.tags).toBeUndefined();
+    expect(nameInAccount(id)).toBe('Cup');
+    expect(account.get(id)?.design).not.toHaveProperty('tags');
+  }
+);
+
+it('keeps a name that the person changed back when the link opens with an update', async () => {
+  const id = await openLink();
+  expectOk(await updateDesignName(id, 'Mine'));
+  await signIn();
+  await send();
+  await signOut();
+  expectOk(await updateDesignName(id, 'Cup'));
+  await openLink();
+
+  const beside = await openLink('Mug');
+  await signIn();
+
+  await send();
+  expect(beside).not.toBe(id);
+  expect(await nameHere(id)).toBe('Cup');
+  expect(nameInAccount(id)).toBe('Cup');
+  expect(nameInAccount(beside)).toBe('Mug');
+});
+
+it('takes the design of the account over an unchanged one when the link opened two times', async () => {
+  const id = await openLink();
+  putInAccount(id, LAPTOP);
+  expect(await openLink()).toBe(id);
+
+  await signIn();
+
+  await send();
+  expect(puts).toEqual([]);
+  expect(await nameHere(id)).toBe(LAPTOP);
+  expect(nameInAccount(id)).toBe(LAPTOP);
+});
+
 it('takes the copy of the account for a design that a link stored beside a changed one', async () => {
   const changed = await openLink();
   expectOk(await updateDesignName(changed, 'Edited here'));
