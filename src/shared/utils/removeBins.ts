@@ -16,7 +16,12 @@ interface RemoveBinsDeps {
   readonly t: TFunction;
 }
 
-/** Deletes the bins and their pair partners as one undo step, and says how many went. */
+/**
+ * Deletes the bins and their pair partners as one undo step, records the
+ * deletion and clears the selection. Only a `bulk` delete shows how many bins
+ * went: after the others the message hides Undo or the totals, and quick
+ * deletes stack it.
+ */
 export function removeBins(
   ids: readonly BinId[],
   method: DeleteMethod,
@@ -30,7 +35,9 @@ export function removeBins(
     // The record reads the layout, so it needs the bins still in place.
     mlTracking.trackBinsDeletion(removed, method);
     batch(() => deleteBins(removed.map((bin) => bin.id)));
-    addToast(t('toast.binsDeleted', { count: removed.length }), 'success', SHOWN_MS);
+    if (method === 'bulk') {
+      addToast(t('toast.binsDeleted', { count: removed.length }), 'success', SHOWN_MS);
+    }
   }
   // After the batch: its undo step holds the selection to bring back.
   useSelectionStore.getState().clearSelection();
