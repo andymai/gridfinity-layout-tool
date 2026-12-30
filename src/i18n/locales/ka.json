@@ -4606,6 +4606,7 @@
   "baseplate.previewBlocksExport": "ჯერ გამოიყენეთ ან გააუქმეთ გადახედვა.",
   "baseplate.splitSeamVertical": "ვერტიკალური დაყოფა სვეტთან {position}",
   "baseplate.splitSeamHorizontal": "ჰორიზონტალური დაყოფა რიგთან {position}",
+  "baseplate.bedRoomTight": "საბეჭდი მაგიდის კიდემდე მხოლოდ {mm} mm რჩება. brim ან skirt შეიძლება ვერ დაეტიოს.",
   "baseplate.splitOverBed": "{pieces} საბეჭდ მაგიდაზე ვერ დაეტევა (აჭარბებს {mm}mm-ით). ექსპორტი გამორთულია.",
   "baseplate.magnetDepthInfo": "2mm ტიპური 6×2mm მაგნიტებისთვის",
   "baseplate.magnetCrushRibs": "დამჭყლეტი წიბოები",

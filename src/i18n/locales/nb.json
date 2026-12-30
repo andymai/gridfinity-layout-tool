@@ -361,6 +361,7 @@
   "baseplate.splitEditHint": "Klikk på en linje for å legge til eller fjerne en deling",
   "baseplate.splitInfo_one": "{count} del",
   "baseplate.splitInfo_other": "{count} deler",
+  "baseplate.bedRoomTight": "Bare {mm} mm igjen til kanten av printplaten. Det er ikke sikkert at en brim eller et skjørt får plass.",
   "baseplate.splitOverBed": "{pieces} får ikke plass på printplaten ({mm}mm for stor). Eksport er deaktivert.",
   "baseplate.splitReason": "Delt for {printBed}mm printplate",
   "baseplate.splitResetAuto": "Tilbakestill til automatisk",

@@ -349,6 +349,7 @@
   "baseplate.splitCustom": "自定义拆分",
   "baseplate.splitEditHint": "点击线条以添加或移除拆分",
   "baseplate.splitInfo_other": "{count} 块",
+  "baseplate.bedRoomTight": "距打印床边缘仅剩 {mm} 毫米。可能放不下裙边（brim）或裙摆（skirt）。",
   "baseplate.splitOverBed": "{pieces} 无法放入打印床（超出 {mm}mm）。导出已禁用。",
   "baseplate.splitReason": "拆分以适配 {printBed}mm 打印床",
   "baseplate.splitResetAuto": "恢复为自动",

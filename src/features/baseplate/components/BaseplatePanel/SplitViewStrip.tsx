@@ -29,7 +29,9 @@ import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { HelpTargetMarker } from '@/shared/help/HelpTargetMarker';
 import { PLATE_CONTROL } from './plateControls';
+import { BedRoomNote } from '@/features/baseplate/components/BaseplatePanel/BedRoomNote';
 import type { FractionalEdge, SplitOverride } from '@/core/types';
+import type { TightPiece } from '@/features/baseplate/utils/bedRoom';
 import { bedOverageValues } from '@/features/baseplate/utils/bedOverageValues';
 import { colToLetter } from '../../utils/splitPlanner';
 import {
@@ -63,6 +65,7 @@ const PADDING_HINT_AXIS_KEYS: Record<PaddingReductionHint['axis'], string> = {
 
 interface SplitViewStripProps {
   readonly tiling: BaseplateTiling;
+  readonly tightPieces: readonly TightPiece[];
   readonly hoveredPieceLabel: string | null;
   readonly selectedPieceLabel: string | null;
   readonly onHoverPiece: (label: string | null) => void;
@@ -77,6 +80,7 @@ interface SplitViewStripProps {
 
 export function SplitViewStrip({
   tiling,
+  tightPieces,
   hoveredPieceLabel,
   selectedPieceLabel,
   onHoverPiece,
@@ -108,6 +112,7 @@ export function SplitViewStrip({
   const mapBoxStyle = { width: `min(100%, ${MAP_MAX_HEIGHT_REM * aspect}rem)` } as const;
 
   const overageByLabel = new Map(tiling.bedOverages.map((o) => [o.label, o]));
+  const tightLabels = new Set(tightPieces.map((p) => p.label));
   // Set, not a `pieces.some()` per cell: the map renders cols x rows cells and a
   // scan per cell is O(cols*rows*pieces) on every hover — ~6M checks on a 50x50.
   const presentLabels = new Set(tiling.pieces.map((p) => p.label));
@@ -231,6 +236,7 @@ export function SplitViewStrip({
                 const isHovered = hoveredPieceLabel === label;
                 const isSelected = selectedPieceLabel === label;
                 const overage = overageByLabel.get(label);
+                const isTight = tightLabels.has(label);
                 // Pieces the perimeter dropped leave a gap, which is how the
                 // mini-map reads as the plate's shape (matching the labels'
                 // positional numbering in the print guide).
@@ -254,10 +260,10 @@ export function SplitViewStrip({
                       overage
                         ? 'border-danger bg-danger/10 text-danger ring-1 ring-danger'
                         : isSelected
-                          ? 'border-accent bg-surface-elevated text-content ring-2 ring-accent'
+                          ? `${isTight ? 'border-warning' : 'border-accent'} bg-surface-elevated text-content ring-2 ring-accent`
                           : isHovered
-                            ? 'border-accent/50 bg-surface-elevated text-content-secondary ring-1 ring-accent/50'
-                            : 'border-stroke-subtle bg-surface-elevated text-content-tertiary'
+                            ? `${isTight ? 'border-warning' : 'border-accent/50'} bg-surface-elevated text-content-secondary ring-1 ring-accent/50`
+                            : `${isTight ? 'border-warning' : 'border-stroke-subtle'} bg-surface-elevated text-content-tertiary`
                     }`}
                     onPointerEnter={() => onHoverPiece(label)}
                     onPointerLeave={() => onHoverPiece(null)}
@@ -323,6 +329,8 @@ export function SplitViewStrip({
           {t('baseplate.splitOverBed', bedOverageValues(tiling.bedOverages))}
         </div>
       )}
+
+      <BedRoomNote pieces={tightPieces} named />
 
       {tiling.paddingReductionHint && (
         <div className="mx-4 mb-2 rounded bg-accent/10 px-2.5 py-1.5 text-label text-accent">

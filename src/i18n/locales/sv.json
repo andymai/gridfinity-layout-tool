@@ -361,6 +361,7 @@
   "baseplate.splitEditHint": "Klicka på en linje för att lägga till eller ta bort en delning",
   "baseplate.splitInfo_one": "{count} del",
   "baseplate.splitInfo_other": "{count} delar",
+  "baseplate.bedRoomTight": "Bara {mm} mm kvar till utskriftsbäddens kant. En brim eller skirt kanske inte får plats.",
   "baseplate.splitOverBed": "{pieces} får inte plats på utskriftsbädden ({mm}mm för stor). Export är inaktiverad.",
   "baseplate.splitReason": "Delad för att passa {printBed}mm utskriftsbädd",
   "baseplate.splitResetAuto": "Återställ till automatisk",

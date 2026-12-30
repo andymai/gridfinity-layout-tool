@@ -361,6 +361,7 @@
   "baseplate.splitEditHint": "Clique em uma linha para adicionar ou remover uma divisão",
   "baseplate.splitInfo_one": "{count} peça",
   "baseplate.splitInfo_other": "{count} peças",
+  "baseplate.bedRoomTight": "Restam só {mm} mm até a borda da mesa. Um brim ou uma saia (skirt) pode não caber.",
   "baseplate.splitOverBed": "{pieces} não cabe na mesa ({mm}mm a mais). A exportação está desativada.",
   "baseplate.splitReason": "Dividido para mesa de {printBed}mm",
   "baseplate.splitResetAuto": "Voltar ao automático",
