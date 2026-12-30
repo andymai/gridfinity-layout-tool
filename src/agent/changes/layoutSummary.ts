@@ -2,6 +2,7 @@ import { STAGING_ID, isFractional } from '@/core/constants';
 import type { Bin, Layout, StoredBaseplateParams } from '@/core/types';
 import { footprintRects, isShapedFootprint } from '@/shared/utils/binShape';
 import { effectiveGridUnitMmY } from '@/core/types';
+import { isFoundStamp } from '@/shared/utils/editStamp';
 import { marginShows } from '@/shared/utils/marginEdit';
 import { createFootprintCellSet } from '@/shared/utils/fill';
 import { outlineBounds } from '@/shared/utils/drawerOutlineGeometry';
@@ -14,7 +15,7 @@ import type { MyLayoutData } from '../contract/reader';
 export const clip = (text: string, max: number): string => text.slice(0, max);
 // A damaged timestamp can be finite and still no date, or a date past year 9999.
 export function day(ms: number | undefined): string | null {
-  if (ms === undefined || !Number.isFinite(ms) || ms <= 0) return null;
+  if (ms === undefined || !Number.isFinite(ms) || isFoundStamp(ms)) return null;
   const date = new Date(ms);
   if (Number.isNaN(date.getTime())) return null;
   const iso = date.toISOString();

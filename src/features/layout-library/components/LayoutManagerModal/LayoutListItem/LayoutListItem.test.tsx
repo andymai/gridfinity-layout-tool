@@ -109,6 +109,16 @@ describe('LayoutListItem', () => {
       expect(screen.getByText('Test Layout')).toBeInTheDocument();
     });
 
+    it('shows a normal date for a found layout', () => {
+      const entry = createTestEntry({ createdAt: Date.now(), modifiedAt: Date.now() });
+      const { container } = render(<LayoutListItem {...defaultProps} entry={entry} />);
+      const { container: found } = render(
+        <LayoutListItem {...defaultProps} entry={{ ...entry, modifiedAt: 1 }} />
+      );
+
+      expect(found.textContent).toBe(container.textContent);
+    });
+
     it('renders thumbnail', () => {
       render(<LayoutListItem {...defaultProps} />);
 

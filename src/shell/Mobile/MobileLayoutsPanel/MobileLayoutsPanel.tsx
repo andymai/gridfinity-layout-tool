@@ -15,6 +15,7 @@ import {
 import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import { FOLDER_KIND_ICON } from '@/shared/constants/iconPaths';
 import { FOLDER_KIND_ACTION, FOLDER_KIND_NAME, offeredKinds } from '@/shared/utils/folderKinds';
+import { shownEditTime } from '@/shared/utils/editStamp';
 import { FolderBreadcrumb, FolderPickList } from '@/features/layout-library';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
@@ -128,7 +129,7 @@ export function MobileLayoutsPanel() {
       [...shownEntries].sort((a, b) => {
         if (a.id === activeLayoutId) return -1;
         if (b.id === activeLayoutId) return 1;
-        return b.modifiedAt - a.modifiedAt;
+        return shownEditTime(b) - shownEditTime(a);
       }),
     [shownEntries, activeLayoutId]
   );

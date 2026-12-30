@@ -5,6 +5,7 @@ import { LayoutGridItem } from '../LayoutGridItem';
 import { useLayoutStore } from '@/core/store/layout';
 import { loadLayoutAsync, downloadLayoutAsFile } from '@/core/storage';
 import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
+import { shownEditTime } from '@/shared/utils/editStamp';
 import { useInteractionStore } from '@/core/store/interaction';
 import { useTranslation } from '@/i18n';
 import { isOk } from '@/core/result';
@@ -101,7 +102,7 @@ export function LayoutList({
               return b.preview.binCount - a.preview.binCount;
             case 'recent':
             default:
-              return b.modifiedAt - a.modifiedAt;
+              return shownEditTime(b) - shownEditTime(a);
           }
         }),
     [entries, searchScope, searchQuery, activeLayoutId, sortBy]

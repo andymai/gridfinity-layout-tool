@@ -384,6 +384,19 @@ describe('LayoutList', () => {
       expect(layoutNames[1]).toBe('Recent');
       expect(layoutNames[2]).toBe('Old');
     });
+
+    it('sorts a found layout by the date that it shows', () => {
+      const entries = [
+        createTestEntry('layout-1', 'Active'),
+        createTestEntry('layout-2', 'Old', Date.now() - 2000000),
+        createTestEntry('layout-3', 'Found', 1),
+      ];
+
+      render(<LayoutList {...defaultProps} entries={entries} activeLayoutId="layout-1" />);
+
+      const names = screen.getAllByText(/^(Found|Old)$/).map((name) => name.textContent);
+      expect(names).toEqual(['Found', 'Old']);
+    });
   });
 
   describe('download functionality', () => {

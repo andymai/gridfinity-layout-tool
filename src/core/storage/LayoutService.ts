@@ -44,7 +44,7 @@ import {
 } from '@/core/result';
 import { notifyLibraryChanged } from './librarySync';
 import { findLibraryEntry, isUsableIndex } from '@/core/storage/libraryUtils';
-import { accountOfPage } from '@/core/sync/lastSignedInUser';
+import { OLDER_THAN_ANY_ACCOUNT_COPY } from '@/shared/utils/editStamp';
 import {
   LAYOUT_KEY_PREFIX,
   LEGACY_STORAGE_KEY,
@@ -338,13 +338,12 @@ export function loadLibrary(): LayoutLibrary | null {
   }
 }
 
-export const OLDER_THAN_ANY_ACCOUNT_COPY = 1;
-
 function entriesOf(unlisted: readonly UnlistedLayout[] = []): LayoutEntry[] {
-  const time = accountOfPage() ? { modifiedAt: OLDER_THAN_ANY_ACCOUNT_COPY } : {};
   return unlisted.flatMap(({ id, content }) => {
     const layout = validateLoadedData(id, content);
-    return layout ? [{ ...createLibraryEntry(toLayoutId(id), layout), ...time }] : [];
+    if (!layout) return [];
+    const entry = createLibraryEntry(toLayoutId(id), layout);
+    return [{ ...entry, modifiedAt: OLDER_THAN_ANY_ACCOUNT_COPY }];
   });
 }
 

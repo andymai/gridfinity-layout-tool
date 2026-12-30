@@ -12,6 +12,7 @@ import { CONSTRAINTS, getDefaultDrawerSize } from '@/core/constants';
 import type { Result, Unit, LayoutError } from '@/core/result';
 import { err, layoutLastEntity, OK } from '@/core/result';
 import { layoutCopyName } from '@/core/layoutNames';
+import { shownEditTime } from '@/shared/utils/editStamp';
 
 /**
  * Create a default empty library with one default layout entry.
@@ -188,7 +189,7 @@ export const useLibraryStore = create<LibraryState>()(
 
     getRecentEntries: (count) => {
       const { entries } = get().library;
-      return [...entries].sort((a, b) => b.modifiedAt - a.modifiedAt).slice(0, count);
+      return [...entries].sort((a, b) => shownEditTime(b) - shownEditTime(a)).slice(0, count);
     },
 
     setActiveLayoutId: (id) => {
