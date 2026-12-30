@@ -37,10 +37,13 @@ import {
   shouldAutoQueue,
   startOfUtcDay,
   takeoverReason,
+  ticketStop,
+  ticketWorkers,
   withJustQueued,
   workedRounds,
   hasDeployMarker,
   protectedPaths,
+  type AgentPull,
   type FactoryConfig,
   type IssueDetail,
   type IssueSummary,
@@ -367,6 +370,82 @@ describe('worker slots', () => {
     expect(freeWorkerSlots([run({ status: 'completed' })], NOW, capped)).toBe(1);
     const yesterday = run({ status: 'completed', createdAt: '2026-12-08T23:00:00Z' });
     expect(freeWorkerSlots([yesterday, yesterday], NOW, capped)).toBe(2);
+  });
+});
+
+describe('an old factory PR and new tickets', () => {
+  const three: FactoryConfig = { ...config, maxWorkers: 3 };
+  const pull = (minutes: number, overrides: Partial<AgentPull> = {}): AgentPull => ({
+    number: 40,
+    createdAt: minutesAgo(minutes),
+    labels: [],
+    task: issue({ labels: [LABEL.prOpen] }),
+    ...overrides,
+  });
+  const stops = (
+    pulls: readonly AgentPull[],
+    building: number,
+    c: FactoryConfig = three
+  ): boolean => ticketStop(pulls, building, NOW, c) !== null;
+
+  it.each([
+    ['1 hour or less', 60, [false, false, false]],
+    ['more than 1 hour', 61, [false, false, true]],
+    ['2 hours', 120, [false, false, true]],
+    ['more than 2 hours', 121, [true, true, true]],
+  ])('with a PR of %s, stops at 0, 1 and 2 ticket workers of 3', (_, minutes, expected) => {
+    expect([0, 1, 2].map((building) => stops([pull(minutes)], building))).toEqual(expected);
+  });
+
+  it('goes by the oldest PR and names it', () => {
+    const pulls = [pull(5, { number: 43 }), pull(130, { number: 41 }), pull(90, { number: 42 })];
+    expect(ticketStop(pulls, 0, NOW, three)).toBe(
+      'No new ticket starts, because PR #41 is open for 130 minutes and must finish first.'
+    );
+    expect(ticketStop(pulls.slice(2), 2, NOW, three)).toBe(
+      'No new ticket starts, because PR #42 is open for 90 minutes, so one worker stays free for a fix round.'
+    );
+    expect(ticketStop([], 2, NOW, three)).toBeNull();
+  });
+
+  it.each<[string, Partial<AgentPull>]>([
+    [LABEL.handoff, { labels: [LABEL.handoff] }],
+    [LABEL.waiting, { labels: [LABEL.waiting] }],
+    ['an assigned task', { task: issue({ assignees: ['andymai'] }) }],
+    ...HOLD_LABELS.map((l): [string, Partial<AgentPull>] => [
+      `a task with ${l}`,
+      { task: issue({ labels: [l] }) },
+    ]),
+  ])('does not count a PR with %s, but still counts the next one', (_, overrides) => {
+    const stuck = pull(600, overrides);
+    expect(stops([stuck], 2)).toBe(false);
+    expect(ticketStop([stuck, pull(130, { number: 41 })], 0, NOW, three)).toContain('PR #41');
+  });
+
+  it('counts a PR whose task is closed, because its round still runs', () => {
+    expect(stops([pull(130, { task: null })], 0)).toBe(true);
+  });
+
+  it('with one worker, stops new tickets only after 2 hours', () => {
+    expect(stops([pull(90)], 0, config)).toBe(false);
+    expect(stops([pull(90)], 1, config)).toBe(false);
+    expect(stops([pull(121)], 0, config)).toBe(true);
+  });
+
+  it('gives a live fix round no place among the ticket workers', () => {
+    const run = (displayTitle: string, status = 'in_progress'): WorkerRun => ({
+      status,
+      createdAt: minutesAgo(10),
+      displayTitle,
+    });
+    const building = ticketWorkers([
+      run('Factory worker #12'),
+      run('Factory worker #30, fix #40'),
+      run('Factory worker #13', 'completed'),
+    ]);
+    expect(building).toBe(1);
+    expect(stops([pull(90)], building)).toBe(false);
+    expect(ticketWorkers([run('Factory worker', 'queued')])).toBe(1);
   });
 });
 

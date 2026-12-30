@@ -7,10 +7,12 @@ name: Factory dispatch
 # the cron runs, so a run with work that waits for a time starts
 # factory-timer.yml, which starts this workflow again at that time.
 #
-# A task can depend on a PR, so a PR into main that closes also starts this
-# workflow. pull_request_target takes this file and the checkout from the PR's
-# base branch, so the trigger accepts only main as the base, and the checkout
-# names the default branch. The job never checks out PR code.
+# A task can depend on a PR, and an old agent PR stops new tasks until it
+# closes or gets factory:handoff. So a PR into main that closes or gets a label
+# also starts this workflow. pull_request_target takes this file and the
+# checkout from the PR's base branch, so the trigger accepts only main as the
+# base, and the checkout names the default branch. The job never checks out PR
+# code.
 #
 # Off unless the repository variable FACTORY_ENABLED is 'true'.
 
@@ -18,7 +20,7 @@ on:
   issues:
     types: [opened, reopened, closed, labeled, unlabeled, assigned, unassigned]
   pull_request_target:
-    types: [closed]
+    types: [closed, labeled]
     branches: [main]
   issue_comment:
     types: [created]
@@ -32,8 +34,10 @@ on:
 permissions:
   contents: read
 
+# A comment on a PR skips the job, but in the shared group its run would still
+# replace the pending one, and that dispatch would be lost.
 concurrency:
-  group: factory-dispatch
+  group: factory-dispatch${{ github.event.issue.pull_request && format('-skip-{0}', github.run_id) || '' }}
   cancel-in-progress: false
 
 jobs:

@@ -53,6 +53,8 @@ import {
   shouldAutoQueue,
   startOfUtcDay,
   takeoverReason,
+  ticketStop,
+  ticketWorkers,
   hasDeployMarker,
   protectedPaths,
   type AgentResult,
@@ -122,6 +124,7 @@ import {
   scheduleWake,
   swapLabel,
   type PullDetail,
+  type PullState,
 } from './github.ts';
 
 const WORKER_WORKFLOW = 'factory-worker.yml';
@@ -219,6 +222,9 @@ function applyPlan(issue: number, plan: LabelPlan): void {
   if (plan.comment !== null) postComment(issue, plan.comment);
 }
 
+const agentPulls = (state: 'open' | 'closed'): PullState[] =>
+  listPulls(state).filter((pr) => isAgentPr(pr, repo()));
+
 function settleClosedPulls(config: FactoryConfig): void {
   const tasks = [
     ...listIssues(config, LABEL.prOpen),
@@ -226,8 +232,6 @@ function settleClosedPulls(config: FactoryConfig): void {
     ...listIssues(config, LABEL.failed),
   ].filter((t) => !t.isPullRequest);
   if (tasks.length === 0) return;
-  const agentPulls = (state: 'open' | 'closed') =>
-    listPulls(state).filter((pr) => isAgentPr(pr, repo()));
   const needsPulls = tasks.some((t) => t.state === 'open');
   const open = new Set(
     needsPulls ? agentPulls('open').map((pr) => parseFactoryBranch(pr.headRef)) : []
@@ -515,6 +519,16 @@ function queuedTasks(config: FactoryConfig, justQueued: readonly IssueSummary[])
   });
 }
 
+/** Reads the PRs again for each ticket, because the wait for a grace period can take minutes. */
+function oldPullStop(building: number, config: FactoryConfig): string | null {
+  const open = listIssues(config);
+  const pulls = agentPulls('open').map((pr) => ({
+    ...pr,
+    task: open.find((i) => i.number === parseFactoryBranch(pr.headRef)) ?? null,
+  }));
+  return ticketStop(pulls, building, new Date(), config);
+}
+
 async function dispatchWork(config: FactoryConfig): Promise<void> {
   try {
     settleClosedPulls(config);
@@ -566,7 +580,13 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
 
   let waited = false;
   let started = 0;
+  let building = ticketWorkers(runs);
   while (slots > 0) {
+    const stop = oldPullStop(building, config);
+    if (stop !== null) {
+      note(stop);
+      return;
+    }
     const pick = pickNext(
       // After the wait the label list is current, and an old copy could undo a pause.
       queuedTasks(config, waited ? [] : justQueued).filter((task) => !taken.has(task.number)),
@@ -580,6 +600,7 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
       const fresh = workerRuns(config);
       if (heldTargets(fresh, new Date(), config) === 'all') return;
       slots = Math.min(slots, freeWorkerSlots(fresh, new Date(), config));
+      building = Math.max(building, ticketWorkers(fresh));
       continue;
     }
     if (pick.next === null) {
@@ -599,6 +620,7 @@ async function dispatchWork(config: FactoryConfig): Promise<void> {
     taken.add(issue);
     slots--;
     started++;
+    building++;
     await awaitWorkerListed(issue, config);
   }
 }

@@ -262,7 +262,7 @@ function evaluateCommit(
 const config = parseConfig(process.env, env('GITHUB_REPOSITORY_OWNER'));
 const enabled = process.env.FACTORY_ENABLED === 'true';
 let failures = 0;
-let queuedFix = false;
+let movedPull = false;
 const wakes: number[] = [];
 let mainFailing: string[] = [];
 try {
@@ -275,7 +275,7 @@ try {
 for (const [sha, pulls] of groupByHead(listPulls())) {
   try {
     const { actions, wakeAt } = evaluateCommit(sha, pulls, config, enabled, mainFailing);
-    if (actions.includes('fix')) queuedFix = true;
+    if (actions.some((a) => a === 'fix' || a === 'handoff')) movedPull = true;
     if (wakeAt !== null) wakes.push(wakeAt);
   } catch (error) {
     failures++;
@@ -285,7 +285,9 @@ for (const [sha, pulls] of groupByHead(listPulls())) {
     );
   }
 }
-if (queuedFix) gh(['workflow', 'run', DISPATCH_WORKFLOW]);
+// A hand-off can let new tickets start, and GitHub starts no workflow for a label
+// that this job's token adds.
+if (movedPull) gh(['workflow', 'run', DISPATCH_WORKFLOW]);
 try {
   scheduleWake(GATE_WORKFLOW, wakes.length === 0 ? null : Math.min(...wakes));
 } catch (error) {

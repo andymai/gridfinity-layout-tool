@@ -394,6 +394,49 @@ export function freeWorkerSlots(
   );
 }
 
+/** An open factory PR that is older than this keeps one worker free for a fix round. */
+export const KEEP_WORKER_AFTER_MS = 60 * 60_000;
+/** An open factory PR that is older than this stops new tickets. */
+export const STOP_TICKETS_AFTER_MS = 2 * 60 * 60_000;
+
+export interface AgentPull {
+  readonly number: number;
+  readonly createdAt: string;
+  readonly labels: readonly string[];
+  /** Null when the task is not open: a closed task does not hold its PR. */
+  readonly task: IssueSummary | null;
+}
+
+/** Live runs that build a new ticket. An unnamed run can be one, so it counts. */
+export const ticketWorkers = (runs: readonly WorkerRun[]): number =>
+  runs.filter((run) => isLive(run) && !/, fix #\d+$/.test(run.displayTitle)).length;
+
+/** The factory cannot move these now, so if they counted, one of them would stop the queue. */
+const isStuck = ({ labels, task }: AgentPull): boolean =>
+  [LABEL.handoff, LABEL.waiting].some((l) => labels.includes(l)) ||
+  (task !== null && isHeldBack(task));
+
+/** Why no new ticket may start now, or null when one may. `building` is the count of `ticketWorkers`. */
+export function ticketStop(
+  pulls: readonly AgentPull[],
+  building: number,
+  now: Date,
+  config: FactoryConfig
+): string | null {
+  const oldest = pulls
+    .filter((pr) => !isStuck(pr))
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+    .at(0);
+  if (oldest === undefined) return null;
+  const age = now.getTime() - Date.parse(oldest.createdAt);
+  const why = `No new ticket starts, because PR #${oldest.number} is open for ${Math.floor(age / 60_000)} minutes`;
+  if (age > STOP_TICKETS_AFTER_MS) return `${why} and must finish first.`;
+  const keepsWorker = age > KEEP_WORKER_AFTER_MS && config.maxWorkers > 1;
+  return keepsWorker && building >= config.maxWorkers - 1
+    ? `${why}, so one worker stays free for a fix round.`
+    : null;
+}
+
 export function isEligibleForWork(issue: IssueSummary, config: FactoryConfig): boolean {
   return (
     issue.state === 'open' &&
