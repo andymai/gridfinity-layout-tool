@@ -5,6 +5,7 @@ import { useAskAiPrefs } from '../store/askAiPrefs';
 import type { ChatEffort, Effort, FreeEffort } from '../store/askAiPrefs';
 import { refreshAskAiStatus, useAskAiStore } from '../store/askAiStore';
 import type { CreditStatus } from '../store/askAiStore';
+import { noteAfterLimit } from './limitEvents';
 
 const CUTOUT_EDITOR = 'app/designer/cutouts';
 
@@ -88,6 +89,13 @@ export function showPriced(next: Priced): void {
   shown = next;
 }
 
+/** The count of the free questions shows from this one down. */
+export const COUNTDOWN_FROM = 3;
+
+/** Quick answered, and the panel had said that Standard would. */
+export const quickStoodIn = ({ asked, level }: Pick<Exchange, 'asked' | 'level'>): boolean =>
+  asked?.level === 'standard' && asked.told !== true && level?.on === 'quick';
+
 /** The level that a question asks for. Null while the server has no levels. */
 export function levelToAsk(
   asked: Pick<Exchange, 'page' | 'photo'>,
@@ -99,10 +107,13 @@ export function levelToAsk(
   const { picked, effort, setChatEffort } = useAskAiPrefs.getState();
   const next = nextEffort({ ...chat, share: quick.share, picked, effort }, asked);
   setChatEffort(next);
+  if (!moreEffort && shown.on !== 'deep') noteAfterLimit(shown.price > 0 ? 'credit' : 'quick');
   const start = next.start === undefined ? {} : { start: next.start };
   if (moreEffort) return { level: 'standard', stepUp: true, ...start };
   if (shown.price > 0) return { level: shown.on, credits: shown.price, ...start };
-  return { level: next.on === 'deep' ? shown.on : next.on, ...start };
+  if (next.on === 'deep') return { level: shown.on, ...start };
+  const told = next.on === 'standard' && shown.on === 'quick';
+  return { level: next.on, ...start, ...(told ? { told: true } : {}) };
 }
 
 /** After Standard took over, the chat stays there. An answer that the status did not expect reads it again. */

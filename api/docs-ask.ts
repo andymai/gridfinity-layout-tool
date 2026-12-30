@@ -5,6 +5,7 @@ import { doorAccess, doorOf, staffAccount } from './_lib/docsAsk/access.js';
 import {
   admit,
   askStatus,
+  freeLeft,
   levelAsk,
   openLevels,
   questionsADay,
@@ -122,6 +123,7 @@ async function handleAsk(
     floor,
     wanted: body.data.level,
     ...admitted,
+    left: door === 'app' ? await freeLeft(req).catch(() => null) : null,
     // A closed turn after a turn that did not verify is dropped with it.
     ...(closed && chat.dropped === 0 ? { closed } : {}),
     earlier: { messages: [], results: [], rounds: 0 },

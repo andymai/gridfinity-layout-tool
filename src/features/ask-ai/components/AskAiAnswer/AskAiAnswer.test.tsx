@@ -49,6 +49,25 @@ describe('the effort of an answer', () => {
   const more = () => screen.queryByRole('button', { name: 'Try with more effort' });
   const needed = () => screen.queryByRole('button', { name: 'This one needed more effort.' });
 
+  it('says that Quick answered in place of Standard, unless the panel said it before', () => {
+    const text = 'Quick answered this, because Standard is used up.';
+    const of = (extra: Parameters<typeof exchange>[0]) =>
+      render(<AskAiAnswer {...props} exchange={exchange(extra)} />);
+    const standard = { level: 'standard' } as const;
+    const { rerender } = of({ asked: standard, level: { on: 'quick' } });
+    expect(screen.getByText(text)).toBeInTheDocument();
+    for (const extra of [
+      { asked: { ...standard, told: true }, level: { on: 'quick' } },
+      { asked: standard, level: { on: 'standard' } },
+      { asked: { level: 'quick' }, level: { on: 'quick' } },
+      { asked: standard, level: { on: 'quick' }, status: 'streaming' },
+      { level: { on: 'quick' } },
+    ] as const) {
+      rerender(<AskAiAnswer {...props} exchange={exchange(extra)} />);
+      expect(screen.queryByText(text)).not.toBeInTheDocument();
+    }
+  });
+
   it('offers more effort under the newest answer of Quick only', () => {
     const quick = exchange({ level: { on: 'quick' } });
     const { rerender } = render(<AskAiAnswer {...props} {...effort} exchange={quick} />);

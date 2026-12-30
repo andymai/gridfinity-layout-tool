@@ -7,6 +7,7 @@ import { DOCS_URL, KOFI_URL } from '@/shared/constants/links';
 import { useCredits } from '../../hooks/useCredits';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { sells } from '../../utils/effort';
+import { restTime } from '../../utils/restTime';
 import { AskAiCreditsOffer } from '../AskAiCreditsOffer';
 
 export interface AskAiRestProps {
@@ -31,9 +32,7 @@ export function AskAiRest({ rest, tool }: AskAiRestProps): JSX.Element {
   const own = rest?.own === true;
   const limit = own ? (rest.limit ?? null) : null;
   const backAt = rest?.backAt ?? null;
-  // The server's day starts at a UTC midnight, which is a time of this day for many makers.
-  const time =
-    backAt === null ? null : new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(backAt);
+  const time = backAt === null ? null : restTime(locale, backAt);
   return (
     <div
       ref={block}

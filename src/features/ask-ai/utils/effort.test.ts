@@ -42,7 +42,7 @@ beforeEach(() => {
   showPriced({ on: 'quick', price: 0 });
   useAskAiPrefs.setState({ picked: null, effort: null });
   useAskAiStore.setState({
-    quick: { share: 50, open: true, standardADay: 15 },
+    quick: { share: 50, open: true, standardADay: 15, quickADay: 50, left: null },
     resting: false,
   });
 });
@@ -96,6 +96,8 @@ describe('the level of a question', () => {
 
   it('stays with the chat after its first question', () => {
     expect(levelToAsk({ page }, false, now)).toEqual({ level: 'quick', start: 'quick' });
+    // The panel shows Standard as soon as the photo is there.
+    showPriced({ on: 'standard', price: 0 });
     // The page left the cutout editor again, and the chat stays on Standard.
     expect(levelToAsk({ page, photo }, false, now)).toEqual({ level: 'standard', start: 'quick' });
     expect(levelToAsk({ page }, false, now)).toEqual({ level: 'standard', start: 'quick' });
@@ -193,7 +195,9 @@ describe('after an answer', () => {
     expect(refreshAskAiStatus).not.toHaveBeenCalled();
     noteAnswered(quick, { on: 'standard' });
     expect(refreshAskAiStatus).toHaveBeenCalledTimes(1);
-    useAskAiStore.setState({ quick: { share: 50, open: false, standardADay: 15 } });
+    useAskAiStore.setState({
+      quick: { share: 50, open: false, standardADay: 15, quickADay: 50, left: null },
+    });
     noteAnswered(quick, { on: 'quick' });
     expect(refreshAskAiStatus).toHaveBeenCalledTimes(2);
     // The panel reads the status itself after each paid question.

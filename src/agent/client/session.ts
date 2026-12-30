@@ -240,7 +240,7 @@ export function createSession(host: SessionHost): Session {
     for await (const { event, data } of readEvents(body)) {
       const payload = data as Record<string, unknown>;
       if (!reasoning(event, payload)) continue;
-      noteLevel(current, event, payload, host.leveled);
+      noteLevel(current, event, payload, host);
       if (event === 'start') {
         current.traceId = typeof payload.traceId === 'string' ? payload.traceId : null;
         if (typeof payload.dropped === 'number' && payload.dropped > 0) {

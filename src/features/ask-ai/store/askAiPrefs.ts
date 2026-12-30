@@ -11,6 +11,7 @@ const PHOTOS_KEY = 'gridfinity:ask-ai-photos-chat';
 const PLAN_OPENED_KEY = 'gridfinity:ask-ai-plan-opened-once';
 const EFFORT_KEY = 'gridfinity:ask-ai-effort';
 const CHAT_EFFORT_KEY = 'gridfinity:ask-ai-effort-chat';
+const QUICK_FREE_KEY = 'gridfinity:ask-ai-quick-free-until';
 
 /** A level with free questions, which the reader can pick for each new chat. */
 export type FreeEffort = 'quick' | 'standard';
@@ -57,6 +58,11 @@ function readPicked(): FreeEffort | null {
   return isFree(value) ? value : null;
 }
 
+function readQuickFree(): number | null {
+  const until = Number(readText(local, QUICK_FREE_KEY) ?? Number.NaN);
+  return Number.isFinite(until) ? until : null;
+}
+
 function readChatEffort(): ChatEffort | null {
   const [on, start] = (readText(session, CHAT_EFFORT_KEY) ?? '').split(' ');
   if (!isFree(on) && on !== 'deep') return null;
@@ -78,6 +84,11 @@ interface AskAiPrefs {
   readonly picked: FreeEffort | null;
   /** The level of this chat, from its first question on. */
   readonly effort: ChatEffort | null;
+  /**
+   * Until then, in epoch ms, Quick answers in place of Standard when Standard would use credits.
+   * It holds for each chat on this device, and it leaves the level of the chat as it is.
+   */
+  readonly quickFreeUntil: number | null;
   readonly allowReadsForChat: () => void;
   readonly allowReadsAlways: () => void;
   /** Back to a card for each read. */
@@ -90,6 +101,7 @@ interface AskAiPrefs {
   /** Deep holds for this chat only, so that no new chat uses credits without a new choice. */
   readonly pickEffort: (on: Effort) => void;
   readonly setChatEffort: (effort: ChatEffort) => void;
+  readonly takeQuickFree: (until: number) => void;
 }
 
 export const useAskAiPrefs = create<AskAiPrefs>()((set, get) => ({
@@ -100,6 +112,7 @@ export const useAskAiPrefs = create<AskAiPrefs>()((set, get) => ({
   openedPlanOnce: read(local, PLAN_OPENED_KEY),
   picked: readPicked(),
   effort: readChatEffort(),
+  quickFreeUntil: readQuickFree(),
   allowReadsForChat: () => {
     write(session, CHAT_KEY, true);
     set({ readsChat: true });
@@ -135,11 +148,17 @@ export const useAskAiPrefs = create<AskAiPrefs>()((set, get) => ({
       writeText(local, EFFORT_KEY, on);
       set({ picked: on });
     }
+    writeText(local, QUICK_FREE_KEY, null);
+    set({ quickFreeUntil: null });
     get().setChatEffort({ on, start: get().effort?.start ?? 'picked' });
   },
   setChatEffort: (effort) => {
     writeText(session, CHAT_EFFORT_KEY, [effort.on, effort.start ?? ''].join(' ').trim());
     set({ effort });
+  },
+  takeQuickFree: (until) => {
+    writeText(local, QUICK_FREE_KEY, String(until));
+    set({ quickFreeUntil: until });
   },
 }));
 
@@ -147,7 +166,7 @@ export const useAskAiPrefs = create<AskAiPrefs>()((set, get) => ({
 // cleared store, reaches this tab too. For this chat stays with this tab.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    const keys = [ALWAYS_KEY, APPLIED_KEY, PHOTOS_KEY, PLAN_OPENED_KEY, EFFORT_KEY];
+    const keys = [ALWAYS_KEY, APPLIED_KEY, PHOTOS_KEY, PLAN_OPENED_KEY, EFFORT_KEY, QUICK_FREE_KEY];
     if (event.key !== null && !keys.includes(event.key)) return;
     useAskAiPrefs.setState({
       readsAlways: read(local, ALWAYS_KEY),
@@ -155,6 +174,7 @@ if (typeof window !== 'undefined') {
       photosAllowed: read(local, PHOTOS_KEY),
       openedPlanOnce: read(local, PLAN_OPENED_KEY),
       picked: readPicked(),
+      quickFreeUntil: readQuickFree(),
     });
   });
 }

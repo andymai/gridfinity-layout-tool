@@ -83,7 +83,11 @@ describe('TabletPanelOverlay', () => {
           price={0}
           usedUp={{ quick: false, standard: false, deep: true }}
           standardFree
+          standardRest={null}
+          quickForFree={false}
           standardADay={15}
+          quickADay={50}
+          left={null}
           credits={null}
           tool="layout"
           openAt={at}

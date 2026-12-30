@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import type { FreeLeft, Rest } from '@/agent/client/sessionTypes';
 import type { AskAiAdapter } from '../adapter';
 import { useAskAiPhoto } from '../store/askAiPhoto';
 import { useAskAiPrefs } from '../store/askAiPrefs';
@@ -8,9 +9,18 @@ import { useAskAiStore } from '../store/askAiStore';
 import type { CreditStatus, QuickStatus } from '../store/askAiStore';
 import { chatSession } from '../utils/askAiChat';
 import type { ChatSnapshot } from '../utils/askAiChat';
-import { answering, canPay, nextEffort, showPriced, takesDeep } from '../utils/effort';
+import {
+  answering,
+  canPay,
+  COUNTDOWN_FROM,
+  nextEffort,
+  showPriced,
+  takesDeep,
+} from '../utils/effort';
 import type { Priced } from '../utils/effort';
 import { useCredits } from './useCredits';
+import { usePassed } from './usePassed';
+import type { RestNow } from './useRest';
 
 /** The level that answers the next question, and its price. */
 export interface EffortNow extends Priced {
@@ -21,8 +31,15 @@ export interface EffortNow extends Priced {
   /** Standard has a free question. */
   readonly standardFree: boolean;
   readonly credits: CreditStatus | null;
-  /** The free questions on Standard in a day. */
+  /** Why Standard has no free question, when the server said it. */
+  readonly standardRest: Rest | null;
+  /** Quick answers in place of Standard, because the reader took it over a question for credits. */
+  readonly quickForFree: boolean;
+  /** The free questions in a day. */
   readonly standardADay: number;
+  readonly quickADay: number | null;
+  /** The free questions that the reader still has today, or null when nothing counts them. */
+  readonly left: FreeLeft | null;
 }
 
 /** The chat is on Deep, and its next question is not. */
@@ -32,9 +49,39 @@ export const missesDeep = ({ on, wanted }: EffortNow): boolean =>
 /** The next question is the free one on Deep. */
 export const freeDeep = ({ on, price }: EffortNow): boolean => on === 'deep' && price === 0;
 
-/** Whether the next question costs credits, is the free one on Deep, or gets another level than its chat has. */
+/** The free questions left on the level of the next question, once they are few. Else null. */
+export function countdown({ on, price, left }: EffortNow): number | null {
+  if (on === 'deep' || price > 0 || left === null) return null;
+  return left[on] > 0 && left[on] <= COUNTDOWN_FROM ? left[on] : null;
+}
+
+/** Standard has no free question, and Quick answers the next one. */
+export const standardOut = (effort: EffortNow): boolean =>
+  effort.price === 0 && !freeDeep(effort) && (effort.usedUp.standard || effort.quickForFree);
+
+/** Quick has no free question for a chat that is on it, and Standard answers the next one for free. */
+export const quickOut = ({ on, wanted, price, usedUp }: EffortNow): boolean =>
+  wanted === 'quick' && on === 'standard' && price === 0 && usedUp.quick;
+
+/** Neither level has a free question, and the next one is not on Deep. */
+export const bothOut = ({ on, standardFree, usedUp }: EffortNow): boolean =>
+  on !== 'deep' && !standardFree && usedUp.quick;
+
+/** Quick can answer a question for free that Standard would answer for credits. */
+export const offersQuick = ({ on, price, usedUp }: EffortNow): boolean =>
+  on === 'standard' && price > 0 && !usedUp.quick;
+
+/**
+ * Whether the next question costs credits, is the free one on Deep, is one of the last free ones,
+ * or gets another level than its chat has.
+ */
 export const hasEffortLine = (effort: EffortNow): boolean =>
-  effort.price > 0 || freeDeep(effort) || effort.usedUp.standard || missesDeep(effort);
+  effort.price > 0 ||
+  freeDeep(effort) ||
+  standardOut(effort) ||
+  quickOut(effort) ||
+  countdown(effort) !== null ||
+  missesDeep(effort);
 
 const never = (): (() => void) => () => undefined;
 
@@ -42,12 +89,14 @@ const never = (): (() => void) => () => undefined;
 export function useEffort(
   chat: Pick<ChatSnapshot, 'earlier' | 'exchanges'>,
   adapter: AskAiAdapter | null,
-  standardUsedUp: boolean
+  { standardUsedUp, standardRest }: Pick<RestNow, 'standardUsedUp' | 'standardRest'>
 ): EffortNow | null {
   const quick = useAskAiStore((s) => s.quick);
-  const { picked, effort } = useAskAiPrefs(
-    useShallow((s) => ({ picked: s.picked, effort: s.effort }))
+  const { picked, effort, quickFreeUntil } = useAskAiPrefs(
+    useShallow((s) => ({ picked: s.picked, effort: s.effort, quickFreeUntil: s.quickFreeUntil }))
   );
+  const quickFreeOver = usePassed(quickFreeUntil);
+  const leftOver = usePassed(quick?.left?.until ?? null);
   const photo = useAskAiPhoto((s) => s.photo) ?? undefined;
   const page = useSyncExternalStore(
     adapter?.situation?.subscribe ?? never,
@@ -61,25 +110,39 @@ export function useEffort(
   useEffect(() => showPriced({ on, price }), [on, price]);
   return now;
 
-  function levelsNow({ share, open, standardADay }: QuickStatus): EffortNow {
+  function levelsNow({ share, open, standardADay, quickADay, left }: QuickStatus): EffortNow {
     const exchanges = [...chat.earlier, ...chat.exchanges];
     const state = { chatId: chatSession().chatId(), exchanges, share, picked, effort };
     const next = nextEffort(state, { page, photo }).on;
     // Without credits to buy or to use, the menu has no Deep. While paid ones
     // are on their way, a line that sells more would ask for a second payment.
     const noDeep = credits === null || (onTheWay && !takesDeep(credits));
-    const wanted = next === 'deep' && noDeep ? 'standard' : next;
+    const level = next === 'deep' && noDeep ? 'standard' : next;
     const standardFree = !standardUsedUp;
+    // The answer that takes the last question on Quick names it before the next status does.
+    const quickOpen = leftOver || (open && left?.quick !== 0);
+    const quickForFree =
+      level === 'standard' &&
+      !standardFree &&
+      quickOpen &&
+      quickFreeUntil !== null &&
+      !quickFreeOver &&
+      canPay(credits, 'standard');
+    const wanted = quickForFree ? 'quick' : level;
     return {
-      ...answering(wanted, { quick: open, standard: standardFree, credits }),
+      ...answering(wanted, { quick: quickOpen, standard: standardFree, credits }),
       wanted,
       usedUp: {
-        quick: !open,
+        quick: !quickOpen,
         standard: standardUsedUp && !canPay(credits, 'standard'),
         deep: !takesDeep(credits),
       },
       standardFree,
+      standardRest,
+      quickForFree,
       standardADay,
+      quickADay,
+      left: leftOver ? null : left,
       credits,
     };
   }

@@ -10,15 +10,33 @@ const free: EffortNow = {
   price: 0,
   usedUp: { quick: false, standard: false, deep: true },
   standardFree: true,
+  standardRest: null,
+  quickForFree: false,
   standardADay: 15,
+  quickADay: 50,
+  left: null,
   credits: null,
 };
 const credits = (left: number, open = true) => ({ onSale: true, left, open });
 const usedUp = { ...free.usedUp, standard: true };
+const BACK = new Date(2026, 11, 30, 16, 0).getTime();
+const out = {
+  usedUp,
+  standardFree: false,
+  standardRest: { own: true, limit: 15, backAt: BACK },
+} as const;
+const left = (standard: number, quick: number) => ({ standard, quick, until: BACK });
 const onGetCredits = vi.fn();
+const onUseQuick = vi.fn();
 const line = (effort: Partial<EffortNow>) => {
   const { container } = render(
-    <AskAiEffortLine {...free} {...effort} id="line" onGetCredits={onGetCredits} />
+    <AskAiEffortLine
+      {...free}
+      {...effort}
+      id="line"
+      onGetCredits={onGetCredits}
+      onUseQuick={onUseQuick}
+    />
   );
   return container.querySelector('#line');
 };
@@ -33,11 +51,6 @@ describe('AskAiEffortLine', () => {
   });
 
   it.each([
-    [
-      'the price',
-      { on: 'standard', price: 1, credits: credits(3) },
-      'This question uses 1 credit. You have 3 left.',
-    ],
     [
       'the price of Deep',
       { on: 'deep', wanted: 'deep', price: 2, credits: credits(3) },
@@ -55,13 +68,94 @@ describe('AskAiEffortLine', () => {
     ],
     [
       'that only Quick answers, without a sale',
-      { usedUp },
-      'Standard is used up for today. Quick still answers.',
+      out,
+      'You used your 15 free questions on Standard. They are back at 4:00 PM. Quick still answers.',
+    ],
+    [
+      'that the budget of all readers is used up, and not the questions of this one',
+      { ...out, standardRest: { own: false, limit: null, backAt: BACK } },
+      'The free questions on Standard are used up for everyone. They are back at 4:00 PM. Quick still answers.',
+    ],
+    [
+      'the last free questions on Standard',
+      { on: 'standard', wanted: 'standard', left: left(3, 50) },
+      '3 free questions left on Standard today.',
+    ],
+    [
+      'the last one, with no offer of credits',
+      { on: 'standard', wanted: 'standard', left: left(1, 50), credits: credits(0) },
+      '1 free question left on Standard today.',
+    ],
+    [
+      'the last free questions on Quick',
+      { left: left(9, 2) },
+      '2 free questions left on Quick today.',
+    ],
+    [
+      'the last ones on Quick after Standard is used up',
+      { ...out, left: left(0, 1) },
+      'You used your 15 free questions on Standard. They are back at 4:00 PM. 1 free question left on Quick today.',
+    ],
+    [
+      'the price, with the way to a free answer',
+      {
+        ...out,
+        on: 'standard',
+        wanted: 'standard',
+        price: 1,
+        usedUp: free.usedUp,
+        credits: credits(3),
+      },
+      'This question uses 1 credit. You have 3 left. Use Quick for free',
+    ],
+    [
+      'that both levels are used up before it uses credits',
+      {
+        ...out,
+        on: 'standard',
+        wanted: 'standard',
+        price: 1,
+        usedUp: { ...free.usedUp, quick: true },
+        credits: credits(3),
+      },
+      'The free questions on Quick and Standard are used up. They are back at 4:00 PM. This question uses 1 credit. You have 3 left.',
+    ],
+    [
+      'that both levels are used up while the last answer runs',
+      { ...out, usedUp: { ...usedUp, quick: true }, left: left(0, 0) },
+      'The free questions on Quick and Standard are used up. They are back at 4:00 PM.',
+    ],
+    [
+      'why Standard answers a chat on Quick',
+      { on: 'standard', usedUp: { ...free.usedUp, quick: true }, left: left(9, 0) },
+      'The free questions on Quick are used up. They are back at 4:00 PM. Standard still answers.',
+    ],
+    [
+      'the same with the last ones on Standard',
+      { on: 'standard', usedUp: { ...free.usedUp, quick: true }, left: left(2, 0) },
+      'The free questions on Quick are used up. They are back at 4:00 PM. 2 free questions left on Standard today.',
+    ],
+    [
+      'two ways on, apart from each other',
+      {
+        ...out,
+        on: 'standard',
+        wanted: 'deep',
+        price: 1,
+        usedUp: free.usedUp,
+        credits: credits(1),
+      },
+      'Deep needs 2 credits, and you have 1. This question uses 1 credit. You have 1 left. Use Quick for free · Get credits',
+    ],
+    [
+      'why Quick answers after the reader took that way, with no offer of credits',
+      { ...out, usedUp: free.usedUp, quickForFree: true, credits: credits(3) },
+      'You used your 15 free questions on Standard. They are back at 4:00 PM. Quick still answers.',
     ],
     [
       'the same with the way to credits',
-      { usedUp, credits: credits(0) },
-      'Standard is used up for today. Quick still answers. Get credits',
+      { ...out, credits: credits(0) },
+      'You used your 15 free questions on Standard. They are back at 4:00 PM. Quick still answers. Get credits',
     ],
     [
       'that Deep needs more credits',
@@ -74,7 +168,30 @@ describe('AskAiEffortLine', () => {
       'Deep is used up for today.',
     ],
   ] as const)('says %s', (_name, effort, text) => {
-    expect(line(effort)?.textContent?.trim()).toBe(text);
+    expect(line(effort)?.textContent?.replace(/\s+/gu, ' ').trim()).toBe(text);
+  });
+
+  it('names the network of an account that has questions of its own left', () => {
+    const effort = { ...out, left: { ...left(0, 9), network: true as const } };
+    expect(line(effort)?.textContent).toMatch(
+      /^The free questions on Standard are used up on your network\. They are back at /
+    );
+  });
+
+  it('keeps the focus on the line when its link to Quick goes', () => {
+    const element = line({
+      ...out,
+      on: 'standard',
+      wanted: 'standard',
+      price: 1,
+      usedUp: free.usedUp,
+      credits: credits(3),
+    });
+    const link = screen.getByRole('button', { name: 'Use Quick for free' });
+    link.focus();
+    fireEvent.click(link);
+    expect(onUseQuick).toHaveBeenCalledOnce();
+    expect(element).toHaveFocus();
   });
 
   it('opens the offer', () => {
